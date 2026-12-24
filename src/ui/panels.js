@@ -464,7 +464,7 @@ function mapSpread() {
     clear(turn); turn.hidden = all.length < 2;
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, h('span', 'pn-regkey', Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map')); }
     clear(keyEl);
-    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : [])]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text));
+    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ...(mapOf(id).marks.some((m) => m.kind === 'shrine') ? [['shrine', 'A wayshrine']] : [])]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'shrine' ? '✝' : ''), h('span', null, text));
     lx = lz = lyaw = lroom = null;
   }
   const paint = () => {
