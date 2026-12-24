@@ -33,6 +33,7 @@ import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
 import { Lifts } from './game/lifts.js';
+import { GateWind } from './world/gatewind.js';
 import { Haunt } from './world/shrine.js';
 import { Wild } from './world/wild.js';
 import { spawnFoes, targetOf } from './actors/foes.js';
@@ -205,6 +206,7 @@ async function boot() {
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
+    GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);
