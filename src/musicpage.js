@@ -5,10 +5,11 @@
 
 import { G } from './game/ctx.js';
 import { PIECES } from './core/battle-scores.js';
+import { WOOD } from './core/wood-scores.js';   /* the Deepwood's three (Session 3494) */
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
-  ['vale', 'The open air', 'Walking the vale and the Deepwood. It changes with the hour.'],
+  ['vale', 'The open air', 'Walking the vale. It changes with the hour.'],
   ['village', 'The village', 'In Ashenmoor. Livelier in the evening, slower late at night.'],
   ['gate', 'Inside the gate', 'In the dungeon’s halls when nothing is fighting you.'],
   ['glass', 'The glass (piano)', 'The opening, before a new game: Satie’s Gymnopédie No. 2.'],
@@ -41,24 +42,28 @@ export function open() {
   box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The five battle pieces are new: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
   const rows = new Map(); let playing = null, lifted = false;
   const snd = () => { const s = G.sound; if (s) { s.init(); if (G.settings) s.setVolume({ master: G.settings.master, music: Math.max(0.6, G.settings.music), sfx: G.settings.sfx, ambience: 0 }); } return s; };
-  const mark = () => { for (const [id, r] of rows) { r.el.classList.toggle('is-on', id === playing); r.play.classList.toggle('is-on', id === playing); if (r.lift) { r.lift.disabled = r.end.disabled = id !== playing; r.lift.classList.toggle('is-on', id === playing && lifted); r.lift.textContent = id === playing && lifted ? 'Lift: on' : 'Lift'; } } };
-  const play = (id) => { const s = snd(); if (!s) return; lifted = false; playing = id; s.demo(id); mark(); };
+  const mark = () => { for (const [id, r] of rows) { r.el.classList.toggle('is-on', id === playing); r.play.classList.toggle('is-on', id === playing); if (r.lift) { r.lift.disabled = r.end.disabled = id !== playing; r.lift.classList.toggle('is-on', id === playing && lifted); r.lift.textContent = id === playing && lifted ? 'Lift: on' : 'Lift'; } if (r.night) { r.night.classList.toggle('is-on', dark); r.night.textContent = dark ? 'By night: on' : 'By night'; } } };
+  let dark = false;   /* the Deepwood's pieces by night: a button on each */
+  const play = (id) => { const s = snd(); if (!s) return; lifted = false; playing = id; if (WOOD[id]) s.hour(dark ? 1 : 11, dark ? 1 : 0); s.demo(id); mark(); };
   const stop = () => { const s = snd(); if (s) s.demo('none'); playing = null; lifted = false; mark(); };
   const row = (id, name, what, war) => {
     const el = h('div', 'mp-row'), btns = h('div', 'mp-btns'), bp = h('button', null, 'Play'), bs = h('button', null, 'Stop');
     bp.addEventListener('click', () => play(id)); bs.addEventListener('click', stop);
     el.append(h('div', 'mp-name', name), h('div', 'mp-what', what)); btns.append(bp);
     const r = { el, play: bp };
-    if (war) {
+    if (war === true) {
       r.lift = h('button', null, 'Lift'); r.end = h('button', null, 'Ending');
       r.lift.addEventListener('click', () => { const s = snd(); if (!s || playing !== id) return; lifted = !lifted; s.demo(lifted ? 'lift' : 'unlift'); mark(); });
       r.end.addEventListener('click', () => { const s = snd(); if (s && playing === id) s.demo('end'); });
       btns.append(r.lift, r.end);
     }
+    if (war === 'wood') { r.night = h('button', null, 'By night'); r.night.addEventListener('click', () => { dark = !dark; const s = snd(); if (s) s.hour(dark ? 1 : 11, dark ? 1 : 0); mark(); }); btns.append(r.night); }
     btns.append(bs); el.append(btns); rows.set(id, r); return el;
   };
   box.append(h('h2', null, 'New battle music'));
   for (const [id, P] of Object.entries(PIECES)) box.append(row(id, P.name, P.where, true));
+  box.append(h('h2', null, 'The Deepwood (new)'), h('p', 'mp-what', 'Three pieces for walking the second region, one for each part of it. They share four notes: A, up to D, down to C, down to G. On the road they are the first bar of the tune; in the open wood a low clarinet plays them at half the pace; under the great trees one high voice plays them very slowly. Each is thinner by night.'));
+  for (const [id, P] of Object.entries(WOOD)) box.append(row(id, P.name, P.where, 'wood'));
   box.append(h('h2', null, 'The rest of the game'));
   for (const [id, name, what] of OTHERS) box.append(row(id, name, what, false));
   const foot = h('div', 'mp-btns'), home = h('a', 'mp-b', 'To the game'); home.href = location.pathname; foot.append(home); box.append(foot);
@@ -71,6 +76,7 @@ export function open() {
     if (playing && PIECES[playing]) {
       if (b && !b.piece && !b.part) { playing = null; lifted = false; mark(); now.textContent = 'Nothing is playing.'; return; }
       now.textContent = PIECES[playing].name + ': ' + (b ? (PART[b.part] || '') + (b.part === 'body' ? ', time round ' + (b.lap + 1) + (b.lift ? ', lifted' : '') : '') + (b.recorded ? '' : b.failed ? ' (the recorded notes did not load: this is the stand-in orchestra)' : b.part === 'wait' ? '' : ' (stand-in orchestra until the recorded notes arrive)') : '');
-    } else now.textContent = playing ? (OTHERS.find((o) => o[0] === playing) || [0, ''])[1] + ': playing' : 'Nothing is playing.';
+    } else if (playing && WOOD[playing]) { const w = s && s.wood ? s.wood() : null, me = w ? w.pieces[playing] : null; now.textContent = WOOD[playing].name + ': ' + (!me || me.waiting ? 'fetching the players…' : 'playing, time round ' + (me.lap + 1) + (dark ? ', by night' : '') + (w.recorded ? '' : w.failed ? ' (the recorded notes did not load: these are stand-in instruments)' : ' (stand-in instruments until the recorded notes arrive)')); }
+    else now.textContent = playing ? (OTHERS.find((o) => o[0] === playing) || [0, ''])[1] + ': playing' : 'Nothing is playing.';
   }, 250);
 }
