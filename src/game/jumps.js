@@ -21,6 +21,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -667,6 +668,14 @@ export const JUMPS = {
   droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it meets the river (An Dearg), which is now ninety metres wide here and too deep to wade. Ahead is the old bridge, built again: white stone, 128 m long and level, eleven metres over the water on nine arches, a gate arch at each end, four standing stones over the middle, and marks on it that glow amber, clearest at night. Walk over it, jump off it into the river, swim under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
     say: 'The bridge over An Dearg. Walk across, or jump off it and swim under.',
     at: [-32.0, -119.9, 0.349], setup() { blooded(); } },
+  /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the road leaves the Deepwood, its gate
+     shut. From the road south of it on the first morning, which is clear; and in its yard at dusk, the braziers lit */
+  'porte-grise': { name: 'La Porte Grise', what: 'The north end of the Deepwood road, a clear morning. Ahead the Crown’s post stands across the road: a grey stone gatehouse between two round towers, a wall running into the trees either side, crimson banners, and a yard before it with a barrack block, a store, a stable, a well and straw targets where soldiers drill. The gate is shut: the portcullis is down. A stone stair by the right-hand tower goes up to the wall, and a wooden one from there to the tower’s top, where a chest is and the land beyond shows. The soldiers nod and say nothing.', hour: 9, zone: 'deepwood',
+    say: 'Walk up to the gate. Then the stair by the right-hand tower, to the top.',
+    at: GRISE_AT.road, setup() { blooded(); } },
+  'porte-grise-dusk': { name: 'La Porte Grise at dusk', what: 'The yard of the Crown’s post at the north end of the Deepwood road, at nightfall. The braziers are lit: two at the shut gate ahead, one in the yard on your left where the soldiers who drilled by day now warm their hands, one by the store on your right, and one on each tower.', hour: 20.2, zone: 'deepwood',
+    say: 'The braziers are lit at dusk. The gate ahead is shut.',
+    at: GRISE_AT.yard, setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },
