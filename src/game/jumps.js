@@ -696,9 +696,13 @@ export const JUMPS = {
   hearthwick: { name: 'Hearthwick, from the road', what: 'The second area’s town on a clear morning, from the road at its east end: tiled roofs and timbered upper floors, the inn’s sign ahead on the right with the stable yard beside it, the smithy’s fire on the left, a market cross where the road widens, and the ford beyond. Walk into the inn’s common room and the stable; the other doors are shut. Seven townsfolk go about their day and have nothing to say yet.', hour: 9, zone: 'deepwood',
     say: 'Walk down the street. The inn is the big house on the right, past the yard.',
     at: WICK_AT.road, setup() { seasoned(); } },
-  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, empty for now; the well is ahead.', hour: 19, zone: 'deepwood',
+  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with horses in most of the stalls; the well is ahead.', hour: 19, zone: 'deepwood',
     say: 'The inn’s door is on your left, the stable on your right.',
     at: WICK_AT.yard, setup() { seasoned(); } },
+  /* the stable's horses (Session 3503; world/wickstable.js): seven in the nine stalls and one saddled at the rail */
+  'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: seven of its nine stalls have a horse in them, each a different colour, and two are empty. A saddled roan is tied at the rail by the inn’s wall on your left. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; they cannot be ridden, hit or talked to yet.', hour: 8.5, zone: 'deepwood',
+    say: 'The stable is on your right. Walk along the stalls.',
+    at: facing(356, 373, 358.5, 362), setup() { seasoned(); } },
   /* the lesser gate (Session 3437; backlog 4.6; world/gate2ruin.js and world/gate2.js): its ruin from the path, and three
      places inside it. The three great fights in it are beaten once and stay beaten; each still has a jump-in of its own */
   gate2: { name: 'The lesser gate', what: 'The Greenmeadow, a clearing in the farmland of the second area, on a worn path a clear morning. Ahead, three rings of old stone stand out of a turfed mound one inside the other, the outer one 26 m across with a piece of its top fallen; in the middle a narrow dark door. Walk in and press interact at the door: a small dungeon is under the meadow. Its name is a plain draft.', hour: 9, zone: 'deepwood',

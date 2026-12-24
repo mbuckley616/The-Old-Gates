@@ -887,11 +887,16 @@ try {
     a.onStep = step; out.beats = out.beats.join();
     G.jump('horse-row'); G.run(20, 1 / 30); const r2 = G.horses.list.filter((q) => q.id.startsWith('paddock:row:'));
     out.row = r2.filter((q) => q.root.visible && q.tack).length; out.rowCoats = new Set(r2.map((q) => q.rig.coat.name)).size === COAT_IDS.length; out.rowLevel = !p.steep; out.rowNear = +Math.min(...r2.map((q) => q.dist(p))).toFixed(0);
+    /* Hearthwick's stable (Session 3503; world/wickstable.js): seven of the nine stalls hold a horse and one is saddled at the rail; half a minute and each is still where it was put */
+    G.jump('hearthwick-stable'); G.run(900, 1 / 30); { const { STALLS } = await import('/src/world/hearthwick.js'), W = G.horses.list.filter((q) => q.id.startsWith('wick:horse:')), st = W.filter((q) => q.id !== 'wick:horse:rail');
+      out.wick = { n: W.length, seen: W.filter((q) => q.root.visible).length, stalled: st.filter((q) => STALLS.some((k) => Math.hypot(k.x - q.pos.x, k.z - q.pos.z) < 1.4 && Math.abs(k.y - q.pos.y) < 0.2)).length, bare: st.filter((q) => !q.tack).length, coats: new Set(W.map((q) => q.rig.coat.name)).size, rail: W.filter((q) => q.tack && Math.hypot(q.pos.x - 350.25, q.pos.z - 363.5) < 1.5).length, level: !p.steep }; }
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
     horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+  t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
+    horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
   /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
      ahead and no magicka; by the middle stone magicka comes back `WELL.k` times as fast as it does forty metres off;
      a stone stops one who walks at it and its head is stood on; the ring's own chest stands inside it, more than five
