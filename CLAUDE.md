@@ -229,6 +229,27 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   the big boat for good (`S.w` remembers which). A save keeps the height you stood at (`S.w.y`), so one made on a
   bridge or a ledge loads there. Every leaf of a rest can be left by a click. `tools/solid.mjs --table` is the audit of
   what is solid against what is drawn, one line a place.
+- **Built on 24 Dec 2026, a fifth round** (Sessions 3509 to 3529 but 3525, helper sessions again; Session 3508's entry
+  tells it and lists each with its jump-ins). `world/shelter.js` (`shelter`, `shelterAt`, `roofOver`) is where it does
+  not rain: a roofed place is a volume, and `world/shelter-places.js` gives it the roofs of both regions; a place with a
+  roof you can stand under adds its row there, and `core/roofrain.js` is the rain heard on it. `world/glow.js`
+  (`glowMaterial`, `glowMesher`) is what glows with a gate's own magic: white in the Wind gate. In that hall the haze
+  is one fog (`LIT.hall`, `world/oldgate.js`), never cones or sheets of lit air, and `world/gatesecret.js` is its
+  hidden place. `actors/band.js` is enemies who answer for each other: a row of a region's `foes` with `band: '<name>'`
+  is of a band that is roused together (Greywatch), and `gangs` makes a band with no horn of any that stand within
+  16 m of each other, so that touching one brings its group; no two on one mark begin a blow within `TURN`
+  (`actors/foes.js`, 0.7 s). Never grouped: the unique fights, what runs, the crypt's three, spiders.
+  `actors/chief.js` is Greywatch's Outlaw Chief, who calls two men. `actors/crown.js` is the Crown's soldiers as a
+  side that fights, a fighting body stood in for a post's nodding one when there is something to fight, and
+  `world/patrol.js` the two who walk each region's road (`G.patrolOff` stills them for a check). `game/ride.js`,
+  `core/ridesounds.js` and `world/ridecourse.js` are riding, on its two test links only (the world's flag `ride`):
+  nothing about a horse is saved. Travel from a rest reaches the rest points found in any region, and a found one is
+  on its map. `world/hearthwick-ground.js` is Hearthwick's footing (terraces, quays, the street kept), `game/townmusic.js`
+  and `core/town-scores.js` its music, `world/woodden.js` the Deepwood's wolves' den, `actors/deer.js` and
+  `render/fowl.js` the wood's animals redrawn. `game/liftjob.js` (`job`, `PAY`) is the lift's rope as a job: asked for
+  by the goatherd, carried up the old road, tied at the top, paid for in the hamlet. `docs/regions/ironhaven.md` is
+  Ironhaven on paper, with its pieces in the order they are to be built: nothing of it is built until he has answered
+  its five questions.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -572,6 +593,17 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   (`gh api -X POST repos/mbuckley616/the-old-gates/actions/workflows/automerge.yml/dispatches -f ref=main`).
 - "Take the next free session number" told four sessions at once to take the same one, because the numbers already
   handed out had not been pushed. Hand every session its number, and follow-up work too.
+- `G.bot` (`src/dev.js`) begins its stream of rolls again on every call. A measure that drives a fight in many short
+  calls is the same fighter whatever skill it is handed: the Outlaw Chief was "unbeatable at every skill" for an hour
+  (Session 3511). Fight a whole fight in one call, or hand each call a seed of its own.
+- "A head must hold main before it is marked ready" cannot be kept while landings are minutes apart: the stamp moves
+  main after every one, so a session merges main, waits for its suites and is behind again. A clean merge and a green
+  `gate` is enough (round five, Session 3508: twenty landings so, none red for it).
+- One who walks the world and fights (a patrol, a companion) will walk into whatever a suite holds still to measure:
+  the patrol killed the wolves `smoke` counts blows on. Give such a thing a switch a check can set (`G.patrolOff`),
+  and check the thing itself elsewhere (Session 3516).
+- A picture drawn before another pull request landed shows the place as it was: a card's picture is fetched from main
+  and looked at again before it is linked (Session 3529's hall was drawn under the haze 3528 took away).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
