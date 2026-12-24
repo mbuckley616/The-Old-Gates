@@ -298,7 +298,8 @@ export function rest(where) {
     G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
     /* a level that practice has earned is taken here, at any rest, until there are beds to take it at (backlog 3.2) */
     takeLevel(); Save.write();
-    fadeTo(0, 1.4, () => { G.control = true; busy = false; });
+    /* and its points are placed on the level's leaf, which comes up by itself as you rise (ui/levelup.js; Session 3457) */
+    fadeTo(0, 1.4, () => { G.control = true; busy = false; if (S.c.points > 0 && G.levelUp) G.levelUp.open(where); });
   });
 }
 export function respawn() {

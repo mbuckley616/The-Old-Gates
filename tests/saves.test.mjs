@@ -176,6 +176,22 @@ try {
   t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; a place of its own is named and its enemies are of its own tier; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
     away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,10,true' /* the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:10' /* the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
+
+  /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
+     every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
+     and for each choice that was still owed. Level 6 with one choice owed: two of Health, one of Stamina, one of
+     Magicka, and 20 magicka had from somewhere else */
+  const pts = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), p = G.player; G.Save.write();
+    const c = JSON.parse(localStorage.getItem('og2.save.c'));
+    c.v = 4; delete c.attrs; delete c.points; c.level = 6; c.pending = 1; c.bonus = { hp: 20, stam: 10, mp: 28 };
+    /* the bars that save had, by the rule it was made under */
+    const s0 = G.S.c; s0.attrs = { vig: 0, end: 0, might: 0, fin: 0, will: 0 }; s0.bonus = { ...c.bonus }; St.recalc(); const had = [p.hpMax, p.stamMax, p.mpMax].join();
+    localStorage.setItem('og2.save.c', JSON.stringify(c));
+    const ok = G.Save.read(); St.recalc(); const s = G.S.c;
+    return { ok, had, has: [p.hpMax, p.stamMax, p.mpMax].join(), attrs: [s.attrs.vig, s.attrs.end, s.attrs.might, s.attrs.fin, s.attrs.will].join(), points: s.points, pending: 'pending' in s, bonus: [s.bonus.hp, s.bonus.stam, s.bonus.mp].join(), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
+  });
+  t.check('a save from before the five attributes keeps every bar it had, its choices are the matching points, and a point more is owed for each level', pts.ok && pts.has === pts.had && pts.attrs === '2,1,0,0,1' && pts.points === 6 && !pts.pending && pts.bonus === '0,2,20' && pts.wrote, JSON.stringify(pts));
 } catch (e) {
   t.fail(e);
 } finally {

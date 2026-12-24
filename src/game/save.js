@@ -34,6 +34,18 @@ const STEPS = {
     /* 3 to 4 (embers, backlog 1.13): a character carries how many blows each warm thing has left. One with no number
        has not been used and is full, so a Brand carried before this is warm */
     (c) => { if (!plain(c.warm)) c.warm = {}; return c; },
+    /* 4 to 5 (Session 3457): a level is points placed in five attributes (game/attrs.js), two a level, where it was
+       one choice of Health +10, Stamina +10 or Magicka +8. Each choice already made becomes the matching point: Vigour
+       is 10 health, as the choice was; Will is 8 magicka, as it was; Endurance is 8 stamina, and the 2 over stay in
+       `bonus`, so nobody loses what they had. Whatever else `bonus` held (a sigil's magicka) stays there. Then one
+       more point is owed for every level taken, and one for each choice that was still owed */
+    (c) => {
+      const b = plain(c.bonus) ? c.bonus : (c.bonus = { hp: 0, stam: 0, mp: 0 }), lv = Math.max(0, (c.level | 0) - 1), owed = Math.min(lv, Math.max(0, c.pending | 0));
+      const made = lv - owed, vig = Math.min(made, Math.max(0, Math.floor((+b.hp || 0) / 10))), end = Math.min(made - vig, Math.max(0, Math.floor((+b.stam || 0) / 10))), will = Math.min(made - vig - end, Math.max(0, Math.floor((+b.mp || 0) / 8)));
+      b.hp = (+b.hp || 0) - vig * 10; b.stam = (+b.stam || 0) - end * 8; b.mp = (+b.mp || 0) - will * 8;
+      c.attrs = { vig, end, might: 0, fin: 0, will }; c.points = lv + owed; delete c.pending;
+      return c;
+    },
   ],
   w: [(w) => w],
 };
