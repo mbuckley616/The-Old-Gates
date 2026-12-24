@@ -527,6 +527,11 @@ export class Player extends Actor {
       const sp = Math.hypot(this.vel.x, this.vel.y, this.vel.z), fly = this.leaping && !this.grounded && !this.gliding;
       G.sound.hold('glide', this.gliding ? Math.min(1, 0.55 + 0.45 * clamp(sp / 16, 0, 1) + 0.04 * this.lift) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0.7 * run, clamp(sp / (fly ? 45 : run ? 22 : 16), 0, 1));
     }
+    /* a scene that poses the body itself (a seat at a table: game/feast.js) does it here, `settle(rig, dt)`, after the
+       animator and before the cloak is stepped, so the cloak hangs from the shoulders as they are drawn. Done after
+       this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
+       (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
+    if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
     this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.update(dt, G.t);
