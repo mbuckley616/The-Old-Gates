@@ -209,7 +209,7 @@ function draw(M, out) {
       for (let i = 0; i < s.n; i++) {
         const u0 = s.from + (s.to - s.from) * i / s.n, u1 = s.from + (s.to - s.from) * (i + 1) / s.n, um = (u0 + u1) / 2, hu = Math.abs(u1 - u0) / 2;
         const ya = zdir ? yOf(c, 0, u0) : yOf(c, u0, 0), yb = zdir ? yOf(c, 0, u1) : yOf(c, u1, 0), y = Math.max(ya, yb);
-        M.ink(stoneOf(c, i % 2 ? 0.9 : 1), SURF.slab, 0.08);
+        M.ink(stoneOf(c, i % 2 ? 0.8 : 1), SURF.slab, 0.08);
         if (zdir) M.box((b[0] + b[1]) / 2, y - 0.5, um, (b[1] - b[0]) / 2, 0.5, hu, 0, 0.7); else M.box(um, y - 0.5, (b[2] + b[3]) / 2, hu, 0.5, (b[3] - b[2]) / 2, 0, 0.7);
       }
     }
@@ -286,6 +286,7 @@ function dress(M, out, Q) {
       const hx = alongX ? h : 0.2, hz = alongX ? 0.2 : h, dy = Math.abs(y1 - y0) / n;
       if (draw) M.ink(STONE, SURF.slab, 0.1).box(x, y + 0.45 - dy / 2, z, hx, 0.5 + dy / 2, hz, 0, 0.8);
       Z.box(x, z, hx, hz, 0, y - dy - 1.5, y + 1.0);
+      if (draw && y1 !== y0 && i % 6 === 3) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.9, z, 0.36, 1.0, 0.36, 0, 0.85); M.ink(0xb8bcc8, SURF.slab, 0.04).box(x, y + 2.0, z, 0.5, 0.12, 0.5, 0, 1); }   /* a newel every six or seven metres of a flight */
     }
   };
   const strip = (x, z, hx, hz, y0, y1) => M.ink(AMBER, SURF.script, 0).box(x, (y0 + y1) / 2, z, hx, (y1 - y0) / 2, hz, 0, 1);
