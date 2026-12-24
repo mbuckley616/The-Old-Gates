@@ -324,6 +324,7 @@ function inn(M, zone, out) {
     M.ink(C.timber, SURF.wood).box(lx - 0.72, (y0 + y1) / 2, zf - 0.01, 0.05, (y1 - y0) / 2, 0.05).box(lx + 0.72, (y0 + y1) / 2, zf - 0.01, 0.05, (y1 - y0) / 2, 0.05);
     win(M, lx, (y0 + y1) / 2 + 0.05, zf - 0.02, 0, 0.36, 0.4);
     M.ink(C.tile[1], SURF.thatch, 0.13).roof(lx, y1, (zf + zAt(3.3)) / 2 - 0.15, (zAt(3.3) - zf) / 2 + 0.25, 0.95, 0.75, Math.PI / 2, C.plaster[2], 0.1);
+    { const zc = (zf + zAt(3.3)) / 2 - 0.15, hz = (zAt(3.3) - zf) / 2 + 0.25, q = P(lx, zc); zone.box(q[0], q[1], 0.95, hz, h.yaw, F + y0 - 0.4, F + y1 + 0.3); zone.floor(q[0], q[1], 0.95, hz, h.yaw, (ax) => F + y1 + 0.78 * (1 - Math.abs(ax) / 0.95), true); }   /* a dormer is solid, with a roof to land on (the audit of Session 3520) */
   }
   // the stacks: the common room's hearth on the back wall, a tall one standing by the eaves; and one on the west gable
   const HX = -3.5, st1 = top + rise * 0.78, st2 = top + rise + 1.4;
