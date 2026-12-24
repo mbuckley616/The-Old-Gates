@@ -402,6 +402,18 @@ try {
       at: ['wood-music-road', 'wood-music-wood', 'wood-music-deep'].map((id) => DEEPWOOD.music(JUMPS[id].at[0], JUMPS[id].at[1])).join() };
   });
   t.check('the Deepwood’s music: three written pieces with nothing out of place and the region’s four notes in each, each thinner by night and minutes long before it is the same again, and its three jump-ins stand on the road, in the open wood and under the great trees', !woodMusic.faults.length && woodMusic.pieces === 'wood-road,wood-open,wood-deep' && woodMusic.thin === 'true,true,true' && woodMusic.long.split(',').every((x) => +x >= 180) && woodMusic.at === 'wood-road,wood-open,wood-deep', JSON.stringify(woodMusic));
+  /* Hearthwick's music (Session 3523): its four pieces as written, the two that are one tune heard from inside and
+     outside keeping one clock, and the town's piece chosen by place and hour with an edge that is not a line */
+  const townMusic = await page.evaluate(async () => {
+    const T = await import('/src/core/town-scores.js'), M = await import('/src/game/townmusic.js'), H = await import('/src/world/hearthwick.js'), Land = await import('/src/world/land.js'), { JUMPS } = await import('/src/game/jumps.js');
+    G.jump('hearthwick-music-inn'); G.run(10, 1 / 30); const p = G.player, I = H.AT.inn, names = Land.region().names;
+    const out = { faults: T.faults(), pieces: T.TOWN_KEYS.join(), inn: Land.region().music(p.pos.x, p.pos.z), door: M.wickMood(I.door[0], I.door[1], I.F, 18.5, names), roof: M.wickMood(I.room[0], I.room[1], I.F + 6, 18.5, names) };
+    out.hours = [12, 20, 23, 3].map((h) => M.wickMood(I.room[0], I.room[1], I.F, h, names)).join();
+    const j = JUMPS['hearthwick-music'].at, at = (x) => M.wickMood(x, j[1], 43, 12, names) || Land.region().music(x, j[1]);
+    M.wickMood(900, 0, 0, 12, names); out.walk = [j[0], 440, 420, 440, 470].map(at).join();
+    return out;
+  });
+  t.check('Hearthwick’s music: four written pieces with nothing out of place; the road’s tune outside the town and the town’s inside it, changing further out on the way back than on the way in; the inn’s by evening inside the inn only; nearly nothing late', !townMusic.faults.length && townMusic.pieces === 'wick-day,wick-eve,wick-inn,wick-late' && townMusic.inn === 'wick-inn' && townMusic.door === 'wick-eve' && townMusic.roof === 'wick-eve' && townMusic.hours === 'wick-day,wick-inn,wick-late,wick-late' && townMusic.walk === 'wood-road,wood-road,wick-day,wick-day,wood-road', JSON.stringify(townMusic));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
