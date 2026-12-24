@@ -37,6 +37,11 @@ export const SEATS = {
   choir: { pan: 0,     wet: 1.1,  level: 0.5 },
   harp:  { pan: -0.3,  wet: 0.5,  level: 0.8 },
   bell:  { pan: 0.3,   wet: 0.9,  level: 0.55 },
+  /* the woodwinds, one player each, in a row behind the strings (Session 3494: the Deepwood's music, core/wood.js) */
+  fl:    { pan: -0.16, wet: 0.7,  level: 0.9 },
+  ob:    { pan: 0.1,   wet: 0.75, level: 0.8 },
+  cl:    { pan: -0.04, wet: 0.65, level: 0.9 },
+  bn:    { pan: 0.18,  wet: 0.6,  level: 0.9 },
 };
 /* the recorded notes each section has, by MIDI number (a file is the section's name and the number; a short cello
    note has two takes, played turn about, so that a repeated note is never the same stroke twice) */
@@ -45,6 +50,10 @@ export const RECORDED = {
   notes: { vc: [36, 43, 50, 57, 64], vn: [55, 62, 69, 76, 83], vcs: [36, 43, 50, 57, 64], vns: [59, 66, 72, 79], hn: [46, 50, 53, 57, 60], tb: [41, 46, 50, 53], tp: [41, 47, 50] },
   takes: { vcs: ['a', 'b'] }, tuned: { tp: { 41: 41.5, 47: 46.8, 50: 49.6 }, roll: 50 }, one: ['bd', 'roll'],
 };
+/* the woodwinds' recorded notes (fifteen, 256 KB; CREDITS.md): a set of their own, asked for only by music that has
+   winds in it (`record(ctx, 'winds')`), so that a fight still fetches what it did */
+export const WINDS = { fl: [60, 69, 76, 84], cl: [50, 58, 65, 74], bn: [41, 48, 55, 63], ob: [65, 70, 77] };
+const isWind = (k) => k in WINDS;
 export const HALL = { secs: 3.1, gap: 0.022, floor: 170, level: 0.5 };
 
 /* the hall: a few early returns from its walls, then stereo noise under a fall whose top goes first; nothing under
@@ -60,12 +69,21 @@ function hallBuf(ctx) {
 }
 
 /* A stage on a context, playing into `out`: the hall, and a way in for each seat. Made once for a context and kept */
-const stages = new WeakMap();
-export function stage(ctx, out) {
-  let S = stages.get(ctx); if (S) return S;
+const stages = new WeakMap(), halls = new WeakMap();
+/* the hall on a context, answering into `out`: its way in. The buffer is worked out once a context */
+export function hallOn(ctx, out) {
   const hall = ctx.createConvolver(), back = ctx.createGain(), door = ctx.createBiquadFilter();
-  hall.buffer = hallBuf(ctx); back.gain.value = HALL.level; door.type = 'highpass'; door.frequency.value = HALL.floor; door.Q.value = 0.5;
+  let hb = halls.get(ctx); if (!hb) halls.set(ctx, hb = hallBuf(ctx));
+  hall.buffer = hb; back.gain.value = HALL.level; door.type = 'highpass'; door.frequency.value = HALL.floor; door.Q.value = 0.5;
   door.connect(hall); hall.connect(back); back.connect(out);
+  return door;
+}
+/* `key`: a stage of its own on the same context (the Deepwood's music has one a piece, so that one can give way to
+   another: core/wood.js). `into`: the way in to a hall it shares with others, where it is not to have its own */
+export function stage(ctx, out, key = 'battle', into = null) {
+  let all = stages.get(ctx); if (!all) stages.set(ctx, all = new Map());
+  let S = all.get(key); if (S) return S;
+  const door = into || hallOn(ctx, out);
   S = { ctx, out, seat: {}, noise: null, plucks: new Map(), turn: 0, live: new Set() };
   for (const k of Object.keys(SEATS)) {
     const s = SEATS[k], g = ctx.createGain(), send = ctx.createGain(); g.gain.value = s.level; send.gain.value = s.wet;
@@ -77,19 +95,21 @@ export function stage(ctx, out) {
   }
   const n = Math.floor(ctx.sampleRate * 2), nb = ctx.createBuffer(1, n, ctx.sampleRate), d = nb.getChannelData(0); let s = 99; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
   S.noise = nb;
-  stages.set(ctx, S);
+  all.set(key, S);
   return S;
 }
 
 /* The recorded notes on a context: asked for once, all together. `ready` when every one has come; `failed` if one
    never does, and then the coded instruments play for good */
-const sets = new WeakMap();
-export function record(ctx) {
-  let T = sets.get(ctx); if (T) return T;
-  sets.set(ctx, T = { ready: false, failed: false, bufs: new Map(), bytes: 0 });
+const sets = new WeakMap(), windSets = new WeakMap();
+export function record(ctx, which = 'orchestra') {
+  const map = which === 'winds' ? windSets : sets;
+  let T = map.get(ctx); if (T) return T;
+  map.set(ctx, T = { ready: false, failed: false, bufs: new Map(), bytes: 0 });
   const names = [];
-  for (const [k, list] of Object.entries(RECORDED.notes)) for (const m of list) for (const t of RECORDED.takes[k] || ['']) names.push(k + m + t);
-  names.push(...RECORDED.one);
+  if (which === 'winds') { for (const [k, list] of Object.entries(WINDS)) for (const m of list) names.push(k + m); }
+  else { for (const [k, list] of Object.entries(RECORDED.notes)) for (const m of list) for (const t of RECORDED.takes[k] || ['']) names.push(k + m + t);
+  names.push(...RECORDED.one); }
   T.done = Promise.all(names.map(async (name) => {
     const r = await fetch(new URL(RECORDED.from + name + '.mp3', import.meta.url)); if (!r.ok) throw new Error(name + ' ' + r.status);
     const raw = await r.arrayBuffer(); T.bytes += raw.byteLength;
@@ -103,8 +123,8 @@ export function record(ctx) {
 }
 export const recorded = (ctx) => !!sets.get(ctx)?.ready;
 function take(S, k, midi) {
-  const T = sets.get(S.ctx); if (!T || !T.ready) return null;
-  const list = RECORDED.notes[k], tuned = RECORDED.tuned[k]; let near = list[0];
+  const T = (isWind(k) ? windSets : sets).get(S.ctx); if (!T || !T.ready) return null;
+  const list = RECORDED.notes[k] || WINDS[k], tuned = RECORDED.tuned[k]; let near = list[0];
   for (const m of list) if (Math.abs((tuned ? tuned[m] : m) - midi) < Math.abs((tuned ? tuned[near] : near) - midi)) near = m;
   const takes = RECORDED.takes[k], e = T.bufs.get(k + near + (takes ? takes[S.turn++ % takes.length] : ''));
   return e ? { ...e, rate: 2 ** ((midi - (tuned ? tuned[near] : near)) / 12), near } : null;
@@ -143,7 +163,7 @@ function play(S, into, e, t, gain, offset = 0, rateMul = 1) {
    and `r` are the seconds it takes to speak and to stop */
 const BOW = 0.4;
 function held(S, k, t, midi, dur, vel, o = {}) {
-  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'hn' || k === 'tb' ? 0.07 : 0.11), r = o.r ?? 0.28, end = t + dur + r;
+  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'hn' || k === 'tb' ? 0.07 : isWind(k) ? 0.09 : 0.11), r = o.r ?? 0.28, end = t + dur + r;
   const n = note(S, seat.in, t, end), e = take(S, k, midi);
   if (!e) { codedHeld(S, k, n, t, midi, dur, vel, a, r); return n; }
   const tone = ctx.createBiquadFilter(), env = ctx.createGain(), brass = k === 'hn' || k === 'tb';
@@ -180,6 +200,7 @@ function held(S, k, t, midi, dur, vel, o = {}) {
 /* the coded section, for until the recorded one has come: six saws a little apart under a filter, with the slow
    unevenness a section has; brass is three, and its filter opens with the note */
 function codedHeld(S, k, n, t, midi, dur, vel, a, r) {
+  if (isWind(k)) return codedWind(S, k, n, t, midi, dur, vel, a, r);
   const ctx = S.ctx, brass = k === 'hn' || k === 'tb', f = mtof(midi), lp = ctx.createBiquadFilter(), env = ctx.createGain(), end = t + dur + r;
   lp.type = 'lowpass'; lp.Q.value = brass ? 1.2 : 0.6; const cut = clamp(f * (brass ? 3.5 : 5) * (0.5 + vel), 300, 6000);
   lp.frequency.setValueAtTime(brass ? cut * 0.4 : cut, t); if (brass) lp.frequency.linearRampToValueAtTime(cut, t + 0.14);
@@ -187,6 +208,17 @@ function codedHeld(S, k, n, t, midi, dur, vel, a, r) {
   lp.connect(env); env.connect(n.g);
   for (const det of brass ? [-6, 0, 7] : [-17, -9, -3, 4, 10, 16]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.05); n.srcs.push(o); }
   const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.value = f * 0.004; l.connect(lg); for (const s of n.srcs) lg.connect(s.frequency); l.start(t + 0.2); l.stop(end + 0.05); n.srcs.push(l);
+}
+
+/* a wind made in code, for until the recorded one has come: a pipe's few partials (a reed's are the odd ones, and an
+   oboe's are many), a little breath, and a vibrato that arrives late */
+const PIPE = { fl: [1, 0.3, 0.1, 0.04], cl: [1, 0.04, 0.42, 0.03, 0.16], bn: [1, 0.5, 0.42, 0.2, 0.14, 0.06], ob: [0.7, 1, 0.75, 0.5, 0.3, 0.14] };
+function codedWind(S, k, n, t, midi, dur, vel, a, r) {
+  const ctx = S.ctx, f = mtof(midi), env = ctx.createGain(), end = t + dur + r, lvl = vel ** 1.3 * 0.11;
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(lvl, t + a * 1.2); env.gain.setValueAtTime(lvl, t + dur); env.gain.linearRampToValueAtTime(0, end); env.connect(n.g);
+  const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5; vg.gain.setValueAtTime(0, t + 0.2); vg.gain.linearRampToValueAtTime(f * 0.004, t + 0.7); vib.connect(vg); vib.start(t); vib.stop(end + 0.05); n.srcs.push(vib);
+  PIPE[k].forEach((g, i) => { if (f * (i + 1) > 9000) return; const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = f * (i + 1); og.gain.value = g / (1 + i * (1 - vel)); vg.connect(o.frequency); o.connect(og); og.connect(env); o.start(t); o.stop(end + 0.05); n.srcs.push(o); });
+  n.srcs.push(hiss(S, env, t, dur + r, 'bandpass', clamp(f * 2.5, 600, 5000), 1.2, lvl * (k === 'fl' ? 0.5 : 0.15)));
 }
 
 /* ── short notes: the bow thrown at the string ── */
@@ -286,7 +318,7 @@ function bell(S, t, midi, dur, vel) {
    The instruments: vn vc hn tb (held), vns vcs (short), tp bd (struck), roll, choir, harp, bell */
 export function sound(S, ins, t, midi, dur, vel, o) {
   switch (ins) {
-    case 'vn': case 'vc': case 'hn': case 'tb': return held(S, ins, t, midi, dur, vel, o);
+    case 'vn': case 'vc': case 'hn': case 'tb': case 'fl': case 'cl': case 'bn': case 'ob': return held(S, ins, t, midi, dur, vel, o);
     case 'vns': case 'vcs': return short(S, ins, t, midi, dur, vel);
     case 'tp': case 'bd': return drum(S, ins, t, midi, dur, vel);
     case 'roll': return roll(S, t, midi, dur, vel);
@@ -296,4 +328,4 @@ export function sound(S, ins, t, midi, dur, vel, o) {
     default: return null;
   }
 }
-export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell'];
+export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob'];
