@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Ironhaven's five questions, and the Wind gate's fog (local, 2026-12-24; the control room)
+The questions `docs/regions/ironhaven.md` ends on (Session 3527), each a card. He tapped an answer on all five, with no
+note on any.
+1. How big should it be? **Michael:** A, "As drawn" (about 260 houses; the capital is then half as big again).
+2. Should it stand across a lake? **Michael:** A, "A tidal lake and causeway" (the city seen across water; the lake
+   rises and falls like the sea).
+3. What should it be built of? **Michael:** A, "Dark stone, pale royal street" (grey stone and black iron; pale stone
+   and red tile where the Crown built).
+4. How many people should walk its streets? **Michael:** A, "15 named, about 60 others" (for after the first pass,
+   which has nobody in it; the backlog's table allowed a city 25 others).
+5. Should Aldred's statue have his name carved on it? **Michael:** A, "His name is on it".
+
+So the city is built as the page draws it: the region's land first and alone, then its pieces two at a time.
+
+- The Wind gate's haze made one fog (Session 3528; jump `gate-floor`). **Michael:** approved (a tap, no note).
+
 ### Round five's first six cards (local, 2026-12-24; the control room)
 His taps on the cards of round five's first six pieces, read at 22:05 UTC.
 - **Approved, no note:** wayshrines that catch the eye (3512), travel between the two regions (3518), rain stays
