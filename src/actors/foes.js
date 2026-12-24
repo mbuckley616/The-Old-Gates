@@ -33,6 +33,8 @@ import { wildRows } from '../world/wild.js';
 import { spiderRows } from '../world/nests.js';   /* the spiders that keep their nests (Session 3449), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
+import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden, on a line of its own (Session 3504) */
+import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
@@ -449,7 +451,7 @@ export class Foe extends Actor {
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
-    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.pace = 0;
+    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
@@ -711,6 +713,7 @@ export class Foe extends Actor {
           else if (Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
         }
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
+        if (this.posted && rg) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
@@ -807,6 +810,23 @@ export class Foe extends Actor {
   reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
+/* What keeps the two places that had nothing to fight (backlog 1.14, owed to this lane since Sessions 3417 and 3440;
+   Session 3504). Every place and number is a first guess.
+   The hermit's garden: three boars that have come in by the breach and root in his beds, the list's "a herb patch that
+   something guards". Each stands in the garden's own frame (`hermitAt`): the old one in the aisle between the four beds,
+   one on the open grass before the cell, one inside the breach. The first carries what a pack's leader does (`SPOILS`).
+   The windmill: three outlaws. An archer keeps the stage (the gallery, 4.2 m up) on the doors' side of the gap, over the
+   cart track, and stays on it (a row's `post`): reaching him is the place's own way up, the fallen sail and the jump.
+   Two stand at the foot before the ground door, the first with a shield and the band's purse */
+export const GARDEN_FOES = [[-3, -2.5, 1.9], [3.6, 2.6, -0.9], [-10, 2.6, 2.6]];
+export const MILL_FOES = { archer: [22, 0.85], foot: [[14, 8.5], [-22, 10.5]] };
+export function gardenFoes() { return GARDEN_FOES.map((q, i) => { const [x, z] = hermitAt(q[0], q[1]); return { id: 'hermit:' + i, kind: 'boar', x, z, yaw: HERMITAGE.yaw + q[2], lead: !i }; }); }
+export function millFoes() {
+  const A = MILL_FOES, r = MILL.r0 + (MILL.r1 - MILL.r0) * MILL.floor / MILL.h, [ax, az] = millRound(A.archer[0], r + A.archer[1]), out = (x, z) => Math.atan2(-(x - MILL.x), -(z - MILL.z));
+  const T = [{ id: 'mill:0', kind: 'archer', x: ax, z: az, yaw: out(ax, az), stay: true, post: true }];
+  A.foot.forEach((q, i) => { const [x, z] = millRound(q[0], q[1]); T.push({ id: 'mill:' + (i + 1), kind: 'bandit', x, z, yaw: out(x, z), shield: !i, weapon: !i ? 'sword' : undefined, lead: !i }); });
+  return T;
+}
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
@@ -875,6 +895,8 @@ function table() {
   AQUEDUCT.boars.forEach((q, i) => { const [x, z] = aqueductAt(q[0], q[1]); T.push({ id: 'aqueduct:' + i, kind: 'boar', x, z, yaw: q[2] }); });
   /* the four goats on the old road's pasture, 58 m over the bay (actors/goat.js; Session 3452) */
   T.push(...goatRows());
+  /* the boars in the hermit's garden and the outlaws at the old windmill (Session 3504), before those the hour brings */
+  T.push(...gardenFoes(), ...millFoes());
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
   T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));

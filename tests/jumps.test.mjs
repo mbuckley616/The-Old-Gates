@@ -527,6 +527,23 @@ try {
   });
   t.check('the watchtower jump stands you before its five, and they have seen you within five seconds', tower.n === 5 && tower.ahead === 5 && tower.near > 10 && tower.t < 5 && tower.level, JSON.stringify(tower));
 
+  // what keeps the hermit's garden and the old windmill (Session 3504; backlog 1.14): three boars among the beds, and at
+  // the mill an archer who holds the gallery through a fight, with two outlaws at the foot. The jump-in to each opens
+  // with nobody roused
+  const keep = await page.evaluate(async () => {
+    const M = await import('/src/world/mill.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    G.jump('hermit'); G.noDraw = true; G.run(60, 1 / 30); let fs = G.foes.filter((f) => f.id.startsWith('hermit:'));
+    out.boars = [fs.length, fs.filter((f) => f.type === 'boar' && f.ai === 'idle').length, fs.filter((f) => f.lead).length].join();
+    G.jump('mill'); G.noDraw = true; G.run(60, 1 / 30); const p = G.player, a = G.foes.find((f) => f.id === 'mill:0'); fs = G.foes.filter((f) => f.id.startsWith('mill:'));
+    out.mill = [fs.length, fs.filter((f) => f.ai === 'idle').length, a.type, a.k.ranged ? 1 : 0].join(); const y0 = a.pos.y; out.up = +(y0 - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    /* walk out before the doors and stand there twelve seconds: he shoots from where he is */
+    const [x, z] = M.millRound(0, 16); for (let i = 0; i < 600 && Math.hypot(x - p.pos.x, z - p.pos.z) > 1.5; i++) { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.hold('forward'); G.step(1 / 30); } G.hold('forward', false);
+    G.run(360, 1 / 30); out.fight = a.ai; out.held = Math.abs(a.pos.y - y0) < 0.05 && Math.hypot(a.pos.x - a.home.x, a.pos.z - a.home.z) < 0.6; out.hurt = p.hp < p.hpMax; out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the garden has its three boars and the windmill its three outlaws, nobody roused as either jump-in opens, and the archer shoots from the gallery without leaving it',
+    keep.boars === '3,3,1' && keep.mill === '3,3,archer,1' && keep.up > 3.5 && keep.fight === 'fight' && keep.held && keep.hurt && !keep.errs, JSON.stringify(keep));
+
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
   const mate = await page.evaluate(() => {
