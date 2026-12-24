@@ -168,6 +168,8 @@ export function inkRegion(cv, def, extra) {
   for (const r of runs(def.brook)) { trace(r); g.strokeStyle = 'rgba(126,150,158,.6)'; g.lineWidth = 2; g.stroke(); g.strokeStyle = 'rgba(48,70,84,.62)'; g.lineWidth = 0.7; g.stroke(); }
   for (const name in def.roads) {
     const main = name === 'main';
+    /* (through close wood a road is given more paper under it, or its dashes are lost among the trees) */
+    if (C) { trace(def.roads[name]); g.setLineDash([]); g.strokeStyle = 'rgba(234,217,174,.7)'; g.lineWidth = main ? 5.6 : 4.6; g.stroke(); }
     trace(def.roads[name]); g.setLineDash([]); g.strokeStyle = 'rgba(234,217,174,.6)'; g.lineWidth = main ? 3.4 : 2.8; g.stroke();
     g.setLineDash(main ? [6, 3] : [4, 3]); g.strokeStyle = 'rgba(58,34,12,.84)'; g.lineWidth = main ? 1.5 : 1.1; g.stroke();
   }
