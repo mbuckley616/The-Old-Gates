@@ -72,6 +72,10 @@ function tiles(M, y0, hx, hz, rise, ink, hole) {
   if (!hole) U4(-hx, hx, -hz, hz); else { const [ix, iz] = hole; U4(-hx, hx, -hz, -iz); U4(-hx, hx, iz, hz); U4(-hx, -ix, -iz, iz); U4(ix, hx, -iz, iz); }
 }
 
+/* what is under a roof is solid too: the space inside its slopes, in four steps that keep within the tile, so that one
+   who comes at a roof from the air is stopped by it and one who stands on it stands as before */
+function roofSolid(zone, h, y0, RW, RD, RR) { for (let i = 0; i < 4; i++) { const hz = RD * (1 - (i + 1) / 4) + (i === 3 ? RD * 0.08 : 0); if (hz > 0.1) zone.box(h.x, h.z, RW - 0.15, hz, h.yaw, y0 + RR * i / 4 - (i ? 0 : 0.2), y0 + RR * (i + 1) / 4 - 0.12); } }
+
 /* ---- small things, each stood on the ground where it is (or on `y`, when it is given) */
 const gY = (x, z, y) => (y === undefined ? heightAt(x, z) : y);
 function barrel(M, zone, x, z, s = 1, y) { y = gY(x, z, y); M.at(x, y, z).ink(C.wood, SURF.wood).drum(0, 0, 0, 0.34 * s, 0.4 * s, 0.45 * s, 9, false).drum(0, 0.45 * s, 0, 0.4 * s, 0.33 * s, 0.45 * s, 9, true); M.ink(C.iron).drum(0, 0.2 * s, 0, 0.385 * s, 0.39 * s, 0.05 * s, 9, false).drum(0, 0.66 * s, 0, 0.385 * s, 0.375 * s, 0.05 * s, 9, false); zone.circle(x, z, 0.4 * s, y - 1, y + 0.9 * s); }
@@ -188,7 +192,7 @@ function house(M, zone, h, out) {
   }
   /* solid as drawn: the lower storey, the upper one where it stands out over it, and the roof to stand on */
   zone.box(h.x, h.z, w + 0.05, d + 0.05, h.yaw, lo - 2, F + sH + 0.02); if (uH) zone.box(h.x, h.z, W, D, h.yaw, F + sH, F + top + 0.1);
-  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true);
+  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true); roofSolid(zone, h, F + ry, RW, RD, RR);
   zone.box(h.x, h.z, RW - 0.5, RD * 0.5, h.yaw, F + top, F + ry + RR * 0.5 - 0.2);   /* and nobody inside the roof */
   return { F, P, w, d, W, D, top, rise, R, dx, cs, lo };
 }
@@ -386,7 +390,7 @@ function inn(M, zone, out) {
   wallX(-iz, PO[0], (PX[0] + PX[1]) / 2, -1, CE, 0.3); wallX(PO[1], iz, (PX[0] + PX[1]) / 2, -1, CE, 0.3); wallX(PO[0], PO[1], (PX[0] + PX[1]) / 2, DH, CE, 0.3);
   zone.floor(h.x, h.z, w, d, h.yaw, F);
   zone.box(h.x, h.z, W, D, h.yaw, F + CE, F + top + 0.1);
-  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true);
+  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true); roofSolid(zone, h, F + ry, RW, RD, RR);
   zone.box(h.x, h.z, RW - 0.5, RD * 0.5, h.yaw, F + top, F + ry + RR * 0.5 - 0.2);
   /* a sloped sill of stone before each door, down to the ground as it lies */
   const sill = (lx, lz, hx, hz, along) => {
@@ -484,7 +488,7 @@ function stable(M, zone, out) {
   B(0, d - t / 2, w, t / 2, -under - 1, sH); B(-w + t / 2, 0, t / 2, d, -under - 1, sH); B(w - t / 2, 0, t / 2, d, -under - 1, sH);
   zone.floor(h.x, h.z, w, d + 1.7, h.yaw, (lx, lz) => F - Math.max(0, -d - lz) * 0.55);   /* its floor, and a cobbled sill down to the yard along its whole front */
   B(0, (zs + d - t) / 2, w - t, deep / 2 + 0.1, LOFT - 0.05, LOFT + 0.08); { const q = P(0, (zs + d - t) / 2); zone.floor(q[0], q[1], w - t, deep / 2 + 0.1, h.yaw, F + LOFT + 0.09, true); }
-  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true);
+  zone.floor(h.x, h.z, RW, RD, h.yaw, (lx, lz) => F + ry + RR * (1 - Math.abs(lz) / RD), true); roofSolid(zone, h, F + ry, RW, RD, RR);
   M.at(0, 0, 0).ink(0x7c766a, SURF.stone, 0.1);
   for (let i = 0, n = 10; i < n; i++) { const p0 = P(-w + (2 * w) * i / n, -d), p1 = P(-w + (2 * w) * (i + 1) / n, -d), p2 = P(-w + (2 * w) * (i + 1) / n, -d - 1.7), p3 = P(-w + (2 * w) * i / n, -d - 1.7); M.quad([p0[0], F + 0.01, p0[1]], [p1[0], F + 0.01, p1[1]], [p2[0], F - 0.93, p2[1]], [p3[0], F - 0.93, p3[1]]); }
   AT.stable = { aisle: P(0, -1.9), south: P(-w + 2.2, -1.9), F };
@@ -562,7 +566,7 @@ function smithy(M, zone, out) {
   const ctop = B.top + B.rise + 0.9;
   M.ink(C.stoneD, SURF.stone, 0.1).box(fx, 0.5 - 0.4, -d - 1.15, 1.05, 0.5 + 0.4, 0.8).box(fx, 2.25, -d - 0.5, 0.9, 0.55, 0.5).box(fx, (ctop + 2.8) / 2, -d - 0.42, 0.5, (ctop - 2.8) / 2, 0.42, 0, 1); M.ink(C.stone, SURF.stone).box(fx, ctop + 0.06, -d - 0.42, 0.58, 0.07, 0.5);
   M.ink(0x1a1512, 0, 0.05).box(fx, 1.02, -d - 1.15, 0.85, 0.03, 0.62, 0, 1); M.ink(0xff7020, SURF.ember, 0).box(fx, 1.06, -d - 1.1, 0.5, 0.04, 0.36, 0, 1);
-  { const q = P(fx, -d - 1.15); zone.box(q[0], q[1], 1.05, 0.8, h.yaw, F - 2, F + 1.05); out.fires.push({ x: q[0], y: F + 1.25, z: q[1], r: 0.7, forge: true }); const s = P(fx, -d - 0.42); out.smokes.push({ x: s[0], y: F + ctop + 0.5, z: s[1], k: 2 }); out.plumes.push({ x: s[0], y: F + ctop + 0.3, z: s[1], s: 1.5, dark: 1 }); zone.box(s[0], s[1], 0.9, 0.5, h.yaw, F + 1.7, F + ctop); }
+  { const q = P(fx, -d - 1.15); zone.box(q[0], q[1], 1.05, 0.8, h.yaw, F - 2, F + 1.05); out.fires.push({ x: q[0], y: F + 1.25, z: q[1], r: 0.7, forge: true }); const s = P(fx, -d - 0.42); out.smokes.push({ x: s[0], y: F + ctop + 0.5, z: s[1], k: 2 }); out.plumes.push({ x: s[0], y: F + ctop + 0.3, z: s[1], s: 1.5, dark: 1 }); zone.box(s[0], s[1], 0.9, 0.5, h.yaw, F + 1.7, F + ctop); zone.floor(s[0], s[1], 0.9, 0.5, h.yaw, F + ctop + 0.02, true); }
   /* the bellows beside it, the anvil on its stump, the quench trough, tongs and hammers on a rail, a heap of charcoal */
   M.ink(0x5a3a26, SURF.cloth, 0.08).box(fx - 1.55, 0.95, -d - 0.9, 0.45, 0.14, 0.3); M.ink(C.woodD, SURF.wood).box(fx - 1.55, 0.5, -d - 0.9, 0.06, 0.5, 0.06);
   M.ink(0x4a3a2a, SURF.wood, 0.08).drum(0.2, -0.3, -d - 2.3, 0.33, 0.3, 0.86, 9); M.ink(0x3a3a3e, 0, 0.05).box(0.2, 0.6, -d - 2.3, 0.28, 0.03, 0.16).box(0.2, 0.7, -d - 2.3, 0.2, 0.08, 0.1).box(0.24, 0.82, -d - 2.3, 0.29, 0.05, 0.14).box(-0.16, 0.835, -d - 2.3, 0.1, 0.035, 0.075);
@@ -616,7 +620,7 @@ function yard(M, zone, out) {
   const { x, z } = WELL, y = heightAt(x, z);
   M.at(x, y, z).ink(C.stone, SURF.stone, 0.12).drum(0, -0.5, 0, 1.1, 1.05, 1.4, 12, false); M.ink(0x15181c).drum(0, 0.82, 0, 0.8, 0.8, 0.02, 12, true); M.ink(C.stoneD, SURF.stone).drum(0, 0.84, 0, 1.14, 1.08, 0.08, 12, false);
   M.ink(C.timber, SURF.wood).box(-1.0, 1.55, 0, 0.09, 1.55, 0.09).box(1.0, 1.55, 0, 0.09, 1.55, 0.09).log(0, 2.35, 0, 0.08, 1.05, 6); M.ink(C.tile[1], SURF.thatch, 0.12).roof(0, 2.9, 0, 1.5, 0.95, 0.85, 0, C.tileEnd);
-  M.ink(C.wood, SURF.wood).drum(0.25, 0.9, 0.3, 0.16, 0.19, 0.3, 8, false); zone.circle(x, z, 1.2, y - 1, y + 1.0);
+  M.ink(C.wood, SURF.wood).drum(0.25, 0.9, 0.3, 0.16, 0.19, 0.3, 8, false); zone.circle(x, z, 1.2, y - 1, y + 1.0); zone.floor(x, z, 0.85, 0.85, 0, y + 0.86, true); zone.floor(x, z, 1.5, 0.95, 0, (lx, lz) => y + 2.9 + 0.85 * (1 - Math.abs(lz) / 0.95), true);
   { const tx = x + 3.4, tz = z - 1.2, ty = heightAt(tx, tz); M.at(tx, ty, tz, 0.2).ink(C.stoneD, SURF.stone, 0.1).box(0, 0.25, 0, 1.5, 0.3, 0.42); M.ink(0x1a2a30, 0, 0.03).box(0, 0.54, 0, 1.38, 0.02, 0.32, 0, 1); zone.box(tx, tz, 1.5, 0.42, 0.2, ty - 1, ty + 0.56); }
   /* the gateway on the road: two tall posts, a beam, a lantern hung from it */
   const gz = 382.2, ga = 352.6, gb = 359.4;
