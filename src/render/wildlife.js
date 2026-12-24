@@ -18,7 +18,10 @@ import { G, say } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
 import { U, HEAD, FOG, lambert, mergeGeos, paint } from './shared.js';
 import { rng, lerp, smooth, clamp, damp, dampAngle } from '../core/util.js';
-import { buildDeer, WolfAnim } from '../actors/foes.js';
+import { WolfAnim } from '../actors/foes.js';
+import { buildDeer, deerPose } from '../actors/deer.js';
+import { Fowl, heronGeo, owlGeo, pigeonGeo, squirrelGeo, boughGeo } from './fowl.js';
+import { trunkAt } from '../world/trunks.js';
 
 const TAU = Math.PI * 2;
 /* every number a first guess. A herd watches from `watch` m and bolts at `bolt` (or after `wait` s of being watched
@@ -31,138 +34,9 @@ export const WILD = { watch: 32, bolt: 18, wait: 7, safe: 80, far: 190, creep: 0
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
-
-// ---- shapes
-const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
-const ball = (rx, ry, rz, ws = 7, hs = 5) => new THREE.SphereGeometry(1, ws, hs).scale(rx, ry, rz);
-const rod = (r0, r1, len, n = 5) => new THREE.CylinderGeometry(r0, r1, len, n);
-/* a flat shape lying in the plane of the wings, from points [x, z] */
-function plate(pts) {
-  const pos = []; for (let i = 1; i < pts.length - 1; i++) pos.push(pts[0][0], 0, pts[0][1], pts[i][0], 0, pts[i][1], pts[i + 1][0], 0, pts[i + 1][1]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
-  return g;
-}
-/* One piece of a bird in its two poses: `fly` is how it lies in flight, which is the drawn position, and `rest` how it
-   lies standing (`aRest`); the shader goes between them by how far the wings are out. A wing's vertices carry how far
-   out along the wing they are (`aWing`, signed), and are lifted by the beat */
-function piece(g, hex, rest, fly, root = null) {
-  if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv');
-  const a = g.clone().applyMatrix4(fly), b = g.clone().applyMatrix4(rest), n = a.attributes.position.count, w = new Float32Array(n);
-  if (root !== null) for (let i = 0; i < n; i++) { const x = a.attributes.position.getX(i); w[i] = Math.sign(x) * Math.max(1e-4, Math.abs(x) - root); }
-  paint(a, hex); a.setAttribute('aRest', b.attributes.position.clone()); a.setAttribute('aWing', new THREE.BufferAttribute(w, 1));
-  return a;
-}
-/* a wing in strips from the body out, each [how far out it ends, its colour]. At rest it is folded: laid back along the
-   flank on edge, its leading edge up, `fold` of its length and `deep` of its breadth, from the shoulder at
-   (side, restY, restZ), and sloping down toward the tail as the body does (`tilt`) */
-function wing(sd, root, span, chord, strips, y, restY, restZ, fold = 0.62, side = root, tilt = 0.16, deep = fold) {
-  const ct = Math.cos(tilt), st = Math.sin(tilt);
-  const folded = new THREE.Matrix4().makeBasis(_x.set(0, -st * sd, ct * sd), _y.set(-sd, 0, 0), _z.set(0, -ct, -st)).scale(_s.set(fold, 1, deep)).setPosition(sd * side, restY + root * fold * st, restZ - root * fold * ct);
-  const out = []; let x0 = root;
-  const lead = (x) => -chord * 0.5 + chord * 0.32 * ((x - root) / (span - root)) ** 2, trail = (x) => chord * 0.5 - chord * 0.42 * ((x - root) / (span - root)) ** 1.6;
-  for (const [to, hex] of strips) {
-    const x1 = root + (span - root) * to, xm = (x0 + x1) / 2;
-    const pts = sd > 0 ? [[x0, lead(x0)], [x0, trail(x0)], [xm, trail(xm)], [x1, trail(x1)], [x1, lead(x1)], [xm, lead(xm)]] : [[-x0, lead(x0)], [-xm, lead(xm)], [-x1, lead(x1)], [-x1, trail(x1)], [-xm, trail(xm)], [-x0, trail(x0)]];
-    out.push(piece(plate(pts), hex, folded, mat4(0, y, 0), root));
-    x0 = x1;
-  }
-  return out;
-}
-/* a heron: grey, a white head with a black plume, a long yellow bill, long legs. Standing it is 1.15 m to the crown;
-   in flight the neck is drawn back onto the shoulders and the legs trail behind */
-function heronGeo() {
-  const grey = 0x66717e, pale = 0xcfd3d2, dark = 0x1e222a, bill = 0xd7a321, leg = 0x6d6a48, H = Math.PI / 2;
-  const P = [
-    piece(ball(0.1, 0.1, 0.25, 8, 6), grey, mat4(0, 0.66, 0.02, 0.95), mat4(0, 0, 0.02)),
-    piece(ball(0.07, 0.06, 0.12, 6, 4), pale, mat4(0, 0.7, -0.1, 0.95), mat4(0, -0.03, -0.12)),                  // the breast
-    piece(rod(0.026, 0.04, 0.26), pale, mat4(0, 0.9, -0.14, -0.3), mat4(0, 0.03, -0.2, H, 0, 0, 1, 0.5, 1)),     // the neck's two lengths
-    piece(rod(0.022, 0.026, 0.22), pale, mat4(0, 1.08, -0.14, 0.32), mat4(0, 0.07, -0.25, H, 0, 0, 1, 0.4, 1)),
-    piece(ball(0.04, 0.04, 0.062, 6, 4), pale, mat4(0, 1.2, -0.2), mat4(0, 0.09, -0.33)),
-    piece(ball(0.034, 0.016, 0.09, 5, 3), dark, mat4(0, 1.235, -0.14, -0.25), mat4(0, 0.125, -0.27, -0.2)),      // the plume
-    piece(new THREE.ConeGeometry(0.017, 0.17, 5), bill, mat4(0, 1.19, -0.33, -H + 0.1), mat4(0, 0.08, -0.46, -H)),
-    piece(ball(0.05, 0.02, 0.1, 5, 3), dark, mat4(0, 0.5, 0.2, 0.95), mat4(0, 0, 0.28)),                         // the tail
-  ];
-  for (const sd of [1, -1]) {
-    P.push(piece(new THREE.BoxGeometry(0.016, 0.62, 0.016), leg, mat4(sd * 0.045, 0.31, 0.06), mat4(sd * 0.03, -0.04, 0.55, H)));
-    P.push(...wing(sd, 0.07, 0.92, 0.36, [[0.62, grey], [1, dark]], 0.03, 0.8, -0.1, 0.46, 0.095, 0.95, 0.34));
-  }
-  return mergeGeos(P);
-}
-/* an owl: round-headed and broad-winged, pale beneath, with a face. It is only ever seen flying */
-function owlGeo() {
-  const buff = 0xd6c6a2, pale = 0xf3eddd, brown = 0xb5a17a, dark = 0x1c1712;
-  const at = (x, y, z, rx = 0) => mat4(x, y, z, rx);
-  const P = [
-    piece(ball(0.1, 0.095, 0.17, 8, 6), buff, at(0, 0, 0.02), at(0, 0, 0.02)),
-    piece(ball(0.085, 0.07, 0.14, 7, 4), pale, at(0, -0.035, 0), at(0, -0.035, 0)),
-    piece(ball(0.1, 0.1, 0.095, 8, 6), buff, at(0, 0.03, -0.17), at(0, 0.03, -0.17)),
-    piece(ball(0.08, 0.08, 0.025, 8, 4), pale, at(0, 0.03, -0.255), at(0, 0.03, -0.255)),                         // the face
-    piece(new THREE.ConeGeometry(0.012, 0.035, 4), 0x8a7a44, at(0, 0.012, -0.285, -2.4), at(0, 0.012, -0.285, -2.4)),
-    piece(ball(0.075, 0.012, 0.09, 6, 3), brown, at(0, 0, 0.22), at(0, 0, 0.22)),
-  ];
-  for (const sd of [1, -1]) {
-    P.push(piece(ball(0.017, 0.017, 0.008, 5, 3), dark, at(sd * 0.035, 0.045, -0.275), at(sd * 0.035, 0.045, -0.275)));
-    P.push(...wing(sd, 0.08, 0.6, 0.34, [[0.55, buff], [1, brown]], 0.03, 0.02, -0.08, 0.5, 0.1));
-  }
-  return mergeGeos(P);
-}
-/* a woodpigeon: plump and grey, a small head, a white patch on the neck and a white bar across the wing */
-function pigeonGeo() {
-  const grey = 0x7b858f, blue = 0x69768a, pink = 0x9b8088, white = 0xeeeeea, dark = 0x2f3339, H = Math.PI / 2;
-  const P = [
-    piece(ball(0.075, 0.072, 0.135, 8, 6), grey, mat4(0, 0.15, 0.01, 0.45), mat4(0, 0, 0.01)),
-    piece(ball(0.066, 0.06, 0.085, 6, 4), pink, mat4(0, 0.165, -0.055, 0.45), mat4(0, -0.012, -0.06)),
-    piece(ball(0.04, 0.04, 0.046, 6, 4), blue, mat4(0, 0.28, -0.1), mat4(0, 0.03, -0.16)),
-    piece(new THREE.ConeGeometry(0.011, 0.04, 4), 0xc9762c, mat4(0, 0.275, -0.16, -H), mat4(0, 0.025, -0.22, -H)),
-    piece(ball(0.05, 0.012, 0.085, 5, 3), dark, mat4(0, 0.085, 0.15, 0.3), mat4(0, 0, 0.2)),
-  ];
-  for (const sd of [1, -1]) {
-    P.push(piece(ball(0.012, 0.022, 0.03, 4, 3), white, mat4(sd * 0.036, 0.235, -0.085), mat4(sd * 0.036, 0.02, -0.125)));
-    P.push(piece(new THREE.BoxGeometry(0.01, 0.07, 0.01), 0xb04a44, mat4(sd * 0.03, 0.035, 0.02), mat4(sd * 0.02, -0.05, 0.08, H, 0, 0, 1, 0.3, 1)));
-    P.push(...wing(sd, 0.05, 0.4, 0.17, [[0.42, grey], [0.55, white], [1, dark]], 0.02, 0.2, -0.07, 0.6, 0.07, 0.45, 0.5));
-  }
-  return mergeGeos(P);
-}
-/* a red squirrel: russet, pale beneath, tufted ears, and a tail as big as itself carried up over its back */
-function squirrelGeo() {
-  const red = 0x743214, tail = 0x853d16, pale = 0xcfc3ad, dark = 0x44200c;
-  const b = (rx, ry, rz, x, y, z, hex, rot = 0) => { const g = ball(rx, ry, rz, 6, 4).toNonIndexed(); g.deleteAttribute('uv'); if (rot) g.rotateX(rot); g.translate(x, y, z); return paint(g, hex); };
-  const P = [
-    b(0.045, 0.05, 0.085, 0, 0.07, 0, red, 0.25), b(0.036, 0.03, 0.07, 0, 0.045, -0.015, pale, 0.25),
-    b(0.034, 0.034, 0.043, 0, 0.115, -0.1, red), b(0.014, 0.012, 0.014, 0, 0.105, -0.142, 0x1a120c),
-    b(0.034, 0.04, 0.05, 0, 0.08, 0.105, tail), b(0.044, 0.06, 0.046, 0, 0.15, 0.14, tail), b(0.048, 0.06, 0.046, 0, 0.225, 0.12, tail), b(0.036, 0.04, 0.04, 0, 0.275, 0.075, dark),
-  ];
-  for (const sd of [1, -1]) {
-    const e = new THREE.ConeGeometry(0.011, 0.04, 4).toNonIndexed(); e.deleteAttribute('uv'); e.translate(sd * 0.02, 0.16, -0.085); P.push(paint(e, dark));
-    P.push(b(0.014, 0.03, 0.02, sd * 0.03, 0.03, -0.06, red), b(0.02, 0.03, 0.035, sd * 0.035, 0.035, 0.05, red));
-  }
-  return mergeGeos(P);
-}
-
-/* birds that are moved one by one (the flocks are moved in the shader, render/life.js): one draw a kind */
-class Fowl {
-  constructor(scene, geo, n, name) {
-    this.n = n; this.pose = new Float32Array(n * 2);
-    geo.setAttribute('aPose', new THREE.InstancedBufferAttribute(this.pose, 2));
-    const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-      key: 'fowl', vpars: 'attribute vec3 aRest; attribute float aWing; attribute vec2 aPose;',
-      vmain: `transformed = mix(aRest, transformed, aPose.y);
-        { float reach_ = abs(aWing) * aPose.y; transformed.y += sin(aPose.x) * reach_; transformed.x -= sign(aWing) * reach_ * (1.0 - cos(aPose.x)); }
-        if (aWing != 0.0 && aPose.y < 0.5) vNormal = -vNormal;   /* folded, a wing's upper side is the one turned out: lit as that */`,
-    });
-    this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.frustumCulled = false; this.mesh.name = name; this.mesh.visible = false;
-    for (let i = 0; i < n; i++) this.hide(i);
-    scene.add(this.mesh);
-  }
-  /* where one is, which way it faces and tips, how big, where its wings are in their beat and how far out they are */
-  set(i, x, y, z, yaw, pitch, size, flap, spread, roll = 0) {
-    _e.set(pitch, yaw, roll); _q.setFromEuler(_e); _p.set(x, y, z); _s.setScalar(size);
-    this.mesh.setMatrixAt(i, _m.compose(_p, _q, _s)); this.pose[i * 2] = flap; this.pose[i * 2 + 1] = spread;
-  }
-  hide(i) { this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0)); }
-  done(any) { this.mesh.visible = any; if (!any) return; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.geometry.attributes.aPose.needsUpdate = true; }
-}
+/* how big each is drawn against the shape it was made at, and how it moves: a heron's one step and how long it takes; a
+   squirrel's burst; the owl's flight, and its boughs (how high on the trunk, how long, how many at most) */
+const HERON = { size: 1.15, step: 0.24, stepT: 1.5 }, PIGEON = { size: 1.2 }, SQUIRREL = { size: 1.3, run: 3.4 }, OWL = { size: 1.3, speed: 7.2, lift: 0.045, high: [4.2, 6.2], bough: [1.5, 2.1], most: 160 };
 
 // ---- the ground: is anything solid standing at (x, z), and may a deer or a pigeon stand there
 function trunk(Z, x, z, pad) {
@@ -188,13 +62,16 @@ class Herd {
   constructor(scene, h, region) {
     this.h = h; this.cx = h.x; this.cz = h.z; this.mode = 'calm'; this.t = 0; this.deer = []; this.shown = false; this.moved = false; this.Z = Zones[region];
     const R = rng('wildlife:herd:' + h.id);
+    /* who is in it: a stag, does and a fawn in a herd of four or more, does and a fawn in a smaller one (or the table's `roles`) */
+    const roles = h.roles || (h.n >= 4 ? ['stag', 'doe', 'doe', 'fawn'] : ['doe', 'doe', 'fawn']);
     for (let i = 0; i < h.n; i++) {
-      const stag = i === 0 && h.stag !== false, T = rng('wildlife:deer:' + h.id + ':' + i);
+      const kind = roles[i] || 'doe', stag = kind === 'stag', T = rng('wildlife:deer:' + h.id + ':' + i);
       const at = seek(h.x + R.range(-6, 6), h.z + R.range(-6, 6), 12, (x, z) => stands(this.Z, x, z, 1)) || [h.x, h.z];
-      const rig = buildDeer({ ...R.pick(COATS), antlers: stag }), anim = new WolfAnim(rig, stag ? 1.08 : R.range(0.9, 0.98), T);
+      const rig = buildDeer({ ...R.pick(COATS), kind }), anim = new WolfAnim(rig, stag ? 1.1 : kind === 'fawn' ? 0.6 : R.range(0.92, 0.98), T); anim.post = deerPose;
       rig.root.visible = false; scene.add(rig.root);
-      this.deer.push({ rig, anim, x: at[0], z: at[1], y: 0, yaw: R.range(0, TAU), v: 0, goal: null, t: R.range(0, 6), graze: true, T, hx: at[0], hz: at[1], st: { zone: region, mode: 'move', vx: 0, vz: 0, vy: 0 } });
+      this.deer.push({ kind, chew: 0, rig, anim, x: at[0], z: at[1], y: 0, yaw: R.range(0, TAU), v: 0, goal: null, t: R.range(0, 6), graze: true, T, hx: at[0], hz: at[1], st: { zone: region, mode: 'move', vx: 0, vz: 0, vy: 0 } });
     }
+    for (const d of this.deer) if (d.kind === 'fawn') d.mother = this.deer.find((m) => m.kind === 'doe') || null;
   }
   show(v) { if (this.shown === v) return; this.shown = v; for (const d of this.deer) d.rig.root.visible = v; }
   /* back where they live, at rest: done only when nobody is near enough to see it */
@@ -216,13 +93,18 @@ class Herd {
     }
     for (const d of this.deer) {
       let want = d.yaw, speed = 0;
+      d.chew = Math.max(0, d.chew - dt);
       if (this.mode === 'calm') {
         d.t -= dt;
+        /* a fawn keeps by its mother: when she has gone a few steps off it trots after her */
+        if (d.mother && !d.goal && Math.hypot(d.mother.x - d.x, d.mother.z - d.z) > 3.5) { const a = d.T() * TAU; d.goal = [d.mother.x + Math.cos(a) * 1.6, d.mother.z + Math.sin(a) * 1.6]; d.quick = true; }
         if (d.t <= 0) {
-          d.t = d.T.range(3, 10); d.graze = d.T() < 0.7; d.goal = null;
+          /* it comes up from the grass chewing */
+          if (d.graze && !d.goal) d.chew = d.T.range(2.5, 6);
+          d.t = d.T.range(3, 10); d.graze = d.T() < 0.7; d.goal = null; d.quick = false; if (d.chew > 0) d.graze = false;
           if (d.T() < 0.5) { const a = d.T() * TAU, r = 2 + d.T() * 6, gx = this.cx + Math.cos(a) * r, gz = this.cz + Math.sin(a) * r; if (stands(Z, gx, gz, 1)) d.goal = [gx, gz]; }
         }
-        if (d.goal) { const dx = d.goal[0] - d.x, dz = d.goal[1] - d.z; if (Math.hypot(dx, dz) < 0.6) d.goal = null; else { want = yawTo(dx, dz); speed = WILD.walk; } }
+        if (d.goal) { const dx = d.goal[0] - d.x, dz = d.goal[1] - d.z; if (Math.hypot(dx, dz) < 0.6) d.goal = null; else { want = yawTo(dx, dz); speed = d.quick ? 2.3 : WILD.walk; } }
       } else if (this.mode === 'watch') want = yawTo(p.pos.x - d.x, p.pos.z - d.z);
       else {
         /* away from you, each turned aside until the next strides are clear of trunks, water and a steep bank */
@@ -236,7 +118,7 @@ class Herd {
       const s = d.st, vx = -Math.sin(d.yaw) * d.v, vz = -Math.cos(d.yaw) * d.v, nx = d.x + vx * dt, nz = d.z + vz * dt;
       if (d.v < 0.05 || !trunk(Z, nx, nz, 0.3)) { d.x = nx; d.z = nz; }
       d.y = Land.heightAt(d.x, d.z);
-      s.x = d.x; s.y = d.y; s.z = d.z; s.yaw = d.yaw; s.vx = vx; s.vz = vz; s.alert = this.mode !== 'calm'; s.graze = this.mode === 'calm' && !d.goal && d.graze;
+      s.x = d.x; s.y = d.y; s.z = d.z; s.yaw = d.yaw; s.vx = vx; s.vz = vz; s.alert = this.mode !== 'calm'; s.flee = this.mode === 'flee'; s.graze = this.mode === 'calm' && !d.goal && d.graze; s.chew = this.mode !== 'flee' && d.chew > 0;
       s.look = this.mode === 'watch' && p ? p.headPos(_v) : null;
       d.anim.update(dt, s);
     }
@@ -285,19 +167,25 @@ attribute vec4 aSeed;    // where in the cell, three ways, and its phase; a moth
 varying vec2 vUv; varying float vLit; varying float vMoth;
 void main(){
   float ph = fract(aSeed.w), moth = step(1.0, aSeed.w), t = uTime;
-  vec3 w = aSeed.xyz * vec3(uCell, 4.2, uCell);
-  w.xz += vec2(sin(t * 0.21 + ph * 37.0), cos(t * 0.17 + ph * 23.0)) * 2.4; w.y += sin(t * 0.37 + ph * 51.0) * 0.5;
-  // a moth blunders about; a firefly drifts
-  w += moth * vec3(sin(t * 5.1 + ph * 60.0), sin(t * 7.3 + ph * 20.0) * 0.6, cos(t * 4.3 + ph * 80.0)) * 0.45;
+  // most keep low, over the fern; a few are up among the boughs
+  vec3 w = vec3(aSeed.x * uCell, 0.25 + pow(aSeed.y, 2.4) * 3.6, aSeed.z * uCell);
+  // a firefly wanders: two slow turns of different lengths, so that it never comes round the same way twice
+  w.xz += vec2(sin(t * 0.13 + ph * 37.0) + 0.6 * sin(t * 0.31 + ph * 11.0), cos(t * 0.11 + ph * 23.0) + 0.6 * cos(t * 0.27 + ph * 71.0)) * 1.7;
+  w.y += sin(t * 0.23 + ph * 51.0) * 0.3;
+  // its light swells in a breath, holds, and dies away slowly, and then it is dark for some seconds; each keeps a time
+  // of its own. While it is lit it climbs a hand's breadth, as they do
+  float per = 3.4 + 4.6 * fract(ph * 5.3), u = fract(t / per + ph * 13.0);
+  float lit = smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.11, 0.4, u));
+  w.y += smoothstep(0.0, 0.4, u) * 0.3 - smoothstep(0.4, 1.0, u) * 0.3;
+  // a moth blunders about
+  w += moth * vec3(sin(t * 5.1 + ph * 60.0), sin(t * 7.3 + ph * 20.0) * 0.6 + 1.0, cos(t * 4.3 + ph * 80.0)) * 0.45;
   // the field goes with the eye: each keeps its place in the world and is met again a cell on
   vec2 rel = mod(w.xz - uEye.xz + uCell * 0.5, uCell) - uCell * 0.5;
-  vec3 p = vec3(uEye.x + rel.x, uBase + 0.35 + w.y, uEye.z + rel.y);
-  // a firefly lights for a moment, is dark for longer, and each keeps its own time
-  float blink = pow(max(0.0, sin(t * (0.7 + ph * 0.9) + ph * 300.0)), 3.0);
+  vec3 p = vec3(uEye.x + rel.x, uBase + w.y, uEye.z + rel.y);
   float edge = 1.0 - smoothstep(uCell * 0.36, uCell * 0.5, length(rel));
   float mine = step(fract(ph * 7.7), uShow * 1.02);          // they come and go one by one, not all together
-  vLit = mix(blink, 0.5 + 0.5 * abs(sin(t * 21.0 + ph * 9.0)), moth) * edge * mine; vMoth = moth; vUv = position.xy;
-  float size = mix(0.06 + 0.06 * blink, 0.06, moth);
+  vLit = mix(lit, 0.5 + 0.5 * abs(sin(t * 21.0 + ph * 9.0)), moth) * edge * mine; vMoth = moth; vUv = position.xy;
+  float size = mix(0.13 + 0.05 * lit, 0.06, moth);
   vec4 mv = viewMatrix * vec4(p, 1.0);
   mv.xy += position.xy * size * vec2(mix(1.0, 0.45 + 0.55 * abs(sin(t * 21.0 + ph * 9.0)), moth) * (1.0 + moth), 1.0);
   gl_Position = projectionMatrix * mv;
@@ -307,8 +195,9 @@ const GLOW_FRAG = /* glsl */`
 uniform vec3 uFire; uniform vec3 uMoth;
 varying vec2 vUv; varying float vLit; varying float vMoth;
 void main(){
-  float r = length(vUv), core = smoothstep(1.0, 0.0, r);
-  vec3 col = mix(uFire * (core * core * 0.6 + smoothstep(0.35, 0.0, r) * 2.0), uMoth * smoothstep(1.0, 0.6, r), vMoth) * vLit;
+  // a small bright body and a soft light about it
+  float r = length(vUv), halo = max(0.0, 1.0 - r), core = smoothstep(0.24, 0.0, r);
+  vec3 col = mix(uFire * (halo * halo * 0.45 + core * 2.6), uMoth * smoothstep(1.0, 0.6, r), vMoth) * vLit;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -323,7 +212,7 @@ export class Wilds {
     this.herons = [];
     for (const h of T.herons || []) {
       const at = seek(h.x, h.z, 30, (x, z) => { const d = Land.waterAt(x, z) - Land.heightAt(x, z); return d > 0.1 && d < 0.32; }, 1);
-      if (at) this.herons.push({ hx: at[0], hz: at[1], x: at[0], z: at[1], y: Land.heightAt(at[0], at[1]), hy: Land.heightAt(at[0], at[1]), yaw: h.yaw ?? R.range(0, TAU), hyaw: 0, mode: 'stand', t: 0, spread: 0, v: 0, ph: R.range(0, TAU) });
+      if (at) this.herons.push({ hx: at[0], hz: at[1], x: at[0], z: at[1], y: Land.heightAt(at[0], at[1]), hy: Land.heightAt(at[0], at[1]), yaw: h.yaw ?? R.range(0, TAU), hyaw: 0, mode: 'stand', t: 0, spread: 0, v: 0, ph: R.range(0, TAU), wait: R.range(3, 9), act: null, near: h.near || WILD.heron });
     }
     for (const h of this.herons) h.hyaw = h.yaw;
     if (this.herons.length) this.heronMesh = new Fowl(scene, heronGeo(), this.herons.length, 'herons');
@@ -353,12 +242,28 @@ export class Wilds {
       }
     }
     if (this.squirrels.length) {
-      this.squirrelMesh = new THREE.InstancedMesh(squirrelGeo(), lambert({ vertexColors: true }, { key: 'squirrel' }), this.squirrels.length);
-      this.squirrelMesh.frustumCulled = false; this.squirrelMesh.name = 'squirrels'; this.squirrelMesh.visible = false; scene.add(this.squirrelMesh);
+      this.squirrelMesh = new Fowl(scene, squirrelGeo(), this.squirrels.length, 'squirrels');
     }
+    this._o = { alt: 0, tuck: 0, step: 0, stride: 0, turn: 0, roll: 0 };
 
     // -- the owl: one, and only ever crossing
-    if (T.owl) { this.owlMesh = new Fowl(scene, owlGeo(), 1, 'owl'); this.owl = { on: false, t: T.owl.first ?? 8, s: 0 }; }
+    if (T.owl) {
+      this.owlMesh = new Fowl(scene, owlGeo(), 1, 'owl', OWL.lift); this.owl = { on: false, at: null, t: T.owl.first ?? 8, s: 0 };
+      /* its boughs: a dead limb low on every other great tree, on the side away from the next trunk, where it sits */
+      this.perches = [];
+      const Gs = (G.flora.greats || []).filter((g, i) => g.t && i % 2 === 0).slice(0, OWL.most), c = {};
+      for (const g of Gs) {
+        const r = rng('wildlife:bough:' + Math.round(g.x) + ':' + Math.round(g.z)), y = g.t.y + lerp(OWL.high[0], OWL.high[1], r()), len = lerp(OWL.bough[0], OWL.bough[1], r()); let a = r() * TAU;
+        for (let k = 0; k < 6 && G.flora.greatNear(g.x + Math.cos(a) * 4, g.z + Math.sin(a) * 4, 0.5) && k < 5; k++) a += 1.05;
+        trunkAt(g, y, c); const ux = Math.cos(a), uz = Math.sin(a), bx = c.x + ux * (c.r - 0.15), bz = c.z + uz * (c.r - 0.15), sit = 0.15 + len * 0.62;
+        this.perches.push({ bx, bz, by: y, ux, uz, len: len + 0.15, x: bx + ux * sit, z: bz + uz * sit, y: y + 0.07 + sit * 0.12, yaw: yawTo(ux, uz) + (r() < 0.5 ? 1 : -1) * (Math.PI / 2 + r() * 0.5 - 0.25) });
+      }
+      if (this.perches.length) {
+        const B = this.boughs = new THREE.InstancedMesh(boughGeo(), lambert({ vertexColors: true }, { key: 'bough' }), this.perches.length); B.name = 'owl boughs'; B.visible = false;
+        this.perches.forEach((b, i) => { _e.set(0.12, yawTo(b.ux, b.uz), 0); B.setMatrixAt(i, _m.compose(_p.set(b.bx, b.by, b.bz), _q.setFromEuler(_e), _s.set(1, 1, b.len))); });
+        B.computeBoundingSphere(); scene.add(B);
+      }
+    }
 
     // -- dragonflies over the water's edge
     if (T.dragonflies && T.dragonflies.length) {
@@ -396,8 +301,8 @@ export class Wilds {
 
   hideAll() {
     for (const h of this.herds) h.show(false);
-    for (const k of ['heronMesh', 'pigeonMesh', 'owlMesh']) if (this[k]) this[k].mesh.visible = false;
-    for (const k of ['squirrelMesh', 'flies', 'glow']) if (this[k]) this[k].visible = false;
+    for (const k of ['heronMesh', 'pigeonMesh', 'owlMesh', 'squirrelMesh']) if (this[k]) this[k].mesh.visible = false;
+    for (const k of ['flies', 'glow', 'boughs']) if (this[k]) this[k].visible = false;
   }
 
   /* shown: this region's outdoors is in view; p: the player once the game has begun */
@@ -418,7 +323,8 @@ export class Wilds {
     const quiet = this.near < WILD.still ? 1 : 0; this.still = clamp(this.still + (quiet ? dt / 1.5 : -dt / 7), 0, 1); G.still = this.still;
 
     for (const h of this.herds) h.update(dt, eye, p);
-    if (this.heronMesh) this.updateHerons(dt, eye, p);
+    if (this.boughs) this.boughs.visible = true;
+    if (this.heronMesh) this.updateHerons(dt, eye, p, fx);
     if (this.pigeonMesh) this.updatePigeons(dt, eye, p);
     if (this.squirrelMesh) this.updateSquirrels(dt, eye, p);
     if (this.owlMesh) this.updateOwl(dt, camera, p, night, rain);
@@ -441,91 +347,138 @@ export class Wilds {
       if ((this.callT[key] -= dt) > 0) continue;
       this.callT[key] = lerp(c.every[0], c.every[1], Math.random());
       if (this.still > 0.2 || (c.night ? day : !day) || Math.random() < rain * 0.8) continue;
+      /* a lark's song comes from a lark: the nearest one that is up, and none sings when none is */
+      if (c.name === 'lark') { const at = larkUp(p.pos, _p); if (at) say(c.name, at, c.vol || 1); continue; }
       const a = Math.random() * TAU, d = lerp(c.far[0], c.far[1], Math.random());
       say(c.name, _p.set(p.pos.x + Math.cos(a) * d, p.pos.y + (c.up || 4), p.pos.z + Math.sin(a) * d), c.vol || 1);
     }
   }
 
-  updateHerons(dt, eye, p) {
-    let any = false; const t = U.uTime.value;
+  /* A heron stands for a long time with only its head turning; now and then it takes one slow step; now and then it
+     strikes at a fish. Come near and it is up: the wings first, the legs hanging and the neck out, and only when it
+     has way on are the legs laid out behind and the neck drawn back onto the shoulders */
+  updateHerons(dt, eye, p, fx) {
+    let any = false; const t = U.uTime.value, M = this.heronMesh, o = this._o;
     this.herons.forEach((h, i) => {
       const far = Math.hypot(h.x - eye.x, h.z - eye.z), pd = p ? Math.hypot(h.x - p.pos.x, h.z - p.pos.z) : 1e9;
       if (h.mode === 'stand') {
-        if (far > 260) { this.heronMesh.hide(i); return; }
-        if (p && !p.dead && pd < WILD.heron * (p.sneak ? WILD.creep : 1)) {
+        if (far > 260) { M.hide(i); return; }
+        if (p && !p.dead && pd < h.near * (p.sneak ? WILD.creep : 1)) {
           /* up and away along the water, whichever way is from you */
-          h.mode = 'fly'; h.t = 0; h.v = 0; say('heron_cry', _p.set(h.x, h.y + 1, h.z), 1);
+          h.mode = 'fly'; h.t = 0; h.v = 0; h.act = null; say('heron_cry', _p.set(h.x, h.y + 1, h.z), 1);
           const W = this.T.water, d = W ? W.dir(h.x, h.z) : [1, 0], sgn = (h.x - p.pos.x) * d[0] + (h.z - p.pos.z) * d[1] >= 0 ? 1 : -1; h.dir = yawTo(d[0] * sgn, d[1] * sgn);
         }
         h.spread = damp(h.spread, 0, 4, dt);
-        /* it stands, and now and then turns its head a little: the whole bird, a few degrees */
-        this.heronMesh.set(i, h.x, h.y, h.z, h.yaw + Math.sin(t * 0.23 + h.ph) * 0.12, 0, 1, 0, h.spread); any = true;
+        if (!h.act && (h.wait -= dt) <= 0) {
+          h.wait = 5 + Math.random() * 9;
+          if (Math.random() < 0.45) h.act = { k: 'strike', t: 0 };
+          else {
+            /* one step, if the water a step on is still the shallows; else it turns a little where it stands */
+            const nx = h.x - Math.sin(h.yaw) * HERON.step, nz = h.z - Math.cos(h.yaw) * HERON.step, d = Land.waterAt(nx, nz) - Land.heightAt(nx, nz);
+            if (d > 0.08 && d < 0.34 && Math.hypot(nx - h.hx, nz - h.hz) < 4) h.act = { k: 'step', t: 0, x0: h.x, z0: h.z, x1: nx, z1: nz, sd: (h.foot = -(h.foot || 1)) };
+            else { h.yaw += (Math.random() < 0.5 ? 1 : -1) * 0.9; h.wait = 2; }
+          }
+        }
+        let alt = 0, step = 0, stride = 0, turn = Math.sin(t * 0.23 + h.ph) * 0.5 + Math.sin(t * 0.61 + h.ph * 2) * 0.15;
+        const A = h.act;
+        if (A && A.k === 'strike') {
+          /* it leans and draws a bead for a second, stabs in a tenth of one, holds, and comes up slowly */
+          A.t += dt; const T = A.t;
+          alt = T < 1.1 ? 0.22 * smooth(0, 1.1, T) : T < 1.22 ? lerp(0.22, 1, (T - 1.1) / 0.12) : T < 1.6 ? 1 : 1 - smooth(1.6, 2.7, T);
+          if (!A.hit && T >= 1.22) { A.hit = true; const hx = h.x - Math.sin(h.yaw) * 0.72, hz = h.z - Math.cos(h.yaw) * 0.72; if (fx && far < 90) { const was = fx.wy; fx.wy = Land.waterAt(hx, hz); fx.ripple(hx, hz, 0.5, 12); fx.wy = was; } }
+          if (T > 2.7) h.act = null; turn *= 1 - alt;
+        } else if (A) {
+          A.t += dt; const k = clamp(A.t / HERON.stepT, 0, 1), e = k * k * (3 - 2 * k);
+          h.x = lerp(A.x0, A.x1, e); h.z = lerp(A.z0, A.z1, e); h.y = Land.heightAt(h.x, h.z);
+          step = (A.sd > 0 ? 0 : Math.PI) + (k - 0.5) * Math.PI; stride = Math.sin(k * Math.PI);   /* the one leg lifted and carried through */
+          if (k >= 1) h.act = null;
+        }
+        o.alt = alt; o.tuck = 0; o.step = step; o.stride = stride; o.turn = turn; o.roll = 0;
+        M.set(i, h.x, h.y, h.z, h.yaw, 0, HERON.size, 0, h.spread, o); any = true;
       } else if (h.mode === 'fly') {
-        h.t += dt; h.spread = damp(h.spread, 1, 3.5, dt); h.v = damp(h.v, 8.5, 0.5, dt); h.yaw = dampAngle(h.yaw, h.dir, 1.6, dt);
+        h.t += dt; h.spread = damp(h.spread, 1, 5, dt); h.v = damp(h.v, 8.5, 0.45, dt); h.yaw = dampAngle(h.yaw, h.dir, 1.3, dt);
         h.x -= Math.sin(h.yaw) * h.v * dt; h.z -= Math.cos(h.yaw) * h.v * dt;
-        h.y = Math.max(h.y + Math.min(1.9, 0.5 + h.t * 0.5) * dt * (h.y - h.hy < 11 ? 1 : 0), Land.heightAt(h.x, h.z) + 2.5 * smooth(0, 3, h.t));
-        /* slow deep beats, the body up at first and levelling as it gets way on */
-        this.heronMesh.set(i, h.x, h.y + 0.55 * h.spread, h.z, h.yaw, 0.55 * (1 - smooth(1, 5, h.t)), 1, Math.sin(h.t * 6.4) * 0.62 + 0.1, h.spread); any = true;
+        h.y = Math.max(h.y + Math.min(1.9, 0.35 + h.t * 0.5) * dt * (h.y - h.hy < 11 ? 1 : 0), Land.heightAt(h.x, h.z) + 2.5 * smooth(0, 3, h.t));
+        /* slow deep beats, deepest as it heaves itself up; the body steep at first and levelling as it gets way on */
+        const heave = 1 - smooth(1, 5, h.t);
+        o.alt = 0; o.tuck = smooth(1.6, 3.6, h.t); o.step = 0; o.stride = 0; o.turn = 0; o.roll = 0;
+        M.set(i, h.x, h.y, h.z, h.yaw, 0.5 * heave, HERON.size, Math.sin(h.t * (5.4 + 1.4 * heave)) * (0.5 + 0.25 * heave) + 0.08, h.spread, o); any = true;
         if (h.t > 6 && far > 170) h.mode = 'gone';
       } else {
-        this.heronMesh.hide(i);
+        M.hide(i);
         /* back to its stand when nobody is near enough to see it come */
-        if (Math.hypot(h.hx - eye.x, h.hz - eye.z) > 140 && (!p || Math.hypot(h.hx - p.pos.x, h.hz - p.pos.z) > 140)) { h.mode = 'stand'; h.x = h.hx; h.z = h.hz; h.y = h.hy; h.yaw = h.hyaw; h.spread = 0; }
+        if (Math.hypot(h.hx - eye.x, h.hz - eye.z) > 140 && (!p || Math.hypot(h.hx - p.pos.x, h.hz - p.pos.z) > 140)) { h.mode = 'stand'; h.x = h.hx; h.z = h.hz; h.y = h.hy; h.yaw = h.hyaw; h.spread = 0; h.act = null; }
       }
     });
-    this.heronMesh.done(any);
+    M.done(any);
   }
 
+  /* Woodpigeons feed in a loose party: a few steps with the head going, a stop, a peck. Put up, they go all but at
+     once, near straight up on wings that clap, each bird's own clap heard, and are over the trees in three seconds */
   updatePigeons(dt, eye, p) {
-    let any = false; const Z = this.Z;
+    let any = false; const Z = this.Z, M = this.pigeonMesh, o = this._o; o.alt = 0; o.roll = 0;
     for (const g of this.flights) {
       const far = Math.hypot(g.x - eye.x, g.z - eye.z), pd = p && !p.dead ? Math.hypot(g.x - p.pos.x, g.z - p.pos.z) : 1e9;
       if (g.mode === 'feed' && pd < WILD.pigeon * (p.sneak ? WILD.creep : 1) + 2) {
         g.mode = 'up'; g.t = 0; say('pigeon_clap', _p.set(g.x, Land.heightAt(g.x, g.z) + 1.5, g.z), 1);
         const away = yawTo(g.x - p.pos.x, g.z - p.pos.z);
-        for (const b of g.birds) { b.wait = b.R.range(0, 0.35); b.dir = away + b.R.range(-0.5, 0.5); b.v = 0; b.vy = 0; b.fly = 0; }
+        for (const b of g.birds) { b.wait = b.R.range(0, 0.22); b.dir = away + b.R.range(-0.7, 0.7); b.v = 0; b.vy = 0; b.fly = 0; b.clap = b.R() < 0.6; b.rise = b.R.range(5.5, 7.5); }
       } else if (g.mode === 'up') { g.t += dt; if (g.t > 9 || (g.t > 3 && g.birds.every((b) => Math.hypot(b.x - eye.x, b.z - eye.z) > 95))) { g.mode = 'gone'; g.t = 0; } }
       else if (g.mode === 'gone') { g.t += dt; if (g.t > 20 && far > 75 && pd > 75) { g.mode = 'feed'; for (const b of g.birds) { b.x = b.hx; b.z = b.hz; b.spread = 0; b.t = b.R.range(0, 3); } } }
     }
     this.pigeons.forEach((b, i) => {
       const g = b.g;
-      if (g.mode === 'gone' || Math.hypot(b.x - eye.x, b.z - eye.z) > 170) { this.pigeonMesh.hide(i); return; }
+      if (g.mode === 'gone' || Math.hypot(b.x - eye.x, b.z - eye.z) > 170) { M.hide(i); return; }
       any = true;
       if (g.mode === 'feed') {
         /* it walks a few steps, stops, and pecks */
         b.t -= dt; b.y = Land.heightAt(b.x, b.z);
         if (b.t <= 0) { b.t = b.R.range(0.8, 3.5); b.peck = b.R() < 0.6 ? 0.5 : 0; b.walk = b.peck ? 0 : b.R.range(0.4, 1.1); if (b.walk) b.yaw = Math.hypot(b.x - b.hx, b.z - b.hz) > 3 ? yawTo(b.hx - b.x, b.hz - b.z) : b.yaw + b.R.range(-1.6, 1.6); }
-        if (b.walk > 0) { const s = Math.min(b.walk, dt), nx = b.x - Math.sin(b.yaw) * 0.45 * s, nz = b.z - Math.cos(b.yaw) * 0.45 * s; b.walk -= dt; if (stands(Z, nx, nz, 0.3)) { b.x = nx; b.z = nz; } }
+        const walking = b.walk > 0;
+        if (walking) { const s = Math.min(b.walk, dt), nx = b.x - Math.sin(b.yaw) * 0.45 * s, nz = b.z - Math.cos(b.yaw) * 0.45 * s; b.walk -= dt; b.gait = (b.gait || 0) + dt * 13; if (stands(Z, nx, nz, 0.3)) { b.x = nx; b.z = nz; } }
         b.peck = Math.max(0, b.peck - dt);
-        const nod = b.walk > 0 ? Math.sin(U.uTime.value * 14 + b.ph) * 0.07 : 0;
-        this.pigeonMesh.set(i, b.x, b.y, b.z, b.yaw, -Math.sin(Math.min(1, b.peck * 2) * Math.PI) * 0.75 + nod, 1.15, 0, 0);
+        o.tuck = 0; o.step = b.gait || 0; o.stride = walking ? 0.45 : 0; o.turn = walking ? 0 : Math.sin(U.uTime.value * 0.9 + b.ph) * 0.5;
+        M.set(i, b.x, b.y - 0.04, b.z, b.yaw, -Math.sin(Math.min(1, b.peck * 2) * Math.PI) * 0.8 + (walking ? Math.sin((b.gait || 0) * 2) * 0.09 : 0), PIGEON.size, 0, 0, o);
       } else {
-        /* up: steeply, wings clattering, then away over the trees */
-        if ((b.wait -= dt) > 0) { this.pigeonMesh.set(i, b.x, b.y, b.z, b.yaw, 0.2, 1.15, 0, 0); return; }
-        b.fly += dt; b.spread = damp(b.spread, 1, 14, dt); b.yaw = dampAngle(b.yaw, b.dir, 5, dt);
-        b.v = damp(b.v, 11, 1.4, dt); b.vy = b.fly < 2.4 ? damp(b.vy, 5.5, 6, dt) : damp(b.vy, 0.6, 1.5, dt);
+        o.step = 0; o.stride = 0; o.turn = 0;
+        /* a crouch, and up */
+        if ((b.wait -= dt) > 0) { o.tuck = 0; M.set(i, b.x, b.y - 0.06, b.z, b.yaw, -0.25, PIGEON.size, 0, 0, o); return; }
+        if (b.fly === 0 && b.clap) say('pigeon_clap', _p.set(b.x, b.y + 1, b.z), 0.55);
+        b.fly += dt; b.spread = damp(b.spread, 1, 22, dt); b.yaw = dampAngle(b.yaw, b.dir, 4, dt);
+        const out = smooth(0.9, 2.6, b.fly);
+        b.v = damp(b.v, lerp(2.5, 12, out), 3, dt); b.vy = b.fly < 2.2 ? damp(b.vy, b.rise, 9, dt) : damp(b.vy, 0.6, 1.5, dt);
         b.x -= Math.sin(b.yaw) * b.v * dt; b.z -= Math.cos(b.yaw) * b.v * dt; b.y += b.vy * dt;
-        this.pigeonMesh.set(i, b.x, b.y + 0.1, b.z, b.yaw, 0.7 * (1 - smooth(1.2, 3, b.fly)), 1.15, Math.sin(b.fly * 46 + b.ph) * 0.95, b.spread);
+        /* the body near upright and the wings beating right round at first, flattening out as it goes */
+        o.tuck = b.spread;
+        M.set(i, b.x, b.y, b.z, b.yaw, lerp(1.05, 0.12, out), PIGEON.size, Math.sin(b.fly * lerp(34, 44, out) + b.ph) * lerp(1.25, 0.85, out), b.spread, o);
       }
     });
-    this.pigeonMesh.done(any);
+    M.done(any);
   }
 
+  /* A squirrel is never between two speeds: it goes in a burst, flat out and low with its tail streaming, and stops
+     dead, most often sat bolt upright with its tail up its back. On a trunk it is flat to the bark */
   updateSquirrels(dt, eye, p) {
-    let any = false; const t = U.uTime.value;
+    let any = false; const t = U.uTime.value, M = this.squirrelMesh, o = this._o; o.alt = 0; o.step = 0; o.stride = 0; o.turn = 0; o.roll = 0; o.tuck = undefined;
     this.squirrels.forEach((s, i) => {
-      if (Math.hypot(s.tx - eye.x, s.tz - eye.z) > 110) { this.squirrelMesh.setMatrixAt(i, _m.makeScale(0, 0, 0)); return; }
+      if (Math.hypot(s.tx - eye.x, s.tz - eye.z) > 110) { M.hide(i); return; }
       any = true;
       const px = p ? p.pos.x - s.tx : 1e9, pz = p ? p.pos.z - s.tz : 1e9, pd = Math.hypot(px, pz), R = s.R;
       const sx = s.tx + Math.cos(s.a) * (s.r + s.out), sz = s.tz + Math.sin(s.a) * (s.r + s.out);
       if (s.mode === 'ground') {
         s.t -= dt;
-        if (p && !p.dead && Math.hypot(p.pos.x - sx, p.pos.z - sz) < WILD.squirrel * (p.sneak ? WILD.creep : 1)) { s.mode = 'up'; s.calm = 0; say('squirrel_chit', _p.set(sx, s.ty + 0.5, sz), 0.8); }
-        else if (s.t <= 0) { s.t = R.range(1.2, 5); const r = R(); if (r < 0.4) { s.go = [s.a + R.range(-0.9, 0.9), R.range(0.5, 1.6)]; } s.sit = r > 0.7 ? 1 : 0; }
-        if (s.go) { const da = s.go[0] - s.a, dr = s.go[1] - s.out; s.yaw = yawTo(-Math.sin(s.a) * da * 2 + Math.cos(s.a) * dr, Math.cos(s.a) * da * 2 + Math.sin(s.a) * dr); s.a += clamp(da, -dt * 1.6, dt * 1.6); s.out += clamp(dr, -dt * 1.4, dt * 1.4); s.hop += dt * 9; if (Math.abs(da) < 0.02 && Math.abs(dr) < 0.02) s.go = null; }
-        const y = Land.heightAt(sx, sz) + (s.go ? Math.abs(Math.sin(s.hop)) * 0.07 : 0);
-        _e.set(s.go ? 0 : s.sit * 0.85, s.yaw, 0); _q.setFromEuler(_e); _p.set(sx, y, sz); _s.setScalar(1.5);
-        this.squirrelMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+        if (p && !p.dead && Math.hypot(p.pos.x - sx, p.pos.z - sz) < WILD.squirrel * (p.sneak ? WILD.creep : 1)) { s.mode = 'up'; s.calm = 0; s.go = null; say('squirrel_chit', _p.set(sx, s.ty + 0.5, sz), 0.8); }
+        else if (s.t <= 0 && !s.go) { s.t = R.range(0.7, 3.6); const r = R(); if (r < 0.62) { s.go = [s.a + R.range(-1.1, 1.1), R.range(0.5, 2.2)]; s.t = 0; } else s.sit = r < 0.9 ? 1 : 0; }
+        if (s.go) {
+          const da = s.go[0] - s.a, dr = s.go[1] - s.out, rad = s.r + s.out, k = SQUIRREL.run * dt;
+          s.yaw = yawTo(-Math.sin(s.a) * da * rad + Math.cos(s.a) * dr, Math.cos(s.a) * da * rad + Math.sin(s.a) * dr);
+          s.a += clamp(da, -k / rad, k / rad); s.out += clamp(dr, -k, k); s.hop += dt * 17;
+          if (Math.abs(da) * rad < 0.03 && Math.abs(dr) < 0.03) { s.go = null; s.sit = R() < 0.75 ? 1 : 0; s.t = R.range(0.8, 3.5); }
+        }
+        /* running, it bounds: up and down, the back arching; stopped upright it now and then flicks */
+        s.up = damp(s.up ?? 1, s.go ? 1 : 1 - s.sit, s.go ? 30 : 16, dt);
+        const b = s.go ? Math.abs(Math.sin(s.hop)) : 0, y = Land.heightAt(sx, sz) + b * 0.09;
+        M.set(i, sx, y, sz, s.yaw + (s.go ? 0 : Math.sin(t * 0.7 + i) * 0.25 * s.sit), s.go ? Math.cos(s.hop) * 0.3 : 0, SQUIRREL.size, 0, s.up, o);
         return;
       }
       /* on the trunk: it keeps the tree between you and it, going up to where the boughs hide it, and comes down head
@@ -540,40 +493,82 @@ export class Wilds {
         if (pd < WILD.squirrel) { s.mode = 'up'; s.calm = 0; }
         else if (s.h <= 0) { s.mode = 'ground'; s.out = 0.5; s.go = [s.a, R.range(0.6, 1.3)]; s.t = 2; }
       }
-      const rr = s.r * Math.max(0.6, 1 - s.h * 0.035) + 0.03 + s.out, cx = Math.cos(s.a), cz = Math.sin(s.a), dn = s.mode === 'down' ? -1 : 1;
-      const still = s.mode === 'up' && s.h >= s.top, jig = still ? 0 : Math.sin(t * 22 + i) * 0.03;
+      s.up = 1;
+      const onBark = s.out < 0.12, rr = s.r * Math.max(0.6, 1 - s.h * 0.035) + s.out, cx = Math.cos(s.a), cz = Math.sin(s.a), dn = s.mode === 'down' ? -1 : 1;
+      const still = s.mode === 'up' && s.h >= s.top, jig = still ? 0 : Math.sin(t * 22 + i) * 0.05;
+      if (!onBark) { M.set(i, s.tx + cx * rr, s.ty, s.tz + cz * rr, yawTo(-cx, -cz), 0, SQUIRREL.size, 0, 1, o); return; }
       /* its belly to the bark and its head the way it goes: the body's axes set by hand */
       _y.set(cx, 0, cz); _z.set(-cz * jig, -dn, cx * jig).normalize(); _x.crossVectors(_y, _z).normalize();
-      _m.makeBasis(_x, _y, _z); _q.setFromRotationMatrix(_m); _p.set(s.tx + cx * rr, s.ty + 0.15 + s.h, s.tz + cz * rr); _s.setScalar(1.5);
-      this.squirrelMesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+      _m.makeBasis(_x, _y, _z); _q.setFromRotationMatrix(_m); _p.set(s.tx + cx * rr, s.ty + 0.15 + s.h, s.tz + cz * rr); _s.setScalar(SQUIRREL.size);
+      M.setM(i, _m.compose(_p, _q, _s), 0, 1, o);
     });
-    this.squirrelMesh.visible = any; if (any) this.squirrelMesh.instanceMatrix.needsUpdate = true;
+    M.done(any);
   }
 
-  /* the owl: under great trees, at dusk and by night, it comes out from behind a trunk on one side of where you look,
-     crosses in front of you in a long shallow stoop and is gone behind another. It makes no sound at all */
+  /* The owl, under great trees at dusk and by night. It sits on a dead bough, upright, and its head turns: slowly
+     about the wood, and now and then round to you and held there. Then it drops off the bough, crosses in front of you
+     low on set wings without a sound, and swings up onto another. By day, in rain and in the stillness it is not out */
   updateOwl(dt, camera, p, night, rain) {
-    const o = this.owl, M = this.owlMesh;
-    if (!o.on) {
+    const o = this.owl, M = this.owlMesh, P = this.perches, q = this._o; q.alt = 0; q.step = 0; q.stride = 0; q.tuck = undefined;
+    const out = p && this.deep >= 0.5 && night >= 0.12 && this.still <= 0.05 && rain <= 0.5;
+    const seen = (b, pad = 0) => { camera.getWorldDirection(_v); const dx = b.x - camera.position.x, dz = b.z - camera.position.z, d = Math.hypot(dx, dz) || 1; return (dx * _v.x + dz * _v.z) / d > 0.55 - pad; };
+    if (!o.at && !o.on) {
       M.mesh.visible = false;
-      if (!p || this.deep < 0.5 || night < 0.12 || this.still > 0.05 || rain > 0.5) { o.t = Math.max(o.t, 2); return; }
-      if ((o.t -= dt) > 0) return;
-      o.t = lerp(WILD.owl[0], WILD.owl[1], Math.random());
-      camera.getWorldDirection(_v); const fl = Math.hypot(_v.x, _v.z) || 1, fx = _v.x / fl, fz = _v.z / fl, sd = Math.random() < 0.5 ? 1 : -1;
-      for (let k = 0; k < 8; k++) {
-        const a = 9 + Math.random() * 8, b = 8 + Math.random() * 9, x0 = p.pos.x + fx * a + fz * sd * 40, z0 = p.pos.z + fz * a - fx * sd * 40, x1 = p.pos.x + fx * b - fz * sd * 40, z1 = p.pos.z + fz * b + fx * sd * 40;
-        let clear = true; for (let s = 0.04; s < 1 && clear; s += 0.04) if (G.flora.greatNear(lerp(x0, x1, s), lerp(z0, z1, s), 0.9)) clear = false;
-        if (!clear) continue;
-        Object.assign(o, { on: true, s: 0, x0, z0, x1, z1, y0: Land.heightAt(x0, z0) + 4.6, y1: Land.heightAt(x1, z1) + 4.2, ym: p.pos.y + 2.5 + Math.random() * 0.9, len: Math.hypot(x1 - x0, z1 - z0) }); break;
-      }
+      if (!out || !P.length) { o.t = Math.max(o.t, 2); return; }
+      /* it is found already sat: on a bough off to one side of where you look, 14 to 40 m away */
+      let best = null, bd = 1e9;
+      for (const b of P) { const d = Math.hypot(b.x - p.pos.x, b.z - p.pos.z); if (d > 14 && d < 60 && !seen(b) && d < bd) { best = b; bd = d; } }
+      if (!best) return;
+      o.at = best; o.turn = 0; o.want = 0; o.look = 1;
       return;
     }
-    o.s += dt * 7.2 / o.len;
-    if (o.s >= 1) { o.on = false; M.hide(0); M.done(false); return; }
+    if (o.at && !o.on) {
+      const b = o.at, pd = p ? Math.hypot(b.x - p.pos.x, b.z - p.pos.z) : 1e9;
+      /* gone when it should not be out and nobody is near, or when you have walked away from it */
+      if ((!out && (pd > 45 || !seen(b))) || pd > 110) { o.at = null; M.hide(0); M.done(false); return; }
+      if ((o.look -= dt) <= 0) { o.look = 1.2 + Math.random() * 3.5; o.want = p && Math.random() < 0.5 ? clamp(wrap(yawTo(p.pos.x - b.x, p.pos.z - b.z) - b.yaw), -2.3, 2.3) : (Math.random() - 0.5) * 3.4; }
+      o.turn = damp(o.turn, o.want, 9, dt);
+      q.turn = o.turn; q.roll = 0;
+      M.set(0, b.x, b.y, b.z, b.yaw, 0, OWL.size, 0, 0, q); M.done(true);
+      if (!out) return;
+      if ((o.t -= dt) > 0 && pd > 7) return;
+      /* off: to a bough on the far side of where you look, by a line that no great trunk stands in */
+      o.t = lerp(WILD.owl[0], WILD.owl[1], Math.random());
+      camera.getWorldDirection(_v); const fl = Math.hypot(_v.x, _v.z) || 1, fx = _v.x / fl, fz = _v.z / fl, side = (b.x - p.pos.x) * fz - (b.z - p.pos.z) * fx;
+      let to = null, score = -1e9;
+      for (const c of P) {
+        if (c === b) continue; const dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = Math.hypot(dx, dz), len = Math.hypot(c.x - b.x, c.z - b.z); if (d < 10 || d > 55 || len < 16 || len > 80) continue;
+        const sd = dx * fz - dz * fx, ahead = ((b.x + c.x) / 2 - p.pos.x) * fx + ((b.z + c.z) / 2 - p.pos.z) * fz;
+        const sc = (sd * side < 0 ? 40 : 0) + (ahead > 4 && ahead < 26 ? 30 : 0) + (seen(c, -0.15) ? 35 : 0) + (d < 26 ? 15 : 0) - Math.abs(len - 40) * 0.4 + Math.random() * 6;   /* across you, and to a bough you are looking at: the eye follows it there and has it found */ if (sc <= score) continue;
+        let clear = true; for (let s = 0.08; s < 0.93 && clear; s += 0.05) if (G.flora.greatNear(lerp(b.x, c.x, s), lerp(b.z, c.z, s), 0.8)) clear = false;
+        if (clear) { to = c; score = sc; }
+      }
+      if (!to) { o.t = 3; return; }
+      const mx = (b.x + to.x) / 2, mz = (b.z + to.z) / 2;
+      Object.assign(o, { on: true, s: 0, from: b, to, x0: b.x, z0: b.z, x1: to.x, z1: to.z, y0: b.y, y1: to.y, ym: Math.max(Land.heightAt(mx, mz) + 2.2, Math.min(b.y, to.y) - 2.2 - Math.random()), len: Math.hypot(to.x - b.x, to.z - b.z) });
+      return;
+    }
+    o.s += dt * OWL.speed / o.len;
+    if (o.s >= 1) { o.on = false; o.at = o.to; o.turn = 0; o.want = 0; o.look = 0.6; return; }
     const s = o.s, x = lerp(o.x0, o.x1, s), z = lerp(o.z0, o.z1, s), dip = 4 * s * (1 - s), y = lerp(lerp(o.y0, o.y1, s), o.ym, dip);
     const dy = (o.y1 - o.y0) + (o.ym - lerp(o.y0, o.y1, s)) * 4 * (1 - 2 * s) - dip * (o.y1 - o.y0);
-    /* a few slow beats, then a long glide on set wings, and a few more */
-    const tt = o.s * o.len / 7.2, beat = Math.sin(tt * 7.5) * 0.5 * smooth(0.25, 0.0, Math.abs(((tt * 0.33) % 1) - 0.25)) + 0.12;
-    M.set(0, x, y, z, yawTo(o.x1 - o.x0, o.z1 - o.z0), Math.atan2(dy, o.len) * 0.8, 1.35, beat, 1); M.done(true);
+    /* it opens its wings as it leaves, beats a few times to get way on, glides the long middle on set wings, and
+       at the end throws them up and back to stop on the bough, turning to sit as it sat */
+    const tt = s * o.len / OWL.speed, left = (1 - s) * o.len / OWL.speed, land = 1 - smooth(0, 0.55, left), yaw = yawTo(o.x1 - o.x0, o.z1 - o.z0);
+    const beat = Math.sin(tt * 8) * 0.55 * (1 - smooth(0.9, 1.6, tt)) + Math.sin(left * 13) * 0.6 * land * (1 - land) * 4 * 0.6 + 0.1 * (1 - land);
+    q.turn = 0; q.roll = 0;
+    M.set(0, x, y, z, yaw + wrap(o.to.yaw - yaw) * smooth(0.5, 1, land), Math.atan2(dy, o.len) * 0.8 * (1 - land) + 0.5 * land * (1 - land) * 4 * 0.5, OWL.size, beat, Math.min(smooth(0, 0.3, tt), 1 - smooth(0.6, 1, land)), q); M.done(true);
   }
 }
+/* where the nearest lark that is up over its field is, within 150 m of `at`: render/life.js's shader, kind 3, by hand */
+export function larkUp(at, out) {
+  const L = G.life.now && G.life.now.larks; if (!L) return null;
+  const t = U.uTime.value; let bd = 150, got = null;
+  for (const k of L) {
+    const u = (((t / 44 + k.s * 5.3) % 1) + 1) % 1, up = smooth(0, 0.3, u) * (1 - smooth(0.62, 0.8, u)); if (up < 0.5) continue;
+    const ph = k.s * TAU, la = t * 1.1 + ph, lr = 1.5 + 2.5 * up, x = k.x + Math.cos(ph * 3) * k.r + Math.cos(la) * lr, z = k.z + Math.sin(ph * 3) * k.r + Math.sin(la) * lr, d = Math.hypot(x - at.x, z - at.z);
+    if (d < bd) { bd = d; got = out.set(x, k.y - k.top + 0.15 + up * k.top, z); }
+  }
+  return got;
+}
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

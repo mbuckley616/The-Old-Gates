@@ -1051,6 +1051,8 @@ try {
     n = 0; while (n++ < 600 && !D.owl.on) G.run(1, 1 / 30); out.owl = D.owl.on && n < 450;
     const T = D.T, hunters = T.hunters, reach = WILD.still; T.hunters = [...new Set(G.foes.map((f) => f.type))]; WILD.still = 1e5; sec(3); out.still = [G.still, D.glow.visible].join();
     T.hunters = hunters; WILD.still = reach; sec(9); out.after = [G.still, D.glow.visible].join();
+    /* the heron's own jump-in (Session 3513): level on the bank, the heron stood 10 to 14 m off, and still stood five seconds on */
+    G.jump('wood-life-heron'); sec(1); { const W2 = G.life.now.wilds, h0 = W2.herons[0], d0 = far(h0); sec(5); out.bank = [!p.steep, d0 >= 10 && d0 <= 14, h0.mode].join(); }
     G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!G.life.now.wilds, G.life.of.deepwood.hareMesh.visible].join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
@@ -1058,7 +1060,7 @@ try {
   t.check('the Deepwood’s wildlife: its jump-in stands level with a herd of four grazing 30 to 50 m ahead and a heron in the shallows; the heron lifts off and is away; walked at, the herd watches, bolts and is 40 m and more off ten seconds on, dry, and no enemy is made of any of it; pigeons go up; a squirrel goes up its tree and round it; every call it makes is a sound the game has; at dusk under the great trees the fireflies are out and the owl crosses inside fifteen seconds, and with a hunter near the wood is still and dark until it has gone; and the vale’s thirty hares and fifty-three birds are the vale’s again',
     life.there === 'true,true,true,true,4,calm,stand,true,true' && life.deer.every((d) => d >= 30 && d <= 50) && life.heron >= 25 && life.heron <= 45 && life.mine === 0 && life.lift === 'fly' && life.flew === 'true,true'
     && life.watch <= 34 && life.bolt <= 20 && life.ran >= 40 && life.dry && life.same && life.pigeons === 'up true' && life.squirrel === 'up,true,true' && life.sounds === '' && life.dusk === 'deep,true,true' && life.owl === true
-    && life.still === '1,false' && life.after === '0,true' && life.vale === 'true,30,53,false,false' && life.errs === 0, JSON.stringify(life));
+    && life.still === '1,false' && life.after === '0,true' && life.bank === 'true,true,stand' && life.vale === 'true,30,53,false,false' && life.errs === 0, JSON.stringify(life));
 
   /* the lesser gate (Session 3437; world/gate2.js, world/gate2ruin.js): the second dungeon, under the Greenmeadow in the
      Deepwood. Its jump-in stands on the path; the door in the rings is walked to and takes you in, onto floor; nine

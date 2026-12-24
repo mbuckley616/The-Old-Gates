@@ -18,7 +18,7 @@ import { G } from '../game/ctx.js';
 /* where the two jump-ins stand, and what each looks at: the south bank of An Dearg above the broad water, in the open
    wood, 135 m from any enemy's round; and under great trees in the north-east, 175 m from one and 400 m from the
    nearest ground the stalker hunts */
-export const WOOD_AT = { day: { x: -422, z: -157, to: [-458, -166] }, dusk: { x: 370, z: -920, to: [352, -896] } };
+export const WOOD_AT = { day: { x: -422, z: -157, to: [-458, -166] }, dusk: { x: 370, z: -920, to: [352, -896] }, heron: { x: -439.4, z: -169.3, to: [-449.3, -176.1] } };
 
 /* the brook's line, coarsely, for ground a hare keeps off */
 const brookFar = (x, z) => { let d = 1e9; for (const q of DEEPWOOD.brook) { const e = Math.abs(q.x - x) + Math.abs(q.z - z); if (e < d) d = e; } return d; };
@@ -43,10 +43,10 @@ export const WOODLIFE = {
   // -- the flocks, each height over its own ground (kinds: render/life.js, the birds' shader)
   ground: true,
   flocks: [
-    { x: 700, z: 330, y: 20, r: 14, n: 3, kind: 3 },      // larks over the fields by the road in from the pass
-    { x: 470, z: 470, y: 22, r: 16, n: 3, kind: 3 },
-    { x: 120, z: 330, y: 20, r: 16, n: 3, kind: 3 },
-    { x: -330, z: 420, y: 22, r: 18, n: 3, kind: 3 },
+    { x: 700, z: 330, y: 14, r: 14, n: 3, kind: 3 },      // larks over the fields by the road in from the pass
+    { x: 470, z: 470, y: 15, r: 16, n: 3, kind: 3 },
+    { x: 120, z: 330, y: 14, r: 16, n: 3, kind: 3 },
+    { x: -330, z: 420, y: 15, r: 18, n: 3, kind: 3 },
     { x: 610, z: 450, y: 10, r: 26, n: 5, kind: 0 },      // crows low over the fields
     { x: -60, z: 520, y: 12, r: 30, n: 4, kind: 0 },
     { x: 304, z: 318, y: 3.2, r: 24, n: 7, kind: 4 },     // swallows over the brook by Hearthwick's site
@@ -80,7 +80,7 @@ export const WOODLIFE = {
     { id: 'eastwood', x: 566, z: -276, n: 3 },     // the open wood east of the brook's spring
     { id: 'roadwood', x: 88, z: -40, n: 4 },       // thirty metres off the road where it comes up onto the upland
   ],
-  herons: [{ x: -449, z: -177 }, { x: -212, z: -150 }, { x: 420, z: -378 }, { x: 306, z: 300 }],
+  herons: [{ x: -449, z: -177, near: 9 /* it lets you to nine metres: the jump-in `wood-life-heron` stands twelve off */ }, { x: -212, z: -150 }, { x: 420, z: -378 }, { x: 306, z: 300 }],
   pigeons: [{ x: -440, z: -141, n: 4 }, { x: 62, z: -34, n: 5 }, { x: -118, z: -306, n: 4 }, { x: 150, z: 118, n: 3 }, { x: 430, z: -160, n: 4 }, { x: -640, z: -230, n: 3 }],
   /* squirrels: [x, z, within, how many] of the stoutest plain trees there */
   squirrels: [[-434, -152, 14, 2], [70, -50, 40, 3], [-125, -318, 40, 3], [160, 130, 40, 2], [36, -150, 40, 2], [-300, -110, 40, 2], [520, -330, 50, 2], [-170, -440, 40, 2]],
@@ -91,7 +91,7 @@ export const WOODLIFE = {
   owl: { first: 7 },
   /* what calls, by place: the sound (core/lifesounds.js), seconds between, how far off, how high, and by night or day */
   calls: {
-    field: [{ name: 'lark', every: [10, 22], far: [14, 34], up: 22, vol: 1 }, { name: 'crow_caw', every: [16, 38], far: [25, 55], up: 8, vol: 1 }, { name: 'swallow', every: [22, 50], far: [8, 20], up: 5, vol: 0.8 }],
+    field: [{ name: 'lark', every: [5, 9], far: [14, 34], up: 22, vol: 1 }, { name: 'crow_caw', every: [16, 38], far: [25, 55], up: 8, vol: 1 }, { name: 'swallow', every: [22, 50], far: [8, 20], up: 5, vol: 0.8 }],
     wood: [{ name: 'woodpecker', every: [16, 40], far: [22, 46], up: 9, vol: 1.6 }, { name: 'pigeon_coo', every: [15, 34], far: [14, 36], up: 8, vol: 1.2 }, { name: 'crow_caw', every: [40, 90], far: [30, 60], up: 14, vol: 0.8 }],
     water: [{ name: 'pigeon_coo', every: [24, 50], far: [22, 44], up: 8, vol: 1 }, { name: 'woodpecker', every: [30, 70], far: [30, 50], up: 9, vol: 1.4 }],
     deep: [{ name: 'raven_croak', every: [22, 52], far: [18, 44], up: 34, vol: 1.8 }, { name: 'woodpecker', every: [50, 110], far: [30, 50], up: 12, vol: 1.2 }],
