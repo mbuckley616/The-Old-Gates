@@ -70,14 +70,18 @@ function slab(M, zone, R, a, b, y, out, c, chamfer = 1) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
   let nx = -tz, nz = tx; if ((c.x - mx) * nx + (c.z - mz) * nz < 0) { nx = -nx; nz = -nz; }
   const hl = len / 2, P = (u, v, dy) => [mx + tx * u + nx * v, y + dy, mz + tz * u + nz * v];
-  // what holds a body: a floor over the whole of it, and the rock of it under the floor
-  const fx = mx + nx * (out - IN) / 2, fz = mz + nz * (out - IN) / 2, yaw = Math.atan2(-tz, tx);
-  zone.floor(fx, fz, hl, (out + IN) / 2, yaw, y);
-  zone.box(fx, fz, hl, (out + IN) / 2, yaw, y - THICK, y - 0.04);
   // its outline, from the wall round its lip and back to the wall
   const j = () => R.range(-0.07, 0.07), ch = Math.min(0.32, hl * 0.3) * chamfer, top = [
     [-hl, -IN], [-hl + j() * 0.5, out * 0.55 + j()], [-hl + ch + j(), out * 0.93 + j()], [-hl * 0.3 + j(), out + j() * 0.6],
     [hl * 0.35 + j(), out + j() * 0.6], [hl - ch + j(), out * 0.93 + j()], [hl + j() * 0.5, out * 0.55 + j()], [hl, -IN]];
+  /* what holds a body: a floor over it, and the rock of it under the floor, both to the outline that is drawn (Session
+     3468). They were the box round it, and the box's two outer corners stood out past the drawn lip where it is cut back
+     at each end, to half its depth at the wall: a body stood there on air, 0.4 to 0.6 m over the slab's side (the probe
+     of tools/solid.mjs: 93 of 2,615 drops). The floor is the box still, and holds only inside the outline */
+  const fx = mx + nx * (out - IN) / 2, fz = mz + nz * (out - IN) / 2, yaw = Math.atan2(-tz, tx), sg = Math.sign(nx * -tz + nz * tx) || 1;
+  const inside = (u, v) => { let o = false; for (let i = 0, k = top.length - 1; i < top.length; k = i++) { const [ui, vi] = top[i], [uk, vk] = top[k]; if ((vi > v) !== (vk > v) && u < (uk - ui) * (v - vi) / (vk - vi) + ui) o = !o; } return o; };
+  zone.floor(fx, fz, hl, (out + IN) / 2, yaw, y).in = (lx, lz) => inside(lx, (out - IN) / 2 + sg * lz);
+  zone.prism(top.map(([u, v]) => { const p = P(u, v, 0); return [p[0], p[2]]; }), y - THICK, y - 0.04);
   const under = top.map(([u, v]) => { const k = Math.max(0, v) / out; return [u * (1 - 0.14 * k), v * 0.62, -(1.15 - 0.72 * k) + j()]; });
   /* its sides and belly are painted paler than its top: they see only the sky's light, and were black shapes from below */
   const grey = R.pick([0x636569, 0x6b6d71, 0x5d5f63]), side = R.pick([0x8c8e92, 0x96989c, 0x86888c]), n = top.length, mid = P(0, out * 0.35, -0.5);

@@ -419,6 +419,7 @@ function boulder(M, R, x, y, z, s) {
     const ny = uz * wx - ux * wz, nl = Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx) || 1;
     M.ink(ny / nl > 0.8 && up > s * 0.25 ? 0x4f5d2e : grey, SURF.plain, 0.1).tri(a, b, e, 0.8 + 0.25 * Math.min(1, up / s + 0.5));
   }
+  return vs;   /* its corners as drawn, three to a face, for one who makes it solid as it is drawn (the den; Session 3468) */
 }
 /* where the brook rises: water out from among mossy stones in a hollow of the upland, round and half sunk */
 function seep(M) {
