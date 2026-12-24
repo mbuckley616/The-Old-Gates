@@ -29,6 +29,7 @@ import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
+import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -55,7 +56,7 @@ export function placesHeard(x, z) {
 const CRYPT_LIGHT = { amb: [0.6, 1.0], key: [0.3, 0.9] };
 export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp: [63.4, -386.4, -2.2] };
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
-const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
+const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [REDMOUTH.x, REDMOUTH.z, REDMOUTH.r, REDMOUTH.name], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
@@ -598,7 +599,7 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
+      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : Land.region().music ? Land.region().music(p.pos.x, p.pos.z) /* a region with music of its own, by where you stand in it (the Deepwood's three: game/woodmusic.js; Session 3494) */ : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);

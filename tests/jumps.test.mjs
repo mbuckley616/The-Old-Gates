@@ -357,6 +357,16 @@ try {
   });
   t.check('the battle music: five written pieces with nothing out of place, and a wolf pack, a bear, the Duelist, the gate’s hall, a band of four and the Warden are each given theirs', !war.faults.length && war.pieces === 'skirmish,beast,duel,battle,dread' && war.rule === 'skirmish,beast,duel,battle,battle,dread,skirmish', JSON.stringify(war));
 
+  /* the Deepwood's music (Session 3494): its three pieces as written fit their bars and their instruments and each has
+     the region's figure in it, each is thinner by night, and each of its own three jump-ins stands where its piece plays */
+  const woodMusic = await page.evaluate(async () => {
+    const W = await import('/src/core/wood-scores.js'), { DEEPWOOD } = await import('/src/world/deepwood.js'), { JUMPS } = await import('/src/game/jumps.js');
+    const notes = (P, night) => W.rowsOf(P).filter((r) => W.plays(P, r[5], 0, night)).length;
+    return { faults: W.faults(), pieces: W.WOOD_KEYS.join(), thin: W.WOOD_KEYS.map((k) => notes(W.WOOD[k], 1) < notes(W.WOOD[k], 0)).join(), long: W.WOOD_KEYS.map((k) => Math.round(W.WOOD[k].cycle * W.WOOD[k].beats * 60 / W.WOOD[k].bpm)).join(),
+      at: ['wood-music-road', 'wood-music-wood', 'wood-music-deep'].map((id) => DEEPWOOD.music(JUMPS[id].at[0], JUMPS[id].at[1])).join() };
+  });
+  t.check('the Deepwood’s music: three written pieces with nothing out of place and the region’s four notes in each, each thinner by night and minutes long before it is the same again, and its three jump-ins stand on the road, in the open wood and under the great trees', !woodMusic.faults.length && woodMusic.pieces === 'wood-road,wood-open,wood-deep' && woodMusic.thin === 'true,true,true' && woodMusic.long.split(',').every((x) => +x >= 180) && woodMusic.at === 'wood-road,wood-open,wood-deep', JSON.stringify(woodMusic));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
@@ -882,6 +892,26 @@ try {
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
     horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+  /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
+     ahead and no magicka; by the middle stone magicka comes back `WELL.k` times as fast as it does forty metres off;
+     a stone stops one who walks at it and its head is stood on; the ring's own chest stands inside it, more than five
+     metres from every great tree; and by night the cold light is lit and the wood's sound is held under inside the ring
+     and given back outside it */
+  const ring = await page.evaluate(async () => {
+    const { CIRCLE: C, WELL, Circle, stones, chestAt } = await import('/src/world/circle.js'), { greatsNear } = await import('/src/world/trunks.js'), was = G.noDraw, Z = G.Zones.deepwood; G.noDraw = true;
+    G.jump('standing-stones'); G.run(3, 1 / 30); const p = G.player, d0 = Math.hypot(p.pos.x - C.x, p.pos.z - C.z), out = { zone: G.zone, level: !p.steep, edge: d0 > C.R && d0 < C.R + 8, spent: p.mp < 3 };
+    const fill = (x, z) => { G.go(x, z); p.mp = 0; G.run(60, 1 / 30); return p.mp; };
+    out.gift = +(fill(C.x + 1.6, C.z + 1.2) / fill(C.x + 40, C.z - 4)).toFixed(2); out.k = WELL.k;
+    const s = stones()[0], top = Z.groundAt(s.x, s.z, 1e9) - G.Land.heightAt(s.x, s.z); out.head = top > s.h - 0.6 && top < s.h + 0.3;
+    G.go(s.x - Math.sin(s.a) * 5, s.z - Math.cos(s.a) * 5, s.a + Math.PI); G.cam.yaw = s.a + Math.PI; G.hold('forward', true); G.run(150, 1 / 60); G.hold('forward', false); out.stopped = Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < C.R + 0.2;
+    const ch = chestAt(), c = G.chests.find((q) => q.def.id === 'dw-stones'), g = greatsNear(ch.x, ch.z, 30)[0]; out.chest = !!c && c.zone === 'deepwood' && Math.hypot(ch.x - C.x, ch.z - C.z) < C.R; out.clear = !g || Math.hypot(g.x - ch.x, g.z - ch.z) - g.r > 5;
+    out.open = greatsNear(C.x, C.z, C.R).length;
+    G.jump('standing-stones-night'); G.run(3, 1 / 30); G.go(C.x + 6, C.z + 5); G.run(30, 1 / 30); out.cold = Circle.state.cold > 0.5; out.quiet = Circle.state.duck > 0.5;
+    G.go(C.x + 70, C.z + 20); G.run(10, 1 / 30); out.given = Circle.state.duck === 0;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Standing Stones: the jump-in stands level at the ring’s edge with no magicka; by the middle stone it comes back twice as fast; a stone stops a walker and its head is stood on; the chest is inside the ring and clear of every great tree, and none stands in the ring; by night the cold light is lit and the wood is quiet inside the ring and heard again outside it',
+    ring.zone === 'deepwood' && ring.level && ring.edge && ring.spent && Math.abs(ring.gift - ring.k) < 0.15 && ring.head && ring.stopped && ring.chest && ring.clear && ring.open === 0 && ring.cold && ring.quiet && ring.given && ring.errs === 0, JSON.stringify(ring));
 
   /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
      archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine

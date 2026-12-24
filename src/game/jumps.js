@@ -23,11 +23,13 @@ import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { THORN } from '../world/thorngate.js';   /* Thorngate (Session 3482), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
+import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
@@ -38,6 +40,7 @@ import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
+import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
 import { WRECK } from '../world/wreck.js';
 import { MERE } from '../world/mere.js';
@@ -72,6 +75,8 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+/* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
+const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(60, -215, 55, -240), deep: facing(-478, -700, -530, -730) };
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
 const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
 const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
@@ -341,6 +346,23 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Standing Stones (world/circle.js; Session 3483): at the ring's edge on its north-west, the middle stone ahead,
+     late on the first morning, which is clear, with the sun before you; your magicka spent, so that the middle stone's
+     gift is seen. And the same an hour before midnight */
+  'standing-stones': { name: 'The Standing Stones', what: 'Deep in the Deepwood, far from any road, late on a clear morning. Ahead is a ring of great stones forty metres across, older than the wood: eleven standing, seven to ten metres tall, one fallen and grown over, and a taller one in the middle. Inside the ring no tree grows and you can see the sky. Your magic is spent: walk to the middle stone and stand by it, and it comes back twice as fast as anywhere else. A chest is inside the ring, on your right by the fallen stone. The name is the story’s own.', hour: 10.6, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
+  'standing-stones-night': { name: 'The Standing Stones, by night', what: 'The same place an hour before midnight. A cold light lies low on the stones and on the ground between them. Walk in: the wood’s sounds fall away, and the longer you stay the colder the light and the deeper the quiet. Nothing attacks. Is it a place you would rather leave?', hour: 23, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
+  /* the Deepwood's music (Session 3494; core/wood.js): one jump-in in each of its three parts, to hear the piece of each and to walk from one into the next */
+  'wood-music-road': { name: 'The Deepwood’s music: the road', what: 'On the road through the farmland of the second area, a clear morning, nobody near. The music here is the region’s own now, not the vale’s: a walking tune on a flute over a harp. Listen for its first four notes (up, then down twice); they come back in the wood. Walk north up the road and over the scarp and the music changes, slowly, to the open wood’s.', hour: 9, zone: 'deepwood',
+    say: 'Listen. Then follow the road north, up into the wood.',
+    at: WOOD_MUSIC.road, setup() { leaper(200); S.c.glide = true; } },
+  'wood-music-wood': { name: 'The Deepwood’s music: the open wood', what: 'The open wood on the upland of the second area, by the river (An Dearg), a clear morning, nobody near. The music is slower and thinner than on the road: a low clarinet plays the road’s four notes at half the pace, a harp answers, and there are bars with nothing in them. Cross the river north into the great trees and it changes again.', hour: 9, zone: 'deepwood',
+    say: 'Listen. Then cross the river, north into the great trees.',
+    at: WOOD_MUSIC.wood, setup() { leaper(200); S.c.glide = true; } },
+  'wood-music-deep': { name: 'The Deepwood’s music: under the great trees', what: 'Deep in the close wood of the second area, on the grass ride between the great trees, at dusk, nobody near. The music is almost not there: low strings that barely move, one high voice that plays the region’s four notes very slowly and goes, and silence. Night is a few minutes off, and then it is barer still. Is it old and uneasy, or is it a horror film?', hour: 17.7, zone: 'deepwood',
+    say: 'Listen. It is mostly silence. Night is near, and it thins again.',
+    at: WOOD_MUSIC.deep, setup() { leaper(200); S.c.glide = true; } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
@@ -371,6 +393,16 @@ export const JUMPS = {
      hamlet, the houses, the jetty and its boats ahead, the bay beyond */
   hamlet: { name: 'The hamlet on the bay', what: 'A new hamlet where the river meets the bay, at the end of the farm road: four cottages, a net shed, a jetty on piles with two boats tied at its end and two drawn up on the shore. Two more boats sail the bay by day and lie at anchor off the jetty by night. Nobody lives there yet, and the doors are shut.', hour: 10,
     at: facing(262, 304, 322, 352), setup() { blooded(); } },
+  /* Redmouth's rope (Session 3486; world/redmouth.js): between the two families' doors with the rope already in the pack,
+     the daughter before you, the broken lift and the big boat both ahead; and the hamlet as each choice leaves it */
+  redmouth: { name: 'Redmouth, with the rope', what: 'The hamlet has a name now, Redmouth, and five people who go about their day and nod; nobody speaks yet. You stand between two doors with a great coil of new rope in your pack (it comes from the wreck’s hold). Ahead on the left is a broken lift: a timber stage on the shore, a basket on its side, a frayed rope’s end hanging. Ahead on the right a big boat lies hauled up with a bare mast. Walk to either and press interact to rig it with the rope. It does one job, and cannot be undone.', hour: 9.3,
+    say: 'Walk to the lift or to the big boat and press interact. The rope does one job.',
+    at: facing(288.6, 369.6, 300.6, 388), setup() { blooded(); setFlag(RM_TAKEN); give(RM_ROPE, 1, true); } },
+  'redmouth-lift': { name: 'Redmouth: the lift rigged', what: 'The rope went to the lift. You stand at its foot on the shore and the basket is coming down the rope from the old road, 58 m up and across the bay. It sets down on the stage, waits a quarter of a minute and goes up again: walk into it by the gap in its side and stand there, and it carries you up; walk out at the top onto the old road’s pasture. The big boat stays on the shore.', hour: 9.82,
+    say: 'Walk into the basket by the gap in its side and wait. It leaves by itself.',
+    at: facing(294.4, 379.4, 300, 381.5), setup() { blooded(); setFlag(RM_TAKEN); setFlag(RM_FLAG, 'lift'); } },
+  'redmouth-boat': { name: 'Redmouth: the boat rigged', what: 'The rope went to the big boat. You stand on the end of the jetty and she is putting out under sail, twice the size of the other boats; she sails the bay by day and lies at anchor off the jetty by night. On the shore behind you the lift is still broken.', hour: 10.36,
+    at: [...jettyAt(0, -42.6), -Math.PI / 2], setup() { blooded(); setFlag(RM_TAKEN); setFlag(RM_FLAG, 'boat'); } },
   /* the skerry off the jetty (Session 3385; world/harbour.js): on the jetty's head, facing the rock, with the three powers */
   skerry: { name: 'The rock off the jetty', what: 'The end of the hamlet’s jetty. Seventy metres out stands a stack of rock, 14 m over the water, with a chest on its top: swim to the shelf on its near side and climb round it, or leap, or leap and glide. Behind you on the right, the larger boat has a lookout’s tub at its mast’s head with a box in it, for a leap to land in. The hamlet holds three more chests: in the net shed, under the jetty (swim), and on the roof of the cottage nearest the shore. You have the magic sprint, the great jump and the glide.', hour: 10,
     say: 'Hold jump to leap, hold it in the air to glide. Or swim: the rock has a shelf on this side.',
@@ -642,6 +674,14 @@ export const JUMPS = {
     at: [...roadAt(30.5, 0), ROAD_YAW], setup() { runner(200); S.c.leap = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
+  /* Hearthwick, the Deepwood's town (Session 3480; backlog 4.3; world/hearthwick.js): from its road by day, and in the
+     inn's yard at dusk. Nobody there has a name or a line yet */
+  hearthwick: { name: 'Hearthwick, from the road', what: 'The second area’s town on a clear morning, from the road at its east end: tiled roofs and timbered upper floors, the inn’s sign ahead on the right with the stable yard beside it, the smithy’s fire on the left, a market cross where the road widens, and the ford beyond. Walk into the inn’s common room and the stable; the other doors are shut. Seven townsfolk go about their day and have nothing to say yet.', hour: 9, zone: 'deepwood',
+    say: 'Walk down the street. The inn is the big house on the right, past the yard.',
+    at: WICK_AT.road, setup() { seasoned(); } },
+  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, empty for now; the well is ahead.', hour: 19, zone: 'deepwood',
+    say: 'The inn’s door is on your left, the stable on your right.',
+    at: WICK_AT.yard, setup() { seasoned(); } },
   /* the lesser gate (Session 3437; backlog 4.6; world/gate2ruin.js and world/gate2.js): its ruin from the path, and three
      places inside it. The three great fights in it are beaten once and stay beaten; each still has a jump-in of its own */
   gate2: { name: 'The lesser gate', what: 'The Greenmeadow, a clearing in the farmland of the second area, on a worn path a clear morning. Ahead, three rings of old stone stand out of a turfed mound one inside the other, the outer one 26 m across with a piece of its top fallen; in the middle a narrow dark door. Walk in and press interact at the door: a small dungeon is under the meadow. Its name is a plain draft.', hour: 9, zone: 'deepwood',

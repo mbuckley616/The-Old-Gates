@@ -17,12 +17,15 @@ import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as look
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { paddock } from './paddock.js';   /* a paddock and its horses in the southern farmland (Session 3485), on a line of its own */
+import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
+import { hearthwick } from './hearthwick.js';   /* Hearthwick, the town (Session 3480), on a line of its own */
 import { porteGrise } from './portegrise.js';   /* La Porte Grise, the Crown's post at the road's north end (Session 3484), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
+import { woodMood } from '../game/woodmusic.js';   /* the region's music by where you stand (Session 3494) */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildWayshrines } from './wayshrines.js';   /* the Deepwood's wayshrines (Session 3487), on a line of its own */
@@ -488,7 +491,7 @@ const PACKS = [
   { id: 'southfields', kind: 'boar', n: 2, route: [[42, 640], [-21, 676], [-21, 604]] },
   { id: 'eastbank', kind: 'deer', n: 3, route: [[715, -217], [652, -206], [674, -266]] },
   { id: 'farfields', kind: 'deer', n: 3, route: [[-473, 701], [-519, 646], [-448, 633]] },
-  { id: 'lowroad', who: ['bandit', 'archer', 'bandit'], route: [[501, 399], [395, 391]] },
+  { id: 'lowroad', who: ['bandit', 'archer', 'bandit'], route: [[640, 397], [520, 400.5]] },   /* 125 m east of where it was (Session 3480): its west end was at Hearthwick's last cottage */
   { id: 'woodroad', who: ['bandit', 'archer', 'bandit'], route: [[-132, -324], [-164, -399]] },
 ];
 export const DEEPWOOD = {
@@ -496,6 +499,7 @@ export const DEEPWOOD = {
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
+  music: (x, z) => woodMood(along(SCARP, x) - z, along(WOOD, x) - z),   /* which of its three pieces plays here, south to north (game/woodmusic.js; Session 3494) */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
@@ -557,6 +561,8 @@ export const DEEPWOOD = {
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
 paddock(DEEPWOOD);   /* a rail fence, a trough and three horses, south-east of Hearthwick (world/paddock.js; Session 3485) */
+standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, its chest and its name (world/circle.js; Session 3483) */
 thorngate(DEEPWOOD);   /* Thorngate: the land under it, the post, its path and the wood about it (world/thorngate.js; Session 3482) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
+hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields and copses (world/hearthwick.js; Session 3480) */
 porteGrise(DEEPWOOD);   /* La Porte Grise: the post, the ground levelled under it, its yard and its name (world/portegrise.js; Session 3484) */
