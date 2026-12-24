@@ -12,6 +12,7 @@ import { Mesher, SURF } from './kit.js';
 import * as Pass from './pass.js';
 import { fallsMaterial } from './cascade.js';
 import { buildCave, caveHole, caveChest, caveWet } from './fallscave.js';
+import { darkDeepwood } from './cavedark.js';   /* the falls' cave gone dark (Session 3488), on a line of its own */
 import { buildRocks, woodClear } from './updraft.js';
 import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as lookoutPaint, FOES as LOOKOUT_FOES } from './lookout.js';
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
@@ -25,7 +26,8 @@ import { wickStable } from './wickstable.js';   /* the horses in Hearthwick's st
 import { porteGrise } from './portegrise.js';   /* La Porte Grise, the Crown's post at the road's north end (Session 3484), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
-import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
+import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING, BRIDGE } from './droichead.js';
+import { mapMark, mapOf } from './mapmarks.js';   /* what the Deepwood's map marks (Session 3492), on a line of its own */
 import { woodMood } from '../game/woodmusic.js';   /* the region's music by where you stand (Session 3494) */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
@@ -329,6 +331,7 @@ function build(g, zone) {
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
   sink(M);
   seep(M); cairn(M, zone); basin(M, zone);
+  darkDeepwood(zone.name);   /* and it is dark inside (world/cavedark.js; Session 3488) */
   buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
   buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
@@ -502,6 +505,8 @@ export const DEEPWOOD = {
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   music: (x, z) => woodMood(along(SCARP, x) - z, along(WOOD, x) - z),   /* which of its three pieces plays here, south to north (game/woodmusic.js; Session 3494) */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
+  /* where the wood is old and close, 0 to 1: the map inks it darker, with taller trees (ui/mapink.js; Session 3492) */
+  close: (x, z) => smooth(-30, 90, along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z) * (1 - joinAt(x, z)),
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
@@ -562,6 +567,17 @@ export const DEEPWOOD = {
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
 paddock(DEEPWOOD);   /* a rail fence, a trough and three horses, south-east of Hearthwick (world/paddock.js; Session 3485) */
+/* The Deepwood's map (world/mapmarks.js; Session 3492): the names of what stands here now, the canon's as the drawing
+   Michael approved has them (docs/regions/deepwood-road.md). A place built later marks itself, in its own module */
+Object.assign(mapOf('deepwood'), { sub: 'The farmland, the scarp and the wood beyond An Dearg', abroad: 'on the Deepwood road' });
+mapMark('deepwood', 'The Deepwood', -330, -800, 'wood');
+mapMark('deepwood', 'The Farmland', -420, 560, 'land');
+mapMark('deepwood', 'An Dearg', 560, -428, 'water', { turn: -9 });
+mapMark('deepwood', MERE.name, MERE.rock.x - 10, MERE.rock.z + 62, 'water', { small: true, at: 'by ' + MERE.name[0].toLowerCase() + MERE.name.slice(1), near: 110 });
+mapMark('deepwood', 'Droichead', BRIDGE.x - BRIDGE.ax * BRIDGE.hl, BRIDGE.z - BRIDGE.az * BRIDGE.hl, 'bridge', { to: [BRIDGE.x + BRIDGE.ax * BRIDGE.hl, BRIDGE.z + BRIDGE.az * BRIDGE.hl], side: 'e', at: 'at Droichead, the bridge over An Dearg', near: 70 });
+mapMark('deepwood', 'The scarp falls', FALL.x, FALL.lip + FALL.plunge, 'falls', { side: 'e', small: true, at: 'by the scarp falls', near: 70 });
+mapMark('deepwood', 'The Greenmeadow', PLACES.meadow.x, PLACES.meadow.z, 'stones', { at: 'in the Greenmeadow', near: 90 });
+mapMark('deepwood', 'To the vale', 1004, PLACES.pass.z, 'way', { yaw: -Math.PI / 2, side: 'w', small: true, at: 'at the pass to the vale', near: 120 });
 standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, its chest and its name (world/circle.js; Session 3483) */
 thorngate(DEEPWOOD);   /* Thorngate: the land under it, the post, its path and the wood about it (world/thorngate.js; Session 3482) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */

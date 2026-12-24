@@ -22,6 +22,7 @@
 // post and eased back into the slope over 24 m. The Deepwood is told of all of it by one call, `porteGrise`, at the
 // foot of world/deepwood.js, as the lesser gate is.
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { smooth, rng, dampAngle } from '../core/util.js';
@@ -33,6 +34,7 @@ import { HumanAnim } from '../actors/anim.js';
    through the gate); `level`: the height the ground is levelled to. `band`: where the edge's wind begins (z), and
    `north`: the northmost thing a player can stand on, with what is left between them */
 export const GRISE = { x: 496, z: -905, yaw: -1.071, level: 223, name: 'La Porte Grise', band: -954, half: [58, -10, 58] /* the levelled ground: half its width, and from where to where along the road */, ease: 24 };
+mapMark('deepwood', GRISE.name, GRISE.x, GRISE.z, 'gate', { side: 'w', at: 'at La Porte Grise', near: 80 });   /* on the Deepwood's map (world/mapmarks.js; Session 3492) */
 const C0 = Math.cos(GRISE.yaw), S0 = Math.sin(GRISE.yaw);
 /* a place in the post's own frame, in the world: [x, z] */
 export const at = (lx, lz) => [GRISE.x + lx * C0 + lz * S0, GRISE.z - lx * S0 + lz * C0];

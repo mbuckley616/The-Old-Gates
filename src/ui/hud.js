@@ -8,6 +8,7 @@ import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
+import { mapOf, LETTERED } from '../world/mapmarks.js';   /* what a region's map marks (Session 3492), on a line of its own */
 import { angDelta, clamp, damp } from '../core/util.js';
 import { watched } from '../actors/foes.js';
 
@@ -23,6 +24,7 @@ const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
 // the vale drawn small, as a clerk might ink it: paper, a wash for the woods, a line for the road and the river
 function drawMap(n = 512) {
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data, cell = Land.SIZE / n, mb = Land.maskB, MB = Land.MASKB_N;
+  const wet = Land.region().water;   /* a river that lies at a height is water on the map too (the Deepwood's An Dearg; Session 3492) */
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * cell - Land.HALF, z = (j + 0.5) * cell - Land.HALF, h = Land.heightAt(x, z), hx = Land.heightAt(x + cell, z), hz = Land.heightAt(x, z + cell);
     const f = mb[(Math.min(MB - 1, Math.floor(j * MB / n)) * MB + Math.min(MB - 1, Math.floor(i * MB / n))) * 4] / 255;
@@ -33,6 +35,7 @@ function drawMap(n = 512) {
     const sh = 1 + sl * 0.5; r *= sh; gg *= sh; b *= sh;
     if (h < 0.02) { r = 128; gg = 148; b = 150; } else if (h < 0.5) { r = 170; gg = 172; b = 150; }
     const k = Math.max(road, cob * 0.7); r += (122 - r) * k; gg += (88 - gg) * k; b += (52 - b) * k;
+    if (wet && wet(x, z) > h + 0.05) { r = 128; gg = 148; b = 150; }
     const o = (j * n + i) * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -256,6 +259,13 @@ export const HUD = {
     for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
     for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    /* what the region's map marks, where it is near: a bridge as its line, anything else as a small dark square */
+    if (open) for (const m of mapOf(G.region).marks) {
+      if (LETTERED[m.kind] || m.kind === 'way' || m.quiet || Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue;
+      const q = P(m.x, m.z); g.strokeStyle = '#2e1c0c'; g.fillStyle = '#2e1c0c';
+      if (m.kind === 'bridge' && m.to) { g.lineWidth = 2.6; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(...P(m.to[0], m.to[1])); g.stroke(); }
+      else { g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeStyle = '#f0e0b8'; g.lineWidth = 1; g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
+    }
     for (const m of marks) {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
