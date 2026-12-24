@@ -276,7 +276,7 @@ let WG = null;   /* the glow's mesher while the hall is being drawn */
 /* What stands in the hall. Everything here that a body can touch is made solid as it is drawn */
 function dress(M, out, Q) {
   const Z = Zones.gate, NEWELS = [], PIERS = [];
-  const lit = (k = 1) => { WG.m.copy(M.m); return WG.glow(k, true); };   /* the gates' writing, lit: drawn into the glow's own mesh, where the hall's is being drawn (world/glow.js) */   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
+  const lit = (k = 1.5) => { WG.m.copy(M.m); return WG.glow(k, true); };   /* the gates' writing, lit: drawn into the glow's own mesh, where the hall's is being drawn (world/glow.js) */   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
   const fire = (x, y, z, r = 1.2) => {
     M.ink(DARK, SURF.slab, 0.1).drum(x, y, z, 0.3, 0.2, 1.15, 6, false).drum(x, y + 1.15, z, 0.36, 0.6, 0.36, 8, false);
     M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.5, z, 0.54, 0.54, 0.02, 8, true);

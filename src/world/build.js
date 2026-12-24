@@ -1467,7 +1467,7 @@ const TAU = Math.PI * 2;
 const CUT = { [SURF.etched]: 0x5c5e56, [SURF.gilt]: 0xb38d30 };
 /* since Session 3514 the cuts glow with the gate's own magic, wind's white, and are drawn into the glow's mesh (world/glow.js):
    the script as signs, a line as a plain thread of light where the gold was */
-const cutInk = (W, surf) => (surf === SURF.gilt ? W.glow(0.45, false, 0.45) : W.glow(0.9, true, 0.1));
+const cutInk = (W, surf) => (surf === SURF.gilt ? W.glow(0.45, false, 0.45) : W.glow(0.9, true, 0.1, 0.07));
 /* one strip cut into a ring's face at z, r0 to r1 out from the opening's edge: up each side from y0 to the springing ys,
    then round the pointed arch (each half a circle of radius 2a about the far side's springing point) to the apex. A piece
    is laid only where foot(x), the bottom of the block behind it, lies under it. */

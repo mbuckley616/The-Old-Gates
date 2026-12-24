@@ -10,6 +10,8 @@
 //   W.glow(1).box(…)                       so strong (1 is the gates' writing; a relief's groove is a tenth of it)
 //   W.glow(1, true).box(…)                 the gates' writing drawn on it, sign by sign, as `SURF.script` draws it
 //   W.glow(1, true, 0.6).box(…)            and how pale the stone it is cut in shows by day (0, the dark of a hall)
+//   W.glow(1, true, 0, 0.1).box(…)         and how much of the signs' light the band behind them gives (0.42 unless said:
+//                                          a band must read as a line of light from across a hall, before its signs do)
 //   group.add(glowMesh(W, 'gate:glow'))    one draw
 //
 // It breathes: each place swells and falls slowly on a phase of its own, and where the hall's gust is passing
@@ -44,7 +46,8 @@ export function glowMaterial(kind = 'wind') {
         vec2 g = uv * vec2(2.6, 2.6); vec2 gc = floor(g), gf = fract(g); float r = texture2D(noiseTex, gc * 0.137).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g;
         float glyph = step(0.2, gf.x) * step(gf.x, 0.8) * step(0.12, gf.y) * step(gf.y, 0.88) * step(0.25, r);
         glyph *= step(0.5, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + step(abs(gf.x - 0.5), 0.07) * step(0.4, r2);
-        sign = 0.07 + 0.93 * min(glyph, 1.0);
+        float back = clamp((vColor.g - 0.55) / 0.45, 0.0, 1.0);   /* the band the signs are on gives light too: without it a band across a pale hall is a dark stripe with specks */
+        sign = back + (1.0 - back) * min(glyph, 1.0);
       }
       float breath = 0.8 + 0.2 * sin(uTime * 0.6 + wp.x * 0.06 + wp.y * 0.13 + wp.z * 0.045);
       float d = (wp.x - uGlowGust.x) / uGlowGust.z, gust = uGlowGust.y * exp(-d * d);
@@ -57,7 +60,7 @@ export function glowMaterial(kind = 'wind') {
 
 export function glowMesher(seed = 3514) {
   const W = new Mesher(seed); W.at(0, 0, 0);
-  W.glow = (str = 1, signs = false, stone = 0) => { W.col.setRGB(str, signs ? 1 : 0, stone); W.surf = 0; W.jit = 0; return W; };
+  W.glow = (str = 1, signs = false, stone = 0, back = 0.42) => { W.col.setRGB(str, signs ? 0.55 + 0.45 * back : 0, stone); W.surf = 0; W.jit = 0; return W; };
   return W.glow(1);
 }
 /* the mesh of what was drawn, or nothing if nothing was */

@@ -62,7 +62,7 @@ export function buildHall(scene) {
     for (const sx of [-1, 1]) {
       const x = sx * PX;
       M.ink(0x45434c, SURF.slab, 0.08).box(x, PH / 2, z0, 1.1, PH / 2, 1.1, 0, 0.6).box(x, 0.35, z0, 1.45, 0.35, 1.45, 0, 0.8).box(x, PH - 0.4, z0, 1.5, 0.4, 1.5, 0, 0.8);
-      GW.glow(1, true).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
+      GW.glow(1, true, 0, 0.16).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
       Z.box(x, z0, 1.45, 1.45, 0);
       if (i % 2 === 0) {
         const bx = sx * (PX - 2.4);
@@ -72,13 +72,13 @@ export function buildHall(scene) {
       } else if (!noTomb(i, sx)) {
         const tx = sx * 11.2;
         M.ink(0x3c3a42, SURF.slab, 0.1).box(tx, 0.45, z0 - 7, 0.95, 0.45, 2.1, 0, 0.7).box(tx, 0.98, z0 - 7, 1.05, 0.08, 2.2, 0, 0.9);
-        GW.glow(1, true).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
+        GW.glow(1, true, 0, 0.16).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
         Z.box(tx, z0 - 7, 1.05, 2.2, 0, -1, 1.1);
       }
     }
   }
   // the line of script down the floor, from the door to the ring
-  T = GW.glow(1, true);
+  T = GW.glow(1, true, 0, 0.16);
   for (let z = -8; z > HALL.sigilZ + 6; z -= 12) for (const [a0, a1, b0, b1] of minus(-0.3, 0.3, z - 12, z, [[-1, 1, FALL.z0, FALL.z1]])) Q([a0, 0.025, b0], [a0, 0.025, b1], [a1, 0.025, b1], [a1, 0.025, b0], [0, 5, z]);
   T = M;
   // the door wall, and the slit of day in it
@@ -89,7 +89,7 @@ export function buildHall(scene) {
   M.ink(0x2e2c34, SURF.slab, 0.1); Q([-2, 0, 0], [-2, 0, 0.4], [-2, 24, 0.4], [-2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4); Q([2, 0, 0], [2, 0, 0.4], [2, 24, 0.4], [2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4);
   // the end wall: the same hand as the floor, a hundred times the size
   Q([-W, 0, -L], [W, 0, -L], [W, WH, -L], [-W, WH, -L], mid, 0.8, 0.8, 0.3, 0.3); Q([-PX, WH, -L], [PX, WH, -L], [0, RIDGE, -L], [0, RIDGE, -L], mid, 0.3, 0.3, 0.2, 0.2);
-  T = GW.glow(1, true);
+  T = GW.glow(1, true, 0, 0.16);
   for (let k = 0; k < 5; k++) { const x0 = -6.5 + k * 2.8; Q([x0, 2.5, -L + 0.08], [x0 + 1.9, 2.5, -L + 0.08], [x0 + 1.9, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], [x0, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], mid); }
   T = M;
   /* (the side walls are the rock's own since Session 3446: the zone's ground stands 80 m high wherever no room is) */
@@ -106,9 +106,9 @@ export function buildHall(scene) {
   // the ring of marks on its low drum of stone
   const sz = HALL.sigilZ;
   M.ink(0x4a4852, SURF.slab, 0.08).drum(0, 0, sz, 4.9, 4.5, 0.4, 28, true, 0.7);
-  GW.glow(1, true).drum(0, 0.4, sz, 3.3, 3.3, 0.02, 28, true, 1);
+  GW.glow(1, true, 0, 0.16).drum(0, 0.4, sz, 3.3, 3.3, 0.02, 28, true, 1);
   M.ink(0x35333b, SURF.slab, 0.06).drum(0, 0.41, sz, 2.5, 2.5, 0.02, 28, true);
-  GW.glow(1, true).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true, 1);
+  GW.glow(1, true, 0, 0.16).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true, 1);
   Z.floor(0, sz, 4.4, 4.4, 0, 0.42);
   out.fires.push({ x: 0, y: 0.6, z: sz, r: 0.01, amber: true, zone: 'gate', ring: true, get color() { const c = U.uCorrupt.value, g = GLOW.wind; return [g[0] + (0.55 - g[0]) * c, g[1] + (0.3 - g[1]) * c, g[2] + (1.0 - g[2]) * c]; } });   /* (the ring's light on the stone round it: the gate's own colour, and the blight's when that comes) */
   out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', act: 'sigil', zone: 'gate' });
