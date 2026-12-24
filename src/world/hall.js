@@ -4,6 +4,8 @@
 // door at 0 down to the end wall.
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
+import { glowMesher, glowMesh, GLOW } from './glow.js';   /* the gate's own light, wind's white (Session 3514) */
+import { U } from '../render/shared.js';
 import { HALL } from './layout.js';
 import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall, OLDGATE } from './oldgate.js';
 
@@ -21,9 +23,10 @@ export function buildHall(scene) {
   Z.roof = gateRoof;
   const HOLES = { [-1]: wallHoles(-1), 1: wallHoles(1) }, FALL = OLDGATE.fall;
   // a face whose lit side looks toward the point p, whatever order its corners came in
+  const GW = glowMesher(3515); let T = M;   /* (GW: the gate's writing, lit, in a mesh of its own: world/glow.js; T: which of the two a face is drawn into) */
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
     _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
-    if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
+    if (_n.dot(_a.fromArray(p).sub(_b)) < 0) T.quad(a, d, c, b, ka, kd, kc, kb); else T.quad(a, b, c, d, ka, kb, kc, kd);
   };
   const mid = [0, 8, -L / 2];
   const arena = (z) => z < -198 && z > -236;
@@ -59,7 +62,7 @@ export function buildHall(scene) {
     for (const sx of [-1, 1]) {
       const x = sx * PX;
       M.ink(0x45434c, SURF.slab, 0.08).box(x, PH / 2, z0, 1.1, PH / 2, 1.1, 0, 0.6).box(x, 0.35, z0, 1.45, 0.35, 1.45, 0, 0.8).box(x, PH - 0.4, z0, 1.5, 0.4, 1.5, 0, 0.8);
-      M.ink(0xffa040, SURF.script, 0).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
+      GW.glow(1, true).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
       Z.box(x, z0, 1.45, 1.45, 0);
       if (i % 2 === 0) {
         const bx = sx * (PX - 2.4);
@@ -69,14 +72,15 @@ export function buildHall(scene) {
       } else if (!noTomb(i, sx)) {
         const tx = sx * 11.2;
         M.ink(0x3c3a42, SURF.slab, 0.1).box(tx, 0.45, z0 - 7, 0.95, 0.45, 2.1, 0, 0.7).box(tx, 0.98, z0 - 7, 1.05, 0.08, 2.2, 0, 0.9);
-        M.ink(0xffa040, SURF.script, 0).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
+        GW.glow(1, true).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
         Z.box(tx, z0 - 7, 1.05, 2.2, 0, -1, 1.1);
       }
     }
   }
   // the line of script down the floor, from the door to the ring
-  M.ink(0xffa040, SURF.script, 0);
+  T = GW.glow(1, true);
   for (let z = -8; z > HALL.sigilZ + 6; z -= 12) for (const [a0, a1, b0, b1] of minus(-0.3, 0.3, z - 12, z, [[-1, 1, FALL.z0, FALL.z1]])) Q([a0, 0.025, b0], [a0, 0.025, b1], [a1, 0.025, b1], [a1, 0.025, b0], [0, 5, z]);
+  T = M;
   // the door wall, and the slit of day in it
   M.ink(0x2e2c34, SURF.slab, 0.1);
   Q([-W, 0, 0], [-2, 0, 0], [-2, WH, 0], [-W, WH, 0], mid, 0.8, 0.8, 0.3, 0.3); Q([2, 0, 0], [W, 0, 0], [W, WH, 0], [2, WH, 0], mid, 0.8, 0.8, 0.3, 0.3);
@@ -85,8 +89,9 @@ export function buildHall(scene) {
   M.ink(0x2e2c34, SURF.slab, 0.1); Q([-2, 0, 0], [-2, 0, 0.4], [-2, 24, 0.4], [-2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4); Q([2, 0, 0], [2, 0, 0.4], [2, 24, 0.4], [2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4);
   // the end wall: the same hand as the floor, a hundred times the size
   Q([-W, 0, -L], [W, 0, -L], [W, WH, -L], [-W, WH, -L], mid, 0.8, 0.8, 0.3, 0.3); Q([-PX, WH, -L], [PX, WH, -L], [0, RIDGE, -L], [0, RIDGE, -L], mid, 0.3, 0.3, 0.2, 0.2);
-  M.ink(0xffa040, SURF.script, 0);
+  T = GW.glow(1, true);
   for (let k = 0; k < 5; k++) { const x0 = -6.5 + k * 2.8; Q([x0, 2.5, -L + 0.08], [x0 + 1.9, 2.5, -L + 0.08], [x0 + 1.9, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], [x0, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], mid); }
+  T = M;
   /* (the side walls are the rock's own since Session 3446: the zone's ground stands 80 m high wherever no room is) */
   Z.box(0, 0.5, W + 1, 0.5, 0); Z.box(0, -L - 0.5, W + 1, 0.5, 0);
 
@@ -101,16 +106,16 @@ export function buildHall(scene) {
   // the ring of marks on its low drum of stone
   const sz = HALL.sigilZ;
   M.ink(0x4a4852, SURF.slab, 0.08).drum(0, 0, sz, 4.9, 4.5, 0.4, 28, true, 0.7);
-  M.ink(0xffa040, SURF.script, 0).drum(0, 0.4, sz, 3.3, 3.3, 0.02, 28, true);
+  GW.glow(1, true).drum(0, 0.4, sz, 3.3, 3.3, 0.02, 28, true, 1);
   M.ink(0x35333b, SURF.slab, 0.06).drum(0, 0.41, sz, 2.5, 2.5, 0.02, 28, true);
-  M.ink(0xffa040, SURF.script, 0).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true);
+  GW.glow(1, true).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true, 1);
   Z.floor(0, sz, 4.4, 4.4, 0, 0.42);
-  out.fires.push({ x: 0, y: 0.6, z: sz, r: 0.01, amber: true, zone: 'gate', ring: true });
+  out.fires.push({ x: 0, y: 0.6, z: sz, r: 0.01, amber: true, zone: 'gate', ring: true, get color() { const c = U.uCorrupt.value, g = GLOW.wind; return [g[0] + (0.55 - g[0]) * c, g[1] + (0.3 - g[1]) * c, g[2] + (1.0 - g[2]) * c]; } });   /* (the ring's light on the stone round it: the gate's own colour, and the blight's when that comes) */
   out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', act: 'sigil', zone: 'gate' });
   out.spots.push({ id: 'exit', x: 0, z: -2.2, r: 3.6, label: 'Leave by the North Door', act: 'leave', zone: 'gate' });
 
   const mesh = M.mesh('hall'); mesh.castShadow = false;
-  const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.visible = false; scene.add(g);
+  const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.add(glowMesh(GW, 'hall:glow')); g.visible = false; scene.add(g);
   buildOldGate(g, out);   /* everything off the nave (Session 3446) */
   out.group = g;
   /* the nave's light, as it was; world/oldgate.js eases it toward each room's own as the player goes into one (Session 3446) */
