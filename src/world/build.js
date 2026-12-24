@@ -954,7 +954,7 @@ function innRoom(M, c) {
     leaf.position.set(hinge[0], gy + U + 0.02, hinge[1]); leaf.rotation.y = h.yaw; leaf.matrixAutoUpdate = true; leaf.userData.k = 0;
     out.doors.push({ id: 'inn:chamber', mesh: leaf, yaw: h.yaw, x: mid[0], z: mid[1], y: gy + U, dir: -1, open: 0 });
     const W = (x, z, y) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1] }; };
-    out.chamber = { bed: W(bx, bz, by + 0.25), chest: W(cx, cz, U + 2 * ch), door: W(-4.2, pz, U) };
+    out.chamber = { bed: W(bx, bz, by + 0.25), chest: W(cx, cz, U + 2 * ch), door: W(-4.2, pz, U), head: W(bx, bz - bl, by + 0.25), side: W(bx + bw + 0.6, bz + 0.1, U) /* its head's end, and where one who gets out of it stands (game/rest.js; Session 3459) */ };
   }
   M.ink(C.wood, SURF.wood).box(-ix + 0.55, U + 0.25, iz - 0.4, 0.4, 0.25, 0.26); M.ink(C.iron).box(-ix + 0.55, U + 0.51, iz - 0.4, 0.41, 0.015, 0.27);
   B(-ix + 0.55, iz - 0.4, 0.42, 0.28, U - 0.1, U + 0.55);
@@ -1338,8 +1338,9 @@ function crypt(scene) {
   }
   const sh = SITES.shrine, sy = H(sh.x, sh.z);
   M.at(sh.x, sy, sh.z, 0.3).ink(0x7c786e, SURF.stone, 0.14).drum(0, -0.3, 0, 0.75, 0.6, 0.9, 8, true).box(0, 1.2, 0, 0.28, 0.62, 0.28).box(0, 2.1, 0, 0.42, 0.06, 0.42).drum(0, 2.15, 0, 0.45, 0, 0.5, 4, false);
-  M.ink(0xffb050, SURF.ember, 0).box(0, 1.95, 0, 0.14, 0.12, 0.14, 0, 1);
-  Z.circle(sh.x, sh.z, 0.8); out.lamps.push({ x: sh.x, y: sy + 1.95, z: sh.z, big: true });
+  /* its light is a mesh of its own, and its lamp a row that says whose it is: a wayshrine is dark until it is found (game/rest.js; Session 3459) */
+  { const E = new Mesher(52); E.at(sh.x, sy, sh.z, 0.3).ink(0xffb050, SURF.ember, 0).box(0, 1.95, 0, 0.14, 0.12, 0.14, 0, 1); const em = E.mesh('rest:crypt'); em.castShadow = false; scene.add(em); out.restLights = { crypt: em }; }
+  Z.circle(sh.x, sh.z, 0.8); out.lamps.push({ x: sh.x, y: sy + 1.95, z: sh.z, big: true, rest: 'crypt' });
   out.spots.push({ id: 'shrine', x: sh.x, z: sh.z, r: 2.6, label: 'Rest at the wayshrine', act: 'rest', arg: 'crypt' });
   scene.add(M.mesh('crypt'));
 }
