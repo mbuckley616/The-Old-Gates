@@ -11,6 +11,7 @@ import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE } from '../world/oldgate.js';
+import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -523,6 +524,13 @@ export const JUMPS = {
     at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, the stair down behind you, looking up at the bridges you have to reach. One of the dead stands ahead; the climb begins at the far wall, on the right. A door in the wall behind you is locked, and there are five lockpicks in your pack.', zone: 'gate',
     at: OLDGATE.at.floor, setup() { seasoned(); setFlag('been_inside'); give('lockpick', 5); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
+  /* the wind in the Old Gate (world/gatewind.js; Session 3490): the foot of the first column of rising air, on the east of the floor, and the viaduct by the second. The dead near each are put down, so the air can be tried alone */
+  'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
+    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Glide onto the viaduct from its top.',
+    at: WIND_AT.floor, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 6; i++) S.w.dead['hall:' + i] = true; for (let i = 0; i < 4; i++) S.w.dead['gate:floor:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
+    say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
+    at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
