@@ -15,6 +15,7 @@
 
 import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
+import { rideSounds } from './ridesounds.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
@@ -344,7 +345,8 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
-lifeSounds(def, { tone, hiss, trem, filt });   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
+lifeSounds(def, { tone, hiss, trem, filt });
+rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
 /* a horse blows through its nose (actors/horse.js; Session 3485): a short flutter of breath */

@@ -45,7 +45,8 @@ import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
-import { Horses } from './actors/horse.js';   /* the horses (Session 3485), on a line of its own */
+import { Horses } from './actors/horse.js';
+import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
@@ -175,6 +176,7 @@ async function boot() {
     G.dt = dt; G.t += dt; U.uTime.value = G.t;
     const p = G.player;
     if (run) {
+      Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
       for (const a of G.actors) a.update(dt);
       for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
       // the living do not share ground: foes shoulder each other and you apart (a roll slips through)
