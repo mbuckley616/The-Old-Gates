@@ -575,6 +575,8 @@ try {
     const through = (pick = () => 0) => { for (let i = 0; i < 400 && Talk.view; i++) { if (Talk.view.until > G.t) G.run(15, 1 / 30); else { Talk.pick(pick()); G.run(10, 1 / 30); } } G.run(330, 1 / 30); };
     await sit('varek-a');
     out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
+    /* the cloak hangs from the seated shoulders, not from where a standing body's were (Session 3465) */
+    { const c = new THREE.Vector3(); p.rig.bones.chest.getWorldPosition(c); let top = -1e9; for (let i = 1; i < p.cape.p.length; i += 3) top = Math.max(top, p.cape.p[i]); out.cloak = top - c.y < 0.3 && top - c.y > 0.05; }
     Talk.pick(0); G.run(20, 1 / 30); G.hud.update(0.03); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('held'), /steps off the edge/.test(Talk.view.tell), Talk.view.until > G.t, G.music].join();
     G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text), Fe.state.hush > 0.95, G.post.hush.k > 0.95].join();
     through(); out.over = [Fe.state.at, v().at, Fe.state.M.got, Fe.state.M.page, document.querySelector('.feast').classList.contains('panel'), G.mouseFree, Fe.state.seen.join(' '), Fe.state.hush < 0.05, G.music || ''].join();
@@ -598,7 +600,7 @@ try {
     G.noDraw = was; return out;
   });
   t.check('Varek at the feast: every line, telling and choice of both drafts can be reached, no telling is a choice and each is played; the world falls away to the two of you while he is there; the talk waits while he walks down the air and sits; A’s page counts the deaths where you wake; B’s Varek stands there if you let him, strikes your name out and goes (at once if you go at him), and not if you do not; and the stage goes when another jump begins',
-    feast.missed.length === 0 && feast.unknown === '' && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,true,true,true,list' && feast.sat === 'talk,sit,1.6,Varek,true,true,true,true'
+    feast.missed.length === 0 && feast.unknown === '' && feast.cloak && feast.open === 'talk,,1,away,true,false' && feast.down === 'arrive,down,true,true,true,true,true,list' && feast.sat === 'talk,sit,1.6,Varek,true,true,true,true'
     && feast.over === 'after,gone,yes,true,true,true,sits sky q count leave goes,true,' && feast.shown === 'sky want list watch then leave goes' && feast.struck === 'watch,true,true,false,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
     && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
 

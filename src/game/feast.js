@@ -291,9 +291,10 @@ const CAMS = { wide: [[6.2, 2.7, -6.6], [-0.4, 0.9, 0.6], 46], open: [[0.95, 1.5
 const view = (k, ease = 1.1) => { F.view = k; cam(CAMS[k][0], CAMS[k][1], CAMS[k][2], ease); };
 /* something done a while from now, on the meeting's own clock (which stops when the game does) */
 const cues = [], cue = (secs, fn) => cues.push({ at: F.clock + secs, fn });
+const SIT = (rig) => seat(rig, G.player.scale || 1, 1);
 function sitYou() {
   const p = G.player; p.zone = 'vale'; place(p, FEAST_AT[0], FEAST_AT[1], FEAST_AT[2]); p.mode = 'talk'; p.faceTo = null; p.armed = false; p.block = false; p.act = null; p.target = null;
-  G.control = false; G.cinematic = true; p.pose = YOURS;
+  G.control = false; G.cinematic = true; p.pose = YOURS; p.settle = SIT;
 }
 /* the meeting, from the top, as `setup` has you: { want, deaths, gates } */
 function begin(setup) {
@@ -411,7 +412,7 @@ const WATCH = { secs: 2.6, near: 6.2, fast: 0.35, go: 0.32 };   /* how long he w
 function wake() {
   if (F.at !== 'after' && F.at !== 'wake') return; shut(); mode('wait'); page().bar.textContent = '…'; F.at = 'dark'; G.mouseFree = false; cues.length = 0;
   fadeTo(1, 0.6, () => {
-    const s = stage, p = G.player, M = F.M, r = REST[S.w.restAt] || REST.crypt, v = s.varek; M.deaths++; F.wakes++; p.pose = null;
+    const s = stage, p = G.player, M = F.M, r = REST[S.w.restAt] || REST.crypt, v = s.varek; M.deaths++; F.wakes++; p.pose = null; p.settle = null;
     s.g.visible = false; for (const o of [...s.guests, ...s.dancers]) o.rig.root.visible = false; for (const f of s.fires) { const i = G.fx.fires.indexOf(f); if (i >= 0) G.fx.fires.splice(i, 1); } for (const l of s.lamps) { const i = G.fx.lamps.indexOf(l); if (i >= 0) G.fx.lamps.splice(i, 1); }
     G.hud.bq.length = 0;   /* the jump-in's own banner, which waited while the table hid the HUD, is not for this place */
     G.sky.hour = 8.5; G.cam.release(); shot.live = false; p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]);
@@ -454,7 +455,7 @@ export const Feast = {
       if (s.floor) { const Fl = Zones.vale.floors, i = Fl.indexOf(s.floor); if (i >= 0) Fl.splice(i, 1); s.floor = null; }
     }
     if (Talk.id === 'draft') Talk.close();
-    G.mouseFree = false; G.cinematic = false; G.cam.release(); shot.live = false; if (G.player) G.player.pose = null;
+    G.mouseFree = false; G.cinematic = false; G.cam.release(); shot.live = false; if (G.player) { G.player.pose = null; G.player.settle = null; }
   },
   update(dt) {
     if (!F.on || !stage) return; const s = stage, p = G.player, v = s.varek, table = s.g.visible; F.t += dt; F.clock += dt;
@@ -466,7 +467,7 @@ export const Feast = {
     if (table) {
       /* you, held at the table whatever else would move you, and seated */
       if (F.at !== 'dark') { p.pos.set(FEAST_AT[0], s.top, FEAST_AT[1]); p.vel.set(0, 0, 0); p.yaw = dampAngle(p.yaw, Math.PI, 8, dt); p.mode = 'talk'; G.control = false; G.cinematic = true; }
-      seat(p.anim.rig, p.scale || 1, 1);
+      p.settle = SIT;   /* (seated by the player's own update, before its cloak is stepped: actors/player.js, `settle`) */
       for (const o of s.guests) {
         o.glance -= dt * slow; if (o.glance < -1.3) o.glance = 7 + ((o.st.x * 7.3) % 5 + 5) % 5;
         /* they move along the bench for him, and back when he has gone, without looking at him (draft B) */
