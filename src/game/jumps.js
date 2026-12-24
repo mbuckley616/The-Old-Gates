@@ -5,6 +5,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
+import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
@@ -172,6 +173,12 @@ export const JUMPS = {
     at: [SITES.shrine.x + 1.2, SITES.shrine.z + 1.96, 0.55], setup() { arrived(); foundRest('inn'); foundRest('camp'); earn(40, true); } },
   'rest-bed': { name: 'Sleeping in the inn’s bed', what: 'Upstairs at the Hammer and Sheaf, beside the bed you rent, in the evening. Press E (5 gold, and you have 40): you lie down in it, with the same menu on the left. A bed is the better rest: Well rested, under your health bar, means skills grow a tenth faster for a day. Leave gets you up.', hour: 19.5,
     get at() { const c = G.built.chamber; return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return G.built.chamber.side.y; }, setup() { arrived(); foundRest('crypt'); earn(40, true); } },
+  /* the wayshrines (Session 3487; world/wayshrines.js): seated at the one by the falls with six other points found,
+     and walking up to a dark one in the Deepwood. `at` is read when asked for: that module and this one load each other */
+  wayshrines: { name: 'Wayshrines to travel between', what: 'A clear morning at the foot of the falls in the north of the vale, seated at its wayshrine, which you have just lit. Four other wayshrines are already found (the hamlet, the old windmill, the tall ruin, the North Door) with the one by the crypt and the inn. Choose Travel: the list names each with how far and how long. Pick one and you arrive seated there, its light burning.', hour: 8.4,
+    get at() { return wakeOf(WAYSHRINES.vale.find((w) => w.id === 'shrine:falls')); }, setup() { arrived(); for (const id of ['crypt', 'inn', 'shrine:hamlet', 'shrine:mill', 'shrine:tall', 'shrine:camp']) foundRest(id); earn(40, true); }, open() { G.emit('rest', 'shrine:falls'); } },
+  'wood-wayshrine': { name: 'A dark wayshrine in the Deepwood', what: 'The Deepwood road on a clear morning, where it comes down from the pass into the farmland. Fifteen metres ahead, a few steps off the road, a wayshrine stands dark: the same shape as the vale’s. Walk up and press E: it lights, you sit down against it, and it is yours to travel back to. The Deepwood has four.', hour: 8.3, zone: 'deepwood',
+    get at() { const w = WAYSHRINES.deepwood.find((q) => q.id === 'shrine:passfoot'); return facing(w.x + 13, w.z + 7, w.x, w.z); }, setup() { blooded(); } },
   /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
      facing along it, as a new character with nothing but the jump and the pull */
   'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
