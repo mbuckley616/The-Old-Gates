@@ -33,6 +33,7 @@ export const SPOTS = [
   { jump: 'wood-camp', name: 'The Deepwood’s outlaw rock' },   // its packs' bodies in view: three outlaws, their rock and fire (Session 3402)
   { jump: 'spider-nest', name: 'A spiders’ nest' },   /* the close wood with a nest's webs, what hangs in them and its three spiders in view: 3.06 M triangles at High, under the close wood's own row (Session 3449) */
   { jump: 'troll-lair', name: 'The troll’s lair' },   /* the close wood at the mountains' foot with the spur, its bones and the troll in view: 3.14 M triangles at High, on a par with the close wood's own row; 3.3 M from the back of its chamber (Session 3436) */
+  { jump: 'porte-grise', name: 'La Porte Grise from its road' },   /* the Crown's post across the road's north end, its yard, its eight soldiers and the wood behind: 3.05 M triangles at High, under the close wood's own row (Session 3484) */
   { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
   { jump: 'standing-stones', name: 'The Standing Stones' },   /* the ring from its edge, the great trees close round it (Session 3483) */
   { jump: 'wood-giants', name: 'The Deepwood’s great trees' },   /* among the great trees: the most triangles of any view since they were stood (3.2 M; Session 3426) */

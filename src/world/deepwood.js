@@ -18,6 +18,7 @@ import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.j
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
+import { porteGrise } from './portegrise.js';   /* La Porte Grise, the Crown's post at the road's north end (Session 3484), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
@@ -555,3 +556,4 @@ export const DEEPWOOD = {
 };
 standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, its chest and its name (world/circle.js; Session 3483) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
+porteGrise(DEEPWOOD);   /* La Porte Grise: the post, the ground levelled under it, its yard and its name (world/portegrise.js; Session 3484) */
