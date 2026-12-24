@@ -960,11 +960,32 @@ try {
     /* Hearthwick's stable (Session 3503; world/wickstable.js): seven of the nine stalls hold a horse and one is saddled at the rail; half a minute and each is still where it was put */
     G.jump('hearthwick-stable'); G.run(900, 1 / 30); { const { STALLS } = await import('/src/world/hearthwick.js'), W = G.horses.list.filter((q) => q.id.startsWith('wick:horse:')), st = W.filter((q) => q.id !== 'wick:horse:rail');
       out.wick = { n: W.length, seen: W.filter((q) => q.root.visible).length, stalled: st.filter((q) => STALLS.some((k) => Math.hypot(k.x - q.pos.x, k.z - q.pos.z) < 1.4 && Math.abs(k.y - q.pos.y) < 0.2)).length, bare: st.filter((q) => !q.tack).length, coats: new Set(W.map((q) => q.rig.coat.name)).size, rail: W.filter((q) => q.tack && Math.hypot(q.pos.x - 350.25, q.pos.z - 363.5) < 1.5).length, level: !p.steep }; }
+    /* riding, on its two links only (Session 3517; game/ride.js): up, the paces, the gallop's wind, the rail refused and jumped, thrown at a gallop, the whistle, and the wood */
+    { const R = G.ride, r = out.ride = { none: !R.mount && !(G.prompt && G.prompt.type === 'ride') }, { COURSE } = await import('/src/world/ridecourse.js'), { heightAt } = await import('/src/world/land.js');
+      G.jump('ride'); G.run(30, 1 / 30); const m = R.mount; r.there = !!m && m.dist(p) < 3 && !G.foes.includes(m) && !G.actors.includes(m); r.ask = !!G.prompt && G.prompt.label;
+      G.tap('interact'); G.run(100, 1 / 60); r.on = R.phase === 'on' && p.mode === 'ride' && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < 0.01; r.bar = !!document.querySelector('.ride-wind');
+      const pace = []; for (let i = 0; i < 3; i++) { G.tap('forward'); G.run(300, 1 / 60); pace.push(+m.v.toFixed(1)); } r.pace = pace.join();
+      G.hold('sprint', true); G.run(240, 1 / 60); r.gallop = +m.v.toFixed(1); r.wind = +m.wind.toFixed(2);
+      const at = [m.pos.x, m.pos.z]; G.emit('hit', { id: 'test', team: 'foe', pos: p.pos.clone(), yaw: 0, kind: {} }, p, 0, {}); G.run(3, 1 / 60); G.hold('sprint', false); r.thrown = !R.phase && !!p.down;
+      G.run(600, 1 / 60); r.ran = +Math.hypot(m.pos.x - at[0], m.pos.z - at[1]).toFixed(0); r.up = p.mode === 'move' && !p.dead;
+      G.go(m.pos.x + 30, m.pos.z + 3, 0); G.run(30, 1 / 60); G.tap('spell'); G.run(600, 1 / 60); r.came = +m.dist(p).toFixed(1);
+      /* the rail on the verge: it stops a horse that is not asked to jump, and a jump clears it */
+      const o = COURSE.rail, put = () => { m.pos.set(o.x + 14, heightAt(o.x + 14, o.z), o.z); m.yaw = Math.PI / 2; m.v = 7.6; m.gear = 3; m.vel.set(0, 0, 0); m.grounded = true; };
+      G.go(m.pos.x, m.pos.z + 1.6, 0); G.run(10, 1 / 60); G.tap('interact'); G.run(100, 1 / 60); r.again = R.phase === 'on';
+      put(); G.run(240, 1 / 60); r.stopped = m.pos.x > o.x && m.v < 1;
+      put(); for (let i = 0; i < 300 && m.pos.x > o.x + 3; i++) G.run(1, 1 / 60); G.tap('jump'); G.run(120, 1 / 60); r.cleared = m.pos.x < o.x - 2;
+      G.hold('back', true); G.run(180, 1 / 60); G.hold('back', false); G.tap('interact'); G.run(90, 1 / 60); r.down = !R.phase && p.mode === 'move' && m.dist(p) > 0.6 && m.dist(p) < 2;
+      G.jump('ride-wood'); G.run(30, 1 / 30); const w = R.mount; r.wood = !!w && w.dist(p) < 3; if (w) { G.tap('interact'); G.run(100, 1 / 60); for (let i = 0; i < 4; i++) { G.tap('forward'); G.run(240, 1 / 60); } r.woodV = +w.v.toFixed(1); r.woodCap = w.cap; }
+      /* and a link begun again from the saddle leaves you on your feet where it begins, the horse on its row */
+      G.jump('ride'); G.run(10, 1 / 30); r.fresh = !R.phase && p.mode === 'move' && !p.riding && !!R.mount && R.mount.dist(p) < 3; }
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
     horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+  { const r = horse.ride;
+    t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet',
+      r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh, JSON.stringify(r)); }
   t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
     horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
   /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone

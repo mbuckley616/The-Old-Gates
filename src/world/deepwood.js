@@ -19,6 +19,7 @@ import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.j
 import { buildWoodDen } from './woodden.js';
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { paddock } from './paddock.js';   /* a paddock and its horses in the southern farmland (Session 3485), on a line of its own */
+import { rideCourse } from './ridecourse.js';   /* a rail and a log to jump on the road's verge (Session 3517), on a line of its own */
 import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
@@ -574,6 +575,7 @@ export const DEEPWOOD = {
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
 paddock(DEEPWOOD);   /* a rail fence, a trough and three horses, south-east of Hearthwick (world/paddock.js; Session 3485) */
+rideCourse(DEEPWOOD);   /* a rail and a fallen trunk on the road's verge east of Hearthwick, for the test horse (world/ridecourse.js; Session 3517) */
 /* The Deepwood's map (world/mapmarks.js; Session 3492): the names of what stands here now, the canon's as the drawing
    Michael approved has them (docs/regions/deepwood-road.md). A place built later marks itself, in its own module */
 Object.assign(mapOf('deepwood'), { sub: 'The farmland, the scarp and the wood beyond An Dearg', abroad: 'on the Deepwood road' });
