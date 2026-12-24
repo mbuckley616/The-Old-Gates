@@ -60,11 +60,20 @@ export function buildShrine(scene) {
   P.tiers.forEach(([hx, hz], i) => {
     const y1 = tierTop(i), y0 = i ? tierTop(i - 1) - 0.4 : deep, K = 0.34; here();
     M.ink(R.pick(GREYS), SURF.ruin, 0.12).box(0, (y0 + y1) / 2 - 0.02, 0, hx - K, (y1 - y0) / 2 - 0.02, hz - K, 0, 0.9);
+    const s0 = i ? y0 : deep - 2;
     for (let side = 0; side < 4; side++) {
       const along = side % 2 === 0 ? hx : hz, out = side % 2 === 0 ? hz : hx, sg = side < 2 ? 1 : -1;
+      /* the kerb is stood on stone by stone (Session 3455): a run of stones that stand is one floor and one solid, and
+         where one has gone the gap is open, as it is drawn. A floor over the whole tier stood a body 1.75 m over the
+         tier below wherever a kerb stone was missing (Session 3427's probe: 35 drops at rest on air) */
+      let run = null;
+      const shut = () => { if (!run) return; const m = (run[0] + run[1]) / 2, hl = (run[1] - run[0]) / 2, o = sg * (out - K / 2);
+        if (side % 2 === 0) { floor(m, o, hl, K / 2, y1); solid(m, o, hl, K / 2, s0, y1); } else { floor(o, m, K / 2, hl, y1); solid(o, m, K / 2, hl, s0, y1); }
+        run = null; };
       for (let t = -along; t < along - 0.01;) {
         const l = Math.min(along - t, R.range(1.3, 2.6)), last = t + l > along - 0.6 ? along - t : l, m = t + last / 2, gone = R.chance(i ? 0.1 : 0.05), sunk = gone ? 0 : R.chance(0.22) ? R.range(0.05, 0.22) : 0, proud = R.range(-0.03, 0.05);
         const atStair = side === 0 && i < 2 && Math.abs(m) < STAIR.hw + 1.2;   /* the stair's own stones stand whole */
+        if (gone && !atStair) shut(); else if (run) run[1] = t + last; else run = [t, t + last];
         if (!gone || atStair) {
           const s = atStair ? 0 : sunk, o = out - K / 2 + (atStair ? 0 : proud), hl = last / 2 - 0.015, hy = (y1 - s - y0) / 2;
           M.ink(R.pick(GREYS), i === 0 ? SURF.block : SURF.ruin, 0.14);
@@ -73,8 +82,9 @@ export function buildShrine(scene) {
         }
         t += last;
       }
+      shut();
     }
-    floor(0, 0, hx, hz, y1); solid(0, 0, hx, hz, i ? y0 : deep - 2, y1);
+    floor(0, 0, hx - K, hz - K, y1); solid(0, 0, hx - K, hz - K, s0, y1);
   });
 
   // ---- the stair's first flight, whole: five treads up the south face of the first tier, between two cheeks

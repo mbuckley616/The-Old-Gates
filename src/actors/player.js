@@ -13,7 +13,7 @@ import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
-import { tick as takenTick, landed as takenLanded, limpOf, riseOf } from './taken.js';
+import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull } from './taken.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -337,7 +337,7 @@ export class Player extends Actor {
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
-      let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK;
+      let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.mire) sp *= this.mire;   /* ground that holds the feet: a nest's strands (world/nests.js; Session 3449) */
       if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
       /* the wind's run (SWIFT): gathered with the feet down, kept through a jump, paid in magicka for as long as it is run on */
       const windy = this.canSwift && ctl && I.down('sprint') && has && !this.block && !this.swiftOut && this.wet < 0.45 && (sprint || (!this.grounded && this.swift > 0 && !this.gliding && !this.leaping)) && (this.swift > 0 || this.mp > SWIFT.start);
@@ -467,7 +467,8 @@ export class Player extends Actor {
       else if (this.mode === 'hurt' && this.mt < 0.12 && ctl && I.buffered('dodge', 0.25)) this.roll(has ? wantYaw : null);
     } else if (this.mode === 'down') {
       /* taken off your feet: held, thrown, lying, getting up (actors/taken.js). Nothing is read from the keys */
-      takenTick(this, dt);
+      if (ctl && this.down && this.down.bound && I.pressed('attack')) takenPull(this);   /* but, bound, the presses that work it loose (Session 3449) */
+      if (this.down) takenTick(this, dt);
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
       const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
@@ -561,6 +562,10 @@ export class Cam {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
     }
+    /* one who is bound and hauled (actors/spider.js; Session 3449) cannot turn to see what has them: the view comes round to
+       it, or to what the taker names (`view`), from further off, and looks up when they are hung under it */
+    const bv = !this.cut && p.down && p.down.bound ? p.down.view || p.down.by : null;
+    if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
@@ -570,7 +575,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which

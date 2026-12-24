@@ -71,7 +71,7 @@ a local session.
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
 | `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
 | `talk/<id>`, `meta/talk` | whoever changed talk, from `talk.mjs`, each written whole | one talker (or the opening's voice): `name`, `title`, `kind` (game, or `draft` for one not in the game: below), `order`, `build`, `at`, `src`, `starts` (`when`, `to`: which line opens, by where the player is), `nodes` (`<node>`: `say` (`when`, `text`: one row a version of the line), `does`, `opts` (`label`, `to`, `when`, `does`, `act` for a thing done and not said)). `meta/talk`: `at`, `build`, `people`, `lines`, `choices` |
-| `edits/<id>` | the page | his change to one line or answer: `key` (`<talker>/<node>/say/<version>` or `…/opt/<answer>`), `who`, `name`, `node`, `part` (say, opt), `index`, `was` (the words he saw), `text` (his wording, or empty), `note`, `at`, `status` new, `from`, `build`, `src` |
+| `edits/<id>` | the page | his change to one line or answer: `key` (`<talker>/<node>/say/<version>`, `…/tell/<version>` for a line of narration, or `…/opt/<answer>`), `who`, `name`, `node`, `part` (say, tell, opt), `index`, `was` (the words he saw), `text` (his wording, or empty), `note`, `at`, `status` new, `from`, `build`, `src` |
 
 **A card with a link is written when the link works.** He opens a card within minutes of its arriving, so a `looks/`
 card is written after its pull request has merged and the site has deployed it, and ten minutes after that for a new
@@ -106,5 +106,8 @@ it is offered and what it does, and takes his wording or a note.
   `draft-`) belongs to whoever wrote the draft, never to a builder: the words go into the file and the document, and
   the edit is set `done`. A draft is deleted from the database when its conversation is in the game or he has dropped
   it; its file stays as the record.
+- **Narration** (Session 3445, 23 Dec 2026). A node may carry `tell`, rows shaped as `say`'s (`when`, `text`): what the
+  player is told in italics as the node is come to, drawn on the tab before the spoken words and changed as they are
+  (`part: 'tell'`). A node with narration and nothing spoken is shown as narration alone.
 - **The copy is as old as its last writing.** `meta/talk.build` is shown on the tab. A session that changes talk and does
   not write the copy leaves him reading, and changing, words the game no longer has.

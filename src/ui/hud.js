@@ -62,6 +62,8 @@ export const HUD = {
     this.notes = el('div', 'notes', h);
     this.banner = el('div', 'banner', h); this.bTitle = el('div', 'b-title', this.banner); this.bSub = el('div', 'b-sub', this.banner); this.bq = []; this.bt = 0;
     this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, GRAB.sword);
+    /* bound by an enemy (actors/taken.js, `bind`; Session 3449): the meter that fast presses fill, and the words under it. Plain draft words */
+    this.slip = el('div', 'slip', h, '<u><i></i></u><span></span>'); this.slipFill = this.slip.querySelector('i'); this.slipText = this.slip.querySelector('span');
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
@@ -73,7 +75,7 @@ export const HUD = {
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
     this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
-    const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
+    const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
     /* nothing is written over the fall itself: the one death screen is the panel that follows it (ui/panels.js, 'death').
        "You have fallen" stood here until Session 3204, and faded out under that panel as it came in (his verdict of 10 Dec) */
@@ -100,7 +102,9 @@ export const HUD = {
     setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => e.remove(), 5200);
   },
   showTalk(view) {
-    txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text; this.typed = 0; this.tText.textContent = '';
+    txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text || ''; this.typed = 0; this.tText.textContent = '';
+    /* what is told, in italics over what is said (Talk.go); a node that only tells has no room kept for words */
+    this.tTell.textContent = view.tell || ''; this.talk.classList.toggle('tells', !!view.tell); this.talk.classList.toggle('mute', !this.full); this.talk.classList.toggle('held', view.until > G.t);
     this.tOpts.innerHTML = ''; this.nOpts = view.options.length; this.lit = G.Input.usedPad && this.nOpts > 1 ? 0 : -1; this.shownAt = G.frame;
     view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); });
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');
@@ -164,6 +168,10 @@ export const HUD = {
       set(b.b, 'width', Math.round(110 + vals[k][1] * 1.5) + 'px'); set(b.fill, 'width', (f * 100).toFixed(1) + '%'); set(b.ghost, 'width', (b.g * 100).toFixed(1) + '%');
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
+    B.hp.b.classList.toggle('venom', S.c.poison > 0);   /* poisoned: the health bar goes green for as long as it runs (game/state.js, `poison`; Session 3449) */
+    { const bd = p.down && !p.dead && !p.dying ? p.down.bound : null, k = bd ? Math.round(bd.v * 200) : -1;
+      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + '</b> fast to tear free'; } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
+      if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
@@ -196,7 +204,10 @@ export const HUD = {
     // ---- prompt
     const use = G.Input.pad ? 'X' : 'E', pr = G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== use + pr) { this._pr = use + pr; this.prompt.innerHTML = pr ? '<b>' + use + '</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
     // ---- talk: the words arrive as speech does
-    if (Talk.id && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
+    /* (while something told is being shown in the world, the words and the answers wait for it: Talk.view.until) */
+    const held = Talk.id && Talk.view && Talk.view.until > G.t; if (Talk.id) { this.talk.classList.toggle('held', !!held); if (!held && Talk.view && Talk.view.name !== this.tName.textContent) { txt(this.tName, Talk.view.name); txt(this.tTitle, Talk.view.title || ''); } }
+    if (Talk.id && !held && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
+    else if (Talk.id && !held && !this.full.length) this.tOpts.classList.add('show');
     // ---- foes
     const w = innerWidth, hgt = innerHeight; let n = 0;
     const boss = G.boss && !G.boss.dead ? G.boss : null;

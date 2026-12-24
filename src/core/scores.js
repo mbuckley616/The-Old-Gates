@@ -3,7 +3,8 @@
 // its typesetter gave to the public domain as well; each says which. The top note of the upper stave is given its written
 // weight, the rest of that stave 0.62 of it and the lower stave 0.72, so that a tune is heard over its chords.
 //
-// Made by a script from the edition's own file, and never by hand: change a piece by making it again.
+// Made by a script from the edition's own file, and never by hand: change a piece by making it again. (`list`, the
+// last, is the game's own and says so.)
 
 export const SCORES = {
   /* Erik Satie, Gymnopédie No. 2, "Lent et triste" (1888): the one he chose for the glass, of six he heard (Michael,
@@ -71,6 +72,31 @@ export const SCORES = {
     [186,38,3,0.48], [187,57,2,0.29], [187,60,2,0.29], [187,65,2,0.29], [187,69,2,0.46], [189,43,3,0.48],
     [190,58,2,0.29], [190,62,2,0.29], [190,67,2,0.46], [192,36,3,0.48], [193,60,2,0.29], [193,64,2,0.29],
     [193,67,2,0.46]
+    ],
+  },
+  /* The passage that comes with Varek (Session 3445; Michael, 23 Dec 2026: "recycling the piano music from the
+     beginning would be a nice touch, or something comparable, but the music should also change. Not eery, but
+     somewhat somber/curious"). Not Satie's and not from an edition: sixteen bars written for the game, by hand, as
+     these rows. It keeps the glass's piano, its room, its slow three and its left hand (a low note, then the chord
+     over it), and changes the rest: D minor with its sixth raised, the same two chords turned over and over, and a
+     tune that goes up and stops on the note above the one it wants, twice, as a question does. Nobody has heard it:
+     every note and weight is a first guess. Its bass keeps to keys the recorded piano has (piano.js, RECORDED) */
+  list: {
+    title: 'The list', by: 'The Old Gates', year: 2026, bpm: 50, bar: 3, beats: 48,
+    notes: [
+    [0,38,3,0.48], [1,57,2,0.29], [1,60,2,0.29], [1,65,2,0.46], [3,43,3,0.48], [4,59,2,0.29], [4,62,2,0.29],
+    [4,67,2,0.46], [6,38,3,0.48], [6,69,3,0.52], [7,57,2,0.29], [7,60,2,0.29], [7,65,2,0.29], [9,43,3,0.48],
+    [9,71,1,0.6], [10,59,2,0.29], [10,62,2,0.29], [10,67,2,0.29], [10,74,1,0.66], [11,76,1,0.7], [12,38,3,0.48],
+    [12,77,2,0.73], [13,57,2,0.29], [13,60,2,0.29], [13,65,2,0.29], [14,76,1,0.62], [15,43,3,0.48], [15,71,3,0.52],
+    [16,59,2,0.29], [16,62,2,0.29], [16,67,2,0.29], [18,38,3,0.48], [18,69,1,0.58], [19,57,2,0.29], [19,60,2,0.29],
+    [19,65,2,0.29], [19,72,1,0.64], [20,76,1,0.7], [21,43,3,0.48], [21,79,2,0.76], [22,59,2,0.29], [22,62,2,0.29],
+    [22,67,2,0.29], [23,76,1,0.62], [24,34,3,0.48], [24,77,3,0.71], [25,58,2,0.29], [25,62,2,0.29], [25,65,2,0.29],
+    [27,36,3,0.48], [27,76,2,0.68], [28,60,2,0.29], [28,64,2,0.29], [28,67,2,0.29], [29,72,1,0.58], [30,33,3,0.48],
+    [30,74,1,0.62], [31,57,2,0.29], [31,60,2,0.29], [31,64,2,0.29], [31,72,1,0.58], [32,69,1,0.54], [33,38,3,0.48],
+    [33,76,3,0.6], [34,57,2,0.29], [34,62,2,0.29], [34,65,2,0.29], [36,38,3,0.48], [36,69,1,0.5], [37,57,2,0.29],
+    [37,60,2,0.29], [37,65,2,0.29], [37,71,1,0.55], [38,74,1,0.6], [39,43,3,0.48], [39,76,3,0.62], [40,59,2,0.29],
+    [40,62,2,0.29], [40,67,2,0.29], [42,34,3,0.48], [42,74,2,0.58], [43,58,2,0.29], [43,62,2,0.29], [43,65,2,0.29],
+    [44,72,1,0.52], [45,33,3,0.48], [45,69,3,0.48], [46,57,2,0.29], [46,62,2,0.29], [46,64,2,0.29]
     ],
   },
 };
