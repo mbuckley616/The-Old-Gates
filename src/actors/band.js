@@ -42,7 +42,7 @@ export const roused = (name) => !!(BANDS[name] && BANDS[name].roused);
    gives up `GANG.far` metres from where it was roused. Its name is its first row's id, so it is the same after a
    reload. */
 export const GANG = { link: 16, far: 55 };
-export const SOLO = new Set(['bear', 'stalker', 'troll', 'duelist', 'gargoyle', 'mimic', 'sentinel', 'chieftain', 'warden', 'ember']);
+export const SOLO = new Set(['bear', 'stalker', 'troll', 'duelist', 'gargoyle', 'mimic', 'sentinel', 'chieftain', 'warden', 'ember', 'spider' /* the nests are groups by their own rule (actors/spider.js): one drops, the rest follow */]);
 export function gangs(rows, region, prey) {
   for (const name in BANDS) if (BANDS[name].gang) delete BANDS[name];
   for (const o of rows) if (o.gang) { delete o.band; delete o.gang; }   /* a row kept between calls (a room's own list) is grouped afresh */

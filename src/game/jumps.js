@@ -669,9 +669,9 @@ export const JUMPS = {
   /* enemies in groups (Session 3529; actors/band.js, `gangs`): a step from a pair and from a three in the hall, a pair in the vale and a three in the Deepwood */
   'gate-pair': { name: 'The Old Gate: a pair', what: 'In the passage inside the North Door. Two of the dead stand together fourteen metres ahead. Touch one and both come, one behind the other: one presses while the other waits its opening, and they do not begin a blow in the same moment. Nobody else in the hall stirs.', zone: 'gate',
     at: facing(0, -30, -1.5, -45.5), setup() { seasoned(); setFlag('been_inside'); } },
-  'gate-three': { name: 'The Old Gate: a three', what: 'On the floor of the great hall, the way down already cleared. Two of the dead stand fourteen metres ahead and a Wraith hangs behind them at the foot of the climb. Touch one and all three come: the two close, taking turns, while the Wraith keeps its distance and throws fire over them.', zone: 'gate',
-    at: facing(-7, -149, 5, -157), y: -46, setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
-  'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead. They come as one, and take turns at you.', hour: 9,
+  'gate-three': { name: 'The Old Gate: a three', what: 'On the floor of the great hall, the way down already cleared. Two of the dead stand ten metres ahead and a Wraith hangs behind them at the foot of the climb. Touch one and all three come: the two close, taking turns, while the Wraith keeps its distance and throws fire over them.', zone: 'gate',
+    at: facing(-9, -162, 5, -157), y: -46, setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
+  'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead and have your scent. They come as one, and take turns at you.', hour: 9,
     at: facing(160, -45, 171.5, -29.5), setup() { blooded(); } },
   'wood-three': { name: 'A three in the Deepwood', what: 'By the outlaws’ camp at the broad water, a clear morning. Two outlaws stand at the fire eighteen metres ahead and an archer behind them. Strike one and all three turn on you: the two blades take turns while the archer keeps back and shoots.', hour: 9, zone: 'deepwood',
     at: facing(MERE.camp.x - 2, MERE.camp.z + 19, MERE.camp.x, MERE.camp.z), setup() { seasoned(); give('draught', 2, true); } },
