@@ -97,45 +97,46 @@ function buildWolf(o) {
 }
 // ---- the deer: the wolf's bones under a taller, lighter body, so the same gait carries it
 const DEER_BONES = [
-  ['hips', null, 0, 1.0, 0.36], ['spine', 'hips', 0, 1.01, 0.03], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.1, -0.44], ['head', 'neck', 0, 1.46, -0.6],
+  ['hips', null, 0, 1.0, 0.36], ['spine', 'hips', 0, 1.01, 0.03], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.1, -0.44], ['head', 'neck', 0, 1.33, -0.55],
   ['tail', 'hips', 0, 1.04, 0.52], ['tail2', 'tail', 0, 0.98, 0.58],
   ['flU', 'chest', 0.1, 0.92, -0.32], ['flL', 'flU', 0.1, 0.48, -0.31], ['frU', 'chest', -0.1, 0.92, -0.32], ['frL', 'frU', -0.1, 0.48, -0.31],
   ['hlU', 'hips', 0.1, 0.94, 0.36], ['hlL', 'hlU', 0.1, 0.5, 0.45], ['hrU', 'hips', -0.1, 0.94, 0.36], ['hrL', 'hrU', -0.1, 0.5, 0.45],
 ];
+/* Session 3493: the neck a little shorter, the chest deeper, a shoulder and a haunch on the legs (it read as a gazelle) */
 function buildDeer(o) {
   const B = new Builder(DEER_BONES), f = o.fur, d = o.dark, pale = 0xd9cfbd, hoof = 0x1c1512, horn = 0xcdbf9f, U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
   B.tube([
     { p: [0, 1.0, 0.54], ru: 0.07, rv: 0.1, w: ['hips', 1], c: pale },
-    { p: [0, 1.02, 0.38], ru: 0.15, rv: 0.185, w: ['hips', 1], c: f },
-    { p: [0, 1.0, 0.03], ru: 0.152, rv: 0.19, w: ['spine', 1], c: f },
-    { p: [0, 0.99, -0.3], ru: 0.158, rv: 0.2, w: ['chest', 1], c: f },
-    { p: [0, 1.03, -0.46], ru: 0.09, rv: 0.12, w: ['chest', 0.7, 'neck', 0.3], c: f },
+    { p: [0, 1.01, 0.38], ru: 0.158, rv: 0.2, w: ['hips', 1], c: f },
+    { p: [0, 0.98, 0.03], ru: 0.162, rv: 0.215, w: ['spine', 1], c: f },
+    { p: [0, 0.955, -0.3], ru: 0.172, rv: 0.25, w: ['chest', 1], c: f },
+    { p: [0, 1.0, -0.47], ru: 0.1, rv: 0.15, w: ['chest', 0.7, 'neck', 0.3], c: f },
   ], { u: U, v: V, seg: 10 });
   // the neck stands up out of the chest, so its rings lie across the neck and not across the body
   B.tube([
-    { p: [0, 1.0, -0.4], ru: 0.1, rv: 0.12, w: ['chest', 0.6, 'neck', 0.4], c: f },
-    { p: [0, 1.2, -0.5], ru: 0.074, rv: 0.085, w: ['neck', 1], c: f },
-    { p: [0, 1.4, -0.58], ru: 0.062, rv: 0.07, w: ['neck', 0.5, 'head', 0.5], c: f },
-    { p: [0, 1.5, -0.6], ru: 0.058, rv: 0.06, w: H, c: f },
+    { p: [0, 1.0, -0.4], ru: 0.11, rv: 0.15, w: ['chest', 0.6, 'neck', 0.4], c: f },
+    { p: [0, 1.17, -0.49], ru: 0.085, rv: 0.105, w: ['neck', 1], c: f },
+    { p: [0, 1.27, -0.53], ru: 0.068, rv: 0.078, w: ['neck', 0.5, 'head', 0.5], c: f },
+    { p: [0, 1.37, -0.55], ru: 0.058, rv: 0.06, w: H, c: f },
   ], { u: U, v: [0, 0.41, 0.91], seg: 9 });
   B.tube([
-    { p: [0, 1.5, -0.55], ru: 0.062, rv: 0.064, w: H, c: f },
-    { p: [0, 1.5, -0.68], ru: 0.07, rv: 0.07, w: H, c: f },
-    { p: [0, 1.47, -0.8], ru: 0.05, rv: 0.048, w: H, c: f },
-    { p: [0, 1.44, -0.9], ru: 0.034, rv: 0.032, w: H, c: d },
-    { p: [0, 1.435, -0.94], ru: 0.02, rv: 0.02, w: H, c: 0x16110f },
+    { p: [0, 1.37, -0.5], ru: 0.062, rv: 0.064, w: H, c: f },
+    { p: [0, 1.37, -0.63], ru: 0.07, rv: 0.07, w: H, c: f },
+    { p: [0, 1.34, -0.75], ru: 0.05, rv: 0.048, w: H, c: f },
+    { p: [0, 1.31, -0.85], ru: 0.034, rv: 0.032, w: H, c: d },
+    { p: [0, 1.305, -0.89], ru: 0.02, rv: 0.02, w: H, c: 0x16110f },
   ], { u: U, v: V, seg: 8 });
   /* a short tail hung straight down: the gait it shares with the wolf lifts a tail a little, and this one should only flick */
   B.tube([{ p: [0, 1.05, 0.5], ru: 0.03, rv: 0.03, w: ['hips', 0.5, 'tail', 0.5], c: f }, { p: [0, 0.96, 0.53], ru: 0.03, rv: 0.026, w: ['tail', 1], c: pale }, { p: [0, 0.87, 0.52], ru: 0.01, rv: 0.01, w: ['tail2', 1], c: pale }], { seg: 6 });
   for (const sx of [1, -1]) {
     const x = 0.1 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
-    B.box([0.088 * sx, 1.6, -0.59], [0.012, 0.055, 0.03], d, H, 0.4 * sx); B.box([0.06 * sx, 1.52, -0.74], [0.011, 0.012, 0.012], 0x100c0a, H);
-    B.tube([{ p: [x, 1.02, -0.32], ru: 0.06, rv: 0.085, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.84, -0.32], ru: 0.046, rv: 0.06, w: [fu, 1], c: f }, { p: [x, 0.48, -0.31], ru: 0.027, rv: 0.031, w: [fu, 0.5, fl, 0.5], c: f }, { p: [x, 0.14, -0.31], ru: 0.02, rv: 0.022, w: [fl, 1], c: d }, { p: [x, 0.04, -0.32], ru: 0.026, rv: 0.034, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.02, rv: 0.026, w: [fl, 1], c: hoof }], { seg: 7 });
-    B.tube([{ p: [x, 1.03, 0.36], ru: 0.07, rv: 0.11, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.8, 0.37], ru: 0.055, rv: 0.08, w: [hu, 1], c: f }, { p: [x, 0.5, 0.45], ru: 0.028, rv: 0.034, w: [hu, 0.5, hl, 0.5], c: f }, { p: [x, 0.16, 0.43], ru: 0.02, rv: 0.022, w: [hl, 1], c: d }, { p: [x, 0.04, 0.4], ru: 0.026, rv: 0.034, w: [hl, 1], c: hoof }, { p: [x, 0, 0.4], ru: 0.02, rv: 0.026, w: [hl, 1], c: hoof }], { seg: 7 });
+    B.box([0.088 * sx, 1.47, -0.54], [0.012, 0.055, 0.03], d, H, 0.4 * sx); B.box([0.06 * sx, 1.39, -0.69], [0.011, 0.012, 0.012], 0x100c0a, H);
+    B.tube([{ p: [x, 1.0, -0.32], ru: 0.078, rv: 0.12, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.8, -0.32], ru: 0.058, rv: 0.082, w: [fu, 1], c: f }, { p: [x, 0.48, -0.31], ru: 0.036, rv: 0.044, w: [fu, 0.5, fl, 0.5], c: f }, { p: [x, 0.14, -0.31], ru: 0.025, rv: 0.028, w: [fl, 1], c: d }, { p: [x, 0.04, -0.32], ru: 0.026, rv: 0.034, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.02, rv: 0.026, w: [fl, 1], c: hoof }], { seg: 7 });
+    B.tube([{ p: [x, 1.02, 0.36], ru: 0.09, rv: 0.15, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.78, 0.38], ru: 0.07, rv: 0.115, w: [hu, 1], c: f }, { p: [x, 0.5, 0.45], ru: 0.038, rv: 0.048, w: [hu, 0.5, hl, 0.5], c: f }, { p: [x, 0.16, 0.43], ru: 0.025, rv: 0.028, w: [hl, 1], c: d }, { p: [x, 0.04, 0.4], ru: 0.026, rv: 0.034, w: [hl, 1], c: hoof }, { p: [x, 0, 0.4], ru: 0.02, rv: 0.026, w: [hl, 1], c: hoof }], { seg: 7 });
     if (o.antlers) {
-      B.tube([{ p: [0.04 * sx, 1.55, -0.6], ru: 0.015, rv: 0.015, w: H, c: horn }, { p: [0.11 * sx, 1.74, -0.56], ru: 0.012, rv: 0.012, w: H, c: horn }, { p: [0.17 * sx, 1.92, -0.6], ru: 0.005, rv: 0.005, w: H, c: horn }], { seg: 5 });
-      B.tube([{ p: [0.075 * sx, 1.64, -0.59], ru: 0.011, rv: 0.011, w: H, c: horn }, { p: [0.09 * sx, 1.7, -0.72], ru: 0.004, rv: 0.004, w: H, c: horn }], { u: U, v: V, seg: 5 });
-      B.tube([{ p: [0.11 * sx, 1.74, -0.56], ru: 0.01, rv: 0.01, w: H, c: horn }, { p: [0.1 * sx, 1.88, -0.47], ru: 0.004, rv: 0.004, w: H, c: horn }], { seg: 5 });
+      B.tube([{ p: [0.04 * sx, 1.42, -0.55], ru: 0.015, rv: 0.015, w: H, c: horn }, { p: [0.11 * sx, 1.61, -0.51], ru: 0.012, rv: 0.012, w: H, c: horn }, { p: [0.17 * sx, 1.79, -0.55], ru: 0.005, rv: 0.005, w: H, c: horn }], { seg: 5 });
+      B.tube([{ p: [0.075 * sx, 1.51, -0.54], ru: 0.011, rv: 0.011, w: H, c: horn }, { p: [0.09 * sx, 1.57, -0.67], ru: 0.004, rv: 0.004, w: H, c: horn }], { u: U, v: V, seg: 5 });
+      B.tube([{ p: [0.11 * sx, 1.61, -0.51], ru: 0.01, rv: 0.01, w: H, c: horn }, { p: [0.1 * sx, 1.75, -0.42], ru: 0.004, rv: 0.004, w: H, c: horn }], { seg: 5 });
     }
   }
   const skel = makeSkeleton(DEER_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
