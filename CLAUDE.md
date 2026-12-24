@@ -138,8 +138,9 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   What is built in a region, its chests and its enemies are its own (Session 3334): a definition's `build(g, zone)` is
   called the first time the region is loaded and what it made is kept in `G.builtOf[id]`, shown only there, and its
   `foes` are the rows `spawnFoes` makes while it is the one loaded (the vale's table is made only in the vale). Its
-  danger tier and the names of its places are its definition's `tier` and `names` (Session 3342). People, wildlife and
-  the map are still the vale's alone, and are hidden anywhere else. The way between two
+  danger tier and the names of its places are its definition's `tier` and `names` (Session 3342). The vale's
+  named people are still the vale's alone, and are hidden anywhere else; a region's map, its small life and a town's
+  nodding townsfolk are its own since 24 Dec 2026 (round four, below). The way between two
   regions is walked (Session 3332): a definition's `ways` are stretches of its edge that open on a neighbour, and
   `travel(way)` (`game/play.js`) takes one who reaches the edge there through a fade into the neighbour. A region has an
   `origin` in the world (the vale's is [0, 0]); two that join overlap by a 40 m strip in which their land is the same
@@ -206,6 +207,28 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `core/battle.js` plays it and `core/orchestra.js` is its instruments, recorded notes (`sounds/orchestra/`, with
   their credit) over ones worked out in code; `core/battle-scores.js` holds the pieces, `index.html?music`
   (`src/musicpage.js`) plays every piece in the game, and `tools/music.mjs` and `tools/orchestra.py` made them.
+- **Built in the night of 24 Dec 2026** (Sessions 3472 to 3503, a fourth round of helper sessions; Session 3479's entry
+  tells it and lists each with its jump-in). The Deepwood's places: `world/hearthwick.js` (the road town; `STALLS`,
+  `BEDS`) and `hearthwick-folk.js` (its seven townsfolk, who nod and have no lines), `thorngate.js`, `portegrise.js`,
+  `circle.js` (the Standing Stones, `CIRCLE`), `greywatch.js` (the outlaws' fort) and `paddock.js`; each is called from
+  the foot of `world/deepwood.js` and tells the land of its level ground there. `world/mapmarks.js`
+  (`mapMark(region, name, x, z, kind)`) is how a place puts itself on its region's map, one line in its own module, and
+  `ui/mapink.js` draws any region's map from its definition; the book turns between the maps of regions visited.
+  `render/wildlife.js` and `core/lifesounds.js` are a region's deer, herons, owls and the rest from its `life` table
+  (`world/woodlife.js`), drawn and heard and never hunted, solid or saved. `actors/horse.js` (`Horses.add`, `COATS`) is
+  a horse as a body: not a foe, not ridden, nothing saved. `core/wood.js`, `wood-scores.js` and `game/woodmusic.js` are
+  the Deepwood's three pieces of music, chosen by where you stand. `world/wayshrines.js` is the wayshrines of both
+  regions and `world/beds.js` (`BEDS`, one row a town) the towns' beds: each a rest point through `addPoint`
+  (`game/rest.js`), and travel is between the ones found in one region. `world/cavedark.js` gives each cave its dark
+  through `render/gloom.js`. In the Old Gate: `world/gatewind.js`, `fx/gatewind.js` and `core/gale.js` (the hall's
+  wind: heard, seen as dust, and rising air for a glider) and `world/gatecarving.js` (its tracery and carved bands).
+  `actors/clearing.js` (`clearBlow`) is the blow that throws down one who stands in an enemy's face and only swings:
+  the bear, the stalker and the mimic have one. `actors/spider-sounds.js` is the spiders heard. `world/herbs.js`
+  (`PATCHES`) is the three herbs as plants and where they grow; the Stamina Tonic is gone and Yarrow, picked, is in its
+  place. `world/redmouth.js` is the hamlet's name, its five people as bodies and its one rope, given to the lift or to
+  the big boat for good (`S.w` remembers which). A save keeps the height you stood at (`S.w.y`), so one made on a
+  bridge or a ledge loads there. Every leaf of a rest can be left by a click. `tools/solid.mjs --table` is the audit of
+  what is solid against what is drawn, one line a place.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -532,6 +555,23 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   took in a vale it guarded one, and for weeks its table was a fighter who rolls or is hit (Session 3471). When a
   measure says a habit is "3 in ten", count that it happens (`guards`, `parries` in its table) before trusting what it
   says about a fight.
+
+- `G.bot` (`src/dev.js`) ended every fight by setting `G.noDraw = false`, the fault of Session 3168 again by another
+  door: every step of the `smoke` suite after its first fight was a drawn frame, and its `page.reload` after the hall's
+  fights took 59 to 75 s of a 120 s limit on every pull request until one ran on a slow machine and went red twice
+  (Session 3500 mended it: the reload now takes 7 s). A helper of `dev.js` leaves `G.noDraw` as it found it, and a
+  step of a suite that takes most of its limit is a fault to find, not a slow day.
+- A suite that counts everything of a kind as a number (the Deepwood's chests were `10`, its enemies `140`, in `saves`)
+  is broken by each place built there, and each place's pull request then mends the same line and they conflict on it.
+  The two counts keep themselves since Session 3483; write a new one that way.
+- Fifteen sessions building in one region collide on three places: the calls at the foot of `world/deepwood.js`, its
+  import lines, and wherever in `game/jumps.js` the last jump-in was added. The map was knocked back five times in two
+  hours (24 Dec 2026). Whoever runs the sessions lets a region's pull requests in one or two at a time from the start,
+  the rest held as drafts, and marks one ready only on a head that holds main. `automerge` looks only when a check
+  finishes and every fifteen minutes, so a green draft marked ready sits until then: run it
+  (`gh api -X POST repos/mbuckley616/the-old-gates/actions/workflows/automerge.yml/dispatches -f ref=main`).
+- "Take the next free session number" told four sessions at once to take the same one, because the numbers already
+  handed out had not been pushed. Hand every session its number, and follow-up work too.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
