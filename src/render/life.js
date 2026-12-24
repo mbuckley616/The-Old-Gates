@@ -222,7 +222,7 @@ export class Life {
     const reach = []; for (let i = 0; i < pos.length; i += 3) reach.push(Math.abs(pos[i]) > 0.06 ? pos[i] : 0);
     const q = new THREE.InstancedBufferGeometry();
     q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('aWing', new THREE.Float32BufferAttribute(reach, 1));
-    const fl = [], sd = [], B = rng(T.seeds.birds), SIZE = [1.0, 1.15, 1.4, 0.42, 0.5, 1.55];
+    const fl = [], sd = [], B = rng(T.seeds.birds), SIZE = [1.0, 1.15, 1.4, 0.7, 0.6, 1.55];
     for (const f of T.flocks) for (let i = 0; i < f.n; i++) {
       /* a lark's height is its ground and how far it climbs; a swallow's and any other's is where it flies */
       const gy = T.ground ? Land.heightAt(f.x, f.z) : 0, top = f.kind === 3 ? B.range(0.75, 1.1) * f.y : f.kind === 4 ? B.range(8, 11) : 0;

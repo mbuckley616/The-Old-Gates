@@ -49,14 +49,16 @@ function plate(pts) {
 function piece(g, hex, rest, fly, root = null) {
   if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv');
   const a = g.clone().applyMatrix4(fly), b = g.clone().applyMatrix4(rest), n = a.attributes.position.count, w = new Float32Array(n);
-  if (root !== null) for (let i = 0; i < n; i++) { const x = a.attributes.position.getX(i); w[i] = Math.sign(x) * Math.max(0, Math.abs(x) - root); }
+  if (root !== null) for (let i = 0; i < n; i++) { const x = a.attributes.position.getX(i); w[i] = Math.sign(x) * Math.max(1e-4, Math.abs(x) - root); }
   paint(a, hex); a.setAttribute('aRest', b.attributes.position.clone()); a.setAttribute('aWing', new THREE.BufferAttribute(w, 1));
   return a;
 }
 /* a wing in strips from the body out, each [how far out it ends, its colour]. At rest it is folded: laid back along the
-   flank on edge, its leading edge up, `fold` of its length, from the shoulder at (side, restY, restZ) */
-function wing(sd, root, span, chord, strips, y, restY, restZ, fold = 0.62, side = root) {
-  const folded = new THREE.Matrix4().makeBasis(_x.set(0, -0.16, sd).normalize(), _y.set(-sd, 0, 0), _z.set(0, -1, -0.16 * sd).normalize()).scale(_s.set(fold, fold, fold)).setPosition(sd * side, restY, restZ - root * fold);
+   flank on edge, its leading edge up, `fold` of its length and `deep` of its breadth, from the shoulder at
+   (side, restY, restZ), and sloping down toward the tail as the body does (`tilt`) */
+function wing(sd, root, span, chord, strips, y, restY, restZ, fold = 0.62, side = root, tilt = 0.16, deep = fold) {
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  const folded = new THREE.Matrix4().makeBasis(_x.set(0, -st * sd, ct * sd), _y.set(-sd, 0, 0), _z.set(0, -ct, -st)).scale(_s.set(fold, 1, deep)).setPosition(sd * side, restY + root * fold * st, restZ - root * fold * ct);
   const out = []; let x0 = root;
   const lead = (x) => -chord * 0.5 + chord * 0.32 * ((x - root) / (span - root)) ** 2, trail = (x) => chord * 0.5 - chord * 0.42 * ((x - root) / (span - root)) ** 1.6;
   for (const [to, hex] of strips) {
@@ -83,7 +85,7 @@ function heronGeo() {
   ];
   for (const sd of [1, -1]) {
     P.push(piece(new THREE.BoxGeometry(0.016, 0.62, 0.016), leg, mat4(sd * 0.045, 0.31, 0.06), mat4(sd * 0.03, -0.04, 0.55, H)));
-    P.push(...wing(sd, 0.07, 0.92, 0.36, [[0.5, grey], [1, dark]], 0.03, 0.72, -0.1, 0.5, 0.1));
+    P.push(...wing(sd, 0.07, 0.92, 0.36, [[0.62, grey], [1, dark]], 0.03, 0.8, -0.1, 0.46, 0.095, 0.95, 0.34));
   }
   return mergeGeos(P);
 }
@@ -118,7 +120,7 @@ function pigeonGeo() {
   for (const sd of [1, -1]) {
     P.push(piece(ball(0.012, 0.022, 0.03, 4, 3), white, mat4(sd * 0.036, 0.235, -0.085), mat4(sd * 0.036, 0.02, -0.125)));
     P.push(piece(new THREE.BoxGeometry(0.01, 0.07, 0.01), 0xb04a44, mat4(sd * 0.03, 0.035, 0.02), mat4(sd * 0.02, -0.05, 0.08, H, 0, 0, 1, 0.3, 1)));
-    P.push(...wing(sd, 0.05, 0.4, 0.17, [[0.42, grey], [0.55, white], [1, dark]], 0.02, 0.17, -0.07, 0.6, 0.072));
+    P.push(...wing(sd, 0.05, 0.4, 0.17, [[0.42, grey], [0.55, white], [1, dark]], 0.02, 0.2, -0.07, 0.6, 0.07, 0.45, 0.5));
   }
   return mergeGeos(P);
 }
@@ -146,7 +148,8 @@ class Fowl {
     const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
       key: 'fowl', vpars: 'attribute vec3 aRest; attribute float aWing; attribute vec2 aPose;',
       vmain: `transformed = mix(aRest, transformed, aPose.y);
-        { float reach_ = abs(aWing) * aPose.y; transformed.y += sin(aPose.x) * reach_; transformed.x -= sign(aWing) * reach_ * (1.0 - cos(aPose.x)); }`,
+        { float reach_ = abs(aWing) * aPose.y; transformed.y += sin(aPose.x) * reach_; transformed.x -= sign(aWing) * reach_ * (1.0 - cos(aPose.x)); }
+        if (aWing != 0.0 && aPose.y < 0.5) vNormal = -vNormal;   /* folded, a wing's upper side is the one turned out: lit as that */`,
     });
     this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.frustumCulled = false; this.mesh.name = name; this.mesh.visible = false;
     for (let i = 0; i < n; i++) this.hide(i);
@@ -271,7 +274,7 @@ ${FOG}
 varying vec3 vW; varying float vPart; varying float vHue;
 void main(){
   vec3 body = vHue < 0.34 ? vec3(0.03, 0.22, 0.5) : vHue < 0.67 ? vec3(0.05, 0.3, 0.12) : vec3(0.5, 0.07, 0.03);
-  vec3 alb = mix(body, vec3(0.5, 0.56, 0.58), vPart);
+  vec3 alb = mix(body, vec3(0.3, 0.35, 0.37), vPart);
   vec3 col = alb * (uSkyColor * 0.8 + uSunColor * (0.5 + 0.9 * vPart));
   gl_FragColor = vec4(applyFog(col, vW), 1.0);
 }`;

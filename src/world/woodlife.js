@@ -43,10 +43,10 @@ export const WOODLIFE = {
   // -- the flocks, each height over its own ground (kinds: render/life.js, the birds' shader)
   ground: true,
   flocks: [
-    { x: 700, z: 330, y: 30, r: 16, n: 2, kind: 3 },      // larks over the fields by the road in from the pass
-    { x: 470, z: 470, y: 34, r: 18, n: 2, kind: 3 },
-    { x: 120, z: 330, y: 30, r: 18, n: 2, kind: 3 },
-    { x: -330, z: 420, y: 32, r: 20, n: 2, kind: 3 },
+    { x: 700, z: 330, y: 20, r: 14, n: 3, kind: 3 },      // larks over the fields by the road in from the pass
+    { x: 470, z: 470, y: 22, r: 16, n: 3, kind: 3 },
+    { x: 120, z: 330, y: 20, r: 16, n: 3, kind: 3 },
+    { x: -330, z: 420, y: 22, r: 18, n: 3, kind: 3 },
     { x: 610, z: 450, y: 10, r: 26, n: 5, kind: 0 },      // crows low over the fields
     { x: -60, z: 520, y: 12, r: 30, n: 4, kind: 0 },
     { x: 304, z: 318, y: 3.2, r: 24, n: 7, kind: 4 },     // swallows over the brook by Hearthwick's site
@@ -78,9 +78,9 @@ export const WOODLIFE = {
   deer: [
     { id: 'bank', x: -464, z: -166, n: 4 },        // on the south bank above the broad water, in sight of the jump-in
     { id: 'eastwood', x: 566, z: -276, n: 3 },     // the open wood east of the brook's spring
-    { id: 'roadwood', x: 96, z: -118, n: 4 },      // off the road before the bridge
+    { id: 'roadwood', x: 88, z: -40, n: 4 },       // thirty metres off the road where it comes up onto the upland
   ],
-  herons: [{ x: -449, z: -177 }, { x: -212, z: -150 }, { x: 420, z: -378 }, { x: 250, z: 28 }],
+  herons: [{ x: -449, z: -177 }, { x: -212, z: -150 }, { x: 420, z: -378 }, { x: 306, z: 300 }],
   pigeons: [{ x: -440, z: -141, n: 4 }, { x: 62, z: -34, n: 5 }, { x: -118, z: -306, n: 4 }, { x: 150, z: 118, n: 3 }, { x: 430, z: -160, n: 4 }, { x: -640, z: -230, n: 3 }],
   /* squirrels: [x, z, within, how many] of the stoutest plain trees there */
   squirrels: [[-434, -152, 14, 2], [70, -50, 40, 3], [-125, -318, 40, 3], [160, 130, 40, 2], [36, -150, 40, 2], [-300, -110, 40, 2], [520, -330, 50, 2], [-170, -440, 40, 2]],
