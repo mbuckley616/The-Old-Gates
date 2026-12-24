@@ -357,6 +357,16 @@ try {
   });
   t.check('the battle music: five written pieces with nothing out of place, and a wolf pack, a bear, the Duelist, the gate’s hall, a band of four and the Warden are each given theirs', !war.faults.length && war.pieces === 'skirmish,beast,duel,battle,dread' && war.rule === 'skirmish,beast,duel,battle,battle,dread,skirmish', JSON.stringify(war));
 
+  /* the Deepwood's music (Session 3494): its three pieces as written fit their bars and their instruments and each has
+     the region's figure in it, each is thinner by night, and each of its own three jump-ins stands where its piece plays */
+  const woodMusic = await page.evaluate(async () => {
+    const W = await import('/src/core/wood-scores.js'), { DEEPWOOD } = await import('/src/world/deepwood.js'), { JUMPS } = await import('/src/game/jumps.js');
+    const notes = (P, night) => W.rowsOf(P).filter((r) => W.plays(P, r[5], 0, night)).length;
+    return { faults: W.faults(), pieces: W.WOOD_KEYS.join(), thin: W.WOOD_KEYS.map((k) => notes(W.WOOD[k], 1) < notes(W.WOOD[k], 0)).join(), long: W.WOOD_KEYS.map((k) => Math.round(W.WOOD[k].cycle * W.WOOD[k].beats * 60 / W.WOOD[k].bpm)).join(),
+      at: ['wood-music-road', 'wood-music-wood', 'wood-music-deep'].map((id) => DEEPWOOD.music(JUMPS[id].at[0], JUMPS[id].at[1])).join() };
+  });
+  t.check('the Deepwood’s music: three written pieces with nothing out of place and the region’s four notes in each, each thinner by night and minutes long before it is the same again, and its three jump-ins stand on the road, in the open wood and under the great trees', !woodMusic.faults.length && woodMusic.pieces === 'wood-road,wood-open,wood-deep' && woodMusic.thin === 'true,true,true' && woodMusic.long.split(',').every((x) => +x >= 180) && woodMusic.at === 'wood-road,wood-open,wood-deep', JSON.stringify(woodMusic));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is

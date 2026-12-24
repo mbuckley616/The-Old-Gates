@@ -205,6 +205,24 @@ try {
     away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,true,true' /* its chests are all there, however many it has built (Session 3483: it was a count, ten, that every new chest broke); the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(10) /* the ten outlaws of Greywatch (Session 3481) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false,150:true' /* Greywatch's ten outlaws (Session 3481) (its chests all there, not a count of them: Session 3483) the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 
+  /* Redmouth's rope (Session 3486; world/redmouth.js): that the rope was taken from the wreck, and what it was given to,
+     are the world's: each is done once, the hamlet is drawn as the flag says, and both come back from a save */
+  const red = await page.evaluate(async () => {
+    const R = await import('/src/world/redmouth.js'), St = await import('/src/game/state.js'), rm = G.builtOf.vale.redmouth, boats = G.builtOf.vale.boats.list, W = () => G.S.w.flags;   /* a read makes the row anew */
+    const seen = () => { G.run(2, 1 / 60); return [rm.state, rm.big.hull.visible, boats.includes(rm.big.row), rm.coil.mesh.visible].join(); };
+    const out = { bare: seen() };
+    out.took = [R.rig('lift'), R.takeRope(), St.count(R.ROPE), R.takeRope(), St.count(R.ROPE)].join();
+    out.gave = [R.rig('lift'), St.count(R.ROPE), R.rig('boat'), St.flag(R.FLAG)].join(); out.lift = seen();
+    out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.lost = seen();
+    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN)].join(); out.again = seen();
+    /* and the other state, which that save does not hold: set here by hand to see it drawn, then put away */
+    W()[R.FLAG] = 'boat'; out.boat = seen(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; and a save brings both back',
+    red.bare === ',true,false,true' && red.took === 'false,true,1,false,1' && red.gave === 'true,0,false,lift' && red.lift === 'lift,true,false,false' && red.wrote && red.lost === red.bare
+    && red.read && red.back === 'lift,true' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
+
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
      and for each choice that was still owed. Level 6 with one choice owed: two of Health, one of Stamina, one of

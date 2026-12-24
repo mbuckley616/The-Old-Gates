@@ -44,7 +44,7 @@ G.quick = (name = 'Wanderer') => { G.manual = true; G.testing = true; const b = 
 G.bot = (id, secs = 60, skill = 0.7) => {
   const p = G.player, f = G.foes.find((x) => x.id === id), out = { hits: 0, rolls: 0, t: 0 }; if (!f) return 'no foe';
   let hp0 = p.hp, cool = 0, seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  G.noDraw = true;
+  const drew = G.noDraw; G.noDraw = true;   /* (left as it was found: the fight used to end with drawing on, and every step of the smoke suite after its fight in the hall was then a frame; Session 3500) */
   for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
     const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));
     cool -= 1 / 60; let fwd = false, back = false;
@@ -54,7 +54,7 @@ G.bot = (id, secs = 60, skill = 0.7) => {
     Input.sim('forward', fwd); if (!back) Input.sim('back', false);
     G.step(1 / 60); out.t = i / 60;
   }
-  Input.sim('forward', false); Input.sim('back', false); G.noDraw = false;
+  Input.sim('forward', false); Input.sim('back', false); G.noDraw = drew;
   return { ...out, t: +out.t.toFixed(1), pHp: Math.round(p.hp), lost: Math.round(hp0 - p.hp), foeHp: Math.round(f.hp), foeDead: f.dead, pDead: p.dead, flasks: p.flasks };
 };
 

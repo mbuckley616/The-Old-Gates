@@ -1,6 +1,7 @@
-# The orchestra in the battle music
+# The orchestra in the battle music, and in the Deepwood's
 
-The thirty-eight notes in this folder are cut from the **VSCO 2 Community Edition** (Versilian Studios Chamber
+The fifty-three notes in this folder (thirty-eight for the battle music, Session 3450, and fifteen woodwind notes for
+the Deepwood's music, Session 3494) are cut from the **VSCO 2 Community Edition** (Versilian Studios Chamber
 Orchestra 2: Community Edition), recorded by **Sam Gossner** and **Simon Dalzell**, with sample cutting by Elan
 Hickler, and given to the public domain under the [Creative Commons CC0 1.0 Universal dedication](https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -8,7 +9,8 @@ Hickler, and given to the public domain under the [Creative Commons CC0 1.0 Univ
 - CC0 asks for no credit. It is given here because the players earned it.
 
 What is kept, and how it was made from the library's files (`tools/orchestra.py` is the script, and makes it again):
-the first seconds of each note, brought to one level, as mono mp3 at 32 kHz, 562 KB in all.
+the first seconds of each note, brought to one level, as mono mp3 at 32 kHz: 562 KB for the thirty-eight, and 256 KB
+for the fifteen woodwind notes (`python3 tools/orchestra.py <folder> sounds/orchestra winds` makes those alone).
 
 | files | what | from the library's |
 |---|---|---|
@@ -21,8 +23,16 @@ the first seconds of each note, brought to one level, as mono mp3 at 32 kHz, 562
 | `tp41`, `tp47`, `tp50` | three kettledrums, struck | Percussion/Timpani |
 | `bd` | a bass drum | Percussion/BDrumNewhit |
 | `roll` | a kettledrum roll | Percussion/Timpani/Rolls |
+| `fl60`, `fl69`, `fl76`, `fl84` | a flute, one player, held | Woodwinds/Flute/susvib, soft |
+| `cl50`, `cl58`, `cl65`, `cl74` | a clarinet, held | Woodwinds/Clarinet/susLong, soft |
+| `bn41`, `bn48`, `bn55`, `bn63` | a bassoon, held | Woodwinds/Bassoon/sus, soft |
+| `ob65`, `ob70`, `ob77` | an oboe, held | Woodwinds/Oboe/Vib, soft |
 
 The number in a name is the note's MIDI number as measured (the library's own names run an octave under it). The game
 plays the notes between them by playing the nearest one a little faster or slower (`src/core/orchestra.js`), asks for
 the files the first time a fight wants music and never when it loads, and plays instruments made in code until they
 have come. The music they play was written for this game (`src/core/battle-scores.js`, Session 3450).
+
+The woodwinds are a set of their own: the game asks for them, and for the strings beside them, the first time the
+Deepwood's music is wanted (`src/core/wood.js`), and a fight alone never fetches them. That music was written for this
+game too (`src/core/wood-scores.js`, Session 3494).

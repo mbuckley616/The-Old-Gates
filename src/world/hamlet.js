@@ -85,6 +85,7 @@ export function boat(M, o, R) {
   /* the yard, slung a little aslant, and on it the sail furled; or, set, the sail hangs from it */
   /* the yard across the boat, slung aslant as a lug's is, the sail furled along it; a stay to the stem and two to the sides */
   const yl = o.len * 0.28, yy = mh * 0.9, sx = Math.sin(0.12), br = brace(mz);
+  if (o.norig) return { yard: yy, mast: mz, yl };   /* a bare mast: no yard, no stays (the big boat on Redmouth's shore: world/redmouth.js) */
   M.ink(WOODD, SURF.wood); line(M, br([-yl, yy - yl * sx, mz - 0.1]), br([yl, yy + yl * sx, mz - 0.1]), 0.045);
   if (!o.bare) { M.ink(SAIL, SURF.cloth, 0.06); line(M, br([-yl * 0.85, yy - yl * 0.85 * sx - 0.1, mz - 0.1]), br([yl * 0.85, yy + yl * 0.85 * sx - 0.1, mz - 0.1]), 0.075); }
   M.ink(ROPE, 0, 0.05); line(M, [0, mh, mz], [0, sheer(-1) + 0.2, -L], 0.012);
@@ -96,7 +97,7 @@ export function boat(M, o, R) {
   return { yard: yy, mast: mz, yl };
 }
 /* the sail set, as its own mesh, so a boat at anchor can lie with it furled (`Boats`) */
-function sail(M, o, at) {
+export function sail(M, o, at) {
   const { yard: yy, mast: mz, yl } = at, sx = Math.sin(0.12), lo = sheer(0) + 0.45, belly = -0.6, z0 = mz - 0.16;   /* bellied forward: the wind is behind it */
   const top = [[-yl * 0.95, yy - yl * 0.95 * sx, z0], [yl * 0.95, yy + yl * 0.95 * sx, z0]], bot = [[-yl * 0.85, lo, z0 + 0.5], [yl * 0.9, lo + 0.1, z0 + 0.5]];
   const mid = (p, q, b) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + b];
