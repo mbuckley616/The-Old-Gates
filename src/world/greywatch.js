@@ -48,8 +48,8 @@ const APPROACH = [...greyAt(12, 44), 30];
 const TOWER = { u: 0, w: -9, half: 4.5, wall: 1.2, floors: [5, 10, 15, 20] };
 /* where the jump-ins stand, and what each looks at */
 export const GREY_AT = {
-  path: (() => { const [x, z] = [-262, -293.2], [tx, tz] = greyAt(0, 21); return [x, z, Math.atan2(-(tx - x), -(tz - z))]; })(),
-  yard: [...greyAt(0, 16.2), yawTo(0, -1)],
+  path: (() => { const [x, z] = [-262, -293.2], [tx, tz] = greyAt(-3, 6); return [x, z, Math.atan2(-(tx - x), -(tz - z))]; })(),
+  yard: [...greyAt(0, 17.9), yawTo(0, -1)],
   top: [...greyAt(TOWER.u - 1.9, TOWER.w - 0.4), yawTo(0.75, 1)], topY: Y + TOWER.floors[3],
   road: (() => { const [x, z] = [-176, -331], [tx, tz] = [GREY.x, GREY.z]; return [x, z, Math.atan2(-(tx - x), -(tz - z))]; })(),
 };
@@ -70,17 +70,18 @@ export function greyClear(x, z) {
 }
 
 /* Its outlaws: ids of place and index. Two on the path below the gate, two archers on the wall either side of the
-   gatehouse (`stay`: each keeps the post), and seven in the yard: their chief by the fire, four blades (one behind a
-   shield) and two archers, one by the tower's door and one on the gatehouse's inner side. [u, w, kind, looks at, more] */
+   gatehouse (`stay`: each keeps the post, and looks out over the path, not into the yard), and six in the yard: their
+   chief by the fire, three blades (one behind a shield) and two archers, one by the tower's door and one on the gatehouse's inner side. [u, w, kind, looks at, more] */
 const WHO = [
   [1.6, 33.5, 'bandit', [1, 60]], [-2.2, 36.5, 'archer', [-2, 60]],
   [7.4, 18.6, 'archer', [9, 60], { y: Y + GREY.wall, stay: true }], [-7.4, 18.6, 'archer', [-9, 60], { y: Y + GREY.wall, stay: true }],
   [1.2, 3.6, 'chief', [0, 20], { weapon: 'sword' }],
-  [-3.6, 7.8, 'bandit', [0, 20]], [5.2, 8.4, 'bandit', [0, 20], { shield: true, weapon: 'sword' }],
+  [5.2, 8.4, 'bandit', [0, 20], { shield: true, weapon: 'sword' }],
   [-8.2, 0.6, 'bandit', [0, 6]], [8.6, -2.6, 'bandit', [3, 5]],
   [-2.4, -2.6, 'archer', [0, 20], { stay: true }], [10.6, 5.2, 'archer', [0, 20]],
 ];
 export const FOES = WHO.map(([u, w, kind, to, more], i) => { const [x, z] = greyAt(u, w); return { id: 'greywatch:' + i, kind, x, z, yaw: yawTo(to[0] - u, to[1] - w), ...(more || {}) }; });
+GREY_AT.ids = FOES.map((f) => f.id); GREY_AT.outside = [FOES[0].id, FOES[1].id];
 /* the chief is of the kind the vale's Toll-keeper is, and is nobody: he is shown by what he is (a plain draft) */
 G.on('foes', () => { for (const f of G.foes) if (f.type === 'chief' && String(f.id).startsWith('greywatch:')) f.name = 'Outlaw Chief'; });
 
@@ -121,11 +122,22 @@ function build(g, zone) {
     for (let k = 0; k < n; k++) {
       const h = tops[k], x = -L + hl * (2 * k + 1), [u, w, a] = segAt(i, x, 0);
       stone(u, w, hl + 0.01, T / 2, -1.6, h, a);
-      if (h === H) { const [pu, pw] = segAt(i, x, T / 2 - 0.24); stone(pu, pw, hl + 0.01, 0.24, h, h + (i % 5 === 2 && k === 2 ? 0.55 : 1.05), a, { foot: 1 }); }   /* the parapet, a piece of it down */
+      /* the parapet: a kerb half a metre high, which an archer sees over and no foot crosses, and a merlon standing on it
+         between each two pieces. None stands by the two posts either side of the gate, where it would hide the path */
+      if (h === H) { const [pu, pw] = segAt(i, x, T / 2 - 0.24); stone(pu, pw, hl + 0.01, 0.24, h, h + 0.5, a, { foot: 1 });
+        if (k < n - 1 && tops[k + 1] === H && i !== 1 && i !== 15) { const [mu, mw] = segAt(i, x + hl, T / 2 - 0.24); stone(mu, mw, 0.5, 0.24, h + 0.5, h + (i % 5 === 2 && k === 1 ? 0.8 : 1.3), a, { foot: 1 }); } }
       else if (R() < 0.7) { const [bu, bw] = segAt(i, x + R.range(-0.4, 0.4), R.range(-0.4, 0.4)); M.ink(R.pick(GREYS), SURF.block, 0.14).box(bu, h + 0.14, bw, 0.34, 0.15, 0.26, a + R() * 2, 0.8); }   /* a loose block left on a broken top */
     }
     /* a buttress against the outer face of a whole length */
     if (tops.every((h) => h >= 4.3) && i % 2 === 0) { const [bu, bw, a] = segAt(i, 0, T / 2 + 0.45); stone(bu, bw, 0.7, 0.45, -2, 3.4, a, { hex: 0x6d6e66 }); const [cu, cw] = segAt(i, 0, T / 2 + 0.25); stone(cu, cw, 0.6, 0.25, 3.4, 4.3, a, { hex: 0x76776e }); }
+  }
+  /* the two posts either side of the gate, boarded in by those who keep them now: planks knee high along the walk's
+     inner edge and across it at each end. An archer sees over them and stays behind them; anyone else steps over */
+  for (const i of [1, 15]) {
+    const zi = -T / 2 + 0.07, zo = T / 2 - 0.5, xe = L - 0.35;
+    const board = (x, z, hx, hz) => { const [u, w, a] = segAt(i, x, z); M.ink(R.pick(PLANKS), SURF.wood, 0.12).box(u, H + 0.27, w, hx, 0.27, hz, a); zb(u, w, hx, hz, a, H, H + 0.54); };
+    board(0, zi, xe, 0.05); board(-xe, (zi + zo) / 2, 0.05, (zo - zi) / 2); board(xe, (zi + zo) / 2, 0.05, (zo - zi) / 2);
+    for (const x of [-xe, -xe / 3, xe / 3, xe]) { const [u, w, a] = segAt(i, x, zi); M.ink(BEAM, SURF.wood, 0.1).box(u, H + 0.34, w, 0.06, 0.34, 0.07, a); }
   }
   /* what came off the wall, lying outside it and in: most at the slumped corner, where it is the step up */
   { const [u, w] = segAt(9, 0.6, 2.2); rubble(u, w, 2.6, 16, 0.62); const [u2, w2] = segAt(9, -0.5, -2.0); rubble(u2, w2, 2.0, 9, 0.45); }
@@ -155,7 +167,7 @@ function build(g, zone) {
     /* the arch's ring, proud of the face on both sides, and its keystone */
     for (const f of [w0 - 0.07, w1 + 0.07]) { for (let k = 0; k < 9; k++) { const a = Math.PI * (k + 0.5) / 9, u = Math.cos(a) * (half + 0.2), y = 2.5 + Math.sin(a) * 1.8; M.ink(k === 4 ? 0x8d8e84 : 0x64655e, SURF.block, 0.1).box(u, y, f, 0.3, k === 4 ? 0.36 : 0.24, 0.07, 0, 1); }
       for (const s of [-1, 1]) M.ink(0x64655e, SURF.block, 0.1).box(s * (half + 0.2), 1.25, f, 0.24, 1.25, 0.07, 0, 0.8); }
-    stone(0, w1 - 0.24, half + 2.1, 0.24, HG, HG + 1.0, 0, { foot: 1 });   // the parapet over the gate
+    stone(0, w1 - 0.24, half + 2.1, 0.24, HG, HG + 0.5, 0, { foot: 1 }); for (const u of [-1.9, 0, 1.9]) stone(u, w1 - 0.24, 0.5, 0.24, HG + 0.5, HG + 1.3, 0, { foot: 1 });   // the parapet over the gate, and its merlons
     stone(-(half + 2.4), w1 - 0.8, 0.8, 0.8, HG, HG + 2.3, 0, { high: true }); stone(half + 2.4, w1 - 0.8, 0.8, 0.8, HG, HG + 1.2, 0, { high: true });
     M.ink(R.pick(GREYS), SURF.block, 0.14).box(half + 2.2, HG + 1.36, w1 - 0.9, 0.36, 0.16, 0.3, 0.6, 0.8);
     /* an iron bracket where a gate hung, and the gate's own timber lying in the passage's mouth, out of the way */
@@ -246,7 +258,7 @@ function build(g, zone) {
     /* a pot on an iron tripod over it */
     M.ink(0x2c2a27, SURF.plain, 0.05); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.4; M.box(u + Math.cos(a) * 0.42, 0.62, w + Math.sin(a) * 0.42, 0.025, 0.64, 0.025, 0, 1); }
     M.drum(u, 0.62, w, 0.2, 0.26, 0.3, 8, false);
-    const [x, z] = greyAt(u, w); out.fires.push({ x, y: Y + 0.25, z, r }); out.smokes.push({ x, y: Y + 1.2, z, k: 1 }); zc(u, w, 0.72, -1, 1.25);
+    const [x, z] = greyAt(u, w); out.fires.push({ x, y: Y + 0.25, z, r }); out.smokes.push({ x, y: Y + 1.2, z, k: 2.2 });   /* a cook fire fed all day: its smoke stands over the trees, and is what is seen of the fort from the road */ zc(u, w, 0.72, -1, 1.25);
   };
   const cask = (u, w, s = 1) => { M.ink(0x6b4f33, SURF.wood, 0.1).drum(u, 0, w, 0.3 * s, 0.32 * s, 0.85 * s, 9, true); M.ink(0x2c2a27, SURF.plain, 0.05).drum(u, 0.18 * s, w, 0.325 * s, 0.325 * s, 0.04, 9, false).drum(u, 0.62 * s, w, 0.33 * s, 0.33 * s, 0.04, 9, false); zc(u, w, 0.33 * s, -1, 0.85 * s); zf(u, w, 0.23 * s, 0.23 * s, 0, 0.85 * s); };
   const crate = (u, w, s, yaw, y = 0) => { wood(u, y + s, w, s, s, s, yaw, 0x6b4f33); wood(u, y + s * 2 + 0.015, w, s * 1.03, 0.02, s * 1.03, yaw, BEAM); zb(u, w, s, s, yaw, y - (y ? 0 : 1), y + s * 2 + 0.035); zf(u, w, s, s, yaw, y + s * 2 + 0.035); };
