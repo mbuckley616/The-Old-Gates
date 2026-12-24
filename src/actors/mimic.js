@@ -22,6 +22,8 @@
 //     the air when it lands). It sits squashed where it fell.
 //   - the SPIT: it rears and swells, and throws up what it has swallowed, three lumps in a fan. Step aside or guard.
 //   - the SNAP, close in: a quick bite a stride long. Step back out of it, guard it or turn it.
+//   - the BURST, for one who stands on it and only swings (Session 3491): it snaps shut, swells and shakes, and
+//     bursts open in a ring. Back off when it clamps shut; caught, you are thrown down and bitten once as you lie.
 // Under half its health four long arms come out of its sides, it stands up on them, and it is fast: it runs where it
 // hopped, it waits half as long between blows, the slam comes twice and the tongue is followed by the snap.
 // Dead, it gives up what it had swallowed as a chest does, and better than an honest one (game/loot.js's rule, at a
@@ -47,6 +49,16 @@ import { lairSolid } from '../game/mimics.js';   /* the one solid a place in the
 import { Input } from '../core/input.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { clamp, damp, dampAngle, smooth, sat, rng } from '../core/util.js';
+import { hurt as takenHurt } from './taken.js';
+import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
+
+/* PARKED ON (Session 3491; actors/clearing.js has the rule and Michael's words): a player is parked on the mimic while
+   they stand within `within` metres of its box and have landed a blow on it by hand in the last `swung` seconds.
+   `secs` of that, counted on the game's clock and run off at `cools` a second when it stops, and its next choice of a
+   blow is the one that clears them off it (`BURST`, below), not again within `again` seconds. And so that it is
+   learned before it is needed, it comes unasked on a seeded roll of `chance` when it chooses a blow close in, no
+   sooner than `rare` seconds after the last. First guesses */
+export const PARKED = { within: 2.0, swung: 1.6, secs: 2.0, cools: 0.5, again: 7, rare: 14, chance: 0.12 };
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const ASLEEP = 'gate:asleep';   /* the zone of one that is still a chest: no zone at all, so nothing finds it */
@@ -80,7 +92,41 @@ const HOLD = { name: 'mm_hold', pose: 'hold', dur: 2.75, noHit: true };
 const CHEW = { dmg: 0.42, post: 0, unblockable: true, parry: false, stop: 0.03 };
 const QUAKE = { dmg: 1.4, post: 1.6, big: true, ground: true, unblockable: true, parry: false, stop: 0.1 };
 const LUMP = { dmg: 0.7, post: 0.8, shot: true, stop: 0.04, speed: 12, fall: 10, lead: 0.4, fan: 0.22 };
-export const MOVES = { GRAB, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD };
+/* The blow that clears one off it (Session 3491; `PARKED`, at the head of this file). It snaps shut on itself: the lid
+   down hard, the tongue in, the box swelling and shaking with a creak, and a ring on the floor that says how far it
+   will reach, for `hit[0]` seconds. Then it bursts open, the lid flung right back and everything loose in it thrown
+   outward in a ring: everyone within `r` metres is struck (`dmg`) and thrown down (`FLUNG`). One it has thrown down
+   it goes after, and bites once as they lie (`BITTEN`). The answer is to back off when it clamps shut: shut, it turns
+   blows as it does whenever its lid is down, and burst open on nobody it gapes for `gape` seconds with nothing
+   turned, the opening. A roll through the moment is out of it too; a raised guard takes half (`guard`) and is broken,
+   its bearer staggered for `reel` seconds. It cannot be turned. First guesses, every number */
+const BURST_HALF = { name: 'mm_burst', dmg: 0.75, post: 0, big: true, unblockable: true, parry: false, stop: 0.1 };
+const BURST = { name: 'mm_burst', pose: 'burst', noHit: true, dur: 2.6, hit: [1.0, 1.05], tell: 1.0, r: 2.7, dmg: 1.8, post: 0, big: true, heavy: true, armor: true, unblockable: true, parry: false, stop: 0.12, guard: BURST_HALF, reel: 1.0, gape: 1.6, chase: 9, bite: 1.5 };
+const BITTEN = { name: 'mm_bite', dmg: 1.0, post: 0, big: true, unblockable: true, parry: false, stop: 0.08 };
+/* thrown down by it: longer on the ground and slower up than the dungeon boss's throw leaves you (0.2 s and 0.9 s) */
+export const FLUNG = { fling: 4.6, up: 4.4, lie: 1.15, rise: 1.2 };
+function burst(f, a, df, tg, dt) {
+  const m = f.mm; f.vel.x = damp(f.vel.x, 0, 14, dt); f.vel.z = damp(f.vel.z, 0, 14, dt); a.chasing = false;
+  if (!a.shut) { a.shut = true; say('mimic_snap', f.pos, 1); say('mimic_creak', f.pos, 1); G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, df.r, 0xff5030, df.hit[0] / a.rate + 0.1); }
+  if (a.t < df.hit[0]) { if (tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt); return; }
+  if (!a.did) {
+    a.did = true; say('mimic_shriek', f.pos, 1); say('boss_slam', f.pos, 0.7); G.cam?.shake(0.55); G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, df.r, 0xffa050, 0.45);
+    for (let i = 0; i < 10; i++) { const th = i / 10 * Math.PI * 2; G.fx?.spark(_a.set(f.pos.x + Math.cos(th) * 1.1, f.pos.y + 0.7, f.pos.z + Math.sin(th) * 1.1), 'dust', 5, Math.cos(th), Math.sin(th)); }
+    clearBlow(f, a, f.pos.x, f.pos.z, df.r, df, FLUNG); a.who = a.caught[0] || null;
+    /* burst open on nobody: it gapes, and the move is over */
+    if (!a.who) { m.reelT = G.t + df.gape; a.t = Math.max(a.t, df.dur - 0.05); }
+    return;
+  }
+  /* after one it threw down: to them, and one bite as they lie */
+  const o = a.who, dn = o && o.down;
+  if (!o || a.bit || !dn || dn.by !== f || o.dead || o.dying || dn.phase === 'rising') { if (a.t < df.dur - 0.35) a.t = df.dur - 0.35; return; }
+  const dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, far = Math.hypot(dx, dz) || 1;
+  f.yaw = dampAngle(f.yaw, Math.atan2(-dx, -dz), 14, dt);
+  if (far > df.bite) { const sp = Math.min(df.chase, (far - df.bite * 0.6) / 0.12); f.vel.x = dx / far * sp; f.vel.z = dz / far * sp; a.chasing = true; }
+  else if (dn.phase === 'lying' && G.t - dn.t0 >= 0.2) { a.bit = true; say('mimic_snap', o.pos, 1); takenHurt(o, f, BITTEN); o.anim?.flinch?.(dx / far, dz / far, 1.5); G.cam?.shake(0.4); a.t = Math.max(a.t, df.dur - 0.5); }
+  if (a.t > df.dur - 0.4 && !a.bit) a.t = df.dur - 0.4;   /* it has them down: the move waits on the bite, or on their getting up */
+}
+export const MOVES = { GRAB, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD, BURST, PARKED, FLUNG };
 
 // ---- the cellar, for the jump-in alone
 /* where it lies in the gate's zone (the nave is x -13 to 13): half its width and its length, where the vault springs
@@ -89,7 +135,7 @@ export const MOVES = { GRAB, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD 
 export const CELLAR = { x: 64, z: -80, w: 5.5, l: 7, spring: 2.5, crown: 4.5, start: [0, 4.6], slots: [[-3, -6.1], [0, -6.3], [3, -6.1]], off: [0.05, 0.1, 0.1] };
 export const MIMIC_AT = [CELLAR.x + CELLAR.start[0], CELLAR.z + CELLAR.start[1], 0];
 /* what the two honest chests hold, written by hand as a set piece's is: a bound chest's worth, no more */
-const HONEST = [{ gold: 44, loot: [['draught', 1], ['bread', 1]] }, { gold: 41, loot: [['tonic', 1], ['lockpick', 1]] }];
+const HONEST = [{ gold: 44, loot: [['draught', 1], ['bread', 1]] }, { gold: 41, loot: [['yarrow', 1], ['lockpick', 1]] }];
 /* what the mimic had swallowed: the chest rule's own tables (game/loot.js) at the tier and the reach of a chest behind
    a fight in the hardest country, rolled here off its own id, so nothing is added to what the world's chests share */
 const HOARD = { tier: 3, reach: 2 };
@@ -261,6 +307,12 @@ export class MimicAnim {
       const w = smooth(0, d.up * 0.85, t), air = t >= d.up && t < d.land, u = sat((t - d.up) / (d.land - d.up)), dn = smooth(d.land, d.land + 0.07, t), rec = smooth(d.land + 0.3, d.dur, t);
       sq = 1 - 0.3 * w * (t < d.up ? 1 : 0) + (air ? 0.16 : 0) - 0.4 * dn * (1 - rec); y = air ? d.high / SIZE * 4 * u * (1 - u) : 0; lid = air ? 1.0 + 0.3 * Math.sin(this.t * 22) : 0.45 + 0.3 * rec; tilt = air ? 0.3 - 0.6 * u : 0; tk = 0.08; k = 22; lidK = 30;
     } else if (pose === 'spit') { const w = smooth(0, d.at - 0.1, t), go = smooth(d.at - 0.05, d.at + 0.03, t), rec = smooth(d.at + 0.2, d.dur, t); lid = 0.72 - 0.52 * w * (1 - go) + 0.5 * go * (1 - rec); tilt = 0.38 * w * (1 - go) - 0.16 * go * (1 - rec); sq = 1 + 0.15 * w * (1 - go) - 0.08 * go * (1 - rec); tk = 0.05; lidK = 35; k = 16; }
+    else if (pose === 'burst') {
+      /* shut hard and swelling, shaking; then the lid flung right back and the tongue thrown out; then after one it threw down, in bounds */
+      const h0 = d.hit[0], w = smooth(0, 0.1, t), sw = smooth(0.12, h0, t), go = smooth(h0 - 0.03, h0 + 0.05, t), rec = smooth(h0 + 0.5, h0 + 0.9, t);
+      lid = 0.04 * (1 - go) + 2.0 * go * (1 - rec) + (A.bit ? 0.1 : 0.9) * rec; sq = 1 - 0.12 * w * (1 - sw) + 0.24 * sw * (1 - go) - 0.12 * go * (1 - rec); shake = (0.6 + 1.6 * sw) * w * (1 - go); tilt = -0.06 * w * (1 - go) + 0.25 * go * (1 - rec);
+      tk = 0.05 + 0.85 * go * (1 - rec); tc = 0.3 * go * (1 - rec); ty = 0; y = A.chasing ? 0.4 * Math.abs(Math.sin(this.t * 10)) : 0; lidK = 55; k = 24; tkK = go > 0 ? 40 : 9;
+    }
     else if (pose === 'sprout') { const u = t / d.dur; shake = 1 - u; lid = 1.25 + 0.4 * Math.sin(this.t * 24) * (1 - u); sq = 1 + 0.07 * Math.sin(this.t * 31) * (1 - u); tk = 0.2 + 0.5 * Math.sin(Math.PI * u); tc = 0.1; }
     else if (G.t < m.stuckT) { lid = 0.34 + 0.06 * Math.sin(this.t * 31); tilt = -0.2; tk = 0.05; shake = 0.35; lidK = 40; }
     else if (G.t < m.reelT) { lid = 1.35; tilt = 0.22; roll = 0.12 * Math.sin(this.t * 7); tk = 0.5; tc = -0.12; ty = 0.6 * Math.sin(this.t * 5); }
@@ -437,11 +489,14 @@ function mind(f, dt, tg, d) {
   }
   /* under half: the arms, once, when nothing else is in hand */
   if (!m.p2 && f.hp < f.hpMax * MM.half && !f.act) { m.p2 = true; f.rate = MM.rate; f.height = 1.9; start(f, SPROUT); say('mimic_shriek', f.pos, 1); G.cam?.shake(0.4); return true; }
+  parking(f, tg, d, dt, PARKED);
   if (f.act) { acting(f, dt, tg, d); return true; }
   const want = f.yawTo(tg), near = d - tg.radius, open = G.t < m.reelT || G.t < m.stuckT;
   if (open) { f.vel.x = damp(f.vel.x, 0, 9, dt); f.vel.z = damp(f.vel.z, 0, 9, dt); m.hopU = -1; return true; }
   f.yaw = dampAngle(f.yaw, want, f.turn * (m.p2 ? 1.5 : 1), dt);
-  if (f.cool <= 0 && f.aiT > 0.3) {
+  if (f.cool <= 0 && f.aiT > 0.3 && !tg.down) {   /* one it has thrown down is not struck at again until they are up */
+    /* one who has stood on it and kept swinging is cleared off it; and now and then it is shown unasked (PARKED) */
+    if (!m.chain && near < 2.6 && m.last !== BURST && clearingDue(f, PARKED)) { cleared(f); m.hopU = -1; start(f, BURST); return true; }
     const R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day), can = [];
     if (m.chain) can.push(m.chain);
     else if (near < 2.3) { can.push(SNAP, SNAP); if (G.t >= m.crushT) can.push(CRUSH); if (m.last === SNAP) can.push(SLAM); }
@@ -470,7 +525,8 @@ function mind(f, dt, tg, d) {
 }
 function acting(f, dt, tg, d) {
   const m = f.mm, a = f.act, df = a.def, pose = df.pose, want = f.yawTo(tg);
-  if (df.hit) {
+  if (pose === 'burst') burst(f, a, df, tg, dt);
+  else if (df.hit) {
     /* as any foe's blow is aimed (actors/foes.js): it follows its mark until just before, and a heavy one creeps */
     const t0 = df.lunge ? Math.min(df.lunge[0], df.hit[0]) : df.hit[0];
     if (a.t < t0 - 0.1) f.yaw = dampAngle(f.yaw, want, f.turn * (a.t < t0 - 0.32 ? 1.6 : 0.5), dt);
@@ -490,7 +546,7 @@ function acting(f, dt, tg, d) {
     }
   } else if (pose === 'spit') { if (a.t < df.at - 0.1) f.yaw = dampAngle(f.yaw, want, f.turn * 1.5, dt); f.vel.x = damp(f.vel.x, 0, 12, dt); f.vel.z = damp(f.vel.z, 0, 12, dt); if (!a.did && a.t >= df.at) { a.did = true; spitOut(f, tg); } }
   else { f.vel.x = damp(f.vel.x, 0, 12, dt); f.vel.z = damp(f.vel.z, 0, 12, dt); }
-  const moved = df.noHit && pose === 'crush' && a.t >= df.up && a.t < df.land, vx = f.vel.x, vz = f.vel.z;
+  const moved = df.noHit && ((pose === 'crush' && a.t >= df.up && a.t < df.land) || !!a.chasing), vx = f.vel.x, vz = f.vel.z;
   const alive = f.runMove(dt); if (moved) { f.vel.x = vx; f.vel.z = vz; }
   if (!alive) {
     const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day), q = m.p2 ? MM.quick : 1;
@@ -500,6 +556,7 @@ function acting(f, dt, tg, d) {
     else if (df === LASH && m.p2 && d - tg.radius < 2.6) { m.chain = SNAP; f.cool = 0.12; }
     else if (df === ROUSE || df === SPROUT) f.cool = 0.25;
     else if (df === GRAB) f.cool = 0.6;
+    else if (df === BURST) f.cool = a.bit ? 0.9 : 0.35;
   }
 }
 MIMIC.think = mind;

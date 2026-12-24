@@ -19,9 +19,9 @@ export const LOOT = {
   lo: [8, 10], hi: [14, 16], box: 0.75,
   /* supplies: one, and one more for each two grades, and one more half the time; each drawn from the tier's list by weight */
   supplies: {
-    1: [['draught', 4], ['tonic', 3], ['bread', 3], ['arrows', 2]],
-    2: [['draught', 4], ['tonic', 3], ['ember', 3], ['arrows', 2]],
-    3: [['draught', 4], ['tonic', 2], ['ember', 5], ['arrows', 2]],
+    1: [['draught', 4], ['yarrow', 3], ['bread', 3], ['arrows', 2]],
+    2: [['draught', 4], ['yarrow', 3], ['ember', 3], ['arrows', 2]],
+    3: [['draught', 4], ['yarrow', 2], ['ember', 5], ['arrows', 2]],
   },
   /* gear: how likely a piece is, by reach (never by a road, always up a climb or behind a fight); and which, by tier, by weight. Tier 1 is hide, limewood and the lesser
      weapons; tier 2 is iron; tier 3 is steel and the Crown's. One that only a power reaches (reach 3) holds a piece
