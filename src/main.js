@@ -10,6 +10,7 @@ import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
+import { CaveDark } from './world/cavedark.js';   /* the eyes of what stands in a dark cave (Session 3488) */
 import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
@@ -192,7 +193,7 @@ async function boot() {
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, G.zone === 'vale' && !!roomAt(camera.position.x, camera.position.z));
-    Gloom.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
+    Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
