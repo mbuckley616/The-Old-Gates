@@ -128,6 +128,9 @@ export function buildBridge(M, zone, road, deargAt) {
     for (const sz of [-1, 1]) Q([a, D, sz * hw], [d, D, sz * hw], [d, ud, sz * hw], [a, ua, sz * hw], [0, 0, sz], 1, 1, ka, ka);
     // what is seen from under: the arch's barrel
     if (arch) { M.ink(C.under, SURF.slab, 0.06); Q([a, ua, zo], [a, ua, -zo], [d, ud, -zo], [d, ud, zo], [0, -1, 0], 0.8, 0.8, 0.8, 0.8); }
+    /* the stone over each arch is solid, from the barrel up to the deck, cut as the faces are (Session 3520: only the
+       piers were, and one who glided in under the deck at an arch's haunch went a metre or two into the stone) */
+    if (arch && Math.max(ua, ud) < D - 0.35) zone.box(...b.at((a + d) / 2, 0), (d - a) / 2, hw + 0.1, b.yaw, lv + Math.max(ua, ud), lv + D - 0.2);
   }
   // each arch's jambs, from where it springs down into the bed
   M.ink(C.pier, SURF.slab, 0.05);
