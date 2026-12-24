@@ -11,12 +11,13 @@ import { G, say } from '../game/ctx.js';
 import { ITEMS, count, skill, S } from '../game/state.js';
 import { BREWS, ORDER, brewNow, cannotBrew, costLine, held, slots, nextSlot, healK, HEAL, drinkLine } from '../game/brew.js';
 
-export function potionsLeaf(h) {
+export function potionsLeaf(h, close) {
   const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
   const el = h('div', 'pn-view pn-potions'), page = h('div', 'pn-page pn-potpage'), list = h('div', 'pn-potlist'), room = h('p', 'pn-potroom'), holds = h('p', 'pn-potholds'), uses = h('p', 'pn-potuses'), tell = h('p', 'pn-tell pn-pottell'), foot = h('p', 'pn-foot');
-  const go = h('button', 'pn-btn pn-potgo', 'Confirm'), acts = h('div', 'pn-potacts');
+  const go = h('button', 'pn-btn pn-potgo', 'Confirm (C)'), out = h('button', 'pn-btn pn-potout', 'Back (Esc)'), acts = h('div', 'pn-potacts');
+  go.type = out.type = 'button';
   const ids = ORDER, CONFIRM = ids.length; let at = 0, ticks = [], done = '';
-  add(el, add(page, h('div', 'pn-h', 'Modify potions'), h('div', 'pn-meta', 'What every drink of your flask does besides heal'), h('div', 'pn-rule'), room, list, h('div', 'pn-rule'), holds, uses, add(acts, go), tell, foot));
+  add(el, add(page, h('div', 'pn-h', 'Modify potions'), h('div', 'pn-meta', 'What every drink of your flask does besides heal'), h('div', 'pn-rule'), room, list, h('div', 'pn-rule'), holds, uses, add(acts, out, go), tell, foot));
   const same = () => ticks.join() === held().join();
   const why = () => (same() ? 'Nothing to change: this is what your flask holds.' : cannotBrew(ticks));
   const refuse = (w) => { tell.textContent = w; tell.classList.add('is-why'); say('deny'); };
@@ -34,6 +35,9 @@ export function potionsLeaf(h) {
     done = 'Done. Your flask now gives: ' + drinkLine(held(), G.player) + '.'; say('levelup'); draw(); return true;
   }
   go.addEventListener('click', confirm);
+  /* the way out by a click (his note of 24 Dec 2026: "There's no way to click on screen once you've confirmed to exit";
+     Session 3472): Back while something is ticked and not brewed, which it drops; Done otherwise. Both are Esc */
+  out.addEventListener('click', () => { if (close) close(); });
   function draw() {
     const has = held(), n = slots(), nx = nextSlot(), lv = S.c.skills.alchemy ? skill('alchemy') : 0, p = G.player, w = why(), cost = costLine(ticks);
     room.textContent = 'Your flask takes ' + (n === 1 ? 'one effect' : n + ' effects') + '.' + (nx ? ' ' + ['', 'A second', 'A third', 'A fourth'][nx[1] - 1] + ' at Alchemy ' + nx[0] + '; yours is ' + lv + '.' : '');
@@ -49,9 +53,10 @@ export function potionsLeaf(h) {
     holds.classList.toggle('is-done', !!done);
     uses.textContent = same() ? '' : cost ? 'Confirming uses ' + cost + '.' : 'Confirming uses nothing.';
     go.classList.toggle('is-off', !!w); go.classList.toggle('pn-hot', !w); go.classList.toggle('is-sel', at === CONFIRM); go.title = w || '';
-    go.textContent = 'Confirm';
+    go.textContent = 'Confirm (C)';
+    out.textContent = (same() ? 'Done' : 'Back') + ' (' + (G.Input && G.Input.pad ? 'B' : 'Esc') + ')'; out.classList.toggle('pn-hot', same()); out.title = same() ? 'Close this page' : 'Close this page and leave the flask as it was';
     if (w && !tell.textContent && !done && !same()) { tell.textContent = w; tell.classList.add('is-why'); }
-    foot.textContent = 'Enter ticks · C confirms · Esc leaves the flask as it was. Each later rest refills it the same way and uses the same again. Alchemy ' + lv + ' (rises as you brew, drink and pick herbs): a drink heals ' + Math.round((healK() - 1) * 100) + '% more, ' + Math.round(HEAL * 100) + '% at 100.';
+    foot.textContent = 'Enter or a click ticks · C confirms · Esc closes; unconfirmed ticks are dropped. Each later rest refills it the same way and uses the same again. Alchemy ' + lv + ' (rises as you brew, drink and pick herbs): a drink heals ' + Math.round((healK() - 1) * 100) + '% more, ' + Math.round(HEAL * 100) + '% at 100.';
   }
   return {
     el, draw,
@@ -62,6 +67,6 @@ export function potionsLeaf(h) {
       if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && !e.repeat) { if (at === CONFIRM) confirm(); else tick(at); return true; }
       return false;
     },
-    get state() { return { at: at === CONFIRM ? 'confirm' : ids[at], ticks: ticks.slice(), held: held(), slots: slots(), tell: tell.textContent, done, can: !why() }; },
+    get state() { return { out: out.textContent, at: at === CONFIRM ? 'confirm' : ids[at], ticks: ticks.slice(), held: held(), slots: slots(), tell: tell.textContent, done, can: !why() }; },
   };
 }
