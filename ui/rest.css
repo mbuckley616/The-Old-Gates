@@ -29,3 +29,5 @@
 .rested.on{display:flex}
 .rested svg{width:15px;height:15px;fill:#f0dfa0;filter:drop-shadow(0 0 3px rgba(240,200,110,.7)) drop-shadow(0 1px 1px #000)}
 .rested.seat{color:#cfc4a4}.rested.seat svg{fill:#c9bd96;filter:drop-shadow(0 1px 1px #000)}
+/* while the leaf is up the log of what was said sits under it, clear of its foot (the leaf is centred, the log grows upward) */
+body:has(.rm.on) .notes{bottom:38px}
