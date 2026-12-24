@@ -187,6 +187,24 @@ try {
     away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,10,true' /* the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:10' /* the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 
+  /* the map is of the region you are in, and its page turns to the others you have set foot in (Session 3492). Back in
+     the vale after the walk above: the book holds the Deepwood's sheet too; turning to it draws it from the Deepwood's
+     land while the vale is the one loaded, and the vale's land is the same to the bit afterwards; no arrow stands on a
+     sheet you are not on; and where you have been is the character's, in the save */
+  const maps = await page.evaluate(async (LAND) => {
+    const o = { before: eval(LAND), been: G.S.c.been.join() }, q = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
+    /* (a sheet is inked as its region is left, so both are held by now: throw them away, as a save taken up after a reload finds them) */
+    (await import('/src/ui/mapink.js')).forget();
+    G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
+    key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
+    o.after = eval(LAND); key('ArrowDown'); o.back = q('.pn-mapsp .pn-h').textContent + ',' + q('.pn-you').hidden;
+    G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem('og2.save.c')).been.join(); o.errs = G.errs.length;
+    return o;
+  }, LAND);
+  t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
+    maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,1' && maps.turned === 'The Deepwood Road,true,2,vale' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
+
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
      and for each choice that was still owed. Level 6 with one choice owed: two of Health, one of Stamina, one of

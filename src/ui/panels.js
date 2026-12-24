@@ -5,10 +5,13 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { handOf } from '../game/moves.js';
-import { SIZE, heightAt, forestAt, maskAt, RIVER, ROADS, PLACES } from '../world/land.js';
+import { SIZE, PLACES } from '../world/land.js';
+import { REGIONS, regionOf } from '../world/regions.js';
+import { mapOf, LETTERED } from '../world/mapmarks.js';
+import { inkOf } from './mapink.js';   /* a region's map, drawn from its definition (Session 3492) */
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
@@ -21,7 +24,7 @@ import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps', 'lock', 'potions'];
-const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
+const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
 
@@ -386,108 +389,13 @@ function journalSpread() {
 }
 
 // ---------------------------------------------------------------- the map
-const hsh = (i, j) => { let n = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-const vnz = (x, y) => {
-  const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1);
-  const s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
-  return a + (b - a) * s + (c - a) * t + (a - b - c + d) * s * t;
-};
-
-// The vale in ink and wash, drawn once: a wash for the ground laid pixel by pixel, then the pen over it.
-function drawVale(cv) {
-  const n = MAPN, k = SIZE / n, g = cv.getContext('2d');
-  const H = new Float32Array(n * n);
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) H[o] = heightAt((i + 0.5) * k - HALF, (j + 0.5) * k - HALF);
-  const fn = 160, fk = SIZE / fn, fc = n / fn, F = new Float32Array(fn * fn);
-  for (let j = 0, o = 0; j < fn; j++) for (let i = 0; i < fn; i++, o++) F[o] = forestAt((i + 0.5) * fk - HALF, (j + 0.5) * fk - HALF);
-  const fAt = (i, j) => {
-    const fx = Math.min(fn - 1.001, Math.max(0, (i + 0.5) / fc - 0.5)), fy = Math.min(fn - 1.001, Math.max(0, (j + 0.5) / fc - 0.5));
-    const a = Math.floor(fx), c = Math.floor(fy), u = fx - a, v = fy - c, q = c * fn + a;
-    return (F[q] * (1 - u) + F[q + 1] * u) * (1 - v) + (F[q + fn] * (1 - u) + F[q + fn + 1] * u) * v;
-  };
-
-  // the wash
-  const img = g.createImageData(n, n), px = img.data;
-  let masks = true;
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) {
-    const hh = H[o], hl = H[i ? o - 1 : o], hr = H[i < n - 1 ? o + 1 : o], hu = H[j ? o - n : o], hd = H[j < n - 1 ? o + n : o];
-    let r, gr, b;
-    if (hh < 0) {
-      const dp = sat(-hh / 9);
-      r = 168 - 48 * dp; gr = 182 - 38 * dp; b = 176 - 22 * dp;
-      if (hl >= 0 || hr >= 0 || hu >= 0 || hd >= 0) { r += (58 - r) * 0.78; gr += (78 - gr) * 0.78; b += (90 - b) * 0.78; }
-      else if (j % 6 === 0 && dp > 0.1 && dp < 0.8 && hsh(i >> 3, j) > 0.42) { r += (70 - r) * 0.2; gr += (92 - gr) * 0.2; b += (106 - b) * 0.2; }
-    } else {
-      const sx = (hr - hl) / (2 * k), sz = (hd - hu) / (2 * k), sl = Math.hypot(sx, sz), lit = (sx + sz) * 0.5, e = sat(hh / 150);
-      let t = (1 - sat(hh / 40)) * 0.16;
-      r = 224; gr = 204; b = 156;
-      r += (198 - r) * t; gr += (190 - gr) * t; b += (132 - b) * t;
-      t = e * 0.8; r += (243 - r) * t; gr += (231 - gr) * t; b += (200 - b) * t;
-      const f = fAt(i, j);
-      if (f > 0.25) { t = sat((f - 0.25) * 1.6) * 0.42; r += (146 - r) * t; gr += (146 - gr) * t; b += (92 - b) * t; }
-      if (masks) {
-        try {
-          const x = (i + 0.5) * k - HALF, z = (j + 0.5) * k - HALF, crop = maskAt(x, z, 2), trod = maskAt(x, z, 1);
-          if (crop > 0.05) { t = crop * 0.75; r += (236 - r) * t; gr += (206 - gr) * t; b += (112 - b) * t; }
-          if (trod > 0.05) { t = trod * 0.3; r += (204 - r) * t; gr += (186 - gr) * t; b += (150 - b) * t; }
-        } catch (err) { masks = false; }
-      }
-      // light falls from the north-west; steep ground is inked darker whichever way it faces
-      t = Math.min(0.5, (lit < 0 ? Math.min(0.36, -lit * 0.9) : 0) + Math.min(0.26, sl * 0.14));
-      r += (92 - r) * t; gr += (60 - gr) * t; b += (28 - b) * t;
-      if (lit > 0) { t = Math.min(0.14, lit * 0.35); r += (250 - r) * t; gr += (240 - gr) * t; b += (214 - b) * t; }
-    }
-    const m = (0.93 + 0.1 * (vnz(i / 64, j / 64) * 0.6 + vnz(i / 19 + 40, j / 19) * 0.4)) * (0.975 + 0.05 * hsh(i, j)), q = o * 4;
-    px[q] = r * m; px[q + 1] = gr * m; px[q + 2] = b * m; px[q + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-
-  const X = (x) => (x + HALF) / k, INK = 'rgba(46,28,12,.9)', PAPER = 'rgba(232,214,170,.9)';
-  const trace = (pts) => { g.beginPath(); for (let i = 0; i < pts.length; i++) { if (i) g.lineTo(X(pts[i].x), X(pts[i].z)); else g.moveTo(X(pts[i].x), X(pts[i].z)); } };
+/* The map is of the region you are in, drawn from that region's definition (ui/mapink.js; Session 3492), and the page
+   turns between the regions you have set foot in (`S.c.been`), the one you are in first. What only the vale's sheet
+   has is here: its houses and the signs of its sites, its names (`LABELS`), and how its page says where you stand.
+   Another region's names and signs are its builders' marks (world/mapmarks.js) */
+function valeInk(g, X, k) {
+  const INK = 'rgba(46,28,12,.9)', PAPER = 'rgba(232,214,170,.9)';
   const site = (name, fn2) => { const p = SITES[name]; if (p) fn2(X(p.x), X(p.z)); };
-  g.lineCap = 'round'; g.lineJoin = 'round';
-
-  // hachures: short strokes running downhill, heavier where the ground is steeper
-  const hach = [[], [], []];
-  for (let j = 4; j < n - 4; j += 5) for (let i = 4; i < n - 4; i += 5) {
-    const x = i + Math.round((hsh(i, j) - 0.5) * 4), y = j + Math.round((hsh(j, i + 7) - 0.5) * 4), o = y * n + x;
-    if (H[o] < 0.3) continue;
-    const sx = (H[o + 1] - H[o - 1]) / (2 * k), sz = (H[o + n] - H[o - n]) / (2 * k), sl = Math.hypot(sx, sz);
-    if (sl < 0.22) continue;
-    const len = Math.min(6.5, 1.5 + sl * 4);
-    hach[sl > 0.9 ? 2 : sl > 0.45 ? 1 : 0].push(x, y, x - sx / sl * len, y - sz / sl * len);
-  }
-  hach.forEach((a, w) => {
-    g.strokeStyle = 'rgba(64,40,16,' + [0.17, 0.3, 0.42][w] + ')'; g.lineWidth = [0.7, 0.8, 0.95][w];
-    g.beginPath(); for (let q = 0; q < a.length; q += 4) { g.moveTo(a[q], a[q + 1]); g.lineTo(a[q + 2], a[q + 3]); } g.stroke();
-  });
-
-  // the woods: a stipple, and here and there the crown of a tree
-  g.fillStyle = 'rgba(62,74,34,.5)';
-  for (let j = 0; j < fn; j++) for (let i = 0; i < fn; i++) {
-    const f = F[j * fn + i];
-    if (f > 0.4 && hsh(i + 91, j + 17) < (f - 0.25) * 1.25) g.fillRect((i + hsh(i, j + 33)) * fc, (j + hsh(i + 5, j)) * fc, 1.3, 1.3);
-  }
-  g.strokeStyle = 'rgba(56,60,28,.6)'; g.lineWidth = 0.8; g.beginPath();
-  for (let j = 1; j < fn; j += 3) for (let i = 1; i < fn; i += 3) {
-    if (F[j * fn + i] < 0.55 || hsh(i, j + 3) < 0.25) continue;
-    const x = (i + hsh(i + 2, j) * 2) * fc, y = (j + hsh(i, j + 9) * 2) * fc;
-    g.moveTo(x - 2.3, y); g.arc(x, y, 2.3, Math.PI, 0); g.moveTo(x, y); g.lineTo(x, y + 2.2);
-  }
-  g.stroke();
-
-  // the river, then the roads over it
-  trace(RIVER); g.strokeStyle = 'rgba(126,150,158,.5)'; g.lineWidth = 3.2; g.stroke();
-  g.strokeStyle = 'rgba(48,70,84,.6)'; g.lineWidth = 0.9; g.stroke();
-  for (const name in ROADS) {
-    const main = name === 'main';
-    trace(ROADS[name]); g.setLineDash([]); g.strokeStyle = 'rgba(234,217,174,.6)'; g.lineWidth = main ? 3.4 : 2.8; g.stroke();
-    g.setLineDash(main ? [6, 3] : [4, 3]); g.strokeStyle = 'rgba(58,34,12,.84)'; g.lineWidth = main ? 1.5 : 1.1; g.stroke();
-  }
-  g.setLineDash([]);
-
-  // what stands on the land
-  g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 1;
   for (const hs of HOUSES) {
     const w = Math.max(2.6, hs.w / k), d = Math.max(2.2, hs.d / k);
     g.save(); g.translate(X(hs.x), X(hs.z)); g.rotate(-(hs.yaw || 0)); g.fillRect(-w / 2, -d / 2, w, d); g.restore();
@@ -501,90 +409,106 @@ function drawVale(cv) {
     g.beginPath(); g.moveTo(x - 4, y + 2.4); g.lineTo(x - 4, y - 2); g.arc(x, y - 2, 4, Math.PI, 0); g.lineTo(x + 4, y + 2.4); g.closePath(); g.fill();
     g.fillStyle = PAPER; g.beginPath(); g.moveTo(x - 1.7, y + 2.4); g.lineTo(x - 1.7, y - 1.6); g.arc(x, y - 1.6, 1.7, Math.PI, 0); g.lineTo(x + 1.7, y + 2.4); g.closePath(); g.fill(); g.fillStyle = INK;
   });
-
-  // the burnt edge and the border
-  const burn = g.createRadialGradient(n / 2, n / 2, n * 0.36, n / 2, n / 2, n * 0.74);
-  burn.addColorStop(0, 'rgba(120,72,24,0)'); burn.addColorStop(1, 'rgba(120,72,24,.34)');
-  g.fillStyle = burn; g.fillRect(0, 0, n, n);
-  g.strokeStyle = 'rgba(46,28,12,.85)'; g.lineWidth = 1.4; g.strokeRect(6.5, 6.5, n - 13, n - 13); g.lineWidth = 0.6; g.strokeRect(10.5, 10.5, n - 21, n - 21);
-
-  // the rose, set on the sea
-  const cx = n - 72, cy = n - 86, R = 34;
-  const point = (ang, len, wid, dark) => {
-    g.save(); g.translate(cx, cy); g.rotate(ang);
-    g.beginPath(); g.moveTo(0, -len); g.lineTo(wid, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = dark; g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(0, -len); g.lineTo(-wid, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = PAPER; g.fill(); g.stroke();
-    g.restore();
-  };
-  g.fillStyle = 'rgba(232,214,170,.42)'; g.beginPath(); g.arc(cx, cy, R * 0.86, 0, 6.2832); g.fill();
-  g.strokeStyle = 'rgba(46,28,12,.75)'; g.lineWidth = 0.7;
-  g.beginPath(); g.arc(cx, cy, R * 0.74, 0, 6.2832); g.stroke(); g.beginPath(); g.arc(cx, cy, R * 0.8, 0, 6.2832); g.stroke();
-  for (let q = 0; q < 4; q++) point(Math.PI / 4 + q * Math.PI / 2, R * 0.54, R * 0.1, 'rgba(90,65,40,.85)');
-  for (let q = 3; q >= 0; q--) point(q * Math.PI / 2, R * (q ? 0.84 : 1.04), R * 0.14, q ? INK : 'rgba(122,31,16,.95)');
-  g.fillStyle = 'rgba(122,31,16,.95)'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.font = "15px 'IM Fell English SC', Georgia, serif"; g.fillText('N', cx, cy - R * 1.14);
-
-  // the scale: 200 paces
-  const bx = 26, by = n - 30, seg = 50 / k;
-  g.fillStyle = 'rgba(232,214,170,.72)'; g.fillRect(bx - 8, by - 20, seg * 4 + 16, 32);
-  g.strokeStyle = INK; g.lineWidth = 0.8; g.strokeRect(bx + 0.5, by + 0.5, seg * 4, 3.4);
-  g.fillStyle = INK; g.fillRect(bx, by, seg, 3.4); g.fillRect(bx + seg * 2, by, seg, 3.4);
-  g.font = "italic 12px 'IM Fell English', Georgia, serif"; g.fillText('200 paces', bx + seg * 2, by - 6);
 }
+function valeWhere(p) {
+  let best = null, bd = 1e9;
+  for (const [text, x, z, r] of NEAR) { const d = Math.hypot(p.pos.x - x, p.pos.z - z) / r; if (d < bd) { bd = d; best = text; } }
+  if (bd <= 1) return 'You stand ' + best + '.';
+  const a = Math.atan2(p.pos.z - 150, p.pos.x + 40);
+  return 'You are abroad in the vale, ' + WINDS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8] + ' of Ashenmoor.';
+}
+const EXTRA = { vale: { ink: valeInk, where: valeWhere, labels: LABELS } };
+Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood and the North Door', abroad: 'in the vale', rooms: { '*': [GATE.x, GATE.z, 'Within the North Door'] } });
+G.on('region', (id) => setFoot(id));
+/* a region's sheet is inked while its land is still the one loaded, as you leave it (not before the map's lettering
+   has arrived: the rose's N and the scale are written in it) */
+G.on('leave', (id) => { try { if (document.fonts && document.fonts.check("15px 'IM Fell English SC'") && document.fonts.check("italic 12px 'IM Fell English'")) inkOf(id, EXTRA); } catch (err) { /* it is drawn when it is turned to */ } });
+const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
 function mapSpread() {
-  const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), cv = h('canvas'), lay = h('div', 'pn-lay'), marks = h('div', 'pn-marks');
-  const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside', 'Within the North Door'), wait = h('p', 'pn-wait', 'The ink is drying…');
-  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-errands'), keyEl = h('div', 'pn-key');
-  let inked = false, queued = false, lx = null, lz = null, lyaw = null, lvale = null;
-  cv.width = cv.height = MAPN;
+  const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
+  const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
+  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
+  const sheets = {};
+  let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
   you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
   const arrow = you.firstChild;
-  for (const [text, x, z, cls, turn] of LABELS) { const s = h('span', 'pn-lab ' + cls, text); place(s, x, z); if (turn) s.style.setProperty('--r', turn + 'deg'); add(lay, s); }
-  place(inside, GATE.x, GATE.z); inside.hidden = true;
-  for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ['crop', 'Tilled ground']]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text));
-  add(map, cv, lay, marks, inside, you, wait);
-  add(el, map, add(h('div', 'pn-legend'), h('div', 'pn-h', 'The Vale'), h('div', 'pn-meta', 'Ashenmoor, the Greywood and the North Door'), rule(), where, h('div', 'pn-h2', 'Errands'), errands, keyEl));
+  inside.hidden = true; turn.hidden = true;
+  add(map, marks, inside, you, wait);
+  add(el, map, add(h('div', 'pn-legend'), title, sub, turn, rule(), where, h('div', 'pn-h2', 'Errands'), errands, keyEl));
 
-  const paint = () => {
-    /* the map is the vale's, and is drawn from the land that is loaded: not while another region is (Session 3331; a map
-       for each region is owed) */
-    if (inked) return;
-    if (G.region !== 'vale') { queued = false; return; }
-    inked = true;
-    try { drawVale(cv); } catch (err) { console.warn('[panels] the map would not draw', err); }
-    wait.hidden = true; map.classList.add('is-inked');
-  };
-  function whereabouts(p, vale) {
-    if (G.region !== 'vale') return 'You are beyond the vale, on the Deepwood road.';
-    if (!vale) return 'You are within the North Door.';
-    let best = null, bd = 1e9;
-    for (const [text, x, z, r] of NEAR) { const d = Math.hypot(p.pos.x - x, p.pos.z - z) / r; if (d < bd) { bd = d; best = text; } }
-    if (bd <= 1) return 'You stand ' + best + '.';
-    const a = Math.atan2(p.pos.z - 150, p.pos.x + 40);
-    return 'You are abroad in the vale, ' + WINDS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8] + ' of Ashenmoor.';
+  const here = () => (REGIONS[G.region] ? G.region : 'vale');
+  const nameOfMap = (id) => mapOf(id).title || REGIONS[id].name;
+  /* the sheets you may turn to: the region you are in, then the others you have set foot in */
+  const pages = () => [here(), ...Object.keys(REGIONS).filter((id) => id !== here() && (S.c.been || []).includes(id))];
+  const roomOf = (id, zone) => { const r = mapOf(id).rooms; return (r && (r[zone] || r['*'])) || null; };
+  /* a region's names, written over its sheet: the vale's own list, or its builders' marks */
+  function sheet(id) {
+    if (sheets[id]) return sheets[id];
+    const lay = h('div', 'pn-lay'), ex = EXTRA[id] || {};
+    for (const [text, x, z, cls, lean] of ex.labels || []) { const s = h('span', 'pn-lab ' + cls, text); place(s, x, z); if (lean) s.style.setProperty('--r', lean + 'deg'); add(lay, s); }
+    for (const m of mapOf(id).marks) {
+      if (!m.name) continue;
+      const let_ = LETTERED[m.kind], s = h('span', 'pn-lab ' + (let_ || ((m.kind === 'town' ? 'lb-town ' : '') + SIDE[m.side || 's'])) + (m.small ? ' lb-small' : ''), m.name);
+      const mid = m.kind === 'bridge' && m.to ? [(m.x + m.to[0]) / 2, (m.z + m.to[1]) / 2] : [m.x, m.z];
+      place(s, mid[0], mid[1]); if (m.turn) s.style.setProperty('--r', m.turn + 'deg'); add(lay, s);
+    }
+    map.insertBefore(lay, marks);
+    return (sheets[id] = { lay, cv: null, tried: false });
   }
+  function show(id) {
+    page = id; const s = sheet(id), def = REGIONS[id], all = pages();
+    for (const k in sheets) { const on = k === id; sheets[k].lay.style.display = on ? '' : 'none'; if (sheets[k].cv) sheets[k].cv.style.display = on ? '' : 'none'; }
+    title.textContent = nameOfMap(id); sub.textContent = mapOf(id).sub || '';
+    map.classList.toggle('is-inked', s.tried); wait.hidden = s.tried;
+    clear(turn); turn.hidden = all.length < 2;
+    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, h('span', 'pn-regkey', Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map')); }
+    clear(keyEl);
+    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : [])]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text));
+    lx = lz = lyaw = lroom = null;
+  }
+  const paint = () => {
+    queued = false;
+    const id = page, s = sheets[id]; if (!s || s.tried) return;
+    s.tried = true;
+    try { s.cv = inkOf(id, EXTRA); map.insertBefore(s.cv, map.firstChild); } catch (err) { console.warn('[panels] the map would not draw', err); }
+    if (page === id) { wait.hidden = true; map.classList.add('is-inked'); }
+  };
+  function whereabouts(p, room) {
+    const at = here(), m = mapOf(at);
+    if (page !== at) return 'You are not on this sheet: you are ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
+    if (room) return 'You are ' + room[2][0].toLowerCase() + room[2].slice(1) + '.';
+    if (EXTRA[at] && EXTRA[at].where) return EXTRA[at].where(p);
+    let best = null, bd = 1e9;
+    for (const k of m.marks) { if (!k.at) continue; const d = Math.hypot(p.pos.x - k.x, p.pos.z - k.z) / (k.near || 60); if (d < bd) { bd = d; best = k.at; } }
+    return bd <= 1 ? 'You stand ' + best + '.' : 'You are abroad ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
+  }
+  const roomNow = () => (G.zone && G.zone !== here() ? roomOf(here(), G.zone) : null);
   // the arrowhead follows the player; nothing is written to the page unless something has moved
   function tick() {
-    const p = G.player, ok = !!(p && p.pos) && G.region === 'vale';
+    const p = G.player, ok = !!(p && p.pos) && page === here();
     if (you.hidden === ok) you.hidden = !ok;
-    if (!ok) return;
-    const vale = (G.zone || p.zone || 'vale') === 'vale', x = vale ? Math.max(-HALF, Math.min(HALF, p.pos.x)) : GATE.x, z = vale ? Math.max(-HALF, Math.min(HALF, p.pos.z)) : GATE.z, yaw = p.yaw || 0;
+    if (!ok) { if (!inside.hidden) inside.hidden = true; lroom = null; return; }
+    const room = roomNow(), out = !room, x = out ? Math.max(-HALF, Math.min(HALF, p.pos.x)) : room[0], z = out ? Math.max(-HALF, Math.min(HALF, p.pos.z)) : room[1], yaw = p.yaw || 0;
     if (x !== lx || z !== lz) { lx = x; lz = z; place(you, x, z); }
     if (yaw !== lyaw) { lyaw = yaw; arrow.style.transform = 'rotate(' + (-yaw).toFixed(3) + 'rad)'; }
-    if (vale !== lvale) { lvale = vale; inside.hidden = vale; }
+    const rk = room ? room[2] : '';
+    if (rk !== lroom) { lroom = rk; inside.hidden = out; if (room) { inside.textContent = room[2]; place(inside, room[0], room[1]); } }
   }
   function draw() {
-    if (!inked && !queued) { queued = true; setTimeout(paint, 40); }
+    if (!page || !pages().includes(page)) show(here());
+    if (!sheets[page].tried && !queued) { queued = true; setTimeout(paint, 40); }
     clear(marks); clear(errands);
     const seen = {}, act = active();
     if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
     for (const q of act) {
       const st = QUESTS[q].stages[stage(q)], m = st && st.mark ? MARKS[st.mark] : null;
-      const row = add(h('div', 'pn-errand' + (m ? '' : ' is-far')), h('span', 'pn-star', m ? '✦' : '·'), add(h('div'), h('b', null, QUESTS[q].name), h('span', null, objective(q))));
+      /* an errand's star is on the sheet of the region it lies in, at its place or at the door of the room it is in */
+      const mz = m ? m.zone || 'vale' : '', mr = m ? regionOf(mz) : '', room = m && mz !== mr ? roomOf(mr, mz) : null, on = !!m && mr === page && (mz === mr || !!room);
+      const row = add(h('div', 'pn-errand' + (on ? '' : ' is-far')), h('span', 'pn-star', on ? '✦' : '·'), add(h('div'), h('b', null, QUESTS[q].name), h('span', null, objective(q))));
       add(errands, row);
-      if (!m) continue;
-      const x = m.zone === 'gate' ? GATE.x : m.x, z = m.zone === 'gate' ? GATE.z : m.z, key = Math.round(x / 8) + ',' + Math.round(z / 8);
+      if (!on) continue;
+      const x = room ? room[0] : m.x, z = room ? room[1] : m.z, key = Math.round(x / 8) + ',' + Math.round(z / 8);
       let mk = seen[key];
       if (!mk) { mk = seen[key] = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span')); place(mk, x, z); add(marks, mk); }
       mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + QUESTS[q].name;
@@ -592,9 +516,18 @@ function mapSpread() {
     }
     tick();
     const p = G.player;
-    where.textContent = p && p.pos ? whereabouts(p, (G.zone || p.zone || 'vale') === 'vale') : '';
+    where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
   }
-  return { el, draw, tick };
+  /* the book opened at the map: the region you are in comes first, whatever sheet was left showing */
+  function open() { setFoot(here()); show(here()); }
+  /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
+  function key(e) {
+    if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return false;
+    const all = pages(); if (all.length < 2) return false;
+    say('ui_tick'); show(all[(all.indexOf(page) + (e.code === 'ArrowDown' ? 1 : all.length - 1)) % all.length]); draw();
+    return true;
+  }
+  return { el, draw, tick, open, key, get page() { return page; } };
 }
 
 // ---------------------------------------------------------------- the book that holds those four
@@ -611,11 +544,12 @@ BUILD.book = () => {
   add(el, h('p', 'pn-hint', 'I · K · J · M turn the pages — Esc closes the book'), seal);
   return {
     el,
-    show(t) { for (const k of TABS) { spreads[k].el.hidden = k !== t; tabEl[k].classList.toggle('is-on', k === t); } el.dataset.tab = t; spreads[t].draw(); },
+    show(t) { for (const k of TABS) { spreads[k].el.hidden = k !== t; tabEl[k].classList.toggle('is-on', k === t); } el.dataset.tab = t; if (spreads[t].open) spreads[t].open(); spreads[t].draw(); },
     draw() { if (spreads[cur]) spreads[cur].draw(); },
     tick(dt) { const s = spreads[cur]; if (s && s.tick) s.tick(dt); },
     /* the pack's figure, and letting its body go when the pack is not the open page */
     figure: spreads.inventory.figure,
+    get mapPage() { return spreads.map.page; },
     key(e) {
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const t = TABS[TABS.indexOf(cur) + (e.code === 'ArrowRight' ? 1 : -1)]; if (t) openPanel(t); return true; }
       const s = spreads[cur]; return !!(s && s.key && s.key(e));

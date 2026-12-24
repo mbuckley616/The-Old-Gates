@@ -19,7 +19,8 @@ import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great 
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
-import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
+import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING, BRIDGE } from './droichead.js';
+import { mapMark, mapOf } from './mapmarks.js';   /* what the Deepwood's map marks (Session 3492), on a line of its own */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
@@ -491,6 +492,8 @@ export const DEEPWOOD = {
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
+  /* where the wood is old and close, 0 to 1: the map inks it darker, with taller trees (ui/mapink.js; Session 3492) */
+  close: (x, z) => smooth(-30, 90, along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z) * (1 - joinAt(x, z)),
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
   paint(g, { X, Z, stroke, disc }) {
@@ -550,4 +553,15 @@ export const DEEPWOOD = {
   // the scarp's face is wooded, steep as it is
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
+/* The Deepwood's map (world/mapmarks.js; Session 3492): the names of what stands here now, the canon's as the drawing
+   Michael approved has them (docs/regions/deepwood-road.md). A place built later marks itself, in its own module */
+Object.assign(mapOf('deepwood'), { sub: 'The farmland, the scarp and the wood beyond An Dearg', abroad: 'on the Deepwood road' });
+mapMark('deepwood', 'The Deepwood', -330, -800, 'wood');
+mapMark('deepwood', 'The Farmland', -420, 560, 'land');
+mapMark('deepwood', 'An Dearg', 560, -428, 'water', { turn: -9 });
+mapMark('deepwood', MERE.name, MERE.rock.x - 10, MERE.rock.z + 62, 'water', { small: true, at: 'by ' + MERE.name[0].toLowerCase() + MERE.name.slice(1), near: 110 });
+mapMark('deepwood', 'Droichead', BRIDGE.x - BRIDGE.ax * BRIDGE.hl, BRIDGE.z - BRIDGE.az * BRIDGE.hl, 'bridge', { to: [BRIDGE.x + BRIDGE.ax * BRIDGE.hl, BRIDGE.z + BRIDGE.az * BRIDGE.hl], side: 'e', at: 'at Droichead, the bridge over An Dearg', near: 70 });
+mapMark('deepwood', 'The scarp falls', FALL.x, FALL.lip + FALL.plunge, 'falls', { side: 'e', small: true, at: 'by the scarp falls', near: 70 });
+mapMark('deepwood', 'The Greenmeadow', PLACES.meadow.x, PLACES.meadow.z, 'stones', { at: 'in the Greenmeadow', near: 90 });
+mapMark('deepwood', 'To the vale', 1004, PLACES.pass.z, 'way', { yaw: -Math.PI / 2, side: 'w', small: true, at: 'at the pass to the vale', near: 120 });
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
