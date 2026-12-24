@@ -38,7 +38,7 @@ export const WAYSHRINES = {
     { id: 'shrine:droichead', x: -28, z: -120, to: [-1, 0.35], name: 'The Wayshrine by the Bridge', stone: 0x7f7c74, cap: 0x696761, lichen: 0.45, lean: [0, -0.02], turn: -0.15, ribbon: 0x8a3b2c, gift: 'bowl' },
   ],
 };
-export const SHRINE = { seat: 1.55, wake: 2.3, r: 0.8, top: 2.65, reach: 2.6, ember: 1.95, rest: 'Rest at the wayshrine', dark: 'Light the wayshrine' };
+export const SHRINE = { seat: 1.55, wake: 2.3, r: 0.8, top: 2.4, reach: 2.6, ember: 1.95, rest: 'Rest at the wayshrine', dark: 'Light the wayshrine' };
 /* every one of them, with its region: [{ ...row, region }] */
 export const allShrines = () => Object.keys(WAYSHRINES).flatMap((region) => WAYSHRINES[region].map((w) => ({ ...w, region })));
 /* where one wakes at a shrine, or arrives by travel: `wake` metres off it on the side one comes from, facing it */
@@ -100,7 +100,8 @@ function raise(g, zone, w, region, n) {
   if (GIFTS[w.gift]) GIFTS[w.gift](M, -0.44, 0.02);
   const mesh = M.mesh(w.id); g.add(mesh);
   E.ink(0xffb050, SURF.ember, 0).box(0, SHRINE.ember, 0, 0.14, 0.12, 0.14, 0, 1); const ember = E.mesh('rest:' + w.id); ember.castShadow = false; g.add(ember);
-  zone.circle(w.x, w.z, SHRINE.r, y - 1, y + SHRINE.top);
+  /* solid as drawn: a column of its foot's width, and footing part way up the cap for one who comes down on it */
+  zone.circle(w.x, w.z, SHRINE.r, y - 1, y + SHRINE.top); zone.floor(w.x, w.z, 0.45, 0.45, yaw, y + SHRINE.top);
   LIT[w.id] = { ember, lamp: { x: w.x, y: y + SHRINE.ember, z: w.z, big: true, zone: region, rest: w.id } };
   const lit = found(w.id); light(w, lit);
   return { id: w.id, x: w.x, z: w.z, r: SHRINE.reach, label: lit ? SHRINE.rest : SHRINE.dark, act: 'rest', arg: w.id };
