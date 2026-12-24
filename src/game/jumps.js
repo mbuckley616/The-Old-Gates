@@ -14,6 +14,7 @@ import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
+import { SECRET_AT } from '../world/gatesecret.js';   /* something hidden in it (Session 3521) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -638,6 +639,11 @@ export const JUMPS = {
   'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
     say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
     at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  /* something hidden in the Old Gate's hall (world/gatesecret.js; Session 3521): the spot on the way from which the first sign of it is seen, which says nothing of where it is; and the place itself */
+  'gate-secret': { name: 'The Old Gate: something hidden', what: 'On the great viaduct, with the glide and magicka to spare. Somewhere in this hall is a place the way never goes. Nothing marks it. Watch where the dust goes, and listen.', zone: 'gate',
+    at: SECRET_AT.way, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-secret-top': { name: 'The Old Gate: the hidden place', what: 'The place itself, for one who has not the time to find it: a chamber high in the hall’s south wall, behind a crack, 94 metres over the floor. A chest, the gate’s writing cut in the back wall, and behind you, from the sill outside, the whole hall.', zone: 'gate',
+    at: SECRET_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
