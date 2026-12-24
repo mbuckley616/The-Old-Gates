@@ -137,30 +137,33 @@ try {
     o.tonic = St.useItem('tonic') + ' ' + St.count('tonic');
     G.Panels.open('inventory'); G.run(4, 1 / 60); vis('.pn-row')[0].click(); G.run(3, 1 / 60); const b = vis('.pn-acts button')[0]; o.button = b.textContent + ' ' + !b.disabled; b.click(); G.run(4, 1 / 60);
     const a0 = c.skills.alchemy.join();
-    o.page = G.Panels.current + ' ' + vis('.pn-potrow').length; key('ArrowDown'); key('Enter'); o.chose = [c.brew, c.brewed, bag(), p.flasks, c.skills.alchemy.join() !== a0].join(' ');
+    o.page = G.Panels.current + ' ' + vis('.pn-potrow').length; const go = () => vis('.pn-potgo')[0], uses = () => vis('.pn-potuses')[0].textContent || vis('.pn-potholds')[0].textContent;
+    /* a tick is a mark only (Session 3470): nothing is used and nothing changes until Confirm, which is dimmed while there is nothing to change */
+    o.dim = go().classList.contains('is-off'); key('ArrowDown'); key('Enter'); o.ticked = [c.brewed.length, bag(), !go().classList.contains('is-off'), uses()].join(' ');
+    key('KeyC'); o.chose = [c.brew, c.brewed, bag(), p.flasks, c.skills.alchemy.join() !== a0, uses().startsWith('Done. Your flask now gives: heals 55 health, stamina refills 50% faster for 30 seconds.')].join(' ');
     key('ArrowDown'); key('Enter'); o.second = [c.brewed, bag(), vis('.pn-pottell')[0].textContent].join(' ');
-    key('ArrowUp'); key('Enter'); key('Enter'); o.again = [c.brewed, bag()].join(' ');
+    key('ArrowUp'); key('Enter'); key('KeyC'); key('Enter'); key('KeyC'); o.again = [c.brewed, bag()].join(' ');
     key('Escape'); G.run(4, 1 / 60); o.shut = String(G.Panels.current);
     /* what stops a double charge is in the save (Session 3467), and a herb picked is a little practice */
     { const a = c.skills.alchemy.join(); G.emit('picked', 'moonwort'); o.kept = [c.brewPaid, c.brewFresh, c.skills.alchemy.join() !== a].join(' '); }
     await rest(); o.rested = [c.brewed, p.flasks === p.flaskMax, bag()].join(' '); await rest(); o.rested += ' ' + bag();
     const fill = (n) => { const a = p.stam; p.stamT = G.t - 5; G.run(n, 1 / 60); return p.stam - a; };
     p.hp = 40; p.stam = 0; const slow = fill(30); G.tap('flask'); G.run(90, 1 / 60); p.stam = 0; const fast = fill(30);
-    o.long = [Math.round(fast / slow * 10) / 10, Object.keys(p.boosts || {}).join(), G.hud.boost.textContent.startsWith('Stamina returns faster · 2'), G.hud.flasks.className, p.hp > 60].join(' '); G.run(60 * 31, 1 / 60); o.over = Object.keys(p.boosts || {}).join();
+    o.long = [Math.round(fast / slow * 10) / 10, Object.keys(p.boosts || {}).join(), G.hud.boost.textContent.startsWith('Stamina refills 50% faster · 2'), G.hud.flasks.className, p.hp > 60].join(' '); G.run(60 * 31, 1 / 60); o.over = Object.keys(p.boosts || {}).join();
     St.take('tonic', St.count('tonic')); notes.length = 0; await rest(); o.lack = [c.brew, c.brewed.length, notes.filter((n) => n.startsWith('You lack 1 Stamina Tonic')).length].join(' ');
     /* Alchemy 55: two effects in one drink */
     G.jump('alchemy'); G.noDraw = true; G.run(30, 1 / 30); p = G.player; c = G.S.c;
-    o.two = [Br.slots(), Br.toggle('stam_now'), Br.toggle('mp_fast'), c.brewed, bag(), Br.toggle('mp_now'), Br.tintOf()].join(' ');
+    o.two = [Br.slots(), Br.costLine(['stam_now', 'mp_fast']), Br.brewNow(['stam_now', 'mp_fast']), c.brewed, bag(), Br.brewNow(['stam_now', 'mp_fast', 'mp_now']), Br.tintOf(), Br.shortLine()].join(' | ');
     p.stam = 5; p.stamT = G.t + 9; p.mp = 2; p.mpT = G.t; p.hp = 20; const h0 = p.hp; G.tap('flask'); G.run(90, 1 / 60);
     o.drank = [Math.round(p.stam), Object.keys(p.boosts || {}).join(), p.hp - h0 > p.hpMax * 0.5 + 2 /* more than a plain drink's half */, Br.healK() > 1.09, G.hud.flasks.className].join(' ');
     await rest(); o.rest2 = [c.brewed, bag()].join(' ');
     o.menu = G.restOptions.filter((q) => q.id === 'potions').map((q) => q.label).join(); o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('the flask’s page: opened from the flask’s row at a rest; an effect chosen is in the drinks carried at once and paid for once however often it is put back, and not again by the rest that follows; the rest after pays again; one effect below Alchemy 50 and two at 55 in one drink, healing a little more; a tonic is not drunk; lacking what it needs an effect is left out and it is said once',
-    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false 4' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true'
-    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect. A second at Alchemy 50.' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
+    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false 4' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Stamina Tonic, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
+    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect: untick the other first. A second at Alchemy 50.' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
     && brew.rested === 'stam_fast true 3,6,6 2,4,6' && brew.long === '1.5 stam true flasks st true' && brew.over === '' && brew.lack === 'stam_fast 0 1'
-    && brew.two === '2   stam_now,mp_fast 5,8,7 Your flask takes 2 effects. Another at Alchemy 75. both' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
+    && brew.two === '2 | 1 Stamina Tonic, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
     && brew.menu === 'Modify potions' && brew.errs === 0, JSON.stringify(brew));
 
   /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
