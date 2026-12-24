@@ -60,6 +60,7 @@ import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
+import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -325,6 +326,11 @@ export const JUMPS = {
   /* the other two (Session 3416): south-east of the wallow, and south of the den, whose mouth faces south */
   'wood-wallow': { name: 'A boars’ wallow in the Deepwood', what: 'The farmland of the Deepwood on a clear morning, by the brook below the scarp falls. Twenty-five metres ahead three boars root in a mud-hole: dark pans of mud with water standing in them, rushes round it, a fallen trunk. They have not seen you. A boar puts its head down and runs straight: go to the side.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
+  /* a horse (Session 3485; actors/horse.js, world/paddock.js): three in a paddock, and the nine coats in a row */
+  horse: { name: 'Horses in a paddock', what: 'The farmland in the south of the second area, a clear morning, at the open gate of a rail-fenced paddock. Three horses live in it: a chestnut at the grass, a dapple grey that walks the fence, and a bay that comes over to look at you. Walk in among them. They cannot be ridden, hit or talked to yet; draw a weapon beside one and it shies a step. Every so often one trots or canters across.', hour: 8.1, zone: 'deepwood',
+    at: facing(PADDOCK.x + PADDOCK.gate, PADDOCK.z + PADDOCK.hz + 5, PADDOCK.x - 4, PADDOCK.z - 2), setup() { blooded(); } },
+  'horse-row': { name: 'Nine horses, nine coats', what: 'Beside the same paddock, a clear morning: nine saddled horses stand in a row at a tying rail, one of each coat. From the left: bay, chestnut, black, dapple grey, dun, piebald, roan, a white-faced bay and a dark brown. Each has its own white on the face and legs. Walk along them. They stand here only on this link.', hour: 8.1, zone: 'deepwood',
+    at: facing(PADDOCK.x + PADDOCK.row + 10.5, PADDOCK.z + 1, PADDOCK.x + PADDOCK.row, PADDOCK.z), setup() { blooded(); setFlag('horse-row'); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */

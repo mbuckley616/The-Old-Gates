@@ -347,6 +347,8 @@ def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 5
 lifeSounds(def, { tone, hiss, trem, filt });   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
+/* a horse blows through its nose (actors/horse.js; Session 3485): a short flutter of breath */
+def('horse_snort', 0.5, 0.08, (v, t, p) => { const am = trem(v, t, 0.42, 27 * j(), 0.85, filt(v, 'lowpass', 1500 * j(), 0.7)); hiss(v, t, { buf: 'pink', f: 620 * p, q: 0.7, dur: 0.4, a: 0.02, hump: 1, vol: 0.55, dest: am }); });
 /* the dipper at the scarp fall (world/fallshint.js; Session 3404): two thin notes, the call of a small bird over loud water */
 def('dipper', 0.3, 0.2, (v, t, p) => { tone(v, t, { f: 5200 * p, to: 4500 * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.09 }); tone(v, t + 0.11, { f: 5400 * p, to: 4700 * p, dur: 0.08, a: 0.01, hump: 1, vol: 0.11 }); });
 // the staff: a dart leaving it and landing, light gathering at its head, and a blow met by the ward
