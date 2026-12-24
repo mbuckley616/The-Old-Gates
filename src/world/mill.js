@@ -196,6 +196,14 @@ export function buildMill(scene, P = MILL) {
      and a stub of a third. Drawn in one frame tipped with the cap, about the tower's middle, its + x along the shaft */
   { const aw = P.cap.shaft, tw = aw * RAD - Math.PI / 2, yt = g0 + P.h - 0.25, sag = -0.16, F = (roll = 0) => tilt(0, yt, 0, tw, sag, roll), hub = 4.15, S = P.sail.hw;
     M.ink(0x5e4c38, SURF.wood, 0.12); F().roof(0.2, 0.35, 0, 2.3, 1.95, 1.75, 0, 0x4a3a2a, 0.14);
+    /* the cap is solid as it is drawn (Session 3489: one who came down on its boards fell through them eight metres
+       onto the stone floor, past the whole climb): four lengths along the ridge, each at the cap's own tilt, each a
+       stack of four boxes that narrows to the ridge, each as wide as the boards at its own foot, so that the lowest
+       reaches the eaves and nobody drops between the cap and the wall. Its boards are stood on, steep as they are: a floor that slopes each way from the ridge */
+    { const m = F().m.clone(), v = new THREE.Vector3();
+      for (let i = 0; i < 4; i++) { v.set(0.2 - 2.3 + (i + 0.5) * 1.15, 0.35, 0).applyMatrix4(m); const v0 = v.y;
+        Z.floor(v.x, v.z, 0.6, 1.95, yaw + tw, (lx, lz) => v0 + 1.75 * (1 - Math.abs(lz) / 1.95), true);
+        for (let q = 0; q < 4; q++) Z.box(v.x, v.z, 0.6, 1.95 * (1 - q / 4), yaw + tw, v.y + (q ? 1.75 * q / 4 : -0.18), v.y + 1.75 * (q + 1) / 4); } }
     M.ink(OLD, SURF.wood, 0.1); for (const e of [-1, 1]) { F().box(0.2, 0.18, e * 1.95, 2.3, 0.16, 0.12, 0, 0.9); F().box(0.2 + e * 2.25, 0.18, 0, 0.12, 0.16, 1.95, 0, 0.9); }
     M.ink(0x3a3530, SURF.wood, 0.1); F().log(3.2, 1.05, 0, 0.26, 1.2, 10); M.ink(OLD, SURF.wood, 0.1); F().box(hub, 1.05, 0, 0.32, 0.42, 0.42, 0, 0.9);
     const stock = (roll, len, bars) => {
