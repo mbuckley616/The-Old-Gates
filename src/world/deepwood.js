@@ -29,6 +29,7 @@ import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING, BRIDGE } from './droichead.js';
 import { mapMark, mapOf } from './mapmarks.js';   /* what the Deepwood's map marks (Session 3492), on a line of its own */
 import { woodMood } from '../game/woodmusic.js';   /* the region's music by where you stand (Session 3494) */
+import { townMusic } from '../game/townmusic.js';   /* and Hearthwick's, laid over it (Session 3523) */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
 import { WOODLIFE } from './woodlife.js';   /* its wildlife (Session 3493), on a line of its own */
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
@@ -586,5 +587,6 @@ standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, 
 thorngate(DEEPWOOD);   /* Thorngate: the land under it, the post, its path and the wood about it (world/thorngate.js; Session 3482) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
 hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields and copses (world/hearthwick.js; Session 3480) */
+townMusic(DEEPWOOD);   /* in the town the music is the town's own, by the hour and by whether you are in its inn (game/townmusic.js; Session 3523) */
 wickStable(DEEPWOOD);   /* seven horses in the inn's nine stalls and one at the rail (world/wickstable.js; Session 3503); after Hearthwick, whose stalls they stand in */
 porteGrise(DEEPWOOD);   /* La Porte Grise: the post, the ground levelled under it, its yard and its name (world/portegrise.js; Session 3484) */

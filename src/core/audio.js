@@ -19,7 +19,6 @@ import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
-import { WOOD_KEYS } from './wood-scores.js';
 import { buildGale } from './gale.js';   /* the wind in the Old Gate's hall (Session 3490) */
 
 const MAX_VOICES = 24;
@@ -1559,7 +1558,7 @@ export const Sound = {
        the mood waits for its ending. While one is playing or ending, the moods are silent */
     const war = PIECE_KEYS.includes(mood) ? mood : null;
     if (ctx) safe(() => { if (cut) Battle.stop(); Battle.want(war); });
-    if (ctx) safe(() => Wood.want(!war && !(Battle.busy && !cut) && WOOD_KEYS.includes(mood) ? mood : null, cut));   /* nor is one of the Deepwood's three (core/wood.js): it waits for a fight's ending as a mood does */
+    if (ctx) safe(() => Wood.want(!war && !(Battle.busy && !cut) && Wood.has(mood) ? mood : null, cut));   /* nor is one of the Deepwood's three (core/wood.js): it waits for a fight's ending as a mood does */
     const next = war || (Battle.busy && !cut) ? 'none' : MOOD_KEYS.includes(mood) ? mood : 'none';
     if (next === moodWant && !cut) return;
     moodWant = next;
@@ -1582,7 +1581,7 @@ export const Sound = {
       if (what === 'lift' || what === 'unlift') { Battle.lift(what === 'lift'); return; }
       demo = null; this.music('none', true); demo = what;
       if (what === null || !ctx) return;
-      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (WOOD_KEYS.includes(what)) Wood.want(what); else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
+      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (Wood.has(what)) Wood.want(what); else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
     });
   },
   get demoing() { return demo; },
