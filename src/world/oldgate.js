@@ -161,7 +161,7 @@ export const GATE_CHESTS = [
 // and the keeper's (the nave's, as it was), the hall's, the shaft's and the vault's, eased from one toward another
 const BASE = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, key: [1.0, 0.62, 0.3], keyI: 1.05, rim: [0.2, 0.17, 0.24] };
 const LIT = {
-  hall: { amb: [0.56, 0.66, 0.8], ambI: 2.0, gnd: [0.16, 0.2, 0.26], fog: [0.34, 0.43, 0.54], fogD: 0.0085, key: [0.85, 0.93, 1.0], keyI: 1.5, rim: [0.36, 0.42, 0.52] },
+  hall: { amb: [0.44, 0.52, 0.68], ambI: 1.05, gnd: [0.2, 0.17, 0.15], fog: [0.42, 0.52, 0.65], fogD: 0.0046, key: [0.9, 0.95, 1.0], keyI: 2.1, rim: [0.4, 0.46, 0.56] },
   well: { amb: [0.56, 0.66, 0.82], ambI: 1.9, gnd: [0.2, 0.24, 0.26], fog: [0.07, 0.09, 0.12], fogD: 0.004, key: [0.84, 0.92, 1.0], keyI: 1.6, rim: [0.4, 0.46, 0.6] },
   vault: { amb: [0.66, 0.56, 0.34], ambI: 1.6, gnd: [0.3, 0.22, 0.1], fog: [0.03, 0.022, 0.01], fogD: 0.004, key: [1.0, 0.8, 0.46], keyI: 1.3 },
 };
@@ -277,6 +277,8 @@ function dress(M, out, Q) {
     M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.5, z, 0.54, 0.54, 0.02, 8, true);
     out.fires.push({ x, y: y + 1.7, z, r, amber: true, zone: 'gate' }); Z.circle(x, z, 0.55, y - 1, y + 1.6);
   };
+  /* a lamp on a post: a small warm light, drawn only, that marks the way across the hall */
+  const lamp = (x, y, z) => { M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.3, z, 0.07, 0.3, 0.07, 0, 1); M.ink(0xff7a22, SURF.ember, 0).box(x, y + 0.72, z, 0.13, 0.15, 0.13, 0, 1); M.ink(DARK, SURF.slab, 0.05).box(x, y + 0.9, z, 0.2, 0.04, 0.2, 0, 1); };
   /* a low wall along an edge, from a to b (along x or along z), its top following the heights given: broken into
      lengths, each solid only about its own height, so that one below or above it walks free */
   const rail = (ax, az, bx, bz, y0, y1 = y0, draw = true) => {
@@ -286,7 +288,8 @@ function dress(M, out, Q) {
       const hx = alongX ? h : 0.2, hz = alongX ? 0.2 : h, dy = Math.abs(y1 - y0) / n;
       if (draw) M.ink(STONE, SURF.slab, 0.1).box(x, y + 0.45 - dy / 2, z, hx, 0.5 + dy / 2, hz, 0, 0.8);
       Z.box(x, z, hx, hz, 0, y - dy - 1.5, y + 1.0);
-      if (draw && y1 !== y0 && i % 6 === 3) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.9, z, 0.36, 1.0, 0.36, 0, 0.85); M.ink(0xb8bcc8, SURF.slab, 0.04).box(x, y + 2.0, z, 0.5, 0.12, 0.5, 0, 1); }   /* a newel every six or seven metres of a flight */
+      if (draw && y1 !== y0 && i % 6 === 3) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.9, z, 0.36, 1.0, 0.36, 0, 0.85); M.ink(0xb8bcc8, SURF.slab, 0.04).box(x, y + 2.0, z, 0.5, 0.12, 0.5, 0, 1); lamp(x, y + 2.1, z); }   /* a newel every six or seven metres of a flight, a lamp on it */
+      if (draw && y1 === y0 && len >= 5) { M.ink(STONE, SURF.slab, 0.06).box(x, y + 0.75, z, 0.3, 0.75, 0.3, 0, 0.85); if (i % 3 === 1) lamp(x, y + 1.5, z); }   /* a post to each length of a level wall, a lamp on every third */
     }
   };
   const strip = (x, z, hx, hz, y0, y1) => M.ink(AMBER, SURF.script, 0).box(x, (y0 + y1) / 2, z, hx, (y1 - y0) / 2, hz, 0, 1);
@@ -295,8 +298,26 @@ function dress(M, out, Q) {
   const deck = (x0, x1, z0, z1, y, high = false) => { M.ink(STONE, SURF.slab, 0.08).box((x0 + x1) / 2, y - 0.7, (z0 + z1) / 2, (x1 - x0) / 2, 0.7, (z1 - z0) / 2, 0, 0.75); return Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, high); };
   const pier = (x, z, hx, hz, y1, ax) => {
     M.ink(DARK, SURF.stone, 0.1).box(x, (FL + y1) / 2, z, hx, (y1 - FL) / 2, hz, 0, 0.3); Z.box(x, z, hx, hz, 0, FL - 1, y1);
-    for (let k = 1; k <= 3; k++) { const e = k * 1.5, t = y1 - 6 + k * 1.5; M.ink(DARK, SURF.stone, 0.1).box(x, t + 0.75, z, hx + (ax === 'x' ? e : 0), 0.75, hz + (ax === 'z' ? e : 0), 0, 0.6); }
+    if (y1 - FL > 20) {
+      const yb = FL + (y1 - FL) * 0.62;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { M.ink(0x3c4049, SURF.stone, 0.1).box(x + sx * hx, (FL + yb) / 2, z + sz * hz, 0.55, (yb - FL) / 2, 0.55, 0, 0.3); M.drum(x + sx * hx, yb, z + sz * hz, 0.7, 0.05, 3.2, 4, false); }
+      M.ink(DARK, SURF.stone, 0.1).box(x, FL + 1.2, z, hx + 0.9, 1.2, hz + 0.9, 0, 0.5).box(x, y1 - 0.5, z, hx + 0.5, 0.5, hz + 0.5, 0, 0.8);
+    }
     if (ax === 'x') { strip(x, z + hz + 0.03, 0.22, 0.02, FL + 3, y1 - 7); strip(x, z - hz - 0.03, 0.22, 0.02, FL + 3, y1 - 7); } else { strip(x + hx + 0.03, z, 0.02, 0.22, FL + 3, y1 - 7); strip(x - hx - 0.03, z, 0.02, 0.22, FL + 3, y1 - 7); }
+  };
+  /* a pointed arch along x from a to b under a deck whose underside is at `yu`, two ribs of it with the wall over them
+     filled to the deck: what the panel's bridges ride on. Drawn only: nothing walks there */
+  const arch = (a, b, z0, z1, yu) => {
+    const sp = b - a, n = 9, ys = yu - 0.55 - sp * 0.866, P = [];
+    for (let k = 0; k <= n; k++) { const t = Math.PI - k / n * Math.PI / 3; P.push([b + Math.cos(t) * sp, ys + Math.sin(t) * sp]); }
+    for (let k = n - 1; k >= 0; k--) { const t = k / n * Math.PI / 3; P.push([a + Math.cos(t) * sp, ys + Math.sin(t) * sp]); }
+    for (let k = 0; k + 1 < P.length; k++) {
+      const [x0, y0] = P[k], [x1, y1] = P[k + 1], L = Math.hypot(x1 - x0, y1 - y0), an = Math.atan2(y1 - y0, x1 - x0), mx = (x0 + x1) / 2, top = Math.max(y0, y1);
+      for (const z of [z0 + 0.7, z1 - 0.7]) { M.m.makeRotationZ(an).setPosition(mx, (y0 + y1) / 2, z); M.ink(0x565b66, SURF.stone, 0.08).box(0, 0, 0, L / 2 * 1.06, 0.5, 0.7, 0, 0.8); }
+      M.at(0, 0, 0);
+      if (yu - top > 0.3) for (const z of [z0 + 0.7, z1 - 0.7]) M.ink(DARK, SURF.stone, 0.1).box(mx, (top + yu) / 2, z, Math.abs(x1 - x0) / 2 + 0.02, (yu - top) / 2, 0.45, 0, 0.6);
+    }
+    M.at(0, 0, 0);
   };
 
   // ---- the hall's own walls and roof: ribs up the walls, a course of script round them, three shafts open to the sky
@@ -318,12 +339,22 @@ function dress(M, out, Q) {
     M.ink(0x4c505a, SURF.stone, 0.12).box(x, (FL + y1) / 2, z, 3.4, (y1 - FL) / 2, 3.4, 0.3, 0.3).box(x, (y1 + y2) / 2, z, 2.5, (y2 - y1) / 2, 2.5, 0.3, 0.7).box(x, (y2 + h) / 2, z, 1.5, (h - y2) / 2, 1.5, 0.3, 0.8);
     Z.circle(x, z, 3.6, FL - 1, y1); Z.circle(x, z, 2.7, y1, y2); Z.circle(x, z, 1.7, y2, h);
     strip(x, z, 2.52, 2.52, y1 + 2, y1 + 2.5); M.m.identity();
+    M.ink(0x4c505a, SURF.stone, 0.1).drum(x, h, z, 1.9, 0.05, 9, 4, false);
+    for (let k = 0; k < 4; k++) { const a = 0.3 + Math.PI / 4 + k * Math.PI / 2, bx = x + Math.sin(a) * 4.7, bz = z + Math.cos(a) * 4.7; M.ink(0x40444d, SURF.stone, 0.1).box(bx, (FL + y1) / 2 - 2, bz, 0.7, (y1 - FL) / 2 - 2, 0.7, 0.3, 0.3).drum(bx, y1 - 4, bz, 0.9, 0.05, 4, 4, false); }
   }
   /* and slender ones, and slots high in the walls with the sky behind them */
-  for (const [x, z, h] of [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -100, 64]]) { M.ink(0x565b66, SURF.stone, 0.1).box(x, (FL + h) / 2, z, 0.9, (h - FL) / 2, 0.9, 0.5, 0.35); Z.circle(x, z, 1.1, FL - 1, h); }
+  for (const [x, z, h] of [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -100, 64]]) { M.ink(0x565b66, SURF.stone, 0.1).drum(x, FL, z, 1.25, 0.5, h - FL - 5, 8, false).drum(x, h - 5, z, 0.75, 0.03, 5, 8, false).drum(x, FL, z, 1.7, 1.3, 2.4, 8, false); Z.circle(x, z, 1.2, FL - 1, h); }
   M.ink(0xffffff, SURF.pane, 0);
   for (const sx of [-1, 1]) for (const z of [-84, -122, -160]) Q([sx * (CX - 0.04), 34, z - 1.6], [sx * (CX - 0.04), 34, z + 1.6], [sx * (CX - 0.04), 60, z + 1.6], [sx * (CX - 0.04), 60, z - 1.6], [0, 40, z]);
-  for (const x of [-34, 34]) Q([x - 1.6, 44, ZN + 0.04], [x + 1.6, 44, ZN + 0.04], [x + 1.6, 62, ZN + 0.04], [x - 1.6, 62, ZN + 0.04], [x, 50, -120]);
+  { const rose = (cx, cy, R, spokes) => {
+      M.ink(0xffffff, SURF.pane, 0);
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU; Q([cx, cy, ZN + 0.05], [cx + Math.cos(a) * R, cy + Math.sin(a) * R, ZN + 0.05], [cx + Math.cos(b) * R, cy + Math.sin(b) * R, ZN + 0.05], [cx + Math.cos(b) * R, cy + Math.sin(b) * R, ZN + 0.05], [cx, cy, -120]); }
+      for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * TAU; M.m.makeRotationZ(a + Math.PI / 2).setPosition(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ZN + 0.5); M.ink(0x4a4f5a, SURF.stone, 0.08).box(0, 0, 0, R * Math.tan(Math.PI / 24) * 1.1, 0.7, 0.5, 0, 0.8); }
+      if (spokes) { for (let i = 0; i < spokes; i++) { const a = i / spokes * TAU; M.m.makeRotationZ(a).setPosition(cx + Math.cos(a) * R / 2, cy + Math.sin(a) * R / 2, ZN + 0.4); M.ink(0x4a4f5a, SURF.stone, 0.08).box(0, 0, 0, R / 2, 0.3, 0.35, 0, 0.8); }
+        for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU, r = R * 0.45; M.m.makeRotationZ(a + Math.PI / 2).setPosition(cx + Math.cos(a) * r, cy + Math.sin(a) * r, ZN + 0.4); M.ink(0x4a4f5a, SURF.stone, 0.08).box(0, 0, 0, r * Math.tan(Math.PI / 16) * 1.1, 0.3, 0.35, 0, 0.8); } }
+      M.at(0, 0, 0);
+    };
+    rose(34, 34, 15.5, 0); rose(0, 38, 11, 12); rose(-34, 30, 7, 8); }
   M.at(0, 0, 0);
 
   // ---- the ledge, the plinth on it, and the stub of the old way
@@ -340,6 +371,7 @@ function dress(M, out, Q) {
   strip(CX - 0.03, -105.5, 0.02, 0.3, V1, V1 + 4.2); strip(CX - 0.03, -100.5, 0.02, 0.3, V1, V1 + 4.2); strip(CX - 0.03, -103, 0.02, 2.8, V1 + 3.7, V1 + 4.2);
   // ---- the great viaduct
   deck(-20, 38, -107, -99, V1); for (const x of [23.5, 9, -5.6]) pier(x, -103, 1.5, 3.4, V1 - 1.4, 'x');
+  for (const [a, b] of [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]]) arch(a, b, -107, -99, V1 - 1.4);
   for (const z of [-107, -99]) { rail(-20, z, z < -100 ? 2 : -9, z, V1); rail(z < -100 ? 5 : -6, z, 38, z, V1); }
   // ---- the spire: its base, the core that goes on up, and the stair wound round it
   {
@@ -434,7 +466,7 @@ function moving(group) {
   /* the air: day down the three shafts, a great wheel turning in the north wall, and cloth that hangs and stirs */
   const turning = [];
   for (const [cx, cz, r] of OLDGATE.shafts) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.9, TOP - FL, 14, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.016, 0.021, 0.028), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.9, TOP - FL, 14, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.062, 0.078), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     m.position.set(cx - 5, (TOP + FL) / 2, cz - 3); m.rotation.z = -0.09; m.name = 'gate:shaft'; m.renderOrder = 5; group.add(m);
   }
   const wheel = part('wheel', 34465, (M) => {
