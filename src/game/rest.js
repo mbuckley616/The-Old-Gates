@@ -2,7 +2,7 @@
 // The rest as a place you are in (Session 3459; Michael's words of 23 Dec 2026, docs/decisions.md, "Levelling, and what
 // replaces the other tonics" and "Levelling: inns, five attributes, and one flask").
 //
-// Using a rest point no longer fades and returns. You sit down and lean back at a wayshrine or a fire, or lie down in a
+// Using a rest point no longer fades and returns. You sit down at a wayshrine or a fire, knees up and a forearm across each (Session 3466), or lie down in a
 // bed, in the world, and the view comes round so that you are on one half of the screen; a narrow leaf of parchment
 // stands on the other (ui/restmenu.js). The rest itself is not a choice: on sitting or lying down you are whole again,
 // the flask is full, the enemies are back, the game is saved and this is where you wake if you fall (`restNow`,
@@ -130,7 +130,7 @@ function seatOf(id, from) {
 /* and where one lies in a bed: the hips a body's upper length from its head's end, the feet to its foot */
 function bedOf() {
   const c = G.built.chamber, dx = c.bed.x - c.head.x, dz = c.bed.z - c.head.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
-  return { x: c.head.x + ux * 0.66, z: c.head.z + uz * 0.66, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
+  return { x: c.head.x + ux * 0.96, z: c.head.z + uz * 0.96, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
 }
 function settle(q, at) {
   const p = G.player; p.zone = q.zone;
