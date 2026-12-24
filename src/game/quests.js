@@ -1,6 +1,7 @@
 // The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
 import { G, say } from './ctx.js';
 import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, wearing, ITEMS } from './state.js';
+import { job as liftJob, carry as liftCarry, paid as liftPaid } from './liftjob.js';   /* Redmouth's rope and the lift (Session 3524) */
 
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
    staff's he passed as written on 10 Dec */
@@ -151,6 +152,15 @@ T.tom = { root: () => (q('grey_wheat') === 0 ? 'ask' : q('grey_wheat') === 10 ? 
   wait: ['Over the bridge and north along the road. When the door fills the sky ahead of you, strike east into the trees, where the oaks go yellow. You’ll hear them before you see them.', [bye]],
   done: ['That’s him. That’s the old one.\n\n…He’s thin. Look at him. They’re all thin. Something’s driving them down out of the high wood, and it isn’t hunger for mutton.\n\nHere. It’s what I have.', [['Keep well, Tom.', null]], () => { earn(40); give('wolf_charm'); setStage('grey_wheat', 100); }],
   after: [() => (flag('torn') ? 'Wheat’s gone grey to the hedge now. All of it. I’m not blaming anybody. I’m just saying when.' : 'Quiet nights, since. I keep waking up anyway.'), [bye]] } };
+/* Marren Hob, Redmouth's goatherd, at the lift's foot (Session 3524; world/redmouth.js; game/liftjob.js): the first of the
+   hamlet's five to speak, and only of this. Her lines are drafts Michael has seen in chat (24 Dec 2026) and his to
+   change; the second is hearsay and must stay so */
+T.goatherd = { name: 'Marren Hob', title: 'Goatherd', root: () => (liftJob() === 'given' ? 'ask' : 'done'), nodes: {
+  ask: ['You’re going up the old road. Everyone who comes through here with that look is. Then take the line with you. Somebody cut ours at the top, where I can’t get to. Tie it on at the legs and come down in the basket. I’ll make it worth the climb.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Who cut it?', 'cut'], ['Not now.', null]]],
+  before: ['Last one to rig it from the top was Aldred, if you believe my gran’s gran. Climbed up with the rope on his back and took nothing for it. That’s a story, mind. The rope’s real enough.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who cut it?', 'cut'], ['Not now.', null]]],
+  cut: ['If I knew that I’d not be standing here.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Not now.', null]]],
+  done: ['That’s my herd seen to before rent day. Here. And the basket’s yours to ride, whenever you like.', [bye], () => { liftPaid(); }],
+} };
 T.finn = { root: () => 'hub', nodes: { hub: [() => `${S.c.name.toUpperCase()}! Are you the one from the CRYPT? Did you see a ghost? Sera says there’s no ghosts, but Sera says there’s no everything.`, [['No ghosts. Just me.', 'me'], ['Seen anything strange yourself?', 'strange'], bye]],
   me: ['That’s what a ghost would say.', [bye]],
   strange: ['There’s a BOX behind the waterfall. Up past the north door, where the river comes off the cliff. I saw it shine. I’m not allowed up there. You’re allowed everywhere; you’ve got a SWORD.', [['Behind the waterfall. I’ll look.', null, null, () => setFlag('finn_tip')]]] } };
