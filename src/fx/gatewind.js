@@ -79,28 +79,33 @@ export function buildAir(columns, feeds, hall) {
     for (let i = 0; i <= segs; i++) for (const side of [-1, 1]) { pos.push(i / segs, side, kind); A.push(...a); B.push(...b); C.push(...c); Dd.push(...d); }
     for (let i = 0; i < segs; i++) { const k = v0 + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   };
+  /* a wisp: the hall's dust is short, soft and faint (Session 3528). The veils were sheets, and the threads that first
+     took their place were hairlines that crossed half the view in one curve, like scratches or cobwebs. A wisp is a few
+     metres long, half a metre wide and soft to nothing at its edges and both its ends, and every other one is left out.
+     The rolls are made either way and nothing new is rolled, so the thread to the hidden place (a feed with `o`), which
+     is drawn as it always was, has the numbers it had */
+  const wisp = (i, a, b) => { if (i % 2) return null; a[2] = 4.5 + (a[2] % 4.5); a[3] = 0.38 + a[0] * 0.34; b[0] = 0.15 + b[2] * 0.07; return a; };
   for (const l of columns) {
     const foot = l.base - (l.seen || 0), tall = l.tall + (l.seen || 0);
     for (let i = 0; i < D.risers; i++) {
-      /* two in three were veils, broad and very faint (half a metre to over one), and read as sheets of haze hanging in
-         the hall: Michael, 24 Dec 2026, "there are sheets of haze though that look a bit odd / I don't like them". They
-         are fainter threads now, a hand or two wide, as the feeders' and the gusts' are (Session 3528) */
       const thread = i % 3 === 2, rf = 0.28 + 0.66 * ((i * 0.618) % 1);
-      strip(0, D.rsegs, [rnd(), l.rise * (0.55 + rnd() * 0.4), 26 + rnd() * 22, thread ? 0.09 + rnd() * 0.07 : 0.14 + rnd() * 0.12], [thread ? 0.46 + rnd() * 0.12 : 0.25 + rnd() * 0.1, 0, rnd(), 0],
-        [l.x, foot, l.z, tall], [l.r, 0.07 + rnd() * 0.04, rf, (i / D.risers) * 6.2832 * 3 + rnd() * 0.5]);
+      const a = [rnd(), l.rise * (0.55 + rnd() * 0.4), 26 + rnd() * 22, thread ? 0.09 + rnd() * 0.07 : 0.55 + rnd() * 0.6], b = [thread ? 0.46 + rnd() * 0.12 : 0.25 + rnd() * 0.1, 0, rnd(), 0], c = [l.x, foot, l.z, tall], d = [l.r, 0.07 + rnd() * 0.04, rf, (i / D.risers) * 6.2832 * 3 + rnd() * 0.5];
+      if (wisp(i, a, b)) strip(0, D.rsegs, a, b, c, d);
     }
   }
   /* a feed may say how many ribbons it is (`n`) and how tightly they keep to its line (`tight`, 1 as the rest are): the
      thread that is drawn off to the crack (world/gatesecret.js; Session 3521) is few and close */
   for (const [S, E, o] of feeds) for (let i = 0, n = (o && o.n) || D.feeders; i < n; i++) {
     const j = () => (rnd() - 0.5) * 2, len = Math.hypot(E[0] - S[0], E[1] - S[1], E[2] - S[2]), sp = Math.min(5, len * 0.12) * ((o && o.tight) || 1);
-    strip(1, D.fsegs, [rnd(), 5 + rnd() * 4, Math.min(22, len * 0.5) * (0.6 + rnd() * 0.4), i % 3 === 2 ? 0.08 + rnd() * 0.06 : 0.12 + rnd() * 0.1], [i % 3 === 2 ? 0.26 : 0.15 + rnd() * 0.06, (0.6 + rnd() * 1.1) * ((o && o.tight) || 1), rnd(), 0],
-      [S[0] + j() * sp, S[1] + rnd() * sp * 0.4, S[2] + j() * sp, 0], [E[0] + j() * sp * 0.6, E[1] + rnd() * sp * 0.3, E[2] + j() * sp * 0.6, 0]);
+    const a = [rnd(), 5 + rnd() * 4, Math.min(22, len * 0.5) * (0.6 + rnd() * 0.4), i % 3 === 2 ? 0.08 + rnd() * 0.06 : 0.4 + rnd() * 0.4], b = [i % 3 === 2 ? 0.26 : 0.15 + rnd() * 0.06, (0.6 + rnd() * 1.1) * ((o && o.tight) || 1), rnd(), 0],
+      c = [S[0] + j() * sp, S[1] + rnd() * sp * 0.4, S[2] + j() * sp, 0], d = [E[0] + j() * sp * 0.6, E[1] + rnd() * sp * 0.3, E[2] + j() * sp * 0.6, 0];
+    if (o || wisp(i, a, b)) strip(1, D.fsegs, a, b, c, d);   /* (the thread to the hidden place as it was) */
   }
   for (let i = 0; i < D.gusts; i++) {
     const z = hall.z0 + (hall.z1 - hall.z0) * ((i + 0.5 + (rnd() - 0.5) * 0.6) / D.gusts), y = hall.lo + (hall.hi - hall.lo) * ((i * 0.618) % 1);
-    strip(1, D.gsegs, [rnd(), 13 + rnd() * 8, 30 + rnd() * 24, i % 3 === 2 ? 0.1 + rnd() * 0.08 : 0.14 + rnd() * 0.14], [i % 3 === 2 ? 0.34 : 0.2 + rnd() * 0.08, 1.2 + rnd() * 1.6, rnd(), 1],
-      [hall.x0, y, z, 0], [hall.x1, y + (rnd() - 0.5) * 6, z + (rnd() - 0.5) * 10, 0]);
+    const a = [rnd(), 13 + rnd() * 8, 30 + rnd() * 24, i % 3 === 2 ? 0.1 + rnd() * 0.08 : 0.6 + rnd() * 0.7], b = [i % 3 === 2 ? 0.34 : 0.2 + rnd() * 0.08, 1.2 + rnd() * 1.6, rnd(), 1],
+      c = [hall.x0, y, z, 0], d = [hall.x1, y + (rnd() - 0.5) * 6, z + (rnd() - 0.5) * 10, 0];
+    if (wisp(i, a, b)) strip(1, D.gsegs, a, b, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
