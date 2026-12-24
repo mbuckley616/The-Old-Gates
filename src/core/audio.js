@@ -691,6 +691,13 @@ def('boss_roar', 2, 0.6, (v, t, p) => {
   hiss(v, t, { buf: 'pink', f: 340, to: 900, q: 0.9, dur: 1.7, a: 0.35, hump: 1, vol: 1.3, dest: am });
   tone(v, t, { f: 41, dur: 1.6, a: 0.3, hump: 1, vol: 0.4 });
 });
+/* a big man's bellow (actors/chief.js; Session 3511): the Outlaw Chief before his rush and his sweep, and at his call */
+def('bellow', 1.2, 0.5, (v, t, p) => {
+  const am = trem(v, t, 1.0, 23 * j(), 0.5, filt(v, 'bandpass', 620, 1.4));
+  tone(v, t, { type: 'sawtooth', f: 118 * p, to: 92 * p, dur: 0.85, a: 0.07, hump: 1, vol: 0.6, dest: am });
+  tone(v, t, { type: 'sawtooth', f: 236 * p, to: 180 * p, dur: 0.8, a: 0.09, hump: 1, vol: 0.3, dest: am });
+  hiss(v, t, { buf: 'pink', f: 900, to: 500, q: 1, dur: 0.8, a: 0.1, hump: 1, vol: 0.5, dest: am });
+});
 /* a band's horn (actors/band.js; Session 3510): two blasts of a cow's horn, the second longer and a fourth up */
 def('horn', 3.6, 0.8, (v, t, p) => {
   for (const [at, f, dur] of [[0, 174, 1.1], [1.35, 233, 2.0]]) {

@@ -31,7 +31,8 @@ import { heightAt } from './land.js';
 import { spline, smooth, lerp, clamp, distToPath, rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
-import { band } from '../actors/band.js';   /* the fort is one band (Session 3510), on a line of its own */
+import { band } from '../actors/band.js';
+import { CHIEF_LOOK } from '../actors/chief.js';   /* the Outlaw Chief's dress (Session 3511), on a line of its own */   /* the fort is one band (Session 3510), on a line of its own */
 
 /* `y`: the yard's level. `R`: the ring wall's middle line. `wall`, `thick`: its height where whole, and its width.
    `level`: the land is the yard's level inside the first and its own outside the second. `clear`: no tree nearer */
@@ -78,15 +79,13 @@ export function greyClear(x, z) {
 const WHO = [
   [1.6, 33.5, 'bandit', [1, 60]], [-2.2, 36.5, 'archer', [-2, 60]],
   [7.4, 18.6, 'archer', [9, 60], { y: Y + GREY.wall, stay: true, post: true }], [-7.4, 18.6, 'archer', [-9, 60], { y: Y + GREY.wall, stay: true, post: true }],
-  [1.2, 3.6, 'chief', [0, 20], { weapon: 'sword' }],
+  [1.2, 3.6, 'chieftain', [0, 20], { weapon: 'greataxe', look: CHIEF_LOOK, muster: [greyAt(2.5, 27.5), greyAt(25, -1.3), greyAt(-2, 40), greyAt(-9, -13)] }],   /* the Outlaw Chief (actors/chief.js; Session 3511), and where the men his call brings come from: outside the gate, outside the gap, down the bank, behind the tower */
   [5.2, 8.4, 'bandit', [0, 20], { shield: true, weapon: 'sword' }],
   [-8.2, 0.6, 'bandit', [0, 6]], [8.6, -2.6, 'bandit', [3, 5]],
   [-2.4, -2.6, 'archer', [0, 20], { stay: true }], [10.6, 5.2, 'archer', [0, 20]],
 ];
 export const FOES = WHO.map(([u, w, kind, to, more], i) => { const [x, z] = greyAt(u, w); return { id: 'greywatch:' + i, kind, x, z, yaw: yawTo(to[0] - u, to[1] - w), band: 'greywatch', ...(more || {}) }; });
-GREY_AT.ids = FOES.map((f) => f.id); GREY_AT.outside = [FOES[0].id, FOES[1].id];
-/* the chief is of the kind the vale's Toll-keeper is, and is nobody: he is shown by what he is (a plain draft) */
-G.on('foes', () => { for (const f of G.foes) if (f.type === 'chief' && String(f.id).startsWith('greywatch:')) f.name = 'Outlaw Chief'; });
+GREY_AT.ids = FOES.map((f) => f.id); GREY_AT.outside = [FOES[0].id, FOES[1].id]; GREY_AT.chief = FOES[4].id;
 
 /* ---- The fort is one band (actors/band.js; Session 3510): strike one and the horn is blown, and all ten come.
    How they come is the fort's to say, and a foe asks its zone for it (`via`, world/collide.js): where one at `a` must
@@ -185,7 +184,7 @@ function greyWay(a, b, e) {
   [_v.x, _v.z] = greyAt(to[0], to[1]); return _v;
 }
 let zoneOf = null;
-band('greywatch', { zone: 'deepwood', at: [GREY.x, GREY.z], line: 'A horn sounds over Greywatch', last: (e) => e.type === 'chief', station: (e) => STATIONS[e.id] || null });
+band('greywatch', { zone: 'deepwood', at: [GREY.x, GREY.z], line: 'A horn sounds over Greywatch', last: (e) => e.type === 'chieftain', station: (e) => STATIONS[e.id] || null });
 
 const GREYS = [0x7c7d74, 0x71726a, 0x85867c, 0x6a6c65], PLANKS = [0x6b5236, 0x5f4a31, 0x75593a, 0x54422d], BEAM = 0x45341f, STAKE = [0x5a4630, 0x4f3e2b, 0x64503a];
 

@@ -8,11 +8,13 @@ import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { buildBear, BearAnim, BEAR } from './bear.js';
+import { buildDeer, deerPose } from './deer.js';   /* the deer's body, and its legs, ears, tail and jaw (Session 3513) */
 import { Shroud } from './cape.js';
 import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
+import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
@@ -98,55 +100,8 @@ function buildWolf(o) {
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list };
 }
-// ---- the deer: the wolf's bones under a taller, lighter body, so the same gait carries it
-const DEER_BONES = [
-  ['hips', null, 0, 1.0, 0.36], ['spine', 'hips', 0, 1.01, 0.03], ['chest', 'spine', 0, 1.0, -0.3], ['neck', 'chest', 0, 1.1, -0.44], ['head', 'neck', 0, 1.33, -0.55],
-  ['tail', 'hips', 0, 1.04, 0.52], ['tail2', 'tail', 0, 0.98, 0.58],
-  ['flU', 'chest', 0.1, 0.92, -0.32], ['flL', 'flU', 0.1, 0.48, -0.31], ['frU', 'chest', -0.1, 0.92, -0.32], ['frL', 'frU', -0.1, 0.48, -0.31],
-  ['hlU', 'hips', 0.1, 0.94, 0.36], ['hlL', 'hlU', 0.1, 0.5, 0.45], ['hrU', 'hips', -0.1, 0.94, 0.36], ['hrL', 'hrU', -0.1, 0.5, 0.45],
-];
-/* Session 3493: the neck a little shorter, the chest deeper, a shoulder and a haunch on the legs (it read as a gazelle) */
-function buildDeer(o) {
-  const B = new Builder(DEER_BONES), f = o.fur, d = o.dark, pale = 0xd9cfbd, hoof = 0x1c1512, horn = 0xcdbf9f, U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
-  B.tube([
-    { p: [0, 1.0, 0.54], ru: 0.07, rv: 0.1, w: ['hips', 1], c: pale },
-    { p: [0, 1.01, 0.38], ru: 0.158, rv: 0.2, w: ['hips', 1], c: f },
-    { p: [0, 0.98, 0.03], ru: 0.162, rv: 0.215, w: ['spine', 1], c: f },
-    { p: [0, 0.955, -0.3], ru: 0.172, rv: 0.25, w: ['chest', 1], c: f },
-    { p: [0, 1.0, -0.47], ru: 0.1, rv: 0.15, w: ['chest', 0.7, 'neck', 0.3], c: f },
-  ], { u: U, v: V, seg: 10 });
-  // the neck stands up out of the chest, so its rings lie across the neck and not across the body
-  B.tube([
-    { p: [0, 1.0, -0.4], ru: 0.11, rv: 0.15, w: ['chest', 0.6, 'neck', 0.4], c: f },
-    { p: [0, 1.17, -0.49], ru: 0.085, rv: 0.105, w: ['neck', 1], c: f },
-    { p: [0, 1.27, -0.53], ru: 0.068, rv: 0.078, w: ['neck', 0.5, 'head', 0.5], c: f },
-    { p: [0, 1.37, -0.55], ru: 0.058, rv: 0.06, w: H, c: f },
-  ], { u: U, v: [0, 0.41, 0.91], seg: 9 });
-  B.tube([
-    { p: [0, 1.37, -0.5], ru: 0.062, rv: 0.064, w: H, c: f },
-    { p: [0, 1.37, -0.63], ru: 0.07, rv: 0.07, w: H, c: f },
-    { p: [0, 1.34, -0.75], ru: 0.05, rv: 0.048, w: H, c: f },
-    { p: [0, 1.31, -0.85], ru: 0.034, rv: 0.032, w: H, c: d },
-    { p: [0, 1.305, -0.89], ru: 0.02, rv: 0.02, w: H, c: 0x16110f },
-  ], { u: U, v: V, seg: 8 });
-  /* a short tail hung straight down: the gait it shares with the wolf lifts a tail a little, and this one should only flick */
-  B.tube([{ p: [0, 1.05, 0.5], ru: 0.03, rv: 0.03, w: ['hips', 0.5, 'tail', 0.5], c: f }, { p: [0, 0.96, 0.53], ru: 0.03, rv: 0.026, w: ['tail', 1], c: pale }, { p: [0, 0.87, 0.52], ru: 0.01, rv: 0.01, w: ['tail2', 1], c: pale }], { seg: 6 });
-  for (const sx of [1, -1]) {
-    const x = 0.1 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
-    B.box([0.088 * sx, 1.47, -0.54], [0.012, 0.055, 0.03], d, H, 0.4 * sx); B.box([0.06 * sx, 1.39, -0.69], [0.011, 0.012, 0.012], 0x100c0a, H);
-    B.tube([{ p: [x, 1.0, -0.32], ru: 0.078, rv: 0.12, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.8, -0.32], ru: 0.058, rv: 0.082, w: [fu, 1], c: f }, { p: [x, 0.48, -0.31], ru: 0.036, rv: 0.044, w: [fu, 0.5, fl, 0.5], c: f }, { p: [x, 0.14, -0.31], ru: 0.025, rv: 0.028, w: [fl, 1], c: d }, { p: [x, 0.04, -0.32], ru: 0.026, rv: 0.034, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.02, rv: 0.026, w: [fl, 1], c: hoof }], { seg: 7 });
-    B.tube([{ p: [x, 1.02, 0.36], ru: 0.09, rv: 0.15, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.78, 0.38], ru: 0.07, rv: 0.115, w: [hu, 1], c: f }, { p: [x, 0.5, 0.45], ru: 0.038, rv: 0.048, w: [hu, 0.5, hl, 0.5], c: f }, { p: [x, 0.16, 0.43], ru: 0.025, rv: 0.028, w: [hl, 1], c: d }, { p: [x, 0.04, 0.4], ru: 0.026, rv: 0.034, w: [hl, 1], c: hoof }, { p: [x, 0, 0.4], ru: 0.02, rv: 0.026, w: [hl, 1], c: hoof }], { seg: 7 });
-    if (o.antlers) {
-      B.tube([{ p: [0.04 * sx, 1.42, -0.55], ru: 0.015, rv: 0.015, w: H, c: horn }, { p: [0.11 * sx, 1.61, -0.51], ru: 0.012, rv: 0.012, w: H, c: horn }, { p: [0.17 * sx, 1.79, -0.55], ru: 0.005, rv: 0.005, w: H, c: horn }], { seg: 5 });
-      B.tube([{ p: [0.075 * sx, 1.51, -0.54], ru: 0.011, rv: 0.011, w: H, c: horn }, { p: [0.09 * sx, 1.57, -0.67], ru: 0.004, rv: 0.004, w: H, c: horn }], { u: U, v: V, seg: 5 });
-      B.tube([{ p: [0.11 * sx, 1.61, -0.51], ru: 0.01, rv: 0.01, w: H, c: horn }, { p: [0.1 * sx, 1.75, -0.42], ru: 0.004, rv: 0.004, w: H, c: horn }], { seg: 5 });
-    }
-  }
-  const skel = makeSkeleton(DEER_BONES), mesh = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
-  mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-  const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
-  return { root, mesh, bones: skel.bones, list: skel.list };
-}
+// ---- the deer: the wolf's bones under a taller, lighter body, so the same gait carries it; the body and what is a
+// deer's own in its gait are in actors/deer.js (Session 3513)
 // ---- the boar (backlog 1.11, drawn and put to Michael before it is placed): the wolf's bones again, so the same gait,
 // the same ragdoll and the same tell at the jaw carry it, under a body that is all forequarters. The shoulders stand
 // higher than the rump, the head is carried low and long, a crest of bristle runs from the poll to the loins, and two
@@ -258,6 +213,7 @@ class WolfAnim {
       b[u].rotation.x = Math.sin(a) * amp + (hind ? this.cr * 2.2 : -this.cr * 1.6) - b.hips.rotation.x * (hind ? 1 : 0);
       b[l].rotation.x = -Math.max(0, Math.cos(a)) * amp * 1.5 * (hind ? 0.8 : 1) + (hind ? -this.cr * 3.4 : this.cr * 2.6);
     }
+    if (this.post) this.post(this, dt, s);   /* a kind's own, laid over the gait (the deer's: actors/deer.js) */
     this.root.updateMatrixWorld(true);
   }
 }
@@ -364,6 +320,8 @@ const KINDS = {
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
   /* the duelist (Session 3401): its row, its blows and its mind are actors/duelist.js. One is made where the jump-in `duelist` sets its flag, and one at each place where the day's roll has a Duelist wait (`duelRows`; Session 3423) */
   duelist: DUELIST,
+  /* the Outlaw Chief of Greywatch (Session 3511): his row, his blows and his mind (`think`) are actors/chief.js */
+  chieftain: CHIEFTAIN,
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw Archer' },
@@ -486,7 +444,7 @@ export class Foe extends Actor {
       attachGoat(this, T, o);
     } else if (o.kind === 'deer') {
       this.rig = buildDeer({ ...R.pick([{ fur: 0x8a623c, dark: 0x5a3e26 }, { fur: 0x94703f, dark: 0x60452a }, { fur: 0x7d5a38, dark: 0x4e3722 }]), antlers: !!o.antlers });
-      this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T);
+      this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T); this.anim.post = deerPose;
     } else {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
       this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
