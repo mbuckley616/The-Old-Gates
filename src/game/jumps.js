@@ -570,7 +570,8 @@ export const JUMPS = {
   /* the great jump under a roof (Session 3374; his note of 22 Dec 2026 on the knock): the nave, cleared, its vault 19 m and more over the floor */
   'leap-roof': { name: 'The great jump, under a roof', what: 'A prototype. The nave of the North Door, cleared, with the great jump. A short hold does not reach the vault. A long one meets it at speed: the knock hurts as a fall at that speed would, and a full one kills as that fall would.', zone: 'gate',
     say: 'Hold jump a little and let go: you do not reach the vault. Hold it to the full: the knock kills.',
-    at: [0, HALL.wardenZ + 27, 0], setup() { leaper(160); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; } },
+    /* under the vault, 39 m up: the Old Gate's hall (Session 3446) has put its own roof, 66 m up, over where this stood, and a full jump met that too slowly to kill (Session 3467) */
+    at: [0, HALL.wardenZ + 6, 0], setup() { leaper(160); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; } },
   /* the magic sprint (Session 3352; his yes of 21 Dec 2026): the vale's west road outside Ashenmoor, facing west down
      it, 900 m of road to the pass; with the great jump and the glide, to try the three together */
   sprint: { name: 'The magic sprint', what: 'A prototype. The west road out of Ashenmoor, with magicka for a long run. Hold sprint and run: after a moment the wind takes you, at two and a half times a sprint, for magicka. Jump at speed for a long jump. You have the great jump and the glide as well.', hour: 10.5,

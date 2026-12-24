@@ -787,6 +787,31 @@ try {
   t.check('a foe that cannot come at its mark gives the fight up: the keeper, wedged, goes home whole; a shot from that place does not draw it back; it comes again when its mark steps out',
     balk.off && balk.secs >= 8 && balk.secs <= 16 && balk.bar && balk.gap >= 12 && balk.shot === 'return true' && balk.home && balk.again === 'fight' && balk.unhurt, JSON.stringify(balk));
 
+  // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3467): one that lands on the body
+  // puts a player on the ground, nothing lands on them there, and they are up again in a second or so; one taken
+  // on a guard or rolled through does not
+  const fell = await page.evaluate(async () => {
+    const { strike } = await import('./src/game/combat.js'), { MOVES } = await import('./src/game/moves.js');
+    const p = G.player, f = G.foes.find((x) => x.id === 'warden'), out = {}, at = [p.pos.x, p.pos.z], hp = p.hp; const drew = G.noDraw; G.noDraw = true;
+    const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight), fs = f.sight; for (const x of rest) x.sight = 0; f.sight = 0;
+    G.go(f.pos.x, f.pos.z + 3, 0); G.run(20, 1 / 60); p.hp = p.hpMax; p.stam = p.stamMax;
+    const blow = () => strike(f, p, MOVES.w_slam, { n: ++f.swingN, charge: 1 }, p.pos.clone());
+    out.moves = ['w_sweep', 'w_back', 'w_slam', 'w_charge'].every((k) => MOVES[k].fell) && f.moves.every((m) => m.fell);
+    out.hit = blow(); out.down = p.mode + ' ' + (p.down && p.down.phase); const left = p.hp;
+    G.run(20, 1 / 60); out.second = blow(); out.spared = p.hp === left;
+    let n = 20; while (p.down && n++ < 300) G.run(1, 1 / 60); out.secs = +(n / 60).toFixed(2); out.up = p.mode;
+    G.run(60, 1 / 60); p.stam = p.stamMax; p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); p.fx = -Math.sin(p.yaw); p.fz = -Math.cos(p.yaw);
+    p.block = true; p.parryT = -9; out.guarded = blow() + ' ' + !p.down; p.block = false;
+    G.run(60, 1 / 60); p.iframe = true; out.rolled = blow() + ' ' + !p.down; p.iframe = false;
+    /* and the jump-in that shows a great jump's knock killing stands under a roof low enough to kill (the Old Gate's
+       hall put one 66 m up over where it stood, and a full jump met that at a speed that only hurt; Session 3467) */
+    { const A = await import('./src/actors/actor.js'), J = await import('./src/game/jumps.js'), q = J.JUMPS['leap-roof'].at; out.vault = Math.round(A.ceilAt(G.Zones.gate, q[0], q[1], 2, 400)); }
+    p.hp = hp; f.sight = fs; f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; out.errs = G.errs.length; return out;
+  });
+  t.check('the keeper’s blows knock you down: one that lands puts you on the ground, nothing lands on you there, you are up in a second or so; a guard or a roll keeps you standing',
+    fell.moves && fell.hit === 'hit' && fell.down === 'down lying' && fell.second === 'dodge' && fell.spared && fell.secs >= 0.9 && fell.secs <= 1.5 && fell.up === 'move' && fell.guarded === 'block true' && fell.rolled === 'dodge true', JSON.stringify(fell));
+  t.check('the great jump’s roof: its jump-in stands under a vault a full jump meets fast enough to kill', fell.vault > 20 && fell.vault < 45, String(fell.vault));
+
   // the dead hurry at one who has drawn on them from far off (1.8; the fifth of the five he passed on 15 Dec 2026): at a
   // mark twelve metres off with a shot on the string one of them comes at its hurrying pace; at one with none, at its run
   const hurry = await page.evaluate(async () => {
