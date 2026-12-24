@@ -78,10 +78,12 @@ class Herd {
   home() { this.cx = this.h.x; this.cz = this.h.z; this.mode = 'calm'; this.moved = false; for (const d of this.deer) { d.x = d.hx; d.z = d.hz; d.goal = null; d.v = 0; } }
   update(dt, eye, p) {
     const far = Math.hypot(this.cx - eye.x, this.cz - eye.z);
-    if (far > WILD.far) { this.show(false); if (this.moved && far > WILD.far + 70) this.home(); return; }
+    if (far > WILD.far) { this.show(false); if (this.mode === 'watch') this.mode = 'calm'; if (this.moved && far > WILD.far + 70) this.home(); return; }
     this.show(true);
     const Z = this.Z, k = p && p.sneak ? WILD.creep : 1; let pd = 1e9;
     if (p && !p.dead) for (const d of this.deer) pd = Math.min(pd, Math.hypot(d.x - p.pos.x, d.z - p.pos.z));
+    /* one who was not here a moment ago (a door, a jump-in) is not one they were watching */
+    if (p) { if (this.mode === 'watch' && this.px !== undefined && Math.hypot(p.pos.x - this.px, p.pos.z - this.pz) > 25) this.mode = 'calm'; this.px = p.pos.x; this.pz = p.pos.z; }
     if (this.mode === 'calm') { if (pd < WILD.watch * k) { this.mode = 'watch'; this.t = 0; } }
     else if (this.mode === 'watch') {
       this.t += dt;
