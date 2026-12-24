@@ -44,13 +44,15 @@ function placesOf(AT) {
     yard: { x: 359.6, z: 370.5, yaw: 2.4, g: 'yard', via: yardWay },
     smithy: { ...w(AT.smithy), yaw: Math.PI, via: [] }, trader: { ...w(AT.trader), yaw: Math.PI, via: [] },
     cross: { x: 353.1, z: 395.4, yaw: 0.5, via: [] }, cross2: { x: 347.6, z: 396.4, yaw: -0.9, via: [] },
-    wash: { x: 302.9, z: 372.7, yaw: face(302.9, 372.7, 299, 373.6), via: [{ x: 305, z: 375 }, { x: 310, z: 383.5 }] },
+    wash: { x: 303.4, z: 372.9, yaw: face(303.4, 372.9, 299, 373.6), via: [{ x: 305.6, z: 374.5 }, { x: 306, z: 381 }] },   /* on the east quay (Session 3509) */
     graves: { x: 240.6, z: 402.6, yaw: Math.PI, via: [{ x: 239.4, z: 398.2 }, { x: 248, z: 394 }, { x: 258, z: 384 }, { x: 268, z: 365.5 }] },
-    mill: { ...w(AT.millDoor), yaw: face(AT.millDoor[0], AT.millDoor[1], AT.millDoor[0] - 2, AT.millDoor[1]), via: [{ x: 306, z: 416 }, { x: 312, z: 402 }, { x: 316, z: 388 }] },
+    mill: { ...w(AT.millDoor), yaw: face(AT.millDoor[0], AT.millDoor[1], AT.millDoor[0] - 2, AT.millDoor[1]), via: [{ x: 305.5, z: 417 }, { x: 307.5, z: 409 }, { x: 313, z: 399 }, { x: 326, z: 396.5 }, { x: 331, z: 389.5 }] },   /* by the lane round the head of the cutting (Session 3509) */
     rows: { x: 348.2, z: 440, yaw: Math.PI, via: [{ x: 348.2, z: 432.5 }, { x: 346, z: 412 }, { x: 345.2, z: 400.5 }] },
     wheat: { x: 394.2, z: 426.4, yaw: Math.PI, via: [{ x: 394.2, z: 420.5 }, { x: 399.8, z: 413 }, { x: 399.8, z: 396 }] },
   };
   for (const id in AT.homes) { const hm = AT.homes[id]; out[id] = { ...w(hm.at), yaw: hm.yaw + Math.PI, hide: true, via: [w(hm.out)] }; }
+  /* two homes whose lanes reach the road above the cutting, not straight across its walls (Session 3509) */
+  if (out.c7) out.c7.via.push({ x: 272, z: 358.5 }, { x: 268.5, z: 365.5 }); if (out.c3) out.c3.via.push({ x: 319.5, z: 398.5 }, { x: 326, z: 396.5 }, { x: 331, z: 389.5 });
   return out;
 }
 function route(A, B, road) {
