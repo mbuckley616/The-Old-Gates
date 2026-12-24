@@ -41,7 +41,7 @@ export const THINGS = {
   stones: { jump: 'stones', fwd: 14, r: 16 },
   'stones-crag': { jump: 'stones', mod: 'world/stones.js', key: 'LINE.crag', r: 12 },
   'shelf-climb': { jump: 'shelf-climb', fwd: 8, r: 18 },
-  lookout: { jump: 'lookout', mod: 'world/lookout.js', key: 'LOOKOUT', r: 14 },
+  lookout: { jump: 'lookout', mod: 'world/lookout.js', key: 'LOOKOUT', r: 14, high: 2.2 },
   'wood-camp': { jump: 'wood-camp', mod: 'world/woodcamps.js', key: 'CAMPS.lookout', r: 14 },
   'wood-wallow': { jump: 'wood-wallow', mod: 'world/woodcamps.js', key: 'CAMPS.wallow', r: 12 },
   'wood-den': { jump: 'wood-den', mod: 'world/woodcamps.js', key: 'CAMPS.den', r: 14 },
@@ -50,12 +50,32 @@ export const THINGS = {
      thing's own axis (`s`, with its `ax` and `az`), and for a place under a roof `under`: the height the tool looks
      down from, so that it finds what is stood on and not the roof */
   den: { jump: 'den', mod: 'world/layout.js', key: 'SITES.den', r: 16 },
-  farmstead: { jump: 'farmstead', mod: 'world/farmstead.js', key: 'FARMSTEAD', r: 30 },
-  mill: { jump: 'mill', mod: 'world/mill.js', key: 'MILL', r: 15 },
+  farmstead: { jump: 'farmstead', mod: 'world/farmstead.js', key: 'FARMSTEAD', r: 30, high: 2.2 },
+  mill: { jump: 'mill', mod: 'world/mill.js', key: 'MILL', r: 15, high: 2.2 },
   tall: { jump: 'tall-foot', mod: 'world/layout.js', key: 'TALL', r: 13 },
   watchtower: { jump: 'watchtower', mod: 'world/layout.js', key: 'SITES.ruin', r: 18 },
   mast: { jump: 'skerry', mod: 'world/harbour.js', key: 'mastAt', args: [], r: 7 },
-  hamlet: { jump: 'hamlet', x: 292, z: 352, r: 44 },
+  hamlet: { jump: 'hamlet', x: 292, z: 352, r: 44, high: 2.2 },
+  /* the roofs of the vale, one ring a house (Session 3520): `high` counts what becomes of one who lands on each */
+  'roof-forge': { jump: 'hamlet', x: -15, z: 126, r: 9, high: 2.2 },
+  'roof-inn': { jump: 'hamlet', x: -61, z: 177, r: 10, high: 2.2 },
+  'roof-edna': { jump: 'hamlet', x: -80, z: 141, r: 8, high: 2.2 },
+  'roof-mira': { jump: 'hamlet', x: -29, z: 187, r: 8, high: 2.2 },
+  'roof-c1': { jump: 'hamlet', x: -41, z: 105, r: 8, high: 2.2 },
+  'roof-c2': { jump: 'hamlet', x: -106, z: 141, r: 8, high: 2.2 },
+  'roof-c3': { jump: 'hamlet', x: -63, z: 215, r: 8, high: 2.2 },
+  'roof-c4': { jump: 'hamlet', x: -27, z: 223, r: 8, high: 2.2 },
+  'roof-c5': { jump: 'hamlet', x: 1, z: 165, r: 8, high: 2.2 },
+  'roof-c6': { jump: 'hamlet', x: -141, z: 173, r: 8, high: 2.2 },
+  'roof-farm': { jump: 'hamlet', x: 101, z: 243, r: 9, high: 2.2 },
+  'roof-barn': { jump: 'hamlet', x: 124, z: 264, r: 10, high: 2.2 },
+  'roof-hamlet-1': { jump: 'hamlet', x: 279, z: 333, r: 7, high: 2.2 },
+  'roof-hamlet-2': { jump: 'hamlet', x: 308, z: 325, r: 7, high: 2.2 },
+  'roof-hamlet-3': { jump: 'hamlet', x: 277, z: 364, r: 8, high: 2.2 },
+  'roof-hamlet-4': { jump: 'hamlet', x: 289, z: 386, r: 7, high: 2.2 },
+  'roof-oratory': { jump: 'hamlet', x: -104, z: 184, r: 9, high: 2.2 },
+  'roof-tower': { jump: 'hamlet', x: -117, z: 176, r: 6, high: 2.2 },
+  'roof-camp': { jump: 'hamlet', x: 60, z: -392, r: 16, high: 1.5 },
   'hamlet-jetty': { jump: 'hamlet', fwd: 0, r: 30 },
   'road-foot': { jump: 'old-road', mod: 'world/oldroad.js', key: 'roadAt', args: [4, 0], r: 16 },
   'road-head': { jump: 'old-road-top', mod: 'world/oldroad.js', key: 'roadAt', args: [34, 0], r: 14, top: 14 },
@@ -236,7 +256,7 @@ async function probe(T) {
     out.swims = rows; out.swimFaults = rows.filter((w) => w.in > 0.4 || (!w.stood && w.gap !== null && w.gap > 0.6)); }
 
   /* the drops */
-  { const S = 0.5, rows = []; let air = 0, sunk = 0, shoved = 0, jitter = 0, n = 0; const at = { air: [], sunk: [], shoved: [], jitter: [] }, roof = { n: 0, held: 0, off: 0, through: 0, jitter: 0 };
+  { const S = 0.5, rows = []; let air = 0, sunk = 0, shoved = 0, jitter = 0, n = 0; const at = { air: [], sunk: [], shoved: [], jitter: [] }, roof = { n: 0, held: 0, slid: 0, off: 0, through: 0, jitter: 0, at: [] };
     for (let z = cz - R; z <= cz + R + 1e-6; z += S) { let row = '';
       for (let x = cx - R; x <= cx + R + 1e-6; x += S) {
         if (Math.hypot(x - cx, z - cz) > R || land(x, z) >= SKY) { row += ' '; continue; }
@@ -253,8 +273,8 @@ async function probe(T) {
         else if (p.y < t1 - 0.5 && [0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { sunk++; row += 'U'; at.sunk.push([...rel(x, p.y, z), +(t1 - p.y).toFixed(2), 'rests', +(p.x - cx).toFixed(1), +(p.z - cz).toFixed(1)]); }
         else if (moved > 0.45) { shoved++; row += jit ? 'J' : '>'; at.shoved.push([...rel(x, t0, z), +moved.toFixed(2)]); }
         else row += jit ? 'J' : '#';
-        /* a roof (`high`: what stands so far over the land): is one who lands on it held up there, let through it, or put off it onto the ground? */
-        if (T.high && t0 >= land(x, z) + T.high) { const c = row[row.length - 1], up = p.y >= land(p.x, p.z) + T.high - 0.8; roof.n++; if (jit) roof.jitter++; else if (c === 'U' || (!up && moved <= 0.45)) roof.through++; else if (up) roof.held++; else roof.off++; }
+        /* a roof (`high`: what stands so far over the land): one who lands on it is held where they landed, slides and stays up, is put off onto the ground, or goes through it where they landed (`at`: where, and how far they fell) */
+        if (T.high && t0 >= land(x, z) + T.high) { const fell = t0 - p.y; roof.n++; if (jit) roof.jitter++; else if (moved <= 0.45 && fell > 0.8) { roof.through++; roof.at.push([+(x - cx).toFixed(1), +t0.toFixed(1), +(z - cz).toFixed(1), +fell.toFixed(1)]); } else if (moved <= 0.45) roof.held++; else if (p.y >= land(p.x, p.z) + T.high - 0.8) roof.slid++; else roof.off++; }
       } rows.push(row); }
     const pickN = (a, k = 8) => { const o = []; for (let i = 0; i < k && a.length; i++) o.push(a[Math.floor(i * a.length / k)]); return o; };
     out.drops = { n, air, sunk, shoved, jitter, jitterAt: pickN(at.jitter), roof: T.high ? roof : undefined, airAt: pickN(at.air), sunkAt: pickN(at.sunk), shovedAt: pickN(at.shoved) }; if (T.maps) out.dropMap = rows; }
@@ -273,7 +293,7 @@ if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
     for (const [id, T] of list) {
       const r = await game.page.evaluate(probe, { ...T, maps });
       if (json) { console.log(JSON.stringify({ id, ...r })); continue; }
-      if (table) { console.log(r.err ? `${id}: ${r.err}` : [id.padEnd(16), r.scan.through, r.scan.unseen, r.walkFaults.length + '/' + r.walks.length, r.swims ? r.swimFaults.length + '/' + r.swims.length : '-', r.drops.air, r.drops.sunk, r.drops.shoved, r.drops.jitter, r.drops.n].join('\t') + (r.drops.roof ? '\troof: ' + JSON.stringify(r.drops.roof) : '')); continue; }
+      if (table) { console.log(r.err ? `${id}: ${r.err}` : [id.padEnd(16), r.scan.through, r.scan.unseen, r.walkFaults.length + '/' + r.walks.length, r.swims ? r.swimFaults.length + '/' + r.swims.length : '-', r.drops.air, r.drops.sunk, r.drops.shoved, r.drops.jitter, r.drops.n].join('\t') + (r.drops.roof ? '\troof: ' + JSON.stringify({ ...r.drops.roof, at: undefined }) : '')); continue; }
       if (r.err) { console.log(`\n== ${id}: ${r.err}`); bad++; continue; }
       const s = r.scan, d = r.drops, wf = r.walkFaults.length, sf = (r.swimFaults || []).length;
       console.log(`\n== ${id}  ${r.zone} (${r.at})  top ${r.top}, bed ${r.bed}, water ${r.water}  drawn: ${Object.entries(r.drawn).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing built'}`);
@@ -283,7 +303,7 @@ if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
       console.log(`walks  ${r.walks.length} made, ${wf} at fault` + (wf ? ':' : ''));
       for (const w of r.walkFaults) console.log(`       from ${w.from}° at ${w.feet} m: first drawn at ${w.first}, ` + (w.stopped === 'crossed' ? 'crossed the whole of it' : `stopped at ${w.stopped}`) + `, ${w.in} m inside what is drawn` + (w.cut ? ` (from ${w.cut.join(' ')})` : ''));
       if (r.swims) { console.log(`swims  ${r.swims.length} made, ${sf} at fault` + (sf ? ':' : '')); for (const w of r.swimFaults) console.log(`       from ${w.from}°: first drawn at ${w.first}, ` + (w.stopped === 'crossed' ? 'crossed the whole of it' : `stopped at ${w.stopped}`) + `, ${w.in} m inside what is drawn, ends ${w.ends.join(' ')}`); }
-      console.log(`drops  ${d.n} made: AIR ${d.air}, SUNK ${d.sunk}, SHOVED ${d.shoved}, never still ${d.jitter}` + (d.roof ? `; on its roof ${d.roof.n}: held ${d.roof.held}, put off ${d.roof.off}, through ${d.roof.through}, never still ${d.roof.jitter}` : ''));
+      console.log(`drops  ${d.n} made: AIR ${d.air}, SUNK ${d.sunk}, SHOVED ${d.shoved}, never still ${d.jitter}` + (d.roof ? `; on its roof ${d.roof.n}: held ${d.roof.held}, slid and stayed up ${d.roof.slid}, put off ${d.roof.off}, through ${d.roof.through}, never still ${d.roof.jitter}` : ''));
       if (d.jitter) console.log('       never still at ' + d.jitterAt.map((p) => p.join(' ')).join(' | '));
       if (d.air) console.log('       air at    ' + d.airAt.map((p) => p.join(' ')).join(' | '));
       if (d.sunk) console.log('       sunk at   ' + d.sunkAt.map((p) => p.join(' ')).join(' | '));
