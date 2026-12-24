@@ -42,6 +42,9 @@ export const SEATS = {
   ob:    { pan: 0.1,   wet: 0.75, level: 0.8 },
   cl:    { pan: -0.04, wet: 0.65, level: 0.9 },
   bn:    { pan: 0.18,  wet: 0.6,  level: 0.9 },
+  /* a town's players (Session 3523: Hearthwick's music, core/town-scores.js): one fiddle and a small drum */
+  fid:   { pan: -0.22, wet: 0.45, level: 0.95 },
+  tab:   { pan: 0.26,  wet: 0.35, level: 0.8 },
 };
 /* the recorded notes each section has, by MIDI number (a file is the section's name and the number; a short cello
    note has two takes, played turn about, so that a repeated note is never the same stroke twice) */
@@ -54,6 +57,10 @@ export const RECORDED = {
    winds in it (`record(ctx, 'winds')`), so that a fight still fetches what it did */
 export const WINDS = { fl: [60, 69, 76, 84], cl: [50, 58, 65, 74], bn: [41, 48, 55, 63], ob: [65, 70, 77] };
 const isWind = (k) => k in WINDS;
+/* a town's players (six files, 81 KB): a fiddle, one player, held, and a small drum struck, two takes. A set of
+   their own again (`record(ctx, 'town')`), asked for only by a town's music */
+export const TOWN = { fid: [55, 64, 72, 81] };
+const TOWN_ONE = ['taba', 'tabb'];
 export const HALL = { secs: 3.1, gap: 0.022, floor: 170, level: 0.5 };
 
 /* the hall: a few early returns from its walls, then stereo noise under a fall whose top goes first; nothing under
@@ -101,13 +108,15 @@ export function stage(ctx, out, key = 'battle', into = null) {
 
 /* The recorded notes on a context: asked for once, all together. `ready` when every one has come; `failed` if one
    never does, and then the coded instruments play for good */
-const sets = new WeakMap(), windSets = new WeakMap();
+const sets = new WeakMap(), windSets = new WeakMap(), townSets = new WeakMap();
+const setFor = (k) => (isWind(k) ? windSets : k in TOWN || k === 'tab' ? townSets : sets);
 export function record(ctx, which = 'orchestra') {
-  const map = which === 'winds' ? windSets : sets;
+  const map = which === 'winds' ? windSets : which === 'town' ? townSets : sets;
   let T = map.get(ctx); if (T) return T;
   map.set(ctx, T = { ready: false, failed: false, bufs: new Map(), bytes: 0 });
   const names = [];
   if (which === 'winds') { for (const [k, list] of Object.entries(WINDS)) for (const m of list) names.push(k + m); }
+  else if (which === 'town') { for (const [k, list] of Object.entries(TOWN)) for (const m of list) names.push(k + m); names.push(...TOWN_ONE); }
   else { for (const [k, list] of Object.entries(RECORDED.notes)) for (const m of list) for (const t of RECORDED.takes[k] || ['']) names.push(k + m + t);
   names.push(...RECORDED.one); }
   T.done = Promise.all(names.map(async (name) => {
@@ -123,8 +132,8 @@ export function record(ctx, which = 'orchestra') {
 }
 export const recorded = (ctx) => !!sets.get(ctx)?.ready;
 function take(S, k, midi) {
-  const T = (isWind(k) ? windSets : sets).get(S.ctx); if (!T || !T.ready) return null;
-  const list = RECORDED.notes[k] || WINDS[k], tuned = RECORDED.tuned[k]; let near = list[0];
+  const T = setFor(k).get(S.ctx); if (!T || !T.ready) return null;
+  const list = RECORDED.notes[k] || WINDS[k] || TOWN[k], tuned = RECORDED.tuned[k]; let near = list[0];
   for (const m of list) if (Math.abs((tuned ? tuned[m] : m) - midi) < Math.abs((tuned ? tuned[near] : near) - midi)) near = m;
   const takes = RECORDED.takes[k], e = T.bufs.get(k + near + (takes ? takes[S.turn++ % takes.length] : ''));
   return e ? { ...e, rate: 2 ** ((midi - (tuned ? tuned[near] : near)) / 12), near } : null;
@@ -163,7 +172,7 @@ function play(S, into, e, t, gain, offset = 0, rateMul = 1) {
    and `r` are the seconds it takes to speak and to stop */
 const BOW = 0.4;
 function held(S, k, t, midi, dur, vel, o = {}) {
-  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'hn' || k === 'tb' ? 0.07 : isWind(k) ? 0.09 : 0.11), r = o.r ?? 0.28, end = t + dur + r;
+  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'hn' || k === 'tb' ? 0.07 : k === 'fid' ? 0.045 : isWind(k) ? 0.09 : 0.11), r = o.r ?? (k === 'fid' ? 0.16 : 0.28), end = t + dur + r;
   const n = note(S, seat.in, t, end), e = take(S, k, midi);
   if (!e) { codedHeld(S, k, n, t, midi, dur, vel, a, r); return n; }
   const tone = ctx.createBiquadFilter(), env = ctx.createGain(), brass = k === 'hn' || k === 'tb';
@@ -206,7 +215,7 @@ function codedHeld(S, k, n, t, midi, dur, vel, a, r) {
   lp.frequency.setValueAtTime(brass ? cut * 0.4 : cut, t); if (brass) lp.frequency.linearRampToValueAtTime(cut, t + 0.14);
   const lvl = vel ** 1.3 * (brass ? 0.16 : 0.1); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(lvl, t + a * 1.3); env.gain.setValueAtTime(lvl, t + dur); env.gain.linearRampToValueAtTime(0, end);
   lp.connect(env); env.connect(n.g);
-  for (const det of brass ? [-6, 0, 7] : [-17, -9, -3, 4, 10, 16]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.05); n.srcs.push(o); }
+  for (const det of brass ? [-6, 0, 7] : k === 'fid' ? [-3, 4] : [-17, -9, -3, 4, 10, 16]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.05); n.srcs.push(o); }
   const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.value = f * 0.004; l.connect(lg); for (const s of n.srcs) lg.connect(s.frequency); l.start(t + 0.2); l.stop(end + 0.05); n.srcs.push(l);
 }
 
@@ -259,6 +268,13 @@ function drum(S, k, t, midi, dur, vel) {
   const lv = vel ** 1.5;
   if (k === 'bd') n.srcs.push(thud(S, n.g, t, 95, 42, 0.9, lv * 0.9), hiss(S, n.g, t, 0.25, 'lowpass', 500, 0.5, lv * 0.5));
   else { const f = mtof(midi); n.srcs.push(thud(S, n.g, t, f * 1.12, f, 1.3, lv * 0.6), thud(S, n.g, t, f * 1.6, f * 1.5, 0.7, lv * 0.25), thud(S, n.g, t, f * 2.05, f * 1.99, 0.4, lv * 0.12), hiss(S, n.g, t, 0.07, 'bandpass', 1800, 0.7, lv * 0.35)); }
+  return n;
+}
+/* a small drum, struck with a stick: two recorded takes turn about, or a skin's short thump and a tap made in code */
+function tabor(S, t, vel) {
+  const ctx = S.ctx, n = note(S, S.seat.tab.in, t, t + 0.9), T = townSets.get(ctx), lv = vel ** 1.5;
+  if (T && T.ready) { const e = { ...T.bufs.get(TOWN_ONE[S.turn++ % 2]), rate: 1 }, p = play(S, n.g, e, t, lv); p.g.gain.setValueAtTime(lv, t + 0.5); p.g.gain.linearRampToValueAtTime(0, t + 0.85); p.src.stop(t + 0.9); n.srcs.push(p.src); return n; }
+  n.srcs.push(thud(S, n.g, t, 170, 95, 0.22, lv * 0.5), hiss(S, n.g, t, 0.05, 'bandpass', 1400, 0.7, lv * 0.3));
   return n;
 }
 function roll(S, t, midi, dur, vel) {
@@ -318,7 +334,8 @@ function bell(S, t, midi, dur, vel) {
    The instruments: vn vc hn tb (held), vns vcs (short), tp bd (struck), roll, choir, harp, bell */
 export function sound(S, ins, t, midi, dur, vel, o) {
   switch (ins) {
-    case 'vn': case 'vc': case 'hn': case 'tb': case 'fl': case 'cl': case 'bn': case 'ob': return held(S, ins, t, midi, dur, vel, o);
+    case 'vn': case 'vc': case 'hn': case 'tb': case 'fl': case 'cl': case 'bn': case 'ob': case 'fid': return held(S, ins, t, midi, dur, vel, o);
+    case 'tab': return tabor(S, t, vel);
     case 'vns': case 'vcs': return short(S, ins, t, midi, dur, vel);
     case 'tp': case 'bd': return drum(S, ins, t, midi, dur, vel);
     case 'roll': return roll(S, t, midi, dur, vel);
@@ -328,4 +345,4 @@ export function sound(S, ins, t, midi, dur, vel, o) {
     default: return null;
   }
 }
-export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob'];
+export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob', 'fid', 'tab'];

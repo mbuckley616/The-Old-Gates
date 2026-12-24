@@ -295,6 +295,33 @@ try {
   t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
     heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
 
+  /* under a roof it does not rain (Session 3519; world/shelter.js). Two rooms by name, in heavy rain: the common room
+     of Hearthwick's inn and Edna's cottage. The drops are counted where the rain's shader puts them: many in the room's
+     space and none of them drawn, and still drawn in the street. And the mix is asked for the rain on the roof inside,
+     in the roof's voice, and for none of it in the street */
+  const dry = await page.evaluate(async () => {
+    const S = await import('/src/world/shelter.js'), L = await import('/src/world/layout.js'), R = await import('/src/core/roofrain.js'), out = {};
+    const snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), amb = snd.ambience; let mix = {};
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.ambience = (m) => { mix = m; };
+    G.jump('rain-inn'); G.run(45, 1 / 30); const p = G.player, y = p.pos.y;
+    out.rain = +G.weather.now.rain.toFixed(2);
+    out.inn = S.Shelter.count((x, yy, z) => Math.abs(x - 340.8) < 5.6 && Math.abs(z - 372) < 4.9 && yy < y + 2.8);
+    out.street = S.Shelter.count((x, yy, z) => Math.abs(x - 340) < 8 && z > 380 && z < 390);
+    out.innMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    p.pos.set(340, G.Land.heightAt(340, 386), 386); p.vel.set(0, 0, 0); G.run(45, 1 / 30); out.streetMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), G.roof];
+    G.jump('rain-porch'); G.run(45, 1 / 30); out.porchMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    const h = L.HOUSES.find((q) => q.id === 'edna'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), gy = G.Land.heightAt(h.x, h.z);
+    G.go(h.x, h.z); G.run(20, 1 / 30);
+    out.edna = S.Shelter.count((x, yy, z) => { const dx = x - h.x, dz = z - h.z; return Math.abs(dx * c - dz * s) < h.w / 2 - 0.3 && Math.abs(dx * s + dz * c) < h.d / 2 - 0.3 && yy < gy + 2.9; });
+    out.ednaMix = [+(mix.roof || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    snd.ambience = amb; Object.defineProperty(snd, 'ready', was); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('under a roof it does not rain: in heavy rain no drop is drawn in the common room of Hearthwick’s inn or in Edna’s cottage, and it still falls in the street; inside, the rain is heard on the roof (tile there, thatch at Edna’s, boards under the forge’s porch) and less of the open air’s, and in the street none of it is on a roof',
+    dry.rain > 0.8 && dry.inn.in > 20 && dry.inn.drawn === 0 && dry.street.drawn > 20 && dry.edna.in > 5 && dry.edna.drawn === 0
+    && dry.innMix[0] > 0.7 && dry.innMix[1] < dry.streetMix[1] && dry.innMix[2] === 'slate' && dry.innMix[3] === 'wick-inn' && dry.streetMix[0] === 0 && dry.streetMix[2] === null
+    && dry.porchMix[0] > 0.2 && dry.porchMix[2] === 'wood' && dry.porchMix[3] === 'forge-porch' && dry.ednaMix[0] > 0.7 && dry.ednaMix[1] === 'thatch' && dry.ednaMix[2] === 'house:edna' && dry.errs === 0, JSON.stringify(dry));
+
   /* under rock (Session 3404; world/under.js): a place that opts in is told to the sound by its kind and how far in you
      stand. At the back of the cave behind the scarp fall it is a cave, all the way in, with the fall kept; on the beach
      before the fall it is the open air. In the barrow's chamber it is a chamber, and on the turf over it the open air.
@@ -375,6 +402,18 @@ try {
       at: ['wood-music-road', 'wood-music-wood', 'wood-music-deep'].map((id) => DEEPWOOD.music(JUMPS[id].at[0], JUMPS[id].at[1])).join() };
   });
   t.check('the Deepwood’s music: three written pieces with nothing out of place and the region’s four notes in each, each thinner by night and minutes long before it is the same again, and its three jump-ins stand on the road, in the open wood and under the great trees', !woodMusic.faults.length && woodMusic.pieces === 'wood-road,wood-open,wood-deep' && woodMusic.thin === 'true,true,true' && woodMusic.long.split(',').every((x) => +x >= 180) && woodMusic.at === 'wood-road,wood-open,wood-deep', JSON.stringify(woodMusic));
+  /* Hearthwick's music (Session 3523): its four pieces as written, the two that are one tune heard from inside and
+     outside keeping one clock, and the town's piece chosen by place and hour with an edge that is not a line */
+  const townMusic = await page.evaluate(async () => {
+    const T = await import('/src/core/town-scores.js'), M = await import('/src/game/townmusic.js'), H = await import('/src/world/hearthwick.js'), Land = await import('/src/world/land.js'), { JUMPS } = await import('/src/game/jumps.js');
+    G.jump('hearthwick-music-inn'); G.run(10, 1 / 30); const p = G.player, I = H.AT.inn, names = Land.region().names;
+    const out = { faults: T.faults(), pieces: T.TOWN_KEYS.join(), inn: Land.region().music(p.pos.x, p.pos.z), door: M.wickMood(I.door[0], I.door[1], I.F, 18.5, names), roof: M.wickMood(I.room[0], I.room[1], I.F + 6, 18.5, names) };
+    out.hours = [12, 20, 23, 3].map((h) => M.wickMood(I.room[0], I.room[1], I.F, h, names)).join();
+    const j = JUMPS['hearthwick-music'].at, at = (x) => M.wickMood(x, j[1], 43, 12, names) || Land.region().music(x, j[1]);
+    M.wickMood(900, 0, 0, 12, names); out.walk = [j[0], 440, 420, 440, 470].map(at).join();
+    return out;
+  });
+  t.check('Hearthwick’s music: four written pieces with nothing out of place; the road’s tune outside the town and the town’s inside it, changing further out on the way back than on the way in; the inn’s by evening inside the inn only; nearly nothing late', !townMusic.faults.length && townMusic.pieces === 'wick-day,wick-eve,wick-inn,wick-late' && townMusic.inn === 'wick-inn' && townMusic.door === 'wick-eve' && townMusic.roof === 'wick-eve' && townMusic.hours === 'wick-day,wick-inn,wick-late,wick-late' && townMusic.walk === 'wood-road,wood-road,wick-day,wick-day,wood-road', JSON.stringify(townMusic));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
@@ -752,6 +791,7 @@ try {
     'gate-floor:bound',
     'gate-perch:gilt',
     'gate-pier:gilt',
+    'gate-secret:reliquary',
     'gate-spur:gilt',
     'gate-vault:gilt',
     'gate-well:plain',
@@ -918,11 +958,32 @@ try {
     /* Hearthwick's stable (Session 3503; world/wickstable.js): seven of the nine stalls hold a horse and one is saddled at the rail; half a minute and each is still where it was put */
     G.jump('hearthwick-stable'); G.run(900, 1 / 30); { const { STALLS } = await import('/src/world/hearthwick.js'), W = G.horses.list.filter((q) => q.id.startsWith('wick:horse:')), st = W.filter((q) => q.id !== 'wick:horse:rail');
       out.wick = { n: W.length, seen: W.filter((q) => q.root.visible).length, stalled: st.filter((q) => STALLS.some((k) => Math.hypot(k.x - q.pos.x, k.z - q.pos.z) < 1.4 && Math.abs(k.y - q.pos.y) < 0.2)).length, bare: st.filter((q) => !q.tack).length, coats: new Set(W.map((q) => q.rig.coat.name)).size, rail: W.filter((q) => q.tack && Math.hypot(q.pos.x - 350.25, q.pos.z - 363.5) < 1.5).length, level: !p.steep }; }
+    /* riding, on its two links only (Session 3517; game/ride.js): up, the paces, the gallop's wind, the rail refused and jumped, thrown at a gallop, the whistle, and the wood */
+    { const R = G.ride, r = out.ride = { none: !R.mount && !(G.prompt && G.prompt.type === 'ride') }, { COURSE } = await import('/src/world/ridecourse.js'), { heightAt } = await import('/src/world/land.js');
+      G.jump('ride'); G.run(30, 1 / 30); const m = R.mount; r.there = !!m && m.dist(p) < 3 && !G.foes.includes(m) && !G.actors.includes(m); r.ask = !!G.prompt && G.prompt.label;
+      G.tap('interact'); G.run(100, 1 / 60); r.on = R.phase === 'on' && p.mode === 'ride' && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < 0.01; r.bar = !!document.querySelector('.ride-wind');
+      const pace = []; for (let i = 0; i < 3; i++) { G.tap('forward'); G.run(300, 1 / 60); pace.push(+m.v.toFixed(1)); } r.pace = pace.join();
+      G.hold('sprint', true); G.run(240, 1 / 60); r.gallop = +m.v.toFixed(1); r.wind = +m.wind.toFixed(2);
+      const at = [m.pos.x, m.pos.z]; G.emit('hit', { id: 'test', team: 'foe', pos: p.pos.clone(), yaw: 0, kind: {} }, p, 0, {}); G.run(3, 1 / 60); G.hold('sprint', false); r.thrown = !R.phase && !!p.down;
+      G.run(600, 1 / 60); r.ran = +Math.hypot(m.pos.x - at[0], m.pos.z - at[1]).toFixed(0); r.up = p.mode === 'move' && !p.dead;
+      G.go(m.pos.x + 30, m.pos.z + 3, 0); G.run(30, 1 / 60); G.tap('spell'); G.run(600, 1 / 60); r.came = +m.dist(p).toFixed(1);
+      /* the rail on the verge: it stops a horse that is not asked to jump, and a jump clears it */
+      const o = COURSE.rail, put = () => { m.pos.set(o.x + 14, heightAt(o.x + 14, o.z), o.z); m.yaw = Math.PI / 2; m.v = 7.6; m.gear = 3; m.vel.set(0, 0, 0); m.grounded = true; };
+      G.go(m.pos.x, m.pos.z + 1.6, 0); G.run(10, 1 / 60); G.tap('interact'); G.run(100, 1 / 60); r.again = R.phase === 'on';
+      put(); G.run(240, 1 / 60); r.stopped = m.pos.x > o.x && m.v < 1;
+      put(); for (let i = 0; i < 300 && m.pos.x > o.x + 3; i++) G.run(1, 1 / 60); G.tap('jump'); G.run(120, 1 / 60); r.cleared = m.pos.x < o.x - 2;
+      G.hold('back', true); G.run(180, 1 / 60); G.hold('back', false); G.tap('interact'); G.run(90, 1 / 60); r.down = !R.phase && p.mode === 'move' && m.dist(p) > 0.6 && m.dist(p) < 2;
+      G.jump('ride-wood'); G.run(30, 1 / 30); const w = R.mount; r.wood = !!w && w.dist(p) < 3; if (w) { G.tap('interact'); G.run(100, 1 / 60); for (let i = 0; i < 4; i++) { G.tap('forward'); G.run(240, 1 / 60); } r.woodV = +w.v.toFixed(1); r.woodCap = w.cap; }
+      /* and a link begun again from the saddle leaves you on your feet where it begins, the horse on its row */
+      G.jump('ride'); G.run(10, 1 / 30); r.fresh = !R.phase && p.mode === 'move' && !p.riding && !!R.mount && R.mount.dist(p) < 3; }
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
     horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+  { const r = horse.ride;
+    t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet',
+      r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh, JSON.stringify(r)); }
   t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
     horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
   /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
@@ -990,6 +1051,26 @@ try {
   });
   t.check('Greywatch: its path’s jump-in stands level 46 m from the gate with no power and nobody woken; two outlaws keep the path, two archers the wall and six the yard with their chief, who is nobody; the strongbox is locked and the other chest is on the tower’s roof; the yard’s jump-in stands in the arch with the path’s two down, the top’s on the roof with all ten down; and thirteen jumps, ten with a pull, climb the tower unhurt',
     grey.path === 'deepwood,true,46,false,true' && grey.who === 'baa^a^cbbbaa' && grey.chief === 'Outlaw Chief' && grey.chests === 'box 0 2,top 20 0' && grey.yard === 'true,0,0' && grey.top === '20,true,0' && grey.climbed === '20,10,true' && grey.errs === 0, JSON.stringify(grey));
+
+  /* Greywatch is one band (Session 3510; actors/band.js): strike one of the two on the path and the horn is blown, all
+     ten are in the fight within twelve seconds, and the chief and the yard's three blades are outside the ring, by the
+     gate or the gap, twenty seconds on, while its two archers are up on the walk; a wall archer killed in one with
+     nobody looking rouses nobody; and with the player 120 m gone the fort stands down */
+  const band = await page.evaluate(async () => {
+    const { GREY } = await import('/src/world/greywatch.js'), { BANDS } = await import('/src/actors/band.js');
+    const was = G.noDraw; G.noDraw = true; const b = BANDS.greywatch, out = {}, p = G.player, mine = () => G.foes.filter((f) => f.band === 'greywatch');
+    const off = (f) => Math.hypot(f.pos.x - GREY.x, f.pos.z - GREY.z), safe = (secs) => { for (let i = 0; i < secs * 4; i++) { p.hp = p.hpMax; G.run(15, 1 / 60); } };
+    G.jump('greywatch'); G.run(30, 1 / 60); let horns = 0; G.on('band', (n, on) => { if (n === 'greywatch' && on) horns++; });
+    for (const f of mine()) if (f.id !== 'greywatch:3' && f.pos.y < GREY.y + 2) { f.yaw += Math.PI; f.home.yaw += Math.PI; }
+    G.run(3, 1 / 60); mine()[3].hp = 0; mine()[3].onDie(p, 0, 1); safe(4); out.silent = [b.roused, horns, mine().filter((f) => f.ai === 'fight').length].join();
+    G.jump('greywatch'); G.run(30, 1 / 60); const e = mine()[0]; e.hp -= 5; e.aggro(false); safe(12);
+    out.roused = [b.roused, horns, mine().length, mine().filter((f) => f.ai === 'fight').length].join();
+    safe(20); out.came = [mine().filter((f) => f.type !== 'archer' && off(f) > GREY.R + 2).length, mine().filter((f) => f.type === 'archer' && f.posted && f.pos.y > GREY.y + 4.5).length].join();
+    G.go(-144, -347, 0); safe(2); out.gone = [b.roused, mine().filter((f) => f.ai === 'fight').length].join();
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('Greywatch is one band: a wall archer killed in one with every back turned rouses nobody; a sentry struck on the path has the horn blown and all ten in the fight within twelve seconds; twenty seconds on its chief and four blades are outside the ring and four archers are on the wall; and with the player 120 m gone the fort stands down',
+    band.silent === 'false,0,0' && band.roused === 'true,1,10,10' && band.came === '5,4' && band.gone === 'false,0' && band.errs === 0, JSON.stringify(band));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
@@ -1128,7 +1209,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand where it goes, down to the floor and up again; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
-    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,12,26,0,-46,12' && oldgate.foes === '5 of 5' && oldgate.chests === '7 of 7' && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
+    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,12,26,0,-46,12' && oldgate.foes === '5 of 5' && /^(\d+) of \1$/.test(oldgate.chests) /* every chest of GATE_CHESTS, however many (a place built in the hall adds one: Session 3521) */ && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
     && oldgate.deck0 && oldgate.deck1 === -5 && oldgate.floor === 'gate,hall,-46' && oldgate.locked && oldgate.picked === 'vault' && oldgate.errs === 0, JSON.stringify(oldgate));
 
   /* the gods' shrine (Session 3454; actors/gargoyle.js): its steps are walked up with no jump, a plinth is read as a

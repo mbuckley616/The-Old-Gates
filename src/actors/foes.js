@@ -406,7 +406,7 @@ export class Foe extends Actor {
     this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
-    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
+    this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.band = o.band || null /* one of a band, which answers for its own (actors/band.js; Session 3510) */; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
     /* a heavy blow's wind-up is a second, or the longest of the kind's ordinary blows at close quarters and 0.35 s
        more. One who shoots has none */
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
@@ -633,7 +633,8 @@ export class Foe extends Actor {
          could not be come at; and it neither settles nor comes again before it is whole. Once the mark has left that
          place it comes again from wherever it is, as one still in the fight would */
       const shy = this.shy(tg), whole = !this.off || this.hp >= this.hpMax; let l = this.distHome();
-      if (l >= 1.2 || !shy) l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt);
+      const hv = this.band && Zones[this.zone].via ? Zones[this.zone].via(this.pos, this.home, this) : null;   /* one of a band is given its way home (actors/band.js; Session 3510) */
+      if (hv) this.steer(hv.x, hv.z, k.walk * 1.7, dt); else if (l >= 1.2 || !shy) l = this.steer(this.home.x, this.home.z, k.walk * 1.7, dt);
       else { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); this.yaw = dampAngle(this.yaw, this.yawTo(tg), this.turn, dt); }
       this.hp = Math.min(this.hpMax, this.hp + this.hpMax * (this.off ? BALK.mend : 0.25) * dt);
       if (this.off && !shy && whole && tg && d < this.sight * 2.8) this.aggro(true);
@@ -643,7 +644,7 @@ export class Foe extends Actor {
     else if (k.fights && k.fights(this, dt, tg, d)) { /* a kind that fights its own way has seen to itself this frame (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
-      const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos) : null;
+      const via = Zones[this.zone].via ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
       const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
@@ -657,7 +658,7 @@ export class Foe extends Actor {
         // close in; or, waiting a turn, hold off and circle
         const wait = this.cool > 0 || this.crowded(), ring = rg ? rg.ring : (wait ? this.keep + 1.1 : this.moves[0].range * 0.8) + tg.radius;
         /* one who shoots holds its ground at range, closes only for a clear line, and gives ground to a blade */
-        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0; let sp = via ? k.fight : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1); if (k.beast && k.beast.pace && !via) sp = k.beast.pace(this, sp, f, d); /* a beast that says how fast it comes on (actors/bear.js; Session 3442) */
+        const f = via ? 1 : rg ? (!this.clear || d > (rg.far || ring + 6) ? 1 : d < rg.shy ? -1 : 0) : d > ring + 0.5 ? 1 : d < ring - 0.7 ? -0.7 : 0; let sp = via ? (via.run ? k.run /* a way that is run (world/greywatch.js; Session 3510) */ : k.fight) : f > 0 && k.hurry && G.t - this.hurryT < HURRY.secs ? k.hurry : d > ring + 5 ? k.run : k.fight * (f < 0 ? (rg && rg.back) || 0.8 : 1); if (k.beast && k.beast.pace && !via) sp = k.beast.pace(this, sp, f, d); /* a beast that says how fast it comes on (actors/bear.js; Session 3442) */
         this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = 1.5 + this.turns() * 2.5; this.strafe = -this.strafe; }
         const sd = !via && wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward

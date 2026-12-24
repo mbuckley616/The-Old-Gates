@@ -20,7 +20,7 @@ export function buildGale(root, k) {
   const gust = gainTo(0, pan || root), gustF = biq('bandpass', 420, 0.8, gust);
   const wh = gainTo(0, root), w1 = biq('bandpass', 1040, 28, wh), w2 = biq('bandpass', 1570, 36, gainTo(0.5, wh));
   const ws = loopSrc(NOISE.white, w1, 0.8); ws.connect(w2);
-  N = { ctx, low, lowF, mid, midF, thin, thinF, gust, gustF, pan, wh, want: null };
+  N = { ctx, low, lowF, mid, midF, thin, thinF, gust, gustF, pan, wh, w1, w2, want: null };
   return [loopSrc(NOISE.brown, lowF), loopSrc(NOISE.pink, midF, 0.7), loopSrc(NOISE.white, thinF, 1.1), loopSrc(NOISE.pink, gustF, 0.9), ws,
     lfo(0.047, 0.2, low.gain), lfo(0.083, 0.13, mid.gain), lfo(0.031, 40, midF.frequency), lfo(0.19, 260, thinF.frequency), lfo(0.11, 55, w1.frequency), lfo(0.07, 80, w2.frequency)];
 }
@@ -37,10 +37,11 @@ export function tuneGale(o) {
     set(N.gust.gain, 1.5 * g, 0.2); set(N.gustF.frequency, 380 + 380 * g + 200 * h, 0.2);
     if (N.pan) set(N.pan.pan, Math.max(-1, Math.min(1, o.pan)), 0.15);
     set(N.wh.gain, 5 * o.whistle * (0.45 + 0.55 * g), 0.25);
+    const pitch = o.pitch || 1; set(N.w1.frequency, 1040 * pitch, 0.4); set(N.w2.frequency, 1570 * pitch, 0.4);   /* (`pitch`: a narrower place whistles higher; the crack in the south wall, Session 3521) */
   } catch (e) { /* a bed that has been taken down */ }
 }
 /* what the bed was last told and what its graph holds, for a check that has no ears */
 export function galeLevels() {
   if (!N) return null;
-  return { want: N.want, low: N.low.gain.value, lowF: N.lowF.frequency.value, mid: N.mid.gain.value, midF: N.midF.frequency.value, thin: N.thin.gain.value, gust: N.gust.gain.value, pan: N.pan ? N.pan.pan.value : 0, whistle: N.wh.gain.value };
+  return { want: N.want, low: N.low.gain.value, lowF: N.lowF.frequency.value, mid: N.mid.gain.value, midF: N.midF.frequency.value, thin: N.thin.gain.value, gust: N.gust.gain.value, pan: N.pan ? N.pan.pan.value : 0, whistle: N.wh.gain.value, whistleF: N.w1.frequency.value };
 }
