@@ -13,11 +13,12 @@
 import { SURF } from './kit.js';
 
 const TAU = Math.PI * 2;
-const PALE = 0x7d8492, RELIEF = 0x69707d, WORN = 0x4b505b, CUT = 0x8a8791, INLAY = 0x747b8a, CRACK = 0x121318, BAND = 0x525762, INCISE = 0x17181d;
+const PALE = 0x7d8492, RELIEF = 0x69707d, WORN = 0x4b505b, INLAY = 0x747b8a, CRACK = 0x121318, BAND = 0x525762;
 
 /* `k`: the hall's own numbers and what it marked as it drew (its piers, the newels of its flights), and its zone */
-export function carve(M, k) {
-  const { FL, TOP, CX, ZS, ZN, V1, Z } = k;
+export function carve(M, k) {   /* (`M` is whichever of the two meshes is being drawn into: the hall's stone, or its glow while `lit` runs) */
+  const { FL, TOP, CX, ZS, ZN, V1, Z, W } = k, HALL = M;   /* (W: what glows, in a mesh of its own: world/glow.js) */
+  const lit = (str, f) => { M = W.glow(str); f(); M = HALL; };   /* draw what `f` draws as light of that strength, where it would have been stone */
   let seed = 3491; /* (the number this session first held; kept, since the reliefs' missing stones come off it) */ const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /* a bar of stone between two points of a wall's face: on a wall across the hall (`z` given), on a wall along it
      (`x` given), or lying on a floor (`y` given). `t` is half its width on the face and `d` half its depth off it */
@@ -30,17 +31,22 @@ export function carve(M, k) {
     : axis === 'x' ? (u0, v0, u1, v1, t, d = 0.1) => barX(u0, v0, u1, v1, at + out * d, t, d)
       : (u0, v0, u1, v1, t, d = 0.012) => barY(u0, v0, u1, v1, at + d, t, d);
   const worn = (p = 0.12) => rnd() < p;
-  /* the gates' writing cut into a band of a face: a course of slightly paler stone, and in it each sign a stroke with
-     bars off it, drawn dark as a cut is in shadow. It has no light of its own (the parent session, of this session's
-     first bands, which were the glowing kind: "from the viaduct it reads as rows of lit windows ... the amber is rare,
-     and that is why it draws the eye") */
+  /* a face whose every bar has a line of light cut along its crest: `str` how strong (Session 3514: "the reliefs a
+     breath of light in their grooves, so the hall is not a neon sign") */
+  const lined = (axis, at, out, str, part = 0.3) => { const B = face(axis, at, out), y = axis !== 'z' && axis !== 'x';
+    return (u0, v0, u1, v1, t, d = y ? 0.012 : 0.1) => { B(u0, v0, u1, v1, t, d); lit(str, () => B(u0, v0, u1, v1, Math.max(0.018, t * part), d + (y ? 0.003 : 0.006))); }; };
+  const STR = { writing: 1.0, key: 1.3, tracery: 0.3, relief: 0.14, paving: 0.26 };   /* how strong each kind glows; first guesses, judged at High */
+  /* the gates' writing cut into a band of a face: a course of slightly darker stone, and in it each sign a stroke with
+     bars off it. Session 3500 drew the signs dark, a cut in shadow, after its first bands had glowed amber like "rows
+     of lit windows"; since Session 3514 each sign is a thin line of the gate's own light, wind's white (Michael, 24
+     Dec 2026: "Can we make those carvings and the other glowing areas glow in the color of this magic?") */
   const cut = (axis, at, out, u0, u1, vc, hh, band = BAND) => {
     const B = face(axis, at, out), lo = Math.min(u0, u1), hi = Math.max(u0, u1), n = Math.max(1, Math.floor((hi - lo - 0.1) / 0.34)), pad = (hi - lo - n * 0.34) / 2;
     M.ink(band, SURF.slab, 0.04); B(lo, vc, hi, vc, hh, 0.012);
-    M.ink(INCISE, SURF.plain, 0);
+    lit(STR.writing, () => {
     for (let i = 0; i < n; i++) { if (rnd() < 0.14) continue; const u = lo + pad + (i + 0.5) * 0.34 + (rnd() - 0.5) * 0.05, h = hh * 0.72;
       B(u, vc - h, u, vc + h, 0.026, 0.016);
-      for (let b = 1 + Math.floor(rnd() * 3); b > 0; b--) { const v = vc + (rnd() * 2 - 1) * h * 0.85, sd = rnd() < 0.5 ? -1 : 1; B(u, v, u + sd * (0.07 + rnd() * 0.05), v, 0.022, 0.016); } }
+      for (let b = 1 + Math.floor(rnd() * 3); b > 0; b--) { const v = vc + (rnd() * 2 - 1) * h * 0.85, sd = rnd() < 0.5 ? -1 : 1; B(u, v, u + sd * (0.07 + rnd() * 0.05), v, 0.022, 0.016); } } });
   };
   /* a whorl: arms of the wind streaming out of a ring, a ring round them. Some of its stones are gone */
   const whorl = (B, cu, cv, R, arms, t, wear = 0.1, sweep = 1.25, turn = 1) => {
@@ -60,7 +66,7 @@ export function carve(M, k) {
   };
 
   // ---- the wheel windows of the north wall: the wind turning in each, cusps like feather tips round the rim
-  { const B = face('z', ZN + 0.32, 1);
+  { const B = lined('z', ZN + 0.32, 1, STR.tracery, 0.22);
     for (const [cx, cy, R, arms, turn] of [[34, 34, 15.5, 10, -1], [0, 38, 11, 12, 1], [-34, 30, 7, 8, -1]]) {
       M.ink(0x4f5560, SURF.stone, 0.08);
       for (let i = 0; i < arms; i++) for (let s = 0; s < 10; s++) {
@@ -71,7 +77,7 @@ export function carve(M, k) {
         B(cx + c * R + -s * w, cy + s * R + c * w, cx + c * tip, cy + s * tip, 0.14, 0.14); B(cx + c * R - -s * w, cy + s * R - c * w, cx + c * tip, cy + s * tip, 0.14, 0.14); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1.05) / 12 * TAU, r = R * 0.13; B(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, 0.22, 0.2); }
       M.ink(BAND, SURF.slab, 0.04); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU, r = R + 1.15; barZ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, ZN + 0.08, 0.4, 0.04); }
-      M.ink(INCISE, SURF.plain, 0); for (let i = 0; i < 72; i++) { if (rnd() < 0.15) continue; const a = (i + 0.5) / 72 * TAU, c = Math.cos(a), sn = Math.sin(a), r = R + 1.15; barZ(cx + c * (r - 0.26), cy + sn * (r - 0.26), cx + c * (r + 0.26), cy + sn * (r + 0.26), ZN + 0.125, 0.035, 0.012); if (i % 2) barZ(cx + c * r, cy + sn * r, cx + c * r - sn * 0.16, cy + sn * r + c * 0.16, ZN + 0.125, 0.03, 0.012); }
+      lit(STR.writing, () => { for (let i = 0; i < 72; i++) { if (rnd() < 0.15) continue; const a = (i + 0.5) / 72 * TAU, c = Math.cos(a), sn = Math.sin(a), r = R + 1.15; barZ(cx + c * (r - 0.26), cy + sn * (r - 0.26), cx + c * (r + 0.26), cy + sn * (r + 0.26), ZN + 0.125, 0.035, 0.012); if (i % 2) barZ(cx + c * r, cy + sn * r, cx + c * r - sn * 0.16, cy + sn * r + c * 0.16, ZN + 0.125, 0.03, 0.012); } });
     }
     M.at(0, 0, 0); }
 
@@ -89,9 +95,9 @@ export function carve(M, k) {
         }
       }
       for (const [zf, out] of [[k.archZ[0] + 0.25, -1], [k.archZ[1] - 0.25, 1]]) {
-        const B = face('z', zf, out);
+        const B = lined('z', zf, out, STR.relief * 1.4);
         M.ink(RELIEF, SURF.stone, 0.06); for (const sx of [-1, 1]) whorl(B, mx + sx * sp * 0.36, yu - 1.75, 1.25, 3, 0.07, 0.04, 1.6, sx);
-        M.m.identity(); M.at(0, 0, 0); M.ink(0x5b606c, SURF.slab, 0.05).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.72, 0.55, 0.75, 0.05, 0, 1); M.ink(CUT, SURF.etched, 0).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.775, 0.17, 0.52, 0.008, 0, 1);   /* (the one place the writing is lit: a single column of it, over the way on) */
+        M.m.identity(); M.at(0, 0, 0); M.ink(0x5b606c, SURF.slab, 0.05).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.72, 0.55, 0.75, 0.05, 0, 1); W.at(0, 0, 0); W.glow(STR.key, true).box(mx, yu - 0.75, zf - out * 0.25 + out * 0.775, 0.17, 0.52, 0.008, 0, 1);   /* (a column of the writing, the brightest of it, over the way on) */
       }
     }
     M.at(0, 0, 0); }
@@ -109,7 +115,7 @@ export function carve(M, k) {
     M.at(0, 0, 0); M.ink(0x565b66, SURF.stone, 0.08);
     for (let i = 0; i < 3; i++) M.box(x, y1 - 1.25 + i * 0.3, z, hx + 0.12 + i * 0.14, 0.13, hz + 0.12 + i * 0.14, 0, 0.9);
     M.ink(RELIEF, SURF.stone, 0.06);
-    for (const s of [-1, 1]) { const B = face('x', x + s * hx, s); for (let i = 0; i < 6; i++) { const v = y1 - 3.4 - i * 0.75, w = hz - 0.5; B(z - w, v - 0.5, z - w * 0.2, v + 0.1, 0.09, 0.07); B(z - w * 0.2, v + 0.1, z + w, v - 0.28, 0.09, 0.07); } }
+    for (const s of [-1, 1]) { const B = lined('x', x + s * hx, s, STR.relief); for (let i = 0; i < 6; i++) { const v = y1 - 3.4 - i * 0.75, w = hz - 0.5; B(z - w, v - 0.5, z - w * 0.2, v + 0.1, 0.09, 0.07); B(z - w * 0.2, v + 0.1, z + w, v - 0.28, 0.09, 0.07); } }
   }
 
   // ---- corbels under the rims of the ledge, the apron, the towers and the spire's base: a tooth every metre and a half,
@@ -142,8 +148,8 @@ export function carve(M, k) {
 
   // ---- great reliefs on the walls, where a landing's fire or the day down a shaft reaches them: whorls and feathers
   M.ink(RELIEF, SURF.stone, 0.06);
-  { const W = face('x', -(CX - 0.02), 1), E = face('x', CX - 0.02, -1), N = face('z', ZN + 0.02, 1), S = face('z', ZS - 0.02, -1);
-    whorl(W, -72.2, -3, 5, 5, 0.2, 0.14); feather(W, -97.2, -25, -5, 3.4, 0.16, 0.14);
+  { const Ww = lined('x', -(CX - 0.02), 1, STR.relief), E = lined('x', CX - 0.02, -1, STR.relief), N = lined('z', ZN + 0.02, 1, STR.relief), S = lined('z', ZS - 0.02, -1, STR.relief);
+    whorl(Ww, -72.2, -3, 5, 5, 0.2, 0.14); feather(Ww, -97.2, -25, -5, 3.4, 0.16, 0.14);
     whorl(E, -172.2, -9, 5, 5, 0.2, 0.14, 1.25, -1); feather(E, -147.2, -4, 15, 3.4, 0.16, 0.14, -0.06); whorl(E, -134.7, 14, 4.6, 4, 0.2, 0.16);
     feather(N, -24.2, 4, 21, 3, 0.16, 0.12); feather(N, 25.7, 2, 19, 3, 0.16, 0.12, -0.06);
     whorl(S, 0, 57, 7, 7, 0.26, 0.1);
@@ -153,7 +159,7 @@ export function carve(M, k) {
   // ---- the paving: a band of paler flags along the way across the floor, feathered the way it goes; a rose of the
   //      winds where each shaft's light lands; the same on the ledge, toward the stair down
   { const lay = (pts, y, half) => {
-      const B = face('y', y, 1);
+      const B = lined('y', y, 1, STR.paving, 0.3);
       for (let i = 0; i + 1 < pts.length; i++) {
         const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, nx = -dz, nz = dx;
         M.ink(INLAY, SURF.slab, 0.05);
@@ -163,7 +169,7 @@ export function carve(M, k) {
     };
     lay(k.floorWay, FL, 1.7); lay(k.ledgeWay, 0, 1.1);
     for (const [cx, cz, r] of k.shafts) {
-      const B = face('y', FL, 1); M.ink(INLAY, SURF.slab, 0.05);
+      const B = lined('y', FL, 1, STR.paving, 0.3); M.ink(INLAY, SURF.slab, 0.05);
       for (const [rr, n] of [[r + 1.5, 32], [r * 0.45, 16]]) for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1.03) / n * TAU; B(cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, cx + Math.cos(b) * rr, cz + Math.sin(b) * rr, 0.1); }
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, r0 = r * 0.45, r1 = (r + 1.5) * (i % 2 ? 0.78 : 1); B(cx + Math.cos(a) * r0, cz + Math.sin(a) * r0, cx + Math.cos(a + 0.35) * r1, cz + Math.sin(a + 0.35) * r1, 0.07); }
     }

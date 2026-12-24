@@ -261,11 +261,13 @@ export const HUD = {
     if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     /* what the region's map marks, where it is near: a bridge as its line, anything else as a small dark square */
     if (open) for (const m of mapOf(G.region).marks) {
-      if (LETTERED[m.kind] || m.kind === 'way' || m.quiet || Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue;
+      if (LETTERED[m.kind] || m.kind === 'way' || m.quiet || (m.kind === 'shrine' && !m.name && G.rest && G.rest.pointAt(G.region, m.x, m.z)) || Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue;
       const q = P(m.x, m.z); g.strokeStyle = '#2e1c0c'; g.fillStyle = '#2e1c0c';
       if (m.kind === 'bridge' && m.to) { g.lineWidth = 2.6; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(...P(m.to[0], m.to[1])); g.stroke(); }
       else { g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeStyle = '#f0e0b8'; g.lineWidth = 1; g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     }
+    /* a wayshrine or a bed you have found, where it is near: a small gold square (Session 3518) */
+    if (open && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     for (const m of marks) {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
