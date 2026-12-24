@@ -52,9 +52,14 @@ export const ITEMS = {
   /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
      `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
   draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
-  tonic: { name: 'Stamina Tonic', type: 'potion', stam: 100, value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
+  /* It is no longer drunk (Session 3458; his word of 23 Dec 2026, game/brew.js): it goes into the flask at a rest, for
+     the two stamina effects, as the draught was made to pour back into it. `into` is the words its page says so with */
+  tonic: { name: 'Stamina Tonic', type: 'potion', into: 'the flask, at a rest: the stamina effects (Modify potions)', value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
   bread: { name: 'Barley Loaf', type: 'food', heal: 14, value: 3, desc: 'Yesterday’s, by the feel.' },
   apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
+  /* the one new ingredient (Session 3458): for the flask's two magic effects. Its name and its line are plain drafts.
+     Sold by Mira until a places session plants it */
+  bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magic effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
@@ -183,7 +188,7 @@ const fresh = (make = {}) => {
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
-      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: 'plain', brewed: 'plain' /* what the flask is set to, and what its drinks hold now (game/brew.js; Session 3458) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -328,6 +333,7 @@ export function useItem(id) {
     if (it.pours) { p.flasks = Math.min(p.flaskMax, p.flasks + it.pours); G.emit('note', 'One drink poured back into the flask.', 'gain'); }
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
+    if (!it.pours && !it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */
     take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }

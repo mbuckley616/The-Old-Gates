@@ -13,10 +13,12 @@ import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
+import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
+import { held, chosen } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps', 'lock'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps', 'lock', 'potions'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 }, MAPN = 640;
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -162,6 +164,7 @@ function stats(id) {
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
   } else {
     if (it.pours) out.push(['Pours back', it.pours === 1 ? 'one drink of the flask' : it.pours + ' drinks of the flask'], ['Carried', count(id) + ' of ' + it.carry + ' at most']);
+    if (it.into) out.push(['Goes into', it.into]);
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
@@ -209,7 +212,7 @@ function invSpread() {
     /* whether it is on is asked of the place it is worn in, which for a torch is the shield's (state.js, SLOT): asked of its
        own kind, a torch in the hand was never on, and its button said Equip and put it away */
     if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
-    else if (it.type === 'potion' || it.type === 'food') out.push([it.pours ? 'Pour into the flask' : it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]);
+    else if (it.type === 'potion' || it.type === 'food') { if (it.pours || it.heal || it.stam) out.push([it.pours ? 'Pour into the flask' : it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]); }
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
     /* an ember names what it would feed, and the button is dead while that thing is full; with nothing to feed there is none */
     else if (it.feeds) { const t = fedBy(); if (t) out.push([ITEMS[t].charge.feed, warmth(t) < 1 ? () => useItem(id) : null]); }
@@ -222,7 +225,13 @@ function invSpread() {
     /* the flask: its drinks, what one gives, and how it is filled; nothing to press, since a drink is taken in the world */
     if (sel === FLASK.id) {
       const p = G.player; dName.textContent = FLASK.name; dType.textContent = KIND.flask; dDesc.textContent = FLASK.desc;
-      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round(p.hpMax * FLASK.share) + ' health'], ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
+      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round(p.hpMax * FLASK.share) + ' health'], ['Its drinks are', held().name], ...(chosen().id !== held().id ? [['Set to', chosen().name + ', from the next rest']] : []), ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
+      /* what its drinks do besides heal is changed on a page of its own (ui/potions.js; Session 3458), at a rest with no
+         enemy near: until the rest has a menu of its own, this is the way to it */
+      const why = !G.restNear || !G.restNear() ? 'Its drinks are changed at a rest point.' : G.enemyNear && G.enemyNear() ? 'Not with enemies near.' : null;
+      acts = [['Modify potions', why ? null : () => openPanel('potions')]];
+      acts.forEach(([label, fn]) => { const b = btn('pn-btn' + (fn ? ' pn-hot' : ''), label, fn); b.disabled = !fn; add(dActs, b); });
+      if (why) { dTell.textContent = why; dTell.classList.add('is-why'); }
       return;
     }
     if (!it) { dName.textContent = 'Nothing chosen'; dType.textContent = ''; dDesc.textContent = 'Your pack is empty.'; return; }
@@ -953,6 +962,7 @@ BUILD.ending = () => {
 
 /* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
 BUILD.lock = () => lockLeaf(h, closePanel);
+BUILD.potions = () => potionsLeaf(h, closePanel);
 
 // ---------------------------------------------------------------- opening and closing
 const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? 'read' : name);
