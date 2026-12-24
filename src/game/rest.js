@@ -50,6 +50,12 @@ export const POINTS = {
   inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, cost: 5, at: () => G.built.chamber.bed },
   camp: { region: 'vale', zone: 'vale', kind: 'fire', name: 'The Crown’s Fire', travel: false, seat: 1.75, back: false, at: () => ({ x: SITES.camp.x + 6, z: SITES.camp.z + 2.2 }) },
 };
+/* A place gives a rest point from its own module (Session 3487; world/wayshrines.js is the first): `addPoint(id, row)`,
+   called once as the world is made, never at a module's head. The row is one of `POINTS`' own, and besides:
+   `wake` [x, z, yaw], where one wakes there or arrives by travel (it becomes the point's row of `REST`, game/play.js,
+   with the row's zone after it); and `light(lit)`, optional, called whenever what is found may have changed, for the
+   place to show itself lit or dark */
+export function addPoint(id, row) { POINTS[id] = row; if (row.wake) WAKE[id] = [row.wake[0], row.wake[1], row.wake[2], row.zone]; return row; }
 /* The view: how far off it stands, how high over the body's middle, its angle, and how far to the side of the screen's
    middle the body is put (0 the middle, 1 the edge). `turns`: where it may stand, as turns from straight before the
    body, tried in this order; the first with `room` metres clear is taken, or else the clearest.
@@ -103,13 +109,15 @@ function rows() {
     const R = HOURS.map(([id, label, to]) => ({ id, label, note: 'in ' + span(until(to, h)), act: () => passTo(to) }));
     R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(true); }, act: () => passTo(st.hour) });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
+    R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });   /* a way out by a click from every page (Session 3472) */
     return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
   }
   if (st.page === 'travel') {
     const R = travelPoints(pl.id).map((id) => { const q = POINTS[id], d = distTo(id), poor = q.cost && S.c.gold < q.cost;
       return { id: 'to:' + id, label: q.name, note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }; });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
-    return { title: 'Travel', sub: R.length > 1 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
+    R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });
+    return { title: 'Travel', sub: R.length > 2 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
   }
   const r = rested(), left = r ? r.until - clockHours() : 0;
   return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
@@ -227,6 +235,7 @@ function syncLights() {
     const lit = !!(S.c.found && S.c.found[id]); L[id].visible = lit;
     if (lamps) { if (!st.lamps) st.lamps = {}; if (!st.lamps[id]) st.lamps[id] = lamps.filter((l) => l.rest === id); for (const l of st.lamps[id]) { const i = lamps.indexOf(l); if (lit && i < 0) lamps.push(l); else if (!lit && i >= 0) lamps.splice(i, 1); } }
   }
+  for (const id in POINTS) if (POINTS[id].light) POINTS[id].light(!!(S.c.found && S.c.found[id]));   /* a point of a place's own shows itself (`addPoint`) */
   const sp = spotOf('shrine'); if (sp) sp.label = S.c.found && S.c.found.crypt ? 'Rest at the wayshrine' : 'Light the wayshrine';
 }
 
@@ -234,6 +243,8 @@ export const Rest = {
   get on() { return st.on; }, get id() { return st.id; }, get place() { return st.place; }, get phase() { return st.phase; }, get page() { return st.page; }, get passing() { return !!st.pass; },
   /* where one who is resting would stand: what a save keeps for them (game/save.js) */
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
+  /* where one who last rested at `id` wakes if that is not on the open ground: beside the bed, on its floor (game/play.js, `respawn`; Session 3497) */
+  wake(id) { const q = POINTS[id], c = G.built && G.built.chamber; if (!q || q.kind !== 'bed' || !c) return null; const b = bedOf(); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
   /* a page of the leaf by its name: 'main', 'time', 'travel' */

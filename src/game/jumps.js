@@ -3,13 +3,16 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
+import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
+import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE } from '../world/oldgate.js';
+import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
 import { CLIMB, climbWorld } from '../world/layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -19,7 +22,9 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
+import { THORN } from '../world/thorngate.js';   /* Thorngate (Session 3482), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -135,7 +140,7 @@ const UNDER = { wake: 'crypt' };
 /* what the jump `loot` lays out, a row for each step from plain to prized (Session 3294): one of every shape a thing
    on the ground has. Nothing a quest wants is among them: holding one would move its quest */
 const LOOT_ROWS = [
-  [['gold', 1], ['gold', 5], ['gold', 20], ['bread', 2], ['venison', 1], ['draught', 1], ['tonic', 1], ['moonwort', 1]],
+  [['gold', 1], ['gold', 5], ['gold', 20], ['bread', 2], ['venison', 1], ['draught', 1], ['yarrow', 1], ['moonwort', 1]],
   [['wolf_pelt', 1], ['boar_tusk', 1], ['ember', 1], ['arrow', 5], ['rusty_sword', 1], ['torch', 1], ['book_stones', 1], ['apple', 1]],
   [['leather_cap', 1], ['old_staff', 1], ['hunting_bow', 1], ['iron_sword', 1], ['round_shield', 1], ['ash_charm', 1], ['hide_gauntlets', 1], ['leather_greaves', 1]],
   [['leather_jerkin', 1], ['steel_sword', 1], ['kettle_hat', 1], ['iron_greatsword', 1], ['iron_gauntlets', 1], ['crown_helm', 1]],
@@ -173,6 +178,12 @@ export const JUMPS = {
     at: [SITES.shrine.x + 1.2, SITES.shrine.z + 1.96, 0.55], setup() { arrived(); foundRest('inn'); foundRest('camp'); earn(40, true); } },
   'rest-bed': { name: 'Sleeping in the inn’s bed', what: 'Upstairs at the Hammer and Sheaf, beside the bed you rent, in the evening. Press E (5 gold, and you have 40): you lie down in it, with the same menu on the left. A bed is the better rest: Well rested, under your health bar, means skills grow a tenth faster for a day. Leave gets you up.', hour: 19.5,
     get at() { const c = G.built.chamber; return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return G.built.chamber.side.y; }, setup() { arrived(); foundRest('crypt'); earn(40, true); } },
+  /* the wayshrines (Session 3487; world/wayshrines.js): seated at the one by the falls with six other points found,
+     and walking up to a dark one in the Deepwood. `at` is read when asked for: that module and this one load each other */
+  wayshrines: { name: 'Wayshrines to travel between', what: 'A clear morning at the foot of the falls in the north of the vale, seated at its wayshrine, which you have just lit. Four other wayshrines are already found (the hamlet, the old windmill, the tall ruin, the North Door) with the one by the crypt and the inn. Choose Travel: the list names each with how far and how long. Pick one and you arrive seated there, its light burning.', hour: 8.4,
+    get at() { return wakeOf(WAYSHRINES.vale.find((w) => w.id === 'shrine:falls')); }, setup() { arrived(); for (const id of ['crypt', 'inn', 'shrine:hamlet', 'shrine:mill', 'shrine:tall', 'shrine:camp']) foundRest(id); earn(40, true); }, open() { G.emit('rest', 'shrine:falls'); } },
+  'wood-wayshrine': { name: 'A dark wayshrine in the Deepwood', what: 'The Deepwood road on a clear morning, where it comes down from the pass into the farmland. Fifteen metres ahead, a few steps off the road, a wayshrine stands dark: the same shape as the vale’s. Walk up and press E: it lights, you sit down against it, and it is yours to travel back to. The Deepwood has four.', hour: 8.3, zone: 'deepwood',
+    get at() { const w = WAYSHRINES.deepwood.find((q) => q.id === 'shrine:passfoot'); return facing(w.x + 13, w.z + 7, w.x, w.z); }, setup() { blooded(); } },
   /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
      facing along it, as a new character with nothing but the jump and the pull */
   'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
@@ -248,7 +259,7 @@ export const JUMPS = {
      zone, with three bound chests ten metres ahead. Two are honest and one is the mimic, and which is rolled again
      each time the jump begins. Armed as the bridge's jump-ins arm you, with the limewood shield, and a bow and a
      staff in the pack: an arrow at a chest is one way to find out */
-  mimic: { name: 'Three chests in a cellar', what: 'A vaulted cellar, three iron-bound chests ten metres ahead. Two are chests. One is a mimic, a thing the gate has made in a chest’s shape, and which one changes each time. Look before you open: it breathes, its bands sit a little wrong, it stands a little out of line; or put an arrow in each. Opened, it bites and holds you (roll, or strike it twice, to get free). Then it fights: a long tongue to block, a leap that slams its lid shut to roll away from, a jump that comes down on a ring to step out of, a spit to sidestep, a quick bite up close. Under half its health it grows arms and runs. Killed, it drops better loot than the honest chests. It is nowhere in the game but here, and its name is a plain draft.', zone: 'gate', hour: 8.5,
+  mimic: { name: 'Three chests in a cellar', what: 'A vaulted cellar, three iron-bound chests ten metres ahead. Two are chests. One is a mimic, a thing the gate has made in a chest’s shape, and which one changes each time. Look before you open: it breathes, its bands sit a little wrong, it stands a little out of line; or put an arrow in each. Opened, it bites and holds you (roll, or strike it twice, to get free). Then it fights: a long tongue to block, a leap that slams its lid shut to roll away from, a jump that comes down on a ring to step out of, a spit to sidestep, a quick bite up close. Stand on it and only swing, and it snaps shut, swells, and bursts open in a ring: back off when it clamps shut, or you are thrown down and bitten as you lie. Under half its health it grows arms and runs. Killed, it drops better loot than the honest chests. It is nowhere in the game but here, and its name is a plain draft.', zone: 'gate', hour: 8.5,
     say: 'Two of these are chests. Look closely before you open one.',
     at: MIMIC_AT, setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('mimic'); } },
   /* a mimic in the world (Session 3435; game/mimics.js): the wolves' den, the pack put down, in a world whose number
@@ -320,6 +331,11 @@ export const JUMPS = {
   'greywatch-top': { name: 'Greywatch: the top of the tower', what: 'On what is left of the tower’s roof, twenty metres up, the fort cleared below you. Ahead, south and east: the broad water, the old bridge and the road you came by, and the farmland beyond. Behind you the wood stands taller than the tower. A chest is beside you. To try the climb itself, drop down inside the tower and come back up: ten jumps and pulls round the inside walls. Mind the open side of the roof: the fall kills.', hour: 9, zone: 'deepwood',
     say: 'The chest is beside you. The climb is inside the tower, below.',
     at: GREY_AT.top, y: GREY_AT.topY, setup() { seasoned(); give('lockpick', 4, true); for (const id of GREY_AT.ids) S.w.dead[id] = true; } },
+  /* Thorngate (Session 3482; world/thorngate.js): on the road fifty metres south of its gate, and in its yard after dark */
+  thorngate: { name: 'Thorngate', what: 'The Deepwood road where it goes into the old wood, a clear morning. Ahead is a small walled post of the Crown’s: a stone wall across the road with its gate standing open, and over the gate a thornbush nobody has cut in years. Inside: a guardroom with a fire and a bed, a barracks with six beds and three made up, a shop with its shutter down, an empty stable, a notice board with nothing on it, and steps up to a platform on the wall with an unlit beacon. Four soldiers stand about and nod. North of the gate the great trees begin at once; a faint path leaves the road there, going west.', hour: 8.1, zone: 'deepwood',
+    at: facing(THORN.road[0], THORN.road[1], THORN.gx, THORN.zn), setup() { blooded(); } },
+  'thorngate-night': { name: 'Thorngate after dark', what: 'Inside the walled post on the Deepwood road, an hour after nightfall, by the guardroom’s door. A lantern burns by the door and another at the gate; through the open gate ahead the road goes on into the dark under the great trees. The warden is at his fire inside, one soldier is up on the wall, and the other two are asleep.', hour: 20.6, zone: 'deepwood',
+    at: facing(THORN.yard[0], THORN.yard[1], THORN.gx, THORN.zn), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
@@ -330,7 +346,7 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
-  bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
+  bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
@@ -339,7 +355,7 @@ export const JUMPS = {
   'stalker-night': { name: 'The Deepwood after dark', what: 'Deep wood in the north of the second area, well off the road, just after nightfall. A quilled hunter is out there, about fifty metres ahead in the dark, and has not found you yet. Wait: within a quarter of a minute it has your scent and comes, circling, feinting, and leaping when its quills stand up. It is only here at night, in one of three stretches of deep wood, a different one on different nights; at dawn it turns away and is gone. Leave its stretch and it gives up.', hour: 19.3, zone: 'deepwood',
     at: facing(huntAt(1).from[0], huntAt(1).from[1], huntAt(1).route[0][0], huntAt(1).route[0][1]), setup() { blooded(); } },
   /* the quilled stalker (actors/stalker.js; Session 3406): on its jump-in alone until Michael has seen it */
-  stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
+  stalker: { name: 'A quilled stalker in the open', what: 'A lean quilled hunter twenty metres ahead on open grass, which has seen you. It circles out of reach, feints, and leaps when its quills stand up: roll through the leap and strike it where it lands. Hit it at any other time and it springs away. Stand over it and cut at it each time it lands, and it coils low with its tail lashing and whips round to take your legs: jump it or roll through. Under half its health it stops circling. It is nowhere in the game but here.', hour: 9,
     say: 'When its quills stand up it is about to leap, and no shield stops that: roll through it and strike it where it lands.',
     at: facing(STALKER_AT.x + STALKER_AT.from[0], STALKER_AT.z + STALKER_AT.from[1], STALKER_AT.x, STALKER_AT.z), setup() { blooded(); setFlag('stalker'); } },
   /* the giant spiders (actors/spider.js, world/nests.js; Session 3449). `spider`: one on the ground in the close wood,
@@ -527,6 +543,13 @@ export const JUMPS = {
     at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, the stair down behind you, looking up at the bridges you have to reach. One of the dead stands ahead; the climb begins at the far wall, on the right. A door in the wall behind you is locked, and there are five lockpicks in your pack.', zone: 'gate',
     at: OLDGATE.at.floor, setup() { seasoned(); setFlag('been_inside'); give('lockpick', 5); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
+  /* the wind in the Old Gate (world/gatewind.js; Session 3490): the foot of the first column of rising air, on the east of the floor, and the viaduct by the second. The dead near each are put down, so the air can be tried alone */
+  'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
+    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Glide onto the viaduct from its top.',
+    at: WIND_AT.floor, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 6; i++) S.w.dead['hall:' + i] = true; for (let i = 0; i < 4; i++) S.w.dead['gate:floor:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
+    say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
+    at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
   torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
@@ -560,15 +583,19 @@ export const JUMPS = {
   potions: { name: 'Modify potions', what: 'By the wayshrine on the crypt hill, hurt and out of breath, with one drink left of three. I opens the pack: the flask is its first row, and at a rest point it has a button, Modify potions. Tick what every drink does besides heal: restore stamina, refill stamina faster for a while, restore magic, or refill magic faster for a while. Then Confirm (C): the drinks you carry change at once and the ingredients are used. Drink (R) and watch the bars. Your Alchemy is low, so the flask takes one effect. You carry enough for several refills of each, a sword in the hand and a staff in the pack.', hour: 9.5,
     say: 'I opens the pack: the flask’s row, then Modify potions. Tick one, Confirm (C), and drink (R).',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
-    setup() { blooded(); give('old_staff', 1, true); give('tonic', 4, true); give('moonwort', 8, true); give('bluecap', 6, true); },
+    setup() { blooded(); give('old_staff', 1, true); give('yarrow', 4, true); give('moonwort', 8, true); give('bluecap', 6, true); },
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
   /* the flask of several effects (Session 3461): the same place with Alchemy at 55, so the flask takes two */
   alchemy: { name: 'A flask of two effects', what: 'By the wayshrine on the crypt hill with Alchemy at 55, hurt, out of breath and out of magic, with all three drinks. I opens the pack: the flask’s row, then Modify potions. The flask takes two effects: tick two and Confirm (C), and the drinks you carry change at once. Drink (R): both happen with the one drink. A third effect is refused until Alchemy 75. You carry ingredients for several of each.', hour: 9.5,
     say: 'I opens the pack: the flask’s row, then Modify potions. Tick two effects, Confirm (C), and drink (R).',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
     /* a jump-in's own rows: the skill is set as a save made at that level would hold it */
-    setup() { blooded(); give('old_staff', 1, true); give('tonic', 6, true); give('moonwort', 10, true); give('bluecap', 8, true); S.c.skills.alchemy = [55, 0]; },
+    setup() { blooded(); give('old_staff', 1, true); give('yarrow', 6, true); give('moonwort', 10, true); give('bluecap', 8, true); S.c.skills.alchemy = [55, 0]; },
     open() { const p = G.player; p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
+  /* the three herbs (world/herbs.js; Session 3495): on the dry bank over the river meadows, at the yarrow, with bluecap on the stones at the bank's foot and moonwort in the meadow below */
+  herbs: { name: 'The three herbs', what: 'On a dry bank over the river meadows, at a patch of yarrow: tall stems with flat yellow-white heads. It is the herb for stamina, in the Stamina Tonic’s place. Blue mushrooms (bluecap, for magic) sit on stones a few steps east, and moonwort, low and pale, grows in the wet meadow below. Walk up to any of them and press E. Each plant is back on the third day.', hour: 10.5,
+    say: 'Yarrow at your feet, bluecap on the stones to the east, moonwort in the meadow below. E picks.',
+    at: facing(PATCHES.vale[3].x - 5, PATCHES.vale[3].z + 5, PATCHES.vale[3].x + 6, PATCHES.vale[3].z - 3), setup() { blooded(); } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,
@@ -656,6 +683,14 @@ export const JUMPS = {
   droichead: { name: 'Droichead’s bridge', what: 'The Deepwood road where it meets the river (An Dearg), which is now ninety metres wide here and too deep to wade. Ahead is the old bridge, built again: white stone, 128 m long and level, eleven metres over the water on nine arches, a gate arch at each end, four standing stones over the middle, and marks on it that glow amber, clearest at night. Walk over it, jump off it into the river, swim under it. The hamlet that goes with it is not built yet.', hour: 10.5, zone: 'deepwood',
     say: 'The bridge over An Dearg. Walk across, or jump off it and swim under.',
     at: [-32.0, -119.9, 0.349], setup() { blooded(); } },
+  /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the road leaves the Deepwood, its gate
+     shut. From the road south of it on the first morning, which is clear; and in its yard at dusk, the braziers lit */
+  'porte-grise': { name: 'La Porte Grise', what: 'The north end of the Deepwood road, a clear morning. Ahead the Crown’s post stands across the road: a grey stone gatehouse between two round towers, a wall running into the trees either side, crimson banners, and a yard before it with a barrack block, a store, a stable, a well and straw targets where soldiers drill. The gate is shut: the portcullis is down. A stone stair by the right-hand tower goes up to the wall, and a wooden one from there to the tower’s top, where a chest is and the land beyond shows. The soldiers nod and say nothing.', hour: 9, zone: 'deepwood',
+    say: 'Walk up to the gate. Then the stair by the right-hand tower, to the top.',
+    at: GRISE_AT.road, setup() { blooded(); } },
+  'porte-grise-dusk': { name: 'La Porte Grise at dusk', what: 'The yard of the Crown’s post at the north end of the Deepwood road, at nightfall. The braziers are lit: two at the shut gate ahead, one in the yard on your left where the soldiers who drilled by day now warm their hands, one by the store on your right, and one on each tower.', hour: 20.2, zone: 'deepwood',
+    say: 'The braziers are lit at dusk. The gate ahead is shut.',
+    at: GRISE_AT.yard, setup() { blooded(); } },
   'scarp-falls': { name: 'The brook’s fall off the scarp', what: 'The Deepwood road’s brook, where it falls about 70 m off the scarp above Hearthwick into a pool, in a gorge it has cut. Behind the water, part way up the back wall, is a shelf with a chest on it: nothing walks up there. Glide down onto it from the rim, or charge the great jump from beside the pool.', hour: 10.5, zone: 'deepwood',
     say: 'The shelf behind the fall. Hold jump to leap, hold it in the air to glide.',
     at: [244, 8, 0.1], setup() { leaper(200); S.c.glide = true; } },

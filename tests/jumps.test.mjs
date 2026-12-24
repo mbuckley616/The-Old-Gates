@@ -125,32 +125,34 @@ try {
      opens the page at a rest; an effect chosen there is in the drinks you carry at once and its ingredients are used
      once, however often it is taken off and put back, and not again by the rest that follows; the rest after that uses
      them again; below Alchemy 50
-     a second effect is refused, at 55 two go into one drink and a third is refused; a tonic is not drunk; lacking what
+     a second effect is refused, at 55 two go into one drink and a third is refused; there is no tonic; lacking what
      an effect needs it is left out, and the screen says so once */
   const brew = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), Br = await import('/src/game/brew.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('potions'); G.noDraw = true; G.run(30, 1 / 30);
     let p = G.player, c = G.S.c; const vis = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent), key = (code) => { dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); G.run(2, 1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
     const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); if (G.rest && G.rest.on) { G.rest.leave(); G.run(30, 1 / 30); } /* a rest is a place you stay in until you leave it (game/rest.js; Session 3459) */ };
-    const bag = () => ['tonic', 'moonwort', 'bluecap'].map((k) => St.count(k)).join();
+    const bag = () => ['yarrow', 'moonwort', 'bluecap'].map((k) => St.count(k)).join();
     o.start = [p.flaskMax - p.flasks, c.brew.length, c.brewed.length, !!G.restNear(), St.count('old_staff'), Br.slots(), bag()].join(' ');
-    o.tonic = St.useItem('tonic') + ' ' + St.count('tonic');
+    o.tonic = String(!!St.ITEMS.tonic) + ' ' + St.ITEMS.yarrow.type;   /* the Stamina Tonic is gone, and yarrow is a herb (Session 3495) */
     G.Panels.open('inventory'); G.run(4, 1 / 60); vis('.pn-row')[0].click(); G.run(3, 1 / 60); const b = vis('.pn-acts button')[0]; o.button = b.textContent + ' ' + !b.disabled; b.click(); G.run(4, 1 / 60);
     const a0 = c.skills.alchemy.join();
     o.page = G.Panels.current + ' ' + vis('.pn-potrow').length; const go = () => vis('.pn-potgo')[0], uses = () => vis('.pn-potuses')[0].textContent || vis('.pn-potholds')[0].textContent;
     /* a tick is a mark only (Session 3470): nothing is used and nothing changes until Confirm, which is dimmed while there is nothing to change */
     o.dim = go().classList.contains('is-off'); key('ArrowDown'); key('Enter'); o.ticked = [c.brewed.length, bag(), !go().classList.contains('is-off'), uses()].join(' ');
     key('KeyC'); o.chose = [c.brew, c.brewed, bag(), p.flasks, c.skills.alchemy.join() !== a0, uses().startsWith('Done. Your flask now gives: heals 55 health, stamina refills 50% faster for 30 seconds.')].join(' ');
+    /* a way out by a click (Session 3472): Back while a tick waits, Done once it is brewed, and the click shuts the page */
+    o.out = vis('.pn-potout')[0].textContent; vis('.pn-potrow')[1].click(); G.run(2, 1 / 60); o.out += ' | ' + vis('.pn-potout')[0].textContent; vis('.pn-potrow')[1].click(); G.run(2, 1 / 60);
     key('ArrowDown'); key('Enter'); o.second = [c.brewed, bag(), vis('.pn-pottell')[0].textContent].join(' ');
     key('ArrowUp'); key('Enter'); key('KeyC'); key('Enter'); key('KeyC'); o.again = [c.brewed, bag()].join(' ');
-    key('Escape'); G.run(4, 1 / 60); o.shut = String(G.Panels.current);
+    vis('.pn-potout')[0].click(); G.run(4, 1 / 60); o.shut = String(G.Panels.current);
     /* what stops a double charge is in the save (Session 3467), and a herb picked is a little practice */
     { const a = c.skills.alchemy.join(); G.emit('picked', 'moonwort'); o.kept = [c.brewPaid, c.brewFresh, c.skills.alchemy.join() !== a].join(' '); }
     await rest(); o.rested = [c.brewed, p.flasks === p.flaskMax, bag()].join(' '); await rest(); o.rested += ' ' + bag();
     const fill = (n) => { const a = p.stam; p.stamT = G.t - 5; G.run(n, 1 / 60); return p.stam - a; };
     p.hp = 40; p.stam = 0; const slow = fill(30); G.tap('flask'); G.run(90, 1 / 60); p.stam = 0; const fast = fill(30);
     o.long = [Math.round(fast / slow * 10) / 10, Object.keys(p.boosts || {}).join(), G.hud.boost.textContent.startsWith('Stamina refills 50% faster · 2'), G.hud.flasks.className, p.hp > 60].join(' '); G.run(60 * 31, 1 / 60); o.over = Object.keys(p.boosts || {}).join();
-    St.take('tonic', St.count('tonic')); notes.length = 0; await rest(); o.lack = [c.brew, c.brewed.length, notes.filter((n) => n.startsWith('You lack 1 Stamina Tonic')).length].join(' ');
+    St.take('yarrow', St.count('yarrow')); notes.length = 0; await rest(); o.lack = [c.brew, c.brewed.length, notes.filter((n) => n.startsWith('You lack 1 Yarrow')).length].join(' ');
     /* Alchemy 55: two effects in one drink */
     G.jump('alchemy'); G.noDraw = true; G.run(30, 1 / 30); p = G.player; c = G.S.c;
     o.two = [Br.slots(), Br.costLine(['stam_now', 'mp_fast']), Br.brewNow(['stam_now', 'mp_fast']), c.brewed, bag(), Br.brewNow(['stam_now', 'mp_fast', 'mp_now']), Br.tintOf(), Br.shortLine()].join(' | ');
@@ -160,11 +162,27 @@ try {
     o.menu = G.restOptions.filter((q) => q.id === 'potions').map((q) => q.label).join(); o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('the flask’s page: opened from the flask’s row at a rest; an effect chosen is in the drinks carried at once and paid for once however often it is put back, and not again by the rest that follows; the rest after pays again; one effect below Alchemy 50 and two at 55 in one drink, healing a little more; a tonic is not drunk; lacking what it needs an effect is left out and it is said once',
-    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false 4' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Stamina Tonic, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
-    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect: untick the other first. A second at Alchemy 50.' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
+    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false herb' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Yarrow, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
+    && brew.second === 'stam_fast 3,6,6 Your flask takes one effect: untick the other first. A second at Alchemy 50.' && brew.out === 'Done (Esc) | Back (Esc)' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
     && brew.rested === 'stam_fast true 3,6,6 2,4,6' && brew.long === '1.5 stam true flasks st true' && brew.over === '' && brew.lack === 'stam_fast 0 1'
-    && brew.two === '2 | 1 Stamina Tonic, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
+    && brew.two === '2 | 1 Yarrow, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
     && brew.menu === 'Modify potions' && brew.errs === 0, JSON.stringify(brew));
+  /* the three herbs (world/herbs.js; Session 3495), on their jump-in: yarrow stands in the vale's four patches and
+     bluecap in its two, each on the land; the moonwort is where it was; at the jump-in all three are within fifty
+     metres; a plant picked gives its own herb and is gone, and the Deepwood has yarrow of its own */
+  const herbs = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), H = await import('/src/world/herbs.js'), o = {}, was = G.noDraw;
+    G.jump('herbs'); G.noDraw = true; G.run(40, 1 / 30); const p = G.player, rows = G.built.herbs, of = (k) => rows.filter((h) => (h.kind || 'moonwort') === k);
+    o.n = ['moonwort', 'yarrow', 'bluecap'].map((k) => of(k).length).join(); o.want = H.PATCHES.vale.reduce((n, q) => n + q.n, 0) === of('yarrow').length + of('bluecap').length;
+    o.on = rows.filter((h) => h.kind).every((h) => Math.abs(G.Land.heightAt(h.x, h.z) - h.y) < 0.01 && h.y > 0.5);
+    o.near = ['moonwort', 'yarrow', 'bluecap'].map((k) => of(k).some((h) => Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 50)).join(); o.stood = !p.steep;
+    const pick = (k) => { const h = of(k).sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0], n = St.count(k); G.go(h.x + 0.7, h.z + 0.5, 0); G.run(70, 1 / 30); const label = G.prompt && (G.prompt.label || G.prompt); G.tap('interact'); G.run(8, 1 / 30); return [label, St.count(k) - n, G.S.w.taken['herb:' + h.id] !== undefined].join(' '); };
+    o.yarrow = pick('yarrow'); o.bluecap = pick('bluecap'); o.moonwort = pick('moonwort');
+    o.wood = H.PATCHES.deepwood.map((q) => q.kind + q.n).join(); o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('the three herbs: yarrow in four places of the vale and bluecap in two, each on the land, the moonwort where it was; all three near the jump-in; each picked gives its own herb and is taken; the Deepwood has yarrow',
+    herbs.n === '21,15,6' && herbs.want && herbs.on && herbs.near === 'true,true,true' && herbs.stood && herbs.yarrow === 'Gather yarrow 1 true' && herbs.bluecap === 'Gather bluecap 1 true' && herbs.moonwort === 'Gather moonwort 1 true'
+    && herbs.wood === 'yarrow4' && herbs.errs === 0, JSON.stringify(herbs));
 
   /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
      stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
@@ -178,6 +196,29 @@ try {
     return { none, made: true, leapt, blown, hurt: p.hp < hp, errs: G.errs.length - e0 };
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
+
+  /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
+     who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
+     stalker's jumped cost nothing */
+  const clr = await page.evaluate(async () => {
+    const { BEAR_MOVES } = await import('/src/actors/bear.js'), { STALKER_MOVES } = await import('/src/actors/stalker.js'), was = G.noDraw, e0 = G.errs.length, out = {};
+    const go = (jump, kind, mv, answer) => {
+      G.jump(jump); G.noDraw = true; G.run(20, 1 / 30); const f = G.foes.find((x) => x.type === kind), p = G.player; if (!f) return { made: false };
+      G.go(f.pos.x - Math.sin(f.yaw) * 2.2, f.pos.z - Math.cos(f.yaw) * 2.2, f.yaw + Math.PI); f.ai = 'fight'; f.mode = 'move'; f.act = null; f.vel.set(0, 0, 0);
+      const hp = p.hp, a = f.startMove(mv); a.rate = 1; let thrown = false, down = 0, up = -1, asked = false;
+      for (let i = 0; i < 60 * 8 && up < 0 && !p.dead; i++) {
+        if (answer && !asked && a.t >= mv.hit[0] - 0.14) { asked = true; G.tap(answer); }
+        G.step(1 / 60); if (f.act === a && a.t < mv.hit[0]) { f.yaw = f.yawTo(p); continue; }
+        if (p.down) { down += 1 / 60; if (p.down.phase === 'thrown') thrown = true; } else if (thrown || f.act !== a) up = i;
+      }
+      return { made: true, lost: Math.round(hp - p.hp), thrown, down: +down.toFixed(1), up: up >= 0 && !p.dead && p.mode !== 'down' };
+    };
+    out.bear = go('bear', 'bear', BEAR_MOVES.CRASH); out.bearRoll = go('bear', 'bear', BEAR_MOVES.CRASH, 'dodge');
+    out.stalk = go('stalker', 'stalker', STALKER_MOVES.COIL); out.stalkJump = go('stalker', 'stalker', STALKER_MOVES.COIL, 'jump');
+    out.errs = G.errs.length - e0; G.noDraw = was; return out;
+  });
+  { const hit = (r) => r.made && r.thrown && r.lost > 10 && r.down > 1.5 && r.down < 5 && r.up, miss = (r) => r.made && !r.thrown && r.lost === 0;
+    t.check('the bear’s and the stalker’s clearing blows strike one who stands in their face, throw them down and let them up; the bear’s rolled through and the stalker’s jumped cost nothing', hit(clr.bear) && hit(clr.stalk) && miss(clr.bearRoll) && miss(clr.stalkJump) && !clr.errs, JSON.stringify(clr)); }
 
   /* what a unique creature leaves (game/loot.js's TROPHY; Session 3433): every one of the nine has a thing of its own
      that a shop will buy and that says what it is for; and a bear put down by the game's own death leaves its pelt on
@@ -883,6 +924,31 @@ try {
   });
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
+
+  /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the Deepwood road leaves for Ironhaven,
+     its gate shut. Its jump-in stands level on the road; the road walked north ends at the portcullis, and a line says
+     the gate is shut; the stone stair and the timber one are walked to the east tower's top, where the chest stands
+     12.5 m up; eight soldiers keep it, who drill by day and warm their hands by night; its six braziers burn only from
+     dusk; and every floor of the post lies south of where the north edge's wind begins (`GRISE.band`) */
+  const grise = await page.evaluate(async () => {
+    const P = await import('/src/world/portegrise.js'), { edgeWind } = await import('/src/world/regions.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.deepwood, B = P.GRISE.level; G.noDraw = true;
+    const notes = [], hear = (s) => notes.push(s); G.on('note', hear);
+    const loc = () => { const dx = p.pos.x - P.GRISE.x, dz = p.pos.z - P.GRISE.z, c = Math.cos(P.GRISE.yaw), s = Math.sin(P.GRISE.yaw); return [dx * c - dz * s, dx * s + dz * c, p.pos.y - B]; };
+    const put = (lx, lz) => { const [x, z] = P.at(lx, lz); p.pos.set(x, Z.groundAt(x, z, B + 1), z); p.vel.set(0, 0, 0); };
+    const to = (lx, lz, secs = 10) => { const [x, z] = P.at(lx, lz); G.hold('forward', true); for (let n = 0; n < secs * 60 && Math.hypot(x - p.pos.x, z - p.pos.z) > 0.35; n++) { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.step(1 / 60); } G.hold('forward', false); G.run(6, 1 / 60); return loc(); };
+    const mine = (f) => f.zone === 'deepwood' && Math.hypot(f.x - P.GRISE.x, f.z - P.GRISE.z) < 70;
+    G.jump('porte-grise'); G.run(3, 1 / 30); out.road = [G.zone, !p.steep, Math.round(loc()[1])].join();
+    out.day = [G.fx.fires.filter(mine).length, G.grise.length, G.grise.filter((s) => s.pose === 'drill').length].join();
+    put(0, 14); out.gate = +to(0, -6, 6)[1].toFixed(1); out.said = notes.includes(P.SHUT);
+    put(15.5, 2.5); to(30.3, 2.5); to(30.3, -0.4); to(25.2, -0.4); to(25.2, 0.85); to(13.6, 0.85); { const q = to(10, -0.5); out.top = [Math.hypot(q[0] - 10, q[1] + 0.5) < 0.6, +q[2].toFixed(1)].join(); }
+    const c = G.chests.find((q) => q.def.id === 'dw-grise'); out.chest = c ? +(c.group.position.y - B).toFixed(1) : -1;
+    let north = 1e9; for (const f of Z.floors) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = a * f.hx, lz = b * f.hz, x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c; if (Math.hypot(f.x - P.GRISE.x, f.z - P.GRISE.z) < 60) north = Math.min(north, z); }
+    const w = { x: 0, z: 0 }; out.clear = north - P.GRISE.band > 4 && edgeWind(...P.at(-46, -2), w) === 0 && edgeWind(...P.at(0, 4), w) === 0;
+    G.jump('porte-grise-dusk'); G.run(8, 1 / 30); out.dusk = [G.zone, !p.steep, G.fx.fires.filter(mine).length, G.grise.filter((s) => s.pose === 'warm').length].join();
+    G.off && G.off('note', hear); G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('La Porte Grise: its jump-in stands level on the road 72 m south of the gate; the road walked north ends at the portcullis and a line says the gate is shut; the two stairs are walked to the east tower’s top, 12.5 m up, where the chest is; eight soldiers keep it, three drilling by day and four at the braziers by night; its six braziers burn only from dusk; and all of it lies south of the north edge’s wind',
+    grise.road === 'deepwood,true,72' && grise.day === '0,8,3' && grise.gate > 2.6 && grise.gate < 3.3 && grise.said && grise.top === 'true,12.5' && grise.chest === 12.5 && grise.clear && grise.dusk === 'deepwood,true,6,4' && grise.errs === 0, JSON.stringify(grise));
 
   /* the Old Gate's great hall (Session 3446; world/oldgate.js): its three jump-ins stand on the ledge, on the hung bridge
      and on the floor; the dead of the way through stand where the way passes, and this file's own dead and chests are

@@ -33,12 +33,14 @@ import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
 import { Lifts } from './game/lifts.js';
+import { GateWind } from './world/gatewind.js';
 import { Haunt } from './world/shrine.js';
 import { Wild } from './world/wild.js';
 import { spawnFoes, targetOf } from './actors/foes.js';
 import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
 import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
+import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
@@ -195,6 +197,7 @@ async function boot() {
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
+    if (G.zone === 'deepwood') Garrison.update(run ? dt : 0, G.sky.hour, p);   /* Thorngate's four at their posts, by the hour (world/thorngate.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */
     Nests.update(dt, run ? p : null);   /* the nests' strands, which hold the feet (world/nests.js; Session 3449) */
@@ -203,6 +206,7 @@ async function boot() {
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
+    GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);

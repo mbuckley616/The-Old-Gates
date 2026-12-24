@@ -111,7 +111,7 @@ export function free(o, by) {
 /* the ground has them (Player.onLand): heard and seen, and it costs nothing */
 export function landed(o, sp = 0) {
   const d = o.down; if (!d || d.phase !== 'thrown') return;
-  d.phase = 'lying'; d.t0 = G.t; d.lie = o.wet > 1 ? 0.15 : TAKEN.lie; d.pin.free = true;
+  d.phase = 'lying'; d.t0 = G.t; d.lie = o.wet > 1 ? 0.15 : d.lieFor ?? TAKEN.lie; d.pin.free = true;   /* `d.lieFor`, `d.rise`: a blow that leaves them down longer says so on the state it was given (actors/clearing.js; Session 3491) */
   if (o.wet > 0.6) say('step_water', o.pos, 1); else { say('body_land', o.pos, clamp(0.5 + sp / 20, 0.5, 1)); G.fx?.dust(o.pos, 8); }
   G.cam?.shake(clamp(0.2 + sp / 40, 0.2, 0.5));
   G.emit('downed', o, d.by);
@@ -170,7 +170,7 @@ export function tick(o, dt) {
     if (G.t - d.t0 >= d.lie) { d.phase = 'rising'; d.t0 = G.t; say('equip', o.pos, 0.4); }
   } else if (d.phase === 'rising') {
     o.vel.x = damp(o.vel.x, 0, 9, dt); o.vel.z = damp(o.vel.z, 0, 9, dt);
-    if (G.t - d.t0 >= TAKEN.rise) { up(o); return; }
+    if (G.t - d.t0 >= (d.rise || TAKEN.rise)) { up(o); return; }   /* `d.rise`: a throw that is got up from more slowly says so on its state (FELL, actors/player.js) */
   }
   d.pdt = dt; d.px = o.pos.x; d.pz = o.pos.z;
 }
@@ -180,4 +180,4 @@ export function limpOf(o) {
   if (d.phase !== 'held') { d.pin.x = o.pos.x; d.pin.z = o.pos.z; d.pin.y = o.pos.y + TAKEN.hips; }
   return d;
 }
-export const riseOf = (o) => (o.down && o.down.phase === 'rising' ? clamp((G.t - o.down.t0) / TAKEN.rise, 0, 1) : -1);
+export const riseOf = (o) => (o.down && o.down.phase === 'rising' ? clamp((G.t - o.down.t0) / (o.down.rise || TAKEN.rise), 0, 1) : -1);
