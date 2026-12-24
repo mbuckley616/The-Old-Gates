@@ -258,12 +258,12 @@ const LANES = [
 /* ---- the town's footing (Session 3509; world/hearthwick-ground.js): a level pad under every building, the road graded
    down to the ford and up again between walls, and a quay cut into each bank from the ford to the footbridge ---- */
 const footing = (h, m = 2.2, more = {}) => pad({ id: h.id, x: h.x, z: h.z, hx: h.w + m, hz: h.d + m, yaw: h.yaw, core: [h.w, h.d], ...more });
-const fore = (h, lz, hx, hz, more = {}) => { const q = frame(h)(0, lz); return pad({ id: h.id, x: q[0], z: q[1], hx, hz, yaw: h.yaw, ...more }); };
+const fore = (h, lz, hx, hz, more = {}) => { const q = frame(h)(0, lz); return pad({ id: h.id, x: q[0], z: q[1], hx, hz, yaw: h.yaw, co: [0, -lz], ...more }); };
 footing(INN, 2, { y: 43.278, bare: true });   /* as the inn's floor has stood since it was built: the bed's height is read from it */
 pad({ id: 'stable', x: STABLE.x - 0.6, z: STABLE.z, hx: STABLE.d + 2.6, hz: STABLE.w + 1.6, y: 42.061, bare: true });   /* and the stalls' */
-for (const h of COTTAGES) footing(h);
-fore(SMITHY, -2.7, SMITHY.w + 3.6, SMITHY.d + 4.6, { core: [SMITHY.w, SMITHY.d + 2.7] });
-fore(TRADER, -1.4, TRADER.w + 2.4, TRADER.d + 3.4, { core: [TRADER.w, TRADER.d + 1.4], bare: true });
+for (const h of COTTAGES) fore(h, 3.1, h.w + 2.4, h.d + 5.5, { core: [h.w, h.d] });   /* the house and the garden behind it on one level */
+fore(SMITHY, -2.7, SMITHY.w + 3.6, SMITHY.d + 4.6, { core: [SMITHY.w, SMITHY.d + 2.7], co: [0, 0] });
+fore(TRADER, -1.4, TRADER.w + 2.4, TRADER.d + 3.4, { core: [TRADER.w, TRADER.d + 1.4], co: [0, 0], bare: true });
 const MILLPAD = pad({ id: 'millyard', x: 305.4, z: 424, hx: 3.6, hz: 8.5, y: 39.75, cap: 2.0, bank: 3 });   /* the mill's forecourt, on the bank above the wheel */
 pad({ id: 'cross', x: CROSS.x, z: CROSS.z, hx: 4, hz: 4, core: [2, 2], bare: true });
 const QUAY = { y: 34.36, e: pad({ id: 'quay-e', x: 305.35, z: 371.25, hx: 3.15, hz: 4.75, y: 34.36, ease: 2, cap: 2.2, bank: 4 }), w: pad({ id: 'quay-w', x: 292.25, z: 369.5, hx: 3.25, hz: 3, y: 34.36, ease: 2, cap: 2.2, bank: 4 }) };

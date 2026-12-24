@@ -17,6 +17,7 @@ const BOX = { x0: 180, x1: 480, z0: 270, z1: 480 };   /* nothing here reaches be
 let raw0 = null, ready = false, making = false;
 
 /* a pad: { id, x, z, hx, hz, yaw, y | core: [hx, hz] (its level is the highest the hill stood under that core), ease, wall }
+   (`co`: where that core's middle is, from the pad's own, when the pad reaches further one way than the other)
    a way: { id, pts: [[x, z, y]] (y null: as the hill is there), flat, ease, wall (the lateral its stone begins at) } */
 export function pad(p) { if (p.ease === undefined) p.ease = 2.4; p.yaw = p.yaw || 0; p.c = Math.cos(p.yaw); p.s = Math.sin(p.yaw); PADS.push(p); return p; }
 export function way(w) { if (w.flat === undefined) w.flat = 3; if (w.ease === undefined) w.ease = 2; WAYS.push(w); return w; }
@@ -46,7 +47,7 @@ function eased(h, y, d, ease, cap = 1e9, bank = 0) {
 }
 function prepare() {
   making = true;
-  for (const p of PADS) if (p.y === undefined) { const [cx, cz] = p.core || [p.hx, p.hz]; let hi = -1e9; for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) { const q = world(p, a * cx, b * cz); hi = Math.max(hi, raw0(q[0], q[1])); } p.y = hi; }
+  for (const p of PADS) if (p.y === undefined) { const [cx, cz] = p.core || [p.hx, p.hz]; let hi = -1e9; for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) { const q = world(p, (p.co ? p.co[0] : 0) + a * cx, (p.co ? p.co[1] : 0) + b * cz); hi = Math.max(hi, raw0(q[0], q[1])); } p.y = hi; }
   for (const w of WAYS) { if (w.make) w.pts = w.make(raw0); for (const q of w.pts) if (q[2] == null) q[2] = raw0(q[0], q[1]); }
   making = false; ready = true;
 }
