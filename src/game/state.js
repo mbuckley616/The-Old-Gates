@@ -87,6 +87,7 @@ export const ITEMS = {
   light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 160, rare: 2, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
   stone_heart: { name: 'Stone Heart', type: 'misc', value: 120, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
   bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
+  chief_horn: { name: 'Outlaw Chief’s Horn', type: 'misc', value: 110, rare: 2, trophy: true, use: { crafting: 'horn' }, desc: 'A cow’s horn bound in black iron, on a strap gone dark with sweat. Blown, it is heard a long way off.' },
   duelist_clasp: { name: 'Duelist’s Clasp', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'silver' }, desc: 'Silver, off the red cloak: a small blade laid across a ring. It is worn smooth where a thumb has rubbed it.' },
   mimic_tooth: { name: 'Mimic’s Tooth', type: 'misc', value: 60, rare: 2, trophy: true, use: { crafting: 'bone', alchemy: 'hunger' }, desc: 'Pale, hooked, and longer than a wolf’s. It grew out of oak.' },
   /* the giant spider's (Session 3449): a plain draft name and line */
