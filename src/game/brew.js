@@ -10,7 +10,8 @@
 // drink: one below Alchemy 50, two from 50, three from 75, four at 100 (`SLOTS`), each with its own ingredients.
 //   `S.c.brew`    the effects you have chosen, an array of ids (none: plain).
 //   `S.c.brewed`  the effects the drinks in the flask hold at this moment.
-// A change on the page is made to the drinks you carry there and then (`toggle`): an effect added uses its ingredients
+// On the page effects are ticked, which uses nothing, and Confirm brews them (`brewNow`; Session 3470, his "There's no
+// clear way to lock in your choices"): the drinks you carry change there and then, and an effect added uses its ingredients
 // once; one taken off gives nothing back. A rest fills the flask for nothing, plain, and with each chosen effect whose
 // ingredients the pack holds, which it uses as you sit down (`fillFlask`); what it lacks is left out and said once.
 // No ingredient is used twice for one rest: an effect paid for on the page is not paid for again by the rest it was
@@ -26,13 +27,15 @@ import { G, say } from './ctx.js';
 import { S, ITEMS, START, count, take, gain, skill } from './state.js';
 
 /* The table. `needs`: what brewing it once uses, [id, how many]. `now`: given at once by a drink, [what, how much].
-   `faster`: what comes back faster after a drink, [what, how many times as fast, for how many seconds]: a second drink
-   begins the time again and does not add to it. `says`: the effect as a clause of what a drink does. */
+   `faster`: what refills faster after a drink, [what, how many times as fast, for how many seconds]: a second drink
+   begins the time again and does not add to it. `says`: the effect as a clause of what a drink does, and `short` the same in a few words (the rest's menu). The
+   words are plain on purpose (his note of 24 Dec 2026: "'stamina comes back half again as fast for 30 seconds' makes no
+   sense"): "restores" for what is given at once and "refills" for what is faster, with the number. */
 export const BREWS = {
-  stam_now: { name: 'Second Wind', does: 'Each drink also gives back 60 stamina at once.', says: 'gives back 60 stamina', needs: [['tonic', 1]], now: ['stam', 60], tint: 'st' },
-  stam_fast: { name: 'Long Wind', does: 'After each drink, stamina comes back half again as fast for 30 seconds.', says: 'stamina returns 1.5 times as fast for 30 seconds', needs: [['tonic', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina returns faster' },
-  mp_now: { name: 'Clear Head', does: 'Each drink also gives back 25 magic at once.', says: 'gives back 25 magic', needs: [['bluecap', 2]], now: ['mp', 25], tint: 'mp' },
-  mp_fast: { name: 'Deep Well', does: 'After each drink, magic comes back twice as fast for 30 seconds.', says: 'magic returns twice as fast for 30 seconds', needs: [['bluecap', 1], ['moonwort', 2]], faster: ['mp', 2, 30], tint: 'mp', tag: 'Magic returns faster' },
+  stam_now: { name: 'Second Wind', does: 'Each drink also restores 60 stamina.', says: 'restores 60 stamina', short: 'restores 60 stamina', needs: [['tonic', 1]], now: ['stam', 60], tint: 'st' },
+  stam_fast: { name: 'Long Wind', does: 'Stamina refills 50% faster for 30 seconds after each drink.', says: 'stamina refills 50% faster for 30 seconds', short: 'stamina refills 50% faster', needs: [['tonic', 1], ['moonwort', 2]], faster: ['stam', 1.5, 30], tint: 'st', tag: 'Stamina refills 50% faster' },
+  mp_now: { name: 'Clear Head', does: 'Each drink also restores 25 magic.', says: 'restores 25 magic', short: 'restores 25 magic', needs: [['bluecap', 2]], now: ['mp', 25], tint: 'mp' },
+  mp_fast: { name: 'Deep Well', does: 'Magic refills twice as fast for 30 seconds after each drink.', says: 'magic refills twice as fast for 30 seconds', short: 'magic refills twice as fast', needs: [['bluecap', 1], ['moonwort', 2]], faster: ['mp', 2, 30], tint: 'mp', tag: 'Magic refills twice as fast' },
 };
 for (const k in BREWS) BREWS[k].id = k;
 export const ORDER = Object.keys(BREWS);
@@ -54,6 +57,8 @@ export const healK = (lv = lvl()) => 1 + HEAL * Math.min(Math.max((lv - START.mi
 const list = (a) => (Array.isArray(a) ? ORDER.filter((id) => a.includes(id)) : []);
 export const chosen = () => list(S.c.brew);
 export const held = () => list(S.c.brewed);
+/* the drinks in a few plain words, for the rest's menu */
+export const shortLine = (ids = held()) => { const t = ids.map((id) => BREWS[id].short).join(', '); return t ? 'Heals, ' + t : 'Heals only'; };
 export const nameOf = (ids) => (ids.length ? ids.map((id) => BREWS[id].name).join(' and ') : 'Plain');
 /* the colour the flask's marks are tipped with: stamina's, magic's, both or neither */
 export const tintOf = (ids = held()) => { const t = new Set(ids.map((id) => BREWS[id].tint)); return t.size > 1 ? 'both' : [...t][0] || ''; };
@@ -70,15 +75,23 @@ const row = (k) => (Array.isArray(S.c[k]) ? S.c[k] : (S.c[k] = []));
 const sets = (k) => ({ has: (id) => row(k).includes(id), add: (id) => { if (!row(k).includes(id)) row(k).push(id); }, clear: () => { S.c[k] = []; } });
 const paid = sets('brewPaid'), fresh = sets('brewFresh');
 const use = (id) => { for (const [k, n] of BREWS[id].needs) take(k, n); paid.add(id); gain('alchemy', LEARN.brew); };
-/* The named changes. An effect put on or taken off the drinks you carry, from the page: returns null when done, or
-   the words for why not. */
-export function toggle(id) {
-  if (!BREWS[id]) return 'No such effect.';
-  const want = chosen(), has = held();
-  if (want.includes(id) || has.includes(id)) { S.c.brew = want.filter((q) => q !== id); S.c.brewed = has.filter((q) => q !== id); say('equip'); G.emit('inv'); G.emit('save'); return null; }
-  if (has.length >= slots() || want.length >= slots()) { const nx = nextSlot(); return slots() === 1 ? 'Your flask takes one effect. A second at Alchemy 50.' : 'Your flask takes ' + slots() + ' effects.' + (nx ? ' Another at Alchemy ' + nx[0] + '.' : ''); }
-  if (!paid.has(id)) { const short = lacks(id); if (short.length) return 'You lack ' + lackLine(short) + '.'; use(id); fresh.add(id); }
-  S.c.brew = list([...want, id]); S.c.brewed = list([...has, id]); say('equip'); G.emit('inv'); G.emit('save'); return null;
+/* what brewing these effects now would use, [[id, how many], …] summed: nothing for one that is in this fill already */
+export const costOf = (ids) => { const m = new Map(); for (const id of list(ids)) if (!paid.has(id)) for (const [k, n] of BREWS[id].needs) m.set(k, (m.get(k) || 0) + n); return [...m]; };
+export const costLine = (ids) => { const c = costOf(ids); return c.length ? c.map(([k, n]) => n + ' ' + ITEMS[k].name).join(', ') : ''; };
+/* why these cannot be brewed now, in words, or null: more than the flask takes, or the pack cannot pay */
+export function cannotBrew(ids) {
+  ids = list(ids);
+  if (ids.length > slots()) { const nx = nextSlot(); return slots() === 1 ? 'Your flask takes one effect. A second at Alchemy 50.' : 'Your flask takes ' + slots() + ' effects.' + (nx ? ' Another at Alchemy ' + nx[0] + '.' : ''); }
+  const short = costOf(ids).filter(([k, n]) => count(k) < n).map(([k, n]) => [k, n - count(k)]);
+  return short.length ? 'You lack ' + lackLine(short) + '.' : null;
+}
+/* The named change: the flask brewed to hold exactly these effects, from the page's Confirm. The drinks you carry
+   change there and then; each effect added uses its ingredients once; one taken out gives nothing back. Returns null
+   when done, or the words for why not (and then nothing has changed) */
+export function brewNow(ids) {
+  ids = list(ids); const why = cannotBrew(ids); if (why) return why;
+  for (const id of ids) if (!paid.has(id)) { use(id); fresh.add(id); }
+  S.c.brew = ids; S.c.brewed = ids.slice(); say('equip'); G.emit('inv'); G.emit('save'); return null;
 }
 /* the flask filled as a rest fills it: every chosen effect the pack can pay for, paid for; the rest left out, and said */
 export function fillFlask(quiet) {
@@ -108,5 +121,5 @@ G.on('picked', () => gain('alchemy', LEARN.pick));
    is run once as each rest begins, and is where the flask is filled), and the flask's row of the pack at a rest with
    no enemy near (ui/panels.js) */
 G.restOptions = G.restOptions || [];
-G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, note: () => nameOf(held()), rest: () => { fillFlask(); },
+G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, note: () => shortLine(held()), rest: () => { fillFlask(); },
   open: () => G.Panels && G.Panels.open('potions', { resting: true }) });
