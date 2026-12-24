@@ -22,6 +22,7 @@ import { standingStones } from './circle.js';   /* the Standing Stones, deep in 
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
 import { hearthwick } from './hearthwick.js';   /* Hearthwick, the town (Session 3480), on a line of its own */
+import { wickStable } from './wickstable.js';   /* the horses in Hearthwick's stable (Session 3503), on a line of its own */
 import { porteGrise } from './portegrise.js';   /* La Porte Grise, the Crown's post at the road's north end (Session 3484), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
@@ -33,6 +34,7 @@ import { WOODLIFE } from './woodlife.js';   /* its wildlife (Session 3493), on a
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildWayshrines } from './wayshrines.js';   /* the Deepwood's wayshrines (Session 3487), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
+import { greywatch } from './greywatch.js';   /* Greywatch, the fort between Droichead and Thorngate (Session 3481), on a line of its own */
 import { herbRows } from './herbs.js';   /* yarrow by the waystone (Session 3495) */
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -579,8 +581,10 @@ mapMark('deepwood', 'Droichead', BRIDGE.x - BRIDGE.ax * BRIDGE.hl, BRIDGE.z - BR
 mapMark('deepwood', 'The scarp falls', FALL.x, FALL.lip + FALL.plunge, 'falls', { side: 'e', small: true, at: 'by the scarp falls', near: 70 });
 mapMark('deepwood', 'The Greenmeadow', PLACES.meadow.x, PLACES.meadow.z, 'stones', { at: 'in the Greenmeadow', near: 90 });
 mapMark('deepwood', 'To the vale', 1004, PLACES.pass.z, 'way', { yaw: -Math.PI / 2, side: 'w', small: true, at: 'at the pass to the vale', near: 120 });
+greywatch(DEEPWOOD);   /* Greywatch, the fort: its level ground, ring wall and tower, its path and its outlaws (world/greywatch.js; Session 3481) */
 standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, its chest and its name (world/circle.js; Session 3483) */
 thorngate(DEEPWOOD);   /* Thorngate: the land under it, the post, its path and the wood about it (world/thorngate.js; Session 3482) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
 hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields and copses (world/hearthwick.js; Session 3480) */
+wickStable(DEEPWOOD);   /* seven horses in the inn's nine stalls and one at the rail (world/wickstable.js; Session 3503); after Hearthwick, whose stalls they stand in */
 porteGrise(DEEPWOOD);   /* La Porte Grise: the post, the ground levelled under it, its yard and its name (world/portegrise.js; Session 3484) */
