@@ -48,6 +48,10 @@ Eight cards of the helper sessions 3443 to 3458, each with its jump-in. His verd
   head inside of the headboard, we need to shift the body down a bit. At the shrine, should be seated with both legs
   bent, leaning forward a bit, with the crook of each arm resting on each corresponding knee." The bed is mended in
   Session 3465's pull request; the seated pose is sent back to its session.
+- The fixes that came back the same night, each as a card of its own. **Michael:** approved, each with no note:
+  **the Wind gate is a vast hall now** (Session 3446, `gate-ledge`, `gate-floor`, `gate-bridge`; asked "Is this the
+  scale you pictured, and what is missing?"), **the troll's cave by one fire** (Session 3464), **caught in a web:
+  held stiff, thrashing** (Session 3463) and **Vigour and Will, as you asked** (Session 3462; Will's 3% a point).
 - Approved earlier the same night, each with no note: **death in a grab** (Session 3441), **the bear, faster**
   (Session 3442), **the windmill's door** (Session 3448), **the second dungeon's rooms** (Session 3444) and **battle
   music** (Session 3450).
