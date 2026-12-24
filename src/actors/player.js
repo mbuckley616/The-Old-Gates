@@ -117,6 +117,8 @@ export class Player extends Actor {
     this.target = null; this.combatT = -99; this.walk = false; this.sneak = false; this.atkHeld = 0; this.coyote = 0; this.mv = [0, 0]; this.rollYaw = 0; this.rollDur = 0.6; this.hop = false; this.deadT = 0; this.rollAsk = -1;
     this.canLeap = false; this.charge = -1; this.chargeT = 0; this.leaping = false; this.stilled = false; this.hushed = false; this.leapK = 0; this.rang = false;
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
+    /* at rest (game/rest.js; Session 3459): `mode` is 'rest' while seated or abed; `restK` is how far down into it the body is */
+    this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
     this.down = null; this.dying = null; this.seize = null; this.upT = -9; this.softFall = false; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
@@ -481,7 +483,9 @@ export class Player extends Actor {
     } else if (this.mode === 'talk') {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
-    }
+    } else if (this.mode === 'rest') { this.vel.set(0, 0, 0); this.block = false; this.grounded = true; this.airT = 0; }
+    /* the way down into a rest takes REST_BODY.down seconds and the way up out of it REST_BODY.up; the body is where game/rest.js puts it */
+    this.restK = clamp(this.restK + dt / (this.mode === 'rest' && !this.restUp ? REST_BODY.down : -REST_BODY.up), 0, 1);
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
     this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
@@ -495,7 +499,7 @@ export class Player extends Actor {
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
-    if (this.mode !== 'mantle' && !(this.down && this.down.phase === 'held')) this.physics(dt);
+    if (this.mode !== 'mantle' && this.mode !== 'rest' && !(this.down && this.down.phase === 'held')) this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
@@ -512,6 +516,7 @@ export class Player extends Actor {
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
+    if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     this.anim.update(dt, s);
     /* the answer's blade carries the parry's light to the wound */
@@ -543,6 +548,8 @@ export class Player extends Actor {
 }
 
 // The camera: an arm behind the shoulder that the land and walls shorten, that leans to a locked foe, and shakes when struck.
+/* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
+export const REST_BODY = { down: 1.3, up: 0.5 };
 export class Cam {
   constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.init = false; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }

@@ -1100,7 +1100,7 @@ export const Panels = {
       if (cur === 'pause') V.pause.tick(dt);
       if (cur === 'lock') V.lock.tick(dt);
     } else if (mayOpen()) {
-      if (esc) openPanel('pause');
+      if (esc && G.rest && G.rest.on) { /* Esc is one step out of a rest's leaf, which answers the key itself (game/rest.js) */ } else if (esc) openPanel('pause');
       else if (!G.opening) for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }   /* no book on the glass: there is nothing in it yet */
     }
     if (cur !== 'inventory' && V.book) V.book.figure.rest();

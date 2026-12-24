@@ -18,6 +18,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
+import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
@@ -26,7 +27,6 @@ import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { warMood } from './war.js';
-import { fillFlask } from './brew.js';   /* what a rest fills the flask with (Session 3458), on a line of its own */
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -59,7 +59,7 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 /* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
-G.restNear = () => { const p = G.player; return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
+G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -284,24 +284,26 @@ export function enterZone(name, to) {
 }
 
 // ---- rest, death, and getting up again
+/* A rest point used (game/rest.js has the rest as you see it: the body, the view, the leaf beside you). A wayshrine or a
+   fire is sat down at where it stands; a bed is got into behind a short dark, being up a stair from whoever sold it */
 export function rest(where) {
-  const p = G.player; if (busy || p.dead) return;
+  const p = G.player; if (busy || p.dead || Rest.on) return;
   if (G.enemyNear()) { G.emit('note', 'Not with enemies near.'); say('deny'); return; }
+  if (!Rest.far(where)) { Rest.begin(where); return; }
   busy = true; G.control = false;
-  fadeTo(1, 0.9, () => {
-    const h = G.sky.hour, add = where === 'inn' ? ((31 - h) % 24 || 24) : 6;
-    if (h + add >= 24) S.w.day++;
-    G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
-    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; if (!G.rest) fillFlask(); /* once game/rest.js is in (`G.rest`), the flask's row of `G.restOptions` fills it as each rest begins (game/brew.js), and this call goes */ S.w.restAt = where;
-    cure();   /* a rest ends poison (game/state.js; Session 3449) */
-    spawnFoes(); syncProps(); say('bell');
-    G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
-    /* a level that practice has earned is taken here, at any rest, until there are beds to take it at (backlog 3.2) */
-    takeLevel(); Save.write();
-    /* and its points are placed on the level's leaf, which comes up by itself as you rise (ui/levelup.js; Session 3457) */
-    fadeTo(0, 1.4, () => { G.control = true; busy = false; if (S.c.points > 0 && G.levelUp) G.levelUp.open(where); });
-  });
+  fadeTo(1, 0.5, () => { busy = false; Rest.begin(where, { settled: true }); fadeTo(0, 0.9); });
 }
+/* What a rest does, which is not a choice (his word of 23 Dec 2026): whole again, the flask full, the enemies back, and
+   here is where you wake if you fall. It passed six hours until Session 3459; now time passes only if you choose it */
+export function restNow(where) {
+  const p = G.player;
+  p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
+  cure();   /* a rest ends poison (game/state.js; Session 3449) */
+  spawnFoes(); syncProps(); say('bell');
+}
+/* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
+export const spotOf = (id) => spots.find((s) => s.id === id) || null;
+export const addSpot = (s) => { spots.push(s); return s; };
 export function respawn() {
   if (busy) return; busy = true;
   fadeTo(1, 0.6, () => {
@@ -332,6 +334,7 @@ function apply() {
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
+  Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
@@ -452,7 +455,7 @@ export const Play = {
     G.on('death', (o) => Shots.back(o));
     /* the crypt's first has fallen: the other two are let in, and come down the last stair already looking for you (CRYPT_NEXT, a first guess) */
     G.on('death', (o) => { if (o.id === 'crypt:0') after(CRYPT_NEXT, () => { if (G.zone !== 'crypt' || p.dead) return; spawnFoes(true); for (const f of G.foes) if (f.id === 'crypt:1' || f.id === 'crypt:2') f.aggro(true); }); });
-    Tutor.init();
+    Tutor.init(); Rest.init(document.getElementById('ui'));
     // the ward: a disc of the staff's light before the body while the guard is held, which flares when it turns a blow
     {
       /* faint at its middle and bright at its rim, so what is behind it can still be seen coming */
@@ -532,7 +535,8 @@ export const Play = {
     edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : null;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
-    const it = scan(); G.prompt = it;
+    Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
+    const it = Rest.on ? null : scan(); G.prompt = it;
     if (it && Input.pressed('interact')) use(it);
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);

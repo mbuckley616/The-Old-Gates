@@ -13,7 +13,9 @@
 // A change on the page is made to the drinks you carry there and then (`toggle`): an effect added uses its ingredients
 // once; one taken off gives nothing back. A rest fills the flask for nothing, plain, and with each chosen effect whose
 // ingredients the pack holds, which it uses as you sit down (`fillFlask`); what it lacks is left out and said once.
-// No ingredient is used twice for one rest: an effect paid for since the last fill (`paid`) is put back for nothing.
+// No ingredient is used twice for one rest: an effect paid for on the page is not paid for again by the rest it was
+// chosen at, whether you sat down before choosing or after (`fresh`), and one that is in this fill (`paid`) is put
+// back for nothing. Neither is saved: a reload between the page and the rest can cost one set of ingredients more.
 // Dying costs nothing: you rise with the flask full of what it held.
 //
 // Alchemy is a skill of the book (`SKILLS.alchemy`, game/state.js), raised by use as every skill is: by each effect
@@ -55,8 +57,9 @@ const lackLine = (short) => short.map(([k, n]) => n + ' ' + ITEMS[k].name).join(
 /* what a drink does, whole, in numbers: for the page and the pack */
 export const drinkLine = (ids = held(), p = G.player) => ['heals ' + (p ? Math.round(p.hpMax * 0.5 * healK()) : 'half your') + ' health', ...ids.map((id) => BREWS[id].says)].join(', ');
 
-/* effects paid for since the flask was last filled at a rest: put back for nothing if taken off and on again */
-const paid = new Set();
+/* `paid`: the effects whose ingredients are in this fill of the flask, put back for nothing if taken off and on
+   again. `fresh`: those paid for on the page since the last rest filled it, which the next rest does not charge */
+const paid = new Set(), fresh = new Set();
 const use = (id) => { for (const [k, n] of BREWS[id].needs) take(k, n); paid.add(id); gain('alchemy', LEARN.brew); };
 /* The named changes. An effect put on or taken off the drinks you carry, from the page: returns null when done, or
    the words for why not. */
@@ -65,14 +68,14 @@ export function toggle(id) {
   const want = chosen(), has = held();
   if (want.includes(id) || has.includes(id)) { S.c.brew = want.filter((q) => q !== id); S.c.brewed = has.filter((q) => q !== id); say('equip'); G.emit('inv'); G.emit('save'); return null; }
   if (has.length >= slots() || want.length >= slots()) { const nx = nextSlot(); return slots() === 1 ? 'Your flask takes one effect. A second at Alchemy 50.' : 'Your flask takes ' + slots() + ' effects.' + (nx ? ' Another at Alchemy ' + nx[0] + '.' : ''); }
-  if (!paid.has(id)) { const short = lacks(id); if (short.length) return 'You lack ' + lackLine(short) + '.'; use(id); }
+  if (!paid.has(id)) { const short = lacks(id); if (short.length) return 'You lack ' + lackLine(short) + '.'; use(id); fresh.add(id); }
   S.c.brew = list([...want, id]); S.c.brewed = list([...has, id]); say('equip'); G.emit('inv'); G.emit('save'); return null;
 }
 /* the flask filled as a rest fills it: every chosen effect the pack can pay for, paid for; the rest left out, and said */
 export function fillFlask(quiet) {
   const want = chosen().slice(0, slots()), got = [], short = [];
-  paid.clear();
-  for (const id of want) { const s = lacks(id); if (s.length) short.push(...s); else { use(id); got.push(id); } }
+  for (const id of want) { if (fresh.has(id)) { got.push(id); continue; } const s = lacks(id); if (s.length) short.push(...s); else { use(id); got.push(id); } }
+  paid.clear(); fresh.clear(); for (const id of got) paid.add(id);
   S.c.brewed = got;
   if (!quiet && got.length) G.emit('note', 'The flask is filled: ' + nameOf(got) + '.', 'gain');
   if (!quiet && short.length) G.emit('note', 'You lack ' + lackLine(short) + ': ' + (got.length ? 'that is left out of the flask.' : 'the flask’s drinks are plain.'));

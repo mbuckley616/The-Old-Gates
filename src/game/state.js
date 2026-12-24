@@ -199,6 +199,10 @@ const fresh = (make = {}) => {
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
+      /* the rest points you have found, by their ids (game/rest.js, `POINTS`): a wayshrine you have lit, an inn you have
+         slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
+         left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
+      found: {}, rested: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
       poison: 0,
     },
@@ -213,6 +217,20 @@ export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
 export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
+/* a rest point found: yours from then on (Session 3459). True the first time */
+export function foundRest(id) { const f = S.c.found || (S.c.found = {}); if (f[id]) return false; f[id] = true; G.emit('found', id); return true; }
+/* What a rest leaves you, for a while: skills grow faster by `gain`, for `hours`. A bed is the proper rest; a seat by a
+   shrine or a fire is the lesser. First guesses, both rows (his word of 23 Dec 2026: "Beds should give better temporary
+   bonuses if used, as it's more of a proper rest"). `until` is in hours of the world's own clock */
+export const RESTED = { bed: { name: 'Well rested', gain: 0.10, hours: 24 }, seat: { name: 'Rested', gain: 0.04, hours: 12 } };
+export const clockHours = () => (S.w.day || 1) * 24 + (S.w.hour || 0);
+export const rested = () => { const r = S.c.rested; return r && RESTED[r.k] && r.until > clockHours() ? r : null; };
+/* a rest of kind `k` taken now: a bed's always takes the place of what was there; a seat's never cuts a bed's short */
+export function setRested(k) {
+  const R = RESTED[k], was = rested(); if (!R) return false;
+  if (k === 'seat' && was && was.k === 'bed') return false;
+  S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
+}
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
    well"). The smallest honest one: a count of seconds on the character, during which health runs out at `VENOM.rate` a
    second (game/venom.js does the running), shown on the health bar (ui/hud.js). A new dose does not add to an old
@@ -410,7 +428,7 @@ export function mark(n = 1) {
 }
 export function gain(k, amt) {
   const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
-  s[1] += amt * (S.c.minors.includes(k) ? LEARN.minor : 1);
+  { const r = rested(); s[1] += amt * (S.c.minors.includes(k) ? LEARN.minor : 1) * (r ? 1 + RESTED[r.k].gain : 1); }   /* rested, practice tells sooner (RESTED) */
   while (s[1] >= need(s[0]) && s[0] < 100) {
     s[1] -= need(s[0]); s[0]++;
     G.emit('note', SKILLS[k].name + ' ' + s[0], 'skill'); say('skillup');
