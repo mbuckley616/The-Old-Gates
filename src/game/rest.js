@@ -2,7 +2,7 @@
 // The rest as a place you are in (Session 3459; Michael's words of 23 Dec 2026, docs/decisions.md, "Levelling, and what
 // replaces the other tonics" and "Levelling: inns, five attributes, and one flask").
 //
-// Using a rest point no longer fades and returns. You sit down and lean back at a wayshrine or a fire, or lie down in a
+// Using a rest point no longer fades and returns. You sit down at a wayshrine or a fire, knees up and a forearm across each (Session 3466), or lie down in a
 // bed, in the world, and the view comes round so that you are on one half of the screen; a narrow leaf of parchment
 // stands on the other (ui/restmenu.js). The rest itself is not a choice: on sitting or lying down you are whole again,
 // the flask is full, the enemies are back, the game is saved and this is where you wake if you fall (`restNow`,

@@ -529,10 +529,11 @@ export class HumanAnim {
 
     /* at rest (game/rest.js; Session 3459): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
        feet, 1 settled) and `h` how high what it rests on stands over where the body is. Seated ('sit'): on the ground,
-       the knees up, one more than the other, leaning back on both hands with the face kept level. Lying ('lie'): on
+       both knees up and the feet flat, the back a little forward, a forearm across each knee (`SIT`, above; his word of
+       24 Dec 2026: until then it leaned back on both hands). Lying ('lie'): on
        the back, the legs out, a hand at the side and a hand on the belly, the head a little to one side. The way down
-       is the same way read forward, and the way up is it read back: the knees give first, then the weight goes back
-       onto the hands, or the back goes down onto the bed */
+       is the same way read forward, and the way up is it read back: the knees give first, then the seat goes down and the arms come
+       forward onto the knees, or the back goes down onto the bed */
     const rs = s.rest; let sit = 0;
     if (rs && rs.k > 0.001 && mode !== 'dead') {
       const k = rs.k, h = (rs.h || 0) / sc, e = smooth(0, 1, k), back = smooth(0.4, 1, k), slow = Math.sin(this.t * 0.9);
