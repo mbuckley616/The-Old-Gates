@@ -9,7 +9,7 @@ import { boundPose, unbound } from './bound.js';   /* one bound in a web is rigi
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _mid = new V3();
-const _p = new V3(), _s = new V3(), _t = new V3(), _hip = new V3(), _pole = new V3(), _face = new V3(), _fd = new V3(), _bd = new V3();
+const _kp = new V3(), _p = new V3(), _s = new V3(), _t = new V3(), _hip = new V3(), _pole = new V3(), _face = new V3(), _fd = new V3(), _bd = new V3();
 const _qh = new QT(), _qc = new QT(), _qa = new QT(), _qb = new QT(), _qf = new QT(), _q = new QT(), _qr = new QT(), _qi = new QT(), _ID = new QT();
 const _m = new THREE.Matrix4(), _E = new THREE.Euler();
 const _cp = new V3(), _hp = new V3(), _hw = new V3(), _ha = new V3(), _hm = new V3(), _cq = new QT(), _hq = new QT();
@@ -26,6 +26,12 @@ function aim(out, dir, face) {
   _z.normalize(); _x.crossVectors(_y, _z);
   return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
 }
+/* Seated at a wayshrine or a fire (Michael, 24 Dec 2026: "seated with both legs bent, leaning forward a bit, with the
+   crook of each arm resting on each corresponding knee"). In the body's own metres, forward −z: the seat on the ground,
+   both feet flat before it with the knees up, the back a little forward of upright and rounded, each forearm across its
+   own knee with the hand hanging loose inside it, the face a little down. `pole` is where the elbows are carried.
+   First guesses, by eye */
+export const SIT = { pitch: -0.04, hips: 0.135, lean: 0.28, curl: 0.05, foot: [0.2, 0.02, -0.5], stagger: 0.03, hand: [0.1, 0.3, -0.44], dir: [-0.4, -0.7, -0.6], head: 0, pole: [0.6, 0.35, -0.5], knee: [0.18, 1, -0.2], blade: [-0.85, -0.14, 0.5] };
 // two bones of length a and b from root to target, bending toward pole; leaves the joint in _mid
 function ik2(root, target, a, b, pole, face, qA, qB) {
   _d.subVectors(target, root); let d = _d.length();
@@ -156,7 +162,9 @@ export class HumanAnim {
     if (u.staff) { _cp.set(0, -0.12, 0.16); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(0.55, 0.82, 0.1).normalize()); return this.b.chest; }
     /* at the hip, hanging down and back; crouched, the thigh pushes the hilt down and the point swings back off the ground */
     const k = this.sk;
-    _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y.set(-0.12, -0.9 + 0.5 * k, 0.42 + 0.48 * k).normalize()); return this.b.hips;
+    /* (seated on the ground the scabbard lies back along it beside the hip, where hanging it would stand in the earth) */
+    const g = this.spole || 0; _y.set(-0.12, -0.9 + 0.5 * k, 0.42 + 0.48 * k).normalize(); if (g > 0.001) _y.lerp(_z.set(SIT.blade[0], SIT.blade[1], SIT.blade[2]).normalize(), g).normalize();
+    _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y); return this.b.hips;
   }
   /* a bow is carried in the left hand, where _bow turns it to what the hand is doing; all else in the right */
   _place(hand) {
@@ -525,7 +533,7 @@ export class HumanAnim {
        the back, the legs out, a hand at the side and a hand on the belly, the head a little to one side. The way down
        is the same way read forward, and the way up is it read back: the knees give first, then the weight goes back
        onto the hands, or the back goes down onto the bed */
-    const rs = s.rest;
+    const rs = s.rest; let sit = 0;
     if (rs && rs.k > 0.001 && mode !== 'dead') {
       const k = rs.k, h = (rs.h || 0) / sc, e = smooth(0, 1, k), back = smooth(0.4, 1, k), slow = Math.sin(this.t * 0.9);
       fw = Math.max(fw, smooth(0.2, 0.85, k)); this.fspace = 0; snap = 12; P.crouch *= 1 - e; P.lean *= 1 - e; P.twist = 0;
@@ -535,13 +543,15 @@ export class HumanAnim {
         P.rw = back; P.lw = back; P.rh.set(0.3, h + 0.1, 0.06); P.rd.set(0, 0, -1); P.lh.set(-0.07, h + 0.29 + slow * 0.01, 0.2);
         P.head = -0.12 * back; P.bend = 0.05 * back;
       } else {
-        pitch += (0.55 + slow * 0.012) * back; hipsY = lerp(hipsY, h + 0.135, e);
-        this.f0.set(0.15, h + 0.02, -0.72); this.f1.set(-0.16, h + 0.02, -0.5);
-        P.rw = back; P.lw = back; P.rh.set(0.29, h + 0.03, 0.4); P.rd.set(0.3, 0, -1); P.lh.set(-0.27, h + 0.03, 0.42);
-        P.head = -0.95 * back + slow * 0.02;
+        const T = SIT;
+        pitch += (T.pitch + slow * 0.008) * back; hipsY = lerp(hipsY, h + T.hips, e); P.lean = (T.lean + slow * 0.012) * back; P.curl = T.curl * back;
+        this.f0.set(T.foot[0], h + T.foot[1], T.foot[2]); this.f1.set(-T.foot[0], h + T.foot[1], T.foot[2] + T.stagger);
+        P.rw = back; P.lw = back; P.rh.set(T.hand[0], h + T.hand[1] + slow * 0.004, T.hand[2]); P.rd.set(T.dir[0], T.dir[1], T.dir[2]); P.lh.set(-T.hand[0], h + T.hand[1] + slow * 0.004, T.hand[2] + T.stagger);
+        P.head = T.head * back + slow * 0.015; sit = back;
       }
     }
 
+    this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
     for (const n of NUM) C[n] += (P[n] - C[n]) * kk;
@@ -638,7 +648,11 @@ export class HumanAnim {
         _t.lerp(_p, this.fw);
         if (this.fw > 0.5) { f.pos.set(_p.x, zone.groundAt(_p.x, _p.z, s.y + 0.5), _p.z); f.sw = -1; f.yaw = s.yaw; f.lift = 0; }
       }
-      ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
+      /* seated, the knee is up over the foot and a little out, where a knee bent forward from a seat on the ground
+         has nowhere to go (the foot is straight ahead of the hip, and forward is no way to bend) */
+      if (this.spole > 0.001) { _kp.set(SIT.knee[0] * (R ? 1 : -1), SIT.knee[1], SIT.knee[2]).applyQuaternion(root.quaternion).lerp(_pole, 1 - this.spole);
+        ik2(_hip, _t, THIGH * sc, SHIN * sc, _kp, _kp, _qa, _qb); }
+      else ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
       thigh.quaternion.copy(_qh).invert().multiply(_qa);
       shin.quaternion.copy(_qa).invert().multiply(_qb);
       _qf.setFromEuler(_E.set(f.pitch, f.yaw, 0, 'YXZ'));
@@ -661,6 +675,8 @@ export class HumanAnim {
       /* a swimmer's crawl carries the elbow high and out, over the water as the arm comes over and above the hand as it
          pulls, where a man standing bends it down and back */
       if (this.cpole > 0.001) _pole.lerp(_y.set(0.7 * sd, 0.66, 0.05), this.cpole);
+      /* seated with the forearms across the knees, the elbow is out over its own knee, the crook of it on the knee's top */
+      if (this.spole > 0.001) _pole.lerp(_y.set(SIT.pole[0] * sd, SIT.pole[1], SIT.pole[2]), this.spole);
       _pole.applyQuaternion(_qr); _face.copy(_pole).negate();
       ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
       _fd.copy(_l);
