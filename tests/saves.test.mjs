@@ -127,14 +127,25 @@ try {
     return { sheet, bow, wand, rest, way, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
-  const again = await page.evaluate((who) => {
+  const again = await page.evaluate(async (who) => {
     G.manual = true; G.testing = true; G.noDraw = true;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const p = G.player, ch = G.built.chamber, c = G.S.c;
-    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 /* (a save keeps no height: one saved upstairs is taken up on the floor below, as before this) */ };
+    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 };
     const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { found: !!c.found['shrine:mill'], lit: lamp('mill').visible, dark: !lamp('falls').visible && !lamp('hamlet').visible };   /* (Session 3487) */
-    return { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
+    const out = { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
+    /* a save keeps its height (Session 3497): one saved upstairs is taken up upstairs, on the chamber's floor and falling nowhere; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in */
+    { const P = await import('/src/game/play.js'), w = G.S.w, y = w.y, f = (v) => +v.toFixed(2);
+      out.up = { kept: f(y), at: f(p.pos.y), side: f(ch.side.y), grounded: p.grounded };
+      w.y = null; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.old = f(p.pos.y);
+      w.y = y; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.back = f(p.pos.y);
+      G.go(120, 20); G.run(5, 1 / 30); p.hp = 0; p.dead = true; p.deadT = 5; G.run(2, 1 / 30); P.respawn(); }
+    return out;
   }, String(who));
+  const woke = await page.evaluate(() => { const p = G.player, ch = G.built.chamber; G.run(150, 1 / 30); return { alive: !p.dead && G.control, beside: Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.3, y: +p.pos.y.toFixed(2), side: +ch.side.y.toFixed(2), kept: +(G.S.w.y ?? -99).toFixed(2), errs: G.errs.length }; });
+  t.check('a save keeps its height: one saved upstairs at the inn is taken up on the chamber’s floor, standing; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in, at its height',
+    Math.abs(again.up.kept - again.up.side) < 0.05 && Math.abs(again.up.at - again.up.side) < 0.05 && again.up.grounded && again.old < again.up.side - 2 && Math.abs(again.back - again.up.side) < 0.05
+    && woke.alive && woke.beside && Math.abs(woke.y - woke.side) < 0.05 && Math.abs(woke.kept - woke.side) < 0.05 && !woke.errs, JSON.stringify({ up: again.up, old: again.old, back: again.back, woke }));
   t.check('a wayshrine of the vale’s is dark until rested at, and the one found is found and lit after a reload, the others still dark',
     made.way.dark && made.way.seated && made.way.lit && again.way.found && again.way.lit && again.way.dark, JSON.stringify({ made: made.way, again: again.way }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
@@ -237,6 +248,17 @@ try {
     return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
   });
   t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
+  /* the Stamina Tonic became yarrow, a herb (Session 3495; the character's step 6 to 7 and the world's 1 to 2): tonics
+     carried are yarrow one for one, beside any yarrow already held, and one lying on the ground is yarrow lying there */
+  const herb = await page.evaluate(async () => {
+    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c')), w = JSON.parse(localStorage.getItem('og2.save.w'));
+    c.v = 6; c.inv = c.inv.filter((q) => q[0] !== 'yarrow' && q[0] !== 'tonic'); c.inv.push(['tonic', 3], ['yarrow', 2]);
+    w.v = 1; w.drops = [...(w.drops || []), { k: 'test:tonic:0', id: 'tonic', n: 1, x: w.x + 30, z: w.z, y: 0, zone: w.zone, day: w.day }];
+    localStorage.setItem('og2.save.c', JSON.stringify(c)); localStorage.setItem('og2.save.w', JSON.stringify(w));
+    const ok = G.Save.read(), s = G.S;
+    return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
+  });
+  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
 } catch (e) {
   t.fail(e);
 } finally {
