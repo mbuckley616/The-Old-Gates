@@ -19,7 +19,7 @@ import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
-import { WOOD_KEYS } from './wood-scores.js';
+import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
 import { buildGale } from './gale.js';   /* the wind in the Old Gate's hall (Session 3490) */
 
 const MAX_VOICES = 24;
@@ -1010,10 +1010,13 @@ const AMB = {
   gale:  { level: 0.17, wet: 0.45, build: (root) => buildGale(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
+  /* the same rain on the roof you stand under (core/roofrain.js; Session 3519). A first guess, not yet heard by anyone: a little under the open air's rain, and it is not of the open air, so no wall muffles it */
+  roof:  { level: 0.1, wet: 0.12, build: (root) => buildRoof(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
   /* a first guess, not yet heard by anyone: inside a column, level with the river on its bank */
   lift:  { level: 0.14, wet: 0.1, build: buildLift },
 };
-AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'gale'); ambWant.gale = 0;   /* (a line of its own: the two lists above are one line each, and everyone's) */
+AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'gale'); ambWant.gale = 0;
+AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'roof'); ambWant.roof = 0;   /* (and rain on a roof, on its own line likewise) */   /* (a line of its own: the two lists above are one line each, and everyone's) */
 
 function applyAmbience() {
   const now = ctx.currentTime;
@@ -1559,7 +1562,7 @@ export const Sound = {
        the mood waits for its ending. While one is playing or ending, the moods are silent */
     const war = PIECE_KEYS.includes(mood) ? mood : null;
     if (ctx) safe(() => { if (cut) Battle.stop(); Battle.want(war); });
-    if (ctx) safe(() => Wood.want(!war && !(Battle.busy && !cut) && WOOD_KEYS.includes(mood) ? mood : null, cut));   /* nor is one of the Deepwood's three (core/wood.js): it waits for a fight's ending as a mood does */
+    if (ctx) safe(() => Wood.want(!war && !(Battle.busy && !cut) && Wood.has(mood) ? mood : null, cut));   /* nor is one of the Deepwood's three (core/wood.js): it waits for a fight's ending as a mood does */
     const next = war || (Battle.busy && !cut) ? 'none' : MOOD_KEYS.includes(mood) ? mood : 'none';
     if (next === moodWant && !cut) return;
     moodWant = next;
@@ -1582,7 +1585,7 @@ export const Sound = {
       if (what === 'lift' || what === 'unlift') { Battle.lift(what === 'lift'); return; }
       demo = null; this.music('none', true); demo = what;
       if (what === null || !ctx) return;
-      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (WOOD_KEYS.includes(what)) Wood.want(what); else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
+      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (Wood.has(what)) Wood.want(what); else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
     });
   },
   get demoing() { return demo; },

@@ -4,11 +4,12 @@ import * as Land from '../world/land.js';
 import { U, lambert, GRASS_TINT } from './shared.js';
 import { farHeight, REGIONS } from '../world/regions.js';
 import { smooth } from '../core/util.js';
+import { SHELTER_U, SHELTER_HEAD } from '../world/shelter.js';   /* under a roof the ground stays dry (Session 3519) */
 
 const CH = 128, CN = Land.SIZE / CH, STEPS = [1, 2, 4, 8], RANGES = [230, 520, 1150];
 
 const FPARS = /* glsl */`
-uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
+${SHELTER_HEAD}uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
 varying vec3 vWN;
 #ifdef WIN
 varying float vWorn;
@@ -218,16 +219,16 @@ ${HOLE}
   { float lm = liftRing(vWPos.xz).y; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.04, 0.042, 0.016), lm * 0.6); }
   // wet (render/weather.js): the ground darkens in the rain, bare earth and road the most, and stays dark while it dries;
   // on the level parts of the roads and the yards water stands in the ruts (pud), a sheet that takes the sky
-  float pud = 0.0;
-  if (uWet > 0.0) {
+  float pud = 0.0, wetK = uWet > 0.0 ? uWet * (1.0 - roofOver(vWPos)) : 0.0;   /* dry under a roof (world/shelter.js) */
+  if (wetK > 0.0) {
     float bare = clamp(mA.r + mA.g, 0.0, 1.0);
-    diffuseColor.rgb *= 1.0 - uWet * (0.26 + 0.22 * bare);
+    diffuseColor.rgb *= 1.0 - wetK * (0.26 + 0.22 * bare);
     float pn = texture2D(noiseTex, vWPos.xz * 0.11).g * 0.7 + texture2D(noiseTex, vWPos.xz * 0.43).r * 0.3;
     /* the water's edge is soft and the ground about it darker, soaked; the water itself darker still, nearly black where you
        look down into it (Session 3317: pale blots with hard edges, lit brighter than the road at every angle, read as snow) */
-    float pw = pn + bare * 0.12 - (1.0 - uWet) * 0.25, pflat = smoothstep(0.35, 0.65, bare) * smoothstep(0.985, 0.996, nGeo.y);
+    float pw = pn + bare * 0.12 - (1.0 - wetK) * 0.25, pflat = smoothstep(0.35, 0.65, bare) * smoothstep(0.985, 0.996, nGeo.y);
     pud = smoothstep(0.7, 0.86, pw) * pflat;
-    diffuseColor.rgb *= 1.0 - smoothstep(0.6, 0.74, pw) * pflat * uWet * 0.3;
+    diffuseColor.rgb *= 1.0 - smoothstep(0.6, 0.74, pw) * pflat * wetK * 0.3;
     diffuseColor.rgb *= 1.0 - pud * 0.72;
   }
 `;
@@ -254,7 +255,7 @@ function material(far, def, win) {
   const m = lambert({ side: THREE.DoubleSide }, {
     key: win ? 'terrainWin' : far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
     vpars: 'varying vec3 vWN;\n#ifdef WIN\nattribute float worn; varying float vWorn;\n#endif', vnormal: 'vWN = normal;\n#ifdef WIN\nvWorn = worn;\n#endif',
-    fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT,
+    fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT, uniforms: SHELTER_U,
   });
   if (far) m.defines = win ? { FAR: 1, WIN: 1 } : { FAR: 1 };
   return m;

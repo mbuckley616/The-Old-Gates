@@ -295,6 +295,33 @@ try {
   t.check('in the inn the sound is told a room, its door shut deep in it and open in the doorway, and outside it the open air; a step is on stone on its flags and on timber on its landing',
     heard.deep === '1 shut, stone' && heard.door === '1 open, stone' && /^0 shut, \w+, no room$/.test(heard.road) && heard.landing === '1 shut, wood' && heard.up > 2.5 && heard.errs === 0, JSON.stringify(heard));
 
+  /* under a roof it does not rain (Session 3519; world/shelter.js). Two rooms by name, in heavy rain: the common room
+     of Hearthwick's inn and Edna's cottage. The drops are counted where the rain's shader puts them: many in the room's
+     space and none of them drawn, and still drawn in the street. And the mix is asked for the rain on the roof inside,
+     in the roof's voice, and for none of it in the street */
+  const dry = await page.evaluate(async () => {
+    const S = await import('/src/world/shelter.js'), L = await import('/src/world/layout.js'), R = await import('/src/core/roofrain.js'), out = {};
+    const snd = G.sound, was = Object.getOwnPropertyDescriptor(snd, 'ready'), amb = snd.ambience; let mix = {};
+    Object.defineProperty(snd, 'ready', { get: () => true, configurable: true }); snd.ambience = (m) => { mix = m; };
+    G.jump('rain-inn'); G.run(45, 1 / 30); const p = G.player, y = p.pos.y;
+    out.rain = +G.weather.now.rain.toFixed(2);
+    out.inn = S.Shelter.count((x, yy, z) => Math.abs(x - 340.8) < 5.6 && Math.abs(z - 372) < 4.9 && yy < y + 2.8);
+    out.street = S.Shelter.count((x, yy, z) => Math.abs(x - 340) < 8 && z > 380 && z < 390);
+    out.innMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    p.pos.set(340, G.Land.heightAt(340, 386), 386); p.vel.set(0, 0, 0); G.run(45, 1 / 30); out.streetMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), G.roof];
+    G.jump('rain-porch'); G.run(45, 1 / 30); out.porchMix = [+(mix.roof || 0).toFixed(2), +(mix.rain || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    const h = L.HOUSES.find((q) => q.id === 'edna'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), gy = G.Land.heightAt(h.x, h.z);
+    G.go(h.x, h.z); G.run(20, 1 / 30);
+    out.edna = S.Shelter.count((x, yy, z) => { const dx = x - h.x, dz = z - h.z; return Math.abs(dx * c - dz * s) < h.w / 2 - 0.3 && Math.abs(dx * s + dz * c) < h.d / 2 - 0.3 && yy < gy + 2.9; });
+    out.ednaMix = [+(mix.roof || 0).toFixed(2), R.roofLevels().kind, G.roof];
+    snd.ambience = amb; Object.defineProperty(snd, 'ready', was); out.errs = G.errs.length;
+    return out;
+  });
+  t.check('under a roof it does not rain: in heavy rain no drop is drawn in the common room of Hearthwick’s inn or in Edna’s cottage, and it still falls in the street; inside, the rain is heard on the roof (tile there, thatch at Edna’s, boards under the forge’s porch) and less of the open air’s, and in the street none of it is on a roof',
+    dry.rain > 0.8 && dry.inn.in > 20 && dry.inn.drawn === 0 && dry.street.drawn > 20 && dry.edna.in > 5 && dry.edna.drawn === 0
+    && dry.innMix[0] > 0.7 && dry.innMix[1] < dry.streetMix[1] && dry.innMix[2] === 'slate' && dry.innMix[3] === 'wick-inn' && dry.streetMix[0] === 0 && dry.streetMix[2] === null
+    && dry.porchMix[0] > 0.2 && dry.porchMix[2] === 'wood' && dry.porchMix[3] === 'forge-porch' && dry.ednaMix[0] > 0.7 && dry.ednaMix[1] === 'thatch' && dry.ednaMix[2] === 'house:edna' && dry.errs === 0, JSON.stringify(dry));
+
   /* under rock (Session 3404; world/under.js): a place that opts in is told to the sound by its kind and how far in you
      stand. At the back of the cave behind the scarp fall it is a cave, all the way in, with the fall kept; on the beach
      before the fall it is the open air. In the barrow's chamber it is a chamber, and on the turf over it the open air.
@@ -375,6 +402,18 @@ try {
       at: ['wood-music-road', 'wood-music-wood', 'wood-music-deep'].map((id) => DEEPWOOD.music(JUMPS[id].at[0], JUMPS[id].at[1])).join() };
   });
   t.check('the Deepwood’s music: three written pieces with nothing out of place and the region’s four notes in each, each thinner by night and minutes long before it is the same again, and its three jump-ins stand on the road, in the open wood and under the great trees', !woodMusic.faults.length && woodMusic.pieces === 'wood-road,wood-open,wood-deep' && woodMusic.thin === 'true,true,true' && woodMusic.long.split(',').every((x) => +x >= 180) && woodMusic.at === 'wood-road,wood-open,wood-deep', JSON.stringify(woodMusic));
+  /* Hearthwick's music (Session 3523): its four pieces as written, the two that are one tune heard from inside and
+     outside keeping one clock, and the town's piece chosen by place and hour with an edge that is not a line */
+  const townMusic = await page.evaluate(async () => {
+    const T = await import('/src/core/town-scores.js'), M = await import('/src/game/townmusic.js'), H = await import('/src/world/hearthwick.js'), Land = await import('/src/world/land.js'), { JUMPS } = await import('/src/game/jumps.js');
+    G.jump('hearthwick-music-inn'); G.run(10, 1 / 30); const p = G.player, I = H.AT.inn, names = Land.region().names;
+    const out = { faults: T.faults(), pieces: T.TOWN_KEYS.join(), inn: Land.region().music(p.pos.x, p.pos.z), door: M.wickMood(I.door[0], I.door[1], I.F, 18.5, names), roof: M.wickMood(I.room[0], I.room[1], I.F + 6, 18.5, names) };
+    out.hours = [12, 20, 23, 3].map((h) => M.wickMood(I.room[0], I.room[1], I.F, h, names)).join();
+    const j = JUMPS['hearthwick-music'].at, at = (x) => M.wickMood(x, j[1], 43, 12, names) || Land.region().music(x, j[1]);
+    M.wickMood(900, 0, 0, 12, names); out.walk = [j[0], 440, 420, 440, 470].map(at).join();
+    return out;
+  });
+  t.check('Hearthwick’s music: four written pieces with nothing out of place; the road’s tune outside the town and the town’s inside it, changing further out on the way back than on the way in; the inn’s by evening inside the inn only; nearly nothing late', !townMusic.faults.length && townMusic.pieces === 'wick-day,wick-eve,wick-inn,wick-late' && townMusic.inn === 'wick-inn' && townMusic.door === 'wick-eve' && townMusic.roof === 'wick-eve' && townMusic.hours === 'wick-day,wick-inn,wick-late,wick-late' && townMusic.walk === 'wood-road,wood-road,wick-day,wick-day,wood-road', JSON.stringify(townMusic));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means

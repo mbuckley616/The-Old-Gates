@@ -9,9 +9,11 @@ import { G, say } from '../game/ctx.js';
 import { RESTED } from '../game/state.js';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-let root = null, box = null, title = null, sub = null, lines = null, list = null, foot = null, badge = null, model = null, lit = 0, shown = false, cb = {};
-const usable = () => (model ? model.rows.map((r, i) => (r.off ? -1 : i)).filter((i) => i >= 0) : []);
-function light(i, quiet) { if (i === lit) return; lit = i; for (const b of list.children) b.classList.toggle('is-on', +b.dataset.i === lit); if (!quiet) say('ui_tick', null, 0.4); }
+let root = null, box = null, title = null, sub = null, lines = null, list = null, pins = null, foot = null, badge = null, model = null, lit = 0, shown = false, cb = {};
+const usable = () => (model ? model.rows.map((r, i) => (r.off || r.head ? -1 : i)).filter((i) => i >= 0) : []);
+/* every row's button, of the list and of what is pinned under it */
+const buttons = () => [...list.children, ...pins.children];
+function light(i, quiet) { if (i === lit) return; lit = i; for (const b of buttons()) { const on = +b.dataset.i === lit; b.classList.toggle('is-on', on); if (on && b.parentNode === list && list.scrollHeight > list.clientHeight + 1) { const t = b.offsetTop - list.offsetTop, hd = b.previousElementSibling && b.previousElementSibling.classList.contains('rm-head') ? b.previousElementSibling.offsetHeight : 0; if (t - hd < list.scrollTop) list.scrollTop = t - hd; else if (t + b.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = t + b.offsetHeight - list.clientHeight; } } if (!quiet) say('ui_tick', null, 0.4); }
 function onKey(e) {
   if (!shown || G.panelOpen || G.paused || e.ctrlKey || e.metaKey || e.altKey) return;
   const c = e.code; let used = true;
@@ -27,7 +29,7 @@ export const RestMenu = {
   init(parent, calls) {
     if (root) return; cb = calls || {};
     root = el('div', 'rm', parent || document.body); box = el('div', 'rm-leaf', root);
-    title = el('div', 'rm-title', box); sub = el('div', 'rm-sub', box); el('div', 'rm-rule', box); lines = el('div', 'rm-lines', box); list = el('div', 'rm-list', box); foot = el('div', 'rm-foot', box);
+    title = el('div', 'rm-title', box); sub = el('div', 'rm-sub', box); el('div', 'rm-rule', box); lines = el('div', 'rm-lines', box); list = el('div', 'rm-list', box); pins = el('div', 'rm-pins', box); foot = el('div', 'rm-foot', box);
     addEventListener('keydown', onKey, true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   },
@@ -36,9 +38,11 @@ export const RestMenu = {
     if (!root) return; const was = keep && model && model.rows[lit] ? model.rows[lit].id : null; model = m;
     title.textContent = m.title || ''; sub.textContent = m.sub || '';
     lines.textContent = ''; for (const t of m.lines || []) el('div', 'rm-line', lines, t);
-    list.textContent = '';
+    const top = keep ? list.scrollTop : 0; list.textContent = ''; pins.textContent = '';
+    /* a `head` is a line over the rows after it and is never lit; a `pin` stays under the list, which scrolls when it is long (Session 3518) */
     m.rows.forEach((r, i) => {
-      const b = el('button', 'rm-row' + (r.off ? ' is-off' : '') + (r.turn ? ' turns' : ''), list); b.type = 'button'; b.dataset.i = i; b.dataset.id = r.id;
+      if (r.head) { el('div', 'rm-head', list, r.label); return; }
+      const b = el('button', 'rm-row' + (r.off ? ' is-off' : '') + (r.turn ? ' turns' : ''), r.pin ? pins : list); b.type = 'button'; b.dataset.i = i; b.dataset.id = r.id;
       if (r.turn) { const l = el('i', 'rm-arrow', b, '◂'); l.addEventListener('click', (e) => { e.stopPropagation(); light(i, true); RestMenu.turn(-1); }); }
       el('span', 'rm-label', b, r.label);
       if (r.turn) { const a = el('i', 'rm-arrow', b, '▸'); a.addEventListener('click', (e) => { e.stopPropagation(); light(i, true); RestMenu.turn(1); }); }
@@ -46,6 +50,7 @@ export const RestMenu = {
       b.addEventListener('mouseenter', () => { if (!r.off) light(i); });
       b.addEventListener('click', () => { if (!r.off) { light(i, true); RestMenu.take(); } b.blur(); });
     });
+    list.classList.toggle('long', m.rows.length > 9); list.scrollTop = top;
     const ok = usable(), at = was ? m.rows.findIndex((r) => r.id === was && !r.off) : -1; lit = -1; light(at >= 0 ? at : ok.length ? ok[0] : -1, true);
     const pad = G.Input && G.Input.pad;
     foot.textContent = pad ? (m.hint === 'hour' ? '◂ ▸ the hour · ' : '') + 'A take · B back' : (m.hint === 'hour' ? '← → the hour · ' : '') + '↑ ↓ choose · Enter take · Esc back · or click';

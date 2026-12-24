@@ -33,6 +33,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
+import { glowMesher, glowMesh, GLOW_U } from './glow.js';
 import { under } from './under.js';
 import { buildAir, lightAir } from '../fx/gatewind.js';
 import { tuneGale } from '../core/gale.js';
@@ -96,12 +97,12 @@ function heard(p, cam, yaw, g) {
 let air = null, blown = false, tuneT = 0, acc = 0;
 /* a ring cut in a floor at y: a band of pale stone, the gate's marks round it, and a grating in its middle. Flat: it is
    drawn, and walked over */
-function ring(M, x, y, z, R, grate) {
+function ring(M, x, y, z, R, grate, W) {
   const n = Math.max(16, Math.round(R * 4));
   for (let i = 0; i < n; i++) {
     const a = (i + 0.5) / n * TAU, c = Math.cos(a), s = Math.sin(a);
     M.ink(i % 2 ? 0x9aa0ac : 0x7c828e, SURF.slab, 0.04).box(x + c * R, y + 0.02, z + s * R, R * Math.tan(Math.PI / n) * 0.96, 0.02, 0.28, Math.PI / 2 - a, 1);
-    if (i % 4 === 1) M.ink(0xffa040, SURF.script, 0).box(x + c * (R - 0.62), y + 0.025, z + s * (R - 0.62), R * Math.tan(Math.PI / n) * 0.5, 0.015, 0.05, Math.PI / 2 - a, 1);
+    if (i % 4 === 1) W.glow(1, true).box(x + c * (R - 0.62), y + 0.025, z + s * (R - 0.62), R * Math.tan(Math.PI / n) * 0.5, 0.015, 0.05, Math.PI / 2 - a, 1);
   }
   if (!grate) return;
   M.ink(0x15161a, SURF.slab, 0.02).drum(x, y, z, grate, grate, 0.03, 16, true);
@@ -110,11 +111,11 @@ function ring(M, x, y, z, R, grate) {
 }
 /* called by oldgate.js as it builds, with the nave's own group */
 export function buildGateWind(group) {
-  const [A, B, C] = GATE_LIFTS, M = new Mesher(3490); M.at(0, 0, 0);
-  ring(M, A.x, FL, A.z, 9, 3.2);                       /* the rise: a great grating in the floor, and its ring */
-  ring(M, B.x, DECK, -103, 3.3, 0); ring(M, B.x, FL, B.z, 7, 2.4);   /* the span: a ring on the viaduct's deck, and the shaft's mouth under it */
-  ring(M, C.x, 0, -81, 4.2, 0); ring(M, C.x, FL, C.z, 8, 2.8);       /* the vault: a ring on the stub of the old way, and one on the floor */
-  const marks = M.mesh('gate:wind-rings'); marks.castShadow = false; group.add(marks);
+  const [A, B, C] = GATE_LIFTS, M = new Mesher(3490), W = glowMesher(3491); M.at(0, 0, 0);   /* (W: the rings' marks, in the gate's own light: world/glow.js, Session 3514) */
+  ring(M, A.x, FL, A.z, 9, 3.2, W);                       /* the rise: a great grating in the floor, and its ring */
+  ring(M, B.x, DECK, -103, 3.3, 0, W); ring(M, B.x, FL, B.z, 7, 2.4, W);   /* the span: a ring on the viaduct's deck, and the shaft's mouth under it */
+  ring(M, C.x, 0, -81, 4.2, 0, W); ring(M, C.x, FL, C.z, 8, 2.8, W);       /* the vault: a ring on the stub of the old way, and one on the floor */
+  const marks = M.mesh('gate:wind-rings'); marks.castShadow = false; group.add(marks); group.add(glowMesh(W, 'gate:wind-rings-glow'));
   const feeds = [
     [[-34, FL + 1.2, -150], [A.x - 9, FL + 1.6, A.z - 2]], [[44, FL + 1.2, -72], [A.x + 2, FL + 1.6, A.z + 9]],   /* along the floor to the rise */
     [[4, -34, -140], [B.x, 4, -108]],                  /* up under the viaduct's arches to the span */
@@ -131,8 +132,9 @@ export const GateWind = {
   /* each frame (main.js): the gust, the cloak, the bed's tune, and grit going up the columns */
   update(dt, cam, fx) {
     const p = G.player;
-    if (G.zone !== 'gate' || !p) { calm(); return; }
+    if (G.zone !== 'gate' || !p) { calm(); GLOW_U.uGlowGust.value.y = 0; return; }
     const g = gust(G.t), here = hallIn(p.pos.x, p.pos.y, p.pos.z);
+    GLOW_U.uGlowGust.value.set(g.x, g.k, g.wide, g.way);   /* what glows with the gate's magic is brightest where the air moves (world/glow.js) */
     if (air && !G.noDraw) lightAir(air, G.renderer, g);
     /* the cloak, and any cloth of the kit's own, take the wind the vale's grass takes (`uWind`): its way and its strength */
     if (here > 0) { U.uWind.value.set(g.way * 0.9, 0.35, 0.9 + 2.2 * gustAt(g, p.pos.x) * here); blown = true; } else calm();
