@@ -12,7 +12,7 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
-import { OLDGATE } from '../world/oldgate.js';
+import { OLDGATE, GATE_MATES } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { SECRET_AT } from '../world/gatesecret.js';   /* something hidden in it (Session 3521) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
@@ -663,9 +663,18 @@ export const JUMPS = {
     at: OLDGATE.at.ledge, setup() { seasoned(); setFlag('been_inside'); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
   'gate-bridge': { name: 'The Old Gate: the hung bridge', what: 'On the highest crossing, planks on ropes 74 metres over the floor, with the three powers. Behind you the spire and its stair; ahead the north-west tower, one of the dead on it, and the stairs down to the keeper. Off to the right a lone pier stands out in the hall: only a glide reaches it.', zone: 'gate',
     at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
-  'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, the stair down behind you, looking up at the bridges you have to reach. One of the dead stands ahead; the climb begins at the far wall, on the right. A door in the wall behind you is locked, and there are five lockpicks in your pack.', zone: 'gate',
+  'gate-floor': { name: 'The Old Gate: the floor', what: 'At the bottom of the hall, the stair down behind you, looking up at the bridges you have to reach. Two of the dead stand ahead and to the left with a Wraith behind them, at the foot of the climb on the far wall. A door in the wall behind you is locked, and there are five lockpicks in your pack.', zone: 'gate',
     at: OLDGATE.at.floor, setup() { seasoned(); setFlag('been_inside'); give('lockpick', 5); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
   /* the wind in the Old Gate (world/gatewind.js; Session 3490): the foot of the first column of rising air, on the east of the floor, and the viaduct by the second. The dead near each are put down, so the air can be tried alone */
+  /* enemies in groups (Session 3529; actors/band.js, `gangs`): a step from a pair and from a three in the hall, a pair in the vale and a three in the Deepwood */
+  'gate-pair': { name: 'The Old Gate: a pair', what: 'In the passage inside the North Door. Two of the dead stand together fourteen metres ahead. Touch one and both come, one behind the other: one presses while the other waits its opening, and they do not begin a blow in the same moment. Nobody else in the hall stirs.', zone: 'gate',
+    at: facing(0, -30, -1.5, -45.5), setup() { seasoned(); setFlag('been_inside'); } },
+  'gate-three': { name: 'The Old Gate: a three', what: 'On the floor of the great hall, the way down already cleared. Two of the dead stand ten metres ahead and a Wraith hangs behind them at the foot of the climb. Touch one and all three come: the two close, taking turns, while the Wraith keeps its distance and throws fire over them.', zone: 'gate',
+    at: facing(-9, -162, 5, -157), y: -46, setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
+  'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead and have your scent. They come as one, and take turns at you.', hour: 9,
+    at: facing(160, -45, 171.5, -29.5), setup() { blooded(); } },
+  'wood-three': { name: 'A three in the Deepwood', what: 'By the outlaws’ camp at the broad water, a clear morning. Two outlaws stand at the fire eighteen metres ahead and an archer behind them. Strike one and all three turn on you: the two blades take turns while the archer keeps back and shoots.', hour: 9, zone: 'deepwood',
+    at: facing(MERE.camp.x - 2, MERE.camp.z + 19, MERE.camp.x, MERE.camp.z), setup() { seasoned(); give('draught', 2, true); } },
   'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
     say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Glide onto the viaduct from its top.',
     at: WIND_AT.floor, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 6; i++) S.w.dead['hall:' + i] = true; for (let i = 0; i < 4; i++) S.w.dead['gate:floor:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
@@ -901,7 +910,8 @@ export function runJump(id) {
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
-  startJump(j, () => quietly(j.setup));
+  /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
+  startJump(j, () => quietly(() => { j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
   G.jumped = id;
   return true;
 }

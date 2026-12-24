@@ -747,6 +747,7 @@ try {
     const p = G.player, f = G.foes.find((x) => x.id === 'wraith:0'), out = {}, home = f.home, at = [p.pos.x, p.pos.z], X = 0, Z = -32; const drew = G.noDraw; G.noDraw = true;
     const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight); for (const x of rest) x.sight = 0;
     f.home = { x: X, z: Z, yaw: 0 };
+    const band = f.band; f.band = null;   /* it is tried alone: one of a group in a fight brings the group (Session 3529) */
     const pick = (d) => { f.swingN = 1; f.last = null; const m = f.pickMove(d, p); return m ? m.name.replace(/wr_(rake|claw)/, 'claws') : 'none'; };
     out.picks = [pick(2), pick(3.4), pick(10), pick(16)].join();
     const E = f.moves.find((m) => m.ember);
@@ -763,7 +764,7 @@ try {
     out.stood = thrown('stand'); out.ran = thrown('run'); out.guarded = thrown('guard');
     const gap = (d, secs, most) => { set(d); let m = f.dist(p); for (let i = 0; i < secs * 60; i++) { f.cool = 9; G.run(1, 1 / 60); m = most ? Math.max(m, f.dist(p)) : Math.min(m, f.dist(p)); } return +m.toFixed(1); };
     out.near = gap(5, 4, true); out.far = gap(16, 5, false);
-    f.home = home; f.reset(); Shots.clear(); rest.forEach((x, i) => { x.sight = saw[i]; }); p.hp = p.hpMax; p.stam = p.stamMax; if (p.mode !== 'move') { p.mode = 'move'; p.mt = 0; }
+    f.home = home; f.reset(); f.band = band; Shots.clear(); rest.forEach((x, i) => { x.sight = saw[i]; }); p.hp = p.hpMax; p.stam = p.stamMax; if (p.mode !== 'move') { p.mode = 'move'; p.mt = 0; }
     G.go(at[0], at[1], 0); G.run(10, 1 / 60); out.back = f.ai === 'idle' && f.distHome() < 0.5; G.noDraw = drew; return out;
   });
   t.check('a Wraith throws an ember from a way off and claws only one who has closed with it: the ember hurts one who stands, misses one who runs aside, and a guard stops it; from too near it gives ground and from too far it comes on; it has a wail and a sigh of its own',
@@ -843,6 +844,7 @@ try {
     if (!f) return { none: true };
     const rest = G.foes.filter((x) => x !== f && !x.dead), saw = rest.map((x) => x.sight), calm = rest.map((x) => x.ai === 'idle'); for (const x of rest) x.sight = 0;
     const eye = () => document.querySelector('.eye').className, known = () => f.ai === 'fight';
+    const band = f.band; f.band = null;   /* it is tried alone: one of a group in a fight brings the group (Session 3529) */
     const stand = (ahead, crouch, secs) => {
       f.reset(); f.sight = 0; G.go(f.pos.x + f.fx * ahead, f.pos.z + f.fz * ahead, f.yaw); if (p.sneak !== crouch) G.tap('sneak'); G.run(2, 1 / 60); f.reset(); f.sight = f.k.sight;
       const seen = []; let t = -1; for (let i = 0; i < secs * 60 && t < 0; i++) { G.run(1, 1 / 60); const e = eye(); if (seen[seen.length - 1] !== e) seen.push(e); if (known()) t = +(i / 60).toFixed(1); }
@@ -855,7 +857,7 @@ try {
     out.was = p.sneak; out.stood = stand(-4, false, 2); out.behind = stand(-4, true, 4); out.before = stand(2.5, true, 4); out.crouched = p.sneak;
     out.hidden = blow(true); out.plain = blow(false);
     if (p.sneak) G.tap('sneak'); out.up = !p.sneak && eye() === 'eye';
-    f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; if (calm[i] && x.ai !== 'idle') x.reset(); }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
+    f.reset(); f.band = band; rest.forEach((x, i) => { x.sight = saw[i]; if (calm[i] && x.ai !== 'idle') x.reset(); }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
   });
   t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, the eye under the crosshair says which, and a blow from hiding does three times the harm',
     !sneak.none && !sneak.was && sneak.stood.t >= 0 && sneak.stood.t <= 0.5 && sneak.behind.t < 0 && sneak.behind.eye === 'eye on s0' && sneak.before.t > 0.4 && sneak.before.t <= 2.5

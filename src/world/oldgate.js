@@ -145,12 +145,18 @@ export function minus(a0, a1, b0, b1, holes) {
    (actors/foes.js). These are off it: three of the dead and a Wraith on the east of the hall's floor, where the way across it does not go, and a Wraith in the wind
    shaft. Only the gate's own kinds; none is `unique` */
 export const GATE_FOES = [
-  { id: 'gate:floor:0', kind: 'dead', zone: 'gate', x: 6, z: -84, y: FL, yaw: 2.6 },
+  { id: 'gate:floor:0', kind: 'dead', zone: 'gate', x: 22, z: -73.5, y: FL, yaw: 2.6 },   /* beside the third (Session 3529) */
   { id: 'gate:floor:1', kind: 'dead', zone: 'gate', x: 30, z: -124, y: FL, yaw: 0.6 },
   { id: 'gate:floor:2', kind: 'dead', zone: 'gate', x: 26, z: -70, y: FL, yaw: -1.2 },
-  { id: 'gate:floor:3', kind: 'wraith', zone: 'gate', x: 16, z: -112, y: FL, yaw: Math.PI / 2 },
+  { id: 'gate:floor:3', kind: 'wraith', zone: 'gate', x: 24, z: -117.5, y: FL, yaw: Math.PI / 2 },   /* behind the second (Session 3529) */
   { id: 'gate:well:0', kind: 'wraith', zone: 'gate', x: 66, z: -103, y: V1, yaw: Math.PI / 2 },
+  /* three of the dead who stand with one of the way's own (Session 3529; `GATE_MATES`): on the descent's first landing, on the floor before the Wraith, on the climb's first landing */
+  { id: 'gate:way:0', kind: 'dead', zone: 'gate', x: -48, z: -58, y: -16, yaw: Math.PI + 0.5 },
+  { id: 'gate:way:1', kind: 'dead', zone: 'gate', x: 7, z: -155.5, y: FL, yaw: Math.PI - 0.4 },
+  { id: 'gate:way:2', kind: 'dead', zone: 'gate', x: 49.5, z: -188, y: -31, yaw: Math.PI + 0.5 },
 ];
+/* who stands with whom: a jump-in that puts one of the way's dead down puts down the one beside it (game/jumps.js) */
+export const GATE_MATES = { 'hall:2': 'gate:way:0', 'hall:3': 'gate:way:1', 'hall:4': 'gate:way:2' };
 /* filled by game/loot.js from each one's id, the gate's tier and its `reach` */
 export const GATE_CHESTS = [
   { id: 'gate-behind', zone: 'gate', small: true, x: -42.6, z: -104, yaw: -Math.PI / 2, reach: 1 },  // for looking: behind the spire, where the way never goes
