@@ -13,7 +13,7 @@
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
-import { S, ITEMS, FLASK, placePoints, foresee } from '../game/state.js';
+import { S, ITEMS, FLASK, placePoints, foresee, takeLevel } from '../game/state.js';
 import { ATTRS, ORDER, blank, placed, attrFor, harmOf } from '../game/attrs.js';
 
 /* where the camera stands: `dist` metres in front of the character at `fov`, looking past them by `side` of the
@@ -23,7 +23,7 @@ const VIEW = { dist: 3.7, fov: 40, side: 0.4, eye: 1.3, at: 1.02, ease: 0.7, out
 const PAD = { first: 0.4, next: 0.14 };
 const CONFIRM = ORDER.length, BACK = ORDER.length + 1;
 
-let who = null, root = null, ui = null, open = false, linger = 0, spend = blank(), row = 0, hpWas = 0, camYaw = 0, padDir = '', padT = 0, padWait = false;
+let seated = false, who = null, root = null, ui = null, open = false, linger = 0, spend = blank(), row = 0, hpWas = 0, camYaw = 0, padDir = '', padT = 0, padWait = false;
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
 const left = () => (S.c.points | 0) - placed(spend);
@@ -95,6 +95,7 @@ function confirm() {
   if (!placePoints(spend)) { say('deny'); return; }
   G.emit('note', told, 'gain'); if (G.Save) G.Save.write();
   hpWas = G.player.hp;   /* health that Vigour has just given is not a blow */
+  if (seated && G.rest && G.rest.on) G.rest.hide();   /* (the rest's own leaf redraws itself when a skill or the pack changes) */
   spend = blank();
   if ((S.c.points | 0) > 0) { row = 0; draw(); } else shut('done');
 }
@@ -157,9 +158,16 @@ function clearYaw(p) {
 function shut(why) {
   if (!open) return;
   open = false; linger = 2; spend = blank(); root.hidden = true;
-  const p = G.player; G.cam.release(why === 'hit' ? 0 : VIEW.out); G.mouseFree = false;
-  if (p && !p.dead && !G.talking && !G.cinematic) { G.control = true; Input.capture(); }
-  say('ui_close'); G.emit('levelShut', why);
+  const p = G.player, sat = seated; seated = false;
+  say('ui_close');
+  /* opened from a rest's menu (game/rest.js): the view, the hands and the mouse are the rest's, and its leaf comes
+     back; if the rest itself has ended (a blow, an enemy near), it has already given everything back */
+  if (sat) { if (G.rest && G.rest.on && why !== 'gone') G.rest.show(); }
+  else {
+    G.cam.release(why === 'hit' ? 0 : VIEW.out); G.mouseFree = false;
+    if (p && !p.dead && !G.talking && !G.cinematic) { G.control = true; Input.capture(); }
+  }
+  G.emit('levelShut', why);
   if (why === 'hit') G.emit('note', 'You were struck: your points are still to place.');
 }
 
@@ -167,15 +175,20 @@ export const Level = {
   get shown() { return open; },
   /* for a check and for a picture: what is placed and not yet confirmed, and the row that is lit */
   get state() { return { open, spend: { ...spend }, left: open ? left() : S.c.points | 0, row }; },
-  init(el) { if (!root) build(el); },
+  /* (the rest's list shows the last row of an id, so this one is put in as the game stands up, after every module has
+     added its own: game/rest.js keeps a stand-in `level` row until then) */
+  init(el) { if (root) return; build(el); G.restOptions = (G.restOptions || []).filter((o) => o && o.id !== 'level'); G.restOptions.push(ROW); },
   /* opened where a level is taken: a rest, or the character sheet's line. Answers false where it cannot be */
   open(place) {
     const p = G.player;
     if (!root || open || !p || p.dead || !G.started || G.talking || G.cinematic || G.opening || G.paused) return false;
     if (!((S.c.points | 0) > 0)) { G.emit('note', 'You have no points to place.'); say('deny'); return false; }
     open = true; who = S.c; G.levelling = true; linger = 0; spend = blank(); row = 0; hpWas = p.hp; padWait = true; padDir = '';
+    /* from a rest's menu the body is already seated in the right half of a view the rest holds: that leaf steps aside
+       for this one, and nothing else is taken */
+    seated = !!(G.rest && G.rest.on);
     G.control = false; G.mouseFree = true; Input.release(); p.block = false; p.target = null;
-    camYaw = clearYaw(p); p.yaw = camYaw; view(true);
+    if (seated) G.rest.hide(); else { camYaw = clearYaw(p); p.yaw = camYaw; view(true); }
     root.hidden = false; draw(); say('ui_open'); G.emit('levelOpen', place || null);
     return true;
   },
@@ -191,14 +204,15 @@ export const Level = {
     if (S.c !== who) { shut('gone'); return; }
     if (p.hp < hpWas - 0.01 || p.mode === 'hurt' || p.mode === 'stagger') { shut('hit'); return; }
     if (G.talking || G.cinematic) { shut('taken'); return; }
+    if (seated && !(G.rest && G.rest.on)) { shut('rose'); return; }
     hpWas = p.hp; G.control = false;
     if (Input.pressed('pause')) { shut('back'); return; }
     /* (a pad's A and B are the jump and the roll: what pressed a button here must not reach the body as the leaf shuts) */
     pad(dt); Input.eatPad(); if (!open) return;
-    view(false);
+    if (!seated) view(false);
   },
 };
 G.levelUp = Level;
-/* the rest's own list (Session 3456): shown there only while points are owed */
-G.restOptions = G.restOptions || [];
-if (!G.restOptions.some((o) => o.id === 'level')) G.restOptions.push({ id: 'level', label: 'Level up', order: 20, when: () => (S.c.points | 0) > 0, open: (place) => Level.open(place) });
+/* The rest's own list (game/rest.js, Session 3459): the level is taken as each rest begins (`rest`), and the row is
+   there only while points are owed */
+const ROW = { id: 'level', label: 'Level up', order: 20, note: () => { const n = S.c.points | 0; return n === 1 ? '1 point' : n + ' points'; }, when: () => (S.c.points | 0) > 0, rest: () => takeLevel(), open: (place) => Level.open(place) };
