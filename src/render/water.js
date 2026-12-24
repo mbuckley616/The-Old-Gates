@@ -39,7 +39,7 @@ void main(){
   // carried down the river: two layers, each slid with the flow for half a cycle and faded out as the other comes in
   float ph0 = fract(uTime * 0.25), ph1 = fract(uTime * 0.25 + 0.5), wb = abs(ph0 - 0.5) * 2.0;
   vec2 o0 = vFlow * ph0 * 4.0, o1 = vFlow * ph1 * 4.0;
-  vec2 dn = mix(ripple(xz - o0), ripple(xz - o1 + 17.0), wb) * 1.15;
+  vec2 dn = mix(ripple(xz - o0), ripple(xz - o1 + 17.0), wb) * 0.6;
 #else
   vec2 dn = ripple(xz);
 #endif
@@ -69,8 +69,10 @@ void main(){
   // under cloud the water loses its blue and goes the grey-green of the sky over it (render/weather.js)
   body = mix(body, vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.85, 1.0, 0.98), uCloud * 0.55) * (1.0 - uCloud * 0.3);
 #ifdef RIVER
-  // brown water under trees and banks gives back less of the sky, and warmer
-  fres *= 0.6; sky *= vec3(0.86, 0.84, 0.78);
+  /* brown water under trees and banks gives back less of the sky, and that greyed and warmed toward the water's own
+     colour: a blue sky laid at full colour over peat-dark water read violet, streaked where the ripples turned it
+     (the critic, 24 Dec 2026; Session 3525) */
+  fres *= 0.6; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.7) * vec3(0.86, 0.92, 0.86);
 #endif
   vec3 col = mix(body, sky, fres);
   col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6;
