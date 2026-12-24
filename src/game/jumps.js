@@ -229,7 +229,7 @@ export const JUMPS = {
   /* the gate's two Wraiths (1.11, Session 3238): the four Uncleared nearest the door already put down, so the first
      frame is the nearer Wraith 16.5 m ahead and right of you, the other 45 m off beyond it, both past the 12.5 m they see */
   wraith: { name: 'Wraiths in the nave', what: 'On the floor of the Old Gate’s great hall, the first four Uncleared put down. A Wraith hangs a metre over the floor twenty metres ahead, at the foot of the climb, and another keeps the tower at its head: strands of pale cloth with a face deep in the hood. A Wraith keeps eight to twelve metres off and throws an ember that kindles in its hand: run, roll or raise a guard. Run it down and it claws.', zone: 'gate',
-    at: facing(-4, -160, 14, -172), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
+    at: facing(-4, -156, 14, -164), setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 4; i++) S.w.dead['hall:' + i] = true; } },
   /* the Clearing Light (Session 3399; actors/sentinel.js): on the keeper's ground with the nave and the keeper put down,
      twenty metres off and three short of what it sees, so that it is looked at before it wakes; you stand with the
      ring at your back and look down the nave, so that it hangs against the dark. Armed as the bridge's

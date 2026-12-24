@@ -832,7 +832,7 @@ function table() {
   /* (each where the way through the great hall passes since Session 3446: the passage, the ledge, the descent's first landing, the floor, the climb's first landing, the great viaduct, the spire's base, the north-west tower and the apron; q[2] is the height) */
   [[-3.5, -44], [4, -66], [-48, -62, -16], [-14, -158, -46], [47.5, -191, -31], [9, -103, 12], [-42.5, -112.5, 12], [-38, -153, 26], [5.5, -186]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: q[2] || 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
-  [[14, -172, 0.3, -46], [45, -103, -0.3, 12]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: q[3], yaw: Math.PI + q[2] }));
+  [[14, -164, 0.3, -46], [45, -103, -0.3, 12]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: q[3], yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
   T.push(...GATE_FOES);   /* the dead and the Wraiths off the way through the great hall (world/oldgate.js; Session 3446) */
   /* the crypt's three (docs/story/the-crypt.md): half the health and half the harm of the nave's, and each down for good
