@@ -16,11 +16,11 @@ export const PER_LEVEL = 2;
    adds to that bar. `harm`: the hands whose blows a point makes harder (a weapon's `hand`, game/moves.js; a sword has
    none and is 'sword' here). `heavy`: this one eases what heavy armour adds to a roll. */
 export const ATTRS = {
-  vig: { name: 'Vigour', what: 'More health. Each drink from the flask heals more with it.', hp: 10 },
+  vig: { name: 'Vigour', what: 'More health.', hp: 10 },
   end: { name: 'Endurance', what: 'More stamina for blows, blocks and rolls. Heavy armour slows a roll less.', stam: 8, heavy: true },
   might: { name: 'Might', what: 'Swords, axes and maces hit harder.', harm: ['sword', 'great', 'axe', 'mace'] },
   fin: { name: 'Finesse', what: 'Bows and daggers hit harder.', harm: ['bow', 'dagger'] },
-  will: { name: 'Will', what: 'More magicka for spells, the glide and the great jump. A staff or a wand hits harder.', mp: 8, harm: ['staff', 'wand'] },
+  will: { name: 'Will', what: 'More magicka for spells, the glide and the great jump, and it comes back a little faster. A staff or a wand hits harder.', mp: 8, regen: true, harm: ['staff', 'wand'] },
 };
 export const ORDER = ['vig', 'end', 'might', 'fin', 'will'];
 
@@ -32,6 +32,11 @@ export const HARM = { first: 0.02, upTo: 10, then: 0.01, cap: 20 };
 /* What a point of Endurance takes off the extra that each heavy piece adds to a roll's cost (HEAVY, game/state.js): a
    twentieth of it, so twenty points carry heavy armour as if it were light. */
 export const HEAVY_EASE = 0.05;
+/* What a point of Will does to how fast magicka comes back, by itself or by a staff's breath: 3% a point for the first
+   ten points and nothing after, so 30% faster at the most (his word on the card, 23 Dec 2026: "one of those attributes
+   should increase Magic regen slightly"; Session 3462) */
+export const REGEN = { each: 0.03, cap: 10 };
+export const regenOf = (pts) => 1 + Math.min(Math.max(0, pts | 0), REGEN.cap) * REGEN.each;
 
 const n = (v) => Math.max(0, v | 0);
 export const blank = () => ({ vig: 0, end: 0, might: 0, fin: 0, will: 0 });
@@ -48,6 +53,7 @@ export const gives = (a) => ({
   stam: ORDER.reduce((s, k) => s + n(a && a[k]) * (ATTRS[k].stam || 0), 0),
   mp: ORDER.reduce((s, k) => s + n(a && a[k]) * (ATTRS[k].mp || 0), 0),
   heavyK: Math.max(0, 1 - HEAVY_EASE * n(a && a.end)),
+  regenK: regenOf(a && a.will),
 });
 /* a way of spending points, made safe: whole numbers, none below nothing, only the five */
 export const spendOf = (s) => { const o = blank(); for (const k of ORDER) o[k] = n(s && s[k]); return o; };

@@ -13,7 +13,7 @@
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
-import { S, ITEMS, FLASK, placePoints, foresee, takeLevel } from '../game/state.js';
+import { S, ITEMS, placePoints, foresee, takeLevel } from '../game/state.js';
 import { ATTRS, ORDER, blank, placed, attrFor, harmOf } from '../game/attrs.js';
 
 /* where the camera stands: `dist` metres in front of the character at `fov`, looking past them by `side` of the
@@ -54,8 +54,8 @@ function build(el) {
 /* what the points placed so far would change, as rows of [what, from, to]: only what moves is listed */
 function changes() {
   const out = [], f = foresee(spend), a = S.c.attrs, w = ITEMS[S.c.equip.weapon], row3 = (what, x, y) => { if (Math.abs(x - y) > 1e-6) out.push([what, one(x), one(y)]); };
-  row3('Health', f.now.hp, f.then.hp); row3('A drink from the flask heals', f.now.hp * FLASK.share, f.then.hp * FLASK.share);
-  row3('Stamina', f.now.stam, f.then.stam); row3('A roll costs', f.now.roll, f.then.roll); row3('Magicka', f.now.mp, f.then.mp);
+  row3('Health', f.now.hp, f.then.hp);
+  row3('Stamina', f.now.stam, f.then.stam); row3('A roll costs', f.now.roll, f.then.roll); row3('Magicka', f.now.mp, f.then.mp); if (Math.abs(f.now.regen - f.then.regen) > 1e-6) out.push(['Magicka comes back', f.now.regen.toFixed(2), f.then.regen.toFixed(2) + ' a second']);
   for (const k of ORDER) {
     if (!ATTRS[k].harm || !spend[k]) continue;
     const x = harmOf(a[k]), y = harmOf((a[k] | 0) + spend[k]), mine = w && attrFor(w) === k;
