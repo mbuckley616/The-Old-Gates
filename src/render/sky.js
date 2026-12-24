@@ -115,7 +115,7 @@ export class Sky {
     if (it) {
       this.sun.color.fromArray(it.key); this.sun.intensity = it.keyI; this.lightDir.copy(it.dir);
       this.hemi.color.fromArray(it.amb); this.hemi.groundColor.fromArray(it.gnd); this.hemi.intensity = it.ambI;
-      U.uFogColor.value.fromArray(it.fog); U.uFogSun.value.fromArray(it.fog); U.uFogDensity.value = it.fogD; U.uFogHeight.value.set(it.fogY || 0, 0.0001);
+      U.uFogColor.value.fromArray(it.fog); U.uFogSun.value.fromArray(it.fog); U.uFogDensity.value = it.fogD; U.uFogHeight.value.set(it.fogY || 0, it.fogB || 0.0001);   /* (`fogB`: a room whose fog thins with height, the Old Gate's hall; Session 3528) */
       U.uSkyColor.value.fromArray(it.rim || it.amb);
     } else {
       this.sun.color.fromArray(k.sun); this.sun.intensity = sunI * horizonDip;
