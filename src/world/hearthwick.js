@@ -259,7 +259,7 @@ const LANES = [
    down to the ford and up again between walls, and a quay cut into each bank from the ford to the footbridge ---- */
 const footing = (h, m = 2.2, more = {}) => pad({ id: h.id, x: h.x, z: h.z, hx: h.w + m, hz: h.d + m, yaw: h.yaw, core: [h.w, h.d], ...more });
 const fore = (h, lz, hx, hz, more = {}) => { const q = frame(h)(0, lz); return pad({ id: h.id, x: q[0], z: q[1], hx, hz, yaw: h.yaw, co: [0, -lz], ...more }); };
-footing(INN, 2, { y: 43.278, bare: true });   /* as the inn's floor has stood since it was built: the bed's height is read from it */
+footing(INN, 2, { y: 43.3377, bare: true });   /* as the inn's floor has stood since it was built: the bed's height is read from it */
 pad({ id: 'stable', x: STABLE.x - 0.6, z: STABLE.z, hx: STABLE.d + 2.6, hz: STABLE.w + 1.6, y: 42.061, bare: true });   /* and the stalls' */
 for (const h of COTTAGES) fore(h, 3.1, h.w + 2.4, h.d + 5.5, { core: [h.w, h.d] });   /* the house and the garden behind it on one level */
 fore(SMITHY, -2.7, SMITHY.w + 3.6, SMITHY.d + 4.6, { core: [SMITHY.w, SMITHY.d + 2.7], co: [0, 0] });
