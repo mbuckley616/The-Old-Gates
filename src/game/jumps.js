@@ -30,6 +30,7 @@ import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
+import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { Opening, GLASS } from './opening.js';
@@ -305,6 +306,8 @@ export const JUMPS = {
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); setBeside('soldier'); } },
   den: { name: 'The wolves’ den', what: 'The Greywood’s pack put down, before the mouth of their den: a cave in a hump of limestone. A passage leads in to a chamber where they slept, and a chest at its back.', hour: 15,
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
+  'den-torch': { name: 'The wolves’ den by torchlight', what: 'In the mouth of the wolves’ den at dusk, the pack put down, a lit torch in your off hand. Walk in: the day fails behind you within a few strides and the torch is what you see by, a few metres round you. Put it away (the inventory) and the back of the den is black.', hour: 17.8,
+    at: facing(SITES.den.x + 1.05, SITES.den.z - 21.6, SITES.den.x + 1.8, SITES.den.z - 27), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; carry('torch'); } },   /* (Session 3488) the caves are dark, and a torch is the reason to carry one */
   hollow: { name: 'The hollow', what: 'A cave in the hillside over the bay, thirty metres ahead: a dark mouth under a brow of rock, bones on the trampled ground before it. A boar and her two young root there, and come at you. The way in climbs, turns right and opens into a chamber where an old boar keeps a chest.', hour: 9,
     at: facing(HOLLOW.x, HOLLOW.z + 30, HOLLOW.x, HOLLOW.z), setup() { blooded(); } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
@@ -350,6 +353,13 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Standing Stones (world/circle.js; Session 3483): at the ring's edge on its north-west, the middle stone ahead,
+     late on the first morning, which is clear, with the sun before you; your magicka spent, so that the middle stone's
+     gift is seen. And the same an hour before midnight */
+  'standing-stones': { name: 'The Standing Stones', what: 'Deep in the Deepwood, far from any road, late on a clear morning. Ahead is a ring of great stones forty metres across, older than the wood: eleven standing, seven to ten metres tall, one fallen and grown over, and a taller one in the middle. Inside the ring no tree grows and you can see the sky. Your magic is spent: walk to the middle stone and stand by it, and it comes back twice as fast as anywhere else. A chest is inside the ring, on your right by the fallen stone. The name is the story’s own.', hour: 10.6, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
+  'standing-stones-night': { name: 'The Standing Stones, by night', what: 'The same place an hour before midnight. A cold light lies low on the stones and on the ground between them. Walk in: the wood’s sounds fall away, and the longer you stay the colder the light and the deeper the quiet. Nothing attacks. Is it a place you would rather leave?', hour: 23, zone: 'deepwood',
+    at: RING_AT(), setup() { blooded(); }, open() { G.player.mp = 0; } },
   /* the Deepwood's music (Session 3494; core/wood.js): one jump-in in each of its three parts, to hear the piece of each and to walk from one into the next */
   'wood-music-road': { name: 'The Deepwood’s music: the road', what: 'On the road through the farmland of the second area, a clear morning, nobody near. The music here is the region’s own now, not the vale’s: a walking tune on a flute over a harp. Listen for its first four notes (up, then down twice); they come back in the wood. Walk north up the road and over the scarp and the music changes, slowly, to the open wood’s.', hour: 9, zone: 'deepwood',
     say: 'Listen. Then follow the road north, up into the wood.',
