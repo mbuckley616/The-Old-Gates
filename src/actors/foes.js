@@ -54,6 +54,7 @@ export const targetOf = (e) => {
   if (e.team === 'ally') return e.markOf();
   const p = G.player, a = G.ally;
   if (!p || p.dead || p.zone !== e.zone) return null;
+  if (G.crown && G.crown.length) { const c = G.crownMark(e, p, a); if (c !== undefined) return c; }   /* a soldier of the Crown afield near it (actors/crown.js; Session 3515), on a line of its own */
   if (!a || a.dead || a.zone !== e.zone || e.ai !== 'fight') return p;
   const h = e.hate; if (h && !h.dead && h.zone === e.zone && G.t - e.hateT < (h === a ? MARK.his : MARK.yours)) return e.mark = h;
   const dp = e.dist(p), da = e.dist(a) - MARK.draw;
@@ -507,7 +508,7 @@ export class Foe extends Actor {
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
      of you, counted among those going for the same mark; alone it is the count it always was */
-  crowded() { const lim = this.boss ? 1 : 2; if (tokens.has(this)) return false; if (!G.ally) return tokens.size >= lim; const m = targetOf(this); let n = 0; for (const o of tokens) if (targetOf(o) === m) n++; return n >= lim; }
+  crowded() { const lim = this.boss ? 1 : 2; if (tokens.has(this)) return false; if (!G.ally && !(G.crown && G.crown.length) /* nor a soldier of the Crown afield (actors/crown.js) */) return tokens.size >= lim; const m = targetOf(this); let n = 0; for (const o of tokens) if (targetOf(o) === m) n++; return n >= lim; }
   token() { if (tokens.has(this)) return true; if (this.crowded()) return false; tokens.add(this); return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
@@ -776,7 +777,7 @@ export class Foe extends Actor {
   }
   /* does it know of this body: is it fighting it, or running from it (game/combat.js asks, for a blow from hiding) */
   /* one that is fighting the one beside you knows of you both: its back is not a blow from hiding */
-  knows(a) { if (this.ai !== 'fight' && this.ai !== 'flee') return false; const t = targetOf(this); return t === a || (!!t && t === G.ally); }
+  knows(a) { if (this.ai !== 'fight' && this.ai !== 'flee') return false; const t = targetOf(this); return t === a || (!!t && (t === G.ally || t.team === 'ally' /* a soldier of the Crown (actors/crown.js) */)); }
   /* is a crouched mark in this one's sight: near enough for the light it stands in, before it, and its chest in a clear line */
   spots(tg, d, cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1)) {
     return d < this.sight * SNEAK.sight * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone

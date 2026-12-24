@@ -383,6 +383,16 @@ export const JUMPS = {
     get at() { const c = bedRoom('thorngate'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('thorngate').side.y; }, setup() { blooded(); foundRest('shrine:droichead'); } },
   'thorngate-night': { name: 'Thorngate after dark', what: 'Inside the walled post on the Deepwood road, an hour after nightfall, by the guardroom’s door. A lantern burns by the door and another at the gate; through the open gate ahead the road goes on into the dark under the great trees. The warden is at his fire inside, one soldier is up on the wall, and the other two are asleep.', hour: 20.6, zone: 'deepwood',
     at: facing(THORN.yard[0], THORN.yard[1], THORN.gx, THORN.zn), setup() { blooded(); } },
+  /* the Crown's soldiers fight (actors/crown.js; Session 3515). The first is the moment Michael saw, by daylight: the
+     outlaws who walk the road (the Deepwood's pack `woodroad`) are sixty metres off and coming, as every four hours they
+     do. The second is the post coming to help: three wolves made for the jump, and gone at the next rest */
+  'crown-fight': { name: 'Outlaws come up to Thorngate', what: 'Inside Thorngate’s south wall late in the afternoon, looking down the road. Three outlaws are walking up it, about sixty metres off: stand and watch. When the post sees them its four soldiers go out and fight them on the road. You can join in: your blows never hit a soldier and theirs never hit you. Whatever the outlaws carried is left on the ground for you. A soldier who falls is gone until the next morning.',
+    say: 'Outlaws are coming up the road. Watch the soldiers meet them, or join in.', hour: 16.8, zone: 'deepwood',
+    at: facing(THORN.south[0] - 6.5, THORN.zs - 5.5, -160, -392), setup() { blooded(); } },
+  'crown-help': { name: 'Wolves at you by Thorngate', what: 'On the road just south of Thorngate at midday with three wolves coming at you from the trees, twenty metres off. The post is behind you: its soldiers see the fight and run out to help.',
+    say: 'Three wolves, and the post behind you. Fight: the soldiers come.', hour: 11.6, zone: 'deepwood',
+    at: facing(THORN.south[0] + 1, THORN.zs + 13, THORN.south[0] - 14, THORN.zs + 30), setup() { blooded(); },
+    open() { for (const f of G.muster([[-15, 18], [-19, 14], [-11, 21]].map((q, i) => ({ id: 'crownjump:wolf:' + i, kind: 'wolf', zone: 'deepwood', x: THORN.south[0] + 1 + q[0], z: THORN.zs + 13 + q[1], yaw: 0 })))) f.aggro(true); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */

@@ -20,7 +20,7 @@ const NECK = 0.25;
 /* whom a blow may land on: yours on what fights you, and so the blows of one who fights beside you (`G.ally`,
    actors/ally.js; a side of its own, `'ally'`, so that nothing counted for you is counted for him); theirs on you
    both. Nothing of yours lands on him, nor his on you */
-export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.ally ? [G.player, G.ally] : [G.player]);
+export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.crown && G.crown.length ? [G.player, ...(G.ally ? [G.ally] : []), ...G.crown] /* and the Crown's soldiers afield (actors/crown.js; Session 3515) */ : G.ally ? [G.player, G.ally] : [G.player]);
 
 // called each frame of a move's hit window, after the bodies are posed
 export function sweep(att, a) {

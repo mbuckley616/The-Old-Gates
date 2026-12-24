@@ -44,6 +44,7 @@ export class Folk extends Actor {
   }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130;
+    if (this.away) { this.rig.root.visible = false; return; }   /* a fighting body stands in for him (actors/crown.js; Session 3515) */
     this.rig.root.visible = near; if (!near) return;
     const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0;
     if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = 'talk'; look = p.headPos(_a); this.goal = null; }

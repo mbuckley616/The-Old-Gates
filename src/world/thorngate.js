@@ -488,9 +488,16 @@ function build(g, zone) {
 const E_ = -Math.PI / 2, S_ = Math.PI;   /* a body faces (-sin yaw, -cos yaw): east, and south */
 const POSTS = [
   { id: 'warden', look: 'captain', scale: 1.02, held: null, day: [T.gx - 6.2 + 0.9, T.zn + 5.9, E_, 0], night: [T.rest.hearth[0] + 0.1, T.rest.hearth[1] - 2.0, S_, 0.06], gNight: 'warm' },
-  { id: 'gate', look: 'guard', scale: 1, held: 'sword', day: [T.gx - 3.7, T.zn + 2.7, E_ - 0.4, 0], night: null },
-  { id: 'south', look: 'guard', scale: 0.98, held: 'sword', day: [T.south[0] + T.south[1] - 0.9, T.zs - 1.3, S_ + 0.25, 0], night: null },
+  { id: 'gate', look: 'guard', scale: 1, held: 'sword', day: [T.gx - 3.7, T.zn + 2.7, E_ - 0.4, 0], night: [T.x0 + 3.4, T.zn + 22.05, E_, 0.06] /* by his bed in the barracks (Session 3515: unseen before, and nobody to turn out) */ },
+  { id: 'south', look: 'guard', scale: 0.98, held: 'sword', day: [T.south[0] + T.south[1] - 0.9, T.zs - 1.3, S_ + 0.25, 0], night: [T.x0 + 3.4, T.zn + 20.07, E_, 0.06] },
   { id: 'yard', look: 'guard', scale: 1.03, held: 'sword', day: [T.x0 + 9.3, T.zn + 15.5, E_ - 0.2, 0], night: [T.platform[0], T.platform[1], 0.35, T.wall[0]] },
+];
+/* its walls as a soldier must go round them (actors/crown.js): the guardroom and the barracks, each with its door to
+   the yard, then the yard with the south way and the gate. A door is a point in its opening, the way out, half its width */
+const ROOMS = [
+  { x0: T.x0 + 0.3, x1: T.gx - 6.2, z0: T.zn + 0.8, z1: T.zn + 8.4, doors: [{ x: T.gx - 6.2, z: T.zn + 4.6, nx: 1, nz: 0, w: 0.62 }] },
+  { x0: T.x0 + 0.3, x1: T.x0 + 7.6, z0: T.zn + 10.2, z1: T.zn + 23.4, doors: [{ x: T.x0 + 7.6, z: T.zn + 21.6, nx: 1, nz: 0, w: 0.62 }] },
+  { x0: T.x0, x1: T.x1, z0: T.zn, z1: T.zs, doors: [{ x: T.south[0], z: T.zs, nx: 0, nz: 1, w: T.south[1] }, { x: T.gx, z: T.zn, nx: 0, nz: -1, w: T.gate[0] }] },
 ];
 /* arms folded; and, for a moment after one comes close, a nod */
 const stand = (w) => (P, t) => { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); const k = (G.t - w.nodT) / 0.9; if (k > 0 && k < 1) P.head = (P.head || 0) - 0.42 * Math.sin(k * Math.PI); void t; };
@@ -505,6 +512,10 @@ export const Garrison = {
       const w = { o, rig, anim, at: null, night: null, yaw: 0, near: false, nodT: -9, st: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 } };
       w.gesture = stand(w); return w;
     });
+    /* and each can fight (actors/crown.js; Session 3515): a fighting body stands in for one of these while there is
+       something to fight, from where the hour has him. The one on the wall is the watch, and stays up there */
+    const list = this.list.map((w) => ({ id: w.o.id, look: LOOKS[w.o.look], scale: w.o.scale, weapon: w.o.look === 'captain' ? 'longsword' : 'sword', where: () => (w.at ? { x: w.at[0], z: w.at[1], yaw: w.at[2], y: T.level + w.at[3], hold: w.at[3] > 1 } : null), show: (on) => { w.away = !on; } }));
+    if (G.crownPost) G.crownPost({ id: 'thorngate', zone: 'deepwood', x: T.x, z: T.z, rooms: ROOMS, stations: () => list });
   },
   /* who stands where at this hour: the watch changes while nobody is near enough to see it change */
   update(dt, hour, p) {
@@ -513,7 +524,7 @@ export const Garrison = {
     for (const w of this.list) {
       const d0 = w.at ? Math.hypot(p.pos.x - w.at[0], p.pos.z - w.at[1]) : 1e9;
       if (w.night !== night && (w.night === null || leapt || d0 > 70)) { w.night = night; w.at = night ? w.o.night : w.o.day; if (w.at) w.yaw = w.at[2]; }
-      const at = w.at, d = at ? Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) : 1e9, on = !!at && d < 140;
+      const at = w.at, d = at ? Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) : 1e9, on = !!at && d < 140 && !w.away;
       w.rig.root.visible = on; if (!on) continue;
       const y = T.level + at[3], close = d < 3.4 && Math.abs(p.pos.y - y) < 2.5 && !p.dead;
       if (close && !w.near) w.nodT = G.t + 0.35; w.near = close;
