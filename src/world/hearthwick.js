@@ -800,7 +800,7 @@ export function hearthwick(def) {
     disc(CROSS.x, CROSS.z - 3, 11, '#00d000', 3);
     rect(347, 355.5, 365, 382, '#00c000'); rect(329, 377, 348, 384.5, '#00b000'); rect(361, 395, 371, 400, '#008000'); rect(329, 396, 340, 399, '#008000');
     /* nothing grows up through a floor: the inn, the stable, each house */
-    rect(INN.x - INN.w, INN.z - INN.d, INN.x + INN.w, INN.z + INN.d, '#006000'); rect(STABLE.x - STABLE.d - 2, STABLE.z - STABLE.w, STABLE.x + STABLE.d, STABLE.z + STABLE.w, '#006000');
+    rect(INN.x - INN.w - 1.5, INN.z - INN.d - 1.5, INN.x + INN.w + 1.5, INN.z + INN.d + 1.5, '#00a000');   /* wider than its walls and stronger: grass came up through the floor in the snug's corner */ rect(STABLE.x - STABLE.d - 2, STABLE.z - STABLE.w, STABLE.x + STABLE.d, STABLE.z + STABLE.w, '#006000');
     for (const h of [SMITHY, TRADER, MILLH, ...COTTAGES]) disc(h.x, h.z, h.w + 1.2, '#005000', 1.5);
     for (const l of LANES) { const way = l.map(([x, z]) => ({ x, z })); stroke(way, 2.6, '#600000', 1.2); stroke(way, 1.2, '#8c0000', 0.6); }
   };
