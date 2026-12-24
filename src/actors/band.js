@@ -35,6 +35,13 @@ export const roused = (name) => !!(BANDS[name] && BANDS[name].roused);
 
 const members = (b) => G.foes.filter((e) => e.band === b.name && e.zone === b.zone);
 
+/* one of the band is held to the fight for as long as the band is roused, and wakes at `at` */
+function enlist(b, e, at) {
+  if (!e.kept) e.kept = { sight: e.sight, leash: e.leash, posted: e.posted };
+  e.leash = 1e9; e.sight = Math.max(e.sight, (b.far + 40) / 2.8);   /* it gives the fight up at 2.8 sights: past where the band does */
+  if (b.station) e.station = b.station(e) || null;
+  e.rouseAt = at;
+}
 function rouse(b, who, at) {
   b.roused = true; b.since = G.t;
   const p = G.player, d = p ? Math.hypot(p.pos.x - b.at[0], p.pos.z - b.at[1]) : 0;
@@ -42,12 +49,7 @@ function rouse(b, who, at) {
   if (b.line) G.emit('banner', '', b.line);
   const live = who.filter((e) => !e.dead).sort((m, n) => Math.hypot(m.pos.x - at.x, m.pos.z - at.z) - Math.hypot(n.pos.x - at.x, n.pos.z - at.z));
   let n = 0;
-  for (const e of live) {
-    if (!e.kept) e.kept = { sight: e.sight, leash: e.leash, posted: e.posted };
-    e.leash = 1e9; e.sight = Math.max(e.sight, (b.far + 40) / 2.8);   /* it gives the fight up at 2.8 sights: past where the band does */
-    if (b.station) e.station = b.station(e) || null;
-    e.rouseAt = G.t + BAND.first + (n++) * BAND.gap;
-  }
+  for (const e of live) enlist(b, e, G.t + BAND.first + (n++) * BAND.gap);
   const late = live.filter((e) => b.last && b.last(e)), t = G.t + BAND.first + n * BAND.gap + BAND.last;
   for (const e of late) e.rouseAt = t;
   G.emit('band', b.name, true);
@@ -84,6 +86,7 @@ export const Bands = {
         if (!p || p.dead || p.zone !== b.zone || Math.hypot(p.pos.x - b.at[0], p.pos.z - b.at[1]) > b.far) { standDown(b, who); continue; }
         for (const e of who) {
           if (e.dead) { e.fell = true; continue; }
+          if (!e.kept) enlist(b, e, G.t);   /* one who joined a band already roused (the Outlaw Chief's call, actors/chief.js) */
           if (e.posted) e.unbalk();   /* one at a post is not balked by the post's own stone */
           if (e.rouseAt && G.t >= e.rouseAt && (e.ai === 'idle' || (e.ai === 'return' && !e.off))) e.aggro(true);
         }

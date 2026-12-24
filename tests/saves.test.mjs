@@ -257,15 +257,21 @@ try {
     const out = { bare: seen() };
     out.took = [R.rig('lift'), R.takeRope(), St.count(R.ROPE), R.takeRope(), St.count(R.ROPE)].join();
     out.gave = [R.rig('lift'), St.count(R.ROPE), R.rig('boat'), St.flag(R.FLAG)].join(); out.lift = seen();
-    out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.lost = seen();
-    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN)].join(); out.again = seen();
+    /* given to the lift it is a job (Session 3524; game/liftjob.js): carried up, tied on, and paid for, each once */
+    const Jb = await import('/src/game/liftjob.js'), g0 = G.S.c.gold;
+    out.job = [Jb.job(), Jb.tie(), Jb.paid(), Jb.carry(), Jb.carry(), St.count(R.ROPE), Jb.job(), Jb.tie(), Jb.tie(), St.count(R.ROPE), Jb.job()].join(); G.run(2, 1 / 60); out.tied = rm.job;
+    out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; delete W()[R.JOB]; out.lost = seen();
+    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN), Jb.job()].join(); out.again = seen();
+    out.paid = [Jb.paid(), Jb.paid(), Jb.job(), G.S.c.gold - g0, St.count(Jb.PAY.thing) > 0].join(); G.run(2, 1 / 60); out.runs = rm.job;
+    /* a world whose rope went to the lift before there was a job has no such flag: its lift runs */
+    delete W()[R.JOB]; G.run(2, 1 / 60); out.old = [Jb.job(), rm.job, Jb.carry(), Jb.paid()].join();
     /* and the other state, which that save does not hold: set here by hand to see it drawn, then put away */
-    W()[R.FLAG] = 'boat'; out.boat = seen(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
+    W()[R.FLAG] = 'boat'; out.boat = seen(); out.never = [Jb.job(), Jb.carry()].join(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
     return out;
   });
-  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; and a save brings both back',
+  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; given to the lift it is a job, carried, tied and paid for in that order and once each; a save brings all of it back; and a lift rigged before there was a job runs',
     red.bare === ',true,false,true' && red.took === 'false,true,1,false,1' && red.gave === 'true,0,false,lift' && red.lift === 'lift,true,false,false' && red.wrote && red.lost === red.bare
-    && red.read && red.back === 'lift,true' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
+    && red.read && red.back === 'lift,true,tied' && red.job === 'given,false,false,true,false,1,carried,true,false,0,tied' && red.tied === 'tied' && red.paid === 'true,false,done,60,true' && red.runs === 'done' && red.old === 'done,done,false,false' && red.never === ',false' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
 
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
