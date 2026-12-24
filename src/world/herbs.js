@@ -7,7 +7,7 @@
 // grows too, a little, where the game's own line for it says: on damp stone where the light is poor.
 //
 // The three are told apart at a glance, by shape before colour:
-//   moonwort  low, a rosette of grey-green leaves and one pale bell, a hand high
+//   moonwort  one leafy stem to the knee, bent over at the top, and one pale bell hanging from it
 //   yarrow    tall, three thin stems to the knee and over, each under a flat plate of yellow-white flower
 //   bluecap   a grey stone knee high with squat mushrooms on it, their caps a hard blue
 // A row is { id, kind, x, z, y, zone }: `id` is of place and index and survives a reload (the world's flag
@@ -20,11 +20,13 @@ import * as Land from './land.js';
 
 export const LABEL = { moonwort: 'Gather moonwort', yarrow: 'Gather yarrow', bluecap: 'Gather bluecap' };
 const DRAW = {
-  /* as it has been drawn since the slice */
+  /* one stem to the knee with leaves up it in a spiral, and one pale bell that hangs from its bent top. Until this
+     session it stood a hand high (0.27 m) and the meadow's grass, half a metre of it, hid every one: the same plant,
+     grown tall enough to be seen */
   moonwort(M) {
-    M.ink(0x5a8054, 0, 0.1).box(0, 0.11, 0, 0.014, 0.12, 0.014);
-    for (let i = 0; i < 5; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.09, 0.035 + i * 0.012, Math.sin(a) * 0.09, 0.085, 0.008, 0.045, -a); }
-    M.ink(0xdfe9ff, SURF.plain, 0).drum(0, 0.22, 0, 0.018, 0.06, 0.05, 6, true).drum(0, 0.27, 0, 0.06, 0.01, 0.035, 6, false);
+    M.ink(0x5a8054, 0, 0.1).box(0, 0.33, 0, 0.016, 0.33, 0.016).box(0.05, 0.67, 0, 0.06, 0.014, 0.014);
+    for (let i = 0; i < 6; i++) { const a = i * 1.257; M.ink(0x7c9c74, 0, 0.12).box(Math.cos(a) * 0.1, 0.06 + i * 0.085, Math.sin(a) * 0.1, 0.1, 0.008, 0.05, -a); }
+    M.ink(0xdfe9ff, SURF.plain, 0).drum(0.11, 0.5, 0, 0.085, 0.03, 0.16, 7, true).drum(0.11, 0.47, 0, 0.11, 0.085, 0.03, 7, false);
   },
   /* three stems of different heights, a few feathered leaves low on each, and a flat head: the plate is the plant */
   yarrow(M, R) {
