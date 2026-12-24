@@ -21,6 +21,7 @@ import { buildStones } from './stones.js';
 import { buildOldRoad } from './oldroad.js';   /* the old road over the bay (Session 3421), on a line of its own */
 import { buildRedmouth } from './redmouth.js';   /* Redmouth's lift, big boat, rope and people (Session 3486), on a line of its own */
 import { buildHollow } from './hollow.js';
+import { darkVale } from './cavedark.js';   /* the vale's caves gone dark (Session 3488), on a line of its own */
 import { HOUSES, SITES, TORS, CELLAR, DEN, denLine, torParts, torWorld, torFoot, TALL, tallRoute, tallAt } from './layout.js';
 import { buildCryptClimb } from './cryptclimb.js';
 import { rng, fbm } from '../core/util.js';
@@ -2034,6 +2035,7 @@ export function buildVale(scene) {
   scene.add(g); out.group = g;
   // moonwort in the river meadows; a few chests for those who look
   const R = rng('herbs');
+  darkVale();   /* the den, the hollow, the falls' cave and the barrow are dark inside (world/cavedark.js; Session 3488) */
   out.barrow = buildBarrow(g); out.chests.push(out.barrow.chest);   /* (set apart from the line above, which every new place edits) the barrow over the bay's south shore (world/barrow.js; Session 3389) */
   for (let i = 0, n = 0; i < 400 && n < 14; i++) {
     const p = Land.RIVER[Math.floor(R.range(0.18, 0.9) * Land.RIVER.length)], x = p.x + R.range(-26, 26), z = p.z + R.range(-26, 26), y = H(x, z);
