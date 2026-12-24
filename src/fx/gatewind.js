@@ -88,9 +88,11 @@ export function buildAir(columns, feeds, hall) {
         [l.x, foot, l.z, tall], [l.r, 0.07 + rnd() * 0.04, rf, (i / D.risers) * 6.2832 * 3 + rnd() * 0.5]);
     }
   }
-  for (const [S, E] of feeds) for (let i = 0; i < D.feeders; i++) {
-    const j = () => (rnd() - 0.5) * 2, len = Math.hypot(E[0] - S[0], E[1] - S[1], E[2] - S[2]), sp = Math.min(5, len * 0.12);
-    strip(1, D.fsegs, [rnd(), 5 + rnd() * 4, Math.min(22, len * 0.5) * (0.6 + rnd() * 0.4), i % 3 === 2 ? 0.08 + rnd() * 0.06 : 0.4 + rnd() * 0.4], [i % 3 === 2 ? 0.26 : 0.15 + rnd() * 0.06, 0.6 + rnd() * 1.1, rnd(), 0],
+  /* a feed may say how many ribbons it is (`n`) and how tightly they keep to its line (`tight`, 1 as the rest are): the
+     thread that is drawn off to the crack (world/gatesecret.js; Session 3521) is few and close */
+  for (const [S, E, o] of feeds) for (let i = 0, n = (o && o.n) || D.feeders; i < n; i++) {
+    const j = () => (rnd() - 0.5) * 2, len = Math.hypot(E[0] - S[0], E[1] - S[1], E[2] - S[2]), sp = Math.min(5, len * 0.12) * ((o && o.tight) || 1);
+    strip(1, D.fsegs, [rnd(), 5 + rnd() * 4, Math.min(22, len * 0.5) * (0.6 + rnd() * 0.4), i % 3 === 2 ? 0.08 + rnd() * 0.06 : 0.4 + rnd() * 0.4], [i % 3 === 2 ? 0.26 : 0.15 + rnd() * 0.06, (0.6 + rnd() * 1.1) * ((o && o.tight) || 1), rnd(), 0],
       [S[0] + j() * sp, S[1] + rnd() * sp * 0.4, S[2] + j() * sp, 0], [E[0] + j() * sp * 0.6, E[1] + rnd() * sp * 0.3, E[2] + j() * sp * 0.6, 0]);
   }
   for (let i = 0; i < D.gusts; i++) {

@@ -91,6 +91,10 @@ export const THINGS = {
   'hall-stairN': { jump: 'gate-bridge', thick: 3, x: -26, z: -190, r: 16, under: 40, top: 60 },
   'hall-apron': { jump: 'gate-bridge', thick: 3, x: 0, z: -184, r: 17, under: 30, top: 50 },
   'hall-pier': { jump: 'gate-bridge', thick: 3, x: 19, z: -145, r: 10, under: 40, top: 40 },
+  /* the hidden place in the south wall (world/gatesecret.js; Session 3521): its two landings and its chamber */
+  'hall-arch': { jump: 'gate-secret-top', thick: 3, x: 19.5, z: -61, r: 7, under: 60, top: 12 },
+  'hall-sill': { jump: 'gate-secret-top', thick: 3, x: 36.5, z: -58, r: 9, under: 58, top: 12 },
+  'hall-secret': { jump: 'gate-secret-top', thick: 3, x: 38.5, z: -47, r: 10, under: 54, top: 8 },
   lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
 };
 

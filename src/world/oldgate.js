@@ -35,6 +35,7 @@ import { HALL } from './layout.js';
 import { carve } from './gatecarving.js';
 import { flag, setFlag, count, take } from '../game/state.js';
 import { buildGateWind, sway } from './gatewind.js';   /* the wind: its columns' rings, its dust, and how far a cloth leans in a gust (Session 3490) */
+import { SECRET_CELLS, SECRET_CHESTS, buildGateSecret } from './gatesecret.js';   /* something hidden (Session 3521): its two cells, its chest, and what stands at it */
 
 const ROCK = 80, TAU = Math.PI * 2;
 const W = HALL.w / 2, PX = 8.6, PH = 21, WH = 30, RIDGE = 40;
@@ -94,6 +95,7 @@ export const CELLS = [
   round('well', 65, -103, 9, 12, V1, 64, { lit: 'well', sky: true, hex: 0x6f7780, sh: [0.6, 1.25], name: 'The wind shaft' }),
   rect('toVault', -54.5, -CX, -136.5, -133.5, FL, FL + 3.4, { lit: 'vault', hex: 0x5a4438 }),
   rect('vault', -68, -54.5, -142, -128, FL, FL + 6, { lit: 'vault', hex: 0x8a7a58, sh: [1.1, 0.6], name: 'The vault' }),
+  ...SECRET_CELLS,   /* (world/gatesecret.js: outside the hall's plan, in its south wall) */
   rect('hall', -CX, CX, ZN, ZS, FL, TOP, { lit: 'hall', hex: 0x565c68, sh: [0.34, 1.0], name: 'The hall' }),
 ];
 for (const c of CELLS) {
@@ -154,6 +156,7 @@ export const GATE_CHESTS = [
   { id: 'gate-floor', zone: 'gate', x: 36, z: -59, yaw: 0, reach: 2 },                               // on the hall's floor, in its far corner
   { id: 'gate-perch', zone: 'gate', x: -13, z: -67.4, yaw: 0, reach: 2 },                            // for the great jump: the plinth on the ledge
   { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
+  ...SECRET_CHESTS,                                                                                  // for the one who reads the wind (world/gatesecret.js)
   { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
   { id: 'gate-vault', zone: 'gate', x: -65.8, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
@@ -512,6 +515,7 @@ export function buildOldGate(group, out) {
   const mesh = M.mesh('oldgate'); mesh.castShadow = false; group.add(mesh);
   moving(group);
   buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
+  buildGateSecret(group);   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });
