@@ -125,16 +125,16 @@ try {
      opens the page at a rest; an effect chosen there is in the drinks you carry at once and its ingredients are used
      once, however often it is taken off and put back, and not again by the rest that follows; the rest after that uses
      them again; below Alchemy 50
-     a second effect is refused, at 55 two go into one drink and a third is refused; a tonic is not drunk; lacking what
+     a second effect is refused, at 55 two go into one drink and a third is refused; there is no tonic; lacking what
      an effect needs it is left out, and the screen says so once */
   const brew = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), Br = await import('/src/game/brew.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('potions'); G.noDraw = true; G.run(30, 1 / 30);
     let p = G.player, c = G.S.c; const vis = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent), key = (code) => { dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); G.run(2, 1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
     const rest = async () => { G.emit('rest', 'crypt'); await new Promise((r) => setTimeout(r, 0)); G.run(200, 1 / 30); if (G.rest && G.rest.on) { G.rest.leave(); G.run(30, 1 / 30); } /* a rest is a place you stay in until you leave it (game/rest.js; Session 3459) */ };
-    const bag = () => ['tonic', 'moonwort', 'bluecap'].map((k) => St.count(k)).join();
+    const bag = () => ['yarrow', 'moonwort', 'bluecap'].map((k) => St.count(k)).join();
     o.start = [p.flaskMax - p.flasks, c.brew.length, c.brewed.length, !!G.restNear(), St.count('old_staff'), Br.slots(), bag()].join(' ');
-    o.tonic = St.useItem('tonic') + ' ' + St.count('tonic');
+    o.tonic = String(!!St.ITEMS.tonic) + ' ' + St.ITEMS.yarrow.type;   /* the Stamina Tonic is gone, and yarrow is a herb (Session 3495) */
     G.Panels.open('inventory'); G.run(4, 1 / 60); vis('.pn-row')[0].click(); G.run(3, 1 / 60); const b = vis('.pn-acts button')[0]; o.button = b.textContent + ' ' + !b.disabled; b.click(); G.run(4, 1 / 60);
     const a0 = c.skills.alchemy.join();
     o.page = G.Panels.current + ' ' + vis('.pn-potrow').length; const go = () => vis('.pn-potgo')[0], uses = () => vis('.pn-potuses')[0].textContent || vis('.pn-potholds')[0].textContent;
@@ -152,7 +152,7 @@ try {
     const fill = (n) => { const a = p.stam; p.stamT = G.t - 5; G.run(n, 1 / 60); return p.stam - a; };
     p.hp = 40; p.stam = 0; const slow = fill(30); G.tap('flask'); G.run(90, 1 / 60); p.stam = 0; const fast = fill(30);
     o.long = [Math.round(fast / slow * 10) / 10, Object.keys(p.boosts || {}).join(), G.hud.boost.textContent.startsWith('Stamina refills 50% faster · 2'), G.hud.flasks.className, p.hp > 60].join(' '); G.run(60 * 31, 1 / 60); o.over = Object.keys(p.boosts || {}).join();
-    St.take('tonic', St.count('tonic')); notes.length = 0; await rest(); o.lack = [c.brew, c.brewed.length, notes.filter((n) => n.startsWith('You lack 1 Stamina Tonic')).length].join(' ');
+    St.take('yarrow', St.count('yarrow')); notes.length = 0; await rest(); o.lack = [c.brew, c.brewed.length, notes.filter((n) => n.startsWith('You lack 1 Yarrow')).length].join(' ');
     /* Alchemy 55: two effects in one drink */
     G.jump('alchemy'); G.noDraw = true; G.run(30, 1 / 30); p = G.player; c = G.S.c;
     o.two = [Br.slots(), Br.costLine(['stam_now', 'mp_fast']), Br.brewNow(['stam_now', 'mp_fast']), c.brewed, bag(), Br.brewNow(['stam_now', 'mp_fast', 'mp_now']), Br.tintOf(), Br.shortLine()].join(' | ');
@@ -162,11 +162,27 @@ try {
     o.menu = G.restOptions.filter((q) => q.id === 'potions').map((q) => q.label).join(); o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('the flask’s page: opened from the flask’s row at a rest; an effect chosen is in the drinks carried at once and paid for once however often it is put back, and not again by the rest that follows; the rest after pays again; one effect below Alchemy 50 and two at 55 in one drink, healing a little more; a tonic is not drunk; lacking what it needs an effect is left out and it is said once',
-    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false 4' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Stamina Tonic, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
+    brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false herb' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Yarrow, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
     && brew.second === 'stam_fast 3,6,6 Your flask takes one effect: untick the other first. A second at Alchemy 50.' && brew.out === 'Done (Esc) | Back (Esc)' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
     && brew.rested === 'stam_fast true 3,6,6 2,4,6' && brew.long === '1.5 stam true flasks st true' && brew.over === '' && brew.lack === 'stam_fast 0 1'
-    && brew.two === '2 | 1 Stamina Tonic, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
+    && brew.two === '2 | 1 Yarrow, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
     && brew.menu === 'Modify potions' && brew.errs === 0, JSON.stringify(brew));
+  /* the three herbs (world/herbs.js; Session 3495), on their jump-in: yarrow stands in the vale's four patches and
+     bluecap in its two, each on the land; the moonwort is where it was; at the jump-in all three are within fifty
+     metres; a plant picked gives its own herb and is gone, and the Deepwood has yarrow of its own */
+  const herbs = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), H = await import('/src/world/herbs.js'), o = {}, was = G.noDraw;
+    G.jump('herbs'); G.noDraw = true; G.run(40, 1 / 30); const p = G.player, rows = G.built.herbs, of = (k) => rows.filter((h) => (h.kind || 'moonwort') === k);
+    o.n = ['moonwort', 'yarrow', 'bluecap'].map((k) => of(k).length).join(); o.want = H.PATCHES.vale.reduce((n, q) => n + q.n, 0) === of('yarrow').length + of('bluecap').length;
+    o.on = rows.filter((h) => h.kind).every((h) => Math.abs(G.Land.heightAt(h.x, h.z) - h.y) < 0.01 && h.y > 0.5);
+    o.near = ['moonwort', 'yarrow', 'bluecap'].map((k) => of(k).some((h) => Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 50)).join(); o.stood = !p.steep;
+    const pick = (k) => { const h = of(k).sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0], n = St.count(k); G.go(h.x + 0.7, h.z + 0.5, 0); G.run(70, 1 / 30); const label = G.prompt && (G.prompt.label || G.prompt); G.tap('interact'); G.run(8, 1 / 30); return [label, St.count(k) - n, G.S.w.taken['herb:' + h.id] !== undefined].join(' '); };
+    o.yarrow = pick('yarrow'); o.bluecap = pick('bluecap'); o.moonwort = pick('moonwort');
+    o.wood = H.PATCHES.deepwood.map((q) => q.kind + q.n).join(); o.errs = G.errs.length; G.noDraw = was; return o;
+  });
+  t.check('the three herbs: yarrow in four places of the vale and bluecap in two, each on the land, the moonwort where it was; all three near the jump-in; each picked gives its own herb and is taken; the Deepwood has yarrow',
+    herbs.n === '21,15,6' && herbs.want && herbs.on && herbs.near === 'true,true,true' && herbs.stood && herbs.yarrow === 'Gather yarrow 1 true' && herbs.bluecap === 'Gather bluecap 1 true' && herbs.moonwort === 'Gather moonwort 1 true'
+    && herbs.wood === 'yarrow4' && herbs.errs === 0, JSON.stringify(herbs));
 
   /* the quilled stalker (actors/stalker.js; Session 3406): made on its jump-in and nowhere else; before one who only
      stands it gathers and leaps, the leap lands, and it is blown where it comes down. Nothing is drawn while it is fought */
