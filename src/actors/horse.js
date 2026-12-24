@@ -48,10 +48,10 @@ export const HORSE = { withers: 1.6, long: 2.4, wide: 0.6, radius: 0.5, walk: 1.
 const WHITE = 0xe9e4d8, PINK = 0xb99a8e, HOOF = 0x2a2420, HOOF_PALE = 0xb3a58c;
 export const COATS = {
   bay: { name: 'bay', body: 0x5c2f1b, under: 0x6a3a22, pts: 0x17120f, mane: 0x120e0c, tail: 0x120e0c, nose: 0x2a1c17 },
-  chestnut: { name: 'chestnut', body: 0x7a3d1c, under: 0x884a26, pts: 0x70391c, mane: 0xa9793f, tail: 0xa5713a, nose: 0x563322 },
+  chestnut: { name: 'chestnut', body: 0x77411f, under: 0x844d28, pts: 0x6c3a1c, mane: 0xa9793f, tail: 0xa5713a, nose: 0x563322 },
   black: { name: 'black', body: 0x1d1a19, under: 0x26211f, pts: 0x121010, mane: 0x0c0b0b, tail: 0x0c0b0b, nose: 0x161313 },
-  grey: { name: 'dapple grey', body: 0x7f8488, under: 0xb9bcbb, pts: 0x4a4d50, mane: 0xd8d8d2, tail: 0xcfcfca, nose: 0x35322f, dapple: 0xcfd2d2 },
-  dun: { name: 'dun', body: 0xa88a54, under: 0xb89c68, pts: 0x1e1813, mane: 0x1a1512, tail: 0x1a1512, nose: 0x2c241d, stripe: 0x4a3a26 },
+  grey: { name: 'dapple grey', body: 0x565b61, under: 0x8e9294, pts: 0x34373b, mane: 0xb9bab6, tail: 0xb2b3b0, nose: 0x2a2827, dapple: 0xa9adae },
+  dun: { name: 'dun', body: 0x937649, under: 0xa2875a, pts: 0x1e1813, mane: 0x1a1512, tail: 0x1a1512, nose: 0x2c241d, stripe: 0x4a3a26 },
   piebald: { name: 'piebald', body: 0x1c1918, under: 0x1c1918, pts: 0x1c1918, mane: 0x121010, tail: 0xe2ddd0, nose: 0x1c1817, patch: WHITE },
   roan: { name: 'roan', body: 0x7a4732, under: 0x8a5a44, pts: 0x3a1f17, mane: 0x2a1712, tail: 0x2a1712, nose: 0x3a2019, roan: 0xd6cdc6, head: 0x5a2c1e },
   whiteface: { name: 'white-faced bay', body: 0x66361e, under: 0x744226, pts: 0x17120f, mane: 0x120e0c, tail: 0x120e0c, nose: 0x2a1c17, bald: true },
@@ -151,7 +151,7 @@ function marks(c, seed) {
   const R = rng('horse:' + seed), face = c.bald ? 'bald' : c.patch ? (R() < 0.5 ? 'blaze' : 'none') : ['none', 'none', 'star', 'star', 'stripe', 'blaze', 'blaze', 'snip'][Math.floor(R() * 8)];
   /* socks, by leg (near fore, off fore, near hind, off hind): how high the white comes, 0 for none */
   const socks = [0, 1, 2, 3].map((i) => (c.bald ? 0.5 + R() * 0.12 : c.patch ? (R() < 0.75 ? 0.62 : 0) : R() < (i > 1 ? 0.38 : 0.24) ? (R() < 0.55 ? 0.2 + R() * 0.06 : 0.42 + R() * 0.1) : 0));
-  return { face, socks, size: 0.96 + R() * 0.08, side: R() < 0.5 ? 1 : -1, n: R() * 100, star: [0.02 * (R() - 0.5), 0.14 + R() * 0.05, 0.028 + R() * 0.02], snip: R() < 0.3 };
+  return { face, socks, size: 0.96 + R() * 0.08, side: R() < 0.5 ? 1 : -1, n: R() * 100, star: [0.02 * (R() - 0.5), 0.14 + R() * 0.05, 0.028 + R() * 0.02], snip: R() < 0.3, cloth: Math.floor(R() * 97) };
 }
 /* the coat at a corner. `part`: 'trunk', 'neck', 'head', 'leg'. Colours are mixed as numbers, r g b in 0..1 */
 function painter(c, m) {
@@ -176,7 +176,7 @@ function painter(c, m) {
     if (part === 'head') {
       const k = r.k, front = sn > 0.25, wide = Math.abs(cs);
       col = c.head ? C(c.head) : body;
-      if (c.dapple) col = lerp3(col, C(c.dapple), 0.45);
+      if (c.dapple) col = lerp3(col, C(c.dapple), 0.5);
       col = lerp3(col, nose, smooth(0.72, 0.95, k));
       if (c.patch && k < 0.5 && patchAt(x, y * 0.6 + 0.4, z)) col = white;
       /* the white on the face: a star between the eyes, a stripe down the nose, a blaze, a snip on the lip, or all of it */
@@ -197,7 +197,7 @@ function painter(c, m) {
     if (c.dapple) {
       /* dapples: pale rings on the grey, thickest over the barrel and the quarters; the neck and shoulders paler */
       const a = Math.atan2(x, y - 1.2), d = vnoise(a * 5.2 + m.n, z * 9.5, 31), d2 = vnoise(a * 2.3 + 7, z * 4.1 + m.n, 33);
-      col = lerp3(col, C(c.dapple), sat((d - 0.42) * 3.2) * 0.75 + d2 * 0.22 + (part === 'neck' ? 0.3 : 0));
+      col = lerp3(col, C(c.dapple), sat((d - 0.45) * 3.4) * 0.8 + d2 * 0.12 + (part === 'neck' ? 0.22 * (r.k || 0) : 0));
     }
     if (c.roan) { const a = Math.atan2(x, y - 1.2); col = lerp3(col, C(c.roan), (part === 'neck' ? 0.5 * (1 - (r.k || 0)) : 0.62) * (0.55 + 0.45 * vnoise(a * 9 + m.n, z * 17, 5)) + 0.18 * (vnoise(a * 23, z * 41, 9) - 0.5)); }
     if (c.stripe && Math.abs(x) < 0.035 && y > 1.4) col = C(c.stripe);
@@ -206,6 +206,12 @@ function painter(c, m) {
   };
 }
 
+/* a triangle wound to face away from `ref`, a point inside what it is the skin of: one face a triangle, so the corners'
+   light is the skin's own (wound both ways on the same corners, their light cancels to nothing) */
+function out3(B, a, b, c, ref) {
+  const P = B.pos, ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, vx = P[c * 3] - ax, vy = P[c * 3 + 1] - ay, vz = P[c * 3 + 2] - az;
+  if ((uy * vz - uz * vy) * (ax - ref[0]) + (uz * vx - ux * vz) * (ay - ref[1]) + (ux * vy - uy * vx) * (az - ref[2]) >= 0) B.ind.push(a, b, c); else B.ind.push(a, c, b);
+}
 /* a band laid round a tube's rings between two places along it and two angles about it, a little proud of the skin:
    the saddle's cloth and flaps, the girth, the bridle's straps. `at(q)` gives the ring at q (0..1 of the span) */
 function band(B, at, th0, th1, lift, col, u, v, o = {}) {
@@ -214,7 +220,7 @@ function band(B, at, th0, th1, lift, col, u, v, o = {}) {
     const th = th0 + (th1 - th0) * i / na, c = Math.cos(th), s = Math.sin(th), rv = (s < 0 ? r.rvF : r.rv) + lift, ru = r.ru + lift;
     B.vert(r.p[0] + u[0] * c * ru + v[0] * s * rv, r.p[1] + u[1] * c * ru + v[1] * s * rv, r.p[2] + u[2] * c * ru + v[2] * s * rv, typeof col === 'function' ? col(i / na, j / nq) : col, r.w);
   } }
-  for (let j = 0; j < nq; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; B.ind.push(A, A + 1, C, A + 1, C + 1, C, A, C, A + 1, A + 1, C, C + 1); }
+  const ref = at(0.5).p; for (let j = 0; j < nq; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; out3(B, A, A + 1, C, ref); out3(B, A + 1, C + 1, C, ref); }
 }
 /* the ring of a tube at a place along one of its axes (the trunk by z, the head by t), between the rings it has */
 function ringAt(rings, key, x) {
@@ -227,7 +233,7 @@ function strap(B, a, b, wid, col, wa, wb, n = 1) {
   const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); let s = [d[1] * 0 - d[2] * 1, d[2] * 0 - d[0] * 0, d[0] * 1 - d[1] * 0]; if (Math.hypot(...s) < 0.1) s = [1, 0, 0]; s = norm(s);
   const t = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]], base = B.pos.length / 3;
   for (let j = 0; j <= n; j++) { const q = j / n, p = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * q), w = typeof wa === 'function' ? wa(q) : q < 0.5 ? wa : wb; for (const [e, f] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) B.vert(p[0] + (s[0] * e + t[0] * f * 0.5) * wid, p[1] + (s[1] * e + t[1] * f * 0.5) * wid, p[2] + (s[2] * e + t[2] * f * 0.5) * wid, col, w); }
-  for (let j = 0; j < n; j++) for (let k = 0; k < 4; k++) { const A = base + j * 4 + k, Bq = base + j * 4 + (k + 1) % 4; B.ind.push(A, Bq, A + 4, Bq, Bq + 4, A + 4, A, A + 4, Bq, Bq, A + 4, Bq + 4); }
+  for (let j = 0; j < n; j++) { const ref = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * (j + 0.5) / n); for (let k = 0; k < 4; k++) { const A = base + j * 4 + k, Bq = base + j * 4 + (k + 1) % 4; out3(B, A, Bq, A + 4, ref); out3(B, Bq, Bq + 4, A + 4, ref); } }
 }
 
 const CLOTHS = [0x7a2f2a, 0x2f4a6a, 0x3f5a3a, 0x8a6a2a, 0x5a3a5a, 0x6a6258, 0x2f5a5a, 0x7a4a2a, 0x4a4a6a];
@@ -271,7 +277,7 @@ export function buildHorse(o = {}) {
   { const maneCol = (r) => (c.patch && paint('neck', 0.01, r.p[1] + NECK_V[1] * r.rv, r.p[2] + NECK_V[2] * r.rv, r, 0, 1) === WHITE ? 0xd6d0c2 : md);
     const a0 = Math.PI / 2 + m.side * 0.12, a1 = Math.PI / 2 - m.side * 0.95, base = B.pos.length / 3, na = 5, rs = manes.slice(2, manes.length - 1);
     rs.forEach((r, j) => { const col = maneCol(r); for (let i = 0; i <= na; i++) { const th = a0 + (a1 - a0) * i / na, cs = Math.cos(th), sn = Math.sin(th), l = 0.012 * (1 - i / na) + 0.004; B.vert(cs * (r.ru + l), r.p[1] + NECK_V[1] * sn * (r.rv + l), r.p[2] + NECK_V[2] * sn * (r.rv + l), i === na ? shade(col, 1.25) : col, r.w); } });
-    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; B.ind.push(A, A + 1, C, A + 1, C + 1, C, A, C, A + 1, A + 1, C, C + 1); } }
+    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; out3(B, A, A + 1, C, rs[j].p); out3(B, A + 1, C + 1, C, rs[j].p); } }
   for (let i = 1; i < manes.length - 1; i++) for (let j = 0; j < 3; j++) {
     /* each lock is rooted on the neck's own skin, at the crest or a hand or two down the side, and lies down it */
     const r = manes[i], th = Math.PI / 2 - m.side * (0.1 + j * 0.36 + R() * 0.14), cs = Math.cos(th), sn = Math.sin(th), q = (R() - 0.5) * 0.04;
@@ -286,12 +292,12 @@ export function buildHorse(o = {}) {
   mesh.add(skel.root); mesh.bind(skeleton); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
 
   // ---- the tack, a skin of its own on the same bones: shown or not
-  const K = new Builder(HORSE_BONES), LEA = 0x4a2d1a, LEA2 = 0x34200f, IRON = 0x8a8a84, cloth = CLOTHS[Math.floor(rng('horse-cloth:' + seed)() * CLOTHS.length)];
+  const K = new Builder(HORSE_BONES), LEA = 0x4a2d1a, LEA2 = 0x34200f, IRON = 0x8a8a84, cloth = CLOTHS[m.cloth % CLOTHS.length];
   const tz = (z) => { const r = ringAt(trunk.map((q) => ({ ...q, z: q.p[2] })), 'z', z); return r; };
   const span = (z0, z1) => (q) => tz(z0 + (z1 - z0) * q);
-  band(K, span(0.14, -0.4), 0.42, Math.PI - 0.42, 0.012, (a, q) => (a < 0.06 || a > 0.94 || q < 0.07 || q > 0.93 ? shade(cloth, 0.6) : cloth), X, Y, { na: 10, nq: 5 });   // the cloth
+  band(K, span(0.14, -0.4), 0.42, Math.PI - 0.42, 0.014, (a, q) => (a < 0.06 || a > 0.94 || q < 0.07 || q > 0.93 ? shade(cloth, 0.6) : cloth), X, Y, { na: 10, nq: 5 });   // the cloth
   band(K, span(-0.26, -0.33), 0, TAU, 0.016, LEA2, X, Y, { na: 18, nq: 1 });                                                                                     // the girth
-  for (const sx of [1, -1]) band(K, span(0.0, -0.36), sx > 0 ? -0.5 : Math.PI - 0.75, sx > 0 ? 0.75 : Math.PI + 0.5, 0.026, LEA, X, Y, { na: 4, nq: 3 });         // the flaps
+  for (const sx of [1, -1]) band(K, span(0.0, -0.36), sx > 0 ? -0.5 : Math.PI - 0.75, sx > 0 ? 0.75 : Math.PI + 0.5, 0.04, LEA, X, Y, { na: 8, nq: 4 });         // the flaps
   /* the seat: low in the middle, the pommel up over the withers and the cantle up behind */
   hull(K, [[0.12, 0.05, 0.1, 0.045], [0.07, 0.085, 0.17, 0.05], [-0.04, 0.03, 0.18, 0.04], [-0.17, 0.02, 0.16, 0.04], [-0.3, 0.05, 0.11, 0.055], [-0.37, 0.07, 0.06, 0.05]].map(([z, up, ru, rv]) => { const r = tz(z); return { p: [0, r.p[1] + r.rv + up, z], ru, rv, rvF: rv * 0.9, w: ['spine', 0.5, 'chest', 0.5] }; }), { u: X, v: Y, seg: 8, sub: 2, col: (x, y) => (y > 1.62 ? LEA : LEA2) });
   for (const sx of [1, -1]) {
