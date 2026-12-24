@@ -38,6 +38,7 @@ import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { buildSpider, SpiderAnim } from './spider-body.js';
 import { strike } from '../game/combat.js';
+import { Wrap } from './bound.js';
 import { canTake, take, seize, hold, hurt, free, bind, SLIP } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { S, poison } from '../game/state.js';
@@ -50,7 +51,7 @@ export const SP = {
   perch: 6.2, under: 7.5, twitch: 0.7, patience: 4.5, dropT: 0.85, commit: 0.3, catch: 1.5, track: 9, trackTo: 0.62, spent: 0.9,
   climb: 5.5, down: 7, treeFar: 30,
   maulTell: 0.55, maul: 1.3, after: 2.6, flee: 1.1, spring: 7,
-  webCd: 13, webV: 24, line: 2.6, reel: 3, dragV: 8, haulV: 5.6, haulMost: 9, most: 40,
+  webCd: 13, webV: 24, line: 2.6, lie: 0.3, reel: 3, dragV: 8, haulV: 5.6, haulMost: 9, most: 40,
   hang: 3.3, above: 4.4, kill: 16, creep: 5, over: 1.75, biteTell: 0.7, fed: 1.3,
   venom: { bite: 6, maul: 10 },
   home: 46,
@@ -84,20 +85,7 @@ const silkMat = () => lambert({ color: 0xd9d7cb });
 function makeLine(r = 0.022) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 5, 1, true), silkMat()); m.visible = false; m.frustumCulled = false; G.scene.add(m); return m; }
 const UPV = new V3(0, 1, 0);
 function drawLine(m, a, b) { const l = a.distanceTo(b); if (l < 0.02) { m.visible = false; return; } m.visible = true; m.position.copy(a).lerp(b, 0.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UPV, _c.copy(b).sub(a).multiplyScalar(1 / l)); }
-/* the wrapping: a pale shell about the body from the knees to the shoulders, bound round with thicker turns */
-function makeCocoon() {
-  const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(new THREE.Vector2(0.05 + 0.3 * Math.sin(Math.PI * (0.08 + 0.84 * u)) ** 0.7, (u - 0.5) * 1.3)); }
-  const geo = new THREE.LatheGeometry(pts, 10), col = new Float32Array(geo.attributes.position.count * 3), P = geo.attributes.position;
-  for (let i = 0; i < P.count; i++) { const band = Math.sin(P.getY(i) * 31 + P.getX(i) * 9) > 0.2 ? 1 : 0.8; col[i * 3] = 0.82 * band; col[i * 3 + 1] = 0.81 * band; col[i * 3 + 2] = 0.74 * band; }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(geo, lambert({ vertexColors: true, transparent: true, opacity: 0.9 })); m.visible = false; m.frustumCulled = false; m.castShadow = true; G.scene.add(m); return m;
-}
-function drawCocoon(m, o, k, worn) {
-  const b = o.rig && o.rig.bones; if (!b || !b.hips || !b.chest || k <= 0.01) { m.visible = false; return; }
-  const hp = _a.setFromMatrixPosition(b.hips.matrixWorld), ch = _b.setFromMatrixPosition(b.chest.matrixWorld), ax = _c.copy(ch).sub(hp); const l = ax.length() || 1; ax.multiplyScalar(1 / l);
-  m.visible = true; m.position.copy(hp).addScaledVector(ax, 0.12); m.quaternion.setFromUnitVectors(UPV, ax);
-  const w = (0.55 + 0.45 * k) * (1 - 0.16 * worn); m.scale.set(w, 0.5 + 0.5 * k, w); m.material.opacity = (0.55 + 0.37 * k) * (1 - 0.45 * worn);
-}
+/* the wrapping itself is actors/bound.js's (`Wrap`): shells on the bones they bind, since Session 3463 */
 
 // ---- on a trunk: its place is a height and a side of one tree
 function onTrunk(f, head) {
@@ -172,7 +160,7 @@ function flyShot(f, dt) {
 function wrap(f, o, d, tree) {
   const g = f.sp; d.most = SP.most; d.pin.name = 'ch'; bind(o, f, SLIP);
   g.victim = o; g.wrapT = G.t; g.tree = tree; g.webT = G.t + SP.webCd; g.state = 'haul'; g.st = 0; g.tied = false; g.wornK = 0; g.pose = 'haul'; f.act = null; f.release();
-  g.at.set(o.pos.x, o.pos.y + 0.5, o.pos.z);
+  g.at.set(o.pos.x, o.pos.y + 0.5, o.pos.z); g.wore = o; d.lay = 1;   /* toppled, and dragged on their back (actors/bound.js) */
   g.lineL = 0;
   { const c = trunkAt(tree, footOf(tree) + 1, _t); g.ang = Math.atan2(o.pos.z - c.z, o.pos.x - c.x); }
   say('mimic_lash', o.pos, 0.9); G.fx?.dust(g.at, 14); G.emit('webbed', o, f);
@@ -182,7 +170,7 @@ const has = (f) => { const o = f.sp.victim, d = o && o.down; return !!d && d.by 
 function letGo(f, why) {
   const g = f.sp, o = g.victim; g.victim = null; g.cocoonK = 0; g.line.visible = false;
   if (g.state !== 'ground') { if (g.surface) offTrunk(f); const high = f.pos.y - groundAt(f, f.pos.x, f.pos.z) > 0.7; toGround(f); f.grounded = !high; f.airT = 0; }
-  if (why === 'loose') { g.pose = 'rear'; spend(f, 1.2); if (o) { G.fx?.dust(_a.set(o.pos.x, o.pos.y + 1, o.pos.z), 22); say('equip', o.pos, 0.7); } } else f.cool = Math.max(f.cool, 0.6);
+  if (why === 'loose') { g.wrapOn.snap(); g.pose = 'rear'; spend(f, 1.2); if (o) { G.fx?.dust(_a.set(o.pos.x, o.pos.y + 1, o.pos.z), 22); say('equip', o.pos, 0.7); } } else f.cool = Math.max(f.cool, 0.6);
 }
 /* the one it has, hung at a point: where the line holds their chest */
 function carry(f, x, y, z) { const g = f.sp; g.at.set(x, y, z); return hold(g.victim, f, x, y, z); }
@@ -193,7 +181,7 @@ function think(f, dt, tg, d) {
   /* the wrapping is drawn for as long as it has someone, and comes off them when it has not */
   g.cocoonK = damp(g.cocoonK, g.victim && has(f) ? 1 : 0, g.victim ? 5 : 9, dt);
   if (g.victim) { const b = g.victim.down && g.victim.down.bound; g.wornK = b ? b.v : 0; }
-  drawCocoon(g.cocoon, g.victim || G.player, g.cocoonK, g.wornK || 0);
+  { const who = g.victim || g.wore, bd = who && who.down ? who.down.bound : null; if (who) g.wrapOn.update(who, g.cocoonK, bd, g.victim && g.tied ? g.stays : null); if (!g.victim && g.cocoonK <= 0.02) g.wore = null; }
   const st = g.state;
   if (st === 'ground') return ground(f, dt, tg, d);
   if (st === 'perch') {
@@ -273,8 +261,8 @@ function think(f, dt, tg, d) {
     /* the line is as long as the throw was, and is drawn in as it goes: they are pulled over the ground, never snatched across it */
     g.lineL = Math.max(SP.line, (g.lineL || far) - SP.reel * dt);
     let x = g.at.x, z = g.at.z; if (far > g.lineL) { const step = Math.min(far - g.lineL, SP.dragV * dt); x += dx / far * step; z += dz / far * step; }
-    carry(f, x, groundAt(f, x, z, p.y + 3) + 0.5, z); drawLine(g.line, tail, g.at);
-    if (l < 0.9) { g.state = 'hoist'; g.st = 0; g.h = 0.5; f.vel.set(0, 0, 0); g.turnK = 7; if (o.down) o.down.view = { pos: new V3(c.x, base, c.z) }; /* the view turns to the tree they are hung on (Cam, actors/player.js) */ }
+    carry(f, x, groundAt(f, x, z, p.y + 3) + SP.lie, z); drawLine(g.line, tail, g.at);
+    if (l < 0.9) { g.state = 'hoist'; g.st = 0; g.h = 0.5; f.vel.set(0, 0, 0); g.turnK = 7; if (o.down) { o.down.view = { pos: new V3(c.x, base, c.z) }; o.down.lay = 0; o.down.face = Math.atan2(-Math.cos(g.ang), -Math.sin(g.ang)); /* stood up as it is drawn up, its back to the bark */ } /* the view turns to the tree they are hung on (Cam, actors/player.js) */ }
     else if (g.st > SP.haulMost) { free(o, f); letGo(f, 'lost'); }   /* it cannot get them there: it lets them go */
     return true;
   }
@@ -282,9 +270,9 @@ function think(f, dt, tg, d) {
   const hangY = base + SP.hang, hp = barkAt(T, hangY, g.ang, 0.42, _b), top = SP.hang + SP.above;
   if (st === 'hoist') {
     g.h = Math.min(top, g.h + SP.climb * 0.8 * dt); onTrunk(f, 1); g.pose = 'cling'; g.feet = 'plant';
-    const want = Math.min(hangY, base + g.h - SP.line), gy = groundAt(f, g.at.x, g.at.z, p.y) + 0.5, y = Math.max(Math.min(gy, hangY), want), kx = 1 - Math.exp(-5 * dt);
+    const want = Math.min(hangY, base + g.h - SP.line), gy = groundAt(f, g.at.x, g.at.z, p.y) + 1.3 /* a chest's height: it is stood on its feet first */, y = Math.max(Math.min(gy, hangY), want), kx = 1 - Math.exp(-5 * dt);
     carry(f, g.at.x + (hp.x - g.at.x) * kx, y, g.at.z + (hp.z - g.at.z) * kx);
-    if (g.h >= top) { g.state = 'gloat'; g.st = 0; g.tied = true; g.turnK = 2.2; }
+    if (g.h >= top) { g.state = 'gloat'; g.st = 0; g.tied = true; g.turnK = 2.2; /* tied off: four stays from the wrap to the bark about it */ [[0.75, 0.5], [-0.75, 0.5], [0.6, -0.9], [-0.6, -0.9]].forEach(([da, dy], i) => barkAt(T, hangY + dy, g.ang + da, 0, g.stays[i])); }
   } else if (st === 'gloat') {
     onTrunk(f, -1); g.pose = 'cling'; carry(f, hp.x, hangY, hp.z);
     if (G.t >= g.wrapT + SP.kill - SP.creep && g.st > 1.2) { g.state = 'creep'; g.st = 0; g.h0 = g.h; say('stalker_rattle', p, 0.8); }
@@ -400,7 +388,7 @@ export function attachSpider(f, T, o = {}) {
   f.sp = { state: 'ground', st: 0, n: 0, pose: 'stand', feet: 'plant', tense: 0, strike: 0, turnK: 12, up: null, fwd: null, surface: null, upV: new V3(), fwdV: new V3(),
     tree, ang: o.perch || 0, h: SP.perch, homeKind: tree ? 'perch' : 'ground', homeTree: tree, homeAng: o.perch || 0, seenT: 0, seeT: T() * 0.25, spentT: -9, backT: -9, webT: -9, strafe: T() < 0.5 ? 1 : -1, strafeT: 0,
     from: new V3(), aim: new V3(), anchor: new V3(), at: new V3(), leap: null, shot: null, victim: null, wrapT: -9, tied: false, cocoonK: 0, wornK: 0, bit: false, h0: 0,
-    line: makeLine(0.022), strand: makeLine(0.03), glob: null, cocoon: makeCocoon(), onBark: null };
+    line: makeLine(0.022), strand: makeLine(0.03), glob: null, wrapOn: new Wrap(), wore: null, stays: [new V3(), new V3(), new V3(), new V3()], onBark: null };
   const g = f.sp; g.onBark = (p, out) => ontoBark(g.tree, p, out);
   g.glob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), silkMat()); g.glob.visible = false; G.scene.add(g.glob);
   f.rig = buildSpider({ r: rng('spider-look:' + f.id) }); f.anim = new SpiderAnim(f.rig, f, T); f.heavies = false;
@@ -428,11 +416,11 @@ export function attachSpider(f, T, o = {}) {
   const reset = f.reset.bind(f); f.reset = () => {
     const o = g.victim; if (o) free(o, f); reset();
     Object.assign(g, { state: tree ? 'perch' : 'ground', st: 0, pose: 'stand', feet: 'plant', tense: 0, up: null, fwd: null, surface: null, tree, ang: g.homeAng, h: SP.perch, seenT: 0, spentT: -9, backT: -9, webT: -9, shot: null, victim: null, tied: false, cocoonK: 0, leap: null });
-    g.line.visible = g.strand.visible = g.glob.visible = g.cocoon.visible = false; if (tree) onTrunk(f, -1); f.grounded = true; f.anim.started = false;
+    g.line.visible = g.strand.visible = g.glob.visible = false; g.wrapOn.off(); g.wore = null; if (tree) onTrunk(f, -1); f.grounded = true; f.anim.started = false;
   };
   const dispose = f.dispose.bind(f); f.dispose = () => {
     const o = g.victim; if (o) free(o, f);
-    for (const m of [g.line, g.strand, g.glob, g.cocoon]) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    for (const m of [g.line, g.strand, g.glob]) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); } g.wrapOn.dispose();
     f.rig.eyes.children[0]?.geometry.dispose(); dispose();
   };
 }
