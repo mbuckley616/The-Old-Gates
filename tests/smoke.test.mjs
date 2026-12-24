@@ -34,21 +34,30 @@ try {
     out.four = { marks: c.marks, due: St.levelDue(), level: c.level };
     c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
     rise('bow'); out.five = { marks: c.marks, due: St.levelDue(), level: c.level, points: c.points };
-    G.emit('rest', 'crypt');
+    /* (and the rest itself, Session 3459: hurt and with the flask empty as it is asked for) */
+    p.hp = 30; p.flasks = 0; G.emit('rest', 'crypt');
     return out;
   });
   const rested = await page.evaluate(async () => {
     const Q = await import('/src/game/quests.js'), c = G.S.c; G.run(90, 1 / 30);
-    /* (the level's leaf comes up by itself as you rise, over a game that goes on; it is put away here so the checks after this one have the player's hands; Session 3457) */
-    const out = { level: c.level, marks: c.marks, points: c.points, leaf: G.levelUp.shown && !G.paused && !G.control, speech: c.skills.speech[0], bow: c.skills.bow[0] };
+    const out = { level: c.level, marks: c.marks, points: c.points, speech: c.skills.speech[0], bow: c.skills.bow[0] };
+    /* the rest is a place you are in (game/rest.js): seated at the wayshrine, whole, the flask full, saved, the menu beside you with the level's points to place on it; and on your feet again when you leave */
+    { const p = G.player, w = JSON.parse(localStorage.getItem('og2.save.w') || '{}'), ids = G.rest.rows().rows.map((r) => r.id);
+      out.rest = { on: G.rest.on && p.mode === 'rest' && p.restKind === 'sit' && p.restK === 1, whole: p.hp === p.hpMax && p.flasks === p.flaskMax, saved: w.restAt === 'crypt', found: c.found.crypt === true, menu: ['time', 'level', 'leave'].every((k) => ids.includes(k)), shown: !!document.querySelector('.rm.on'), still: !G.paused };
+      /* (the level's leaf is opened from the rest's menu, which stands aside for it and comes back when it is shut, the body seated throughout; Sessions 3457 and 3459) */
+      G.rest.rows().rows.find((r) => r.id === 'level').act(); G.run(4, 1 / 30);
+      out.leaf = G.levelUp.shown && !G.paused && !G.control && !document.querySelector('.rm.on') && p.mode === 'rest';
+      G.levelUp.close(); G.run(4, 1 / 30); out.rest.back = !G.levelUp.shown && G.rest.on && !!document.querySelector('.rm.on') && p.mode === 'rest' && !G.control;
+      G.rest.leave(); G.run(30, 1 / 30); out.rest.up = !G.rest.on && p.mode === 'move' && G.control && p.restK === 0 && !document.querySelector('.rm.on'); }
     // a quest of the vale's own pays two marks, and a step of the story three
-    G.levelUp.close(); G.run(4, 1 / 30); out.put = !G.levelUp.shown && G.control && c.points === 2;
+    out.put = !G.levelUp.shown && G.control && c.points === 2;
     Q.setStage('moonwort', 10); Q.setStage('moonwort', 100); out.side = c.marks; Q.setStage('out_of_dark', 100); out.story = c.marks;
     G.noDraw = false; return out;
   });
   t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
   t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.points === 0
     && rested.level === 2 && rested.marks === 0 && rested.points === 2 && rested.leaf && rested.put, JSON.stringify({ book, rested }));
+  t.check('a rest is sat down to: whole again, the flask full, saved and found without choosing it, the menu beside you and the game not paused; leaving stands you up', Object.values(rested.rest).every(Boolean), JSON.stringify(rested.rest));
   t.check('the first levels are cheap, and a quest finished pays toward the next', book.cost.join() === '5,6,7,8,9,13,13,14' && rested.side === 2 && rested.story === 5, JSON.stringify({ cost: book.cost, rested }));
 
   const talk = await page.evaluate(async () => {
