@@ -27,6 +27,8 @@ for the fifteen woodwind notes (`python3 tools/orchestra.py <folder> sounds/orch
 | `cl50`, `cl58`, `cl65`, `cl74` | a clarinet, held | Woodwinds/Clarinet/susLong, soft |
 | `bn41`, `bn48`, `bn55`, `bn63` | a bassoon, held | Woodwinds/Bassoon/sus, soft |
 | `ob65`, `ob70`, `ob77` | an oboe, held | Woodwinds/Oboe/Vib, soft |
+| `fid55`, `fid64`, `fid72`, `fid81` | one violin, bowed and held: the town's fiddle | Strings/Solo Violin/Arco Vib, loud |
+| `taba`, `tabb` | a tenor drum struck once, two takes: the town's small drum | Percussion/Tenor Drum (lower) |
 
 The number in a name is the note's MIDI number as measured (the library's own names run an octave under it). The game
 plays the notes between them by playing the nearest one a little faster or slower (`src/core/orchestra.js`), asks for
@@ -36,3 +38,7 @@ have come. The music they play was written for this game (`src/core/battle-score
 The woodwinds are a set of their own: the game asks for them, and for the strings beside them, the first time the
 Deepwood's music is wanted (`src/core/wood.js`), and a fight alone never fetches them. That music was written for this
 game too (`src/core/wood-scores.js`, Session 3494).
+
+The fiddle and the small drum are a third set (six files, 81 KB): asked for the first time Hearthwick's music is
+wanted and never before. The solo violin's names in the library are its true pitches, as measured. That music was
+written for this game as well (`src/core/town-scores.js`, Session 3523).

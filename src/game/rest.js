@@ -26,7 +26,7 @@
 // A REST POINT (`POINTS`) is a wayshrine, a fire or a bed, by the id a rest has always had (`S.w.restAt`; `REST`,
 // game/play.js, is where one wakes at each). It is *found* the first time you rest at it (`foundRest`, game/state.js;
 // `S.c.found`): a wayshrine is dark until then, and lighting it is that first rest. TRAVEL is between the wayshrines
-// and the inns you have found, in the region that is loaded, and never from a fire to a fire: it fades, passes time by
+// and the inns you have found, in any region (Session 3518, below), and never from a fire to a fire: it fades, passes time by
 // the distance and rests you where you arrive. A bed is the better rest (`RESTED`, game/state.js).
 //
 // Nothing here leans on the pause (the co-op rules): the world goes on round one who rests, an enemy that comes near
@@ -35,6 +35,7 @@ import { G, say } from './ctx.js';
 import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
+import { REGIONS, regionOf } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
 import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { REST as WAKE, fadeTo, restNow, spotOf, addSpot, showZone } from './play.js';
@@ -77,9 +78,36 @@ const BED_SINK = 0.05;
 const st = { on: false, id: null, place: null, phase: '', t: 0, page: 'main', hidden: false, pass: null, stand: null, up: null, hour: 12, padT: 0, padHeld: false };
 const placeOf = (id) => { const q = POINTS[id]; return { id, kind: q.kind, name: q.name, bed: q.kind === 'bed' }; };
 const pointAt = (id) => { const q = POINTS[id].at(); return q; };
-export const travelPoints = (from) => Object.keys(POINTS).filter((id) => id !== from && POINTS[id].travel && POINTS[id].region === G.region && S.c.found && S.c.found[id]);
+/* TRAVEL BETWEEN REGIONS (Session 3518). Travel is between every point you have found, in whatever region: the leaf
+   lists them under their regions' names, the one you are in first, the nearest first under each. The way to a point in
+   another region is by the road's own way out (a definition's `ways`, world/regions.js): to the mouth of the way, and
+   from it to the point, measured in the world (a region's `origin`), and the time is that length at the same hour a
+   kilometre. With more regions the way is the fewest crossings. A point whose place cannot be asked (not yet built
+   since the page loaded, and with no numbers of its own) is left off the list */
+export const whereOf = (id) => { try { const q = POINTS[id] && POINTS[id].at(); return q && Number.isFinite(q.x) && Number.isFinite(q.z) ? q : null; } catch (e) { return null; } };
+export const regionName = (id) => mapOf(id).title || (REGIONS[id] && REGIONS[id].name) || id;
+const inWorld = (region, x, z) => { const o = (REGIONS[region] && REGIONS[region].origin) || [0, 0]; return [o[0] + x, o[1] + z]; };
+const mouthOf = (region, w) => { const H = 1024; return inWorld(region, w.edge === 'w' ? -H : w.edge === 'e' ? H : w.at, w.edge === 'n' ? -H : w.edge === 's' ? H : w.at); };
+/* the mouths passed on the way from one region to another, in the world: none within one region, null where no way leads */
+function crossings(a, b) {
+  if (a === b) return []; const seen = { [a]: [] }, queue = [a];
+  while (queue.length) { const r = queue.shift(); for (const w of (REGIONS[r] && REGIONS[r].ways) || []) { if (seen[w.to]) continue; seen[w.to] = [...seen[r], mouthOf(r, w)]; if (w.to === b) return seen[b]; queue.push(w.to); } }
+  return null;
+}
+/* how long the road is from (x, z) of one region to a point, in metres; Infinity where there is none */
+export function roadTo(id, region, x, z) {
+  const q = POINTS[id], at = whereOf(id), via = q && at ? crossings(region, q.region) : null; if (!via) return Infinity;
+  let [px, pz] = inWorld(region, x, z), d = 0; for (const m of [...via, inWorld(q.region, at.x, at.z)]) { d += Math.hypot(m[0] - px, m[1] - pz); px = m[0]; pz = m[1]; }
+  return d;
+}
+const distTo = (id) => { const p = G.player; return roadTo(id, G.region, p.pos.x, p.pos.z); };
+/* the regions that hold a point to go to, the one you are in first, and each one's points, the nearest first */
+export function travelRegions(from) {
+  const by = {}; for (const id of Object.keys(POINTS)) { const q = POINTS[id]; if (id === from || !q.travel || !(S.c.found && S.c.found[id])) continue; const d = distTo(id); if (Number.isFinite(d)) (by[q.region] || (by[q.region] = [])).push({ id, d }); }
+  return Object.keys(by).sort((a, b) => (b === G.region) - (a === G.region) || Object.keys(REGIONS).indexOf(a) - Object.keys(REGIONS).indexOf(b)).map((region) => ({ region, name: regionName(region), points: by[region].sort((a, b) => a.d - b.d) }));
+}
+export const travelPoints = (from) => travelRegions(from).flatMap((r) => r.points.map((q) => q.id));
 export const travelHours = (m) => Math.max(RESTING.least, m / 1000 * RESTING.perKm);
-const distTo = (id) => { const p = G.player, q = pointAt(id); return Math.hypot(q.x - p.pos.x, q.z - p.pos.z); };
 
 // ---- the list
 G.restOptions = G.restOptions || [];
@@ -114,11 +142,17 @@ function rows() {
     return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
   }
   if (st.page === 'travel') {
-    const R = travelPoints(pl.id).map((id) => { const q = POINTS[id], d = distTo(id), poor = q.cost && S.c.gold < q.cost;
-      return { id: 'to:' + id, label: q.name, note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }; });
-    R.push({ id: 'back', label: 'Back', act: () => page('main') });
-    R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });
-    return { title: 'Travel', sub: R.length > 2 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
+    /* each region's name over its own points (`head`: a line that is not a row); the two ways out stay under the list
+       however long it is (`pin`), and the list scrolls between (ui/restmenu.js) */
+    const R = [];
+    for (const g of travelRegions(pl.id)) {
+      R.push({ id: 'in:' + g.region, head: true, label: g.name });
+      for (const { id, d } of g.points) { const q = POINTS[id], poor = q.cost && S.c.gold < q.cost; R.push({ id: 'to:' + id, label: q.name.replace(/^The /, ''), note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }); }
+    }
+    const none = !R.length;
+    R.push({ id: 'back', label: 'Back', pin: true, act: () => page('main') });
+    R.push({ id: 'leave', label: 'Leave', pin: true, act: () => Rest.leave() });
+    return { title: 'Travel', sub: none ? 'You have found no other wayshrine or inn.' : 'To a wayshrine or an inn you have found.', rows: R };
   }
   const r = rested(), left = r ? r.until - clockHours() : 0;
   return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
@@ -232,7 +266,9 @@ function travelTo(id) {
     const p = G.player; if (!st.on || p.dead) { fadeTo(0, 0.6); return; }
     st.on = false; if (p.mode === 'rest') p.mode = 'move'; p.restK = 0;
     G.sky.hour = (G.sky.hour + hrs) % 24;   /* the day turns by itself when the hour passes midnight (Play.update) */
-    const w = WAKE[id]; if (G.zone !== q.zone) showZone(q.zone); p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false;
+    const w = WAKE[id], abroad = regionOf(q.zone) !== G.region;
+    if (G.zone !== q.zone) showZone(q.zone); if (abroad) { G.hud.lastPlace = ''; G.emit('banner', regionName(q.region), ''); }   /* another region: loaded behind the dark, and named as a crossing on foot names it (`travel`, game/play.js) */
+    p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false;
     begin(id, { arrive: true, settled: true }); G.emit('travelled', id);
     fadeTo(0, 0.9);
   });
@@ -256,6 +292,10 @@ export const Rest = {
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
   /* where one who last rested at `id` wakes if that is not on the open ground: beside the bed, on its floor (game/play.js, `respawn`; Session 3497) */
   wake(id) { const q = POINTS[id], c = chamberOf(id); if (!c) return null; const b = bedOf(id); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
+  /* for a region's map (ui/panels.js, ui/hud.js; Session 3518): its wayshrines and beds that are found, [{ id, kind, name, x, z }], and nothing of one that is not; and whether a place on it is a wayshrine's or a bed's, found or not (its id) */
+  marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id])) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
+  pointAt(region, x, z) { for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region) continue; const at = whereOf(id); if (at && Math.hypot(at.x - x, at.z - z) < 4) return id; } return null; },
+  regions: () => travelRegions(st.id), roadTo,
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
   /* a page of the leaf by its name: 'main', 'time', 'travel' */
