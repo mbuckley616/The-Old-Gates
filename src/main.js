@@ -11,7 +11,7 @@ import { Post } from './render/post.js';
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
 import { CaveDark } from './world/cavedark.js';   /* the eyes of what stands in a dark cave (Session 3488) */
-import { Life } from './render/life.js';
+import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
@@ -43,6 +43,7 @@ import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
+import { Horses } from './actors/horse.js';   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
@@ -87,7 +88,7 @@ async function boot() {
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
   G.weather = new Weather(scene); G.weather.post = G.post;
-  G.life = new Life(scene);
+  G.life = new Lives(scene);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
   G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
@@ -104,8 +105,8 @@ async function boot() {
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
   G.on('glass', () => Opening.start());
-  /* another region has been loaded (world/regions.js): what the hares have cropped is the vale's, and is written into its land again */
-  G.on('region', (id) => { if (id === 'vale') G.life.graze(); });
+  /* another region has been loaded (world/regions.js): its life is made if it has none yet, and what its hares have cropped is written into its land again */
+  G.on('region', (id) => G.life.use(id));
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
     if (!isOpen(G.zone)) return 'step_stone';
@@ -195,7 +196,7 @@ async function boot() {
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, G.zone === 'vale' && !!roomAt(camera.position.x, camera.position.z));
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
-    G.life.update(dt, camera, G.started ? p : null, G.zone === 'vale' && !G.opening, G.sky.night || 0, G.fx);
+    G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
@@ -203,6 +204,7 @@ async function boot() {
     if (G.zone === 'deepwood') Garrison.update(run ? dt : 0, G.sky.hour, p);   /* Thorngate's four at their posts, by the hour (world/thorngate.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */
+    Horses.update(run ? dt : 0, run ? p : null, camera);   /* the horses, where they are kept (actors/horse.js; Session 3485) */
     Circle.update(dt, G.t, run ? p : null, G.sky.night || 0);   /* the Standing Stones: the middle stone's gift, the night's cold light and quiet, the day's shafts (world/circle.js; Session 3483) */
     Nests.update(dt, run ? p : null);   /* the nests' strands, which hold the feet (world/nests.js; Session 3449) */
     if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */

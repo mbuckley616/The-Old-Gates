@@ -31,6 +31,7 @@ import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
+import { WOOD_AT } from '../world/woodlife.js';   /* the Deepwood's wildlife (Session 3493), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
@@ -60,6 +61,7 @@ import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
+import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -325,6 +327,11 @@ export const JUMPS = {
   /* the other two (Session 3416): south-east of the wallow, and south of the den, whose mouth faces south */
   'wood-wallow': { name: 'A boars’ wallow in the Deepwood', what: 'The farmland of the Deepwood on a clear morning, by the brook below the scarp falls. Twenty-five metres ahead three boars root in a mud-hole: dark pans of mud with water standing in them, rushes round it, a fallen trunk. They have not seen you. A boar puts its head down and runs straight: go to the side.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.wallow.x + 18, CAMPS.wallow.z + 17.5, CAMPS.wallow.x, CAMPS.wallow.z), setup() { blooded(); } },
+  /* a horse (Session 3485; actors/horse.js, world/paddock.js): three in a paddock, and the nine coats in a row */
+  horse: { name: 'Horses in a paddock', what: 'The farmland in the south of the second area, a clear morning, at the open gate of a rail-fenced paddock. Three horses live in it: a chestnut at the grass, a dapple grey that walks the fence, and a bay that comes over to look at you. Walk in among them. They cannot be ridden, hit or talked to yet; draw a weapon beside one and it shies a step. Every so often one trots or canters across.', hour: 8.1, zone: 'deepwood',
+    at: facing(PADDOCK.x + PADDOCK.gate, PADDOCK.z + PADDOCK.hz + 5, PADDOCK.x - 4, PADDOCK.z - 2), setup() { blooded(); } },
+  'horse-row': { name: 'Nine horses, nine coats', what: 'Beside the same paddock, a clear morning: nine saddled horses stand in a row at a tying rail, one of each coat. From the left: bay, chestnut, black, dapple grey, dun, piebald, roan, a white-faced bay and a dark brown. Each has its own white on the face and legs. Walk along them. They stand here only on this link.', hour: 8.1, zone: 'deepwood',
+    at: facing(PADDOCK.x + PADDOCK.row + 10.5, PADDOCK.z + 1, PADDOCK.x + PADDOCK.row, PADDOCK.z), setup() { blooded(); setFlag('horse-row'); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */
@@ -361,6 +368,12 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Deepwood's wildlife (Session 3493; world/woodlife.js): the south bank of An Dearg in the open wood on the first
+     morning, the deer and the heron ahead; and under great trees in the north-east as the light goes */
+  'wood-life': { name: 'The Deepwood, alive', what: 'The open wood on the south bank of the river in the second area, a clear morning. Deer graze among the trees forty metres ahead and to the left: walk at them and they lift their heads, watch, and run. A heron stands in the shallows below; pigeons feed on the ground behind you and a squirrel sits at the foot of a tree near by. Fish hold in the river. None of it can be hunted or harmed, and none of it is in your way.', hour: 8.1, zone: 'deepwood',
+    at: facing(WOOD_AT.day.x, WOOD_AT.day.z, WOOD_AT.day.to[0], WOOD_AT.day.to[1]), setup() { blooded(); } },
+  'wood-life-dusk': { name: 'The deep wood at dusk', what: 'Under the great trees in the far north-east of the second area, as the light goes. Stand a moment: fireflies come out in the dark between the trunks, pale moths blunder about, and within ten seconds an owl crosses in front of you without a sound. Ravens are overhead until dark. When the quilled hunter of the night wood is near, all of it stops: the lights go out and the crickets fall silent before you could see it.', hour: 18.1, zone: 'deepwood',
+    at: facing(WOOD_AT.dusk.x, WOOD_AT.dusk.z, WOOD_AT.dusk.to[0], WOOD_AT.dusk.to[1]), setup() { blooded(); } },
   /* the Standing Stones (world/circle.js; Session 3483): at the ring's edge on its north-west, the middle stone ahead,
      late on the first morning, which is clear, with the sun before you; your magicka spent, so that the middle stone's
      gift is seen. And the same an hour before midnight */

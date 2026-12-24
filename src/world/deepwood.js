@@ -17,6 +17,7 @@ import { buildRocks, woodClear } from './updraft.js';
 import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as lookoutPaint, FOES as LOOKOUT_FOES } from './lookout.js';
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
+import { paddock } from './paddock.js';   /* a paddock and its horses in the southern farmland (Session 3485), on a line of its own */
 import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
@@ -28,6 +29,7 @@ import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING, BRIDGE } fro
 import { mapMark, mapOf } from './mapmarks.js';   /* what the Deepwood's map marks (Session 3492), on a line of its own */
 import { woodMood } from '../game/woodmusic.js';   /* the region's music by where you stand (Session 3494) */
 import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHESTS, FOES as MERE_FOES } from './mere.js';
+import { WOODLIFE } from './woodlife.js';   /* its wildlife (Session 3493), on a line of its own */
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildWayshrines } from './wayshrines.js';   /* the Deepwood's wayshrines (Session 3487), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
@@ -502,6 +504,7 @@ export const DEEPWOOD = {
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
+  life: () => WOODLIFE,   /* what lives in it: the table render/life.js reads (world/woodlife.js; Session 3493) */
   music: (x, z) => woodMood(along(SCARP, x) - z, along(WOOD, x) - z),   /* which of its three pieces plays here, south to north (game/woodmusic.js; Session 3494) */
   tier: (x, z) => (along(WOOD, x) - z > 0 ? 3 : 2), names: [[PLACES.droichead.x, PLACES.droichead.z, 40, 'An Dearg'], [MERE.rock.x, MERE.rock.z + 25, 80, MERE.name]],
   /* where the wood is old and close, 0 to 1: the map inks it darker, with taller trees (ui/mapink.js; Session 3492) */
@@ -565,6 +568,7 @@ export const DEEPWOOD = {
   // the scarp's face is wooded, steep as it is
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
+paddock(DEEPWOOD);   /* a rail fence, a trough and three horses, south-east of Hearthwick (world/paddock.js; Session 3485) */
 /* The Deepwood's map (world/mapmarks.js; Session 3492): the names of what stands here now, the canon's as the drawing
    Michael approved has them (docs/regions/deepwood-road.md). A place built later marks itself, in its own module */
 Object.assign(mapOf('deepwood'), { sub: 'The farmland, the scarp and the wood beyond An Dearg', abroad: 'on the Deepwood road' });
