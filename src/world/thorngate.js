@@ -24,6 +24,7 @@
    yard, the warden at the guardroom's door; by night one is on the platform, the warden at his fire, and two are abed
    (unseen). Every size is a first guess, and nothing here is named on the screen but the place. */
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 import { Mesher, SURF } from './kit.js';
 import { smooth, lerp, fbm, rng, spline, distToPath, dampAngle } from '../core/util.js';
 import { giantAt } from './greatwood.js';
@@ -42,6 +43,7 @@ export const THORN = {
   road: [-167.4, -408.5, 0], yard: [-173.6, -436.2, 0],
   platform: [-155.6, -443.6],
 };
+mapMark('deepwood', THORN.name, THORN.x, THORN.z, 'post', { side: 'w', at: 'at Thorngate', near: 60 });   /* on the Deepwood's map (world/mapmarks.js; Session 3492) */
 const T = THORN, L = T.level;
 /* the faint path to the lair: from the road north of the gate, west */
 const PATH = [[-170.2, -458], [-182, -463.5], [-198, -466], [-216, -470.5], [-236, -474], [-254, -480], [-270, -484.5]];

@@ -197,6 +197,7 @@ const fresh = (make = {}) => {
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
+      been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
       spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
@@ -243,6 +244,8 @@ export function poison(secs) { const was = S.c.poison || 0, v = Math.min(VENOM.m
 /* the seconds of it run off as they pass (the one tick that changes it, by name) */
 export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.c.poison = Math.max(0, was - dt); if (S.c.poison <= 0) G.emit('cured'); }
 export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
+/* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
+export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
    old road's milestone, the first stone that teaches) */
