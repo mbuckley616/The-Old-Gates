@@ -116,11 +116,15 @@ try {
     /* a helm and greaves put on before the save is written (backlog 1.12): what is worn on head and legs is in the save */
     for (const id of ['kettle_hat', 'leather_greaves']) { St.give(id, 1, true); St.equip(id); }
     /* the rest (Session 3459; game/rest.js): a wayshrine rested at is found and lit; travel from it to an inn found puts you in its bed, for its price, later by the road's length; and the save is written with you abed */
-    St.earn(10, true); const p = G.player, ch = G.built.chamber; p.hp = 30; p.flasks = 0; G.rest.begin('crypt'); G.run(30, 1 / 30);
+    St.earn(10, true); const p = G.player, ch = G.built.chamber;
+    /* a wayshrine of the world's (Session 3487; world/wayshrines.js): the old windmill's is dark until rested at, and then lit */
+    const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { dark: !lamp('mill').visible }; G.rest.begin('shrine:mill'); G.run(30, 1 / 30);
+    way.seated = G.rest.on && G.rest.id === 'shrine:mill' && p.restKind === 'sit' && Math.hypot(p.pos.x + 119, p.pos.z - 295) < 2; way.lit = lamp('mill').visible && !lamp('falls').visible; G.rest.stop(); G.run(10, 1 / 30);
+    p.hp = 30; p.flasks = 0; G.rest.begin('crypt'); G.run(30, 1 / 30);
     const rest = { seated: G.rest.on && p.mode === 'rest' && p.restKind === 'sit', whole: p.hp === p.hpMax && p.flasks === p.flaskMax, lit: G.built.restLights.crypt.visible, nowhere: !G.rest.travelTo('inn') };
     St.foundRest('inn'); const h0 = G.sky.hour, g0 = G.S.c.gold; rest.went = G.rest.travelTo('inn'); G.run(60, 1 / 30);
     rest.abed = G.rest.on && G.rest.id === 'inn' && p.restKind === 'lie' && Math.hypot(p.pos.x - ch.bed.x, p.pos.z - ch.bed.z) < 1.3; rest.clock = +(G.sky.hour - h0).toFixed(2); rest.paid = g0 - G.S.c.gold; rest.well = (G.S.c.rested || {}).k;
-    return { sheet, bow, wand, rest, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
+    return { sheet, bow, wand, rest, way, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
   const again = await page.evaluate((who) => {
@@ -128,11 +132,14 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const p = G.player, ch = G.built.chamber, c = G.S.c;
     const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 /* (a save keeps no height: one saved upstairs is taken up on the floor below, as before this) */ };
-    return { started: G.started, rest, ...new Function('return (' + who + ')()')() };
+    const lamp = (id) => G.scene.getObjectByName('rest:shrine:' + id), way = { found: !!c.found['shrine:mill'], lit: lamp('mill').visible, dark: !lamp('falls').visible && !lamp('hamlet').visible };   /* (Session 3487) */
+    return { started: G.started, rest, way, ...new Function('return (' + who + ')()')() };
   }, String(who));
+  t.check('a wayshrine of the vale’s is dark until rested at, and the one found is found and lit after a reload, the others still dark',
+    made.way.dark && made.way.seated && made.way.lit && again.way.found && again.way.lit && again.way.dark, JSON.stringify({ made: made.way, again: again.way }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
     made.rest.seated && made.rest.whole && made.rest.lit && made.rest.nowhere && made.rest.went && made.rest.abed && made.rest.clock > 0.3 && made.rest.clock < 0.5 && made.rest.paid === 5 && made.rest.well === 'bed'
-    && again.rest.found === 'crypt,inn' && again.rest.lit && again.rest.well === 'bed' && again.rest.wakes === 'inn' && again.rest.afoot, JSON.stringify({ made: made.rest, again: again.rest }));
+    && again.rest.found === 'crypt,inn,shrine:mill' && again.rest.lit && again.rest.well === 'bed' && again.rest.wakes === 'inn' && again.rest.afoot, JSON.stringify({ made: made.rest, again: again.rest }));
   t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made, a helm and greaves put on still worn and still counted; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; a wand is the fourth thing on the sheet and lays the Old Wand on you; the words that take the mouse name what was laid on you',
     made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.woke && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
     && made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
@@ -170,7 +177,7 @@ try {
     /* an edge that is no way: the wind off it holds a walker short of it (Session 3335) */
     G.go(600, 934, Math.PI); G.hold('forward', true); G.run(300, 1 / 30); G.hold('forward', false); out.edge = [p.pos.z > 960, p.pos.z < 990, !!p.blow].join();
     G.go(700, 393, 1); G.run(30, 1 / 30);
-    out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.length > 0 && G.foes.every((f) => f.zone === 'deepwood' || f.zone === 'gate2' /* the lesser gate, the Deepwood's own room (Session 3437) */), G.builtOf.deepwood.group.visible, G.chests.filter((c) => c.zone === 'deepwood' && c.group.visible).length, eval(LAND) !== out.vale].join();
+    out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.length > 0 && G.foes.every((f) => f.zone === 'deepwood' || f.zone === 'gate2' /* the lesser gate, the Deepwood's own room (Session 3437) */), G.builtOf.deepwood.group.visible, G.chests.filter((c) => c.zone === 'deepwood' && c.group.visible).length === G.builtOf.deepwood.chests.filter((d) => !d.zone).length /* every chest the region itself built, and no other: the count keeps itself when a place adds one (Session 3483) */, eval(LAND) !== out.vale].join();
     out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem('og2.save.w')).zone; out.errs = G.errs.length;
     return out;
   }, LAND);
@@ -178,14 +185,14 @@ try {
   const home = await page.evaluate((LAND) => {
     G.manual = true; G.testing = true; G.noDraw = true; const p = G.player, out = {};
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
-    out.cont = [G.started, G.region, G.zone, Math.round(p.pos.x), Math.round(p.pos.z), p.grounded, G.built.group.visible, G.foes.length + ':' + G.chests.filter((c) => c.zone === 'deepwood').length].join();
+    out.cont = [G.started, G.region, G.zone, Math.round(p.pos.x), Math.round(p.pos.z), p.grounded, G.built.group.visible, G.foes.length + ':' + (G.chests.filter((c) => c.zone === 'deepwood').length === G.builtOf.deepwood.chests.filter((d) => !d.zone).length)].join();
     p.hp = 1; p.onDie(null, 0, 0); G.run(100, 1 / 30); document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30);
     out.woke = [p.dead, G.region, G.zone, G.built.group.visible, p.grounded, G.builtOf.deepwood.group.visible, G.foes.length > 10 && !G.foes.some((f) => f.zone === 'deepwood')].join(); out.vale = eval(LAND); out.errs = G.errs.length;
     return out;
   }, LAND);
   t.check('the way between two regions is walked, out by the pass and back, and the ground is as high on the far side of it as on the near; the second region has its own enemies and chest and none of the vale’s; a place of its own is named and its enemies are of its own tier; at an edge with no way out the wind holds a walker short of it; a save made there is taken up there with them; one who dies there wakes in the vale; and the vale loaded again is the land it was, to the bit',
-    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,10,true' /* the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
-    && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:10' /* the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
+    away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,true,true' /* its chests are all there, however many it has built (Session 3483: it was a count, ten, that every new chest broke); the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && away.named === 'An Dearg,222' /* the three outlaws by the broad water (Session 3386); the two stand-in wolves on the road are gone (Session 3402) */ + '33' /* the two who keep the hunters' lookout, in the close wood (Session 3403) */ + '3' /* the cave troll in its lair (Session 3436) */ + '3'.repeat(9) /* the nine under the Greenmeadow, in the lesser gate (Session 3437) */ + '3'.repeat(12) + '2'.repeat(18) + '333' /* and its twelve packs: four in the close wood, seven on the upland and the farmland, the road's band in the wood (Session 3394) */ + '333' + '222222' + '3'.repeat(21) + '2'.repeat(54) /* and thirty-five more: the den, the outlaws' rock and the wallow, eight in the close wood, twenty-four on the upland, by water and on the farmland (Session 3402) */ + '3'.repeat(8) /* the eight spiders at their four nests (Session 3449) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
+    && home.cont === 'true,deepwood,deepwood,700,393,true,false,140:true' /* (its chests all there, not a count of them: Session 3483) the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken

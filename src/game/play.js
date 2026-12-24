@@ -22,6 +22,7 @@ import { Tutor } from './tutor.js';
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
+import { galeHeard } from '../world/gatewind.js';   /* the wind in the Old Gate's hall (Session 3490) */
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest, chestKind } from './loot.js';
@@ -312,7 +313,7 @@ export function respawn() {
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
-    showZone(room || (under ? 'crypt' : 'vale')); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    showZone(room || (under ? 'crypt' : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale')); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });
@@ -587,7 +588,7 @@ export const Play = {
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ rain, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null) });
+      else G.sound.ambience({ rain, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ });
     }
   },
   HALL,

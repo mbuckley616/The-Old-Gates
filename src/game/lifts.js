@@ -16,6 +16,7 @@ import { smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
 import { buildDraft, lightDraft } from '../fx/updraft.js';
 import { FOOT, COLUMNS } from '../world/updraft.js';
+import { GATE_LIFTS } from '../world/gatewind.js';   /* the Old Gate's hall: columns in a room, each with its `base` given (Session 3490) */
 
 export const LIFT = { rise: 8, core: 0.8, fade: 15, see: 320, near: 110, motes: 10, hear: 4 };
 export const LIFTS = [
@@ -23,6 +24,8 @@ export const LIFTS = [
      3360, which stood on the farmland 45 m out from the fall's gorge, moved to the scarp's foot there and cut to the
      height the route wants. 18 m: his "potentially a smaller radius" of 22 Dec 2026, from 24 (Session 3365) */
   FOOT,
+  /* the three in the Old Gate's hall (world/gatewind.js; Session 3490). A room's column is `room`: its foot is its own `base`, and what is seen of it is its room's to draw */
+  ...GATE_LIFTS,
   /* and the columns that were given places with it: the one over the spur's top, and the vale's, in the shallows off
      its south shore. A column with a `floor` begins there where the ground under it is lower */
   ...COLUMNS,
@@ -37,10 +40,23 @@ export function liftAt(zone, x, y, z) {
     if (l.zone !== zone) continue;
     const d = Math.hypot(x - l.x, z - l.z); if (d >= l.r) continue;
     const base = foot(l); if (base === undefined || y < base - 2 || y > base + l.tall) continue;
-    const v = LIFT.rise * (1 - smooth(l.r * LIFT.core, l.r, d)) * (1 - smooth(base + l.tall - LIFT.fade, base + l.tall, y));
+    const v = (l.rise || LIFT.rise) * (1 - smooth(l.r * (l.core || LIFT.core), l.r, d)) * (1 - smooth(base + l.tall - LIFT.fade, base + l.tall, y));
     if (v > best) best = v;
   }
   return best;
+}
+
+/* A column with `hold` draws what it lifts toward its middle (Session 3490; the Old Gate's, world/gatewind.js): `hold`
+   metres a second a second at its edge and nothing near its middle. A glide turns no tighter than 9 m and a hall has
+   no room for a column twice that wide, so a turn held anywhere in one of these is brought round its middle; flown
+   straight, a glider still leaves it. Only a glider that is being lifted is asked (actors/player.js) */
+export function liftHold(zone, pos, vel, dt) {
+  for (const l of LIFTS) {
+    if (!l.hold || l.zone !== zone) continue;
+    const dx = pos.x - l.x, dz = pos.z - l.z, d = Math.hypot(dx, dz); if (d >= l.r || d < 0.01) continue;
+    const base = foot(l); if (base === undefined || pos.y < base - 2 || pos.y > base + l.tall) continue;
+    const a = l.hold * smooth(l.r * 0.2, l.r * 0.75, d) * dt / d; vel.x -= dx * a; vel.z -= dz * a; return;
+  }
 }
 
 /* how much of a column is heard from a place, 0 to 1 (his note of 22 Dec 2026: "There is no sound effect here"; the bed
@@ -72,13 +88,13 @@ export const Lifts = {
       const l = LIFTS[n], far = Math.hypot(cp.x - l.x, cp.z - l.z), on = l.zone === G.zone && far <= LIFT.see && foot(l) !== undefined;
       if (on && far < near && !l.air) { near = far; ring.set(l.x, l.z, l.r, 1); }   /* no ring in the grass under one that begins in the air */
       let m = drafts[l.id];
-      if (on && !m && !G.noDraw && G.scene) { m = drafts[l.id] = buildDraft(l, n); G.scene.add(m); }
+      if (on && !m && !l.room && !G.noDraw && G.scene) { m = drafts[l.id] = buildDraft(l, n); G.scene.add(m); }
       if (m) { m.visible = on; if (on && !G.noDraw) lightDraft(m, G.renderer); }
     }
     if (!fx || G.noDraw || dt <= 0) return;
     acc = Math.min(acc + dt, 0.1); let ticks = 0; while (acc > 1 / 30) { acc -= 1 / 30; ticks++; }
     for (const l of LIFTS) {
-      if (l.zone !== G.zone) continue;
+      if (l.zone !== G.zone || l.room) continue;
       /* specks are under a pixel from further off than this, and the particles are shared with everything else in the air */
       const far = Math.hypot(cp.x - l.x, cp.z - l.z); if (far > LIFT.near) continue;
       const base = foot(l); if (base === undefined) continue;
