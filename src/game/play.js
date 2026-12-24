@@ -27,6 +27,7 @@ import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { warMood } from './war.js';
+import { fillFlask } from './brew.js';   /* what a rest fills the flask with (Session 3458), on a line of its own */
 import { clamp, damp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -58,6 +59,8 @@ export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(
 export const after = (sec, fn) => timers.push({ t: sec, fn });
 /* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
 G.enemyNear = () => fighting(32);
+/* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
+G.restNear = () => { const p = G.player; return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -290,13 +293,14 @@ export function rest(where) {
     const h = G.sky.hour, add = where === 'inn' ? ((31 - h) % 24 || 24) : 6;
     if (h + add >= 24) S.w.day++;
     G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
-    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; S.w.restAt = where;
+    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boost = null; if (!G.rest) fillFlask(); /* once game/rest.js is in (`G.rest`), the flask's row of `G.restOptions` fills it as each rest begins (game/brew.js), and this call goes */ S.w.restAt = where;
     cure();   /* a rest ends poison (game/state.js; Session 3449) */
     spawnFoes(); syncProps(); say('bell');
     G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));
     /* a level that practice has earned is taken here, at any rest, until there are beds to take it at (backlog 3.2) */
     takeLevel(); Save.write();
-    fadeTo(0, 1.4, () => { G.control = true; busy = false; });
+    /* and its points are placed on the level's leaf, which comes up by itself as you rise (ui/levelup.js; Session 3457) */
+    fadeTo(0, 1.4, () => { G.control = true; busy = false; if (S.c.points > 0 && G.levelUp) G.levelUp.open(where); });
   });
 }
 export function respawn() {

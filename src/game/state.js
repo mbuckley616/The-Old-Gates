@@ -2,6 +2,7 @@
 // The character's part and the world's part are kept apart (S.c and S.w), so a friend could one day bring theirs to your world.
 import { G, say } from './ctx.js';
 import { handOf } from './moves.js';
+import { PER_LEVEL, ORDER, blank, placed, attrK, gives, spendOf } from './attrs.js';
 
 export const ITEMS = {
   rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
@@ -52,9 +53,14 @@ export const ITEMS = {
   /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
      `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
   draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
-  tonic: { name: 'Stamina Tonic', type: 'potion', stam: 100, value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
+  /* It is no longer drunk (Session 3458; his word of 23 Dec 2026, game/brew.js): it goes into the flask at a rest, for
+     the two stamina effects, as the draught was made to pour back into it. `into` is the words its page says so with */
+  tonic: { name: 'Stamina Tonic', type: 'potion', into: 'the flask, at a rest: the stamina effects (Modify potions)', value: 14, desc: 'Bitter. For a minute, nothing is heavy.' },
   bread: { name: 'Barley Loaf', type: 'food', heal: 14, value: 3, desc: 'Yesterday’s, by the feel.' },
   apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
+  /* the one new ingredient (Session 3458): for the flask's two magic effects. Its name and its line are plain drafts.
+     Sold by Mira until a places session plants it */
+  bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magic effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
@@ -174,7 +180,10 @@ const fresh = (make = {}) => {
   const maj = Array.isArray(m) && m.length === 5 && new Set(m).size === 5 && m.every((k) => SKILLS[k]) ? [...m] : [...MAJORS], min = ids.filter((k) => !maj.includes(k));
   return {
     c: {
-      name: 'Wanderer', level: 1, marks: 0, pending: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+      name: 'Wanderer', level: 1, marks: 0, bonus: { hp: 0, stam: 0, mp: 0 },
+      /* a level is points placed in five attributes (game/attrs.js; Session 3457): what has been placed, and how many are
+         owed and not yet placed. `bonus` is what was given some other way (a sigil's choice, a jump-in's setup) */
+      attrs: blank(), points: 0,
       majors: maj, minors: min, laid,
       /* what you told the voice you wanted, on the glass (game/opening.js; docs/story/the-opening.md): one of WANTS' ids,
          or '' for one who was never asked. Kept so that he can say it back; nothing reads it yet */
@@ -183,7 +192,7 @@ const fresh = (make = {}) => {
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
-      spell: null, hp: 100, flasks: 3, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: 'plain', brewed: 'plain' /* what the flask is set to, and what its drinks hold now (game/brew.js; Session 3458) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -328,6 +337,7 @@ export function useItem(id) {
     if (it.pours) { p.flasks = Math.min(p.flaskMax, p.flasks + it.pours); G.emit('note', 'One drink poured back into the flask.', 'gain'); }
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
+    if (!it.pours && !it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */
     take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
@@ -350,12 +360,14 @@ export function setLook(key, id) {
 export function recalc(look) {
   const p = G.player, c = S.c; if (!p) return;
   const w = ITEMS[c.equip.weapon], sh = ITEMS[c.equip.shield], on = wearing(), ch = ITEMS[c.equip.charm];
-  const hp0 = p.hpMax;
-  p.hpMax = 100 + c.bonus.hp + (ch && ch.hp || 0);
-  p.stamMax = 100 + c.bonus.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
-  p.mpMax = 40 + c.bonus.mp + (perk('arcana', 75) ? 20 : 0);
+  const hp0 = p.hpMax, at = gives(c.attrs);
+  p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
+  p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
+  p.mpMax = 40 + c.bonus.mp + at.mp + (perk('arcana', 75) ? 20 : 0);
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
-  p.power = (w ? dmgOf(c.equip.weapon) : FIST) * harmK(skill(weaponSkill()));
+  /* the skill raised by use decides most of a blow; the attribute that feeds what is in the hand is the smaller part,
+     and this is the one place it is applied (game/attrs.js) */
+  p.power = (w ? dmgOf(c.equip.weapon) : FIST) * harmK(skill(weaponSkill())) * attrK(c.attrs, w);
   /* a warm thing in the hand: how much of its harm is the word's, and how warm it is, 0 to 1 (for whoever draws it) */
   p.wordPart = w ? wordPart(c.equip.weapon) : 0; p.warmth = w ? warmth(c.equip.weapon) : 0;
   p.postK = (w && w.post || 1);
@@ -368,7 +380,7 @@ export function recalc(look) {
   p.blockRate = shield ? shield.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
   p.guardCost = (shield ? shield.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
-  p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1) * (1 + HEAVY * on.filter((it) => it.heavy).length);
+  p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1) * (1 + HEAVY * at.heavyK * on.filter((it) => it.heavy).length);
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
   p.regenK = perk('athletics', 75) ? 1.2 : 1;
@@ -391,7 +403,7 @@ export function recalc(look) {
 // marks toward the level, and the word when they have earned it
 export function mark(n = 1) {
   const was = levelDue(); S.c.marks += n;
-  if (!was && levelDue()) { G.emit('banner', 'You have grown', 'Rest, and the level is yours.'); say('levelup'); }
+  if (!was && levelDue()) { G.emit('banner', 'You have grown', 'Rest at a shrine, a bed or a camp fire to take the level.'); say('levelup'); }
 }
 export function gain(k, amt) {
   const s = S.c.skills[k]; if (!s || s[0] >= 100) return;
@@ -405,17 +417,31 @@ export function gain(k, amt) {
   }
   G.emit('skills');
 }
-// a level that has been earned is taken at a rest (game/play.js), and each one owes a choice of what grows
+// a level that has been earned is taken at a rest (game/play.js), and each one owes points to place (game/attrs.js)
 export function takeLevel() {
   let n = 0;
-  while (levelDue()) { S.c.marks -= levelCost(S.c.level); S.c.level++; S.c.pending++; n++; }
-  if (n) { G.emit('banner', 'Level ' + S.c.level, 'Open your character sheet (K) to choose what grows.'); say('levelup'); G.emit('skills'); }
+  while (levelDue()) { S.c.marks -= levelCost(S.c.level); S.c.level++; S.c.points += PER_LEVEL; n++; }
+  if (n) { G.emit('banner', 'Level ' + S.c.level, S.c.points + ' points to place in what you are.'); say('levelup'); G.emit('skills'); }
   return n;
 }
-export function levelChoice(which) {
-  if (S.c.pending <= 0) return;
-  S.c.pending--; S.c.bonus[which] += which === 'mp' ? 8 : 10; recalc();
-  const p = G.player; p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; say('heal'); G.emit('skills');
+/* Points owed are placed: `spend` is how many go into each of the five ({ vig: 1, might: 1 }). All of it or none: more
+   than is owed, or nothing at all, changes nothing and answers false. What is placed stays placed (no way to take a
+   point back is built). Each bar keeps what it held and gains what its top gained */
+export function placePoints(spend) {
+  const s = spendOf(spend), n = placed(s), c = S.c; if (!n || n > (c.points | 0)) return false;
+  const p = G.player, was = p ? [p.stamMax, p.mpMax] : null;
+  for (const k of ORDER) c.attrs[k] = (c.attrs[k] | 0) + s[k];
+  c.points -= n; recalc();
+  if (p) { p.stam = Math.min(p.stamMax, p.stam + Math.max(0, p.stamMax - was[0])); p.mp = Math.min(p.mpMax, p.mp + Math.max(0, p.mpMax - was[1])); }
+  say('heal'); G.emit('skills'); return true;
+}
+/* what the body would be with these points placed as well, without placing them: the screen's "now, and after"
+   (ui/levelup.js). The numbers recalc gives, read off a character changed for the length of this call */
+export function foresee(spend) {
+  const p = G.player, c = S.c, s = spendOf(spend), keep = c.attrs, hp = p.hp, read = () => ({ hp: p.hpMax, stam: p.stamMax, mp: p.mpMax, power: p.power, roll: p.rollCost });
+  const now = read(); c.attrs = { ...keep }; for (const k of ORDER) c.attrs[k] = (keep[k] | 0) + s[k];
+  recalc(); const then = read(); c.attrs = keep; recalc(); p.hp = hp;
+  return { now, then };
 }
 
 // ---- the journal: dated, in the hand of whoever is keeping it

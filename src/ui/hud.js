@@ -4,6 +4,7 @@
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
+import { held as flaskHolds } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
@@ -45,7 +46,7 @@ export const HUD = {
     const v = el('div', 'vitals', h);
     this.bars = {};
     for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), mend = k === 'hp' ? el('i', 'mend', b) : null, fill = el('i', 'fill', b); this.bars[k] = { b, ghost, mend, fill, g: 1 }; }
-    this.flasks = el('div', 'flasks', v); this.arrows = el('div', 'arrows', v);
+    this.flasks = el('div', 'flasks', v); this.boost = el('div', 'boost', v); this.arrows = el('div', 'arrows', v);
     /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
        on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
     this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
@@ -174,6 +175,10 @@ export const HUD = {
       if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */
+    /* what a changed drink left running, with its seconds; and the flask's measures in the colour of what they hold
+       (game/brew.js; Session 3458) */
+    { const b = p.boost, s = b ? b.tag + ' · ' + Math.ceil(b.left) + 's' : ''; txt(this.boost, s); const c = 'boost' + (b ? ' on ' + b.what : ''); if (this._bc !== c) { this._bc = c; this.boost.className = c; }
+      const t = 'flasks' + (flaskHolds().tint ? ' ' + flaskHolds().tint : ''); if (this._ft !== t) { this._ft = t; this.flasks.className = t; } }
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
     const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
@@ -183,7 +188,7 @@ export const HUD = {
     this.dot.classList.toggle('on', !!p.aiming && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
-    txt(this.lvl, S.c.pending > 0 ? 'A level waits in your book (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'You have grown: rest, and the level is yours' : '');
+    txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;
     for (const it of this.cItems) { const x = -angDelta(cy, it.yaw) * K; set(it.e, 'transform', `translateX(${x.toFixed(1)}px)`); set(it.e, 'opacity', Math.abs(x) > W / 2 - 14 ? '0' : '1'); }
