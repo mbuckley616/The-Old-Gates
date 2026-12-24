@@ -6,6 +6,7 @@ import { G } from './ctx.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
+import { setFoot } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
@@ -306,6 +307,8 @@ export const JUMPS = {
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); setBeside('soldier'); } },
   den: { name: 'The wolves’ den', what: 'The Greywood’s pack put down, before the mouth of their den: a cave in a hump of limestone. A passage leads in to a chamber where they slept, and a chest at its back.', hour: 15,
     at: facing(SITES.den.x + 1.5, SITES.den.z - 13, SITES.den.x + 1, SITES.den.z - 30), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; } },
+  'den-torch': { name: 'The wolves’ den by torchlight', what: 'In the mouth of the wolves’ den at dusk, the pack put down, a lit torch in your off hand. Walk in: the day fails behind you within a few strides and the torch is what you see by, a few metres round you. Put it away (the inventory) and the back of the den is black.', hour: 17.8,
+    at: facing(SITES.den.x + 1.05, SITES.den.z - 21.6, SITES.den.x + 1.8, SITES.den.z - 27), setup() { blooded(); for (const id of ['den:0', 'den:1', 'den:2', 'den:3', 'alpha']) S.w.dead[id] = true; carry('torch'); } },   /* (Session 3488) the caves are dark, and a torch is the reason to carry one */
   hollow: { name: 'The hollow', what: 'A cave in the hillside over the bay, thirty metres ahead: a dark mouth under a brow of rock, bones on the trampled ground before it. A boar and her two young root there, and come at you. The way in climbs, turns right and opens into a chamber where an old boar keeps a chest.', hour: 9,
     at: facing(HOLLOW.x, HOLLOW.z + 30, HOLLOW.x, HOLLOW.z), setup() { blooded(); } },
   boar: { name: 'Boars in the Greywood', what: 'Two boars rooting among the trees between the glade and the den, about twenty metres ahead in open ground. From a way off a boar puts its head down and runs in a straight line, and stands winded after: go to the side. Close in, its tusks hook up and across.', hour: 14,
@@ -699,6 +702,10 @@ export const JUMPS = {
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
+  /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
+  'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
+    say: 'The map opens by itself. Up and down turn between the areas you have been in.',
+    at: [40, -62, Math.PI], setup() { leaper(200); S.c.glide = true; setFoot('deepwood'); }, open() { after(1.6, () => { if (G.jumped === 'wood-map' && !G.Panels.current) G.Panels.open('map'); }); } },
   /* the way between two regions, walked (Session 3332): on the vale's west road, forty metres short of its edge */
   edge: { name: 'The edge of the map', what: 'The Deepwood road’s south edge, where no road leaves. Walk south, or leap and glide at it: a wind off the edge rises against you until you can make no way, and a line says so. Turn back and it drops.', hour: 10.5, zone: 'deepwood',
     say: 'The edge of the map lies south. Walk at it, or leap and glide.',

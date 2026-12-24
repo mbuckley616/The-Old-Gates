@@ -24,6 +24,7 @@
 // the lesser gate is. Everything a body can touch is solid as drawn, and a stone's top is stood on by whoever gets
 // there. A chest stands inside the ring by the fallen stone's stump. Every number is a first guess.
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { greatsNear, trunkAt, footOf } from './trunks.js';
@@ -35,6 +36,7 @@ const TAU = Math.PI * 2;
    [toward the middle, along the ring]). `open`: no great tree stands nearer the middle than this, and `round`: from
    there out to here they stand as thick as the wood allows */
 export const CIRCLE = { x: -520, z: -690, R: 20, n: 13, turn: 0.21, tall: [7, 10], mid: 13.5, fallen: 9, lean: { 2: [-0.11, 0.03], 6: [0.05, -0.1], 11: [0.13, 0.02] }, open: 27, round: 40, name: 'The Standing Stones' };
+mapMark('deepwood', CIRCLE.name, CIRCLE.x, CIRCLE.z, 'stones', { side: 'n', at: 'among the Standing Stones', near: 50 });   /* on the Deepwood's map (world/mapmarks.js; Session 3492) */
 /* THE CANON'S RULE, AND A GUESS: within `r` metres of the middle stone magicka comes back `k` times as fast */
 export const WELL = { r: 3.2, k: 2 };
 /* by night: how much of the open air's sound is held under inside the ring, on coming in and after `stay` seconds

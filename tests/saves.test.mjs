@@ -205,6 +205,24 @@ try {
     away.west === 'deepwood,deepwood,20,7,true,true,true' && away.east === 'vale,vale,-20,1,true,true,true' && away.again === away.west && away.there === 'deepwood,deepwood,true,true,false,true,true,true,true,true' /* its chests are all there, however many it has built (Session 3483: it was a count, ten, that every new chest broke); the west nest's chest (Session 3449); before it, one more chest since the crag's (Session 3395), and the troll's hoard (Session 3436) */ && /^An Dearg,[23]+$/.test(away.named) && away.named.length - 9 >= away.rows && away.foes >= away.rows /* its enemies are all of its own tiers, 2 and 3, and there are at least the rows of its own table and its packs besides: not the string of every one of them, which every new enemy broke (Session 3483) */ && away.edge === 'true,true,true' && away.wrote && away.row === 'deepwood' && away.errs === 0
     && home.cont === 'true,deepwood,deepwood,700,393,true,false,true:true' /* (its chests all there, not a count of them: Session 3483) the eight spiders and their chest (Session 3449); before them, the troll and its hoard (Session 3436), and nine more bodies: the lesser gate's (Session 3437) */ && home.woke === 'false,vale,vale,true,true,false,true' && home.vale === away.vale && home.errs === 0, JSON.stringify({ away, home }));
 
+  /* the map is of the region you are in, and its page turns to the others you have set foot in (Session 3492). Back in
+     the vale after the walk above: the book holds the Deepwood's sheet too; turning to it draws it from the Deepwood's
+     land while the vale is the one loaded, and the vale's land is the same to the bit afterwards; no arrow stands on a
+     sheet you are not on; and where you have been is the character's, in the save */
+  const maps = await page.evaluate(async (LAND) => {
+    const o = { before: eval(LAND), been: G.S.c.been.join() }, q = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
+    /* (a sheet is inked as its region is left, so both are held by now: throw them away, as a save taken up after a reload finds them) */
+    (await import('/src/ui/mapink.js')).forget();
+    G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
+    key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
+    o.after = eval(LAND); key('ArrowDown'); o.back = q('.pn-mapsp .pn-h').textContent + ',' + q('.pn-you').hidden;
+    G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem('og2.save.c')).been.join(); o.errs = G.errs.length;
+    return o;
+  }, LAND);
+  t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
+    maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,1' && maps.turned === 'The Deepwood Road,true,2,vale' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
+
   /* Redmouth's rope (Session 3486; world/redmouth.js): that the rope was taken from the wreck, and what it was given to,
      are the world's: each is done once, the hamlet is drawn as the flag says, and both come back from a save */
   const red = await page.evaluate(async () => {
