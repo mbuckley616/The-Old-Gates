@@ -535,6 +535,7 @@ export const DEEPWOOD = {
     disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
     lookoutPaint(disc);   // the earth about the lookout's great trunks and its fire (Session 3403)
     for (const k in CAMPS) for (const [dx, dz, r] of CAMPS[k].bare) disc(CAMPS[k].x + dx, CAMPS[k].z + dz, r, '#008000', 2);   // the lookout, the wallow and the den, trodden bare (Session 3402)
+    { const d = CAMPS.den; disc(d.x, d.z - 3.4, 6.2, '#600000', 5); disc(d.x + 0.4, d.z - 2.6, 3.6, '#900000', 3); disc(d.x, d.z - 6.4, 2.6, '#a00000', 2); disc(d.x - 0.6, d.z + 2.4, 2.4, '#500000', 3); }   // and the den's is earth, soft-edged, out from the mouth (Session 3522): the bare disc alone was pale stone with a hard edge
     // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
     const B = brookLevels(), up = BLINE.filter((p) => p.d - B.sLip < 0), down = BLINE.filter((p) => p.d - B.sLip > FALL.shelfD);
     for (const line of [up, down]) { stroke(line, BROOK_W.wide * 2 + 5, '#003800', 2); stroke(line, BROOK_W.wide * 2, '#007000', 1); }

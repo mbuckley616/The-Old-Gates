@@ -24,7 +24,7 @@ export const CAMPS = {
   /* `bare`: where the ground is trodden to earth and no grass grows, [east, south, radius] from its middle */
   lookout: { x: 159, z: -146, clear: 9, rock: 1.75, top: 2.0, bare: [[0, 0, 3.2], [1.2, 5.2, 2.6], [5.2, 3.6, 2.4]] },
   wallow: { x: 308, z: 210, clear: 8, bare: [[0, 0, 5.6]] },
-  den: { x: -703, z: -735, clear: 9, bare: [[0, -2.4, 4.4]] },
+  den: { x: -703, z: -735, clear: 9, bare: [] /* its trodden ground is earth, painted beside the others' (world/deepwood.js; Session 3522): it was [[0, -2.4, 4.4]], bare stone */ },
   /* the mound behind the den's bank and the cave under it (world/woodden.js; Session 3522): no tree through either, and the cave's floor bare */
   denback: { x: -706.5, z: -749.5, clear: 11.5, bare: woodBare(-706.5, -749.5) },
   /* the ground before the troll's lair (world/lair.js; Session 3436), which stands west of it: the forecourt, the cave's own floor, and the trampled way east */
@@ -177,7 +177,7 @@ export function buildCamps(M, zone, boulder, fires) {
     boulder(M, R, C.x + 0.1, y0 + 2.95, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth: drawn, and solid only from a head's height up (below), since the way in runs under it (Session 3522)
     zone.box(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 1.95, y0 + 3.85); zone.floor(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 3.85, true);
     solidAsDrawn(zone, T, y0 - 3);
-    M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
+    /* the trodden earth before it is the land's own now, painted in the masks (world/deepwood.js; Session 3522): it was a flat disc laid on the grass, and read as a board */
     for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
     { const x = C.x + 2.2, z = C.z - 2.4, y = heightAt(x, z); for (let k = 0; k < 6; k++) M.ink(0xcfc8b4, SURF.plain, 0.08).box(x + k * 0.11, y + 0.2, z + Math.sin(k) * 0.03, 0.015, 0.2 - Math.abs(k - 2.5) * 0.03, 0.12, 0.4); }   // a rib cage, picked clean
   }

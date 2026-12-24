@@ -73,7 +73,7 @@ function inCave(L, x, z, k = 0.84) {
 }
 /* the ground kept bare and clear of the wood: the cave's floor and the mound over it, [east, south, radius] off a
    place given (world/woodcamps.js gives them to the masks as `CAMPS.denback.bare`, off that row's own middle) */
-export function woodBare(x, z) { const L = woodLine(), o = []; for (let i = 0; i < L.length; i += 4) o.push([+(L[i].x - x).toFixed(2), +(L[i].z - z).toFixed(2), +(L[i].w + 2.2).toFixed(2)]); return o; }
+export function woodBare(x, z) { const L = woodLine(), o = []; for (let i = 4; i < L.length; i += 4) o.push([+(L[i].x - x).toFixed(2), +(L[i].z - z).toFixed(2), +(L[i].w + 2.2).toFixed(2)]); return o; }
 
 /* ---- who is home. The way each walks between its bed and where it hunts: from the bed to the chamber's door, down the
    way in to the mouth, out over the trodden earth and off through the wood */
