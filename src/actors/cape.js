@@ -64,6 +64,11 @@ export class Cape {
        the blade's line is kept under the blade, and eases free beyond that. (His note of 10 Dec on the two-hander: laid
        flat, the blade was half sunk in a cloak that the body holds a hand's breadth off the back) */
     const un = this.under, ux = un ? un.dir[0] : 0, uy = un ? un.dir[1] : 0, ul = Math.hypot(ux, uy) || 1;
+    /* lying on the back (a bed: game/rest.js), the cloak is under the body and lies along it toward the feet, flat on
+       what the body lies on: 0 until the back is two thirds of the way down, 1 flat. Left to hang, it was drawn under
+       the shoulders as they went down, pushed out by the chest the nearest way, which was past the head, and lay up
+       over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
+    const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
          and the water's and the air's slowing is by the time, not by the step */
@@ -98,7 +103,13 @@ export class Cape {
             if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
           }
           const cut = 0.085 * w * sc;
-          this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, 0.2 * sc - cut); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, 0.215 * sc - cut); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, 0.2 * sc - cut);
+          if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
+          if (lie > 0) {
+            /* its place lying: as far down the spine from its own pin as its row is, on the ground */
+            const c = (k % W) * 3, d = Math.floor(k / W) * rv, m = lie * 0.5, gy = this.floor === undefined ? -1e9 : this.floor + 0.03;
+            const tx = pc[c] - _y.x * d, ty = Math.max(gy, pc[c + 1] - _y.y * d - 0.02), tz = pc[c + 2] - _y.z * d;
+            const mx = (tx - p[a]) * m, my = (ty - p[a + 1]) * m, mz = (tz - p[a + 2]) * m; p[a] += mx; p[a + 1] += my; p[a + 2] += mz; q[a] += mx; q[a + 1] += my; q[a + 2] += mz;
+          }
           if (back > 0.02) {
             const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
