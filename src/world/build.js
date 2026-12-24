@@ -4,6 +4,7 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
+import { glowMesher, glowMesh } from './glow.js';   /* the North Door's cuts, in the gate's own light (Session 3514) */
 import { buildHamlet } from './hamlet.js';
 import { buildAqueduct } from './aqueduct.js';
 import { buildFarmstead } from './farmstead.js';
@@ -16,7 +17,7 @@ import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the
 import { buildMill } from './mill.js';   /* the old windmill over the pasture south-west of the village (Session 3440) */
 import { buildWoodcut } from './woodcut.js';   /* the woodcutters' clearing south of the farm (Session 3505), on a line of its own */
 import { buildQuarry } from './quarry.js';   /* the old quarry in the south ridge (Session 3506), on a line of its own */
-import { buildWayshrines } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
+import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
@@ -1017,6 +1018,8 @@ function house(M, h, R) {
     const s = loc(h, cx, d * 0.15); if (!h.shut) out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
   }
   if (!h.room) Z.box(h.x, h.z, w + 0.15, d + 0.15, h.yaw);
+  /* a house you can walk into has a roof to its room: one who came down on its thatch fell through it onto the floor inside, and a great jump indoors went out through it (Session 3520). Its two slopes as they are drawn, for one at their height only */
+  else if (!barn) Z.floor(h.x, h.z, w + 0.5, d + 0.62, h.yaw, (lx, lz) => gy + top - 0.12 + (rise + 0.45) * (1 - Math.min(1, Math.abs(lz) / (d + 0.62))), true);
   // what each kind has about it
   const P = (lx, lz) => loc(h, lx, lz);
   if (h.kind === 'forge') {
@@ -1024,6 +1027,7 @@ function house(M, h, R) {
     for (const sx of [-1, 1]) { M.box(sx * (w - 0.3), 1.25, -d - 3.6, 0.1, 1.25, 0.1); const q = P(sx * (w - 0.3), -d - 3.6); Z.circle(q[0], q[1], 0.15); }
     M.box(0, 2.5, -d - 3.6, w - 0.1, 0.09, 0.09);
     M.ink(0x5a4630, SURF.wood, 0.12).quad([-w, 2.62, -d - 4.1], [w, 2.62, -d - 4.1], [w, 3.3, -d], [-w, 3.3, -d]).quad([w, 2.55, -d - 4.1], [-w, 2.55, -d - 4.1], [-w, 3.22, -d], [w, 3.22, -d], 0.6, 0.6, 0.6, 0.6);
+    { const q = P(0, -d - 2.05); Z.floor(q[0], q[1], w, 2.05, h.yaw, (lx, lz) => gy + 2.62 + 0.68 * (lz + 2.05) / 4.1, true); }   /* the lean-to's boards hold one who lands on them (Session 3520) */
     M.ink(C.stoneD, SURF.stone).box(w - 1.6, 0.5, -d - 1.1, 1.0, 0.5, 0.75).box(w - 1.6, 1.9, -d - 0.5, 0.8, 1.4, 0.3);
     M.ink(0xff7020, SURF.ember, 0).box(w - 1.6, 1.02, -d - 1.1, 0.7, 0.04, 0.5, 0, 1);
     let q = P(w - 1.6, -d - 1.1); Z.box(q[0], q[1], 1.05, 0.8, h.yaw, gy - 1, gy + 1.1); out.fires.push({ x: q[0], y: gy + 1.2, z: q[1], r: 0.7, forge: true });
@@ -1131,6 +1135,7 @@ function oratory(scene) {
   // the ridge runs front to back here: turn the roof a quarter; its underside is left open over the room
   M.at(s.x, gy, s.z, s.yaw + Math.PI / 2).ink(C.stone, SURF.stone).gable(-d, wallH, 0, w, rise, 0, -1).gable(d, wallH, 0, w, rise, 0, 1);
   M.ink(C.slate, SURF.stone, 0.14).roof(0, wallH - 0.05, 0, d + 0.3, w + 0.35, rise + 0.3, 0, 0x3a3c42, 0.18, [iz, ix]);
+  Z.floor(s.x, s.z, d + 0.3, w + 0.35, s.yaw + Math.PI / 2, (lx, lz) => gy + wallH - 0.05 + (rise + 0.3) * (1 - Math.min(1, Math.abs(lz) / (w + 0.35))), true);   /* and its slates hold one who lands on them (Session 3520) */
   M.ink(C.stone, SURF.stone).box(d - 0.2, wallH + rise + 0.8, 0, 0.25, 0.9, 0.7).box(d - 0.2, wallH + rise + 1.9, 0, 0.28, 0.22, 0.85); M.ink(0x8a7a40).drum(d - 0.2, wallH + rise + 0.9, 0, 0.2, 0.12, 0.3, 6, true);
   M.at(s.x, gy, s.z, s.yaw); M.ink(C.stoneD, SURF.stone).box(-0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0.95, (dT + 0.1) / 2 - 0.1, -d - 0.1, 0.2, (dT + 0.1) / 2 + 0.1, 0.16).box(0, dT + 0.23, -d - 0.1, 1.2, 0.22, 0.16);
   M.ink(C.stone, SURF.stone).box(0, F / 2 - 0.2, -d - 0.32, 1.3, F / 2 + 0.2, 0.32).box(0, F / 4 - 0.2, -d - 0.95, 1.4, F / 4 + 0.2, 0.32);
@@ -1343,10 +1348,8 @@ function crypt(scene) {
     Z.circle(x, z, 0.6);
   }
   const sh = SITES.shrine, sy = H(sh.x, sh.z);
-  M.at(sh.x, sy, sh.z, 0.3).ink(0x7c786e, SURF.stone, 0.14).drum(0, -0.3, 0, 0.75, 0.6, 0.9, 8, true).box(0, 1.2, 0, 0.28, 0.62, 0.28).box(0, 2.1, 0, 0.42, 0.06, 0.42).drum(0, 2.15, 0, 0.45, 0, 0.5, 4, false);
-  /* its light is a mesh of its own, and its lamp a row that says whose it is: a wayshrine is dark until it is found (game/rest.js; Session 3459) */
-  { const E = new Mesher(52); E.at(sh.x, sy, sh.z, 0.3).ink(0xffb050, SURF.ember, 0).box(0, 1.95, 0, 0.14, 0.12, 0.14, 0, 1); const em = E.mesh('rest:crypt'); em.castShadow = false; scene.add(em); out.restLights = { crypt: em }; }
-  Z.circle(sh.x, sh.z, 0.8); out.lamps.push({ x: sh.x, y: sy + 1.95, z: sh.z, big: true, rest: 'crypt' });
+  /* raised as every wayshrine is (world/wayshrines.js; Session 3512): the same stone, ring, streamers and light. Its ember and its lamp are still the rest's to show (game/rest.js) */
+  { const rs = raiseShrine(scene, Z, { id: 'crypt', x: sh.x, z: sh.z, to: [-Math.sin(0.3), -Math.cos(0.3)], stone: 0x7c786e, cap: 0x6a665e, lichen: 0.55 }, 'vale', 19, false, sy); out.restLights = { crypt: rs.ember }; out.lamps.push({ x: rs.lamp.x, y: rs.lamp.y, z: rs.lamp.z, big: true, rest: 'crypt' }); }
   out.spots.push({ id: 'shrine', x: sh.x, z: sh.z, r: 2.6, label: 'Rest at the wayshrine', act: 'rest', arg: 'crypt' });
   scene.add(M.mesh('crypt'));
 }
@@ -1464,11 +1467,14 @@ const STONE = [[0x8d8f85, 0x868980], [0x85877d, 0x7f8178], [0x7d7f76, 0x777970],
 const TAU = Math.PI * 2;
 // what the cuts are inked: the script's channel a stone darker than the face, a line gold
 const CUT = { [SURF.etched]: 0x5c5e56, [SURF.gilt]: 0xb38d30 };
+/* since Session 3514 the cuts glow with the gate's own magic, wind's white, and are drawn into the glow's mesh (world/glow.js):
+   the script as signs, a line as a plain thread of light where the gold was */
+const cutInk = (W, surf) => (surf === SURF.gilt ? W.glow(0.45, false, 0.45) : W.glow(0.9, true, 0.1, 0.07));
 /* one strip cut into a ring's face at z, r0 to r1 out from the opening's edge: up each side from y0 to the springing ys,
    then round the pointed arch (each half a circle of radius 2a about the far side's springing point) to the apex. A piece
    is laid only where foot(x), the bottom of the block behind it, lies under it. */
 function carve(M, gx, y0, ys, a, z, r0, r1, surf, foot) {
-  M.ink(CUT[surf], surf, 0);
+  cutInk(M, surf);
   const quad = (A, B, C, D) => { if (Math.min(A[1], B[1], C[1], D[1]) < Math.max(foot(A[0]), foot(B[0]), foot(C[0]), foot(D[0])) + 0.05) return;
     M.quad([gx + A[0], A[1], z], [gx + B[0], B[1], z], [gx + C[0], C[1], z], [gx + D[0], D[1], z]); };
   const N = 28, top = Math.acos(-a / (2 * a + r0));
@@ -1485,7 +1491,7 @@ function carve(M, gx, y0, ys, a, z, r0, r1, surf, foot) {
 }
 
 function gate(scene) {
-  const M = new Mesher(81), gx = SITES.gate.x, gz = -436, gy = 6.2, TOP = 122;
+  const M = new Mesher(81), GW = glowMesher(82), gx = SITES.gate.x, gz = -436, gy = 6.2, TOP = 122;
   M.at(0, 0, 0);
   const as = [], Hs = [];
   for (let i = 0; i < 5; i++) {
@@ -1502,7 +1508,7 @@ function gate(scene) {
        band of script, a second line outside it. The opening's edge is stepped (each block's foot is set at its middle),
        so a piece is laid only where the block behind it stands below it. */
     const foot = (x) => { const kk = Math.max(0, Math.min(n - 1, Math.floor((x + span) / w))), m = Math.abs(-span + (kk + 0.5) * w); return m < a ? gy + sp + Math.sqrt(Math.max(4 * a * a - (m + a) ** 2, 0)) : gy - 4; };
-    for (const [r0, r1, surf] of [[1.15, 1.3, SURF.gilt], [1.7, 3.0, SURF.etched], [3.4, 3.52, SURF.gilt]]) carve(M, gx, gy + 1.5, gy + sp, a, z1 + 0.06, r0, r1, surf, foot);
+    for (const [r0, r1, surf] of [[1.15, 1.3, SURF.gilt], [1.7, 3.0, SURF.etched], [3.4, 3.52, SURF.gilt]]) carve(GW, gx, gy + 1.5, gy + sp, a, z1 + 0.06, r0, r1, surf, foot);
   }
   // the back wall, and the slit that is the door
   const zb = gz - 30, a4 = as[4] + 0.4, n = 14, w = a4 * 2 / n;
@@ -1510,12 +1516,12 @@ function gate(scene) {
   M.ink(0x000000, 0, 0).box(gx, gy + 12, zb - 3.4, 2.1, 12.2, 2.5, 0, 1);
   /* the back wall: script up both sides of the slit between two gilt lines, a ring of script over it (the art's round
      sigil), and a column of script from the ring to the arch */
-  const zf = zb + 0.07, rect = (x0, x1, y0, y1, surf) => M.ink(CUT[surf], surf, 0).quad([gx + x0, y0, zf], [gx + x1, y0, zf], [gx + x1, y1, zf], [gx + x0, y1, zf]);
+  const zf = zb + 0.07, rect = (x0, x1, y0, y1, surf) => cutInk(GW, surf).quad([gx + x0, y0, zf], [gx + x1, y0, zf], [gx + x1, y1, zf], [gx + x0, y1, zf]);
   for (const sx of [-1, 1]) { const e = (u) => sx * u, lo = (p, q) => [Math.min(e(p), e(q)), Math.max(e(p), e(q))];
     rect(...lo(1.5, 1.62), gy + 0.6, gy + 24.4, SURF.gilt); rect(...lo(2.0, 3.3), gy + 0.6, gy + 24.4, SURF.etched); rect(...lo(3.7, 3.82), gy + 0.6, gy + 24.4, SURF.gilt); }
   rect(-1.62, 1.62, gy + 24.4, gy + 24.52, SURF.gilt);
-  const SY = gy + 31, ring = (r0, r1, surf, seg = 40) => { M.ink(CUT[surf], surf, 0); for (let j = 0; j < seg; j++) { const t0 = j / seg * TAU, t1 = (j + 1) / seg * TAU, P = (r, t) => [gx + Math.cos(t) * r, SY + Math.sin(t) * r, zf + 0.01];
-    M.quad(P(r0, t0), P(r1, t0), P(r1, t1), P(r0, t1)); } };
+  const SY = gy + 31, ring = (r0, r1, surf, seg = 40) => { cutInk(GW, surf); for (let j = 0; j < seg; j++) { const t0 = j / seg * TAU, t1 = (j + 1) / seg * TAU, P = (r, t) => [gx + Math.cos(t) * r, SY + Math.sin(t) * r, zf + 0.01];
+    GW.quad(P(r0, t0), P(r1, t0), P(r1, t1), P(r0, t1)); } };
   ring(4.6, 4.75, SURF.gilt); ring(3.35, 4.35, SURF.etched); ring(2.95, 3.08, SURF.gilt); ring(0.8, 2.3, SURF.etched, 32); ring(0.55, 0.66, SURF.gilt, 20); ring(0.1, 0.26, SURF.gilt, 12);
   rect(-0.65, 0.65, SY + 4.9, gy + 43, SURF.etched); rect(-1.0, -0.88, SY + 4.9, gy + 43, SURF.gilt); rect(0.88, 1.0, SY + 4.9, gy + 43, SURF.gilt);
   Z.box(gx, zb - 3, a4 + 1, 3.2, 0);
@@ -1524,7 +1530,7 @@ function gate(scene) {
   Z.floor(gx, gz - 7.25, 12, 23.25, 0, gy + 0.05);
   for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const x = gx + sx * (7 + i * 0.2), z = gz - 4 - i * 9; M.ink(0x6e7067, SURF.carved, 0.1).box(x, gy + 1.6, z, 0.7, 1.7, 0.7).drum(x, gy + 3.3, z, 0.5, 0.75, 0.5, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(x, gy + 3.78, z, 0.66, 0.66, 0.03, 8, true); out.fires.push({ x, y: gy + 4.0, z, r: 1.2, amber: true }); Z.box(x, z, 0.75, 0.75, 0); }
   out.spots.push({ id: 'door', x: gx, z: zb + 2.4, r: 3.4, label: 'Enter the North Door', act: 'enter' });
-  scene.add(M.mesh('gate'));
+  scene.add(M.mesh('gate')); scene.add(glowMesh(GW, 'gate:glow'));
 }
 
 /* The wolves' den (backlog 3.6; Session 3321), after OG-121's limestone caves: a hump of pale rock in the Greywood behind

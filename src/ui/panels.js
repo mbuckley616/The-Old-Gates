@@ -425,6 +425,8 @@ G.on('region', (id) => setFoot(id));
 G.on('leave', (id) => { try { if (document.fonts && document.fonts.check("15px 'IM Fell English SC'") && document.fonts.check("italic 12px 'IM Fell English'")) inkOf(id, EXTRA); } catch (err) { /* it is drawn when it is turned to */ } });
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
+/* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
+const REST_SIGN = { shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
 function mapSpread() {
   const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
   const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
@@ -464,7 +466,7 @@ function mapSpread() {
     clear(turn); turn.hidden = all.length < 2;
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, h('span', 'pn-regkey', Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map')); }
     clear(keyEl);
-    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ...(mapOf(id).marks.some((m) => m.kind === 'shrine') ? [['shrine', 'A wayshrine']] : [])]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'shrine' ? '✝' : ''), h('span', null, text));
+    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in']]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
   const paint = () => {
@@ -514,6 +516,8 @@ function mapSpread() {
       mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + QUESTS[q].name;
       row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
     }
+    /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
+    for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); }
     tick();
     const p = G.player;
     where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';

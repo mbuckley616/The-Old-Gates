@@ -223,6 +223,32 @@ try {
   t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
     maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,1' && maps.turned === 'The Deepwood Road,true,2,vale' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
 
+  /* travel between regions (Session 3518; game/rest.js): from a wayshrine of the vale's to a bed found in the Deepwood,
+     the list under each region's name; the save made on arriving is taken up in the Deepwood, on the bed's own floor;
+     the maps mark what is found and nothing else; and the way back is the same act */
+  await page.evaluate(async () => { const St = await import('/src/game/state.js'); G.noDraw = true; if (G.Panels.current) G.Panels.close(); St.foundRest('hearthwick'); St.foundRest('inn'); St.earn(20, true); G.emit('rest', 'crypt'); });
+  const far = await page.evaluate(() => {
+    G.run(60, 1 / 30); G.rest.turnTo('travel'); const m = G.rest.rows();
+    return { seated: G.rest.on && G.rest.id === 'crypt', heads: m.rows.filter((r) => r.head).map((r) => r.label).join(), wood: m.rows.findIndex((r) => r.id === 'to:hearthwick') > m.rows.findIndex((r) => r.id === 'in:deepwood'), pins: m.rows.filter((r) => r.pin).map((r) => r.id).join(), hour: G.sky.hour + G.S.w.day * 24, went: G.rest.travelTo('hearthwick') };
+  });
+  const there = await page.evaluate(async () => {
+    const B = await import('/src/world/beds.js'); G.run(120, 1 / 30); const p = G.player, w = JSON.parse(localStorage.getItem('og2.save.w')), side = B.bedRoom('hearthwick').side;
+    return { region: G.region, abed: G.rest.on && G.rest.id === 'hearthwick' && p.restKind === 'lie', hours: +(G.sky.hour + G.S.w.day * 24).toFixed(2), row: w.zone, kept: Math.abs(w.y - side.y) < 0.05 && Math.hypot(w.x - side.x, w.z - side.z) < 0.3, side: +side.y.toFixed(2), errs: G.errs.length };
+  });
+  await reload(); await title();
+  await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30); });
+  const taken = await page.evaluate(() => {
+    const p = G.player, ids = (r) => G.rest.marks(r).map((q) => q.id).sort().join();
+    const out = { region: G.region, zone: G.zone, y: +p.pos.y.toFixed(2), grounded: p.grounded, afoot: p.mode === 'move' && G.control, wood: ids('deepwood'), vale: ids('vale'), unfound: !!G.rest.pointAt('deepwood', 462, 214) };
+    G.emit('rest', 'hearthwick'); return out;
+  });
+  await page.evaluate(() => { G.run(120, 1 / 30); window.wentHome = G.rest.on && G.rest.travelTo('crypt'); });
+  const homeAgain = await page.evaluate(() => { G.run(120, 1 / 30); const o = { went: window.wentHome, region: G.region, seated: G.rest.on && G.rest.id === 'crypt' && G.player.restKind === 'sit', row: JSON.parse(localStorage.getItem('og2.save.w')).zone, errs: G.errs.length }; G.rest.leave(); G.run(60, 1 / 30); return o; });
+  t.check('travel is between every rest point found, in whatever region, listed under each region’s name with the two ways out pinned: from the vale’s wayshrine to a bed found in the Deepwood takes hours, not an instant; the save made on arriving is taken up in the Deepwood on the bed’s own floor, standing; each map marks the points found and no other; and the way back seats you in the vale',
+    far.seated && far.heads === 'The Vale,The Deepwood Road' && far.wood && far.pins === 'back,leave' && far.went && there.region === 'deepwood' && there.abed && there.hours - far.hour > 1 && there.hours - far.hour < 4 && there.row === 'deepwood' && there.kept && there.errs === 0
+    && taken.region === 'deepwood' && taken.zone === 'deepwood' && Math.abs(taken.y - there.side) < 0.05 && taken.grounded && taken.afoot && taken.wood === 'hearthwick' && taken.vale === 'crypt,inn' && taken.unfound
+    && homeAgain.went && homeAgain.region === 'vale' && homeAgain.seated && homeAgain.row === 'vale' && homeAgain.errs === 0, JSON.stringify({ far, there, taken, homeAgain }));
+
   /* Redmouth's rope (Session 3486; world/redmouth.js): that the rope was taken from the wreck, and what it was given to,
      are the world's: each is done once, the hamlet is drawn as the flag says, and both come back from a save */
   const red = await page.evaluate(async () => {

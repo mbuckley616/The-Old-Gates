@@ -13,6 +13,17 @@
 .rm-rule{height:4px;margin:.6em 0 .55em;border-top:1px solid rgba(90,65,40,.72);border-bottom:1px solid rgba(90,65,40,.3)}
 .rm-line{font:italic .92em/1.3 var(--fell);color:var(--ink-soft);margin:0 0 .5em}
 .rm-list{display:flex;flex-direction:column;gap:1px}
+/* a long list (the travel leaf with a dozen places; Session 3518) scrolls inside the leaf, which is never taller than the window; its rows are set closer */
+.rm-list.long{max-height:calc(100vh - 15.5em);min-height:5.5em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(90,65,40,.5) transparent;margin-right:-.6em;padding-right:.6em}
+.rm-list.long .rm-row{flex:none;padding:.16em .55em .2em;font-size:1em}
+.rm-list.long .rm-row .rm-label{white-space:normal}
+.rm:has(.rm-list.long){width:min(27em,48vw)}
+.rm-head{flex:none;margin:.5em 0 .12em;padding:0 .1em .1em;font:.78em/1.2 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid rgba(90,65,40,.3)}
+.rm-head:first-child{margin-top:0}
+.rm-pins{display:flex;flex-direction:column;gap:1px}
+.rm-list.long+.rm-pins{flex-direction:row;margin-top:.45em;padding-top:.3em;border-top:1px solid rgba(90,65,40,.3)}
+.rm-list.long+.rm-pins .rm-row{flex:1 1 0;padding:.16em .55em .2em;font-size:1em}
+@media (max-height:520px){.rm-list.long{max-height:calc(100vh - 12.5em)}.rm:has(.rm-list.long) .rm-foot{display:none}.rm:has(.rm-list.long) .rm-leaf{padding:.7em 1.1em .6em}.rm:has(.rm-list.long) .rm-rule{margin:.3em 0}}
 .rm-row{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:.5em;cursor:pointer;padding:.3em .55em .36em;font:1.12em var(--fell);color:var(--ink-soft);border-left:2px solid transparent}
 .rm-row{flex-wrap:wrap}
 .rm-row .rm-label{flex:1 1 auto;white-space:nowrap}
