@@ -267,9 +267,9 @@ fore(SMITHY, -2.7, SMITHY.w + 3.6, SMITHY.d + 4.6, { core: [SMITHY.w, SMITHY.d +
 fore(TRADER, -1.4, TRADER.w + 2.4, TRADER.d + 3.4, { core: [TRADER.w, TRADER.d + 1.4], co: [0, 0], bare: true });
 const MILLPAD = pad({ id: 'millyard', x: 305.4, z: 424, hx: 3.6, hz: 8.5, y: 39.75, cap: 2.0, bank: 3 });   /* the mill's forecourt, on the bank above the wheel */
 pad({ id: 'cross', x: CROSS.x, z: CROSS.z, hx: 4, hz: 4, core: [2, 2], bare: true });
-const QUAY = { y: 34.36, e: pad({ id: 'quay-e', x: 305.35, z: 371.25, hx: 3.15, hz: 4.75, y: 34.36, ease: 2, cap: 2.2, bank: 4 }), w: pad({ id: 'quay-w', x: 292.25, z: 369.5, hx: 3.25, hz: 3, y: 34.36, ease: 2, cap: 2.2, bank: 4 }) };
+const QUAY = { y: 34.36, e: pad({ id: 'quay-e', x: 305.35, z: 371.25, hx: 3.15, hz: 4.75, y: 34.36, ease: 2, cap: 2.2, bank: 9 }), w: pad({ id: 'quay-w', x: 292.25, z: 369.5, hx: 3.25, hz: 3, y: 34.36, ease: 2, cap: 2.2, bank: 9 }) };
 /* the road through the dell: where it fell seven metres in ten it now falls nine in twenty-eight, cut into each bank */
-const DELL = way({ id: 'dell', flat: 5.5, ease: 2, wall: 4.0, cap: 2.4, bank: 5, pts: null, make(raw) {
+const DELL = way({ id: 'dell', flat: 5.5, ease: 2, wall: 4.0, cap: 2.4, bank: 8, pts: null, make(raw) {
   const pts = ROAD.filter((q) => q.x > 258 && q.x < 342 && q.z > 300); let f = 0; for (let i = 1; i < pts.length; i++) if (raw(pts[i].x, pts[i].z) < raw(pts[f].x, pts[f].z)) f = i;
   const sF = pts[f].d, yF = raw(pts[f].x, pts[f].z), east = pts[0].d < sF, at = (d) => { let b = pts[0]; for (const q of pts) if (Math.abs(q.d - d) < Math.abs(b.d - d)) b = q; return b; };
   const RUN_E = 29, RUN_W = 27, LEVEL = 3, qe = at(sF + (east ? -1 : 1) * (LEVEL + RUN_E)), qw = at(sF + (east ? 1 : -1) * (LEVEL + RUN_W)), yE = raw(qe.x, qe.z), yW = raw(qw.x, qw.z);

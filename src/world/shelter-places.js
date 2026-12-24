@@ -69,8 +69,8 @@ Shelter.places('deepwood', () => {
   over(Z, 'wick-inn-hood', 'slate', INN, -1.55, -6.1, 1.15, 0.6, innF + 2.89, { open: true });
   /* the stable: its west side open on posts along its whole length */
   shelter({ id: 'wick-stable', zone: Z, kind: 'slate', x: STABLE.x, z: STABLE.z, yaw: STABLE.yaw, hx: 15, hz: 4.35, top: stF + 2.79, rise: 4.12, open: true });
-  /* the smithy's forge, a lean-to on three posts on the street side of the house; the trader's pent over the counter */
-  over(Z, 'wick-forge', 'slate', SMITHY, 1.6, -5.5, 3.2, 2.1, heightAt(SMITHY.x + 1.6, SMITHY.z - 5.5) + 3.75, { open: true });
+  /* the smithy's forge, a lean-to on four posts on the street side of the house; the trader's pent over the counter */
+  over(Z, 'wick-forge', 'slate', SMITHY, 0.75, -5.5, 4.15, 2.1, heightAt(SMITHY.x + 0.75, SMITHY.z - 5.5) + 3.75, { open: true });   /* on four posts since Session 3509 */
   over(Z, 'wick-pent', 'slate', TRADER, 1.9, -4.175, 1.85, 0.575, heightAt(TRADER.x + 1.9, TRADER.z - 4.2) + 2.9, { open: true });
   /* the market stall's canvas, the well's little roof and the field shelter in the paddock (their places are the
      builder's own numbers) */

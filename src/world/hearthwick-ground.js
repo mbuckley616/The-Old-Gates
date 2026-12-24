@@ -78,30 +78,41 @@ export function face(M, a, b, c, d, want, k0 = 1, k1 = 1) {
   const n = (uy * vz - uz * vy) * want[0] + (uz * vx - ux * vz) * want[1] + (ux * vy - uy * vx) * want[2];
   if (n >= 0) M.quad(a, b, c, d, k0, k0, k1, k1); else M.quad(a, d, c, b, k0, k1, k1, k0);
 }
-/* a block of masonry between two points of a line, from `l0` to `l1` metres to one side of it (`side`, 1 or -1), its
-   foot and its top each given at the two ends: drawn on all its faces, and solid, with a top to stand on */
-export function block(M, zone, ax, az, bx, bz, side, l0, l1, botA, botB, topA, topB, o = {}) {
-  const len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len, nx = -tz * side, nz = tx * side;
-  const A0 = [ax + nx * l0, az + nz * l0], A1 = [ax + nx * l1, az + nz * l1], B0 = [bx + nx * l0, bz + nz * l0], B1 = [bx + nx * l1, bz + nz * l1];
-  const v = (q, y) => [q[0], y, q[1]];
-  M.at(0, 0, 0).ink(o.ink || STONE, o.surf === undefined ? SURF.stone : o.surf, 0.1);
-  face(M, v(A0, botA), v(B0, botB), v(B0, topB), v(A0, topA), [-nx, 0, -nz], 0.8, 1);
-  face(M, v(A1, botA), v(B1, botB), v(B1, topB), v(A1, topA), [nx, 0, nz], 0.8, 1);
-  face(M, v(A0, botA), v(A1, botA), v(A1, topA), v(A0, topA), [-tx, 0, -tz], 0.8, 1);
-  face(M, v(B0, botB), v(B1, botB), v(B1, topB), v(B0, topB), [tx, 0, tz], 0.8, 1);
-  M.ink(o.top || FLAG, o.topSurf === undefined ? SURF.slab : o.topSurf, 0.08);
+/* a block of masonry on four corners of plan: `A0`, `B0` the two ends of its face, `A1`, `B1` the same ends at its
+   back; its foot and its top each given at the two ends. Drawn on all its faces under a coping course that stands a
+   little proud of them, and solid, with a top to stand on */
+const COPE = 0.16, PROUD = 0.07;
+function hull(M, A0, A1, B0, B1, botA, botB, topA, topB, ink, surf, top, topSurf, k0 = 0.8) {
+  const v = (q, y) => [q[0], y, q[1]], mx = (A0[0] + A1[0] + B0[0] + B1[0]) / 4, mz = (A0[1] + A1[1] + B0[1] + B1[1]) / 4;
+  const out = (a, b) => { const x = (a[0] + b[0]) / 2 - mx, z = (a[1] + b[1]) / 2 - mz; return [x, 0, z]; };
+  M.at(0, 0, 0).ink(ink, surf, 0.1);
+  face(M, v(A0, botA), v(B0, botB), v(B0, topB), v(A0, topA), out(A0, B0), k0, 1);
+  face(M, v(A1, botA), v(B1, botB), v(B1, topB), v(A1, topA), out(A1, B1), k0, 1);
+  face(M, v(A0, botA), v(A1, botA), v(A1, topA), v(A0, topA), out(A0, A1), k0, 1);
+  face(M, v(B0, botB), v(B1, botB), v(B1, topB), v(B0, topB), out(B0, B1), k0, 1);
+  M.ink(top, topSurf, 0.08);
   face(M, v(A0, topA), v(B0, topB), v(B1, topB), v(A1, topA), [0, 1, 0]);
+}
+const grown = (pts, by) => { const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, mz = pts.reduce((a, q) => a + q[1], 0) / pts.length; return pts.map((q) => { const d = Math.hypot(q[0] - mx, q[1] - mz) || 1; return [q[0] + (q[0] - mx) / d * by, q[1] + (q[1] - mz) / d * by]; }); };
+export function block(M, zone, A0, A1, B0, B1, botA, botB, topA, topB, o = {}) {
+  const cope = o.cope === false ? 0 : COPE;
+  hull(M, A0, A1, B0, B1, botA, botB, topA - cope, topB - cope, o.ink || STONE, o.surf === undefined ? SURF.stone : o.surf, FLAG, SURF.slab);
+  if (cope) { const [a0, a1, b1, b0] = grown([A0, A1, B1, B0], PROUD * 1.4); hull(M, a0, a1, b0, b1, topA - cope, topB - cope, topA, topB, STONE_D, SURF.stone, o.top || FLAG, o.topSurf === undefined ? SURF.slab : o.topSurf, 0.92);
+    M.ink(STONE_D, SURF.stone, 0.06); const v = (q, y) => [q[0], y, q[1]]; face(M, v(a0, topA - cope), v(b0, topB - cope), v(b1, topB - cope), v(a1, topA - cope), [0, -1, 0], 0.7, 0.7); }
   if (!zone || o.ghost) return;
-  const cx = (ax + bx) / 2 + nx * (l0 + l1) / 2, cz = (az + bz) / 2 + nz * (l0 + l1) / 2, yaw = Math.atan2(-tz, tx), hx = len / 2, hz = Math.abs(l1 - l0) / 2;
+  const ax = (A0[0] + A1[0]) / 2, az = (A0[1] + A1[1]) / 2, bx = (B0[0] + B1[0]) / 2, bz = (B0[1] + B1[1]) / 2, len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
+  const cx = (ax + bx) / 2, cz = (az + bz) / 2, yaw = Math.atan2(-tz, tx), hx = len / 2, hz = (Math.hypot(A1[0] - A0[0], A1[1] - A0[1]) + Math.hypot(B1[0] - B0[0], B1[1] - B0[1])) / 4;
   zone.box(cx, cz, hx, hz, yaw, Math.min(botA, botB) - 0.5, Math.min(topA, topB) - 0.04);
   zone.floor(cx, cz, hx, hz, yaw, topA === topB ? topA : (lx) => topA + (topB - topA) * (lx + hx) / (2 * hx));
 }
-/* a parapet on the edge of one: a low wall with a coping */
-function parapet(M, zone, ax, az, bx, bz, side, l0, topA, topB, tall = 0.95) {
-  block(M, null, ax, az, bx, bz, side, l0, l0 + 0.42, topA - 0.05, topB - 0.05, topA + tall, topB + tall, { top: STONE_D, topSurf: SURF.stone });
-  const len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len, nx = -tz * side, nz = tx * side;
-  zone.box((ax + bx) / 2 + nx * (l0 + 0.21), (az + bz) / 2 + nz * (l0 + 0.21), len / 2, 0.21, Math.atan2(-tz, tx), Math.min(topA, topB) - 0.1, Math.max(topA, topB) + tall);
+/* a parapet: a low wall with a coping, on corners of its own */
+function parapet(M, zone, A0, A1, B0, B1, topA, topB, tall = 0.95) {
+  block(M, null, A0, A1, B0, B1, topA - 0.2, topB - 0.2, topA + tall, topB + tall, { top: STONE_D, topSurf: SURF.stone });
+  const ax = (A0[0] + A1[0]) / 2, az = (A0[1] + A1[1]) / 2, bx = (B0[0] + B1[0]) / 2, bz = (B0[1] + B1[1]) / 2, len = Math.hypot(bx - ax, bz - az) || 1;
+  zone.box((ax + bx) / 2, (az + bz) / 2, len / 2, 0.21, Math.atan2(-(bz - az) / len, (bx - ax) / len), Math.min(topA, topB) - 0.1, Math.max(topA, topB) + tall);
 }
+/* a wall that holds a bank has a level top, in courses: it steps, and never slants */
+const course = (y) => Math.ceil((y + 0.1) / 0.45) * 0.45;
 const inPad = (x, z, but, grow = 0.3) => PADS.some((p) => p !== but && padOut(p, x, z) < grow);
 const onWay = (x, z, but) => WAYS.some((w) => w !== but && w.pts && wayAt(w, x, z).d < (w.wall || w.flat) - 0.2);
 const KEEP = [];   /* places a wall is left open at: [x, z, r] */
@@ -115,21 +126,27 @@ export function keepStreet(fn) { street = fn; }
    the fall is more than a stride. Higher: a wall under the way's own edge, flagged level with it. */
 function planWay(hf, w, o = {}) {
   const step = o.step || 2.4, l0 = w.wall, l1 = w.flat + w.ease + 0.4, P = w.pts, made = [];
+  /* a normal at each point of the line, shared by the stretches either side of it: the wall turns with the way and
+     leaves no wedge open at a bend */
+  const seg = P.slice(0, -1).map((a, i) => { const b = P[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]; });
+  const N = P.map((_, i) => { const a = seg[Math.max(0, i - 1)], b = seg[Math.min(seg.length - 1, i)], x = a[0] + b[0], z = a[1] + b[1], d = Math.hypot(x, z) || 1; return [x / d, z / d]; });
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i], b = P[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
     for (let k = 0; k < n; k++) {
-      const t0 = k / n, t1 = (k + 1) / n, ax = a[0] + (b[0] - a[0]) * t0, az = a[1] + (b[1] - a[1]) * t0, bx = a[0] + (b[0] - a[0]) * t1, bz = a[1] + (b[1] - a[1]) * t1;
-      const ya = a[2] + (b[2] - a[2]) * t0, yb = a[2] + (b[2] - a[2]) * t1, tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+      const at = (t) => { const x = N[i][0] + (N[i + 1][0] - N[i][0]) * t, z = N[i][1] + (N[i + 1][1] - N[i][1]) * t, d = Math.hypot(x, z) || 1; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, x / d, z / d]; };
+      const [ax, az, ya, anx, anz] = at(k / n), [bx, bz, yb, bnx, bnz] = at((k + 1) / n);
       for (const side of [1, -1]) {
-        const nx = -tz * side, nz = tx * side, mx = (ax + bx) / 2 + nx * (l0 + l1) / 2, mz = (az + bz) / 2 + nz * (l0 + l1) / 2;
-        if (inPad(mx, mz, null, 0.6) || onWay(mx, mz, w) || open(mx, mz)) continue;
-        const ga = hf(ax + nx * (l1 + 0.3), az + nz * (l1 + 0.3)), gb = hf(bx + nx * (l1 + 0.3), bz + nz * (l1 + 0.3));
+        const off = (x, z, nx, nz, l) => [x + nx * side * l, z + nz * side * l];
+        const A0 = off(ax, az, anx, anz, l0), A1 = off(ax, az, anx, anz, l1), B0 = off(bx, bz, bnx, bnz, l0), B1 = off(bx, bz, bnx, bnz, l1);
+        const mx = (A0[0] + A1[0] + B0[0] + B1[0]) / 4, mz = (A0[1] + A1[1] + B0[1] + B1[1]) / 4;
+        if (inPad(mx, mz, null, 3.0) || onWay(mx, mz, w) || open(mx, mz)) continue;   /* near a pad, the pad's own walls */
+        const ga = hf(...off(ax, az, anx, anz, l1 + 0.3)), gb = hf(...off(bx, bz, bnx, bnz, l1 + 0.3));
         const up = (ga - ya + gb - yb) / 2;
         if (up > 0.5) {
-          made.push(['b', ax - tx * 0.02, az - tz * 0.02, bx + tx * 0.02, bz + tz * 0.02, side, l0, l1, ya - 0.7, yb - 0.7, ga + 0.12, gb + 0.12]);
-          if (up > 1.1) made.push(['p', ax, az, bx, bz, side, l0, ga + 0.12, gb + 0.12, 0.5]);
+          const top = course(Math.max(ga, gb));
+          made.push(['b', A0, A1, B0, B1, ya - 0.7, yb - 0.7, top, top]);
         } else if (up < -0.45) {
-          made.push(['b', ax - tx * 0.02, az - tz * 0.02, bx + tx * 0.02, bz + tz * 0.02, side, l0, l1, ga - 1.0, gb - 1.0, ya + 0.03, yb + 0.03]);
+          made.push(['b', A0, A1, B0, B1, ga - 1.0, gb - 1.0, ya + 0.03, yb + 0.03, { cope: false }]);
         }
       }
     }
@@ -151,12 +168,14 @@ function planPad(hf, p, o = {}) {
       const mx = mx0 + nx * e / 2, mz = mz0 + nz * e / 2;
       if (inPad(mx, mz, p, 0.4) || onWay(mx, mz, null) || open(mx, mz) || street(mx, mz)) continue;
       const ga = hf(A[0] + nx * (e + 0.7), A[1] + nz * (e + 0.7)), gb = hf(B[0] + nx * (e + 0.7), B[1] + nz * (e + 0.7)), up = (ga + gb) / 2 - p.y;
+      const cor = (la, lb) => [[A[0] - tx * 0.02 + nx * la, A[1] - tz * 0.02 + nz * la], [A[0] - tx * 0.02 + nx * lb, A[1] - tz * 0.02 + nz * lb], [B[0] + tx * 0.02 + nx * la, B[1] + tz * 0.02 + nz * la], [B[0] + tx * 0.02 + nx * lb, B[1] + tz * 0.02 + nz * lb]];
       if (up < -(o.drop || 0.45)) {
-        made.push(['b', A[0] - tx * 0.02, A[1] - tz * 0.02, B[0] + tx * 0.02, B[1] + tz * 0.02, side, -in0, e + 0.35, ga - 1.0, gb - 1.0, p.y + 0.04, p.y + 0.04]);
-        if (up < -(o.rail || 1.5) && !o.noRail) made.push(['p', A[0], A[1], B[0], B[1], side, e - 0.1, p.y + 0.04, p.y + 0.04, 0.8]);
+        made.push(['b', ...cor(-in0, e + 0.35), ga - 1.0, gb - 1.0, p.y + 0.04, p.y + 0.04]);
+        if (up < -1.2) { const g2 = Math.min(hf(A[0] + nx * (e + 1.7), A[1] + nz * (e + 1.7)), hf(B[0] + nx * (e + 1.7), B[1] + nz * (e + 1.7))), t = course(Math.max(ga, gb) + 0.25); if (t < p.y - 0.5) made.push(['b', ...cor(e + 0.3, e + 1.5), g2 - 1.0, g2 - 1.0, t, t]); }   /* a footing course at a tall wall's foot */
+        if (up < -(o.rail || 1.5) && !o.noRail) made.push(['p', ...cor(e - 0.1, e + 0.32), p.y + 0.04, p.y + 0.04, 0.8]);
       } else if (up > (o.rise || 0.6)) {
-        made.push(['b', A[0] - tx * 0.02, A[1] - tz * 0.02, B[0] + tx * 0.02, B[1] + tz * 0.02, side, -0.5, e + 0.35, p.y - 0.7, p.y - 0.7, ga + 0.12, gb + 0.12]);
-        if (up > 1.5) made.push(['p', A[0], A[1], B[0], B[1], side, -0.5, ga + 0.12, gb + 0.12, 0.5]);
+        const top = course(Math.max(ga, gb));
+        made.push(['b', ...cor(-0.5, e + 0.35), p.y - 0.7, p.y - 0.7, top, top]);
       }
     }
   }
@@ -167,11 +186,12 @@ function planPad(hf, p, o = {}) {
 export function steps(M, zone, x, z, yaw, wide, y0, y1, run) {
   const n = Math.max(2, Math.round((y0 - y1) / 0.19)), dx = -Math.sin(yaw), dz = -Math.cos(yaw), tread = run / n, rise = (y0 - y1) / n, hw = wide / 2;
   const ex = x + dx * run, ez = z + dz * run;
+  const px = -dz, pz = dx, pt = (a, l) => [x + dx * a + px * l, z + dz * a + pz * l];
   for (let i = 0; i < n; i++) {
     const a = i * tread, top = y0 - (i + 1) * rise;
-    block(M, null, x + dx * a, z + dz * a, x + dx * (a + tread), z + dz * (a + tread), 1, -hw, hw, y1 - 0.8, y1 - 0.8, top, top, { ink: STONE_D, top: FLAG });
+    block(M, null, pt(a, -hw), pt(a, hw), pt(a + tread, -hw), pt(a + tread, hw), y1 - 0.8, y1 - 0.8, top, top, { ink: STONE_D, top: FLAG, cope: false });
   }
-  for (const s of [-1, 1]) block(M, zone, x, z, ex, ez, s, hw, hw + 0.34, y1 - 0.9, y1 - 0.9, y0 + 0.32, y1 + 0.32, { top: STONE_D, topSurf: SURF.stone });
+  for (const s of [-1, 1]) block(M, zone, pt(0, s * hw), pt(0, s * (hw + 0.34)), pt(run, s * hw), pt(run, s * (hw + 0.34)), y1 - 0.9, y1 - 0.9, y0 + 0.32, y1 + 0.32, { top: STONE_D, topSurf: SURF.stone });
   zone.floor(x + dx * run / 2, z + dz * run / 2, run / 2, hw, Math.atan2(-dz, dx), (lx) => y0 + (y1 - y0) * (lx + run / 2) / run);
 }
 
@@ -186,7 +206,4 @@ export function plan(hf, opts = {}) {
 }
 export function raise(M, zone, list) { for (const [k, ...a] of list) if (k === 'b') block(M, zone, ...a); else parapet(M, zone, ...a); }
 /* the ground under each block, as a four-cornered shape, for the paint: nothing grows up through the flags */
-export function underfoot(list) {
-  return list.filter((r) => r[0] === 'b').map(([, ax, az, bx, bz, side, l0, l1]) => { const len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len, nx = -tz * side, nz = tx * side, a = l0 - 1.4, b = l1 + 1.4;
-    return [[ax - tx * 1.4 + nx * a, az - tz * 1.4 + nz * a], [bx + tx * 1.4 + nx * a, bz + tz * 1.4 + nz * a], [bx + tx * 1.4 + nx * b, bz + tz * 1.4 + nz * b], [ax - tx * 1.4 + nx * b, az - tz * 1.4 + nz * b]]; });
-}
+export function underfoot(list, by = 1.3) { return list.filter((r) => r[0] === 'b').map(([, A0, A1, B0, B1]) => grown([A0, A1, B1, B0], by)); }
