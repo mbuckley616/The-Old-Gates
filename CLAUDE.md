@@ -528,6 +528,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   one kills") was left under a roof too high to kill, and nothing failed (Session 3468). Whoever rebuilds a place
   tries the jump-ins that stand in it; and the limp figure of the dead begins at rest where the body died, so a body
   that dies in the air is handed to the drawing hung on the body until it lands (`deadAir`, `actors/player.js`).
+- The measuring fighter let its guard fall on the frame a blow came due, which is the frame it lands: of 128 blows it
+  took in a vale it guarded one, and for weeks its table was a fighter who rolls or is hit (Session 3471). When a
+  measure says a habit is "3 in ten", count that it happens (`guards`, `parries` in its table) before trusting what it
+  says about a fight.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

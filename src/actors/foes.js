@@ -691,7 +691,7 @@ export class Foe extends Actor {
       const rg = k.ranged; if (rg) { this.seeT -= dt; if (this.seeT <= 0) { this.seeT = 0.25; this.clear = Zones[this.zone].sight(this.pos.x, this.pos.y + 1.45, this.pos.z, tg.pos.x, tg.pos.y + 1.2, tg.pos.z); } }
       /* it cannot come at its mark, and nothing it has reaches: it draws off */
       if (this.balked) this.drawOff(tg);
-      const mv = !via && !this.balked && this.ai === 'fight' && this.cool <= 0 && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
+      const mv = !via && !this.balked && this.ai === 'fight' && this.cool <= 0 && !tg.floored /* one a blow has thrown down is let up first (FELL, actors/player.js) */ && off < 0.55 && this.aiT > 0.3 && (!rg || this.clear) ? this.pickMove(d, tg) : null;
       if (this.ai !== 'fight') { this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt); }
       else if (mv && this.token()) this.begin(mv, tg, d);
       else {

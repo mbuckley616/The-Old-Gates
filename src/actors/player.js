@@ -13,7 +13,7 @@ import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
-import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull, take as takenTake, free as takenFree } from './taken.js';
+import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull, take as takenTake, fling as takenFling } from './taken.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -119,7 +119,7 @@ export class Player extends Actor {
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
     /* at rest (game/rest.js; Session 3459): `mode` is 'rest' while seated or abed; `restK` is how far down into it the body is */
     this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
-    this.down = null; this.dying = null; this.seize = null; this.upT = -9; this.softFall = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
+    this.down = null; this.dying = null; this.seize = null; this.felled = false; this.fellUp = -9; this.upT = -9; this.softFall = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -197,7 +197,7 @@ export class Player extends Actor {
   }
   onLand(sp) {
     /* thrown by an enemy, the landing is the move's own and costs nothing (actors/taken.js) */
-    if (this.down) { this.leaping = false; this.rollAsk = -1; takenLanded(this, sp); return; }
+    if (this.down) { const d = this.down; this.leaping = false; this.rollAsk = -1; takenLanded(this, sp); if (d.felled && d.phase === 'lying' && !(this.wet > 1)) d.lie = FELL.lie; return; }
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
     const soft = this.leaping || this.softFall; this.leaping = false; this.stilled = false; this.softFall = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
@@ -273,14 +273,18 @@ export class Player extends Actor {
     say('roll', this.pos); G.emit('rolled');
   }
   onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
-  /* knocked off your feet (FELL): the state is the one an enemy's grab uses (actors/taken.js), entered where it ends,
-     on the ground. Nothing lands on one who lies there or is getting up, as nothing does in a grab */
+  /* knocked off your feet (FELL): launched back the way the blow went, limp, landing, lying, getting up. The state is
+     the one an enemy's throw uses (actors/taken.js): nothing lands on one who is in it, and coming down costs nothing */
   floor(from, def, kx, kz) {
-    const d = takenTake(this, from, 'pinned', { x: kx * FELL.shove, z: kz * FELL.shove }); if (!d) return false;
-    takenFree(this, from); d.lie = typeof def.fell === 'number' ? def.fell : FELL.lie; this.post = 0;
-    say('body_land', this.pos, 0.8); G.fx?.dust(this.pos, 6); G.emit('felled', this, from, def);
+    const k = typeof def.fell === 'number' ? def.fell : 1, n = Math.hypot(kx, kz) || 1;
+    const d = takenTake(this, from, 'pinned'); if (!d) return false;
+    d.felled = true; this.felled = true; this.post = 0;
+    takenFling(this, from, kx / n * FELL.fling * k, FELL.up * k, kz / n * FELL.fling * k);
+    say('body_slam', this.pos, 0.7); G.emit('felled', this, from, def);
     return true;
   }
+  /* thrown down by a blow and not yet up, or up for less than FELL.beat: whoever fights them begins no blow (actors/foes.js) */
+  get floored() { return this.felled || G.t - this.fellUp < FELL.beat; }
   onStagger(dur) { if (this.down) { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
@@ -293,7 +297,7 @@ export class Player extends Actor {
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -485,6 +489,7 @@ export class Player extends Actor {
       /* taken off your feet: held, thrown, lying, getting up (actors/taken.js). Nothing is read from the keys */
       if (ctl && this.down && this.down.bound && I.pressed('attack')) takenPull(this);   /* but, bound, the presses that work it loose (Session 3449) */
       if (this.down) takenTick(this, dt);
+      if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
       const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
@@ -572,11 +577,16 @@ export class Player extends Actor {
 
 // The camera: an arm behind the shoulder that the land and walls shorten, that leans to a locked foe, and shakes when struck.
 /* Knocked down (Session 3468; Michael's A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down", of the Warden,
-   which fell to one who stood before it and only swung). A blow whose move says `fell` (game/moves.js) and that lands
-   on a player's body, not rolled through, not guarded, not turned, puts them on the ground: `lie` seconds lying (a
-   move may give its own, `fell: 0.8`), then the getting up every taken body has (TAKEN.rise), and the blow in hand is
-   lost. `shove`: metres a second it sends them, the way the blow went. First guesses */
-export const FELL = { lie: 0.2, shove: 5 };
+   which fell to one who stood before it and only swung; and his note on it, 24 Dec: "When i said knock me down, I meant
+   literally send me to the ground, ragdolled. With that massive hammer/maul, any direct hit should launch the player
+   backwards & have them ragdoll, and recover afterwards"; Session 3471). A blow whose move says `fell` (game/moves.js)
+   and that lands on a player's body, not rolled through, not guarded, not turned, throws them: `fling` metres a second
+   back the way the blow went and `up` metres a second up, limp in the air; then `lie` seconds where they land and the
+   getting up every taken body has (TAKEN.rise). The blow in hand is lost. Being thrown costs the whole of the
+   opening a blow leaves (the thrower has recovered before you are up), so whoever fights you begins no new blow while
+   you are down, nor for `beat` seconds after you are up: it walks to you, and the fight goes on from there. A move may scale its throw (`fell: 1.3`); none does yet.
+   First guesses */
+export const FELL = { fling: 7, up: 5.5, lie: 0.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
 export class Cam {

@@ -113,7 +113,12 @@ export function begin(o = {}) {
       if (a !== seen) { if (!a) left = opt.strikes; seen = a; const r = rnd(); how = !a ? '' : r < opt.roll ? 'roll' : r < opt.roll + opt.guard * 0.75 ? 'guard' : r < opt.roll + opt.guard ? 'parry' : 'take'; }
       /* a roll goes across the blow, not away from it: only a blow that reaches a rolling body is slipped. The game lets a
          roll or a guard cut a swing short only once the swing may chain, so a fighter caught in its own swing takes the blow */
-      if (a && due > 0 && d < 5) {
+      /* and a blow that runs at it from far off (the keeper's charge) is seen coming too: thrown clear of the keeper,
+         the fighter stood and took every charge, which no player does (Session 3471) */
+      /* a guard raised for a blow is kept up until the blow is over: it was let fall on the frame the blow came due,
+         which is the frame it lands, and of 128 blows taken in a vale one was guarded (Session 3471) */
+      if (a && due <= 0 && d < 6 && (how === 'guard' || how === 'parry') && a.def.hit && a.t < a.def.hit[1] / (a.rate || 1)) block = true;
+      if (a && due > 0 && (d < 5 || (a.def.minRange && d < a.def.range))) {
         if (how === 'roll' && due < 0.16 && cool <= 0) { side = true; G.hold('left', true); await press('dodge'); cool = 0.5; }
         else if (how === 'guard' && due < 0.5) block = true;
         else if (how === 'parry' && due < 0.12) block = true;
@@ -146,6 +151,7 @@ export function begin(o = {}) {
       if (a !== seen) { if (!a) left = opt.strikes; seen = a; const r = rnd(); how = !a ? '' : r < opt.roll ? 'roll' : r < opt.roll + opt.guard * 0.75 ? 'guard' : r < opt.roll + opt.guard ? 'parry' : 'take'; }
       /* a held shot is let go when it is full, or when a blow is nearly on the one holding it */
       if (drawn > 0) { drawn += 1 / 60; if (drawn > FULL || (a && due > 0 && due < 0.4 && inside)) { G.hold('heavy', false); drawn = 0; } }
+      if (a && due <= 0 && inside && drawn === 0 && (how === 'guard' || how === 'parry') && a.def.hit && a.t < a.def.hit[1] / (a.rate || 1)) block = true;
       if (a && due > 0 && inside && drawn === 0) {
         if (how === 'roll' && due < 0.16 && cool <= 0) { side = true; G.hold('left', true); await press('dodge'); cool = 0.5; }
         else if (how === 'guard' && due < 0.5) block = true;

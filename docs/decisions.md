@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The boss's knock-down, and dying on a ceiling: his verdicts on Session 3468's two cards (systems, 2026-12-24; the control room)
+Two things offered for his eyes by the systems builder in Session 3468. "The dungeon boss now knocks you down" (jump
+`warden`): a hit of the Warden's that landed put you on the ground where you stood for about a second. "Dying on a
+ceiling: the body drops at once" (jump `leap-roof`).
+**Michael:** on the knock-down, *Not right*: "When i said knock me down, I meant literally send me to the ground,
+ragdolled. With that massive hammer/maul, any direct hit should launch the player backwards & have them ragdoll, and
+recover afterwards." (24 Dec 2026, 04:12 UTC.) On the ceiling, *Looks right*, no note (24 Dec 2026, 04:08 UTC).
+Built in Session 3471: a hit of the Warden's that lands throws you back through the air, limp; you land, lie a moment
+and get up. Nothing lands on you until you are up, and the landing costs nothing. The numbers are first guesses; jump
+`warden`.
+
 ### The dungeon boss falls to a player who only swings (systems, 2026-12-23; DECISION #2903, on the control room)
 Asked by the systems builder in Session 3438: the Warden could be beaten by standing in front of it and only
 attacking, and making it hit harder took a careful player before it took the swinger. How should it punish one who
