@@ -37,6 +37,7 @@ export const SPOTS = [
   { jump: 'thorngate', name: 'Thorngate from the road' },   /* the post, its four and the great trees behind its wall (Session 3482) */
   { jump: 'porte-grise', name: 'La Porte Grise from its road' },   /* the Crown's post across the road's north end, its yard, its eight soldiers and the wood behind: 3.05 M triangles at High, under the close wood's own row (Session 3484) */
   { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
+  { jump: 'standing-stones', name: 'The Standing Stones' },   /* the ring from its edge, the great trees close round it (Session 3483) */
   { jump: 'wood-giants', name: 'The Deepwood’s great trees' },   /* among the great trees: the most triangles of any view since they were stood (3.2 M; Session 3426) */
 ];
 // the settings sheet's own words
