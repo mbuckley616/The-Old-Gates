@@ -111,7 +111,7 @@ export function free(o, by) {
 /* the ground has them (Player.onLand): heard and seen, and it costs nothing */
 export function landed(o, sp = 0) {
   const d = o.down; if (!d || d.phase !== 'thrown') return;
-  d.phase = 'lying'; d.t0 = G.t; d.lie = o.wet > 1 ? 0.15 : TAKEN.lie; d.pin.free = true;
+  d.phase = 'lying'; d.t0 = G.t; d.lie = o.wet > 1 ? 0.15 : d.lieFor ?? TAKEN.lie; d.pin.free = true;   /* `d.lieFor`, `d.rise`: a blow that leaves them down longer says so on the state it was given (actors/clearing.js; Session 3491) */
   if (o.wet > 0.6) say('step_water', o.pos, 1); else { say('body_land', o.pos, clamp(0.5 + sp / 20, 0.5, 1)); G.fx?.dust(o.pos, 8); }
   G.cam?.shake(clamp(0.2 + sp / 40, 0.2, 0.5));
   G.emit('downed', o, d.by);
