@@ -13,6 +13,7 @@ import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';  
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
+import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
@@ -364,6 +365,8 @@ const KINDS = {
   chief: { hp: 92, power: 11, posture: 70, armor: 0.16, walk: 1.5, run: 4.1, fight: 2.0, hurry: 4.1, turn: 7, sight: 18, leash: 46, keep: 2.6, gap: [0.8, 1.6], moves: ['f_slash', 'f_back', 'f_chop', 'f_lunge'], gold: [22, 30], loot: [['draught', 1]], idle: 'stand', name: 'The Toll-keeper', shield: true, scale: 1.06 },
   /* the duelist (Session 3401): its row, its blows and its mind are actors/duelist.js. One is made where the jump-in `duelist` sets its flag, and one at each place where the day's roll has a Duelist wait (`duelRows`; Session 3423) */
   duelist: DUELIST,
+  /* the Outlaw Chief of Greywatch (Session 3511): his row, his blows and his mind (`think`) are actors/chief.js */
+  chieftain: CHIEFTAIN,
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
   // no answer up close, which is the way to kill it
   archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw Archer' },
