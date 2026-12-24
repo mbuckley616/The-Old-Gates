@@ -176,8 +176,22 @@ export function startTalk(id, npc, at) {
 }
 
 // ---- the door, and the two grounds either side of it
-export function place(p, x, z, yaw) {
-  p.pos.set(x, Zones[p.zone].groundAt(x, z, 1e9), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
+/* Standing someone at a height they stood at before (a save taken up, a rest woken at; Session 3497). `up`: how far over
+   the kept height the ground is looked for, so a floor a hand higher than it was is still found; `off`: how far from
+   the kept height the floor found may be and still be the one stood on (further, and it has gone or was never one: a
+   save from the air); `r`: the room a body needs. Answers the floor's height there, or null where there is none to
+   stand on at that height or the place is inside something */
+const STAND = { up: 0.3, off: 0.7, r: 0.25 };
+export function floorAt(zone, x, z, y) {
+  const zn = Zones[zone]; if (!zn || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(y)) return null;
+  const g = zn.groundAt(x, z, y + STAND.up); if (!Number.isFinite(g) || Math.abs(g - y) > STAND.off) return null;
+  if (zn.solid !== undefined && zn.ground(x, z) >= zn.solid) return null;
+  return zn.blocked(x, g + 0.9, z, STAND.r) ? null : g;
+}
+/* (`y`, where it is known: the height the feet were at. The body is stood on the floor at that height, not on the
+   highest thing there: an upper room, a bridge's deck, a cave's floor under a hill. `floorAt` says whether there is one) */
+export function place(p, x, z, yaw, y) {
+  p.pos.set(x, Zones[p.zone].groundAt(x, z, y === undefined ? 1e9 : y + STAND.up), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
 /* A zone is a region's outdoors or one of its rooms. Showing one loads its region first if another is loaded
@@ -314,7 +328,11 @@ export function respawn() {
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
-    showZone(room || (under ? 'crypt' : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale')); p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
+    const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
+    showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
+    if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); }
+    Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });
@@ -344,7 +362,11 @@ function apply() {
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
   showZone(p.zone);
-  if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3497);
+     else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
+  Save.stand(null);
+  if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);
+  else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
@@ -547,6 +569,7 @@ export const Play = {
     // dying
     if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
     if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();
+    Save.stand(p);   /* where you last stood on something, for a save made in the air (game/save.js) */
     // saving: soon after something worth keeping, and now and then besides
     if (G.opening) saveT = 0; /* nobody is saved on the glass: the one who stands there is not yet anyone */
     if (saveT > 0) { saveT -= real; if (saveT <= 0) { const ok = Save.write(); if (saveNote) { G.emit('note', ok ? 'Saved' : 'The save could not be written'); saveNote = false; } } }
