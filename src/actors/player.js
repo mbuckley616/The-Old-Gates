@@ -13,7 +13,7 @@ import { waterAt } from '../world/land.js';
 import { liftAt } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
-import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull } from './taken.js';
+import { tick as takenTick, landed as takenLanded, limpOf, riseOf, pull as takenPull, take as takenTake, free as takenFree } from './taken.js';
 
 const V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _c = new V3();
@@ -119,7 +119,7 @@ export class Player extends Actor {
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
     /* at rest (game/rest.js; Session 3459): `mode` is 'rest' while seated or abed; `restK` is how far down into it the body is */
     this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
-    this.down = null; this.dying = null; this.seize = null; this.upT = -9; this.softFall = false; /* taken off your feet by an enemy (actors/taken.js) */
+    this.down = null; this.dying = null; this.seize = null; this.upT = -9; this.softFall = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -272,16 +272,28 @@ export class Player extends Actor {
     if (!this.hop) this.yaw = yaw;
     say('roll', this.pos); G.emit('rolled');
   }
-  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); }
+  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
+  /* knocked off your feet (FELL): the state is the one an enemy's grab uses (actors/taken.js), entered where it ends,
+     on the ground. Nothing lands on one who lies there or is getting up, as nothing does in a grab */
+  floor(from, def, kx, kz) {
+    const d = takenTake(this, from, 'pinned', { x: kx * FELL.shove, z: kz * FELL.shove }); if (!d) return false;
+    takenFree(this, from); d.lie = typeof def.fell === 'number' ? def.fell : FELL.lie; this.post = 0;
+    say('body_land', this.pos, 0.8); G.fx?.dust(this.pos, 6); G.emit('felled', this, from, def);
+    return true;
+  }
+  onStagger(dur) { if (this.down) { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;
     if (!this.dying && from && from !== this && ((d && d.by === from && (d.phase === 'held' || d.phase === 'pinned')) || this.seize === from)) { this.dying = { from, t: G.t }; this.hp = 0; this.target = null; say('death', this.pos); G.emit('playerDying', from); return; }
     const was = this.dying;
+    /* dead in the air (a head on a roof, a blow taken off a jump): the body falls as a body does, and the limp figure
+       falls with it, hung on it until the ground has it (`airPin`, below; Session 3468) */
+    this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -505,8 +517,14 @@ export class Player extends Actor {
 
     const s = this.st, hop = this.mode === 'roll' && this.hop;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y;
-    const rise = riseOf(this); s.limp = this.dead ? null : limpOf(this); s.rise = rise;
-    s.mode = this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
+    /* one who died in the air is drawn as a thrown body is, limp and hung by the hips on where the body is, until it
+       has come down: the limp figure of the dead begins at rest and falls at its own pace, and it hung under the roof
+       for seconds after the body had left it (Michael, 23 Dec 2026: "Body gets stuck in the ceiling, does not ragdoll
+       down until several seconds later") */
+    if (this.deadAir && (!this.dead || this.grounded || this.wet > 0.3 || this.deadT > 8)) this.deadAir = false;
+    const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
+    const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
+    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
@@ -553,6 +571,12 @@ export class Player extends Actor {
 }
 
 // The camera: an arm behind the shoulder that the land and walls shorten, that leans to a locked foe, and shakes when struck.
+/* Knocked down (Session 3468; Michael's A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down", of the Warden,
+   which fell to one who stood before it and only swung). A blow whose move says `fell` (game/moves.js) and that lands
+   on a player's body, not rolled through, not guarded, not turned, puts them on the ground: `lie` seconds lying (a
+   move may give its own, `fell: 0.8`), then the getting up every taken body has (TAKEN.rise), and the blow in hand is
+   lost. `shove`: metres a second it sends them, the way the blow went. First guesses */
+export const FELL = { lie: 0.2, shove: 5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
 export class Cam {

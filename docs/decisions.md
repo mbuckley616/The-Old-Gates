@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The dungeon boss falls to a player who only swings (systems, 2026-12-23; DECISION #2903, on the control room)
+Asked by the systems builder in Session 3438: the Warden could be beaten by standing in front of it and only
+attacking, and making it hit harder took a careful player before it took the swinger. How should it punish one who
+just stands and swings? A, its big hits knock you down (about a second on the ground, the attack lost; rolling players
+untouched); B, it hits harder; C, leave it.
+**Michael:** A, "Its big hits knock you down" (tapped on the control room, 23 Dec 2026, 20:51 UTC; no note).
+Built in Session 3468: each of the Warden's four blows that lands on the body, neither rolled through nor guarded,
+puts you down for about 1.1 seconds, and nothing lands on you while you are down or for 0.6 s after. Its damage is
+unchanged. The numbers are first guesses; jump `warden`.
+
 ### Round three's cards: his verdicts of the night (local, 2026-12-23, night, on the control room)
 Eight cards of the helper sessions 3443 to 3458, each with its jump-in. His verdict on each, as tapped and written:
 - **The troll's cave, dark and solid** (Session 3443, `lair`). **Michael:** not right. "A bit darker. I’m almost
