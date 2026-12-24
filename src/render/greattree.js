@@ -88,5 +88,5 @@ export function makeGreat(r, kit) {
   const far = [{ c: V3(tip.x, (base + top + 7) / 2 + 1, tip.z), r: V3(wide * 0.7, (top + 7 - base) * 0.46, wide * 0.7) }];
   for (let i = 0; i < 3; i++) { const a = a0 + i * TAU / 3 + 0.4, y = base + 3 + r() * 6; far.push({ c: V3(tip.x + Math.cos(a) * wide * 0.55, y, tip.z + Math.sin(a) * wide * 0.55), r: V3(wide * 0.48, 4.6, wide * 0.48) }); }
   const lo = mergeGeos([kit.tube(V3(0, -2, 0), ctr(base + 6), R * 1.45, R * 0.7, 6, hex(bark, 0.8)), ...kit.blobGeo(far, 4, 0.8)]);
-  return { trunk: mergeGeos(parts), leaf, lo, rad: rad(1.5), flare: rad(0.4) * 1.16, tall: top, tex: 'great', great: true };
+  return { trunk: mergeGeos(parts), leaf, lo, rad: rad(1.5), flare: rad(0.4) * 1.16, tall: top, tex: 'great', great: true, ctr, radAt: rad, base /* its middle and its radius at a height, and where its first living limb is: for what climbs it (Session 3449) */ };
 }

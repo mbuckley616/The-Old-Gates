@@ -40,7 +40,7 @@ const GOAT_BONES = [
    end; `horn` is [length of its arc's radius, how far round it goes, its root's thickness, how far it splays] */
 const HORN = 0x4a4238, HORN2 = 0x70665a, HOOF = 0x241e1a;
 export const LOOKS = {
-  billy: { size: 1.2, front: 0x6e5a44, rear: 0x7c684e, belly: 0xa8977a, leg: 0x2e2620, face: 0x2c2520, blaze: 0xb7a688, horn: [0.3, 1.9, 0.027, 0.16], beard: 0.2, crest: 0x2c2520, shag: 1.25, hp: 30 },
+  billy: { size: 1.2, front: 0x6e5a44, rear: 0x7c684e, belly: 0xa8977a, leg: 0x2e2620, face: 0x2c2520, blaze: 0xb7a688, horn: [0.3, 1.9, 0.027, 0.16], beard: 0.2, crest: 0x4e3f30, shag: 1.25, hp: 30 },
   white: { size: 1, front: 0xe6dfce, rear: 0xe2dbc9, belly: 0xd3cab4, leg: 0xcfc6b2, face: 0xcabfae, horn: [0.17, 1.35, 0.017, 0.07], beard: 0.11, udder: true, shag: 1 },
   pied: { size: 0.96, front: 0x2a2521, rear: 0xe4ddcb, belly: 0xd3cab4, leg: 0x26211d, legRear: 0xcfc6b2, face: 0x1c1816, horn: [0.2, 1.5, 0.018, 0.09], beard: 0.12, udder: true, shag: 1.1 },
   kid: { size: 0.58, front: 0xdcd0b8, rear: 0x94714c, belly: 0xd8ccb4, leg: 0x8a6a48, face: 0xcfc2aa, horn: [0.035, 0.7, 0.013, 0.01], beard: 0, shag: 0.7, hp: 8, radius: 0.24 },
@@ -115,22 +115,32 @@ export function buildGoat(o, R) {
   for (let k = 0; k < 4; k++) { const a = (k - 1.5) * 0.5; tuft(B, [Math.sin(a) * 0.012, 0.79, 0.468], [Math.sin(a), 0, Math.cos(a)], [Math.sin(a) * 0.3, 0.85, 0.42], 0.07 * o.shag, 0.018, dk(o.rear), o.rear, ['tail2', 1]); }
   if (o.udder) B.ellipsoid([0, 0.44, 0.235], [0.05, 0.05, 0.062], 0xc9a392, ['hips', 1], { ws: 7, hs: 5 });
   // ---- the coat, laid in locks that run back and hang: thin on the back, long down the flanks, a ruff under the neck
-  const locks = (rings, c, n, th, len, flow, droop, lift = 0.05, wid = 0.024) => coat(B, R, rings, { u: X, v: Y, n: Math.round(n * o.shag), th, len: [len[0] * o.shag, len[1] * o.shag], wid, flow, droop, lift, col: (y, r) => { const b = shade(y < 0.52 ? mix(c, o.belly, 0.55) : c, 0.86 + r() * 0.24); return [shade(b, 0.66), b]; } });
+  const locks = (rings, c, n, th, len, flow, droop, lift = 0.05, wid = 0.024) => coat(B, R, rings, { u: X, v: Y, n: Math.round(n * o.shag), th, len: [len[0] * o.shag, len[1] * o.shag], wid, flow, droop, lift, col: (y, r) => { const b = shade(c, (y < 0.52 ? 1.08 : 0.9) + r() * 0.2)   /* the hem a shade lighter than the coat, never another colour */; return [shade(b, 0.66), b]; } });
   const rear = trunk.slice(1, 5), front = trunk.slice(4, 7);
-  locks(rear, o.rear, 130, [0.2, Math.PI - 0.2], [0.09, 0.15], [0, -0.25, 1], 0.5);                   /* the back */
-  locks(front, o.front, 70, [0.2, Math.PI - 0.2], [0.08, 0.13], [0, -0.25, 1], 0.5);
+  /* the back: the locks start at the spine's ridge and lie over it, down each side and a little back, so the ridge is
+     round and of the coat's own colour (the first drawing laid them all straight back, and a stripe of dark hair
+     lifted over them: a flat plate along the spine, blue under the sky) */
+  for (const sx of [1, -1]) { const th = sx > 0 ? [0.15, Math.PI / 2 + 0.12] : [Math.PI / 2 - 0.12, Math.PI - 0.15];
+    locks(rear, o.rear, 80, th, [0.1, 0.16], [sx * 0.8, -0.5, 0.55], 0.5, 0.04);
+    locks(front, o.front, 44, th, [0.09, 0.14], [sx * 0.8, -0.5, 0.55], 0.5, 0.04); }
+
   for (const th of [[-0.95, 0.3], [Math.PI - 0.3, Math.PI + 0.95]]) {                                 /* the skirt */
     locks(rear, o.rear, 80, th, [0.15, 0.25], [0, -1, 0.35], 0.6, 0.1, 0.026);
     locks(front, o.front, 46, th, [0.13, 0.22], [0, -1, 0.3], 0.6, 0.1, 0.026);
   }
   coat(B, R, neck.slice(0, 3), { u: X, v: NV, n: Math.round(60 * o.shag), th: [Math.PI - 0.5, TAU + 0.5], len: [0.08 * o.shag, 0.15 * o.shag], wid: 0.022, flow: [0, -1, 0.3], lift: 0.12, col: (y, r) => { const b = shade(o.front, 0.86 + r() * 0.24); return [shade(b, 0.66), b]; } });
-  /* a billy's back: a dark stripe of longer hair along the spine, from the withers to the rump */
-  if (o.crest) coat(B, R, trunk.slice(1, 7), { u: X, v: Y, n: 90, th: [Math.PI / 2 - 0.3, Math.PI / 2 + 0.3], len: [0.1, 0.16], wid: 0.024, flow: [0, 0.1, 1], lift: 0.16, col: (y, r) => { const c = shade(o.crest, 0.9 + r() * 0.3); return [shade(c, 0.7), c]; } });
+  /* a billy's back: a narrow stripe a little darker along the ridge, its locks lying over it to each side as the coat's do */
+  if (o.crest) for (const sx of [1, -1]) coat(B, R, trunk.slice(1, 7), { u: X, v: Y, n: 34, th: sx > 0 ? [Math.PI / 2 - 0.2, Math.PI / 2 + 0.03] : [Math.PI / 2 - 0.03, Math.PI / 2 + 0.2], len: [0.08, 0.12], wid: 0.02, flow: [sx * 0.7, -0.3, 0.7], lift: 0.05, droop: 0.4, col: (y, r) => { const c = shade(o.crest, 0.9 + r() * 0.2); return [shade(c, 0.75), c]; } });
   /* the beard, on the jaw, so that it wags when the jaw does; and a forelock between the horns */
   B.xf = (x, y, z) => [x * 1.1, (y - 0.99) * 1.1 + 0.93, (z + 0.52) * 1.1 - 0.5];
   if (o.beard) for (let k = 0; k < 7; k++) { const a = (k % 3 - 1) * 0.5, q = Math.floor(k / 3) * 0.022; tuft(B, [Math.sin(a) * 0.012, 0.926, -0.69 + q], [Math.sin(a) * 0.7, -0.7, k < 3 ? -0.3 : 0.2], [Math.sin(a) * 0.14, -0.96, 0.22 + q * 4], o.beard * (1 - Math.abs(a) * 0.35 - q * 3), 0.015, mix(o.face, o.belly, 0.35), mix(o.face, o.belly, 0.75), J); }
   if (!kid) for (let k = 0; k < 4; k++) tuft(B, [(k - 1.5) * 0.018, 1.052, -0.535], [0, 1, 0], [(k - 1.5) * 0.12, 0.35, -0.93], 0.055, 0.016, dk(o.front), o.front, H);
   B.xf = null;
+  /* a lock's faces that look in at the body are left out. Under the belly the far flank's hem was seen from the near
+     side by those faces, lit as the far side is: turned from the eye, so wholly in the sky's rim, pale scraps on a dark coat */
+  { const drop = new Set(), P = B.pos;
+    for (const [at, v] of B.lit || []) { const a = at * 3, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], wx = P[a + 6] - P[a], wy = P[a + 7] - P[a + 1], wz = P[a + 8] - P[a + 2]; if ((uy * wz - uz * wy) * v[0] + (uz * wx - ux * wz) * v[1] + (ux * wy - uy * wx) * v[2] < 0) drop.add(at); }
+    const ind = []; for (let i = 0; i < B.ind.length; i += 3) if (!drop.has(B.ind[i])) ind.push(B.ind[i], B.ind[i + 1], B.ind[i + 2]); B.ind = ind; }
   const geo = B.geometry(), nor = geo.attributes.normal;
   for (const [at, v] of B.lit || []) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
   const skel = makeSkeleton(GOAT_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
