@@ -44,6 +44,7 @@ import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
+import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -453,6 +454,9 @@ export const JUMPS = {
   /* the woodcutters' clearing (Session 3505; world/woodcut.js): on the track below the landing, the two stacks of logs ahead and the clearing up the slope behind them */
   woodcut: { name: 'The woodcutters’ clearing', what: 'A new place on the slope south of the farm, where the wood begins: a woodcutters’ clearing left for the winter. Two stacks of logs wait at the landing ahead; the tall one is stepped at its near end, and on the planks over its top is the woodcutters’ chest. Up the track in the clearing: a great oak a storm threw, its roots standing up out of the ground, half its crown sawn into rounds; a lean-to of poles and bark with a cold hearth, a chopping block with the axe in it, a grindstone, a sawing trestle and a burnt-out charcoal mound.', hour: 9.5,
     at: facing(WOODCUT.from.x, WOODCUT.from.z, WOODCUT.stack.x, WOODCUT.stack.z), setup() { seasoned(); } },
+  /* the old quarry (Session 3506; world/quarry.js): on the cart track just out of its mouth, looking in */
+  quarry: { name: 'The old quarry', what: 'A new place in the east flank of the south ridge, under its highest crag: a stone quarry worked in benches and left. Ahead, its floor; the shear-legs crane over a block it never lifted, the dressed stone stacked by the mouth, and the haul road up the north side to the first bench. Near the back stands a pillar of rock they worked round, a little lower than the first bench, and the quarrymen’s chest is on top of it. The plank they crossed by lies broken at its foot: a running jump from the bench.', hour: 10,
+    at: facing(...quarryAt(QUARRY.from.u, QUARRY.from.v), ...quarryAt(QUARRY.pillar.u, 0)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,

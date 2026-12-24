@@ -755,6 +755,7 @@ try {
     'mill:bound',
     'nave:gilt',
     'netshed:plain',
+    'quarry:bound',
     'roof:bound',
     'ruin:reliquary',
     'shrine:bound',
