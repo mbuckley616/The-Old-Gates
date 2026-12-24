@@ -34,7 +34,7 @@ export const LAIR = {
 };
 const END = LAIR.mid + LAIR.a, LAST = END - 0.6;
 /* how much of the day is put out deep in it (render/gloom.js); a first guess */
-const DARKEST = 1;   /* (Session 3461) all of it: Michael, 24 Dec 2026, "A bit darker." 0.97 left the far walls a dim blue */
+const DARKEST = 1;   /* (Session 3464) all of it: Michael, 24 Dec 2026, "A bit darker." 0.97 left the far walls a dim blue */
 /* its row for the Deepwood's table (actors/foes.js): one creature, and down for good (the kind is `unique`) */
 export const FOES = [{ id: 'lair:troll', kind: 'troll', x: LAIR.x - LAIR.troll[0], z: LAIR.z + LAIR.troll[1], yaw: -Math.PI / 2 }];
 
@@ -287,7 +287,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   M.at(0, 0, 0, 0);
   broken(-13, 9.5, 0.5, 2.3, 3.6); broken(-21, -8.5, -0.4, 1.7, 4.2); broken(-33, 6.5, 2.5, 2.6, 3.4); broken(-44, -5.5, 1.2, 2.0, 3.8); broken(-6, -11.5, 2.9, 1.5, 3.0);
   /* rock it has thrown about: the big ones either side of the mouth, lesser ones out along the way */
-  for (const [s, v, sz] of [[-2.5, 8.3, 1.7], [-4.2, -9.8, 3.5] /* the door-stone: big enough to shut the mouth, rolled aside (Session 3461) */, [-7, 10.5, 1.1], [-9, -10.8, 1.3], [-17, 5.8, 0.8], [-26, -6.4, 1.0], [-30, 9.5, 1.2], [-39, 4.2, 0.7]]) {
+  for (const [s, v, sz] of [[-2.5, 8.3, 1.7], [-4.2, -9.8, 3.5] /* the door-stone: big enough to shut the mouth, rolled aside (Session 3464) */, [-7, 10.5, 1.1], [-9, -10.8, 1.3], [-17, 5.8, 0.8], [-26, -6.4, 1.0], [-30, 9.5, 1.2], [-39, 4.2, 0.7]]) {
     const [x, , z] = P(s, 0, v), y = H(x, z); boulder(M, R, x, y + sz * (sz > 3 ? 0.5 : 0.15), z, sz); if (sz > 3) { zone.circle(x, z, sz * 1.05, y - 1, y + sz * 1.1); zone.floor(x, z, sz * 0.7, sz * 0.7, 0, y + sz * 1.1, true); } else zone.circle(x, z, sz * 0.8, y - 1, y + sz * 0.8);
   }
   M.at(0, 0, 0, 0);
@@ -299,7 +299,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     M.at(0, 0, 0, 0); zone.circle(x, z, 1.2, y - 1, y + 0.5); }
   { const a = P(-8, 0, -3.5), b = P(-15, 0, 3), c = P(-27, 0, -1.5); ribs(a[0], a[2], 0.9, 1.5); ribs(b[0], b[2], -2.2, 1.2); ribs(c[0], c[2], 0.2, 1.0); }
 
-  // ---- inside. Its fire (Session 3461: one great fire, the cave's only light): a ring of rocks three paces across,
+  // ---- inside. Its fire (Session 3464: one great fire, the cave's only light): a ring of rocks three paces across,
   // whole trunks laid over it, a bed of embers under them. Its light wavers, as a fire's does (`r` is read five times a
   // second by the lights, game/play.js)
   { const [x, , z] = P(C.fire[0], 0, C.fire[1]), y = H(x, z), FR = 2.0;
@@ -313,7 +313,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     /* a spit over it: two forked posts and a haunch on the bar */
     for (const sd of [-1, 1]) { M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, y + 1.15, z + sd * 2.6, 0.09, 1.15, 0.09, 0.3); zone.circle(x, z + sd * 2.6, 0.16, y - 1, y + 2.3); }
     M.ink(0x3a2c1e, SURF.wood, 0.1).log(x, y + 2.25, z, 0.06, 2.75, 6, Math.PI / 2); M.ink(0x5a2f22, SURF.plain, 0.12).log(x, y + 2.22, z, 0.3, 0.7, 7, Math.PI / 2); }
-  // ---- a giant's household by that fire, in plain shapes (Session 3461)
+  // ---- a giant's household by that fire, in plain shapes (Session 3464)
   const BARK = [0x4a3a2a, 0x43352a, 0x52412e], PALE = 0xb89a6a;
   /* a great flat stone for a table, on two stones, across the chamber from the fire: stood on, and walked round */
   { const [x, , z] = P(21.5, 0, 8.2), y = H(x, z), yaw = 0.25;
