@@ -17,6 +17,7 @@ import { buildLookout, bare as lookoutBare, swept as lookoutSwept, paint as look
 import { PACKS as CAMP_PACKS, CAMPS, campClear, buildCamps } from './woodcamps.js';
 import { giantAt, rideBare, GREAT } from './greatwood.js';   /* where the great trees stand (Session 3426), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
+import { hearthwick } from './hearthwick.js';   /* Hearthwick, the town (Session 3480), on a line of its own */
 import { FallsHint } from './fallshint.js';   /* what gives the cave away (Session 3404), on a line of its own */
 import { buildClimb } from './climb.js';
 import { buildBridge, bridgeLand, bridgeClear, offBridge, CROSSING } from './droichead.js';
@@ -482,7 +483,7 @@ const PACKS = [
   { id: 'southfields', kind: 'boar', n: 2, route: [[42, 640], [-21, 676], [-21, 604]] },
   { id: 'eastbank', kind: 'deer', n: 3, route: [[715, -217], [652, -206], [674, -266]] },
   { id: 'farfields', kind: 'deer', n: 3, route: [[-473, 701], [-519, 646], [-448, 633]] },
-  { id: 'lowroad', who: ['bandit', 'archer', 'bandit'], route: [[501, 399], [395, 391]] },
+  { id: 'lowroad', who: ['bandit', 'archer', 'bandit'], route: [[640, 397], [520, 400.5]] },   /* 125 m east of where it was (Session 3480): its west end was at Hearthwick's last cottage */
   { id: 'woodroad', who: ['bandit', 'archer', 'bandit'], route: [[-132, -324], [-164, -399]] },
 ];
 export const DEEPWOOD = {
@@ -551,3 +552,4 @@ export const DEEPWOOD = {
   flora: { great: giants, thin: GREAT.thin, hide: GREAT.hide, hideFar: GREAT.hideFar, bushFar: 450 /* the great trees, and what pays for them (Session 3426) */, scree: (x, z) => Pass.scree(x + ORIGIN[0], z + ORIGIN[1]), swept: lookoutSwept, town: (x, z) => Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z), steep: 1.05 },
 };
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
+hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields and copses (world/hearthwick.js; Session 3480) */

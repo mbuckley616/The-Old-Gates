@@ -19,6 +19,7 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
+import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -609,6 +610,14 @@ export const JUMPS = {
     at: [...roadAt(30.5, 0), ROAD_YAW], setup() { runner(200); S.c.leap = true; } },
   /* the second region, as bare land (backlog 4.1; Session 3331): on its road just inside the pass from the vale, facing
      west down it, with the great jump and the glide to see the land by */
+  /* Hearthwick, the Deepwood's town (Session 3480; backlog 4.3; world/hearthwick.js): from its road by day, and in the
+     inn's yard at dusk. Nobody there has a name or a line yet */
+  hearthwick: { name: 'Hearthwick, from the road', what: 'The second area’s town on a clear morning, from the road at its east end: tiled roofs and timbered upper floors, the inn’s sign ahead on the right with the stable yard beside it, the smithy’s fire on the left, a market cross where the road widens, and the ford beyond. Walk into the inn’s common room and the stable; the other doors are shut. Seven townsfolk go about their day and have nothing to say yet.', hour: 9, zone: 'deepwood',
+    say: 'Walk down the street. The inn is the big house on the right, past the yard.',
+    at: WICK_AT.road, setup() { seasoned(); } },
+  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, empty for now; the well is ahead.', hour: 19, zone: 'deepwood',
+    say: 'The inn’s door is on your left, the stable on your right.',
+    at: WICK_AT.yard, setup() { seasoned(); } },
   /* the lesser gate (Session 3437; backlog 4.6; world/gate2ruin.js and world/gate2.js): its ruin from the path, and three
      places inside it. The three great fights in it are beaten once and stay beaten; each still has a jump-in of its own */
   gate2: { name: 'The lesser gate', what: 'The Greenmeadow, a clearing in the farmland of the second area, on a worn path a clear morning. Ahead, three rings of old stone stand out of a turfed mound one inside the other, the outer one 26 m across with a piece of its top fallen; in the middle a narrow dark door. Walk in and press interact at the door: a small dungeon is under the meadow. Its name is a plain draft.', hour: 9, zone: 'deepwood',
