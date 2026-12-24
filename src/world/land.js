@@ -25,6 +25,7 @@ import { farmPaint } from './farmstead.js';
 import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
 import { millPaint } from './mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { woodcutPaint } from './woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
+import * as Quarry from './quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -184,6 +185,7 @@ function valeRaw(x, z) {
   if (x > -134 && x < -40 && z > -462 && z < -438 && !walking) h = walkCut(h, x, z);
   // the west road's pass out of the vale: a defile between rock walls to a crest at the edge (world/pass.js; Session 3337)
   h = Pass.cut(h, x, z);
+  h = Quarry.cut(h, x, z);   /* the old quarry in the south ridge's east flank (world/quarry.js; Session 3506): its floor, benches and haul road */
   return h;
 }
 
@@ -434,6 +436,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
     stroke([L[0], { x: SITES.den.x + 1, z: SITES.den.z - 12 }, { x: SITES.den.x, z: SITES.den.z - 3 }], 4, '#500000', 2.5); }
   hermitPaint(g, { X, Z, stroke, disc });   /* the hermit's garden behind the crypt hill (world/hermitage.js; Session 3417): no tree through it, its way trodden, no grass through the cell's floor or the beds */
   millPaint(g, { X, Z, stroke, disc });   /* the old windmill over the pasture (world/mill.js; Session 3440): no tree through it, a cart track up to its door */
+  Quarry.quarryPaint(g, { X, Z, stroke, disc });   /* the old quarry in the south ridge (world/quarry.js; Session 3506): its floor bare, its haul road and cart track trodden */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
@@ -462,6 +465,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - smooth(46, 30, Math.hypot(x - 540, z + 130));
   f *= 1 - smooth(75, 50, Math.hypot(x - HAMLET.x, z - HAMLET.z));               // the hamlet at the river's mouth
   f *= 1 - Pass.bare(x, z);                                                       // the pass's floor and walls
+  f *= 1 - Quarry.bare(x, z);                                                     // the old quarry (Session 3506)
   for (const fd of FIELDS) {
     const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
