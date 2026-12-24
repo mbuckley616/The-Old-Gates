@@ -54,8 +54,9 @@ export const POINTS = {
    called once as the world is made, never at a module's head. The row is one of `POINTS`' own, and besides:
    `wake` [x, z, yaw], where one wakes there or arrives by travel (it becomes the point's row of `REST`, game/play.js,
    with the row's zone after it); and `light(lit)`, optional, called whenever what is found may have changed, for the
-   place to show itself lit or dark */
-export function addPoint(id, row) { POINTS[id] = row; if (row.wake) WAKE[id] = [row.wake[0], row.wake[1], row.wake[2], row.zone]; return row; }
+   place to show itself lit or dark. A bed (`kind: 'bed'`) brings `bed()`, its room (`chamberOf`), and has its bedside
+   prompt made for it; `cost` is its price in gold, or nothing */
+export function addPoint(id, row) { POINTS[id] = row; if (row.wake) WAKE[id] = [row.wake[0], row.wake[1], row.wake[2], row.zone]; if (ready) bedSpot(id); return row; }
 /* The view: how far off it stands, how high over the body's middle, its angle, and how far to the side of the screen's
    middle the body is put (0 the middle, 1 the edge). `turns`: where it may stand, as turns from straight before the
    body, tried in this order; the first with `room` metres clear is taken, or else the clearest.
@@ -136,8 +137,18 @@ function seatOf(id, from) {
   return { x, z, y: zone.groundAt(x, z, 1e9), yaw: Math.atan2(-dx * out, -dz * out), kind: 'sit' };
 }
 /* and where one lies in a bed: the hips a body's upper length from its head's end, the feet to its foot */
-function bedOf() {
-  const c = G.built.chamber, dx = c.bed.x - c.head.x, dz = c.bed.z - c.head.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
+/* A BED'S ROOM (Session 3502): { bed, head, side }, each { x, y, z }: the middle of the bed's top, its head's end, and the
+   floor where one who gets out of it stands. The vale inn's is `G.built.chamber`; a bed given by `addPoint` brings its
+   own as the row's `bed()`, so a town's bed needs nothing here */
+const chamberOf = (id) => { const q = POINTS[id]; if (!q || q.kind !== 'bed') return null; return q.bed ? q.bed() : (G.built && G.built.chamber) || null; };
+/* the way into a bed, at its side: its price if it has one (the vale inn's is Nessa's) */
+function bedSpot(id) {
+  const q = POINTS[id], c = chamberOf(id); if (!c || spotOf(id + ':bed')) return;
+  addSpot({ id: id + ':bed', zone: q.zone, x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, label: q.cost ? 'Sleep (' + q.cost + ' gold)' : 'Sleep', act: () => { if (!q.cost || pay(q.cost)) G.emit('rest', id); else { G.emit('note', 'The bed is ' + q.cost + ' gold.'); say('deny'); } } });
+}
+let ready = false;
+function bedOf(id) {
+  const c = chamberOf(id), dx = c.bed.x - c.head.x, dz = c.bed.z - c.head.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
   return { x: c.head.x + ux * 0.96, z: c.head.z + uz * 0.96, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
 }
 function settle(q, at) {
@@ -174,7 +185,7 @@ function begin(id, opts = {}) {
   if (afar(id)) { opts = { ...opts, arrive: true, settled: true }; if (G.zone !== q.zone) showZone(q.zone); if (q.kind !== 'bed') { const w = WAKE[id]; p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false; } }
   st.on = true; st.id = id; st.place = placeOf(id); st.page = 'main'; st.pass = null; st.hidden = false; st.t = 0; st.phase = 'down'; st.up = null;
   G.control = false; G.prompt = null; G.mouseFree = true; Input.release();
-  settle(q, q.kind === 'bed' ? bedOf() : seatOf(id, opts.arrive ? null : p.pos));
+  settle(q, q.kind === 'bed' ? bedOf(id) : seatOf(id, opts.arrive ? null : p.pos));
   if (opts.settled) { p.restK = 1; slide(1); st.phase = 'in'; st.t = 9; }
   frame(opts.settled ? 0.01 : RESTING.ease);
   /* the rest itself, which is not a choice: what it has always done, the point found, and what this kind of rest leaves */
@@ -244,7 +255,7 @@ export const Rest = {
   /* where one who is resting would stand: what a save keeps for them (game/save.js) */
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
   /* where one who last rested at `id` wakes if that is not on the open ground: beside the bed, on its floor (game/play.js, `respawn`; Session 3497) */
-  wake(id) { const q = POINTS[id], c = G.built && G.built.chamber; if (!q || q.kind !== 'bed' || !c) return null; const b = bedOf(); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
+  wake(id) { const q = POINTS[id], c = chamberOf(id); if (!c) return null; const b = bedOf(id); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
   /* a page of the leaf by its name: 'main', 'time', 'travel' */
@@ -252,7 +263,7 @@ export const Rest = {
   init(root) {
     RestMenu.init(root, { back: () => Rest.back() });
     /* the bed you rent has a way into it of its own, at the bed: the price Nessa asks */
-    const c = G.built.chamber; if (c) addSpot({ id: 'inn:bed', zone: 'vale', x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, label: 'Sleep (' + POINTS.inn.cost + ' gold)', act: () => { if (pay(POINTS.inn.cost)) G.emit('rest', 'inn'); else { G.emit('note', 'The bed is ' + POINTS.inn.cost + ' gold.'); say('deny'); } } });
+    for (const id in POINTS) bedSpot(id); ready = true;   /* every bed's, the towns' too (Session 3502) */
     G.on('found', syncLights);
     G.on('panel', (name) => { if (!st.on) return; if (name) RestMenu.hide(); else { Input.release(); draw(); } });
     G.on('hit', (att, tgt) => { if (st.on && tgt === G.player) end(true); });
