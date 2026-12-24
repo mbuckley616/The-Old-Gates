@@ -62,6 +62,28 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* the level and its five attributes (Session 3457), on its jump-in: a rest takes the two levels earned and the leaf
+     comes up by itself with four points, over a game that goes on; nothing is changed until Confirm, which places what
+     was chosen and no more; a blow shuts it with the rest still owed; and an attribute is the smaller part of a blow
+     and locks nothing out (a bow with no Finesse shoots as its skill says) */
+  const lvlDrew = await page.evaluate(() => { const was = G.noDraw; G.jump('levelup'); G.noDraw = true; G.run(60, 1 / 30); G.emit('rest', 'crypt'); return was; });
+  const lvl = await page.evaluate(async (was) => {
+    const St = await import('/src/game/state.js'), A = await import('/src/game/attrs.js'), c = G.S.c, p = G.player, L = G.levelUp, o = {}; G.run(120, 1 / 30);
+    /* (a key goes down and comes up: one left down is a hand on the stick in every check after this) */
+    const k = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
+    o.up = [c.level, c.points, L.shown, G.paused, G.control, G.Panels.current].join(' ');
+    const t0 = G.t, hp0 = p.hpMax, pw0 = p.power; G.run(30, 1 / 30); o.goesOn = G.t > t0 + 0.9;
+    k('ArrowRight'); k('ArrowDown'); k('ArrowDown'); k('ArrowRight'); o.chosen = [L.state.left, c.points, p.hpMax === hp0, document.querySelectorAll('.lv-get').length > 1].join(' ');
+    k('ArrowDown'); k('ArrowDown'); k('ArrowDown'); k('Enter');
+    o.placed = [c.attrs.vig, c.attrs.might, c.points, p.hpMax - hp0, +(p.power / pw0).toFixed(3), L.shown].join(' ');
+    p.hp -= 5; G.run(3, 1 / 30); o.struck = [L.shown, c.points, G.control, !!G.cam.cut].join(' '); G.run(3, 1 / 30); o.free = !G.levelling;
+    St.equip('hunting_bow'); o.bow = Math.abs(p.power - St.ITEMS.hunting_bow.dmg * St.harmK(St.skill('bow'))) < 1e-9;
+    o.most = [A.harmOf(10), A.harmOf(18), A.harmOf(20), A.harmOf(99)].map((v) => +v.toFixed(2)).join(' '); o.refused = St.placePoints({ vig: 3 }) === false && c.points === 2;
+    o.errs = G.errs.length; G.noDraw = was; return o;
+  }, lvlDrew);
+  t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
+    && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && !lvl.errs, JSON.stringify(lvl));
+
   /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
      the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
      not (the flask full, an enemy near: a rest's own rule); the pack takes three and a fourth stays lying, a shop sells

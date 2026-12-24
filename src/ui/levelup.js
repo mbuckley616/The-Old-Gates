@@ -23,7 +23,7 @@ const VIEW = { dist: 3.7, fov: 40, side: 0.4, eye: 1.3, at: 1.02, ease: 0.7, out
 const PAD = { first: 0.4, next: 0.14 };
 const CONFIRM = ORDER.length, BACK = ORDER.length + 1;
 
-let root = null, ui = null, open = false, linger = 0, spend = blank(), row = 0, hpWas = 0, camYaw = 0, padDir = '', padT = 0, padWait = false;
+let who = null, root = null, ui = null, open = false, linger = 0, spend = blank(), row = 0, hpWas = 0, camYaw = 0, padDir = '', padT = 0, padWait = false;
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
 const left = () => (S.c.points | 0) - placed(spend);
@@ -94,6 +94,7 @@ function confirm() {
   const told = ORDER.filter((k) => spend[k]).map((k) => ATTRS[k].name + ' +' + spend[k]).join(', ');
   if (!placePoints(spend)) { say('deny'); return; }
   G.emit('note', told, 'gain'); if (G.Save) G.Save.write();
+  hpWas = G.player.hp;   /* health that Vigour has just given is not a blow */
   spend = blank();
   if ((S.c.points | 0) > 0) { row = 0; draw(); } else shut('done');
 }
@@ -110,7 +111,7 @@ function key(code, repeat) {
     if (row < CONFIRM) step(ORDER[row], more ? 1 : -1); else { row = row === CONFIRM ? BACK : placed(spend) ? CONFIRM : BACK; draw(); }
     return true;
   }
-  if ((code === 'Enter' || code === 'NumpadEnter' || code === 'Space') && !repeat) { if (row < CONFIRM) step(ORDER[row], 1); else if (row === CONFIRM) confirm(); else shut('back'); return true; }
+  if ((code === 'Enter' || code === 'NumpadEnter') && !repeat) { if (row < CONFIRM) step(ORDER[row], 1); else if (row === CONFIRM) confirm(); else shut('back'); return true; }
   if (code === 'Escape' || code === 'Backspace') { shut('back'); return true; }
   return false;
 }
@@ -172,7 +173,7 @@ export const Level = {
     const p = G.player;
     if (!root || open || !p || p.dead || !G.started || G.talking || G.cinematic || G.opening || G.paused) return false;
     if (!((S.c.points | 0) > 0)) { G.emit('note', 'You have no points to place.'); say('deny'); return false; }
-    open = true; G.levelling = true; linger = 0; spend = blank(); row = 0; hpWas = p.hp; padWait = true; padDir = '';
+    open = true; who = S.c; G.levelling = true; linger = 0; spend = blank(); row = 0; hpWas = p.hp; padWait = true; padDir = '';
     G.control = false; G.mouseFree = true; Input.release(); p.block = false; p.target = null;
     camYaw = clearYaw(p); p.yaw = camYaw; view(true);
     root.hidden = false; draw(); say('ui_open'); G.emit('levelOpen', place || null);
@@ -186,12 +187,15 @@ export const Level = {
     const p = G.player;
     /* struck, down, or taken up by something else: it shuts, and nothing placed is kept */
     if (!p || p.dead) { shut('dead'); return; }
+    /* another telling has begun under it (a new game, a jump-in): this one's points are not that one's */
+    if (S.c !== who) { shut('gone'); return; }
     if (p.hp < hpWas - 0.01 || p.mode === 'hurt' || p.mode === 'stagger') { shut('hit'); return; }
     if (G.talking || G.cinematic) { shut('taken'); return; }
     hpWas = p.hp; G.control = false;
     if (Input.pressed('pause')) { shut('back'); return; }
-    pad(dt); if (!open) return;
-    Input.eatPad(); view(false);
+    /* (a pad's A and B are the jump and the roll: what pressed a button here must not reach the body as the leaf shuts) */
+    pad(dt); Input.eatPad(); if (!open) return;
+    view(false);
   },
 };
 G.levelUp = Level;
