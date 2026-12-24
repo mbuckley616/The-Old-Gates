@@ -6,6 +6,26 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Round five's first six cards (local, 2026-12-24; the control room)
+His taps on the cards of round five's first six pieces, read at 22:05 UTC.
+- **Approved, no note:** wayshrines that catch the eye (3512), travel between the two regions (3518), rain stays
+  outside (3519), roofs and rocks hold you (3520), Hearthwick's music (3523).
+- **The Wind gate glows white (3514).** *Not right*, of what stands around the glow and not of the glow.
+  **Michael:** "This looks right - there are sheets of haze though that look a bit odd / I don't like them. Maybe
+  just a general fog that's not too limiting would be good in here.
+
+  Also, I feel like we need more situations where there are 2 or more enemies clustered together. All of these
+  enemies are really easy to overpower if there's only one of them."
+  So the glow stands. The hall's haze becomes one even fog (Session 3528). Enemies stand in twos and threes that fight
+  as a group, in the Wind gate first and then wherever one stands alone in the two regions; the crypt's first fights
+  and the unique creatures stay single (Session 3529; the single-enemy reading of the crypt and the unique creatures
+  is the session's, his to overturn).
+- On the places builder's card for the Deepwood's river (3525), the same hour, left to that lane to take up:
+  **Michael:** "All looks good but the vale water now looks really fake and almost frutiger-aero style compared to
+  the others. I think we should tone it down a bit unless that's intended for this region."
+
+The six cards of this session are closed.
+
 ### The lift's rope, a statue of Aldred, and Ironhaven (local, 2026-12-24; chat)
 Three things he said in chat during round five, each answered by a helper session started the same hour.
 

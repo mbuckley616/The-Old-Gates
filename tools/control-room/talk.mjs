@@ -79,6 +79,7 @@ function words(K) {
     if ((m = /^S\.c\.gold >= (\d+)$/.exec(a))) return `with ${m[1]} coins or more`;
     if ((m = /^S\.w\.sigil === '(seal|tear)'$/.exec(a))) return m[1] === 'seal' ? 'after you locked the ring' : 'after you broke the ring';
     if ((m = /^S\.c\.quests\.(\w+)\.n$/.exec(a))) return 'once you have made a start on it';
+    if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.split('&&').map((a) => atom(a.trim())).join(', and ');
@@ -110,6 +111,8 @@ function words(K) {
     if (/^G\.emit\('rest'/.test(s)) return 'You rest';
     if (/^G\.emit\('ending'/.test(s)) return 'The ending plays';
     if ((m = /^chooseSigil\('(seal|tear)'\)$/.exec(s))) return m[1] === 'seal' ? 'Locks the ring' : 'Breaks the ring';
+    if (/^liftCarry\(\)$/.test(s)) return 'You carry the lift’s line, to tie on at the top of the old road';
+    if (/^liftPaid\(\)$/.test(s)) return 'The hamlet pays you: 60 coins and Hide Gauntlets (once, when the line is tied and you are back down)';
     if (/p\.hp = p\.hpMax/.test(s)) return 'Heals you';
     if (/p\.stam = p\.stamMax/.test(s)) return 'Restores your stamina';
     if (/\.flasks = /.test(s)) return 'Refills your flasks';
