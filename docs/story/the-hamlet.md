@@ -1,8 +1,15 @@
 # Redmouth: the hamlet on the bay
 
-**A proposal. Not approved.** The writers' room, session 9, 23 Dec 2026, on his question of 21 Dec: a small harbour
-on the vale's bay, its name, who lives there and what is wrong there. The argument is in
-[the minutes](sessions/009-minutes.md). All three writers ended on the same story. Every name and line is a draft.
+**Approved: his A, "One rope, two families", 23 Dec 2026** (a tap on the control room, no note; the writers' room,
+session 9, the same day, on his question of 21 Dec). The argument is in [the minutes](sessions/009-minutes.md). All
+three writers ended on the same story. Every name and line is a draft. Built from it so far, with no talk: the
+rope, the lift and the big boat (Session 3486).
+
+**His note on the built hamlet, 24 Dec 2026, open:** "Is the basket meant to be a form of transportation to the old
+road? I might challenge this a bit, as it cheapens how you're meant to get up there for the stone that grants you a
+magic ability. But open to pushback if there's a thought here." Asked back to him in chat; nothing changes until he
+answers. For his answer: the room wrote the basket for goats and rent. No writer put a player in it, and Marren's
+second job waits for the glide because the road is meant to be reached by the powers.
 
 ## In one sentence
 > There is one good rope in Redmouth, two families who need it, and a wedding between them; you swim out for it
