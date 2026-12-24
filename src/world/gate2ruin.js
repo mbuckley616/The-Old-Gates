@@ -119,8 +119,18 @@ function build(g, zone) {
       M.quadRGB(down(PT(t0, 0)), down(PT(t1, 0)), PT(t1, 0), PT(t0, 0), c, c, c, c); M.quadRGB(PT(t0, N), PT(t1, N), down(PT(t1, N)), down(PT(t0, N)), c, c, c, c); }
     /* solid: the barrow behind the rings, in slices as wide as it is drawn; and its top, for whatever comes down on it */
     const d = inner.length * K.step, t0 = d / K.len, n = 9;
-    for (let k = 0; k < n; k++) { const ta = t0 + (1 - t0) * k / n, tc = t0 + (1 - t0) * (k + 1) / n, r = rAt((ta + tc) / 2); zone.box(cx, (zAt(ta) + zAt(tc)) / 2, r, Math.abs(zAt(tc) - zAt(ta)) / 2 + 0.05, 0, base - 2, base + r); }
-    zone.floor(cx, (zf + zb) / 2, K.R, K.len / 2, 0, (lx, lz) => { const r = rAt(Math.min(1, Math.max(0, (K.len / 2 - lz) / K.len))); return Math.abs(lx) < r ? base + Math.sqrt(r * r - lx * lx) : base - 5; }, true);
+    /* (Session 3489: both read the turf as it is drawn, straight from one of its thirteen rings to the next, and a
+       slice is a stack of five boxes that narrows as the turf does. The floor followed the true curve, which stands
+       up to 1.3 m over the drawn turf toward the tail, and a slice was one box as tall as it was wide, with corners
+       of nothing nearly four metres out from the turf's shoulder) */
+    const rDrawn = (t) => { const u = Math.min(1, Math.max(0, t)); let j = 0; while (j < J - 1 && T(j + 1) < u) j++; const a = T(j), c = T(j + 1); return rAt(a) + (rAt(c) - rAt(a)) * (u - a) / (c - a); };
+    const LV = [0, 0.3, 0.55, 0.75, 0.9, 1];
+    for (let k = 0; k < n; k++) { const ta = t0 + (1 - t0) * k / n, tc = t0 + (1 - t0) * (k + 1) / n, r = rDrawn((ta + tc) / 2);
+      for (let q = 0; q < 5; q++) { const hm = (LV[q] + LV[q + 1]) / 2; zone.box(cx, (zAt(ta) + zAt(tc)) / 2, r * Math.sqrt(1 - hm * hm), Math.abs(zAt(tc) - zAt(ta)) / 2 + 0.05, 0, base + (q ? r * LV[q] : -2), base + r * LV[q + 1]); } }
+    /* and the turf over the rings' shoulders, outside each ring's own feet: the way in under them is left open */
+    for (let k = 0; k < inner.length; k++) { const r = rDrawn((k + 0.5) * K.step / K.len), ro = outer[k] + (k === 0 ? 0.6 : 0);
+      for (let q = 0; q < 5; q++) { const hm = (LV[q] + LV[q + 1]) / 2, hw = r * Math.sqrt(1 - hm * hm); if (hw > ro + 0.15) for (const sx of [-1, 1]) zone.box(cx + sx * (ro + hw) / 2, zf - (k + 0.5) * K.step, (hw - ro) / 2, K.step / 2 + 0.05, 0, base + (q ? r * LV[q] : -2), base + r * LV[q + 1]); } }
+    zone.floor(cx, (zf + zb) / 2, K.R, K.len / 2, 0, (lx, lz) => { const r = rDrawn((K.len / 2 - lz) / K.len); return Math.abs(lx) < r ? base + Math.sqrt(r * r - lx * lx) : base - 5; }, true);
   }
   // ---- the back of the last ring: the wall, the slit that is the door, and the script either side of it
   {

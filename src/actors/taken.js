@@ -170,7 +170,7 @@ export function tick(o, dt) {
     if (G.t - d.t0 >= d.lie) { d.phase = 'rising'; d.t0 = G.t; say('equip', o.pos, 0.4); }
   } else if (d.phase === 'rising') {
     o.vel.x = damp(o.vel.x, 0, 9, dt); o.vel.z = damp(o.vel.z, 0, 9, dt);
-    if (G.t - d.t0 >= TAKEN.rise) { up(o); return; }
+    if (G.t - d.t0 >= (d.rise || TAKEN.rise)) { up(o); return; }   /* `d.rise`: a throw that is got up from more slowly says so on its state (FELL, actors/player.js) */
   }
   d.pdt = dt; d.px = o.pos.x; d.pz = o.pos.z;
 }
@@ -180,4 +180,4 @@ export function limpOf(o) {
   if (d.phase !== 'held') { d.pin.x = o.pos.x; d.pin.z = o.pos.z; d.pin.y = o.pos.y + TAKEN.hips; }
   return d;
 }
-export const riseOf = (o) => (o.down && o.down.phase === 'rising' ? clamp((G.t - o.down.t0) / TAKEN.rise, 0, 1) : -1);
+export const riseOf = (o) => (o.down && o.down.phase === 'rising' ? clamp((G.t - o.down.t0) / (o.down.rise || TAKEN.rise), 0, 1) : -1);
