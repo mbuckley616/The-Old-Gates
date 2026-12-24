@@ -123,13 +123,24 @@ try {
     return { sheet, bow, wand, rest, started: G.started, wrote: G.Save.write(), errs: G.errs.slice(), ...new Function('return (' + who + ')()')() };
   }, String(who));
   await reload(); await title();
-  const again = await page.evaluate((who) => {
+  const again = await page.evaluate(async (who) => {
     G.manual = true; G.testing = true; G.noDraw = true;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const p = G.player, ch = G.built.chamber, c = G.S.c;
-    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 /* (a save keeps no height: one saved upstairs is taken up on the floor below, as before this) */ };
-    return { started: G.started, rest, ...new Function('return (' + who + ')()')() };
+    const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 };
+    const out = { started: G.started, rest, ...new Function('return (' + who + ')()')() };
+    /* a save keeps its height (Session 3490): one saved upstairs is taken up upstairs, on the chamber's floor and falling nowhere; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in */
+    { const P = await import('/src/game/play.js'), w = G.S.w, y = w.y, f = (v) => +v.toFixed(2);
+      out.up = { kept: f(y), at: f(p.pos.y), side: f(ch.side.y), grounded: p.grounded };
+      w.y = null; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.old = f(p.pos.y);
+      w.y = y; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.back = f(p.pos.y);
+      G.go(120, 20); G.run(5, 1 / 30); p.hp = 0; p.dead = true; p.deadT = 5; G.run(2, 1 / 30); P.respawn(); }
+    return out;
   }, String(who));
+  const woke = await page.evaluate(() => { const p = G.player, ch = G.built.chamber; G.run(150, 1 / 30); return { alive: !p.dead && G.control, beside: Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.3, y: +p.pos.y.toFixed(2), side: +ch.side.y.toFixed(2), kept: +(G.S.w.y ?? -99).toFixed(2), errs: G.errs.length }; });
+  t.check('a save keeps its height: one saved upstairs at the inn is taken up on the chamber’s floor, standing; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in, at its height',
+    Math.abs(again.up.kept - again.up.side) < 0.05 && Math.abs(again.up.at - again.up.side) < 0.05 && again.up.grounded && again.old < again.up.side - 2 && Math.abs(again.back - again.up.side) < 0.05
+    && woke.alive && woke.beside && Math.abs(woke.y - woke.side) < 0.05 && Math.abs(woke.kept - woke.side) < 0.05 && !woke.errs, JSON.stringify({ up: again.up, old: again.old, back: again.back, woke }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
     made.rest.seated && made.rest.whole && made.rest.lit && made.rest.nowhere && made.rest.went && made.rest.abed && made.rest.clock > 0.3 && made.rest.clock < 0.5 && made.rest.paid === 5 && made.rest.well === 'bed'
     && again.rest.found === 'crypt,inn' && again.rest.lit && again.rest.well === 'bed' && again.rest.wakes === 'inn' && again.rest.afoot, JSON.stringify({ made: made.rest, again: again.rest }));

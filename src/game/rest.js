@@ -234,6 +234,8 @@ export const Rest = {
   get on() { return st.on; }, get id() { return st.id; }, get place() { return st.place; }, get phase() { return st.phase; }, get page() { return st.page; }, get passing() { return !!st.pass; },
   /* where one who is resting would stand: what a save keeps for them (game/save.js) */
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
+  /* where one who last rested at `id` wakes if that is not on the open ground: beside the bed, on its floor (game/play.js, `respawn`; Session 3490) */
+  wake(id) { const q = POINTS[id], c = G.built && G.built.chamber; if (!q || q.kind !== 'bed' || !c) return null; const b = bedOf(); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
   /* a page of the leaf by its name: 'main', 'time', 'travel' */
