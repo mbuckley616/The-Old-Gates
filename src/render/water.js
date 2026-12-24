@@ -41,7 +41,7 @@ void main(){
   vec2 o0 = vFlow * ph0 * 4.0, o1 = vFlow * ph1 * 4.0;
   vec2 dn = mix(ripple(xz - o0), ripple(xz - o1 + 17.0), wb) * 0.6;
 #else
-  vec2 dn = ripple(xz) * 0.7;   // a little calmer: the full turn swung the sky's white across the bay in blotches (Session 3530)
+  vec2 dn = ripple(xz) * 0.7;   // a little calmer: the full turn swung the sky's white across the bay in blotches (Session 3531)
 #endif
   float dist = length(vW - cameraPosition);
   // rain (render/weather.js): rings spreading where drops land, near the eye only
@@ -65,7 +65,7 @@ void main(){
   vec3 body = mix(vShallow, vDeep, 1.0 - exp(-depth * 2.2)) * lit;
 #else
   /* the vale's water, toned down from a turquoise and a bright blue that read as glass beside the Deepwood's (his note,
-     24 Dec 2026: "really fake and almost frutiger-aero style"; Session 3530): a greyer green in the shallows, a deep
+     24 Dec 2026: "really fake and almost frutiger-aero style"; Session 3531): a greyer green in the shallows, a deep
      blue-green, and the deep reached sooner, so a river or the bay is not a band of cyan */
   vec3 body = mix(vec3(0.085, 0.235, 0.215), vec3(0.016, 0.06, 0.085), 1.0 - exp(-depth * 0.7)) * lit;
 #endif
@@ -77,7 +77,7 @@ void main(){
      (the critic, 24 Dec 2026; Session 3525) */
   fres *= 0.6; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.7) * vec3(0.86, 0.92, 0.86);
 #else
-  // the sky the open water gives back is a little greyed and dimmed: at full colour it was a sheet of bright blue (Session 3530)
+  // the sky the open water gives back is a little greyed and dimmed: at full colour it was a sheet of bright blue (Session 3531)
   fres *= 0.8; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.6) * vec3(0.8, 0.85, 0.84);
 #endif
   vec3 col = mix(body, sky, fres);
