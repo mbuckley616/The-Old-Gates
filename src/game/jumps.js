@@ -22,6 +22,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
+import { WOOD_AT } from '../world/woodlife.js';   /* the Deepwood's wildlife (Session 3493), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
@@ -319,6 +320,12 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Deepwood's wildlife (Session 3493; world/woodlife.js): the south bank of An Dearg in the open wood on the first
+     morning, the deer and the heron ahead; and under great trees in the north-east as the light goes */
+  'wood-life': { name: 'The Deepwood, alive', what: 'The open wood on the south bank of the river in the second area, a clear morning. Deer graze among the trees forty metres ahead and to the left: walk at them and they lift their heads, watch, and run. A heron stands in the shallows below; pigeons feed on the ground behind you and a squirrel sits at the foot of a tree near by. Fish hold in the river. None of it can be hunted or harmed, and none of it is in your way.', hour: 8.1, zone: 'deepwood',
+    at: facing(WOOD_AT.day.x, WOOD_AT.day.z, WOOD_AT.day.to[0], WOOD_AT.day.to[1]), setup() { blooded(); } },
+  'wood-life-dusk': { name: 'The deep wood at dusk', what: 'Under the great trees in the far north-east of the second area, as the light goes. Stand a moment: fireflies come out in the dark between the trunks, pale moths blunder about, and within ten seconds an owl crosses in front of you without a sound. Ravens are overhead until dark. When the quilled hunter of the night wood is near, all of it stops: the lights go out and the crickets fall silent before you could see it.', hour: 18.1, zone: 'deepwood',
+    at: facing(WOOD_AT.dusk.x, WOOD_AT.dusk.z, WOOD_AT.dusk.to[0], WOOD_AT.dusk.to[1]), setup() { blooded(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */

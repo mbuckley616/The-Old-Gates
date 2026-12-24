@@ -192,6 +192,7 @@ export function buildBoar(o = {}) {
 }
 /* the bear's body, its gait and its fight are in a file of their own (actors/bear.js; Session 3397) */
 export { buildBear };
+export { buildDeer, WolfAnim };   /* the deer's body and gait, for the ones that are only drawn (render/wildlife.js; Session 3493) */
 class WolfAnim {
   constructor(rig, scale, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; rig.root.scale.setScalar(scale);
