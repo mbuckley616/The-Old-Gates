@@ -75,6 +75,20 @@ export function lairBare(x, z) {
   return LAIR.x - x < 0 ? 0 : smooth(LAIR.bank + 3, LAIR.bank - 1, edge(LAIR.x - x, z - LAIR.z));
 }
 
+/* the door-stone made solid as it is drawn (Session 3520): its top is the highest of its faces over each quarter metre of
+   it, a floor that follows the lumps; its sides a round that stops under the top's lowest edge */
+function stoneSolid(zone, vs, x, y, z) {
+  const N = 0.25, D = 14, top = new Map(); let r2 = 0, n = 0, hi = -1e9;
+  const put = (px, py, pz) => { const k = Math.round((px - x) / N) + ',' + Math.round((pz - z) / N); if (!(top.get(k) >= py)) top.set(k, py); };
+  for (let i = 0; i < vs.length; i += 3) {
+    const [a, b, e] = [vs[i], vs[i + 1], vs[i + 2]];
+    for (let u = 0; u <= D; u++) for (let v = 0; v <= D - u; v++) { const w = D - u - v; put((a[0] * u + b[0] * v + e[0] * w) / D, (a[1] * u + b[1] * v + e[1] * w) / D, (a[2] * u + b[2] * v + e[2] * w) / D); }
+    for (const q of [a, b, e]) { hi = Math.max(hi, q[1]); if (Math.abs(q[1] - (y + (hi - y) / 2)) < 1.2) { r2 += Math.hypot(q[0] - x, q[2] - z); n++; } }
+  }
+  const r = n ? r2 / n : 3, mid = y + (hi - y) * 0.45;
+  zone.circle(x, z, r * 0.9, y - 1, mid);
+  zone.floor(x, z, r * 1.5, r * 1.5, 0, (lx, lz) => { const t = top.get(Math.round(lx / N) + ',' + Math.round(lz / N)); return t > mid - 0.2 ? t : y - 9; }, true);
+}
 /* drawn into `g` and made solid in `zone`; `boulder` is the Deepwood's own; its fire and its smoke go into the region's */
 export function buildLair(g, zone, boulder, fires, smokes) {
   const C = LAIR, L0 = C.level, H = heightAt, M = new Mesher(3436), R = rng('troll-lair');
@@ -288,7 +302,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
   broken(-13, 9.5, 0.5, 2.3, 3.6); broken(-21, -8.5, -0.4, 1.7, 4.2); broken(-33, 6.5, 2.5, 2.6, 3.4); broken(-44, -5.5, 1.2, 2.0, 3.8); broken(-6, -11.5, 2.9, 1.5, 3.0);
   /* rock it has thrown about: the big ones either side of the mouth, lesser ones out along the way */
   for (const [s, v, sz] of [[-2.5, 8.3, 1.7], [-4.2, -9.8, 3.5] /* the door-stone: big enough to shut the mouth, rolled aside (Session 3464) */, [-7, 10.5, 1.1], [-9, -10.8, 1.3], [-17, 5.8, 0.8], [-26, -6.4, 1.0], [-30, 9.5, 1.2], [-39, 4.2, 0.7]]) {
-    const [x, , z] = P(s, 0, v), y = H(x, z); boulder(M, R, x, y + sz * (sz > 3 ? 0.5 : 0.15), z, sz); if (sz > 3) { zone.circle(x, z, sz * 1.05, y - 1, y + sz * 1.1); zone.floor(x, z, sz * 0.7, sz * 0.7, 0, y + sz * 1.1, true); } else zone.circle(x, z, sz * 0.8, y - 1, y + sz * 0.8);
+    const [x, , z] = P(s, 0, v), y = H(x, z); const vs = boulder(M, R, x, y + sz * (sz > 3 ? 0.5 : 0.15), z, sz); if (sz > 3) stoneSolid(zone, vs, x, y, z); else zone.circle(x, z, sz * 0.8, y - 1, y + sz * 0.8);
   }
   M.at(0, 0, 0, 0);
   /* bones: strewn over the forecourt and down the way, heaped by the mouth's south side, and three carcasses picked clean */
