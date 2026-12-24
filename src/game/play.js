@@ -292,7 +292,7 @@ export function rest(where) {
     const h = G.sky.hour, add = where === 'inn' ? ((31 - h) % 24 || 24) : 6;
     if (h + add >= 24) S.w.day++;
     G.sky.hour = (h + add) % 24; S.w.hour = lastHour = G.sky.hour;
-    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boost = null; fillFlask(); S.w.restAt = where;
+    p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boost = null; if (!G.rest) fillFlask(); /* once game/rest.js is in (`G.rest`), the flask's row of `G.restOptions` fills it as each rest begins (game/brew.js), and this call goes */ S.w.restAt = where;
     cure();   /* a rest ends poison (game/state.js; Session 3449) */
     spawnFoes(); syncProps(); say('bell');
     G.emit('banner', where === 'inn' ? 'A Night at the Hammer and Sheaf' : 'Rested', dateLine(S.w.day, S.w.hour));

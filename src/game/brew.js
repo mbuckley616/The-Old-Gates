@@ -47,7 +47,9 @@ G.on('drank', (p) => {
   if (b.now) { if (b.now[0] === 'stam') p.stam = Math.min(p.stamMax, p.stam + b.now[1]); else p.mp = Math.min(p.mpMax, p.mp + b.now[1]); }
   if (b.faster) p.boost = { what: b.faster[0], k: b.faster[1], left: b.faster[2], full: b.faster[2], tag: b.tag };
 });
-/* where the page opens: an entry in the rest's own menu (Session 3456's list), and until that lands the flask's row
+/* where the page opens: an entry in the rest's own menu (game/rest.js, Session 3459: its header is the contract; `rest`
+   is run once as each rest begins, and is where the flask is filled), and until that lands the flask's row
    of the pack, at a rest with no enemy near (ui/panels.js) */
 G.restOptions = G.restOptions || [];
-G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, open: () => G.Panels && G.Panels.open('potions', { resting: true }) });
+G.restOptions.push({ id: 'potions', label: 'Modify potions', order: 30, when: () => true, note: () => held().name, rest: () => { fillFlask(); },
+  open: () => G.Panels && G.Panels.open('potions', { resting: true }) });
