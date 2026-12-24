@@ -30,10 +30,12 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { spline, smooth, lerp, clamp, distToPath, rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 
 /* `y`: the yard's level. `R`: the ring wall's middle line. `wall`, `thick`: its height where whole, and its width.
    `level`: the land is the yard's level inside the first and its own outside the second. `clear`: no tree nearer */
 export const GREY = { x: -310, z: -332, y: 152, rot: 0.3, R: 20, wall: 5.2, thick: 2, level: [25, 44], clear: 33, name: 'Greywatch' };
+mapMark('deepwood', GREY.name, GREY.x, GREY.z, 'fort', { side: 'n', at: 'at Greywatch', near: 60 });   /* on the Deepwood's map (world/mapmarks.js; Session 3492) */
 const CR = Math.cos(GREY.rot), SR = Math.sin(GREY.rot), Y = GREY.y;
 export const greyAt = (u, w) => [GREY.x + u * CR + w * SR, GREY.z - u * SR + w * CR];
 /* the yaw of one who faces (du, dw) in the fort's frame */

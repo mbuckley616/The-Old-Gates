@@ -17,6 +17,7 @@
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
+import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
 import { S } from '../game/state.js';
 import { addPoint } from '../game/rest.js';
 import { spotOf } from '../game/play.js';
@@ -38,6 +39,8 @@ export const WAYSHRINES = {
     { id: 'shrine:droichead', x: -28, z: -120, to: [-1, 0.35], name: 'The Wayshrine by the Bridge', stone: 0x7f7c74, cap: 0x696761, lichen: 0.45, lean: [0, -0.02], turn: -0.15, ribbon: 0x8a3b2c, gift: 'bowl' },
   ],
 };
+/* each of the Deepwood's is a sign on its map and a square on the small one (world/mapmarks.js; Session 3492). The vale's sheet is left as it was */
+for (const s of WAYSHRINES.deepwood) mapMark('deepwood', '', s.x, s.z, 'shrine');
 export const SHRINE = { seat: 1.55, wake: 2.3, r: 0.8, top: 2.4, reach: 2.6, ember: 1.95, rest: 'Rest at the wayshrine', dark: 'Light the wayshrine' };
 /* every one of them, with its region: [{ ...row, region }] */
 export const allShrines = () => Object.keys(WAYSHRINES).flatMap((region) => WAYSHRINES[region].map((w) => ({ ...w, region })));

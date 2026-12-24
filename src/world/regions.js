@@ -109,6 +109,7 @@ export function raise(id) {
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
+  if (G.region) G.emit('leave', G.region);   /* the land that is loaded is about to go: the map inks its sheet of it while it can (ui/mapink.js; Session 3492) */
   const t0 = performance.now();
   G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); G.water.region(def); root(id); raise(id);
   G.emit('region', id);
