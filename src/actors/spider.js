@@ -39,6 +39,7 @@ import { Actor } from './actor.js';
 import { buildSpider, SpiderAnim } from './spider-body.js';
 import { strike } from '../game/combat.js';
 import { Wrap } from './bound.js';
+import { legs } from './spider-sounds.js';   /* what it sounds like (Session 3496) */
 import { canTake, take, seize, hold, hurt, free, bind, SLIP } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { S, poison } from '../game/state.js';
@@ -59,7 +60,7 @@ export const SP = {
 /* its blows. `hit` is when each lands, so that the mark of a blow about to land is shown as every foe's is
    (actors/foes.js, `tell`) and anything that reads a foe's blow reads these. None is swept as a blade is (`noHit`):
    each is resolved here, once */
-const BITE = { name: 'bite', pose: 'rear', tell: 0.44, hit: [0.44, 0.52], dur: 0.95, dmg: 1.5, post: 1.2, reach: 2.6, surge: 9, noHit: true, sfx: 'bear_snap', stop: 0.07 };
+const BITE = { name: 'bite', pose: 'rear', tell: 0.44, hit: [0.44, 0.52], dur: 0.95, dmg: 1.5, post: 1.2, reach: 2.6, surge: 9, noHit: true, sfx: 'spider_bite', stop: 0.07 };
 const LEAP = { name: 'leap', tell: 0.5, speed: 19, near: 5, far: 15.5, high: 0.16, dmg: 0.5, post: 1.6, big: true, heavy: true, noHit: true, stop: 0.09 };
 const WEB = { name: 'web', pose: 'spit', tell: 0.8, hit: [0.8, 0.86], dur: 1.35, near: 6, far: 21, heavy: true, noHit: true };
 const WEBHIT = { dmg: 0.12, post: 0, shot: true, web: true, stop: 0.04 };
@@ -120,7 +121,7 @@ function land(f, tg, fromHigh) {
   const blow = () => (r = strike(f, tg, LEAP, a, pt));
   const d = tg.team === 'player' ? seize(tg, f, blow, 'pinned', { x: -Math.sin(f.yaw) * 2.5, z: -Math.cos(f.yaw) * 2.5 }) : (blow(), null);
   G.emit('pounced', f, tg, r, !!d);
-  if (d) { g.state = 'maul'; g.st = 0; g.bit = false; g.victim = tg; g.pose = 'over'; f.pos.x = tg.pos.x; f.pos.z = tg.pos.z; say('tackle', f.pos, 0.9); return; }
+  if (d) { d.braced = true; /* under it they are braced and struggling, never limp (actors/bound.js; Session 3496) */ g.state = 'maul'; g.st = 0; g.bit = false; g.victim = tg; g.pose = 'over'; f.pos.x = tg.pos.x; f.pos.z = tg.pos.z; say('tackle', f.pos, 0.9); return; }
   if (f.mode !== 'move') return;   /* turned: its footing is the fight's own rule's now */
   /* thrown back off a shield, or landed on nothing: open a moment either way */
   if (r === 'block') { f.vel.x = Math.sin(f.yaw) * 7; f.vel.z = Math.cos(f.yaw) * 7; g.pose = 'rear'; spend(f, 1.1); } else { g.pose = 'low'; spend(f, r === 'hit' ? 0.5 : SP.spent); }
@@ -132,7 +133,7 @@ function loose(f, tg) {
   const to = tg.centre(new V3()), far = from.distanceTo(to), t = far / SP.webV;
   to.x += tg.vel.x * t * 0.55; to.z += tg.vel.z * t * 0.55;
   g.shot = { p: from.clone(), v: to.sub(from).normalize().multiplyScalar(SP.webV), t: 0, n: ++f.swingN, tg };
-  say('mimic_spit', f.pos, 1);
+  say('web_spit', f.pos, 1);
 }
 function flyShot(f, dt) {
   const g = f.sp, s = g.shot; if (!s) { g.strand.visible = false; g.glob.visible = false; return; }
@@ -182,13 +183,15 @@ function think(f, dt, tg, d) {
   g.cocoonK = damp(g.cocoonK, g.victim && has(f) ? 1 : 0, g.victim ? 5 : 9, dt);
   if (g.victim) { const b = g.victim.down && g.victim.down.bound; g.wornK = b ? b.v : 0; }
   { const who = g.victim || g.wore, bd = who && who.down ? who.down.bound : null; if (who) g.wrapOn.update(who, g.cocoonK, bd, g.victim && g.tied ? g.stays : null); if (!g.victim && g.cocoonK <= 0.02) g.wore = null; }
+  /* its legs, heard: a tick at each step by how fast it goes, and a shift now and then while it waits on the bark */
+  { const lp = g.lp || (g.lp = p.clone()), sp = dt > 0 ? lp.distanceTo(p) / dt : 0; lp.copy(p); if (!f.dead) legs(f, dt, sp > 0.7 && sp < 40 && g.state !== 'leap' && g.state !== 'drop', sp); }
   const st = g.state;
   if (st === 'ground') return ground(f, dt, tg, d);
   if (st === 'perch') {
     onTrunk(f, -1); g.pose = 'cling'; g.feet = 'plant'; g.tense = 0;
     if (!tg || tg.dead) { g.seenT = 0; return true; }
     const T = g.tree, under = Math.hypot(tg.pos.x - T.x, tg.pos.z - T.z), clear = Zones[f.zone].sight(p.x + g.up.x, p.y, p.z + g.up.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z);
-    if (clear && under < SP.under * (tg.sneak ? 0.55 : 1) && Math.abs(tg.pos.y - footOf(T)) < 4) { f.aggro(); g.state = 'twitch'; g.st = 0; say('stalker_rattle', p, 1); return true; }
+    if (clear && under < SP.under * (tg.sneak ? 0.55 : 1) && Math.abs(tg.pos.y - footOf(T)) < 4) { f.aggro(); g.state = 'twitch'; g.st = 0; say('spider_scuttle', p, 1); return true; }
     /* seen and not come under, or the nest roused by another of them: after a while it comes down to them */
     g.seenT = f.ai === 'fight' ? g.seenT + dt * 2 : clear && d < f.sight * (tg.sneak ? 0.45 : 1) ? g.seenT + dt : 0;
     if (g.seenT > SP.patience) { f.aggro(); g.state = 'descend'; g.st = 0; }
@@ -201,7 +204,7 @@ function think(f, dt, tg, d) {
     if (g.st >= SP.twitch) {
       const at = tg && !tg.dead ? tg.pos : p;
       g.state = 'drop'; g.st = 0; g.from.copy(p).addScaledVector(g.up, 0.9); g.aim.set(at.x, 0, at.z); g.anchor.copy(barkAt(g.tree, p.y + 2.2, g.ang, 0.05, _a));
-      g.surface = null; g.feet = 'reach'; g.pose = 'air'; g.tense = 0; f.grounded = false; say('stalker_hiss', p, 1);
+      g.surface = null; g.feet = 'reach'; g.pose = 'air'; g.tense = 0; f.grounded = false; say('spider_hiss', p, 1);
     }
     return true;
   }
@@ -246,7 +249,7 @@ function think(f, dt, tg, d) {
     const o = g.victim; g.pose = g.st < SP.maulTell - 0.18 ? 'over' : 'bite'; g.feet = 'plant'; still(f, dt, 12);
     if (!o || !hold(o, f)) { g.victim = null; toGround(f); f.cool = 0.5; return true; }
     p.x = damp(p.x, o.pos.x - Math.sin(f.yaw) * -0.5, 10, dt); p.z = damp(p.z, o.pos.z - Math.cos(f.yaw) * -0.5, 10, dt);
-    if (!g.bit && g.st >= SP.maulTell) { g.bit = true; g.strike = 1; say('bear_snap', p, 1); if (hurt(o, f, MAUL) === 'hit') envenom(o, SP.venom.maul); }
+    if (!g.bit && g.st >= SP.maulTell) { g.bit = true; g.strike = 1; say('spider_bite', p, 1); if (hurt(o, f, MAUL) === 'hit') envenom(o, SP.venom.maul); }
     if (g.st >= SP.maul) { free(o, f); g.victim = null; toGround(f); f.vel.x = Math.sin(f.yaw) * SP.spring; f.vel.z = Math.cos(f.yaw) * SP.spring; f.cool = SP.after; g.backT = G.t + 0.9; }   /* and it keeps off while they get up: a pin is never followed by another before they have their feet */
     return true;
   }
@@ -275,12 +278,12 @@ function think(f, dt, tg, d) {
     if (g.h >= top) { g.state = 'gloat'; g.st = 0; g.tied = true; g.turnK = 2.2; /* tied off: four stays from the wrap to the bark about it */ [[0.75, 0.5], [-0.75, 0.5], [0.6, -0.9], [-0.6, -0.9]].forEach(([da, dy], i) => barkAt(T, hangY + dy, g.ang + da, 0, g.stays[i])); }
   } else if (st === 'gloat') {
     onTrunk(f, -1); g.pose = 'cling'; carry(f, hp.x, hangY, hp.z);
-    if (G.t >= g.wrapT + SP.kill - SP.creep && g.st > 1.2) { g.state = 'creep'; g.st = 0; g.h0 = g.h; say('stalker_rattle', p, 0.8); }
+    if (G.t >= g.wrapT + SP.kill - SP.creep && g.st > 1.2) { g.state = 'creep'; g.st = 0; g.h0 = g.h; say('spider_scuttle', p, 0.8); }
   } else if (st === 'creep') {
     /* down to them, slowly enough to be watched; the jaws open over the last of it, and then the bite, which is death */
     const k = sat(g.st / (SP.creep - SP.biteTell)); g.h = lerp(g.h0, SP.hang + SP.over, k * k * (3 - 2 * k)); onTrunk(f, -1); carry(f, hp.x, hangY, hp.z);
     g.tense = smooth(0.5, 1, k); g.pose = g.st > SP.creep - SP.biteTell ? 'bite' : 'cling';
-    if (g.st >= SP.creep) { g.strike = 1; say('bear_snap', p, 1); say('maul', p, 0.8); hurt(o, f, KILL); g.state = 'fed'; g.st = 0; g.tense = 0; }
+    if (g.st >= SP.creep) { g.strike = 1; say('spider_bite', p, 1); say('maul', p, 0.8); hurt(o, f, KILL); g.state = 'fed'; g.st = 0; g.tense = 0; }
   } else if (st === 'fed') {
     onTrunk(f, -1); g.pose = 'cling'; carry(f, hp.x, hangY, hp.z);
     if (g.st >= SP.fed) { free(o, f); return true; }   /* it lets what is left of them fall; and, having nobody, comes down itself */
@@ -354,8 +357,8 @@ function ground(f, dt, tg, d) {
     else if (near >= LEAP.near && near <= LEAP.far && clear && R.chance(f.last === LEAP ? 0.55 : 0.85)) mv = LEAP;
     else if (near < BITE.reach - 0.7) mv = BITE;
     if (mv && f.token()) {
-      if (mv === LEAP) { const T = clamp((near + 1.4) / LEAP.speed, 0.38, 0.9); begin(f, { ...LEAP, hit: [LEAP.tell + T - 0.06, LEAP.tell + T + 0.04], dur: LEAP.tell + T + 0.3 }, { T }); say('stalker_rattle', p, 0.7); }
-      else { begin(f, mv); if (mv === WEB) say('stalker_hiss', p, 1); }
+      if (mv === LEAP) { const T = clamp((near + 1.4) / LEAP.speed, 0.38, 0.9); begin(f, { ...LEAP, hit: [LEAP.tell + T - 0.06, LEAP.tell + T + 0.04], dur: LEAP.tell + T + 0.3 }, { T }); say('spider_hiss', p, 0.8); }
+      else { begin(f, mv); if (mv === WEB) say('spider_hiss', p, 1); }
       f.vel.x *= 0.3; f.vel.z *= 0.3; return true;
     }
   }

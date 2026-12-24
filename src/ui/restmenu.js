@@ -48,7 +48,7 @@ export const RestMenu = {
     });
     const ok = usable(), at = was ? m.rows.findIndex((r) => r.id === was && !r.off) : -1; lit = -1; light(at >= 0 ? at : ok.length ? ok[0] : -1, true);
     const pad = G.Input && G.Input.pad;
-    foot.textContent = pad ? (m.hint === 'hour' ? '◂ ▸ the hour · ' : '') + 'A take · B back' : (m.hint === 'hour' ? '← → the hour · ' : '') + '↑ ↓ choose · Enter take · Esc back';
+    foot.textContent = pad ? (m.hint === 'hour' ? '◂ ▸ the hour · ' : '') + 'A take · B back' : (m.hint === 'hour' ? '← → the hour · ' : '') + '↑ ↓ choose · Enter take · Esc back · or click';
     if (!shown) { shown = true; root.classList.add('on'); }
   },
   hide() { if (!root || !shown) return; shown = false; root.classList.remove('on'); },
