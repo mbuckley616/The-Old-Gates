@@ -12,11 +12,12 @@
 //     { id, label, order, when(place), open(place) }
 //   id     one word. Two rows with one id: the one added LAST is shown, so a module replaces a row by pushing its own.
 //   label  what the row says: a string, or a function of `place` that returns one.
-//   order  where it stands, low first. This file's: 10 Pass time, 20 the level, 40 Travel, 90 Leave.
+//   order  where it stands, low first. This file's: 10 Pass time, 20 the level (only until another module brings a row
+//          `level` of its own: `UNTIL`), 40 Travel, 90 Leave.
 //   when   optional: the row is there only while when(place) is true.
 //   open   what choosing it does. A page of the book opened from it (`G.Panels.open`) hides this leaf while it lies
 //          open and the leaf comes back when it shuts; anything else may hide and show it with `G.rest.hide()` and
-//          `G.rest.show()`.
+//          `G.rest.show()` (the level's own leaf is stood aside for by the two things it emits).
 //   note   optional: a few words set small beside the label, a string or a function of `place`.
 //   rest   optional: called once as each rest begins, after the rest's own doing (a level owed is taken by the row
 //          `level` this way, so that the module that replaces that row replaces that too).
@@ -77,14 +78,18 @@ const distTo = (id) => { const p = G.player, q = pointAt(id); return Math.hypot(
 G.restOptions = G.restOptions || [];
 G.restOptions.push(
   { id: 'time', label: 'Pass time', order: 10, open: () => page('time') },
-  /* until the level has a leaf of its own (Session 3457 replaces this row by its id): a level that practice has earned
-     is taken as the rest begins, as it always was, and the character sheet chooses what grows */
-  { id: 'level', label: 'Choose what grows', order: 20, note: () => (S.c.pending > 1 ? S.c.pending + ' levels' : 'a level'), when: () => S.c.pending > 0, rest: () => takeLevel(), open: () => { if (G.Panels) G.Panels.open('character'); } },
   { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && isOpen(G.zone), open: () => page('travel') },
   { id: 'leave', label: 'Leave', order: 90, open: () => Rest.leave() },
 );
+/* Rows that stand only until another module brings its own of the same id, whichever of the two is loaded first (so
+   they are not in the list itself, where one that looks before it adds would find them). The level: until it has a
+   leaf of its own (Session 3457), a level that practice has earned is taken as the rest begins, as it always was, and
+   the character sheet chooses what grows */
+const UNTIL = [
+  { id: 'level', label: 'Choose what grows', order: 20, note: () => (S.c.pending > 1 ? S.c.pending + ' levels' : 'a level'), when: () => S.c.pending > 0, rest: () => takeLevel(), open: () => { if (G.Panels) G.Panels.open('character'); } },
+];
 /* the rows as they stand now: the last of each id, those whose `when` holds, in their order */
-const every = () => { const by = new Map(); for (const o of G.restOptions) if (o && o.id) by.set(o.id, o); return [...by.values()]; };
+const every = () => { const by = new Map(); for (const o of UNTIL) by.set(o.id, o); for (const o of G.restOptions) if (o && o.id) by.set(o.id, o); return [...by.values()]; };
 export function options(place) {
   return every().filter((o) => { try { return !o.when || o.when(place); } catch (e) { return false; } }).sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
@@ -96,7 +101,7 @@ function rows() {
   if (st.pass) return { title: 'The hours pass', sub: dateLine(S.w.day, h), lines: [hourName(h)], rows: [{ id: 'stop', label: 'Enough', act: () => stopPass() }] };
   if (st.page === 'time') {
     const R = HOURS.map(([id, label, to]) => ({ id, label, note: 'in ' + span(until(to, h)), act: () => passTo(to) }));
-    R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(); }, act: () => passTo(st.hour) });
+    R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(true); }, act: () => passTo(st.hour) });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
     return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
   }
@@ -231,7 +236,8 @@ export const Rest = {
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
-  page(k) { if (st.on && st.phase === 'in') page(k); },
+  /* a page of the leaf by its name: 'main', 'time', 'travel' */
+  turnTo(k) { if (st.on && st.phase === 'in') page(k); },
   init(root) {
     RestMenu.init(root, { back: () => Rest.back() });
     /* the bed you rent has a way into it of its own, at the bed: the price Nessa asks */
@@ -240,6 +246,10 @@ export const Rest = {
     G.on('panel', (name) => { if (!st.on) return; if (name) RestMenu.hide(); else { Input.release(); draw(); } });
     G.on('hit', (att, tgt) => { if (st.on && tgt === G.player) end(true); });
     G.on('skills', () => draw(true)); G.on('inv', () => draw(true));
+    /* a leaf of another module's opened from a row and shut again (the level's says so by these two: ui/levelup.js):
+       this one stands aside for it, and when it shuts the rest is as it was, the body still down and the view on it */
+    G.on('levelOpen', () => { if (st.on) Rest.hide(); });
+    G.on('levelShut', () => { if (st.on && st.phase === 'in') { G.control = false; G.mouseFree = true; Input.release(); frame(0.8); Rest.show(); } });
   },
   /* a telling taken up or begun: nobody is resting, a point rested at before this was kept is found, and the lights are as found */
   sync() { if (st.on || st.phase) { st.on = false; st.phase = ''; st.pass = null; RestMenu.hide(); G.mouseFree = false; const p = G.player; if (p) { p.restK = 0; p.restUp = false; if (p.mode === 'rest') p.mode = 'move'; } }
@@ -263,6 +273,8 @@ export const Rest = {
     st.t += dt;
     if (st.phase === 'down') { slide(p.restK); if (p.restK >= 0.92) { st.phase = 'in'; draw(); } return; }
     if (st.phase !== 'in') return;
+    /* whatever was opened over the rest and shut again, one who rests does not walk, and the mouse is the leaf's */
+    if (!st.hidden && !G.panelOpen) { G.control = false; if (!G.mouseFree) { G.mouseFree = true; Input.release(); } }
     if (st.pass) {
       const s = Math.min(st.pass.left, st.pass.rate * dt); st.pass.left -= s; G.sky.hour = (G.sky.hour + s) % 24;
       if (st.pass.left <= 1e-4) stopPass(); else { st.passT = (st.passT || 0) - real; if (st.passT <= 0) { st.passT = 0.12; draw(true); } }
