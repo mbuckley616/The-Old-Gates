@@ -181,7 +181,7 @@ function buildNest(g, zone, L, S, M) {
     const p = web.at(web.W * s, top), off = 0.34 * (R() < 0.5 ? 1 : -1); p.x += nx * off; p.z += nz * off;
     const tall = prof[prof.length - 1][0], drop = Math.max(0.3, Math.min(1.4, top - WEB.low - tall + 0.9) * R());
     S.rope(V(p.x, p.y + 0.9, p.z), V(p.x, p.y - drop, p.z), 0.05, 0.9); S.rope(V(p.x + ux * 0.7, p.y + 0.7, p.z + uz * 0.7), V(p.x, p.y - drop, p.z), 0.035, 0.8);
-    /* one of them, the first with nothing sticking out of it, is a mesh of its own hung by its top: it shifts now and then (Session 3490) */
+    /* one of them, the first with nothing sticking out of it, is a mesh of its own hung by its top: it shifts now and then (Session 3496) */
     const own = !more && !shifts ? new Mesher(3490) : null;
     wrapped(own || M, R, own ? 0 : p.x, own ? 0 : p.y - drop, own ? 0 : p.z, R() * TAU, prof, { stain: 0.14 }); hung.push([p.x, p.y - drop, p.z, tall]);
     if (own) { const m = own.mesh('nests:shifts:' + L.N.id); if (m) { m.position.set(p.x, p.y - drop, p.z); g.add(m); shifts = { m, t: -1, next: 3 + Math.random() * 6, ax: Math.random() * TAU, tall }; } }
@@ -255,7 +255,7 @@ export const Nests = {
     let k = 0;
     if (G.zone === 'deepwood' && p.grounded && !p.dead) for (const m of this.mire) { const dx = p.pos.x - m[0], dz = p.pos.z - m[1]; if (dx * dx + dz * dz < m[2] * m[2]) { k = MIRE.pace; break; } }
     p.mire = k;
-    /* heard (Session 3490; actors/spider-sounds.js): a faint, constant rustle from HEAR.far off, and a hung body that turns a little on its line with a creak */
+    /* heard (Session 3496; actors/spider-sounds.js): a faint, constant rustle from HEAR.far off, and a hung body that turns a little on its line with a creak */
     if (G.zone !== 'deepwood' || dt <= 0) return;
     this.rustleT -= dt; const rustle = this.rustleT <= 0; if (rustle) this.rustleT = 0.5 + Math.random() * 0.2;
     for (const n of this.nests) {

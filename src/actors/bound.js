@@ -1,5 +1,5 @@
 /* global THREE */
-// Bound in a web (Session 3463), and pinned under a spider (Session 3490: `bracedPose`, below), after Michael's verdict on the spiders of Session 3449, 23 Dec 2026: "Mechanically
+// Bound in a web (Session 3463), and pinned under a spider (Session 3496: `bracedPose`, below), after Michael's verdict on the spiders of Session 3449, 23 Dec 2026: "Mechanically
 // sound, but the ragdoll causes the player model to go limp and flop around, which isn't what should happen - the mesh
 // should be rigid and thrashing while the player is clicking, and the webbing around the player should be attached to
 // the player - there's a lot of overlapping / the webbing does not move with the player / the player moves too much
@@ -65,7 +65,7 @@ export function boundPose(an, dt, s) {
   root.position.set(pin.x - _o.x + w * 0.02, pin.y - _o.y, pin.z - _o.z + S * 0.015);
   root.updateMatrixWorld(true);
 }
-/* Pinned under a spider (Session 3490; his words on the web hold for every hold a spider has: "the mesh should be rigid
+/* Pinned under a spider (Session 3496; his words on the web hold for every hold a spider has: "the mesh should be rigid
    and thrashing while the player is clicking"): on their back where they fell, shoulders off the ground, both arms up
    against what is over them and the knees drawn up, and never still: they heave from side to side and shove, harder
    for a third of a second at each press of the attack (`down.shove`, set by the body's owner). The root stays the

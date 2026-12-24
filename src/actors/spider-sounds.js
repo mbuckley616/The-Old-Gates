@@ -1,4 +1,4 @@
-// The giant spiders heard (Session 3490; Michael's round of 24 Dec 2026, through the parent session): "the dry tick and
+// The giant spiders heard (Session 3496; Michael's round of 24 Dec 2026, through the parent session): "the dry tick and
 // scuttle of many legs on bark and on the forest floor (heard above you before you see one: the warning to look up), a
 // hiss before the leap, the wet snap of the web shot and the creak of silk under strain while you struggle, the bite,
 // the venom's pulse in your ears while it runs, and a nest heard from twenty metres as a faint, constant rustle. Quiet

@@ -257,7 +257,7 @@ export class HumanAnim {
     this.t += dt;
     /* alive and limp: held, thrown or lying (actors/taken.js). The same limp body as the dead have, hung by one point
        on where the body is (`pin`), so it is carried and thrown with it. A death out of it keeps the body as it lies */
-    /* pinned and braced under a spider (actors/bound.js; Session 3490): struggling, never limp; getting up blends from it as from the limp body */
+    /* pinned and braced under a spider (actors/bound.js; Session 3496): struggling, never limp; getting up blends from it as from the limp body */
     if (s.limp && s.limp.braced && (s.limp.phase === 'pinned' || s.limp.phase === 'lying') && s.mode !== 'dead') { this.rag = null; bracedPose(this, dt, s); this.lastMode = 'braced'; return; }
     if (this.lastMode === 'braced') { if (s.mode !== 'dead') { const list = Object.values(b).filter((x) => x && x.isBone); this.from = { list, q: list.map((x) => x.quaternion.clone()), hips: b.hips.position.clone() }; this.started = false; } this.lastMode = null; }
     /* bound and held (actors/bound.js; Session 3463): one piece that strains, never the limp body */

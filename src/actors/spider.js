@@ -39,7 +39,7 @@ import { Actor } from './actor.js';
 import { buildSpider, SpiderAnim } from './spider-body.js';
 import { strike } from '../game/combat.js';
 import { Wrap } from './bound.js';
-import { legs } from './spider-sounds.js';   /* what it sounds like (Session 3490) */
+import { legs } from './spider-sounds.js';   /* what it sounds like (Session 3496) */
 import { canTake, take, seize, hold, hurt, free, bind, SLIP } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { S, poison } from '../game/state.js';
@@ -121,7 +121,7 @@ function land(f, tg, fromHigh) {
   const blow = () => (r = strike(f, tg, LEAP, a, pt));
   const d = tg.team === 'player' ? seize(tg, f, blow, 'pinned', { x: -Math.sin(f.yaw) * 2.5, z: -Math.cos(f.yaw) * 2.5 }) : (blow(), null);
   G.emit('pounced', f, tg, r, !!d);
-  if (d) { d.braced = true; /* under it they are braced and struggling, never limp (actors/bound.js; Session 3490) */ g.state = 'maul'; g.st = 0; g.bit = false; g.victim = tg; g.pose = 'over'; f.pos.x = tg.pos.x; f.pos.z = tg.pos.z; say('tackle', f.pos, 0.9); return; }
+  if (d) { d.braced = true; /* under it they are braced and struggling, never limp (actors/bound.js; Session 3496) */ g.state = 'maul'; g.st = 0; g.bit = false; g.victim = tg; g.pose = 'over'; f.pos.x = tg.pos.x; f.pos.z = tg.pos.z; say('tackle', f.pos, 0.9); return; }
   if (f.mode !== 'move') return;   /* turned: its footing is the fight's own rule's now */
   /* thrown back off a shield, or landed on nothing: open a moment either way */
   if (r === 'block') { f.vel.x = Math.sin(f.yaw) * 7; f.vel.z = Math.cos(f.yaw) * 7; g.pose = 'rear'; spend(f, 1.1); } else { g.pose = 'low'; spend(f, r === 'hit' ? 0.5 : SP.spent); }
