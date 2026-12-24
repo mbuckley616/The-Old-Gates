@@ -66,6 +66,10 @@ function wing(sd, o) {
       const a = x0 + (x1 - x0) * k / N, b = x0 + (x1 - x0) * (k + 1) / N;
       for (const [za, zb, hex, Fo] of [[zl, zm, cl, F], [zm, zt, ct ?? cl, F2]]) {
         const g = piece(plate([[sd * a, za(a)], [sd * b, za(b)], [sd * b, zb(b)], [sd * a, zb(a)]]), hex, Fo, fly, { root, alt: alt ? alt.clone().multiply(Fo) : null });
+        if (rest.taper) {   /* folded, it narrows to a point at its tip: each corner laid by hand, not by the piece's one matrix */
+          const P = g.attributes.position, R = g.attributes.aRest, Al = g.attributes.aAlt, v = new THREE.Vector3(), zc = rest.taperTo ?? 0;
+          for (let i = 0; i < P.count; i++) { const x = P.getX(i), k = 1 - rest.taper * t(Math.abs(x)) ** 1.3; v.set(x, 0, zc + (P.getZ(i) - zc) * k).applyMatrix4(Fo); R.setXYZ(i, v.x, v.y, v.z); if (alt) v.applyMatrix4(alt); Al.setXYZ(i, v.x, v.y, v.z); }
+        }
         if (bow) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) - bow * t(Math.abs(P.getX(i))) ** 2); }
         out.push(g);
       }
@@ -94,14 +98,14 @@ export function heronGeo() {
   const tip = (m) => tipM.clone().multiply(m), tipP = (p) => { const v = V(p[0], p[1], p[2]).applyMatrix4(tipM); return [v.x, v.y, v.z]; };
   const body = (g, hex, rest, fly, o = {}) => piece(g, hex, rest, fly, { ...o, alt: tip(rest) });
   const P = [
-    body(ball(0.085, 0.09, 0.23, 9, 6), back, mat4(0, 0.68, 0.03, 0.72), mat4(0, 0, 0.03)),
-    body(ball(0.074, 0.07, 0.19, 8, 5), pale, mat4(0, 0.655, -0.01, 0.72), mat4(0, -0.03, -0.01)),                 // the belly and breast
+    body(ball(0.092, 0.092, 0.23, 12, 8), back, mat4(0, 0.68, 0.03, 0.72), mat4(0, 0, 0.03)),
+    body(ball(0.08, 0.074, 0.19, 10, 6), pale, mat4(0, 0.655, -0.01, 0.72), mat4(0, -0.03, -0.01)),                 // the belly and breast
     body(ball(0.012, 0.03, 0.05, 5, 3), black, mat4(0.07, 0.775, -0.1, 0.72), mat4(0.075, 0.02, -0.15)),          // a black patch at each shoulder
     body(ball(0.012, 0.03, 0.05, 5, 3), black, mat4(-0.07, 0.775, -0.1, 0.72), mat4(-0.075, 0.02, -0.15)),
     body(ball(0.055, 0.016, 0.1, 6, 3), back, mat4(0, 0.5, 0.2, 0.9), mat4(0, 0.005, 0.3)),                        // the tail
   ];
   /* long plumes hung from the breast */
-  for (const [x, l] of [[0, 0.17], [0.03, 0.14], [-0.03, 0.14]]) P.push(body(rod(0.004, 0.014, 1, 4), pale, along([x, 0.76, -0.14], [x * 1.4, 0.76 - l, -0.12]), along([x, -0.04, -0.2], [x * 1.4, -0.07, -0.2 + l * 0.8])));
+  for (const [x, l] of [[0, 0.21], [0.02, 0.17], [-0.02, 0.17]]) P.push(body(rod(0.003, 0.012, 1, 4), pale, along([x, 0.8, -0.165], [x * 1.3, 0.8 - l, -0.175]), along([x, -0.04, -0.2], [x * 1.4, -0.07, -0.2 + l * 0.8])));
   /* the neck: seven lengths along an S at rest, drawn back in a fold in flight, out straight in a strike */
   const base = [0.78, -0.12], rest = yz([base, [0.86, -0.2], [0.925, -0.225], [0.985, -0.19], [1.04, -0.14], [1.1, -0.12], [1.15, -0.135], [1.18, -0.16]]);
   const fly = yz([[0.02, -0.2], [0.0, -0.27], [-0.02, -0.32], [0.01, -0.355], [0.055, -0.33], [0.075, -0.28], [0.095, -0.29], [0.105, -0.32]]);
@@ -128,7 +132,7 @@ export function heronGeo() {
     P.push(piece(rod(0.01, 0.009, 1, 4), leg, along([x, 0.01, 0.05], [x, 0.34, 0.085]), along([fx, -0.035, 0.8], [fx, -0.03, 0.42]), L));
     for (const [tx, tz] of [[0, -0.085], [0.045, -0.06], [-0.045, -0.06], [0, 0.04]]) P.push(piece(rod(0.004, 0.007, 1, 3), leg, along([x, 0.012, 0.05], [x + tx, 0.006, 0.05 + tz]), along([fx, -0.035, 0.8], [fx + tx * 0.3, -0.04, 0.8 + Math.abs(tz) * 1.1]), L));
     P.push(...wing(sd, { root: 0.07, span: 0.92, chord: 0.38, y: 0.03, bow: 0.12, cut: 0.42, lead: [0.2, 2.2], trail: [0.3, 2.6], strips: [[0.3, grey, slate], [0.62, grey, slate], [0.85, back, slate], [1, slate, slate]],
-      rest: { at: [0.082, 0.8, -0.085], along: [0, -0.75, 0.66], chord: [0, -0.66, -0.75], fold: 0.4, deep: 0.36, trail: 0.4 }, alt: tipM }));
+      rest: { at: [0.088, 0.805, -0.085], along: [-0.1, -0.74, 0.66], chord: [0.22, -0.64, -0.73], fold: 0.46, deep: 0.4, trail: 0.55, taper: 0.93, taperTo: 0.1 }, alt: tipM }));
   }
   const g = mergeGeos(P); g.userData.pivot = [0, 0, -0.14];
   return g;

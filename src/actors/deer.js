@@ -71,10 +71,10 @@ export function buildDeer(o = {}) {
   }), { seg: 14 });
 
   // -- the neck: its rings lie across it. The nape is the back's colour and the throat is pale
-  const nv = [0, 0.3, 0.954], throat = (k) => (c, s) => (s > 0 ? mix(fur, back, smooth(0.3, 0.95, s) * 0.8) : mix(fur, belly, smooth(k, 1, -s)));
+  const nv = [0, 0.3, 0.954], throat = (k, a = 1) => (c, s) => (s > 0 ? mix(fur, back, smooth(0.3, 0.95, s) * 0.8) : mix(fur, belly, smooth(k, 1, -s) * a));   /* `a`: how pale; it fades out toward the chest, so the bib has no edge */
   tube(B, [
-    { p: [0, 1.03, -0.4], ru: 0.1 * neckK, rt: 0.15 * neckK, rb: 0.16 * neckK, w: ['chest', 0.65, 'neck', 0.35], c: throat(0.75) },
-    { p: [0, 1.13, -0.45], ru: 0.08 * neckK, rt: 0.105 * neckK, rb: 0.115 * neckK, w: ['neck', 1], c: throat(0.6) },
+    { p: [0, 1.03, -0.4], ru: 0.1 * neckK, rt: 0.15 * neckK, rb: 0.16 * neckK, w: ['chest', 0.65, 'neck', 0.35], c: throat(0.5, 0.3) },
+    { p: [0, 1.13, -0.45], ru: 0.08 * neckK, rt: 0.105 * neckK, rb: 0.115 * neckK, w: ['neck', 1], c: throat(0.45, 0.65) },
     { p: [0, 1.25, -0.49], ru: 0.062 * neckK, rt: 0.075 * neckK, rb: 0.082 * neckK, w: ['neck', 0.65, 'head', 0.35], c: throat(0.35) },
     { p: [0, 1.365, -0.5], ru: 0.052, rt: 0.055, rb: 0.065, w: H, c: throat(0.2) },
   ], { v: nv, seg: 10 });
@@ -151,9 +151,9 @@ export function buildDeer(o = {}) {
   /* the tail: short, brown above and white beneath, on the white of the rump. Hanging, the white is hidden against the
      body; thrown up, it is what is seen from behind */
   tube(B, [
-    { p: [0, 1.085, 0.555], ru: 0.04, rv: 0.03, w: ['hips', 0.5, 'tail', 0.5], c: (c, s) => (s > 0.1 ? mix(fur, dark, 0.5) : white) },
-    { p: [0, 0.99, 0.6], ru: 0.05, rv: 0.026, w: ['tail', 0.5, 'tail2', 0.5], c: (c, s) => (s > 0.3 ? mix(fur, dark, 0.6) : white) },
-    { p: [0, 0.9, 0.6], ru: 0.036, rv: 0.02, w: ['tail2', 1], c: (c, s) => (s > 0.5 ? mix(fur, dark, 0.7) : white) },
+    { p: [0, 1.085, 0.555], ru: 0.04, rv: 0.03, w: ['hips', 0.5, 'tail', 0.5], c: (c, s) => (s > 0.35 ? mix(fur, dark, 0.45) : white) },
+    { p: [0, 0.99, 0.6], ru: 0.058, rv: 0.024, w: ['tail', 0.5, 'tail2', 0.5], c: (c, s) => (s > 0.82 ? mix(fur, white, 0.35) : white) },
+    { p: [0, 0.9, 0.6], ru: 0.044, rv: 0.018, w: ['tail2', 1], c: white },
     { p: [0, 0.84, 0.59], ru: 0.01, rv: 0.008, w: ['tail2', 1], c: white },
   ], { v: [0, 0, 1], seg: 8 });
   /* a fawn's spots: two rows along each side of the back */
