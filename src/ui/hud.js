@@ -4,6 +4,7 @@
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
+import { held as flaskHolds } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
@@ -45,7 +46,7 @@ export const HUD = {
     const v = el('div', 'vitals', h);
     this.bars = {};
     for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), mend = k === 'hp' ? el('i', 'mend', b) : null, fill = el('i', 'fill', b); this.bars[k] = { b, ghost, mend, fill, g: 1 }; }
-    this.flasks = el('div', 'flasks', v); this.arrows = el('div', 'arrows', v);
+    this.flasks = el('div', 'flasks', v); this.boost = el('div', 'boost', v); this.arrows = el('div', 'arrows', v);
     /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
        on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
     this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
@@ -174,6 +175,10 @@ export const HUD = {
       if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */
+    /* what a changed drink left running, with its seconds; and the flask's measures in the colour of what they hold
+       (game/brew.js; Session 3458) */
+    { const b = p.boost, s = b ? b.tag + ' · ' + Math.ceil(b.left) + 's' : ''; txt(this.boost, s); const c = 'boost' + (b ? ' on ' + b.what : ''); if (this._bc !== c) { this._bc = c; this.boost.className = c; }
+      const t = 'flasks' + (flaskHolds().tint ? ' ' + flaskHolds().tint : ''); if (this._ft !== t) { this._ft = t; this.flasks.className = t; } }
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
     const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */

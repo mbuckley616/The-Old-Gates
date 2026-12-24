@@ -442,3 +442,14 @@
 .pn-attr b{font:1em/1 var(--display);font-weight:400;letter-spacing:.03em}
 .pn-attr .pn-num{text-align:right}
 .pn-attr i{font:italic .86em/1.2 var(--fell);color:var(--ink-soft)}
+
+/* the page "Modify potions" (ui/potions.js; Session 3458): a narrow leaf at the right, the world left clear beside it */
+.pn[data-panel="potions"] .pn-dim{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(90deg,rgba(7,4,2,0) 45%,rgba(7,4,2,.55))}
+.pn-potions{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:4vw;pointer-events:none}
+.pn-potpage{position:relative;pointer-events:auto;width:min(440px,40vw);max-height:92vh;overflow:auto;padding:18px 22px 12px;background:radial-gradient(ellipse at 30% 20%,#ead9ae,#d8c08a 70%,#c4a870);border:1px solid #5a4020;box-shadow:0 0 0 3px #2a1a0c,0 14px 40px rgba(0,0,0,.7)}
+.pn-potrow{padding:5px 8px 6px;border-bottom:1px solid rgba(90,64,32,.28);border-left:3px solid transparent;cursor:pointer}
+.pn-potrow.is-sel{background:rgba(150,60,30,.13);border-left-color:var(--rubric)}
+.pn-potname{display:flex;align-items:baseline;gap:6px;font:1.08em var(--fell)}.pn-potname b{font-weight:400}.pn-potname em{margin-left:auto;font:italic .82em var(--fell);color:var(--rubric)}
+.pn-potrow.is-on .pn-potname b{color:var(--rubric)}
+.pn-potdoes{font-size:.92em;margin:1px 0 2px 20px}.pn-potneeds{font:italic .84em var(--fell);margin-left:20px;color:var(--ink-faint)}.pn-potneeds .is-lack{color:var(--rubric)}
+.pn-potholds{margin:8px 0 2px;font-size:.94em}
