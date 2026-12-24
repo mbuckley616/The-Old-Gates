@@ -175,7 +175,7 @@ export function buildCamps(M, zone, boulder, fires) {
     stone(-3.5, -5.6, 2.1); stone(3.6, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
     stone(-4.9, -7.6, 2.2); stone(5.0, -7.9, 2.0); stone(-7.4, -9.4, 2.4); stone(-6.6, -12.4, 1.6); stone(7.2, -11.2, 1.5);   /* (Session 3522) the two by the mouth stand a stride further apart and the three that lay behind it lie on the mound's flanks: the mouth is gone into now (world/woodden.js) */
     boulder(M, R, C.x + 0.1, y0 + 2.95, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth: drawn, and solid only from a head's height up (below), since the way in runs under it (Session 3522)
-    zone.box(C.x + 0.1, C.z - 6.0, 1.5, 1.2, 0, y0 + 1.95, y0 + 4.1); zone.floor(C.x + 0.1, C.z - 6.0, 1.5, 1.2, 0, y0 + 4.1, true);
+    zone.box(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 1.95, y0 + 3.85); zone.floor(C.x + 0.1, C.z - 6.0, 1.3, 1.0, 0, y0 + 3.85, true);
     solidAsDrawn(zone, T, y0 - 3);
     M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
     for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
