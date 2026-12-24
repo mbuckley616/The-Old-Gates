@@ -5,6 +5,7 @@
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
+import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall, OLDGATE } from './oldgate.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -15,7 +16,10 @@ export function buildHall(scene) {
   /* the ceiling over each place, as it is drawn below: the vault down the middle (less a hand for its ribs), the wall that
      stands on the piers, and the flat over the aisles. It stops the camera's arm and a body going up (`ceilAt`,
      actors/actor.js): until it was set a great leap rose 80 m through the vault and came down where it began (Session 3358) */
-  Z.roof = (x) => { const a = Math.abs(x); return a < PX - 0.9 ? WH + (RIDGE - WH) * (1 - a / PX) - 0.7 : a <= PX + 0.9 ? PH : PH + 2; };
+  /* (the nave's own is `naveRoof` in world/oldgate.js since Session 3446, which gives the zone its ground and its roof:
+     the nave is the spine of a larger place now, and the rooms off it are cut from the same rock) */
+  Z.roof = gateRoof;
+  const HOLES = { [-1]: wallHoles(-1), 1: wallHoles(1) }, FALL = OLDGATE.fall;
   // a face whose lit side looks toward the point p, whatever order its corners came in
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
     _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
@@ -26,11 +30,14 @@ export function buildHall(scene) {
 
   for (let i = 0; i * BAY < L; i++) {
     const z0 = -i * BAY, z1 = Math.max(-L, z0 - BAY), zm = (z0 + z1) / 2, here = [0, 8, zm];
+    if (inHall(i)) continue;   /* the great hall is here, and is world/oldgate.js's to draw */
     M.ink(i % 2 ? 0x3d3b44 : 0x35333b, SURF.slab, 0.08);
-    Q([-W, 0, z1], [-W, 0, z0], [W, 0, z0], [W, 0, z1], [0, 5, zm]);
+    /* the floor, less where it has fallen and where a stair comes up through it; the side walls, less the ways off the
+       nave and the arcades of the galleries (world/oldgate.js) */
+    for (const [a0, a1, b0, b1] of minus(-W, W, z1, z0, FLOOR_HOLES)) Q([a0, 0, b0], [a0, 0, b1], [a1, 0, b1], [a1, 0, b0], [0, 5, zm]);
     M.ink(i % 2 ? 0x34323a : 0x3a3840, SURF.slab, 0.1);
-    Q([-W, 0, z0], [-W, 0, z1], [-W, WH, z1], [-W, WH, z0], here, 0.9, 0.9, 0.3, 0.3);
-    Q([W, 0, z0], [W, 0, z1], [W, WH, z1], [W, WH, z0], here, 0.9, 0.9, 0.3, 0.3);
+    const kw = (y) => 0.9 - 0.6 * y / WH;
+    for (const sx of [-1, 1]) for (const [a0, a1, b0, b1] of minus(z1, z0, 0, WH, HOLES[sx])) Q([sx * W, b0, a1], [sx * W, b0, a0], [sx * W, b1, a0], [sx * W, b1, a1], here, kw(b0), kw(b0), kw(b1), kw(b1));
     // the vault, and the flat of the aisles
     M.ink(0x26242b, SURF.slab, 0.1);
     Q([-PX, WH, z0], [0, RIDGE, z0], [0, RIDGE, z1], [-PX, WH, z1], here, 0.45, 0.2, 0.2, 0.45);
@@ -59,7 +66,7 @@ export function buildHall(scene) {
         M.ink(0x2c2a30, SURF.slab, 0.1).drum(bx, 0, z0, 0.3, 0.2, 1.15, 6, false).drum(bx, 1.15, z0, 0.36, 0.56, 0.36, 8, false);
         M.ink(0xff8a30, SURF.ember, 0).drum(bx, 1.5, z0, 0.5, 0.5, 0.02, 8, true);
         out.fires.push({ x: bx, y: 1.7, z: z0, r: 0.9, amber: true, zone: 'gate' }); Z.circle(bx, z0, 0.55, -1, 1.6);
-      } else {
+      } else if (!noTomb(i, sx)) {
         const tx = sx * 11.2;
         M.ink(0x3c3a42, SURF.slab, 0.1).box(tx, 0.45, z0 - 7, 0.95, 0.45, 2.1, 0, 0.7).box(tx, 0.98, z0 - 7, 1.05, 0.08, 2.2, 0, 0.9);
         M.ink(0xffa040, SURF.script, 0).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
@@ -69,7 +76,7 @@ export function buildHall(scene) {
   }
   // the line of script down the floor, from the door to the ring
   M.ink(0xffa040, SURF.script, 0);
-  for (let z = -8; z > HALL.sigilZ + 6; z -= 12) Q([-0.3, 0.025, z - 12], [-0.3, 0.025, z], [0.3, 0.025, z], [0.3, 0.025, z - 12], [0, 5, z]);
+  for (let z = -8; z > HALL.sigilZ + 6; z -= 12) for (const [a0, a1, b0, b1] of minus(-0.3, 0.3, z - 12, z, [[-1, 1, FALL.z0, FALL.z1]])) Q([a0, 0.025, b0], [a0, 0.025, b1], [a1, 0.025, b1], [a1, 0.025, b0], [0, 5, z]);
   // the door wall, and the slit of day in it
   M.ink(0x2e2c34, SURF.slab, 0.1);
   Q([-W, 0, 0], [-2, 0, 0], [-2, WH, 0], [-W, WH, 0], mid, 0.8, 0.8, 0.3, 0.3); Q([2, 0, 0], [W, 0, 0], [W, WH, 0], [2, WH, 0], mid, 0.8, 0.8, 0.3, 0.3);
@@ -80,7 +87,8 @@ export function buildHall(scene) {
   Q([-W, 0, -L], [W, 0, -L], [W, WH, -L], [-W, WH, -L], mid, 0.8, 0.8, 0.3, 0.3); Q([-PX, WH, -L], [PX, WH, -L], [0, RIDGE, -L], [0, RIDGE, -L], mid, 0.3, 0.3, 0.2, 0.2);
   M.ink(0xffa040, SURF.script, 0);
   for (let k = 0; k < 5; k++) { const x0 = -6.5 + k * 2.8; Q([x0, 2.5, -L + 0.08], [x0 + 1.9, 2.5, -L + 0.08], [x0 + 1.9, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], [x0, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], mid); }
-  Z.box(-W - 0.5, -L / 2, 0.5, L / 2 + 2, 0); Z.box(W + 0.5, -L / 2, 0.5, L / 2 + 2, 0); Z.box(0, 0.5, W + 1, 0.5, 0); Z.box(0, -L - 0.5, W + 1, 0.5, 0);
+  /* (the side walls are the rock's own since Session 3446: the zone's ground stands 80 m high wherever no room is) */
+  Z.box(0, 0.5, W + 1, 0.5, 0); Z.box(0, -L - 0.5, W + 1, 0.5, 0);
 
   // the keeper's ground: four great braziers and a worn ring in the floor
   for (const sx of [-1, 1]) for (const z of [-200, -232]) {
@@ -103,7 +111,9 @@ export function buildHall(scene) {
 
   const mesh = M.mesh('hall'); mesh.castShadow = false;
   const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.visible = false; scene.add(g);
+  buildOldGate(g, out);   /* everything off the nave (Session 3446) */
   out.group = g;
-  out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };
+  /* the nave's light, as it was; world/oldgate.js eases it toward each room's own as the player goes into one (Session 3446) */
+  if (!out.light) out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };
   return out;
 }
