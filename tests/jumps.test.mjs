@@ -587,14 +587,13 @@ try {
     'den:bound',
     'falls:plain',
     'farmstead:bound',
-    'gate-cell:bound',
-    'gate-high:gilt',
-    'gate-isle:bound',
-    'gate-lamps:plain',
-    'gate-marks:plain',
+    'gate-behind:plain',
+    'gate-floor:bound',
     'gate-perch:gilt',
+    'gate-pier:gilt',
+    'gate-spur:gilt',
     'gate-vault:gilt',
-    'gate-west:plain',
+    'gate-well:plain',
     'hermit:plain',
     'hollow:bound',
     'jetty:bound',
@@ -801,26 +800,28 @@ try {
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
-  /* the Old Gate beyond its nave (Session 3446; world/oldgate.js): the vale's dungeon is twenty-two spaces now and the
-     way to the Warden leaves the nave twice. Its three jump-ins stand on floors at three heights; the nave's floor is
-     gone where it fell; the dead and the chests this file's own lists name are there, each in a room; the bridge, the
-     screen's gate and the vault's door hold until their flags are set and let a walker by after */
+  /* the Old Gate's great hall (Session 3446; world/oldgate.js): its three jump-ins stand on the ledge, on the hung bridge
+     and on the floor; the dead of the way through stand where the way passes, and this file's own dead and chests are
+     there; a step off the ledge is a fall to the floor that kills; the short way is no floor until it is let down; the
+     vault's door holds until it is picked */
   const oldgate = await page.evaluate(async () => {
     const { OLDGATE, GATE_FOES, GATE_CHESTS, gateRoom, syncOldGate } = await import('/src/world/oldgate.js'), { setFlag } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.gate; G.noDraw = true;
-    const north = (secs) => { G.cam.yaw = 0; G.hold('forward', true); G.run(secs * 60, 1 / 60); G.hold('forward', false); return p.pos.z; };
+    const walk = (yaw, secs) => { G.cam.yaw = yaw; G.hold('forward', true); G.run(secs * 60, 1 / 60); G.hold('forward', false); };
     const at = () => [G.zone, gateRoom(p.pos.x, p.pos.z), Math.round(p.pos.y)].join();
-    G.jump('gate-under'); G.run(3, 1 / 30); out.under = at(); G.foes.length = 0;
-    out.deck0 = Z.groundAt(0, -77, 0.2); north(5); out.fell = at(); setFlag(OLDGATE.flags.bridge); syncOldGate(false); out.deck1 = Z.groundAt(0, -77, 0.2);
-    G.jump('gate-gallery'); G.run(3, 1 / 30); out.gallery = at();
-    out.foes = GATE_FOES.filter((r) => { const f = G.foes.find((q) => q.id === r.id) || (G.S.w.dead[r.id] && r); return f && gateRoom(r.x, r.z) && Math.abs(Z.ground(r.x, r.z) - r.y) < 0.01; }).length + ' of ' + GATE_FOES.length;
+    G.jump('gate-ledge'); G.run(3, 1 / 30); out.ledge = at();
+    out.way = ['hall:2', 'hall:3', 'hall:4', 'hall:5', 'hall:6', 'hall:7', 'hall:8', 'wraith:0', 'wraith:1'].map((id) => { const f = G.foes.find((q) => q.id === id); return f ? Math.round(f.pos.y) : 'gone'; }).join();
+    out.foes = GATE_FOES.filter((r) => G.foes.some((q) => q.id === r.id) && gateRoom(r.x, r.z) && Math.abs(Z.ground(r.x, r.z) - r.y) < 0.01).length + ' of ' + GATE_FOES.length;
     out.chests = GATE_CHESTS.filter((r) => G.chests.some((c) => c.def.id === r.id && c.zone === 'gate') && gateRoom(r.x, r.z)).length + ' of ' + GATE_CHESTS.length;
-    G.foes.length = 0; G.go(0, -156, 0); G.run(3, 1 / 60); out.shut = north(3) > OLDGATE.screen.z; setFlag(OLDGATE.flags.screen); syncOldGate(false); out.open = north(3) < OLDGATE.screen.z - 2;
-    G.jump('gate-vault'); G.run(3, 1 / 30); out.vault = at(); G.foes.length = 0; out.locked = north(3) > OLDGATE.vaultDoor.z; setFlag(OLDGATE.flags.vault); syncOldGate(false); out.picked = north(3) < OLDGATE.vaultDoor.z - 2 && gateRoom(p.pos.x, p.pos.z) === 'vault';
+    G.foes.length = 0; G.go(-9, -69, 0); G.run(2, 1 / 60); walk(0, 5); out.fell = at() + ',' + (p.hp <= 0);
+    G.jump('gate-bridge'); G.run(3, 1 / 30); out.bridge = at();
+    out.deck0 = Z.groundAt(0, -132, 0) < -40; setFlag(OLDGATE.flags.bridge); syncOldGate(false); out.deck1 = Math.round(Z.groundAt(0, -132, 0));
+    G.jump('gate-floor'); G.run(3, 1 / 30); out.floor = at(); G.foes.length = 0;
+    G.go(49, OLDGATE.vaultDoor.z, -Math.PI / 2); G.run(2, 1 / 60); walk(-Math.PI / 2, 3); out.locked = p.pos.x < OLDGATE.vaultDoor.x; setFlag(OLDGATE.flags.vault); syncOldGate(false); walk(-Math.PI / 2, 3); out.picked = gateRoom(p.pos.x, p.pos.z);
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Old Gate beyond its nave: the three jump-ins stand in the nave, on the gallery twelve metres up and at the vault’s door fourteen metres down; the floor has fallen and a walker goes down with it; the bridge is a floor once let down; its dead and its chests are each in a room; the screen’s gate and the vault’s door stop a walker until they are opened',
-    oldgate.under === 'gate,naveS,0' && oldgate.fell === 'gate,fall,-8' && oldgate.deck0 === -8 && oldgate.deck1 === 0 && oldgate.gallery === 'gate,wGal,12' && oldgate.foes === '8 of 8' && oldgate.chests === '8 of 8'
-    && oldgate.shut && oldgate.open && oldgate.vault === 'gate,deepHall,-14' && oldgate.locked && oldgate.picked && oldgate.errs === 0, JSON.stringify(oldgate));
+  t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand at its heights; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
+    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '12,12,12,26,20,0,0,12,26' && oldgate.foes === '5 of 5' && oldgate.chests === '7 of 7' && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
+    && oldgate.deck0 && oldgate.deck1 === -5 && oldgate.floor === 'gate,hall,-46' && oldgate.locked && oldgate.picked === 'vault' && oldgate.errs === 0, JSON.stringify(oldgate));
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */

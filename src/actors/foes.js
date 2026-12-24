@@ -824,7 +824,7 @@ function table() {
   T.push(...hollowFoes());
   T.push({ id: 'ruin:chief', kind: 'chief', x: r.x + 0.5, z: r.z + 2.5, yaw: Math.PI, weapon: 'sword' });
   /* (each where the way through the great hall passes since Session 3446: the passage, the ledge, the south-east landing, the great viaduct, the spire's base, the north-west tower, the west stair and the apron; q[2] is the height) */
-  [[-3.5, -44], [4, -66], [46, -63, 12], [9, -103, 12], [-33, -95.5, 12], [-40, -153, 26], [-48, -172, 20], [-3, -174], [3.4, -180]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: q[2] || 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
+  [[-3.5, -44], [4, -66], [46, -63, 12], [9, -103, 12], [-42.5, -112.5, 12], [-38, -153, 26], [-48, -172, 20], [-5, -180], [5.5, -186]].forEach((q, i) => T.push({ id: 'hall:' + i, kind: 'dead', zone: 'gate', x: q[0], z: q[1], y: q[2] || 0, yaw: Math.PI + (i % 2 ? 0.5 : -0.4) }));
   /* two Wraiths in the nave's middle, off the line down it and apart from the Uncleared round them (1.11) */
   [[-22.5, -103, 0.3, 12], [-47, -150, -0.3, 26]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: q[3], yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });

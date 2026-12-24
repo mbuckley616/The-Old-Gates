@@ -132,7 +132,7 @@ export function minus(a0, a1, b0, b1, holes) {
    shaft. Only the gate's own kinds; none is `unique` */
 export const GATE_FOES = [
   { id: 'gate:floor:0', kind: 'dead', zone: 'gate', x: -6, z: -122, y: FL, yaw: 2.6 },
-  { id: 'gate:floor:1', kind: 'dead', zone: 'gate', x: -22, z: -150, y: FL, yaw: 0.6 },
+  { id: 'gate:floor:1', kind: 'dead', zone: 'gate', x: -14, z: -156, y: FL, yaw: 0.6 },
   { id: 'gate:floor:2', kind: 'dead', zone: 'gate', x: 36, z: -146, y: FL, yaw: -1.2 },
   { id: 'gate:floor:3', kind: 'wraith', zone: 'gate', x: 44, z: -153, y: FL, yaw: Math.PI / 2 },
   { id: 'gate:well:0', kind: 'wraith', zone: 'gate', x: 66, z: -103, y: V1, yaw: Math.PI / 2 },
@@ -142,7 +142,7 @@ export const GATE_CHESTS = [
   { id: 'gate-behind', zone: 'gate', small: true, x: -42.6, z: -104, yaw: -Math.PI / 2, reach: 1 },  // for looking: behind the spire, where the way never goes
   { id: 'gate-floor', zone: 'gate', x: 44, z: -193, yaw: Math.PI, reach: 2 },                        // on the hall's floor, under the north wall
   { id: 'gate-perch', zone: 'gate', x: -13, z: -67.4, yaw: 0, reach: 2 },                            // for the great jump: the plinth on the ledge
-  { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 3 },                   // for the glide: the lone pier
+  { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
   { id: 'gate-spur', zone: 'gate', x: 46, z: -127.6, yaw: Math.PI, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
   { id: 'gate-vault', zone: 'gate', x: 65.8, z: -153, yaw: Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
@@ -271,7 +271,7 @@ function dress(M, out, Q) {
   /* a low wall along an edge, from a to b (along x or along z), its top following the heights given: broken into
      lengths, each solid only about its own height, so that one below or above it walks free */
   const rail = (ax, az, bx, bz, y0, y1 = y0, draw = true) => {
-    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 3)), alongX = Math.abs(bx - ax) > Math.abs(bz - az);
+    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / (y1 === y0 ? 3 : 1.1))), alongX = Math.abs(bx - ax) > Math.abs(bz - az);
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = Math.max(y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n), h = len / n / 2;
       const hx = alongX ? h : 0.2, hz = alongX ? 0.2 : h, dy = Math.abs(y1 - y0) / n;
@@ -312,11 +312,12 @@ function dress(M, out, Q) {
   M.at(0, 0, 0);
 
   // ---- the ledge, the plinth on it, and the stub of the old way
-  rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -4, -70, 0); rail(4, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
+  rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -6, -70, 0); rail(6, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
   fire(-12.4, 0, -61.5); fire(12.4, 0, -67.5);
   strip(-13, -63.97, 1.6, 0.02, 1.2, 6.4);
-  deck(-4, 4, -92, -70, 0); pier(0, -81, 3, 1.6, -1.4, 'z'); pier(0, -90.4, 3, 1.6, -1.4, 'z');
-  rail(-4, -70, -4, -86, 0); rail(4, -70, 4, -80, 0); rail(4, -84, 4, -92, 0);
+  /* (the stub is 12 m wide: one of the dead stands on the ledge, and what comes at it from the north needs the room) */
+  deck(-6, 6, -92, -70, 0); pier(0, -81, 4.5, 1.6, -1.4, 'z'); pier(0, -90.4, 4.5, 1.6, -1.4, 'z');
+  rail(-6, -70, -6, -86, 0); rail(6, -70, 6, -80, 0); rail(6, -84, 6, -92, 0); rail(-6, -92, -1.9, -92, 0); rail(1.9, -92, 6, -92, 0);
   // ---- the south stair, its landing, the east viaduct and the east tower
   rail(16, -62, 40, -62, 0, V1); rail(40, -70, 40, -62, V1); rail(40, -70, 43, -70, V1); rail(49, -70, CX, -70, V1);
   fire(50.4, V1, -58); 
@@ -337,10 +338,10 @@ function dress(M, out, Q) {
     /* four flights, each 8 m long and 4 m up, and a landing at each corner; the first leaves the base's north-east corner */
     const flight = (x0, x1, z0, z1, ya, yb, along, dir) => {
       const hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, L = along === 'x' ? hx : hz;
-      Z.floor(mx, mz, hx, hz, 0, (lx, lz) => ya + (yb - ya) * ((along === 'x' ? lx : lz) * dir + L) / (2 * L), true);
+      Z.floor(mx, mz, hx, hz, 0, (lx, lz) => ya + (yb - ya) * ((along === 'x' ? lx : lz) * dir + L) / (2 * L));   /* (not `high`: a floor that is one holds only a body within a tenth of a metre of it, and a runner on a stair rises more than that in a step) */
       for (let i = 0; i < 12; i++) { const u = (i + 0.5) / 12, y = ya + (yb - ya) * (i + 1) / 12, v = (u * 2 - 1) * L * dir; M.ink(i % 2 ? STONE : 0x4d4b55, SURF.slab, 0.08).box(along === 'x' ? mx + v : mx, y - 0.45, along === 'z' ? mz + v : mz, along === 'x' ? L / 12 : hx, 0.45, along === 'z' ? L / 12 : hz, 0, 0.7); }
     };
-    const land = (x0, x1, z0, z1, y) => { M.ink(STONE, SURF.slab, 0.08).box((x0 + x1) / 2, y - 0.4, (z0 + z1) / 2, (x1 - x0) / 2, 0.4, (z1 - z0) / 2, 0, 0.7); Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, true); };
+    const land = (x0, x1, z0, z1, y) => { M.ink(STONE, SURF.slab, 0.08).box((x0 + x1) / 2, y - 0.4, (z0 + z1) / 2, (x1 - x0) / 2, 0.4, (z1 - z0) / 2, 0, 0.7); Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y); };
     const xo = s.x0 - w, xi = s.x1 + w, zn = s.z0 - w, zs = s.z1 + w;
     flight(s.x0, s.x1, zn, s.z0, V1, 16, 'x', -1); rail(s.x1, zn, s.x0, zn, V1, 16);
     land(xo, s.x0, zn, s.z0, 16); rail(s.x0, zn, xo, zn, 16); rail(xo, zn, xo, s.z0, 16);
@@ -359,7 +360,7 @@ function dress(M, out, Q) {
   fire(-50, V3, -148); fire(-24, V3, -158.2); fire(-36, V3, -153, 1.4);
   rail(-44, -160, -44, -188, V3, 12); rail(-44, -188, -40, -188, 12); rail(-40, -188, -16, -188, 12, 0);
   fire(-50.2, 12, -194.2);
-  rail(-16, -188, -16, -172, 0); rail(-16, -172, -3, -172, 0); rail(3, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
+  rail(-16, -188, -16, -172, 0); rail(-16, -172, -1.9, -172, 0); rail(1.9, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
   fire(-14, 0, -174); fire(14, 0, -174);
   // ---- the spur and what stands beyond its gap; the lone pier
   strip(46, -110.02, 1.2, 0.02, V1 - 6, V1 - 0.6); fire(44.2, V1, -128.6, 0.8); fire(15.6, 10, -148.4, 0.8);
@@ -408,7 +409,7 @@ function moving(group) {
   const sy = hang(B.z1, B.z0, 0, 0, B.sag), zm = (B.z0 + B.z1) / 2, hl = (B.z1 - B.z0) / 2;
   const down = part('short-down', 34462, (M) => hung(M, B.x, B.half, B.z1, B.z0, sy));
   const up = part('short-up', 34461, (M) => { M.ink(0x4a3a28, SURF.wood, 0.12).drum(B.x, 0.9, B.z0 + 0.9, 0.9, 0.9, 0.01, 10, true); M.m.makeRotationZ(Math.PI / 2).setPosition(B.x - B.half, 0.95, B.z0 + 0.95); M.drum(0, 0, 0, 0.9, 0.9, B.half * 2, 10, true); M.at(0, 0, 0); for (const s of [-1, 1]) M.ink(0x2a2018, SURF.wood, 0.1).box(B.x + s * (B.half + 0.25), 1.6, B.z0 + 0.3, 0.2, 1.7, 0.2, 0, 0.8); });
-  const fy = (lx, lz) => sy(zm + lz), deck = Z.floor(B.x, zm, B.half, hl, 0, -1e9, true), sides = [-1, 1].map((s) => Z.box(B.x + s * (B.half + 0.05), zm, 0.08, hl, 0, -B.sag - 1.5, 1.1)), roll = Z.box(B.x, B.z0 + 0.95, B.half, 0.9, 0, -1, 1.9);
+  const fy = (lx, lz) => sy(zm + lz), deck = Z.floor(B.x, zm, B.half, hl, 0, -1e9), sides = [-1, 1].map((s) => Z.box(B.x + s * (B.half + 0.05), zm, 0.08, hl, 0, -B.sag - 1.5, 1.1)), roll = Z.box(B.x, B.z0 + 0.95, B.half, 0.9, 0, -1, 1.9);
   SHUT.push({ on: () => !flag(F.bridge), x: B.x, y: 0, z: B.z0, set(on) { up.visible = on; down.visible = !on; roll.dead = !on; deck.y = on ? -1e9 : fy; for (const b of sides) b.dead = on; } });
   /* the vault's door: a slab with the gate's hand on it, and a lock */
   const V = OLDGATE.vaultDoor;
@@ -449,7 +450,7 @@ export function buildOldGate(group, out) {
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });
   /* the vault's door is opened on the lock's own page (ui/lock.js), as a locked chest is (game/play.js, `pickLock`) */
-  out.spots.push({ id: 'gate-vault-door', zone: 'gate', x: V.x - 1.6, z: V.z, r: 1.8, label: 'Pick the lock', when: () => !flag(F.vault) && G.player.pos.y < FL + 3, act: () => {
+  out.spots.push({ id: 'gate-vault-door', zone: 'gate', x: V.x - 2.4, z: V.z, r: 2.2, label: 'Pick the lock', when: () => !flag(F.vault) && G.player.pos.y < FL + 3, act: () => {
     if (!G.Panels) return;
     G.Panels.open('lock', { id: 'door:gate-vault', tier: 2, picks: count('lockpick'), snap() { take('lockpick'); }, done(opened) { if (opened) { setFlag(F.vault); syncOldGate(true); } G.emit('save'); } });
   } });
