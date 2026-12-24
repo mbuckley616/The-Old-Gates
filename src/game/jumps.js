@@ -64,6 +64,7 @@ import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental sta
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
+import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -81,6 +82,9 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+/* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
+const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
+for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2]];
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
 const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(60, -215, 55, -240), deep: facing(-478, -700, -530, -730) };
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
@@ -334,6 +338,13 @@ export const JUMPS = {
     at: facing(PADDOCK.x + PADDOCK.gate, PADDOCK.z + PADDOCK.hz + 5, PADDOCK.x - 4, PADDOCK.z - 2), setup() { blooded(); } },
   'horse-row': { name: 'Nine horses, nine coats', what: 'Beside the same paddock, a clear morning: nine saddled horses stand in a row at a tying rail, one of each coat. From the left: bay, chestnut, black, dapple grey, dun, piebald, roan, a white-faced bay and a dark brown. Each has its own white on the face and legs. Walk along them. They stand here only on this link.', hour: 8.1, zone: 'deepwood',
     at: facing(PADDOCK.x + PADDOCK.row + 10.5, PADDOCK.z + 1, PADDOCK.x + PADDOCK.row, PADDOCK.z), setup() { blooded(); setFlag('horse-row'); } },
+  /* riding (Session 3517; game/ride.js): a saddled horse to try, on the road and at the wood's edge. The horse is there only on these two links */
+  ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. W goes up a pace (walk, trot, canter) and S comes down one; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
+    say: 'Press E at the horse to get up. W for a faster pace, S for a slower one, Shift to gallop.',
+    at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
+    say: 'Get up and ride at the trees ahead.',
+    at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Thirty metres ahead a bank of piled rock with a black mouth under it, bones on the trodden earth, and three wolves that keep it: two grey and a big dark one, who carries the most. They have not seen you.', hour: 8.1, zone: 'deepwood',
     at: facing(CAMPS.den.x - 1, CAMPS.den.z + 30, CAMPS.den.x, CAMPS.den.z - 3), setup() { blooded(); } },
   /* the troll's lair (Session 3436; world/lair.js): forty metres east of its mouth, on the trampled way, facing it */

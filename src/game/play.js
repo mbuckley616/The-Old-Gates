@@ -560,8 +560,8 @@ export const Play = {
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : scan(); G.prompt = it;
-    if (it && Input.pressed('interact')) use(it);
+    const it = Rest.on ? null : (G.ride && G.ride.prompt()) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
     placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }

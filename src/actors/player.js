@@ -516,7 +516,7 @@ export class Player extends Actor {
     } else if (this.mode === 'talk') {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
-    } else if (this.mode === 'rest') { this.vel.set(0, 0, 0); this.block = false; this.grounded = true; this.airT = 0; }
+    } else if (this.mode === 'rest' || this.mode === 'ride' /* in the saddle: the horse is what moves (game/ride.js; Session 3517) */) { this.vel.set(0, 0, 0); this.block = false; this.grounded = true; this.airT = 0; }
     /* the way down into a rest takes REST_BODY.down seconds and the way up out of it REST_BODY.up; the body is where game/rest.js puts it */
     this.restK = clamp(this.restK + dt / (this.mode === 'rest' && !this.restUp ? REST_BODY.down : -REST_BODY.up), 0, 1);
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
@@ -532,7 +532,7 @@ export class Player extends Actor {
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
-    if (this.mode !== 'mantle' && this.mode !== 'rest' && !(this.down && this.down.phase === 'held')) this.physics(dt);
+    if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held')) this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
@@ -625,7 +625,8 @@ export class Cam {
     }
     /* a glider's held turn brings the camera round with it, so the way ahead stays in view */
     if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
-    const t = p.target;
+    const t = p.target, rd = p.riding || null;   /* in the saddle (game/ride.js; Session 3517): the view sits higher, draws back and widens with the horse's pace, and comes round behind it when it is left alone */
+    if (rd && rd.follow > 0 && !t && !this.cut) this.yaw = dampAngle(this.yaw, rd.yaw, rd.follow, dt);
     if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
@@ -635,7 +636,7 @@ export class Cam {
     const bv = !this.cut && p.down && p.down.bound ? p.down.view || p.down.by : null;
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
-    const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0);
+    const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
@@ -643,7 +644,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
@@ -673,10 +674,11 @@ export class Cam {
     const shy = this.cut ? 0 : gR < SHY.gap && gL < SHY.gap ? (gL - gR) / 2 : gL - gR;
     this.shy = damp(this.shy || 0, shy, SHY.rate, dt); if (Math.abs(this.shy) < 0.002 && !shy) this.shy = 0;
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
+    if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1, oz - sz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0);
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;
