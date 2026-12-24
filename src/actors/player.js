@@ -488,6 +488,7 @@ export class Player extends Actor {
     } else if (this.mode === 'down') {
       /* taken off your feet: held, thrown, lying, getting up (actors/taken.js). Nothing is read from the keys */
       if (ctl && this.down && this.down.bound && I.pressed('attack')) takenPull(this);   /* but, bound, the presses that work it loose (Session 3449) */
+      if (ctl && this.down && this.down.braced && I.pressed('attack')) this.down.shove = G.t;   /* pinned under a spider, a press is a shove that is seen (actors/bound.js; Session 3490) */
       if (this.down) takenTick(this, dt);
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {

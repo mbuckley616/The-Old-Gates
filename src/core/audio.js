@@ -503,6 +503,7 @@ def('boar_squeal', 0.7, 0.18, (v, t, p) => {
   tone(v, t + 0.19, { type: 'sawtooth', f: 1320 * p, to: 880 * p, dur: 0.42, a: 0.01, vol: 0.5, dest: am });
   hiss(v, t, { f: 2400 * j(), q: 1.2, dur: 0.56, a: 0.03, hump: 1, vol: 0.35, dest: am });
 });
+export const KIT = { def, tone, hiss, trem, filt, j };   /* the kit, for a creature whose sounds are a module of its own (actors/spider-sounds.js; Session 3490) */
 /* the quilled stalker (actors/stalker.js; Session 3406): its quills rattling as they stand up, which is the leap's tell
    heard; a hiss through the teeth, its threat and its feint; and a short shriek as it leaves the ground */
 def('stalker_rattle', 0.75, 0.12, (v, t, p) => {

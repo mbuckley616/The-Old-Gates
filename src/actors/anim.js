@@ -5,7 +5,7 @@
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
-import { boundPose, unbound } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
+import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _mid = new V3();
@@ -257,6 +257,9 @@ export class HumanAnim {
     this.t += dt;
     /* alive and limp: held, thrown or lying (actors/taken.js). The same limp body as the dead have, hung by one point
        on where the body is (`pin`), so it is carried and thrown with it. A death out of it keeps the body as it lies */
+    /* pinned and braced under a spider (actors/bound.js; Session 3490): struggling, never limp; getting up blends from it as from the limp body */
+    if (s.limp && s.limp.braced && (s.limp.phase === 'pinned' || s.limp.phase === 'lying') && s.mode !== 'dead') { this.rag = null; bracedPose(this, dt, s); this.lastMode = 'braced'; return; }
+    if (this.lastMode === 'braced') { if (s.mode !== 'dead') { const list = Object.values(b).filter((x) => x && x.isBone); this.from = { list, q: list.map((x) => x.quaternion.clone()), hips: b.hips.position.clone() }; this.started = false; } this.lastMode = null; }
     /* bound and held (actors/bound.js; Session 3463): one piece that strains, never the limp body */
     if (s.limp && s.limp.bound && s.limp.phase === 'held' && s.mode !== 'dead') { this.rag = null; this.from = null; boundPose(this, dt, s); this.lastMode = 'bound'; return; }
     if (this.lastMode === 'bound') { unbound(this, s); this.lastMode = null; }

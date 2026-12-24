@@ -1,5 +1,5 @@
 /* global THREE */
-// Bound in a web (Session 3463), after Michael's verdict on the spiders of Session 3449, 23 Dec 2026: "Mechanically
+// Bound in a web (Session 3463), and pinned under a spider (Session 3490: `bracedPose`, below), after Michael's verdict on the spiders of Session 3449, 23 Dec 2026: "Mechanically
 // sound, but the ragdoll causes the player model to go limp and flop around, which isn't what should happen - the mesh
 // should be rigid and thrashing while the player is clicking, and the webbing around the player should be attached to
 // the player - there's a lot of overlapping / the webbing does not move with the player / the player moves too much
@@ -63,6 +63,33 @@ export function boundPose(an, dt, s) {
   /* hung by the chest: the root is put where that leaves the chest on the pin, and the whole of it shudders a little with a strain */
   _o.set(0, rest.chest.y * sc, 0).applyQuaternion(root.quaternion);
   root.position.set(pin.x - _o.x + w * 0.02, pin.y - _o.y, pin.z - _o.z + S * 0.015);
+  root.updateMatrixWorld(true);
+}
+/* Pinned under a spider (Session 3490; his words on the web hold for every hold a spider has: "the mesh should be rigid
+   and thrashing while the player is clicking"): on their back where they fell, shoulders off the ground, both arms up
+   against what is over them and the knees drawn up, and never still: they heave from side to side and shove, harder
+   for a third of a second at each press of the attack (`down.shove`, set by the body's owner). The root stays the
+   fight's own (turned about one axis); it is the hips that are laid back, so getting up blends from it bone by bone
+   as it does from the limp body. Limp is for the dead. */
+export const BRACE = { secs: 0.3, hips: 0.2 };
+export function bracedPose(an, dt, s) {
+  const d = s.limp, b = an.b, root = an.root, t = an.t, sh = d.shove === undefined ? 9 : G.t - d.shove, K = sh >= 0 && sh < BRACE.secs ? Math.sin((1 - sh / BRACE.secs) * Math.PI / 2) : 0;
+  for (const k in b) { const bn = b[k]; if (bn && bn.isBone) bn.quaternion.identity(); }
+  root.position.set(s.x, s.y, s.z); root.rotation.set(0, s.yaw, 0);
+  const w1 = Math.sin(t * 8.3) * 0.6 + Math.sin(t * 13.1 + 1) * 0.4, w2 = Math.sin(t * 6.7 + 2) * 0.6 + Math.sin(t * 11.3) * 0.4, amp = 0.55 + 0.45 * K;
+  b.hips.position.set(w1 * 0.03 * amp, BRACE.hips + 0.04 * K, 0.12);
+  b.hips.rotation.set(Math.PI / 2 - 0.08, 0, w1 * 0.16 * amp);
+  b.spine.rotation.set(-0.2 - 0.12 * K, w2 * 0.2 * amp, 0); b.chest.rotation.set(-0.16 - 0.1 * K, w2 * 0.16 * amp, -w1 * 0.08);
+  b.neck.rotation.set(-0.3, -w2 * 0.25 * amp, 0); b.head.rotation.set(-0.25, -w1 * 0.3 * amp, w2 * 0.1);
+  /* the arms up and out against it, pushing by turns; both together at a shove */
+  const pr = 0.5 + 0.5 * Math.sin(t * 7.1), pl = 1 - pr, ext = (p) => Math.max(K, p * 0.6);
+  b.armR.rotation.set(1.35 + 0.25 * ext(pr), 0, 0.28 + w1 * 0.06); b.foreR.rotation.set(1.1 - 0.9 * ext(pr), 0, 0);
+  b.armL.rotation.set(1.35 + 0.25 * ext(pl), 0, -0.28 + w1 * 0.06); b.foreL.rotation.set(1.1 - 0.9 * ext(pl), 0, 0);
+  b.handR.rotation.x = b.handL.rotation.x = -0.6;
+  /* the knees up, the heels driving at the ground by turns */
+  const kr = 0.5 + 0.5 * Math.sin(t * 5.3 + 1), kl = 1 - kr;
+  b.thighR.rotation.set(0.95 + 0.35 * kr * amp, 0, 0.14); b.shinR.rotation.set(-1.5 + 0.5 * kr * amp, 0, 0);
+  b.thighL.rotation.set(0.95 + 0.35 * kl * amp, 0, -0.14); b.shinL.rotation.set(-1.5 + 0.5 * kl * amp, 0, 0);
   root.updateMatrixWorld(true);
 }
 /* leaving it: the body's root is the fight's own again (actors/anim.js turns it about one axis only) */
