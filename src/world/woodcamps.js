@@ -84,6 +84,44 @@ export const PACKS = [
    stand on, and the stones round the archer's rock were not solid at all; the probe of tools/solid.mjs dropped a body
    onto the den's bank and found it inside the rock at 246 places of 449.) */
 function solidStone(zone, x, cy, z, s, y0 = cy - s) { zone.circle(x, z, s * 0.95, y0, cy + s * 0.66); zone.floor(x, z, s * 0.45, s * 0.45, 0, cy + s * 0.66); }
+/* a heap of the Deepwood's boulders made solid as it is drawn (Session 3469), from the corners `boulder` drew, three to a
+   face: the heap's top over each quarter metre of its plan is the highest face over it, and that is stood on; and it is
+   solid in rows half a metre deep, each run of rock up to its own lowest top and cut where the top steps by more than a
+   body steps, as the boars' crag is (world/hollow.js, Session 3455). Until this each stone was a circle and a small
+   square floor, and the stones' own squash and turn left the drawn rock as much as a metre outside its circle and over
+   its floor: of 449 bodies dropped onto the den's bank by tools/solid.mjs, 94 came to rest inside the rock and 147 were
+   thrown off a top they could not stand on. Rock is where the top stands 0.12 m over the land */
+function solidAsDrawn(zone, T, base) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const v of T) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[2]); z1 = Math.max(z1, v[2]); }
+  const B = new Map(), cell = (x, z) => Math.floor(x - x0) + ',' + Math.floor(z - z0);   /* the faces over each metre of the plan */
+  for (let i = 0; i < T.length; i += 3) { const a = T[i], b = T[i + 1], c = T[i + 2], d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-6) continue;
+    const f = [a, b, c, d, Math.min(a[0], b[0], c[0]), Math.max(a[0], b[0], c[0]), Math.min(a[2], b[2], c[2]), Math.max(a[2], b[2], c[2])];
+    for (let i2 = Math.floor(f[4] - x0); i2 <= Math.floor(f[5] - x0); i2++) for (let k2 = Math.floor(f[6] - z0); k2 <= Math.floor(f[7] - z0); k2++) { const key = i2 + ',' + k2; let l = B.get(key); if (!l) B.set(key, (l = [])); l.push(f); } }
+  const topOf = (x, z) => { let t = null;
+    for (const [a, b, c, d, fx0, fx1, fz0, fz1] of B.get(cell(x, z)) || []) { if (x < fx0 || x > fx1 || z < fz0 || z > fz1) continue;
+      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+      if (u < -1e-4 || w < -1e-4 || u + w > 1 + 1e-4) continue; const y = u * a[1] + w * b[1] + (1 - u - w) * c[1]; if (t === null || y > t) t = y; }
+    return t !== null && t > heightAt(x, z) + 0.12 ? t : null; };
+  const Q = 0.25, NX = Math.ceil((x1 - x0) / Q) + 1, NZ = Math.ceil((z1 - z0) / Q) + 1, top = new Float32Array(NX * NZ).fill(NaN);
+  for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { const t = topOf(x0 + i * Q, z0 + k * Q); if (t !== null) top[k * NX + i] = t; }
+  /* the top over (x, z), between the four nearest corners of the quarter-metre grid; a corner off the rock is the land */
+  const at = (x, z) => { const fi = (x - x0) / Q, fk = (z - z0) / Q, i = Math.floor(fi), k = Math.floor(fk);
+    if (i < 0 || k < 0 || i >= NX - 1 || k >= NZ - 1 || Number.isNaN(top[Math.round(fk) * NX + Math.round(fi)])) return null;
+    const u = fi - i, w = fk - k, c = (ii, kk) => { const t = top[kk * NX + ii]; return Number.isNaN(t) ? heightAt(x0 + ii * Q, z0 + kk * Q) : t; };
+    return (c(i, k) * (1 - u) + c(i + 1, k) * u) * (1 - w) + (c(i, k + 1) * (1 - u) + c(i + 1, k + 1) * u) * w; };
+  const D = 0.5;
+  for (let z = z0 + D / 2; z < z1; z += D) {
+    let a = null, ylo = 0; const put = (xe) => { zone.box((a + xe) / 2, z, (xe - a) / 2 + D / 2, D / 2, 0, base, ylo); a = null; };
+    for (let x = x0 + D / 2; x < x1 + D; x += D) {
+      const t = x < x1 ? at(x, z) : null;
+      if (a !== null && (t === null || Math.abs(t - ylo) > 0.35)) put(x - D);
+      if (t !== null) { if (a === null) { a = x; ylo = t; } else ylo = Math.min(ylo, t); }
+    }
+  }
+  /* `high`: it holds only one who has come down onto it, never the wolves on the earth before it */
+  zone.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, (lx, lz) => at((x0 + x1) / 2 + lx, (z0 + z1) / 2 + lz) ?? -1e9, true);
+}
 export function buildCamps(M, zone, boulder, fires) {
   const R = rng('dw-camps');
   M.at(0, 0, 0, 0);
@@ -130,12 +168,13 @@ export function buildCamps(M, zone, boulder, fires) {
   { /* the den: a bank of piled rock on its north side, the big stones leaning together over a black mouth; a slab across
        the top of it; old bones on the trodden earth before it */
     const C = CAMPS.den, y0 = heightAt(C.x, C.z - 5.5);
-    const stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; const cy = heightAt(x, z) + s * (0.35 - sink); boulder(M, R, x, cy, z, s); solidStone(zone, x, cy, z, s, y0 - 3); };
+    const T = [], stone = (dx, dz, s, sink = 0.2) => { const x = C.x + dx, z = C.z + dz; const cy = heightAt(x, z) + s * (0.35 - sink); T.push(...boulder(M, R, x, cy, z, s)); };
     stone(-2.6, -5.6, 2.1); stone(2.7, -5.8, 2.3); stone(-5.6, -4.4, 1.7); stone(5.8, -4.3, 1.8); stone(-7.6, -2.4, 1.2); stone(7.9, -2.2, 1.3);
     stone(-4.0, -7.6, 2.2); stone(4.2, -7.9, 2.0); stone(0, -8.6, 2.4); stone(-1.2, -10.4, 1.6); stone(2.0, -10.6, 1.5);
-    boulder(M, R, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7);   // the capstone, across the two that stand either side of the mouth
+    T.push(...boulder(M, R, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7));   // the capstone, across the two that stand either side of the mouth
     M.ink(0x070605, SURF.plain, 0).box(C.x, y0 + 0.75, C.z - 5.7, 1.25, 1.1, 0.9, 0.05, 1);   // the dark under it
-    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3); solidStone(zone, C.x + 0.1, y0 + 2.55, C.z - 6.0, 1.7, y0 + 1.6);   /* the capstone is stood on, and stops one who walks the bank's top */
+    zone.box(C.x, C.z - 6.2, 1.4, 1.2, 0, y0 - 3, y0 + 3);   /* the mouth, which is not gone into */
+    solidAsDrawn(zone, T, y0 - 3);
     M.ink(0x2e2318, SURF.plain, 0.1).drum(C.x, heightAt(C.x, C.z - 2.2) - 0.3, C.z - 2.2, 3.4, 2.9, 0.34, 10, true, 0.8);   // trodden earth
     for (let i = 0; i < 14; i++) { const a = R.range(0, 6.283), r = R.range(0.8, 4.6), x = C.x + Math.cos(a) * r, z = C.z - 1.5 + Math.sin(a) * r * 0.7, y = heightAt(x, z); M.ink(0xcfc8b4, SURF.plain, 0.08).log(x, y + 0.07, z, R.range(0.025, 0.05), R.range(0.14, 0.36), 5, R.range(0, 3.1)); }
     { const x = C.x + 2.2, z = C.z - 2.4, y = heightAt(x, z); for (let k = 0; k < 6; k++) M.ink(0xcfc8b4, SURF.plain, 0.08).box(x + k * 0.11, y + 0.2, z + Math.sin(k) * 0.03, 0.015, 0.2 - Math.abs(k - 2.5) * 0.03, 0.12, 0.4); }   // a rib cage, picked clean

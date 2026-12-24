@@ -66,7 +66,7 @@ class Zone {
     for (const f of this.floors) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
-      if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz) continue;
+      if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
       if (f.high && (feet < y - 0.1 || feet > y + 0.6)) continue;
       if (y > g && y <= feet + 0.65) g = y;
