@@ -6,6 +6,45 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Round four's twenty-two cards, and a fifth round (local, 2026-12-24; the control room and chat)
+Offered for his eyes as round four's pieces went live (cards `looks/3472-…` to `looks/3503-…`, written 07:39 to 09:49
+UTC). He answered all of them between 15:24 and 16:42 UTC, and in chat (19:20 UTC):
+**Michael:** "All cards answered, can we do another big push and spin up a swarm?"
+
+*Approved*, with no note: the way out of a rest by a click (3472), the Standing Stones (3483), La Porte Grise (3484),
+horses in a paddock (3485), the dark caves (3488), solid where it looks solid (3489), wind in the Wind gate (3490), the
+three clearing blows (3491), the Deepwood's map (3492), its music (3494: none of the three is to be rewritten), the
+stamina herb (3495), the spiders heard (3496), a save that loads where you stood (3497), the beds at Thorngate and
+Hearthwick (3502: Thorngate's stays free) and the horses in the inn's stable (3503).
+
+*Not right*, each in his words:
+- **Hearthwick (3480).** **Michael:** "The bones of this are great. I'd like to take a pass at cleaning up some minor
+  details, like the areas near the riverbank - they slope really aggressively and the buildings and their accessory
+  details look  a bit odd as a result - the buildings and the roads don't flow with the shape of the land that well /
+  aren't terraced or cantelevered where they probably should be. Separately - there is a ramp to the smith's shop, but
+  it is completely open from the side - you can see that it is paper thin and 2 dimensional. Also at the smith's shop,
+  there are some pieces that appear to be floating / are not on the covered front porch/awning (grindstone, water
+  basin, etc.). The roof is also similarly 2 dimensional and appears transparent when looking at certain angles."
+- **Greywatch (3481).** **Michael:** "If any of these outlaws are attacked, they should all engage the player. I was
+  able to kill the two out front and nothing else happened."
+- **Thorngate (3482).** **Michael:** "This is great! When opening at night though, I saw a band of outlaws approaching
+  the camp. It made me have 2 thoughts: 1. The Crown's men and any hostile people or creatures should fight each
+  other. They should be 'allied' with the player on any encounters. 2. There should be patrols of the Crown's men that
+  walk the roads - maybe 1 patrol of 1-2 guards that walks between towns every day. They should respawn if killed."
+- **Redmouth (3486).** **Michael:** "Is the basket meant to be a form of transportation to the old road? I might
+  challenge this a bit, as it cheapens how you're meant to get up there for the stone that grants you a magic ability.
+  But open to pushback if there's a thought here - it is interesting and unique so I don't hate it, just want to
+  understand it better." A question back to him, asked in chat the same hour; nothing is changed until he answers.
+- **The wayshrines (3487).** **Michael:** "Looks fine - I think we need to make them look more ornate and more
+  eye-catching. They should be really eye-catching to the player"
+- **The Deepwood's wildlife (3493).** **Michael:** "Looks pretty good - can we do another pass to make them look a bit
+  better?"
+- **The Wind gate's carving (3500).** **Michael:** "Can we make those carvings and the other glowing areas glow in the
+  color of this magic? (For wind, should be a white or white-grey glow)."
+
+Each of the six to build is a session of round five (Session 3508 tells the round), given where it can be to the
+helper that built the thing. The cards are closed.
+
 ### The dungeon boss without rolling: his verdict on the critic's card (critic, 2026-12-24; the control room)
 Offered for his eyes in the critic's report of 23 Dec, "Try the Warden (the dungeon boss) without rolling" (card
 `looks/critic-1223-warden`, jump `warden`): walking in and swinging won with a third of the health bar left.
