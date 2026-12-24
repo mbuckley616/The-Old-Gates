@@ -23,12 +23,14 @@ import { PLACES, heightAt } from '../world/land.js';
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { THORN } from '../world/thorngate.js';   /* Thorngate (Session 3482), on a line of its own */
+import { bedRoom } from '../world/beds.js';   /* the towns' beds (Session 3502), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
+import { WOOD_AT } from '../world/woodlife.js';   /* the Deepwood's wildlife (Session 3493), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
@@ -337,6 +339,12 @@ export const JUMPS = {
   /* Thorngate (Session 3482; world/thorngate.js): on the road fifty metres south of its gate, and in its yard after dark */
   thorngate: { name: 'Thorngate', what: 'The Deepwood road where it goes into the old wood, a clear morning. Ahead is a small walled post of the Crown’s: a stone wall across the road with its gate standing open, and over the gate a thornbush nobody has cut in years. Inside: a guardroom with a fire and a bed, a barracks with six beds and three made up, a shop with its shutter down, an empty stable, a notice board with nothing on it, and steps up to a platform on the wall with an unlit beacon. Four soldiers stand about and nod. North of the gate the great trees begin at once; a faint path leaves the road there, going west.', hour: 8.1, zone: 'deepwood',
     at: facing(THORN.road[0], THORN.road[1], THORN.gx, THORN.zn), setup() { blooded(); } },
+  /* the bed at Hearthwick's inn as a rest (Session 3502; world/beds.js): beside it in the snug, with gold for it */
+  'hearthwick-bed': { name: 'A bed at Hearthwick’s inn', what: 'In the snug at the west end of Hearthwick’s inn, at dusk, beside the first of its two beds, with 40 gold. Press E (5 gold, as at the vale’s inn): you lie down in it, healed, the flask full, with the rest menu on the left. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; Travel lists the one at the pass’s foot and Thorngate’s bed.', hour: 18.4, zone: 'deepwood',
+    get at() { const c = bedRoom('hearthwick'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('hearthwick').side.y; }, setup() { blooded(); foundRest('shrine:passfoot'); foundRest('thorngate'); earn(40, true); } },
+  /* the guardroom's bed as a rest (Session 3502; world/beds.js): beside it, on the room's floor */
+  'thorngate-bed': { name: 'A bed at Thorngate', what: 'Inside Thorngate’s guardroom on the Deepwood road, at dusk, beside its one bed with the hearth lit. Press E: you lie down in it, healed, the flask full, with the rest menu on the left. It costs nothing. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; one by the bridge is found already, so Travel lists it.', hour: 18.4, zone: 'deepwood',
+    get at() { const c = bedRoom('thorngate'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('thorngate').side.y; }, setup() { blooded(); foundRest('shrine:droichead'); } },
   'thorngate-night': { name: 'Thorngate after dark', what: 'Inside the walled post on the Deepwood road, an hour after nightfall, by the guardroom’s door. A lantern burns by the door and another at the gate; through the open gate ahead the road goes on into the dark under the great trees. The warden is at his fire inside, one soldier is up on the wall, and the other two are asleep.', hour: 20.6, zone: 'deepwood',
     at: facing(THORN.yard[0], THORN.yard[1], THORN.gx, THORN.zn), setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
@@ -349,6 +357,12 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Deepwood's wildlife (Session 3493; world/woodlife.js): the south bank of An Dearg in the open wood on the first
+     morning, the deer and the heron ahead; and under great trees in the north-east as the light goes */
+  'wood-life': { name: 'The Deepwood, alive', what: 'The open wood on the south bank of the river in the second area, a clear morning. Deer graze among the trees forty metres ahead and to the left: walk at them and they lift their heads, watch, and run. A heron stands in the shallows below; pigeons feed on the ground behind you and a squirrel sits at the foot of a tree near by. Fish hold in the river. None of it can be hunted or harmed, and none of it is in your way.', hour: 8.1, zone: 'deepwood',
+    at: facing(WOOD_AT.day.x, WOOD_AT.day.z, WOOD_AT.day.to[0], WOOD_AT.day.to[1]), setup() { blooded(); } },
+  'wood-life-dusk': { name: 'The deep wood at dusk', what: 'Under the great trees in the far north-east of the second area, as the light goes. Stand a moment: fireflies come out in the dark between the trunks, pale moths blunder about, and within ten seconds an owl crosses in front of you without a sound. Ravens are overhead until dark. When the quilled hunter of the night wood is near, all of it stops: the lights go out and the crickets fall silent before you could see it.', hour: 18.1, zone: 'deepwood',
+    at: facing(WOOD_AT.dusk.x, WOOD_AT.dusk.z, WOOD_AT.dusk.to[0], WOOD_AT.dusk.to[1]), setup() { blooded(); } },
   /* the Standing Stones (world/circle.js; Session 3483): at the ring's edge on its north-west, the middle stone ahead,
      late on the first morning, which is clear, with the sun before you; your magicka spent, so that the middle stone's
      gift is seen. And the same an hour before midnight */
