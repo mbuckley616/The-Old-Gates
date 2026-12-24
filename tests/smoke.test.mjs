@@ -787,7 +787,7 @@ try {
   t.check('a foe that cannot come at its mark gives the fight up: the keeper, wedged, goes home whole; a shot from that place does not draw it back; it comes again when its mark steps out',
     balk.off && balk.secs >= 8 && balk.secs <= 16 && balk.bar && balk.gap >= 12 && balk.shot === 'return true' && balk.home && balk.again === 'fight' && balk.unhurt, JSON.stringify(balk));
 
-  // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3467): one that lands on the body
+  // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3468): one that lands on the body
   // puts a player on the ground, nothing lands on them there, and they are up again in a second or so; one taken
   // on a guard or rolled through does not
   const fell = await page.evaluate(async () => {
@@ -804,7 +804,7 @@ try {
     p.block = true; p.parryT = -9; out.guarded = blow() + ' ' + !p.down; p.block = false;
     G.run(60, 1 / 60); p.iframe = true; out.rolled = blow() + ' ' + !p.down; p.iframe = false;
     /* and the jump-in that shows a great jump's knock killing stands under a roof low enough to kill (the Old Gate's
-       hall put one 66 m up over where it stood, and a full jump met that at a speed that only hurt; Session 3467) */
+       hall put one 66 m up over where it stood, and a full jump met that at a speed that only hurt; Session 3468) */
     { const A = await import('./src/actors/actor.js'), J = await import('./src/game/jumps.js'), q = J.JUMPS['leap-roof'].at; out.vault = Math.round(A.ceilAt(G.Zones.gate, q[0], q[1], 2, 400)); }
     p.hp = hp; f.sight = fs; f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; out.errs = G.errs.length; return out;
   });

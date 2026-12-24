@@ -432,7 +432,7 @@ export const MOVES = {
   wr_rake: { keys: slow(K.light1, 0.12, 0.6), dur: 1.4, hit: [0.78, 0.92], dmg: 0.9, post: 1.0, lunge: [0.68, 0.9, 1.2], sfx: 'swing_light', stop: 0.05, tell: 0.72, range: 2.4, reach: 1.9, arc: 1.0, gapK: 0.6 },
   wr_claw: { keys: slow(K.light3, 0.17, 0.62), dur: 1.8, hit: [0.87, 1.0], dmg: 1.2, post: 1.4, lunge: [0.76, 0.96, 1.2], sfx: 'swing_heavy', stop: 0.07, tell: 0.79, range: 2.4, reach: 1.9, arc: 0.9, gapK: 0.6 },
   // the Warden: two hands on a great club
-  /* `fell` (Session 3467; his A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down"): a blow of the keeper's
+  /* `fell` (Session 3468; his A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down"): a blow of the keeper's
      that lands on the body, neither rolled through nor guarded, puts a player on the ground (FELL, actors/player.js) */
   w_sweep: { keys: slow(K.heavy, 0.3, 0.55, 1.1), dur: 2.3, hit: [1.0, 1.24], dmg: 1.0, post: 2.2, lunge: [0.9, 1.2, 2.2], sfx: 'swing_heavy', stop: 0.1, tell: 0.94, range: 5.2, two: true, armor: true, big: true, fell: true },
   w_back: { keys: slow(stoop(K.light2, 0.17, 0.3, 0.3, 0.1, 0.06), 0.11, 0.5, 1.15), dur: 1.9, hit: [0.76, 0.96], dmg: 0.9, post: 2.0, lunge: [0.66, 0.9, 2.0], sfx: 'swing_heavy', stop: 0.1, tell: 0.7, range: 5.0, two: true, armor: true, big: true, fell: true },

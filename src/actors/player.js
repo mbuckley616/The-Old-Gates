@@ -289,7 +289,7 @@ export class Player extends Actor {
     if (!this.dying && from && from !== this && ((d && d.by === from && (d.phase === 'held' || d.phase === 'pinned')) || this.seize === from)) { this.dying = { from, t: G.t }; this.hp = 0; this.target = null; say('death', this.pos); G.emit('playerDying', from); return; }
     const was = this.dying;
     /* dead in the air (a head on a roof, a blow taken off a jump): the body falls as a body does, and the limp figure
-       falls with it, hung on it until the ground has it (`airPin`, below; Session 3467) */
+       falls with it, hung on it until the ground has it (`airPin`, below; Session 3468) */
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
@@ -571,7 +571,7 @@ export class Player extends Actor {
 }
 
 // The camera: an arm behind the shoulder that the land and walls shorten, that leans to a locked foe, and shakes when struck.
-/* Knocked down (Session 3467; Michael's A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down", of the Warden,
+/* Knocked down (Session 3468; Michael's A on DECISION #2903, 23 Dec 2026: "Its big hits knock you down", of the Warden,
    which fell to one who stood before it and only swung). A blow whose move says `fell` (game/moves.js) and that lands
    on a player's body, not rolled through, not guarded, not turned, puts them on the ground: `lie` seconds lying (a
    move may give its own, `fell: 0.8`), then the getting up every taken body has (TAKEN.rise), and the blow in hand is

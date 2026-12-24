@@ -525,7 +525,7 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   thrown body's cloak went to NaN and drew as a band across the screen; a point is now held within its length of the
   shoulder (`actors/cape.js`; Session 3420). Anything that divides by the last step must bound what it gets.
 - A jump-in's line is a promise about a place. When the Old Gate's hall was built over the nave, `leap-roof` ("a full
-  one kills") was left under a roof too high to kill, and nothing failed (Session 3467). Whoever rebuilds a place
+  one kills") was left under a roof too high to kill, and nothing failed (Session 3468). Whoever rebuilds a place
   tries the jump-ins that stand in it; and the limp figure of the dead begins at rest where the body died, so a body
   that dies in the air is handed to the drawing hung on the body until it lands (`deadAir`, `actors/player.js`).
 

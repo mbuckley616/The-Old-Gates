@@ -12,7 +12,7 @@ attacking, and making it hit harder took a careful player before it took the swi
 just stands and swings? A, its big hits knock you down (about a second on the ground, the attack lost; rolling players
 untouched); B, it hits harder; C, leave it.
 **Michael:** A, "Its big hits knock you down" (tapped on the control room, 23 Dec 2026, 20:51 UTC; no note).
-Built in Session 3467: each of the Warden's four blows that lands on the body, neither rolled through nor guarded,
+Built in Session 3468: each of the Warden's four blows that lands on the body, neither rolled through nor guarded,
 puts you down for about 1.1 seconds, and nothing lands on you while you are down or for 0.6 s after. Its damage is
 unchanged. The numbers are first guesses; jump `warden`.
 
