@@ -24,6 +24,8 @@
 //   the lash     close in, it whirls and its quilled tail comes all the way round, behind it too. Told by the tail
 //                going up, the quills standing and a hiss; a guard stops it at a price, a roll or two steps back is
 //                out of it.
+//   the coil     for one who stands over it and only cuts (Session 3491): down on its belly, bent round, the tail
+//                lashing and rattling for 0.8 s, then once round low. Jump it or roll through; no guard stops it.
 // Struck by hand when it is on its feet it springs away backwards, so a blow is one blow; struck when it is blown or
 // staggered it cannot. While its quills stand, three-fifths of any blow is lost in them (`QUILLS`). An arrow or a
 // dart neither checks it nor breaks its footing: it goes the other way round and comes sooner, it never comes
@@ -36,6 +38,16 @@ import { Ragdoll } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { S } from '../game/state.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
+import { parking, parkedOn, clearingDue, cleared, clearBlow } from './clearing.js';
+
+/* PARKED ON (Session 3491; actors/clearing.js has the rule and Michael's words): a player is parked on the stalker
+   while they stand within `within` metres of its hide and have landed a blow on it by hand in the last `swung`
+   seconds. It is seldom where a blade is for long, so its count is short and slow to run off (`secs` seconds, lost
+   at `cools` a second): one who cuts at it both times it stands blown has parked on it, and as it gets its wind the
+   second time it coils and sweeps them off their feet (`COIL`, below), not again within `again` seconds. And so that
+   it is learned before it is needed, it comes unasked on a seeded roll of `chance` when it answers one who has come
+   in close, no sooner than `rare` seconds after the last. First guesses */
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12 };
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
    137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
@@ -277,13 +289,22 @@ const RING = 8.2, SHY = 5.6, CLOSE = 3.3;
    stop nothing. So what the eye sees is the rule: quills up, wait; quills down, strike */
 export const QUILLS = 0.6;
 const hide = (f, up) => { f.armor = up ? QUILLS : 0; };
-export const STALKER_MOVES = { RAKE1, RAKE2, LASH, POUNCE, FEINT };
+/* The blow that clears one off it (Session 3491; `PARKED`, at the head of this file). It coils: down almost onto its
+   belly, bent round on itself, the quills up and the tail lashing from side to side with a rattle, for `hit[0]`
+   seconds. Then the whole length of it whips once round, tail last and low, and takes the legs from everyone within
+   `r` metres of it: struck (`dmg`), thrown off their feet a short way and left lying (`SWEPT`). Then it is away into
+   the dark, as after any blow of its, to come again. The answers: jump it (it passes under anyone `low` metres off
+   the ground), roll through it, or be out of its reach. It goes under a guard and cannot be turned. First guesses */
+const COIL = { name: 'coil', pose: 'coil', noHit: true, dur: 1.25, hit: [0.8, 0.85], tell: 0.8, r: 2.4, low: 0.3, dmg: 1.7, post: 0, big: true, heavy: true, armor: true, unblockable: true, parry: false, stop: 0.1, wind: 'stalker_rattle' };
+/* swept off their feet: a shorter throw than a bear's, as long on the ground */
+export const SWEPT = { fling: 5, up: 3.6, lie: 0.85, rise: 1.2 };
+export const STALKER_MOVES = { RAKE1, RAKE2, LASH, POUNCE, FEINT, COIL, PARKED, SWEPT };
 
 class StalkerAnim {
   constructor(rig, scale, r = Math.random, of = null) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.sc = scale; this.of = of; rig.root.scale.setScalar(scale);
     this.phase = r(); this.t = r() * 9; this.pitch = 0; this.fl = 0; this.flv = 0; this.hy = 0;
-    this.cr = 0; this.hp = 0; this.np = 0; this.br = 0; this.jw = 0; this.rc = 0; this.rr = 0; this.tl = -0.2; this.lift = 0; this.hit = 0; this.side = 1; this.hv = 0; this.spin = 0;
+    this.cr = 0; this.hp = 0; this.np = 0; this.br = 0; this.jw = 0; this.rc = 0; this.rr = 0; this.tl = -0.2; this.lift = 0; this.hit = 0; this.side = 1; this.hv = 0; this.spin = 0; this.coil = 0; this.whip = 0;
     this.hipY = this.b.hips.position.y;
   }
   flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); this.flv += 4 * k; }
@@ -304,7 +325,7 @@ class StalkerAnim {
     this.pitch = damp(this.pitch, air ? 0 : clamp(Math.atan2(yf - yb, 0.8 * sc), -0.5, 0.5), 8, dt);
     /* what the body is asked for: how low it sits, the neck and the head, how far the quills stand, the jaw, the legs
        thrown out before and behind (a leap), the forequarters lifted, a forepaw raised and brought down, the tail */
-    let crouch = 0, headP = 0, neckP = 0, tail = -0.15 + Math.sin(this.t * 1.3) * 0.06, snapK = 18, bristle = 0.04, jaw = 0, reach = 0, rear = 0, lift = 0, hit = 0, heave = 0, shiver = 0, spin = 0;
+    let crouch = 0, headP = 0, neckP = 0, tail = -0.15 + Math.sin(this.t * 1.3) * 0.06, snapK = 18, bristle = 0.04, jaw = 0, reach = 0, rear = 0, lift = 0, hit = 0, heave = 0, shiver = 0, spin = 0, coil = 0, whip = 0;
     const A = s.action, sk = f && f.sk, mode = f && sk && f.ai === 'fight' && f.mode === 'move' && !A ? sk.mode : '', rage = !!(sk && sk.rage && f.ai === 'fight');
     if (s.mode === 'stagger') { crouch = 0.3; headP = 0.25; neckP = -1.05; tail = 0.5; jaw = 0.5; heave = 1; snapK = 12; }
     else if (A && (A.def.pose === 'pounce' || A.def.pose === 'feint')) {
@@ -322,6 +343,11 @@ class StalkerAnim {
       /* the lash: the tail goes up and the quills stand, it sinks, and the whole body is whirled once round */
       const d = A.def, t = A.t, h0 = d.hit[0], h1 = d.hit[1], wind = smooth(0, h0 * 0.5, t) * (1 - smooth(h0 - 0.1, h0 + 0.05, t));
       spin = smooth(h0 - 0.12, h1 + 0.1, t) * TAU; crouch = 0.16 * wind + 0.06; neckP = -0.6; headP = 0.3; tail = -0.95 * wind - 0.35 * (1 - wind); bristle = 1; shiver = wind; jaw = 0.4; snapK = 26;
+    } else if (A && A.def.pose === 'coil') {
+      /* the coil (Session 3491): lower than for anything else, bent round on itself with the head looking back along
+         its own flank, quills up, the tail lashing wide; then once round, flat, the tail thrown out behind it */
+      const d = A.def, t = A.t, h0 = d.hit[0], wind = smooth(0, 0.22, t) * (1 - smooth(h0 - 0.08, h0 + 0.02, t)), go = smooth(h0 - 0.08, h0 + 0.24, t);
+      spin = go * TAU; crouch = 0.36 * wind + 0.12 * (1 - wind); neckP = -0.75; headP = 0.4; coil = wind; whip = wind; tail = -0.1 * wind + 0.15 * (1 - wind); bristle = 1; shiver = wind; jaw = 0.5 + 0.5 * go; rear = -0.1 * wind; snapK = 26;
     } else if (mode === 'spring') { reach = 0.75 * (1 - smooth(SPRING.secs * 0.6, SPRING.secs, sk.t)); bristle = 0.7; neckP = -0.4; headP = 0.3; jaw = 0.5; tail = -0.4; snapK = 26; }
     else if (mode === 'winded') { crouch = 0.1; neckP = -1.0; headP = 0.25; jaw = 0.7; heave = 1; tail = 0.45; bristle = 0; snapK = 9; }
     else if (mode === 'turn') { crouch = 0.14; neckP = -0.5; headP = 0.6; jaw = 1; bristle = 1; shiver = 1; tail = -0.9; }
@@ -329,20 +355,20 @@ class StalkerAnim {
     else if (v < 0.2) { headP = Math.sin(this.t * 0.4) * 0.12; neckP = Math.sin(this.t * 0.23) * 0.06; }
     this.cr = damp(this.cr, crouch, snapK, dt); this.hp = damp(this.hp, headP, snapK, dt); this.np = damp(this.np, neckP, snapK, dt); this.br = damp(this.br, bristle, bristle > this.br ? 9 : 5, dt); this.jw = damp(this.jw, jaw, 14, dt);
     this.rc = damp(this.rc, reach, 24, dt); this.rr = damp(this.rr, rear, snapK, dt); this.tl = damp(this.tl, tail, 10, dt); this.lift = damp(this.lift, lift, 26, dt); this.hit = damp(this.hit, hit, 34, dt); this.hv = damp(this.hv, heave, 5, dt);
-    this.spin = spin;
+    this.spin = spin; this.coil = damp(this.coil, coil, 14, dt); this.whip = damp(this.whip, whip, 12, dt);
     this.flv += (-this.fl * 160 - this.flv * 16) * dt; this.fl += this.flv * dt;
     this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(this.pitch + this.rr, s.yaw + this.spin, 0);
     const gait = 1 - this.rc, breath = Math.sin(this.t * 9.5) * this.hv;
     const bob = Math.sin(ph * 2) * (0.012 + 0.035 * run) * sat(v) * gait;
     b.hips.position.y = this.hipY - this.cr + bob - this.fl * 0.05 + breath * 0.012;
     b.hips.rotation.x = Math.sin(ph) * 0.1 * run * gait - this.fl * 0.2 - this.rc * 0.12; b.spine.rotation.x = -Math.sin(ph) * 0.14 * run * gait + this.cr * 0.5 + breath * 0.03; b.chest.rotation.x = Math.sin(ph + 0.6) * 0.1 * run * gait - this.cr * 0.8 + this.rc * 0.14;
-    b.spine.rotation.y = Math.sin(ph) * 0.07 * sat(v) * (1 - run); b.chest.rotation.y = -Math.sin(ph) * 0.05 * sat(v) * (1 - run) - this.side * (this.lift * 0.18 - this.hit * 0.3);
+    b.spine.rotation.y = Math.sin(ph) * 0.07 * sat(v) * (1 - run); b.chest.rotation.y = -Math.sin(ph) * 0.05 * sat(v) * (1 - run) - this.side * (this.lift * 0.18 - this.hit * 0.3) + this.coil * 0.55; b.spine.rotation.y += this.coil * 0.5; b.hips.rotation.y = -this.coil * 0.35;
     let ly = 0;
     if (s.look) ly = clamp(angDelta(s.yaw + this.spin, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -1.2, 1.2);
     this.hy = damp(this.hy, this.spin ? 0 : ly, 6, dt);
-    b.neck.rotation.set(this.np + this.fl * 0.3 + breath * 0.03, this.hy * 0.5, 0); b.head.rotation.set(this.hp - this.np * 0.55, this.hy * 0.5, 0);
+    b.neck.rotation.set(this.np + this.fl * 0.3 + breath * 0.03, this.hy * 0.5 * (1 - this.coil) + this.coil * 0.6, 0); b.head.rotation.set(this.hp - this.np * 0.55, this.hy * 0.5, 0);
     b.jaw.rotation.x = -this.jw * 0.62;
-    b.tail.rotation.x = this.tl + Math.sin(ph) * 0.08 * sat(v); b.tail2.rotation.x = this.tl * 0.5; b.tail.rotation.y = Math.sin(this.t * 2.3) * 0.16 * (1 - this.br) + Math.sin(this.t * 11) * 0.1 * this.br;
+    b.tail.rotation.x = this.tl + Math.sin(ph) * 0.08 * sat(v); b.tail2.rotation.x = this.tl * 0.5; b.tail.rotation.y = Math.sin(this.t * 2.3) * 0.16 * (1 - this.br) + Math.sin(this.t * 11) * 0.1 * this.br + Math.sin(this.t * 17) * 0.95 * this.whip; b.tail2.rotation.y = Math.sin(this.t * 17 - 1.1) * 0.8 * this.whip;
     /* the quills: each crest stood up by how far they are raised, a wave of it running back along the body, and a shiver */
     for (let i = 0; i < 5; i++) b['c' + (i + 1)].rotation.x = -RAISE[i] * this.br * (0.9 + 0.1 * Math.sin(this.t * 3 - i)) + Math.sin(this.t * 41 + i * 1.7) * 0.035 * shiver * this.br + this.fl * 0.15;
     const amp = (0.42 + 0.42 * run) * sat(v / 0.7) * gait, legs = [['flU', 'flL', 0, 1], ['frU', 'frL', Math.PI * (1 - run) + 0.45 * run, -1], ['hlU', 'hlL', Math.PI, 1], ['hrU', 'hrL', (Math.PI + 0.45) * run, -1]];
@@ -370,9 +396,17 @@ function begin(f, mv, tg, d) {
   f.sk.acting = a;
   return a;
 }
+/* the coil's one moment: the sweep, at everyone about it (actors/clearing.js) */
+function coiling(f, a) {
+  const d = a.def; if (a.did || a.t < d.hit[0]) return; a.did = true;
+  say('swing_heavy', f.pos, 1); say('stalker_hiss', f.pos, 1); G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, d.r * f.scale, 0x8a7a5c, 0.35); G.fx?.dust(f.pos, 8);
+  a.waved = clearBlow(f, a, f.pos.x, f.pos.z, d.r * f.scale, d, SWEPT) > 0;
+}
 /* each frame of a blow, before it is advanced (actors/foes.js asks): a leap leaves the ground and comes down again */
 export function stalkerActing(f, a, dt, tg) {
   const sk = f.sk || (f.sk = fresh(f)), d = a.def; sk.acting = a;
+  parking(f, tg, tg ? f.dist(tg) : 99, dt, PARKED);
+  if (d === COIL) { coiling(f, a); hide(f, true); return; }
   if (d.noHit && tg && a.t < d.lunge[0] - 0.1) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt);
   if (d.hop && !a.sprung && a.t + dt * a.rate >= d.lunge[0]) { a.sprung = true; f.grounded = false; f.airT = 0; f.vel.y = d.hop; G.fx?.dust(f.pos, 4); }
   hide(f, d === LASH || (d === POUNCE && a.t < d.lunge[1]));
@@ -383,7 +417,7 @@ export function stalkerMind(f, dt, tg, d) {
   const Z = Zones[f.zone]; if (Z.via && Z.via(f.pos, tg.pos)) return false;
   let sk = f.sk; if (!sk || (sk.rage && f.rate === 1) || (!sk.rage && f.hp >= f.hpMax && sk.hp < f.hpMax)) sk = f.sk = fresh(f); /* put back at its post, it begins again */
   const k = f.k, ux = (tg.pos.x - f.pos.x) / (d || 1), uz = (tg.pos.z - f.pos.z) / (d || 1), R = () => rng('stalk:' + f.id + ':' + S.w.day + ':' + sk.n++);
-  const by = sk.by, struck = by === 'hand'; sk.by = null; sk.hp = f.hp; sk.t += dt;
+  const by = sk.by, struck = by === 'hand'; sk.by = null; sk.hp = f.hp; sk.t += dt; parking(f, tg, d, dt, PARKED);
   /* the blow that has just ended, or was broken off */
   const a = sk.acting; sk.acting = null;
   if (a) {
@@ -404,6 +438,8 @@ export function stalkerMind(f, dt, tg, d) {
   } else if (sk.mode === 'winded') {
     /* blown: it stands where it came down, turned as it landed */
     still(f, dt);
+    /* one who has stood over it and cut at it each time it was blown is swept off their feet as it gets its wind (PARKED) */
+    if (G.t - sk.at >= sk.until && sk.hits && d < CLOSE && parkedOn(f, PARKED) && begin(f, COIL, tg, d)) { cleared(f); return true; }
     if (G.t - sk.at >= sk.until) { if (sk.hits || d < CLOSE + 0.4) to(sk, 'spring'); else to(sk, sk.rage ? 'hunt' : 'circle'); f.cool = Math.min(f.cool, 0.3); }
   } else if (sk.mode === 'spring') {
     /* away backwards from its mark, off the ground, turning to face it as it goes */
@@ -411,11 +447,12 @@ export function stalkerMind(f, dt, tg, d) {
     const kf = 1 - smooth(SPRING.secs * 0.7, SPRING.secs, sk.t); f.vel.x = sk.sx * kf; f.vel.z = sk.sz * kf; f.yaw = dampAngle(f.yaw, f.yawTo(tg), 16, dt);
     if (sk.t >= SPRING.secs && f.grounded) { to(sk, sk.rage ? 'hunt' : 'circle'); sk.wait = sk.force ? 0.4 : 0.9 + f.turns() * 1.4; f.cool = Math.max(f.cool, 0.35); }
   } else {
-    const hunt = sk.mode === 'hunt', reach = d - tg.radius, ready = f.cool <= 0;
+    const hunt = sk.mode === 'hunt', reach = d - tg.radius, ready = f.cool <= 0 && !tg.down;   /* one swept off their feet is not leapt at until they are up */
     /* a mark that has come in close is answered, with the paws or the tail; one it means to rake is run at */
     if (ready && reach <= RAKE1.range * 0.93) {
       const front = ux * f.fx + uz * f.fz, lash = front < 0.2 || sk.press >= 2 || R().chance(0.28);
       sk.press = lash ? 0 : sk.press + 1; sk.force = null; sk.plan = null;
+      if (clearingDue(f, PARKED) && begin(f, COIL, tg, d)) { cleared(f); return true; }   /* the coil: for one parked on it, and now and then unasked */
       if (begin(f, lash ? LASH : RAKE1, tg, d)) return true;
     }
     const clear = d <= POUNCE.range && d >= POUNCE.minRange;
