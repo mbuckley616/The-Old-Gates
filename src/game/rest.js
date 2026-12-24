@@ -1,0 +1,278 @@
+/* global THREE */
+// The rest as a place you are in (Session 3456; Michael's words of 23 Dec 2026, docs/decisions.md, "Levelling, and what
+// replaces the other tonics" and "Levelling: inns, five attributes, and one flask").
+//
+// Using a rest point no longer fades and returns. You sit down and lean back at a wayshrine or a fire, or lie down in a
+// bed, in the world, and the view comes round so that you are on one half of the screen; a narrow leaf of parchment
+// stands on the other (ui/restmenu.js). The rest itself is not a choice: on sitting or lying down you are whole again,
+// the flask is full, the enemies are back, the game is saved and this is where you wake if you fall (`restNow`,
+// game/play.js: what a rest has always done, but for the six hours). Time passes only if you choose *Pass time*.
+//
+// THE MENU IS ONE LIST THAT OTHER MODULES ADD TO: `G.restOptions`, an array of
+//     { id, label, order, when(place), open(place) }
+//   id     one word. Two rows with one id: the one added LAST is shown, so a module replaces a row by pushing its own.
+//   label  what the row says: a string, or a function of `place` that returns one.
+//   order  where it stands, low first. This file's: 10 Pass time, 20 the level, 40 Travel, 90 Leave.
+//   when   optional: the row is there only while when(place) is true.
+//   open   what choosing it does. A page of the book opened from it (`G.Panels.open`) hides this leaf while it lies
+//          open and the leaf comes back when it shuts; anything else may hide and show it with `G.rest.hide()` and
+//          `G.rest.show()`.
+//   note   optional: a few words set small beside the label, a string or a function of `place`.
+//   rest   optional: called once as each rest begins, after the rest's own doing (a level owed is taken by the row
+//          `level` this way, so that the module that replaces that row replaces that too).
+//   `place` is { id, kind: 'shrine' | 'fire' | 'bed', name, bed: true for a bed }.
+//
+// A REST POINT (`POINTS`) is a wayshrine, a fire or a bed, by the id a rest has always had (`S.w.restAt`; `REST`,
+// game/play.js, is where one wakes at each). It is *found* the first time you rest at it (`foundRest`, game/state.js;
+// `S.c.found`): a wayshrine is dark until then, and lighting it is that first rest. TRAVEL is between the wayshrines
+// and the inns you have found, in the region that is loaded, and never from a fire to a fire: it fades, passes time by
+// the distance and rests you where you arrive. A bed is the better rest (`RESTED`, game/state.js).
+//
+// Nothing here leans on the pause (the co-op rules): the world goes on round one who rests, an enemy that comes near
+// brings you to your feet, and so does a blow. Every number is a first guess.
+import { G, say } from './ctx.js';
+import { Input } from '../core/input.js';
+import { Zones, isOpen } from '../world/collide.js';
+import { SITES } from '../world/layout.js';
+import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
+import { Save } from './save.js';
+import { REST as WAKE, fadeTo, restNow, spotOf, addSpot, showZone } from './play.js';
+import { RestMenu } from '../ui/restmenu.js';
+import { clamp, lerp, smooth } from '../core/util.js';
+
+const V3 = THREE.Vector3, _m = new V3(), _c = new V3(), _a = new V3(), _mv = [0, 0];
+/* `seat`: how far from its middle one sits, and `back`: with the back to it (a stone) and not the face (a fire).
+   `travel`: one of the points travel is between. `cost`: what its bed costs, at the bed or arriving by travel.
+   The names are plain drafts, his to change */
+export const POINTS = {
+  crypt: { region: 'vale', zone: 'vale', kind: 'shrine', name: 'The Wayshrine by the Crypt', travel: true, seat: 1.55, back: true, at: () => SITES.shrine },
+  inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, cost: 5, at: () => G.built.chamber.bed },
+  camp: { region: 'vale', zone: 'vale', kind: 'fire', name: 'The Crown’s Fire', travel: false, seat: 1.75, back: false, at: () => ({ x: SITES.camp.x + 6, z: SITES.camp.z + 2.2 }) },
+};
+/* The view: how far off it stands, how high over the body's middle, its angle, and how far to the side of the screen's
+   middle the body is put (0 the middle, 1 the edge). `turns`: where it may stand, as turns from straight before the
+   body, tried in this order; the first with `room` metres clear is taken, or else the clearest.
+   Pass time: the sky turns at `rate` hours a second, or faster so that no wait is longer than `most` seconds.
+   Travel: an hour a kilometre, a quarter hour at the least. `reach`: from further off than this one does not sit
+   down where they stand but is put at the point (`afar`) */
+export const RESTING = { dist: 3.5, up: 0.85, fov: 46, side: 0.44, ease: 1.25, room: 2.7, turns: [0.6, -0.6, 1.15, -1.15, 0.15, 1.9, -1.9, 2.7, -2.7],
+  rate: 2.5, most: 4, perKm: 1, least: 0.25, near: 12, reach: 6, upBed: 0.5 };
+/* the hours *Pass time* names (the sun is up from 6 to 18: render/sky.js) */
+export const HOURS = [['dawn', 'Dawn', 6], ['midday', 'Midday', 12], ['dusk', 'Dusk', 18], ['midnight', 'Midnight', 0]];
+export const hourName = (h) => { h = ((Math.round(h) % 24) + 24) % 24; return h === 0 ? 'midnight' : h === 12 ? 'midday' : h < 12 ? h + ' in the morning' : h < 18 ? (h - 12) + ' in the afternoon' : h < 22 ? (h - 12) + ' in the evening' : (h - 12) + ' at night'; };
+const until = (to, from) => { const d = (((to - from) % 24) + 24) % 24; return d < 0.02 ? 24 : d; };
+const span = (hrs) => { const m = Math.round(hrs * 60); return m < 60 ? m + ' minutes' : m % 60 === 0 ? (m / 60 === 1 ? 'an hour' : m / 60 + ' hours') : (m / 60).toFixed(1).replace('.0', '') + ' hours'; };
+const far = (m) => (m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
+
+/* how far under the bed's marked top the body's own floor is put: the tick gives under a sleeper */
+const BED_SINK = 0.05;
+const st = { on: false, id: null, place: null, phase: '', t: 0, page: 'main', hidden: false, pass: null, stand: null, up: null, hour: 12, padT: 0, padHeld: false };
+const placeOf = (id) => { const q = POINTS[id]; return { id, kind: q.kind, name: q.name, bed: q.kind === 'bed' }; };
+const pointAt = (id) => { const q = POINTS[id].at(); return q; };
+export const travelPoints = (from) => Object.keys(POINTS).filter((id) => id !== from && POINTS[id].travel && POINTS[id].region === G.region && S.c.found && S.c.found[id]);
+export const travelHours = (m) => Math.max(RESTING.least, m / 1000 * RESTING.perKm);
+const distTo = (id) => { const p = G.player, q = pointAt(id); return Math.hypot(q.x - p.pos.x, q.z - p.pos.z); };
+
+// ---- the list
+G.restOptions = G.restOptions || [];
+G.restOptions.push(
+  { id: 'time', label: 'Pass time', order: 10, open: () => page('time') },
+  /* until the level has a leaf of its own (Session 3457 replaces this row by its id): a level that practice has earned
+     is taken as the rest begins, as it always was, and the character sheet chooses what grows */
+  { id: 'level', label: 'Choose what grows', order: 20, note: () => (S.c.pending > 1 ? S.c.pending + ' levels' : 'a level'), when: () => S.c.pending > 0, rest: () => takeLevel(), open: () => { if (G.Panels) G.Panels.open('character'); } },
+  { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && isOpen(G.zone), open: () => page('travel') },
+  { id: 'leave', label: 'Leave', order: 90, open: () => Rest.leave() },
+);
+/* the rows as they stand now: the last of each id, those whose `when` holds, in their order */
+const every = () => { const by = new Map(); for (const o of G.restOptions) if (o && o.id) by.set(o.id, o); return [...by.values()]; };
+export function options(place) {
+  return every().filter((o) => { try { return !o.when || o.when(place); } catch (e) { return false; } }).sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
+}
+const text = (v, place) => { try { return typeof v === 'function' ? v(place) : v || ''; } catch (e) { return ''; } };
+
+// ---- what the leaf shows
+function rows() {
+  const pl = st.place, h = G.sky.hour;
+  if (st.pass) return { title: 'The hours pass', sub: dateLine(S.w.day, h), lines: [hourName(h)], rows: [{ id: 'stop', label: 'Enough', act: () => stopPass() }] };
+  if (st.page === 'time') {
+    const R = HOURS.map(([id, label, to]) => ({ id, label, note: 'in ' + span(until(to, h)), act: () => passTo(to) }));
+    R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(); }, act: () => passTo(st.hour) });
+    R.push({ id: 'back', label: 'Back', act: () => page('main') });
+    return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
+  }
+  if (st.page === 'travel') {
+    const R = travelPoints(pl.id).map((id) => { const q = POINTS[id], d = distTo(id), poor = q.cost && S.c.gold < q.cost;
+      return { id: 'to:' + id, label: q.name, note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }; });
+    R.push({ id: 'back', label: 'Back', act: () => page('main') });
+    return { title: 'Travel', sub: R.length > 1 ? 'To a wayshrine or an inn you have found.' : 'You have found no other wayshrine or inn.', rows: R };
+  }
+  const r = rested(), left = r ? r.until - clockHours() : 0;
+  return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
+    rows: options(pl).map((o) => ({ id: o.id, label: text(o.label, pl), note: text(o.note, pl), act: () => o.open(pl) })) };
+}
+function draw(keep) { if (st.on && st.phase === 'in' && !st.hidden) RestMenu.show(rows(), keep); }
+function page(k) { st.page = k; if (k === 'time') st.hour = (Math.floor(G.sky.hour) + 1) % 24; say('ui_page'); draw(); }
+
+// ---- the body and the view
+/* where one sits at a point: on the line from it to where they stand (or to where one wakes there, come by travel) */
+function seatOf(id, from) {
+  const q = POINTS[id], c = q.at(), w = WAKE[id], zone = Zones[q.zone];
+  let dx = (from ? from.x : w[0]) - c.x, dz = (from ? from.z : w[1]) - c.z; const d = Math.hypot(dx, dz);
+  if (d < 0.3 || d > RESTING.near) { dx = w[0] - c.x; dz = w[1] - c.z; } const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+  const x = c.x + dx * q.seat, z = c.z + dz * q.seat, out = q.back ? 1 : -1;
+  return { x, z, y: zone.groundAt(x, z, 1e9), yaw: Math.atan2(-dx * out, -dz * out), kind: 'sit' };
+}
+/* and where one lies in a bed: the hips a body's upper length from its head's end, the feet to its foot */
+function bedOf() {
+  const c = G.built.chamber, dx = c.bed.x - c.head.x, dz = c.bed.z - c.head.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
+  return { x: c.head.x + ux * 0.66, z: c.head.z + uz * 0.66, y: c.bed.y - BED_SINK, yaw: Math.atan2(-ux, -uz), kind: 'lie', stand: { x: c.side.x, y: c.side.y, z: c.side.z } };
+}
+function settle(q, at) {
+  const p = G.player; p.zone = q.zone;
+  p.mode = 'rest'; p.restUp = false; p.restKind = at.kind; p.restH = 0; p.act = null; p.target = null; p.armed = false; p.block = false; p.faceTo = null; p.sneak = false; p.vel.set(0, 0, 0);
+  st.from = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw }; st.to = at; st.slide = at.kind === 'lie' ? 1 : 0;
+  if (at.kind === 'lie') { p.pos.set(at.x, at.y, at.z); p.yaw = at.yaw; p.anim.started = false; }
+  st.stand = at.stand || { x: at.x, y: at.y, z: at.z };
+}
+/* the view: from before the body and to one side of it, wherever there is room, with the body on the right half */
+function frame(ease) {
+  const p = G.player, at = st.to, zone = Zones[p.zone], lie = at.kind === 'lie', R = RESTING;
+  /* the body's middle: a seated one's chest, a lying one's belly (it lies back from where it is, along +z of itself) */
+  const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw); _m.set(at.x - fx * (lie ? 0.25 : 0.1), at.y + (lie ? 0.3 : 0.5), at.z - fz * (lie ? 0.25 : 0.1));
+  let best = null;
+  for (const turn of R.turns) {
+    const a = at.yaw + turn, dx = -Math.sin(a), dz = -Math.cos(a), el = R.up / R.dist, n = Math.hypot(1, el);
+    const free = zone.ray(_m.x, _m.y + 0.35, _m.z, dx / n, el / n, dz / n, R.dist, 0.25);
+    if (!best || free > best.free + 0.05) best = { free, dx, dz, el }; if (free >= R.room) { best = { free, dx, dz, el }; break; }
+  }
+  const d = Math.max(1.4, Math.min(best.free - 0.25, R.dist)); _c.set(_m.x + best.dx * d, _m.y + 0.35 + best.el * d, _m.z + best.dz * d);
+  /* the body to the right of the middle: the view is aimed to its left by that much of the half-width at its distance */
+  const cam = G.camera, half = Math.tan(R.fov * Math.PI / 360) * d * Math.min(cam.aspect || 1.6, 2.2), fwx = -best.dx, fwz = -best.dz, rx = -fwz, rz = fwx;
+  _a.set(_m.x - rx * half * R.side, _m.y, _m.z - rz * half * R.side);
+  G.cam.frame(_c, _a, R.fov, ease);
+}
+
+/* asked for from somewhere else (the one who sells the bed is down a stair from it; a captain's leave to sit is given a
+   way from his fire): one is put there, already settled, and whoever asked does it behind a dark (`rest`, game/play.js) */
+const afar = (id) => { const q = POINTS[id], p = G.player; if (q.kind === 'bed' || p.zone !== q.zone) return true; const c = q.at(); return Math.hypot(c.x - p.pos.x, c.z - p.pos.z) > RESTING.reach; };
+function begin(id, opts = {}) {
+  const q = POINTS[id], p = G.player; if (!q || !p || p.dead) return false;
+  if (st.on) end(true);
+  if (afar(id)) { opts = { ...opts, arrive: true, settled: true }; if (G.zone !== q.zone) showZone(q.zone); if (q.kind !== 'bed') { const w = WAKE[id]; p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false; } }
+  st.on = true; st.id = id; st.place = placeOf(id); st.page = 'main'; st.pass = null; st.hidden = false; st.t = 0; st.phase = 'down'; st.up = null;
+  G.control = false; G.prompt = null; G.mouseFree = true; Input.release();
+  settle(q, q.kind === 'bed' ? bedOf() : seatOf(id, opts.arrive ? null : p.pos));
+  if (opts.settled) { p.restK = 1; slide(1); st.phase = 'in'; st.t = 9; }
+  frame(opts.settled ? 0.01 : RESTING.ease);
+  /* the rest itself, which is not a choice: what it has always done, the point found, and what this kind of rest leaves */
+  const first = foundRest(id); restNow(id); setRested(q.kind === 'bed' ? 'bed' : 'seat');
+  for (const o of every()) if (o.rest) { try { o.rest(st.place); } catch (e) { console.error('rest option', o.id, e); } }
+  if (first && q.kind === 'shrine') { G.emit('note', 'The wayshrine is lit. It is yours to come back to.'); say('levelup', p.pos, 0.4); }   /* a plain draft of a line */
+  Save.write(); G.emit('resting', id);
+  if (st.phase === 'in') draw();
+  return true;
+}
+/* a seated one is drawn from where they stood to their seat as they go down; one in a bed is there at once (the screen is dark) */
+function slide(k) {
+  const p = G.player, a = st.from, b = st.to; if (!b || st.slide) return;
+  const e = smooth(0, 0.6, k); p.pos.set(lerp(a.x, b.x, e), lerp(a.y, b.y, e), lerp(a.z, b.z, e));
+  let d = b.yaw - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw = a.yaw + d * smooth(0, 0.5, k);
+}
+/* what a rest leaves you runs from when you rise, not from when you lay down: hours passed at rest do not spend it */
+function again() { if (st.id && POINTS[st.id]) setRested(POINTS[st.id].kind === 'bed' ? 'bed' : 'seat'); }
+/* on your feet again. `now`: at once, with nothing eased (a blow, a death, a new telling) */
+function end(now) {
+  if (!st.on) return;
+  const p = G.player, lie = st.to && st.to.kind === 'lie';
+  again(); st.on = false; st.pass = null; RestMenu.hide(); G.mouseFree = false;
+  if (now || !lie) {
+    if (lie && st.stand) { p.pos.set(st.stand.x, st.stand.y, st.stand.z); p.anim.started = false; }
+    if (p.mode === 'rest') p.mode = 'move'; p.restUp = false; if (now) p.restK = 0;
+    G.cam.release(now ? 0 : 0.8); if (!p.dead) G.control = true; st.phase = '';
+  } else { st.phase = 'up'; st.t = 0; p.restUp = true; st.up = { x: p.pos.x, y: p.pos.y, z: p.pos.z }; G.cam.release(0.9); }
+  if (!G.panelOpen && G.started && !p.dead) Input.capture();
+  G.emit('rested-up', st.id);
+}
+
+// ---- pass time, and travel
+function passTo(to) {
+  const hrs = until(to, G.sky.hour); st.pass = { left: hrs, rate: Math.max(RESTING.rate, hrs / RESTING.most) }; say('ui_page'); draw();
+}
+function stopPass() { if (!st.pass) return; st.pass = null; st.page = 'main'; again(); say('bell', null, 0.5); Save.write(); draw(); }
+function travelTo(id) {
+  const q = POINTS[id]; if (!q || !st.on || st.phase !== 'in' || !travelPoints(st.id).includes(id)) return false;
+  if (G.enemyNear()) { G.emit('note', 'Not with enemies near.'); say('deny'); return false; }
+  if (q.cost && !pay(q.cost)) { G.emit('note', 'A bed there is ' + q.cost + ' gold.'); say('deny'); return false; }
+  const hrs = travelHours(distTo(id)); st.phase = 'away'; RestMenu.hide();
+  fadeTo(1, 0.6, () => {
+    const p = G.player; if (!st.on || p.dead) { fadeTo(0, 0.6); return; }
+    st.on = false; if (p.mode === 'rest') p.mode = 'move'; p.restK = 0;
+    G.sky.hour = (G.sky.hour + hrs) % 24;   /* the day turns by itself when the hour passes midnight (Play.update) */
+    const w = WAKE[id]; if (G.zone !== q.zone) showZone(q.zone); p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false;
+    begin(id, { arrive: true, settled: true }); G.emit('travelled', id);
+    fadeTo(0, 0.9);
+  });
+  return true;
+}
+
+// ---- the lights of a point not yet found
+function syncLights() {
+  const L = G.built && G.built.restLights, lamps = G.fx && G.fx.lamps; if (!L) return;
+  for (const id in L) {
+    const lit = !!(S.c.found && S.c.found[id]); L[id].visible = lit;
+    if (lamps) { if (!st.lamps) st.lamps = {}; if (!st.lamps[id]) st.lamps[id] = lamps.filter((l) => l.rest === id); for (const l of st.lamps[id]) { const i = lamps.indexOf(l); if (lit && i < 0) lamps.push(l); else if (!lit && i >= 0) lamps.splice(i, 1); } }
+  }
+  const sp = spotOf('shrine'); if (sp) sp.label = S.c.found && S.c.found.crypt ? 'Rest at the wayshrine' : 'Light the wayshrine';
+}
+
+export const Rest = {
+  get on() { return st.on; }, get id() { return st.id; }, get place() { return st.place; }, get phase() { return st.phase; }, get page() { return st.page; }, get passing() { return !!st.pass; },
+  /* where one who is resting would stand: what a save keeps for them (game/save.js) */
+  get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
+  begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
+  hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
+  page(k) { if (st.on && st.phase === 'in') page(k); },
+  init(root) {
+    RestMenu.init(root, { back: () => Rest.back() });
+    /* the bed you rent has a way into it of its own, at the bed: the price Nessa asks */
+    const c = G.built.chamber; if (c) addSpot({ id: 'inn:bed', zone: 'vale', x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, label: 'Sleep (' + POINTS.inn.cost + ' gold)', act: () => { if (pay(POINTS.inn.cost)) G.emit('rest', 'inn'); else { G.emit('note', 'The bed is ' + POINTS.inn.cost + ' gold.'); say('deny'); } } });
+    G.on('found', syncLights);
+    G.on('panel', (name) => { if (!st.on) return; if (name) RestMenu.hide(); else { Input.release(); draw(); } });
+    G.on('hit', (att, tgt) => { if (st.on && tgt === G.player) end(true); });
+    G.on('skills', () => draw(true)); G.on('inv', () => draw(true));
+  },
+  /* a telling taken up or begun: nobody is resting, a point rested at before this was kept is found, and the lights are as found */
+  sync() { if (st.on || st.phase) { st.on = false; st.phase = ''; st.pass = null; RestMenu.hide(); G.mouseFree = false; const p = G.player; if (p) { p.restK = 0; p.restUp = false; if (p.mode === 'rest') p.mode = 'move'; } }
+    if (S.w.restAt && S.w.restAt !== 'crypt' && POINTS[S.w.restAt]) foundRest(S.w.restAt); syncLights(); RestMenu.badge(rested()); },
+  /* Esc, or a pad's B: one step out */
+  back() { if (!st.on || st.phase !== 'in' || st.hidden) return; if (st.pass) stopPass(); else if (st.page !== 'main') page('main'); else end(false); },
+  update(dt, real) {
+    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); }
+    /* a body getting up that is moved gets up the faster */
+    if (!st.on && st.phase !== 'up' && p && p.restK > 0 && Math.hypot(p.vel.x, p.vel.z) > 1) p.restK = Math.max(0, p.restK - dt * 5);
+    if (st.phase === 'up') {
+      /* out of a bed: to the floor beside it, in the time the body takes to stand; moving cuts it short */
+      st.t += dt; const k = clamp(st.t / RESTING.upBed, 0, 1), e = smooth(0, 1, k), a = st.up, b = st.stand, cut = Input.move(_mv) && k > 0.15;
+      p.pos.set(lerp(a.x, b.x, e), lerp(a.y, b.y, e), lerp(a.z, b.z, e));
+      if (k >= 1 || cut || p.dead) { p.pos.set(b.x, b.y, b.z); p.mode = 'move'; p.restUp = false; if (!p.dead) G.control = true; st.phase = ''; }
+      return;
+    }
+    if (!st.on) return;
+    if (p.dead || p.mode !== 'rest') { end(true); return; }
+    if (st.phase !== 'away' && G.enemyNear()) { G.emit('note', 'Enemies are near.'); end(false); return; }
+    st.t += dt;
+    if (st.phase === 'down') { slide(p.restK); if (p.restK >= 0.92) { st.phase = 'in'; draw(); } return; }
+    if (st.phase !== 'in') return;
+    if (st.pass) {
+      const s = Math.min(st.pass.left, st.pass.rate * dt); st.pass.left -= s; G.sky.hour = (G.sky.hour + s) % 24;
+      if (st.pass.left <= 1e-4) stopPass(); else { st.passT = (st.passT || 0) - real; if (st.passT <= 0) { st.passT = 0.12; draw(true); } }
+    }
+    /* a pad: its cross or stick steps the light, A takes and B goes back; a held lean repeats */
+    if (!st.hidden && !G.panelOpen) {
+      const y = Input.navY, x = Input.navX, lean = y || x;
+      if (!lean) { st.padHeld = false; st.padT = 0; } else { st.padT -= real; if (!st.padHeld || st.padT <= 0) { st.padT = st.padHeld ? 0.14 : 0.4; st.padHeld = true; if (y) RestMenu.step(y); else RestMenu.turn(x); } }
+      if (Input.navTake) RestMenu.take(); else if (Input.navBack) Rest.back();
+    }
+  },
+};
+G.rest = Rest;
