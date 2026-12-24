@@ -1,5 +1,5 @@
 /* global THREE */
-// The rest as a place you are in (Session 3456; Michael's words of 23 Dec 2026, docs/decisions.md, "Levelling, and what
+// The rest as a place you are in (Session 3459; Michael's words of 23 Dec 2026, docs/decisions.md, "Levelling, and what
 // replaces the other tonics" and "Levelling: inns, five attributes, and one flask").
 //
 // Using a rest point no longer fades and returns. You sit down and lean back at a wayshrine or a fire, or lie down in a

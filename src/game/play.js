@@ -8,7 +8,7 @@ import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
@@ -18,7 +18,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
-import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3456) */
+import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
 import { liftHeard } from './lifts.js';
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
@@ -292,10 +292,11 @@ export function rest(where) {
   fadeTo(1, 0.5, () => { busy = false; Rest.begin(where, { settled: true }); fadeTo(0, 0.9); });
 }
 /* What a rest does, which is not a choice (his word of 23 Dec 2026): whole again, the flask full, the enemies back, and
-   here is where you wake if you fall. It passed six hours until Session 3456; now time passes only if you choose it */
+   here is where you wake if you fall. It passed six hours until Session 3459; now time passes only if you choose it */
 export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; S.w.restAt = where;
+  cure();   /* a rest ends poison (game/state.js; Session 3449) */
   spawnFoes(); syncProps(); say('bell');
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */

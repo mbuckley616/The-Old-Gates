@@ -82,6 +82,8 @@ export const ITEMS = {
   bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
   duelist_clasp: { name: 'Duelist’s Clasp', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'silver' }, desc: 'Silver, off the red cloak: a small blade laid across a ring. It is worn smooth where a thumb has rubbed it.' },
   mimic_tooth: { name: 'Mimic’s Tooth', type: 'misc', value: 60, rare: 2, trophy: true, use: { crafting: 'bone', alchemy: 'hunger' }, desc: 'Pale, hooked, and longer than a wolf’s. It grew out of oak.' },
+  /* the giant spider's (Session 3449): a plain draft name and line */
+  venom_sac: { name: 'Spider Venom Sac', type: 'misc', value: 45, rare: 2, trophy: true, use: { alchemy: 'venom' }, desc: 'The size of a fist, grey, and heavier than it should be. Cut out whole from behind the fangs. It is still warm.' },
   stalker_quills: { name: 'Stalker Quills', type: 'misc', value: 50, rare: 2, trophy: true, use: { crafting: 'needle', alchemy: 'sting' }, desc: 'Banded dark and pale, as long as your forearm, and hollow. They stood up when it meant to leap.' },
   strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
@@ -187,8 +189,10 @@ const fresh = (make = {}) => {
       beside: null,
       /* the rest points you have found, by their ids (game/rest.js, `POINTS`): a wayshrine you have lit, an inn you have
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
-         left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3456) */
+         left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
+      /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
+      poison: 0,
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
@@ -201,7 +205,7 @@ export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
 export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
-/* a rest point found: yours from then on (Session 3456). True the first time */
+/* a rest point found: yours from then on (Session 3459). True the first time */
 export function foundRest(id) { const f = S.c.found || (S.c.found = {}); if (f[id]) return false; f[id] = true; G.emit('found', id); return true; }
 /* What a rest leaves you, for a while: skills grow faster by `gain`, for `hours`. A bed is the proper rest; a seat by a
    shrine or a fire is the lesser. First guesses, both rows (his word of 23 Dec 2026: "Beds should give better temporary
@@ -215,6 +219,16 @@ export function setRested(k) {
   if (k === 'seat' && was && was.k === 'bed') return false;
   S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
 }
+/* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
+   well"). The smallest honest one: a count of seconds on the character, during which health runs out at `VENOM.rate` a
+   second (game/venom.js does the running), shown on the health bar (ui/hud.js). A new dose does not add to an old
+   one: the longer of the two is what is left, and never more than `most`. It does not kill: it stops at `floor`,
+   and what finishes you is the next blow. Nothing cures it yet but time, a rest, and dying. First guesses */
+export const VENOM = { rate: 2, floor: 1, most: 20 };
+export function poison(secs) { const was = S.c.poison || 0, v = Math.min(VENOM.most, Math.max(was, secs)); if (v === was) return false; S.c.poison = v; if (was <= 0) G.emit('poisoned', v); return true; }
+/* the seconds of it run off as they pass (the one tick that changes it, by name) */
+export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.c.poison = Math.max(0, was - dt); if (S.c.poison <= 0) G.emit('cured'); }
+export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
    old road's milestone, the first stone that teaches) */

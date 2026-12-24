@@ -515,7 +515,7 @@ export class HumanAnim {
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
     if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
 
-    /* at rest (game/rest.js; Session 3456): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
+    /* at rest (game/rest.js; Session 3459): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
        feet, 1 settled) and `h` how high what it rests on stands over where the body is. Seated ('sit'): on the ground,
        the knees up, one more than the other, leaning back on both hands with the face kept level. Lying ('lie'): on
        the back, the legs out, a hand at the side and a hand on the belly, the head a little to one side. The way down

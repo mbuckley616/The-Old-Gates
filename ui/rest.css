@@ -1,4 +1,4 @@
-/* The leaf beside one who rests (src/ui/restmenu.js; Session 3456): parchment, narrow, on the left; the body is on the right */
+/* The leaf beside one who rests (src/ui/restmenu.js; Session 3459): parchment, narrow, on the left; the body is on the right */
 .rm{position:absolute;left:clamp(18px,5.5vw,96px);top:50%;z-index:40;width:min(21.5em,40vw);transform:translate(-14px,-50%);opacity:0;pointer-events:none;
   transition:opacity .35s ease,transform .35s ease;font:clamp(14px,min(2.3vh,1.45vw),18px)/1.35 var(--body);color:var(--ink);text-align:left;cursor:default}
 .rm.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}

@@ -34,7 +34,7 @@ try {
     out.four = { marks: c.marks, due: St.levelDue(), level: c.level };
     c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
     rise('bow'); out.five = { marks: c.marks, due: St.levelDue(), level: c.level, pending: c.pending };
-    /* (and the rest itself, Session 3456: hurt and with the flask empty as it is asked for) */
+    /* (and the rest itself, Session 3459: hurt and with the flask empty as it is asked for) */
     p.hp = 30; p.flasks = 0; G.emit('rest', 'crypt');
     return out;
   });

@@ -1,4 +1,4 @@
-// The leaf that stands beside one who rests (game/rest.js; Session 3456): a narrow piece of parchment on the left of
+// The leaf that stands beside one who rests (game/rest.js; Session 3459): a narrow piece of parchment on the left of
 // the screen, never over the body, which the view puts on the right. It shows what it is handed and knows nothing of
 // what a row does: { title, sub, lines: [..], rows: [{ id, label, note, off, act, turn }], hint }.
 // The arrows (or W and S) move the light, Enter (or E, or Space) takes the lit row, left and right turn a row that

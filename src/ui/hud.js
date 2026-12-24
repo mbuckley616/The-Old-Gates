@@ -62,6 +62,8 @@ export const HUD = {
     this.notes = el('div', 'notes', h);
     this.banner = el('div', 'banner', h); this.bTitle = el('div', 'b-title', this.banner); this.bSub = el('div', 'b-sub', this.banner); this.bq = []; this.bt = 0;
     this.prompt = el('div', 'prompt', h); this.grab = el('div', 'grab', h, GRAB.sword);
+    /* bound by an enemy (actors/taken.js, `bind`; Session 3449): the meter that fast presses fill, and the words under it. Plain draft words */
+    this.slip = el('div', 'slip', h, '<u><i></i></u><span></span>'); this.slipFill = this.slip.querySelector('i'); this.slipText = this.slip.querySelector('span');
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
@@ -166,6 +168,10 @@ export const HUD = {
       set(b.b, 'width', Math.round(110 + vals[k][1] * 1.5) + 'px'); set(b.fill, 'width', (f * 100).toFixed(1) + '%'); set(b.ghost, 'width', (b.g * 100).toFixed(1) + '%');
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
+    B.hp.b.classList.toggle('venom', S.c.poison > 0);   /* poisoned: the health bar goes green for as long as it runs (game/state.js, `poison`; Session 3449) */
+    { const bd = p.down && !p.dead && !p.dying ? p.down.bound : null, k = bd ? Math.round(bd.v * 200) : -1;
+      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + '</b> fast to tear free'; } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
+      if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
