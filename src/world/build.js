@@ -16,7 +16,7 @@ import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the
 import { buildMill } from './mill.js';   /* the old windmill over the pasture south-west of the village (Session 3440) */
 import { buildWoodcut } from './woodcut.js';   /* the woodcutters' clearing south of the farm (Session 3505), on a line of its own */
 import { buildQuarry } from './quarry.js';   /* the old quarry in the south ridge (Session 3506), on a line of its own */
-import { buildWayshrines } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
+import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
@@ -1343,10 +1343,8 @@ function crypt(scene) {
     Z.circle(x, z, 0.6);
   }
   const sh = SITES.shrine, sy = H(sh.x, sh.z);
-  M.at(sh.x, sy, sh.z, 0.3).ink(0x7c786e, SURF.stone, 0.14).drum(0, -0.3, 0, 0.75, 0.6, 0.9, 8, true).box(0, 1.2, 0, 0.28, 0.62, 0.28).box(0, 2.1, 0, 0.42, 0.06, 0.42).drum(0, 2.15, 0, 0.45, 0, 0.5, 4, false);
-  /* its light is a mesh of its own, and its lamp a row that says whose it is: a wayshrine is dark until it is found (game/rest.js; Session 3459) */
-  { const E = new Mesher(52); E.at(sh.x, sy, sh.z, 0.3).ink(0xffb050, SURF.ember, 0).box(0, 1.95, 0, 0.14, 0.12, 0.14, 0, 1); const em = E.mesh('rest:crypt'); em.castShadow = false; scene.add(em); out.restLights = { crypt: em }; }
-  Z.circle(sh.x, sh.z, 0.8); out.lamps.push({ x: sh.x, y: sy + 1.95, z: sh.z, big: true, rest: 'crypt' });
+  /* raised as every wayshrine is (world/wayshrines.js; Session 3512): the same stone, ring, streamers and light. Its ember and its lamp are still the rest's to show (game/rest.js) */
+  { const rs = raiseShrine(scene, Z, { id: 'crypt', x: sh.x, z: sh.z, to: [-Math.sin(0.3), -Math.cos(0.3)], stone: 0x7c786e, cap: 0x6a665e, lichen: 0.55 }, 'vale', 19, false, sy); out.restLights = { crypt: rs.ember }; out.lamps.push({ x: rs.lamp.x, y: rs.lamp.y, z: rs.lamp.z, big: true, rest: 'crypt' }); }
   out.spots.push({ id: 'shrine', x: sh.x, z: sh.z, r: 2.6, label: 'Rest at the wayshrine', act: 'rest', arg: 'crypt' });
   scene.add(M.mesh('crypt'));
 }
