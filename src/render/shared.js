@@ -89,7 +89,7 @@ export function patch(mat, o = {}) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fcolor || ''))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
       .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
-      .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = applyFog(gl_FragColor.rgb, vWPos);');
+      .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
   };
   return mat;
 }
