@@ -13,6 +13,7 @@ import { buildShrine } from './shrine.js';
 import { buildBarrow } from './barrow.js';
 import { buildHermitage } from './hermitage.js';   /* the hermit's garden in the glen behind the crypt hill (Session 3417) */
 import { buildMill } from './mill.js';   /* the old windmill over the pasture south-west of the village (Session 3440) */
+import { buildWayshrines } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
 import { buildStones } from './stones.js';
@@ -1959,8 +1960,11 @@ function tall(scene) {
   /* the fallen crown, in blocks at the foot on the bay side, and a few more round about */
   for (let i = 0; i < 26; i++) {
     const k = i < 18 ? R.pick([11, 0, 1, 10]) : R.range(0, 12), a = ap + R.range(2.6, i < 18 ? 16 : 9), [x, z] = tallAt(k, a, R.range(-3, 3)), y = H(x, z), s = R.range(0.35, i < 6 ? 1.1 : 0.7);
-    M.at(x, y, z, R.range(0, 6.28)).ink(R.pick(greys), SURF.ruin, 0.14).box(0, s * 0.55, 0, s * R.range(1, 1.7), s * 0.75, s, R.range(-0.25, 0.25));
-    if (s > 0.6) Z.circle(x, z, s, y - 1, y + s * 1.25);
+    const yw = R.range(0, 6.28), grey = R.pick(greys), hx = s * R.range(1, 1.7), tw = R.range(-0.25, 0.25);
+    M.at(x, y, z, yw).ink(grey, SURF.ruin, 0.14).box(0, s * 0.55, 0, hx, s * 0.75, s, tw);
+    /* each block is solid as it is drawn and its top is stood on (Session 3489: only the bigger were solid at all, as a
+       circle that left a long block's ends to be walked through, and one who came down on a block sank into it) */
+    Z.box(x, z, hx, s, yw + tw, y - 1, y + s * 1.3); Z.floor(x, z, hx, s, yw + tw, y + s * 1.3, true);
   }
   /* what grows on it. Ivy up the faces that look north and west, out of the sun, from the foot to twenty or thirty
      metres: runners that wander up the face, each a cloud of leaves held a hand off the stone, thicker low down. Tufts
@@ -2040,5 +2044,6 @@ export function buildVale(scene) {
   out.chests.push(out.stack.chest);   /* the sea stack's, after the rest: a chest is filled in this order and no two hold the same (game/loot.js), so a new one goes last and changes none before it */
   out.chests.push(out.hermit.chest);   /* the hermit's garden's, last of all for the same reason (Session 3417) */
   out.mill = buildMill(g); out.chests.push(out.mill.chest);   /* the old windmill over the pasture (world/mill.js; Session 3440): its chest after the garden's, for the same reason */
+  out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }

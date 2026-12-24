@@ -457,4 +457,4 @@
 .pn-box{width:1.1em;font-size:1.05em;color:var(--rubric)}
 .pn-potuses{flex:none;margin:2px 0 6px;font:italic .94em var(--fell);color:var(--ink-soft);min-height:1.2em}.pn-potholds{flex:none}.pn-potholds.is-done{color:#2f5d1e;background:rgba(70,120,40,.14);border-left:3px solid #4a7a2c;padding:4px 8px}
 .pn-potlist,.pn-potroom,.pn-potacts{flex:none}
-.pn-potacts{display:flex;justify-content:flex-end;margin:2px 0 4px}.pn-potgo.is-sel{outline:2px solid var(--rubric);outline-offset:2px}
+.pn-potacts{display:flex;justify-content:flex-end;gap:10px;margin:2px 0 4px}.pn-potgo.is-sel{outline:2px solid var(--rubric);outline-offset:2px}

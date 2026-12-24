@@ -4,6 +4,7 @@
 //   node tools/solid.mjs                   every thing in THINGS
 //   node tools/solid.mjs skerry mere       those
 //   node tools/solid.mjs skerry --maps     and a map of each level, to read where
+//   node tools/solid.mjs --table           one line a thing: the audit's table (Session 3489)
 //   node tools/solid.mjs --at=vale,411,336,12   a place given outright: zone (or a jump-in's id), x, z, radius
 //
 // For a thing given by its place and size, a body of the player's own size is tried against it four ways, and each is
@@ -45,6 +46,51 @@ export const THINGS = {
   'wood-wallow': { jump: 'wood-wallow', mod: 'world/woodcamps.js', key: 'CAMPS.wallow', r: 12 },
   'wood-den': { jump: 'wood-den', mod: 'world/woodcamps.js', key: 'CAMPS.den', r: 14 },
   hermit: { jump: 'hermit', mod: 'world/hermitage.js', key: 'HERMITAGE', r: 18 },
+  /* taught in Session 3489: a place given outright (`x`, `z`), an export that is a function (`args`), so far along a
+     thing's own axis (`s`, with its `ax` and `az`), and for a place under a roof `under`: the height the tool looks
+     down from, so that it finds what is stood on and not the roof */
+  den: { jump: 'den', mod: 'world/layout.js', key: 'SITES.den', r: 16 },
+  farmstead: { jump: 'farmstead', mod: 'world/farmstead.js', key: 'FARMSTEAD', r: 30 },
+  mill: { jump: 'mill', mod: 'world/mill.js', key: 'MILL', r: 15 },
+  tall: { jump: 'tall-foot', mod: 'world/layout.js', key: 'TALL', r: 13 },
+  watchtower: { jump: 'watchtower', mod: 'world/layout.js', key: 'SITES.ruin', r: 18 },
+  mast: { jump: 'skerry', mod: 'world/harbour.js', key: 'mastAt', args: [], r: 7 },
+  hamlet: { jump: 'hamlet', x: 292, z: 352, r: 44 },
+  'hamlet-jetty': { jump: 'hamlet', fwd: 0, r: 30 },
+  'road-foot': { jump: 'old-road', mod: 'world/oldroad.js', key: 'roadAt', args: [4, 0], r: 16 },
+  'road-head': { jump: 'old-road-top', mod: 'world/oldroad.js', key: 'roadAt', args: [34, 0], r: 14, top: 14 },
+  'road-slabs': { jump: 'old-road-top', mod: 'world/oldroad.js', key: 'roadAt', args: [78, 0], r: 16, top: 14 },
+  'road-pasture': { jump: 'old-road-top', mod: 'world/oldroad.js', key: 'roadAt', args: [136, 0], r: 28, top: 16 },
+  'vale-cave': { jump: 'falls-beach', fwd: 0, r: 16 },
+  'gods-shrine': { jump: 'gods-shrine', fwd: 24, r: 22 },
+  'bridge-south': { jump: 'deepwood', mod: 'world/droichead.js', key: 'BRIDGE', s: -44, r: 24 },
+  'bridge-mid': { jump: 'deepwood', mod: 'world/droichead.js', key: 'BRIDGE', s: 0, r: 24 },
+  'bridge-north': { jump: 'deepwood', mod: 'world/droichead.js', key: 'BRIDGE', s: 44, r: 24 },
+  'falls-cave': { jump: 'deepwood', x: 247, z: -31.5, r: 12 },
+  'gate2-ruin': { jump: 'gate2', mod: 'world/gate2ruin.js', key: 'RUIN', r: 20 },
+  'nest-west': { jump: 'spider-nest', mod: 'world/nests.js', key: 'NESTS.0', r: 18 },
+  'nest-mid': { jump: 'spider-nest', mod: 'world/nests.js', key: 'NESTS.1', r: 18 },
+  'nest-east': { jump: 'spider-nest', mod: 'world/nests.js', key: 'NESTS.2', r: 18 },
+  'nest-far': { jump: 'spider-nest', mod: 'world/nests.js', key: 'NESTS.3', r: 18 },
+  /* the Old Gate's hall, a length of the way at a time */
+  'hall-ledge': { jump: 'gate-ledge', thick: 3, x: 0, z: -64, r: 17, under: 30 },
+  'hall-downA': { jump: 'gate-ledge', thick: 3, x: -32, z: -60, r: 16, under: 30 },
+  'hall-downB': { jump: 'gate-ledge', thick: 3, x: -48, z: -78, r: 16, under: 20 },
+  'hall-downC': { jump: 'gate-ledge', thick: 3, x: -48, z: -112, r: 16, under: 0 },
+  'hall-floor': { jump: 'gate-floor', thick: 3, x: 0, z: -130, r: 34, under: -20 },
+  'hall-climbA': { jump: 'gate-floor', thick: 3, x: 34, z: -191, r: 16, under: 0 },
+  'hall-climbB': { jump: 'gate-floor', thick: 3, x: 48, z: -170, r: 18, under: 20 },
+  'hall-climbC': { jump: 'gate-floor', thick: 3, x: 48, z: -131, r: 18, under: 40 },
+  'hall-towerE': { jump: 'gate-bridge', thick: 3, x: 44, z: -100, r: 16, under: 45 },
+  'hall-viaductE': { jump: 'gate-bridge', thick: 3, x: 22, z: -103, r: 16, under: 45, top: 50 },
+  'hall-viaductW': { jump: 'gate-bridge', thick: 3, x: -6, z: -103, r: 16, under: 45, top: 50 },
+  'hall-spire': { jump: 'gate-bridge', thick: 3, x: -31, z: -103, r: 16, under: 60, top: 60 },
+  'hall-bridge': { jump: 'gate-bridge', thick: 3, x: -25, z: -128, r: 20, under: 60, top: 60 },
+  'hall-towerNW': { jump: 'gate-bridge', thick: 3, x: -38, z: -154, r: 18, under: 60, top: 60 },
+  'hall-stairW': { jump: 'gate-bridge', thick: 3, x: -48, z: -176, r: 16, under: 50, top: 60 },
+  'hall-stairN': { jump: 'gate-bridge', thick: 3, x: -26, z: -190, r: 16, under: 40, top: 60 },
+  'hall-apron': { jump: 'gate-bridge', thick: 3, x: 0, z: -184, r: 17, under: 30, top: 50 },
+  'hall-pier': { jump: 'gate-bridge', thick: 3, x: 19, z: -145, r: 10, under: 40, top: 40 },
   lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
 };
 
@@ -54,8 +100,8 @@ async function probe(T) {
   G.noDraw = true; if (G.hud) G.hud.drawMini = () => {};
   if (T.jump) { if (!G.jump(T.jump)) return { err: 'no jump-in called ' + T.jump }; G.run(40, 1 / 30); }
   let cx = T.x, cz = T.z;
-  if (T.fwd) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
-  if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; cx = o.x + (T.dx || 0); cz = o.z + (T.dz || 0); }
+  if (T.fwd !== undefined) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
+  if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; if (typeof o === 'function') { o = o(...(T.args || [])); if (Array.isArray(o)) o = { x: o[0], z: o[1] }; } cx = o.x + (T.dx || 0) + (T.s ? o.ax * T.s : 0); cz = o.z + (T.dz || 0) + (T.s ? o.az * T.s : 0); }
   const zone = G.Zones[G.zone], R = T.r, pl = G.player, rad = pl.radius, tall = pl.height, land = (x, z) => zone.ground(x, z), water = zone.open ? Land.waterAt(cx, cz) : -1e9;
   out.zone = G.zone; out.at = [cx, cz].map((v) => +v.toFixed(1)); out.water = +water.toFixed(2);
   /* move everyone off, so that no body pushes the probe's */
@@ -64,12 +110,12 @@ async function probe(T) {
 
   /* what is drawn: the triangles of every mesh that is shown and built (not the land, the water, what grows or what
      lives), in the world's frame, that touch the ring */
-  const SKIP = /terrain|grass|flora|rivers|water|sky|rain|falls|glint|dipper|hares|fish|birds|cloud|chest|lid|door|window|^lift|^updraft|^fx|^drop|player|^rig|cape/i;
+  const SKIP = /terrain|grass|flora|rivers|water|sky|rain|falls|glint|dipper|hares|fish|birds|cloud|chest|lid|door|window|^lift|^updraft|^fx|^drop|player|^rig|cape|shaft|cloth|wheel|haunts/i;   /* and a shaft of light, hung cloth (Session 3489) */
   const tris = [], names = {}, v = new THREE.Vector3(), box = new THREE.Box3();
   G.scene.updateMatrixWorld(true);
   G.scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || SKIP.test(o.name) || !o.geometry.attributes.position) return;
-    for (let q = o; q; q = q.parent) if (!q.visible || SKIP.test(q.name)) return;
+    for (let q = o; q; q = q.parent) if (!q.visible || SKIP.test(q.name) || q.isBone || q.isSkinnedMesh) return;   /* nor what a body carries */
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
     if (box.max.x < cx - R || box.min.x > cx + R || box.max.z < cz - R || box.min.z > cz + R) return;
@@ -98,10 +144,10 @@ async function probe(T) {
   /* the nearest drawn thing straight up or straight down from a point: how far, and whether its face looks at the point */
   const vert = (x, y, z, dir) => { let best = Infinity, facing = false; const a = cells.get(key(Math.floor(x), Math.floor(z))); if (a) for (const n of a) { const t = tris[n], d = hit(t, x, y, z, 0, dir, 0); if (d < best) { best = d; facing = t[10] * dir < 0; } } return { d: best, facing }; };
   /* inside what is drawn: under the land, or with the back of a face over it (the underside of a top) */
-  const inside = (x, y, z) => { if (y < land(x, z) - 0.02) return true; const u = vert(x, y, z, 1); return u.d < Infinity && !u.facing; };
+  const THICK = T.thick || Infinity, inside = (x, y, z) => { if (y < land(x, z) - 0.02) return true; const u = vert(x, y, z, 1); return u.d < THICK && !u.facing; };   /* `thick`: under a roof, a deck drawn with no underside is not a rock that fills the hall below it */
   const deep = (x, y, z, m = 0.25) => inside(x, y, z) && inside(x + m, y, z) && inside(x - m, y, z) && inside(x, y, z + m) && inside(x, y, z - m);
-  const near = (x, y, z, m = 0.35) => inside(x, y, z) || inside(x + m, y, z) || inside(x - m, y, z) || inside(x, y, z + m) || inside(x, y, z - m);
-  const topAt = (x, z, from = 1e4) => { const d = vert(x, from, z, -1); return Math.max(land(x, z), d.d < Infinity ? from - d.d : -1e9); };
+  const near = (x, y, z, m = 0.35) => { const far = (x, y, z) => { if (y < land(x, z) - 0.02) return true; const u = vert(x, y, z, 1); return u.d < Infinity && !u.facing; }; return far(x, y, z) || far(x + m, y, z) || far(x - m, y, z) || far(x, y, z + m) || far(x, y, z - m); }, near0 = (x, y, z, m = 0.35) => inside(x, y, z) || inside(x + m, y, z) || inside(x - m, y, z) || inside(x, y, z + m) || inside(x, y, z - m);
+  const SKY = T.under === undefined ? 1e4 : T.under, topAt = (x, z, from = SKY) => { const d = vert(x, from, z, -1); return Math.max(land(x, z), d.d < Infinity ? from - d.d : -1e9); };
   /* the nearest drawn thing along a level line from a point, by every triangle */
   const ahead = (x, y, z, dx, dz, max) => { let best = max; for (const t of tris) { const d = hit(t, x, y, z, dx, 0, dz); if (d < best) best = d; } for (let d = 0; d < best; d += 0.1) if (land(x + dx * d, z + dz * d) > y) { best = d; break; } return best; };
   /* what is solid to a body's middle there, feet at y: the rule of Zone.resolve, asked of the point */
@@ -119,7 +165,7 @@ async function probe(T) {
 
   /* how high it stands: the highest thing drawn in the ring */
   let yTop = -1e9, yBot = 1e9;
-  for (let x = cx - R; x <= cx + R; x += 0.5) for (let z = cz - R; z <= cz + R; z += 0.5) { if (Math.hypot(x - cx, z - cz) > R) continue; yTop = Math.max(yTop, topAt(x, z)); yBot = Math.min(yBot, land(x, z)); }
+  for (let x = cx - R; x <= cx + R; x += 0.5) for (let z = cz - R; z <= cz + R; z += 0.5) { if (Math.hypot(x - cx, z - cz) > R || land(x, z) >= SKY) continue; yTop = Math.max(yTop, topAt(x, z)); yBot = Math.min(yBot, land(x, z)); }
   const wet = water > yBot + 0.3, base = wet ? water - 1.25 : yBot; if (T.top) yBot = Math.max(yBot, yTop - T.top);   /* `top`: only its top so many metres; `cap`: only so many over its foot */
   if (T.cap) yTop = Math.min(yTop, (wet ? water : yBot) + T.cap);
   out.top = +yTop.toFixed(2); out.bed = +yBot.toFixed(2);
@@ -132,7 +178,7 @@ async function probe(T) {
       const rows = [];
       for (let z = cz - R; z <= cz + R + 1e-6; z += S) { let row = '';
         for (let x = cx - R; x <= cx + R + 1e-6; x += S) {
-          if (Math.hypot(x - cx, z - cz) > R) { row += ' '; continue; }
+          if (Math.hypot(x - cx, z - cz) > R || land(x, z) >= SKY) { row += ' '; continue; }
           const s = solid(x, z, y), isLand = land(x, z) > y + 0.6;
           const dIn = [0.5, 1.0, 1.5].some((h) => deep(x, y + h, z)), dNear = isLand || [0.36, 0.5, 1.0, 1.5].some((h) => near(x, y + h, z));   /* from 0.36: a thing that tops out 0.35 over the feet is the lowest that is a wall */
           if (dIn && !s) { through++; row += 'D'; if (worstT.length < 400) worstT.push(rel(x, y, z)); }
@@ -175,14 +221,14 @@ async function probe(T) {
   { const S = 0.5, rows = []; let air = 0, sunk = 0, shoved = 0, n = 0; const at = { air: [], sunk: [], shoved: [] };
     for (let z = cz - R; z <= cz + R + 1e-6; z += S) { let row = '';
       for (let x = cx - R; x <= cx + R + 1e-6; x += S) {
-        if (Math.hypot(x - cx, z - cz) > R) { row += ' '; continue; }
+        if (Math.hypot(x - cx, z - cz) > R || land(x, z) >= SKY) { row += ' '; continue; }
         const t0 = topAt(x, z); if (t0 < (wet ? water + 0.15 : land(x, z) + 0.3)) { row += '.'; continue; }   /* only onto what stands */
         const g = ghost(), p = g.pos; p.set(x, t0 + 2.5, z); g.grounded = false; n++;
         for (let i = 0; i < 900 && !g.grounded; i++) g.physics(dt);
         for (let i = 0; i < 30; i++) g.physics(dt);
         const t1 = topAt(p.x, p.z), moved = Math.hypot(p.x - x, p.z - z), floorY = Math.max(t1, wet ? water - 1.25 : -1e9);
-        if (p.y > floorY + 0.35) { air++; row += 'A'; at.air.push([...rel(x, p.y, z), +(p.y - floorY).toFixed(2)]); }
-        else if (p.y < t1 - 0.5 && [0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { sunk++; row += 'U'; at.sunk.push([...rel(x, p.y, z), +(t1 - p.y).toFixed(2)]); }
+        if (p.y > floorY + 0.35) { air++; row += 'A'; at.air.push([...rel(x, p.y, z), +(p.y - floorY).toFixed(2), 'rests', +(p.x - cx).toFixed(1), +(p.z - cz).toFixed(1)]); }
+        else if (p.y < t1 - 0.5 && [0.5, 1.0, 1.5].some((h) => deep(p.x, p.y + h, p.z))) { sunk++; row += 'U'; at.sunk.push([...rel(x, p.y, z), +(t1 - p.y).toFixed(2), 'rests', +(p.x - cx).toFixed(1), +(p.z - cz).toFixed(1)]); }
         else if (moved > 0.45) { shoved++; row += '>'; at.shoved.push([...rel(x, t0, z), +moved.toFixed(2)]); }
         else row += '#';
       } rows.push(row); }
@@ -191,7 +237,7 @@ async function probe(T) {
   return out;
 }
 
-const args = process.argv.slice(2), maps = args.includes('--maps'), json = args.includes('--json'), at = (args.find((a) => a.startsWith('--at=')) || '').slice(5);
+const args = process.argv.slice(2), maps = args.includes('--maps'), json = args.includes('--json'), table = args.includes('--table'), at = (args.find((a) => a.startsWith('--at=')) || '').slice(5);
 const ids = args.filter((a) => !a.startsWith('--'));
 const list = at ? [['at', (([zone, x, z, r]) => ({ jump: zone === 'vale' ? null : zone, x: +x, z: +z, r: +r || 10 }))(at.split(','))]] : (ids.length ? ids : Object.keys(THINGS)).map((id) => [id, THINGS[id]]);
 if (list.some(([, t]) => !t)) { console.log('known: ' + Object.keys(THINGS).join(' ')); process.exit(1); }
@@ -199,9 +245,11 @@ if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
   const game = await open(); let bad = 0;
   try {
     await game.title(); await game.page.evaluate(() => { G.noDraw = true; G.quick(); });
+    if (table) console.log('thing           \tthrough\tunseen\twalks\tswims\tair\tsunk\tshoved\tdrops');
     for (const [id, T] of list) {
       const r = await game.page.evaluate(probe, { ...T, maps });
       if (json) { console.log(JSON.stringify({ id, ...r })); continue; }
+      if (table) { console.log(r.err ? `${id}: ${r.err}` : [id.padEnd(16), r.scan.through, r.scan.unseen, r.walkFaults.length + '/' + r.walks.length, r.swims ? r.swimFaults.length + '/' + r.swims.length : '-', r.drops.air, r.drops.sunk, r.drops.shoved, r.drops.n].join('\t')); continue; }
       if (r.err) { console.log(`\n== ${id}: ${r.err}`); bad++; continue; }
       const s = r.scan, d = r.drops, wf = r.walkFaults.length, sf = (r.swimFaults || []).length;
       console.log(`\n== ${id}  ${r.zone} (${r.at})  top ${r.top}, bed ${r.bed}, water ${r.water}  drawn: ${Object.entries(r.drawn).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing built'}`);
