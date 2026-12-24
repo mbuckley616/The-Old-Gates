@@ -29,7 +29,7 @@ import { buildHorse, HorseAnim } from '../actors/horse.js';
 import { take, fling } from '../actors/taken.js';
 import { Zones } from '../world/collide.js';
 import { waterAt, forestAt, maskAt } from '../world/land.js';
-import { flag } from './state.js';
+import { flag, S } from './state.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../core/util.js';
 
 /* the paces, metres a second; `road`: what a road adds to a canter and a gallop; `wind`: seconds of gallop in a full
@@ -153,8 +153,10 @@ export const Ride = {
   /* a horse to try, on a link: made where the link says, and taken away when the link is left */
   sync() {
     const want = G.started && G.zone === 'deepwood' && !G.opening ? flag('ride') || null : null;
-    if (want !== this.have) {
-      if (this.mount) { if (this.phase) this.off(); this.mount.root.parent?.remove(this.mount.root); this.mount = null; }
+    /* another game under it (a jump-in begun, a save loaded): the horse is put away and stands on its row again, and whoever was on it is left where that game put them */
+    if (want !== this.have || S.w !== this.w) {
+      this.w = S.w;
+      if (this.mount) { if (this.phase) this.free(); this.mount.root.parent?.remove(this.mount.root); this.mount = null; }
       this.have = want; const at = want && RIDE_AT[want];
       if (at) { this.mount = new Mount({ id: 'ride:' + want, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], coat: at[3] || 'bay' }); G.scene.add(this.mount.root); }
     }
