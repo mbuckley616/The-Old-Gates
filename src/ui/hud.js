@@ -4,7 +4,7 @@
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
-import { held as flaskHolds } from '../game/brew.js';
+import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
@@ -177,8 +177,8 @@ export const HUD = {
        grows into; a blow takes the stretch away */
     /* what a changed drink left running, with its seconds; and the flask's measures in the colour of what they hold
        (game/brew.js; Session 3458) */
-    { const b = p.boost, s = b ? b.tag + ' · ' + Math.ceil(b.left) + 's' : ''; txt(this.boost, s); const c = 'boost' + (b ? ' on ' + b.what : ''); if (this._bc !== c) { this._bc = c; this.boost.className = c; }
-      const t = 'flasks' + (flaskHolds().tint ? ' ' + flaskHolds().tint : ''); if (this._ft !== t) { this._ft = t; this.flasks.className = t; } }
+    { const bs = Object.values(p.boosts || {}), b = bs[0], s = bs.map((q) => q.tag + ' · ' + Math.ceil(q.left) + 's').join('   '); txt(this.boost, s); const c = 'boost' + (b ? ' on ' + (bs.length > 1 ? 'both' : b.what) : ''); if (this._bc !== c) { this._bc = c; this.boost.className = c; }
+      const t = 'flasks' + (tintOf() ? ' ' + tintOf() : ''); if (this._ft !== t) { this._ft = t; this.flasks.className = t; } }
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
     const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
