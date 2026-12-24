@@ -54,8 +54,16 @@ const STEPS = {
       if (plain(c.skills) && !('alchemy' in c.skills)) { c.skills.alchemy = [10, 0]; if (Array.isArray(c.minors) && !(Array.isArray(c.majors) && c.majors.includes('alchemy')) && !c.minors.includes('alchemy')) c.minors.push('alchemy'); }
       return c;
     },
+    /* 6 to 7 (Session 3495): the Stamina Tonic is gone and yarrow, a herb, is in its place, one for one */
+    (c) => {
+      if (Array.isArray(c.inv)) { let n = 0; c.inv = c.inv.filter((q) => !(Array.isArray(q) && q[0] === 'tonic' && (n += +q[1] || 0, true))); if (n > 0) { const y = c.inv.find((q) => Array.isArray(q) && q[0] === 'yarrow'); if (y) y[1] = (+y[1] || 0) + n; else c.inv.push(['yarrow', n]); } }
+      return c;
+    },
   ],
-  w: [(w) => w],
+  w: [(w) => w,
+    /* 1 to 2 (Session 3495): and a tonic lying on the ground is yarrow lying there */
+    (w) => { if (Array.isArray(w.drops)) for (const d of w.drops) if (d && d.id === 'tonic') d.id = 'yarrow'; return w; },
+  ],
 };
 const WHY = {
   damaged: 'The telling kept here is damaged, and cannot be read.',

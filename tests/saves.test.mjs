@@ -230,6 +230,17 @@ try {
     return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
   });
   t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
+  /* the Stamina Tonic became yarrow, a herb (Session 3495; the character's step 6 to 7 and the world's 1 to 2): tonics
+     carried are yarrow one for one, beside any yarrow already held, and one lying on the ground is yarrow lying there */
+  const herb = await page.evaluate(async () => {
+    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c')), w = JSON.parse(localStorage.getItem('og2.save.w'));
+    c.v = 6; c.inv = c.inv.filter((q) => q[0] !== 'yarrow' && q[0] !== 'tonic'); c.inv.push(['tonic', 3], ['yarrow', 2]);
+    w.v = 1; w.drops = [...(w.drops || []), { k: 'test:tonic:0', id: 'tonic', n: 1, x: w.x + 30, z: w.z, y: 0, zone: w.zone, day: w.day }];
+    localStorage.setItem('og2.save.c', JSON.stringify(c)); localStorage.setItem('og2.save.w', JSON.stringify(w));
+    const ok = G.Save.read(), s = G.S;
+    return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
+  });
+  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
 } catch (e) {
   t.fail(e);
 } finally {

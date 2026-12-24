@@ -3,6 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
+import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
@@ -138,7 +139,7 @@ const UNDER = { wake: 'crypt' };
 /* what the jump `loot` lays out, a row for each step from plain to prized (Session 3294): one of every shape a thing
    on the ground has. Nothing a quest wants is among them: holding one would move its quest */
 const LOOT_ROWS = [
-  [['gold', 1], ['gold', 5], ['gold', 20], ['bread', 2], ['venison', 1], ['draught', 1], ['tonic', 1], ['moonwort', 1]],
+  [['gold', 1], ['gold', 5], ['gold', 20], ['bread', 2], ['venison', 1], ['draught', 1], ['yarrow', 1], ['moonwort', 1]],
   [['wolf_pelt', 1], ['boar_tusk', 1], ['ember', 1], ['arrow', 5], ['rusty_sword', 1], ['torch', 1], ['book_stones', 1], ['apple', 1]],
   [['leather_cap', 1], ['old_staff', 1], ['hunting_bow', 1], ['iron_sword', 1], ['round_shield', 1], ['ash_charm', 1], ['hide_gauntlets', 1], ['leather_greaves', 1]],
   [['leather_jerkin', 1], ['steel_sword', 1], ['kettle_hat', 1], ['iron_greatsword', 1], ['iron_gauntlets', 1], ['crown_helm', 1]],
@@ -572,15 +573,19 @@ export const JUMPS = {
   potions: { name: 'Modify potions', what: 'By the wayshrine on the crypt hill, hurt and out of breath, with one drink left of three. I opens the pack: the flask is its first row, and at a rest point it has a button, Modify potions. Tick what every drink does besides heal: restore stamina, refill stamina faster for a while, restore magic, or refill magic faster for a while. Then Confirm (C): the drinks you carry change at once and the ingredients are used. Drink (R) and watch the bars. Your Alchemy is low, so the flask takes one effect. You carry enough for several refills of each, a sword in the hand and a staff in the pack.', hour: 9.5,
     say: 'I opens the pack: the flask’s row, then Modify potions. Tick one, Confirm (C), and drink (R).',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
-    setup() { blooded(); give('old_staff', 1, true); give('tonic', 4, true); give('moonwort', 8, true); give('bluecap', 6, true); },
+    setup() { blooded(); give('old_staff', 1, true); give('yarrow', 4, true); give('moonwort', 8, true); give('bluecap', 6, true); },
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
   /* the flask of several effects (Session 3461): the same place with Alchemy at 55, so the flask takes two */
   alchemy: { name: 'A flask of two effects', what: 'By the wayshrine on the crypt hill with Alchemy at 55, hurt, out of breath and out of magic, with all three drinks. I opens the pack: the flask’s row, then Modify potions. The flask takes two effects: tick two and Confirm (C), and the drinks you carry change at once. Drink (R): both happen with the one drink. A third effect is refused until Alchemy 75. You carry ingredients for several of each.', hour: 9.5,
     say: 'I opens the pack: the flask’s row, then Modify potions. Tick two effects, Confirm (C), and drink (R).',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
     /* a jump-in's own rows: the skill is set as a save made at that level would hold it */
-    setup() { blooded(); give('old_staff', 1, true); give('tonic', 6, true); give('moonwort', 10, true); give('bluecap', 8, true); S.c.skills.alchemy = [55, 0]; },
+    setup() { blooded(); give('old_staff', 1, true); give('yarrow', 6, true); give('moonwort', 10, true); give('bluecap', 8, true); S.c.skills.alchemy = [55, 0]; },
     open() { const p = G.player; p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
+  /* the three herbs (world/herbs.js; Session 3495): on the dry bank over the river meadows, at the yarrow, with bluecap on the stones at the bank's foot and moonwort in the meadow below */
+  herbs: { name: 'The three herbs', what: 'On a dry bank over the river meadows, at a patch of yarrow: tall stems with flat yellow-white heads. It is the herb for stamina, in the Stamina Tonic’s place. Blue mushrooms (bluecap, for magic) sit on stones a few steps east, and moonwort, low and pale, grows in the wet meadow below. Walk up to any of them and press E. Each plant is back on the third day.', hour: 10.5,
+    say: 'Yarrow at your feet, bluecap on the stones to the east, moonwort in the meadow below. E picks.',
+    at: facing(PATCHES.vale[3].x - 5, PATCHES.vale[3].z + 5, PATCHES.vale[3].x + 6, PATCHES.vale[3].z - 3), setup() { blooded(); } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,

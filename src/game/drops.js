@@ -53,14 +53,16 @@ const SHAPES = {
   coin(M, r = 0.085, t = 0.014) { for (const m of edge) { M.m.copy(m); M.ink(0xd9a534, SURF.gilt, 0.03).drum(0, 0, 0, r, r, t, 14, true); M.ink(0xf0c452, SURF.gilt, 0.02).drum(0, t, 0, r * 0.62, r * 0.5, t * 0.6, 10, true); } },
   coin5(M) { SHAPES.coin(M, 0.12, 0.018); },
   coin20(M) { SHAPES.coin(M, 0.16, 0.024); for (const m of edge) { M.m.copy(m); M.ink(0xa02a22, SURF.plain, 0.02).drum(0, 0.036, 0, 0.036, 0.014, 0.016, 6, true); } },
-  /* a stoppered flask: red for a draught, green for a tonic */
+  /* a stoppered flask, red for a draught (the green one was the Stamina Tonic's, until Session 3495) */
   flask(M, hex = 0xa8302a) {
     M.ink(hex, SURF.plain, 0.04).drum(0, -0.13, 0, 0.07, 0.09, 0.03, 8, false).drum(0, -0.1, 0, 0.09, 0.09, 0.09, 8, false).drum(0, -0.01, 0, 0.09, 0.035, 0.06, 8, false);
     M.ink(0x9fb0a8, SURF.plain, 0.03).drum(0, 0.05, 0, 0.035, 0.035, 0.06, 8, false).drum(0, 0.11, 0, 0.046, 0.046, 0.012, 8, true);
     M.ink(0x8a6a44, SURF.wood, 0.05).drum(0, 0.12, 0, 0.03, 0.034, 0.035, 6, true);
     M.m.copy(flip); M.ink(hex, SURF.plain, 0.04).drum(0, 0.13, 0, 0.07, 0.07, 0.001, 8, true);
   },
-  tonic(M) { SHAPES.flask(M, 0x3f8f4a); },
+  /* the two newer herbs, lying, as their plants are told apart (world/herbs.js; Session 3495): a flat yellow-white head on a stem, and a blue cap */
+  yarrow(M) { M.ink(0x6f8a4a, SURF.plain, 0.08).box(0, 0, 0, 0.011, 0.15, 0.011); M.ink(0xf3e9a8, SURF.plain, 0.04).drum(0, 0.13, 0, 0.03, 0.11, 0.03, 7, true).drum(0, 0.16, 0, 0.11, 0.085, 0.016, 7, true); },
+  bluecap(M) { M.ink(0xd9d6c4, SURF.plain, 0.04).box(0, -0.04, 0, 0.02, 0.09, 0.02); M.ink(0x2f66d6, SURF.plain, 0.03).drum(0, 0.04, 0, 0.1, 0.05, 0.06, 7, true); },
   /* a round loaf, scored */
   loaf(M) { M.ink(0xb27a3a, SURF.plain, 0.08).drum(0, -0.06, 0, 0.11, 0.15, 0.05, 9, false).drum(0, -0.01, 0, 0.15, 0.1, 0.06, 9, true); M.ink(0xe2c48a, SURF.plain, 0.04).box(0, 0.052, 0, 0.09, 0.004, 0.012, 0.5).box(0, 0.052, 0, 0.09, 0.004, 0.012, -0.6); M.m.copy(flip); M.ink(0x8f5f2c, SURF.plain, 0.06).drum(0, 0.06, 0, 0.11, 0.11, 0.001, 9, true); },
   /* a cut of meat on its bone */
@@ -107,7 +109,7 @@ const SHAPES = {
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
 const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
-  draught: 'flask', tonic: 'tonic', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
+  draught: 'flask', yarrow: 'yarrow', bluecap: 'bluecap', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
 const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11 };
 const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };
@@ -128,7 +130,7 @@ function shape(d) {
   if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
   if (piece) { const m = wornPiece(piece.spec, piece.slot); if (m) return [...fitted(m, 0.55), true]; }
   const kind = BY_ID[d.id] || BY_TYPE[it && it.type] || 'pouch';
-  return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'tonic' || kind === 'herb' ? 0.15 : 0.1), false];
+  return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'yarrow' || kind === 'herb' ? 0.15 : 0.1), false];
 }
 /* the lights: one ring's shape and one beam's for all of them, and stuff by colour */
 let ringG = null, beamG = null, beamT = null; const mats = {};
