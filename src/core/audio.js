@@ -17,6 +17,8 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
+import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
+import { WOOD_KEYS } from './wood-scores.js';
 
 const MAX_VOICES = 24;
 const LOOKAHEAD = 0.2;                                   // seconds of music scheduled ahead of the audio clock
@@ -1406,6 +1408,7 @@ function buildGraph() {
   whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
   Battle.join(ctx, bus.music.in);
+  Wood.join(ctx, bus.music.in);
   /* the glass's own room (GLASS): what the piano sends goes in above `floor` Hz, once clean and once as an echo that
      answers itself, and what the room gives back is music like the rest, under the music's volume */
   {
@@ -1483,7 +1486,7 @@ export const Sound = {
   },
 
   /* The hour of the day, 0 to 24, and how much of night the sky has in it: the music's (HOUR, above). */
-  hour(h, night) { safe(() => setHour(((num(h, 12) % 24) + 24) % 24, num(night, 0))); },
+  hour(h, night) { safe(() => { setHour(((num(h, 12) % 24) + 24) % 24, num(night, 0)); Wood.hour(HOUR.night); }); },
   /* A check's ear, since no sound plays in a test: what the title, the vale or the village would play over `steps`
      steps at that hour, as [instrument, MIDI note, step, how slow] rows, with nothing sounded and the hour put back. */
   audition(mood, steps, h, night) {
@@ -1545,6 +1548,7 @@ export const Sound = {
        the mood waits for its ending. While one is playing or ending, the moods are silent */
     const war = PIECE_KEYS.includes(mood) ? mood : null;
     if (ctx) safe(() => { if (cut) Battle.stop(); Battle.want(war); });
+    if (ctx) safe(() => Wood.want(!war && !(Battle.busy && !cut) && WOOD_KEYS.includes(mood) ? mood : null, cut));   /* nor is one of the Deepwood's three (core/wood.js): it waits for a fight's ending as a mood does */
     const next = war || (Battle.busy && !cut) ? 'none' : MOOD_KEYS.includes(mood) ? mood : 'none';
     if (next === moodWant && !cut) return;
     moodWant = next;
@@ -1558,6 +1562,7 @@ export const Sound = {
      check that has no ears: { piece, part, lap, lift, ending, recorded } */
   lift(on) { if (demo === null) Battle.lift(on); },
   battle() { return Battle.state(); },
+  wood() { return Wood.state(); },   /* the same of the Deepwood's music: { want, night, recorded, pieces } */
   /* The listening page's (index.html?music; musicpage.js): play this mood or this battle piece whatever the game asks
      for; 'end' lets a battle piece play its ending; null gives the music back to the game. */
   demo(what) {
@@ -1566,7 +1571,7 @@ export const Sound = {
       if (what === 'lift' || what === 'unlift') { Battle.lift(what === 'lift'); return; }
       demo = null; this.music('none', true); demo = what;
       if (what === null || !ctx) return;
-      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
+      if (PIECE_KEYS.includes(what)) { Battle.lift(false); Battle.want(what); } else if (WOOD_KEYS.includes(what)) Wood.want(what); else if (MOOD_KEYS.includes(what)) { moodWant = what; setMood(); }
     });
   },
   get demoing() { return demo; },
@@ -1582,7 +1587,7 @@ export const Sound = {
     safe(() => {
       if (!live()) return;
       const now = ctx.currentTime;
-      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now); Battle.pump(now);
+      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now); Battle.pump(now); Wood.pump(now);
     });
   },
 };

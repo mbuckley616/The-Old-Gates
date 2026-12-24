@@ -1,0 +1,96 @@
+// The Deepwood's music, conducted (Session 3494): three written pieces (wood-scores.js) on the orchestra
+// (orchestra.js), one for each part of the region, chosen by where you stand (game/woodmusic.js) and thinned by
+// night. Unlike a fight's music a piece here has no opening and no ending: it is walked into and walked out of.
+//
+//   want(id)        this piece is wanted. It comes up over a few seconds; whichever other was playing goes down
+//                   under it, slowly (CROSS), so that walking from the road into the wood is one giving way to the
+//                   other and never a cut. A piece that has gone silent stops being played; wanted again, it is
+//                   taken up from its next section (a `mark`), not from its beginning, so that the same first bars
+//                   are not what every fight ends on.
+//   want(null)      something else has the music (a fight, the title, a room): what is playing goes down quickly
+//                   (AWAY) and stops.
+//   want(x, true)   a break: your own death. Everything goes in a tenth of a second.
+//   hour(night)     how much of night there is, 0 to 1: a stave marked `day` or `night` reads it as its note is due.
+//   pump(now)       every frame: the notes of the next LOOK seconds are handed to the orchestra.
+//
+// Each piece has a stage of its own (its seats, its gain), so that two can sound at once while one gives way; the
+// three share one hall. The recorded notes (the orchestra's, and the four woodwinds') are asked for the first time a
+// piece is wanted and never before: with the sound off, or outside the Deepwood, nothing is fetched. A piece waits
+// up to WAIT seconds for them and then begins on the instruments made in code.
+
+import { WOOD, WOOD_KEYS, rowsOf, plays } from './wood-scores.js';
+import { stage, hallOn, record, sound, release, sweep } from './orchestra.js';
+
+/* LEVEL: set by the meter (tools/music.mjs) so that the three sit where the vale's own music does; nobody has heard it */
+const LOOK = 0.25, WAIT = 2.5, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2;
+const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn'];
+let ctx = null, out = null, top = null, door = null, rec = null, winds = null, wanted = null, night = 0;
+const st = {};
+for (const k of WOOD_KEYS) st[k] = { S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 };
+
+function build() {
+  top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); door = hallOn(ctx, top);
+  for (const k of WOOD_KEYS) { const s = st[k]; s.g = ctx.createGain(); s.send = ctx.createGain(); s.g.gain.value = 0; s.send.gain.value = 0; s.g.connect(top); s.send.connect(door); s.S = stage(ctx, s.g, k, s.send); }
+}
+function fade(s, to, now, tau) { for (const p of [s.g.gain, s.send.gain]) { p.cancelScheduledValues(now); p.setTargetAtTime(to, now, tau); } }
+/* begin a piece at `when`, from the mark at or after where it last stopped (its beginning the first time) */
+function begin(k, when) {
+  const s = st[k], P = WOOD[k], rows = rowsOf(P);
+  let from = 0;
+  if (s.pos >= 0) { const m = P.marks.find((b) => b >= s.pos - 1e-6); if (m === undefined) s.lap++; else from = m; }
+  s.t0 = when - from * 60 / P.bpm; s.at = 0; while (s.at < rows.length && rows[s.at][0] < from - 1e-6) s.at++;
+  s.on = true; s.pending = -1; s.offAt = -1; s.begun++;
+}
+function halt(k, now, secs) { const s = st[k], P = WOOD[k]; if (s.on) { s.pos = ((now - s.t0) * P.bpm / 60) % P.beats; release(s.S, now, secs); } s.on = false; s.pending = -1; s.offAt = -1; }
+
+export const Wood = {
+  join(c, dest) { ctx = c; out = dest; top = door = rec = winds = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1 }); },
+  hour(n) { night = Number.isFinite(n) ? n : 0; },
+  get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
+  /* what is playing, for a check that has no ears and for the page that lists the music */
+  state() {
+    const o = { want: wanted, night, recorded: !!(rec && rec.ready && winds && winds.ready), failed: !!((rec && rec.failed) || (winds && winds.failed)), bytes: (rec ? rec.bytes : 0) + (winds ? winds.bytes : 0), asked: !!winds, pieces: {} };
+    for (const k of WOOD_KEYS) { const s = st[k], P = WOOD[k]; o.pieces[k] = { on: s.on, waiting: s.pending >= 0, lap: s.lap, beat: s.on && ctx ? +(((ctx.currentTime - s.t0) * P.bpm / 60) % P.beats).toFixed(2) : -1, level: s.g ? +s.g.gain.value.toFixed(3) : 0, begun: s.begun }; }
+    return o;
+  },
+  want(id, cut) {
+    if (!ctx) return;
+    if (id && !WOOD[id]) id = null;
+    const now = ctx.currentTime;
+    if (cut) { for (const k of WOOD_KEYS) if (st[k].g) { halt(k, now, 0.1); fade(st[k], 0, now, 0.03); } wanted = null; }
+    if (id === wanted) return;
+    wanted = id;
+    if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); }
+    if (!top) return;
+    for (const k of WOOD_KEYS) {
+      const s = st[k];
+      if (k === id) { fade(s, WOOD[k].gain || 1, now, IN); s.offAt = -1; if (!s.on && s.pending < 0) s.pending = now; }
+      else if (s.on || s.pending >= 0) { s.pending = -1; if (s.on) { const tau = id ? CROSS : AWAY; fade(s, 0, now, tau); s.offAt = now + tau * GONE; } }
+    }
+  },
+  pump(now) {
+    if (!ctx || !top) return;
+    for (const k of WOOD_KEYS) {
+      const s = st[k], P = WOOD[k];
+      if (s.pending >= 0 && !s.on) {
+        const ready = (rec.ready || rec.failed) && (winds.ready || winds.failed);
+        if (!(ready || now - s.pending > WAIT)) continue;
+        begin(k, now + 0.08);
+      }
+      if (!s.on) continue;
+      if (s.offAt >= 0 && now >= s.offAt) { halt(k, now, 0.3); continue; }
+      const b = 60 / P.bpm, rows = rowsOf(P);
+      for (let guard = 0; guard < 3; guard++) {
+        const until = (now + LOOK - s.t0) / b;
+        for (; s.at < rows.length && rows[s.at][0] < until; s.at++) {
+          const [at, ins, midis, len, vel, o] = rows[s.at], t = s.t0 + at * b;
+          if (t < now - 0.02 || !plays(P, o, s.lap, night)) continue;            /* the frame loop slept: what was missed is not played late */
+          for (const m of midis) sound(s.S, ins, t, m, len * b * (HELD.includes(ins) ? 0.97 : 1), vel, o || undefined);
+        }
+        if (until < P.beats) break;
+        s.t0 += P.beats * b; s.at = 0; s.lap++;
+      }
+      sweep(s.S);
+    }
+  },
+};
