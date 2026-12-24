@@ -129,7 +129,7 @@ try {
     const p = G.player, ch = G.built.chamber, c = G.S.c;
     const rest = { found: Object.keys(c.found).sort().join(), lit: G.built.restLights.crypt.visible, well: (c.rested || {}).k, wakes: G.S.w.restAt, afoot: !G.rest.on && p.mode === 'move' && G.control && Math.hypot(p.pos.x - ch.side.x, p.pos.z - ch.side.z) < 0.6 };
     const out = { started: G.started, rest, ...new Function('return (' + who + ')()')() };
-    /* a save keeps its height (Session 3490): one saved upstairs is taken up upstairs, on the chamber's floor and falling nowhere; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in */
+    /* a save keeps its height (Session 3497): one saved upstairs is taken up upstairs, on the chamber's floor and falling nowhere; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in */
     { const P = await import('/src/game/play.js'), w = G.S.w, y = w.y, f = (v) => +v.toFixed(2);
       out.up = { kept: f(y), at: f(p.pos.y), side: f(ch.side.y), grounded: p.grounded };
       w.y = null; localStorage.setItem('og2.save.w', JSON.stringify(w)); P.continueGame(); G.run(20, 1 / 30); out.old = f(p.pos.y);

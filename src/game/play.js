@@ -174,7 +174,7 @@ export function startTalk(id, npc, at) {
 }
 
 // ---- the door, and the two grounds either side of it
-/* Standing someone at a height they stood at before (a save taken up, a rest woken at; Session 3490). `up`: how far over
+/* Standing someone at a height they stood at before (a save taken up, a rest woken at; Session 3497). `up`: how far over
    the kept height the ground is looked for, so a floor a hand higher than it was is still found; `off`: how far from
    the kept height the floor found may be and still be the one stood on (further, and it has gone or was never one: a
    save from the air); `r`: the room a body needs. Answers the floor's height there, or null where there is none to
@@ -326,7 +326,7 @@ export function respawn() {
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
-    /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3490) */
+    /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
     showZone(room || (under ? 'crypt' : bed ? bed.zone : 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); }
@@ -360,7 +360,7 @@ function apply() {
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
   showZone(p.zone);
-  /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3490);
+  /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3497);
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
   Save.stand(null);
   if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);

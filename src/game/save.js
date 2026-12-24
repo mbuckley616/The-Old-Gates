@@ -120,7 +120,7 @@ export const Save = {
     const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;
     S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
     let at = G.rest && G.rest.stand ? G.rest.stand : p.pos, y = at.y;   /* one who is resting is kept where they would stand (game/rest.js) */
-    /* The height is kept with the place (Session 3490), so a load stands you on the floor you stood on and not on
+    /* The height is kept with the place (Session 3497), so a load stands you on the floor you stood on and not on
        whatever is highest or lowest there. One in the air, on a climb or on a face is kept where they last stood
        (`stood`, below), if that is near; with nowhere known, no height is kept and the load is the old one. One who
        swims is kept where they are: the water bears them up again */
