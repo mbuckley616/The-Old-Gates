@@ -73,6 +73,8 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+/* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
+const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(60, -215, 55, -240), deep: facing(-478, -700, -530, -730) };
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
 const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
 const SEA_AIR = AIR.find((l) => l.id === 'vale-stack');   // the column off the spit (world/updraft.js)
@@ -337,6 +339,16 @@ export const JUMPS = {
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
     at: facing(RIDE.x, RIDE.z, RIDE.x + RIDE.dir[0], RIDE.z + RIDE.dir[1]), setup() { blooded(); } },
+  /* the Deepwood's music (Session 3494; core/wood.js): one jump-in in each of its three parts, to hear the piece of each and to walk from one into the next */
+  'wood-music-road': { name: 'The Deepwood’s music: the road', what: 'On the road through the farmland of the second area, a clear morning, nobody near. The music here is the region’s own now, not the vale’s: a walking tune on a flute over a harp. Listen for its first four notes (up, then down twice); they come back in the wood. Walk north up the road and over the scarp and the music changes, slowly, to the open wood’s.', hour: 9, zone: 'deepwood',
+    say: 'Listen. Then follow the road north, up into the wood.',
+    at: WOOD_MUSIC.road, setup() { leaper(200); S.c.glide = true; } },
+  'wood-music-wood': { name: 'The Deepwood’s music: the open wood', what: 'The open wood on the upland of the second area, by the river (An Dearg), a clear morning, nobody near. The music is slower and thinner than on the road: a low clarinet plays the road’s four notes at half the pace, a harp answers, and there are bars with nothing in them. Cross the river north into the great trees and it changes again.', hour: 9, zone: 'deepwood',
+    say: 'Listen. Then cross the river, north into the great trees.',
+    at: WOOD_MUSIC.wood, setup() { leaper(200); S.c.glide = true; } },
+  'wood-music-deep': { name: 'The Deepwood’s music: under the great trees', what: 'Deep in the close wood of the second area, on the grass ride between the great trees, at dusk, nobody near. The music is almost not there: low strings that barely move, one high voice that plays the region’s four notes very slowly and goes, and silence. Night is a few minutes off, and then it is barer still. Is it old and uneasy, or is it a horror film?', hour: 17.7, zone: 'deepwood',
+    say: 'Listen. It is mostly silence. Night is near, and it thins again.',
+    at: WOOD_MUSIC.deep, setup() { leaper(200); S.c.glide = true; } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
