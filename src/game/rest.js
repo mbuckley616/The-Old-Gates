@@ -86,7 +86,7 @@ G.restOptions.push(
    leaf of its own (Session 3457), a level that practice has earned is taken as the rest begins, as it always was, and
    the character sheet chooses what grows */
 const UNTIL = [
-  { id: 'level', label: 'Choose what grows', order: 20, note: () => (S.c.pending > 1 ? S.c.pending + ' levels' : 'a level'), when: () => S.c.pending > 0, rest: () => takeLevel(), open: () => { if (G.Panels) G.Panels.open('character'); } },
+  { id: 'level', label: 'Choose what grows', order: 20, note: () => ((S.c.points | 0) === 1 ? '1 point' : (S.c.points | 0) + ' points'), when: () => (S.c.points | 0) > 0, rest: () => takeLevel(), open: (place) => { if (G.levelUp) G.levelUp.open(place); } },
 ];
 /* the rows as they stand now: the last of each id, those whose `when` holds, in their order */
 const every = () => { const by = new Map(); for (const o of UNTIL) by.set(o.id, o); for (const o of G.restOptions) if (o && o.id) by.set(o.id, o); return [...by.values()]; };
@@ -249,7 +249,7 @@ export const Rest = {
     /* a leaf of another module's opened from a row and shut again (the level's says so by these two: ui/levelup.js):
        this one stands aside for it, and when it shuts the rest is as it was, the body still down and the view on it */
     G.on('levelOpen', () => { if (st.on) Rest.hide(); });
-    G.on('levelShut', () => { if (st.on && st.phase === 'in') { G.control = false; G.mouseFree = true; Input.release(); frame(0.8); Rest.show(); } });
+    G.on('levelShut', (why) => { if (st.on && why === 'hit') { end(true); return; } /* struck with that leaf open: on your feet, as a blow at this one does */ if (st.on && st.phase === 'in') { G.control = false; G.mouseFree = true; Input.release(); frame(0.8); Rest.show(); } });
   },
   /* a telling taken up or begun: nobody is resting, a point rested at before this was kept is found, and the lights are as found */
   sync() { if (st.on || st.phase) { st.on = false; st.phase = ''; st.pass = null; RestMenu.hide(); G.mouseFree = false; const p = G.player; if (p) { p.restK = 0; p.restUp = false; if (p.mode === 'rest') p.mode = 'move'; } }

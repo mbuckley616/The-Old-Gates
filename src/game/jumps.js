@@ -100,7 +100,7 @@ const met = (...ids) => { for (const id of ids) S.c.met[id] = true; };
 const carry = (...ids) => { for (const id of ids) { give(id, 1, true); if (ITEMS[id].type !== 'potion') equip(id); } };
 const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
   const k = S.c.skills; k.blade = [blade, 0]; k.guard = [guard, 0]; k.acrobatics = [acrobatics, 0]; k.athletics = [athletics, 0];
-  S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.marks = 0; S.c.pending = 0;
+  S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.marks = 0; S.c.points = 0;
 };
 // has come down the hill and seen the village
 function arrived() { upTo('out_of_dark', 100); }
@@ -520,6 +520,11 @@ export const JUMPS = {
   book: { name: 'The skills book', what: 'By the wayshrine, one rise short of a level. Jump once and Acrobatics rises; rest at the shrine and the level is taken. K opens the book: ten skills, five major and five minor.', hour: 9,
     say: 'Jump once, then rest at the wayshrine. K opens the book.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { oneShort(); } },
+  /* the level and its five attributes (Session 3457): at the wayshrine with two levels earned and not yet taken, and a
+     sword, a bow and a staff to feel a point of each kind with */
+  levelup: { name: 'Levelling up', what: 'By the wayshrine with two levels earned. Rest at the shrine and choose Level up on the menu: the level-up screen comes up at the left, your character in view on the right: four points to place in five attributes, each row saying what it is, and under them what your points would change. Confirm, then try the sword in your hand; a hunting bow and an old staff are in the pack.', hour: 9,
+    say: 'Rest at the wayshrine (E) and choose Level up. Place four points, then Confirm.',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { blooded(); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.marks = levelCost(S.c.level) + levelCost(S.c.level + 1); } },
   /* healing, step one of the brewed flask (docs/design/healing.md; Session 3447): at the wayshrine, hurt, the flask two
      drinks down, three draughts carried and a fourth lying four metres ahead, boar meat, and a wolf thirty metres on
      that has not seen you. `open` runs after the body is made whole for the jump, and takes the health and the drinks */

@@ -1,0 +1,39 @@
+/* The level's leaf (src/ui/levelup.js; Session 3457): one narrow sheet of parchment at the left of the screen, the
+   character in view on the other half. It lies over the game, which goes on under it */
+.lv{position:absolute;inset:0;z-index:55;pointer-events:none;display:flex;align-items:center;font:16px/1.3 var(--body);color:var(--ink);text-align:left;cursor:default}
+.lv[hidden]{display:none}
+.lv::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,5,2,.62) 0,rgba(8,5,2,.34) 34%,rgba(8,5,2,0) 56%)}
+.lv-leaf{position:relative;pointer-events:auto;box-sizing:border-box;width:min(27em,40vw);max-height:94vh;overflow:auto;margin-left:max(1.2em,3.2vw);padding:1.25em 1.5em 1.1em;
+  font-size:clamp(12px,1.9vh,17px);border-radius:3px;
+  background:radial-gradient(ellipse at 40% 30%,rgba(255,250,230,.34) 0,transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(110,60,15,.2) 92%,rgba(80,40,8,.36) 100%),linear-gradient(180deg,var(--paper-hi),var(--paper) 55%,var(--paper-lo));
+  box-shadow:0 1.2em 2.6em rgba(0,0,0,.62),0 0 0 1px var(--paper-edge),inset 0 0 0 3px rgba(224,201,148,.7),inset 0 0 0 4px rgba(122,78,30,.35);
+  animation:lv-in .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lv-in{from{opacity:0;transform:translateX(-1.4em)}to{opacity:1;transform:none}}
+.lv-h{font:1.75em/1.05 var(--display);color:var(--rubric);letter-spacing:.02em}
+.lv-sub{font:italic 1.02em/1.2 var(--fell);color:var(--ink-soft);margin:.2em 0 .55em}
+.lv-sub b{font:1.1em/1 var(--display);font-weight:400;color:var(--rubric);font-style:normal}
+.lv-rule{height:1px;background:linear-gradient(90deg,rgba(90,65,40,.72),rgba(90,65,40,.1));margin:.2em 0 .35em}
+.lv-row{display:grid;grid-template-columns:minmax(0,1fr) 1.9em 1.5em 1em 1.5em 1.9em;gap:.25em;align-items:center;padding:.42em .45em .46em;margin:0 -.45em;border:1px solid transparent;border-radius:2px}
+.lv-row.is-lit{border-color:rgba(122,31,16,.55);background:rgba(122,31,16,.07)}
+.lv-name b{display:block;font:1.16em/1.1 var(--display);font-weight:400;letter-spacing:.03em}
+.lv-name span{display:block;font:.86em/1.22 var(--body);color:var(--ink-soft);margin-top:.12em}
+.lv-num{font:1.3em/1 var(--body);text-align:center;font-variant-numeric:lining-nums tabular-nums}
+.lv-arrow{text-align:center;color:var(--ink-faint)}
+.lv-then{color:var(--ink-faint)}
+.lv-row.is-more .lv-then{color:var(--rubric)}.lv-row.is-more .lv-arrow{color:var(--rubric)}
+.lv-pm{width:1.75em;height:1.75em;padding:0;font:1.25em/1 var(--display);color:var(--ink);background:rgba(120,80,30,.08);border:1.5px solid var(--ink-soft);border-radius:2px;cursor:pointer}
+.lv-pm:hover{color:var(--rubric);border-color:var(--rubric);background:rgba(122,31,16,.1)}
+.lv-pm:disabled{color:var(--ink-faint);border-color:rgba(138,112,80,.5);background:none;cursor:default}
+.lv-h2{font:.92em/1.1 var(--display);color:var(--ink-soft);letter-spacing:.1em;margin:.75em 0 .3em}
+.lv-gets{min-height:5.6em;margin:0}
+.lv-get{display:flex;justify-content:space-between;gap:1em;font-size:.95em;padding:.1em 0;border-bottom:1px dotted rgba(90,65,40,.3)}
+.lv-get b{font-weight:400;color:var(--rubric);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.lv-none{font:italic .95em/1.3 var(--fell);color:var(--ink-faint)}
+.lv-final{font:italic .9em/1.25 var(--fell);color:var(--ink-soft);margin:.6em 0 .55em}
+.lv-acts{display:flex;gap:.6em}
+.lv-btn{font:1.05em/1 var(--display);letter-spacing:.03em;padding:.5em 1.15em .54em;border:1.5px solid var(--ink-soft);border-radius:2px;color:var(--ink);background:rgba(120,80,30,.08);cursor:pointer}
+.lv-btn.is-hot{color:var(--rubric);border-color:var(--rubric);background:rgba(122,31,16,.1)}
+.lv-btn:hover,.lv-btn.is-lit{box-shadow:0 0 0 2px rgba(122,31,16,.35)}
+.lv-btn:disabled{color:var(--ink-faint);border-color:var(--ink-faint);background:none;opacity:.75;cursor:default;box-shadow:none}
+.lv-keys{font:.8em/1.3 var(--body);color:var(--ink-faint);margin-top:.6em}
+@media (max-width:720px){.lv-leaf{width:min(27em,58vw)}}

@@ -437,6 +437,11 @@
 .lk-grip{fill:#5a4630;stroke:#2a2014;stroke-width:1}
 .lk-mark{fill:#c8c8c4}
 .lk-left{fill:#d8b46a;font:600 22px var(--display)}
+.pn-attrs{margin:.1em 0 .7em}
+.pn-attr{display:grid;grid-template-columns:5.4em 1.6em minmax(0,1fr);gap:.55em;align-items:baseline;margin:.26em 0}
+.pn-attr b{font:1em/1 var(--display);font-weight:400;letter-spacing:.03em}
+.pn-attr .pn-num{text-align:right}
+.pn-attr i{font:italic .86em/1.2 var(--fell);color:var(--ink-soft)}
 
 /* the page "Modify potions" (ui/potions.js; Session 3458): a narrow leaf at the right, the world left clear beside it */
 .pn[data-panel="potions"] .pn-dim{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(90deg,rgba(7,4,2,0) 45%,rgba(7,4,2,.55))}

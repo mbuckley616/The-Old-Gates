@@ -25,6 +25,7 @@ import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
 import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
+import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Save } from './game/save.js';
@@ -95,7 +96,7 @@ async function boot() {
   G.actors.push(G.player);
   spawnFolk(); wireAlly();
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
-  HUD.init(ui); G.hud = HUD;
+  HUD.init(ui); G.hud = HUD; Level.init(ui);
   Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
   G.on('glass', () => Opening.start());
@@ -205,6 +206,7 @@ async function boot() {
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);
+    Level.update(real);   /* the level's leaf, which lies over a game that goes on (ui/levelup.js) */
     renderer.info.reset();
     if (!G.noDraw) G.post.render(scene, camera);
     Input.end();

@@ -17,7 +17,8 @@
 // to. It is a floor to tune from, and play is the judge. The run keeps save rows of its own (og2.curve), so the player's
 // save is never touched. This file is fetched only when one of the two asks for it (dev.js).
 import { G } from './game/ctx.js';
-import { S, SKILLS, ITEMS, need, levelCost, give, take, equip, gain, takeLevel, levelChoice, count, majorsFor } from './game/state.js';
+import { S, SKILLS, ITEMS, need, levelCost, give, take, equip, gain, takeLevel, placePoints, count, majorsFor } from './game/state.js';
+import { placed, attrFor } from './game/attrs.js';
 import { MOVES, handOf } from './game/moves.js';
 import { Zones } from './world/collide.js';
 import { setStage, chooseSigil } from './game/quests.js';
@@ -180,7 +181,9 @@ export function begin(o = {}) {
     take: (id, n) => take(id, n),
     trade: (n) => { for (let i = 0; i < n; i++) gain('speech', 0.5); },
     sigil: (how) => chooseSigil(how),
-    rest: () => { whole(); spawnFoes(); takeLevel(); while (c.pending > 0) levelChoice('hp'); whole(); },
+    /* how the fighter places its points, written down (Session 3457): of each level's two, the first in Vigour and the
+       second in what feeds the weapon in its hand (Might, for the sword) and in Endurance by turns, the weapon's first */
+    rest: () => { whole(); spawnFoes(); takeLevel(); while (c.points > 0) { const n = placed(c.attrs); placePoints({ [n % 2 === 0 ? 'vig' : n % 4 === 1 ? attrFor(ITEMS[c.equip.weapon]) || 'might' : 'end']: 1 }); } whole(); },
     fight: async (id) => {
       for (let tries = 0; tries < 4; tries++) {
         const f = G.foes.find((x) => x.id === id); if (!f) { if (!t.gone.includes(id)) t.gone.push(id); return; } if (f.dead) return;

@@ -33,25 +33,30 @@ try {
     for (let i = 0; i < 4; i++) rise('speech');
     out.four = { marks: c.marks, due: St.levelDue(), level: c.level };
     c.minors.splice(c.minors.indexOf('bow'), 1); rise('bow'); out.other = c.marks; c.minors.push('bow');
-    rise('bow'); out.five = { marks: c.marks, due: St.levelDue(), level: c.level, pending: c.pending };
+    rise('bow'); out.five = { marks: c.marks, due: St.levelDue(), level: c.level, points: c.points };
     /* (and the rest itself, Session 3459: hurt and with the flask empty as it is asked for) */
     p.hp = 30; p.flasks = 0; G.emit('rest', 'crypt');
     return out;
   });
   const rested = await page.evaluate(async () => {
     const Q = await import('/src/game/quests.js'), c = G.S.c; G.run(90, 1 / 30);
-    const out = { level: c.level, marks: c.marks, pending: c.pending, speech: c.skills.speech[0], bow: c.skills.bow[0] };
-    /* the rest is a place you are in (game/rest.js): seated at the wayshrine, whole, the flask full, saved, the menu beside you with a level to choose on it; and on your feet again when you leave */
+    const out = { level: c.level, marks: c.marks, points: c.points, speech: c.skills.speech[0], bow: c.skills.bow[0] };
+    /* the rest is a place you are in (game/rest.js): seated at the wayshrine, whole, the flask full, saved, the menu beside you with the level's points to place on it; and on your feet again when you leave */
     { const p = G.player, w = JSON.parse(localStorage.getItem('og2.save.w') || '{}'), ids = G.rest.rows().rows.map((r) => r.id);
       out.rest = { on: G.rest.on && p.mode === 'rest' && p.restKind === 'sit' && p.restK === 1, whole: p.hp === p.hpMax && p.flasks === p.flaskMax, saved: w.restAt === 'crypt', found: c.found.crypt === true, menu: ['time', 'level', 'leave'].every((k) => ids.includes(k)), shown: !!document.querySelector('.rm.on'), still: !G.paused };
+      /* (the level's leaf is opened from the rest's menu, which stands aside for it and comes back when it is shut, the body seated throughout; Sessions 3457 and 3459) */
+      G.rest.rows().rows.find((r) => r.id === 'level').act(); G.run(4, 1 / 30);
+      out.leaf = G.levelUp.shown && !G.paused && !G.control && !document.querySelector('.rm.on') && p.mode === 'rest';
+      G.levelUp.close(); G.run(4, 1 / 30); out.rest.back = !G.levelUp.shown && G.rest.on && !!document.querySelector('.rm.on') && p.mode === 'rest' && !G.control;
       G.rest.leave(); G.run(30, 1 / 30); out.rest.up = !G.rest.on && p.mode === 'move' && G.control && p.restK === 0 && !document.querySelector('.rm.on'); }
     // a quest of the vale's own pays two marks, and a step of the story three
+    out.put = !G.levelUp.shown && G.control && c.points === 2;
     Q.setStage('moonwort', 10); Q.setStage('moonwort', 100); out.side = c.marks; Q.setStage('out_of_dark', 100); out.story = c.marks;
     G.noDraw = false; return out;
   });
   t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics arcana armour athletics blade blunt bow guard hand speech' && book.majors === 5 && book.minors === 5 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
-  t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.pending === 0
-    && rested.level === 2 && rested.marks === 0 && rested.pending === 1, JSON.stringify({ book, rested }));
+  t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.points === 0
+    && rested.level === 2 && rested.marks === 0 && rested.points === 2 && rested.leaf && rested.put, JSON.stringify({ book, rested }));
   t.check('a rest is sat down to: whole again, the flask full, saved and found without choosing it, the menu beside you and the game not paused; leaving stands you up', Object.values(rested.rest).every(Boolean), JSON.stringify(rested.rest));
   t.check('the first levels are cheap, and a quest finished pays toward the next', book.cost.join() === '5,6,7,8,9,13,13,14' && rested.side === 2 && rested.story === 5, JSON.stringify({ cost: book.cost, rested }));
 
@@ -98,13 +103,13 @@ try {
     /* what a page says of the controls follows what was last used (his A of 15 Dec 2026): the pause's list is the pad's
        sixteen rows (fifteen before Sneak had one, Session 3259) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
        and the flask's mark and the word of power's line (his "Yes, Y and LT" of 15 Dec 2026) */
-    const St = await import('/src/game/state.js'), was = St.S.c.pending, word = St.S.c.spell; St.S.c.spell = 'slan';
+    const St = await import('/src/game/state.js'), was = St.S.c.points, word = St.S.c.spell; St.S.c.spell = 'slan';
     const marks = () => H.flasks.innerHTML.slice(0, 8) + ' ' + H.spell.textContent.split(' ')[0];
     const ctl = () => { G.Panels.open('pause'); G.run(2, 1 / 60); [...document.querySelectorAll('.pn-pause .pn-link')].find((e) => e.textContent === 'Controls').click(); G.run(2, 1 / 60); const d = [...document.querySelectorAll('.pn-controls dt')].map((e) => e.textContent); G.Panels.close(); G.run(6, 1 / 60); return I.pad + ' ' + d.length + ' ' + d[0] + ' ' + d[d.length - 1]; };
-    St.S.c.pending = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6); out.padMarks = marks();
+    St.S.c.points = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6); out.padMarks = marks();
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyZ' })); G.run(4, 1 / 60);
     out.byKey = ctl(); out.keySays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-3); out.keyMarks = marks(); St.S.c.spell = word;
-    tap(UP); const again = I.pad; window.dispatchEvent(new MouseEvent('mousedown')); out.byMouse = again && !I.pad; St.S.c.pending = was;
+    tap(UP); const again = I.pad; window.dispatchEvent(new MouseEvent('mousedown')); out.byMouse = again && !I.pad; St.S.c.points = was;
     delete navigator.getGamepads; G.run(3, 1 / 60); I.usedPad = false; I.pad = false; out.errs = G.errs.slice(); return out;
   });
   t.check('a gamepad speaks, and moves every panel as the arrows and Enter do: X speaks, A or E brings all his words at once, the cross lights an answer and A takes it; Start, the cross, A and B walk the pause and the settings; a held lean repeats; the pack has a button; nothing taken in a panel is also a jump; the pause’s list of controls, the two lines that name a key, the flask’s mark and the word of power’s line are the pad’s after a pad’s button and the keys’ again after a key or the mouse',
@@ -851,7 +856,7 @@ try {
   // half as much again where they take half of an edge (and their mail a tenth of both); cold, it is the longsword
   const embers = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), C = await import('/src/game/combat.js');
-    const p = G.player, c = St.S.c, B = 'warden_brand', out = {}, keep = JSON.stringify({ skills: c.skills, marks: c.marks, pending: c.pending, level: c.level }), wore = c.equip.weapon, had = St.count('ember');
+    const p = G.player, c = St.S.c, B = 'warden_brand', out = {}, keep = JSON.stringify({ skills: c.skills, marks: c.marks, points: c.points, level: c.level }), wore = c.equip.weapon, had = St.count('ember');
     const dead = G.foes.find((x) => x.type === 'dead' && !x.dead), wolf = G.foes.find((x) => x.type === 'wolf' && !x.dead), notes = []; let hear = true; G.on('note', (t) => { if (hear) notes.push(t); });
     St.equip(B);
     const hit = (f, d) => { c.skills.blade = [50, 0]; St.recalc(); f.hp = 1e6; f.iframe = false; f.block = false; C.strike(p, f, { name: 'plain', dmg: 1, post: 0, ...d }, { n: ++p.swingN, charge: 1 }, f.pos.clone()); return 1e6 - f.hp; };
