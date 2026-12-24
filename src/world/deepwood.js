@@ -25,6 +25,7 @@ import { MERE, mereAt, mereHalf, shelfAt, stackAt, buildMere, CHESTS as MERE_CHE
 import { buildNests } from './nests.js';   /* the spiders' nests among the great trees (Session 3449), on a line of its own */
 import { buildWayshrines } from './wayshrines.js';   /* the Deepwood's wayshrines (Session 3487), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
+import { herbRows } from './herbs.js';   /* yarrow by the waystone (Session 3495) */
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
 /* the brook (Session 3341): from a spring on the upland south to the scarp's lip, over it at x = 250, down its gorge and
@@ -338,7 +339,7 @@ function build(g, zone) {
   const lair = buildLair(g, zone, boulder, fires, smokes);   // the troll's lair: its cave, its fire and the smoke from its roof (world/lair.js; Session 3436)
   FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
   const ways = buildWayshrines(g, zone, 'deepwood');   /* four wayshrines along the road and in the Greenmeadow (world/wayshrines.js; Session 3487) */
-  return { smokes, fires, spots: ways.spots, updraft: up, chests: [...MERE_CHESTS, ...nests.chests, ...lookout.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
+  return { smokes, fires, spots: ways.spots, updraft: up, herbs: herbRows('deepwood') /* yarrow by the waystone (world/herbs.js; Session 3495) */, chests: [...MERE_CHESTS, ...nests.chests, ...lookout.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, reach: 1 },
     /* at the back of the cave behind the fall (Session 3387): a hard one to come to (`reach`, game/loot.js). `up` takes it down from

@@ -89,7 +89,7 @@ export const MOVES = { GRAB, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD 
 export const CELLAR = { x: 64, z: -80, w: 5.5, l: 7, spring: 2.5, crown: 4.5, start: [0, 4.6], slots: [[-3, -6.1], [0, -6.3], [3, -6.1]], off: [0.05, 0.1, 0.1] };
 export const MIMIC_AT = [CELLAR.x + CELLAR.start[0], CELLAR.z + CELLAR.start[1], 0];
 /* what the two honest chests hold, written by hand as a set piece's is: a bound chest's worth, no more */
-const HONEST = [{ gold: 44, loot: [['draught', 1], ['bread', 1]] }, { gold: 41, loot: [['tonic', 1], ['lockpick', 1]] }];
+const HONEST = [{ gold: 44, loot: [['draught', 1], ['bread', 1]] }, { gold: 41, loot: [['yarrow', 1], ['lockpick', 1]] }];
 /* what the mimic had swallowed: the chest rule's own tables (game/loot.js) at the tier and the reach of a chest behind
    a fight in the hardest country, rolled here off its own id, so nothing is added to what the world's chests share */
 const HOARD = { tier: 3, reach: 2 };
