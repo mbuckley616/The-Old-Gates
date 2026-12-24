@@ -227,7 +227,7 @@ function invSpread() {
     /* the flask: its drinks, what one gives, and how it is filled; nothing to press, since a drink is taken in the world */
     if (sel === FLASK.id) {
       const p = G.player; dName.textContent = FLASK.name; dType.textContent = KIND.flask; dDesc.textContent = FLASK.desc;
-      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round(p.hpMax * FLASK.share * healK()) + ' health'], ['Its drinks are', nameOf(held())], ...held().map((id) => ['', BREWS[id].says]), ...(chosen().join() !== held().join() ? [['Set to', nameOf(chosen()) + ', once you have the ingredients at a rest']] : []), ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
+      if (p) for (const s of [['Drinks', p.flasks + ' of ' + p.flaskMax], ['A drink restores', Math.round((p.drinkBase || p.hpMax) * FLASK.share * healK()) + ' health'], ['Its drinks are', nameOf(held())], ...held().map((id) => ['', BREWS[id].says]), ...(chosen().join() !== held().join() ? [['Set to', nameOf(chosen()) + ', once you have the ingredients at a rest']] : []), ['Drunk with', Input.pad ? 'Y' : 'R']]) add(dStats, statRow(s));
       /* what its drinks do besides heal is changed on a page of its own (ui/potions.js; Session 3458), at a rest with no
          enemy near: until the rest has a menu of its own, this is the way to it */
       const why = !G.restNear || !G.restNear() ? 'Its drinks are changed at a rest point.' : G.enemyNear && G.enemyNear() ? 'Not with enemies near.' : null;
@@ -342,7 +342,7 @@ function charSpread() {
     harm.textContent = p ? String(Math.round(p.power)) : '—'; arm.textContent = p ? pct(p.armor || 0) : '—';
     grow.hidden = !(c.points > 0); more.textContent = c.points > 0 ? (c.points === 1 ? 'One point is' : c.points + ' points are') + ' yours to place.' : '';
     const g = gives(c.attrs);
-    for (const k of ORDER) { const n = (c.attrs && c.attrs[k]) | 0, A = ATTRS[k], bits = []; if (A.hp) bits.push('+' + n * A.hp + ' health'); if (A.stam) bits.push('+' + n * A.stam + ' stamina'); if (A.mp) bits.push('+' + n * A.mp + ' magicka'); if (A.harm) bits.push(HARM_OF[k] + ' +' + Math.round((harmOf(n) - 1) * 100) + '%'); if (A.heavy && n) bits.push('heavy armour ' + Math.round((1 - g.heavyK) * 100) + '% lighter on a roll'); at[k][0].textContent = n; at[k][1].textContent = bits.join(', '); }
+    for (const k of ORDER) { const n = (c.attrs && c.attrs[k]) | 0, A = ATTRS[k], bits = []; if (A.hp) bits.push('+' + n * A.hp + ' health'); if (A.stam) bits.push('+' + n * A.stam + ' stamina'); if (A.mp) bits.push('+' + n * A.mp + ' magicka'); if (A.harm) bits.push(HARM_OF[k] + ' +' + Math.round((harmOf(n) - 1) * 100) + '%'); if (A.regen && n) bits.push('magicka back ' + Math.round((g.regenK - 1) * 100) + '% faster'); if (A.heavy && n) bits.push('heavy armour ' + Math.round((1 - g.heavyK) * 100) + '% lighter on a roll'); at[k][0].textContent = n; at[k][1].textContent = bits.join(', '); }
     const sp = c.spell && SPELLS[c.spell];
     word.hidden = !sp;
     if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), h('span', null, '(F)')), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));

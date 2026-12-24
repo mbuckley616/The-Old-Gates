@@ -56,7 +56,7 @@ export const tintOf = (ids = held()) => { const t = new Set(ids.map((id) => BREW
 export const lacks = (id, spoken = {}) => BREWS[id].needs.filter(([k, n]) => count(k) - (spoken[k] || 0) < n).map(([k, n]) => [k, n - Math.max(0, count(k) - (spoken[k] || 0))]);
 const lackLine = (short) => short.map(([k, n]) => n + ' ' + ITEMS[k].name).join(' and ');
 /* what a drink does, whole, in numbers: for the page and the pack */
-export const drinkLine = (ids = held(), p = G.player) => ['heals ' + (p ? Math.round(p.hpMax * 0.5 * healK()) : 'half your') + ' health', ...ids.map((id) => BREWS[id].says)].join(', ');
+export const drinkLine = (ids = held(), p = G.player) => ['heals ' + (p ? Math.round((p.drinkBase || p.hpMax) * 0.5 * healK()) : 'half your') + ' health', ...ids.map((id) => BREWS[id].says)].join(', ');
 
 /* `paid`: the effects whose ingredients are in this fill of the flask, put back for nothing if taken off and on
    again. `fresh`: those paid for on the page since the last rest filled it, which the next rest does not charge */

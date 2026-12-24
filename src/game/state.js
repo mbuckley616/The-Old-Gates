@@ -384,6 +384,10 @@ export function recalc(look) {
   const hp0 = p.hpMax, at = gives(c.attrs);
   p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
+  /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
+     flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
+  p.drinkBase = p.hpMax - at.hp;
+  p.mpAttr = at.regenK;   /* Will brings magicka back a little faster (actors/player.js) */
   p.mpMax = 40 + c.bonus.mp + at.mp + (perk('arcana', 75) ? 20 : 0);
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
   /* the skill raised by use decides most of a blow; the attribute that feeds what is in the hand is the smaller part,
@@ -459,7 +463,7 @@ export function placePoints(spend) {
 /* what the body would be with these points placed as well, without placing them: the screen's "now, and after"
    (ui/levelup.js). The numbers recalc gives, read off a character changed for the length of this call */
 export function foresee(spend) {
-  const p = G.player, c = S.c, s = spendOf(spend), keep = c.attrs, hp = p.hp, read = () => ({ hp: p.hpMax, stam: p.stamMax, mp: p.mpMax, power: p.power, roll: p.rollCost });
+  const p = G.player, c = S.c, s = spendOf(spend), keep = c.attrs, hp = p.hp, read = () => ({ hp: p.hpMax, stam: p.stamMax, mp: p.mpMax, power: p.power, roll: p.rollCost, regen: (p.mpRegen || 1.2) * (p.mpAttr || 1) });
   const now = read(); c.attrs = { ...keep }; for (const k of ORDER) c.attrs[k] = (keep[k] | 0) + s[k];
   recalc(); const then = read(); c.attrs = keep; recalc(); p.hp = hp;
   return { now, then };

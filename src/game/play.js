@@ -16,6 +16,7 @@ import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
+import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
@@ -76,7 +77,7 @@ function addChest(d) {
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
-  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -11.3, z: -128.4, yaw: -Math.PI / 2, reach: 1 }];
+  const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -51, z: -62, yaw: -Math.PI / 2, reach: 1 } /* on the descent's first landing since Session 3446 */, ...GATE_CHESTS /* the rooms off the nave (world/oldgate.js; Session 3446) */];
   for (const d of defs) addChest(d);
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they

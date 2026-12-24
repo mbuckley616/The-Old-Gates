@@ -81,10 +81,12 @@ try {
     p.hp -= 5; G.run(3, 1 / 30); o.struck = [L.shown, c.points, G.control, !!G.cam.cut].join(' '); o.rose = !G.rest.on && p.mode !== 'rest'; G.run(3, 1 / 30); o.free = !G.levelling;
     St.equip('hunting_bow'); o.bow = Math.abs(p.power - St.ITEMS.hunting_bow.dmg * St.harmK(St.skill('bow'))) < 1e-9;
     o.most = [A.harmOf(10), A.harmOf(18), A.harmOf(20), A.harmOf(99)].map((v) => +v.toFixed(2)).join(' '); o.refused = St.placePoints({ vig: 3 }) === false && c.points === 2;
+    /* Vigour is health and nothing else: a drink of the flask heals what it healed. Will brings magicka back 3% a point faster, to ten points (his words on the card; Session 3462) */
+    o.drink = p.drinkBase === hp0 && p.hpMax === hp0 + 10; St.placePoints({ will: 2 }); o.will = [+p.mpAttr.toFixed(2), +A.regenOf(10).toFixed(2), +A.regenOf(50).toFixed(2)].join(' ');
     o.errs = G.errs.length; G.noDraw = was; return o;
   }, lvlDrew);
   t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.row && lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
-    && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.rose && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && !lvl.errs, JSON.stringify(lvl));
+    && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.rose && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && lvl.drink && lvl.will === '1.06 1.3 1.3' && !lvl.errs, JSON.stringify(lvl));
 
   /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
      the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
@@ -662,6 +664,13 @@ try {
     'den:bound',
     'falls:plain',
     'farmstead:bound',
+    'gate-behind:plain',
+    'gate-floor:bound',
+    'gate-perch:gilt',
+    'gate-pier:gilt',
+    'gate-spur:gilt',
+    'gate-vault:gilt',
+    'gate-well:plain',
     'hermit:plain',
     'hollow:bound',
     'jetty:bound',
@@ -867,6 +876,29 @@ try {
   });
   t.check('the lesser gate: its jump-in stands on the path in the Deepwood, the door in the rings is walked to and takes you in onto its floor; nine stand on its floors, three of them beaten once; its five chests are there; the way on from the court is shut while the gargoyle lives and open when it falls; and its other three jump-ins stand on floor',
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 ember,gargoyle,sentinel' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
+
+  /* the Old Gate's great hall (Session 3446; world/oldgate.js): its three jump-ins stand on the ledge, on the hung bridge
+     and on the floor; the dead of the way through stand where the way passes, and this file's own dead and chests are
+     there; a step off the ledge is a fall to the floor that kills; the short way is no floor until it is let down; the
+     vault's door holds until it is picked */
+  const oldgate = await page.evaluate(async () => {
+    const { OLDGATE, GATE_FOES, GATE_CHESTS, gateRoom, syncOldGate } = await import('/src/world/oldgate.js'), { setFlag } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, out = {}, Z = G.Zones.gate; G.noDraw = true;
+    const walk = (yaw, secs) => { G.cam.yaw = yaw; G.hold('forward', true); G.run(secs * 60, 1 / 60); G.hold('forward', false); };
+    const at = () => [G.zone, gateRoom(p.pos.x, p.pos.z), Math.round(p.pos.y)].join();
+    G.jump('gate-ledge'); G.run(3, 1 / 30); out.ledge = at();
+    out.way = ['hall:2', 'hall:3', 'hall:4', 'hall:5', 'hall:6', 'hall:7', 'hall:8', 'wraith:0', 'wraith:1'].map((id) => { const f = G.foes.find((q) => q.id === id); return f ? Math.round(f.pos.y) : 'gone'; }).join();
+    out.foes = GATE_FOES.filter((r) => G.foes.some((q) => q.id === r.id) && gateRoom(r.x, r.z) && Math.abs(Z.ground(r.x, r.z) - r.y) < 0.01).length + ' of ' + GATE_FOES.length;
+    out.chests = GATE_CHESTS.filter((r) => G.chests.some((c) => c.def.id === r.id && c.zone === 'gate') && gateRoom(r.x, r.z)).length + ' of ' + GATE_CHESTS.length;
+    G.foes.length = 0; G.go(-9, -69, 0); G.run(2, 1 / 60); walk(0, 5); out.fell = at() + ',' + (p.hp <= 0);
+    G.jump('gate-bridge'); G.run(3, 1 / 30); out.bridge = at();
+    out.deck0 = Z.groundAt(0, -132, 0) < -40; setFlag(OLDGATE.flags.bridge); syncOldGate(false); out.deck1 = Math.round(Z.groundAt(0, -132, 0));
+    G.jump('gate-floor'); G.run(3, 1 / 30); out.floor = at(); G.foes.length = 0;
+    G.go(-49, OLDGATE.vaultDoor.z, Math.PI / 2); G.run(2, 1 / 60); walk(Math.PI / 2, 3); out.locked = p.pos.x > OLDGATE.vaultDoor.x; setFlag(OLDGATE.flags.vault); syncOldGate(false); walk(Math.PI / 2, 3); out.picked = gateRoom(p.pos.x, p.pos.z);
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Old Gate’s great hall: the three jump-ins stand on the ledge, on the hung bridge 25 m over it and on the floor 46 m under it; the dead and the Wraiths of the way through stand where it goes, down to the floor and up again; this file’s own dead and chests are there; a step off the ledge is a fall that kills; the short way is a floor once it is let down; the vault’s door holds until it is picked',
+    oldgate.ledge === 'gate,ledge,0' && oldgate.way === '-16,-46,-31,12,12,26,0,-46,12' && oldgate.foes === '5 of 5' && oldgate.chests === '7 of 7' && oldgate.fell === 'gate,hall,-46,true' && oldgate.bridge === 'gate,hall,25'
+    && oldgate.deck0 && oldgate.deck1 === -5 && oldgate.floor === 'gate,hall,-46' && oldgate.locked && oldgate.picked === 'vault' && oldgate.errs === 0, JSON.stringify(oldgate));
 
   /* the gods' shrine (Session 3454; actors/gargoyle.js): its steps are walked up with no jump, a plinth is read as a
      line on the page, and the gargoyle on its gate sleeps through the visit */
