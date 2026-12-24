@@ -125,7 +125,7 @@ names its jump (`jump: <id>`). On the site a link is `https://mbuckley616.github
 ## The layout — `src/`
 One unit is one metre. A region is `SIZE` (2048 m) square about its own origin; **north is −z** and the sea lies at y = 0 (a river or a pool at a height has its own level, `Land.waterAt(x, z)`; a body asks that, never `y < 0`, and keeps it in `waterY`; Session 3355). A body
 faces `(−sin yaw, −cos yaw)`, and so does the camera. `G.zone` is where you are: a region's outdoors, named as the region is
-(`'vale'`, `'deepwood'`), or a room: `'gate'` (the nave: x −13 to 13, z 0 to −262) and `'crypt'` (inside the Crypt of First
+(`'vale'`, `'deepwood'`), or a room: `'gate'` (the Old Gate's inside: a passage, x −13 to 13 from z 0, that opens on a hall 140 m by 104 m and 112 m tall, `world/oldgate.js`; the keeper's ground and the ring are still the last of z to −262) and `'crypt'` (inside the Crypt of First
 Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
 - **One region is loaded at a time** (backlog 4.1; Session 3331). A region's land is a definition (`VALE` in `world/land.js`,
   `DEEPWOOD` in `world/deepwood.js`: its `raw` height, river, roads, `forest`, `paint`, `high`, `flora` rules), listed in
@@ -150,7 +150,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   an import.
 - `world/` — `land.js` (the loaded region's heightfield and masks, `heightAt`, `use`; and the vale's own `PLACES`, roads and river), `regions.js` (`REGIONS`, `loadRegion`, `regionOf`), `deepwood.js` (the second region, as land only), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`; and `PACKS`, the packs that roam, whose place is read off the hour by `roamAt`: a check that moves the clock moves them; Session 3347), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
-  `hamlet.js` (`buildHamlet`, `Boats`: the hamlet on the bay, its jetty and its boats, two of them sailing the bay on rounds read off the hour; Session 3362), `hall.js` (`buildHall`, the nave), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
+  `hamlet.js` (`buildHamlet`, `Boats`: the hamlet on the bay, its jetty and its boats, two of them sailing the bay on rounds read off the hour; Session 3362), `hall.js` (`buildHall`: the passage in and the keeper's ground; the hall between them is `oldgate.js`, Session 3446), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
   `setZone`, what is solid).
 - **Places and fights built in the night of 22 to 23 Dec 2026** (Sessions 3381 to 3413, local helper sessions; backlog 1.14
   and 1.11 list them with their jump-ins). Each is a module of its own that `build.js` or a region's `build` calls. The
@@ -187,6 +187,25 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`VAREK_ART` picks the body), reading `docs/story/talk/` through `story/draft.js`: drafts, not the story.
   `tools/solid.mjs` (`node tools/solid.mjs <thing>`) walks and swims at a built thing from every side and counts where
   one passes through it or stands on air; `Zone.prism` (`world/collide.js`) is a solid with a polygon for its plan.
+- **Built in the night of 23 to 24 Dec 2026** (Sessions 3441 to 3466, a third round of helper sessions; Session 3460's
+  entry tells it). `world/oldgate.js` is the Old Gate's hall, a gate of wind: the way goes down great stairs to the
+  floor and up to a viaduct and a hung bridge; a flight is a slope to walk with a block of stone drawn for each tread,
+  and `GATE_FOES` are the ones off the way. `render/gloom.js` (`gloomVolume`) makes a place under rock dark by the
+  place, so whoever stands in it is dark too: a cave registers its volume, and never paints its rock darker instead.
+  `fx/hush.js` (and `Post.hush`) is the world gone dark and grey but for two lit places, for a scene; `story/page.js`
+  draws a page of Varek's list. `game/rest.js` is a rest as a place you are in (seated or abed, the view brought
+  round, travel, passing time) and `ui/restmenu.js` its leaf; its rows are `G.restOptions`
+  (`{ id, label, order, when, open, rest }`; a later row with the same id replaces; the contract is the comment at
+  the file's head), and what a rest does (heal, fill the flask, bring the enemies back, save) is `restNow()` in `play.js`, which the place calls as it begins. `game/attrs.js` and
+  `ui/levelup.js` are the level: `S.c.points` placed in `S.c.attrs` (five of them), applied in `recalc` beside a
+  skill's factor; `S.c.pending` is gone. `game/brew.js` and `ui/potions.js` are what the flask's drinks do besides
+  heal (`S.c.brew` and `S.c.brewed` are lists; Alchemy, a skill, sets how many effects a flask takes).
+  `actors/spider.js`, `spider-body.js`, `world/nests.js`, `world/trunks.js` (`trunkAt`), `game/venom.js` and
+  `actors/bound.js` (`Wrap`: one bound in a web, rigid, the wrap built on the body) are the Deepwood's spiders;
+  `actors/goat.js` the old road's goats. `game/war.js` chooses which of five battle pieces a fight is given,
+  `core/battle.js` plays it and `core/orchestra.js` is its instruments, recorded notes (`sounds/orchestra/`, with
+  their credit) over ones worked out in code; `core/battle-scores.js` holds the pieces, `index.html?music`
+  (`src/musicpage.js`) plays every piece in the game, and `tools/music.mjs` and `tools/orchestra.py` made them.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -200,7 +219,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
   `fadeTo`, `after`, `startJump`; and `LOCKS`, `lockOf`: a chest's lock, by its row's `lock` or its id in `LOCKS`, opened on the page of `ui/lock.js` and remembered in the world's flag `picked:chest:<id>`; Session 3398), `jumps.js` (`JUMPS`, `runJump`: the named moments a link opens), `tutor.js` (`Tutor`: the crypt's one hint at a time at the foot of the screen, and nowhere else; Session 3276), `opening.js` (`Opening`, `GLASS`: the glass floor in the void that the title's New Game begins on (his A, 16 Dec 2026; Session 3280), and the jump `opening`; `G.opening` is set while it hangs, and nobody is saved there; Session 3272. Stepping off it is a new game that wakes inside the crypt, `wake: 'crypt'` in what `newGame` is handed; Session 3279. The first thing on it is the look, chosen on your own body: `LOOKS` and `setLook` in `state.js`, kept in `S.c.look`; his A, 16 Dec 2026; Session 3282), `save.js`.
 - `ui/` — `hud.js`, `panels.js` (the parchment book, the shop, the title, the pause, the settings). `core/` — `input.js`,
-  `audio.js` (everything synthesised but the glass's piano), `piano.js` and `scores.js` (the glass's music, `GLASS` in `audio.js`: the written piece, row by row, on recorded piano notes, the game's only sound files, `sounds/piano/` with their credit; and a piano worked out in code that plays until they have loaded or if they never do; his pick by ear, 17 Dec 2026; Session 3284), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
+  `audio.js` (everything synthesised but the glass's piano and the battle music's orchestra), `piano.js` and `scores.js` (the glass's music, `GLASS` in `audio.js`: the written piece, row by row, on recorded piano notes, `sounds/piano/` with their credit (the game's only sound files but the orchestra's, `sounds/orchestra/`); and a piano worked out in code that plays until they have loaded or if they never do; his pick by ear, 17 Dec 2026; Session 3284), `util.js`. `fx/fx.js` — particles. `dev.js` — the helpers.
   `perf.js` — the readout behind `?perf` and the budgets in code (`BUDGET`, `SPOTS`: a region's busiest view gets a row there when it is built, or nothing counts it; Session 3359). `curve.js` — the run behind `?curve` and
   `tools/curve.mjs` (`ROUTE`, `FIGHTER`, `begin`, `watch`): fetched only when asked for, on save rows of its own.
 - **Input is read as actions**, never keys: `forward back left right sprint walk jump dodge interact flask spell lock attack
@@ -505,6 +524,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A blow's hit-stop makes one step a twentieth of the next. The cloak scaled each point's speed by that ratio, and a
   thrown body's cloak went to NaN and drew as a band across the screen; a point is now held within its length of the
   shoulder (`actors/cape.js`; Session 3420). Anything that divides by the last step must bound what it gets.
+- A jump-in's line is a promise about a place. When the Old Gate's hall was built over the nave, `leap-roof` ("a full
+  one kills") was left under a roof too high to kill, and nothing failed (Session 3468). Whoever rebuilds a place
+  tries the jump-ins that stand in it; and the limp figure of the dead begins at rest where the body died, so a body
+  that dies in the air is handed to the drawing hung on the body until it lands (`deadAir`, `actors/player.js`).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

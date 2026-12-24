@@ -84,7 +84,7 @@ export const PACKS = [
    stand on, and the stones round the archer's rock were not solid at all; the probe of tools/solid.mjs dropped a body
    onto the den's bank and found it inside the rock at 246 places of 449.) */
 function solidStone(zone, x, cy, z, s, y0 = cy - s) { zone.circle(x, z, s * 0.95, y0, cy + s * 0.66); zone.floor(x, z, s * 0.45, s * 0.45, 0, cy + s * 0.66); }
-/* a heap of the Deepwood's boulders made solid as it is drawn (Session 3468), from the corners `boulder` drew, three to a
+/* a heap of the Deepwood's boulders made solid as it is drawn (Session 3469), from the corners `boulder` drew, three to a
    face: the heap's top over each quarter metre of its plan is the highest face over it, and that is stood on; and it is
    solid in rows half a metre deep, each run of rock up to its own lowest top and cut where the top steps by more than a
    body steps, as the boars' crag is (world/hollow.js, Session 3455). Until this each stone was a circle and a small

@@ -75,7 +75,7 @@ function slab(M, zone, R, a, b, y, out, c, chamfer = 1) {
     [-hl, -IN], [-hl + j() * 0.5, out * 0.55 + j()], [-hl + ch + j(), out * 0.93 + j()], [-hl * 0.3 + j(), out + j() * 0.6],
     [hl * 0.35 + j(), out + j() * 0.6], [hl - ch + j(), out * 0.93 + j()], [hl + j() * 0.5, out * 0.55 + j()], [hl, -IN]];
   /* what holds a body: a floor over it, and the rock of it under the floor, both to the outline that is drawn (Session
-     3468). They were the box round it, and the box's two outer corners stood out past the drawn lip where it is cut back
+     3469). They were the box round it, and the box's two outer corners stood out past the drawn lip where it is cut back
      at each end, to half its depth at the wall: a body stood there on air, 0.4 to 0.6 m over the slab's side (the probe
      of tools/solid.mjs: 93 of 2,615 drops). The floor is the box still, and holds only inside the outline */
   const fx = mx + nx * (out - IN) / 2, fz = mz + nz * (out - IN) / 2, yaw = Math.atan2(-tz, tx), sg = Math.sign(nx * -tz + nz * tx) || 1;
