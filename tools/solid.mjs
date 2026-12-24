@@ -244,9 +244,9 @@ async function probe(T) {
         const g = ghost(), p = g.pos; p.set(x, t0 + 2.5, z); g.grounded = false; n++;
         for (let i = 0; i < 900 && !g.grounded; i++) g.physics(dt);
         for (let i = 0; i < 30; i++) g.physics(dt);
-        /* does it lie still? (Session 3520) A second and it has not moved a hand: if it has, four seconds more for a long slide to end, and asked again */
+        /* does it lie still? (Session 3520) A second and it has not moved a hand: if it has, four seconds more for a long slide to end, and asked again, five times */
         const still = () => { const a = [p.x, p.y, p.z]; for (let i = 0; i < 60; i++) g.physics(dt); return Math.hypot(p.x - a[0], p.y - a[1], p.z - a[2]) < 0.08; };
-        let jit = !still(); if (jit) { for (let i = 0; i < 240; i++) g.physics(dt); jit = !still(); }
+        let jit = !still(); for (let k = 0; jit && k < 5; k++) { for (let i = 0; i < 240; i++) g.physics(dt); jit = !still(); }   /* a slide down sixty metres of scarp takes ten seconds and does end */
         if (jit) { jitter++; at.jitter.push(rel(x, p.y, z)); }
         const t1 = topAt(p.x, p.z), moved = Math.hypot(p.x - x, p.z - z), floorY = Math.max(t1, wet ? water - 1.25 : -1e9);
         if (p.y > floorY + 0.35) { air++; row += 'A'; at.air.push([...rel(x, p.y, z), +(p.y - floorY).toFixed(2), 'rests', +(p.x - cx).toFixed(1), +(p.z - cz).toFixed(1)]); }
