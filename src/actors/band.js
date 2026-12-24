@@ -103,4 +103,4 @@ export const Bands = {
   },
 };
 /* bodies made again (a rest, a death, a region loaded): whoever is already dead fell before anyone was here to see it */
-G.on('foes', () => { for (const name in BANDS) BANDS[name].roused = false; for (const e of G.foes) if (e.band && e.dead) e.fell = true; });
+G.on('foes', (add) => { if (add) return; /* bodies added to those there (a night's wraiths, a stalker) change nothing */ for (const name in BANDS) BANDS[name].roused = false; for (const e of G.foes) if (e.band && e.dead) e.fell = true; });
