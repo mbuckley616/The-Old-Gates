@@ -17,8 +17,7 @@
 // (`MARKS`, world/aldredfigure.js, from `bareWrist` of actors/varek.js). It is the one thing a man keeps for two
 // hundred and fifty years: the Varek a player meets is bald, gaunt and grey (Michael chose the concept-art body, 23
 // Dec 2026), so hair, eyes and bearing have nothing left to match, and the marks are on both of his bodies. Other
-// Old Blood have marks too, which is what keeps it a clue: it is the pattern that is his. The hair is parted in the
-// middle and matches nobody.
+// Old Blood have marks too, which is what keeps it a clue: it is the pattern that is his. The hair matches nobody.
 //
 // Ironhaven, where it will stand, is not built. Until it is, the statue stands nowhere in the world but on its
 // jump-in (`aldred-statue`, game/jumps.js), in a small court of its own on a quiet rise in the vale's south-west, as
@@ -32,8 +31,8 @@
 // and its steps, for a square that has its own. `size`: its height in metres from the ground to the sword's point
 // (13.3 as modelled; 15, a 6 m plinth and a 9 m man with his sword, is what Ironhaven's plan draws, and what the
 // jump-in shows). It returns `{ group, top, show(on), dispose() }`; `show(false)` takes its solids out of the zone
-// with it. What it costs, held to the plan's 40,000: about 42,000 triangles near to in two draws (the figure 39,000,
-// the plinth 3,500), 11,000 from forty-five metres off (the figure 7,800), one texture of 1024 squared, and a third
+// with it. What it costs, against the plan's 40,000: about 49,000 triangles near to in two draws (the figure 45,000,
+// the plinth 3,500; over the 40,000 by the hair and the hands), 11,000 from forty-five metres off (the figure 7,800), one texture of 1024 squared, and a third
 // of a second to carve when it is first built. `CUT` in the figure's file is where triangles are traded for
 // carving, part by part.
 //
@@ -144,16 +143,6 @@ function reliefSheet() {
     if (o.hand) { const el = [(sh[0] + o.hand[0]) / 2 - d * 0.03 * H, (sh[1] + o.hand[1]) / 2 + 0.07 * H]; limb([[sh[0] + d * 0.02 * H, sh[1] + 0.03 * H], el, o.hand], 0.062 * H, h + 26); blob(o.hand[0], o.hand[1], 0.04 * H, 0.03 * H, h + 30, Math.atan2(o.hand[1] - el[1], o.hand[0] - el[0])); }
     return { sh, hd, hip };
   };
-  const wolf = (cx, cy, s, d, h, o = {}) => {
-    const fd = o.look ? -d : d, hx = cx + d * (o.look ? 0.4 : 0.52) * s, hy = cy + (o.look ? -0.2 : 0.1) * s;
-    for (const [lx, k, far] of [[-0.34, -0.05, 1], [-0.25, 0.06, 0], [0.22, -0.06, 1], [0.31, 0.05, 0]]) limb([[cx + d * lx * s, cy + 0.04 * s], [cx + d * (lx + k) * s, cy + 0.3 * s], [cx + d * (lx + k * 0.3) * s, cy + 0.58 * s]], 0.058 * s, h - (far ? 16 : 0));
-    limb([[cx - d * 0.4 * s, cy - 0.03 * s], [cx - d * 0.56 * s, cy + 0.1 * s], [cx - d * 0.63 * s, cy + 0.34 * s]], 0.085 * s, h - 2);
-    blob(cx - d * 0.26 * s, cy, 0.2 * s, 0.125 * s, h); blob(cx + d * 0.2 * s, cy + 0.01 * s, 0.23 * s, 0.155 * s, h + 4); limb([[cx - d * 0.2 * s, cy - 0.01 * s], [cx + d * 0.2 * s, cy - 0.02 * s]], 0.2 * s, h + 2);
-    limb([[cx + d * 0.32 * s, cy - 0.05 * s], [hx, hy]], 0.15 * s, h + 8);
-    blob(hx, hy, 0.085 * s, 0.075 * s, h + 14); poly([[hx, hy - 0.06 * s], [hx + fd * 0.27 * s, hy + 0.025 * s], [hx + fd * 0.26 * s, hy + 0.07 * s], [hx, hy + 0.075 * s]], h + 14);
-    for (const e of [0, 0.07]) poly([[hx - fd * (0.0 + e) * s, hy - 0.06 * s], [hx - fd * (0.06 + e) * s, hy - 0.2 * s], [hx - fd * (0.1 + e) * s, hy - 0.04 * s]], h + 14 - e * 80);
-    for (const k of [-0.24, -0.06, 0.12]) groove([[cx + d * k * s, cy - 0.11 * s], [cx + d * (k - 0.07) * s, cy + 0.02 * s]], 1.3, h - 22);
-  };
   const framed = (ox, oy, draw) => {
     const [w, h] = CELL; x.save(); x.translate(ox, oy); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     up(); x.fillStyle = g(70); x.fillRect(12, h - 34, w - 24, 22);   /* the ground the scene stands on */
@@ -207,16 +196,18 @@ function reliefSheet() {
     poly([[372, gy], [444, gy], [436, gy - 34], [410, gy - 92], [384, gy - 88], [378, gy - 40]], 142); blob(392, gy - 104, 13, 14, 160); blob(400, gy - 106, 12, 12, 152);
     limb([[392, gy - 84], [372, gy - 70], [356, gy - 86]], 10, 172); for (const k of [392, 410, 426]) groove([[k, gy - 60], [k + 6, gy - 2]], 1.6, 104);
   });
-  /* his left: the chamber where the sign was, and three wolves that turned and walked away */
+  /* his left: the coin he would not take. A father holds out a purse, his mended child beside him; Aldred's open hand
+     turns it aside */
   framed(512, 304, (w, h, gy) => {
-    for (const px of [28, 196, 364]) { poly([[px, 22], [px + 30, 22], [px + 34, gy], [px - 4, gy]], 80); groove([[px + 10, 30], [px + 10, gy - 4]], 1.5, 56); groove([[px + 20, 30], [px + 20, gy - 4]], 1.5, 56); }
-    poly([[20, 20], [w - 20, 20], [w - 20, 40], [20, 40]], 96);
-    /* the wall behind him, and the sign cut in it: a ring and what is written in the ring */
-    poly([[424, 40], [w - 20, 40], [w - 20, gy], [424, gy]], 100); blob(458, 108, 26, 26, 128);
-    cut(); x.strokeStyle = g(34); x.lineWidth = 3; x.beginPath(); x.arc(458, 108, 19, 0, 6.2832); x.stroke(); groove([[458, 92], [458, 124]], 2.4, 34); groove([[446, 100], [470, 116]], 2.4, 34); groove([[470, 100], [452, 112]], 2.4, 34);
-    person(392, gy, 186, -1, 194, { hair: true, tunic: true, bare: true, hand: [330, gy - 158], hand2: [414, gy - 92] });
-    limb([[404, gy - 96], [422, gy - 40]], 4.5, 222);
-    wolf(92, gy - 78, 74, -1, 132); wolf(176, gy - 60, 86, -1, 164); wolf(268, gy - 52, 96, -1, 196, { look: true });
+    /* the doorway they have come out of */
+    poly([[28, gy], [28, 86], [96, 40], [164, 86], [164, gy]], 74); poly([[20, 90], [96, 34], [172, 90], [172, 78], [96, 24], [20, 78]], 92); cut(); x.fillStyle = g(30); x.fillRect(74, gy - 96, 40, 96);
+    person(168, gy, 96, 1, 170, { hand: [190, gy - 58] });
+    person(236, gy, 168, 1, 150, { hand: [300, gy - 104], bow: 0.5 });
+    /* the purse: a full bag, its neck tied, hanging from his fist */
+    blob(304, gy - 84, 15, 18, 206); poly([[297, gy - 100], [311, gy - 100], [308, gy - 108], [300, gy - 108]], 206); groove([[296, gy - 99], [312, gy - 99]], 2, 120); for (const k of [-5, 2]) groove([[304 + k, gy - 96], [304 + k * 1.6, gy - 72]], 1.4, 150);
+    person(398, gy, 190, -1, 194, { hair: true, tunic: true, bare: true, hand: [336, gy - 122], hand2: [420, gy - 90] });
+    /* his palm, upright against it */
+    blob(332, gy - 128, 6, 15, 226);
   });
   /* the name. Cut into the stone, and the cuts leafed with gold */
   { const capH = 92, top = 608 + (BAND[1] - capH) / 2, W = { A: 0.92, L: 0.66, D: 0.84, R: 0.84, E: 0.68 }, gap = 0.3, word = 'ALDRED';
