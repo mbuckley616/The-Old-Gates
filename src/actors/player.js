@@ -39,6 +39,8 @@ const SHY = { gap: 0.4, rate: 14 };
    other: it costs the roll's stamina, and with none to give there is no roll and no saving. The window is twice the
    150 ms the co-op rules ask for, and it is measured on the game's clock, not in frames. First guesses, all four */
 const FALL_FREE = 17, FALL_HURT = 6, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
+/* a blow's step stops short of a drop taller than `drop` metres, asked `ahead` metres before the body's middle (Session 3507) */
+export const BRINK = { drop: 1.5, ahead: 0.3 };
 /* Mantling (Session 3249; the plan's 2.7, "mantling onto ledges"). In the air and pressed toward a ledge, you take its
    edge and go up onto it. A ledge is ground, the land's or a floor's, that stands over what is under you by more than
    could be walked up (`step` a metre, the land's own limit) and by no more than `reach` over your feet, with room to
@@ -254,6 +256,15 @@ export class Player extends Actor {
   castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
+  /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
+     feet: the body's middle is what stands on a floor, so that is what is asked, BRINK.ahead in front of where it
+     would be. Water bears a body up 1.25 m under its top, as in `physics` */
+  brink(dt) {
+    const sp = Math.hypot(this.vel.x, this.vel.z); if (sp < 0.05) return false;
+    const z = Zones[this.zone], p = this.pos, k = dt + BRINK.ahead / sp, x = p.x + this.vel.x * k, zz = p.z + this.vel.z * k;
+    let g = z.groundAt(x, zz, p.y + 0.6); if (z.open || z.water) { const w = z.open ? waterAt(x, zz) : z.water(x, zz); if (g < w - 1.25) g = w - 1.25; }
+    return p.y - g > BRINK.drop;
+  }
   /* the blows made in the air (AIR, game/moves.js): whether one may be begun, and the one that is. Off a jump taken at a
      sprint and still carrying it, the leap's; else the fall's. One a jump: a second press in the air is not a second blow */
   aloft(afloat) { return !this.grounded && !afloat && !this.gliding && !!this.hand.fall && (this.vel.y > 1 || this.airT > AIR.after); }
@@ -448,6 +459,10 @@ export class Player extends Actor {
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
+        /* and a blow's own step never carries the feet off a height (BRINK; the critic, 23 and 24 Dec: a tap of attack and
+           then of heavy on the watchtower's top walked a player off it, eleven metres and 37 health). The step is cut
+           short at the edge and the blow is struck from there; a walk, a roll and a jump go over an edge as they did */
+        if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
         if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it

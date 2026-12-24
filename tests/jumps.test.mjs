@@ -62,6 +62,15 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
+     then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
+  const brink = await page.evaluate(() => {
+    const was = G.noDraw, go = (press) => { G.jump('tower-top'); G.noDraw = true; G.run(45, 1 / 30); const p = G.player, y0 = p.pos.y; let low = y0; press(); for (let i = 0; i < 200; i++) { G.run(1, 1 / 60); low = Math.min(low, p.pos.y); } return +(y0 - low).toFixed(1); };
+    const blows = go(() => { G.tap('attack'); G.run(25, 1 / 60); G.tap('heavy'); }), walk = go(() => { G.hold('forward', true); G.run(120, 1 / 60); G.hold('forward', false); });
+    G.noDraw = was; return { blows, walk };
+  });
+  t.check('a blow at the top of the watchtower does not step off it, and a walk still does', brink.blows < 0.5 && brink.walk > 5, JSON.stringify(brink));
+
   /* the level and its five attributes (Session 3457), on its jump-in: a rest takes the two levels earned and the leaf
      comes up by itself with four points, over a game that goes on; nothing is changed until Confirm, which places what
      was chosen and no more; a blow shuts it with the rest still owed; and an attribute is the smaller part of a blow
