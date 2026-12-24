@@ -206,7 +206,7 @@ export function buildQuarry(scene, P = QUARRY) {
     M.ink(0x6d5a43, SURF.wood, 0.1); for (let i = 0; i < 9; i++) M.at(sx - 1.4 + i * 0.35, y + 0.28, sz, yaw).box(0, 0, 0, 0.15, 0.04, 0.78, 0, 0.92);
     M.ink(R.pick(DRESSED), SURF.block, 0.08).at(sx, 0, sz, yaw + 0.04).box(0, y + 0.72, 0, 0.75, 0.4, 0.55, 0, 0.88);
     M.ink(ROPE, SURF.cloth, 0.06); for (const o of [-0.4, 0.4]) M.at(sx + o, y + 0.72, sz, yaw).box(0, 0, 0, 0.03, 0.43, 0.58, 0, 1);
-    solidBox(sx, sz, 1.6, 0.75, yaw, y - 1, y + 1.12); }
+    solidBox(sx, sz, 1.6, 0.78, yaw, y - 1, y + 0.32); solidBox(sx, sz, 0.75, 0.55, yaw + 0.04, y - 1, y + 1.12); }   /* the bed, and the block on it: the whole sledge stood as tall as its block (Session 3520) */
 
   /* ---- the spoil tip by the mouth: chippings tipped over the floor's edge in a slumped bank of low heaps, pale */
   { const S = P.spoil, [sx, sz] = W(S.u, S.v), y0 = H(sx, sz);
@@ -214,6 +214,8 @@ export function buildQuarry(scene, P = QUARRY) {
       const a = R.range(0, Math.PI * 2), d = i ? S.r * R.range(0.3, 0.8) : 0, x = sx + Math.cos(a) * d, z = sz + Math.sin(a) * d * 0.7, r = S.r * R.range(0.45, 0.7), h = S.h * R.range(0.45, 0.8) * (r / S.r), y = H(x, z) - 0.25;
       M.ink(R.pick(CHIP), SURF.block, 0.14).at(x, y, z, R.range(0, 6)).drum(0, 0, 0, r, r * 0.45, h * 0.75, 9, false, 0.9).drum(0, h * 0.75, 0, r * 0.45, r * 0.08, h * 0.25, 9, true, 0.95);
       Z.circle(x, z, r * 0.55, y - 1, y + h * 0.55);
+      /* and a heap is stood on as it is drawn, a cone: one walked into it to the waist (Session 3520) */
+      Z.floor(x, z, r, r, 0, (lx, lz) => { const q = Math.hypot(lx, lz) / r; return q > 1 ? y - 9 : q > 0.45 ? y + h * 0.75 * (1 - q) / 0.55 : y + h * (0.75 + 0.25 * Math.min(1, (0.45 - q) / 0.37)); }, true);
     }
     for (let i = 0; i < 14; i++) { const a = R.range(0, Math.PI * 2), d = S.r * R.range(0.9, 1.5), x = sx + Math.cos(a) * d, z = sz + Math.sin(a) * d, s = R.range(0.12, 0.3);
       M.ink(R.pick(CHIP), SURF.block, 0.1).at(x, H(x, z), z, a).box(0, s * 0.6, 0, s, s * 0.7, s * 0.8, 0, 0.85); } }
