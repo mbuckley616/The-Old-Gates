@@ -1011,6 +1011,24 @@ try {
   t.check('Greywatch is one band: a wall archer killed in one with every back turned rouses nobody; a sentry struck on the path has the horn blown and all ten in the fight within twelve seconds; twenty seconds on its chief and four blades are outside the ring and four archers are on the wall; and with the player 120 m gone the fort stands down',
     band.silent === 'false,0,0' && band.roused === 'true,1,10,10' && band.came === '5,4' && band.gone === 'false,0' && band.errs === 0, JSON.stringify(band));
 
+  /* the Outlaw Chief (Session 3511; actors/chief.js): his jump-in stands in the arch with him alone in the fort; hurt
+     to under six tenths he calls once, and two outlaws who were not there come to within eight metres of the player on
+     their own feet; and he leaves his horn, every time */
+  const chief = await page.evaluate(async () => {
+    const was = G.noDraw; G.noDraw = true; G.jump('greywatch-chief'); G.run(30, 1 / 60);
+    const p = G.player, own = () => G.foes.filter((f) => f.band === 'greywatch' && !f.dead), f = own().find((x) => x.type === 'chieftain'), out = {};
+    out.stands = [own().length, f && f.name, f && f.hpMax, !!(f && f.cape), f.dist(p) > 11 && f.dist(p) < 17].join();
+    let calls = 0, made = 0; G.on('called', (c, n) => { calls++; made += n; });
+    const safe = (secs) => { for (let i = 0; i < secs * 4; i++) { p.hp = p.hpMax; G.run(15, 1 / 60); } };
+    f.hp = f.hpMax * 0.55; f.aggro(false); safe(8); const men = own().filter((x) => x !== f);
+    out.called = [calls, made, men.length, men.every((x) => x.type === 'bandit' && x.ai === 'fight')].join();
+    safe(14); out.came = men.filter((x) => x.dist(p) < 8).length; safe(20); out.once = calls;
+    f.hp = 0; f.onDie(p, 0, 1); G.run(120, 1 / 60); out.left = G.S.w.drops.filter((d) => d.id === 'chief_horn').length;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
+    chief.stands === '1,Outlaw Chief,340,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
+
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
      under a closed roof, in a frame opened up for the shade and greener; a trunk stops a walker from four sides; and

@@ -78,7 +78,7 @@ const RUNS = [
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 
 /* bare head, a full beard, rust-red under black iron, a wolf's pelt: the biggest man in the fort */
-export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, bootTop: 0x3a2c20, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.22, shoulders: 1.16, limb: 1.04 };
+export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.22, shoulders: 1.16, limb: 1.04 };
 const PELT = { color: 0x77726a, trim: 0x4a4640, length: 0.95, width: 0.3 };
 /* the lit edge of the axe: along the bit, either face */
 const EDGE = [[0, -0.34, -1.25, 0, -0.34, -0.95, 0.06]];
