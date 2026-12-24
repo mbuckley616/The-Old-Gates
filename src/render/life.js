@@ -71,6 +71,7 @@ export function open(x, z) {
 const BIRD_VERT = /* glsl */`
 ${HEAD}
 uniform float uNightK;
+#define LARK_T 44.0
 attribute vec4 aFlock;   // centre x, centre z, height, radius
 attribute vec4 aSeed;    // phase, speed (m/s), size, kind (0 rook, 1 gull, 2 buzzard; 3 lark, 4 swallow, 5 raven: Session 3493)
 attribute float aWing;   // 0 on the body, how far out along a wing (signed, m at size 1)
@@ -93,10 +94,10 @@ void main(){
   float up = 1.0;
   if (kind == 3.0) {
     // a lark: up out of the grass in a tight spiral, singing; it hangs there, comes down slowly, and is in the grass a while
-    float u = fract(t / 64.0 + aSeed.x * 5.3), k = smoothstep(0.0, 0.34, u) * (1.0 - smoothstep(0.58, 0.74, u));
+    float u = fract(t / LARK_T + aSeed.x * 5.3), k = smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.62, 0.8, u));
     float la = t * 1.1 + ph, lr = 1.5 + 2.5 * k;
     p = vec3(aFlock.x + cos(ph * 3.0) * aFlock.w + cos(la) * lr, aFlock.z - aSeed.y + 0.15 + k * aSeed.y + sin(t * 2.3 + ph) * 0.4 * k, aFlock.y + sin(ph * 3.0) * aFlock.w + sin(la) * lr);
-    fwd = vec2(-sin(la), cos(la)); bank = 0.1; beat = sin(t * 34.0 + ph * 9.0); up = step(0.004, k);
+    fwd = vec2(-sin(la), cos(la)); bank = 0.1; beat = sin(t * 34.0 + ph * 9.0) * 1.5; up = step(0.004, k);
   } else if (kind == 4.0) {
     // a swallow: low and quick over the water on a figure of eight, a few beats and a glide
     float sa = t * aSeed.y / aFlock.w + ph;
@@ -127,7 +128,7 @@ ${HEAD}
 ${FOG}
 varying vec3 vW; varying float vK; varying float vShade;
 void main(){
-  vec3 alb = vK == 0.0 ? vec3(0.018, 0.017, 0.02) : vK == 1.0 ? vec3(0.46, 0.47, 0.47) : vK == 3.0 ? vec3(0.17, 0.125, 0.07) : vK == 4.0 ? vec3(0.014, 0.02, 0.045) : vK == 5.0 ? vec3(0.011, 0.011, 0.014) : vec3(0.11, 0.075, 0.045);
+  vec3 alb = vK == 0.0 ? vec3(0.018, 0.017, 0.02) : vK == 1.0 ? vec3(0.46, 0.47, 0.47) : vK == 3.0 ? vec3(0.34, 0.27, 0.17) : vK == 4.0 ? vec3(0.014, 0.02, 0.045) : vK == 5.0 ? vec3(0.011, 0.011, 0.014) : vec3(0.11, 0.075, 0.045);
   vec3 col = alb * (uSkyColor * 0.9 + uSunColor * 0.35) * vShade;
   gl_FragColor = vec4(applyFog(col, vW), 1.0);
 }`;
@@ -222,12 +223,14 @@ export class Life {
     const reach = []; for (let i = 0; i < pos.length; i += 3) reach.push(Math.abs(pos[i]) > 0.06 ? pos[i] : 0);
     const q = new THREE.InstancedBufferGeometry();
     q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('aWing', new THREE.Float32BufferAttribute(reach, 1));
-    const fl = [], sd = [], B = rng(T.seeds.birds), SIZE = [1.0, 1.15, 1.4, 0.7, 0.6, 1.55];
+    const fl = [], sd = [], B = rng(T.seeds.birds), SIZE = [1.0, 1.15, 1.4, 1.5, 0.6, 1.55];
     for (const f of T.flocks) for (let i = 0; i < f.n; i++) {
       /* a lark's height is its ground and how far it climbs; a swallow's and any other's is where it flies */
       const gy = T.ground ? Land.heightAt(f.x, f.z) : 0, top = f.kind === 3 ? B.range(0.75, 1.1) * f.y : f.kind === 4 ? B.range(8, 11) : 0;
       fl.push(f.x, f.z, gy + f.y + (f.kind === 3 ? top - f.y : f.kind === 4 ? 0 : B.range(-4, 4)), f.r);
       sd.push(B(), f.kind === 3 ? top : f.kind === 4 ? top + 4 : f.kind === 2 ? B.range(6, 8) : f.kind === 5 ? B.range(6, 8) : B.range(8, 11), SIZE[f.kind] * (f.size || 1) * B.range(0.9, 1.1), f.kind);
+      /* where each lark goes up, for the one who sings to be the one you can see (render/wildlife.js, `larkUp`) */
+      if (f.kind === 3) { const n = fl.length, m = sd.length; (this.larks || (this.larks = [])).push({ x: fl[n - 4], z: fl[n - 3], y: fl[n - 2], r: f.r, s: sd[m - 4], top }); }
     }
     q.setAttribute('aFlock', new THREE.InstancedBufferAttribute(new Float32Array(fl), 4));
     q.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(sd), 4));
