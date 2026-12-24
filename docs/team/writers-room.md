@@ -121,7 +121,23 @@ This is the "clear plan" part. Each step is one to three sessions and ends in so
    quests, the pictures it draws on.
 5. **Lines.** Once a sheet is approved, the dialogue for it is drafted.
 
-**The next session's question, asked by him (22 Dec 2026; his words are in `docs/decisions.md`).** *The first time
+**The next session's question, from his answer of 23 Dec 2026** (his words are at the top of *Answered* in
+`docs/decisions.md`; it comes before the Varek question below, which the room has answered in two drafts). *The gate
+at the head of the vale is now the Wind gate: what does that move?* One card, as ever. For the board:
+- **His words:** "am I right in thinking that the main gate in the starting area should be the Gaoth gate, for Wind?
+  All of the powers we've built so far really align with speed / swiftness / flying." And, asked whether to treat it
+  so: "Yes, treat the main gate (the one currently in the starting area with the guards in front of it) as the wind
+  gate from here on!"
+- **Fixed:** this gate is Gaoth's; its inside is being built as one vast hall of stairs and high bridges to the wind
+  panel of OG-119 (Session 3446); it is barred until leave is got at Ironhaven, once that road exists (his notes of
+  the same day); the three powers are the sprint, the great jump and the glide, in that order.
+- **What an option must answer:** where the gate of light and its dead (the skeletons, the Warden) now stand, since
+  he made this gate light's on 7 Dec; what guards a gate of wind in their place (the canon's 9a names wisps, the
+  gargoyle and something winged); and whether the great jump and the glide are still the stone word's and both
+  words' (8 Dec), or wind's alone now.
+- **Not the room's to change:** the canon's text; it proposes, and he edits his own page.
+
+**The session before it, asked by him (22 Dec 2026; his words are in `docs/decisions.md`).** *The first time
 Varek speaks with you face to face: what does he say, and what may you answer?* It is the room's first conversation
 written as a tree (the prompt's sentence of 22 Dec): each option is the whole conversation, put on the control room's
 *Dialog* tab as a draft for him to walk and reword. For the board:
