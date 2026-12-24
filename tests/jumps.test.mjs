@@ -573,7 +573,7 @@ try {
     const through = (pick = () => 0) => { for (let i = 0; i < 400 && Talk.view; i++) { if (Talk.view.until > G.t) G.run(15, 1 / 30); else { Talk.pick(pick()); G.run(10, 1 / 30); } } G.run(330, 1 / 30); };
     await sit('varek-a');
     out.open = [Fe.state.at, Talk.view && Talk.view.name, Talk.view && Talk.view.options.length, v().at, p.pose !== null, G.control].join();
-    /* the cloak hangs from the seated shoulders, not from where a standing body's were (Session 3461) */
+    /* the cloak hangs from the seated shoulders, not from where a standing body's were (Session 3465) */
     { const c = new THREE.Vector3(); p.rig.bones.chest.getWorldPosition(c); let top = -1e9; for (let i = 1; i < p.cape.p.length; i += 3) top = Math.max(top, p.cape.p[i]); out.cloak = top - c.y < 0.3 && top - c.y > 0.05; }
     Talk.pick(0); G.run(20, 1 / 30); G.hud.update(0.03); out.down = [Fe.state.at, v().at, v().rig.root.visible, v().st.y > Fe.stage.top + 3, G.hud.talk.classList.contains('held'), /steps off the edge/.test(Talk.view.tell), Talk.view.until > G.t, G.music].join();
     G.run(520, 1 / 30); out.sat = [Fe.state.at, v().at, Math.hypot(v().st.x - p.pos.x, v().st.z - p.pos.z).toFixed(1), Talk.view.name, G.hud.talk.classList.contains('on'), /^Good morning, Wanderer\./.test(Talk.view.text), Fe.state.hush > 0.95, G.post.hush.k > 0.95].join();
