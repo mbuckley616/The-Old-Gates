@@ -546,11 +546,18 @@ export const JUMPS = {
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); } },
   /* the flask's page and its first four effects (game/brew.js, ui/potions.js; Session 3458): at the wayshrine, one drink
      left of three, what all four effects need, stamina and magic low, a sword in the hand and a staff in the pack */
-  potions: { name: 'Modify potions', what: 'By the wayshrine on the crypt hill, hurt and out of breath, with one drink left of three. I opens the pack: the flask is its first row, and at a rest point it has a button, Modify potions. Pick what every drink does besides heal: stamina back at once, stamina back faster for a while, magic back at once, or magic back faster for a while. Then rest at the shrine (E): the flask is filled that way and the ingredients are used. Drink (R) and watch the bars. You carry enough for several refills of each, a sword in the hand and a staff in the pack.', hour: 9.5,
-    say: 'I opens the pack: the flask’s row, then Modify potions. Choose one, rest at the shrine (E), and drink (R).',
+  potions: { name: 'Modify potions', what: 'By the wayshrine on the crypt hill, hurt and out of breath, with one drink left of three. I opens the pack: the flask is its first row, and at a rest point it has a button, Modify potions. Pick what every drink does besides heal: stamina back at once, stamina back faster for a while, magic back at once, or magic back faster for a while. The drinks you carry change at once and the ingredients are used. Drink (R) and watch the bars. Your Alchemy is low, so the flask takes one effect. You carry enough for several refills of each, a sword in the hand and a staff in the pack.', hour: 9.5,
+    say: 'I opens the pack: the flask’s row, then Modify potions. Choose one, and drink (R).',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
     setup() { blooded(); give('old_staff', 1, true); give('tonic', 4, true); give('moonwort', 8, true); give('bluecap', 6, true); },
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
+  /* the flask of several effects (Session 3461): the same place with Alchemy at 55, so the flask takes two */
+  alchemy: { name: 'A flask of two effects', what: 'By the wayshrine on the crypt hill with Alchemy at 55, hurt, out of breath and out of magic, with all three drinks. I opens the pack: the flask’s row, then Modify potions. The flask takes two effects: pick two, and the drinks you carry change at once. Drink (R): both happen with the one drink. A third effect is refused until Alchemy 75. You carry ingredients for several of each.', hour: 9.5,
+    say: 'I opens the pack: the flask’s row, then Modify potions. Pick two effects, and drink (R).',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z),
+    /* a jump-in's own rows: the skill is set as a save made at that level would hold it */
+    setup() { blooded(); give('old_staff', 1, true); give('tonic', 6, true); give('moonwort', 10, true); give('bluecap', 8, true); S.c.skills.alchemy = [55, 0]; },
+    open() { const p = G.player; p.hp = Math.round(p.hpMax * 0.45); p.stam = 10; p.stamT = G.t + 6; p.mp = 4; } },
   dusk: { name: 'The square at dusk', what: 'Ashenmoor by the well as the light goes.', hour: 18.2,
     at: facing(SITES.well.x + 9, SITES.well.z + 12, SITES.board.x, SITES.board.z), setup() { blooded(); } },
   night: { name: 'The square at night', what: 'Ashenmoor by the well, long after dark.', hour: 23.2,
