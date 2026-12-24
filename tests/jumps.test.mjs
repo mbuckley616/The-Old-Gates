@@ -115,7 +115,7 @@ try {
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('healing: the flask heads the pack with its drinks and what one gives; a draught pours a drink back and heals nothing, not into a full flask and not with an enemy near; three are carried, a fourth lies and a shop sells none; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
-    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores56 health|Its drinks arePlain|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
+    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Its drinks arePlain|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
     && heal.poured === 'true 1 true' && heal.full === 'The flask is full. 1' && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true'
     && heal.fourth === '3 true 1' && heal.shop === 'You can carry only three Healing Draughts. | 3 | 0' && heal.part === '3 1,1' && heal.near === 'Not with enemies near. | false | 1 | 3' && heal.errs === 0, JSON.stringify(heal));
 
@@ -148,7 +148,7 @@ try {
     G.jump('alchemy'); G.noDraw = true; G.run(30, 1 / 30); p = G.player; c = G.S.c;
     o.two = [Br.slots(), Br.toggle('stam_now'), Br.toggle('mp_fast'), c.brewed, bag(), Br.toggle('mp_now'), Br.tintOf()].join(' ');
     p.stam = 5; p.stamT = G.t + 9; p.mp = 2; p.mpT = G.t; p.hp = 20; const h0 = p.hp; G.tap('flask'); G.run(90, 1 / 60);
-    o.drank = [Math.round(p.stam), Object.keys(p.boosts || {}).join(), p.hp - h0 > p.hpMax * 0.5 + 2 /* more than a plain drink's half */, Br.healK() > 1.1, G.hud.flasks.className].join(' ');
+    o.drank = [Math.round(p.stam), Object.keys(p.boosts || {}).join(), p.hp - h0 > p.hpMax * 0.5 + 2 /* more than a plain drink's half */, Br.healK() > 1.09, G.hud.flasks.className].join(' ');
     await rest(); o.rest2 = [c.brewed, bag()].join(' ');
     o.menu = G.restOptions.filter((q) => q.id === 'potions').map((q) => q.label).join(); o.errs = G.errs.length; G.noDraw = was; return o;
   });

@@ -20,9 +20,9 @@
 //
 // Alchemy is a skill of the book (`SKILLS.alchemy`, game/state.js), raised by use as every skill is: by each effect
 // brewed (`LEARN.brew`) and by each changed drink taken (`LEARN.drink`). It opens the slots, and it is what makes a
-// drink heal more: `healK`, a fifth more at 100. Every number here is a first guess, and every name a plain draft.
+// drink heal more: `healK`, nothing at a new character's 10 and a fifth more at 100. Every number here is a first guess, and every name a plain draft.
 import { G, say } from './ctx.js';
-import { S, ITEMS, count, take, gain, skill } from './state.js';
+import { S, ITEMS, START, count, take, gain, skill } from './state.js';
 
 /* The table. `needs`: what brewing it once uses, [id, how many]. `now`: given at once by a drink, [what, how much].
    `faster`: what comes back faster after a drink, [what, how many times as fast, for how many seconds]: a second drink
@@ -43,7 +43,8 @@ export const HEAL = 0.2;
 const lvl = () => (S.c.skills && S.c.skills.alchemy ? skill('alchemy') : 0);
 export const slots = (lv = lvl()) => SLOTS.reduce((n, [at, k]) => (lv >= at ? k : n), 1);
 export const nextSlot = (lv = lvl()) => SLOTS.find(([at]) => at > lv) || null;
-export const healK = (lv = lvl()) => 1 + HEAL * Math.min(Math.max(lv, 0), 100) / 100;
+/* nothing at a minor's beginning (so a new character's drink is what it was), a fifth more at 100 */
+export const healK = (lv = lvl()) => 1 + HEAL * Math.min(Math.max((lv - START.minor) / (100 - START.minor), 0), 1);
 const list = (a) => (Array.isArray(a) ? ORDER.filter((id) => a.includes(id)) : []);
 export const chosen = () => list(S.c.brew);
 export const held = () => list(S.c.brewed);

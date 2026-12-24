@@ -4,7 +4,7 @@
 // when it takes another; under them what a drink now does, whole, in numbers. Up and down move, Enter (A on a pad) or
 // a click puts the effect on the drinks you carry or takes it off, there and then; Esc (B) puts the page down.
 import { G, say } from '../game/ctx.js';
-import { ITEMS, count, skill, S } from '../game/state.js';
+import { ITEMS, START, count, skill, S } from '../game/state.js';
 import { BREWS, ORDER, lacks, toggle, held, slots, nextSlot, healK, HEAL, drinkLine } from '../game/brew.js';
 
 export function potionsLeaf(h) {
@@ -28,7 +28,7 @@ export function potionsLeaf(h) {
       r.addEventListener('click', () => pick(i));
     });
     holds.textContent = 'A drink now: ' + drinkLine(has, p) + '.' + (p ? ' ' + p.flasks + ' of ' + p.flaskMax + ' drinks.' : '');
-    foot.textContent = 'A change is made to the drinks you carry at once. Every rest fills the flask this way, and uses the same again. Alchemy ' + lv + ': a drink heals ' + Math.round((healK() - 1) * 100) + '% more (' + Math.round(HEAL * 100) + '% at 100).';
+    foot.textContent = 'A change is made to the drinks you carry at once. Every rest fills the flask this way, and uses the same again. Alchemy ' + lv + ': a drink heals ' + Math.round((healK() - 1) * 100) + '% more (nothing at ' + START.minor + ', ' + Math.round(HEAL * 100) + '% at 100).';
   }
   return {
     el, draw,
