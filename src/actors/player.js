@@ -336,7 +336,7 @@ export class Player extends Actor {
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
        the air, or sooner, it trickles as it always did (BREATH) */
     if (this.gliding || this.swift > 0 || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
+    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.well || 1) /* by the Standing Stones' middle stone (world/circle.js; Session 3483) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;

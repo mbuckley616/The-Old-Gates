@@ -897,6 +897,26 @@ try {
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
   t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
     horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
+  /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
+     ahead and no magicka; by the middle stone magicka comes back `WELL.k` times as fast as it does forty metres off;
+     a stone stops one who walks at it and its head is stood on; the ring's own chest stands inside it, more than five
+     metres from every great tree; and by night the cold light is lit and the wood's sound is held under inside the ring
+     and given back outside it */
+  const ring = await page.evaluate(async () => {
+    const { CIRCLE: C, WELL, Circle, stones, chestAt } = await import('/src/world/circle.js'), { greatsNear } = await import('/src/world/trunks.js'), was = G.noDraw, Z = G.Zones.deepwood; G.noDraw = true;
+    G.jump('standing-stones'); G.run(3, 1 / 30); const p = G.player, d0 = Math.hypot(p.pos.x - C.x, p.pos.z - C.z), out = { zone: G.zone, level: !p.steep, edge: d0 > C.R && d0 < C.R + 8, spent: p.mp < 3 };
+    const fill = (x, z) => { G.go(x, z); p.mp = 0; G.run(60, 1 / 30); return p.mp; };
+    out.gift = +(fill(C.x + 1.6, C.z + 1.2) / fill(C.x + 40, C.z - 4)).toFixed(2); out.k = WELL.k;
+    const s = stones()[0], top = Z.groundAt(s.x, s.z, 1e9) - G.Land.heightAt(s.x, s.z); out.head = top > s.h - 0.6 && top < s.h + 0.3;
+    G.go(s.x - Math.sin(s.a) * 5, s.z - Math.cos(s.a) * 5, s.a + Math.PI); G.cam.yaw = s.a + Math.PI; G.hold('forward', true); G.run(150, 1 / 60); G.hold('forward', false); out.stopped = Math.hypot(p.pos.x - C.x, p.pos.z - C.z) < C.R + 0.2;
+    const ch = chestAt(), c = G.chests.find((q) => q.def.id === 'dw-stones'), g = greatsNear(ch.x, ch.z, 30)[0]; out.chest = !!c && c.zone === 'deepwood' && Math.hypot(ch.x - C.x, ch.z - C.z) < C.R; out.clear = !g || Math.hypot(g.x - ch.x, g.z - ch.z) - g.r > 5;
+    out.open = greatsNear(C.x, C.z, C.R).length;
+    G.jump('standing-stones-night'); G.run(3, 1 / 30); G.go(C.x + 6, C.z + 5); G.run(30, 1 / 30); out.cold = Circle.state.cold > 0.5; out.quiet = Circle.state.duck > 0.5;
+    G.go(C.x + 70, C.z + 20); G.run(10, 1 / 30); out.given = Circle.state.duck === 0;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Standing Stones: the jump-in stands level at the ring’s edge with no magicka; by the middle stone it comes back twice as fast; a stone stops a walker and its head is stood on; the chest is inside the ring and clear of every great tree, and none stands in the ring; by night the cold light is lit and the wood is quiet inside the ring and heard again outside it',
+    ring.zone === 'deepwood' && ring.level && ring.edge && ring.spent && Math.abs(ring.gift - ring.k) < 0.15 && ring.head && ring.stopped && ring.chest && ring.clear && ring.open === 0 && ring.cold && ring.quiet && ring.given && ring.errs === 0, JSON.stringify(ring));
 
   /* the hunters' lookout (Session 3403; world/lookout.js): its jump-in stands on level ground 25 m from the ladder; the
      archer who keeps it stands on the first stage, not on the grass; the hide's chest is eighteen metres up and a fine
