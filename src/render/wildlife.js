@@ -541,7 +541,7 @@ export class Wilds {
       for (const c of P) {
         if (c === b) continue; const dx = c.x - p.pos.x, dz = c.z - p.pos.z, d = Math.hypot(dx, dz), len = Math.hypot(c.x - b.x, c.z - b.z); if (d < 10 || d > 55 || len < 16 || len > 80) continue;
         const sd = dx * fz - dz * fx, ahead = ((b.x + c.x) / 2 - p.pos.x) * fx + ((b.z + c.z) / 2 - p.pos.z) * fz;
-        const sc = (sd * side < 0 ? 40 : 0) + (ahead > 4 && ahead < 26 ? 30 : 0) + (seen(c, -0.15) ? 35 : 0) + (d < 26 ? 15 : 0) - Math.abs(len - 40) * 0.4 + Math.random() * 6;   /* across you, and to a bough you are looking at: the eye follows it there and has it found */ if (sc <= score) continue;
+        const sc = (sd * side < 0 ? 40 : 0) + (ahead > 4 && ahead < 26 ? 30 : 0) + (seen(c, -0.15) ? 35 : 0) + (d < 20 ? 30 : d < 28 ? 12 : 0) - Math.abs(len - 40) * 0.4 + Math.random() * 6;   /* across you, and to a bough you are looking at: the eye follows it there and has it found */ if (sc <= score) continue;
         let clear = true; for (let s = 0.08; s < 0.93 && clear; s += 0.05) if (G.flora.greatNear(lerp(b.x, c.x, s), lerp(b.z, c.z, s), 0.8)) clear = false;
         if (clear) { to = c; score = sc; }
       }

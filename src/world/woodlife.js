@@ -18,7 +18,7 @@ import { G } from '../game/ctx.js';
 /* where the two jump-ins stand, and what each looks at: the south bank of An Dearg above the broad water, in the open
    wood, 135 m from any enemy's round; and under great trees in the north-east, 175 m from one and 400 m from the
    nearest ground the stalker hunts */
-export const WOOD_AT = { day: { x: -422, z: -157, to: [-458, -166] }, dusk: { x: 370, z: -920, to: [352, -896] }, heron: { x: -439.4, z: -169.3, to: [-449.3, -176.1] } };
+export const WOOD_AT = { day: { x: -422, z: -157, to: [-458, -166] }, dusk: { x: 370, z: -920, to: [352, -896] }, heron: { x: -439.4, z: -169.3, to: [-451.5, -172.6] } };
 
 /* the brook's line, coarsely, for ground a hare keeps off */
 const brookFar = (x, z) => { let d = 1e9; for (const q of DEEPWOOD.brook) { const e = Math.abs(q.x - x) + Math.abs(q.z - z); if (e < d) d = e; } return d; };
