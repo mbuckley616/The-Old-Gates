@@ -787,9 +787,10 @@ try {
   t.check('a foe that cannot come at its mark gives the fight up: the keeper, wedged, goes home whole; a shot from that place does not draw it back; it comes again when its mark steps out',
     balk.off && balk.secs >= 8 && balk.secs <= 16 && balk.bar && balk.gap >= 12 && balk.shot === 'return true' && balk.home && balk.again === 'fight' && balk.unhurt, JSON.stringify(balk));
 
-  // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3468): one that lands on the body
-  // puts a player on the ground, nothing lands on them there, and they are up again in a second or so; one taken
-  // on a guard or rolled through does not
+  // the keeper's blows knock you down (his A on DECISION #2903, 23 Dec 2026; Session 3468), and by his note of 24 Dec
+  // that is a throw (Session 3471): one that lands on the body launches a player back, limp; nothing lands on them in
+  // the air or on the ground, the landing costs nothing, and they are up again in a second or two; one taken on a
+  // guard or rolled through does not
   const fell = await page.evaluate(async () => {
     const { strike } = await import('./src/game/combat.js'), { MOVES } = await import('./src/game/moves.js');
     const p = G.player, f = G.foes.find((x) => x.id === 'warden'), out = {}, at = [p.pos.x, p.pos.z], hp = p.hp; const drew = G.noDraw; G.noDraw = true;
@@ -797,9 +798,10 @@ try {
     G.go(f.pos.x, f.pos.z + 3, 0); G.run(20, 1 / 60); p.hp = p.hpMax; p.stam = p.stamMax;
     const blow = () => strike(f, p, MOVES.w_slam, { n: ++f.swingN, charge: 1 }, p.pos.clone());
     out.moves = ['w_sweep', 'w_back', 'w_slam', 'w_charge'].every((k) => MOVES[k].fell) && f.moves.every((m) => m.fell);
+    const gap = () => Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z), gap0 = gap();
     out.hit = blow(); out.down = p.mode + ' ' + (p.down && p.down.phase); const left = p.hp;
-    G.run(20, 1 / 60); out.second = blow(); out.spared = p.hp === left;
-    let n = 20; while (p.down && n++ < 300) G.run(1, 1 / 60); out.secs = +(n / 60).toFixed(2); out.up = p.mode;
+    G.run(14, 1 / 60); out.air = !p.grounded && p.pos.y > G.Zones.gate.groundAt(p.pos.x, p.pos.z, p.pos.y + 1) + 0.2; out.second = blow(); out.spared = p.hp === left;
+    let n = 14, lay = false; while (p.down && n++ < 300) { G.run(1, 1 / 60); if (p.down && p.down.phase === 'lying') lay = true; } out.secs = +(n / 60).toFixed(2); out.up = p.mode; out.lay = lay; out.thrown = +(gap() - gap0).toFixed(1); out.free = p.hp === left;
     G.run(60, 1 / 60); p.stam = p.stamMax; p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); p.fx = -Math.sin(p.yaw); p.fz = -Math.cos(p.yaw);
     p.block = true; p.parryT = -9; out.guarded = blow() + ' ' + !p.down; p.block = false;
     G.run(60, 1 / 60); p.iframe = true; out.rolled = blow() + ' ' + !p.down; p.iframe = false;
@@ -808,8 +810,8 @@ try {
     { const A = await import('./src/actors/actor.js'), J = await import('./src/game/jumps.js'), q = J.JUMPS['leap-roof'].at; out.vault = Math.round(A.ceilAt(G.Zones.gate, q[0], q[1], 2, 400)); }
     p.hp = hp; f.sight = fs; f.reset(); rest.forEach((x, i) => { x.sight = saw[i]; }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; out.errs = G.errs.length; return out;
   });
-  t.check('the keeper’s blows knock you down: one that lands puts you on the ground, nothing lands on you there, you are up in a second or so; a guard or a roll keeps you standing',
-    fell.moves && fell.hit === 'hit' && fell.down === 'down lying' && fell.second === 'dodge' && fell.spared && fell.secs >= 0.9 && fell.secs <= 1.5 && fell.up === 'move' && fell.guarded === 'block true' && fell.rolled === 'dodge true', JSON.stringify(fell));
+  t.check('the keeper’s blows knock you down: one that lands throws you back, limp, nothing lands on you in the air or lying, the landing is free, you are up in a second or two; a guard or a roll keeps you standing',
+    fell.moves && fell.hit === 'hit' && fell.down === 'down thrown' && fell.air && fell.second === 'dodge' && fell.spared && fell.lay && fell.thrown >= 2 && fell.thrown <= 9 && fell.free && fell.secs >= 1.2 && fell.secs <= 2.4 && fell.up === 'move' && fell.guarded === 'block true' && fell.rolled === 'dodge true', JSON.stringify(fell));
   t.check('the great jump’s roof: its jump-in stands under a vault a full jump meets fast enough to kill', fell.vault > 20 && fell.vault < 45, String(fell.vault));
 
   // the dead hurry at one who has drawn on them from far off (1.8; the fifth of the five he passed on 15 Dec 2026): at a
