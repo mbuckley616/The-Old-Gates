@@ -43,6 +43,7 @@ import { spawnFoes, targetOf } from './actors/foes.js';
 import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
 import { BarrowNight } from './world/barrow.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
+import { Patrol } from './world/patrol.js';   /* the Crown's patrol on each region's road (Session 3516), on a line of its own */
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
@@ -209,6 +210,7 @@ async function boot() {
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
     if (G.zone === 'deepwood') Garrison.update(run ? dt : 0, G.sky.hour, p);
+    Patrol.update(run ? dt : 0, G.sky.hour, p);   /* the two who walk the loaded region's road, by the day and the hour (world/patrol.js) */
     if (run) Crown.update(dt);   /* the watch of each post, and its soldiers into a fight and out of it (actors/crown.js) */   /* Thorngate's four at their posts, by the hour (world/thorngate.js) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */
