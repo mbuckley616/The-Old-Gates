@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The valley's water, the ring fort, the whale and the sinkhole (places, 2026-12-25; the control room)
+Four cards of the places builder's (Sessions 3531, 3551, 3557, 3559; jumps `skerry`, `rath`, `whale`, `sinkhole`):
+is the first valley's water toned down enough; is the ring fort and its tunnel worth finding; does the whale's
+skeleton read and is its spine fun to walk; does the sinkhole look natural and is the climb out fun.
+**Michael:** *Looks right* on all four, by taps, no notes (25 Dec 2026, 16:53 to 17:01 UTC). Taken as: each stays as
+built. Recorded by Session 3581.
+
 ### The giant spider dies in two hits (critic, 2026-12-24; the control room)
 The critic's card of 24 Dec, "The giant spider dies in two hits" (jump `spider`): its health is 26, under a wolf's 30,
 and a player who only swings kills it in about 7 seconds. Is that what you want from a spider the size of a horse?
