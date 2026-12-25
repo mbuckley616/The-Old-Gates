@@ -1049,10 +1049,10 @@ try {
      faster than a walking body, and you are not moved; the interact button gets one line and a farewell, and they hold
      while it is open and walk on after; in the Deepwood's you stand on the bridge's deck with them */
   const patrol = await page.evaluate(async () => {
-    const { ROUNDS, Patrol, MEET } = await import('/src/world/patrol.js'), { Talk, PATROL_SAYS } = await import('/src/game/quests.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    const { ROUNDS, Patrol, MEET } = await import('/src/world/patrol.js'), { Talk, PATROL_WHEN } = await import('/src/game/quests.js'), was = G.noDraw, p = G.player; G.noDraw = true;
     G.jump('patrol'); G.run(10, 1 / 30);
     const far = (pair) => Math.min(...pair.map((w) => Math.hypot(w.x - p.pos.x, w.z - p.pos.z)));
-    let pair = Patrol.pairs.vale; const out = { over: ROUNDS.vale.over + ROUNDS.deepwood.over, zone: G.zone, seen: pair.map((w) => w.rig.root.visible).join(), off: Math.round(far(pair)), lines: PATROL_SAYS.length }, at = [p.pos.x, p.pos.z];
+    let pair = Patrol.pairs.vale; const out = { over: ROUNDS.vale.over + ROUNDS.deepwood.over, zone: G.zone, seen: pair.map((w) => w.rig.root.visible).join(), off: Math.round(far(pair)), lines: Object.keys(PATROL_WHEN).length + 1 }, at = [p.pos.x, p.pos.z];
     let n = 0, fast = 0, turn = 0, last = null; const dt = 1 / 30;
     for (; n < 30 * 30 && !pair.some((w) => w.stay > 0); n++) { G.run(1, dt); const now = pair.map((w) => [w.x, w.z, w.yaw]); if (last) now.forEach((a, i) => { fast = Math.max(fast, Math.hypot(a[0] - last[i][0], a[1] - last[i][1]) / dt); turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(a[2] - last[i][2]), Math.cos(a[2] - last[i][2]))) / dt); }); last = now; }
     G.run(40, dt); out.secs = Math.round(n / 30); out.near = +far(pair).toFixed(1); out.moved = +Math.hypot(p.pos.x - at[0], p.pos.z - at[1]).toFixed(1); out.fast = +fast.toFixed(1); out.turn = +turn.toFixed(1); out.lim = [MEET.jog, MEET.turn].join();

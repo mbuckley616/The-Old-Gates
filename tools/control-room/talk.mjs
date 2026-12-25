@@ -59,6 +59,8 @@ const body = (fn) => { const b = fn.slice(fn.indexOf('=>') + 2).trim(); return b
 const unknown = new Set();
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const FLAGS = { torn: 'after you broke the ring', sealed: 'after you locked the ring', corwin_lied: 'after you lied to Corwin about his box', corwin_trust: 'after you gave Corwin his box back', finn_tip: 'after Finn told you about the box', flask4: 'after Mira bettered your flask' };
+/* when a soldier of the Crown's patrol says each of his lines (PATROL_WHEN in src/game/quests.js; Session 3532) */
+const PATROL = { fought: 'just after a fight they helped you in', rain: 'in rain', bridge: 'on a bridge', night: 'at night', outlaws: 'on the forest road below Greywatch', gate: 'by the camp at the gate', town: 'near a town', bed: 'after two in the afternoon', wood: 'in the Deepwood' };
 const REMEMBER = { corwin_lied: 'Corwin remembers that you lied to him', corwin_trust: 'Corwin remembers it kindly', finn_tip: 'You now know of the box behind the waterfall', flask4: 'Your flask holds one more drink' };
 function words(K) {
   const job = (q) => '“' + ((K.quests[q] || {}).name || q) + '”', obj = (q, n) => ((K.quests[q] || {}).stages || {})[n] || '', item = (id) => K.items[id] || id;
@@ -79,13 +81,14 @@ function words(K) {
     if ((m = /^S\.c\.gold >= (\d+)$/.exec(a))) return `with ${m[1]} coins or more`;
     if ((m = /^S\.w\.sigil === '(seal|tear)'$/.exec(a))) return m[1] === 'seal' ? 'after you locked the ring' : 'after you broke the ring';
     if ((m = /^S\.c\.quests\.(\w+)\.n$/.exec(a))) return 'once you have made a start on it';
+    if ((m = /^patrol\('(\w+)'\)$/.exec(a)) && PATROL[m[1]]) return PATROL[m[1]];   /* a patrol soldier's line (PATROL_WHEN, src/game/quests.js; Session 3532) */
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.split('&&').map((a) => atom(a.trim())).join(', and ');
   // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
   // part that comes and goes shown in square brackets with its reason
-  const hole = (code) => (/S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
+  const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
   const inline = (t) => (t.s !== undefined ? t.s : t.code !== undefined ? hole(t.code) : t.cat ? t.cat.map(inline).join('') : (() => { const a = inline(t.a), b = inline(t.b); return (a ? `[${cap(when(t.if))}: ${a.trim()}] ` : '') + (b ? `[Otherwise: ${b.trim()}] ` : ''); })());
   const versions = (t, conds = []) => (t.if !== undefined && !t.cat ? [...versions(t.a, [...conds, when(t.if)]), ...versions(t.b, [...conds, null])] : [{ when: conds.filter(Boolean).join(', and '), text: inline(t), last: conds.length > 0 && conds[conds.length - 1] === null }]);
   const label = (x) => (x.last ? (x.when ? x.when + ', otherwise' : 'any other time') : x.when);

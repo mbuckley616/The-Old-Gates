@@ -18,7 +18,7 @@
 // (actors/crown.js): the pair is a post that moves, whose watch sees `sight` metres, so what attacks them on the road
 // is fought, and one who walks with them has two swords beside them. One who falls is back the next morning, where
 // the hour has the patrol. How they meet a player, stop for one and are talked to is `MEET` and `Walker`, below
-// (Session 3532); their lines are `PATROL_SAYS` (game/quests.js). No name, and no mark on the map.
+// (Session 3532); their lines are `PATROL_WHEN` (game/quests.js). No name, and no mark on the map.
 import { G } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
