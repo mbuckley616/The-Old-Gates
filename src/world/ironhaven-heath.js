@@ -16,6 +16,7 @@
    Every number is a first guess and every name a draft */
 import { G } from '../game/ctx.js';
 import { give, equip } from '../game/state.js';
+import { fillChest } from '../game/loot.js';
 import { heightAt } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { nearFar } from './ironhaven-outside-kit.js';
@@ -78,7 +79,10 @@ export const Vigil = {
 /* what a piece of the city hands back is kept under the piece's own name, and only a region's own `chests` and the like
    are taken (world/regions.js, `raise`; game/play.js, on 'built'): this piece's are put with the region's before anyone
    listening is told */
-G.on('built', (id, out) => { const h = id === 'ironhaven' && out.heath; if (!h || h.told) return; h.told = true; out.chests = [...(out.chests || []), ...h.chests]; });
+/* what is found on foot, or behind one fight, is of the tier below the region's (`tier` in its row): only the three places a
+   power reaches hold steel and the Crown's own. By the rule of game/loot.js either way */
+const filled = (c) => (c.tier ? { ...c, ...fillChest(c, !!c.lock) } : c);
+G.on('built', (id, out) => { const h = id === 'ironhaven' && out.heath; if (!h || h.told) return; h.told = true; out.chests = [...(out.chests || []), ...h.chests.map(filled)]; });
 
 export const HEATH = {
   id: 'heath', order: 17,

@@ -53,20 +53,21 @@ export function buildDrift(zone, out) {
   for (const [u, w, r, hh] of [[2.9, 8.4, 0.8, 1.1], [2.2, 8.0, 0.5, 0.5], [3.2, 9.6, 0.55, 0.55]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { ink: DARK }); }
   /* outside: the heap of red rock the level goes into, lump on lump round what is hollow, the great slab over all of it */
   /* (each beside the hollow stands as high as the roof beside it and a bit; the last column is how much) */
-  const lumps = [[-3.65, 0.9, 1.65, 1.0], [3.65, 0.7, 1.65, 0.6], [-4.15, 3.2, 2.05, 1.2], [4.1, 3.0, 2.0, 0.9], [-4.3, 5.2, 2.1, 1.9], [4.3, 5.0, 2.1, 1.4], [6.0, 6.0, 1.7, 1.0], [-6.1, 6.2, 1.7, 0.5], [-6.8, 8.2, 2.2, 0.7], [6.8, 8.3, 2.2, 1.0], [-6.95, 10.9, 2.3, 1.5], [6.95, 11.4, 2.3, 1.0], [-6.9, 14.0, 2.3, 0.6], [6.9, 14.4, 2.3, 0.9], [-3.4, 17.7, 2.45, 0.9], [0.6, 17.8, 2.5, 1.8], [4.3, 17.5, 2.3, 0.5], [-6.0, 16.4, 1.6, 0.3], [6.2, 16.6, 1.6, 0.2]];
+  const lumps = [[-3.65, 0.9, 1.65, 1.0], [3.65, 0.7, 1.65, 0.6], [-4.15, 3.2, 2.05, 1.2], [4.1, 3.0, 2.0, 0.9], [-4.3, 5.2, 2.1, 1.9], [4.3, 5.0, 2.1, 1.4], [6.0, 6.0, 1.7, 1.0], [-6.1, 6.2, 1.7, 1.1], [-4.7, 6.4, 0.95, 2.0], [4.75, 6.3, 0.95, 1.8], [-6.8, 8.2, 2.2, 0.7], [6.8, 8.3, 2.2, 1.0], [-6.95, 10.9, 2.3, 1.5], [6.95, 11.4, 2.3, 1.0], [-6.9, 14.0, 2.3, 0.6], [6.9, 14.4, 2.3, 0.9], [-3.4, 17.7, 2.45, 0.9], [0.6, 17.8, 2.5, 1.8], [4.3, 17.5, 2.3, 0.5], [-6.0, 16.4, 1.6, 0.3], [6.2, 16.6, 1.6, 0.2]];
   for (const [u, w, r, over] of lumps) { const p = W(u, w), g = heightAt(p[0], p[1]); lump(M, zone, R, p[0], p[1], r, g, ceil(w) + 0.3 + over - g, { cap: 0xa07a60, n: 9 }); }
   for (const [u, w, r, hh] of [[-5.4, 0.9, 1.3, 1.5], [5.2, 0.4, 1.1, 1.1], [-8.6, 6.2, 1.5, 1.7], [8.9, 10.6, 1.4, 1.9], [-8.7, 12.4, 1.2, 1.3]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { cap: 0xa07a60, n: 8 }); }
-  const slab = (list, i, up, cap) => { const y0 = S[i].y + 0.2, y1 = S[i].y + up; const pts = list.map(([u, w]) => W(u + R.range(-0.2, 0.2), w + R.range(-0.2, 0.2))); M.ink(R.pick(RED), SURF.plaster, 0.16); mass(M, R, pts, i ? S[i - 1].y + 1 : y0, y1, { bands: 2, foot: 0.15, rough: 0.2, cap }); /* drawn down behind the step before it, so that no daylight shows between two of them */ zone.prism(pts, y0, y1 - 0.45); floorIn(zone, pts, y1).high = true; };
+  const slab = (list, i, up, cap) => { const y0 = S[i].y + 0.2, y1 = S[i].y + up; const pts = list.map(([u, w]) => W(u + R.range(-0.2, 0.2), w + R.range(-0.2, 0.2))); M.ink(R.pick(RED), SURF.plaster, 0.16); mass(M, R, pts, y0, y1, { bands: 2, foot: 0.15, rough: 0.2, cap }); zone.prism(pts, y0, y1 - 0.45);
+    if (i) { const v = S[i - 1].y + 0.5, w0 = S[i].w0, e = Math.abs(list[0][0]) + 0.6, f = [W(-e, w0 - 0.45), W(e, w0 - 0.45), W(e, w0 - 0.02), W(-e, w0 - 0.02)]; mass(M, R, f, v, y0 + 0.4, { bands: 1, foot: 0, rough: 0 }); zone.prism(f, v, y0 + 0.3); } /* and its front carried down behind the step before it, so that no daylight shows between two of them */ floorIn(zone, pts, y1).high = true; };
   slab([[-2.5, 0.15], [2.4, 0.05], [2.8, 2.6], [-2.8, 2.7]], 0, 1.5, 0xa07a60);
   slab([[-3.0, 2.2], [2.9, 2.1], [3.2, 5.2], [-3.2, 5.3]], 1, 1.7, 0xa07a60);
-  slab([[-3.4, 4.5], [3.3, 4.6], [3.4, 7.6], [-3.6, 7.8]], 2, 1.8, 0xa07a60);
+  slab([[-3.4, 4.5], [3.3, 4.6], [3.4, 6.95], [-3.6, 6.95]], 2, 1.8, 0xa07a60);
   slab([[-3.8, 6.8], [3.7, 6.7], [5.9, 8.4], [5.8, 11.2], [-5.9, 11.3], [-6.0, 8.6]], 3, 1.7, 0xa07a60);
   slab([[-5.8, 10.4], [5.6, 10.3], [5.8, 13.6], [3.4, 16.4], [-3.6, 16.5], [-5.9, 13.5]], 4, 2.0, 0xa07a60);
   for (const [u, w, r, hh] of [[0.8, 12.6, 2.4, 1.8], [-2.2, 8.6, 1.7, 1.2], [1.5, 5.4, 1.4, 0.9]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, ceil(w) + 1.7, hh + 0.2, { cap: 0xa07a60, high: true }); }
   /* solid within: the way's two sides, the room's three and its front */
   const side = (u0, u1, w0, w1, y1) => { const c = W((u0 + u1) / 2, (w0 + w1) / 2); zone.box(c[0], c[1], Math.abs(u1 - u0) / 2, (w1 - w0) / 2, D.yaw, H(0, 0) - 4, y1); };
   side(-k - 0.7, -k, -0.2, Q.w0, yp + 1); side(k, k + 0.7, -0.2, Q.w0, yp + 1); side(-h - 0.8, -k, Q.w0 - 0.7, Q.w0, yr + 1); side(k, h + 0.8, Q.w0 - 0.7, Q.w0, yr + 1);
-  side(-h - 0.8, -h, Q.w0, Q.w1, yr + 1); side(h, h + 0.8, Q.w0, Q.w1, yr + 1); side(-h - 0.8, h + 0.8, Q.w1, Q.w1 + 0.8, yr + 1);
+  side(-h - 2.4, -h, Q.w0, Q.w1, yr + 1); side(h, h + 2.4, Q.w0, Q.w1, yr + 1); side(-h - 1.4, h + 1.4, Q.w1, Q.w1 + 2.2, yr + 1);   /* deep enough that nobody on the heap drops between it and the room */
   { for (const q of S) { const m = W(0, (q.w0 + q.w1) / 2); zone.box(m[0], m[1], q.half + 0.4, (q.w1 - q.w0) / 2, D.yaw, q.y, q.y + 0.6); } }
   /* spoil tipped before the mouth, to one side of the way, and an old notice post with nothing on it */
   for (const [u, w, r, hh] of [[-3.6, -3.4, 1.5, 0.9], [-4.9, -5.2, 1.9, 1.1], [-3.4, -6.6, 1.2, 0.6]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]) - 0.1, hh, { ink: [0x7a4634, 0x6e3f30] }); }
@@ -79,7 +80,7 @@ export function buildDrift(zone, out) {
     const m = W(0, 0.2), c1 = W(0, (D.pass + 0.2) / 2), c2 = W(0, (Q.w0 + Q.w1) / 2), all = { zone: 'ironhaven', dark: 0.94, mouth: m, ramp: [0.3, 8.5] };
     gloomVolume({ ...all, x: c1[0], z: c1[1], hx: k + 0.25, hz: D.pass / 2, top: (S[0].y + yp) / 2 + 0.55, tilt: [0, -(yp - S[0].y) / 4.8] }); gloomVolume({ ...all, x: c2[0], z: c2[1], hx: h + 0.25, hz: (Q.w1 - Q.w0) / 2 + 0.2, top: yr + 0.2 }); }
   { const c = W(0, D.pass / 2), d = W(0, (Q.w0 + Q.w1) / 2); for (const [i, q, hx, hz, top] of [[0, c, D.way + 0.3, D.pass / 2, yp], [1, d, Q.half + 0.3, (Q.w1 - Q.w0) / 2 + 0.3, yr]]) shelter({ id: 'ih-drift:' + i, zone: 'ironhaven', x: q[0], z: q[1], hx, hz, top: top + 0.1, kind: 'stone' }); }
-  const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift', x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
+  const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift-pay', tier: 2, x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
   return { mesh: M.mesh('ih-drift'), at: P(0, 0, 8), far: 420 };
 }
 
@@ -113,13 +114,13 @@ export function buildShieling(zone, out) {
   dryWall(M, zone, R, [W(-4.2, 2.2), W(4.2, 2.2)], (t) => (t > 4.6 && t < 6.6 ? 0.35 : 1.7));
   /* a rafter still up, the rest of the roof on the floor under a skin of old thatch */
   const y = (q) => heightAt(q[0], q[1]), P = (u, v, w) => { const q = W(u, w); return [q[0], y(q) + v, q[1]]; };
-  M.ink(0x544433, SURF.wood, 0.12); beam(M, P(-4.1, 3.1, 0), P(-0.4, 0.15, 0.6), 0.16, 0.16); beam(M, P(-3.2, 1.8, -2.1), P(-2.6, 0.1, 1.6), 0.12, 0.12); beam(M, P(0.9, 0.12, -1.2), P(3.6, 0.2, 1.0), 0.13, 0.13); beam(M, P(1.6, 0.1, 1.7), P(3.4, 0.12, -0.8), 0.11, 0.11);
-  M.ink(0x6d6246, SURF.thatch, 0.14).box(...P(2.0, 0.02, 0.6), 1.5, 0.12, 0.9, S.yaw + 0.3).box(...P(-2.6, 0.02, 1.2), 1.0, 0.1, 0.7, S.yaw - 0.2);
+  M.ink(0x544433, SURF.wood, 0.12); beam(M, P(-4.1, 3.1, 0), P(-0.4, 0.15, 0.6), 0.16, 0.16); beam(M, P(-1.5, 1.8, -2.1), P(-1.2, 0.1, -0.3), 0.12, 0.12); beam(M, P(0.9, 0.12, -1.2), P(3.6, 0.2, 1.0), 0.13, 0.13); beam(M, P(1.6, 0.1, 1.7), P(3.4, 0.12, -0.8), 0.11, 0.11);
+  M.ink(0x6d6246, SURF.thatch, 0.14).box(...P(2.0, 0.02, 0.6), 1.5, 0.12, 0.9, S.yaw + 0.3).box(...P(-3.2, 0.02, -1.3), 0.7, 0.1, 0.45, S.yaw - 0.2);
   hearth(M, zone, ...W(-0.2, 0.9), false);
   /* the fold behind it: a ring wall with a gap, its hurdle fallen in */
   const ringW = []; for (let i = 0; i <= 15; i++) { const a = -1.25 + i / 15 * 5.6; ringW.push(W(9.6 + Math.sin(a) * 5.4 * -1, 4.2 + Math.cos(a) * 5.0)); }
   dryWall(M, zone, R, ringW, (t) => 1.05 - (Math.sin(t * 0.9) > 0.86 ? 0.65 : 0)); M.ink(0x6a5a44, SURF.wood, 0.12); for (let i = 0; i < 4; i++) beam(M, P(4.9 + i * 0.28, 0.06, 5.2), P(5.3 + i * 0.28, 0.1, 7.0), 0.06, 0.05);
-  { const c = W(-3.2, 1.15); out.chests.push({ id: 'ih-shieling', x: c[0], z: c[1], yaw: S.yaw, reach: 2 }); }
+  { const c = W(-3.2, 1.15); out.chests.push({ id: 'ih-shieling-old', tier: 2, x: c[0], z: c[1], yaw: S.yaw, reach: 2 }); }
   return { mesh: M.mesh('ih-shieling'), at: [S.x, y([S.x, S.z]), S.z], far: 380 };
 }
 

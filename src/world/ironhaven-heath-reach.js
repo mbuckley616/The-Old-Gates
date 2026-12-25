@@ -30,7 +30,7 @@ export function buildEyrie(zone, out) {
   const base = ring(R, E.x, E.z, 9.4, 8.4, 17, 0.09), lev = [[346, 0], [341, 0.7], [335, 0.5], [329, 1.8], [322, 1.9], [314, 3.2], [305, 3.6], [296, 5.2], [286, 6], [272, 8]];
   for (let i = 0; i < lev.length - 1; i++) {   /* course on course of its own outline: joints and overhangs of a hand or two, and no ledge a foot would hold on */
     const [y1, d1] = lev[i], [y0, d0] = lev[i + 1], t = i ? grow(base, d1).map((q) => [q[0] + R.range(-0.45, 0.45), q[1] + R.range(-0.45, 0.45)]) : base;
-    M.ink(RED[(i * 3) % 4], SURF.plaster, 0.2); mass(M, R, t, y0 - 0.5, y1, { bands: 3, foot: Math.max(0.1, d0 - d1), rough: 0.42, cap: CAP });
+    M.ink([0xb98a6c, 0xb08163, 0xbd9072][i % 3], SURF.plaster, 0.12); mass(M, R, t, y0 - 0.5, y1, { bands: 3, foot: Math.max(0.1, d0 - d1), rough: 0.42, cap: CAP });
     zone.prism(grow(base, (d0 + d1) / 2 + 0.1), y0 - 2, i ? y1 : y1 - 0.45);
   }
   floorIn(zone, base, E.top);
@@ -49,7 +49,7 @@ export function buildEyrie(zone, out) {
   /* what the nest was made round: a chest a climber hauled up, roped to an iron pin, his pack rotted beside it */
   const c = [E.x - 2.7, E.z - 2.6]; M.ink(0x5b4a35, SURF.cloth, 0.1).box(c[0] - 1.5, y + 0.16, c[1] + 0.1, 0.34, 0.17, 0.26, 0.4); M.ink(0x34322f, SURF.plain, 0.05).log(c[0] + 1.1, y + 0.18, c[1] + 0.1, 0.04, 0.05, 6, 0).box(c[0] + 1.1, y + 0.16, c[1], 0.03, 0.2, 0.03);
   M.ink(0xa08a62, SURF.thatch, 0.08); beam(M, [c[0] + 0.45, y + 0.12, c[1] - 0.1], [c[0] + 1.1, y + 0.26, c[1]], 0.05, 0.05);
-  out.chests.push({ id: 'ih-eyrie', x: c[0], z: c[1], yaw: Math.PI, reach: 3 });
+  out.chests.push({ id: 'ih-eyrie-head', x: c[0], z: c[1], yaw: Math.PI, reach: 3 });
   return { mesh: M.mesh('ih-eyrie'), at: [E.x, 320, E.z], far: 1e9 };
 }
 
@@ -90,7 +90,7 @@ export function buildLamp(zone, out) {
     M.ink(0x4b3a2a, SURF.wood, 0.1); wheel([-0.92, 0.62, 0.3], 'x', 0.62); wheel([1.9, 0.07, 0.9], 'y', 0.62); const b = W(0, 0); zone.box(b[0], b[1], 0.95, 1.55, 0.5, y - 1, y + 1.0);
     for (const [u, w, s, tw] of [[2.6, -1.2, 0.42, 0.3], [2.2, -2.1, 0.33, 1.0], [-2.3, 0.4, 0.38, 0.7]]) { const q = W(u, w), gy = heightAt(q[0], q[1]); M.ink(0x6b4f33, SURF.wood, 0.1).box(q[0], gy + s - 0.04, q[1], s, s, s, tw); zone.box(q[0], q[1], s, s, tw, gy - 1, gy + s * 2 - 0.04); zone.floor(q[0], q[1], s, s, tw, gy + s * 2 - 0.04); }
     M.ink(0x8a7450, SURF.cloth, 0.12); for (const [u, w] of [[-1.7, -1.2], [-2.0, -0.75], [-1.75, -0.95]]) { const q = W(u, w), gy = heightAt(q[0], q[1]); M.drum(q[0], gy - 0.05, q[1], 0.3, 0.2, 0.55, 7, true, 0.7); } }
-  { const q = [C.x + 1.4, C.z - 4.9]; out.chests.push({ id: 'ih-tollbox', x: q[0], z: q[1], yaw: Math.PI, reach: 1, lock: 1 }); }
+  { const q = [C.x + 1.4, C.z - 4.9]; out.chests.push({ id: 'ih-tollbox-top', tier: 2, x: q[0], z: q[1], yaw: Math.PI, reach: 1, lock: 1 }); }
   return { mesh: M.mesh('ih-lamp'), at: [T.x, g + 13, T.z], far: 1e9 };
 }
 
