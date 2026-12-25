@@ -359,12 +359,12 @@ G.on('region', (id) => {
 });
 
 /* Its map (world/mapmarks.js): only what is there to stand at. The city's own marks are in world/ironhaven-skyline.js */
-Object.assign(mapOf('ironhaven'), { sub: 'The High Heath, the Tidewater and the city’s ground under the Ferrous Mountains', abroad: 'in the Ferrous Reach' });
-mapMark('ironhaven', 'Ironhaven', 0, -250, 'town', { at: 'on Ironhaven’s ground', near: 260 });
+Object.assign(mapOf('ironhaven'), { sub: 'Ironhaven on the Tidewater, under the Ferrous Mountains, and the High Heath south of it', abroad: 'in the Ferrous Reach' });
+mapMark('ironhaven', 'Ironhaven', 0, -250, 'town', { side: 'e', at: 'in Ironhaven', near: 260 });
 mapMark('ironhaven', 'The Ferrous Mountains', 330, -840, 'land', { turn: 4 });
 mapMark('ironhaven', 'The High Heath', 300, 800, 'land');
 mapMark('ironhaven', 'The Tidewater', 250, 150, 'water', { at: 'by the Tidewater', near: 200 });
 mapMark('ironhaven', 'The Brow', BROW.x - 70, BROW.z + 26, 'land', { small: true, at: 'on the Brow', near: 80 });
-mapMark('ironhaven', 'The causeway', 0, PLAN.causeway.south, 'bridge', { to: [0, PLAN.causeway.north], side: 'e', small: true, at: 'on the causeway', near: 30 });
+mapMark('ironhaven', 'The causeway', 0, PLAN.causeway.south, 'bridge', { to: [0, PLAN.causeway.north], side: 'w', small: true, at: 'on the causeway', near: 30 });
 mapMark('ironhaven', 'La Route Royale', 700, -236, 'road', { small: true, turn: 10 });
 mapMark('ironhaven', 'From La Porte Grise', -338, 1004, 'way', { yaw: Math.PI, side: 'e', small: true, at: 'on the road from La Porte Grise', near: 120 });

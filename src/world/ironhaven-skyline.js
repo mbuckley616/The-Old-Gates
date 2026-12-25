@@ -15,14 +15,14 @@ function build(g, zone) {
 }
 /* what the city's own ground is marked with, on the region's map: few, since the whole of it is 500 m across there, and
    its four gates by their signs with the two that matter named (`side` keeps a name off its neighbour's) */
-const mark = (name, x, z, kind, side, o) => mapMark('ironhaven', name, x, z, kind, { side, small: true, near: 45, ...o });
-mark('The Keep', 0, -458, 'fort', 'n', { at: 'at the Keep', near: 60 });
-mark('The King’s Square', 0, -340, 'road', 'e', { at: 'in the King’s Square', near: 50 });
+const mark = (name, x, z, kind, side, o) => mapMark('ironhaven', name, x, z, kind, { side, small: true, near: 60, ...o });
+mark('The Keep', 0, -458, 'fort', 'n', { at: 'at the Keep', near: 85 });
+mark('The King’s Square', 0, -340, 'post', 'w', { at: 'in the King’s Square', near: 120 });
 mark('The Market Hall', -76, -140, 'post', 'w', { at: 'by the Market Hall' });
-mark('The Hammers', -165, -262, 'post', 'w', { at: 'in the Hammers', near: 60 });
-mark('The Barracks', 160, -340, 'post', 'e', { at: 'by the Barracks', near: 60 });
+mark('The Hammers', -165, -262, 'post', 'w', { at: 'in the Hammers', near: 100 });
+mark('The Barracks', 160, -340, 'post', 'e', { at: 'by the Barracks', near: 75 });
 mark('The Close', -130, -450, 'shrine', 'w', { at: 'in the Close', near: 55 });
-mark('The Lake Gate', 0, -84, 'gate', 'e', { at: 'at the Lake Gate', near: 24 });
+mark('The Lake Gate', 0, -84, 'gate', 'e', { at: 'at the Lake Gate', near: 45 });
 
 export const SKYLINE = {
   id: 'skyline', order: 10,
