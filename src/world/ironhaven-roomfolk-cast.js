@@ -158,10 +158,10 @@ const BARRACKS = {
 };
 
 const OLDHOUSE = {
-  door: { x: 4.42, z: 1.9, yaw: W, w: 1.0, h: 2.1 },
+  door: { x: 5.37, z: 2.7, yaw: W, w: 1.12, h: 2.3 },
   places: {
-    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-3.4, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
-    wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.159 }], table0: [2.6, -0.1, E, 'eat', { h: 0.45, y: 3.159 }], table1: [3.3, 0.95, N, 'eat', { h: 0.45, y: 3.159 }], box: [1.57, 2.4, E, 'sleep', { h: 0.55, on: 'lie', y: 3.159, by: [1.6, 1.4] }], bed: [-2.72, 2.45, E, 'sleep', { h: 0.5, on: 'lie', y: 6.029, by: [-2.4, 0.7] }],
+    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-4.35, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
+    wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.35 }], table0: [3.35, -0.1, E, 'eat', { h: 0.45, y: 3.35 }], table1: [4.05, 0.95, N, 'eat', { h: 0.45, y: 3.35 }], box: [1.57, 3.3, E, 'sleep', { h: 0.55, on: 'lie', y: 3.35, by: [1.6, 2.3] }], bed: [-3.67, 3.35, E, 'sleep', { h: 0.5, on: 'lie', y: 6.7, by: [-3.3, 1.2] }],
   },
   people: [
     ['trader2', [[6.4, 12, ['frame', 41, 'vat', 13]], [12.9, 18.6, ['frame', 41, 'vat', 13]], [12, 12.8, 'table0'], [18.7, 19.8, 'table0'], [21.4, 6, 'box']]],
