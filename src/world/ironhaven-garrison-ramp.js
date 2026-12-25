@@ -51,6 +51,7 @@ export function ramp(M, zone, fine, make, groundAt, lamps) {
   /* the first leg, north; the second, back south between it and the rock */
   K.at(R.x, 0, R.z0, Math.PI / 2); const w1 = (a, b) => [R.x + b, R.z0 - a]; leg(K, R.z0 - R.z1, R.y0, Y1, h, { from: 28, bay: 10, lo: (x) => low(w1, x), fine });
   const y1 = (x) => R.y0 + R.slope * x; if (lamps) for (let k = 1; k < 7; k++) for (const s of k % 2 ? [1] : [-1]) post(K, k * 15, y1(k * 15) + 1.35, s * (h - 0.3), lamps, R.x, R.z0);
+  for (const s of [-1, 1]) { const z = s * (h - 0.1), y = R.y0; M.ink(C.trim2, SURF.slab, 0.05); B(-1.1, 0.3, y - 1.2, y + 3.3, z - 0.7, z + 0.7, 0.85, 2); K.solid(-1.1, 0.3, y - 1.2, y + 3.55, z - 0.7, z + 0.7); M.ink(C.trim, SURF.plain, 0.05); B(-1.25, 0.45, y + 3.3, y + 3.55, z - 0.85, z + 0.85, 1, 0); K.floor(-1.25, 0.45, z - 0.85, z + 0.85, y + 3.55); K.lantern(-0.4, y + 3.9, z, 1.8); M.ink(C.iron, SURF.plain, 0.03); K.pyr(-0.4, y + 3.55, z, 0.4, 0.35, 0.15); if (lamps) { const [wx, wz] = K.w(-0.4, z); lamps.push({ x: wx, y: y + 4.4, z: wz, big: true }); } }
   K.at(R.back, 0, R.z1, -Math.PI / 2); const w2 = (a, b) => [R.back - b, R.z1 + a]; leg(K, R.land[2] - R.z1, Y1, Y2, h, { bay: 12.5, lo: (x) => low(w2, x), fine });
   /* the bastion they turn on */
   K.at(0, 0, 0, 0); { const [x0, x1, z0, z1] = R.turn; block(K, x0, x1, z0, z1, Y1, groundAt, fine);
@@ -62,7 +63,6 @@ export function ramp(M, zone, fine, make, groundAt, lamps) {
   /* the landing by the rock, and the last stretch in over the lip */
   { const [x0, x1, z0, z1] = R.land; block(K, x0, x1, z0, z1, Y2, groundAt, fine); const lv = () => Y2; parapet(K, x0, x1, z1 - 0.6, z1, lv); K.in(x1 - 0.3, 0, (z0 + z1) / 2, Math.PI / 2, () => parapet(K, -(z1 - z0) / 2 + 0.6, (z1 - z0) / 2, -0.3, 0.3, lv)); }
   K.at(R.land[0], 0, R.gate, Math.PI); const w3 = (a, b) => [R.land[0] - a, R.gate - b]; leg(K, R.land[0] - R.lip, Y2, R.top, 3.6, { bay: 14, from: R.land[0] - R.lip, lo: (x) => Math.min(low(w3, x, 3.6), Y2 - 3), fine });
-  void B;
 }
 /* a mass from under the ground to a flagged top at y, with tall blind arches in its faces */
 function block(K, x0, x1, z0, z1, y, groundAt, fine) {

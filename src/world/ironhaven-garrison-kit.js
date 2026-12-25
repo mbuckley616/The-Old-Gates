@@ -8,9 +8,9 @@ import { tools } from './ironhaven-kingsway-halls.js';
 import { PLAN } from './ironhaven.js';
 
 export const C = {
-  dark: 0x6a6d74, dark2: 0x60636a, deep: 0x3c3e44, trim: 0xb9b2a0, trim2: 0xa8a191, slate: 0x434a56, slate2: 0x3c424d, iron: 0x202226, oak: 0x46331f, oak2: 0x3a2a1a,
+  dark: 0x6f6e6d, dark2: 0x656463, deep: 0x3c3e44, trim: 0xb9b2a0, trim2: 0xa8a191, slate: 0x434a56, slate2: 0x3c424d, iron: 0x202226, oak: 0x46331f, oak2: 0x3a2a1a,
   glass: 0x1c232b, lit: 0x2a2620, lamp: 0xffc070, crimson: 0x8c1d19, gold: 0xc9a040, white: 0xe6e2d6, straw: 0xa88f55, wood: 0x6d5236, wood2: 0x5a432c,
-  lime: 0xd2c8b0, lime2: 0xc6bca4, copper: 0x5d9180, copper2: 0x528373, gravel: [0x9a8e76, 0x928670], sett: [0x5e5f5e, 0x565756], flag: [0x7a7a76, 0x706f6b], hedge: 0x2f4422,
+  lime: 0xd2c8b0, lime2: 0xc6bca4, copper: 0x5d9180, copper2: 0x528373, gravel: [0x8f8571, 0x8c826e], sett: [0x5e5f5e, 0x565756], flag: [0x7a7a76, 0x706f6b], hedge: 0x2f4422,
 };
 export const roll = (a, b = 0, c = 0) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 7, 19349663) ^ Math.imul(c + 13, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2654435761) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
@@ -112,12 +112,15 @@ export function frame(M, zone, fine) {
       if (fine) for (const e of [-0.5, 0.5]) { M.ink(0x7d4433, SURF.plain, 0.1); M.drum(x + e * hx, y1 + 0.2, z, 0.17, 0.13, 0.5, 5, false); }
       K.solid(x - hx, x + hx, y0, y1 + 0.2, z - hz, z + hz); K.floor(x - hx - 0.12, x + hx + 0.12, z - hz - 0.12, z + hz + 0.12, y1 + 0.2);
     },
+    /* a four-sided point over a square, set square to it; and a round bar between two points of the frame */
+    pyr(x, y, z, r, h, r2 = 0) { const a = [[-1, -1], [1, -1], [1, 1], [-1, 1]], p = (i, q, v) => [x + a[i % 4][0] * q, v, z + a[i % 4][1] * q]; for (let i = 0; i < 4; i++) { const n = [[0, 0.2, -1], [1, 0.2, 0], [0, 0.2, 1], [-1, 0.2, 0]][i]; if (r2) T.Q(p(i, r, y), p(i + 1, r, y), p(i + 1, r2, y + h), p(i, r2, y + h), n); else T.T(p(i, r, y), p(i + 1, r, y), [x, y + h, z], n); } T.Q(p(0, r, y), p(1, r, y), p(2, r, y), p(3, r, y), [0, -1, 0], 0.6, 0.6, 0.6, 0.6); },
+    tube(a, b, r0, r1, n = 8) { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...v), f = v.map((q) => q / L), u = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [f[2], 0, -f[0]], lu = Math.hypot(...u), e = u.map((q) => q / lu), g = [f[1] * e[2] - f[2] * e[1], f[2] * e[0] - f[0] * e[2], f[0] * e[1] - f[1] * e[0]], at = (o, r, t) => [0, 1, 2].map((i) => o[i] + (e[i] * Math.cos(t) + g[i] * Math.sin(t)) * r); for (let i = 0; i < n; i++) { const t0 = i / n * 6.28318, t1 = (i + 1) / n * 6.28318, m = at([0, 0, 0], 1, (t0 + t1) / 2); T.Q(at(a, r0, t0), at(a, r0, t1), at(b, r1, t1), at(b, r1, t0), m); T.T(b, at(b, r1, t0), at(b, r1, t1), f); T.T(a, at(a, r0, t0), at(a, r0, t1), f.map((q) => -q)); } },
     /* a lantern: an iron cage about a light */
-    lantern(x, y, z, k = 1) { M.ink(C.iron, SURF.plain, 0.02); T.B(x - 0.2 * k, x + 0.2 * k, y - 0.05 * k, y, z - 0.2 * k, z + 0.2 * k, 1); M.drum(x, y + 0.5 * k, z, 0.27 * k, 0, 0.26 * k, 4, false); M.ink(C.lamp, SURF.window, 0); T.B(x - 0.15 * k, x + 0.15 * k, y, y + 0.5 * k, z - 0.15 * k, z + 0.15 * k, 1, 3); },
+    lantern(x, y, z, k = 1) { M.ink(C.iron, SURF.plain, 0.02); T.B(x - 0.2 * k, x + 0.2 * k, y - 0.05 * k, y, z - 0.2 * k, z + 0.2 * k, 1); K.pyr(x, y + 0.5 * k, z, 0.23 * k, 0.24 * k); M.ink(C.lamp, SURF.window, 0); T.B(x - 0.15 * k, x + 0.15 * k, y, y + 0.5 * k, z - 0.15 * k, z + 0.15 * k, 1, 3); if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (const a of [-1, 1]) for (const b of [-1, 1]) T.B(x + a * 0.16 * k - 0.025 * k, x + a * 0.16 * k + 0.025 * k, y, y + 0.5 * k, z + b * 0.16 * k - 0.025 * k, z + b * 0.16 * k + 0.025 * k, 1, 3); } },
     /* a flag on a staff, flying along the frame's +x */
     flag(x, y, z, h, w, d) {
       M.ink(C.iron, SURF.plain, 0.03); M.drum(x, y, z, 0.12, 0.06, h, 6, false); M.ink(C.gold, SURF.plain, 0.03); M.drum(x, y + h, z, 0.16, 0, 0.4, 6, false, 1);
-      const t = y + h - 0.3, n = fine ? 4 : 1; for (let i = 0; i < n; i++) for (const [a, b, hex] of [[0, 0.14, C.gold], [0.14, 0.86, C.crimson], [0.86, 1, C.gold]]) { const u0 = w * i / n, u1 = w * (i + 1) / n, k0 = i / n, k1 = (i + 1) / n, p = (u, v) => [x + u, t - d * v - u * 0.06, z]; M.ink(hex, SURF.cloth, 0.05); M.quad(p(u0, b), p(u1, b), p(u1, a), p(u0, a), 1, 1, 1, 1, k0, k1, k1, k0); M.quad(p(u1, b), p(u0, b), p(u0, a), p(u1, a), 0.85, 0.85, 0.85, 0.85, k1, k0, k0, k1); }
+      const t = y + h - 0.3, n = fine ? 10 : 2; for (let i = 0; i < n; i++) for (const [a, b, hex] of [[0, 0.14, C.gold], [0.14, 0.86, C.crimson], [0.86, 1, C.gold]]) { const u0 = w * i / n, u1 = w * (i + 1) / n, k0 = i / n, k1 = (i + 1) / n, p = (u, v) => [x + u, t - d * v - u * 0.09 + Math.sin(u / w * 5.2) * 0.05 * d, z + Math.sin(u / w * 7.5 + v * 0.7) * 0.055 * w * Math.min(1, u / w * 2.5)]; M.ink(hex, SURF.cloth, 0.05); M.quad(p(u0, b), p(u1, b), p(u1, a), p(u0, a), 1, 1, 1, 1, k0, k1, k1, k0); M.quad(p(u1, b), p(u0, b), p(u0, a), p(u1, a), 0.85, 0.85, 0.85, 0.85, k1, k0, k0, k1); }
       K.circle(x, z, 0.14, y, y + h);
     },
   };
