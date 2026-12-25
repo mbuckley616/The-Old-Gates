@@ -15,6 +15,15 @@ export function hex(M, v, lo = 0.86, skip = 0) {
   if (!(skip & 2)) M.quad(v[0], v[1], v[5], v[4], lo, lo, lo, lo);
   return M;
 }
+/* a face whose corners may meet: where two are one place it is drawn as the triangle it is (a face with a side of no
+   length has no normal, and what has no normal is lit white) */
+export function face(M, a, b, c, d) {
+  const same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-5;
+  if (same(a, d) || same(c, d)) return same(a, b) || same(b, c) ? M : M.tri(a, b, c);
+  if (same(a, b)) return M.tri(a, c, d);
+  if (same(b, c)) return M.tri(a, b, d);
+  return M.quad(a, b, c, d);
+}
 /* a timber or a bar from a to b, `w` across and `h` upright, whatever way it runs; `top`: a and b are the middle of its
    upper face, not of its heart; `yaw` turns an upright one about itself */
 export function beam(M, a, b, w, h, o = {}) {
@@ -36,6 +45,9 @@ export function rod(M, a, b, r) {
 export function ring(R, cx, cz, rx, rz, n, j = 0.06) {
   const out = [];
   for (let i = 0; i < n; i++) { const a = ((i + R.range(-0.22, 0.22)) / n) * Math.PI * 2, k = 1 + R.range(-j, j); out.push([cx + Math.cos(a) * rx * k, cz + Math.sin(a) * rz * k]); }
+  /* never a corner that turns inward: a solid to an outline is cut straight across one (world/collide.js, `prism`), and
+     a body then walks into the rock drawn there. A corner that would is left out */
+  for (let again = true; again && out.length > 3;) { again = false; for (let i = 0; i < out.length; i++) { const a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) <= 1e-6) { out.splice(i, 1); again = true; break; } } }
   return out;
 }
 export const inRing = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -47,13 +59,13 @@ export function floorIn(zone, pts, y) {
 /* a mass of rock or masonry to an outline: its sides in bands from `y0` up to a level top at `y1`, the outline drawn
    to the hand where it is solid (the foot stands `foot` proud); `wet`: under that height it is dark */
 export function mass(M, R, pts, y0, y1, o = {}) {
-  const n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cz = pts.reduce((s, p) => s + p[1], 0) / n, bands = o.bands || 2, foot = o.foot === undefined ? 0.25 : o.foot, wet = o.wet === undefined ? -1e9 : o.wet;
+  const n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cz = pts.reduce((s, p) => s + p[1], 0) / n, bands = o.bands || 2, foot = o.foot === undefined ? 0.25 : o.foot, rough = o.rough === undefined ? 0.12 : o.rough, wet = o.wet === undefined ? -1e9 : o.wet;
   const out = (p, d) => { const dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1; return [p[0] + dx / l * d, p[1] + dz / l * d]; };
-  const rings = []; for (let b = 0; b <= bands; b++) { const t = b / bands; rings.push(pts.map((p) => { const q = out(p, b === bands ? 0 : foot * (1 - t) + (b ? R.range(-0.12, 0.12) : 0)); return [q[0], y0 + (y1 - y0) * t + (b && b < bands ? R.range(-0.5, 0.5) : 0), q[1]]; })); }
+  const rings = []; for (let b = 0; b <= bands; b++) { const t = b / bands; rings.push(pts.map((p) => { const q = out(p, b === bands ? 0 : foot * (1 - t) + (b ? R.range(-rough, rough) : 0)); return [q[0], y0 + (y1 - y0) * t + (b && b < bands ? R.range(-0.5, 0.5) * Math.min(1, (y1 - y0) / 4) : 0), q[1]]; })); }
   const k = (p) => (p[1] < wet ? 0.5 : p[1] < wet + 0.5 ? 0.7 : 0.82 + 0.18 * Math.min(1, (p[1] - y0) / Math.max(1, y1 - y0)));
   for (let b = 0; b < bands; b++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = rings[b][i], B = rings[b][j], C = rings[b + 1][j], D = rings[b + 1][i]; M.quad(B, A, D, C, k(B), k(A), k(D), k(C)); }
   if (o.cap !== undefined) M.ink(o.cap, o.capSurf === undefined ? M.surf : o.capSurf, 0.1);
-  if (!o.open) for (let i = 0; i < n; i++) { const A = rings[bands][i], B = rings[bands][(i + 1) % n]; M.tri(B, [cx, y1, cz], A); }
+  if (!o.open) for (let i = 0; i < n; i++) { const A = rings[bands][i], B = rings[bands][(i + 1) % n]; M.tri(A, [cx, y1, cz], B); }
   return M;
 }
 /* a great door in a wall's face: `n` arches one inside the next, each `da` narrower and `dd` deeper, round-headed,
@@ -86,7 +98,7 @@ export function portal(M, zone, o) {
   M.ink(L, o.leafSurf === undefined ? 0 : o.leafSurf, 0.05);
   for (const sx of [-1, 1]) {
     const x0 = sx * 0.06, x1 = sx * a, A = P(Math.min(x0, x1), 0, D), Bq = P(Math.max(x0, x1), 0, D), C = P(Math.max(x0, x1), spring, D), E = P(Math.min(x0, x1), spring, D); M.quad(Bq, A, E, C, 0.8, 0.8, 1, 1);
-    for (let i = 0; i < SEG / 2; i++) { const t0 = (sx > 0 ? 0 : Math.PI / 2) + (Math.PI / 2) * i / (SEG / 2), t1 = t0 + Math.PI / SEG, g = (t) => P(Math.cos(t) * a, spring + Math.sin(t) * a, D), f = (t) => P(Math.cos(t) * a, spring, D); M.quad(f(t0), f(t1), g(t1), g(t0)); }
+    for (let i = 0; i < SEG / 2; i++) { const t0 = (sx > 0 ? 0 : Math.PI / 2) + (Math.PI / 2) * i / (SEG / 2), t1 = t0 + Math.PI / SEG, g = (t) => P(Math.cos(t) * a, spring + Math.sin(t) * a, D), f = (t) => P(Math.cos(t) * a, spring, D); face(M, f(t0), f(t1), g(t1), g(t0)); }
   }
   M.ink(B, 0, 0.04);
   M.quad(P(0.06, 0, D - e), P(-0.06, 0, D - e), P(-0.06, spring + a, D - e), P(0.06, spring + a, D - e));
@@ -102,3 +114,5 @@ export function nearFar(g, name, c, near, far, dist) {
   lod.addLevel(near, 0); lod.addLevel(far, dist); lod.autoUpdate = true; g.add(lod); lod.updateMatrixWorld(true);
   return lod;
 }
+/* an outline stood out (or in) by `d` all round */
+export const grow = (pts, d) => { const n = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / n, cz = pts.reduce((s, p) => s + p[1], 0) / n; return pts.map((p) => { const dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1; return [p[0] + dx / l * d, p[1] + dz / l * d]; }); };
