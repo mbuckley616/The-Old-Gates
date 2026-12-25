@@ -19,6 +19,32 @@ export const GUILD = { base: 249.3, house: { x: -122, z: -466, hw: 9, d: 24, eav
 /* a compass bearing about the tower (0 north, growing east), at a radius */
 export const about = (r, deg) => { const a = deg * D2R; return [GUILD.tower.x + r * Math.sin(a), GUILD.tower.z - r * Math.cos(a)]; };
 
+/* up to the great door, which stands 1.7 m over the ground: a landing before it and a flight down each side of that, along the
+   wall and clear of the way that passes in front (Session 3573; before it there were three steps on a block nobody could climb).
+   A flight is a slope to walk with a block drawn for each tread, and a parapet of pale stone keeps the open side */
+const STAIR = { half: 2.45, end: 5.2, deep: 2.1, out: 2.36, top: 0.18, n: 10, wall: 0.9 };
+function steps(K, stone, trim, groundAt) {
+  const { B, Q, M } = K, S = STAIR, lo = groundAt(GUILD.house.x, GUILD.house.z + 1.2) - GUILD.base, run = (S.end - S.half) / S.n, up = (S.top - lo) / (S.n + 1), Y = (u) => S.top - (S.top - lo) * Math.min(1, Math.max(0, (Math.abs(u) - S.half) / (S.end - S.half)));
+  const pale = (k) => M.ink(k % 2 ? C.trim : C.trim2, SURF.slab, 0.05);
+  pale(0); B(-S.half, S.half, lo - 0.6, S.top, 0, S.deep, 1, 2); K.solid(-S.half, S.half, lo - 0.6, S.top - 0.04, 0, S.deep); K.floor(-S.half, S.half, 0, S.deep, S.top);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < S.n; i++) { const a = S.half + i * run, b = a + run, t = S.top - up * (i + 1); pale(i + 1); B(Math.min(s * a, s * b), Math.max(s * a, s * b), lo - 0.6, t, 0, S.deep, 1, 2); K.solid(Math.min(s * a, s * b), Math.max(s * a, s * b), lo - 0.6, Y(b) - 0.05, 0, S.deep); }
+    K.floor(Math.min(s * S.half, s * S.end), Math.max(s * S.half, s * S.end), 0, S.deep, (u) => Y(u));
+    /* the parapet down the flight: its two faces, and a coping on it */
+    const z0 = S.deep, z1 = S.out, w = S.wall, A = s * S.half, E = s * S.end, foot = lo - 0.6; stone();
+    for (const [z, n] of [[z1, 1], [z0, -1]]) Q([A, foot, z], [E, foot, z], [E, lo + w, z], [A, S.top + w, z], [0, 0, n]);
+    trim(); for (const [y, n] of [[w + 0.12, 1], [w, -1]]) Q([A, S.top + y, z0 - 0.05], [E, lo + y, z0 - 0.05], [E, lo + y, z1 + 0.05], [A, S.top + y, z1 + 0.05], [0, n, 0]); for (const [z, n] of [[z1 + 0.05, 1], [z0 - 0.05, -1]]) Q([A, S.top + w, z], [E, lo + w, z], [E, lo + w + 0.12, z], [A, S.top + w + 0.12, z], [0, 0, n]);
+    for (let i = 0; i < 5; i++) { const a = S.half + (S.end - S.half) * i / 5, b = S.half + (S.end - S.half) * (i + 1) / 5; K.solid(Math.min(s * a, s * b), Math.max(s * a, s * b), foot, Y(b) + w + 0.06, z0, z1); }
+    K.floor(Math.min(A, E), Math.max(A, E), z0 - 0.02, z1 + 0.02, (u) => Y(u) + w + 0.12, true);
+    /* a pier at the head and at the foot of it, each with a ball of stone */
+    for (const u of [S.half + 0.1, S.end + 0.02]) { const y = Y(u) + w + 0.3, x = s * u, zc = (z0 + z1) / 2; stone(1); B(x - 0.24, x + 0.24, foot, y, zc - 0.24, zc + 0.24, 0.9, 2); K.solid(x - 0.24, x + 0.24, foot, y + 0.06, zc - 0.24, zc + 0.24); trim(); B(x - 0.3, x + 0.3, y, y + 0.1, zc - 0.3, zc + 0.3, 1, 0); M.drum(x, y + 0.1, zc, 0.13, 0.22, 0.17, 8, false, 0.8).drum(x, y + 0.27, zc, 0.22, 0.1, 0.18, 8, true, 1); K.floor(x - 0.3, x + 0.3, zc - 0.3, zc + 0.3, (a, b) => (Math.hypot(a - x, b - zc) < 0.2 ? y + 0.45 : y + 0.1), true); }
+  }
+  /* the landing's own front: open work between two rails */
+  trim(); B(-S.half, S.half, S.top + S.wall, S.top + S.wall + 0.12, S.deep - 0.05, S.out + 0.05, 1); stone(); B(-S.half, S.half, lo - 0.6, S.top + 0.14, S.deep, S.out, 1, 2);
+  if (K.fine) { trim(); for (let i = 0; i < 11; i++) { const u = -S.half + 0.55 + i * (2 * S.half - 1.1) / 10; M.drum(u, S.top + 0.14, (S.deep + S.out) / 2, 0.05, 0.09, 0.3, 6, false, 0.8).drum(u, S.top + 0.44, (S.deep + S.out) / 2, 0.09, 0.05, S.wall - 0.44, 6, false, 0.9); } } else { stone(); B(-S.half, S.half, S.top + 0.14, S.top + S.wall, S.deep, S.out, 1); }
+  K.solid(-S.half, S.half, lo - 0.6, S.top + S.wall + 0.06, S.deep, S.out); K.floor(-S.half, S.half, S.deep - 0.05, S.out + 0.05, S.top + S.wall + 0.12, true);
+}
+
 /* a block of a ring about (cx, cz): bearings a0 to a1 in degrees, its bottom and top at each end */
 function sector(K, cx, cz, r0, r1, a0, a1, lo0, lo1, hi0, hi1) {
   const { Q } = K, P = (r, a, y) => [cx + r * Math.sin(a * D2R), y, cz - r * Math.cos(a * D2R)], m = (a0 + a1) / 2 * D2R, out = [Math.sin(m), 0, -Math.cos(m)], along = [Math.cos(m), 0, Math.sin(m)], neg = (v) => v.map((q) => -q);
@@ -41,7 +67,7 @@ export function guild(M, zone, fine, make, groundAt, lamps) {
   stone(); B(-h, h, -4, E, -L, 0, 0.8, 3); K.solid(-h, h, -4, E, -L, 0); K.gable(-h, h, -L, 0, E, H.rise, 'z', C.slate, C.dark, 0.4); K.crow(0, h, E, H.rise, -0.25, 0.6, 7); K.crow(0, h, E, H.rise, -L + 0.25, 0.6, 7);
   trim(); for (const y of [4.7, E - 0.3]) B(-h - 0.1, h + 0.1, y, y + 0.25, -L - 0.1, 0.16, 1, 0); M.ink(C.trim2, SURF.plain, 0.05); B(-h - 0.14, h + 0.14, -4, 0.7, -L - 0.14, 0.14, 0.8, 0);
   /* the south front: the door under its own small gable, the great window of three lights over it */
-  { for (let k = 0; k < 3; k++) { const o = (2 - k) * 0.45; M.ink(k % 2 ? C.trim : C.trim2, SURF.slab, 0.05); B(-2.6 - o, 2.6 + o, -3, -0.36 + 0.18 * (k + 1), 0, 2.2 + o, 1, 2); K.floor(-2.6 - o, 2.6 + o, 0, 2.2 + o, -0.36 + 0.18 * (k + 1)); }
+  { steps(K, stone, trim, groundAt);
     K.door(0, 0.18, 2.6, 3.9, { head: 'point' }); for (const e of [-1, 1]) { stone(1); B(e * 2 - 0.35, e * 2 + 0.35, 0.18, 4.4, 0, 0.9, 0.9, 2); K.solid(e * 2 - 0.35, e * 2 + 0.35, 0, 4.4, 0, 0.9); trim(); K.pyr(e * 2, 4.4, 0.45, 0.45, 1.8); K.win(e * 6, 1.3, 1.3, 2.6, { head: 'point', lit: roll(e + 5) < 0.6 }); }
     if (fine) { M.ink(C.iron, SURF.plain, 0.03); for (const e of [-1, 1]) { B(e * 3.4 - 0.04, e * 3.4 + 0.04, 3.4, 3.5, 0, 0.7); K.lantern(e * 3.4, 2.75, 0.62, 1.2); const [lx, lz] = K.w(e * 3.4, 0.7); if (lamps) lamps.push({ x: lx, y: base + 3, z: lz }); } }
     trim(); K.lancet(0, 5.5, 8.4, 9.6, 0.05, 8); K.pane(true); K.lancet(0, 5.9, 7.6, 8.8, 0.09, 8); if (fine) { trim(); for (const u of [-1.27, 1.27]) B(u - 0.13, u + 0.13, 5.9, 11.6, 0.09, 0.3, 1, 0); B(-3.6, 3.6, 8.3, 8.5, 0.09, 0.26, 1, 0); for (const u of [-2.45, 0, 2.45]) K.ring(u, 10.6, 0.95, 1.13, 0.2, 1, 8); K.ring(0, 12.75, 0.85, 1.05, 0.2, 1, 14, false); M.ink(C.iron, SURF.plain, 0.02); for (let i = 0; i < 6; i++) { const u = -3.05 + i * 1.22; B(u - 0.03, u + 0.03, 5.9, 10.5, 0.1, 0.14); } for (const v of [7.1, 9.5]) B(-3.6, 3.6, v - 0.03, v + 0.03, 0.1, 0.14); }
