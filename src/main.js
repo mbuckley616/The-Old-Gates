@@ -117,6 +117,7 @@ async function boot() {
   G.on('region', (id) => G.life.use(id));
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
+    const R = G.rooms && G.rooms[G.zone]; if (R && R.step) return typeof R.step === 'function' ? R.step(x, z, G.player.pos.y) : R.step;   /* a room says what its floor is (world/ironhaven-rooms.js; Session 3569) */
     if (!isOpen(G.zone)) return 'step_stone';
     if (G.under) return 'step_stone';   /* under rock (world/under.js; Session 3404): the land's own masks are those of the turf overhead */
     const Z = Zones[G.zone];
@@ -225,6 +226,7 @@ async function boot() {
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
+    if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);

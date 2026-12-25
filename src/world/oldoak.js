@@ -9,7 +9,7 @@
 // from; above the stub, bracket fungi as broad as tables stand out of the bark in a stair round the north side. Half way
 // up, the stair comes to a second limb, broken short, and stout enough to walk out along over the clearing; then three more
 // brackets, and a jump into the bowl, where someone left a chest among the limbs. Glide off from there, over the wood.
-// On the ground, its fallen deadwood and a ring of toadstools. Everything is built ON the land as it is: no height of the
+// On the ground, its fallen deadwood and a ring of toadstools. Three boars sleep under it (world/valefour.js, Session 3565). Everything is built ON the land as it is: no height of the
 // vale changes, and its paint only keeps other trees out (`oakPaint`). Every size, colour and place is a first guess.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';

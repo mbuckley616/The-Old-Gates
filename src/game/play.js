@@ -66,6 +66,7 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
+const cityMix = (m) => (G.IronAlive ? G.IronAlive.mix(m) : m);   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -199,7 +200,7 @@ export function place(p, x, z, yaw, y) {
    (world/regions.js: a second or two, so this is called with the screen dark). The land, the grass, the trees and the
    water are drawn in any region's outdoors; what is built is each region's own, shown in its outdoors (Session 3334) */
 export function showZone(name) {
-  loadRegion(regionOf(name));
+  loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
@@ -290,7 +291,7 @@ export function enterZone(name, to) {
   if (busy) return; busy = true; G.control = false; say('door', G.player.pos);
   fadeTo(1, 0.6, () => {
     const p = G.player; showZone(name);
-    if (to) place(p, to.x, to.z, to.yaw); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
+    if (to) place(p, to.x, to.z, to.yaw, to.y); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
     G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
     /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
     if (name === 'gate' || (to && to.gate)) rekindle();
@@ -367,7 +368,7 @@ function apply() {
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
   Save.stand(null);
   if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);
-  else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake || G.rooms[p.zone].stand : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
 }
@@ -582,7 +583,7 @@ export const Play = {
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9 * (G.rooms?.[G.zone]?.fill ?? 1); l.distance = 16; }
       if (k > 0.03 || G.gloomNear) {   /* or a dark place is near: its fires are lit at any hour (`dark` on a fire; render/gloom.js) */
         const near = [];
-        for (const f of G.fx.fires) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
+        for (const f of G.fx.fires) { if (f.zone !== G.zone || f.baked) continue; /* `baked`: its light is in the city's table (render/lamplight.js; Session 3567) */ const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         for (const f of GLOWS) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }   /* a cave's light that is no fire (world/cavedark.js; Session 3488) */
         near.sort((a, b) => a[0] - b[0]);
         for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.torch) brandL = l; if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1); l.distance = f.reach || 24; }
@@ -594,28 +595,29 @@ export const Play = {
        fire from Bram's room, is heard at WALL of itself, a first guess */
     const here = G.zone === 'vale' ? roomAt(p.pos.x, p.pos.z) : null;
     G.here = here ? here.id : null;
-    if (G.sound && G.sound.ready) G.sound.indoors(here ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
+    const behind = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone] : null;   /* a room behind a door of a city: the street’s air through its wall (world/ironhaven-rooms.js; Session 3569) */
+    if (G.sound && G.sound.ready) G.sound.indoors(here || behind ? 1 : 0, here ? (G.built.doors.find((o) => o.id === here.id)?.open ?? 0) : 0);
     /* and under rock (Session 3404; world/under.js): the place you stand in, if it is one, and how far in. Heard only */
     const rock = G.started && !G.opening ? underAt(G.zone, p.pos.x, p.pos.y, p.pos.z) : null;
     G.under = rock ? rock.id : null;
     if (G.sound && G.sound.ready) G.sound.under(rock ? rock.kind : null, rock ? rock.k : 0, rock);
     mixT -= real;
     if (mixT <= 0 && G.sound && G.sound.ready) {
-      mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = U.uNight.value;
+      mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = behind ? G.sky.night : U.uNight.value, air = behind ? behind.air : 0, at = behind ? behind.at : p.pos;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out ? (fighting(30) ? 'combat' : Land.region().music ? Land.region().music(p.pos.x, p.pos.z) /* a region with music of its own, by where you stand in it (the Deepwood's three: game/woodmusic.js; Session 3494) */ : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
+      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out || behind ? (fighting(30) ? 'combat' : Land.region().music ? Land.region().music(at.x, at.z) /* a region with music of its own, by where you stand in it (the Deepwood's three: game/woodmusic.js; Session 3494) */ : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
         fire = Math.max(fire, (1 - Math.hypot(f.x - p.pos.x, f.z - p.pos.z) / 9) * (f.torch ? 0.4 : f.room === here ? 1 : WALL));
       }
       /* rain is heard as hard as it falls (render/weather.js), and the birds go quiet under it (Session 3338) */
-      const rain = out && G.weather ? clamp(G.weather.now.rain, 0, 1) : 0;
+      const rain = (out || behind) && G.weather ? clamp(G.weather.now.rain, 0, 1) * (out ? 1 : air) : 0;
       const roofed = Shelter.heard(G.zone, p.pos, rain);   /* how much of it is the open air's and how much is on the roof over you (world/shelter.js) */
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ });
+      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
     }
   },
   HALL,

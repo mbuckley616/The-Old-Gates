@@ -29,6 +29,7 @@ export const SPOTS = [
   { jump: 'ironhaven', name: 'Ironhaven from the Brow' },   /* the whole city, the lake and the mountains in one view (Session 3530; the city in it, 3555) */
   { jump: 'ironhaven-square', name: 'Ironhaven down the King’s Way' },   /* the most drawn of any view in the city: the square, the street and Low Town behind it (counted over all 26 of its jump-ins, Session 3555) */
   { jump: 'ironhaven-hammers', name: 'Ironhaven’s ironworks' },   /* its smoke, its fires and its yard (Session 3555) */
+  { jump: 'ironhaven-night', name: 'The King’s Way by night' },   /* the one view that pays for the city's table of lamps (render/lamplight.js; Session 3567) */
   { jump: 'ironhaven-trestle', name: 'Ironhaven from the ore trestle' },   /* over the roofs, near and far finish at once (Session 3555) */
   { jump: 'hearthwick', name: 'Hearthwick from its road' },   /* the town down its street from the east end: about 2.8 M triangles at High (Session 3480) */
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */
