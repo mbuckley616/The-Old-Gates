@@ -2,12 +2,12 @@
 // What lives in four of the vale's places (Session 3565; backlog 1.14): the ring fort's souterrain, the whale's bones, the
 // swallow hole and the old oak, which their builder left empty for this. Enemies the game already has, few at each, and
 // each place played in its own way:
-//   the ring fort: three of the Uncleared on their knees down in the dark, their backs to the stair, one at the bend,
-//     one in the passage and one in the chamber by the chest. Crouched, each can be come up on. Heard, all three come.
+//   the ring fort: four of the Uncleared on their knees down in the dark, their backs to the stair, two along the passage
+//     and two by the chest. Crouched, each can be come up on. Heard, all four come, in a place with room for one.
 //   the whale: four outlaws who live in the ribs and watch the sea. One with a bow stands on the spine with the horn. The
 //     way to him is the spine itself, up from the tail, behind every back in the camp.
 //   the swallow hole: three wolves that have fallen in and cannot get out. They go round and round the wall; when someone
-//     stands over them they come and wait underneath, and nothing comes of it until that someone is on their floor.
+//     stands over them they come to where they can see them and wait, and nothing comes of it until that someone is on their floor.
 //   the old oak: boars asleep under it (`OAKBOARS`), who are gone past to climb and wake one after another.
 // The rows are the vale's (`fourFoes`, called in actors/foes.js, `table`). Every place and number is a first guess.
 import * as Land from './land.js';
@@ -23,21 +23,23 @@ import { SWALLOW, swallowAt } from './sinkhole.js';
 const TAU = Math.PI * 2, Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 
 /* ---- the ring fort. [x, z, yaw], all on the souterrain's floor: the first is just past the bend, out of sight from the
-   stair's foot, the second further along, both with their backs to the way in, and the last beside the chest, turned to
-   it. Each is five metres and more from the next: within five a kill would be felt (BAND.near, actors/band.js) */
+   stair's foot, the second further along, both with their backs to the way in, and the last two either side of the
+   chest, turned to it. Those in the passage are five metres and more from the next: within five a kill would be felt
+   (BAND.near, actors/band.js), as it is between the last two */
 const DEEP = RATH.F - RATH.deep;
-export const RATH_DEAD = [[-893.35, -313.6, -Math.PI / 2], [-888.25, -313.6, -Math.PI / 2], [-883.35, -315.1, -2.65]];
-/* a third weaker than the gate's (62 and 11), as they come three together in a place with no room to go round them */
-export const WORN = { hp: 46, power: 8.5 };
+export const RATH_DEAD = [[-893.35, -313.6, -Math.PI / 2], [-888.25, -313.6, -Math.PI / 2], [-883.35, -315.1, -2.65], [-883.35, -312.1, -0.49]];
+/* and long down there: far easier put down than the gate's (62 health and 11). A heavy blow from hiding with the sword a character
+   begins with puts one down (24 to 26, for a blade does the dead little harm); heard, all four come, one behind another */
+export const WORN = { hp: 23, power: 10 };
 /* ---- the whale's camp, in the whale's own frame ([along to the head, up the beach]): the one with the bow, up on the
    spine; the one with the shield and the purse, outside the gap; one by the fire at the ribs' open end; one alone by the driftwood down
    the strand. All four watch the sea, so that the spine, up from the tail, is behind every one of them; and nobody stands
    within a step of its line, where a crouched foot is heard, nor within five metres of the lookout (BAND.near) */
-export const CAMP = { lookout: [3.4, 0], gap: [2.3, -5.5], fire: [-3.7, -1.6], alone: [-7.6, -5.2], hearth: [-1.15, 0.1], from: [-17.5, 3.4] };
+export const CAMP = { lookout: [3.4, 0], gap: [2.3, -5.5], fire: [-3.7, -1.6], alone: [-7.6, -5.2], hearth: [-1.15, 0.1], from: [-15, 1.5] };
 /* ---- the swallow hole: how many wolves, how fast they pace and how fast they go to whoever is over them (metres a
-   second), how far off they mark one up there, how far over the floor counts as over them, and how long one that is hit
-   from above keeps to the far side. They are half starved (a wolf has 30 health and strikes with 8) */
-export const PIT = { n: 3, pace: 1.35, go: 2.6, mark: 27, over: 1.2, shy: 6, hp: 22, power: 6 };
+   second), how far off they mark one up there, how far over the floor counts as over them, where the rim's lip is, and how long one that is hit
+   from above keeps out of sight. They are half starved (a wolf has 30 health and strikes with 8) */
+export const PIT = { n: 3, lip: 9.6, pace: 1.35, go: 2.6, mark: 27, over: 1.2, shy: 6, hp: 25, power: 7 };
 
 /* the wall's foot as the wolves go round it: at each of 48 angles the furthest a wolf can walk clear of the fallen
    blocks and the ash, eased so that the way does not jump. Made once, when it is first asked for */
@@ -59,8 +61,9 @@ export function pitAt(f, hour, out = {}, dl, tg) {
   const up = overPit(tg), dx = tg ? tg.pos.x - SWALLOW.x : 0, dz = tg ? tg.pos.z - SWALLOW.z : 0, near = up && Math.hypot(dx, dz) < PIT.mark;
   let go = PIT.pace, w = 1;
   if (near) {
-    /* under whoever is up there, side by side; or, hit from up there, the far side of the ash and the stones */
-    const hid = f.hateT !== undefined && G.t - f.hateT < PIT.shy, want = Math.atan2(dz, dx) + (hid ? Math.PI : 0) + (i - (PIT.n - 1) / 2) * 0.42, o = angDelta(f.pitA, want);
+    /* one on the rim sees the far side of the floor and nothing under the lip: they stand over there, side by side, and
+       look up; one on the shelves has them underneath. Hit from up there, a wolf goes where it is not seen */
+    const hid = f.hateT !== undefined && G.t - f.hateT < PIT.shy, rim = Math.hypot(dx, dz) > PIT.lip, want = Math.atan2(dz, dx) + (hid !== rim ? Math.PI : 0) + (i - (PIT.n - 1) / 2) * 0.42, o = angDelta(f.pitA, want);
     w = Math.sign(o); go = Math.abs(o) < 0.05 ? 0 : PIT.go;
     if (!f.pitUp) { f.pitUp = true; if (!i && G.t - (f.pitCry ?? -99) > 15 && f.ai === 'idle' && G.started) { f.pitCry = G.t; say('wolf_growl', f.pos, 1); } }
   } else f.pitUp = false;
@@ -86,7 +89,7 @@ band('sinkhole', { zone: 'vale', at: [SWALLOW.x, SWALLOW.z], far: 45, horn: null
 
 export function fourFoes() {
   const T = [], W = (q) => whaleAt(q[0], q[1]);
-  RATH_DEAD.forEach(([x, z, yaw], i) => T.push({ id: 'rath:' + i, kind: 'dead', x, z, y: DEEP, yaw, hp: WORN.hp, power: WORN.power, lead: i === 2 }));
+  RATH_DEAD.forEach(([x, z, yaw], i) => T.push({ id: 'rath:' + i, kind: 'dead', x, z, y: DEEP, yaw, hp: WORN.hp, power: WORN.power, lead: i === 3 }));
   { const row = (i, kind, q, yaw, o) => { const [x, z] = W(q); T.push({ id: 'whale:' + i, kind, x, z, y: H(x, z), yaw: WHALE.yaw + yaw, stay: true, band: 'whale', ...o }); };
     { const [x, z] = W(CAMP.lookout); row(0, 'archer', CAMP.lookout, 0, { y: Z.groundAt(x, z, 1e9), post: true }); }
     row(1, 'bandit', CAMP.gap, 0.25, { shield: true, weapon: 'sword', lead: true });
@@ -128,7 +131,7 @@ function graph(P) {
 export const fourGraph = (id) => graph(PLACES[id]);   /* for a check */
 export const WAY = { every: 0.35, off: 1.5 };
 function via(a, b, e) {
-  if (!e || !e.id || e.posted || G.region !== 'vale') return null;
+  if (!e || !e.id || (e.posted && e.ai === 'fight') || G.region !== 'vale') return null;
   const P = PLACES[e.id.slice(0, e.id.indexOf(':'))]; if (!P) return null;
   if (Math.hypot(a.x - P.x, a.z - P.z) > P.r && Math.hypot(b.x - P.x, b.z - P.z) > P.r) return null;
   const o = e.way4 || (e.way4 = { t: -9, x: 0, z: 0, on: false });
@@ -155,7 +158,7 @@ export function dressFour(scene, out) {
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; M.ink(R.pick([0x8b867b, 0x77736a, 0x979184]), SURF.block, 0.12).at(x + Math.cos(a) * 0.46, y + 0.05, z + Math.sin(a) * 0.46, a).box(0, 0, 0, 0.11, 0.1, 0.13, 0, 0.85); }
     M.ink(0x1c1916, SURF.plain, 0.05).at(x, y + 0.015, z, 0).drum(0, 0, 0, 0.42, 0.38, 0.03, 10, true, 1);
     M.ink(0x3a2c20, SURF.wood, 0.12); for (let i = 0; i < 4; i++) M.at(x, y + 0.1 + i * 0.03, z, i * 0.9 + 0.3).log(0, 0, 0, 0.045, 0.34, 6);
-    out.fires.push({ x, y: y + 0.18, z, r: 0.6 }); out.smokes.push({ x, y: y + 0.6, z, k: 0.6 }); Z.circle(x, z, 0.48, y - 1, y + 0.42); }
+    out.fires.push({ x, y: y + 0.18, z, r: 0.6 }); out.smokes.push({ x, y: y + 0.6, z, k: 0.3 }); Z.circle(x, z, 0.48, y - 1, y + 0.42); }
   /* three beds in the ribs' far end: a hide on the sand, a blanket thrown back, a roll for the head */
   for (const [u, v, a, c] of [[4.6, 1.15, 0.05, 0x5b4a3a], [4.9, -0.75, -0.08, 0x46503f], [3.3, 0.35, 0.04, 0x63392c]]) {
     const [x, y, z] = P(u, v); M.at(x, y + 0.03, z, yaw + a); M.ink(0x7d6a50, SURF.cloth, 0.12).box(0, 0.01, 0, 0.92, 0.035, 0.36, 0, 0.9);
