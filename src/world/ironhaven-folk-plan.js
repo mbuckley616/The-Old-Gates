@@ -13,7 +13,7 @@ export const WAYS = [
   ['way', [[0, -58], [0, -78], [0, -99]], 5], ['way2', [[0, -99], [0, -300]], 8.4], ['gate', [[-30, -100.8], [30, -100.8]], 4.4],
   ['lane-w', [[-24.6, -101], [-24.6, -188.5], [-32.5, -192.6], [-32.5, -298]], 2.6], ['lane-e', [[24.6, -101], [24.6, -188.5], [32.5, -192.6], [32.5, -298]], 2.6],
   ['cross', [[-80, -300], [80, -300]], 6.4], ['square', [[0, -300], [0, -350]], 14], ['square-w', [[-41, -300], [-41, -380], [-62.5, -383]], 4], ['square-e', [[41, -300], [41, -380]], 4],
-  ['stair-foot', [[-41, -375.5], [-11, -373.6], [11, -373.6], [41, -375.5]], 2.4], ['square-n', [[0, -350], [-7, -356], [-9, -373.6]], 2],
+  ['stair-foot', [[-41, -375.5], [-11, -373.6], [11, -373.6], [41, -375.5]], 2.4], ['square-n', [[0, -343], [-8.6, -350], [-9, -373.6]], 2] /* clear of the statue's two guards */,
   // the quays, outside the Lake Gate
   ['quay-e', [[0, -66], [60, -69], [109.5, -70], [160, -76]], 5], ['quay-w', [[0, -66], [-60, -68], [-112, -62], [-160, -62]], 5], ['mole', [[109.5, -70], [110.6, -55], [111.6, -38], [112, -33]], 1.6], ['landing-w', [[-88, -64.6], [-90, -54]], 3],
   // Low Town
@@ -70,8 +70,12 @@ export const PLACES = {
   // the King's Way and the square
   'sq-a': { x: -14, z: -352, to: [0, -362] }, 'sq-b': { x: -12.4, z: -351.2, to: [0, -362] }, 'sq-c': { x: 15, z: -340, to: [16.3, -339.2] }, 'sq-d': { x: 16.3, z: -339.2, to: [15, -340] }, 'sq-e': { x: 35.2, z: -322, yaw: -S / 2, sit: true, via: [[38, -322]] }, 'sq-f': { x: -20, z: -318, yaw: -0.6 },
   'kw-a': { x: 5.6, z: -170, to: [9, -170.4] }, 'kw-b': { x: -5.6, z: -214, to: [-9, -214] }, 'kw-e': { x: -5.4, z: -246, to: [-9, -246] }, 'kw-f': { x: 5.6, z: -196.6, to: [9, -196.6] }, 'kw-g': { x: -5.6, z: -178, to: [-9, -178] }, 'kw-c': { x: 4.9, z: -262, to: [4.6, -263.4] }, 'kw-d': { x: 4.6, z: -263.4, to: [4.9, -262] }, 'gate-in': { x: -18, z: -99.4, to: [-10, -104] },
+  // more shop windows up both sides of the King's Way, and two places to stand and talk on it
+  'kw-h': { x: 5.6, z: -124.6, to: [9, -124.6] }, 'kw-i': { x: -5.6, z: -131, to: [-9, -131] }, 'kw-j': { x: 5.6, z: -144.4, to: [9, -144.4] }, 'kw-k': { x: -5.6, z: -153, to: [-9, -153] }, 'kw-l': { x: 5.6, z: -210, to: [9, -210] }, 'kw-m': { x: 5.6, z: -226, to: [9, -226] }, 'kw-n': { x: -5.6, z: -233, to: [-9, -233] }, 'kw-o': { x: 5.6, z: -242, to: [9, -242] }, 'kw-p': { x: -5.6, z: -274, to: [-9, -274] }, 'kw-q': { x: 5.6, z: -281, to: [9, -281] },
+  'kw-r': { x: -5.0, z: -140.2, to: [-5.6, -141.4] }, 'kw-s': { x: -5.6, z: -141.5, to: [-5.0, -140.2] }, 'kw-t': { x: 4.8, z: -186.6, to: [5.5, -187.8] }, 'kw-u': { x: 5.5, z: -187.9, to: [4.8, -186.6] },
   // the quays: the timber and the casks by the west crane, the mole and its boats
   'q-stack': { x: -92, z: -52.8, to: [-90.5, -51], via: [[-90, -55]] }, 'q-casks': { x: -115.4, z: -50, to: [-116.6, -48.6], via: [[-113, -54], [-112, -60]] }, 'q-crane': { x: -101.4, z: -49.4, to: [-101.6, -44.9], via: [[-104, -56], [-104, -62]] }, 'q-mole': { x: 112.4, z: -34, to: [116, -30] }, 'q-mole2': { x: 109.8, z: -46, to: [107, -44], via: [[111.2, -46]] }, 'q-edge': { x: 42, z: -58.6, yaw: S, via: [[42, -64]] }, 'q-edge2': { x: -30, z: -57, yaw: S, via: [[-30, -64]] }, 'q-timber': { x: 86.4, z: -67.4, to: [86.4, -65], via: [[86.4, -69]] },
+  'q-r': { x: 24, z: -58.6, yaw: S, via: [[24, -64]] }, 'q-s': { x: -52, z: -58.4, yaw: S, via: [[-52, -64]] }, 'q-t': { x: 54, z: -64.6, to: [55.2, -64.2] }, 'q-u': { x: 55.3, z: -64.2, to: [54, -64.6] }, 'q-v': { x: -43.4, z: -63.2, to: [-44.6, -62.8] }, 'q-w': { x: -44.7, z: -62.8, to: [-43.4, -63.2] }, 'q-x': { x: -136, z: -58.4, yaw: S, via: [[-136, -61]] }, 'q-y': { x: 128, z: -66.4, yaw: S, via: [[128, -70]] }, 'q-z': { x: 72, z: -60, yaw: S, via: [[72, -67]] },
   // the ironworks
   'arm-1': { x: -104.6, z: -312.45, yaw: S, via: [[-106.4, -312], [-106.4, -303]] }, 'arm-2': { x: -97.4, z: -312.45, yaw: S, via: [[-99.2, -312], [-99.2, -303]] }, 'arm-3': { x: -90.2, z: -312.45, yaw: S, via: [[-92, -312], [-92, -303]] },
   'y-ore': { x: -164.8, z: -214.8, to: [-171, -213.6] }, 'y-coal': { x: -153.4, z: -212.2, to: [-148, -213], via: [[-157, -213]] }, 'y-hammer': { x: -176, z: -227.4, to: [-181, -225] }, 'y-talk': { x: -175, z: -226.2, to: [-176, -227.4] }, 'y-rest': { x: -156.4, z: -225.6, yaw: 1.2 }, 'y-pigs': { x: -170.2, z: -236.6, to: [-172, -239] }, 'y-pile': { x: -149, z: -233.6, to: [-150.4, -231.6] },
@@ -158,6 +162,36 @@ export const PEOPLE = [
   ['k60', 'oldman', [[10.0, 'sq-e', 'sit'], [14.2, 'home']], { old: true, carry: 'stick' }],
   ['k15', 'messenger', [[7.4, 'sq-b', 'look'], [9.8, 'gate-in', 'arms'], [12.6, 'store-b', 'talk'], [15.4, 'sq-f', 'arms'], [18.2, 'home']], { carry: 'book' }],
   ['l74', 'woman2', [[8.4, 'kw-f', 'look'], [10.0, 'kw-c', 'talk'], [11.4, 'kw-a', 'look'], [12.8, 'home']], { carry: 'basket' }],
+  /* and enough more of a morning that it is a great street: each goes from one window to the next, or up it and back, so that most are walking */
+  ['k2', 'woman', [[8.3, 'kw-i', 'look'], [9.4, 'kw-n', 'look'], [10.6, 'kw-k', 'look'], [11.9, 'home'], [15.2, 'kw-i', 'look'], [16.4, 'home']], { carry: 'basket' }],
+  ['k5', 'man', [[8.0, 'kw-p', 'look'], [9.7, 'kw-h', 'look'], [11.4, 'kw-m', 'look'], [12.6, 'home']], {}],
+  ['k8', 'goodwife3', [[8.8, 'kw-r', 'talk'], [10.6, 'kw-p', 'look'], [12.0, 'home'], [15.6, 'kw-n', 'look'], [16.8, 'home']], { carry: 'basket' }],
+  ['k13', 'townsman', [[8.9, 'kw-s', 'talk'], [10.7, 'sq-f', 'look'], [12.4, 'home']], {}],
+  ['k24', 'clerk2', [[7.8, 'gate-in', 'look'], [9.3, 'kw-q', 'look'], [11.0, 'kw-j', 'look'], [12.4, 'home'], [15.0, 'kw-q', 'look'], [16.8, 'home']], { carry: 'book' }],
+  ['k27', 'oldwoman', [[9.0, 'kw-n', 'look'], [10.4, 'kw-t', 'talk'], [12.2, 'home']], { old: true, carry: 'stick' }],
+  ['k47', 'goodwife', [[8.6, 'kw-l', 'look'], [9.8, 'kw-j', 'look'], [10.9, 'kw-u', 'talk'], [12.3, 'home'], [15.3, 'kw-m', 'look'], [16.6, 'home']], { carry: 'basket' }],
+  ['k50', 'porter', [[7.7, 'store-a', 'arms'], [10.2, 'kw-h', 'look'], [11.7, 'kw-o', 'look'], [13.0, 'home']], { carry: 'sack' }],
+  ['k55', 'woman3', [[8.4, 'kw-o', 'look'], [9.6, 'kw-l', 'look'], [10.7, 'kw-h', 'look'], [11.9, 'home'], [15.1, 'kw-t', 'talk'], [16.5, 'home']], { carry: 'basket' }],
+  ['k58', 'townsman2', [[9.1, 'kw-q', 'look'], [10.2, 'kw-m', 'look'], [11.5, 'kw-i', 'look'], [12.8, 'home'], [15.2, 'kw-u', 'talk'], [16.6, 'home']], {}],
+  ['k69', 'porter2', [[8.2, 'kw-j', 'look'], [10.3, 'sq-c', 'look'], [12.2, 'kw-k', 'look'], [13.4, 'home']], { carry: 'yoke' }],
+  ['k72', 'goodwife2', [[8.5, 'kw-m', 'look'], [9.5, 'kw-o', 'look'], [10.6, 'kw-q', 'look'], [11.6, 'home'], [15.6, 'kw-j', 'look'], [16.9, 'home']], { carry: 'basket' }],
+  ['k96', 'man2', [[7.9, 'kw-k', 'look'], [9.9, 'sq-b', 'look'], [11.6, 'kw-l', 'look'], [12.8, 'home'], [17.3, 'inn-h', 'look'], [19.6, 'inn'], [22.4, 'home']], {}],
+  ['k93', 'lady', [[9.2, 'kw-k', 'look'], [10.8, 'kw-n', 'look'], [12.0, 'home'], [15.4, 'kw-h', 'look'], [17.0, 'home']], {}],
+  ['g7', 'woman2', [[8.7, 'kw-g', 'look'], [10.3, 'kw-l', 'look'], [11.8, 'home']], { carry: 'basket' }],
+  ['g12', 'goodwife3', [[9.0, 'kw-m', 'look'], [10.4, 'kw-i', 'look'], [12.2, 'home']], { carry: 'basket' }],
+  ['k97', 'oldman2', [[8.8, 'sq-e', 'sit'], [10.8, 'sq-d', 'arms'], [12.0, 'home']], { old: true, carry: 'stick' }],
+  /* and on the quays: two who carry between the crane, the casks and the timber all day, two who fish with their eyes, wives who come down to look */
+  ['l33', 'docker2', [[6.5, 'q-casks', 'arms'], [8.3, 'q-timber', 'arms'], [9.9, 'q-v', 'arms'], [11.2, 'q-timber', 'arms'], [13.4, 'q-casks', 'arms'], [15.4, 'q-timber', 'arms'], [16.8, 'home']], { carry: 'sack' }],
+  ['l84', 'docker', [[6.6, 'q-y', 'arms'], [8.0, 'q-t', 'talk'], [9.3, 'q-v', 'talk'], [11.2, 'q-y', 'lift'], [13.8, 'q-t', 'talk'], [15.2, 'q-y', 'lift'], [16.7, 'home']], { carry: 'sack' }],
+  ['l85', 'docker4', [[6.8, 'q-z', 'lift'], [8.1, 'q-u', 'talk'], [9.2, 'q-z', 'lift'], [12.2, 'home'], [13.7, 'q-u', 'talk'], [14.9, 'q-z', 'lift'], [16.9, 'home'], [18.0, 'inn'], [22.6, 'home']], {}],
+  ['l34', 'docker3', [[6.5, 'q-x', 'lift'], [9.2, 'q-w', 'talk'], [10.6, 'q-x', 'lift'], [16.6, 'home']], { carry: 'sack' }],
+  ['l162', 'oldman', [[7.4, 'q-s', 'arms'], [15.8, 'home']], { old: true, carry: 'stick' }],
+  ['l86', 'oldman2', [[7.6, 'q-r', 'arms'], [11.8, 'home']], { old: true, carry: 'stick' }],
+  ['l56', 'goodwife', [[8.6, 'q-t', 'look'], [9.8, 'q-edge', 'look'], [10.9, 'home']], { carry: 'basket' }],
+  ['l166', 'woman', [[8.8, 'q-u', 'look'], [9.9, 'q-r', 'look'], [11.4, 'home'], [15.4, 'q-edge', 'look'], [16.6, 'home']], { carry: 'basket' }],
+  ['l31', 'woman3', [[8.7, 'q-edge2', 'look'], [10.0, 'q-v', 'look'], [11.4, 'home']], { carry: 'basket' }],
+  ['l17', 'man2', [[8.0, 'q-w', 'arms'], [9.0, 'q-edge2', 'arms'], [10.4, 'q-w', 'talk'], [12.4, 'q-edge2', 'arms'], [15.4, 'home']], {}],
+  ['l167', 'messenger', [[8.2, 'gate-in', 'arms'], [9.8, 'q-t', 'talk'], [11.2, 'gate-in', 'arms'], [12.8, 'home']], { carry: 'book' }],
   /* the Garrison's stable hands and a storeman */
   ['g123', 'groom', [[6.0, 'st-a', 'scrub'], [12.0, 'home'], [13.2, 'st-a', 'scrub'], [18.0, 'home']], {}], ['g119', 'groom2', [[6.2, 'st-b', 'hoe'], [12.4, 'home'], [13.6, 'st-b', 'hoe'], [17.8, 'home']], { tool: 'hoe' }],
   ['g69', 'porter', [[6.6, 'store-a', 'lift'], [17.0, 'home']], { carry: 'sack' }],
