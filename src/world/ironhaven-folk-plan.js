@@ -44,7 +44,7 @@ export const WAYS = [
 ];
 
 /* floors that stand well over the land under them, for one put down there and not walked to it: x from, to, z from, to, about how high */
-export const DECKS = [[-165, 165, -72, -28, 219.2]];
+export const DECKS = [[-165, 165, -72, -28, 219.2], [-127.2, -116.8, -466, -463.9, 249.6]];   /* the bridge; the double stair at the Guild's door */
 
 /* ---------------- the stalls ----------------
    Where each of the market's twenty-four stands: the numbers and the roll of `ironhaven-lowtown-props.js` (`ROWS`, `AT`,
@@ -53,12 +53,12 @@ const roll = (i, k) => { let h = Math.imul(i * 7919 + k * 104729 + 35466, 265443
 export const STALLS = [[-115.5, -1], [-121.5, 1], [-134.5, -1], [-140.2, 1]].flatMap(([z, look], r) => [-104, -97, -90, -62, -55, -48].map((x, k) => { const i = r * 6 + k; return { x: x + (roll(i, 5) - 0.5) * 1.3, z: z + (roll(i, 6) - 0.5) * 0.7, look, free: roll(i, 3) < 0.5 ? 1 : -1 }; }));
 
 /* ---------------- the places ----------------
-   { x, z, to: [x, z] looked at there, or `yaw`; via: the points between it and the nearest way, from the place outward; hide: gone indoors } */
+   { x, z, to: [x, z] looked at there, or `yaw`; via: the points between it and the nearest way, from the place outward; hide: gone indoors; clear: so many metres of `via` from it are kept to as they are drawn, bent round nothing (a stair with a parapet) } */
 const S = Math.PI, N = 0;   /* a body faces (-sin yaw, -cos yaw) */
 export const PLACES = {
   // great doors: they go in and are gone
   inn: { x: 59.74, z: -101.8, y: 222.61, hide: true, via: [[59.74, -98.4], [60.2, -97.2]], leaf: { x: 59.74, z: -100.75, y: 222.61, yaw: 0, w: 0.92, h: 2.85, paint: [0.09, 0.045, 0.02] } },
-  guild: { x: -111.2, z: -468.1, y: 248.05, hide: true, via: [[-111.2, -466.2]], leaf: { x: -111.4, z: -467.02, y: 248.12, yaw: 0, w: 1.4, h: 2.1, paint: [0.09, 0.045, 0.02] } },   /* the scholars' small door at the foot of the outside stair: the great one stands over a drop with no step to it */
+  guild: { x: -122, z: -466.9, y: 249.48, hide: true, clear: 8.2, via: [[-122, -465], [-119.4, -464.95], [-116.2, -464.95], [-115.2, -462.6]], leaf: { x: -122, z: -465.8, y: 249.48, yaw: 0, w: 1.9, h: 2.6, paint: [0.09, 0.045, 0.02] } },   /* the great door, which opens on the library: up the east flight of its double stair (Session 3579) */
   // before the inn at dusk, on its flags
   'inn-a': { x: 66.4, z: -98.2, to: [68, -98.9] }, 'inn-b': { x: 67.9, z: -98.9, to: [66.4, -98.2] }, 'inn-c': { x: 67.6, z: -97.4, to: [67, -98.6] }, 'inn-d': { x: 54, z: -98.4, to: [55.3, -98] }, 'inn-e': { x: 55.3, z: -97.9, to: [54, -98.4] }, 'inn-f': { x: 72.4, z: -99.6, yaw: S, via: [[74.4, -99.4], [74.4, -97]] }, 'inn-h': { x: 51, z: -97.6, yaw: S - 0.2 }, 'inn-g': { x: 46.4, z: -99.2, yaw: S - 0.4 },
   'inn-i': { x: 62.8, z: -96.2, to: [63.9, -96.7] }, 'inn-j': { x: 63.9, z: -96.8, to: [62.8, -96.2] },
