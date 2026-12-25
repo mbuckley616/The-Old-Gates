@@ -19,6 +19,7 @@ import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
+import { lookAbout } from './journal.js';   /* the places you find (Session 3594) */
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
 import { plant, LABEL as HERB_LABEL } from '../world/herbs.js';   /* the herbs' plants (Session 3495), on a line of its own */
@@ -60,6 +61,7 @@ export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [REDMOUTH.x, REDMOUTH.z, REDMOUTH.r, REDMOUTH.name], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
+G.valeNames = PLACE_NAMES;   /* the journal's places are these too (game/journal.js; Session 3594) */
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
 /* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
@@ -567,7 +569,7 @@ export const Play = {
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
-    placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
+    placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); if (!G.opening) lookAbout(G.zone, p.pos.x, p.pos.z); /* and what you have found is in your journal */ }
     // dying
     if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
     if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();

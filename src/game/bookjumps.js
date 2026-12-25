@@ -1,0 +1,30 @@
+// The jump-ins of the journal and of market day (backlog 3.7; Session 3594), handed to game/jumps.js as rows. The book's
+// is a character some two weeks into the vale: every entry is written by the game's own changes, each on its day.
+import { G } from './ctx.js';
+import { S, seen, give, foundRest, clockHours, earn } from './state.js';
+import { setStage, chooseSigil, TALK } from './quests.js';
+import { TORS, torFoot } from '../world/layout.js';
+
+/* the days so far: [day, hour, what was done] */
+const said = (who, node) => () => TALK[who].nodes[node][2]();
+const met = (...ids) => () => { for (const id of ids) { S.c.met[id] = true; seen('people', id, clockHours()); } };
+const found = (name) => () => seen('places', 'vale/' + name, clockHours());
+const to = (q, s) => () => setStage(q, s);
+const LIVED = [
+  [1, 8.7, to('out_of_dark', 10)], [1, 8.8, found('The Crypt of First Light')], [1, 9.5, found('Ashenmoor')], [1, 9.6, to('out_of_dark', 100)], [1, 9.9, met('bram')], [1, 10, to('first_blood', 10)], [1, 11.4, met('finn')], [1, 11.8, met('barnaby')], [1, 20.3, met('nessa')], [1, 21.5, () => foundRest('inn')],
+  [2, 9.2, found('An Dearg')], [2, 10.1, found('The Crown’s Camp')], [2, 10.3, met('captain')], [2, 10.8, found('The North Door')], [2, 15.6, to('first_blood', 20)],
+  [3, 9.4, said('bram', 'done')], [3, 10.2, met('edna')], [3, 10.6, to('strange_markings', 10)], [3, 14.5, met('tom')], [3, 14.7, to('grey_wheat', 10)],
+  [5, 12.4, found('The Greywood')], [5, 13.2, to('grey_wheat', 20)], [6, 8.9, said('tom', 'done')], [6, 11.2, met('oswin')],
+  [8, 10.4, met('corwin')], [8, 10.6, to('strongbox', 10)], [9, 13.8, found('The Old Watchtower')], [9, 14.6, () => give('strongbox')], [10, 9.7, said('corwin', 'boxGive')],
+  [13, 16.2, to('strange_markings', 20)], [13, 16.5, () => chooseSigil('seal')], [15, 10.1, said('edna', 'backSealed')], [15, 10.3, to('strange_markings', 100)], [15, 10.4, to('merchant_knows', 10)], [15, 10.5, () => give('edna_account')],
+  [16, 9.6, met('mira')], [16, 9.8, to('moonwort', 10)],
+];
+export function live() { for (const [d, h, f] of LIVED) { S.w.day = d; S.w.hour = h; f(); } }
+
+export const bookJumps = ({ after }) => ({
+  /* the journal (Session 3594): the book opened by itself, on a knoll with nobody near */
+  journal: { name: 'The journal, two weeks in', what: 'The book opens by itself at the journal of someone who has been in the vale for two weeks. It has four chapters along its head: by day, by quest, people and places, and a calendar. A name in an entry can be clicked. Up and down choose, Enter goes to the other page, 1 to 4 turn the chapters, Esc closes the book.', hour: 10.2,
+    say: 'The journal opens by itself. Click a name in it.',
+    get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
+    setup() { live(); S.w.day = 16; S.w.hour = 10.2; }, open() { after(1.4, () => { if (G.jumped === 'journal' && !G.Panels.current) G.Panels.open('journal'); }); } },
+});

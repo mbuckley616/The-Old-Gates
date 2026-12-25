@@ -77,7 +77,7 @@ try {
   const both = await title();
   const back = await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); G.run(60, 1 / 30); return { started: G.started, name: G.S.c.name, gold: G.S.c.gold }; });
   const swapped = await stored();
-  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, day 3/.test(both.kept), JSON.stringify(both));
+  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, Beastday 3 Reaping/.test(both.kept), JSON.stringify(both));
   t.check('the one set aside is taken up, and the other takes its place', back.started && back.name === 'First' && back.gold === 77 && same(swapped.slice(2), two.slice(0, 2)) && same(swapped.slice(0, 2), FIRST), JSON.stringify(back));
 
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were

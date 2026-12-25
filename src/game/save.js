@@ -7,6 +7,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, newGame } from './state.js';
 import { QUESTS } from './quests.js';
+import { dayShort } from './calendar.js';   /* (Session 3594) */
 
 let P = 'og2.save';
 const key = (row, aside) => P + (aside ? '.kept.' : '.') + row;
@@ -105,7 +106,7 @@ function look(aside) {
   mend(c);
   return { state: 'ok', c, w };
 }
-const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, day ${(r.w.day | 0) || 1}` : '');
+const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, ${dayShort(r.w.day)}` : '');
 
 /* where the player last stood on something, for a save made off the ground: told each frame by the flow (game/play.js),
    forgotten when a telling begins. `NEAR`: how far from it a save in the air may still be and be kept there, in metres;
