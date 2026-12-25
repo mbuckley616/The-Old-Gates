@@ -255,7 +255,7 @@ export class Frame {
 }
 const _qq = new Q();
 /* every stone put where its joint has it, or as far toward its own free place as its `k` says; `o.open`: the leaves
-   drawn aside; `o.spread`: every stone a little further from its joint; `o.shiver`: how hard they tremble */
+   drawn aside; `o.lift`: its arch raised off its back, clear of whoever has come up there; `o.spread`: every stone a little further from its joint; `o.shiver`: how hard they tremble */
 export function hang(rig, F, o, t) {
   for (let i = 0; i < rig.stones.length; i++) {
     const s = rig.stones[i], m = F.m[s.j], sp = 1 + (o.spread || 0) * (s.chip ? 3 : 1), bob = s.chip ? 0.07 : 0.018, a = t * (0.7 + s.seed * 0.6) + s.seed * 40;
@@ -264,7 +264,7 @@ export function hang(rig, F, o, t) {
       if (s.part === 'leaf') { const sg = Math.sign(s.c.x); _p.x += sg * o.open * 0.5; _p.z += o.open * -0.22; }
       if (s.part === 'chest' && s.c.x) _p.x += Math.sign(s.c.x) * o.open * 0.08;
       _p.x += Math.sin(a) * bob; _p.y += Math.sin(a * 1.31 + 1) * bob; _p.z += Math.sin(a * 0.83 + 2) * bob;
-      s.at.copy(_p).applyMatrix4(m); s.aq.setFromRotationMatrix(m);
+      s.at.copy(_p).applyMatrix4(m); s.aq.setFromRotationMatrix(m); if (o.lift && s.part === 'arch') s.at.y += o.lift * 1.15;
       if (o.shiver > 0) { const h = o.shiver * 0.05; s.at.x += Math.sin(t * 61 + i * 2.1) * h; s.at.y += Math.sin(t * 73 + i * 1.3) * h; s.at.z += Math.sin(t * 67 + i * 3.7) * h; }
       if (s.chip) s.aq.multiply(_q.setFromEuler(_e.set(a * 0.6, a * 0.5, 0))); else s.aq.multiply(_q.setFromEuler(_e.set(Math.sin(a * 0.9) * 0.018, Math.sin(a * 0.7 + 1) * 0.018, Math.sin(a * 1.1 + 2) * 0.018)));
     }

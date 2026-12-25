@@ -193,7 +193,7 @@ export class GiantAnim {
     }
     /* where each stone out of its place is */
     this.loose(dt, s, e, pose, a, d);
-    hang(this.rig, F, { open, spread: 0.06 * this.shiver + (e.awake ? 0 : 0.05), shiver: this.shiver }, this.t);
+    hang(this.rig, F, { open, lift: how === 'up' ? open : 0, spread: 0.06 * this.shiver + (e.awake ? 0 : 0.05), shiver: this.shiver }, this.t);
     /* the light: in the arch of its ribs, or stood up out of its nape, or let down before it */
     this.how = how; const M = F.m.chest; if (open > 0.02 && how === 'up') { _a.set(0, 1.75, 0.45).applyMatrix4(M); _a.y += 0.95 * open; } else if (open > 0.02) { _b.set(0, 0.36, -0.15).applyMatrix4(M); this.world(s, 0, 1.42, -out, _a); _a.lerpVectors(_b, _a, open); } else _a.set(0, 0.36, -0.15).applyMatrix4(M);
     if (this.coreK === 0) this.core.copy(_a); this.core.x = damp(this.core.x, _a.x, 16, dt); this.core.y = damp(this.core.y, _a.y, 16, dt); this.core.z = damp(this.core.z, _a.z, 16, dt); this.coreK = wake;
