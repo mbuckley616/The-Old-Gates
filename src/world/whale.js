@@ -7,7 +7,7 @@
 // way in, and the chest someone hid in there is against the ribs on the land side. The spine can be walked from where the tail
 // goes into the ground up to the skull. Up the bank, where the path comes out of the wood, someone stood two jawbones of
 // another whale up as an arch over the way down, after the old coasts' custom, tied at the top and footed in cairns.
-// Driftwood and shingle on the strand. Nothing guards it yet: that is the systems builder's (backlog 1.14). Everything is
+// Driftwood and shingle on the strand. Four outlaws live in it (world/valefour.js; Session 3565). Everything is
 // built ON the land as it is: no height of the vale changes. Every size, colour and place is a first guess.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
@@ -43,6 +43,8 @@ export function whalePaint(g, { stroke, disc }, P = P0) {
   for (const u of [-10, -4, 2, 8, 13]) { const [x, z] = whaleAt(u, 0, P); disc(x, z, 7.5, '#140000', 3); }
   disc(P.arch.x, P.arch.z, 5, '#200000', 3);
   stroke(P.path.map(([x, z]) => ({ x, z })), 2.2, '#400000', 1.4);
+  /* the ground in the ribs and out by the gap, trodden bare by those who live there (Session 3565; world/valefour.js) */
+  { const Q = (u, v) => { const [x, z] = whaleAt(u, v, P); return { x, z }; }; stroke([Q(-3.6, -0.4), Q(1.5, 0), Q(6.2, 0)], 3.8, '#800000', 1.1); }
 }
 
 const BONE = [0xd9d1bd, 0xcfc6ad, 0xc4bba2, 0xe0d9c7], OLD = [0xb3aa93, 0xa89f88], GREEN = [0x8a9172, 0x7b8466];

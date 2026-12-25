@@ -196,10 +196,10 @@ export class FX {
         if (night > 0.5 && Math.random() < 0.35) { const x = cp.x + rnd(22), z = cp.z + rnd(22), y = G.Land.heightAt(x, z); if (y > 0.4) G_.emit(x, y + 0.4 + Math.random() * 1.4, z, rnd(0.25), rnd(0.12), rnd(0.25), 3.5, 0.06, 1.6, 2.4, 0.5, 1, 0, 0); }
         if (U.uCorrupt.value > 0.2 && Math.random() < 0.4) S.emit(cp.x + rnd(18), cp.y + 4 + rnd(3), cp.z + rnd(18), wind.x + rnd(0.2), -0.35, wind.y + rnd(0.2), 7, 0.05, 0.5, 0.48, 0.5, 0.7, 0, 0);
       } else if (G.zone === 'gate' && Math.random() < 0.6) { const c = U.uCorrupt.value; G_.emit(cp.x + rnd(16), cp.y - 4 + Math.random() * 9, cp.z + rnd(16) - 6, rnd(0.05), 0.12 + Math.random() * 0.15, rnd(0.05), 7, 0.05, 1.5 - c * 0.3, 1.58 - c * 1.0, 1.64 + c * 0.6, 0.8, 0, 0); }   /* (the Old Gate's motes are its own magic's colour, wind's white, and hang about whoever is in it at any height: Session 3514; `GLOW.wind`, world/glow.js) */
-      else if (Math.random() < 0.6) G_.emit(cp.x + rnd(16), Math.random() * 9, cp.z + rnd(16) - 6, rnd(0.05), 0.12 + Math.random() * 0.15, rnd(0.05), 7, 0.05, 2.0, 1.0 - U.uCorrupt.value * 0.5, 0.25 + U.uCorrupt.value * 2, 0.8, 0, 0);
+      else if (!(G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door) /* nothing magic hangs in the air of an inn (world/ironhaven-rooms.js) */ && Math.random() < 0.6) G_.emit(cp.x + rnd(16), Math.random() * 9, cp.z + rnd(16) - 6, rnd(0.05), 0.12 + Math.random() * 0.15, rnd(0.05), 7, 0.05, 2.0, 1.0 - U.uCorrupt.value * 0.5, 0.25 + U.uCorrupt.value * 2, 0.8, 0, 0);
     }
     // lamps breathe a halo once it is dark
-    if (night > 0.05 && vale) for (const l of this.lamps) { if (l.zone !== G.zone || (l.x - cp.x) ** 2 + (l.z - cp.z) ** 2 > 130 * 130) continue; if (Math.random() < 0.5) G_.emit(l.x, l.y, l.z, 0, 0, 0, 0.09, l.big ? 2.6 : 1.5, 1.5, 0.8, 0.3, 0.5 * night); }
+    if (night > 0.05 && vale) for (const l of this.lamps) { if (l.zone !== G.zone || (l.x - cp.x) ** 2 + (l.z - cp.z) ** 2 > 130 * 130) continue; if (Math.random() < 0.5) G_.emit(l.x, l.y, l.z, 0, 0, 0, 0.09, l.big ? 2.6 : 1.5, 1.5, 0.8, 0.3, 0.5 * night * (l.lit ?? 1)); }
     G_.update(dt); S.update(dt);
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; const k = r.t / r.dur; r.m.scale.setScalar(Math.max(0.01, r.r * (1 - (1 - k) ** 2))); r.m.material.opacity = 1 - k; if (k >= 1) { this.scene.remove(r.m); r.m.material.dispose(); this.rings.splice(i, 1); } }
     for (let i = this.bolts.length - 1; i >= 0; i--) {

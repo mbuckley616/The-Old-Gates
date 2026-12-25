@@ -12,7 +12,7 @@
 // passage is not: the land is a surface with no underside, so it is a pocket under it, as the falls' caves are
 // (world/collide.js, `pit` with a `top`), its walls, roof and floor solids and floors of its own, and the land is not
 // drawn over the stair's well (`holes`). Dark by the place (render/gloom.js) and heard as a chamber (world/under.js).
-// Nothing guards it yet: that is the systems builder's (backlog 1.14). Every size, colour and place is a first guess.
+// Four of the dead keep it (world/valefour.js; Session 3565). Every size, colour and place is a first guess.
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { crownGeo } from '../render/flora.js';

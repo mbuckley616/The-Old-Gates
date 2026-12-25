@@ -244,17 +244,18 @@ export const HUD = {
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */
-      const way = G.region !== 'vale' && Land.region().places.pass;
+      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && Land.region().places.pass;
       out.push(here ? { x: m.x, z: m.z, main: out.length === 0 } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: out.length === 0 } : way ? { x: way.x, z: way.z, main: out.length === 0 } : { x: 0, z: 0, main: out.length === 0 });
     }
     return out;
   },
   drawMini(marks) {
-    const g = this.mctx, n = 168, r = n / 2, p = G.player, span = 150;
+    const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : 150;
     const open = !!G.Zones[G.zone].open; this.miniBox.classList.toggle('inside', !open);
     g.clearRect(0, 0, n, n); g.save(); g.beginPath(); g.arc(r, r, r - 2, 0, 7); g.clip();
     const k = n / span, P = (x, z) => [r + (x - p.pos.x) * k, r + (z - p.pos.z) * k];
     if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
+    else if (R && R.plan) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; g.fillStyle = '#b39a66'; for (const only of [1, 0]) for (const q of R.plan) { const a = P(q[0], q[1]), b = P(q[2], q[3]); if (only) g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); else g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); } }   /* a room's own floors (world/ironhaven-rooms.js; Session 3569) */
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
     for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
     for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
