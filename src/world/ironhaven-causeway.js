@@ -45,6 +45,11 @@ export const QUAY = { y: 219.08, far: 168, back: -80.3, east: [[6, -55], [168, -
 const tideNow = () => tideAt(G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9);
 const TIDE = { low: PLAN.tide.mean - PLAN.tide.half, high: PLAN.tide.mean + PLAN.tide.half };
 /* the deck's height along it: level, then up the last 11 m to the quay's */
+/* the wall's own line at x (PLAN.wall's south side: the Lake Gate to either corner tower), and the paving's height
+   between the quay's back and it: the quay's level, or the land's where the land is higher */
+const HARD = { far: 204, east: -57, west: -15, foot: 213.0, arch: -83.2 };
+const wallZ = (x) => PLAN.lakeGate.z + (PLAN.wall[0][1] - PLAN.lakeGate.z) * Math.min(1.15, Math.abs(x) / Math.abs(PLAN.wall[0][0]));
+const paveY = (x, z) => (z >= QUAY.back - 0.01 ? QUAY.y : Math.max(QUAY.y, heightAt(x, z) + 0.08));
 const deckY = (z) => CW.D + (QUAY.y - CW.D) * smooth(-44, CW.north, z);
 /* the quay's front at x (z), and the paved ground's height at z: level, then the city's own slope to the wall's foot */
 const frontZ = (x) => { const a = Math.abs(x); if (a <= 6) return CW.north; const L = x > 0 ? QUAY.east : QUAY.west; return lerp(L[0][1], L[1][1], (a - 6) / (QUAY.far - 6)); };
@@ -255,6 +260,16 @@ function draw(M, zone, fine, lamps = []) {
       const fa2 = Math.abs((a + b) / 2) < 6 ? CW.north : fa, fb2 = Math.abs((a + b) / 2) < 6 ? CW.north : fb;
       M.ink(pale ? C.pale[1] : C.flag[i % 2], SURF.slab, 0.05); Q([a, QUAY.y, fa2], [b, QUAY.y, fb2], [b, QUAY.y, back], [a, QUAY.y, back], [0, 1, 0]);
     }
+    /* and on from there to the wall's foot (Session 3549): the land climbs a hand in a metre north of the quay's level,
+       and the paving lies on it; it ends inside the wall's own stone. The pale band goes on through the arch's line */
+    { const zstep = fine ? 3 : 12;
+      for (let i = 0; i < xs.length - 1; i++) {
+        const a = xs[i], b = xs[i + 1], mid = (a + b) / 2, pale = Math.abs(mid) < 2.6, end = (x) => (pale ? HARD.arch : wallZ(x) - 0.4);
+        if (!pale && Math.abs(mid) < 6) continue;
+        const n = Math.max(1, Math.ceil((back - Math.min(end(a), end(b))) / zstep));
+        for (let k = 0; k < n; k++) { const za0 = lerp(back, end(a), k / n), za1 = lerp(back, end(a), (k + 1) / n), zb0 = lerp(back, end(b), k / n), zb1 = lerp(back, end(b), (k + 1) / n);
+          M.ink(pale ? C.pale[(k + 1) % 2] : C.flag[(i + k + 1) % 2], SURF.slab, 0.05); Q([a, paveY(a, za0), za0], [b, paveY(b, zb0), zb0], [b, paveY(b, zb1), zb1], [a, paveY(a, za1), za1], [0, 1, 0]); }
+      } }
     if (solid) { const zs = back, zn = -28, zm = (zs + zn) / 2, hz = (zn - zs) / 2;
       const f = zone.floor(0, zm, QUAY.far, hz, 0, QUAY.y); f.in = (lx, lz) => zm + lz <= frontZ(lx); }
     for (const { F, o, id } of SIDES) {
@@ -283,6 +298,42 @@ function draw(M, zone, fine, lamps = []) {
     }
     /* the slip at the west end, down to the strand, and steps at the east end */
     ramp(-QUAY.far, -42, -1, 11, 4, QUAY.y, 216.5, false); ramp(QUAY.far, -68.5, 1, 5.5, 2.6, QUAY.y, 216.6, true);
+    /* THE HARDS (Session 3549): beyond each quay's end, to the corner tower and a little past it, the bank pitched with
+       rough stone from the wall's foot down under the lowest water, and a low groyne of big stones down its far side.
+       It lies on the land, so the land is what holds whoever walks it; the groyne is solid and its top is stood on */
+    for (const sgn of [-1, 1]) {
+      const st = fine ? 3 : 6, sz = sgn > 0 ? st / 2 : st, x0 = QUAY.far, x1 = HARD.far, zN = -96, zS = sgn > 0 ? HARD.east : HARD.west;
+      /* the land between two corners of a stone stands over a flat face laid on them where the bank breaks: a corner takes the highest land within half a stone of it */
+      const hy = (x, z) => { let y = -1e9; for (const [a, b] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) y = Math.max(y, heightAt(sgn * (x + a * st / 2), z + b * sz / 2)); return y + 0.1; };
+      const skip = (x, z) => x <= 190 && z < wallZ(x) - 1.6; const cells = new Map();
+      for (let x = x0; x < x1 - 0.01; x += st) for (let z = zN; z < zS - 0.01; z += sz) {
+        const xm = x + st / 2, zm = z + sz / 2; if (skip(xm, zm)) continue;
+        const ya = hy(x, z), yb = hy(x + st, z), yc = hy(x + st, z + sz), yd = hy(x, z + sz), top = Math.max(ya, yb, yc, yd), ym = (ya + yb + yc + yd) / 4; if (top < HARD.foot) continue;
+        const k = Math.round(x / st) + Math.round(z / 3);
+        M.ink(ym < TIDE.low + 0.3 ? C.deep : ym < TIDE.high - 0.5 ? C.weedLo : ym < TIDE.high + 0.1 ? C.weed : ym < TIDE.high + 0.75 ? C.wet : (k & 1 ? C.stone : C.stone2), SURF.slab, 0.09);
+        Q([sgn * x, ya, z], [sgn * (x + st), yb, z], [sgn * (x + st), yc, z + sz], [sgn * x, yd, z + sz], [0, 1, 0]);
+        cells.set(Math.round((x - x0) / st) + ':' + Math.round((z - zN) / sz), [ya, yb, yc, yd]);
+      }
+      /* stood on as it is drawn: where the bank breaks the stone lies up to a pace over the land */
+      if (solid) { const cx = sgn * (x0 + x1) / 2, cz = (zN + zS) / 2;
+        zone.floor(cx, cz, (x1 - x0) / 2, (zS - zN) / 2, 0, (lx, lz) => { const u = (Math.abs(cx + lx) - x0) / st, v = (cz + lz - zN) / sz, i = Math.floor(u), j = Math.floor(v), c = cells.get(i + ':' + j); if (!c) return -1e9;
+          const fu = u - i, fv = v - j; return lerp(lerp(c[0], c[1], fu), lerp(c[3], c[2], fu), fv); }); }
+      /* the groyne: a bank of big stones down the hard's far side, each a block on the land */
+      { const gx = sgn * (x1 + 0.6), n = Math.round((zS - (zN + 2)) / 3);
+        for (let i = 0; i < n; i++) { const z = zN + 2 + i * 3 + 1.5, y = heightAt(gx, z); if (y < HARD.foot - 0.4) break;
+          const h = 0.55 + 0.2 * ((i * 7) % 3) / 2, w = 0.75 + 0.12 * ((i * 5) % 3);
+          M.ink(y + h < TIDE.high + 0.1 ? C.weedLo : y + h < TIDE.high + 0.9 ? C.wet : (i & 1 ? C.dress2 : C.stone), SURF.slab, 0.08).box(gx, y + h / 2 - 0.5, z, w, h / 2 + 0.5, 1.46);
+          if (solid) { zone.box(gx, z, w, 1.5, 0, y - 1, y + h); zone.floor(gx, z, w, 1.5, 0, y + h, true); } }
+      }
+      /* a lamp where the quay gives way to the hard, by the wall; and two mooring posts down the slope */
+      { const lx = sgn * (x0 + 9), lz = wallZ(lx) + 5.4, ly = heightAt(lx, lz) + 0.1;
+        M.ink(C.dress2, SURF.slab, 0.04).box(lx, ly + 0.45, lz, 0.4, 0.45, 0.4); lampIron(lx, ly + 0.9, lz, 0, 1);
+        if (solid) { zone.box(lx, lz, 0.4, 0.4, 0, ly - 0.3, ly + 0.9); zone.floor(lx, lz, 0.45, 0.45, 0, ly + 0.9, true); }
+        for (const [px, pz] of sgn > 0 ? [[180, -70.5], [194, -69.5]] : [[-180, -40], [-194, -44]]) { const py = heightAt(px, pz) + 0.05;
+          if (fine) { M.ink(C.wood2, SURF.wood, 0.08).drum(px, py - 0.3, pz, 0.2, 0.17, 1.35, 7, true); M.ink(C.iron, SURF.plain, 0.02).drum(px, py + 0.72, pz, 0.215, 0.215, 0.1, 7, false); }
+          if (solid) zone.circle(px, pz, 0.22, py - 0.4, py + 1.05); }
+      }
+    }
     /* THE MOLE: a stone pier out from the east quay into deep water, a stair down its west side, a crane at its head */
     { const m = QUAY.mole, F = EAST, a = F.w(m.u - m.hw, 0), b = F.w(m.u + m.hw, 0), c = F.w(m.u + m.hw, m.out), d = F.w(m.u - m.hw, m.out), top = QUAY.y;
       const nrm = (p, q) => [p[0] - q[0], 0, p[1] - q[1]];
@@ -388,8 +439,11 @@ function build(g, zone) {
   const hull = boatMesh(), boats = BOATS.map(([x, z, yaw, size, lean], i) => {
     const m = i ? new THREE.Mesh(hull.geometry, hull.material) : hull; m.name = 'ironhaven:boat:' + i; m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
     const bed = heightAt(x, z), b = { m, x, z, yaw, size, lean, bed, y: () => Math.max(tideNow() - BOAT.draft * size, bed - 0.04) };
-    const it = zone.box(x, z, 2.9 * size, 0.85 * size, yaw, 0, 0), f = zone.floor(x, z, 2.7 * size, 0.8 * size, yaw, () => b.y() + BOAT.deck * size, true);
-    Object.defineProperty(it, 'y0', { get: () => b.y() - 0.2 }); Object.defineProperty(it, 'y1', { get: () => b.y() + BOAT.deck * size });
+    /* solid as it is drawn (Session 3549: a swimmer passed through the stern, which a box of the hull's middle left open):
+       the hull's middle, and a narrower length out to each post */
+    const tide = (it, up) => { Object.defineProperty(it, 'y0', { get: () => b.y() - 0.2 }); Object.defineProperty(it, 'y1', { get: () => b.y() + up * size }); return it; };
+    const it = tide(zone.box(x, z, 2.5 * size, 0.9 * size, yaw, 0, 0), BOAT.deck), f = zone.floor(x, z, 2.7 * size, 0.8 * size, yaw, () => b.y() + BOAT.deck * size, true);
+    b.ends = [tide(zone.box(x, z, 3.05 * size, 0.55 * size, yaw, 0, 0), BOAT.deck), tide(zone.box(x, z, 3.4 * size, 0.22 * size, yaw, 0, 0), BOAT.deck)];
     b.solid = it; b.floor = f; return b;
   });
   /* one thing that the renderer asks every frame, seen or not (it is an LOD to it): which finish is drawn, and where each boat lies */

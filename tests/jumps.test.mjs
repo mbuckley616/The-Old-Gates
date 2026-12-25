@@ -593,6 +593,22 @@ try {
   t.check('the garden has its three boars and the windmill its three outlaws, nobody roused as either jump-in opens, and the archer shoots from the gallery without leaving it',
     keep.boars === '3,3,1' && keep.mill === '3,3,archer,1' && keep.up > 3.5 && keep.fight === 'fight' && keep.held && keep.hurt && !keep.errs, JSON.stringify(keep));
 
+  // and what keeps the woodcutters' clearing and the old quarry (Session 3550; backlog 1.14): three wolves in the camp,
+  // and in the quarry two archers who hold the first bench over one with a shield on the floor. Nobody roused as either opens
+  const keep2 = await page.evaluate(() => {
+    const was = G.noDraw, out = {}, land = (f) => G.Land.heightAt(f.pos.x, f.pos.z); G.noDraw = true;
+    G.jump('woodcut'); G.noDraw = true; G.run(60, 1 / 30); let fs = G.foes.filter((f) => f.id.startsWith('woodcut:'));
+    out.wolves = [fs.length, fs.filter((f) => f.type === 'wolf' && f.ai === 'idle').length, fs.filter((f) => f.lead).length].join();
+    G.jump('quarry'); G.noDraw = true; G.run(60, 1 / 30); fs = G.foes.filter((f) => f.id.startsWith('quarry:')); const ar = fs.filter((f) => f.k.ranged), b = fs.find((f) => !f.k.ranged);
+    out.quarry = [fs.length, fs.filter((f) => f.ai === 'idle').length, ar.length, ar.filter((f) => f.posted).length].join(); out.up = ar.map((f) => +(land(f) - land(b)).toFixed(1));
+    /* walk onto the floor and stand twelve seconds: both shoot, and neither leaves the bench */
+    const p = G.player, x = b.home.x + 8, z = b.home.z; for (let i = 0; i < 300 && Math.hypot(x - p.pos.x, z - p.pos.z) > 1.5; i++) { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.hold('forward'); G.step(1 / 30); } G.hold('forward', false);
+    G.run(360, 1 / 30); out.fight = ar.map((f) => f.ai).join(); out.held = ar.every((f) => Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < 0.6); out.hurt = p.hp < p.hpMax; out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the clearing has its three wolves and the quarry its three outlaws, nobody roused as either jump-in opens, and the two archers shoot from the bench without leaving it',
+    keep2.wolves === '3,3,1' && keep2.quarry === '3,3,2,2' && keep2.up.every((u) => u > 3.5) && keep2.fight === 'fight,fight' && keep2.held && keep2.hurt && !keep2.errs, JSON.stringify(keep2));
+
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
   const mate = await page.evaluate(() => {

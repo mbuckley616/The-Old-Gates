@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A blow's step stops at an edge (systems, 2026-12-24; the control room)
+Session 3507's card, "Attacks no longer walk you off a ledge" (jump `tower-top`): does stopping at the edge feel right,
+or should a swing be able to carry you over? **Michael:** *Looks right*, by a tap, no note (24 Dec 2026, 19:20 UTC).
+`BRINK` (`actors/player.js`) stays as built: 1.5 m of drop, asked 0.3 m ahead. Recorded by Session 3550.
+
 ### People who look more realistic (local, 2026-12-25; chat)
 **Michael:** "One larger challenge (potentially) I want to pose. I would like our humanoids to look more realistic. I
 think it was fine initially, but now I'd like to invest a bit more into making the player character and all other

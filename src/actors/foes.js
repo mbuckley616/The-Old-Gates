@@ -39,6 +39,8 @@ import { CRYPT } from '../world/crypt.js';
 import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden, on a line of its own (Session 3504) */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
+import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
+import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
@@ -793,6 +795,25 @@ export function millFoes() {
   A.foot.forEach((q, i) => { const [x, z] = millRound(q[0], q[1]); T.push({ id: 'mill:' + (i + 1), kind: 'bandit', x, z, yaw: out(x, z), shield: !i, weapon: !i ? 'sword' : undefined, lead: !i }); });
   return T;
 }
+/* And the two after them (backlog 1.14, owed since Sessions 3505 and 3506; Session 3550). First guesses again.
+   The woodcutters' clearing: three wolves that have taken the camp for the winter. One lies at the cold hearth before
+   the lean-to, watching the track, with a pack leader's spoils; one lies in the corner the thrown oak's trunk makes with
+   its root plate, 14 m behind the first and of its group (`gangs`, 16 m); one lies behind the charcoal mound and is
+   the first to come, from 22 m, at anyone on the track. All three are on the near side of the trunk: two set behind
+   it could not come round it and gave the fight up (`BALK`). The landing and its chest are 75 m off, out of their sight.
+   The quarry: three outlaws who hold the pit as a place to shoot down into. Two archers keep the first bench, 4 m
+   over the floor, one at the head of the haul road on the north side and one on the south side, and stay on it (a
+   row's `post`): each is walked to, by the haul road and round the back, past the jump to the chest. One with a shield
+   and the band's purse stands on the floor by the crane. Each place is in the quarry's own frame (`quarryAt`) */
+export const WOODCUT_FOES = [[41.5, 354.5, -1.5], [39, 368, -0.9], [72.5, 373.6, 0.3]];
+export const QUARRY_FOES = { bench: [[24, 15], [18, -15]], floor: [14, 1] };
+export function woodcutFoes() { return WOODCUT_FOES.map((q, i) => ({ id: 'woodcut:' + i, kind: 'wolf', x: q[0], z: q[1], yaw: q[2], lead: !i, stay: true })); }
+export function quarryFoes() {
+  const A = QUARRY_FOES, [mx, mz] = quarryAt(-QUARRY.apron, 0), out = (x, z) => Math.atan2(-(mx - x), -(mz - z));
+  const T = A.bench.map((q, i) => { const [x, z] = quarryAt(q[0], q[1]); return { id: 'quarry:' + i, kind: 'archer', x, z, yaw: out(x, z), stay: true, post: true }; });
+  const [x, z] = quarryAt(A.floor[0], A.floor[1]); T.push({ id: 'quarry:2', kind: 'bandit', x, z, yaw: out(x, z), shield: true, weapon: 'sword', lead: true, stay: true });
+  return T;
+}
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
@@ -866,6 +887,8 @@ function table() {
   T.push(...goatRows());
   /* the boars in the hermit's garden and the outlaws at the old windmill (Session 3504), before those the hour brings */
   T.push(...gardenFoes(), ...millFoes());
+  /* and the wolves in the woodcutters' clearing and the outlaws in the quarry (Session 3550), after them */
+  T.push(...woodcutFoes(), ...quarryFoes());
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
   T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));
