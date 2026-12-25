@@ -12,7 +12,7 @@
 // them five of the recommended level doing things, so the joints can be judged. They are bodies only: they have no
 // lines, nothing is saved of them, and they are gone when the flag is.
 import { G } from '../game/ctx.js';
-import { flag } from '../game/state.js';
+import { flag, bodyOf, ITEMS } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
@@ -116,8 +116,8 @@ export function showRows() {
   const R = RECOMMENDED, rows = [
     { level: 'old', does: 'idle', label: 'As it is now', x: 3.6, z: 0 }, { level: 'A', does: 'idle', label: 'Level A', x: 1.2, z: 0 },
     { level: 'B', does: 'idle', label: 'Level B', x: -1.2, z: 0 }, { level: 'C', does: 'idle', label: 'Level C', x: -3.6, z: 0 },
-    { level: R, does: 'walk', label: 'Walking', x: 3, z: 5.6 }, { level: R, does: 'guard', label: 'On guard', x: 2.4, z: 3.6 }, { level: R, does: 'swing', label: 'Mid-swing', x: 0, z: 3.6 },
-    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6 }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { glove: undefined } }, { level: 'old', does: 'walk', label: 'Walking, as now', x: 3, z: 6.3, lag: 2.2 },
+    { level: R, does: 'walk', label: 'Walking', x: 3, z: 5.6, spec: bodyOf({ skin: 'tan', hair: 'short', tint: 'auburn', build: 'broad' }) }, { level: R, does: 'guard', label: 'On guard', x: 2.4, z: 3.6, spec: { ...bodyOf({ skin: 'brown', hair: 'tail', tint: 'black', beard: 'short' }), ...ITEMS.kettle_hat.look, ...ITEMS.hide_gauntlets.look, ...ITEMS.leather_greaves.look } }, { level: R, does: 'swing', label: 'Mid-swing', x: 0, z: 3.6, spec: bodyOf({ skin: 'pale', hair: 'short', tint: 'straw', build: 'slight' }) },
+    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6, spec: bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }) }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { ...bodyOf({ skin: 'dark', hair: 'bun', tint: 'black' }), glove: undefined } }, { level: 'old', does: 'walk', label: 'Walking, as now', x: 3, z: 6.3, lag: 2.2 },
   ];
   /* (a body faces (-sin yaw, -cos yaw): the row's own +z is behind it) */
   return rows.map((r, i) => { const q = W(r.x, r.z); return { ...r, i, x: q[0], z: q[1], yaw: SHOW.yaw }; });
@@ -133,7 +133,7 @@ export function syncPeople() {
   return G.shown || null;
 }
 /* for the console and for a check's pictures: the two builders and what is needed to pose a body by hand */
-G.people = { MOVES, LEVELS, buildFigure, buildHuman, heldItem, HumanAnim, figureLevel };
+G.people = { MOVES, LEVELS, buildFigure, buildHuman, heldItem, HumanAnim, figureLevel, bodyOf };
 export function wirePeople() { G.on('foes', (add) => { if (!add) syncPeople(); }); }
 /* the two outlaws of `people-new-fight`: the game's own bodies, to be fought in the new one */
 export const fightRows = () => (flag('people-new-fight') ? [0, 1].map((i) => ({ id: 'peoplefight:' + i, kind: 'bandit', x: FIGHT.x + (i ? 1.4 : -1.4) * Math.cos(FIGHT.yaw), z: FIGHT.z - (i ? 1.4 : -1.4) * Math.sin(FIGHT.yaw), yaw: FIGHT.yaw })) : []);
