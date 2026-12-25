@@ -114,7 +114,7 @@ function beat(i, a, b, towers) {
 const wall = (id, i, a, b, towers, lead, flip, when) => { const q = beat(i, a, b, towers), P = flip ? q.P.reverse() : q.P;
   addRound('iron-wall-' + id, { zone: 'ironhaven', steps: rounds(P, q.out, q.out, lead), men: [man('wall:' + id, true)], right: 0, level: (x, z) => topY(z), hold: true, seen: SEEN, when, says: ['fought'], title: 'On the wall' }); };
 const SQUARE_END = -305, FOOT_END = 316;
-addRound('iron-way', { zone: 'ironhaven', steps: rounds([[0, SQUARE_END], [0, FOOT_END]], S_, S_, 0.25), men: [man('way:a', false), man('way:b', true)], abreast: 1.25, right: 2.8, level: about, seen: SEEN, title: 'On watch',
+addRound('iron-way', { zone: 'ironhaven', steps: rounds([[0, SQUARE_END], [0, FOOT_END]], S_, S_, 0.25), men: [man('way:a', false), man('way:b', true)], abreast: 1.25, right: 2.3 /* the open leaves of the Lake Gate stand in to 2.9 m from the middle */, level: about, seen: SEEN, title: 'On watch',
   says: ['fought', 'bridge', 'night', 'road'], near: [['bridge', 0, 129, 184]] });
 wall('se', 1, 22, 8, 2, 0.2, false); wall('sw', 0, 8, 22, 2, 0.6, false);
 wall('se2', 1, 22, 8, 2, 0.2, true, (h) => !isDay(h)); wall('sw2', 0, 8, 22, 2, 0.6, true, (h) => !isDay(h));
