@@ -1,15 +1,528 @@
-/* Ironhaven, piece 2: the wall, its towers and the four gates, walked, with stairs (docs/regions/ironhaven.md, "in what order").
-   An empty place kept for it (25 Dec 2026), so that the session which builds this piece edits this file and no line
-   another piece edits. Everything of the piece lives here or in files of its own beside this one:
-   - `build(g, zone)` is called once, the first time the region is loaded, in the order of `order`; what it returns
-     is kept in `G.builtOf.ironhaven.wall`.
-   - `replaces` names the grey stand-ins of `world/ironhaven.js` this piece has built for real
-     ('wall', 'keep', 'beacon', 'stack', 'mage', 'statue', 'bank'): they are then not drawn.
-   - `jumps(kit)` returns this piece's jump-ins, as rows of `JUMPS` (`game/jumps.js`); `kit` holds what a row there
-     is written with: `facing`, `leaper`, `glider`, `runner`, `blooded`, `seasoned`, and `S`.
-   `PLAN`, `H`, `cityY`, `streetY`, `lakeD` and `tideAt` are imports from `./ironhaven.js`, which imports nothing of this */
+/* global THREE */
+/* Ironhaven, piece 2: the wall, its towers and the four gates, walked, with stairs (docs/regions/ironhaven.md, "Walls and
+   gates"; Session 3540). One wall about 1,575 m round on `PLAN.wall`, 14 m tall with a walk 4 m wide between an outer
+   parapet with merlons and a low inner one; nineteen round towers of 22 m; four gates, each two towers and what stands
+   between them. Dark stone, heavy; what is fine in it is iron: the Lake Gate's door leaves, the portcullises, the
+   fire baskets on every tower, the banner-irons.
+
+   How it is laid out. The wall is a ring of NODES, each a round tower, and LINKS between neighbours: a stretch of wall,
+   or a gate (a gate is the link between its own two towers). The walk goes right round at one height rule, `topY(z)`:
+   14 m over `baseY(z)`, which is the city's ground (`streetY`) made level about each gate, so that a gate's deck and
+   the two stretches that meet it are one height. It is a function of z alone, so every floor of the walk (each
+   stretch, each tower's room, each gate's deck) answers with it and no two disagree at a join. The walk passes
+   THROUGH every tower by two doors and a round room, and over every gate through the room above its arch.
+   Stairs: a stone flight up the wall's inner face beside every gate and at every third tower, and from the walk beside
+   each of those towers a flight hung on the wall's inner side up to the tower's top. Every other top is reached by
+   the leap a player has here.
+
+   Two meshes, near and far, in a `THREE.LOD` about the city's middle: within `NEAR` of it the near one, beyond it the
+   far one (the same stone in fewer faces; from the Brow it is always the far one). What is solid is made once, with
+   the near one.
+
+   The gates. The Lake Gate (south, on the causeway) is the great one and stands open: twin towers of 30 m, iron
+   leaves 12 m tall swung in, the portcullis drawn up, a terrace over the King's Way behind. The Royal Gate (east) is
+   as large and is shut, leaves closed and portcullis down: La Route Royale is shut until the commission (canon, Q7).
+   The West Gate is the old town's working gate, lower, with oak leaves open and a timber gallery over its arch. The
+   Mine Gate is narrow and shut by its portcullis alone: the north road is drawn and shut. A shut gate stops nobody who
+   can leap the wall; it is there to say the road is shut. Names are the paper's drafts.
+
+   This piece owns from z = -80 north at the Lake Gate; its two towers stand 7 m south of that line on the quay's
+   strip, which the causeway's piece is told of. Nobody lives here: no person, chest, enemy or line of talk. */
+import { Mesher, SURF } from './kit.js';
+import { heightAt } from './land.js';
+import { lerp, smooth, clamp } from '../core/util.js';
+import { PLAN } from './ironhaven.js';
+
+const TALL = PLAN.wallTall, CITY = { x: 0, y: 240, z: -300 }, NEAR = 540;
+/* the wall's cross-section: half its thickness, half the walk, the two parapets' heights, a merlon's top, a bay */
+const W = { half: 2.6, walk: 2.0, sill: 1.0, inner: 0.9, merlon: 2.1, bay: 2.4, plinth: 0.5 };
+const TOWER = { r: 5.6, tall: PLAN.towerTall, ring: 2.0, door: 1.3, head: 3.0, room: 4.6, crown: 0.7 };
+const STAIR = { wide: 2.2, slope: 0.7, riser: 0.25, hung: 1.7, reach: 6.0 };
+/* the ground the wall is built to: the city's own, level about each gate (south of z = -95 for the Lake Gate, from
+   -286 to -380 for the West and Royal Gates, north of -480 for the Mine Gate) */
+export const baseY = (z) => (z >= -95 ? PLAN.lakeGate.y : z >= -286 ? PLAN.lakeGate.y + (PLAN.square.y - PLAN.lakeGate.y) * (-95 - z) / 191 : z >= -380 ? PLAN.square.y : PLAN.square.y + 6 * smooth(-380, -480, z));
+export const topY = (z) => baseY(z) + TALL;
+
+const unit = (x, z) => { const l = Math.hypot(x, z); return [x / l, z / l]; };
+/* the gates: which corner of `PLAN.wall` each stands on, which way is out, half its passage, the arch's crown, its
+   towers, how far the block runs out (front) and in (back) from the wall's line */
+export const GATES = {
+  lake: { name: 'The Lake Gate', corner: 1, at: PLAN.lakeGate, out: [0, 1], half: 3.5, crown: 12.6, pier: 2, R: 7, tall: 30, front: 3, back: -18, terrace: true, doors: 'iron', open: true, port: 'up', pale: true, flights: 2, roof: 20 },
+  royal: { name: 'The Royal Gate', corner: 4, at: PLAN.royalGate, out: [1, 0], half: 3.5, crown: 12.6, pier: 2, R: 7, tall: 30, front: 3, back: -9, doors: 'iron', open: false, port: 'down', pale: true, bands: true, flights: 2, roof: 23 },
+  mine: { name: 'The Mine Gate', corner: 9, at: PLAN.mineGate, out: unit(-50, -146), half: 2.3, crown: 6.6, pier: 1.5, R: 5.2, tall: 24, front: 2.5, back: -7, doors: null, port: 'down', flights: 1, roof: 19.5 },
+  west: { name: 'The West Gate', corner: 11, at: PLAN.westGate, out: [-1, 0], half: 3, crown: 7.5, pier: 1.5, R: 5.2, tall: 24, front: 2.5, back: -7, doors: 'oak', open: true, port: 'up', timber: true, flights: 1, roof: 19 },
+};
+/* towers between the corners, by the stretch they stand on */
+const MIDS = { 0: 2, 1: 2, 3: 1, 4: 1, 5: 1, 7: 1, 10: 1, 11: 1 };
+
+const STONE = [0x5f6268, 0x5a5d63, 0x64676e, 0x565960], DARK = 0x44474d, PAVE = 0x6c6e72, IRON = 0x24262b, IRON_L = 0x3a3d44, PALE = 0xc6bea9, CRIMSON = 0x8c1d19, GILT = 0xb38d30, OAK = 0x4d3a27, OAK_D = 0x35281c, SLATE = 0x3b4049, FIRE = 0xff8a30, SLIT = 0x1b1a18;
+
+/* ---------------- the ring ---------------- */
+function ring() {
+  const N = [], P = PLAN.wall, n = P.length, gateAt = {};
+  for (const k in GATES) gateAt[GATES[k].corner] = GATES[k];
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n], g = gateAt[i];
+    if (g) {
+      /* a gate's own frame: +z out, x along the ring; its two towers either side of the passage */
+      g.yaw = Math.atan2(g.out[0], g.out[1]); g.c = g.half + g.pier + g.R; g.y = baseY(a[1]);
+      const c = Math.cos(g.yaw), s = Math.sin(g.yaw);
+      for (const side of [-1, 1]) N.push({ x: a[0] + side * g.c * c, z: a[1] - side * g.c * s, R: g.R, top: g.y + g.tall, gate: g, side });
+    } else N.push({ x: a[0], z: a[1], R: TOWER.r });
+    const m = MIDS[i] || 0;
+    for (let k = 1; k <= m; k++) N.push({ x: lerp(a[0], b[0], k / (m + 1)), z: lerp(a[1], b[1], k / (m + 1)), R: TOWER.r });
+  }
+  let plain = 0;
+  N.forEach((t, i) => {
+    t.i = i; if (t.top === undefined) t.top = baseY(t.z) + TOWER.tall;
+    if (!t.gate) t.stair = plain++ % 3 === 0;
+    const p = N[(i + N.length - 1) % N.length], q = N[(i + 1) % N.length];
+    t.doors = [Math.atan2(p.z - t.z, p.x - t.x), Math.atan2(q.z - t.z, q.x - t.x)]; t.gaps = [];
+  });
+  /* the links, and the flights on each: `up` a stone flight from the ground to the walk, landing a bay from the tower
+     at that end; `hung` a flight from the walk to the top of the tower at its far end */
+  const L = N.map((a, i) => { const b = N[(i + 1) % N.length]; return { a, b, len: Math.hypot(b.x - a.x, b.z - a.z), gate: a.gate && a.side < 0 ? a.gate : null, up: [], hung: false }; });
+  N.forEach((t, i) => {
+    const after = L[i], before = L[(i + N.length - 1) % N.length];
+    if (t.gate && t.side > 0) after.up.push(-1);
+    if (t.gate && t.side < 0 && t.gate.flights > 1) before.up.push(1);
+  });
+  N.forEach((t, i) => {
+    if (!t.stair) return; const after = L[i], before = L[(i + N.length - 1) % N.length];
+    if (!after.up.length && after.len > 40) after.up.push(-1);
+    if (before.len > 48 || !before.up.includes(-1)) before.hung = true;
+  });
+  return { N, L };
+}
+
+/* ---------------- the tools: one frame at a time, drawn into one mesher, solids into the zone ---------------- */
+const _u = new THREE.Vector3(), _v = new THREE.Vector3();
+function tools(M, zone) {
+  let fx = 0, fy = 0, fz = 0, yaw = 0, c = 1, s = 0, pick = 0;
+  const K = {
+    M, zone,
+    at(x, y, z, a = 0) { fx = x; fy = y; fz = z; yaw = a; c = Math.cos(a); s = Math.sin(a); M.at(x - CITY.x, y - CITY.y, z - CITY.z, a); return K; },
+    w: (lx, lz) => [fx + lx * c + lz * s, fz - lx * s + lz * c],
+    box(lx, lz, hx, hz, y0, y1, turn = 0) { if (!zone) return null; const [x, z] = K.w(lx, lz); return zone.box(x, z, hx, hz, yaw + turn, fy + y0, fy + y1); },
+    circle(lx, lz, r, y0, y1) { if (!zone) return null; const [x, z] = K.w(lx, lz); return zone.circle(x, z, r, fy + y0, fy + y1); },
+    /* a floor by its middle and half sizes in the frame; `y` a height, or a function of a place of the FRAME */
+    floor(lx, lz, hx, hz, y, turn = 0) {
+      if (!zone) return {}; const [x, z] = K.w(lx, lz), ct = Math.cos(turn), st = Math.sin(turn), oy = fy;
+      return zone.floor(x, z, hx, hz, yaw + turn, typeof y === 'function' ? (a, b) => oy + y(lx + a * ct + b * st, lz - a * st + b * ct) : fy + y);
+    },
+    stone(hex) { M.ink(hex === undefined ? STONE[pick++ % STONE.length] : hex, SURF.ruin, 0.05); return K; },
+    ink(hex, surf = SURF.plain, jit = 0.04) { M.ink(hex, surf, jit); return K; },
+    /* a face by its four corners in any order round it, turned to look along `n` */
+    face(a, b, cc, d, n, ka = 1, kb = 1, kc = 1, kd = 1) {
+      _u.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(_v.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]));
+      if (_u.x * n[0] + _u.y * n[1] + _u.z * n[2] >= 0) M.quad(a, b, cc, d, ka, kb, kc, kd); else M.quad(a, d, cc, b, ka, kd, kc, kb);
+      return K;
+    },
+    tri(a, b, cc, n) {
+      _u.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(_v.set(cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]));
+      if (_u.x * n[0] + _u.y * n[1] + _u.z * n[2] >= 0) M.tri(a, b, cc); else M.tri(a, cc, b);
+      return K;
+    },
+    /* a block from x0 to x1 and z0 to z1, its foot `b` and its top `t` each a height or [at x0, at x1]; `skip`: 1 the
+       top, 2 the foot (left out unless asked for: `under`), 4 the x0 end, 8 the x1 end, 16 the z0 side, 32 the z1 side */
+    slab(x0, x1, z0, z1, b, t, skip = 0, under = false, foot = 0.85) {
+      const B = typeof b === 'number' ? [b, b] : b, T = typeof t === 'number' ? [t, t] : t;
+      const p = (x, z, top) => [x ? x1 : x0, (top ? T : B)[x], z ? z1 : z0];
+      if (!(skip & 1)) K.face(p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1), [0, 1, 0]);
+      if (under) K.face(p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0), [0, -1, 0], 0.6, 0.6, 0.6, 0.6);
+      if (!(skip & 4)) K.face(p(0, 0, 0), p(0, 1, 0), p(0, 1, 1), p(0, 0, 1), [-1, 0, 0], foot, foot, 1, 1);
+      if (!(skip & 8)) K.face(p(1, 0, 0), p(1, 1, 0), p(1, 1, 1), p(1, 0, 1), [1, 0, 0], foot, foot, 1, 1);
+      if (!(skip & 16)) K.face(p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1), [0, 0, -1], foot, foot, 1, 1);
+      if (!(skip & 32)) K.face(p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1), [0, 0, 1], foot, foot, 1, 1);
+      return K;
+    },
+    /* part of a drum's skin between two bearings, looking out (1) or in (-1) */
+    arc(r, a0, a1, y0, y1, out = 1, k0 = 1, k1 = 1) {
+      const am = (a0 + a1) / 2, P = (a, y) => [r * Math.cos(a), y, r * Math.sin(a)];
+      return K.face(P(a0, y0), P(a1, y0), P(a1, y1), P(a0, y1), [out * Math.cos(am), 0, out * Math.sin(am)], k0, k0, k1, k1);
+    },
+    /* a flat ring between two bearings and two radii, looking up (1) or down (-1) */
+    fan(r0, r1, a0, a1, y, up = 1) {
+      const P = (r, a) => [r * Math.cos(a), typeof y === 'function' ? y(r * Math.sin(a)) : y, r * Math.sin(a)];
+      if (r0 < 0.01) return K.tri(P(0, 0), P(r1, a0), P(r1, a1), [0, up, 0]);
+      return K.face(P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1), [0, up, 0]);
+    },
+  };
+  return K;
+}
+/* the yaw of a box whose long side lies across bearing `a` (a stone of a ring), and of one that lies along it */
+const across = (a) => Math.atan2(-Math.cos(a), -Math.sin(a)), along = (a) => -a;
+
+/* a fire basket on three legs: iron, and the fire in it (SURF.ember burns at any hour) */
+function brazier(K, x, y, z, k = 1) {
+  const M = K.M;
+  K.ink(IRON, SURF.plain, 0.04);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; M.box(x + Math.cos(a) * 0.42 * k, y + 0.55 * k, z + Math.sin(a) * 0.42 * k, 0.05 * k, 0.55 * k, 0.05 * k, 0, 0.9); }
+  M.drum(x, y + 1.0 * k, z, 0.42 * k, 0.66 * k, 0.5 * k, 8, false, 0.8);
+  K.ink(FIRE, SURF.ember, 0.1); M.drum(x, y + 1.38 * k, z, 0.56 * k, 0, 0.95 * k, 6, false, 1); M.drum(x + 0.18 * k, y + 1.4 * k, z - 0.1 * k, 0.3 * k, 0, 1.3 * k, 5, false, 1);
+}
+/* a long banner on an iron arm, hung flat against a drum at bearing `a`: the Crown's crimson with a gilt bar */
+function banner(K, R, a, y, drop, wide = 2.2) {
+  const M = K.M, e = [Math.cos(a), Math.sin(a)], f = [-Math.sin(a), Math.cos(a)], r = R + 0.55, P = (u, yy, rr = r) => [e[0] * rr + f[0] * u, yy, e[1] * rr + f[1] * u];
+  K.ink(IRON, SURF.plain, 0.04); M.box(e[0] * r, y + 0.08, e[1] * r, wide / 2 + 0.3, 0.06, 0.06, across(a), 1);
+  for (const u of [-wide / 2 - 0.15, wide / 2 + 0.15]) M.box(e[0] * (R + 0.25) + f[0] * u, y + 0.08, e[1] * (R + 0.25) + f[1] * u, 0.32, 0.05, 0.05, along(a), 1);
+  K.ink(CRIMSON, SURF.cloth, 0.05); M.cloth(P(-wide / 2, y), P(wide / 2, y), P(wide / 2, y - drop), P(-wide / 2, y - drop), 0.5);
+  K.ink(GILT, SURF.cloth, 0.05); M.cloth(P(-0.22, y - 0.5, r + 0.03), P(0.22, y - 0.5, r + 0.03), P(0.22, y - drop + 0.6, r + 0.03), P(-0.22, y - drop + 0.6, r + 0.03), 0.5);
+}
+
+/* ---------------- a tower ----------------
+   Round, battered at the foot, solid to the walk; at the walk a round room with a door to each neighbour; over the
+   room a crown that stands out on corbels, a flat top to stand on inside a ring of merlons, and a fire basket */
+function tower(K, t, D) {
+  const { x, z, R } = t, M = K.M, yt = t.top, seg = 16, da = Math.PI * 2 / seg;
+  K.at(x, 0, z, 0);
+  let g = 1e9; for (let i = 0; i < 8; i++) g = Math.min(g, heightAt(x + Math.cos(i * 0.785) * (R + 0.8), z + Math.sin(i * 0.785) * (R + 0.8)));
+  const lo = topY(z + R), hi = topY(z - R), yc = hi + TOWER.room, ri = R - TOWER.ring, rc = R + TOWER.crown, Yl = (lz) => topY(z + lz);
+  const gt = t.gate, band = gt && gt.bands;
+  if (!D) {
+    K.stone(STONE[0]); M.drum(0, g - 3, 0, R + 0.8, R, 7, 10, false, 0.8); M.drum(0, g + 4, 0, R, R, yt - 1.7 - g - 4, 10, false, 1);
+    M.drum(0, yt - 1.7, 0, rc, rc, 2.7, 10, true, 1);
+    if (band) for (let y = g + 7; y < yt - 4; y += 5.5) { K.ink(PALE, SURF.carved, 0.05); M.drum(0, y, 0, R + 0.06, R + 0.06, 0.9, 10, false, 1); }
+    return;
+  }
+  /* the foot and the shaft, to under the room */
+  K.stone(); M.drum(0, g - 3, 0, R + 0.8, R, 7, seg, false, 0.78); K.stone(); M.drum(0, g + 4, 0, R, R, lo - 1 - g - 4, seg, false, 1);
+  K.stone(DARK); M.drum(0, g + 3.9, 0, R + 0.12, R + 0.12, 0.35, seg, false, 1);
+  if (band) for (let y = g + 7; y < lo - 2; y += 5.5) { K.ink(PALE, SURF.carved, 0.05); M.drum(0, y, 0, R + 0.06, R + 0.06, 0.9, seg, false, 1); }
+  K.circle(0, 0, R + 0.5, -1e9, g + 2.2); K.circle(0, 0, R, -1e9, lo - 0.5);
+  /* the room's ring, but for its doors */
+  const hd = Math.asin(1.75 / (R - 1)), doors = t.doors.slice().sort((a, b) => a - b);
+  doors.forEach((a, i) => {
+    let b = doors[(i + 1) % doors.length]; if (b <= a) b += Math.PI * 2;
+    const a0 = a + hd, a1 = b - hd, n = Math.max(1, Math.ceil((a1 - a0) / da));
+    for (let k = 0; k < n; k++) {
+      const p0 = lerp(a0, a1, k / n), p1 = lerp(a0, a1, (k + 1) / n), am = (p0 + p1) / 2;
+      K.stone().arc(R, p0, p1, lo - 1, yt - 2.4, 1); K.stone(DARK).arc(ri, p0, p1, lo - 0.4, yc, -1, 0.55, 0.8);
+      K.box(Math.cos(am) * (R - 1), Math.sin(am) * (R - 1), R * Math.tan((p1 - p0) / 2) + 0.04, 1.0, lo - 0.4, yt, across(am));
+    }
+  });
+  for (const a of t.doors) {
+    const e = [Math.cos(a), Math.sin(a)], f = [-Math.sin(a), Math.cos(a)], P = (u, v, y) => [e[0] * u + f[0] * v, y, e[1] * u + f[1] * v], yd = Yl(e[1] * (R - 1)) + TOWER.head;
+    for (const s of [-1, 1]) {
+      K.stone(DARK); M.box(e[0] * (R - 1.15) + f[0] * s * 1.75, (lo - 1 + yt - 2.4) / 2, e[1] * (R - 1.15) + f[1] * s * 1.75, 1.15, (yt - 2.4 - lo + 1) / 2, 0.45, along(a), 0.9);
+      K.box(e[0] * (R - 1.15) + f[0] * s * 1.75, e[1] * (R - 1.15) + f[1] * s * 1.75, 1.15, 0.45, lo - 0.4, yt, along(a));
+    }
+    K.stone().arc(R, a - hd, a + hd, yd, yt - 2.4, 1); K.stone(DARK).arc(ri, a - hd, a + hd, yd, yc, -1, 0.6, 0.8);
+    K.stone(DARK).face(P(ri - 0.1, -1.3, yd), P(R + 0.02, -1.3, yd), P(R + 0.02, 1.3, yd), P(ri - 0.1, 1.3, yd), [0, -1, 0], 0.5, 0.7, 0.7, 0.5);
+    K.stone(DARK); M.box(e[0] * (R + 0.08), yd + 0.3, e[1] * (R + 0.08), 0.22, 0.3, 1.75, along(a), 1);
+    K.ink(PAVE, SURF.slab, 0.06).face(P(ri - 0.2, -1.3, Yl(P(ri - 0.2, -1.3, 0)[2])), P(R + 0.4, -1.3, Yl(P(R + 0.4, -1.3, 0)[2])), P(R + 0.4, 1.3, Yl(P(R + 0.4, 1.3, 0)[2])), P(ri - 0.2, 1.3, Yl(P(ri - 0.2, 1.3, 0)[2])), [0, 1, 0], 0.6, 1, 1, 0.6);
+    K.box(e[0] * (R - 1), e[1] * (R - 1), 1.0, 1.3, yd, yt, along(a));
+  }
+  /* the room's floor and its ceiling */
+  for (let i = 0; i < seg; i++) { K.ink(PAVE, SURF.slab, 0.06).fan(0, ri, i * da, (i + 1) * da, Yl, 1); K.stone(DARK).fan(0, ri, i * da, (i + 1) * da, yc, -1); }
+  const f2 = K.floor(0, 0, ri + 0.1, ri + 0.1, (a, b) => Yl(b)); f2.in = (a, b) => a * a + b * b < (ri + 0.1) * (ri + 0.1);
+  K.circle(0, 0, ri + 0.3, yc, yt - 0.05);
+  /* the crown: corbels, the ring that stands out on them, the top, and its parapet with merlons */
+  const gap = (am) => t.gaps.some((q) => Math.abs(Math.atan2(Math.sin(am - q), Math.cos(am - q))) < 0.34);
+  for (let i = 0; i < seg; i++) {
+    const a0 = i * da, a1 = a0 + da, am = a0 + da / 2, ex = Math.cos(am), ez = Math.sin(am);
+    K.stone(DARK); M.box(ex * (R + 0.3), yt - 2.05, ez * (R + 0.3), 0.32, 0.35, 0.4, across(am), 0.8);
+    K.stone().arc(rc, a0, a1, yt - 1.7, yt, 1).fan(R, rc, a0, a1, yt - 1.7, -1);
+    K.ink(PAVE, SURF.slab, 0.06).fan(0, R + 0.1, a0, a1, yt, 1);
+    if (gap(am)) { K.ink(PAVE, SURF.slab, 0.06).fan(R + 0.1, rc, a0, a1, yt, 1); continue; }
+    K.stone().arc(rc, a0, a1, yt, yt + W.sill, 1).arc(R + 0.1, a0, a1, yt, yt + W.sill, -1).fan(R + 0.1, rc, a0, a1, yt + W.sill, 1);
+    K.box(ex * (R + 0.4), ez * (R + 0.4), rc * Math.tan(da / 2) + 0.04, 0.3, yt - 0.2, yt + W.sill, across(am));
+    if (i % 2 === 0) { const hx = (R + 0.4) * Math.tan(da / 2) * 0.66; K.stone(); M.box(ex * (R + 0.4), yt + (W.sill + W.merlon) / 2, ez * (R + 0.4), hx, (W.merlon - W.sill) / 2, 0.3, across(am), 1, 2); K.box(ex * (R + 0.4), ez * (R + 0.4), hx, 0.3, yt + W.sill - 0.1, yt + W.merlon, across(am)); }
+  }
+  K.circle(0, 0, rc, yt - 1.7, yt - 0.05);
+  const f1 = K.floor(0, 0, rc, rc, yt); f1.in = (a, b) => a * a + b * b < rc * rc;
+  brazier(K, 0, yt, 0, gt ? 1.5 : 1.1);
+  /* slits that look out of the room, lit from inside by night */
+  const ao = Math.atan2(z - CITY.z, x - CITY.x);
+  for (const d of [-0.55, 0, 0.55]) { const a = ao + d; if (t.doors.some((q) => Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))) < hd + 0.15)) continue; K.ink(SLIT, SURF.window, 0.02); M.box(Math.cos(a) * (R + 0.02), hi + 1.9, Math.sin(a) * (R + 0.02), 0.11, 0.8, 0.03, across(a), 1); }
+  if (gt) {
+    /* a gate's tower: slits up its height, the Crown's banner on its face, a fire on an iron arm */
+    const af = Math.atan2(gt.out[1], gt.out[0]);
+    for (let y = g + 6; y < lo - 3; y += 6) for (const d of [-0.5, 0.5]) { K.ink(SLIT, SURF.window, 0.02); M.box(Math.cos(af + d) * (R + 0.02), y, Math.sin(af + d) * (R + 0.02), 0.11, 0.9, 0.03, across(af + d), 1); }
+    if (gt.pale) banner(K, R, af + t.side * 0.12, yt - 3.2, gt.tall * 0.42);
+  }
+}
+
+/* ---------------- a flight of steps, along x in the frame ----------------
+   From (x0, y0) up to (x1, y1), between z0 and z1. `mass`: stone to the ground under it (its open side is z0);
+   else it hangs, a slab on brackets. A slope to walk, with a block drawn for each tread (as world/oldgate.js) */
+function flight(K, o, D) {
+  const { x0, x1, z0, z1, y0, y1, mass, yb } = o, M = K.M, run = Math.abs(x1 - x0), dir = Math.sign(x1 - x0), n = Math.max(2, Math.round((y1 - y0) / STAIR.riser)), r = (y1 - y0) / n;
+  const yAt = (x) => y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1);
+  if (!D) { if (mass) { K.stone(STONE[1]).face([x0, yb, z0], [x1, yb, z0], [x1, y1, z0], [x0, y0, z0], [0, 0, -1]).face([x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1], [0, 1, 0]); } return; }
+  for (let k = 0; k < n; k++) {
+    const xa = lerp(x0, x1, k / n), xb = lerp(x0, x1, (k + 1) / n), ya = y0 + k * r, yy = ya + r;
+    K.ink(PAVE, SURF.slab, 0.08).face([xa, yy, z0], [xb, yy, z0], [xb, yy, z1], [xa, yy, z1], [0, 1, 0]);
+    K.stone(DARK).face([xa, ya, z0], [xa, yy, z0], [xa, yy, z1], [xa, ya, z1], [-dir, 0, 0], 0.8, 1, 1, 0.8);
+  }
+  const lowX = Math.min(x0, x1), hiX = Math.max(x0, x1), kerb = 0.32;
+  if (mass) {
+    K.stone().face([x0, yb, z0], [x1, yb, z0], [x1, y1, z0], [x0, y0, z0], [0, 0, -1], 0.75, 0.75, 1, 1);
+    K.stone().face([x0, yb, z0], [x0, yb, z1], [x0, y0, z1], [x0, y0, z0], [-dir, 0, 0]);
+  } else {
+    K.stone(DARK).face([x0, y0 - 0.55, z0], [x1, y1 - 0.55, z0], [x1, y1 - 0.55, z1], [x0, y0 - 0.55, z1], [0, -1, 0], 0.6, 0.6, 0.6, 0.6);
+    K.stone().face([x0, y0 - 0.55, z0], [x1, y1 - 0.55, z0], [x1, y1, z0], [x0, y0, z0], [0, 0, -1]);
+    for (let x = lowX + 1.2; x < hiX - 0.5; x += 2.4) { const y = yAt(x) - 0.55; K.stone(DARK); M.box(x, y - 0.7, (z0 + z1) / 2 + 0.2, 0.28, 0.7, (z1 - z0) / 2 - 0.2, 0, 0.8); }
+  }
+  /* kerbs: the open side always, and the wall's side of a hung flight, which climbs clear of the parapet */
+  for (const zk of mass ? [z0] : [z0, z1 - kerb]) {
+    K.stone().face([x0, y0, zk], [x1, y1, zk], [x1, y1 + 0.9, zk], [x0, y0 + 0.9, zk], [0, 0, -1]).face([x0, y0, zk + kerb], [x1, y1, zk + kerb], [x1, y1 + 0.9, zk + kerb], [x0, y0 + 0.9, zk + kerb], [0, 0, 1]);
+    K.stone().face([x0, y0 + 0.9, zk], [x1, y1 + 0.9, zk], [x1, y1 + 0.9, zk + kerb], [x0, y0 + 0.9, zk + kerb], [0, 1, 0]);
+  }
+  const m = Math.max(1, Math.ceil(run)), xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, hz = (z1 - z0) / 2;
+  for (let i = 0; i < m; i++) {
+    const xa = lerp(lowX, hiX, i / m), xb = lerp(lowX, hiX, (i + 1) / m), yl = Math.min(yAt(xa), yAt(xb)), yh = Math.max(yAt(xa), yAt(xb)), cx = (xa + xb) / 2, hx = (xb - xa) / 2;
+    K.box(cx, zm, hx, hz, mass ? -1e9 : yl - 0.6, yl - 0.12);
+    K.box(cx, z0 + kerb / 2, hx, kerb / 2, yl - 0.3, yh + 0.9);
+    if (!mass) K.box(cx, z1 - kerb / 2, hx, kerb / 2, yl - 0.3, yh + 0.9);
+  }
+  K.floor(xm, zm, run / 2, hz, (a) => yAt(a) + r / 2);
+}
+
+/* ---------------- a stretch of wall between two towers ---------------- */
+function span(K, L, D) {
+  const { a: A, b: B, len } = L, ux = (B.x - A.x) / len, uz = (B.z - A.z) / len, M = K.M;
+  K.at(A.x, 0, A.z, Math.atan2(-uz, ux));
+  const wz = (x, lat) => A.z + x * uz + lat * ux, Yv = (x, lat) => topY(wz(x, lat)), gnd = (x, lat) => heightAt(A.x + x * ux - lat * uz, wz(x, lat));
+  const xa = A.R - 0.6, xb = len - (B.R - 0.6), n = Math.max(1, Math.round((xb - xa) / W.bay)), bl = (xb - xa) / n, bx = (j) => xa + j * bl;
+  const top = (lat, dy = 0) => (x) => [x, Yv(x, lat) + dy, lat], abs = (lat, y) => (x) => [x, typeof y === 'function' ? y(x) : y, lat];
+  const strip = (x0, x1, ra, rb, nh, ka = 1, kb = 1) => K.face(ra(x0), ra(x1), rb(x1), rb(x0), nh, ka, ka, kb, kb);
+  /* where the inner parapet is left open: the bay a flight lands on. [bay, which way the flight climbs, hung] */
+  const lands = [];
+  for (const dir of L.up) lands.push({ bay: dir > 0 ? n - 2 : 1, dir, hung: false });
+  let hungBay = -1;
+  if (L.hung) { for (let j = 0; j < n; j++) if (bx(j + 1) <= len - 14.2) hungBay = j; if (hungBay < 3 || lands.some((q) => Math.abs(q.bay - hungBay) < 2)) hungBay = -1; else lands.push({ bay: hungBay, dir: 1, hung: true }); }
+  const open = (j) => lands.some((q) => q.bay === j);
+  const foot = (x0, x1) => Math.min(gnd(x0, 3.2), gnd(x1, 3.2), gnd(x0, -3.2), gnd(x1, -3.2)) - 2.5;
+  const UP = [0, 1, 0], OUT = [0, 0, 1], IN = [0, 0, -1];
+  if (!D) {
+    /* far: the two faces and the top in runs of four bays, and each merlon as three faces */
+    for (let j = 0; j < n; j += 4) { const x0 = bx(j), x1 = bx(Math.min(n, j + 4)), yb = foot(x0, x1); K.stone(STONE[0]); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1); strip(x0, x1, abs(-W.half, yb), top(-W.half, W.inner), IN, 0.8, 1); K.ink(PAVE, SURF.slab, 0.06); strip(x0, x1, top(-W.half, W.inner), top(W.half, W.sill), UP); }
+    K.stone(STONE[2]);
+    for (let j = 0; j < n; j++) { const m0 = bx(j) + bl * 0.2, m1 = bx(j + 1) - bl * 0.22; strip(m0, m1, top(W.half, W.sill), top(W.half, W.merlon), OUT); strip(m0, m1, top(W.walk, W.sill), top(W.walk, W.merlon), IN); strip(m0, m1, top(W.walk, W.merlon), top(W.half, W.merlon), UP); }
+  } else for (let j = 0; j < n; j++) {
+    const x0 = bx(j), x1 = bx(j + 1), yb = foot(x0, x1), gap = open(j), cx = (x0 + x1) / 2, hx = bl / 2 + 0.02;
+    const g0 = (x) => gnd(x, 3.3);
+    K.stone(); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1);
+    K.stone(); strip(x0, x1, abs(-W.half, yb), top(-W.half, gap ? 0 : W.inner), IN, 0.8, 1);
+    K.ink(PAVE, SURF.slab, 0.06); strip(x0, x1, top(gap ? -W.half : -W.walk), top(W.walk), UP);
+    K.stone(); strip(x0, x1, top(W.walk), top(W.walk, W.sill), IN, 0.8, 1); strip(x0, x1, top(W.walk, W.sill), top(W.half, W.sill), UP);
+    if (!gap) { strip(x0, x1, top(-W.walk), top(-W.walk, W.inner), OUT, 0.8, 1); strip(x0, x1, top(-W.walk, W.inner), top(-W.half, W.inner), UP); }
+    /* the merlon */
+    const m0 = x0 + bl * 0.2, m1 = x1 - bl * 0.22, t0 = top(W.walk, W.sill), t1 = top(W.walk, W.merlon), o0 = top(W.half, W.sill), o1 = top(W.half, W.merlon);
+    K.stone(); strip(m0, m1, t0, t1, IN); strip(m0, m1, o0, o1, OUT); strip(m0, m1, t1, o1, UP);
+    K.face(t0(m0), o0(m0), o1(m0), t1(m0), [-1, 0, 0]).face(t0(m1), o0(m1), o1(m1), t1(m1), [1, 0, 0]);
+    /* a course under the parapet, and the plinth with its weathered top */
+    K.stone(DARK); strip(x0, x1, top(W.half, -0.85), top(W.half + 0.25, -0.85), [0, -1, 0], 0.7, 0.7); strip(x0, x1, top(W.half + 0.25, -0.85), top(W.half + 0.25, -0.4), OUT); strip(x0, x1, top(W.half + 0.25, -0.4), top(W.half, -0.4), UP);
+    K.stone(); strip(x0, x1, abs(W.half + W.plinth, yb), abs(W.half + W.plinth, (x) => g0(x) + 2.3), OUT, 0.75, 0.95); strip(x0, x1, abs(W.half + W.plinth, (x) => g0(x) + 2.3), abs(W.half, (x) => g0(x) + 3.0), [0, 0.6, 0.8]);
+    /* a buttress every fifth bay */
+    if (j % 5 === 2) { const p0 = cx - 0.9, p1 = cx + 0.9, zb = W.half + 0.75, cap = top(zb, -1.6), wallc = top(W.half, -0.95); K.stone(); strip(p0, p1, abs(zb, yb), cap, OUT, 0.75, 1); strip(p0, p1, cap, wallc, [0, 0.6, 0.8]); K.face(abs(W.half, yb)(p0), abs(zb, yb)(p0), cap(p0), wallc(p0), [-1, 0, 0], 0.75, 0.75, 1, 1).face(abs(W.half, yb)(p1), abs(zb, yb)(p1), cap(p1), wallc(p1), [1, 0, 0], 0.75, 0.75, 1, 1); K.box(cx, W.half + 0.4, 0.9, 0.4, -1e9, Yv(cx, 0) - 1.8); }
+    const ys = [Yv(x0, -W.half), Yv(x1, -W.half), Yv(x0, W.half), Yv(x1, W.half)], lo = Math.min(...ys), hi = Math.max(...ys);
+    K.box(cx, 0, hx, W.half, -1e9, lo - 0.1); K.box(cx, W.half + W.plinth / 2, hx, W.plinth / 2, -1e9, Math.min(g0(x0), g0(x1)) + 2.3);
+    K.box(cx, (W.walk + W.half) / 2, hx, (W.half - W.walk) / 2, lo - 0.3, hi + W.sill);
+    if (!gap) K.box(cx, -(W.walk + W.half) / 2, hx, (W.half - W.walk) / 2, lo - 0.3, hi + W.inner);
+    K.box((m0 + m1) / 2, (W.walk + W.half) / 2, (m1 - m0) / 2, (W.half - W.walk) / 2, lo + W.sill - 0.1, hi + W.merlon);
+  }
+  K.floor(len / 2, 0, len / 2, W.walk, (x, lat) => Yv(x, lat));
+  /* the flights */
+  for (const q of lands) {
+    const l0 = bx(q.bay), l1 = bx(q.bay + 1), wide = q.hung ? STAIR.hung : STAIR.wide, z0 = -W.half - wide, z1 = -W.half, zm = (z0 + z1) / 2, lcx = (l0 + l1) / 2, lhx = (l1 - l0) / 2;
+    const ys = [Yv(l0, z0), Yv(l1, z0), Yv(l0, z1), Yv(l1, z1)], lo = Math.min(...ys), hi = Math.max(...ys), yb = foot(l0, l1) - 1;
+    if (!q.hung) {
+      /* from the ground up to the landing: the run is found from the ground where it starts */
+      const xe = q.dir > 0 ? l0 : l1, ye = Yv(xe, zm); let run = TALL / STAIR.slope, y0 = 0, xs = 0;
+      for (let k = 0; k < 3; k++) { xs = xe - q.dir * run; y0 = gnd(xs, zm); run = (ye - y0) / STAIR.slope; }
+      flight(K, { x0: xs, x1: xe, z0, z1, y0, y1: ye, mass: true, yb: Math.min(y0, gnd(xe, zm)) - 2.5 }, D);
+      /* the landing: a pier of stone with the walk's height on it, kerbed on its open side and its far end */
+      const far = q.dir > 0 ? l1 : l0;
+      K.stone(); K.face([l0, yb, z0], [l1, yb, z0], [l1, Yv(l1, z0), z0], [l0, Yv(l0, z0), z0], IN, 0.75, 0.75, 1, 1).face([far, yb, z0], [far, yb, z1], [far, Yv(far, z1), z1], [far, Yv(far, z0), z0], [q.dir, 0, 0], 0.75, 0.75, 1, 1);
+      if (D) {
+        K.ink(PAVE, SURF.slab, 0.06).face(top(z0)(l0), top(z0)(l1), top(z1)(l1), top(z1)(l0), UP);
+        K.stone(); K.slab(l0, l1, z0, z0 + 0.32, [Yv(l0, z0), Yv(l1, z0)], [Yv(l0, z0) + 0.9, Yv(l1, z0) + 0.9], 0); K.slab(far - 0.16, far + 0.16, z0, z1, lo, hi + 0.9, 0);
+        K.box(lcx, zm, lhx, wide / 2, -1e9, lo - 0.1); K.box(lcx, z0 + 0.16, lhx, 0.16, lo - 0.3, hi + 0.9); K.box(far, zm, 0.16, wide / 2, lo - 0.3, hi + 0.9);
+        K.floor(lcx, (z0 - W.walk) / 2, lhx, (-W.walk - z0) / 2, (x, lat) => Yv(x, lat));
+      }
+    } else if (D) {
+      /* hung: a landing outside the parapet at the walk's height, the flight up toward the tower, and a step onto its top */
+      const xt = len - STAIR.reach, yt = B.top;
+      K.stone(DARK).slab(l0, l1, z0, z1, lo - 0.55, [Yv(l0, zm), Yv(l1, zm)], 1 | 8, true); K.ink(PAVE, SURF.slab, 0.06).face(top(z0)(l0), top(z0)(l1), top(z1)(l1), top(z1)(l0), UP);
+      K.stone(); K.slab(l0, l1, z0, z0 + 0.32, lo, hi + 0.9, 0); K.slab(l0 - 0.16, l0 + 0.16, z0, z1, lo, hi + 0.9, 0);
+      K.box(lcx, zm, lhx, wide / 2, lo - 0.6, lo - 0.1); K.box(lcx, z0 + 0.16, lhx, 0.16, lo - 0.3, hi + 0.9); K.box(l0, zm, 0.16, wide / 2, lo - 0.3, hi + 0.9);
+      K.floor(lcx, (z0 - W.walk) / 2, lhx, (-W.walk - z0) / 2, (x, lat) => Yv(x, lat));
+      flight(K, { x0: l1, x1: xt, z0, z1, y0: Yv(l1, zm), y1: yt, mass: false }, D);
+      const xe = len - 4.2;
+      K.stone(DARK).slab(xt, xe, z0, z1, yt - 0.55, yt, 1 | 8, true); K.ink(PAVE, SURF.slab, 0.06).face([xt, yt, z0], [xe, yt, z0], [xe, yt, z1], [xt, yt, z1], UP);
+      K.stone(); K.slab(xt, xe, z0, z0 + 0.32, yt, yt + 0.9, 0);
+      K.box((xt + xe) / 2, zm, (xe - xt) / 2, wide / 2, yt - 0.6, yt - 0.05); K.box((xt + xe) / 2, z0 + 0.16, (xe - xt) / 2, 0.16, yt - 0.3, yt + 0.9);
+      K.floor((xt + xe) / 2, zm, (xe - xt) / 2, wide / 2, yt);
+    }
+  }
+}
+/* where a hung flight comes onto its tower's top: the parapet is left open there (set before the towers are built) */
+function hungGaps(L) {
+  for (const l of L) if (l.hung && !l.gate) {
+    const ux = (l.b.x - l.a.x) / l.len, uz = (l.b.z - l.a.z) / l.len, lx = -5.0, lat = -W.half - STAIR.hung / 2;
+    l.b.gaps.push(Math.atan2(lx * uz + lat * ux, lx * ux - lat * uz));
+  }
+}
+
+/* ---------------- a gate: what stands between its two towers ----------------
+   In its own frame: +z out, x along the ring, y over its ground. A hall through the wall between two end walls, each
+   with a round arch; over it the walk's deck, and on the deck a room over the outer arch that the walk goes through */
+function gate(K, g, D) {
+  const M = K.M, h = g.half, hh = h + 0.7, c = g.c, R = g.R, zf = g.front, zb = g.back, cr = g.crown, sp = cr - h, hall = cr + 0.5, E = 1.5, xo = c - 1, deck = TALL, roof = g.roof, xr = c - R + 0.6, xw = c - R + 1.4;
+  K.at(g.at.x, g.y, g.at.z, g.yaw);
+  const zr = g.terrace ? -4 : zb + 1.2;                    /* the room's back wall, its inner face */
+  const stoneInk = () => (g.timber ? K.ink(OAK, SURF.wood, 0.1) : K.stone());
+  if (!D) {
+    K.stone(STONE[0]);
+    for (const s of [-1, 1]) M.box(s * (hh + xo) / 2, deck / 2 - 1, (zf + zb) / 2, (xo - hh) / 2, deck / 2 + 1, (zf - zb) / 2, 0, 0.8);
+    M.box(0, (cr + deck) / 2, (zf + zb) / 2, hh, (deck - cr) / 2, (zf - zb) / 2, 0, 1);
+    if (g.timber) K.ink(OAK, SURF.wood, 0.1); M.box(0, (deck + roof) / 2, (zr - 1.2 + zf + 0.7) / 2, xw, (roof - deck) / 2, (zf + 0.7 - zr + 1.2) / 2, 0, 1);
+    if (g.doors && !g.open) { K.ink(IRON, SURF.plain, 0.04); M.box(0, cr / 2, zf - 0.8, h, cr / 2, 0.1, 0, 1); }
+    return;
+  }
+  const n = 12, arc = (i) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * h, sp + Math.sin(a) * h]; };
+  /* the two end walls, each with its arch, and the hall between them */
+  for (const [z0, z1, s] of [[zf - E, zf, 1], [zb, zb + E, -1]]) {
+    const zo = s > 0 ? z1 : z0, zi = s > 0 ? z0 : z1;
+    for (let i = 0; i < n; i++) {
+      const [xa, ya] = arc(i), [xb, yb] = arc(i + 1);
+      K.stone().face([xa, ya, zo], [xb, yb, zo], [xb, deck, zo], [xa, deck, zo], [0, 0, s]);
+      K.stone(DARK).face([xa, ya, zi], [xb, yb, zi], [xb, hall, zi], [xa, hall, zi], [0, 0, -s], 0.6, 0.6, 0.5, 0.5);
+      K.stone(DARK).face([xa, ya, z0], [xb, yb, z0], [xb, yb, z1], [xa, ya, z1], [-(xa + xb), -1, 0], 0.6, 0.6, 0.6, 0.6);
+      if (g.pale && (s > 0 || g.terrace)) { const o = (q, k) => [q[0] * k, sp + (q[1] - sp) * k, zo + s * 0.07]; K.ink(PALE, SURF.carved, 0.06).face(o([xa, ya], 1), o([xb, yb], 1), o([xb, yb], 1.2), o([xa, ya], 1.2), [0, 0, s]); }
+    }
+    for (const q of [-1, 1]) {
+      K.stone().face([q * h, -1, zo], [q * xo, -1, zo], [q * xo, deck, zo], [q * h, deck, zo], [0, 0, s], 0.78, 0.78, 1, 1);
+      K.stone(DARK).face([q * h, 0, z0], [q * h, 0, z1], [q * h, sp, z1], [q * h, sp, z0], [-q, 0, 0], 0.6, 0.6, 0.7, 0.7);
+      K.stone(DARK).face([q * h, 0, zi], [q * hh, 0, zi], [q * hh, hall, zi], [q * h, hall, zi], [0, 0, -s], 0.5, 0.5, 0.5, 0.5);
+      if (g.pale && (s > 0 || g.terrace)) K.ink(PALE, SURF.carved, 0.06).face([q * h, 0, zo + s * 0.07], [q * h * 1.2, 0, zo + s * 0.07], [q * h * 1.2, sp, zo + s * 0.07], [q * h, sp, zo + s * 0.07], [0, 0, s]);
+      /* solid: the wall beside the opening, and the arch's shoulders */
+      K.box(q * (h + xo) / 2, (z0 + z1) / 2, (xo - h) / 2, E / 2, -1e9, deck - 0.1); K.box(q * h * 0.85, (z0 + z1) / 2, h * 0.15, E / 2, sp + h * 0.52, deck - 0.1);
+    }
+    K.box(0, (z0 + z1) / 2, h, E / 2, cr - 0.15, deck - 0.1);
+  }
+  for (const q of [-1, 1]) {
+    K.stone(DARK).face([q * hh, 0, zb + E], [q * hh, 0, zf - E], [q * hh, hall, zf - E], [q * hh, hall, zb + E], [-q, 0, 0], 0.5, 0.65, 0.6, 0.45);
+    K.box(q * (hh + xo) / 2, (zf + zb) / 2, (xo - hh) / 2, (zf - zb) / 2 - E, -1e9, deck - 0.1);
+    /* the block's own side, where it stands clear of its tower behind */
+    if (zb < -R) K.stone().face([q * xo, -1, zb], [q * xo, -1, -R * 0.6], [q * xo, deck, -R * 0.6], [q * xo, deck, zb], [q, 0, 0], 0.78, 0.78, 1, 1);
+  }
+  K.stone(DARK).face([-hh, hall, zb + E], [hh, hall, zb + E], [hh, hall, zf - E], [-hh, hall, zf - E], [0, -1, 0], 0.45, 0.45, 0.5, 0.5);
+  K.box(0, (zf + zb) / 2, hh, (zf - zb) / 2 - E, hall, deck - 0.1);
+  /* murder holes in the hall's ceiling: iron grates */
+  for (let z = zb + E + 2; z < zf - E - 1; z += 4) { K.ink(IRON, SURF.plain, 0.03); M.box(0, hall - 0.03, z, 0.7, 0.03, 0.7, 0, 1); }
+  K.ink(PAVE, SURF.slab, 0.08).face([-hh, 0.05, zb - 1.5], [hh, 0.05, zb - 1.5], [hh, 0.05, zf + 1.5], [-hh, 0.05, zf + 1.5], [0, 1, 0], 0.9, 0.9, 0.9, 0.9);
+
+  /* the deck, and the room over the outer arch: it stands out over the gate on corbels, and the walk goes through it */
+  const zrf = zf + 0.7, zrb = zr - 1.2;
+  K.ink(PAVE, SURF.slab, 0.06).face([-xo, deck, zb], [xo, deck, zb], [xo, deck, zrb], [-xo, deck, zrb], [0, 1, 0]);
+  K.ink(PAVE, SURF.slab, 0.06).face([-xr - 0.6, deck + 0.02, zrb], [xr + 0.6, deck + 0.02, zrb], [xr + 0.6, deck + 0.02, zf - 0.5], [-xr - 0.6, deck + 0.02, zf - 0.5], [0, 1, 0], 0.6, 0.6, 0.6, 0.6);
+  K.floor(0, (zb + zrf) / 2, xo, (zrf - zb) / 2, deck);
+  for (let x = -xw + 0.5; x <= xw - 0.4; x += 1.25) { K.stone(DARK); M.box(x, deck - 1.45, zf + 0.35, 0.28, 0.4, 0.36, 0, 0.8); }
+  /* the front wall, with three lit slits and the arms; the back wall with a door onto the terrace, or blind */
+  stoneInk().slab(-xw, xw, zf - 0.5, zrf, deck - 1.05, roof + W.sill, 4 | 8, true);
+  K.box(0, (zf - 0.5 + zrf) / 2, xw, (zrf - zf + 0.5) / 2, deck - 1.05, roof + W.sill);
+  for (const x of [-xw * 0.62, xw * 0.62]) { K.ink(SLIT, SURF.window, 0.02); M.box(x, deck + 2.2, zrf + 0.02, 0.13, 0.9, 0.02, 0, 1); }
+  if (g.pale) { K.ink(CRIMSON, SURF.plain, 0.04); M.box(0, deck + 2.4, zrf + 0.06, 1.25, 1.5, 0.06, 0, 1); K.ink(GILT, SURF.gilt, 0.04); M.box(0, deck + 2.6, zrf + 0.14, 1.25, 0.28, 0.03, 0, 1); K.ink(IRON, SURF.plain, 0.03); M.box(0, deck + 2.4, zrf + 0.03, 1.4, 1.65, 0.03, 0, 1); }
+  else { K.ink(SLIT, SURF.window, 0.02); M.box(0, deck + 2.2, zrf + 0.02, 0.13, 0.9, 0.02, 0, 1); }
+  if (g.terrace) {
+    for (const q of [-1, 1]) { stoneInk().slab(q < 0 ? -xw : 1.3, q < 0 ? -1.3 : xw, zrb, zr, deck, roof, 4 | 8); K.box(q * (xw + 1.3) / 2, (zrb + zr) / 2, (xw - 1.3) / 2, 0.6, deck - 0.2, roof); }
+    stoneInk().slab(-1.3, 1.3, zrb, zr, deck + TOWER.head, roof, 4 | 8, true); K.box(0, (zrb + zr) / 2, 1.3, 0.6, deck + TOWER.head, roof);
+  } else { stoneInk().slab(-xw, xw, zrb, zr, deck - 1, roof, 4 | 8); K.box(0, (zrb + zr) / 2, xw, 0.6, deck - 0.2, roof); }
+  /* inside the room: its ceiling; and its roof, to stand on, with merlons to the front and a low wall behind */
+  const ceil = roof - 1.3;
+  K.stone(DARK).face([-xw, ceil, zrb], [xw, ceil, zrb], [xw, ceil, zf - 0.5], [-xw, ceil, zf - 0.5], [0, -1, 0], 0.5, 0.5, 0.5, 0.5);
+  K.box(0, (zrb + zrf) / 2, xw, (zrf - zrb) / 2, ceil, roof - 0.05);
+  if (g.timber) {
+    /* a timber gallery under a pent roof of slate that falls to the front; its roof is stood on as it slopes */
+    const y0 = roof + 1.6, y1 = roof + 0.2, ry = (z) => lerp(y0, y1, clamp((z - zrb) / (zrf + 0.5 - zrb), 0, 1));
+    K.ink(SLATE, SURF.thatch, 0.08).face([-xw - 0.3, y0, zrb], [xw + 0.3, y0, zrb], [xw + 0.3, y1, zrf + 0.5], [-xw - 0.3, y1, zrf + 0.5], [0, 1, 0.3]);
+    K.ink(OAK_D, SURF.wood, 0.1).face([-xw, roof, zrb], [xw, roof, zrb], [xw, y0, zrb], [-xw, y0, zrb], [0, 0, -1]);
+    for (let x = -xw; x <= xw + 0.01; x += xw / 2) { K.ink(OAK_D, SURF.wood, 0.1); M.box(x, (deck - 1 + roof) / 2, zrf + 0.06, 0.16, (roof - deck + 1) / 2, 0.1, 0, 0.9); }
+    for (const y of [deck + 0.9, roof - 0.5]) { K.ink(OAK_D, SURF.wood, 0.1); M.box(0, y, zrf + 0.06, xw, 0.13, 0.09, 0, 1); }
+    K.floor(0, (zrb + zrf + 0.5) / 2, xw + 0.3, (zrf + 0.5 - zrb) / 2, (x, z) => ry(z));
+    K.box(0, (zrb + zrf) / 2, xw, (zrf - zrb) / 2, roof - 0.05, roof + 0.15);
+  } else {
+    K.ink(PAVE, SURF.slab, 0.06).face([-xw, roof, zrb], [xw, roof, zrb], [xw, roof, zrf], [-xw, roof, zrf], [0, 1, 0]);
+    K.floor(0, (zrb + zrf) / 2, xw, (zrf - zrb) / 2, roof);
+    const nm = Math.max(2, Math.round(xw * 2 / W.bay)), mw = xw * 2 / nm;
+    for (let i = 0; i < nm; i++) { const mx = -xw + (i + 0.5) * mw; K.stone(); M.box(mx, roof + (W.sill + W.merlon) / 2, zrf - 0.3, mw * 0.3, (W.merlon - W.sill) / 2, 0.3, 0, 1, 2); K.box(mx, zrf - 0.3, mw * 0.3, 0.3, roof + W.sill - 0.1, roof + W.merlon); }
+    K.stone().slab(-xw, xw, zrb, zrb + 0.5, roof, roof + W.inner, 4 | 8); K.box(0, zrb + 0.25, xw, 0.25, roof - 0.1, roof + W.inner);
+  }
+  if (g.terrace) {
+    /* the terrace over the inner arch: a parapet on its three open sides, and a fire at each back corner */
+    K.stone().slab(-xo, xo, zb, zb + 0.5, deck - 0.3, deck + W.sill, 0); K.box(0, zb + 0.25, xo, 0.25, deck - 0.3, deck + W.sill);
+    for (const q of [-1, 1]) { K.stone().slab(q * xo - 0.25, q * xo + 0.25, zb, -R * 0.55, deck - 0.3, deck + W.sill, 0); K.box(q * xo, (zb - R * 0.55) / 2, 0.25, (-R * 0.55 - zb) / 2, deck - 0.3, deck + W.sill); brazier(K, q * (xo - 1.3), deck, zb + 1.5, 1); }
+  }
+
+  /* the leaves: each hung at the inner face of the outer wall, shaped to the arch they shut */
+  if (g.doors) {
+    const th = g.open ? 1.4 : 0, zh = zf - E - 0.14, iron = g.doors === 'iron';
+    for (const q of [-1, 1]) {
+      const d = [-q * Math.cos(th), -Math.sin(th)], nn = [-d[1] * q, d[0] * q], P = (u, y, w) => [q * h + d[0] * u + nn[0] * w, y, zh + d[1] * u + nn[1] * w], topAt = (u) => sp + Math.sqrt(Math.max(0, h * h - (h - u) * (h - u))) - 0.06;
+      const m = 5, T = 0.13;
+      for (let k = 0; k < m; k++) {
+        const u0 = h * k / m + 0.03, u1 = h * (k + 1) / m - (k === m - 1 ? 0.04 : 0);
+        for (const w of [-T, T]) { if (iron) K.ink(k % 2 ? IRON : 0x292b31, SURF.plain, 0.05); else K.ink(k % 2 ? OAK : OAK_D, SURF.wood, 0.1); K.face(P(u0, 0.06, w), P(u1, 0.06, w), P(u1, topAt(u1), w), P(u0, topAt(u0), w), [nn[0] * w, 0, nn[1] * w], 0.75, 0.75, 1, 1); }
+        K.ink(IRON, SURF.plain, 0.04).face(P(u0, topAt(u0), -T), P(u1, topAt(u1), -T), P(u1, topAt(u1), T), P(u0, topAt(u0), T), [0, 1, 0]);
+      }
+      K.ink(IRON, SURF.plain, 0.04).face(P(h - 0.04, 0.06, -T), P(h - 0.04, 0.06, T), P(h - 0.04, topAt(h), T), P(h - 0.04, topAt(h), -T), [d[0], 0, d[1]]);
+      /* straps across it with their rivets, a ring to haul it by */
+      for (let y = 1.1; y < sp + 0.2; y += iron ? 2.3 : 1.7) for (const w of [-T - 0.03, T + 0.03]) {
+        K.ink(IRON_L, SURF.plain, 0.04).face(P(0.05, y - 0.16, w), P(h - 0.1, y - 0.16, w), P(h - 0.1, y + 0.16, w), P(0.05, y + 0.16, w), [nn[0] * w, 0, nn[1] * w]);
+        for (let u = 0.35; u < h - 0.2; u += 0.55) K.ink(0x4a4d55, SURF.plain, 0.03).face(P(u - 0.06, y - 0.06, w * 1.25), P(u + 0.06, y - 0.06, w * 1.25), P(u + 0.06, y + 0.06, w * 1.25), P(u - 0.06, y + 0.06, w * 1.25), [nn[0] * w, 0, nn[1] * w]);
+      }
+      const mid = P(h / 2, 0, 0); K.box(mid[0], mid[2], h / 2, 0.16, 0, cr - 0.6, Math.atan2(-d[1], d[0]));
+    }
+    if (!g.open) { K.ink(OAK_D, SURF.wood, 0.1); M.box(0, 2.0, zh - 0.3, h - 0.05, 0.2, 0.16, 0, 1); M.box(0, 5.2, zh - 0.3, h - 0.05, 0.2, 0.16, 0, 1); }
+  }
+  /* the portcullis, in its slot in the outer wall: iron bars shod with points; down, or drawn up with its teeth showing */
+  if (g.port) {
+    const zp = zf - 0.55, down = g.port === 'down', yb = down ? 0.3 : cr - Math.min(2.6, cr * 0.3), topAt = (x) => sp + Math.sqrt(Math.max(0, h * h - x * x));
+    const nb = Math.round(h * 2 / 0.62), step = h * 2 / nb;
+    for (let i = 1; i < nb; i++) { const x = -h + i * step, yt = Math.max(yb + 0.2, topAt(x)); K.ink(IRON, SURF.plain, 0.04); M.box(x, (yb + yt) / 2, zp, 0.055, (yt - yb) / 2, 0.055, 0, 0.9); M.drum(x, yb - 0.32, zp, 0.004, 0.085, 0.32, 4, false, 1); }
+    for (let y = yb + 0.45; y < cr - 0.2; y += 0.9) { const half = y <= sp ? h : Math.sqrt(Math.max(0, h * h - (y - sp) * (y - sp))); if (half < 0.4) continue; K.ink(IRON_L, SURF.plain, 0.04); M.box(0, y, zp, half - 0.03, 0.05, 0.07, 0, 0.9); }
+    if (down) K.box(0, zp, h, 0.14, 0, cr);
+  }
+  /* a fire on an iron arm either side of the outer arch */
+  for (const q of [-1, 1]) { const x = q * (h + 1.3), y = Math.min(sp, 6.5), z = zf + 1.0; K.ink(IRON, SURF.plain, 0.04); M.box(x, y + 0.95, zf + 0.5, 0.06, 0.06, 0.5, 0, 1); M.box(x, y + 0.5, zf + 0.3, 0.05, 0.5, 0.05, 0.6, 1); brazier(K, x, y, z, 0.8); }
+}
+
+/* ---------------- the build ---------------- */
+export const RING = { nodes: 0, towers: 0, flights: 0, hung: 0, round: 0 };
+function build(g, zone) {
+  const { N, L } = ring(), meshes = [];
+  hungGaps(L);
+  for (const D of [1, 0]) {
+    const M = new Mesher(3540 + D), K = tools(M, D ? zone : null);
+    for (const t of N) tower(K, t, D);
+    for (const l of L) { if (l.gate) gate(K, l.gate, D); else span(K, l, D); }
+    const m = M.mesh(D ? 'ironhaven:wall' : 'ironhaven:wall-far'); m.castShadow = !!D; meshes.push(m);
+  }
+  /* the walk through each gate, tower to tower, is its deck (above); the count, for the devlog */
+  RING.nodes = N.length; RING.towers = N.filter((t) => !t.gate).length; RING.flights = L.reduce((s, l) => s + l.up.length, 0); RING.hung = L.filter((l) => l.hung && !l.gate).length; RING.round = L.reduce((s, l) => s + l.len, 0);
+  const lod = new THREE.LOD(); lod.name = 'ironhaven:wall-lod'; lod.position.set(CITY.x, CITY.y, CITY.z);
+  lod.addLevel(meshes[0], 0); lod.addLevel(meshes[1], NEAR); lod.updateMatrixWorld(true); g.add(lod);
+  return { lod, near: meshes[0], far: meshes[1], nodes: N.map((t) => ({ x: t.x, z: t.z, R: t.R, top: t.top, gate: t.gate ? t.gate.name : null, stair: !!t.stair })) };
+}
+
 export const WALL = {
-  id: 'wall', order: 2, replaces: [],
-  build(g, zone) { },
-  jumps(kit) { return {}; },
+  id: 'wall', order: 2, replaces: ['wall'],
+  build,
+  jumps(kit) {
+    const { facing, leaper, S } = kit, setup = () => { leaper(200); S.c.glide = true; };
+    return {
+      'ironhaven-lakegate': { name: 'Ironhaven: the Lake Gate', what: 'A clear morning on the last of the way across the lake, facing the city’s great gate: two round towers of dark stone ten storeys tall with the Crown’s red banners on them, fires burning in iron baskets, and between them an arch with iron doors standing open and the teeth of a raised iron grille over your head as you go under. Walk through. Inside, a stone stair climbs the wall on each side of the gate; the walk on top goes right round the city, through every tower and over every gate. You have the great jump and the glide. Nobody lives here yet and nothing else of the city is built: the grey blocks are stand-ins.', hour: 9.5, zone: 'ironhaven',
+        say: 'Walk through the gate. A stair on each side inside goes up onto the wall.',
+        at: [0, -36, 0], setup },
+      'ironhaven-wall': { name: 'Ironhaven: on the wall', what: 'A clear morning on top of the city wall a little east of the great gate, looking along it to the gate’s towers with the lake below on your left. The walk goes right round the city, about a mile: through each tower by its two doors, over each gate through the room above its arch. Beside every third tower a stair hangs on the city side and climbs to the tower’s top. You have the great jump and the glide. Nobody lives here yet.', hour: 9.5, zone: 'ironhaven',
+        say: 'The walk goes right round the city, through every tower and over every gate.',
+        at: facing(44, -82.8, -10, -80), setup },
+      'ironhaven-westgate': { name: 'Ironhaven: the West Gate', what: 'A clear morning on the old road outside the city’s west gate, facing it: the working gate, lower than the great one, its oak doors open under a timber gallery, the wall running away on both sides. Walk through; a stair inside on the right goes up onto the wall. You have the great jump and the glide. Nobody lives here yet.', hour: 10, zone: 'ironhaven',
+        say: 'The old town’s gate. Walk through; the stair up is inside on the right.',
+        at: facing(-282, -297, -240, -300), setup },
+    };
+  },
 };
