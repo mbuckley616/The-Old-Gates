@@ -16,19 +16,21 @@ import { U } from '../render/shared.js';
 import { LAMP_U, lampTable } from '../render/lamplight.js';
 import { SURF } from './kit.js';
 import { CELL } from './collide.js';
-import { PLAN, cityY } from './ironhaven.js';
+import { PLAN, cityY, lakeD } from './ironhaven.js';
+import { lake } from './ironhaven-lamps-lake.js';
 import { BEACON } from './ironhaven-keep.js';
 import { hash2 } from '../core/util.js';
 
 /* how far each reaches, how strong, and its warmth (4 a lamp's amber, 0 the furnace's red). First guesses, all, set by eye */
 export const LIT = {
   lamp: { reach: 17, power: 7.5, warm: 4 }, pale: { reach: 15, power: 5, warm: 4 } /* on the King's Way, whose stone is pale and whose lamps are pairs */, big: { reach: 22, power: 8, warm: 4 },
-  tall: { reach: 34, power: 10, warm: 4 },   /* the square's candelabra, five lanterns each */
-  door: { reach: 9, power: 2.6, warm: 4 },   /* a lantern on a house's own wall */
+  tall: { reach: 44, power: 12, warm: 4 },   /* the square's candelabra, five lanterns each */
+  quay: { reach: 24, power: 9, warm: 4 },   /* the quays', few and far apart */
+  door: { reach: 9, power: 3.2, warm: 4 },   /* a lantern on a house's own wall */
   window: { reach: 9, power: 1.5, warm: 3.6 },
   basket: { reach: 13, power: 5, warm: 1.6 },
   forge: { reach: 20, power: 14, warm: 0.9 },
-  furnace: { reach: 58, power: 30, warm: 0.5 }, stack: { reach: 44, power: 16, warm: 0.6 }, beacon: { reach: 100, power: 45, warm: 1.4 },
+  furnace: { reach: 60, power: 38, warm: 0.3 }, stack: { reach: 44, power: 16, warm: 0.6 }, beacon: { reach: 100, power: 13, warm: 1.4 }, crown: { reach: 46, power: 7.5, warm: 1.4 },
 };
 /* when in the dusk a lamp is lit, 0.08 to 0.9 of the dark: up the causeway and the King's Way from the south, and in the
    other streets outward from the King's Way */
@@ -64,17 +66,18 @@ function rowsOf(group, lamps, fires) {
   const B = BEACON, st = PLAN.tall.stack;
   /* the great fires first: they are few, and must have a place */
   put('beacon', B.x, B.top + 3, B.z, { open: true, t: 0.1 });
+  for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.5; put('crown', B.x + Math.sin(a) * 14, B.top - 1, B.z + Math.cos(a) * 14, { open: true, t: 0.1 }); }   /* the fire's glow in the air about the tower's head: the fire itself is straight over the walls, and would leave them black */
   put('stack', st[0], cityY(st[0], st[1]) + st[2] + 3, st[1], { open: true, t: 0.1 });
   const near = (x, y, z, r) => rows.some((l) => Math.abs(l.x - x) < r && Math.abs(l.z - z) < r && Math.abs(l.y - y) < r + 1);
-  for (const f of fires) { const main = f.r > 0.8; put(main ? 'furnace' : 'forge', f.x, f.y + (main ? 2.4 : 1.1), f.z + (main ? 2.6 : 0.9), { t: 0.05, eye: f.y + (main ? 2 : 1) }); f.baked = true; }
-  for (const l of lamps) { const way = Math.abs(l.x) < 40 && l.z < -84 && l.z > -384; put(l.big ? (way ? 'tall' : 'big') : way && Math.abs(l.x) < 12 ? 'pale' : 'lamp', l.x, l.y, l.z); rows[rows.length - 1].of = l; }
+  for (const f of fires) { const main = f.r > 0.8; put(main ? 'furnace' : 'forge', f.x, f.y + (main ? 2.4 : 1.1), f.z + (main ? 6 : 0.9), { t: 0.05, eye: f.y + (main ? 2 : 1) }); f.baked = true; }
+  for (const l of lamps) { const way = Math.abs(l.x) < 40 && l.z < -84 && l.z > -384; put(l.big ? (way ? 'tall' : 'big') : way && Math.abs(l.x) < 12 ? 'pale' : l.z > -84 && Math.abs(l.x) > 12 ? 'quay' : 'lamp', l.x, l.y, l.z); rows[rows.length - 1].of = l; }
   const { panes, embers } = shining(group);
   for (const c of gather(embers, (f) => Math.round(f[0] / 2.4) + ',' + Math.round(f[1] / 4) + ',' + Math.round(f[2] / 2.4))) if (!near(c.x, c.y, c.z, 2.2)) put('basket', c.x, c.y + 0.5, c.z, { t: 0.04 });
   /* a lantern nobody listed: small panes that look every way */
   const small = panes.filter((f) => f[5] < 0.2 && Math.abs(f[6]) < 0.5);
   for (const c of gather(small, (f) => Math.round(f[0] / 1.2) + ',' + Math.round(f[1] / 1.2) + ',' + Math.round(f[2] / 1.2))) if (c.a < 3 && c.ways.size > 3 && !near(c.x, c.y, c.z, 2)) put('door', c.x, c.y, c.z);
-  /* the windows of a ground floor, up to 4.6 m over the street before them, six metres of a front at a time */
-  const n0 = rows.length, low = (f) => { if (f[5] < 0.12 || Math.abs(f[6]) > 0.4) return null; const h = f[1] - cityY(f[0] + f[3] * 2, f[2] + f[4] * 2); if (h < 0 || h > 4.6) return null; const a = Math.round(Math.atan2(f[3], f[4]) * 4), nx = Math.sin(a / 4), nz = Math.cos(a / 4); return a + ',' + Math.round((f[0] * nx + f[2] * nz) / 1.6) + ',' + Math.round((f[0] * nz - f[2] * nx) / 6) + ',' + (f[1] > 280 ? 1 : 0); };
+  /* the windows of a ground floor, up to 4.6 m over the street before them, nine metres of a front at a time */
+  const n0 = rows.length, low = (f) => { if (f[5] < 0.12 || Math.abs(f[6]) > 0.4) return null; const h = f[1] - cityY(f[0] + f[3] * 2, f[2] + f[4] * 2); if (h < 0 || h > 4.6) return null; const a = Math.round(Math.atan2(f[3], f[4]) * 4), nx = Math.sin(a / 4), nz = Math.cos(a / 4); return a + ',' + Math.round((f[0] * nx + f[2] * nz) / 1.6) + ',' + Math.round((f[0] * nz - f[2] * nx) / 9) + ',' + (f[1] > 280 ? 1 : 0); };
   for (const c of gather(panes, low).sort((p, q) => q.a - p.a)) {
     if (c.a < 0.8 || (c.a < 2.4 && near(c.x, c.y, c.z, 4))) continue; /* a small window beside a lamp adds nothing one could see */ const L = Math.hypot(c.nx, c.nz) || 1, nx = c.nx / L, nz = c.nz / L, k = Math.min(1.5, Math.sqrt(c.a / 5));
     put('window', c.x + nx * 0.35, c.y, c.z + nz * 0.35, { t: -1, face: Math.atan2(nx, nz), power: LIT.window.power * (0.6 + k), reach: LIT.window.reach * (0.65 + 0.5 * k), eye: c.y + 0.6 });
@@ -90,18 +93,36 @@ function build(g, zone) {
     const solid = (x, z, r) => { const out = new Set(); for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (const it of zone.grid.get(i + ',' + j) || []) if (!it.dead && !it.soft && !it.cam) out.add(it); return [...out]; };
     made = S.made = { ...lampTable(rows, solid), windows, asked: rows.length }; S.rows = rows;
     for (const l of rows) if (l.of) lamps.push(l);
+    /* the lamps of the causeway and the quays, the baskets on the Lake Gate, and the beacon, in the lake */
+    const wet = rows.filter((l) => l.t >= 0 && (l.of || l.warm === LIT.basket.warm) && l.z > -100 && lakeD(l.x, l.z) < 40).map((l) => ({ x: l.x, y: l.y, z: l.z, k: 0.62, w: 1, red: l.of ? 0 : 0.7, t: l.t }));
+    const fire = rows.find((l) => l.reach === LIT.beacon.reach), st = rows.find((l) => l.reach === LIT.stack.reach); wet.push({ x: fire.x, y: fire.y, z: fire.z, k: 0.7, w: 2.6, red: 0.8, t: fire.t }, { x: st.x, y: st.y, z: st.z, k: 0.4, w: 2, red: 1, t: st.t });
+    S.lake = lake(wet, () => G.sky.hour); S.lake.visible = false; g.add(S.lake);
     /* Low Town's own pools, laid flat on its paving before there was this (`ironhaven-lowtown-glow.js`) */
-    const old = g.getObjectByName('ironhaven:lowtown:glow'); if (old) old.visible = false;
+    const old = g.getObjectByName('ironhaven:lowtown:glow'); if (old) old.removeFromParent();
     S.ms = performance.now() - t0;
   };
   G.on('built', (id) => { if (id === 'ironhaven') make(); });
   const o = new THREE.Object3D(); o.name = 'ironhaven:lamps:watch'; let was = -1;
   o.updateMatrixWorld = () => {
     const n = G.region === 'ironhaven' && G.zone === 'ironhaven' && made ? U.uNight.value : 0, on = LAMP_U.uLampOn.value;
+    if (S.lake) S.lake.visible = n > 0.05;
     on.set(n > 0.02 ? 1 - 0.3 * U.uRain.value : 0, n, 0, 0);
     if (n !== was) { was = n; for (const l of lamps) { const k = Math.min(1, Math.max(0, (n - l.t) / 0.035)); l.of.lit = k * k * (3 - 2 * k); } }
   };
   g.add(o); return S;
 }
 
-export const LAMPS = { id: 'lamps', order: 14, build };
+export const LAMPS = {
+  id: 'lamps', order: 14, build,
+  jumps({ facing, leaper, S }) {
+    const setup = () => { leaper(200); S.c.glide = true; };
+    return {
+      'ironhaven-night': { name: 'Ironhaven by night: the King’s Way', what: 'Late on a clear night, a little way up the city’s main street from the great gate, looking up it to the square: the lamps along both kerbs light the paving, the house fronts, the red banners and you, and the shop windows throw their light on the walk. The market is down the street on the left, the lake behind you through the gate. Pass the time at a rest to see the lamps lit one by one at dusk.', hour: 22.5, zone: 'ironhaven',
+        say: 'The city by night. Walk up to the square, or turn round and go out onto the causeway.',
+        at: facing(0, -118, 0, -300), setup },
+      'ironhaven-forge-night': { name: 'Ironhaven by night: the furnace yard', what: 'Late on a clear night in the yard of the ironworks, facing the furnace house: the fire in its mouth lights the yard red, the carts and cranes throw long shadows away from it, the top of the great chimney burns under its smoke, and the forges are lit in the sheds round you.', hour: 22.5, zone: 'ironhaven',
+        say: 'The furnace by night. Walk toward its mouth, then round the sheds behind you.',
+        at: facing(-161, -209.8, PLAN.tall.stack[0], PLAN.tall.stack[1]), setup, open() { G.cam.pitch = -0.16; } },
+    };
+  },
+};

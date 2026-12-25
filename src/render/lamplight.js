@@ -47,9 +47,9 @@ vec3 lampLight(vec3 p, vec3 n){
       int g = int(fract(b.z) * 64.0 + 0.5) - 1; ivec2 r = ivec2(${LM.col}, ${WALLS} + g); vec4 t0 = texelFetch(uLampMap, r + ivec2(j0 / 4, 0), 0); float v1 = (j1 / 4 == j0 / 4 ? t0 : texelFetch(uLampMap, r + ivec2(j1 / 4, 0), 0))[j1 % 4], v = mix(t0[j0 % 4], v1, fr), flat_ = length(d.xz);
       if (v > 0.0) e *= 1.0 - smoothstep(0.6, 2.4, flat_ - 1.0 / v);
     }
-    /* its warmth: 0 the red of a furnace, 4 a lamp's amber, 8 a pale cold light; and a fire's flicker */
-    float h = floor(b.z); vec3 col = h > 7.5 ? vec3(0.42, 0.78, 0.76) : mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.57, 0.24), h / 4.0);
-    if (h < 3.5) e *= 0.88 + 0.12 * sin(uTime * 6.1 + float(i) * 2.4) * sin(uTime * 2.3 + float(i));
+    /* its warmth: 0 the red of a furnace, 40 a lamp's amber, 80 a pale cold light; and a fire's flicker */
+    float h = floor(b.z); vec3 col = h > 75.0 ? vec3(0.42, 0.78, 0.76) : mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.57, 0.24), h / 40.0);
+    if (h < 35.0) e *= 0.88 + 0.12 * sin(uTime * 6.1 + float(i) * 2.4) * sin(uTime * 2.3 + float(i));
     sum += col * e;
   }
   return sum * uLampOn.x;
@@ -80,33 +80,44 @@ function cast(it, x, z, dx, dz) {   /* how far along a ray from (x, z) it meets 
   const ox = x - it.x, oz = z - it.z;
   if (it.t === 0) { const b = ox * dx + oz * dz, c = ox * ox + oz * oz - it.r * it.r, h = b * b - c; return h < 0 ? Infinity : -b - Math.sqrt(h); }
   let t0 = -1e9, t1 = 1e9;
-  const slab = (o, d, h) => { if (Math.abs(d) < 1e-7) { if (Math.abs(o) > h) t1 = -1e9; return; } const a = (-h - o) / d, b = (h - o) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); };
-  if (it.t === 1) { slab(ox * it.c - oz * it.s, dx * it.c - dz * it.s, it.hx); slab(ox * it.s + oz * it.c, dx * it.s + dz * it.c, it.hz); }
+  if (it.t === 1) for (let k = 0; k < 2; k++) {
+    const o = k ? ox * it.s + oz * it.c : ox * it.c - oz * it.s, d = k ? dx * it.s + dz * it.c : dx * it.c - dz * it.s, h = k ? it.hz : it.hx;
+    if (Math.abs(d) < 1e-7) { if (Math.abs(o) > h) return Infinity; continue; }
+    const a = (-h - o) / d, b = (h - o) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+  }
   else for (const q of it.e) { const v = (x - q[0]) * q[2] + (z - q[1]) * q[3], w = dx * q[2] + dz * q[3]; if (Math.abs(w) < 1e-7) { if (v > 0) return Infinity; } else if (w < 0) t0 = Math.max(t0, -v / w); else t1 = Math.min(t1, -v / w); }
   return t1 < t0 || t1 < 0 ? Infinity : t0;
 }
 export function lampTable(rows, solid) {
   const S = LM.size, D = new Float32Array(S * S * 4), cells = new Map(); rows = rows.slice(0, LM.maxLights); let great = 0;
+  const fan = (N) => { const w = new Float64Array(N * 2); for (let k = 0; k < N; k++) { const a = ((k + 0.5) / N - 0.5) * Math.PI * 2; w[k * 2] = Math.cos(a); w[k * 2 + 1] = Math.sin(a); } return w; }, FAN = [fan(LM.dirs), fan(LM.great)];
   rows.forEach((l, i) => {
-    const o = (Math.floor(i / PER) * S + LM.col + (i % PER) * 2) * 4, big = l.reach > 30, N = big ? LM.great : LM.dirs, wall = new Float32Array(N); let g = 0;
+    const o = (Math.floor(i / PER) * S + LM.col + (i % PER) * 2) * 4, big = l.reach > 30, N = big ? LM.great : LM.dirs, wall = new Float32Array(N), ways = FAN[+big]; let g = 0;
     if (!l.open && (!big || great < 9)) {
       const list = solid(l.x, l.z, l.reach).filter((q) => q.y0 < l.eye && q.y1 > l.eye && !(q.t === 0 && q.r < 0.45) && !(cast(q, l.x, l.z, 1, 0) <= 0 && cast(q, l.x, l.z, -1, 0) <= 0));
-      for (let k = 0; k < N; k++) { const a = ((k + 0.5) / N - 0.5) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a); let d = l.reach; for (const q of list) { const e = cast(q, l.x, l.z, dx, dz); if (e > 0 && e < d) d = e; } wall[k] = 1 / Math.max(d, 0.05); }
+      wall.fill(l.reach);
+      for (const q of list) {   /* only the ways it can stand in: those within its own width, seen from here */
+        const mx = q.x - l.x, mz = q.z - l.z, far = Math.hypot(mx, mz), rad = q.t === 1 ? Math.hypot(q.hx, q.hz) : q.r; if (far - rad >= l.reach) continue;
+        const mid = (Math.atan2(mz, mx) / (Math.PI * 2) + 0.5) * N, half = far <= rad ? N / 2 : Math.asin(rad / far) / (Math.PI * 2) * N + 1, k1 = far <= rad ? N - 1 : Math.ceil(mid + half);
+        for (let k = far <= rad ? 0 : Math.floor(mid - half); k <= k1; k++) { const n = (k + N) % N, d = cast(q, l.x, l.z, ways[n * 2], ways[n * 2 + 1]); if (d > 0 && d < wall[n]) wall[n] = d; }
+      }
+      for (let k = 0; k < N; k++) wall[k] = 1 / Math.max(wall[k], 0.05);
       if (big) g = ++great;
       const at = big ? ((WALLS + g - 1) * S + LM.col) * 4 : ((WALLS + 9 + Math.floor(i / 7)) * S + LM.col + (i % 7) * 16) * 4; D.set(wall, at);
     }
-    D[o] = l.x; D[o + 1] = l.y; D[o + 2] = l.z; D[o + 3] = l.reach; D[o + 4] = l.power; D[o + 5] = l.t; D[o + 6] = l.warm + g / 64; D[o + 7] = l.face === undefined ? -10 : l.face;
+    D[o] = l.x; D[o + 1] = l.y; D[o + 2] = l.z; D[o + 3] = l.reach; D[o + 4] = l.power; D[o + 5] = l.t; D[o + 6] = Math.round(l.warm * 10) + g / 64; /* a whole number, and which great light's walls are its own after the point */ D[o + 7] = l.face === undefined ? -10 : l.face;
     /* the squares it reaches and is not walled off from */
-    const c = LM.cell, R = l.reach, seen = (x, z) => { const dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz); if (d < 4 || l.open || !wall[0]) return true; const k = Math.floor((Math.atan2(dz, dx) / (Math.PI * 2) + 0.5) * N); for (let e = -1; e < 2; e++) if (d < 1 / wall[(k + e + N) % N] + 2.5) return true; return false; };
+    const c = LM.cell, R = l.reach, fx = Math.sin(l.face || 0), fz = Math.cos(l.face || 0), seen = (x, z) => { const dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz); if (d < 4 || l.open || !wall[0]) return true; const k = Math.floor((Math.atan2(dz, dx) / (Math.PI * 2) + 0.5) * N); for (let e = -1; e < 2; e++) if (d < 1 / wall[(k + e + N) % N] + 2.5) return true; return false; };
     for (let j = Math.max(0, Math.floor((l.z - R - LM.z0) / c)); j <= Math.min(LM.nz - 1, Math.floor((l.z + R - LM.z0) / c)); j++) for (let m = Math.max(0, Math.floor((l.x - R - LM.x0) / c)); m <= Math.min(LM.nx - 1, Math.floor((l.x + R - LM.x0) / c)); m++) {
       const x0 = LM.x0 + m * c, z0 = LM.z0 + j * c, ex = Math.max(x0 - l.x, 0, l.x - x0 - c), ez = Math.max(z0 - l.z, 0, l.z - z0 - c), d2 = ex * ex + ez * ez; if (d2 >= R * R) continue;
+      if (l.face !== undefined && (x0 + c / 2 - l.x) * fx + (z0 + c / 2 - l.z) * fz < -c * 0.7) continue;   /* behind a window */
       if (!seen(x0 + c / 2, z0 + c / 2) && !seen(x0, z0) && !seen(x0 + c, z0) && !seen(x0, z0 + c) && !seen(x0 + c, z0 + c)) continue;
       const w = 1 - d2 / (R * R), k = j * LM.nx + m; let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push([l.power * w * w / (1 + d2 * 16 / (R * R)), i + 1]);
     }
   });
-  let over = 0, most = 0;
-  for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); if (a.length > LM.most) over++; const o = (Math.floor(k / LM.nx) * S + (k % LM.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 1024 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
+  let over = 0, most = 0, lost = 0, sum = 0;
+  for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); sum += Math.min(a.length, LM.most); if (a.length > LM.most) { over++; lost = Math.max(lost, a[LM.most][0]); } const o = (Math.floor(k / LM.nx) * S + (k % LM.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 1024 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
   const t = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true;
   LAMP_U.uLampMap.value.dispose(); LAMP_U.uLampMap.value = t;
-  return { lights: rows.length, squares: cells.size, most, over };
+  return { lights: rows.length, squares: cells.size, most, over, lost, mean: sum / cells.size };
 }
