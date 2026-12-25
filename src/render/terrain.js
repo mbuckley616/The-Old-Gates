@@ -120,7 +120,7 @@ vec2 snowRib(vec3 P, float wz){
 }
 float snowOn(float alt, float slope, vec2 rb){
   float r = rb.x * 0.62 + rb.y * 0.38, lie = smoothstep(330.0, 460.0, alt + (rb.y - 0.5) * 160.0);
-  return lie * (1.0 - smoothstep(0.47, 0.56, r + (slope - 0.2) * 0.75 - smoothstep(400.0, 760.0, alt) * 0.06));
+  return lie * (1.0 - smoothstep(0.5, 0.58, r + (slope - 0.2) * 0.75 - smoothstep(400.0, 760.0, alt) * 0.06));
 }
 vec3 ribbed(vec3 N, vec3 P){
   float sl = 1.0 - N.y, k = smoothstep(0.05, 0.2, sl) * smoothstep(500.0, 1100.0, length(P - cameraPosition)) * smoothstep(60.0, 260.0, P.y - uHigh);

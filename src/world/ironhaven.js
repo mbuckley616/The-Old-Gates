@@ -312,7 +312,7 @@ export const IRONHAVEN = {
   /* the haze that stands behind the city, at the foot of the red cliffs (render/shared.js, `standingAir`; Session 3555):
      from the line `z`, just outside the north wall, `thick` a metre, a third of it every `tall` metres over `y`; and
      by night the light of the city on it, about `glow.x`. It is what lets the roofs and the Keep be seen from the Brow */
-  air: { z: -548, y: 246, tall: 95, thick: 0.0062, glow: { x: 0, wide: 300, night: 0.05 } },
+  air: { z: -548, y: 246, tall: 100, thick: 0.0085, glow: { x: 0, wide: 300, night: 0.16 } },
   tier: () => 3,
   /* [x, z, within, the name]: the canon's Ironhaven; the Tidewater and the Brow are drafts */
   names: [[0, -300, 290, 'Ironhaven'], [80, 140, 210, 'The Tidewater'], [BROW.x, BROW.z, 80, 'The Brow']],
