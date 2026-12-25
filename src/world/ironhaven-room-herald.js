@@ -51,7 +51,7 @@ function shell(T, g) {
   T.at(0, 0, Z, Math.PI).ink(dado, SURF.slab, 0.04).b(-XG, -X0, 0, H1, -0.4, 0);
   T.at(0, 0, -Z, 0).wall({ x0: X0, x1: XG, y0: 0, y1: H1, t: 0.4, ink: dado, surf: SURF.slab, ops: [{ c: D.x, hw: 0.6, y0: 0, y1: 2.3, hole: true }] });
   /* the floor between, and its two holes: none but the stair's */
-  const slab = (x0, x1, z0, z1) => { T.at(0, 0, 0).ink(C.trim, SURF.plaster, 0.03).d(x0, x1, H1, U - 0.06, z0, z1).ink(C.walnut2, SURF.wood, 0.07); T.s(x0, x1, H1, U, z0, z1); };
+  const slab = (x0, x1, z0, z1) => { T.at(0, 0, 0).ink(C.trim, SURF.plaster, 0.03).d(x0, x1, H1, U - 0.12, z0, z1).ink(0x2a1c12, SURF.wood, 0.07).d(x0, x1, U - 0.12, U - 0.05, z0, z1); T.s(x0, x1, H1, U, z0, z1); };
   slab(X0 - 0.5, XP + 0.5, -Z, ST.z0); slab(ST.x0, XU + 0.5, ST.z0, Z); slab(X0 - 0.5, ST.x1, ST.z0, Z);
   /* its boards: herringbone is a palace's; these are wide planks, laid along the room */
   { const strip = (x0, x1, z0, z1) => { for (let x = x0; x < x1 - 0.01; x += 0.46) T.ink([0x6e4e30, 0x7a5836, 0x644628][Math.floor(T.rnd() * 3)], SURF.wood, 0.06).d(x, Math.min(x1, x + 0.45), U - 0.06, U, z0, z1, 1, 2); };
@@ -76,7 +76,8 @@ function dress(T, g) {
   T.at(0, 0, 0);
   /* columns of the hall in two rows, each with a foot, a round shaft and a square head; beams both ways on them */
   for (const x of [-10.2, -17.6]) for (const z of cols) { T.ink(C.base, SURF.plain, 0.04).b(x - 0.42, x + 0.42, 0, 0.3, z - 0.42, z + 0.42); T.ink(C.trim, SURF.plain, 0.03).drum(x, 0.3, z, 0.38, 0.34, 0.18, 14, true).ink(C.wall, SURF.plain, 0.03).drum(x, 0.48, z, 0.31, 0.26, 4.6, 14, false).ink(C.trim, SURF.plain, 0.03).drum(x, 5.08, z, 0.27, 0.4, 0.24, 14).d(x - 0.45, x + 0.45, 5.32, 5.6, z - 0.45, z + 0.45); T.round(x, z, 0.31, 0, 5.1); T.s(x - 0.45, x + 0.45, 5.32, 5.6, z - 0.45, z + 0.45); }
-  T.ink(C.walnut, SURF.wood, 0.06); for (const x of [-10.2, -17.6]) T.b(x - 0.22, x + 0.22, 5.6, 6.02, -Z, Z); for (const z of cols) T.b(X0, XG, 5.98, 6.4, z - 0.16, z + 0.16); T.ink(C.walnut2, SURF.wood, 0.07); for (let z = -16; z <= 16.1; z += 1) if (!cols.some((c) => Math.abs(c - z) < 0.45)) T.d(X0, XG, 6.24, 6.4, z - 0.06, z + 0.06, 0.8, 1);
+  T.ink(C.walnut, SURF.wood, 0.06); for (const x of [-10.2, -17.6]) T.b(x - 0.22, x + 0.22, 5.6, 6.02, -Z, ST.z0);   /* (none of it crosses the stair’s well) */
+  for (const z of cols) T.b(X0, XG, 5.98, 6.4, z - 0.16, z + 0.16); T.ink(C.walnut2, SURF.wood, 0.07); for (let z = -16; z <= 13.6; z += 1) if (!cols.some((c) => Math.abs(c - z) < 0.45)) T.d(X0, XG, 6.24, 6.4, z - 0.06, z + 0.06, 0.8, 1);
   /* skirting and a string course round the hall */
   for (const [y0, y1, o] of [[0, 0.32, 0.05], [4.75, 4.93, 0.07]]) { T.ink(y0 ? C.trim : C.base, SURF.plain, 0.03); if (y0) T.d(XG - o, XG, y0, y1, -Z, Z).d(X0, X0 + o, y0, y1, -Z, Z); else { for (const [a, b] of [[-Z, -11], [-9, -1.2], [1.2, 9], [11, Z]]) T.d(XG - o, XG, y0, y1, a, b); T.d(X0, X0 + o, y0, y1, -Z, Z); } T.d(X0, XG, y0, y1, Z - o, Z); T.d(y0 ? X0 : D.x + 0.8, XG, y0, y1, -Z, -Z + o); }
   /* the runner from the door to the counter, on the pale floor */
@@ -97,7 +98,7 @@ function dress(T, g) {
   const rail = (x0, x1, z0, z1) => { const al = x1 - x0 > z1 - z0, L = al ? x1 - x0 : z1 - z0, n = Math.round(L / 0.3); T.ink(C.trim, SURF.plain, 0.03).d(x0, x1, 0.92, 1.04, z0 - (al ? 0.09 : 0), z1 + (al ? 0.09 : 0)).d(x0, x1, 0, 0.1, z0, z1); for (let i = 0; i <= n; i++) { const x = al ? x0 + L * i / n : (x0 + x1) / 2, z = al ? (z0 + z1) / 2 : z0 + L * i / n; T.drum(x, 0.1, z, 0.06, 0.035, 0.4, 6, false).drum(x, 0.5, z, 0.035, 0.06, 0.42, 6, false); } T.s(x0, x1, 0, 1.04, z0, z1); };
   rail(ST.x1, ST.x0 + 0.2, ST.z0 - 0.2, ST.z0); rail(ST.x0, ST.x0 + 0.2, ST.z0, Z); T.ink(C.trim, SURF.plain, 0.03); for (const [x, z] of [[ST.x1, ST.z0 - 0.1], [ST.x0 + 0.1, ST.z0 - 0.1]]) { T.b(x - 0.16, x + 0.16, 0, 1.2, z - 0.16, z + 0.16); T.drum(x, 1.2, z, 0.1, 0.16, 0.14, 10).drum(x, 1.34, z, 0.16, 0.02, 0.2, 10); }
   { T.at(ST.x0, 0, ST.z0, Math.PI); const run = 12, n = 24, at = (u) => [run * u, U * u]; T.ink(C.trim, SURF.plain, 0.03); T.bar([0, 1.0, 0.07], [run, U + 1.0, 0.07], 0.065); T.ink(C.wall2, SURF.slab, 0.03); T.bar([0, 0.06, 0.07], [run, U + 0.06, 0.07], 0.1); T.ink(C.trim, SURF.plain, 0.03); for (let i = 1; i < n; i++) { const [x, y] = at(i / n); T.drum(x, y + 0.1, 0.07, 0.055, 0.032, 0.42, 6, false).drum(x, y + 0.52, 0.07, 0.032, 0.055, 0.42, 6, false); } for (let i = 0; i < 12; i++) T.s(i, i + 1, U * i / 12, U * (i + 1) / 12 + 0.85, 0, 0.13); T.b(-0.3, 0.02, 0, 1.25, -0.09, 0.23); T.drum(-0.14, 1.25, 0.07, 0.1, 0.17, 0.14, 10).drum(-0.14, 1.39, 0.07, 0.17, 0.02, 0.2, 10); }
-  T.mesh(ID + ':dress', g);
+  return T.mesh(ID + ':dress', g);
 }
 
 /* ---------------- what is in the hall ---------------- */
@@ -144,7 +145,7 @@ function hall(T, g, lamps, fires) {
   /* lanterns: two rows, hung from the cross beams */
   for (const z of [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]) { T.at(0, 0, 0).hung(-7.6, 4.1, z, 5.98, 1.25); T.hung(-14.2, 3.9, z, 5.98, 1.25).hung(-20.4, 4.1, z, 5.98, 1.1); T.pool(-7.6, 0.03, z, 3.2, 0.75).pool(-12.7, 0.03, z, 2.6, 0.7).pool(-20.4, 0.03, z, 2.8, 0.7); }
   for (const z of [-10, 0, 10]) { T.lamp(lamps, -7.6, 3.6, z, 0.42, 15).lamp(lamps, -14.4, 3.2, z, 0.42, 14); } for (const z of [-7.5, 2.5, 9]) T.lamp(lamps, -20.6, 3.4, z, 0.4, 13);
-  T.mesh(ID + ':hall', g);
+  return T.mesh(ID + ':hall', g);
 }
 function sack(T, x, z, s, ink) { T.at(x, 0, z, x * 3 + z).ink(ink, SURF.cloth, 0.08).drum(0, 0, 0, 0.3 * s, 0.38 * s, 0.35 * s, 9, false, 0.7).drum(0, 0.35 * s, 0, 0.38 * s, 0.13 * s, 0.4 * s, 9, false, 1).drum(0, 0.75 * s, 0, 0.13 * s, 0.19 * s, 0.14 * s, 9, true, 1).ink(C.rope, 0, 0.05).drum(0, 0.72 * s, 0, 0.145 * s, 0.145 * s, 0.05 * s, 9, false); T.round(0, 0, 0.36 * s, 0, 0.8 * s); }
 function desk(T, w, lit = true, slope = false) {   /* its front (the sitter's side) to -z; the frame's own */
@@ -192,27 +193,26 @@ function reading(T, g, lamps, fires) {
   /* the library's own tables, behind the columns: chests of flat drawers for maps, one drawer pulled, rolls in bins; a globe */
   for (const z of [-10.2, -4.9, 5.1]) { T.at(-18.6, U, z, 0); T.ink(C.walnut, SURF.wood, 0.06).b(-0.75, 0.75, 0, 0.98, -1.1, 1.1); T.ink(C.walnut2, SURF.wood, 0.06); for (let j = 0; j < 7; j++) for (const e of [-1, 1]) T.d(e > 0 ? 0.75 : -0.77, e > 0 ? 0.77 : -0.75, 0.08 + j * 0.125, 0.19 + j * 0.125, -1.04, 1.04); T.ink(C.brass, 0, 0.04); for (let j = 0; j < 7; j++) for (const e of [-1, 1]) for (const q of [-0.5, 0.5]) T.d(e * 0.785 - 0.015, e * 0.785 + 0.015, 0.125 + j * 0.125, 0.145 + j * 0.125, q - 0.06, q + 0.06); T.at(-18.6, U + 0.98, z, Math.PI / 2); chart(T, 1.5, 1.0, z); T.stick(0.85, 0, 0.3); T.ink(C.paper, 0, 0.06).bar([-0.95, 0.04, -0.4], [-0.95, 0.04, 0.4], 0.04); }
   T.at(-18.6, U, 0.1); T.ink(C.walnut, SURF.wood, 0.06); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; T.bar([Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5], [Math.cos(a) * 0.58, 0.95, Math.sin(a) * 0.58], 0.035); } for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; T.bar([Math.cos(a) * 0.62, 0.95, Math.sin(a) * 0.62], [Math.cos(b) * 0.62, 0.95, Math.sin(b) * 0.62], 0.04); }
-  { const R = 0.52, S = T.M, land = (a, e) => Math.sin(a * 2.1 + 1) + Math.sin(e * 3 + a) > 0.75; for (let j = 0; j < 12; j++) for (let i = 0; i < 24; i++) { const P = (u, v) => { const a = u / 24 * 6.283, e = (v / 12 - 0.5) * Math.PI; return [Math.cos(a) * Math.cos(e) * R, 1.05 + Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R]; }, m = P(i + 0.5, j + 0.5); T.ink(land(i / 24 * 6.283, (j / 12 - 0.5) * 3) ? 0xb09a62 : 0x5f7f84, 0, 0.04); T.K.Q(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [m[0], m[1] - 1.05, m[2]]); } void S; T.ink(C.brass, 0, 0.04).drum(0, 1.56, 0, 0.03, 0.02, 0.12, 8); T.round(0, 0, 0.62, 0, 1.0).round(0, 0, 0.4, 1.0, 1.55); }
+  { const R = 0.52, land = (a, e) => Math.sin(a * 2.1 + 1) + Math.sin(e * 3 + a) > 0.75; for (let j = 0; j < 12; j++) for (let i = 0; i < 24; i++) { const P = (u, v) => { const a = u / 24 * 6.283, e = (v / 12 - 0.5) * Math.PI; return [Math.cos(a) * Math.cos(e) * R, 1.05 + Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R]; }, m = P(i + 0.5, j + 0.5); T.ink(land(i / 24 * 6.283, (j / 12 - 0.5) * 3) ? 0xb09a62 : 0x5f7f84, 0, 0.04); const n = [m[0], m[1] - 1.05, m[2]]; if (j === 0) T.K.T(P(i, 0), P(i + 1, 1), P(i, 1), n); else if (j === 11) T.K.T(P(i, 11), P(i + 1, 11), P(i, 12), n); else T.K.Q(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), n); } T.ink(C.brass, 0, 0.04).drum(0, 1.56, 0, 0.03, 0.02, 0.12, 8); T.round(0, 0, 0.62, 0, 1.0).round(0, 0, 0.4, 1.0, 1.55); }
   for (const [x, z] of [[-20.8, -12.6], [-16.7, 11.9], [-3.2, -16.6], [-13.4, -16.7]]) { T.at(x, U, z).ink(C.leather, SURF.wood, 0.08).drum(0, 0, 0, 0.24, 0.29, 0.55, 10, false).ink(0x1c140e, 0, 0.02).drum(0, 0.3, 0, 0.26, 0.26, 0.01, 10); for (let k = 0; k < 9; k++) { const a = T.rng(0, 6.28), r = T.rng(0.02, 0.17); T.ink(k % 2 ? C.paper : C.paper2, 0, 0.08).bar([Math.cos(a) * r * 0.6, 0.1, Math.sin(a) * r * 0.6], [Math.cos(a) * r * 1.3, T.rng(0.8, 1.15), Math.sin(a) * r * 1.3], 0.035); } T.round(0, 0, 0.28, 0, 0.8); }
   /* the north wall: a hearth between two great hung maps. The south: the stair's well, a map over it, banners */
   T.at(-7.6, U, -Z, 0); hearth(T); for (const x of [-6, 6.4]) { T.at(x < 0 ? -13.2 : -2.9, U, -Z, 0); hungMap(T, 3.2, x < 0 ? 5.6 : 3.4, x < 0 ? 3.4 : 2.6, x); } T.at(-7.6, U, -Z).sign('horn', 0, 3.4, 0.43, 0.7); for (const e of [-1, 1]) { T.at(-7.6 + e * 1.9, U, -15.4, -e * (Math.PI / 2 - 0.3)); armchair(T); }
   fires.push({ x: -7.6, y: U + 0.4, z: -Z + 0.35, r: 0.8 }); T.at(0, U, 0).pool(-7.6, 0.02, -15.4, 3, 1);
   T.at(-14.5, U, Z, Math.PI); hungMap(T, 3.6, 6.6, 3.6, 4.4); for (const z of [-20.8]) T.at(z, U, Z, Math.PI).banner(0, 6.3, 0, 1.2, 4, 'horn'); T.at(-8.2, U, Z, Math.PI).banner(0, 6.3, 0, 1.2, 4, 'horn'); T.at(-4.4, U, Z, Math.PI); bookcase(T, 5.2, 3.3);
   T.at(-4.4, U + 3.58, Z, Math.PI).ink(C.wall, 0, 0.03).drum(-1.6, 0, 0.25, 0.14, 0.1, 0.18, 10).drum(-1.6, 0.18, 0.25, 0.1, 0.14, 0.12, 10).ink(0x6a7a6a, 0, 0.04).drum(1.7, 0, 0.25, 0.1, 0.18, 0.28, 10).drum(1.7, 0.28, 0.25, 0.18, 0.08, 0.2, 10);
-  for (const z of BAYS.slice(0, -1)) { const x = Math.abs(z + 2.5) < PZ ? XP : XU; void x; }
   /* three rings of candles over it all */
   for (const z of [-9.6, 0, 8.6]) { chandelier(T, -7.9, U + 3.9, z, H2 - 0.6, 1.35); T.lamp(lamps, 0, -0.35, 0, 0.85, 19); T.at(0, U, 0).pool(-7.9, 0.03, z, 5.5, 1); }
   for (const z of [-12.6, -2.5, 7.5]) { T.at(-18.9, U, z).hung(0, 3.4, 0, H2 - U - 0.6, 1.3).lamp(lamps, 0, 2.9, 0, 0.45, 13); T.at(0, U, 0).pool(-18.9, 0.03, z, 3, 0.8); }
-  T.mesh(ID + ':reading', g);
+  return T.mesh(ID + ':reading', g);
 }
-function armchair(T) { T.ink(0x6a2420, SURF.cloth, 0.05).d(-0.36, 0.36, 0.18, 0.45, -0.34, 0.36).d(-0.36, 0.36, 0.45, 1.15, -0.4, -0.26).d(-0.44, -0.32, 0.18, 0.66, -0.38, 0.36).d(0.32, 0.44, 0.18, 0.66, -0.38, 0.36).ink(C.walnut, SURF.wood, 0.06); for (const i of [-1, 1]) for (const j of [-1, 1]) T.d(i * 0.38 - 0.03, i * 0.38 + 0.03, 0, 0.18, j * 0.32 - 0.03, j * 0.32 + 0.03); T.s(-0.44, 0.44, 0, 0.45, -0.4, 0.36).s(-0.36, 0.36, 0.45, 1.15, -0.4, -0.26); }
+function armchair(T) { T.ink(0x6a2420, SURF.cloth, 0.05).d(-0.36, 0.36, 0.18, 0.45, -0.34, 0.36).d(-0.36, 0.36, 0.45, 1.15, -0.4, -0.26).d(-0.44, -0.32, 0.18, 0.66, -0.38, 0.36).d(0.32, 0.44, 0.18, 0.66, -0.38, 0.36).ink(C.walnut, SURF.wood, 0.06); for (const i of [-1, 1]) for (const j of [-1, 1]) T.d(i * 0.38 - 0.03, i * 0.38 + 0.03, 0, 0.18, j * 0.32 - 0.03, j * 0.32 + 0.03); T.s(-0.44, 0.44, 0, 0.45, -0.4, 0.36).s(-0.36, 0.36, 0.45, 1.15, -0.4, -0.26); for (const e of [-1, 1]) T.s(e * 0.38 - 0.06, e * 0.38 + 0.06, 0.45, 0.66, -0.38, 0.36); }
 
 /* ---------------- what it stands on ---------------- */
 function below(T, g, lamps) {
-  const old = 0x6d6a62, old2 = 0x5e5c56, cut = 0x3a3934, { K } = T, seam = -13;
-  const pts = [[V.x + 5.3, V.y + 1.5, V.z + 4.2, 3.2], [V.x - 5.6, V.y + 1.6, V.z + 3.6, 2.6], [V.x + 5.2, V.y + 1.6, V.z - 4.9, 2.2], [V.x - 6.2, V.y + 1.7, V.z - 3.2, 2.2], [V.x - 0.7, D.y1 + 2.0, D.zc - 0.9, 2.4]];
-  const lit = { x: pts[0][0], y: pts[0][1], z: pts[0][2], r: pts[0][3], base: 0.1, also: pts.slice(1).map(([x, y, z, r]) => ({ x, y, z, r, base: 0.05 })) };
-  const pale = () => T.ink(C.ground2, SURF.slab, 0.05), stone = () => T.ink(T.rnd() < 0.5 ? old : old2, SURF.ruin, 0.1);
+  const old = 0x8e9096, old2 = 0x787a82, cut = 0x2c2a26, { K } = T, seam = -13;
+  const pts = [[V.x + 5.3, V.y + 1.5, V.z + 4.2, 4.6], [V.x - 5.6, V.y + 1.6, V.z + 3.6, 3.8], [V.x + 5.2, V.y + 1.6, V.z - 4.9, 3.4], [V.x - 6.2, V.y + 1.7, V.z - 3.2, 3.4], [V.x - 0.7, D.y1 + 2.0, D.zc - 0.9, 3.4]];
+  const lit = { x: pts[0][0], y: pts[0][1], z: pts[0][2], r: pts[0][3], base: 0.08, also: pts.slice(1).map(([x, y, z, r]) => ({ x, y, z, r, base: 0.05 })) };
+  const pale = () => T.ink(C.ground2, SURF.slab, 0.05), stone = () => T.ink(T.rnd() < 0.5 ? old : old2, SURF.stone, 0.24);
   /* the lobby behind the door and the first flight, going down east: pale and squared to x -13, and then not */
   T.at(0, 0, 0); pale(); const zb = D.zc - D.hw, zf = D.zc + D.hw;
   T.d(D.lx0 - 0.4, D.x0, -0.3, 0, zb, -Z); T.b(D.lx0 - 0.4, D.lx0, -0.3, 2.8, zb - 0.4, zf + 0.0); T.d(D.x - 0.6, D.x + 0.6, 0, 0.004, -Z - 0.4, -Z); T.b(D.lx0 - 0.4, D.x0, 2.7, 3.2, zb - 0.4, zf);
@@ -220,18 +220,18 @@ function below(T, g, lamps) {
   T.b(D.lx0, D.x0, -0.3, 2.7, zb - 0.4, zb); T.b(D.lx0 - 0.4, D.x - 0.6, -0.3, 2.7, zf, zf + 0.02); T.b(D.x + 0.6, D.x0, -0.3, 2.7, zf, zf + 0.02);
   const slope = (x) => mixk(0, D.y1, (x - D.x0) / (D.x1 - D.x0));
   T.at(D.x0, 0, D.zc).stair(seam - D.x0, slope(seam), 2 * D.hw, { ink: C.ground2, floor: false });
-  T.M.lit = lit; T.at(seam, slope(seam), D.zc); stone(); T.stair(D.x1 - seam, D.y1 - slope(seam), 2 * D.hw, { ink: old, surf: SURF.ruin, floor: false }); T.M.lit = null;
+  T.M.lit = lit; T.at(seam, slope(seam), D.zc); stone(); T.stair(D.x1 - seam, D.y1 - slope(seam), 2 * D.hw, { ink: old, surf: SURF.stone, floor: false }); T.M.lit = null;
   /* its walls and its roof, in lengths; the roof goes down in lintels, each solid where it is drawn */
   T.at(0, 0, 0); for (let x = D.x0; x < D.x2 - 0.01;) { let x1 = Math.min(x + 1.16, D.x2); if (x < seam && x1 > seam) x1 = seam; const y = slope(x1), o = x >= seam - 0.01; T.M.lit = o ? lit : null; const top = slope(x) + 2.75 + (o ? 0.1 : 0), sk = o ? 0.06 : 0;
     if (o) stone(); else pale(); T.b(x, x1, y - 0.6, top + 0.5, zb - 0.5, zb - (o ? T.rng(0, sk) : 0)); if (!(x1 > D.x1 + 0.01)) { if (o) stone(); T.b(x, x1, y - 0.6, top + 0.5, zf + (o ? T.rng(0, sk) : 0), zf + 0.5); } else if (o) { stone(); T.b(x, x1, D.y1 + 2.7, top + 0.5, zf, zf + 0.5); }
-    if (o) stone(); else T.ink(C.trim, SURF.slab, 0.04); T.b(x, x1, top, top + 0.5, zb - 0.1, zf + 0.1); x = x1; }
+    if (o) stone(); else T.ink(C.trim, SURF.slab, 0.04); T.b(x, x1, top, top + 1.0, zb - 0.1, zf + 0.1); x = x1; }
   /* where the one stone stops and the other starts: a dressed arch-ring's edge, and a step of rubble in the wall */
   T.M.lit = null; T.ink(C.trim, SURF.plain, 0.04); for (const e of [-1, 1]) T.d(seam - 0.24, seam, slope(seam) - 0.2, slope(seam) + 2.8, D.zc + e * (D.hw - 0.05) - 0.05, D.zc + e * (D.hw - 0.05) + 0.05); T.d(seam - 0.24, seam, slope(seam) + 2.62, slope(seam) + 2.8, zb, zf);
   T.M.lit = lit; T.at(0, 0, 0); stone(); T.b(D.x2, D.x2 + 0.5, D.y1 - 0.6, D.y1 + 3.3, zb - 0.5, zf + 0.5); T.d(D.x1 - 0.02, D.x2, D.y1 - 0.5, D.y1, zb, zf);
   /* the second flight, south, to the vault's door */
-  const S2 = V.y - D.y1, hw = 1.1, run = D.z1 - D.z0, sl = (z) => mixk(D.y1, V.y, (z - D.z0) / run); T.at(V.x, D.y1, D.z0, -Math.PI / 2).stair(run, S2, 2 * hw, { ink: old, surf: SURF.ruin, floor: false });
-  T.at(0, 0, 0); for (let z = zf; z < -V.R - 0.3; z += 1.1) { const z1 = Math.min(z + 1.1, -V.R - 0.2), y = sl(z1), top = sl(z) + 2.8; for (const e of [-1, 1]) { stone(); const q = T.rng(0, 0.06), a = V.x + e * (hw + q), b = V.x + e * (hw + 0.6); T.b(Math.min(a, b), Math.max(a, b), y - 0.6, top + 0.5, z, z1); } stone(); T.b(V.x - hw - 0.1, V.x + hw + 0.1, top, top + 0.5, z, z1); }
-  stone(); T.d(V.x - hw, V.x + hw, V.y - 0.4, V.y, D.z1, -V.R + 0.6); T.ink(old, SURF.ruin, 0.08).d(D.x1 - 0.1, D.x2, D.y1 - 0.5, D.y1 - 0.01, zf - 0.02, zf + 0.12);
+  const S2 = V.y - D.y1, hw = 1.1, run = D.z1 - D.z0, sl = (z) => mixk(D.y1, V.y, (z - D.z0) / run); T.at(V.x, D.y1, D.z0, -Math.PI / 2).stair(run, S2, 2 * hw, { ink: old, surf: SURF.stone, floor: false });
+  T.at(0, 0, 0); for (let z = zf; z < -V.R - 0.3; z += 1.1) { const z1 = Math.min(z + 1.1, -V.R - 0.2), y = sl(z1), top = sl(z) + 2.8; for (const e of [-1, 1]) { stone(); const q = T.rng(0, 0.06), a = V.x + e * (hw + q), b = V.x + e * (hw + 0.6); T.b(Math.min(a, b), Math.max(a, b), y - 0.6, top + 0.5, z, z1); } stone(); T.b(V.x - hw - 0.1, V.x + hw + 0.1, top, top + 1.0, z, z1); }
+  stone(); T.d(V.x - hw, V.x + hw, V.y - 0.4, V.y, D.z1, -V.R + 0.6); T.ink(old, SURF.stone, 0.08).d(D.x1 - 0.1, D.x2, D.y1 - 0.5, D.y1 - 0.01, zf - 0.02, zf + 0.12);
 
   /* the vault: fifteen bays round it. The one to the north is the way in; each of the others is a press cut in the rock */
   const half = V.R * Math.tan(Math.PI / V.n), h = 3.2, top = 4.3;
@@ -242,7 +242,7 @@ function below(T, g, lamps) {
     T.ink(cut, 0, 0.05); { const zf2 = f / Math.cos(Math.PI / V.n) + 0.262; for (let k = 0; k < 5; k++) { const y = 1.5 + k * 0.32, e = k % 2 ? 1 : -1; T.bar([-0.16 * e, y, zf2], [0.16 * e, y + 0.32, zf2], 0.016).bar([0.16 * e, y, zf2 - 0.004], [-0.16 * e, y + 0.32, zf2 - 0.004], 0.016); } }
     T.at(V.x, V.y, V.z, -a); const w = half - 0.4, zk = f - V.deep;
     if (i === 0) { stone(); T.b(-w - 0.1, -hw + 0.02, 0, 2.8, f - 0.7, f + 0.05); stone(); T.b(hw - 0.02, w + 0.1, 0, 2.8, f - 0.7, f + 0.05); stone(); T.b(-w - 0.1, w + 0.1, 2.8, top, f - 0.9, f + 0.12); braid(T, -w * 0.9, w * 0.9, 3.45, f + 0.125, cut); continue; }
-    T.ink(old2, SURF.ruin, 0.08).d(-w - 0.2, w + 0.2, -0.1, top, zk - 0.4, zk, 0.7); for (const e of [-1, 1]) T.d(e > 0 ? w : -w - 0.2, e > 0 ? w + 0.2 : -w, 0, h, zk, f, 0.8);
+    T.ink(old2, SURF.stone, 0.08).d(-w - 0.2, w + 0.2, -0.1, top, zk - 0.4, zk, 0.7); for (const e of [-1, 1]) T.d(e > 0 ? w : -w - 0.2, e > 0 ? w + 0.2 : -w, 0, h, zk, f, 0.8);
     stone(); T.d(-w - 0.1, w + 0.1, h, top, zk, f + 0.08); stone(); T.d(-w, w, 0, 0.42, zk, f + 0.06); for (const y of [1.05, 1.75, 2.45]) { stone(); T.d(-w, w, y - 0.1, y, zk, f - 0.05); }
     T.s(-w - 0.2, w + 0.2, 0, top, zk - 0.4, f - 0.05); T.s(-w, w, 0, 0.42, zk, f + 0.06); braid(T, -w, w, 3.68, f + 0.085, cut);
     for (const y of [0.42, 1.05, 1.75, 2.45]) keep(T, -w + 0.06, w - 0.06, y, zk + 0.06, f - 0.1, i);
@@ -255,15 +255,15 @@ function below(T, g, lamps) {
   T.at(V.x, V.y, V.z).s(-1.3, 1.3, ys[6], top + 5, -1.3, 1.3, false);
   /* the floor: rings of flags; the carved ring, 3.1 to 4.4 m out: a braid of two strands between two lines, and a cut across at
      each crossing. From the door to its middle, and round the inside, feet have worn it out of the stone */
-  const FR = [0, 1.1, 2.1, 3.0, 4.5, 5.7, 7.0, 8.9]; for (let k = 0; k + 1 < FR.length; k++) { const n = Math.max(6, Math.round(FR[k + 1] * 3.2)), m = Math.max(1, Math.ceil(36 / n)); for (let i = 0; i < n; i++) { T.at(V.x, V.y, V.z).ink(k === 3 ? 0x7c7869 : [old, old2, 0x66635a][Math.floor(T.rnd() * 3)], SURF.plain, 0.12); const y = k === 3 ? 0 : -T.rnd() * 0.02; for (let j = 0; j < m; j++) { const g0 = (i + j / m) / n * 6.2832 + (j ? 0 : 0.012 / Math.max(1, FR[k])), g1 = (i + (j + 1) / m) / n * 6.2832, r0 = FR[k] + 0.015, r1 = FR[k + 1] - 0.015, P = (r, a) => [Math.sin(a) * r, y, -Math.cos(a) * r]; K.Q(P(r0, g0), P(r1, g0), P(r1, g1), P(r0, g1), [0, 1, 0]); } } } T.ink(0x2a2925, 0, 0.03).d(-V.R - 0.9, V.R + 0.9, -0.3, -0.03, -V.R - 0.9, V.R + 0.9, 1);
+  const FR = [0, 1.1, 2.1, 3.0, 4.5, 5.7, 7.0, 8.9]; for (let k = 0; k + 1 < FR.length; k++) { const n = Math.max(6, Math.round(FR[k + 1] * 3.2)), m = Math.max(1, Math.ceil(36 / n)); for (let i = 0; i < n; i++) { T.at(V.x, V.y, V.z).ink(k === 3 ? 0xb0a890 : [old, old2, 0x99927f][Math.floor(T.rnd() * 3)], SURF.plain, 0.12); const y = k === 3 ? 0 : -T.rnd() * 0.02; for (let j = 0; j < m; j++) { const g0 = (i + j / m) / n * 6.2832 + (j ? 0 : 0.012 / Math.max(1, FR[k])), g1 = (i + (j + 1) / m) / n * 6.2832, r0 = FR[k] + 0.015, r1 = FR[k + 1] - 0.015, P = (r, a) => [Math.sin(a) * r, y, -Math.cos(a) * r]; K.Q(P(r0, g0), P(r1, g0), P(r1, g1), P(r0, g1), [0, 1, 0]); } } } T.ink(0x2a2925, 0, 0.03).d(-V.R - 0.9, V.R + 0.9, -0.3, -0.03, -V.R - 0.9, V.R + 0.9, 1);
   const worn = (a, r) => { const x = Math.sin(a) * r, z = -Math.cos(a) * r; return Math.max(0, 1 - Math.abs(x + 0.25 * Math.sin(z)) / 1.25) * (z < 0 ? 1 : 0.35) + 0.32 * Math.max(0, Math.sin(a * 3 + 1.1)) * Math.max(0, 1 - (r - 3.1)); };
-  const groove = (a0, r0, a1, r1, w) => { const am = (a0 + a1) / 2, q = worn(am, (r0 + r1) / 2), k = 1 - q; if (k < 0.2 || T.rnd() < q * 0.5) return; T.ink(k > 0.75 ? 0x25241f : k > 0.45 ? 0x3b3933 : 0x55524a, 0, 0.06); const P = (r, a) => [Math.sin(a) * r, 0.006, -Math.cos(a) * r], p = P(r0, a0), s = P(r1, a1), dx = s[0] - p[0], dz = s[2] - p[2], L = Math.hypot(dx, dz) || 1, nx = -dz / L * w * k, nz = dx / L * w * k; K.Q([p[0] - nx, 0.006, p[2] - nz], [s[0] - nx, 0.006, s[2] - nz], [s[0] + nx, 0.006, s[2] + nz], [p[0] + nx, 0.006, p[2] + nz], [0, 1, 0]); };
+  const groove = (a0, r0, a1, r1, w) => { const am = (a0 + a1) / 2, q = worn(am, (r0 + r1) / 2), k = 1 - q; if (k < 0.2 || T.rnd() < q * 0.5) return; T.ink(k > 0.75 ? 0x2c2a24 : k > 0.45 ? 0x4c483e : 0x746e60, 0, 0.06); const P = (r, a) => [Math.sin(a) * r, 0.006, -Math.cos(a) * r], p = P(r0, a0), s = P(r1, a1), dx = s[0] - p[0], dz = s[2] - p[2], L = Math.hypot(dx, dz) || 1, nx = -dz / L * w * k, nz = dx / L * w * k; K.Q([p[0] - nx, 0.006, p[2] - nz], [s[0] - nx, 0.006, s[2] - nz], [s[0] + nx, 0.006, s[2] + nz], [p[0] + nx, 0.006, p[2] + nz], [0, 1, 0]); };
   { T.at(V.x, V.y, V.z); const n = 216, wv = 18; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; for (const r of [3.1, 3.2, 4.3, 4.4]) groove(a, r, b, r, 0.022); for (const e of [-1, 1]) { const at = (q) => 3.75 + e * 0.38 * Math.sin(q * wv); const ph = ((a * wv / Math.PI) % 2 + 2) % 2, gap = e > 0 ? ph < 0.14 || ph > 1.86 : Math.abs(ph - 1) < 0.14; if (!gap) { groove(a, at(a) - 0.05, b, at(b) - 0.05, 0.02); groove(a, at(a) + 0.05, b, at(b) + 0.05, 0.02); } } }
     for (let i = 0; i < wv * 2; i++) { const a = (i + 0.5) / (wv * 2) * 6.2832; groove(a, 3.68, a, 3.82, 0.03); if (i % 3 === 0) { groove(a - 0.02, 4.44, a - 0.02, 4.7, 0.022); groove(a + 0.02, 4.44, a + 0.02, 4.7, 0.022); } } }
   /* what somebody has brought down: a table and a chair, a book open on it, two lamps; candles on the ledges; a ladder; a chest at the far side */
-  T.M.lit = lit; T.at(V.x + 5.6, V.y, V.z + 3.4, -Math.PI / 2 - 0.55); T.ink(C.walnut2, SURF.wood, 0.08).d(-0.9, 0.9, 0.7, 0.76, -0.42, 0.42); for (const i of [-1, 1]) for (const j of [-1, 1]) T.d(i * 0.8 - 0.04, i * 0.8 + 0.04, 0, 0.7, j * 0.34 - 0.04, j * 0.34 + 0.04); T.s(-0.9, 0.9, 0, 0.76, -0.42, 0.42); T.chair(0.1, -0.8, -1); { const o = [...T.o]; T.at(o[0], o[1] + 0.76, o[2], o[3]).open(0.05, 0, -0.1, 0.1).sheets(-0.5, 0, 0.05, 5).pot(0.42, 0, 0.1); oil(T, 0.68, 0, 0.15); T.ink(0x77746a, SURF.ruin, 0.06); T.M.box(-0.5, 0.05, 0.22, 0.16, 0.05, 0.11, 0.3, 1); T.lamp(lamps, 0.6, 0.55, 0.1, 0.5, 13); }
+  T.M.lit = lit; T.at(V.x + 5.6, V.y, V.z + 3.4, -Math.PI / 2 - 0.55); T.ink(C.walnut2, SURF.wood, 0.08).d(-0.9, 0.9, 0.7, 0.76, -0.42, 0.42); for (const i of [-1, 1]) for (const j of [-1, 1]) T.d(i * 0.8 - 0.04, i * 0.8 + 0.04, 0, 0.7, j * 0.34 - 0.04, j * 0.34 + 0.04); T.s(-0.9, 0.9, 0, 0.76, -0.42, 0.42); T.chair(0.1, -0.8, -1); { const o = [...T.o]; T.at(o[0], o[1] + 0.76, o[2], o[3]).open(0.05, 0, -0.1, 0.1).sheets(-0.5, 0, 0.05, 5).pot(0.42, 0, 0.1); oil(T, 0.68, 0, 0.15); T.ink(0x9a9484, SURF.stone, 0.06); T.M.box(-0.5, 0.05, 0.22, 0.16, 0.05, 0.11, 0.3, 1); T.lamp(lamps, 0.6, 0.55, 0.1, 0.5, 13); }
   for (const [i, x] of [[12, 0.3], [2, -0.2], [13, -0.3], [9, 0.4]]) { const a = i / V.n * Math.PI * 2; T.at(V.x, V.y + 0.42, V.z, -a); for (let k = 0; k < 4; k++) T.candle(x + k * 0.1 - 0.15, 0, -V.R - 0.02 - (k % 2) * 0.07, [0.22, 0.1, 0.28, 0.16][k]); T.ink(C.wax, 0, 0.03).drum(x, 0, -V.R - 0.04, 0.24, 0.16, 0.012, 9); if (i !== 13) T.lamp(lamps, x, 0.7, -V.R + 0.35, 0.34, 10); }
-  T.at(V.x - 0.7, D.y1, D.zc - 0.93); T.ink(old, SURF.ruin, 0.06).b(-0.2, 0.2, 1.3, 1.42, -0.2, 0.12); oil(T, 0, 1.42, 0); T.lamp(lamps, 0, 1.9, 0.25, 0.4, 10);
+  T.at(V.x - 0.7, D.y1, D.zc - 0.93); T.ink(old, SURF.stone, 0.06).b(-0.2, 0.2, 1.3, 1.42, -0.2, 0.12); oil(T, 0, 1.42, 0); T.lamp(lamps, 0, 1.9, 0.25, 0.4, 10);
   { const a = 4 / V.n * Math.PI * 2; T.at(V.x, V.y, V.z, -a); T.ink(C.pine2, SURF.wood, 0.1); for (const e of [-1, 1]) T.bar([e * 0.22 + 0.4, 0, -V.R + 1.0], [e * 0.22 + 0.4, 3.0, -V.R + 0.14], 0.03); for (let k = 1; k < 9; k++) T.bar([0.18, k * 0.33, -V.R + 1.0 - k * 0.095], [0.62, k * 0.33, -V.R + 1.0 - k * 0.095], 0.02); T.s(0.15, 0.65, 0, 1.5, -V.R + 0.5, -V.R + 1.05).s(0.15, 0.65, 1.5, 3.0, -V.R + 0.1, -V.R + 0.6); }
   /* what has fallen: a shelf's stone, sherds, a leaf or two */
   for (const [a, r] of [[2.3, 7.2], [3.9, 7.0], [5.0, 6.9], [1.0, 7.3]]) { T.at(V.x + Math.sin(a) * r, V.y, V.z - Math.cos(a) * r, a * 2); stone(); T.M.box(0, 0.07, 0, 0.3, 0.07, 0.2, 0.3); T.M.box(0.4, 0.05, 0.2, 0.12, 0.05, 0.1, 1); T.s(-0.3, 0.3, 0, 0.14, -0.2, 0.2); T.sheets(-0.4, 0.002, -0.3, 2); T.ink(0x7a4a32, 0, 0.1); for (let k = 0; k < 4; k++) T.M.box(T.rng(-0.5, 0.5), 0.02, T.rng(-0.5, 0.5), 0.06, 0.02, 0.04, k, 1); }
@@ -276,7 +276,7 @@ function oil(T, x, y, z) { T.ink(C.brass, 0, 0.05).drum(x, y, z, 0.09, 0.1, 0.05
 function keep(T, x0, x1, y, z0, z1, i) {
   let x = x0; while (x < x1 - 0.25) { const r = T.rnd(), w = Math.min(x1 - x, T.rng(0.4, 0.9));
     if (r < 0.24) { const n = Math.floor(w / 0.1); for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) { if (T.rnd() < 0.25) continue; const xx = x + 0.06 + k * 0.1 + j * 0.04; T.ink([0xb8a67c, 0x9c8a62, 0xc6b68e][k % 3], 0, 0.12).bar([xx, y + 0.045 + j * 0.08, z0], [xx, y + 0.045 + j * 0.08, z1 - T.rng(0, 0.14)], 0.036); } }
-    else if (r < 0.44) { const n = Math.floor(w / 0.13); for (let k = 0; k < n; k++) { const h = T.rng(0.3, 0.46), xx = x + k * 0.13; T.ink(0x7c786c, SURF.plain, 0.16); T.K.Q([xx, y, z1 - 0.08], [xx + 0.07, y, z1 - 0.08], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.06, y + h, z1 - 0.12], [0, 0, 1]); T.K.Q([xx, y, z1 - 0.08], [xx + 0.06, y + h, z1 - 0.12], [xx + 0.06, y + h, z0 + 0.1], [xx, y, z0 + 0.1], [-1, 0, 0]); T.K.Q([xx + 0.07, y, z1 - 0.08], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.13, y + h, z0 + 0.1], [xx + 0.07, y, z0 + 0.1], [1, 0, 0]); T.K.Q([xx + 0.06, y + h, z1 - 0.12], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.13, y + h, z0 + 0.1], [xx + 0.06, y + h, z0 + 0.1], [0, 1, 0]); } }
+    else if (r < 0.44) { const n = Math.floor(w / 0.13); for (let k = 0; k < n; k++) { const h = T.rng(0.3, 0.46), xx = x + k * 0.13; T.ink(0x9a9484, SURF.plain, 0.16); T.K.Q([xx, y, z1 - 0.08], [xx + 0.07, y, z1 - 0.08], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.06, y + h, z1 - 0.12], [0, 0, 1]); T.K.Q([xx, y, z1 - 0.08], [xx + 0.06, y + h, z1 - 0.12], [xx + 0.06, y + h, z0 + 0.1], [xx, y, z0 + 0.1], [-1, 0, 0]); T.K.Q([xx + 0.07, y, z1 - 0.08], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.13, y + h, z0 + 0.1], [xx + 0.07, y, z0 + 0.1], [1, 0, 0]); T.K.Q([xx + 0.06, y + h, z1 - 0.12], [xx + 0.13, y + h, z1 - 0.12], [xx + 0.13, y + h, z0 + 0.1], [xx + 0.06, y + h, z0 + 0.1], [0, 1, 0]); } }
     else if (r < 0.58) { const q = T.rng(0.1, 0.15); T.ink([0x7a4a32, 0x5c5548, 0x6a5a3e][i % 3], 0, 0.1).drum(x + 0.2, y, (z0 + z1) / 2 + 0.15, q * 0.6, q, q * 1.4, 9, false).drum(x + 0.2, y + q * 1.4, (z0 + z1) / 2 + 0.15, q, q * 0.45, q * 0.9, 9, false, 1).drum(x + 0.2, y + q * 2.3, (z0 + z1) / 2 + 0.15, q * 0.5, q * 0.55, 0.03, 9); }
     else if (r < 0.8) T.books(x, x + w - 0.1, y, z0, z1 - 0.06, 0.42, 0.88); x += w + T.rng(0.03, 0.12); }
 }
@@ -284,25 +284,25 @@ function keep(T, x0, x1, y, z0, z1, i) {
 export const HERALD_ROOM = {
   id: ID, name: 'The Royal Herald’s Office', within: 'Within the Royal Herald’s Office',
   door: { x: -50.5, z: -333.5, y: 243.61, yaw: -Math.PI / 2 }, spot: { x: -50.9, z: -333.5, r: 1.7 },
-  stand: [-6.3, 0, Math.PI / 2, 0], leave: { x: -5.7, z: 0, r: 1.8 }, sun: true, air: 0.35,
+  stand: [-6.9, 0, Math.PI / 2, 0], leave: { x: -5.7, z: 0, r: 1.8 }, sun: true, air: 0.35,
   step: (x, z, y) => (y > 5 && !(z > ST.z0 && x < ST.x0 && x > ST.x1) ? 'step_wood' : 'step_stone'),
   plan: [[X0, -Z, XG, Z], [D.lx0, D.zc - 1.1, D.x2, D.zc + 1.1]],
-  light: { day: { amb: [0.78, 0.77, 0.74], ambI: 1.25, gnd: [0.4, 0.33, 0.25], fog: [0.09, 0.085, 0.075], fogD: 0.004, fill: 0.2 }, night: { amb: [0.62, 0.47, 0.34], ambI: 0.7, gnd: [0.26, 0.16, 0.09], key: [1, 0.7, 0.42], keyI: 0.5, fogD: 0.005, fill: 0.25 } },
+  light: { day: { amb: [0.78, 0.77, 0.74], ambI: 1.65, gnd: [0.46, 0.38, 0.28], fog: [0.09, 0.085, 0.075], fogD: 0.004, fill: 0.2 }, night: { amb: [0.62, 0.47, 0.34], ambI: 0.7, gnd: [0.26, 0.16, 0.09], key: [1, 0.7, 0.42], keyI: 0.5, fogD: 0.005, fill: 0.25 } },
   roof: (x, z) => (ring(x, z) < V.R + 1.5 || z < -Z ? H2 + 0.4 : H2),
   build(g, zone) {
     zone.ground = ground; const T = new Fit(zone, 35741), L = [{ lamps: [], always: true, fill: 0.35 }, { lamps: [], fires: [], fill: 1 }, { lamps: [], fires: [], fill: 1 }];
-    const sh = shell(T, g); dress(T, g); hall(T, g, L[1].lamps, L[1].fires); reading(T, g, L[2].lamps, L[2].fires); below(T, g, L[0].lamps);
-    light = new Light(ID, T, g, L);
+    const sh = shell(T, g); const dr = dress(T, g); L[1].own = hall(T, g, L[1].lamps, L[1].fires); L[2].own = reading(T, g, L[2].lamps, L[2].fires); below(T, g, L[0].lamps);
+    light = new Light(ID, T, g, L, [dr]);
     /* the dark: under the hall nothing of the day comes, and the stair fails into it from the plain door */
-    gloomVolume({ zone: ID, x: V.x, z: V.z, hx: V.R + 1.6, hz: V.R + 1.6, top: -1.6, round: 1, dark: 0.94, mouth: [D.x, -Z], ramp: [0, 1] });
-    gloomVolume({ zone: ID, x: -13.4, z: -14.6, hx: 9.4, hz: 6, top: -0.32, round: 0, dark: 0.94, mouth: [D.x0, D.zc], ramp: [0.5, 8] });
+    gloomVolume({ zone: ID, x: V.x, z: -3.8, hx: V.R + 1.6, hz: 13.85, top: -1.6, round: 0, dark: 0.94, mouth: [D.x, -Z], ramp: [0, 1] });
+    gloomVolume({ zone: ID, x: -13.4, z: -19.6, hx: 9.4, hz: 1.9, top: 3.1, round: 0, dark: 0.94, mouth: [D.x, -Z], ramp: [1.6, 7] });
     under({ id: ID, zone: ID, kind: 'chamber', size: 17, box: [-24, 5, -21, 10], at: (x, y) => (y < -0.4 ? { k: Math.min(1, (-0.4 - y) / 3) } : null) });
     const cx = V.x, cz = V.z + V.R - 1.0, at = zone.groundAt(cx, cz, 1e9);
     return { shell: sh, fires: [...L[1].fires, ...L[2].fires], chests: [{ id: 'iron-herald-vault', x: cx, z: cz, yaw: 0, up: V.y - at, reach: 2 }] };
   },
   tick(p, dt, room) { const y = p.pos.y; light.set(DAY, y < -0.9 ? 0 : y < 5.6 ? 1 : 2, room); },
   jumps: () => ({
-    'ironhaven-herald': { name: 'Ironhaven: inside the Herald’s Office', what: 'A clear morning just inside the door of the Royal Herald’s Office on the King’s Square: the public hall, its long counter, and the letters behind it. A stair on the left goes up to the reading room and its arched windows. The room’s name is a draft. Nobody is in it yet.', hour: 8.6, zone: ID, say: 'The Royal Herald’s Office. Upstairs is by the stair on your left.', at: [-6.4, 0, Math.PI / 2], y: 0, setup() {} },
+    'ironhaven-herald': { name: 'Ironhaven: inside the Herald’s Office', what: 'A clear morning just inside the door of the Royal Herald’s Office on the King’s Square: the public hall, its long counter, and the letters behind it. A stair on the left goes up to the reading room and its arched windows. The room’s name is a draft. Nobody is in it yet.', hour: 8.6, zone: ID, say: 'The Royal Herald’s Office. Upstairs is by the stair on your left.', at: [-8.4, 0, Math.PI / 2], y: 0, setup() {} },
     'ironhaven-vaultstair': { name: 'Ironhaven: a stair in the Herald’s Office', what: 'Behind the counter of the Royal Herald’s Office, through a plain door: the head of a stair going down.', hour: 8.6, zone: ID, say: 'A stair goes down.', at: [-19.7, D.zc, -Math.PI / 2], y: 0, setup() {} },
   }),
 };
