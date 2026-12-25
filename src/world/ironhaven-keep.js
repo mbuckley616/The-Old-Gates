@@ -178,6 +178,7 @@ function stair(M, Z, fine) {
     mass(); M.at(0, lo, S.c, 0); arch(M, o); M.at(0, lo, S.b, Math.PI); arch(M, { ...o, bare: true }); M.at(0, 0, 0, 0);
     for (const e of [-1, 1]) sb(Z, e > 0 ? 9.2 : -S.mid, e > 0 ? S.mid : -9.2, S.c, S.b, lo, TOP - 0.5);
     sb(Z, -9.2, 9.2, S.c, S.b, TOP - 16, TOP - 0.5);
+    mass(); bx(M, -9.2, 9.2, S.y1 - 1.5, S.y1, S.c, S.b, 0.8, 2); fl(Z, -9.2, 9.2, S.c, S.b, S.y1);   /* the landing runs on under the arch to the rock, which comes up through its paving at the back */
     bx(M, -S.mid, S.mid, TOP - 2.2, TOP, S.gate, S.c, 0.8, 0); sb(Z, -S.mid, S.mid, S.gate, S.c, TOP - 2.2, TOP - 0.5);
     for (const e of [-1, 1]) { bx(M, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, TOP - 30, TOP - 2.2, S.gate + 4, S.c, 0.7, 3); sb(Z, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, S.gate + 4, S.c, TOP - 30, TOP - 2.2); }
     fl(Z, -S.mid, S.mid, S.gate, S.b, TOP);
@@ -194,7 +195,7 @@ function tower(M, Z, fine, x, z, r, y0, yTop, ink = DARK) {
   M.ink(ink, SURF.slab, 0.1).drum(x, y0, z, r, r, yTop - 2.2 - y0, seg, false, 0.6);
   M.drum(x, yTop - 2.2, z, r, R, 0.8, seg, false, 0.8); M.ink(DARK2, SURF.slab, 0.08).drum(x, yTop - 1.4, z, R, R, 1.4, seg, true, 0.9);
   Z && Z.circle(x, z, r, y0 - 1, yTop);
-  if (Z) { const f = Z.floor(x, z, R, R, 0, (lx, lz) => { const d = Math.hypot(lx, lz); if (d < R - 0.75) return yTop; const k = Math.floor((Math.atan2(lx, -lz) / (Math.PI * 2) + 1) * 8 + 0.5) % 8; return yTop + (k % 2 ? 1.1 : 1.9); }); f.in = (lx, lz) => lx * lx + lz * lz <= R * R; }
+  if (Z) { const f = Z.floor(x, z, R, R, 0, (lx, lz) => { const a = Math.atan2(lx, -lz), k = Math.round(a / (Math.PI / 4)); if (Math.hypot(lx, lz) * Math.cos(a - k * Math.PI / 4) < R - 0.6) return yTop; return yTop + (((k % 8) + 8) % 2 ? 1.1 : 1.9); }); f.in = (lx, lz) => lx * lx + lz * lz <= R * R; }
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4, h = k % 2 ? 1.1 : 1.9, rr = R - 0.3, px = x + rr * Math.sin(a), pz = z - rr * Math.cos(a), w = (R - 0.5) * Math.tan(Math.PI / 8);
     if (fine || !(k % 2)) M.ink(k % 2 ? DARK : DARK2, SURF.slab, 0.08).box(px, yTop + h / 2, pz, w, h / 2, 0.3, -a, 1, 2);
@@ -312,9 +313,10 @@ function keep(M, Z, fine) {
   for (const s of [-1, 1]) { bx(M, s * F.x - 0.7, s * F.x + 0.7, TOP + 1.4, F.eave - 1.1, fz, fz + 0.35, 0.9, 3); bx(M, s * 15 - 0.6, s * 15 + 0.6, TOP - 0.6, B.eave - 1, B.z1, B.z1 + 0.3, 0.9, 3); }
   bx(M, -15, 15, B.eave - 1, B.eave - 0.2, B.z1 - 0.2, B.z1 + 0.4, 1, 0); bx(M, -15, 15, TOP - 0.6, TOP + 1.2, B.z1, B.z1 + 0.25, 0.9, 2);
   sb(Z, -F.x - 0.45, F.x + 0.45, fz, fz + 0.4, TOP - 1, F.eave);
+  bx(M, -F.x - 0.2, F.x + 0.2, TOP + 10.6, TOP + 11.1, fz, fz + 0.32, 1, 0); for (const s of [-1, 1]) bx(M, s > 0 ? F.x : -15, s > 0 ? 15 : -F.x, TOP + 10.6, TOP + 11.1, B.z1, B.z1 + 0.28, 1, 0);   /* a string course between the storeys */
   /* the steps and the door */
   for (let k = 0; k < 3; k++) { M.ink(k % 2 ? PALE : PALE2, SURF.slab, 0.06); bx(M, -5 - (2 - k) * 0.5, 5 + (2 - k) * 0.5, TOP - 0.3, TOP + (k + 1) * 0.25, fz + 0.3, fz + 1.2 + (2 - k) * 0.5, 0.9, 2); }
-  Z && Z.floor(0, fz + 1.3, 6, 1.0, 0, (lx, lz) => TOP + (lz < -0.1 ? 0.75 : lz < 0.4 ? 0.5 : 0.25));
+  Z && Z.floor(0, fz + 1.3, 6, 1.0, 0, (lx, lz) => TOP + (lz < -0.1 && Math.abs(lx) <= 5 ? 0.75 : lz < 0.4 && Math.abs(lx) <= 5.5 ? 0.5 : 0.25));
   M.ink(PALE2, SURF.slab, 0.06); M.at(0, TOP + 0.75, fz + 0.3, 0); arch(M, { W: 8, top: 10.2, w: 4.6, hs: 6, rise: 2.4, depth: 0.55, n: 10, back: [OAK, SURF.wood, 0.1] }); M.at(0, 0, 0, 0);
   M.ink(IRON, SURF.plain, 0.04); for (const y of [1.6, 3.6, 5.6]) M.box(0, TOP + 0.75 + y, fz + 0.37, 2.25, 0.09, 0.03, 0, 1); M.box(0, TOP + 4.6, fz + 0.37, 0.05, 3.9, 0.03, 0, 1);
   for (const s of [-1, 1]) M.box(s * 0.45, TOP + 4.2, fz + 0.4, 0.12, 0.12, 0.05, 0, 1);
@@ -343,7 +345,7 @@ function beacon(M, Z, fine) {
   Z && Z.circle(x, z, B.r, TOP - 1, B.top);
   /* the ring to stand on, its parapet of fourteen (open where the stair comes up), and the fire's basket on its block */
   const n = 14, gate = (S.n * S.step) % (Math.PI * 2), open = (a) => { let d = Math.abs(a - gate) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d < 0.3; };
-  if (Z) { const f = Z.floor(x, z, B.ring, B.ring, 0, (lx, lz) => { const d = Math.hypot(lx, lz); if (d < B.ring - 0.6) return B.top; const a = (Math.atan2(lx, -lz) + Math.PI * 2) % (Math.PI * 2); if (open(a)) return B.top; const k = Math.floor(a / (Math.PI * 2) * n + 0.5) % n; return B.top + (k % 2 ? 1.1 : 1.9); }); f.in = (lx, lz) => lx * lx + lz * lz <= B.ring * B.ring; }
+  if (Z) { const f = Z.floor(x, z, B.ring, B.ring, 0, (lx, lz) => { const a = (Math.atan2(lx, -lz) + Math.PI * 2) % (Math.PI * 2), k = Math.round(a / (Math.PI * 2) * n), ak = k / n * Math.PI * 2; if (Math.hypot(lx, lz) * Math.cos(a - ak) < B.ring - 0.6 || open(ak % (Math.PI * 2))) return B.top; return B.top + ((k % n) % 2 ? 1.1 : 1.9); }); f.in = (lx, lz) => lx * lx + lz * lz <= B.ring * B.ring; }
   for (let k = 0; k < n; k++) {
     const a = k / n * Math.PI * 2; if (open(a)) continue;
     const h = k % 2 ? 1.1 : 1.9, rr = B.ring - 0.3, w = B.ring * Math.tan(Math.PI / n), p = ringAt(x, z, rr, a, 0);
@@ -352,7 +354,7 @@ function beacon(M, Z, fine) {
   }
   M.ink(DARK2, SURF.slab, 0.08).drum(x, B.top, z, 1.5, 1.3, 0.9, 8, true, 0.8);
   M.ink(IRON, SURF.plain, 0.04).drum(x, B.top + 0.9, z, 1.15, 1.9, 1.3, 10, false, 0.7); M.ink(0x16110e, SURF.plain, 0.2).drum(x, B.top + 2.0, z, 1.7, 1.7, 0.02, 10, true, 1);
-  Z && Z.circle(x, z, 1.9, B.top, B.top + 2.2);
+  Z && Z.circle(x, z, 1.9, B.top, B.top + 2.0); if (Z) { const f = Z.floor(x, z, 1.9, 1.9, 0, B.top + 2.02); f.in = (lx, lz) => lx * lx + lz * lz <= 3.61; }   /* (one who comes down on the basket stands on its coals) */
   if (!fine) return;
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.3, p = ringAt(x, z, 1.75, a, 0); M.ink(IRON, SURF.plain, 0.04).box(p[0], B.top + 1.1, p[2], 0.06, 1.1, 0.06, 0, 1); }
   /* bands and slits up the shaft */
@@ -379,8 +381,8 @@ function beacon(M, Z, fine) {
 function fire(x, y, z) {
   const P = [], O = [], UV = [], K = [], I = [];
   const card = (cx, cy, cz, w, h, kind, ph) => { const b = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(cx, cy, cz); O.push((u - 0.5) * w, v * h - (kind ? h / 2 : 0)); UV.push(u, v); K.push(kind, ph); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-  for (let k = 0; k < 5; k++) { const a = k * 2.4; card(x + Math.sin(a) * 0.7 * (k ? 1 : 0), y, z + Math.cos(a) * 0.7 * (k ? 1 : 0), k ? 2.6 : 3.6, k ? 4.2 : 6.2, 0, k * 0.37); }
-  card(x, y + 2.2, z, 30, 30, 1, 0);
+  for (let k = 0; k < 5; k++) { const a = k * 2.4; card(x + Math.sin(a) * 0.8 * (k ? 1 : 0), y, z + Math.cos(a) * 0.8 * (k ? 1 : 0), k ? 3.2 : 4.4, k ? 5 : 7.5, 0, k * 0.37); }
+  card(x, y + 2.6, z, 40, 40, 1, 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -396,7 +398,7 @@ function fire(x, y, z) {
           col = mix(vec3(1.5, 0.3, 0.03), vec3(2.4, 1.25, 0.36), m * (1.0 - h)) * m;
         } else {
           float f = max(0.0, 1.0 - length(vUv * 2.0 - 1.0)), fl = 0.86 + 0.14 * sin(uTime * 6.3) * sin(uTime * 2.7 + 1.0);
-          col = vec3(1.0, 0.42, 0.1) * (f * f * f * 0.32 + pow(f, 9.0) * 2.2) * fl;
+          col = vec3(1.0, 0.42, 0.1) * (f * f * f * 0.3 + pow(f, 10.0) * 3.0) * fl;
         }
         gl_FragColor = vec4(col * lit, 1.0);
       }`,
