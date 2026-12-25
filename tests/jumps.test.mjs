@@ -821,6 +821,7 @@ try {
     'mill:bound',
     'nave:gilt',
     'netshed:plain',
+    'oldoak:bound',
     'quarry:bound',
     'rath:bound',
     'roof:bound',

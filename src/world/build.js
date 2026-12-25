@@ -20,6 +20,7 @@ import { buildQuarry } from './quarry.js';   /* the old quarry in the south ridg
 import { buildRath } from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
 import { buildWhale } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
 import { buildSwallow } from './sinkhole.js';   /* the swallow hole in the south meadow (Session 3559), on a line of its own */
+import { buildOak } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2066,6 +2067,7 @@ export function buildVale(scene) {
   out.rath = buildRath(g); out.chests.push(out.rath.chest);   /* the ring fort under the west scarp (world/rath.js; Session 3551): its chest in the souterrain's chamber, after the quarry's, for the same reason */
   out.whale = buildWhale(g); out.chests.push(out.whale.chest);   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): its chest in the ribcage, after the ring fort's, for the same reason */
   out.swallow = buildSwallow(g); out.chests.push(out.swallow.chest);   /* the swallow hole in the south meadow (world/sinkhole.js; Session 3559): its chest in the ash's roots on the floor, after the whale's, for the same reason */
+  out.oak = buildOak(g); out.chests.push(out.oak.chest);   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): its chest in the bowl among the limbs, after the swallow hole's, for the same reason */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }
