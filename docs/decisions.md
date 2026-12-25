@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### People who look more realistic (local, 2026-12-25; chat)
+**Michael:** "One larger challenge (potentially) I want to pose. I would like our humanoids to look more realistic. I
+think it was fine initially, but now I'd like to invest a bit more into making the player character and all other
+NPCs/humanoids a good bit more realistic if we can."
+
+Taken as: one figure first, the player's, rebuilt on a test link beside the one the game has, at two or three levels
+of detail with what each costs in a crowd (Session 3536; jump `people-new`). He picks a level; then everyone is
+rebuilt to it. No other body changes until he has.
+
 ### Round five's other eleven cards (local, 2026-12-24; the control room)
 His taps on the cards of round five written after 21:20 UTC, and his notes in full. In chat, the same hour: "Answered
 all cards on the control room - let's keep ripping!" Each *Not right* is taken up as a session of its own (3531 to 3535).
