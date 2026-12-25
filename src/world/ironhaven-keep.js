@@ -33,9 +33,9 @@ export const STAIR = { foot: -378, a: -389, b: -396, c: -404, gate: -417.5, half
 /* the curtain: an oval about the crag's middle, 24 sides; the walk's height; where its two side openings are (the side's number) */
 export const YARD = { a: 57, b: 38, n: 24, thick: 2.6, tall: 7, walk: TOP + 7, east: 6, west: 16, gap: [5, 4] };
 /* the keep's block, its front, its corner towers, its roofs */
-export const BLOCK = { x: 23, z0: -464, z1: -440, eave: TOP + 21, rise: 8, front: { x: 9, z: -435.5, eave: TOP + 24.5, rise: 4.5 }, wing: { x: 37, z0: -462, z1: -444, eave: TOP + 13, rise: 5 }, tower: { half: 4.5, top: TOP + 29, at: [[19.5, -460.5], [-19.5, -460.5], [19.5, -443.5], [-19.5, -443.5]] } };
+export const BLOCK = { x: 23, z0: -464, z1: -440, eave: TOP + 21, rise: 4, front: { x: 9, z: -435.5, eave: TOP + 24.5, rise: 3.5 }, wing: { x: 37, z0: -462, z1: -444, eave: TOP + 13, rise: 5 }, tower: { half: 4.5, top: TOP + 24, at: [[19.5, -460.5], [-19.5, -460.5], [19.5, -443.5], [-19.5, -443.5]] } };
 /* the beacon: the plan's place and height; its stair's sweep */
-export const BEACON = { x: PLAN.tall.beacon[0], z: PLAN.tall.beacon[1], r: PLAN.tall.beacon[3], top: C.beaconTop, ring: 6.1, stair: { r0: PLAN.tall.beacon[3], r1: 7.7, n: 28, step: 22.5 * RAD } };
+export const BEACON = { x: PLAN.tall.beacon[0], z: PLAN.tall.beacon[1], r: PLAN.tall.beacon[3], top: C.beaconTop, ring: 6.1, crown: { r: 8.2, y0: 4.3, y1: 5.9, y2: 7.0, y3: 10 }, stair: { r0: PLAN.tall.beacon[3], r1: 7.7, n: 28, step: 22.5 * RAD } };
 export const NEAR = 520;   /* metres from the crag's middle within which the near finish is drawn: from the Lake Gate, yes; from the causeway's middle and the Brow, no */
 
 const DARK = 0x5d5f66, DARK2 = 0x4d4f57, DEEP = 0x34363c, PALE = 0xd9d0ba, PALE2 = 0xc6bca4, CAP = 0x9a968c, TILE = 0x9c4a33, SLATE = 0x3e434c, IRON = 0x25272c, OAK = 0x3b2a1c, GLASS = 0x1c2430, CRIMSON = 0x8c1d19, GILT = 0xb38d30;
@@ -279,16 +279,19 @@ function keep(M, Z, fine) {
       M.box(px, T.top + 0.55, pz, wx, 0.55, wz, 0, 1, 2); Z && Z.box(px, pz, wx, wz, 0, T.top, T.top + 1.1);
       if (fine) { M.box(px, T.top + 1.5, pz, ax ? 0.25 : 0.9, 0.4, az ? 0.25 : 0.9, 0, 1, 2); for (const e of [-1, 1]) M.box(px + (ax ? 0 : e * (R - 0.95)), T.top + 1.5, pz + (az ? 0 : e * (R - 0.95)), ax ? 0.25 : 0.95, 0.4, az ? 0.25 : 0.95, 0, 1, 2); }
     }
-    if (fine) { M.ink(DEEP, SURF.plain, 0.03); for (const y of [TOP + 8, TOP + 16, TOP + 24]) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) M.box(x + ax * (h + 0.02), y, z + az * (h + 0.02), ax ? 0.03 : 0.22, 1.3, az ? 0.03 : 0.22, 0, 1); }
+    if (fine) { M.ink(DEEP, SURF.plain, 0.03); for (const y of [TOP + 7, TOP + 14, TOP + 20.5]) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) M.box(x + ax * (h + 0.02), y, z + az * (h + 0.02), ax ? 0.03 : 0.22, 1.3, az ? 0.03 : 0.22, 0, 1); }
   }
   /* the slate roof of the block, ridge east to west; what stands on it is held */
   M.ink(SLATE, SURF.slab, 0.1).roof(0, B.eave, zr, B.x - 0.2, hz + 0.35, B.rise, 0, DARK2, 0.2);
   Z && Z.floor(0, zr, B.x, hz, 0, (lx, lz) => B.eave + B.rise * (1 - Math.abs(lz) / hz));
-  for (const s of [-1, 1]) sb(Z, s > 0 ? B.x - 0.5 : -B.x, s > 0 ? B.x : -B.x + 0.5, zr - 4, zr + 4, B.eave, B.eave + 6);
+  for (const s of [-1, 1]) sb(Z, s > 0 ? B.x - 0.5 : -B.x, s > 0 ? B.x : -B.x + 0.5, zr - 4, zr + 4, B.eave, B.eave + B.rise * 0.7);
   /* the Crown's front: a pale frontispiece under red tile, its gable to the square; the door, shut */
   const fz = F.z;
   M.ink(PALE, SURF.slab, 0.07); bx(M, -F.x, F.x, TOP - 0.6, F.eave, B.z1, fz, 0.85, 3); sb(Z, -F.x, F.x, B.z1, fz, TOP - 1, F.eave);
-  M.ink(TILE, SURF.thatch, 0.12).roof(0, F.eave, (fz + zr) / 2 + 0.3, (fz - zr) / 2 + 0.3, F.x + 0.5, F.rise, Math.PI / 2, PALE, 0.2);
+  /* (the roof's own underside faces up: without a wall under every eave there was sky between the front and its pediment.
+     So the front's side walls run back under the eaves to the block's ridge, and a cornice as wide as the roof closes it from below) */
+  bx(M, -F.x, F.x, B.eave - 0.3, F.eave, zr, B.z1, 1, 3); M.ink(PALE2, SURF.slab, 0.06); bx(M, -F.x - 0.5, F.x + 0.5, F.eave - 0.5, F.eave + 0.02, zr, fz + 0.5, 1, 1);
+  M.ink(TILE, SURF.thatch, 0.12).roof(0, F.eave, (fz + 0.5 + zr) / 2, (fz + 0.5 - zr) / 2, F.x + 0.5, F.rise, Math.PI / 2, PALE, 0.02);
   Z && Z.floor(0, (fz + zr) / 2, F.x, (fz - zr) / 2, 0, (lx) => F.eave + F.rise * (1 - Math.abs(lx) / F.x));
   sb(Z, -F.x * 0.55, F.x * 0.55, fz - 0.5, fz, F.eave, F.eave + F.rise * 0.45);
   /* the block's own windows show at night from far off: three lights on the front in either finish */
@@ -324,7 +327,7 @@ function keep(M, Z, fine) {
   /* the great window over the door, and the Crown's gold in the gable */
   M.ink(PALE2, SURF.slab, 0.06); M.at(0, TOP + 11.6, fz, 0); arch(M, { W: 7.6, top: 11.6, w: 5, hs: 7.2, rise: 2.6, depth: 0.4, n: 10, back: [GLASS, SURF.window, 0.03] });
   M.ink(PALE2, SURF.slab, 0.05); for (const x of [-0.85, 0.85]) M.box(x, 4.1, 0.2, 0.09, 4.1, 0.08, 0, 1); M.box(0, 4.8, 0.2, 2.5, 0.09, 0.08, 0, 1); M.at(0, 0, 0, 0);
-  M.ink(GILT, SURF.gilt, 0.03).box(0, F.eave + 1.7, fz + 0.08, 0.8, 0.8, 0.08, 0, 1);
+  M.ink(GILT, SURF.gilt, 0.03).box(0, F.eave + 1.45, fz + 0.56, 0.75, 0.75, 0.08, 0, 1);
   /* the side bays: two storeys of tall windows; and the Crown's banners either side of the door */
   for (const s of [-1, 1]) {
     for (const y of [TOP + 2.6, TOP + 11.6]) { M.ink(PALE2, SURF.slab, 0.06); M.at(s * 12, y, B.z1, 0); arch(M, { W: 3.4, top: 7.6, w: 2, hs: 5, rise: 1.1, depth: 0.3, n: 6, back: [GLASS, SURF.window, 0.03] }); M.at(0, 0, 0, 0); }
@@ -355,6 +358,14 @@ function beacon(M, Z, fine) {
   M.ink(DARK2, SURF.slab, 0.08).drum(x, B.top, z, 1.5, 1.3, 0.9, 8, true, 0.8);
   M.ink(IRON, SURF.plain, 0.04).drum(x, B.top + 0.9, z, 1.15, 1.9, 1.3, 10, false, 0.7); M.ink(0x16110e, SURF.plain, 0.2).drum(x, B.top + 2.0, z, 1.7, 1.7, 0.02, 10, true, 1);
   Z && Z.circle(x, z, 1.9, B.top, B.top + 2.0); if (Z) { const f = Z.floor(x, z, 1.9, 1.9, 0, B.top + 2.02); f.in = (lx, lz) => lx * lx + lz * lz <= 3.61; }   /* (one who comes down on the basket stands on its coals) */
+  /* the fire-crown: six piers off the parapet carry a wide ring of stone and a low slate cap, the fire burning in the open between them */
+  const CR = B.crown;
+  for (let k = 0; k < n; k += 2) { const a = k / n * Math.PI * 2; if (open(a)) continue; const p = ringAt(x, z, B.ring - 0.45, a, 0); M.ink(DARK, SURF.slab, 0.08).box(p[0], B.top + CR.y0 / 2, p[2], 0.6, CR.y0 / 2, 0.45, -a, 1, 3); Z && Z.box(p[0], p[2], 0.6, 0.45, -a, B.top, B.top + CR.y0); }
+  M.ink(DARK, SURF.slab, 0.1).drum(x, B.top + CR.y0, z, B.ring, CR.r, CR.y1 - CR.y0, seg, false, 0.7); M.ink(DARK2, SURF.slab, 0.08).drum(x, B.top + CR.y1, z, CR.r, CR.r, CR.y2 - CR.y1, seg, false, 0.9);
+  M.ink(SLATE, SURF.slab, 0.1).drum(x, B.top + CR.y2, z, CR.r + 0.3, 0, CR.y3 - CR.y2, seg, false, 0.85);
+  M.ink(0x1b1a1c, SURF.plain, 0.1); for (let i = 0; i < seg; i++) { const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2, y = B.top + CR.y0; for (const [r, yy] of [[B.ring, y], [CR.r + 0.3, B.top + CR.y2]]) M.tri([x + Math.cos(a1) * r, yy, z + Math.sin(a1) * r], [x, yy, z], [x + Math.cos(a0) * r, yy, z + Math.sin(a0) * r], 0.6, 0.5, 0.6); }
+  if (Z) { Z.circle(x, z, CR.r, B.top + CR.y0, B.top + CR.y2); Z.circle(x, z, CR.r * 0.62, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.36); Z.circle(x, z, CR.r * 0.3, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.68);
+    const f = Z.floor(x, z, CR.r + 0.3, CR.r + 0.3, 0, (lx, lz) => B.top + CR.y2 + (CR.y3 - CR.y2) * Math.max(0, 1 - Math.hypot(lx, lz) / (CR.r + 0.3))); f.in = (lx, lz) => lx * lx + lz * lz <= (CR.r + 0.3) * (CR.r + 0.3); }
   if (!fine) return;
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.3, p = ringAt(x, z, 1.75, a, 0); M.ink(IRON, SURF.plain, 0.04).box(p[0], B.top + 1.1, p[2], 0.06, 1.1, 0.06, 0, 1); }
   /* bands and slits up the shaft */
