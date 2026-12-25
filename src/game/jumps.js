@@ -102,6 +102,7 @@ for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[
 RIDE_AT.pick = ['quick', 'plain', 'steady'].map((h, i) => [RIDE_ROAD[0] - Math.sin(RIDE_ROAD[2]) * 6 + Math.cos(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[1] - Math.cos(RIDE_ROAD[2]) * 6 - Math.sin(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[2], h]);
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
 const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(66, -204, 52, -240), deep: facing(-478, -700, -530, -730) };
+const IRON_MUSIC = { brow: facing(PLAN.brow.x, PLAN.brow.z, 30, -300) };   /* Ironhaven's (Session 3570) */
 const WICK_MUSIC = { road: facing(507, 398.2, 420, 392) };   /* Hearthwick's (Session 3523) */
 // in the wolves' den, on the west side of its chamber, looking between the den's chest at the back and the place across from it (Session 3435)
 const WILD_AT = (() => { const h = hauntOf('den').at(); return facing(SITES.den.x - 1.4, SITES.den.z - 34.2, (h.x + SITES.den.x - 0.95) / 2, SITES.den.z - 36.75); })();
@@ -466,6 +467,10 @@ export const JUMPS = {
   'hearthwick-music-inn': { name: 'Hearthwick’s music: inside the inn', what: 'In the common room of the town’s inn at dusk. Three players you cannot see yet, a fiddle, a harp and a pipe, play the evening’s tune close by. Walk out of the front door: the same tune goes on from the same note, further off and duller, as through the wall, with low strings under it. Walk back in and it comes near again.', hour: 18.5, zone: 'deepwood',
     say: 'Listen, then walk out of the door and back in.',
     get at() { const r = WICK_AT.inn ? WICK_AT.inn.room : [339.5, 373]; return [r[0], r[1], 0]; }, get y() { return WICK_AT.inn ? WICK_AT.inn.F : undefined; }, setup() { seasoned(); } },
+  /* Ironhaven's music (Session 3570; core/iron-scores.js, game/ironmusic.js): the first of its three pieces from its first bar, and the walk it is written against */
+  'ironhaven-music': { name: 'Ironhaven’s music: the walk in', what: 'A clear morning on the ridge where the road first shows the city, as its music begins: low strings and one far horn. Run down the road as it builds: the whole orchestra opens as you come to the causeway over the lake. Go in by the great gate and the city’s own tune, at a walk, comes up under it. After half past six in the evening that tune is played by a few instruments and a bell.', hour: 9, zone: 'ironhaven',
+    say: 'Listen a moment, then run down to the causeway and in by the great gate.',
+    at: IRON_MUSIC.brow, setup() { seasoned(); } },
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. It is nowhere in the game but here.', hour: 16,
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
