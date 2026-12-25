@@ -81,12 +81,12 @@ function sector(M, cx, cz, r0, r1, a0, a1, lo0, lo1, hi0, hi1, skip = 0) {
 /* ---------------- solids (none when `Z` is null: the far finish) ---------------- */
 const sb = (Z, x0, x1, z0, z1, y0, y1) => Z && Z.box((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, 0, y0, y1);
 const fl = (Z, x0, x1, z0, z1, y) => Z && Z.floor((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, 0, y);
-/* what holds a slope's sides and stands under it: boxes in steps, each a hand over its low end's height (one who walks
+/* what holds a slope's sides and stands under it: boxes in steps, each a hand under its low end's height (one who walks
    the slope is over them; one who comes at its side is stopped) */
 function under(Z, x0, x1, z0, z1, ya, yb, along, lo, n) {
   if (!Z) return;
   for (let i = 0; i < n; i++) {
-    const u0 = i / n, u1 = (i + 1) / n, y = Math.min(ya + (yb - ya) * u0, ya + (yb - ya) * u1) + 0.3;
+    const u0 = i / n, u1 = (i + 1) / n, y = Math.min(ya + (yb - ya) * u0, ya + (yb - ya) * u1) - 0.15;   /* (under the low end by what the slope rises in a body's own half width: a walker's edge is over the next step before their feet are) */
     if (along === 'x') sb(Z, x0 + (x1 - x0) * u0, x0 + (x1 - x0) * u1, z0, z1, lo, y); else sb(Z, x0, x1, z0 + (z1 - z0) * u0, z0 + (z1 - z0) * u1, lo, y);
   }
 }
@@ -129,7 +129,7 @@ function stair(M, Z, fine) {
     }
   }
   /* the first landing */
-  mass(); bx(M, -S.mid, S.mid, lo, S.y1, S.b, S.a, 0.8, 2); fl(Z, -S.mid, S.mid, S.b, S.a, S.y1); sb(Z, -S.mid, S.mid, S.b, S.a, lo, S.y1 - 0.05);
+  mass(); bx(M, -S.mid, S.mid, lo, S.y1, S.b, S.a, 0.8, 2); fl(Z, -S.mid, S.mid, S.b, S.a, S.y1); sb(Z, -S.mid, S.mid, S.b, S.a, lo, S.y1 - 0.5);
   for (const s of [-1, 1]) rail(M, Z, fine, Math.min(s * S.half, s * S.mid), Math.max(s * S.half, s * S.mid), S.a, S.a + 0.7, S.y1, S.y1, 'x');
   for (const s of [-1, 1]) {
     const xa = s * S.mid, xb = s * S.out, x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), L = S.out - S.mid, n = 56, run = L / n;
@@ -165,7 +165,7 @@ function stair(M, Z, fine) {
     {
       const e0 = s * (S.out - 0.5), e1 = s * S.end, tx0 = Math.min(e0, e1), tx1 = Math.max(e0, e1), tz0 = S.c - 1, tz1 = S.a + 1;
       mass(); bx(M, tx0, tx1, lo, S.y2, tz0, tz1, 0.7, 2); M.ink(DARK, SURF.slab, 0.08); bx(M, tx0 - 0.3, tx1 + 0.3, S.y2 - 1.6, S.y2 - 0.6, tz0 - 0.3, tz1 + 0.3, 0.8, 0);
-      fl(Z, tx0, tx1, tz0, tz1, S.y2); sb(Z, tx0, tx1, tz0, tz1, lo, S.y2 - 0.05);
+      fl(Z, tx0, tx1, tz0, tz1, S.y2); sb(Z, tx0, tx1, tz0, tz1, lo, S.y2 - 0.5);
       rail(M, Z, fine, tx0, tx1, tz1 - 0.7, tz1, S.y2, S.y2, 'x'); rail(M, Z, fine, tx0, tx1, tz0, tz0 + 0.7, S.y2, S.y2, 'x');
       rail(M, Z, fine, s > 0 ? tx1 - 0.7 : tx0, s > 0 ? tx1 : tx0 + 0.7, tz0 + 0.7, tz1 - 0.7, S.y2, S.y2, 'z');
       if (fine) { M.at((tx0 + tx1) / 2, SQ + 1, tz1, 0); M.ink(DARK, SURF.slab, 0.08); arch(M, { W: 7.4, top: 23, w: 4.2, hs: 15, rise: 4, depth: 0.5, n: 8, pointed: true, back: [DEEP, SURF.slab] }); M.at(0, 0, 0, 0); sb(Z, (tx0 + tx1) / 2 - 3.7, (tx0 + tx1) / 2 + 3.7, tz1, tz1 + 0.5, SQ, SQ + 24); }
@@ -176,9 +176,9 @@ function stair(M, Z, fine) {
   {
     const D = S.b - S.c, o = { W: 2 * S.mid, top: TOP - lo, w: 18.4, hs: TOP - lo - 16, rise: 12.5, depth: D, n: fine ? 14 : 6, pointed: true };
     mass(); M.at(0, lo, S.c, 0); arch(M, o); M.at(0, lo, S.b, Math.PI); arch(M, { ...o, bare: true }); M.at(0, 0, 0, 0);
-    for (const e of [-1, 1]) sb(Z, e > 0 ? 9.2 : -S.mid, e > 0 ? S.mid : -9.2, S.c, S.b, lo, TOP - 0.05);
-    sb(Z, -9.2, 9.2, S.c, S.b, TOP - 16, TOP - 0.05);
-    bx(M, -S.mid, S.mid, TOP - 2.2, TOP, S.gate, S.c, 0.8, 0); sb(Z, -S.mid, S.mid, S.gate, S.c, TOP - 2.2, TOP - 0.05);
+    for (const e of [-1, 1]) sb(Z, e > 0 ? 9.2 : -S.mid, e > 0 ? S.mid : -9.2, S.c, S.b, lo, TOP - 0.5);
+    sb(Z, -9.2, 9.2, S.c, S.b, TOP - 16, TOP - 0.5);
+    bx(M, -S.mid, S.mid, TOP - 2.2, TOP, S.gate, S.c, 0.8, 0); sb(Z, -S.mid, S.mid, S.gate, S.c, TOP - 2.2, TOP - 0.5);
     for (const e of [-1, 1]) { bx(M, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, TOP - 30, TOP - 2.2, S.gate + 4, S.c, 0.7, 3); sb(Z, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, S.gate + 4, S.c, TOP - 30, TOP - 2.2); }
     fl(Z, -S.mid, S.mid, S.gate, S.b, TOP);
     rail(M, Z, fine, -S.mid, S.mid, S.b - 1, S.b, TOP, TOP, 'x');
@@ -196,7 +196,7 @@ function tower(M, Z, fine, x, z, r, y0, yTop, ink = DARK) {
   Z && Z.circle(x, z, r, y0 - 1, yTop);
   if (Z) { const f = Z.floor(x, z, R, R, 0, (lx, lz) => { const d = Math.hypot(lx, lz); if (d < R - 0.75) return yTop; const k = Math.floor((Math.atan2(lx, -lz) / (Math.PI * 2) + 1) * 8 + 0.5) % 8; return yTop + (k % 2 ? 1.1 : 1.9); }); f.in = (lx, lz) => lx * lx + lz * lz <= R * R; }
   for (let k = 0; k < 8; k++) {
-    const a = k * Math.PI / 4, h = k % 2 ? 1.1 : 1.9, rr = R - 0.3, px = x + rr * Math.sin(a), pz = z - rr * Math.cos(a), w = (R - 0.05) * Math.tan(Math.PI / 8);
+    const a = k * Math.PI / 4, h = k % 2 ? 1.1 : 1.9, rr = R - 0.3, px = x + rr * Math.sin(a), pz = z - rr * Math.cos(a), w = (R - 0.5) * Math.tan(Math.PI / 8);
     if (fine || !(k % 2)) M.ink(k % 2 ? DARK : DARK2, SURF.slab, 0.08).box(px, yTop + h / 2, pz, w, h / 2, 0.3, -a, 1, 2);
     Z && Z.box(px, pz, w, 0.3, -a, yTop, yTop + h);
   }
@@ -216,12 +216,12 @@ function curtain(M, Z, fine) {
   for (let i = 1; i < Y.n; i++) {
     const q = side(i), cx = q.mx + q.nx * t / 2, cz = q.mz + q.nz * t / 2, hx = q.L / 2 + 0.25, gap = i === Y.east ? Y.gap[0] : i === Y.west ? Y.gap[1] : 0;
     M.ink(i % 2 ? DARK : DARK2, SURF.slab, 0.1);
-    if (!gap) { M.box(cx, (lo + walk) / 2, cz, hx, (walk - lo) / 2, t / 2, q.yaw, 0.7, 2); Z && Z.box(cx, cz, hx, t / 2, q.yaw, lo, walk - 0.05); }
+    if (!gap) { M.box(cx, (lo + walk) / 2, cz, hx, (walk - lo) / 2, t / 2, q.yaw, 0.7, 2); Z && Z.box(cx, cz, hx, t / 2, q.yaw, lo, walk - 0.5); }
     else {
       /* an opening left for another piece's way in: two stubs of wall and the wall carried over it */
       const w = (q.L - gap) / 4 + 0.125, off = gap / 2 + w - 0.125;
-      for (const e of [-1, 1]) { const px = cx + q.ux * e * off, pz = cz + q.uz * e * off; M.box(px, (lo + walk) / 2, pz, w, (walk - lo) / 2, t / 2, q.yaw, 0.7, 2); Z && Z.box(px, pz, w, t / 2, q.yaw, lo, walk - 0.05); }
-      M.box(cx, walk - 1.25, cz, gap / 2, 1.25, t / 2, q.yaw, 0.9, 0); Z && Z.box(cx, cz, gap / 2, t / 2, q.yaw, walk - 2.5, walk - 0.05);
+      for (const e of [-1, 1]) { const px = cx + q.ux * e * off, pz = cz + q.uz * e * off; M.box(px, (lo + walk) / 2, pz, w, (walk - lo) / 2, t / 2, q.yaw, 0.7, 2); Z && Z.box(px, pz, w, t / 2, q.yaw, lo, walk - 0.5); }
+      M.box(cx, walk - 1.25, cz, gap / 2, 1.25, t / 2, q.yaw, 0.9, 0); Z && Z.box(cx, cz, gap / 2, t / 2, q.yaw, walk - 2.5, walk - 0.5);
       if (fine) { M.ink(CAP, SURF.slab, 0.06); for (const e of [-1, 1]) M.box(cx + q.ux * e * (gap / 2 + 0.3), TOP + 2.3, cz + q.uz * e * (gap / 2 + 0.3), 0.32, 2.3, t / 2 + 0.12, q.yaw, 0.9, 2); M.box(cx, walk - 2.7, cz, gap / 2 + 0.62, 0.25, t / 2 + 0.12, q.yaw, 1, 0); }
     }
     /* the parapet on the outer face, a merlon every 2.8 m or so; the walk and the parapet's top are one floor */
@@ -254,7 +254,7 @@ function curtain(M, Z, fine) {
     M.ink(DARK2, SURF.slab, 0.1); wedgeZ(M, x0, x1, za, zb, TOP - 0.5, TOP - 0.5, TOP - 0.1, walk - 0.1, 2); bx(M, x0, x1, TOP - 0.5, walk, zb - 0.1, zb + 2.6, 0.8, 2);
     if (fine) for (let i = 0; i < n; i++) { M.ink(i % 2 ? DARK : DARK2, SURF.slab, 0.06); bx(M, x0, x1, TOP + (i + 1) * rise - 0.45, TOP + (i + 1) * rise, za + i * run, za + (i + 1) * run, 0.75, 2); }
     Z && Z.floor((x0 + x1) / 2, (za + zb) / 2, 1.5, (zb - za) / 2, 0, (lx, lz) => TOP + (walk - TOP) * (0.5 + lz / (zb - za)));
-    fl(Z, x0, x1, zb - 0.1, zb + 2.6, walk); under(Z, x0, x1, za, zb, TOP, walk, 'z', TOP - 1, 8); sb(Z, x0, x1, zb - 0.1, zb + 2.6, TOP - 1, walk - 0.05);
+    fl(Z, x0, x1, zb - 0.1, zb + 2.6, walk); under(Z, x0, x1, za, zb, TOP, walk, 'z', TOP - 1, 8); sb(Z, x0, x1, zb - 0.1, zb + 2.6, TOP - 1, walk - 0.5);
   }
 }
 
@@ -269,7 +269,7 @@ function keep(M, Z, fine) {
   for (const [x, z] of T.at) {
     const h = T.half, R = h + 0.4;
     M.ink(DARK, SURF.slab, 0.1); bx(M, x - h, x + h, TOP - 0.6, T.top - 1.6, z - h, z + h, 0.6, 3); M.ink(DARK2, SURF.slab, 0.08); bx(M, x - R, x + R, T.top - 1.6, T.top, z - R, z + R, 0.85, 0);
-    sb(Z, x - h, x + h, z - h, z + h, TOP - 1, T.top - 1.6); sb(Z, x - R, x + R, z - R, z + R, T.top - 1.6, T.top - 0.05);
+    sb(Z, x - h, x + h, z - h, z + h, TOP - 1, T.top - 1.6); sb(Z, x - R, x + R, z - R, z + R, T.top - 1.6, T.top - 0.5);
     const mer = (lx, lz) => (Math.abs(lx) > 3 && Math.abs(lz) > 3) || Math.abs(lx) < 0.9 || Math.abs(lz) < 0.9;
     Z && Z.floor(x, z, R, R, 0, (lx, lz) => (Math.max(Math.abs(lx), Math.abs(lz)) < R - 0.5 ? T.top : T.top + (mer(lx, lz) ? 1.9 : 1.1)));
     M.ink(DARK, SURF.slab, 0.08);
