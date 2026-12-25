@@ -1551,12 +1551,12 @@ try {
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */
   const pooled = await page.evaluate(async () => {
-    const { LOOT } = await import('/src/game/loot.js'), { ITEMS, slotOf } = await import('/src/game/state.js'), { heldItem } = await import('/src/actors/rig.js'), { handOf } = await import('/src/game/moves.js');
+    const { LOOT } = await import('/src/game/loot.js'), { ITEMS, slotOf, shapeOf } = await import('/src/game/state.js'), { heldItem } = await import('/src/actors/rig.js'), { handOf } = await import('/src/game/moves.js');
     const ids = [...new Set([1, 2, 3].flatMap((k) => LOOT.pools[k].map((q) => q[0])))], bad = [];
     for (const id of ids) {
       const it = ITEMS[id]; if (!it) { bad.push(id + ': no row'); continue; }
       if (!(it.value > 0)) bad.push(id + ': no value'); if (!slotOf(it)) bad.push(id + ': no kind');
-      if (/weapon|shield/.test(it.type)) { if (!(heldItem(it.mesh).geometry.attributes.position.count > 30)) bad.push(id + ': no shape'); if (it.type === 'weapon' && !(handOf(it) && it.dmg > 0)) bad.push(id + ': no hand'); }
+      if (/weapon|shield/.test(it.type)) { if (!(heldItem(shapeOf(it)).geometry.attributes.position.count > 30)) bad.push(id + ': no shape'); if (it.type === 'weapon' && !(handOf(it) && it.dmg > 0)) bad.push(id + ': no hand'); }
       else if (it.type !== 'charm' && !(it.look && Object.keys(it.look).length)) bad.push(id + ': no look');
     }
     return { n: ids.length, bad: bad.join() };
