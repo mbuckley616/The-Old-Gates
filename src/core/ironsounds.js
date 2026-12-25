@@ -37,7 +37,7 @@ export function ironSounds(def, { tone, hiss, trem, filt }) {
   def('iron_hammer_far', 1.4, 0.55, (v, t, p) => {
     tone(v, t, { f: 82 * p, to: 44, dur: 0.42, a: 0.012, vol: 0.75 });
     hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 300, to: 110, q: 0.5, dur: 0.32, a: 0.014, vol: 0.8 });
-    tone(v, t, { f: 318 * p, dur: 1, vol: 0.045, a: 0.012 }); tone(v, t, { f: 521 * p, dur: 0.7, vol: 0.022, a: 0.012 });
+    tone(v, t, { f: 318 * p, dur: 1, vol: 0.1, a: 0.012 }); tone(v, t, { f: 521 * p, dur: 0.7, vol: 0.05, a: 0.012 });   /* what a small speaker has of it */
   });
   /* a smith: a hand hammer on the iron, and now and then its bounce on the anvil's face */
   def('iron_anvil', 1.1, 0.25, (v, t, p) => {
@@ -60,10 +60,10 @@ export function ironSounds(def, { tone, hiss, trem, filt }) {
   });
 
   /* a mooring rope taking a boat's weight; a timber's groan */
-  def('rope_creak', 1, 0.06, (v, t, p) => { let at = 0; for (let i = 0; i < 9 && at < 0.85; i++) { hiss(v, t + at, { buf: 'pink', f: (520 + i * 34) * p, q: 7, dur: 0.05, a: 0.008, vol: 0.4 * Math.sin(Math.PI * (i + 1) / 10) }); at += rnd(0.05, 0.12); } });
+  def('rope_creak', 1, 0.06, (v, t, p) => { let at = 0; for (let i = 0; i < 9 && at < 0.85; i++) { hiss(v, t + at, { buf: 'pink', f: (520 + i * 34) * p, q: 7, dur: 0.05, a: 0.008, vol: 0.8 * Math.sin(Math.PI * (i + 1) / 10) }); at += rnd(0.05, 0.12); } });
   def('timber_groan', 1.5, 0.12, (v, t, p) => { const am = trem(v, t, 1.3, 17 * rnd(0.8, 1.2), 0.8, filt(v, 'bandpass', 360 * p, 2.2)); tone(v, t, { type: 'sawtooth', f: 92 * p, to: 74 * p, dur: 1.3, a: 0.4, hump: 1, vol: 0.26, dest: am }); });
   /* a crane hoisting: its pawl over the teeth, with the chain's small rattle */
-  def('iron_pawl', 0.25, 0.1, (v, t, p) => { tone(v, t, { type: 'triangle', f: 940 * p, to: 610 * p, dur: 0.05, a: 0.001, vol: 0.12 }); hiss(v, t, { f: 2600 * p, q: 2.5, dur: 0.03, a: 0.001, vol: 0.3 }); hiss(v, t + 0.06, { f: 4100 * p, q: 3, dur: 0.05, a: 0.004, vol: 0.1 }); });
+  def('iron_pawl', 0.25, 0.1, (v, t, p) => { tone(v, t, { type: 'triangle', f: 940 * p, to: 610 * p, dur: 0.05, a: 0.001, vol: 0.3 }); hiss(v, t, { f: 2600 * p, q: 2.5, dur: 0.03, a: 0.001, vol: 0.7 }); hiss(v, t + 0.06, { f: 4100 * p, q: 3, dur: 0.05, a: 0.004, vol: 0.1 }); });
   /* an ore tub: a joint of the rail under its wheels, and the weight of it going by */
   def('iron_tub', 0.8, 0.12, (v, t, p) => {
     hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260 * p, q: 0.6, dur: 0.75, a: 0.25, hump: 1, vol: 0.75 });
@@ -125,7 +125,7 @@ function folded(ctx, raw, n, fold, sr, peak) {
 
 /* ---------------- the bed ---------------- */
 /* each part's level at 1, against the others */
-export const PART = { forge: 1, crowd: 1, lap: 1, flame: 1, high: 1 };
+export const PART = { forge: 0.8, crowd: 1.2, lap: 1, flame: 1, high: 1 };
 const KEYS = Object.keys(PART);
 let N = null, B = null, want = { forge: 0, crowd: 0, lap: 0, flame: 0, high: 0 };
 export function buildIron(root, k) {

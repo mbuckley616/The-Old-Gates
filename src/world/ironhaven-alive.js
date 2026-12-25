@@ -22,7 +22,7 @@ export const HOURS = { hammer: [6.2, 19], cranes: [6.8, 18.6], mine: [6.4, 18.8]
 /* where the sounds that have no body stand */
 const AT = { furnace: [-165, 241, -252], market: [-112, -40, -146, -110], drill: [161, 244.5, -346], beacon: [PLAN.crag.beacon[0], PLAN.crag.beaconTop, PLAN.crag.beacon[1]], bell: [PLAN.tall.bell[0], PLAN.square.y + 30, PLAN.tall.bell[1]], hammers: PLAN.districts.hammers.box };
 /* how far each of the great ones carries: heard half as loud at `half` metres, and not at all at `end` */
-const CARRY = { hammer: { half: 42, end: 760 }, bell: { half: 95, end: 900 }, drill: { half: 26, end: 210 }, tip: { half: 24, end: 170 } };
+const CARRY = { hammer: { half: 42, end: 760 }, bell: { half: 140, end: 900 }, drill: { half: 26, end: 210 }, tip: { half: 24, end: 170 } };
 const between = (h, [a, b]) => h >= a && h < b, hourNow = () => (G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9);
 
 let W = null;   /* what `build` made */
@@ -75,33 +75,33 @@ function sounds(dt, h) {
   /* the smiths: one works a piece, a run of blows about a second apart, and stops to heat it. Two are heard at most */
   if (between(h, HOURS.smiths)) for (const i of [0, 1]) {
     const s = W['smith' + i] || (W['smith' + i] = { left: 0, t: 2 + i * 3, at: null, pitch: 1 }); if ((s.t -= dt) > 0) continue;
-    if (s.left > 0) { s.left--; s.t = s.pace * (0.94 + Math.random() * 0.12); play('iron_anvil', s.at.x, s.at.y, s.at.z, 0.3 + Math.random() * 0.12, s.pitch); }
+    if (s.left > 0) { s.left--; s.t = s.pace * (0.94 + Math.random() * 0.12); play('iron_anvil', s.at.x, s.at.y, s.at.z, 0.62 + Math.random() * 0.2, s.pitch); }
     else { const L = forges.filter((f) => Math.hypot(f.x - c.x, f.z - c.z) < 85); s.at = L.length ? L[Math.floor(Math.random() * L.length)] : null; s.left = s.at ? 4 + Math.floor(Math.random() * 7) : 0; s.pace = 0.62 + Math.random() * 0.4; s.pitch = 0.86 + Math.random() * 0.3; s.t = 3 + Math.random() * 7; }
   }
-  { const f = near(forges, 34); if (f && due('bellows', dt, 3.3, 3.9)) play('iron_bellows', f.x, f.y, f.z, between(h, HOURS.smiths) ? 0.5 : 0.2); }
+  { const f = near(forges, 34); if (f && due('bellows', dt, 3.3, 3.9)) play('iron_bellows', f.x, f.y, f.z, between(h, HOURS.smiths) ? 0.36 : 0.14); }
   /* the lake: gulls by day, fewer in rain; the boats' ropes and the quay's timbers */
-  if (between(h, HOURS.gulls) && lakeD(c.x, c.z) < 130 && due('gull', dt, 5 + 9 * wet, 17 + 20 * wet)) { const a = Math.random() * 6.28, r = 25 + Math.random() * 45, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (lakeD(x, z) < 25) play('gull', x, tideAt(h) + 14 + Math.random() * 12, z, 0.75, 0.9 + Math.random() * 0.25); }
-  if (W.boats) { const o = near(W.boats.list.filter((b) => b.afloat > 0.5).map((b) => b.b), 32); if (o && due('rope', dt, 3.5, 9)) play(Math.random() < 0.68 ? 'rope_creak' : 'timber_groan', o.x, tideAt(h) + 1, o.z, 0.55, 0.85 + Math.random() * 0.3); }
+  if (between(h, HOURS.gulls) && lakeD(c.x, c.z) < 130 && due('gull', dt, 5 + 9 * wet, 17 + 20 * wet)) { const a = Math.random() * 6.28, r = 25 + Math.random() * 45, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (lakeD(x, z) < 25) play('gull', x, tideAt(h) + 14 + Math.random() * 12, z, 1.5, 0.9 + Math.random() * 0.25); }
+  if (W.boats) { const o = near(W.boats.list.filter((b) => b.afloat > 0.5).map((b) => b.b), 32); if (o && due('rope', dt, 3.5, 9)) play(Math.random() < 0.68 ? 'rope_creak' : 'timber_groan', o.x, tideAt(h) + 1, o.z, 0.7, 0.85 + Math.random() * 0.3); }
   /* a crane at work: the pawl while it hoists or lets down, its post's groan as it swings */
-  for (const k of W.cranes) { if (!k.moving || Math.hypot(k.x - c.x, k.z - c.z) > 60) continue; if (k.moving & 2 && due('pawl' + k.id, dt, 0.36, 0.4)) play('iron_pawl', k.x, k.y + 2, k.z, 0.34); if (k.moving & 1 && due('groan' + k.id, dt, 2.6, 4)) play('timber_groan', k.x, k.y + 4, k.z, 0.5, 1.1); }
+  for (const k of W.cranes) { if (!k.moving || Math.hypot(k.x - c.x, k.z - c.z) > 60) continue; if (k.moving & 2 && due('pawl' + k.id, dt, 0.36, 0.4)) play('iron_pawl', k.x, k.y + 2, k.z, 1.3); if (k.moving & 1 && due('groan' + k.id, dt, 2.6, 4)) play('timber_groan', k.x, k.y + 4, k.z, 0.5, 1.1); }
   /* the tub on its rails, and its load going into the furnace's loft */
-  { const T = W.tub; if (T.v > 0.5 && Math.hypot(T.now.x - c.x, T.now.y - c.y, T.now.z - c.z) < 75 && due('tub', dt, 2.1 / T.v, 2.3 / T.v)) play('iron_tub', T.now.x, T.now.y, T.now.z, 0.3 + 0.07 * T.v); }
+  { const T = W.tub; if (T.v > 0.5 && Math.hypot(T.now.x - c.x, T.now.y - c.y, T.now.z - c.z) < 75 && due('tub', dt, 2.1 / T.v, 2.3 / T.v)) play('iron_tub', T.now.x, T.now.y, T.now.z, 0.18 + 0.04 * T.v); }
   /* the drill ground in the morning: the caller, and what answers */
-  if (between(h, HOURS.drill) && wet < 0.7) { if (W.answer > 0 && (W.answer -= dt) <= 0) carry('drill_clash', ...AT.drill, CARRY.drill, 0.75); else if (due('drill', dt, 3, 3.6)) { if (carry('drill_call', AT.drill[0] - 8, AT.drill[1], AT.drill[2] + 10, CARRY.drill, 0.4) > 0.004) W.answer = 0.95; } }
+  if (between(h, HOURS.drill) && wet < 0.7) { if (W.answer > 0 && (W.answer -= dt) <= 0) carry('drill_clash', ...AT.drill, CARRY.drill, 0.45); else if (due('drill', dt, 3, 3.6)) { if (carry('drill_call', AT.drill[0] - 8, AT.drill[1], AT.drill[2] + 10, CARRY.drill, 0.8) > 0.004) W.answer = 0.95; } }
 }
 /* the bells: the hour from the tower by the King's Square, its count of strokes, softer in the small hours; and at dusk
    three of a deeper one. Only an hour that is lived through is struck, never one that is slept past */
 function bells(dt, h) {
   const was = W.hour; W.hour = h; if (was !== null) { const d = ((h - was) + 24) % 24; if (d > 0 && d < 0.06) {
-    if (Math.floor(was) !== Math.floor(h)) { const n = ((Math.floor(h) + 11) % 12) + 1; W.toll = Array.from({ length: n }, (_, i) => [0.3 + i * 2.5, 'iron_bell', h > 21.5 || h < 5 ? 0.45 : 0.8]); }
-    if (was < HOURS.dusk && h >= HOURS.dusk) for (let i = 0; i < 3; i++) W.toll.push([0.3 + i * 5.5, 'iron_bell_dusk', 0.95]); } else if (d) W.toll = []; }
+    if (Math.floor(was) !== Math.floor(h)) { const n = ((Math.floor(h) + 11) % 12) + 1; W.toll = Array.from({ length: n }, (_, i) => [0.3 + i * 2.5, 'iron_bell', h > 21.5 || h < 5 ? 0.24 : 0.42]); }
+    if (was < HOURS.dusk && h >= HOURS.dusk) for (let i = 0; i < 3; i++) W.toll.push([0.3 + i * 5.5, 'iron_bell_dusk', 0.45]); } else if (d) W.toll = []; }
   if (!W.toll.length) return; for (const q of W.toll) q[0] -= dt; while (W.toll.length && W.toll[0][0] <= 0) { const [, name, vol] = W.toll.shift(); W.rang = (W.rang || 0) + 1; carry(name, ...AT.bell, CARRY.bell, vol); }
 }
 
 /* the blow: the bar's sparks thrown out along the anvil, a flash of its heat, dust off the bed */
 function blow() {
   const H = W.hammer, c = G.camera.position, d = Math.hypot(H.x - c.x, H.z - c.z); W.blows = (W.blows || 0) + 1;
-  carry(d < 120 ? 'iron_hammer' : 'iron_hammer_far', H.x, H.y, H.z, CARRY.hammer, d < 120 ? 0.85 : 1.3);
+  carry(d < 120 ? 'iron_hammer' : 'iron_hammer_far', H.x, H.y, H.z, CARRY.hammer, d < 120 ? 0.5 : 0.9);
   if (d > 110 || G.noDraw || !G.fx) return; const glow = G.fx.glow, r = (a) => (Math.random() * 2 - 1) * a;
   glow.emit(H.x, H.y + 0.05, H.z, 0, 0, 0, 0.2, 2.6, 0.75, 0.27, 0.06, 1); glow.emit(H.x, H.y, H.z, 0, 0, 0, 0.45, 1.3, 0.7, 0.2, 0.03, 1);
   for (let i = 0; i < 34; i++) { const a = Math.random() * 6.283, v = 2.5 + Math.random() * 5; glow.emit(H.x + Math.cos(a) * 0.4, H.y + 0.02, H.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.6 + Math.random() * 2.6, Math.sin(a) * v, 0.35 + Math.random() * 0.55, 0.035 + Math.random() * 0.035, 3.2, 1.3 + Math.random() * 0.5, 0.25, 1, 8, 0.6); }
@@ -113,9 +113,9 @@ function update(dt) {
   if (!W || G.zone !== 'ironhaven') { if (W) W.hour = null; return; }
   const h = hourNow(), t = G.t, B = W.beat, run = dt > 0;
   /* the hammer: whether a beat is struck is settled as it begins, so the last of the day is finished */
-  { const n = Math.floor(t / BEAT.every), u = t / BEAT.every - n; if (n !== B.n) { B.n = n; B.on = between(h, HOURS.hammer); } W.hammer.set(B.on ? lift(u) : 0); if (B.on && u * BEAT.every >= STRUCK && B.blown !== n) { if (B.blown !== null && u * BEAT.every < STRUCK + 0.4 && run) blow(); B.blown = n; } }
+  { const n = Math.floor(t / BEAT.every), u = t / BEAT.every - n; if (n !== B.n) { if (B.n === null) B.blown = u * BEAT.every >= STRUCK ? n : n - 1; B.n = n; B.on = between(h, HOURS.hammer); } W.hammer.set(B.on ? lift(u) : 0); if (B.on && u * BEAT.every >= STRUCK && B.blown !== n) { if (u * BEAT.every < STRUCK + 0.4 && run) blow(); B.blown = n; } }
   W.cranes.forEach((k, i) => { const q = t + k.phase, n = Math.floor(q / ROUND_S), o = W.on[i] || (W.on[i] = { n: null, on: true }); if (n !== o.n) { o.n = n; o.on = between(h, HOURS.cranes); } k.set(o.on ? q - n * ROUND_S : 0); if (!run) k.moving = 0; });
-  if (run) { W.tub.step(Math.min(dt, 0.1), between(h, HOURS.mine)); if (W.tub.tipped) carry('iron_tip', W.tub.now.x, W.tub.now.y, W.tub.now.z, CARRY.tip, 0.8); }
+  if (run) { W.tub.step(Math.min(dt, 0.1), between(h, HOURS.mine)); if (W.tub.tipped) carry('iron_tip', W.tub.now.x, W.tub.now.y, W.tub.now.z, CARRY.tip, 0.42); }
   if (!W.boats && G.builtOf && G.builtOf.ironhaven && G.builtOf.ironhaven.causeway) W.boats = boats(G.builtOf.ironhaven.causeway.boats);
   if (W.boats) { G.builtOf.ironhaven.causeway.place(); W.boats.set(t, clamp(0.4 + rain(), 0, 1)); }
   W.clock.set(h);
@@ -131,7 +131,7 @@ export const ALIVE = {
     return {
       'ironhaven-anvil': { name: 'Ironhaven: the ironworks at work', what: 'A clear morning in the yard of the ironworks, beside the great hammer: it is lifted and falls about every five seconds, with sparks. Behind it a crane hoists iron, swings and lets it down. Smiths, the furnace and the ore tub overhead are heard. Everything stops in the evening. You have the great jump and the glide.', hour: 9.2, zone: 'ironhaven',
         say: 'The great hammer. Walk toward the furnace, then out of the gateway behind you, and listen as it falls away.', at: facing(-172.5, -217.5, -182, -226), setup },
-      'ironhaven-harbour': { name: 'Ironhaven: the quay, just before the bell', what: 'Mid-morning on the city’s east quay, a few seconds before ten: the bell by the King’s Square strikes the hour. Boats rock at their ropes, the crane on the stone pier swings its load round, gulls are about, water laps under the quay, and the great hammer is heard small from the other side of the city. You have the great jump and the glide.', hour: 9.84, zone: 'ironhaven',
+      'ironhaven-harbour': { name: 'Ironhaven: the quay, just before the bell', what: 'Mid-morning on the city’s east quay, about ten seconds before ten: the bell by the King’s Square strikes the hour. Boats rock at their ropes, the crane on the stone pier swings its load round, gulls are about, water laps under the quay, and the great hammer is heard small from the other side of the city. You have the great jump and the glide.', hour: 9.88, zone: 'ironhaven',
         say: 'The quay at mid-morning. The hour is about to strike. Listen for the water, the ropes, the gulls and the far hammer.', at: facing(101, -66, 114, -30), setup },
     };
   },
