@@ -525,10 +525,16 @@ function moving(group) {
   const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
   { const D = glowMesher(34465); D.glow(1, true).box(V.x + 0.32, FL + 1.65, V.z, 0.01, 1.15, 1.0, 0, 1); door.add(glowMesh(D, 'gate:vault-door-glow')); }   /* (the hand on it, in the gate's light; it goes with the door) */
   const dbox = Z.box(V.x, V.z, 0.3, 1.5, 0, FL - 1, FL + 3.5);
-  SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on) { door.visible = on; dbox.dead = !on; } });
+  /* picked, the slab sinks into its sill over a second or so, by the clock, and the way is open when it is down
+     (Session 3538; it went at once before). The world's row says "open" from the lock's last pin, so a save made as it
+     sinks loads with it open; a door found open is open at once, with no sinking */
+  let sink = null; const DOOR_SECS = 1.3;
+  const stand = (on) => { door.visible = on; door.position.y = 0; door.updateMatrix(); dbox.dead = !on; };
+  SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on, heard) { if (!on && heard && door.visible && G.zone === 'gate' && !sink) { sink = { t0: G.t }; return; } if (!on && sink) return; sink = null; stand(on); } });
+  const sinking = () => { if (!sink) return; const u = (G.t - sink.t0) / DOOR_SECS; if (!flag(F.vault)) { sink = null; stand(true); return; } if (!(u >= 0 && u < 1)) { sink = null; stand(false); return; } door.position.y = -3.5 * u * u; door.updateMatrix(); };
 
   /* the air: a great wheel turning in the north wall, and cloth that hangs and stirs */
-  const turning = [lowering];
+  const turning = [lowering, sinking];
   /* (the cones of lit air that stood down the three shafts are gone: they were the sheets. Session 3528) */
   const wheel = part('wheel', 34465, (M) => {
     const R = 15;
@@ -536,15 +542,17 @@ function moving(group) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; M.m.makeRotationZ(a).setPosition(Math.cos(a) * R / 2, Math.sin(a) * R / 2, 0); M.ink(0x3a3026, SURF.wood, 0.1).box(0, 0, 0, R / 2, 0.28, 0.3, 0, 1); M.m.makeRotationZ(a).setPosition(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8, 0.5); M.ink(0x8a8474, SURF.plain, 0.08).box(0, 0, 0, R * 0.19, 1.9, 0.05, 0, 1); }
     M.at(0, 0, 0); M.ink(0x2a2420, SURF.wood, 0.1).drum(0, -1.2, 0, 1.4, 1.4, 2.4, 10, true);
   });
-  wheel.position.set(34, 34, ZN + 2.2); turning.push((t) => { wheel.rotation.z = t * 0.11; });
-  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); }); { const D = glowMesher(34480 + i); D.glow(0.8, true).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); m.add(glowMesh(D, 'gate:cloth-glow' + i)); } m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025 + (alongX ? 0.4 : 1) * sway(t, x) /* a gust leans it as it passes (world/gatewind.js) */; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
+  /* (the wheel and the cloths were never where they are put: the kit's meshes take no position unless told to, so since
+     Session 3446 all eight were drawn at the origin, inside the North Door, and none moved. Session 3538) */
+  wheel.matrixAutoUpdate = true; wheel.position.set(34, 34, ZN + 2.2); turning.push((t) => { wheel.rotation.z = t * 0.11; });
+  const cloth = (i, x, y, z, w, l, alongX) => { const m = part('cloth' + i, 34470 + i, (M) => { M.ink(i % 2 ? 0x59646f : 0x6d6a5c, SURF.plain, 0.1); for (let k = 0; k < 6; k++) M.box(0, -l * (k + 0.5) / 6, 0, alongX ? w : 0.03, l / 12, alongX ? 0.03 : w, 0, 1); }); { const D = glowMesher(34480 + i); D.glow(0.5 /* (0.8 until Session 3538, when they were first seen where they hang: quieter than the bands of writing on the stone) */, true).box(0, -l * 0.5, 0, alongX ? w * 0.3 : 0.04, l * 0.3, alongX ? 0.04 : w * 0.3, 0, 1); m.add(glowMesh(D, 'gate:cloth-glow' + i)); } m.matrixAutoUpdate = true; m.position.set(x, y, z); turning.push((t) => { const a = Math.sin(t * 0.7 + i * 1.7) * 0.07 + Math.sin(t * 1.9 + i) * 0.025 + (alongX ? 0.4 : 1) * sway(t, x) /* a gust leans it as it passes (world/gatewind.js) */; if (alongX) m.rotation.x = a; else m.rotation.z = a; }); };
   cloth(0, 16, V1 - 1.5, -103, 2.6, 16, false); cloth(1, 1.5, V1 - 1.5, -103, 2.6, 22, false); cloth(2, -13, V1 - 1.5, -103, 2.6, 14, false);
   cloth(3, -8, 40, ZS - 0.5, 2.8, 26, true); cloth(4, 8, 40, ZS - 0.5, 2.8, 26, true); cloth(5, -31, 43.5, -111.3, 2.2, 12, true); cloth(6, -48, V3 - 1, -145.6, 2.4, 18, true);
   AIR = (t) => { for (const f of turning) f(t); };
 }
 /* each stands or is gone as the world's row says; one that goes while you are in here is heard to go */
 export function syncOldGate(heard) {
-  for (const s of SHUT) { const on = s.on(); if (heard && !s.quiet && s.was !== undefined && s.was !== on && G.zone === 'gate') { say('door', _a.set(s.x, s.y, s.z)); G.fx?.dust(_a.set(s.x, s.y + 0.2, s.z), 16); } s.was = on; s.set(on); }
+  for (const s of SHUT) { const on = s.on(); if (heard && !s.quiet && s.was !== undefined && s.was !== on && G.zone === 'gate') { say('door', _a.set(s.x, s.y, s.z)); G.fx?.dust(_a.set(s.x, s.y + 0.2, s.z), 16); } s.was = on; s.set(on, heard); }
 }
 
 /* Built with the nave (world/hall.js calls this with what it is making): the hall into the nave's own group, its fires
