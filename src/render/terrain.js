@@ -195,7 +195,11 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
 `;
 // where the land is not drawn, so that a room below it shows (a region's `holes`: in the vale, the cellar under the inn; Session 3304).
 // With a `top`, only under that height: a mouth in a cliff's face (the cave behind the Deepwood's fall; Session 3387)
+// With `r` and `plane`, round: within r of x, z, under the tilted plane that `plane()` hands back as [y at the middle,
+// rise per metre of x, rise per metre of z], asked when the program is made, after the land is baked (the swallow hole,
+// whose land is a 2 m grid that cannot fall sheer: the triangles that lean into it are not drawn; Session 3559)
 const holes = (list) => (list || []).map((h) => { const f = (v) => v.toFixed(4), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  if (h.r !== undefined) { const [y, gx, gz] = h.plane(); return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (dot(q, q) < ${f(h.r * h.r)} && vWPos.y < ${f(y)} + ${f(gx)} * q.x + ${f(gz)} * q.y) discard; }`; }
   return `{ vec2 q = vWPos.xz - vec2(${f(h.x)}, ${f(h.z)}); if (abs(q.x * ${f(c)} - q.y * ${f(s)}) < ${f(h.hx)} && abs(q.x * ${f(s)} + q.y * ${f(c)}) < ${f(h.hz)}${h.top === undefined ? '' : ` && vWPos.y < ${f(h.top)}`}) discard; }`; }).join('\n');
 const fcolor = (HOLE) => /* glsl */`
 #ifndef FAR

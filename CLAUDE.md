@@ -625,6 +625,11 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - Strewn rock is set by the ground at its middle, so on a face the rest of it hangs in the air. A region's `flora.swept`
   keeps it off ground steeper than 0.95 (`world/ironhaven.js`).
 - A look card's `open` is the words on its button ("Open at the bridge"), never the link: the link is `url`.
+- The land is a 2 m grid and cannot fall sheer: a triangle with one corner on a slope leans as far as its other corners,
+  nearly three metres. A shaft cut into it drew grey points out of its walls' foot, and a body on a low ledge stood on
+  the leaning land and slid off it as off a cliff (`steepAt` asks the land within 0.3 m of the feet). Keep the land flat
+  three metres behind a drawn face, and leave undrawn what leans into view: a hole in `HOLES` may be round, under a
+  plane (`r`, `plane()`; `world/sinkhole.js`, Session 3559).
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
