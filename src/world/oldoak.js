@@ -39,7 +39,7 @@ export const OAK = {
   ring: { a: 2.75, r: 18 },
   from: { a: 0.8, r: 24 },
   /* the jump-in in the bowl: stood by its middle, looking out through the widest gap between the limbs (Session 3595) */
-  top: { a: -0.6, r: 0.5, look: 2.68 },
+  view: { a: -0.6, r: 0.5, look: 2.68 },
 };
 const P0 = OAK;
 export const oakAt = (a, r, P = P0) => [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r];
