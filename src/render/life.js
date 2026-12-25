@@ -16,6 +16,7 @@ import { rng, lerp, smooth } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { REGIONS } from '../world/regions.js';
 import { Wilds } from './wildlife.js';
+import { VALE_STOCK } from '../world/livestock.js';   /* the flock, the cattle and the hens (Session 3586) */
 
 /* the numbers, each a first guess. A hare bolts at `fright` m from you (`creep` crouched), bounds `flee` m a hop
    until it is `safe` m off, and is moved only within `near` m of the eye. The grass is cropped `lawn` m round each one's home. */
@@ -158,7 +159,7 @@ const FLOCKS = [
 export const VALE_LIFE = {
   seeds: { hares: 'life:3313', fish: 'life:fish', birds: 'life:birds', hare: 'life:hare:' },
   hares: LIFE.hares, warrens: WARRENS, area: [-620, 620, -360, 600], open, roads: () => Object.values(Land.ROADS),
-  flocks: FLOCKS,
+  flocks: FLOCKS, stock: VALE_STOCK,
   fish: { n: LIFE.fish, line: () => Land.RIVER, span: (RV) => [Math.floor(RV.length * 0.06), RV.length - 6], half: (a) => lerp(6, 11.5, a.t), level: () => 0, dist: (x, z) => Land.riverDist(x, z) },
 };
 Land.VALE.life = () => VALE_LIFE;

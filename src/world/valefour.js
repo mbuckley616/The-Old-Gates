@@ -151,6 +151,8 @@ const PLACES = {
   oldoak: { x: OAK.x, z: OAK.z, r: 22, at: () => { const o = []; for (const [n, d] of [[14, 8.6], [12, 13.5], [12, 19]]) for (let i = 0; i < n; i++) { const [x, z] = oakAt(i / n * TAU, d); o.push([x, z, H(x, z)]); } return o; } },
   sinkhole: { x: SWALLOW.x, z: SWALLOW.z, r: 10.5, at: () => { const o = [[SWALLOW.x, SWALLOW.z, SWALLOW.F]]; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; o.push([...swallowAt(a, ringR(a)), SWALLOW.F]); } return o; } },
 };
+/* another place's, handed in by its own module: those whose ids begin `id:` (world/chapelkeep.js; Session 3590) */
+export const place = (id, P) => { PLACES[id] = P; };
 const _w = { x: 0, z: 0 };
 /* the height one's feet come to who walks straight from a (at height y) to b, or null where something is in the way */
 function walk(ax, y, az, bx, bz, r = 0.36, short = 0) {

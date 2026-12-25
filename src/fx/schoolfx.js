@@ -1,5 +1,5 @@
 /* global THREE */
-// How the schools' powers look (Session 3583; the rules are game/schools.js): a first version, made to be judged and not to
+// How the schools' powers look (Session 3595; the rules are game/schools.js): a first version, made to be judged and not to
 // be final. Everything here is made once, the first time a power's test link is opened, and is out of the scene until it
 // is used. Nothing here decides anything.
 import { G } from '../game/ctx.js';

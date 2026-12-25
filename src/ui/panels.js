@@ -18,12 +18,13 @@ import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
+import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
 import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'jumps', 'lock', 'potions'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -37,7 +38,7 @@ const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
   ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to a foe'], ['X', 'put your weapon away, or draw it'],
-  ['E', 'speak, take, use'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
+  ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
    list that follows what was last used, and the rows are his (his A of 15 Dec 2026). The letters are an Xbox pad's */
@@ -45,7 +46,7 @@ const PAD_CONTROLS = [
   ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
   ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to a foe'], ['Down on the cross', 'put your weapon away, or draw it'],
-  ['X', 'speak, take, use'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
+  ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
 const LABELS = [
@@ -426,7 +427,7 @@ G.on('leave', (id) => { try { if (document.fonts && document.fonts.check("15px '
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
 /* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
-const REST_SIGN = { shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
+const REST_SIGN = { horse: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-4.6 7.4C-4.8 2.6-3.6-2.6.2-5.6L.6-8.6 2.2-6.4C4-5.4 5.4-2.6 6.4.4 6.6 1.6 5 2.6 3.8 1.8L1.4.6C1 2.8 3 4.6 3.2 7.4Z'/></svg>" /* your horse (Session 3578) */, shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
 function mapSpread() {
   const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
   const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
@@ -466,7 +467,7 @@ function mapSpread() {
     clear(turn); turn.hidden = all.length < 2;
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, h('span', 'pn-regkey', Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map')); }
     clear(keyEl);
-    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in']]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
   const paint = () => {
@@ -518,6 +519,7 @@ function mapSpread() {
     }
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
     for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); }
+    { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); } }   /* where your horse stands (game/ride.js; Session 3578) */
     tick();
     const p = G.player;
     where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
@@ -905,6 +907,7 @@ BUILD.ending = () => {
 
 /* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
 BUILD.lock = () => lockLeaf(h, closePanel);
+BUILD.horse = () => horseLeaf(h, closePanel);
 BUILD.potions = () => potionsLeaf(h, closePanel);
 
 // ---------------------------------------------------------------- opening and closing

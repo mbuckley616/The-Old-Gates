@@ -6,7 +6,7 @@ import { G } from './ctx.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
-import { setFoot } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), on a line of its own */
+import { setFoot, ownHorse, standHorse } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), and a horse of your own (Session 3578), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
@@ -21,7 +21,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
-import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3583) */
+import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3595) */
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
@@ -42,6 +42,8 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
+stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -77,6 +79,7 @@ import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
+import { PRICE } from './horses.js';   /* what a horse costs (Session 3578), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
@@ -100,6 +103,9 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
+/* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
+const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
+const LEFT_AT = [facing(-51.5, 244, -50, 200), { zone: 'vale', x: -50, y: 60, z: 303, yaw: 0 }];
 /* and three to choose from (Session 3533), side by side across the road six metres ahead, facing the way you do */
 RIDE_AT.pick = ['quick', 'plain', 'steady'].map((h, i) => [RIDE_ROAD[0] - Math.sin(RIDE_ROAD[2]) * 6 + Math.cos(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[1] - Math.cos(RIDE_ROAD[2]) * 6 - Math.sin(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[2], h]);
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
@@ -168,7 +174,7 @@ function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
-/* the six schools' powers, prototypes (Session 3583): had only from these links. Every weapon in the pack, the three ways of
+/* the six schools' powers, prototypes (Session 3595): had only from these links. Every weapon in the pack, the three ways of
    moving that were already built, a pool of a hundred, and one school lit on the blade in hand (game/schools.js) */
 function schooled(school, weapon = 'iron_sword', foes = true) {
   blooded(); for (const id of ['iron_greatsword', 'hunting_bow', 'old_staff', 'old_wand', 'iron_dagger']) give(id, 1, true); give('arrow', 60, true);
@@ -207,7 +213,7 @@ export const JUMPS = {
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
   'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
-  /* the six schools' powers, each on the practice field with its own school lit (Session 3583; game/schoolfield.js) */
+  /* the six schools' powers, each on the practice field with its own school lit (Session 3595; game/schoolfield.js) */
   schools: schoolOn('All six schools of magic', 'tine', 'A first, rough version of every power we have talked about, on a field by the bay: outlaws thirty metres ahead, one with a shield and one with a bow, wolves to your left, a bear to your right. Fire is lit on your sword.'),
   'school-fire': schoolOn('Fire: lashes, flight and the crash', 'tine', 'Fire is lit on your sword: every swing throws a lash of flame out to six metres. Jump and hold V to fly where you look. Hold F to choose a spot and let go to come down on it as a ball of fire.'),
   'school-water': schoolOn('Water: chill, ice and the wave', 'uisce', 'Water is lit on your sword: blows chill an enemy until it freezes, and a heavy blow shatters it. V puts ice under your feet: skate, and run out across the bay ahead. F sends a wave that carries enemies off.'),
@@ -388,6 +394,17 @@ export const JUMPS = {
   ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. Hold W and it goes up through walk, trot and canter by itself; let go and it keeps its pace. S comes down a pace; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
     say: 'Press E at the horse to get up. Hold W to go faster, S for a slower pace, Shift to gallop.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  /* a horse of your own (Session 3578; game/ride.js, world/wickstable.js): in the stable with the price of one; your own
+     beside you on the Deepwood's road, the way to the vale a short ride off; and one in the vale left down the road */
+  'horse-buy': { name: 'Buy a horse', what: 'Before the stable in Hearthwick, the forest town, a clear morning, with the price of one horse and no more. Three stalls have a horse for sale: a grey ahead, a bay to its right, a black at the far left. Walk to a stall door and press E: the page sets the three side by side. Buy one and it is led out into the yard, saddled. It is yours for good on this save.', hour: 9.2, zone: 'deepwood',
+    say: 'Walk to the grey horse ahead and press interact.',
+    at: facing(362.6, 374.3, 368, 374.3), setup() { blooded(); S.c.gold = 0; earn(PRICE, true); } },
+  'horse-own': { name: 'Your own horse, and the way to the vale', what: 'The Deepwood’s road close to the pass, a clear morning, with your own horse beside you, a Quick grey. Press E to get up and ride east: about seventy metres on, the road goes through the pass into the vale and the horse goes with you. Get down anywhere, walk off, and hold E with nothing in reach to whistle. The map (M) shows where it stands.', hour: 9, zone: 'deepwood',
+    say: 'Get up on your horse and ride on down the road, into the vale.',
+    at: OWN_ROAD, setup() { blooded(); ownHorse('quick'); standHorse(besideMe('deepwood', OWN_ROAD)); } },
+  'horse-whistle': { name: 'Whistle for your horse', what: 'The road south of Ashenmoor, a clear morning, facing the village. You own the Plain bay and left it down the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it into the village, where it will only trot, or a long way off and whistle again from there.', hour: 9,
+    say: 'Hold interact to whistle for your horse.',
+    at: LEFT_AT[0], setup() { blooded(); ownHorse('plain'); standHorse(LEFT_AT[1]); } },
   'ride-pick': { name: 'Riding: three horses', what: 'The same road, with three saddled horses side by side in front of you that differ plainly. The Quick grey is fast off the mark, turns tightly and has the highest top speed, but tires soon and jumps low. The Steady black is slow to start and wide in the turn, but gallops three times as long and jumps highest. The Plain bay is the middle. Walk up to one and its name is in the prompt; ride each along the road and over the rail and the log on the left verge.', hour: 8.4, zone: 'deepwood',
     say: 'Three horses: walk up to one and press E. Try each.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'pick'); } },
@@ -591,10 +608,13 @@ export const JUMPS = {
   'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, by the chest. Look out under the crown over the wood; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
     at: facing(...oakAt(OAK.steps[OAK.steps.length - 1].a, OAK.stand.r), ...oakAt(OAK.chest.a, OAK.chest.r)), setup() { seasoned(); } },
   /* the chapel in the wood (Session 3581; world/chapel.js): at the churchyard's gate, the tower ahead; and on the belfry's floor by the chest */
-  chapel: { name: 'The chapel in the wood', what: 'A new place in the wood south of the bay: an old church given back to the trees, its roof gone, inside a ring of churchyard wall with leaning gravestones, a ringed cross and two yews. Its north wall has fallen in at the east end into a heap of rubble. Walk up the heap onto the wall, along its top (jump the stretch that has fallen), up the slope of the west gable to its peak, and step into the bell tower’s upper door. The chest is on the belfry’s floor, eight metres up. Glide off from its broken side.', hour: 10,
+  chapel: { name: 'The chapel in the wood', what: 'A new place in the wood south of the bay: an old church given back to the trees, its roof gone, inside a ring of churchyard wall with leaning gravestones, a ringed cross and two yews. Its north wall has fallen in at the east end into a heap of rubble. Walk up the heap onto the wall, along its top (jump the stretch that has fallen), up the slope of the west gable to its peak, and step into the bell tower’s upper door. The chest is on the belfry’s floor, eight metres up. Glide off from its broken side. Three outlaws are robbing its graves: two dig south of the church, and one with a bow stands on the wall’s top, on the way up, and watches this gate. The yard’s wall has tumbled in the east: come in there and he does not see you.', hour: 10,
     at: facing(...chapelAt(CHAPEL.from.x, CHAPEL.from.z), ...chapelAt(CHAPEL.tx + 3, 0)), setup() { seasoned(); } },
-  'chapel-top': { name: 'The chapel in the wood, its belfry', what: 'On the open floor of the chapel’s bell tower, eight metres up, by the chest and the bell that fell. Two of its walls have broken away: look out over the churchyard and the wood, then glide off through the gap in the west side.', hour: 10,
-    at: facing(...chapelAt(CHAPEL.tx + 0.9, -0.2), ...chapelAt(CHAPEL.chest.x, CHAPEL.chest.z)), setup() { seasoned(); } },
+  'chapel-top': { name: 'The chapel in the wood, its belfry', what: 'On the open floor of the chapel’s bell tower, eight metres up, by the chest and the bell that fell. Two of its walls have broken away: look out over the churchyard and the wood, then glide off through the gap in the west side. The outlaws who rob its graves are dead already.', hour: 10,
+    at: facing(...chapelAt(CHAPEL.tx + 0.9, -0.2), ...chapelAt(CHAPEL.chest.x, CHAPEL.chest.z)), setup() { seasoned(); for (let i = 0; i < 3; i++) S.w.dead['chapel:' + i] = true; } },
+  /* and by night (Session 3590; world/chapelkeep.js): in the churchyard at the south door, behind all seven */
+  'chapel-night': { name: 'The chapel in the wood, by night', what: 'The same old church, late in the evening. You are crouched at the back of it. Ahead, six of the dead kneel in rows with their backs to you, and a Wraith hangs before the altar. Stand up, run or strike one and miss, and they all get up, a second or so apart. The Wraith holds them up: put it down, and those who are left fall with it. Stay crouched and go up behind it, or shoot it with the bow in your pack, or go out by the door on your right, round to the rubble heap on the north side, and creep along the wall’s top over their heads.', hour: 22,
+    at: facing(...chapelAt(-4.9, 0.6), ...chapelAt(4, 0.2)), open() { G.player.sneak = true; }, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -737,10 +757,19 @@ export const JUMPS = {
     at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
+  /* the farms' animals (Session 3586; render/livestock.js) */
+  sheep: { name: 'The village flock', what: 'A clear morning at the gate of the walled pasture south-west of Ashenmoor: ten ewes, a ram and four lambs, grazing. Walk in among them and they step aside; run at them and they are off in a bunch; swing a blade and they scatter. Stay till dark and they lie down.', hour: 9, say: 'Walk in among the sheep. Then run at them.',
+    at: facing(-152, 241, -150, 262), setup() { arrived(); } },
+  farmyard: { name: 'Tom’s hens and cattle', what: 'The road through Tom’s farm on a clear morning, facing the yard, where six hens and a cock scratch about. His three cows and a calf are on the grass behind the house: turn round and go past the end of it.', hour: 9, say: 'The hens are ahead. The cattle are behind the house, at your back.',
+    at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
     at: inside('inn', -0.9, -1.5, 3.0, 2.0), setup() { arrived(); } },
+  'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
+    at: [-33, 158, 1.5], setup() { arrived(); } },
+  'village-night': { name: 'Ashenmoor asleep', what: 'Before Mira’s shop at one in the morning: boards along her counter, her lamp out, and nobody up but Sera, the guard, on her round. Mira’s door says she is asleep; the forge’s door says it of Bram, and in there you can see him in his bed.', hour: 1,
+    at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,

@@ -207,12 +207,14 @@ const fresh = (make = {}) => {
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
+      /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
+      horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
       poison: 0,
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [] },
+    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */ },
   };
 };
 export const S = fresh();
@@ -221,6 +223,10 @@ export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
 export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
+/* a horse bought: paid for and yours for good, one to a character (Session 3578). False with too little gold, or with one already */
+export function ownHorse(key, cost = 0) { if (S.c.horse || !key || !pay(cost)) return false; S.c.horse = key; G.emit('horse', key); return true; }
+/* and where it stands, which is the world's: a place in a region's outdoors, at the height of its feet */
+export function standHorse(at) { const f = (v) => Math.round(v * 100) / 100; S.w.horse = { zone: at.zone, x: f(at.x), y: f(at.y), z: f(at.z), yaw: f(at.yaw || 0) }; }
 /* a rest point found: yours from then on (Session 3459). True the first time */
 export function foundRest(id) { const f = S.c.found || (S.c.found = {}); if (f[id]) return false; f[id] = true; G.emit('found', id); return true; }
 /* What a rest leaves you, for a while: skills grow faster by `gain`, for `hours`. A bed is the proper rest; a seat by a

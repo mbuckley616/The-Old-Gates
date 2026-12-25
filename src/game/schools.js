@@ -1,5 +1,5 @@
 /* global THREE */
-// The six schools' powers, a first version to be played (Session 3583). Michael, 25 Dec 2026, of the set laid out with them in
+// The six schools' powers, a first version to be played (Session 3595). Michael, 25 Dec 2026, of the set laid out with them in
 // chat: "I also would really want to see playtests of all of the magical spells/abilities we defined above. I want to
 // test these and see if they're really what I'd want." So every one of them is here, rough, behind test links
 // (`?jump=schools` and its fellows, game/jumps.js), and nothing of it is in the ordinary game: `S.c.schools` is set by

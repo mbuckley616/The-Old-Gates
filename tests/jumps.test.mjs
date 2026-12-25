@@ -1287,7 +1287,7 @@ try {
     T.hunters = hunters; WILD.still = reach; sec(9); out.after = [G.still, D.glow.visible].join();
     /* the heron's own jump-in (Session 3513): level on the bank, the heron stood 10 to 14 m off, and still stood five seconds on */
     G.jump('wood-life-heron'); sec(1); { const W2 = G.life.now.wilds, h0 = W2.herons[0], d0 = far(h0); sec(5); out.bank = [!p.steep, d0 >= 10 && d0 <= 14, h0.mode].join(); }
-    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!G.life.now.wilds, G.life.of.deepwood.hareMesh.visible].join();
+    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!(G.life.now.wilds && (G.life.now.wilds.herds.length || G.life.now.wilds.herons.length || G.life.now.wilds.pigeons.length || G.life.now.wilds.owl)) /* none of the wood's: its farms' sheep are its own (Session 3586) */, G.life.of.deepwood.hareMesh.visible].join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
@@ -1677,6 +1677,15 @@ try {
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
+
+  /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
+     chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */
+  const cramped = await page.evaluate(async () => {
+    const { showZone } = await import('/src/game/play.js'), { ROWS } = await import('/src/world/ironhaven-rooms.js'), was = G.noDraw, low = {}; let n = 0; G.noDraw = true;
+    for (const z of ['deepwood', 'ironhaven', ...ROWS.map((r) => r.id), 'vale']) { showZone(z); await new Promise((r) => setTimeout(r, 0)); const l = G.chestRoom(); n = Math.max(n, l.length); for (const q of l) if (q.room < 1.5) low[q.id] = q.room; }
+    G.noDraw = was; return { n, low };
+  });
+  t.check('every chest has a metre and a half of clear floor before it', cramped.n > 40 && Object.keys(cramped.low).length === 0, JSON.stringify(cramped));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));

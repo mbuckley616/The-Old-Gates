@@ -22,6 +22,8 @@ import { WolfAnim } from '../actors/foes.js';
 import { buildDeer, deerPose } from '../actors/deer.js';
 import { Fowl, heronGeo, owlGeo, pigeonGeo, squirrelGeo, boughGeo } from './fowl.js';
 import { trunkAt } from '../world/trunks.js';
+import { Livestock } from './livestock.js';   /* the farms' animals (Session 3586) */
+import { grazed } from '../world/livestock.js';
 
 const TAU = Math.PI * 2;
 /* every number a first guess. A herd watches from `watch` m and bolts at `bolt` (or after `wait` s of being watched
@@ -204,10 +206,11 @@ void main(){
 }`;
 
 export class Wilds {
-  static wanted(T) { return !!(T.deer || T.herons || T.pigeons || T.squirrels || T.dragonflies || T.glow || T.owl || T.calls); }
+  static wanted(T) { return !!(T.deer || T.herons || T.pigeons || T.squirrels || T.dragonflies || T.glow || T.owl || T.calls || T.stock); }
   constructor(scene, T, region) {
     this.T = T; this.region = region; this.Z = Zones[region]; this.still = 0; this.place = null; this.deep = 0; this.tick = 0; this.near = 1e9;
     const R = rng('wildlife:' + region), Z = this.Z;
+    this.stock = T.stock ? new Livestock(scene, T.stock, region) : null;   /* sheep, cattle and hens, on the farms' own ground (render/livestock.js; Session 3586) */
     this.herds = (T.deer || []).map((h) => new Herd(scene, h, region));
 
     // -- herons: each stood in the nearest shallows to where the table says
@@ -298,11 +301,12 @@ export class Wilds {
     }
     this.callT = {};
     /* where the grass is kept short, as it is round a hare's home, so that what is small on the ground is seen in it */
-    this.lawns = [...this.squirrels.map((q) => ({ x: q.tx, z: q.tz, r: 4.5 })), ...(this.flights || []).map((g) => ({ x: g.x, z: g.z, r: 7 }))];
+    this.lawns = [...this.squirrels.map((q) => ({ x: q.tx, z: q.tz, r: 4.5 })), ...grazed(T.stock || []), ...(this.flights || []).map((g) => ({ x: g.x, z: g.z, r: 7 }))];
   }
 
   hideAll() {
     for (const h of this.herds) h.show(false);
+    if (this.stock) this.stock.hide();
     for (const k of ['heronMesh', 'pigeonMesh', 'owlMesh', 'squirrelMesh']) if (this[k]) this[k].mesh.visible = false;
     for (const k of ['flies', 'glow', 'boughs']) if (this[k]) this[k].visible = false;
   }
@@ -325,6 +329,7 @@ export class Wilds {
     const quiet = this.near < WILD.still ? 1 : 0; this.still = clamp(this.still + (quiet ? dt / 1.5 : -dt / 7), 0, 1); G.still = this.still;
 
     for (const h of this.herds) h.update(dt, eye, p);
+    if (this.stock) this.stock.update(dt, camera, p, night);
     if (this.boughs) this.boughs.visible = true;
     if (this.heronMesh) this.updateHerons(dt, eye, p, fx);
     if (this.pigeonMesh) this.updatePigeons(dt, eye, p);

@@ -1,4 +1,4 @@
-// The practice field for the schools' powers, and the panel that says what is on which key (Session 3583): there on the
+// The practice field for the schools' powers, and the panel that says what is on which key (Session 3595): there on the
 // powers' own test links and nowhere else. Its foes come back when they are called, magicka can be made endless, and the
 // weapon in the hand is changed with a key, so that every power can be tried with every weapon in a minute. Every word
 // here is a plain draft for a test and is not for the game.

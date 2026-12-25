@@ -15,6 +15,7 @@ import { HELD } from './moves.js';
 import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
+import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who is abed, at their door (Session 3588) */
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
@@ -129,11 +130,14 @@ function openChest(c) {
   Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
-function scan() {
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy || G.opening) return null;
+function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
+  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
-  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
-  if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
+  if (!fight) for (const f of G.folk) if (f.zone === G.zone) {
+    const abed = asleep(f); if (abed) { for (const s of abed) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
+    test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  }
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
@@ -147,6 +151,7 @@ function scan() {
 function use(it) {
   const p = G.player;
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
+  else if (it.type === 'asleep') knock(it.npc);
   else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'lair') { it.l.open();
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give(it.h.kind); G.emit('picked', it.h.kind); /* (Alchemy's practice: game/brew.js) */ }
@@ -279,7 +284,7 @@ export function travel(w) {
   if (busy) return; busy = true; G.control = false;
   fadeTo(1, 0.7, () => {
     const p = G.player, [x, z] = landing(w, p.pos.x, p.pos.z), yaw = p.yaw;
-    showZone(w.to); place(p, x, z, yaw); spawnFoes();
+    showZone(w.to); place(p, x, z, yaw); if (G.ride) G.ride.crossed(w.to); /* mounted, and still mounted (Session 3578) */ spawnFoes();
     G.hud.lastPlace = ''; Save.write();
     after(1.2, () => G.emit('banner', REGIONS[w.to].name, ''));
     fadeTo(0, 1.2, () => { G.control = true; busy = false; });
@@ -557,14 +562,14 @@ export const Play = {
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
-    if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const w = wayAt(p.pos.x, p.pos.z); if (w) travel(w); }
+    if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
     edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : null;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : (G.ride && G.ride.prompt()) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    const it = Rest.on ? null : (G.ride && G.ride.prompt(scan)) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
@@ -618,7 +623,7 @@ export const Play = {
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
+      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), ...(behind && behind.row.heard ? behind.row.heard(p) : null) /* a room's own bed (the Furnace House's; Session 3584) */, lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
     }
   },
   HALL,

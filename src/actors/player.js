@@ -561,7 +561,7 @@ export class Player extends Actor {
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
-    if (this.icy && this.grounded && this.mode === 'move') { s.vx *= 0.1; s.vz *= 0.1; }   /* on the schools' ice the legs are still (Session 3583) */
+    if (this.icy && this.grounded && this.mode === 'move') { s.vx *= 0.1; s.vz *= 0.1; }   /* on the schools' ice the legs are still (Session 3595) */
     this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */

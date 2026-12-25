@@ -1,8 +1,9 @@
 /* global THREE */
 // Riding (Session 3517; backlog 4.5, "A horse"). How a player comes by a horse is the story's; this is what it is to
-// sit one, tried on a test link as the great jump and the wind's run were first tried. It is reached only from the
-// jump-ins `ride` and `ride-wood` (the world's flag `ride`, set by them and by nothing else): no horse of the paddock,
-// the stable or the inn's rail can be mounted, and nothing about a horse is saved.
+// sit one. Since Session 3578 it is the horse you own (`S.c.horse`, bought at Hearthwick's stable: world/wickstable.js),
+// in any region's outdoors: saved where it stands (`S.w.horse`), carried with you over a way between two regions, and
+// called by a whistle. The test links `ride`, `ride-pick` and `ride-wood` (the world's flag `ride`, set by them and by
+// nothing else) stand their own horses as they did, and nothing about those is saved.
 //   up and down   interact at the horse: you walk to its side, and one movement takes you up (hands to the saddle, a
 //                 foot to the stirrup, the other leg over, down into the seat); interact again is the same movement
 //                 back, on its near side, or the other, or over its tail, wherever the ground is clear. Moving, the
@@ -21,8 +22,13 @@
 //   fighting      none from the saddle. The weapon is put away while you sit. A blow that lands on you at a gallop
 //                 throws you (actors/taken.js) and the horse runs on twenty metres and stands; at any slower pace you
 //                 keep your seat. An enemy does nothing to the horse: it is in no list a blade, an arrow or a pack reads.
-//   the whistle   the `spell` action, on foot and with no spell made ready (with one, the action is the spell's, and
-//                 there is no whistle): the horse comes at a canter from where it was left, and whinnies.
+//   the whistle   `interact`, held half a second on foot with nothing in reach (`CALLED`): a tap of it, and a press with
+//                 something to use, are what they were. Your own horse comes from where it stands by a way it can go
+//                 (game/horses.js, `wayTo`), or, too far off, cut off or in another region, from out of sight behind
+//                 you. Indoors and under rock nothing answers. On the test links the `spell` action whistles too, with
+//                 no spell made ready.
+//   your own      is held to a trot in a town, waits for people, goes under no roof with walls and into no cave, and is
+//                 not ridden off a drop (`Mount.mind`).
 // The horse is `actors/horse.js`'s body and animator with a mind of its own here (`Mount`), an `Actor` for the land's
 // rules and in no list of the game's. Co-op: there is one horse and one rider, and each is asked for through `Ride`.
 // Every timing is on the game's clock and none is under 150 ms. Every number is a first guess.
@@ -34,9 +40,11 @@ import { Input } from '../core/input.js';
 import { Actor } from '../actors/actor.js';
 import { buildHorse, HorseAnim } from '../actors/horse.js';
 import { take, fling } from '../actors/taken.js';
-import { Zones } from '../world/collide.js';
+import { Zones, isOpen } from '../world/collide.js';
 import { waterAt, forestAt, maskAt } from '../world/land.js';
-import { flag, S } from './state.js';
+import { regionOf } from '../world/regions.js';
+import { flag, S, standHorse } from './state.js';
+import { HORSES, SALE, YARD, inTown, indoors, wayTo, clearRun, onScreen, unseen, footing } from './horses.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../core/util.js';
 
 /* the paces, metres a second; `road`: what a road adds to a canter and a gallop; `wind`: seconds of gallop in a full
@@ -52,16 +60,8 @@ export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1
    seconds getting up and down, and `step`: the pace of the walk to its side first; `hold`: with forward held, the
    share of a pace's speed it must reach before it is asked for the next, and `dwell`: the least time in a pace first,
    in seconds for a horse of acceleration 1.4, shorter for a quicker one) */
-/* A horse's five numbers (Session 3533). `speed`: its gallop, metres a second (its canter is a share of it);
-   `accel`: how fast it comes up to a pace asked for (a rate: 1.4 is two thirds of the way in a second); `stamina`:
-   seconds of gallop in a full wind; `agility`: how tightly it turns and how short it stops, as a factor on both (1 is
-   the plain horse); `jump`: metres it rises. `name` is a draft, descriptive and nobody's. The plain bay is the middle
-   and the test horse of `ride` and `ride-wood`. How a horse is come by, kept and grown is the story's and backlog 4.5's. */
-export const HORSES = {
-  plain: { name: 'Plain bay', coat: 'bay', speed: 13.5, accel: 1.4, stamina: 18, agility: 1, jump: 1.5 },
-  quick: { name: 'Quick grey', coat: 'grey', speed: 15.8, accel: 2.2, stamina: 10, agility: 1.4, jump: 1.25 },
-  steady: { name: 'Steady black', coat: 'black', speed: 11.6, accel: 0.95, stamina: 32, agility: 0.72, jump: 1.8 },
-};
+/* (the horses' five numbers are in game/horses.js since Session 3578, and are read from there or from here) */
+export { HORSES };
 const NAMES = ['stand', 'walk', 'trot', 'canter', 'gallop'], GRAV = 24 /* actors/actor.js */;
 /* where the test horses stand on each link, by the flag's value: rows of [x, z, yaw, horse], set by the jump-ins (game/jumps.js) */
 export const RIDE_AT = {};
@@ -88,17 +88,22 @@ function tk(T, u) {
   const m0 = i - 4 >= 0 ? (v1 - T[i - 3]) / (u1 - T[i - 4]) * h : 0, m1 = i + 2 < n ? (T[i + 3] - v0) / (T[i + 2] - u0) * h : 0, a2 = a * a, a3 = a2 * a;
   return (2 * a3 - 3 * a2 + 1) * v0 + (a3 - 2 * a2 + a) * m0 + (-2 * a3 + 3 * a2) * v1 + (a3 - a2) * m1;
 }
+/* the whistle: seconds `interact` is held; and one that cannot come from where it stands goes off for `off` seconds,
+   and as long again while it is still running and in view, before it is brought round behind you; `tries`: how often it looks for another way before it is brought too;
+   `long`: seconds after which it stops wherever it is */
+const CALLED = { hold: 0.5, off: 3.5, tries: 3, long: 40 };
 const HOOF = { step_grass: 'hoof_grass', step_dirt: 'hoof_dirt', step_stone: 'hoof_stone', step_wood: 'hoof_wood' }, LOUD = { walk: 0.4, trot: 0.55, canter: 0.7, gallop: 0.85 };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 
 // ---- the horse
 export class Mount extends Actor {
   constructor(o) {
-    super({ id: o.id, kind: 'horse', team: 'mount', zone: o.zone, x: o.x, z: o.z, yaw: o.yaw || 0, radius: 0.55, height: 1.7 });
+    super({ id: o.id, kind: 'horse', team: 'mount', zone: o.zone, x: o.x, y: o.y, z: o.z, yaw: o.yaw || 0, radius: 0.55, height: 1.7 });
     /* its row: the five numbers, and the paces they make */
     this.h = HORSES[o.horse] || HORSES.plain; this.pace = [0, RIDE.walk, RIDE.trot, this.h.speed * RIDE.canter, this.h.speed]; this.fast = this.pace[3] * RIDE.road + 1; this.gearT = 0;
-    this.rig = buildHorse({ coat: this.h.coat, seed: o.id, tack: true }); this.anim = new HorseAnim(this.rig, rng('mount:' + o.id)); this.size = this.rig.size;
+    this.rig = buildHorse({ coat: this.h.coat, seed: o.seed || o.id, tack: true }); this.anim = new HorseAnim(this.rig, rng('mount:' + o.id)); this.size = this.rig.size;
     this.v = 0; this.turn = 0; this.gear = 0; this.wind = 1; this.blown = false; this.state = 'stand'; this.to = null; this.stuck = 0; this.mv = [0, 0]; this.was = 0; this.backT = 0; this.snortT = 0; this.refused = -9; this.cap = 4; this.road = false; this.rest = 0; this.restT = 6;
+    this.own = !!o.own; this.path = null; this.goal = null; this.wait = false; this.waitT = 0; this.in = false; this.good = { zone: o.zone, x: o.x, y: this.pos.y, z: o.z, yaw: o.yaw || 0 };
     this.s = { x: 0, y: 0, z: 0, yaw: 0, zone: o.zone, v: 0, turn: 0, graze: false, alert: false, shy: false, look: null, rest: 0, air: false, vy: 0 };
     this.anim.onStep = (i, gait) => this.hoof(gait);
     this.pose(0);
@@ -127,11 +132,36 @@ export class Mount extends Actor {
       const f = z.land ? forestAt(p.x, p.z) : 0; if (f > RIDE.wood[1]) cap = Math.min(cap, 1); else if (f > RIDE.wood[0]) cap = Math.min(cap, 2);
       this.road = maskAt(p.x, p.z, 0) > 0.3 || maskAt(p.x, p.z, 1) > 0.45;
     } else this.road = false;
+    if (this.own) { this.cap = cap; return this.mind(z, ax, az, here, there, land, d) || no; }
     this.cap = cap; return no;
+  }
+  /* what your own horse minds besides (Session 3578): a town's streets, people, a way in, and the edge of a drop */
+  mind(z, ax, az, here, there, land, d) {
+    const p = this.pos, fx = this.fx, fz = this.fz; let no = false; this.in = this.wait = this.folk = false;
+    if (inTown(this.zone, p.x, p.z)) this.cap = Math.min(this.cap, 2);
+    if (this.gear > 0 || this.v > 0.1) {
+      if (!indoors(this.zone, p.x, p.y, p.z) && (indoors(this.zone, ax, there, az) || indoors(this.zone, p.x + fx * 1.4, here, p.z + fz * 1.4))) { this.in = true; no = true; }
+      if (!land && this.wet < 0.2) { const n = here - z.groundAt(p.x + fx * 1.3, p.z + fz * 1.3, p.y + 0.5), f = here - there; if (n > 1 || (f > 1 && f / d > 0.7)) no = true; }
+      /* someone in its way: it walks up to them and waits, for a while (nobody is stood behind for ever) */
+      for (const o of G.actors) {
+        const L = o.people || null; if (L) { if (o.zone === this.zone || o.zone === Zones[this.zone]) for (const q of L) if (!q.hide && this.meets(q.pos)) break; continue; }
+        if (o === G.player || o.dead || !o.pos || o.zone !== this.zone || G.foes.includes(o) || o === G.ally) continue; this.meets(o.pos);
+      }
+    }
+    return no;
+  }
+  /* the pace of one that is called: with nobody on its back it goes a pace faster than it would carry you, but in a town
+     and up to people it keeps to theirs */
+  freed() { const town = inTown(this.zone, this.pos.x, this.pos.z); return this.folk ? 1 : Math.min(town ? 2 : 3, Math.max(1, this.cap) + 1); }
+  meets(q) {
+    const dx = q.x - this.pos.x, dz = q.z - this.pos.z; if (dx * dx + dz * dz > 49 || Math.abs((q.y ?? this.pos.y) - this.pos.y) > 1.8) return false;
+    const f = dx * this.fx + dz * this.fz, s = Math.abs(dx * this.fz - dz * this.fx); if (f < 0.3 || s > 0.85 || f > 2.6 + this.v * 0.6) return false;
+    this.cap = Math.min(this.cap, 1); this.folk = true; if (f < 2.1 && this.waitT < 5) this.wait = true; return this.wait;
   }
   /* over the ground at `v` along the way it faces; true if something stopped it */
   go(dt) {
     const ox = this.pos.x, oz = this.pos.z; this.vel.x = this.fx * this.v; this.vel.z = this.fz * this.v; this.physics(dt);
+    if (this.own && this.grounded && !this.steep && this.wet < RIDE.belly) { const g = this.good; g.zone = this.zone; g.x = this.pos.x; g.y = this.pos.y; g.z = this.pos.z; g.yaw = this.yaw; }
     const want = Math.abs(this.v) * dt, got = Math.hypot(this.pos.x - ox, this.pos.z - oz);
     return want > 0.02 && got < want * 0.3;
   }
@@ -149,15 +179,16 @@ export class Mount extends Actor {
     this.backT = f < -0.5 ? this.backT + dt : 0; if (this.backT > 0.4) this.gear = 0;
     this.was = f;
     const no = this.grounded && this.ahead();
-    if (no && this.v > 0.05) { this.gear = 0; if (this.v > 1 && G.t - (this.refused || -9) > 1.5) { this.snort(); this.refused = G.t; G.emit('refused', this); } }
+    if (no && this.v > 0.05) { this.gear = 0; if (this.v > 1 && G.t - (this.refused || -9) > 1.5) { this.snort(); this.refused = G.t; if (this.in) G.emit('note', 'Your horse won’t go in. Get down first.'); G.emit('refused', this); } }
+    this.waitT = this.wait ? this.waitT + dt : Math.max(0, this.waitT - dt); if (this.wait) this.gear = Math.min(this.gear, 1);
     /* the gallop: asked for with sprint, kept while there is wind */
     const ask = ctl && I.down('sprint') && this.gear >= 1 && !this.blown && this.cap >= 4 && !no;
     let want = PACE[Math.min(this.gear, this.cap)]; if (ask) want = PACE[4];
     if (this.road && want >= PACE[3]) want *= RIDE.road;
-    if (no) want = Math.min(want, 0);
+    if (no || this.wait) want = Math.min(want, 0);
     if (this.gear === 0 && this.backT > 0.4 && this.v < 0.3) want = -1.1;
     /* up to a pace by its acceleration (the last of a gallop comes slower), down from one by its agility */
-    if (this.grounded) this.v = damp(this.v, want, want > this.v ? (this.v > PACE[3] * 0.92 ? 0.57 : 1) * h.accel : (this.backT > 0 || no ? 3.6 : 1.7) * h.agility, dt);
+    if (this.grounded) this.v = damp(this.v, want, want > this.v ? (this.v > PACE[3] * 0.92 ? 0.57 : 1) * h.accel : (this.backT > 0 || no || this.wait ? 3.6 : 1.7) * h.agility, dt);
     if (Math.abs(this.v) < 0.03 && want === 0) this.v = 0;
     /* its wind */
     const fast = this.v > this.fast;
@@ -170,7 +201,7 @@ export class Mount extends Actor {
     /* the jump */
     if (ctl && this.grounded && this.wet < 0.35 && !no && I.buffered('jump', 0.15)) { this.vel.y = Math.sqrt(2 * GRAV * h.jump); this.grounded = false; this.airT = 0; if (this.v < 3) this.v = 3; say('jump', this.pos, 0.8); G.emit('horseJumped', this); }
     /* what it cannot pass stops it: it stands at it, and blows if it came on fast */
-    if (this.go(dt) && this.v > 1.2) { if (this.v > 4) this.snort(); this.v = Math.min(this.v, 0.5); this.gear = 0; if (G.t - (this.refused || -9) > 1.5) { this.refused = G.t; G.emit('refused', this); } }
+    if (this.go(dt) && this.v > 1.2 && G.control) { if (this.v > 4) this.snort(); this.v = Math.min(this.v, 0.5); this.gear = 0; if (G.t - (this.refused || -9) > 1.5) { this.refused = G.t; G.emit('refused', this); } }
     this.rest = 0; this.pose(dt);
   }
   /* by itself: it stands where it was left; called, it comes; after a fall, it runs on and stands */
@@ -179,21 +210,37 @@ export class Mount extends Actor {
     const d = p ? this.dist(p) : 1e9, up = p && !p.dead && Math.abs(p.pos.y - this.pos.y) < 4;
     this.wind = Math.min(1, this.wind + RIDE.back[0] * dt); if (this.wind >= RIDE.blown) this.blown = false;
     let want = 0, yawTo = this.yaw;
-    if (this.state === 'come' && up) { if (d < RIDE.come) { this.state = 'stand'; this.to = null; } else this.to = [p.pos.x, p.pos.z, d > 14 ? PACE[3] : d > 6 ? RIDE.trot : RIDE.walk]; }
+    if (this.own && (this.state === 'come' || this.state === 'off')) this.coming(dt, p, d);
+    else if (this.state === 'come' && up) { if (d < RIDE.come) { this.state = 'stand'; this.to = null; } else this.to = [p.pos.x, p.pos.z, d > 14 ? PACE[3] : d > 6 ? RIDE.trot : RIDE.walk]; }
     else if (this.state === 'come') { this.state = 'stand'; this.to = null; }
     if (this.to) {
       const dx = this.to[0] - this.pos.x, dz = this.to[1] - this.pos.z, l = Math.hypot(dx, dz);
-      if (l < 0.8 + this.v * 0.3) { this.to = null; this.state = 'stand'; }
-      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[Math.max(1, this.cap)]) * sat(1.25 - off * 0.9); }
+      if (!this.path && l < 0.8 + this.v * 0.3) { this.to = null; if (this.state !== 'off') this.state = 'stand'; }
+      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[this.path || this.state === 'off' ? this.freed() : Math.max(1, this.cap)]) * sat(1.25 - off * 0.9); }
     }
-    const y0 = this.yaw; this.yaw = dampAngle(this.yaw, yawTo, this.v > 5 ? 1.8 : 2.6, dt); this.turn = dt > 0 ? angDelta(y0, this.yaw) / dt : 0;
+    const y0 = this.yaw; this.yaw = dampAngle(this.yaw, yawTo, this.path ? 3.4 : this.v > 5 ? 1.8 : 2.6, dt); this.turn = dt > 0 ? angDelta(y0, this.yaw) / dt : 0;
     if (this.grounded) this.v = damp(this.v, want, want > this.v ? 1.8 : 2.6, dt); if (this.v < 0.03 && !want) this.v = 0;
-    if (this.go(dt) && this.to) { this.stuck += dt; if (this.stuck > 1.5) { this.to = null; this.state = 'stand'; this.stuck = 0; } } else this.stuck = Math.max(0, this.stuck - dt);
+    if (this.go(dt) && this.to) { this.stuck += dt; if (this.path) { if (this.stuck > 0.6) { this.stuck = 0; Ride.reroute(this); } } else if (this.stuck > 1.5 && this.state !== 'off') { this.to = null; this.state = 'stand'; this.stuck = 0; } } else this.stuck = Math.max(0, this.stuck - dt);
     /* someone walks into it: they are put off it, fore and aft, and it does not give way */
     if (up && d < 2.2 && p.mode !== 'roll' && p.mode !== 'ride') for (const o of [-0.62, 0, 0.62]) { const cx = this.pos.x - Math.sin(this.yaw) * o * this.size, cz = this.pos.z - Math.cos(this.yaw) * o * this.size, ax = p.pos.x - cx, az = p.pos.z - cz, l = Math.hypot(ax, az), min = 0.42 * this.size + (p.radius || 0.35); if (l < min && l > 1e-4) { p.pos.x += ax / l * (min - l); p.pos.z += az / l * (min - l); } }
     this.restT -= dt; if (this.restT <= 0) { this.restT = 9 + Math.random() * 14; this.rest = this.v > 0 ? 0 : Math.random() < 0.6 ? (Math.random() < 0.5 ? 1 : -1) : 0; } if (this.v > 0) this.rest = 0;
     this.pose(dt, up && d < 12 && !this.to ? p.pos : null, this.state === 'come');
   }
+  /* your own horse on its way to you (Session 3578): along its path, which is read again if you have gone on, and a
+     walk at the last; or going off a little, to be brought round behind you once it is out of view */
+  coming(dt, p, d) {
+    this.comeT += dt;
+    if (this.state === 'off') { if (!onScreen(this.pos.x, this.pos.y, this.pos.z) || d > 110 || this.comeT > (this.to && this.stuck < 0.3 ? CALLED.off * 2 : CALLED.off)) Ride.bring(this); return; }
+    if (!p || p.dead || this.comeT > CALLED.long) { this.halt(); return; }
+    if ((d < RIDE.come && Math.abs(p.pos.y - this.pos.y) < 1.6) || !this.path) { this.halt(); return; }
+    if (G.t > this.readT && Math.hypot(p.pos.x - this.goal.x, p.pos.z - this.goal.z) > 5) { this.readT = G.t + 1.5; Ride.reroute(this, true); if (this.state !== 'come' || !this.path) return; }
+    const P = this.path; let l = Math.hypot(P[0].x - this.pos.x, P[0].z - this.pos.z);
+    while (P.length > 1 && l < 0.9 + this.v * 0.2) { P.shift(); l = Math.hypot(P[0].x - this.pos.x, P[0].z - this.pos.z); }
+    if (P.length < 2 && l < 0.7 + this.v * 0.25) { this.halt(); return; }
+    let left = l; for (let i = 1; i < P.length; i++) left += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+    this.to = [P[0].x, P[0].z, left > 13 ? this.pace[3] : left > 5 ? RIDE.trot : RIDE.walk];
+  }
+  halt() { this.state = 'stand'; this.to = null; this.path = null; this.stuck = 0; if (this.own) G.emit('save'); }
   /* held still while someone gets up or down */
   held(dt) { this.v = damp(this.v, 0, 6, dt); this.turn = 0; this.vel.x = 0; this.vel.z = 0; this.physics(dt); this.rest = 0; this.pose(dt); }
 }
@@ -201,28 +248,105 @@ export class Mount extends Actor {
 // ---- the rider and the rules
 const lerpAngle = (a, b, t) => a + angDelta(a, b) * t;
 export const Ride = {
-  all: [], mount: null, mine: null, have: null, phase: null, t: 0, k: 0, side: -1, from: null, b: null, toT: 0, yaw0: 0, hip: 0, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
+  all: [], mount: null, mine: null, have: null, phase: null, t: 0, k: 0, side: -1, holdT: -1, from: null, b: null, toT: 0, yaw0: 0, hip: 0, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
   /* the horses to try, on a link: made where the link says, and taken away when the link is left. `mount` is the one
      you are on, or else the nearest; `mine` the one you were last on, which a whistle calls */
   sync() {
-    const want = G.started && G.zone === 'deepwood' && !G.opening ? flag('ride') || null : null;
+    const own = G.started && !G.opening && !flag('ride') && S.c.horse && HORSES[S.c.horse] ? 'own:' + S.c.horse : null;
+    const want = own || (G.started && G.zone === 'deepwood' && !G.opening ? flag('ride') || null : null);
     /* another game under it (a jump-in begun, a save loaded): the horses are put away and stand on their rows again, and whoever was on one is left where that game put them */
     if (want !== this.have || S.w !== this.w) {
       this.w = S.w;
       if (this.phase) this.free();
       for (const m of this.all) m.root.parent?.remove(m.root);
       this.all = []; this.mount = null; this.mine = null; this.have = want;
-      for (const [i, at] of ((want && RIDE_AT[want]) || []).entries()) { const m = new Mount({ id: 'ride:' + want + ':' + i, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], horse: at[3] || 'plain' }); G.scene.add(m.root); this.all.push(m); }
+      if (own) this.stand();
+      else for (const [i, at] of ((want && RIDE_AT[want]) || []).entries()) { const m = new Mount({ id: 'ride:' + want + ':' + i, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], horse: at[3] || 'plain' }); G.scene.add(m.root); this.all.push(m); }
     }
-    for (const m of this.all) m.root.visible = G.zone === m.zone;
+    if (this.mine && this.mine.own) this.settle(this.mine);
+    const c = G.camera.position; for (const m of this.all) m.root.visible = G.zone === m.zone && Math.hypot(m.pos.x - c.x, m.pos.z - c.z) < 420;
     if (!this.phase) { let best = null, bd = 1e9; for (const m of this.all) { const d = m.dist(G.player); if (d < bd) { bd = d; best = m; } } this.mount = best; }
   },
-  /* what interact would do now, for the prompt (game/play.js): `{ label, go }`, or null */
-  prompt() {
+  /* ---- your own horse (Session 3578) */
+  /* it stands where the world says it was left, or, where that says nothing that can be read, in the stable's yard */
+  stand() {
+    const w = S.w.horse, ok = w && isOpen(w.zone) && [w.x, w.y, w.z].every(Number.isFinite), at = ok ? w : YARD, key = S.c.horse, p = G.player;
+    const m = new Mount({ id: 'own', own: true, zone: at.zone, x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0, horse: key, seed: 'wick:horse:' + SALE[key] /* the look it had in its stall */ });
+    G.scene.add(m.root); this.all.push(m); this.mount = this.mine = m; m.set = false; this.settle(m);
+  },
+  /* its feet on the ground, once its region is the one loaded: a floor or the land under where it was left */
+  settle(m) {
+    const p = G.player; if (m.set || m.zone !== G.zone || G.region !== regionOf(m.zone)) return; m.set = true;
+    m.pos.y = Zones[m.zone].groundAt(m.pos.x, m.pos.z, m.pos.y + 0.6); m.vel.y = 0; m.good.y = m.pos.y;
+    /* a save made in the saddle: you stand beside it */
+    if (m.zone === G.zone && p.mode === 'move' && m.dist(p) < 0.9 && Math.abs(p.pos.y - m.pos.y) < 2) { const b = this.beside(-1) || this.beside(1) || this.beside(0); if (b) p.pos.set(b.x, b.y, b.z); }
+  },
+  /* it is written into the world as it stands, as the save is made (game/save.js) */
+  keep() { const m = this.mine; if (m && m.own && S.w === this.w) standHorse(m.good); },
+  /* bought: led out into the yard, saddled (world/wickstable.js, behind a short dark) */
+  ledOut() { standHorse(YARD); this.have = null; this.sync(); },
+  /* where the way out of a region is asked from while you ride: as far ahead as it goes while the screen darkens */
+  lead() { const m = this.mount, k = this.phase === 'on' ? Math.max(0, m.v) * 0.5 : 0; return { x: m.pos.x + m.fx * k, z: m.pos.z + m.fz * k }; },
+  /* over a way between two regions, mounted (game/play.js, `travel`, once you stand in the neighbour) */
+  crossed(zone) {
+    const m = this.mount, p = G.player; if (!this.phase || !m) return;
+    m.zone = zone; m.pos.copy(p.pos); m.vel.set(0, 0, 0); m.grounded = true; m.steep = false; m.wet = 0; m.v = Math.min(m.v, RIDE.trot); m.gear = Math.min(m.gear, 2); m.root.visible = true;
+    this.phase = 'on'; this.k = 1; p.mode = 'ride'; m.go(0); m.pose(0);
+  },
+  /* the map's mark (ui/panels.js): where it stands on that region's sheet, or nothing while you are on it */
+  onMap(region) { const m = this.mine; return m && m.own && m.zone === region && !this.phase ? { x: m.pos.x, z: m.pos.z, name: 'Your horse' } : null; },
+  /* the whistle: `interact` held with nothing in reach. A press that has something to use is that thing's */
+  holding(dt, ctl) {
+    const I = Input, p = G.player, free = ctl && !this.phase && p.mode === 'move' && !p.down && !G.prompt && !G.talking && !G.panelOpen;
+    if (I.pressed('interact')) this.holdT = free ? 0 : -1;
+    if (this.holdT < 0) return; if (!free || !I.down('interact')) { this.holdT = -1; return; }
+    this.holdT += dt; if (this.holdT >= CALLED.hold) { this.holdT = -1; this.whistle(); }
+  },
+  call(m) {
+    const p = G.player, deny = (t) => { G.emit('note', t); };
+    if (!isOpen(G.zone) || indoors(G.zone, p.pos.x, p.pos.y, p.pos.z)) { deny('Your horse can’t hear you in here.'); return; }
+    if (m.zone === G.zone && m.dist(p) < RIDE.come && Math.abs(m.pos.y - p.pos.y) < 1.6) { this.whinny = G.t + 0.7; return; }
+    const way = wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z), from = m.zone === G.zone ? way.near(m.pos.x, m.pos.z, m.pos.y) : null;
+    m.tries = 0; m.comeT = 0;
+    if (from) { this.follow(m, from); this.whinny = G.t + 0.7; return; }
+    if (!unseen(way)) { deny('Your horse can’t reach you here.'); return; }
+    this.whinny = G.t + 0.9;
+    if (m.zone === G.zone && m.dist(p) < 150 && onScreen(m.pos.x, m.pos.y, m.pos.z)) this.goOff(m); else this.bring(m, way);
+  },
+  /* in view, with no way from there: it goes off the clearest way there is, and is brought round when it is out of sight */
+  goOff(m) {
+    const p = G.player; let best = -1; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, X = m.pos.x + Math.sin(a) * 9, Z = m.pos.z + Math.cos(a) * 9; if (!clearRun(m.zone, m.pos.x, m.pos.y, m.pos.z, X, Z)) continue; const q = [m.pos.x + Math.sin(a) * 30, m.pos.z + Math.cos(a) * 30], s = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z); if (s > best) { best = s; m.to = [q[0], q[1], m.pace[3]]; } }
+      if (best < 0) m.to = null; m.state = 'off'; m.path = null; m.comeT = 0;
+  },
+  /* the cells of its way, from the one it stands in to you, drawn straight where nothing is between */
+  follow(m, cell) {
+    const C = [], P = []; for (let q = cell; q; q = q.to) C.push(q); let x = m.pos.x, y = m.pos.y, z = m.pos.z;
+    for (let i = 0; i < C.length;) { let j = Math.min(C.length - 1, i + 12); while (j > i && !clearRun(m.zone, x, y, z, C[j].x, C[j].z)) j--; P.push(C[j]); x = C[j].x; y = C[j].y; z = C[j].z; i = j + 1; }
+    const p = G.player; m.path = P; m.goal = { x: p.pos.x, z: p.pos.z }; m.readT = G.t + 1.5; m.stuck = 0; m.state = 'come'; m.to = [P[0].x, P[0].z, m.pace[3]];
+  },
+  /* its way read again: you have gone on (`moved`), or it was stopped on it; stopped too often, it is brought round */
+  reroute(m, moved) {
+    const p = G.player, way = wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z, Math.min(64, m.dist(p) + 22)), q = way.near(m.pos.x, m.pos.z, m.pos.y); if (!moved) m.tries++;
+    if (q && m.tries <= CALLED.tries) this.follow(m, q);
+    else if (!onScreen(m.pos.x, m.pos.y, m.pos.z) ) this.bring(m, way);
+    else this.goOff(m);
+  },
+  /* put down out of view, on ground there is a way from, and sent */
+  bring(m, way) {
+    const p = G.player, w = way || wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z), q = unseen(w); if (!q) { m.halt(); return; }
+    m.zone = G.zone; m.set = true; m.pos.set(q.x, q.y, q.z); m.vel.set(0, 0, 0); m.grounded = true; m.airT = 0; m.steep = false; m.wet = 0; m.blow = null; m.tries = 0; m.comeT = 0;
+    if (q.to) m.yaw = Math.atan2(-(q.to.x - q.x), -(q.to.z - q.z)); m.v = RIDE.trot; this.follow(m, q); m.root.visible = true; m.pose(0);
+  },
+  /* what interact would do now, for the prompt (game/play.js): `{ label, go }`, or null. `look`: what else is in reach
+     from the saddle, which asks you down first */
+  prompt(look) {
     const m = this.mount, p = G.player; if (!m || !G.started || G.paused || !G.control || G.panelOpen || p.dead || p.zone !== m.zone) return null;
-    if (this.phase === 'on') return { type: 'ride', label: m.v > 1.2 || !m.grounded ? 'Rein in' : 'Get down', go: () => { this.askDown = true; } };
+    const by = this.phase === 'on' && m.own && look ? look(true) : null;
+    if (this.phase === 'on') return { type: 'ride', label: m.v > 1.2 || !m.grounded ? 'Rein in' : by ? 'Get down first: ' + by.label : 'Get down', go: () => { this.askDown = true; } };
     if (this.phase || p.mode !== 'move' || !p.grounded || p.down || m.state !== 'stand' || !m.grounded || Math.abs(m.v) > 0.3) return null;
     if (Math.abs(p.pos.y - m.pos.y) > 1.2 || m.dist(p) > RIDE.reach) return null;
+    /* your own stands where you left it, which may be by a chest, a bed or somebody: whichever is nearer is what is asked */
+    if (m.own && look) { const o = look(); if (o && o.d < m.dist(p)) return null; }
     /* where there are several to choose from, each is named */
     return { type: 'ride', label: this.all.length > 1 ? 'Mount: ' + m.h.name : 'Mount', go: () => this.up() };
   },
@@ -263,7 +387,7 @@ export const Ride = {
     const m = this.mount, p = G.player; this.phase = null; this.k = 0; this.hip = 0; this.b = null; this.askDown = false; p.settle = null; p.pose = null; p.riding = null;
     if (p.rig && p.rig.root) p.rig.root.rotation.set(0, p.yaw, 0);
     if (p.mode === 'ride') { p.mode = 'move'; p.grounded = true; p.airT = 0; p.vel.set(0, 0, 0); }
-    if (m) { if (m.state === 'ridden') m.state = 'stand'; m.gear = 0; } G.emit('dismounted', m);
+    if (m) { if (m.state === 'ridden') m.state = 'stand'; m.gear = 0; m.blow = null; if (m.own) G.emit('save'); } G.emit('dismounted', m);
   },
   /* thrown: off its back the way it was going, and it runs on */
   thrown(by) {
@@ -275,16 +399,20 @@ export const Ride = {
   },
   whistle() {
     const m = this.mine || this.mount, p = G.player; say('ride_whistle', p.pos, 0.8);
+    if (m.own) { if (m.state !== 'ridden') this.call(m); G.emit('whistled', m); return; }
     if (m.state !== 'ridden') { m.state = 'come'; m.stuck = 0; this.whinny = G.t + 0.7; } G.emit('whistled', m);
   },
   /* each frame, before the bodies are stepped (main.js) */
   update(dt) {
     this.sync(); const m = this.mount, p = G.player; if (!m) { this.show(null); return; }
-    if (m.zone !== G.zone) { if (this.phase) this.off(); this.show(null); return; }
-    const I = Input, ctl = G.control && !G.paused && !p.dead;
+    const I = Input, ctl = G.control && !G.paused && !p.dead; this.holding(dt, ctl);
+    if (m.zone !== G.zone) { if (this.phase) this.off(); if (m.own) { m.state = 'stand'; m.to = null; m.path = null; m.v = 0; } this.show(null); return; }
+    /* on your own horse, whoever stands in its way moves you and not themselves: it gives ground, and does not press on */
+    m.blow = this.phase === 'on' ? p.blow || null : null;
+    if (m.own && this.phase === 'on') { const dx = p.pos.x - m.pos.x, dz = p.pos.z - m.pos.z, l = Math.hypot(dx, dz); if (l > 0.004 && l < 1 && !G.foes.some((f) => !f.dead && f.zone === m.zone && f.dist(m) < 3)) { m.pos.x += dx; m.pos.z += dz; if (dx * m.fx + dz * m.fz < 0) m.v = Math.min(m.v, 0.5); } }
     if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', (this.mine || m).pos, 0.8); }
     for (const o of this.all) if (o !== m || !this.phase) o.alone(dt, G.started ? p : null);
-    if (!this.phase) { if (ctl && p.mode === 'move' && !p.spell && !G.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
+    if (!this.phase) { if (ctl && !m.own && p.mode === 'move' && !p.spell && !G.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
     /* whatever takes you off your feet takes you off its back */
     if (p.dead || p.down || p.zone !== m.zone || (p.mode !== 'ride' && p.mode !== 'hurt' && p.mode !== 'stagger')) { this.off(); m.alone(dt, p); this.show(null); return; }
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; I.clear('lock');
