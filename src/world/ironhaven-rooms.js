@@ -56,6 +56,7 @@ import { FINEHOUSE } from './ironhaven-rooms-finehouse.js';
 import { HALL } from './ironhaven-rooms-hall.js';
 import { HERALD_ROOM } from './ironhaven-rooms-herald.js';
 import { INN } from './ironhaven-rooms-inn.js';
+import { LAKEGATE } from './ironhaven-rooms-lakegate.js';
 import { LIBRARY } from './ironhaven-rooms-library.js';
 import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
@@ -68,6 +69,7 @@ export const ROWS = [
   HALL,
   HERALD_ROOM,
   INN,
+  LAKEGATE,
   LIBRARY,
   OLDHOUSE,
   SMITHY,
