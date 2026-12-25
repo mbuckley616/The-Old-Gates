@@ -609,6 +609,19 @@ try {
   t.check('the clearing has its three wolves and the quarry its three outlaws, nobody roused as either jump-in opens, and the two archers shoot from the bench without leaving it',
     keep2.wolves === '3,3,1' && keep2.quarry === '3,3,2,2' && keep2.up.every((u) => u > 3.5) && keep2.fight === 'fight,fight' && keep2.held && keep2.hurt && !keep2.errs, JSON.stringify(keep2));
 
+  // and what keeps four of the vale's newest places (Session 3565; world/valefour.js), by their own ids: the ring fort's
+  // four dead down on its floor, the camp in the whale's ribs with its archer up on the spine, the sinkhole's three
+  // wolves, the old oak's three boars. Nobody is roused as a jump-in opens, and the wolves stay down there under one who stands on the rim
+  const keep3 = await page.evaluate(() => {
+    const was = G.noDraw, out = {}, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), idle = (fs) => fs.filter((f) => f.ai === 'idle').length; G.noDraw = true;
+    G.jump('rath'); G.noDraw = true; G.run(60, 1 / 30); let fs = of('rath'); out.rath = [fs.length, idle(fs), fs.filter((f) => f.pos.y < G.Land.heightAt(f.pos.x, f.pos.z) - 2).length].join();
+    G.jump('whale-camp'); G.noDraw = true; G.run(60, 1 / 30); fs = of('whale'); const a = fs.find((f) => f.posted); out.whale = [fs.length, idle(fs)].join(); out.up = +(a.pos.y - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    G.jump('sinkhole'); G.noDraw = true; G.run(150, 1 / 30); fs = of('sinkhole'); out.pit = [fs.length, idle(fs), fs.filter((f) => f.pos.y < G.player.pos.y - 8).length].join(); G.jump('oldoak'); G.noDraw = true; G.run(150, 1 / 30); fs = of('oldoak'); out.oak = [fs.length, fs.filter((f) => f.asleep).length, fs.filter((f) => Math.abs(f.pos.y - G.Land.heightAt(f.pos.x, f.pos.z)) < 0.3).length].join(); out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the ring fort has its four dead under the ground, the whale its four outlaws with the archer up on the spine, the sinkhole its three wolves at the bottom, and the old oak its three boars asleep on the ground under it, nobody roused as the jump-ins open',
+    keep3.rath === '4,4,4' && keep3.whale === '4,4' && keep3.up > 2 && keep3.pit === '3,3,3' && keep3.oak === '3,3,3' && !keep3.errs, JSON.stringify(keep3));
+
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
   const mate = await page.evaluate(() => {
