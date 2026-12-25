@@ -76,13 +76,9 @@ export const Vigil = {
 };
 
 /* ---------------- what is built ---------------- */
-/* what a piece of the city hands back is kept under the piece's own name, and only a region's own `chests` and the like
-   are taken (world/regions.js, `raise`; game/play.js, on 'built'): this piece's are put with the region's before anyone
-   listening is told */
 /* what is found on foot, or behind one fight, is of the tier below the region's (`tier` in its row): only the three places a
    power reaches hold steel and the Crown's own. By the rule of game/loot.js either way */
 const filled = (c) => (c.tier ? { ...c, ...fillChest(c, !!c.lock) } : c);
-G.on('built', (id, out) => { const h = id === 'ironhaven' && out.heath; if (!h || h.told) return; h.told = true; out.chests = [...(out.chests || []), ...h.chests.map(filled)]; });
 
 export const HEATH = {
   id: 'heath', order: 17,
@@ -104,7 +100,7 @@ export const HEATH = {
     }
     for (const k of ['fires', 'smokes']) for (const f of out[k]) { f.zone = 'ironhaven'; G.fx[k].push(f); }
     if (!G.Lifts.list.some((l) => l.id === EYRIE.air.id)) G.Lifts.list.push(EYRIE.air);
-    return out;
+    out.chests = out.chests.map(filled); return out;
   },
   jumps({ facing, leaper, runner, S }) {
     const c = LAMP.camp, d = driftAt(1.2, -17);
