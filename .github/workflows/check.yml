@@ -22,12 +22,14 @@ jobs:
       suites: ${{ steps.p.outputs.suites }}
     steps:
       - id: code
-        run: sleep 300
-        timeout-minutes: 1
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+        timeout-minutes: 3
         continue-on-error: true
       - if: steps.code.outcome != 'success'
-        run: sleep 300
-        timeout-minutes: 1
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+        timeout-minutes: 3
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - id: p
