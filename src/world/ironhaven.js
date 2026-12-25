@@ -240,10 +240,12 @@ export const PLAN = {
 /* ---------------- stand-ins: one line each takes them out ---------------- */
 export const BLOCKS = true;   /* the paper's grey skyline stood on the real ground: the wall's line, the keep, the Great Stack, the mages' tower, the beacon and the statue's post. Not solid. `false` and they are gone */
 /* The city's pieces (docs/regions/ironhaven.md, "in what order"). Each is a module of its own, `world/ironhaven-<piece>.js`,
-   that hands over one row: `{ id, order, replaces, build(g, zone), jumps(kit) }`. `world/ironhaven-parts.js` lists the
+   that hands over one row: `{ id, order, replaces, build(g, zone), jumps(kit), paint(bare) }`. `world/ironhaven-parts.js` lists the
    modules and registers their rows here, so this file imports none of them and a piece may read `PLAN` as it loads.
    `replaces` names the grey stand-ins a piece has built for real ('wall', 'keep', 'beacon', 'stack', 'mage', 'statue',
    and 'bank' for the plain bank across the lake): what a piece has replaced is no longer drawn, or solid.
+   `paint(bare)` is the ground it paves, painted with the land's own (`bare([{ pts, wide } or { box: [x0, x1, z0, z1] }, ...])`):
+   sharp-edged fills, which cost nothing where the kit's `bareStreets` is a pass over the whole mask a stroke.
    A piece edits its own module and nothing in this file */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
@@ -344,6 +346,9 @@ export const IRONHAVEN = {
     { const t = pts([[-262, 700], [-60, 690], [180, 660], [380, 650], [506, 641]]); stroke(t, 5, '#600000', 2.2); stroke(t, 2.4, '#800000', 0.8); }
     // the mine's bowl, bare
     disc(PLAN.mine.x, PLAN.mine.z, PLAN.mine.r, '#005000', 5);
+    // and what each piece of the city lays its paving on, from the piece itself (`paint` in its row): stony ground, no grass
+    const k = X(1) - X(0), bare = (list) => { g.fillStyle = g.strokeStyle = '#00c800'; for (const s of list) { if (s.box) { const [x0, x1, z0, z1] = s.box; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); continue; } g.lineWidth = s.wide * k; g.beginPath(); s.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); } };
+    g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) p.paint(bare); g.restore();
   },
   /* the Tidewater: one ribbon along it at middle water (render/water.js draws it only where the land lies under
      it), cut to the lake's own shape and 50 m beyond its shore, where the beach stands over the highest water. The

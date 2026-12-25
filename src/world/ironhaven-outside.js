@@ -26,8 +26,8 @@ export const OUTSIDE = {
       'ironhaven-vault': { name: 'The way to the Vault of the Tide', what: 'Early morning on the lake’s north shore, at low water: an old paved way runs out across the lake bed to a rock with a great bronze door in its face, shut. The way is dry now. By mid-morning it is under water and by noon you must swim it; pairs of marker stones show where it runs. Nothing is behind the door yet. You have the great jump and the glide.', hour: 7, zone: 'ironhaven',
         say: 'Low water: the way is dry from four to eight, morning and evening, and swum around noon and midnight. The door is shut.',
         at: facing(VAULT.line[0][0] - 1.2, VAULT.line[0][1] - 9, VAULT.x, VAULT.face), setup: both },
-      'ironhaven-workings': { name: 'The Old Workings, from the tower’s top', what: 'A clear morning on top of the winding tower in the mine’s bowl, 38 m up: the ore trestle runs from your feet over the rim of rock, turns, and goes down on tall timber legs toward the city’s west wall, where it stops short at a bar (the last stretch is not built). Walk it, or take the stair inside the tower down to the mine. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
-        say: 'Walk the trestle down toward the city. It ends at a bar 20 m short of the wall. The stair behind you goes down to the mine.',
+      'ironhaven-workings': { name: 'The Old Workings, from the tower’s top', what: 'A clear morning on top of the winding tower in the mine’s bowl, 38 m up: the ore trestle runs from your feet over the rim of rock, turns, and goes down on tall timber legs over the city’s west wall and into its forges. Walk it, or take the stair inside the tower down to the mine. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
+        say: 'Walk the trestle down: it runs over the city wall and into the forges. The stair behind you goes down to the mine.',
         at: facing(top[0], top[1], down[0], down[1]), y: WORKS.y.head, setup: both },
     };
   },

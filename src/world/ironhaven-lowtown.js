@@ -14,8 +14,6 @@
    `build` is called once, the first time the region is loaded; what it returns is `G.builtOf.ironhaven.lowtown` */
 import { G } from '../game/ctx.js';
 import { PLAN } from './ironhaven.js';
-import * as Land from './land.js';
-import { U } from '../render/shared.js';
 import { layDistrict, watch } from './ironhaven-kit.js';
 import { BOX, ROWS, KEEP, MARKET, HALL, MEETS } from './ironhaven-lowtown-plan.js';
 import { paving } from './ironhaven-lowtown-paving.js';
@@ -26,17 +24,9 @@ import { pools } from './ironhaven-lowtown-glow.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
-/* No grass through the paving: bare, stony ground from the wall to the north street, laid on the land's mask each time
-   the region is loaded (the mask is made again with it; 'region' comes after `build`). Two plain rectangles, not the
-   kit's `bareStreets`: its blurred stroke is a pass over the whole mask, 150 ms where this is nothing */
-const bare = () => {
-  const c = Land.maskCanvas, tex = U.maskA.value; if (G.region !== 'ironhaven' || !c || !tex) return;
-  const x = c.getContext('2d'), k = Land.MASK_N / Land.SIZE, at = (v) => (v + Land.HALF) * k; x.save(); x.fillStyle = '#00c800';
-  for (const e of [-187.6, 29.6]) x.fillRect(at(e), at(-198.6), 158 * k, (198.6 - 85) * k);
-  x.restore(); tex.needsUpdate = true;
-};
-G.on('region', bare);
-
+/* no grass through the paving: bare, stony ground from the wall to the north street, for the land's own paint
+   (world/ironhaven.js, `paint`) */
+const BARE = [-187.6, 29.6].map((x) => ({ box: [x, x + 158, -198.6, -85] }));
 function build(g, zone) {
   const t0 = performance.now();
   const D = layDistrict({ id: 'lowtown', look: 'grey', bounds: [BOX[0] - 0.4, BOX[1] + 0.4, BOX[2] - 0.4, BOX[3] + 0.4], ok: (x) => Math.abs(x) >= 29.9, streets: ROWS, keep: KEEP });
@@ -61,6 +51,7 @@ function build(g, zone) {
 
 export const LOWTOWN = {
   id: 'lowtown', order: 6, replaces: [],
+  paint(bare) { bare(BARE); },
   build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };

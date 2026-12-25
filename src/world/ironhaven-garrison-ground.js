@@ -3,7 +3,6 @@
    lamps, the houses' rows, the Guild's walled garden, the churchyard, and what keeps grass out of the paving. */
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
-import { U } from '../render/shared.js';
 import { crownGeo } from '../render/flora.js';
 import * as Land from './land.js';
 import { C, SURF, roll, insideWall } from './ironhaven-garrison-kit.js';
@@ -11,7 +10,7 @@ import { post } from './ironhaven-garrison-ramp.js';
 
 /* every street of this piece: its points and its width between house fronts. `rows` false has no houses of its own.
    `laid` false is a neighbour's street along my edge (Low Town's, the King's Way's), that my houses front.
-   These are the lines for the land's own paint (world/ironhaven.js), when it takes them */
+   These are the lines the land's own paint takes (`bareGround`, below) */
 export const STREETS = {
   garrison: [
     { id: 'avenue', pts: [[110, -198], [110, -296]], wide: 9, storeys: [2, 3] },
@@ -119,13 +118,12 @@ export function crownsMesh(crowns, y) {
   const m = new THREE.Mesh(g0, mat); m.name = 'ironhaven:close:crowns'; m.position.copy(pos); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m;
 }
 
-/* no grass through what is laid: this piece's streets, courts and floors filled onto the land's mask, sharp-edged and
-   at once (the kit's blurred stroke is a pass over the whole mask each) */
+/* what this piece lays on the ground, for the land's own paint (world/ironhaven.js, `paint`): no grass comes through its
+   streets, courts, floors and garden walks */
 const FILL = [[104, 218.5, -378.5, -304.5], [-131.5, -95, -494, -459], [-170, -149, -458, -414.5], [-150, -142, -456, -448], [132, 215, -230, -210.5], [75, 99, -498.5, -484], [84, 99, -484, -376], [76, 86, -484, -450]];
-G.on('region', () => {
-  if (G.region !== 'ironhaven' || !Land.maskCanvas) return; const c = Land.maskCanvas.getContext('2d'), k = Land.MASK_N / Land.SIZE, X = (v) => (v + Land.HALF) * k;
-  c.save(); c.filter = 'none'; c.lineCap = 'butt'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#00c800';
-  for (const s of [...STREETS.garrison, ...STREETS.close]) { if (s.laid === false) continue; c.lineWidth = (s.wide + 0.6) * k; c.beginPath(); s.pts.forEach((q, i) => (i ? c.lineTo(X(q[0]), X(q[1])) : c.moveTo(X(q[0]), X(q[1])))); c.stroke(); }
-  { const P = GARDEN, mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, line = (w, ...q) => { c.lineWidth = w * k; c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(X(p[0]), X(p[1])) : c.moveTo(X(p[0]), X(p[1])))); c.stroke(); }; line(3.2, [mx, P.z0 + 1.6], [mx, P.z1 + 1.5]); line(3.2, [P.x0 + 1.6, mz], [P.x1 - 1.6, mz]); line(3.2, [-122, P.z0 - 1.5], [-122, mz]); for (const [x0, x1, z0, z1] of beds()) c.fillRect(X(x0 - 0.3), X(z0 - 0.6), (x1 - x0 + 0.6) * k, (z1 - z0 + 1.2) * k); }
-  for (const [x0, x1, z0, z1] of FILL) c.fillRect(X(x0), X(z0), (x1 - x0) * k, (z1 - z0) * k); c.restore(); if (U.maskA.value) U.maskA.value.needsUpdate = true;
-});
+export function bareGround() {
+  const P = GARDEN, mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, walk = (...pts) => ({ pts, wide: 3.2 });
+  return [...[...STREETS.garrison, ...STREETS.close].filter((s) => s.laid !== false).map((s) => ({ pts: s.pts, wide: s.wide + 0.6 })),
+    walk([mx, P.z0 + 1.6], [mx, P.z1 + 1.5]), walk([P.x0 + 1.6, mz], [P.x1 - 1.6, mz]), walk([-122, P.z0 - 1.5], [-122, mz]),
+    ...beds().map(([x0, x1, z0, z1]) => ({ box: [x0 - 0.3, x1 + 0.3, z0 - 0.6, z1 + 0.6] })), ...FILL.map((box) => ({ box }))];
+}

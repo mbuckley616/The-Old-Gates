@@ -28,7 +28,7 @@
 import { G } from '../game/ctx.js';
 import { Mesher, SURF } from './kit.js';
 import { PLAN, streetY } from './ironhaven.js';
-import { layDistrict, watch, bareStreets } from './ironhaven-kit.js';
+import { layDistrict, watch } from './ironhaven-kit.js';
 import { buildAldredStatue } from './aldredstatue.js';
 import { palace, tower, tools, INK } from './ironhaven-kingsway-halls.js';
 
@@ -200,16 +200,6 @@ function build(g, zone) {
   set(true);
   return { root, district: D, watch: W, paving, west, east, far, statue, bell, lamps, lines: LINES, show: (mode) => { hold = mode !== 'auto'; if (hold) set(mode === 'near'); }, ms: performance.now() - t0, took: { houses: t1 - t0, meshes: t2 - t1, statue: performance.now() - t2 } };
 }
-/* no grass through the paving: the land's mask is made again each time the region is loaded */
-/* (each stroke is a pass over the whole mask, 55 ms here whatever its size: so two strokes that between them cover
-   what the land's own paint does not, the lanes and the court inside the gate as one line and the square's two sides
-   as another, and once a load: 'region' comes after the region is built, every time) */
-const BARE = [
-  { pts: [[-KW.mews, -296], [-KW.mews, KW.turn], [-KW.lane, KW.turn], [-KW.lane, -101], [KW.lane, -101], [KW.lane, KW.turn], [KW.mews, KW.turn], [KW.mews, -296]], wide: 6 },
-  { pts: [[-62.5, -380], [-62.5, -322], [62.5, -322], [62.5, -380]], wide: 36 },
-];
-G.on('region', () => { if (G.region === 'ironhaven') bareStreets(BARE); });
-
 export const KINGSWAY = {
   id: 'kingsway', order: 5, replaces: ['statue'],
   build,
