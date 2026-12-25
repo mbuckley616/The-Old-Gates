@@ -26,7 +26,7 @@ export const stream = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x
 export const LOOKS = {
   grey: {
     wall: [0x585a5e, 0x4e5156, 0x64625c, 0x545652, 0x5c5f66, 0x484c52, 0x68645f], ground: null, trim: 0x7c7d80, base: 0x414347,
-    roof: [0x363c46, 0x2f353f, 0x3e4349, 0x2a2f36, 0x34393c], wood: [0x4a3626, 0x3a2c22, 0x54402c, 0x2e2622],
+    /* slates from five quarries (Session 3555): five near-blacks made one dark band of every district from across the lake */ roof: [0x4b5767, 0x343c49, 0x5b5b5a, 0x48423f, 0x4a5650], wood: [0x4a3626, 0x3a2c22, 0x54402c, 0x2e2622],
     paint: [0x2c3a33, 0x4a2a24, 0x2a3440, 0x4a4028, 0x33302c, 0x5a2e22], awning: [0x6a2a22, 0x2c4438, 0x8a7a54, 0x34405a],
     wallSurf: SURF.stone, groundSurf: SURF.stone, roofSurf: SURF.stone,
     storey0: [2.9, 3.3], storey: [2.55, 2.9], pitch: [47, 57], sill: 0.95, head: 0.5, reveal: 0.16, pane: 0.46, paneMax: 1.2, eave: 0.32,
@@ -147,8 +147,13 @@ export function farMaterial() {
         float win = smoothstep(0.27 - fw.x, 0.27 + fw.x, f.x) * (1.0 - smoothstep(0.73 - fw.x, 0.73 + fw.x, f.x)) * smoothstep(0.3 - fw.y, 0.3 + fw.y, f.y) * (1.0 - smoothstep(0.78 - fw.y, 0.78 + fw.y, f.y));
         float m = ex * mix(0.22, win, 1.0 - smoothstep(0.3, 0.8, max(fw.x, fw.y)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${DARK.join(', ')}), m);
-        fEm = vec3(1.0, 0.56, 0.2) * 2.0 * smoothstep(0.0, 0.5, uNight) * lit * m;
+        /* a window smaller than a pixel is still a light: from the far shore it burns as bright as the near one looks */
+        fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * m;
       }
+      /* and from far off the light of the streets on the walls over them, which no lamp here casts: a warm wash, never on
+         a roof, gone well before a house is near enough to change to its full finish (Session 3555) */
+      vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
+      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.5 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
     }`,
     flight: 'outgoingLight += fEm;',
   });
@@ -197,8 +202,8 @@ export function plan(spec, place) {
   h.existF = 0; h.litF = 0; h.existB = 0; h.litB = 0;
   for (let k = 0; k < n; k++) for (let i = 0; i < h.nb; i++) {
     const b = 1 << (i + 4 * k);
-    h.existF |= b; if ((k === 0 && h.shop && i !== h.di) || (!(k === 0 && i === h.di) && r() < 0.42)) h.litF |= b;
-    if (r() < (k === 0 ? 0.45 : 0.7)) { h.existB |= b; if (r() < 0.35) h.litB |= b; }
+    h.existF |= b; if ((k === 0 && h.shop && i !== h.di) || (!(k === 0 && i === h.di) && r() < 0.58)) h.litF |= b;
+    if (r() < (k === 0 ? 0.45 : 0.7)) { h.existB |= b; if (r() < 0.55) h.litB |= b; }
   }
   // what is hung on it
   h.shut = !pale && r() < 0.6; h.ties = !pale && r() < 0.6; h.pipe = r() < 0.6 ? (r() < 0.5 ? -1 : 1) : 0; h.lamp = r() < (pale ? 0.7 : 0.55) ? (h.di < h.nb / 2 ? 1 : -1) : 0;
@@ -215,6 +220,7 @@ export function plan(spec, place) {
   }
   h.long = h.balcony >= 0 && r() < 0.35; h.banner = pale && n > 2 && r() < 0.2 ? (r() < 0.5 ? -1 : 1) : 0;
   h.top = h.E + h.rise;
+  h.topLit = Math.floor(stream(h.seed ^ 0x3555)() * 16);   /* which of its roof's windows are lit (a bit each: the dormers in turn, the attic's the first), off a stream of its own; near and far read the same (Session 3555) */
   return h;
 }
 /* the roof's height over the ground floor at a place in the house's own frame */
@@ -371,7 +377,7 @@ export function near(B, h) {
       B.ink(LEAD, 0, 0.03).box(-0.07, 0.07, y1 - 0.1, y1 + 0.75, ze - 0.14, ze, SIDES | T_, 0.9);   /* a finial */
     }
     B.ink(LEAD, 0, 0.04); const t = 0.13, zk = zc - dz - 0.15, zr = h.crow ? zF - 0.36 : zF + h.ov * 0.8; B.quad(-t, y1 - 0.06, zk, -t, y1 - 0.06, zr, 0, y1 + 0.07, zr, 0, y1 + 0.07, zk, 0.8, 0.9); B.quad(t, y1 - 0.06, zr, t, y1 - 0.06, zk, 0, y1 + 0.07, zk, 0, y1 + 0.07, zr, 0.8, 0.9);
-    if (h.attic) { const wy = E + 0.45, wh = Math.min(1.25, h.rise * 0.33), ww = 0.42, z = zF, zi = z + 0.03, lit = r() < 0.3;
+    if (h.attic) { const wy = E + 0.45, wh = Math.min(1.25, h.rise * 0.33), ww = 0.42, z = zF, zi = z + 0.03, lit = (r(), !!(h.topLit & 1));
       if (h.hoist) { B.ink(h.cWood, SURF.wood, 0.05).F(-0.55, 0.55, wy - 0.15, wy + wh + 0.2, zi, 0.85, 1); B.ink(IRON, 0, 0.02).F(-0.55, 0.55, wy + 0.2, wy + 0.26, zi + 0.02).F(-0.55, 0.55, wy + wh - 0.2, wy + wh - 0.14, zi + 0.02); B.ink(h.cWood, SURF.wood, 0.04).box(-0.09, 0.09, wy + wh + 0.5, wy + wh + 0.72, z, z + 1.25, F_ | L_ | R_ | T_ | U_, 0.85); B.ink(IRON, 0, 0.02).box(-0.02, 0.02, wy + wh - 0.25, wy + wh + 0.5, z + 1.05, z + 1.09, SIDES, 1).box(-0.1, 0.1, wy + wh - 0.4, wy + wh - 0.25, z + 0.97, z + 1.17, SIDES | U_, 1); }
       else { trim(); B.F(-ww - 0.12, ww + 0.12, wy - 0.12, wy + wh + 0.16, zi, 0.92, 1); glass(lit); B.F(-ww, ww, wy, wy + wh, zi + 0.02); B.ink(pale ? L.trim : h.cPaint, SURF.wood, 0.02).F(-0.03, 0.03, wy, wy + wh, zi + 0.04); } }
   }
@@ -453,7 +459,7 @@ function dormerAt(h, x) {
   return { x, z1, yb, yt, yr, ze: back(Math.min(yt, h.E + h.rise - 0.02)), zr: back(Math.min(yr, h.E + h.rise - 0.01)) };
 }
 function dormer(B, h, x) {
-  const D = dormerAt(h, x), hw = DORMER.hw, { z1, yb, yt, yr, ze, zr } = D, lit = B.rnd() < 0.3;
+  const D = dormerAt(h, x), hw = DORMER.hw, { z1, yb, yt, yr, ze, zr } = D, lit = (B.rnd(), !!(h.topLit & (1 << h.dorm.indexOf(x))));
   B.ink(h.pale ? h.L.trim : h.cWall, h.pale ? SURF.plaster : h.L.wallSurf, 0.04);
   B.F(x - hw, x + hw, yb - 0.1, yt, z1, 0.92, 1); B.tri(x - hw, yt, z1, x + hw, yt, z1, x, yr, z1);
   B.tri(x + hw, yb - 0.1, z1, x + hw, yt, ze, x + hw, yt, z1, 0.9, 0.9); B.tri(x - hw, yb - 0.1, z1, x - hw, yt, z1, x - hw, yt, ze, 0.9, 0.9);
@@ -476,6 +482,12 @@ export function far(B, h) {
   for (const s of [-1, 1]) { const P = s < 0 ? h.pl : h.pr, y0 = P ? Math.max(h.lo, Math.min(E, P.top - 0.3)) : h.lo; if (E - y0 > 0.3) (s > 0 ? B.R(zb, zu, y0, E, a, 0.86, 1) : B.L(zb, zu, y0, E, -a, 0.86, 1)); }
   gables(B, h, false);
   const k = 0.8; B.ink([h.cRoof[0] * k, h.cRoof[1] * k, h.cRoof[2] * k], 0, 0.06); const keep = h.cRoof; h.cRoof = [keep[0] * k, keep[1] * k, keep[2] * k]; roofFaces(B, h, false); h.cRoof = keep;
+  /* the windows in its roof (Session 3555): from the lake a street is roofs and little else, and with no window in them
+     the city was dark by night but for its south fronts */
+  const top = (i) => { B.m0 = h.topLit & (1 << i) ? 1 : 0; B.m1 = 1; B.u0 = B.v0 = 0.12; B.u1 = B.v1 = 0.9; }, none = () => { B.m0 = B.m1 = B.u0 = B.u1 = B.v0 = B.v1 = 0; };
+  h.dorm.forEach((x, i) => { const D = dormerAt(h, x), q = DORMER.hw, o = 0.14; B.ink(h.pale ? h.L.trim : wc, 0, 0.03); top(i); B.F(x - q, x + q, D.yb - 0.1, D.yt, D.z1); none();
+    B.ink([keep[0] * k, keep[1] * k, keep[2] * k], 0, 0.06); B.quad(x - q - o, D.yt - 0.1, D.z1 + 0.16, x, D.yr + 0.02, D.z1 + 0.16, x, D.yr + 0.02, D.zr, x - q - o, D.yt - 0.1, D.ze, 0.9, 1); B.quad(x, D.yr + 0.02, D.z1 + 0.16, x + q + o, D.yt - 0.1, D.z1 + 0.16, x + q + o, D.yt - 0.1, D.ze, x, D.yr + 0.02, D.zr, 0.9, 1); });
+  if (h.attic && !h.hoist) { const wy = E + 0.45, wh = Math.min(1.25, h.rise * 0.33); B.ink(wc, 0, 0.03); top(0); B.F(-0.72, 0.72, wy - 0.3, wy + wh + 0.3, h.zc + h.dz + 0.04); none(); }
   B.ink(wc, 0, 0.03); for (const s of h.stacks) B.box(s.x - s.hx, s.x + s.hx, s.y0 + 0.4, s.y1 + 0.3, s.z - s.hz, s.z + s.hz, SIDES | T_, 0.8);
 }
 

@@ -27,6 +27,7 @@ import { millPaint } from './mill.js';   /* the old windmill (Session 3440), on 
 import { woodcutPaint } from './woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
 import * as Quarry from './quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import * as Rath from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
+import { whalePaint } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -379,7 +380,7 @@ function buildMasks() {
     });
   };
   const disc = (x, z, r, col, blur) => cut(X(x) - r, Z(z) - r, X(x) + r, Z(z) + r, blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); });
-  R.paint(g, { X, Z, stroke, disc });
+  R.paint(g, { X, Z, stroke, disc, cut });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
   maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
@@ -441,6 +442,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   millPaint(g, { X, Z, stroke, disc });   /* the old windmill over the pasture (world/mill.js; Session 3440): no tree through it, a cart track up to its door */
   Quarry.quarryPaint(g, { X, Z, stroke, disc });   /* the old quarry in the south ridge (world/quarry.js; Session 3506): its floor bare, its haul road and cart track trodden */
   Rath.rathPaint(g, { X, Z, stroke, disc });   /* the ring fort under the west scarp (world/rath.js; Session 3551): no tree on it or in it, a trodden way in */
+  whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)

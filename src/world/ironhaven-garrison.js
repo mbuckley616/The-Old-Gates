@@ -61,7 +61,7 @@ function build(g, zone) {
 }
 
 export const GARRISON = {
-  id: 'garrison', order: 8, replaces: ['mage'],
+  id: 'garrison', order: 8,
   build,
   paint(bare) { bare(bareGround()); },
   jumps({ facing, leaper, S }) {

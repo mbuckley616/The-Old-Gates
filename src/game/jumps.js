@@ -51,6 +51,7 @@ import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Sessi
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import { RATH } from '../world/rath.js';   /* the ring fort (Session 3551), on a line of its own */
+import { WHALE, whaleAt } from '../world/whale.js';   /* the whale's bones (Session 3557), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -545,6 +546,9 @@ export const JUMPS = {
     at: facing(RATH.from.x, RATH.from.z, RATH.x, RATH.z), setup() { seasoned(); } },
   'rath-in': { name: 'The ring fort, underground', what: 'At the foot of the stair under the ring fort’s round house, with the day behind you down the well. The passage runs on south in the dark, turns left, and ends in a round stone chamber with the chest at its back.', hour: 10,
     at: [RATH.stair.x, RATH.stair.z + RATH.stair.n * RATH.stair.tread + 0.4, Math.PI], y: RATH.F - RATH.deep, setup() { seasoned(); give('torch', 1, true); } },
+  /* the whale's bones (Session 3557; world/whale.js): on the strand below the arch, the bones ahead along the tide line */
+  whale: { name: 'The whale’s bones', what: 'A new place on the strand of the south-east shore, under the wooded headland: the bones of a great whale bleached on the shingle. Its skull lies at the far end with its jaws fallen beside it, its spine arches over a cage of ribs, and its tail sinks into the stones. On the sea side three ribs are gone: that is the way in, and there is a chest inside against the far ribs. Walk up the spine from where the tail goes into the ground. Up the bank behind you, two jawbones stand as an arch over the path down from the wood.', hour: 10,
+    at: facing(WHALE.from.x, WHALE.from.z, ...whaleAt(1.5, 0)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -866,13 +870,13 @@ export const JUMPS = {
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
-  /* Ironhaven's land (Session 3530; docs/regions/ironhaven.md, piece 0): the third region, empty, reached only from here */
-  ironhaven: { name: 'Ironhaven’s land, from the Brow', what: 'A clear morning on the ridge where the road from the Deepwood first shows the whole of it: the lake below, the ground the city will stand on climbing from the far shore to its rock, and the red mountains behind. Nothing of the city is built. The grey blocks are stand-ins at the true size and place: the wall’s line, the keep and its beacon on the rock, a chimney, a tower, and a pale post where the statue goes. The plain bank across the lake stands in for the causeway. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
-    say: 'Ironhaven’s land, with nothing built. The grey blocks are stand-ins. Hold jump to leap, hold it in the air to glide.',
+  /* Ironhaven (Session 3530, its land; the city whole since 3555): the third region, reached only from here */
+  ironhaven: { name: 'Ironhaven, from the Brow', what: 'A clear morning on the ridge where the road from the Deepwood first shows the whole city: the lake below, the long causeway over it, the wall and its towers, the roofs climbing behind to the rock with the lord’s keep on it, and the red mountains beyond. The road goes down to the causeway and in by the great gate, about a minute and a half at a sprint. Nobody lives in the city yet: no people, no shops and no enemies, and no door opens. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
+    say: 'Ironhaven, the first city. Follow the road down to the causeway and in by the great gate.',
     at: facing(PLAN.brow.x, PLAN.brow.z, 30, -300), setup() { leaper(200); S.c.glide = true; } },
-  'ironhaven-square': { name: 'Where the King’s Square will be', what: 'A clear morning at the south side of the level ground of the square that is not built yet, facing south: the line of the main street runs straight down from your feet to where the great gate will stand, then the bank across the lake and the ridge beyond. Behind you is the post where the statue goes and the rock with the keep’s grey block on it. Nothing is built: the blocks are stand-ins.', hour: 8.3, zone: 'ironhaven',
-    say: 'Where the square will be, looking down the main street’s line to the lake. Nothing is built yet.',
-    at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, Math.PI] /* at the square's south side: from its middle the ground is level for 40 m and hides the street and the lake */, setup() { leaper(200); S.c.glide = true; } },
+  'ironhaven-square': { name: 'Ironhaven: down the King’s Way', what: 'A clear morning at the south side of the King’s Square, facing south: the main street runs straight down from your feet between tall pale houses to the great gate, with the lake and the ridge beyond the wall. Behind you are the statue, the great stair and the keep on its rock. Nobody lives here yet. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
+    say: 'The King’s Way, from its top. The square and the keep are behind you.',
+    at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, Math.PI] /* at the square's south side: from its middle the level ground hides the street */, setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
   ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */

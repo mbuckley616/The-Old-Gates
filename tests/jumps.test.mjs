@@ -834,6 +834,7 @@ try {
     'tor-rise:bound',
     'tor-river:bound',
     'tor:bound',
+    'whale:bound',
     'woodcut:plain',
     'wreck-top:gilt',
     'wreck:bound',
