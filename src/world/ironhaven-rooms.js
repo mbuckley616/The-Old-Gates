@@ -50,14 +50,26 @@ import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
 import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
+import { BARRACKS } from './ironhaven-rooms-barracks.js';
+import { CHAPELROOM } from './ironhaven-rooms-chapel.js';
+import { FINEHOUSE } from './ironhaven-rooms-finehouse.js';
+import { HALL } from './ironhaven-rooms-hall.js';
 import { HERALD_ROOM } from './ironhaven-rooms-herald.js';
 import { INN } from './ironhaven-rooms-inn.js';
+import { LIBRARY } from './ironhaven-rooms-library.js';
+import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 
 export const ROWS = [
+  BARRACKS,
+  CHAPELROOM,
+  FINEHOUSE,
+  HALL,
   HERALD_ROOM,
   INN,
+  LIBRARY,
+  OLDHOUSE,
   SMITHY,
   SUPPLIES,
 ];
