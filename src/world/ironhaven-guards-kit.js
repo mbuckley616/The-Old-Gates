@@ -12,7 +12,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { Cape } from '../actors/cape.js';
 import { lambert, RIM } from '../render/shared.js';
 
-const CRIMSON = 0x941d18, DEEP = 0x6f1713, GOLD = 0xc8a03c, STEEL = 0x9aa0a9, STEEL_D = 0x6b7078, ASH = 0x4c3826, WOOD = 0x3a2a1c;
+const CRIMSON = 0x941d18, DEEP = 0x6f1713, GOLD = 0xc8a03c, STEEL = 0x9aa0a9, STEEL_D = 0x6b7078, ASH = 0x4c3826, WOOD = 0x3a2a1c, FIELD = 0x7e1814, GILT = 0xa07a2c;
 const WEAR = { tunic: CRIMSON, surcoat: CRIMSON, mantle: DEEP, armour: 0x5b6068, sleeve: 0x4f545c, trousers: 0x2a2626, boots: 0x241a14, leather: 0x2a1c12, trim: GOLD,
   pauldron: STEEL, bracer: 0x4a3a28, glove: 0x3a2a1a, hood: 0x565b63, helm: 'kettle', helmC: STEEL, helmTrim: GOLD, gauntlet: STEEL_D, greaves: STEEL_D, greavesTrim: STEEL };
 /* the canon's Gatelanders: fair to ruddy, freckled, dark hair or red */
@@ -63,15 +63,15 @@ export const crownShield = () => thing('crownshield', () => {
   const at = (u, v, o = 0, k = 1) => { const z = u * wide(v) * k; return [bow(z) + o, H * (0.44 - v), z]; }, nu = 6, nv = 9;
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const u0 = -1 + 2 * i / nu, u1 = -1 + 2 * (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv;
-    S.quad(at(u0, v1), at(u0, v0), at(u1, v0), at(u1, v1), CRIMSON); S.quad(at(u0, v0, -0.025), at(u0, v1, -0.025), at(u1, v1, -0.025), at(u1, v0, -0.025), WOOD);
+    S.quad(at(u0, v1), at(u0, v0), at(u1, v0), at(u1, v1), FIELD); S.quad(at(u0, v0, -0.025), at(u0, v1, -0.025), at(u1, v1, -0.025), at(u1, v0, -0.025), WOOD);
   }
   /* the rim, down each side and over the top; and the cross, with the sun's round where its arms meet */
-  for (const e of [-1, 1]) for (let j = 0; j < nv; j++) { const v0 = j / nv, v1 = (j + 1) / nv; S.quad(at(e, v0, 0.012, 1.02), at(e, v1, 0.012, 1.02), at(e * 0.88, v1, 0.012), at(e * 0.88, v0, 0.012), GOLD); S.quad(at(e, v0, 0.012, 1.02), at(e, v1, 0.012, 1.02), at(e, v1, -0.03, 1.02), at(e, v0, -0.03, 1.02), GOLD); }
-  const bar = (z0, z1, v0, v1, o) => { const q = (z, v) => [bow(z) + o, H * (0.44 - v), z]; S.quad(q(z0, v0), q(z1, v0), q(z1, v1), q(z0, v1), GOLD); };
+  for (const e of [-1, 1]) for (let j = 0; j < nv; j++) { const v0 = j / nv, v1 = (j + 1) / nv; S.quad(at(e, v0, 0.012, 1.02), at(e, v1, 0.012, 1.02), at(e * 0.88, v1, 0.012), at(e * 0.88, v0, 0.012), GILT); S.quad(at(e, v0, 0.012, 1.02), at(e, v1, 0.012, 1.02), at(e, v1, -0.03, 1.02), at(e, v0, -0.03, 1.02), GILT); }
+  const bar = (z0, z1, v0, v1, o) => { const q = (z, v) => [bow(z) + o, H * (0.44 - v), z]; S.quad(q(z0, v0), q(z1, v0), q(z1, v1), q(z0, v1), GILT); };
   for (let i = 0; i < nu; i++) bar(-W + 2 * W * i / nu, -W + 2 * W * (i + 1) / nu, 0, 0.045, 0.014);
   for (let i = 0; i < 4; i++) bar(-0.2 + 0.1 * i, -0.1 + 0.1 * i, 0.345, 0.395, 0.016);
   bar(-0.02, 0.02, 0.12, 0.74, 0.016);
-  S.geo(new THREE.TorusGeometry(0.1, 0.014, 4, 16).rotateY(Math.PI / 2).translate(0.062, H * 0.07, 0), GOLD); S.geo(new THREE.SphereGeometry(0.05, 10, 6).scale(0.6, 1, 1).translate(0.06, H * 0.07, 0), GOLD);
+  S.geo(new THREE.TorusGeometry(0.1, 0.014, 4, 16).rotateY(Math.PI / 2).translate(0.062, H * 0.07, 0), GILT); S.geo(new THREE.SphereGeometry(0.05, 10, 6).scale(0.6, 1, 1).translate(0.06, H * 0.07, 0), GILT);
   return S.done();
 });
 
@@ -107,7 +107,7 @@ export function body(w, group) {
 /* ---------------- from far off ----------------
    Beyond `SEEN` metres a man is one of two hundred-odd triangles in one mesh, so that the rank before the gate is seen from the
    causeway's far end; and by night a spark for the torch he carries. Two draws, however many men there are */
-export const SEEN = 85, FAR = 620;
+export const SEEN = 85, FAR = 620, SPARK = 24;
 export class Distant {
   constructor(n, group) {
     const S = new Shape();
@@ -128,5 +128,7 @@ export class Distant {
     if (this.k >= this.n) return; this.q.setFromAxisAngle(_a.set(0, 1, 0), yaw); this.men.setMatrixAt(this.k++, this.m4.compose(this.p.set(x, y, z), this.q, this.s.setScalar(scale)));
     if (lit) this.sparks.setMatrixAt(this.t++, this.m4.compose(this.p.add(_a.set(-0.34, 1.9, -0.34).applyQuaternion(this.q)), this.q, this.s));
   }
+  /* and the torch in the hand of a man near enough to be drawn as he is: past `SPARK` metres its own flame is a few specks */
+  spark(v) { if (this.t < this.n) this.sparks.setMatrixAt(this.t++, this.m4.compose(this.p.copy(v), this.q.identity(), this.s.setScalar(0.8))); }
   end() { this.men.count = this.k; this.men.visible = this.k > 0; this.men.instanceMatrix.needsUpdate = true; this.sparks.count = this.t; this.sparks.visible = this.t > 0; this.sparks.instanceMatrix.needsUpdate = true; }
 }

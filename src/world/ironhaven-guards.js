@@ -24,7 +24,7 @@ import { Zones } from './collide.js';
 import { PLAN, streetY } from './ironhaven.js';
 import { topY, GATES } from './ironhaven-wall.js';
 import { addRound, Patrol, PATROL, speaks } from './patrol.js';
-import { guardLook, body, cloak, hang, bearing, items, crownShield, Distant, SEEN, FAR } from './ironhaven-guards-kit.js';
+import { guardLook, body, cloak, hang, bearing, items, crownShield, Distant, SEEN, FAR, SPARK } from './ironhaven-guards-kit.js';
 import { rng, dampAngle, angDelta } from '../core/util.js';
 
 const S_ = Math.PI, N_ = 0;   /* a body faces (-sin yaw, -cos yaw): south, and north */
@@ -42,13 +42,13 @@ export const WATCH = [
   post('foot', 'On watch', ['fought', 'bridge'], 'bridge', [['w', -5.9, 324.5, S_, 1, 't'], ['e', 5.9, 324.5, S_, 1, 't']]),
   post('half', 'On watch', ['fought', 'bridge'], 'bridge', [['w', -4.5, 131.6, S_ - 0.35, 1, 't'], ['e', 4.5, 131.6, S_ + 0.35, 1, 't']]),
   post('lake', 'On watch', ['fought', 'town'], 'town', [
-    ['1w', -5.1, -60, S_, 1, 't'], ['1e', 5.1, -60, S_, 1, 't'], ['2w', -6.9, -60, S_, 1, 0], ['2e', 6.9, -60, S_, 1, 0], ['3w', -8.7, -60, S_, 1, 0], ['3e', 8.7, -60, S_, 1, 0]]),
+    ['1w', -4.2, -58.4, S_ + 1.15, 1, 't'], ['1e', 4.2, -58.4, S_ - 1.15, 1, 't'], ['2w', -4.2, -62.6, S_ + 1.15, 1, 0], ['2e', 4.2, -62.6, S_ - 1.15, 1, 0], ['3w', -4.2, -66.8, S_ + 1.15, 1, 't'], ['3e', 4.2, -66.8, S_ - 1.15, 1, 't']]),
   post('west', 'On watch', ['fought', 'town'], 'town', [['n', ...outside(W, -4.6), 1, 't'], ['s', ...outside(W, 4.6), 1, 't'], ['in', ...inside(W, 4.4), 1, 0]]),
   post('royal', 'On watch', ['fought'], null, [['a', ...inside(R, -6), 1, 't'], ['b', ...inside(R, 6), 1, 0]]),
   post('mine', 'On watch', ['fought'], null, [['a', ...inside(M, -3.6), 1, 't'], ['b', ...inside(M, 3.6), 1, 0]]),
   post('stair', 'On watch', ['fought'], null, [['w', -11.4, -375.6, S_, 1, 't'], ['e', 11.4, -375.6, S_, 1, 't']]),
   post('landing', 'On watch', ['fought'], null, [['w', -6.6, -390.6, S_, 1, 0, 250.5], ['e', 6.6, -390.6, S_, 1, 0, 250.5]], true),
-  post('keep', 'On watch', ['fought'], null, [['w', -3.8, -432.6, S_, 1, 't', PLAN.crag.top], ['e', 3.8, -432.6, S_, 1, 't', PLAN.crag.top]]),
+  post('keep', 'On watch', ['fought'], null, [['w', -3.3, -434.2, S_, 1, 't', PLAN.crag.top], ['e', 3.3, -434.2, S_, 1, 't', PLAN.crag.top]]),
   post('statue', 'On watch', ['fought'], null, [['w', -4.6, -353.6, S_, 1, 0], ['e', 4.6, -353.6, S_, 1, 0]]),
 ];
 
@@ -73,7 +73,9 @@ class Sentry {
     if (this.on !== due && (this.on === null || leapt || d > 75)) this.on = due;
     if (!this.on || this.away || d > FAR) { this.hide(); return; }
     const dark = hour >= PATROL.dusk || hour < PATROL.dawn, lit = this.torch && dark;
-    if (d > SEEN) { this.hide(); far.add(this.x, this.y, this.z, this.home, this.scale, lit); return; }
+    /* a body is made when it is first wanted, and one a frame: a rank come within sight at once is not made in one */
+    const wait = !this.rig && !leapt && Guards.made > 0; if (!this.rig && d <= SEEN && !wait) Guards.made++;
+    if (d > SEEN || wait) { this.hide(); far.add(this.x, this.y, this.z, this.home, this.scale, lit); return; }
     if (!this.rig) body(this, this.group);
     if (lit !== this.lit) { this.lit = lit; const it = items(lit); this.anim.hold(it[0], it[1]); }
     const level = Math.abs(p.pos.y - this.y) < 2.5 && !p.dead, close = d < 3.6 && level;
@@ -85,7 +87,7 @@ class Sentry {
     if (d < 0.75 && d > 1e-3 && level && p.mode !== 'roll') { const k = (0.75 - d) / d; _v.set(p.pos.x + (p.pos.x - this.x) * k, p.pos.y, p.pos.z + (p.pos.z - this.z) * k); if (!Zones.ironhaven.resolve(_v, 0.3, p.pos.y, 1.8)) { p.pos.x = _v.x; p.pos.z = _v.z; } }
     const s = this.st; s.y = this.y; s.yaw = this.yaw; s.gesture = bearing(this); s.look = d < 9 && level && Math.abs(off) < 2.2 ? p.headPos(_v) : null;
     this.rig.root.visible = true; this.anim.update(dt, s); hang(this, dt, d, false);
-    const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_v)) { this.fire.x = _v.x; this.fire.y = _v.y; this.fire.z = _v.z; if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
+    const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_v)) { this.fire.x = _v.x; this.fire.y = _v.y; this.fire.z = _v.z; if (d > SPARK) far.spark(_v); if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
   }
 }
 
@@ -121,14 +123,15 @@ export const IRON_ROUNDS = ['iron-way', 'iron-wall-se', 'iron-wall-sw', 'iron-wa
 
 /* ---------------- the whole watch ---------------- */
 export const Guards = {
-  zone: 'ironhaven', men: [], far: null, hour: undefined,
+  zone: 'ironhaven', men: [], far: null, hour: undefined, made: 0,
   update(dt, hour, p) {
     if (!p || G.opening) return; const leapt = this.hour === undefined || Math.abs(hour - this.hour) > 0.25; this.hour = hour;   /* the clock moved by itself: a jump-in, a rest, time passed */
-    this.far.begin();
+    this.far.begin(); this.made = 0;
     for (const m of this.men) m.update(dt, hour, p, leapt, this.far);
     for (const id of IRON_ROUNDS) for (const w of Patrol.pairs[id] || []) {
       if (w.cape && !w.rig.root.visible) w.cape.mesh.visible = false;
       const d = Math.hypot(p.pos.x - w.x, p.pos.z - w.z); if (w.out && w.seen && !w.away && d >= SEEN && d < FAR) this.far.add(w.x, w.y, w.z, w.yaw, w.scale, w.man.torch && (hour >= PATROL.dusk || hour < PATROL.dawn));
+      else if (w.lit && d > SPARK && w.rig.root.visible && w.anim.flame(_v)) this.far.spark(_v);
     }
     this.far.end();
   },
@@ -148,8 +151,8 @@ function build(g) {
 
 const jumps = (kit) => { const setup = () => { kit.leaper(200); kit.S.c.glide = true; };
   return {
-    'ironhaven-guards': { name: 'Ironhaven: the guards at the Lake Gate', what: 'On the causeway, a stone’s throw from the city’s gate, by day: walk in past the Crown’s soldiers', hour: 10, zone: 'ironhaven', say: 'Walk in through the gate', at: [0, 22, 0], y: PLAN.causeway.y, setup },
-    'ironhaven-watch': { name: 'Ironhaven: the night watch', what: 'The same gate by night: torches at the gate and on the wall', hour: 22.5, zone: 'ironhaven', say: 'Look up at the wall', at: [0, 4, 0], y: PLAN.causeway.y, setup },
+    'ironhaven-guards': { name: 'Ironhaven: the guards at the Lake Gate', what: 'On the causeway, a stone’s throw from the city’s gate, by day: walk in past the Crown’s soldiers', hour: 10, zone: 'ironhaven', say: 'Walk in through the gate', at: [0, -26, 0], y: PLAN.causeway.y, setup },
+    'ironhaven-watch': { name: 'Ironhaven: the night watch', what: 'The same gate by night: torches at the gate and on the wall', hour: 22.5, zone: 'ironhaven', say: 'Look up at the wall', at: [0, -22, 0], y: PLAN.causeway.y, setup },
   };
 };
 export const GUARDS = { id: 'guards', order: 11, build, jumps };
