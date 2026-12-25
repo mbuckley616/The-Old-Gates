@@ -129,8 +129,8 @@ function rails(K) {
 
 /* a chimney's breast against a wall, its fire in it. In a frame whose +z is out into the room: `hw` its half width, `d` how far
    out it stands, the opening `ow` by `oh` */
-function breast(K, hw, d, top, ow, oh, r, y = 0) {
-  const { M } = K, back = 0.1, deep = d + 0.35;
+function breast(K, hw, d, top, ow, oh, r, y = 0, into = 0.35) {   /* `into`: how far the fire's place goes back into the wall itself */
+  const { M } = K, deep = d + into;
   M.ink(W.stone, SURF.stone, 0); for (const e of [-1, 1]) { K.sheet([e * ow, y, d], [e * (hw - ow), 0, 0], [0, oh, 0], [0, 0, 1]); K.sheet([e * hw, y, 0], [0, 0, d], [0, top - y, 0], [e, 0, 0]); M.ink(W.brick, SURF.stone, 0); K.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.7); M.ink(W.stone, SURF.stone, 0); }
   /* over the opening the stone draws in, up to the roof */
   const y1 = y + oh, m = Math.min(top, y1 + 2.6), hx = hw * 0.78; K.sheet([-hw, y1, d], [2 * hw, 0, 0], [0, 0.9, 0], [0, 0, 1]); { const n = 5; for (let i = 0; i < n; i++) { const L = (t, w) => -w + 2 * w * t / n; if (m > y1 + 0.91) K.Q([L(i, hw), y1 + 0.9, d], [L(i + 1, hw), y1 + 0.9, d], [L(i + 1, hx), m, d - 0.25], [L(i, hx), m, d - 0.25], [0, 0, 1]); } } if (top > m) K.sheet([-hx, m, d - 0.25], [2 * hx, 0, 0], [0, top - m, 0], [0, 0, 1]);
@@ -229,11 +229,12 @@ function sconce(K, x, y, z, s) { const { M } = K; M.ink(W.brass, SURF.plain, 0.0
 function chamber(K) {
   const R = ROOM, G = HALL.up, { M } = K, B = BED;
   K.ink(W.oak, SURF.wood, 0.05); for (let x = -11.2; x < R.x1; x += 1.3) K.beam([x, R.ceil - 0.11, R.z0], [x, R.ceil - 0.11, R.z1], 0.16, 0.2); K.beam([R.x0, R.ceil - 0.28, 1], [R.x1, R.ceil - 0.28, 1], 0.26, 0.3); K.beam([-10, 8.0, 5.45], [R.x1, 8.0, 5.45], 0.22, 0.26);
+  for (const [x, z, yaw, us] of [[R.x0, 0, Math.PI / 2, [-5.3, -2.4, 1.6, 3.2]], [0, R.z0, 0, [-11.85, -9.05, -6.95, -4.75]], [R.x1, 0, -Math.PI / 2, [-3.2, 0.1, 5.3]]]) { K.at(x, G, z, yaw); K.ink(W.oak, SURF.wood, 0.05); for (const u of us) K.b(u - 0.09, u + 0.09, 0, R.ceil - G, 0, 0.06); const [a, b] = yaw > 0 ? [-R.z1, -R.z0] : yaw < 0 ? [R.z0, R.z1] : [R.x0, R.x1]; for (const [p, q] of yaw < 0 ? [[a, -2.76], [-0.44, 1.4], [2.6, b]] : [[a, b]]) { K.b(p, q, 0, 0.16, 0, 0.05); K.b(p, q, 0.94, 1.04, 0, 0.07); K.ink(W.oak2, SURF.wood, 0); K.sheet([p, 0.16, 0.02], [q - p, 0, 0], [0, 0.78, 0], [0, 0, 1], 0.6); K.ink(W.oak, SURF.wood, 0.05); for (let u = p + 0.5; u < q; u += 0.55) K.b(u - 0.03, u + 0.03, 0.16, 0.94, 0.02, 0.05); } K.at(0, 0, 0); }
   /* the door, standing open into the room, and its frame */
   for (const x of [HALL.x0, R.x1 - 0.02]) { K.ink(W.oak, SURF.wood, 0.04); for (const z of [R.door[0] - 0.06, R.door[1] + 0.06]) K.b(x - 0.05, x + 0.05, G, 7.05, z - 0.08, z + 0.08); K.b(x - 0.06, x + 0.06, 6.95, 7.13, R.door[0] - 0.2, R.door[1] + 0.2); }
   K.at(-5.15, 0, R.door[1] + 0.12, 0.12); for (let i = 0; i < 5; i++) { K.ink(i % 2 ? W.oak3 : W.board2, SURF.wood, 0.1); K.b(-0.5 + i * 0.2 + 0.003, -0.3 + i * 0.2 - 0.003, G + 0.02, G + 2.12, -0.025, 0.025); } M.ink(W.iron, SURF.plain, 0.02); for (const y of [G + 0.4, G + 1.7]) for (const d of [-0.032, 0.032]) K.b(-0.4, 0.5, y - 0.03, y + 0.03, d - 0.006, d + 0.006); K.solid(-0.5, 0.5, G, G + 2.12, -0.04, 0.04); K.at(0, 0, 0);
   /* its hearth, on the back of the west stack */
-  K.at(R.x1, 0, -1.6, -Math.PI / 2); breast(K, 1.15, 0.55, R.ceil, 0.62, 1.05, 0.42, G); { const y = G + 1.63; for (const x of [-0.95, 0.95]) K.candle(x, y, 0.72, 0.2); K.jug(0.5, y, 0.7, W.blue); K.plate(-0.45, y, 0.72); K.picture(0, G + 2.45, 0.5, 0.55, 0.42, [0x28343a, 0x4c6068, 0x9aa090, 0xc4a878]); }
+  K.at(R.x1, 0, -1.6, -Math.PI / 2); breast(K, 1.15, 0.75, R.ceil, 0.62, 1.05, 0.4, G, -0.03); { const y = G + 1.63; for (const x of [-0.95, 0.95]) K.candle(x, y, 0.92, 0.2); K.jug(0.5, y, 0.9, W.blue); K.plate(-0.45, y, 0.92); K.picture(0, G + 2.45, 0.7, 0.55, 0.42, [0x28343a, 0x4c6068, 0x9aa090, 0xc4a878]); }
   K.at(0, G, 0);
   /* the bed: four posts, a panelled head, a half tester with its curtains, a coverlet turned down over the sheet, two pillows */
   { const x0 = B.x - B.hx, x1 = B.x + B.hx, z0 = B.z - B.hz, z1 = B.z + B.hz; K.ink(W.oak, SURF.wood, 0.05); for (const z of [z0, z1]) { K.b(x0 - 0.02, x0 + 0.1, 0, 2.5, z - 0.05, z + 0.05); K.b(x1 - 0.08, x1 + 0.04, 0, 1.15, z - 0.05, z + 0.05); M.ink(W.oak3, SURF.wood, 0.03).drum(x1 - 0.02, 1.15, z, 0.045, 0.09, 0.07, 8, false).drum(x1 - 0.02, 1.22, z, 0.09, 0.02, 0.1, 8); K.ink(W.oak, SURF.wood, 0.05); K.b(x0, x1, 0.26, 0.46, z - 0.035, z + 0.035); }
@@ -275,7 +276,7 @@ export const INN = {
   step: (x, z, y) => (y < 0.3 && (x > 14.9 || (x > 1.7 && x < 4.7 && z > 3.6)) ? 'step_stone' : 'step_wood'),
   roof: (x, z) => (x < ROOM.x1 ? ROOM.ceil : HALL.eaves + (HALL.ridge - HALL.eaves) * Math.max(0, 1 - Math.abs(z) / HALL.z)),
   plan: [[HALL.x0, -HALL.z, HALL.x1, HALL.z], [ROOM.x0, ROOM.z0, ROOM.x1 + 0.2, ROOM.z1]],
-  light: { day: { ambI: 1.15 }, night: { ambI: 0.85 } },
+  light: { day: { ambI: 2.0, sunI: 6 }, night: { ambI: 0.85 } },
   build,
   jumps: () => ({
     'ironhaven-inn': { name: 'Ironhaven: the inn', what: 'inside the great inn in Low Town, at dusk; its room to rent is up the stair', hour: 18.2, zone: 'iron-inn', say: 'The inn in Low Town.', at: [1.0, 1.2, -Math.PI / 2], y: 0, setup() {} },

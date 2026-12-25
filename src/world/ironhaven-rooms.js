@@ -68,7 +68,7 @@ export const MOOD = {
 /* What it is like out of doors, for whatever in a room shows it (a pane, a shaft of light): `k` how light it is, 0 to 1; `sun`
    how much sun comes in, 0 to 1; `col` the colour of the sky at a window, as light. Set each frame while you are in a room */
 export const DAY = { k: 1, sun: 1, col: new THREE.Vector3(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) };
-const NIGHT_SKY = [0.035, 0.05, 0.09], NOON = [1.0, 1.06, 1.12], LOW = [1.15, 0.72, 0.42];
+const NIGHT_SKY = [0.016, 0.024, 0.046], NOON = [1.0, 1.06, 1.12], LOW = [1.15, 0.72, 0.42];
 function outside() {
   const s = G.sky, h = ((s.hour - 6) / 12) * Math.PI, d = DAY.dir.set(Math.cos(h), Math.sin(h) * 1.15, Math.sin(h) * 0.62 + 0.12).normalize();   /* the sun as render/sky.js has it, asked by the hour so that the first frame has it too */
   const cloud = G.weather ? clamp(G.weather.now.cloud, 0, 1) : 0, up = smooth(-0.1, 0.22, d.y), low = 1 - smooth(0.05, 0.4, d.y);
