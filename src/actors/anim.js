@@ -2,6 +2,7 @@
 // How a person moves, with no stored clips: feet that plant where the body is going and legs solved to reach them,
 // a spine that leans and counter-turns, arms that swing or are solved to a hand target, and moves given as a few keys
 // of where the hand is and where the blade points.
+import { skatePose } from './skating.js';
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
@@ -288,7 +289,8 @@ export class HumanAnim {
     if (!this.started) { this.started = true; for (const f of this.feet) { f.pos.set(s.x + cy * 0.1 * sc * f.side, s.y, s.z - sy * 0.1 * sc * f.side); f.yaw = s.yaw; } }
 
     // ---- what the body is asked to do
-    const mode = s.mode || 'move', run = sat(v / 4.5), ph = this.phase * TAU;
+    const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
+    const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
     P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
@@ -561,6 +563,7 @@ export class HumanAnim {
       }
     }
 
+    if (sk8 && !(s.rest)) { snap = skatePose(this, s, P, (x, z, y) => zone.groundAt(x, z, y)); fw = 1; }
     this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
@@ -665,8 +668,8 @@ export class HumanAnim {
       else ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
       thigh.quaternion.copy(_qh).invert().multiply(_qa);
       shin.quaternion.copy(_qa).invert().multiply(_qb);
-      _qf.setFromEuler(_E.set(f.pitch, f.yaw, 0, 'YXZ'));
-      if (this.fw > 0.001) _qf.slerp(_qb, this.fw * 0.85);
+      _qf.setFromEuler(_E.set(f.pitch, f.yaw + (sk8 && this.toes ? this.toes[i] * this.fw : 0), 0, 'YXZ'));
+      if (this.fw > 0.001 && !sk8) _qf.slerp(_qb, this.fw * 0.85);
       foot.quaternion.copy(_qb).invert().multiply(_qf);
     }
     // ---- arms

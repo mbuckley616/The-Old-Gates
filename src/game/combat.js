@@ -92,7 +92,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
   const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
-  const took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; dmg *= took;
+  let took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; if (mine) took = sch.takes(tgt, def, took); dmg *= took; if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !keen && !(mine && sch.breaks(tgt, def, a, pt))) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {

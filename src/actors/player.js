@@ -181,7 +181,7 @@ export class Player extends Actor {
     if (spent > 0) {
       this.leaping = true; this.leapK = k; this.stilled = false;
       if (has && Math.hypot(this.vel.x, this.vel.z) < L.throw * k) { this.vel.x = wx * L.throw * k; this.vel.z = wz * L.throw * k; }
-      G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 1 + 2.5 * k, 0x6fb0ff, 0.5); G.cam.shake(0.25 * k);
+      if (!G.schools) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 1 + 2.5 * k, 0x6fb0ff, 0.5); G.cam.shake(0.25 * k);
     } else this.spend(this.inCombat() ? 6 : 0);
     say('jump', this.pos); if (spent > 0) G.sound?.play('leap', { vol: 0.35 + 0.65 * k, pitch: 1.15 - 0.3 * k }); G.emit('jumped'); return true;
   }
@@ -210,7 +210,7 @@ export class Player extends Actor {
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
-    if (soft) { if (sp > FALL_FREE) { G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
+    if (soft) { if (sp > FALL_FREE) { if (!G.schools) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
     else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
@@ -284,7 +284,7 @@ export class Player extends Actor {
     if (!this.hop) this.yaw = yaw;
     say('roll', this.pos); G.emit('rolled');
   }
-  onHurt(from, def, kx, kz) { super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
+  onHurt(from, def, kx, kz) { if (G.schools && G.schools.firm(this, kx, kz)) return; /* stone (game/stoneway.js; its test links alone) */ super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
   /* knocked off your feet (FELL): launched back the way the blow went, limp, landing, lying, getting up. The state is
      the one an enemy's throw uses (actors/taken.js): nothing lands on one who is in it, and coming down costs nothing */
   floor(from, def, kx, kz) {
@@ -375,6 +375,7 @@ export class Player extends Actor {
       const windy = this.canSwift && ctl && I.down('sprint') && has && !this.block && !this.swiftOut && this.wet < 0.45 && (sprint || (!this.grounded && this.swift > 0 && !this.gliding && !this.leaping)) && (this.swift > 0 || this.mp > SWIFT.start);
       if (windy) { if (this.grounded) this.swift = Math.min(1, this.swift + dt / SWIFT.rise); this.mp = Math.max(0, this.mp - SWIFT.cost * this.swift * dt); if (this.mp <= 0) this.swiftOut = true; sp = lerp(7.3, SWIFT.speed, this.swift) * this.speedK; }
       else this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
+      if (G.schools) sp = G.schools.pace(this, sp, sprint, dt);   /* and stone's charge (game/stoneway.js; its test links alone) */
       const sw = this.swift;
       if (sprint && (afloat || (this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
@@ -465,7 +466,7 @@ export class Player extends Actor {
         /* and a blow's own step never carries the feet off a height (BRINK; the critic, 23 and 24 Dec: a tap of attack and
            then of heavy on the watchtower's top walked a player off it, eleven metres and 37 health). The step is cut
            short at the edge and the blow is struck from there; a walk, a roll and a jump go over an edge as they did */
-        if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
+        if (this.icy && this.grounded && G.schools) G.schools.slide(this, vx, vz, dt, wx, wz); /* on the schools' ice a blow does not stop the feet */ else if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
         if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
@@ -561,13 +562,14 @@ export class Player extends Actor {
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
-    if (this.icy && this.grounded && this.mode === 'move') { s.vx *= 0.1; s.vz *= 0.1; }   /* on the schools' ice the legs are still (Session 3595) */
+    s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3596) */
     this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     /* the enchanted feet (his A on #2759, 20 Dec 2026): how they look is fx/fx.js's `feet` */
-    if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded && !this.stilled, dt, run);
+    if (G.schools && !G.noDraw) G.schools.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded && !this.stilled, dt, run);   /* white air, or stone, in place of the blue light (game/schools.js) */
+    else if (G.fx && !G.noDraw) G.fx.feet(this, this.charge > 0 ? 0.3 + 0.7 * this.charge / LEAP.most : 0, this.leaping && !this.grounded && !this.stilled, dt, run);
     /* what is heard with them (his note of 20 Dec 2026; HELD in core/audio.js): a soft hum under a charge, rising as it
        fills, and one soft bell when it can take no more; and the air going by, under the glide and in a great leap */
     if (G.sound) {

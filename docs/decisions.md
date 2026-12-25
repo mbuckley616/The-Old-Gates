@@ -6,6 +6,24 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The schools' powers, after he played them (local, 2026-12-25, in chat)
+**Michael**, on all six, of Session 3595's links; his notes in short, and the words that decide:
+- Everything: "I don't like the cooldowns on the F spells. Magica cost is enough, we don't need cooldowns." And of a school on a
+  weapon: "sprint and jump attack apply the magic weapon effect."
+- Fire: "Lashes should follow the direction of the attack, and travel from there", "travel outward a bit, and then slowly fade,
+  kind of like a flamethrower". "The flaming flight is awesome", and the crash "fun and pretty neat".
+- Water: "slow enemies down more and more until they're frozen", "some sort of 'cold' meter on top of poise", a frostier shot and
+  hold; "more like an actual ice skating motion", more sound of ice; "F Wave attack is fantastic", to be cast while skating.
+- Stone: "I think we need to revisit this one … The player should feel immovable or tanky with this magic."
+- Wind: "a wider impact area", more gusts and sound, the sprint "more white/grey"; "Whirlwind attack is awesome".
+- Shadow: the shadow "disappears to quickly"; after the step "at least a 1 second delay before they recalibrate"; the dark "very
+  very narrow" and "a toggle (on/off), and while on, it drains magica".
+- Light: "Pane of glass/light is awesome"; the dome without "the grid-looking aspect".
+Taken as: fire's flight and crash, the wave, the whirlwind and the pane stay as they are; the rest rebuilt to his notes, Session
+3596, on the same links. No waits on the big acts, decided. Whether the parry's flash costs magicka, and light's harm to the
+dead, he asked rather than answered: built as free, and as 1.8 times.
+**Open with him:** which layout of movement (his "something feels off here, maybe"; A and B on the L key); stone's second try;
+whether small gates teach the weapon's power and great ones the rest.
 ### What a staff and a wand run on, and the schools' powers to be played (local, 2026-12-25, in chat)
 **The question.** With the sprint, the great jump and the glide all drawing on magicka, one who fights with a staff arrives
 at a fight unable to attack or guard, and one with a sword does not. Asked beside it: whether a staff or a wand should also
