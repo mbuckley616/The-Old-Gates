@@ -1,0 +1,158 @@
+/* global THREE */
+/* Ironhaven's townsfolk, their bodies (Session 3566): what each trade looks like, what is worn over the game's own figure
+   (hats, caps, shawls, long aprons: made on the same bones and laid into the same mesh, so that a person dressed is still one
+   draw), what is carried, and the far figure that stands for all of them beyond forty metres or so.
+   People are `buildHuman` (actors/rig.js) and nothing else: when everyone's body is changed there, these change with it.
+   The dress is the north's: grey, brown, rust, undyed wool. The Crown's crimson is on nobody here */
+import { buildHuman, Builder, HUMAN_BONES } from '../actors/rig.js';
+import { lambert, RIM } from '../render/shared.js';
+import { rng } from '../core/util.js';
+
+const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470, 0xbf8f6e], HAIR = [0x2a1c14, 0x4a3220, 0x6a4a2c, 0x3a2a1a, 0x7a5434, 0x1e1712, 0x84542e];
+const WOOL = [0x5c554a, 0x6b5a44, 0x4d5150, 0x6e4a34, 0x574536, 0x70654f, 0x47505a, 0x5a4a52], LINEN = [0x9a8f7a, 0xa89c84, 0x8c826e, 0xb4a890], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x35363a], RUST = [0x7a4630, 0x864f33, 0x6e4434];
+const LEATHER = 0x3a2a1a, UNDYED = 0xb9ae96;
+/* `wear`: cap (a soft felt one), coif (a linen cap that ties), kerchief, straw (a wide straw hat), felt (a brimmed one), hood; shawl; bib
+   (a long apron), smock */
+const W = (o) => ({ dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, shoulders: 0.9, h: 0.955, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', ...o });
+export const LOOKS = {
+  trader: M({ tunic: 0x6e4a34, wear: { felt: 0x3e342a, bib: 0x8a7f69 }, beard: true, bulk: 1.16 }), trader2: M({ tunic: 0x4d5150, wear: { cap: 0x6e4434, bib: 0x6b5a44 }, bulk: 1.05 }), trader3: M({ tunic: 0x70654f, wear: { straw: 0xa88f58, scarf: 0x7a4630 }, beard: true }),
+  trader4: M({ tunic: 0x47505a, wear: { cap: 0x3a3630, bib: 0xa89c84 }, bulk: 1.1 }), trader5: M({ tunic: 0x574536, wear: { hood: 0x4a4036 } }), baker: M({ tunic: 0xa89c84, wear: { cap: UNDYED, bib: 0xc4b99f }, bulk: 1.22, bald: true }),
+  goodwife: W({ tunic: 0x6e4a34, wear: { coif: 0xc6bca4, bib: 0xb4a890 }, bulk: 1.04 }), goodwife2: W({ tunic: 0x4d5150, wear: { kerchief: 0x864f33, shawl: 0x6b5a44 } }), goodwife3: W({ tunic: 0x5a4a52, wear: { coif: 0xb9ae96, bib: 0x9a8f7a }, bulk: 1.0 }),
+  woman: W({ tunic: 0x5c554a, wear: { kerchief: 0xa89c84, bib: 0x6b5a44 } }), woman2: W({ tunic: 0x7a4630, wear: { shawl: 0x5c554a }, hairStyle: 'tail' }), woman3: W({ tunic: 0x47505a, wear: { straw: 0xa88f58, bib: 0xb4a890 } }),
+  oldwoman: W({ tunic: 0x4a4540, grey: true, old: true, wear: { coif: 0xb9ae96, shawl: 0x57504a } }), oldwoman2: W({ tunic: 0x57504a, grey: true, old: true, wear: { kerchief: 0x5a4a52, shawl: 0x6b5a44 } }),
+  oldman: M({ tunic: 0x57504a, grey: true, old: true, beard: true, full: true, wear: { felt: 0x4a4036 } }), oldman2: M({ tunic: 0x6b5a44, grey: true, old: true, beard: true, full: true, wear: { cap: 0x47505a } }),
+  man: M({ tunic: 0x5c554a, wear: { cap: 0x574536 } }), man2: M({ tunic: 0x6e4a34, beard: true }), townsman: M({ tunic: 0x47505a, wear: { felt: 0x2e2b28, scarf: 0x8c826e }, beard: true }), townsman2: M({ tunic: 0x574536, wear: { hood: 0x57504a } }),
+  porter: M({ tunic: 0x8c826e, wear: { hood: 0x6e4434 }, bulk: 1.1 }), porter2: M({ tunic: 0x6b5a44, wear: { cap: 0x4a4540 }, bulk: 1.08, beard: true }),
+  docker: M({ tunic: 0x47505a, wear: { cap: 0x864f33 }, bulk: 1.14, beard: true }), docker2: M({ tunic: 0x8c826e, wear: { scarf: 0x47505a }, bulk: 1.1 }), docker3: M({ tunic: 0x4a4036, wear: { cap: 0x3a3630 }, bulk: 1.12, bald: true, beard: true }), docker4: M({ tunic: 0x57504a, wear: { hood: 0x47505a }, bulk: 1.04 }),
+  smith: M({ tunic: 0x57504a, wear: { bib: 0x33261a }, bulk: 1.2, shoulders: 1.08, beard: true, bare: true }), smith2: M({ tunic: 0x6b5a44, wear: { bib: 0x3a2c1e, cap: 0x2e2b28 }, bulk: 1.16, shoulders: 1.08, bare: true }), smith3: M({ tunic: 0x4a4540, wear: { bib: 0x2e2218 }, bulk: 1.14, shoulders: 1.06, bald: true, bare: true, beard: true }),
+  collier: M({ tunic: 0x35332f, wear: { cap: 0x26241f }, soot: true }), collier2: M({ tunic: 0x5e3f2e, wear: { hood: 0x3a3630 }, soot: true }), founder: M({ tunic: 0x4a4036, wear: { bib: 0x33261a, felt: 0x33302b }, bulk: 1.12, beard: true }), founder2: M({ tunic: 0x574536, wear: { cap: 0x57504a }, bulk: 1.1 }),
+  scholar: M({ robe: true, tunic: 0x3a4048, wear: { shawl: 0x2c3138, cap: 0x2c3138 }, grey: true, beard: true, full: true }), scholar2: M({ robe: true, tunic: 0x43403a, wear: { hood: 0x35332f } }), clerk: M({ robe: true, tunic: 0x57504a, wear: { cap: 0x2e2b28, scarf: UNDYED } }), clerk2: M({ robe: true, tunic: 0x4a4540, wear: { cap: 0x3a3630 }, beard: true }),
+  brother: M({ robe: true, tunic: 0x6b6152, wear: { hood: 0x5c5346 }, bald: true }), widow: W({ tunic: 0x2e2d2f, grey: true, wear: { kerchief: 0x35343a, shawl: 0x2a2a2e } }),
+  gardener: M({ tunic: 0x5e6048, wear: { straw: 0xa88f58 }, beard: true }), gardener2: W({ tunic: 0x6b5a44, wear: { straw: 0x9c8450, bib: 0x8c826e } }),
+  washer: W({ tunic: 0x5c6468, wear: { coif: 0xc6bca4, bib: 0xb4a890 }, rolled: true }), washer2: W({ tunic: 0x6e5a4a, wear: { kerchief: 0x9a8f7a, bib: 0xa89c84 }, rolled: true, bulk: 1.05 }), washer3: W({ tunic: 0x574536, wear: { coif: 0xb4a890, bib: 0x9a8f7a }, rolled: true, hairStyle: 'tail' }),
+  roper: M({ tunic: 0x70654f, wear: { bib: 0x4a4036 }, beard: true }), roper2: M({ tunic: 0x4d5150, wear: { cap: 0x70654f } }), swineherd: M({ tunic: 0x57504a, wear: { hood: 0x6b5a44 }, beard: true }),
+  lady: W({ tunic: 0x3f5450, wear: { shawl: 0x6a5a48, coif: 0xcdc4ae }, trim: 0x8a7446 }), gentleman: M({ robe: true, tunic: 0x4a3f4c, wear: { felt: 0x2b2830, shawl: 0x3a3240 }, trim: 0x8a7446, beard: true, bulk: 1.12 }), messenger: M({ tunic: 0x5c554a, wear: { cap: 0x47505a, satchel: LEATHER } }),
+  groom: M({ tunic: 0x6b5a44, wear: { cap: 0x574536 } }), groom2: M({ tunic: 0x57504a, wear: { bib: 0x4a3a28 }, beard: true }), watcher: M({ tunic: 0x3e4246, grey: true, wear: { hood: 0x35383c }, beard: true, bulk: 1.05 }),
+  boy: M({ tunic: 0x6b5a44, child: true, wear: { cap: 0x574536 } }), girl: W({ tunic: 0x7a4630, child: true, wear: { coif: 0xb9ae96 }, hairStyle: 'tail' }), girl2: W({ tunic: 0x5c6468, child: true, wear: { kerchief: 0xa89c84 }, hairStyle: 'tail' }),
+};
+export function lookOf(id, name) {
+  const o = LOOKS[name] || LOOKS.man, R = rng('iron:look:' + id), pick = (a) => a[Math.floor(R() * a.length)], w = o.wear || {};
+  const skin = o.soot ? 0x7a5a46 : pick(SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(HAIR), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
+  const L = { skin, hair, hairStyle: o.bald ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: pick(HOSE), boots: 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
+  if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
+  if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
+  if (o.child) { L.headScale = 1.3; L.bulk = 0.88; L.shoulders = 0.9; }
+  const h = o.child ? 0.62 + R() * 0.08 : (o.h || 1) * (o.old ? 0.95 : 0.97 + R() * 0.07);
+  return { L, w, h, o };
+}
+
+/* ---------------- what is worn over it ----------------
+   Laid on the figure's own bones, in the numbers of `humanShape` (actors/rig.js): the head is drawn `headScale` times its size about the neck */
+function worn(L, w, HS) {
+  const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
+  const face = (x, y, z) => !(z < -0.03 && y < 1.748 - Math.abs(x) * 0.12);
+  B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
+  if (w.cap) { B.ellipsoid([0.012, 1.772, 0.018], [0.112, 0.058, 0.128], w.cap, H, { ws: 10, hs: 6 }); B.tube([{ p: [0, 1.735, 0.012], ru: 0.096, rv: 0.115, w: H, c: dark(w.cap, 0.7) }, { p: [0, 1.76, 0.012], ru: 0.1, rv: 0.119, w: H, c: dark(w.cap, 0.7) }], { seg: 10, cap: false }); }
+  if (w.felt) { B.ellipsoid([0, 1.744, 0.012], [0.19, 0.012, 0.2], w.felt, H, { ws: 14, hs: 4 }); B.tube([{ p: [0, 1.744, 0.012], ru: 0.102, rv: 0.12, w: H, c: dark(w.felt, 0.6) }, { p: [0, 1.765, 0.012], ru: 0.101, rv: 0.118, w: H, c: dark(w.felt, 0.6) }, { p: [0, 1.768, 0.012], ru: 0.1, rv: 0.117, w: H, c: w.felt }, { p: [0, 1.84, 0.016], ru: 0.078, rv: 0.09, w: H, c: w.felt }, { p: [0, 1.855, 0.018], ru: 0.05, rv: 0.06, w: H, c: w.felt }], { seg: 10, cap: 'end' }); }
+  if (w.straw) { B.ellipsoid([0, 1.748, 0.012], [0.25, 0.016, 0.255], (x, y, z) => (Math.hypot(x, z) > 0.15 ? w.straw : dark(w.straw, 0.86)), H, { ws: 16, hs: 4 }); B.tube([{ p: [0, 1.748, 0.012], ru: 0.106, rv: 0.122, w: H, c: 0x5c4024 }, { p: [0, 1.772, 0.012], ru: 0.104, rv: 0.12, w: H, c: 0x5c4024 }, { p: [0, 1.774, 0.012], ru: 0.103, rv: 0.119, w: H, c: w.straw }, { p: [0, 1.83, 0.012], ru: 0.092, rv: 0.105, w: H, c: w.straw }], { seg: 10, cap: 'end' }); }
+  if (w.coif) { B.ellipsoid([0, 1.71, 0.02], [0.098, 0.118, 0.12], w.coif, H, { ws: 12, hs: 8, keep: face }); B.ellipsoid([0, 1.70, 0.098], [0.066, 0.07, 0.062], w.coif, H, { ws: 8, hs: 6 }); }
+  if (w.kerchief) { B.ellipsoid([0, 1.712, 0.02], [0.1, 0.118, 0.124], w.kerchief, H, { ws: 12, hs: 8, keep: face }); B.tube([{ p: [0, 1.67, 0.105], ru: 0.07, rv: 0.035, w: H, c: w.kerchief }, { p: [0, 1.6, 0.12], ru: 0.055, rv: 0.028, w: ['head', 0.7, 'chest', 0.3], c: w.kerchief }, { p: [0, 1.5, 0.125], ru: 0.012, rv: 0.012, w: ['chest', 0.7, 'head', 0.3], c: dark(w.kerchief, 0.85) }], { seg: 8 }); }
+  B.xf = null;
+  if (w.scarf) B.tube([{ p: [0, 1.475, -0.002], ru: 0.1, rv: 0.098, w: ['chest', 1], c: w.scarf }, { p: [0, 1.51, -0.004], ru: 0.108, rv: 0.106, w: ['chest', 0.7, 'neck', 0.3], c: w.scarf }, { p: [0, 1.548, -0.004], ru: 0.082, rv: 0.082, w: ['chest', 0.4, 'neck', 0.6], c: dark(w.scarf, 0.85) }], { seg: 10, cap: false });
+  if (w.bib) {
+    /* a long apron: over the breast by two straps, tied at the waist, and down over the skirt as far as it goes */
+    const long = L.skirt === 'long', rows = [[1.36, 0.1, 0.136 * k, 0.075], [1.2, 0.125, 0.12 * k, 0.1], [1.07, 0.15, 0.124 * k, 0.12], [1.0, 0.17, 0.138 * k, 0.14], [0.86, 0.18, long ? 0.168 * k : 0.153 * k, 0.16], [long ? 0.6 : 0.66, 0.2, long ? 0.208 * k : 0.172 * k, 0.17], ...(long ? [[0.38, 0.215, 0.232 * k, 0.18]] : [])], n = 4, first = B.pos.length / 3;
+    const wt = (x, y) => (y > 1.25 ? ['chest', 1] : y > 1.1 ? ['spine', 1] : y > 0.95 ? ['hips', 1] : y > 0.62 ? (Math.abs(x) < 0.05 ? ['hips', 0.5, 'thighR', 0.25, 'thighL', 0.25] : ['hips', 0.4, x > 0 ? 'thighR' : 'thighL', 0.6]) : (Math.abs(x) < 0.05 ? ['thighR', 0.5, 'thighL', 0.5] : [x > 0 ? 'thighR' : 'thighL', 1]));
+    for (const [y, rx, rz, half] of rows) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * half, q = Math.min(0.96, Math.abs(x) / (rx * 1.18)); B.vert(x, y, -(rz + 0.012) * Math.sqrt(1 - q * q * 0.75), (i === 0 || i === n) ? dark(w.bib, 0.88) : w.bib, wt(x, y)); }
+    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = first + r * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; B.ind.push(a, b, c, b, d, c, a, c, b, b, c, d); }
+    B.tube([{ p: [0, 1.05, 0], ru: 0.166 * k, rv: 0.126 * k, w: ['hips', 0.8, 'spine', 0.2], c: dark(w.bib, 0.8) }, { p: [0, 1.075, 0], ru: 0.163 * k, rv: 0.123 * k, w: ['hips', 0.6, 'spine', 0.4], c: dark(w.bib, 0.8) }], { seg: 12, cap: false });
+    for (const s of [-1, 1]) B.box([0.06 * s, 1.42, -0.118 * k], [0.012, 0.07, 0.006], dark(w.bib, 0.8), ['chest', 1]);
+  }
+  if (w.satchel) { B.box([-0.2 * k, 0.9, -0.02], [0.045, 0.1, 0.13], w.satchel, ['hips', 1]); B.box([-0.225 * k, 0.95, -0.02], [0.028, 0.055, 0.135], dark(w.satchel, 0.75), ['hips', 1]);
+    const st = [[0.13, 1.47, 0.0], [0.06, 1.38, -0.137], [-0.07, 1.2, -0.13], [-0.17, 1.0, -0.06]].map((p) => [p[0] * k, p[1], p[2] * k]); for (let i = 0; i < 3; i++) { const a = st[i], b = st[i + 1]; B.tube([{ p: a, ru: 0.02, rv: 0.008, w: [i ? 'spine' : 'chest', 1], c: w.satchel }, { p: b, ru: 0.02, rv: 0.008, w: [i === 2 ? 'hips' : 'spine', 1], c: w.satchel }], { seg: 5, cap: false }); } }
+  return B;
+}
+/* the figure with its things on it, one skinned mesh still */
+export function dressed(id, name) {
+  const q = lookOf(id, name), rig = buildHuman(q.L), g = rig.mesh.geometry;
+  if (Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl')) {
+    const e = worn(rig.spec, q.w, rig.spec.headScale || 1.14).geometry(), n = g.attributes.position.count, out = new THREE.BufferGeometry();
+    for (const k of ['position', 'color', 'normal', 'skinWeight', 'skinIndex']) { const a = g.attributes[k], b = e.attributes[k], T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize)); }
+    const ai = g.index.array, bi = e.index.array, I = new Uint16Array(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));
+    g.dispose(); e.dispose(); rig.mesh.geometry = out;
+  }
+  return { rig, look: q };
+}
+
+/* ---------------- what is carried ----------------
+   Each hangs in the body's own frame (its feet at the origin, forward -z), where the hand is asked to be: `hold` in the crowd's file.
+   Made once a kind, one mesh each */
+const _things = {}; let _mat = null;
+export function thing(kind) {
+  if (!_things[kind]) {
+    const B = new Builder([['a']]), w = ['a', 1], straw = 0x8a6c3e, straw2 = 0x6e5430;
+    const drum = (x, y0, y1, z, r0, r1, c, seg = 9, cap = 'end') => B.tube([{ p: [x, y0, z], ru: r0, rv: r0, w, c }, { p: [x, y1, z], ru: r1, rv: r1, w, c }], { seg, cap });
+    const bar = (a, b, r, c, seg = 6) => { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = Math.abs(v.y) < 0.9 ? new THREE.Vector3(0, 1, 0).cross(v).normalize() : new THREE.Vector3(1, 0, 0), t = v.clone().cross(u); B.tube([{ p: a, ru: r, rv: r, w, c }, { p: b, ru: r, rv: r, w, c }], { seg, u: u.toArray(), v: t.toArray() }); };
+    if (kind === 'basket') { drum(0, 0, 0.17, 0, 0.13, 0.18, straw, 10, 'start'); drum(0, 0.17, 0.2, 0, 0.19, 0.19, straw2, 10, false); B.ellipsoid([0, 0.17, 0], [0.16, 0.055, 0.16], (x, y, z) => (x > 0.05 ? 0x7a3a2a : z > 0.04 ? 0x5e6b3a : 0xb08a52), w, { ws: 8, hs: 4 });
+      const h = []; for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6; h.push([Math.cos(a) * 0.17, 0.19 + Math.sin(a) * 0.2, 0]); } for (let i = 0; i < 6; i++) bar(h[i], h[i + 1], 0.011, straw2, 5); }
+    else if (kind === 'sack') { B.ellipsoid([0, 0, 0], [0.17, 0.3, 0.16], 0x9a8a68, w, { ws: 9, hs: 7 }); B.tube([{ p: [0, 0.24, -0.03], ru: 0.07, rv: 0.07, w, c: 0x86775a }, { p: [0, 0.32, -0.09], ru: 0.03, rv: 0.03, w, c: 0x5c4a30 }, { p: [0, 0.38, -0.13], ru: 0.06, rv: 0.05, w, c: 0x9a8a68 }], { seg: 7 }); }
+    else if (kind === 'yoke') { bar([-0.62, 0, 0], [0.62, 0, 0], 0.028, 0x6b5136); B.ellipsoid([0, 0.005, 0], [0.24, 0.035, 0.06], 0x6b5136, w, { ws: 8, hs: 4 });
+      for (const s of [-0.58, 0.58]) { bar([s, 0, 0], [s, -0.62, 0], 0.007, 0x3a3630, 4); for (const e of [-0.14, 0.14]) bar([s, -0.62, 0], [s + e, -0.76, 0], 0.006, 0x3a3630, 4); drum(s, -1.04, -0.76, 0, 0.12, 0.155, 0x6e5436, 10, 'start'); drum(s, -0.96, -0.935, 0, 0.134, 0.136, 0x35332f, 10, false); drum(s, -0.82, -0.795, 0, 0.152, 0.154, 0x35332f, 10, false); B.ellipsoid([s, -0.79, 0], [0.145, 0.006, 0.145], 0x35505a, w, { ws: 10, hs: 2 }); } }
+    else if (kind === 'book') { B.box([0, 0, 0], [0.085, 0.115, 0.024], 0x4a2f22, w); B.box([0.004, 0, 0], [0.084, 0.107, 0.018], 0xc4b790, w); B.box([-0.084, 0, 0], [0.004, 0.115, 0.025], 0x3a241a, w); }
+    else if (kind === 'stick') { bar([0, 0, 0], [0, 0.86, 0], 0.014, 0x4a3826); B.ellipsoid([0, 0.88, 0], [0.026, 0.024, 0.036], 0x5c4630, w, { ws: 6, hs: 4 }); }
+    else if (kind === 'lantern') { bar([0, 0, 0], [0, -0.1, 0], 0.006, 0x26241f, 4); drum(0, -0.15, -0.09, 0, 0.075, 0.02, 0x26241f, 6); drum(0, -0.34, -0.31, 0, 0.075, 0.075, 0x26241f, 6); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; bar([Math.cos(a) * 0.06, -0.31, Math.sin(a) * 0.06], [Math.cos(a) * 0.06, -0.15, Math.sin(a) * 0.06], 0.006, 0x26241f, 4); } }
+    else if (kind === 'box') { B.box([0, 0, 0], [0.24, 0.14, 0.17], 0x6e5638, w); for (const s of [-0.15, 0.15]) B.box([s, 0, 0], [0.025, 0.145, 0.175], 0x4f3c26, w); }
+    else if (kind === 'cloth') { B.box([0, 0, 0], [0.34, 0.24, 0.006], 0xcfc8b4, w); }
+    const g = B.geometry(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); _things[kind] = g;
+  }
+  if (!_mat) _mat = lambert({ vertexColors: true }, { key: 'ironfolk:thing', fpars: '#define RIM_K 0.2', flight: RIM });
+  const m = new THREE.Mesh(_things[kind], _mat); m.castShadow = true; m.receiveShadow = true;
+  if (kind === 'lantern') { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.15, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.35, 0.42) })); f.position.y = -0.23; m.add(f); m.userData.flame = f; }
+  return m;
+}
+
+/* ---------------- the far figure ----------------
+   One shape for everyone, about two hundred triangles, drawn as one instanced mesh: seven colours, a height, a walk, and whether
+   there is a skirt, a brim or a seat are each instance's own numbers. Its legs swing about the hip and its arms about the shoulder
+   in the vertex shader. A corner's `aP` is [which colour, which part: 0 the trunk, 1 and 2 the legs, 3 and 4 the arms, 5 a long skirt, 6 a brim] */
+export class FarFolk {
+  constructor(max) {
+    const V = [], N = [], P = [], I = [];
+    const tube = (rings, seg, col, part) => { const f = V.length / 3; rings.forEach(([x, y, z, a, b, c]) => { for (let k = 0; k < seg; k++) { const t = k / seg * Math.PI * 2; V.push(x + Math.cos(t) * a, y, z + Math.sin(t) * b); N.push(Math.cos(t), 0.15, Math.sin(t)); P.push(c === undefined ? col : c, part); } });
+      for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < seg; k++) { const a = f + r * seg + k, b = f + r * seg + (k + 1) % seg, c = a + seg, d = b + seg; I.push(a, c, b, b, c, d); }
+      for (const [r, up] of [[0, -1], [rings.length - 1, 1]]) { const c = V.length / 3; V.push(rings[r][0], rings[r][1], rings[r][2]); N.push(0, up, 0); P.push(rings[r][5] === undefined ? col : rings[r][5], part); for (let k = 0; k < seg; k++) { const a = f + r * seg + k, b = f + r * seg + (k + 1) % seg; if (up > 0) I.push(c, b, a); else I.push(c, a, b); } } };
+    for (const s of [1, -1]) { tube([[0.1 * s, 0, -0.04, 0.05, 0.12, 5], [0.1 * s, 0.09, 0, 0.05, 0.07, 5], [0.1 * s, 0.42, 0, 0.066, 0.07, 5], [0.1 * s, 0.9, 0, 0.09, 0.095, 4]], 5, 4, s > 0 ? 1 : 2);
+      tube([[0.25 * s, 0.76, -0.03, 0.03, 0.045, 0], [0.25 * s, 0.9, -0.015, 0.04, 0.045, 3], [0.245 * s, 1.18, 0, 0.055, 0.055, 3], [0.2 * s, 1.46, 0, 0.066, 0.066, 3]], 5, 3, s > 0 ? 3 : 4); }
+    tube([[0, 0.72, 0, 0.21, 0.158, 2], [0, 0.98, 0, 0.172, 0.125, 2], [0, 1.1, 0, 0.15, 0.11, 2], [0, 1.36, 0, 0.19, 0.13, 2], [0, 1.47, 0, 0.13, 0.095, 2]], 7, 2, 0);
+    tube([[0, 0.14, 0, 0.285, 0.25, 2], [0, 0.55, 0, 0.245, 0.205, 2], [0, 1.0, 0, 0.176, 0.13, 2]], 7, 2, 5);
+    tube([[0, 1.47, 0, 0.055, 0.056, 0], [0, 1.58, -0.01, 0.07, 0.085, 0], [0, 1.72, -0.01, 0.088, 0.104, 0]], 6, 0, 0);
+    tube([[0, 1.62, 0.035, 0.09, 0.09, 1], [0, 1.735, 0.016, 0.108, 0.122, 1], [0, 1.82, 0.012, 0.075, 0.085, 1]], 6, 1, 0);
+    tube([[0, 1.75, 0.01, 0.2, 0.21, 1], [0, 1.765, 0.01, 0.12, 0.13, 1]], 8, 1, 6);
+    { const f = V.length / 3; for (const [x, y, z] of [[-0.12, 1.3, -0.15], [0.12, 1.3, -0.15], [-0.15, 1.0, -0.15], [0.15, 1.0, -0.15], [-0.19, 0.66, -0.2], [0.19, 0.66, -0.2]]) { V.push(x, y, z); N.push(0, 0.1, -1); P.push(6, 7); } I.push(f, f + 1, f + 2, f + 1, f + 3, f + 2, f + 2, f + 3, f + 4, f + 3, f + 5, f + 4); }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(P, 2)); g.setIndex(I);
+    this.max = max; this.tris = I.length / 3; const at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
+    this.a = at('iAt', 4); this.b = at('iGo', 4); this.c = at('iC0', 4); this.d = at('iC1', 4); this.g = g; g.instanceCount = 0;
+    /* iAt: where, and which way it faces. iGo: the stride's phase, how wide the stride, the height, and a sum of flags (1 a skirt, 2 a brim, 4 an apron, 8 seated). iC0, iC1: colours, a whole number each */
+    const mat = lambert({}, { key: 'ironfolk:far', fpars: '#define RIM_K 0.28\nvarying vec3 vFolk;', fcolor: 'diffuseColor.rgb = vFolk;', flight: RIM,
+      vpars: `attribute vec2 aP; attribute vec4 iAt; attribute vec4 iGo; attribute vec4 iC0; attribute vec4 iC1; varying vec3 vFolk;
+vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 256.0), mod(n, 256.0)) / 255.0; return pow(c, vec3(2.2)); }`,
+      vnormal: 'objectNormal = vec3(objectNormal.x * cos(iAt.w) + objectNormal.z * sin(iAt.w), objectNormal.y, objectNormal.z * cos(iAt.w) - objectNormal.x * sin(iAt.w));',
+      vmain: `{ float f = iGo.w, sit = step(8.0, f); f -= sit * 8.0; float apr = step(4.0, f); f -= apr * 4.0; float brim = step(2.0, f); f -= brim * 2.0; float sk = f;
+  float c = aP.x, q = aP.y; vFolk = folkInk(c < 0.5 ? iC0.x : c < 1.5 ? iC0.y : c < 2.5 ? iC0.z : c < 3.5 ? iC0.w : c < 4.5 ? iC1.x : c < 5.5 ? iC1.y : iC1.z);
+  vec3 p = transformed; float s = sin(iGo.x) * iGo.y;
+  if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.55; } }
+  else if (q > 2.5 && q < 4.5) { float a = (q < 3.5 ? -s : s) * 0.5 + 0.12 + sit * 0.6, y = p.y - 1.44; p.z -= sin(a) * -y; p.y = 1.44 + y * cos(a); }
+  else if (q > 4.5 && q < 5.5) p *= sk * (1.0 - sit); else if (q > 5.5 && q < 6.5) { if (brim < 0.5) p = vec3(0.0, 1.72, 0.0); } else if (q > 6.5 && apr < 0.5) p = vec3(0.0, 1.1, 0.0);
+  p.y += abs(cos(iGo.x)) * iGo.y * 0.03 - sit * 0.62; p *= iGo.z;
+  transformed = vec3(p.x * cos(iAt.w) + p.z * sin(iAt.w), p.y, p.z * cos(iAt.w) - p.x * sin(iAt.w)) + iAt.xyz; }` });
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.name = 'ironhaven:folk:far'; this.n = 0;
+  }
+  begin() { this.n = 0; }
+  /* `k`: what `inks` answered for this person */
+  put(x, y, z, yaw, phase, stride, k, sit) { const i = this.n * 4; if (this.n >= this.max) return; this.n++; this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = z; this.a[i + 3] = yaw; this.b[i] = phase; this.b[i + 1] = stride; this.b[i + 2] = k.h; this.b[i + 3] = k.f + (sit ? 8 : 0); for (let j = 0; j < 4; j++) { this.c[i + j] = k.c0[j]; this.d[i + j] = k.c1[j]; } }
+  end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const k of ['iAt', 'iGo', 'iC0', 'iC1']) this.g.attributes[k].needsUpdate = true; }
+}
+export function inks({ L, w, h }) {
+  const top = w.cap || w.felt || w.straw || w.coif || w.kerchief || w.hood || L.hair;
+  return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve], c1: [L.trousers, L.boots, w.bib || 0, 0] };
+}
