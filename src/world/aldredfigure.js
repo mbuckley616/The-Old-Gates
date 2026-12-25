@@ -405,7 +405,7 @@ export function* figureAhead(o) { const k = carving(o); while (BEGUN[k.key] === 
 const BEGUN = {};
 const carving = ({ scale = 3, detail = 1, fine = false } = {}) => { const key = [scale, detail, fine].join(); let k = BEGUN[key]; if (!k) { k = BEGUN[key] = { key, geo: null, work: null }; k.work = carve({ scale, detail, fine }, k); } return k; };
 function* carve({ scale, detail, fine }, out) {
-  const prims = sculpt(), F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
+  const prims = sculpt(); yield; const F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
   if (!fine) for (const b of boxes) b.h *= CUT[b.name];
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
   if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });

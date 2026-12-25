@@ -511,6 +511,7 @@ function* winRows(w, out) {
     }
   }
   for (let j = 0; j < no; j++) for (let i = 0; i < na; i++) { const a = j * wa + i, b = a + 1, c = a + wa, d = c + 1; idx.push(a, c, b, b, c, d); }
+  yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('worn', new THREE.BufferAttribute(worn, 1));
@@ -542,6 +543,7 @@ function* farRows(def, win, out) {
   };
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i += 37) { Land.asIf(def, () => { for (let e = Math.min(w, i + 37), q = i; q < e; q++) point(q, j); }); yield; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, c, b, b, c, d); }
+  yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setIndex(idx);
