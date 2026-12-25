@@ -69,12 +69,12 @@ export function portal(M, zone, o) {
     const a = a0 - da * k, d0 = dd * k, d1 = dd * (k + 1), w = k ? a0 - da * (k - 1) : half;
     M.ink(o.stone[k % o.stone.length], o.surf, 0.08);
     if (k) {   /* the face of this order: a band between the arch before it and its own */
-      for (const sx of [-1, 1]) { const A = P(sx * w, 0, d0), B = P(sx * a, 0, d0), C = P(sx * a, spring, d0), D = P(sx * w, spring, d0); if (sx < 0) q(A, B, C, D, 0.8, 1); else q(B, A, D, C, 0.8, 1); }
-      for (let i = 0; i < SEG; i++) { const t0 = Math.PI * i / SEG, t1 = Math.PI * (i + 1) / SEG, e = (r, t) => P(Math.cos(t) * r, spring + Math.sin(t) * r, d0); M.quad(e(w, t0), e(w, t1), e(a, t1), e(a, t0)); }
+      for (const sx of [-1, 1]) { const A = P(sx * w, 0, d0), B = P(sx * a, 0, d0), C = P(sx * a, spring, d0), D = P(sx * w, spring, d0); if (sx < 0) q(B, A, D, C, 0.8, 1); else q(A, B, C, D, 0.8, 1); }
+      for (let i = 0; i < SEG; i++) { const t0 = Math.PI * i / SEG, t1 = Math.PI * (i + 1) / SEG, e = (r, t) => P(Math.cos(t) * r, spring + Math.sin(t) * r, d0); M.quad(e(w, t1), e(w, t0), e(a, t0), e(a, t1)); }
     }
     /* its reveal: the jambs and the arch's underside, going in */
     for (const sx of [-1, 1]) { const A = P(sx * a, 0, d0), B = P(sx * a, 0, d1), C = P(sx * a, spring, d1), D = P(sx * a, spring, d0); if (sx < 0) q(B, A, D, C, 0.7, 0.85); else q(A, B, C, D, 0.7, 0.85); }
-    for (let i = 0; i < SEG; i++) { const t0 = Math.PI * i / SEG, t1 = Math.PI * (i + 1) / SEG, e = (t, d) => P(Math.cos(t) * a, spring + Math.sin(t) * a, d); M.quad(e(t0, d0), e(t1, d0), e(t1, d1), e(t0, d1), 0.8, 0.8, 0.7, 0.7); }
+    for (let i = 0; i < SEG; i++) { const t0 = Math.PI * i / SEG, t1 = Math.PI * (i + 1) / SEG, e = (t, d) => P(Math.cos(t) * a, spring + Math.sin(t) * a, d); M.quad(e(t1, d0), e(t0, d0), e(t0, d1), e(t1, d1), 0.8, 0.8, 0.7, 0.7); }
     if (zone) {
       const mid = (x, d) => [at[0] + x * c + d * s, at[2] - x * s + d * c], y0 = at[1] - 30, dm = (d0 + d1) / 2;
       for (const sx of [-1, 1]) { const m = mid(sx * (a + half) / 2, dm); zone.box(m[0], m[1], (half - a) / 2, dd / 2, yaw, y0, top); }
@@ -85,13 +85,13 @@ export function portal(M, zone, o) {
   const a = a0 - da * (n - 1), D = dd * n, L = o.leaf, B = o.band, e = 0.04;
   M.ink(L, o.leafSurf === undefined ? 0 : o.leafSurf, 0.05);
   for (const sx of [-1, 1]) {
-    const x0 = sx * 0.06, x1 = sx * a, A = P(Math.min(x0, x1), 0, D), Bq = P(Math.max(x0, x1), 0, D), C = P(Math.max(x0, x1), spring, D), E = P(Math.min(x0, x1), spring, D); M.quad(A, Bq, C, E, 0.8, 0.8, 1, 1);
+    const x0 = sx * 0.06, x1 = sx * a, A = P(Math.min(x0, x1), 0, D), Bq = P(Math.max(x0, x1), 0, D), C = P(Math.max(x0, x1), spring, D), E = P(Math.min(x0, x1), spring, D); M.quad(Bq, A, E, C, 0.8, 0.8, 1, 1);
     for (let i = 0; i < SEG / 2; i++) { const t0 = (sx > 0 ? 0 : Math.PI / 2) + (Math.PI / 2) * i / (SEG / 2), t1 = t0 + Math.PI / SEG, g = (t) => P(Math.cos(t) * a, spring + Math.sin(t) * a, D), f = (t) => P(Math.cos(t) * a, spring, D); M.quad(f(t0), f(t1), g(t1), g(t0)); }
   }
   M.ink(B, 0, 0.04);
-  M.quad(P(-0.06, 0, D - e), P(0.06, 0, D - e), P(0.06, spring + a, D - e), P(-0.06, spring + a, D - e));
-  for (const f of o.bands || [0.14, 0.5, 0.86]) { const y = spring * f, h = o.bandH || 0.22; for (const sx of [-1, 1]) { const x0 = Math.min(sx * 0.3, sx * (a - 0.15)), x1 = Math.max(sx * 0.3, sx * (a - 0.15)); M.quad(P(x0, y - h, D - e), P(x1, y - h, D - e), P(x1, y + h, D - e), P(x0, y + h, D - e)); } }
-  if (o.ringY) for (const sx of [-1, 1]) { const x = sx * a * 0.3, r = o.ringR || 0.4; for (let i = 0; i < 8; i++) { const t0 = i * Math.PI / 4, t1 = t0 + Math.PI / 4, g = (t, k) => P(x + Math.cos(t) * r * k, o.ringY + Math.sin(t) * r * k, D - e * 2); M.quad(g(t0, 1), g(t1, 1), g(t1, 0.7), g(t0, 0.7)); } }
+  M.quad(P(0.06, 0, D - e), P(-0.06, 0, D - e), P(-0.06, spring + a, D - e), P(0.06, spring + a, D - e));
+  for (const f of o.bands || [0.14, 0.5, 0.86]) { const y = spring * f, h = o.bandH || 0.22; for (const sx of [-1, 1]) { const x0 = Math.min(sx * 0.3, sx * (a - 0.15)), x1 = Math.max(sx * 0.3, sx * (a - 0.15)); M.quad(P(x1, y - h, D - e), P(x0, y - h, D - e), P(x0, y + h, D - e), P(x1, y + h, D - e)); } }
+  if (o.ringY) for (const sx of [-1, 1]) { const x = sx * a * 0.3, r = o.ringR || 0.4; for (let i = 0; i < 8; i++) { const t0 = i * Math.PI / 4, t1 = t0 + Math.PI / 4, g = (t, k) => P(x + Math.cos(t) * r * k, o.ringY + Math.sin(t) * r * k, D - e * 2); M.quad(g(t1, 1), g(t0, 1), g(t0, 0.7), g(t1, 0.7)); } }
   if (zone) { const m = [at[0] + (D + 0.5) * s, at[2] + (D + 0.5) * c]; zone.box(m[0], m[1], half, 0.5, yaw, at[1] - 30, top); }
   return { door: P(0, 0, D), a };
 }
