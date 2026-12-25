@@ -30,7 +30,8 @@ import { BRIDGE as DROICHEAD_BRIDGE } from '../world/droichead.js';   /* (Sessio
 import { bedRoom } from '../world/beds.js';   /* the towns' beds (Session 3502), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
-import { GRISE_AT } from '../world/portegrise.js';   /* La Porte Grise (Session 3484), on a line of its own */
+import { GRISE_AT } from '../world/portegrise.js';
+import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -831,6 +832,13 @@ export const JUMPS = {
   deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
     say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
+  /* Ironhaven's land (Session 3530; docs/regions/ironhaven.md, piece 0): the third region, empty, reached only from here */
+  ironhaven: { name: 'Ironhaven’s land, from the Brow', what: 'A clear morning on the ridge where the road from the Deepwood first shows the whole of it: the lake below, the ground the city will stand on climbing from the far shore to its rock, and the red mountains behind. Nothing of the city is built. The grey blocks are stand-ins at the true size and place: the wall’s line, the keep and its beacon on the rock, a chimney, a tower, and a pale post where the statue goes. The plain bank across the lake stands in for the causeway. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
+    say: 'Ironhaven’s land, with nothing built. The grey blocks are stand-ins. Hold jump to leap, hold it in the air to glide.',
+    at: facing(PLAN.brow.x, PLAN.brow.z, 30, -300), setup() { leaper(200); S.c.glide = true; } },
+  'ironhaven-square': { name: 'Where the King’s Square will be', what: 'A clear morning at the south side of the level ground of the square that is not built yet, facing south: the line of the main street runs straight down from your feet to where the great gate will stand, then the bank across the lake and the ridge beyond. Behind you is the post where the statue goes and the rock with the keep’s grey block on it. Nothing is built: the blocks are stand-ins.', hour: 8.3, zone: 'ironhaven',
+    say: 'Where the square will be, looking down the main street’s line to the lake. Nothing is built yet.',
+    at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, Math.PI] /* at the square's south side: from its middle the ground is level for 40 m and hides the street and the lake */, setup() { leaper(200); S.c.glide = true; } },
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',

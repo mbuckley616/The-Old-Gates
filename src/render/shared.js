@@ -16,12 +16,13 @@ export const U = {
   uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
-  uHigh: { value: 0 },   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
+  uHigh: { value: 0 },
+  uRust: { value: 0 }, uHeath: { value: 0 },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath;
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
 // under a column of rising air (uLift): x, how hard the grass is pressed round its ring, nothing at its still middle;
@@ -54,6 +55,7 @@ export const GRASS_TINT = /* glsl */`
 vec3 grassTint(float n1, float n2){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
   g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
+  if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath); }   /* heath: the grass paler and drier, and heather in drifts */
   float c = uCorrupt;
   g *= 1.0 - 0.22 * uWet;
   return mix(g, vec3(dot(g, vec3(0.3,0.5,0.2))) * vec3(0.8,0.78,0.9), c * 0.75);
@@ -143,7 +145,7 @@ export function landTextures() {
   const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
   const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
-  U.uHigh.value = Land.region().high || 0;
+  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     hd[k] = toH(H[k]);

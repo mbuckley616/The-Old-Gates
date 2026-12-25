@@ -12,10 +12,11 @@ import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
+import { IRONHAVEN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
 import { smooth } from '../core/util.js';
 import { TIERS, PACKS } from './layout.js';
 
-export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD };
+export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN };
 /* the zones that are rooms, and the region each is entered from */
 const ROOMS = { gate: 'vale', crypt: 'vale', gate2: 'deepwood' /* the lesser gate under the Greenmeadow (world/gate2.js; Session 3437) */ };
 for (const id in REGIONS) landZone(id);
@@ -44,6 +45,7 @@ export function wayAt(x, z) {
   const def = REGIONS[G.region]; if (!def || !def.ways) return null;
   for (const w of def.ways) {
     const out = w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z;
+    if (w.shut) continue;   /* a way that is there and shut (Session 3530): the two regions join and show each other's land, and nobody is taken through */
     if (out > Land.HALF - WAY.near && Math.abs((side(w) ? z : x) - w.at) < w.half) return w;
   }
   return null;
@@ -65,7 +67,7 @@ export function edgeWind(x, z, out) {
   for (const e of ['w', 'e', 'n', 's']) {
     const sd = e === 'w' || e === 'e', d = H - (e === 'w' ? -x : e === 'e' ? x : e === 'n' ? -z : z); if (d >= EDGE.wide) continue;
     let s = smooth(EDGE.wide, EDGE.hard, d); const a = sd ? z : x;
-    for (const w of def.ways || []) if (w.edge === e) s *= smooth(w.half, w.half + EDGE.lee, Math.abs(a - w.at));
+    for (const w of def.ways || []) if (w.edge === e && !w.shut /* a shut way has no lee: the wind blows there as anywhere */) s *= smooth(w.half, w.half + EDGE.lee, Math.abs(a - w.at));
     const v = s * s * EDGE.blow; if (sd) out.x += e === 'w' ? v : -v; else out.z += e === 'n' ? v : -v;
     k = Math.max(k, s);
   }
