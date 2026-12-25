@@ -20,7 +20,7 @@ const STONE = 0x5a5c61, STONE2 = 0x4c4e54, TRIM = 0x74757a, IRON = W.iron, STEEL
 
 function build(g, zone) {
   const K = new Kit(zone, 3570), { M } = K;
-  K.lit([{ x: 0, y: 1.6, z: -18.8, r: 7 }, { x: 0, y: 5, z: -17, r: 4 }, { x: -11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: 11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: -6, y: 3, z: -8.2, r: 2.6 }, { x: 5, y: 3, z: -8.2, r: 2.6 }, { x: 12.9, y: 2.6, z: -8, r: 2.2 }], 0.5);
+  K.lit([{ x: 0, y: 1.6, z: -18.8, r: 7 }, { x: 0, y: 5, z: -17, r: 4 }, { x: -11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: 11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: -6, y: 5, z: -13.6, r: 4.4 }, { x: 6, y: 5, z: -13.6, r: 4.4 }, { x: -6, y: 3, z: -8.2, r: 2.6 }, { x: 5, y: 3, z: -8.2, r: 2.6 }, { x: 12.9, y: 2.6, z: -8, r: 2.2 }], 0.5);
   shell(K); forge(K); arms(K); floor(K); solids(K);
   return K.done(g, 'iron-smithy');
 }
@@ -101,7 +101,7 @@ function axe(K, x, y, z, l = 0.8) { K.ink(W.board3, SURF.wood, 0.05); K.b(x - 0.
 function shield(K, x, y, z, r, inks) { const { M } = K, n = 18, P = (i, q, w) => [x + Math.cos(i / n * 6.2832) * r * q, y + Math.sin(i / n * 6.2832) * r * q, z + w]; for (let i = 0; i < n; i++) { M.ink(inks[(i / n * 4 | 0) % 2], SURF.wood, 0.03); K.Q(P(i, 0.24, 0.1), P(i, 0.9, 0.05), P(i + 1, 0.9, 0.05), P(i + 1, 0.24, 0.1), [0, 0, 1]); M.ink(W.iron2, SURF.plain, 0.03); K.Q(P(i, 0.9, 0.062), P(i, 1, 0.055), P(i + 1, 1, 0.055), P(i + 1, 0.9, 0.062), [0, 0, 1]); K.Q(P(i, 1, 0.055), P(i, 1, 0), P(i + 1, 1, 0), P(i + 1, 1, 0.055), [Math.cos((i + 0.5) / n * 6.2832), Math.sin((i + 0.5) / n * 6.2832), 0]); M.ink(STEEL, SURF.plain, 0.03); K.T(P(i, 0.25, 0.1), P(i + 1, 0.25, 0.1), [x, y, z + 0.18], [0, 0, 1]); } }
 /* a harness on its stand: a post, a breast of plate over mail, shoulders, a helm. Nobody in it */
 function harness(K, x, z, yaw, cloth) {
-  const q = K.o.slice(); K.at(x, 0, z, yaw); const { M } = K; K.ink(W.oak, SURF.wood, 0.05); K.b(-0.3, 0.3, 0, 0.07, -0.3, 0.3); K.b(-0.04, 0.04, 0, 1.6, -0.04, 0.04); K.b(-0.24, 0.24, 1.36, 1.42, -0.03, 0.03);
+  const q = K.o.slice(), at = K.w(x, z); K.at(at[0], 0, at[1], q[3] + yaw); const { M } = K; K.ink(W.oak, SURF.wood, 0.05); K.b(-0.3, 0.3, 0, 0.07, -0.3, 0.3); K.b(-0.04, 0.04, 0, 1.6, -0.04, 0.04); K.b(-0.24, 0.24, 1.36, 1.42, -0.03, 0.03);
   M.ink(0x55595f, SURF.plain, 0.12).drum(0, 0.62, 0, 0.27, 0.21, 0.36, 10, false); M.ink(cloth, SURF.cloth, 0.04); K.b(-0.13, 0.13, 0.5, 1.02, 0.2, 0.245); M.ink(STEEL, SURF.plain, 0.06).drum(0, 0.98, 0, 0.2, 0.27, 0.24, 10, false).drum(0, 1.22, 0, 0.27, 0.14, 0.2, 10, true); M.ink(W.leather, SURF.plain, 0.05).drum(0, 0.95, 0, 0.222, 0.222, 0.055, 10, false);
   for (const e of [-1, 1]) { M.ink(STEEL, SURF.plain, 0.05).drum(e * 0.3, 1.2, 0, 0.13, 0.115, 0.08, 8, false).drum(e * 0.3, 1.28, 0, 0.115, 0.02, 0.09, 8, false).drum(e * 0.32, 1.1, 0, 0.1, 0.12, 0.1, 8, false); M.ink(0x55595f, SURF.plain, 0.1).drum(e * 0.33, 0.86, 0, 0.065, 0.085, 0.26, 7, false); }
   M.ink(STEEL, SURF.plain, 0.05).drum(0, 1.52, 0, 0.12, 0.135, 0.17, 10, false).drum(0, 1.69, 0, 0.135, 0.015, 0.14, 10, false); M.ink(0x101112, SURF.plain, 0); K.b(-0.09, 0.09, 1.61, 1.635, 0.115, 0.14); K.b(-0.008, 0.008, 1.53, 1.62, 0.118, 0.138); M.ink(W.brass, SURF.plain, 0.03); K.b(-0.012, 0.012, 1.63, 1.82, 0.02, 0.13); K.solid(-0.34, 0.34, 0, 1.8, -0.28, 0.28); return K.at(...q);
@@ -114,7 +114,7 @@ function arms(K) {
   K.at(-H.x, 0, 0, Math.PI / 2);
   for (const [a, b] of [[7.3, 10.3], [15.4, 18.4]]) { K.ink(W.oak2, SURF.wood, 0.06); K.b(a, b, 0.6, 3.0, 0, 0.03); rail(a, b, [0.72, 1.62, 2.72]); const n = 11; for (let i = 0; i < n; i++) { const x = a + 0.2 + (b - a - 0.4) * i / (n - 1); sword(K, x, 0.78, 0.17, 0.84 + 0.05 * (i % 3), -0.05); if (i % 2 === 0) sword(K, x + 0.08, 1.98 + 0.03 * (i % 3), 0.14, 0.58, -0.02); } K.solid(a, b, 0.5, 3.0, 0, 0.26); }
   [[8.8, W.crimson], [13, W.blue], [16.9, W.crimson]].forEach(([x, c]) => { for (const e of [-1, 0, 1]) shield(K, x + e * 1.05, 4.0 + (e ? 0 : 0.35) + 1.0, 0.02, 0.46, e ? [c, W.cream] : [W.gold, c]); });
-  harness(K, 12.1, 0.75, 0, W.crimson); harness(K, 13.0, 0.95, 0, W.blue); harness(K, 13.9, 0.75, 0, W.crimson); K.at(-H.x, 0, 0, Math.PI / 2); M.ink(TRIM, SURF.slab, 0.04); K.b(11.6, 14.4, 0, 0.012, 0.2, 1.35);
+  harness(K, 12.1, 0.75, 0, W.crimson); harness(K, 13.0, 0.95, 0, W.blue); harness(K, 13.9, 0.75, 0, W.crimson); M.ink(TRIM, SURF.slab, 0.04); K.b(11.6, 14.4, 0, 0.012, 0.2, 1.35);
   K.at(H.x, 0, 0, -Math.PI / 2);
   { const a = -18.4, b = -15.5; rail(a, b, [0.9, 1.75]); for (let i = 0; i < 9; i++) axe(K, a + 0.2 + i * 0.32, 0.95, 0.13, 0.82 + 0.06 * (i % 2)); rail(a, b, [2.5]); for (let i = 0; i < 6; i++) hammer(K, [a + 0.3 + i * 0.48, 1.98, 0.12], [a + 0.3 + i * 0.48, 2.62, 0.12], 0.09); K.solid(a, b, 0.6, 2.8, 0, 0.26); }
   { const a = -10.3, b = -7.7; K.ink(W.oak, SURF.wood, 0.05); K.b(a, b, 0, 0.14, 0.02, 0.5); K.b(a, b, 1.5, 1.6, 0.02, 0.24); for (let i = 0; i < 9; i++) { const x = a + 0.18 + i * 0.28, l = 2.7 + 0.25 * (i % 3); K.ink(W.board3, SURF.wood, 0.06).beam([x, 0.14, 0.4], [x, l, 0.14], 0.034, 0.034); M.ink(STEEL, SURF.plain, 0.05); const t = (u, v) => [x + u, l + v, 0.14 - v * 0.09]; K.Q(t(0, -0.02), t(0.05, 0.1), t(0, 0.36), t(-0.05, 0.1), [0, 0, 1]); if (i % 3 === 1) K.Q(t(0.02, -0.05), t(0.2, -0.02), t(0.22, 0.2), t(0.02, 0.1), [0, 0, 1]); } K.solid(a, b, 0, 2.8, 0, 0.5); }
@@ -138,7 +138,8 @@ function floor(K) {
   for (const s of [-1, 1]) { K.at(s * 6, 0, -7.95); K.table(0, 0, 2.2, 0.52, 0.88); K.ink(W.oak, SURF.wood, 0.05); K.b(-2, 2, 0.24, 0.3, -0.34, 0.34); M.ink(IRON, SURF.plain, 0.04); K.b(1.55, 1.75, 0.88, 1.12, 0.2, 0.42); K.b(1.55, 1.75, 0.88, 1.12, 0.46, 0.54); K.beam([1.65, 0.98, 0.5], [1.65, 0.98, 0.78], 0.035, 0.035); K.beam([1.5, 0.98, 0.76], [1.8, 0.98, 0.76], 0.02, 0.02);
     for (let i = 0; i < 5; i++) { const x = -1.7 + i * 0.5; M.ink(STEEL, SURF.plain, 0.05); K.b(x - 0.03, x + 0.03, 0.88, 0.892, -0.36, 0.28 + 0.05 * (i % 2)); if (i % 2) { M.ink(W.brass, SURF.plain, 0.03); K.b(x - 0.1, x + 0.1, 0.88, 0.905, -0.4, -0.36); } } hammer(K, [0.75, 0.92, 0.3], [1.1, 0.92, 0.1], 0.07); K.candle(1.3, 0.88, -0.3, 0.2); K.mug(1.05, 0.88, -0.28); K.stool(-0.6, 0.85, 0.52); K.stool(0.7, 0.88, 0.52);
     M.ink(0x55595f, SURF.plain, 0.1); for (let i = 0; i < 4; i++) K.b(-1.8 + i * 0.05, -0.7 + i * 0.03, 0.3 + i * 0.06, 0.35 + i * 0.06, -0.22 + i * 0.06, -0.14 + i * 0.06); }
-  K.at(0, 0, 0); K.lantern(-6, 3.0, -8.1, 9.6, 1.2); K.lantern(6, 3.0, -8.1, 9.6, 1.2); K.lantern(-11.6, 3.0, -13.4, 9.6, 1.2); K.lantern(11.6, 3.0, -13.4, 9.6, 1.2); K.lantern(12.6, 3.0, -8.2, 9.6, 1.1); for (const [x, z] of [[-6, -8.1], [6, -8.1], [-11.6, -13.4], [11.6, -13.4]]) K.glows.push({ x, y: 2.9, z, r: 0.5, reach: 11 });
+  K.at(0, 0, 0); for (const x of [-6, 6]) { K.wheel(x, 5.4, -13.6, 1.35, H.top - 0.3); K.glows.push({ x, y: 5.2, z: -13.6, r: 1.0, reach: 17 }); }
+  K.lantern(-6, 3.0, -8.1, 9.6, 1.2); K.lantern(6, 3.0, -8.1, 9.6, 1.2); K.lantern(-11.6, 3.0, -13.4, 9.6, 1.2); K.lantern(11.6, 3.0, -13.4, 9.6, 1.2); K.lantern(12.6, 3.0, -8.2, 9.6, 1.1); for (const [x, z] of [[-6, -8.1], [6, -8.1], [-11.6, -13.4], [11.6, -13.4]]) K.glows.push({ x, y: 2.9, z, r: 0.5, reach: 11 });
   /* a grindstone in its frame, a treadle under it, its trough */
   K.at(7.8, 0, -12.4, 0.5); K.ink(W.oak, SURF.wood, 0.05); for (const z of [-0.28, 0.28]) { K.b(-0.6, 0.6, 0.62, 0.72, z - 0.05, z + 0.05); for (const x of [-0.52, 0.52]) K.beam([x * 1.2, 0, z], [x * 0.9, 0.65, z], 0.08, 0.08); } M.ink(0x8a8478, SURF.plain, 0.04); { const n = 20; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, r = 0.44, P = (t, q, z) => [Math.cos(t) * q, 0.8 + Math.sin(t) * q, z]; K.Q(P(a, r, -0.09), P(b, r, -0.09), P(b, r, 0.09), P(a, r, 0.09), [Math.cos(a + 0.16), Math.sin(a + 0.16), 0]); for (const e of [-1, 1]) K.T(P(a, r, e * 0.09), P(b, r, e * 0.09), [0, 0.8, e * 0.09], [0, 0, e]); } } M.ink(IRON, SURF.plain, 0.02); K.beam([0, 0.8, -0.4], [0, 0.8, 0.4], 0.04, 0.04); K.beam([0, 0.8, 0.4], [0.16, 0.66, 0.4], 0.03, 0.03); K.ink(W.oak3, SURF.wood); K.b(-0.4, 0.5, 0.08, 0.12, 0.32, 0.5); K.solid(-0.62, 0.62, 0, 1.2, -0.36, 0.42); K.at(0, 0, 0);
   /* three lesser anvils on blocks where the light is, bars of iron in a stack, bloom in a barrow's worth, the coal */
@@ -157,7 +158,7 @@ export const SMITHY = {
   id: 'iron-smithy', name: 'Wulfric’s Armory', within: 'Within Wulfric’s Armory',
   door: { x: -86.0, z: -312.6, y: 243.53, yaw: Math.PI / 2 }, spot: { x: -85.7, z: -312.6, r: 1.5 }, exit: 'Go out to the forges',
   stand: [12.6, -7.9, 0], sun: true, air: 0.35, plan: [[-H.x, H.z0, H.x, H.z1]], roof: () => H.top,
-  light: { day: { amb: [0.6, 0.6, 0.6], ambI: 1.35, sunI: 6 }, night: { amb: [0.56, 0.42, 0.34], ambI: 1.0, keyI: 0.9 } },
+  light: { day: { amb: [0.6, 0.6, 0.6], ambI: 2.3, sunI: 6 }, night: { amb: [0.56, 0.42, 0.34], ambI: 1.35, keyI: 1.1 } },
   build,
   /* its door, in the east end of the open forge: the street had none */
   outside(g) {
