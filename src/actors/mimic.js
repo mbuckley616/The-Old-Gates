@@ -12,8 +12,8 @@
 // a dart or a blade that comes at it wakes it where it stands, with you out of its reach.
 //
 // Opened, it BITES AND HOLDS: a third of a second after the lid stirs it has you (a roll in that third is out of it,
-// and a raised guard stops it). Held, you are chewed four times in two and a half seconds and thrown down; a roll or
-// two blows break the hold at once and leave it reeling. Then it fights, five blows and each with its own answer:
+// and a raised guard stops it). Held, you are chewed four times in two seconds and thrown down; a roll is
+// out of the hold at once and leaves it reeling; swinging at it is out only after nine presses, and earns nothing. Then it fights, five blows and each with its own answer:
 //   - the TONGUE: the lid goes right back, the box rears, the tongue coils; it comes straight, four and a half metres.
 //     Guard it or turn it; a step to the side is out of it too.
 //   - the SLAM: the lid thrown all the way open, a shriek, red at the teeth; it throws itself five metres and its lid
@@ -22,8 +22,11 @@
 //     the air when it lands). It sits squashed where it fell.
 //   - the SPIT: it rears and swells, and throws up what it has swallowed, three lumps in a fan. Step aside or guard.
 //   - the SNAP, close in: a quick bite a stride long. Step back out of it, guard it or turn it.
+//     Its other bite close in takes hold, as the one that woke it does: told a little longer, and answered the same.
 //   - the BURST, for one who stands on it and only swings (Session 3491): it snaps shut, swells and shakes, and
 //     bursts open in a ring. Back off when it clamps shut; caught, you are thrown down and bitten once as you lie.
+// SHUT, its iron turns most of a blade, and two blows on the shut box have it bite back at once. A blow of its that is
+// rolled, stepped out of or guarded leaves its mouth hanging open: that is when to hit it (`GAPE`, below; Session 3563).
 // Under half its health four long arms come out of its sides, it stands up on them, and it is fast: it runs where it
 // hopped, it waits half as long between blows, the slam comes twice and the tongue is followed by the snap.
 // Dead, it gives up what it had swallowed as a chest does, and better than an honest one (game/loot.js's rule, at a
@@ -58,14 +61,14 @@ import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
    blow is the one that clears them off it (`BURST`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when it chooses a blow close in, no
    sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 2.0, cools: 0.5, again: 7, rare: 14, chance: 0.12 };
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12 };
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const ASLEEP = 'gate:asleep';   /* the zone of one that is still a chest: no zone at all, so nothing finds it */
 const SIZE = 1.3, SEG = 0.6, TONGUE = 6;   /* how much larger it stands awake; a joint of the tongue, and how many */
 
 /* its row in KINDS (actors/foes.js). A third of the keeper's health. It sees nothing until it is woken (`sight`) */
-export const MIMIC = { hp: 160, power: 17, posture: 100, armor: 0.5, poise: 1, radius: 0.62, height: 1.3, mass: 2.2, walk: 1.2, run: 2.2, fight: 2.2, turn: 5, sight: 0, leash: 40, keep: 2.4, gap: [0.55, 1.0], moves: [], staggerDur: 2.0, idle: 'stand', voice: 'mimic_shriek', dies: 'mimic_shriek', name: 'Mimic', loot: [], gold: [0, 0], think: null };
+export const MIMIC = { hp: 280, power: 17, posture: 100, armor: 0.5, poise: 1, radius: 0.62, height: 1.3, mass: 2.2, walk: 1.2, run: 2.2, fight: 2.2, turn: 5, sight: 0, leash: 40, keep: 2.4, gap: [0.55, 1.0], moves: [], staggerDur: 2.0, idle: 'stand', voice: 'mimic_shriek', dies: 'mimic_shriek', name: 'Mimic', loot: [], gold: [0, 0], think: null };
 
 /* how it fights. `hop`: a hop's length in seconds, the part of it spent moving, and its pace; `scuttle`: its pace on
    its arms. `stop`: how near it comes. `half`: the share of its health under which the arms come. `quick`: how much
@@ -75,10 +78,21 @@ export const MIMIC = { hp: 160, power: 17, posture: 100, armor: 0.5, poise: 1, r
    `crushCd`: how long each is spent. `wake`: how near a blade or a shot must come to wake it. `shut`: the share of a blow its iron turns while the lid is
    down; with its mouth open (the tongue out, spitting, its teeth stuck in the floor, reeling, staggered) it turns none */
 export const MM = { hop: [0.62, 0.4, 3.6], scuttle: 5.2, stop: 1.9, half: 0.5, quick: 0.55, rate: 1.15, stuck: [1.0, 0.45], reel: 1.2,
-  chew: [0.5, 1.05, 1.6, 2.15], spat: 2.6, blows: 2, spitCd: 3.2, crushCd: 5, wake: 1.6, sees: 16, shut: 0.45 };
+  chew: [0.4, 0.85, 1.3, 1.75], spat: 2.2, blows: 9, spitCd: 3.2, crushCd: 5, wake: 1.6, sees: 16, shut: 0.75,
+  knocks: 2, within: 1.3, keeps: 0.3, fed: 0.7 };
+/* THE RULE OF THE FIGHT (Session 3563; Michael, 25 Dec 2026: "I still can just swing at it and beat it without really
+   trying other than spam clicking"). Shut, its iron turns most of a blade (`MM.shut`) and most of a blow's weight (it
+   keeps `keeps` of what the blow would have added to its posture), and `knocks` blows by hand on the shut box, each
+   within `within` seconds of the last, and it bites back then and there, whatever it was waiting for (`backbite`). A
+   blow of its own that gets nobody, or a raised guard, leaves its mouth hanging open for this many seconds, before and
+   after the arms, with nothing turned; one that bites home leaves nothing, and the next comes after `fed` of the usual
+   wait. So the way in is to make it miss. First guesses, every number */
+const GAPE = { mm_grab: [1.0, 0.8], mm_clamp: [1.1, 0.9], mm_snap: [1.0, 0.8], mm_lash: [0.35, 0.3], mm_crush: [0.9, 0.75], mm_spit: [0.3, 0.2] };
 /* the blows. The first four are swept as a bite is (game/combat.js: an arc of `arc` either side, `reach` long) */
 const GRAB = { name: 'mm_grab', pose: 'grab', dur: 0.95, hit: [0.34, 0.5], lunge: [0.26, 0.46, 0.9], dmg: 1.0, post: 1.0, reach: 1.9, arc: 1.2, big: true, armor: true, stop: 0.08, tell: 0.34, sfx: 'mimic_snap' };
 const SNAP = { name: 'mm_snap', pose: 'snap', dur: 1.05, hit: [0.46, 0.6], lunge: [0.38, 0.58, 1.2], dmg: 0.9, post: 1.0, reach: 1.5, arc: 1.0, stop: 0.05, tell: 0.46, sfx: 'mimic_snap' };
+/* the bite that takes hold, thrown in the fight: the same bite as wakes it, told for longer than the snap */
+const CLAMP = { ...GRAB, name: 'mm_clamp', dur: 1.15, hit: [0.54, 0.68], lunge: [0.46, 0.66, 1.0], tell: 0.54 };
 const LASH = { name: 'mm_lash', soft: true, pose: 'lash', dur: 1.8, hit: [0.82, 0.94], dmg: 1.0, post: 1.3, reach: 4.3, arc: 0.2, stop: 0.06, tell: 0.82, sfx: 'mimic_lash' };
 const SLAM = { name: 'mm_slam', pose: 'slam', dur: 1.75, hit: [1.0, 1.14], lunge: [0.74, 1.12, 5.0], dmg: 1.5, post: 1.8, reach: 1.6, arc: 0.95, big: true, heavy: true, armor: true, unblockable: true, parry: false, stop: 0.1, tell: 0.74, sfx: 'mimic_snap' };
 /* and three that are not: each does its one thing at its own time. The crush leaves the floor at `up` and comes
@@ -126,7 +140,7 @@ function burst(f, a, df, tg, dt) {
   else if (dn.phase === 'lying' && G.t - dn.t0 >= 0.2) { a.bit = true; say('mimic_snap', o.pos, 1); takenHurt(o, f, BITTEN); o.anim?.flinch?.(dx / far, dz / far, 1.5); G.cam?.shake(0.4); a.t = Math.max(a.t, df.dur - 0.5); }
   if (a.t > df.dur - 0.4 && !a.bit) a.t = df.dur - 0.4;   /* it has them down: the move waits on the bite, or on their getting up */
 }
-export const MOVES = { GRAB, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD, BURST, PARKED, FLUNG };
+export const MOVES = { GRAB, CLAMP, SNAP, LASH, SLAM, CRUSH, SPIT, SPROUT, ROUSE, HOLD, BURST, PARKED, FLUNG };
 
 // ---- the cellar, for the jump-in alone
 /* where it lies in the gate's zone (the nave is x -13 to 13): half its width and its length, where the vault springs
@@ -395,14 +409,15 @@ function wake(f, opened) {
 }
 function sleep(f) {
   const m = f.mm; for (const s of m.spits) dropSpit(s); m.spits.length = 0;
-  Object.assign(m, { asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null });
+  Object.assign(m, { asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, knocks: 0, knockT: -9, landed: 0, postWas: 0 });
   f.zone = ASLEEP; f.sight = 0; f.rate = 1; f.height = MIMIC.height; if (G.boss === f) G.boss = null;
   const c = boxOf(f); if (c) { c.g.visible = true; c.shut = true; if (c.solid.dead) { if (m.wild) c.solid.dead = false; else c.solid = Zones.gate.box(c.x, c.z, 0.55, 0.36, c.yaw, -1, 0.6); } if (SPOTS[c.i]) SPOTS[c.i].r = 2.1; }
   const a = f.anim; a.size = 1; a.grow = 0; a.stand = 0; a.lid = 0; for (const [n] of LIMBS) f.rig.bones[n].scale.setScalar(0.001);
 }
 function letGo(f, broke) {
   const m = f.mm, h = m.hold; if (!h) return; m.hold = null; if (f.act && f.act.def === HOLD) f.act = null;
-  if (broke) { m.reelT = G.t + MM.reel; f.cool = MM.reel; say('mimic_shriek', f.pos, 0.6); }
+  if (broke === 'torn') { f.cool = 0.5; say('mimic_snap', f.pos, 0.6); if (!h.o.dead) { h.o.vel.x += f.fx * 5; h.o.vel.z += f.fz * 5; } }
+  else if (broke) { m.reelT = G.t + MM.reel; f.cool = MM.reel; say('mimic_shriek', f.pos, 0.6); }
   else { f.cool = 0.9; if (!h.o.dead) { h.o.vel.x += f.fx * 7; h.o.vel.z += f.fz * 7; } }
 }
 /* an honest chest opened: its lid lifts and what it holds is thrown out, as any chest's (game/play.js, `openChest`) */
@@ -474,13 +489,17 @@ function mind(f, dt, tg, d) {
   if (f.mode === 'hurt' || f.mode === 'stagger') { if (m.hold) letGo(f, true); m.hopU = -1; m.chain = 0; m.twice = false; return false; }
   if (f.ai !== 'fight' || !tg) { if (m.hold) letGo(f, false); m.hopU = -1; return false; }
   if (!G.boss) G.boss = f;
-  /* one it holds: kept at its teeth, chewed, and thrown down; a roll or two blows are out of it */
+  /* one it holds: kept at its teeth, chewed, and thrown down. A roll is out of it at once and leaves it reeling; torn
+     at with the weapon hand it lets go only after `blows` presses, and leaves nothing open (Session 3563: two clicks
+     broke it, and paid the one who clicked 1.2 s of free blows) */
   const h = m.hold;
   if (h) {
     const o = h.o, was = h.t; h.t += dt;
     if (o.dead || o.zone !== f.zone) { letGo(f, false); return true; }
     const mine = o === G.player; if (mine && (Input.pressed('attack') || Input.pressed('heavy'))) h.presses++;
-    if (o.mode === 'roll' || o.iframe || (mine && Input.pressed('dodge')) || h.presses >= MM.blows) { letGo(f, true); return true; }
+    if (o.mode === 'roll' || o.iframe || (mine && Input.pressed('dodge'))) { letGo(f, true); return true; }
+    if (h.presses >= MM.blows) { letGo(f, 'torn'); return true; }
+    if (mine && (o.mode === 'move' || o.mode === 'attack' || o.mode === 'hurt')) { o.act = null; o.block = false; o.mode = 'hurt'; o.mt = Math.max(o.mt, 0.1); }   /* in its teeth there is no swinging: under 0.12 s a roll still answers (actors/player.js) */
     const hx = f.pos.x + f.fx * 1.05, hz = f.pos.z + f.fz * 1.05; o.pos.x = damp(o.pos.x, hx, 20, dt); o.pos.z = damp(o.pos.z, hz, 20, dt); o.vel.x = 0; o.vel.z = 0; f.vel.x = damp(f.vel.x, 0, 9, dt); f.vel.z = damp(f.vel.z, 0, 9, dt);
     for (const at of MM.chew) if (was < at && h.t >= at) { strike(f, o, CHEW, { n: ++f.swingN, charge: 1 }, o.centre(new V3())); say('mimic_snap', f.pos, 0.6); }
     if (f.act) f.runMove(dt);
@@ -494,12 +513,18 @@ function mind(f, dt, tg, d) {
   const want = f.yawTo(tg), near = d - tg.radius, open = G.t < m.reelT || G.t < m.stuckT;
   if (open) { f.vel.x = damp(f.vel.x, 0, 9, dt); f.vel.z = damp(f.vel.z, 0, 9, dt); m.hopU = -1; return true; }
   f.yaw = dampAngle(f.yaw, want, f.turn * (m.p2 ? 1.5 : 1), dt);
+  /* struck twice on the shut box: it bites back before a third swing is over, or, stood on long enough, clears them off */
+  if (m.knocks >= MM.knocks && G.t - m.knockT < MM.within && near < 2.3 && !tg.down) {
+    m.knocks = 0; m.hopU = -1; m.chain = 0;
+    if (clearingDue(f, PARKED)) { cleared(f); start(f, BURST); return true; }
+    const a = f.begin(rng('back:' + f.id + ':' + f.swingN + ':' + S.w.day).chance(0.5) ? CLAMP : SNAP, tg, d); a.did = false; return true;
+  }
   if (f.cool <= 0 && f.aiT > 0.3 && !tg.down) {   /* one it has thrown down is not struck at again until they are up */
     /* one who has stood on it and kept swinging is cleared off it; and now and then it is shown unasked (PARKED) */
     if (!m.chain && near < 2.6 && m.last !== BURST && clearingDue(f, PARKED)) { cleared(f); m.hopU = -1; start(f, BURST); return true; }
     const R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day), can = [];
     if (m.chain) can.push(m.chain);
-    else if (near < 2.3) { can.push(SNAP, SNAP); if (G.t >= m.crushT) can.push(CRUSH); if (m.last === SNAP) can.push(SLAM); }
+    else if (near < 2.3) { can.push(SNAP, CLAMP); if (G.t >= m.crushT) can.push(CRUSH); if (m.last === SNAP) can.push(SLAM); }
     else if (near < 4.4) { can.push(LASH, SLAM); if (G.t >= m.crushT) can.push(CRUSH); }
     else { if (near < 6.6) can.push(SLAM); if (near < CRUSH.far && G.t >= m.crushT) can.push(CRUSH); if (near < 18 && G.t >= m.spitT) can.push(SPIT, SPIT); }
     const pick = can.filter((q) => q !== m.last || m.chain === q), mv = pick.length ? R.pick(pick) : can.length ? can[0] : null;
@@ -550,9 +575,10 @@ function acting(f, dt, tg, d) {
   const alive = f.runMove(dt); if (moved) { f.vel.x = vx; f.vel.z = vz; }
   if (!alive) {
     const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day), q = m.p2 ? MM.quick : 1;
-    f.cool = R.range(f.k.gap[0], f.k.gap[1]) * q; f.mode = 'move'; m.last = df;
-    if (df === SLAM) { const st = MM.stuck[m.p2 ? 1 : 0]; m.stuckT = G.t + st; f.cool = st + 0.15; if (m.twice) { m.twice = false; m.chain = SLAM; f.cool = st; } }
-    else if (df === CRUSH) f.cool = Math.max(f.cool, 0.9 * q);
+    const fed = m.landed === a.n, gape = fed ? 0 : (GAPE[df.name] || [0, 0])[m.p2 ? 1 : 0]; m.knocks = 0;
+    f.cool = R.range(f.k.gap[0], f.k.gap[1]) * q * (fed ? MM.fed : 1); f.mode = 'move'; m.last = df;
+    if (gape && !(df === LASH && m.p2 && d - tg.radius < 2.6)) { m.reelT = G.t + gape; f.cool = gape + 0.1; return; }
+    if (df === SLAM) { const st = fed ? 0.25 : MM.stuck[m.p2 ? 1 : 0]; m.stuckT = G.t + st; f.cool = st + 0.15; if (m.twice) { m.twice = false; m.chain = SLAM; f.cool = st; } }
     else if (df === LASH && m.p2 && d - tg.radius < 2.6) { m.chain = SNAP; f.cool = 0.12; }
     else if (df === ROUSE || df === SPROUT) f.cool = 0.25;
     else if (df === GRAB) f.cool = 0.6;
@@ -561,19 +587,29 @@ function acting(f, dt, tg, d) {
 }
 MIMIC.think = mind;
 /* the bite that began it has landed: it has them */
-G.on('hit', (att, tgt, dmg, def) => { if (def === GRAB && att.mm && !att.dead && !tgt.dead) { att.mm.hold = { o: tgt, t: 0, presses: 0 }; const a = att.startMove(HOLD); a.rate = 1; } });
+G.on('hit', (att, tgt, dmg, def) => { if (att.mm && att.act && !def.shot) att.mm.landed = att.act.n; if ((def === GRAB || def === CLAMP) && att.mm && !att.dead && !tgt.dead) { att.mm.hold = { o: tgt, t: 0, presses: 0 }; const a = att.startMove(HOLD); a.rate = 1; } });
 
 /* its body and what it keeps, onto a foe just made (actors/foes.js, where bodies are picked), and the cellar put up
    round it. `o` is its row: which of the three chests it is */
-const soft = (f) => f.mode === 'stagger' || G.t < f.mm.reelT || G.t < f.mm.stuckT || !!(f.act && f.act.def.soft);
+const soft = (f) => f.mode === 'stagger' || G.t < f.openT || G.t < f.mm.reelT || G.t < f.mm.stuckT || !!(f.act && f.act.def.soft);
 export function attachMimic(f, T, o, targetOf) {
   const wild = !!o.wild;
-  f.mm = { slot: o.chest ?? 1, wild, zone: wild ? o.zone : 'gate', kind: wild ? kindOf(o.id) : 'bound', asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, spits: [], strafe: T() < 0.5 ? 1 : -1, strafeT: 0, targetOf };
+  f.mm = { slot: o.chest ?? 1, wild, zone: wild ? o.zone : 'gate', kind: wild ? kindOf(o.id) : 'bound', asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, knocks: 0, knockT: -9, landed: 0, postWas: 0, spits: [], strafe: T() < 0.5 ? 1 : -1, strafeT: 0, targetOf };
   f.rig = buildMimic(f.mm.kind); f.anim = new MimicAnim(f.rig, f, T); f.heavies = false;
   if (wild) lairUp(f, o); else { dropCellar(); cellar = buildCellar(f.mm.slot); } f.zone = ASLEEP;
-  const update = f.update.bind(f); f.update = (dt) => { if (wild) tickWild(f, dt); else tick(f, dt); f.armor = soft(f) ? 0 : MM.shut; update(dt); };
+  const update = f.update.bind(f); f.update = (dt) => { if (wild) tickWild(f, dt); else tick(f, dt); f.armor = soft(f) ? 0 : MM.shut; f.mm.postWas = f.post; update(dt); };
   /* a blow that lands on it while it holds someone breaks the hold */
-  const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { if (f.mm.hold) letGo(f, true); else if (f.armor > 0) say('block', f.pos, 0.35); hurt(from, def, kx, kz); };
+  const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => {
+    const m = f.mm;
+    if (m.hold) letGo(f, true);
+    else if (f.armor > 0) {
+      /* on the shut box: it rings, most of the weight is turned too, and the blows by hand are counted */
+      say('block', f.pos, 0.6); G.fx?.spark(_a.set(f.pos.x - kx * f.radius, f.pos.y + 0.7, f.pos.z - kz * f.radius), 'block', 8);
+      if (f.post < f.postMax && f.post > m.postWas) f.post = m.postWas + (f.post - m.postWas) * MM.keeps; m.postWas = f.post;
+      if (!(def.shot || def.spell || def.word)) { m.knocks = G.t - m.knockT < MM.within ? m.knocks + 1 : 1; m.knockT = G.t; }
+    }
+    hurt(from, def, kx, kz);
+  };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => {
     letGo(f, false); die(from, kx, kz); f.mm.stuckT = f.mm.reelT = -9;
     const hd = hoard(f.id); G.emit('spill', 'chest:' + f.id + ':' + S.w.day, { x: f.pos.x, y: f.pos.y, z: f.pos.z, zone: f.zone, loot: hd.loot, gold: hd.gold, yaw: f.yaw, up: 0.5, wait: 0.6 });
