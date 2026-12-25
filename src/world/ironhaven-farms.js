@@ -3,7 +3,7 @@
    Michael, 25 Dec 2026: "we need some little houses / hamlets outside of the city walls for farmers and whatnot".
    Three hamlets, each where it is for a reason, and three lone cottages between them:
    - the south one, in the crook of the road at the causeway's foot, where carts and herds wait for the bridge: pens and
-     a tether rail by the road, eight low houses either side of a lane, three more by the shore way under the Brow, boats drawn up;
+     a tether rail by the road, eight low houses either side of a lane, boats drawn up; nothing of it west of x -60, so that the road down from the Brow is open to the first view;
    - the west one, on the old road west of the lake, where there is only grass and peat: four longhouses end on to the
      wind, stone folds, stacks of peat and hay. No sheep: the game has no body for one yet;
    - the east one, by La Route Royale, one great farm of oats and barley: a slated house, a barn, a kiln to dry the corn
@@ -68,10 +68,6 @@ export const HOUSES = [
   long('s4', S, -36, 401, Math.PI - 0.34, 6.4, { open: { front: [win(-3), door(-1.5), win(0.2), door(2.6, 1.15, 1.7)], back: [slit(-2.4), slit(0), win(2)] }, stack: -2.1, smoke: 1, bed: 22.2 }),
   cot('s5', S, 50, 364, 0.5, 3.9, { open: { front: [door(-1.8), win(0.2), win(2.2)], back: [win(0)] }, stacks: [-3.4], smoke: 0.9, bed: 21.7 }),
   long('s6', S, 92, 362.5, -0.05, 3.9, { W: 2.3, h: 1.8, rise: 1.95, open: { front: [win(-1.2), door(0.4)], back: [win(0)] }, stack: 0.9, smoke: 0.8, bed: 21.2 }),
-  /* and three below the Brow, on the shore side of the road, where one coming down it first sees them */
-  cot('s8', S, -138, 347, 0.12, 4.6, { open: { front: [win(-2.9), door(-1), win(0.8), win(2.9)], back: [win(-1.5), win(1.5)] }, stacks: [4.15], ends: [[2.5, 2.9, 0.16], null], smoke: 1.1, bed: 22.8 }),
-  long('s9', S, -163, 368, Math.PI + 0.16, 5.6, { open: { front: [win(-2.4), door(-0.8), win(0.8), door(2.4, 1.1, 1.7)], back: [slit(-1.2), win(1.2)] }, stack: -1.8, smoke: 1, bed: 22 }),
-  long('s10', S, -186, 341, -0.1, 4.8, { roof: 'turf', open: { front: [win(-1.7), door(-0.2), win(1.4)], back: [slit(0)] }, stack: 1.1, smoke: 0.9, bed: 21.4 }),
   long('s7', S, 27, 427, 2.2, 4.4, { roof: 'turf', open: { front: [door(-0.6, 1.2, 1.7), slit(1.4)], back: [slit(0)] }, stack: null }),
   /* the west: longhouses end on to the wind off the lake */
   long('w0', W, -606, 288, 2.26, 7.2, { open: { front: [win(-3.6), door(-2), win(-0.4), door(3.4, 1.2, 1.7)], back: [win(-2.6), slit(1.4), slit(3.4)] }, stack: -2.9, smoke: 1.1, bed: 22.4 }),
@@ -102,11 +98,10 @@ function house(K, h) {
 const south = (K) => {
   const T = THINGS;
   /* the stance, where herds and carts wait their turn at the bridge */
-  hurdles(K, [[-84, 368], [-72, 380], [-83, 391.5], [-95, 379.5]], 11); hurdles(K, [[-95, 379.5], [-90.5, 374.8]], 12); hurdles(K, [[-72, 380], [-62, 390], [-73, 401.5], [-83, 391.5]], 13); K.on(-66, 372.5, 0.8); T.trough(K); K.on(-50, 357.5, 0.65); T.rail(K);
+  hurdles(K, [[-55, 391.6], [-46, 394], [-47, 407], [-59.5, 405], [-59.2, 390.6]], 11); hurdles(K, [[-47, 407], [-48, 420], [-59.8, 419], [-59.5, 409]], 13); K.on(-57.5, 373, 0.8); T.trough(K); K.on(-50, 357.5, 0.65); T.rail(K);
   K.on(-52, 384, 2.5); cart(K, 1, 'hay'); K.on(-58.5, 379, 2.3); cart(K, 2); K.on(-43, 352.5, -1.2); cart(K, 3, 'peat');
-  K.on(16, 396.8, 0.3); T.well(K); K.on(-21.5, 379.5, 1.5); T.churns(K, 1); K.on(-41, 381, 0.1); T.wood(K, 3); K.on(13.5, 375, 0.02); T.wood(K, 4); K.on(-9, 412, 0.1); T.washing(K, 5); K.on(49, 399, -0.5); T.washing(K, 6); K.on(-46, 409.5, 0.6); T.midden(K, 2); K.on(18, 431.5, 0); T.midden(K, 4);
-  K.on(-24, 412.5, 0); T.kale(K, 8, 4, 3); K.on(31, 411, -0.3); T.kale(K, 9, 3, 2.4); K.on(6, 370.5, 0); T.kale(K, 10, 5, 2.6); K.on(44, 426, 0.5); rick(K, 2.1, 3.9, 31); K.on(39, 432, 0.5); rick(K, 1.8, 3.3, 32); K.on(-52, 418, 0.2); rick(K, 1.9, 3.5, 33); K.on(40, 389.5, -0.5); T.skeps(K, 1);
-  K.on(-150, 339, 0.1); T.washing(K, 21); K.on(-178, 370, 0.4); rick(K, 1.9, 3.5, 35); K.on(-150.5, 370.5, 0.2); T.wood(K, 22); K.on(-172, 335.5, 0.1); T.kale(K, 23, 4, 2.4); K.on(-128, 354.5, 1.7); cart(K, 8); K.on(-196, 350, 0); peats(K, 1.7, 0.8, 1.2, 27);
+  K.on(16, 396.8, 0.3); T.well(K); K.on(-21.5, 379.5, 1.5); T.churns(K, 1); K.on(-41, 381, 0.1); T.wood(K, 3); K.on(13.5, 375, 0.02); T.wood(K, 4); K.on(-9, 412, 0.1); T.washing(K, 5); K.on(49, 399, -0.5); T.washing(K, 6); K.on(-37, 428, 0.6); T.midden(K, 2); K.on(18, 431.5, 0); T.midden(K, 4);
+  K.on(-24, 412.5, 0); T.kale(K, 8, 4, 3); K.on(31, 411, -0.3); T.kale(K, 9, 3, 2.4); K.on(6, 370.5, 0); T.kale(K, 10, 5, 2.6); K.on(44, 426, 0.5); rick(K, 2.1, 3.9, 31); K.on(39, 432, 0.5); rick(K, 1.8, 3.3, 32); K.on(-54, 425, 0.2); rick(K, 1.9, 3.5, 33); K.on(40, 389.5, -0.5); T.skeps(K, 1);
   K.on(78, 359.5, 0.35); T.nets(K); K.on(66, 361, -0.2); T.churns(K, 2); K.on(120, 420, 0.4); T.scarecrow(K);
   const M = K.M, R = rng(41); for (const b of [{ x: 72, z: 353.5, yaw: 0.25, len: 6.6 }, { x: 81, z: 352.8, yaw: -0.15, len: 5.8 }, { x: 101, z: 354.2, yaw: 0.1, len: 7.4 }]) {
     const y = Math.max(H(b.x, b.z), H(b.x + Math.sin(b.yaw) * 1.5, b.z + Math.cos(b.yaw) * 1.5)) + 0.4; K.at(b.x, y, b.z, b.yaw); boat(M, { len: b.len, bare: true, norig: b.len < 7, band: [0x3e5560, 0x5b4632, 0x6d3a2c][Math.round(b.len) % 3] }, R);
@@ -205,9 +200,9 @@ export const FARMS = {
   paint(bare, stroke, crops) {
     const L = (pts) => pts.map(([x, z]) => ({ x, z }));
     /* nothing strewn or grown wild where there are houses: too faint an earth to see */
-    for (const [pts, w] of [[[[-88, 384], [-40, 384], [44, 388], [44, 424]], 46], [[[-20, 408], [30, 420]], 40], [[[60, 366], [112, 362]], 24], [[[-196, 350], [-130, 356]], 44], [[[524, -240], [566, -266]], 26], [[[-30, 430], [36, 436]], 36], [[[-600, 290], [-640, 285], [-660, 325], [-604, 325]], 46], [[[482, -296], [560, -296]], 52], [[[490, -268], [540, -270]], 30], [[[596, -258], [628, -258]], 30], ...HOUSES.filter((h) => !h.at).map((h) => [[[h.x - 6, h.z], [h.x + 6, h.z]], 24])]) stroke(L(pts), w, '#0a0000', 4);
+    for (const [pts, w] of [[[[-88, 384], [-40, 384], [44, 388], [44, 424]], 46], [[[-20, 408], [30, 420]], 40], [[[60, 366], [112, 362]], 24], [[[524, -240], [566, -266]], 26], [[[-30, 430], [36, 436]], 36], [[[-600, 290], [-640, 285], [-660, 325], [-604, 325]], 46], [[[482, -296], [560, -296]], 52], [[[490, -268], [540, -270]], 30], [[[596, -258], [628, -258]], 30], ...HOUSES.filter((h) => !h.at).map((h) => [[[h.x - 6, h.z], [h.x + 6, h.z]], 24])]) stroke(L(pts), w, '#0a0000', 4);
     for (const t of TRACKS) { stroke(L(t.pts), t.w, '#600000', 2.2); stroke(L(t.pts), t.w * 0.45, '#780000', 0.8); }
-    for (const [pts, w] of [[[[-66, 366], [-52, 380], [-46, 388]], 13], [[[-86, 379], [-74, 390]], 14], [[[8, 393], [20, 393]], 9], [[[522, -274], [526, -318]], 17], [[[500, -299], [522, -299]], 9], [[[-640, 308], [-616, 306]], 8]]) stroke(L(pts), w, '#5a0000', 3);
+    for (const [pts, w] of [[[[-66, 366], [-52, 380], [-46, 388]], 13], [[[-53.5, 398], [-53.5, 415]], 11], [[[8, 393], [20, 393]], 9], [[[522, -274], [526, -318]], 17], [[[500, -299], [522, -299]], 9], [[[-640, 308], [-616, 306]], 8]]) stroke(L(pts), w, '#5a0000', 3);
     /* and trodden before every door */
     for (const h of HOUSES) { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), d = h.W + 1.3, l = h.L * 0.72, at = (x) => [h.x + x * c + d * s, h.z - x * s + d * c]; stroke(L([at(-l), at(l)]), 3.4, '#780000', 1.4); }
     for (const [x, z, r] of FOLDS) stroke(L([[x - 1, z], [x + 1, z]]), r * 1.7, '#4c0000', 4);
