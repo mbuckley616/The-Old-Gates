@@ -421,9 +421,8 @@ function valeWhere(p) {
 const EXTRA = { vale: { ink: valeInk, where: valeWhere, labels: LABELS } };
 Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood and the North Door', abroad: 'in the vale', rooms: { '*': [GATE.x, GATE.z, 'Within the North Door'] } });
 G.on('region', (id) => setFoot(id));
-/* a region's sheet is inked while its land is still the one loaded, as you leave it (not before the map's lettering
-   has arrived: the rose's N and the scale are written in it) */
-G.on('leave', (id) => { try { if (document.fonts && document.fonts.check("15px 'IM Fell English SC'") && document.fonts.check("italic 12px 'IM Fell English'")) inkOf(id, EXTRA); } catch (err) { /* it is drawn when it is turned to */ } });
+/* a region's sheet is inked when it is first turned to, wherever you are by then (`inkOf`). It was inked as you left, while
+   its land was loaded, which cost each way out of a region a third of a second, map or no map (Session 3587) */
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
 /* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
