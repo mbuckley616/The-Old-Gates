@@ -12,7 +12,7 @@
    Every number is a first guess but those of `PLAN`, which the pieces after this one are built to. */
 import { G } from '../game/ctx.js';
 import { lerp, smooth, gauss, fbm, ridged, spline, distToPath } from '../core/util.js';
-import { heightAt, HALF } from './land.js';
+import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
 import { Mesher, SURF } from './kit.js';
 import { mapMark, mapOf } from './mapmarks.js';
@@ -327,6 +327,9 @@ export const IRONHAVEN = {
     // the King's Way, the cross street and the King's Square, bare and stony until they are paved (green)
     stroke(ROADS.way, 16, '#00d000', 1.5); stroke(ROADS.cross, 9, '#00b000', 1.5);
     const S = PLAN.square; g.filter = 'blur(1.5px)'; g.fillStyle = '#00e000'; g.fillRect(X(S.x0), Z(S.z0), X(S.x1) - X(S.x0), Z(S.z1) - Z(S.z0));
+    // the streets the King's Way's piece paves (its `LINES`; Session 3545): inside the Lake Gate, the lane behind each row and the square's two sides
+    stroke(pts([[-30, -101], [30, -101]]), 7, '#00b000', 1);
+    for (const e of [-1, 1]) { stroke(pts([[26 * e, -104], [26 * e, -191.5], [32.5 * e, -191.5], [32.5 * e, -296]]), 6, '#00b000', 1); g.filter = 'blur(1px)'; g.fillStyle = '#00b000'; g.fillRect(X(Math.min(44.5 * e, 80.5 * e)), Z(-380), X(36) - X(0), Z(-304) - Z(-380)); }
     // the quay under the south wall, trodden, and the two ends of the causeway
     stroke(pts([[-150, -74], [0, -68], [150, -74]]), 14, '#007000', 3); disc(0, 334, 9, '#009000', 3);
     // and the whole of the quays' ground, from the wall's foot to the shore: paved by the causeway's piece, and heather grew up through the paving wherever the land lay within a hand of it (asked for by Session 3541)
@@ -364,7 +367,7 @@ export const IRONHAVEN = {
   water(x, z) { return lakeD(x, z) < 50 ? tideNow() : -1e9; },
   flora: {
     town: (x, z) => (lakeD(x, z) < 8 ? 0 : Math.max(0, wallD(x, z))),          // metres from the city's wall: no tree close in, none inside; and nothing in the lake
-    swept: (x, z) => wallD(x, z) < 12 || lakeD(x, z) < 4,                      // no strewn rock in the city or in the water
+    swept: (x, z) => wallD(x, z) < 12 || lakeD(x, z) < 4 || slopeAt(x, z) > 0.95,   // no strewn rock in the city or in the water; nor on a face, where it is set by the ground at its middle and the rest of it hung in the air
     scree: (x, z) => { const m = mount(x, z); return m > -60 && m < 50 ? 0.22 : 0; },   // rock strewn at the wall's foot
     autumn: () => 0.1,
   },
