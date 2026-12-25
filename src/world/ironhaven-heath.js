@@ -36,13 +36,13 @@ function watchAt(f, hour, out) {
   return out;
 }
 export const HEATH_PACKS = [
-  { id: 'ih-westheath', who: ['alpha', 'wolf', 'wolf'], route: [[-724, 348], [-772, 306], [-762, 424]] },          // about the shieling
-  { id: 'ih-southheath', kind: 'wolf', n: 3, route: [[250, 800], [330, 850], [360, 770]] },
+  { id: 'ih-westheath', who: ['alpha', 'wolf', 'wolf'], route: [[-700, 456], [-662, 512], [-724, 486]] },          // about the shieling
+  { id: 'ih-southheath', kind: 'wolf', n: 3, route: [[372, 838], [440, 880], [452, 800]] },
   { id: 'ih-fareast', who: ['alpha', 'wolf', 'wolf'], route: [[820, 480], [880, 560], [800, 600]] },
-  { id: 'ih-northfoot', kind: 'wolf', n: 3, route: [[600, -540], [680, -560], [650, -480]] },
+  { id: 'ih-northfoot', kind: 'wolf', n: 3, route: [[600, -545], [680, -575], [650, -512]] },
   { id: 'ih-westshore', kind: 'boar', n: 3, route: [[-690, -330], [-640, -400], [-720, -420]] },
   { id: 'ih-eastshore', kind: 'boar', n: 3, route: [[830, 60], [860, 130], [800, 180]] },
-  { id: 'ih-royale', who: ['bandit', 'archer', 'bandit'], route: [[860, -330], [900, -400]] },                       // off La Route Royale, past the farms
+  { id: 'ih-royale', who: ['bandit', 'archer', 'bandit'], route: [[892, -330], [916, -400]] },                       // off La Route Royale, past the farms
   { id: 'ih-watchers', who: ['bandit', 'archer', 'bandit'], route: [WATCH.lie, WATCH.road], at: watchAt },
   { id: 'ih-minebear', kind: 'bear', n: 1, route: [[-491, -736]] },
   { id: 'ih-deer', kind: 'deer', n: 3, route: [[-740, -78], [-746, -22]] },                                       // before the hide

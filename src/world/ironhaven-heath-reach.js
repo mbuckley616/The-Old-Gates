@@ -17,7 +17,7 @@ import { heightAt } from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { TIDE } from './ironhaven.js';
 import { ring, mass, floorIn, grow, hex, beam } from './ironhaven-outside-kit.js';
-import { frame, lump, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
+import { frame, lump, stones, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
 
 const CAP = 0xa98469, HIGH = TIDE.mean + TIDE.half;
 export const EYRIE = { x: 322, z: -658, top: 346, air: { id: 'heath:eyrie', zone: 'ironhaven', x: 288, z: -600, r: 18, tall: 126 } };
@@ -28,11 +28,18 @@ export function buildEyrie(zone, out) {
   const E = EYRIE, M = new Mesher(35711), R = rng('ironhaven:eyrie');
   /* the pillar: one outline carried down, wider as it goes, so that nothing on the way up is a step */
   const base = ring(R, E.x, E.z, 9.4, 8.4, 17, 0.09), lev = [[346, 0], [341, 0.7], [335, 0.5], [329, 1.8], [322, 1.9], [314, 3.2], [305, 3.6], [296, 5.2], [286, 6], [272, 8]];
-  for (let i = 0; i < lev.length - 1; i++) {   /* course on course of its own outline: joints and overhangs of a hand or two, and no ledge a foot would hold on */
-    const [y1, d1] = lev[i], [y0, d0] = lev[i + 1], t = i ? grow(base, d1).map((q) => [q[0] + R.range(-0.45, 0.45), q[1] + R.range(-0.45, 0.45)]) : base;
-    M.ink([0xb98a6c, 0xb08163, 0xbd9072][i % 3], SURF.plaster, 0.12); mass(M, R, t, y0 - 0.5, y1, { bands: 3, foot: Math.max(0.1, d0 - d1), rough: 0.42, cap: CAP });
-    zone.prism(grow(base, (d0 + d1) / 2 + 0.1), y0 - 2, i ? y1 : y1 - 0.45);
-  }
+  for (let i = 0; i < lev.length - 1; i++) { const [y1, d1] = lev[i], [y0, d0] = lev[i + 1]; zone.prism(grow(base, (d0 + d1) / 2 + 0.1), y0 - 2, i ? y1 : y1 - 0.45); }
+  /* drawn as one skin of broken faces, corner by corner: ribs that run down it and lean, each corner in or out and up or
+     down by its own, a bed here and there that stands proud; nowhere a level edge (as first drawn it was drum on drum) */
+  { const inkP = [0xa47a60, 0x9f755b, 0xa98066, 0x9b7259, 0xa67c61], n = base.length, out = (y) => { for (let i = 0; i < lev.length - 1; i++) if (y <= lev[i][0] && y >= lev[i + 1][0]) { const t = (lev[i][0] - y) / (lev[i][0] - lev[i + 1][0]); return lev[i][1] + (lev[i + 1][1] - lev[i][1]) * t; } return lev[lev.length - 1][1]; };
+    const rib = base.map((_, j) => (j % 3 ? R.range(-0.75, -0.05) : R.range(0.2, 0.5))), rows = []; let y = E.top; while (y > 272) { rows.push(y); y -= rows.length < 2 ? 1.5 : R.range(2.4, 6.2) * (1 + (E.top - y) / 90); } rows.push(272);
+    const L = rows.map((yy, i) => { const bed = i > 1 && R.chance(0.4) ? R.range(0.15, 0.4) : 0, o = grow(base, out(yy)); return o.map((q, j) => { const c = [E.x, E.z], dx = q[0] - c[0], dz = q[1] - c[1], l = Math.hypot(dx, dz), d = i ? rib[(j + Math.floor(i / 5)) % n] + bed + R.range(-0.22, 0.2) : R.range(-0.1, 0.25), k = 1 + d / l; return [c[0] + dx * k, yy + (i ? R.range(-1.15, 1.15) : -R.range(0.02, 0.6)), c[1] + dz * k]; }); });
+    for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, U = L[i], V = L[i + 1], ka = 0.92, kb = 1; M.ink(inkP[(Math.floor((j + i * 0.4) / 3) * 2 + Math.floor(i / 3)) % 5], SURF.plaster, 0.1); if (R.chance(0.5)) M.tri(V[k], V[j], U[j], ka, ka, kb).tri(V[k], U[j], U[k], ka, kb, kb); else M.tri(V[k], V[j], U[k], ka, ka, kb).tri(V[j], U[j], U[k], ka, kb, kb); }
+    /* its top: thin earth, worn to the rock at the rim */
+    const inr = grow(base, -1.5).map((q) => [q[0], E.top + 0.015, q[1]]); for (let j = 0; j < n; j++) { const k = (j + 1) % n; M.ink(0x8a6a4c, SURF.plaster, 0.06).tri(inr[j], [E.x, E.top + 0.02, E.z], inr[k]); M.ink(R.pick(inkP), SURF.plaster, 0.1).tri(L[0][k], L[0][j], inr[j], 1, 1, 1).tri(L[0][k], inr[j], inr[k], 1, 1, 1); }
+    stones(M, R, 40, () => { const a = R.range(0, 6.283), r = R.range(4, 8.4); return [E.x + Math.cos(a) * r, E.top, E.z + Math.sin(a) * r * 0.9]; }, 0.07, 0.4, RED); }
+  /* the head of it, split: tall leaning flakes stood against the pillar all round, each ending at a height of its own (none so low that the great jump finds it: that tops out at 339) */
+  for (const [a, y1, y0, r] of [[0.35, 346.9, 320, 2.5], [1.0, 344.7, 318, 1.9], [1.55, 347.3, 322, 2.3], [2.3, 345.4, 317, 2.7], [3.0, 346.6, 321, 2.0], [5.55, 344.4, 319, 2.2], [6.0, 345.8, 324, 1.5]]) { const q = [E.x + Math.cos(a) * 8.7, E.z + Math.sin(a) * 7.8]; lump(M, zone, R, q[0], q[1], r, y0, y1 - y0, { ink: [0xa47a60, 0x9b7259, 0x93694f, 0xa98066], lean: 0.03, n: 6 }); }
   floorIn(zone, base, E.top);
   /* broken rock along its back, where it leans on the cliff, and two teeth at its edge */
   for (const [dx, dz, r, h] of [[-5.6, -5.2, 2.2, 3.4], [-1.6, -6.8, 2.6, 4.6], [3.6, -5.9, 2.4, 3.1], [7.2, -2.6, 1.5, 1.7], [-7.8, 0.6, 1.2, 1.3]]) lump(M, zone, R, E.x + dx, E.z + dz, r, E.top, h);
