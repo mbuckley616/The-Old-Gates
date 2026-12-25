@@ -17,7 +17,7 @@ import { shelter } from './shelter.js';
 import { ring, mass, floorIn, grow, beam, hex, face } from './ironhaven-outside-kit.js';
 import { frame, lump, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
 
-export const DRIFT = { x: -586, z: -566, yaw: Math.PI, way: 1.2, high: 2.35, pass: 7.2, room: { w0: 7.2, w1: 14.4, half: 3.7, high: 3.0 } };
+export const DRIFT = { x: -586, z: -566, yaw: Math.PI, way: 1.2, high: 2.15, pass: 7.2, room: { w0: 7.2, w1: 14.4, half: 3.7, high: 2.6 } };
 export const BOAT = { x: -636, z: 152, yaw: 1.3 };
 export const SHIELING = { x: -700, z: 372, yaw: 0.5 };
 export const HIDE = { x: -700, z: -40, yaw: -1.2 };
@@ -27,24 +27,23 @@ export const driftAt = frame(DRIFT.x, DRIFT.z, DRIFT.yaw);
 export function buildDrift(zone, out) {
   const D = DRIFT, W = driftAt, M = new Mesher(35721), R = rng('ironhaven:drift'), Q = D.room, H = (u, w) => { const p = W(u, w); return heightAt(p[0], p[1]); };
   const P = (u, v, w) => { const p = W(u, w); return [p[0], H(u, w) + v, p[1]]; };
-  /* the ceiling is level over the room and level over the way, at the highest ground under each */
-  const over = (w0, w1, half, high) => { let t = -1e9; for (let w = w0; w <= w1; w += 0.6) for (let u = -half; u <= half; u += 0.6) t = Math.max(t, H(u, w)); return t + high; };
-  const yp = over(0, D.pass, D.way, D.high), yr = Math.max(yp + 0.4, over(Q.w0, Q.w1, Q.half, Q.high));
+  /* the level climbs with the ground, and its roof climbs over it a step at each set of timber */
+  const S = [[0, 2.4, D.way], [2.4, 4.8, D.way], [4.8, D.pass, D.way], [Q.w0, 10.8, Q.half], [10.8, Q.w1, Q.half]].map(([w0, w1, half], i) => { let t = -1e9; for (let w = w0; w <= w1 + 0.01; w += 0.4) for (let u = -half; u <= half; u += 0.4) t = Math.max(t, H(u, w)); return { w0, w1, half, y: t + (i < 3 ? D.high : Q.high) }; });
+  const ceil = (w) => (S.find((q) => w < q.w1 - 0.01) || S[4]).y, yp = S[2].y, yr = S[4].y;
   const at = (u, y, w) => { const p = W(u, w); return [p[0], y, p[1]]; };
   /* inside: rock walls in uneven faces, the roof over them, drawn from within */
   const DARK = [0x5a4338, 0x4e3a31, 0x624a3e], wall = (a, b, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.2)), nu = (b[1] - a[1]) / L, nw = -(b[0] - a[0]) / L, J = []; for (let i = 0; i <= n; i++) J.push([0, 1, 2].map((j) => (i === 0 || i === n ? 0 : R.range(-0.02, 0.2)) + (j === 1 ? 0.06 : 0)));
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const q = (ii, jj) => { const t = ii / n, u = a[0] + (b[0] - a[0]) * t, w = a[1] + (b[1] - a[1]) * t, g = H(u, w) - 0.3, d = J[ii][jj]; return at(u + nu * d, g + (y1 - g) * jj / 2, w + nw * d); }; M.ink(R.pick(DARK), SURF.plaster, 0.18); M.quad(q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1), j ? 0.85 : 0.6, j ? 0.85 : 0.6, 0.85, 0.85); M.quad(q(i + 1, j), q(i, j), q(i, j + 1), q(i + 1, j + 1), 0.6, 0.6, 0.85, 0.85); } };
   const k = D.way + 0.12, h = Q.half + 0.12;
-  wall([-k, -0.2], [-k, D.pass], yp); wall([k, D.pass], [k, -0.2], yp); wall([-k, Q.w0], [-h, Q.w0], yr); wall([h, Q.w0], [k, Q.w0], yr);
-  wall([-h, Q.w0], [-h, Q.w1], yr); wall([-h, Q.w1], [h, Q.w1], yr); wall([h, Q.w1], [h, Q.w0], yr);
-  M.ink(0x4a382f, SURF.plaster, 0.16); const roof = (u0, u1, w0, w1, y) => { const c = W((u0 + u1) / 2, (w0 + w1) / 2); M.box(c[0], y + 0.12, c[1], (u1 - u0) / 2, 0.12, (w1 - w0) / 2, D.yaw, 0.7); };
-  roof(-k - 0.3, k + 0.3, -0.3, D.pass + 0.1, yp); roof(-h - 0.3, h + 0.3, Q.w0 - 0.1, Q.w1 + 0.3, yr);
-  { const c = at(0, 0, Q.w0 + 0.05); M.box(c[0], (yp + yr) / 2 + 0.1, c[2], k + 0.1, (yr - yp) / 2 + 0.1, 0.1, D.yaw, 0.7); }
+  S.forEach((q, i) => { const e = i < 3 ? k : h, w0 = i ? q.w0 : -0.2; wall([-e, w0], [-e, q.w1], q.y); wall([e, q.w1], [e, w0], q.y); });
+  wall([-k, Q.w0], [-h, Q.w0], S[3].y); wall([h, Q.w0], [k, Q.w0], S[3].y); wall([-h, Q.w1], [h, Q.w1], yr);
+  M.ink(0x4a382f, SURF.plaster, 0.16);
+  S.forEach((q, i) => { const e = (i < 3 ? k : h) + 0.3, w0 = i ? q.w0 - 0.1 : -0.3, c = W(0, (w0 + q.w1) / 2); M.box(c[0], q.y + 0.14, c[1], e, 0.14, (q.w1 - w0) / 2 + 0.05, D.yaw, 0.7); if (i) { const d = W(0, q.w0 + 0.03), y = S[i - 1].y; M.box(d[0], (y + q.y) / 2 + 0.05, d[1], i < 4 ? k + 0.1 : h + 0.1, (q.y - y) / 2 + 0.05, 0.08, D.yaw, 0.7); } });
   /* the timber: a set of two props and a cap every two metres, the first a stout one that is seen from the heath; lagging over them; one cap cracked */
   M.ink(0x5a4634, SURF.wood, 0.12);
   const set = (w, half, y, s) => { for (const e of [-1, 1]) { beam(M, P(e * (half - 0.05), -0.3, w), at(e * (half - 0.16), y - 0.12, w), s, s, { yaw: D.yaw }); } beam(M, at(-half - 0.25, y - 0.14, w), at(half + 0.25, y - 0.14, w), s * 1.1, s * 1.15); };
-  set(-0.35, D.way + 0.14, yp + 0.05, 0.3); for (const w of [1.9, 3.9, 5.9]) set(w, D.way, yp, 0.2); for (const w of [9.2, 11.6]) { beam(M, at(-h, yr - 0.16, w), at(h, yr - 0.16, w), 0.26, 0.28); beam(M, P(w < 10 ? 2.1 : -1.9, -0.3, w), at(w < 10 ? 2.1 : -1.9, yr - 0.28, w), 0.24, 0.24, { yaw: D.yaw }); const q = W(w < 10 ? 2.1 : -1.9, w); zone.circle(q[0], q[1], 0.16, 0, yr); }
-  for (let i = 0; i < 5; i++) beam(M, at(-0.9 + i * 0.45, yp - 0.02, -0.4), at(-0.9 + i * 0.45, yp - 0.02, D.pass), 0.16, 0.05);
+  set(-0.35, D.way + 0.14, S[0].y + 0.05, 0.3); for (const w of [2.25, 4.65, 7.0]) set(w, D.way, ceil(w), 0.2); for (const w of [9.2, 12.2]) { const yr = ceil(w); beam(M, at(-h, yr - 0.16, w), at(h, yr - 0.16, w), 0.26, 0.28); beam(M, P(w < 10 ? 2.1 : -1.9, -0.3, w), at(w < 10 ? 2.1 : -1.9, yr - 0.28, w), 0.24, 0.24, { yaw: D.yaw }); const q = W(w < 10 ? 2.1 : -1.9, w); zone.circle(q[0], q[1], 0.16, 0, yr); }
+  for (const q of S.slice(0, 3)) for (let i = 0; i < 5; i++) beam(M, at(-0.9 + i * 0.45, q.y - 0.02, q.w0 - 0.35), at(-0.9 + i * 0.45, q.y - 0.02, q.w1), 0.16, 0.05);
   /* a barrow-way of planks down the middle, a tub off it, picks, a cold lamp, and a face of ore that was being cut: a red seam with a glint in it */
   M.ink(0x4f3e2f, SURF.wood, 0.14); for (let w = -5; w < 11.5; w += 1.9) for (const u of [-0.2, 0.2]) beam(M, P(u + R.range(-0.04, 0.04), 0.03, w), P(u + R.range(-0.04, 0.04), 0.03, w + 1.85), 0.3, 0.05);
   { const c = [-2.5, 9.0], y = H(...c); M.ink(0x57432f, SURF.wood, 0.1); const V = (u, v, w) => at(c[0] + u, y + v, c[1] + w); hex(M, [V(-0.42, 0.2, -0.65), V(0.42, 0.2, -0.65), V(0.6, 0.85, -0.8), V(-0.6, 0.85, -0.8), V(-0.42, 0.2, 0.65), V(0.42, 0.2, 0.65), V(0.6, 0.85, 0.8), V(-0.6, 0.85, 0.8)]); M.ink(0x7a3a26, SURF.plaster, 0.25); for (let i = 0; i < 9; i++) { const q = V(R.range(-0.4, 0.4), 0.9, R.range(-0.6, 0.6)); M.box(q[0], q[1], q[2], 0.17, 0.12, 0.15, R.range(0, 3)); } const q = W(...c); zone.box(q[0], q[1], 0.62, 0.82, D.yaw, y - 1, y + 1.0); }
@@ -53,17 +52,22 @@ export function buildDrift(zone, out) {
   /* a fall of roof in the room's corner: why nobody came back for the pay */
   for (const [u, w, r, hh] of [[2.9, 8.4, 0.8, 1.1], [2.2, 8.0, 0.5, 0.5], [3.2, 9.6, 0.55, 0.55]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { ink: DARK }); }
   /* outside: the heap of red rock the level goes into, lump on lump round what is hollow, the great slab over all of it */
-  const lumps = [[-2.95, 0.6, 1.6, 3.7], [2.95, 0.4, 1.6, 3.3], [-3.7, 3.2, 2.0, 4.7], [3.6, 3.0, 1.95, 4.5], [-4.6, 6.0, 2.2, 5.4], [4.5, 6.0, 2.2, 5.6], [-6.2, 9.0, 2.35, 5.2], [6.3, 9.4, 2.35, 5.5], [-6.3, 12.6, 2.4, 5.0], [6.2, 13.0, 2.3, 5.1], [-3.6, 17.0, 2.45, 4.8], [0.6, 17.2, 2.5, 5.6], [4.6, 16.6, 2.3, 4.4], [-5.4, 0.9, 1.3, 1.5], [5.2, 0.4, 1.1, 1.1], [-8.8, 7.2, 1.5, 1.7], [9.0, 11.2, 1.4, 1.9]];
-  for (const [u, w, r, hh] of lumps) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { cap: 0x8a6753, n: 9 }); }
+  /* (each beside the hollow stands as high as the roof beside it and a bit; the last column is how much) */
+  const lumps = [[-3.3, 0.9, 1.65, 1.0], [3.3, 0.7, 1.65, 0.6], [-3.8, 3.2, 2.05, 1.2], [3.8, 3.0, 2.0, 0.9], [-4.0, 5.6, 2.1, 1.9], [3.95, 5.4, 2.1, 1.4], [5.3, 6.6, 1.7, 1.0], [-5.4, 6.7, 1.7, 0.5], [-6.0, 8.0, 2.2, 0.7], [6.0, 8.2, 2.2, 1.0], [-6.15, 10.9, 2.3, 1.5], [6.2, 11.4, 2.3, 1.0], [-6.0, 14.0, 2.3, 0.6], [6.0, 14.4, 2.3, 0.9], [-3.4, 16.8, 2.45, 0.9], [0.6, 17.0, 2.5, 1.8], [4.3, 16.6, 2.3, 0.5]];
+  for (const [u, w, r, over] of lumps) { const p = W(u, w), g = heightAt(p[0], p[1]); lump(M, zone, R, p[0], p[1], r, g, ceil(w) + 0.3 + over - g, { cap: 0xa07a60, n: 9 }); }
+  for (const [u, w, r, hh] of [[-5.4, 0.9, 1.3, 1.5], [5.2, 0.4, 1.1, 1.1], [-8.6, 6.2, 1.5, 1.7], [8.9, 10.6, 1.4, 1.9], [-8.7, 12.4, 1.2, 1.3]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { cap: 0xa07a60, n: 8 }); }
   const slab = (list, y0, y1, cap) => { const pts = list.map(([u, w]) => W(u + R.range(-0.2, 0.2), w + R.range(-0.2, 0.2))); M.ink(R.pick(RED), SURF.plaster, 0.16); mass(M, R, pts, y0, y1, { bands: 2, foot: 0.15, rough: 0.2, cap }); zone.prism(pts, y0, y1 - 0.45); floorIn(zone, pts, y1).high = true; };
-  slab([[-2.7, 0.1], [2.6, 0.0], [3.6, 3.6], [3.4, 7.8], [-3.4, 7.8], [-3.7, 3.6]], yp + 0.2, yp + 2.1, 0x8a6753);
-  slab([[-3.6, 6.4], [3.4, 6.2], [5.4, 9.4], [5.2, 13.6], [2.6, 15.8], [-2.8, 15.9], [-5.2, 13.4], [-5.5, 9.2]], yr + 0.2, yr + 2.5, 0x8a6753);
-  { const p = W(0.8, 10.6); lump(M, zone, R, p[0], p[1], 2.7, yr + 2.4, 2.0, { cap: 0x8a6753, n: 10, high: true }); const q = W(-1.6, 4.4); lump(M, zone, R, q[0], q[1], 1.5, yp + 2.0, 1.1, { cap: 0x8a6753, high: true }); }
+  slab([[-2.5, 0.15], [2.4, 0.05], [2.8, 2.6], [-2.8, 2.7]], S[0].y + 0.2, S[0].y + 1.5, 0xa07a60);
+  slab([[-3.0, 2.2], [2.9, 2.1], [3.2, 5.2], [-3.2, 5.3]], S[1].y + 0.2, S[1].y + 1.7, 0xa07a60);
+  slab([[-3.4, 4.5], [3.3, 4.6], [3.4, 7.6], [-3.6, 7.8]], S[2].y + 0.2, S[2].y + 1.8, 0xa07a60);
+  slab([[-3.8, 6.8], [3.7, 6.7], [5.2, 8.6], [5.0, 11.2], [-5.1, 11.3], [-5.3, 8.8]], S[3].y + 0.2, S[3].y + 1.7, 0xa07a60);
+  slab([[-5.0, 10.4], [4.8, 10.3], [5.0, 13.4], [2.6, 15.8], [-2.8, 15.9], [-5.1, 13.2]], yr + 0.2, yr + 2.0, 0xa07a60);
+  for (const [u, w, r, hh] of [[0.8, 12.6, 2.4, 1.8], [-2.2, 8.6, 1.7, 1.2], [1.5, 5.4, 1.4, 0.9]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, ceil(w) + 1.7, hh + 0.2, { cap: 0xa07a60, high: true }); }
   /* solid within: the way's two sides, the room's three and its front */
   const side = (u0, u1, w0, w1, y1) => { const c = W((u0 + u1) / 2, (w0 + w1) / 2); zone.box(c[0], c[1], Math.abs(u1 - u0) / 2, (w1 - w0) / 2, D.yaw, H(0, 0) - 4, y1); };
   side(-k - 0.7, -k, -0.2, Q.w0, yp + 1); side(k, k + 0.7, -0.2, Q.w0, yp + 1); side(-h - 0.8, -k, Q.w0 - 0.7, Q.w0, yr + 1); side(k, h + 0.8, Q.w0 - 0.7, Q.w0, yr + 1);
   side(-h - 0.8, -h, Q.w0, Q.w1, yr + 1); side(h, h + 0.8, Q.w0, Q.w1, yr + 1); side(-h - 0.8, h + 0.8, Q.w1, Q.w1 + 0.8, yr + 1);
-  { const c = W(0, D.pass / 2), d = W(0, (Q.w0 + Q.w1) / 2); zone.box(c[0], c[1], k + 0.3, D.pass / 2, D.yaw, yp, yp + 0.6); zone.box(d[0], d[1], h + 0.3, (Q.w1 - Q.w0) / 2, D.yaw, yr, yr + 0.6); }
+  { for (const q of S) { const m = W(0, (q.w0 + q.w1) / 2); zone.box(m[0], m[1], q.half + 0.4, (q.w1 - q.w0) / 2, D.yaw, q.y, q.y + 0.6); } }
   /* spoil tipped before the mouth, to one side of the way, and an old notice post with nothing on it */
   for (const [u, w, r, hh] of [[-3.6, -3.4, 1.5, 0.9], [-4.9, -5.2, 1.9, 1.1], [-3.4, -6.6, 1.2, 0.6]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]) - 0.1, hh, { ink: [0x7a4634, 0x6e3f30] }); }
   M.ink(0x57432f, SURF.wood, 0.1); beam(M, P(2.2, -0.3, -2.6), P(2.12, 1.7, -2.55), 0.13, 0.13, { yaw: D.yaw }); beam(M, P(1.75, 1.4, -2.68), P(2.55, 1.32, -2.68), 0.04, 0.42); { const q = W(2.2, -2.6); zone.circle(q[0], q[1], 0.1, 0, H(2.2, -2.6) + 1.7); }
@@ -73,7 +77,7 @@ export function buildDrift(zone, out) {
   under({ id: 'heath-drift', zone: 'ironhaven', kind: 'cave', size: 15, box, at(x, y, z) { if (y > yr) return null; const q = W.back(x, z), d = deep(q[0], q[1]); return d > 0 ? { k: d } : null; } });
   { /* the volumes lie along the world's axes, which is why the level is driven due north */
     const m = W(0, 0.2), c1 = W(0, (D.pass + 0.2) / 2), c2 = W(0, (Q.w0 + Q.w1) / 2), all = { zone: 'ironhaven', dark: 0.94, mouth: m, ramp: [0.3, 8.5] };
-    gloomVolume({ ...all, x: c1[0], z: c1[1], hx: k + 0.25, hz: D.pass / 2, top: yp + 0.15 }); gloomVolume({ ...all, x: c2[0], z: c2[1], hx: h + 0.25, hz: (Q.w1 - Q.w0) / 2 + 0.2, top: yr + 0.15 }); }
+    gloomVolume({ ...all, x: c1[0], z: c1[1], hx: k + 0.25, hz: D.pass / 2, top: (S[0].y + yp) / 2 + 0.55, tilt: [0, -(yp - S[0].y) / 4.8] }); gloomVolume({ ...all, x: c2[0], z: c2[1], hx: h + 0.25, hz: (Q.w1 - Q.w0) / 2 + 0.2, top: yr + 0.2 }); }
   { const c = W(0, D.pass / 2), d = W(0, (Q.w0 + Q.w1) / 2); for (const [i, q, hx, hz, top] of [[0, c, D.way + 0.3, D.pass / 2, yp], [1, d, Q.half + 0.3, (Q.w1 - Q.w0) / 2 + 0.3, yr]]) shelter({ id: 'ih-drift:' + i, zone: 'ironhaven', x: q[0], z: q[1], hx, hz, top: top + 0.1, kind: 'stone' }); }
   const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift', x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
   return { mesh: M.mesh('ih-drift'), at: P(0, 0, 8), far: 420 };

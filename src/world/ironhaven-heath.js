@@ -18,23 +18,24 @@ import { G } from '../game/ctx.js';
 import { heightAt } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { nearFar } from './ironhaven-outside-kit.js';
+import { frame } from './ironhaven-heath-kit.js';
 import { buildEyrie, buildLamp, buildPier, EYRIE, LAMP, PIER } from './ironhaven-heath-reach.js';
-import { buildDrift, buildBoat, buildShieling, buildHide, buildCairn, DRIFT, driftAt } from './ironhaven-heath-finds.js';
+import { buildDrift, buildBoat, buildShieling, buildHide, buildCairn, BOAT, SHIELING, HIDE, DRIFT, driftAt } from './ironhaven-heath-finds.js';
 import { IRONLIFE } from './ironhaven-heath-life.js';
 
 /* ---------------- who fights ---------------- */
-const WATCH = { lie: [-168, 640], road: [-247, 742], from: 20.5, to: 5 };   /* where some of the outlaws lie up by day, and the bank over the road they come down to by night */
+const WATCH = { lie: [-342, 662], road: [-292, 744], from: 20.5, to: 5 };   /* where some of the outlaws lie up by day, and the bank over the road they come down to by night */
 /* a place of its own by the hour, as the Deepwood's den keeps its wolves (world/woodden.js, `denAt`): by day at the
    first, by night at the second, and an hour's walk between */
 function watchAt(f, hour, out) {
   const h = hour, A = WATCH.lie, B = WATCH.road, on = h >= WATCH.from ? Math.min(1, h - WATCH.from) : h < WATCH.to ? 1 : h < WATCH.to + 1 ? 1 - (h - WATCH.to) : 0;
   const walk = on > 0 && on < 1, d = h >= WATCH.from ? 1 : -1, l = Math.hypot(B[0] - A[0], B[1] - A[1]);
   out.x = A[0] + (B[0] - A[0]) * on + f.slot[0]; out.z = A[1] + (B[1] - A[1]) * on + f.slot[1];
-  out.yaw = walk ? Math.atan2(-(B[0] - A[0]) * d, -(B[1] - A[1]) * d) : on ? 1.2 : 2.6; out.pace = walk ? l / (((G.sky && G.sky.dayLength) || 2400) / 24) : 0;
+  out.yaw = walk ? Math.atan2(-(B[0] - A[0]) * d, -(B[1] - A[1]) * d) : on ? -1.4 : 2.6; out.pace = walk ? l / (((G.sky && G.sky.dayLength) || 2400) / 24) : 0;
   return out;
 }
 export const HEATH_PACKS = [
-  { id: 'ih-westheath', who: ['alpha', 'wolf', 'wolf'], route: [[-690, 385], [-735, 300], [-660, 250]] },          // about the shieling
+  { id: 'ih-westheath', who: ['alpha', 'wolf', 'wolf'], route: [[-724, 348], [-772, 306], [-762, 424]] },          // about the shieling
   { id: 'ih-southheath', kind: 'wolf', n: 3, route: [[250, 800], [330, 850], [360, 770]] },
   { id: 'ih-fareast', who: ['alpha', 'wolf', 'wolf'], route: [[820, 480], [880, 560], [800, 600]] },
   { id: 'ih-northfoot', kind: 'wolf', n: 3, route: [[600, -540], [680, -560], [650, -480]] },
@@ -42,8 +43,8 @@ export const HEATH_PACKS = [
   { id: 'ih-eastshore', kind: 'boar', n: 3, route: [[830, 60], [860, 130], [800, 180]] },
   { id: 'ih-royale', who: ['bandit', 'archer', 'bandit'], route: [[860, -330], [900, -400]] },                       // off La Route Royale, past the farms
   { id: 'ih-watchers', who: ['bandit', 'archer', 'bandit'], route: [WATCH.lie, WATCH.road], at: watchAt },
-  { id: 'ih-minebear', kind: 'bear', n: 1, route: [[-395, -735]] },
-  { id: 'ih-deer', kind: 'deer', n: 3, route: [[-752, -70], [-770, -20]] },                                       // before the hide
+  { id: 'ih-minebear', kind: 'bear', n: 1, route: [[-491, -736]] },
+  { id: 'ih-deer', kind: 'deer', n: 3, route: [[-740, -78], [-746, -22]] },                                       // before the hide
 ];
 const C = LAMP.camp;
 export const CAMP_FOES = [   /* round their fire under the tower: the one with the shield, two blades, and two with bows who stand off */
@@ -84,10 +85,11 @@ export const HEATH = {
   packs: HEATH_PACKS,
   life: () => IRONLIFE,
   paint(bare, stroke) {
-    const c = LAMP.camp;
+    const c = LAMP.camp, dab = (f, u, w, wide) => { const F = frame(f.x, f.z, f.yaw), p = F(u, w), q = F(-u, w); stroke([{ x: p[0], z: p[1] }, { x: q[0], z: q[1] }], wide, '#ff0000', 0.7); };
+    dab(BOAT, 1.5, -0.7, 2.6); dab(HIDE, 1.4, 0.3, 2.4); dab(SHIELING, 3.2, 0, 3.4);   /* no grass through a floor */
     bare([{ box: [LAMP.x - 5.4, LAMP.x + 5.4, LAMP.z - 5.4, LAMP.z + 5.4] }]);
-    stroke([{ x: c.x - 3, z: c.z - 1 }, { x: c.x + 3.4, z: c.z + 2 }], 8, '#600000', 2); stroke([{ x: LAMP.x, z: LAMP.z + 6 }, { x: c.x, z: c.z }, { x: c.x - 24, z: c.z + 40 }, { x: -168, z: 652 }], 1.8, '#600000', 0.8);
-    const m = driftAt(0, -2), n = driftAt(0, 14); stroke([{ x: m[0], z: m[1] }, { x: n[0], z: n[1] }], 8, '#700000', 1.5); stroke([{ x: m[0], z: m[1] }, { x: m[0] + 5, z: m[1] + 22 }, { x: m[0] + 26, z: m[1] + 44 }], 2, '#600000', 1.2);
+    stroke([{ x: c.x - 3, z: c.z - 1 }, { x: c.x + 3.4, z: c.z + 2 }], 8, '#600000', 2); stroke([{ x: LAMP.x, z: LAMP.z + 6 }, { x: c.x, z: c.z }, { x: c.x - 24, z: c.z + 30 }, { x: -170, z: 652 }, { x: -262, z: 690 }], 1.8, '#600000', 0.8);
+    const m = driftAt(0, -2), n = driftAt(0, 14); stroke([{ x: n[0] - 1, z: n[1] + 3 }, { x: n[0] + 1, z: n[1] + 3 }], 8.5, '#ff0000', 0.7); stroke([{ x: n[0], z: n[1] }, { x: m[0], z: m[1] }], 3.4, '#ff0000', 0.7); stroke([{ x: m[0], z: m[1] }, { x: m[0] + 5, z: m[1] + 22 }, { x: m[0] + 26, z: m[1] + 44 }], 2, '#600000', 1.2);
   },
   build(g, zone) {
     const out = { chests: [], fires: [], smokes: [] };
@@ -108,7 +110,7 @@ export const HEATH = {
       'ironhaven-eyrie': { name: 'Ironhaven: glide to the great nest', what: 'A clear morning on top of the city’s highest tower. Ahead, in the red cliff north-east of the city, a pillar of rock is broken off level, with a great nest and a chest on it. Glide to it: go to the big birds circling low by the cliff first, let the warm air there carry you up, then turn north to the nest. You have the glide and plenty of magicka.', hour: 8.3, zone: 'ironhaven',
         say: 'Jump and hold jump to glide. Make for the birds circling by the cliff: the air there lifts you. The nest is on the pillar behind them.',
         at: facing(17.5, -474, EYRIE.air.x, EYRIE.air.z), y: 340, setup() { leaper(200); S.c.leap = false; S.c.glide = true; } },
-      'ironhaven-tideway': { name: 'Ironhaven: the broken pier at low water', what: 'Early morning on the north shore of the lake, at low water, where an old pier runs out from your feet. Its last span has fallen and sticks up like a ramp, with twelve metres of water between it and the pier’s head, where there is a ruined lamp-house and a chest. Hold sprint to run with the wind behind you, and jump at the top of the ramp. By mid-morning the pier is under water and there is no room to run. You have the wind’s run.', hour: 6.2, zone: 'ironhaven',
+      'ironhaven-tideway': { name: 'Ironhaven: the broken pier at low water', what: 'Early morning on the north shore of the lake, at low water, where an old pier runs out from your feet. Its last span has fallen and sticks up like a ramp, with twelve metres of water between it and the pier’s head, where there is a ruined lamp-house and a chest. Hold sprint to run with the wind behind you, and jump at the top of the ramp. By mid-morning the pier is under water and there is no room to run. You have the wind’s run.', hour: 7, zone: 'ironhaven',
         say: 'Hold sprint all the way down the pier, and jump off the end of the ramp. Only at low water is there room to run.',
         at: facing(PIER.x, PIER.z0 - 7, PIER.x, 60), setup() { runner(200); } },
       'ironhaven-drift': { name: 'The miners’ tunnel under the red cliff', what: 'A clear morning at the foot of the cliffs west of the city, in front of a small mine tunnel propped with timber. It runs a dozen metres in under the rock. It is dark: you have a torch. Two of its dead are still inside, and so is a chest.', hour: 8.3, zone: 'ironhaven',

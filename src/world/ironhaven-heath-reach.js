@@ -9,7 +9,7 @@
      the pier     the broken pier, 50 m west of the Vault's way. Its deck lies 214.35 m, the lake between 213.8 and
                   216.2: at low water (four to eight, morning and evening) it is 55 m of dry run-up to a fallen slab
                   that throws a runner with the wind behind them over twelve metres of water to the pier's head. At
-                  high water nine metres of the slab stand clear, too few for the wind to gather. The head's sides are
+                  high water six metres of the slab stand clear, too few for the wind to gather. The head's sides are
                   sheer and 2.2 m over the highest water, so a swimmer gets nothing from it. (The great jump does it too)
    What was measured is in docs/devlog/3571.md. Names are drafts. Every number a first guess */
 import { rng } from '../core/util.js';
@@ -19,19 +19,19 @@ import { TIDE } from './ironhaven.js';
 import { ring, mass, floorIn, grow, hex, beam } from './ironhaven-outside-kit.js';
 import { frame, lump, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
 
-const CAP = 0x8d6c58, HIGH = TIDE.mean + TIDE.half;
+const CAP = 0xa98469, HIGH = TIDE.mean + TIDE.half;
 export const EYRIE = { x: 322, z: -658, top: 346, air: { id: 'heath:eyrie', zone: 'ironhaven', x: 288, z: -600, r: 18, tall: 126 } };
 export const LAMP = { x: -90, z: 566, half: 4.4, tall: 26, camp: { x: -92, z: 594 } };
-export const PIER = { x: 400, z0: -28, z1: 28, deck: 214.35, half: 2.5, lip: 41, rise: 218.9, head: { x: 400, z: 60.5, rx: 8, rz: 7.2, top: 218.4 } };
+export const PIER = { x: 400, z0: -28, z1: 28, deck: 214.35, half: 2.5, lip: 37, rise: 218.9, head: { x: 400, z: 56.5, rx: 8, rz: 7.2, top: 218.4 } };
 
 export function buildEyrie(zone, out) {
   const E = EYRIE, M = new Mesher(35711), R = rng('ironhaven:eyrie');
   /* the pillar: one outline carried down, wider as it goes, so that nothing on the way up is a step */
-  const base = ring(R, E.x, E.z, 9.2, 8.2, 15, 0.07), lev = [[346, 0], [338, 0.9], [328, 2.1], [316, 3.1], [303, 4.6], [288, 6.2], [270, 8]];
-  for (let i = 0; i < lev.length - 1; i++) {
-    const [y1, d1] = lev[i], [y0, d0] = lev[i + 1], pts = grow(base, d1);
-    M.ink(RED[i % 4], SURF.plaster, 0.16); mass(M, R, pts, y0 - 0.4, y1, { bands: 2, foot: d0 - d1, rough: i ? 0.35 : 0.25, open: i > 0, cap: CAP });
-    zone.prism(grow(base, (d0 + d1) / 2), y0 - 2, i ? y1 : y1 - 0.45);
+  const base = ring(R, E.x, E.z, 9.4, 8.4, 17, 0.09), lev = [[346, 0], [341, 0.7], [335, 0.5], [329, 1.8], [322, 1.9], [314, 3.2], [305, 3.6], [296, 5.2], [286, 6], [272, 8]];
+  for (let i = 0; i < lev.length - 1; i++) {   /* course on course of its own outline: joints and overhangs of a hand or two, and no ledge a foot would hold on */
+    const [y1, d1] = lev[i], [y0, d0] = lev[i + 1], t = i ? grow(base, d1).map((q) => [q[0] + R.range(-0.45, 0.45), q[1] + R.range(-0.45, 0.45)]) : base;
+    M.ink(RED[(i * 3) % 4], SURF.plaster, 0.2); mass(M, R, t, y0 - 0.5, y1, { bands: 3, foot: Math.max(0.1, d0 - d1), rough: 0.42, cap: CAP });
+    zone.prism(grow(base, (d0 + d1) / 2 + 0.1), y0 - 2, i ? y1 : y1 - 0.45);
   }
   floorIn(zone, base, E.top);
   /* broken rock along its back, where it leans on the cliff, and two teeth at its edge */
@@ -76,7 +76,7 @@ export function buildLamp(zone, out) {
 
   /* the outlaws under it, out of the wind and out of the city's sight: a fire, three shelters of stolen sailcloth round it, a cart that never
      got to Ironhaven, and what came off it */
-  const C = T.camp, F = hearth(M, zone, C.x, C.z, true); out.fires.push(F); out.smokes.push({ x: C.x, y: F.y + 0.8, z: C.z, s: 0.7 });
+  const C = T.camp, F = hearth(M, zone, C.x, C.z, true); out.fires.push(F); out.smokes.push({ x: C.x, y: F.y + 0.8, z: C.z, k: 0.8, s: 0.8 });
   for (const [dx, dz, tw, col] of [[-6.2, -1.2, 0.1, 0x8a7a5c], [-2.4, -5.6, -0.1, 0x6d5a45], [5.6, -3.4, 0.12, 0x7c6f5e]]) {
     const yaw = Math.atan2(dx, dz) + tw, W = frame(C.x + dx, C.z + dz, yaw), y = heightAt(C.x + dx, C.z + dz) - 0.05, P = (u, v, w) => { const q = W(u, w); return [q[0], y + v, q[1]]; };   /* its open side is its front, turned to the fire */
     M.ink(0x4a3524, SURF.wood, 0.1); for (const u of [-1.7, 1.7]) beam(M, P(u, -0.3, -0.9), P(u, 2.05, -0.9), 0.11, 0.11, { yaw }); beam(M, P(-1.9, 2.0, -0.9), P(1.9, 2.0, -0.9), 0.09, 0.09);
@@ -101,14 +101,14 @@ export function buildPier(zone, out) {
   for (let z = P.z0 + 3; z <= P.z1; z += 7.4) { const g = heightAt(P.x, z) - 1; if (g < D - 1.4) M.ink(STONE[2], SURF.plaster, 0.16).box(P.x, (g + D - 0.5) / 2, z, P.half - 0.35, (D - 0.5 - g) / 2, 1.0, 0, 0.45); }
   for (let z = P.z0; z < P.z1 - 0.2;) { const l = Math.min(R.range(1.7, 2.9), P.z1 - z), c = z + l / 2, e = R.range(0, 0.35), s = R.range(-0.25, 0.25); M.ink(R.chance(0.35) ? 0x4c5a48 : R.pick(STONE), SURF.plaster, 0.15).box(P.x + s * 0.4, D - 0.27, c, P.half - e * 0.5 + 0.1, 0.27, l / 2 - 0.035, R.range(-0.02, 0.02), 0.62); z += l; }
   zone.floor(P.x, (P.z0 + P.z1) / 2, P.half, (P.z1 - P.z0) / 2 + 0.1, 0, D); zone.box(P.x, (P.z0 + P.z1) / 2, P.half, (P.z1 - P.z0) / 2, 0, D - 1.0, D - 0.45);
-  /* the bollards along its west edge, that show where it lies when the lake is over it */
+  /* the bollards along its edges, that show where it lies when the lake is over it */
   for (let z = P.z0 + 6; z < P.z1; z += 12) for (const e of [-1, 1]) { const x = P.x + e * (P.half - 0.3), t = R.range(2.5, 2.9), lean = R.range(-0.12, 0.12); M.ink(0x4d4037, SURF.wood, 0.12); beam(M, [x, D - 1.5, z], [x + lean, D + t, z + R.range(-0.1, 0.1)], 0.3, 0.3); zone.circle(x, z, 0.2, D - 2, D + t); }
   /* the span that fell: one end on the last pier's stump, thrown up at the lake like a hand */
   { const a = P.z1 - 0.3, b = P.lip, y = (z) => D + (P.rise - D) * Math.max(0, Math.min(1, (z - P.z1) / (P.lip - P.z1))), w = P.half + 0.05, n = 5;
     for (let i = 0; i < n; i++) { const z0 = a + (b - a) * i / n + 0.03, z1 = a + (b - a) * (i + 1) / n - 0.03, y0 = y(z0), y1 = y(z1); M.ink(i < 2 ? 0x4c5a48 : STONE[i % 4], SURF.plaster, 0.13); hex(M, [[P.x - w, y0 - 0.7, z0], [P.x + w, y0 - 0.7, z0], [P.x + w, y0, z0], [P.x - w, y0, z0], [P.x - w, y1 - 0.7, z1], [P.x + w, y1 - 0.7, z1], [P.x + w, y1, z1], [P.x - w, y1, z1]], k(y0)); }
     const m = (P.z1 + P.lip) / 2; zone.floor(P.x, m, w, (P.lip - P.z1) / 2, 0, (lx, lz) => y(m + lz)); for (let i = 0; i < 6; i++) { const z0 = P.z1 + (P.lip - P.z1) * i / 6, z1 = P.z1 + (P.lip - P.z1) * (i + 1) / 6; zone.box(P.x, (z0 + z1) / 2, w, (z1 - z0) / 2, 0, y(z0) - 0.75, y(z0) - 0.45); }
     /* what holds it up: the stump it broke over */
-    const pts = ring(R, P.x, 37.4, 3.0, 1.9, 9, 0.08), g = heightAt(P.x, 37.4) - 1; M.ink(STONE[2], SURF.plaster, 0.16); mass(M, R, pts, g, 216.7, { bands: 2, wet, foot: 0.6, rough: 0.2 }); zone.prism(pts, g, 216.7);
+    const pts = ring(R, P.x, 34.2, 3.0, 1.5, 9, 0.08), g = heightAt(P.x, 34.2) - 1; M.ink(STONE[2], SURF.plaster, 0.16); mass(M, R, pts, g, 216.6, { bands: 2, wet, foot: 0.6, rough: 0.2 }); zone.prism(pts, g, 216.6);
     for (const e of [-1, 1]) beam(M, [P.x + e * 1.7, 217.9, P.lip - 0.4], [P.x + e * 1.7, 218.5, P.lip + 0.75], 0.09, 0.09); }   /* two cramps of iron, torn */
   /* the head: sheer all round, a kerb broken away on the side the pier came to it */
   const H = P.head, pts = ring(R, H.x, H.z, H.rx, H.rz, 14, 0.03), bed = heightAt(H.x, H.z) - 1.5; M.ink(STONE[0], SURF.stone, 0.1); mass(M, R, pts, bed, H.top, { bands: 4, wet, foot: 0.12, rough: 0.05, cap: 0x6a7072, capSurf: SURF.slab }); zone.prism(pts, bed - 2, H.top - 0.45); floorIn(zone, pts, H.top);

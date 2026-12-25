@@ -9,12 +9,14 @@ import { ring, mass, floorIn, grow } from './ironhaven-outside-kit.js';
    looks down its own -z, as a chest's and a body's does */
 export function frame(x, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), W = (u, w) => [x + u * c + w * s, z - u * s + w * c]; W.yaw = yaw; W.back = (px, pz) => { const dx = px - x, dz = pz - z; return [dx * c - dz * s, dx * s + dz * c]; }; return W; }
 
-export const RED = [0x7b5444, 0x6d4a3d, 0x85604d, 0x634238], GREY = [0x807b70, 0x8b8578, 0x747065, 0x6a665d];   /* the country's iron rock, and field stone */
+export const RED = [0x9a7058, 0x8b644f, 0xa67c62, 0x80594a], GREY = [0x807b70, 0x8b8578, 0x747065, 0x6a665d];   /* the country's iron rock, and field stone */
 /* a lump of rock, solid to its outline and stood on */
 export function lump(M, zone, R, x, z, r, y0, h, o = {}) {
-  const pts = ring(R, x, z, r * R.range(0.92, 1.1), r * R.range(0.78, 0.98), o.n || 8, 0.12);
-  M.ink(R.pick(o.ink || RED), SURF.plaster, 0.18); mass(M, R, pts, y0 - 0.7, y0 + h, { bands: h > 2.5 ? 3 : 2, foot: Math.min(0.5, h * 0.2), rough: Math.min(0.24, r * 0.12), cap: o.cap });
-  if (zone && o.solid !== false) { zone.prism(grow(pts, Math.min(0.25, h * 0.1)), y0 - 3, y0 + h - 0.45); floorIn(zone, pts, y0 + h).high = !!o.high; }
+  /* two courses, the upper drawn in and set a little to one side, so that it is a broken rock and not a cut drum */
+  const pts = ring(R, x, z, r * R.range(0.92, 1.1), r * R.range(0.78, 0.98), o.n || 8, 0.14), hi = h * R.range(0.52, 0.74), ox = R.range(-0.09, 0.09) * r, oz = R.range(-0.09, 0.09) * r, d = Math.min(r * 0.3, h * 0.32), up = grow(pts, -d).map((q) => [q[0] + ox, q[1] + oz]), ink = o.ink || RED, k = Math.floor(R() * ink.length), high = !!o.high;
+  M.ink(ink[k], SURF.plaster, 0.18); mass(M, R, pts, y0 - 0.7, y0 + hi, { bands: h > 3 ? 3 : 1, foot: Math.min(0.45, h * 0.2), rough: Math.min(0.24, r * 0.12), cap: o.cap });
+  M.ink(ink[(k + 1) % ink.length], SURF.plaster, 0.18); mass(M, R, up, y0 + hi - 0.05, y0 + h, { bands: 1, foot: d * 0.75, rough: 0, cap: o.cap });
+  if (zone && o.solid !== false) { zone.prism(grow(pts, Math.min(0.2, h * 0.08)), y0 - 3, y0 + hi - 0.45); floorIn(zone, pts, y0 + hi).high = high; zone.prism(grow(up, d * 0.3), y0 + hi - 0.5, y0 + h - 0.45); floorIn(zone, up, y0 + h).high = high; }
   return pts;
 }
 /* a wall of field stones laid dry along `pts`, `h` high (a number, or the height by how far along), following the
