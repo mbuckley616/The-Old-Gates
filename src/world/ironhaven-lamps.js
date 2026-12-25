@@ -91,18 +91,24 @@ function rowsOf(group, lamps, fires) {
 function build(g, zone) {
   let made = null; const lamps = [], S = [];   /* a list, and empty: `raise` (world/regions.js) reads a region's `lamps` as rows for the halos, and this piece's id is that word. What it made hangs on it by name */
   /* once every piece has built, those after this one too */
-  const make = () => {
+  const make = (whole) => {
     const t0 = performance.now(), mine = (l) => l.zone === 'ironhaven', { rows, windows } = rowsOf(g, G.fx.lamps.filter(mine), G.fx.fires.filter(mine));
+    if (whole) {
     const solid = (x, z, r) => { const out = new Set(); for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (const it of zone.grid.get(i + ',' + j) || []) if (!it.dead && !it.soft && !it.cam) out.add(it); return [...out]; };
     made = S.made = { ...lampTable(rows, solid), windows, asked: rows.length }; S.rows = rows;
     for (const l of rows) if (l.of) lamps.push(l);
+    }
     /* the lamps of the causeway and the quays, the baskets on the Lake Gate, and the beacon, in the lake */
     const wet = rows.filter((l) => l.t >= 0 && (l.of || l.warm === LIT.basket.warm) && l.z > -100 && lakeD(l.x, l.z) < 40).map((l) => ({ x: l.x, y: l.y, z: l.z, k: 0.62, w: 1, red: l.of ? 0 : 0.7, t: l.t }));
     const fire = rows.find((l) => l.reach === LIT.beacon.reach), st = rows.find((l) => l.reach === LIT.stack.reach); wet.push({ x: fire.x, y: fire.y, z: fire.z, k: 0.7, w: 2.6, red: 0.8, t: fire.t }, { x: st.x, y: st.y, z: st.z, k: 0.4, w: 2, red: 1, t: st.t });
     S.lake = lake(wet, () => G.sky.hour); S.lake.visible = false; g.add(S.lake);
     S.ms = performance.now() - t0;
   };
-  G.on('built', (id) => { if (id === 'ironhaven') make(); });
+  /* 'built' is raised for the city three ways: by its rooms' doors while it is still being built (world/ironhaven-rooms.js),
+     when it stands, and by each room as it is first gone into. The table is made when the city stands and not again: it
+     was made afresh for every room, a fifth of a second behind each door, and each time another sheet of the lamps'
+     light was laid on the lake over the last (Session 3587). The doors' time lays the great fires' alone, as it always has */
+  G.on('built', (id, out) => { if (id !== 'ironhaven') return; if (!G.builtOf.ironhaven) make(false); else if (out === G.builtOf.ironhaven) make(true); });
   const o = new THREE.Object3D(); o.name = 'ironhaven:lamps:watch'; let was = -1;
   o.updateMatrixWorld = () => {
     const n = G.region === 'ironhaven' && G.zone === 'ironhaven' && made ? U.uNight.value : 0, on = LAMP_U.uLampOn.value;

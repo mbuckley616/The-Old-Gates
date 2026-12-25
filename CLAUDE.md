@@ -46,7 +46,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   (the fighter of `src/curve.js` plays the vale once through and the character it has at each stop is printed, about ninety
   seconds; `index.html?curve` plays the same run before you, drawn: run it when a session changes the vale's fights, quests
   or roads, or what a use, a quest or a level pays, and say in the devlog where the vale now ends; backlog 1.3 holds the
-  target) and `control-room/` (Michael's desk, a page published as an artifact; its `README.md`; `talk.mjs` there copies the game's dialog onto it). `tests/` —
+  target) and `control-room/` (Michael's desk, a page published as an artifact; its `README.md`; `talk.mjs` there copies the game's dialog onto it). `preload.mjs` writes the list of modules in `index.html`: whoever closes a round runs it, nobody else needs to.
+  `tests/` —
   `run.mjs` (the runner), `lib/kit.mjs` (serves the game and opens headless Chromium on it) and the suites, `<name>.test.mjs`.
 - `scripts/` — `automerge.mjs` (the merge rule), `tag.py` (the build tag's tool; only the `stamp` workflow runs it),
   `cloud-setup.sh`, `three_bundle.py`.
