@@ -239,11 +239,20 @@ export const PLAN = {
 
 /* ---------------- stand-ins: one line each takes them out ---------------- */
 export const BLOCKS = true;   /* the paper's grey skyline stood on the real ground: the wall's line, the keep, the Great Stack, the mages' tower, the beacon and the statue's post. Not solid. `false` and they are gone */
+/* The city's pieces (docs/regions/ironhaven.md, "in what order"). Each is a module of its own, `world/ironhaven-<piece>.js`,
+   that hands over one row: `{ id, order, replaces, build(g, zone), jumps(kit) }`. `world/ironhaven-parts.js` lists the
+   modules and registers their rows here, so this file imports none of them and a piece may read `PLAN` as it loads.
+   `replaces` names the grey stand-ins a piece has built for real ('wall', 'keep', 'beacon', 'stack', 'mage', 'statue',
+   and 'bank' for the plain bank across the lake): what a piece has replaced is no longer drawn, or solid.
+   A piece edits its own module and nothing in this file */
+export const PARTS = [];
+export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
+export const replaced = () => new Set(PARTS.flatMap((p) => p.replaces || []));
 export const BANK = { on: true, y: PLAN.causeway.y };   /* the causeway's line as a plain stone bank across the lake, solid and walked: the causeway proper is a later piece, which sets `on` false */
-function blocks() {
+function blocks(gone) {
   const M = new Mesher(3530), grey = 0x8b8c8e, post = 0xc9c7c0;
   M.at(0, 0, 0, 0); M.ink(grey, SURF.plain, 0.02);
-  for (let i = 0; i < WALL.length; i++) {
+  for (let i = 0; i < WALL.length && !gone.has('wall'); i++) {
     const a = WALL[i], b = WALL[(i + 1) % WALL.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 22), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
     for (let k = 0; k < n; k++) {
       const u0 = k / n, u1 = (k + 1) / n, x0 = lerp(a[0], b[0], u0), z0 = lerp(a[1], b[1], u0), x1 = lerp(a[0], b[0], u1), z1 = lerp(a[1], b[1], u1);
@@ -252,12 +261,12 @@ function blocks() {
     }
   }
   const T = PLAN.tall, C = PLAN.crag, on = (x, z) => heightAt(x, z);
-  M.box(C.keep[0], C.top + 13, C.keep[1], 23, 13, 17, 0, 1);                                   // the keep: 46 by 34 by 26
-  M.drum(T.beacon[0], C.top, T.beacon[1], T.beacon[3], T.beacon[3], T.beacon[2], 10, true, 1);   // the beacon tower, to 340
-  M.box(T.stack[0], on(T.stack[0], T.stack[1] - 8) + 6, T.stack[1] - 8, 20, 6, 15, 0, 1);       // the furnace house, and its chimney
-  M.drum(T.stack[0], on(T.stack[0], T.stack[1]), T.stack[1], T.stack[3], T.stack[3] * 0.8, T.stack[2], 10, true, 1);
-  M.drum(T.mage[0], on(T.mage[0], T.mage[1]), T.mage[1], T.mage[3], T.mage[3], T.mage[2], 10, true, 1);
-  M.ink(post, SURF.plain, 0.02).box(PLAN.statue.x, PLAN.statue.y + 7.5, PLAN.statue.z, 1.6, 7.5, 1.6, 0, 1);   // the statue: a 15 m post
+  if (!gone.has('keep')) M.box(C.keep[0], C.top + 13, C.keep[1], 23, 13, 17, 0, 1);                                   // the keep: 46 by 34 by 26
+  if (!gone.has('beacon')) M.drum(T.beacon[0], C.top, T.beacon[1], T.beacon[3], T.beacon[3], T.beacon[2], 10, true, 1);   // the beacon tower, to 340
+  if (!gone.has('stack')) M.box(T.stack[0], on(T.stack[0], T.stack[1] - 8) + 6, T.stack[1] - 8, 20, 6, 15, 0, 1);       // the furnace house, and its chimney
+  if (!gone.has('stack')) M.drum(T.stack[0], on(T.stack[0], T.stack[1]), T.stack[1], T.stack[3], T.stack[3] * 0.8, T.stack[2], 10, true, 1);
+  if (!gone.has('mage')) M.drum(T.mage[0], on(T.mage[0], T.mage[1]), T.mage[1], T.mage[3], T.mage[3], T.mage[2], 10, true, 1);
+  if (!gone.has('statue')) M.ink(post, SURF.plain, 0.02).box(PLAN.statue.x, PLAN.statue.y + 7.5, PLAN.statue.z, 1.6, 7.5, 1.6, 0, 1);   // the statue: a 15 m post
   const m = M.mesh('ironhaven:blocks'); m.castShadow = true; return m;
 }
 function bank(g, zone) {
@@ -267,9 +276,11 @@ function bank(g, zone) {
   zone.floor(W.x, zm, hx, hz, 0, W.y); zone.box(W.x, zm, hx, hz, 0, -1e9, W.y - 0.5);
 }
 function build(g, zone) {
-  if (BLOCKS) g.add(blocks());
-  if (BANK.on) bank(g, zone);
-  return {};
+  const gone = replaced(), made = {};
+  if (BLOCKS) g.add(blocks(gone));
+  if (BANK.on && !gone.has('bank')) bank(g, zone);
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
+  return made;
 }
 
 /* ---------------- what grows ----------------
