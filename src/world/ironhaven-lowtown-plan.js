@@ -25,10 +25,12 @@ export const HALL = { x: -76, z: -154, hx: 23, hz: 6 };
 /* the inn's ground: the house on the street under the wall, the yard behind it, the back gate on the middle street */
 export const INN = { x0: 36, x1: 78, z0: -128, z1: -97 };
 
+/* alleys: strips no house is laid on, each [x0, x1, z0, z1] */
+export const ALLEYS = [[-78, -74.4, -190, -167], [84, 87.6, -190, -135.6], [108, 111.6, -128.4, -96], [58, 61.6, -160.2, -135.6], [-166, -162.6, -161.5, -132.6]];
 /* ---------------- the rows of houses, for the kit's `layDistrict` ----------------
    In order: what is laid first keeps its ground. A row of width 0 is a row that fronts a place, not a street */
 const tall = [3, 4], low = [2, 3];
-export const ROWS = [
+const LAID = [
   /* round the market place: tall, most of them shops */
   { pts: [[-110, -110], [-42, -110]], wide: 0, sides: 'right', storeys: tall, shops: 0.75, depth: [9, 10.2], gap: 0 },
   { pts: [[-112, -112], [-112, -127]], wide: 0, sides: 'left', storeys: tall, shops: 0.75, depth: [9, 10.5], gap: 0 },
@@ -60,8 +62,20 @@ export const ROWS = [
   { id: 'green-w', pts: [[-187, -103], [-187, -189]], wide: 4, sides: 'right', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
   { id: 'green-e', pts: [[187, -103], [187, -189]], wide: 4, sides: 'left', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
 ];
-/* alleys: strips no house is laid on, each [x0, x1, z0, z1] */
-export const ALLEYS = [[-78, -74.4, -190, -167], [84, 87.6, -190, -135.6], [108, 111.6, -128.4, -96], [58, 61.6, -160.2, -135.6], [-166, -162.6, -161.5, -132.6]];
+/* The kit asks a plot's corners, the middles of its sides and its own middle whether it may stand there, so a house
+   can straddle a strip narrower than half its front (two alleys were shut by one). So a row is cut where an alley opens
+   on the side it is laid on, and each side of a cut row is a row of its own */
+export const ROWS = LAID.flatMap((r) => {
+  if (!/^(north|mid|back|wall)-/.test(r.id || '')) return [r];
+  const out = [];
+  for (const side of (r.sides || 'both') === 'both' ? ['left', 'right'] : [r.sides]) for (let i = 0; i < r.pts.length - 1; i++) {
+    const a = r.pts[i], b = r.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], e = (side === 'left' ? -1 : 1) * Math.sign(dx), zAt = (x) => a[1] + dz * (x - a[0]) / dx;   /* which way along z this side lies */
+    const cuts = ALLEYS.filter(([x0, x1, z0, z1]) => { const x = (x0 + x1) / 2, z = zAt(x) + e * (r.wide / 2 + 4); return (x - a[0]) * (x - b[0]) < 0 && z > z0 && z < z1; }).sort((p, q) => (p[0] - q[0]) * dx);
+    let from = a; for (const c of cuts) { const [n, f] = dx > 0 ? [c[0], c[1]] : [c[1], c[0]]; if (Math.abs(n - from[0]) > 5) out.push({ ...r, sides: side, pts: [from, [n, zAt(n)]] }); from = [f, zAt(f)]; }
+    if (Math.abs(b[0] - from[0]) > 5) out.push({ ...r, sides: side, pts: [from, b] });
+  }
+  return out;
+});
 /* the way from the west main street into the market place */
 export const MARKET_WAY = [-138, -112, -133, -127];
 export const KEEP = [[MARKET.x0, MARKET.x1, MARKET.z0, MARKET.z1], [HALL.x - HALL.hx - 2, HALL.x + HALL.hx + 2, HALL.z - HALL.hz - 1, MARKET.z0], [INN.x0 - 2, INN.x1 + 2, INN.z0 - 0.5, INN.z1 + 3], MARKET_WAY, ...ALLEYS];

@@ -133,7 +133,8 @@ function draw(M, fine, zone, lamps) {
       M.ink(C.dress, SURF.plain, 0.03); for (const s of [-1, 1]) Q([e * (I.hx + 0.28), E - 0.05, s * (we + 0.05)], [e * (I.hx - 0.28), E - 0.05, s * (we + 0.05)], [e * (I.hx - 0.28), ridge + 0.14, 0], [e * (I.hx + 0.28), ridge + 0.14, 0], [0, 1, s]); }
     M.ink(C.lead, SURF.plain, 0.03).box(0, ridge + 0.06, 0, I.hx, 0.1, 0.18);
     if (fine) for (const x of [-15.5, -1.5, 2.4, 17]) { const t = 0.36, zc = we * (1 - t), yb = E + I.rise * t;
-      M.ink(C.stone3, SURF.slab, 0.05).box(x, yb + 0.6, zc + 0.45, 0.7, 0.8, 0.6); M.ink(GLASS, SURF.window, 0.1).box(x, yb + 0.7, zc + 1.06, 0.42, 0.5, 0.02); M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.4, zc + 0.3, 1.0, 0.86, 0.75, Math.PI / 2, C.stone3); }
+      M.ink(C.stone3, SURF.slab, 0.05).box(x, yb + 0.6, zc + 0.45, 0.7, 0.8, 0.6); M.ink(GLASS, SURF.window, 0.1).box(x, yb + 0.7, zc + 1.06, 0.42, 0.5, 0.02); M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.4, zc + 0.3, 1.0, 0.86, 0.75, Math.PI / 2, C.stone3);
+      if (solid) { zone.box(I.x + x, I.z + zc + 0.3, 0.74, 0.95, 0, yb - 0.4, yb + 1.4); zone.floor(I.x + x, I.z + zc + 0.3, 0.86, 1.0, 0, (lx) => yb + 1.4 + 0.75 * (1 - Math.abs(lx) / 0.86), true); } }
     for (const [x, z] of [[-I.hx + 0.9, 0], [-3.6, -1.6], [I.hx - 0.9, 0]]) { const yb = E + I.rise * (1 - Math.abs(z) / we) - 0.6, top = ridge + 2.6;
       M.ink(C.stone2, SURF.slab, 0.05).box(x, (yb + top) / 2, z, 0.85, (top - yb) / 2, 1.3); M.ink(C.dress, SURF.plain, 0.03).box(x, top + 0.08, z, 0.98, 0.1, 1.43);
       for (const k of [-0.75, 0, 0.75]) M.ink(0x7a4a36, SURF.plain, 0.05).drum(x, top + 0.18, z + k, 0.2, 0.16, 0.55, 6, true);

@@ -122,7 +122,8 @@ function draw(M, fine, zone, lamps) {
       /* dormers: louvred, slate-capped, four to each slope between the windows' bays */
       for (const s of [-1, 1]) for (const i of [1.5, 3.5, 5.5, 7.5]) { const x = pierX(i), t = 0.42, zc = s * we * (1 - t), yb = E + R * t;
         M.ink(C.stone2, SURF.slab, 0.05).box(x, yb + 0.55, zc + s * 0.5, 0.62, 0.75, 0.6); M.ink(C.dark, SURF.plain, 0.02).box(x, yb + 0.6, zc + s * 1.11, 0.4, 0.5, 0.02);
-        M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.3, zc + s * 0.35, 0.95, 0.78, 0.7, Math.PI / 2, C.stone2); } }
+        M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.3, zc + s * 0.35, 0.95, 0.78, 0.7, Math.PI / 2, C.stone2);
+        if (solid) { zone.box(X0 + x, Z0 + zc + s * 0.35, 0.66, 0.9, 0, yb - 0.4, yb + 1.3); zone.floor(X0 + x, Z0 + zc + s * 0.35, 0.78, 0.95, 0, (lx) => yb + 1.3 + 0.7 * (1 - Math.abs(lx) / 0.78), true); } } }
   }
   /* ---- the clock tower on the ridge: a square stage with a clock on each face, an open stage of four posts with the bell
      in it, a slate spire, a vane. It stands over every roof of Low Town ---- */

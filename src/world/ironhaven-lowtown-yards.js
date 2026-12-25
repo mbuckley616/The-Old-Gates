@@ -39,7 +39,7 @@ export function layYards(D) {
       for (const e of [-1, 1]) for (let s = 2, n = 0; s < len - 1; s += 2.2, n++) { const key = i * 991 + n * 7 + (e > 0 ? 3 : 0); if (roll(pi, key, 3) > (p.kind === 'lane' ? 0.42 : 0.3)) continue;
         const o = hw - 0.42, x = a[0] + tx * s - tz * e * o, z = a[1] + tz * s + tx * e * o; if (Math.abs(x) < 33 || kept(x, z, 0.5) || onStreet(x, z, 0.5, p)) continue;
         if (roof(x - tz * e * 1.5, z + tx * e * 1.5) < -1e8 || [-0.9, 0, 0.9].some((u) => low(x + tx * u, z + tz * u, 0.35))) continue;
-        if (out.spans.some((q) => Math.hypot(q.x - x, q.z - z) < 4.5) || out.things.some((q) => Math.hypot(q.x - x, q.z - z) < 2.4)) continue;
+        if (out.spans.some((q) => Math.hypot(q.x - x, q.z - z) < 4.5) || out.things.some((q) => Math.hypot(q.x - x, q.z - z) < (p.wide < 4 ? 6 : 2.4))) continue;
         out.things.push({ x, z, yaw: Math.atan2(tz * e, -tx * e), nx: tz * e, nz: -tx * e, g: cityY(x, z), narrow: p.wide < 4, r: [4, 5, 6, 7].map((k) => roll(pi, key, k)) }); } }
   });
   /* the courts: open ground inside the blocks */
