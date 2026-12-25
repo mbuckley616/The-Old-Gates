@@ -138,7 +138,7 @@ export class Day {
   constructor(f, rows, route) {
     this.f = f; this.id = f.id;
     this.legs = rows.map((d, k) => ({ at: d[0], to: d[1], does: d[2] || null, r: route(rows[(k + rows.length - 1) % rows.length][1], d[1], f.home) })).sort((a, b) => a.at - b.at);
-    this.lag = 0; this.h = null; this.waited = 0; this.k = 0; this.q = this.place(G.sky.hour); this.slip = DRY[f.id] ? new Slip(f.home, DRY[f.id]) : null;
+    this.lag = 0; this.h = null; this.waited = 0; this.q = this.place(G.sky.hour); this.slip = DRY[f.id] ? new Slip(f.home, DRY[f.id]) : null;
     f.ox = f.oz = 0;
     /* what the hands of the poses ask for (world/ironhaven-roomfolk-poses.js) */
     const want = new Set(); for (const l of this.legs) for (const k of NEEDS[l.does === 'meal' ? 'eat' : l.does] || []) want.add(k);
@@ -166,8 +166,8 @@ export class Day {
   floor(q) {
     const r = q.leg.r, z = Zones.vale; if (!r.climb) { const a = q.seat ? (q.there || q.leg.r.seat === q.seat ? r.way[r.way.length - 1] : r.way[0]) : q; return z.groundAt(a.x, a.z, heightAt(a.x, a.z) + 1.2); }
     if (!r.ys) {
-      const ys = r.ys = [], up = r.climb < 0; let i = 1; const at = (m) => { while (i < r.len.length - 1 && r.len[i] < m) i++; const a = r.way[i - 1], b = r.way[i], t = clamp((m - r.len[i - 1]) / Math.max(1e-6, r.len[i] - r.len[i - 1]), 0, 1); return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]; };
-      const n = Math.ceil(r.total / 0.15); if (up) { const rev = r.way.slice().reverse(), len = r.len.map((l) => r.total - l).reverse(), y = track(rev, len, n, r.total); for (let j = n; j >= 0; j--) ys.push(y[j]); } else { void at; ys.push(...track(r.way, r.len, n, r.total)); }
+      const ys = r.ys = [], up = r.climb < 0;
+      const n = Math.ceil(r.total / 0.15); if (up) { const rev = r.way.slice().reverse(), len = r.len.map((l) => r.total - l).reverse(), y = track(rev, len, n, r.total); for (let j = n; j >= 0; j--) ys.push(y[j]); } else ys.push(...track(r.way, r.len, n, r.total));
     }
     return r.ys[clamp(Math.round(q.m / r.total * (r.ys.length - 1)), 0, r.ys.length - 1)];
   }
@@ -175,18 +175,18 @@ export class Day {
   step(dt) {
     const f = this.f, p = G.player, hour = G.sky.hour, d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z), talking = Talk.id && Talk.npc === f;
     let dh = this.h === null ? 9 : hour - this.h; if (dh < -12) dh += 24; const fresh = dh < -0.0005 || dh > dt / 50 + 0.02; this.h = hour;
-    if (fresh || d > 70 || G.zone !== 'vale') { this.lag = 0; if (fresh) { f.ox = f.oz = 0; this.waited = 0; this.k = 0; } }
+    if (fresh || d > 70 || G.zone !== 'vale') { this.lag = 0; if (fresh) { f.ox = f.oz = 0; this.waited = 0; } }
     const due = this.place(hour); let q = this.now();
     if (talking || this.wait) { if (!(q.there && due.leg === q.leg)) this.lag += dt; } else this.lag = Math.max(0, this.lag - dt * 0.25);
-    if (this.slip && this.slip.m > 0 && !q.post) this.lag += dt * 1.25;   /* back out from under the roof first */
+    if (this.slip && this.slip.m > 0 && !due.post) this.lag += dt * 1.25;   /* back out from under the roof first */
     if (q.there && due.there && q.leg === due.leg) this.lag = 0; q = this.now(); this.q = q; this.wait = false;
     if (Shutters.has(this.id) && G.zone === 'vale') Shutters.set(this.id, !q.post, fresh, dt);   /* the shop shut behind them, and opened when they are back */
     if (f.put) { if (fresh || !this.wasPut) { f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; }
     /* the rain, at work: under the roof by them */
-    const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(q.post && wet(fresh), fresh, dt) : null;
+    const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(due.post && wet(fresh), fresh, dt) : null;
     if (q.post && !q.leg.does && !dry) {
-      if (f.wander) { if (fresh) { f.pos.x = f.home.x; f.pos.z = f.home.z; f.goal = null; } return true; }
-      const e = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (fresh || e < 0.04 || e > 4) { if (e) { f.pos.x = f.home.x; f.pos.z = f.home.z; } if (fresh) f.yaw = f.home.yaw; f.ox = f.oz = 0; this.tidy(); return true; }
+      if (f.wander) { this.last = null; if (fresh) { f.pos.x = f.home.x; f.pos.z = f.home.z; f.goal = null; } return true; }
+      const e = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (fresh || e < 0.04 || e > 4) { if (e) { f.pos.x = f.home.x; f.pos.z = f.home.z; } if (fresh) f.yaw = f.home.yaw; f.ox = f.oz = 0; this.last = null; this.tidy(); return true; }
     }
     this.draw(q, dry, dt, d, talking, fresh); return false;
   }

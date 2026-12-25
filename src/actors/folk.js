@@ -166,7 +166,7 @@ export class Townsfolk extends Actor {
     let q = this.place((h - (this.lag || 0) / 100 + 24) % 24);
     /* out of the rain, where the day's work has a roof by it (`dry`, world/layout.js), and back to it before they go anywhere else (Session 3588) */
     if (q.there && WORK[q.leg.to] && WORK[q.leg.to].dry && (!this.slip || this.slip.of !== q.leg.to) && !(this.slip && this.slip.m > 0)) { this.slip = new Slip(WORK[q.leg.to], WORK[q.leg.to].dry); this.slip.of = q.leg.to; }
-    const mine = this.slip && q.there && q.leg.to === this.slip.of, dry = this.slip && (mine || this.slip.m > 0) ? this.slip.go(mine && wet(fresh), fresh, dt) : null;
+    const due = this.place(h), mine = this.slip && due.there && due.leg.to === this.slip.of, dry = this.slip && (mine || this.slip.m > 0) ? this.slip.go(mine && wet(fresh), fresh, dt) : null;
     this.lag = dry && !mine ? (this.lag || 0) + dt : Math.max(0, (this.lag || 0) - dt * 0.25);
     if (dry) q = { ...q, x: dry.x, z: dry.z, yaw: dry.yaw ?? q.yaw, there: dry.there, hide: false, gesture: dry.there ? 'arms' : null, indoors: false, ux: 0, uz: 0 };
     const was = { x: pos.x, z: pos.z }; if (!q.hide && this.zone === G.zone) giveWay(this, q.x, q.z, pos.y, q.ux || 0, q.uz || 0, dt, !q.there && !dry); else this.ox = this.oz = 0;   /* round whoever is in the way */
