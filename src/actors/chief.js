@@ -309,7 +309,7 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
 function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
-  f.edge = EDGE; f.dmgMod = () => traded(f, PARKED);
+  f.edge = EDGE; f.dmgMod = (tgt, def, a) => traded(f, PARKED, tgt, a);
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const worn = dress(f, cape);
   f.anim.clear = clearArms; f.anim.owner = f;
