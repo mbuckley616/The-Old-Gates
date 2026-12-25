@@ -29,7 +29,7 @@ import { G } from '../game/ctx.js';
 import { Mesher, SURF } from './kit.js';
 import { PLAN, streetY } from './ironhaven.js';
 import { layDistrict, watch } from './ironhaven-kit.js';
-import { buildAldredStatue } from './aldredstatue.js';
+import { buildAldredStatue, statueAhead } from './aldredstatue.js';
 import { palace, tower, tools, INK } from './ironhaven-kingsway-halls.js';
 
 const SQ = PLAN.square, gy = streetY;
@@ -206,7 +206,7 @@ function build(g, zone) {
 export const KINGSWAY = {
   id: 'kingsway', order: 5,
   paint(bare) { bare([-30.4, 14].map((x) => ({ box: [x, x + 16.4, KW.turn, -83] }))); },   // the yards behind the pale houses
-  build,
+  build, early: statueAhead,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };
     return {

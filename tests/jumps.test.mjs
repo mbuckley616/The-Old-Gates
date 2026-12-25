@@ -1303,7 +1303,7 @@ try {
     T.hunters = hunters; WILD.still = reach; sec(9); out.after = [G.still, D.glow.visible].join();
     /* the heron's own jump-in (Session 3513): level on the bank, the heron stood 10 to 14 m off, and still stood five seconds on */
     G.jump('wood-life-heron'); sec(1); { const W2 = G.life.now.wilds, h0 = W2.herons[0], d0 = far(h0); sec(5); out.bank = [!p.steep, d0 >= 10 && d0 <= 14, h0.mode].join(); }
-    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!G.life.now.wilds, G.life.of.deepwood.hareMesh.visible].join();
+    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!(G.life.now.wilds && (G.life.now.wilds.herds.length || G.life.now.wilds.herons.length || G.life.now.wilds.pigeons.length || G.life.now.wilds.owl)) /* none of the wood's: its farms' sheep are its own (Session 3586) */, G.life.of.deepwood.hareMesh.visible].join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });

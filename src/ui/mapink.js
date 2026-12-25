@@ -5,12 +5,10 @@
    (world/mapmarks.js). What only one region has is handed in as `extra.ink` (the vale's houses and sites, ui/panels.js).
    The vale's sheet is, to the pixel, what it was before this file: every rule added here is asked of the definition
    (`water`, `close`, `brook`, `high`), and the vale's has none of them.
-   A map is drawn from the land that is loaded. For a region that is not, `inkOf` loads its land into the grids, draws,
-   and loads the first one back: the grids are the same to the bit afterwards (the `saves` suite hashes them), and
-   nothing that is drawn from them is made again. That is seconds, so it is the way of last resort: a region's sheet is
-   inked as its land is about to be put away ('leave', world/regions.js; a third of a second behind the fade that is
-   already there), and one who walked here this sitting turns the page for nothing. A sheet is kept until the page is
-   reloaded. */
+   A map is drawn from the land that is loaded. For a region that is not, `inkOf` puts its land in place while it draws
+   (`Land.look`; Session 3587), and nothing that is drawn from the land is made again. That is nothing for a region that
+   has been loaded this sitting, whose land is kept, and seconds for one that has not. A sheet is kept until the page
+   is reloaded. */
 import { G } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { REGIONS } from '../world/regions.js';
@@ -227,11 +225,7 @@ export function inkOf(id, extras = {}) {
   const def = REGIONS[id]; if (!def) return null;
   const cv = document.createElement('canvas'); cv.width = cv.height = MAPN;
   const t0 = performance.now(), away = id !== G.region;
-  /* (what is written into a grid after its region is loaded goes back as it was: the hares' grazing, in maskB's fourth
-     channel, render/life.js) */
-  const kept = away && Land.maskB ? Land.maskB.slice() : null;
-  if (away) Land.use(def);
-  try { inkRegion(cv, def, extras[id]); } finally { if (away) { Land.use(REGIONS[G.region]); if (kept) Land.maskB.set(kept); } }
+  if (away) Land.look(def, () => inkRegion(cv, def, extras[id])); else inkRegion(cv, def, extras[id]);
   G.mapInkMs = performance.now() - t0;
   return (SHEETS[id] = cv);
 }

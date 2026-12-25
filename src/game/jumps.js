@@ -41,6 +41,8 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
+stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -583,16 +585,16 @@ export const JUMPS = {
   /* and its camp (Session 3565; world/valefour.js): at the tail's foot, behind all four, the spine going up ahead */
   'whale-camp': { name: 'The whale’s bones, from behind', what: 'The same beach, at the whale’s tail, behind all four of the outlaws who live in it. Crouch, and walk up the spine: the lookout with the bow and the horn stands on top of it with his back to you. A heavy blow while they do not know of you kills. Let one of them see you, or see a friend fall, and the horn brings the other three.', hour: 10,
     at: facing(...whaleAt(CAMP.from[0], CAMP.from[1]), ...whaleAt(CAMP.lookout[0], 0)), setup() { seasoned(); } },
-  /* the swallow hole (Session 3559; world/sinkhole.js): on its rim by the cairn, looking in; and on its floor by the ash */
+  /* the swallow hole (Session 3559; world/sinkhole.js): on its rim by the cairn, looking in; and on its floor clear of the ash (Session 3595) */
   sinkhole: { name: 'The swallow hole', what: 'A new place in the open meadow at the vale’s south edge: the ground has fallen in, a round shaft in grey rock about twenty metres across and fourteen deep, with a cairn and a few old fence stakes round its rim. A broken stair of rock shelves curls a third of the way round the wall inside, each a two metre drop below the last. Three starved wolves have fallen in and cannot get out: walk round the rim and they go round below, watching you. Drop down the shelves to the floor, where an ash grows up out of the shade and a chest lies in its roots. Can you climb back out the same way?', hour: 10,
     at: facing(...swallowAt(SWALLOW.from.a, SWALLOW.from.r), SWALLOW.x, SWALLOW.z), setup() { seasoned(); } },
-  'sinkhole-floor': { name: 'The swallow hole, its floor', what: 'On the floor of the swallow hole by the ash, fourteen metres down, the sky a round of light overhead. The chest is in the roots beside you; the shelves you would climb out by are along the wall ahead, the lowest two metres up. The wolves that were down here are dead already.', hour: 10,
+  'sinkhole-floor': { name: 'The swallow hole, its floor', what: 'On the floor of the swallow hole by the ash, fourteen metres down, the sky a round of light overhead. The ash is to your right and the chest at the wall’s foot past it; the shelves you would climb out by are along the wall ahead, the lowest two metres up. The wolves that were down here are dead already.', hour: 10,
     at: facing(...swallowAt(SWALLOW.low.a, SWALLOW.low.r), ...swallowAt(SWALLOW.shelf.a0 + SWALLOW.shelf.arc * 5, SWALLOW.rF - 3)), setup() { seasoned(); for (let i = 0; i < PIT.n; i++) S.w.dead['sinkhole:' + i] = true; } },
-  /* the old oak (Session 3560; world/oldoak.js): in the ferns at its foot, the fallen limb ahead; and in its bowl by the chest */
+  /* the old oak (Session 3560; world/oldoak.js): in the ferns at its foot, the fallen limb ahead; and in its bowl, looking out through the widest gap (Session 3595) */
   oldoak: { name: 'The old oak', what: 'A new place in the deep wood of the vale’s south-west corner: the oldest tree in the vale, an oak seven metres through and twice as tall as the wood round it, alone in a clearing of its own making. One of its great limbs came down long ago and leans against the trunk ahead of you: walk up it to the stub it tore from, then jump from one shelf fungus to the next round the trunk. Half way up is a broken limb you can walk out along. Then on, and up into the bowl thirteen metres up where its limbs spring. A chest is there. Glide off over the wood. Three boars sleep under it: crouch and go by, or strike each from hiding where it lies. Wake one and the others get up after it.', hour: 10,
     at: facing(...oakAt(OAK.from.a, OAK.from.r), ...oakAt(OAK.ramp.a, OAK.ramp.r - 11)), setup() { seasoned(); } },
-  'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, by the chest. Look out under the crown over the wood; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
-    at: facing(...oakAt(OAK.steps[OAK.steps.length - 1].a, OAK.stand.r), ...oakAt(OAK.chest.a, OAK.chest.r)), setup() { seasoned(); } },
+  'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, the chest behind you. Look out under the crown over the wood through the widest gap between the limbs; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
+    at: facing(...oakAt(OAK.view.a, OAK.view.r), ...oakAt(OAK.view.look, 10)), setup() { seasoned(); } },
   /* the chapel in the wood (Session 3581; world/chapel.js): at the churchyard's gate, the tower ahead; and on the belfry's floor by the chest */
   chapel: { name: 'The chapel in the wood', what: 'A new place in the wood south of the bay: an old church given back to the trees, its roof gone, inside a ring of churchyard wall with leaning gravestones, a ringed cross and two yews. Its north wall has fallen in at the east end into a heap of rubble. Walk up the heap onto the wall, along its top (jump the stretch that has fallen), up the slope of the west gable to its peak, and step into the bell tower’s upper door. The chest is on the belfry’s floor, eight metres up. Glide off from its broken side. Three outlaws are robbing its graves: two dig south of the church, and one with a bow stands on the wall’s top, on the way up, and watches this gate. The yard’s wall has tumbled in the east: come in there and he does not see you.', hour: 10,
     at: facing(...chapelAt(CHAPEL.from.x, CHAPEL.from.z), ...chapelAt(CHAPEL.tx + 3, 0)), setup() { seasoned(); } },
@@ -743,10 +745,19 @@ export const JUMPS = {
     at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
+  /* the farms' animals (Session 3586; render/livestock.js) */
+  sheep: { name: 'The village flock', what: 'A clear morning at the gate of the walled pasture south-west of Ashenmoor: ten ewes, a ram and four lambs, grazing. Walk in among them and they step aside; run at them and they are off in a bunch; swing a blade and they scatter. Stay till dark and they lie down.', hour: 9, say: 'Walk in among the sheep. Then run at them.',
+    at: facing(-152, 241, -150, 262), setup() { arrived(); } },
+  farmyard: { name: 'Tom’s hens and cattle', what: 'The road through Tom’s farm on a clear morning, facing the yard, where six hens and a cock scratch about. His three cows and a calf are on the grass behind the house: turn round and go past the end of it.', hour: 9, say: 'The hens are ahead. The cattle are behind the house, at your back.',
+    at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
     at: inside('inn', -0.9, -1.5, 3.0, 2.0), setup() { arrived(); } },
+  'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
+    at: [-33, 158, 1.5], setup() { arrived(); } },
+  'village-night': { name: 'Ashenmoor asleep', what: 'Before Mira’s shop at one in the morning: boards along her counter, her lamp out, and nobody up but Sera, the guard, on her round. Mira’s door says she is asleep; the forge’s door says it of Bram, and in there you can see him in his bed.', hour: 1,
+    at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,

@@ -38,7 +38,7 @@ export const SWALLOW = {
   rowan: { a: 2.45, r: 17.6 },
   /* where its jump-ins stand: on the rim by the cairn, looking in; and on the floor by the ash, looking at the shelves */
   from: { a: -1.75, r: 22.5 },
-  low: { a: 1.3, r: 3.5 },
+  low: { a: 2.6, r: 3 },
 };
 const P0 = SWALLOW;
 /* a point at angle a and radius r about the middle */

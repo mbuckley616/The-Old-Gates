@@ -97,3 +97,31 @@ export function distToPath(path, x, z) {
   }
   return [Math.sqrt(best), bt];
 }
+/* `distToPath` for one who asks it of a whole grid (Session 3587): the same answer to the bit, with most of the path left
+   unmeasured. The path is taken in runs of eight, each with the box it lies in, and a run whose box is further off than
+   the nearest found is passed over. `out` is filled with the distance and the t. What was nearest to the last point asked
+   is measured first, which is what makes the rest easy to rule out; it only ever rules out, so the order of the points does
+   not matter. (A run is passed over only when it is further by more than rounding could make up.) */
+export function pathNear(path) {
+  const RUN = 8, n = path.length - 1, m = Math.ceil(n / RUN), box = new Float64Array(m * 4); let last = 0;
+  for (let q = 0; q < m; q++) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = q * RUN; i <= Math.min(n, (q + 1) * RUN); i++) { const p = path[i]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    box.set([x0, x1, z0, z1], q * 4);
+  }
+  const sq = (i, x, z) => {
+    const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz, u = l2 > 0 ? sat(((x - a.x) * dx + (z - a.z) * dz) / l2) : 0;
+    const px = a.x + dx * u - x, pz = a.z + dz * u - z; return px * px + pz * pz;
+  };
+  return (x, z, out) => {
+    let best = 1e9, bi = -1, lim = n > 0 ? sq(last, x, z) : 0;
+    for (let q = 0; q < m; q++) {
+      const o = q * 4, ex = Math.max(box[o] - x, 0, x - box[o + 1]), ez = Math.max(box[o + 2] - z, 0, z - box[o + 3]);
+      if ((ex * ex + ez * ez) * 0.999999 - 1e-6 > lim) continue;
+      for (let i = q * RUN, e = Math.min(n, i + RUN); i < e; i++) { const d = sq(i, x, z); if (d < best) { best = d; bi = i; if (d < lim) lim = d; } }
+    }
+    out[0] = Math.sqrt(best); out[1] = 0; if (bi < 0) return out;
+    const a = path[bi], b = path[bi + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz, u = l2 > 0 ? sat(((x - a.x) * dx + (z - a.z) * dz) / l2) : 0;
+    out[1] = a.t + (b.t - a.t) * u; last = bi; return out;
+  };
+}
