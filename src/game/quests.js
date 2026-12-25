@@ -61,7 +61,7 @@ export const SPELLS = {
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
 export const SHOPS = {
-  bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
+  bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_axe', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows', 'iron_shield', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
   barnaby: ['round_shield', 'torch', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'lockpick', 'bread', 'apple'], mira: ['draught', 'yarrow', 'bluecap', 'ash_charm'], corwin: ['crown_mail', 'crown_helm', 'draught', 'tonic'],
 };
 

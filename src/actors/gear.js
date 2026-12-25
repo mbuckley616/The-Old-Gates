@@ -108,22 +108,29 @@ const HELD = {
   },
   /* yew, longer than the hunting bow and of two colours, as yew is: pale on its back and red in its belly, horn at its tips */
   yewbow(M) { stave(M, { tip: 0.7, back: 0.185, top: 0.73, curl: 0.0, outer: 0xc9a468, belly: 0x7c3a1e, nock: 0xd8cdb0, stout: 1.12 }); M.box(0.037, 0.14, 0.044, 0, 0, 0, OXHIDE).box(0.04, 0.012, 0.047, 0, 0.074, 0.001, 0xd8cdb0).box(0.04, 0.012, 0.047, 0, -0.074, 0.001, 0xd8cdb0); return { len: 0, bow: true, tip: 0.7, back: 0.185 }; },
-  /* the old staff's pole in sound wood, an iron spike at its foot, and its head held between four iron tines */
+  /* the old staff's pole in sound wood, an iron spike at its foot, and its head inside a cage of four iron bars drawn to a point */
   ironstaff(M) {
-    M.bar([[0.93, 0.0155], [0.3, 0.0175], [-0.55, 0.017], [-0.76, 0.026], [-0.8, 0.02]], ASH_OIL, 6); M.bar([[1.03, 0.003], [0.93, 0.021], [0.83, 0.021]], IRON, 6); grip(M, -0.09, 0.09, 0.019, HIDE);
-    M.bar([[-0.545, 0.026], [-0.595, 0.03]], IRON_DARK, 8); M.bar([[-0.775, 0.031], [-0.795, 0.031]], IRON_DARK, 8); mark(M, -0.69, 0.0265, 0.085);
-    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) M.along([[x * 0.018, y * 0.018, -0.57, 0.0075], [x * 0.034, y * 0.034, -0.66, 0.0078], [x * 0.037, y * 0.037, -0.77, 0.0075], [x * 0.024, y * 0.024, -0.88, 0.003]], IRON);
+    M.bar([[0.93, 0.0155], [0.3, 0.0175], [-0.55, 0.0175], [-0.62, 0.029], [-0.76, 0.029], [-0.8, 0.02]], ASH_OIL, 6); M.bar([[1.03, 0.003], [0.93, 0.021], [0.83, 0.021]], IRON, 6); grip(M, -0.09, 0.09, 0.019, HIDE);
+    M.bar([[-0.545, 0.026], [-0.595, 0.03]], IRON_DARK, 8); M.bar([[-0.775, 0.031], [-0.795, 0.031]], IRON_DARK, 8); mark(M, -0.69, 0.0295, 0.085);
+    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) M.along([[x * 0.02, y * 0.02, -0.56, 0.011], [x * 0.047, y * 0.047, -0.65, 0.0115], [x * 0.046, y * 0.046, -0.755, 0.011], [x * 0.008, y * 0.008, -0.845, 0.009]], IRON);
+    M.bar([[-0.83, 0.017], [-0.855, 0.019], [-0.925, 0.002]], IRON_EDGE, 4);
     return { len: 0.75, staff: true };
   },
-  /* and the wand cut from the same: a bound grip, iron at both ends, two tines past the tip */
+  /* and the wand cut from the same: a bound grip, iron at both ends, two bars closing over the tip */
   ironwand(M) {
     M.bar([[0.05, 0.012], [-0.1, 0.0115], [-0.27, 0.0095], [-0.34, 0.0125], [-0.36, 0.009]], ASH_OIL, 6); grip(M, -0.06, 0.055, 0.0135, HIDE); M.bar([[0.088, 0.006], [0.074, 0.016], [0.054, 0.0145]], IRON, 6);
-    M.bar([[-0.235, 0.0135], [-0.26, 0.0145]], IRON_DARK, 6); mark(M, -0.305, 0.0125, 0.05); for (const y of [1, -1]) M.along([[0, y * 0.012, -0.245, 0.005], [0, y * 0.024, -0.3, 0.0052], [0, y * 0.024, -0.355, 0.005], [0, y * 0.011, -0.415, 0.002]], IRON);
+    M.bar([[-0.235, 0.0135], [-0.26, 0.0145]], IRON_DARK, 6); mark(M, -0.305, 0.0125, 0.05); for (const y of [1, -1]) M.along([[0, y * 0.012, -0.24, 0.0065], [0, y * 0.029, -0.295, 0.007], [0, y * 0.027, -0.345, 0.0065], [0, y * 0.005, -0.395, 0.005]], IRON); M.bar([[-0.385, 0.009], [-0.398, 0.0105], [-0.435, 0.0015]], IRON_EDGE, 4);
     return { len: 0.37, wand: true };
   },
   /* round, a hand broader than the limewood: boards under a broad iron rim, and iron bars across them to the boss */
   ironshield(M) {
-    const R = 0.37, rows = circle(R, 1.08, 10); M.board(rows, 0.045, 0.02, (i) => (i % 2 ? 0x4b5a4a : 0x55664f), 0x5a4128); M.along(rim(rows, 0, 0.026, 0.012), IRON, true);
+    const R = 0.37, rows = circle(R, 1.08, 10), P = 7, face = (y, z, off) => [0.045 * Math.max(0, 1 - (y / (R * 1.08)) ** 2 - (z / R) ** 2) + off, y, z];
+    /* upright boards, each cut to the round and bowed with the rest */
+    for (let i = 0; i < P; i++) {
+      const z0 = (i / P * 2 - 1) * R, z1 = ((i + 1) / P * 2 - 1) * R, h = (z, t) => t * R * 1.08 * Math.sqrt(Math.max(0, 1 - (z / R) ** 2)), hex = [0x43543f, 0x4e6249, 0x3f4f3c][i % 3];
+      for (let j = 0; j < 6; j++) { const a = j / 3 - 1, b = (j + 1) / 3 - 1; M.quad(face(h(z0, a), z0, 0.02), face(h(z1, a), z1, 0.02), face(h(z1, b), z1, 0.02), face(h(z0, b), z0, 0.02), hex, [-9, 0, 0]); M.quad(face(h(z0, a), z0, 0), face(h(z1, a), z1, 0), face(h(z1, b), z1, 0), face(h(z0, b), z0, 0), 0x5a4128, [9, 0, 0]); }
+    }
+    M.along(rim(rows, 0, 0.026, 0.012), IRON, true);
     for (const a of [0, 1, 2, 3]) { const an = a * Math.PI / 2 + Math.PI / 4, c = Math.cos(an), s = Math.sin(an); M.along([[0.072, c * 0.06, s * 0.06, 0.018], [0.062, c * R * 0.55, s * R * 0.52, 0.016], [0.034, c * R * 1.02, s * R * 0.97, 0.018]], IRON); M.ball(0.018, [0.074, c * R * 0.55, s * R * 0.52], IRON_EDGE); }
     { const g = new THREE.SphereGeometry(0.085, 10, 6); g.scale(0.8, 1, 1); g.translate(0.055, 0, 0); M.add(g, IRON_EDGE); }
     M.box(0.022, 0.13, 0.03, -0.018, 0, 0, HIDE); return { len: 0 };
@@ -174,8 +181,8 @@ const HELD = {
   /* tall and pointed at the foot, one sheet of steel ridged down its middle, edged in gilt */
   steelshield(M) {
     const rows = [[0.36, 0.25], [0.33, 0.272], [0.2, 0.28], [0.05, 0.27], [-0.1, 0.24], [-0.24, 0.185], [-0.36, 0.11], [-0.47, 0.006]];
-    M.board(rows, 0.075, 0.014, (i, j) => (j === 1 || i === 0 || i === 7 ? STEEL_DARK : i < 4 ? STEEL : 0xcdd5de), WALNUT, 8); M.along(rim(rows, 0, 0.0155, 0.008), GILT, true); M.along([[0.02, 0.36, -0.25, 0.014], [0.082, 0.36, 0, 0.014], [0.02, 0.36, 0.25, 0.014]], GILT);
-    M.along(rows.map(([y]) => [0.088, y, 0, 0.013]), STEEL_EDGE); for (const [y, z] of [[0.27, 0.2], [0.27, -0.2], [-0.05, 0.17], [-0.05, -0.17]]) M.ball(0.016, [0.012 + 0.075 * (1 - (z / 0.27) ** 2) + 0.004, y, z], GILT);
+    M.board(rows, 0.075, 0.014, (i, j) => (j === 1 || i === 0 || i === 7 ? 0x76818e : i < 4 ? 0xaab4c0 : 0x99a4b0), WALNUT, 8); M.along(rim(rows, 0, 0.0155, 0.008), GILT, true); M.along([[0.02, 0.36, -0.25, 0.014], [0.082, 0.36, 0, 0.014], [0.02, 0.36, 0.25, 0.014]], GILT);
+    M.along(rows.map(([y]) => [0.088, y, 0, 0.013]), STEEL); for (const [y, z] of [[0.27, 0.2], [0.27, -0.2], [-0.05, 0.17], [-0.05, -0.17]]) M.ball(0.016, [0.012 + 0.075 * (1 - (z / 0.27) ** 2) + 0.004, y, z], GILT);
     M.box(0.022, 0.13, 0.03, -0.014, 0, 0, OXHIDE); return { len: 0 };
   },
 };
@@ -190,13 +197,17 @@ export function gearHeld(kind) {
 // ---- what is worn. Each is laid on the body as rig.js makes it, in the space rig.js has set, under the piece's own tag
 /* spec.helm 'hood': a hide hood drawn close round the face, its cowl over the shoulders, stitched along both edges in helmTrim */
 export function gearHood(B, s, H, sh) {
-  const c = s.helmC, t = s.helmTrim || c, neck = (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), open = (x, y, z) => z < -0.04 && y < 1.765 && y > 1.56;
+  const c = s.helmC, t = s.helmTrim || c, neck = (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), open = (x, y, z) => z < -0.058 && y < 1.765 && y > 1.53;
   B.ellipsoid([0, 1.695, 0.016], [0.104, 0.13, 0.124], c, neck, { ws: 16, hs: 10, keep: (x, y, z) => !open(x, y, z) });
   /* a peak behind, where the hide is gathered, and a rolled edge round the face */
-  B.ellipsoid([0, 1.755, 0.095], [0.05, 0.05, 0.062], c, H, { ws: 8, hs: 5 });
-  for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI, x = Math.cos(a) * 0.09; B.ellipsoid([x, 1.655 + Math.sin(a) * 0.112, -0.062 - Math.sin(a) * 0.012], [0.017, 0.022, 0.014], t, H, { ws: 6, hs: 4 }); }
+  B.ellipsoid([0, 1.745, 0.07], [0.07, 0.066, 0.092], c, H, { ws: 10, hs: 6 });
+  {
+    /* one roll of hide from the jaw over the brow to the jaw: rings square to the way it runs */
+    const N = 16, L = [], n = 6; for (let i = 0; i <= N; i++) { const a = -1.1 + (i / N) * (Math.PI + 2.2), c0 = Math.cos(a), s0 = Math.sin(a), at = [c0 * 0.089, 1.668 + s0 * 0.103, -0.066 - Math.max(0, s0) * 0.012]; L.push(B.pos.length / 3); for (let j = 0; j < n; j++) { const q = (j / n) * Math.PI * 2, r = 0.0125 * Math.cos(q); B.vert(at[0] + c0 * r, at[1] + s0 * r, at[2] + Math.sin(q) * 0.0125, t, H); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, a = L[i] + j, b = L[i] + k, d = L[i + 1] + j, e = L[i + 1] + k; B.ind.push(a, d, b, b, d, e); }
+  }
   B.tube([
-    { p: [0, 1.605, 0.012], ru: 0.104, rv: 0.11, w: ['head', 0.5, 'chest', 0.5], c }, { p: [0, 1.525, 0.01], ru: 0.17 * sh, rv: 0.13, w: ['chest', 1], c },
+    { p: [0, 1.588, 0.014], ru: 0.092, rv: 0.1, w: ['head', 0.5, 'chest', 0.5], c }, { p: [0, 1.525, 0.01], ru: 0.17 * sh, rv: 0.13, w: ['chest', 1], c },
     { p: [0, 1.452, 0.006], ru: 0.212 * sh, rv: 0.148, w: ['chest', 1], c }, { p: [0, 1.45, 0.006], ru: 0.216 * sh, rv: 0.152, w: ['chest', 1], c: t }, { p: [0, 1.432, 0.006], ru: 0.216 * sh, rv: 0.152, w: ['chest', 1], c: t },
   ], { seg: 14, cap: false });
 }
@@ -209,7 +220,7 @@ export function gearHand(B, s, x, S, k) {
     [[0.878, 0.034, 0.0165], [0.848, 0.036, 0.016], [0.818, 0.034, 0.0145]].forEach(([y, d, w], i) => B.box([x + o * (0.016 - i * 0.001), y, -0.004], [0.0085, w, d], i % 2 ? s.gauntlet : p, hw));
     B.tube([ring(0.935, 0.05, p), ring(0.92, 0.05, p)], { seg: 10, cap: false });
   }
-  if (f) { B.tube([ring(0.935, 0.046, f), ring(0.985, 0.06, f), ring(1.0, 0.061, f), ring(1.004, 0.052, f)], { seg: 10, cap: false }); B.tube([ring(0.918, 0.043, f), ring(0.908, 0.043, f)], { seg: 8, cap: false }); }
+  if (f) { B.tube([ring(0.945, 0.062, f), ring(0.985, 0.066, f), ring(1.0, 0.066, f), ring(1.004, 0.054, f)], { seg: 10, cap: false }); B.tube([ring(0.918, 0.043, f), ring(0.908, 0.043, f)], { seg: 8, cap: false }); }
 }
 /* spec.greavesPlate: a keel down the shin and a wing outside the knee. spec.bootFold: a tall soft boot in place of a greave:
    its top turned down in that colour, a strap over the instep, and no plate at the knee (rig.js leaves the cop off) */
@@ -226,13 +237,13 @@ export function gearLeg(B, s, x, S, k) {
 export function gearCoat(B, s, k, sh) {
   const t = s.coat, a = s.armour, side = (h, q) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', q / 2, 'thighL', q / 2] : c > 0 ? ['hips', h, 'thighR', q] : ['hips', h, 'thighL', q]);
   B.tube([
-    { p: [0, 0.9, 0], ru: 0.192 * k, rv: 0.144 * k, w: side(0.7, 0.3), c: a }, { p: [0, 0.74, 0], ru: 0.216 * k, rv: 0.166 * k, w: side(0.35, 0.65), c: a },
-    { p: [0, 0.6, 0], ru: 0.232 * k, rv: 0.186 * k, w: side(0.2, 0.8), c: a }, { p: [0, 0.598, 0], ru: 0.236 * k, rv: 0.19 * k, w: side(0.2, 0.8), c: t }, { p: [0, 0.568, 0], ru: 0.236 * k, rv: 0.19 * k, w: side(0.2, 0.8), c: t },
+    { p: [0, 0.9, 0], ru: 0.206 * k, rv: 0.156 * k, w: side(0.7, 0.3), c: a }, { p: [0, 0.74, 0], ru: 0.24 * k, rv: 0.18 * k, w: side(0.35, 0.65), c: a },
+    { p: [0, 0.6, 0], ru: 0.25 * k, rv: 0.194 * k, w: side(0.2, 0.8), c: a }, { p: [0, 0.598, 0], ru: 0.254 * k, rv: 0.198 * k, w: side(0.2, 0.8), c: t }, { p: [0, 0.568, 0], ru: 0.254 * k, rv: 0.198 * k, w: side(0.2, 0.8), c: t },
   ], { seg: 16, cap: false });
   /* the body's half breadth and depth at a height, as rig.js's torso has them */
   const R = [[1.0, 0.156, 0.11], [1.07, 0.14, 0.1], [1.16, 0.146, 0.104], [1.26, 0.168 * sh, 0.118], [1.36, 0.186 * sh, 0.128], [1.43, 0.18 * sh, 0.12]];
   const at = (y, x, f) => { let i = 1; while (i < R.length - 1 && R[i][0] < y) i++; const A = R[i - 1], C = R[i], u = (y - A[0]) / (C[0] - A[0]), ru = (A[1] + (C[1] - A[1]) * u) * k, rv = (A[2] + (C[2] - A[2]) * u) * k; return f * rv * Math.sqrt(Math.max(0, 1 - (x / ru) ** 2)); }, w = (y) => (y > 1.26 ? ['chest', 1] : ['spine', 0.7, 'chest', 0.3]);
   for (const f of [-1, 1]) for (const y of [1.16, 1.24, 1.32, 1.4]) for (const x of [-0.125, -0.075, 0.075, 0.125]) { const z = at(y, x, f); B.ellipsoid([x, y, z + f * 0.001], [0.0095, 0.0095, 0.007], t, w(y), { ws: 5, hs: 3 }); }
   for (let y = 1.1; y < 1.46; y += 0.05) B.box([0.012, y, at(Math.min(y, 1.42), 0.012, -1) - 0.002], [0.008, 0.026, 0.005], t, w(y));
-  for (let i = 0; i < 9; i++) { const u = i / 8, x = -0.13 + 0.25 * u, y = 1.13 + 0.29 * u; for (const f of [-1, 1]) B.box([f < 0 ? x : x, y, at(y, x, f) + f * 0.003], [0.024, 0.022, 0.006], s.leather, w(y)); }
+  for (const f of [-1, 1]) B.tube(Array.from({ length: 9 }, (_, i) => { const u = i / 8, x = -0.135 + 0.26 * u, y = 1.1 + 0.33 * u; return { p: [x, y, at(y, x, f) + f * 0.002], ru: 0.02, rv: 0.007, w: w(y), c: s.leather }; }), { seg: 6, u: [0.786, -0.619, 0], v: [0, 0, 1] });
 }
