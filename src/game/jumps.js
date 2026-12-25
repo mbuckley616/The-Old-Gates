@@ -51,6 +51,7 @@ import { MILL, millRound } from '../world/mill.js';   /* the old windmill (Sessi
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import { RATH } from '../world/rath.js';   /* the ring fort (Session 3551), on a line of its own */
+import { WHALE, whaleAt } from '../world/whale.js';   /* the whale's bones (Session 3557), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -545,6 +546,9 @@ export const JUMPS = {
     at: facing(RATH.from.x, RATH.from.z, RATH.x, RATH.z), setup() { seasoned(); } },
   'rath-in': { name: 'The ring fort, underground', what: 'At the foot of the stair under the ring fort’s round house, with the day behind you down the well. The passage runs on south in the dark, turns left, and ends in a round stone chamber with the chest at its back.', hour: 10,
     at: [RATH.stair.x, RATH.stair.z + RATH.stair.n * RATH.stair.tread + 0.4, Math.PI], y: RATH.F - RATH.deep, setup() { seasoned(); give('torch', 1, true); } },
+  /* the whale's bones (Session 3557; world/whale.js): on the strand below the arch, the bones ahead along the tide line */
+  whale: { name: 'The whale’s bones', what: 'A new place on the strand of the south-east shore, under the wooded headland: the bones of a great whale bleached on the shingle. Its skull lies at the far end with its jaws fallen beside it, its spine arches over a cage of ribs, and its tail sinks into the stones. On the sea side three ribs are gone: that is the way in, and there is a chest inside against the far ribs. Walk up the spine from where the tail goes into the ground. Up the bank behind you, two jawbones stand as an arch over the path down from the wood.', hour: 10,
+    at: facing(WHALE.from.x, WHALE.from.z, ...whaleAt(1.5, 0)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
