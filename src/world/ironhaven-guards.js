@@ -41,15 +41,16 @@ const post = (id, title, says, place, men, hold) => ({ id, title, says, place, m
 export const WATCH = [
   post('foot', 'On watch', ['fought', 'bridge'], 'bridge', [['w', -5.9, 324.5, S_, 1, 't'], ['e', 5.9, 324.5, S_, 1, 't']]),
   post('half', 'On watch', ['fought', 'bridge'], 'bridge', [['w', -4.5, 131.6, S_ - 0.35, 1, 't'], ['e', 4.5, 131.6, S_ + 0.35, 1, 't']]),
+  /* a gap at z -66, where the townsfolk's way along the quays crosses the road */
   post('lake', 'On watch', ['fought', 'town'], 'town', [
-    ['1w', -4.2, -58.4, S_ + 1.15, 1, 't'], ['1e', 4.2, -58.4, S_ - 1.15, 1, 't'], ['2w', -4.2, -62.6, S_ + 1.15, 1, 0], ['2e', 4.2, -62.6, S_ - 1.15, 1, 0], ['3w', -4.2, -66.8, S_ + 1.15, 1, 't'], ['3e', 4.2, -66.8, S_ - 1.15, 1, 't']]),
+    ['1w', -4.2, -57.8, S_ + 1.15, 1, 't'], ['1e', 4.2, -57.8, S_ - 1.15, 1, 't'], ['2w', -4.2, -61.6, S_ + 1.15, 1, 0], ['2e', 4.2, -61.6, S_ - 1.15, 1, 0], ['3w', -4.2, -70.6, S_ + 1.15, 1, 't'], ['3e', 4.2, -70.6, S_ - 1.15, 1, 't']]),
   post('west', 'On watch', ['fought', 'town'], 'town', [['n', ...outside(W, -4.6), 1, 't'], ['s', ...outside(W, 4.6), 1, 't'], ['in', ...inside(W, 4.4), 1, 0]]),
   post('royal', 'On watch', ['fought'], null, [['a', ...inside(R, -6), 1, 't'], ['b', ...inside(R, 6), 1, 0]]),
   post('mine', 'On watch', ['fought'], null, [['a', ...inside(M, -3.6), 1, 't'], ['b', ...inside(M, 3.6), 1, 0]]),
   post('stair', 'On watch', ['fought'], null, [['w', -11.4, -375.6, S_, 1, 't'], ['e', 11.4, -375.6, S_, 1, 't']]),
   post('landing', 'On watch', ['fought'], null, [['w', -6.6, -390.6, S_, 1, 0, 250.5], ['e', 6.6, -390.6, S_, 1, 0, 250.5]], true),
   post('keep', 'On watch', ['fought'], null, [['w', -3.3, -434.2, S_, 1, 't', PLAN.crag.top], ['e', 3.3, -434.2, S_, 1, 't', PLAN.crag.top]]),
-  post('statue', 'On watch', ['fought'], null, [['w', -4.6, -353.6, S_, 1, 0], ['e', 4.6, -353.6, S_, 1, 0]]),
+  post('statue', 'On watch', ['fought'], null, [['w', -5.9, -352.6, S_, 1, 0], ['e', 5.9, -352.6, S_, 1, 0]]),
 ];
 
 /* ---------------- one who stands ---------------- */
@@ -113,8 +114,8 @@ function beat(i, a, b, towers) {
 }
 const wall = (id, i, a, b, towers, lead, flip, when) => { const q = beat(i, a, b, towers), P = flip ? q.P.reverse() : q.P;
   addRound('iron-wall-' + id, { zone: 'ironhaven', steps: rounds(P, q.out, q.out, lead), men: [man('wall:' + id, true)], right: 0, level: (x, z) => topY(z), hold: true, seen: SEEN, when, says: ['fought'], title: 'On the wall' }); };
-const SQUARE_END = -305, FOOT_END = 316;
-addRound('iron-way', { zone: 'ironhaven', steps: rounds([[0, SQUARE_END], [0, FOOT_END]], S_, S_, 0.25), men: [man('way:a', false), man('way:b', true)], abreast: 1.25, right: 2.3 /* the open leaves of the Lake Gate stand in to 2.9 m from the middle */, level: about, seen: SEEN, title: 'On watch',
+const SQUARE_END = -294 /* short of the street that crosses at z -300 */, FOOT_END = 316;
+addRound('iron-way', { zone: 'ironhaven', steps: rounds([[0, SQUARE_END], [0, FOOT_END]], S_, S_, 0.25), men: [man('way:a', false), man('way:b', true)], abreast: 1.2, right: 0.6 /* down the middle: the townsfolk keep to the right-hand side (world/ironhaven-folk-ways.js), and the Lake Gate's open leaves stand in to 2.9 m */, level: about, seen: SEEN, title: 'On watch',
   says: ['fought', 'bridge', 'night', 'road'], near: [['bridge', 0, 129, 184]] });
 wall('se', 1, 22, 8, 2, 0.2, false); wall('sw', 0, 8, 22, 2, 0.6, false);
 wall('se2', 1, 22, 8, 2, 0.2, true, (h) => !isDay(h)); wall('sw2', 0, 8, 22, 2, 0.6, true, (h) => !isDay(h));
