@@ -53,6 +53,12 @@ export const ROWS = [
   /* the street under the wall: houses on its north side only, low, the town's oldest */
   { id: 'wall-w', pts: [under(-116), under(-184)], wide: 6.5, sides: 'right', storeys: low, depth: [9.5, 11], jetty: 0.7 },
   { id: 'wall-e', pts: [under(82), under(184)], wide: 6.5, sides: 'left', storeys: low, depth: [9.5, 11], jetty: 0.7 },
+  /* what the blocks have left: houses that front the alleys, small and close; and a row either side that closes the town
+     toward the wall, fronting the green under it */
+  ...[[-76.2, -189, -168], [97.8, -189, -165], [97.8, -157, -136], [109.8, -127.5, -104], [59.8, -159.5, -136.5], [-164.3, -161, -133], [-150, -188, -168], [160, -188, -166], [160, -157, -135], [128, -128, -104], [-130, -124, -104], [-160, -125, -104]]
+    .map(([x, z0, z1], i) => ({ id: 'alley-' + i, pts: [[x, z0], [x, z1]], wide: 3.6, storeys: low, depth: [5.6, 7.6], width: [4.8, 7], jetty: 0.6, gap: 0.03, shops: 0.1 })),
+  { id: 'green-w', pts: [[-187, -103], [-187, -189]], wide: 4, sides: 'right', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
+  { id: 'green-e', pts: [[187, -103], [187, -189]], wide: 4, sides: 'left', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
 ];
 /* alleys: strips no house is laid on, each [x0, x1, z0, z1] */
 export const ALLEYS = [[-78, -74.4, -190, -167], [96, 99.6, -190, -135.6], [108, 111.6, -128.4, -96], [58, 61.6, -160.2, -135.6], [-166, -162.6, -161.5, -132.6]];

@@ -13,6 +13,7 @@ import { Mesher, SURF } from './kit.js';
 import { cityY } from './ironhaven.js';
 import { MARKET, HALL, INN, PAVED } from './ironhaven-lowtown-plan.js';
 import { C, faces, lantern, standard } from './ironhaven-lowtown-draw.js';
+import { layYards, drawYards } from './ironhaven-lowtown-yards.js';
 
 export const CROSS = { x: (MARKET.x0 + MARKET.x1) / 2, z: -128, r: 3.6, shaft: 7 };
 /* the rows of stalls: each [z, which way its counter looks (+1 south, -1 north)], and where along a row a stall stands */
@@ -21,7 +22,7 @@ const STALL = { hx: 2.1, hz: 1.15, post: 2.35, counter: 0.92 };
 const STRIPE = [[C.crimson, C.cream], [C.ochre, C.cream], [C.green, C.cream], [C.blue, C.cream], [0x7a4a2a, 0xb9a57a], [C.crimson, C.ochre]];
 const hash = (i, k) => { let h = Math.imul(i * 7919 + k * 104729 + 35466, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
-function draw(M, fine, zone, lamps, D) {
+function draw(M, fine, zone, lamps, D, L) {
   const { Q, T } = faces(M), solid = !!zone; M.at(0, 0, 0, 0);
   /* ---- the market cross ---- */
   { const { x, z, r } = CROSS, g0 = cityY(x, z + r), g1 = cityY(x, z - r), base = g1 + 0.2, seg = fine ? 12 : 8;
@@ -41,10 +42,10 @@ function draw(M, fine, zone, lamps, D) {
       zone.circle(x, z, r - 1.4, base + 0.2, base + 0.56); const f3 = zone.floor(x, z, r - 1.4, r - 1.4, 0, base + 0.6); f3.in = (lx, lz) => lx * lx + lz * lz <= (r - 1.4) ** 2;
       zone.box(x, z, 0.85, 0.85, 0, base + 0.5, s0 + 1.2); zone.floor(x, z, 0.95, 0.95, 0, s0 + 1.23, true); zone.circle(x, z, 0.5, s0 + 1.2, top); zone.box(x, z, 0.5, 0.5, 0, top - 0.3, top + 1.4); zone.floor(x, z, 0.5, 0.5, 0, top + 1.45, true); }
   }
-  /* ---- the stalls ---- */
+  /* ---- the stalls: each a little out of its row ---- */
   let n = 0;
-  for (const [z, look] of ROWS) for (const x of AT) {
-    const i = n++, S = STALL, g = cityY(x, z), lo = cityY(x, z + S.hz) - 0.3, cy = g + S.counter, [a, b] = STRIPE[Math.floor(hash(i, 1) * STRIPE.length)];
+  for (const [z0, look] of ROWS) for (const x0 of AT) {
+    const i = n++, x = x0 + (hash(i, 5) - 0.5) * 1.3, z = z0 + (hash(i, 6) - 0.5) * 0.7, S = STALL, g = cityY(x, z), lo = cityY(x, z + S.hz) - 0.3, cy = g + S.counter, [a, b] = STRIPE[Math.floor(hash(i, 1) * STRIPE.length)];
     const zf = z + look * S.hz, zb = z - look * S.hz, hi = g + S.post + 0.75, front = g + S.post - 0.25;
     /* the awning: a pitched cloth, high at the back, in stripes; a hanging edge at its front */
     const nst = fine ? 6 : 2;
@@ -94,11 +95,12 @@ function draw(M, fine, zone, lamps, D) {
   /* and one at each corner of the market place */
   for (const [x, z] of [[MARKET.x0 + 1.2, MARKET.z0 + 1.2], [MARKET.x1 - 1.2, MARKET.z0 + 1.2], [MARKET.x0 + 1.2, MARKET.z1 - 1.2], [MARKET.x1 - 1.2, MARKET.z1 - 1.2], [CROSS.x - 14, MARKET.z1 - 1.2], [CROSS.x + 14, MARKET.z1 - 1.2]]) placed.push([x, z]);
   for (const [x, z] of placed) standard(M, x, cityY(x, z) + 0.05, z, 3.9, lamps, zone, fine);
+  drawYards(M, fine, zone, lamps, L);
   return { stalls: n, lampsAt: placed };
 }
 
 export function props(zone, lamps, D) {
-  const a = new Mesher(35466), at = draw(a, true, zone, lamps, D), near = a.mesh('ironhaven:lowtown:props');
-  const b = new Mesher(35467); draw(b, false, null, null, D); const far = b.mesh('ironhaven:lowtown:props:far'); far.castShadow = false; far.visible = false;
-  return { near, far, ...at, tris: { near: near.geometry.attributes.position.count / 3, far: far.geometry.attributes.position.count / 3 } };
+  const L = layYards(D), a = new Mesher(35466), at = draw(a, true, zone, lamps, D, L), near = a.mesh('ironhaven:lowtown:props');
+  const b = new Mesher(35467); draw(b, false, null, null, D, L); const far = b.mesh('ironhaven:lowtown:props:far'); far.castShadow = false; far.visible = false;
+  return { near, far, ...at, yards: L, tris: { near: near.geometry.attributes.position.count / 3, far: far.geometry.attributes.position.count / 3 } };
 }

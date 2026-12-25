@@ -5,7 +5,7 @@
    yard are their own modules' */
 import { Mesher, SURF } from './kit.js';
 import { cityY } from './ironhaven.js';
-import { PAVED, MARKET } from './ironhaven-lowtown-plan.js';
+import { PAVED, MARKET, wallZ } from './ironhaven-lowtown-plan.js';
 import { C, faces } from './ironhaven-lowtown-draw.js';
 
 /* how far over the land each lies: alleys lowest, then the lanes, the east-west streets, the two main streets, the market place */
@@ -14,6 +14,9 @@ const liftOf = (p) => LIFT[p.id] || LIFT[p.kind];
 
 export function paving() {
   const M = new Mesher(35461), { Q } = faces(M), up = [0, 1, 0]; M.at(0, 0, 0, 0);
+  /* under all of it, cobbles from wall to wall: the yards and courts between the rows, so no block has a field in it */
+  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (let j = 0; j < 14; j++) { const xa = s * (29.95 + 157.5 * i / 20), xb = s * (29.95 + 157.5 * (i + 1) / 20), Z = (x, k) => { const a = wallZ(x) - 2.7; return a + (-198 - a) * k / 14; }, V = (x, k) => { const z = Z(x, k); return [x, cityY(x, z) + 0.042, z]; };
+    M.ink(C.yard[(i * 5 + j * 3 + (i * j) % 4) % 3], SURF.stone, 0.12); Q(V(xa, j), V(xb, j), V(xb, j + 1), V(xa, j + 1), up); }
   for (const p of PAVED) {
     const P = p.pts, hw = p.wide / 2, lift = liftOf(p), N = P.length;
     /* at each point of the line, the way across it: mitred where the line bends */

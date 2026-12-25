@@ -4,9 +4,9 @@
 import { SURF } from './kit.js';
 
 /* the old town's stone, dark; dressed stone a shade lighter; slate; iron; oak; a lit pane; setts and flags */
-export const C = { stone: 0x55585d, stone2: 0x4e5156, stone3: 0x5d6065, dress: 0x74767a, dress2: 0x696b70, dark: 0x303236, under: 0x3a3c40, slate: 0x3a3f47, slate2: 0x343941, lead: 0x5b6068,
+export const C = { stone: 0x6b665d, stone2: 0x5e5a53, stone3: 0x767066, dress: 0xa09a8e, dress2: 0x8f897e, dark: 0x302f2e, under: 0x48453f, slate: 0x3a3f47, slate2: 0x343941, lead: 0x5b6068,
   iron: 0x1d1e21, oak: 0x4f3c29, oak2: 0x3d2e20, board: 0x6c573d, lamp: 0xffc070, pane: 0xffd9a0, plaster: 0x8d8a80, crimson: 0x8a1f1c, gold: 0xb08c38, blue: 0x243a5c, green: 0x2f4a36, cream: 0xcfc4a4, ochre: 0xa8772e,
-  sett: [0x58595c, 0x525356, 0x5d5e61], gutter: 0x3f4043, flag: [0x77787b, 0x6f7073, 0x7d7e81], kerb: 0x86878a, straw: 0xb7a05a, sack: 0x9a8a68, apple: 0x9a3a2a, leaf: 0x55703a, tub: 0x5a4632 };
+  sett: [0x57534d, 0x504d47, 0x5e5a53], gutter: 0x3b3936, yard: [0x4a453d, 0x444039, 0x514b42], flag: [0x777269, 0x6d6960, 0x807a70], kerb: 0x86878a, straw: 0xb7a05a, sack: 0x9a8a68, apple: 0x9a3a2a, leaf: 0x55703a, tub: 0x5a4632 };
 
 /* a face by its corners, turned to look the way `want` says; and a triangle the same */
 export function faces(M) {

@@ -13,20 +13,18 @@
 import { G } from '../game/ctx.js';
 import { PLAN, cityY } from './ironhaven.js';
 import { layDistrict, watch, bareStreets } from './ironhaven-kit.js';
-import { BOX, ROWS, KEEP, PAVED, MARKET, HALL, INN, MEETS } from './ironhaven-lowtown-plan.js';
+import { BOX, ROWS, KEEP, MARKET, HALL, MEETS } from './ironhaven-lowtown-plan.js';
 import { paving } from './ironhaven-lowtown-paving.js';
 import { hall } from './ironhaven-lowtown-hall.js';
 import { inn } from './ironhaven-lowtown-inn.js';
 import { props } from './ironhaven-lowtown-props.js';
+import { pools } from './ironhaven-lowtown-glow.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
 const state = { bared: null };
 /* no grass through the paving: the land's mask is made again each time the region is loaded (the kit's `bareStreets`) */
-const BARE = [...PAVED.map((p) => ({ pts: p.pts, wide: p.wide + 1.2 })),
-  { pts: [[MARKET.x0 - 1, (MARKET.z0 + MARKET.z1) / 2], [MARKET.x1 + 1, (MARKET.z0 + MARKET.z1) / 2]], wide: MARKET.z1 - MARKET.z0 + 2 },
-  { pts: [[HALL.x - HALL.hx - 2, HALL.z - 0.5], [HALL.x + HALL.hx + 2, HALL.z - 0.5]], wide: 2 * HALL.hz + 5 },
-  { pts: [[INN.x0 - 1, (INN.z0 + INN.z1) / 2 + 1], [INN.x1 + 1, (INN.z0 + INN.z1) / 2 + 1]], wide: INN.z1 - INN.z0 + 6 }];
+const BARE = [-1, 1].map((e) => ({ pts: [[e * 31, -142], [e * 187, -142]], wide: 114 }));
 const bare = () => { state.bared = G.region === 'ironhaven' ? bareStreets(BARE) : null; };
 G.on('region', bare);
 
@@ -37,6 +35,7 @@ function build(g, zone) {
   const W = watch(g, [D]);
   const lamps = [];
   const P = paving(), H = hall(zone, lamps), I = inn(zone, lamps), T = props(zone, lamps, D);
+  const N = pools(lamps); g.add(N);
   for (const m of [P, H.near, H.far, I.near, I.far, T.near, T.far]) g.add(m);
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }   /* a halo round each lantern once it is dark (fx/fx.js) */
   /* which finish of the things that are not houses is drawn: asked with the houses' own switch, by where the player stands */
@@ -46,10 +45,10 @@ function build(g, zone) {
     const p = G.player && G.player.pos; if (!p) return;
     const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - hx), Math.max(0, Math.abs(p.z - cz) - hz)), k = d < SEEN.near ? 0 : d < SEEN.small ? 1 : 2; if (k === was) return; was = k;
     for (const B of [H, I, T]) { B.near.visible = k === 0; B.far.visible = k !== 0; }
-    P.visible = k < 2;
+    P.visible = k < 2; N.visible = k < 2;
   };
   bare();
-  return { district: D, paving: P, hall: H, inn: I, props: T, lamps, ms: performance.now() - t0, MEETS };
+  return { district: D, paving: P, glow: N, hall: H, inn: I, props: T, lamps, ms: performance.now() - t0, MEETS };
 }
 
 export const LOWTOWN = {
