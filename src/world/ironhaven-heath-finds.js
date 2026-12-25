@@ -80,7 +80,7 @@ export function buildDrift(zone, out) {
     const m = W(0, 0.2), c1 = W(0, (D.pass + 0.2) / 2), c2 = W(0, (Q.w0 + Q.w1) / 2), all = { zone: 'ironhaven', dark: 0.94, mouth: m, ramp: [0.3, 8.5] };
     gloomVolume({ ...all, x: c1[0], z: c1[1], hx: k + 0.25, hz: D.pass / 2, top: (S[0].y + yp) / 2 + 0.55, tilt: [0, -(yp - S[0].y) / 4.8] }); gloomVolume({ ...all, x: c2[0], z: c2[1], hx: h + 0.25, hz: (Q.w1 - Q.w0) / 2 + 0.2, top: yr + 0.2 }); }
   { const c = W(0, D.pass / 2), d = W(0, (Q.w0 + Q.w1) / 2); for (const [i, q, hx, hz, top] of [[0, c, D.way + 0.3, D.pass / 2, yp], [1, d, Q.half + 0.3, (Q.w1 - Q.w0) / 2 + 0.3, yr]]) shelter({ id: 'ih-drift:' + i, zone: 'ironhaven', x: q[0], z: q[1], hx, hz, top: top + 0.1, kind: 'stone' }); }
-  const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift-pay', tier: 2, x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
+  const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift-pay', x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
   return { mesh: M.mesh('ih-drift'), at: P(0, 0, 8), far: 420 };
 }
 
@@ -120,7 +120,7 @@ export function buildShieling(zone, out) {
   /* the fold behind it: a ring wall with a gap, its hurdle fallen in */
   const ringW = []; for (let i = 0; i <= 15; i++) { const a = -1.25 + i / 15 * 5.6; ringW.push(W(9.6 + Math.sin(a) * 5.4 * -1, 4.2 + Math.cos(a) * 5.0)); }
   dryWall(M, zone, R, ringW, (t) => 1.05 - (Math.sin(t * 0.9) > 0.86 ? 0.65 : 0)); M.ink(0x6a5a44, SURF.wood, 0.12); for (let i = 0; i < 4; i++) beam(M, P(4.9 + i * 0.28, 0.06, 5.2), P(5.3 + i * 0.28, 0.1, 7.0), 0.06, 0.05);
-  { const c = W(-3.2, 1.15); out.chests.push({ id: 'ih-shieling-old', tier: 2, x: c[0], z: c[1], yaw: S.yaw, reach: 2 }); }
+  { const c = W(-3.2, 1.15); out.chests.push({ id: 'ih-shieling-room', x: c[0], z: c[1], yaw: S.yaw, reach: 1 }); }
   return { mesh: M.mesh('ih-shieling'), at: [S.x, y([S.x, S.z]), S.z], far: 380 };
 }
 

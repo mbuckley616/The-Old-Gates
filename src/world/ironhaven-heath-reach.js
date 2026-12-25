@@ -90,7 +90,7 @@ export function buildLamp(zone, out) {
     M.ink(0x4b3a2a, SURF.wood, 0.1); wheel([-0.92, 0.62, 0.3], 'x', 0.62); wheel([1.9, 0.07, 0.9], 'y', 0.62); const b = W(0, 0); zone.box(b[0], b[1], 0.95, 1.55, 0.5, y - 1, y + 1.0);
     for (const [u, w, s, tw] of [[2.6, -1.2, 0.42, 0.3], [2.2, -2.1, 0.33, 1.0], [-2.3, 0.4, 0.38, 0.7]]) { const q = W(u, w), gy = heightAt(q[0], q[1]); M.ink(0x6b4f33, SURF.wood, 0.1).box(q[0], gy + s - 0.04, q[1], s, s, s, tw); zone.box(q[0], q[1], s, s, tw, gy - 1, gy + s * 2 - 0.04); zone.floor(q[0], q[1], s, s, tw, gy + s * 2 - 0.04); }
     M.ink(0x8a7450, SURF.cloth, 0.12); for (const [u, w] of [[-1.7, -1.2], [-2.0, -0.75], [-1.75, -0.95]]) { const q = W(u, w), gy = heightAt(q[0], q[1]); M.drum(q[0], gy - 0.05, q[1], 0.3, 0.2, 0.55, 7, true, 0.7); } }
-  { const q = [C.x + 1.4, C.z - 4.9]; out.chests.push({ id: 'ih-tollbox-top', tier: 2, x: q[0], z: q[1], yaw: Math.PI, reach: 1, lock: 1 }); }
+  { const q = [C.x + 1.4, C.z - 4.9]; out.chests.push({ id: 'ih-tollbox', x: q[0], z: q[1], yaw: Math.PI, reach: 1, lock: 1 }); }
   return { mesh: M.mesh('ih-lamp'), at: [T.x, g + 13, T.z], far: 1e9 };
 }
 

@@ -16,7 +16,6 @@
    Every number is a first guess and every name a draft */
 import { G } from '../game/ctx.js';
 import { give, equip } from '../game/state.js';
-import { fillChest } from '../game/loot.js';
 import { heightAt } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { nearFar } from './ironhaven-outside-kit.js';
@@ -76,10 +75,6 @@ export const Vigil = {
 };
 
 /* ---------------- what is built ---------------- */
-/* what is found on foot, or behind one fight, is of the tier below the region's (`tier` in its row): only the three places a
-   power reaches hold steel and the Crown's own. By the rule of game/loot.js either way */
-const filled = (c) => (c.tier ? { ...c, ...fillChest(c, !!c.lock) } : c);
-
 export const HEATH = {
   id: 'heath', order: 17,
   get foes() { const h = G.sky ? G.sky.hour : 12; return [...CAMP_FOES, ...DRIFT_FOES, ...(darkHours(h) ? CRYPT_FOES : [])]; },
@@ -100,7 +95,7 @@ export const HEATH = {
     }
     for (const k of ['fires', 'smokes']) for (const f of out[k]) { f.zone = 'ironhaven'; G.fx[k].push(f); }
     if (!G.Lifts.list.some((l) => l.id === EYRIE.air.id)) G.Lifts.list.push(EYRIE.air);
-    out.chests = out.chests.map(filled); return out;
+    return out;
   },
   jumps({ facing, leaper, runner, S }) {
     const c = LAMP.camp, d = driftAt(1.2, -17);
