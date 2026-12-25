@@ -101,4 +101,25 @@ export class Joiner extends Kit {
   }
   /* an iron torch or a brass sconce on a wall that looks along +z, its flame one of the drawn ones */
   sconce(x, y, z, ink = W.brass) { const { M } = this; M.ink(ink, SURF.plain, 0.03).drum(x, y - 0.12, z + 0.02, 0.07, 0.07, 0.24, 8).box(x, y - 0.06, z + 0.12, 0.012, 0.012, 0.1).drum(x, y - 0.05, z + 0.2, 0.03, 0.055, 0.03, 8); return this.candle(x, y - 0.02, z + 0.2, 0.15); }
+
+  /* ---- a stair and its rails. `flight` climbs along z from its foot (z0, y0) to its head (z1, y1), between x0 and x1: treads
+     with a nosing, a string each side, boards under it; a slope to walk, solid from beneath */
+  flight(x0, x1, z0, z1, y0, y1, n, { ink = W.board, riser = W.oak3, string = W.oak } = {}) {
+    const go = (z1 - z0) / n, ri = (y1 - y0) / n, d = Math.sign(go), at = (z) => y0 + (y1 - y0) * Math.min(1, Math.max(0, (z - z0) / (z1 - z0)));
+    for (let i = 0; i < n; i++) { const a = z0 + go * i, b = a + go, y = y0 + ri * (i + 1); this.ink(ink, SURF.wood, 0.1); this.b(x0 + 0.03, x1 - 0.03, y - 0.04, y, a - d * 0.03, b + d * 0.01); this.ink(riser, SURF.wood, 0.06); this.b(x0 + 0.03, x1 - 0.03, y - ri, y - 0.04, a, a + d * 0.03); }
+    this.ink(string, SURF.wood, 0.05); for (const x of [x0 + 0.03, x1 - 0.03]) this.beam([x, y0 + 0.04, z0 - d * 0.02], [x, y1 - 0.02, z1], 0.06, 0.34);
+    this.ink(W.board2, SURF.wood, 0); this.sheet([x0, y0 - 0.14, z0], [x1 - x0, 0, 0], [0, y1 - y0, z1 - z0], [0, -1, 0], 1);
+    const q = this.w((x0 + x1) / 2, (z0 + z1) / 2), m = (z0 + z1) / 2, o = this.o[1]; this.zone.floor(q[0], q[1], (x1 - x0) / 2, Math.abs(z1 - z0) / 2, this.o[3], (lx, lz) => o + at(m + lz), true);
+    const k = 8; for (let i = 0; i < k; i++) { const a = z0 + (z1 - z0) * i / k, b = z0 + (z1 - z0) * (i + 1) / k; this.solid(x0, x1, at(a) - 0.16, at(a) - 0.05, a, b); } return at;
+  }
+  /* a turned baluster, a newel with its ball, and a rail of them from a to b ([x, y, z], the floor's height at each) */
+  baluster(x, y, z, h, ink = W.oak3) { const { M } = this, f = ink === W.oak3 ? SURF.wood : SURF.plain; M.ink(ink, f, 0.04).box(x, y + h * 0.07, z, 0.022, h * 0.07, 0.022).box(x, y + h * 0.94, z, 0.022, h * 0.06, 0.022); M.drum(x, y + h * 0.14, z, 0.014, 0.032, h * 0.14, 6, false).drum(x, y + h * 0.28, z, 0.032, 0.014, h * 0.14, 6, false).drum(x, y + h * 0.42, z, 0.014, 0.026, h * 0.04, 6, false).drum(x, y + h * 0.46, z, 0.026, 0.014, h * 0.42, 6, false); return this; }
+  newel(x, y, z, h, ink = W.oak) { const { M } = this, f = ink === W.oak ? SURF.wood : SURF.plain; M.ink(ink, f, 0.03); this.b(x - 0.07, x + 0.07, y, y + h, z - 0.07, z + 0.07); this.b(x - 0.1, x + 0.1, y + h, y + h + 0.04, z - 0.1, z + 0.1); M.drum(x, y + h + 0.04, z, 0.035, 0.08, 0.07, 9, false).drum(x, y + h + 0.11, z, 0.08, 0.02, 0.08, 9); return this; }
+  rail(a, b, { h = 0.92, gap = 0.14, ink = W.oak3, cap = W.oak, solid = true, ends = 3 } = {}) {
+    const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / gap)), P = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t), up = (p, k) => [p[0], p[1] + k, p[2]], f = cap === W.oak ? SURF.wood : SURF.plain;
+    for (let i = 0; i < n; i++) { const p = P((i + 0.5) / n); this.baluster(p[0], p[1] + 0.05, p[2], h - 0.09, ink); } this.M.ink(cap, f, 0.03); this.beam(up(a, h), up(b, h), 0.09, 0.07).beam(up(a, 0.05), up(b, 0.05), 0.07, 0.06); if (ends & 1) this.newel(a[0], a[1], a[2], h + 0.08, cap); if (ends & 2) this.newel(b[0], b[1], b[2], h + 0.08, cap);
+    if (solid) { const m = Math.max(1, Math.ceil(Math.abs(b[1] - a[1]) / 0.3)); for (let i = 0; i < m; i++) { const p = P(i / m), q = P((i + 1) / m); this.solid(Math.min(p[0], q[0]) - 0.04, Math.max(p[0], q[0]) + 0.04, Math.min(p[1], q[1]) - 0.1, Math.max(p[1], q[1]) + h, Math.min(p[2], q[2]) - 0.04, Math.max(p[2], q[2]) + 0.04); } } return this;
+  }
+  /* boards on end from x0 to x1 along a wall that looks along +z, from y0 to y1 or to y1(x) */
+  planks(x0, x1, y0, y1, z, ink = W.board2, wide = 0.19, th = 0.04) { const n = Math.max(1, Math.round((x1 - x0) / wide)), f = (v, x) => (typeof v === 'function' ? v(x) : v); for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, e = 0.004; this.ink(ink, SURF.wood, 0.14); for (const [q, s] of [[z + th, 1], [z, -1]]) this.Q([a + e, f(y0, a), q], [b - e, f(y0, b), q], [b - e, f(y1, b), q], [a + e, f(y1, a), q], [0, 0, s]); this.Q([a + e, f(y1, a), z], [b - e, f(y1, b), z], [b - e, f(y1, b), z + th], [a + e, f(y1, a), z + th], [0, 1, 0]); this.ink(W.dark, SURF.plain, 0); for (const g of [1, -1]) this.Q([a, f(y0, a), z + th / 2 + g * 0.002], [b, f(y0, b), z + th / 2 + g * 0.002], [b, f(y1, b), z + th / 2 + g * 0.002], [a, f(y1, a), z + th / 2 + g * 0.002], [0, 0, g]); } return this; }
 }

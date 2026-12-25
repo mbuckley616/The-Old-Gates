@@ -52,11 +52,13 @@ import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
 import { BARRACKS } from './ironhaven-room-barracks.js';
 import { INN } from './ironhaven-room-inn.js';
+import { OLDHOUSE } from './ironhaven-room-oldhouse.js';
 import { SMITHY } from './ironhaven-room-smithy.js';
 
 export const ROWS = [
   BARRACKS,
   INN,
+  OLDHOUSE,
   SMITHY,
 ];
 
