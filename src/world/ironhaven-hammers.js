@@ -34,8 +34,8 @@ export const YARD = { x0: -195, x1: -137, z0: -243, z1: -208 };
 /* the streets: [x, z] and their width. `LINES` is what the land's own paint wants */
 export const LINES = [
   { name: 'Smiths’ Street', pts: [[-80, -300], [-231, -300]], wide: 9 },
-  { name: 'Hammer Lane', pts: [[-118, -192], [-118, -410]], wide: 8 },
-  { name: 'the south lane', pts: [[-226, -195], [-45, -195]], wide: 7 },
+  { name: 'Hammer Lane', pts: [[-118, -198], [-118, -410]], wide: 8 },
+  { name: 'the south lane', pts: [[-226, -194], [-185, -194]], wide: 8 },   /* on from the end of Low Town's north street (Session 3554), on its line and width */
   { name: 'Chain Lane', pts: [[-137, -232], [-53, -232]], wide: 6 },
   { name: 'Cinder Row', pts: [[-84, -198], [-84, -296]], wide: 6 },
   { name: 'the back lane', pts: [[-56, -198], [-56, -296]], wide: 5 },
@@ -93,11 +93,11 @@ function pave(M, fine) {
   const EW = (z, w, x0, x1) => { lane(x0, x1, z - w / 2, z + w / 2); if (fine) for (const e of [-1, 1]) lay(x0, x1, z + e * (w / 2 - 0.25) - 0.25, z + e * (w / 2 - 0.25) + 0.25, kerb, SURF.slab, up + 0.05, 4); };
   const NS = (x, w, z0, z1) => { lane(x - w / 2, x + w / 2, z0, z1, up + 0.012); if (fine) for (const e of [-1, 1]) lay(x + e * (w / 2 - 0.25) - 0.25, x + e * (w / 2 - 0.25) + 0.25, z0, z1, kerb, SURF.slab, up + 0.05, 1, 5); };
   /* under everything, trodden cinders: between the sheds and behind the houses */
-  lay(-227, -45, -295.5, -198.5, cinder, SURF.plaster, 0.03, 13, 12); lay(-205, -80, -380, -304.5, cinder, SURF.plaster, 0.03, 13, 12); lay(-200, -80, -410, -380, cinder, SURF.plaster, 0.05, 13, 5); lay(-224, -205, -366, -304.5, cinder, SURF.plaster, 0.03, 10, 12);
-  EW(-300, 9, -231.5, -80); EW(-195, 7, -226, -45); NS(-118, 8, -410, -304.5); NS(-118, 8, -295.5, -198.5); EW(-232, 6, -137, -122); EW(-232, 6, -114, -53); NS(-84, 6, -295.5, -198.5); NS(-56, 5, -295.5, -198.5);
-  lane(YARD.x0, YARD.x1, YARD.z0, YARD.z1); lane(-161, -155, YARD.z1, -198.5); lane(-114, -82, -309, -304.5); lay(-113.9, -87.1, -295.5, -277.4, sett, SURF.slab, up + 0.004, 4.5, 4.5);
+  lay(-227, -45, -295.5, -198, cinder, SURF.plaster, 0.03, 13, 12); lay(-205, -80, -380, -304.5, cinder, SURF.plaster, 0.03, 13, 12); lay(-200, -80, -410, -380, cinder, SURF.plaster, 0.05, 13, 5); lay(-224, -205, -366, -304.5, cinder, SURF.plaster, 0.03, 10, 12);
+  EW(-300, 9, -231.5, -80); EW(-194, 8, -226, -185); NS(-118, 8, -410, -304.5); NS(-118, 8, -295.5, -198); EW(-232, 6, -137, -122); EW(-232, 6, -114, -53); NS(-84, 6, -295.5, -198); NS(-56, 5, -295.5, -198);
+  lane(YARD.x0, YARD.x1, YARD.z0, YARD.z1); lane(-161, -155, YARD.z1, -198); lane(-114, -82, -309, -304.5); lay(-113.9, -87.1, -295.5, -277.4, sett, SURF.slab, up + 0.004, 4.5, 4.5);
   /* iron plateways for the wagons: along Smiths' Street and round from the Works to the gateway */
-  if (fine) { M.ink(0x4a3a33, SURF.plain, 0.12); const rail = (x0, x1, z0, z1) => lay(x0, x1, z0, z1, [0x46403c, 0x4d3a30], SURF.plain, up + 0.035, 8, 8); for (const e of [-0.75, 0.75]) { rail(-231, -80, -300 + e - 0.14, -300 + e + 0.14); rail(-158 + e - 0.14, -158 + e + 0.14, YARD.z0, -198.5); } }
+  if (fine) { M.ink(0x4a3a33, SURF.plain, 0.12); const rail = (x0, x1, z0, z1) => lay(x0, x1, z0, z1, [0x46403c, 0x4d3a30], SURF.plain, up + 0.035, 8, 8); for (const e of [-0.75, 0.75]) { rail(-231, -80, -300 + e - 0.14, -300 + e + 0.14); rail(-158 + e - 0.14, -158 + e + 0.14, YARD.z0, -198); } }
 }
 function platformAndSteps(M, zone, tops, fine) {
   const P = PLAT, K = frame(M, zone, tops, 0, P.y, 0), low = -4.5, n = P.steps, rise = 1.95 / n;
@@ -231,7 +231,7 @@ function build(g, zone) {
   for (const s of SHEDS) { shed(sheds, zone, tops, s, true, out); shed(farRest, null, null, s, false, null); }
   bridges(sheds, zone, tops); pave(ground, true); furnish(ground, zone, tops, out); pave(farRest, false);
   /* the paving, stood on */
-  tops.put('ground', -140, -300, 92, 4.5, 0, (x, z) => streetY(-300 + z) + 0.07); tops.put('ground', (YARD.x0 + YARD.x1) / 2, -225.5, 29, 17.5, 0, (x, z) => streetY(-225.5 + z) + 0.07); tops.put('ground', -118, -301, 4, 109, 0, (x, z) => streetY(-301 + z) + 0.08);
+  tops.put('ground', -140, -300, 92, 4.5, 0, (x, z) => streetY(-300 + z) + 0.07); tops.put('ground', (YARD.x0 + YARD.x1) / 2, -225.5, 29, 17.5, 0, (x, z) => streetY(-225.5 + z) + 0.07); tops.put('ground', -118, -304, 4, 106, 0, (x, z) => streetY(-304 + z) + 0.08);
   tops.lay(zone);
   const tris = {}, mesh = (M, name, shadow = true) => { tris[name] = M.p.length / 9; const m = M.mesh('ironhaven:hammers:' + name); m.castShadow = shadow; return m; };
   const m = { great: mesh(great, 'works'), way: mesh(way, 'trestle'), sheds: mesh(sheds, 'sheds'), ground: mesh(ground, 'yard'), farGreat: mesh(farGreat, 'works-far', false), farRest: mesh(farRest, 'sheds-far', false) };
