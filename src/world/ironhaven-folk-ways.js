@@ -62,7 +62,7 @@ export function route(N, A, B, keep) {
   const R = [way[0]]; for (let i = 1; i < way.length - 1; i++) { const a = way[i - 1], p = way[i], b = way[i + 1], la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), ra = Math.min(0.9, la * 0.4), rb = Math.min(0.9, lb * 0.4); R.push([p[0] + (a[0] - p[0]) * ra / la, p[1] + (a[1] - p[1]) * ra / la], [p[0] + (b[0] - p[0]) * rb / lb, p[1] + (b[1] - p[1]) * rb / lb]); }
   if (way.length > 1) R.push(way[way.length - 1]);
   const len = [0]; for (let i = 1; i < R.length; i++) len.push(len[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
-  return { way: R, len, total: len[len.length - 1], lost, near: [A.hide ? 2.4 : 0.5, B.hide ? 2.4 : 0.5], eased: false, easing: null };
+  return { way: R, len, total: len[len.length - 1], lost, near: [A.clear || (A.hide ? 2.4 : 0.5), B.clear || (B.hide ? 2.4 : 0.5)], eased: false, easing: null };
 }
 /* a way worked out from the streets' widths alone brushes a lamp or a cask here and there: this goes along it with a body's own
    width, a few dozen steps a call, and bends it round what it touches. True when it is done */
