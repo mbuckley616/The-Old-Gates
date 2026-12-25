@@ -50,7 +50,7 @@ const deckY = (z) => CW.D + (QUAY.y - CW.D) * smooth(-44, CW.north, z);
 const frontZ = (x) => { const a = Math.abs(x); if (a <= 6) return CW.north; const L = x > 0 ? QUAY.east : QUAY.west; return lerp(L[0][1], L[1][1], (a - 6) / (QUAY.far - 6)); };
 
 /* the stone, dark; the Crown's, pale; iron; timber; what the tide leaves on a face */
-const C = { stone: 0x5a5b5e, stone2: 0x515255, dress: 0x77787a, dress2: 0x6c6d70, under: 0x3c3d40, flag: [0x626365, 0x5a5b5d], pale: [0xc6bea8, 0xbab29d],
+const C = { stone: 0x4f5053, stone2: 0x48494c, dress: 0x717274, dress2: 0x66676a, under: 0x38393c, flag: [0x58595b, 0x515254], pale: [0xc6bea8, 0xbab29d],
   wet: 0x3f4144, weed: 0x3f4830, weedLo: 0x2f3a2a, deep: 0x1f2624, crimson: 0x8a1f1c, gold: 0xa8843a, iron: 0x1c1d20, wood: 0x5a4632, wood2: 0x4a3a2a, slate: 0x3c4046, lamp: 0xffc070, tar: 0x2a2622, strake: 0x8a3a24, sail: 0xb9ad94, rope: 0x7a6a4c };
 
 /* a frame laid along a line: `w(u, v)` is the place u along it and v to its left-hand... to local +z; `yaw` turns the kit's x along it */
@@ -151,11 +151,11 @@ function draw(M, zone, fine, lamps = []) {
         if (!lamp) ringAt(sx * (hw + 0.3), CW.cap + 0.75, zc, sx, 0); }
       M.ink(C.dress2, SURF.slab, 0.04).box(px, (D + top) / 2, zc, 0.45, (top - D) / 2, 0.45);
       if (needle) {   /* at the quarter points a stone needle stands on the pedestal, either side */
-        const nx = sx * (hw + 0.25), nt = D + 8.2;
+        const nx = sx * (hw + 0.25), nt = D + 10.6;
         M.ink(C.stone, SURF.slab, 0.05).box(nx, (CW.cap + D + 1.7) / 2, zc, 0.85, (D + 1.7 - CW.cap) / 2, 0.85); M.ink(C.dress, SURF.plain, 0.03).box(nx, D + 1.78, zc, 0.95, 0.08, 0.95);
         const q = (e, f, y, r) => [nx + e * r, y, zc + f * r];
-        M.ink(C.dress2, SURF.slab, 0.04); for (const [e0, f0, e1, f1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { Q(q(e0, f0, D + 1.86, 0.62), q(e1, f1, D + 1.86, 0.62), q(e1, f1, nt, 0.3), q(e0, f0, nt, 0.3), [e0 + e1, 0.1, f0 + f1], 0.85, 0.85, 1, 1); T(q(e0, f0, nt, 0.3), q(e1, f1, nt, 0.3), [nx, nt + 0.7, zc], [e0 + e1, 1, f0 + f1]); }
-        if (solid) { zone.box(nx, zc, 0.85, 0.85, 0, CW.cap, D + 1.86); zone.box(nx, zc, 0.5, 0.5, 0, D + 1.8, nt + 0.5); zone.floor(nx, zc, 0.95, 0.95, 0, D + 1.86, true); }
+        M.ink(C.dress2, SURF.slab, 0.04); for (const [e0, f0, e1, f1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { Q(q(e0, f0, D + 1.86, 0.7), q(e1, f1, D + 1.86, 0.7), q(e1, f1, nt, 0.36), q(e0, f0, nt, 0.36), [e0 + e1, 0.1, f0 + f1], 0.85, 0.85, 1, 1); T(q(e0, f0, nt, 0.36), q(e1, f1, nt, 0.36), [nx, nt + 0.9, zc], [e0 + e1, 1, f0 + f1]); }
+        if (solid) { zone.box(nx, zc, 0.85, 0.85, 0, CW.cap, D + 1.86); zone.box(nx, zc, 0.55, 0.55, 0, D + 1.8, nt + 0.6); zone.floor(nx, zc, 0.95, 0.95, 0, D + 1.86, true); }
       }
       if (solid) { zone.box(px, zc, 0.45, 0.45, 0, D - 0.3, top + 0.12); zone.floor(px, zc, 0.5, 0.5, 0, top + 0.12, true); }
       if (lamp) lampIron(px, top + 0.12, zc, -sx);
@@ -366,8 +366,8 @@ function boatMesh() {
   const pt = (i, s, e) => { const [x, b, ky, sy] = sec[i], f = [0, 0.62, 0.92, 1][s], h = [0, 0.3, 0.68, 1][s]; return [x, lerp(ky, sy, h), e * b * f]; };
   const Q = (a, b, c, d, e) => (e > 0 ? M.quad(a, b, c, d) : M.quad(d, c, b, a));
   for (let i = 0; i < st; i++) for (let s = 0; s < 3; s++) for (const e of [-1, 1]) {
-    M.ink(s === 2 ? C.strake : C.tar, SURF.wood, 0.1); Q(pt(i + 1, s, e), pt(i, s, e), pt(i, s + 1, e), pt(i + 1, s + 1, e), e);        // outside
-    M.ink(C.wood, SURF.wood, 0.1); Q(pt(i, s, e), pt(i + 1, s, e), pt(i + 1, s + 1, e), pt(i, s + 1, e), e);                             // inside
+    M.ink(C.wood, SURF.wood, 0.1); Q(pt(i + 1, s, e), pt(i, s, e), pt(i, s + 1, e), pt(i + 1, s + 1, e), e);                             // inside
+    M.ink(s === 2 ? C.strake : C.tar, SURF.wood, 0.1); Q(pt(i, s, e), pt(i + 1, s, e), pt(i + 1, s + 1, e), pt(i, s + 1, e), e);        // outside
   }
   M.ink(C.wood2, SURF.wood, 0.08);
   for (const x of [-1.9, -0.4, 1.3]) M.box(x, 0.6, 0, 0.16, 0.035, 1.0);                                   // thwarts
