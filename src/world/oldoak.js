@@ -165,13 +165,6 @@ export function buildOak(scene, P = P0) {
     for (const k of [1, 0.93, 0.8, 0.62, 0.42, 0.22, 0]) { rr.push([], []); rr.pop(); cc.push([]); const row = rr[rr.length - 1], col = cc[cc.length - 1];
       for (let j = 0; j <= NA; j += 4) { const q = top[j % NA], x = lerp(P.x, q[0], k), z = lerp(P.z, q[2], k), n = fbm(x * 0.9, z * 0.9, 2, 12); row.push([x, k === 1 ? q[1] : dish(Math.hypot(x - P.x, z - P.z)) - 0.02 + 0.03 * n, z]); col.push(mul3(k > 0.9 ? mix3(cBark, cM[2], 0.4) : mix3(cM[0], n > 0 ? cMoss[0] : cM[1], Math.min(1, Math.abs(n) * 2.4)), 0.95)); } }
     lay(M, rr, cc); }
-  /* burrs: knobbed swellings on the bole, as old oaks grow */
-  for (let k = 0; k < 7; k++) {
-    const a = R.range(0.2, 2.5), h = R.range(2.5, 11.5), sz = R.range(0.5, 0.95), rr = [], cc = [], r0 = skin(h, a, P) - 0.1, w = sz / r0;
-    if (Math.abs(a - P.cleft) < 0.3 && h < 5) continue;
-    for (let i = 0; i <= 5; i++) { rr.push([]); cc.push([]); for (let j = 0; j < 10; j++) { const t = j / 10 * TAU, q = i / 5 * Math.PI / 2, o = Math.cos(q), n = 0.8 + 0.2 * ((j * 3 + i * 5) % 4) / 3, [x, z] = A(a + Math.cos(t) * o * w, r0 + Math.sin(q) * sz * 0.42); rr[i].push([x, g + h + Math.sin(t) * o * sz * 1.1, z]); cc[i].push(mul3(mix3(cBark, cCrest, i / 5), n * (0.55 + 0.45 * i / 5))); } }
-    lay(M, rr, cc, { up: [Math.cos(a), 0, Math.sin(a)] });
-  }
   /* the root runs out from each buttress along the ground and into it */
   for (let b = 0; b < P.butt; b++) {
     const a = (b * TAU - 0.8) / P.butt + R.range(-0.08, 0.08), r0 = skin(0.4, a, P) - 0.7, L = R.range(5, 8), tw = R.range(-0.35, 0.35), pts = [];
@@ -268,7 +261,7 @@ export function buildOak(scene, P = P0) {
   for (const L of P.limbs) {
     const RL = rng('oldoak:limb:' + L.a), dx = Math.cos(L.a), dz = Math.sin(L.a), at = (r, up, side, w) => [P.x + dx * r - dz * side, by + up, P.z + dz * r + dx * side, w], e = 3 + L.L, U = L.up, B = L.bend;
     const line = curve([at(1.7, -2.6, 0, 1.0), at(2.95, 0.1, 0, 1.36), at(3 + L.L * 0.24, U * 0.42, B * 0.5, 1.14), at(3 + L.L * 0.46, U * 0.56, B, 0.92), at(3 + L.L * 0.64, U * 0.88, B * 0.2, 0.74), at(3 + L.L * 0.84, U * 0.9, -B * 0.5, 0.52), at(e, U, -B * 0.3, 0.3)], 42);
-    tube(line, { seg: 52, moss: 0.5, deep: 0.2, fine: 3 });
+    tube(line, { seg: 44, moss: 0.5, deep: 0.19, fine: 2 });
     for (const [t, turn, l, rise] of [[0.4, 0.9, 7, 0.7], [0.52, -0.95, 7.5, 0.6], [0.68, 0.75, 5.5, 0.45], [0.8, -0.7, 5, 0.5], [0.97, 0.55, 3.6, 0.4], [0.97, -0.5, 3.6, 0.3]]) {
       const p = line[Math.round(t * 42)], aa = L.a + turn + RL.range(-0.15, 0.15), ll = l * RL.range(0.85, 1.12), c = Math.cos(aa), s = Math.sin(aa), k = RL.range(-0.8, 0.8), r = Math.min(p[3] * 0.62, 0.5);
       const br = curve([[p[0], p[1], p[2], r], [p[0] + c * ll * 0.35 - s * k, p[1] + ll * rise * 0.25, p[2] + s * ll * 0.35 + c * k, r * 0.8], [p[0] + c * ll * 0.7 + s * k * 0.4, p[1] + ll * rise * 0.8, p[2] + s * ll * 0.7 - c * k * 0.4, r * 0.5], [p[0] + c * ll, p[1] + ll * rise, p[2] + s * ll, r * 0.24]], 12);
