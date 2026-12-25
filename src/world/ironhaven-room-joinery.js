@@ -86,14 +86,14 @@ export class Joiner extends Kit {
   /* ---- a chimney's breast against a wall that looks along +z, its fire lit: `hw` half its width, `d` how far out it stands,
      the opening `ow` (half) by `oh`; `top` where it meets the ceiling, `y` its hearth's floor. `look`: 'stone', or 'fine' (pale, carved) */
   chimney(x, hw, d, top, ow, oh, r, { y = 0, look = 'stone', taper = 0.75, shelf = 0.3, fire = true } = {}) {
-    const { M } = this, fine = look === 'fine', deep = d + 0.12, y1 = y + oh, face = () => (fine ? M.ink(0xcfc6b0, SURF.plaster, 0) : M.ink(W.stone, SURF.stone, 0)), t = hw * taper, m = Math.min(top, y1 + 1.6);
+    const { M } = this, fine = look === 'fine', deep = d + 0.12, y1 = y + oh, face = () => (fine ? M.ink(0xa49c8c, SURF.plaster, 0) : M.ink(W.stone, SURF.stone, 0)), t = hw * taper, m = Math.min(top, y1 + 1.6);
     this.sub(x, 0, 0, 0, () => {
       face(); for (const e of [-1, 1]) { this.sheet([e * ow, y, d], [e * (hw - ow), 0, 0], [0, oh, 0], [0, 0, 1], 0.8); this.sheet([e * hw, y, 0], [0, 0, d], [0, y1 + 0.5 - y, 0], [e, 0, 0], 0.8); }
       this.sheet([-hw, y1, d], [2 * hw, 0, 0], [0, 0.5, 0], [0, 0, 1], 0.8);
       { const n = 6; for (let i = 0; i < n; i++) { const L = (w, k) => -w + 2 * w * k / n; this.Q([L(hw, i), y1 + 0.5, d], [L(hw, i + 1), y1 + 0.5, d], [L(t, i + 1), m, d * 0.8], [L(t, i), m, d * 0.8], [0, 0.3, 1]); } for (const e of [-1, 1]) this.Q([e * hw, y1 + 0.5, 0], [e * hw, y1 + 0.5, d], [e * t, m, d * 0.8], [e * t, m, 0], [e, 0.3, 0]); if (top > m) { this.sheet([-t, m, d * 0.8], [2 * t, 0, 0], [0, top - m, 0], [0, 0, 1], 0.9); for (const e of [-1, 1]) this.sheet([e * t, m, 0], [0, 0, d * 0.8], [0, top - m, 0], [e, 0, 0], 0.9); } }
       M.ink(0x40302a, SURF.stone, 0); for (const e of [-1, 1]) this.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.5); M.ink(0x2a1c16, SURF.stone, 0); this.sheet([-ow, y, d - deep], [2 * ow, 0, 0], [0, oh, 0], [0, 0, 1], 0.5); this.sheet([-ow, y1, d], [2 * ow, 0, 0], [0, 0, -deep], [0, -1, 0]); M.ink(0x4a3a32, SURF.stone, 0); this.sheet([-ow, y + 0.03, d], [2 * ow, 0, 0], [0, 0, -deep], [0, 1, 0], 0.5);
-      M.ink(fine ? 0xe2dccb : W.dress, fine ? SURF.plain : SURF.slab, 0.03); const j = Math.min(0.3, (hw - ow) * 0.75); this.b(-hw - 0.05, hw + 0.05, y, y + 0.07, d, d + 0.6); for (const e of [-1, 1]) { this.b(e * ow, e * (ow + j), y, y1, d, d + 0.1); this.b(e * (ow - 0.03), e * (ow + j + 0.05), y1 - 0.16, y1, d, d + 0.16); this.b(e * (ow - 0.02), e * (ow + j + 0.04), y, y + 0.2, d, d + 0.14); } this.b(-ow - j - 0.05, ow + j + 0.05, y1, y1 + 0.32, d, d + 0.14);
-      if (fine) { M.ink(W.gold, SURF.plain, 0.03); this.spokes(0, y1 + 0.16, d + 0.145, 0.11); for (const e of [-1, 1]) this.b(e * 0.25, e * (ow + j * 0.4), y1 + 0.13, y1 + 0.17, d + 0.14, d + 0.152); M.ink(0xe2dccb, SURF.plain, 0.03); } else this.ink(W.oak, SURF.wood, 0.05);
+      M.ink(fine ? 0x7c766c : W.dress, fine ? SURF.plain : SURF.slab, 0.03); const j = Math.min(0.3, (hw - ow) * 0.75); this.b(-hw - 0.05, hw + 0.05, y, y + 0.07, d, d + 0.6); if (fine) M.ink(0xb4ae9e, SURF.plain, 0.03); for (const e of [-1, 1]) { this.b(e * ow, e * (ow + j), y, y1, d, d + 0.1); this.b(e * (ow - 0.03), e * (ow + j + 0.05), y1 - 0.16, y1, d, d + 0.16); this.b(e * (ow - 0.02), e * (ow + j + 0.04), y, y + 0.2, d, d + 0.14); } this.b(-ow - j - 0.05, ow + j + 0.05, y1, y1 + 0.32, d, d + 0.14);
+      if (fine) { M.ink(W.gold, SURF.plain, 0.03); this.spokes(0, y1 + 0.16, d + 0.145, 0.11); for (const e of [-1, 1]) this.b(e * 0.25, e * (ow + j * 0.4), y1 + 0.13, y1 + 0.17, d + 0.14, d + 0.152); M.ink(0xb4ae9e, SURF.plain, 0.03); } else this.ink(W.oak, SURF.wood, 0.05);
       this.b(-ow - j - 0.15, ow + j + 0.15, y1 + 0.32, y1 + 0.42, d - 0.02, d + shelf);
       if (fire) this.logs(0, y + 0.03, d - deep * 0.5, r, Math.min(1.1, ow * 0.62));
       for (const e of [-1, 1]) this.solid(e * ow, e * hw, y, y1, 0, d + 0.1); this.solid(-hw, hw, y1, y1 + 0.55, 0, d + 0.1); this.solid(-t, t, y1 + 0.5, top, 0, d * 0.85); this.solid(-ow, ow, y, y1, 0, Math.max(0.1, d - 0.05)); this.top(-hw - 0.05, hw + 0.05, y + 0.07, d + 0.1, d + 0.6, y - 0.1);
@@ -104,11 +104,11 @@ export class Joiner extends Kit {
 
   /* ---- a stair and its rails. `flight` climbs along z from its foot (z0, y0) to its head (z1, y1), between x0 and x1: treads
      with a nosing, a string each side, boards under it; a slope to walk, solid from beneath */
-  flight(x0, x1, z0, z1, y0, y1, n, { ink = W.board, riser = W.oak3, string = W.oak } = {}) {
+  flight(x0, x1, z0, z1, y0, y1, n, { ink = W.board, riser = W.oak3, string = W.oak, under = null } = {}) {
     const go = (z1 - z0) / n, ri = (y1 - y0) / n, d = Math.sign(go), at = (z) => y0 + (y1 - y0) * Math.min(1, Math.max(0, (z - z0) / (z1 - z0)));
     for (let i = 0; i < n; i++) { const a = z0 + go * i, b = a + go, y = y0 + ri * (i + 1); this.ink(ink, SURF.wood, 0.1); this.b(x0 + 0.03, x1 - 0.03, y - 0.04, y, a - d * 0.03, b + d * 0.01); this.ink(riser, SURF.wood, 0.06); this.b(x0 + 0.03, x1 - 0.03, y - ri, y - 0.04, a, a + d * 0.03); }
     this.ink(string, SURF.wood, 0.05); for (const x of [x0 + 0.03, x1 - 0.03]) this.beam([x, y0 + 0.04, z0 - d * 0.02], [x, y1 - 0.02, z1], 0.06, 0.34);
-    this.ink(W.board2, SURF.wood, 0); this.sheet([x0, y0 - 0.14, z0], [x1 - x0, 0, 0], [0, y1 - y0, z1 - z0], [0, -1, 0], 1);
+    if (under) this.M.ink(under, SURF.plaster, 0); else this.ink(W.board2, SURF.wood, 0); this.sheet([x0, y0 - 0.14, z0], [x1 - x0, 0, 0], [0, y1 - y0, z1 - z0], [0, -1, 0], 1);
     const q = this.w((x0 + x1) / 2, (z0 + z1) / 2), m = (z0 + z1) / 2, o = this.o[1]; this.zone.floor(q[0], q[1], (x1 - x0) / 2, Math.abs(z1 - z0) / 2, this.o[3], (lx, lz) => o + at(m + lz), true);
     const k = 8; for (let i = 0; i < k; i++) { const a = z0 + (z1 - z0) * i / k, b = z0 + (z1 - z0) * (i + 1) / k; this.solid(x0, x1, at(a) - 0.16, at(a) - 0.05, a, b); } return at;
   }
