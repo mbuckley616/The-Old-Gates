@@ -314,6 +314,19 @@ try {
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
   t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
+  /* A zone keeps its floors by place (Session 3580; `Floors`, world/collide.js): what it answers is what looking through
+     every one of them does, a floor that is moved is found where it went and nowhere else, and one taken out is gone */
+  const laid = await page.evaluate(() => {
+    const Z = G.Zones.vale, all = (x, z, feet) => { let g = Z.ground(x, z);
+      for (const p of Z.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
+      for (const f of Z.floors) { const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz || (f.in && !f.in(lx, lz))) continue; const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y; if (f.high && (feet < y - 0.1 || feet > y + 0.6)) continue; if (y > g && y <= feet + 0.65) g = y; } return g; };
+    let s = 11, off = 0, on = 0; const R = () => (s = (s * 48271) % 2147483647) / 2147483647, look = (n) => { for (let i = 0; i < n; i++) { const f = Z.floors[Math.floor(R() * Z.floors.length)], x = f.x + (R() * 2 - 1) * f.r, z = f.z + (R() * 2 - 1) * f.r, feet = R() < 0.3 ? 1e9 : (typeof f.y === 'number' ? f.y : 0) + R() * 6 - 3, a = all(x, z, feet); if (a !== Z.groundAt(x, z, feet)) off++; if (a !== Z.ground(x, z)) on++; } };
+    look(1500); const n = Z.floors.length, f = Z.floor(0, 0, 2, 2, 0.4, 900), out = { laid: Z.groundAt(0, 0) };
+    f.x = 40; f.z = -25; out.left = Z.groundAt(0, 0) < 900; out.went = Z.groundAt(40, -25); f.x = 41; out.again = Z.groundAt(42.5, -25); look(200);
+    Z.floors.splice(Z.floors.indexOf(f), 1); out.gone = Z.groundAt(41, -25) < 900 && Z.floors.length === n; look(200); return { ...out, off, on };
+  });
+  t.check('a zone finds its floors by place: the ground it gives is what a look through every floor gives; one that moves is found where it went, twice over, and not where it was; one taken out holds nobody',
+    laid.off === 0 && laid.on > 200 && laid.laid === 900 && laid.left && laid.went === 900 && laid.again === 900 && laid.gone, JSON.stringify(laid));
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded

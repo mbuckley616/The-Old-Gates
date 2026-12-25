@@ -100,8 +100,6 @@ function build(g, zone) {
     const wet = rows.filter((l) => l.t >= 0 && (l.of || l.warm === LIT.basket.warm) && l.z > -100 && lakeD(l.x, l.z) < 40).map((l) => ({ x: l.x, y: l.y, z: l.z, k: 0.62, w: 1, red: l.of ? 0 : 0.7, t: l.t }));
     const fire = rows.find((l) => l.reach === LIT.beacon.reach), st = rows.find((l) => l.reach === LIT.stack.reach); wet.push({ x: fire.x, y: fire.y, z: fire.z, k: 0.7, w: 2.6, red: 0.8, t: fire.t }, { x: st.x, y: st.y, z: st.z, k: 0.4, w: 2, red: 1, t: st.t });
     S.lake = lake(wet, () => G.sky.hour); S.lake.visible = false; g.add(S.lake);
-    /* Low Town's own pools, laid flat on its paving before there was this (`ironhaven-lowtown-glow.js`) */
-    const old = g.getObjectByName('ironhaven:lowtown:glow'); if (old) old.removeFromParent();
     S.ms = performance.now() - t0;
   };
   G.on('built', (id) => { if (id === 'ironhaven') make(); });
