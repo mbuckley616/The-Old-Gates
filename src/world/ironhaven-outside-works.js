@@ -4,7 +4,7 @@
    its top over the rim's lowest place (due south, 321.6 m), turns on a tower at the mountain's foot and runs straight
    down to the city's west wall, where the Hammers are. It is a way to walk: one floor a straight, a level turning
    place between them. It STOPS at `WORKS.end`, 20 m short of the wall's line, at `WORKS.y.end`: the stretch over the
-   wall and inside it is the Hammers' (piece 7), and carries the way on (Session 3552); `WORKS.stop` puts a timber bar across the end again.
+   wall and inside it is the Hammers' (piece 7) and carries the way on. `WORKS.stop` puts a timber bar across the end.
    Tiers of every leg stand on the same levels (every `tier` metres over the sea), so the long timbers between legs run
    level and what is solid is a box where a timber is drawn. Iron ties are too thin to stop anyone, by intent */
 import { rng } from '../core/util.js';
