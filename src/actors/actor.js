@@ -127,7 +127,6 @@ export class Actor {
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
     const w = z.open ? waterAt(p.x, p.z) : z.water ? z.water(p.x, p.z) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
     let g = z.groundAt(p.x, p.z, p.y); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
-    if (this.icy && z.open && g < w + 0.03) g = w + 0.03;   /* ice underfoot: water is walked on (game/schools.js; its test links alone) */
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
       this.vel.y = 0;

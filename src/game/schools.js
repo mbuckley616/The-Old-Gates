@@ -76,13 +76,14 @@ export const Schools = {
   clear() {
     const p = G.player; this.queue.length = 0; this.patches.length = 0; this.wave = null; this.whirlEnd(); this.dark = 0; this.dome = null; this.unpane(); this.aim = null; this.bigAt = -99;
     for (const f of G.foes) if (f.sch) { this.colour(f, true); f.sch = null; }
-    if (p) { if (this.pw) this.ended(p); p.missile = false; p.borne = false; p.icy = false; }
+    if (p) { if (this.pw) this.ended(p); p.missile = false; p.borne = false; p.icy = false; this.unrink(); }
     Looks.clear();
   },
   leave() { this.clear(); this.lit = null; this.sel = 'tine'; this.free = false; },
 
   /* ---- every body's step, in place of the plain loop in main.js */
   step(dt) {
+    if (G.player.icy) this.rinkUnder(G.player, dt);
     for (const a of [...G.actors]) {
       const q = a.sch; if (!q || a.dead || a === G.player) { a.update(dt); continue; }
       if (q.hold) { q.hold(a, q, dt); continue; }
@@ -362,7 +363,13 @@ export const Schools = {
   },
 
   /* ---- water: ice underfoot, and the wave */
-  icy(on) { const p = G.player; if (!p || !!p.icy === on) return; p.icy = on; if (on) { if (p.wet > 0.2) { p.pos.y = p.waterY + 0.03; p.wet = 0; } G.sound?.play('spell_hit', { vol: 0.5, pitch: 2.2 }); } else say('still', null, 0.4); },
+  icy(on) { const p = G.player; if (!p || !!p.icy === on) return; p.icy = on; if (on) this.rinkUnder(p, 0); else this.unrink(); if (on) { if (p.wet > 0.2) { p.pos.y = p.waterY + 0.03; p.wet = 0; } G.sound?.play('spell_hit', { vol: 0.5, pitch: 2.2 }); } else say('still', null, 0.4); },
+  /* the ice that is stood on: a small floor at the water's top that goes where your feet go */
+  rinkUnder(p, dt) {
+    const z = Zones[p.zone]; let q = this.rink; if (q && q.zone !== z) { this.unrink(); q = null; } const x = p.pos.x + p.vel.x * dt, zz = p.pos.z + p.vel.z * dt, y = Math.max(waterTop(z, x, zz) + 0.03, -1e8);
+    if (!q) q = this.rink = { zone: z, f: z.floor(x, zz, 1.4, 1.4, 0, y) }; q.f.x = x; q.f.z = zz; q.f.y = y;
+  },
+  unrink() { const q = this.rink; if (!q) return; this.rink = null; const i = q.zone.floors.indexOf(q.f); if (i >= 0) q.zone.floors.splice(i, 1); },
   skate(p, dt, wx, wz, has, sprint) {
     const K = UISCE.skate, z = Zones[p.zone]; let sp = Math.hypot(p.vel.x, p.vel.z);
     if (!p.grounded) { p.vel.x += wx * 5 * dt; p.vel.z += wz * 5 * dt; return; }

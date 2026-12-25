@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### What a staff and a wand run on, and the schools' powers to be played (local, 2026-12-25, in chat)
+**The question.** With the sprint, the great jump and the glide all drawing on magicka, one who fights with a staff arrives
+at a fight unable to attack or guard, and one with a sword does not. Asked beside it: whether a staff or a wand should also
+need recharging.
+**Michael:** "Let's go with stamina for basics, magicka for magic. I agree with the two adjustments as well, we'd need
+slower recovery even if they're using a staff or wand." And on recharging: "yes, no recharge." (25 Dec 2026, in chat.)
+Taken as: a staff's or a wand's dart and its ward cost stamina, as a swing and a block do; held casts, a school's effect on
+any weapon, the ways of moving and the big acts cost magicka; darts do less harm, and magicka comes back slower with one in
+hand. This replaces the magicka half of his 7 Dec answer ("Staff should run on magicka alone, no charge"); its "no charge"
+stands. Built behind the powers' test links, Session 3583, and not yet in the game: the numbers are first guesses.
+**Michael**, of the powers laid out for the six schools: "I also would really want to see playtests of all of the magical
+spells/abilities we defined above. I want to test these and see if they're really what I'd want." (25 Dec 2026, in chat.)
+Taken as: rough versions of all of them to be judged by play, and none of them approved. Session 3583, `?jump=schools`.
+
 ### A horse of your own, and round seven's first cards (local, 2026-12-25; the control room)
 Issue #3053: *How do you get your own horse?* Buy one at the stable of Hearthwick, the forest's road town (recommended);
 wait for the stable's story; or earn one from a job.
