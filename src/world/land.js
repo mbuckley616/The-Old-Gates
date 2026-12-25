@@ -26,6 +26,7 @@ import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 
 import { millPaint } from './mill.js';   /* the old windmill (Session 3440), on a line of its own */
 import { woodcutPaint } from './woodcut.js';   /* the woodcutters' clearing (Session 3505), on a line of its own */
 import * as Quarry from './quarry.js';   /* the old quarry (Session 3506), on a line of its own */
+import * as Rath from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -186,6 +187,7 @@ function valeRaw(x, z) {
   // the west road's pass out of the vale: a defile between rock walls to a crest at the edge (world/pass.js; Session 3337)
   h = Pass.cut(h, x, z);
   h = Quarry.cut(h, x, z);   /* the old quarry in the south ridge's east flank (world/quarry.js; Session 3506): its floor, benches and haul road */
+  h = Rath.cut(h, x, z);   /* the ring fort under the west scarp (world/rath.js; Session 3551): its green, bank, ditch and causeway */
   return h;
 }
 
@@ -322,6 +324,7 @@ function buildHeights() {
 export const HOLES = [CELLAR].map((c) => { const h = HOUSES.find((q) => q.id === c.house), mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;
   return { x: h.x + mx * Math.cos(h.yaw) + mz * Math.sin(h.yaw), z: h.z - mx * Math.sin(h.yaw) + mz * Math.cos(h.yaw), hx: (c.x1 - c.x0) / 2 + 0.05, hz: (c.z1 - c.z0) / 2 + 0.05, yaw: h.yaw }; });
 HOLES.push(...vcaveHoles());   /* the mouth of the cave behind the falls, in the cliff's foot (world/valecave.js; Session 3428) */
+HOLES.push(...Rath.rathHoles());   /* the stair's well down into the ring fort's souterrain (world/rath.js; Session 3551) */
 export function heightAt(x, z) {
   if (x < -HALF || x > HALF || z < -HALF || z > HALF) return rawHeight(x, z);
   const fx = clamp((x + HALF) / RES, 0, N - 1.0001), fz = clamp((z + HALF) / RES, 0, N - 1.0001);
@@ -437,6 +440,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   hermitPaint(g, { X, Z, stroke, disc });   /* the hermit's garden behind the crypt hill (world/hermitage.js; Session 3417): no tree through it, its way trodden, no grass through the cell's floor or the beds */
   millPaint(g, { X, Z, stroke, disc });   /* the old windmill over the pasture (world/mill.js; Session 3440): no tree through it, a cart track up to its door */
   Quarry.quarryPaint(g, { X, Z, stroke, disc });   /* the old quarry in the south ridge (world/quarry.js; Session 3506): its floor bare, its haul road and cart track trodden */
+  Rath.rathPaint(g, { X, Z, stroke, disc });   /* the ring fort under the west scarp (world/rath.js; Session 3551): no tree on it or in it, a trodden way in */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
   // no grass grows through the floor of a house you can go into (its yaw turns it the other way on the canvas, whose y is z)
@@ -466,6 +470,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - smooth(75, 50, Math.hypot(x - HAMLET.x, z - HAMLET.z));               // the hamlet at the river's mouth
   f *= 1 - Pass.bare(x, z);                                                       // the pass's floor and walls
   f *= 1 - Quarry.bare(x, z);                                                     // the old quarry (Session 3506)
+  f *= 1 - Rath.bare(x, z);                                                       // the ring fort (Session 3551)
   for (const fd of FIELDS) {
     const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
