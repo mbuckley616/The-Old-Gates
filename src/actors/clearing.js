@@ -25,14 +25,17 @@
 // the swinger stood idle for three seconds of every eight, and the swinger did better against it than on main.
 //
 // PRESSED (Session 3576; Michael of another fight, 25 Dec 2026: "I still can just swing at it and beat it without really
-// trying other than spam clicking"). The clearing blow alone did not turn one who only clicks: he was swept once in a
-// fight, and won it in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED` has `knocks`
-// (the bear and the Outlaw Chief) also counts the blows by hand it takes, each within `knock` seconds of the last: at
-// `knocks` of them it has done waiting, and its next blow is begun then (`pressed`; every blow is still told in full).
-// And a light blow shakes its footing by `keeps` of what it did. None of this, nor the count of being stood on, holds while it is OPEN: for `missed` seconds
-// after a blow of its own that got nobody (rolled, stepped out of, guarded), after a parry, and while it staggers.
-// And a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
-// Then a light blow shakes it by `earned` instead. So the way in is to make it miss: that earns what clicking used to.
+// trying other than spam clicking"). The clearing blow alone did not turn one who only clicks: it came once or twice in
+// a fight, and the fight was won in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED`
+// has `knocks` (the bear and the Outlaw Chief) therefore also has these:
+//   - it counts the blows by hand it takes, each within `knock` seconds of the last. At `knocks` of them it has done
+//     waiting and begins its next blow (`pressed`); every blow is still told in full;
+//   - a light blow shakes its footing by only `keeps` of what it did;
+//   - a heavy blow stops what it is doing once, and not again for `steady` seconds;
+//   - a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
+// None of these, nor the count of being stood on, holds while it is OPEN: for `missed` seconds after a blow of its own
+// that got nobody (rolled, stepped out of, guarded), after a parry, and while it is staggered. Then a light blow shakes
+// it by `earned` instead. So the way in is to make it miss: that earns what clicking used to.
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
@@ -60,7 +63,7 @@ function steady(f) {
 function knock(f, att, def) {
   const p = f.parked, P = p.P; if (!P || !P.knocks) return;
   const free = open(f), set = def.big && !def.crit && G.t - p.shook < P.steady;
-  if ((def.light || set) && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((free ? P.earned : P.keeps) - 1));
+  if ((def.light || set) && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((!free ? P.keeps : def.light ? P.earned : 1) - 1));
   if (free) return;
   p.knocks = (G.t < p.till ? p.knocks : 0) + (def.big ? 1.5 : 1); p.till = G.t + (def.big ? Math.max(P.knock, 1.5) : P.knock);   /* a heavy blow is slower to come, and counts for more */
 }
