@@ -1,6 +1,6 @@
 /* global THREE */
-/* What the two rooms on the King's Square are built with (Session 3574): `ironhaven-room-herald.js` and
-   `ironhaven-room-supplies.js`. A room is drawn and made solid by the same call, from the same numbers.
+/* What the two rooms on the King's Square are built with (Session 3574): `ironhaven-rooms-herald.js` and
+   `ironhaven-rooms-supplies.js`. A room is drawn and made solid by the same call, from the same numbers.
      const T = new Fit(zone, seed);
      T.at(x, y, z, yaw)          a frame: +z is the front of whatever is put in it
      T.d(x0, x1, y0, y1, z0, z1) a box, drawn        T.s(…) a box, solid and stood on      T.b(…) both

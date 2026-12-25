@@ -16,7 +16,7 @@
    The vault lies under the hall: its ground is the zone's own ground, and the hall is a floor over it. Every size not
    read off the outside is a first guess, and the room's name is a draft */
 import { SURF } from './kit.js';
-import { Fit, Light, C } from './ironhaven-room-square-kit.js';
+import { Fit, Light, C } from './ironhaven-rooms-square-kit.js';
 import { gloomVolume } from '../render/gloom.js';
 import { under } from './under.js';
 import { DAY } from './ironhaven-rooms.js';   /* (that module imports this one: read only once the game is running) */

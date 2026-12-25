@@ -10,7 +10,7 @@
      the loft        up a timber stair along the south end, a walk across the north one: tents, blankets, rope, arrows
    Nothing here can be taken and nobody is in it. Every size not read off the outside is a first guess, and so is the name */
 import { SURF } from './kit.js';
-import { Fit, Light, C } from './ironhaven-room-square-kit.js';
+import { Fit, Light, C } from './ironhaven-rooms-square-kit.js';
 import { DAY } from './ironhaven-rooms.js';   /* (that module imports this one: read only once the game is running) */
 
 const ID = 'iron-supplies', Z = 17.5, XF = 1.2, XL = 0.6, XB = 25.6, NW = 6.2, NE = 20, T0 = 1.1, MID = (NW + NE) / 2, HW = (NE - NW) / 2, U = 6.86, H1 = 6.4, SP = 10.6, RISE = 4.5, HL = 12.1, PZ = 8.2;

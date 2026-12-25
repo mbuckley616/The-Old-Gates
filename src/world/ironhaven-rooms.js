@@ -1,7 +1,7 @@
 /* global THREE */
 /* Ironhaven, rooms behind the city’s doors (Session 3569; docs/regions/ironhaven.md, "What must be done to hold that", 5).
 
-   THE RULE. A room is one row, and a file of its own: `world/ironhaven-room-<what>.js` exports it, and it is listed here on
+   THE RULE. A room is one row, and a file of its own: `world/ironhaven-rooms-<what>.js` exports it, and it is listed here on
    two lines of its own, an import and a place in `ROWS`, each in the order of the alphabet (so several sessions can add
    one at a time without meeting). Nothing else has to be touched: not `game/play.js`, `world/regions.js` or the map.
 
@@ -15,7 +15,8 @@
        stand: [x, z, yaw, y],          where you stand INSIDE as you come in, your back to the door (`y` 0 if it is left out)
        leave: { x, z, r },             where `E` answers inside, if not at `stand` itself
        build(g, zone) { … },           draws it into the group `g`, makes it solid in `zone`, and returns what a region’s
-                                       build returns, each optional: `chests`, `spots`, `fires`, `lamps`, `smokes`
+                                       build returns, each optional: `chests`, `spots`, `fires`, `glows` (a light
+                                       with no flame drawn), `lamps`, `smokes`
        roof: (x, z) => y,              the ceiling a jump and the camera stop at (none: left open)
        light: { day: {…}, night: {…} },   what differs from `MOOD` below, by day and by lamplight; eased between them by the
                                        hour and the cloud
@@ -41,16 +42,18 @@
    `wake` of its own). Weather and wind stop at the door and are heard through the wall. A bed in one is a row of `BEDS`
    (world/beds.js) with `zone` set to the room’s id and `door: true`, so that roads to it are measured from its door. Whoever
    is stood in one is given the room’s id as their zone, as in any other.
+   What rooms are furnished with (windows from inside, tables, casks, lanterns, a hearth’s fire) is `ironhaven-rooms-kit.js`.
    A piece edits neither `ironhaven.js`, `ironhaven-parts.js`, `game/jumps.js` nor another piece */
 import { G } from '../game/ctx.js';
 import { Zones, roomZone } from './collide.js';
 import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
+import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
-import { HERALD_ROOM } from './ironhaven-room-herald.js';
-import { INN } from './ironhaven-room-inn.js';
-import { SMITHY } from './ironhaven-room-smithy.js';
-import { SUPPLIES } from './ironhaven-room-supplies.js';
+import { HERALD_ROOM } from './ironhaven-rooms-herald.js';
+import { INN } from './ironhaven-rooms-inn.js';
+import { SMITHY } from './ironhaven-rooms-smithy.js';
+import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 
 export const ROWS = [
   HERALD_ROOM,
@@ -69,7 +72,7 @@ export const MOOD = {
 /* What it is like out of doors, for whatever in a room shows it (a pane, a shaft of light): `k` how light it is, 0 to 1; `sun`
    how much sun comes in, 0 to 1; `col` the colour of the sky at a window, as light. Set each frame while you are in a room */
 export const DAY = { k: 1, sun: 1, col: new THREE.Vector3(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) };
-const NIGHT_SKY = [0.035, 0.05, 0.09], NOON = [1.0, 1.06, 1.12], LOW = [1.15, 0.72, 0.42];
+const NIGHT_SKY = [0.016, 0.024, 0.046], NOON = [1.0, 1.06, 1.12], LOW = [1.15, 0.72, 0.42];
 function outside() {
   const s = G.sky, h = ((s.hour - 6) / 12) * Math.PI, d = DAY.dir.set(Math.cos(h), Math.sin(h) * 1.15, Math.sin(h) * 0.62 + 0.12).normalize();   /* the sun as render/sky.js has it, asked by the hour so that the first frame has it too */
   const cloud = G.weather ? clamp(G.weather.now.cloud, 0, 1) : 0, up = smooth(-0.1, 0.22, d.y), low = 1 - smooth(0.05, 0.4, d.y);
@@ -90,6 +93,7 @@ class Room {
   raise() {
     if (this.out) return; const { row } = this, t0 = performance.now(), out = this.out = row.build(this.group, Zones[row.id]) || {}; G.scene.add(this.group);
     for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = row.id; G.fx[k].push(f); }
+    for (const l of out.glows || []) GLOWS.push({ zone: row.id, glow: true, dark: 1, reach: 14, r: 0.6, color: [1.0, 0.6, 0.28], ...l });   /* a light with no flame that the game draws: a wheel of candles, a lantern */
     const own = (l) => (l || []).map((o) => ({ ...o, zone: row.id }));
     G.emit('built', 'ironhaven', { spots: own(out.spots), chests: own(out.chests) });
     this.ms = performance.now() - t0;
