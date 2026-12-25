@@ -20,6 +20,7 @@ import { buildQuarry } from './quarry.js';   /* the old quarry in the south ridg
 import { buildRath } from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
 import { buildWhale } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
 import { buildSwallow } from './sinkhole.js';   /* the swallow hole in the south meadow (Session 3559), on a line of its own */
+import { dressChapel } from './chapelkeep.js';   /* what the chapel's grave robbers have left about (Session 3590), on a line of its own */
 import { dressFour } from './valefour.js';   /* what the enemies of the four newest places have about them (Session 3565), on a line of its own */
 import { buildOak } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
 import { buildChapel } from './chapel.js';   /* the chapel in the wood south of the bay (Session 3581), on a line of its own */
@@ -2072,6 +2073,7 @@ export function buildVale(scene) {
   dressFour(g, out);   /* the outlaws' fire in the whale's ribs and what lies about (world/valefour.js; Session 3565) */
   out.oak = buildOak(g); out.chests.push(out.oak.chest);   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): its chest in the bowl among the limbs, after the swallow hole's, for the same reason */
   out.chapel = buildChapel(g); out.chests.push(out.chapel.chest);   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): its chest on the belfry's floor, after the oak's, for the same reason */
+  dressChapel(g, out);   /* its graves dug open and the robbers' cart (world/chapelkeep.js; Session 3590) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }

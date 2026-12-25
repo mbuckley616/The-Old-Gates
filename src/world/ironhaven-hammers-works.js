@@ -87,6 +87,10 @@ export function works(M, zone, tops, S, fine, out) {
     } else {     /* shut doors of oak and iron, a barred light over them */
       M.ink(INK.board2, SURF.wood, 0.1); Q([o.x - o.r, 0, z], [o.x + o.r, 0, z], [o.x + o.r, o.sp, z], [o.x - o.r, o.sp, z], [0, 0, 1], 0.7, 0.7, 1, 1); M.ink(INK.glow, SURF.window, 0.03); fan(o.x, o.sp, o.r, z, 1, seg);
       if (fine) { M.ink(INK.iron, SURF.plain, 0.02); for (const y of [0.8, 2.7, 4.6]) B(o.x - o.r, o.x + o.r, y, y + 0.2, z, z + 0.07); B(o.x - 0.05, o.x + 0.05, 0, o.sp, z, z + 0.09); grille(K, o.x, o.r, o.sp, o.sp, z + 0.12, 6, [o.sp]); }
+      if (i === 0) { /* the one that is used: a wicket in the great leaf, set open on the fire's light, a lantern by it (Session 3584; the room is ironhaven-rooms-furnace.js) */
+        M.ink(0x4a2410, SURF.window, 0.03); Q([o.x - 0.65, 0.05, z + 0.1], [o.x + 0.65, 0.05, z + 0.1], [o.x + 0.65, 2.45, z + 0.1], [o.x - 0.65, 2.45, z + 0.1], [0, 0, 1], 1, 1, 0.55, 0.55); M.ink(INK.iron, SURF.plain, 0.02); for (const e of E2) B(o.x + e * 0.71 - 0.07, o.x + e * 0.71 + 0.07, 0, 2.55, z, z + 0.16); B(o.x - 0.78, o.x + 0.78, 2.45, 2.6, z, z + 0.16);
+        M.ink(INK.board2, SURF.wood, 0.1); Q([o.x - 0.65, 0.05, z + 0.12], [o.x - 1.02, 0.05, z + 1.18], [o.x - 1.02, 2.45, z + 1.18], [o.x - 0.65, 2.45, z + 0.12], [1, 0, 0], 0.8, 0.8, 1, 1); Q([o.x - 0.71, 0.05, z + 0.12], [o.x - 1.08, 0.05, z + 1.18], [o.x - 1.08, 2.45, z + 1.18], [o.x - 0.71, 2.45, z + 0.12], [-1, 0, 0], 0.7, 0.7, 0.8, 0.8); Q([o.x - 1.02, 0.05, z + 1.18], [o.x - 1.08, 0.05, z + 1.18], [o.x - 1.08, 2.45, z + 1.18], [o.x - 1.02, 2.45, z + 1.18], [0, 0, 1]);
+        if (out) { const w = K.W(o.x, z + 1.0); out.glows.push({ x: w[0], y: S.y + 1.5, z: w[1], s: 4, k: 0.5, day: 0.5 }); } }
     }
     if (fine) { M.ink(INK.brick, SURF.stone, 0.08); ring(o.x, o.sp, o.r, o.r + 0.62, 0.1, 1, seg); M.ink(INK.trim, SURF.slab, 0.04); B(o.x - 0.34, o.x + 0.34, o.sp + o.r - 0.05, o.sp + o.r + 0.95, 0, 0.3); for (const e of E2) B(o.x + e * (o.r + 0.31) - 0.4, o.x + e * (o.r + 0.31) + 0.4, o.sp - 0.35, o.sp, 0, 0.22); }
     K.solid(o.x - o.r, o.x + o.r, o.sp + o.r * 0.55, H, -1.6, 0);
