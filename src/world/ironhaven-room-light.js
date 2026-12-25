@@ -12,6 +12,7 @@
    `Motes`                 dust that is seen where the sun comes in, and nowhere else: no cone, no sheet of lit air
    The hemisphere and the key of a room's `light` still fall on everything, bodies too; keep them low and let these do it */
 import { Mesher, kitMaterial, SURF } from './kit.js';
+import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { DAY } from './ironhaven-rooms.js';
 
@@ -119,7 +120,7 @@ export function glass(panes, name, paint = '', more = {}) {
   const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', t, 2], ['tint', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: GV, uniforms: { uDay: { value: DAY.col }, uDir: { value: DAY.dir }, uSun: { value: 0 }, ...more }, fragmentShader: `uniform vec3 uDay; uniform vec3 uDir; uniform float uSun; varying vec2 vUv; varying vec3 vTint; varying vec3 vN; varying float vY; ${LEAD}
     void main(){ float s = 0.3, e = cellTone(vUv, s); vec3 c = vTint * (0.8 + 0.35 * e); float l = lead(vUv, s); ${paint}
-      float in_ = max(0.0, -dot(vN, uDir)); vec3 g = uDay * (0.75 + 0.02 * vY) + vec3(1.0, 0.86, 0.6) * uSun * in_ * 1.5; gl_FragColor = vec4(c * g * (1.0 - 0.9 * l) + vec3(0.004), 1.0); }` });
+      float in_ = max(0.0, -dot(vN, uDir)); vec3 g = uDay * (0.75 + 0.02 * vY) * mix(0.4, 1.0, smoothstep(0.06, 0.4, uDay.g)) + vec3(1.0, 0.86, 0.6) * uSun * in_ * 1.5; gl_FragColor = vec4(c * g * (1.0 - 0.9 * l) + vec3(0.004), 1.0); }` });
   const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; m.userData.tick = () => { mat.uniforms.uSun.value = DAY.sun; }; return m;
 }
 
@@ -137,10 +138,13 @@ export class Motes {
           p += 0.22 * vec3(sin(uTime * 0.17 + rnd.y * 40.0), sin(uTime * 0.13 + rnd.z * 40.0), sin(uTime * 0.11 + rnd.x * 40.0));
           float in_ = max(0.0, -(nm.x * uDir.x + nm.y * uDir.z)); vec4 v = viewMatrix * vec4(p, 1.0); float d = max(-v.z, 0.1);
           vA = uK * smoothstep(0.03, 0.25, in_) * step(uBox.x, p.x) * step(p.x, uBox.z) * step(uBox.y, p.z) * step(p.z, uBox.w) * smoothstep(0.0, 0.04, k) * smoothstep(1.0, 0.9, k) * smoothstep(0.5, 1.6, d) * (0.35 + 0.65 * rnd.z) * (0.7 + 0.3 * sin(uTime * 0.9 + rnd.y * 60.0));
-          gl_Position = projectionMatrix * v; gl_PointSize = clamp((0.012 + 0.014 * rnd.y) * uSize * uH / d, 1.3, 9.0); vA *= min(1.0, 9.0 / d); }`,
+          gl_Position = projectionMatrix * v; gl_PointSize = clamp((0.012 + 0.014 * rnd.y) * uSize * uH / d, 1.3, 5.0); vA *= min(1.0, 9.0 / d) * smoothstep(0.8, 4.0, d); }`,
       fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCol * vA * smoothstep(1.0, 0.1, r) * 1.6, 1.0); }' });
     this.mesh = new THREE.Points(g, mat); this.mesh.frustumCulled = false; this.mesh.name = 'motes'; this.mesh.matrixAutoUpdate = false;
   }
   tick(h) { this.u.uK.value = DAY.sun; this.u.uH.value = h; this.mesh.visible = DAY.sun > 0.02; }
 }
+/* a head under a sloping ceiling: `roof` stops one that goes straight up into it (`ceilAt`, actors/actor.js), and one going up
+   and along at once slid through the slope. Each frame, in the air, it is put back under, and the point the camera hangs from with it */
+export function under(p, roof) { const v = G.cam && G.cam.piv; if (v) v.y = Math.min(v.y, roof(v.x, v.z) - 0.8); if (p.grounded) return; const c = roof(p.pos.x, p.pos.z) - p.height - 0.02; if (p.pos.y > c) { p.pos.y = c; if (p.vel.y > 0) p.vel.y = 0; } }
 export { SURF, DAY };
