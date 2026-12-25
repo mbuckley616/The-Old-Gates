@@ -48,7 +48,7 @@ function hotMat() {
           float a = texture2D(noiseTex, vP.xz * 0.21 + vP.y * 0.1).r, b = texture2D(noiseTex, vP.xz * 0.6 + uTime * 0.004).g;
           float crack = 1.0 - smoothstep(0.0, 0.09, abs(a * 0.55 + b * 0.45 - 0.5)); t = h * (0.72 + 0.35 * b) + 0.3 * h * crack - 0.2 * smoothstep(0.75, 1.0, e);
         } else if (K < 2.5) {    /* brick and coal behind the fire: hottest at its heart, and it answers the bellows */
-          float a = texture2D(noiseTex, vP.xy * 0.23 + vP.z * 0.2 + vec2(0.0, -uTime * 0.05)).r; t = h * (0.62 + 0.4 * a + 0.22 * uBlow);
+          float a = texture2D(noiseTex, vP.xy * 0.23 + vP.z * 0.2 + vec2(0.0, -uTime * 0.05)).r; t = h * (0.7 + 0.42 * a + 0.22 * uBlow - 0.11 * vH.y);
         } else { float a = texture2D(noiseTex, vec2(vH.x * 2.0, vH.y * 0.2 - uTime * 0.9)).r; t = h * (0.8 + 0.35 * a); }
         vec3 c = vec3(0.012, 0.009, 0.008) + vec3(0.62, 0.045, 0.006) * smoothstep(0.08, 0.45, t) + vec3(0.75, 0.33, 0.03) * smoothstep(0.38, 0.78, t) + vec3(0.85, 1.05, 0.85) * smoothstep(0.7, 1.12, t);
         gl_FragColor = vec4(c, 1.0);

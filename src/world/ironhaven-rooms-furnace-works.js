@@ -11,6 +11,7 @@
    comes down only behind the basin's own kerb, where it is solid */
 import { G } from '../game/ctx.js';
 import { smooth, lerp } from '../core/util.js';
+import { U } from '../render/shared.js';
 import { SURF } from './kit.js';
 import { frame, roll } from './ironhaven-garrison-kit.js';
 import { RoomMesher, finish, surface } from './ironhaven-rooms-light.js';
@@ -104,7 +105,12 @@ export function works(g, zone, lit, L) {
   const truck = (() => { const [M, K] = M_(35853); M.cell = 0; M.ink(HUE.iron2, SURF.plain, 0.05); K.B(-0.2, 0.2, 0.05, 0.2, -0.45, 0.45); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube([e * 0.17, 0.0, s * 0.3], [e * 0.11, 0.0, s * 0.3], 0.13, 0.13, 10); for (const e of [-1, 1]) { K.tube([e * 0.56, -SKIP.hang + 0.42, 0], [e * 0.56, -0.25, 0], 0.03, 0.03, 5); K.tube([e * 0.56, -0.25, 0], [e * 0.2, 0.08, 0], 0.03, 0.03, 5); } return made(M, 'skip:truck', 0, 17, -13); })();
   const sk = { tip: 0, z: 0, going: 0 };
 
-  /* the water on the wheel, and in the trough: white, cold, the one pale thing in the room */
+  /* the water on the wheel: pale and cold, the one thing here that is not lit by the fire. Down off the launder's end, and
+     over the wheel's falling side into its pit */
+  { const P = [], A = [], I = [], { x, y, z, r, half } = WHEEL, row = (px, py, v) => { for (const s of [-1, 1]) { P.push(px, py, z + s * (half - 0.04)); A.push(s, v); } }; let v = 0; row(x - 0.7, y + r + 0.55, 0); row(x - 1.0, y + r + 0.5, 0.4); for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 + 0.42 + i / 12 * 2.0; row(x + Math.cos(a) * (r + 0.09), y + Math.sin(a) * (r + 0.09), 0.9 + i * 0.5); } row(x - r * 0.72, 0.5, 7.4); v = P.length / 6; for (let i = 0; i + 1 < v; i++) I.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('aW', new THREE.Float32BufferAttribute(A, 2)); q.setIndex(I); const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uSky: mat.userData.u.uSkyIn }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'attribute vec2 aW; varying vec2 vW; void main() { vW = aW; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uTime; uniform sampler2D noiseTex; uniform vec3 uSky; varying vec2 vW; void main() { float a = texture2D(noiseTex, vec2(vW.x * 0.6, vW.y * 0.16 - uTime * 0.55)).r, b = texture2D(noiseTex, vec2(vW.x * 1.7, vW.y * 0.3 - uTime * 0.9)).g, k = smoothstep(0.3, 0.75, a * 0.6 + b * 0.55) * smoothstep(1.0, 0.8, abs(vW.x)); gl_FragColor = vec4(vec3(0.1, 0.085, 0.07) + uSky * 0.13 + vec3(0.05, 0.035, 0.02), 0.25 + 0.6 * k); }' })); m.name = 'iron-furnace:water'; m.matrixAutoUpdate = false; g.add(m); }
   const hits = { hammer: -1, breath: -1, pawl: -1, skip: -1, pour: -1 }, one = (k, n, fn) => { if (hits[k] !== n) { if (hits[k] >= 0 && Math.abs(hits[k] - n) <= 1) fn(); hits[k] = n; } };
   const say = (n, vol, pitch, x, y, z) => { if (G.sound && G.sound.play) G.sound.play(n, { vol, pitch, at: { x, y, z } }); }, R = Math.random;
   const spark = (x, y, z, n, sp, rise, c = [2.0, 0.8, 0.2]) => { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (0.3 + R() * 0.7); G.fx.glow.emit(x, y, z, Math.cos(a) * v, rise * (0.3 + R()), Math.sin(a) * v, 0.35 + R() * 0.7, 0.045 + R() * 0.035, c[0], c[1], c[2], 1, 9, 0.6); } };
@@ -113,7 +119,7 @@ export function works(g, zone, lit, L) {
   /* everything where the clock `t` has it */
   function set(t) {
     if (t === last) return; last = t; const phi = t / TURN * TAU, s = Math.sin(phi), beat = (t / TURN * 2) % 1;
-    put(wheel, WHEEL.x, WHEEL.y, WHEEL.z, 0, 0, phi + 0.0);
+    put(wheel, WHEEL.x, WHEEL.y, WHEEL.z, 0, 0, phi);
     [1, -1].forEach((e, i) => { const y = BEL.mid - e * s * BEL.amp, sn = (y - BEL.y) / BEL.L, th = Math.asin(sn), z = BEL.z[i]; tan[i] = Math.tan(th); cos[i] = Math.cos(th); put(boards[i], BEL.x, BEL.y, z, 0, 0, th); put(skins[i], BEL.x, BEL.y - 0.02, z, 0, 0, 0, cos[i], sn, 1);
       const zb = ROCK.z - Math.cos(Math.asin(e * -s * BEL.amp / ROCK.arm)) * ROCK.arm * -e; span(rods[i], BEL.x + (BEL.L - 0.25) * cos[i], y + 0.3, z, ROCK.x, ROCK.y - e * s * BEL.amp, zb); });
     for (const q of segs) q.it.y1 = BEL.y + q.u * tan[q.i];
