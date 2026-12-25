@@ -139,8 +139,8 @@ export class Light {
     { const p = [], e = [], n = [], f = []; for (const s of T.shafts) for (let i = 0; i < 4; i++) { const a = s.q[i], b = s.q[(i + 1) % 4]; for (const [v, k] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]) { p.push(...v); e.push(k); n.push(...s.n); f.push(s.y); } }
       const geo = buf(p); geo.setAttribute('aEnd', new THREE.Float32BufferAttribute(e, 1)); geo.setAttribute('aN', new THREE.Float32BufferAttribute(n, 3)); geo.setAttribute('aY', new THREE.Float32BufferAttribute(f, 1));
       this.sh = add(new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uDir: { value: new THREE.Vector3(0, 1, 0) }, uCol: { value: new THREE.Vector3() } },
-        vertexShader: 'attribute float aEnd; attribute vec3 aN; attribute float aY; uniform vec3 uDir; varying float vK; void main(){ float f = -dot(aN, uDir); float t = min(16.0, (position.y - aY) / max(uDir.y, 0.06)); vK = smoothstep(0.02, 0.35, f) * (1.0 - 0.8 * aEnd); gl_Position = projectionMatrix * viewMatrix * vec4(position - uDir * t * aEnd, 1.0); }',
-        fragmentShader: 'uniform vec3 uCol; varying float vK; void main(){ gl_FragColor = vec4(uCol * vK, 1.0); }' })), 'shafts'); this.sh.frustumCulled = false; }
+        vertexShader: 'attribute float aEnd; attribute vec3 aN; attribute float aY; uniform vec3 uDir; varying float vK; varying vec3 vP; void main(){ float f = -dot(aN, uDir); float t = min(16.0, (position.y - aY) / max(uDir.y, 0.06)); vK = smoothstep(0.02, 0.35, f) * (1.0 - 0.8 * aEnd); vP = position - uDir * t * aEnd; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }',
+        fragmentShader: 'uniform vec3 uCol; varying float vK; varying vec3 vP; void main(){ gl_FragColor = vec4(uCol * vK * smoothstep(1.5, 8.0, distance(vP, cameraPosition)), 1.0); }' })), 'shafts'); this.sh.frustumCulled = false; }
     for (const [i, l] of levels.entries()) for (const q of l.lamps) { Object.assign(q, { zone: '', glow: true, dark: 1, level: i }); q.color = [1, 0.58, 0.26]; GLOWS.push(q); }
   }
   /* `day`: the rooms' DAY; `level`: the storey you are on */
