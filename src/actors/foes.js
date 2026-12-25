@@ -14,6 +14,7 @@ import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';  
 import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
+import { fightRows } from './people.js';   /* the new figure's test fight (Session 3536), on a line of its own */
 import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
@@ -852,6 +853,8 @@ function table() {
   /* the quilled stalker, on its jump-in alone (Session 3406) */
   if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });
   /* the cave troll, on its jump-in alone (Session 3400) */
+  /* two outlaws to fight in the new figure, on its jump-in alone (Session 3536; actors/people.js) */
+  T.push(...fightRows());
   if (flag('troll')) T.push({ id: 'troll:0', kind: 'troll', x: SITES.troll.x, z: SITES.troll.z, yaw: SITES.troll.yaw });
   /* the outlaws who keep the burnt farmstead in the south-west (1.14; Session 3382; world/farmstead.js) */
   T.push(...farmFoes());
