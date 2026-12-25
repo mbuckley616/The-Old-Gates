@@ -70,7 +70,7 @@ const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, 
 
 /* PARKED ON (actors/clearing.js): within 2.2 m of him with a blow by hand landed in the last 1.6 s, for 1.5 s (it was 2).
    PRESSED (Session 3576, there): two blows by hand and he waits no longer for his next run of blows */
-export const PARKED = { within: 2.2, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 16, chance: 0.12, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1.5, missed: 2.4, trade: 1.5 };
+export const PARKED = { within: 2.2, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 16, chance: 0.12, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1.5, missed: 2.4, steady: 5, trade: 1.5 };
 /* `call`: the share of his health at which he calls, once. `men`: how many answer. `rate`: his pace after it.
    `wait`: seconds between his runs of blows, before and after. `drink`: a flask drunk this near is rushed */
 export const CHIEF = { call: 0.6, men: 2, apart: 6, quit: 30, rate: 1, backed: 7, lets: 2, wait: [[1.0, 1.7], [1.0, 1.7]], drink: 9, sees: 0.16, woken: 30 };

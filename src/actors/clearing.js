@@ -42,30 +42,39 @@ import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, knockT: -9, openT: -9, act: null, fed: false, P: null });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
 G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
 /* it is open: what is landed on it now is earned */
-const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || f.mode === 'hurt';
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger';
+/* a heavy blow stops what it is doing once; for `steady` seconds after that it has its feet set, and another shakes it
+   no more than a light one does, unless it is open. Heavy blows clicked one after another held it still to its death */
+function steady(f) {
+  const hurt = f.onHurt.bind(f);
+  f.onHurt = (from, def, kx, kz) => {
+    const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && G.t - p.shook < p.P.steady;
+    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (f.mode === 'hurt' && def.big && !set && !open(f)) p.shook = G.t;
+  };
+}
 /* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
 function knock(f, att, def) {
   const p = f.parked, P = p.P; if (!P || !P.knocks) return;
-  const free = open(f);
-  if (def.light && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((free ? P.earned : P.keeps) - 1));
+  const free = open(f), set = def.big && !def.crit && G.t - p.shook < P.steady;
+  if ((def.light || set) && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((free ? P.earned : P.keeps) - 1));
   if (free) return;
-  p.knocks = G.t - p.knockT < P.knock ? p.knocks + 1 : 1; p.knockT = G.t;
+  p.knocks = (G.t < p.till ? p.knocks : 0) + (def.big ? 1.5 : 1); p.till = G.t + (def.big ? Math.max(P.knock, 1.5) : P.knock);   /* a heavy blow is slower to come, and counts for more */
 }
 /* its blows by hand have come often enough that it waits no longer */
-export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < P.knock; };
+export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t < p.till; };
 /* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
    blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
-export const traded = (f, P) => { const p = park(f); return p.knocks >= 2 && G.t - p.knockT < P.knock ? P.trade : 1; };
+export const traded = (f, P) => { const p = park(f); return p.knocks >= 2 && G.t < p.till ? P.trade : 1; };
 /* it has begun its answer: the count starts again */
 export function answered(f) { park(f).knocks = 0; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), a = f.act; p.P = P;
+  const p = park(f), a = f.act; if (P.knocks && !p.P) steady(f); p.P = P;
   /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
   if (P.knocks) {
     if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
