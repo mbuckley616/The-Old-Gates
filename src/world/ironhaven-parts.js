@@ -1,6 +1,6 @@
 /* The pieces of Ironhaven's city, listed once (25 Dec 2026). Each is a module of its own that hands over one row
-   (`world/ironhaven.js`, `PARTS`); this file is the only one that names them all, and no piece edits it: the ten rows
-   were laid here before any was built, because a list that every session appends to is where sessions collide.
+   (`world/ironhaven.js`, `PARTS`); this file is the only one that names them all, and no piece edits it: the rows
+   are laid here before any is built, because a list that every session appends to is where sessions collide.
    Loaded by `world/regions.js` (so the rows are registered before the region is first built) and by `game/jumps.js`
    (for the pieces' jump-ins) */
 import { part } from './ironhaven.js';
@@ -14,8 +14,17 @@ import { HAMMERS } from './ironhaven-hammers.js';
 import { GARRISON } from './ironhaven-garrison.js';
 import { OUTSIDE } from './ironhaven-outside.js';
 import { SKYLINE } from './ironhaven-skyline.js';
+/* round seven's seven (Session 3580): who is there, what is lit, what moves and is heard, what is behind the doors */
+import { GUARDS } from './ironhaven-guards.js';
+import { FARMS } from './ironhaven-farms.js';
+import { FOLK } from './ironhaven-folk.js';
+import { LAMPS } from './ironhaven-lamps.js';
+import { ALIVE } from './ironhaven-alive.js';
+import { ROOMS } from './ironhaven-rooms.js';
+import { HEATH } from './ironhaven-heath.js';
 
-export const IRON_PARTS = [KIT, WALL, CAUSEWAY, KEEP, KINGSWAY, LOWTOWN, HAMMERS, GARRISON, OUTSIDE, SKYLINE];
+export const IRON_PARTS = [KIT, WALL, CAUSEWAY, KEEP, KINGSWAY, LOWTOWN, HAMMERS, GARRISON, OUTSIDE, SKYLINE,
+  GUARDS, FARMS, FOLK, LAMPS, ALIVE, ROOMS, HEATH];
 IRON_PARTS.forEach(part);
 /* every piece's jump-ins as one table; a piece names its own ids, each beginning `ironhaven-` */
 export const ironJumps = (kit) => Object.assign({}, ...IRON_PARTS.map((p) => (p.jumps ? p.jumps(kit) : {})));
