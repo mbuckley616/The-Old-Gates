@@ -257,7 +257,7 @@ export function buildLookout(g, zone) {
   bridge([5.2, -16], [-2.8, -13.6], 14.7, 16.65, 0.4);
   // ---- tree D: the porch, and the hide: an open stage east of the trunk, and west of it a roof on four posts over
   // breast-high screens, the wood watched through the gap between
-  const top = O.top, chest = [-10.25, -13.0];
+  const top = O.top, chest = [-10.45, -14.75];   /* in the hide’s north half with its back to the west screen, clear of the trunk (Session 3583; it stood behind the trunk, facing the screen) */
   {
     const hp = 16.65;
     deck(-5, -2.8, -14.6, -11.8, hp); brace(D, [-3.2, -14.2], hp, 3.4); brace(D, [-3.2, -12.2], hp, 3.4);
@@ -279,7 +279,7 @@ export function buildLookout(g, zone) {
     zone.floor(...W(-9.75, -13), 1.75, 3.5, 0, (lx) => Y(top + 2.3 + 0.95 * (1 - Math.abs(lx) / 1.75)), true);
     /* inside: a bench under the west screen's gap, and a bedroll */
     M.ink(PLANK[0], SURF.wood, 0.1).box(-10.55, top + 0.42, -11.2, 0.2, 0.03, 0.7).box(-10.55, top + 0.2, -11.7, 0.16, 0.2, 0.04).box(-10.55, top + 0.2, -10.7, 0.16, 0.2, 0.04);
-    M.ink(0x5d4a33, SURF.cloth, 0.08).box(-9.6, top + 0.06, -15.2, 0.85, 0.06, 0.4, 0.1);
+    M.ink(0x5d4a33, SURF.cloth, 0.08).box(-9.4, top + 0.06, -10.65, 0.85, 0.06, 0.4, 0.1);
   }
 
   // ---- at the foot: a cold fire in its ring, and a lean-to with its back to the west
@@ -313,10 +313,10 @@ export function buildLookout(g, zone) {
     const m = new THREE.Mesh(crownGeo(c.puffs, rng('dw-lookout:' + c.key), [[0.085, 0.165, 0.04], [0.07, 0.145, 0.036], [0.105, 0.185, 0.042], [0.06, 0.125, 0.04]]), mat);
     m.name = 'deepwood:lookout:crown'; m.position.set(c.x, c.y + c.mid, c.z); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.frustumCulled = false; g.add(m);
   }
-  const [cx, cz] = W(...chest), [bx, bz] = W(20.45, 0.8);
+  const [cx, cz] = W(...chest), [bx, bz] = W(20.75, 0.8);
   return { fires, chests: [
     /* in the hide, under its roof: up a hard climb (`reach`, game/loot.js, fills it by the close wood's tier) */
-    { id: 'dw-lookout', x: cx, z: cz, yaw: Math.PI / 2, reach: 2 },
+    { id: 'dw-lookout', x: cx, z: cz, yaw: -Math.PI / 2, reach: 2 },
     /* on the dead trunk's stage, across the gap */
-    { id: 'dw-lookout-box', x: bx, z: bz, yaw: -Math.PI / 2, small: true, reach: 2 }] };
+    { id: 'dw-lookout-box', x: bx, z: bz, yaw: Math.PI / 2, small: true, reach: 2 }] };
 }
