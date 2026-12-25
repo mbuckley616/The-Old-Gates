@@ -142,7 +142,7 @@ export function farMaterial() {
       fEm = vec3(0.0);
       if (vWin.w > 0.5) {
         vec2 c = floor(vWin.xy), f = fract(vWin.xy), fw = fwidth(vWin.xy);
-        float idx = c.x + 4.0 * c.y, ok = step(-0.5, c.x) * step(c.x, 3.5) * step(-0.5, c.y) * step(c.y, 3.5);
+        float idx = c.x + 4.0 * c.y, ok = step(-0.5, c.x) * step(c.x, 3.5) * step(-0.5, c.y) * step(c.y, 4.5);
         float ex = mod(floor((vWin.w + 0.5) / exp2(idx)), 2.0) * ok, lit = mod(floor((vWin.z + 0.5) / exp2(idx)), 2.0);
         float win = smoothstep(0.27 - fw.x, 0.27 + fw.x, f.x) * (1.0 - smoothstep(0.73 - fw.x, 0.73 + fw.x, f.x)) * smoothstep(0.3 - fw.y, 0.3 + fw.y, f.y) * (1.0 - smoothstep(0.78 - fw.y, 0.78 + fw.y, f.y));
         float m = ex * mix(0.22, win, 1.0 - smoothstep(0.3, 0.8, max(fw.x, fw.y)));
@@ -157,7 +157,7 @@ export function farMaterial() {
 export const nearMaterial = kitMaterial;
 
 /* ---------------- one house, worked out ----------------
-   `spec`: { w, d, storeys (2 to 4), roof ('side' | 'front' | 'hip' | 'mansard'), look ('grey' | 'pale'), shop, jetty,
+   `spec`: { w, d, storeys (1 to 5), roof ('side' | 'front' | 'hip' | 'mansard'), look ('grey' | 'pale'), shop, jetty,
    chimney (0, 1 or 2), party: { left, right } (a wall shared with the neighbour on that side: nothing is made on it),
    seed }. Anything left out is rolled from the seed.
    `place`: { x, z, yaw, floor (the ground floor's height in the world), low (the lowest ground under it), door (the
@@ -165,7 +165,7 @@ export const nearMaterial = kitMaterial;
    the world), z0, z1 (in this house's own z) }; `true` is a neighbour at least as tall and as deep */
 export function plan(spec, place) {
   const look = spec.look === 'pale' ? 'pale' : 'grey', L = LOOKS[look], r = stream(spec.seed >>> 0), pale = look === 'pale';
-  const w = spec.w, d = spec.d, n = clamp(spec.storeys || 3, 1, 4);
+  const w = spec.w, d = spec.d, n = clamp(spec.storeys || 3, 1, 5);
   const h = { spec, look, L, pale, seed: spec.seed >>> 0, x: place.x, z: place.z, yaw: place.yaw, cs: Math.cos(place.yaw), sn: Math.sin(place.yaw), F: place.floor, lo: Math.min(place.low ?? place.floor, place.floor) - place.floor - 0.7, gd: 0, w, d, n };
   // storeys
   const st = [lerp(L.storey0[0], L.storey0[1], r()) + (spec.shop ? 0.15 : 0)], up = lerp(L.storey[0], L.storey[1], r());
@@ -213,6 +213,7 @@ export function plan(spec, place) {
     const side = i ? -s0 : s0, cx = side * (w / 2 - (roof === 'hip' ? h.hs * 0.55 : 0.52)), cz = roof === 'front' ? h.zc + (i ? 0.3 : -0.25) * d : roof === 'hip' ? h.zc : h.zc - (roof === 'mansard' ? 0 : 0.7);
     h.stacks.push({ x: cx, z: cz, hx: 0.36, hz: 0.5, y0: roofY(h, cx, cz) - 0.5, y1: h.E + h.rise + (pale ? 0.9 : 1.25) + r() * 0.5 });
   }
+  h.long = h.balcony >= 0 && r() < 0.35; h.banner = pale && n > 2 && r() < 0.2 ? (r() < 0.5 ? -1 : 1) : 0;
   h.top = h.E + h.rise;
   return h;
 }
@@ -311,7 +312,7 @@ export function near(B, h) {
         else if (h.shut) { const sw = ww / 2 - 0.03; B.ink(h.cPaint, SURF.wood, 0.08); B.box(x0 - sw - 0.02, x0 - 0.02, sill, head, z, z + 0.045, F_ | L_ | T_, 0.9); B.box(x1 + 0.02, x1 + sw + 0.02, sill, head, z, z + 0.045, F_ | R_ | T_, 0.9);
           B.ink(IRON, 0, 0.02); for (const hy of [sill + 0.22, head - 0.22]) { B.F(x0 - sw - 0.02, x0 - 0.02, hy - 0.03, hy + 0.03, z + 0.05); B.F(x1 + 0.02, x1 + sw + 0.02, hy - 0.03, hy + 0.03, z + 0.05); } }
       }
-      if (i === h.balcony && k === 1) balcony(B, h, cx, y0, z);
+      if (i === h.balcony && k === 1) balcony(B, h, h.long ? 0 : cx, y0, z, h.long ? a - 0.35 : Math.min(h.bw * 0.48, 1.15));
       head = head0;
     }
     if (!(k === 0 && h.shop)) pier(a);
@@ -335,6 +336,7 @@ export function near(B, h) {
   if (pale) { trim(); for (const s of [-1, 1]) { const x0 = s < 0 ? -a : a - 0.42, free = s < 0 ? !h.pl : !h.pr; B.box(x0, x0 + 0.42, sy[1] + 0.15, E - 0.42, zu, zu + 0.05, F_ | (s < 0 ? R_ | (free ? L_ : 0) : L_ | (free ? R_ : 0)), 0.94); } }
   if (h.pipe) { const px = h.pipe * (a - (pale ? 0.62 : 0.3)); B.ink(LEAD, 0, 0.04).box(px - 0.06, px + 0.06, 0.3, E - 0.25, zu, zu + 0.11, F_ | L_ | R_, 0.9); if (j) B.box(px - 0.06, px + 0.06, 0.3, sy[1] - 0.24, zf, zf + 0.11, F_ | L_ | R_, 0.9); }
   if (h.lamp) lampIron(B, h, clamp(-a + (h.di + 0.5) * bw + h.lamp * (h.dw / 2 + 0.45), -a + 0.3, a - 0.3), Math.min(sy[1] - 0.35, 2.9), zf);
+  if (h.banner) banner(B, h, h.banner * (a - bw), sy[Math.min(n, 3)] - 0.15, zu);
   if (h.sign) hangingSign(B, h, h.signSide * (a - 0.5), sy[1] + (j ? 0.75 : 0.5), zu);
 
   // ---- the back: one plain wall with flat windows; the sides: only what the neighbour does not cover
@@ -422,11 +424,22 @@ function hangingSign(B, h, x, y, z) {
   B.ink(h.cAwn, SURF.wood, 0.05).box(x - 0.03, x + 0.03, y - 0.78, y - 0.1, z + 0.28, z + out - 0.05, ALL, 0.9);
   B.ink(h.L.trim, 0, 0.03); B.R(z + 0.42, z + out - 0.19, y - 0.6, y - 0.28, x + 0.035, 0.9, 1); B.L(z + 0.42, z + out - 0.19, y - 0.6, y - 0.28, x - 0.035, 0.9, 1);
 }
+/* the Crown's colours hung end-on from an iron pole: crimson, a gold band at its foot. The cloth's foot sways */
+const CRIMSON = 0x7a1a1c, GOLD = 0xb8923a;
+function banner(B, h, x, y, z) {
+  const t = 0.03, out = 1.3, z0 = z + 0.35, z1 = z + 1.2, y1 = y - 0.08, y0 = y - 2.3, yg = y0 + 0.32;
+  B.ink(IRON, 0, 0.02).box(x - t, x + t, y - t, y + t, z, z + out, L_ | R_ | T_ | U_ | F_, 1); strut(B, x, t, z, y - 0.5, z + out * 0.6, y - 0.03);
+  B.box(x - 0.05, x + 0.05, y - 0.05, y + 0.05, z + out, z + out + 0.1, ALL, 1);
+  const cloth = (ya, yb, sa, sb) => { for (const s of [1, -1]) { const X = x + s * 0.012; B.sway = sb; if (s > 0) quadS(B, X, ya, z0, X, ya, z1, X, yb, z1, X, yb, z0, sa); else quadS(B, X, ya, z1, X, ya, z0, X, yb, z0, X, yb, z1, sa); } B.sway = 0; };
+  B.ink(CRIMSON, SURF.cloth, 0.04); cloth(y1, yg, 0, 1); B.ink(GOLD, SURF.cloth, 0.04); cloth(yg, y0, 1, 1);
+}
+/* a face whose first two corners sway if `sa` and whose last two sway by the buffer's own `sway` */
+function quadS(B, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, sa) { const n0 = B.n; B.quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, 1, 0.92); if (sa) { B.e[n0 * 2 + 1] = 1; B.e[(n0 + 1) * 2 + 1] = 1; } }
 /* a stone slab on two brackets with an iron rail round it, before a tall window */
-function balcony(B, h, cx, y, z) {
-  const hw = Math.min(h.bw * 0.48, 1.15), out = 0.75;
+function balcony(B, h, cx, y, z, hw) {
+  const out = 0.75;
   B.ink(h.L.trim, SURF.plaster, 0.04).box(cx - hw, cx + hw, y - 0.14, y, z, z + out, F_ | L_ | R_ | T_ | U_, 0.9);
-  for (const s of [-1, 1]) { const bx = cx + s * (hw - 0.25); B.tri(bx + 0.08, y - 0.14, z, bx + 0.08, y - 0.14, z + out * 0.8, bx + 0.08, y - 0.6, z, 0.8, 0.7); B.tri(bx - 0.08, y - 0.14, z + out * 0.8, bx - 0.08, y - 0.14, z, bx - 0.08, y - 0.6, z, 0.8, 0.7); B.quad(bx - 0.08, y - 0.6, z, bx + 0.08, y - 0.6, z, bx + 0.08, y - 0.14, z + out * 0.8, bx - 0.08, y - 0.14, z + out * 0.8, 0.6, 0.75); }
+  const nbk = Math.max(2, Math.round(hw / 1.1) + 1); for (let q = 0; q < nbk; q++) { const bx = cx - hw + 0.25 + (2 * hw - 0.5) * q / (nbk - 1); B.tri(bx + 0.08, y - 0.14, z, bx + 0.08, y - 0.14, z + out * 0.8, bx + 0.08, y - 0.6, z, 0.8, 0.7); B.tri(bx - 0.08, y - 0.14, z + out * 0.8, bx - 0.08, y - 0.14, z, bx - 0.08, y - 0.6, z, 0.8, 0.7); B.quad(bx - 0.08, y - 0.6, z, bx + 0.08, y - 0.6, z, bx + 0.08, y - 0.14, z + out * 0.8, bx - 0.08, y - 0.14, z + out * 0.8, 0.6, 0.75); }
   B.ink(IRON, 0, 0.02); const zr = z + out - 0.04, top = y + 0.95;
   B.box(cx - hw, cx + hw, top - 0.04, top, zr - 0.02, zr + 0.02, F_ | K_ | T_ | U_, 1); B.F(cx - hw, cx + hw, y + 0.08, y + 0.12, zr);
   const nbar = Math.max(4, Math.round(hw * 2 / 0.28)); for (let i = 0; i <= nbar; i++) { const bx = cx - hw + 0.02 + (2 * hw - 0.04) * i / nbar; B.F(bx - 0.014, bx + 0.014, y, top - 0.04, zr); }
@@ -479,7 +492,7 @@ export function solids(h) {
   /* the roof to stand on: to the eaves, and past an open end's wall by the verge, never over a neighbour */
   { const el = h.pl ? 0 : 0.2, er = h.pr ? 0 : 0.2; tops.push({ lx: (er - el) / 2, lz: zc, hx: a + (el + er) / 2, hz: dz + (roof === 'front' ? 0.12 : 0.25), y: (x, z) => F + roofY(h, x, z) }); }
   if (h.awning) tops.push({ lx: (h.sx0 + h.sx1) / 2, lz: h.zf + 0.08 + (h.awn.out - 0.08) / 2, hx: (h.sx1 - h.sx0) / 2, hz: (h.awn.out - 0.08) / 2, y: (x, z) => F + h.awn.y0 - (h.awn.y0 - h.awn.y1) * clamp((z - h.zf - 0.08) / (h.awn.out - 0.08), 0, 1) });
-  if (h.balcony >= 0) { const hw = Math.min(h.bw * 0.48, 1.15); tops.push({ lx: -a + (h.balcony + 0.5) * h.bw, lz: h.zu + 0.375, hx: hw, hz: 0.375, y: () => F + h.sy[1] }); }
+  if (h.balcony >= 0) { const hw = h.long ? a - 0.35 : Math.min(h.bw * 0.48, 1.15); tops.push({ lx: h.long ? 0 : -a + (h.balcony + 0.5) * h.bw, lz: h.zu + 0.375, hx: hw, hz: 0.375, y: () => F + h.sy[1] }); }
   for (const s of h.stacks) { boxes.push([s.x, s.z, s.hx, s.hz, F + s.y0, F + s.y1 + 0.1]); tops.push({ lx: s.x, lz: s.z, hx: s.hx + 0.07, hz: s.hz + 0.07, y: () => F + s.y1 + 0.14 }); }
   for (const x of h.dorm) { const D = dormerAt(h, x), zm = (D.z1 + 0.16 + D.ze) / 2, hz = (D.z1 + 0.16 - D.ze) / 2; boxes.push([x, zm, DORMER.hw, hz, F + D.yb - 0.4, F + D.yt - 0.12]); tops.push({ lx: x, lz: zm, hx: DORMER.hw + 0.14, hz, y: (lx, lz) => Math.max(F + roofY(h, lx, lz), F + D.yt - 0.1 + (D.yr - D.yt + 0.12) * (1 - Math.abs(lx - x) / (DORMER.hw + 0.14))) }); }
   if (h.crow) { const zF = zc + dz; boxes.push([0, zF - 0.17, a, 0.19, F + E - 0.2, F + E + h.rise * 0.2 + 0.4]); tops.push({ lx: 0, lz: zF - 0.17, hx: a, hz: 0.19, y: (x) => { const i = Math.min(4, Math.floor((1 - Math.abs(x) / a) * 5)); return F + (Math.abs(x) < 0.34 ? E + h.rise + 0.95 : E + h.rise * ((i + 1) / 5) + 0.42); } }); }
