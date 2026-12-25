@@ -51,7 +51,7 @@ import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { rng, angDelta } from '../core/util.js';
-import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 
 const slow = (keys, wind, extra) => keys.map((q) => { const c = q.slice(); c[0] = q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra; return c; });
 const NEVER = [9, 9], TWO = { two: true, grip: MOVES.mow.grip };
@@ -309,7 +309,7 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
 function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
-  f.edge = EDGE; f.dmgMod = (tgt, def, a) => traded(f, PARKED, tgt, a);
+  f.edge = EDGE;
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const worn = dress(f, cape);
   f.anim.clear = clearArms; f.anim.owner = f;

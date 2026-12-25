@@ -8,7 +8,7 @@
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
-import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
@@ -509,7 +509,7 @@ const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.s
 const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
-    f.turn = BEAR.turn; if (!f.dmgMod) f.dmgMod = (tgt, def, a) => traded(f, PARKED, tgt, a); if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
+    f.turn = BEAR.turn; if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
     /* its wind (Session 3442): `FAST.secs` of running flat out and it is blown for `FAST.rest`, and runs slower than a
        sprint until it has its breath; standing, striking or walking gives the wind back */
     const sp = Math.hypot(f.vel.x, f.vel.z);

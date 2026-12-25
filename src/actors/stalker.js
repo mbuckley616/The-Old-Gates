@@ -47,7 +47,7 @@ import { parking, parkedOn, clearingDue, cleared, clearBlow } from './clearing.j
    second time it coils and sweeps them off their feet (`COIL`, below), not again within `again` seconds. And so that
    it is learned before it is needed, it comes unasked on a seeded roll of `chance` when it answers one who has come
    in close, no sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12 };
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 0.4, earned: 1, missed: 0, steady: 5, trade: 1.4 };
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
    137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
@@ -396,6 +396,8 @@ function begin(f, mv, tg, d) {
   f.sk.acting = a;
   return a;
 }
+/* blown, it is open (PRESSED, actors/clearing.js; Session 3596) */
+function blown() { return !!this.sk && this.sk.mode === 'winded' && !this.act; }
 /* the coil's one moment: the sweep, at everyone about it (actors/clearing.js) */
 function coiling(f, a) {
   const d = a.def; if (a.did || a.t < d.hit[0]) return; a.did = true;
@@ -404,7 +406,7 @@ function coiling(f, a) {
 }
 /* each frame of a blow, before it is advanced (actors/foes.js asks): a leap leaves the ground and comes down again */
 export function stalkerActing(f, a, dt, tg) {
-  const sk = f.sk || (f.sk = fresh(f)), d = a.def; sk.acting = a;
+  const sk = f.sk || (f.sk = fresh(f)), d = a.def; sk.acting = a; f.wide = blown;
   parking(f, tg, tg ? f.dist(tg) : 99, dt, PARKED);
   if (d === COIL) { coiling(f, a); hide(f, true); return; }
   if (d.noHit && tg && a.t < d.lunge[0] - 0.1) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt);
@@ -417,7 +419,7 @@ export function stalkerMind(f, dt, tg, d) {
   const Z = Zones[f.zone]; if (Z.via && Z.via(f.pos, tg.pos)) return false;
   let sk = f.sk; if (!sk || (sk.rage && f.rate === 1) || (!sk.rage && f.hp >= f.hpMax && sk.hp < f.hpMax)) sk = f.sk = fresh(f); /* put back at its post, it begins again */
   const k = f.k, ux = (tg.pos.x - f.pos.x) / (d || 1), uz = (tg.pos.z - f.pos.z) / (d || 1), R = () => rng('stalk:' + f.id + ':' + S.w.day + ':' + sk.n++);
-  const by = sk.by, struck = by === 'hand'; sk.by = null; sk.hp = f.hp; sk.t += dt; parking(f, tg, d, dt, PARKED);
+  const by = sk.by, struck = by === 'hand'; sk.by = null; sk.hp = f.hp; sk.t += dt; f.wide = blown; parking(f, tg, d, dt, PARKED);
   /* the blow that has just ended, or was broken off */
   const a = sk.acting; sk.acting = null;
   if (a) {

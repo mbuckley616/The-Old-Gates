@@ -49,8 +49,9 @@ const _p = new THREE.Vector3();
 const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
 G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
-/* it is open: what is landed on it now is earned */
-const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger';
+/* it is open: what is landed on it now is earned. `wide`, where an enemy has it, says when its own fight leaves it so
+   (the stalker blown, the mimic's mouth hanging) */
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
 /* How long a blow takes in the hand: from its landing to the landing of the one after it, thrown with no pause between.
    A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
    a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */
@@ -68,7 +69,7 @@ function steady(f) {
 }
 /* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
 function knock(f, att, def) {
-  const p = f.parked, P = p.P; if (!P || !P.knocks) return;
+  const p = f.parked, P = p.P; if (!P || !P.trade) return;
   const free = open(f), quick = !def.hold && !def.crit, set = def.hold && !def.crit && G.t - p.shook < P.steady;
   if ((quick || set) && f.mode !== 'stagger') {
     /* what it did (game/combat.js has just added it), and what it should have: earned, a light blow does more and a
@@ -88,8 +89,8 @@ export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knock
    was begun `SEEN` seconds or more after its own was there to be seen: with a slow weapon that swing is all there is
    time for, and it had landed nothing yet to be counted by. One begun before the enemy moved is nobody's fault */
 const SEEN = 0.2, WEIGHT = 0.15;
-export function traded(f, P, tgt, a) {
-  const p = park(f), w = tgt && tgt.act, d = w && w.def; if (open(f)) return 1;
+function traded(f, tgt, a) {
+  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def; if (open(f)) return 1;
   const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN);
   return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
 }
@@ -98,9 +99,9 @@ export function answered(f) { park(f).knocks = 0; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), a = f.act; if (P.knocks && !p.P) steady(f); p.P = P;
+  const p = park(f), a = f.act; if (P.trade && !p.P) { steady(f); if (!f.dmgMod) f.dmgMod = (tgt, def, b) => traded(f, tgt, b); } p.P = P;
   /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
-  if (P.knocks) {
+  if (P.trade) {
     if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
     if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
   }
