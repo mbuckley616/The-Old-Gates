@@ -2,6 +2,7 @@
 // What every world material shares: the uniforms, the fog, the patch that adds them to three's materials.
 import * as Land from '../world/land.js';
 import { GLOOM_U, GLOOM_HEAD, gloomLights } from './gloom.js';   /* under rock the day does not reach (Session 3443) */
+import { LAMP_U, LAMP_HEAD, LAMP_ADD } from './lamplight.js';   /* a city's lamps, by night (Session 3567) */
 
 export const U = {
   uTime: { value: 0 },
@@ -99,6 +100,7 @@ export function patch(mat, o = {}) {
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
     for (const k in GLOOM_U) sh.uniforms[k] = GLOOM_U[k];
+    for (const k in LAMP_U) sh.uniforms[k] = LAMP_U[k];
     if (o.uniforms) Object.assign(sh.uniforms, o.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + (o.vpars || ''))
@@ -106,8 +108,8 @@ export function patch(mat, o = {}) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vmain || ''))
       .replace('#include <project_vertex>', WPOS + '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + FOG + (o.fpars || ''))
-      .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin))
+      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (o.fpars || ''))
+      .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fcolor || ''))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
       .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
