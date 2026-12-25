@@ -23,6 +23,19 @@
 // they are down (each of the three asks `tg.down`), and is free to the moment they are up: the boss's rule of waiting
 // a beat and a half more (`floored`, actors/player.js) is not taken here. Measured with it, a bear that had thrown
 // the swinger stood idle for three seconds of every eight, and the swinger did better against it than on main.
+//
+// PRESSED (Session 3576; Michael of another fight, 25 Dec 2026: "I still can just swing at it and beat it without really
+// trying other than spam clicking"). The clearing blow alone did not turn one who only clicks: it came once or twice in
+// a fight, and the fight was won in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED`
+// has `knocks` (the bear and the Outlaw Chief) therefore also has these:
+//   - it counts the blows by hand it takes, each within `knock` seconds of the last. At `knocks` of them it has done
+//     waiting and begins its next blow (`pressed`); every blow is still told in full;
+//   - a light blow shakes its footing by only `keeps` of what it did;
+//   - a heavy blow stops what it is doing once, and not again for `steady` seconds;
+//   - a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
+// None of these, nor the count of being stood on, holds while it is OPEN: for `missed` seconds after a blow of its own
+// that got nobody (rolled, stepped out of, guarded), after a parry, and while it is staggered. Then a light blow shakes
+// it by `earned` instead. So the way in is to make it miss: that earns what clicking used to.
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
@@ -32,13 +45,45 @@ import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9 });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
-G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) tgt.parked.struck = G.t; });
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
+/* it is open: what is landed on it now is earned */
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger';
+/* a heavy blow stops what it is doing once; for `steady` seconds after that it has its feet set, and another shakes it
+   no more than a light one does, unless it is open. Heavy blows clicked one after another held it still to its death */
+function steady(f) {
+  const hurt = f.onHurt.bind(f);
+  f.onHurt = (from, def, kx, kz) => {
+    const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && G.t - p.shook < p.P.steady;
+    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (f.mode === 'hurt' && def.big && !set && !open(f)) p.shook = G.t;
+  };
+}
+/* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
+function knock(f, att, def) {
+  const p = f.parked, P = p.P; if (!P || !P.knocks) return;
+  const free = open(f), set = def.big && !def.crit && G.t - p.shook < P.steady;
+  if ((def.light || set) && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((!free ? P.keeps : def.light ? P.earned : 1) - 1));
+  if (free) return;
+  p.knocks = (G.t < p.till ? p.knocks : 0) + (def.big ? 1.5 : 1); p.till = G.t + (def.big ? Math.max(P.knock, 1.5) : P.knock);   /* a heavy blow is slower to come, and counts for more */
+}
+/* its blows by hand have come often enough that it waits no longer */
+export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t < p.till; };
+/* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
+   blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
+export const traded = (f, P) => { const p = park(f); return p.knocks >= 2 && G.t < p.till ? P.trade : 1; };
+/* it has begun its answer: the count starts again */
+export function answered(f) { park(f).knocks = 0; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung;
+  const p = park(f), a = f.act; if (P.knocks && !p.P) steady(f); p.P = P;
+  /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
+  if (P.knocks) {
+    if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
+    if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
+  }
+  const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung && !(P.knocks && open(f));
   p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);
   return p;
 }
