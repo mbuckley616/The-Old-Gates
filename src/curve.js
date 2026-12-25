@@ -53,6 +53,8 @@ const FULL = 1.0;
 // of the dead still, though a player meets the first Wraith before the fifth of them
 const NAVE = (a, b) => Array.from({ length: b - a }, (_, i) => ['fight', 'hall:' + (a + i)]);
 const ROAD_WOLVES = [['fight', 'road:0'], ['fight', 'road:1']];
+/* who a stage is taken from or handed in to */
+const GIVER = { 'first_blood:10': 'bram', first_blood: 'bram', 'strange_markings:5': 'edna', 'strange_markings:10': 'edna', strange_markings: 'edna', 'grey_wheat:10': 'tom', grey_wheat: 'tom', 'strongbox:10': 'corwin', strongbox: 'corwin', 'moonwort:10': 'mira', moonwort: 'mira', 'merchant_knows:20': 'corwin' };
 export const ROUTE = [
   ['down to the village', [['road', 420], ['stage', 'out_of_dark', 100], ['trade', 2], ['stage', 'first_blood', 10], ['give', 'smith_hammer', 1]]],
   ['Bram’s five', [['road', 330], ...ROAD_WOLVES, ['road', 330], ['zone', 'gate'], ['hold', 'smith_hammer'], ...NAVE(0, 5), ['zone', 'vale'], ['road', 660],
@@ -84,7 +86,7 @@ export function begin(o = {}) {
      world is drawn. Minutes of play stepped in seconds queue thousands of those redraws on software GL, and the page
      then waits on them for longer than the run. A measured run has nobody to read the map */
   if (!opt.watch) G.hud.drawMini = () => {};
-  const c = S.c, p = G.player, t = { hits: 0, slips: 0, guards: 0, parries: 0, taken: 0, deaths: 0, secs: 0, lost: [], gone: [] }; let told = [];
+  const c = S.c, p = G.player, t = { hits: 0, slips: 0, guards: 0, parries: 0, taken: 0, deaths: 0, secs: 0, slept: 0, nights: [], last: '', lost: [], gone: [] }; let told = [];
   G.on('hit', (att, tgt) => { if (att.team === 'player') t.hits++; else if (tgt.team === 'player') t.taken++; });
   G.on('dodged', (tgt) => { if (tgt.team === 'player') t.slips++; });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') t.guards++; });
@@ -173,9 +175,15 @@ export function begin(o = {}) {
     G.hold('heavy', false); G.hold('back', false); G.hold('forward', false); G.hold('left', false); G.hold('block', false); p.target = null;
   };
   const whole = () => { p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; };
+  /* The people keep hours (actors/folk-day.js; Session 3588). The run's own clock is a new game's 8.6 and its minutes of
+     play; whoever is due is found where that hour has them, at work or at the inn, and where they are abed (or, for a trade,
+     every counter is shut) it does what a player would: it passes the night at a rest and finds them at eight */
+  const hours = () => (8.6 + t.secs / 100 + t.slept) % 24;
+  const sleep = (why) => { const h = hours(); t.nights.push(why + ' at ' + h.toFixed(1)); t.slept += (8 - h + 24) % 24; };
+  const meet = (who) => { const f = G.folk.find((o) => o.id === who); if (f && f.day && f.day.place(hours()).abed) sleep(who); t.last = who + ' at ' + hours().toFixed(1); };
   const DO = {
     road: (m) => { for (let i = 0; i < Math.round(m * opt.sprint / 10); i++) G.emit('ran'); for (let i = 0; i < Math.round(m / 100); i++) G.emit('jumped'); t.secs += m * opt.sprint / 7.3 + m * (1 - opt.sprint) / 4.9; },
-    stage: (q, s) => setStage(q, s),
+    stage: (q, s) => { const w = GIVER[q + ':' + s] || (s === 100 && GIVER[q]); if (w) meet(w); setStage(q, s); },
     zone: async (name) => { if (G.zone !== name) { showZone(name); await run(20, 1 / 30); } },
     wear: (id) => {
       if (way.laid && (id === 'iron_sword' || id === 'round_shield')) { if (id === 'iron_sword' && way.better) { give(way.better, 1, true); equip(way.better); } return; }
@@ -185,7 +193,7 @@ export function begin(o = {}) {
     hold: (id) => { if (!way.laid && c.equip.weapon !== id) equip(id); },
     give: (id, n) => give(id, n, true),
     take: (id, n) => take(id, n),
-    trade: (n) => { for (let i = 0; i < n; i++) gain('speech', 0.5); },
+    trade: (n) => { const h = hours(), at = ['bram', 'mira', 'barnaby', 'corwin'].map((id) => G.folk.find((o) => o.id === id)).filter((f) => f && f.day); if (at.length && !at.some((f) => f.day.place(h).post)) sleep('the shops'); for (let i = 0; i < n; i++) gain('speech', 0.5); },
     sigil: (how) => chooseSigil(how),
     /* how the fighter places its points, written down (Session 3457): of each level's two, the first in Vigour and the
        second in what feeds the weapon in its hand (Might, for the sword) and in Endurance by turns, the weapon's first */
@@ -222,7 +230,7 @@ export function begin(o = {}) {
     told = [];
     return { table: rows.join('\n'), line: `${label}: level ${c.level}, ${c.marks} of ${levelCost(c.level)} toward the next · ${best()} · ${t.hits} blows landed, ${t.taken} taken, ${t.deaths} ${t.deaths === 1 ? 'fall' : 'falls'}` };
   };
-  const end = () => (t.gone.length ? 'THE ROUTE NAMES FOES THE VALE NO LONGER HAS: ' + t.gone.join(' ') + ' (mend ROUTE in src/curve.js)\n' : '')
+  const end = () => (t.last ? 'the people, by the clock: ' + (t.nights.length ? 'a night passed for ' + t.nights.join(', ') : 'none was abed when wanted') + '; the last met was ' + t.last + '\n' : '') + (t.gone.length ? 'THE ROUTE NAMES FOES THE VALE NO LONGER HAS: ' + t.gone.join(' ') + ' (mend ROUTE in src/curve.js)\n' : '')
     + (t.lost.length ? 'gave up on: ' + t.lost.join(' ') + ' (the route goes on as if it had fallen)\n' : '') + (G.errs.length ? G.errs.length + ' errors in the page: ' + G.errs.join(' | ').slice(0, 600) : '');
   return { opt, go, head, end, stops: ROUTE.length, who: way.who };
 }
