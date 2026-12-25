@@ -129,10 +129,10 @@ function openChest(c) {
   Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
-function scan() {
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || p.mode !== 'move' || !p.grounded || busy || G.opening) return null;
+function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
+  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
-  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
+  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
@@ -279,7 +279,7 @@ export function travel(w) {
   if (busy) return; busy = true; G.control = false;
   fadeTo(1, 0.7, () => {
     const p = G.player, [x, z] = landing(w, p.pos.x, p.pos.z), yaw = p.yaw;
-    showZone(w.to); place(p, x, z, yaw); spawnFoes();
+    showZone(w.to); place(p, x, z, yaw); if (G.ride) G.ride.crossed(w.to); /* mounted, and still mounted (Session 3578) */ spawnFoes();
     G.hud.lastPlace = ''; Save.write();
     after(1.2, () => G.emit('banner', REGIONS[w.to].name, ''));
     fadeTo(0, 1.2, () => { G.control = true; busy = false; });
@@ -556,14 +556,14 @@ export const Play = {
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
-    if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const w = wayAt(p.pos.x, p.pos.z); if (w) travel(w); }
+    if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
     edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : null;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : (G.ride && G.ride.prompt()) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    const it = Rest.on ? null : (G.ride && G.ride.prompt(scan)) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);

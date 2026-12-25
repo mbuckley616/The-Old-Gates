@@ -127,6 +127,7 @@ export const Save = {
     /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
     const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;
     S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
+    if (G.ride) G.ride.keep();   /* your horse, where it stands (game/ride.js; Session 3578) */
     let at = G.rest && G.rest.stand ? G.rest.stand : p.pos, y = at.y;   /* one who is resting is kept where they would stand (game/rest.js) */
     /* The height is kept with the place (Session 3497), so a load stands you on the floor you stood on and not on
        whatever is highest or lowest there. One in the air, on a climb or on a face is kept where they last stood

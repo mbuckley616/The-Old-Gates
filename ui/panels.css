@@ -467,6 +467,19 @@
 .pn-potuses{flex:none;margin:2px 0 6px;font:italic .94em var(--fell);color:var(--ink-soft);min-height:1.2em}.pn-potholds{flex:none}.pn-potholds.is-done{color:#2f5d1e;background:rgba(70,120,40,.14);border-left:3px solid #4a7a2c;padding:4px 8px}
 .pn-potlist,.pn-potroom,.pn-potacts{flex:none}
 .pn-potacts{display:flex;justify-content:flex-end;gap:10px;margin:2px 0 4px}.pn-potgo.is-sel{outline:2px solid var(--rubric);outline-offset:2px}
+/* the page at a stall of Hearthwick's stable (ui/horsepage.js; Session 3578): three horses side by side */
+.pn[data-panel="horse"] .pn-dim{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(90deg,rgba(7,4,2,0) 30%,rgba(7,4,2,.5))}
+.pn-horse{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:4vw;pointer-events:none}
+.pn-horsepage{position:relative;pointer-events:auto;width:min(600px,54vw);max-height:92vh;overflow:auto;padding:18px 24px 14px;background:radial-gradient(ellipse at 30% 20%,#ead9ae,#d8c08a 70%,#c4a870);border:1px solid #5a4020;box-shadow:0 0 0 3px #2a1a0c,0 14px 40px rgba(0,0,0,.7)}
+.pn-horsegrid{display:grid;grid-template-columns:minmax(6.6em,.9fr) repeat(3,minmax(0,1fr));margin:8px 0;align-items:stretch}
+.pn-horsename{font:1.08em/1.2 var(--display);color:var(--ink);background:none;border:0;border-bottom:2px solid transparent;padding:7px 4px 6px;cursor:pointer}
+.pn-horsename.is-sel{color:var(--rubric);border-bottom-color:var(--rubric);background:rgba(150,60,30,.1)}
+.pn-horserow{align-self:center;font:italic .95em var(--fell);color:var(--ink-soft)}
+.pn-horsecell{padding:7px 10px 6px;cursor:pointer}.pn-horsecell.is-sel{background:rgba(150,60,30,.1)}
+.pn-horsecell u{display:block;height:6px;background:rgba(90,64,32,.22);text-decoration:none}.pn-horsecell i{display:block;height:100%;background:#6b4a26}.pn-horsecell.is-sel i{background:var(--rubric)}
+.pn-horsecell span{display:block;margin-top:3px;font-size:.88em;text-align:center}
+.pn-horsegold{display:flex;justify-content:space-between;margin:8px 0 2px;font:1.04em var(--fell)}.pn-horsegold .is-lack{color:var(--rubric)}
+.pn-horsepage .pn-horsetell{min-height:1.3em;margin:2px 0 8px;text-align:left}.pn-horsepage .pn-foot{margin:8px 0 0}
 /* a found wayshrine or bed on the map, and in its key (Session 3518) */
 .pn-rest b{width:calc(var(--ms)*.03);height:calc(var(--ms)*.034);font-size:0;transform:translate(-50%,-62%);text-shadow:none}
 .pn-rest:hover b{transform:translate(-50%,-62%) scale(1.3)}
@@ -474,4 +487,6 @@
 .pn-rest .st,.pn-key .st{fill:var(--ink);stroke:#f3e4bd;stroke-width:.9;paint-order:stroke}
 .pn-rest .fl,.pn-key .fl{fill:#e39a1c;stroke:#7a1f10;stroke-width:.5}
 .pn-rest-bed .fl,.pn-key .pn-k-bed .fl{fill:#f3e4bd;stroke:var(--ink)}
-.pn-key .pn-k-shrine,.pn-key .pn-k-bed{width:1.05em;height:1.15em;margin:0 auto}
+.pn-rest-horse .st,.pn-key .pn-k-horse .st{fill:var(--rubric)}
+.pn-key .pn-k-horse svg{display:block;width:100%;height:100%;overflow:visible}
+.pn-key .pn-k-shrine,.pn-key .pn-k-bed,.pn-key .pn-k-horse{width:1.05em;height:1.15em;margin:0 auto}
