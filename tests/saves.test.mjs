@@ -314,6 +314,34 @@ try {
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
   t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
+  /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
+     back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
+     through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
+     again after all of them is the land it was. Nothing here names a region or counts them */
+  const joins = await page.evaluate(async (LAND) => {
+    const { REGIONS, loadRegion, wayAt, edgeWind } = await import('/src/world/regions.js'), H = G.Land.HALF, out = { was: (loadRegion('vale'), eval(LAND)), ways: 0, lone: 0, n: 0, worst: 0, shut: 0, taken: 0, calm: 0, loaded: [], bad: [] };
+    for (const id in REGIONS) for (const w of REGIONS[id].ways || []) {
+      const A = REGIONS[id], B = REGIONS[w.to]; out.ways++; if (!B || !(B.ways || []).some((q) => q.to === id && !q.shut === !w.shut)) { out.lone++; continue; }
+      const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
+      for (let a = -w.half; a <= w.half; a += 20) for (let d = 4; d <= 36; d += 8) {
+        const x = side ? sd * (H - d) : w.at + a, z = side ? w.at + a : sd * (H - d);
+        out.worst = Math.max(out.worst, Math.abs(A.raw(x, z) - B.raw(x + A.origin[0] - B.origin[0], z + A.origin[1] - B.origin[1]))); out.n++;
+      }
+    }
+    for (const id in REGIONS) {
+      loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
+      if (!ok || G.region !== id || !(G.flora.trees.length >= 0)) out.bad.push(id); out.loaded.push(id);
+      for (const w of def.ways || []) if (w.shut) {
+        const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, x = side ? sd * (H - 10) : w.at, z = side ? w.at : sd * (H - 10), wind = { x: 0, z: 0 };
+        out.shut++; if (wayAt(x, z)) out.taken++; if (edgeWind(x, z, wind) < 0.9) out.calm++;
+      }
+    }
+    loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND); out.errs = G.errs.length;
+    return out;
+  }, LAND);
+  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was',
+    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.errs === 0, JSON.stringify(joins));
+
 } catch (e) {
   t.fail(e);
 } finally {

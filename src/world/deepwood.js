@@ -506,7 +506,8 @@ const PACKS = [
 ];
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
-  origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 }],
+  origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 },
+    { id: 'grise', to: 'ironhaven', edge: 'n', at: 660, half: 100, shut: true }],   /* north to Ironhaven, beyond La Porte Grise: joined and shut (world/ironhaven.js; Session 3530) */
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   life: () => WOODLIFE,   /* what lives in it: the table render/life.js reads (world/woodlife.js; Session 3493) */
