@@ -10,6 +10,13 @@ export { W, SURF };
 export const roll = (a, b = 0, c = 0) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 7, 19349663) ^ Math.imul(c + 13, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2654435761) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 export class Joiner extends Kit {
+  /* a four-sided face two of whose corners meet is a three-sided one: left as four it has no normal, and is drawn as a white spark */
+  constructor(...a) { super(...a); this.whole(); }
+  shellOf(fn) { return super.shellOf((K) => { this.whole(); fn(K); }); }
+  whole() {
+    const Q = this.Q, same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-4;
+    this.Q = (a, b, c, d, n, ...k) => (same(a, b) || same(b, c) ? (same(c, d) || same(d, a) || same(a, c) ? this : this.T(a, c, d, n)) : same(c, d) || same(d, a) ? this.T(a, b, c, n) : Q(a, b, c, d, n, ...k));
+  }
   /* a part in a frame of its own inside this one */
   sub(x, y, z, yaw, fn) { const k = this.o.slice(), q = this.w(x, z); this.at(q[0], k[1] + y, q[1], k[3] + yaw); fn(this); return this.at(...k); }
   /* solid all round, by its radius */
@@ -64,6 +71,8 @@ export class Joiner extends Kit {
   /* cloth folded over a line from a to b, `h` long, hanging still */
   hung(a, b, h, ink, folds = 5) { const { M } = this, n = folds * 2, L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = (b[2] - a[2]) / L, nz = -(b[0] - a[0]) / L; M.ink(ink, SURF.cloth, 0.04); const P = (i, v) => { const t = i / n, w = (i % 2 ? 0.045 : -0.03) * v; return [a[0] + (b[0] - a[0]) * t + nx * w, a[1] + (b[1] - a[1]) * t - h * v - (i % 3 === 1 ? 0.03 * v : 0), a[2] + (b[2] - a[2]) * t + nz * w]; };
     for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) for (const s of [1, -1]) this.Q(P(i, k / 2), P(i + 1, k / 2), P(i + 1, (k + 1) / 2), P(i, (k + 1) / 2), [nx * s, 0, nz * s], 1, 1, 0.85, 0.85); return this; }
+  /* cloth let fall in a heap on a floor or a bed: a low crumpled mound, `a` by `b` metres either way and `h` high */
+  heap(x, y, z, a, b, h, ink, seed = 1) { const { M } = this, n = 14, m = 3, P = (i, k) => { const t = (i % n) / n * 6.2832, q = k / m, j = 0.8 + 0.4 * roll(seed, i % n, k), f = k === m ? 0 : (1 - q * q) * j; return [x + Math.cos(t) * a * f, y + 0.008 + h * (k ? Math.sqrt(q) : 0) * (k === m ? 1 : 0.55 + 0.75 * roll(seed + 7, i % n, k)), z + Math.sin(t) * b * f]; }; M.ink(ink, SURF.cloth, 0.12); for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const t = (i + 0.5) / n * 6.2832; this.Q(P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1), [Math.cos(t) * 0.5, 0.9, Math.sin(t) * 0.5]); } return this; }
   /* a curtain gathered on a rail along x at y, `h` long, from x0 to x1; the light and dark of its folds are cut into it */
   drape(x0, x1, y, h, z, ink, ink2 = null, gather = 0.09) { const n = Math.max(3, Math.round(Math.abs(x1 - x0) / gather)); for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; this.ink(i % 2 ? ink : ink2 || ink, SURF.cloth, 0.03); if (!ink2 && !(i % 2)) this.M.col.multiplyScalar(0.72); this.b(a, b, y - h, y, z - 0.02 - (i % 2) * 0.03, z + 0.02 + (i % 2) * 0.03, 0.8); } return this; }
 
@@ -82,7 +91,7 @@ export class Joiner extends Kit {
       face(); for (const e of [-1, 1]) { this.sheet([e * ow, y, d], [e * (hw - ow), 0, 0], [0, oh, 0], [0, 0, 1], 0.8); this.sheet([e * hw, y, 0], [0, 0, d], [0, y1 + 0.5 - y, 0], [e, 0, 0], 0.8); }
       this.sheet([-hw, y1, d], [2 * hw, 0, 0], [0, 0.5, 0], [0, 0, 1], 0.8);
       { const n = 6; for (let i = 0; i < n; i++) { const L = (w, k) => -w + 2 * w * k / n; this.Q([L(hw, i), y1 + 0.5, d], [L(hw, i + 1), y1 + 0.5, d], [L(t, i + 1), m, d * 0.8], [L(t, i), m, d * 0.8], [0, 0.3, 1]); } for (const e of [-1, 1]) this.Q([e * hw, y1 + 0.5, 0], [e * hw, y1 + 0.5, d], [e * t, m, d * 0.8], [e * t, m, 0], [e, 0.3, 0]); if (top > m) { this.sheet([-t, m, d * 0.8], [2 * t, 0, 0], [0, top - m, 0], [0, 0, 1], 0.9); for (const e of [-1, 1]) this.sheet([e * t, m, 0], [0, 0, d * 0.8], [0, top - m, 0], [e, 0, 0], 0.9); } }
-      M.ink(W.brick, SURF.stone, 0); for (const e of [-1, 1]) this.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.5); M.ink(0x2a1c16, SURF.stone, 0); this.sheet([-ow, y, d - deep], [2 * ow, 0, 0], [0, oh, 0], [0, 0, 1], 0.5); this.sheet([-ow, y1, d], [2 * ow, 0, 0], [0, 0, -deep], [0, -1, 0]); M.ink(W.brick, SURF.stone, 0); this.sheet([-ow, y + 0.03, d], [2 * ow, 0, 0], [0, 0, -deep], [0, 1, 0], 0.5);
+      M.ink(0x40302a, SURF.stone, 0); for (const e of [-1, 1]) this.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.5); M.ink(0x2a1c16, SURF.stone, 0); this.sheet([-ow, y, d - deep], [2 * ow, 0, 0], [0, oh, 0], [0, 0, 1], 0.5); this.sheet([-ow, y1, d], [2 * ow, 0, 0], [0, 0, -deep], [0, -1, 0]); M.ink(0x4a3a32, SURF.stone, 0); this.sheet([-ow, y + 0.03, d], [2 * ow, 0, 0], [0, 0, -deep], [0, 1, 0], 0.5);
       M.ink(fine ? 0xe2dccb : W.dress, fine ? SURF.plain : SURF.slab, 0.03); const j = Math.min(0.3, (hw - ow) * 0.75); this.b(-hw - 0.05, hw + 0.05, y, y + 0.07, d, d + 0.6); for (const e of [-1, 1]) { this.b(e * ow, e * (ow + j), y, y1, d, d + 0.1); this.b(e * (ow - 0.03), e * (ow + j + 0.05), y1 - 0.16, y1, d, d + 0.16); this.b(e * (ow - 0.02), e * (ow + j + 0.04), y, y + 0.2, d, d + 0.14); } this.b(-ow - j - 0.05, ow + j + 0.05, y1, y1 + 0.32, d, d + 0.14);
       if (fine) { M.ink(W.gold, SURF.plain, 0.03); this.spokes(0, y1 + 0.16, d + 0.145, 0.11); for (const e of [-1, 1]) this.b(e * 0.25, e * (ow + j * 0.4), y1 + 0.13, y1 + 0.17, d + 0.14, d + 0.152); M.ink(0xe2dccb, SURF.plain, 0.03); } else this.ink(W.oak, SURF.wood, 0.05);
       this.b(-ow - j - 0.15, ow + j + 0.15, y1 + 0.32, y1 + 0.42, d - 0.02, d + shelf);
