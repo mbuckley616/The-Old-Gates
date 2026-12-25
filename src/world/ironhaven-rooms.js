@@ -50,11 +50,13 @@ import { smooth, clamp } from '../core/util.js';
 import { HERALD_ROOM } from './ironhaven-room-herald.js';
 import { INN } from './ironhaven-room-inn.js';
 import { SMITHY } from './ironhaven-room-smithy.js';
+import { SUPPLIES } from './ironhaven-room-supplies.js';
 
 export const ROWS = [
   HERALD_ROOM,
   INN,
   SMITHY,
+  SUPPLIES,
 ];
 
 /* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light

@@ -59,17 +59,22 @@ export class Fit {
       if (o.hole) continue;
       /* the glass, at the back of the reveal, its leads, and the stone round it */
       const zg = -t + 0.1, P = (x, y) => this.W(x, y, zg), n = this.W(0, 0, 1).map((v, i) => v - this.W(0, 0, 0)[i]);
-      this.panes.push([P(a, o.y0), P(b, o.y0), P(b, o.y1), P(a, o.y1), n]); this.s(a, b, o.y0, o.y1 + (o.arch ? o.hw : 0), -t, zg, false);
+      this.s(a, b, o.y0, o.y1 + (o.arch ? o.hw : 0), -t, zg + (o.door ? 0.12 : 0), false);
+      if (o.door) {   /* a shut cart door under a fan of glass: two leaves of planks, strapped, a bar across them on hooks */
+        const m = Math.round(o.hw * 2 / 0.3); this.ink(C.oak2, SURF.wood, 0.12); for (let i = 0; i < m; i++) this.d(a + (b - a) * i / m + 0.008, a + (b - a) * (i + 1) / m - 0.008, o.y0 + 0.03, o.y1 - 0.06, zg, zg + 0.09, 0.75);
+        this.ink(C.iron, SURF.plain, 0.03); for (const f of [0.14, 0.5, 0.86]) this.d(a, b, o.y0 + (o.y1 - o.y0) * f - 0.06, o.y0 + (o.y1 - o.y0) * f + 0.06, zg + 0.09, zg + 0.12, 1); this.d(o.c - 0.035, o.c + 0.035, o.y0, o.y1, zg + 0.09, zg + 0.13, 1); this.ink(C.walnut2, SURF.wood, 0.08).d(a, b, o.y1 - 0.08, o.y1 + 0.08, zg, zg + 0.16);
+        if (o.bar) { this.d(a + 0.1, b - 0.1, o.y0 + 1.25, o.y0 + 1.43, zg + 0.13, zg + 0.25); this.ink(C.iron, SURF.plain, 0.03); for (const e of [-1, 1]) this.d(o.c + e * o.hw * 0.6 - 0.04, o.c + e * o.hw * 0.6 + 0.04, o.y0 + 1.18, o.y0 + 1.5, zg + 0.12, zg + 0.29); }
+      } else this.panes.push([P(a, o.y0), P(b, o.y0), P(b, o.y1), P(a, o.y1), n]);
       if (o.arch) for (let i = 0; i < 8; i++) { const g0 = Math.PI * i / 8, g1 = Math.PI * (i + 1) / 8; this.panes.push([P(o.c, o.y1), P(o.c + o.hw * Math.cos(g0), o.y1 + o.hw * Math.sin(g0)), P(o.c + o.hw * Math.cos(g1), o.y1 + o.hw * Math.sin(g1)), null, n]); }
-      if (shaft !== null) this.shafts.push({ q: [P(a, o.y0), P(b, o.y0), P(b, o.y1 + (o.arch ? o.hw * 0.7 : 0)), P(a, o.y1 + (o.arch ? o.hw * 0.7 : 0))], n, y: shaft });
+      const sill = o.door ? o.y1 : o.y0; if (shaft !== null) this.shafts.push({ q: [P(a, sill), P(b, sill), P(b, o.y1 + (o.arch ? o.hw * 0.7 : 0)), P(a, o.y1 + (o.arch ? o.hw * 0.7 : 0))], n, y: shaft });
       this.ink(C.lead, SURF.plain, 0.03); const top = o.y1 + (o.arch ? o.hw : 0), nx = Math.max(2, Math.round(o.hw * 2 / 0.42)), ny = Math.max(2, Math.round((o.y1 - o.y0) / 0.5));
-      for (let i = 1; i < nx; i++) { const x = a + (b - a) * i / nx, h = o.arch ? o.y1 + Math.sqrt(Math.max(0, o.hw * o.hw - (x - o.c) ** 2)) : o.y1; this.d(x - 0.012, x + 0.012, o.y0, h, zg, zg + 0.03, 1, 3); }
-      for (let i = 1; i <= ny; i++) { const y = o.y0 + (o.y1 - o.y0) * i / ny; if (y < top - 0.02) this.d(a, b, y - 0.012, y + 0.012, zg, zg + 0.03, 1); }
-      this.ink(C.iron, SURF.plain, 0.02); this.d(o.c - 0.03, o.c + 0.03, o.y0, top, zg, zg + 0.05, 1); if (o.arch) this.d(a, b, o.y1 - 0.03, o.y1 + 0.03, zg, zg + 0.05, 1);
+      for (let i = 1; i < nx; i++) { const x = a + (b - a) * i / nx, h = o.arch ? o.y1 + Math.sqrt(Math.max(0, o.hw * o.hw - (x - o.c) ** 2)) : o.y1; this.d(x - 0.012, x + 0.012, o.door ? o.y1 : o.y0, h, zg, zg + 0.03, 1, 3); }
+      if (!o.door) for (let i = 1; i <= ny; i++) { const y = o.y0 + (o.y1 - o.y0) * i / ny; if (y < top - 0.02) this.d(a, b, y - 0.012, y + 0.012, zg, zg + 0.03, 1); }
+      this.ink(C.iron, SURF.plain, 0.02); this.d(o.c - 0.03, o.c + 0.03, o.door ? o.y1 : o.y0, top, zg, zg + 0.05, 1); if (o.arch) this.d(a, b, o.y1 - 0.03, o.y1 + 0.03, zg, zg + 0.05, 1);
       if (trim !== null) {
         this.ink(trim, SURF.plain, 0.03); for (const e of [-1, 1]) this.d(o.c + e * (o.hw + 0.1) - 0.1, o.c + e * (o.hw + 0.1) + 0.1, o.y0, o.y1, 0, 0.07);
         if (o.arch) { K.ring(o.c, o.y1, o.hw, o.hw + 0.2, 0.07, 1, 12); this.d(o.c - 0.13, o.c + 0.13, o.y1 + o.hw - 0.02, o.y1 + o.hw + 0.34, 0, 0.12); } else this.d(a - 0.24, b + 0.24, o.y1, o.y1 + 0.18, 0, 0.1);
-        this.d(a - 0.26, b + 0.26, o.y0 - 0.14, o.y0, 0, 0.16);
+        if (!o.door) this.d(a - 0.26, b + 0.26, o.y0 - 0.14, o.y0, 0, 0.16);
       }
     }
     I(); if (x1 - cur > 0.01) this.b(cur, x1, y0, y1, -t, 0, 0.94); void Q; return this;
