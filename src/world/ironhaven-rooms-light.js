@@ -148,3 +148,12 @@ export class Motes {
    and along at once slid through the slope. Each frame, in the air, it is put back under, and the point the camera hangs from with it */
 export function under(p, roof) { const v = G.cam && G.cam.piv; if (v) v.y = Math.min(v.y, roof(v.x, v.z) - 0.8); if (G.cam && !G.cam.cut) { const q = G.camera.position; q.y = Math.min(q.y, roof(q.x, q.z) - 0.25); } /* and the view itself, which a leap carries up faster than it can be stopped */ if (p.grounded) return; const c = roof(p.pos.x, p.pos.z) - p.height - 0.02; if (p.pos.y > c) { p.pos.y = c; if (p.vel.y > 0) p.vel.y = 0; } }
 export { SURF, DAY };
+/* the world as a globe or a chart in any room shows it: three islands and the sea (docs/lore_canon.md, 1), the home island to
+   the south, the cold Mark north-west of it, warm Aurenne north-east. `lon` and `lat` in degrees about the three, east and
+   north positive. Answers a colour */
+const ISLES = [[0, -13, 21, 15, 0x4c5531, 0x3a4524], [-23, 21, 15, 12, 0x6f706a, 0x535653], [24, 17, 14, 11, 0x86683a, 0x66502b]], SEA = [0x294048, 0x2d464e];
+export function isle(lon, lat) {
+  const wob = Math.sin(lon * 0.31 + lat * 0.17) * 0.13 + Math.sin(lat * 0.43 - lon * 0.23 + 1.7) * 0.13 + Math.sin(lon * 0.71 + lat * 0.59 + 4) * 0.08;
+  for (const [x, y, a, b, low, high] of ISLES) { const d = Math.hypot((lon - x) / a, (lat - y) / b) + wob; if (d < 1) return d < 0.45 ? high : low; }
+  return SEA[(Math.floor(lon / 15) + Math.floor(lat / 15)) & 1];
+}
