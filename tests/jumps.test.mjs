@@ -826,6 +826,7 @@ try {
     'roof:bound',
     'ruin:reliquary',
     'shrine:bound',
+    'sinkhole:bound',
     'skerry:bound',
     'stack:gilt',
     'stones:gilt',

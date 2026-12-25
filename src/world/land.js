@@ -28,6 +28,7 @@ import { woodcutPaint } from './woodcut.js';   /* the woodcutters' clearing (Ses
 import * as Quarry from './quarry.js';   /* the old quarry (Session 3506), on a line of its own */
 import * as Rath from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
 import { whalePaint } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
+import * as Swallow from './sinkhole.js';   /* the swallow hole in the south meadow (Session 3559), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -189,6 +190,7 @@ function valeRaw(x, z) {
   h = Pass.cut(h, x, z);
   h = Quarry.cut(h, x, z);   /* the old quarry in the south ridge's east flank (world/quarry.js; Session 3506): its floor, benches and haul road */
   h = Rath.cut(h, x, z);   /* the ring fort under the west scarp (world/rath.js; Session 3551): its green, bank, ditch and causeway */
+  h = Swallow.cut(h, x, z);   /* the swallow hole in the south meadow (world/sinkhole.js; Session 3559): its floor and the ground fallen in round it */
   return h;
 }
 
@@ -326,6 +328,7 @@ export const HOLES = [CELLAR].map((c) => { const h = HOUSES.find((q) => q.id ===
   return { x: h.x + mx * Math.cos(h.yaw) + mz * Math.sin(h.yaw), z: h.z - mx * Math.sin(h.yaw) + mz * Math.cos(h.yaw), hx: (c.x1 - c.x0) / 2 + 0.05, hz: (c.z1 - c.z0) / 2 + 0.05, yaw: h.yaw }; });
 HOLES.push(...vcaveHoles());   /* the mouth of the cave behind the falls, in the cliff's foot (world/valecave.js; Session 3428) */
 HOLES.push(...Rath.rathHoles());   /* the stair's well down into the ring fort's souterrain (world/rath.js; Session 3551) */
+HOLES.push(...Swallow.swallowHoles());   /* the swallow hole, under its rim (world/sinkhole.js; Session 3559) */
 export function heightAt(x, z) {
   if (x < -HALF || x > HALF || z < -HALF || z > HALF) return rawHeight(x, z);
   const fx = clamp((x + HALF) / RES, 0, N - 1.0001), fz = clamp((z + HALF) / RES, 0, N - 1.0001);
@@ -442,6 +445,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   millPaint(g, { X, Z, stroke, disc });   /* the old windmill over the pasture (world/mill.js; Session 3440): no tree through it, a cart track up to its door */
   Quarry.quarryPaint(g, { X, Z, stroke, disc });   /* the old quarry in the south ridge (world/quarry.js; Session 3506): its floor bare, its haul road and cart track trodden */
   Rath.rathPaint(g, { X, Z, stroke, disc });   /* the ring fort under the west scarp (world/rath.js; Session 3551): no tree on it or in it, a trodden way in */
+  Swallow.swallowPaint(g, { X, Z, stroke, disc });   /* the swallow hole in the south meadow (world/sinkhole.js; Session 3559): no tree or strewn rock in it or round it, a sheep's path round the rim */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
@@ -473,6 +477,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - Pass.bare(x, z);                                                       // the pass's floor and walls
   f *= 1 - Quarry.bare(x, z);                                                     // the old quarry (Session 3506)
   f *= 1 - Rath.bare(x, z);                                                       // the ring fort (Session 3551)
+  f *= 1 - Swallow.bare(x, z);                                                    // the swallow hole (Session 3559)
   for (const fd of FIELDS) {
     const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
