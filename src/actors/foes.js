@@ -41,6 +41,7 @@ import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's g
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
+import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
 import { barrowFoes } from '../world/barrow.js';
@@ -406,7 +407,7 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.tier = tierAt(o.zone || 'vale', o.x, o.z);
+    this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = k.sight; this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
@@ -456,14 +457,14 @@ export class Foe extends Actor {
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
       if (o.kind !== 'wraith') { this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
-      if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002);
+      if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
     if (k.mind) k.mind(this, targetOf, o);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
     this.at = typeof o.at === 'function' ? o.at : null;
-    if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; }
+    if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1), this.home.z); this.yaw = this.home.yaw; }
   }
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
   roam() { const hr = G.sky ? G.sky.hour : S.w.hour || 0, dl = G.sky ? G.sky.dayLength : 2400, q = this.at ? this.at(this, hr, _roam, dl, targetOf(this)) /* a den's wolves: in it or out of it by the hour, each in a place of its own (world/woodden.js; Session 3522) */ : roamAt(this.route, hr, this.phase, _roam, dl); this.home.x = q.x + (this.at ? 0 : this.slot[0]); this.home.z = q.z + (this.at ? 0 : this.slot[1]); this.home.yaw = q.yaw; this.pace = q.pace; }
@@ -583,7 +584,7 @@ export class Foe extends Actor {
     const p = G.player;
     /* a pack that roams goes its round whether or not anyone is near: one out of everyone's sight, and in no fight, is
        simply put where the hour has it, whole again, so that it is met where it would have walked to */
-    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9); this.yaw = this.home.yaw; } } }
+    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1); this.yaw = this.home.yaw; } } }
     const dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
     this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
     if (this.mind) this.mind.update(dt, this.dead ? null : targetOf(this));
@@ -775,7 +776,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, 1e9), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 /* What keeps the two places that had nothing to fight (backlog 1.14, owed to this lane since Sessions 3417 and 3440;
@@ -889,6 +890,8 @@ function table() {
   T.push(...gardenFoes(), ...millFoes());
   /* and the wolves in the woodcutters' clearing and the outlaws in the quarry (Session 3550), after them */
   T.push(...woodcutFoes(), ...quarryFoes());
+  /* and after them, what lives in the vale's four newest places (world/valefour.js; Session 3565) */
+  T.push(...fourFoes());
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
      night, and are gone by day (world/shrine.js; Session 3381) */
   T.push(...shrineFoes(G.sky ? G.sky.hour : S.w.hour || 0));

@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The valley's water, the ring fort, the whale and the sinkhole (places, 2026-12-25; the control room)
+Four cards of the places builder's (Sessions 3531, 3551, 3557, 3559; jumps `skerry`, `rath`, `whale`, `sinkhole`):
+is the first valley's water toned down enough; is the ring fort and its tunnel worth finding; does the whale's
+skeleton read and is its spine fun to walk; does the sinkhole look natural and is the climb out fun.
+**Michael:** *Looks right* on all four, by taps, no notes (25 Dec 2026, 16:53 to 17:01 UTC). Taken as: each stays as
+built. Recorded by Session 3581.
 ### The first pass of Ironhaven, and round six's other cards (local, 2026-12-25; the control room and chat)
 His taps of 25 Dec 2026, 16:52 to 18:49 UTC, and in chat after them: "Answered all cards on the control room! Let's keep
 working on anything Opus can cover, and table anything Fable-oriented." So everything about realistic people waits for that
