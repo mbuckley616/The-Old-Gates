@@ -18,9 +18,9 @@ import { G } from '../game/ctx.js';
 import { Joiner, W, SURF, roll } from './ironhaven-rooms-joinery.js';
 
 const HOUSE = { x: -116.7, z: -142.75, y: 226.32, yaw: Math.PI / 2 };
-export const OLD = { x: 3.9, z: 5.4, ys: [0, 3.35, 6.7, 10.05], slab: 0.25, eave: 10.05, rise: 7.2, dz: 5.7 };
+export const OLD = { x: 3.9, z: 5.4, ys: [0, 3.35, 6.7, 10.05], slab: 0.25, eave: 10.05, rise: 7.8, dz: 5.7 };
 /* the stair: its side to the room at SW, its foot and head at SZ; the floor over it begins at WELL, and that is what one's head must clear coming
-   down: 2.6 m over the tread beneath it (tests/jumps.test.mjs walks it both ways) */
+   down: 2.6 m over the tread beneath it */
 const O = OLD, SW = 2.36, SZ = [2.5, -2.1], WELL = 1.85;
 const slate = (z) => O.eave + O.rise * (1 - Math.abs(z) / O.dz) - 0.2;   /* the roof from within */
 const SLATES = 8.748 + 5.984 * (1 - 3.3 / 4.7);   /* the street's own roof, where the dormer opens on it: its height over the step */
@@ -35,7 +35,8 @@ function build(g, zone) {
   K.lit(L, 0.4); shell(K); K.sub(0, 0, 0, HOUSE.yaw, () => { frame(K); stairs(K); shop(K); works(K); family(K); prentice(K); attic(K); });
   const r = K.done(g, 'iron-oldhouse');
   const c = turn(-1.95, O.ys[3], 2.95), win = turn(0, 0, 4.3), up = out(-1.25, 3.3);
-  r.chests = [{ id: 'iron-oldhouse:0', x: c.x, up: O.ys[3], z: c.z, yaw: HOUSE.yaw + Math.PI, tier: 2, reach: 2, small: true }];
+  /* a chest's front is its -z: this one's back is to the eaves */
+  r.chests = [{ id: 'iron-oldhouse:0', x: c.x, up: O.ys[3], z: c.z, yaw: HOUSE.yaw, tier: 2, reach: 2, small: true }];
   r.spots = [{ id: 'iron-oldhouse:window', x: win.x, z: win.z, y: O.ys[3], r: 1.1, label: 'Climb out onto the roof', door: true, act: (q, play) => play.enterZone('ironhaven', { x: up[0], z: up[1], yaw: HOUSE.yaw + Math.PI, y: HOUSE.y + SLATES, name: 'The roofs of Low Town' }) }];
   return r;
 }
@@ -47,7 +48,7 @@ const DW = [-0.55, 0.55, 11.0, 12.6];
 function shell(K0) {
   K0.shellOf((K) => K.sub(0, 0, 0, HOUSE.yaw, () => {
     const lime = () => K.ink(W.lime2, SURF.plaster, 0), X = O.x, Z = O.z, E = O.ys[3];
-    lime(); K.wall(-X, X, 0, E + 0.05, Z, -1, [...F0, ...FU], 0.25); K.wall(-X, X, 0, E + 0.05, -Z, 1, [...B0, ...BU], 0.25);
+    lime(); K.wall(-X, X, 0, E + 0.18, Z, -1, [...F0, ...FU], 0.25); K.wall(-X, X, 0, E + 0.18, -Z, 1, [...B0, ...BU], 0.25);
     for (const e of [-1, 1]) K.sub(e * X, 0, 0, -e * Math.PI / 2, () => { lime(); K.wall(-Z, Z, 0, E, 0, 1, [], 0.25); K.ink(0x5a4638, SURF.stone, 0); const n = 6; for (let i = 0; i < n; i++) { const y0 = E + (slate(0) - E) * i / n, y1 = E + (slate(0) - E) * (i + 1) / n, h = (y) => Math.min(Z, O.dz * (1 - (y + 0.2 - O.eave) / O.rise)); K.Q([-h(y0), y0, 0], [h(y0), y0, 0], [h(y1), y1, 0], [-h(y1), y1, 0], [0, 0, 1]); } });
     /* the slates' boards, with the dormer let into them */
     const S = (x0, x1, z0, z1) => { K.ink(W.board2, SURF.wood, 0); K.sheet([x0, slate(z0), z0], [x1 - x0, 0, 0], [0, slate(z1) - slate(z0), z1 - z0], [0, -1, -Math.sign(z0 + z1) * 0.8], 1); }, D = DORM;
@@ -71,6 +72,9 @@ function frame(K) {
   /* the timbers of its walls: posts, a rail, and a brace gone crooked at each end */
   for (let i = 0; i < 3; i++) { const y = O.ys[i], c = O.ys[i + 1] - O.slab; for (const e of [-1, 1]) { K.ink(W.oak, SURF.wood, 0.08); for (const x of [-X + 0.09, -1.5, 1.5, X - 0.09]) if (!(i === 0 && e > 0 && x > -1 && x < 3.5)) K.b(x - 0.08, x + 0.08, y, c, e * Z, e * (Z - 0.05)); if (i) K.b(-X, X, y + 0.72, y + 0.84, e * Z, e * (Z - 0.045)); K.b(-X, X, c - 0.14, c, e * Z, e * (Z - 0.05)); K.b(-X, X, y, y + 0.13, e * Z, e * (Z - 0.04)); }
     for (const e of [-1, 1]) { for (const z of [-5.2, -3.2, 0.75, 2.95, 5.2]) if (!(e < 0 && z > -2 && z < 0.7)) K.b(e * X, e * (X - 0.05), y, c, z - 0.08, z + 0.08); K.beam([e * (X - 0.02), y + 0.15, 3.1], [e * (X - 0.02), c - 0.2, 5.0], 0.05, 0.13); K.b(e * X, e * (X - 0.045), c - 0.14, c, -Z, Z); } }
+  /* how old it is: the great beam propped on each floor, no prop upright; the plaster off its laths where the wet has got in */
+  for (let i = 0; i < 3; i++) { const y = O.ys[i], c = O.ys[i + 1] - O.slab - 0.1; for (const [z, l] of [[2.55, 0.14], [-3.5, -0.18]]) { K.ink(W.oak, SURF.wood, 0.1); K.beam([-0.5 + l, y, z], [-0.5, c - 0.1, z], 0.15, 0.15); K.b(-0.72, -0.28, c - 0.1, c, z - 0.12, z + 0.12); K.ink(W.board3, SURF.wood, 0.1); K.b(-0.5 + l - 0.16, -0.5 + l + 0.16, y, y + 0.05, z - 0.14, z + 0.14); K.round(-0.5 + l / 2, z, 0.12, y, c); } }
+  for (const [i, e, z, h, n, m] of [[0, -1, 3.6, 1.9, 9, 1.0], [1, 1, 3.7, 0.95, 11, 1.1], [1, -1, 3.75, 2.05, 8, 0.7], [2, -1, -2.55, 1.6, 13, 1.0], [2, 1, 3.8, 1.9, 10, 1.2], [2, -1, 3.8, 1.2, 12, 0.9], [1, 1, -4.1, 1.7, 12, 0.8]]) K.sub(e * X, O.ys[i] + h, z, -e * Math.PI / 2, () => { for (let k = 0; k < n; k++) { const u = (k + 0.5) / n * 2 - 1, a = m / 2 * Math.sqrt(1 - u * u) * (0.75 + 0.45 * roll(i, k, z * 9 | 0)), b = m / 2 * Math.sqrt(1 - u * u) * (0.75 + 0.45 * roll(k, i, z * 7 | 0)); K.ink(0x33261e, SURF.plain, 0); K.b(-a, b, k * 0.07, k * 0.07 + 0.07, 0, 0.004); K.ink(W.board3, SURF.wood, 0.14); K.b(-a, b, k * 0.07 + 0.015, k * 0.07 + 0.052, 0.004, 0.012); } });
   /* the door it is come in by */
   K.sub(-2.7, 0, Z, Math.PI, () => { K.door(0, 0, 0, 0.62, 2.3); K.ink(W.iron, SURF.plain, 0).b(0.3, 0.44, 1.02, 1.07, 0.05, 0.12); });
 }
@@ -163,7 +167,7 @@ function attic(K) {
   for (let x = -3.77; x <= 3.8; x += 0.58) { for (const e of [-1, 1]) { K.ink(W.oak2, SURF.wood, 0.1); if (e > 0 && Math.abs(x) < D.hw) { K.beam([x, slate(0) - 0.05, 0], [x, slate(D.back) - 0.05, D.back], 0.09, 0.11); } else K.beam([x, slate(0) - 0.05, 0], [x, slate(5.35) - 0.05, e * 5.35], 0.09, 0.11); } } K.ink(W.oak, SURF.wood, 0.06); K.beam([-X, slate(0) - 0.12, 0], [X, slate(0) - 0.12, 0], 0.1, 0.22); for (const e of [-1, 1]) { K.beam([-X, slate(2.2) - 0.18, e * 2.2], [X, slate(2.2) - 0.18, e * 2.2], 0.15, 0.17); } for (const x of [-2.6, 1.9]) K.beam([x, slate(1.55) - 0.14, -1.55], [x, slate(1.55) - 0.14, 1.55], 0.12, 0.17); K.b(-D.hw - 0.05, D.hw + 0.05, D.top - 0.1, D.top, D.back - 0.06, D.back + 0.05); for (const e of [-1, 1]) K.beam([e * (D.hw + 0.03), slate(D.back) - 0.04, D.back - 0.1], [e * (D.hw + 0.03), slate(5.05) - 0.04, 5.05], 0.09, 0.12);
   M.ink(0x5a4638, SURF.stone, 0.05); K.b(-X, -X + 0.62, E, slate(0.0) - 0.05, -1.2, -0.2); K.solid(-X, -X + 0.62, E, 18, -1.2, -0.2);
   /* under the eaves, where the roof is too low to stand, it is stopped; the dormer is a place to stand in */
-  const low = 3.4; K.solid(-X, X, E, E + 3, -O.z, -low); K.solid(-X, -D.hw, E, E + 3, low, O.z); K.solid(D.hw, X, E, E + 3, low, O.z); K.solid(-D.hw, D.hw, E, E + 3, 4.68, O.z);
+  const low = 3.4; /* a body, not the camera: that has the eaves to back into */ const eaves = (x0, x1, z0, z1) => { const [x, z] = K.w((x0 + x1) / 2, (z0 + z1) / 2); K.zone.box(x, z, (x1 - x0) / 2, (z1 - z0) / 2, K.o[3], E, E + 3).soft = true; }; eaves(-X, X, -O.z, -low); eaves(-X, -D.hw, low, O.z); eaves(D.hw, X, low, O.z); K.solid(-D.hw, D.hw, E, E + 3, 4.68, O.z);
   K.sub(0, E, 0, 0, () => {
     /* the washing: three lines from wall to wall */
     const line = (z, y) => { M.ink(0x9c8658, SURF.thatch, 0); K.bend([[-X, y + 0.1, z], [-1, y, z], [0.8, y - 0.02, z], [X, y + 0.12, z]], 0.012, 0.012); }; line(-1.75, 3.5); line(0.75, 3.65); line(-0.45, 3.85);
@@ -182,7 +186,7 @@ export const OLDHOUSE = {
   id: 'iron-oldhouse', name: 'The Chandler’s House', within: 'Within the chandler’s house, in Low Town',
   door: { x: out(-2.167, 5.0)[0], z: out(-2.167, 5.0)[1], y: HOUSE.y, yaw: HOUSE.yaw + Math.PI }, street: 'Low Town',
   stand: [turn(-2.4, 0, 3.5).x, turn(-2.4, 0, 3.5).z, HOUSE.yaw, 0], sun: true, air: 0.55, step: 'step_wood',
-  roof: (x, z) => slate(x) - 0.08,
+  roof: (x, z) => (Math.abs(z) < DORM.hw - 0.05 && x > DORM.back ? DORM.top : slate(x)) - 0.08,
   plan: [[-O.z, -O.x, O.z, O.x]],
   light: { day: { ambI: 1.15 }, night: { ambI: 0.85 } },
   build,
