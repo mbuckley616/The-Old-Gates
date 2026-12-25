@@ -142,7 +142,7 @@ function stair(M, Z, fine) {
       under(Z, xa, xb, S.b, S.a, S.y1, S.y2, 'x', lo, 16);
       rail(M, Z, fine, x0, x1, S.a, S.a + 0.7, yL, yR, 'x');
       /* buttresses on its south face, each to the parapet's foot */
-      if (fine) for (let k = 1; k < 4; k++) { const x = xa + s * k * 8, y = S.y1 + (S.y2 - S.y1) * (k * 8 / L); M.ink(DARK, SURF.slab, 0.08); bx(M, x - 0.8, x + 0.8, lo, y - 1.2, S.a + 0.7, S.a + 1.5, 0.75, 2); M.ink(CAP, SURF.slab, 0.06); wedgeZ(M, x - 0.8, x + 0.8, S.a + 0.7, S.a + 1.5, y - 1.2, y - 1.2, y - 0.3, y - 1.2, 2); sb(Z, x - 0.8, x + 0.8, S.a + 0.7, S.a + 1.5, lo, y - 0.6); }
+      if (fine) for (let k = 1; k < 4; k++) { const x = xa + s * k * 8, y = S.y1 + (S.y2 - S.y1) * (k * 8 / L); M.ink(DARK, SURF.slab, 0.08); bx(M, x - 0.8, x + 0.8, lo, y - 1.2, S.a + 0.7, S.a + 1.5, 0.75, 2); M.ink(CAP, SURF.slab, 0.06); wedgeZ(M, x - 0.8, x + 0.8, S.a + 0.7, S.a + 1.5, y - 1.2, y - 1.2, y - 0.3, y - 1.05, 2);   /* (never to nothing: a face with no height has no normal, and drew as a white speck) */ sb(Z, x - 0.8, x + 0.8, S.a + 0.7, S.a + 1.5, lo, y - 0.6); }
     }
     /* the upper arm: back from the end tower to the middle, one band further in, carried on four tall arches so that
        the rock shows through them: each arch's head is level and the stair's slope stands on it */
