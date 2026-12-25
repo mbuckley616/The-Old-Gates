@@ -10,8 +10,8 @@ import { tools } from './ironhaven-kingsway-halls.js';
 import { beam, rod } from './ironhaven-outside-kit.js';
 export { beam, rod };
 
-export const INK = { stone: 0x55575c, stone2: 0x4c4e54, trim: 0x74757a, base: 0x3d3f44, brick: 0x6b4032, brick2: 0x5e372c, iron: 0x1d1f23, iron2: 0x2e3137, rust: 0x6a3f2a, board: 0x4a3d32, board2: 0x3f342b, board3: 0x55473a,
-  timber: 0x57483a, plank: 0x74675a, slate: 0x3a3f49, slate2: 0x434852, sheet: 0x5b3b2d, dark: 0x14120f, glow: 0x2c1a10, ember: 0xff8a30, ore: 0x61372a, coal: 0x1b1b1d, sett: 0x55565a, sett2: 0x4b4c50, cinder: 0x3b3837, gold: 0xc9a040, crimson: 0x8c1d19, lamp: 0xffc070, ash: 0x6c6660 };
+export const INK = { stone: 0x55575c, stone2: 0x4c4e54, trim: 0x74757a, base: 0x3d3f44, brick: 0x4e3029, brick2: 0x442a25, iron: 0x1d1f23, iron2: 0x2e3137, rust: 0x523329, board: 0x4a3d32, board2: 0x3f342b, board3: 0x55473a,
+  timber: 0x57483a, plank: 0x74675a, slate: 0x3a3f49, slate2: 0x434852, sheet: 0x503429, dark: 0x14120f, glow: 0x2c1a10, ember: 0xff8a30, ore: 0x4d3027, coal: 0x1b1b1d, sett: 0x55565a, sett2: 0x4b4c50, cinder: 0x3b3837, gold: 0x9a7634, crimson: 0x8c1d19, lamp: 0xffc070, ash: 0x6c6660 };
 
 const TC = 8;
 export class Tops {

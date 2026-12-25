@@ -24,10 +24,10 @@ export function smoke(list) {
       void main() {
         float k = vTall / 40.0; float n = texture2D(noiseTex, vec2(vUV.x * 0.2 + vSeed, vUV.y * 0.7 * k - uTime * 0.035)).r, n2 = texture2D(noiseTex, vec2(vUV.x * 0.45 + vSeed * 3.1, vUV.y * 1.7 * k - uTime * 0.075)).g;
         float edge = 1.0 - smoothstep(0.2, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.9);
-        float a = edge * smoothstep(0.0, 0.02, vUV.y) * pow(1.0 - vUV.y, 1.5) * (0.35 + 0.75 * n);
-        a *= mix(0.34, 0.72, vDark) * mix(1.0, 0.7, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW)); if (a < 0.004) discard;
+        float a = edge * smoothstep(0.0, 0.02, vUV.y) * pow(1.0 - vUV.y, mix(1.5, 1.05, vDark)) * (0.35 + 0.75 * n);
+        a *= mix(0.34, 0.95, vDark) * mix(1.0, 0.7, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW)); if (a < 0.004) discard;
         vec3 lit = min(0.25 * uSunColor + 1.2 * uSkyColor + 0.03, vec3(1.25));
-        vec3 c = mix(vec3(0.62, 0.6, 0.58), vec3(0.2, 0.19, 0.185), vDark * 0.75) * (0.7 + 0.5 * n2) * lit;
+        vec3 c = mix(vec3(0.42, 0.41, 0.4), vec3(0.085, 0.08, 0.078), vDark) * (0.7 + 0.5 * n2) * lit;
         c = applyFog(c, vW) + vec3(0.55, 0.16, 0.03) * vHot * uNight * pow(1.0 - vUV.y, 7.0) * (0.5 + n2);
         gl_FragColor = vec4(c, a);
       }` }));
@@ -37,7 +37,7 @@ export function smoke(list) {
 export function glow(list, ground) {
   const P = [], O = [], UV = [], K = [], I = []; const quad = (pts, off, kind, k, ph) => { const b = P.length / 3; for (let i = 0; i < 4; i++) { P.push(...pts[i]); O.push(...off[i]); UV.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); K.push(kind, k, ph); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   list.forEach((l, i) => {
-    const h = l.s / 2, c = [l.x, l.y, l.z]; quad([c, c, c, c], [[-h, -h], [h, -h], [h, h], [-h, h]], 0, l.k, i * 0.7);
+    const h = l.s / 2, c = [l.x, l.y, l.z]; if (!l.flat) quad([c, c, c, c], [[-h, -h], [h, -h], [h, h], [-h, h]], 0, l.k, i * 0.7);
     const g = ground ? ground(l.x, l.z) : -1e9; if (l.y - g < 4) { const r = l.s * 0.75, q = [[-r, r], [r, r], [r, -r], [-r, -r]].map(([a, b]) => { const x = l.x + a, z = l.z + b; return [x, Math.max(g - 1.5, Math.min(g + 1.5, ground(x, z))) + 0.13, z]; }); quad(q, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, l.k, i * 0.7); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I);

@@ -25,6 +25,10 @@ function sign(K, kind, x, y, z, R) {
     bar(-0.62, 0.42, 0.1, 0.1, 0, 0, -0.16); Q(P(-0.62, -0.1, 0, 0, -0.16), P(-0.62, 0.1, 0, 0, -0.16), P(-0.8, 0.09, 0, 0, -0.16), P(-0.8, 0.05, 0, 0, -0.16), [0, 0, 1]); bar(-0.2, 0.2, 0.13, 0.13, 0, 0, -0.36); bar(-0.4, 0.4, 0.09, 0.09, 0, 0, -0.55);
     bar(-0.55, 0.1, 0.045, 0.045, 0.5, 0.42, 0.42); bar(-0.72, -0.5, 0.2, 0.2, 0.5, 0.42, 0.42); }
 }
+/* a bank of burning coals seen through a mouth: humps of ember, higher in the middle, dark clinker lying before them */
+function coals(K, x, r, y0, h, z, n) {
+  const { M, T, Q } = K, w = 2 * r / n; for (let i = 0; i < n; i++) { const u = x - r + w * (i + 0.5), f = 1 - 0.55 * ((u - x) / r) ** 2, t = h * f * (0.55 + 0.45 * Math.abs(Math.sin(i * 2.4 + x))); M.ink(INK.ember, SURF.ember, 0); T([u - w * 0.62, y0, z], [u + w * 0.62, y0, z], [u + w * 0.1, y0 + t, z], [0, 0, 1]); M.ink(0x2a1710, SURF.plaster, 0.1); const c = t * (0.3 + 0.35 * Math.abs(Math.sin(i * 5.1))); Q([u - w * 0.5, y0, z + 0.05], [u + w * 0.42, y0, z + 0.05], [u + w * 0.2, y0 + c, z + 0.05], [u - w * 0.3, y0 + c * 0.8, z + 0.05], [0, 0, 1]); }
+}
 /* iron bars over a round-headed opening */
 function grille(K, x, r, y0, sp, z, n, cross = []) {
   const { M, B } = K; M.ink(INK.iron, SURF.plain, 0.02);
@@ -43,14 +47,15 @@ function lancet(K, x, y0, w, h, z, on, fine) {
 /* louvres down both long sides of a lantern: a glow behind them after dark */
 export function lantern(K, x0, x1, zc, hw, y0, y1, fine, ink = INK.board2) {
   const { M, B, Q } = K, roof = 0.36 * hw + 0.3;
-  M.ink(INK.glow, SURF.window, 0.05); B(x0 + 0.1, x1 - 0.1, y0 - 0.6, y1, zc - hw + (fine ? 0.3 : 0), zc + hw - (fine ? 0.3 : 0), 0.9, 3);
+  M.ink(fine ? INK.glow : ink, fine ? SURF.window : SURF.wood, 0.05); B(x0 + 0.1, x1 - 0.1, y0 - 0.6, y1, zc - hw + (fine ? 0.3 : 0), zc + hw - (fine ? 0.3 : 0), 0.9, 3);
+  if (!fine) { M.ink(INK.glow, SURF.window, 0.03); const h = (y1 - y0) * 0.16; for (const e of E2) for (let i = 0; i < 5; i++) if ((i * 7 + Math.round(x0 * 3)) % 4) { const y = y0 + (y1 - y0) * 0.35, a = x0 + (x1 - x0) * (i + 0.18) / 5, b = x0 + (x1 - x0) * (i + 0.82) / 5; Q([a, y, zc + e * (hw + 0.05)], [b, y, zc + e * (hw + 0.05)], [b, y + h * 1.6, zc + e * (hw + 0.05)], [a, y + h * 1.6, zc + e * (hw + 0.05)], [0, 0, e]); } }
   if (fine) {
     const n = Math.max(2, Math.round((x1 - x0) / 2.6)), sl = Math.max(3, Math.round((y1 - y0) / 0.48));
     M.ink(ink, SURF.wood, 0.1); for (const e of E2) for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; B(x - 0.13, x + 0.13, y0 - 0.5, y1, zc + e * hw - 0.13, zc + e * hw + 0.13, 0.9, 3); }
     for (const e of E2) for (let k = 0; k < sl; k++) { const y = y0 + (y1 - y0) * (k + 0.15) / sl, h = (y1 - y0) / sl * 0.72; Q([x0, y, zc + e * (hw + 0.16)], [x1, y, zc + e * (hw + 0.16)], [x1, y + h, zc + e * (hw - 0.14)], [x0, y + h, zc + e * (hw - 0.14)], [0, 0.4, e], 0.75, 0.75, 1, 1); }
     for (const [x, d] of [[x0, -1], [x1, 1]]) { M.ink(ink, SURF.wood, 0.1); Q([x, y0 - 0.5, zc - hw], [x, y0 - 0.5, zc + hw], [x, y1, zc + hw], [x, y1, zc - hw], [d, 0, 0], 0.8, 0.8, 1, 1); }
   }
-  M.ink(INK.slate, SURF.wood, 0.08); M.roof((x0 + x1) / 2, y1, zc, (x1 - x0) / 2 + 0.35, hw + 0.45, roof, 0, undefined, 0.14);
+  M.ink(INK.slate, SURF.wood, 0.08); M.roof((x0 + x1) / 2, y1, zc, (x1 - x0) / 2 + 0.35, hw + 0.45, roof, 0, undefined, 0.14); if (fine) { M.ink(ink, SURF.wood, 0.05); Q([x0 - 0.35, y1 - 0.02, zc - hw - 0.45], [x1 + 0.35, y1 - 0.02, zc - hw - 0.45], [x1 + 0.35, y1 - 0.02, zc + hw + 0.45], [x0 - 0.35, y1 - 0.02, zc + hw + 0.45], [0, -1, 0], 0.5, 0.5, 0.5, 0.5); }
   K.solid(x0, x1, y0 - 0.8, y1 + 0.05, zc - hw, zc + hw); K.solid(x0, x1, y1, y1 + roof * 0.7, zc - hw * 0.5, zc + hw * 0.5);
   K.top('high', x0 - 0.35, x1 + 0.35, zc - hw - 0.45, zc + hw + 0.45, (x, z) => y1 + roof * (1 - Math.abs(z - zc) / (hw + 0.45)));
 }
@@ -81,7 +86,7 @@ export function works(M, zone, tops, S, fine, out) {
     const hot = i === 1 || i === 2, z = -1.6;
     if (hot) {   /* a hearth's mouth: fire low in the back of the arch, its light up the brick */
       M.ink(0x3a1a0c, SURF.window, 0.03); Q([o.x - o.r, 0, z], [o.x + o.r, 0, z], [o.x + o.r, o.sp, z], [o.x - o.r, o.sp, z], [0, 0, 1], 1, 1, 0.5, 0.5); fan(o.x, o.sp, o.r, z, 1, seg);
-      M.ink(INK.brick2, SURF.stone, 0.08); B(o.x - 1.7, o.x + 1.7, 0, 2.7, z, z + 0.7, 0.8, 2); M.ink(INK.ember, SURF.ember, 0); B(o.x - 1.05, o.x + 1.05, 0.7, 1.9, z + 0.7, z + 0.74, 1, 2); M.ink(INK.iron, SURF.plain, 0.02); if (fine) { B(o.x - 1.35, o.x + 1.35, 1.95, 2.2, z + 0.66, z + 0.95); B(o.x - 1.35, o.x + 1.35, 0.4, 0.65, z + 0.66, z + 1.05); for (const e of E2) B(o.x + e * 1.2 - 0.12, o.x + e * 1.2 + 0.12, 0.4, 2.2, z + 0.66, z + 0.95); for (const u of [-0.5, 0, 0.5]) B(o.x + u - 0.04, o.x + u + 0.04, 0.6, 2, z + 0.74, z + 0.82); }
+      M.ink(INK.brick2, SURF.stone, 0.08); B(o.x - 1.7, o.x + 1.7, 0, 2.7, z, z + 0.7, 0.8, 2); M.ink(0x4a1e0a, SURF.window, 0.03); B(o.x - 1.05, o.x + 1.05, 0.7, 1.9, z + 0.7, z + 0.73, 1, 2); coals(K, o.x, 1.05, 0.7, 0.75, z + 0.76, fine ? 6 : 3); M.ink(INK.iron, SURF.plain, 0.02); if (fine) { B(o.x - 1.35, o.x + 1.35, 1.95, 2.2, z + 0.66, z + 0.95); B(o.x - 1.35, o.x + 1.35, 0.4, 0.65, z + 0.66, z + 1.05); for (const e of E2) B(o.x + e * 1.2 - 0.12, o.x + e * 1.2 + 0.12, 0.4, 2.2, z + 0.66, z + 0.95); for (const u of [-0.5, 0, 0.5]) B(o.x + u - 0.04, o.x + u + 0.04, 0.6, 2, z + 0.74, z + 0.82); }
       if (out) { const w = K.W(o.x, z + 1.1); out.glows.push({ x: w[0], y: S.y + 1.6, z: w[1], s: 9, k: 0.55 }); }
     } else {     /* shut doors of oak and iron, a barred light over them */
       M.ink(INK.board2, SURF.wood, 0.1); Q([o.x - o.r, 0, z], [o.x + o.r, 0, z], [o.x + o.r, o.sp, z], [o.x - o.r, o.sp, z], [0, 0, 1], 0.7, 0.7, 1, 1); M.ink(INK.glow, SURF.window, 0.03); fan(o.x, o.sp, o.r, z, 1, seg);
@@ -127,7 +132,7 @@ export function works(M, zone, tops, S, fine, out) {
     if (out) { const q = K.W(0, zf + 1.4); out.glows.push({ x: q[0], y: S.loft + 1.6, z: q[1] - 1.6, s: 8, k: 0.5 }); }
   }
   /* four lesser stacks along the back */
-  for (const [x, h] of [[-18, 31], [-9.6, 33.5], [9.6, 33.5], [18, 31]]) { const s = stackUp(K, x, -23.2, 17, h, 1.05, fine); if (out) out.smokes.push({ ...s, k: 1.4, tall: 40, wide: 3.4, dark: 0.7 }); }
+  for (const [x, h] of [[-18, 31], [-9.6, 33.5], [9.6, 33.5], [18, 31]]) { const s = stackUp(K, x, -23.2, 17, h, 1.05, fine); if (out) out.smokes.push({ ...s, k: 0.35, tall: 40, wide: 3.4, dark: 0.7 }); }
 
   /* ---- the Stack: its foot, a square tower standing out of the front ---- */
   const b = L.sb, by = L.base, z1 = b, AR = { r: 3.0, sp: 5.6 };
@@ -136,9 +141,9 @@ export function works(M, zone, tops, S, fine, out) {
   Q([-b, H, -b], [b, H, -b], [b, by, -b], [-b, by, -b], [0, 0, -1]);
   /* the furnace's mouth: a second arch inside the first, and the fire behind an iron grille */
   M.ink(INK.brick, SURF.stone, 0.08); K.face(-AR.r - 0.9, AR.r + 0.9, 0, AR.sp + AR.r + 1, z1 - 0.8, 1, [{ x: 0, r: AR.r, sp: AR.sp, y0: 0 }], 1.5, fine ? 14 : 6);
-  { const zb = z1 - 2.3; M.ink(0x4a1e0a, SURF.window, 0.03); fan(0, AR.sp, AR.r, zb, 1, fine ? 14 : 6); Q([-AR.r, 2.6, zb], [AR.r, 2.6, zb], [AR.r, AR.sp, zb], [-AR.r, AR.sp, zb], [0, 0, 1], 1, 1, 0.8, 0.8);
-    M.ink(INK.ember, SURF.ember, 0); Q([-AR.r, 0.2, zb], [AR.r, 0.2, zb], [AR.r, 2.6, zb], [-AR.r, 2.6, zb], [0, 0, 1], 1, 1, 0.45, 0.45); if (fine) grille(K, 0, AR.r, 0.3, AR.sp, z1 - 1.7, 9, [1.2, 3.4, AR.sp]);
-    if (out) { const w = K.W(0, z1 + 0.6); out.glows.push({ x: w[0], y: S.y + 3, z: w[1], s: 20, k: 0.9 }); out.fires.push({ x: w[0], y: S.y + 0.5, z: w[1] - 1.5, r: 0.9, forge: true }); } }
+  { const zb = z1 - 2.3; M.ink(0x4a1e0a, SURF.window, 0.03); fan(0, AR.sp, AR.r, zb, 1, fine ? 14 : 6); Q([-AR.r, 0.2, zb], [AR.r, 0.2, zb], [AR.r, AR.sp, zb], [-AR.r, AR.sp, zb], [0, 0, 1], 1, 1, 0.8, 0.8);
+    coals(K, 0, AR.r - 0.05, 0.2, 1.9, zb + 0.03, fine ? 13 : 5); if (fine) grille(K, 0, AR.r, 0.3, AR.sp, z1 - 1.7, 9, [1.2, 3.4, AR.sp]);
+    if (out) { const w = K.W(0, z1 + 0.6); out.glows.push({ x: w[0], y: S.y + 3, z: w[1], s: 20, k: 0.9 }); out.glows.push({ x: S.x, y: S.y, z: S.z + 31.4, s: 16, k: 0.75, flat: true }); out.fires.push({ x: w[0], y: S.y + 0.5, z: w[1] - 1.5, r: 0.9, forge: true }); } }
   K.solid(-b, b, -3, by, -b, z1 - 2.3); for (const e of E2) { K.solid(Math.min(e * AR.r, e * b), Math.max(e * AR.r, e * b), -3, by, z1 - 2.3, z1 - 0.8); K.solid(Math.min(e * (AR.r + 0.9), e * b), Math.max(e * (AR.r + 0.9), e * b), -3, by, z1 - 0.8, z1); } K.solid(-AR.r - 0.9, AR.r + 0.9, AR.sp + 1.9, by, z1 - 2.3, z1);
   if (fine) { M.ink(INK.trim, SURF.slab, 0.04); ring(0, AR.sp, AR.r + 0.9, AR.r + 1.6, z1 + 0.12, 1, 14); B(-0.5, 0.5, AR.sp + AR.r + 0.8, AR.sp + AR.r + 2.1, z1, z1 + 0.4); for (const e of E2) { B(e * (AR.r + 1.25) - 0.5, e * (AR.r + 1.25) + 0.5, AR.sp - 0.45, AR.sp, z1, z1 + 0.3); } }
   /* corner buttresses in three stages, iron bands round the tower, the mark over the arch */
@@ -157,7 +162,7 @@ export function works(M, zone, tops, S, fine, out) {
     if (fine) { M.ink(INK.base, SURF.slab, 0.04); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); beam(M, [c * (L.r1 + 0.05), yC - 0.9, s * (L.r1 + 0.05)], [c * (L.rim + 0.05), yR - 0.1, s * (L.rim + 0.05)], 0.5, 0.6); } }
     /* the rim: a walk of stone round the mouth, the mouth's iron grate a metre and a half down, the fire under it */
     const m = L.mouth, P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], down = 1.4;
-    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = (i + 1) / n * Math.PI * 2; M.ink(INK.trim, SURF.slab, 0.06); Q(P(a, m, yT), P(c, m, yT), P(c, L.rim, yT), P(a, L.rim, yT), [0, 1, 0]); M.ink(0x2a1a14, SURF.stone, 0.05); Q(P(a, m, yT), P(c, m, yT), P(c, m, yT - down - 0.6), P(a, m, yT - down - 0.6), [-Math.cos((a + c) / 2), 0, -Math.sin((a + c) / 2)], 0.8, 0.8, 0.4, 0.4); M.ink(INK.ember, SURF.ember, 0); T(P(a, m, yT - down - 0.5), P(c, m, yT - down - 0.5), [0, yT - down - 0.5, 0], [0, 1, 0]); }
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = (i + 1) / n * Math.PI * 2; M.ink(INK.trim, SURF.slab, 0.06); Q(P(a, m, yT), P(c, m, yT), P(c, L.rim, yT), P(a, L.rim, yT), [0, 1, 0]); M.ink(0x2a1a14, SURF.stone, 0.05); Q(P(a, m, yT), P(c, m, yT), P(c, m, yT - down - 0.6), P(a, m, yT - down - 0.6), [-Math.cos((a + c) / 2), 0, -Math.sin((a + c) / 2)], 0.8, 0.8, 0.4, 0.4); M.ink(0x6a2410, SURF.window, 0.1); T(P(a, m, yT - down - 0.5), P(c, m, yT - down - 0.5), [0, yT - down - 0.5, 0], [0, 1, 0]); if (fine && i % 3 === 1) { M.ink(INK.ember, SURF.ember, 0); T(P(a, 1.3 + (i % 4) * 0.25, yT - down - 0.46), P(c, 1.0, yT - down - 0.46), P(a + 0.1, 0.4, yT - down - 0.46), [0, 1, 0]); } }
     if (fine) { M.ink(INK.iron, SURF.plain, 0.02); for (let u = -2.7; u <= 2.71; u += 0.45) { const h = Math.sqrt(Math.max(0, m * m - u * u)); B(u - 0.08, u + 0.08, yT - down - 0.12, yT - down, -h, h); } B(-m, m, yT - down - 0.2, yT - down - 0.05, -0.12, 0.12); }
     if (tops) { const w = K.W(0, 0), T0 = S.y + yT; tops.put('high', w[0], w[1], L.rim + 0.05, L.rim + 0.05, 0, (x, z) => { const d = Math.hypot(x, z); return d > L.rim + 0.05 ? -Infinity : d < m ? T0 - down : T0; });
       for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2, r = (m + L.rim) / 2, ww = K.W(Math.cos(a) * r, Math.sin(a) * r); zone.box(ww[0], ww[1], (L.rim - m) / 2, L.rim * Math.PI / 12, -a, S.y + yR, S.y + yT); } }
@@ -165,7 +170,7 @@ export function works(M, zone, tops, S, fine, out) {
     if (fine) { M.ink(INK.iron, SURF.plain, 0.03); for (const e of E2) { rod(M, [e * 3.6, 36, -2], [e * 20.5, H + 1.5, -1.2], 0.09); rod(M, [e * 3.4, 36, -3], [e * 20.5, H + L.rise + 0.6, -D / 2], 0.09); rod(M, [e * 2.6, 36, -3.6], [e * 18, 30, -23.2], 0.07); } }
     for (const e of E2) { const pts = [[e * 13.6, 18, -8], [e * 13.6, 23.4, -8], [e * 12.7, 25.6, -7], [e * 10.6, 26.8, -5.2], [e * 4.4, 27.4, -1.2]]; M.ink(INK.rust, SURF.plain, 0.08); pipe(M, pts, 0.8, fine ? 8 : 4); if (fine) { M.ink(INK.iron2, SURF.plain, 0.03); M.drum(e * 13.6, 21.4, -8, 0.95, 0.95, 0.3, 8, true); M.drum(e * 13.6, 18.4, -8, 1.1, 1.0, 0.5, 8, true); }
       K.round(e * 13.6, -8, 0.8, 17, 24); for (const t of [0.1, 0.35, 0.6, 0.85]) { const x = e * (13 + (4.6 - 13) * t), z = -7.2 + 6 * t; K.round(x, z, 0.8, 25.2 + 1.7 * t, 27 + 1.2 * t); K.top('way', x - 0.9, x + 0.9, z - 0.8, z + 0.8, 27 + 1.2 * t); } }
-    if (out) { const w = K.W(0, 0); out.smokes.push({ x: w[0], y: S.y + yT - 0.6, z: w[1], k: 3, tall: 120, wide: 11, dark: 1, hot: 1 }); out.glows.push({ x: w[0], y: S.y + yT + 1.4, z: w[1], s: 34, k: 1.5 }); }
+    if (out) { const w = K.W(0, 0); out.smokes.push({ x: w[0], y: S.y + yT - 0.6, z: w[1], k: 0.5, tall: 120, wide: 11, dark: 1, hot: 1 }); out.glows.push({ x: w[0], y: S.y + yT + 1.4, z: w[1], s: 34, k: 1.5 }); }
   }
   M.at(0, 0, 0, 0);
 }
@@ -186,7 +191,7 @@ export function armory(M, zone, tops, S, fine, out) {
   K.solid(-hw, -12.9, -1, L.up, -D, 0); K.solid(12.9, hw, -1, L.up, -D, 0); K.solid(-hw, hw, -1, L.up, -D, zb); K.solid(-hw, hw, L.up - 0.2, L.wall, -D, 0);
   /* the forge: three hearths under iron hoods, an anvil on its block before each, a trough, a rack of blades between */
   for (const x of L.arch) {
-    M.ink(INK.brick, SURF.stone, 0.1); K.block(x - 1.5, x + 1.5, F, F + 0.95, zb, zb + 1.7, 'low', 0.8); M.ink(INK.ember, SURF.ember, 0); B(x - 1.05, x + 1.05, F + 0.95, F + 1.08, zb + 0.35, zb + 1.35, 1, 2); M.ink(0x2a120a, SURF.window, 0.03); Q([x - 1.5, F + 0.95, zb + 0.05], [x + 1.5, F + 0.95, zb + 0.05], [x + 1.5, F + 2.6, zb + 0.05], [x - 1.5, F + 2.6, zb + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4);
+    M.ink(INK.brick, SURF.stone, 0.1); K.block(x - 1.5, x + 1.5, F, F + 0.95, zb, zb + 1.7, 'low', 0.8); M.ink(INK.ember, SURF.ember, 0); B(x - 1.05, x + 1.05, F + 0.95, F + 1.04, zb + 0.35, zb + 1.35, 1, 2); if (fine) { M.ink(0x2a1710, SURF.plaster, 0.1); for (const [u, v, q] of [[-0.75, 0.55, 0.26], [-0.3, 1.1, 0.24], [0.2, 0.5, 0.2], [0.55, 1.12, 0.3], [0.85, 0.65, 0.2], [-0.9, 1.15, 0.18]]) B(x + u - q, x + u + q, F + 0.95, F + 1.0 + q * 0.6, zb + v - q * 0.8, zb + v + q * 0.8); } M.ink(0x2a120a, SURF.window, 0.03); Q([x - 1.5, F + 0.95, zb + 0.05], [x + 1.5, F + 0.95, zb + 0.05], [x + 1.5, F + 2.6, zb + 0.05], [x - 1.5, F + 2.6, zb + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4);
     if (!fine) continue;
     const y0 = F + 2.5, y1 = F + 4.2; M.ink(INK.iron2, SURF.plain, 0.05); Q([x - 1.7, y0, zb + 1.9], [x + 1.7, y0, zb + 1.9], [x + 0.6, y1, zb + 0.9], [x - 0.6, y1, zb + 0.9], [0, 0.4, 1], 0.85, 0.85, 1, 1); for (const e of E2) Q([x + e * 1.7, y0, zb], [x + e * 1.7, y0, zb + 1.9], [x + e * 0.6, y1, zb + 0.9], [x + e * 0.6, y1, zb], [e, 0.4, 0]); B(x - 1.75, x + 1.75, y0 - 0.2, y0, zb, zb + 1.95); B(x - 0.6, x + 0.6, y1, L.up - 0.2, zb, zb + 0.9); K.solid(x - 1.7, x + 1.7, y0 - 0.2, y0 + 0.8, zb, zb + 1.8);
     const ax = x + 0.3, az = -2.7; M.ink(INK.board, SURF.wood, 0.1).drum(ax, F, az, 0.42, 0.38, 0.5, 8); M.ink(INK.iron2, SURF.plain, 0.05); B(ax - 0.2, ax + 0.2, F + 0.5, F + 0.68, az - 0.16, az + 0.16); B(ax - 0.42, ax + 0.42, F + 0.68, F + 0.9, az - 0.17, az + 0.17); M.quad([ax - 0.42, F + 0.9, az + 0.12], [ax - 0.42, F + 0.9, az - 0.12], [ax - 0.42, F + 0.7, az - 0.12], [ax - 0.42, F + 0.7, az + 0.12]); beam(M, [ax - 0.42, F + 0.83, az], [ax - 0.85, F + 0.87, az], 0.13, 0.1); K.round(ax, az, 0.45, 0, F + 0.9); K.top('low', ax - 0.42, ax + 0.42, az - 0.35, az + 0.35, F + 0.9);
@@ -221,12 +226,12 @@ export function armory(M, zone, tops, S, fine, out) {
     M.ink(INK.trim, SURF.slab, 0.05); B(-w - 0.15, w + 0.15, L.up, L.up + 0.45, 0, z + 0.15); Q([-w, L.up, z], [w, L.up, z], [w, L.up, 0], [-w, L.up, 0], [0, -1, 0]); sign(K, 'anvil', 0, 16.6, z + 0.1, 2.0); }
   /* the two towers at the front's corners: eight-sided, a belt of windows, a corbelled head, a slate spire */
   for (const e of E2) { const x = e * hw, z = -0.6, r = L.tr, t = L.ttop, n = fine ? 12 : 8; M.ink(INK.stone2, SURF.slab, 0.06).drum(x, -1, z, r + 0.25, r + 0.05, 2.6, n, true, 0.8); M.ink(INK.stone, SURF.slab, 0.06).drum(x, 1.6, z, r, r, t - 3.4, n, false, 1); M.ink(INK.trim, SURF.slab, 0.05); for (const y of [L.up, L.wall - 0.4]) M.drum(x, y, z, r + 0.16, r + 0.16, 0.45, n, true, 0.9);
-    M.ink(INK.stone2, SURF.slab, 0.05).drum(x, t - 1.8, z, r, r + 0.6, 1.0, n, false, 0.75).drum(x, t - 0.8, z, r + 0.6, r + 0.6, 0.8, n, true, 1); M.ink(INK.slate, SURF.wood, 0.1).drum(x, t, z, r + 0.75, 0.12, 8.6, n, false, 0.85); M.ink(INK.iron, SURF.plain, 0.03).drum(x, t + 8.4, z, 0.14, 0.03, 1.9, 5, false);
+    M.ink(INK.stone2, SURF.slab, 0.05).drum(x, t - 1.8, z, r, r + 0.6, 1.0, n, false, 0.75).drum(x, t - 0.8, z, r + 0.6, r + 0.6, 0.8, n, true, 1); M.ink(INK.slate2, SURF.wood, 0.05).drum(x, t - 0.16, z, r + 0.55, r + 0.75, 0.16, n, false, 0.6); M.ink(INK.slate, SURF.wood, 0.1).drum(x, t, z, r + 0.75, 0.12, 8.6, n, false, 0.85); M.ink(INK.iron, SURF.plain, 0.03).drum(x, t + 8.4, z, 0.14, 0.03, 1.9, 5, false);
     K.round(x, z, r + 0.05, -1, t - 1.4); K.round(x, z, r + 0.5, t - 1.4, t + 1.6); K.round(x, z, r * 0.68, t + 1.6, t + 3.2); K.round(x, z, r * 0.36, t + 3.2, t + 5.6); if (tops) { const w = K.W(x, z), R = r + 0.75; tops.put('high', w[0], w[1], R, R, 0, (a, b) => { const d = Math.hypot(a, b); return d > R ? -Infinity : S.y + t + 8.6 * (1 - d / R); }); }
     for (let i = 0; i < 5; i++) { const a = (e > 0 ? 0 : Math.PI) + (i - 1) * Math.PI / 4 * (e > 0 ? 1 : -1), rr = r * (fine ? 0.98 : 0.95); for (const [y, h] of [[3, 1.8], [9.4, 2.4], [15.4, 1.9]]) { M.ink(INK.glow, SURF.window, 0.03); const c = Math.cos(a), s = Math.sin(a), px = x + c * rr, pz = z + s * rr; Q([px - s * 0.28 + c * 0.05, y, pz + c * 0.28 + s * 0.05], [px + s * 0.28 + c * 0.05, y, pz - c * 0.28 + s * 0.05], [px + s * 0.28 + c * 0.05, y + h, pz - c * 0.28 + s * 0.05], [px - s * 0.28 + c * 0.05, y + h, pz + c * 0.28 + s * 0.05], [c, 0, s]); } }
     /* the Crown's red, hung from an iron on each */
     if (fine) { const bz = z + r + 0.75; M.ink(INK.iron, SURF.plain, 0.02); B(x - 0.95, x + 0.95, 13.3, 13.42, bz - 0.05, bz + 0.05); B(x - 0.05, x + 0.05, 13.3, 13.42, z + r - 0.1, bz); M.ink(INK.crimson, SURF.cloth, 0.05); M.cloth([x - 0.85, 13.3, bz], [x + 0.85, 13.3, bz], [x + 0.85, 8.6, bz], [x - 0.85, 8.6, bz], 0.25); M.ink(INK.gold, SURF.cloth, 0.03); Q([x - 0.85, 12.9, bz + 0.03], [x + 0.85, 12.9, bz + 0.03], [x + 0.85, 12.6, bz + 0.03], [x - 0.85, 12.6, bz + 0.03], [0, 0, 1]); } }
   /* the forge's two great stacks behind */
-  for (const x of [-9, 9]) { const s = stackUp(K, x, -16, L.wall, 29, 1.2, fine); if (out) out.smokes.push({ ...s, k: 1.6, tall: 42, wide: 3.6, dark: 0.8 }); }
+  for (const x of [-9, 9]) { const s = stackUp(K, x, -16, L.wall, 29, 1.2, fine); if (out) out.smokes.push({ ...s, k: 0.35, tall: 42, wide: 3.6, dark: 0.8 }); }
   M.at(0, 0, 0, 0);
 }

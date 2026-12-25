@@ -29,7 +29,7 @@ export function shed(M, zone, tops, S, fine, out) {
     const z = s * hw; M.ink(INK.stone2, SURF.slab, 0.07); Q([-hl, D, z], [hl, D, z], [hl, 1.3, z], [-hl, 1.3, z], [0, 0, s], 0.75, 0.75, 1, 1);
     M.ink(wall[0], wall[1], 0.08); const n = fine ? Math.round(S.L / 4.4) : 1, w = S.L / n; for (let i = 0; i < n; i++) { M.ink(wall[0], wall[1], 0.22); Q([-hl + w * i, 1.3, z - s * 0.12], [-hl + w * (i + 1), 1.3, z - s * 0.12], [-hl + w * (i + 1), e, z - s * 0.12], [-hl + w * i, e, z - s * 0.12], [0, 0, s], 0.85, 0.85, 1, 1);
       const lit = R() < 0.62; if (fine) { const c = -hl + w * (i + 0.5), a = w / 2 - 0.55, y0 = e - 2.3, y1 = e - 0.75; M.ink(lit ? INK.glow : 0x1c2127, lit ? SURF.window : SURF.plain, 0.03); Q([c - a, y0, z - s * 0.05], [c + a, y0, z - s * 0.05], [c + a, y1, z - s * 0.05], [c - a, y1, z - s * 0.05], [0, 0, s]); M.ink(INK.iron, SURF.plain, 0.02); for (let k = 0; k <= 4; k++) { const x = c - a + 2 * a * k / 4; B(x - 0.04, x + 0.04, y0, y1, z - 0.04, z + 0.04, 1, 3); } B(c - a, c + a, (y0 + y1) / 2 - 0.03, (y0 + y1) / 2 + 0.03, z - 0.05, z + 0.05); B(c - a - 0.1, c + a + 0.1, y0 - 0.14, y0, z - 0.1, z + 0.14); } }
-    if (!fine) { M.ink(INK.glow, SURF.window, 0.02); Q([-hl + 1, e - 1.9, z], [hl - 1, e - 1.9, z], [hl - 1, e - 1.2, z], [-hl + 1, e - 1.2, z], [0, 0, s]); continue; }
+    if (!fine) { M.ink(INK.glow, SURF.window, 0.02); for (let i = 0; i < 5; i++) if (R() < 0.62) { const a = -hl + S.L * (i + 0.2) / 5, b = a + S.L * 0.11; Q([a, e - 1.9, z], [b, e - 1.9, z], [b, e - 1.0, z], [a, e - 1.0, z], [0, 0, s]); } continue; }
     M.ink(S.stone ? INK.base : INK.timber, S.stone ? SURF.slab : SURF.wood, 0.1); for (let i = 0; i <= n; i++) { const x = -hl + w * i, q = S.stone ? 0.5 : 0.24; B(x - q, x + q, S.stone ? D : 1.3, S.stone ? e - 1 : e, z - 0.2, z + (S.stone ? 0.4 : 0.14), 0.8, 2); }
     M.ink(INK.trim, SURF.slab, 0.05); B(-hl - 0.1, hl + 0.1, 1.2, 1.42, z - 0.15, z + 0.16); M.ink(INK.timber, SURF.wood, 0.1); B(-hl, hl, e - 0.4, e - 0.1, z - 0.2, z + 0.2);
   }
@@ -41,7 +41,7 @@ export function shed(M, zone, tops, S, fine, out) {
     if (o) side(-o, o, D, 0, INK.stone2, SURF.slab); side(-hw, hw, h, e, wall[0], wall[1]); M.ink(wall[0], S.stone ? SURF.slab : SURF.wood, 0.1); G.T([-hw, e, 0], [hw, e, 0], [0, top, 0], [0, 0, 1]);
     if (kind === 'forge') {   /* open: brick at its back, a hearth on it with its hood, the light of it up the walls */
       M.ink(INK.brick2, SURF.stone, 0.08); G.Q([-o, 0, -deep], [o, 0, -deep], [o, h, -deep], [-o, h, -deep], [0, 0, 1], 1, 1, 0.5, 0.5); for (const q of E2) G.Q([q * o, 0, 0], [q * o, 0, -deep], [q * o, h, -deep], [q * o, h, 0], [-q, 0, 0], 0.7, 0.8, 0.4, 0.6); M.ink(INK.cinder, SURF.slab, 0.05); G.Q([-o, 0.04, -deep], [o, 0.04, -deep], [o, 0.04, 0.3], [-o, 0.04, 0.3], [0, 1, 0]); M.ink(INK.board2, SURF.wood, 0.05); G.Q([-o, h, -deep], [o, h, -deep], [o, h, 0], [-o, h, 0], [0, -1, 0], 0.5, 0.5, 0.7, 0.7);
-      M.ink(0x3a1a0c, SURF.window, 0.03); G.Q([-1.5, 0.9, -deep + 0.05], [1.5, 0.9, -deep + 0.05], [1.5, 3, -deep + 0.05], [-1.5, 3, -deep + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4); M.ink(INK.brick, SURF.stone, 0.1); G.B(-1.3, 1.3, 0, 0.9, -deep, -deep + 1.3, 0.8); M.ink(INK.ember, SURF.ember, 0); G.B(-0.95, 0.95, 0.9, 1.0, -deep + 0.2, -deep + 1.05, 1, 2);
+      M.ink(0x3a1a0c, SURF.window, 0.03); G.Q([-1.5, 0.9, -deep + 0.05], [1.5, 0.9, -deep + 0.05], [1.5, 3, -deep + 0.05], [-1.5, 3, -deep + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4); M.ink(INK.brick, SURF.stone, 0.1); G.B(-1.3, 1.3, 0, 0.9, -deep, -deep + 1.3, 0.8); M.ink(INK.ember, SURF.ember, 0); G.B(-0.95, 0.95, 0.9, 0.98, -deep + 0.2, -deep + 1.05, 1, 2); if (fine) { M.ink(0x2a1710, SURF.plaster, 0.1); for (const [u, v, q] of [[-0.7, 0.4, 0.24], [-0.25, 0.85, 0.22], [0.2, 0.36, 0.18], [0.5, 0.86, 0.26], [0.78, 0.4, 0.18]]) G.B(u - q, u + q, 0.9, 0.95 + q * 0.6, -deep + v - q * 0.8, -deep + v + q * 0.8); }
       if (fine) { M.ink(INK.iron2, SURF.plain, 0.05); G.Q([-1.5, 2.5, -deep + 1.5], [1.5, 2.5, -deep + 1.5], [0.5, 4.1, -deep + 0.6], [-0.5, 4.1, -deep + 0.6], [0, 0.4, 1], 0.8, 0.8, 1, 1); for (const q of E2) G.Q([q * 1.5, 2.5, -deep], [q * 1.5, 2.5, -deep + 1.5], [q * 0.5, 4.1, -deep + 0.6], [q * 0.5, 4.1, -deep], [q, 0.4, 0]); G.B(-0.5, 0.5, 4.1, h, -deep, -deep + 0.6); }
       G.solid(-1.3, 1.3, 0, 0.95, -deep, -deep + 1.3); G.top('low', -1.3, 1.3, -deep, -deep + 1.3, 0.95);
       if (out) { const p = G.W(0, -deep + 1.4); out.glows.push({ x: p[0], y: F + 1.7, z: p[1], s: 9, k: 0.6 }); out.fires.push({ x: G.W(0, -deep + 0.6)[0], y: F + 1.05, z: G.W(0, -deep + 0.6)[1], r: 0.55, forge: true }); }
@@ -66,7 +66,7 @@ export function shed(M, zone, tops, S, fine, out) {
     M.ink(INK.iron2, SURF.plain, 0.04); if (fine) B(a0, a0 + w * n, top - 0.12, top + 0.1, -0.22, 0.22);
     pitched(K, a0, a0 + w * n, 0, hw, e, S.r, ov); }
   if (S.lan !== false) { const lw = Math.min(1.5, hw * 0.2), y = top - S.r * lw / hw; lantern(K, -hl + 2.6, hl - 2.6, 0, lw, y + 0.4, top + 1.7, fine); }
-  for (const [x, z, h] of S.stacks || []) { const s = stackUp(K, x, z, e - 0.5, top + h, 0.8, fine); if (out) out.smokes.push({ ...s, k: 1.1, tall: 26, wide: 2.2, dark: 0.55 }); }
+  for (const [x, z, h] of S.stacks || []) { const s = stackUp(K, x, z, e - 0.5, top + h, 0.8, fine); if (out) out.smokes.push({ ...s, k: 0.3, tall: 26, wide: 2.2, dark: 0.55 }); }
   M.at(0, 0, 0, 0);
 }
 

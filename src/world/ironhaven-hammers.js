@@ -67,9 +67,11 @@ const TURN = 94.7, HUB = along(TURN), HR = 4.3, SOUTH = { z0: HUB[2] + 3.4, z1: 
 export const TRESTLE = { fall: FALL, a: along(0), b: along(TURN - 3.4), hub: [HUB[0], along(TURN - 3.4)[1], HUB[2]], stage: { x: HUB[0], z: -301, hx: 7, hz: 10 } };
 TRESTLE.stage.y = TRESTLE.hub[1] - FALL * (SOUTH.z1 - SOUTH.z0); FURNACE.loft = TRESTLE.stage.y;
 
+/* the little square the Armory looks on, over Smiths' Street from it */
+const SQUARE = [-113.5, -87.6, -296, -277];
 /* ---------------- the houses ---------------- */
 function houses() {
-  const yard = [YARD.x0 - 0.5, YARD.x1 + 1, -291, YARD.z1 + 0.5], keep = [yard, [-228, -196.5, -293, -213], [-114.6, -81.4, -372, -304.5]];
+  const yard = [YARD.x0 - 0.5, YARD.x1 + 1, -291, YARD.z1 + 0.5], keep = [yard, [-228, -196.5, -293, -213], [-114.6, -81.4, -372, -304.5], SQUARE];
   for (const s of SHEDS) { const t = s.yaw ? [s.W / 2, s.L / 2] : [s.L / 2, s.W / 2]; keep.push([s.x - t[0] - 1.4, s.x + t[0] + 1.4, s.z - t[1] - 1.4, s.z + t[1] + 1.4]); }
   keep.push([-161.5, -154.5, -210, -198]);   /* the yard's gateway */
   const row = { look: 'grey', storeys: [2, 3], shops: 0.12, jetty: 0.55, depth: [7.8, 9.6], width: [5.5, 8.2], gap: 0.08 };
@@ -86,14 +88,14 @@ function pave(M, fine) {
   M.at(0, 0, 0, 0); const R = rng('ironhaven:hammers:setts'), up = 0.07;
   /* a paved strip laid on the land in pieces no longer than `st` */
   const lay = (x0, x1, z0, z1, inks, surf, dy = up, sx = 6, sz = 6) => { const nx = fine ? Math.max(1, Math.round((x1 - x0) / sx)) : 1, nz = fine ? Math.max(1, Math.round((z1 - z0) / sz)) : Math.max(1, Math.round((z1 - z0) / 60)); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = x0 + (x1 - x0) * i / nx, b = x0 + (x1 - x0) * (i + 1) / nx, c = z0 + (z1 - z0) * j / nz, d = z0 + (z1 - z0) * (j + 1) / nz; M.ink(inks[fine ? Math.floor(R() * inks.length) : 0], surf, 0.1); M.quad([a, streetY(c) + dy, c], [a, streetY(d) + dy, d], [b, streetY(d) + dy, d], [b, streetY(c) + dy, c]); } };
-  const sett = [INK.sett, INK.sett2, 0x505256], kerb = [0x74757a, 0x6b6c71], cinder = [INK.cinder, 0x413c39, 0x37332f];
+  const sett = [INK.sett, INK.sett2, 0x505256], kerb = [0x74757a, 0x6b6c71], cinder = [INK.cinder, 0x3d3937, 0x393635];
   const lane = (x0, x1, z0, z1, dy = up) => { lay(x0, x1, z0, z1, sett, SURF.stone, dy); };
   const EW = (z, w, x0, x1) => { lane(x0, x1, z - w / 2, z + w / 2); if (fine) for (const e of [-1, 1]) lay(x0, x1, z + e * (w / 2 - 0.25) - 0.25, z + e * (w / 2 - 0.25) + 0.25, kerb, SURF.slab, up + 0.05, 4); };
   const NS = (x, w, z0, z1) => { lane(x - w / 2, x + w / 2, z0, z1, up + 0.012); if (fine) for (const e of [-1, 1]) lay(x + e * (w / 2 - 0.25) - 0.25, x + e * (w / 2 - 0.25) + 0.25, z0, z1, kerb, SURF.slab, up + 0.05, 1, 5); };
   /* under everything, trodden cinders: between the sheds and behind the houses */
   lay(-227, -45, -295.5, -198.5, cinder, SURF.plaster, 0.03, 13, 12); lay(-205, -80, -380, -304.5, cinder, SURF.plaster, 0.03, 13, 12); lay(-200, -80, -410, -380, cinder, SURF.plaster, 0.05, 13, 5); lay(-224, -205, -366, -304.5, cinder, SURF.plaster, 0.03, 10, 12);
   EW(-300, 9, -231.5, -80); EW(-195, 7, -226, -45); NS(-118, 8, -410, -304.5); NS(-118, 8, -295.5, -198.5); EW(-232, 6, -137, -122); EW(-232, 6, -114, -53); NS(-84, 6, -295.5, -198.5); NS(-56, 5, -295.5, -198.5);
-  lane(YARD.x0, YARD.x1, YARD.z0, YARD.z1); lane(-161, -155, YARD.z1, -198.5); lane(-114, -82, -309, -304.5);
+  lane(YARD.x0, YARD.x1, YARD.z0, YARD.z1); lane(-161, -155, YARD.z1, -198.5); lane(-114, -82, -309, -304.5); lay(-113.9, -87.1, -295.5, -277.4, sett, SURF.slab, up + 0.004, 4.5, 4.5);
   /* iron plateways for the wagons: along Smiths' Street and round from the Works to the gateway */
   if (fine) { M.ink(0x4a3a33, SURF.plain, 0.12); const rail = (x0, x1, z0, z1) => lay(x0, x1, z0, z1, [0x46403c, 0x4d3a30], SURF.plain, up + 0.035, 8, 8); for (const e of [-0.75, 0.75]) { rail(-231, -80, -300 + e - 0.14, -300 + e + 0.14); rail(-158 + e - 0.14, -158 + e + 0.14, YARD.z0, -198.5); } }
 }
@@ -106,9 +108,9 @@ function platformAndSteps(M, zone, tops, fine) {
   for (const x of [P.x0 + 1.5, P.x1 - 1.5]) { M.ink(INK.stone, SURF.slab, 0.05); K.block(x - 1.5, x + 1.5, low, 1.4, P.z1 - 3, P.z1 + 0.6, 'low'); M.ink(INK.trim, SURF.slab, 0.05); K.B(x - 1.7, x + 1.7, 1.2, 1.5, P.z1 - 3.2, P.z1 + 0.8); }
   if (!fine) return;
   /* the casting floor: the runner from the furnace's mouth, and the beds the iron lies in, a sow and its pigs each side */
-  const s = STACK[0], hot = (x0, x1, z0, z1) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); M.ink(INK.ember, SURF.ember, 0); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
-  hot(s - 0.3, s + 0.3, -255.4, -251); hot(s - 11, s + 11, -251, -250.5);
-  for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const x = s + e * (2 + i * 1.05); if (i % 3 === 2) { M.ink(INK.iron2, SURF.plain, 0.1); K.B(x - 0.18, x + 0.18, 0, 0.14, -250.3, -248); } else hot(x - 0.16, x + 0.16, -250.3, -248); }
+  const s = STACK[0], hot = (x0, x1, z0, z1, cool) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); if (cool) M.ink(0x57200f, SURF.window, 0.1); else M.ink(INK.ember, SURF.ember, 0); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
+  hot(s - 0.3, s + 0.3, -255.4, -251); hot(s - 4.2, s + 4.2, -251, -250.5); hot(s - 11, s - 4.4, -251, -250.5, true); hot(s + 4.4, s + 11, -251, -250.5, true);
+  for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const x = s + e * (2 + i * 1.05); if (i % 3 === 2) { M.ink(INK.iron2, SURF.plain, 0.1); K.B(x - 0.18, x + 0.18, 0, 0.14, -250.3, -248); } else hot(x - 0.16, x + 0.16, -250.3, -248, i > 2); }
 }
 
 /* ---------------- the yard's things ---------------- */
@@ -120,6 +122,10 @@ function furnish(M, zone, tops, out) {
   const cart = (x, z, yaw, load) => { const k = K(x, z, yaw); M.ink(INK.board3, SURF.wood, 0.15); k.B(-1.5, 1.5, 0.75, 0.88, -0.85, 0.85); for (const e of [-1, 1]) { k.B(-1.5, 1.5, 0.88, 1.35, e * 0.85 - 0.05, e * 0.85 + 0.05); beam(M, [1.4, 0.8, e * 0.45], [3.6, 0.45, e * 0.45], 0.1, 0.1); } k.B(-1.55, -1.45, 0.88, 1.35, -0.85, 0.85); for (const e of [-1, 1]) { M.ink(INK.iron, SURF.plain, 0.04).log(-0.1, 0.68, e * 1.0, 0.68, 0.05, 12, HALF); M.ink(INK.timber, SURF.wood, 0.1).log(-0.1, 0.68, e * 1.01, 0.56, 0.055, 12, HALF); } if (load) { M.ink(load, SURF.plaster, 0.3); k.Q([-1.4, 1.2, -0.8], [1.4, 1.1, -0.8], [0.9, 1.75, 0], [-0.9, 1.8, 0], [0, 1, -1]); k.Q([-1.4, 1.2, 0.8], [1.4, 1.1, 0.8], [0.9, 1.75, 0], [-0.9, 1.8, 0], [0, 1, 1]); k.T([1.4, 1.1, -0.8], [1.4, 1.1, 0.8], [0.9, 1.75, 0], [1, 1, 0]); k.T([-1.4, 1.2, -0.8], [-1.4, 1.2, 0.8], [-0.9, 1.8, 0], [-1, 1, 0]); } k.solid(-1.55, 1.5, 0, 1.35, -0.95, 0.95); k.top('low', -1.55, 1.5, -0.95, 0.95, load ? 1.6 : 1.3); };
   /* iron as it is sold: bars in a stack, crossed row on row */
   const bars = (x, z, yaw, n = 4) => { const k = K(x, z, yaw); for (let j = 0; j < n; j++) for (let i = 0; i < 5; i++) { M.ink(j % 2 ? 0x3c3b3e : 0x4c3a33, SURF.plain, 0.15); const u = -0.9 + i * 0.45; if (j % 2) k.B(u - 0.15, u + 0.15, j * 0.24, j * 0.24 + 0.22, -1.1, 1.1); else k.B(-1.1, 1.1, j * 0.24, j * 0.24 + 0.22, u - 0.15, u + 0.15); } k.solid(-1.1, 1.1, 0, n * 0.24, -1.1, 1.1); k.top('low', -1.1, 1.1, -1.1, 1.1, n * 0.24); };
+  /* pigs of iron as they come from the beds, in a pile that steps in; charcoal wood, a stack of trunks; a grindstone in its frame */
+  const ingots = (x, z, yaw, n) => { const k = K(x, z, yaw); for (let j = 0; j < n; j++) for (let i = 0; i < n + 1 - j; i++) { M.ink(R() < 0.4 ? 0x4c3a33 : 0x3a393c, SURF.plain, 0.2); const u = (i - (n - j) / 2) * 0.62; k.B(u - 0.27, u + 0.27, j * 0.34, j * 0.34 + 0.32, -1.5, 1.5, 0.85); } k.solid(-n * 0.31 - 0.3, n * 0.31 + 0.3, 0, 0.68, -1.5, 1.5); k.solid(-n * 0.31 + 0.32, n * 0.31 - 0.32, 0, n * 0.34, -1.5, 1.5); k.top('low', -n * 0.31 - 0.3, n * 0.31 + 0.3, -1.5, 1.5, (a) => 0.34 * Math.min(n, 1 + Math.max(0, Math.floor((n * 0.31 + 0.3 - Math.abs(a)) / 0.31)))); };
+  const logs = (x, z, yaw, n) => { const k = K(x, z, yaw), r = 0.3; for (let j = 0; j < n; j++) for (let i = 0; i < n + 1 - j; i++) { M.ink(R.pick([INK.board, INK.board2, INK.timber]), SURF.wood, 0.2); M.log((i - (n - j) / 2) * r * 2, r + j * r * 1.74, 0, r, 2.1 + R() * 0.2, 7, 0); } const H = r * 2 + (n - 1) * r * 1.74, w = n * r + r; k.solid(-w, w, 0, r * 2, -2.1, 2.1); k.solid(-w * 0.5, w * 0.5, 0, H, -2.1, 2.1); k.top('low', -w, w, -2.1, 2.1, (a) => Math.min(H, r * 2 + (w - Math.abs(a)) * 1.74)); };
+  const stone = (x, z, yaw) => { const k = K(x, z, yaw); M.ink(INK.timber, SURF.wood, 0.1); for (const e of [-1, 1]) { beam(M, [-0.8, 0, e * 0.34], [0, 1.15, e * 0.34], 0.16, 0.16); beam(M, [0.8, 0, e * 0.34], [0, 1.15, e * 0.34], 0.16, 0.16); } k.B(-0.75, 0.75, 0.1, 0.45, -0.4, 0.4); M.ink(0x7a746a, SURF.plaster, 0.05).log(0, 1.05, 0, 0.72, 0.15, 14, 0); M.ink(INK.iron, SURF.plain, 0.03).log(0, 1.05, 0, 0.07, 0.62, 6, 0); k.solid(-0.75, 0.75, 0, 1.7, -0.4, 0.4); k.top('low', -0.75, 0.75, -0.4, 0.4, 1.7); };
   const trough = (x, z, yaw) => { const k = K(x, z, yaw); M.ink(INK.trim, SURF.slab, 0.08); k.B(-1.5, 1.5, -0.2, 0.75, -0.55, 0.55, 0.8); M.ink(0x1a2a30, SURF.plain, 0.02); k.Q([-1.35, 0.765, -0.4], [1.35, 0.765, -0.4], [1.35, 0.765, 0.4], [-1.35, 0.765, 0.4], [0, 1, 0]); k.solid(-1.5, 1.5, -0.3, 0.75, -0.55, 0.55); k.top('low', -1.5, 1.5, -0.55, 0.55, 0.75); };
   const cask = (x, z) => { const k = K(x, z); M.ink(INK.board3, SURF.wood, 0.15).drum(0, 0, 0, 0.34, 0.42, 0.5, 9, false).drum(0, 0.5, 0, 0.42, 0.34, 0.5, 9, true); M.ink(INK.iron, SURF.plain, 0.03).drum(0, 0.2, 0, 0.41, 0.42, 0.08, 9, false).drum(0, 0.74, 0, 0.42, 0.41, 0.08, 9, false); k.round(0, 0, 0.42, 0, 1); k.top('low', -0.38, 0.38, -0.38, 0.38, 1); };
   const lamp = (x, z, yaw = 0) => { const k = K(x, z, yaw), h = 4.4; M.ink(INK.iron, SURF.plain, 0.03).drum(0, -0.2, 0, 0.24, 0.14, 0.7, 8, false).drum(0, 0.5, 0, 0.09, 0.07, h - 0.5, 6, true); k.B(-0.04, 0.95, h - 0.14, h - 0.05, -0.04, 0.04); beam(M, [0.06, h - 0.9, 0], [0.75, h - 0.14, 0], 0.06, 0.06); k.B(0.62, 0.98, h - 0.3, h - 0.24, -0.18, 0.18); M.drum(0.8, h - 0.24, 0, 0.24, 0.04, 0.16, 4, true); M.ink(INK.lamp, SURF.window, 0); k.B(0.67, 0.93, h - 0.75, h - 0.3, -0.13, 0.13); M.ink(INK.iron, SURF.plain, 0.02); k.B(0.63, 0.97, h - 0.8, h - 0.75, -0.17, 0.17); const w = k.W(0.8, 0); out.lamps.push({ x: w[0], y: y0(x, z) + h - 0.5, z: w[1] }); k.round(0, 0, 0.18, -0.3, h); k.top('low', -0.2, 0.95, -0.2, 0.2, h); };
@@ -131,15 +137,21 @@ function furnish(M, zone, tops, out) {
   /* a gateway of stone and iron over a street running north and south, the crossed hammers on it */
   const gateway = (x, z, hw) => { const k = K(x, z); for (const e of [-1, 1]) { M.ink(INK.stone, SURF.slab, 0.05); k.block(e * (hw + 0.9) - 0.9, e * (hw + 0.9) + 0.9, -1, 6.2, -0.9, 0.9, 'low'); M.ink(INK.trim, SURF.slab, 0.05); for (const y of [1, 5.4]) k.B(e * (hw + 0.9) - 1.05, e * (hw + 0.9) + 1.05, y, y + 0.35, -1.05, 1.05); M.ink(INK.stone2, SURF.slab, 0.05).drum(e * (hw + 0.9), 6.2, 0, 1.15, 0, 1.5, 4, false); }
     M.ink(INK.iron, SURF.plain, 0.03); const n = 14, P = (i, r) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * r, 5 + Math.sin(a) * r * 0.62, 0]; }; for (let i = 0; i < n; i++) { beam(M, P(i, hw), P(i + 1, hw), 0.2, 0.2); beam(M, P(i, hw + 1.1), P(i + 1, hw + 1.1), 0.24, 0.24); if (i) beam(M, P(i, hw), P(i, hw + 1.1), 0.1, 0.1); }
-    for (const a of [HALF - 0.7, HALF + 0.7]) { const c = Math.cos(a), s = Math.sin(a), q = (u) => [c * u, 7.9 + s * u, 0]; M.ink(INK.gold, SURF.plain, 0.03); beam(M, q(-1.3), q(0.9), 0.14, 0.14); beam(M, q(0.7), q(1.35), 0.4, 0.75); } k.top('high', -hw - 1, hw + 1, -0.15, 0.15, 5 + (hw + 1.1) * 0.55); k.solid(-hw * 0.6, hw * 0.6, 5 + hw * 0.5, 5 + (hw + 1.1) * 0.55, -0.12, 0.12); };
+    for (const a of [HALF - 0.7, HALF + 0.7]) { const c = Math.cos(a), s = Math.sin(a), q = (u) => [c * u, 7.9 + s * u, 0]; M.ink(INK.gold, SURF.plain, 0.03); beam(M, q(-0.8), q(0.6), 0.1, 0.1); beam(M, q(0.5), q(0.85), 0.22, 0.42); } k.top('high', -hw - 1, hw + 1, -0.15, 0.15, 5 + (hw + 1.1) * 0.55); k.solid(-hw * 0.6, hw * 0.6, 5 + hw * 0.5, 5 + (hw + 1.1) * 0.55, -0.12, 0.12); };
 
   /* ---- the yard ---- */
-  hammer(-184.5, -220, 0.35); crane(-146, -236, 2.5, 9.5, 6.5); crane(-187.5, -237, 0.5, 8.5, 5.5);
+  hammer(-180, -224.5, 0.35); crane(-146, -236, 2.5, 9.5, 6.5); crane(-187.5, -237, 0.5, 8.5, 5.5);
   bay(-139.5, -217, -HALF, 3.4, INK.ore); bay(-139.5, -224.2, -HALF, 3.4, INK.coal); heap(-172, -213.5, 3.8, 2.4, INK.ore); heap(-147.5, -213, 3.0, 1.9, INK.coal);
-  cart(-151, -222, 0.7, INK.ore); cart(-167.5, -218.5, 2.8, INK.coal); cart(-190, -211, 1.4, 0); bars(-171, -238.5, 0.1); bars(-174, -239, 0.3, 3); bars(-150.5, -240, -0.2, 5); trough(-193.2, -238, HALF); trough(-193, -213, HALF);
+  ingots(-151.5, -229.5, 0.25, 4); ingots(-164.6, -239.6, 0.05, 3); ingots(-191, -226, HALF, 4); logs(-189.5, -216.5, 0.2, 4); logs(-153.5, -210.8, HALF * 0.96, 3); stone(-168.8, -230.5, 0.5); stone(-144.2, -229.8, 2.2);
+  cart(-151, -220, 0.7, INK.ore); cart(-167.5, -218.5, 2.8, INK.coal); cart(-190, -211, 1.4, 0); bars(-171, -238.5, 0.1); bars(-174, -239, 0.3, 3); bars(-150.5, -240, -0.2, 5); trough(-193.2, -238, HALF); trough(-193, -213, HALF);
   for (const [x, z] of [[-193.6, -229.5], [-193.2, -230.6], [-192.6, -229.9], [-140, -240], [-141, -240.6]]) cask(x, z);
-  gateway(-158, -209.5, 3.4); gateway(-158, -199.2, 3.4);
+  gateway(-158, -203.6, 3.4);
   for (const [x, z, a] of [[-164.5, -209.4, HALF], [-151.6, -209.4, HALF], [-194, -221, 0], [-138.5, -228.3, Math.PI], [-176, -242, -HALF], [-153, -242, -HALF]]) lamp(x, z, a);
+  /* ---- the Armory's square: an anvil of iron as tall as a man on its stone, a rack of staves, two troughs ---- */
+  { const k = K(-100.5, -286.5); M.ink(INK.stone, SURF.slab, 0.05); k.block(-3, 3, -0.6, 0.35, -2.4, 2.4); k.block(-2.3, 2.3, 0.35, 0.75, -1.7, 1.7); M.ink(INK.stone2, SURF.slab, 0.05); k.block(-1.5, 1.5, 0.75, 2.2, -1, 1); M.ink(INK.trim, SURF.slab, 0.05); k.B(-1.7, 1.7, 2.1, 2.4, -1.2, 1.2);
+    M.ink(INK.iron2, SURF.plain, 0.05); k.B(-1.15, 1.15, 2.4, 2.75, -0.7, 0.7); k.B(-0.55, 0.55, 2.75, 3.25, -0.42, 0.42); k.B(-1.1, 1.35, 3.25, 3.95, -0.5, 0.5); beam(M, [-1.05, 3.68, 0], [-2.2, 3.82, 0], 0.62, 0.42); beam(M, [-2.15, 3.82, 0], [-2.75, 3.9, 0], 0.3, 0.2); k.solid(-2.3, 1.35, 2.4, 3.95, -0.6, 0.6); k.top('low', -2.6, 1.35, -0.5, 0.5, 3.95); }
+  trough(-108.5, -279.4, 0); trough(-93.5, -279.4, 0); cart(-110, -287, HALF, 0); bars(-91, -283, 0.2, 4); for (const [x, z] of [[-90, -288.5], [-90.8, -289.2], [-89.6, -289.6]]) cask(x, z);
+  lamp(-106.5, -291.5, -HALF); lamp(-94.5, -291.5, -HALF);
   /* ---- Smiths' Street ---- */
   for (let x = -90; x > -230; x -= 23) { lamp(x, -296.1, -HALF); if (x > -200 && Math.abs(x + 165) > 9) lamp(x - 11, -303.9, HALF); }
   cart(-206, -303, 0.05, INK.ore); bars(-190, -307.6, 0, 4); bars(-203.5, -307.4, 0.1, 3); trough(-176, -307.8, 0); bars(-177, -293.4, 0, 3); cart(-151, -293.2, 3.1, 0); bars(-133, -308.5, 0.1, 5); cart(-139, -311.5, 0.2, INK.coal);
