@@ -154,9 +154,10 @@ T.tom = { root: () => (q('grey_wheat') === 0 ? 'ask' : q('grey_wheat') === 10 ? 
   after: [() => (flag('torn') ? 'Wheat’s gone grey to the hedge now. All of it. I’m not blaming anybody. I’m just saying when.' : 'Quiet nights, since. I keep waking up anyway.'), [bye]] } };
 /* Marren Hob, Redmouth's goatherd, at the lift's foot (Session 3524; world/redmouth.js; game/liftjob.js): the first of the
    hamlet's five to speak, and only of this. Her lines are drafts Michael has seen in chat (24 Dec 2026) and his to
-   change; the second is hearsay and must stay so */
+   change; the second is hearsay and must stay so. One sentence of the ask is a draft of Session 3535, changed because
+   it had become untrue: it was "Tie it on at the legs and come down in the basket." */
 T.goatherd = { name: 'Marren Hob', title: 'Goatherd', root: () => (liftJob() === 'given' ? 'ask' : 'done'), nodes: {
-  ask: ['You’re going up the old road. Everyone who comes through here with that look is. Then take the line with you. Somebody cut ours at the top, where I can’t get to. Tie it on at the legs and come down in the basket. I’ll make it worth the climb.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Who cut it?', 'cut'], ['Not now.', null]]],
+  ask: ['You’re going up the old road. Everyone who comes through here with that look is. Then take the line with you. Somebody cut ours at the top, where I can’t get to. Tie it on at the top and bring the end down to the drum here. I’ll make it worth the climb.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Who cut it?', 'cut'], ['Not now.', null]]],
   before: ['Last one to rig it from the top was Aldred, if you believe my gran’s gran. Climbed up with the rope on his back and took nothing for it. That’s a story, mind. The rope’s real enough.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who cut it?', 'cut'], ['Not now.', null]]],
   cut: ['If I knew that I’d not be standing here.', [['I’ll take it up.', null, null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Not now.', null]]],
   done: ['That’s my herd seen to before rent day. Here. And the basket’s yours to ride, whenever you like.', [bye], () => { liftPaid(); }],
