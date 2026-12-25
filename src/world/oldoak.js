@@ -223,8 +223,8 @@ export function buildOak(scene, P = P0) {
      high enough that one in the bowl is under it, not in it */
   const mat = G.flora && G.flora.made.leafMats.broad;
   if (mat) {
-    const puffs = [{ c: V(0, P.bowl + 10.5, 0), r: V(6.5, 3.2, 6.5) }];
-    for (const [x, y, z] of tips) puffs.push({ c: V(x - P.x, Math.max(y - g + 1.2, P.bowl + 5.2), z - P.z), r: V(R.range(2.6, 3.4), R.range(1.7, 2.2), R.range(2.6, 3.4)) });
+    const puffs = [{ c: V(0, P.bowl + 10.5, 0), r: V(7.5, 3.6, 7.5) }, { c: V(0, P.bowl + 13.5, 0), r: V(5, 2.6, 5) }];
+    for (const [x, y, z] of tips) puffs.push({ c: V(x - P.x, Math.max(y - g + 1.2, P.bowl + 5.8), z - P.z), r: V(R.range(3.2, 4.2), R.range(2, 2.6), R.range(3.2, 4.2)) });
     const m = new THREE.Mesh(crownGeo(puffs, rng('oldoak:crown'), [[0.075, 0.14, 0.04], [0.065, 0.125, 0.036], [0.085, 0.15, 0.045], [0.06, 0.115, 0.035]], 0.5), mat);
     m.name = 'oldoak:crown'; m.position.set(P.x, g, P.z); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
   }
