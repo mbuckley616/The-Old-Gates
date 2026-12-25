@@ -66,6 +66,7 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
+const cityMix = (m) => (G.IronAlive ? G.IronAlive.mix(m) : m);   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -582,7 +583,7 @@ export const Play = {
       if (!vale) { const l = lights[n++]; l.position.set(p.pos.x, p.pos.y + 2.3, p.pos.z + 0.4); l.color.setRGB(0.8, 0.82, 1.0); l.intensity = 9 * (G.rooms?.[G.zone]?.fill ?? 1); l.distance = 16; }
       if (k > 0.03 || G.gloomNear) {   /* or a dark place is near: its fires are lit at any hour (`dark` on a fire; render/gloom.js) */
         const near = [];
-        for (const f of G.fx.fires) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
+        for (const f of G.fx.fires) { if (f.zone !== G.zone || f.baked) continue; /* `baked`: its light is in the city's table (render/lamplight.js; Session 3567) */ const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         for (const f of GLOWS) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }   /* a cave's light that is no fire (world/cavedark.js; Session 3488) */
         near.sort((a, b) => a[0] - b[0]);
         for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.torch) brandL = l; if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1); l.distance = f.reach || 24; }
@@ -615,7 +616,7 @@ export const Play = {
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ });
+      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - (G.still || 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - (G.still || 0)) : 0, cave: out ? 0 : 0.8, fire: clamp(fire, 0, 1), lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
     }
   },
   HALL,

@@ -12,6 +12,41 @@ is the first valley's water toned down enough; is the ring fort and its tunnel w
 skeleton read and is its spine fun to walk; does the sinkhole look natural and is the climb out fun.
 **Michael:** *Looks right* on all four, by taps, no notes (25 Dec 2026, 16:53 to 17:01 UTC). Taken as: each stays as
 built. Recorded by Session 3581.
+### The first pass of Ironhaven, and round six's other cards (local, 2026-12-25; the control room and chat)
+His taps of 25 Dec 2026, 16:52 to 18:49 UTC, and in chat after them: "Answered all cards on the control room! Let's keep
+working on anything Opus can cover, and table anything Fable-oriented." So everything about realistic people waits for that
+model (its limit resets on 26 Dec at 04:00 UTC); the rest is round seven (Session 3580).
+- **The whole city from far off** (3555). **Michael:** "Looks terrific! I think we need guards on the causeway / at the
+  gates, and we need some little houses / hamlets outside of the city walls for farmers and whatnot." Taken as: the
+  city's height stays (he did not ask for taller); the guards are Session 3561, the farms 3562.
+- The wall (3540), the causeway (3541), the Keep (3542), the three places outside (3544), the main street and square
+  (3545), the forges (3552), the soldiers' and scholars' quarters (3553), Low Town (3554). **Michael:** approved, each by a
+  tap, no note.
+- The patrols that talk (3532): approved, no note, so the ten draft lines stand. Riding, second pass (3533), the Wind
+  gate's bridge (3534), the lift's rope carried down (3535), the chief's arms (3537): approved, no note.
+- **The statue of Aldred** (3526). **Michael:** *Not right.* "The head could look a bit more realistic - I think it needs
+  another pass." Held for the people's work, whose faces it needs.
+
+### More realistic people: which level? (local, 2026-12-25; the control room)
+Three levels of finish beside the old body (jump `people-new`): A plain, B with fingers, folds and a real face, C finer
+still. **Michael:** **B.** "I think Level B is ideal, but the jaws / mouths still look a bit off. May be the overall head
+shape. I think this is the right level of detail, but we need to fine tune it a bit more." Taken as: the head's shape, the
+jaw and the mouth first, on the same link; then everyone is rebuilt to B, those far away in the light body. Held for
+Fable, by his word above.
+
+### The Wind gate's wheel and banners (local, 2026-12-25; the control room)
+Built in Session 3446 and never seen, by a fault: a wheel 30 m across turning in the far wall, seven hung banners. Add
+both, the wheel only, or neither? **Michael:** **A**, both, no note. Merged the same evening (#3021), with the vault's door that
+sinks open.
+
+### The chest monster (critic, 2026-12-25; the control room)
+The critic's card, "The chest monster now wins if you just swing" (jump `mimic`): is this the right difficulty?
+**Michael:** *Not right.* "I still can just swing at it and beat it without really trying other than spam clicking". Taken
+up by Session 3563.
+
+### The giant oak (places, 2026-12-25; the control room)
+Session 3560's card (jump `oldoak`). **Michael:** *Not right.* "I like it but I think it should be a bit bigger". Taken up by
+Session 3564, a local round's.
 
 ### The giant spider dies in two hits (critic, 2026-12-24; the control room)
 The critic's card of 24 Dec, "The giant spider dies in two hits" (jump `spider`): its health is 26, under a wolf's 30,
