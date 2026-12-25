@@ -170,7 +170,7 @@ export class Townsfolk {
     this.mind(dt, p);
     /* a way is eased round what stands in it the first time it is wanted, the nearest first, a piece of one a frame */
     let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
-    if (want) { const g = want.leg, A = this.at[g.from]; ease(g.r, zone, this.stand(g.r.way[0][0], g.r.way[0][1], A), 0.3); }
+    if (want) { const g = want.leg, A = this.at[g.from]; const r = g.r, y = r.easing ? 0 : this.stand(r.way[0][0], r.way[0][1], A); for (let k = 0; k < 5; k++) { along(r, r.easing ? r.easing.m : 0, _w); if (this.lend(_w.x, _w.z, () => ease(r, zone, y, 0.3, 12))) break; } }
     /* what they are seen as */
     const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
@@ -180,15 +180,24 @@ export class Townsfolk {
       if (c.hide) { this.stow(c); c.fresh = true; continue; }
       const x = c.gx + c.ox, z = c.gz + c.oz;
       if (c.fresh) { c.y = this.footing(c, x, z, null); c.ty = c.y; c.yaw = this.heading(c, x, z); }
-      else if ((this.frame + c.i) % (c.d < 14 ? 1 : c.want ? 3 : 8) === 0) c.ty = this.footing(c, x, z, c.y);
+      else if ((this.frame + c.i) % (c.d < 14 ? 1 : c.want ? 3 : 8) === 0) c.ty = this.lend(x, z, () => this.footing(c, x, z, c.y));
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.body(c, dt, p, night); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, c.ink, c.there && c.does === 'sit'); }
+      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, c.ink, c.there && c.does === 'sit'); }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
   }
+  /* `Zone.groundAt` looks through every floor of the city, nearly three thousand of them, each time a foot is set down: with thirty bodies that
+     was two thirds of what the crowd cost. So while one of them is stepped the zone is lent only the floors about them, found
+     for a square of ground at a time and looked for again every few seconds (a floor may move), and has its own back after */
+  about(x, z) {
+    const all = this.zone.floors, k = Math.floor(x / 8) + ',' + Math.floor(z / 8), S = this.squares || (this.squares = new Map()); let q = S.get(k);
+    if (!q || q.n !== all.length || Math.abs(this.t - q.t) > q.keep) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; q = { n: all.length, t: this.t, keep: 3 + (S.size % 7) * 0.4, list: all.filter((f) => Math.abs(cx - f.x) <= f.r + 7 && Math.abs(cz - f.z) <= f.r + 7) }; S.set(k, q); }
+    return q.list;
+  }
+  lend(x, z, fn) { const Z = this.zone, all = Z.floors, few = this.about(x, z); Z.floors = few; try { return fn(); } finally { Z.floors = all; } }
   /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
   stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
   footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
