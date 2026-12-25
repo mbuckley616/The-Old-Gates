@@ -24,6 +24,7 @@ import { FOLK, HOUSES, MARKS } from '../world/layout.js';
 import { heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { Talk } from '../game/quests.js';
+import { Shutters } from '../world/shutters.js';
 import { REST, POSES, NEEDS, prop, hold } from '../world/ironhaven-roomfolk-poses.js';
 import { damp, dampAngle, rng, clamp, sat, smooth } from '../core/util.js';
 
@@ -58,26 +59,26 @@ export const PLACES = {
 };
 
 /* Each one's day: [the hour they set out, where for, what they do there]. `post` is their own spot, and with nothing to do
-   there they are what they have always been. A house's id is a house nobody can go into, and there they sleep. Leaving
-   between about seven and eight, as the light goes; `abed` in PLACES above by `lie` or `hide` */
+   there they are what they have always been. A house's id is a house nobody can go into, and there they sleep. Work ends at about
+   seven, as the last light goes; `abed` in PLACES above by `lie` or `hide` */
 export const DAYS = {
-  bram: [[6.5, 'post'], [12.5, 'post', 'meal'], [13.0, 'post'], [19.4, 'bench1', 'talk'], [22.3, 'cot', 'sleep']],
-  edna: [[6.8, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [19.6, 'ednaTable', 'mend'], [21.4, 'ednaBed', 'sleep']],
-  mira: [[6.9, 'post'], [12.4, 'post', 'meal'], [12.9, 'post'], [19.3, 'bench2', 'drink'], [21.9, 'mira']],
-  barnaby: [[6.2, 'post'], [12.7, 'post', 'meal'], [13.2, 'post'], [19.4, 'bench3', 'talk'], [22.2, 'c6']],
-  oswin: [[6.5, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [19.4, 'small1', 'eat'], [21.3, 'c2']],
-  sera: [[6.7, 'post'], [12.9, 'post', 'meal'], [13.3, 'post'], [19.7, 'small2', 'eat'], [21.2, 'watch1', 'arms'], [22.2, 'watch2', 'arms'], [23.1, 'watch3', 'arms'], [0.2, 'watch4', 'arms'], [1.3, 'watch1', 'arms'], [2.2, 'watch3', 'arms'], [3.3, 'c1']],
-  nessa: [[5.3, 'barkeep', 'wipe'], [6.9, 'post'], [19.2, 'barkeep', 'wipe'], [1.2, 'roomB']],
-  corwin: [[6.0, 'post'], [12.8, 'post', 'meal'], [13.2, 'post'], [19.2, 'round1', 'drink'], [22.7, 'roomA']],
-  tom: [[6.6, 'post'], [12.2, 'post', 'meal'], [12.7, 'post'], [19.6, 'tomTable', 'eat'], [20.7, 'tomFire', 'warm'], [21.6, 'tomBed', 'sleep']],
-  finn: [[7.0, 'post'], [18.6, 'finnTable', 'eat'], [20.2, 'finnBed', 'sleep']],
+  bram: [[6.5, 'post'], [12.5, 'post', 'meal'], [13.0, 'post'], [19.0, 'bench1', 'talk'], [22.3, 'cot', 'sleep']],
+  edna: [[6.8, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [19.3, 'ednaTable', 'mend'], [21.4, 'ednaBed', 'sleep']],
+  mira: [[6.9, 'post'], [12.4, 'post', 'meal'], [12.9, 'post'], [19.02, 'bench2', 'drink'], [21.9, 'mira']],
+  barnaby: [[6.2, 'post'], [12.7, 'post', 'meal'], [13.2, 'post'], [18.98, 'bench3', 'talk'], [22.2, 'c6']],
+  oswin: [[6.5, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [18.9, 'small1', 'eat'], [21.3, 'c2']],
+  sera: [[6.7, 'post'], [12.9, 'post', 'meal'], [13.3, 'post'], [19.7, 'small2', 'eat'], [21.2, 'watch1', 'arms'], [22.2, 'watch3', 'arms'], [23.1, 'watch4', 'arms'], [0.1, 'watch2', 'arms'], [1.5, 'watch1', 'arms'], [2.3, 'watch3', 'arms'], [3.3, 'c1']],
+  nessa: [[5.3, 'barkeep', 'wipe'], [6.9, 'post'], [18.8, 'barkeep', 'wipe'], [1.2, 'roomB']],
+  corwin: [[6.0, 'post'], [12.8, 'post', 'meal'], [13.2, 'post'], [18.9, 'round1', 'drink'], [22.7, 'roomA']],
+  tom: [[6.6, 'post'], [12.2, 'post', 'meal'], [12.7, 'post'], [19.2, 'tomTable', 'eat'], [20.7, 'tomFire', 'warm'], [21.6, 'tomBed', 'sleep']],
+  finn: [[7.0, 'post'], [18.4, 'finnTable', 'eat'], [20.2, 'finnBed', 'sleep']],
 };
-/* out of the rain: a roof near one's place of work, and the way to it. Those already under one of their own (Bram's porch, the
-   stall's canvas, the awnings of Mira's shop and Corwin's wagon) stay as they are; Sera and Tom stand in it */
+/* out of the rain: a roof near one's place of work, and the way to it. (the last one's third number: the way they face there).
+   Bram is under his porch already, and Sera stands in it. A shopkeeper under their own awning still sells */
 const DRY = {
-  edna: [[-80.77, 145.4], [-80.77, 143.4]],
-  oswin: [[-104, 177.6], [-104, 181.5]],
-  nessa: [[-55.2, 175.05], [-57.0, 175.05], [-57.8, 174.4]],
+  edna: [[-80.77, 145.4], [-80.77, 143.4, PI]], oswin: [[-104, 177.6], [-104, 181.5, PI]], mira: [[-34.2, 187.6], [-33.2, 188.45, PI / 2]], barnaby: [[-55, 143.15, PI]],
+  nessa: [[-55.2, 175.05], [-57.0, 175.05], [-57.8, 174.4, -PI / 2]], finn: [[-45, 171], [-55.2, 175.05], [-57, 175.05], [-59.2, 176.1, -PI / 2]],
+  corwin: [[40.11, 207.2], [44.8, 203.8], [43.85, 202.21, 2.2 + PI]], tom: [[95.6, 245.2], [96.1, 242.13], [98.6, 242.13], [99, 241.2, PI / 2]],
 };
 
 const SPOT = { x: 0, z: 0 };
@@ -103,7 +104,7 @@ const POST = { barnaby: [[-58.7, 146.4], [-58.7, 142.2]], tom: [[95.6, 245.2]] }
 
 /* a polyline walked in and out of as a thing comes and goes (the rain): how far along it one is, in metres */
 export class Slip {
-  constructor(from, pts) { this.P = [from, ...pts.map(XZ)]; this.L = [0]; for (let i = 1; i < this.P.length; i++) this.L.push(this.L[i - 1] + Math.hypot(this.P[i].x - this.P[i - 1].x, this.P[i].z - this.P[i - 1].z)); this.m = 0; this.dir = 0; this.total = this.L[this.L.length - 1]; }
+  constructor(from, pts) { this.P = [from, ...pts.map(XZ)]; this.L = [0]; for (let i = 1; i < this.P.length; i++) this.L.push(this.L[i - 1] + Math.hypot(this.P[i].x - this.P[i - 1].x, this.P[i].z - this.P[i - 1].z)); this.m = 0; this.dir = 0; this.total = this.L[this.L.length - 1]; this.face = pts[pts.length - 1][2]; }
   /* `on`: whether they want to be at its end; `now`: at once. Answers where they are, or null at the start of it */
   go(on, now, dt) {
     const was = this.m; this.m = now ? (on ? this.total : 0) : clamp(this.m + (on ? 1 : -1) * PACE * dt, 0, this.total); this.dir = now ? 0 : Math.sign(this.m - was); if (this.m <= 0) return null;
@@ -176,6 +177,7 @@ export class Day {
     if (talking || this.wait) { if (!(q.there && due.leg === q.leg)) this.lag += dt; } else this.lag = Math.max(0, this.lag - dt * 0.25);
     if (this.slip && this.slip.m > 0 && !q.post) this.lag += dt * 1.25;   /* back out from under the roof first */
     if (q.there && due.there && q.leg === due.leg) this.lag = 0; q = this.now(); this.q = q; this.wait = false;
+    if (Shutters.has(this.id) && G.zone === 'vale') Shutters.set(this.id, !q.post, fresh, dt);   /* the shop shut behind them, and opened when they are back */
     if (f.put) { if (fresh || !this.wasPut) { f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; }
     /* the rain, at work: under the roof by them */
     const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(q.post && wet(), fresh, dt) : null;
@@ -192,7 +194,7 @@ export class Day {
     const f = this.f, p = G.player, c = this.c, s = f.st, pos = f.pos, near = f.zone === G.zone && !q.hide && d < 130, wx = pos.x, wz = pos.z, on = q.seat && q.k > 0;
     if (this.last === undefined || fresh) this.last = null;
     /* one who was off their mark when the walk began (Finn at his running about, anyone pushed) starts it from where they stand */
-    if (!fresh && !this.last && !on) { f.ox = clamp(wx - q.x, -2, 2); f.oz = clamp(wz - q.z, -2, 2); } this.last = q;
+    if (!fresh && !this.last && !on) { const far = f.wander || 2; f.ox = clamp(wx - q.x, -far, far); f.oz = clamp(wz - q.z, -far, far); } this.last = q;
     const gx = dry ? dry.x : q.x, gz = dry ? dry.z : q.z, walks = !q.there && !on && !dry && !talking;
     f.rig.root.visible = near; if (!near) { pos.x = q.x; pos.z = q.z; f.ox = f.oz = 0; f.yaw = q.yaw; if (q.hide) pos.y = this.floor(q); return; }
     const y = dry ? Zones.vale.groundAt(gx, gz, heightAt(gx, gz) + 1.2) : this.floor(q);
@@ -202,7 +204,7 @@ export class Day {
     pos.x = gx + f.ox; pos.z = gz + f.oz; pos.y = fresh || Math.abs(pos.y - y) > 1.2 ? y : damp(pos.y, y, 14, dt);
     let vx = 0, vz = 0; if (!fresh && dt > 0 && !on) { vx = (pos.x - wx) / dt; vz = (pos.z - wz) / dt; const v = Math.hypot(vx, vz); if (v < 0.05 || v > 6) vx = vz = 0; }
     /* what they are at */
-    const still = dry ? dry.there : q.there; let does = still && !dry ? q.leg.does : null, look = null, gesture = null, yaw = dry && dry.yaw !== null ? dry.yaw : dry ? (dry.there ? this.slipYaw() : q.yaw) : q.yaw;
+    const still = dry ? dry.there : q.there; let does = still && !dry ? q.leg.does : null, look = null, gesture = null, yaw = dry && dry.yaw !== null ? dry.yaw : dry ? (dry.there ? this.slip.face : q.yaw) : q.yaw;
     const abed = q.seat && q.seat.lie, room = q.seat ? 2.2 : 3.2;
     if (!abed && !p.dead && d < 5) look = p.headPos(_v);
     if (talking) { does = on ? 'talk' : null; if (!on) { gesture = 'talk'; yaw = f.yawTo(p); vx = vz = 0; } }
@@ -220,7 +222,6 @@ export class Day {
     s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = f.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = false; s.block = false; s.action = null; s.gesture = gesture; s.look = look; s.rest = rest;
     if (fresh) for (let i = 0; i < 5; i++) f.anim.update(0.12, s); f.anim.update(dt, s); hold(c);
   }
-  slipYaw() { return this.f.id === 'oswin' ? this.f.home.yaw + PI : this.f.id === 'nessa' ? this.f.home.yaw : this.f.home.yaw; }
   /* somebody within reach of a talk, at the same table */
   company() { for (const o of G.folk) if (o !== this.f && o.day && o.day.q.there && o.day.q.seat && !o.day.q.seat.lie && Math.hypot(o.pos.x - this.f.pos.x, o.pos.z - this.f.pos.z) < 2.6) return true; return false; }
   /* at their counter, and so selling */
