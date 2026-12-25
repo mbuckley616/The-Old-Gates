@@ -9,6 +9,7 @@
    Every number is a first guess */
 import { U } from '../render/shared.js';
 import { kitMaterial } from './kit.js';
+import { corners } from '../core/corners.js';
 import { DAY } from './ironhaven-rooms.js';
 
 /* set each frame (`light`, below): the fires with their flicker, how far the candles are lit, the day as a colour */
@@ -40,43 +41,48 @@ function hallMaterial() {
    (a window's middle, the way it looks in, its area), `occ` boxes [x0, y0, z0, x1, y1, z1] that stand in the way */
 export function bake(M, lamps, panes, occ, cell = 0) {
   const P = M.p, N = M.n, n = P.length / 3, out = new Float32Array(n * 3);
-  const shut = (ax, ay, az, bx, by, bz, list) => {
-    const dx = bx - ax, dy = by - ay, dz = bz - az;
-    for (const o of list) {
-      let t0 = 0, t1 = 0.985;
-      if (Math.abs(dx) < 1e-6) { if (ax <= o[0] || ax >= o[3]) continue; } else { let a = (o[0] - ax) / dx, b = (o[3] - ax) / dx; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) continue; }
-      if (Math.abs(dy) < 1e-6) { if (ay <= o[1] || ay >= o[4]) continue; } else { let a = (o[1] - ay) / dy, b = (o[4] - ay) / dy; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) continue; }
-      if (Math.abs(dz) < 1e-6) { if (az <= o[2] || az >= o[5]) continue; } else { let a = (o[2] - az) / dz, b = (o[5] - az) / dz; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) continue; }
-      return true;
-    }
+  const stops = (o, ax, ay, az, dx, dy, dz) => {
+    let t0 = 0, t1 = 0.985;
+    if (Math.abs(dx) < 1e-6) { if (ax <= o[0] || ax >= o[3]) return false; } else { let a = (o[0] - ax) / dx, b = (o[3] - ax) / dx; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false; }
+    if (Math.abs(dy) < 1e-6) { if (ay <= o[1] || ay >= o[4]) return false; } else { let a = (o[1] - ay) / dy, b = (o[4] - ay) / dy; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false; }
+    if (Math.abs(dz) < 1e-6) { if (az <= o[2] || az >= o[5]) return false; } else { let a = (o[2] - az) / dz, b = (o[5] - az) / dz; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false; }
+    return true;
+  };
+  /* does anything stand between a and the light `l`: what stopped it last is asked first (the next corner is most often in the
+     same shadow), and a box that lies nowhere about the line is passed over (Session 3587) */
+  const E = 1e-6, shut = (ax, ay, az, l) => {
+    const bx = l.x, by = l.y, bz = l.z, dx = bx - ax, dy = by - ay, dz = bz - az; if (l.last && stops(l.last, ax, ay, az, dx, dy, dz)) return true;
+    const x0 = Math.min(ax, bx) - E, x1 = Math.max(ax, bx) + E, y0 = Math.min(ay, by) - E, y1 = Math.max(ay, by) + E, z0 = Math.min(az, bz) - E, z1 = Math.max(az, bz) + E;
+    for (const o of l.occ) { if (o[0] > x1 || o[3] < x0 || o[2] > z1 || o[5] < z0 || o[1] > y1 || o[4] < y0) continue; if (stops(o, ax, ay, az, dx, dy, dz)) { l.last = o; return true; } }
     return false;
   };
   /* a light asks only what stands within its reach */
   const about = (l, r) => occ.filter((o) => o[0] < l.x + r && o[3] > l.x - r && o[1] < l.y + r && o[4] > l.y - r && o[2] < l.z + r && o[5] > l.z - r);
-  const L = lamps.map((l) => ({ ...l, occ: about(l, l.r) })), W = panes.map((w) => ({ ...w, r: w.r || 24, occ: about(w, w.r || 24) }));
+  const L = lamps.map((l) => ({ ...l, last: null, occ: about(l, l.r) })), W = panes.map((w) => ({ ...w, r: w.r || 24, last: null, occ: about(w, w.r || 24) }));
   /* what stands on a floor is small and has many corners: which lights reach it is asked once for each `cell` of the air, from its middle */
   const airs = new Map(), air = (x, y, z) => {
-    const i = Math.floor(x / cell), j = Math.floor(y / cell), q = Math.floor(z / cell), key = (i + 200) * 1e6 + (j + 200) * 1e3 + q + 200; let a = airs.get(key); if (a) return a; const cx = (i + 0.5) * cell, cy = (j + 0.5) * cell, cz = (q + 0.5) * cell, pick = (list, dim) => list.filter((l) => (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2 < (l.r + cell) ** 2).map((l) => ({ l, dim: shut(cx, cy, cz, l.x, l.y, l.z, l.occ) ? dim : 1 }));
+    const i = Math.floor(x / cell), j = Math.floor(y / cell), q = Math.floor(z / cell), key = (i + 200) * 1e6 + (j + 200) * 1e3 + q + 200; let a = airs.get(key); if (a) return a; const cx = (i + 0.5) * cell, cy = (j + 0.5) * cell, cz = (q + 0.5) * cell, pick = (list, dim) => list.filter((l) => (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2 < (l.r + cell) ** 2).map((l) => ({ l, dim: shut(cx, cy, cz, l) ? dim : 1 }));
     a = { L: pick(L, 0.1), W: pick(W, 0.16) }; airs.set(key, a); return a;
   };
   const allL = L.map((l) => ({ l, dim: 0 })), allW = W.map((l) => ({ l, dim: 0 }));
+  const met = corners(P, N);
   for (let v = 0; v < n; v++) {
     const k = v * 3, x0 = P[k], y0 = P[k + 1], z0 = P[k + 2], nx = N[k], ny = N[k + 1], nz = N[k + 2];
-    let same = -1; for (let q = v - 1; q >= 0 && q > v - 6; q--) { const j = q * 3; if (P[j] === x0 && P[j + 1] === y0 && P[j + 2] === z0 && N[j] === nx && N[j + 1] === ny && N[j + 2] === nz) { same = j; break; } }
+    const same = met(v) * 3;
     if (same >= 0) { out[k] = out[same]; out[k + 1] = out[same + 1]; out[k + 2] = out[same + 2]; continue; }
     const x = x0 + nx * 0.06, y = y0 + ny * 0.06, z = z0 + nz * 0.06; let e0 = 0, e1 = 0, e2 = 0; const near = cell ? air(x, y, z) : null;
     for (const { l, dim } of near ? near.L : allL) {
       const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue;
       const d = Math.sqrt(d2) || 0.01, c = (nx * dx + ny * dy + nz * dz) / d, lam = Math.max(0, c * 0.86 + 0.14); if (lam <= 0) continue;
       const f = 1 - d2 / (l.r * l.r); let e = l.i * lam * f * f / (1 + d2 / 2.2);
-      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, l.x, l.y, l.z, l.occ)) e *= 0.1;
+      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, l)) e *= 0.1;
       if (l.c) e1 += e; else e0 += e;
     }
     for (const { l: w, dim } of near ? near.W : allW) {
-      const dx = w.x - x, dy = w.y - y, dz = w.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > w.r * w.r) continue;
+      const dx = w.x - x, dy = w.y - y, dz = w.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > w.r * w.r || dx * w.nx + dz * w.nz >= 0) continue;   /* or it is seen from behind */
       const d = Math.sqrt(d2) || 0.01, cw = -(dx * w.nx + dz * w.nz) / d; if (cw <= 0.02) continue;
       const c = (nx * dx + ny * dy + nz * dz) / d, lam = Math.max(0, c * 0.8 + 0.2), f = 1 - d2 / (w.r * w.r); let e = w.i * w.a * (0.3 + 0.7 * cw) * lam * f / (d2 + w.a * 0.7 + 0.6);
-      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, w.x, w.y, w.z, w.occ)) e *= 0.16;
+      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, w)) e *= 0.16;
       e2 += e;
     }
     out[k] = e0; out[k + 1] = e1; out[k + 2] = e2;

@@ -84,7 +84,7 @@ export function chooseSigil(how) {
 // ---- talk. A node is [text, options, onEnter]; an option is [label, next, condition, effect]. Text and next may be functions.
 const q = stage;
 const bye = ['Farewell.', null];
-const shop = (id, label = 'Show me what you have.') => [label, null, null, () => G.emit('shop', id)];
+const shop = (id, label = 'Show me what you have.') => [label, null, () => !G.selling || G.selling(id) /* at their own counter, and not of an evening at the inn (actors/folk-day.js; Session 3588) */, () => G.emit('shop', id)];
 const healed = () => { const p = G.player; p.hp = p.hpMax; G.fx?.heal(p); say('heal'); };
 const T = {};
 T.bram = { root: () => (!S.c.met.bram ? 'first' : q('first_blood') === 0 ? 'offer' : q('first_blood') === 10 ? 'wait' : q('first_blood') === 20 ? 'done' : 'after'), nodes: {

@@ -177,7 +177,8 @@ export function landTextures() {
     const dx = (r - l) / (2 * Land.RES), dz = (d - u) / (2 * Land.RES), len = Math.hypot(dx, 1, dz);
     nd[k * 2] = (-dx / len * 0.5 + 0.5) * 255; nd[k * 2 + 1] = (-dz / len * 0.5 + 0.5) * 255;
   }
-  if (had) { for (const k of ['heightTex', 'normalTex', 'maskA', 'maskB']) U[k].value.needsUpdate = true; return; }
+  if (had) { U.maskB.value.image.data = Land.maskB;   /* each region's own (world/land.js, `use`) */
+    for (const k of ['heightTex', 'normalTex', 'maskA', 'maskB']) U[k].value.needsUpdate = true; return; }
   const ht = new THREE.DataTexture(hd, N, N, THREE.RedFormat, THREE.HalfFloatType);
   ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
   const nt = new THREE.DataTexture(nd, N, N, THREE.RGFormat);
