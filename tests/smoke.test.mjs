@@ -1,5 +1,6 @@
 // The game still boots and its spine still works: a new game, a talk, a fight, the door, a save taken up again.
 import { open, suite } from './lib/kit.mjs';
+import { preloadCheck, SLACK } from '../tools/preload.mjs';
 
 const t = suite('smoke'), game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
@@ -7,6 +8,8 @@ page.setDefaultNavigationTimeout(120000);
 try {
   await game.title();
   t.check('boots to the title', true);
+  /* the front page asks for every module at once (Session 3587): a file it names that is gone, or more than a few it has not heard of, and the list is written again */
+  { const c = preloadCheck(); t.check(`the front page's list of modules holds (if not: run \`node tools/preload.mjs\` and commit index.html; up to ${SLACK} may be missing)`, c.ok, JSON.stringify({ gone: c.gone, missing: c.missing, idle: c.idle })); }
 
   const tag = await page.evaluate(() => [...document.querySelectorAll('.pn-tfoot')].map((e) => e.textContent).join(' '));
   t.check('the title shows the build', /build s\d+/.test(tag), tag);
