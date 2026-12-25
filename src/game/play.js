@@ -133,6 +133,7 @@ function scan() {
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */

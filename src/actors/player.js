@@ -517,7 +517,7 @@ export class Player extends Actor {
     } else if (this.mode === 'talk') {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
-    } else if (this.mode === 'rest' || this.mode === 'ride' /* in the saddle: the horse is what moves (game/ride.js; Session 3517) */) { this.vel.set(0, 0, 0); this.block = false; this.grounded = true; this.airT = 0; }
+    } else if (this.mode === 'rest' || this.mode === 'ride' /* in the saddle: the horse is what moves (game/ride.js; Session 3517) */) { const w = this.mode === 'ride' && this.riding && this.riding.walk; this.vel.set(w ? w[0] : 0, 0, w ? w[1] : 0) /* (the steps to a horse's side are the walker's own: the riding moves the body and this is only what the legs are drawn by; Session 3533) */; this.block = false; this.grounded = true; this.airT = 0; }
     /* the way down into a rest takes REST_BODY.down seconds and the way up out of it REST_BODY.up; the body is where game/rest.js puts it */
     this.restK = clamp(this.restK + dt / (this.mode === 'rest' && !this.restUp ? REST_BODY.down : -REST_BODY.up), 0, 1);
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
