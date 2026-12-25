@@ -37,6 +37,14 @@
 // the basket's first ride is you coming down in it, or you glide or climb down; back at the foot she pays (`PAY`) and
 // from then the basket rides its round, and the five lift a hand as you come up. The states and their named changes
 // are game/liftjob.js's. The boat's side is as it was: the lift then hangs cut for good and she never asks.
+//
+// Since Session 3535 (Michael's *Not right* on the job, 24 Dec 2026: he flew down and "half expected the rope to be in
+// my hand", and "could not figure out how to trigger the bucket to ride back up") two things above are no longer so.
+// The line comes down in your hand: tied at the top it is drawn from the davit to you, sagging, as you walk, jump or
+// glide down (drawn only; never solid), and you make it fast yourself at the winding drum on the foot's stage. That
+// makes the lift work; her pay comes after, when you speak to her. And the basket keeps no round: each landing has one
+// prompt, offered from anywhere on it, "Ride the basket up" or "Ride the basket down", or "Call the basket" if it is
+// at the other end; a ride is 16 seconds.
 // Crown crates stand about as doorsteps and benches: a crate with the Crown's mark, the crimson field and gilt pale of
 // the banners at the North Door (world/build.js). Where everything stands, every size and every hour are first guesses,
 // and the words on the three prompts are plain drafts.
@@ -50,7 +58,7 @@ import { ROAD, PASTURE, roadAt, ROAD_YAW } from './oldroad.js';
 import { rng, dampAngle } from '../core/util.js';
 import { G, say } from '../game/ctx.js';
 import { count, flag } from '../game/state.js';
-import { ROPE, FLAG, TAKEN, JOB, job, takeRope, rig, tie, landed } from '../game/liftjob.js';
+import { ROPE, FLAG, TAKEN, JOB, job, works, inHand, basketEnd, takeRope, rig, tie, drop, takeUp, fasten, send } from '../game/liftjob.js';
 import { buildHuman } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 
@@ -69,12 +77,11 @@ export const LIFT = {
   foot: { x: 299.5, z: 381.5 }, stage: { x: 299, z: 379.8, hx: 3, hz: 3.6 }, sheer: 7.3, haul: 4, sling: 2.6, sag: 6, r: 0.8, rim: 1,
   top: { s0: 131, s1: 132.4, v0: 4.4, v1: 10.9, up: 1.2, bs: 133.25, bv: 10.1 },
 };
-/* The basket's round, in seconds of the hundred an hour of the clock takes: at the foot until `up`, hauled until
-   `ride`, on the rope until `top`, at the head until `down`, on the rope until `low`, let down until `foot` */
-export const ROUND = { up: 16, ride: 20, top: 48, down: 66, low: 94, foot: 98 };
-/* The basket's first ride, with the new line paid out behind it from the top (Session 3524): `stand` seconds stood in it
-   before it leaves, `ride` on the way down, `low` let down onto the stage. `tie`: how long the tying takes */
-export const FIRST = { stand: 1.4, ride: 28, low: 4, tie: 2.4 };
+/* The basket's rides (Session 3535; asked for at a landing, never by the hour): `haul` seconds off or onto the foot's
+   stage and `rope` on the rope, 16 for the whole height where the round took 32 (28 and 4); `tie`: how long a knot
+   takes; `board`: the blink of dark over stepping in; `reach`: how far from the top anchor the line in the hand pays
+   out before it is let go, m (the hamlet is 360 off) */
+export const RIDE = { haul: 2, rope: 14, tie: 2.4, board: 0.25, reach: 700 };
 /* The big boat: where it lies on the shore (its middle, its bow up the beach) and its round when it sails. `len` is the
    length the others' shape is made at, and `k` what it is scaled by */
 export const BIG = {
@@ -229,18 +236,6 @@ class Body {
 
 // ---- the lift
 const smooth = (t) => { const a = 0.14; return t < a ? t * t / (2 * a * (1 - a)) : t > 1 - a ? 1 - (1 - t) * (1 - t) / (2 * a * (1 - a)) : (t - a / 2) / (1 - a); };
-/* the basket at `hour`, by the round: [x, y of its floor, z, where it stands ('foot', 'top' or null on the way), how far
-   along the rope, how far under the rope's block its floor hangs] */
-export function basketAt(hour, L) {
-  const u = ((hour % 1) + 1) % 1 * 100, R = ROUND, f = L.footAt, t = L.topAt;
-  if (u < R.up || u >= R.foot) return [f[0], f[1], f[2], 'foot', 0, LIFT.sling + LIFT.haul];
-  if (u < R.ride) { const k = (u - R.up) / (R.ride - R.up), e = k * k * (3 - 2 * k); return [f[0], f[1] + LIFT.haul * e, f[2], null, 0, LIFT.sling + LIFT.haul * (1 - e)]; }
-  if (u >= R.low) { const k = (u - R.low) / (R.foot - R.low), e = k * k * (3 - 2 * k); return [f[0], f[1] + LIFT.haul * (1 - e), f[2], null, 0, LIFT.sling + LIFT.haul * e]; }
-  if (u >= R.top && u < R.down) return [t[0], t[1], t[2], 'top', 1, LIFT.sling];
-  const k = u < R.top ? smooth((u - R.ride) / (R.top - R.ride)) : 1 - smooth((u - R.down) / (R.low - R.down));
-  return [f[0] + (t[0] - f[0]) * k, f[1] + LIFT.haul + (t[1] - f[1] - LIFT.haul) * k - 4 * LIFT.sag * k * (1 - k), f[2] + (t[2] - f[2]) * k, null, k, LIFT.sling];
-}
-
 function basketMesh() {
   const M = new Mesher(34861), r = LIFT.r, h = LIFT.rim, n = 12; M.at(0, 0, 0);
   const ring = (a, rad, y) => [Math.cos(a) * rad, y, Math.sin(a) * rad], ang = (i) => GAP + Math.PI / 6 + (i / n) * Math.PI * 2;   /* the first two staves' width is the gap, about GAP */
@@ -444,7 +439,7 @@ export function buildRedmouth(g, out) {
   /* the new line made fast there: turns of it round the arm */
   const KN = new Mesher(34872); KN.at(0, 0, 0).ink(NEW, SURF.plain, 0.06);
   { const [x, y, z] = L.topRope; for (let k = 0; k < 5; k++) { const a = k * 1.3, d = 0.11; tube(KN, [x - Math.cos(a) * d, y + 0.2 + k * 0.035, z - Math.sin(a) * d], [x + Math.cos(a) * d, y + 0.2 + k * 0.035, z + Math.sin(a) * d], 0.04, 0.04, 5, true); } tube(KN, [x, y + 0.28, z], [x, y, z], 0.035, 0.035, 5, false); }
-  const knot = KN.mesh('redmouth:knot'); g.add(knot);
+  const knotAt = KN.mesh('redmouth:knot'); g.add(knotAt);
   /* the coil where it was left for the lift, on the stage by the drum, until she is told yes */
   const LD = new Mesher(34873); LD.at(LIFT.foot.x - 1.1, L.ys + 0.01, LIFT.foot.z - 2.1, 0.6); coilInto(LD); LD.at(0, 0, 0);
   const laid = LD.mesh('redmouth:laid'); g.add(laid); const laidSolid = switched(Z.circle(LIFT.foot.x - 1.1, LIFT.foot.z - 2.1, 0.5, L.ys - 0.2, L.ys + 0.45));
@@ -461,7 +456,7 @@ export function buildRedmouth(g, out) {
   if (out.oldroad && out.oldroad.watchers) { for (const w of out.oldroad.watchers.list) g.remove(w.rig.root), w.rig.root.visible = false; out.oldroad.watchers.list.length = 0; }
 
   // ---- what is offered. The words on the prompts and the notes are plain drafts
-  let tying = false;
+  let busy = false;   /* the hands are at a knot, or a fade is over a boarding */
   /* she asks, if she is by: the rope has just been given to the lift */
   const ask = () => { if (job() !== 'given') return; const p = G.player; if (startTalk && her.shown && !p.dead && p.mode === 'move' && Math.hypot(her.x - p.pos.x, her.z - p.pos.z) < 16) startTalk(her.npc.talkId, her.npc); else G.emit('note', 'The rope lies at the lift’s foot. The goatherd will want a word.'); };
   const offer = (which) => (s, h) => {
@@ -471,43 +466,85 @@ export function buildRedmouth(g, out) {
   };
   out.spots.push({ id: 'redmouth:lift', x: LIFT.foot.x - 0.2, z: LIFT.foot.z - 1.4, y: L.ys, r: 2.6, label: 'Rig the lift with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('lift') });
   { const a = _a.set(1.9, 0, -1.2).applyMatrix4(big.hull.matrix); out.spots.push({ id: 'redmouth:boat', x: a.x, z: a.z, r: 3.2, label: 'Rig the boat with the rope', when: () => !flag(FLAG) && count(ROPE) > 0, act: offer('boat') }); }
-  /* her one conversation: the ask while the rope lies at the foot, and the pay once the line is tied. Carrying it, and
-     after, she only nods: she never asks twice */
-  const talkSpot = { id: 'redmouth:goatherd', x: her.x, z: her.z, r: 3.2, label: 'Talk to ' + her.o.name, when() { this.x = her.x; this.z = her.z; /* play.js keeps a copy of a spot: it is moved to where she stands as it is asked */ const j = job(); return her.shown && !tying && !!startTalk && (j === 'given' || j === 'tied' || j === 'down'); }, act: () => startTalk(her.npc.talkId, her.npc) };
-  out.spots.push(talkSpot);
-  /* the tying, at the davit's post on the top stage: a few seconds of the hands, and the line is fast */
-  { const T = LIFT.top, [x, z] = roadAt(T.s1 - 0.5, T.v1 - 0.9), [bx, bz] = roadAt(T.bs, T.bv), at = new THREE.Vector3(bx, ROAD.top + T.up + 2.4, bz);
-    out.spots.push({ id: 'redmouth:tie', x, z, y: ROAD.top + T.up, r: 2.0, label: 'Tie the line on', when: () => !tying && job() === 'carried' && count(ROPE) > 0,
+  /* her one conversation: the ask while the rope lies at the foot, and the pay once the line is fast at both ends.
+     Between, and after, she only nods: she never asks twice */
+  out.spots.push({ id: 'redmouth:goatherd', x: her.x, z: her.z, r: 3.2, label: 'Talk to ' + her.o.name, when() { this.x = her.x; this.z = her.z; /* play.js keeps a copy of a spot: it is moved to where she stands as it is asked */ const j = job(); return her.shown && !busy && !ride && !!startTalk && (j === 'given' || j === 'fast'); }, act: () => startTalk(her.npc.talkId, her.npc) });
+  /* a knot: a few seconds of the hands at `at`, then `then` */
+  const knot = (h, at, then) => {
+    const p = G.player; busy = true; p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.faceTo = at; p.pose = GEST.tie; say('door', p.pos);
+    h.after(RIDE.tie, () => { busy = false; p.pose = null; if (p.mode === 'talk' && !G.talking) p.mode = 'move'; p.faceTo = null; then(); });
+  };
+  const T = LIFT.top, YT = ROAD.top + T.up, sc = (T.s0 + T.s1) / 2, topMid = roadAt(sc, (T.v0 + 1.8 + T.v1) / 2);
+  /* the top anchor, at the davit's post: one end is tied on, and the line is in your hand from there; let go (a death,
+     a rest, a journey), it hangs there to be taken up again */
+  { const [x, z] = roadAt(T.s1 - 0.5, T.v1 - 0.9), at = new THREE.Vector3(L.topRope[0], YT + 2.4, L.topRope[2]);
+    out.spots.push({ id: 'redmouth:tie', x, z, y: YT, r: 2.2, label: 'Tie the line on',
+      when() { const j = job(); this.label = j === 'held' ? 'Take up the line' : 'Tie the line on'; return !busy && ((j === 'carried' && count(ROPE) > 0) || (j === 'held' && !count(ROPE))); },
       act: (s, h) => {
-        const p = G.player; if (tying || job() !== 'carried') return;
-        tying = true; p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.faceTo = at; p.pose = GEST.tie; say('door', p.pos);
-        h.after(FIRST.tie, () => { tying = false; p.pose = null; if (p.mode === 'talk' && !G.talking) p.mode = 'move'; p.faceTo = null; if (tie()) G.emit('note', 'The line is made fast. The basket will take you down.'); });
+        if (busy) return; const j = job();
+        if (j === 'held') { if (takeUp()) { say('door', G.player.pos); G.emit('note', 'The line is in your hand again.'); } return; }
+        if (j === 'carried') knot(h, at, () => { if (tie()) G.emit('note', 'One end is fast. Bring the other down to the drum at the lift’s foot.'); });
       } }); }
+  /* the bottom anchor, the winding drum on the foot's stage: the end you brought down is made fast, and the lift works */
+  { const F = LIFT.foot, at = new THREE.Vector3(F.x - 2.05, L.ys + 0.9, F.z);
+    out.spots.push({ id: 'redmouth:fasten', x: F.x - 1.2, z: F.z, y: L.ys, r: 2.6, label: 'Tie the line to the drum', when: () => !busy && inHand(),
+      act: (s, h) => { if (busy || !inHand()) return; knot(h, at, () => { if (!inHand()) return; h.fadeTo(1, 0.5, () => { fasten(); h.after(0.5, () => { G.emit('note', 'The line is fast at both ends. The lift works.'); h.fadeTo(0, 0.9); }); }); }); } }); }
 
+  // ---- the basket: where it stands, and its rides (asked for; Session 3535: it kept a round by the hour before, and he
+  // could not find how to make it go)
   const TOP = () => [L.topAt[0], L.topAt[1], L.topAt[2], 'top', 1, LIFT.sling], FOOT = () => [L.footAt[0], L.footAt[1], L.footAt[2], 'foot', 0, LIFT.sling + LIFT.haul];
-  /* the first ride, `e` seconds in: down the rope from the head and let down onto the stage */
-  const firstAt = (e) => {
-    const f = L.footAt, t = L.topAt;
-    if (e >= FIRST.ride + FIRST.low) return FOOT();
-    if (e >= FIRST.ride) { const k = (e - FIRST.ride) / FIRST.low, s = k * k * (3 - 2 * k); return [f[0], f[1] + LIFT.haul * (1 - s), f[2], null, 0, LIFT.sling + LIFT.haul * s]; }
-    const k = 1 - smooth(Math.max(0, e) / FIRST.ride);
+  /* on its way to `to`, `e` seconds in: hauled up off the stage and along the rope, or along the rope and let down */
+  const wayAt = (to, e) => {
+    const f = L.footAt, t = L.topAt, H = RIDE.haul, R = RIDE.rope, up = to === 'top', eh = up ? e : e - R, er = up ? e - H : e;
+    if (e >= H + R) return up ? TOP() : FOOT();
+    if (eh >= 0 && eh < H) { const k = eh / H, s = k * k * (3 - 2 * k), a = up ? s : 1 - s; return [f[0], f[1] + LIFT.haul * a, f[2], null, 0, LIFT.sling + LIFT.haul * (1 - a)]; }
+    const q = smooth(Math.min(1, Math.max(0, er) / R)), k = up ? q : 1 - q;
     return [f[0] + (t[0] - f[0]) * k, f[1] + LIFT.haul + (t[1] - f[1] - LIFT.haul) * k - 4 * LIFT.sag * k * (1 - k), f[2] + (t[2] - f[2]) * k, null, k, LIFT.sling];
   };
   let state, jb, bk = TOP(), was = null, riding = false, stepped = false;
-  let ride0 = null, stood = null;   /* the first ride: when it left, and since when you have stood in the basket, on the game's clock */
-  let hold = null;                  /* paid before your eyes, the basket waits where it stands until its round comes by there */
-  /* where the basket is */
-  const where = (hour) => {
-    if (jb === 'done') { const r = basketAt(hour, L); if (!hold) return r; if (r[3] === hold) { hold = null; return r; } return hold === 'foot' ? FOOT() : TOP(); }
-    if (jb === 'down') return FOOT();
-    if (jb === 'tied' && ride0 !== null) return firstAt(G.t - ride0);
-    return TOP();
+  let ride = null;   /* a ride in hand: { to, t0 } on the game's clock. The world's flag already says where it ends */
+  const where = () => { if (ride) { const r = wayAt(ride.to, G.t - ride.t0); if (r[3]) ride = null; return r; } return basketEnd() === 'foot' ? FOOT() : TOP(); };
+  const depart = (to, withYou) => {
+    if (ride || !send(to)) return false; const p = G.player; ride = { to, t0: G.t }; say('door', p.pos);
+    if (withYou) { riding = true; p.mode = 'talk'; p.faceTo = null; p.act = null; p.block = false; p.target = null; }
+    return true;
   };
+  /* A landing's one prompt, offered from anywhere on it: ride if the basket is here, call it if it is at the other end */
+  const station = (id, end, x, z, y, r, label) => out.spots.push({ id, x, z, y, r, label,
+    when() { if (!works() || busy || ride || riding) return false; this.label = basketEnd() === end ? label : 'Call the basket'; return true; },
+    act: (s, h) => {
+      if (busy || ride || !works()) return; const p = G.player, other = end === 'foot' ? 'top' : 'foot';
+      if (basketEnd() !== end) { if (depart(end, false)) G.emit('note', 'The basket is coming.'); return; }
+      /* into the basket, behind a blink of dark, and away */
+      busy = true; h.fadeTo(1, RIDE.board, () => { const q = end === 'foot' ? L.footAt : L.topAt; p.pos.set(q[0], q[1], q[2]); p.vel.set(0, 0, 0); p.yaw = Math.atan2(-(L.topAt[0] - L.footAt[0]) * (end === 'foot' ? 1 : -1), -(L.topAt[2] - L.footAt[2]) * (end === 'foot' ? 1 : -1)); busy = false; depart(other, true); h.fadeTo(0, RIDE.board + 0.1); });
+    } });
+  station('redmouth:ride-up', 'foot', LIFT.stage.x, LIFT.stage.z, L.ys, 5.2, 'Ride the basket up');
+  station('redmouth:ride-down', 'top', topMid[0], topMid[1], YT, 3.8, 'Ride the basket down');
+
+  /* the line in the hand: one strip from the top anchor to whoever carries it, sagging as a rope does. Drawn only */
+  const LN = 28, lineGeo = new THREE.BufferGeometry(), linePos = new Float32Array((LN + 1) * 3 * 3), lineNor = new Float32Array((LN + 1) * 3 * 3);
+  { const idx = []; for (let i = 0; i < LN; i++) for (let k = 0; k < 3; k++) { const a = i * 3 + k, b = i * 3 + (k + 1) % 3; idx.push(a, b, a + 3, b, b + 3, a + 3); }
+    lineGeo.setIndex(idx); lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3)); lineGeo.setAttribute('normal', new THREE.BufferAttribute(lineNor, 3)); }
+  const line = new THREE.Mesh(lineGeo, new THREE.MeshLambertMaterial({ color: NEW })); line.frustumCulled = false; line.visible = false; line.name = 'redmouth:line'; g.add(line);
+  const lineTo = (hx, hy, hz) => {
+    const a = L.topRope, dx = hx - a[0], dy = hy - a[1], dz = hz - a[2], len = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1e-3, sag = Math.min(0.09 * flat, 26), rr = 0.035;
+    const sx = -dz / flat, sz = dx / flat;   /* level, across the line */
+    for (let i = 0; i <= LN; i++) {
+      const t = i / LN, x = a[0] + dx * t, z = a[2] + dz * t; let y = a[1] + dy * t - 4 * sag * t * (1 - t);
+      /* it never dips into the sea, nor far under the lower end */
+      y = Math.max(y, Math.min(a[1], hy) - 1.2 * Math.sin(Math.PI * t), Land.waterAt(x, z) + 0.25 * Math.sin(Math.PI * t));
+      for (let k = 0; k < 3; k++) { const th = k * 2.094, c = Math.cos(th), s = Math.sin(th), o = (i * 3 + k) * 3; linePos[o] = x + sx * c * rr; linePos[o + 1] = y + s * rr; linePos[o + 2] = z + sz * c * rr; lineNor[o] = sx * c; lineNor[o + 1] = s; lineNor[o + 2] = sz * c; }
+    }
+    lineGeo.attributes.position.needsUpdate = true; lineGeo.attributes.normal.needsUpdate = true; return len;
+  };
+  /* let go of: a death, a rest or a journey leaves the line hanging at the top, to be taken up again there */
+  const letGo = () => { if (drop()) G.emit('note', 'The line slips from your hand. It hangs at the top of the old road.'); };
+  for (const ev of ['playerDead', 'resting', 'rest', 'travelled']) G.on(ev, letGo);
+
   const apply = (st, j) => {
-    hold = j === 'done' && state === 'lift' && (jb === 'down' || jb === 'tied') ? (jb === 'down' ? 'foot' : 'top') : null;
-    state = st; jb = j; ride0 = null; stood = null;
-    const sails = st === 'boat', list = out.boats ? out.boats.list : null, isNew = j === 'tied' || j === 'down' || j === 'done', whole = j === 'down' || j === 'done';
-    frayed.visible = !whole; wound.visible = ropeA.visible = whole; cut.visible = fallOld.visible = !isNew; knot.visible = ropeB.visible = fall.visible = isNew;
+    state = st; jb = j; ride = null; riding = false;
+    const sails = st === 'boat', list = out.boats ? out.boats.list : null, isNew = j === 'held' || j === 'fast' || j === 'done', whole = j === 'fast' || j === 'done';
+    frayed.visible = !whole; wound.visible = ropeA.visible = ropeB.visible = fall.visible = whole; cut.visible = !isNew; fallOld.visible = !whole; knotAt.visible = isNew;
     laid.visible = j === 'given'; laidSolid(j === 'given');
     sides.foot(false); sides.top(false); was = null; BK.body.rotation.set(0, 0, 0);
     big.hull.visible = !sails; big.solid(!sails); big.row.hull.visible = sails;
@@ -520,38 +557,33 @@ export function buildRedmouth(g, out) {
       stepped = true;
       if (G.zone !== 'vale' || state === undefined) { riding = false; return; }
       const p = G.player;
-      /* the line is tied and the basket has not been down: one who stands in it a moment is taken down */
-      if (jb === 'tied' && ride0 === null) {
-        const q = L.topAt, inb = !p.dead && p.mode === 'move' && p.grounded && Math.hypot(p.pos.x - q[0], p.pos.z - q[2]) < LIFT.r * 0.8 && Math.abs(p.pos.y - q[1]) < 0.5;
-        if (!inb) stood = null; else if (stood === null) stood = G.t; else if (G.t - stood >= FIRST.stand) ride0 = G.t;
-      }
-      bk = where(G.sky.hour);
+      bk = where();
       floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1];
       if (bk[3] !== was) {
         if (was) sides[was](false); if (bk[3]) sides[bk[3]](true);
-        /* it leaves: whoever stands in it goes with it */
-        if (!bk[3] && was) { const q = was === 'foot' ? L.footAt : L.topAt; if (!p.dead && p.mode === 'move' && Math.hypot(p.pos.x - q[0], p.pos.z - q[2]) < LIFT.r * 0.8 && Math.abs(p.pos.y - q[1]) < 0.5) { riding = true; p.mode = 'talk'; p.faceTo = null; p.act = null; p.block = false; p.target = null; say('door', p.pos); } }
-        /* it is set down: they have their feet again */
+        /* it is set down: whoever rode has their feet again */
         if (bk[3] && riding) { riding = false; if (p.mode === 'talk' && !G.talking) p.mode = 'move'; }
         was = bk[3];
       }
       if (riding) { if (p.dead || p.mode !== 'talk') riding = false; else { p.pos.set(bk[0], bk[1], bk[2]); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; } }
-      /* the first ride has come down: the line reaches both ends now */
-      if (jb === 'tied' && ride0 !== null && bk[3] === 'foot') landed();
     },
   };
   return {
-    lift: L, big, coil, five, her, rider, basket: BK.body,
-    get riding() { return riding; }, get state() { return state; }, get job() { return jb; }, basketNow: () => bk,
+    lift: L, big, coil, five, her, rider, basket: BK.body, line,
+    get riding() { return riding; }, get moving() { return !!ride; }, get state() { return state; }, get job() { return jb; }, basketNow: () => bk,
     update(dt, hour, t, p, run) {
       const st = flag(FLAG) || null, j = job(); if (st !== state || j !== jb) apply(st, j);
       const got = !!flag(TAKEN); if (coil.mesh.visible === got) { coil.mesh.visible = !got; coil.solid(!got); }
       if (G.actors[0] !== rider) { const i = G.actors.indexOf(rider); if (i >= 0) G.actors.splice(i, 1); G.actors.unshift(rider); }
-      if (!run || !stepped) { bk = where(hour); floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1]; }
-      const top = [bk[0], bk[1] + bk[5], bk[2]], ring = [bk[0], bk[1] + 2.3, bk[2]], isNew = jb === 'tied' || jb === 'down' || jb === 'done';
+      if (!run || !stepped) { bk = where(); floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1]; }
+      const top = [bk[0], bk[1] + bk[5], bk[2]], ring = [bk[0], bk[1] + 2.3, bk[2]], whole = jb === 'fast' || jb === 'done';
       BK.body.position.set(bk[0], bk[1], bk[2]); BK.body.rotation.z = bk[3] ? 0 : 0.03 * Math.sin(t * 1.3); BK.body.rotation.x = bk[3] ? 0 : 0.025 * Math.sin(t * 0.9 + 1);
-      block.position.set(top[0], top[1], top[2]); span(isNew ? fall : fallOld, ring, top);
-      if (isNew) span(ropeB, top, L.topRope); if (ropeA.visible) span(ropeA, L.footRope, top);
+      block.position.set(top[0], top[1], top[2]); span(whole ? fall : fallOld, ring, top);
+      if (whole) { span(ropeB, top, L.topRope); span(ropeA, L.footRope, top); }
+      /* the line in the hand; and it is let go of anywhere but under the vale's sky */
+      const held = jb === 'held' && count(ROPE) > 0;
+      if (held && (p.dead || Math.hypot(p.pos.x - L.topRope[0], p.pos.z - L.topRope[2]) > RIDE.reach)) letGo();
+      line.visible = held && !p.dead; if (line.visible) lineTo(p.pos.x + Math.cos(p.yaw) * 0.24, p.pos.y + 0.98, p.pos.z - Math.sin(p.yaw) * 0.24);
       stepped = false;
       const sea = state === 'boat', warm = jb === 'done'; for (const b of five) b.update(dt, hour, p, sea, warm);
     },
