@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A horse of your own, and round seven's first cards (local, 2026-12-25; the control room)
+Issue #3053: *How do you get your own horse?* Buy one at the stable of Hearthwick, the forest's road town (recommended);
+wait for the stable's story; or earn one from a job.
+**Michael:** A, "Buy one at the forest town's stable", with a note: "It should be moderately expensive to buy, should feel
+like a good reward to buy one." (25 Dec 2026, 20:49 UTC.) Taken as: a price a player saves for and cannot pay on first
+walking in from the valley, set against what the valley pays; built as Session 3578.
+Twelve cards of Sessions 3561 to 3570, 3574 and 3577: the capital's guards, its townsfolk, its lamps by night, what moves
+and is heard, its music, the inn and the smithy, the Herald's Office and War Supplies, the farms outside the walls, the red
+cliffs; the chest monster's fight, the bigger oak, and what lives in the valley's four new places.
+**Michael:** *Looks right* on all twelve, by taps, no notes (25 Dec 2026, 20:50 to 20:55 UTC). Taken as: each stays as
+built, the draft names on them still drafts.
+
 ### The valley's water, the ring fort, the whale and the sinkhole (places, 2026-12-25; the control room)
 Four cards of the places builder's (Sessions 3531, 3551, 3557, 3559; jumps `skerry`, `rath`, `whale`, `sinkhole`):
 is the first valley's water toned down enough; is the ring fort and its tunnel worth finding; does the whale's
