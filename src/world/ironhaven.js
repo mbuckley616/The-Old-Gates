@@ -330,7 +330,7 @@ export const IRONHAVEN = {
     // the quay under the south wall, trodden, and the two ends of the causeway
     stroke(pts([[-150, -74], [0, -68], [150, -74]]), 14, '#007000', 3); disc(0, 334, 9, '#009000', 3);
     // and the whole of the quays' ground, from the wall's foot to the shore: paved by the causeway's piece, and heather grew up through the paving wherever the land lay within a hand of it (asked for by Session 3541)
-    g.filter = 'blur(1.5px)'; g.fillStyle = '#007000'; g.beginPath(); [[-176, -96], [-176, -24], [-6, -50], [6, -50], [176, -58], [176, -96]].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill();
+    g.filter = 'blur(1.5px)'; g.fillStyle = '#007000'; g.beginPath(); [[-207, -98], [-207, -12], [-176, -24], [-6, -50], [6, -50], [176, -58], [207, -55], [207, -98]].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill();
     // the Crypt's ground, east of the lake (asked for by Session 3544, whose piece draws what stands on it): its court,
     // its three grey fields as bare earth (the piece draws its own grey wheat; the land's gold crop would be wrong) and the cart track to it
     disc(520, 640, 14, '#600000', 2);
