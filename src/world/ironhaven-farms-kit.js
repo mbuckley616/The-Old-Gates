@@ -57,12 +57,19 @@ export function farmMaterial() {
     }`,
   }));
 }
+/* a panel of something round about (0, 0) of this frame, `m` the way it faces: `draw` lays it, and `finish` runs its
+   courses and its light round the whole of it by angle and height, unbroken from panel to panel */
+export function round(K, m, r, draw) {
+  const M = K.M, from = M.p.length / 3, c = K.w(0, 0); draw(); (M.rounds || (M.rounds = [])).push({ from, to: M.p.length / 3, x: c[0], y: K.y, z: c[1], m: m + K.yaw, r });
+}
 export function finish(M, name) {
-  const p = M.p, n = M.n, s = M.s, N = p.length / 3, F = new Float32Array(N * 2), near = new Map();
+  const p = M.p, n = M.n, s = M.s, N = p.length / 3, F = new Float32Array(N * 2), near = new Map(), round = new Map();
+  for (const o of M.rounds || []) for (let i = o.from; i < o.to; i++) round.set(i, o);
   for (let i = 0; i < N; i++) {
     const nx = n[i * 3], ny = n[i * 3 + 1], nz = n[i * 3 + 2], l = Math.hypot(nx, nz), x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     if (l < 0.25) { F[i * 2] = x; F[i * 2 + 1] = z; } else { const tx = -nz / l, tz = nx / l; F[i * 2] = x * tx + z * tz; F[i * 2 + 1] = y * l - ny * (x * nx + z * nz) / l; }
-    const id = s[i * 2]; if (id === SURF.thatch || id === TURF) { const k = Math.round(x * 50) + ',' + Math.round(y * 50) + ',' + Math.round(z * 50); let a = near.get(k); if (!a) near.set(k, (a = [])); a.push(i); }
+    const o = round.get(i); if (o) { const a = Math.atan2(x - o.x, z - o.z) - o.m; F[i * 2] = (o.m + a - 6.28319 * Math.round(a / 6.28319)) * o.r; F[i * 2 + 1] = y - o.y; }
+    const id = s[i * 2]; if (o || id === SURF.thatch || id === TURF) { const k = Math.round(x * 50) + ',' + Math.round(y * 50) + ',' + Math.round(z * 50); let a = near.get(k); if (!a) near.set(k, (a = [])); a.push(i); }
   }
   const out = Float32Array.from(n);
   for (const a of near.values()) for (const i of a) { let x = 0, y = 0, z = 0; for (const j of a) if (n[i * 3] * n[j * 3] + n[i * 3 + 1] * n[j * 3 + 1] + n[i * 3 + 2] * n[j * 3 + 2] > 0.5) { x += n[j * 3]; y += n[j * 3 + 1]; z += n[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
@@ -200,11 +207,11 @@ export function cottage(K, o) {
 /* ---------------- the corn kiln: a round tower under a cone, its fire let in at the side ---------------- */
 export function kiln(K, o) {
   const M = K.M, r = o.r, h = o.h, R = r + 0.35, rise = o.rise, n = K.fine ? 18 : 10, seed = o.seed;
-  const P = (a, q, y) => [Math.sin(a) * q, y, Math.cos(a) * q], lay = (q0, y0, q1, y1, k0, k1, ink, up = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28319, b = (i + 1) / n * 6.28319, m = (a + b) / 2; ink(i); if (q1 < 0.01) K.T(P(a, q0, y0), P(b, q0, y0), [0, y1, 0], [Math.sin(m), up, Math.cos(m)]); else K.Q(P(a, q0, y0), P(b, q0, y0), P(b, q1, y1), P(a, q1, y1), [Math.sin(m), up, Math.cos(m)], k0, k0, k1, k1); } };
-  const st = (b) => (i) => M.ink(pick(INK.stone, seed + b, i), SURF.stone, 0.12);
-  lay(r + 0.45, -1.3, r + 0.16, h * 0.45, 0.72, 0.9, st(1)); lay(r + 0.16, h * 0.45, r, h, 0.9, 1, st(2));
+  const P = (a, q, y) => [Math.sin(a) * q, y, Math.cos(a) * q], lay = (q0, y0, q1, y1, k0, k1, ink, up = 0, wall = false) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28319, b = (i + 1) / n * 6.28319, m = (a + b) / 2; ink(i); if (q1 < 0.01) K.T(P(a, q0, y0), P(b, q0, y0), [0, y1, 0], [Math.sin(m), up, Math.cos(m)]); else { const f = () => K.Q(P(a, q0, y0), P(b, q0, y0), P(b, q1, y1), P(a, q1, y1), [Math.sin(m), up, Math.cos(m)], k0, k0, k1, k1); if (wall) round(K, m, r + 0.2, f); else f(); } } };
+  const st = () => M.ink(INK.stone[0], SURF.stone, 0);
+  lay(r + 0.45, -1.3, r + 0.16, h * 0.45, 0.72, 0.9, st, 0, true); lay(r + 0.16, h * 0.45, r, h, 0.9, 1, st, 0, true);
   const sl = (b) => (i) => M.ink(pick(INK.slate, seed + b, i), SURF.slab, 0.14), nb = K.fine ? 5 : 1, top = 0.55;
-  for (let b = 0; b < nb; b++) { const q = (u) => R + (top - R) * u, y = (u) => h - 0.12 + rise * u, u0 = b / nb, u1 = (b + 1) / nb; lay(q(u0) + (K.fine ? 0.05 : 0), y(u0), q(u1), y(u1), 0.85, 1, sl(b), 1); }
+  for (let b = 0; b < nb; b++) { const q = (u) => R + (top - R) * u, y = (u) => h - 0.12 + rise * u, u0 = b / nb, u1 = (b + 1) / nb; lay(q(u0) + (K.fine ? 0.05 : 0), y(u0), q(u1), y(u1), 0.85, 1, sl(b), 1); if (b) lay(q(u0) + 0.05, y(u0), q(u0) - 0.03, y(u0) + 0.02, 0.35, 0.35, sl(b), -1); }
   M.ink(INK.dark); lay(R, h - 0.14, r - 0.1, h - 0.1, 0.4, 0.4, () => 0, -1);
   /* the cowl the damp goes out by */
   M.ink(INK.timber2, SURF.wood, 0.1); const y = h + rise - 0.2; lay(top - 0.05, y, top - 0.1, y + 0.75, 0.6, 0.9, () => 0); M.ink(INK.slate[1], SURF.slab, 0.1); lay(top + 0.22, y + 0.72, 0, y + 1.35, 0.85, 1, () => 0, 1);
@@ -220,8 +227,10 @@ export function kiln(K, o) {
 /* ---------------- what stands about ---------------- */
 /* a stack of hay, roped, with stones at the ropes' ends */
 export function rick(K, r, h, seed) {
-  const M = K.M, n = K.fine ? 12 : 7, A = [[r * 0.86, -0.3], [r, h * 0.42], [r * 0.82, h * 0.66], [r * 0.42, h * 0.9], [0, h]], P = (i, q, y) => { const a = i / n * 6.28319; return [Math.sin(a) * q, y, Math.cos(a) * q]; };
-  for (let b = 0; b < 4; b++) for (let i = 0; i < n; i++) { M.ink(pick(INK.hay, seed + b, i), SURF.thatch, 0.12); const m = (i + 0.5) / n * 6.28319, w = [Math.sin(m), b ? 0.6 : -0.1, Math.cos(m)], [q0, y0] = A[b], [q1, y1] = A[b + 1]; if (b === 3) K.T(P(i, q0, y0), P(i + 1, q0, y0), [0, h, 0], w); else K.Q(P(i, q0, y0), P(i + 1, q0, y0), P(i + 1, q1, y1), P(i, q1, y1), w, b ? 0.9 : 0.6, b ? 0.9 : 0.6, 0.95, 0.95); }
+  const M = K.M, n = K.fine ? 12 : 7, A = [[r * 0.86, -0.3], [r, h * 0.42], [r * 0.82, h * 0.66], [r * 0.42, h * 0.9], [0, h]], P = (i, q, y) => { const a = i / n * 6.28319, k = K.fine && y < h * 0.7 ? 1 + (y < 0 ? 0.16 : 0.07) * (roll(seed, i % n, Math.round((y + 1) * 9)) - 0.35) : 1; return [Math.sin(a) * q * k, y, Math.cos(a) * q * k]; };
+  /* its foot is ragged: tufts fallen out of it, and straws that stand off its side */
+  if (K.fine) for (let i = 0; i < 64; i++) { const a = roll(seed, i, 71) * 6.28319, t = i % 4 ? 0 : roll(seed, i, 72) * h * 0.5, q = t ? r * 0.97 : r * (0.9 + 0.08 * roll(seed, i, 73)), l = 0.22 + 0.3 * roll(seed, i, 74), e = a + (roll(seed, i, 75) - 0.5) * 1.6, wd = t ? 0.02 : 0.06, y = t ? t : 0.28 * roll(seed, i, 76), dy = t ? -0.5 * l : -y - 0.02, X = Math.sin(a) * q, Z = Math.cos(a) * q, x2 = X + Math.sin(e) * l, z2 = Z + Math.cos(e) * l; M.ink(pick(INK.hay, seed + 9, i), SURF.thatch, 0.15); for (const f of [1, -1]) K.T([X - Math.cos(a) * wd, y + (t ? 0 : 0.1), Z + Math.sin(a) * wd], [X + Math.cos(a) * wd, y + (t ? 0 : 0.1), Z - Math.sin(a) * wd], [x2, Math.max(0.02, y + dy), z2], [Math.sin(a) * 0.4 * f, f, Math.cos(a) * 0.4 * f]); }
+  for (let b = 0; b < 4; b++) for (let i = 0; i < n; i++) { M.ink(INK.hay[seed % INK.hay.length], SURF.thatch, 0); const m = (i + 0.5) / n * 6.28319, w = [Math.sin(m), b ? 0.6 : -0.1, Math.cos(m)], [q0, y0] = A[b], [q1, y1] = A[b + 1]; round(K, m, r, () => { if (b === 3) K.T(P(i, q0, y0), P(i + 1, q0, y0), [0, h, 0], w); else K.Q(P(i, q0, y0), P(i + 1, q0, y0), P(i + 1, q1, y1), P(i, q1, y1), w, b ? 0.95 : 0.6, b ? 0.95 : 0.6, 0.95, 0.95); }); }
   if (K.fine) for (let i = 0; i < 6; i++) { M.ink(INK.rope, SURF.plain, 0.1); const a = i / 6 * 6.28319, p = (k) => [Math.sin(a) * (A[k][0] + 0.03), A[k][1] + 0.03, Math.cos(a) * (A[k][0] + 0.03)]; for (let k = 4; k > 1; k--) rod(M, p(k), p(k - 1), 0.025); M.ink(INK.stone[i % 4], SURF.stone, 0.1); M.box(Math.sin(a) * (r + 0.06), h * 0.42 - 0.12, Math.cos(a) * (r + 0.06), 0.12, 0.1, 0.1, a, 0.8); }
   if (K.zone) { K.circle(0, 0, r * 0.97, -0.5, h * 0.5); K.circle(0, 0, r * 0.6, h * 0.4, h * 0.76); K.circle(0, 0, r * 0.25, h * 0.6, h * 0.92); K.floor(-r, r, -r, r, (x, z) => { const d = Math.hypot(x, z); for (let b = 3; b > 0; b--) { const [q0, y0] = A[b], [q1, y1] = A[b + 1]; if (d <= q0) return y0 + (y1 - y0) * (q0 - d) / (q0 - q1); } return A[1][1]; }, false, (x, z) => Math.hypot(x, z) < r); }
 }

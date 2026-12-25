@@ -22,7 +22,7 @@ import { shelter } from './shelter.js';
 import { boat, HULL } from './hamlet.js';
 import { nearFar, beam } from './ironhaven-outside-kit.js';
 import { smoke } from './ironhaven-hammers-fire.js';
-import { plot, longhouse, cottage, kiln, rick, peats, cart, hurdles, dykes, THINGS, windowLights, finish, INK, H, roll } from './ironhaven-farms-kit.js';
+import { plot, longhouse, cottage, kiln, rick, peats, cart, hurdles, dykes, THINGS, windowLights, finish, round, INK, H, roll } from './ironhaven-farms-kit.js';
 
 /* ---------------- where things are ----------------
    Metres in the region, north -z. A thing's `yaw` turns its front (its own +z) to (sin yaw, cos yaw) */
@@ -81,7 +81,7 @@ export const HOUSES = [
   /* the lone ones */
   long('l0', null, -520, -42, 0.5, 4.4, { open: { front: [win(-1.4), door(0), win(1.3)], back: [slit(0)] }, stack: 1.0, smoke: 0.9, bed: 22.3 }),
   cot('l1', null, 122, 731, 1.2, 3.9, { open: { front: [win(-2), door(-0.2), win(1.7)], back: [win(0)] }, stacks: [3.4], smoke: 0.9, bed: 21.4 }),
-  long('l2', null, 262, 800, 2.6, 3.3, { W: 2.1, h: 1.7, rise: 1.75, roof: 'turf', open: { front: [door(0.2, 0.85, 1.55), win(-0.9, 0.8, 0.4, 0.4)], back: [] }, stack: 0.7, smoke: 0.8, bed: 20.8 }),
+  long('l2', null, 90, 830, 2.6, 3.3, { W: 2.1, h: 1.7, rise: 1.75, roof: 'turf', open: { front: [door(0.2, 0.85, 1.55), win(-0.9, 0.8, 0.4, 0.4)], back: [] }, stack: 0.7, smoke: 0.8, bed: 20.8 }),
 ];
 /* the chests' places, and the three small things they are in */
 export const BOAT = { x: 108, z: 362, yaw: 1.35, len: 6.4, up: 1.05 }, CELL = { x: -676, z: 306, yaw: 1.75, r: 1.75 }, GRAN = { x: 512, z: -298, yaw: 0.35, hx: 1.9, hz: 1.45, y: 1.5, porch: 1.5 };
@@ -132,8 +132,8 @@ function cell(K) {
   const c = CELL, M = K.M, n = K.fine ? 16 : 9, rows = K.fine ? 8 : 4, h = 3.1; K.on(c.x, c.z, c.yaw);
   const R0 = c.r + 0.75, out = (t) => R0 - 1.35 * Math.pow(t, 1.7), inn = (t) => c.r - 1.2 * Math.pow(t, 1.8), P = (a, q, y) => [Math.sin(a) * q, y, Math.cos(a) * q], gap = (i, t) => { const a = ((i + 0.5) / n + 0.5) % 1 - 0.5; return Math.abs(a) < 0.6 / n && t < 0.58; }, off = (i) => { const a = i / n * 6.28319 - 3.9; return Math.round((rows * 0.24) * (1 + Math.cos(a)) / 2 + 0.8 * roll(3, (i + n) % n)); };
   for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
-    if (gap(i, (r + 0.5) / rows) || r >= rows - off(i)) continue; const a = (i - 0.5 + 0.5) / n * 6.28319, b = (i + 1) / n * 6.28319, m = (a + b) / 2, t0 = r / rows, t1 = (r + 1) / rows, y0 = r ? h * t0 : -0.7, y1 = h * t1, w = [Math.sin(m), 0.1, Math.cos(m)], j = K.fine ? 0.07 * roll(5, r, i) : 0;
-    M.ink([0x72716c, 0x7a786c, 0x646660, 0x6d705c][Math.floor(roll(6, r, i) * 4)], SURF.stone, 0.12); K.Q(P(a, out(t0) + j, y0), P(b, out(t0) + j, y0), P(b, out(t1) + j, y1), P(a, out(t1) + j, y1), w, r ? 0.85 : 0.65, r ? 0.85 : 0.65, 1, 1); K.Q(P(a, inn(t0), y0), P(b, inn(t0), y0), P(b, inn(t1), y1), P(a, inn(t1), y1), w.map((v) => -v), 0.5, 0.5, 0.6, 0.6); K.Q(P(a, inn(t1), y1), P(b, inn(t1), y1), P(b, out(t1) + j, y1), P(a, out(t1) + j, y1), [0, 1, 0], 0.8, 0.8, 0.95, 0.95);
+    if (gap(i, (r + 0.5) / rows) || r >= rows - off(i)) continue; const a = (i - 0.5 + 0.5) / n * 6.28319, b = (i + 1) / n * 6.28319, m = (a + b) / 2, t0 = r / rows, t1 = (r + 1) / rows, y0 = r ? h * t0 : -0.7, y1 = h * t1, w = [Math.sin(m), 0.1, Math.cos(m)], j = 0;
+    M.ink(0x74736c, SURF.stone, 0); round(K, m, R0 - 0.3, () => K.Q(P(a, out(t0), y0), P(b, out(t0), y0), P(b, out(t1), y1), P(a, out(t1), y1), w, r ? 0.95 : 0.7, r ? 0.95 : 0.7, r ? 0.95 : 0.9, r ? 0.95 : 0.9)); round(K, m, c.r - 0.3, () => K.Q(P(a, inn(t0), y0), P(b, inn(t0), y0), P(b, inn(t1), y1), P(a, inn(t1), y1), w.map((v) => -v), 0.55, 0.55, 0.55, 0.55)); K.Q(P(a, inn(t1), y1), P(b, inn(t1), y1), P(b, out(t1) + j, y1), P(a, out(t1) + j, y1), [0, 1, 0], 0.8, 0.8, 0.95, 0.95);
     if (gap(i - 1, (r + 0.5) / rows)) K.Q(P(a, inn(t0), y0), P(a, out(t0) + j, y0), P(a, out(t1) + j, y1), P(a, inn(t1), y1), [-Math.cos(a), 0, Math.sin(a)], 0.6, 0.7, 0.75, 0.65); if (gap(i + 1, (r + 0.5) / rows)) K.Q(P(b, inn(t0), y0), P(b, out(t0) + j, y0), P(b, out(t1) + j, y1), P(b, inn(t1), y1), [Math.cos(b), 0, -Math.sin(b)], 0.6, 0.7, 0.75, 0.65);
   }
   const g = Math.sin(Math.PI / n) * R0 + 0.3; M.ink(INK.quoin, SURF.carved, 0.08); K.B(-g, g, h * 0.58, h * 0.58 + 0.24, c.r - 0.45, out(0.55) + 0.12, 0.8);
