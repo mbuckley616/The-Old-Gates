@@ -117,6 +117,7 @@ async function boot() {
   G.on('region', (id) => G.life.use(id));
   // what is underfoot, for the sound of a step
   G.surfaceAt = (x, z) => {
+    const R = G.rooms && G.rooms[G.zone]; if (R && R.step) return typeof R.step === 'function' ? R.step(x, z, G.player.pos.y) : R.step;   /* a room says what its floor is (world/ironhaven-rooms.js; Session 3569) */
     if (!isOpen(G.zone)) return 'step_stone';
     if (G.under) return 'step_stone';   /* under rock (world/under.js; Session 3404): the land's own masks are those of the turf overhead */
     const Z = Zones[G.zone];

@@ -25,7 +25,7 @@ for (const id in REGIONS) landZone(id);
 for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;
 /* and its packs that roam (world/layout.js, `PACKS`; actors/foes.js, `table`): its definition's `packs` (Session 3394) */
 for (const id in REGIONS) if (REGIONS[id].packs && !PACKS[id]) PACKS[id] = REGIONS[id].packs;
-export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || 'vale');
+export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || (Zones[zone] && Zones[zone].region) /* a room that names its own (world/ironhaven-rooms.js; Session 3569) */ || 'vale');
 
 /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it. A region's trees and rocks
    grow the same each time it is loaded, so they are made solid in its zone once */
