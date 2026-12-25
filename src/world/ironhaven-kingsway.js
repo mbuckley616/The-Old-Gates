@@ -43,7 +43,7 @@ export const SQUARE = { apron: APRON, top: POD, pod: { hx: 35.5, z0: -369.5, z1:
 export const HERALD = { x: -SQUARE.front, z: -333.5, yaw: Math.PI / 2, y: APRON, bays: 9, D: 24, open: true, sign: 'horn', seed: 31 };
 export const SUPPLY = { x: SQUARE.front, z: -340, yaw: -Math.PI / 2, y: APRON, bays: 11, D: 26, open: false, sign: 'swords', seed: 57, pav: true };
 export const BELFRY = { x: PLAN.tall.bell[0], z: PLAN.tall.bell[1], y: APRON, hw: PLAN.tall.bell[3], top: SQ.y + PLAN.tall.bell[2] - APRON, link: 0.5 };
-/* this piece's streets, [x, z] and their width: what `bareStreets` keeps grass off, and what the land's paint wants */
+/* this piece's streets, [x, z] and their width: what the land's own paint wants (the first and the fifth are painted there already) */
 export const LINES = [
   { name: 'the King’s Way', pts: [[0, KW.gate], [0, -300]], wide: 17 },
   { name: 'inside the Lake Gate', pts: [[-30, -101], [30, -101]], wide: 7 },
@@ -176,7 +176,7 @@ function furnish(M, zone, lamps) {
 function build(g, zone) {
   const t0 = performance.now(), lamps = [];
   /* the houses, and their switch */
-  const D = houses(); D.add(g, zone); const W = watch(g, [D]);
+  const D = houses(); D.add(g, zone); const W = watch(g, [D]), t1 = performance.now();
   /* near: the paving and what stands on it; the two buildings, a mesh each */
   const mesh = (seed, fn, name, shadow = true) => { const M = new Mesher(seed); const out = fn(M); const m = M.mesh(name); m.castShadow = shadow; return [m, out]; };
   const [paving] = mesh(35451, (M) => { pave(M, true); furnish(M, zone, lamps); }, 'ironhaven:kingsway');
@@ -191,21 +191,28 @@ function build(g, zone) {
   /* one thing the renderer asks every frame (it is an LOD to it): which finish is drawn */
   const root = new THREE.Object3D(); root.name = 'ironhaven:kingsway:root'; root.isLOD = true; root.autoUpdate = true;
   root.add(paving, west, east, far); g.add(root);
+  const t2 = performance.now();
   /* Aldred, on the platform's two steps, facing south down the King's Way */
   const S = SQUARE.statue, statue = buildAldredStatue({ x: S.x, z: S.z, yaw: Math.PI, y: S.y, zone: 'ironhaven', home: root, court: false, size: S.size });
   let near = true, hold = false;
   const set = (on) => { near = on; paving.visible = west.visible = east.visible = on; statue.group.visible = on; far.visible = !on; };
   root.update = (camera) => { if (hold) return; const p = camera.position, d = Math.hypot(Math.max(0, Math.abs(p.x) - 80), Math.max(0, p.z - KW.gate, SQUARE.north - p.z)); const want = near ? d < KW.near + 20 : d < KW.near; if (want !== near) set(want); };
   set(true);
-  return { root, district: D, watch: W, paving, west, east, far, statue, bell, lamps, lines: LINES, show: (mode) => { hold = mode !== 'auto'; if (hold) set(mode === 'near'); }, ms: performance.now() - t0 };
+  return { root, district: D, watch: W, paving, west, east, far, statue, bell, lamps, lines: LINES, show: (mode) => { hold = mode !== 'auto'; if (hold) set(mode === 'near'); }, ms: performance.now() - t0, took: { houses: t1 - t0, meshes: t2 - t1, statue: performance.now() - t2 } };
 }
 /* no grass through the paving: the land's mask is made again each time the region is loaded */
-const bare = () => { if (G.region === 'ironhaven') bareStreets(LINES); };
-for (const ev of ['region', 'built']) G.on(ev, bare);
+/* (each stroke is a pass over the whole mask, 55 ms here whatever its size: so two strokes that between them cover
+   what the land's own paint does not, the lanes and the court inside the gate as one line and the square's two sides
+   as another, and once a load: 'region' comes after the region is built, every time) */
+const BARE = [
+  { pts: [[-KW.mews, -296], [-KW.mews, KW.turn], [-KW.lane, KW.turn], [-KW.lane, -101], [KW.lane, -101], [KW.lane, KW.turn], [KW.mews, KW.turn], [KW.mews, -296]], wide: 6 },
+  { pts: [[-62.5, -380], [-62.5, -322], [62.5, -322], [62.5, -380]], wide: 36 },
+];
+G.on('region', () => { if (G.region === 'ironhaven') bareStreets(BARE); });
 
 export const KINGSWAY = {
   id: 'kingsway', order: 5, replaces: ['statue'],
-  build(g, zone) { const out = build(g, zone); bare(); return out; },
+  build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };
     return {

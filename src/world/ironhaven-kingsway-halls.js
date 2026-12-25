@@ -120,7 +120,7 @@ export function palace(M, zone, S, fine) {
   if (S.open) {
     M.ink(INK.shade, SURF.plain, 0.05); Q([-hl + 1, L.T1 - 0.3, zb], [hl - 1, L.T1 - 0.3, zb], [hl - 1, L.T1 - 0.3, -1], [-hl + 1, L.T1 - 0.3, -1], [0, -1, 0], 0.6, 0.6, 0.8, 0.8);   /* the arcade's ceiling */
     solid(-hl, hl, zb, 0, L.T1 - 0.3, L.CT); solid(-px, px, 0, L.proud, L.T1 - 0.3, L.CT);
-  } else solid(-px, px, 0, L.proud, 0, L.CT);
+  } else { solid(-px, px, 0, L.proud - 0.7, 0, L.CT); solid(-px, px, 0, L.proud, L.T1, L.CT); }
   solid(-hl, hl, -D, zb, 0, L.CT);
 
   /* ---- the two storeys over it, the front ---- */
@@ -308,7 +308,7 @@ export function tower(M, zone, Tw, fine) {
         Q([xs, y0 + 1.0, zz], [xe, y1 + 1.0, zz], [xe, y1 + 1.06, zz], [xs, y0 + 1.06, zz], [0, 0, e]); Q([xs, y0 + 1.0, zz], [xe, y1 + 1.0, zz], [xe, y1 + 1.06, zz], [xs, y0 + 1.06, zz], [0, 0, -e]);
         for (let i = 0; i <= 6; i++) { const u = i / 6, px = xs + (xe - xs) * u, py = y0 + (y1 - y0) * u; B(px - 0.025, px + 0.025, py, py + 1.0, zz - 0.025, zz + 0.025); } }
     } else { M.ink(INK.iron, SURF.plain, 0.03); Q([xs, y0, zc - w], [xs, y0, zc + w], [xe, y1, zc + w], [xe, y1, zc - w], [0, 1, 0]); Q([xs, y0, zc - w], [xs, y0, zc + w], [xe, y1, zc + w], [xe, y1, zc - w], [0, -1, 0]); }
-    floor(Math.min(xs, xe), Math.max(xs, xe), zc - w, zc + w, (lx) => A + y0 + (y1 - y0) * Math.max(0, Math.min(1, (dir * lx + run / 2) / run)), true);
+    floor(Math.min(xs, xe), Math.max(xs, xe), zc - w, zc + w, (lx) => A + y0 + (y1 - y0) * Math.max(0, Math.min(1, (dir * lx + run / 2) / run)), k > 0);   /* the first is stepped onto from the ground */
     /* the landing at its head: at a corner, the width of both lanes; the last one at the top floor's edge */
     const lastOne = k === N - 1, lx0 = lastOne ? xe : xe, lx1 = xe + dir * 1.4, z0 = -hw - BELL.lanes[2], z1 = lastOne ? -hw - 0.3 : -hw - BELL.lanes[0];
     M.ink(INK.iron, SURF.plain, 0.03); B(Math.min(lx0, lx1), Math.max(lx0, lx1), y1 - 0.06, y1, z0, z1, 1);
