@@ -3,11 +3,15 @@
 // sit one, tried on a test link as the great jump and the wind's run were first tried. It is reached only from the
 // jump-ins `ride` and `ride-wood` (the world's flag `ride`, set by them and by nothing else): no horse of the paddock,
 // the stable or the inn's rail can be mounted, and nothing about a horse is saved.
-//   up and down   interact at the horse swings you up from the side you stand on; interact again gets you down on its
-//                 near side, or the other, or behind, wherever the ground is clear. Moving, the same press reins in first.
-//   the paces     forward urges it on a pace (walk, trot, canter), back checks it a pace, and held it pulls up and
-//                 then backs. It keeps the pace it is in: nothing is held to ride. Sprint, held, is the gallop, which
-//                 runs on the horse's wind (`wind`, a small bar): spent in `RIDE.wind` seconds, it comes back at a
+//   up and down   interact at the horse: you walk to its side, and one movement takes you up (hands to the saddle, a
+//                 foot to the stirrup, the other leg over, down into the seat); interact again is the same movement
+//                 back, on its near side, or the other, or over its tail, wherever the ground is clear. Moving, the
+//                 same press reins in first. The body's root goes along a path and is never set down somewhere else
+//                 (`UPDOWN`, Session 3533: Michael found the first ones "a bit goofy / disjointed").
+//   the paces     forward, held, takes it up through walk, trot and canter by itself, a pace at a time as it reaches
+//                 each; let go and it keeps the pace it is in. A press is a pace too. Back checks it a pace, and held
+//                 it pulls up and then backs. Sprint, held, is the gallop, which
+//                 runs on the horse's wind (`wind`, a small bar): spent in its `stamina` seconds, it comes back at a
 //                 stand or a walk, slowly at a trot and not at all faster. Left and right turn it: on the spot at a
 //                 stand, in an arc that widens with its pace. A road adds a tenth.
 //   where it      it will not go up or down a face a walker would slide on, nor into water over its belly: it stops,
@@ -22,6 +26,9 @@
 // The horse is `actors/horse.js`'s body and animator with a mind of its own here (`Mount`), an `Actor` for the land's
 // rules and in no list of the game's. Co-op: there is one horse and one rider, and each is asked for through `Ride`.
 // Every timing is on the game's clock and none is under 150 ms. Every number is a first guess.
+//   a horse's     top speed, acceleration, stamina, agility and jump (`HORSES`, one row a horse; Michael, 24 Dec 2026):
+//   five numbers  the riding reads those five from the row of the horse under you and from nowhere else. The jump-in
+//                 `ride-pick` stands three that differ side by side.
 import { G, say } from './ctx.js';
 import { Input } from '../core/input.js';
 import { Actor } from '../actors/actor.js';
@@ -39,11 +46,48 @@ import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../cor
    stepping to its side first; `belly`: water deeper than this ahead is refused; `face`: a rise or a drop steeper than
    this ahead is refused, and `hill`: the grades that bring it to a trot and to a walk; `wood`: the forest's thickness
    that does the same; `away`: how far it runs when you are thrown; `come`: how near it comes when whistled */
-export const RIDE = { walk: 1.7, trot: 4.0, canter: 7.6, gallop: 13.5, road: 1.1, wind: 18, back: [0.1, 0.03], blown: 0.3, jump: 7.4, reach: 2.6, up: 1.0, down: 0.7, to: 0.3,
+export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1, 0.03], blown: 0.3, reach: 2.6, up: 1.4, down: 1.2, step: 2.3, hold: 0.85, dwell: 1.25,
   belly: 0.9, face: 1.2, hill: [0.3, 0.55], wood: [0.55, 0.8], away: 20, come: 2.8, seat: { y: 1.585, z: -0.1 }, beside: 0.74 };
-const PACE = [0, RIDE.walk, RIDE.trot, RIDE.canter, RIDE.gallop], NAMES = ['stand', 'walk', 'trot', 'canter', 'gallop'];
-/* where the test horse stands on each link, by the flag's value: [x, z, yaw], set by the jump-ins (game/jumps.js) */
+/* (`walk`, `trot`: every horse's, metres a second, and `canter`: its share of the horse's top speed; `up`, `down`:
+   seconds getting up and down, and `step`: the pace of the walk to its side first; `hold`: with forward held, the
+   share of a pace's speed it must reach before it is asked for the next, and `dwell`: the least time in a pace first,
+   in seconds for a horse of acceleration 1.4, shorter for a quicker one) */
+/* A horse's five numbers (Session 3533). `speed`: its gallop, metres a second (its canter is a share of it);
+   `accel`: how fast it comes up to a pace asked for (a rate: 1.4 is two thirds of the way in a second); `stamina`:
+   seconds of gallop in a full wind; `agility`: how tightly it turns and how short it stops, as a factor on both (1 is
+   the plain horse); `jump`: metres it rises. `name` is a draft, descriptive and nobody's. The plain bay is the middle
+   and the test horse of `ride` and `ride-wood`. How a horse is come by, kept and grown is the story's and backlog 4.5's. */
+export const HORSES = {
+  plain: { name: 'Plain bay', coat: 'bay', speed: 13.5, accel: 1.4, stamina: 18, agility: 1, jump: 1.5 },
+  quick: { name: 'Quick grey', coat: 'grey', speed: 15.8, accel: 2.2, stamina: 10, agility: 1.4, jump: 1.25 },
+  steady: { name: 'Steady black', coat: 'black', speed: 11.6, accel: 0.95, stamina: 32, agility: 0.72, jump: 1.8 },
+};
+const NAMES = ['stand', 'walk', 'trot', 'canter', 'gallop'], GRAV = 24 /* actors/actor.js */;
+/* where the test horses stand on each link, by the flag's value: rows of [x, z, yaw, horse], set by the jump-ins (game/jumps.js) */
 export const RIDE_AT = {};
+/* Getting up, as tracks over the movement's own time, 0 to 1; getting down is the same read backwards. Each is keys of
+   [time, value] with a curve through them whose speed is continuous, so nothing starts or stops between two keys.
+   `w`: how much of the body is the rider's and not the walker's; `lat`: where the root is between the ground beside
+   the horse (1) and the saddle (0); `rise`: the hips between standing height and the seat, `crouch` and `over`:
+   metres under and over that; `yaw`: how far the body is turned to face the horse, radians; `lean`: the back bent to
+   the saddle; and for the leg that takes the stirrup (`st`) and the leg that goes over (`sw`), the thigh forward, the
+   thigh out and the shin. At 1 every track is the seat itself. */
+const UPDOWN = {
+  w: [0, 0, 0.14, 1, 1, 1], lat: [0, 1, 0.2, 1, 0.5, 0.52, 0.78, 0.08, 1, 0], rise: [0, 0, 0.2, 0, 0.5, 1, 1, 1], crouch: [0, 0, 0.18, -0.09, 0.36, 0, 1, 0], over: [0, 0, 0.3, 0, 0.5, 0.15, 0.78, 0.14, 1, 0],
+  yaw: [0, 1.25, 0.42, 1.25, 0.8, 0.08, 1, 0], lean: [0, 0, 0.2, 0.3, 0.5, 0.5, 0.8, 0.2, 1, 0],
+  st: { x: [0, 0, 0.2, 1.3, 0.5, 0.15, 0.78, 0.3, 1, 0.6], out: [0, 0, 0.5, 0.05, 0.78, 0.32, 1, 0.5], shin: [0, 0, 0.2, -1.85, 0.5, -0.2, 0.78, -0.55, 1, -0.85] },
+  sw: { x: [0, 0, 0.2, -0.1, 0.45, -0.45, 0.62, -0.7, 0.8, -0.05, 1, 0.6], out: [0, 0, 0.2, 0.04, 0.45, 0.3, 0.62, 1.05, 0.8, 0.95, 1, 0.5], shin: [0, 0, 0.2, -0.1, 0.45, -0.45, 0.62, -0.75, 0.8, -1.0, 1, -0.85] },
+  /* over its tail, where neither side is clear: both legs alike */
+  tail: { x: [0, 0, 0.3, 0.5, 0.6, 0.9, 1, 0.6], out: [0, 0, 0.35, 0.2, 0.7, 0.75, 1, 0.5], shin: [0, 0, 0.3, -1.1, 0.7, -0.9, 1, -0.85] },
+};
+/* a track at `u`: a Catmull-Rom curve through its keys, flat at each end */
+function tk(T, u) {
+  const n = T.length; if (u <= T[0]) return T[1]; if (u >= T[n - 2]) return T[n - 1];
+  let i = 2; while (T[i] < u) i += 2;
+  const u0 = T[i - 2], u1 = T[i], v0 = T[i - 1], v1 = T[i + 1], h = u1 - u0, a = (u - u0) / h;
+  const m0 = i - 4 >= 0 ? (v1 - T[i - 3]) / (u1 - T[i - 4]) * h : 0, m1 = i + 2 < n ? (T[i + 3] - v0) / (T[i + 2] - u0) * h : 0, a2 = a * a, a3 = a2 * a;
+  return (2 * a3 - 3 * a2 + 1) * v0 + (a3 - 2 * a2 + a) * m0 + (-2 * a3 + 3 * a2) * v1 + (a3 - a2) * m1;
+}
 const HOOF = { step_grass: 'hoof_grass', step_dirt: 'hoof_dirt', step_stone: 'hoof_stone', step_wood: 'hoof_wood' }, LOUD = { walk: 0.4, trot: 0.55, canter: 0.7, gallop: 0.85 };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 
@@ -51,7 +95,9 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternio
 export class Mount extends Actor {
   constructor(o) {
     super({ id: o.id, kind: 'horse', team: 'mount', zone: o.zone, x: o.x, z: o.z, yaw: o.yaw || 0, radius: 0.55, height: 1.7 });
-    this.rig = buildHorse({ coat: o.coat || 'bay', seed: o.id, tack: true }); this.anim = new HorseAnim(this.rig, rng('mount:' + o.id)); this.size = this.rig.size;
+    /* its row: the five numbers, and the paces they make */
+    this.h = HORSES[o.horse] || HORSES.plain; this.pace = [0, RIDE.walk, RIDE.trot, this.h.speed * RIDE.canter, this.h.speed]; this.fast = this.pace[3] * RIDE.road + 1; this.gearT = 0;
+    this.rig = buildHorse({ coat: this.h.coat, seed: o.id, tack: true }); this.anim = new HorseAnim(this.rig, rng('mount:' + o.id)); this.size = this.rig.size;
     this.v = 0; this.turn = 0; this.gear = 0; this.wind = 1; this.blown = false; this.state = 'stand'; this.to = null; this.stuck = 0; this.mv = [0, 0]; this.was = 0; this.backT = 0; this.snortT = 0; this.refused = -9; this.cap = 4; this.road = false; this.rest = 0; this.restT = 6;
     this.s = { x: 0, y: 0, z: 0, yaw: 0, zone: o.zone, v: 0, turn: 0, graze: false, alert: false, shy: false, look: null, rest: 0, air: false, vy: 0 };
     this.anim.onStep = (i, gait) => this.hoof(gait);
@@ -93,42 +139,47 @@ export class Mount extends Actor {
   ridden(dt, ctl) {
     const I = Input, mv = this.mv, has = ctl && I.move(mv), f = has ? mv[1] : 0, side = has ? mv[0] : 0;
     this.snortT -= dt;
-    /* forward, pressed: on a pace. Back, pressed: down a pace; held, it pulls up, and at a stand it backs */
-    if (f > 0.5 && this.was <= 0.5 && this.gear < 3) this.gear++;
-    if (f < -0.5 && this.was >= -0.5 && this.gear > 0) this.gear--;
+    const h = this.h, PACE = this.pace;
+    /* forward, pressed: on a pace; held, on through the paces as it comes up to each (Michael, 24 Dec 2026: "I assumed
+       holding W would just transition from a walk to a trot/cantor"). Back, pressed: down a pace; held, it pulls up,
+       and at a stand it backs */
+    this.gearT += dt;
+    if (f > 0.5 && this.gear < 3 && (this.was <= 0.5 || (this.gearT > RIDE.dwell * 1.4 / h.accel && this.v >= PACE[Math.min(this.gear, this.cap)] * RIDE.hold && this.gear <= this.cap))) { this.gear++; this.gearT = 0; }
+    if (f < -0.5 && this.was >= -0.5 && this.gear > 0) { this.gear--; this.gearT = 0; }
     this.backT = f < -0.5 ? this.backT + dt : 0; if (this.backT > 0.4) this.gear = 0;
     this.was = f;
     const no = this.grounded && this.ahead();
     if (no && this.v > 0.05) { this.gear = 0; if (this.v > 1 && G.t - (this.refused || -9) > 1.5) { this.snort(); this.refused = G.t; G.emit('refused', this); } }
     /* the gallop: asked for with sprint, kept while there is wind */
     const ask = ctl && I.down('sprint') && this.gear >= 1 && !this.blown && this.cap >= 4 && !no;
-    let want = PACE[Math.min(this.gear, this.cap)]; if (ask) want = RIDE.gallop;
-    if (this.road && want >= RIDE.canter) want *= RIDE.road;
+    let want = PACE[Math.min(this.gear, this.cap)]; if (ask) want = PACE[4];
+    if (this.road && want >= PACE[3]) want *= RIDE.road;
     if (no) want = Math.min(want, 0);
     if (this.gear === 0 && this.backT > 0.4 && this.v < 0.3) want = -1.1;
-    if (this.grounded) this.v = damp(this.v, want, want > this.v ? (this.v > 7 ? 0.8 : 1.4) : this.backT > 0 || no ? 3.6 : 1.7, dt);
+    /* up to a pace by its acceleration (the last of a gallop comes slower), down from one by its agility */
+    if (this.grounded) this.v = damp(this.v, want, want > this.v ? (this.v > PACE[3] * 0.92 ? 0.57 : 1) * h.accel : (this.backT > 0 || no ? 3.6 : 1.7) * h.agility, dt);
     if (Math.abs(this.v) < 0.03 && want === 0) this.v = 0;
     /* its wind */
-    const fast = this.v > RIDE.canter * RIDE.road + 1;
-    if (fast) { this.wind = Math.max(0, this.wind - dt / RIDE.wind); if (this.wind <= 0) { this.blown = true; this.snort(); } }
+    const fast = this.v > this.fast;
+    if (fast) { this.wind = Math.max(0, this.wind - dt / h.stamina); if (this.wind <= 0) { this.blown = true; this.snort(); } }
     else if (this.v < 2.5) this.wind = Math.min(1, this.wind + RIDE.back[0] * dt); else if (this.v < 5.2) this.wind = Math.min(1, this.wind + RIDE.back[1] * dt);
     if (this.blown && this.wind >= RIDE.blown) this.blown = false;
     /* turning: on the spot at a stand, a wide arc at speed */
-    const rate = 0.45 + 1.85 / (1 + (this.v / 3.2) ** 2);
+    const rate = (0.45 + 1.85 / (1 + (this.v / 3.2) ** 2)) * h.agility;
     this.turn = damp(this.turn, -side * rate, 6, dt); this.yaw += this.turn * dt;
     /* the jump */
-    if (ctl && this.grounded && this.wet < 0.35 && !no && I.buffered('jump', 0.15)) { this.vel.y = RIDE.jump; this.grounded = false; this.airT = 0; if (this.v < 3) this.v = 3; say('jump', this.pos, 0.8); G.emit('horseJumped', this); }
+    if (ctl && this.grounded && this.wet < 0.35 && !no && I.buffered('jump', 0.15)) { this.vel.y = Math.sqrt(2 * GRAV * h.jump); this.grounded = false; this.airT = 0; if (this.v < 3) this.v = 3; say('jump', this.pos, 0.8); G.emit('horseJumped', this); }
     /* what it cannot pass stops it: it stands at it, and blows if it came on fast */
     if (this.go(dt) && this.v > 1.2) { if (this.v > 4) this.snort(); this.v = Math.min(this.v, 0.5); this.gear = 0; if (G.t - (this.refused || -9) > 1.5) { this.refused = G.t; G.emit('refused', this); } }
     this.rest = 0; this.pose(dt);
   }
   /* by itself: it stands where it was left; called, it comes; after a fall, it runs on and stands */
   alone(dt, p) {
-    this.snortT -= dt; this.gear = 0;
+    this.snortT -= dt; this.gear = 0; const PACE = this.pace;
     const d = p ? this.dist(p) : 1e9, up = p && !p.dead && Math.abs(p.pos.y - this.pos.y) < 4;
     this.wind = Math.min(1, this.wind + RIDE.back[0] * dt); if (this.wind >= RIDE.blown) this.blown = false;
     let want = 0, yawTo = this.yaw;
-    if (this.state === 'come' && up) { if (d < RIDE.come) { this.state = 'stand'; this.to = null; } else this.to = [p.pos.x, p.pos.z, d > 14 ? RIDE.canter : d > 6 ? RIDE.trot : RIDE.walk]; }
+    if (this.state === 'come' && up) { if (d < RIDE.come) { this.state = 'stand'; this.to = null; } else this.to = [p.pos.x, p.pos.z, d > 14 ? PACE[3] : d > 6 ? RIDE.trot : RIDE.walk]; }
     else if (this.state === 'come') { this.state = 'stand'; this.to = null; }
     if (this.to) {
       const dx = this.to[0] - this.pos.x, dz = this.to[1] - this.pos.z, l = Math.hypot(dx, dz);
@@ -148,19 +199,23 @@ export class Mount extends Actor {
 }
 
 // ---- the rider and the rules
+const lerpAngle = (a, b, t) => a + angDelta(a, b) * t;
 export const Ride = {
-  mount: null, have: null, phase: null, t: 0, k: 0, side: -1, from: null, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
-  /* a horse to try, on a link: made where the link says, and taken away when the link is left */
+  all: [], mount: null, mine: null, have: null, phase: null, t: 0, k: 0, side: -1, from: null, b: null, toT: 0, yaw0: 0, hip: 0, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
+  /* the horses to try, on a link: made where the link says, and taken away when the link is left. `mount` is the one
+     you are on, or else the nearest; `mine` the one you were last on, which a whistle calls */
   sync() {
     const want = G.started && G.zone === 'deepwood' && !G.opening ? flag('ride') || null : null;
-    /* another game under it (a jump-in begun, a save loaded): the horse is put away and stands on its row again, and whoever was on it is left where that game put them */
+    /* another game under it (a jump-in begun, a save loaded): the horses are put away and stand on their rows again, and whoever was on one is left where that game put them */
     if (want !== this.have || S.w !== this.w) {
       this.w = S.w;
-      if (this.mount) { if (this.phase) this.free(); this.mount.root.parent?.remove(this.mount.root); this.mount = null; }
-      this.have = want; const at = want && RIDE_AT[want];
-      if (at) { this.mount = new Mount({ id: 'ride:' + want, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], coat: at[3] || 'bay' }); G.scene.add(this.mount.root); }
+      if (this.phase) this.free();
+      for (const m of this.all) m.root.parent?.remove(m.root);
+      this.all = []; this.mount = null; this.mine = null; this.have = want;
+      for (const [i, at] of ((want && RIDE_AT[want]) || []).entries()) { const m = new Mount({ id: 'ride:' + want + ':' + i, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], horse: at[3] || 'plain' }); G.scene.add(m.root); this.all.push(m); }
     }
-    if (this.mount) this.mount.root.visible = G.zone === this.mount.zone;
+    for (const m of this.all) m.root.visible = G.zone === m.zone;
+    if (!this.phase) { let best = null, bd = 1e9; for (const m of this.all) { const d = m.dist(G.player); if (d < bd) { bd = d; best = m; } } this.mount = best; }
   },
   /* what interact would do now, for the prompt (game/play.js): `{ label, go }`, or null */
   prompt() {
@@ -168,17 +223,21 @@ export const Ride = {
     if (this.phase === 'on') return { type: 'ride', label: m.v > 1.2 || !m.grounded ? 'Rein in' : 'Get down', go: () => { this.askDown = true; } };
     if (this.phase || p.mode !== 'move' || !p.grounded || p.down || m.state !== 'stand' || !m.grounded || Math.abs(m.v) > 0.3) return null;
     if (Math.abs(p.pos.y - m.pos.y) > 1.2 || m.dist(p) > RIDE.reach) return null;
-    return { type: 'ride', label: 'Mount', go: () => this.up() };
+    /* where there are several to choose from, each is named */
+    return { type: 'ride', label: this.all.length > 1 ? 'Mount: ' + m.h.name : 'Mount', go: () => this.up() };
   },
-  /* up, from the side you stand on */
+  /* up: from the side you stand on, or over its tail, or from its other side, wherever one can stand. First the walk to it */
   up() {
     const m = this.mount, p = G.player; if (!m || this.phase) return;
-    const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw); this.side = (p.pos.x - m.pos.x) * rx + (p.pos.z - m.pos.z) * rz >= 0 ? 1 : -1;
-    this.phase = 'up'; this.t = 0; this.k = 0; this.from = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw }; this.askDown = false; m.state = 'ridden'; m.to = null; m.gear = 0;
+    const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw), own = (p.pos.x - m.pos.x) * rx + (p.pos.z - m.pos.z) * rz >= 0 ? 1 : -1;
+    let side = own, b = this.beside(own); if (!b) { side = 0; b = this.beside(0); } if (!b) { side = -own; b = this.beside(side); } if (!b) return;
+    this.side = side; this.b = b; this.mine = m; this.from = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw }; this.toT = Math.hypot(b.x - p.pos.x, b.z - p.pos.z) / RIDE.step;
+    this.phase = 'to'; this.t = 0; this.k = 0; this.hip = 0; this.askDown = false; m.state = 'ridden'; m.to = null; m.gear = 0;
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; p.vel.set(0, 0, 0); p.settle = settle; p.pose = hands;
+    p.riding = { k: 0, lift: 0, yaw: m.yaw, follow: 0, pace: NAMES[0], walk: null, clear: (pos) => clearOf(m, pos) };
     say('equip', p.pos, 0.5); G.emit('mounted', m);
   },
-  /* where you would stand on that side of it, or null if nothing can stand there */
+  /* where you would stand on that side of it (0: behind its tail), or null if nothing can stand there */
   beside(side) {
     const m = this.mount, z = Zones[m.zone], rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw), fx = m.fx, fz = m.fz;
     const at = side ? [m.pos.x + rx * side * RIDE.beside * m.size + fx * 0.1, m.pos.z + rz * side * RIDE.beside * m.size + fz * 0.1] : [m.pos.x - fx * 1.9, m.pos.z - fz * 1.9];
@@ -188,20 +247,23 @@ export const Ride = {
   },
   down() {
     const m = this.mount; if (this.phase !== 'on') return false;
-    /* the near side first, then the off side */
-    for (const s of [-1, 1]) if (this.beside(s)) { this.side = s; this.phase = 'down'; this.t = 0; say('equip', m.pos, 0.5); return true; }
+    /* the near side first, then the off side, then over its tail */
+    for (const s of [-1, 1, 0]) { const b = this.beside(s); if (b) { this.side = s; this.b = b; this.phase = 'down'; this.t = 0; say('equip', m.pos, 0.5); return true; } }
     this.off(); return true;
   },
-  /* off it at once, wherever there is room: thrown, dead, taken, or with no side clear */
+  /* off it at once, wherever there is room: dead, taken, or with nowhere clear */
   off() {
     const m = this.mount, p = G.player; if (!this.phase) return;
-    const at = (this.phase !== 'on' && this.beside(this.side)) || this.beside(-1) || this.beside(1) || this.beside(0) || { x: m.pos.x, y: m.pos.y, z: m.pos.z };
+    const at = (this.phase !== 'on' && this.b) || this.beside(-1) || this.beside(1) || this.beside(0) || { x: m.pos.x, y: m.pos.y, z: m.pos.z };
     p.pos.set(at.x, at.y, at.z); this.free();
   },
+  /* the body is the walker's again: upright (the horse's own tilt was on it in the saddle, and only its turn is ever
+     written by the walker: left there, it stood leaning after a dismount; Michael, 24 Dec 2026), on its feet, still */
   free() {
-    const m = this.mount, p = G.player; this.phase = null; this.k = 0; this.askDown = false; p.settle = null; p.pose = null; p.riding = null;
+    const m = this.mount, p = G.player; this.phase = null; this.k = 0; this.hip = 0; this.b = null; this.askDown = false; p.settle = null; p.pose = null; p.riding = null;
+    if (p.rig && p.rig.root) p.rig.root.rotation.set(0, p.yaw, 0);
     if (p.mode === 'ride') { p.mode = 'move'; p.grounded = true; p.airT = 0; p.vel.set(0, 0, 0); }
-    if (m.state === 'ridden') m.state = 'stand'; m.gear = 0; G.emit('dismounted', m);
+    if (m) { if (m.state === 'ridden') m.state = 'stand'; m.gear = 0; } G.emit('dismounted', m);
   },
   /* thrown: off its back the way it was going, and it runs on */
   thrown(by) {
@@ -209,10 +271,10 @@ export const Ride = {
     const vx = m.fx * m.v, vz = m.fz * m.v;
     p.pos.set(m.pos.x, m.pos.y + 1.1 * m.size, m.pos.z); this.free(); p.grounded = false; p.airT = 0;
     if (take(p, m, 'held')) fling(p, m, vx * 0.3, 4.6, vz * 0.3);
-    m.state = 'bolt'; m.to = [m.pos.x + m.fx * RIDE.away, m.pos.z + m.fz * RIDE.away, RIDE.canter]; m.snort(); G.emit('unhorsed', m, by);
+    m.state = 'bolt'; m.to = [m.pos.x + m.fx * RIDE.away, m.pos.z + m.fz * RIDE.away, m.pace[3]]; m.snort(); G.emit('unhorsed', m, by);
   },
   whistle() {
-    const m = this.mount, p = G.player; say('ride_whistle', p.pos, 0.8);
+    const m = this.mine || this.mount, p = G.player; say('ride_whistle', p.pos, 0.8);
     if (m.state !== 'ridden') { m.state = 'come'; m.stuck = 0; this.whinny = G.t + 0.7; } G.emit('whistled', m);
   },
   /* each frame, before the bodies are stepped (main.js) */
@@ -220,36 +282,48 @@ export const Ride = {
     this.sync(); const m = this.mount, p = G.player; if (!m) { this.show(null); return; }
     if (m.zone !== G.zone) { if (this.phase) this.off(); this.show(null); return; }
     const I = Input, ctl = G.control && !G.paused && !p.dead;
-    if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', m.pos, 0.8); }
-    if (!this.phase) {
-      if (ctl && p.mode === 'move' && !p.spell && I.pressed('spell')) this.whistle();
-      m.alone(dt, G.started ? p : null); this.show(null); return;
-    }
+    if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', (this.mine || m).pos, 0.8); }
+    for (const o of this.all) if (o !== m || !this.phase) o.alone(dt, G.started ? p : null);
+    if (!this.phase) { if (ctl && p.mode === 'move' && !p.spell && I.pressed('spell')) this.whistle(); this.show(null); return; }
     /* whatever takes you off your feet takes you off its back */
     if (p.dead || p.down || p.zone !== m.zone || (p.mode !== 'ride' && p.mode !== 'hurt' && p.mode !== 'stagger')) { this.off(); m.alone(dt, p); this.show(null); return; }
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; I.clear('lock');
-    if (this.phase === 'up') {
-      this.t += dt; m.held(dt); this.k = clamp((this.t - RIDE.to) / RIDE.up, 0, 1);
+    const r = p.riding, b = this.b, U = UPDOWN; r.walk = null;
+    if (this.phase === 'to') {
+      /* the walk to its side: the walker's own legs, at a walk, turning to face it over the last of the way */
+      this.t += dt; m.held(dt); const a = this.toT > 0.02 ? clamp(this.t / this.toT, 0, 1) : 1, dx = b.x - this.from.x, dz = b.z - this.from.z, far = Math.hypot(dx, dz) > 0.5;
+      p.pos.set(lerp(this.from.x, b.x, a), lerp(this.from.y, b.y, a), lerp(this.from.z, b.z, a));
+      const yawTo = far && a < 0.6 ? Math.atan2(-dx, -dz) : m.yaw + this.side * U.yaw[1], turn = angDelta(p.yaw, yawTo);
+      p.yaw += clamp(turn * (1 - Math.exp(-9 * dt)), -7 * dt, 7 * dt);   /* a turn, never a snap: seven radians a second at most */
+      if (a < 1 && far) r.walk = [dx / this.toT, dz / this.toT];
+      if (a >= 1 && (Math.abs(turn) < 0.12 || this.t > this.toT + 0.7)) { this.phase = 'up'; this.t = 0; this.yaw0 = p.yaw; }
+    } else if (this.phase === 'up') {
+      this.t += dt; m.held(dt); this.k = clamp(this.t / RIDE.up, 0, 1);
       if (this.k >= 1) this.phase = 'on';
     } else if (this.phase === 'down') {
       this.t += dt; m.held(dt); this.k = 1 - clamp(this.t / RIDE.down, 0, 1);
-      if (this.k <= 0) { const at = this.beside(this.side) || { x: m.pos.x, y: m.pos.y, z: m.pos.z }; p.pos.set(at.x, at.y, at.z); p.yaw = m.yaw; this.free(); m.alone(0, p); this.show(null); return; }
+      if (this.k <= 0) { p.pos.set(b.x, b.y, b.z); p.yaw = m.yaw; this.free(); m.alone(0, p); this.show(null); return; }
     } else {
       /* a blow that landed at a gallop */
-      if (this.hurtAt === G.frame - 1 || this.hurtAt === G.frame) { this.hurtAt = -9; if (m.v > RIDE.canter * RIDE.road + 1) { this.thrown(this.hurtBy); m.alone(dt, p); this.show(null); return; } }
+      if (this.hurtAt === G.frame - 1 || this.hurtAt === G.frame) { this.hurtAt = -9; if (m.v > m.fast) { this.thrown(this.hurtBy); m.alone(dt, p); this.show(null); return; } }
       m.ridden(dt, ctl);
       if (this.askDown) { if (m.v > 1.2 || !m.grounded) m.gear = 0; else { this.askDown = false; this.down(); } if (m.gear > 0) this.askDown = false; }
     }
     if (!this.phase) return;
-    /* where the body is, for everything that asks: under the saddle, or on its way there */
-    const k = this.k, e = smooth(0.4, 0.95, k), b = this.phase === 'on' ? null : this.beside(this.side) || this.from, a = this.phase === 'up' && this.from ? clamp(this.t / RIDE.to, 0, 1) : 1;
-    if (b) { const sx = lerp(this.phase === 'up' ? lerp(this.from.x, b.x, a) : b.x, m.pos.x, e), sz = lerp(this.phase === 'up' ? lerp(this.from.z, b.z, a) : b.z, m.pos.z, e); p.pos.set(sx, lerp(b.y, m.pos.y, e), sz); this.b = b; }
-    else { p.pos.copy(m.pos); this.b = null; }
-    p.yaw = this.phase === 'up' && a < 1 ? dampAngle(p.yaw, m.yaw, 14, dt) : m.yaw; p.vel.set(0, 0, 0); p.zone = m.zone;
+    /* where the body is, for everything that asks: under the saddle, or on its way there along the same path the
+       drawn body takes (`settle`) */
+    const k = this.k;
+    if (this.phase === 'on') { p.pos.copy(m.pos); p.yaw = m.yaw; }
+    else if (this.phase !== 'to') {
+      const lat = tk(U.lat, k); p.pos.set(lerp(m.pos.x, b.x, lat), lerp(m.pos.y, b.y, lat), lerp(m.pos.z, b.z, lat));
+      /* up, the body turns from facing the horse to facing its way; down, it turns less far and is square again as the feet land */
+      p.yaw = this.phase === 'up' ? lerpAngle(this.yaw0, m.yaw + this.side * tk(U.yaw, k), smooth(0, 0.15, k)) : m.yaw + this.side * tk(U.yaw, k) * 0.55 * smooth(0, 0.24, k);
+    }
+    p.vel.set(0, 0, 0); p.zone = m.zone;
     /* the camera: further off and higher with speed, and it comes round behind the horse when the view is left alone */
     this.look = Math.abs(I.lookX) + Math.abs(I.padLook[0]) > 0.01 ? 1.6 : Math.max(0, this.look - dt);
-    const sp = sat(Math.abs(m.v) / RIDE.gallop), r = p.riding || (p.riding = { k: 0, lift: 0, yaw: 0, follow: 0, clear: (pos) => clearOf(m, pos) });
-    r.k = damp(r.k, sp * smooth(0.5, 1, k), 3, dt); r.lift = 0.72 * m.size * smooth(0.15, 0.7, k); r.yaw = m.yaw; r.follow = this.look <= 0 && Math.abs(m.v) > 1 ? 1.1 + 1.6 * sp : 0; r.pace = NAMES[this.phase === 'on' ? (m.v > RIDE.canter * RIDE.road + 1 ? 4 : Math.min(m.gear, m.cap)) : 0];
+    const sp = sat(Math.abs(m.v) / 13.5);
+    r.k = damp(r.k, sp * smooth(0.5, 1, k), 3, dt); r.lift = 0.72 * m.size * tk(U.rise, k); r.yaw = m.yaw; r.follow = this.phase === 'on' && this.look <= 0 && Math.abs(m.v) > 1 ? 1.1 + 1.6 * sp : 0; r.pace = NAMES[this.phase === 'on' ? (m.v > m.fast ? 4 : Math.min(m.gear, m.cap)) : 0];
     this.show(m);
   },
   /* the wind's bar, while mounted */
@@ -257,7 +331,7 @@ export const Ride = {
     const h = G.hud && G.hud.root; if (!h) return;
     if (!this.bar) { if (!m) return; const d = this.bar = document.createElement('div'); d.className = 'ride-wind'; d.style.cssText = 'position:absolute;left:50%;bottom:92px;width:132px;height:7px;margin-left:-66px;background:rgba(20,14,8,.55);border:1px solid rgba(196,170,120,.55);border-radius:4px;opacity:0;transition:opacity .4s;pointer-events:none'; d.innerHTML = '<i style="display:block;height:100%;width:100%;background:#cdbb8a;border-radius:3px"></i><span style="position:absolute;left:0;right:0;top:-19px;text-align:center;font:13px/1 Georgia,serif;color:#e9e2d0;text-shadow:0 1px 2px #000;letter-spacing:.06em"></span>'; h.appendChild(d); this.fill = d.firstChild; this.word = d.lastChild; }
     const on = !!m && this.phase === 'on'; this.bar.style.opacity = on ? '1' : '0'; if (!on) return;
-    const w = Math.round(m.wind * 100), name = G.player.riding ? G.player.riding.pace : ''; if (w !== this._w) { this._w = w; this.fill.style.width = w + '%'; this.fill.style.background = m.blown ? '#a8553a' : '#cdbb8a'; }
+    const w = Math.round(m.wind * 100), name = G.player.riding ? G.player.riding.pace : ''; if (w !== this._w || m.blown !== this._b) { this._w = w; this._b = m.blown; this.fill.style.width = w + '%'; this.fill.style.background = m.blown ? '#a8553a' : '#cdbb8a'; }
     if (name !== this._n) { this._n = name; this.word.textContent = name; }
   },
 };
@@ -266,37 +340,48 @@ G.ride = Ride;
 G.on('hit', (att, tgt) => { if (Ride.phase === 'on' && tgt === G.player) { Ride.hurtAt = G.frame; Ride.hurtBy = att; } });
 
 // ---- the rider's body. `settle` is called by the player's own update after its animator and before its cloak is
-// stepped (actors/player.js): the body is put in the saddle, or on its way up to it or down from it
-const SIT = { thigh: [0.6, 0.5], shin: [-0.85, -0.44], foot: [0.2, 0] };
+// stepped (actors/player.js): the body is put in the saddle, or on its way up to it or down from it. Everything here
+// is a function of where the movement is (`Ride.k`) and of the horse this frame, laid over the walker's body afresh
+// each frame: nothing is carried from the frame before, so nothing is left behind when it ends
+const SIT = { foot: [0.2, 0] };
 function settle(rig, dt) {
   const R = Ride, m = R.mount, p = G.player; if (!m || !R.phase) return;
-  const b = rig.bones, hr = m.rig.root, o = m.anim.o, k = R.k, e1 = smooth(0.4, 0.95, k), e2 = smooth(0.1, 0.68, k), ps = p.scale || 1, hs = m.size;
-  /* seated: on the horse's own frame, under the seat, and turned as it is turned */
+  const b = rig.bones, root = rig.root, hr = m.rig.root, o = m.anim.o, ps = p.scale || 1, hs = m.size, U = UPDOWN;
+  root.rotation.set(0, p.yaw, 0); if (R.phase === 'to') { R.hip = 0; return; }
+  const u = R.k, side = R.side, w = tk(U.w, u), seat = smooth(0.72, 1, u), lat = tk(U.lat, u);
+  /* the root: from the ground beside it to the horse's own frame under the seat, and turned as the horse is once seated */
   hr.updateMatrixWorld(true); _a.set(0, o.bob, RIDE.seat.z); hr.localToWorld(_a);
-  /* a trot is risen to, a gallop is stood over, a canter is sat */
-  const post = (0.5 - 0.5 * Math.cos(o.p2 * 2 + 0.5)) * 0.07 * o.tr + 0.075 * o.ga + Math.max(0, -Math.sin(o.p2 - 2.2)) * 0.02 * o.ca * (1 - o.ga);
-  const seatY = (RIDE.seat.y * hs + post) / ps, over = Math.sin(Math.PI * smooth(0.3, 0.98, k)) * (R.phase === 'on' ? 0 : 1);
-  if (e1 < 1) { rig.root.position.lerp(_a, e1); rig.root.quaternion.slerp(hr.quaternion, e1); } else { rig.root.position.copy(_a); rig.root.quaternion.copy(hr.quaternion); }
-  b.hips.position.y = lerp(b.hips.position.y, seatY, e2) + over * 0.16; b.hips.position.x *= 1 - e2; b.hips.position.z = lerp(b.hips.position.z, 0, e2);
-  /* the legs: round the barrel, knees forward, heels down; and getting up, the leg on the horse's side is swung over */
+  if (R.b && lat > 0) { _b.set(R.b.x, R.b.y, R.b.z); root.position.copy(_a).lerp(_b, lat); if (!side) root.position.y += Math.sin(Math.PI * sat(1 - lat)) * 0.28; } else root.position.copy(_a);
+  if (seat > 0) root.quaternion.slerp(hr.quaternion, seat);
+  /* the hips: a dip, up to stand in the stirrup a little over the saddle, and down into it. A trot is risen to, a gallop is stood over, a canter is sat */
+  const post = ((0.5 - 0.5 * Math.cos(o.p2 * 2 + 0.5)) * 0.07 * o.tr + 0.075 * o.ga + Math.max(0, -Math.sin(o.p2 - 2.2)) * 0.02 * o.ca * (1 - o.ga)) * seat;
+  const h0 = b.hips.position.y, hy = lerp(h0 + tk(U.crouch, u) / ps, (RIDE.seat.y * hs + post) / ps, tk(U.rise, u)) + tk(U.over, u) / ps;
+  b.hips.position.y = hy; R.hip = (hy - h0) * ps; b.hips.position.x *= 1 - w; b.hips.position.z *= 1 - w;
+  /* the legs: one to the stirrup and straightened on it, the other back, over and down; then round the barrel, knees forward, heels down */
   for (const [th, sh, ft, s] of [[b.thighR, b.shinR, b.footR, 1], [b.thighL, b.shinL, b.footL, -1]]) {
-    const sw = s === -R.side ? over : 0, grip = Math.sin(o.p2 * 2) * 0.03 * o.tr;
-    th.quaternion.slerp(_q.setFromEuler(_e.set(SIT.thigh[0] - sw * 0.9 - 0.12 * o.ga + grip, 0, s * (SIT.thigh[1] + sw * 0.95))), e2);
-    sh.quaternion.slerp(_q.setFromEuler(_e.set(SIT.shin[0] + sw * 0.5 - 0.25 * o.ga, 0, s * SIT.shin[1])), e2);
-    ft.quaternion.slerp(_q.setFromEuler(_e.set(SIT.foot[0] + 0.1 * o.ga, 0, 0)), e2);
+    const L = !side ? U.tail : s === side ? U.st : U.sw, grip = Math.sin(o.p2 * 2) * 0.03 * o.tr * seat;
+    th.quaternion.slerp(_q.setFromEuler(_e.set(tk(L.x, u) - 0.12 * o.ga * seat + grip, 0, s * tk(L.out, u))), w);
+    sh.quaternion.slerp(_q.setFromEuler(_e.set(tk(L.shin, u) - 0.25 * o.ga * seat, 0, 0)), w);
+    ft.quaternion.slerp(_q.setFromEuler(_e.set((SIT.foot[0] + 0.1 * o.ga) * smooth(0.3, 1, u), 0, 0)), w);
   }
-  /* the back: with the horse at a walk, forward at a trot, over its neck at a gallop; and it gives against the rock of a canter */
-  const lean = 0.07 * o.tr + 0.1 * o.ca + 0.42 * o.ga + over * 0.3;
-  b.spine.rotation.x += (-lean * 0.55 - o.rock * 0.6) * e2; b.chest.rotation.x += (-lean * 0.45) * e2; b.neck.rotation.x += lean * 0.55 * e2; b.spine.rotation.z += Math.sin(o.p2) * 0.03 * o.w * e2;
+  /* the back: bent to the saddle on the way up; then with the horse at a walk, forward at a trot, over its neck at a gallop, giving against the rock of a canter */
+  const lean = (0.07 * o.tr + 0.1 * o.ca + 0.42 * o.ga) * seat, bend = tk(U.lean, u);
+  b.spine.rotation.x += -lean * 0.55 - bend * 0.6 - o.rock * 0.6 * seat; b.chest.rotation.x += -lean * 0.45 - bend * 0.4; b.neck.rotation.x += lean * 0.55 + bend * 0.5; b.spine.rotation.z += Math.sin(o.p2) * 0.03 * o.w * seat;
 }
-/* the hands (the animator's `gesture`, in the standing body's own places): on the reins before the pommel, forward up
-   the neck at a gallop; getting up or down, on the saddle */
+/* the hands (the animator's `gesture`, in the standing body's own places): getting up or down, on the saddle, the
+   one nearer its head on the pommel and the other on the cantle until the leg must pass it; seated, on the reins
+   before the pommel, forward up the neck at a gallop */
 function hands(P) {
-  const R = Ride, m = R.mount; if (!m || !R.phase) return; const o = m.anim.o, k = R.k, e = smooth(0.55, 1, k), g = o.ga, give = Math.sin(o.p2 * 2) * 0.012 * (o.w + o.tr) + Math.sin(o.p2 - 0.9) * 0.03 * o.ca;
-  const hx = -R.side * 0.5 * (1 - e), up = (RIDE.seat.y * m.size - 0.98) * smooth(0.1, 0.68, k), hy = 1.46 - up;   /* the saddle stays where it is as the body rises to it */
-  P.rw = 1; P.lw = 1;
-  P.rh.set(lerp(hx + 0.02, 0.1, e), lerp(hy, 1.09 - 0.03 * g, e), lerp(-0.32, -0.34 - 0.13 * g + give, e));
-  P.lh.set(lerp(hx - 0.02, -0.1, e), lerp(hy, 1.09 - 0.03 * g, e), lerp(0.12, -0.34 - 0.13 * g + give, e));
+  const R = Ride, m = R.mount, p = G.player; if (!m || !R.phase || R.phase === 'to') return;
+  const o = m.anim.o, u = R.k, g = o.ga, ps = p.scale || 1, rein = smooth(0.8, 1, u), give = Math.sin(o.p2 * 2) * 0.012 * (o.w + o.tr) + Math.sin(o.p2 - 0.9) * 0.03 * o.ca;
+  const hr = m.rig.root, c = Math.cos(p.yaw), sn = Math.sin(p.yaw), near = R.side || -1, pass = smooth(0.5, 0.66, u);
+  P.rw = P.lw = smooth(0, 0.14, u);
+  for (const [H, s] of [[P.rh, 1], [P.lh, -1]]) {
+    /* a place on the saddle, in the world, then in the body's own frame as it stands this frame, less what the hips are about to rise */
+    const pommel = s === near || !R.side; _a.set(s * 0.07, RIDE.seat.y + 0.14, RIDE.seat.z + (pommel ? -0.3 : lerp(0.32, -0.24, pass))); hr.localToWorld(_a);
+    const dx = (_a.x - p.pos.x) / ps, dy = (_a.y - p.pos.y - R.hip) / ps, dz = (_a.z - p.pos.z) / ps, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+    H.set(lerp(lx, s * 0.1, rein), lerp(dy, 1.09 - 0.03 * g, rein), lerp(lz, -0.34 - 0.13 * g + give, rein));
+  }
   P.rd.set(0, 0.2, -1);
 }
 /* the camera is kept out of the horse's head and neck: put outside a ball about each (actors/player.js, Cam) */

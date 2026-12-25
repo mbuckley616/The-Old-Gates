@@ -88,7 +88,9 @@ const TOR_JUMPS = {
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
-for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2]];
+for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
+/* and three to choose from (Session 3533), side by side across the road six metres ahead, facing the way you do */
+RIDE_AT.pick = ['quick', 'plain', 'steady'].map((h, i) => [RIDE_ROAD[0] - Math.sin(RIDE_ROAD[2]) * 6 + Math.cos(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[1] - Math.cos(RIDE_ROAD[2]) * 6 - Math.sin(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[2], h]);
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
 const WOOD_MUSIC = { road: facing(640, 397, 560, 402), wood: facing(66, -204, 52, -240), deep: facing(-478, -700, -530, -730) };
 const WICK_MUSIC = { road: facing(507, 398.2, 420, 392) };   /* Hearthwick's (Session 3523) */
@@ -353,9 +355,12 @@ export const JUMPS = {
   'horse-row': { name: 'Nine horses, nine coats', what: 'Beside the same paddock, a clear morning: nine saddled horses stand in a row at a tying rail, one of each coat. From the left: bay, chestnut, black, dapple grey, dun, piebald, roan, a white-faced bay and a dark brown. Each has its own white on the face and legs. Walk along them. They stand here only on this link.', hour: 8.1, zone: 'deepwood',
     at: facing(PADDOCK.x + PADDOCK.row + 10.5, PADDOCK.z + 1, PADDOCK.x + PADDOCK.row, PADDOCK.z), setup() { blooded(); setFlag('horse-row'); } },
   /* riding (Session 3517; game/ride.js): a saddled horse to try, on the road and at the wood's edge. The horse is there only on these two links */
-  ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. W goes up a pace (walk, trot, canter) and S comes down one; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
-    say: 'Press E at the horse to get up. W for a faster pace, S for a slower one, Shift to gallop.',
+  ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. Hold W and it goes up through walk, trot and canter by itself; let go and it keeps its pace. S comes down a pace; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
+    say: 'Press E at the horse to get up. Hold W to go faster, S for a slower pace, Shift to gallop.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  'ride-pick': { name: 'Riding: three horses', what: 'The same road, with three saddled horses side by side in front of you that differ plainly. The Quick grey is fast off the mark, turns tightly and has the highest top speed, but tires soon and jumps low. The Steady black is slow to start and wide in the turn, but gallops three times as long and jumps highest. The Plain bay is the middle. Walk up to one and its name is in the prompt; ride each along the road and over the rail and the log on the left verge.', hour: 8.4, zone: 'deepwood',
+    say: 'Three horses: walk up to one and press E. Try each.',
+    at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'pick'); } },
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
