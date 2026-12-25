@@ -1056,21 +1056,26 @@ try {
   });
   t.check('the Crown’s soldiers fight: three wolves at you by Thorngate bring its four out; your blows cannot land on them nor theirs on you, and a wolf’s can on both; one who falls is written down; the wolves die; then nobody is afield, one place at the post is empty, and it is filled the next morning', crown.zone === 'deepwood' && crown.wolves === 3 && crown.afield === 4 && crown.lists === 'false,false,true' && crown.fell && crown.dead === 3 && crown.after === '0 1' && crown.morning === 0 && !crown.errs, JSON.stringify(crown));
 
-  /* the Crown's patrols (world/patrol.js; Session 3516): each round fits its days; in the vale's jump-in two soldiers are
-     on the road about eighty metres off, pass within three metres inside eighty seconds and do not move you; in the
-     Deepwood's you stand on the bridge's deck with them on it */
+  /* the Crown's patrols (world/patrol.js; Sessions 3516 and 3532): each round fits its days; in the vale's jump-in two
+     soldiers are on the road a dozen steps off; they come up, stop and face you, never at more than a jog or turning
+     faster than a walking body, and you are not moved; the interact button gets one line and a farewell, and they hold
+     while it is open and walk on after; in the Deepwood's you stand on the bridge's deck with them */
   const patrol = await page.evaluate(async () => {
-    const { ROUNDS, Patrol } = await import('/src/world/patrol.js'), was = G.noDraw, p = G.player; G.noDraw = true;
+    const { ROUNDS, Patrol, MEET } = await import('/src/world/patrol.js'), { Talk, PATROL_WHEN } = await import('/src/game/quests.js'), was = G.noDraw, p = G.player; G.noDraw = true;
     G.jump('patrol'); G.run(10, 1 / 30);
     const far = (pair) => Math.min(...pair.map((w) => Math.hypot(w.x - p.pos.x, w.z - p.pos.z)));
-    let pair = Patrol.pairs.vale; const out = { over: ROUNDS.vale.over + ROUNDS.deepwood.over, zone: G.zone, seen: pair.map((w) => w.rig.root.visible).join(), off: Math.round(far(pair)) }, at = [p.pos.x, p.pos.z];
-    let min = 1e9; for (let n = 0; n < 30 * 80; n++) { G.run(1, 1 / 30); min = Math.min(min, far(pair)); }
-    out.near = +min.toFixed(1); out.moved = +Math.hypot(p.pos.x - at[0], p.pos.z - at[1]).toFixed(1);
+    let pair = Patrol.pairs.vale; const out = { over: ROUNDS.vale.over + ROUNDS.deepwood.over, zone: G.zone, seen: pair.map((w) => w.rig.root.visible).join(), off: Math.round(far(pair)), lines: Object.keys(PATROL_WHEN).length + 1 }, at = [p.pos.x, p.pos.z];
+    let n = 0, fast = 0, turn = 0, last = null; const dt = 1 / 30;
+    for (; n < 30 * 30 && !pair.some((w) => w.stay > 0); n++) { G.run(1, dt); const now = pair.map((w) => [w.x, w.z, w.yaw]); if (last) now.forEach((a, i) => { fast = Math.max(fast, Math.hypot(a[0] - last[i][0], a[1] - last[i][1]) / dt); turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(a[2] - last[i][2]), Math.cos(a[2] - last[i][2]))) / dt); }); last = now; }
+    G.run(40, dt); out.secs = Math.round(n / 30); out.near = +far(pair).toFixed(1); out.moved = +Math.hypot(p.pos.x - at[0], p.pos.z - at[1]).toFixed(1); out.fast = +fast.toFixed(1); out.turn = +turn.toFixed(1); out.lim = [MEET.jog, MEET.turn].join();
+    out.faced = pair.every((w) => Math.abs(Math.atan2(Math.sin(Math.atan2(-(p.pos.x - w.x), -(p.pos.z - w.z)) - w.yaw), Math.cos(Math.atan2(-(p.pos.x - w.x), -(p.pos.z - w.z)) - w.yaw))) < 0.2);
+    out.prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, dt); out.says = Talk.view ? Talk.view.text : null; out.answers = Talk.view ? Talk.view.options.length : 0;
+    const held = pair.map((w) => [w.x, w.z]); G.run(30 * 8, dt); out.held = pair.every((w, i) => Math.hypot(w.x - held[i][0], w.z - held[i][1]) < 0.05); Talk.close(); G.run(30 * 12, dt); out.on = +far(pair).toFixed(0) > 4;
     G.jump('wood-patrol'); G.run(10, 1 / 30); pair = Patrol.pairs.deepwood;
-    out.wood = [G.zone, pair.map((w) => w.rig.root.visible).join(), Math.abs(p.pos.y - pair[0].y) < 0.6, Math.round(far(pair)) < 70].join();
+    out.wood = [G.zone, pair.map((w) => w.rig.root.visible).join(), Math.abs(p.pos.y - pair[0].y) < 0.6, Math.round(far(pair)) < 25].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are seen about eighty metres off, pass within three metres and do not move you; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 60 && patrol.off < 110 && patrol.near < 3 && patrol.moved < 0.2 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
+  t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are a dozen steps off, come up, stop and face you without a jolt and without moving you; one line of talk is theirs, they hold while it is open and walk on after; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 10 && patrol.off < 25 && patrol.secs < 15 && patrol.near < 3.3 && patrol.moved < 0.2 && patrol.fast <= 3.5 && patrol.turn <= 3.3 && patrol.faced && patrol.prompt === 'Talk to the soldier' && typeof patrol.says === 'string' && patrol.says.length > 10 && patrol.answers === 1 && patrol.held && patrol.on && patrol.lines === 10 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It

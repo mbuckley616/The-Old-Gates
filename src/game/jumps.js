@@ -116,7 +116,7 @@ const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x +
 // before a roaming pack (world/layout.js, `PACKS`) as it stands at `hour`: `d` metres from its middle and facing it, on
 // the leg of its round it has just walked or, with `ahead`, the one it is on or takes next. Both are ground found clear for it
 /* the hour of the patrol's first day at which it is a minute short of the middle of Droichead's bridge (world/patrol.js) */
-const WOOD_PATROL_H = +(hourAt('deepwood', 1, DROICHEAD_BRIDGE.x, DROICHEAD_BRIDGE.z) - 0.35).toFixed(2);
+const WOOD_PATROL_H = +(hourAt('deepwood', 1, DROICHEAD_BRIDGE.x, DROICHEAD_BRIDGE.z) - 0.12).toFixed(2);
 const beforePack = (id, hour, d, ahead, of = PACKS.vale) => {
   const i = of.findIndex((q) => q.id === id), R = of[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
   const leg = Math.min(n - 1, Math.floor(((((hour + ph) % ROAM.every) + ROAM.every) % ROAM.every) / (ROAM.every / n))), far = (b) => Math.hypot(b[0] - q.x, b[1] - q.z);
@@ -409,12 +409,12 @@ export const JUMPS = {
     open() { for (const f of G.muster([[-15, 18], [-19, 14], [-11, 21]].map((q, i) => ({ id: 'crownjump:wolf:' + i, kind: 'wolf', zone: 'deepwood', x: THORN.south[0] + 1 + q[0], z: THORN.zs + 13 + q[1], yaw: 0 })))) f.aggro(true); } },
   /* a patrol of the Crown on each region's road (world/patrol.js; Session 3516): where they are is read off the day and
      the hour, so each jump-in stands a minute's walk ahead of where the hour has them */
-  patrol: { name: 'The Crown’s patrol on the vale’s road', what: 'On the road north of Ashenmoor at eight in the morning. Two soldiers of the Crown are walking down it toward you, about eighty metres off: they left the camp at the gate at six and will be back there by ten at night, by way of the town and the turning for the hamlet. They step aside for you, look at you and nod, and say nothing. Walk with them: anything that attacks you or them on the road is fought by all three.',
+  patrol: { name: 'The Crown’s patrol on the vale’s road', what: 'On the road north of Ashenmoor at eight in the morning. Two soldiers of the Crown are walking down it toward you, a dozen steps off: they left the camp at the gate at six and will be back there by ten at night, by way of the town and the turning for the hamlet. They stop when you come up to them, and one line of talk is theirs (the interact button). Walk with them: anything that attacks you or them on the road is fought by all three.',
     say: 'Two soldiers are coming down the road. Stand, or walk with them.', hour: 8,
-    at: meet('vale', 1, 8, 84), setup() { blooded(); } },
-  'wood-patrol': { name: 'The patrol on Droichead’s bridge', what: 'On the bridge of Droichead in the Deepwood, mid-morning of the first of the patrol’s three days. Two soldiers are coming onto the bridge toward you from the Thorngate end, on their way to Hearthwick: they keep to the middle, and step to the far side of you rather than push.',
+    at: meet('vale', 1, 8, 17), setup() { blooded(); } },
+  'wood-patrol': { name: 'The patrol on Droichead’s bridge', what: 'On the bridge of Droichead in the Deepwood, mid-morning of the first of the patrol’s three days. Two soldiers are on the bridge a dozen steps off and coming toward you from the Thorngate end, on their way to Hearthwick: they stop when you come up to them, and one line of talk is theirs.',
     say: 'Two soldiers are crossing the bridge toward you.', hour: WOOD_PATROL_H, zone: 'deepwood',
-    at: meet('deepwood', 1, WOOD_PATROL_H, 55), get y() { const q = meet('deepwood', 1, WOOD_PATROL_H, 55); return topAt('deepwood', q[0], q[1]); }, setup() { blooded(); } },
+    at: meet('deepwood', 1, WOOD_PATROL_H, 17), get y() { const q = meet('deepwood', 1, WOOD_PATROL_H, 17); return topAt('deepwood', q[0], q[1]); }, setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
