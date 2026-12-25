@@ -24,6 +24,8 @@ import { FOLK, HOUSES, MARKS } from '../world/layout.js';
 import { heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { Talk } from '../game/quests.js';
+import { S } from '../game/state.js';
+import { weatherAt } from '../render/weather.js';
 import { Shutters } from '../world/shutters.js';
 import { REST, POSES, NEEDS, prop, hold } from '../world/ironhaven-roomfolk-poses.js';
 import { damp, dampAngle, rng, clamp, sat, smooth } from '../core/util.js';
@@ -42,7 +44,7 @@ export const PLACES = {
   small1: { room: 'inn', at: [-3.1, 1.5], seat: [-2.38, 1.9], yaw: -PI / 2, h: 0.45, T: 0.75 },
   small2: { room: 'inn', at: [-0.1, 1.7], seat: [-0.82, 1.9], yaw: PI / 2, h: 0.45, T: 0.75 },
   round1: { room: 'inn', at: [3.1, -2.6], seat: [3.42, -1.99], yaw: Math.atan2(-0.68, 0.51), h: 0.45, T: 0.75 },
-  barkeep: { room: 'inn', at: [-4.75, 0.6], yaw: -PI / 2, T: 1.02 },
+  barkeep: { room: 'inn', at: [-4.75, -0.4], yaw: -PI / 2, T: 1.02 },
   roomA: { room: 'inn', at: [1.05, 2.45], yaw: 0, hide: true, climb: true },
   roomB: { room: 'inn', at: [4.7, 2.45], yaw: 0, hide: true, climb: true },
   /* four homes with a room to them: a table, and a bed */
@@ -68,7 +70,7 @@ export const DAYS = {
   barnaby: [[6.2, 'post'], [12.7, 'post', 'meal'], [13.2, 'post'], [18.98, 'bench3', 'talk'], [22.2, 'c6']],
   oswin: [[6.5, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [18.9, 'small1', 'eat'], [21.3, 'c2']],
   sera: [[6.7, 'post'], [12.9, 'post', 'meal'], [13.3, 'post'], [19.7, 'small2', 'eat'], [21.2, 'watch1', 'arms'], [22.2, 'watch3', 'arms'], [23.1, 'watch4', 'arms'], [0.1, 'watch2', 'arms'], [1.5, 'watch1', 'arms'], [2.3, 'watch3', 'arms'], [3.3, 'c1']],
-  nessa: [[5.3, 'barkeep', 'wipe'], [6.9, 'post'], [18.8, 'barkeep', 'wipe'], [1.2, 'roomB']],
+  nessa: [[5.3, 'barkeep', 'wipe'], [6.9, 'post'], [18.55, 'barkeep', 'wipe'], [1.2, 'roomB']],
   corwin: [[6.0, 'post'], [12.8, 'post', 'meal'], [13.2, 'post'], [18.9, 'round1', 'drink'], [22.7, 'roomA']],
   tom: [[6.6, 'post'], [12.2, 'post', 'meal'], [12.7, 'post'], [19.2, 'tomTable', 'eat'], [20.7, 'tomFire', 'warm'], [21.6, 'tomBed', 'sleep']],
   finn: [[7.0, 'post'], [18.4, 'finnTable', 'eat'], [20.2, 'finnBed', 'sleep']],
@@ -112,7 +114,8 @@ export class Slip {
     return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: this.dir ? Math.atan2(-(b.x - a.x) * e, -(b.z - a.z) * e) : null, there: !this.dir };
   }
 }
-export const wet = () => !!G.weather && G.weather.now.rain > 0.15;
+/* `now`: the clock has just been moved, and the sky's own reading of the hour is a frame behind */
+export const wet = (now) => !!G.weather && (now ? weatherAt(S.w.day, G.sky.hour).rain : G.weather.now.rain) > 0.15;
 
 /* Going round somebody. How far to step aside from the way, for whoever stands on it just ahead: each of two who meet goes
    to their own side. `o` carries the step (`ox`, `oz`) and walks at x, z toward ux, uz; at rest it comes back */
@@ -180,7 +183,7 @@ export class Day {
     if (Shutters.has(this.id) && G.zone === 'vale') Shutters.set(this.id, !q.post, fresh, dt);   /* the shop shut behind them, and opened when they are back */
     if (f.put) { if (fresh || !this.wasPut) { f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; }
     /* the rain, at work: under the roof by them */
-    const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(q.post && wet(), fresh, dt) : null;
+    const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(q.post && wet(fresh), fresh, dt) : null;
     if (q.post && !q.leg.does && !dry) {
       if (f.wander) { if (fresh) { f.pos.x = f.home.x; f.pos.z = f.home.z; f.goal = null; } return true; }
       const e = Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z); if (fresh || e < 0.04 || e > 4) { if (e) { f.pos.x = f.home.x; f.pos.z = f.home.z; } if (fresh) f.yaw = f.home.yaw; f.ox = f.oz = 0; this.tidy(); return true; }
@@ -242,7 +245,7 @@ function meal(P, t, c) {
 /* What the door of one who is abed says: where it is offered, and to how near. null: they are up, and one talks to them */
 export function asleep(f) {
   const D = f.day; if (!D || f.put || f.away) return null; const q = D.q; if (!q.abed) return null;
-  const r = q.leg.r, out = [{ ...D.door(q), r: 2.6 }]; if (r.room) { const e = r.way[r.way.length - 1]; out.push({ x: e.x, z: e.z, r: 2.4 }); } if (r.up) out.push({ ...inHouse(HOUSES.find((h) => h.id === 'inn'), [-2.6, 0.6]), r: 2.2 }); return out;
+  const r = q.leg.r, out = [{ ...D.door(q), r: 2.6 }]; if (r.room) { const e = r.way[r.way.length - 1]; out.push({ x: e.x, z: e.z, r: 2.4 }); } if (r.up) out.push({ ...inHouse(HOUSES.find((h) => h.id === 'inn'), f.id === 'nessa' ? [-3.1, -0.4] : [-0.4, 2.4]), r: 1.7 }); return out;
 }
 export const abedLabel = (f) => f.name + ' is asleep';
 export function knock(f) { G.emit('note', `${f.name} is asleep, and will be up in the morning. Rest somewhere to pass the night.`); say('deny'); }
