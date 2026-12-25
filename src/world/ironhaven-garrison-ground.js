@@ -66,7 +66,7 @@ export function streetLamps(K, list, lamps) {
 }
 
 /* a garden wall along a line, coped, stepping with the ground; `on` its height */
-function wall(K, ax, az, bx, bz, on = 2.3, t = 0.5, ink = C.dark) {
+export function wall(K, ax, az, bx, bz, on = 2.3, t = 0.5, ink = C.dark) {
   const { M, B } = K, L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4)), yaw = Math.atan2(-(bz - az), bx - ax);
   for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, hw = L / n / 2, y = Math.max(g(x - (bx - ax) / n / 2, z - (bz - az) / n / 2), g(x + (bx - ax) / n / 2, z + (bz - az) / n / 2)); K.in(x, y, z, yaw, () => { M.ink(ink, SURF.ruin, 0.07); B(-hw, hw, -1.2, on, -t / 2, t / 2, 0.8, 3); M.ink(C.trim2, SURF.plain, 0.05); B(-hw - 0.02, hw + 0.02, on, on + 0.18, -t / 2 - 0.1, t / 2 + 0.1, 1, 0); K.solid(-hw, hw, -1.2, on + 0.18, -t / 2, t / 2); K.floor(-hw, hw, -t / 2 - 0.05, t / 2 + 0.05, on + 0.18); if (K.fine && i) { M.ink(C.dark2, SURF.ruin, 0.06); B(-hw - 0.35, -hw + 0.35, -1.2, on + 0.45, -t / 2 - 0.14, t / 2 + 0.14, 0.85, 0); K.solid(-hw - 0.35, -hw + 0.35, -1.2, on + 0.45, -t / 2 - 0.14, t / 2 + 0.14); } }); }
 }
@@ -76,7 +76,7 @@ function gate(K, x, z, yaw, w = 1.6) {
     if (fine) { M.ink(C.iron, SURF.plain, 0.03); for (let i = 0; i < 10; i++) { const a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10, p = (q, r) => [Math.cos(q) * r, 2.9 + Math.sin(q) * r * 0.62]; for (const r of [w, w - 0.4]) { const c = p(a, r), d = p(b, r); for (const s of [-1, 1]) K.Q([c[0], c[1], s * 0.03], [d[0], d[1], s * 0.03], [d[0], d[1] + 0.07, s * 0.03], [c[0], c[1] + 0.07, s * 0.03], [0, 0, s]); } } K.lantern(0, 3.2, 0, 1); } });
 }
 /* a tree of the city's gardens: the wood drawn here, its crown handed to `crowns` */
-function tree(K, x, z, k, crowns, kind = 'broad') {
+export function tree(K, x, z, k, crowns, kind = 'broad') {
   const { M } = K, y = g(x, z), r = (i) => roll(Math.round(x * 7), Math.round(z * 5), i), H = (kind === 'yew' ? 1.0 : 3.4) * k; M.ink(kind === 'yew' ? 0x4a3024 : 0x4a3a2a, SURF.wood, 0.1); M.drum(x, y - 0.4, z, 0.34 * k, 0.24 * k, H + 0.8, 7, false, 0.75); K.circle(x, z, 0.32 * k, y - 0.4, y + H + 1);
   const puffs = [], n = kind === 'yew' ? 5 : 7; if (kind === 'yew') for (let i = 0; i < n; i++) puffs.push({ c: new THREE.Vector3(x + (r(i) - 0.5) * 0.8 * k, y + (1.4 + i * 1.05) * k, z + (r(i + 9) - 0.5) * 0.8 * k), r: new THREE.Vector3((1.7 - i * 0.24) * k, 1.1 * k, (1.7 - i * 0.24) * k), dense: 7 });
   else { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r(i), d = (1.35 + r(i + 20) * 0.6) * k, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, py = y + H + (0.6 + r(i + 30) * 1.1) * k; puffs.push({ c: new THREE.Vector3(px, py, pz), r: new THREE.Vector3(1.45 * k, 1.15 * k, 1.45 * k) }); if (K.fine && i % 2 === 0) { const m = 4; for (let j = 0; j < m; j++) { const f = j / m, q = (j + 1) / m; M.log(x + (px - x) * (f + q) / 2, y + H + (py - y - H) * (f + q) / 2, z + (pz - z) * (f + q) / 2, 0.09 * k, d / m / 2 + 0.05, 5, -Math.atan2(pz - z, px - x)); } } } puffs.push({ c: new THREE.Vector3(x, y + H + 2.2 * k, z), r: new THREE.Vector3(1.5 * k, 1.2 * k, 1.5 * k) }); }
@@ -110,12 +110,12 @@ export function churchyard(K, crowns) {
   return n;
 }
 /* all the crowns as one mesh, or nothing where the page has no leaves to draw with */
-export function crownsMesh(crowns, y) {
+export function crownsMesh(crowns, y, name = 'close', cx = -125, cz = -445) {
   const mat = G.flora && G.flora.made && G.flora.made.leafMats.broad; if (!mat || !crowns.length) return null;
-  const pos = new THREE.Vector3(-125, y, -445), parts = crowns.map((c, i) => { for (const p of c.puffs) p.c.sub(pos); return crownGeo(c.puffs, rng('ih-close:' + i), c.kind === 'yew' ? [[0.03, 0.07, 0.028], [0.038, 0.08, 0.03]] : [[0.085, 0.165, 0.04], [0.07, 0.145, 0.036], [0.105, 0.185, 0.042]]); });
+  const pos = new THREE.Vector3(cx, y, cz), parts = crowns.map((c, i) => { for (const p of c.puffs) p.c.sub(pos); return crownGeo(c.puffs, rng(`ih-${name}:` + i), c.kind === 'yew' ? [[0.03, 0.07, 0.028], [0.038, 0.08, 0.03]] : [[0.085, 0.165, 0.04], [0.07, 0.145, 0.036], [0.105, 0.185, 0.042]]); });
   const g0 = new THREE.BufferGeometry(); let nv = 0; const idx = []; for (const q of parts) { for (const i of q.index.array) idx.push(i + nv); nv += q.attributes.position.count; }
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) { const a = new Float32Array(nv * n); let o = 0; for (const q of parts) { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g0.setAttribute(k, new THREE.BufferAttribute(a, n)); } g0.setIndex(idx);
-  const m = new THREE.Mesh(g0, mat); m.name = 'ironhaven:close:crowns'; m.position.copy(pos); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m;
+  const m = new THREE.Mesh(g0, mat); m.name = `ironhaven:${name}:crowns`; m.position.copy(pos); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m;
 }
 
 /* what this piece lays on the ground, for the land's own paint (world/ironhaven.js, `paint`): no grass comes through its

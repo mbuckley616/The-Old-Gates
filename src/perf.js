@@ -26,8 +26,10 @@ export const SPOTS = [
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
-  { jump: 'ironhaven', name: 'Ironhaven’s land from the Brow' },   /* the empty third region: the heath, the lake and the mountains in one view (Session 3530) */
-  { jump: 'ironhaven-square', name: 'Ironhaven’s land from the square' },   /* south down the King’s Way’s line to the water (Session 3530) */
+  { jump: 'ironhaven', name: 'Ironhaven from the Brow' },   /* the whole city, the lake and the mountains in one view (Session 3530; the city in it, 3555) */
+  { jump: 'ironhaven-square', name: 'Ironhaven down the King’s Way' },   /* the most drawn of any view in the city: the square, the street and Low Town behind it (counted over all 26 of its jump-ins, Session 3555) */
+  { jump: 'ironhaven-hammers', name: 'Ironhaven’s ironworks' },   /* its smoke, its fires and its yard (Session 3555) */
+  { jump: 'ironhaven-trestle', name: 'Ironhaven from the ore trestle' },   /* over the roofs, near and far finish at once (Session 3555) */
   { jump: 'hearthwick', name: 'Hearthwick from its road' },   /* the town down its street from the east end: about 2.8 M triangles at High (Session 3480) */
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */
   { jump: 'gate2-in', name: 'Inside the lesser gate' },   /* its rooms are one mesh and are all drawn from anywhere in them: about 105 thousand triangles (Session 3444) */

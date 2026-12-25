@@ -61,7 +61,7 @@ gp.xz += face * position.x * wid + lean * bend * hgt;
 gp.y += t * hgt * (1.0 - 0.3 * min(dot(lean, lean), 1.0) * bend);
 vec3 gN = normalize(vec3(nq.x, ny, nq.y) + vec3(lean.x, 0.0, lean.y) * 0.35 * t);
 objectNormal = gN; vGN = gN; vGT = t;
-vec3 gbase = grassTint(n1, n2) * (0.84 + 0.3 * n3);
+vec3 gbase = grassTint(n1, n2, wxz) * (0.84 + 0.3 * n3);
 gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
 vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
 vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);

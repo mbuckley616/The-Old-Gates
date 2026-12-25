@@ -17,12 +17,13 @@ export const U = {
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
   uHigh: { value: 0 },
-  uRust: { value: 0 }, uHeath: { value: 0 },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
+  uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
+  uRust: { value: 0 }, uHeath: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform vec4 uTown;
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
 // under a column of rising air (uLift): x, how hard the grass is pressed round its ring, nothing at its still middle;
@@ -36,7 +37,22 @@ vec2 liftRing(vec2 xz){
 }
 `;
 export const FOG = /* glsl */`
-uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat;
+uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow;
+/* Haze that stands at the foot of the mountains behind a city (Session 3555): beyond the line z = uAir.y, thick at the
+   height uAir.z and a third of it every uAir.w metres up, uAir.x a metre. Dark stone and slate stood against dark red
+   rock with no air between them, and from the Brow the two were one. Only what is far is taken (nothing within 200 m of
+   the eye, whole at 700), so one who walks under the cliff sees the cliff. By night it holds the city's own light, about
+   uAirGlow.x along the line and uAirGlow.z wide, uAirGlow.w strong. The band is wide enough to have no edge */
+vec3 standingAir(vec3 col, vec3 w, vec3 V, float dist, vec3 haze){
+  float in0 = uAir.y - w.z, inC = uAir.y - cameraPosition.z;
+  if (in0 <= 0.0 && inC <= 0.0) return col;
+  float run = in0 > 0.0 && inC > 0.0 ? dist : max(in0, inC) / max(abs(V.z), 0.02);
+  float h = max(w.y - uAir.z, 0.0);
+  float a = (1.0 - exp(-min(run, 420.0) * uAir.x)) * exp(-h / uAir.w) * smoothstep(200.0, 700.0, dist);
+  float gx = (w.x - uAirGlow.x) / uAirGlow.z;
+  haze += vec3(1.0, 0.5, 0.2) * uAirGlow.w * exp(-gx * gx) * exp(-h / (uAir.w * 0.55));
+  return mix(col, haze, a);
+}
 vec3 applyFog(vec3 col, vec3 wpos){
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 V = d / max(dist, 1e-4);
   float b = uFogHeight.y;
@@ -47,15 +63,19 @@ vec3 applyFog(vec3 col, vec3 wpos){
   // a floor of haze that does not thin with height: less of it in mist, which lies low (render/weather.js)
   amt = max(amt, 1.0 - exp(-dist * uFogDensity * uFogFlat));
   float s = pow(max(dot(V, uSunDir), 0.0), 5.0);
-  return mix(col, mix(uFogColor, uFogSun, s * 0.7), clamp(amt, 0.0, 1.0));
+  vec3 haze = mix(uFogColor, uFogSun, s * 0.7);
+  if (uAir.x > 0.0) col = standingAir(col, wpos, V, dist, haze);
+  return mix(col, haze, clamp(amt, 0.0, 1.0));
 }
 `;
 // The grass's colour at a place, shared by the ground and the blades so they meet without a seam.
 export const GRASS_TINT = /* glsl */`
-vec3 grassTint(float n1, float n2){
+// no heather in a town's grass: 0 inside the rounded box uTown names (its middle, and one over its half sides), 1 outside
+float heathAt(vec2 at){ vec2 q = (at - uTown.xy) * uTown.zw; q *= q; return smoothstep(0.96, 1.0, dot(q, q)); }
+vec3 grassTint(float n1, float n2, vec2 at){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
   g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
-  if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath); }   /* heath: the grass paler and drier, and heather in drifts */
+  if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath * heathAt(at)); }   /* heath: the grass paler and drier, and heather in drifts */
   float c = uCorrupt;
   g *= 1.0 - 0.22 * uWet;
   return mix(g, vec3(dot(g, vec3(0.3,0.5,0.2))) * vec3(0.8,0.78,0.9), c * 0.75);
@@ -145,7 +165,8 @@ export function landTextures() {
   const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
   const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
-  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0;
+  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); }
+  { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     hd[k] = toH(H[k]);

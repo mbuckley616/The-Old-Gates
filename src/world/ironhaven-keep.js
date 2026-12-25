@@ -3,7 +3,6 @@
    Everything of the piece lives here:
    - `build(g, zone)` is called once, the first time the region is loaded, in the order of `order`; what it returns
      is kept in `G.builtOf.ironhaven.keep`.
-   - `replaces` names the grey stand-ins of `world/ironhaven.js` this piece has built for real.
    - `jumps(kit)` returns this piece's jump-ins, as rows of `JUMPS` (`game/jumps.js`).
    `PLAN` is an import from `./ironhaven.js`, which imports nothing of this.
 
@@ -212,6 +211,9 @@ function side(i) {
 }
 /* where one stands on the walk of a side, and the yaw that looks outward from it */
 export function onWalk(i) { const q = side(i), t = YARD.thick; return [q.mx + q.nx * (t / 2 + 0.2), q.mz + q.nz * (t / 2 + 0.2), Math.atan2(-q.nx, -q.nz) + Math.PI]; }
+/* and on the merlon in the middle of one side of it, its top 1.9 m over the walk: from the walk itself the merlons hide the city */
+export function onMerlon(i) { const q = side(i); return [q.mx + q.nx * 0.14, q.mz + q.nz * 0.14, Math.atan2(-q.nx, -q.nz) + Math.PI]; }
+export const MERLON = YARD.walk + 1.9;
 function curtain(M, Z, fine) {
   const Y = YARD, lo = TOP - 2, walk = Y.walk, t = Y.thick;
   for (let i = 1; i < Y.n; i++) {
@@ -437,17 +439,17 @@ function build(g, zone) {
 }
 
 export const KEEP = {
-  id: 'keep', order: 4, replaces: ['keep', 'beacon'],
+  id: 'keep', order: 4,
   build,
   jumps({ facing, leaper, S }) {
-    const w = onWalk(1);
+    const w = onMerlon(2);
     return {
-      'ironhaven-keep': { name: 'The Long Stair, under the Keep', what: 'A clear morning at the north side of the level ground where the King’s Square will be, at the foot of the Long Stair, facing up it: one broad flight to a landing, two arms that part along the rock to a tower each and turn back to meet over the middle, and a gate between two towers at the top. Above the gate, on the rock, the lord’s keep with its new pale front, and the beacon tower behind it. Nobody lives here yet, the keep’s door is shut, and the square, the statue (the pale post) and the city round it are not built.', hour: 8.3, zone: 'ironhaven',
+      'ironhaven-keep': { name: 'The Long Stair, under the Keep', what: 'A clear morning at the north side of the King’s Square, behind the statue, at the foot of the Long Stair, facing up it: one broad flight to a landing, two arms that part along the rock to a tower each and turn back to meet over the middle, and a gate between two towers at the top. Above the gate, on the rock, the lord’s keep with its new pale front, and the beacon tower behind it. Nobody lives here yet, and the keep’s door is shut.', hour: 8.3, zone: 'ironhaven',
         say: 'The Long Stair. Climb it to the keep’s gate, or leap: the walls, the roofs and the beacon’s top all hold you.',
         at: facing(0, STAIR.foot + 7, 0, STAIR.b), setup() { leaper(200); S.c.glide = true; } },
-      'ironhaven-beacon': { name: 'On the Keep’s wall, over the city’s ground', what: 'A clear morning on the wall of the keep’s yard, beside the gatehouse at the head of the Long Stair, 60 m over the ground where the King’s Square will be, looking south: the stair below your feet, the line of the main street running down to where the great gate will stand, the lake, and the ridge beyond. Behind you is the yard, the keep and the beacon tower, with a stair wound round it to the highest floor in the city. The beacon burns from dusk to dawn. The city below is not built: the grey blocks are stand-ins.', hour: 8.3, zone: 'ironhaven',
-        say: 'The keep’s wall, looking south over the lake. The beacon tower is behind you: its stair goes to the top.',
-        at: [w[0], w[1], Math.PI], y: YARD.walk, setup() { leaper(200); S.c.glide = true; } },
+      'ironhaven-beacon': { name: 'On the Keep’s wall, over the city', what: 'A clear morning on the battlements of the keep’s yard, beside the gatehouse at the head of the Long Stair, 60 m over the King’s Square, looking south: the stair below your feet, the statue, the main street running down between its red roofs to the great gate, the dark roofs of the old town on both sides, the lake, and the ridge beyond. Behind you is the yard, the keep and the beacon tower, with a stair wound round it to the highest floor in the city. The beacon burns from dusk to dawn. Nobody lives here yet. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
+        say: 'The keep’s wall, looking south over the city. The beacon tower is behind you: its stair goes to the top.',
+        at: [w[0], w[1], Math.PI], y: MERLON, setup() { leaper(200); S.c.glide = true; } },
     };
   },
 };

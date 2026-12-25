@@ -13,19 +13,21 @@ export function smoke(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(base, 4)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */`${HEAD}
-      attribute vec4 aBase; attribute vec3 aSize; varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark; varying float vHot; varying float vTall;
+      attribute vec4 aBase; attribute vec3 aSize; varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark; varying float vHot; varying float vTall; varying float vAlong;
       vec3 centre(float s) { float h = s * aSize.x; vec2 w = uWind.xy * (0.3 + 0.7 * uWind.z); float drift = pow(s, 1.6) * aSize.x * 0.6; vec3 P = aBase.xyz + vec3(w.x * drift, h * (1.0 - 0.25 * s), w.y * drift);
         float ph = uTime * 0.3 + aBase.w * 6.283, k = aSize.y * 0.5; P.x += sin(h * 0.11 - ph) * k * s; P.z += cos(h * 0.09 - ph * 0.8) * k * s; return P; }
-      void main() { float s = position.y; vec3 P = centre(s), Q = centre(s + 0.04), T = normalize(Q - P), side = normalize(cross(T, cameraPosition - P));
+      void main() { float s = position.y; vec3 P = centre(s), A = centre(1.0) - aBase.xyz, across = cross(normalize(A), normalize(cameraPosition - aBase.xyz - A * 0.5)), side = normalize(across);
+        /* one way to face for the whole plume (Session 3555): turned a point at a time, a bend laid its wide lengths over one another, and where two lay the smoke was drawn twice, a dark wedge with straight edges on the sky from the Keep's wall */
+        vAlong = smoothstep(0.12, 0.4, length(across));
         P += side * position.x * aSize.y * (0.26 + 0.9 * pow(s, 0.7)); vUV = vec2(position.x, s); vSeed = aBase.w; vW = P; vDark = aSize.z; vHot = position.z; vTall = aSize.x; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`,
     fragmentShader: /* glsl */`${HEAD}
       ${FOG}
-      uniform sampler2D noiseTex; uniform float uNight; varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark; varying float vHot; varying float vTall;
+      uniform sampler2D noiseTex; uniform float uNight; varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark; varying float vHot; varying float vTall; varying float vAlong;
       void main() {
         float k = vTall / 40.0; float n = texture2D(noiseTex, vec2(vUV.x * 0.2 + vSeed, vUV.y * 0.7 * k - uTime * 0.035)).r, n2 = texture2D(noiseTex, vec2(vUV.x * 0.45 + vSeed * 3.1, vUV.y * 1.7 * k - uTime * 0.075)).g;
-        float edge = 1.0 - smoothstep(0.2, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.9);
+        float edge = 1.0 - smoothstep(0.2, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.9); edge *= 1.0 - smoothstep(0.6, 0.98, abs(vUV.x));   /* the noise alone let smoke stand at the ribbon's own side, a straight line on the sky */
         float a = edge * smoothstep(0.0, 0.02, vUV.y) * pow(1.0 - vUV.y, mix(1.5, 1.05, vDark)) * mix(0.35 + 0.75 * n, 0.6 + 0.8 * n, vDark);
-        a *= mix(0.34, 0.95, vDark) * mix(1.0, 0.7, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW)); if (a < 0.004) discard;
+        a *= vAlong * mix(0.34, 0.95, vDark) * mix(1.0, 0.7, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW)); if (a < 0.004) discard;
         vec3 lit = min(0.25 * uSunColor + 1.2 * uSkyColor + 0.03, vec3(1.25));
         vec3 c = mix(vec3(0.42, 0.41, 0.4), vec3(0.085, 0.08, 0.078), vDark) * (0.7 + 0.5 * n2) * lit;
         c = mix(c, applyFog(c, vW), 1.0 - 0.45 * vDark) + vec3(0.55, 0.16, 0.03) * vHot * uNight * pow(1.0 - vUV.y, 7.0) * (0.5 + n2);

@@ -3,7 +3,6 @@
    this one (`ironhaven-outside-crypt.js`, `-vault.js`, `-works.js`) on the shared `ironhaven-outside-kit.js`:
    - `build(g, zone)` is called once, the first time the region is loaded, in the order of `order`; what it returns
      is kept in `G.builtOf.ironhaven.outside`.
-   - `replaces` is empty: none of the grey stand-ins was this piece's.
    - `jumps(kit)` returns this piece's three jump-ins.
    Each place is one mesh near to and one far off (the trestle's long straight in three lengths, since it is 320 m
    long), switched by how far the eye is from it: from the Brow all of it is far.
@@ -15,7 +14,7 @@ import { buildVault, VAULT } from './ironhaven-outside-vault.js';
 import { buildWorks, WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 
 export const OUTSIDE = {
-  id: 'outside', order: 9, replaces: [],
+  id: 'outside', order: 9,
   build(g, zone) { return { crypt: buildCrypt(g, zone), vault: buildVault(g, zone), works: buildWorks(g, zone) }; },
   jumps({ facing, leaper, S }) {
     const both = () => { leaper(200); S.c.glide = true; }, e = STRAIGHTS[1], top = [WORKS.head[0] - 1.1, WORKS.head[1] + 1.8], down = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];

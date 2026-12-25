@@ -568,12 +568,12 @@ function build(g, zone) {
 }
 
 export const WALL = {
-  id: 'wall', order: 2, replaces: ['wall'],
+  id: 'wall', order: 2,
   build,
   jumps(kit) {
     const { facing, leaper, S } = kit, setup = () => { leaper(200); S.c.glide = true; };
     return {
-      'ironhaven-lakegate': { name: 'Ironhaven: the Lake Gate', what: 'A clear morning on the last of the way across the lake, facing the city’s great gate: two round towers of dark stone ten storeys tall with the Crown’s red banners on them, fires burning in iron baskets, and between them an arch with iron doors standing open and the teeth of a raised iron grille over your head as you go under. Walk through. Inside, a stone stair climbs the wall on each side of the gate; the walk on top goes right round the city, through every tower and over every gate. You have the great jump and the glide. Nobody lives here yet and nothing else of the city is built: the grey blocks are stand-ins.', hour: 9.5, zone: 'ironhaven',
+      'ironhaven-lakegate': { name: 'Ironhaven: the Lake Gate', what: 'A clear morning on the last of the way across the lake, facing the city’s great gate: two round towers of dark stone ten storeys tall with the Crown’s red banners on them, fires burning in iron baskets, and between them an arch with iron doors standing open and the teeth of a raised iron grille over your head as you go under. Walk through. Inside, a stone stair climbs the wall on each side of the gate; the walk on top goes right round the city, through every tower and over every gate. You have the great jump and the glide. Straight ahead inside, the main street climbs to the square. Nobody lives here yet.', hour: 9.5, zone: 'ironhaven',
         say: 'Walk through the gate. A stair on each side inside goes up onto the wall.',
         at: [0, -4, 0], setup },
       'ironhaven-wall': { name: 'Ironhaven: on the wall', what: 'A clear morning on top of the city wall a little east of the great gate, looking along it to the gate’s towers with the lake below on your left. The walk goes right round the city, about a mile: through each tower by its two doors, over each gate through the room above its arch. Beside every third tower a stair hangs on the city side and climbs to the tower’s top. You have the great jump and the glide. Nobody lives here yet.', hour: 9.5, zone: 'ironhaven',

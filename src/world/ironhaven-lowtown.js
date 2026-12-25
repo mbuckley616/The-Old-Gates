@@ -50,7 +50,7 @@ function build(g, zone) {
 }
 
 export const LOWTOWN = {
-  id: 'lowtown', order: 6, replaces: [],
+  id: 'lowtown', order: 6,
   paint(bare) { bare(BARE); },
   build,
   jumps({ facing, leaper, S }) {

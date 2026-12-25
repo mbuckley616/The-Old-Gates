@@ -105,6 +105,9 @@ function pave(M, fine) {
   /* ---- the lanes behind the fronts ---- */
   for (const e of [-1, 1]) {
     const run = (x, z0, z1) => { const n = fine ? Math.ceil((z0 - z1) / 8) : 1; for (let k = 0; k < n; k++) { const a = z0 + (z1 - z0) * k / n, b = z0 + (z1 - z0) * (k + 1) / n; M.ink(C.lane[k % 2], SURF.stone, 0.06); up(e * (x - 2.5), e * (x + 2.5), a, b, 0.06); if (fine) { M.ink(C.dark, SURF.plain, 0.04); up(e * (x - 0.16), e * (x + 0.16), a, b, 0.075); } } };
+    /* the yards behind the pale houses, and the hand's breadth between the lane and Low Town's paving: no grass and no bare ground (Session 3555) */
+    for (const [x0, x1] of [[15, KW.lane - 2.4], [KW.lane + 2.4, 30.4]]) { const n = fine ? 12 : 2; for (let k = 0; k < n; k++) { const a = -98 + (KW.turn + 98) * k / n, b = -98 + (KW.turn + 98) * (k + 1) / n; M.ink(C.sett[k % 2], SURF.stone, 0.06); up(e * x0, e * x1, a, b, 0.05); } }
+    M.ink(C.sett[1], SURF.stone, 0.06); for (const [z0, z1] of [[-82.5, -90], [-90, -98]]) up(e * 7, e * 30.4, z0, z1, 0.05);   /* and the corner under the wall, by the gate's stair */
     run(KW.lane, KW.houses[0], KW.turn + 2.5); run(KW.mews, KW.turn + 2.5, KW.north);
     M.ink(C.lane[0], SURF.stone, 0.06); up(e * (KW.lane - 2.5), e * (KW.mews - 2.5), KW.turn + 2.5, KW.turn - 2.5, 0.06);
   }
@@ -201,7 +204,8 @@ function build(g, zone) {
   return { root, district: D, watch: W, paving, west, east, far, statue, bell, lamps, lines: LINES, show: (mode) => { hold = mode !== 'auto'; if (hold) set(mode === 'near'); }, ms: performance.now() - t0, took: { houses: t1 - t0, meshes: t2 - t1, statue: performance.now() - t2 } };
 }
 export const KINGSWAY = {
-  id: 'kingsway', order: 5, replaces: ['statue'],
+  id: 'kingsway', order: 5,
+  paint(bare) { bare([-30.4, 14].map((x) => ({ box: [x, x + 16.4, KW.turn, -83] }))); },   // the yards behind the pale houses
   build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };
