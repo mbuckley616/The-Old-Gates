@@ -14,7 +14,7 @@
 
    One stair, boarded in, in the south corner. Nobody is in it, nothing said. Every number is a first guess but the house's own */
 import { G } from '../game/ctx.js';
-import { Joiner, W, SURF, roll } from './ironhaven-room-joinery.js';
+import { Joiner, W, SURF, roll } from './ironhaven-rooms-joinery.js';
 
 const HOUSE = { x: -116.7, z: -142.75, y: 226.32, yaw: Math.PI / 2 };
 export const OLD = { x: 3.0, z: 4.45, ys: [0, 3.159, 6.029, 8.748], slab: 0.25, eave: 8.748, rise: 5.984, dz: 4.7 };

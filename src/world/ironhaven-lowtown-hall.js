@@ -19,6 +19,8 @@ const L = HALL.hx, W = HALL.hz, BAYS = 9, BAY = 2 * L / BAYS;
 export const HH = { spring: 3.6, band: 6.6, eaves: 12.8, rise: 6.7, over: 0.45, th: 1.2, step: 0.18, go: 0.36, steps: 8 };
 /* the clock tower on the ridge: half its width, its clock stage's height, its spire's */
 export const TOWER = { half: 2.5, stage: 6.6, spire: 9.5 };
+/* the clock's middle, and how far out from the tower's the four faces are */
+export const CLOCK = { x: HALL.x, z: HALL.z, out: TOWER.half + 0.07, get y() { return hallY() + HH.eaves + HH.rise - 1.6 + TOWER.stage - 2.35; } };
 /* the floor: the lane's own height behind it */
 export const hallY = () => cityY(HALL.x, HALL.z - W) + 0.12;
 
@@ -130,12 +132,10 @@ function draw(M, fine, zone, lamps) {
   { const b = ridge - 1.6, s0 = TOWER.half, bh = TOWER.stage, sp = TOWER.spire, st = b + bh + 0.24, cy = b + bh - 2.35, r = 1.6;
     M.ink(C.stone3, SURF.stone, 0.05).box(0, b + bh / 2, 0, s0, bh / 2, s0); M.ink(C.dress, SURF.plain, 0.03).box(0, b + bh + 0.1, 0, s0 + 0.22, 0.14, s0 + 0.22).box(0, cy - r - 0.62, 0, s0 + 0.1, 0.1, s0 + 0.1);
     if (fine) for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.dress2, SURF.plain, 0.03).box(ex * (s0 - 0.2), b + bh / 2, ez * (s0 - 0.2), 0.26, bh / 2 - 0.05, 0.26);
-    /* a clock: a pale face, a dark ring, twelve marks, two gilt hands; a picture, never words */
+    /* a clock: a pale face, a dark ring, twelve marks; a picture, never words. Its hands tell the hour and are `ironhaven-alive-works.js`'s (`CLOCK`; Session 3568) */
     for (let f = 0; f < 4; f++) { M.at(X0, 0, Z0, f * Math.PI / 2); const zf = s0 + 0.07, seg = fine ? 16 : 8, p = (a, rr, dz = 0) => [rr * Math.sin(a), cy + rr * Math.cos(a), zf + dz];
       for (let k = 0; k < seg; k++) { const a0 = 6.2832 * k / seg, a1 = 6.2832 * (k + 1) / seg; M.ink(0xfff4d8, SURF.window, 0); T([0, cy, zf + 0.02], p(a0, r, 0.02), p(a1, r, 0.02), [0, 0, 1]); M.ink(C.iron, SURF.plain, 0.02); Q(p(a0, r, 0.03), p(a1, r, 0.03), p(a1, r + 0.2, 0.03), p(a0, r + 0.2, 0.03), [0, 0, 1]); }
-      if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (let k = 0; k < 12; k++) { const a = 6.2832 * k / 12; M.box(1.32 * Math.sin(a), cy + 1.32 * Math.cos(a), zf + 0.035, k % 3 ? 0.05 : 0.09, k % 3 ? 0.05 : 0.09, 0.012); } }
-      M.ink(C.iron, SURF.plain, 0.02); const hand = (a, len, w) => { const tx = Math.cos(a) * w, ty = -Math.sin(a) * w; Q([-tx, cy - ty, zf + 0.06], [tx, cy + ty, zf + 0.06], [len * Math.sin(a) + tx * 0.3, cy + len * Math.cos(a) + ty * 0.3, zf + 0.06], [len * Math.sin(a) - tx * 0.3, cy + len * Math.cos(a) - ty * 0.3, zf + 0.06], [0, 0, 1]); };
-      hand(-0.9, 0.9, 0.1); hand(1.9, 1.3, 0.07); }
+      if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (let k = 0; k < 12; k++) { const a = 6.2832 * k / 12; M.box(1.32 * Math.sin(a), cy + 1.32 * Math.cos(a), zf + 0.035, k % 3 ? 0.05 : 0.09, k % 3 ? 0.05 : 0.09, 0.012); } } }
     M.at(X0, 0, Z0, 0);
     for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.oak2, SURF.wood, 0.05).box(ex * (s0 - 0.24), st + 1.5, ez * (s0 - 0.24), 0.2, 1.5, 0.2);
     if (fine) { M.ink(0x8a7436, SURF.gilt, 0.03).drum(0, st + 0.8, 0, 0.85, 0.4, 1.35, 10, true); M.ink(C.oak2, SURF.wood, 0.05).box(0, st + 2.35, 0, s0 - 0.1, 0.12, 0.12);

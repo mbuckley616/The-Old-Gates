@@ -15,7 +15,7 @@
    Nobody is in it, nothing said. Nothing on a table can be taken. Every number is a first guess but the house's own */
 import { G } from '../game/ctx.js';
 import { S, count, take, give, setFlag } from '../game/state.js';
-import { Joiner, W, SURF, roll } from './ironhaven-room-joinery.js';
+import { Joiner, W, SURF, roll } from './ironhaven-rooms-joinery.js';
 
 const HOUSE = { x: 13.15, z: -108.425, y: 222.924, yaw: -Math.PI / 2 };
 export const FINE = { x: 4.125, z: 4.85, ys: [0, 3.741, 7.367, 10.443], slab: 0.25, part: 0.55, th: 0.08 };

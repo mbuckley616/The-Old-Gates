@@ -11,7 +11,7 @@
 import { G } from '../game/ctx.js';
 import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
-import { BED as IRON_BED } from './ironhaven-room-bed.js';
+import { BED as IRON_BED } from './ironhaven-rooms-bed.js';
 import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the two in its inn's snug, filled as the town is built */
 
 /* half a bed's length: how far its head's end lies from its middle */

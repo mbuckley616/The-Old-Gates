@@ -15,7 +15,7 @@
    Nobody is in it and nothing said. Nothing on a rack, a table or a bed can be taken, and there is no chest that opens.
    Every number is a first guess but the building's own */
 import { DRILL } from './ironhaven-garrison-barracks.js';
-import { Joiner, W, SURF, roll } from './ironhaven-room-joinery.js';
+import { Joiner, W, SURF, roll } from './ironhaven-rooms-joinery.js';
 
 const FLOOR = 0.36, B = (45 - 9.5) / 8, MESS = { x: 8.7, z0: -13.2, z1: 1.8, top: 13.6, door: [-10.1, -7.3] }, WING = { in: 9.9, out: 44.2, z0: -13.2, z1: -4.2, mid: -8.7, ys: 2.5, rise: 2.2 }, GUARD = 9.5 + 5 * B;
 const bay = (i) => 9.5 + B * (i + 0.5);   /* the middle of the i-th bay from the gatehouse, either way */
