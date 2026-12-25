@@ -35,7 +35,7 @@ export class RoomMesher extends Mesher {
 }
 
 /* a pointed window's head over a place `u` across it, as the garrison's kit draws it from the street; and where it springs */
-export const spring = (w) => (w.flat ? w.h : Math.max(0.1, w.h - w.w * 1.05));
+export const spring = (w) => (w.flat ? w.h : Math.max(0.1, w.h - (w.rise ?? w.w * 1.05)));
 export const headAt = (w, u) => { if (w.flat) return w.y + w.h; const t = Math.min(1, Math.abs(u - w.x) / (w.w / 2)), hs = spring(w); return w.y + hs + (w.h - hs) * Math.pow(Math.max(0, 1 - t * t), 1 / 1.75); };
 
 /* A wall in the frame's plane z = 0, seen from +z, its stone behind that: from `u0` to `u1`, `lo` up to `top` (a height, or
