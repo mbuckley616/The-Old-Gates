@@ -4,7 +4,7 @@ import { U } from '../render/shared.js';
 import { IRONHAVEN } from './ironhaven.js';
 import { mapMark } from './mapmarks.js';
 import { MERLON, onMerlon } from './ironhaven-keep.js';
-import { greens, bareGreens } from './ironhaven-greens.js';
+import { greens, paintGreens } from './ironhaven-greens.js';
 
 function build(g, zone) {
   const green = greens(g, zone), o = new THREE.Object3D(); o.name = 'ironhaven:skyline:watch';
@@ -26,7 +26,7 @@ mark('The Lake Gate', 0, -84, 'gate', 'e', { at: 'at the Lake Gate', near: 45 })
 
 export const SKYLINE = {
   id: 'skyline', order: 10,
-  paint(bare) { bare(bareGreens()); },
+  paint(bare, stroke) { paintGreens(bare, stroke); },
   build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; }, east = onMerlon(3), yawTo = (p, x, z) => facing(p[0], p[1], x, z)[2];

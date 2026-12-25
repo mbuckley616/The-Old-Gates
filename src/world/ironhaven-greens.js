@@ -7,6 +7,7 @@
    Plainly made, and one finish: the big things (`main`) are always drawn, the small ones (`small`) within `SEEN` of
    where the eye is, too little to be missed when they go. Every roll is `roll`, by place and index. What is solid is
    laid from the numbers it is drawn with; the linen and the ropes are not solid. First guesses, every number. */
+import { spline } from '../core/util.js';
 import { heightAt as g } from './land.js';
 import { Mesher } from './kit.js';
 import { frame, C, SURF, roll } from './ironhaven-garrison-kit.js';
@@ -24,17 +25,22 @@ export const WASH = { x: 219.5, z: -173.5, hx: 4.2, hz: 3 };
 const HEMP = 0x8a774e, TAR = 0x1d1a18, MUD = 0x33281d, EARTH = 0x3a2d20, STONE = 0x67625a, BOARD = [0x5f4a34, 0x6b553c, 0x554330];
 const LINEN = [0xe4dfd0, 0xd8d6cf, 0xe8e2cc, 0xb9c3cb, 0xc9a98a, 0x8d5a4c, 0x7d8a94];
 
-/* a path: earth laid on the ground, sunk edges and all */
-const PATHS = [
-  { pts: [[-187, -130], [-196.5, -131]], wide: 3 }, { pts: [[-187, -165], [-206, -166.5]], wide: 3 },
-  { pts: [at(9, 8.5), at(60, 7.2), at(97, 7.2), [-222.5, -198.5]], wide: 3.2 },                          // the beaten way along the wall's foot
-  { pts: [[-196.5, -131], ROPE.a], wide: 4 }, { pts: [[-206, -166.5], [-201.5, -174]], wide: 3 },
-  { pts: [[187, -131], [204, -131]], wide: 3 }, { pts: [[187, -172.6], [214, -172.6]], wide: 2.6 },
-  { pts: [[191.6, -103.5], [226, -166], [232, -180], [233, -206]], wide: 3.2 },
-  { pts: [[-188.1, -101], [-188.1, -199]], wide: 1.5 }, { pts: [[188.1, -101], [188.1, -199]], wide: 1.5 },   // the verge where Low Town's paving stops
-  { pts: [ROPE.a, ROPE.b], wide: ROPE.half * 2 + 2.6 }, { pts: [[BEDS.x0 - 0.4, -158.6], [BEDS.x1 - 0.2, -158.6]], wide: 24 },   // the rope walk's trodden floor, and the earth between the beds
+/* the ways trodden into the grass, and the earth under the rope walk and between the beds: painted into the land, as the
+   country roads are, so that the grass thins at their edges by itself. Each runs into what it leads to */
+const WAYS = [
+  [[-184, -130], [-191, -130.4], ROPE.a], [[-184, -165], [-194, -165.6], [-200.6, -169.5], [-201.5, -177]],
+  [at(3, 8), at(30, 8), at(60, 7.2), at(97, 7.2), [-222.5, -196]],                                        // the beaten way along the wall's foot
+  [[-201.2, -170.5], [-206.5, -166.5], [-212, -167.5]],                                                   // from the pigs to the rope walk
+  [[184, -131], [193, -131.6], [203.6, -134.6]], [[184, -172.6], [200, -172.4], [217, -172.9]],
+  [[190, -101.5], [207, -131.5], [226, -166], [232, -180], [231, -210]],
 ];
-export const bareGreens = () => [...PATHS.map((p) => ({ pts: p.pts, wide: p.wide - 0.7 })), { box: [PIGS.x0, PIGS.x1, PIGS.z0, PIGS.z1] }];
+export const paintGreens = (bare, stroke) => {
+  for (const w of WAYS) { const p = spline(w, 2); stroke(p, 3.0, '#600000', 2.2); stroke(p, 1.6, '#900000', 0.9); }
+  const line = (...p) => p.map(([x, z]) => ({ x, z }));
+  for (const e of [-1, 1]) stroke(line([188 * e, -101], [188 * e, -199]), 1.8, '#700000', 1.6);              // the verge where Low Town's paving stops
+  stroke(line(ROPE.a, ROPE.b), ROPE.half * 2 + 1.2, '#900000', 1.4); stroke(line([BEDS.x0 + 1.2, -158.7], [BEDS.x1 - 1.2, -158.7]), BEDS.z1 - BEDS.z0 - 1.5, '#900000', 0.8);
+  bare([{ box: [PIGS.x0, PIGS.x1, PIGS.z0, PIGS.z1] }]);
+};
 function beds() { const B = BEDS, out = [], n = 5, w = (B.x1 - B.x0 - 2.4) / n; for (let i = 0; i < n; i++) for (const [z0, z1] of [[B.z0 + 1.8, -160], [-157.2, B.z1 - 1.8]]) out.push([B.x0 + 1.4 + i * w, B.x0 + 1.4 + (i + 1) * w - 1.1, z0, z1, i * 2 + (z0 > -159 ? 1 : 0)]); return out; }
 
 /* a line of posts and rails or a rope between two places, drawn as short round lengths that hang */
@@ -146,8 +152,6 @@ function conduit(K) {
 
 export function greens(root, zone) {
   const main = new Mesher(35551), small = new Mesher(35552), K = frame(main, zone, true), S = frame(small, zone, true), crowns = [];
-  /* the paths, laid a hand over the ground */
-  K.at(0, 0, 0, 0); for (const p of PATHS) for (let i = 0; i < p.pts.length - 1; i++) { const [ax, az] = p.pts[i], [bx, bz] = p.pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 2.5)), tx = (bx - ax) / L * p.wide / 2, tz = (bz - az) / L * p.wide / 2; for (let j = 0; j < n; j++) { const q = (t, s) => { const k = s * ((p.wide > 6 ? 0.97 : 0.9) + roll(i * 50 + j + (t > j / n ? 1 : 0), Math.round(ax), s + 3) * (p.wide > 6 ? 0.05 : 0.16)), x = ax + (bx - ax) * t - tz * k, z = az + (bz - az) * t + tx * k; return [x, g(x, z) + 0.05, z]; }; main.ink([0x6f6553, 0x776c58][j % 2], SURF.plaster, 0.07); const m = p.wide > 6 ? 4 : 1; for (let c = 0; c < m; c++) { const e = (h) => -1 + 2 * h / m; K.Q(q(j / n, e(c)), q(j / n, e(c + 1)), q((j + 1) / n, e(c + 1)), q((j + 1) / n, e(c)), [0, 1, 0]); } } }
   ropewalk(K, S); pigs(K, S); gardens(K, S, crowns); linen(K, S); conduit(K);
   const a = main.mesh('ironhaven:greens'), b = small.mesh('ironhaven:greens:small'); a.castShadow = true; b.castShadow = false; root.add(a, b);
   const leaves = crownsMesh(crowns, 226, 'greens', 204, -130); if (leaves) root.add(leaves);
