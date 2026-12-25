@@ -51,15 +51,19 @@ import { TIERS } from './layout.js';
 import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
 import { CHAPELROOM } from './ironhaven-rooms-chapel.js';
+import { HERALD_ROOM } from './ironhaven-rooms-herald.js';
 import { INN } from './ironhaven-rooms-inn.js';
 import { LIBRARY } from './ironhaven-rooms-library.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
+import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 
 export const ROWS = [
   CHAPELROOM,
+  HERALD_ROOM,
   INN,
   LIBRARY,
   SMITHY,
+  SUPPLIES,
 ];
 
 /* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light
