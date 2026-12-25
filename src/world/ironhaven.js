@@ -329,6 +329,8 @@ export const IRONHAVEN = {
     const S = PLAN.square; g.filter = 'blur(1.5px)'; g.fillStyle = '#00e000'; g.fillRect(X(S.x0), Z(S.z0), X(S.x1) - X(S.x0), Z(S.z1) - Z(S.z0));
     // the quay under the south wall, trodden, and the two ends of the causeway
     stroke(pts([[-150, -74], [0, -68], [150, -74]]), 14, '#007000', 3); disc(0, 334, 9, '#009000', 3);
+    // and the whole of the quays' ground, from the wall's foot to the shore: paved by the causeway's piece, and heather grew up through the paving wherever the land lay within a hand of it (asked for by Session 3541)
+    g.filter = 'blur(1.5px)'; g.fillStyle = '#007000'; g.beginPath(); [[-176, -96], [-176, -24], [-6, -50], [6, -50], [176, -58], [176, -96]].forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill();
     // the mine's bowl, bare
     disc(PLAN.mine.x, PLAN.mine.z, PLAN.mine.r, '#005000', 5);
   },

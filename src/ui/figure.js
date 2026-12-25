@@ -25,6 +25,7 @@ import { U } from '../render/shared.js';
 import { World } from '../world/collide.js';
 import { buildHuman, heldItem, wornPiece } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
+import { bodyFor } from '../actors/people.js';   /* the page shows the body the player has (Session 3536) */
 import { Cape } from '../actors/cape.js';
 import { damp } from '../core/util.js';
 
@@ -119,7 +120,7 @@ export function makeFigure() {
   function build() {
     if (hasBody !== bodyKey) {
       drop();
-      rig = buildHuman(want.spec); anim = new HumanAnim(rig);
+      rig = bodyFor(want.spec); anim = new HumanAnim(rig);
       cape = new Cape(rig, { color: want.spec.cloak || 0x34485c, trim: want.spec.cloakTrim || 0x2a3a4a });
       scene.add(rig.root, cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
     }
