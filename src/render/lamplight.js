@@ -2,7 +2,7 @@
 // A town's lamps, fires and lit windows as light that falls on things (Session 3567). Michael passed Ironhaven's first
 // pass with "Lamps glow at night but do not light the ground yet".
 /* The game has three real lights, given to the fires nearest the player, and one more costs every material. A city has
-   four hundred. So a city's lights are a table, and every world material (render/shared.js, `patch`) looks up the few
+   a thousand. So a city's lights are a table, and every world material (render/shared.js, `patch`) looks up the few
    that reach the place it is drawing: ground, walls, a cart, you and whoever walks beside you are lit alike.
 
    All of it is one texture of floats (`uLampMap`, 256 square, nearest), in three parts:
@@ -12,7 +12,8 @@
      the walls   round each light, how far it is to the first solid thing, 64 ways (256 for a great fire), kept as one
                  over the distance, which runs straight along a flat wall. So a lamp does not light the next street
    A reading is one texel by the place, one for each light listed there, and three more for each that is near enough.
-   In a street of the city that is about ten. By day, in a room, or in a region with no table (`uLampOn.x` 0) it is the
+   A square lists three lights as a mean, so a dozen readings there at most; thirty-three in the
+   fullest. By day, in a room, or in a region with no table (`uLampOn.x` 0) it is the
    one comparison and nothing is read: the vale and the Deepwood are drawn as they were to the bit.
 
    Whoever builds a table (world/ironhaven-lamps.js) calls `lampTable(rows, solids)`, and sets `LAMP_U.uLampOn` */
