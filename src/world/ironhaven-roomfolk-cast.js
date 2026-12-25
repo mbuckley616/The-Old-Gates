@@ -52,6 +52,25 @@ const SMITHY = {
   ],
 };
 
+/* the Furnace House (Session 3584): eight by day, three by night, for a furnace is never let out. The two sides of the run
+   have their own men, and the gallery its own */
+const FURNACE = {
+  door: { x: -17.4, z: -2.5, yaw: S, w: 1.6, h: 2.6 },
+  places: {
+    mouth: [-1.75, -8.0, -2.5, 'tongs'], lip: [1.8, -8.3, 2.5, 'tongs'], basin: [-5.4, -12.5, S, 'stir'], runner: [-3.2, -11.9, S, 'stir'],
+    pigs: [-3.95, -15.6, E, 'heave', { gives: 1 }], stack: [-8.4, -22.9, N, 'heave', { takes: 1 }], sand: [-12.6, -10.2, W, 'sweep'], moulds: [-13.6, -15.9, W, 'stand'],
+    anvil: [9.0, -19.5, E, 'tongs'], hearth: [12.0, -24.1, N, 'tongs'], bars: [8.3, -22.0, W, 'stand'], blow: [11.4, -10.2, S, 'stand'], tub: [14.4, -24.7, N, 'heave', { gives: 1 }], coals: [12.6, -24.1, N, 'heave', { takes: 1 }],
+    bin: [3.05, -23.9, E, 'heave', { y: 12, gives: 1 }], bin2: [3.05, -21.9, E, 'heave', { y: 12, gives: 1 }], throat: [1.2, -7.3, S, 'heave', { y: 12, takes: 1 }], over: [-1.15, -14.6, W, 'rail', { y: 12, T: 1.05 }], end: [-8.35, -7.4, W, 'rail', { y: 12, T: 1.05 }],
+  },
+  people: [
+    ['founder', [[6.2, 19.6, ['mouth', 34, 'lip', 21, 'mouth', 26]]]], ['founder2', [[6.4, 19.4, ['basin', 31, 'runner', 17]]]],
+    ['porter', [[6.5, 19.3, ['pigs', 5, 'stack', 5]]]], ['porter2', [[6.6, 19.2, ['sand', 23, 'moulds', 14]]]],
+    ['smith2', [[6.6, 19.4, ['anvil', 41, 'hearth', 9]]]], ['smith', [[6.8, 19.1, ['bars', 13, 'tub', 5, 'coals', 5, 'blow', 17]]]],
+    ['collier', [[6.1, 19.5, ['bin', 5, 'throat', 5, 'bin2', 5, 'throat', 5]]]], ['gentleman2', [[8.2, 17.8, ['over', 26, 'end', 21]]]],
+    ['smith3', [[19.4, 6.4, ['lip', 29, 'mouth', 33, 'basin', 24]]]], ['collier2', [[19.4, 6.3, ['bin', 6, 'throat', 6, 'bin2', 6, 'throat', 14]]]], ['docker2', [[19.5, 6.5, ['hearth', 19, 'tub', 6, 'coals', 6, 'blow', 22]]]],
+  ],
+};
+
 const HALL = {
   door: { x: 0, z: 15.66, yaw: N, w: 2.6, h: 3.6 },
   places: {
@@ -158,10 +177,10 @@ const BARRACKS = {
 };
 
 const OLDHOUSE = {
-  door: { x: 4.42, z: 1.9, yaw: W, w: 1.0, h: 2.1 },
+  door: { x: 5.37, z: 2.7, yaw: W, w: 1.12, h: 2.3 },
   places: {
-    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-3.4, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
-    wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.159 }], table0: [2.6, -0.1, E, 'eat', { h: 0.45, y: 3.159 }], table1: [3.3, 0.95, N, 'eat', { h: 0.45, y: 3.159 }], box: [1.57, 2.4, E, 'sleep', { h: 0.55, on: 'lie', y: 3.159, by: [1.6, 1.4] }], bed: [-2.72, 2.45, E, 'sleep', { h: 0.5, on: 'lie', y: 6.029, by: [-2.4, 0.7] }],
+    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-4.35, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
+    wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.35 }], table0: [3.35, -0.1, E, 'eat', { h: 0.45, y: 3.35 }], table1: [4.05, 0.95, N, 'eat', { h: 0.45, y: 3.35 }], box: [1.57, 3.3, E, 'sleep', { h: 0.55, on: 'lie', y: 3.35, by: [1.6, 2.3] }], bed: [-3.67, 3.35, E, 'sleep', { h: 0.5, on: 'lie', y: 6.7, by: [-3.3, 1.2] }],
   },
   people: [
     ['trader2', [[6.4, 12, ['frame', 41, 'vat', 13]], [12.9, 18.6, ['frame', 41, 'vat', 13]], [12, 12.8, 'table0'], [18.7, 19.8, 'table0'], [21.4, 6, 'box']]],
@@ -184,4 +203,4 @@ const FINEHOUSE = {
   ],
 };
 
-export const CAST = { 'iron-inn': INN, 'iron-smithy': SMITHY, 'iron-keep': HALL, 'iron-library': LIBRARY, 'iron-chapel': CHAPEL, 'iron-herald': HERALD, 'iron-supplies': SUPPLIES, 'iron-barracks': BARRACKS, 'iron-oldhouse': OLDHOUSE, 'iron-finehouse': FINEHOUSE };
+export const CAST = { 'iron-inn': INN, 'iron-smithy': SMITHY, 'iron-keep': HALL, 'iron-library': LIBRARY, 'iron-chapel': CHAPEL, 'iron-herald': HERALD, 'iron-supplies': SUPPLIES, 'iron-barracks': BARRACKS, 'iron-oldhouse': OLDHOUSE, 'iron-finehouse': FINEHOUSE, 'iron-furnace': FURNACE };
