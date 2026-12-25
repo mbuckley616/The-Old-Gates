@@ -317,7 +317,7 @@ try {
   /* a horse of your own (Session 3578): the character's, and where it stands the world's. Bought once, for its price and
      never twice; ridden or led off and left, it is yours and where you left it when the save is read again */
   const horse = await page.evaluate(async () => {
-    const St = await import('/src/game/state.js'), H = await import('/src/game/horses.js'), p = G.player, s = G.S, was = G.noDraw; G.noDraw = true; if (G.zone !== 'vale') G.showZone('vale'); G.go(20, 200, 0); p.mode = 'move'; G.run(4, 1 / 30);
+    const St = await import('/src/game/state.js'), H = await import('/src/game/horses.js'), p = G.player, s = G.S, was = G.noDraw; G.noDraw = true; if (G.zone !== 'vale') (await import('/src/game/play.js')).showZone('vale'); G.go(20, 200, 0); p.mode = 'move'; G.run(4, 1 / 30);
     const had = s.c.gold, out = { fresh: s.c.horse === null && !G.ride.mine }; s.c.gold = 0; St.earn(H.PRICE + 5, true); out.poor = !St.ownHorse('quick', H.PRICE + 6) && s.c.horse === null;
     out.bought = St.ownHorse('quick', H.PRICE) && s.c.gold === 5 && !St.ownHorse('plain', 0) && s.c.horse === 'quick';
     St.standHorse({ zone: 'vale', x: 24, y: G.Land.heightAt(24, 196), z: 196, yaw: 1 }); G.run(4, 1 / 30); const m = G.ride.mine; out.there = !!m && m.dist(p) < 8; if (m) { m.state = 'bolt'; m.to = [32, 188, 4]; G.run(120, 1 / 30); } const at = m && [m.pos.x, m.pos.z]; out.went = !!m && Math.hypot(at[0] - 24, at[1] - 196) > 3;
