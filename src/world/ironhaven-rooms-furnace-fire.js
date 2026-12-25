@@ -4,7 +4,7 @@
      throat, a bar on the anvil. Each face has a heat, 0 (a crust, black) to 1 (white), and a kind: how it moves
    - `Flames`: cards of flame that face the eye, one draw
    - `Burn`: where a foot on the hot costs a little health, and never the last of it
-   The numbers go into bloom, so they are small: the whitest iron is (2.2, 1.2, 0.5) and little of the picture is that */
+   The numbers go into bloom, so they are small: the whitest iron is (2.2, 1.4, 0.9) and little of the picture is that */
 import { G } from '../game/ctx.js';
 import { U, HEAD } from '../render/shared.js';
 import { strike } from '../game/combat.js';
@@ -50,7 +50,7 @@ function hotMat() {
         } else if (K < 2.5) {    /* brick and coal behind the fire: hottest at its heart, and it answers the bellows */
           float a = texture2D(noiseTex, vP.xy * 0.23 + vP.z * 0.2 + vec2(0.0, -uTime * 0.05)).r; t = h * (0.62 + 0.4 * a + 0.22 * uBlow);
         } else { float a = texture2D(noiseTex, vec2(vH.x * 2.0, vH.y * 0.2 - uTime * 0.9)).r; t = h * (0.8 + 0.35 * a); }
-        vec3 c = vec3(0.012, 0.009, 0.008) + vec3(0.62, 0.045, 0.006) * smoothstep(0.08, 0.45, t) + vec3(0.75, 0.33, 0.03) * smoothstep(0.38, 0.78, t) + vec3(0.8, 0.8, 0.42) * smoothstep(0.74, 1.12, t);
+        vec3 c = vec3(0.012, 0.009, 0.008) + vec3(0.62, 0.045, 0.006) * smoothstep(0.08, 0.45, t) + vec3(0.75, 0.33, 0.03) * smoothstep(0.38, 0.78, t) + vec3(0.85, 1.05, 0.85) * smoothstep(0.7, 1.12, t);
         gl_FragColor = vec4(c, 1.0);
       }` });
   return HOT;
