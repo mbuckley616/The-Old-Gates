@@ -28,8 +28,8 @@ export const LOOT = {
      of the next tier's.
      Every way to fight has its step in the second and the third (Session 3591). Their order is not by kind, and matters: a
      chest's roll falls at one place along the list, so the order says which chest holds what. This one was looked for, so
-     that the Deepwood's chests and Ironhaven's each hold something for every weapon, a shield, and a piece of steel and of
-     hide. A row added or a weight changed moves most of them: count again what each region holds */
+     that the Deepwood's chests hold something for every weapon, a shield, and a piece of steel and of hide, and
+     Ironhaven's all of that but an axe and a greatsword. A row added or a weight changed moves most of them: count again what each region holds */
   gear: [0, 0.4, 1, 1],
   pools: {
     1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1], ['old_staff', 1], ['old_wand', 1]],

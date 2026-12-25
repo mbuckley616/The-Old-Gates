@@ -828,9 +828,9 @@ try {
     'farmstead:bound',
     'gate-behind:plain',
     'gate-floor:bound',
-    'gate-perch:gilt',
+    'gate-perch:bound',
     'gate-pier:gilt',
-    'gate-secret:reliquary',
+    'gate-secret:gilt',
     'gate-spur:gilt',
     'gate-vault:gilt',
     'gate-well:plain',
@@ -838,10 +838,10 @@ try {
     'hollow:bound',
     'jetty:bound',
     'ledge:bound',
-    'loft:gilt',
-    'mast:gilt',
+    'loft:bound',
+    'mast:bound',
     'mill:bound',
-    'nave:gilt',
+    'nave:bound',
     'netshed:plain',
     'oldoak:bound',
     'quarry:bound',
@@ -852,7 +852,7 @@ try {
     'sinkhole:bound',
     'skerry:bound',
     'stack:gilt',
-    'stones:gilt',
+    'stones:bound',
     'tor-east:bound',
     'tor-knoll:bound',
     'tor-rise:bound',
@@ -1547,6 +1547,22 @@ try {
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+
+  /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
+     for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */
+  const pooled = await page.evaluate(async () => {
+    const { LOOT } = await import('/src/game/loot.js'), { ITEMS, slotOf } = await import('/src/game/state.js'), { heldItem } = await import('/src/actors/rig.js'), { handOf } = await import('/src/game/moves.js');
+    const ids = [...new Set([1, 2, 3].flatMap((k) => LOOT.pools[k].map((q) => q[0])))], bad = [];
+    for (const id of ids) {
+      const it = ITEMS[id]; if (!it) { bad.push(id + ': no row'); continue; }
+      if (!(it.value > 0)) bad.push(id + ': no value'); if (!slotOf(it)) bad.push(id + ': no kind');
+      if (/weapon|shield/.test(it.type)) { if (!(heldItem(it.mesh).geometry.attributes.position.count > 30)) bad.push(id + ': no shape'); if (it.type === 'weapon' && !(handOf(it) && it.dmg > 0)) bad.push(id + ': no hand'); }
+      else if (it.type !== 'charm' && !(it.look && Object.keys(it.look).length)) bad.push(id + ': no look');
+    }
+    return { n: ids.length, bad: bad.join() };
+  });
+  t.check('every thing a chest’s pools can give has its row, a value, a kind that is worn or held, and a shape in the hand or a look on the body',
+    pooled.n > 20 && pooled.bad === '', JSON.stringify(pooled));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
      who glides into the column and turns at its middle is carried up, a glide beside it sinks, and one who only jumps
