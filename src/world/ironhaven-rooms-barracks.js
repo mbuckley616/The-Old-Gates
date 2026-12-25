@@ -167,8 +167,9 @@ function strawman(K, t) {
   M.ink(W.leather, SURF.plain, 0.03).drum(lean * 0.58, 1.02, 0, 0.245, 0.245, 0.06, 10, false).drum(lean, 1.55, 0, 0.115, 0.115, 0.04, 8, false);
   if (t !== 2) { K.ink([RED, W.blue, 0, RED, 0x6a624e, W.blue][t] || WOOL, SURF.cloth, 0.06); const c = lean * 0.6; for (const s of [1, -1]) K.Q([c - 0.2, 0.78, s * 0.26], [c + 0.2, 0.78, s * 0.26], [c + 0.17, 1.44, s * 0.235], [c - 0.17, 1.44, s * 0.235], [0, 0, s]); }
   if (t === 1 || t === 5) K.helm(lean, 1.68, 0); if (t === 2) { M.ink(W.dark, SURF.plain, 0); for (const e of [-1, 1]) M.box(e * 0.045, 1.68, 0.125, 0.014, 0.014, 0.006); for (let i = 0; i < 5; i++) M.box(-0.05 + i * 0.025, 1.615 + Math.abs(i - 2) * 0.008, 0.112, 0.01, 0.006, 0.006); }   /* somebody has given one a face */
-  /* where the swords have been at them: cuts across the coat, dark in the middle, with the straw coming out */
-  for (let i = 0; i < (t === 3 || t === 4 ? 5 : 3); i++) { const q = (k) => roll(t, i, k), x = lean * 0.6 + (q(1) - 0.5) * 0.14, y = 0.9 + (i + q(2) * 0.6) * (t === 3 || t === 4 ? 0.1 : 0.16), a = (q(3) < 0.5 ? -1 : 1) * (0.35 + q(4) * 0.6), l = 0.05 + q(5) * 0.05, dx = Math.cos(a) * l, dy = Math.sin(a) * l; K.ink(0x1c1612, SURF.plain, 0); K.beam([x - dx, y - dy, 0.258], [x + dx, y + dy, 0.258], 0.012, 0.01); M.ink(0x9a865a, SURF.thatch, 0.2); for (let k = 0; k < 5; k++) { const u = (k / 4 - 0.5) * 1.4, v = roll(t, i, k + 9) - 0.5; K.beam([x + dx * u, y + dy * u, 0.255], [x + dx * u + v * 0.08, y + dy * u - 0.02 - 0.05 * Math.abs(v), 0.285 + 0.03 * v], 0.006, 0.006); } }
+  /* where the swords have been at them: long slits in the coat, gaping, the straw showing through */
+  for (let i = 0; i < (t === 3 || t === 4 ? 5 : 3); i++) { const q = (k) => roll(t, i, k), x = lean * 0.6 + (q(1) - 0.5) * 0.1, y = 0.9 + (i + q(2) * 0.6) * (t === 3 || t === 4 ? 0.1 : 0.16), a = (q(3) < 0.5 ? -1 : 1) * (0.35 + q(4) * 0.6), l = 0.08 + q(5) * 0.05, c = Math.cos(a), d = Math.sin(a);
+    for (const [ink, e, h, z] of [[0x1c1612, l, 0.02, 0.266], [0x9a865a, l * 0.82, 0.012, 0.27]]) { K.ink(ink, SURF.plain, 0); K.Q([x - c * e, y - d * e, z], [x + d * h, y - c * h, z], [x + c * e, y + d * e, z], [x - d * h, y + c * h, z], [0, 0, 1]); } }
   K.round(lean * 0.5, 0, 0.27, 0, 1.8);
 }
 /* a rack along x: `n` hafts leant in it */
