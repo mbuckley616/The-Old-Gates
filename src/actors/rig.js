@@ -160,10 +160,10 @@ const mirror = (rings, from, to) => rings.map((r) => ({ ...r, p: [-r.p[0], r.p[1
 // cops. The marks change nothing of the body: they are what wornPiece (below) takes a piece off it by.
 function humanShape(spec = {}) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
-  const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, ax = 0.2 * sh;
+  const B = new Builder(HUMAN_BONES), k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them, for a chest that `bulk` has made broader than its own shoulders (the Outlaw Chief; Session 3531) */, ax = 0.2 * sh * span;
   const defs = HUMAN_BONES.map((d) => d.slice());
   const RE = s.reach || 1, ry = (y) => (y < 1.435 ? 1.435 - (1.435 - y) * RE : y);
-  for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) { d[2] *= sh; d[3] = ry(d[3]); }
+  for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) { d[2] *= sh * span; d[3] = ry(d[3]); }
   const A = s.armour ? s.armour : s.tunic, T = s.surcoat || A, sleeve = s.sleeve || s.tunic;
 
   // torso and neck

@@ -80,7 +80,7 @@ const RUNS = [
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 
 /* bare head, a full beard, rust-red under black iron, a wolf's pelt: the biggest man in the fort */
-export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.36, shoulders: 1.3, limb: 1.2 };
+export const CHIEF_LOOK = { skin: 0xa87a58, hair: 0x2a1d14, hairStyle: 'short', beard: 0x2a1d14, beardFull: true, tunic: 0x6a2a1e, armour: 0x2e2c2c, sleeve: 0x5a241a, trousers: 0x2a2420, boots: 0x1c1410, leather: 0x1c1410, trim: 0x8a6a2a, pauldron: 0x3a3a3c, bracer: 0x2c2a2a, gauntlet: 0x2c2a2a, greaves: 0x2c2a2a, greavesTrim: 0x4a4a4c, bulk: 1.36, shoulders: 1.3, limb: 1.2, span: 1.25 };
 const PELT = { color: 0x6e6a62, trim: 0x3c3934, length: 0.92, width: 0.36 };
 const FUR = [0x8a867d, 0x736f67, 0x9c978c, 0x5c5850], SPINE = 0x2f2c29, BRASS = 0xc09a3c, IRON = 0x8d9299;
 /* What he wears that the rig does not build (Session 3511, the parent's note on the first pictures: "an outlaw of
@@ -98,7 +98,7 @@ function dress(f, cape) {
   const tuft = (x, y, z, ox, oy, oz, len, wide, hex) => { const g = new THREE.ConeGeometry(wide, len, 4, 1); g.translate(0, len / 2, 0); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ox, oy, oz).normalize()); g.applyQuaternion(q); g.translate(x, y, z); return tint(g, hex, 0.85 + rnd() * 0.3); };
   const fur = () => FUR[Math.floor(rnd() * FUR.length)];
   const put = (bone, parts) => { const m = new THREE.Mesh(mergeGeos(parts), lambert({ vertexColors: true }, { key: 'chiefdress' })); m.castShadow = true; f.rig.bones[bone].add(m); return m; };
-  const k = CHIEF_LOOK.bulk, sh = CHIEF_LOOK.shoulders, made = [];
+  const k = CHIEF_LOOK.bulk, sh = CHIEF_LOOK.shoulders * CHIEF_LOOK.span, made = [];
   /* the head: bone at 1.58 */
   const head = [ball(0.118, 0.11, 0.132, 0, 0.165, 0.022, FUR[3]), box(0.082, 0.05, 0.13, 0, 0.215, -0.15, FUR[0], 0.2), box(0.06, 0.02, 0.1, 0, 0.183, -0.155, 0xd8d2c0, 0.2), box(0.036, 0.03, 0.03, 0, 0.2, -0.218, 0x15120f, 0.2), box(0.02, 0.016, 0.012, 0.042, 0.238, -0.1, 0x15120f), box(0.02, 0.016, 0.012, -0.042, 0.238, -0.1, 0x15120f)];
   for (const sx of [1, -1]) { head.push(tuft(0.068 * sx, 0.24, 0.03, 0.25 * sx, 1, 0.1, 0.1, 0.034, FUR[0]), tuft(0.068 * sx, 0.25, 0.024, 0.25 * sx, 1, 0.1, 0.06, 0.018, 0x2a2624)); for (const y of [0.215, 0.19]) head.push(tuft(0.03 * sx, y - 0.012, -0.2, 0, -1, -0.15, 0.03, 0.007, 0xe8e2d0)); }
@@ -217,12 +217,91 @@ function think(f, dt, tg, d) {
   else if (reach <= RUSH.range && d >= RUSH.minRange && !Zones[f.zone].via?.(f.pos, tg.pos, f)) m.seq = weighted(R('far'), RUNS[ph].far).slice();
   return false;
 }
+/* His arms, kept out of his own body (Session 3531). Michael, 24 Dec 2026: "his left arm tends to phase into his core /
+   body quite often, which looks odd. Can we make sure his arms are well accounted for on his attack animations?" Every
+   pose in the game is written for a plain man: a hand a hand's breadth before a chest 13 cm deep. His is 17, with a
+   pelt's paws and a belt of buckles on it, and his arms are half as thick again, so the off hand on the haft lay in
+   his belly and its elbow, carried down and back as a plain man's is, behind his ribs.
+   `BODY` is his own volume, in the lengths of his rig before it is scaled: the torso an ellipse about the chest
+   bone's axis, the head and hood a ball, each thigh and shin a rod. `clearArms` is asked by the animator for each arm
+   as it is solved (`anim.clear`, one line there), and answers with where the hand goes and where the elbow is
+   carried:
+     the hand is left where the pose asks when the arm is clear with the elbow somewhere a man carries one (down and
+       back, out to the side, out and forward, high);
+     an off hand on the haft slides along it first, toward the other hand and then past it to the head's side, where
+       the haft is further from him;
+     and only then is a hand moved, straight out from his middle, a few centimetres at a time. The axe goes with the
+       right hand, so its hand is moved only for an arm or a haft that is inside him.
+   What it finds is eased toward (`BODY.ease` a second), so nothing snaps. It changes no blow: when one lands, how far
+   it reaches from his feet and what it does are the move's, and the blade is carried at most `BODY.most` further out. */
+export const BODY = { deep: 0.125, wide: 0.186, belly: 0.156, front: 0.05, back: 0.03, top: 0.21, foot: -0.42, head: [0, 0.12, 0, 0.135], thigh: 0.085, shin: 0.06, arm: 0.07, hand: 0.06, haft: 0.03, upper: 0.5, most: 0.2, lead: 0.25, mid: 0.02, across: 0.22, ease: 14, ARM: 0.28, FORE: 0.26 /* the animator's own two lengths (actors/anim.js) */ };
+const V3 = THREE.Vector3, _i = new THREE.Matrix4(), _q = new V3(), _a = new V3(), _b = new V3(), _d = new V3(), _e = new V3(), _u = new V3(), _w = new V3(), _el = new V3(), _tc = new V3(), _rd = new V3(), _pl = new V3(), _qt = new THREE.Quaternion();
+/* how far outside his body a point of the world is, in his rig's metres (negative: inside); `pad` is the thickness of what is there */
+export function outside(rig, w, pad, legs) {
+  const b = rig.bones, k = CHIEF_LOOK.bulk, sh = CHIEF_LOOK.shoulders, sc = rig.root.scale.x; let out = 9;
+  _q.copy(w).applyMatrix4(_i.copy(b.chest.matrixWorld).invert());
+  if (_q.y <= BODY.top && _q.y >= BODY.foot) { const a = k * (_q.y < -0.05 ? BODY.belly : BODY.wide * sh) + pad, c = k * BODY.deep + pad + (_q.z < 0 ? BODY.front : BODY.back); out = (Math.sqrt((_q.x / a) ** 2 + (_q.z / c) ** 2) - 1) * Math.min(a, c); }
+  _q.copy(w).applyMatrix4(_i.copy(b.head.matrixWorld).invert()); _q.x -= BODY.head[0]; _q.y -= BODY.head[1]; _q.z -= BODY.head[2]; out = Math.min(out, _q.length() - BODY.head[3] - pad);
+  if (legs) for (const [A, B, rr] of [[b.thighR, b.shinR, BODY.thigh * k], [b.thighL, b.shinL, BODY.thigh * k], [b.shinR, b.footR, BODY.shin], [b.shinL, b.footL, BODY.shin]]) {
+    _a.setFromMatrixPosition(A.matrixWorld); _b.setFromMatrixPosition(B.matrixWorld).sub(_a); const t = Math.max(0, Math.min(1, _q.copy(w).sub(_a).dot(_b) / _b.lengthSq())); out = Math.min(out, _q.copy(w).sub(_a.addScaledVector(_b, t)).length() / sc - rr - pad);
+  }
+  return out;
+}
+/* where the elbow is, as the animator's solver puts it: two bones from the shoulder to the hand, bent toward `pole` */
+function elbow(S, T, a, b, pole, out) {
+  _d.subVectors(T, S); let d = _d.length(); if (d < 1e-5) { _d.set(0, -1, 0); d = 1e-5; } else _d.multiplyScalar(1 / d);
+  d = Math.max(Math.abs(a - b) + 0.02 * a, Math.min((a + b) * 0.998, d));
+  const cosA = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), sinA = Math.sqrt(1 - cosA * cosA);
+  _e.copy(pole).addScaledVector(_d, -pole.dot(_d)); if (_e.lengthSq() < 1e-8) _e.set(_d.y, _d.z, _d.x).cross(_d); _e.normalize();
+  _u.copy(_d).multiplyScalar(cosA).addScaledVector(_e, sinA); out.copy(S).addScaledVector(_u, a);
+  return _w.copy(S).addScaledVector(_d, d);   /* where the hand ends, which is short of a target out of reach */
+}
+/* the least clearance of an arm from shoulder S by elbow E to hand H; and, with `rd`, of the axe held in that hand */
+function armClear(rig, S, E, H, rd, sc) {
+  let m = 9;
+  for (let t = BODY.upper; t <= 1.001; t += 0.125) m = Math.min(m, outside(rig, _tc.copy(S).lerp(E, t), BODY.arm, false));
+  for (let t = 0.125; t <= 1.3; t += 0.125) m = Math.min(m, outside(rig, _tc.copy(E).lerp(H, t), t > 1 ? BODY.hand * 0.8 : BODY.hand, true));
+  if (rd) for (let z = -0.25; z <= 1.2; z += 0.145) m = Math.min(m, outside(rig, _tc.copy(H).addScaledVector(rd, z * sc), BODY.haft, true) + 0.02);
+  return m;
+}
+const POLES = [[0.45, -0.62, 0.62], [0.9, -0.42, 0.25], [1, -0.15, -0.1], [0.85, 0.3, -0.3], [0.6, 0.75, 0.15], [0.3, -0.5, -0.8]], PUSH = [0, 0.04, 0.08, 0.12, 0.16, 0.2], SLIDE = [0.5, 0.14, 0.22];
+function clearArms(an, R, S, T, pole, C, qr, dt) {
+  const rig = an.rig, sc = rig.root.scale.x, a = BODY.ARM * sc, b = BODY.FORE * sc, sd = R ? 1 : -1, st = an.kept = an.kept || [{ off: new V3(), pole: new V3(), on: false }, { off: new V3(), pole: new V3(), on: false }], me = st[R ? 0 : 1];
+  rig.root.matrixWorld.decompose(_a, _qt, _b); _rd.copy(C.rd).normalize().applyQuaternion(_qt);
+  const axe = R && an.item && an.inHand ? _rd : null;
+  /* both hands on the haft: the axe is carried across his middle, not out at his right as a plain man carries it, or the off hand cannot come to it across a chest this wide. The right hand is asked `BODY.mid` of the way in from where the two hands' middle lay, `BODY.across` at most */
+  const asked = _el.copy(T);
+  /* while a blow of his can land, and for `BODY.lead` seconds before, the axe is where the move puts it: nothing here moves a blade that is being tested against a body (game/combat.js), so what his blows do is what it was */
+  const act = an.owner && an.owner.act, hw = act && act.def.hit && !act.def.noHit ? act.def.hit : null, rate = (act && act.rate) || 1;
+  /* 1 away from a blow, 0 from the frame before it can land to the frame after it no longer can, and between over `lead` seconds either side */
+  const h0 = hw ? hw[0] - 0.05 * rate : 0, h1 = hw ? hw[1] + 0.05 * rate : 0 /* a move's clock runs at its own rate (actors/actor.js) */, u = !hw ? 1 : act.t < h0 ? Math.min(1, (h0 - act.t) / (BODY.lead * rate)) : act.t > h1 ? Math.min(1, (act.t - h1) / (BODY.lead * rate)) : 0, wR = R ? u * u * (3 - 2 * u) : 1;
+  if (R && C.lw > 0.5) { _q.copy(C.lh).sub(C.rh); const g = _q.dot(_a.copy(C.rd).normalize()); if (_q.addScaledVector(_a, -g).length() < 0.06) { _i.copy(rig.bones.chest.matrixWorld).invert(); const mx = _q.copy(T).addScaledVector(_rd, g * sc * 0.5).applyMatrix4(_i).x, sh = Math.min(BODY.across, Math.max(0, mx - BODY.mid)); _b.set(1, 0, 0).transformDirection(rig.bones.chest.matrixWorld); T.addScaledVector(_b, -sh * sc); } }
+  const T0 = asked.clone();
+  /* the hands this one may be given: where it is asked; for an off hand on the haft, along the haft; then out from his middle */
+  const cands = [T.clone()];
+  if (!R && an.rT) { _q.copy(T).sub(an.rT0); const g = _q.dot(_rd); if (_q.addScaledVector(_rd, -g).length() < 0.06 * sc && Math.abs(g) < 0.4 * sc) { cands[0].copy(an.rT).addScaledVector(_rd, g); for (const sl of SLIDE) cands.push(an.rT.clone().addScaledVector(_rd, sl < 0.5 || g > 0 ? sl * sc : g * sl)); } }
+  const base = cands[0].clone(); _i.copy(rig.bones.chest.matrixWorld).invert(); _q.copy(base).applyMatrix4(_i); _q.y = 0; if (_q.lengthSq() < 1e-6) _q.set(0, 0, -1); _q.normalize().transformDirection(rig.bones.chest.matrixWorld);
+  const outward = _q.clone(); for (const d of PUSH) if (d) cands.push(base.clone().addScaledVector(outward, d * sc));
+  let best = null, bestM = -9, bestP = null;
+  search: for (const c of cands) for (const q of POLES) {
+    _pl.set(q[0] * sd, q[1], q[2]).applyQuaternion(qr); const H = elbow(S, c, a, b, _pl, _el), m = armClear(rig, S, _el, H, axe, sc);
+    if (m > bestM) { bestM = m; best = c; bestP = q; }
+    if (m >= 0) break search;
+  }
+  /* eased: what it keeps is the hand's shift from where it was asked, and the elbow's pole, both in his own turn */
+  const k = me.on && dt < 0.2 ? 1 - Math.exp(-BODY.ease * dt) : 1; me.on = true;
+  _a.copy(best).sub(T0); me.off.lerp(_a, k); T.copy(T0); _pl.set(bestP[0] * sd, bestP[1], bestP[2]); me.pole.lerp(_pl, k);
+  if (R) { an.rT0 = (an.rT0 || new V3()).copy(T0); }
+  T.addScaledVector(me.off, wR); _pl.set(POLES[0][0] * sd, POLES[0][1], POLES[0][2]).lerp(me.pole, wR); pole.copy(_pl).normalize().applyQuaternion(qr);
+  if (R) an.rT = (an.rT || new V3()).copy(T);
+}
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
 function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
   f.edge = EDGE;
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const worn = dress(f, cape);
+  f.anim.clear = clearArms; f.anim.owner = f;
   const update = f.update.bind(f), pose = f.pose.bind(f), dispose = f.dispose.bind(f);
   f.update = (dt) => { update(dt); cape.mesh.visible = f.rig.root.visible; };
   f.pose = (dt, tg) => { pose(dt, tg); cape.floor = f.pos.y - f.sink; if (cape.mesh.visible) cape.update(dt, G.t); };
