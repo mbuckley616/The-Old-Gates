@@ -445,7 +445,7 @@ export function startJump(j, setup) {
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   /* (nor its opening line, if that still stood: left up, its end woke you in the crypt a second time, part way through
      the jump that had just woken you there; Session 3293) */
-  timers.length = 0; G.hud.bq.length = 0; if (G.hud.introDrop) G.hud.introDrop(); unwake();
+  timers.length = 0; G.hud.bq.length = 0; if (G.hud.introDrop) G.hud.introDrop(); unwake(); if (G.Panels.current === 'journal') G.Panels.close();   /* (nor a book left open: Session 3594) */
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);

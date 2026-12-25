@@ -22,13 +22,13 @@ const LIVED = [
 export function live() { for (const [d, h, f] of LIVED) { S.w.day = d; S.w.hour = h; f(); } }
 
 export const bookJumps = ({ after }) => ({
-  /* market day (Session 3594; world/market.js): the first one there is, mid-morning, seven metres from the stalls */
-  market: { name: 'Market day in Ashenmoor', what: 'Ashenmoor holds a market once a week, from eight until dusk. Three stalls stand in the square, with traders behind them and villagers looking, and each sells what the village’s shops do not. You have 250 gold. The stalls pack up at half past six.', hour: 10.4,
-    say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],
-    setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); earn(250, true); } },
   /* the journal (Session 3594): the book opened by itself, on a knoll with nobody near */
   journal: { name: 'The journal, two weeks in', what: 'The book opens by itself at the journal of someone who has been in the vale for two weeks. It has four chapters along its head: by day, by quest, people and places, and a calendar. A name in an entry can be clicked. Up and down choose, Enter goes to the other page, 1 to 4 turn the chapters, Esc closes the book.', hour: 10.2,
     say: 'The journal opens by itself. Click a name in it.',
     get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
     setup() { live(); S.w.day = 16; S.w.hour = 10.2; }, open() { after(1.4, () => { if (G.jumped === 'journal' && !G.Panels.current) G.Panels.open('journal'); }); } },
+  /* market day (Session 3594; world/market.js): the first one there is, mid-morning, seven metres from the stalls */
+  market: { name: 'Market day in Ashenmoor', what: 'Ashenmoor holds a market once a week, from eight until dusk. Three stalls stand in the square, with traders behind them and villagers looking, and each sells what the village’s shops do not. You have 250 gold. The stalls pack up at half past six.', hour: 10.4,
+    say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],
+    setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); earn(250, true); } },
 });
