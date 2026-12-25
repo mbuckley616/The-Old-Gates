@@ -200,9 +200,6 @@ function raise(g, zone) {
   { const q = w(GRAN, 0, GRAN.hz + GRAN.porch / 2); shelter({ id: 'farms:granary', zone: 'ironhaven', x: q[0], z: q[1], hx: GRAN.hx, hz: GRAN.porch / 2 + 0.2, yaw: GRAN.yaw, top: H(GRAN.x, GRAN.z) + GRAN.y + 1.95, rise: 1.4, open: 0.8, floor: H(GRAN.x, GRAN.z) + GRAN.y - 0.5, kind: 'thatch' }); }
   made.ms = Math.round(performance.now() - t0); return made;
 }
-/* what a region built hands over its chests by is the top of what `build` answers, and Ironhaven's answers by piece: these are moved up there before the game reads it (`G.on('built')`, game/play.js) */
-G.on('built', (id, out) => { if (id === 'ironhaven' && out && out.farms && out.farms.chests) out.chests = [...(out.chests || []), ...out.farms.chests]; });
-
 export const FARMS = {
   id: 'farms', order: 12, build: raise,
   paint(bare, stroke, crops) {
