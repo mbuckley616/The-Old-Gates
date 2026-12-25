@@ -26,12 +26,12 @@ function draw(M, fine, zone, lamps, D, L) {
   const { Q, T } = faces(M), solid = !!zone; M.at(0, 0, 0, 0);
   /* ---- the market cross ---- */
   { const { x, z, r } = CROSS, g0 = cityY(x, z + r), g1 = cityY(x, z - r), base = g1 + 0.2, seg = fine ? 12 : 8;
-    M.ink(C.stone2, SURF.slab, 0.05).drum(x, g0 - 0.6, z, r, r, base - g0 + 0.6, seg, true, 0.8);
-    M.ink(C.dress2, SURF.slab, 0.05).drum(x, base, z, r - 0.7, r - 0.7, 0.3, seg, true); M.ink(C.dress, SURF.slab, 0.05).drum(x, base + 0.3, z, r - 1.4, r - 1.4, 0.3, seg, true);
-    const s0 = base + 0.6; M.ink(C.stone3, SURF.slab, 0.05).box(x, s0 + 0.55, z, 0.85, 0.55, 0.85); M.ink(C.dress, SURF.plain, 0.03).box(x, s0 + 1.16, z, 0.95, 0.07, 0.95);
-    M.ink(C.stone3, SURF.slab, 0.05).drum(x, s0 + 1.23, z, 0.5, 0.34, CROSS.shaft - 1.6, 8, false); M.ink(C.dress, SURF.plain, 0.03).box(x, s0 + CROSS.shaft - 0.25, z, 0.55, 0.14, 0.55);
+    M.ink(C.stone2, SURF.stone, 0.05).drum(x, g0 - 0.6, z, r, r, base - g0 + 0.6, seg, true, 0.8);
+    M.ink(C.dress2, SURF.stone, 0.05).drum(x, base, z, r - 0.7, r - 0.7, 0.3, seg, true); M.ink(C.dress, SURF.stone, 0.05).drum(x, base + 0.3, z, r - 1.4, r - 1.4, 0.3, seg, true);
+    const s0 = base + 0.6; M.ink(C.stone3, SURF.stone, 0.05).box(x, s0 + 0.55, z, 0.85, 0.55, 0.85); M.ink(C.dress, SURF.plain, 0.03).box(x, s0 + 1.16, z, 0.95, 0.07, 0.95);
+    M.ink(C.stone3, SURF.stone, 0.05).drum(x, s0 + 1.23, z, 0.5, 0.34, CROSS.shaft - 1.6, 8, false); M.ink(C.dress, SURF.plain, 0.03).box(x, s0 + CROSS.shaft - 0.25, z, 0.55, 0.14, 0.55);
     /* the crown: a stone lantern head, four iron arms with a lantern each, a gilt ball on a spike */
-    const top = s0 + CROSS.shaft; M.ink(C.stone3, SURF.slab, 0.05).box(x, top + 0.35, z, 0.42, 0.45, 0.42); M.ink(C.slate, SURF.slab, 0.05).drum(x, top + 0.8, z, 0.75, 0, 1.2, 4, false);
+    const top = s0 + CROSS.shaft; M.ink(C.stone3, SURF.stone, 0.05).box(x, top + 0.35, z, 0.42, 0.45, 0.42); M.ink(C.slate, SURF.slab, 0.05).drum(x, top + 0.8, z, 0.75, 0, 1.2, 4, false);
     M.ink(C.iron, SURF.plain, 0.02).box(x, top + 2.4, z, 0.03, 0.45, 0.03); M.ink(C.gold, SURF.gilt, 0.02).drum(x, top + 2.75, z, 0.14, 0.14, 0.26, 6, true);
     for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { M.ink(C.iron, SURF.plain, 0.02).box(x + ex * 0.9, top - 0.05, z + ez * 0.9, ex ? 0.55 : 0.03, 0.03, ez ? 0.55 : 0.03);
       if (fine) Q([x + ex * 0.4, top - 0.9, z + ez * 0.4], [x + ex * 1.3, top - 0.08, z + ez * 1.3], [x + ex * 1.3 + ez * 0.05, top - 0.02, z + ez * 1.3 + ex * 0.05], [x + ex * 0.4 + ez * 0.05, top - 0.84, z + ez * 0.4 + ex * 0.05], [ex, -1, ez]);
@@ -81,6 +81,7 @@ function draw(M, fine, zone, lamps, D, L) {
   const placed = [], free = (x, z) => {
     if (x > MARKET.x0 - 1 && x < MARKET.x1 + 1 && z > HALL.z - HALL.hz - 1.5 && z < MARKET.z1 + 0.5) return false;
     if (x > INN.x0 - 1 && x < INN.x1 + 1 && z > INN.z0 - 1.5 && z < INN.z1 + 3) return false;
+    if (Math.abs(x) < 46.5 && z < -193.5) return false;   /* the King's Way's end houses stand to z -194.5 there */
     for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) if (D && D.roofAt(x + dx, z + dz) > -1e9) return false;
     for (const q of placed) if (Math.hypot(q[0] - x, q[1] - z) < 9) return false;
     return true;

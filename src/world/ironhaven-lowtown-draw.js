@@ -24,7 +24,7 @@ export function faces(M) {
    sides, and a ring of dressed stones proud of the `out` face (+1 or -1 along z). The piers either side, down to
    `y0`, are the wall itself. `n` is how many stones the arch is cut into */
 export function archWall(M, o) {
-  const { Q } = faces(M), { x0, x1, zc, th, y0, y1, xc, half, ys, out = 1, n = 10, ink = C.stone, ring = C.dress, soffit = C.under, surf = SURF.slab } = o, rise = o.rise || half;
+  const { Q } = faces(M), { x0, x1, zc, th, y0, y1, xc, half, ys, out = 1, n = 10, ink = C.stone, ring = C.dress, soffit = C.under, surf = SURF.stone } = o, rise = o.rise || half;
   const R = (half * half + rise * rise) / (2 * rise), cy = ys + rise - R, A = Math.asin(Math.min(1, half / R)), zf = [zc - th / 2, zc + th / 2];
   const P = (a, r = R) => [xc + r * Math.sin(a), cy + r * Math.cos(a)];
   for (const s of [-1, 1]) {
@@ -56,7 +56,7 @@ export function lantern(M, x, y, z, s = 1, fine = true) {
 /* a lamp standard on the ground at (x, y, z): a stone foot, an iron post with a collar, a cross-arm and a lantern on
    top. `lamps`, where given, is told where its light is; `zone`, where given, makes it solid */
 export function standard(M, x, y, z, h, lamps, zone, fine = true) {
-  M.ink(C.dress2, SURF.slab, 0.04).box(x, y + 0.2, z, 0.26, 0.3, 0.26);
+  M.ink(C.dress2, SURF.stone, 0.04).box(x, y + 0.2, z, 0.26, 0.3, 0.26);
   M.ink(C.iron, SURF.plain, 0.02).box(x, y + 0.5 + (h - 0.5) / 2, z, 0.055, (h - 0.5) / 2, 0.055);
   if (fine) { M.box(x, y + 0.62, z, 0.1, 0.1, 0.1).box(x, y + h - 0.5, z, 0.34, 0.025, 0.025).box(x, y + h - 0.02, z, 0.12, 0.03, 0.12); }
   lantern(M, x, y + h + 0.62, z, 1.25, fine);

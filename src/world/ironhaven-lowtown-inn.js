@@ -38,20 +38,21 @@ function draw(M, fine, zone, lamps) {
   /* ---------------- THE MAIN RANGE ---------------- */
   const ax0 = I.arch - I.half, ax1 = I.arch + I.half, ys = Y + 2.3, low = Y - 2.4;
   /* the ground storey: the walls either side of the arch, the passage's two sides, the wall over it front and back */
-  M.ink(C.stone2, SURF.slab, 0.06);
+  M.ink(C.stone2, SURF.stone, 0.06);
   for (const [x0, x1] of [[-I.hx, ax0], [ax1, I.hx]]) M.box((x0 + x1) / 2, (low + Y + I.g) / 2, 0, (x1 - x0) / 2, (Y + I.g - low) / 2, I.hz, 0, 0.82, 3);
   if (fine) for (const s of [-1, 1]) archWall(M, { x0: ax0 - 0.001, x1: ax1 + 0.001, zc: s * (I.hz - 0.5), th: 1.0, y0: low, y1: Y + I.g, xc: I.arch, half: I.half - 0.02, ys, out: s, n: 10, ink: C.stone2, ringW: 0.5 });
   else { M.ink(C.dark, SURF.plain, 0.02); for (const s of [-1, 1]) M.box(I.arch, (low + ys + 1.6) / 2, s * (I.hz - 0.02), I.half, (ys + 1.6 - low) / 2, 0.04); }
-  M.ink(C.under, SURF.slab, 0.05); Q([ax0, Y + I.g - 0.4, -I.hz + 1], [ax1, Y + I.g - 0.4, -I.hz + 1], [ax1, Y + I.g - 0.4, I.hz - 1], [ax0, Y + I.g - 0.4, I.hz - 1], [0, -1, 0], 0.7, 0.7, 0.7, 0.7);
+  M.ink(C.under, SURF.stone, 0.05); Q([ax0, Y + I.g - 0.4, -I.hz + 1], [ax1, Y + I.g - 0.4, -I.hz + 1], [ax1, Y + I.g - 0.4, I.hz - 1], [ax0, Y + I.g - 0.4, I.hz - 1], [0, -1, 0], 0.7, 0.7, 0.7, 0.7);
   /* the passage's paving, on the land's own slope, and the forecourt's flags as far as the street */
   { const zs = I.hz + 6.2; for (let k = 0; k < 5; k++) { const z0 = -I.hz - 0.5 + (2 * I.hz + 1) * k / 5, z1 = -I.hz - 0.5 + (2 * I.hz + 1) * (k + 1) / 5; M.ink(C.sett[k % 3], SURF.stone, 0.06); Q([ax0, G0(I.z + z0) + 0.09, z0], [ax1, G0(I.z + z0) + 0.09, z0], [ax1, G0(I.z + z1) + 0.09, z1], [ax0, G0(I.z + z1) + 0.09, z1], [0, 1, 0]); }
     for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) { const x0 = -I.hx - 1 + (2 * I.hx + 2) * i / 10, x1 = -I.hx - 1 + (2 * I.hx + 2) * (i + 1) / 10, z0 = I.hz + (zs - I.hz) * j / 2, z1 = I.hz + (zs - I.hz) * (j + 1) / 2; M.ink(C.flag[(i + j) % 2 ? 0 : 2], SURF.slab, 0.07); Q([x0, G0(I.z + z0) + 0.1, z0], [x1, G0(I.z + z0) + 0.1, z0], [x1, G0(I.z + z1) + 0.1, z1], [x0, G0(I.z + z1) + 0.1, z1], [0, 1, 0]); } }
   /* the upper storeys: a lighter stone, a string course at each floor, a cornice */
-  M.ink(C.stone, SURF.slab, 0.06).box(0, (Y + I.g + E) / 2, 0, I.hx, (E - Y - I.g) / 2, I.hz, 0, 0.95, 3);
+  M.ink(C.stone, SURF.stone, 0.06).box(0, (Y + I.g + E) / 2, 0, I.hx, (E - Y - I.g) / 2, I.hz, 0, 0.95, 3);
   M.ink(C.dress, SURF.plain, 0.03).box(0, Y + I.g, 0, I.hx + 0.12, 0.14, I.hz + 0.12).box(0, E - 0.16, 0, I.hx + 0.24, 0.16, I.hz + 0.24);
   if (fine) { M.ink(C.dress2, SURF.plain, 0.03).box(0, Y + I.g + I.f1, 0, I.hx + 0.08, 0.09, I.hz + 0.08).box(0, Y + 0.05, I.hz + 0.06, I.hx, 0.12, 0.08);
     /* quoins at the corners */
-    for (const ex of [-1, 1]) for (let k = 0; k < 14; k++) M.ink(k % 2 ? C.dress : C.dress2, SURF.plain, 0.03).box(ex * (I.hx + 0.02), Y + 0.5 + k * 0.82, I.hz + 0.02, k % 2 ? 0.5 : 0.32, 0.3, 0.06); }
+    /* dressed stones up each corner, long and short in turn, round both its faces and standing 4 cm out of each */
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) for (let k = 0; k < 14; k++) { const qx = k % 2 ? 0.5 : 0.3, qz = k % 2 ? 0.3 : 0.5; M.ink(k % 2 ? C.dress : C.dress2, SURF.plain, 0.03).box(ex * (I.hx + 0.04 - qx), Y + 0.5 + k * 0.82, ez * (I.hz + 0.04 - qz), qx, 0.395, qz); } }
 
   /* the front's windows: the ground storey's tall, the two above in rows; none where the arch, the door and the two bays are */
   const BAYS = [I.arch, 11], bayHW = 3.3;
@@ -87,13 +88,13 @@ function draw(M, fine, zone, lamps) {
     M.ink(C.lead, SURF.plain, 0.03).box(bx, bt + rr + 0.08, (z + back) / 2, 0.12, 0.08, (z - back) / 2 + 0.2);
     if (fine) M.ink(C.iron, SURF.plain, 0.02).box(bx, bt + rr + 0.7, z + 0.2, 0.03, 0.6, 0.03);
     if (solid) { zone.box(I.x + bx, I.z + I.hz + out / 2, bayHW, out / 2 + 0.02, 0, by - 0.25, bt); zone.box(I.x + bx, I.z + I.hz + out / 2, bayHW * 0.5, out / 2, 0, bt, bt + rr * 0.5);
-      zone.floor(I.x + bx, I.z + (z + 0.3 + I.hz - 2.5) / 2, bayHW + 0.3, (z + 0.3 - I.hz + 2.5) / 2, 0, (lx) => bt - 0.25 + (rr + 0.3) * (1 - Math.abs(lx) / (bayHW + 0.3))); }
+      zone.floor(I.x + bx, I.z + (z + 0.3 + back) / 2, bayHW + 0.3, (z + 0.3 - back) / 2, 0, (lx) => bt - 0.25 + (rr + 0.3) * (1 - Math.abs(lx) / (bayHW + 0.3))); }
   }
 
   /* ---- the door: a flight up to it between two cheek walls, oak leaves with iron straps, a hood, a lantern ---- */
   { const x = I.door, n = 8, go = 0.34, rise = (Y - G0(I.z + I.hz + n * go)) / n, hw = 1.5;
-    for (let k = 0; k < n; k++) { const top = Y - rise * (k + 1) + 0.02; M.ink(k % 2 ? C.dress2 : C.dress, SURF.slab, 0.04).box(x, (top + low) / 2, I.hz + go * (k + 0.5), hw, (top - low) / 2, go / 2, 0, 0.8, 2); }
-    for (const e of [-1, 1]) { M.ink(C.stone2, SURF.slab, 0.05).box(x + e * (hw + 0.25), (Y + 0.75 + low) / 2, I.hz + n * go / 2, 0.25, (Y + 0.75 - low) / 2, n * go / 2 + 0.15); M.ink(C.dress, SURF.plain, 0.03).box(x + e * (hw + 0.25), Y + 0.8, I.hz + n * go / 2, 0.32, 0.06, n * go / 2 + 0.22);
+    for (let k = 0; k < n; k++) { const top = Y - rise * (k + 1) + 0.02; M.ink(k % 2 ? C.dress2 : C.dress, SURF.stone, 0.04).box(x, (top + low) / 2, I.hz + go * (k + 0.5), hw, (top - low) / 2, go / 2, 0, 0.8, 2); }
+    for (const e of [-1, 1]) { M.ink(C.stone2, SURF.stone, 0.05).box(x + e * (hw + 0.25), (Y + 0.75 + low) / 2, I.hz + n * go / 2, 0.25, (Y + 0.75 - low) / 2, n * go / 2 + 0.15); M.ink(C.dress, SURF.plain, 0.03).box(x + e * (hw + 0.25), Y + 0.8, I.hz + n * go / 2, 0.32, 0.06, n * go / 2 + 0.22);
       if (solid) { zone.box(I.x + x + e * (hw + 0.25), I.z + I.hz + n * go / 2, 0.25, n * go / 2 + 0.15, 0, low, Y + 0.8); zone.floor(I.x + x + e * (hw + 0.25), I.z + I.hz + n * go / 2, 0.32, n * go / 2 + 0.22, 0, Y + 0.86, true); } }
     M.ink(C.dress2, SURF.plain, 0.03).box(x, Y + 1.55, I.hz + 0.05, 1.15, 1.6, 0.1); M.ink(C.oak, SURF.wood, 0.08).box(x, Y + 1.4, I.hz + 0.1, 0.9, 1.4, 0.08);
     if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (const y of [0.5, 1.4, 2.3]) M.box(x, Y + y, I.hz + 0.19, 0.86, 0.045, 0.012); M.box(x, Y + 1.4, I.hz + 0.19, 0.012, 1.4, 0.012); M.box(x + 0.2, Y + 1.35, I.hz + 0.22, 0.07, 0.07, 0.03);
@@ -121,22 +122,22 @@ function draw(M, fine, zone, lamps) {
   /* a lamp standard either side of the arch, a mounting block and a horse trough on the forecourt */
   for (const e of [-1, 1]) standard(M, I.arch + e * (I.half + 0.75), G0(I.z + I.hz + 1.6) + 0.1, I.hz + 1.6, 3.6, lamps ? { push: (l) => lamps.push({ x: I.x + l.x, y: l.y, z: I.z + l.z }) } : null, zone ? { circle: (x, z, r, y0, y1) => zone.circle(I.x + x, I.z + z, r, y0, y1) } : null, fine);
   { const gz = I.hz + 2.2, gy = G0(I.z + gz) + 0.1;
-    M.ink(C.dress2, SURF.slab, 0.05).box(-13, gy + 0.3, gz, 0.9, 0.34, 0.5).box(-13.45, gy + 0.72, gz, 0.45, 0.14, 0.5);
-    M.ink(C.stone3, SURF.slab, 0.05).box(15, gy + 0.36, gz + 0.4, 1.6, 0.4, 0.55); M.ink(0x2c4a4c, SURF.plain, 0.02).box(15, gy + 0.72, gz + 0.4, 1.4, 0.03, 0.38);
+    M.ink(C.dress2, SURF.stone, 0.05).box(-13, gy + 0.3, gz, 0.9, 0.34, 0.5).box(-13.45, gy + 0.72, gz, 0.45, 0.14, 0.5);
+    M.ink(C.stone3, SURF.stone, 0.05).box(15, gy + 0.36, gz + 0.4, 1.6, 0.4, 0.55); M.ink(0x2c4a4c, SURF.plain, 0.02).box(15, gy + 0.72, gz + 0.4, 1.4, 0.03, 0.38);
     if (solid) { zone.box(I.x - 13, I.z + gz, 0.9, 0.5, 0, gy - 1, gy + 0.64); zone.floor(I.x - 13, I.z + gz, 0.9, 0.5, 0, gy + 0.66, true); zone.box(I.x + 15, I.z + gz + 0.4, 1.6, 0.55, 0, gy - 1, gy + 0.76); zone.floor(I.x + 15, I.z + gz + 0.4, 1.6, 0.55, 0, gy + 0.78, true); } }
 
   /* ---- the main roof: slate in courses, gable ends with their copings, a lead ridge, dormers, three chimney stacks ---- */
   { const cols = fine ? 10 : 1, rows = fine ? 4 : 1, x0 = -I.hx - 0.25, x1 = I.hx + 0.25;
     for (const s of [-1, 1]) for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const xa = x0 + (x1 - x0) * i / cols, xb = x0 + (x1 - x0) * (i + 1) / cols, ta = j / rows, tb = (j + 1) / rows;
       M.ink((i + j) % 2 ? C.slate : C.slate2, SURF.slab, 0.09); Q([xa, E + I.rise * ta, s * we * (1 - ta)], [xb, E + I.rise * ta, s * we * (1 - ta)], [xb, E + I.rise * tb, s * we * (1 - tb)], [xa, E + I.rise * tb, s * we * (1 - tb)], [0, 1, s], 0.9, 0.9, 1, 1); }
-    for (const e of [-1, 1]) { M.ink(C.stone, SURF.slab, 0.06); T([e * I.hx, E, -I.hz], [e * I.hx, E, I.hz], [e * I.hx, ridge - 0.3, 0], [e, 0, 0], 0.95, 0.95, 1);
+    for (const e of [-1, 1]) { M.ink(C.stone, SURF.stone, 0.06); T([e * I.hx, E, -I.hz], [e * I.hx, E, I.hz], [e * I.hx, ridge - 0.3, 0], [e, 0, 0], 0.95, 0.95, 1);
       M.ink(C.dress, SURF.plain, 0.03); for (const s of [-1, 1]) Q([e * (I.hx + 0.28), E - 0.05, s * (we + 0.05)], [e * (I.hx - 0.28), E - 0.05, s * (we + 0.05)], [e * (I.hx - 0.28), ridge + 0.14, 0], [e * (I.hx + 0.28), ridge + 0.14, 0], [0, 1, s]); }
     M.ink(C.lead, SURF.plain, 0.03).box(0, ridge + 0.06, 0, I.hx, 0.1, 0.18);
     if (fine) for (const x of [-15.5, -1.5, 2.4, 17]) { const t = 0.36, zc = we * (1 - t), yb = E + I.rise * t;
-      M.ink(C.stone3, SURF.slab, 0.05).box(x, yb + 0.6, zc + 0.45, 0.7, 0.8, 0.6); M.ink(GLASS, SURF.window, 0.1).box(x, yb + 0.7, zc + 1.06, 0.42, 0.5, 0.02); M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.4, zc + 0.3, 1.0, 0.86, 0.75, Math.PI / 2, C.stone3);
+      M.ink(C.stone3, SURF.stone, 0.05).box(x, yb + 0.6, zc + 0.45, 0.7, 0.8, 0.6); M.ink(GLASS, SURF.window, 0.1).box(x, yb + 0.7, zc + 1.06, 0.42, 0.5, 0.02); M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.4, zc + 0.3, 1.0, 0.86, 0.75, Math.PI / 2, C.stone3);
       if (solid) { zone.box(I.x + x, I.z + zc + 0.3, 0.74, 0.95, 0, yb - 0.4, yb + 1.4); zone.floor(I.x + x, I.z + zc + 0.3, 0.86, 1.0, 0, (lx) => yb + 1.4 + 0.75 * (1 - Math.abs(lx) / 0.86), true); } }
     for (const [x, z] of [[-I.hx + 0.9, 0], [-3.6, -1.6], [I.hx - 0.9, 0]]) { const yb = E + I.rise * (1 - Math.abs(z) / we) - 0.6, top = ridge + 2.6;
-      M.ink(C.stone2, SURF.slab, 0.05).box(x, (yb + top) / 2, z, 0.85, (top - yb) / 2, 1.3); M.ink(C.dress, SURF.plain, 0.03).box(x, top + 0.08, z, 0.98, 0.1, 1.43);
+      M.ink(C.stone2, SURF.stone, 0.05).box(x, (yb + top) / 2, z, 0.85, (top - yb) / 2, 1.3); M.ink(C.dress, SURF.plain, 0.03).box(x, top + 0.08, z, 0.98, 0.1, 1.43);
       for (const k of [-0.75, 0, 0.75]) M.ink(0x7a4a36, SURF.plain, 0.05).drum(x, top + 0.18, z + k, 0.2, 0.16, 0.55, 6, true);
       if (solid) { zone.box(I.x + x, I.z + z, 0.85, 1.3, 0, yb, top + 0.18); zone.floor(I.x + x, I.z + z, 0.98, 1.43, 0, top + 0.2, true); } }
   }
@@ -166,7 +167,7 @@ function draw(M, fine, zone, lamps) {
 
   /* ---------------- THE STABLE RANGE down the yard's east side ---------------- */
   { const Wg = I.wing, wx = Wg.x - I.x, wz = Wg.z - I.z, Yw = cityY(Wg.x, Wg.z - Wg.hz) + 0.1, Ew = Yw + Wg.eaves, lowW = G0(Wg.z + Wg.hz) - 1.2, wwe = Wg.hx + 0.35;
-    M.ink(C.stone2, SURF.slab, 0.06).box(wx, (lowW + Ew) / 2, wz, Wg.hx, (Ew - lowW) / 2, Wg.hz, 0, 0.9, 3);
+    M.ink(C.stone2, SURF.stone, 0.06).box(wx, (lowW + Ew) / 2, wz, Wg.hx, (Ew - lowW) / 2, Wg.hz, 0, 0.9, 3);
     M.ink(C.dress, SURF.plain, 0.03).box(wx, Ew - 0.12, wz, Wg.hx + 0.14, 0.12, Wg.hz + 0.14);
     /* three stable doors under round heads on the yard's side, the hay loft's door over the middle one and its hoist */
     for (const k of [-1, 0, 1]) { const z = wz + k * 4.4, x = wx - Wg.hx - 0.04, gy = G0(I.z + z) + 0.05;
@@ -178,7 +179,7 @@ function draw(M, fine, zone, lamps) {
     for (const k of [-1, 0, 1]) winX(wz + k * 4.4, Yw + 3.9, Yw + 5.3, 0.5, wx + Wg.hx, 1);
     /* its roof, ridge north to south; the north gable */
     for (const e of [-1, 1]) for (let j = 0; j < (fine ? 3 : 1); j++) { const n = fine ? 3 : 1, z0 = wz - Wg.hz - 0.3 + (2 * Wg.hz + 0.3) * j / n, z1 = wz - Wg.hz - 0.3 + (2 * Wg.hz + 0.3) * (j + 1) / n; M.ink((j + (e > 0 ? 1 : 0)) % 2 ? C.slate : C.slate2, SURF.slab, 0.09); Q([wx + e * wwe, Ew, z0], [wx + e * wwe, Ew, z1], [wx, Ew + Wg.rise, z1], [wx, Ew + Wg.rise, z0], [e, 1, 0], 0.9, 0.9, 1, 1); }
-    M.ink(C.stone2, SURF.slab, 0.06); T([wx - Wg.hx, Ew, wz - Wg.hz], [wx + Wg.hx, Ew, wz - Wg.hz], [wx, Ew + Wg.rise - 0.1, wz - Wg.hz], [0, 0, -1], 0.95, 0.95, 1);
+    M.ink(C.stone2, SURF.stone, 0.06); T([wx - Wg.hx, Ew, wz - Wg.hz], [wx + Wg.hx, Ew, wz - Wg.hz], [wx, Ew + Wg.rise - 0.1, wz - Wg.hz], [0, 0, -1], 0.95, 0.95, 1);
     M.ink(C.lead, SURF.plain, 0.03).box(wx, Ew + Wg.rise + 0.05, wz - 0.1, 0.15, 0.08, Wg.hz + 0.2);
     if (solid) { zone.box(Wg.x, Wg.z, Wg.hx, Wg.hz, 0, lowW, Ew); zone.floor(Wg.x, Wg.z - 0.15, wwe, Wg.hz + 0.15, 0, (lx) => Ew + Wg.rise * (1 - Math.abs(lx) / wwe));
       for (let k = 0; k < 3; k++) zone.box(Wg.x, Wg.z, wwe * (1 - (k + 1) / 4), Wg.hz, 0, Ew + Wg.rise * k / 4 - 0.1, Ew + Wg.rise * (k + 1) / 4 - 0.05); }
@@ -190,13 +191,13 @@ function draw(M, fine, zone, lamps) {
     /* a wall as a run of lengths, each level, stepping with the ground: [x0, z0, x1, z1] */
     const wall = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 4.6));
       for (let k = 0; k < n; k++) { const xa = ax + (bx - ax) * k / n, za = az + (bz - az) * k / n, xb = ax + (bx - ax) * (k + 1) / n, zb = az + (bz - az) * (k + 1) / n, g = Math.max(G0(I.z + za), G0(I.z + zb)), lo = Math.min(G0(I.z + za), G0(I.z + zb)) - 0.6, top = g + I.wall, hx = Math.abs(xb - xa) / 2 + 0.3, hz = Math.abs(zb - za) / 2 + 0.3;
-        M.ink(k % 2 ? C.stone : C.stone2, SURF.slab, 0.06).box((xa + xb) / 2, (lo + top) / 2, (za + zb) / 2, Math.max(0.3, hx - (xb === xa ? 0 : 0.3)), (top - lo) / 2, Math.max(0.3, hz - (zb === za ? 0 : 0.3)), 0, 0.85);
+        M.ink(k % 2 ? C.stone : C.stone2, SURF.stone, 0.06).box((xa + xb) / 2, (lo + top) / 2, (za + zb) / 2, Math.max(0.3, hx - (xb === xa ? 0 : 0.3)), (top - lo) / 2, Math.max(0.3, hz - (zb === za ? 0 : 0.3)), 0, 0.85);
         M.ink(C.dress, SURF.plain, 0.03).box((xa + xb) / 2, top + 0.07, (za + zb) / 2, Math.max(0.38, hx - (xb === xa ? 0 : 0.3) + 0.06), 0.08, Math.max(0.38, hz - (zb === za ? 0 : 0.3) + 0.06));
         if (solid) { zone.box(I.x + (xa + xb) / 2, I.z + (za + zb) / 2, Math.max(0.3, hx - (xb === xa ? 0 : 0.3)), Math.max(0.3, hz - (zb === za ? 0 : 0.3)), 0, lo, top + 0.1); zone.floor(I.x + (xa + xb) / 2, I.z + (za + zb) / 2, Math.max(0.38, hx - (xb === xa ? 0 : 0.3)), Math.max(0.38, hz - (zb === za ? 0 : 0.3)), 0, top + 0.15, true); } } };
     wall(x0, z1 - 0.3, x0, z0); wall(x0, z0, gx - gh - 0.6, z0); wall(gx + gh + 0.6, z0, x1 - 0.3, z0);
     /* the gate: two stone piers with ball caps, an iron overthrow between them with a lantern at its crown; the leaves stand open */
     const gy = G0(I.z + z0), pt = gy + 4.0;
-    for (const e of [-1, 1]) { const px = gx + e * (gh + 0.5); M.ink(C.stone3, SURF.slab, 0.05).box(px, (gy - 0.6 + pt) / 2, z0, 0.55, (pt - gy + 0.6) / 2, 0.55); M.ink(C.dress, SURF.plain, 0.03).box(px, pt + 0.08, z0, 0.66, 0.09, 0.66); M.ink(C.dress2, SURF.plain, 0.03).drum(px, pt + 0.17, z0, 0.3, 0.3, 0.5, 6, true);
+    for (const e of [-1, 1]) { const px = gx + e * (gh + 0.5); M.ink(C.stone3, SURF.stone, 0.05).box(px, (gy - 0.6 + pt) / 2, z0, 0.55, (pt - gy + 0.6) / 2, 0.55); M.ink(C.dress, SURF.plain, 0.03).box(px, pt + 0.08, z0, 0.66, 0.09, 0.66); M.ink(C.dress2, SURF.plain, 0.03).drum(px, pt + 0.17, z0, 0.3, 0.3, 0.5, 6, true);
       if (fine) { M.ink(C.iron, SURF.plain, 0.02); M.at(I.x + px - e * 0.5, 0, I.z + z0, e * 1.15); for (let k = 0; k < 6; k++) M.box(-e * (0.2 + k * 0.33), gy + 1.4, 0, 0.022, 1.35, 0.022, 0, 1, 2); M.box(-e * 1.0, gy + 0.3, 0, 1.0, 0.03, 0.03).box(-e * 1.0, gy + 2.6, 0, 1.0, 0.03, 0.03); M.at(I.x, 0, I.z, 0); }
       if (solid) { zone.box(I.x + px, I.z + z0, 0.55, 0.55, 0, gy - 1, pt + 0.5); zone.floor(I.x + px, I.z + z0, 0.66, 0.66, 0, pt + 0.67, true); } }
     { const n = fine ? 10 : 5, ra = gh + 0.5, sp = pt - 0.3; M.ink(C.iron, SURF.plain, 0.02);
@@ -204,7 +205,7 @@ function draw(M, fine, zone, lamps) {
         Q(q(a0, 0), q(a1, 0), q(a1, 0.12), q(a0, 0.12), [0, 0, 1]); Q(q(a0, 0), q(a1, 0), q(a1, 0.12), q(a0, 0.12), [0, 0, -1]); }
       M.box(gx, sp + 1.05, z0, 0.02, 0.4, 0.02); lantern(M, gx, sp + 0.75, z0, 1.6, fine); if (lamps) lamps.push({ x: I.x + gx, y: sp + 0.3, z: I.z + z0, big: true }); }
     /* in the yard: a pump over a stone trough, casks by the gallery's stair, a cart with its shafts down */
-    { const px = x0 + 6, pz = z0 + 3.4, py = G0(I.z + pz) + 0.08; M.ink(C.stone3, SURF.slab, 0.05).box(px, py + 0.35, pz, 1.3, 0.38, 0.55); M.ink(0x2c4a4c, SURF.plain, 0.02).box(px, py + 0.7, pz, 1.12, 0.03, 0.38);
+    { const px = x0 + 6, pz = z0 + 3.4, py = G0(I.z + pz) + 0.08; M.ink(C.stone3, SURF.stone, 0.05).box(px, py + 0.35, pz, 1.3, 0.38, 0.55); M.ink(0x2c4a4c, SURF.plain, 0.02).box(px, py + 0.7, pz, 1.12, 0.03, 0.38);
       M.ink(C.iron, SURF.plain, 0.02).box(px - 1.6, py + 0.9, pz, 0.12, 0.9, 0.12); if (fine) { M.box(px - 1.25, py + 1.35, pz, 0.3, 0.05, 0.05).box(px - 1.85, py + 1.7, pz, 0.35, 0.03, 0.03); M.drum(px - 1.6, py + 1.8, pz, 0.16, 0.1, 0.2, 6, true); }
       if (solid) { zone.box(I.x + px, I.z + pz, 1.3, 0.55, 0, py - 1, py + 0.72); zone.floor(I.x + px, I.z + pz, 1.3, 0.55, 0, py + 0.74, true); zone.circle(I.x + px - 1.6, I.z + pz, 0.2, py - 1, py + 1.8); }
       if (fine) { const cx = x1 - 6.5, cz = z0 + 4.2, cy = G0(I.z + cz) + 0.08; M.at(I.x + cx, cy, I.z + cz, 0.5);

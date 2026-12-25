@@ -43,8 +43,8 @@ const LAID = [
   { id: 'west', pts: [[-146, -101], [-135, -130], [-121.5, -160], [-110, -190.2]], wide: 10, storeys: tall, shops: 0.4 },
   { id: 'east', pts: [[146, -101], [135, -130], [121.5, -160], [110, -190.2]], wide: 10, storeys: tall, shops: 0.4 },
   /* the street along the north side: its houses front it from the south; the far side is the next district's */
-  { id: 'north-w', pts: [[-30, -194], [-185, -194]], wide: 8, sides: 'left', storeys: tall, shops: 0.2, depth: [8.5, 10] },
-  { id: 'north-e', pts: [[30, -194], [185, -194]], wide: 8, sides: 'right', storeys: tall, shops: 0.2, depth: [8.5, 10] },
+  { id: 'north-w', pts: [[-35.5, -194], [-185, -194]], wide: 8, sides: 'left', storeys: tall, shops: 0.2, depth: [8.5, 10] },
+  { id: 'north-e', pts: [[35.5, -194], [185, -194]], wide: 8, sides: 'right', storeys: tall, shops: 0.2, depth: [8.5, 10] },
   /* the middle streets */
   { id: 'mid-e', pts: [[30, -132], [84, -131], [137, -134], [185, -131]], wide: 7, storeys: tall, shops: 0.3, depth: [8.5, 9.8] },
   { id: 'mid-w', pts: [[-139, -130], [-185, -129]], wide: 5, storeys: low, depth: [7.5, 9] },
@@ -89,8 +89,8 @@ export const PAVED = [
   { id: 'under-wall-e', kind: 'lane', pts: [under(30), under(185)], wide: 6.5 },
   { id: 'main-w', kind: 'street', pts: [[-147.6, -96.5], [-146, -101], [-135, -130], [-121.5, -160], [-110, -190.2], [-107, -198]], wide: 10 },
   { id: 'main-e', kind: 'street', pts: [[147.6, -96.5], [146, -101], [135, -130], [121.5, -160], [110, -190.2], [107, -198]], wide: 10 },
-  { id: 'north-w', kind: 'street', pts: [[-30, -194], [-185, -194]], wide: 8 },
-  { id: 'north-e', kind: 'street', pts: [[30, -194], [185, -194]], wide: 8 },
+  { id: 'north-w', kind: 'street', pts: [[-35.5, -194], [-185, -194]], wide: 8 },
+  { id: 'north-e', kind: 'street', pts: [[35.5, -194], [185, -194]], wide: 8 },
   { id: 'mid-e', kind: 'street', pts: [[30, -132], [84, -131], [137, -134], [185, -131]], wide: 7 },
   { id: 'mid-w', kind: 'lane', pts: [[-135, -130], [-185, -129]], wide: 5 },
   { id: 'market-way', kind: 'street', pts: [[-135, -130], [-112, -130]], wide: 6 },
@@ -105,5 +105,5 @@ export const PAVED = [
   { id: 'hall-e', kind: 'alley', pts: [[-51.5, -146], [-51.5, -161.5]], wide: 2.6 },
 ];
 /* where a street of Low Town ends on a neighbour's line, for whoever paves the other side: [x, z, width, whose] */
-export const MEETS = [[-30, -130, 6, 'kingsway'], [30, -132, 7, 'kingsway'], [-30, -164, 6, 'kingsway'], [30, -163, 5.5, 'kingsway'], [-30, -194, 8, 'kingsway'], [30, -194, 8, 'kingsway'],
+export const MEETS = [[-30, -130, 6, 'kingsway'], [30, -132, 7, 'kingsway'], [-30, -164, 6, 'kingsway'], [30, -163, 5.5, 'kingsway'], [-35.5, -194, 8, 'kingsway'], [35.5, -194, 8, 'kingsway'],
   [-107, -198, 10, 'hammers'], [107, -198, 10, 'garrison'], [-30, wallZ(30) - 8.5, 6.5, 'kingsway'], [30, wallZ(30) - 8.5, 6.5, 'kingsway']];

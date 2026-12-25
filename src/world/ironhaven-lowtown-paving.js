@@ -15,7 +15,9 @@ const liftOf = (p) => LIFT[p.id] || LIFT[p.kind];
 export function paving() {
   const M = new Mesher(35461), { Q } = faces(M), up = [0, 1, 0]; M.at(0, 0, 0, 0);
   /* under all of it, cobbles from wall to wall: the yards and courts between the rows, so no block has a field in it */
-  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (let j = 0; j < 14; j++) { const xa = s * (29.95 + 157.5 * i / 20), xb = s * (29.95 + 157.5 * (i + 1) / 20), Z = (x, k) => { const a = wallZ(x) - 2.7; return a + (-198 - a) * k / 14; }, V = (x, k) => { const z = Z(x, k); return [x, cityY(x, z) + 0.042, z]; };
+  /* (the strip nearest the King's Way stops at z -188.4: its lane turns out to |x| = 35.5 there, on its own paving) */
+  const col = (i) => (i ? 35.5 + 151.95 * (i - 1) / 19 : 29.95);
+  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (let j = 0; j < 14; j++) { const xa = s * col(i), xb = s * col(i + 1), end = i ? -198 : -188.4, Z = (x, k) => { const a = wallZ(x) - 2.7; return a + (end - a) * k / 14; }, V = (x, k) => { const z = Z(x, k); return [x, cityY(x, z) + 0.042, z]; };
     M.ink(C.yard[(i * 5 + j * 3 + (i * j) % 4) % 3], SURF.stone, 0.12); Q(V(xa, j), V(xb, j), V(xb, j + 1), V(xa, j + 1), up); }
   for (const p of PAVED) {
     const P = p.pts, hw = p.wide / 2, lift = liftOf(p), N = P.length;

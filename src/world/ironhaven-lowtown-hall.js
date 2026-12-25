@@ -29,10 +29,10 @@ function draw(M, fine, zone, lamps) {
   const pierX = (i) => -L + BAY * i, ON = [Y, X0 - L, X0 + L, Z0 - W, Z0 + W];   /* the floor the arcade's lamplight lies on */
 
   /* ---- the plinth and the steps ---- */
-  M.ink(C.stone2, SURF.slab, 0.05).box(0, Y - 1.6, 0, L, 1.6, W, 0, 0.8, 1);
-  for (let i = 0; i < HH.steps; i++) { const top = Y - HH.step * (i + 1); M.ink(i % 2 ? C.dress2 : C.dress, SURF.slab, 0.04).box(0, (top + Y - 3) / 2, W + HH.go * (i + 0.5), L, (top - Y + 3) / 2, HH.go / 2, 0, 0.8, 2); }
+  M.ink(C.stone2, SURF.stone, 0.05).box(0, Y - 1.6, 0, L, 1.6, W, 0, 0.8, 1);
+  for (let i = 0; i < HH.steps; i++) { const top = Y - HH.step * (i + 1); M.ink(i % 2 ? C.dress2 : C.dress, SURF.stone, 0.04).box(0, (top + Y - 3) / 2, W + HH.go * (i + 0.5), L, (top - Y + 3) / 2, HH.go / 2, 0, 0.8, 2); }
   /* a block at each end of the flight, with a lamp standard's foot on it */
-  for (const e of [-1, 1]) M.ink(C.stone, SURF.slab, 0.05).box(e * (L - 0.7), Y - 1.2, W + HH.go * HH.steps / 2, 0.7, 1.75, HH.go * HH.steps / 2 + 0.1);
+  for (const e of [-1, 1]) M.ink(C.stone, SURF.stone, 0.05).box(e * (L - 0.7), Y - 1.2, W + HH.go * HH.steps / 2, 0.7, 1.75, HH.go * HH.steps / 2 + 0.1);
   /* ---- the floor: flags, a chequer ---- */
   { const nz = 3; for (let i = 0; i < BAYS * 2; i++) for (let j = 0; j < nz; j++) { M.ink(C.flag[(i + j) % 2 ? 0 : 2], SURF.slab, 0.07); const x0 = -L + i * BAY / 2, z0 = -W + j * 2 * W / nz; Q([x0, Y, z0], [x0 + BAY / 2, Y, z0], [x0 + BAY / 2, Y, z0 + 2 * W / nz], [x0, Y, z0 + 2 * W / nz], [0, 1, 0]); } }
 
@@ -43,12 +43,12 @@ function draw(M, fine, zone, lamps) {
       const half = 2.2, ys = Y + HH.spring + (BAY / 2 - 0.62) - half;
       for (const k of [-1, 1]) archWall(M, { x0: k < 0 ? -W : 0, x1: k < 0 ? 0 : W, zc: 0, th: HH.th, y0: Y - 0.02, y1: Y + HH.band, xc: k * 3, half, ys, out: 1, n: 10 });
       /* a stone rail across each end arch: the lane beside the hall is a storey down at its south end */
-      for (const k of [-1, 1]) { M.ink(C.dress2, SURF.slab, 0.04).box(k * 3, Y + 0.5, 0, half, 0.5, 0.2); M.ink(C.dress, SURF.plain, 0.03).box(k * 3, Y + 1.06, 0, half, 0.07, 0.28); }
+      for (const k of [-1, 1]) { M.ink(C.dress2, SURF.stone, 0.04).box(k * 3, Y + 0.5, 0, half, 0.5, 0.2); M.ink(C.dress, SURF.plain, 0.03).box(k * 3, Y + 1.06, 0, half, 0.07, 0.28); }
       M.at(X0, 0, Z0, 0); }
     /* an impost at each pier where the arches spring, a plinth course at its foot */
     for (const s of [-1, 1]) for (let i = 0; i <= BAYS; i++) { M.ink(C.dress, SURF.plain, 0.03).box(pierX(i), Y + HH.spring - 0.13, s * pz, 0.72, 0.13, HH.th / 2 + 0.1); M.ink(C.dress2, SURF.plain, 0.03).box(pierX(i), Y + 0.22, s * pz, 0.7, 0.22, HH.th / 2 + 0.08); }
     /* the columns down the middle, and the timber floor they carry: a spine beam, a beam at each column, the boards */
-    for (let i = 1; i < BAYS; i++) { const x = pierX(i); M.ink(C.dress2, SURF.plain, 0.03).box(x, Y + 0.2, 0, 0.55, 0.2, 0.55); M.ink(C.stone3, SURF.slab, 0.05).drum(x, Y + 0.4, 0, 0.42, 0.36, 4.7, 8, false); M.ink(C.dress, SURF.plain, 0.03).box(x, Y + 5.25, 0, 0.6, 0.15, 0.6);
+    for (let i = 1; i < BAYS; i++) { const x = pierX(i); M.ink(C.dress2, SURF.plain, 0.03).box(x, Y + 0.2, 0, 0.55, 0.2, 0.55); M.ink(C.stone3, SURF.stone, 0.05).drum(x, Y + 0.4, 0, 0.42, 0.36, 4.7, 8, false); M.ink(C.dress, SURF.plain, 0.03).box(x, Y + 5.25, 0, 0.6, 0.15, 0.6);
       M.ink(C.oak2, SURF.wood, 0.06).box(x, Y + 5.85, 0, 0.17, 0.22, W - HH.th); }
     M.ink(C.oak2, SURF.wood, 0.06).box(0, Y + 5.55, 0, L - HH.th, 0.16, 0.2);
     M.ink(C.oak, SURF.wood, 0.08); Q([-L + 1, Y + 6.1, -W + 1], [L - 1, Y + 6.1, -W + 1], [L - 1, Y + 6.1, W - 1], [-L + 1, Y + 6.1, W - 1], [0, -1, 0], 0.75, 0.75, 0.75, 0.75);
@@ -64,7 +64,7 @@ function draw(M, fine, zone, lamps) {
   }
 
   /* ---- the upper hall ---- */
-  M.ink(C.stone, SURF.slab, 0.06).box(0, Y + (HH.band + HH.eaves) / 2, 0, L, (HH.eaves - HH.band) / 2, W, 0, 0.92, 3);
+  M.ink(C.stone, SURF.stone, 0.06).box(0, Y + (HH.band + HH.eaves) / 2, 0, L, (HH.eaves - HH.band) / 2, W, 0, 0.92, 3);
   M.ink(C.dress, SURF.plain, 0.03).box(0, Y + HH.band + 0.02, 0, L + 0.16, 0.16, W + 0.16).box(0, E - 0.18, 0, L + 0.26, 0.18, W + 0.26);
   const winY0 = Y + HH.band + 1.25, winY1 = E - 1.05;
   for (const s of [-1, 1]) for (let i = 0; i < BAYS; i++) {
@@ -80,12 +80,12 @@ function draw(M, fine, zone, lamps) {
       if (fine) M.ink(C.dress, SURF.plain, 0.03).box(x, (winY0 + yh) / 2, z + s * 0.14, 0.06, (yh - winY0) / 2, 0.04).box(x, winY0 + (yh - winY0) * 0.55, z + s * 0.14, hw, 0.05, 0.04);
     }
     /* a buttress strip between the bays, weathered back under the cornice */
-    if (fine && i > 0) { const bx = pierX(i); M.ink(C.stone3, SURF.slab, 0.05).box(bx, Y + (HH.band + HH.eaves) / 2 - 0.5, z + s * 0.14, 0.34, (HH.eaves - HH.band) / 2 - 0.5, 0.14); M.ink(C.dress, SURF.plain, 0.03).box(bx, E - 0.92, z + s * 0.1, 0.38, 0.1, 0.12); }
+    if (fine && i > 0) { const bx = pierX(i); M.ink(C.stone3, SURF.stone, 0.05).box(bx, Y + (HH.band + HH.eaves) / 2 - 0.5, z + s * 0.14, 0.34, (HH.eaves - HH.band) / 2 - 0.5, 0.14); M.ink(C.dress, SURF.plain, 0.03).box(bx, E - 0.92, z + s * 0.1, 0.38, 0.1, 0.12); }
   }
   /* the frontispiece over the middle arch: proud of the wall, a crow-stepped gable above the eaves, the clock in it */
   { const z = W + 0.22, hw = BAY / 2 - 0.25, top = E + 0.3;
-    M.ink(C.stone3, SURF.slab, 0.05).box(0, (Y + HH.band + top) / 2, z - 0.4, hw, (top - Y - HH.band) / 2, 0.42);
-    for (let k = 0; k < 4; k++) { const h2 = hw * (1 - (k + 0.5) / 4.6); M.ink(k % 2 ? C.stone : C.stone3, SURF.slab, 0.05).box(0, top + 0.55 + k * 1.1, z - 0.4, h2, 0.55, 0.42); if (fine) M.ink(C.dress, SURF.plain, 0.03).box(0, top + 1.14 + k * 1.1, z - 0.4, h2 + 0.08, 0.05, 0.5); }
+    M.ink(C.stone3, SURF.stone, 0.05).box(0, (Y + HH.band + top) / 2, z - 0.4, hw, (top - Y - HH.band) / 2, 0.42);
+    for (let k = 0; k < 4; k++) { const h2 = hw * (1 - (k + 0.5) / 4.6); M.ink(k % 2 ? C.stone : C.stone3, SURF.stone, 0.05).box(0, top + 0.55 + k * 1.1, z - 0.4, h2, 0.55, 0.42); if (fine) M.ink(C.dress, SURF.plain, 0.03).box(0, top + 1.14 + k * 1.1, z - 0.4, h2 + 0.08, 0.05, 0.5); }
     M.ink(C.dress, SURF.plain, 0.03).box(0, top + 4.95, z - 0.4, 0.22, 0.5, 0.22); M.ink(C.iron, SURF.plain, 0.02).box(0, top + 6.0, z - 0.4, 0.03, 0.6, 0.03);
     /* the market's sign: a pair of gilt scales on a crimson round; a picture, never words */
     const cy = E - 1.3, r = 1.55, zf = z + 0.03, seg = fine ? 16 : 8, p = (a, rr, dz = 0) => [rr * Math.sin(a), cy + rr * Math.cos(a), zf + dz];
@@ -99,7 +99,7 @@ function draw(M, fine, zone, lamps) {
   const STEPS = 7, gh = (R + 1.0) / STEPS;
   for (const e of [-1, 1]) {
     for (let k = 0; k < STEPS; k++) { const hz = (W + 0.3) * (1 - k / STEPS) - (k === 0 ? 0 : 0.05), y = E + gh * (k + 0.5);
-      M.ink(k % 2 ? C.stone : C.stone3, SURF.slab, 0.05).box(e * (L - 0.4), y, 0, 0.42, gh / 2, Math.max(0.5, hz), 0, 1, k ? 2 : 0);
+      M.ink(k % 2 ? C.stone : C.stone3, SURF.stone, 0.05).box(e * (L - 0.4), y, 0, 0.42, gh / 2, Math.max(0.5, hz), 0, 1, k ? 2 : 0);
       if (fine) for (const s of [-1, 1]) M.ink(C.dress, SURF.plain, 0.03).box(e * (L - 0.4), y + gh / 2 + 0.04, s * Math.max(0.3, hz - 0.45), 0.5, 0.05, Math.min(0.5, hz));
       if (solid) { zone.box(X0 + e * (L - 0.4), Z0, 0.42, Math.max(0.5, hz), 0, y - gh / 2 - 0.2, y + gh / 2); zone.floor(X0 + e * (L - 0.4), Z0, 0.5, Math.max(0.5, hz), 0, y + gh / 2 + 0.08, true); } }
     M.ink(C.iron, SURF.plain, 0.02).box(e * (L - 0.4), E + R + 1.9, 0, 0.03, 0.9, 0.03);
@@ -121,14 +121,14 @@ function draw(M, fine, zone, lamps) {
     if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (let x = -L + 1.6; x < L - 1.5; x += 1.15) if (Math.abs(x) > 1.6) M.box(x, ridge + 0.36, 0, 0.03, 0.2, 0.03, 0, 1, 2); M.box(0, ridge + 0.5, 0, L - 1.5, 0.02, 0.02);
       /* dormers: louvred, slate-capped, four to each slope between the windows' bays */
       for (const s of [-1, 1]) for (const i of [1.5, 3.5, 5.5, 7.5]) { const x = pierX(i), t = 0.42, zc = s * we * (1 - t), yb = E + R * t;
-        M.ink(C.stone2, SURF.slab, 0.05).box(x, yb + 0.55, zc + s * 0.5, 0.62, 0.75, 0.6); M.ink(C.dark, SURF.plain, 0.02).box(x, yb + 0.6, zc + s * 1.11, 0.4, 0.5, 0.02);
+        M.ink(C.stone2, SURF.stone, 0.05).box(x, yb + 0.55, zc + s * 0.5, 0.62, 0.75, 0.6); M.ink(C.dark, SURF.plain, 0.02).box(x, yb + 0.6, zc + s * 1.11, 0.4, 0.5, 0.02);
         M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.3, zc + s * 0.35, 0.95, 0.78, 0.7, Math.PI / 2, C.stone2);
         if (solid) { zone.box(X0 + x, Z0 + zc + s * 0.35, 0.66, 0.9, 0, yb - 0.4, yb + 1.3); zone.floor(X0 + x, Z0 + zc + s * 0.35, 0.78, 0.95, 0, (lx) => yb + 1.3 + 0.7 * (1 - Math.abs(lx) / 0.78), true); } } }
   }
   /* ---- the clock tower on the ridge: a square stage with a clock on each face, an open stage of four posts with the bell
      in it, a slate spire, a vane. It stands over every roof of Low Town ---- */
   { const b = ridge - 1.6, s0 = TOWER.half, bh = TOWER.stage, sp = TOWER.spire, st = b + bh + 0.24, cy = b + bh - 2.35, r = 1.6;
-    M.ink(C.stone3, SURF.slab, 0.05).box(0, b + bh / 2, 0, s0, bh / 2, s0); M.ink(C.dress, SURF.plain, 0.03).box(0, b + bh + 0.1, 0, s0 + 0.22, 0.14, s0 + 0.22).box(0, cy - r - 0.62, 0, s0 + 0.1, 0.1, s0 + 0.1);
+    M.ink(C.stone3, SURF.stone, 0.05).box(0, b + bh / 2, 0, s0, bh / 2, s0); M.ink(C.dress, SURF.plain, 0.03).box(0, b + bh + 0.1, 0, s0 + 0.22, 0.14, s0 + 0.22).box(0, cy - r - 0.62, 0, s0 + 0.1, 0.1, s0 + 0.1);
     if (fine) for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.dress2, SURF.plain, 0.03).box(ex * (s0 - 0.2), b + bh / 2, ez * (s0 - 0.2), 0.26, bh / 2 - 0.05, 0.26);
     /* a clock: a pale face, a dark ring, twelve marks, two gilt hands; a picture, never words */
     for (let f = 0; f < 4; f++) { M.at(X0, 0, Z0, f * Math.PI / 2); const zf = s0 + 0.07, seg = fine ? 16 : 8, p = (a, rr, dz = 0) => [rr * Math.sin(a), cy + rr * Math.cos(a), zf + dz];
