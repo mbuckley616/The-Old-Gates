@@ -42,17 +42,17 @@ function shell(K0) {
   K0.shellOf((K) => {
     const lime = () => K.ink(W.lime, SURF.plaster, 0), gable = (up) => { const n = 5; for (let i = 0; i < n; i++) { const y0 = H.eaves + (H.ridge - H.eaves) * i / n, y1 = H.eaves + (H.ridge - H.eaves) * (i + 1) / n, a = H.z * (1 - i / n), b = H.z * (1 - (i + 1) / n), c = Math.max(1, Math.ceil(2 * a / 1.4)); for (let k = 0; k < c; k++) { const L = (h, t) => -h + 2 * h * t / c; K.Q([L(a, k), y0, 0], [L(a, k + 1), y0, 0], [L(b, k + 1), y1, 0], [L(b, k), y1, 0], [0, 0, 1]); } } };
     lime();
-    K.wall(H.x0, H.x1, 0, G, H.z, -1, SOUTH0); K.wall(H.x0, H.x1, G, H.eaves, H.z, -1, [...SOUTH1, ...SOUTH2, BAY2, [8, 14, G, 8.1]]);
+    K.wall(H.x0, H.x1, 0, G, H.z, -1, SOUTH0); K.wall(H.x0, H.x1, G, H.eaves, H.z, -1, [...SOUTH1, ...SOUTH2, BAY2, [8, 14, G, 8.1, true]]);
     K.wall(H.x0, H.x1, 0, H.eaves, -H.z, 1, [...NORTH0, ...NORTH2]);
     /* the bay over the street */
     K.wall(8, 14, G, 8.1, 6.55, -1, [span(11, 2.3, 5.6, 7.75)], 0.35); for (const [x, d] of [[8, 1], [14, -1]]) K.sheet([x, G, 5.5], [0, 0, 1.05], [0, 3.3, 0], [d, 0, 0]); K.ink(W.board2, SURF.wood, 0).sheet([8, 8.1, 5.0], [6, 0, 0], [0, 0, 1.55], [0, -1, 0]);
-    lime(); K.at(H.x1, 0, 0, -Math.PI / 2); K.wall(-H.z, H.z, 0, H.eaves, 0, 1, [...EAST, [-1.6, 1.6, 0, 2.3]]); gable();
-    K.at(H.x0, 0, 0, Math.PI / 2); K.wall(-H.z, H.z, 0, H.eaves, 0, 1, [[-R.door[1], -R.door[0], G, 6.95], [0.75, 2.45, 0, 1.35]], 0.2); gable(); K.at(0, 0, 0);
+    lime(); K.at(H.x1, 0, 0, -Math.PI / 2); K.wall(-H.z, H.z, 0, H.eaves, 0, 1, [...EAST, [-1.6, 1.6, 0, 2.3, true]]); gable();
+    K.at(H.x0, 0, 0, Math.PI / 2); K.wall(-H.z, H.z, 0, H.eaves, 0, 1, [[-R.door[1], -R.door[0], G, 6.95, true], [0.75, 2.45, 0, 1.35, true]], 0.2); gable(); K.at(0, 0, 0);
     /* the roof's boards, seen from under */
     K.ink(W.board2, SURF.wood, 0); for (const e of [-1, 1]) K.sheet([H.x0, H.eaves, e * H.z], [H.x1 - H.x0, 0, 0], [0, H.ridge - H.eaves, -e * H.z], [0, -1, -e], 1.4);
     /* the chamber over the arch: its three walls, its own bay, its ceiling */
-    lime(); K.wall(R.x0, R.x1, G, R.ceil, R.z1, -1, [[-10, R.x1, G, 8.1]]); K.wall(-10, R.x1, G, 8.1, 6.55, -1, [[-9.3, -4.75, 5.6, 7.75]], 0.35); for (const [x, d] of [[-10, 1], [R.x1, -1]]) K.sheet([x, G, 5.5], [0, 0, 1.05], [0, 3.3, 0], [d, 0, 0]);
-    K.wall(R.x0, R.x1, G, R.ceil, R.z0, 1); K.at(R.x0, 0, 0, Math.PI / 2); K.wall(-R.z1, -R.z0, G, R.ceil, 0, 1); K.at(R.x1, 0, 0, -Math.PI / 2); K.wall(R.z0, R.z1, G, R.ceil, 0, 1, [[R.door[0], R.door[1], G, 6.95], [-2.22, -0.98, G, G + 1.05]], 0.02); K.at(0, 0, 0);
+    lime(); K.wall(R.x0, R.x1, G, R.ceil, R.z1, -1, [[-10, R.x1, G, 8.1, true]]); K.wall(-10, R.x1, G, 8.1, 6.55, -1, [[-9.3, -4.75, 5.6, 7.75]], 0.35); for (const [x, d] of [[-10, 1], [R.x1, -1]]) K.sheet([x, G, 5.5], [0, 0, 1.05], [0, 3.3, 0], [d, 0, 0]);
+    K.wall(R.x0, R.x1, G, R.ceil, R.z0, 1); K.at(R.x0, 0, 0, Math.PI / 2); K.wall(-R.z1, -R.z0, G, R.ceil, 0, 1); K.at(R.x1, 0, 0, -Math.PI / 2); K.wall(R.z0, R.z1, G, R.ceil, 0, 1, [[R.door[0], R.door[1], G, 6.95, true], [-2.22, -0.98, G, G + 1.05, true]], 0.02); K.at(0, 0, 0);
     K.sheet([R.x0, R.ceil, R.z0], [R.x1 - R.x0, 0, 0], [0, 0, R.z1 - R.z0], [0, -1, 0]); K.sheet([-10, 8.1, 5.5], [5.4, 0, 0], [0, 0, 1.05], [0, -1, 0]);
   });
   /* the glass in them */
