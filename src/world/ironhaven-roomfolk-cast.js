@@ -18,11 +18,11 @@ const INN = {
     keeper: [10.6, -4.12, S, 'wipe', { T: 1.13 }], keeper2: [8.2, -4.12, S, 'wipe', { T: 1.13 }], casks: [12.9, -4.15, S, 'stand'],
     ...rows('a', [[7.6, -1.19, S, 'talk'], [8.5, -1.19, S, 'drink'], [12.2, -1.19, S, 'eat'], [7.9, 0.29, N, 'talk'], [11.6, 0.29, N, 'eat']], { h: 0.46 }),
     ...rows('b', [[8.3, 1.41, S, 'talk'], [9.3, 1.41, S, 'eat'], [12.6, 1.41, S, 'drink'], [8.7, 2.89, N, 'talk'], [12.9, 2.89, N, 'eat']], { h: 0.46 }),
-    booth0: [9.86, 4.6, E, 'talk', { h: 0.48 }], booth1: [12.14, 4.6, W, 'talk', { h: 0.48 }],
+    booth0: [6.45, 4.6, E, 'talk', { h: 0.48 }], booth1: [8.45, 4.6, W, 'talk', { h: 0.48, by: [7.45, 3.9] }],
     chess0: [-3.4, 4.05, N, 'game', { h: 0.46 }], chess1: [-3.4, 2.35, S, 'game', { h: 0.46 }],
     fire: [14, 0, E, 'doze', { h: 0.44, on: 'deep' }], settle: [15.95, -2.75, S, 'lap', { h: 0.46 }],
     stool: [11, -2.43, N, 'drink', { h: 0.72, on: 'stool', T: 1.13 }], rail: [4, 4.1, N, 'rail', { y: 4.8, T: 1.0 }],
-    serveA: [10.3, -1.75, S, 'serve'], serveB: [10.8, 3.45, N, 'serve'], hatch: [6.6, -2.3, E, 'tray'],
+    serveA: [10.3, -1.75, S, 'serve'], serveB: [6.72, 2.15, E, 'serve'], hatch: [6.6, -2.3, E, 'tray'],
     sweep0: [3.4, 1.2, E, 'sweep'], sweep1: [10.2, 0.85, E, 'sweep'], sweep2: [2.4, -0.6, S, 'sweep'],
   },
   people: [
@@ -42,7 +42,7 @@ const SMITHY = {
   door: { x: 12.6, z: -6.95, yaw: N, w: 1.6, h: 2.5 },
   places: {
     great: [-0.2, -15.32, N, 'hammer', { T: 1.02 }], small: [2.72, -11.45, 0.12, 'hammer', { T: 0.9 }], forge: [-0.9, -17.75, N, 'tongs'], forge2: [1.7, -17.75, N, 'tongs'],
-    stone: [7.8, -11.55, N, 'grind'], quench: [4.3, -15.55, N, 'tongs'], coal: [8.4, -17.6, N, 'heave', { gives: 1 }], heap: [3.4, -17.6, N, 'heave', { takes: 1 }], floor: [5.4, -14.2, E, 'sweep'],
+    stone: [8.8, -12.3, W, 'grind'], quench: [4.1, -14.82, N, 'tongs'], coal: [8.4, -17.6, N, 'heave', { gives: 1 }], heap: [3.4, -17.6, N, 'heave', { takes: 1 }], floor: [5.4, -14.2, E, 'sweep'],
   },
   people: [
     ['smith', [[6.8, 12, ['great', 46, 'forge', 12]], [13, 19, ['great', 46, 'forge', 12]]], { tool: 'hammer' }],
@@ -58,8 +58,8 @@ const HALL = {
     post0: [-2.6, 15.0, N, 'post'], post1: [2.6, 15.0, N, 'post'], post2: [-3.4, -4.1, S, 'post'], post3: [3.4, -4.1, S, 'post'],
     ...rows('d', [[-5.2, 6.4, E, 'eat'], [-3.45, 7.1, W, 'talk'], [3.4, 6.7, E, 'talk'], [5.05, 6.2, W, 'eat'], [5.05, 8.1, W, 'drink']], { h: 0.455 }),
     lay0: [-2.85, 1.4, W, 'serve'], lay1: [2.85, 1.0, E, 'serve'], lay2: [2.85, 7.6, E, 'serve'], lay3: [-2.85, 8.3, W, 'serve'], wait: [-9.4, 4.6, E, 'tray'],
-    wipe0: [-2.95, 5.6, W, 'wipe', { by: [-2.6, 4.0] }], sweep0: [0.4, 6, N, 'sweep'], sweep1: [-0.5, 0.5, N, 'sweep'], sweep2: [9.6, 3, W, 'sweep'],
-    hearth: [-12.6, 0.2, W, 'warm'], guardroom: [-18.5, 7.3, S, 'dice', { h: 0.45 }], guardroom2: [-19, 9.45, N, 'dice', { h: 0.45 }],
+    sweep0: [0.4, 6, N, 'sweep'], sweep1: [-0.5, 0.5, N, 'sweep'], sweep2: [9.6, 3, W, 'sweep'],
+    hearth: [-12.6, 0.2, W, 'warm'], guardroom: [-18.5, 7.3, 2.68, 'dice', { h: 0.45 }], guardroom2: [-19, 9.45, N, 'dice', { h: 0.45 }],
   },
   people: [
     ['guard', [[0, 24, 'post0']], { guard: 1 }], ['guard', [[0, 24, 'post1']], { guard: 1 }],
@@ -76,7 +76,7 @@ const HALL = {
 const LIBRARY = {
   door: { x: 0, z: -0.82, yaw: N, w: 1.8, h: 2.8 },
   places: {
-    ...rows('r', [[1.8, -14.0, E, 'read'], [3.82, -12.63, W, 'write'], [-1.6, -12.57, W, 'read'], [-3.77, -11.07, E, 'read'], [3.72, -5.68, W, 'write'], [1.8, -7.1, E, 'read']], { h: 0.45 }),
+    ...rows('r', [[1.8, -14.0, E, 'read'], [3.82, -12.63, W, 'copy'], [-1.6, -12.57, W, 'read'], [-3.77, -11.07, E, 'read'], [3.72, -5.68, W, 'copy'], [1.8, -7.1, E, 'read']], { h: 0.45 }),
     ladder: [7.25, -10.6, E, 'rung', { y: 1.2, on: 'ladder', h: 0, by: [6.5, -10.6] }], ladder2: [7.25, -18.6, E, 'rung', { y: 0.9, on: 'ladder', h: 0, by: [6.5, -18.6] }],
     shelf0: [7.15, -13.6, E, 'shelve', { reach: 1.6 }], shelf1: [-7.15, -9.2, W, 'shelve', { reach: 1.35 }], shelf2: [-7.15, -16.6, W, 'shelve', { reach: 1.7 }], shelf3: [7.0, -6.4, E, 'shelve', { reach: 1.5 }],
     aloft: [7.1, -9, E, 'shelve', { y: 4.2, reach: 1.5 }], aloft2: [7.1, -14.4, E, 'shelve', { y: 4.2, reach: 1.4 }],
@@ -136,8 +136,8 @@ const SUPPLIES = {
 };
 
 /* the barracks: twelve of the garrison off their posts, and the cook. Bunks 0 to 9 are lower ones, each a man's own */
-const bunk = (x, row) => [x, row ? -5.28 : -12.1, row ? N : S, 'sleep', { h: 0.5, on: 'lie', by: [x, row ? -7.2 : -10.2] }];
-const BUNKS = [[-10.3, 0], [-13.2, 1], [-14.7, 0], [-17.6, 1], [-22, 0], [-23.6, 1], [-26.5, 0], [-28.1, 1], [-31, 0], [-35.3, 1]];
+const bunk = (x, row, side) => [x, row ? -5.23 : -12.15, row ? N : S, 'sleep', { h: 0.5, on: 'lie', by: [x + side * 0.95, row ? -5.4 : -12] }];   /* got into from the side its gap is on */
+const BUNKS = [[-10.3, 0, -1], [-13.2, 1, 1], [-14.7, 0, -1], [-17.6, 1, 1], [-22, 0, 1], [-23.6, 1, -1], [-26.5, 0, 1], [-28.1, 1, -1], [-31, 0, 1], [-35.3, 1, 1]];
 const MESS = [[-7.1, -4.2, E, 'eat'], [-5.6, -4.8, W, 'talk'], [-3.9, -1.3, E, 'eat'], [-2.4, -1.9, W, 'talk'], [2.38, -4.4, E, 'talk'], [3.92, -5.0, W, 'eat'], [2.38, -1.2, E, 'eat'], [3.92, -1.8, W, 'talk'], [5.58, -4.6, E, 'eat'], [7.12, -4.0, W, 'drink'], [5.58, -1.5, E, 'drink'], [7.12, -2.0, W, 'eat']];
 const DRILL = [17, 18.9, 20.8, 22.7, 24.7];
 const meal = (i, late) => [[7 + late, 8.1 + late, 'm' + i], [12 + late, 13.3 + late, 'm' + i], [18 + late, 19.9 + late, 'm' + i]];
@@ -146,7 +146,7 @@ const BARRACKS = {
   door: { x: 0, z: 1.75, yaw: N, w: 1.8, h: 2.7 },
   places: {
     ...rows('m', MESS, { h: 0.46 }), ...Object.fromEntries(BUNKS.map((b, i) => ['bunk' + i, bunk(...b)])), ...rows('s', DRILL.map((x) => [x, -5.95, N, 'drill'])),
-    pot: [0, -11.05, N, 'stir'], serve: [-0.2, -7.6, S, 'stand'], dice0: [-3.9, -5.4, E, 'dice', { h: 0.46 }], fire0: [-42.4, -7, W, 'warm', { h: 0.46 }], fire1: [-42.3, -10.4, W, 'mend', { h: 0.46 }], aisle: [-20.5, -8.7, W, 'stand'], aisle2: [-9, -8.7, E, 'stand'], judge: [21.8, -3.6, N, 'back'],
+    pot: [0, -11.05, N, 'stir', { y: 0.07 }], serve: [-0.2, -7.6, S, 'stand'], dice0: [-3.9, -5.4, E, 'dice', { h: 0.46 }], fire0: [-42.4, -7, W, 'warm', { h: 0.46 }], fire1: [-42.3, -10.4, W, 'mend', { h: 0.46 }], aisle: [-20.5, -8.7, W, 'stand'], aisle2: [-9, -8.7, E, 'stand'], judge: [21.8, -4.95, N, 'back'],
   },
   people: [
     man(0, [[8.3, 11.6, 's0'], [14, 17, 's0'], [21.4, 5.6, 'bunk0']]), man(1, [[8.5, 11.7, 's1'], [21.6, 5.8, 'bunk1']]), man(2, [[8.4, 11.5, 's2'], [14, 17.2, 's2'], [21.3, 5.5, 'bunk2']]), man(3, [[8.6, 11.8, 's3'], [21.7, 5.7, 'bunk3']]),
@@ -160,7 +160,7 @@ const BARRACKS = {
 const OLDHOUSE = {
   door: { x: 4.42, z: 1.9, yaw: W, w: 1.0, h: 2.1 },
   places: {
-    frame: [-0.75, 0.32, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-3.4, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
+    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-3.4, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
     wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.159 }], table0: [2.6, -0.1, E, 'eat', { h: 0.45, y: 3.159 }], table1: [3.3, 0.95, N, 'eat', { h: 0.45, y: 3.159 }], box: [1.62, 2.4, E, 'sleep', { h: 0.55, on: 'lie', y: 3.159, by: [1.6, 1.4] }], bed: [-2.6, 2.45, E, 'sleep', { h: 0.5, on: 'lie', y: 6.029, by: [-2.4, 0.7] }],
   },
   people: [
@@ -173,9 +173,9 @@ const OLDHOUSE = {
 const FINEHOUSE = {
   door: { x: -4.85, z: 3.3, yaw: N, w: 1.1, h: 2.3 },
   places: {
-    dine0: [-3.55, -1.85, E, 'eat', { h: 0.46 }], dine1: [0.55, -1.85, W, 'eat', { h: 0.46 }], dine2: [-1.5, -0.55, N, 'serve'],
-    sofa0: [-1, -1.6, E, 'mend', { h: 0.44, y: 3.741 }], sofa1: [2.35, -2.1, W, 'lap', { h: 0.44, y: 3.741 }], harp: [-2.75, -3.45, W, 'harp', { h: 0.46, y: 3.741 }], chess: [-4.2, -0.7, E, 'game', { h: 0.45, y: 3.741 }],
-    bed0: [2.3, -0.75, N, 'sleep', { h: 0.62, on: 'lie', y: 7.367, by: [1.3, -0.9] }], bed1: [3.2, -0.75, N, 'sleep', { h: 0.62, on: 'lie', y: 7.367, by: [2.7, -2.2] }], sweep: [-1.6, 0.6, W, 'sweep'],
+    dine0: [-3.55, -1.85, E, 'eat', { h: 0.46 }], dine1: [0.55, -1.85, W, 'eat', { h: 0.46 }], dine2: [-1.5, -0.43, N, 'serve'],
+    sofa0: [-1, -1.6, E, 'mend', { h: 0.44, y: 3.741 }], sofa1: [2.35, -2.1, W, 'lap', { h: 0.44, y: 3.741 }], harp: [-2.75, -3.45, 2.13, 'harp', { h: 0.46, y: 3.741 }], chess: [-4.2, -0.7, E, 'game', { h: 0.45, y: 3.741 }],
+    bed0: [2.3, -0.75, N, 'sleep', { h: 0.62, on: 'lie', y: 7.367, by: [1.3, -0.9] }], bed1: [3.2, -0.75, N, 'sleep', { h: 0.62, on: 'lie', y: 7.367, by: [2.7, -2.2] }], sweep: [-1.8, 0.6, W, 'sweep'],
   },
   people: [
     ['gentleman', [[7.4, 8.6, 'dine0'], [12, 13, 'dine0'], [18.4, 19.8, 'dine0'], [13.2, 14.4, 'chess'], [19.9, 22, 'sofa1'], [22.4, 7, 'bed0']]],

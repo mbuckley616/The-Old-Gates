@@ -21,7 +21,7 @@ import { DAY } from './ironhaven-rooms.js';
 import { CAST } from './ironhaven-roomfolk-cast.js';
 import { hold, NEEDS, POSES, prop, REST } from './ironhaven-roomfolk-poses.js';
 
-const HOUR = 100, R = 0.25, STEP = 0.25, WALK = 1.15, NEAR = 0.62;
+const HOUR = 100, R = 0.22, STEP = 0.25, WALK = 1.15, NEAR = 0.62;
 const _v = new THREE.Vector3(), _q = { x: 0, z: 0 };
 const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 const within = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b);
@@ -37,13 +37,13 @@ class Way {
   }
   node(ix, iz, y) {
     const k = ix + ',' + iz + ',' + Math.round(y * 2.5); let n = this.known.get(k); if (n !== undefined) return n;
-    const x = ix * STEP, z = iz * STEP, g = this.z.groundAt(x, z, y - 0.2); _q.x = x; _q.z = z; n = Math.abs(g - y) > 0.45 || this.z.resolve(_q, R - 0.02, g, 1.7) ? null : { ix, iz, x, z, y: g, k: ix + ',' + iz + ',' + Math.round(g * 2.5) };
+    const x = ix * STEP, z = iz * STEP, g = this.z.groundAt(x, z, y + 0.22); _q.x = x; _q.z = z; n = Math.abs(g - y) > 0.36 || this.z.resolve(_q, R - 0.02, g, 1.7) ? null : { ix, iz, x, z, y: g, k: ix + ',' + iz + ',' + Math.round(g * 2.5) };
     if (n) { const o = this.known.get(n.k); if (o) n = o; else this.known.set(n.k, n); } this.known.set(k, n); return n;
   }
   /* the nearest point one can stand on to a place, on the side asked for if one is */
   free(x, y, z, by) {
-    if (by) { x = by[0]; z = by[1]; } const g = this.z.groundAt(x, z, y - 0.2), y0 = Math.abs(g - y) < 1.3 ? g : y; let best = null, bd = 9; const cx = Math.round(x / STEP), cz = Math.round(z / STEP);
-    for (let r = 0; r <= 6 && !best; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const n = this.node(cx + i, cz + j, y0); if (n && this.near(n)) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } } } return best;
+    if (by) { x = by[0]; z = by[1]; } const g = this.z.groundAt(x, z, y + 0.22), y0 = g < y && g > y - 1.3 ? g : y; let best = null, bd = 9; const cx = Math.round(x / STEP), cz = Math.round(z / STEP);
+    for (let r = 0; r <= 6 && !best; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const n = this.node(cx + i, cz + j, y0); if (n && Math.abs(n.y - y0) < 0.25 && this.near(n)) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } } } return best;
   }
   near(n) { let c = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.node(n.ix + i, n.iz + j, n.y)) c++; return c > 0; }
   go(ms) {
@@ -63,12 +63,12 @@ class Way {
     }
     return true;
   }
-  sees(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.12); let y = a.y; for (let i = 1; i <= n; i++) { _q.x = a.x + (b.x - a.x) * i / n; _q.z = a.z + (b.z - a.z) * i / n; const g = this.z.groundAt(_q.x, _q.z, y - 0.2); if (Math.abs(g - y) > 0.3 || this.z.resolve(_q, R - 0.02, g, 1.7)) return false; y = g; } return Math.abs(y - b.y) < 0.3; }
+  sees(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.12); let y = a.y; for (let i = 1; i <= n; i++) { _q.x = a.x + (b.x - a.x) * i / n; _q.z = a.z + (b.z - a.z) * i / n; const g = this.z.groundAt(_q.x, _q.z, y + 0.22); if (Math.abs(g - y) > 0.3 || this.z.resolve(_q, R - 0.02, g, 1.7)) return false; y = g; } return Math.abs(y - b.y) < 0.3; }
   tight(P) { const out = [P[0]]; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 40); while (j > i + 1 && !this.sees(P[i], P[j])) j--; out.push(P[j]); i = j; } return out; }
 }
 
 /* one of the garrison with his coat off its hooks: the guards' own faces and crimson, without helm, plate or cape */
-function soldier(id) { const { look, scale } = guardLook(id), L = { ...look, hairStyle: 'short' }; for (const k of ['helm', 'helmC', 'helmTrim', 'hood', 'mantle', 'surcoat', 'pauldron', 'gauntlet', 'greaves', 'greavesTrim', 'glove']) delete L[k]; return { rig: buildHuman(L), h: scale }; }
+function soldier(id) { const { look, scale } = guardLook(id), L = { ...look, hairStyle: 'short', sleeve: 0x9a8f7a }; for (const k of ['helm', 'helmC', 'helmTrim', 'hood', 'mantle', 'surcoat', 'armour', 'pauldron', 'gauntlet', 'greaves', 'greavesTrim', 'glove']) delete L[k]; return { rig: buildHuman(L), h: scale }; }
 
 class Person {
   constructor(room, i, [look, day, o = {}]) {
@@ -95,6 +95,8 @@ export class RoomFolk {
     this.in = null; this.people = []; this.hour = -1; this.lost = 0; this.ms = 0; this.armed = false; this.leapt = false; this.busy = null; this.known = {};
   }
   hitting() { return false; }
+  /* a way found all at once, for a check */
+  path(a, b) { const w = new Way(this.floor, this.net, a, b); w.go(1e9); return w; }
 
   enter(id) {
     const t0 = performance.now(), row = CAST[id]; this.in = id; this.row = row; this.floor = Zones[id]; this.net = this.known[id] || (this.known[id] = new Map()); this.root = new THREE.Group(); this.root.name = 'ironhaven:roomfolk'; G.scene.add(this.root);
@@ -120,7 +122,7 @@ export class RoomFolk {
   }
   /* set down at a place at once: as you come in, or when the clock is moved */
   put(c, id) {
-    c.way = c.path = null; c.to = null; c.ox = c.oz = 0; c.vx = c.vz = 0; c.thin = c.press = 0; c.load = 0; c.bend = 0;
+    c.way = c.path = null; c.to = null; c.gx = c.gz = undefined; c.fy = undefined; c.ox = c.oz = 0; c.vx = c.vz = 0; c.thin = c.press = 0; c.load = 0; c.bend = 0;
     if (!id) { c.at = null; c.gone = true; this.drop(c); return; }
     const s = this.spots[id]; this.make(c); c.at = s; c.gone = false; c.pos.set(s.x, s.y, s.z); c.yaw = s.yaw; c.k = s.on ? 1 : 0; c.settled = 1; c.here = 3 + c.R() * 3; c.fresh = true;
   }
@@ -150,8 +152,8 @@ export class RoomFolk {
     if (c.way) {
       if (!c.way.done) { if (!c.gone) c.here += dt; return; }
       const w = c.way; c.way = null; if (!w.path) { this.lost++; this.lostAt = c.id + '>' + c.to.id; this.put(c, c.to === this.way ? null : c.to.id); return; }
-      const A = c.gone ? this.way : c.at, P = w.path.map((n) => [n.x, n.y, n.z]); P.unshift([A.x, A.y, A.z]); P.push([c.to.x, c.to.y, c.to.z]); c.path = P; c.seg = 0; c.u = 0; c.up = c.k > 0.01; c.settled = 0;
-      if (c.gone) { this.make(c); c.gone = false; c.fresh = true; c.pos.set(A.x, 0, A.z); c.yaw = A.yaw; c.k = 0; c.at = this.way; }
+      const A = c.gone ? this.way : c.at, P = w.path.map((n) => [n.x, n.y, n.z]); P.unshift([A.x, A.y, A.z]); P.push([c.to.x, c.to.y, c.to.z]); c.path = P; c.seg = 0; c.u = 0; c.fy = A.y; c.settled = 0;
+      if (c.gone) { this.make(c); c.gone = false; c.fresh = true; c.pos.set(A.x, 0, A.z); c.fy = 0; c.yaw = A.yaw; c.k = 0; c.at = this.way; }
     }
     /* up off the seat first, and then the way */
     const P = c.path, last = P.length - 2, bx = c.gx ?? c.pos.x, bz = c.gz ?? c.pos.z; c.doing = null;
@@ -162,13 +164,15 @@ export class RoomFolk {
       c.u += dt / slow; if (c.u >= 1) { c.seg++; c.u = 0; if (c.seg > last) { this.arrive(c); return; } }
     }
     const a = P[c.seg], b = P[c.seg + 1], u = c.u; c.gx = a[0] + (b[0] - a[0]) * u; c.gz = a[2] + (b[2] - a[2]) * u; on = c.at && c.at.on && c.seg === 0; off = c.to.on && c.seg === last;
-    const rise = (c.seg === 0 && Math.abs(P[0][1] - P[1][1]) > 0.3) || (c.seg === last && Math.abs(P[last][1] - P[last + 1][1]) > 0.3), y = rise ? a[1] + (b[1] - a[1]) * smooth(0.2, 1, u) : this.floor.groundAt(c.gx + c.ox, c.gz + c.oz, c.pos.y);
-    c.pos.x = c.gx + c.ox; c.pos.z = c.gz + c.oz; c.pos.y = rise ? y : damp(c.pos.y, y, 14, dt); c.vx = dt > 0 ? (c.gx - bx) / dt : 0; c.vz = dt > 0 ? (c.gz - bz) / dt : 0; if (c.fresh) c.vx = c.vz = 0;
+    const rise = (c.seg === 0 && Math.abs(P[0][1] - P[1][1]) > 0.3) || (c.seg === last && Math.abs(P[last][1] - P[last + 1][1]) > 0.3), y = rise ? a[1] + (b[1] - a[1]) * smooth(0.2, 1, u) : this.under(c, c.gx + c.ox, c.gz + c.oz);
+    c.pos.x = c.gx + c.ox; c.pos.z = c.gz + c.oz; c.fy = y; c.pos.y = rise ? y : damp(c.pos.y, y, 16, dt); c.vx = dt > 0 ? (c.gx - bx) / dt : 0; c.vz = dt > 0 ? (c.gz - bz) / dt : 0; if (c.fresh) c.vx = c.vz = 0;
     const want = off ? c.to.yaw : on ? c.at.yaw : c.seg === last && u > 0.4 ? c.to.yaw : Math.atan2(-(b[0] - a[0]), -(b[2] - a[2])); if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.05 || off) c.yaw = dampAngle(c.yaw, want, off ? 9 : 7, dt);
   }
+  /* the floor one walks on: what is within a step of where they last stood, and never the seat of a chair they brush past */
+  under(c, x, z) { const y = c.fy ?? c.pos.y, g = this.floor.groundAt(x, z, y + 0.22); return g > y + 0.36 ? Math.max(y - 0.36, this.floor.groundAt(x, z, y - 0.3)) : Math.max(y - 0.36, g); }
   arrive(c) {
     const s = c.to; c.path = null; c.to = null; c.gx = c.gz = undefined; c.vx = c.vz = 0; if (s === this.way) { c.gone = true; c.at = null; this.drop(c); return; }
-    c.at = s; c.here = 0; c.pos.set(s.x + c.ox, s.y, s.z + c.oz); c.k = s.on ? 1 : 0; this.lift(c);
+    c.at = s; c.here = 0; c.fy = undefined; c.pos.set(s.x + c.ox, s.y, s.z + c.oz); c.k = s.on ? 1 : 0; this.lift(c);
   }
   /* a box taken up at one end of a round and set down at the other */
   lift(c) {
@@ -186,6 +190,11 @@ export class RoomFolk {
     const drawn = p.armed && !this.armed, landed = this.leapt && !p.leaping && p.grounded; this.armed = p.armed; if (p.leaping) this.leapt = true; else if (p.grounded) this.leapt = false;
     for (const c of this.people) { if (c.scared > 0) c.scared -= dt; if (c.calm > 0 && !p.armed) c.calm -= dt; if (c.gone || !(drawn || landed) || this.asleep(c) || c.o.guard || (c.at && c.at.does === 'drill')) continue; const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > (landed ? 6 : 7) || Math.abs(c.pos.y - p.pos.y) > 2.5 || (drawn && !landed && c.calm > 0)) continue; c.scared = 1.5 + c.R() * 0.5; c.calm = 8; }
   }
+  /* how far to one side of the way there is floor, here and over the next step or two */
+  width(c, x, z, ux, uz, sx, sz, most) {
+    const y = c.fy ?? c.pos.y; for (const f of [1, 0.66, 0.33]) { const e = most * f; let ok = true; for (const a of [0, 0.35, 0.7]) { _q.x = x + ux * a + sx * e; _q.z = z + uz * a + sz * e; const g = this.floor.groundAt(_q.x, _q.z, y + 0.22); if (Math.abs(g - y) > 0.3 || this.floor.resolve(_q, 0.2, g, 1.6)) { ok = false; break; } } if (ok) return e; }
+    return 0;
+  }
   asleep(c) { return !!c.at && !c.path && (c.at.does === 'sleep' || c.at.does === 'doze'); }
 
   /* giving way. One on their feet moves off from you as far as there is floor for it, and comes back when you have gone; one who
@@ -199,12 +208,12 @@ export class RoomFolk {
         const meet = (x, z, y) => { if (Math.abs(y - c.pos.y) > 1.5) return; const ex = x - gx, ez = z - gz, a = ex * ux + ez * uz, r = -ex * uz + ez * ux; if (a < -0.4 || a > 1.9 || Math.abs(r) > 0.75) return; side = (r > 0 ? r - 0.75 : r + 0.75) * smooth(1.9, 1.0, a); };
         if (!ends) for (const o of P) if (o !== c && !o.gone && (o.path || !(o.at && o.at.on)) && Math.abs(o.pos.x - gx) < 2 && Math.abs(o.pos.z - gz) < 2) meet(o.pos.x, o.pos.z, o.pos.y);
         if (solid) { meet(p.pos.x, p.pos.z, p.pos.y); const ex = p.pos.x - c.pos.x, ez = p.pos.z - c.pos.z, a = ex * ux + ez * uz; if (Math.abs(p.pos.y - c.pos.y) < 1.5 && a > 0.1 && a < 1.15 && Math.abs(-ex * uz + ez * ux) < 0.5) { c.held = (c.held || 0) + dt; if (c.held < 2.5) c.wait = true; } else c.held = Math.max(0, (c.held || 0) - dt); }
-        tx = -uz * side; tz = ux * side; if (ends) tx = tz = 0;
+        tx = -uz * side; tz = ux * side; if (ends) tx = tz = 0; c.dx = ends ? 0 : ux; c.dz = ends ? 0 : uz;
       }
       if (solid && !down) { const gx = c.pos.x - c.ox, gz = c.pos.z - c.oz, ex = gx - p.pos.x, ez = gz - p.pos.z, d = Math.hypot(ex, ez), want = 0.78; if (d < want && Math.abs(p.pos.y - c.pos.y) < 1.5 && !(c.path && c.k > 0)) { const e = d > 0.05 ? d : 1, k = want - d; tx += (d > 0.05 ? ex / e : Math.cos(c.yaw)) * k; tz += (d > 0.05 ? ez / e : -Math.sin(c.yaw)) * k; } }
       if (c.scared > 0.2 && !down) { const ex = c.pos.x - p.pos.x, ez = c.pos.z - p.pos.z, e = Math.hypot(ex, ez) || 1; tx += ex / e * 0.35; tz += ez / e * 0.35; }
-      if (down) tx = tz = 0; const ox = c.ox, oz = c.oz; c.ox = damp(ox, tx, 6, dt); c.oz = damp(oz, tz, 6, dt); if (Math.abs(c.ox) + Math.abs(c.oz) < 0.002) c.ox = c.oz = 0;
-      if (c.ox || c.oz) { const gx = c.pos.x - ox, gz = c.pos.z - oz; _q.x = gx + c.ox; _q.z = gz + c.oz; this.floor.resolve(_q, 0.24, c.pos.y, 1.6); const g = this.floor.groundAt(_q.x, _q.z, c.pos.y); if (Math.abs(g - c.pos.y) < 0.4 && Math.hypot(_q.x - gx, _q.z - gz) < 0.95) { c.ox = _q.x - gx; c.oz = _q.z - gz; } else { c.ox = ox * 0.9; c.oz = oz * 0.9; } }
+      if (down) tx = tz = 0; const ox = c.ox, oz = c.oz; if (c.path) { const e = Math.hypot(tx, tz), w = e > 0.01 ? this.width(c, c.pos.x - ox, c.pos.z - oz, c.dx || 0, c.dz || 0, tx / e, tz / e, e) : 0; if (e > w) { tx *= w / (e || 1); tz *= w / (e || 1); } } c.ox = damp(ox, tx, 6, dt); c.oz = damp(oz, tz, 6, dt); { const e = Math.hypot(c.ox - ox, c.oz - oz), m = (c.press > 0 ? 1.9 : 1.4) * dt; if (e > m) { c.ox = ox + (c.ox - ox) * m / e; c.oz = oz + (c.oz - oz) * m / e; } } if (Math.abs(c.ox) + Math.abs(c.oz) < 0.002) c.ox = c.oz = 0;
+      if (c.ox || c.oz) { const gx = c.pos.x - ox, gz = c.pos.z - oz; _q.x = gx + c.ox; _q.z = gz + c.oz; this.floor.resolve(_q, 0.24, c.pos.y, 1.6); const y = c.fy ?? c.pos.y, g = this.floor.groundAt(_q.x, _q.z, y + 0.22); if (Math.abs(g - y) < 0.36 && Math.hypot(_q.x - gx, _q.z - gz) < 0.95) { c.ox = _q.x - gx; c.oz = _q.z - gz; } else { c.ox = ox * 0.9; c.oz = oz * 0.9; } }
       c.pos.x += c.ox - ox; c.pos.z += c.oz - oz; c.sx = dt > 0 ? clamp((c.ox - ox) / dt, -1.5, 1.5) : 0; c.sz = dt > 0 ? clamp((c.oz - oz) / dt, -1.5, 1.5) : 0;
       /* you, up against them: held off, softly, for three quarters of a second and then not for two */
       if (c.thin > 0) c.thin -= dt; if (!solid || this.asleep(c) || Math.abs(p.pos.y - c.pos.y) > 1.5) continue;
