@@ -257,7 +257,7 @@ export function buildLookout(g, zone) {
   bridge([5.2, -16], [-2.8, -13.6], 14.7, 16.65, 0.4);
   // ---- tree D: the porch, and the hide: an open stage east of the trunk, and west of it a roof on four posts over
   // breast-high screens, the wood watched through the gap between
-  const top = O.top, chest = [-10.45, -14.75];   /* in the hide’s north half with its back to the west screen, clear of the trunk (Session 3583; it stood behind the trunk, facing the screen) */
+  const top = O.top, chest = [-10.3, -14.75];   /* in the hide’s north half with its back to the west screen, clear of the trunk (Session 3583; it stood behind the trunk, facing the screen) */
   {
     const hp = 16.65;
     deck(-5, -2.8, -14.6, -11.8, hp); brace(D, [-3.2, -14.2], hp, 3.4); brace(D, [-3.2, -12.2], hp, 3.4);
