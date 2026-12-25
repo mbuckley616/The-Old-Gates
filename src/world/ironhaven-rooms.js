@@ -141,7 +141,12 @@ export const ROOMS = {
   build(g, zone) {
     for (const r of ROWS) if (r.outside) r.outside(g, zone);   /* a door the street does not have yet, drawn by its room (the Armory’s) */
     G.emit('built', 'ironhaven', { spots: ROWS.flatMap(doors) });
+    G.roomfolkReady = G.roomfolkReady || import('./ironhaven-roomfolk.js').catch((e) => { console.error('ironhaven room folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });   /* the people in them, made as each is entered (Session 3579) */
     return null;
   },
-  jumps: (kit) => Object.assign({}, ...ROWS.map((r) => (r.jumps ? r.jumps(kit) : {}))),
+  jumps: (kit) => Object.assign({}, ...ROWS.map((r) => (r.jumps ? r.jumps(kit) : {})), {
+    /* two rooms at the hour their people make them (`ironhaven-roomfolk.js`; Session 3579) */
+    'ironhaven-inn-evening': { name: 'Ironhaven: the inn, full', what: 'inside the inn in Low Town in the evening, with the day’s work over: fourteen people at the tables, in the booths, behind the bar, by the fire and up on the gallery. Every room in the city now has people in it at the hours it is used. They nod, let you by, and start if you draw a sword', hour: 19.4, zone: 'iron-inn', say: 'Walk among the tables.', at: [3.4, 0.95, -Math.PI / 2], y: 0, setup() {} },
+    'ironhaven-barracks-mess': { name: 'Ironhaven: the barracks at dinner', what: 'inside the barracks at midday, with twelve soldiers off duty at the long tables and a cook at the pot. Later they train at the straw men, play dice and sleep in the bunks', hour: 12.55, zone: 'iron-barracks', say: 'Dinner in the barracks.', at: [0, -2, 0], y: 0, setup() {} },
+  }),
 };

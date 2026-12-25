@@ -541,11 +541,15 @@ export class HumanAnim {
     if (rs && rs.k > 0.001 && mode !== 'dead') {
       const k = rs.k, h = (rs.h || 0) / sc, e = smooth(0, 1, k), back = smooth(0.4, 1, k), slow = Math.sin(this.t * 0.9);
       fw = Math.max(fw, smooth(0.2, 0.85, k)); this.fspace = 0; snap = 12; P.crouch *= 1 - e; P.lean *= 1 - e; P.twist = 0;
-      if (rs.kind === 'lie') {
+      /* a seat, a bench, a ladder or a knee of somebody else's making (world/ironhaven-roomfolk-poses.js; Session 3579): it sets the feet
+         (`f0`, `f1`) and the hands, and answers how high the hips are */
+      if (rs.pose) hipsY = rs.pose(P, this, e, h, hipsY);
+      else if (rs.kind === 'lie') {
         pitch += (1.5 + slow * 0.008) * back; hipsY = lerp(hipsY, h + 0.13 + slow * 0.006, e);
         this.f0.set(0.1, h + 0.03, -0.93); this.f1.set(-0.11, h + 0.03, -0.9);
         P.rw = back; P.lw = back; P.rh.set(0.3, h + 0.1, 0.06); P.rd.set(0, 0, -1); P.lh.set(-0.07, h + 0.29 + slow * 0.01, 0.2);
         P.head = -0.12 * back; P.bend = 0.05 * back;
+        if (rs.feet) { this.f0.z = -rs.feet; this.f1.z = 0.05 - rs.feet; P.rw = P.lw = 0; }   /* in a bed no longer than he is: the knees up a little and the arms at the sides (Session 3579) */
       } else {
         const T = SIT;
         pitch += (T.pitch + slow * 0.008) * back; hipsY = lerp(hipsY, h + T.hips, e); P.lean = (T.lean + slow * 0.012) * back; P.curl = T.curl * back;
