@@ -33,16 +33,37 @@ export function smoke(list) {
       }` }));
   m.name = 'ironhaven:hammers:smoke'; m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; return m;
 }
-/* list: { x, y, z, s: how wide, k: how bright }; ground(x, z) lays a pool under each that is within 4 m of it */
+/* the beds of coals (`coals`, the kit): lumps with red between them, hottest in the middle, dead at the edges. Not lit by
+   the sun; brighter at night, when the eye is open to them */
+export function coalbed(list) {
+  const P = [], C = [], I = []; for (const { nx, nz, P: at } of list) { const b = P.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const q = at(i, j); P.push(q[0], q[1], q[2]); C.push(q[3], q[4], q[5], q[6], q[7]); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i; I.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); } }
+  const g = new THREE.BufferGeometry(), B = new THREE.InterleavedBuffer(new Float32Array(C), 5); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aAt', new THREE.InterleavedBufferAttribute(B, 4, 0)); g.setAttribute('aHot', new THREE.InterleavedBufferAttribute(B, 1, 4)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec4 aAt; attribute float aHot; varying vec4 vAt; varying float vHot; varying vec2 vS; void main() { vAt = aAt; vHot = aHot; vS = aAt.xy + position.xz * 0.37; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`${HEAD}
+      uniform float uNight; varying vec4 vAt; varying float vHot; varying vec2 vS;
+      vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }
+      void main() {
+        vec2 p = vS * 5.5, c = floor(p), f = fract(p), id = c; float d1 = 9.0, d2 = 9.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = g + h2(c + g) * 0.85 - f; float d = length(o); if (d < d1) { d2 = d1; d1 = d; id = c + g; } else if (d < d2) d2 = d; }
+        vec2 r = h2(id + 7.3); float gap = 1.0 - smoothstep(0.02, 0.32, d2 - d1);
+        vec2 e = min(vAt.xy, vAt.zw - vAt.xy) / (min(vAt.z, vAt.w) * 0.42); float mid = smoothstep(0.0, 1.0, min(e.x, 1.0)) * mix(0.35, 1.0, smoothstep(0.0, 1.0, min(e.y, 1.0)));
+        float heat = mid * vHot * (0.18 + 0.62 * r.x * r.x + 0.5 * gap) * (0.88 + 0.12 * sin(uTime * (1.0 + r.y * 2.0) + r.x * 40.0));
+        vec3 col = vec3(0.016, 0.009, 0.007) + vec3(0.5, 0.035, 0.004) * smoothstep(0.08, 0.5, heat) + vec3(0.6, 0.2, 0.015) * smoothstep(0.45, 1.0, heat);
+        gl_FragColor = vec4(col * mix(1.0, 2.4, uNight), 1.0);
+      }` }));
+  m.name = 'ironhaven:hammers:coals'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; return m;
+}
+/* list: { x, y, z, day: how much of it shows by day (then low over its coals, with no bright heart), s: how wide, k: how bright }; ground(x, z) lays a pool under each that is within 4 m of it */
 export function glow(list, ground) {
-  const P = [], O = [], UV = [], K = [], I = []; const quad = (pts, off, kind, k, ph) => { const b = P.length / 3; for (let i = 0; i < 4; i++) { P.push(...pts[i]); O.push(...off[i]); UV.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); K.push(kind, k, ph); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const P = [], O = [], UV = [], K = [], I = []; const quad = (pts, off, kind, k, ph, day) => { const b = P.length / 3; for (let i = 0; i < 4; i++) { P.push(...pts[i]); O.push(...off[i]); UV.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); K.push(kind, k, ph, day); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   list.forEach((l, i) => {
-    const h = l.s / 2, c = [l.x, l.y, l.z]; if (!l.flat) quad([c, c, c, c], [[-h, -h], [h, -h], [h, h], [-h, h]], 0, l.k, i * 0.7);
-    const g = ground ? ground(l.x, l.z) : -1e9; if (l.y - g < 4) { const r = l.pool || l.s * 0.75, q = [[-r, r], [r, r], [r, -r], [-r, -r]].map(([a, b]) => { const x = l.x + a, z = l.z + b; return [x, Math.max(g - 1.5, Math.min(g + 1.5, ground(x, z))) + 0.13, z]; }); quad(q, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, l.k, i * 0.7); }
+    const h = l.s / 2, c = [l.x, l.y, l.z]; if (!l.flat) quad([c, c, c, c], [[-h, -h], [h, -h], [h, h], [-h, h]], 0, l.k, i * 0.7, l.day || 0);
+    const g = ground ? ground(l.x, l.z) : -1e9; if (l.y - g < 4) { const r = l.pool || l.s * 0.75, q = [[-r, r], [r, r], [r, -r], [-r, -r]].map(([a, b]) => { const x = l.x + a, z = l.z + b; return [x, Math.max(g - 1.5, Math.min(g + 1.5, ground(x, z))) + 0.13, z]; }); quad(q, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, l.k, i * 0.7, l.day || 0); }
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uNight: U.uNight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    vertexShader: 'attribute vec2 aO; attribute vec3 aK; varying vec2 vUv; varying vec3 vK; void main() { vUv = uv; vK = aK; vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aO; if (aK.x < 0.5) mv.xyz *= 1.0 - min(1.2 / max(1.0, -mv.z), 0.2); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform float uTime, uNight; varying vec2 vUv; varying vec3 vK; void main() { float lit = smoothstep(0.1, 0.55, uNight), f = max(0.0, 1.0 - length(vUv * 2.0 - 1.0)), fl = 0.88 + 0.12 * sin(uTime * 5.7 + vK.z * 9.0) * sin(uTime * 2.3 + vK.z); vec3 c = vK.x < 0.5 ? vec3(1.0, 0.4, 0.09) * (f * f * f * 0.32 + pow(f, 9.0) * 0.9) : vec3(1.0, 0.42, 0.12) * f * f * 0.42; gl_FragColor = vec4(c * vK.y * lit * fl, 1.0); }' }));
+    vertexShader: 'uniform float uNight; attribute vec2 aO; attribute vec4 aK; varying vec2 vUv; varying vec4 vK; void main() { vUv = uv; vK = aK; vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aO; if (aK.x < 0.5 && aK.w > 0.0) mv.y -= abs(aO.x) * 0.26 * (1.0 - smoothstep(0.1, 0.55, uNight)); if (aK.x < 0.5) mv.xyz *= 1.0 - min(1.2 / max(1.0, -mv.z), 0.2); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uTime, uNight; varying vec2 vUv; varying vec4 vK; void main() { float n = smoothstep(0.1, 0.55, uNight), lit = mix(vK.w, 1.0, n), f = max(0.0, 1.0 - length(vUv * 2.0 - 1.0)), fl = 0.88 + 0.12 * sin(uTime * 5.7 + vK.z * 9.0) * sin(uTime * 2.3 + vK.z); vec3 c = vK.x < 0.5 ? vec3(1.0, 0.4, 0.09) * (f * f * f * 0.32 + pow(f, 9.0) * 0.9 * n) : vec3(1.0, 0.42, 0.12) * f * f * 0.42; gl_FragColor = vec4(c * vK.y * lit * fl, 1.0); }' }));
   m.name = 'ironhaven:hammers:glow'; m.frustumCulled = false; m.renderOrder = 5; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; return m;
 }

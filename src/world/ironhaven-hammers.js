@@ -20,10 +20,10 @@ import { Mesher, SURF } from './kit.js';
 import { PLAN, cityY, streetY } from './ironhaven.js';
 import { layDistrict, watch, bareStreets } from './ironhaven-kit.js';
 import { WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
-import { Tops, frame, INK, beam, rod } from './ironhaven-hammers-kit.js';
+import { Tops, frame, INK, coals, beam, rod } from './ironhaven-hammers-kit.js';
 import { works, armory, WK } from './ironhaven-hammers-works.js';
 import { shed, roofAt, shedY, bridge, straight, platform, tub } from './ironhaven-hammers-sheds.js';
-import { smoke, glow } from './ironhaven-hammers-fire.js';
+import { smoke, glow, coalbed } from './ironhaven-hammers-fire.js';
 
 /* ---------------- where everything is ---------------- */
 const STACK = PLAN.tall.stack;                        // [-165, -262, 44, 3.4]
@@ -99,7 +99,7 @@ function pave(M, fine) {
   /* iron plateways for the wagons: along Smiths' Street and round from the Works to the gateway */
   if (fine) { M.ink(0x4a3a33, SURF.plain, 0.12); const rail = (x0, x1, z0, z1) => lay(x0, x1, z0, z1, [0x46403c, 0x4d3a30], SURF.plain, up + 0.035, 8, 8); for (const e of [-0.75, 0.75]) { rail(-231, -80, -300 + e - 0.14, -300 + e + 0.14); rail(-158 + e - 0.14, -158 + e + 0.14, YARD.z0, -198); } }
 }
-function platformAndSteps(M, zone, tops, fine) {
+function platformAndSteps(M, zone, tops, fine, out) {
   const P = PLAT, K = frame(M, zone, tops, 0, P.y, 0), low = -4.5, n = P.steps, rise = 1.95 / n;
   M.ink(INK.stone2, SURF.slab, 0.06); K.B(P.x0, P.x1, low, 0, P.z0 + 0.1, P.z1, 0.8, 3); K.solid(P.x0, P.x1, low, 0, P.z0, P.z1); K.top('low', P.x0, P.x1, P.z0 + 12, P.z1, 0);
   const nx = fine ? 12 : 1, nz = fine ? 4 : 1; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { M.ink((i + j) % 2 ? INK.sett : 0x5e6065, SURF.slab, 0.07); const a = P.x0 + (P.x1 - P.x0) * i / nx, b = P.x0 + (P.x1 - P.x0) * (i + 1) / nx, c = -262 + (P.z1 + 262) * j / nz, d = -262 + (P.z1 + 262) * (j + 1) / nz; K.Q([a, 0, c], [b, 0, c], [b, 0, d], [a, 0, d], [0, 1, 0]); }
@@ -108,7 +108,7 @@ function platformAndSteps(M, zone, tops, fine) {
   for (const x of [P.x0 + 1.5, P.x1 - 1.5]) { M.ink(INK.stone, SURF.slab, 0.05); K.block(x - 1.5, x + 1.5, low, 1.4, P.z1 - 3, P.z1 + 0.6, 'low'); M.ink(INK.trim, SURF.slab, 0.05); K.B(x - 1.7, x + 1.7, 1.2, 1.5, P.z1 - 3.2, P.z1 + 0.8); }
   if (!fine) return;
   /* the casting floor: the runner from the furnace's mouth, and the beds the iron lies in, a sow and its pigs each side */
-  const s = STACK[0], hot = (x0, x1, z0, z1, cool) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); if (cool) M.ink(0x57200f, SURF.window, 0.1); else M.ink(INK.ember, SURF.ember, 0); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
+  const s = STACK[0], hot = (x0, x1, z0, z1, cool) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); if (!cool) { coals(K, out, x0, x1, z1, z0, 0.125, 0.125, 1.25); return; } M.ink(0x57200f, SURF.window, 0.1); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
   hot(s - 0.3, s + 0.3, -255.4, -251); hot(s - 4.2, s + 4.2, -251, -250.5); hot(s - 11, s - 4.4, -251, -250.5, true); hot(s + 4.4, s + 11, -251, -250.5, true);
   for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const x = s + e * (2 + i * 1.05); if (i % 3 === 2) { M.ink(INK.iron2, SURF.plain, 0.1); K.B(x - 0.18, x + 0.18, 0, 0.14, -250.3, -248); } else hot(x - 0.16, x + 0.16, -250.3, -248, i > 2); }
 }
@@ -133,7 +133,7 @@ function furnish(M, zone, tops, out) {
   const crane = (x, z, yaw, h, reach) => { const k = K(x, z, yaw); M.ink(INK.stone, SURF.slab, 0.06).drum(0, -0.6, 0, 1.5, 1.4, 1.5, 10, true, 0.8); k.round(0, 0, 1.45, -0.6, 0.9); k.top('low', -1.2, 1.2, -1.2, 1.2, 0.9); M.ink(INK.timber, SURF.wood, 0.1); beam(M, [0, 0.9, 0], [0, h, 0], 0.7, 0.7); beam(M, [0.2, h * 0.32, 0], [reach, h - 0.4, 0], 0.4, 0.5); beam(M, [-1.8, h - 0.25, 0], [reach + 0.6, h - 0.25, 0], 0.45, 0.5); beam(M, [-1.6, h - 0.4, 0], [-0.1, h * 0.5, 0], 0.3, 0.3); M.ink(INK.iron, SURF.plain, 0.03); for (const y of [1.4, h * 0.5, h - 0.9]) k.B(-0.42, 0.42, y, y + 0.2, -0.42, 0.42); rod(M, [-1.7, h, 0], [0, h + 1.5, 0], 0.06); rod(M, [0, h + 1.5, 0], [reach + 0.4, h, 0], 0.06); beam(M, [0, h, 0], [0, h + 1.5, 0], 0.2, 0.2); M.log(reach, h + 0.1, 0, 0.42, 0.1, 10, HALF); M.log(-0.1, 1.9, 0.62, 0.62, 0.1, 10, HALF); k.B(reach - 0.035, reach + 0.035, 2.6, h, -0.035, 0.035, 1, 3); k.B(reach - 0.2, reach + 0.2, 2.35, 2.6, -0.12, 0.12); M.ink(0x4c3a33, SURF.plain, 0.1); k.B(reach - 0.35, reach + 0.35, 1.5, 2.2, -1.2, 1.2); k.solid(reach - 0.35, reach + 0.35, 1.5, 2.2, -1.2, 1.2); k.top('low', reach - 0.35, reach + 0.35, -1.2, 1.2, 2.2); k.round(0, 0, 0.42, 0.9, h); k.solid(-1.8, reach + 0.6, h - 0.5, h, -0.23, 0.23); k.top('high', -1.8, reach + 0.6, -0.3, 0.3, h); };
   /* the great hammer: a helve of oak and iron 8 m long in a frame of stone and iron, its head over an anvil a man's height across. It is still */
   const hammer = (x, z, yaw) => { const k = K(x, z, yaw); M.ink(INK.stone, SURF.slab, 0.06); k.block(-5.2, 5.2, -1.2, 0.5, -2.4, 2.4, 'low'); M.ink(INK.trim, SURF.slab, 0.05); k.B(-5.3, 5.3, 0.42, 0.56, -2.5, 2.5); for (const e of [-1, 1]) { M.ink(INK.stone2, SURF.slab, 0.05); k.block(-1, 1, 0.5, 5.4, e * 1.75 - 0.5, e * 1.75 + 0.5, 'low'); M.ink(INK.iron2, SURF.plain, 0.04); for (const y of [1.6, 3.9]) k.B(-1.08, 1.08, y, y + 0.3, e * 1.75 - 0.58, e * 1.75 + 0.58); k.B(-0.5, 0.5, 2.5, 3.5, e * 1.75 - 0.66, e * 1.75 + 0.66); } k.B(-1.15, 1.15, 5.4, 5.9, -2.4, 2.4); k.solid(-1.15, 1.15, 5.4, 5.9, -2.4, 2.4); k.top('low', -1.15, 1.15, -2.4, 2.4, 5.9);
-    M.ink(INK.board, SURF.wood, 0.1); beam(M, [4.8, 2.2, 0], [-3.9, 3.7, 0], 0.7, 0.8); M.ink(INK.iron2, SURF.plain, 0.04); for (const t of [0.12, 0.4, 0.75]) { const p = 4.8 - 8.7 * t, q = 2.2 + 1.5 * t; k.B(p - 0.14, p + 0.14, q - 0.46, q + 0.46, -0.42, 0.42); } M.log(0, 3, 0, 0.34, 1.9, 10, HALF); k.B(-4.6, -3.1, 2.7, 4.6, -0.75, 0.75); k.B(-4.4, -3.3, 2.3, 2.7, -0.55, 0.55); k.solid(-4.6, -3.1, 2.3, 4.6, -0.75, 0.75); k.top('low', -4.6, -3.1, -0.75, 0.75, 4.6); M.ink(INK.iron, SURF.plain, 0.04); k.block(-4.7, -3, 0.5, 1.7, -0.9, 0.9, 'low'); M.ink(INK.ember, SURF.ember, 0); k.B(-4.3, -3.4, 1.7, 2.0, -0.4, 0.4); k.solid(3.2, 4.8, 1.8, 2.8, -0.4, 0.4); };
+    M.ink(INK.board, SURF.wood, 0.1); beam(M, [4.8, 2.2, 0], [-3.9, 3.7, 0], 0.7, 0.8); M.ink(INK.iron2, SURF.plain, 0.04); for (const t of [0.12, 0.4, 0.75]) { const p = 4.8 - 8.7 * t, q = 2.2 + 1.5 * t; k.B(p - 0.14, p + 0.14, q - 0.46, q + 0.46, -0.42, 0.42); } M.log(0, 3, 0, 0.34, 1.9, 10, HALF); k.B(-4.6, -3.1, 2.7, 4.6, -0.75, 0.75); k.B(-4.4, -3.3, 2.3, 2.7, -0.55, 0.55); k.solid(-4.6, -3.1, 2.3, 4.6, -0.75, 0.75); k.top('low', -4.6, -3.1, -0.75, 0.75, 4.6); M.ink(INK.iron, SURF.plain, 0.04); k.block(-4.7, -3, 0.5, 1.7, -0.9, 0.9, 'low'); M.ink(0x7a2a12, SURF.plain, 0.05); k.B(-4.3, -3.4, 1.7, 2.0, -0.4, 0.4); k.solid(3.2, 4.8, 1.8, 2.8, -0.4, 0.4); };
   /* a gateway of stone and iron over a street running north and south, the crossed hammers on it */
   const gateway = (x, z, hw) => { const k = K(x, z); for (const e of [-1, 1]) { M.ink(INK.stone, SURF.slab, 0.05); k.block(e * (hw + 0.9) - 0.9, e * (hw + 0.9) + 0.9, -1, 6.2, -0.9, 0.9, 'low'); M.ink(INK.trim, SURF.slab, 0.05); for (const y of [1, 5.4]) k.B(e * (hw + 0.9) - 1.05, e * (hw + 0.9) + 1.05, y, y + 0.35, -1.05, 1.05); M.ink(INK.stone2, SURF.slab, 0.05).drum(e * (hw + 0.9), 6.2, 0, 1.15, 0, 1.5, 4, false); }
     M.ink(INK.iron, SURF.plain, 0.03); const n = 14, P = (i, r) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * r, 5 + Math.sin(a) * r * 0.62, 0]; }; for (let i = 0; i < n; i++) { beam(M, P(i, hw), P(i + 1, hw), 0.2, 0.2); beam(M, P(i, hw + 1.1), P(i + 1, hw + 1.1), 0.24, 0.24); if (i) beam(M, P(i, hw), P(i, hw + 1.1), 0.1, 0.1); }
@@ -222,10 +222,10 @@ function bridges(M, zone, tops) {
 /* ---------------- the piece ---------------- */
 const NEAR = { great: 330, sheds: 190 };
 function build(g, zone) {
-  const t0 = performance.now(), out = { smokes: [], fires: [], lamps: [], glows: [] }, tops = new Tops();
+  const t0 = performance.now(), out = { smokes: [], fires: [], lamps: [], glows: [], coals: [] }, tops = new Tops();
   const D = houses(); D.add(g, zone); const W = watch(g, [D]), t1 = performance.now();
   const mk = (s) => { const M = new Mesher(35520 + s); M.at(0, 0, 0, 0); return M; }, great = mk(0), way = mk(1), sheds = mk(2), ground = mk(3), farGreat = mk(4), farRest = mk(5);
-  platformAndSteps(great, zone, tops, true); platformAndSteps(farGreat, null, null, false);
+  platformAndSteps(great, zone, tops, true, out); platformAndSteps(farGreat, null, null, false, null);
   works(great, zone, tops, FURNACE, true, out); works(farGreat, null, null, FURNACE, false, null); armory(great, zone, tops, ARMORY, true, out); armory(farGreat, null, null, ARMORY, false, null);
   trestle(way, farGreat, zone, tops); 
   for (const s of SHEDS) { shed(sheds, zone, tops, s, true, out); shed(farRest, null, null, s, false, null); }
@@ -235,13 +235,13 @@ function build(g, zone) {
   tops.lay(zone);
   const tris = {}, mesh = (M, name, shadow = true) => { tris[name] = M.p.length / 9; const m = M.mesh('ironhaven:hammers:' + name); m.castShadow = shadow; return m; };
   const m = { great: mesh(great, 'works'), way: mesh(way, 'trestle'), sheds: mesh(sheds, 'sheds'), ground: mesh(ground, 'yard'), farGreat: mesh(farGreat, 'works-far', false), farRest: mesh(farRest, 'sheds-far', false) };
-  const sm = smoke(out.smokes), gl = glow(out.glows, (x, z) => (Math.abs(x - FURNACE.x) < 23.5 && z > -291 && z < PLAT.z1 ? PLAT.y : Math.abs(x - ARMORY.x) < 13 && z < -307.6 && z > -316 ? ARMORY.y + 0.45 : streetY(z) + 0.07));
+  const sm = smoke(out.smokes), cb = coalbed(out.coals), gl = glow(out.glows, (x, z) => (Math.abs(x - FURNACE.x) < 23.5 && z > -291 && z < PLAT.z1 ? PLAT.y : Math.abs(x - ARMORY.x) < 13 && z < -307.6 && z > -316 ? ARMORY.y + 0.45 : streetY(z) + 0.07));
   if (G.fx) for (const k of ['smokes', 'fires', 'lamps']) if (G.fx[k]) for (const l of out[k]) { l.zone = 'ironhaven'; G.fx[k].push(l); }
   /* one thing the renderer asks every frame (it is an LOD to it): which finish of each half is drawn */
-  const root = new THREE.Object3D(); root.name = 'ironhaven:hammers:root'; root.isLOD = true; root.autoUpdate = true; root.add(...Object.values(m), sm, gl); g.add(root);
+  const root = new THREE.Object3D(); root.name = 'ironhaven:hammers:root'; root.isLOD = true; root.autoUpdate = true; root.add(...Object.values(m), sm, cb, gl); g.add(root);
   const near = { great: true, sheds: true }; let hold = false; const B = PLAN.districts.hammers.box;
-  const set = (k, on) => { near[k] = on; if (k === 'great') { m.great.visible = m.way.visible = on; m.farGreat.visible = !on; } else { m.sheds.visible = m.ground.visible = on; m.farRest.visible = !on; } };
-  root.update = (cam) => { gl.visible = U.uNight.value > 0.08; if (hold) return; const p = cam.position, d = Math.hypot(Math.max(0, B[0] - p.x, p.x - B[1]), Math.max(0, B[2] - p.z, p.z - B[3])); for (const k in near) { const want = d < NEAR[k] + (near[k] ? 20 : 0); if (want !== near[k]) set(k, want); } };
+  const set = (k, on) => { near[k] = on; if (k === 'great') { m.great.visible = m.way.visible = on; m.farGreat.visible = !on; cb.visible = on; } else { m.sheds.visible = m.ground.visible = on; m.farRest.visible = !on; } };
+  root.update = (cam) => { gl.visible = near.great || U.uNight.value > 0.08; if (hold) return; const p = cam.position, d = Math.hypot(Math.max(0, B[0] - p.x, p.x - B[1]), Math.max(0, B[2] - p.z, p.z - B[3])); for (const k in near) { const want = d < NEAR[k] + (near[k] ? 20 : 0); if (want !== near[k]) set(k, want); } };
   set('great', true); set('sheds', true);
   return { root, district: D, watch: W, meshes: m, tris, tops, lines: LINES, trestle: TRESTLE, show: (mode) => { hold = mode !== 'auto'; if (hold) for (const k in near) set(k, mode === 'near'); D.show(mode); }, ms: performance.now() - t0, took: { houses: t1 - t0 } };
 }

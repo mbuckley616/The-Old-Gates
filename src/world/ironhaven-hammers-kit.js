@@ -13,6 +13,14 @@ export { beam, rod };
 export const INK = { stone: 0x55575c, stone2: 0x4c4e54, trim: 0x74757a, base: 0x3d3f44, brick: 0x4e3029, brick2: 0x442a25, iron: 0x1d1f23, iron2: 0x2e3137, rust: 0x523329, board: 0x4a3d32, board2: 0x3f342b, board3: 0x55473a,
   timber: 0x57483a, plank: 0x74675a, slate: 0x3a3f49, slate2: 0x434852, sheet: 0x503429, dark: 0x14120f, glow: 0x2c1a10, ember: 0xff8a30, ore: 0x4d3027, coal: 0x1b1b1d, sett: 0x55565a, sett2: 0x4b4c50, cinder: 0x3b3837, gold: 0x9a7634, crimson: 0x8c1d19, lamp: 0xffc070, ash: 0x6c6660 };
 
+/* a bed of coals, sloping from `yf` at its front (z = zf) to `yb` at its back; `hot` how bright. Only noted here: they are
+   all one mesh with a surface of its own (`coalbed`, ironhaven-hammers-fire.js), because the kit's `ember` is one
+   brightness all over and by day a flat yellow. `out` is null for the far finish, which has none */
+export function coals(K, out, x0, x1, zf, zb, yf, yb, hot = 1) {
+  if (!out) return; const nx = Math.max(2, Math.round((x1 - x0) / 0.3)), nz = Math.max(2, Math.round(Math.hypot(zf - zb, yb - yf) / 0.3)), w = x1 - x0, d = Math.hypot(zf - zb, yb - yf);
+  const P = (i, j) => { const u = i / nx, v = j / nz, e = Math.min(1, 5 * Math.min(u, 1 - u)), h = 0.1 * Math.sin(i * 2.7 + j * 1.9 + x0) * Math.sin(j * 3.1 - i * 1.3), q = K.W(x0 + w * u, zf + (zb - zf) * v); return [q[0], K.y + yf + (yb - yf) * v * (0.45 + 0.55 * e) + (j && j < nz ? h : 0), q[1], u * w, v * d, w, d, hot]; };
+  out.coals.push({ nx, nz, P });
+}
 const TC = 8;
 export class Tops {
   constructor() { this.L = {}; }

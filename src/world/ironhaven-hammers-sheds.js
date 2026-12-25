@@ -9,7 +9,7 @@ import { SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { cityY } from './ironhaven.js';
 import { rng } from '../core/util.js';
-import { INK, frame, pitched, beam, rod } from './ironhaven-hammers-kit.js';
+import { INK, coals, frame, pitched, beam, rod } from './ironhaven-hammers-kit.js';
 import { lantern, stackUp } from './ironhaven-hammers-works.js';
 
 const E2 = [-1, 1];
@@ -21,30 +21,30 @@ export const roofAt = (s, x, z) => { const c = Math.cos(s.yaw || 0), n = Math.si
    'boards'; lan: a lantern (true), stacks: [[x, z, height over the ridge]], stone: walls of stone and not of boards } */
 export function shed(M, zone, tops, S, fine, out) {
   const F = shedY(S), K = frame(M, zone, tops, S.x, F, S.z, S.yaw || 0), { Q, T, B } = K, R = rng('ironhaven:hammers:shed:' + S.id), hl = S.L / 2, hw = S.W / 2, e = S.e, top = e + S.r, D = -3.4;
-  const wall = S.stone ? [INK.stone, SURF.slab] : [R.pick([INK.board, INK.board2, INK.board3]), SURF.wood];
+  const wall = S.stone ? [INK.stone, SURF.stone] : [R.pick([INK.board, INK.board2, INK.board3]), SURF.wood];
   const ends = S.ends || ['doors', 'doors'], deep = 2.6, ow = Math.min(2.9, hw - 1.6), oh = Math.min(5.2, e - 0.9);
   const hot = ends.map((q) => q === 'forge'), x0 = -hl + (hot[0] ? deep : 0), x1 = hl - (hot[1] ? deep : 0);
   /* ---- the long sides ---- */
   for (const s of E2) {
-    const z = s * hw; M.ink(INK.stone2, SURF.slab, 0.07); Q([-hl, D, z], [hl, D, z], [hl, 1.3, z], [-hl, 1.3, z], [0, 0, s], 0.75, 0.75, 1, 1);
+    const z = s * hw; M.ink(INK.stone2, SURF.stone, 0.07); Q([-hl, D, z], [hl, D, z], [hl, 1.3, z], [-hl, 1.3, z], [0, 0, s], 0.75, 0.75, 1, 1);
     M.ink(wall[0], wall[1], 0.08); const n = fine ? Math.round(S.L / 4.4) : 1, w = S.L / n; for (let i = 0; i < n; i++) { M.ink(wall[0], wall[1], 0.22); Q([-hl + w * i, 1.3, z - s * 0.12], [-hl + w * (i + 1), 1.3, z - s * 0.12], [-hl + w * (i + 1), e, z - s * 0.12], [-hl + w * i, e, z - s * 0.12], [0, 0, s], 0.85, 0.85, 1, 1);
       const lit = R() < 0.62; if (fine) { const c = -hl + w * (i + 0.5), a = w / 2 - 0.55, y0 = e - 2.3, y1 = e - 0.75; M.ink(lit ? INK.glow : 0x1c2127, lit ? SURF.window : SURF.plain, 0.03); Q([c - a, y0, z - s * 0.05], [c + a, y0, z - s * 0.05], [c + a, y1, z - s * 0.05], [c - a, y1, z - s * 0.05], [0, 0, s]); M.ink(INK.iron, SURF.plain, 0.02); for (let k = 0; k <= 4; k++) { const x = c - a + 2 * a * k / 4; B(x - 0.04, x + 0.04, y0, y1, z - 0.04, z + 0.04, 1, 3); } B(c - a, c + a, (y0 + y1) / 2 - 0.03, (y0 + y1) / 2 + 0.03, z - 0.05, z + 0.05); B(c - a - 0.1, c + a + 0.1, y0 - 0.14, y0, z - 0.1, z + 0.14); } }
     if (!fine) { M.ink(INK.glow, SURF.window, 0.02); for (let i = 0; i < 5; i++) if (R() < 0.62) { const a = -hl + S.L * (i + 0.2) / 5, b = a + S.L * 0.11; Q([a, e - 1.9, z], [b, e - 1.9, z], [b, e - 1.0, z], [a, e - 1.0, z], [0, 0, s]); } continue; }
-    M.ink(S.stone ? INK.base : INK.timber, S.stone ? SURF.slab : SURF.wood, 0.1); for (let i = 0; i <= n; i++) { const x = -hl + w * i, q = S.stone ? 0.5 : 0.24; B(x - q, x + q, S.stone ? D : 1.3, S.stone ? e - 1 : e, z - 0.2, z + (S.stone ? 0.4 : 0.14), 0.8, 2); }
+    M.ink(S.stone ? INK.base : INK.timber, S.stone ? SURF.stone : SURF.wood, 0.1); for (let i = 0; i <= n; i++) { const x = -hl + w * i, q = S.stone ? 0.5 : 0.24; B(x - q, x + q, S.stone ? D : 1.3, S.stone ? e - 1 : e, z - 0.2, z + (S.stone ? 0.4 : 0.14), 0.8, 2); }
     M.ink(INK.trim, SURF.slab, 0.05); B(-hl - 0.1, hl + 0.1, 1.2, 1.42, z - 0.15, z + 0.16); M.ink(INK.timber, SURF.wood, 0.1); B(-hl, hl, e - 0.4, e - 0.1, z - 0.2, z + 0.2);
   }
   /* ---- the two ends ---- */
   for (const s of E2) {
     const kind = ends[s < 0 ? 0 : 1], w = K.W(s * hl, 0), G = frame(M, zone, tops, w[0], F, w[1], (S.yaw || 0) + s * Math.PI / 2), g = (u) => e + S.r * (1 - Math.abs(u) / hw), o = kind === 'boards' ? 0 : ow, h = oh;
     const side = (a, b, y0, y1, ink, surf) => { M.ink(ink, surf, 0.1); G.Q([a, y0, 0], [b, y0, 0], [b, y1, 0], [a, y1, 0], [0, 0, 1], 0.85, 0.85, 1, 1); };
-    if (o) for (const q of E2) { const a = Math.min(q * o, q * hw), b = Math.max(q * o, q * hw); side(a, b, D, 1.3, INK.stone2, SURF.slab); side(a, b, 1.3, h, wall[0], wall[1]); } else { side(-hw, hw, D, 1.3, INK.stone2, SURF.slab); side(-hw, hw, 1.3, h, wall[0], wall[1]); }
-    if (o) side(-o, o, D, 0, INK.stone2, SURF.slab); side(-hw, hw, h, e, wall[0], wall[1]); M.ink(wall[0], S.stone ? SURF.slab : SURF.wood, 0.1); G.T([-hw, e, 0], [hw, e, 0], [0, top, 0], [0, 0, 1]);
+    if (o) for (const q of E2) { const a = Math.min(q * o, q * hw), b = Math.max(q * o, q * hw); side(a, b, D, 1.3, INK.stone2, SURF.stone); side(a, b, 1.3, h, wall[0], wall[1]); } else { side(-hw, hw, D, 1.3, INK.stone2, SURF.stone); side(-hw, hw, 1.3, h, wall[0], wall[1]); }
+    if (o) side(-o, o, D, 0, INK.stone2, SURF.stone); side(-hw, hw, h, e, wall[0], wall[1]); M.ink(wall[0], S.stone ? SURF.stone : SURF.wood, 0.1); G.T([-hw, e, 0], [hw, e, 0], [0, top, 0], [0, 0, 1]);
     if (kind === 'forge') {   /* open: brick at its back, a hearth on it with its hood, the light of it up the walls */
       M.ink(INK.brick2, SURF.stone, 0.08); G.Q([-o, 0, -deep], [o, 0, -deep], [o, h, -deep], [-o, h, -deep], [0, 0, 1], 1, 1, 0.5, 0.5); for (const q of E2) G.Q([q * o, 0, 0], [q * o, 0, -deep], [q * o, h, -deep], [q * o, h, 0], [-q, 0, 0], 0.7, 0.8, 0.4, 0.6); M.ink(INK.cinder, SURF.slab, 0.05); G.Q([-o, 0.04, -deep], [o, 0.04, -deep], [o, 0.04, 0.3], [-o, 0.04, 0.3], [0, 1, 0]); M.ink(INK.board2, SURF.wood, 0.05); G.Q([-o, h, -deep], [o, h, -deep], [o, h, 0], [-o, h, 0], [0, -1, 0], 0.5, 0.5, 0.7, 0.7);
-      M.ink(0x3a1a0c, SURF.window, 0.03); G.Q([-1.5, 0.9, -deep + 0.05], [1.5, 0.9, -deep + 0.05], [1.5, 3, -deep + 0.05], [-1.5, 3, -deep + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4); M.ink(INK.brick, SURF.stone, 0.1); G.B(-1.3, 1.3, 0, 0.9, -deep, -deep + 1.3, 0.8); M.ink(INK.ember, SURF.ember, 0); G.B(-0.95, 0.95, 0.9, 0.98, -deep + 0.2, -deep + 1.05, 1, 2); if (fine) { M.ink(0x2a1710, SURF.plaster, 0.1); for (const [u, v, q] of [[-0.7, 0.4, 0.24], [-0.25, 0.85, 0.22], [0.2, 0.36, 0.18], [0.5, 0.86, 0.26], [0.78, 0.4, 0.18]]) G.B(u - q, u + q, 0.9, 0.95 + q * 0.6, -deep + v - q * 0.8, -deep + v + q * 0.8); }
+      M.ink(0x3a1a0c, SURF.window, 0.03); G.Q([-1.5, 0.9, -deep + 0.05], [1.5, 0.9, -deep + 0.05], [1.5, 3, -deep + 0.05], [-1.5, 3, -deep + 0.05], [0, 0, 1], 1, 1, 0.4, 0.4); M.ink(INK.brick, SURF.stone, 0.1); G.B(-1.3, 1.3, 0, 0.9, -deep, -deep + 1.3, 0.8); coals(G, out, -1.15, 1.15, -deep + 1.25, -deep + 0.1, 0.92, 1.2, 0.9);
       if (fine) { M.ink(INK.iron2, SURF.plain, 0.05); G.Q([-1.5, 2.5, -deep + 1.5], [1.5, 2.5, -deep + 1.5], [0.5, 4.1, -deep + 0.6], [-0.5, 4.1, -deep + 0.6], [0, 0.4, 1], 0.8, 0.8, 1, 1); for (const q of E2) G.Q([q * 1.5, 2.5, -deep], [q * 1.5, 2.5, -deep + 1.5], [q * 0.5, 4.1, -deep + 0.6], [q * 0.5, 4.1, -deep], [q, 0.4, 0]); G.B(-0.5, 0.5, 4.1, h, -deep, -deep + 0.6); }
       G.solid(-1.3, 1.3, 0, 0.95, -deep, -deep + 1.3); G.top('low', -1.3, 1.3, -deep, -deep + 1.3, 0.95);
-      if (out) { const p = G.W(0, -deep + 1.4); out.glows.push({ x: p[0], y: F + 1.7, z: p[1], s: 9, k: 0.6 }); out.fires.push({ x: G.W(0, -deep + 0.6)[0], y: F + 1.05, z: G.W(0, -deep + 0.6)[1], r: 0.55, forge: true }); }
+      if (out) { const p = G.W(0, -deep + 1.4); out.glows.push({ x: p[0], y: F + 1.7, z: p[1], s: 9, k: 0.6, day: 0.6 }); out.fires.push({ x: G.W(0, -deep + 0.6)[0], y: F + 1.05, z: G.W(0, -deep + 0.6)[1], r: 0.55, forge: true }); }
       if (fine) for (const q of E2) { const a = q * (o + 0.15), b = q * Math.min(hw - 0.2, o * 2 + 0.1); M.ink(INK.board3, SURF.wood, 0.12); G.B(Math.min(a, b), Math.max(a, b), 0.15, h - 0.1, 0.12, 0.26, 0.85); M.ink(INK.iron, SURF.plain, 0.02); for (const y of [0.8, h - 0.9]) G.B(Math.min(a, b), Math.max(a, b), y, y + 0.16, 0.26, 0.3); beam(M, [a, 0.9, 0.29], [b, h - 0.8, 0.29], 0.14, 0.05); }
     } else if (kind === 'doors') {
       M.ink(INK.board3, SURF.wood, 0.12); G.Q([-o, 0, 0.06], [o, 0, 0.06], [o, h, 0.06], [-o, h, 0.06], [0, 0, 1], 0.75, 0.75, 1, 1); if (fine) { M.ink(INK.iron, SURF.plain, 0.02); G.B(-0.05, 0.05, 0, h, 0.06, 0.13); for (const y of [0.7, h / 2, h - 0.9]) G.B(-o + 0.1, o - 0.1, y, y + 0.18, 0.06, 0.12); for (const q of E2) beam(M, [q * 0.2, 0.9, 0.11], [q * (o - 0.2), h - 0.8, 0.11], 0.16, 0.06); }
