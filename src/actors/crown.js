@@ -38,6 +38,7 @@ import { Foe, MARK } from './foes.js';
 import { Ally } from './ally.js';
 import { LOOKS } from './folk.js';
 import { Zones } from '../world/collide.js';
+import { damp, clamp, angDelta } from '../core/util.js';
 import { GRISE, at as griseAt } from '../world/portegrise.js';
 
 /* `sight`: how far from its middle a post's watch sees. `leash`: how far from his place a soldier goes. `near`, `far`:
@@ -114,6 +115,16 @@ export class Soldier extends Ally {
       /* a wall between him and his mark: he goes round by the door, at a run, and strikes nothing on the way */
       this.rig.root.visible = true; this.release(); this.block = false; steer.call(this, this.via.x, this.via.z, this.k.run, dt, true); this.physics(dt); this.tickBody(dt); this.pose(dt, tg); return;
     }
+    /* home again: the last steps and the turn to his station's facing are a walking body's, and only then is he the
+       station's own body again. A foe come home is turned to its facing in one frame (actors/foes.js), and the body
+       appeared up to 1.2 m from where he stopped and 2.3 rad round (Session 3532; measured at Thorngate and the camp) */
+    if (tg) this.settled = false;
+    else if (!this.fort.moving && !this.act && this.mode === 'move' && !this.via && (this.ai === 'return' || this.ai === 'idle') && this.distHome() < 1.6) {
+      const l = this.distHome(); this.ai = 'idle'; this.off = false; this.rig.root.visible = true; this.block = false;
+      if (l > 0.1) { this.settled = false; steer.call(this, this.home.x, this.home.z, Math.min(this.k.walk, 0.35 + l * 2.5), dt, true); }
+      else { this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); const a = angDelta(this.yaw, this.home.yaw); this.yaw += clamp(a, -3.2 * dt, 3.2 * dt); this.settled = Math.abs(a) < 0.05; }
+      this.physics(dt); this.tickBody(dt); this.pose(dt, null); return;
+    }
     const act = this.act; if (act && tg && act.def.lunge && !act.def.past && act.t < act.def.lunge[0]) this.reachFor(act, tg);
     think.call(this, dt);
     if (this.ai !== 'fight' && this.hp < this.hpMax) this.hp = Math.min(this.hpMax, this.hp + this.hpMax * CROWN.mend * dt);
@@ -171,7 +182,7 @@ export const Crown = {
         const s = st.sol;
         if (s) {
           if (s.dead) { if (!s.afield) unfield(st); continue; }
-          if (!A.length && post.quiet > CROWN.quiet && s.ai === 'idle' && s.distHome() < 1.4 && !s.act) { unfield(st); st.show(true); }
+          if (!A.length && post.quiet > CROWN.quiet && s.ai === 'idle' && (post.moving ? s.distHome() < 1.4 : s.settled) && !s.act) { unfield(st); st.show(true, s) /* who stood in for him, so that a body which walks can go on from where he stopped (world/patrol.js; Session 3532) */; }
           continue;
         }
         const fallen = !!S.w.dead[idOf(post, st)]; st.show(!fallen); if (fallen || !A.length || dP > CROWN.near || p.dead) continue;
