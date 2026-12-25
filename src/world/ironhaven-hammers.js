@@ -245,8 +245,8 @@ function build(g, zone) {
   set('great', true); set('sheds', true);
   return { root, district: D, watch: W, meshes: m, tris, tops, lines: LINES, trestle: TRESTLE, show: (mode) => { hold = mode !== 'auto'; if (hold) for (const k in near) set(k, mode === 'near'); D.show(mode); }, ms: performance.now() - t0, took: { houses: t1 - t0 } };
 }
-/* no grass in the district: its ground is cinders and setts. Two broad strokes, and one for the corner under the trestle */
-G.on('region', () => { if (G.region === 'ironhaven') bareStreets([{ pts: [[-226, -245], [-46, -245]], wide: 106 }, { pts: [[-216, -340], [-80, -340]], wide: 74 }, { pts: [[-203, -394], [-80, -394]], wide: 34 }]); });
+/* no grass in the district: its ground is cinders and setts. The south lane, two broad strokes, and one for the corner under the trestle; nothing south of z -198 east of x -185, which is Low Town's */
+G.on('region', () => { if (G.region === 'ironhaven') bareStreets([{ pts: [[-226, -194], [-186, -194]], wide: 8 }, { pts: [[-226, -248], [-46, -248]], wide: 100 }, { pts: [[-216, -340], [-80, -340]], wide: 74 }, { pts: [[-203, -394], [-80, -394]], wide: 34 }]); });
 
 export const HAMMERS = {
   id: 'hammers', order: 7, replaces: ['stack'],
