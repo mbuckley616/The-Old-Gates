@@ -75,6 +75,7 @@ import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's
 import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
+import { ICE_AT } from '../actors/ice.js';   /* and the creature of ice (Session 3592) */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
@@ -334,6 +335,12 @@ export const JUMPS = {
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ember'); } },
   'ember-staff': { name: 'A fire elemental, with a staff', what: 'The same thing on its stone floor, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', hour: 9,
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; setFlag('ember'); } },
+  /* the creature of ice (Session 3592; actors/ice.js): on a round stone floor laid for it in open grass on the vale's west
+     side, made for these two jump-ins and for nothing else (where it will live is Michael's call) */
+  ice: { name: 'A creature of ice', what: 'A round stone floor in open grass, a clear morning. Nineteen metres ahead stands a horse made of ice, with a third foreleg folded over like a mantis’s. Strike a piece of it and the piece breaks off: the spines of its neck, the bladed leg, the tail. Each is an attack it no longer has. It will call the pieces back, through you if you are in the way: strike the shards where they lie, and they are gone for good. At half its health it falls apart and gets up as something else. A bow and a staff are in your pack.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('ice'); } },
+  'ice-bow': { name: 'A creature of ice, with a bow', what: 'The same thing on its stone floor, with a hunting bow and seventy arrows in your hands. An arrow breaks off the piece it hits, and shatters the shards of one that lies on the floor. It charges one who stands far off: step aside, and shoot while it slides.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ice'); } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
