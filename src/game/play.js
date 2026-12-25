@@ -15,6 +15,7 @@ import { HELD } from './moves.js';
 import { Shots } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
+import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who is abed, at their door (Session 3588) */
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
@@ -133,7 +134,10 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
   const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
-  if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  if (!fight) for (const f of G.folk) if (f.zone === G.zone) {
+    const abed = asleep(f); if (abed) { for (const s of abed) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
+    test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+  }
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
@@ -147,6 +151,7 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
 function use(it) {
   const p = G.player;
   if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
+  else if (it.type === 'asleep') knock(it.npc);
   else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'lair') { it.l.open();
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give(it.h.kind); G.emit('picked', it.h.kind); /* (Alchemy's practice: game/brew.js) */ }

@@ -9,6 +9,7 @@ import { ROADS, FIELDS, heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng } from '../core/util.js';
+import { porchOf, hop, settle, giveWay, Slip, wet } from './folk-day.js';   /* the ten's days (Session 3588) */
 
 const _a = new THREE.Vector3();
 // where in a swing of the smith's hammer it lands (the pose's `up` falls from 0.6 to 0.72: anim.js)
@@ -45,11 +46,13 @@ export class Folk extends Actor {
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130;
     if (this.away) { this.rig.root.visible = false; return; }   /* a fighting body stands in for him (actors/crown.js; Session 3515) */
+    if (this.day && !this.day.step(dt)) return;   /* at anything but their own work, the day has them (actors/folk-day.js; Session 3588) */
     this.rig.root.visible = near; if (!near) return;
     const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0;
     if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = 'talk'; look = p.headPos(_a); this.goal = null; }
     else if (this.wander) {
       this.goalT -= dt;
+      if (this.day && this.day.soon()) { this.goalT = 1; if (Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 0.8) this.goal = this.home; }   /* called home (Session 3588) */
       if (this.goalT <= 0) { const T = this.turns; this.goalT = 2.5 + T() * 5; const a = T() * TAU, r = 2 + T() * this.wander; this.goal = T() < 0.75 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal) { const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, l = Math.hypot(dx, dz); if (l < 0.5) this.goal = null; else { sp = 3.1; this.yaw = dampAngle(this.yaw, Math.atan2(-dx, -dz), 7, dt); } }
       if (d < 5) { look = p.headPos(_a); if (!this.goal) this.yaw = dampAngle(this.yaw, this.yawTo(p), 3, dt); }
@@ -98,7 +101,7 @@ function along(a, b) {
 /* a place's way in from the road, outermost first, and where it is stood at the end */
 const XZ = (q) => ({ x: q[0], z: q[1] });
 function porch(where) {
-  const F = G.built.fronts;
+  const F = G.built.fronts, mine = porchOf(where); if (mine) return mine;
   if (F[where]) { const f = F[where], rm = HOUSES.find((h) => h.id === where)?.room; return { way: [XZ(f.out), XZ(f.at)], hide: !rm, yaw: f.yaw + Math.PI }; }
   let w = WORK[where]; if (!w) return null;
   if (w.room) { const f = F[w.room]; return { way: [XZ(f.out), XZ(f.at), XZ(f.in), ...(w.via || []), w], yaw: w.yaw, room: w.room, door: XZ(f.at) }; }
@@ -109,17 +112,20 @@ function porch(where) {
   }
   return { way: [w], yaw: w.yaw };
 }
-function route(from, to) {
-  const A = porch(from), B = porch(to), a = A.way, b = B.way;
+function route(from, to, home) {   /* `home`: what `post` is, one's own spot */
+  const at = (w) => (w === 'post' ? { way: [...(home.via || []), home], yaw: home.yaw } : porch(w)), A = at(from), B = at(to);
+  if (from === to) return { way: [B.way[B.way.length - 1]], len: [0], total: 0, yaw: B.yaw, hide: B.hide, from: A.hide, seat: B.seat };
+  const a = A.way, b = B.way;
   const s = a[0], e = b[0], pts = [...a.slice().reverse()];
   /* two places a short walk apart on open ground go straight; otherwise by the roads */
-  if (Math.hypot(s.x - e.x, s.z - e.z) > 18) { const r = along(nearest(s.x, s.z), nearest(e.x, e.z)); pts.push(...r); }
+  const in1 = hop(from, to); if (in1) { pts.length = 1; pts.push(...in1); b.splice(0, b.length - 1); }   /* from one place to another of the same room, never out of its door and in again */
+  else if (Math.hypot(s.x - e.x, s.z - e.z) > 18) { const r = along(nearest(s.x, s.z), nearest(e.x, e.z)); pts.push(...r); }
   pts.push(...b);
   const way = [pts[0]]; for (const q of pts) { const l = way[way.length - 1]; if (Math.hypot(q.x - l.x, q.z - l.z) > 0.3) way.push(q); }
   const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z));
   /* how far along the way its door is passed, into a room at the end or out of one at the start */
   const past = (d) => { let k = 0, bd = 1e9; way.forEach((q, j) => { const e = Math.hypot(q.x - d.x, q.z - d.z); if (e < bd) { bd = e; k = j; } }); return len[k]; };
-  return { way, len, total: len[len.length - 1], hide: B.hide, from: A.hide, yaw: B.yaw, room: B.room || A.room || null, inAt: B.door ? past(B.door) : null, outAt: A.door ? past(A.door) : null };
+  return { way, len, total: len[len.length - 1], hide: B.hide, from: A.hide, yaw: B.yaw, room: B.room || A.room || null, inAt: in1 ? 0 : B.door ? past(B.door) : null, outAt: A.door ? past(A.door) : null, seat: B.seat || null, off: A.seat || null, T: B.T, door: B.door || (B.hide ? b[b.length - 1] : null), up: !!B.up, climb: B.up ? 1 : A.up ? -1 : 0 };
 }
 const TOWN_SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470], TOWN_HAIR = [0x2a1c14, 0x5a3a1e, 0x8a5a2a, 0x3a2a1a, 0x9a7a4a];
 const TOWN_CLOTH = [0x8a7a64, 0xb0a484, 0xc8bea4, 0x7a6a54], TOWN_LEGS = [0x3a3026, 0x2e2a26, 0x4a3c2a];
@@ -153,11 +159,18 @@ export class Townsfolk extends Actor {
     let i = 1; while (i < r.len.length - 1 && r.len[i] < m) i++;
     const a = r.way[i - 1], b = r.way[i], t = (m - r.len[i - 1]) / Math.max(1e-6, r.len[i] - r.len[i - 1]);
     /* the first metre from a door with no room behind it is still indoors */
-    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), there: false, hide: r.from && m < 0.6, leg: g, indoors };
+    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), there: false, hide: r.from && m < 0.6, leg: g, indoors, ux: (b.x - a.x) / Math.max(1e-6, r.len[i] - r.len[i - 1]), uz: (b.z - a.z) / Math.max(1e-6, r.len[i] - r.len[i - 1]) };
   }
   update(dt) {
-    const p = G.player, q = this.place(G.sky.hour), pos = this.pos;
-    const was = { x: pos.x, z: pos.z }; pos.x = q.x; pos.z = q.z;
+    const p = G.player, h = G.sky.hour, pos = this.pos; let dh = this.h === undefined ? 9 : h - this.h; if (dh < -12) dh += 24; const fresh = dh < -0.0005 || dh > dt / 50 + 0.02; this.h = h; if (fresh) { this.lag = 0; this.ox = this.oz = 0; }
+    let q = this.place((h - (this.lag || 0) / 100 + 24) % 24);
+    /* out of the rain, where the day's work has a roof by it (`dry`, world/layout.js), and back to it before they go anywhere else (Session 3588) */
+    if (q.there && WORK[q.leg.to] && WORK[q.leg.to].dry && (!this.slip || this.slip.of !== q.leg.to) && !(this.slip && this.slip.m > 0)) { this.slip = new Slip(WORK[q.leg.to], WORK[q.leg.to].dry); this.slip.of = q.leg.to; }
+    const mine = this.slip && q.there && q.leg.to === this.slip.of, dry = this.slip && (mine || this.slip.m > 0) ? this.slip.go(mine && wet(), fresh, dt) : null;
+    this.lag = dry && !mine ? (this.lag || 0) + dt : Math.max(0, (this.lag || 0) - dt * 0.25);
+    if (dry) q = { ...q, x: dry.x, z: dry.z, yaw: dry.yaw ?? q.yaw, there: dry.there, hide: false, gesture: dry.there ? 'arms' : null, indoors: false, ux: 0, uz: 0 };
+    const was = { x: pos.x, z: pos.z }; if (!q.hide && this.zone === G.zone) giveWay(this, q.x, q.z, pos.y, q.ux || 0, q.uz || 0, dt, !q.there && !dry); else this.ox = this.oz = 0;   /* round whoever is in the way */
+    pos.x = q.x + this.ox; pos.z = q.z + this.oz;
     const moved = Math.hypot(pos.x - was.x, pos.z - was.z), jumped = moved > 3;
     const d = this.dist(p), near = this.zone === G.zone && !q.hide && d < 130;
     this.rig.root.visible = near; this.inside = q.hide; this.leave(q.indoors ? q.leg.r.room : null);
@@ -200,5 +213,6 @@ export function spawnFolk() {
   for (const id in FOLK) { const f = new Folk(id, FOLK[id]); G.folk.push(f); G.actors.push(f); }
   /* the townsfolk are not among `G.folk`: they have no lines yet, so nobody offers to talk to them */
   G.town = TOWN.map((o, i) => new Townsfolk(i, o)); G.actors.push(...G.town);
+  settle(route);
 }
 export { yawTo };
