@@ -29,10 +29,10 @@
 // fight, and won it in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED` has `knocks`
 // (the bear and the Outlaw Chief) also counts the blows by hand it takes, each within `knock` seconds of the last: at
 // `knocks` of them it has done waiting, and its next blow is begun then (`pressed`; every blow is still told in full).
-// And a light blow shakes its footing by `keeps` of what it did. Neither holds while it is OPEN: for `missed` seconds
+// And a light blow shakes its footing by `keeps` of what it did. None of this, nor the count of being stood on, holds while it is OPEN: for `missed` seconds
 // after a blow of its own that got nobody (rolled, stepped out of, guarded), after a parry, and while it staggers.
 // And a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
-// So the way in is to make it miss: that earns the free blows that clicking used to.
+// Then a light blow shakes it by `earned` instead. So the way in is to make it miss: that earns what clicking used to.
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
@@ -49,15 +49,17 @@ G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team =
 const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || f.mode === 'hurt';
 /* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
 function knock(f, att, def) {
-  const p = f.parked, P = p.P; if (!P || !P.knocks || open(f)) return;
-  if (def.light) f.post = Math.max(0, f.post - def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * (1 - P.keeps));
+  const p = f.parked, P = p.P; if (!P || !P.knocks) return;
+  const free = open(f);
+  if (def.light && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((free ? P.earned : P.keeps) - 1));
+  if (free) return;
   p.knocks = G.t - p.knockT < P.knock ? p.knocks + 1 : 1; p.knockT = G.t;
 }
 /* its blows by hand have come often enough that it waits no longer */
 export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < P.knock; };
 /* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
    blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
-export const traded = (f, P) => { const p = park(f); return p.knocks > 0 && G.t - p.knockT < P.knock ? P.trade : 1; };
+export const traded = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < 0.6 ? P.trade : 1; };
 /* it has begun its answer: the count starts again */
 export function answered(f) { park(f).knocks = 0; }
 
@@ -69,7 +71,7 @@ export function parking(f, tg, d, dt, P) {
     if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
     if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
   }
-  const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung;
+  const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung && !(P.knocks && open(f));
   p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);
   return p;
 }
