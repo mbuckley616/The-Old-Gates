@@ -5,9 +5,9 @@
    turret under a dome of green copper, where they watch the sky. East of it a lower wing whose flat top is a terrace,
    reached by a stair on the outside, and out of that terrace goes
    THE MAGES' TOWER: a round shaft, 46 m, no door in it that opens; an iron stair winds twice round the outside of it to
-   the open terrace at its head. What stands up there is a globe of iron rings four metres across about a small white
-   light, with four rings of light turning inside it, amber, white, sea green and leaf green: a colour for each kind of
-   magic there is. It is seen from the Brow, and by night from everywhere. The High Bridge leaves from this terrace.
+   the open terrace at its head. What stands up there is a globe of iron rings eight metres across about a small
+   light, with four thinner rings turning inside it, dark iron and old brass. By day it is metal and hardly glows; from
+   dusk a thin pale light comes up along the rings. It is seen from the Brow, and by night from everywhere. The High Bridge leaves from this terrace.
    A SHELL: every door shut, the windows lit after dark, the tower's own a colder light than anyone else's. */
 import { C, SURF, roll } from './ironhaven-garrison-kit.js';
 import { PLAN } from './ironhaven.js';
@@ -86,8 +86,8 @@ export function mageTower(M, zone, fine, make, lamps, bridgeAt) {
   /* windows that climb with the stair, a tall one to every other piece: each lit, and cold */
   const pc = P.turn / P.n, rise = (top - foot) / P.n, Y = (k) => foot + rise * k;
   const cold = (x, y, w, h, z) => { M.ink(0x1d2c31, SURF.plain, 0.03); K.lancet(x, y, w, h, z, 4); };
-  if (fine) for (let k = 3; k < P.n; k += 3) { const a = P.from + pc * (k + 0.5), [x, z] = about(P.r * 0.992, a); K.in(x, 0, z, Math.PI - a * D2R, () => { M.ink(C.trim, SURF.plain, 0.05); K.lancet(0, Y(k) + 1.8, 1.35, 3.3, 0.07, 5); cold(0, Y(k) + 1.95, 0.9, 2.7, 0.11); M.ink(C.iron, SURF.plain, 0.02); B(-0.03, 0.03, Y(k) + 1.95, Y(k) + 4.3, 0.11, 0.15); B(-0.45, 0.45, Y(k) + 3, Y(k) + 3.06, 0.11, 0.15); }); }
-  else for (let k = 3; k < P.n; k += 4) { const a = P.from + pc * (k + 0.5), [x, z] = about(P.r * 1.0, a); K.in(x, 0, z, Math.PI - a * D2R, () => cold(0, Y(k) + 1.6, 1.3, 3.2, 0.1)); }
+  if (fine) for (let k = 3; k < P.n - 5 /* (the last would come up through the terrace) */; k += 3) { const a = P.from + pc * (k + 0.5), [x, z] = about(P.r * 0.992, a); K.in(x, 0, z, Math.PI - a * D2R, () => { M.ink(C.trim, SURF.plain, 0.05); K.lancet(0, Y(k) + 1.8, 1.35, 3.3, 0.07, 5); cold(0, Y(k) + 1.95, 0.9, 2.7, 0.11); M.ink(C.iron, SURF.plain, 0.02); B(-0.03, 0.03, Y(k) + 1.95, Y(k) + 4.3, 0.11, 0.15); B(-0.45, 0.45, Y(k) + 3, Y(k) + 3.06, 0.11, 0.15); }); }
+  else for (let k = 3; k < P.n - 5; k += 4) { const a = P.from + pc * (k + 0.5), [x, z] = about(P.r * 1.0, a); K.in(x, 0, z, Math.PI - a * D2R, () => cold(0, Y(k) + 1.6, 1.3, 3.2, 0.1)); }
   /* the iron stair: treads on a stringer each side, a rail, brackets back to the stone; walked, and railed */
   for (let k = 0; k < P.n; k++) {
     const a0 = P.from + pc * k, a1 = a0 + pc, y0 = Y(k), y1 = Y(k + 1), m = fine ? 5 : 1;
@@ -116,7 +116,7 @@ export function mageTower(M, zone, fine, make, lamps, bridgeAt) {
   /* the globe: a pedestal of three steps, a stem, the meridian and the horizon, four great feet */
   { const G0 = GUILD.globe, R = G0.R, gy = G0.y, hoop = (r, w, f, m) => { for (let i = 0; i < m; i++) { const a = i * TAU / m, b = (i + 1) * TAU / m, am = (a + b) / 2, o = f(Math.cos(am), Math.sin(am)), e = f(0, 0, 1), P4 = (q, rr, d) => { const v = f(Math.cos(q) * rr, Math.sin(q) * rr, d); return [cx + v[0], gy + v[1], cz + v[2]]; }; Q(P4(a, r, -w), P4(b, r, -w), P4(b, r, w), P4(a, r, w), o); Q(P4(a, r - 0.2, -w), P4(b, r - 0.2, -w), P4(b, r - 0.2, w), P4(a, r - 0.2, w), o.map((v) => -v)); for (const s of [-1, 1]) Q(P4(a, r - 0.2, s * w), P4(b, r - 0.2, s * w), P4(b, r, s * w), P4(a, r, s * w), e.map((v) => v * s)); } };
     const m = fine ? 32 : 14; for (let k = 0; k < 3; k++) { const r = 2.0 - k * 0.45, y = top + 0.3 * (k + 1); M.ink(k % 2 ? C.dark : C.trim2, SURF.slab, 0.05); M.drum(cx, top, cz, r, r, 0.3 * (k + 1), fine ? 16 : 8, true, 0.9); if (zone) { const f = zone.floor(cx, cz, r, r, 0, y); f.in = (x, z) => x * x + z * z < r * r; } }
-    M.ink(C.iron, SURF.plain, 0.03); M.drum(cx, top + 0.9, cz, 0.55, 0.26, 1.5, 8, false); K.circle(cx, cz, 0.4, top, gy - R + 0.2); hoop(R, 0.16, (u, v, d = 0) => [u, v, d], m); M.ink(C.gold, SURF.plain, 0.05); hoop(R + 0.22, 0.2, (u, v, d = 0) => [u, d, v], m); M.ink(C.iron, SURF.plain, 0.03); hoop(R - 0.02, 0.1, (u, v, d = 0) => [d, v, u], m);
+    M.ink(C.iron, SURF.plain, 0.03); M.drum(cx, top + 0.9, cz, 0.55, 0.26, 1.5, 8, false); K.circle(cx, cz, 0.4, top, gy - R + 0.2); hoop(R, 0.16, (u, v, d = 0) => [u, v, d], m); M.ink(0x5a4a2c, SURF.plain, 0.06); hoop(R + 0.22, 0.2, (u, v, d = 0) => [u, d, v], m); M.ink(C.iron, SURF.plain, 0.03); hoop(R - 0.02, 0.1, (u, v, d = 0) => [d, v, u], m);
     for (let i = 0; i < 4; i++) { const a = 45 + i * 90, w = 1.6, p = (r, y, s) => { const [x, z] = about(r, a + s * w * 3 / Math.max(r, 1)); return [x, y, z]; }; const c4 = [[1.3, top + 0.6], [3.2, top + 1.2], [4.3, top + 3.4], [R + 0.3, gy]]; for (let j = 0; j < 3; j++) for (const s of [-1, 1]) Q(p(c4[j][0], c4[j][1], s), p(c4[j + 1][0], c4[j + 1][1], s), p(c4[j + 1][0] + 0.25, c4[j + 1][1] - 0.05, s), p(c4[j][0] + 0.12, c4[j][1] - 0.28, s), [s * Math.cos(a * D2R), 0, s * Math.sin(a * D2R)]); for (let j = 0; j < 3; j++) for (const e of [0, 1]) Q(p(c4[j][0] + e * 0.18, c4[j][1] - e * 0.2, -1), p(c4[j][0] + e * 0.18, c4[j][1] - e * 0.2, 1), p(c4[j + 1][0] + e * 0.25, c4[j + 1][1], 1), p(c4[j + 1][0] + e * 0.25, c4[j + 1][1], -1), [(e ? 1 : -1) * Math.sin(a * D2R), 0, -(e ? 1 : -1) * Math.cos(a * D2R)]); }
     /* the horizon holds whoever lands on it, and its feet are in the way of whoever walks into them */
     if (zone) { const f = zone.floor(cx, cz, R + 0.3, R + 0.3, 0, gy + 0.2); f.in = (x, z) => { const r = Math.hypot(x, z); return r > R - 0.15 && r < R + 0.35; }; for (let i = 0; i < 4; i++) { const [x, z] = about(3.6, 45 + i * 90); zone.circle(x, z, 0.35, top, top + 2.2); } } }
@@ -126,21 +126,23 @@ export function mageTower(M, zone, fine, make, lamps, bridgeAt) {
 const mat = () => lambert({ vertexColors: true, side: THREE.DoubleSide }, {
   key: 'ironhaven:globe', vpars: 'attribute vec4 spin; varying float vHot;',
   vmain: /* glsl */`{ vHot = spin.w; if (length(spin.xyz) > 0.5) { float a = uTime * spin.w, c = cos(a), s = sin(a); vec3 k = spin.xyz; transformed = transformed * c + cross(k, transformed) * s + k * dot(k, transformed) * (1.0 - c); } }`,
-  fpars: 'varying float vHot; uniform float uNight; vec3 kEm;', fcolor: /* glsl */`{ float b = 0.85 + 0.15 * sin(uTime * 0.7 + vWPos.y * 0.8); kEm = vColor.rgb * b * (vHot < -0.9 ? uNight : mix(0.75, 1.35, uNight)); diffuseColor.rgb = vColor.rgb * 0.12; }`, flight: 'outgoingLight += kEm;',
+  fpars: 'varying float vHot; uniform float uNight; vec3 kEm;\n#define GLOBE vec3(0.62, 0.9, 0.86)\n', fcolor: /* glsl */`{ float b = 0.85 + 0.15 * sin(uTime * 0.7 + vWPos.y * 0.8), lit = smoothstep(0.0, 0.7, uNight); kEm = GLOBE * vColor.g * b * (vHot < -0.9 ? uNight : mix(0.05, 1.0, lit)); diffuseColor.rgb = vHot < -0.9 ? vec3(0.02, 0.03, 0.035) : mix(vec3(0.018, 0.019, 0.022), vec3(0.15, 0.108, 0.048), vColor.r); }`, flight: 'outgoingLight += kEm;',
 });
-export const HUES = [[1.0, 0.42, 0.07], [0.9, 0.95, 1.0], [0.06, 0.72, 0.85], [0.28, 0.85, 0.16]];
+/* four rings, one inside the next, dark iron and old brass by turns: a colour's red here is how much brass a thing is, its
+   green how brightly it glows after dark (`mat`: one pale light, thin, all but out by day) */
+const RINGS = [0, 1, 0, 1];
 /* the tower's windows by night: where each stands (`mageTower` draws the same ones dark), lit here because the light is a colder one than the kit's */
 const PC = GUILD.tower.turn / GUILD.tower.n;
 export function globe() {
   const pos = [], nor = [], col = [], spin = [], idx = [], P = GUILD.tower, gy = GUILD.globe.y;
   const vert = (p, n, c, s) => { pos.push(...p); nor.push(...n); col.push(...c); spin.push(...s); return pos.length / 3 - 1; };
-  HUES.forEach((hue, i) => { const r = 3.7 - i * 0.62, t = 0.075, m = 48, tilt = 0.5 + i * 0.75, ax = [Math.cos(i * 1.9) * 0.9, 0.44, Math.sin(i * 1.9) * 0.9], l = Math.hypot(...ax), sp = [ax[0] / l, ax[1] / l, ax[2] / l, (i % 2 ? -1 : 1) * (0.16 + i * 0.05)], ct = Math.cos(tilt), st = Math.sin(tilt), at = pos.length / 3;
-    for (let k = 0; k <= m; k++) { const a = k * TAU / m; for (let j = 0; j < 4; j++) { const b = j * TAU / 4 + 0.4, rr = r + Math.cos(b) * t, y = Math.sin(b) * t * 2.2, u = Math.cos(a) * rr, v = Math.sin(a) * rr; vert([u, v * ct - y * st, v * st + y * ct], [0, 1, 0], hue.map((q) => q * 0.95), sp); } }
+  RINGS.forEach((brass, i) => { const r = 3.7 - i * 0.62, t = 0.055, m = 48, tilt = 0.5 + i * 0.75, ax = [Math.cos(i * 1.9) * 0.9, 0.44, Math.sin(i * 1.9) * 0.9], l = Math.hypot(...ax), sp = [ax[0] / l, ax[1] / l, ax[2] / l, (i % 2 ? -1 : 1) * (0.16 + i * 0.05)], ct = Math.cos(tilt), st = Math.sin(tilt), at = pos.length / 3;
+    for (let k = 0; k <= m; k++) { const a = k * TAU / m; for (let j = 0; j < 4; j++) { const b = j * TAU / 4 + 0.4, rr = r + Math.cos(b) * t, y = Math.sin(b) * t * 2.2, u = Math.cos(a) * rr, v = Math.sin(a) * rr; vert([u, v * ct - y * st, v * st + y * ct], [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], [brass, j === 2 || j === 1 ? 1.0 : 0.0, 0], sp); } }
     for (let k = 0; k < m; k++) for (let j = 0; j < 4; j++) { const a = at + k * 4 + j, b = at + k * 4 + (j + 1) % 4; idx.push(a, b, a + 4, b, b + 4, a + 4); }
     /* a bead on each ring */
-    const at2 = pos.length / 3, q = 0.24, c0 = [0, r * ct, r * st]; for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) vert(c0.map((v, e) => v + d[e] * q), d, hue.map((v) => v * 1.6), sp); for (const [a, b, c] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) idx.push(at2 + a, at2 + b, at2 + c); });
-  for (let k = 3; k < P.n; k += 3) { const a = P.from + PC * (k + 0.5), [x, z] = about(P.r * 0.992 + 0.125, a), y = GUILD.base + GUILD.wing.top + (P.deck - GUILD.base - GUILD.wing.top) / P.n * k + 1.95, t = [-Math.cos(a * D2R), -Math.sin(a * D2R)], at = pos.length / 3, w = 0.41, out = [[-w, 0], [w, 0], [w, 1.75], [0.62 * w, 2.3], [0, 2.62], [-0.62 * w, 2.3], [-w, 1.75]]; for (const [u, v] of out) vert([x - P.x + t[0] * u, y + v - gy, z - P.z + t[1] * u], [0, 1, 0], [0.35, 0.62, 0.72], [0, 0, 0, -1]); for (let i = 1; i < out.length - 1; i++) idx.push(at, at + i, at + i + 1); }
-  const s = new THREE.IcosahedronGeometry(0.62, 2), sp = s.attributes.position, at = pos.length / 3; for (let i = 0; i < sp.count; i++) { vert([sp.getX(i), sp.getY(i), sp.getZ(i)], [0, 1, 0], [1.5, 1.55, 1.6], [0, 0, 0, 0]); idx.push(at + i); }
+    const at2 = pos.length / 3, q = 0.17, c0 = [0, r * ct, r * st]; for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) vert(c0.map((v, e) => v + d[e] * q), d, [1, 0.9, 0], sp); for (const [a, b, c] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) idx.push(at2 + a, at2 + b, at2 + c); });
+  for (let k = 3; k < P.n - 5 /* (the last would come up through the terrace) */; k += 3) { const a = P.from + PC * (k + 0.5), [x, z] = about(P.r * 0.992 + 0.125, a), y = GUILD.base + GUILD.wing.top + (P.deck - GUILD.base - GUILD.wing.top) / P.n * k + 1.95, t = [-Math.cos(a * D2R), -Math.sin(a * D2R)], at = pos.length / 3, w = 0.41, out = [[-w, 0], [w, 0], [w, 1.75], [0.62 * w, 2.3], [0, 2.62], [-0.62 * w, 2.3], [-w, 1.75]]; for (const [u, v] of out) vert([x - P.x + t[0] * u, y + v - gy, z - P.z + t[1] * u], [0, 1, 0], [0, 0.7, 0], [0, 0, 0, -1]); for (let i = 1; i < out.length - 1; i++) idx.push(at, at + i, at + i + 1); }
+  const s = new THREE.IcosahedronGeometry(0.4, 2), sp = s.attributes.position, at = pos.length / 3; for (let i = 0; i < sp.count; i++) { vert([sp.getX(i), sp.getY(i), sp.getZ(i)], [sp.getX(i) / 0.4, sp.getY(i) / 0.4, sp.getZ(i) / 0.4], [0.6, 1.5, 0], [0, 0, 0, 0]); idx.push(at + i); }
   const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['spin', spin, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -20, 0), 32);
   const m = new THREE.Mesh(g, mat()); m.name = 'ironhaven:mages-globe'; m.position.set(P.x, gy, P.z); m.castShadow = m.receiveShadow = false; m.updateMatrix(); m.matrixAutoUpdate = false; return m;
 }
