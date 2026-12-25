@@ -13,14 +13,15 @@
    How it is lit: ironhaven-room-hall-light.js. What it is built with: -stage.js; what stands in it: -things.js. Nobody is in it. Its
    name on screen is a plain draft. Every number is a first guess */
 import { G } from '../game/ctx.js';
+import * as Land from './land.js';
 import { GLOWS } from './cavedark.js';
 import { Stage, INK, SURF, topOf } from './ironhaven-room-hall-stage.js';
 import * as T from './ironhaven-room-hall-things.js';
-import { laid, flames, glass, shafts, contacts, light, LIT } from './ironhaven-room-hall-light.js';
+import { laid, flames, glass, shafts, contacts, light } from './ironhaven-room-hall-light.js';
 
 const ID = 'iron-keep', FLOOR = 296.75, MID = -452;   /* the crag's level and three steps; the middle of the keep's block (`BLOCK`, ironhaven-keep.js) */
 /* the hall: the nave's half width, the back of the arcade, the aisles' wall, the north wall, where the porch begins, the door's wall */
-export const HALL3 = { nave: 7, back: 8.2, wall: 14.6, n: -11.2, s: 11.2, door: 15.7, spring: 16.2, rise: 4.7, aisle: 17.6, bay: 4.48, deck: 10.05, balcony: 12.9 };
+const HALL3 = { nave: 7, back: 8.2, wall: 14.6, n: -11.2, s: 11.2, door: 15.7, spring: 16.2, rise: 4.7, aisle: 17.6, bay: 4.48, deck: 10.05, balcony: 12.9 };
 const H = HALL3, DECK = H.deck, BAYS = [-2, -1, 0, 1, 2].map((i) => i * H.bay), PIERS = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((i) => i * H.bay);
 const vault = (x) => H.spring + H.rise * (1 - Math.pow(Math.min(1, Math.abs(x) / H.nave), 1.7));
 /* the small rooms: x0, z0, x1, z1, floor, ceiling */
@@ -103,7 +104,7 @@ function pavings(S) {
   S.put(0, 0, 0, 0); const M = S.M, t = 0.875, nx = 14, x0 = -6.125, z0 = H.n, nz = Math.floor((H.door + 0.45 - z0) / t);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + i * t, c = z0 + j * t, b = a + t, d = c + t, e = 0.17, pale = (i + j) % 2; S.ink(pale ? 0xb9ae98 : 0xa2988a, SURF.plain, 0.16); M.quad([a + e, 0, d], [b - e, 0, d], [b - e, 0, c], [a + e, 0, c]); M.quad([a, 0, d - e], [a + e, 0, d], [a + e, 0, c], [a, 0, c + e]); M.quad([b - e, 0, d], [b, 0, d - e], [b, 0, c + e], [b - e, 0, c]);
     S.ink((i * 7 + j * 3) % 9 ? 0x3a3c43 : 0x6a2a22, SURF.plain, 0.1); for (const [p, q, u, v] of [[a, c, 1, 1], [b, c, -1, 1], [b, d, -1, -1], [a, d, 1, -1]]) { const A = [p, 0, q], Bb = [p + u * e, 0, q], Cc = [p, 0, q + v * e]; if (u * v > 0) M.tri(A, Cc, Bb); else M.tri(A, Bb, Cc); } }
-  const flags = (ax, bx, az, bz, y, w, ink, surf = SURF.plain) => { const n = Math.max(1, Math.round((bx - ax) / w)), m = Math.max(1, Math.round((bz - az) / w)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = ax + (bx - ax) * i / n, q = ax + (bx - ax) * (i + 1) / n, r = az + (bz - az) * j / m, s = az + (bz - az) * (j + 1) / m, g = 0.012; S.ink(ink[(i * 5 + j * 3) % ink.length], surf, 0.14); M.quad([p + g, y, s - g], [q - g, y, s - g], [q - g, y, r + g], [p + g, y, r + g]); } S.ink(0x1d1d20, SURF.plain, 0); M.quad([ax, y - 0.006, bz], [bx, y - 0.006, bz], [bx, y - 0.006, az], [ax, y - 0.006, az]); };
+  const flags = (ax, bx, az, bz, y, w, ink, surf = SURF.plain) => { const M = S.M, n = Math.max(1, Math.round((bx - ax) / w)), m = Math.max(1, Math.round((bz - az) / w)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = ax + (bx - ax) * i / n, q = ax + (bx - ax) * (i + 1) / n, r = az + (bz - az) * j / m, s = az + (bz - az) * (j + 1) / m, g = 0.012; S.ink(ink[(i * 5 + j * 3) % ink.length], surf, 0.14); M.quad([p + g, y, s - g], [q - g, y, s - g], [q - g, y, r + g], [p + g, y, r + g]); } S.ink(0x1d1d20, SURF.plain, 0); M.quad([ax, y - 0.006, bz], [bx, y - 0.006, bz], [bx, y - 0.006, az], [ax, y - 0.006, az]); };
   S.flags = flags; const D = [0x55575e, 0x4b4d55, 0x5f6168, 0x50525a], PL = [0x9d9484, 0xa89e8c, 0x938a7b];
   for (const s of [-1, 1]) { const lo = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)]; const [a, b] = lo(6.125, 8.2), [c, d] = lo(8.2, H.wall); flags(a, b, H.n, H.s, 0, 0.75, [0x3f4148, 0x45474e]); flags(c, d, H.n, H.s, 0, 0.95, D); const [e, f] = lo(6.125, 7); flags(e, f, H.s, H.door + 0.05, 0, 0.75, [0x3f4148, 0x45474e]); }
   flags(-6.125, 6.125, z0 + nz * t, H.door + 0.45, 0, 0.8, [0x3f4148, 0x45474e]);
@@ -337,16 +338,41 @@ function study(S) {
 }
 
 /* ---------------- all of it ---------------- */
-let made = null;
-const lit = [];
+/* the wheels' light on whoever walks under them: a cave's light that is no fire (world/cavedark.js), out of reach by day */
+const wheels = [6.7, 0.1, -6.4].map((z) => ({ zone: ID, x: 1e6, y: 8.2, z, glow: true, dark: 1, reach: 15, r: 0.75, color: [1.0, 0.62, 0.3] }));
+GLOWS.push(...wheels);
+let twin = null;   /* the small rooms' walls: they throw the sun's shadow as the shell does, and by lamplight neither does */
 function build(g, zone) {
-  const S = new Stage(zone), add = {}, meshes = [];
-  S.open(35721); masonry(S); timber(S); const shellTop = S.M; S.open(35722); pavings(S); piers(S);
-  /* (the decks and rooms draw ceilings with the timber's hand, floors with the paviour's) */
-  S.open(35723); deck(S); S.open(35724); rooms(S); const small = S.M; S.open(35725); furnish(S); guardroom(S); papers(S); council(S, add); study(S);
-  const done = [[shellTop, 'shell'], [small, 'rooms']];
-  return finish(S, g, zone, add, meshes, done);
+  const S = new Stage(zone), add = {};
+  S.open(35721); masonry(S); timber(S); const shellM = S.M, floorM = S.open(35722); pavings(S); piers(S); const deckM = S.open(35723); deck(S);
+  const roomM = S.open(35724); rooms(S); const thingM = S.open(35725); furnish(S); guardroom(S); papers(S); council(S, add); study(S);
+  const lay = (M, name) => { const m = laid(M, 'iron-keep:' + name, S.lamps, S.panes, S.occ); g.add(m); return m; };
+  const shell = lay(shellM, 'shell'); lay(floorM, 'floor'); lay(deckM, 'deck'); twin = lay(roomM, 'rooms'); lay(thingM, 'things');
+  g.add(flames(S.cards)); g.add(glass(S.glass)); g.add(contacts(S.under));
+  g.add(shafts([{ x: 0, z: H.door - 0.45, hw: 2.4, y0: 11, y1: 19.6, len: 21, k: 0.5, nu: 7, nv: 7 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.34 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 17, k: 0.34 }, { x: 12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.34 },
+    { x: 12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 7, k: 0.3 }, { x: -26.8, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.3 }, { x: -33.2, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.3 }]));
+  chart(g, add.map);
+  return { shell, fires: S.fires, chests: [{ id: 'iron-keep:study', x: 18.3, z: 10.72, yaw: 0, tier: 3, reach: 1 }] };
 }
-function finish() { return null; }
-
-export const KEEP_HALL = { id: ID, build };
+/* the region's own map, inked as the book inks it, lying on the council's table */
+function chart(g, at) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 640; cv.getContext('2d').fillText = () => {};   /* no words on it */ const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const geo = new THREE.PlaneGeometry(2 * at.m, 2 * at.m); geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex })); m.position.set(at.x, at.y, at.z); m.name = 'iron-keep:map'; m.receiveShadow = true; g.add(m);
+  Promise.all([import('../ui/mapink.js'), import('./regions.js')]).then(([K, W]) => { if (Land.region().id === 'ironhaven') { K.inkRegion(cv, W.REGIONS.ironhaven, {}); tex.needsUpdate = true; } });
+}
+const WOODEN = [R.council, R.papers, R.study];
+export const HALL = {
+  id: ID, name: 'The Great Hall', within: 'Within the Keep', door: { x: 0, z: -433.95, y: FLOOR - 0.25, yaw: Math.PI }, stand: [0, 14.5, 0, 0], leave: { x: 0, z: 14.9, r: 1.8 }, exit: 'Go out to the yard', street: 'The Keep’s yard',
+  build, roof, sun: true, air: 0.18,
+  step: (x, z, y) => (WOODEN.some((r) => inR(r, x, z) && Math.abs(y - r[4]) < 1.5) ? 'step_wood' : 'step_stone'),
+  plan: [[-7, -11.2, 7, 15.7], [-14.6, -11.2, -7, 11.2], [7, -11.2, 14.6, 11.2], R.guard.slice(0, 4), R.papers.slice(0, 4), R.council.slice(0, 4), R.stair.slice(0, 4), R.study.slice(0, 4)],
+  light: {
+    day: { amb: [0.52, 0.55, 0.62], ambI: 0.62, gnd: [0.2, 0.17, 0.14], fog: [0.05, 0.05, 0.052], fogD: 0.0035, key: [0.86, 0.9, 1.0], keyI: 0.25, dir: [0.25, 0.9, 0.35], sunI: 3.4, fill: 0.4 },
+    night: { amb: [0.42, 0.36, 0.34], ambI: 0.4, gnd: [0.16, 0.1, 0.06], fog: [0.016, 0.011, 0.008], fogD: 0.005, key: [1.0, 0.7, 0.42], keyI: 0.28, dir: [0.12, 0.97, 0.2], fill: 0.45 },
+  },
+  tick(p, dt, room) { const lamp = light(G.t); if (twin && room.out && room.out.shell) twin.castShadow = room.out.shell.castShadow; for (const w of wheels) w.x = lamp > 0.05 ? 0 : 1e6; },
+  jumps: () => ({
+    'ironhaven-hall': { name: 'Ironhaven: the Keep’s great hall', what: 'just inside the Keep’s doors, by day, the whole hall ahead of you', hour: 11.2, zone: ID, say: 'The great hall of the Keep. A stair in the far right corner goes up to the gallery; there are doors on both sides.', at: [0, 14.3, 0], y: 0, setup() {} },
+    'ironhaven-hall-night': { name: 'Ironhaven: the Keep’s great hall by night', what: 'the same place by night, lit by its fires and candles', hour: 21.6, zone: ID, say: 'The same hall by night.', at: [0, 14.3, 0], y: 0, setup() {} },
+  }),
+};
