@@ -24,7 +24,7 @@ const NEAR = 210, HALF = { garrison: [76, 226, -500, -196], close: [-182, -50, -
 
 function houses() {
   const Gb = PLAN.districts.garrison.box, Cb = PLAN.districts.close.box, row = (s) => ({ shops: 0, jetty: 0.12, width: [6.5, 9], depth: [8, 9.6], set: [0, 0.15], gap: 0.05, ...s });
-  const g = layDistrict({ id: 'garrison', look: 'grey', ok: (x, z) => x > Gb[0] && x < Gb[1] && z > Gb[2] && z < -199.5 && insideWall(x, z) > 10.5 && !(x < 80 && z < -296 && z > -381),
+  const g = layDistrict({ id: 'garrison', look: 'grey', ok: (x, z) => x > Gb[0] && x < Gb[1] && z > Gb[2] && z < -198 && insideWall(x, z) > 10.5 && !(x < 80 && z < -296 && z > -381),
     keep: [[103.5, 219, -379, -304.5], [74, 100, -499, -376], [131, 216, -230, -210], [98, 192, -431.5, -395], [84, 106, -376, -300]],
     streets: STREETS.garrison.map((s) => (s.rows === false ? row({ ...s, storeys: [2, 2], sides: 'left', width: [900, 901] }) : row(s))) });
   const c = layDistrict({ id: 'close', look: 'pale', ok: (x, z) => x > Cb[0] && x < Cb[1] + 0.5 && z > Cb[2] && z < -410.2 && insideWall(x, z) > 10.5,

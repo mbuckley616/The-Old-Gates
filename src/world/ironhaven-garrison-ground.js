@@ -10,15 +10,19 @@ import { C, SURF, roll, insideWall } from './ironhaven-garrison-kit.js';
 import { post } from './ironhaven-garrison-ramp.js';
 
 /* every street of this piece: its points and its width between house fronts. `rows` false has no houses of its own.
+   `laid` false is a neighbour's street along my edge (Low Town's, the King's Way's), that my houses front.
    These are the lines for the land's own paint (world/ironhaven.js), when it takes them */
 export const STREETS = {
   garrison: [
-    { id: 'avenue', pts: [[120, -194], [120, -296]], wide: 9, storeys: [2, 3] },
-    { id: 'lane', pts: [[50, -198], [50, -296]], wide: 5, sides: 'right', storeys: [2, 3], lamps: 0 },
+    { id: 'avenue', pts: [[110, -198], [110, -296]], wide: 9, storeys: [2, 3] },
+    { id: 'lane', pts: [[49, -198], [49, -300]], wide: 8, sides: 'right', storeys: [2, 3] },
     { id: 'row1', pts: [[53, -224], [231, -224]], wide: 8, storeys: [2, 3] },
     { id: 'row2', pts: [[53, -252], [231, -252]], wide: 8, storeys: [2, 3] },
-    { id: 'row3', pts: [[53, -281], [231, -281]], wide: 7, storeys: [2, 3] },
-    { id: 'cross', pts: [[80, -300], [239, -300]], wide: 9, sides: 'left', storeys: [3, 3] },
+    { id: 'row3', pts: [[53, -281], [231, -281]], wide: 7, sides: 'right', storeys: [2, 3] },
+    { id: 'edge', pts: [[52, -198], [106, -198]], wide: 0.4, sides: 'left', storeys: [2, 3], laid: false },
+    { id: 'edge2', pts: [[114.5, -198], [231, -198]], wide: 0.4, sides: 'left', storeys: [2, 3], laid: false },
+    { id: 'edge3', pts: [[54, -300], [80, -300]], wide: 9, sides: 'right', storeys: [2, 3], laid: false },
+    { id: 'cross', pts: [[80, -300], [239, -300]], wide: 9, sides: 'right', storeys: [3, 3] },
     { id: 'foot', pts: [[93, -300], [93, -376]], wide: 13, rows: false },
     { id: 'back', pts: [[101, -388], [223, -388]], wide: 8, sides: 'left', storeys: [2, 3] },
     { id: 'yard', pts: [[108, -413], [192, -413]], wide: 16, rows: false, lamps: 0 },
@@ -44,8 +48,9 @@ const g = (x, z) => Land.heightAt(x, z);
 export function pave(M, list, fine) {
   M.at(0, 0, 0, 0); let k = 0;
   /* on another street of the list: no flags and no kerb there, the setts go through */
-  const crossed = (own, x, z) => { for (const s of list) if (s !== own) for (let i = 0; i < s.pts.length - 1; i++) { const [ax, az] = s.pts[i], [bx, bz] = s.pts[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(x - ax - t * dx, z - az - t * dz) < s.wide / 2 - 0.3) return true; } return false; };
+  const crossed = (own, x, z) => { for (const s of list) if (s !== own && s.laid !== false) for (let i = 0; i < s.pts.length - 1; i++) { const [ax, az] = s.pts[i], [bx, bz] = s.pts[i + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(x - ax - t * dx, z - az - t * dz) < s.wide / 2 - 0.3) return true; } return false; };
   for (const s of list) {
+    if (s.laid === false) continue;
     /* each corner is mitred: how far, and which way, a line one metre to the right of the middle stands off it there */
     const P = s.pts, dir = P.slice(1).map((q, i) => { const L = Math.hypot(q[0] - P[i][0], q[1] - P[i][1]); return [(q[0] - P[i][0]) / L, (q[1] - P[i][1]) / L, L]; }), m = P.map((q, i) => { const a = dir[Math.max(0, i - 1)], b = dir[Math.min(dir.length - 1, i)], n = [-(a[1] + b[1]), a[0] + b[0]], l = Math.hypot(...n), k1 = 2 / (l * l); return [n[0] * k1, n[1] * k1]; }), lift = 0.075 + (k++ % 9) * 0.007;
     for (let i = 0; i < dir.length; i++) {
@@ -58,7 +63,7 @@ export function pave(M, list, fine) {
 }
 export function streetLamps(K, list, lamps) {
   if (!K.fine) return; K.at(0, 0, 0, 0);
-  for (const s of list) { if (s.lamps === 0) continue; for (let i = 0; i < s.pts.length - 1; i++) { const [ax, az] = s.pts[i], [bx, bz] = s.pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 24)), tx = (bx - ax) / L, tz = (bz - az) / L; for (let j = 0; j < n; j++) { const u = (j + 0.5) * L / n, v = (j % 2 ? 1 : -1) * (s.wide / 2 - 0.55), x = ax + tx * u - tz * v, z = az + tz * u + tx * v; post(K, x, g(x, z), z, lamps); } } }
+  for (const s of list) { if (s.lamps === 0 || s.laid === false) continue; for (let i = 0; i < s.pts.length - 1; i++) { const [ax, az] = s.pts[i], [bx, bz] = s.pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 24)), tx = (bx - ax) / L, tz = (bz - az) / L; for (let j = 0; j < n; j++) { const u = (j + 0.5) * L / n, v = (j % 2 ? 1 : -1) * (s.wide / 2 - 0.55), x = ax + tx * u - tz * v, z = az + tz * u + tx * v; post(K, x, g(x, z), z, lamps); } } }
 }
 
 /* a garden wall along a line, coped, stepping with the ground; `on` its height */
@@ -120,7 +125,7 @@ const FILL = [[104, 218.5, -378.5, -304.5], [-131.5, -95, -494, -459], [-170, -1
 G.on('region', () => {
   if (G.region !== 'ironhaven' || !Land.maskCanvas) return; const c = Land.maskCanvas.getContext('2d'), k = Land.MASK_N / Land.SIZE, X = (v) => (v + Land.HALF) * k;
   c.save(); c.filter = 'none'; c.lineCap = 'butt'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#00c800';
-  for (const s of [...STREETS.garrison, ...STREETS.close]) { c.lineWidth = (s.wide + 0.6) * k; c.beginPath(); s.pts.forEach((q, i) => (i ? c.lineTo(X(q[0]), X(q[1])) : c.moveTo(X(q[0]), X(q[1])))); c.stroke(); }
+  for (const s of [...STREETS.garrison, ...STREETS.close]) { if (s.laid === false) continue; c.lineWidth = (s.wide + 0.6) * k; c.beginPath(); s.pts.forEach((q, i) => (i ? c.lineTo(X(q[0]), X(q[1])) : c.moveTo(X(q[0]), X(q[1])))); c.stroke(); }
   { const P = GARDEN, mx = (P.x0 + P.x1) / 2, mz = (P.z0 + P.z1) / 2, line = (w, ...q) => { c.lineWidth = w * k; c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(X(p[0]), X(p[1])) : c.moveTo(X(p[0]), X(p[1])))); c.stroke(); }; line(3.2, [mx, P.z0 + 1.6], [mx, P.z1 + 1.5]); line(3.2, [P.x0 + 1.6, mz], [P.x1 - 1.6, mz]); line(3.2, [-122, P.z0 - 1.5], [-122, mz]); for (const [x0, x1, z0, z1] of beds()) c.fillRect(X(x0 - 0.3), X(z0 - 0.6), (x1 - x0 + 0.6) * k, (z1 - z0 + 1.2) * k); }
   for (const [x0, x1, z0, z1] of FILL) c.fillRect(X(x0), X(z0), (x1 - x0) * k, (z1 - z0) * k); c.restore(); if (U.maskA.value) U.maskA.value.needsUpdate = true;
 });
