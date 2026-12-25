@@ -41,6 +41,8 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
+stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -736,6 +738,11 @@ export const JUMPS = {
     at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
+  /* the farms' animals (Session 3586; render/livestock.js) */
+  sheep: { name: 'The village flock', what: 'A clear morning at the gate of the walled pasture south-west of Ashenmoor: ten ewes, a ram and four lambs, grazing. Walk in among them and they step aside; run at them and they are off in a bunch; swing a blade and they scatter. Stay till dark and they lie down.', hour: 9, say: 'Walk in among the sheep. Then run at them.',
+    at: facing(-152, 241, -150, 262), setup() { arrived(); } },
+  farmyard: { name: 'Tom’s hens and cattle', what: 'The road through Tom’s farm on a clear morning, facing the yard, where six hens and a cock scratch about. His three cows and a calf are on the grass behind the house: turn round and go past the end of it.', hour: 9, say: 'The hens are ahead. The cattle are behind the house, at your back.',
+    at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,

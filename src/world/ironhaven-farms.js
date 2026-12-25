@@ -5,7 +5,7 @@
    - the south one, in the crook of the road at the causeway's foot, where carts and herds wait for the bridge: pens and
      a tether rail by the road, eight low houses either side of a lane, boats drawn up; nothing of it west of x -60, so that the road down from the Brow is open to the first view;
    - the west one, on the old road west of the lake, where there is only grass and peat: four longhouses end on to the
-     wind, stone folds, stacks of peat and hay. No sheep: the game has no body for one yet;
+     wind, stone folds, stacks of peat and hay. Its sheep, and the great farm's cattle and hens, are rows of world/livestock.js (Session 3586);
    - the east one, by La Route Royale, one great farm of oats and barley: a slated house, a barn, a kiln to dry the corn
      and a granary on stone feet.
    Every door is shut and nobody is about; smoke, washing and, after dark, lit windows say they are indoors. In each is one
@@ -213,7 +213,8 @@ export const FARMS = {
     const legs = () => { leaper(200); st.c.glide = true; };
     return {
       'ironhaven-farms': { name: 'The hamlet by the causeway', what: 'A clear morning among the houses at the south end of the bridge into Ironhaven: a bent lane between low stone houses under thatch and turf, pens and carts by the road, boats drawn up on the shore, and the city across the water. Every door is shut; the people are indoors. Something is kept under an upturned boat on the shore. You have the great jump and the glide.', hour: 9, zone: 'ironhaven', say: 'Walk down the lane to the shore. A boat stands upside down on posts at its far end.', at: facing(13, 420.5, 0, 372), setup: legs },
-      'ironhaven-westfarm': { name: 'The sheep farm west of the lake', what: 'A clear morning on the old road west of the lake: four long low houses, stacks of peat and hay, and round stone folds behind them. There are no sheep yet. An old round stone hut stands beyond the folds with something in it. You have the great jump and the glide.', hour: 9.4, zone: 'ironhaven', say: 'Go through to the folds. The round stone hut behind them is older than the farm.', at: facing(-571, 298, -612, 294), setup: legs },
+      'ironhaven-westfarm': { name: 'The sheep farm west of the lake', what: 'A clear morning on the old road west of the lake: four long low houses, stacks of peat and hay, and round stone folds behind them. Sheep are in the folds and out on the hill. An old round stone hut stands beyond the folds with something in it. You have the great jump and the glide.', hour: 9.4, zone: 'ironhaven', say: 'Go through to the folds. The round stone hut behind them is older than the farm.', at: facing(-571, 298, -612, 294), setup: legs },
+      'ironhaven-sheep': { name: 'The hill farm’s flock', what: 'The farm west of the lake on a clear morning, above its folds: ewes and lambs in one round fold, a ram and his ewes in the next, and more out on the hill. Walk among them, run at them, or stay till dark. You have the great jump and the glide.', hour: 9.4, zone: 'ironhaven', say: 'The gap in each fold’s wall is on the side toward the houses.', at: facing(-636, 309, -662, 318), setup: legs },
       'ironhaven-eastfarm': { name: 'The great farm east of the city', what: 'A clear morning on the road east of Ironhaven, at the way into a big farm: a slate-roofed house, a great stone barn, a round kiln with smoke at its top, and a small store on stone legs in the yard. Two horses are in the paddock by the road. You have the great jump and the glide.', hour: 9.4, zone: 'ironhaven', say: 'Into the yard. A little store stands on stone legs beside a cart: jump up to its porch.', at: facing(527, -237, 524, -290), setup: legs },
     };
   },
