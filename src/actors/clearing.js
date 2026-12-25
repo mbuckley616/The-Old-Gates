@@ -59,7 +59,7 @@ function knock(f, att, def) {
 export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < P.knock; };
 /* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
    blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
-export const traded = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < 0.6 ? P.trade : 1; };
+export const traded = (f, P) => { const p = park(f); return p.knocks >= 2 && G.t - p.knockT < P.knock ? P.trade : 1; };
 /* it has begun its answer: the count starts again */
 export function answered(f) { park(f).knocks = 0; }
 
