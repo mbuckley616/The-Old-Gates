@@ -521,10 +521,12 @@ function winGeo(w) {
   return g;
 }
 
-function farGeo(win) {
+function farGeo(win) { const o = {}; for (const _ of farRows(Land.region(), win, o)); return o.geo; }
+/* the same, a third of a row at a time, whichever region is loaded meanwhile (`Terrain.ahead`): put in `out.geo` */
+function* farRows(def, win, out) {
   const n = 110, span = 15000, w = n + 1, pos = new Float32Array(w * w * 3), idx = [];
   const inner = Land.HALF;
-  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+  const point = (i, j) => {
     // denser near the middle: warp the grid so cells grow with distance
     const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1;
     const x = Math.sign(u) * Math.pow(Math.abs(u), 1.7) * span * 0.5, z = Math.sign(v) * Math.pow(Math.abs(v), 1.7) * span * 0.5;
@@ -534,13 +536,14 @@ function farGeo(win) {
     if ((win && underWindow(x, z)) || underMend(x, z)) y -= 320;
     else if (edge < inner) y -= 320 * Math.min(1, (inner - edge) / 80);
     pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
-  }
+  };
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i += 37) { Land.asIf(def, () => { for (let e = Math.min(w, i + 37), q = i; q < e; q++) point(q, j); }); yield; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  return g;
+  out.geo = g;
 }
 
 export class Terrain {
@@ -554,7 +557,7 @@ export class Terrain {
       this.group.add(mesh);
       this.chunks.push({ cx, cz, mesh, geos: [null, null, null, mesh.geometry], lod: 3, x: (cx + 0.5) * CH - Land.HALF, z: (cz + 0.5) * CH - Land.HALF });
     }
-    this.backs = {}; this.views = {};   /* each region's backdrop, and its windows and mends, kept (Session 3587) */
+    this.backs = {}; this.coming = {}; this.views = {};   /* each region's backdrop, and its windows and mends, kept (Session 3587) */
     this.farGeos = this.backs[Land.region().id] = [farGeo(false), null]; this.far = new THREE.Mesh(this.farGeos[0], material(true));
     this.far.matrixAutoUpdate = false; this.far.frustumCulled = false;
     this.group.add(this.far);
@@ -571,9 +574,16 @@ export class Terrain {
       for (const g of c.geos) if (g) g.dispose();
       c.geos = [null, null, null, chunkGeo(c.cx, c.cz, 3)]; c.lod = 3; c.mesh.geometry = c.geos[3]; c.mesh.material = this.mat;
     }
-    this.farGeos = this.backs[def.id] || (this.backs[def.id] = [farGeo(false), null]); this.far.geometry = this.farGeos[0];
+    for (const _ of this.ahead(def)); this.farGeos = this.backs[def.id]; this.far.geometry = this.farGeos[0];
     this.windows();
     this.lastX = 1e9; this.lastZ = 1e9;
+  }
+  /* a region's backdrop before it is loaded, in spare time (world/regions.js, `landAhead`; Session 3587) */
+  *ahead(def) {
+    if (this.backs[def.id]) return;
+    const o = this.coming[def.id] || (this.coming[def.id] = { geo: null, work: null }); if (!o.work) o.work = farRows(def, false, o);
+    while (!o.work.next().done) yield;
+    if (!this.backs[def.id]) this.backs[def.id] = [o.geo, null];
   }
   /* the loaded region's windows onto its neighbours, made again from its ways (`winGeo`) */
   windows() {

@@ -104,26 +104,26 @@ const sdBox = (b, x, y, z) => { const qx = Math.max(b.lo[0] - x, x - b.hi[0]), q
 
 /* surface nets over a box: `f` under nought is stone. Returns corners and triangles; which way a triangle faces is
    put right afterwards, from the clay's slope */
-function nets(f, lo, hi, h) {
+function* nets(f, lo, hi, h) {
   const nx = Math.ceil((hi[0] - lo[0]) / h), ny = Math.ceil((hi[1] - lo[1]) / h), nz = Math.ceil((hi[2] - lo[2]) / h), sx = nx + 1, sy = ny + 1, g = new Float32Array(sx * sy * (nz + 1));
-  let i = 0; for (let z = 0; z <= nz; z++) for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) g[i++] = f(lo[0] + x * h, lo[1] + y * h, lo[2] + z * h);
+  let i = 0, w = 0; for (let z = 0; z <= nz; z++) for (let y = 0; y <= ny; y++) { for (let x = 0; x <= nx; x++) g[i++] = f(lo[0] + x * h, lo[1] + y * h, lo[2] + z * h); if ((w += sx) > 900) { w = 0; yield; } }
   const idx = new Int32Array(nx * ny * nz).fill(-1), pos = [], tri = [], c = new Float32Array(8);
   const EDG = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+  for (let z = 0; z < nz; z++) { yield; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     const o = x + sx * (y + sy * z); let m = 0;
     for (let k = 0; k < 8; k++) { c[k] = g[o + (k & 1) + sx * ((k >> 1 & 1) + sy * (k >> 2))]; if (c[k] < 0) m |= 1 << k; }
     if (m === 0 || m === 255) continue;
     let px = 0, py = 0, pz = 0, n = 0;
     for (const [a, b] of EDG) { if ((c[a] < 0) === (c[b] < 0)) continue; const t = c[a] / (c[a] - c[b]); px += lerp(a & 1, b & 1, t); py += lerp(a >> 1 & 1, b >> 1 & 1, t); pz += lerp(a >> 2, b >> 2, t); n++; }
     idx[x + nx * (y + ny * z)] = pos.length / 3; pos.push(lo[0] + (x + px / n) * h, lo[1] + (y + py / n) * h, lo[2] + (z + pz / n) * h);
-  }
+  } }
   const I = (x, y, z) => idx[x + nx * (y + ny * z)], quad = (a, b, cc, d) => { if (a < 0 || b < 0 || cc < 0 || d < 0) return; tri.push(a, b, cc, a, cc, d); };
-  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+  for (let z = 0; z < nz; z++) { yield; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     const o = x + sx * (y + sy * z), s = g[o] < 0;
     if (y && z && s !== (g[o + 1] < 0)) quad(I(x, y - 1, z - 1), I(x, y, z - 1), I(x, y, z), I(x, y - 1, z));
     if (x && z && s !== (g[o + sx] < 0)) quad(I(x - 1, y, z - 1), I(x, y, z - 1), I(x, y, z), I(x - 1, y, z));
     if (x && y && s !== (g[o + sx * sy] < 0)) quad(I(x - 1, y - 1, z), I(x, y - 1, z), I(x, y, z), I(x - 1, y, z));
-  }
+  } }
   return { pos, tri };
 }
 
@@ -398,7 +398,13 @@ function circlet(F, scale, pos, nor, col, idx) {
 export const CUT = { face: 1.3, fist: 1.9, hand: 1.25, head: 1.3, body: 2 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
-export function buildFigure({ scale = 3, detail = 1, fine = false } = {}) {
+export function buildFigure(o = {}) { const k = carving(o); for (const _ of k.work); delete BEGUN[k.key]; return k.geo; }
+/* The same carving a millisecond at a time, before it is wanted: six hundred of them, the most of any one thing in the city
+   (Session 3587; ironhaven-kingsway.js asks for it). `buildFigure` finishes what is begun */
+export function* figureAhead(o) { const k = carving(o); while (BEGUN[k.key] === k && !k.geo && !k.work.next().done) yield; }
+const BEGUN = {};
+const carving = ({ scale = 3, detail = 1, fine = false } = {}) => { const key = [scale, detail, fine].join(); let k = BEGUN[key]; if (!k) { k = BEGUN[key] = { key, geo: null, work: null }; k.work = carve({ scale, detail, fine }, k); } return k; };
+function* carve({ scale, detail, fine }, out) {
   const prims = sculpt(), F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
   if (!fine) for (const b of boxes) b.h *= CUT[b.name];
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
@@ -409,8 +415,9 @@ export function buildFigure({ scale = 3, detail = 1, fine = false } = {}) {
   }
   const pos = [], nor = [], col = [], idx = [];
   for (const p of parts) {
-    const pad = p.h * 1.5, m = nets(p.f, p.lo.map((v) => v - pad), p.hi.map((v) => v + pad), p.h), base = pos.length / 3, n = m.pos.length / 3, e = Math.min(p.h * 0.6, 0.004), keep = new Uint8Array(n), N = new Float32Array(n * 3);
+    const pad = p.h * 1.5, m = yield* nets(p.f, p.lo.map((v) => v - pad), p.hi.map((v) => v + pad), p.h), base = pos.length / 3, n = m.pos.length / 3, e = Math.min(p.h * 0.6, 0.004), keep = new Uint8Array(n), N = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
+      if (i % 48 === 47) yield;
       let x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], gx, gy, gz, d0 = F.at(x, y, z);
       keep[i] = d0 > -p.h * 0.25 && y > 0.006 ? 1 : 0;   /* a corner deep in the stone is the inside of a cut: nobody sees it */
       const slope = () => { gx = F.at(x + e, y, z) - F.at(x - e, y, z); gy = F.at(x, y + e, z) - F.at(x, y - e, z); gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; };
@@ -432,10 +439,11 @@ export function buildFigure({ scale = 3, detail = 1, fine = false } = {}) {
       idx.push(base + a, base + b, base + c);
     }
   }
-  if (detail) marks(F, scale, pos, nor, col, idx);
+  yield; if (detail) marks(F, scale, pos, nor, col, idx);
+  yield;
   const gilt = circlet(F, scale, pos, nor, col, idx);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1, gilt), 1)); g.setIndex(idx);
-  return g;
+  out.geo = g;
 }

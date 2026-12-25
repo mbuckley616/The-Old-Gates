@@ -561,6 +561,8 @@ export function look(def, fn) {
   const was = held(), top = shown;
   try { const o = bake(def); hold(o); return fn(); } finally { hold(was); if (top) lay(top); }
 }
+/* `fn` run as if `def` were the loaded region, for what asks no more than its definition (`region`, `rawHeight`): a backdrop */
+export function asIf(def, fn) { const was = R; R = def; try { return fn(); } finally { R = was; } }
 /* for a check: what is kept thrown away, so that the next load of a region works its land out again */
 export function forget() { for (const id in KEPT) delete KEPT[id]; }
 export const buildLand = () => use(VALE);

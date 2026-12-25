@@ -121,12 +121,12 @@ export function loadRegion(id) {
   G.emit('region', id); landAhead();
   return (G.regionMs = performance.now() - t0);
 }
-/* The land of the regions you may go to next, worked out in the time a frame leaves over (core/idle.js; Session 3587): the
+/* The land of the regions you may go to next, its backdrop and what it has that is long in the making (`early`), worked out in the time a frame leaves over (core/idle.js; Session 3587): the
    one a save waits in while the title is up (`first`), then those a way opens on, then the rest, which a rest point reaches.
    Not while the machine is being measured (perf.js) */
 const MEASURED = new URLSearchParams(location.search).has('perf');
 export function landAhead(first) {
   if (MEASURED) return;
   const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region);
-  inSpareTime([...new Set(order)].map((id) => Land.ahead(REGIONS[id])));
+  inSpareTime([...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; }));
 }
