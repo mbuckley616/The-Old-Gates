@@ -30,7 +30,7 @@ import { DEEPWOOD } from './deepwood.js';
 import { THORN } from './thorngate.js';
 import { GRISE_AT } from './portegrise.js';
 import { BRIDGE } from './droichead.js';
-import { Talk } from '../game/quests.js';
+import { Talk, PATROL_WHEN } from '../game/quests.js';
 import { rng, clamp, angDelta } from '../core/util.js';
 
 /* `pace`: metres a second. `gap`: how far the second walks behind the first. `right`: how far right of the road's line
@@ -112,6 +112,16 @@ export const ROUNDS = {
   vale: { zone: 'vale', ...plan(VALE, 1), decks: [{ x: PLACES.bridge.x, z: PLACES.bridge.z, ax: Math.cos(VB), az: -Math.sin(VB), hl: 19, hw: 1.5 }] },
   deepwood: { zone: 'deepwood', ...plan(WOOD, 3), decks: [{ x: BRIDGE.x, z: BRIDGE.z, ax: BRIDGE.ax, az: BRIDGE.az, hl: BRIDGE.hl, hw: 1.9 }] },
 };
+/* A round of another region's, from the module that has it (world/ironhaven-guards.js; Session 3561). `o`: `zone`, `steps`
+   and `days` as the two above have them, and what is its own, each left out where a road's pair will do: `men`, one row a man
+   (`look`, `scale`, `torch`, `items(lit)` in his hands, `pose(walker)`, `armed`, `after(walker, dt)`); `abreast`, metres the
+   second walks beside the first and in step with him, not behind; `right`; `level(x, z)`, about how high the way runs where it
+   is no land (a wall's top, a street under a gate); `hold`, for men who keep their way and leave a fight to others; `seen`,
+   metres at which they are drawn; `when(hour)`, the hours they are out; `says`, the lines that are true of them
+   (`PATROL_WHEN`); `near`, the places they may speak of; `title` */
+export function addRound(id, o) { return ROUNDS[id] = { ...o, ...plan(o.steps, o.days || 1), decks: o.decks || [] }; }
+/* the height a walker's feet are at: the floor of his way where it has a level of its own, a deck's top, or the land's */
+const footing = (R, x, z, deck) => { const Z = Zones[R.zone]; return R.level ? Z.groundAt(x, z, R.level(x, z) + 0.6) : Z.groundAt(x, z, deck ? 1e9 : Z.ground(x, z) + 1.5); };
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* a point brought onto a deck where it is on or near one; says whether it is on it */
 function decked(R, q) {
@@ -125,8 +135,8 @@ function decked(R, q) {
 /* where one of the pair stands on a day at an hour: the first (0) or the second, `side` metres further right than they
    keep. x, y, z, the way he faces, whether he is walking */
 export function bodyAt(region, day, hour, i, side = 0, out = {}) {
-  const R = ROUNDS[region], q = patrolAt(region, day, hour, i ? PATROL.gap : 0, out), r = q.walking ? PATROL.right + side : 0; q.x += -q.dz * r; q.z += q.dx * r; decked(R, q);
-  const Z = Zones[R.zone]; q.y = Z.groundAt(q.x, q.z, q.deck ? 1e9 : Z.ground(q.x, q.z) + 1.5); return q;
+  const R = ROUNDS[region], ab = i ? R.abreast || 0 : 0, q = patrolAt(region, day, hour, i && !ab ? PATROL.gap : 0, out), r = (q.walking ? (R.right ?? PATROL.right) + side : 0) - ab; q.x += -q.dz * r; q.z += q.dx * r; decked(R, q);
+  q.y = footing(R, q.x, q.z, q.deck); return q;
 }
 
 const _q = {}, _p = {};
@@ -167,17 +177,20 @@ const _h = new THREE.Vector3(), _f = new THREE.Vector3();
    a standing man gets one walked step of `step` m away, and no more for `again` seconds. Past `lost` m from where the
    hour has him (a rest, a clock moved by hand) he is simply put there: nobody saw the walk */
 export const MEET = { walk: 1.4, brisk: 2, jog: 3.4, far: 12, gain: 3.2, turn: 3.2, greet: 3.2, stay: 5, forget: 7, berth: 1.5, toes: 0.95, step: 1, again: 1.6, body: 0.72, lost: 45, reach: 3 };
+/* whether one of the lines is true of a soldier where he stands: one who has a list of his own (`says`) and none of it holds only nods. `road` is the last line, which has no condition */
+export const speaks = (w) => !w.says || w.says.some((k) => k === 'road' || PATROL_WHEN[k](w));
 const toward = (a, b, by) => (Math.abs(b - a) <= by ? b : a + Math.sign(b - a) * by);
 
 class Walker {
   constructor(region, i) {
-    this.region = region; this.i = i; this.id = i ? 'b' : 'a'; this.scale = i ? 0.99 : 1.03; this.yaw = 0; this.near = false; this.nodT = -9; this.lit = null; this.away = false; this.x = 0; this.y = 0; this.z = 0; this.seen = false;
+    const R = ROUNDS[region], M = this.man = R.men ? R.men[i] : {};
+    this.region = region; this.i = i; this.id = i ? 'b' : 'a'; this.scale = M.scale || (i ? 0.99 : 1.03); this.yaw = 0; this.near = false; this.nodT = -9; this.lit = null; this.away = false; this.x = 0; this.y = 0; this.z = 0; this.seen = false;
     this.sp = 0; this.dx = 0; this.dz = -1; this.stay = 0; this.greeted = false; this.stepT = 0; this.sx = 0; this.sz = 0; this.stepping = false; this.foughtT = -99; this.deck = false; this.place = null;
     /* what the interact scan and the talk ask of one who can be talked to (game/play.js) */
-    this.pos = new THREE.Vector3(); this.talkId = 'patrol'; this.name = 'A soldier of the Crown'; this.title = 'On patrol';
-    const T = rng('walk:patrol:' + region + ':' + i); this.look = { ...LOOKS.guard, ...(i ? { skin: 0xb88660, hair: 0x4a3420, beard: 0x4a3420 } : {}) };
+    this.pos = new THREE.Vector3(); this.talkId = 'patrol'; this.name = 'A soldier of the Crown'; this.title = R.title || 'On patrol'; this.says = R.says || null; this.out = true;
+    const T = rng('walk:patrol:' + region + ':' + i); this.look = M.look || { ...LOOKS.guard, ...(i ? { skin: 0xb88660, hair: 0x4a3420, beard: 0x4a3420 } : {}) };
     this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T }); this.rig.root.visible = false; G.scene.add(this.rig.root);
-    this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 }; this.fire = { x: 0, y: 0, z: 0, r: 0.4, zone: ROUNDS[region].zone, torch: true };
+    this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 }; this.fire = { x: 0, y: 0, z: 0, r: 0.4, zone: R.zone, torch: true };
     this.hands = (P) => { const k = (G.t - this.nodT) / 0.9; if (k > 0 && k < 1) P.head = (P.head || 0) - 0.4 * Math.sin(k * Math.PI); };
   }
   /* where the patrol sleeps tonight (a line of talk says it) */
@@ -192,12 +205,12 @@ class Walker {
   /* does this man want the pair stopped: somebody has just come up to him, or is talking to him */
   wants(p) { return this.stay > 0 || (G.talking && Talk.npc && Talk.npc.talkId === 'patrol' && Talk.npc.region === this.region); }
   update(dt, day, hour, p, halt) {
-    const R = ROUNDS[this.region], on = G.zone === R.zone && !this.away;
-    if (!on) { this.rig.root.visible = false; this.douse(); if (G.zone !== R.zone) this.seen = false; return; }
+    const R = ROUNDS[this.region], on = G.zone === R.zone && !this.away && this.out;
+    if (!on) { this.rig.root.visible = false; this.douse(); if (G.zone !== R.zone || !this.out) this.seen = false; return; }
     const q = this.where(day, hour, _q); this.deck = q.deck;
     let lag = Math.hypot(q.x - this.x, q.z - this.z);
     if (!this.seen || lag > MEET.lost) { this.x = q.x; this.z = q.z; this.yaw = q.yaw; this.sp = q.walking ? MEET.walk : 0; this.dx = q.dx; this.dz = q.dz; this.stay = 0; this.stepping = false; lag = 0; this.seen = true; }
-    const pdx = p.pos.x - this.x, pdz = p.pos.z - this.z, d = Math.hypot(pdx, pdz), vis = d < 150;
+    const pdx = p.pos.x - this.x, pdz = p.pos.z - this.z, d = Math.hypot(pdx, pdz), vis = d < (R.seen || 150);
     this.rig.root.visible = vis; if (!vis) { this.douse(); this.x = q.x; this.z = q.z; this.y = q.y; this.yaw = q.yaw; this.pos.set(this.x, this.y, this.z); return; }
     const level = Math.abs(p.pos.y - this.y) < 2.5 && !p.dead, close = d < 4 && level;
     /* somebody comes up: stop, and face them. Once for each coming */
@@ -231,7 +244,7 @@ class Walker {
       if (level) { const nd2 = Math.hypot(p.pos.x - nx, p.pos.z - nz); if (nd2 < MEET.body && nd2 < d) { nx = this.x; nz = this.z; this.sp = 0; } }
       this.vx = (nx - this.x) / dt; this.vz = (nz - this.z) / dt; this.x = nx; this.z = nz;
     } else { this.vx = 0; this.vz = 0; }
-    const y = this.y = Zones[R.zone].groundAt(this.x, this.z, this.deck ? 1e9 : Zones[R.zone].ground(this.x, this.z) + 1.5); this.pos.set(this.x, y, this.z);
+    const y = this.y = footing(R, this.x, this.z, this.deck); this.pos.set(this.x, y, this.z);
     /* a body is solid enough not to be walked through, as the townsfolk are: whoever walks into him is the one moved */
     if (level && d < MEET.body - 0.02 && d > 1e-3 && p.mode !== 'roll') { const k = (MEET.body - 0.02 - d) / d; if (!Zones[R.zone].resolve(_f.set(p.pos.x + pdx * k, p.pos.y, p.pos.z + pdz * k), 0.3, p.pos.y, 1.8)) { p.pos.x += pdx * k; p.pos.z += pdz * k; } }
     /* he faces the way he walks, and whoever has stopped him */
@@ -240,28 +253,29 @@ class Walker {
     /* where he is for a line of talk (game/quests.js): on a bridge, by a town, by the gate */
     this.place = this.deck ? 'bridge' : placeOf(this.region, this.x, this.z);
     /* the torch, from dusk to first light: the second man's */
-    const dark = hour >= PATROL.dusk || hour < PATROL.dawn, lit = !!this.i && dark;
-    if (lit !== this.lit) { this.lit = lit; this.anim.hold(heldItem('sword'), lit ? heldItem('torch') : null); }
-    const s = this.st; s.x = this.x; s.y = y; s.z = this.z; s.yaw = this.yaw; s.vx = this.vx; s.vz = this.vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = false; s.block = false; s.action = null; s.gesture = this.hands; s.look = d < 7 && level ? p.headPos(_h) : null;
-    this.anim.update(dt, s);
+    const dark = hour >= PATROL.dusk || hour < PATROL.dawn, M = this.man, lit = (R.men ? !!M.torch : !!this.i) && dark;
+    if (lit !== this.lit) { this.lit = lit; const it = M.items ? M.items(lit) : [heldItem('sword'), lit ? heldItem('torch') : null]; this.anim.hold(it[0], it[1]); }
+    const s = this.st; s.x = this.x; s.y = y; s.z = this.z; s.yaw = this.yaw; s.vx = this.vx; s.vz = this.vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!M.armed; s.block = false; s.action = null; s.gesture = M.pose ? M.pose(this) : this.hands; s.look = d < 7 && level ? p.headPos(_h) : null;
+    this.anim.update(dt, s); if (M.after) M.after(this, dt);
     const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_f)) { this.fire.x = _f.x; this.fire.y = _f.y; this.fire.z = _f.z; if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
   }
 }
 /* the places a soldier may speak of, by how near he stands to each */
 const NEAR = { vale: [['town', PLACES.village.x, PLACES.village.z, 110], ['gate', 60, -394, 60]], deepwood: [['town', THORN.x, THORN.z, 60], ['town', 300, 380, 90], ['town', GRISE_AT.yard[0], GRISE_AT.yard[1], 70], ['outlaws', -232, -300, 95]] };
-function placeOf(region, x, z) { for (const n of NEAR[region]) if (Math.hypot(x - n[1], z - n[2]) < n[3]) return n[0]; return null; }
+function placeOf(region, x, z) { for (const n of NEAR[region] || ROUNDS[region].near || []) if (Math.hypot(x - n[1], z - n[2]) < n[3]) return n[0]; return null; }
 /* where a region's patrol sleeps on a day: a line of talk says it */
 export function bedOf(region, day) { return region === 'vale' ? 'the camp' : ['Hearthwick', 'La Porte Grise', 'Thorngate'][(((day - 1) % 3) + 3) % 3]; }
 
 export const Patrol = {
   pairs: {},
+  posts: [],   /* a region's men who stand, not walk (world/ironhaven-guards.js; Session 3561): { zone, update(dt, hour, p), talkers(p) }, asked here with the rounds */
   /* made the first time they are asked for, and told to the Crown's fighting side as a post that moves (actors/crown.js) */
   make(region) {
-    const pair = this.pairs[region] = [new Walker(region, 0), new Walker(region, 1)], R = ROUNDS[region];
+    const R = ROUNDS[region], pair = this.pairs[region] = (R.men || [0, 1]).map((_, i) => new Walker(region, i));
     const list = pair.map((w) => ({ id: w.id, look: w.look, scale: w.scale, weapon: 'sword', shield: true, hp: PATROL.hp, power: PATROL.power, where: () => { if (G.patrolOff) return null;   /* a suite that uses the road's wolves as standing dummies says so (tests/smoke.test.mjs): the two still walk, and do not draw */
       /* where his body stands, while it is his body that is seen; where the hour has him, while a soldier stands in for him and must find his way back to the round */
-      if (!w.away && w.seen) return { x: w.x, z: w.z, yaw: w.yaw, y: w.y };
-      const q = w.where(S.w.day || 1, G.sky.hour, {}); return { x: q.x, z: q.z, yaw: q.yaw, y: q.y }; }, show: (on, sol) => w.show(on, sol) }));
+      if (!w.out) return null; if (!w.away && w.seen) return { x: w.x, z: w.z, yaw: w.yaw, y: w.y, hold: R.hold };
+      const q = w.where(S.w.day || 1, G.sky.hour, {}); return { x: q.x, z: q.z, yaw: q.yaw, y: q.y, hold: R.hold }; }, show: (on, sol) => w.show(on, sol) }));
     G.patrolTalk = (pl) => Patrol.talkers(pl);
     if (G.crownPost) G.crownPost({ id: 'patrol-' + region, zone: R.zone, sight: PATROL.sight, close: PATROL.close, moving: true, get x() { return patrolAt(region, S.w.day || 1, G.sky.hour, 0, _p).x; }, get z() { return patrolAt(region, S.w.day || 1, G.sky.hour, 0, _p).z; }, rooms: null, stations: () => list });
     return pair;
@@ -273,9 +287,17 @@ export const Patrol = {
       if (ROUNDS[region].zone !== G.zone && !this.pairs[region]) continue; const pair = this.pairs[region] || this.make(region);
       /* one man stopped is both stopped: the second does not walk on through the first */
       const halt = pair.some((w) => !w.away && w.wants(p)); if (halt) for (const w of pair) w.greeted = true;   /* and one greeting is the pair's: the second does not stop them again as he comes up */
+      const R = ROUNDS[region]; if (R.when) this.shift(R, pair, hour, p);
+      if (R.abreast && pair[1] && pair[0].sp > 0.5 && pair[1].sp > 0.5) { const a = pair[0].anim.phase - pair[1].anim.phase; pair[1].anim.phase += (a - Math.round(a)) * Math.min(1, dt * 3); }   /* two abreast fall into step */
       for (const w of pair) w.update(dt, day, hour, p, halt);
     }
+    for (const o of this.posts) if (o.zone === G.zone) o.update(dt, hour, p);
+  },
+  /* a round that is out for part of the day goes on and off while nobody is near enough to see it, or when the clock has moved by itself */
+  shift(R, pair, hour, p) {
+    const leapt = R.at === undefined || Math.abs(hour - R.at) > 0.25, on = !!R.when(hour); R.at = hour;
+    for (const w of pair) if (w.out !== on && (leapt || !w.seen || Math.hypot(p.pos.x - w.x, p.pos.z - w.z) > 70)) { w.out = on; w.seen = false; }
   },
   /* the soldiers one could talk to now: seen, in this zone, level with the player, and not fighting (game/play.js) */
-  talkers(p) { const out = []; for (const region in this.pairs) if (ROUNDS[region].zone === G.zone) for (const w of this.pairs[region]) if (!w.away && w.seen && w.rig.root.visible && Math.abs(p.pos.y - w.y) < 1.6) out.push(w); return out; },
+  talkers(p) { const out = []; for (const region in this.pairs) if (ROUNDS[region].zone === G.zone) for (const w of this.pairs[region]) if (!w.away && w.seen && w.rig.root.visible && Math.abs(p.pos.y - w.y) < 1.6 && speaks(w)) out.push(w); for (const o of this.posts) if (o.zone === G.zone) out.push(...o.talkers(p)); return out; },
 };

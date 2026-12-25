@@ -12,12 +12,14 @@ import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
-import { IRONHAVEN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
+import { IRONHAVEN, PLAN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
 import './ironhaven-parts.js';   /* the city's pieces register themselves with the region before it is first built */
+import { ironMusic } from '../game/ironmusic.js';   /* Ironhaven's music by where you stand and the hour (Session 3570) */
 import { smooth } from '../core/util.js';
 import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN };
+ironMusic(IRONHAVEN, PLAN.wall);
 /* the zones that are rooms, and the region each is entered from */
 const ROOMS = { gate: 'vale', crypt: 'vale', gate2: 'deepwood' /* the lesser gate under the Greenmeadow (world/gate2.js; Session 3437) */ };
 for (const id in REGIONS) landZone(id);
@@ -25,7 +27,7 @@ for (const id in REGIONS) landZone(id);
 for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;
 /* and its packs that roam (world/layout.js, `PACKS`; actors/foes.js, `table`): its definition's `packs` (Session 3394) */
 for (const id in REGIONS) if (REGIONS[id].packs && !PACKS[id]) PACKS[id] = REGIONS[id].packs;
-export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || 'vale');
+export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || (Zones[zone] && Zones[zone].region) /* a room that names its own (world/ironhaven-rooms.js; Session 3569) */ || 'vale');
 
 /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it. A region's trees and rocks
    grow the same each time it is loaded, so they are made solid in its zone once */

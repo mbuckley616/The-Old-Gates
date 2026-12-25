@@ -10,7 +10,7 @@
 // a fence that kept the sheep out, a cairn marks the place from across the meadow, and a rowan leans over the drop.
 // Unlike the places before it, the land is cut here, as at the quarry (`cut`, called from `valeRaw` in world/land.js): a
 // floor and a steep ring of land behind the drawn rock, the rim sagging into it. Every size, colour and place is a first
-// guess. Nothing guards it yet: that is the systems builder's (backlog 1.14).
+// guess. Three wolves have fallen in (world/valefour.js; Session 3565).
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';

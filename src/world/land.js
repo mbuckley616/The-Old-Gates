@@ -30,6 +30,7 @@ import * as Rath from './rath.js';   /* the ring fort under the west scarp (Sess
 import { whalePaint } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
 import * as Swallow from './sinkhole.js';   /* the swallow hole in the south meadow (Session 3559), on a line of its own */
 import { oakPaint } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
+import { chapelPaint } from './chapel.js';   /* the chapel in the wood south of the bay (Session 3581), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -448,6 +449,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   Rath.rathPaint(g, { X, Z, stroke, disc });   /* the ring fort under the west scarp (world/rath.js; Session 3551): no tree on it or in it, a trodden way in */
   Swallow.swallowPaint(g, { X, Z, stroke, disc });   /* the swallow hole in the south meadow (world/sinkhole.js; Session 3559): no tree or strewn rock in it or round it, a sheep's path round the rim */
   oakPaint(g, { X, Z, stroke, disc });   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): no other tree or strewn rock under its crown, a deer's trail past it */
+  chapelPaint(g, { X, Z, stroke, disc });   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): no tree or strewn rock in its churchyard, a path worn to its door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
