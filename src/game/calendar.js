@@ -18,7 +18,7 @@ export const FEASTS = [
 ];
 /* The markets: the weekday each falls on (0 is Hearthday) and its hours. Ashenmoor's is Beastday, the day of the beasts in
    a village that lives by them, and the third of a new tale: first guesses, both */
-export const MARKETS = [{ id: 'ashenmoor', name: 'Ashenmoor', region: 'vale', weekday: 2, from: 8, to: 19 }];
+export const MARKETS = [{ id: 'ashenmoor', name: 'Ashenmoor', region: 'vale', weekday: 2, from: 8, to: 18.5 }];
 
 const whole = (d) => Math.max(1, Math.floor(Number(d)) || 1);
 export function dateOf(day) {

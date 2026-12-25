@@ -600,7 +600,7 @@ BUILD.shop = () => {
     }
   }
   function draw() {
-    const f = FOLK[id];
+    const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
     who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k]);
     lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest').sort(byName);
