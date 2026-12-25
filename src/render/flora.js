@@ -284,7 +284,7 @@ export class Flora {
     }
     const r = rng('flora-shapes');
     const shapes = { oak: [makeOak(r), makeOak(r), makeOak(r)], birch: [makeBirch(r), makeBirch(r)], pine: [makePine(r), makePine(r)], bush: [makeBush(r), makeBush(r)] };
-    const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock' });
+    const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
     /* the great trees' four, off a stream of their own so that every other shape is what it was */
     { const gr = rng('great-shapes'), kit = { tube, cardGeo, puffCards, blobGeo }; shapes.great = [makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit)]; }
     this.made = { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo, greatDepth, rockGeos, rockMat };
