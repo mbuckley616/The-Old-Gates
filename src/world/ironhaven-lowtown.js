@@ -1,5 +1,5 @@
 /* global THREE */
-/* Ironhaven, piece 6: Low Town: the Market Hall, the inn, its houses (docs/regions/ironhaven.md, "in what order"; Session 3546).
+/* Ironhaven, piece 6: Low Town: the Market Hall, the inn, its houses (docs/regions/ironhaven.md, "in what order"; Sessions 3546 and 3554).
    Where a traveller arrives: the working town inside the Lake Gate, grey stone and slate, crowded and tall.
    - ITS HOUSES are the kit's (`ironhaven-kit.js`, look 'grey'), laid along the streets of `ironhaven-lowtown-plan.js`:
      one near mesh and one far, switched by the kit itself.
@@ -7,7 +7,9 @@
    - THE MARKET HALL (`ironhaven-lowtown-hall.js`): an open arcade 46 m long under an upper hall and a slate roof,
      walked through, its roof stood on. A great building: one mesh near and one far.
    - THE INN (`ironhaven-lowtown-inn.js`): a shell, with a carriage arch through it to a yard. A great building.
-   - THE MARKET PLACE'S THINGS and the lamps at the corners (`ironhaven-lowtown-props.js`).
+   - THE MARKET PLACE'S THINGS and the lamps at the corners (`ironhaven-lowtown-props.js`); the rooms over the lanes,
+     the washing, the wells and trees of the courts (`ironhaven-lowtown-yards.js`); lamplight on the paving by night
+     (`ironhaven-lowtown-glow.js`).
    Nobody lives here: no person, shop, quest, line of talk, enemy, chest, bed or rest point; the inn has no name.
    `build` is called once, the first time the region is loaded; what it returns is `G.builtOf.ironhaven.lowtown` */
 import { G } from '../game/ctx.js';
@@ -58,12 +60,12 @@ export const LOWTOWN = {
     const setup = () => { leaper(200); S.c.glide = true; };
     const C = PLAN.crag;
     return {
-      'ironhaven-market': { name: 'Ironhaven’s market place', what: 'A clear morning at the south edge of the market place in Low Town, the working town just inside the city’s great gate. Ahead across the stalls is the Market Hall: an open arcade 46 m long that you can walk through, with a hall over it and a slate roof you can stand on. Tall grey houses stand round the other three sides, most with shop fronts. Nobody is here yet: no traders, no shop, nothing to buy. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
+      'ironhaven-market': { name: 'Ironhaven’s market place', what: 'A clear morning at the south edge of the market place in Low Town, the working town just inside the city’s great gate. Ahead across the stalls is the Market Hall: an open arcade 46 m long that you can walk through, with a tall hall over it, a slate roof you can stand on and a clock tower on the ridge. Tall grey houses stand round the other three sides, most with shop fronts. Nobody is here yet: no traders, no shop, nothing to buy. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
         say: 'The market place. Walk under the Market Hall’s arches, then jump onto its roof.',
         at: facing(HALL.x, MARKET.z1 - 4, HALL.x, HALL.z), setup },
-      'ironhaven-lowtown': { name: 'Ironhaven: a street in Low Town', what: 'A clear morning at the foot of Low Town’s east main street, where it leaves the street under the south wall. It climbs ahead of you between tall grey houses, bent so that the rock and the keep stand at its head. The inn is a short way to your left along the wall, the first big house inside the gate; it has no name yet and nobody in it. Lanes and alleys run off both sides. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
-        say: 'A street in Low Town, climbing toward the keep. The inn is to your left along the wall.',
-        at: facing(146, -103, 140 + (C.x - 140) * 0.12, -130), setup },
+      'ironhaven-lowtown': { name: 'Ironhaven: a street in Low Town', what: 'A clear morning half way up Low Town’s east main street, which climbs ahead of you between tall grey houses with the rock and the keep standing at its head. Lanes and alleys run off both sides, some with a room built over them on an arch, and there are wells and trees in the yards behind. The inn, a great house with a wheel on its sign, is behind you: down to the wall, then right. Nobody is in it yet. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
+        say: 'A street in Low Town, climbing toward the keep. The inn is behind you: down to the wall, then right.',
+        at: facing(128, -146, C.x, C.z), setup },
     };
   },
 };

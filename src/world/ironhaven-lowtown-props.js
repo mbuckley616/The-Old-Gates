@@ -66,6 +66,8 @@ function draw(M, fine, zone, lamps, D, L) {
       else if (kind === 2) { M.ink([C.crimson, C.blue, C.green, C.ochre, C.cream][k], SURF.plain, 0.08).log(px, cy + 0.13, cz, 0.13, 0.45, 6, Math.PI / 2); }
       else if (kind === 3) { M.ink([0x8a5a3a, 0x6a6c70, 0x9a7a52][k % 3], SURF.plain, 0.08).drum(px, cy, cz + (r - 0.5) * 0.4, 0.14, 0.2, 0.22 + r * 0.16, 6, false).drum(px, cy + 0.22 + r * 0.16, cz + (r - 0.5) * 0.4, 0.2, 0.12, 0.08, 6, true); }
       else { M.ink(C.sack, SURF.plain, 0.1).box(px, cy + 0.17, cz, 0.24, 0.17, 0.3); } }
+    /* a lantern under every other awning */
+    if (hash(i, 7) < 0.55) { M.ink(C.iron, SURF.plain, 0.02).box(x, hi - 0.3, zb + look * 0.12, 0.012, 0.22, 0.012); lantern(M, x, hi - 0.5, zb + look * 0.12, 1.1, true); if (lamps) lamps.push({ x, y: hi - 0.8, z: zb + look * 0.12, r: 4.4 }); }
     /* beside it on the ground: a cask, a stack of crates or a basket */
     { const side = hash(i, 3) < 0.5 ? -1 : 1, bx = x + side * (S.hx + 0.65), by = cityY(bx, zb), what = Math.floor(hash(i, 4) * 3);
       if (what === 0) { M.ink(C.tub, SURF.wood, 0.08).drum(bx, by, zb + look * 0.5, 0.34, 0.4, 0.45, 8, false); M.drum(bx, by + 0.45, zb + look * 0.5, 0.4, 0.32, 0.45, 8, true); }

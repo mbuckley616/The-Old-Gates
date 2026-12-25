@@ -38,32 +38,32 @@ export const ROWS = [
   { pts: [[-40, -146], [-50.4, -146]], wide: 0, sides: 'right', storeys: [4, 4], shops: 1, depth: [9, 10], gap: 0 },
   { pts: [[-101.6, -146], [-112, -146]], wide: 0, sides: 'right', storeys: [4, 4], shops: 1, depth: [9, 10], gap: 0 },
   /* the two main streets, bent toward the crag */
-  { id: 'west', pts: [[-146, -101], [-140, -130], [-132, -160], [-120, -190.2]], wide: 8, storeys: tall, shops: 0.4 },
-  { id: 'east', pts: [[146, -101], [140, -130], [132, -160], [120, -190.2]], wide: 8, storeys: tall, shops: 0.4 },
+  { id: 'west', pts: [[-146, -101], [-135, -130], [-121.5, -160], [-110, -190.2]], wide: 10, storeys: tall, shops: 0.4 },
+  { id: 'east', pts: [[146, -101], [135, -130], [121.5, -160], [110, -190.2]], wide: 10, storeys: tall, shops: 0.4 },
   /* the street along the north side: its houses front it from the south; the far side is the next district's */
   { id: 'north-w', pts: [[-30, -194], [-185, -194]], wide: 8, sides: 'left', storeys: tall, shops: 0.2, depth: [8.5, 10] },
   { id: 'north-e', pts: [[30, -194], [185, -194]], wide: 8, sides: 'right', storeys: tall, shops: 0.2, depth: [8.5, 10] },
   /* the middle streets */
   { id: 'mid-e', pts: [[30, -132], [84, -131], [137, -134], [185, -131]], wide: 7, storeys: tall, shops: 0.3, depth: [8.5, 9.8] },
-  { id: 'mid-w', pts: [[-145, -130], [-185, -129]], wide: 5, storeys: low, depth: [7.5, 9] },
+  { id: 'mid-w', pts: [[-139, -130], [-185, -129]], wide: 5, storeys: low, depth: [7.5, 9] },
   /* the back lanes */
-  { id: 'back-w', pts: [[-30, -164], [-128, -164]], wide: 6, sides: 'right', storeys: low, depth: [8, 10], jetty: 0.7 },
-  { id: 'back-w2', pts: [[-137, -164], [-185, -165]], wide: 5, storeys: low, depth: [7.5, 9], jetty: 0.7 },
+  { id: 'back-w', pts: [[-30, -164], [-120, -164]], wide: 6, sides: 'right', storeys: low, depth: [8, 10], jetty: 0.7 },
+  { id: 'back-w2', pts: [[-124, -164], [-185, -165]], wide: 5, storeys: low, depth: [7.5, 9], jetty: 0.7 },
   { id: 'back-e', pts: [[30, -163], [90, -161], [128, -164], [185, -162]], wide: 5.5, storeys: low, depth: [8, 9.5], jetty: 0.7 },
   /* the street under the wall: houses on its north side only, low, the town's oldest */
   { id: 'wall-w', pts: [under(-116), under(-184)], wide: 6.5, sides: 'right', storeys: low, depth: [9.5, 11], jetty: 0.7 },
   { id: 'wall-e', pts: [under(82), under(184)], wide: 6.5, sides: 'left', storeys: low, depth: [9.5, 11], jetty: 0.7 },
   /* what the blocks have left: houses that front the alleys, small and close; and a row either side that closes the town
      toward the wall, fronting the green under it */
-  ...[[-76.2, -189, -168], [97.8, -189, -165], [97.8, -157, -136], [109.8, -127.5, -104], [59.8, -159.5, -136.5], [-164.3, -161, -133], [-150, -188, -168], [160, -188, -166], [160, -157, -135], [128, -128, -104], [-130, -124, -104], [-160, -125, -104]]
+  ...[[-76.2, -189, -168], [85.8, -189, -165], [85.8, -157, -136], [109.8, -127.5, -104], [59.8, -159.5, -136.5], [-164.3, -161, -133], [-150, -188, -168], [160, -188, -166], [160, -157, -135], [126, -128, -104], [139, -189, -167], [-139, -189, -168], [-160, -125, -104]]
     .map(([x, z0, z1], i) => ({ id: 'alley-' + i, pts: [[x, z0], [x, z1]], wide: 3.6, storeys: low, depth: [5.6, 7.6], width: [4.8, 7], jetty: 0.6, gap: 0.03, shops: 0.1 })),
   { id: 'green-w', pts: [[-187, -103], [-187, -189]], wide: 4, sides: 'right', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
   { id: 'green-e', pts: [[187, -103], [187, -189]], wide: 4, sides: 'left', storeys: low, depth: [6, 8], width: [5, 7.5], gap: 0.03, shops: 0 },
 ];
 /* alleys: strips no house is laid on, each [x0, x1, z0, z1] */
-export const ALLEYS = [[-78, -74.4, -190, -167], [96, 99.6, -190, -135.6], [108, 111.6, -128.4, -96], [58, 61.6, -160.2, -135.6], [-166, -162.6, -161.5, -132.6]];
+export const ALLEYS = [[-78, -74.4, -190, -167], [84, 87.6, -190, -135.6], [108, 111.6, -128.4, -96], [58, 61.6, -160.2, -135.6], [-166, -162.6, -161.5, -132.6]];
 /* the way from the west main street into the market place */
-export const MARKET_WAY = [-146, -112, -133, -127];
+export const MARKET_WAY = [-138, -112, -133, -127];
 export const KEEP = [[MARKET.x0, MARKET.x1, MARKET.z0, MARKET.z1], [HALL.x - HALL.hx - 2, HALL.x + HALL.hx + 2, HALL.z - HALL.hz - 1, MARKET.z0], [INN.x0 - 2, INN.x1 + 2, INN.z0 - 0.5, INN.z1 + 3], MARKET_WAY, ...ALLEYS];
 
 /* ---------------- what is paved ----------------
@@ -73,15 +73,15 @@ export const KEEP = [[MARKET.x0, MARKET.x1, MARKET.z0, MARKET.z1], [HALL.x - HAL
 export const PAVED = [
   { id: 'under-wall-w', kind: 'lane', pts: [under(-30), under(-185)], wide: 6.5 },
   { id: 'under-wall-e', kind: 'lane', pts: [under(30), under(185)], wide: 6.5 },
-  { id: 'main-w', kind: 'street', pts: [[-147, -96.5], [-146, -101], [-140, -130], [-132, -160], [-120, -190.2], [-118.4, -198]], wide: 8 },
-  { id: 'main-e', kind: 'street', pts: [[147, -96.5], [146, -101], [140, -130], [132, -160], [120, -190.2], [118.4, -198]], wide: 8 },
+  { id: 'main-w', kind: 'street', pts: [[-147.6, -96.5], [-146, -101], [-135, -130], [-121.5, -160], [-110, -190.2], [-107, -198]], wide: 10 },
+  { id: 'main-e', kind: 'street', pts: [[147.6, -96.5], [146, -101], [135, -130], [121.5, -160], [110, -190.2], [107, -198]], wide: 10 },
   { id: 'north-w', kind: 'street', pts: [[-30, -194], [-185, -194]], wide: 8 },
   { id: 'north-e', kind: 'street', pts: [[30, -194], [185, -194]], wide: 8 },
   { id: 'mid-e', kind: 'street', pts: [[30, -132], [84, -131], [137, -134], [185, -131]], wide: 7 },
-  { id: 'mid-w', kind: 'lane', pts: [[-141, -130], [-185, -129]], wide: 5 },
-  { id: 'market-way', kind: 'street', pts: [[-141, -130], [-112, -130]], wide: 6 },
+  { id: 'mid-w', kind: 'lane', pts: [[-135, -130], [-185, -129]], wide: 5 },
+  { id: 'market-way', kind: 'street', pts: [[-135, -130], [-112, -130]], wide: 6 },
   { id: 'market-east', kind: 'street', pts: [[-40, -130], [-30, -130]], wide: 6 },
-  { id: 'back-w', kind: 'lane', pts: [[-30, -164], [-131, -164], [-185, -165]], wide: 6 },
+  { id: 'back-w', kind: 'lane', pts: [[-30, -164], [-122, -164], [-185, -165]], wide: 6 },
   { id: 'back-e', kind: 'lane', pts: [[30, -163], [90, -161], [128, -164], [185, -162]], wide: 5.5 },
   ...ALLEYS.map((a, i) => ({ id: 'alley-' + i, kind: 'alley', pts: [[(a[0] + a[1]) / 2, a[2] - 1], [(a[0] + a[1]) / 2, a[3] + 1]], wide: a[1] - a[0] })),
   /* the two ways out of the market place's south corners to the street under the wall, and the two past the hall's ends */
@@ -92,4 +92,4 @@ export const PAVED = [
 ];
 /* where a street of Low Town ends on a neighbour's line, for whoever paves the other side: [x, z, width, whose] */
 export const MEETS = [[-30, -130, 6, 'kingsway'], [30, -132, 7, 'kingsway'], [-30, -164, 6, 'kingsway'], [30, -163, 5.5, 'kingsway'], [-30, -194, 8, 'kingsway'], [30, -194, 8, 'kingsway'],
-  [-118.4, -198, 8, 'hammers'], [118.4, -198, 8, 'garrison'], [-30, wallZ(30) - 8.5, 6.5, 'kingsway'], [30, wallZ(30) - 8.5, 6.5, 'kingsway']];
+  [-107, -198, 10, 'hammers'], [107, -198, 10, 'garrison'], [-30, wallZ(30) - 8.5, 6.5, 'kingsway'], [30, wallZ(30) - 8.5, 6.5, 'kingsway']];

@@ -3,8 +3,9 @@
    arches to the market and nine to the lane behind, two at each end, on a floor that is level with the lane and
    stands a man's height over the market, with one flight of steps the whole length of its south side. A row of
    columns down its middle carries the hall over it: a tall upper storey of nine great windows a side (lit at night),
-   a slate roof between crow-stepped gables, a clock in a gable over the middle arch and a bell turret on the ridge.
-   Walked through from the lane to the market; the roof, the gables' steps and the turret's stage hold whoever lands
+   a slate roof between crow-stepped gables, a gable over the middle arch with the market's sign in it (a pair of scales),
+   the trades' shields over the piers, and on the ridge a clock tower with a bell under its spire.
+   Walked through from the lane to the market; the roof, the gables' steps and the tower's bell stage hold whoever lands
    on them. A shell: nothing is inside the upper hall, and no door leads up.
    Two finishes, a mesh each: near, and far (a block with its arches painted on). What is solid is made once.
    Its name is the paper's draft. Every number is a first guess */
@@ -16,6 +17,8 @@ import { C, faces, archWall, bracket, lantern } from './ironhaven-lowtown-draw.j
 const L = HALL.hx, W = HALL.hz, BAYS = 9, BAY = 2 * L / BAYS;
 /* heights over the arcade's floor: where an arch springs, the string course under the upper hall, the eaves, the ridge */
 export const HH = { spring: 3.6, band: 6.6, eaves: 12.8, rise: 6.7, over: 0.45, th: 1.2, step: 0.18, go: 0.36, steps: 8 };
+/* the clock tower on the ridge: half its width, its clock stage's height, its spire's */
+export const TOWER = { half: 2.5, stage: 6.6, spire: 9.5 };
 /* the floor: the lane's own height behind it */
 export const hallY = () => cityY(HALL.x, HALL.z - W) + 0.12;
 
@@ -23,7 +26,7 @@ function draw(M, fine, zone, lamps) {
   const { Q, T } = faces(M), Y = hallY(), pz = W - HH.th / 2, E = Y + HH.eaves, R = HH.rise, ridge = E + R, we = W + HH.over;
   const X0 = HALL.x, Z0 = HALL.z, solid = !!zone;
   M.at(X0, 0, Z0, 0);
-  const pierX = (i) => -L + BAY * i;
+  const pierX = (i) => -L + BAY * i, ON = [Y, X0 - L, X0 + L, Z0 - W, Z0 + W];   /* the floor the arcade's lamplight lies on */
 
   /* ---- the plinth and the steps ---- */
   M.ink(C.stone2, SURF.slab, 0.05).box(0, Y - 1.6, 0, L, 1.6, W, 0, 0.8, 1);
@@ -50,8 +53,8 @@ function draw(M, fine, zone, lamps) {
     M.ink(C.oak2, SURF.wood, 0.06).box(0, Y + 5.55, 0, L - HH.th, 0.16, 0.2);
     M.ink(C.oak, SURF.wood, 0.08); Q([-L + 1, Y + 6.1, -W + 1], [L - 1, Y + 6.1, -W + 1], [L - 1, Y + 6.1, W - 1], [-L + 1, Y + 6.1, W - 1], [0, -1, 0], 0.75, 0.75, 0.75, 0.75);
     /* a lantern hung in every arch to the market, and four from the spine beam */
-    for (let i = 0; i < BAYS; i++) { const x = pierX(i) + BAY / 2, top = Y + HH.spring + BAY / 2 - 0.62; M.ink(C.iron, SURF.plain, 0.02).box(x, top - 0.45, pz, 0.02, 0.45, 0.02); lantern(M, x, top - 0.85, pz, 1.5); if (lamps) lamps.push({ x: X0 + x, y: top - 1.3, z: Z0 + pz }); }
-    for (const i of [2, 4, 5, 7]) { const x = pierX(i) - BAY / 2; M.ink(C.iron, SURF.plain, 0.02).box(x, Y + 5.0, 0, 0.02, 0.4, 0.02); lantern(M, x, Y + 4.65, 0, 1.4); if (lamps) lamps.push({ x: X0 + x, y: Y + 4.2, z: Z0 }); }
+    for (let i = 0; i < BAYS; i++) { const x = pierX(i) + BAY / 2, top = Y + HH.spring + BAY / 2 - 0.62; M.ink(C.iron, SURF.plain, 0.02).box(x, top - 0.45, pz, 0.02, 0.45, 0.02); lantern(M, x, top - 0.85, pz, 1.5); if (lamps) lamps.push({ x: X0 + x, y: top - 1.3, z: Z0 + pz, r: 4.6, on: ON }); }
+    for (const i of [2, 4, 5, 7]) { const x = pierX(i) - BAY / 2; M.ink(C.iron, SURF.plain, 0.02).box(x, Y + 5.0, 0, 0.02, 0.4, 0.02); lantern(M, x, Y + 4.65, 0, 1.4); if (lamps) lamps.push({ x: X0 + x, y: Y + 4.2, z: Z0, r: 6, on: ON }); }
   } else {
     /* far: the arcade as a dark band with its piers */
     M.ink(C.dark, SURF.plain, 0.02).box(0, Y + HH.band / 2, 0, L - 0.3, HH.band / 2, W - 0.3, 0, 1, 3);
@@ -84,12 +87,11 @@ function draw(M, fine, zone, lamps) {
     M.ink(C.stone3, SURF.slab, 0.05).box(0, (Y + HH.band + top) / 2, z - 0.4, hw, (top - Y - HH.band) / 2, 0.42);
     for (let k = 0; k < 4; k++) { const h2 = hw * (1 - (k + 0.5) / 4.6); M.ink(k % 2 ? C.stone : C.stone3, SURF.slab, 0.05).box(0, top + 0.55 + k * 1.1, z - 0.4, h2, 0.55, 0.42); if (fine) M.ink(C.dress, SURF.plain, 0.03).box(0, top + 1.14 + k * 1.1, z - 0.4, h2 + 0.08, 0.05, 0.5); }
     M.ink(C.dress, SURF.plain, 0.03).box(0, top + 4.95, z - 0.4, 0.22, 0.5, 0.22); M.ink(C.iron, SURF.plain, 0.02).box(0, top + 6.0, z - 0.4, 0.03, 0.6, 0.03);
-    /* the clock: a pale face, a dark ring of twelve marks, two gilt hands; a picture, never words */
+    /* the market's sign: a pair of gilt scales on a crimson round; a picture, never words */
     const cy = E - 1.3, r = 1.55, zf = z + 0.03, seg = fine ? 16 : 8, p = (a, rr, dz = 0) => [rr * Math.sin(a), cy + rr * Math.cos(a), zf + dz];
-    for (let k = 0; k < seg; k++) { const a0 = 6.2832 * k / seg, a1 = 6.2832 * (k + 1) / seg; M.ink(C.cream, SURF.plain, 0.02); T([0, cy, zf + 0.02], p(a0, r, 0.02), p(a1, r, 0.02), [0, 0, 1]); M.ink(C.iron, SURF.plain, 0.02); Q(p(a0, r), p(a1, r), p(a1, r + 0.2), p(a0, r + 0.2), [0, 0, 1]); }
-    if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (let k = 0; k < 12; k++) { const a = 6.2832 * k / 12; M.box(1.28 * Math.sin(a), cy + 1.28 * Math.cos(a), zf + 0.035, 0.06, 0.06, 0.012); }
-      M.ink(C.gold, SURF.gilt, 0.02); const hand = (a, len, w) => { const tx = Math.cos(a) * w, ty = -Math.sin(a) * w; Q([-tx, cy - ty, zf + 0.05], [tx, cy + ty, zf + 0.05], [len * Math.sin(a) + tx * 0.3, cy + len * Math.cos(a) + ty * 0.3, zf + 0.05], [len * Math.sin(a) - tx * 0.3, cy + len * Math.cos(a) - ty * 0.3, zf + 0.05], [0, 0, 1]); };
-      hand(-0.9, 0.85, 0.09); hand(1.9, 1.25, 0.06);
+    for (let k = 0; k < seg; k++) { const a0 = 6.2832 * k / seg, a1 = 6.2832 * (k + 1) / seg; M.ink(C.crimson, SURF.plain, 0.02); T([0, cy, zf + 0.02], p(a0, r, 0.02), p(a1, r, 0.02), [0, 0, 1]); M.ink(C.iron, SURF.plain, 0.02); Q(p(a0, r), p(a1, r), p(a1, r + 0.2), p(a0, r + 0.2), [0, 0, 1]); }
+    if (fine) { M.ink(C.gold, SURF.gilt, 0.02).box(0, cy + 0.05, zf + 0.05, 0.05, 0.95, 0.02).box(0, cy + 0.72, zf + 0.055, 0.98, 0.05, 0.02).box(0, cy - 0.92, zf + 0.05, 0.42, 0.06, 0.02);
+      for (const e of [-1, 1]) { const q = e * 0.92, y = cy - 0.3; for (const f of [-1, 1]) T([q, cy + 0.72, zf + 0.05], [q + f * 0.36, y, zf + 0.05], [q + f * 0.3, y, zf + 0.05], [0, 0, 1]); T([q - 0.42, y, zf + 0.055], [q + 0.42, y, zf + 0.055], [q, y - 0.3, zf + 0.055], [0, 0, 1]); }
       /* two tall slits either side under the clock, lit */
       for (const e of [-1, 1]) M.ink(0x3a342c, SURF.window, 0.1).box(e * 1.45, Y + HH.band + 1.6, z + 0.03, 0.22, 1.0, 0.02); }
   }
@@ -122,21 +124,38 @@ function draw(M, fine, zone, lamps) {
         M.ink(C.stone2, SURF.slab, 0.05).box(x, yb + 0.55, zc + s * 0.5, 0.62, 0.75, 0.6); M.ink(C.dark, SURF.plain, 0.02).box(x, yb + 0.6, zc + s * 1.11, 0.4, 0.5, 0.02);
         M.ink(C.slate, SURF.slab, 0.06).roof(x, yb + 1.3, zc + s * 0.35, 0.95, 0.78, 0.7, Math.PI / 2, C.stone2); } }
   }
-  /* ---- the bell turret on the ridge: a square stage, an open stage of four posts with the bell in it, a slate spire, a vane ---- */
-  { const b = ridge - 1.0, s0 = 1.55;
-    M.ink(C.stone3, SURF.slab, 0.05).box(0, b + 1.5, 0, s0, 1.5, s0); M.ink(C.dress, SURF.plain, 0.03).box(0, b + 3.1, 0, s0 + 0.16, 0.12, s0 + 0.16);
-    const st = b + 3.22;
-    for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.oak2, SURF.wood, 0.05).box(ex * (s0 - 0.22), st + 1.1, ez * (s0 - 0.22), 0.16, 1.1, 0.16);
-    if (fine) { M.ink(0x8a7436, SURF.gilt, 0.03).drum(0, st + 0.5, 0, 0.62, 0.3, 1.0, 8, true); M.ink(C.oak2, SURF.wood, 0.05).box(0, st + 1.75, 0, s0 - 0.1, 0.09, 0.09);
-      for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) M.ink(C.iron, SURF.plain, 0.02).box(ex * (s0 - 0.2), st + 0.45, ez * (s0 - 0.2), ex ? 0.03 : s0 - 0.3, 0.03, ez ? 0.03 : s0 - 0.3); }
-    M.ink(C.dress, SURF.plain, 0.03).box(0, st + 2.3, 0, s0 + 0.2, 0.12, s0 + 0.2);
-    M.ink(C.slate, SURF.slab, 0.07).drum(0, st + 2.42, 0, (s0 + 0.25) * 1.38, 0, 5.4, 4, false, 0.9);
-    M.ink(C.iron, SURF.plain, 0.02).box(0, st + 8.4, 0, 0.035, 0.7, 0.035); if (fine) { M.box(0.32, st + 8.75, 0, 0.32, 0.02, 0.02); M.ink(C.gold, SURF.gilt, 0.02); T([0.12, st + 8.5, 0.01], [0.75, st + 8.75, 0.01], [0.12, st + 9.0, 0.01], [0, 0, 1]); T([0.12, st + 8.5, -0.01], [0.75, st + 8.75, -0.01], [0.12, st + 9.0, -0.01], [0, 0, -1]); M.drum(0, st + 9.1, 0, 0.11, 0.11, 0.2, 6, true); }
-    if (solid) { zone.box(X0, Z0, s0, s0, 0, b, st); zone.floor(X0, Z0, s0 + 0.16, s0 + 0.16, 0, st, true);
-      for (const ex of [-1, 1]) for (const ez of [-1, 1]) zone.box(X0 + ex * (s0 - 0.22), Z0 + ez * (s0 - 0.22), 0.16, 0.16, 0, st, st + 2.3);
-      zone.circle(X0, Z0, 0.62, st + 0.4, st + 1.6);
-      zone.box(X0, Z0, s0 + 0.2, s0 + 0.2, 0, st + 2.18, st + 3.8); zone.box(X0, Z0, s0 * 0.62, s0 * 0.62, 0, st + 3.8, st + 5.6); zone.circle(X0, Z0, 0.5, st + 5.6, st + 7.8); }
+  /* ---- the clock tower on the ridge: a square stage with a clock on each face, an open stage of four posts with the bell
+     in it, a slate spire, a vane. It stands over every roof of Low Town ---- */
+  { const b = ridge - 1.6, s0 = TOWER.half, bh = TOWER.stage, sp = TOWER.spire, st = b + bh + 0.24, cy = b + bh - 2.35, r = 1.6;
+    M.ink(C.stone3, SURF.slab, 0.05).box(0, b + bh / 2, 0, s0, bh / 2, s0); M.ink(C.dress, SURF.plain, 0.03).box(0, b + bh + 0.1, 0, s0 + 0.22, 0.14, s0 + 0.22).box(0, cy - r - 0.62, 0, s0 + 0.1, 0.1, s0 + 0.1);
+    if (fine) for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.dress2, SURF.plain, 0.03).box(ex * (s0 - 0.2), b + bh / 2, ez * (s0 - 0.2), 0.26, bh / 2 - 0.05, 0.26);
+    /* a clock: a pale face, a dark ring, twelve marks, two gilt hands; a picture, never words */
+    for (let f = 0; f < 4; f++) { M.at(X0, 0, Z0, f * Math.PI / 2); const zf = s0 + 0.07, seg = fine ? 16 : 8, p = (a, rr, dz = 0) => [rr * Math.sin(a), cy + rr * Math.cos(a), zf + dz];
+      for (let k = 0; k < seg; k++) { const a0 = 6.2832 * k / seg, a1 = 6.2832 * (k + 1) / seg; M.ink(0xfff4d8, SURF.window, 0); T([0, cy, zf + 0.02], p(a0, r, 0.02), p(a1, r, 0.02), [0, 0, 1]); M.ink(C.iron, SURF.plain, 0.02); Q(p(a0, r, 0.03), p(a1, r, 0.03), p(a1, r + 0.2, 0.03), p(a0, r + 0.2, 0.03), [0, 0, 1]); }
+      if (fine) { M.ink(C.iron, SURF.plain, 0.02); for (let k = 0; k < 12; k++) { const a = 6.2832 * k / 12; M.box(1.32 * Math.sin(a), cy + 1.32 * Math.cos(a), zf + 0.035, k % 3 ? 0.05 : 0.09, k % 3 ? 0.05 : 0.09, 0.012); } }
+      M.ink(C.iron, SURF.plain, 0.02); const hand = (a, len, w) => { const tx = Math.cos(a) * w, ty = -Math.sin(a) * w; Q([-tx, cy - ty, zf + 0.06], [tx, cy + ty, zf + 0.06], [len * Math.sin(a) + tx * 0.3, cy + len * Math.cos(a) + ty * 0.3, zf + 0.06], [len * Math.sin(a) - tx * 0.3, cy + len * Math.cos(a) - ty * 0.3, zf + 0.06], [0, 0, 1]); };
+      hand(-0.9, 0.9, 0.1); hand(1.9, 1.3, 0.07); }
+    M.at(X0, 0, Z0, 0);
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) M.ink(C.oak2, SURF.wood, 0.05).box(ex * (s0 - 0.24), st + 1.5, ez * (s0 - 0.24), 0.2, 1.5, 0.2);
+    if (fine) { M.ink(0x8a7436, SURF.gilt, 0.03).drum(0, st + 0.8, 0, 0.85, 0.4, 1.35, 10, true); M.ink(C.oak2, SURF.wood, 0.05).box(0, st + 2.35, 0, s0 - 0.1, 0.12, 0.12);
+      for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { M.ink(C.iron, SURF.plain, 0.02).box(ex * (s0 - 0.2), st + 0.55, ez * (s0 - 0.2), ex ? 0.03 : s0 - 0.3, 0.03, ez ? 0.03 : s0 - 0.3).box(ex * (s0 - 0.2), st + 0.25, ez * (s0 - 0.2), ex ? 0.03 : s0 - 0.3, 0.03, ez ? 0.03 : s0 - 0.3); }
+      lantern(M, 0, st + 3.0, 0.9, 1.3, true); if (lamps) lamps.push({ x: X0, y: st + 2.4, z: Z0, big: true, r: 0.01 }); }
+    M.ink(C.dress, SURF.plain, 0.03).box(0, st + 3.12, 0, s0 + 0.24, 0.13, s0 + 0.24);
+    M.ink(C.slate, SURF.slab, 0.07); const w = s0 + 0.32, y0 = st + 3.25, k1 = 0.62, y1 = y0 + sp * 0.2;   /* a spire that flares at its foot */
+    for (const [ax, az, bx, bz, n] of [[-1, 1, 1, 1, [0, 1, 1]], [1, 1, 1, -1, [1, 1, 0]], [1, -1, -1, -1, [0, 1, -1]], [-1, -1, -1, 1, [-1, 1, 0]]]) { Q([ax * w, y0, az * w], [bx * w, y0, bz * w], [bx * w * k1, y1, bz * w * k1], [ax * w * k1, y1, az * w * k1], n, 0.85, 0.85, 0.95, 0.95); T([ax * w * k1, y1, az * w * k1], [bx * w * k1, y1, bz * w * k1], [0, y0 + sp, 0], n, 0.9, 0.9, 1); }
+    const tip = y0 + sp; M.ink(C.iron, SURF.plain, 0.02).box(0, tip + 0.6, 0, 0.04, 0.8, 0.04); if (fine) { M.box(0.4, tip + 1.0, 0, 0.4, 0.025, 0.025); M.ink(C.gold, SURF.gilt, 0.02); T([0.15, tip + 0.7, 0.01], [0.95, tip + 1.0, 0.01], [0.15, tip + 1.3, 0.01], [0, 0, 1]); T([0.15, tip + 0.7, -0.01], [0.95, tip + 1.0, -0.01], [0.15, tip + 1.3, -0.01], [0, 0, -1]); M.drum(0, tip + 1.4, 0, 0.14, 0.14, 0.26, 6, true); }
+    if (solid) { zone.box(X0, Z0, s0, s0, 0, b, st - 0.04); zone.floor(X0, Z0, s0 + 0.22, s0 + 0.22, 0, st, true);
+      for (const ex of [-1, 1]) for (const ez of [-1, 1]) zone.box(X0 + ex * (s0 - 0.24), Z0 + ez * (s0 - 0.24), 0.2, 0.2, 0, st, st + 3.0);
+      zone.circle(X0, Z0, 0.8, st + 0.7, st + 2.2);
+      zone.box(X0, Z0, w, w, 0, st + 2.99, y0 + 0.4); zone.box(X0, Z0, w * 0.8, w * 0.8, 0, y0 + 0.4, y1); for (let k = 0; k < 4; k++) { const f = k1 * (1 - (k + 0.5) / 4); zone.box(X0, Z0, w * f, w * f, 0, y1 + (tip - y1) * k / 4, y1 + (tip - y1) * (k + 1) / 4); }
+      /* the spire's own slope under whoever lands on it */
+      zone.floor(X0, Z0, w, w, 0, (lx, lz) => { const m = Math.max(Math.abs(lx), Math.abs(lz)) / w; return m > k1 ? y0 + (y1 - y0) * (1 - m) / (1 - k1) : y1 + (tip - y1) * (1 - m / k1); }, true); }
   }
+  /* ---- the trades' shields: one over each pier of the arcade, a colour and a gilt charge; pictures, never words ---- */
+  if (fine) for (const s of [-1, 1]) for (let i = 1; i < BAYS; i++) { const x = pierX(i), z = s * (W + 0.1), y = Y + HH.band - 1.05, k = (i * 3 + (s > 0 ? 0 : 1)) % 5, col = [C.crimson, C.blue, C.green, C.ochre, 0x4a2a44][k], hw = 0.46;
+    for (const [g, dz, hex, f] of [[1.18, 0, C.dress, SURF.plain], [1, 0.03, col, SURF.plain]]) { M.ink(hex, f, 0.03); const a = hw * g, zz = z + s * dz; Q([x - a, y - 0.1, zz], [x + a, y - 0.1, zz], [x + a, y + 0.62 * g, zz], [x - a, y + 0.62 * g, zz], [0, 0, s]); Q([x - a, y - 0.1, zz], [x + a, y - 0.1, zz], [x + a * 0.6, y - 0.55 * g, zz], [x - a * 0.6, y - 0.55 * g, zz], [0, 0, s]); T([x - a * 0.6, y - 0.55 * g, zz], [x + a * 0.6, y - 0.55 * g, zz], [x, y - 0.85 * g, zz], [0, 0, s]); }
+    M.ink(C.gold, SURF.gilt, 0.02); const b = (u, v, hu, hv) => M.box(x + u, y + v, z + s * 0.05, hu, hv, 0.015);
+    if (k === 0) { b(0, 0, 0.05, 0.42); b(0, 0.28, 0.24, 0.09); } else if (k === 1) { b(0, 0.05, 0.28, 0.1); b(0.25, 0.05, 0.05, 0.2); b(-0.12, 0.05, 0.1, 0.16); } else if (k === 2) { b(0, 0, 0.04, 0.42); for (const v of [0, 0.14, 0.28]) { b(-0.12, v, 0.07, 0.045); b(0.12, v, 0.07, 0.045); } } else if (k === 3) { b(0, -0.12, 0.2, 0.2); b(0, 0.16, 0.12, 0.08); b(0, 0.29, 0.17, 0.05); } else { b(0, 0.32, 0.2, 0.05); b(-0.17, 0.02, 0.04, 0.3); b(0.17, 0.02, 0.04, 0.3); b(0, -0.24, 0.2, 0.05); } }
   M.at(0, 0, 0, 0);
   if (!solid) return;
 

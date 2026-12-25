@@ -68,7 +68,10 @@ function draw(M, fine, zone, lamps) {
   /* ---- the two gabled bays: out over the street on oak brackets, a great window in each floor, a gable of their own ---- */
   for (const bx of BAYS) {
     const out = 1.1, z = I.hz + out, by = Y + I.g - 0.1, bt = E + 0.5, rr = 3.6;
-    M.ink(C.stone3, SURF.slab, 0.05).box(bx, (by + bt) / 2, I.hz + out / 2, bayHW, (bt - by) / 2, out / 2 + 0.02, 0, 0.95);
+    M.ink(C.lime, SURF.plaster, 0.04).box(bx, (by + bt) / 2, I.hz + out / 2, bayHW, (bt - by) / 2, out / 2 + 0.02, 0, 0.95);
+    /* its oak frame: posts, rails, and braces under the windows */
+    if (fine) { M.ink(C.oak2, SURF.wood, 0.06); for (const x of [-1, -0.77, 0.77, 1]) M.box(bx + x * (bayHW - 0.1), (by + bt) / 2, z + 0.03, 0.11, (bt - by) / 2, 0.04); for (const y of [by + 0.12, Y + I.g + 0.5, Y + I.g + I.f1 + 0.42, bt - 0.1]) M.box(bx, y, z + 0.035, bayHW, 0.1, 0.04); for (const e of [-1, 1]) for (const y of [by + 0.3, Y + I.g + I.f1 - 0.35]) M.box(bx + e * 1.2, y, z + 0.03, 0.08, 0.28, 0.035).box(bx + e * 0.4, y, z + 0.03, 0.08, 0.28, 0.035);
+      for (const e of [-1, 1]) for (const y of [by, (by + bt) / 2, bt - 0.1]) M.box(bx + e * (bayHW + 0.02), y, I.hz + out / 2, 0.05, 0.1, out / 2); }
     M.ink(C.dress, SURF.plain, 0.03).box(bx, by - 0.1, I.hz + out / 2, bayHW + 0.12, 0.14, out / 2 + 0.12).box(bx, Y + I.g + I.f1, I.hz + out / 2, bayHW + 0.08, 0.09, out / 2 + 0.1);
     /* the brackets under it */
     for (const e of [-1, -0.34, 0.34, 1]) { const x = bx + e * (bayHW - 0.3); M.ink(C.oak2, SURF.wood, 0.05); Q([x - 0.14, by - 0.2, I.hz], [x + 0.14, by - 0.2, I.hz], [x + 0.14, by - 0.2, z], [x - 0.14, by - 0.2, z], [0, 1, 0]);
@@ -76,7 +79,8 @@ function draw(M, fine, zone, lamps) {
       Q([x - 0.14, by - 1.3, I.hz], [x + 0.14, by - 1.3, I.hz], [x + 0.14, by - 0.2, z - 0.05], [x - 0.14, by - 0.2, z - 0.05], [0, -1, 1]); }
     win(bx, Y + I.g + 0.8, Y + I.g + 2.95, 2.3, z, 1, 3); win(bx, Y + I.g + I.f1 + 0.75, Y + I.g + I.f1 + 2.7, 2.3, z, 1, 3);
     /* its gable: stone, a small lit window, and a slate roof running back into the main roof */
-    M.ink(C.stone3, SURF.slab, 0.05); T([bx - bayHW, bt, z], [bx + bayHW, bt, z], [bx, bt + rr, z], [0, 0, 1], 0.95, 0.95, 1);
+    M.ink(C.lime, SURF.plaster, 0.04); T([bx - bayHW, bt, z], [bx + bayHW, bt, z], [bx, bt + rr, z], [0, 0, 1], 0.95, 0.95, 1);
+    if (fine) { M.ink(C.oak2, SURF.wood, 0.05); for (const e of [-1, 1]) { const w = 0.16, A = [bx + e * (bayHW + 0.1), bt - 0.1, z + 0.06], B = [bx, bt + rr, z + 0.06]; Q(A, B, [B[0], B[1] - w * 1.8, B[2]], [A[0] - e * w * 1.8, A[1], A[2]], [0, 0, 1]); } M.box(bx, bt + 2.35, z + 0.04, 0.08, 0.75, 0.03).box(bx, bt + 1.85, z + 0.045, 1.5, 0.08, 0.03); }
     M.ink(GLASS, SURF.window, 0.1).box(bx, bt + 1.15, z + 0.02, 0.4, 0.55, 0.03); if (fine) M.ink(C.dress2, SURF.plain, 0.03).box(bx, bt + 0.52, z + 0.05, 0.55, 0.06, 0.08);
     const back = -0.2;   /* where its ridge meets the main roof's slope */
     for (const e of [-1, 1]) { M.ink(e > 0 ? C.slate : C.slate2, SURF.slab, 0.08); Q([bx + e * (bayHW + 0.3), bt - 0.25, z + 0.3], [bx, bt + rr + 0.05, z + 0.3], [bx, bt + rr + 0.05, back], [bx + e * (bayHW + 0.3), bt - 0.25, I.hz - 0.4], [e, 1, 0], 0.9, 1, 1, 0.9); }

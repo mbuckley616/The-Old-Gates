@@ -15,6 +15,6 @@ export function pools(lamps) {
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uNight: U.uNight }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: 'attribute vec2 aAt; varying vec2 vAt; void main(){ vAt = aAt; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uNight; varying vec2 vAt; void main(){ float k = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vec3(1.0, 0.5, 0.17) * k * k * 9.0 * smoothstep(0.1, 0.6, uNight), 1.0); }' }));
+    fragmentShader: 'uniform float uNight; varying vec2 vAt; void main(){ float k = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vec3(1.0, 0.5, 0.17) * k * k * 34.0 * smoothstep(0.1, 0.6, uNight), 1.0); }' }));
   m.name = 'ironhaven:lowtown:glow'; m.matrixAutoUpdate = false; m.onBeforeRender = () => {}; m.renderOrder = 2; return m;
 }
