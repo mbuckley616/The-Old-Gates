@@ -13,6 +13,7 @@ import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
 import { IRONHAVEN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
+import './ironhaven-parts.js';   /* the city's pieces register themselves with the region before it is first built */
 import { smooth } from '../core/util.js';
 import { TIERS, PACKS } from './layout.js';
 
