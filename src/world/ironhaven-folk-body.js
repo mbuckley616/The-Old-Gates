@@ -31,7 +31,7 @@ export const LOOKS = {
   gardener: M({ tunic: 0x5e6048, wear: { straw: 0xa88f58 }, beard: true }), gardener2: W({ tunic: 0x6b5a44, wear: { straw: 0x9c8450, bib: 0x8c826e } }),
   washer: W({ tunic: 0x5c6468, wear: { coif: 0xc6bca4, bib: 0xb4a890 }, rolled: true }), washer2: W({ tunic: 0x6e5a4a, wear: { kerchief: 0x9a8f7a, bib: 0xa89c84 }, rolled: true, bulk: 1.05 }), washer3: W({ tunic: 0x574536, wear: { coif: 0xb4a890, bib: 0x9a8f7a }, rolled: true, hairStyle: 'tail' }),
   roper: M({ tunic: 0x70654f, wear: { bib: 0x4a4036 }, beard: true }), roper2: M({ tunic: 0x4d5150, wear: { cap: 0x70654f } }), swineherd: M({ tunic: 0x57504a, wear: { hood: 0x6b5a44 }, beard: true }),
-  lady: W({ tunic: 0x3f5450, wear: { shawl: 0x6a5a48, coif: 0xcdc4ae }, trim: 0x8a7446 }), gentleman: M({ robe: true, tunic: 0x4a3f4c, wear: { felt: 0x2b2830, shawl: 0x3a3240 }, trim: 0x8a7446, beard: true, bulk: 1.12 }), messenger: M({ tunic: 0x5c554a, wear: { cap: 0x47505a, satchel: LEATHER } }),
+  lady: W({ tunic: 0x3f5450, wear: { shawl: 0x6a5a48, coif: 0xcdc4ae }, trim: 0x8a7446 }), gentleman: M({ robe: true, tunic: 0x4b4139, wear: { felt: 0x2b2826, shawl: 0x352e2a }, trim: 0x8a7446, beard: true, bulk: 1.12 }), messenger: M({ tunic: 0x5c554a, wear: { cap: 0x47505a, satchel: LEATHER } }),
   groom: M({ tunic: 0x6b5a44, wear: { cap: 0x574536 } }), groom2: M({ tunic: 0x57504a, wear: { bib: 0x4a3a28 }, beard: true }), watcher: M({ tunic: 0x3e4246, grey: true, wear: { hood: 0x35383c }, beard: true, bulk: 1.05 }),
   boy: M({ tunic: 0x6b5a44, child: true, wear: { cap: 0x574536 } }), girl: W({ tunic: 0x7a4630, child: true, wear: { coif: 0xb9ae96 }, hairStyle: 'tail' }), girl2: W({ tunic: 0x5c6468, child: true, wear: { kerchief: 0xa89c84 }, hairStyle: 'tail' }),
 };
@@ -140,10 +140,10 @@ vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 
       vmain: `{ float f = iGo.w, sit = step(8.0, f); f -= sit * 8.0; float apr = step(4.0, f); f -= apr * 4.0; float brim = step(2.0, f); f -= brim * 2.0; float sk = f;
   float c = aP.x, q = aP.y; vFolk = folkInk(c < 0.5 ? iC0.x : c < 1.5 ? iC0.y : c < 2.5 ? iC0.z : c < 3.5 ? iC0.w : c < 4.5 ? iC1.x : c < 5.5 ? iC1.y : iC1.z);
   vec3 p = transformed; float s = sin(iGo.x) * iGo.y;
-  if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.55; } }
+  if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.72; } }
   else if (q > 2.5 && q < 4.5) { float a = (q < 3.5 ? -s : s) * 0.5 + 0.12 + sit * 0.6, y = p.y - 1.44; p.z -= sin(a) * -y; p.y = 1.44 + y * cos(a); }
   else if (q > 4.5 && q < 5.5) p *= sk * (1.0 - sit); else if (q > 5.5 && q < 6.5) { if (brim < 0.5) p = vec3(0.0, 1.72, 0.0); } else if (q > 6.5 && apr < 0.5) p = vec3(0.0, 1.1, 0.0);
-  p.y += abs(cos(iGo.x)) * iGo.y * 0.03 - sit * 0.62; p *= iGo.z;
+  p.y += abs(cos(iGo.x)) * iGo.y * 0.03 - sit * 0.76; p *= iGo.z;
   transformed = vec3(p.x * cos(iAt.w) + p.z * sin(iAt.w), p.y, p.z * cos(iAt.w) - p.x * sin(iAt.w)) + iAt.xyz; }` });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.name = 'ironhaven:folk:far'; this.n = 0;
   }

@@ -69,7 +69,7 @@ export const PLACES = {
   'steps-a': { x: -74.75, z: -125.2, yaw: S + 0.42, sit: true, via: [[-74.2, -123.6]] }, 'steps-b': { x: -77.25, z: -125.2, yaw: S - 0.42, sit: true, via: [[-77.8, -123.6]] },
   // the King's Way and the square
   'sq-a': { x: -14, z: -352, to: [0, -362] }, 'sq-b': { x: -12.4, z: -351.2, to: [0, -362] }, 'sq-c': { x: 15, z: -340, to: [16.3, -339.2] }, 'sq-d': { x: 16.3, z: -339.2, to: [15, -340] }, 'sq-e': { x: 35.2, z: -322, yaw: -S / 2, sit: true, via: [[38, -322]] }, 'sq-f': { x: -20, z: -318, yaw: -0.6 },
-  'kw-a': { x: 5.6, z: -170, to: [9, -170.4] }, 'kw-b': { x: -5.6, z: -214, to: [-9, -214] }, 'kw-c': { x: 4.9, z: -262, to: [4.6, -263.4] }, 'kw-d': { x: 4.6, z: -263.4, to: [4.9, -262] }, 'gate-in': { x: -18, z: -99.4, to: [-10, -104] },
+  'kw-a': { x: 5.6, z: -170, to: [9, -170.4] }, 'kw-b': { x: -5.6, z: -214, to: [-9, -214] }, 'kw-e': { x: -5.4, z: -246, to: [-9, -246] }, 'kw-f': { x: 5.6, z: -196.6, to: [9, -196.6] }, 'kw-g': { x: -5.6, z: -178, to: [-9, -178] }, 'kw-c': { x: 4.9, z: -262, to: [4.6, -263.4] }, 'kw-d': { x: 4.6, z: -263.4, to: [4.9, -262] }, 'gate-in': { x: -18, z: -99.4, to: [-10, -104] },
   // the quays: the timber and the casks by the west crane, the mole and its boats
   'q-stack': { x: -92, z: -52.8, to: [-90.5, -51], via: [[-90, -55]] }, 'q-casks': { x: -115.4, z: -50, to: [-116.6, -48.6], via: [[-113, -54], [-112, -60]] }, 'q-crane': { x: -101.4, z: -49.4, to: [-101.6, -44.9], via: [[-104, -56], [-104, -62]] }, 'q-mole': { x: 112.4, z: -34, to: [116, -30] }, 'q-mole2': { x: 109.8, z: -46, to: [107, -44], via: [[111.2, -46]] }, 'q-edge': { x: 42, z: -58.6, yaw: S, via: [[42, -64]] }, 'q-edge2': { x: -30, z: -57, yaw: S, via: [[-30, -64]] }, 'q-timber': { x: 86.4, z: -67.4, to: [86.4, -65], via: [[86.4, -69]] },
   // the ironworks
@@ -120,7 +120,7 @@ export const PEOPLE = [
   ['l7', 'goodwife', [[8.3, 'mid-b', 'talk'], [10.7, 'buy9b', 'look'], [11.6, 'home'], [16.4, 'kw-b', 'look'], [17.6, 'home']], { carry: 'basket' }],
   ['l9', 'townsman2', [[8.6, 'mid-c', 'talk'], [11.0, 'home'], [17.2, 'inn-i', 'talk'], [19.8, 'inn'], [22.3, 'home']], {}],
   ['l10', 'man2', [[8.7, 'mid-d', 'talk'], [11.2, 'home'], [17.3, 'inn-j', 'talk'], [20.0, 'inn'], [22.6, 'home']], { carry: 'sack' }],
-  ['l11', 'woman2', [[8.4, 'buy8b', 'look'], [9.5, 'buy14a', 'look'], [10.5, 'buy20b', 'look'], [11.5, 'home']], { carry: 'basket' }],
+  ['l11', 'woman2', [[8.4, 'buy8b', 'look'], [9.5, 'buy9a', 'look'], [10.5, 'buy20b', 'look'], [11.5, 'home']], { carry: 'basket' }],
   /* children: one with its mother, two who run about the cross */
   ['l46', 'girl', [], { with: 'l46', child: true }], ['l101', 'boy', [[9.0, 'sq-a', 'look'], [10.6, 'sq-b', 'look'], [12.2, 'home'], [15.0, 'cross-c', 'arms'], [15.9, 'cross-a', 'talk'], [17.0, 'home']], { child: true }], ['l98', 'girl2', [[15.1, 'cross-d', 'arms'], [15.9, 'cross-b', 'talk'], [17.0, 'home']], { child: true }],
   /* dockers on the quays */
@@ -135,7 +135,7 @@ export const PEOPLE = [
   ['h5', 'collier', [[6.1, 'y-coal', 'hoe'], [11.9, 'y-rest', 'arms'], [12.8, 'y-coal', 'hoe'], [17.0, 'home']], { tool: 'hoe' }],
   ['h6', 'collier2', [[6.3, 'y-ore', 'hoe'], [11.9, 'y-hammer', 'talk'], [12.9, 'y-ore', 'hoe'], [17.1, 'home']], { tool: 'hoe' }],
   ['h4', 'founder', [[6.6, 'y-pigs', 'lift'], [12.0, 'y-talk', 'talk'], [12.9, 'y-pigs', 'lift'], [17.3, 'home']], {}], ['h86', 'founder2', [[6.8, 'y-pile', 'lift'], [17.2, 'home']], { carry: 'sack' }],
-  ['h25', 'woman', [[7.4, 'anvil-a', 'talk'], [9.0, 'home'], [11.0, 'smiths-a', 'arms'], [12.4, 'home']], { carry: 'basket' }],
+  ['k20', 'goodwife2', [[8.5, 'kw-e', 'look'], [9.5, 'kw-g', 'look'], [10.7, 'kw-b', 'look'], [12.0, 'home'], [15.0, 'kw-e', 'look'], [16.2, 'kw-f', 'look'], [17.3, 'home']], { carry: 'basket' }],
   /* the Close: scholars in their robes, clerks, the chapel's two, a gardener */
   ['c3', 'scholar', [[7.2, 'guild'], [11.0, 'close-a', 'talk'], [12.6, 'guild'], [17.2, 'gd-b', 'arms'], [18.8, 'home']], { carry: 'book' }],
   ['c1', 'scholar2', [[7.6, 'guild'], [11.1, 'close-b', 'talk'], [12.7, 'guild'], [18.0, 'home']], {}],
@@ -149,15 +149,15 @@ export const PEOPLE = [
   ['l119', 'washer2', [[6.6, 'w-2', 'scrub'], [15.6, 'home']], {}],
   ['l116', 'washer3', [[7.0, 'w-3', 'scrub'], [10.0, 'lines-b', 'hang'], [14.4, 'home']], { carry: 'basket' }],
   ['l148', 'gardener2', [[6.2, 'bed-a', 'hoe'], [12.2, 'home'], [13.6, 'bed-b', 'hoe'], [17.4, 'home']], { tool: 'hoe' }],
-  ['l106', 'roper', [[6.5, 'rope-a', 'lift'], [12.1, 'home'], [13.2, 'rope-a', 'lift'], [17.0, 'home']], {}], ['l159', 'roper2', [[6.9, 'rope-b', 'lift'], [15.4, 'home']], {}],
-  ['l108', 'swineherd', [[6.0, 'pigs-a', 'scrub'], [9.0, 'home'], [15.6, 'pigs-a', 'scrub'], [17.6, 'home']], { carry: 'yoke' }],
-  /* the King's Way: people with an errand, and with none */
-  ['k52', 'lady', [[9.2, 'kw-b', 'look'], [10.4, 'sq-c', 'arms'], [12.2, 'home'], [15.6, 'kw-d', 'talk'], [16.9, 'home']], {}],
-  ['k30', 'gentleman', [[8.8, 'sq-f', 'look'], [10.8, 'kw-c', 'arms'], [12.4, 'home'], [16.4, 'gate-in', 'look'], [18.6, 'home']], { carry: 'stick' }],
-  ['k10', 'townsman2', [[8.0, 'gate-in', 'look'], [10.2, 'sq-a', 'look'], [13.0, 'home'], [17.4, 'inn-g', 'look'], [20.0, 'inn'], [23.4, 'home']], { lantern: true }],
+  ['l106', 'roper', [[6.5, 'rope-a', 'lift'], [12.1, 'home'], [13.2, 'rope-a', 'lift'], [17.0, 'home']], {}], ['k44', 'townsman', [[8.2, 'kw-b', 'look'], [9.85, 'kw-f', 'look'], [10.8, 'kw-e', 'look'], [12.0, 'home'], [14.6, 'kw-f', 'look'], [15.8, 'sq-b', 'look'], [17.0, 'home']], {}],
+  ['l108', 'swineherd', [[6.0, 'pigs-a', 'look'], [9.0, 'home'], [15.6, 'pigs-a', 'look'], [17.6, 'home']], { carry: 'yoke' }],
+  /* the King's Way: from shop to shop, and up and down it */
+  ['k52', 'lady', [[9.35, 'kw-b', 'look'], [10.2, 'kw-d', 'talk'], [11.6, 'sq-c', 'arms'], [12.8, 'home'], [15.6, 'kw-d', 'talk'], [16.9, 'home']], {}],
+  ['k30', 'gentleman', [[8.6, 'sq-f', 'look'], [10.0, 'kw-a', 'look'], [11.4, 'gate-in', 'look'], [12.8, 'home'], [15.4, 'kw-g', 'look'], [16.6, 'sq-f', 'look'], [18.6, 'home']], { carry: 'stick' }],
+  ['k10', 'townsman2', [[8.0, 'gate-in', 'look'], [9.6, 'kw-e', 'look'], [11.0, 'sq-a', 'look'], [13.0, 'home'], [17.4, 'inn-g', 'look'], [20.2, 'inn'], [23.4, 'home']], { lantern: true }],
   ['k60', 'oldman', [[10.0, 'sq-e', 'sit'], [14.2, 'home']], { old: true, carry: 'stick' }],
-  ['k15', 'messenger', [[7.4, 'sq-b', 'look'], [10.6, 'gate-in', 'arms'], [13.4, 'store-b', 'talk'], [16.2, 'sq-f', 'arms'], [18.2, 'home']], { carry: 'book' }],
-  ['l74', 'woman2', [[8.4, 'kw-a', 'look'], [9.6, 'sq-d', 'arms'], [13.6, 'home']], { carry: 'basket' }],
+  ['k15', 'messenger', [[7.4, 'sq-b', 'look'], [9.8, 'gate-in', 'arms'], [12.6, 'store-b', 'talk'], [15.4, 'sq-f', 'arms'], [18.2, 'home']], { carry: 'book' }],
+  ['l74', 'woman2', [[8.4, 'kw-f', 'look'], [10.0, 'kw-c', 'talk'], [11.4, 'kw-a', 'look'], [12.8, 'home']], { carry: 'basket' }],
   /* the Garrison's stable hands and a storeman */
   ['g123', 'groom', [[6.0, 'st-a', 'scrub'], [12.0, 'home'], [13.2, 'st-a', 'scrub'], [18.0, 'home']], {}], ['g119', 'groom2', [[6.2, 'st-b', 'hoe'], [12.4, 'home'], [13.6, 'st-b', 'hoe'], [17.8, 'home']], { tool: 'hoe' }],
   ['g69', 'porter', [[6.6, 'store-a', 'lift'], [17.0, 'home']], { carry: 'sack' }],

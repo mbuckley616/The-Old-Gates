@@ -115,7 +115,8 @@ export class Townsfolk {
       const w = c.lead, q = this.place(w || c, hour); if (!q || (w && w.hide)) { c.hide = true; c.near = false; continue; }
       if (jump) { c.late = 0; c.ox = c.oz = 0; c.fresh = true; }
       const bx = c.gx, bz = c.gz; let x = q.x, z = q.z;
-      if (w) { const s = 0.62 * Math.min(sat((q.left - 0.6) / 2.5), sat((q.m - 0.6) / 2.5)); if (q.there && !q.B.hide) { const y = q.B.yaw || 0; x += -Math.cos(y) * 0.72 - Math.sin(y) * -0.12; z += Math.sin(y) * 0.72; } else { x += q.dz * s - q.dx * 0.25; z += -q.dx * s - q.dz * 0.25; } }
+      /* one who goes with another: a stride behind and at their side, beside them where they stand, and drawn in to them at a door */
+      if (w) { const s = 0.62 * Math.min(sat((q.left - 0.6) / 2.5), sat((q.m - 0.6) / 2.5)); let ex, ez; if (q.there && !q.B.hide) { const y = q.B.yaw || 0; ex = -Math.cos(y) * 0.72; ez = Math.sin(y) * 0.72; } else { ex = q.dz * s - q.dx * 0.3; ez = -q.dx * s - q.dz * 0.3; } const k = c.fresh ? 1 : 1 - Math.exp(-3 * dt); c.ex = (c.ex || 0) + (ex - (c.ex || 0)) * k; c.ez = (c.ez || 0) + (ez - (c.ez || 0)) * k; x += c.ex; z += c.ez; }
       c.gx = x; c.gz = z; c.hide = q.hide; c.there = q.there; c.does = q.there ? q.leg.does : null; c.spot = q.there ? q.B : null; c.dx = q.dx; c.dz = q.dz; c.left = q.left; c.m = q.m; c.leg = q.leg;
       if (c.fresh || c.hide) { c.vx = c.vz = 0; } else if (dt > 0) { c.vx = (x - bx) / dt; c.vz = (z - bz) / dt; }
       const v = Math.hypot(c.vx, c.vz); c.v = v; c.phase = (c.phase + v * dt * TAU / 1.5) % TAU; c.stride = damp(c.stride, v > 0.2 ? 1 : 0, 8, dt);
