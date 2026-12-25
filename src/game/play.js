@@ -20,6 +20,7 @@ import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
 import { Tutor } from './tutor.js';
+import { Market } from '../world/market.js'; import { lookAbout } from './journal.js';   /* the places you find (Session 3594) */
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
 import { Drops, TIER } from './drops.js';
 import { plant, LABEL as HERB_LABEL } from '../world/herbs.js';   /* the herbs' plants (Session 3495), on a line of its own */
@@ -61,6 +62,7 @@ export const REST = { crypt: [15.6, 550.6, 0.5], inn: [-50.4, 178.6, -1.6], camp
 const NO_NAMES = [];   /* a region with no places named yet; one with some lists them as the vale's are, in its definition's `names` (Session 3342) */
 const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s Camp'], [60, -440, 30, 'The North Door'], [540, -130, 38, 'The Old Watchtower'], [252, -244, 44, 'The Greywood'], [4, 560, 34, 'The Crypt of First Light'], [112, 30, 26, 'An Dearg'], [REDMOUTH.x, REDMOUTH.z, REDMOUTH.r, REDMOUTH.name], [FARMSTEAD.x, FARMSTEAD.z, FARMSTEAD.r, FARMSTEAD.name], [-140, -430, 40, 'The Falls']];
 
+G.valeNames = PLACE_NAMES;   /* the journal's places are these too (game/journal.js; Session 3594) */
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
 /* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
@@ -94,7 +96,7 @@ function buildProps() {
   G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
   for (const h of G.built.herbs) addHerb(h);
-  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' });
+  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' }); spots.push(...Market.spots);
   for (const s of G.hall.spots) spots.push(s);
   for (const s of G.crypt.spots) spots.push(s);
 }
@@ -443,7 +445,7 @@ export function startJump(j, setup) {
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   /* (nor its opening line, if that still stood: left up, its end woke you in the crypt a second time, part way through
      the jump that had just woken you there; Session 3293) */
-  timers.length = 0; G.hud.bq.length = 0; if (G.hud.introDrop) G.hud.introDrop(); unwake();
+  timers.length = 0; G.hud.bq.length = 0; if (G.hud.introDrop) G.hud.introDrop(); unwake(); if (G.Panels.current === 'journal') G.Panels.close();   /* (nor a book left open: Session 3594) */
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
@@ -558,7 +560,7 @@ export const Play = {
     }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
-    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h;
+    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick();
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
@@ -572,7 +574,7 @@ export const Play = {
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
-    placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); }
+    placeT -= dt; if (placeT <= 0 && isOpen(G.zone)) { placeT = 0.5; let n = ''; for (const q of G.zone === 'vale' ? PLACE_NAMES : REGIONS[G.zone].names || NO_NAMES) if (Math.hypot(p.pos.x - q[0], p.pos.z - q[1]) < q[2]) { n = q[3]; break; } G.hud.placeName(n); if (!G.opening) lookAbout(G.zone, p.pos.x, p.pos.z); /* and what you have found is in your journal */ }
     // dying
     if (p.dead && !askedDeath && p.deadT > 2.8) { askedDeath = true; if (G.Panels) G.Panels.open('death'); }
     if (p.dead && askedDeath && !G.Panels && Input.pressed('interact')) respawn();
