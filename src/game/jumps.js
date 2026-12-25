@@ -904,6 +904,9 @@ export const JUMPS = {
   'ironhaven-square': { name: 'Ironhaven: down the King’s Way', what: 'A clear morning at the south side of the King’s Square, facing south: the main street runs straight down from your feet between tall pale houses to the great gate, with the lake and the ridge beyond the wall. Behind you are the statue, the great stair and the keep on its rock. Nobody lives here yet. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
     say: 'The King’s Way, from its top. The square and the keep are behind you.',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, Math.PI] /* at the square's south side: from its middle the level ground hides the street */, setup() { leaper(200); S.c.glide = true; } },
+  'ironhaven-cliff': { name: 'Ironhaven: the foot of the red cliff', what: 'A clear morning on the grass east of the city, thirty metres from the foot of the great red cliff. Walk up to it: level beds of rock, some thick and some thin, cracked into blocks, with ledges, dark stains and fallen stones at the foot. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
+    say: 'Walk up to the cliff, then turn round, walk away and look back at it.',
+    at: facing(885, -536, 874, -572), setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
   ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
