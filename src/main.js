@@ -43,6 +43,7 @@ import { Bands } from './actors/band.js';   /* bands, who answer for each other 
 import { spawnFoes, targetOf } from './actors/foes.js';
 import { Duels } from './actors/duelist.js';   /* the Duelists, when the day turns (Session 3423), on a line of its own */
 import { BarrowNight } from './world/barrow.js';
+import { Vigil } from './world/ironhaven-heath.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import { Patrol } from './world/patrol.js';   /* the Crown's patrol on each region's road (Session 3516), on a line of its own */
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
@@ -222,6 +223,7 @@ async function boot() {
     if (run) Wild.update(dt, G.sky.hour, spawnFoes, targetOf);   /* the bears on their rounds and the stalker by night (world/wild.js) */
     if (run) Bands.update(dt, p);   /* a band roused comes as one, and stands down when its mark is gone (actors/band.js; Session 3510) */
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
+    if (run) Vigil.update(G.sky.hour, spawnFoes);   /* the dead about the Crypt of Embers, by the hour (world/ironhaven-heath.js; Session 3571) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
