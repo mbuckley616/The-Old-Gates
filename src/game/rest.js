@@ -100,7 +100,8 @@ export function roadTo(id, region, x, z) {
   let [px, pz] = inWorld(region, x, z), d = 0; for (const m of [...via, inWorld(q.region, at.x, at.z)]) { d += Math.hypot(m[0] - px, m[1] - pz); px = m[0]; pz = m[1]; }
   return d;
 }
-const distTo = (id) => { const p = G.player; return roadTo(id, G.region, p.pos.x, p.pos.z); };
+const behind = () => (G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone] : null);   /* in a room behind a door of a city (world/ironhaven-rooms.js; Session 3569): the road begins at its door */
+const distTo = (id) => { const p = behind() ? behind().at : G.player.pos; return roadTo(id, G.region, p.x, p.z); };
 /* the regions that hold a point to go to, the one you are in first, and each one's points, the nearest first */
 export function travelRegions(from) {
   const by = {}; for (const id of Object.keys(POINTS)) { const q = POINTS[id]; if (id === from || !q.travel || !(S.c.found && S.c.found[id])) continue; const d = distTo(id); if (Number.isFinite(d)) (by[q.region] || (by[q.region] = [])).push({ id, d }); }
@@ -113,7 +114,7 @@ export const travelHours = (m) => Math.max(RESTING.least, m / 1000 * RESTING.per
 G.restOptions = G.restOptions || [];
 G.restOptions.push(
   { id: 'time', label: 'Pass time', order: 10, open: () => page('time') },
-  { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && isOpen(G.zone), open: () => page('travel') },
+  { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && (isOpen(G.zone) || !!behind()), open: () => page('travel') },
   { id: 'leave', label: 'Leave', order: 90, open: () => Rest.leave() },
 );
 /* Rows that stand only until another module brings its own of the same id, whichever of the two is loaded first (so

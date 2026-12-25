@@ -8,6 +8,7 @@
 //   bed    [x, z], the middle of the bed's top          head  [dx, dz], which way its head lies from its middle
 //   top    the height of the bed's top                   side  [x, z, floor], where one who gets out of it stands
 // Every bed is found the first time it is slept in, as a wayshrine is, and is a travel point of its region after.
+import { G } from '../game/ctx.js';
 import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
 import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the two in its inn's snug, filled as the town is built */
@@ -34,6 +35,6 @@ export function giveBeds() {
   if (given) return; given = true;
   for (const b of BEDS) {
     const c = b.room(), s = c.side;
-    addPoint(b.id, { region: b.region, zone: b.zone || b.region, kind: 'bed', name: b.name, travel: true, cost: b.cost || 0, at: () => b.room().bed, bed: () => b.room(), wake: [s.x, s.z, Math.atan2(-(c.bed.x - s.x), -(c.bed.z - s.z))] });
+    addPoint(b.id, { region: b.region, zone: b.zone || b.region, kind: 'bed', name: b.name, travel: true, cost: b.cost || 0, at: () => (b.door ? G.rooms[b.zone].at : b.room().bed) /* a bed in a room behind a door is where that door is */, bed: () => b.room(), wake: [s.x, s.z, Math.atan2(-(c.bed.x - s.x), -(c.bed.z - s.z))] });
   }
 }
