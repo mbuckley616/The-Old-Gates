@@ -15,7 +15,7 @@ import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
-import { root } from './world/regions.js';
+import { root, regionOf, landAhead } from './world/regions.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
@@ -257,5 +257,6 @@ async function boot() {
   G.builtAt = performance.now();
   requestAnimationFrame(loop);
   Perf.init();
+  landAhead(regionOf(Save.zone()));   /* the next region's land, in the time a frame leaves over */
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });

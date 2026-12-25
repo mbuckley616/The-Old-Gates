@@ -79,22 +79,23 @@ export const MASKB_N = 512;
 
 /* how far each point lies from a region's river and how far along it: worked out once a region and kept with its
    definition (2 MB), since a neighbour's land is asked for its height while another's is loaded */
-function riverField(def) {
-  if (def.field) return def.field;
+function riverField(def) { for (const _ of riverRows(def)); return def.field; }
+/* (a few rows at a time, for `ahead`; the definition has it when it is whole, and not before) */
+function* riverRows(def) {
+  if (def.field) return;
   const riverDF = new Float32Array(DFN * DFN), riverDT = new Float32Array(DFN * DFN), RIVER = def.river;
-  def.field = { df: riverDF, dt: riverDT };
-  if (!RIVER) { riverDF.fill(99); return def.field; }
+  if (!RIVER) { riverDF.fill(99); def.field = { df: riverDF, dt: riverDT }; return; }
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
   const near = pathNear(RIVER), at = [0, 0];
-  for (let j = 0; j < DFN; j++) for (let i = 0; i < DFN; i++) {
+  for (let j = 0; j < DFN; j++) { if (j % 8 === 7) yield; for (let i = 0; i < DFN; i++) {
     const x = i * DFS - HALF, z = j * DFS - HALF;
     const k = j * DFN + i;
     if (x < minx - 90 || x > maxx + 90 || z < minz - 90 || z > maxz + 90) { riverDF[k] = 99; riverDT[k] = 0; continue; }
     near(x, z, at);
     riverDF[k] = at[0]; riverDT[k] = at[1];
-  }
-  return def.field;
+  } }
+  if (!def.field) def.field = { df: riverDF, dt: riverDT };   /* (someone may have needed it meanwhile and worked it out) */
 }
 function sampleGrid(arr, n, cell, x, z) {
   const fx = clamp((x + HALF) / cell, 0, n - 1.001), fz = clamp((z + HALF) / cell, 0, n - 1.001);
@@ -321,9 +322,6 @@ function trackCut(h, x, z) {
   return e < W + 2 ? lerp(h, y + tilt, smooth(W + 2, W, e)) : h;
 }
 
-function buildHeights() {
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) heights[j * N + i] = rawHeight(i * RES - HALF, j * RES - HALF);
-}
 
 /* where the land is not drawn: the cellar under the inn, whose room lies below it (Session 3304). A turned rectangle,
    x and z its middle, hx and hz its half sizes along the house's own axes, yaw the house's (render/terrain.js) */
@@ -492,10 +490,9 @@ function valeForest(x, z, h = heightAt(x, z)) {
   return sat(f);
 }
 
-function buildMaskB() {
+function maskBRow(j) {
   const n = MASKB_N, cell = SIZE / n, high = R.high || 0;
-  maskB = new Uint8Array(n * n * 4);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
@@ -528,14 +525,27 @@ export const region = () => R;
 const KEPT = {};
 const hold = (o) => { R = o.def; heights = o.heights; riverDF = o.field.df; riverDT = o.field.dt; maskData = o.mask && o.mask.data; maskB = o.maskB; };
 const held = () => ({ def: R, heights, field: { df: riverDF, dt: riverDT }, mask: maskData && { data: maskData }, maskB });
+const kept = (def) => { let o = KEPT[def.id]; if (!o) { o = KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null, work: null, ahead: false }; o.work = grids(o); } return o; };
+/* a region's grids but for its painted mask, a row at a time: how far each point lies from its river, its heights, and what
+   is worked out from its heights and its woods. Another region may be the one that is loaded meanwhile. `raw` answers for its
+   own region whichever that is; what asks the loaded land is asked with this one's in place, for the length of a row */
+function* grids(o) {
+  yield* riverRows(o.def); o.field = o.def.field;
+  const H = new Float32Array(N * N), raw = o.def.raw, B = new Uint8Array(MASKB_N * MASKB_N * 4);
+  for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) H[j * N + i] = raw(i * RES - HALF, j * RES - HALF); yield; }
+  o.heights = H; o.maskB = B;
+  for (let j = 0; j < MASKB_N; j++) { const was = held(); try { hold(o); maskBRow(j); } finally { hold(was); } yield; }
+  o.ahead = true;
+}
 function bake(def) {
-  const o = KEPT[def.id] || (KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null }); if (o.maskB) return o;
-  o.field = riverField(def); o.heights = new Float32Array(N * N); hold(o);
-  buildHeights();
-  o.mask = buildMasks(); maskData = o.mask.data; shown = o;
-  buildMaskB(); o.maskB = maskB;
+  const o = kept(def); if (o.mask) return o;
+  for (const _ of o.work); hold(o);
+  o.mask = buildMasks(); shown = o;
   return o;
 }
+/* What can be worked out before a region is loaded, to be done in spare time (core/idle.js; Session 3587): most of what its land
+   takes. A region that is loaded before it is finished finishes it there and then, and is the same land to the bit */
+export function* ahead(def) { const o = kept(def); while (KEPT[def.id] === o && !o.ahead && !o.work.next().done) yield; }
 let shown = null;   /* the one whose masks lie on the canvas */
 const lay = (o) => { if (shown === o) return; maskCanvas.getContext('2d').putImageData(o.mask, 0, 0); shown = o; };
 /* Load a region: its land is baked into the grids, or put back in place if it has been before, and this module answers for
