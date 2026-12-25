@@ -32,6 +32,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
+import { ironJumps } from '../world/ironhaven-parts.js';   /* the jump-ins of Ironhaven's pieces, each written in its piece's own module */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -858,6 +859,8 @@ export const JUMPS = {
   'ironhaven-square': { name: 'Where the King’s Square will be', what: 'A clear morning at the south side of the level ground of the square that is not built yet, facing south: the line of the main street runs straight down from your feet to where the great gate will stand, then the bank across the lake and the ridge beyond. Behind you is the post where the statue goes and the rock with the keep’s grey block on it. Nothing is built: the blocks are stand-ins.', hour: 8.3, zone: 'ironhaven',
     say: 'Where the square will be, looking down the main street’s line to the lake. Nothing is built yet.',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, Math.PI] /* at the square's south side: from its middle the ground is level for 40 m and hides the street and the lake */, setup() { leaper(200); S.c.glide = true; } },
+  /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
+  ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',
