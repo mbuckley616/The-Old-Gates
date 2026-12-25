@@ -118,7 +118,7 @@ try {
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.byPad === 'true 16 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 16 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.byPad === 'true 17 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 17 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {

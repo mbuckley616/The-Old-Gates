@@ -6,7 +6,7 @@ import { G } from './ctx.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
-import { setFoot } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), on a line of its own */
+import { setFoot, ownHorse, standHorse } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), and a horse of your own (Session 3578), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
@@ -76,6 +76,7 @@ import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
+import { PRICE } from './horses.js';   /* what a horse costs (Session 3578), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
@@ -99,6 +100,9 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
+/* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
+const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
+const LEFT_AT = [facing(-51.5, 244, -50, 200), { zone: 'vale', x: -50, y: 60, z: 303, yaw: 0 }];
 /* and three to choose from (Session 3533), side by side across the road six metres ahead, facing the way you do */
 RIDE_AT.pick = ['quick', 'plain', 'steady'].map((h, i) => [RIDE_ROAD[0] - Math.sin(RIDE_ROAD[2]) * 6 + Math.cos(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[1] - Math.cos(RIDE_ROAD[2]) * 6 - Math.sin(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[2], h]);
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
@@ -369,6 +373,17 @@ export const JUMPS = {
   ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. Hold W and it goes up through walk, trot and canter by itself; let go and it keeps its pace. S comes down a pace; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
     say: 'Press E at the horse to get up. Hold W to go faster, S for a slower pace, Shift to gallop.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  /* a horse of your own (Session 3578; game/ride.js, world/wickstable.js): in the stable with the price of one; your own
+     beside you on the Deepwood's road, the way to the vale a short ride off; and one in the vale left down the road */
+  'horse-buy': { name: 'Buy a horse', what: 'Before the stable in Hearthwick, the forest town, a clear morning, with the price of one horse and no more. Three stalls have a horse for sale: a grey ahead, a bay to its right, a black at the far left. Walk to a stall door and press E: the page sets the three side by side. Buy one and it is led out into the yard, saddled. It is yours for good on this save.', hour: 9.2, zone: 'deepwood',
+    say: 'Walk to the grey horse ahead and press interact.',
+    at: facing(362.6, 374.3, 368, 374.3), setup() { blooded(); S.c.gold = 0; earn(PRICE, true); } },
+  'horse-own': { name: 'Your own horse, and the way to the vale', what: 'The Deepwood’s road close to the pass, a clear morning, with your own horse beside you, a Quick grey. Press E to get up and ride east: about seventy metres on, the road goes through the pass into the vale and the horse goes with you. Get down anywhere, walk off, and hold E with nothing in reach to whistle. The map (M) shows where it stands.', hour: 9, zone: 'deepwood',
+    say: 'Get up on your horse and ride on down the road, into the vale.',
+    at: OWN_ROAD, setup() { blooded(); ownHorse('quick'); standHorse(besideMe('deepwood', OWN_ROAD)); } },
+  'horse-whistle': { name: 'Whistle for your horse', what: 'The road south of Ashenmoor, a clear morning, facing the village. You own the Plain bay and left it down the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it into the village, where it will only trot, or a long way off and whistle again from there.', hour: 9,
+    say: 'Hold interact to whistle for your horse.',
+    at: LEFT_AT[0], setup() { blooded(); ownHorse('plain'); standHorse(LEFT_AT[1]); } },
   'ride-pick': { name: 'Riding: three horses', what: 'The same road, with three saddled horses side by side in front of you that differ plainly. The Quick grey is fast off the mark, turns tightly and has the highest top speed, but tires soon and jumps low. The Steady black is slow to start and wide in the turn, but gallops three times as long and jumps highest. The Plain bay is the middle. Walk up to one and its name is in the prompt; ride each along the road and over the rail and the log on the left verge.', hour: 8.4, zone: 'deepwood',
     say: 'Three horses: walk up to one and press E. Try each.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'pick'); } },
