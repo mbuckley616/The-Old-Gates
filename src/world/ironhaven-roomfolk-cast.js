@@ -58,9 +58,9 @@ const FURNACE = {
   door: { x: -17.4, z: -2.5, yaw: S, w: 1.6, h: 2.6 },
   places: {
     mouth: [-1.75, -8.0, -2.5, 'tongs'], lip: [1.8, -8.3, 2.5, 'tongs'], basin: [-5.4, -12.5, S, 'stir'], runner: [-3.2, -11.9, S, 'stir'],
-    pigs: [-3.95, -15.6, E, 'heave', { gives: 1 }], stack: [-8.4, -22.9, N, 'heave', { takes: 1 }], sand: [-11.6, -18.3, W, 'sweep'], moulds: [-13.6, -15.9, W, 'stand'],
+    pigs: [-3.95, -15.6, E, 'heave', { gives: 1 }], stack: [-8.4, -22.9, N, 'heave', { takes: 1 }], sand: [-12.6, -10.2, W, 'sweep'], moulds: [-13.6, -15.9, W, 'stand'],
     anvil: [9.0, -19.5, E, 'tongs'], hearth: [12.0, -24.1, N, 'tongs'], bars: [8.3, -22.0, W, 'stand'], blow: [11.4, -10.2, S, 'stand'], tub: [14.4, -24.7, N, 'heave', { gives: 1 }], coals: [12.6, -24.1, N, 'heave', { takes: 1 }],
-    bin: [3.05, -23.9, E, 'heave', { y: 12, gives: 1 }], bin2: [3.05, -21.9, E, 'heave', { y: 12, gives: 1 }], throat: [1.2, -7.3, S, 'heave', { y: 12, takes: 1 }], over: [-2.75, -14.6, W, 'rail', { y: 12, T: 1.05 }], end: [-8.35, -7.4, W, 'rail', { y: 12, T: 1.05 }],
+    bin: [3.05, -23.9, E, 'heave', { y: 12, gives: 1 }], bin2: [3.05, -21.9, E, 'heave', { y: 12, gives: 1 }], throat: [1.2, -7.3, S, 'heave', { y: 12, takes: 1 }], over: [-1.15, -14.6, W, 'rail', { y: 12, T: 1.05 }], end: [-8.35, -7.4, W, 'rail', { y: 12, T: 1.05 }],
   },
   people: [
     ['founder', [[6.2, 19.6, ['mouth', 34, 'lip', 21, 'mouth', 26]]]], ['founder2', [[6.4, 19.4, ['basin', 31, 'runner', 17]]]],

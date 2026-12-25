@@ -17,14 +17,14 @@ export class Hot {
   constructor() { this.P = []; this.A = []; this.I = []; }
   /* four corners in order; `w` and `l` how wide and long it is (metres), `v0` where along the run it begins */
   face(a, b, c, d, heat, kind = STILL, w = 1, l = 1, v0 = 0) {
-    const n = this.P.length / 3; this.P.push(...a, ...b, ...c, ...d); for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) this.A.push(u * w / 2, v0 + v * l, heat, kind + 10 * Math.min(9, w)); this.I.push(n, n + 1, n + 2, n, n + 2, n + 3); return this;
+    const n = this.P.length / 3; this.P.push(...a, ...b, ...c, ...d); for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) this.A.push(u * w / 2, v0 + v * l, heat, kind + 10 * Math.round(Math.min(9, w) * 10)); this.I.push(n, n + 1, n + 2, n, n + 2, n + 3); return this;
   }
   /* flat on the floor, from (x0, z0) to (x1, z1), run along x or z */
   flat(x0, x1, z0, z1, y, heat, kind, along = 'z', v0 = 0) {
     if (along === 'z') { const w = Math.abs(x1 - x0), l = Math.abs(z1 - z0), [a, b] = z0 > z1 ? [x0, x1] : [x1, x0]; return this.face([a, y, z0], [b, y, z0], [b, y, z1], [a, y, z1], heat, kind, w, l, v0); }
     const w = Math.abs(z1 - z0), l = Math.abs(x1 - x0), [a, b] = x1 > x0 ? [z0, z1] : [z1, z0]; return this.face([x0, y, a], [x0, y, b], [x1, y, b], [x1, y, a], heat, kind, w, l, v0);
   }
-  disc(x, y, z, r, heat, kind = STILL, n = 14) { for (let i = 0; i < n; i++) { const p = (k) => [x + Math.cos(k / n * 6.28318) * r, y, z - Math.sin(k / n * 6.28318) * r], q = this.P.length / 3; this.P.push(x, y, z, ...p(i), ...p(i + 1)); const e = kind + 10 * Math.min(9, 2 * r); this.A.push(0, 0, heat, e, r * 0.98, i, heat, e, r * 0.98, i + 1, heat, e); this.I.push(q, q + 1, q + 2); } return this; }
+  disc(x, y, z, r, heat, kind = STILL, n = 14) { for (let i = 0; i < n; i++) { const p = (k) => [x + Math.cos(k / n * 6.28318) * r, y, z - Math.sin(k / n * 6.28318) * r], q = this.P.length / 3; this.P.push(x, y, z, ...p(i), ...p(i + 1)); const e = kind + 10 * Math.round(Math.min(9, 2 * r) * 10); this.A.push(0, 0, heat, e, r * 0.98, i, heat, e, r * 0.98, i + 1, heat, e); this.I.push(q, q + 1, q + 2); } return this; }
   tube(pts, r, heat, kind = FALL, n = 7) { let v = 0; for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), R = (q) => (typeof r === 'function' ? r(q / (pts.length - 1)) : r); for (let i = 0; i < n; i++) { const p = (o, j, q) => [o[0] + Math.cos(j / n * 6.28318) * q, o[1], o[2] + Math.sin(j / n * 6.28318) * q]; this.face(p(a, i + 1, R(k)), p(a, i, R(k)), p(b, i, R(k + 1)), p(b, i + 1, R(k + 1)), heat, kind, 0.3, l, v); } v += l; } return this; }
   mesh(name) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(this.A, 4)); g.setIndex(this.I); g.computeBoundingSphere();
@@ -38,7 +38,7 @@ function hotMat() {
     vertexShader: 'attribute vec4 aH; varying vec4 vH; varying vec3 vP; void main() { vH = aH; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`uniform float uTime, uBlow; uniform sampler2D noiseTex; varying vec4 vH; varying vec3 vP;
       void main() {
-        float wide = floor(vH.w / 10.0 + 0.001), kind = vH.w - 10.0 * wide, h = vH.z, t = 0.0; float w = max(0.05, vH.w / 10.0 - kind / 10.0);
+        float wide = floor(vH.w / 10.0 + 0.001), kind = vH.w - 10.0 * wide, h = vH.z, t = 0.0; float w = max(0.1, wide * 0.1);
         float e = abs(vH.x) / (w * 0.5); vec2 q = vec2(vH.x * 0.9, vH.y * 0.32);
         float K = floor(kind + 0.5);
         if (K < 0.5) {           /* it runs: long streaks, quicker in the middle, a crust that drags along the banks */
@@ -64,7 +64,7 @@ export function flames(list, name) {
     vertexShader: 'uniform float uBlow; attribute vec4 aO; attribute vec3 aK; varying vec2 vU; varying vec3 vK; void main() { vU = aO.zw; vK = aK; vec3 r = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); vec3 p = position + r * aO.x + vec3(0.0, aO.y * (1.0 + aK.z * (uBlow - 0.5)), 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: /* glsl */`uniform float uTime; uniform sampler2D noiseTex; varying vec2 vU; varying vec3 vK;
       void main() {
-        float y = vU.y, n = texture2D(noiseTex, vec2(vU.x * 0.16 + vK.x, y * 0.3 - uTime * 0.42 + vK.x)).r, n2 = texture2D(noiseTex, vec2(vU.x * 0.42 + vK.x * 2.0, y * 0.7 - uTime * 0.9)).g;
+        float y = vU.y, n = texture2D(noiseTex, vec2(vU.x * 0.045 + vK.x, y * 0.08 - uTime * 0.11 + vK.x)).r, n2 = texture2D(noiseTex, vec2(vU.x * 0.1 + vK.x * 2.0, y * 0.16 - uTime * 0.2)).g;
         float x = vU.x + (n - 0.5) * 1.1 * y, d = 1.0 - abs(x) / (0.92 - 0.7 * y); float f = smoothstep(0.0, 0.55, d) * smoothstep(1.0, 0.25, y + (n2 - 0.4) * 0.75) * smoothstep(0.0, 0.08, y);
         f *= f; vec3 c = mix(vec3(0.75, 0.13, 0.015), vec3(1.25, 0.62, 0.14), smoothstep(0.25, 0.95, f)) * f; gl_FragColor = vec4(c * vK.y, 1.0);
       }` }));
