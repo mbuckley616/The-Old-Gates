@@ -13,8 +13,10 @@
    Nobody lives here: no person, shop, quest, line of talk, enemy, chest, bed or rest point; the inn has no name.
    `build` is called once, the first time the region is loaded; what it returns is `G.builtOf.ironhaven.lowtown` */
 import { G } from '../game/ctx.js';
-import { PLAN, cityY } from './ironhaven.js';
-import { layDistrict, watch, bareStreets } from './ironhaven-kit.js';
+import { PLAN } from './ironhaven.js';
+import * as Land from './land.js';
+import { U } from '../render/shared.js';
+import { layDistrict, watch } from './ironhaven-kit.js';
 import { BOX, ROWS, KEEP, MARKET, HALL, MEETS } from './ironhaven-lowtown-plan.js';
 import { paving } from './ironhaven-lowtown-paving.js';
 import { hall } from './ironhaven-lowtown-hall.js';
@@ -24,10 +26,15 @@ import { pools } from './ironhaven-lowtown-glow.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
-const state = { bared: null };
-/* no grass through the paving: the land's mask is made again each time the region is loaded (the kit's `bareStreets`) */
-const BARE = [-1, 1].map((e) => ({ pts: [[e * 31, -142], [e * 187, -142]], wide: 114 }));
-const bare = () => { state.bared = G.region === 'ironhaven' ? bareStreets(BARE) : null; };
+/* No grass through the paving: bare, stony ground from the wall to the north street, laid on the land's mask each time
+   the region is loaded (the mask is made again with it; 'region' comes after `build`). Two plain rectangles, not the
+   kit's `bareStreets`: its blurred stroke is a pass over the whole mask, 150 ms where this is nothing */
+const bare = () => {
+  const c = Land.maskCanvas, tex = U.maskA.value; if (G.region !== 'ironhaven' || !c || !tex) return;
+  const x = c.getContext('2d'), k = Land.MASK_N / Land.SIZE, at = (v) => (v + Land.HALF) * k; x.save(); x.fillStyle = '#00c800';
+  for (const e of [-187.6, 29.6]) x.fillRect(at(e), at(-198.6), 158 * k, (198.6 - 85) * k);
+  x.restore(); tex.needsUpdate = true;
+};
 G.on('region', bare);
 
 function build(g, zone) {
@@ -49,7 +56,6 @@ function build(g, zone) {
     for (const B of [H, I, T]) { B.near.visible = k === 0; B.far.visible = k !== 0; }
     P.visible = k < 2; N.visible = k < 2;
   };
-  bare();
   return { district: D, paving: P, glow: N, hall: H, inn: I, props: T, lamps, ms: performance.now() - t0, MEETS };
 }
 
