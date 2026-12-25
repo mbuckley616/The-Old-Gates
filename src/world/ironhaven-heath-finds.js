@@ -53,15 +53,15 @@ export function buildDrift(zone, out) {
   for (const [u, w, r, hh] of [[2.9, 8.4, 0.8, 1.1], [2.2, 8.0, 0.5, 0.5], [3.2, 9.6, 0.55, 0.55]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { ink: DARK }); }
   /* outside: the heap of red rock the level goes into, lump on lump round what is hollow, the great slab over all of it */
   /* (each beside the hollow stands as high as the roof beside it and a bit; the last column is how much) */
-  const lumps = [[-3.3, 0.9, 1.65, 1.0], [3.3, 0.7, 1.65, 0.6], [-3.8, 3.2, 2.05, 1.2], [3.8, 3.0, 2.0, 0.9], [-4.0, 5.6, 2.1, 1.9], [3.95, 5.4, 2.1, 1.4], [5.3, 6.6, 1.7, 1.0], [-5.4, 6.7, 1.7, 0.5], [-6.0, 8.0, 2.2, 0.7], [6.0, 8.2, 2.2, 1.0], [-6.15, 10.9, 2.3, 1.5], [6.2, 11.4, 2.3, 1.0], [-6.0, 14.0, 2.3, 0.6], [6.0, 14.4, 2.3, 0.9], [-3.4, 16.8, 2.45, 0.9], [0.6, 17.0, 2.5, 1.8], [4.3, 16.6, 2.3, 0.5]];
+  const lumps = [[-3.65, 0.9, 1.65, 1.0], [3.65, 0.7, 1.65, 0.6], [-4.15, 3.2, 2.05, 1.2], [4.1, 3.0, 2.0, 0.9], [-4.3, 5.2, 2.1, 1.9], [4.3, 5.0, 2.1, 1.4], [6.0, 6.0, 1.7, 1.0], [-6.1, 6.2, 1.7, 0.5], [-6.8, 8.2, 2.2, 0.7], [6.8, 8.3, 2.2, 1.0], [-6.95, 10.9, 2.3, 1.5], [6.95, 11.4, 2.3, 1.0], [-6.9, 14.0, 2.3, 0.6], [6.9, 14.4, 2.3, 0.9], [-3.4, 17.7, 2.45, 0.9], [0.6, 17.8, 2.5, 1.8], [4.3, 17.5, 2.3, 0.5], [-6.0, 16.4, 1.6, 0.3], [6.2, 16.6, 1.6, 0.2]];
   for (const [u, w, r, over] of lumps) { const p = W(u, w), g = heightAt(p[0], p[1]); lump(M, zone, R, p[0], p[1], r, g, ceil(w) + 0.3 + over - g, { cap: 0xa07a60, n: 9 }); }
   for (const [u, w, r, hh] of [[-5.4, 0.9, 1.3, 1.5], [5.2, 0.4, 1.1, 1.1], [-8.6, 6.2, 1.5, 1.7], [8.9, 10.6, 1.4, 1.9], [-8.7, 12.4, 1.2, 1.3]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, heightAt(p[0], p[1]), hh, { cap: 0xa07a60, n: 8 }); }
-  const slab = (list, y0, y1, cap) => { const pts = list.map(([u, w]) => W(u + R.range(-0.2, 0.2), w + R.range(-0.2, 0.2))); M.ink(R.pick(RED), SURF.plaster, 0.16); mass(M, R, pts, y0, y1, { bands: 2, foot: 0.15, rough: 0.2, cap }); zone.prism(pts, y0, y1 - 0.45); floorIn(zone, pts, y1).high = true; };
-  slab([[-2.5, 0.15], [2.4, 0.05], [2.8, 2.6], [-2.8, 2.7]], S[0].y + 0.2, S[0].y + 1.5, 0xa07a60);
-  slab([[-3.0, 2.2], [2.9, 2.1], [3.2, 5.2], [-3.2, 5.3]], S[1].y + 0.2, S[1].y + 1.7, 0xa07a60);
-  slab([[-3.4, 4.5], [3.3, 4.6], [3.4, 7.6], [-3.6, 7.8]], S[2].y + 0.2, S[2].y + 1.8, 0xa07a60);
-  slab([[-3.8, 6.8], [3.7, 6.7], [5.2, 8.6], [5.0, 11.2], [-5.1, 11.3], [-5.3, 8.8]], S[3].y + 0.2, S[3].y + 1.7, 0xa07a60);
-  slab([[-5.0, 10.4], [4.8, 10.3], [5.0, 13.4], [2.6, 15.8], [-2.8, 15.9], [-5.1, 13.2]], yr + 0.2, yr + 2.0, 0xa07a60);
+  const slab = (list, i, up, cap) => { const y0 = S[i].y + 0.2, y1 = S[i].y + up; const pts = list.map(([u, w]) => W(u + R.range(-0.2, 0.2), w + R.range(-0.2, 0.2))); M.ink(R.pick(RED), SURF.plaster, 0.16); mass(M, R, pts, i ? S[i - 1].y + 1 : y0, y1, { bands: 2, foot: 0.15, rough: 0.2, cap }); /* drawn down behind the step before it, so that no daylight shows between two of them */ zone.prism(pts, y0, y1 - 0.45); floorIn(zone, pts, y1).high = true; };
+  slab([[-2.5, 0.15], [2.4, 0.05], [2.8, 2.6], [-2.8, 2.7]], 0, 1.5, 0xa07a60);
+  slab([[-3.0, 2.2], [2.9, 2.1], [3.2, 5.2], [-3.2, 5.3]], 1, 1.7, 0xa07a60);
+  slab([[-3.4, 4.5], [3.3, 4.6], [3.4, 7.6], [-3.6, 7.8]], 2, 1.8, 0xa07a60);
+  slab([[-3.8, 6.8], [3.7, 6.7], [5.9, 8.4], [5.8, 11.2], [-5.9, 11.3], [-6.0, 8.6]], 3, 1.7, 0xa07a60);
+  slab([[-5.8, 10.4], [5.6, 10.3], [5.8, 13.6], [3.4, 16.4], [-3.6, 16.5], [-5.9, 13.5]], 4, 2.0, 0xa07a60);
   for (const [u, w, r, hh] of [[0.8, 12.6, 2.4, 1.8], [-2.2, 8.6, 1.7, 1.2], [1.5, 5.4, 1.4, 0.9]]) { const p = W(u, w); lump(M, zone, R, p[0], p[1], r, ceil(w) + 1.7, hh + 0.2, { cap: 0xa07a60, high: true }); }
   /* solid within: the way's two sides, the room's three and its front */
   const side = (u0, u1, w0, w1, y1) => { const c = W((u0 + u1) / 2, (w0 + w1) / 2); zone.box(c[0], c[1], Math.abs(u1 - u0) / 2, (w1 - w0) / 2, D.yaw, H(0, 0) - 4, y1); };

@@ -15,6 +15,7 @@
    about the Crypt of Embers (`Vigil`, called by the hour from main.js) and some of the outlaws come down to the road.
    Every number is a first guess and every name a draft */
 import { G } from '../game/ctx.js';
+import { give, equip } from '../game/state.js';
 import { heightAt } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { nearFar } from './ironhaven-outside-kit.js';
@@ -89,7 +90,7 @@ export const HEATH = {
     dab(BOAT, 1.5, -0.7, 2.6); dab(HIDE, 1.4, 0.3, 2.4); dab(SHIELING, 3.2, 0, 3.4);   /* no grass through a floor */
     bare([{ box: [LAMP.x - 5.4, LAMP.x + 5.4, LAMP.z - 5.4, LAMP.z + 5.4] }]);
     stroke([{ x: c.x - 3, z: c.z - 1 }, { x: c.x + 3.4, z: c.z + 2 }], 8, '#600000', 2); stroke([{ x: LAMP.x, z: LAMP.z + 6 }, { x: c.x, z: c.z }, { x: c.x - 24, z: c.z + 30 }, { x: -170, z: 652 }, { x: -262, z: 690 }], 1.8, '#600000', 0.8);
-    const m = driftAt(0, -2), n = driftAt(0, 14); stroke([{ x: n[0] - 1, z: n[1] + 3 }, { x: n[0] + 1, z: n[1] + 3 }], 8.5, '#ff0000', 0.7); stroke([{ x: n[0], z: n[1] }, { x: m[0], z: m[1] }], 3.4, '#ff0000', 0.7); stroke([{ x: m[0], z: m[1] }, { x: m[0] + 5, z: m[1] + 22 }, { x: m[0] + 26, z: m[1] + 44 }], 2, '#600000', 1.2);
+    const m = driftAt(0, -2), n = driftAt(0, 14); for (const dz of [-0.2, 2.6, 5.4]) stroke([{ x: n[0] - 2.6, z: n[1] + dz }, { x: n[0] + 2.6, z: n[1] + dz }], 3.6, '#ff0000', 0.7); stroke([{ x: n[0], z: n[1] }, { x: m[0], z: m[1] }], 3.4, '#ff0000', 0.7); stroke([{ x: m[0], z: m[1] }, { x: m[0] + 5, z: m[1] + 22 }, { x: m[0] + 26, z: m[1] + 44 }], 2, '#600000', 1.2);
   },
   build(g, zone) {
     const out = { chests: [], fires: [], smokes: [] };
@@ -109,13 +110,13 @@ export const HEATH = {
         at: facing(c.x - 12, c.z + 36, c.x, c.z), setup() { leaper(200); S.c.glide = true; } },
       'ironhaven-eyrie': { name: 'Ironhaven: glide to the great nest', what: 'A clear morning on top of the city’s highest tower. Ahead, in the red cliff north-east of the city, a pillar of rock is broken off level, with a great nest and a chest on it. Glide to it: go to the big birds circling low by the cliff first, let the warm air there carry you up, then turn north to the nest. You have the glide and plenty of magicka.', hour: 8.3, zone: 'ironhaven',
         say: 'Jump and hold jump to glide. Make for the birds circling by the cliff: the air there lifts you. The nest is on the pillar behind them.',
-        at: facing(17.5, -474, EYRIE.air.x, EYRIE.air.z), y: 340, setup() { leaper(200); S.c.leap = false; S.c.glide = true; } },
+        at: facing(21.4, -476.5, EYRIE.air.x, EYRIE.air.z), y: 341.1 /* on the parapet, in a gap of it: from behind it the wall fills the view */, setup() { leaper(200); S.c.leap = false; S.c.glide = true; } },
       'ironhaven-tideway': { name: 'Ironhaven: the broken pier at low water', what: 'Early morning on the north shore of the lake, at low water, where an old pier runs out from your feet. Its last span has fallen and sticks up like a ramp, with twelve metres of water between it and the pier’s head, where there is a ruined lamp-house and a chest. Hold sprint to run with the wind behind you, and jump at the top of the ramp. By mid-morning the pier is under water and there is no room to run. You have the wind’s run.', hour: 7, zone: 'ironhaven',
         say: 'Hold sprint all the way down the pier, and jump off the end of the ramp. Only at low water is there room to run.',
         at: facing(PIER.x, PIER.z0 - 7, PIER.x, 60), setup() { runner(200); } },
       'ironhaven-drift': { name: 'The miners’ tunnel under the red cliff', what: 'A clear morning at the foot of the cliffs west of the city, in front of a small mine tunnel propped with timber. It runs a dozen metres in under the rock. It is dark: you have a torch. Two of its dead are still inside, and so is a chest.', hour: 8.3, zone: 'ironhaven',
         say: 'Go in by the timbered mouth. Two are waiting in the dark at the end of it.',
-        at: facing(d[0], d[1], DRIFT.x, DRIFT.z), setup() { leaper(200); S.c.glide = true; S.c.pack.torch = Math.max(1, S.c.pack.torch || 0); } },
+        at: facing(d[0], d[1], DRIFT.x, DRIFT.z), setup() { leaper(200); S.c.glide = true; give('torch', 1, true); equip('torch'); } },
     };
   },
 };

@@ -106,7 +106,7 @@ export function buildPier(zone, out) {
   /* the span that fell: one end on the last pier's stump, thrown up at the lake like a hand */
   { const a = P.z1 - 0.3, b = P.lip, y = (z) => D + (P.rise - D) * Math.max(0, Math.min(1, (z - P.z1) / (P.lip - P.z1))), w = P.half + 0.05, n = 5;
     for (let i = 0; i < n; i++) { const z0 = a + (b - a) * i / n + 0.03, z1 = a + (b - a) * (i + 1) / n - 0.03, y0 = y(z0), y1 = y(z1); M.ink(i < 2 ? 0x4c5a48 : STONE[i % 4], SURF.plaster, 0.13); hex(M, [[P.x - w, y0 - 0.7, z0], [P.x + w, y0 - 0.7, z0], [P.x + w, y0, z0], [P.x - w, y0, z0], [P.x - w, y1 - 0.7, z1], [P.x + w, y1 - 0.7, z1], [P.x + w, y1, z1], [P.x - w, y1, z1]], k(y0)); }
-    const m = (P.z1 + P.lip) / 2; zone.floor(P.x, m, w, (P.lip - P.z1) / 2, 0, (lx, lz) => y(m + lz)); for (let i = 0; i < 6; i++) { const z0 = P.z1 + (P.lip - P.z1) * i / 6, z1 = P.z1 + (P.lip - P.z1) * (i + 1) / 6; zone.box(P.x, (z0 + z1) / 2, w, (z1 - z0) / 2, 0, y(z0) - 0.75, y(z0) - 0.45); }
+    const m = (P.z1 + P.lip) / 2; zone.floor(P.x, m, w, (P.lip - P.z1) / 2, 0, (lx, lz) => y(m + lz)); for (let i = 0; i < 12; i++) { const z0 = P.z1 + (P.lip - P.z1) * i / 12, z1 = P.z1 + (P.lip - P.z1) * (i + 1) / 12; zone.box(P.x, (z0 + z1) / 2, w, (z1 - z0) / 2, 0, y(z0) - 0.65, y(z0)); }
     /* what holds it up: the stump it broke over */
     const pts = ring(R, P.x, 34.2, 3.0, 1.5, 9, 0.08), g = heightAt(P.x, 34.2) - 1; M.ink(STONE[2], SURF.plaster, 0.16); mass(M, R, pts, g, 216.6, { bands: 2, wet, foot: 0.6, rough: 0.2 }); zone.prism(pts, g, 216.6);
     for (const e of [-1, 1]) beam(M, [P.x + e * 1.7, 217.9, P.lip - 0.4], [P.x + e * 1.7, 218.5, P.lip + 0.75], 0.09, 0.09); }   /* two cramps of iron, torn */
