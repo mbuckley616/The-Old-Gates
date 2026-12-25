@@ -259,19 +259,24 @@ try {
     out.gave = [R.rig('lift'), St.count(R.ROPE), R.rig('boat'), St.flag(R.FLAG)].join(); out.lift = seen();
     /* given to the lift it is a job (Session 3524; game/liftjob.js): carried up, tied on, and paid for, each once */
     const Jb = await import('/src/game/liftjob.js'), g0 = G.S.c.gold;
-    out.job = [Jb.job(), Jb.tie(), Jb.paid(), Jb.carry(), Jb.carry(), St.count(R.ROPE), Jb.job(), Jb.tie(), Jb.tie(), St.count(R.ROPE), Jb.job()].join(); G.run(2, 1 / 60); out.tied = rm.job;
+    const stoodAt = [G.player.pos.x, G.player.pos.z]; G.go(294, 377); G.run(2, 1 / 60);   /* at the lift's foot: far from the top anchor the line is let go of */
+    /* (Session 3535) tied at the top the line is in the hand, which is the coil still in the pack; let go, it is taken up again; made fast at the foot the lift works */
+    out.job = [Jb.job(), Jb.tie(), Jb.fasten(), Jb.paid(), Jb.carry(), Jb.carry(), St.count(R.ROPE), Jb.job(), Jb.tie(), Jb.tie(), St.count(R.ROPE), Jb.job(), Jb.inHand(), Jb.takeUp(), Jb.drop(), Jb.inHand(), Jb.fasten(), Jb.takeUp(), Jb.takeUp(), Jb.inHand(), Jb.works(), Jb.send('top')].join(); G.run(2, 1 / 60); out.tied = [rm.job, rm.line.visible].join();
     out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; delete W()[R.JOB]; out.lost = seen();
-    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN), Jb.job()].join(); out.again = seen();
-    out.paid = [Jb.paid(), Jb.paid(), Jb.job(), G.S.c.gold - g0, St.count(Jb.PAY.thing) > 0].join(); G.run(2, 1 / 60); out.runs = rm.job;
+    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN), Jb.job(), Jb.inHand()].join(); out.again = seen(); out.held = [rm.job, rm.line.visible].join();
+    out.paid = [Jb.paid(), Jb.fasten(), Jb.fasten(), St.count(R.ROPE), Jb.job(), Jb.works(), Jb.basketEnd(), Jb.send('top'), Jb.basketEnd(), Jb.send('top'), Jb.send('foot'), Jb.paid(), Jb.paid(), Jb.job(), G.S.c.gold - g0, St.count(Jb.PAY.thing) > 0].join(); G.run(2, 1 / 60); out.runs = [rm.job, rm.line.visible].join();
+    /* the two states of Session 3524 that are gone are read as what they became */
+    W()[R.JOB] = 'tied'; out.was = [Jb.job(), Jb.inHand()].join(); W()[R.JOB] = 'down'; out.was += ',' + [Jb.job(), Jb.works()].join();
     /* a world whose rope went to the lift before there was a job has no such flag: its lift runs */
     delete W()[R.JOB]; G.run(2, 1 / 60); out.old = [Jb.job(), rm.job, Jb.carry(), Jb.paid()].join();
     /* and the other state, which that save does not hold: set here by hand to see it drawn, then put away */
+    G.go(stoodAt[0], stoodAt[1]); G.run(2, 1 / 60);
     W()[R.FLAG] = 'boat'; out.boat = seen(); out.never = [Jb.job(), Jb.carry()].join(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
     return out;
   });
-  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; given to the lift it is a job, carried, tied and paid for in that order and once each; a save brings all of it back; and a lift rigged before there was a job runs',
+  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; given to the lift it is a job, carried up, tied at the top, brought down in the hand, made fast at the foot and paid for, in that order and once each; a save made with the line in the hand is taken up with it there; and a lift rigged before there was a job runs',
     red.bare === ',true,false,true' && red.took === 'false,true,1,false,1' && red.gave === 'true,0,false,lift' && red.lift === 'lift,true,false,false' && red.wrote && red.lost === red.bare
-    && red.read && red.back === 'lift,true,tied' && red.job === 'given,false,false,true,false,1,carried,true,false,0,tied' && red.tied === 'tied' && red.paid === 'true,false,done,60,true' && red.runs === 'done' && red.old === 'done,done,false,false' && red.never === ',false' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
+    && red.read && red.back === 'lift,true,held,true' && red.job === 'given,false,false,false,true,false,1,carried,true,false,1,held,true,false,true,false,false,true,false,true,false,false' && red.tied === 'held,true' && red.held === 'held,true' && red.paid === 'false,true,false,0,fast,true,foot,true,top,false,true,true,false,done,60,true' && red.runs === 'done,false' && red.was === 'held,false,fast,true' && red.old === 'done,done,false,false' && red.never === ',false' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
 
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
