@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The giant spider dies in two hits (critic, 2026-12-24; the control room)
+The critic's card of 24 Dec, "The giant spider dies in two hits" (jump `spider`): its health is 26, under a wolf's 30,
+and a player who only swings kills it in about 7 seconds. Is that what you want from a spider the size of a horse?
+**Michael:** *Looks right*, by a tap, no note (24 Dec 2026, 19:20 UTC). Taken as: the spider's health stays as built;
+its venom, leap and pin are the fight. Recorded by the critic, 25 Dec 2026.
+
 ### A blow's step stops at an edge (systems, 2026-12-24; the control room)
 Session 3507's card, "Attacks no longer walk you off a ledge" (jump `tower-top`): does stopping at the edge feel right,
 or should a swing be able to carry you over? **Michael:** *Looks right*, by a tap, no note (24 Dec 2026, 19:20 UTC).
