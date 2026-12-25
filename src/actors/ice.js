@@ -45,7 +45,7 @@ export const ICE = { hp: 320, power: 14, posture: 150, armor: 0.22, poise: 1, ra
    heap (a heavy one counts two). `quick`: what each missing piece takes off its gaps. `callAt`: the soonest a heap is
    called, after it fell; `callCd`: between calls; `back`: how much of a piece comes home. `slick`: what ice leaves of
    your grip (the pace your pace changes at); `iceFor`: how long it lies; `most`: how many patches at once */
-export const IC = { arena: 15.6, piece: 36, near: 1.25, heap: 2, heapR: 0.95, quick: 0.1, callAt: 4.5, callCd: 9, back: 0.6, half: 0.5, slick: 0.14, iceFor: 9, most: 9, gather: 3.7, chargeCd: 6.5, volleyCd: 4.5, spinesCd: 8, thrustCd: 3 };
+export const IC = { arena: 15.6, piece: 36, near: 1.25, heap: 2, heapR: 0.95, quick: 0.1, callAt: 4.5, callCd: 9, back: 0.6, half: 0.5, slick: 0.14, iceFor: 9, most: 9, gather: 3.7, chargeCd: 6.5, volleyCd: 4.5, spinesCd: 8, thrustCd: 3, farR: 6, far: 0.6 };
 export const PARKED = { within: 2.2, swung: 1.6, secs: 1.4, cools: 0.5, again: 5, rare: 14, chance: 0.12, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2, missed: 2.2, steady: 5, trade: 1.4 };
 const FLING = { fling: 6, up: 4.2, lie: 0.9, rise: 1.25 };
 
@@ -265,7 +265,7 @@ export function mind(f, dt, tg, d) {
   parking(f, tg, d, dt, PARKED);
   if (f.mode === 'hurt' || f.mode === 'stagger') { tick(f, dt, false); return false; } /* the fight's own rule has it (actors/foes.js) */
   if (f.act) { act(f, dt, tg, d); tick(f, dt, false); return true; }
-  const near = d - tg.radius - f.radius, want = f.yawTo(tg), off_ = Math.abs(angDelta(f.yaw, want)), man = e.form === 'man', miss = gone(f), k = 1 - IC.quick * miss;
+  const near = d - tg.radius - f.radius, want = f.yawTo(tg), off_ = Math.abs(angDelta(f.yaw, want)), man = e.form === 'man', miss = gone(f), k = (1 - IC.quick * miss) * (near > IC.farR ? IC.far : 1); /* it comes oftener at one who stands off */
   f.yaw = dampAngle(f.yaw, want, f.turn * (man ? 1.35 : 1) * (1 + 0.1 * miss), dt);
   if (pressed(f, PARKED) && f.cool > 0) f.cool = 0;
   if (f.cool <= 0 && f.aiT > 0.3 && !tg.down) {
