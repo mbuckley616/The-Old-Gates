@@ -768,6 +768,17 @@ def('door', 0.6, 0.15, (v, t, p) => {
   tone(v, t + 0.32, { f: 128 * p, to: 76, dur: 0.14, vol: 0.4 });
   hiss(v, t + 0.32, { buf: 'pink', ft: 'lowpass', f: 900, to: 300, q: 0.6, dur: 0.08, vol: 0.9 });
 });
+// the Old Gate's short bridge let down (world/oldgate.js; Session 3534): three seconds of planks running out off a roll,
+// the rope groaning under them, and the thud as its end seats on the far stub
+def('bridge', 3.7, 0.3, (v, t, p) => {
+  tone(v, t, { type: 'sawtooth', f: 58 * p, to: 96 * p, dur: 3.0, a: 0.5, hump: 1, vol: 0.16, dest: filt(v, 'bandpass', 420 * j(), 3) });
+  for (let i = 0, at = 0.05; at < 3.0; i++, at += 0.2 - 0.1 * Math.sin(Math.min(1, at / 3) * Math.PI)) {
+    hiss(v, t + at, { buf: 'pink', ft: 'bandpass', f: (620 + 260 * (i % 3)) * j(), to: 380, q: 2.2, dur: 0.05, vol: 0.34 });
+    tone(v, t + at, { f: (170 + 30 * (i % 4)) * p * j(), to: 110, dur: 0.045, vol: 0.12 });
+  }
+  tone(v, t + 3.1, { f: 96 * p, to: 44, dur: 0.34, vol: 0.75 });
+  hiss(v, t + 3.1, { buf: 'pink', ft: 'lowpass', f: 700, to: 180, q: 0.6, dur: 0.22, vol: 0.9 });
+});
 // a pen on a page (the opening, game/opening.js): a word written, in short strokes with the lift between them
 def('pen', 1.9, 0.12, (v, t, p) => {
   let at = t;

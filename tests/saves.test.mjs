@@ -259,19 +259,24 @@ try {
     out.gave = [R.rig('lift'), St.count(R.ROPE), R.rig('boat'), St.flag(R.FLAG)].join(); out.lift = seen();
     /* given to the lift it is a job (Session 3524; game/liftjob.js): carried up, tied on, and paid for, each once */
     const Jb = await import('/src/game/liftjob.js'), g0 = G.S.c.gold;
-    out.job = [Jb.job(), Jb.tie(), Jb.paid(), Jb.carry(), Jb.carry(), St.count(R.ROPE), Jb.job(), Jb.tie(), Jb.tie(), St.count(R.ROPE), Jb.job()].join(); G.run(2, 1 / 60); out.tied = rm.job;
+    const stoodAt = [G.player.pos.x, G.player.pos.z]; G.go(294, 377); G.run(2, 1 / 60);   /* at the lift's foot: far from the top anchor the line is let go of */
+    /* (Session 3535) tied at the top the line is in the hand, which is the coil still in the pack; let go, it is taken up again; made fast at the foot the lift works */
+    out.job = [Jb.job(), Jb.tie(), Jb.fasten(), Jb.paid(), Jb.carry(), Jb.carry(), St.count(R.ROPE), Jb.job(), Jb.tie(), Jb.tie(), St.count(R.ROPE), Jb.job(), Jb.inHand(), Jb.takeUp(), Jb.drop(), Jb.inHand(), Jb.fasten(), Jb.takeUp(), Jb.takeUp(), Jb.inHand(), Jb.works(), Jb.send('top')].join(); G.run(2, 1 / 60); out.tied = [rm.job, rm.line.visible].join();
     out.wrote = G.Save.write(); delete W()[R.FLAG]; delete W()[R.TAKEN]; delete W()[R.JOB]; out.lost = seen();
-    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN), Jb.job()].join(); out.again = seen();
-    out.paid = [Jb.paid(), Jb.paid(), Jb.job(), G.S.c.gold - g0, St.count(Jb.PAY.thing) > 0].join(); G.run(2, 1 / 60); out.runs = rm.job;
+    out.read = G.Save.read(); out.back = [St.flag(R.FLAG), St.flag(R.TAKEN), Jb.job(), Jb.inHand()].join(); out.again = seen(); out.held = [rm.job, rm.line.visible].join();
+    out.paid = [Jb.paid(), Jb.fasten(), Jb.fasten(), St.count(R.ROPE), Jb.job(), Jb.works(), Jb.basketEnd(), Jb.send('top'), Jb.basketEnd(), Jb.send('top'), Jb.send('foot'), Jb.paid(), Jb.paid(), Jb.job(), G.S.c.gold - g0, St.count(Jb.PAY.thing) > 0].join(); G.run(2, 1 / 60); out.runs = [rm.job, rm.line.visible].join();
+    /* the two states of Session 3524 that are gone are read as what they became */
+    W()[R.JOB] = 'tied'; out.was = [Jb.job(), Jb.inHand()].join(); W()[R.JOB] = 'down'; out.was += ',' + [Jb.job(), Jb.works()].join();
     /* a world whose rope went to the lift before there was a job has no such flag: its lift runs */
     delete W()[R.JOB]; G.run(2, 1 / 60); out.old = [Jb.job(), rm.job, Jb.carry(), Jb.paid()].join();
     /* and the other state, which that save does not hold: set here by hand to see it drawn, then put away */
+    G.go(stoodAt[0], stoodAt[1]); G.run(2, 1 / 60);
     W()[R.FLAG] = 'boat'; out.boat = seen(); out.never = [Jb.job(), Jb.carry()].join(); delete W()[R.FLAG]; delete W()[R.TAKEN]; out.end = seen(); G.Save.write(); out.errs = G.errs.length;
     return out;
   });
-  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; given to the lift it is a job, carried, tied and paid for in that order and once each; a save brings all of it back; and a lift rigged before there was a job runs',
+  t.check('Redmouth’s rope: it is taken from the wreck once and given once, to the lift or to the boat; the hamlet is drawn as the world’s flag says, with the boat on the shore or among the boats that sail; given to the lift it is a job, carried up, tied at the top, brought down in the hand, made fast at the foot and paid for, in that order and once each; a save made with the line in the hand is taken up with it there; and a lift rigged before there was a job runs',
     red.bare === ',true,false,true' && red.took === 'false,true,1,false,1' && red.gave === 'true,0,false,lift' && red.lift === 'lift,true,false,false' && red.wrote && red.lost === red.bare
-    && red.read && red.back === 'lift,true,tied' && red.job === 'given,false,false,true,false,1,carried,true,false,0,tied' && red.tied === 'tied' && red.paid === 'true,false,done,60,true' && red.runs === 'done' && red.old === 'done,done,false,false' && red.never === ',false' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
+    && red.read && red.back === 'lift,true,held,true' && red.job === 'given,false,false,false,true,false,1,carried,true,false,1,held,true,false,true,false,false,true,false,true,false,false' && red.tied === 'held,true' && red.held === 'held,true' && red.paid === 'false,true,false,0,fast,true,foot,true,top,false,true,true,false,done,60,true' && red.runs === 'done,false' && red.was === 'held,false,fast,true' && red.old === 'done,done,false,false' && red.never === ',false' && red.again === red.lift && red.boat === 'boat,false,true,false' && red.end === red.bare && red.errs === 0, JSON.stringify(red));
 
   /* a level became points in five attributes (Session 3457; the character's step 4 to 5): a save from before it keeps
      every bar it had, each choice already made is the matching point, and a point more is owed for each level taken
@@ -309,6 +314,34 @@ try {
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
   t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
+  /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
+     back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
+     through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
+     again after all of them is the land it was. Nothing here names a region or counts them */
+  const joins = await page.evaluate(async (LAND) => {
+    const { REGIONS, loadRegion, wayAt, edgeWind } = await import('/src/world/regions.js'), H = G.Land.HALF, out = { was: (loadRegion('vale'), eval(LAND)), ways: 0, lone: 0, n: 0, worst: 0, shut: 0, taken: 0, calm: 0, loaded: [], bad: [] };
+    for (const id in REGIONS) for (const w of REGIONS[id].ways || []) {
+      const A = REGIONS[id], B = REGIONS[w.to]; out.ways++; if (!B || !(B.ways || []).some((q) => q.to === id && !q.shut === !w.shut)) { out.lone++; continue; }
+      const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
+      for (let a = -w.half; a <= w.half; a += 20) for (let d = 4; d <= 36; d += 8) {
+        const x = side ? sd * (H - d) : w.at + a, z = side ? w.at + a : sd * (H - d);
+        out.worst = Math.max(out.worst, Math.abs(A.raw(x, z) - B.raw(x + A.origin[0] - B.origin[0], z + A.origin[1] - B.origin[1]))); out.n++;
+      }
+    }
+    for (const id in REGIONS) {
+      loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
+      if (!ok || G.region !== id || !(G.flora.trees.length >= 0)) out.bad.push(id); out.loaded.push(id);
+      for (const w of def.ways || []) if (w.shut) {
+        const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, x = side ? sd * (H - 10) : w.at, z = side ? w.at : sd * (H - 10), wind = { x: 0, z: 0 };
+        out.shut++; if (wayAt(x, z)) out.taken++; if (edgeWind(x, z, wind) < 0.9) out.calm++;
+      }
+    }
+    loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND); out.errs = G.errs.length;
+    return out;
+  }, LAND);
+  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was',
+    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.errs === 0, JSON.stringify(joins));
+
 } catch (e) {
   t.fail(e);
 } finally {

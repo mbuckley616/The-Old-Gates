@@ -26,6 +26,8 @@ export const SPOTS = [
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },
   { jump: 'deepwood', name: 'The Deepwood road' },
+  { jump: 'ironhaven', name: 'Ironhaven’s land from the Brow' },   /* the empty third region: the heath, the lake and the mountains in one view (Session 3530) */
+  { jump: 'ironhaven-square', name: 'Ironhaven’s land from the square' },   /* south down the King’s Way’s line to the water (Session 3530) */
   { jump: 'hearthwick', name: 'Hearthwick from its road' },   /* the town down its street from the east end: about 2.8 M triangles at High (Session 3480) */
   { jump: 'gate2', name: 'The lesser gate from its path' },   /* the Greenmeadow and the farmland's trees behind the ruin: 3.0 M triangles at High (Session 3437) */
   { jump: 'gate2-in', name: 'Inside the lesser gate' },   /* its rooms are one mesh and are all drawn from anywhere in them: about 105 thousand triangles (Session 3444) */

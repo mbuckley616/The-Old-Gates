@@ -49,7 +49,7 @@ export const naveRoof = (x) => { const a = Math.abs(x); return a < PX - 0.9 ? WH
 export const OLDGATE = {
   fall: { z0: ZN, z1: ZS },                 // where the nave's floor is gone (world/hall.js reads it): the hall
   floor: FL, top: TOP,
-  short: { x: 0, half: 1.6, z0: -172, z1: -92, sag: 5 },      // the bridge let down along the old line
+  short: { x: 0, half: 1.6, z0: -172, z1: -92, sag: 5, secs: 3.1 /* how long it takes to run out, by the clock (Session 3534) */ },      // the bridge let down along the old line
   vaultDoor: { x: -53.2, z: -135 },
   flags: { bridge: 'gate_bridge', vault: 'picked:door:gate-vault' },
   /* where the jump-ins stand: [x, z, yaw] */
@@ -92,7 +92,7 @@ export const CELLS = [
   mass('downB', -CX, -44, -92, -68, (x, z) => ramp(z, -68, -16, -92, -30), { steps: { along: 'z', from: -68, to: -92, n: 40 } }),
   mass('landW', -CX, -44, -98, -92, -30),
   mass('downC', -CX, -44, -124, -98, (x, z) => ramp(z, -98, -30, -124, FL), { steps: { along: 'z', from: -98, to: -124, n: 46 } }),
-  rect('toWell', CX, 56.2, -105, -101, V1, V1 + 3.6, { lit: 'well', hex: 0x5a6068 }),
+  rect('toWell', CX, 56 /* (56.2 until Session 3534: 0.2 m past the shaft's own edge, so neither wall was cut where they meet and the passage showed a wall across a way that was open) */, -105, -101, V1, V1 + 3.6, { lit: 'well', hex: 0x5a6068 }),
   round('well', 65, -103, 9, 12, V1, 64, { lit: 'well', sky: true, hex: 0x6f7780, sh: [0.6, 1.25], name: 'The wind shaft' }),
   rect('toVault', -54.5, -CX, -136.5, -133.5, FL, FL + 3.4, { lit: 'vault', hex: 0x5a4438 }),
   rect('vault', -68, -54.5, -142, -128, FL, FL + 6, { lit: 'vault', hex: 0x8a7a58, sh: [1.1, 0.6], name: 'The vault' }),
@@ -470,16 +470,18 @@ function dress(M, out, Q) {
 }
 
 // ---- what opens, and what moves in the air
-const SHUT = [];
+const SHUT = []; let LOWER = null;   /* (begins the short way's run out: Session 3534) */
 const hang = (z0, z1, y0, y1, sag) => (z) => { const u = (z0 - z) / (z0 - z1); return y0 + (y1 - y0) * u - 4 * sag * u * (1 - u); };
-function hung(M, x, half, z0, z1, yf) {
+function hung(M, x, half, z0, z1, yf, out = false /* `out`: drawn in the order it runs out, the near posts, the planks, the far posts (the short way's, which is shown a plank at a time as it is let down) */) {
+  const posts = (z) => { for (const s of [-1, 1]) M.ink(0x2a2018, SURF.wood, 0.1).box(x + s * (half + 0.25), yf(z) + 1.6, z, 0.2, 1.7, 0.2, 0, 0.8); };
+  if (out) posts(z0);
   const n = Math.round(Math.abs(z1 - z0) / 2.2), dz = (z1 - z0) / n;
   for (let i = 0; i < n; i++) {
     const z = z0 + dz * (i + 0.5), y = yf(z);
     M.ink(i % 3 ? 0x4a3a28 : 0x3e3020, SURF.wood, 0.12).box(x, y - 0.1, z, half, 0.1, Math.abs(dz) * 0.46, 0, 0.9);
     for (const s of [-1, 1]) { M.ink(0x2a2018, SURF.wood, 0.1).box(x + s * half, y + 0.5, z, 0.05, 0.55, 0.05, 0, 0.9); M.ink(0x6a5a40, SURF.plain, 0.05).box(x + s * half, y + 1.02, z, 0.04, 0.04, Math.abs(dz) * 0.5, 0, 1).box(x + s * half, y - 0.3, z, 0.06, 0.06, Math.abs(dz) * 0.5, 0, 1); }
   }
-  for (const z of [z0, z1]) for (const s of [-1, 1]) M.ink(0x2a2018, SURF.wood, 0.1).box(x + s * (half + 0.25), yf(z) + 1.6, z, 0.2, 1.7, 0.2, 0, 0.8);
+  if (!out) posts(z0); posts(z1);
 }
 function moving(group) {
   const Z = Zones.gate, B = OLDGATE.short, F = OLDGATE.flags;
@@ -490,10 +492,34 @@ function moving(group) {
   Z.floor(-25, -128.5, 2, 17.5, 0, (lx, lz) => hy(-128.5 + lz)); for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const za = -111 - i * 3.5, zb = za - 3.5, ys = [hy(za), hy((za + zb) / 2), hy(zb)]; Z.box(-25 + s * 2.05, (za + zb) / 2, 0.08, 1.75, 0, Math.min(...ys) - 0.4, Math.max(...ys) + 1.1); }   /* the ropes stop a body where they hang, a length at a time (Session 3489: each side was one wall from 20 m up, five metres of nothing under the planks that stopped a glider passing below) */
   /* the short way: the same, rolled at the apron's edge until it is let down along the old line */
   const sy = hang(B.z1, B.z0, 0, 0, B.sag), zm = (B.z0 + B.z1) / 2, hl = (B.z1 - B.z0) / 2;
-  const down = part('short-down', 34462, (M) => hung(M, B.x, B.half, B.z1, B.z0, sy));
-  const up = part('short-up', 34461, (M) => { M.ink(0x4a3a28, SURF.wood, 0.12).drum(B.x, 0.9, B.z0 + 0.9, 0.9, 0.9, 0.01, 10, true); M.m.makeRotationZ(Math.PI / 2).setPosition(B.x - B.half, 0.95, B.z0 + 0.95); M.drum(0, 0, 0, 0.9, 0.9, B.half * 2, 10, true); M.at(0, 0, 0); for (const s of [-1, 1]) M.ink(0x2a2018, SURF.wood, 0.1).box(B.x + s * (B.half + 0.25), 1.6, B.z0 + 0.3, 0.2, 1.7, 0.2, 0, 0.8); });
+  const NP = Math.round(Math.abs(B.z1 - B.z0) / 2.2), RR = 0.9;
+  const down = part('short-down', 34462, (M) => hung(M, B.x, B.half, B.z0, B.z1, sy, true));
+  /* rolled: a drum of planks lying across the edge between its two posts, on a shelf (until Session 3534 the drum was drawn
+     standing off to the west of the posts, with a disc on the ground where it should have been) */
+  const drum = (M, x, y, z) => { M.m.makeRotationZ(-Math.PI / 2).setPosition(x - B.half, y, z); M.ink(0x4a3a28, SURF.wood, 0.12).drum(0, 0, 0, RR, RR, B.half * 2, 12, true); M.ink(0x6a5a40, SURF.plain, 0.05).drum(0, 0.5, 0, RR + 0.03, RR + 0.03, 0.12, 12, false).drum(0, B.half * 2 - 0.62, 0, RR + 0.03, RR + 0.03, 0.12, 12, false); M.at(0, 0, 0); };
+  const up = part('short-up', 34461, (M) => { drum(M, B.x, RR + 0.05, B.z0 + 0.95); M.ink(0x3a3026, SURF.wood, 0.1).box(B.x, -0.12, B.z0 + 0.95, B.half + 0.1, 0.12, 0.95, 0, 0.9); for (const s of [-1, 1]) M.ink(0x2a2018, SURF.wood, 0.1).box(B.x + s * (B.half + 0.25), 1.6, B.z0, 0.2, 1.7, 0.2, 0, 0.8); });
+  const rollM = part('short-roll', 34463, (M) => drum(M, 0, 0, 0)); rollM.visible = false;
   const fy = (lx, lz) => sy(zm + lz), deck = Z.floor(B.x, zm, B.half, hl, 0, -1e9), sides = [-1, 1].map((s) => Z.box(B.x + s * (B.half + 0.05), zm, 0.08, hl, 0, -B.sag - 1.5, 1.1)), roll = Z.box(B.x, B.z0 + 0.95, B.half, 0.9, 0, -1, 1.9);
-  SHUT.push({ on: () => !flag(F.bridge), x: B.x, y: 0, z: B.z0, set(on) { up.visible = on; down.visible = !on; roll.dead = !on; deck.y = on ? -1e9 : fy; for (const b of sides) b.dead = on; } });
+  /* It is let down before your eyes (Session 3534; Michael, 24 Dec 2026: "when I let it down, it just appeared. If there
+     is a way to animate it, even if it's pretty simple, that would be a good addition"). The roll runs out along the old
+     line, shrinking as it goes, and leaves the planks behind it one at a time; `secs` later it seats on the stub. All of
+     it is read off the clock. The world's row says "down" from the press, so a save made on any frame of it loads with
+     the bridge down and nothing replayed; and nothing of it is solid until it is seated, so nobody is carried by it,
+     struck by it or stood on a plank that is not there yet. Under it is the hall's floor, 41 m down: there is nobody
+     for it to come down on */
+  let run = null;
+  const shown = (k) => { const g = down.geometry, all = g.index ? g.index.count : g.attributes.position.count; g.setDrawRange(0, k >= NP ? Infinity : Math.round(all / (4 + 7 * NP) * (2 + 7 * k))); };
+  const place = (on) => { up.visible = on; down.visible = !on; rollM.visible = false; shown(NP); roll.dead = !on; deck.y = on ? -1e9 : fy; for (const b of sides) b.dead = on; };
+  SHUT.push({ quiet: true /* it has a sound of its own */, on: () => !flag(F.bridge), x: B.x, y: 0, z: B.z0, set(on) { if (!on && run) return; run = null; place(on); } });
+  LOWER = () => { if (run || G.zone !== 'gate') return; run = { t0: G.t }; up.visible = false; down.visible = true; shown(0); rollM.visible = true; roll.dead = true; say('bridge', _a.set(B.x, 0, B.z0)); };
+  const lowering = () => {
+    if (!run) return;
+    const u = (G.t - run.t0) / B.secs;
+    if (!flag(F.bridge)) { run = null; place(true); return; }
+    if (!(u >= 0 && u < 1)) { run = null; place(false); G.fx?.dust(_a.set(B.x, 0.2, B.z1), 18); return; }
+    const e = u * u * (3 - 2 * u), z = B.z0 + (B.z1 - B.z0) * e, k = 1 - 0.78 * e;   /* slow off the edge, fast down the sag, slow onto the stub */
+    shown(Math.floor(e * NP)); rollM.position.set(B.x, sy(z) + RR * k, z); rollM.scale.set(1, k, k); rollM.rotation.x = (z - B.z0) / (RR * 0.6); rollM.updateMatrix();
+  };
   /* the vault's door: a slab with the gate's hand on it, and a lock */
   const V = OLDGATE.vaultDoor;
   const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
@@ -502,7 +528,7 @@ function moving(group) {
   SHUT.push({ on: () => !flag(F.vault), x: V.x, y: FL, z: V.z, set(on) { door.visible = on; dbox.dead = !on; } });
 
   /* the air: a great wheel turning in the north wall, and cloth that hangs and stirs */
-  const turning = [];
+  const turning = [lowering];
   /* (the cones of lit air that stood down the three shafts are gone: they were the sheets. Session 3528) */
   const wheel = part('wheel', 34465, (M) => {
     const R = 15;
@@ -518,7 +544,7 @@ function moving(group) {
 }
 /* each stands or is gone as the world's row says; one that goes while you are in here is heard to go */
 export function syncOldGate(heard) {
-  for (const s of SHUT) { const on = s.on(); if (heard && s.was !== undefined && s.was !== on && G.zone === 'gate') { say('door', _a.set(s.x, s.y, s.z)); G.fx?.dust(_a.set(s.x, s.y + 0.2, s.z), 16); } s.was = on; s.set(on); }
+  for (const s of SHUT) { const on = s.on(); if (heard && !s.quiet && s.was !== undefined && s.was !== on && G.zone === 'gate') { say('door', _a.set(s.x, s.y, s.z)); G.fx?.dust(_a.set(s.x, s.y + 0.2, s.z), 16); } s.was = on; s.set(on); }
 }
 
 /* Built with the nave (world/hall.js calls this with what it is making): the hall into the nave's own group, its fires
@@ -532,7 +558,7 @@ export function buildOldGate(group, out) {
   buildGateSecret(group);   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;
   /* the short way is let down from the apron, the far side */
-  out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 2.4, r: 2.2, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */, act: () => { setFlag(F.bridge); syncOldGate(true); G.emit('save'); } });
+  out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 0.6, r: 3.6 /* (2.4 m back from the edge and 2.2 wide until Session 3534: one who stood at the roll, a step to either side of its middle, was outside it. "If i was too close, it wouldn't show as an option") */, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */ && G.player.pos.z < B.z0 + 0.2 /* nor from out on the roll */, act: () => { setFlag(F.bridge); LOWER?.(); syncOldGate(true); G.emit('save'); } });
   /* the vault's door is opened on the lock's own page (ui/lock.js), as a locked chest is (game/play.js, `pickLock`) */
   out.spots.push({ id: 'gate-vault-door', zone: 'gate', x: V.x + 2.4, z: V.z, r: 2.2, label: 'Pick the lock', when: () => !flag(F.vault) && G.player.pos.y < FL + 3, act: () => {
     if (!G.Panels) return;

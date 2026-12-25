@@ -145,12 +145,13 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float moss = mix((0.2 + 0.35 * mossy) * smoothstep(0.4, 0.6, 1.0 - N.y), F.moss * (0.55 + 0.45 * mossy), fade);
   rock *= mix(1.0 - 0.22 * smoothstep(0.4, 0.6, 1.0 - N.y), (1.0 - 0.62 * F.under) * (1.0 - 0.42 * F.joint), fade);
   rock = mix(rock, mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.22, 0.07), grain) * (0.8 + 0.4 * F.fine), moss);
+  if (uRust > 0.0) { rock = mix(rock, dot(rock, vec3(0.34)) * vec3(1.9, 0.86, 0.5), 0.8 * uRust); scree = mix(scree, dot(scree, vec3(0.34)) * vec3(1.6, 0.92, 0.62), 0.6 * uRust); earth = mix(earth, scree, smoothstep(0.14, 0.3, slope) * 0.6 * uRust); }   /* iron in the rock (Ironhaven's; Session 3530) */
   float rockAmt = smoothstep(0.22, 0.4, slope + (n3 - 0.5) * 0.14);
   float earthAmt = smoothstep(0.11, 0.22, slope + (n3 - 0.5) * 0.1) * (1.0 - rockAmt);
   vec3 c = mix(g, earth, earthAmt);
   c = mix(c, rock, rockAmt);
   float alt = P.y - uHigh + (n2 - 0.5) * 34.0;
-  c = mix(c, mix(vec3(0.24, 0.26, 0.11), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
+  c = mix(c, mix(mix(vec3(0.24, 0.26, 0.11), vec3(0.27, 0.17, 0.11), uRust), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
   float snow = smoothstep(330.0, 400.0, alt + n3 * 40.0) * smoothstep(0.62, 0.36, slope);
   c = mix(c, vec3(0.86, 0.9, 0.97), snow);
   float shore = smoothstep(1.5, 0.3, P.y + (n3 - 0.5) * 0.6);
@@ -326,6 +327,7 @@ const outOf = (w, x, z) => (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge ==
 const alongOf = (w, x, z) => (w.edge === 'w' || w.edge === 'e' ? z : x) - w.at;
 function underWindow(x, z) {
   for (const w of Land.region().ways || []) {
+    if (w.shut) continue;   /* a shut way has no window: nobody comes near enough to want one (Session 3530) */
     const s = outOf(w, x, z), a = Math.abs(alongOf(w, x, z));
     // and inside the square too, where the backdrop is otherwise let down to it slowly: its first cell out from the edge
     // stood up through the window there as one green slope
@@ -338,7 +340,9 @@ function roadsOf(w) {
   const R = Land.region(), N = REGIONS[w.to], segs = [];
   if (!N || !N.roads) return segs;
   const dx = N.origin[0] - R.origin[0], dz = N.origin[1] - R.origin[1];
-  for (const k in N.roads) { const P = N.roads[k]; for (let i = 1; i < P.length; i++) segs.push([P[i - 1].x + dx, P[i - 1].z + dz, P[i].x + dx, P[i].z + dz]); }
+  /* only those that reach the window (Session 3530): a neighbour with a kilometre of roads far from the way cost the window a second of measuring to them */
+  const near = (x, z) => { const s = outOf(w, x, z); return s > -30 && s < WIN.out + 30 && Math.abs(alongOf(w, x, z)) < WIN.along + 30; };
+  for (const k in N.roads) { const P = N.roads[k]; for (let i = 1; i < P.length; i++) if (near(P[i - 1].x + dx, P[i - 1].z + dz) || near(P[i].x + dx, P[i].z + dz)) segs.push([P[i - 1].x + dx, P[i - 1].z + dz, P[i].x + dx, P[i].z + dz]); }
   return segs;
 }
 function segDist(x, z, s) {
@@ -439,7 +443,7 @@ export class Terrain {
   /* the loaded region's windows onto its neighbours, made again from its ways (`winGeo`) */
   windows() {
     for (const m of this.wins) { this.group.remove(m); m.geometry.dispose(); }
-    this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to]).map((w) => {
+    this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
       const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'window:' + w.id; m.visible = false;
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
       m.userData.at = side ? [sd * Land.HALF, w.at] : [w.at, sd * Land.HALF];
