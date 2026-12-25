@@ -6,6 +6,41 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Round five's other eleven cards (local, 2026-12-24; the control room)
+His taps on the cards of round five written after 21:20 UTC, and his notes in full. In chat, the same hour: "Answered
+all cards on the control room - let's keep ripping!" Each *Not right* is taken up as a session of its own (3531 to 3535).
+- Hearthwick on its ground (3509), Greywatch answering as one (3510), the Deepwood's animals redrawn (3513), the
+  Crown's soldiers fighting (3515), the wolves' den (3522). **Michael:** approved, each by a tap, no note.
+- Greywatch's chief (3511). **Michael:** *Not right.* "Looks and play pretty well, but his left arm tends to phase into
+  his core / body quite often, which looks odd. Can we make sure his arms are well accounted for on his attack
+  animations?"
+- The Crown's patrols on the roads (3516). **Michael:** *Not right.* "I expected to be able to interact with them / talk
+  with them, and have them give me standard guard dialog "move along, citizen" or "stay on the roads - we've seen wolves
+  in the woods nearby" etc. etc. Also - when I approach them / walk up to them, they oddly jolt away from me instantly,
+  and it looks very strange."
+- Riding, on its test link (3517). **Michael:** *Not right.* "Looks and feels pretty good - but let's check the mounting
+  and dismounting animations. They're a bit goofy / disjointed. It also occasionally leaves the player standing and
+  leaning awkwardly after a dismount. It's also a bit tricky to increase speed when holding W - I have to tap it
+  sometimes to increase speed, I assumed holding W would just transition from a walk to a trot/cantor. Jump should also
+  be a bit higher on a horse. If we have a system where horses have attributes, I would think we would want to vary on
+  top speed, acceleration, stamina pool (how long they can sprint), agility (how tightly they can turn & stop), and
+  jump height."
+- Something hidden in the Wind gate (3521). **Michael:** "Found it! Good addition. Side note on the bridge - the trigger
+  area to let the bridge down was a bit finnicky - If i was too close, it wouldn't show as an option. Also, when I let
+  it down, it just appeared. If there is a way to animate it, even if it's pretty simple, that would be a good
+  addition."
+- The lift's rope (3524). **Michael:** *Not right.* "I attached the rope, and then flew down. I talked to the woman and
+  confirmed it completed, and then the bucket flew down slowly. However, I could not figure out how to trigger the
+  bucket to ride back up towards the top. Also, When I attached the rope at the top and flew down, I half expected the
+  rope to be in my hand, and tie back to the anchor point at the top. My assumption was that I would jump or glide
+  down, and have the rope in hand / attached to me, and I could bring it back to the anchor point at the bottom."
+- Enemies in groups (3529). **Michael:** "Better. I think this is about right for this level, but going forward at other
+  dungeons / later zones, we should be adding more enemies / making tougher enemies so that the player doesn't start
+  steamrolling everything as they progress. Also - one of the first staircases I ascended from the ground floor had a
+  room outlined by a glowing white rectangular archway, and it showed a solid wall, but I could walk right through it.
+  I don't think that was intentional." The first is a rule for every dungeon and region after the vale: groups grow
+  and enemies toughen as the player does.
+
 ### Ironhaven's five questions, and the Wind gate's fog (local, 2026-12-24; the control room)
 The questions `docs/regions/ironhaven.md` ends on (Session 3527), each a card. He tapped an answer on all five, with no
 note on any.
