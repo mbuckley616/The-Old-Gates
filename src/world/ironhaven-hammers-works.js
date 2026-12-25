@@ -170,7 +170,7 @@ export function works(M, zone, tops, S, fine, out) {
     if (fine) { M.ink(INK.iron, SURF.plain, 0.03); for (const e of E2) { rod(M, [e * 3.6, 36, -2], [e * 20.5, H + 1.5, -1.2], 0.09); rod(M, [e * 3.4, 36, -3], [e * 20.5, H + L.rise + 0.6, -D / 2], 0.09); rod(M, [e * 2.6, 36, -3.6], [e * 18, 30, -23.2], 0.07); } }
     for (const e of E2) { const pts = [[e * 13.6, 18, -8], [e * 13.6, 23.4, -8], [e * 12.7, 25.6, -7], [e * 10.6, 26.8, -5.2], [e * 4.4, 27.4, -1.2]]; M.ink(INK.rust, SURF.plain, 0.08); pipe(M, pts, 0.8, fine ? 8 : 4); if (fine) { M.ink(INK.iron2, SURF.plain, 0.03); M.drum(e * 13.6, 21.4, -8, 0.95, 0.95, 0.3, 8, true); M.drum(e * 13.6, 18.4, -8, 1.1, 1.0, 0.5, 8, true); }
       K.round(e * 13.6, -8, 0.8, 17, 24); for (const t of [0.1, 0.35, 0.6, 0.85]) { const x = e * (13 + (4.6 - 13) * t), z = -7.2 + 6 * t; const q = Math.abs(x), y = q > 10.6 ? 25.6 + 1.2 * (12.7 - q) / 2.1 : 26.8 + 0.6 * (10.6 - q) / 6.2; K.round(x, z, 0.75, y - 0.7, y + 0.7); K.top('way', x - 1.05, x + 1.05, z - 0.7, z + 0.7, y + 0.75); } }
-    if (out) { const w = K.W(0, 0); out.smokes.push({ x: w[0], y: S.y + yT - 0.6, z: w[1], k: 0.5, tall: 120, wide: 11, dark: 1, hot: 1 }); out.glows.push({ x: w[0], y: S.y + yT + 1.4, z: w[1], s: 34, k: 1.5 }); }
+    if (out) { const w = K.W(0, 0); out.smokes.push({ x: w[0], y: S.y + yT - 0.6, z: w[1], k: 0.5, tall: 150, wide: 17, dark: 1, hot: 1 }); out.glows.push({ x: w[0], y: S.y + yT + 1.4, z: w[1], s: 34, k: 1.5 }); }
   }
   M.at(0, 0, 0, 0);
 }
