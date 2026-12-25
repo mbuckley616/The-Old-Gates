@@ -62,7 +62,7 @@ export const LOWTOWN = {
     return {
       'ironhaven-market': { name: 'Ironhaven’s market place', what: 'A clear morning at the south edge of the market place in Low Town, the working town just inside the city’s great gate. Ahead across the stalls is the Market Hall: an open arcade 46 m long that you can walk through, with a tall hall over it, a slate roof you can stand on and a clock tower on the ridge. Tall grey houses stand round the other three sides, most with shop fronts. Nobody is here yet: no traders, no shop, nothing to buy. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
         say: 'The market place. Walk under the Market Hall’s arches, then jump onto its roof.',
-        at: facing(HALL.x, MARKET.z1 - 4, HALL.x, HALL.z), setup },
+        at: facing(-83.5, MARKET.z1 - 8, HALL.x, HALL.z), setup },
       'ironhaven-lowtown': { name: 'Ironhaven: a street in Low Town', what: 'A clear morning half way up Low Town’s east main street, which climbs ahead of you between tall grey houses with the rock and the keep standing at its head. Lanes and alleys run off both sides, some with a room built over them on an arch, and there are wells and trees in the yards behind. The inn, a great house with a wheel on its sign, is behind you: down to the wall, then right. Nobody is in it yet. You have the great jump and the glide.', hour: 9.5, zone: 'ironhaven',
         say: 'A street in Low Town, climbing toward the keep. The inn is behind you: down to the wall, then right.',
         at: facing(128, -146, C.x, C.z), setup },
