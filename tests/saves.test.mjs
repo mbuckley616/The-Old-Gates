@@ -50,6 +50,8 @@ try {
   delete oc.v; delete ow.v;
   oc.skills = { blade: [22, 3], guard: [17, 0], evasion: [31, 5.5], athletics: [16, 1], arcana: [12, 0], speech: [15, 0] }; oc.ups = 3; delete oc.marks; delete oc.majors; delete oc.minors;
   oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
+  /* its journal, as every build before Session 3594 kept it: a day's number, an hour and the words */
+  delete oc.seen; oc.journal = [{ day: 1, hour: 9.5, text: 'The first old entry.', quest: null }, { day: 2, hour: 14, text: 'The second.', quest: 'first_blood' }, { day: 3, hour: 8, text: 'The third.', quest: null }]; oc.met = { bram: true };
   const OLD = [JSON.stringify(oc), JSON.stringify(ow), null, null];
   await plant(OLD);
   await reload();
@@ -62,6 +64,11 @@ try {
       skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid, grab: G.hud.grab.textContent, body: c.equip.body, bare: !c.equip.head && !c.equip.hands && !c.equip.legs, roll: p.rollCost };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
+  const dated = await page.evaluate(async () => {
+    const C = await import('/src/game/calendar.js'), J = await import('/src/game/journal.js');
+    return { days: [1, 28, 29, 336, 337].map((d) => C.dateFull(d)), back: [1, 28, 29, 336, 337, 900].every((d) => { const q = C.dateOf(d); return C.dayOf(q.year, q.month, q.date) === d; }), old: J.days().filter((d) => d.day < 4).map((d) => C.dayName(d.day) + ': ' + d.rows.filter((r) => r.e && /old entry|second|third/.test(r.e.text)).map((r) => r.e.text).join(' ')), bram: J.index().some((r) => r.id === 'p:bram') };
+  });
+  t.check('a day has one date for good, and an old save’s entries stand under theirs', dated.back && dated.days.join('; ') === 'Hearthday, the 1st of Reaping, in the 27th year of the Peace; Guestday, the 28th of Reaping, in the 27th year of the Peace; Hearthday, the 1st of Leaffall, in the 27th year of the Peace; Guestday, the 28th of Highsun, in the 28th year of the Peace; Hearthday, the 1st of Reaping, in the 28th year of the Peace' && dated.old.join(' | ') === 'Beastday: The third. | Stoneday: The second. | Hearthday: The first old entry.' && dated.bram, JSON.stringify(dated));
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
   t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
   const k = took.skills || {};
