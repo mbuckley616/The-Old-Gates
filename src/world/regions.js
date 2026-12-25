@@ -12,12 +12,14 @@ import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
-import { IRONHAVEN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
+import { IRONHAVEN, PLAN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
 import './ironhaven-parts.js';   /* the city's pieces register themselves with the region before it is first built */
+import { ironMusic } from '../game/ironmusic.js';   /* Ironhaven's music by where you stand and the hour (Session 3570) */
 import { smooth } from '../core/util.js';
 import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN };
+ironMusic(IRONHAVEN, PLAN.wall);
 /* the zones that are rooms, and the region each is entered from */
 const ROOMS = { gate: 'vale', crypt: 'vale', gate2: 'deepwood' /* the lesser gate under the Greenmeadow (world/gate2.js; Session 3437) */ };
 for (const id in REGIONS) landZone(id);
