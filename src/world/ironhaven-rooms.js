@@ -1,7 +1,7 @@
 /* global THREE */
 /* Ironhaven, rooms behind the city’s doors (Session 3569; docs/regions/ironhaven.md, "What must be done to hold that", 5).
 
-   THE RULE. A room is one row, and a file of its own: `world/ironhaven-room-<what>.js` exports it, and it is listed here on
+   THE RULE. A room is one row, and a file of its own: `world/ironhaven-rooms-<what>.js` exports it, and it is listed here on
    two lines of its own, an import and a place in `ROWS`, each in the order of the alphabet (so several sessions can add
    one at a time without meeting). Nothing else has to be touched: not `game/play.js`, `world/regions.js` or the map.
 
@@ -50,8 +50,8 @@ import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
 import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
-import { INN } from './ironhaven-room-inn.js';
-import { SMITHY } from './ironhaven-room-smithy.js';
+import { INN } from './ironhaven-rooms-inn.js';
+import { SMITHY } from './ironhaven-rooms-smithy.js';
 
 export const ROWS = [
   INN,

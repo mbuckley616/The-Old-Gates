@@ -12,7 +12,7 @@
    Nobody is in it, nothing is sold and nothing is said. Every number is a first guess but the house's own */
 import { SURF } from './kit.js';
 import { cityY } from './ironhaven.js';
-import { BED } from './ironhaven-room-bed.js';   /* the bed in the chamber, its head to the west wall */
+import { BED } from './ironhaven-rooms-bed.js';   /* the bed in the chamber, its head to the west wall */
 import { Kit, W } from './ironhaven-rooms-kit.js';
 
 export const HALL = { x0: -4.4, x1: 18.5, z: 5.5, up: 4.8, eaves: 11.8, ridge: 18, well: [-1.4, 3.6], stair: { x0: 5.8, x1: -1.4, z0: -3.5, z1: -1.3, n: 20 } };
