@@ -38,7 +38,7 @@ export const LOOKS = {
 export function lookOf(id, name) {
   const o = LOOKS[name] || LOOKS.man, R = rng('iron:look:' + id), pick = (a) => a[Math.floor(R() * a.length)], w = o.wear || {};
   const skin = o.soot ? 0x7a5a46 : pick(SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(HAIR), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
-  const L = { skin, hair, hairStyle: o.bald ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: pick(HOSE), boots: 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
+  const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: pick(HOSE), boots: 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
   if (o.child) { L.headScale = 1.3; L.bulk = 0.88; L.shoulders = 0.9; }
@@ -63,8 +63,8 @@ function worn(L, w, HS) {
     /* a long apron: over the breast by two straps, tied at the waist, and down over the skirt as far as it goes */
     const long = L.skirt === 'long', rows = [[1.36, 0.1, 0.136 * k, 0.075], [1.2, 0.125, 0.12 * k, 0.1], [1.07, 0.15, 0.124 * k, 0.12], [1.0, 0.17, 0.138 * k, 0.14], [0.86, 0.18, long ? 0.168 * k : 0.153 * k, 0.16], [long ? 0.6 : 0.66, 0.2, long ? 0.208 * k : 0.172 * k, 0.17], ...(long ? [[0.38, 0.215, 0.232 * k, 0.18]] : [])], n = 4, first = B.pos.length / 3;
     const wt = (x, y) => (y > 1.25 ? ['chest', 1] : y > 1.1 ? ['spine', 1] : y > 0.95 ? ['hips', 1] : y > 0.62 ? (Math.abs(x) < 0.05 ? ['hips', 0.5, 'thighR', 0.25, 'thighL', 0.25] : ['hips', 0.4, x > 0 ? 'thighR' : 'thighL', 0.6]) : (Math.abs(x) < 0.05 ? ['thighR', 0.5, 'thighL', 0.5] : [x > 0 ? 'thighR' : 'thighL', 1]));
-    for (const [y, rx, rz, half] of rows) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * half, q = Math.min(0.96, Math.abs(x) / (rx * 1.18)); B.vert(x, y, -(rz + 0.012) * Math.sqrt(1 - q * q * 0.75), (i === 0 || i === n) ? dark(w.bib, 0.88) : w.bib, wt(x, y)); }
-    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = first + r * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; B.ind.push(a, b, c, b, d, c, a, c, b, b, c, d); }
+    for (const [y, rx, rz, half] of rows) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * half, q = Math.min(0.96, Math.abs(x) / (rx * 1.18)); B.vert(x, y, -(rz + 0.024) * Math.sqrt(1 - q * q * 0.75), (i === 0 || i === n) ? dark(w.bib, 0.88) : w.bib, wt(x, y)); }
+    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = first + r * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; B.ind.push(a, b, c, b, d, c); }
     B.tube([{ p: [0, 1.05, 0], ru: 0.166 * k, rv: 0.126 * k, w: ['hips', 0.8, 'spine', 0.2], c: dark(w.bib, 0.8) }, { p: [0, 1.075, 0], ru: 0.163 * k, rv: 0.123 * k, w: ['hips', 0.6, 'spine', 0.4], c: dark(w.bib, 0.8) }], { seg: 12, cap: false });
     for (const s of [-1, 1]) B.box([0.06 * s, 1.42, -0.118 * k], [0.012, 0.07, 0.006], dark(w.bib, 0.8), ['chest', 1]);
   }
