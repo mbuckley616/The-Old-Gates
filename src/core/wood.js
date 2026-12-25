@@ -20,6 +20,7 @@
 
 import { WOOD as WOODS, WOOD_KEYS as WOOD_ONLY, rowsOf, plays } from './wood-scores.js';
 import { TOWNS } from './town-scores.js';
+import { IRON } from './iron-scores.js';   /* Ironhaven's three (Session 3570; game/ironmusic.js chooses): the same conductor, and nothing new asked of it */
 //
 // Hearthwick's four (town-scores.js; Session 3523) are played by the same conductor, with three things a town's
 // piece may ask that a wood's does not:
@@ -29,12 +30,12 @@ import { TOWNS } from './town-scores.js';
 //   twin   another piece that is the same players at the same moment (the evening's tune from the street, and from
 //          inside the inn). One begun while its twin plays is begun where the twin is, to the note, and the two
 //          change places in TWIN seconds: walking in at the door the tune does not start again, it comes nearer.
-const WOOD = { ...WOODS, ...TOWNS }, WOOD_KEYS = Object.keys(WOOD);
+const WOOD = { ...WOODS, ...TOWNS, ...IRON }, WOOD_KEYS = Object.keys(WOOD);
 import { stage, hallOn, record, sound, release, sweep } from './orchestra.js';
 
 /* LEVEL: set by the meter (tools/music.mjs) so that the three sit where the vale's own music does; nobody has heard it */
 const LOOK = 0.25, WAIT = 2.5, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2, TWIN = 0.45, ROOM = { secs: 0.5, wet: 0.22 };   /* ROOM.secs is audio.js's own room's */
-const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid'];
+const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb'];
 let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, snug = null, wanted = null, night = 0;
 const st = {};
 for (const k of WOOD_KEYS) st[k] = { S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 };
@@ -77,6 +78,8 @@ function halt(k, now, secs) { const s = st[k], P = WOOD[k]; if (s.on) { s.pos = 
 export const Wood = {
   join(c, dest) { ctx = c; out = dest; top = door = rec = winds = town = snug = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1 }); },
   hour(n) { night = Number.isFinite(n) ? n : 0; },
+  /* which time round a piece is on, set for tools/music.mjs, which renders each of them */
+  round(id, lap) { if (st[id]) st[id].lap = lap; },
   has(id) { return !!WOOD[id]; },
   get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
   /* what is playing, for a check that has no ears and for the page that lists the music */

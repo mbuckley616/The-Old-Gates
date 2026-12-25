@@ -416,6 +416,14 @@ try {
   });
   t.check('Hearthwick’s music: four written pieces with nothing out of place; the road’s tune outside the town and the town’s inside it, changing further out on the way back than on the way in; the inn’s by evening inside the inn only; nearly nothing late', !townMusic.faults.length && townMusic.pieces === 'wick-day,wick-eve,wick-inn,wick-late' && townMusic.inn === 'wick-inn' && townMusic.door === 'wick-eve' && townMusic.roof === 'wick-eve' && townMusic.hours === 'wick-day,wick-inn,wick-late,wick-late' && townMusic.walk === 'wood-road,wood-road,wick-day,wick-day,wood-road', JSON.stringify(townMusic));
 
+  /* Ironhaven's music (Session 3570): its three pieces as written, and the wall's edge, which is not a line */
+  const ironMusic = await page.evaluate(async () => {
+    const S = await import('/src/core/iron-scores.js'), M = await import('/src/game/ironmusic.js'), { IRONHAVEN } = await import('/src/world/ironhaven.js'), { JUMPS } = await import('/src/game/jumps.js'), { Sound } = await import('/src/core/audio.js');
+    const b = JUMPS['ironhaven-music'].at, at = (z) => M.ironMood(0, z, 12);
+    return { faults: S.faults(), brow: IRONHAVEN.music(b[0], b[1]), walk: [200, -78, -84, -95, -84, -70, -60].map(at).join(), hours: (at(-200), [12, 18.4, 18.6, 3, 6].map((h) => M.ironMood(0, -200, h)).join()), known: Object.keys(Sound.wood().pieces).filter((k) => /^iron/.test(k)).join() };
+  });
+  t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
@@ -609,6 +617,19 @@ try {
   t.check('the clearing has its three wolves and the quarry its three outlaws, nobody roused as either jump-in opens, and the two archers shoot from the bench without leaving it',
     keep2.wolves === '3,3,1' && keep2.quarry === '3,3,2,2' && keep2.up.every((u) => u > 3.5) && keep2.fight === 'fight,fight' && keep2.held && keep2.hurt && !keep2.errs, JSON.stringify(keep2));
 
+  // and what keeps four of the vale's newest places (Session 3565; world/valefour.js), by their own ids: the ring fort's
+  // four dead down on its floor, the camp in the whale's ribs with its archer up on the spine, the sinkhole's three
+  // wolves, the old oak's three boars. Nobody is roused as a jump-in opens, and the wolves stay down there under one who stands on the rim
+  const keep3 = await page.evaluate(() => {
+    const was = G.noDraw, out = {}, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), idle = (fs) => fs.filter((f) => f.ai === 'idle').length; G.noDraw = true;
+    G.jump('rath'); G.noDraw = true; G.run(60, 1 / 30); let fs = of('rath'); out.rath = [fs.length, idle(fs), fs.filter((f) => f.pos.y < G.Land.heightAt(f.pos.x, f.pos.z) - 2).length].join();
+    G.jump('whale-camp'); G.noDraw = true; G.run(60, 1 / 30); fs = of('whale'); const a = fs.find((f) => f.posted); out.whale = [fs.length, idle(fs)].join(); out.up = +(a.pos.y - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    G.jump('sinkhole'); G.noDraw = true; G.run(150, 1 / 30); fs = of('sinkhole'); out.pit = [fs.length, idle(fs), fs.filter((f) => f.pos.y < G.player.pos.y - 8).length].join(); G.jump('oldoak'); G.noDraw = true; G.run(150, 1 / 30); fs = of('oldoak'); out.oak = [fs.length, fs.filter((f) => f.asleep).length, fs.filter((f) => Math.abs(f.pos.y - G.Land.heightAt(f.pos.x, f.pos.z)) < 0.3).length].join(); out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the ring fort has its four dead under the ground, the whale its four outlaws with the archer up on the spine, the sinkhole its three wolves at the bottom, and the old oak its three boars asleep on the ground under it, nobody roused as the jump-ins open',
+    keep3.rath === '4,4,4' && keep3.whale === '4,4' && keep3.up > 2 && keep3.pit === '3,3,3' && keep3.oak === '3,3,3' && !keep3.errs, JSON.stringify(keep3));
+
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
   const mate = await page.evaluate(() => {
@@ -796,6 +817,7 @@ try {
   const KINDS = [
     'aqueduct:gilt',
     'barrow:bound',
+    'chapel:bound',
     'climb:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',

@@ -7,7 +7,8 @@ import { G } from './game/ctx.js';
 import { PIECES } from './core/battle-scores.js';
 import { WOOD } from './core/wood-scores.js';   /* the Deepwood's three (Session 3494) */
 import { TOWNS } from './core/town-scores.js';   /* Hearthwick's four (Session 3523) */
-const WALKED = { ...WOOD, ...TOWNS };
+import { IRON } from './core/iron-scores.js';   /* Ironhaven's three (Session 3570) */
+const WALKED = { ...WOOD, ...TOWNS, ...IRON };
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
@@ -68,6 +69,8 @@ export function open() {
   for (const [id, P] of Object.entries(WOOD)) box.append(row(id, P.name, P.where, 'wood'));
   box.append(h('h2', null, 'Hearthwick, the road town (new)'), h('p', 'mp-what', 'One tune, four ways of hearing it. It begins with the same four notes as the road’s tune (A, up to D, down to C, down to G) and then, where the road’s wanders on, comes home. A fiddle and a small drum are new here. Play the evening, then press Play on the inn while it runs: the tune should not start again, only come nearer, as when you walk in at the door.'));
   for (const [id, P] of Object.entries(TOWNS)) box.append(row(id, P.name, P.where, 'town'));
+  box.append(h('h2', null, 'Ironhaven, the city (new)'), h('p', 'mp-what', 'Three pieces that share four notes: F, down to C, up to D, up to G. They are the wood’s four turned upside down. On the ridge a far horn plays them alone, and the whole orchestra has them at 0:48 and again at 1:52. By day they begin a tune at a walk. By night the tune stops one note short, and a bell plays the note that is missing. Each ends in half a minute of quiet before it begins again.'));
+  for (const [id, P] of Object.entries(IRON)) box.append(row(id, P.name, P.where, id === 'iron-seen' ? 'wood' : 'town'));
   box.append(h('h2', null, 'The rest of the game'));
   for (const [id, name, what] of OTHERS) box.append(row(id, name, what, false));
   const foot = h('div', 'mp-btns'), home = h('a', 'mp-b', 'To the game'); home.href = location.pathname; foot.append(home); box.append(foot);
@@ -80,7 +83,7 @@ export function open() {
     if (playing && PIECES[playing]) {
       if (b && !b.piece && !b.part) { playing = null; lifted = false; mark(); now.textContent = 'Nothing is playing.'; return; }
       now.textContent = PIECES[playing].name + ': ' + (b ? (PART[b.part] || '') + (b.part === 'body' ? ', time round ' + (b.lap + 1) + (b.lift ? ', lifted' : '') : '') + (b.recorded ? '' : b.failed ? ' (the recorded notes did not load: this is the stand-in orchestra)' : b.part === 'wait' ? '' : ' (stand-in orchestra until the recorded notes arrive)') : '');
-    } else if (playing && WALKED[playing]) { const w = s && s.wood ? s.wood() : null, me = w ? w.pieces[playing] : null; now.textContent = WALKED[playing].name + ': ' + (!me || me.waiting ? 'fetching the players…' : 'playing, time round ' + (me.lap + 1) + (dark && WOOD[playing] ? ', by night' : '') + (w.recorded ? '' : w.failed ? ' (the recorded notes did not load: these are stand-in instruments)' : ' (stand-in instruments until the recorded notes arrive)')); }
+    } else if (playing && WALKED[playing]) { const w = s && s.wood ? s.wood() : null, me = w ? w.pieces[playing] : null; now.textContent = WALKED[playing].name + ': ' + (!me || me.waiting ? 'fetching the players…' : 'playing, time round ' + (me.lap + 1) + (dark && (WOOD[playing] || playing === 'iron-seen') ? ', by night' : '') + (w.recorded ? '' : w.failed ? ' (the recorded notes did not load: these are stand-in instruments)' : ' (stand-in instruments until the recorded notes arrive)')); }
     else now.textContent = playing ? (OTHERS.find((o) => o[0] === playing) || [0, ''])[1] + ': playing' : 'Nothing is playing.';
   }, 250);
 }
