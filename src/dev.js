@@ -79,3 +79,14 @@ if (query.has('lock')) {
   }, 500); };
   next();
 }
+/* every chest there is so far, and how far one may walk straight out from its front before a wall or an edge: metres from
+   its front, 4 at most (Session 3583; his note, 25 Dec 2026: "some of the chests do not face the player and instead face a wall").
+   A region's are made as it is loaded and a room's as it is entered; those out of doors in another region are left out, for their land is not there to ask. The `jumps` suite asks a metre and a half of each */
+G.chestRoom = () => (G.chests || []).filter((c) => !G.Zones[c.zone].open || c.zone === G.region).map(({ def: d, zone, group }) => {
+  const Z = G.Zones[zone], k = d.small ? 0.66 : 1, sx = -Math.sin(d.yaw), sz = -Math.cos(d.yaw); let feet = group.position.y, s = 0.75 * k;
+  for (; s < 4; s += 0.1) {
+    const x = d.x + sx * s, z = d.z + sz * s, g = Z.groundAt(x, z, feet + 0.1);
+    if (g > feet + 0.6 || (g < feet - 0.9 && s > 0.8) || !Z.clearAt(x, z, g, 1, null, 0.3)) break; feet = g;
+  }
+  return { id: d.id, zone, room: +(s - 0.36 * k).toFixed(1) };
+});
