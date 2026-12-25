@@ -31,8 +31,9 @@ const TAU = Math.PI * 2, Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 const DEEP = RATH.F - RATH.deep;
 export const RATH_DEAD = [[-893.35, -313.6, -Math.PI / 2], [-888.25, -313.6, -Math.PI / 2], [-883.35, -315.1, -2.65], [-883.35, -312.1, -0.49]];
 /* and long down there: far easier put down than the gate's (62 health and 11). A heavy blow from hiding with the sword a character
-   begins with puts one down (24 to 26, for a blade does the dead little harm); heard, all four come, one behind another */
-export const WORN = { hp: 23, power: 10 };
+   begins with puts one down (24 to 26, for a blade does the dead little harm); heard, all four come, one behind another.
+   `glow`: how much of the gate's dead's ember is left in them: no more than a shape in the dark, bones and rags by a torch */
+export const WORN = { hp: 23, power: 10, glow: 0.14 };
 /* ---- the whale's camp, in the whale's own frame ([along to the head, up the beach]): the one with the bow, up on the
    spine; the one with the shield and the purse, outside the gap; one by the fire at the ribs' open end; one alone by the driftwood down
    the strand. All four watch the sea, so that the spine, up from the tail, is behind every one of them; and nobody stands
@@ -126,7 +127,7 @@ band('oldoak', { zone: 'vale', at: [OAK.x, OAK.z], far: 48, horn: null, gap: OAK
 
 export function fourFoes() {
   const T = [], W = (q) => whaleAt(q[0], q[1]);
-  RATH_DEAD.forEach(([x, z, yaw], i) => T.push({ id: 'rath:' + i, kind: 'dead', x, z, y: DEEP, yaw, hp: WORN.hp, power: WORN.power, lead: i === 3 }));
+  RATH_DEAD.forEach(([x, z, yaw], i) => T.push({ id: 'rath:' + i, kind: 'dead', x, z, y: DEEP, yaw, hp: WORN.hp, power: WORN.power, glow: WORN.glow, lead: i === 3 }));
   { const row = (i, kind, q, yaw, o) => { const [x, z] = W(q); T.push({ id: 'whale:' + i, kind, x, z, y: H(x, z), yaw: WHALE.yaw + yaw, stay: true, band: 'whale', ...o }); };
     { const [x, z] = W(CAMP.lookout); row(0, 'archer', CAMP.lookout, 0, { y: Z.groundAt(x, z, 1e9), post: true }); }
     row(1, 'bandit', CAMP.gap, 0.25, { shield: true, weapon: 'sword', lead: true });
