@@ -682,7 +682,7 @@ export class HumanAnim {
       /* seated with the forearms across the knees, the elbow is out over its own knee, the crook of it on the knee's top */
       if (this.spole > 0.001) _pole.lerp(_y.set(SIT.pole[0] * sd, SIT.pole[1], SIT.pole[2]), this.spole);
       _pole.applyQuaternion(_qr);
-      if (this.clear) this.clear(this, R, _hip, _t, _pole, C, _qr, dt);   /* a body broader than the poses were made for carries its arms clear of itself (actors/chief.js; Session 3531) */
+      if (this.clear) this.clear(this, R, _hip, _t, _pole, C, _qr, dt);   /* a body broader than the poses were made for carries its arms clear of itself (actors/chief.js; Session 3537) */
       _face.copy(_pole).negate();
       ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
       _fd.copy(_l);

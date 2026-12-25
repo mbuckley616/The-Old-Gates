@@ -217,7 +217,7 @@ function think(f, dt, tg, d) {
   else if (reach <= RUSH.range && d >= RUSH.minRange && !Zones[f.zone].via?.(f.pos, tg.pos, f)) m.seq = weighted(R('far'), RUNS[ph].far).slice();
   return false;
 }
-/* His arms, kept out of his own body (Session 3531). Michael, 24 Dec 2026: "his left arm tends to phase into his core /
+/* His arms, kept out of his own body (Session 3537). Michael, 24 Dec 2026: "his left arm tends to phase into his core /
    body quite often, which looks odd. Can we make sure his arms are well accounted for on his attack animations?" Every
    pose in the game is written for a plain man: a hand a hand's breadth before a chest 13 cm deep. His is 17, with a
    pelt's paws and a belt of buckles on it, and his arms are half as thick again, so the off hand on the haft lay in

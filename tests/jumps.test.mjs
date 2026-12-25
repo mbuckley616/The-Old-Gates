@@ -6,7 +6,7 @@ const t = suite('jumps'), game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
 page.setDefaultNavigationTimeout(120000);
 const MINE = ['{"mark":"character"}', '{"mark":"world"}'];
-const ARMS_OUT = -12;   /* centimetres: how far inside his padded chest an elbow or a wrist of the Outlaw Chief's may be in a move (Session 3531; -20 to -27 before it) */
+const ARMS_OUT = -12;   /* centimetres: how far inside his padded chest an elbow or a wrist of the Outlaw Chief's may be in a move (Session 3537; -20 to -27 before it) */
 try {
   await game.title();
   // a save of the player's own, to prove that no jump reads or writes it
@@ -1125,7 +1125,7 @@ try {
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
     chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
-  /* his arms (Session 3531; `clearArms`, actors/chief.js): through each of his six moves by name and a second of standing, the
+  /* his arms (Session 3537; `clearArms`, actors/chief.js): through each of his six moves by name and a second of standing, the
      middle of each elbow and each wrist is measured against his own torso and head (`outside`: the chest as he is built, with
      5 cm before it for the pelt). Standing, none is inside at all; in a move none is more than `ARMS_OUT` inside, which is the
      right elbow at his collar as the back-hew lands, where the blade is left where the move puts it. Before the session the
