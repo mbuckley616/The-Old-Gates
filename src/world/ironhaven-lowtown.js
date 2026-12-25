@@ -8,8 +8,8 @@
      walked through, its roof stood on. A great building: one mesh near and one far.
    - THE INN (`ironhaven-lowtown-inn.js`): a shell, with a carriage arch through it to a yard. A great building.
    - THE MARKET PLACE'S THINGS and the lamps at the corners (`ironhaven-lowtown-props.js`); the rooms over the lanes,
-     the washing, the wells and trees of the courts (`ironhaven-lowtown-yards.js`); lamplight on the paving by night
-     (`ironhaven-lowtown-glow.js`).
+     the washing, the wells and trees of the courts (`ironhaven-lowtown-yards.js`). Its lamplight is the city's own
+     (`ironhaven-lamps.js`).
    Nobody lives here: no person, shop, quest, line of talk, enemy, chest, bed or rest point; the inn has no name.
    `build` is called once, the first time the region is loaded; what it returns is `G.builtOf.ironhaven.lowtown` */
 import { G } from '../game/ctx.js';
@@ -20,7 +20,6 @@ import { paving } from './ironhaven-lowtown-paving.js';
 import { hall } from './ironhaven-lowtown-hall.js';
 import { inn } from './ironhaven-lowtown-inn.js';
 import { props } from './ironhaven-lowtown-props.js';
-import { pools } from './ironhaven-lowtown-glow.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
@@ -34,7 +33,6 @@ function build(g, zone) {
   const W = watch(g, [D]);
   const lamps = [];
   const P = paving(), H = hall(zone, lamps), I = inn(zone, lamps), T = props(zone, lamps, D);
-  const N = pools(lamps); g.add(N);
   for (const m of [P, H.near, H.far, I.near, I.far, T.near, T.far]) g.add(m);
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }   /* a halo round each lantern once it is dark (fx/fx.js) */
   /* which finish of the things that are not houses is drawn: asked with the houses' own switch, by where the player stands */
@@ -44,9 +42,9 @@ function build(g, zone) {
     const p = G.player && G.player.pos; if (!p) return;
     const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - hx), Math.max(0, Math.abs(p.z - cz) - hz)), k = d < SEEN.near ? 0 : d < SEEN.small ? 1 : 2; if (k === was) return; was = k;
     for (const B of [H, I, T]) { B.near.visible = k === 0; B.far.visible = k !== 0; }
-    P.visible = k < 2; N.visible = k < 2;
+    P.visible = k < 2;
   };
-  return { district: D, paving: P, glow: N, hall: H, inn: I, props: T, lamps, ms: performance.now() - t0, MEETS };
+  return { district: D, paving: P, hall: H, inn: I, props: T, lamps, ms: performance.now() - t0, MEETS };
 }
 
 export const LOWTOWN = {

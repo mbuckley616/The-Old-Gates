@@ -402,6 +402,8 @@ function spoils(f, R, loot) {
   const sp = SPOILS[tier]; for (const [id, p, n] of sp.loot) if (R.chance(p)) loot.push([id, n || 1]);
   return R.int(sp.gold[0], sp.gold[1]);
 }
+/* how far a place is from the eye, or 1e9 where it lies behind it: what is drawn only for show is done loosely there (actors/cape.js, `Shroud`) */
+const fromEye = (p) => { const c = G.camera; if (!c) return 0; const e = c.matrixWorld.elements, dx = p.x - e[12], dy = p.y + 1 - e[13], dz = p.z - e[14]; return dx * e[8] + dy * e[9] + dz * e[10] > 4 ? 1e9 : Math.hypot(dx, dy, dz); };
 export class Foe extends Actor {
   constructor(o) {
     const k = KINDS[o.kind];
@@ -728,7 +730,7 @@ export class Foe extends Actor {
     s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT; s.sleep = this.asleep ? 1 - 0.6 * (this.stir || 0) : 0;   /* lying up in its den, and how deep (world/woodden.js; Session 3522) */
     this.anim.update(dt, s);
     /* its strands follow the bones as they now lie, and rest on the floor under it once it has fallen */
-    if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t); }
+    if (this.shroud) { this.shroud.floor = this.pos.y; this.shroud.update(dt, G.t, fromEye(this.pos)); }
   }
   // back to where it started, whole
   /* a blow that touched its mark, or whose wave through the floor struck it, shows the mark can be come at, and every

@@ -42,7 +42,7 @@ export const HEAD = { slab: 0.15, thud: 2.5 };
 export function ceilAt(z, x, zz, lo, hi) {
   let c = Infinity;
   if (z.roof) { const y = z.roof(x, zz); if (y >= lo) c = y; }
-  for (const f of z.floors) {
+  for (let k = 0; k < 2; k++) for (const f of z.floorsBy(x, zz, k)) {
     const dx = x - f.x, dz = zz - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
     const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz) continue;
     const y = (typeof f.y === 'function' ? f.y(lx, lz) : f.y) - HEAD.slab; if (y >= lo && y < c) c = y;

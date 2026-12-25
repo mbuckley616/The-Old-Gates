@@ -7,18 +7,20 @@
    ironhaven-folk-body.js, one instanced mesh for all), and beyond that nothing. A body is made the first time one is wanted, one a
    frame, and the far figure stands for them until it is ready. Indoors is the only place anyone is put away: a door is a dark opening
    that they walk into, and they are gone behind it */
-import { G } from '../game/ctx.js';
+import { G, say } from '../game/ctx.js';
 import { heldItem } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 import { heightAt } from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth, TAU } from '../core/util.js';
+import { Patrol } from './patrol.js';
+import { Guards } from './ironhaven-guards.js';
 import { WAYS, PLACES, PEOPLE, DECKS } from './ironhaven-folk-plan.js';
 import { net, route, along, ease } from './ironhaven-folk-ways.js';
 import { dressed, FarFolk, inks, lookOf, thing } from './ironhaven-folk-body.js';
 
-export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6 };
+export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
-const _v = new THREE.Vector3(), _o = {}, _q = { x: 0, z: 0 };
+const _v = new THREE.Vector3(), _o = {}, _q = { x: 0, z: 0 }, _w = {};
 const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
 /* ---------------- what the hands do ----------------
@@ -68,7 +70,7 @@ export class Townsfolk {
     for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; }
     this.net = net(WAYS, outer);
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
-    this.times();
+    this.times(); this.spread();
     this.root = new THREE.Group(); this.root.name = 'ironhaven:folk'; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
   }
@@ -76,6 +78,15 @@ export class Townsfolk {
      a place before they have been at it a while */
   times() {
     for (const c of this.people) { const L = c.legs; let was = -9; for (const g of L) { const t = this.way(c, g).total / c.pace / HOUR; g.at = Math.max(g.due - t, was); was = g.at + t + 0.35; } if (L.length) c.over = was - 0.35 - 24 - L[0].at; }
+  }
+  /* two whose hours put them on one spot at once: the later of them stands a step to the side of it */
+  spread() {
+    const by = {}; for (const c of this.people) c.legs.forEach((g, k) => { if (!this.at[g.to].hide) (by[g.to] || (by[g.to] = [])).push({ c, g, k, a: g.at + g.r.total / c.pace / HOUR, b: c.legs[(k + 1) % c.legs.length].at }); });
+    const shut = (x, z, own) => { for (const id in this.at) { const q = this.at[id]; if (id !== own && !q.hide && Math.hypot(q.x - x, q.z - z) < 0.7) return true; } const v = { x, z }; this.zone.resolve(v, CROWD.r, this.stand(x, z, this.at[own]), 1.6); return Math.hypot(v.x - x, v.z - z) > 0.05; };
+    for (const id in by) { const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
+      if (!L.some((o, j) => j < i && o.b > q.a - 0.05)) return; const A = this.at[id], y = A.yaw || 0, n = id + '+' + q.c.i;
+      for (const o of [0.85, -0.85, 1.7, -1.7]) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
+    }); }
   }
   key(c, to) { return to === 'home' ? 'home:' + c.home : to; }
   way(c, g) { return g.r || (g.r = route(this.net, this.at[g.from], this.at[g.to], c.side)); }
@@ -99,8 +110,38 @@ export class Townsfolk {
   /* where the hour puts one: out into `_o` */
   place(c, hour) {
     const L = c.legs; if (!L.length) return null; let k = L.length - 1; for (let j = 0; j < L.length; j++) if (L[j].at <= hour) k = j;
-    const g = L[k], r = this.way(c, g), A = this.at[g.from], B = this.at[g.to], m = ((hour - g.at + 24) % 24) * HOUR * c.pace - c.late, q = _o;
-    q.leg = g; q.r = r; q.m = Math.max(0, m); q.A = A; q.B = B; q.there = m >= r.total; along(r, m, q); q.hide = (B.hide && m > r.total - 0.12) || (A.hide && m < 0.12) || r.lost; q.left = r.total - m; return q;
+    const g = L[k], r = this.way(c, g), m = ((hour - g.at + 24) % 24) * HOUR * c.pace - c.late, q = _o;
+    q.k = k; q.raw = m; if (c.feet) { const f = c.feet, l = L[f.k]; return this.stood(q, l, this.way(c, l), f.m, f.back); }
+    return this.stood(q, g, r, m, false);
+  }
+  stood(q, g, r, m, back) {
+    const A = this.at[g.from], B = this.at[g.to]; q.leg = g; q.r = r; q.m = Math.max(0, m); q.A = A; q.B = B; q.there = m >= r.total; along(r, m, q); if (back) { q.dx = -q.dx; q.dz = -q.dz; } q.hide = (B.hide && m > r.total - 0.12) || (A.hide && m < 0.12) || r.lost; q.left = r.total - m; return q;
+  }
+
+  /* A fight near them: they make off along the way they were on, whichever way along it leads away, on their own `feet` and not the
+     hour's, as far as `safe`, and in at a door if they come to one. When it is over, or far enough off, they go back to their day at
+     a quick walk: on to where they were going, and through each place they should have been at since, until the hour has them again */
+  alarm(dt) {
+    const F = G.foes.filter((f) => !f.dead && !f.gone && f.ai === 'fight' && f.zone === 'ironhaven' && f.team !== 'crown'); this.fights = F;
+    for (const c of this.people) {
+      if (c.lead || c.pos.y === 0) continue; let near = null, nd = c.feet && c.feet.away ? CROWD.safe : CROWD.flee;
+      if (!c.hide) for (const f of F) { const d = Math.hypot(f.pos.x - c.pos.x, f.pos.z - c.pos.z); if (d < nd) { nd = d; near = f; } }
+      if (!near && !c.feet) continue; const L = c.legs, n = L.length;
+      if (!c.feet) { const q = this.place(c, G.sky.hour); c.feet = { k: q.k, m: Math.min(q.m, q.r.total), back: false, away: true, t: 0 }; }
+      const f = c.feet; let r = this.way(c, L[f.k]);
+      if (near) {
+        f.away = true; f.t -= dt;
+        if (f.t <= 0) { f.t = 1.2; const far = (m) => { along(r, m, _w); return Math.hypot(_w.x - near.pos.x, _w.z - near.pos.z) - (m <= 0 || m >= r.total ? 2 : 0); }, a = far(f.m + 7), b = far(f.m - 7); f.back = Math.abs(a - b) < 1.5 && f.sure ? f.back : b > a; f.sure = true; }
+        f.m += (f.back ? -1 : 1) * CROWD.run * (c.o.old ? 0.7 : 1) * dt;
+        if (f.back && f.m <= 0) { if (this.at[L[f.k].from].hide) f.m = 0; else { f.k = (f.k + n - 1) % n; f.m = this.way(c, L[f.k]).total; f.t = 0; } }
+        else if (!f.back && f.m >= r.total) { if (this.at[L[f.k].to].hide) f.m = r.total; else { f.k = (f.k + 1) % n; f.m = 0; f.t = 0; } }
+        continue;
+      }
+      f.sure = false; if (f.away) { f.away = false; f.rest = 3 + (c.i % 5); } if ((f.rest -= dt) > 0) continue;   /* they stand a while and look, before they go on */
+      f.back = false; const go = c.pace * 1.3 * dt, q = (c.feet = null, this.place(c, G.sky.hour)), k = q.k, m = Math.min(q.m, q.r.total); c.feet = f; r = this.way(c, L[f.k]);
+      if (k === f.k) { if (Math.abs(m - f.m) <= go) { c.feet = null; continue; } f.m += Math.sign(m - f.m) * go; f.back = m < f.m; }
+      else { f.m += go; if (f.m >= r.total) { f.k = (f.k + 1) % n; f.m = 0; } }
+    }
   }
 
   update(dt) {
@@ -108,8 +149,9 @@ export class Townsfolk {
     if (!on) { if (this.lamp) this.lamp.y = -999; for (const c of this.people) this.stow(c); this.hour = -1; return; }
     const hour = G.sky.hour, dh = this.hour < 0 ? 9 : Math.abs(((hour - this.hour + 36) % 24) - 12), jump = dh > 0.05; this.hour = hour; this.frame++; this.t += dt;
     const p = G.player, eye = G.cam && G.cam.cut ? G.cam.cut.pos : p.pos, P = this.people, zone = this.zone, night = G.sky.night || 0; this.lit = 0;
-    this.watch(dt, p);
+    this.watch(dt, p); if (jump) for (const c of P) c.feet = null; else this.alarm(dt);
     this.others = G.actors.filter((a) => a !== this && a !== p && !a.dead && a.pos && a.zone === 'ironhaven' && a.rig && a.rig.root && a.rig.root.visible && Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) < 60);
+    this.soldiers();
     /* where each is */
     for (const c of P) {
       const w = c.lead, q = this.place(w || c, hour); if (!q || (w && w.hide)) { c.hide = true; c.near = false; continue; }
@@ -128,7 +170,7 @@ export class Townsfolk {
     this.mind(dt, p);
     /* a way is eased round what stands in it the first time it is wanted, the nearest first, a piece of one a frame */
     let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
-    if (want) { const g = want.leg, A = this.at[g.from]; ease(g.r, zone, this.stand(g.r.way[0][0], g.r.way[0][1], A), 0.3); }
+    if (want) { const g = want.leg, A = this.at[g.from]; const r = g.r, y = r.easing ? 0 : this.stand(r.way[0][0], r.way[0][1], A); for (let k = 0; k < 5; k++) { along(r, r.easing ? r.easing.m : 0, _w); if (this.lend(_w.x, _w.z, () => ease(r, zone, y, 0.3, 12))) break; } }
     /* what they are seen as */
     const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
@@ -138,20 +180,36 @@ export class Townsfolk {
       if (c.hide) { this.stow(c); c.fresh = true; continue; }
       const x = c.gx + c.ox, z = c.gz + c.oz;
       if (c.fresh) { c.y = this.footing(c, x, z, null); c.ty = c.y; c.yaw = this.heading(c, x, z); }
-      else if (c.want || c.d < 90 || (this.frame + c.i) % 8 === 0) c.ty = this.footing(c, x, z, c.y);
+      else if ((this.frame + c.i) % (c.d < 14 ? 1 : c.want ? 3 : 8) === 0) c.ty = this.lend(x, z, () => this.footing(c, x, z, c.y));
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.body(c, dt, p, night); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, c.ink, c.there && c.does === 'sit'); }
+      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, c.ink, c.there && c.does === 'sit'); }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
   }
+  /* `Zone.groundAt` looks through every floor of the city, nearly three thousand of them, each time a foot is set down: with thirty bodies that
+     was two thirds of what the crowd cost. So while one of them is stepped the zone is lent only the floors about them, found
+     for a square of ground at a time and looked for again every few seconds (a floor may move), and has its own back after */
+  about(x, z) {
+    const all = this.zone.floors, k = Math.floor(x / 8) + ',' + Math.floor(z / 8), S = this.squares || (this.squares = new Map()); let q = S.get(k);
+    if (!q || q.n !== all.length || Math.abs(this.t - q.t) > q.keep) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; q = { n: all.length, t: this.t, keep: 3 + (S.size % 7) * 0.4, list: all.filter((f) => Math.abs(cx - f.x) <= f.r + 7 && Math.abs(cz - f.z) <= f.r + 7) }; S.set(k, q); }
+    return q.list;
+  }
+  lend(x, z, fn) { const Z = this.zone, all = Z.floors, few = this.about(x, z); Z.floors = few; try { return fn(); } finally { Z.floors = all; } }
   /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
   stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
   footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
-  heading(c) { if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
+  heading(c) { if (c.feet && !c.feet.away && c.feet.rest > 0 && this.fights.length) return faceTo(c.gx, c.gz, this.fights[0].pos.x, this.fights[0].pos.z); if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
 
+  /* the Crown's men, as the crowd sees them when it gives way: those who walk (world/patrol.js) and those who stand (world/ironhaven-guards.js) */
+  soldiers() {
+    const S = this.crown || (this.crown = []), eye = G.player.pos; let n = 0;
+    const add = (x, z, vx, vz) => { if (Math.abs(x - eye.x) > 70 || Math.abs(z - eye.z) > 70) return; const o = S[n] || (S[n] = {}); n++; o.x = x; o.z = z; o.vx = vx; o.vz = vz; };
+    for (const id in Patrol.pairs) if (id.startsWith('iron-way')) for (const w of Patrol.pairs[id]) if (w.out && !w.away && w.seen) add(w.x, w.z, w.dx * w.sp, w.dz * w.sp);
+    for (const m of Guards.men) if (m.on && !m.away) add(m.x, m.z, 0, 0); this.crownN = n;
+  }
   /* a weapon drawn beside them, or a leap landing: those near start and step back from it, once, and are not troubled again
      until it has been put away a while */
   watch(dt, p) {
@@ -169,16 +227,19 @@ export class Townsfolk {
     for (const c of P) {
       c.wait = false; c.sx = c.sx || 0; c.sz = c.sz || 0; if (c.hide) continue; let tx = 0, tz = 0; const near = c.d < 60;
       if (c.scared > 0.25) { tx = c.bx; tz = c.bz; if (!c.there) { c.wait = true; } }
-      else if (near && !c.there) {
+      else if (near && !c.there && !(c.feet && c.feet.rest > 0 && !c.feet.away)) {
         const ux = c.dx, uz = c.dz, rx = -uz, rz = ux, x = c.gx, z = c.gz; let side = 0;
-        const meet = (ox, oz, wide, gap, vx, vz) => { const ex = ox - x, ez = oz - z, a = ex * ux + ez * uz, s = ex * rx + ez * rz; if (a < -0.5 || a > gap || Math.abs(s) > wide) return; const along_ = vx * ux + vz * uz; if (along_ > 0.35) { if (a > 0.2 && a < 1.5 && along_ < c.pace) c.wait = true; return; } const go = (s > 0.12 && along_ > -0.3 ? -1 : 1) * 1; const need = go > 0 ? wide + s : s - wide; if (Math.abs(need) > Math.abs(side)) side = need * smooth(gap, gap * 0.5, a); };
+        const meet = (ox, oz, wide, gap, vx, vz) => { const ex = ox - x, ez = oz - z, a = ex * ux + ez * uz, s = ex * rx + ez * rz; const along_ = vx * ux + vz * uz, on = along_ < -0.35, far = on ? gap * 1.6 : gap; if (a < -0.5 || a > far || Math.abs(s) > wide) return;
+          /* one who crosses from the right goes first */
+          if (Math.abs(along_) <= 0.35 && s > 0.2 && a > 0.3 && a < 1.7 && vx * rx + vz * rz < -0.5) { c.wait = true; return; } if (along_ > 0.35) { if (a > 0.2 && a < 1.5 && along_ < c.pace) c.wait = true; return; } const go = s > (on ? 0.3 : 0.12) ? -1 : 1;   /* to the right of one coming, unless they are well over to that side already: each sees the other so, and both turn the same way */ const need = go > 0 ? wide + s : s - wide; if (Math.abs(need) > Math.abs(side)) side = need * smooth(far, far * 0.5, a); };
         if (pd) {
           const ex = p.pos.x - x, ez = p.pos.z - z, a = ex * ux + ez * uz, s = ex * rx + ez * rz, across = p.vel.x * rx + p.vel.z * rz;
           if (pv > 0.6 && a > 0 && a < 3.4 && Math.abs(across) > pv * 0.55 && s * across < 0.2 && Math.abs(s) < 1 + pv * 1.1) c.wait = true;
           else meet(p.pos.x, p.pos.z, 0.95, 3, p.vel.x, p.vel.z);
         }
-        for (const o of P) if (o !== c && !o.hide && o !== c.lead && o.lead !== c && Math.abs(o.gx - x) < 3 && Math.abs(o.gz - z) < 3) meet(o.pos.x, o.pos.z, 0.72, 2.6, o.vx, o.vz);
+        for (const o of P) if (o !== c && !o.hide && o !== c.lead && o.lead !== c && Math.abs(o.gx - x) < 4.2 && Math.abs(o.gz - z) < 4.2) meet(o.pos.x, o.pos.z, 0.72, 2.6, o.vx, o.vz);
         for (const o of this.others) if (Math.abs(o.pos.x - x) < 3 && Math.abs(o.pos.z - z) < 3) meet(o.pos.x, o.pos.z, 0.8, 2.6, o.vel ? o.vel.x : 0, o.vel ? o.vel.z : 0);
+        for (let i = 0; i < this.crownN; i++) { const o = this.crown[i]; if (Math.abs(o.x - x) < 4.5 && Math.abs(o.z - z) < 4.5) meet(o.x, o.z, 0.85, 2.6, o.vx, o.vz); }
         side = clamp(side, -1.1, 1.1) * sat((Math.min(c.left, c.m) - 0.8) / 1.6); tx = rx * side; tz = rz * side;
       }
       /* nobody waits for ever: after six seconds they go round */
@@ -191,11 +252,13 @@ export class Townsfolk {
       const k = dt > 0 ? 1 / dt : 0; c.sx = damp(c.sx, clamp((c.ox - bx) * k, -1.5, 1.5), 10, dt); c.sz = damp(c.sz, clamp((c.oz - bz) * k, -1.5, 1.5), 10, dt);
     }
     /* two bodies that have come together all the same are eased apart */
-    for (let i = 0; i < P.length; i++) { const a = P[i]; if (a.hide || a.d > 60 || Math.min(a.left, a.m) < 1 && !a.there) continue; for (let j = i + 1; j < P.length; j++) { const b = P[j]; if (b.hide || (a.there && b.there)) continue; const ex = b.gx + b.ox - a.gx - a.ox, ez = b.gz + b.oz - a.gz - a.oz, d = Math.hypot(ex, ez); if (d >= 0.5) continue; const k = (0.5 - d) / (d || 1) * Math.min(1, dt * 8), s = a.there ? 0 : b.there ? 1 : 0.5; a.ox -= ex * k * s; a.oz -= ez * k * s; b.ox += ex * k * (1 - s); b.oz += ez * k * (1 - s); } }
+    for (let i = 0; i < P.length; i++) { const a = P[i]; if (a.hide || a.d > 60 || Math.min(a.left, a.m) < 1 && !a.there) continue; for (let j = i + 1; j < P.length; j++) { const b = P[j]; if (b.hide || (a.there && b.there)) continue; const ex = b.gx + b.ox - a.gx - a.ox, ez = b.gz + b.oz - a.gz - a.oz, d = Math.hypot(ex, ez); if (d >= 0.56) continue; const k = (0.56 - d) / (d || 1) * Math.min(1, dt * 8), s = a.there ? 0 : b.there ? 1 : 0.5; a.ox -= ex * k * s; a.oz -= ez * k * s; b.ox += ex * k * (1 - s); b.oz += ez * k * (1 - s); } }
   }
 
   make(c) {
     const { rig } = dressed(c.id, c.name); c.rig = rig; rig.mesh.frustumCulled = true; c.anim = new HumanAnim(rig, { scale: c.look.h, r: rng('iron:breath:' + c.i) }); if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null);
+    /* their feet, near you: as yours sound, and quieter; no two within a tenth of a second */
+    c.anim.onStep = (i, at) => { if (c.v < 0.4 || c.d > CROWD.heard || G.t - (this.stepT || 0) < 0.1 && G.t >= (this.stepT || 0)) return; this.stepT = G.t; this.steps = (this.steps || 0) + 1; say(G.surfaceAt ? G.surfaceAt(c.pos.x, c.pos.z) : 'step_stone', at, c.v > 1.8 ? 0.3 : 0.2); };
     c.things = []; for (const kind of [c.o.carry, c.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); rig.root.add(m); c.things.push({ kind, m, k }); }
     for (const [w, kind] of [['lift', 'box'], ['hang', 'cloth']]) if (c.day.some((d) => d[2] === w)) { const m = thing(kind); m.visible = false; rig.root.add(m); if (w === 'lift') c.box = m; else c.cloth = m; }
     c.hands = (P, t) => { const g = c.hand; if (g) g(P, t, c); for (const q of c.things) if (q.held) q.k.hand(P); };
