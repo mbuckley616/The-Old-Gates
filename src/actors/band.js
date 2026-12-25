@@ -108,7 +108,7 @@ export const Bands = {
       const b = BANDS[name]; if (b.zone !== G.zone) { if (b.roused) standDown(b, members(b)); continue; }
       const who = members(b); if (!who.length) { b.roused = false; continue; }
       if (b.roused) {
-        if (!p || p.dead || p.zone !== b.zone || Math.hypot(p.pos.x - b.at[0], p.pos.z - b.at[1]) > b.far) { standDown(b, who); continue; }
+        if (!p || p.dead || p.zone !== b.zone || Math.hypot(p.pos.x - b.at[0], p.pos.z - b.at[1]) > b.far || (b.lost && b.lost(p)) /* it is where none of them can come (world/valefour.js; Session 3565) */) { standDown(b, who); continue; }
         for (const e of who) {
           if (e.dead) { e.fell = true; continue; }
           if (!e.kept) enlist(b, e, G.t);   /* one who joined a band already roused (the Outlaw Chief's call, actors/chief.js) */
@@ -126,7 +126,7 @@ export const Bands = {
         e.fought = e.ai === 'fight';
         if (e.fought && (e.hp < e.hpMax || e.aiT > BAND.beat)) at = e.pos;
       }
-      if (at && p && !p.dead) rouse(b, who, at);
+      if (at && p && !p.dead && !(b.lost && b.lost(p))) rouse(b, who, at);
     }
   },
 };
