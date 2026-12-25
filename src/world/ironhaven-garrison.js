@@ -18,7 +18,7 @@ import { ramp } from './ironhaven-garrison-ramp.js';
 import { chapel } from './ironhaven-garrison-chapel.js';
 import { guild, mageTower, globe, about, GUILD } from './ironhaven-garrison-guild.js';
 import { bridge, bridgeAt, BRIDGE } from './ironhaven-garrison-bridge.js';
-import { STREETS, GARDEN, pave, streetLamps, garden, churchyard, crownsMesh } from './ironhaven-garrison-ground.js';
+import { STREETS, GARDEN, bareGround, pave, streetLamps, garden, churchyard, crownsMesh } from './ironhaven-garrison-ground.js';
 
 const NEAR = 210, HALF = { garrison: [76, 226, -500, -196], close: [-182, -50, -500, -384] };
 
@@ -63,6 +63,7 @@ function build(g, zone) {
 export const GARRISON = {
   id: 'garrison', order: 8, replaces: ['mage'],
   build,
+  paint(bare) { bare(bareGround()); },
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; }, tw = about(7.6, BRIDGE.deg), front = GUILD.house;
     return {

@@ -477,7 +477,12 @@ function gate(K, g, D) {
     for (let x = -xw - 0.3; x < xw + 0.29; x += (xw + 0.3) / 4) K.ink(SLATE, SURF.plain, 0.16).face([x, y0, zrb], [x + (xw + 0.3) / 4, y0, zrb], [x + (xw + 0.3) / 4, y1 - 0.25, zrf + 0.9], [x, y1 - 0.25, zrf + 0.9], [0, 1, 0.3]);
     K.ink(FRAME, SURF.wood, 0.1).face([-xw - 0.3, y0 - 0.25, zrb], [xw + 0.3, y0 - 0.25, zrb], [xw + 0.3, y1 - 0.5, zrf + 0.9], [-xw - 0.3, y1 - 0.5, zrf + 0.9], [0, -1, -0.3], 0.6, 0.6, 0.6, 0.6);
     M.box(0, y1 - 0.38, zrf + 0.9, xw + 0.3, 0.14, 0.06, 0, 1);
-    K.ink(FRAME, SURF.wood, 0.1).face([-xw, roof, zrb], [xw, roof, zrb], [xw, y0, zrb], [-xw, y0, zrb], [0, 0, -1]);
+    /* its back and the room's under it, which the city sees: dark boards framed in posts and rails on one deep beam, with
+       two rows of shuttered lights */
+    K.ink(OAK_D, SURF.wood, 0.1).face([-xw, roof, zrb], [xw, roof, zrb], [xw, y0, zrb], [-xw, y0, zrb], [0, 0, -1]);
+    { const n = Math.max(4, Math.round(xw * 2 / 1.7)), w = xw * 2 / n, lo = deck - 0.9, rail = (y, h = 0.11) => { K.ink(FRAME, SURF.wood, 0.1); M.box(0, y, zrb - 0.08, xw, h, 0.1, 0, 1); };
+      K.ink(OAK, SURF.wood, 0.1); M.box(0, deck - 0.62, zrb - 0.12, xw + 0.1, 0.5, 0.16, 0, 1); rail(roof); rail(y0 - 0.12); rail(deck + 1.25); rail(deck + 2.75);
+      for (let i = 0; i <= n; i++) { K.ink(FRAME, SURF.wood, 0.1); M.box(-xw + i * w, (lo + y0) / 2, zrb - 0.08, 0.12, (y0 - lo) / 2, 0.09, 0, 0.9); if (i < n) { K.ink(SLIT, SURF.window, 0.02); M.box(-xw + (i + 0.5) * w, deck + 2, zrb - 0.03, w / 2 - 0.25, 0.6, 0.03, 0, 1); M.box(-xw + (i + 0.5) * w, (roof + y0) / 2, zrb - 0.03, w / 2 - 0.3, 0.5, 0.03, 0, 1); } } }
     /* the frame on the boards: posts, rails, braces, and a row of shuttered lights */
     const np = Math.max(4, Math.round(xw * 2 / 1.5)), pw = xw * 2 / np;
     for (let i = 0; i <= np; i++) { const x = -xw + i * pw; K.ink(FRAME, SURF.wood, 0.1); M.box(x, (deck - 1 + roof + 1) / 2, zrf + 0.07, 0.15, (roof + 2 - deck) / 2, 0.1, 0, 0.9); if (i < np) { K.ink(SLIT, SURF.window, 0.02); M.box(x + pw / 2, deck + 2.3, zrf + 0.03, pw / 2 - 0.3, 0.42, 0.02, 0, 1); K.ink(FRAME, SURF.wood, 0.1).face([x + 0.1, deck - 0.7, zrf + 0.06], [x + 0.3, deck - 0.7, zrf + 0.06], [x + pw - 0.1, deck + 1.1, zrf + 0.06], [x + pw - 0.3, deck + 1.1, zrf + 0.06], [0, 0, 1]); } }

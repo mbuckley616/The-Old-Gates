@@ -18,7 +18,7 @@ import { rng } from '../core/util.js';
 import { U } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
 import { PLAN, cityY, streetY } from './ironhaven.js';
-import { layDistrict, watch, bareStreets } from './ironhaven-kit.js';
+import { layDistrict, watch } from './ironhaven-kit.js';
 import { WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 import { Tops, frame, INK, coals, beam, rod } from './ironhaven-hammers-kit.js';
 import { works, armory, WK } from './ironhaven-hammers-works.js';
@@ -245,11 +245,13 @@ function build(g, zone) {
   set('great', true); set('sheds', true);
   return { root, district: D, watch: W, meshes: m, tris, tops, lines: LINES, trestle: TRESTLE, show: (mode) => { hold = mode !== 'auto'; if (hold) for (const k in near) set(k, mode === 'near'); D.show(mode); }, ms: performance.now() - t0, took: { houses: t1 - t0 } };
 }
-/* no grass in the district: its ground is cinders and setts. The south lane, two broad strokes, and one for the corner under the trestle; nothing south of z -198 east of x -185, which is Low Town's */
-G.on('region', () => { if (G.region === 'ironhaven') bareStreets([{ pts: [[-226, -194], [-186, -194]], wide: 8 }, { pts: [[-226, -248], [-46, -248]], wide: 100 }, { pts: [[-216, -340], [-80, -340]], wide: 74 }, { pts: [[-203, -394], [-80, -394]], wide: 34 }]); });
+/* no grass in the district: its ground is cinders and setts. The south lane, two broad boxes, and one for the corner under
+   the trestle; nothing south of z -198 east of x -185, which is Low Town's */
+const BARE = [[-226, -186, -198, -190], [-226, -46, -298, -198], [-216, -80, -377, -303], [-203, -80, -411, -377]].map((box) => ({ box }));
 
 export const HAMMERS = {
   id: 'hammers', order: 7, replaces: ['stack'],
+  paint(bare) { bare(BARE); },
   build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; }, t = along(30), u = along(80);

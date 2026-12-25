@@ -250,6 +250,18 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   by the goatherd, carried up the old road, tied at the top, paid for in the hamlet. `docs/regions/ironhaven.md` is
   Ironhaven on paper, with its pieces in the order they are to be built: nothing of it is built until he has answered
   its five questions.
+- **Ironhaven, and the sixth round** (Session 3530 on, begun 24 Dec 2026). The third region is `world/ironhaven.js`
+  (`PLAN`, `H`, `cityY`, `streetY`: every measured number the city is built to; `tideAt(hour)`: its lake rises and falls
+  2.4 m twice a day). The city is ten **pieces**, each a module of its own, `world/ironhaven-<piece>.js`, that hands over
+  one row: `{ id, order, replaces, build(g, zone), jumps(kit) }`. `ironhaven-parts.js` lists them and no piece edits it, nor
+  `ironhaven.js`, `game/jumps.js` or another piece; `replaces` names the grey stand-ins a piece has built for real. A
+  piece's jump-ins are the rows its `jumps(kit)` returns, each id beginning `ironhaven-`. Its houses come from the house kit
+  (`ironhaven-kit.js`, whose head is its contract: `layDistrict`, `D.add`, `watch`): the kit is frozen, a district calls
+  it. A street is painted into the land in `paint` of `ironhaven.js` from the line its piece reports; `bareStreets` is the
+  stop-gap until then. A great building there is a shell: solid, lit at night, its doors shut. The road from the Deepwood
+  into it stays shut until he opens it. `actors/figure.js` (`buildFigure`, `LEVELS` A, B, C and far) is the more realistic
+  person, on the same bones as `rig.js`, and `actors/people.js` (`figureLevel`) the one place that says who wears it: the
+  jump-ins `people-new` and `people-new-fight` alone, until he has picked a level.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -604,6 +616,15 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   and check the thing itself elsewhere (Session 3516).
 - A picture drawn before another pull request landed shows the place as it was: a card's picture is fetched from main
   and looked at again before it is linked (Session 3529's hall was drawn under the haze 3528 took away).
+- A session that reaches its model's weekly limit stops where it stands, in silence, with whatever it had not pushed
+  (25 Dec 2026: five at once, two of them with nothing pushed but a stub). A helper pushes after its stub, after its first
+  drawing build and every half hour after that, and whoever runs the helpers looks at `list_sessions` when one goes quiet.
+- A region that many sessions build at once is laid out first by one: a module kept for each piece, one file that lists
+  them, and whose ground is whose, in metres. Six pieces of Ironhaven landed in an hour and a half (25 Dec 2026) and none
+  was sent back for a conflict, where the Deepwood's had collided on three files the night before.
+- Strewn rock is set by the ground at its middle, so on a face the rest of it hangs in the air. A region's `flora.swept`
+  keeps it off ground steeper than 0.95 (`world/ironhaven.js`).
+- A look card's `open` is the words on its button ("Open at the bridge"), never the link: the link is `url`.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

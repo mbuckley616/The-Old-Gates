@@ -4,7 +4,7 @@
    its top over the rim's lowest place (due south, 321.6 m), turns on a tower at the mountain's foot and runs straight
    down to the city's west wall, where the Hammers are. It is a way to walk: one floor a straight, a level turning
    place between them. It STOPS at `WORKS.end`, 20 m short of the wall's line, at `WORKS.y.end`: the stretch over the
-   wall and inside it is the Hammers' (piece 7), and `WORKS.stop` is the timber bar across its end until that is built.
+   wall and inside it is the Hammers' (piece 7) and carries the way on. `WORKS.stop` puts a timber bar across the end.
    Tiers of every leg stand on the same levels (every `tier` metres over the sea), so the long timbers between legs run
    level and what is solid is a box where a timber is drawn. Iron ties are too thin to stop anyone, by intent */
 import { rng } from '../core/util.js';
@@ -14,7 +14,7 @@ import { PLAN } from './ironhaven.js';
 import { beam, rod, nearFar } from './ironhaven-outside-kit.js';
 
 const HEAD = [-467, -704], BEND = [-455, -653], END = [-230.1, -415.1];
-export const WORKS = { mine: PLAN.mine, head: HEAD, bend: BEND, end: END, y: { foot: PLAN.mine.y, head: 330, bend: 323, end: 278 }, wide: 4.4, tier: 10, span: 14.7, stop: true, near: 240 };
+export const WORKS = { mine: PLAN.mine, head: HEAD, bend: BEND, end: END, y: { foot: PLAN.mine.y, head: 330, bend: 323, end: 278 }, wide: 4.4, tier: 10, span: 14.7, stop: false, near: 240 };
 const unit = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dx / l, dz / l, l]; };
 const D1 = unit(HEAD, BEND), D2 = unit(BEND, END), yawOf = (d) => Math.atan2(-d[1], d[0]);
 const TIMBER = 0x57483a, PLANK = 0x74675a, BOARD = 0x4a3f35, IRON = 0x27292d, RUST = 0x5c3828, FOOT = 0x5b5754, ORE = 0x61372a;
