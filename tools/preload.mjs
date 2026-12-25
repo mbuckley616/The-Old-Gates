@@ -7,14 +7,13 @@
 // following each `import … from` out of ROOTS; what is fetched only when it is wanted (`import('…')`: a town's people, the
 // music page) is left to be. The order is the alphabet's, one to a line, so that two sessions' new modules seldom meet.
 // Nothing breaks when a module is missing from the list: it is only fetched later, as it was before. So the `smoke` suite
-// lets a few be missing (SLACK: two pull requests that each add a module would otherwise turn main red between them) and
-// fails when there are more, or when the list names a file that is gone.
+// only prints how many are missing (several pull requests that each add a few, each green alone, would otherwise turn main
+// red between them), and fails when the list names a file that is gone. Whoever closes a round of work runs this.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOTS = ['src/main.js', 'src/ui/panels.js', 'src/core/audio.js'];   /* main.js asks for the other two by `import('…')`, always, as it starts */
 const OPEN = '<!-- preload: made by tools/preload.mjs, never by hand -->', SHUT = '<!-- /preload -->';
-export const SLACK = 12;
 
 /* every module reached from ROOTS, by its path from the front page */
 export function reached(root = HERE) {
@@ -30,7 +29,7 @@ export const listed = (html) => [...html.matchAll(/<link rel="modulepreload" hre
 export function preloadCheck(root = HERE) {
   const have = listed(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), want = reached(root), H = new Set(have), W = new Set(want);
   const missing = want.filter((f) => !H.has(f)), gone = have.filter((f) => !fs.existsSync(path.join(root, f))), idle = have.filter((f) => !W.has(f) && !gone.includes(f));
-  return { ok: !gone.length && missing.length + idle.length <= SLACK, n: have.length, missing, idle, gone };
+  return { ok: !gone.length, n: have.length, missing, idle, gone };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = path.join(HERE, 'index.html');
