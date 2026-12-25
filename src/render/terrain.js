@@ -185,8 +185,10 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
-  c = mix(c, mix(dirt, stone, 0.75), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
+  if (uHeath > 0.0) stone = mix(vec3(0.075, 0.074, 0.072), stone * 0.86, heathAt(P.xz));   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
+  c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
   vec3 crop = mix(vec3(0.5, 0.39, 0.13), vec3(0.62, 0.5, 0.19), n3);
+  if (uHeath > 0.0) { float u = (P.x + P.z * 0.12) / 13.0, k = fract(sin(floor(u) * 12.9898) * 43758.5453), e = abs(fract(u) - 0.5); crop = mix(crop, k < 0.4 ? vec3(0.34, 0.3, 0.13) : vec3(0.3, 0.19, 0.11), k < 0.7 ? step(0.18, k) * 0.75 : 0.0) * (1.0 - 0.45 * smoothstep(0.44, 0.49, e)); }   /* the reach's fields lie in strips: standing, cut and ploughed (Session 3555) */
   c = mix(c, crop * 0.8, mA.b * 0.9);
   return c;
 }
