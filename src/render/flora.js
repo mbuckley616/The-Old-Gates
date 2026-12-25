@@ -292,10 +292,12 @@ export class Flora {
     this.grow();
   }
   /* scatter the loaded region's trees and rocks. The shapes and the materials are made once; a region's own are the
-     instances of them, let go when another region is loaded and grown again from its land */
+     instances of them, taken down when another region is loaded and kept (some 5 MB a region) for when it is loaded again */
   grow() {
+    const id = Land.region().id, kept = this.grown || (this.grown = {});
+    for (const m of [...this.group.children]) this.group.remove(m);
+    if (kept[id]) { const { meshes, ...own } = kept[id]; Object.assign(this, own); for (const m of meshes) this.group.add(m); this.shade = 0; this.shadeNow = 0; this.lastX = 1e9; this.lastZ = 1e9; return; }
     const { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo } = this.made;
-    for (const m of [...this.group.children]) { this.group.remove(m); m.dispose(); }
     this.rule = { ...RULES, ...(Land.region().flora || null) }; this.high = Land.region().high || 0;
     this.trees = []; this.greats = []; this.greatAt = new Map(); this.shade = 0; this.shadeNow = 0;
     const items = this.scatter(shapes);
@@ -324,6 +326,7 @@ export class Flora {
     });
     this.rocks = this.scatterRocks();
     this.lastX = 1e9; this.lastZ = 1e9;
+    kept[id] = { meshes: [...this.group.children], rule: this.rule, high: this.high, trees: this.trees, greats: this.greats, greatAt: this.greatAt, kinds: this.kinds, rocks: this.rocks, rockList: this.rockList };
   }
   scatter(shapes) {
     const out = [], cell = 8, half = 1000, rule = this.rule, high = this.high, underRoof = rule.roofed;

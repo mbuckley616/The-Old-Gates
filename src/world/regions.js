@@ -110,7 +110,8 @@ export function raise(id) {
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = id; G.fx[k].push(f); }
   G.builtOf[id] = out; G.emit('built', id, out);
 }
-/* Load a region in place of the one that is loaded: a second or two with nothing drawn, so behind a fade
+/* Load a region in place of the one that is loaded: seconds the first time it is and a part of one after (its land and what
+   grew on it are kept: world/land.js, `use`), with nothing drawn, so behind a fade
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;

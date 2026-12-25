@@ -482,6 +482,8 @@ function segDist(x, z, s) {
   const t = Math.max(0, Math.min(1, ((x - s[0]) * ex + (z - s[1]) * ez) / l));
   return Math.hypot(x - s[0] - ex * t, z - s[1] - ez * t);
 }
+/* (a road further off than its worn ground is wide leaves none here: it is not measured to; Session 3587) */
+const WORN = 4.5, nigh = (x, z, s) => x > Math.min(s[0], s[2]) - WORN && x < Math.max(s[0], s[2]) + WORN && z > Math.min(s[1], s[3]) - WORN && z < Math.max(s[1], s[3]) + WORN;
 function winGeo(w) {
   const W = w.size || WIN;
   const na = Math.round((W.along * 2) / W.da), no = W.n + 1, wa = na + 1, wo = no + 1;
@@ -501,7 +503,7 @@ function winGeo(w) {
       const rim = Math.max(smooth(W.out - W.rim, W.out, s), smooth(W.along - W.rim, W.along, Math.abs(a)));
       const y = j === 0 ? Land.heightAt(x, z) - W.under : j === 1 ? Land.heightAt(x, z) : farHeight(x, z);
       pos[k * 3] = x; pos[k * 3 + 1] = y - rim * W.drop; pos[k * 3 + 2] = z;
-      let d = 1e9; for (const g of segs) d = Math.min(d, segDist(x, z, g));
+      let d = 1e9; for (const g of segs) if (nigh(x, z, g)) d = Math.min(d, segDist(x, z, g));
       worn[k] = Math.max(0.44 * smooth(4.4, 2.1, d), 0.56 * smooth(2.1, 1.3, d));
     }
   }
@@ -552,7 +554,8 @@ export class Terrain {
       this.group.add(mesh);
       this.chunks.push({ cx, cz, mesh, geos: [null, null, null, mesh.geometry], lod: 3, x: (cx + 0.5) * CH - Land.HALF, z: (cz + 0.5) * CH - Land.HALF });
     }
-    this.farGeos = [farGeo(false), null]; this.far = new THREE.Mesh(this.farGeos[0], material(true));
+    this.backs = {}; this.views = {};   /* each region's backdrop, and its windows and mends, kept (Session 3587) */
+    this.farGeos = this.backs[Land.region().id] = [farGeo(false), null]; this.far = new THREE.Mesh(this.farGeos[0], material(true));
     this.far.matrixAutoUpdate = false; this.far.frustumCulled = false;
     this.group.add(this.far);
     this.winMat = material(true, null, true); this.wins = [];
@@ -568,14 +571,15 @@ export class Terrain {
       for (const g of c.geos) if (g) g.dispose();
       c.geos = [null, null, null, chunkGeo(c.cx, c.cz, 3)]; c.lod = 3; c.mesh.geometry = c.geos[3]; c.mesh.material = this.mat;
     }
-    for (const g of this.farGeos) if (g) g.dispose();
-    this.farGeos = [farGeo(false), null]; this.far.geometry = this.farGeos[0];
+    this.farGeos = this.backs[def.id] || (this.backs[def.id] = [farGeo(false), null]); this.far.geometry = this.farGeos[0];
     this.windows();
     this.lastX = 1e9; this.lastZ = 1e9;
   }
   /* the loaded region's windows onto its neighbours, made again from its ways (`winGeo`) */
   windows() {
-    for (const m of this.wins) { this.group.remove(m); m.geometry.dispose(); }
+    for (const m of [...this.wins, ...this.mended || []]) this.group.remove(m);
+    const id = Land.region().id, had = this.views[id];
+    if (had) { this.wins = had.wins; this.mended = had.mended; for (const m of this.wins) { m.visible = false; this.group.add(m); } for (const m of this.mended) this.group.add(m); return; }
     this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
       const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'window:' + w.id; m.visible = false;
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
@@ -583,8 +587,8 @@ export class Terrain {
       m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m;
     });
     if (this.wins.length) this.farGeos[1] = farGeo(true);
-    for (const m of this.mended || []) { this.group.remove(m); m.geometry.dispose(); }
     this.mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m; });
+    this.views[id] = { wins: this.wins, mended: this.mended };
   }
   /* a window shows only near its way, and the backdrop is sunk under it only while it shows */
   showWindows(x, z) {

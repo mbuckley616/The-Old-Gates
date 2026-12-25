@@ -11,7 +11,7 @@
    gates, the five districts.
    Every number is a first guess but those of `PLAN`, which the pieces after this one are built to. */
 import { G } from '../game/ctx.js';
-import { lerp, smooth, gauss, fbm, ridged, spline, distToPath } from '../core/util.js';
+import { lerp, smooth, gauss, fbm, ridged, spline, pathNear } from '../core/util.js';
 import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
 import { mapMark, mapOf } from './mapmarks.js';
@@ -201,7 +201,7 @@ const ROADS = {
   way: spline([[0, -80], [0, -300]], 4),                                                                           // the King's Way's line
   cross: spline([[-240, -300], [248, -300]], 4),                                                                   // the street between the West Gate and the Royal Gate
 };
-const MAIN_COARSE = spline(ROAD, 14);
+const roadFrom = pathNear(spline(ROAD, 14)), NEAR = [0, 0];
 
 /* ---------------- what the pieces after this one build to ----------------
    Region coordinates, metres; y is the ground's height there. Measured on the land as made, not on the paper.
@@ -268,7 +268,7 @@ function forest(x, z) {
   f *= 1 - smooth(-50, 10, mount(x, z));
   f *= smooth(18, 70, lakeD(x, z)) * smooth(60, 150, wallD(x, z));
   f *= 1 - smooth(100, 64, Math.hypot(x + 360, z - 1038));                                   // La Porte Grise's clearing
-  if (f > 0) f *= smooth(7, 16, distToPath(MAIN_COARSE, x, z)[0]);
+  if (f > 0) f *= smooth(7, 16, roadFrom(x, z, NEAR)[0]);
   if (f > 0) for (const P of FIELDS) if (signed(x, z, P) < 10) return 0;
   return Math.min(1, Math.max(0, f));
 }

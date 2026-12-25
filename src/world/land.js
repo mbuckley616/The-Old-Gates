@@ -19,7 +19,7 @@
    what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
-import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
+import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath, pathNear } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
 import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
@@ -67,7 +67,7 @@ export const FIELDS = [
   { x: -18, z: 300, hx: 20, hz: 24, rot: 0.05, kind: 'wheat' },
 ];
 
-const heights = new Float32Array(N * N);
+let heights = null;                      // the loaded region's, as every grid below: `use` sets them, `look` for as long as something is worked out
 let R = null;                            // the region that is loaded
 let riverDF = null, riverDT = null;
 const DFN = 513, DFS = SIZE / (DFN - 1);
@@ -86,12 +86,13 @@ function riverField(def) {
   if (!RIVER) { riverDF.fill(99); return def.field; }
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
+  const near = pathNear(RIVER), at = [0, 0];
   for (let j = 0; j < DFN; j++) for (let i = 0; i < DFN; i++) {
     const x = i * DFS - HALF, z = j * DFS - HALF;
     const k = j * DFN + i;
     if (x < minx - 90 || x > maxx + 90 || z < minz - 90 || z > maxz + 90) { riverDF[k] = 99; riverDT[k] = 0; continue; }
-    const [d, t] = distToPath(RIVER, x, z);
-    riverDF[k] = d; riverDT[k] = t;
+    near(x, z, at);
+    riverDF[k] = at[0]; riverDT[k] = at[1];
   }
   return def.field;
 }
@@ -388,7 +389,7 @@ function buildMasks() {
   R.paint(g, { X, Z, stroke, disc, cut });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
-  maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
+  return g.getImageData(0, 0, MASK_N, MASK_N);
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
 function valePaint(g, { X, Z, stroke, disc }) {
@@ -492,7 +493,7 @@ function valeForest(x, z, h = heightAt(x, z)) {
 
 function buildMaskB() {
   const n = MASKB_N, cell = SIZE / n, high = R.high || 0;
-  if (!maskB) maskB = new Uint8Array(n * n * 4);
+  maskB = new Uint8Array(n * n * 4);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
@@ -519,15 +520,36 @@ export const VALE = {
   },
 };
 export const region = () => R;
-/* Load a region: its land is baked into the grids, in place, and this module answers for it from then on. What is drawn
-   from the grids is rebuilt by whoever asked (world/regions.js, `loadRegion`). Returns the milliseconds it took */
-export function use(def) {
-  const t0 = performance.now();
-  R = def;
-  const f = riverField(def); riverDF = f.df; riverDT = f.dt;
+/* What a region's land came to is kept (Session 3587): 25 MB each, against the seconds it takes to work out. Coming back to a
+   region set the same ten million sums again. `KEPT[id]` is one region's grids: `use` puts them in place, and nothing
+   here writes to them once they are baked but the hares (render/life.js, the fourth channel of maskB), whose cropping a
+   region that is loaded begins without, as it always has */
+const KEPT = {};
+const hold = (o) => { R = o.def; heights = o.heights; riverDF = o.field.df; riverDT = o.field.dt; maskData = o.mask && o.mask.data; maskB = o.maskB; };
+const held = () => ({ def: R, heights, field: { df: riverDF, dt: riverDT }, mask: maskData && { data: maskData }, maskB });
+function bake(def) {
+  const o = KEPT[def.id] || (KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null }); if (o.maskB) return o;
+  o.field = riverField(def); o.heights = new Float32Array(N * N); hold(o);
   buildHeights();
-  buildMasks();
-  buildMaskB();
+  o.mask = buildMasks(); maskData = o.mask.data; shown = o;
+  buildMaskB(); o.maskB = maskB;
+  return o;
+}
+let shown = null;   /* the one whose masks lie on the canvas */
+const lay = (o) => { if (shown === o) return; maskCanvas.getContext('2d').putImageData(o.mask, 0, 0); shown = o; };
+/* Load a region: its land is baked into the grids, or put back in place if it has been before, and this module answers for
+   it from then on. What is drawn from the grids is rebuilt by whoever asked (world/regions.js, `loadRegion`). Returns the
+   milliseconds it took */
+export function use(def) {
+  const t0 = performance.now(), o = bake(def);
+  hold(o); lay(o); for (let i = 3; i < maskB.length; i += 4) maskB[i] = 255;
   return performance.now() - t0;
 }
+/* Ask another region's land something: `fn` runs with that region's grids in place, and the loaded one's come back after it */
+export function look(def, fn) {
+  const was = held(), top = shown;
+  try { const o = bake(def); hold(o); return fn(); } finally { hold(was); if (top) lay(top); }
+}
+/* for a check: what is kept thrown away, so that the next load of a region works its land out again */
+export function forget() { for (const id in KEPT) delete KEPT[id]; }
 export const buildLand = () => use(VALE);
