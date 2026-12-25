@@ -96,7 +96,7 @@ export class Joiner extends Kit {
       if (fine) { M.ink(W.gold, SURF.plain, 0.03); this.spokes(0, y1 + 0.16, d + 0.145, 0.11); for (const e of [-1, 1]) this.b(e * 0.25, e * (ow + j * 0.4), y1 + 0.13, y1 + 0.17, d + 0.14, d + 0.152); M.ink(0xb4ae9e, SURF.plain, 0.03); } else this.ink(W.oak, SURF.wood, 0.05);
       this.b(-ow - j - 0.15, ow + j + 0.15, y1 + 0.32, y1 + 0.42, d - 0.02, d + shelf);
       if (fire) this.logs(0, y + 0.03, d - deep * 0.5, r, Math.min(1.1, ow * 0.62));
-      for (const e of [-1, 1]) this.solid(e * ow, e * hw, y, y1, 0, d + 0.1); this.solid(-hw, hw, y1, y1 + 0.55, 0, d + 0.1); this.solid(-t, t, y1 + 0.5, top, 0, d * 0.85); this.solid(-ow, ow, y, y1, 0, Math.max(0.1, d - 0.05)); this.top(-hw - 0.05, hw + 0.05, y + 0.07, d + 0.1, d + 0.6, y - 0.1);
+      for (const e of [-1, 1]) this.solid(e * ow, e * hw, y, y1, 0, d + 0.1); this.solid(-hw, hw, y1, y1 + 0.42, 0, d + 0.1); this.solid(-hw, hw, y1 + 0.4, y1 + 0.55, 0, d); this.solid(-ow - j - 0.15, ow + j + 0.15, y1 + 0.32, y1 + 0.42, 0, d + shelf); this.solid(-t, t, y1 + 0.5, top, 0, d * 0.85); this.solid(-ow, ow, y, y1, 0, Math.max(0.1, d - 0.05)); this.top(-hw - 0.05, hw + 0.05, y + 0.07, d + 0.1, d + 0.6, y - 0.1);
     }); return y1 + 0.42;   /* the shelf's top, to put things on */
   }
   /* an iron torch or a brass sconce on a wall that looks along +z, its flame one of the drawn ones */
