@@ -326,15 +326,17 @@ ${HOLE}
 #endif
   vec3 nGeo = nKind; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
 #if !defined(FAR) || defined(WIN)
-  vec3 nFace = nrmW; F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
+  /* where Ironhaven's own rock covers it whole, what it covers is not worked out; at the edge of that it counts for nothing,
+     so a read there with no neighbour to choose its mip by is not seen */
+  vec3 nFace = nrmW; float away = length(vWPos - cameraPosition), kIron = uRust * smoothstep(300.0, 210.0, away) * smoothstep(0.2, 0.32, 1.0 - nKind.y);
+  if (kIron < 1.0) F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
   if (uRust > 0.0) nrmW = ribbed(nrmW, vWPos);
   Iron R; R.k = 0.0; R.col = vec3(0.0); R.n = nrmW;
 #if !defined(FAR) || defined(WIN)
   if (uRust > 0.0) {
     irX = dFdx(vWPos); irY = dFdy(vWPos); irW = smoothstep(0.35, 0.65, abs(normalize(vec3(nFace.x, 0.0, nFace.z) + vec3(1e-4, 0.0, 0.0)).x));
-    float away = length(vWPos - cameraPosition), k = uRust * smoothstep(300.0, 210.0, away) * smoothstep(0.2, 0.32, 1.0 - nKind.y);
-    if (k > 0.0) { R = ironFace(vWPos, nFace, away); R.k = k; nrmW = normalize(mix(nrmW, R.n, k)); }
+    if (kIron > 0.0) { R = ironFace(vWPos, nFace, away); R.k = kIron; nrmW = normalize(mix(nrmW, R.n, kIron)); }
   }
 #endif
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F, R);
