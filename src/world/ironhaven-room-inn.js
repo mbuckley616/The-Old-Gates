@@ -12,14 +12,11 @@
    Nobody is in it, nothing is sold and nothing is said. Every number is a first guess but the house's own */
 import { SURF } from './kit.js';
 import { cityY } from './ironhaven.js';
-import { lying } from './beds.js';
+import { BED } from './ironhaven-room-bed.js';   /* the bed in the chamber, its head to the west wall */
 import { Kit, W } from './ironhaven-rooms-kit.js';
 
 export const HALL = { x0: -4.4, x1: 18.5, z: 5.5, up: 4.8, eaves: 11.8, ridge: 18, well: [-1.4, 3.6], stair: { x0: 5.8, x1: -1.4, z0: -3.5, z1: -1.3, n: 20 } };
 export const ROOM = { x0: -12, x1: -4.6, z0: -3.4, z1: 5.5, ceil: 8.3, door: [1.5, 2.5] };
-/* the bed in the chamber: its middle, its top; its head is to the west wall */
-export const BED = { x: -10.75, z: 0.5, hx: 1.08, hz: 0.82, top: 0.72 };
-export const innBed = () => lying([BED.x, BED.z], [-1, 0], HALL.up + BED.top, [BED.x + 0.35, BED.z + 1.35, HALL.up]);
 const Y = () => cityY(57, -113) + 0.12;   /* the house's own floor (`ironhaven-lowtown-inn.js`) */
 
 const stairY = (x) => HALL.up * Math.min(1, Math.max(0, (HALL.stair.x0 - x) / (HALL.stair.x0 - HALL.stair.x1)));
@@ -129,8 +126,8 @@ function rails(K) {
 
 /* a chimney's breast against a wall, its fire in it. In a frame whose +z is out into the room: `hw` its half width, `d` how far
    out it stands, the opening `ow` by `oh` */
-function breast(K, hw, d, top, ow, oh, r, y = 0) {
-  const { M } = K, back = 0.1, deep = d + 0.35;
+function breast(K, hw, d, top, ow, oh, r, y = 0, into = 0.35) {   /* `into`: how far the fire's place goes back into the wall itself */
+  const { M } = K, deep = d + into;
   M.ink(W.stone, SURF.stone, 0); for (const e of [-1, 1]) { K.sheet([e * ow, y, d], [e * (hw - ow), 0, 0], [0, oh, 0], [0, 0, 1]); K.sheet([e * hw, y, 0], [0, 0, d], [0, top - y, 0], [e, 0, 0]); M.ink(W.brick, SURF.stone, 0); K.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.7); M.ink(W.stone, SURF.stone, 0); }
   /* over the opening the stone draws in, up to the roof */
   const y1 = y + oh, m = Math.min(top, y1 + 2.6), hx = hw * 0.78; K.sheet([-hw, y1, d], [2 * hw, 0, 0], [0, 0.9, 0], [0, 0, 1]); { const n = 5; for (let i = 0; i < n; i++) { const L = (t, w) => -w + 2 * w * t / n; if (m > y1 + 0.91) K.Q([L(i, hw), y1 + 0.9, d], [L(i + 1, hw), y1 + 0.9, d], [L(i + 1, hx), m, d - 0.25], [L(i, hx), m, d - 0.25], [0, 0, 1]); } } if (top > m) K.sheet([-hx, m, d - 0.25], [2 * hx, 0, 0], [0, top - m, 0], [0, 0, 1]);
@@ -160,12 +157,12 @@ function hearths(K) {
 
 /* the bar, under the north gallery: a counter with a board along its foot, casks behind it in their stillage, shelves over them */
 function bar(K) {
-  const { M } = K, x0 = 7.4, x1 = 14.3, z = -2.95;
+  const { M } = K, x0 = 7.4, x1 = 13.6, z = -2.95;
   K.ink(W.oak, SURF.wood, 0.05); const n = 7; for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; K.ink(W.oak2, SURF.wood, 0); K.sheet([a, 0, z], [b - a, 0, 0], [0, 1.06, 0], [0, 0, 1], 0.5); K.sheet([a, 0, z - 0.62], [b - a, 0, 0], [0, 1.06, 0], [0, 0, -1], 0.5); K.ink(W.oak, SURF.wood, 0.05); K.b(a - 0.05, a + 0.05, 0, 1.06, z, z + 0.05); K.b(a, b, 0, 0.16, z, z + 0.045); K.b(a, b, 0.92, 1.06, z, z + 0.045); K.ink(W.oak3, SURF.wood, 0.04); K.b(a + 0.2, b - 0.2, 0.32, 0.78, z, z + 0.022); K.spokes((a + b) / 2, 0.55, z + 0.026, 0.17, W.oak, SURF.wood); }
   K.ink(W.oak); K.b(x1 - 0.05, x1 + 0.05, 0, 1.06, z, z + 0.05); for (const [x, d] of [[x0, -1], [x1, 1]]) { K.ink(W.oak2, SURF.wood, 0); K.sheet([x, 0, z], [0, 0, -0.62], [0, 1.06, 0], [d, 0, 0], 0.5); }
   for (let i = 0; i < 6; i++) { K.ink([W.board3, W.board][i % 2], SURF.wood, 0.06); K.b(x0 - 0.12 + (x1 - x0 + 0.24) * i / 6, x0 - 0.12 + (x1 - x0 + 0.24) * (i + 1) / 6, 1.06, 1.13, z - 0.7, z + 0.16, 0.9); } M.ink(W.brass, SURF.plain, 0.02); K.beam([x0, 0.2, z + 0.2], [x1, 0.2, z + 0.2], 0.035, 0.035); for (let i = 0; i <= 5; i++) K.b(x0 + 0.1 + (x1 - x0 - 0.2) * i / 5 - 0.015, x0 + 0.1 + (x1 - x0 - 0.2) * i / 5 + 0.015, 0.185, 0.215, z, z + 0.2);
-  K.top(x0 - 0.1, x1 + 0.1, 1.13, z - 0.68, z + 0.14); for (let i = 0; i < 6; i++) K.stool(x0 + 0.7 + i * 1.13, z + 0.52, 0.72);
-  { const y = 1.13; K.candle(7.8, y, -3.1, 0.2); K.candle(11.2, y, -3.4, 0.24); K.candle(13.9, y, -3.1, 0.18); for (const [x, q] of [[8.3, -2.95], [8.5, -3.1], [9.9, -2.9], [12.1, -2.95], [12.3, -3.05], [13.4, -2.9]]) K.mug(x, y, q); K.jug(9.0, y, -3.3); K.jug(12.8, y, -3.35, W.copper); K.plate(10.5, y, -3.0, 1); K.plate(11.6, y, -3.05, 2); K.bottle(10.1, y, -3.4); K.bottle(10.22, y, -3.32); M.ink(W.board3, SURF.wood, 0.04).drum(13.0, y, -3.0, 0.16, 0.16, 0.025, 12); M.ink(W.cheese, SURF.plain, 0.04).drum(13.0, y + 0.025, -3.0, 0.13, 0.13, 0.09, 12); }
+  K.top(x0 - 0.1, x1 + 0.1, 1.13, z - 0.68, z + 0.14); for (let i = 0; i < 6; i++) K.stool(x0 + 0.6 + i * 1.0, z + 0.52, 0.72);
+  { const y = 1.13; K.candle(7.8, y, -3.1, 0.2); K.candle(11.2, y, -3.4, 0.24); K.candle(13.3, y, -3.3, 0.18); for (const [x, q] of [[8.3, -2.95], [8.5, -3.1], [9.9, -2.9], [12.1, -2.95], [12.3, -3.05], [12.65, -2.88]]) K.mug(x, y, q); K.jug(9.0, y, -3.3); K.jug(12.8, y, -3.35, W.copper); K.plate(10.5, y, -3.0, 1); K.plate(11.6, y, -3.05, 2); K.bottle(10.1, y, -3.4); K.bottle(10.22, y, -3.32); M.ink(W.board3, SURF.wood, 0.04).drum(13.0, y, -3.0, 0.16, 0.16, 0.025, 12); M.ink(W.cheese, SURF.plain, 0.04).drum(13.0, y + 0.025, -3.0, 0.13, 0.13, 0.09, 12); }
   /* the stillage: four great casks on their sides, and four lesser over them */
   K.ink(W.oak2, SURF.wood, 0.06); for (const y of [0.3, 1.52]) for (const q of [-5.25, -4.75]) K.beam([8.4, y, q], [14.4, y, q], 0.12, 0.14); for (let i = 0; i <= 4; i++) { const x = 8.4 + i * 1.5; K.b(x - 0.06, x + 0.06, 0, 2.7, -5.42, -5.3); K.b(x - 0.06, x + 0.06, 0, 1.6, -4.78, -4.66); }
   for (let i = 0; i < 4; i++) { K.cask(9.15 + i * 1.5, 0.93, -5.0, 0.56, 0.42); for (const d of [-0.36, 0.36]) K.cask(9.15 + i * 1.5 + d, 1.9, -5.05, 0.32, 0.34); } K.solid(8.3, 14.5, 0, 2.3, -5.5, -4.55);
@@ -183,12 +180,12 @@ function tables(K) {
   for (const [x, w] of [[7.45, 0.5], [11, 0.62], [14.45, 0.5]]) { K.table(x, 4.75, w, 0.56, 0.76, { trestle: false }); K.settle(x - w - 0.52, 4.78, Math.PI / 2, 0.62, 1.7); K.settle(x + w + 0.52, 4.78, -Math.PI / 2, 0.62, 1.7); stick(x, 0.76, 5.0); K.mug(x - 0.25, 0.76, 4.6); K.mug(x + 0.22, 0.76, 4.7); K.plate(x + 0.1, 0.76, 4.4, 1); K.lantern(x, 2.75, 4.5, 1.4, 0.9); }
   for (const x of [7.6, 14.4, 17]) { K.jug(x + 0.4, 1.212, 5.75, W.blue); plant(K, x - 0.35, 1.212, 5.74); } plant(K, 11, 1.212, 5.74); K.glows.push({ x: 11, y: 2.9, z: 4.4, r: 0.45, reach: 7 });
   /* by the great hearth: two settles and two deep chairs drawn up, a low table between, a rug */
-  K.rug(14.75, 0, 0.85, 1.7, W.crimson); K.settle(15.75, -2.75, 0.1, 0.9); K.settle(15.75, 2.75, Math.PI - 0.1, 0.9); K.chair(14.0, -0.0, Math.PI / 2 - 0.0, { arms: true }); K.table(14.95, 1.05, 0.28, 0.28, 0.5, { trestle: false }); K.mug(14.9, 0.5, 1.0); K.bottle(15.08, 0.5, 1.14);
+  K.rug(14.75, 0, 0.85, 1.7, W.crimson); K.settle(15.95, -2.75, 0.1, 0.72); K.settle(15.95, 2.75, Math.PI - 0.1, 0.72); K.chair(14.0, -0.0, Math.PI / 2 - 0.0, { arms: true }); K.table(14.95, 1.05, 0.28, 0.28, 0.5, { trestle: false }); K.mug(14.9, 0.5, 1.0); K.bottle(15.08, 0.5, 1.14);
   /* the snug: a round-backed chair either side of the small fire, a table with a game left on it */
   K.rug(-2.05, 1.3, 0.62, 0.95, W.green); K.chair(-3.55, 1.0, Math.PI - 0.5, { arms: true, ink: W.green }); K.table(-3.4, 3.2, 0.55, 0.42, 0.74, { trestle: false }); K.chair(-3.4, 4.05, Math.PI); K.chair(-3.4, 2.35, 0); K.chair(-2.4, 3.2, -Math.PI / 2 - 0.2);
   M.ink(W.board3, SURF.wood, 0.02); K.b(-3.62, -3.18, 0.74, 0.765, 2.98, 3.42); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) if ((i + k) % 2) { M.ink(W.oak2, SURF.wood, 0); K.Q([-3.6 + i * 0.05, 0.767, 3.0 + k * 0.05], [-3.55 + i * 0.05, 0.767, 3.0 + k * 0.05], [-3.55 + i * 0.05, 0.767, 3.05 + k * 0.05], [-3.6 + i * 0.05, 0.767, 3.05 + k * 0.05], [0, 1, 0]); } for (let i = 0; i < 9; i++) { M.ink(i % 2 ? W.cream : W.crimson, SURF.plain, 0.02).drum(-3.575 + ((i * 5) % 8) * 0.05, 0.767, 3.025 + ((i * 3) % 8) * 0.05, 0.016, 0.01, 0.05, 6); } stick(-3.0, 0.74, 3.5); K.mug(-3.8, 0.74, 3.45);
   /* the passage behind the stair: stores for the day, and the kitchen's door */
-  for (const [x, r] of [[-0.9, 0.34], [-0.15, 0.3], [2.1, 0.33]]) K.barrel(x, -5.05, r, 0.92); K.bench(1.1, -5.15, 0.6); M.ink(W.straw, SURF.cloth, 0.1); for (const [x, z] of [[4.6, -5.1], [5.15, -4.95], [4.85, -4.62]]) { M.drum(x, 0, z, 0.22, 0.26, 0.34, 8, false).drum(x, 0.34, z, 0.26, 0.08, 0.18, 8); const q = K.w(x, z); K.zone.circle(q[0], q[1], 0.24, 0, 0.5); } K.lantern(1.5, 2.7, -4.6, 1.5, 0.9);
+  for (const [x, r] of [[-0.1, 0.32], [2.1, 0.33], [2.85, 0.3]]) K.barrel(x, -5.05, r, 0.92); K.bench(1.1, -5.15, 0.6); M.ink(W.straw, SURF.cloth, 0.1); for (const [x, z] of [[4.6, -5.1], [5.15, -4.95], [4.85, -4.62]]) { M.drum(x, 0, z, 0.22, 0.26, 0.34, 8, false).drum(x, 0.34, z, 0.26, 0.08, 0.18, 8); const q = K.w(x, z); K.zone.circle(q[0], q[1], 0.24, 0, 0.5); } K.lantern(1.5, 2.7, -4.6, 1.5, 0.9);
   /* the wheels of candles over it all */
   K.wheel(3, 6.9, 0.95, 1.25, 15.4); K.wheel(10.6, 6.9, 0.3, 1.45, 15.4, 14); for (const [x, z] of [[3, 0.95], [10.6, 0.3]]) K.glows.push({ x, y: 6.6, z, r: 0.85, reach: 18 });
   K.lantern(3.2, 2.9, 4.4, 1.3, 1.1); K.lantern(-2.9, 3.0, 2.4, 1.2, 0.9);
@@ -229,11 +226,12 @@ function sconce(K, x, y, z, s) { const { M } = K; M.ink(W.brass, SURF.plain, 0.0
 function chamber(K) {
   const R = ROOM, G = HALL.up, { M } = K, B = BED;
   K.ink(W.oak, SURF.wood, 0.05); for (let x = -11.2; x < R.x1; x += 1.3) K.beam([x, R.ceil - 0.11, R.z0], [x, R.ceil - 0.11, R.z1], 0.16, 0.2); K.beam([R.x0, R.ceil - 0.28, 1], [R.x1, R.ceil - 0.28, 1], 0.26, 0.3); K.beam([-10, 8.0, 5.45], [R.x1, 8.0, 5.45], 0.22, 0.26);
+  for (const [x, z, yaw, us] of [[R.x0, 0, Math.PI / 2, [-5.3, -2.4, 1.6, 3.2]], [0, R.z0, 0, [-11.85, -9.05, -6.95, -4.75]], [R.x1, 0, -Math.PI / 2, [-3.2, 0.1, 5.3]]]) { K.at(x, G, z, yaw); K.ink(W.oak, SURF.wood, 0.05); for (const u of us) K.b(u - 0.09, u + 0.09, 0, R.ceil - G, 0, 0.06); const [a, b] = yaw > 0 ? [-R.z1, -R.z0] : yaw < 0 ? [R.z0, R.z1] : [R.x0, R.x1]; for (const [p, q] of yaw < 0 ? [[a, -2.76], [-0.44, 1.4], [2.6, b]] : [[a, b]]) { K.b(p, q, 0, 0.16, 0, 0.05); K.b(p, q, 0.94, 1.04, 0, 0.07); K.ink(W.oak2, SURF.wood, 0); K.sheet([p, 0.16, 0.02], [q - p, 0, 0], [0, 0.78, 0], [0, 0, 1], 0.6); K.ink(W.oak, SURF.wood, 0.05); for (let u = p + 0.5; u < q; u += 0.55) K.b(u - 0.03, u + 0.03, 0.16, 0.94, 0.02, 0.05); } K.at(0, 0, 0); }
   /* the door, standing open into the room, and its frame */
   for (const x of [HALL.x0, R.x1 - 0.02]) { K.ink(W.oak, SURF.wood, 0.04); for (const z of [R.door[0] - 0.06, R.door[1] + 0.06]) K.b(x - 0.05, x + 0.05, G, 7.05, z - 0.08, z + 0.08); K.b(x - 0.06, x + 0.06, 6.95, 7.13, R.door[0] - 0.2, R.door[1] + 0.2); }
   K.at(-5.15, 0, R.door[1] + 0.12, 0.12); for (let i = 0; i < 5; i++) { K.ink(i % 2 ? W.oak3 : W.board2, SURF.wood, 0.1); K.b(-0.5 + i * 0.2 + 0.003, -0.3 + i * 0.2 - 0.003, G + 0.02, G + 2.12, -0.025, 0.025); } M.ink(W.iron, SURF.plain, 0.02); for (const y of [G + 0.4, G + 1.7]) for (const d of [-0.032, 0.032]) K.b(-0.4, 0.5, y - 0.03, y + 0.03, d - 0.006, d + 0.006); K.solid(-0.5, 0.5, G, G + 2.12, -0.04, 0.04); K.at(0, 0, 0);
   /* its hearth, on the back of the west stack */
-  K.at(R.x1, 0, -1.6, -Math.PI / 2); breast(K, 1.15, 0.55, R.ceil, 0.62, 1.05, 0.42, G); { const y = G + 1.63; for (const x of [-0.95, 0.95]) K.candle(x, y, 0.72, 0.2); K.jug(0.5, y, 0.7, W.blue); K.plate(-0.45, y, 0.72); K.picture(0, G + 2.45, 0.5, 0.55, 0.42, [0x28343a, 0x4c6068, 0x9aa090, 0xc4a878]); }
+  K.at(R.x1, 0, -1.6, -Math.PI / 2); breast(K, 1.15, 0.75, R.ceil, 0.62, 1.05, 0.4, G, -0.03); { const y = G + 1.63; for (const x of [-0.95, 0.95]) K.candle(x, y, 0.92, 0.2); K.jug(0.5, y, 0.9, W.blue); K.plate(-0.45, y, 0.92); K.picture(0, G + 2.45, 0.7, 0.55, 0.42, [0x28343a, 0x4c6068, 0x9aa090, 0xc4a878]); }
   K.at(0, G, 0);
   /* the bed: four posts, a panelled head, a half tester with its curtains, a coverlet turned down over the sheet, two pillows */
   { const x0 = B.x - B.hx, x1 = B.x + B.hx, z0 = B.z - B.hz, z1 = B.z + B.hz; K.ink(W.oak, SURF.wood, 0.05); for (const z of [z0, z1]) { K.b(x0 - 0.02, x0 + 0.1, 0, 2.5, z - 0.05, z + 0.05); K.b(x1 - 0.08, x1 + 0.04, 0, 1.15, z - 0.05, z + 0.05); M.ink(W.oak3, SURF.wood, 0.03).drum(x1 - 0.02, 1.15, z, 0.045, 0.09, 0.07, 8, false).drum(x1 - 0.02, 1.22, z, 0.09, 0.02, 0.1, 8); K.ink(W.oak, SURF.wood, 0.05); K.b(x0, x1, 0.26, 0.46, z - 0.035, z + 0.035); }
@@ -275,7 +273,7 @@ export const INN = {
   step: (x, z, y) => (y < 0.3 && (x > 14.9 || (x > 1.7 && x < 4.7 && z > 3.6)) ? 'step_stone' : 'step_wood'),
   roof: (x, z) => (x < ROOM.x1 ? ROOM.ceil : HALL.eaves + (HALL.ridge - HALL.eaves) * Math.max(0, 1 - Math.abs(z) / HALL.z)),
   plan: [[HALL.x0, -HALL.z, HALL.x1, HALL.z], [ROOM.x0, ROOM.z0, ROOM.x1 + 0.2, ROOM.z1]],
-  light: { day: { ambI: 1.15 }, night: { ambI: 0.85 } },
+  light: { day: { ambI: 2.0, sunI: 6 }, night: { ambI: 0.85 } },
   build,
   jumps: () => ({
     'ironhaven-inn': { name: 'Ironhaven: the inn', what: 'inside the great inn in Low Town, at dusk; its room to rent is up the stair', hour: 18.2, zone: 'iron-inn', say: 'The inn in Low Town.', at: [1.0, 1.2, -Math.PI / 2], y: 0, setup() {} },

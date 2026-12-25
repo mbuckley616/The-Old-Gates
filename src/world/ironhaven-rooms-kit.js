@@ -12,12 +12,13 @@
    cut small to show it: `K.sheet` and `K.boards` do that. The three lamps the game itself lights are the nearest of
    `K.fires` (flames, heard and seen) and `K.glows` (a light with no flame of its own) */
 import { Mesher, SURF } from './kit.js';
-import { U } from '../render/shared.js';
+import { U, HEAD } from '../render/shared.js';
+import { coalbed } from './ironhaven-hammers-fire.js';
 import { faces } from './ironhaven-lowtown-draw.js';
 import { DAY } from './ironhaven-rooms.js';
 
 export const W = { oak: 0x4a3322, oak2: 0x3b281a, oak3: 0x5c4129, board: 0x6a4d31, board2: 0x5e432b, board3: 0x755738, dark: 0x1c140d, lime: 0x9c9078, lime2: 0x8a7f69, stone: 0x6b665d, stone2: 0x5a554d, dress: 0xa09a8e, brick: 0x5e3a2d, iron: 0x1d1e21, iron2: 0x33363b,
-  brass: 0x9a7634, copper: 0x8a4a28, pewter: 0x74777a, gold: 0xb08c38, crimson: 0x7c1d1a, blue: 0x243a5c, green: 0x2f4a36, cream: 0xcfc4a4, flame: 0xffc070, wax: 0xd8caa0, clay: 0x8a4f32, bottle: 0x27402c, bread: 0xa8763c, cheese: 0xc49a3e, leaf: 0x3c5226, straw: 0xb7a05a, leather: 0x4a2c1b, steel: 0x8d9298, coal: 0x161414 };
+  brass: 0x9a7634, copper: 0x8a4a28, pewter: 0x74777a, gold: 0xb08c38, crimson: 0x5c1a17, blue: 0x243a5c, green: 0x2f4a36, cream: 0xcfc4a4, flame: 0xffc070, wax: 0xd8caa0, clay: 0x8a4f32, bottle: 0x27402c, bread: 0xa8763c, cheese: 0xc49a3e, leaf: 0x3c5226, straw: 0xb7a05a, leather: 0x4a2c1b, steel: 0x8d9298, coal: 0x161414 };
 
 /* a pane as it is seen from inside: the sky’s own light by the hour (`DAY`), a little uneven, as old glass is */
 let pane = null;
@@ -26,9 +27,26 @@ const paneMaterial = () => pane || (pane = new THREE.ShaderMaterial({ uniforms: 
   fragmentShader: `uniform vec3 uSky; varying vec3 vC; varying vec3 vP; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
     void main() { vec2 q = vec2(vP.x + vP.z, vP.y); vec2 c = floor(q / 0.2 + vec2(0.0, 0.0)); float n = 0.78 + 0.34 * h(c); gl_FragColor = vec4(uSky * vC * n, 1.0); }` }));
 
+/* flames that stand on a hearth: three sheets to a fire, one behind the other, each a row of tongues that rise and part. Added to
+   the picture, and small numbers, for they go into bloom. The game's own sparks and smoke (fx/fx.js) rise through them */
+function flames(list) {
+  const P = [], A = [], UV = [], I = []; list.forEach(([x, y, z, w, h, yaw], n) => { for (let k = 0; k < 3; k++) { const o = (k - 1) * 0.14, s = 1 - 0.16 * k, c = Math.cos(yaw), t = Math.sin(yaw), b = P.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const X = u * w * 0.5 * s; P.push(x + X * c + o * t, y + v * h * s, z - X * t + o * c); A.push(n * 1.7 + k * 3.1, w); UV.push(u, v); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec2 aA; varying vec2 vU; varying vec2 vA; void main() { vU = uv; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `${HEAD}
+      uniform sampler2D noiseTex; varying vec2 vU; varying vec2 vA;
+      void main() { float x = vU.x, y = vU.y; vec2 q = vec2(x * vA.y * 0.22 + vA.x, y * 0.3 - uTime * 0.42 + vA.x);
+        float n = texture2D(noiseTex, q * 0.55).r, n2 = texture2D(noiseTex, q * vec2(1.9, 1.3) + 0.3).g; float wob = (n2 - 0.5) * 0.5 * y;
+        float tall = (1.0 - pow(abs(x + wob), 1.7)) * (0.35 + 1.0 * texture2D(noiseTex, vec2(x * vA.y * 0.35 + vA.x * 1.3, uTime * 0.16 + vA.x)).r);
+        float f = smoothstep(0.0, 0.42, tall - y - 0.2 * n2) * smoothstep(0.0, 0.07, y + 0.02) * (0.45 + 0.9 * n); f *= smoothstep(1.0, 0.75, abs(x)); if (f < 0.01) discard;
+        vec3 c = mix(vec3(0.75, 0.12, 0.012), vec3(1.3, 0.55, 0.11), smoothstep(0.15, 0.75, f)); gl_FragColor = vec4(c * f * 0.75, 1.0); }` }));
+  m.name = 'rooms:flames'; m.renderOrder = 4; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; return m;
+}
+
 export class Kit {
   constructor(zone, seed = 1) {
-    this.zone = zone; this.M = new Mesher(seed); this.S = null; this.P = new Mesher(seed + 1); this.lights = []; this.base = 0.42; this.fires = []; this.glows = []; this.o = [0, 0, 0, 0];
+    this.zone = zone; this.M = new Mesher(seed); this.S = null; this.P = new Mesher(seed + 1); this.lights = []; this.base = 0.42; this.fires = []; this.glows = []; this.coal = []; this.licks = []; this.o = [0, 0, 0, 0];
     const F = faces(this.M); this.Q = F.Q; this.T = F.T; this.at(0, 0, 0);
   }
   at(x, y, z, yaw = 0) { this.o = [x, y, z, yaw]; this.M.at(x, y, z, yaw); this.P.at(x, y, z, yaw); this.c = Math.cos(yaw); this.s = Math.sin(yaw); return this; }
@@ -173,13 +191,17 @@ export class Kit {
   /* a rug, with a border and a field */
   rug(x, z, hx, hz, ink = W.crimson, edge = W.gold, y = 0.012) { const { M } = this, R = (a, b, h, c) => { M.ink(c, SURF.cloth, 0.03); this.sheet([x - a, h, z - b], [2 * a, 0, 0], [0, 0, 2 * b], [0, 1, 0], 0.8); }; R(hx, hz, y, ink); R(hx - 0.12, hz - 0.12, y + 0.003, edge); R(hx - 0.17, hz - 0.17, y + 0.006, W.blue); R(hx - 0.3, hz - 0.3, y + 0.009, ink); const n = Math.max(1, Math.round(hx / 0.7)); for (let i = 0; i < n; i++) { const c = x + (i - (n - 1) / 2) * (2 * hx - 0.8) / n; M.ink(edge, SURF.cloth, 0.02); this.Q([c - 0.2, y + 0.012, z], [c, y + 0.012, z - 0.28], [c + 0.2, y + 0.012, z], [c, y + 0.012, z + 0.28], [0, 1, 0]); } return this; }
   /* logs burning on a hearth: the embers under them, the logs, and the game’s own flames over; `r` how big a fire */
-  logs(x, y, z, r = 0.8, wide = 0.9) { const { M } = this; M.ink(W.coal, SURF.plain, 0.1).drum(x, y, z, wide * 0.8, wide * 0.5, 0.08, 10); M.ink(0xff7a20, SURF.ember, 0.1); for (let i = 0; i < 16; i++) M.box(x + (M.rnd() - 0.5) * wide * 1.3, y + 0.09, z + (M.rnd() - 0.5) * 0.34, 0.05 + 0.04 * M.rnd(), 0.035, 0.05, M.rnd() * 3); M.ink(0x2a1a10, SURF.wood, 0.1); for (const [dx, dy, dz, a] of [[0, 0.17, -0.12, 0.08], [0.05, 0.17, 0.13, -0.1], [-0.05, 0.32, 0, 0.16]]) M.log(x + dx, y + dy, z + dz, 0.085, wide * 0.62, 8, a);
+  logs(x, y, z, r = 0.8, wide = 0.9) { const { M } = this; M.ink(W.coal, SURF.plain, 0.1).drum(x, y, z, wide * 0.8, wide * 0.5, 0.08, 10); this.embers(x - wide * 0.72, x + wide * 0.72, z + 0.3, z - 0.3, y + 0.09, y + 0.12, 1.1); M.ink(0x2a1a10, SURF.wood, 0.1); for (const [dx, dy, dz, a] of [[0, 0.17, -0.12, 0.08], [0.05, 0.17, 0.13, -0.1], [-0.05, 0.32, 0, 0.16]]) M.log(x + dx, y + dy, z + dz, 0.085, wide * 0.62, 8, a);
     M.ink(W.iron, SURF.plain, 0.02); for (const e of [-1, 1]) { M.box(x + e * wide * 0.55, y + 0.09, z, 0.02, 0.02, 0.3).box(x + e * wide * 0.55, y + 0.22, z + 0.28, 0.022, 0.2, 0.022).box(x + e * wide * 0.55, y + 0.44, z + 0.28, 0.04, 0.04, 0.04); }
-    const q = this.w(x, z); this.fires.push({ x: q[0], y: this.o[1] + y + 0.34, z: q[1], r }); return this; }
+    const q = this.w(x, z); this.fires.push({ x: q[0], y: this.o[1] + y + 0.34, z: q[1], r }); this.lick(x, y + 0.16, z, wide * 1.25, wide * 1.15); return this; }
+  /* a bed of coals from its front (zf) to its back (zb), rising from yf to yb; and flames standing on a place, `w` wide and `h` high */
+  embers(x0, x1, zf, zb, yf, yb, hot = 1) { const nx = Math.max(3, Math.round((x1 - x0) / 0.16)), nz = Math.max(3, Math.round(Math.abs(zf - zb) / 0.16)), w = x1 - x0, d = Math.abs(zf - zb), fr = [this.o[0], this.o[1], this.o[2], this.c, this.s]; this.coal.push({ nx, nz, P: (i, j) => { const u = i / nx, v = j / nz, X = x0 + w * u, Z = zf + (zb - zf) * v, h = 0.05 * Math.sin(i * 2.7 + j * 1.9 + x0) * Math.sin(j * 3.1 - i * 1.3) + 0.08 * Math.min(1, 4 * Math.min(u, 1 - u), 4 * Math.min(v, 1 - v)); return [fr[0] + X * fr[3] + Z * fr[4], fr[1] + yf + (yb - yf) * v + h, fr[2] - X * fr[4] + Z * fr[3], u * w, v * d, w, d, hot]; } }); return this; }
+  lick(x, y, z, w, h) { const q = this.w(x, z); this.licks.push([q[0], this.o[1] + y, q[1], w, h, this.o[3]]); return this; }
   /* everything into the group. `shell` is drawn through `this.shellOf(fn)` */
   shellOf(fn) { const S = this.S || (this.S = new Mesher(77)), keep = [this.M, this.Q, this.T]; S.lit = this.M.lit; this.M = S; const F = faces(S); this.Q = F.Q; this.T = F.T; this.at(0, 0, 0); fn(this); [this.M, this.Q, this.T] = keep; this.at(0, 0, 0); return this; }
   done(g, name) {
     const out = { fires: this.fires, glows: this.glows }; g.add(this.M.mesh(name));
+    if (this.coal.length) g.add(coalbed(this.coal)); if (this.licks.length) g.add(flames(this.licks));
     if (this.S) { out.shell = this.S.mesh(name + ':shell'); g.add(out.shell); }
     if (this.P.p.length) { const m = this.P.mesh(name + ':panes'); m.material = paneMaterial(); m.castShadow = m.receiveShadow = false; g.add(m); }
     return out;
