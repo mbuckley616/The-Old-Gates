@@ -62,7 +62,7 @@ export class Stage {
     const mid = axis === 'z' ? [h.c, h.y0 + h.hs * 0.5, (at + far) / 2] : [(at + far) / 2, h.y0 + h.hs * 0.5, h.c], W = o.cuts || Math.max(1, Math.round(depth / 1.1));
     for (let j = 0; j < W; j++) { const w0 = at + (far - at) * j / W, w1 = at + (far - at) * (j + 1) / W;
       for (const s of [-1, 1]) { const u = h.c + s * h.hw, r = Math.max(1, Math.round(h.hs / 1.3)); for (let i = 0; i < r; i++) this.q(P(u, h.y0 + h.hs * i / r, w0), P(u, h.y0 + h.hs * i / r, w1), P(u, h.y0 + h.hs * (i + 1) / r, w1), P(u, h.y0 + h.hs * (i + 1) / r, w0), mid); }
-      for (let i = 0; i < n; i++) { const a = h.c - h.hw + 2 * h.hw * i / n, b = h.c - h.hw + 2 * h.hw * (i + 1) / n; this.q(P(a, topOf(h, a), w0), P(b, topOf(h, b), w0), P(b, topOf(h, b), w1), P(a, topOf(h, a), w1), mid); if (!o.open) this.q(P(a, h.y0, w0), P(b, h.y0, w0), P(b, h.y0, w1), P(a, h.y0, w1), mid); } }
+      for (let i = 0; i < n; i++) { const a = h.c - h.hw + 2 * h.hw * i / n, b = h.c - h.hw + 2 * h.hw * (i + 1) / n; this.q(P(a, topOf(h, a), w0), P(b, topOf(h, b), w0), P(b, topOf(h, b), w1), P(a, topOf(h, a), w1), mid); if (!o.open && h.sill !== false) this.q(P(a, h.y0, w0), P(b, h.y0, w0), P(b, h.y0, w1), P(a, h.y0, w1), mid); } }
     return this;
   }
   /* a dressed surround standing `proud` of the wall about a hole */

@@ -32,10 +32,10 @@ const roof = (x, z) => {
   const a = Math.abs(x); if (a < H.nave) return vault(x) - 0.4; if (a < H.back) return 14.5; return 17.2;
 };
 /* the holes: doors between rooms, windows, slits */
-const door = (c, y0 = 0, o) => ({ c, hw: 0.95, y0, hs: 2.35, rise: 0.75, n: 8, ...o });
+const door = (c, y0 = 0, o) => ({ c, hw: 0.95, y0, hs: 2.35, rise: 0.75, n: 8, sill: false, ...o });
 const slit = (c, y, tall = 1.3) => ({ c, hw: 0.72, y0: y - tall - 0.35, hs: 2 * tall + 0.35, rise: 0.4, n: 6, pane: 0.25 });
-const HEARTH = { c: 0, hw: 1.75, y0: 0, hs: 2.35, rise: 0.75, n: 8 };
-const GREAT = { c: 0, hw: 2.5, y0: 10.85, hs: 7.2, rise: 2.6, n: 12, pane: 0.55 }, FRONT = { c: 0, hw: 2.3, y0: 0, hs: 6, rise: 2.4, n: 12, pane: 0.45 };
+const HEARTH = { c: 0, sill: false, hw: 1.75, y0: 0, hs: 2.35, rise: 0.75, n: 8 };
+const GREAT = { c: 0, hw: 2.5, y0: 10.85, hs: 7.2, rise: 2.6, n: 12, pane: 0.55 }, FRONT = { c: 0, sill: false, hw: 2.3, y0: 0, hs: 6, rise: 2.4, n: 12, pane: 0.45 };
 const LOW = (c) => ({ c, hw: 1, y0: 1.85, hs: 5, rise: 1.1, n: 8, pane: 0.6 }), HIGH = (c) => ({ c, hw: 1, y0: 10.85, hs: 5, rise: 1.1, n: 8, pane: 0.6 }), WING = (c) => ({ c, hw: 0.8, y0: 3.75, hs: 3.9, rise: 0.9, n: 8, pane: 0.6 });
 
 /* ---------------- the walls, the vault, the floors ---------------- */
@@ -111,7 +111,7 @@ function pavings(S) {
   flags(-6.125, 6.125, z0 + nz * t, H.door + 0.45, 0, 0.8, [0x3f4148, 0x45474e]);
   for (const s of [-1, 1]) flags(Math.min(s * H.wall, s * 16.1), Math.max(s * H.wall, s * 16.1), -1.75, 1.75, 0.002, 0.5, [0x2e2a28, 0x383330]);
   /* the ways through the walls */
-  for (const [x, z, y] of [[-15, -2 * H.bay, 0], [-15, 2 * H.bay, 0], [15, -2 * H.bay, 0], [15, -5.55, DECK]]) flags(x - 0.4, x + 0.4, z - 0.95, z + 0.95, y, 0.8, D); flags(-23.9, -23.2, -7.95, -6.05, 0, 0.8, D);
+  for (const [x, z, y] of [[-15, -2 * H.bay, 0], [-15, 2 * H.bay, 0], [15, -2 * H.bay, 0], [15, -5.55, DECK]]) flags(x - 0.4, x + 0.4, z - 0.95, z + 0.95, y, 0.8, D); flags(-23.9, -23.2, -7.95, -6.05, 0, 0.8, D); flags(11.45, 13.35, 4.6, 4.9, DECK, 0.95, PL);
   /* the dais: three steps, pale */
   for (const [zz, xx, y] of [[-5.0, 6.7, 0.2], [-5.6, 6.35, 0.4], [-6.2, 6.0, 0.6]]) { S.ink('pale2', SURF.plain, 0.08); const n = 8, m = 4; for (let i = 0; i < n; i++) for (let j = 0; j < (y > 0.5 ? m : 1); j++) { const w = 2 * xx / n, a = y > 0.5 ? H.n + (zz - H.n) * j / m : zz - 0.7, b = y > 0.5 ? H.n + (zz - H.n) * (j + 1) / m : zz; S.ink((i + j) % 2 ? 0xc2b8a2 : 0xb0a690, SURF.plain, 0.1).b(-xx + (i + 0.5) * w, y - 0.1, (a + b) / 2, w / 2 - 0.004, 0.1, (b - a) / 2 - 0.002, 0, 0.8, 2); } for (const s of [-1, 1]) S.ink('pale2').b(s * (xx - 0.005), y - 0.1, (H.n + zz) / 2, 0.01, 0.1, (zz - H.n) / 2); S.Z.floor(0, (H.n + zz) / 2, xx, (zz - H.n) / 2, 0, y); }
 }
