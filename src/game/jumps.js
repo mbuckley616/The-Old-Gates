@@ -72,6 +72,7 @@ import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, ins
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
+import { SHOW, FIGHT, deckTop } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -117,7 +118,7 @@ const WOLVES = facing(SITES.bridge.x + 38, SITES.bridge.z - 46, SITES.bridge.x +
 // before a roaming pack (world/layout.js, `PACKS`) as it stands at `hour`: `d` metres from its middle and facing it, on
 // the leg of its round it has just walked or, with `ahead`, the one it is on or takes next. Both are ground found clear for it
 /* the hour of the patrol's first day at which it is a minute short of the middle of Droichead's bridge (world/patrol.js) */
-const WOOD_PATROL_H = +(hourAt('deepwood', 1, DROICHEAD_BRIDGE.x, DROICHEAD_BRIDGE.z) - 0.35).toFixed(2);
+const WOOD_PATROL_H = +(hourAt('deepwood', 1, DROICHEAD_BRIDGE.x, DROICHEAD_BRIDGE.z) - 0.12).toFixed(2);
 const beforePack = (id, hour, d, ahead, of = PACKS.vale) => {
   const i = of.findIndex((q) => q.id === id), R = of[i].route, n = R.length, ph = (i * 0.37) % ROAM.every, q = roamAt(R, hour, ph);
   const leg = Math.min(n - 1, Math.floor(((((hour + ph) % ROAM.every) + ROAM.every) % ROAM.every) / (ROAM.every / n))), far = (b) => Math.hypot(b[0] - q.x, b[1] - q.z);
@@ -410,12 +411,12 @@ export const JUMPS = {
     open() { for (const f of G.muster([[-15, 18], [-19, 14], [-11, 21]].map((q, i) => ({ id: 'crownjump:wolf:' + i, kind: 'wolf', zone: 'deepwood', x: THORN.south[0] + 1 + q[0], z: THORN.zs + 13 + q[1], yaw: 0 })))) f.aggro(true); } },
   /* a patrol of the Crown on each region's road (world/patrol.js; Session 3516): where they are is read off the day and
      the hour, so each jump-in stands a minute's walk ahead of where the hour has them */
-  patrol: { name: 'The Crown’s patrol on the vale’s road', what: 'On the road north of Ashenmoor at eight in the morning. Two soldiers of the Crown are walking down it toward you, about eighty metres off: they left the camp at the gate at six and will be back there by ten at night, by way of the town and the turning for the hamlet. They step aside for you, look at you and nod, and say nothing. Walk with them: anything that attacks you or them on the road is fought by all three.',
+  patrol: { name: 'The Crown’s patrol on the vale’s road', what: 'On the road north of Ashenmoor at eight in the morning. Two soldiers of the Crown are walking down it toward you, a dozen steps off: they left the camp at the gate at six and will be back there by ten at night, by way of the town and the turning for the hamlet. They stop when you come up to them, and one line of talk is theirs (the interact button). Walk with them: anything that attacks you or them on the road is fought by all three.',
     say: 'Two soldiers are coming down the road. Stand, or walk with them.', hour: 8,
-    at: meet('vale', 1, 8, 84), setup() { blooded(); } },
-  'wood-patrol': { name: 'The patrol on Droichead’s bridge', what: 'On the bridge of Droichead in the Deepwood, mid-morning of the first of the patrol’s three days. Two soldiers are coming onto the bridge toward you from the Thorngate end, on their way to Hearthwick: they keep to the middle, and step to the far side of you rather than push.',
+    at: meet('vale', 1, 8, 17), setup() { blooded(); } },
+  'wood-patrol': { name: 'The patrol on Droichead’s bridge', what: 'On the bridge of Droichead in the Deepwood, mid-morning of the first of the patrol’s three days. Two soldiers are on the bridge a dozen steps off and coming toward you from the Thorngate end, on their way to Hearthwick: they stop when you come up to them, and one line of talk is theirs.',
     say: 'Two soldiers are crossing the bridge toward you.', hour: WOOD_PATROL_H, zone: 'deepwood',
-    at: meet('deepwood', 1, WOOD_PATROL_H, 55), get y() { const q = meet('deepwood', 1, WOOD_PATROL_H, 55); return topAt('deepwood', q[0], q[1]); }, setup() { blooded(); } },
+    at: meet('deepwood', 1, WOOD_PATROL_H, 17), get y() { const q = meet('deepwood', 1, WOOD_PATROL_H, 17); return topAt('deepwood', q[0], q[1]); }, setup() { blooded(); } },
   /* the hunters' lookout (Session 3403; world/lookout.js): 25 m south of the ladder's foot and facing it, on the first
      morning, which is clear; armed as the wolves' jump arms you, with the great jump and the glide to try it by, though
      the way up wants neither */
@@ -550,6 +551,13 @@ export const JUMPS = {
      put up for this jump alone until Ironhaven is built to hold it. You stand fifteen metres before it, looking up */
   'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, which is not built, and stands nowhere in the game but here.', hour: 8.5,
     at: [STATUE_AT.x - Math.sin(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.z - Math.cos(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.yaw + Math.PI], y: STATUE_AT.y, setup() { blooded(); setFlag('aldred-statue'); }, open() { G.cam.pitch = -0.2; } },
+  /* the new figure (Session 3536; actors/figure.js, actors/people.js): the player rebuilt, on these two links alone. The
+     first stands the old body and three levels of the new in a row by the road, with five more doing things behind
+     them; the second is a fight in the new body. `?level=A`, `B` or `C` after either picks what you wear there */
+  'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead four bodies stand in a row with a name over each: the body everyone has now, then the new one at three levels of detail, A, B and C. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated, speaking, and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself. Nothing else in the game has changed its body.', hour: 8.5,
+    at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
+  'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
+    at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
   duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
