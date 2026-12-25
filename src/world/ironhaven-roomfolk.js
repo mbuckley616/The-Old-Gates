@@ -227,7 +227,7 @@ export class RoomFolk {
     if (does === 'chat' && !c.with) does = 'stand'; if (does === 'talk' && !c.with) does = 'drink'; if (does === 'serve' && c.here < 0) does = 'tray';
     const src = S && S.on ? S : c.path && c.k > 0 ? (c.seg === 0 && c.at && c.at.on ? c.at : c.to) : null;
     /* the seat, in this body's own measure: it is drawn `sc` times its size */
-    let rest = null; if (src && c.k > 0) { rest = c.rest; rest.kind = src.on === 'lie' ? 'lie' : 'sit'; rest.k = c.k; rest.h = src.h; rest.pose = src.on === 'lie' ? null : (P, A, e, h, hy) => { const y = REST[src.on](P, A, e, h, hy); c.dy = y - 0.98; if (e > 0.35 && c.doing && !c.wear) (POSES[c.doing] || POSES.none)(P, A.t, c); return y; }; }
+    let rest = null; if (src && c.k > 0) { rest = c.rest; rest.kind = src.on === 'lie' ? 'lie' : 'sit'; rest.k = c.k; rest.h = src.h; rest.feet = src.on === 'lie' ? 0.72 : 0; rest.pose = src.on === 'lie' ? null : (P, A, e, h, hy) => { const y = REST[src.on](P, A, e, h, hy); c.dy = y - 0.98; if (e > 0.35 && c.doing && !c.wear) (POSES[c.doing] || POSES.none)(P, A.t, c); return y; }; }
     if (!rest || rest.kind === 'lie') c.dy = 0; if (S) { c.T = (S.T || 0.77) / c.sc; c.reach = S.reach ? S.reach / c.sc : 0; if (!c.path) { const yaw = c.scared > 0 && !S.on ? faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z) : S.yaw; c.yaw = c.fresh ? yaw : dampAngle(c.yaw, yaw, 5, dt); } }
     const post = !!c.o.guard, asleep = this.asleep(c); c.carry = c.path && c.o.carry && c.at !== this.way ? c.o.carry : null; c.mug = c.tip = 0; if (does === 'serve' || c.carry) c.settled = Math.max(c.settled, 0.01);
     /* a nod: they look round at you, and the head goes down and up once */

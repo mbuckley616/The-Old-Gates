@@ -549,6 +549,7 @@ export class HumanAnim {
         this.f0.set(0.1, h + 0.03, -0.93); this.f1.set(-0.11, h + 0.03, -0.9);
         P.rw = back; P.lw = back; P.rh.set(0.3, h + 0.1, 0.06); P.rd.set(0, 0, -1); P.lh.set(-0.07, h + 0.29 + slow * 0.01, 0.2);
         P.head = -0.12 * back; P.bend = 0.05 * back;
+        if (rs.feet) { this.f0.z = -rs.feet; this.f1.z = 0.05 - rs.feet; P.rw = P.lw = 0; }   /* in a bed no longer than he is: the knees up a little and the arms at the sides (Session 3579) */
       } else {
         const T = SIT;
         pitch += (T.pitch + slow * 0.008) * back; hipsY = lerp(hipsY, h + T.hips, e); P.lean = (T.lean + slow * 0.012) * back; P.curl = T.curl * back;

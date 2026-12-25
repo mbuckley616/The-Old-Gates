@@ -91,9 +91,9 @@ const cyl = (a, b, h, s, x, y, z, open) => new THREE.CylinderGeometry(a, b, h, s
 const mug = (x = 0, y = 0, z = 0) => [[cyl(0.043, 0.047, 0.12, 9, x, y + 0.06, z, true), PINE], [cyl(0.041, 0.041, 0.004, 9, x, y + 0.1, z), 0x9a6a2a], [cyl(0.047, 0.049, 0.014, 9, x, y + 0.03, z, true), IRON], [box(0.012, 0.075, 0.035, x + 0.055, y + 0.06, z), PINE]];
 /* a blanket over one who lies on his back with his feet toward −z (REST 'lie', actors/anim.js), from the chest to past the feet */
 function blanket() {
-  const nx = 12, nz = 12, P = [], I = [], C = [], col = new THREE.Color(), LONG = [[-1.04, 0.1, 0.3], [-1.0, 0.37, 0.25], [-0.86, 0.33, 0.24], [-0.6, 0.23, 0.24], [-0.3, 0.25, 0.27], [0, 0.325, 0.3], [0.2, 0.37, 0.31], [0.42, 0.33, 0.33]];
+  const nx = 12, nz = 12, P = [], I = [], C = [], col = new THREE.Color(), LONG = [[-0.98, 0.08, 0.3], [-0.94, 0.3, 0.26], [-0.75, 0.34, 0.27], [-0.42, 0.48, 0.37], [-0.15, 0.43, 0.38], [0.1, 0.34, 0.33], [0.42, 0.32, 0.34]];
   const at = (z) => { let i = 0; while (i < LONG.length - 2 && z > LONG[i + 1][0]) i++; const a = LONG[i], b = LONG[i + 1], u = clamp((z - a[0]) / (b[0] - a[0]), 0, 1); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -0.42 + 0.84 * i / nx, z = -1.04 + 1.46 * j / nz, [h, w] = at(z), u = Math.abs(x); P.push(x, i % nx ? 0.015 + (h - 0.015) * (1 - smooth(w * 0.62, w * 1.42, u)) : -0.09, z); col.set(j >= nz - 1 ? 0xa39677 : 0x5b4a3a).multiplyScalar(0.94 + 0.06 * Math.sin(i * 2 + j)); C.push(col.r, col.g, col.b); }
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -0.42 + 0.84 * i / nx, z = -0.98 + 1.4 * j / nz, [h, w] = at(z), u = Math.abs(x); P.push(x, i % nx ? 0.015 + (h - 0.015) * (1 - smooth(w * 0.62, w * 1.42, u)) : -0.09, z); col.set(j >= nz - 1 ? 0xa39677 : 0x5b4a3a).multiplyScalar(0.94 + 0.06 * Math.sin(i * 2 + j)); C.push(col.r, col.g, col.b); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
