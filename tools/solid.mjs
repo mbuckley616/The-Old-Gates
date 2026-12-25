@@ -142,6 +142,17 @@ export const THINGS = {
   'hall-sill': { jump: 'gate-secret-top', thick: 3, x: 36.5, z: -58, r: 9, under: 58, top: 12 },
   'hall-secret': { jump: 'gate-secret-top', thick: 3, x: 38.5, z: -47, r: 10, under: 54, top: 8 },
   lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
+  /* the country round Ironhaven (Session 3571) */
+  'ih-eyrie': { jump: 'ironhaven-eyrie', mod: 'world/ironhaven-heath-reach.js', key: 'EYRIE', r: 15 },
+  'ih-lamp': { jump: 'ironhaven-heath', mod: 'world/ironhaven-heath-reach.js', key: 'LAMP', r: 11 },
+  'ih-camp': { jump: 'ironhaven-heath', mod: 'world/ironhaven-heath-reach.js', key: 'LAMP.camp', r: 14, high: 1.5 },
+  'ih-pier': { jump: 'ironhaven-tideway', x: 400, z: 33, r: 12 },
+  'ih-pier-head': { jump: 'ironhaven-tideway', mod: 'world/ironhaven-heath-reach.js', key: 'PIER.head', r: 13 },
+  'ih-drift': { jump: 'ironhaven-drift', x: -586, z: -574, r: 14 },
+  'ih-boat': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'BOAT', r: 7 },
+  'ih-shieling': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'SHIELING', r: 17 },
+  'ih-hide': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'HIDE', r: 6 },
+  'ih-cairn': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'CAIRN', r: 5 },
 };
 
 /* in the page: everything about one thing. `T`: { jump, mod, key, x, z, r, top, maps } */

@@ -447,21 +447,29 @@ function chunkGeo(cx, cz, lod) {
    with the backdrop sunk under it then and whole otherwise: from the village it drew the pass's walls in a gap of the
    golden hour's skyline, which is composed (its fixed view). First guesses, all of them */
 const WIN = { along: 380, out: 900, da: 2, n: 120, rim: 150, sink: 150, drop: 8, near: 450, lap: 2, under: 3 };
+/* and a mend (Session 3571): a stretch of a region's edge with no way through it, where what is beyond stands so high and
+   so steep that the backdrop's cells cannot hold it. East of Ironhaven the red cliff ran out of the square at x 1024 and
+   from there was four or five great flat faces of the backdrop, set back from it and in another tone: a cut end, seen
+   from the city's east wall and half the heath (found by Session 3555). It is a window like a way's, but of a size of its
+   own (`size`) and always there, with the backdrop always sunk under it, so nothing changes as one walks */
+const MEND = { ironhaven: [{ id: 'eastcliff', edge: 'e', at: -500, size: { ...WIN, along: 620, out: 1300, da: 4, n: 84 } }] };
+const mends = () => MEND[Land.region().id] || [];
 const outOf = (w, x, z) => (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) - Land.HALF;
 const alongOf = (w, x, z) => (w.edge === 'w' || w.edge === 'e' ? z : x) - w.at;
+const under = (w, W, x, z) => { const s = outOf(w, x, z); return s > -W.sink && s < W.out - W.sink && Math.abs(alongOf(w, x, z)) < W.along - W.sink; };
 function underWindow(x, z) {
   for (const w of Land.region().ways || []) {
     if (w.shut) continue;   /* a shut way has no window: nobody comes near enough to want one (Session 3530) */
-    const s = outOf(w, x, z), a = Math.abs(alongOf(w, x, z));
     // and inside the square too, where the backdrop is otherwise let down to it slowly: its first cell out from the edge
     // stood up through the window there as one green slope
-    if (s > -WIN.sink && s < WIN.out - WIN.sink && a < WIN.along - WIN.sink) return true;
+    if (under(w, WIN, x, z)) return true;
   }
   return false;
 }
+const underMend = (x, z) => { for (const w of mends()) if (under(w, w.size, x, z)) return true; return false; };
 /* the neighbour's roads, as segments in the loaded region's measure */
 function roadsOf(w) {
-  const R = Land.region(), N = REGIONS[w.to], segs = [];
+  const R = Land.region(), N = w.to && REGIONS[w.to], segs = [];
   if (!N || !N.roads) return segs;
   const dx = N.origin[0] - R.origin[0], dz = N.origin[1] - R.origin[1];
   /* only those that reach the window (Session 3530): a neighbour with a kilometre of roads far from the way cost the window a second of measuring to them */
@@ -475,23 +483,24 @@ function segDist(x, z, s) {
   return Math.hypot(x - s[0] - ex * t, z - s[1] - ez * t);
 }
 function winGeo(w) {
-  const na = Math.round((WIN.along * 2) / WIN.da), no = WIN.n + 1, wa = na + 1, wo = no + 1;
+  const W = w.size || WIN;
+  const na = Math.round((W.along * 2) / W.da), no = W.n + 1, wa = na + 1, wo = no + 1;
   const pos = new Float32Array(wa * wo * 3), worn = new Float32Array(wa * wo), idx = [];
   const sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, side = w.edge === 'w' || w.edge === 'e';
   // the roads near enough to matter, for the worn ground
-  const segs = roadsOf(w).filter((g) => { const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2; const s = outOf(w, mx, mz), a = Math.abs(alongOf(w, mx, mz)); return s > -20 && s < WIN.out + 20 && a < WIN.along + 20; });
+  const segs = roadsOf(w).filter((g) => { const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2; const s = outOf(w, mx, mz), a = Math.abs(alongOf(w, mx, mz)); return s > -20 && s < W.out + 20 && a < W.along + 20; });
   for (let j = 0; j < wo; j++) {
     // the first row lies under the near ground's edge, `WIN.lap` inside it and `WIN.under` down, and the second is that
     // edge to the centimetre: the two grids met at the edge on rows of different steps (5 m against 2), and where they
     // parted the sky showed through the pass's floor and walls (his *Not right* on the pass, 22 Dec 2026; Session 3369)
-    const s = j === 0 ? -WIN.lap : WIN.out * Math.pow((j - 1) / (no - 1), 1.6);
+    const s = j === 0 ? -W.lap : W.out * Math.pow((j - 1) / (no - 1), 1.6);
     for (let i = 0; i < wa; i++) {
-      const a = -WIN.along + i * WIN.da, k = j * wa + i;
+      const a = -W.along + i * W.da, k = j * wa + i;
       const x = side ? sd * (Land.HALF + s) : w.at + a, z = side ? w.at + a : sd * (Land.HALF + s);
       // its rim goes down under the backdrop
-      const rim = Math.max(smooth(WIN.out - WIN.rim, WIN.out, s), smooth(WIN.along - WIN.rim, WIN.along, Math.abs(a)));
-      const y = j === 0 ? Land.heightAt(x, z) - WIN.under : j === 1 ? Land.heightAt(x, z) : farHeight(x, z);
-      pos[k * 3] = x; pos[k * 3 + 1] = y - rim * WIN.drop; pos[k * 3 + 2] = z;
+      const rim = Math.max(smooth(W.out - W.rim, W.out, s), smooth(W.along - W.rim, W.along, Math.abs(a)));
+      const y = j === 0 ? Land.heightAt(x, z) - W.under : j === 1 ? Land.heightAt(x, z) : farHeight(x, z);
+      pos[k * 3] = x; pos[k * 3 + 1] = y - rim * W.drop; pos[k * 3 + 2] = z;
       let d = 1e9; for (const g of segs) d = Math.min(d, segDist(x, z, g));
       worn[k] = Math.max(0.44 * smooth(4.4, 2.1, d), 0.56 * smooth(2.1, 1.3, d));
     }
@@ -520,7 +529,7 @@ function farGeo(win) {
     const k = (j * w + i) * 3;
     const edge = Math.max(Math.abs(x), Math.abs(z));
     let y = edge < inner ? Land.rawHeight(x, z) : farHeight(x, z);   /* beyond the square, the neighbours' land where they lie (world/regions.js) */
-    if (win && underWindow(x, z)) y -= 320;
+    if ((win && underWindow(x, z)) || underMend(x, z)) y -= 320;
     else if (edge < inner) y -= 320 * Math.min(1, (inner - edge) / 80);
     pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
   }
@@ -574,6 +583,8 @@ export class Terrain {
       m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m;
     });
     if (this.wins.length) this.farGeos[1] = farGeo(true);
+    for (const m of this.mended || []) { this.group.remove(m); m.geometry.dispose(); }
+    this.mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m; });
   }
   /* a window shows only near its way, and the backdrop is sunk under it only while it shows */
   showWindows(x, z) {
