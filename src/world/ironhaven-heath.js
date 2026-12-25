@@ -48,12 +48,11 @@ export const HEATH_PACKS = [
   { id: 'ih-deer', kind: 'deer', n: 3, route: [[-740, -78], [-746, -22]] },                                       // before the hide
 ];
 const C = LAMP.camp;
-export const CAMP_FOES = [   /* round their fire under the tower: the one with the shield, two blades, and two with bows who stand off */
+export const CAMP_FOES = [   /* round their fire under the tower: the one with the shield, two blades, and one with a bow who stands off (there were two bows: by the count of docs/devlog/3571.md that was a fight mostly lost) */
   { id: 'heath:camp:0', kind: 'bandit', x: C.x - 1.9, z: C.z + 1.6, yaw: 2.4, shield: true, weapon: 'axe' },
   { id: 'heath:camp:1', kind: 'bandit', x: C.x + 2.3, z: C.z - 0.6, yaw: 1.7 },
   { id: 'heath:camp:2', kind: 'bandit', x: C.x + 3.2, z: C.z + 8.6, yaw: 3.0 },
   { id: 'heath:camp:3', kind: 'archer', x: C.x - 6.4, z: C.z + 6.8, yaw: 2.6 },
-  { id: 'heath:camp:4', kind: 'archer', x: C.x + 9.5, z: C.z - 6.6, yaw: 3.6 },
 ].map((r) => ({ ...r, band: 'ih-camp' }));
 const DRIFT_FOES = [[-1.7, 11.6, 0.5], [1.5, 9.8, -0.4]].map(([u, w, t], i) => { const p = driftAt(u, w); return { id: 'heath:drift:' + i, kind: 'dead', x: p[0], z: p[1], yaw: DRIFT.yaw + t }; });
 /* the dead of the Crypt of Embers, about its court and its grey fields from dusk to dawn */
