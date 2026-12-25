@@ -168,6 +168,24 @@ T.captain = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'I’ve se
   inside: ['A nave. Longer than any church you’ve stood in, and older than the word. The dead in it were our people once — the ones who went in and were never cleared out. Hence the name. And at the far end, a keeper. We don’t go that far.', [bye]],
   fire: ['Sit. The Crown can spare a fire.', [], () => G.emit('rest', 'camp')] } };
 T.guard = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Keep walking.' : 'Mind the door. It minds you.'), [bye]] } };
+/* The Crown's patrol on the road (world/patrol.js). DRAFTS of Session 3532, for Michael to reword on the Dialog tab: he
+   gave the manner, 24 Dec 2026 ("move along, citizen"; "stay on the roads - we've seen wolves in the woods nearby").
+   One line and a farewell. `PATROL_SAYS` is every line with the plain condition it is said on; the first whose
+   condition holds is the one said. `w` is the soldier spoken to: where he is (`place`: a bridge, a town, the gate,
+   the outlaws' stretch of road), his region, when he last fought beside you, and where the patrol sleeps tonight */
+export const PATROL_SAYS = [
+  ['fought', (w) => G.t - w.foughtT < 90, 'That’s the road kept. Wipe your blade before it dries on.'],
+  ['rain', () => !!(G.weather && G.weather.now.rain > 0.05), 'Wet since the last milestone, and the Crown pays the same wet or dry. Mind the bank; it’s all mud.'],
+  ['bridge', (w) => w.place === 'bridge', 'Bridge is sound. One side each, and we’ll all get over.'],
+  ['night', () => G.sky.hour >= 19.2 || G.sky.hour < 6, 'Late to be on the road. Keep where a torch can find you.'],
+  ['outlaws', (w) => w.place === 'outlaws', 'Outlaws keep the old fort west of here. If you see smoke that isn’t ours, walk on.'],
+  ['gate', (w) => w.place === 'gate', 'The door’s up the road. We walk away from it every morning, and glad to.'],
+  ['town', (w) => w.place === 'town', 'Town’s close. Walk in it, don’t run: it frightens the hens, and then we hear of it.'],
+  ['bed', () => G.sky.hour >= 14, (w) => `We’re for ${w.bed} by dark. Go your way, and keep to the road doing it.`],
+  ['wood', (w) => w.region === 'deepwood', 'Stay on the road. There are wolves in these woods, and the road is the one thing they leave to us.'],
+  ['day', () => true, 'Road’s quiet as far as we’ve walked it. Move along, and it stays quiet for you.'],
+];
+T.patrol = { name: 'A soldier of the Crown', title: 'On patrol', root: () => 'hub', nodes: { hub: [() => { const w = Talk.npc || {}, row = PATROL_SAYS.find((r) => r[1](w)), say = row[2]; return typeof say === 'function' ? say(w) : say; }, [bye]] } };
 T.sigil = { root: () => (S.w.sigil === 'seal' ? 'sealed' : S.w.sigil === 'tear' ? 'torn' : 'first'), nodes: {
   first: ['A ring of marks, cut a hand deep in the floor and filled with slow amber light. Edna’s rubbing matches it — almost. Strokes have been lengthened since. A circle has been closed that was open.\n\nIt is warm. It knows your hand is there.\n\nYou find you know two things you could do.', [['Mend it. Draw the strokes back as Edna drew them.', null, null, () => chooseSigil('seal')], ['Take what it holds.', null, null, () => chooseSigil('tear')], ['Leave it, for now.', null]]],
   sealed: ['The ring is as Edna drew it. The light in it is steady and asks nothing.', [['Leave it.', null]]],
