@@ -822,6 +822,7 @@ try {
     'nave:gilt',
     'netshed:plain',
     'quarry:bound',
+    'rath:bound',
     'roof:bound',
     'ruin:reliquary',
     'shrine:bound',

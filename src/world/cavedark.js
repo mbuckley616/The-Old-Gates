@@ -25,6 +25,7 @@ import { hollowLine } from './hollow.js';
 import { VCAVE } from './valecave.js';
 import { CAVE } from './fallscave.js';
 import { woodLine } from './woodden.js';
+import { darkRath } from './rath.js';
 
 /* how much of the day is put out at a cave's deepest: by day a little is left, which is all there is to see a den's back
    by; by night none */
@@ -63,6 +64,7 @@ function swept(zone, L, o) {
 /* ---- the vale's four: called once, as the vale is built (world/build.js) */
 export function darkVale() {
   const zone = 'vale';
+  darkRath({ gloomVolume, glow, deep, DAYLIT });   /* the ring fort's souterrain: a passage and a chamber under the green (world/rath.js; Session 3551) */
   { /* the wolves' den: eight metres of passage and the chamber, the hump's rock a metre and a half over both. The day is
        gone by the chamber's door */
     const L = denLine(), dark = deep(DEN_DARK), ramp = [0.3, 9.5];
