@@ -156,7 +156,7 @@ export class Cape {
    to at the ends, o.glow a faint light of its own (the art's wraith is pale light more than cloth). */
 export class Shroud {
   constructor(rig, o = {}) {
-    this.rig = rig; this.scale = rig.root.scale.x; this.sheets = []; this.ready = false; this.acc = 0; this.floor = undefined;
+    this.rig = rig; this.scale = rig.root.scale.x; this.sheets = []; this.ready = false; this.acc = 0; this.idle = 0; this.own = 0; this.was = new V3(); this.floor = undefined;
     const rest = rig.rest;
     /* a strand's root: a point on a bone (in the body's rest space) and the way across it, so its two columns lie side by side */
     const root = (b, x, y, z, tx, tz) => ({ b, at: [x, y, z], t: [tx, tz] });
@@ -214,13 +214,32 @@ export class Shroud {
     }
     this.ready = true;
   }
-  update(dt, t) {
+  /* `far`: metres from the eye, or 1e9 for one it is not turned to (Session 3580). One Wraith's strands were 2 ms of
+     every step wherever it stood, a hundred metres off as well, and the Old Gate's floor has four in reach: half a frame.
+     Past `FAR.near` they are worked out on one step in `FAR.skip`, a ninetieth of a second of their time, and on the steps
+     between carried along with the body as they lie: there they swell slowly, and a strand is under a pixel wide. It is one
+     sum near and far, so nothing jumps as one comes near; a looser sum for the far ones threw them over the head */
+  update(dt, t, far = 0) {
+    if (!this.own) this.own = t;
     const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, s0 = this.sheets[0];
     this.pin(s0, 0, _p);
-    if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
-    this.acc = Math.min(this.acc + dt, 0.05);
+    if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) { this.reset(); this.pin(s0, 0, _p); this.was.copy(_p); }
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
+    if (far > FAR.near) {
+      if (++this.idle < FAR.skip) {
+        const dx = _p.x - this.was.x, dy = _p.y - this.was.y, dz = _p.z - this.was.z; this.was.copy(_p);   /* from where its pin was, not from the root: the body holds the roots off, 3 cm from their pins */
+        if (dx || dy || dz) { for (let a = 0; a < p.length; a += 3) { p[a] += dx; p[a + 1] += dy; p[a + 2] += dz; q[a] += dx; q[a + 1] += dy; q[a + 2] += dz; } this.mesh.geometry.attributes.position.needsUpdate = true; }
+        return;
+      }
+      dt = 1 / 90;
+    }
+    this.was.copy(_p); this.idle = 0; this.own += dt; t = this.own;   /* their swell goes by a clock of their own: by the game's, those stepped seldom were pushed four times too fast */
+    this.acc = Math.min(this.acc + dt, 0.05);
     const e = b.hips.matrixWorld.elements; _n.set(e[8], e[9], e[10]).normalize(); _x.set(e[0], e[1], e[2]).normalize();
+    if (this.acc < 1 / 90) { this.shape(); return; }
+    /* where the roots are: the bones do not move while this runs, so they are asked once */
+    for (const s of this.sheets) { const at = s.at0 || (s.at0 = new Float32Array(s.W * 3)); for (let i = 0; i < s.W; i++) { this.pin(s, i, _p); at[i * 3] = _p.x; at[i * 3 + 1] = _p.y; at[i * 3 + 2] = _p.z; } }
+    const cx = _c.x, cy = _c.y + 0.05 * sc, cz = _c.z, cr = 0.2 * sc, hx = _h.x, hy = _h.y, hz = _h.z, hr = 0.21 * sc, gy = this.floor;
     while (this.acc >= 1 / 90) {
       const h = 1 / 90; this.acc -= h;
       for (const s of this.sheets) for (let j = 1; j < s.H; j++) for (let i = 0; i < s.W; i++) {
@@ -237,19 +256,33 @@ export class Shroud {
       }
       for (let it = 0; it < 3; it++) {
         for (const s of this.sheets) {
-          const rv = s.len / (s.H - 1) * sc, rw = s.w * sc;
-          for (let i = 0; i < s.W; i++) { this.pin(s, i, _p); const a = (s.o + i) * 3; p[a] = _p.x; p[a + 1] = _p.y; p[a + 2] = _p.z; }
-          for (let j = 1; j < s.H; j++) for (let i = 0; i < s.W; i++) {
-            const k = s.o + j * s.W + i; this.link(k - s.W, k, rv, j === 1);
-            /* across a strand: its width, narrowing to a thread at the end */
-            if (!(i & 1)) this.link(k, k + 1, rw * (1 - 0.9 * j / (s.H - 1)), false);
+          const rv = s.len / (s.H - 1) * sc, rw = s.w * sc, W = s.W, w3 = W * 3;
+          p.set(s.at0, s.o * 3);
+          for (let j = 1; j < s.H; j++) {
+            const across = rw * (1 - 0.9 * j / (s.H - 1));
+            for (let i = 0; i < W; i++) {
+              const J = (s.o + j * W + i) * 3, I = J - w3, dx = p[J] - p[I], dy = p[J + 1] - p[I + 1], dz = p[J + 2] - p[I + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = (d - rv) / d;
+              if (j === 1) { p[J] -= dx * k; p[J + 1] -= dy * k; p[J + 2] -= dz * k; }
+              else { const u = k * 0.5; p[I] += dx * u; p[I + 1] += dy * u; p[I + 2] += dz * u; p[J] -= dx * u; p[J + 1] -= dy * u; p[J + 2] -= dz * u; }
+              /* across a strand: its width, narrowing to a thread at the end */
+              if (!(i & 1)) { const X = J + 3, ex = p[X] - p[J], ey = p[X + 1] - p[J + 1], ez = p[X + 2] - p[J + 2], l = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-5, u = (l - across) / l * 0.5; p[J] += ex * u; p[J + 1] += ey * u; p[J + 2] += ez * u; p[X] -= ex * u; p[X + 1] -= ey * u; p[X + 2] -= ez * u; }
+            }
           }
         }
         // off the body: the chest and the hips (there are no legs)
-        for (let k = 0; k < this.n; k++) { const a = k * 3; this.push(a, _c.x, _c.y + 0.05 * sc, _c.z, 0.2 * sc); this.push(a, _h.x, _h.y, _h.z, 0.21 * sc); const gy = this.floor; if (gy !== undefined && p[a + 1] < gy + 0.03) p[a + 1] = gy + 0.03; }
+        for (let a = 0, n = this.n * 3; a < n; a += 3) {
+          let dx = p[a] - cx, dy = p[a + 1] - cy, dz = p[a + 2] - cz, d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 < cr * cr) { const k = cr / (Math.sqrt(d2) || 1e-5); p[a] = cx + dx * k; p[a + 1] = cy + dy * k; p[a + 2] = cz + dz * k; }
+          dx = p[a] - hx; dy = p[a + 1] - hy; dz = p[a + 2] - hz; d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 < hr * hr) { const k = hr / (Math.sqrt(d2) || 1e-5); p[a] = hx + dx * k; p[a + 1] = hy + dy * k; p[a + 2] = hz + dz * k; }
+          if (gy !== undefined && p[a + 1] < gy + 0.03) p[a + 1] = gy + 0.03;
+        }
       }
     }
-    const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+    this.shape();
   }
+  shape() { const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }
 }
+/* metres from the eye past which a shroud's strands are worked out on only some steps, and one in how many */
+export const FAR = { near: 40, skip: 3 };
 Shroud.prototype.link = Cape.prototype.link; Shroud.prototype.push = Cape.prototype.push;
