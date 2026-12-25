@@ -468,7 +468,7 @@ export const Play = {
         const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         p.mp -= cost; p.mpT = G.t; if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
         if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
-        Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, heavy: !!d.heavy, color: w.color }, a.charge);
+        Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg * (G.schools && !heavy && !d.crit ? G.schools.basics.dart : 1), post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, heavy: !!d.heavy, color: w.color, ...(G.schools && heavy ? G.schools.cast(d) : null) }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
       }
       if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
@@ -476,7 +476,7 @@ export const Play = {
          falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
          nearest before you) is an archer's, at the middle of the body and allowing for the fall */
       if (!a.aim || a.aim.dead) vel.copy(aimPoint(to)).sub(from).setLength(v); else Shots.aim(from, a.aim.centre(to), v, vel);
-      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8 }, a.charge);
+      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
@@ -543,6 +543,7 @@ export const Play = {
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
     Shots.update(dt); Tutor.update(dt);
     /* the staff: light gathers at its head while a cast is held, and the ward stands before the body while it is up */
+    if (G.schoolsOf) G.schoolsOf.update(dt, real);
     const act = p.act, cw = carved(), up = !!cw && p.ward && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, cw.color, clamp(act.held / 0.5, 0, 1));
     if (wardM) { wardM.visible = up || (!!cw && wardK > 0); if (wardM.visible) { wardM.position.set(p.pos.x + p.fx * 0.74, p.pos.y + 1.12, p.pos.z + p.fz * 0.74); wardM.rotation.y = p.yaw; wardM.scale.setScalar(1 + wardK * 0.35); wardM.material.opacity = (up ? 0.3 + 0.06 * Math.sin(G.t * 9) : 0) + wardK * 0.7; } }

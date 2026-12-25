@@ -435,6 +435,8 @@ export class HumanAnim {
       this.f1.set(-0.11 + a * 0.07 + Math.sin(T * 1.3 + 2) * 0.014, -0.8 + kl * 0.09 + Math.sin(T * 0.8 + 2.6) * 0.02, -0.05 - Math.sin(T * 1.7 + 0.5) * 0.04 - kl * 0.05);
       P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = 0.2 + Math.sin(T * 1.3 + 1) * 0.07; P.aL = 0.2 + Math.sin(T * 1.1 + 3.4) * 0.07;
       P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
+      /* a missile's flight (game/schools.js; its test links alone): the arms laid back along the body and the legs together */
+      if (s.missile) { P.ab = 0.16; P.aR = P.aL = -0.12; P.eR = P.eL = 0.06; this.f0.set(0.06, -0.88, 0.02); this.f1.set(-0.06, -0.88, -0.02); snap = 16; }
     } else if (mode === 'swim') {
       /* afloat and under way (actors/player.js, SWIM): the breaststroke, once round every SWIM.stroke (0.95 s), or with
          the sprint held the crawl (below). The hands, together ahead, part and sweep out, come
@@ -524,7 +526,7 @@ export class HumanAnim {
 
     // the glide's lie is eased, so the body tips into it and stands out of it
     this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
-    if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
+    if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03 + (s.missile ? s.dive : 0)) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
     // and a swimmer's: laid out along the top of the water, the head clear of it
     this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt); this.rig.swim = this.sw;
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);

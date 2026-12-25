@@ -236,11 +236,11 @@ export class Player extends Actor {
     return best;
   }
   attack(name, wantYaw, has) {
-    const def = MOVES[name]; if (this.stam < 4 && def.stam) { G.emit('nostam'); return false; }
+    const def = MOVES[name]; if (this.stam < 4 && (def.stam || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
     /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
-    if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
+    if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
     const t = this.target || this.assist(has ? wantYaw : this.yaw);
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
@@ -254,7 +254,7 @@ export class Player extends Actor {
   stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
-  castCost(def) { return (def.mp || 0) * (this.mpMod || 1); }
+  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
@@ -348,7 +348,7 @@ export class Player extends Actor {
        raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
        the air, or sooner, it trickles as it always did (BREATH) */
     if (this.gliding || this.swift > 0 || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.block && this.ward ? BREATH.rate / 3 : BREATH.rate) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.well || 1) /* by the Standing Stones' middle stone (world/circle.js; Session 3483) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
+    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.basics ? this.basics.rate : BREATH.rate) * (this.block && this.ward ? 1 / 3 : 1) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.well || 1) /* by the Standing Stones' middle stone (world/circle.js; Session 3483) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -365,7 +365,7 @@ export class Player extends Actor {
     if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
-      this.block = ctl && I.down('block') && this.grounded && !(this.ward && this.mp < 1);
+      this.block = ctl && I.down('block') && this.grounded && !(this.ward && !this.basics && this.mp < 1);
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
@@ -402,12 +402,14 @@ export class Player extends Actor {
         if (has && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
         this.vel.x = damp(this.vel.x, this.fx * gsp, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, 2.4, dt);
       } else {
-        this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt);
+        if (this.icy && G.schools) G.schools.skate(this, dt, wx, wz, has, sprint);
+        else { this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt); }
         if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
         else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
       }
       if (ctl) {
-        if (this.canLeap && this.leapStep(dt, wx, wz, has)) { /* taken */ }
+        if (G.schools && G.schools.asked(this, dt, wx, wz, has)) { /* a school's power (game/schools.js; its test links alone) */ }
+        else if (this.canLeap && this.leapStep(dt, wx, wz, has)) { /* taken */ }
         else if (!this.canLeap && I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = JUMP; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
         /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
         else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
@@ -512,6 +514,7 @@ export class Player extends Actor {
       const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
       this.pos.set(lerp(m.x0, m.x, on), lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); this.vel.set(0, 0, 0);
       if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
+    } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */
     } else if (this.mode === 'dead') {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt);
     } else if (this.mode === 'talk') {
@@ -533,7 +536,7 @@ export class Player extends Actor {
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
-    if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held')) this.physics(dt);
+    if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held') && !this.borne) this.physics(dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
@@ -546,7 +549,7 @@ export class Player extends Actor {
     if (this.deadAir && (!this.dead || this.grounded || this.wet > 0.3 || this.deadT > 8)) this.deadAir = false;
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
-    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding ? 'glide' : 'air') : 'move';
+    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0;
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
@@ -558,6 +561,7 @@ export class Player extends Actor {
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
+    if (this.icy && this.grounded && this.mode === 'move') { s.vx *= 0.1; s.vz *= 0.1; }   /* on the schools' ice the legs are still (Session 3583) */
     this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */
@@ -646,7 +650,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which

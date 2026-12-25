@@ -4,6 +4,9 @@ const BIND = {
   sprint: ['ShiftLeft', 'ShiftRight', 'Pad10'], jump: ['Space', 'Pad0'], dodge: ['KeyQ', 'AltLeft', 'Pad1'], interact: ['KeyE', 'Pad2'],
   flask: ['KeyR', 'Pad3'], spell: ['KeyF', 'Pad6'], lock: ['Tab', 'Mouse1', 'Pad11'], attack: ['Mouse0', 'Pad5'], heavy: ['Pad7'], block: ['Mouse2', 'Pad4'],
   inventory: ['KeyI', 'Pad8'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'], sneak: ['ControlLeft', 'ControlRight', 'Pad12'],
+  /* the schools' test links alone read these (game/schools.js) */
+  school1: ['Digit1'], school2: ['Digit2'], school3: ['Digit3'], school4: ['Digit4'], school5: ['Digit5'], school6: ['Digit6'], schoolNext: ['Pad14'], power: ['KeyV', 'Pad15'],
+  tryWeapon: ['KeyZ'], tryMagicka: ['KeyB'], tryFoes: ['KeyN'], tryHour: ['KeyG'],
 };
 const held = new Set(), pressedAt = {}, justDown = new Set(), justUp = new Set();
 /* Which keys and buttons are down, each by its own name. An action is held for as long as any one of its own is down,

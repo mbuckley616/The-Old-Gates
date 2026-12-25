@@ -21,6 +21,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3583) */
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
@@ -167,6 +168,15 @@ function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
+/* the six schools' powers, prototypes (Session 3583): had only from these links. Every weapon in the pack, the three ways of
+   moving that were already built, a pool of a hundred, and one school lit on the blade in hand (game/schools.js) */
+function schooled(school, weapon = 'iron_sword', foes = true) {
+  blooded(); for (const id of ['iron_greatsword', 'hunting_bow', 'old_staff', 'old_wand', 'iron_dagger']) give(id, 1, true); give('arrow', 60, true);
+  S.c.equip.shield = null; if (S.c.equip.weapon !== weapon) equip(weapon); S.c.glide = S.c.leap = S.c.swift = true; S.c.bonus.mp = 60; S.c.schools = true; S.c.schoolsBegin = { school }; if (foes) setFlag('school_field');
+}
+const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, V is its way of moving, F its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless.';
+const SCHOOL_SAY = '1 to 6 choose a school. V moves, F is the big act, Z changes weapon, N brings enemies back.';
+const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
@@ -197,6 +207,15 @@ export const JUMPS = {
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
   'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
+  /* the six schools' powers, each on the practice field with its own school lit (Session 3583; game/schoolfield.js) */
+  schools: schoolOn('All six schools of magic', 'tine', 'A first, rough version of every power we have talked about, on a field by the bay: outlaws thirty metres ahead, one with a shield and one with a bow, wolves to your left, a bear to your right. Fire is lit on your sword.'),
+  'school-fire': schoolOn('Fire: lashes, flight and the crash', 'tine', 'Fire is lit on your sword: every swing throws a lash of flame out to six metres. Jump and hold V to fly where you look. Hold F to choose a spot and let go to come down on it as a ball of fire.'),
+  'school-water': schoolOn('Water: chill, ice and the wave', 'uisce', 'Water is lit on your sword: blows chill an enemy until it freezes, and a heavy blow shatters it. V puts ice under your feet: skate, and run out across the bay ahead. F sends a wave that carries enemies off.'),
+  'school-stone': schoolOn('Stone: broken shields and the great jump', 'cloch', 'Stone is lit on your sword: blows go through a guard, and a heavy blow takes the shield off the arm. Hold jump and let go for the great jump. F forces everything near to its knees.'),
+  'school-wind': schoolOn('Wind: thrown enemies and the whirlwind', 'gaoth', 'Wind is lit on your sword: heavy blows throw enemies. Hold sprint to run on the wind. Hold F to choose a spot and let go for a whirlwind that gathers enemies, and lifts you if you glide into it.'),
+  'school-shadow': schoolOn('Shadow: the echo, the step and the dark', 'scath', 'Shadow is lit on your sword: every blow lands again a moment later at half harm. V steps you twelve metres through the dark, behind an enemy if one is near, and is cheaper at night (G turns day to night). F brings darkness, and enemies lose you.'),
+  'school-light': schoolOn('Light: blinding, the pane and the dome', 'solas', 'Light is lit on your sword: a perfect parry blinds those near. In the air, V puts a pane of light under your feet for four seconds. F raises a dome that stops blows and arrows. With a bow, a staff or a wand, a shot that catches an enemy as it strikes blinds it.'),
+  'schools-hill': { name: 'The schools’ ways of moving, from a hilltop', what: 'The top of the crypt hill, eighty metres over the vale, with a long slope down to the bay ahead of you and no enemies. Water is chosen: press V and go downhill to slide all the way to the bay and out over it. Then try the others from up here: fire’s flight, the great jump, the glide, the wind’s sprint, the shadow step, the pane of light.' + SCHOOL_KEYS, hour: 10.5, say: 'Press V, go downhill, and slide to the bay. Then try the others from up here.', at: HILL_AT, setup() { schooled('uisce', 'iron_sword', false); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',

@@ -284,7 +284,7 @@ export const Ride = {
     const I = Input, ctl = G.control && !G.paused && !p.dead;
     if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', (this.mine || m).pos, 0.8); }
     for (const o of this.all) if (o !== m || !this.phase) o.alone(dt, G.started ? p : null);
-    if (!this.phase) { if (ctl && p.mode === 'move' && !p.spell && I.pressed('spell')) this.whistle(); this.show(null); return; }
+    if (!this.phase) { if (ctl && p.mode === 'move' && !p.spell && !G.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
     /* whatever takes you off your feet takes you off its back */
     if (p.dead || p.down || p.zone !== m.zone || (p.mode !== 'ride' && p.mode !== 'hurt' && p.mode !== 'stagger')) { this.off(); m.alone(dt, p); this.show(null); return; }
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; I.clear('lock');
