@@ -274,6 +274,6 @@ export function buildWreck(g, out) {
   { const [x, y, z] = bed(M, -0.45, H.z0 + 0.75, D - H.deep, 0.62); Z.floor(x, z, 0.6, 0.6, W.yaw, y);
     out.chests.push({ ...W.chest, x, z, yaw: W.yaw + Math.PI }); }
   { const m = W.mast, [x, y, z] = bed(M, 0.78, m.z - 0.78, D + m.top, 0.4);
-    out.chests.push({ ...W.box, x, z, yaw: W.yaw + Math.PI * 0.75, up: y - Z.groundAt(x, z, 1e9) }); }
+    out.chests.push({ ...W.box, x, z, yaw: W.yaw + Math.PI * 0.5 /* along the top’s side: across its corner it faced the mast (Session 3583) */, up: y - Z.groundAt(x, z, 1e9) }); }
   g.add(M.mesh('wreck'));
 }

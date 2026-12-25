@@ -6,6 +6,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Round seven's last five cards (local, 2026-12-25; the control room)
+The Outlaw Chief and the bear against one who only clicks (Session 3576); the great hall of Ironhaven's castle (3572); its
+library and chapel (3573), "Are these rich enough to be the pattern for the city's other great buildings?"; the country
+round Ironhaven (3571), "Is there enough out there now?"; a rich house, an old house and the barracks (3575), "Do these
+three have enough in them?"
+**Michael:** *Looks right* on the first four, by taps, no notes (25 Dec 2026, 21:21 to 21:35 UTC). Taken as: each stays as
+built; the library and the chapel are the pattern for the city's other great buildings.
+**Michael:** *Not right* on the last: "In the old/poor house, I can't descend some staircases after climbing them - I am too
+tall / the area is too cramped. I think the scale needs to change slightly, I feel a bit too large. The Rich house and the
+Barracks are great though! One thing I noticed - some of the chests do not face the player and instead face a wall / a more
+cramped space, so when they open, it looks off. Also, in the barracks - there are training dummies that are plugged with
+arrows, which is fine, but they're close to a wall, which implies they were being shot at point-blank range, which seems
+silly." (25 Dec 2026, 21:28 UTC.) Taken as: the old house made roomier, and every stair in the city's rooms walked up and
+down (Session 3582, with the dummies); every chest in the game given clear floor before it (Session 3583).
+
 ### A horse of your own, and round seven's first cards (local, 2026-12-25; the control room)
 Issue #3053: *How do you get your own horse?* Buy one at the stable of Hearthwick, the forest's road town (recommended);
 wait for the stable's story; or earn one from a job.
