@@ -32,6 +32,7 @@ import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
+import './ironmusic.js';   /* Ironhaven's music, laid on its region (Session 3570) */
 import { GLOWS } from '../world/cavedark.js';   /* a cave's lights that are not fires (Session 3488) */
 import { clamp, damp, lerp } from '../core/util.js';
 

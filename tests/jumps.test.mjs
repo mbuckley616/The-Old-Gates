@@ -416,6 +416,14 @@ try {
   });
   t.check('Hearthwick’s music: four written pieces with nothing out of place; the road’s tune outside the town and the town’s inside it, changing further out on the way back than on the way in; the inn’s by evening inside the inn only; nearly nothing late', !townMusic.faults.length && townMusic.pieces === 'wick-day,wick-eve,wick-inn,wick-late' && townMusic.inn === 'wick-inn' && townMusic.door === 'wick-eve' && townMusic.roof === 'wick-eve' && townMusic.hours === 'wick-day,wick-inn,wick-late,wick-late' && townMusic.walk === 'wood-road,wood-road,wick-day,wick-day,wood-road', JSON.stringify(townMusic));
 
+  /* Ironhaven's music (Session 3570): its three pieces as written, and the wall's edge, which is not a line */
+  const ironMusic = await page.evaluate(async () => {
+    const S = await import('/src/core/iron-scores.js'), M = await import('/src/game/ironmusic.js'), { IRONHAVEN } = await import('/src/world/ironhaven.js'), { JUMPS } = await import('/src/game/jumps.js'), { Sound } = await import('/src/core/audio.js');
+    const b = JUMPS['ironhaven-music'].at, at = (z) => M.ironMood(0, z, 12);
+    return { faults: S.faults(), brow: IRONHAVEN.music(b[0], b[1]), walk: [200, -78, -84, -95, -84, -70, -60].map(at).join(), hours: (at(-200), [12, 18.4, 18.6, 3, 6].map((h) => M.ironMood(0, -200, h)).join()), known: Object.keys(Sound.wood().pieces).filter((k) => /^iron/.test(k)).join() };
+  });
+  t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
