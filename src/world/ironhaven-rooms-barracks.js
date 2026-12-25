@@ -40,7 +40,7 @@ function messShell(K0) {
     stone(); K.wall(-m.x, m.x, 0, 7.6, m.z1, -1, [-6.2, 6.2].map((x) => [x - 0.6, x + 0.6, ...side]), 0.8); K.wall(-m.x, m.x, 7.6, m.top + 0.3, m.z1, -1, [-4.8, 0, 4.8].map((x) => [x - 1.15, x + 1.15, ...great]), 0.8);
     for (const x of [-6.2, 6.2]) K.head(x, 0.6, side[1] - 1.2, side[1], m.z1, -1, 0.8, { point: true }); stone(); for (const x of [-4.8, 0, 4.8]) K.head(x, 1.15, great[1] - 2.3, great[1], m.z1, -1, 0.8, { point: true, n: 12 });
     stone(); K.wall(-m.x, m.x, 0, m.top + 0.3, m.z0, 1, [], 0.8);
-    for (const e of [-1, 1]) { const d = m.door, h = e < 0 ? [-d[1], -d[0]] : d, c = (h[0] + h[1]) / 2, a = e < 0 ? [-m.z1, -m.z0] : [m.z0, m.z1]; K.at(e * m.x, 0, 0, -e * Math.PI / 2); stone(); K.wall(a[0], a[1], 0, m.top + 0.3, 0, 1, [[h[0], h[1], 0, 3.5]], 1.19); K.head(c, 1.4, 2.1, 3.5, 0, 1, 1.19, { ring: 0.3 }); K.at(0, 0, 0); }
+    for (const e of [-1, 1]) { const d = m.door, h = e < 0 ? [-d[1], -d[0]] : d, c = (h[0] + h[1]) / 2, a = e < 0 ? [-m.z1, -m.z0] : [m.z0, m.z1]; K.at(e * m.x, 0, 0, -e * Math.PI / 2); stone(); K.wall(a[0], a[1], 0, m.top + 0.3, 0, 1, [[h[0], h[1], 0, 3.5, true]], 1.19); K.head(c, 1.4, 2.1, 3.5, 0, 1, 1.19, { ring: 0.3 }); K.at(0, 0, 0); }
     /* the ceiling's boards, and the roof over them that keeps the sun out */
     K.ink(W.board2, SURF.wood, 0); K.sheet([-m.x, m.top, m.z0], [2 * m.x, 0, 0], [0, 0, m.z1 - m.z0], [0, -1, 0], 1.5); K.sheet([-m.x - 1.2, m.top + 0.35, m.z0 - 0.8], [2 * m.x + 2.4, 0, 0], [0, 0, m.z1 - m.z0 + 1.6], [0, 1, 0], 9);
   });
@@ -58,7 +58,7 @@ function wingShell(K0, e) {
     stone(); K.wall(a, b, 0, 5, w.z1, -1, holesS, 0.8); K.wall(a, b, 0, 5, w.z0, 1, holesN, 0.8);
     K.at(e * w.out, 0, 0, -e * Math.PI / 2); stone(); if (e < 0) K.wall(-w.z1, -w.z0, 0, 5, 0, 1, [], 0.8); else K.wall(w.z0, w.z1, 0, 5, 0, 1, [], 0.8);
     /* the wing's own face of the wall between it and the mess */
-    K.at(e * w.in, 0, 0, e * Math.PI / 2); stone(); { const d = MESS.door, h = e < 0 ? d : [-d[1], -d[0]]; K.wall(e < 0 ? w.z0 : -w.z1, e < 0 ? w.z1 : -w.z0, 0, 5, 0, 1, [[h[0], h[1], 0, 3.5]], 0.005); K.head((h[0] + h[1]) / 2, 1.4, 2.1, 3.5, 0, 1, 0.005, { ring: 0.3 }); } K.at(0, 0, 0);
+    K.at(e * w.in, 0, 0, e * Math.PI / 2); stone(); { const d = MESS.door, h = e < 0 ? d : [-d[1], -d[0]]; K.wall(e < 0 ? w.z0 : -w.z1, e < 0 ? w.z1 : -w.z0, 0, 5, 0, 1, [[h[0], h[1], 0, 3.5, true]], 0.005); K.head((h[0] + h[1]) / 2, 1.4, 2.1, 3.5, 0, 1, 0.005, { ring: 0.3 }); } K.at(0, 0, 0);
     /* the vault */
     for (let i = 0; i < 8; i++) for (const [z0, z1] of [[w.z0, w.mid], [w.mid, w.z1]]) K.groin(e * bay(i) - B / 2, e * bay(i) + B / 2, z0, z1, w.ys, w.rise, LIME, W.dress);
     M.ink(W.dress, SURF.slab, 0.05); for (let i = 0; i <= 8; i++) { const x = e * (9.5 + B * i); if (i) for (const [z0, z1] of [[w.z0, w.mid], [w.mid, w.z1]]) K.arcRib([x, z0], [x, z1], w.ys, w.rise); if (i < 8) K.arcRib([x, w.mid], [x + e * B, w.mid], w.ys, w.rise); }
@@ -175,7 +175,7 @@ function rack(K, x, z, n, kind) { const h = n * 0.2 / 2; K.ink(W.oak, SURF.wood,
 function armoury(K) {
   const w = WING, { M } = K, x0 = w.in, x1 = GUARD - 0.25;
   /* the wall between it and the guard's end, with its way through */
-  { const zd = [-7.15, -5.75]; for (const [x, s] of [[x1, -1], [x1 + 0.5, 1]]) { K.at(x, 0, 0, s * Math.PI / 2); M.ink(W.stone, SURF.stone, 0); const h = s > 0 ? [-zd[1], -zd[0]] : zd, a = s > 0 ? [-w.z1, -w.z0] : [w.z0, w.z1]; K.wall(a[0], a[1], 0, 5, 0, 1, [[h[0], h[1], 0, 2.5]], s > 0 ? 0.01 : 0.5); K.head((h[0] + h[1]) / 2, 0.7, 1.8, 2.5, 0, 1, s > 0 ? 0.01 : 0.5, { ring: 0.22, n: 8 }); } K.at(0, 0, 0); K.solid(x1, x1 + 0.5, 0, 5, w.z0, zd[0]); K.solid(x1, x1 + 0.5, 0, 5, zd[1], w.z1); K.solid(x1, x1 + 0.5, 2.35, 5, zd[0], zd[1]); }
+  { const zd = [-7.15, -5.75]; for (const [x, s] of [[x1, -1], [x1 + 0.5, 1]]) { K.at(x, 0, 0, s * Math.PI / 2); M.ink(W.stone, SURF.stone, 0); const h = s > 0 ? [-zd[1], -zd[0]] : zd, a = s > 0 ? [-w.z1, -w.z0] : [w.z0, w.z1]; K.wall(a[0], a[1], 0, 5, 0, 1, [[h[0], h[1], 0, 2.5, true]], s > 0 ? 0.01 : 0.5); K.head((h[0] + h[1]) / 2, 0.7, 1.8, 2.5, 0, 1, s > 0 ? 0.01 : 0.5, { ring: 0.22, n: 8 }); } K.at(0, 0, 0); K.solid(x1, x1 + 0.5, 0, 5, w.z0, zd[0]); K.solid(x1, x1 + 0.5, 0, 5, zd[1], w.z1); K.solid(x1, x1 + 0.5, 2.35, 5, zd[0], zd[1]); }
   /* six men of straw down the middle, on a strip of sand, facing whoever comes to hit them */
   M.ink(0x5e584c, SURF.plaster, 0); K.sheet([x0 + 6.2, 0.012, -7.75], [11.6, 0, 0], [0, 0, 1.5], [0, 1, 0], 0.8); K.ink(W.oak, SURF.wood, 0.06); for (const z of [-7.82, -6.18]) K.b(x0 + 6.1, x0 + 17.9, 0, 0.07, z - 0.05, z + 0.05);
   for (let t = 0; t < 6; t++) K.sub(x0 + 7.2 + t * 1.9, 0, -7.1 + (t === 4 ? 0.12 : 0), 0, () => strawman(K, t));

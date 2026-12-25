@@ -59,9 +59,9 @@ function shell(K0) {
     for (let i = 0; i < 3; i++) { const y0 = i ? C(i - 1) : 0, y1 = C(i), f = [W0, W1, W2][i], n = [N0, N1, N2][i], [a, b] = INK[i];
       for (const [x0, x1, c] of [[-X, F.part, a], [F.part, X, b]]) { ink(i === 1 && x0 > 0 ? 0x5a4632 : c); K.wall(x0, x1, y0, y1, Z, -1, put(f, x0, x1), 0.3); ink(c); K.wall(x0, x1, y0, y1, -Z, 1, put(n, x0, x1), 0.3); }
       ink(a); K.sub(-X, 0, 0, Math.PI / 2, () => K.wall(-Z, Z, y0, y1, 0, 1, [], 0.3)); K.sub(X, 0, 0, -Math.PI / 2, () => { ink(b); K.wall(-Z, Z, y0, y1, 0, 1, [], 0.3); });
-      const H = HOLES[i].map((h) => [h[0], h[1], Y[i] + h[2], Y[i] + h[3]]); K.sub(P0, 0, 0, -Math.PI / 2, () => { ink(a); K.wall(-Z, Z, y0, y1, 0, 1, H, 0.15); }); K.sub(P1, 0, 0, Math.PI / 2, () => { ink(b); K.wall(-Z, Z, y0, y1, 0, 1, H.map((h) => [-h[1], -h[0], h[2], h[3]]), 0.005); });
+      const H = HOLES[i].map((h) => [h[0], h[1], Y[i] + h[2], Y[i] + h[3], true]); K.sub(P0, 0, 0, -Math.PI / 2, () => { ink(a); K.wall(-Z, Z, y0, y1, 0, 1, H, 0.15); }); K.sub(P1, 0, 0, Math.PI / 2, () => { ink(b); K.wall(-Z, Z, y0, y1, 0, 1, H.map((h) => [-h[1], -h[0], h[2], h[3], true]), 0.005); });
       ink(0xbcb6a8); const q = (x0, x1, z0, z1) => K.sheet([x0, y1, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, -1, 0]); if (i === 2) q(-X, X, -Z, Z); else { q(-X, F.part, -Z, Z); q(F.part, X, HEAD, Z); } }
-    const d = [[DOOR[0], DOOR[1], Y[1], Y[1] + 2.15]]; ink(PALE); K.wall(P1, X, Y[1], C(1), STUDY - F.th, -1, d, 0.15); ink(0x5a4632); K.wall(P1, X, Y[1], C(1), STUDY + F.th, 1, d, 0.005);
+    const d = [[DOOR[0], DOOR[1], Y[1], Y[1] + 2.15, true]]; ink(PALE); K.wall(P1, X, Y[1], C(1), STUDY - F.th, -1, d, 0.15); ink(0x5a4632); K.wall(P1, X, Y[1], C(1), STUDY + F.th, 1, d, 0.005);
     ink(PALE); for (const w of W0) K.head((w[0] + w[1]) / 2, 0.553, 2.688, 3.241, Z, -1, 0.3);
     M.ink(W.dark, SURF.plain, 0); K.sheet([-X - 0.4, Y[3] + 0.05, -Z - 0.4], [2 * X + 0.8, 0, 0], [0, 0, 2 * Z + 0.8], [0, 1, 0], 9);
   }));
