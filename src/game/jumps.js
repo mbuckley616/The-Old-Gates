@@ -71,6 +71,7 @@ import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, ins
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
+import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -532,6 +533,10 @@ export const JUMPS = {
      gargoyle sleeps through it unless it is struck */
   'gods-shrine': { name: 'The gods’ shrine', what: 'A ruined shrine on a hilltop, seen from the foot of its steps: a ring of columns, some whole with stone still across them, some broken, some fallen; inside, six gods on plinths and a seventh plinth that is bare. Walk up the steps and read each plinth. The carved grotesque on the gate at the back stays asleep unless you strike it. The gods’ lines are plain drafts.', hour: 10,
     at: [GARG_AT.x, GARG_AT.z + 24, 0], setup() { blooded(); carry('round_shield'); setFlag('gargoyle'); setFlag('gods-quiet'); } },
+  /* Aldred's statue (Session 3526; world/aldredstatue.js): in a court of its own on a quiet rise in the vale's south-west,
+     put up for this jump alone until Ironhaven is built to hold it. You stand fifteen metres before it, looking up */
+  'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, which is not built, and stands nowhere in the game but here.', hour: 8.5,
+    at: [STATUE_AT.x - Math.sin(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.z - Math.cos(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.yaw + Math.PI], y: STATUE_AT.y, setup() { blooded(); setFlag('aldred-statue'); }, open() { G.cam.pitch = -0.2; } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
   duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
