@@ -383,7 +383,7 @@ export function mind(f, dt, tg, d) {
 }
 /* what one who has it marked is turned at: its light when it can be come at, an open knee, the nearest stone of it */
 function spot(f, tg) {
-  const e = f.co, an = f.anim, m = f.mark || (f.mark = new V3()), lit = bared(f), c = an.core; e.lit = lit;
+  const e = f.co, an = f.anim, m = f.aimAt || (f.aimAt = new V3()), lit = bared(f), c = an.core; e.lit = lit;
   if (lit && (c.y - tg.pos.y < 2.4 || on(f, tg, 0.3))) { m.copy(c); return; }
   if (an.bare > 0.4) { m.copy(f.rig.by['knee' + (f.act && f.act.side < 0 ? 'L' : 'R')].pos); return; }
   if (e.way) { m.setFromMatrixPosition(an.F.m[f.act && f.act.side < 0 ? 'lH' : 'rH']); return; }
@@ -483,7 +483,7 @@ function touch(f, x, y, z, pad) {
   return null;
 }
 export function attachColossus(f, T, o) {
-  f.co = fresh(); f.rig = buildGiant(); f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.mark = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
+  f.co = fresh(); f.rig = buildGiant(); f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
   /* its own middle, whatever it is marked by */
   f.dist0 = (q) => Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z); f.yawTo0 = (q) => yawTo(f.pos.x, f.pos.z, q.pos.x, q.pos.z);
   Object.defineProperty(f, 'armor', { get: () => (f.co.part === 'light' ? 0 : f.co.part === 'knee' ? GIANT.knee : GIANT.stone), set() {}, configurable: true });

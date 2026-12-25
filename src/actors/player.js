@@ -529,7 +529,7 @@ export class Player extends Actor {
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
-    this.aimPitch = !shot ? 0 : at ? Math.atan2((at.mark ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
+    this.aimPitch = !shot ? 0 : at ? Math.atan2((at.aimAt ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
