@@ -39,16 +39,19 @@ function build(g, zone) {
   for (const z of [-7.2, -12, -16.8, -21.6]) wins.W.push({ x: -z, y: 1.02, w: 1.1, h: 2.2, flat: true }, { x: -z, y: 5.62, w: 2.1, h: 6.6, deep: 0.5 });
   for (const z of [-2.4, -7.2, -12, -16.8, -21.6]) wins.E.push({ x: z, y: 8.72, w: 1.9, h: 3.9, deep: 0.5 }); wins.E.push({ x: -2.4, y: 1.02, w: 1.1, h: 2.2, flat: true });
   S.in(0, 0, ZS, PI, () => {
-    wall(S, { u0: -ix, u1: 6.71, top: roofAt, at: [0], wins: wins.S, ink: stone, trim, out: panes });
+    wall(S, { u0: -ix, u1: 6.71, lo: -0.5, top: roofAt, at: [0], wins: wins.S.map((w) => (w.open ? { ...w, y: -0.5, h: w.h + 0.5, rise: w.w * 1.05 } : w)), ink: stone, trim, out: panes });
     /* the great window's stone: two mullions, a transom, three round heads and an eye, as the street has them */
     shellM.ink(...trim); const z0 = -0.5, z1 = -0.24; for (const u of [-1.27, 1.27]) S.B(u - 0.13, u + 0.13, 5.72, 13.3, z0, z1, 1, 3); S.B(-3.55, 3.55, 8.12, 8.34, z0, z1, 1, 0);
     for (const u of [-2.45, 0, 2.45]) { S.ring(u, 10.4, 0.95, 1.13, z1, 1, 12); S.ring(u, 10.4, 0.95, 1.13, z0, -1, 12); } S.ring(0, 12.6, 0.8, 1.02, z1 + 0.01, 1, 20, false); S.ring(0, 12.6, 0.8, 1.02, z0, -1, 20, false);
     shellM.ink(X.iron, SURF.plain, 0.02); for (let i = 0; i < 6; i++) { const u = -3.05 + i * 1.22; S.B(u - 0.025, u + 0.025, 5.72, 9.9 + 1.6 * (1 - Math.abs(u) / 3.4), -0.46, -0.42, 1, 3); } for (const v of [6.9, 9.3]) S.B(-3.5, 3.5, v - 0.025, v + 0.025, -0.46, -0.42, 1, 0);
   });
   S.in(0, 0, ZN, 0, () => wall(S, { u0: -ix, u1: ix, top: roofAt, at: [0], wins: wins.N, ink: stone, trim, out: panes }));
-  S.in(-ix, 0, 0, PI / 2, () => wall(S, { u0: 2.76, u1: -ZN, top: LIB.eave, wins: wins.W, ink: stone, trim, out: panes }));
-  S.in(ix, 0, 0, -PI / 2, () => wall(S, { u0: ZN, u1: ZS, top: LIB.eave, wins: wins.E, ink: stone, trim, out: panes }));
+  S.in(-ix, 0, 0, PI / 2, () => wall(S, { u0: 2.76, u1: -ZN, lo: -0.5, top: LIB.eave, wins: wins.W, ink: stone, trim, out: panes }));
+  S.in(ix, 0, 0, -PI / 2, () => wall(S, { u0: ZN, u1: ZS, lo: -0.5, top: LIB.eave, wins: wins.E, ink: stone, trim, out: panes }));
   for (let i = 0; i < 8; i++) { const a = ZN + 22.4 * i / 8 - (i ? 0 : 0.6), b = ZN + 22.4 * (i + 1) / 8 + (i === 7 ? 0.6 : 0); for (const s of [-1, 1]) for (let j = 0; j < 10; j++) { const x0 = s * ix * j / 9, x1 = s * ix * (j + 1) / 9; if (s < 0 && i === 7 && j > 5) { const c = shellM.cell; shellM.cell = 0; shellM.ink(0x523a27, SURF.wood, 0.03); for (let p = 0; p < 5; p++) for (let q = 0; q < 16; q++) { const u0 = x0 + (x1 - x0) * p / 5, u1 = x0 + (x1 - x0) * (p + 1) / 5, w0 = a + (b - a) * q / 16, w1 = a + (b - a) * (q + 1) / 16; if (!inTurret((u0 + u1) / 2, (w0 + w1) / 2, 2.44)) S.Q([u0, roofAt(u0), w0], [u0, roofAt(u0), w1], [u1, roofAt(u1), w1], [u1, roofAt(u1), w0], [1, -1, 0]); } shellM.cell = c; continue; } shellM.ink([0x6a4c33, 0x73543a, 0x62462f][(i + j * 2) % 3], SURF.wood, 0.1); S.Q([x0, roofAt(x0), a], [x0, roofAt(x0), b], [x1, roofAt(x1), b], [x1, roofAt(x1), a], [-s, -1, 0]); } }
+  /* a second skin over the roof and outside the walls' feet: a sun's shadow begins a hand's breadth behind what throws it, and drew a bright line there */
+  shellM.ink(X.stone); for (const e of [-1, 1]) S.Q([e * 9, roofAt(9) + 0.4, e < 0 ? -3.4 : 0.2], [0, roofAt(0) + 0.4, e < 0 ? -3.4 : 0.2], [0, roofAt(0) + 0.4, -24], [e * 9, roofAt(9) + 0.4, -24], [-e, -1, 0]); S.Q([-6, roofAt(6) + 0.4, 0.2], [0, roofAt(0) + 0.4, 0.2], [0, roofAt(0) + 0.4, -3.4], [-6, roofAt(6) + 0.4, -3.4], [1, -1, 0]);
+  for (const [x, z, a, u0, u1] of [[0, ZS + 0.45, PI, -8.6, 6.4], [ix + 0.45, 0, -PI / 2, -24, 0], [-ix - 0.45, 0, PI / 2, 3.4, 24]]) S.in(x, 0, z, a, () => S.Q([u0, -0.5, 0], [u1, -0.5, 0], [u1, 0.95, 0], [u0, 0.95, 0], [0, 0, 1]));
   /* the turret: eighteen faces, a window on each that has one outside; three are the nook's arch and two the upper door */
   const F = (R0, k) => [TU.x + Math.sin(k * 20 * D2R) * R0, TU.z + Math.cos(k * 20 * D2R) * R0], pt = (r, deg) => [TU.x + r * Math.sin(deg * D2R), TU.z + r * Math.cos(deg * D2R)], AR = [2.55, 3.2, 3.2, 2.55], DT = TOP + 2.25, ap = TU.r * Math.cos(10 * D2R), hw = TU.r * Math.sin(10 * D2R) + 0.002, lit = [1, 10, 13, 16], OE = (k) => (k === 5 ? [-6.7, -0.79] : pt(TU.out, k * 20 - 10));
   for (let k = 0; k < 18; k++) {
