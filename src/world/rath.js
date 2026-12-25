@@ -77,11 +77,13 @@ export function rathHoles(P = P0) {
 }
 /* What the fort does to the vale's paint (world/land.js, `valePaint`, which hands in its brushes): no tree or strewn rock
    on it or in it, and a trodden way in from the gap to the round house's door */
-export function rathPaint(g, { stroke, disc }, P = P0) {
+export function rathPaint(g, { X, Z, stroke, disc }, P = P0) {
   disc(P.x, P.z, P.counter[2] + 3, '#300000', 4);
   const way = [{ x: P.x + P.counter[2] + 8, z: P.z + 0.5 }, { x: P.x + P.bank[1], z: P.z }, { x: P.x + 4, z: P.z - 1.5 }, { x: P.house.x + P.house.r + 0.6, z: P.house.z }];
   stroke(way, 2.4, '#400000', 1.6); stroke(way, 1.2, '#600000', 0.8);
   disc(P.house.x, P.house.z, P.house.r - 0.6, '#480000', 1.2);
+  /* and no grass through the stair's well, as through the floor of a house one goes into */
+  for (const h of rathHoles(P)) { g.save(); g.filter = 'none'; g.fillStyle = '#00ff00'; g.fillRect(X(h.x - h.hx - 0.3), Z(h.z - h.hz - 0.3), X(h.x + h.hx + 0.3) - X(h.x - h.hx - 0.3), Z(h.z + h.hz + 0.3) - Z(h.z - h.hz - 0.3)); g.restore(); }
 }
 
 const STONE = [0x77736a, 0x6b675f, 0x837e73, 0x706a5e, 0x5f5a51], DARKST = [0x4f4a42, 0x58524a, 0x48443d, 0x5d574d];
