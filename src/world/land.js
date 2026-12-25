@@ -379,7 +379,7 @@ function buildMasks() {
     });
   };
   const disc = (x, z, r, col, blur) => cut(X(x) - r, Z(z) - r, X(x) + r, Z(z) + r, blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); });
-  R.paint(g, { X, Z, stroke, disc });
+  R.paint(g, { X, Z, stroke, disc, cut });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
   maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;

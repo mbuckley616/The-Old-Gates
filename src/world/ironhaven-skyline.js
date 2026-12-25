@@ -2,6 +2,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { IRONHAVEN } from './ironhaven.js';
+import { mapMark } from './mapmarks.js';
 import { MERLON, onMerlon } from './ironhaven-keep.js';
 import { greens, bareGreens } from './ironhaven-greens.js';
 
@@ -12,6 +13,17 @@ function build(g, zone) {
   g.add(o);
   return { greens: green };
 }
+/* what the city's own ground is marked with, on the region's map: few, since the whole of it is 500 m across there, and
+   its four gates by their signs with the two that matter named (`side` keeps a name off its neighbour's) */
+const mark = (name, x, z, kind, side, o) => mapMark('ironhaven', name, x, z, kind, { side, small: true, near: 45, ...o });
+mark('The Keep', 0, -458, 'fort', 'n', { at: 'at the Keep', near: 60 });
+mark('The King’s Square', 0, -340, 'road', 'e', { at: 'in the King’s Square', near: 50 });
+mark('The Market Hall', -76, -140, 'post', 'w', { at: 'by the Market Hall' });
+mark('The Hammers', -165, -262, 'post', 'w', { at: 'in the Hammers', near: 60 });
+mark('The Barracks', 160, -340, 'post', 'e', { at: 'by the Barracks', near: 60 });
+mark('The Close', -130, -450, 'shrine', 'w', { at: 'in the Close', near: 55 });
+mark('The Lake Gate', 0, -84, 'gate', 'e', { at: 'at the Lake Gate', near: 24 });
+
 export const SKYLINE = {
   id: 'skyline', order: 10,
   paint(bare) { bare(bareGreens()); },
