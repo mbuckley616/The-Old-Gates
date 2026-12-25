@@ -2,7 +2,8 @@
 //   node tests/run.mjs                 every suite (tests/*.test.mjs), one after another
 //   node tests/run.mjs smoke saves     the named ones
 //   node tests/run.mjs --parse         no browser: every module of the game, the tools and the tests is syntax-checked
-//   node tests/run.mjs --plan --base=SHA [--github-output]   what a pull request needs: 'none' when it changes only docs/
+//   node tests/run.mjs --plan --base=SHA [--github-output]   what a pull request needs: 'none' when it changes only docs/,
+//                                      and every suite there is, as a JSON list (check.yml runs one job for each)
 //   --no-retry                         a failed suite is not run a second time
 // A suite that fails is run once more: if the retry passes it is called FLAKY (a warning, and still a bug to fix); a suite
 // that fails twice is red. This file and tests/lib/ are the harness: a pull request that changes them waits for Michael.
@@ -23,6 +24,8 @@ const walk = (dir, out = []) => {
   return out;
 };
 
+const all = fs.readdirSync(here).filter((f) => f.endsWith('.test.mjs')).map((f) => f.slice(0, -9)).sort();
+
 if (flag('plan')) {
   const base = value('base');
   let mode = 'all', why = 'no base to compare with';
@@ -31,8 +34,8 @@ if (flag('plan')) {
     const docs = changed.length > 0 && changed.every((f) => f.startsWith('docs/'));
     mode = docs ? 'none' : 'all'; why = docs ? 'only docs/ changed' : `${changed.length} files changed`;
   }
-  console.log(`${mode}: ${why}`);
-  if (flag('github-output') && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\n`);
+  console.log(`${mode}: ${why}; suites: ${all.join(', ')}`);
+  if (flag('github-output') && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\nsuites=${JSON.stringify(all)}\n`);
   process.exit(0);
 }
 
@@ -47,7 +50,6 @@ if (flag('parse')) {
   process.exit(bad ? 1 : 0);
 }
 
-const all = fs.readdirSync(here).filter((f) => f.endsWith('.test.mjs')).map((f) => f.slice(0, -9)).sort();
 const named = args.filter((a) => !a.startsWith('--'));
 const unknown = named.filter((n) => !all.includes(n));
 if (unknown.length) { console.error(`no such suite: ${unknown.join(', ')} (there are: ${all.join(', ')})`); process.exit(2); }
