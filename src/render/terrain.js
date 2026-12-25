@@ -136,7 +136,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float n2 = landTex(P, 0.017, vf, wz).g;
   float n3 = landTex(P, 0.11, vf, wz).b;
   float n4 = landTex(P, 0.53, vf, wz).a;
-  vec3 g = grassTint(n1, n2) * (0.84 + 0.3 * n3);
+  vec3 g = grassTint(n1, n2, P.xz) * (0.84 + 0.3 * n3);
   g = mix(g, vec3(0.045, 0.07, 0.03), mB.r * 0.7);
   vec3 earth = mix(vec3(0.20, 0.145, 0.085), vec3(0.28, 0.22, 0.13), n2);
   /* where the bank steepens toward rock it is scree, grey and broken, not bare earth: at the foot of every cliff the
