@@ -144,7 +144,7 @@ export class Mount extends Actor {
       if (!land && this.wet < 0.2) { const n = here - z.groundAt(p.x + fx * 1.3, p.z + fz * 1.3, p.y + 0.5), f = here - there; if (n > 1 || (f > 1 && f / d > 0.7)) no = true; }
       /* someone in its way: it walks up to them and waits, for a while (nobody is stood behind for ever) */
       for (const o of G.actors) {
-        const L = o.people || null; if (L) { for (const q of L) if (!q.hide && this.meets(q.pos)) break; continue; }
+        const L = o.people || null; if (L) { if (o.zone === this.zone || o.zone === Zones[this.zone]) for (const q of L) if (!q.hide && this.meets(q.pos)) break; continue; }
         if (o === G.player || o.dead || !o.pos || o.zone !== this.zone || G.foes.includes(o) || o === G.ally) continue; this.meets(o.pos);
       }
     }

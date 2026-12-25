@@ -314,6 +314,18 @@ try {
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
   t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
+  /* a horse of your own (Session 3578): the character's, and where it stands the world's. Bought once, for its price and
+     never twice; ridden or led off and left, it is yours and where you left it when the save is read again */
+  const horse = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), H = await import('/src/game/horses.js'), p = G.player, s = G.S, was = G.noDraw; G.noDraw = true; if (G.zone !== 'vale') G.showZone('vale'); G.go(20, 200, 0); p.mode = 'move'; G.run(4, 1 / 30);
+    const had = s.c.gold, out = { fresh: s.c.horse === null && !G.ride.mine }; s.c.gold = 0; St.earn(H.PRICE + 5, true); out.poor = !St.ownHorse('quick', H.PRICE + 6) && s.c.horse === null;
+    out.bought = St.ownHorse('quick', H.PRICE) && s.c.gold === 5 && !St.ownHorse('plain', 0) && s.c.horse === 'quick';
+    St.standHorse({ zone: 'vale', x: 24, y: G.Land.heightAt(24, 196), z: 196, yaw: 1 }); G.run(4, 1 / 30); const m = G.ride.mine; out.there = !!m && m.dist(p) < 8; if (m) { m.state = 'bolt'; m.to = [32, 188, 4]; G.run(120, 1 / 30); } const at = m && [m.pos.x, m.pos.z]; out.went = !!m && Math.hypot(at[0] - 24, at[1] - 196) > 3;
+    G.Save.write(); St.standHorse({ zone: 'vale', x: 0, y: 0, z: 0, yaw: 0 }); s.c.horse = null; G.run(2, 1 / 30); out.gone = !G.ride.mine;
+    out.read = G.Save.read(); St.recalc(); G.run(4, 1 / 30); const n = G.ride.mine; out.mine = G.S.c.horse === 'quick' && !!n && n.h === H.HORSES.quick; out.off = n && at ? +Math.hypot(n.pos.x - at[0], n.pos.z - at[1]).toFixed(2) : -1; out.stands = !!n && Math.abs(n.pos.y - G.Land.heightAt(n.pos.x, n.pos.z)) < 0.3;
+    G.S.c.horse = null; G.S.w.horse = null; G.S.c.gold = had; G.run(2, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('a horse is bought once and for its price, and after a save is read again it is still yours and stands where you left it', horse.fresh && horse.poor && horse.bought && horse.there && horse.went && horse.gone && horse.read && horse.mine && horse.off >= 0 && horse.off < 0.5 && horse.stands, JSON.stringify(horse));
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
