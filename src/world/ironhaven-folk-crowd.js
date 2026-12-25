@@ -12,8 +12,8 @@ import { heldItem } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 import { heightAt } from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth, TAU } from '../core/util.js';
-import { WAYS, PLACES, PEOPLE } from './ironhaven-folk-plan.js';
-import { net, route, along } from './ironhaven-folk-ways.js';
+import { WAYS, PLACES, PEOPLE, DECKS } from './ironhaven-folk-plan.js';
+import { net, route, along, ease } from './ironhaven-folk-ways.js';
 import { dressed, FarFolk, inks, lookOf, thing } from './ironhaven-folk-body.js';
 
 export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6 };
@@ -67,9 +67,15 @@ export class Townsfolk {
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
     for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; }
     this.net = net(WAYS, outer);
-    for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
+    for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
+    this.times();
     this.root = new THREE.Group(); this.root.name = 'ironhaven:folk'; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
+  }
+  /* a day's hours are when they are looked for at each place, so they leave as long before it as the walk takes; and nobody leaves
+     a place before they have been at it a while */
+  times() {
+    for (const c of this.people) { const L = c.legs; let was = -9; for (const g of L) { const t = this.way(c, g).total / c.pace / HOUR; g.at = Math.max(g.due - t, was); was = g.at + t + 0.35; } if (L.length) c.over = was - 0.35 - 24 - L[0].at; }
   }
   key(c, to) { return to === 'home' ? 'home:' + c.home : to; }
   way(c, g) { return g.r || (g.r = route(this.net, this.at[g.from], this.at[g.to], c.side)); }
@@ -110,7 +116,7 @@ export class Townsfolk {
       if (jump) { c.late = 0; c.ox = c.oz = 0; c.fresh = true; }
       const bx = c.gx, bz = c.gz; let x = q.x, z = q.z;
       if (w) { const s = 0.62 * Math.min(sat((q.left - 0.6) / 2.5), sat((q.m - 0.6) / 2.5)); if (q.there && !q.B.hide) { const y = q.B.yaw || 0; x += -Math.cos(y) * 0.72 - Math.sin(y) * -0.12; z += Math.sin(y) * 0.72; } else { x += q.dz * s - q.dx * 0.25; z += -q.dx * s - q.dz * 0.25; } }
-      c.gx = x; c.gz = z; c.hide = q.hide; c.there = q.there; c.does = q.there ? q.leg.does : null; c.spot = q.there ? q.B : null; c.dx = q.dx; c.dz = q.dz; c.left = q.left; c.m = q.m;
+      c.gx = x; c.gz = z; c.hide = q.hide; c.there = q.there; c.does = q.there ? q.leg.does : null; c.spot = q.there ? q.B : null; c.dx = q.dx; c.dz = q.dz; c.left = q.left; c.m = q.m; c.leg = q.leg;
       if (c.fresh || c.hide) { c.vx = c.vz = 0; } else if (dt > 0) { c.vx = (x - bx) / dt; c.vz = (z - bz) / dt; }
       const v = Math.hypot(c.vx, c.vz); c.v = v; c.phase = (c.phase + v * dt * TAU / 1.5) % TAU; c.stride = damp(c.stride, v > 0.2 ? 1 : 0, 8, dt);
       c.d = Math.hypot(x - eye.x, z - eye.z);
@@ -119,6 +125,9 @@ export class Townsfolk {
       if (c.late > 0 && !c.wait) c.late = Math.max(0, c.late - dt * 0.16);
     }
     this.mind(dt, p);
+    /* a way is eased round what stands in it the first time it is wanted, the nearest first, a piece of one a frame */
+    let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
+    if (want) { const g = want.leg, A = this.at[g.from]; ease(g.r, zone, this.stand(g.r.way[0][0], g.r.way[0][1], A), 0.3); }
     /* what they are seen as */
     const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
@@ -137,7 +146,9 @@ export class Townsfolk {
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
   }
-  footing(c, x, z, y) { if (y === null) { const q = c.m < 1.5 ? _o.A : null; y = heightAt(x, z) + 1.4; const L = c.legs && c.legs.length ? this.place(c, this.hour) : null; if (L && L.A.y !== undefined && L.m < 1.2) return L.A.y; if (L && L.B.y !== undefined && L.left < 1.2) return L.B.y; void q; } return this.zone.groundAt(x, z, y); }
+  /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
+  stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
+  footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
   heading(c) { if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
 
   /* a weapon drawn beside them, or a leap landing: those near start and step back from it, once, and are not troubled again

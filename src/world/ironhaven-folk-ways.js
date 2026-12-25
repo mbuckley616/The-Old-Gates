@@ -15,17 +15,15 @@ export function net(lines, doors) {
   const closest = (i, x, z) => { const pts = lines[i][1]; let b = null; for (let k = 0; k < pts.length - 1; k++) { const q = near(x, z, pts[k], pts[k + 1]); if (!b || q.d < b.d) b = { ...q, k }; } return b; };
   const joins = [];
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
-    const A = lines[i][1], B = lines[j][1]; let met = false;
+    const A = lines[i][1], B = lines[j][1];
     for (let a = 0; a < A.length - 1; a++) for (let b = 0; b < B.length - 1; b++) {
       const [x1, z1] = A[a], [x2, z2] = A[a + 1], [x3, z3] = B[b], [x4, z4] = B[b + 1], den = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3); if (Math.abs(den) < 1e-6) continue;
       const u = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / den, v = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / den; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-      const x = x1 + (x2 - x1) * u, z = z1 + (z2 - z1) * u; joins.push([put(i, a, u, x, z), put(j, b, v, x, z)]); met = true;
+      const x = x1 + (x2 - x1) * u, z = z1 + (z2 - z1) * u; joins.push([put(i, a, u, x, z), put(j, b, v, x, z)]);
     }
-    if (met) continue;
-    /* an end near another way is joined across to it: the nearest of the four ends only */
-    let best = null; for (const [p, q] of [[i, j], [j, i]]) for (const e of [lines[p][1][0], lines[p][1][lines[p][1].length - 1]]) { const c = closest(q, e[0], e[1]); if (c.d < JOIN && (!best || c.d < best.c.d)) best = { c, p, q, e }; }
-    if (best) { const { c, p, q, e } = best, cp = closest(p, e[0], e[1]); joins.push([put(p, cp.k, cp.t, e[0], e[1]), put(q, c.k, c.t, c.x, c.z)]); }
   }
+  /* an end that is not on another way is joined across to the nearest */
+  lines.forEach(([, pts], i) => { for (const [e, k, t] of [[pts[0], 0, 0], [pts[pts.length - 1], pts.length - 2, 1]]) { let b = null, j = 0; lines.forEach((l, n) => { if (n === i) return; const c = closest(n, e[0], e[1]); if (!b || c.d < b.d) { b = c; j = n; } }); if (b.d < JOIN) joins.push([put(i, k, t, e[0], e[1]), put(j, b.k, b.t, b.x, b.z)]); } });
   /* every place's own node, on the way nearest to where it comes out */
   const at = {}; for (const id in doors) { const [x, z] = doors[id]; let b = null, i = 0; lines.forEach((l, n) => { const c = closest(n, x, z); if (!b || c.d < b.d) { b = c; i = n; } }); at[id] = put(i, b.k, b.t, b.x, b.z); }
   lines.forEach((l, i) => { on[i].sort((a, b) => a[0] - b[0]); for (let k = 1; k < on[i].length; k++) tie(on[i][k - 1][1], on[i][k][1], l[2]); });
@@ -64,7 +62,22 @@ export function route(N, A, B, keep) {
   const R = [way[0]]; for (let i = 1; i < way.length - 1; i++) { const a = way[i - 1], p = way[i], b = way[i + 1], la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), ra = Math.min(0.9, la * 0.4), rb = Math.min(0.9, lb * 0.4); R.push([p[0] + (a[0] - p[0]) * ra / la, p[1] + (a[1] - p[1]) * ra / la], [p[0] + (b[0] - p[0]) * rb / lb, p[1] + (b[1] - p[1]) * rb / lb]); }
   if (way.length > 1) R.push(way[way.length - 1]);
   const len = [0]; for (let i = 1; i < R.length; i++) len.push(len[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
-  return { way: R, len, total: len[len.length - 1], lost };
+  return { way: R, len, total: len[len.length - 1], lost, near: [A.hide ? 2.4 : 0.5, B.hide ? 2.4 : 0.5], eased: false, easing: null };
+}
+/* a way worked out from the streets' widths alone brushes a lamp or a cask here and there: this goes along it with a body's own
+   width, a few dozen steps a call, and bends it round what it touches. True when it is done */
+export function ease(r, zone, y0, r0, steps = 60) {
+  const s = r.easing || (r.easing = { m: 0, y: y0, out: [], hits: 0 }), q = {}, p = { x: 0, z: 0 };
+  while (steps--) {
+    if (s.m > r.total) { const W = s.out; if (s.hits) { W.push(r.way[r.way.length - 1]); const K = [r.way[0]]; for (let i = 1; i < W.length - 1; i++) { const a = K[K.length - 1], b = W[i], c = W[i + 1], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]]; if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.012 * Math.hypot(...u) || u[0] * v[0] + u[1] * v[1] < 0) K.push(b); } K.push(W[W.length - 1]);
+      const len = [0]; for (let i = 1; i < K.length; i++) len.push(len[i - 1] + Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1])); const old = r.total; r.way = K; r.len = len; r.total = len[len.length - 1]; r.shift = old - r.total; } r.easing = null; r.eased = true; return true; }
+    along(r, s.m, q); let y = zone.groundAt(q.x, q.z, s.y); p.x = q.x; p.z = q.z; const e = Math.min(s.m - (r.near[0]), r.total - r.near[1] - s.m);
+    /* over the corner of somebody's doorstep: round it, on the side that is level */
+    if (e > 0 && Math.abs(y - s.y) > 0.36) for (const o of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const x = q.x - q.dz * o, z = q.z + q.dx * o, g = zone.groundAt(x, z, s.y); if (Math.abs(g - s.y) < 0.3) { p.x = q.x = x; p.z = q.z = z; y = g; s.hits++; break; } }
+    s.y = y; if (e > 0) { zone.resolve(p, r0, s.y, 1.6); const d = Math.hypot(p.x - q.x, p.z - q.z); if (d > 0.02 && d < 1.3) s.hits++; else { p.x = q.x; p.z = q.z; } }
+    s.out.push([p.x, p.z]); s.m += 0.35;
+  }
+  return false;
 }
 /* where `m` metres along it is, and which way it goes there */
 export function along(r, m, out) {

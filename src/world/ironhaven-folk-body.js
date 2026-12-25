@@ -9,7 +9,7 @@ import { lambert, RIM } from '../render/shared.js';
 import { rng } from '../core/util.js';
 
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470, 0xbf8f6e], HAIR = [0x2a1c14, 0x4a3220, 0x6a4a2c, 0x3a2a1a, 0x7a5434, 0x1e1712, 0x84542e];
-const WOOL = [0x5c554a, 0x6b5a44, 0x4d5150, 0x6e4a34, 0x574536, 0x70654f, 0x47505a, 0x5a4a52], LINEN = [0x9a8f7a, 0xa89c84, 0x8c826e, 0xb4a890], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x35363a], RUST = [0x7a4630, 0x864f33, 0x6e4434];
+const WOOL = [0x5c554a, 0x6b5a44, 0x4d5150, 0x6e4a34, 0x574536, 0x70654f, 0x47505a, 0x54484a], LINEN = [0x9a8f7a, 0xa89c84, 0x8c826e, 0xb4a890], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x35363a], RUST = [0x7a4630, 0x864f33, 0x6e4434];
 const LEATHER = 0x3a2a1a, UNDYED = 0xb9ae96;
 /* `wear`: cap (a soft felt one), coif (a linen cap that ties), kerchief, straw (a wide straw hat), felt (a brimmed one), hood; shawl; bib
    (a long apron), smock */
@@ -17,9 +17,9 @@ const W = (o) => ({ dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, sh
 export const LOOKS = {
   trader: M({ tunic: 0x6e4a34, wear: { felt: 0x3e342a, bib: 0x8a7f69 }, beard: true, bulk: 1.16 }), trader2: M({ tunic: 0x4d5150, wear: { cap: 0x6e4434, bib: 0x6b5a44 }, bulk: 1.05 }), trader3: M({ tunic: 0x70654f, wear: { straw: 0xa88f58, scarf: 0x7a4630 }, beard: true }),
   trader4: M({ tunic: 0x47505a, wear: { cap: 0x3a3630, bib: 0xa89c84 }, bulk: 1.1 }), trader5: M({ tunic: 0x574536, wear: { hood: 0x4a4036 } }), baker: M({ tunic: 0xa89c84, wear: { cap: UNDYED, bib: 0xc4b99f }, bulk: 1.22, bald: true }),
-  goodwife: W({ tunic: 0x6e4a34, wear: { coif: 0xc6bca4, bib: 0xb4a890 }, bulk: 1.04 }), goodwife2: W({ tunic: 0x4d5150, wear: { kerchief: 0x864f33, shawl: 0x6b5a44 } }), goodwife3: W({ tunic: 0x5a4a52, wear: { coif: 0xb9ae96, bib: 0x9a8f7a }, bulk: 1.0 }),
+  goodwife: W({ tunic: 0x6e4a34, wear: { coif: 0xc6bca4, bib: 0xb4a890 }, bulk: 1.04 }), goodwife2: W({ tunic: 0x4d5150, wear: { kerchief: 0x864f33, shawl: 0x6b5a44 } }), goodwife3: W({ tunic: 0x54484a, wear: { coif: 0xb9ae96, bib: 0x9a8f7a }, bulk: 1.0 }),
   woman: W({ tunic: 0x5c554a, wear: { kerchief: 0xa89c84, bib: 0x6b5a44 } }), woman2: W({ tunic: 0x7a4630, wear: { shawl: 0x5c554a }, hairStyle: 'tail' }), woman3: W({ tunic: 0x47505a, wear: { straw: 0xa88f58, bib: 0xb4a890 } }),
-  oldwoman: W({ tunic: 0x4a4540, grey: true, old: true, wear: { coif: 0xb9ae96, shawl: 0x57504a } }), oldwoman2: W({ tunic: 0x57504a, grey: true, old: true, wear: { kerchief: 0x5a4a52, shawl: 0x6b5a44 } }),
+  oldwoman: W({ tunic: 0x4a4540, grey: true, old: true, wear: { coif: 0xb9ae96, shawl: 0x57504a } }), oldwoman2: W({ tunic: 0x57504a, grey: true, old: true, wear: { kerchief: 0x55504c, shawl: 0x6b5a44 } }),
   oldman: M({ tunic: 0x57504a, grey: true, old: true, beard: true, full: true, wear: { felt: 0x4a4036 } }), oldman2: M({ tunic: 0x6b5a44, grey: true, old: true, beard: true, full: true, wear: { cap: 0x47505a } }),
   man: M({ tunic: 0x5c554a, wear: { cap: 0x574536 } }), man2: M({ tunic: 0x6e4a34, beard: true }), townsman: M({ tunic: 0x47505a, wear: { felt: 0x2e2b28, scarf: 0x8c826e }, beard: true }), townsman2: M({ tunic: 0x574536, wear: { hood: 0x57504a } }),
   porter: M({ tunic: 0x8c826e, wear: { hood: 0x6e4434 }, bulk: 1.1 }), porter2: M({ tunic: 0x6b5a44, wear: { cap: 0x4a4540 }, bulk: 1.08, beard: true }),
