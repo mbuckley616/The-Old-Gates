@@ -102,7 +102,7 @@ const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660,
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
 /* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
 const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
-const LEFT_AT = [facing(158, -52, 152, -7), { zone: 'vale', x: 151.5, y: 60, z: -112, yaw: 2.9 }];
+const LEFT_AT = [facing(-51.5, 244, -50, 200), { zone: 'vale', x: -50, y: 60, z: 303, yaw: 0 }];
 /* and three to choose from (Session 3533), side by side across the road six metres ahead, facing the way you do */
 RIDE_AT.pick = ['quick', 'plain', 'steady'].map((h, i) => [RIDE_ROAD[0] - Math.sin(RIDE_ROAD[2]) * 6 + Math.cos(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[1] - Math.cos(RIDE_ROAD[2]) * 6 - Math.sin(RIDE_ROAD[2]) * (i - 1) * 2.7, RIDE_ROAD[2], h]);
 /* where the Deepwood's three music jump-ins stand (Session 3494): on the road in the farmland, by An Dearg in the open wood, and on the ride under the great trees */
@@ -381,7 +381,7 @@ export const JUMPS = {
   'horse-own': { name: 'Your own horse, and the way to the vale', what: 'The Deepwood’s road close to the pass, a clear morning, with your own horse beside you, a Quick grey. Press E to get up and ride east: about seventy metres on, the road goes through the pass into the vale and the horse goes with you. Get down anywhere, walk off, and hold E with nothing in reach to whistle. The map (M) shows where it stands.', hour: 9, zone: 'deepwood',
     say: 'Get up on your horse and ride on down the road, into the vale.',
     at: OWN_ROAD, setup() { blooded(); ownHorse('quick'); standHorse(besideMe('deepwood', OWN_ROAD)); } },
-  'horse-whistle': { name: 'Whistle for your horse', what: 'The road north of Ashenmoor, a clear morning, facing the bridge and the village. You own the Plain bay and left it up the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it over the bridge into the village, where it will only trot, or a long way off and whistle again from there.', hour: 9,
+  'horse-whistle': { name: 'Whistle for your horse', what: 'The road south of Ashenmoor, a clear morning, facing the village. You own the Plain bay and left it down the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it into the village, where it will only trot, or a long way off and whistle again from there.', hour: 9,
     say: 'Hold interact to whistle for your horse.',
     at: LEFT_AT[0], setup() { blooded(); ownHorse('plain'); standHorse(LEFT_AT[1]); } },
   'ride-pick': { name: 'Riding: three horses', what: 'The same road, with three saddled horses side by side in front of you that differ plainly. The Quick grey is fast off the mark, turns tightly and has the highest top speed, but tires soon and jumps low. The Steady black is slow to start and wide in the turn, but gallops three times as long and jumps highest. The Plain bay is the middle. Walk up to one and its name is in the prompt; ride each along the road and over the rail and the log on the left verge.', hour: 8.4, zone: 'deepwood',

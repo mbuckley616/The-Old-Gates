@@ -130,9 +130,9 @@ function openChest(c) {
 }
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || (p.mode !== 'move' && !saddle) || !p.grounded || busy || G.opening) return null;
+  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
-  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; } };
+  const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }

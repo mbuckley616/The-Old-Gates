@@ -345,6 +345,8 @@ export const Ride = {
     if (this.phase === 'on') return { type: 'ride', label: m.v > 1.2 || !m.grounded ? 'Rein in' : by ? 'Get down first: ' + by.label : 'Get down', go: () => { this.askDown = true; } };
     if (this.phase || p.mode !== 'move' || !p.grounded || p.down || m.state !== 'stand' || !m.grounded || Math.abs(m.v) > 0.3) return null;
     if (Math.abs(p.pos.y - m.pos.y) > 1.2 || m.dist(p) > RIDE.reach) return null;
+    /* your own stands where you left it, which may be by a chest, a bed or somebody: whichever is nearer is what is asked */
+    if (m.own && look) { const o = look(); if (o && o.d < m.dist(p)) return null; }
     /* where there are several to choose from, each is named */
     return { type: 'ride', label: this.all.length > 1 ? 'Mount: ' + m.h.name : 'Mount', go: () => this.up() };
   },
