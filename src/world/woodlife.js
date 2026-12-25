@@ -13,6 +13,7 @@
 import * as Land from './land.js';
 import { DEEPWOOD, deargAt, DEARG_W } from './deepwood.js';
 import { mereAt, mereHalf } from './mere.js';
+import { WOOD_STOCK } from './livestock.js';   /* Hearthwick's cattle and hens (Session 3586) */
 import { G } from '../game/ctx.js';
 
 /* where the two jump-ins stand, and what each looks at: the south bank of An Dearg above the broad water, in the open
@@ -75,6 +76,7 @@ export const WOODLIFE = {
   /* what the small things go quiet for (actors/stalker.js; world/wild.js has it in the wood by night) */
   hunters: ['stalker'],
   // -- the open wood's deer, drawn only: a stag and two or three hinds to a herd
+  stock: WOOD_STOCK,
   deer: [
     { id: 'bank', x: -464, z: -166, n: 4 },        // on the south bank above the broad water, in sight of the jump-in
     { id: 'eastwood', x: 566, z: -276, n: 3 },     // the open wood east of the brook's spring

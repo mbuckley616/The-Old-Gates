@@ -86,7 +86,8 @@ export const HUD = {
     this.map = drawMap();
     G.mapCanvas = this.map;
     /* the small map is the loaded region's land, drawn again when another is loaded (world/regions.js) */
-    G.on('region', () => { this.map = drawMap(); G.mapCanvas = this.map; });
+    const drawn = { [G.region]: this.map };   /* and kept (Session 3587) */
+    G.on('region', (id) => { this.map = drawn[id] || (drawn[id] = drawMap()); G.mapCanvas = this.map; });
 
     G.on('note', (text, kind) => { if (text) this.note(text, kind); });
     G.on('banner', (a, b) => { this.bq.push([a, b]); });

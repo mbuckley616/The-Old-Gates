@@ -212,7 +212,7 @@ try {
   const maps = await page.evaluate(async (LAND) => {
     const o = { before: eval(LAND), been: G.S.c.been.join() }, q = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const key = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    /* (a sheet is inked as its region is left, so both are held by now: throw them away, as a save taken up after a reload finds them) */
+    /* (whatever has been inked by now is thrown away, as a save taken up after a reload finds it) */
     (await import('/src/ui/mapink.js')).forget();
     G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
     key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
@@ -354,18 +354,22 @@ try {
       }
     }
     for (const id in REGIONS) {
-      loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
+      G.Land.forget(); /* worked out again, not put back (Session 3587) */ loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
       if (!ok || G.region !== id || !(G.flora.trees.length >= 0)) out.bad.push(id); out.loaded.push(id);
       for (const w of def.ways || []) if (w.shut) {
         const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, x = side ? sd * (H - 10) : w.at, z = side ? w.at : sd * (H - 10), wind = { x: 0, z: 0 };
         out.shut++; if (wayAt(x, z)) out.taken++; if (edgeWind(x, z, wind) < 0.9) out.calm++;
       }
     }
-    loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND); out.errs = G.errs.length;
+    G.Land.forget(); loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND);
+    /* a neighbour's land begun a row at a time while this one is loaded, and finished when it is wanted, is the land it is when worked out in one go; and this one's is not touched (Session 3587) */
+    { const def = REGIONS[REGIONS.vale.ways[0].to], L = G.Land, mix = (a) => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round(a[i] * 1e4), 16777619); return h >>> 0; }, sum = () => L.look(def, () => mix(L.heightGrid()) + ',' + mix(L.maskB));
+      L.forget(); const whole = sum(); L.forget(); const g = L.ahead(def); for (let i = 0; i < 1200; i++) g.next(); out.pieces = sum() === whole && eval(LAND) === out.vale; }
+    out.errs = G.errs.length;
     return out;
   }, LAND);
-  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was',
-    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.errs === 0, JSON.stringify(joins));
+  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land',
+    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
 
 } catch (e) {
   t.fail(e);

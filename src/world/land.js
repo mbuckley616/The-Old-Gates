@@ -19,7 +19,7 @@
    what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
-import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath } from '../core/util.js';
+import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath, pathNear } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
 import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
@@ -67,7 +67,7 @@ export const FIELDS = [
   { x: -18, z: 300, hx: 20, hz: 24, rot: 0.05, kind: 'wheat' },
 ];
 
-const heights = new Float32Array(N * N);
+let heights = null;                      // the loaded region's, as every grid below: `use` sets them, `look` for as long as something is worked out
 let R = null;                            // the region that is loaded
 let riverDF = null, riverDT = null;
 const DFN = 513, DFS = SIZE / (DFN - 1);
@@ -79,21 +79,23 @@ export const MASKB_N = 512;
 
 /* how far each point lies from a region's river and how far along it: worked out once a region and kept with its
    definition (2 MB), since a neighbour's land is asked for its height while another's is loaded */
-function riverField(def) {
-  if (def.field) return def.field;
+function riverField(def) { for (const _ of riverRows(def)); return def.field; }
+/* (a few rows at a time, for `ahead`; the definition has it when it is whole, and not before) */
+function* riverRows(def) {
+  if (def.field) return;
   const riverDF = new Float32Array(DFN * DFN), riverDT = new Float32Array(DFN * DFN), RIVER = def.river;
-  def.field = { df: riverDF, dt: riverDT };
-  if (!RIVER) { riverDF.fill(99); return def.field; }
+  if (!RIVER) { riverDF.fill(99); def.field = { df: riverDF, dt: riverDT }; return; }
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
-  for (let j = 0; j < DFN; j++) for (let i = 0; i < DFN; i++) {
+  const near = pathNear(RIVER), at = [0, 0];
+  for (let j = 0; j < DFN; j++) { if (j % 8 === 7) yield; for (let i = 0; i < DFN; i++) {
     const x = i * DFS - HALF, z = j * DFS - HALF;
     const k = j * DFN + i;
     if (x < minx - 90 || x > maxx + 90 || z < minz - 90 || z > maxz + 90) { riverDF[k] = 99; riverDT[k] = 0; continue; }
-    const [d, t] = distToPath(RIVER, x, z);
-    riverDF[k] = d; riverDT[k] = t;
-  }
-  return def.field;
+    near(x, z, at);
+    riverDF[k] = at[0]; riverDT[k] = at[1];
+  } }
+  if (!def.field) def.field = { df: riverDF, dt: riverDT };   /* (someone may have needed it meanwhile and worked it out) */
 }
 function sampleGrid(arr, n, cell, x, z) {
   const fx = clamp((x + HALF) / cell, 0, n - 1.001), fz = clamp((z + HALF) / cell, 0, n - 1.001);
@@ -320,9 +322,6 @@ function trackCut(h, x, z) {
   return e < W + 2 ? lerp(h, y + tilt, smooth(W + 2, W, e)) : h;
 }
 
-function buildHeights() {
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) heights[j * N + i] = rawHeight(i * RES - HALF, j * RES - HALF);
-}
 
 /* where the land is not drawn: the cellar under the inn, whose room lies below it (Session 3304). A turned rectangle,
    x and z its middle, hx and hz its half sizes along the house's own axes, yaw the house's (render/terrain.js) */
@@ -388,15 +387,16 @@ function buildMasks() {
   R.paint(g, { X, Z, stroke, disc, cut });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   maskCanvas = c;
-  maskData = g.getImageData(0, 0, MASK_N, MASK_N).data;
+  return g.getImageData(0, 0, MASK_N, MASK_N);
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
-function valePaint(g, { X, Z, stroke, disc }) {
+function valePaint(g, { X, Z, stroke, disc, cut }) {
   // crops first (blue)
   for (const f of FIELDS) {
     if (f.kind !== 'wheat') continue;
-    g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
-    g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore();
+    const e = Math.hypot(f.hx, f.hz);   /* (in a window of its own, as a disc is: `cut`; Session 3587) */
+    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
+      g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore(); });
   }
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
@@ -409,7 +409,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   stroke(ROADS.farm.filter((p) => p.x < 0), 6, '#00c000', 2);
   disc(60, -396, 20, '#009000', 7);
   disc(60, -428, 26, '#00d000', 5);
-  g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514));
+  cut(X(21), Z(-514), X(99), Z(-430), 16, () => { g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514)); });
   disc(540, -130, 13, '#006000', 5);
   // the track at the falls, worn (no rock is strewn on it, render/flora.js)
   // and on from its top along the tier to the pool, a trodden core down both so the grass gives way (Session 3296)
@@ -437,7 +437,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
   { const L0 = denLine(), Q = L0[L0.length - 1], L = [...L0, { ...Q, x: Q.x + Q.tx * 2.5, z: Q.z + Q.tz * 2.5 }], side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
-    const fill = (pts, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); };
+    const fill = (pts, col, blur) => cut(Math.min(...pts.map((p) => X(p.x))), Math.min(...pts.map((p) => Z(p.z))), Math.max(...pts.map((p) => X(p.x))), Math.max(...pts.map((p) => Z(p.z))), blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); });
     /* the floor, out past the walls' foot and on past the last ring to under the back, which closes 1.3 m beyond it: to the
        walls' foot only, softened, and stopping at the last ring, it let grass grow up the chamber's right-hand foot and
        across its back (Session 3322) */
@@ -490,10 +490,9 @@ function valeForest(x, z, h = heightAt(x, z)) {
   return sat(f);
 }
 
-function buildMaskB() {
+function maskBRow(j) {
   const n = MASKB_N, cell = SIZE / n, high = R.high || 0;
-  if (!maskB) maskB = new Uint8Array(n * n * 4);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
@@ -519,15 +518,55 @@ export const VALE = {
   },
 };
 export const region = () => R;
-/* Load a region: its land is baked into the grids, in place, and this module answers for it from then on. What is drawn
-   from the grids is rebuilt by whoever asked (world/regions.js, `loadRegion`). Returns the milliseconds it took */
+/* What a region's land came to is kept (Session 3587): 25 MB each, against the seconds it takes to work out. Coming back to a
+   region set the same ten million sums again. `KEPT[id]` is one region's grids: `use` puts them in place, and nothing
+   here writes to them once they are baked but the hares (render/life.js, the fourth channel of maskB), whose cropping a
+   region that is loaded begins without, as it always has */
+const KEPT = {};
+const hold = (o) => { R = o.def; heights = o.heights; riverDF = o.field.df; riverDT = o.field.dt; maskData = o.mask && o.mask.data; maskB = o.maskB; };
+const held = () => ({ def: R, heights, field: { df: riverDF, dt: riverDT }, mask: maskData && { data: maskData }, maskB });
+const kept = (def) => { let o = KEPT[def.id]; if (!o) { o = KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null, work: null, ahead: false }; o.work = grids(o); } return o; };
+/* what a region's `raw` leans on, which is worked out once and first: its river's distances, and what its definition says it has
+   besides (`begin`, a generator) */
+export function* fields(def) { yield* riverRows(def); if (def.begin) yield* def.begin(); }
+const heightRow = (H, raw, j) => { for (let i = 0; i < N; i++) H[j * N + i] = raw(i * RES - HALF, j * RES - HALF); };
+/* a region's grids but for its painted mask, a row at a time: how far each point lies from its river, its heights, and what
+   is worked out from its heights and its woods. Another region may be the one that is loaded meanwhile. `raw` answers for its
+   own region whichever that is; what asks the loaded land is asked with this one's in place, for the length of a row */
+function* grids(o) {
+  yield* fields(o.def); o.field = o.def.field;
+  const H = new Float32Array(N * N), raw = o.def.raw, B = new Uint8Array(MASKB_N * MASKB_N * 4);
+  for (let j = 0; j < N; j++) { heightRow(H, raw, j); yield; }
+  o.heights = H; o.maskB = B;
+  for (let j = 0; j < MASKB_N; j++) { const was = held(); try { hold(o); maskBRow(j); } finally { hold(was); } yield; }
+  o.ahead = true;
+}
+function bake(def) {
+  const o = kept(def); if (o.mask) return o;
+  for (const _ of o.work); hold(o);
+  o.mask = buildMasks(); shown = o;
+  return o;
+}
+/* What can be worked out before a region is loaded, to be done in spare time (core/idle.js; Session 3587): most of what its land
+   takes. A region that is loaded before it is finished finishes it there and then, and is the same land to the bit */
+export function* ahead(def) { const o = kept(def); while (KEPT[def.id] === o && !o.ahead && !o.work.next().done) yield; }
+let shown = null;   /* the one whose masks lie on the canvas */
+const lay = (o) => { if (shown === o) return; maskCanvas.getContext('2d').putImageData(o.mask, 0, 0); shown = o; };
+/* Load a region: its land is baked into the grids, or put back in place if it has been before, and this module answers for
+   it from then on. What is drawn from the grids is rebuilt by whoever asked (world/regions.js, `loadRegion`). Returns the
+   milliseconds it took */
 export function use(def) {
-  const t0 = performance.now();
-  R = def;
-  const f = riverField(def); riverDF = f.df; riverDT = f.dt;
-  buildHeights();
-  buildMasks();
-  buildMaskB();
+  const t0 = performance.now(), o = bake(def);
+  hold(o); lay(o); for (let i = 3; i < maskB.length; i += 4) maskB[i] = 255;
   return performance.now() - t0;
 }
+/* Ask another region's land something: `fn` runs with that region's grids in place, and the loaded one's come back after it */
+export function look(def, fn) {
+  const was = held(), top = shown;
+  try { const o = bake(def); hold(o); return fn(); } finally { hold(was); if (top) lay(top); }
+}
+/* `fn` run as if `def` were the loaded region, for what asks no more than its definition (`region`, `rawHeight`): a backdrop */
+export function asIf(def, fn) { const was = R; R = def; try { return fn(); } finally { R = was; } }
+/* for a check: what is kept thrown away, so that the next load of a region works its land out again */
+export function forget() { for (const id in KEPT) delete KEPT[id]; }
 export const buildLand = () => use(VALE);
