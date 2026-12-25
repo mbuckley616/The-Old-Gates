@@ -4,7 +4,7 @@
    and solid alike. A wall is a plane with holes in it (`wall`), made solid by the same holes (`mass`), so that what is drawn open is open */
 import { Mesher, SURF } from './kit.js';
 
-export const INK = { dark: 0x5b5d64, dark2: 0x4c4e56, deep: 0x3a3b41, pale: 0xcfc6b0, pale2: 0xb9af98, oak: 0x4a3120, oak2: 0x3a2617, oak3: 0x5d4029, iron: 0x26282d, iron2: 0x3a3c42, crimson: 0x8c1d19, wine: 0x5c1518, gilt: 0xb38d30, brass: 0x9a7630, blue: 0x27365c, green: 0x2c4a34, linen: 0xc9bfa6, paper: 0xd8caa2, wax: 0xe4d8b8, silver: 0x9a9ea6, leather: 0x5a3622, bone: 0xc8bfa8, ash: 0x2a2724 };
+export const INK = { dark: 0x64635f, dark2: 0x54534f, deep: 0x3d3c3a, pale: 0xcfc6b0, pale2: 0xb9af98, oak: 0x4a3120, oak2: 0x3a2617, oak3: 0x5d4029, iron: 0x2b2927, iron2: 0x42403d, crimson: 0x8c1d19, wine: 0x5c1518, gilt: 0xb38d30, brass: 0x9a7630, blue: 0x27365c, green: 0x2c4a34, linen: 0xc9bfa6, paper: 0xd8caa2, wax: 0xe4d8b8, silver: 0x9a9ea6, leather: 0x5a3622, bone: 0xc8bfa8, ash: 0x2a2724 };
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const mixCol = (a, b, k) => { const p = col(a), q = col(b); return p.map((v, i) => v + (q[i] - v) * k); };
 /* the top of a hole over a place across it: { c, hw, y0, hs, rise, pointed } (its middle, half its width, its sill, how high its sides stand, its arch) */
@@ -48,6 +48,8 @@ export class Stage {
   /* the same wall made solid, `thick` behind its face; a hole with a `pane` (metres back) is stopped there */
   mass(axis, at, face, thick, u0, u1, y0, y1, holes = [], occ = true) {
     const Z = this.Z, back = at - face * thick, put = (a, b, c, d, w0, w1, dark) => { if (b - a < 0.01 || d - c < 0.01) return; const m = (w0 + w1) / 2, h = Math.abs(w1 - w0) / 2; if (axis === 'z') Z.box((a + b) / 2, m, (b - a) / 2, h, 0, c, d); else Z.box(m, (a + b) / 2, h, (b - a) / 2, 0, c, d); if (dark) this.occ.push(axis === 'z' ? [a, c, m - h, b, d, m + h] : [m - h, c, a, m + h, d, b]); };
+    /* a window's sill is stood on, as far in as its glass */
+    for (const h of holes) if (h.pane && h.y0 > y0 + 0.1 && h.c > u0 && h.c < u1) { const m = at - face * h.pane / 2; if (axis === 'z') Z.floor(h.c, m, h.hw, h.pane / 2, 0, h.y0); else Z.floor(m, h.c, h.pane / 2, h.hw, 0, h.y0); }
     const cuts = [u0, u1]; for (const h of holes) for (let i = 0; i <= 6; i++) { const u = h.c - h.hw + 2 * h.hw * i / 6; if (u > u0 && u < u1) cuts.push(u); } cuts.sort((a, b) => a - b); const us = cuts.filter((u, i) => !i || u - cuts[i - 1] > 1e-4);
     for (let i = 0; i < us.length - 1; i++) { const a = us[i], b = us[i + 1], m = (a + b) / 2; let y = y0;
       for (const h of holes.filter((q) => m > q.c - q.hw && m < q.c + q.hw).sort((p, q) => p.y0 - q.y0)) { put(a, b, y, h.y0, at, back, occ); y = Math.min(topOf(h, a), topOf(h, b)); if (h.pane) put(a, b, h.y0, y + 0.3, at - face * h.pane, back, false); }

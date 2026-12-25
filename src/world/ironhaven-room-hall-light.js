@@ -13,7 +13,7 @@ import { DAY } from './ironhaven-rooms.js';
 
 /* set each frame (`light`, below): the fires with their flicker, how far the candles are lit, the day as a colour */
 export const LIT = { uFire: { value: 1 }, uCandle: { value: 0 }, uDay: { value: new THREE.Vector3(1, 1, 1) }, uSunIn: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1, 0) }, uNightOut: { value: 0 } };
-export const STRONG = { fire: 1, candle: 1, day: 1 };
+export const STRONG = { fire: 1, candle: 1, day: 1.6 };
 export function light(t) {
   const lamp = 1 - Math.min(1, Math.max(0, (DAY.k - 0.3) / 0.45));
   LIT.uFire.value = STRONG.fire * (0.93 + 0.05 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1) + 0.04 * Math.sin(t * 13.7 + 2)) * (0.72 + 0.28 * lamp);
@@ -38,7 +38,7 @@ function hallMaterial() {
 
 /* what is laid at a point: `lamps` { x, y, z, i, r, c } (how strong, how far, 1 a candle and 0 a fire), `panes` { x, y, z, nx, nz, a, i }
    (a window's middle, the way it looks in, its area), `occ` boxes [x0, y0, z0, x1, y1, z1] that stand in the way */
-export function bake(M, lamps, panes, occ) {
+export function bake(M, lamps, panes, occ, cell = 0) {
   const P = M.p, N = M.n, n = P.length / 3, out = new Float32Array(n * 3);
   const shut = (ax, ay, az, bx, by, bz, list) => {
     const dx = bx - ax, dy = by - ay, dz = bz - az;
@@ -52,25 +52,31 @@ export function bake(M, lamps, panes, occ) {
     return false;
   };
   /* a light asks only what stands within its reach */
-  const near = (l, r) => occ.filter((o) => o[0] < l.x + r && o[3] > l.x - r && o[1] < l.y + r && o[4] > l.y - r && o[2] < l.z + r && o[5] > l.z - r);
-  const L = lamps.map((l) => ({ ...l, occ: near(l, l.r) })), W = panes.map((w) => ({ ...w, r: w.r || 24, occ: near(w, w.r || 24) }));
+  const about = (l, r) => occ.filter((o) => o[0] < l.x + r && o[3] > l.x - r && o[1] < l.y + r && o[4] > l.y - r && o[2] < l.z + r && o[5] > l.z - r);
+  const L = lamps.map((l) => ({ ...l, occ: about(l, l.r) })), W = panes.map((w) => ({ ...w, r: w.r || 24, occ: about(w, w.r || 24) }));
+  /* what stands on a floor is small and has many corners: which lights reach it is asked once for each `cell` of the air, from its middle */
+  const airs = new Map(), air = (x, y, z) => {
+    const i = Math.floor(x / cell), j = Math.floor(y / cell), q = Math.floor(z / cell), key = (i + 200) * 1e6 + (j + 200) * 1e3 + q + 200; let a = airs.get(key); if (a) return a; const cx = (i + 0.5) * cell, cy = (j + 0.5) * cell, cz = (q + 0.5) * cell, pick = (list, dim) => list.filter((l) => (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2 < (l.r + cell) ** 2).map((l) => ({ l, dim: shut(cx, cy, cz, l.x, l.y, l.z, l.occ) ? dim : 1 }));
+    a = { L: pick(L, 0.1), W: pick(W, 0.16) }; airs.set(key, a); return a;
+  };
+  const allL = L.map((l) => ({ l, dim: 0 })), allW = W.map((l) => ({ l, dim: 0 }));
   for (let v = 0; v < n; v++) {
     const k = v * 3, x0 = P[k], y0 = P[k + 1], z0 = P[k + 2], nx = N[k], ny = N[k + 1], nz = N[k + 2];
     let same = -1; for (let q = v - 1; q >= 0 && q > v - 6; q--) { const j = q * 3; if (P[j] === x0 && P[j + 1] === y0 && P[j + 2] === z0 && N[j] === nx && N[j + 1] === ny && N[j + 2] === nz) { same = j; break; } }
     if (same >= 0) { out[k] = out[same]; out[k + 1] = out[same + 1]; out[k + 2] = out[same + 2]; continue; }
-    const x = x0 + nx * 0.06, y = y0 + ny * 0.06, z = z0 + nz * 0.06; let e0 = 0, e1 = 0, e2 = 0;
-    for (const l of L) {
+    const x = x0 + nx * 0.06, y = y0 + ny * 0.06, z = z0 + nz * 0.06; let e0 = 0, e1 = 0, e2 = 0; const near = cell ? air(x, y, z) : null;
+    for (const { l, dim } of near ? near.L : allL) {
       const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue;
       const d = Math.sqrt(d2) || 0.01, c = (nx * dx + ny * dy + nz * dz) / d, lam = Math.max(0, c * 0.86 + 0.14); if (lam <= 0) continue;
       const f = 1 - d2 / (l.r * l.r); let e = l.i * lam * f * f / (1 + d2 / 2.2);
-      if (e > 0.004 && shut(x, y, z, l.x, l.y, l.z, l.occ)) e *= 0.1;
+      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, l.x, l.y, l.z, l.occ)) e *= 0.1;
       if (l.c) e1 += e; else e0 += e;
     }
-    for (const w of W) {
+    for (const { l: w, dim } of near ? near.W : allW) {
       const dx = w.x - x, dy = w.y - y, dz = w.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > w.r * w.r) continue;
       const d = Math.sqrt(d2) || 0.01, cw = -(dx * w.nx + dz * w.nz) / d; if (cw <= 0.02) continue;
       const c = (nx * dx + ny * dy + nz * dz) / d, lam = Math.max(0, c * 0.8 + 0.2), f = 1 - d2 / (w.r * w.r); let e = w.i * w.a * (0.3 + 0.7 * cw) * lam * f / (d2 + w.a * 0.7 + 0.6);
-      if (e > 0.004 && shut(x, y, z, w.x, w.y, w.z, w.occ)) e *= 0.16;
+      if (dim) e *= dim; else if (e > 0.004 && shut(x, y, z, w.x, w.y, w.z, w.occ)) e *= 0.16;
       e2 += e;
     }
     out[k] = e0; out[k + 1] = e1; out[k + 2] = e2;
@@ -78,8 +84,8 @@ export function bake(M, lamps, panes, occ) {
   return out;
 }
 /* a mesher's drawing as one mesh of the hall */
-export function laid(M, name, lamps, panes, occ, still) {
-  const b = bake(M, lamps, panes, occ), m = M.mesh(name); m.geometry.setAttribute('aBake', new THREE.BufferAttribute(b, 3)); m.material = hallMaterial(); if (still) m.castShadow = false; return m;
+export function laid(M, name, lamps, panes, occ, cell) {
+  const b = bake(M, lamps, panes, occ, cell), m = M.mesh(name); m.geometry.setAttribute('aBake', new THREE.BufferAttribute(b, 3)); m.material = hallMaterial(); return m;
 }
 
 /* ---------------- flames ----------------
@@ -119,7 +125,7 @@ export function glass(list) {
   for (const p of list) for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...p.q[i]); T.push(...p.uv[i]); C.push(...(p.tint || [1, 1, 1])); K.push(p.clear ? 1 : 0, p.edge || 0); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 2)); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: LIT.uDay, uNightOut: LIT.uNightOut, uSunIn: LIT.uSunIn }, side: THREE.DoubleSide, fog: false,
+    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: { value: DAY.col }, uNightOut: LIT.uNightOut, uSunIn: LIT.uSunIn }, side: THREE.DoubleSide, fog: false,
     vertexShader: 'attribute vec3 aC; attribute vec2 aK; varying vec3 vW, vC; varying vec2 vUv, vK; void main(){ vUv = uv; vC = aC; vK = aK; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
     fragmentShader: /* glsl */`uniform float uTime, uNightOut, uSunIn; uniform vec3 uDay; uniform sampler2D noiseTex; varying vec3 vW, vC; varying vec2 vUv, vK;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -129,7 +135,7 @@ export function glass(list) {
         vec3 rock = uDay * vec3(0.23, 0.15, 0.12);
         if (d.z < 0.0) { float a = d.x / max(-d.z, 0.05), r = 0.36 + 0.3 * texture2D(noiseTex, vec2(a * 0.09, 0.3)).r + 0.05 * texture2D(noiseTex, vec2(a * 0.7, 0.7)).g; float e = d.y / max(-d.z, 0.05); vec3 snow = uDay * 0.95; return e < r ? mix(mix(rock, sky, 0.3), snow, smoothstep(r - 0.2, r - 0.05, e + 0.1 * texture2D(noiseTex, vec2(a, e)).g) * 0.7) : sky; }
         /* the yard's wall and its gatehouse */
-        float t = (31.0 - o.z) / max(d.z, 1e-3); vec3 q = o + d * t; float top = 6.25 + (fract(q.x / 2.8) < 0.57 ? 1.9 : 1.1); vec3 dk = uDay * vec3(0.15, 0.155, 0.175);
+        float t = (31.0 - o.z) / max(d.z, 1e-3); vec3 q = o + d * t; float top = 6.25 + (fract(q.x / 2.8) < 0.57 ? 1.9 : 1.1); vec3 dk = uDay * vec3(0.165, 0.16, 0.165);
         float bx = abs(abs(q.x) - 7.6); if (bx < 4.6) top = 17.25 + (fract(q.x / 2.1) < 0.5 ? 1.9 : 1.1); else if (abs(q.x) < 3.2) top = 12.85;
         if (abs(q.x) > 40.0) top = 14.2 - abs(q.x) * 0.12;
         if (q.y < top) { vec2 b = vec2(q.x + floor(q.y / 1.3) * 1.3, q.y) / vec2(2.6, 1.3), f = fract(b); float j = smoothstep(0.0, 0.05, f.x) * smoothstep(0.0, 0.08, f.y); if (q.y < -0.5) return uDay * vec3(0.12, 0.13, 0.07); return dk * (0.75 + 0.4 * h1(floor(b))) * mix(0.6, 1.0, j) * (bx < 4.6 ? 1.0 - 0.3 * bx / 4.6 : 1.0); }
@@ -139,10 +145,10 @@ export function glass(list) {
         vec3 hz = mix(uDay * vec3(0.8, 0.9, 1.0), sky, 0.5);
         if (e > -0.075) return mix(uDay * vec3(0.16, 0.19, 0.12), hz, 0.55);
         vec3 w = o + d * ((-81.0 - o.y) / d.y);
-        if (w.z > 372.0) { float r = texture2D(noiseTex, w.xz * vec2(0.006, 0.02) + uTime * 0.002).r; vec3 lk = mix(uDay * vec3(0.16, 0.27, 0.36), uDay * vec3(0.5, 0.62, 0.72), 0.35 + 0.4 * r); if (abs(w.x) < 6.5) lk = uDay * vec3(0.5, 0.48, 0.43); return mix(lk, hz, clamp((w.z - 372.0) / 1100.0, 0.0, 0.6)); }
+        if (w.z > 372.0) { float r = texture2D(noiseTex, w.xz * vec2(0.006, 0.02) + uTime * 0.002).r; vec3 lk = mix(uDay * vec3(0.16, 0.27, 0.36), uDay * vec3(0.5, 0.62, 0.72), 0.35 + 0.4 * r); if (abs(w.x) < 6.5) lk = uDay * vec3(0.5, 0.48, 0.43); return mix(lk, hz, clamp((w.z - 372.0) / 1600.0, 0.0, 0.45)); }
         vec3 c = o + d * ((-55.0 - o.y) / d.y); vec2 b = c.xz / vec2(9.0, 12.0), id = floor(b), f = fract(b); float r1 = h1(id), slope = step(0.5, f.x); vec3 roof = mix(vec3(0.2, 0.21, 0.24), vec3(0.42, 0.17, 0.11), step(0.55, r1)) * (0.75 + 0.5 * slope) * (0.8 + 0.4 * h1(id + 3.0));
         if (abs(c.x) < 8.0) roof = vec3(0.5, 0.47, 0.4); else if (f.y < 0.14 || f.x < 0.06) roof = vec3(0.1, 0.1, 0.11);
-        vec3 col = mix(uDay * roof, hz, 0.22); if (h1(id + 7.0) > 0.45 && abs(f.x - 0.3) < 0.05 && abs(f.y - 0.5) < 0.05) col += vec3(1.6, 0.8, 0.25) * uNightOut;
+        vec3 col = mix(uDay * roof, hz, 0.12); if (h1(id + 7.0) > 0.45 && abs(f.x - 0.3) < 0.05 && abs(f.y - 0.5) < 0.05) col += vec3(1.6, 0.8, 0.25) * uNightOut;
         return col;
       }
       void main(){
@@ -150,10 +156,10 @@ export function glass(list) {
         /* old glass: a leaded pane is not seen through sharply, a clear one is */
         vec3 soft = d.z < 0.0 ? uDay * vec3(0.72, 0.84, 1.0) : uDay * vec3(0.96, 0.98, 1.0) * (0.8 + 0.25 * smoothstep(-0.2, 0.5, d.y));
         float n = texture2D(noiseTex, vUv * 0.35).r; vec2 q = vec2(vUv.x + vUv.y * 0.62, vUv.x - vUv.y * 0.62) / (vK.x > 0.5 ? 0.5 : 0.34); vec2 id = floor(q); float cell = h1(id);
-        g = mix(g, soft * (0.8 + 0.3 * cell), vK.x > 0.5 ? 0.1 : 0.62) * (0.9 + 0.2 * n) * (0.93 + 0.12 * cell) * vC;
+        g = mix(g, soft * (0.8 + 0.3 * cell), vK.x > 0.5 ? 0.04 : 0.62) * (0.9 + 0.2 * n) * (0.93 + 0.12 * cell) * vC;
         vec2 f = abs(fract(q) - 0.5), w = fwidth(q) * 0.8; float lead = max(smoothstep(0.5 - 0.03 - w.x, 0.5, f.x), smoothstep(0.5 - 0.03 - w.y, 0.5, f.y)); float far = clamp(1.0 - max(w.x, w.y) * 2.2, 0.0, 1.0);
         g *= 1.0 - lead * 0.86 * far - 0.1 * (1.0 - far);
-        gl_FragColor = vec4(g * 1.25 + vec3(0.003, 0.004, 0.007), 1.0);
+        if (vK.x > 0.5) { g = max(vec3(0.0), mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.35)) * 0.62; } gl_FragColor = vec4(g * 1.25 + vec3(0.003, 0.004, 0.007), 1.0);
       }`,
   }));
   m.name = 'iron-keep:panes'; m.castShadow = m.receiveShadow = false; return m;
@@ -170,11 +176,11 @@ export function shafts(wins) {
     for (let j = 0; j < ny; j++) { const y = y0 + (y1 - y0) * (j + 0.5) / ny; sheet([x - hw, y, z], [x + hw, y, z], len, w.k / ny); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: LIT.uDay, uSunIn: LIT.uSunIn, uBeam: LIT.uBeam }, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: { value: DAY.col }, uSunIn: LIT.uSunIn, uBeam: LIT.uBeam }, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     vertexShader: 'attribute vec3 aK; uniform vec3 uBeam; varying vec3 vK, vW; void main(){ vK = aK; vW = position + uBeam * aK.y; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
     fragmentShader: /* glsl */`uniform float uTime, uSunIn; uniform vec3 uDay; uniform sampler2D noiseTex; varying vec3 vK, vW;
       void main(){ float e = smoothstep(0.0, 0.16, vK.x) * smoothstep(1.0, 0.84, vK.x); float n = texture2D(noiseTex, vW.xy * 0.06 + vec2(uTime * 0.004, -uTime * 0.003) + vW.z * 0.05).r, n2 = texture2D(noiseTex, vec2(vK.x * 0.9, vK.y * 0.01)).g;
-        float a = vK.z * e * (0.45 + 0.9 * n) * (0.55 + 0.8 * n2) * exp(-vK.y * 0.035) * smoothstep(0.3, 1.6, distance(vW, cameraPosition));
+        float a = vK.z * e * (0.45 + 0.9 * n) * (0.55 + 0.8 * n2) * exp(-vK.y * 0.035) * smoothstep(0.5, 3.5, distance(vW, cameraPosition));
         gl_FragColor = vec4(uDay * vec3(1.0, 0.86, 0.62) * a * uSunIn, 0.0); }`,
   }));
   m.name = 'iron-keep:shafts'; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.renderOrder = 7; return m;

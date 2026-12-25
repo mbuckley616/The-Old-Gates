@@ -33,7 +33,7 @@ const roof = (x, z) => {
 };
 /* the holes: doors between rooms, windows, slits */
 const door = (c, y0 = 0, o) => ({ c, hw: 0.95, y0, hs: 2.35, rise: 0.75, n: 8, ...o });
-const slit = (c, y, tall = 1.3) => ({ c, hw: 0.72, y0: y - tall - 0.35, hs: 2 * tall + 0.35, rise: 0.4, n: 6, pane: 0.9 });
+const slit = (c, y, tall = 1.3) => ({ c, hw: 0.72, y0: y - tall - 0.35, hs: 2 * tall + 0.35, rise: 0.4, n: 6, pane: 0.25 });
 const HEARTH = { c: 0, hw: 1.75, y0: 0, hs: 2.35, rise: 0.75, n: 8 };
 const GREAT = { c: 0, hw: 2.5, y0: 10.85, hs: 7.2, rise: 2.6, n: 12, pane: 0.55 }, FRONT = { c: 0, hw: 2.3, y0: 0, hs: 6, rise: 2.4, n: 12, pane: 0.45 };
 const LOW = (c) => ({ c, hw: 1, y0: 1.85, hs: 5, rise: 1.1, n: 8, pane: 0.6 }), HIGH = (c) => ({ c, hw: 1, y0: 10.85, hs: 5, rise: 1.1, n: 8, pane: 0.6 }), WING = (c) => ({ c, hw: 0.8, y0: 3.75, hs: 3.9, rise: 0.9, n: 8, pane: 0.6 });
@@ -48,10 +48,10 @@ function masonry(S) {
   dark(); S.wall('z', H.n, 1, -H.wall, H.wall, 0, (x) => { const a = Math.abs(x); return a <= H.nave ? vault(x) : H.aisle; }, slits, { tone }); S.mass('z', H.n, 1, 1.6, -H.wall - 1, H.wall + 1, 0, 22, slits);
   /* the south walls of the aisles; the west's two windows, the east's one and (over the deck) the study's */
   dark(); S.wall('z', H.s, -1, -H.wall, -H.back, 0, H.aisle, [LOW(-12), HIGH(-12)], { tone }); S.mass('z', H.s, -1, 1.6, -H.wall - 1, -H.nave, 0, 22, [LOW(-12), HIGH(-12)]);
-  dark(); S.wall('z', H.s, -1, H.back, H.wall, 0, DECK, [LOW(12)], { tone }); dark(); S.wall('z', H.s, -1, H.back, 10.3, DECK, H.aisle, [], { tone }); S.mass('z', H.s, -1, 1.6, H.nave, 23.6, 0, 22, [LOW(12), HIGH(12), { ...slit(19.5, 13.25), pane: 1.2 }]);
+  dark(); S.wall('z', H.s, -1, H.back, H.wall, 0, DECK, [LOW(12)], { tone }); dark(); S.wall('z', H.s, -1, H.back, 10.3, DECK, H.aisle, [], { tone }); S.mass('z', H.s, -1, 1.6, H.nave, 23.6, 0, 22, [LOW(12), HIGH(12), { ...slit(19.5, 13.25), pane: 0.25 }]);
   /* the side walls */
   for (const s of [-1, 1]) {
-    const holes = s < 0 ? doorsW : doorsE; dark(); S.wall('x', s * H.wall, -s, H.n, H.s, 0, H.aisle, holes, { tone }); S.mass('x', s * H.wall, -s, 0.4, H.n - 1, H.s + 1, 0, 22, holes);
+    const holes = s < 0 ? doorsW : doorsE; dark(); const cut = s < 0 ? H.s : 4.75; S.wall('x', s * H.wall, -s, H.n, cut, 0, H.aisle, holes, { tone }); S.mass('x', s * H.wall, -s, 0.4, H.n - 1, s < 0 ? H.s + 1 : cut, 0, 22, holes); if (s > 0) { dark(); S.wall('x', H.wall, -1, cut, H.s, 0, DECK, holes, { tone }); S.mass('x', H.wall, -1, 0.4, cut, H.s + 1, 0, DECK - 0.1, holes); }
     /* the fire's own chamber, 1.5 m deep and stood in */
     S.ink(0x2c2826, SURF.stone, 0.12); S.reveal('x', s * H.wall, -s, HEARTH, 1.5, { cuts: 2 }); S.wall('x', s * (H.wall + 1.5), -s, -HEARTH.hw, HEARTH.hw, 0, (z) => topOf(HEARTH, z), [], { step: 0.6, rise: 0.6 });
     const X = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)], bx = (a, b, z0, z1, y0, y1) => { const [x0, x1] = X(a, b); S.Z.box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1); };
@@ -65,7 +65,7 @@ function masonry(S) {
   dark(); S.wall('z', H.door, -1, -H.nave, H.nave, 0, vault, [FRONT, GREAT], { tone: (y) => S.ink(y < 9.6 ? INK.pale2 : INK.pale, SURF.slab, 0.07) }); S.mass('z', H.door, -1, B, -H.nave - 1, H.nave + 1, 0, 24, [FRONT, GREAT]);
   S.ink('pale2', SURF.slab, 0.07); S.reveal('z', H.door, -1, GREAT, 0.55); S.reveal('z', H.door, -1, FRONT, 0.45); pale(); S.surround('z', H.door, -1, FRONT, 0.55, 0.16, { key: true }); S.surround('z', H.door, -1, GREAT, 0.4, 0.14, { key: true });
   { const inks = [[1, 0.26, 0.2], [1, 0.74, 0.28], [0.35, 0.5, 1]], edge = (i, j, n, m) => (i === 0 || i === n - 1 ? inks[(j + 1) % 2 ? 0 : 1] : j === m - 1 ? inks[i % 3] : j === 0 ? inks[1] : null);
-    S.window('z', H.door, -1, GREAT, 0.55, { rows: [0, 0.07, 0.22, 0.37, 0.52, 0.67, 0.8, 0.92, 1], tint: edge, clear: true, bars: { u: [-0.85, 0.85], y: [15.6, 18.2] }, day: 1.5, reach: 30 });
+    S.window('z', H.door, -1, GREAT, 0.55, { rows: [0, 0.07, 0.22, 0.37, 0.52, 0.67, 0.8, 0.92, 1], tint: (i, j, n, m) => (j === 0 && i > 0 && i < n - 1 ? null : edge(i, j, n, m)), clear: true, bars: { u: [-0.85, 0.85], y: [15.6, 18.2] }, day: 1.5, reach: 30 });
     for (const [c, day] of [[-12, 1.15], [12, 1.15]]) { S.ink('pale2', SURF.slab, 0.07); S.reveal('z', H.s, -1, LOW(c), 0.6); pale(); S.surround('z', H.s, -1, LOW(c), 0.26, 0.1); S.window('z', H.s, -1, LOW(c), 0.6, { rows: [0, 0.1, 0.4, 0.7, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? inks[i % 2] : j === 0 ? inks[1] : null), bars: { u: [0], y: [4.4, 6.85] }, day }); }
     S.ink('pale2', SURF.slab, 0.07); S.reveal('z', H.s, -1, HIGH(-12), 0.6); pale(); S.surround('z', H.s, -1, HIGH(-12), 0.26, 0.1); S.window('z', H.s, -1, HIGH(-12), 0.6, { rows: [0, 0.1, 0.4, 0.7, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? inks[i % 2] : null), bars: { u: [0], y: [13.4, 15.85] }, day: 1.15 });
     S.ink('dark2', SURF.slab, 0.08); for (const h of slits) { S.reveal('z', H.n, 1, h, 0.9, { k: 0.36, ky: 0.9 }); S.window('z', H.n, 1, h, 0.9, { k: 0.36, ky: 0.9, day: 1.2, area: 2.2, reach: 13 }); } S.ink('pale2', SURF.plain, 0.07); for (const h of slits) S.surround('z', H.n, 1, h, 0.18, 0.07); }
@@ -73,15 +73,15 @@ function masonry(S) {
   for (const [s, holes] of [[-1, doorsW], [1, doorsE]]) for (const h of holes) if (h.hw < 1.5) { S.ink('pale2', SURF.slab, 0.07); if (!h.pane) S.reveal('x', s * H.wall, -s, h, 0.8); else { S.reveal('x', s * H.wall, -s, h, 0.2); } pale(); S.surround('x', s * H.wall, -s, h, 0.3, 0.12, { key: true }); }
   leaf(S, H.wall + 0.16, 0, 2 * H.bay, -Math.PI / 2, 0.95, 2.35, 0.75);
   /* the great doors, shut: two leaves of oak in iron */
-  for (const s of [-1, 1]) { S.put(s * 1.15, 0, H.door + 0.4, Math.PI); half(S, 1.13, 6, 2.4, -s); } S.put(0, 0, 0, 0); S.ink('oak2', SURF.wood).b(0, 1.55, H.door + 0.22, 2.25, 0.1, 0.09).ink('iron'); for (const x of [-1.7, -0.5, 0.5, 1.7]) S.b(x, 1.5, H.door + 0.24, 0.06, 0.2, 0.14);
+  for (const s of [-1, 1]) { S.put(s * 1.15, 0, H.door + 0.4, Math.PI); half(S, 1.13, 6, 2.4, s); } S.put(0, 0, 0, 0); S.ink('oak2', SURF.wood, 0).b(0, 4.2, H.door + 0.5, 2.3, 4.25, 0.03).b(0, 1.55, H.door + 0.22, 2.25, 0.1, 0.09).ink('iron'); for (const x of [-1.7, -0.5, 0.5, 1.7]) S.b(x, 1.5, H.door + 0.24, 0.06, 0.2, 0.14);
   /* string courses: at the deck's height and where the vault springs; a plinth along every wall */
   const band = (axis, at, f, u0, u1, y, h, p, ink) => { S.ink(ink, SURF.plain, 0.08); const n = Math.max(1, Math.round((u1 - u0) / 1.5)); for (let i = 0; i < n; i++) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n; if (axis === 'z') S.b((a + b) / 2, y, at + f * p / 2, (b - a) / 2, h, p / 2, 0, 1); else S.b(at + f * p / 2, y, (a + b) / 2, p / 2, h, (b - a) / 2, 0, 1); } };
-  for (const s of [-1, 1]) { band('x', s * H.nave, -s, H.n, H.door, 15.95, 0.2, 0.2, 'pale2'); band('x', s * H.wall, -s, H.n, H.s, DECK - 0.2, 0.16, 0.13, 'pale2'); band('x', s * H.wall, -s, H.n, H.s, 17.2, 0.16, 0.16, 'oak2'); let a = H.n; for (const c of [-2 * H.bay, 0, 2 * H.bay]) { const w = c ? 1.25 : 2.3; band('x', s * H.wall, -s, a, c - w, 0.28, 0.28, 0.1, 'dark2'); a = c + w; } band('x', s * H.wall, -s, a, H.s, 0.28, 0.28, 0.1, 'dark2'); }
+  for (const s of [-1, 1]) { band('x', s * H.nave, -s, H.n, H.door, 15.95, 0.2, 0.2, 'pale2'); band('x', s * H.wall, -s, H.n, H.s, DECK - 0.2, 0.16, 0.13, 'pale2'); band('x', s * H.wall, -s, H.n, s < 0 ? H.s : 4.6, 17.2, 0.16, 0.16, 'oak2'); let a = H.n; for (const c of [-2 * H.bay, 0, 2 * H.bay]) { const w = c ? 1.25 : 2.3; band('x', s * H.wall, -s, a, c - w, 0.28, 0.28, 0.1, 'dark2'); a = c + w; } band('x', s * H.wall, -s, a, H.s, 0.28, 0.28, 0.1, 'dark2'); }
   band('z', H.n, 1, -H.wall, -H.back, DECK - 0.2, 0.16, 0.13, 'pale2'); band('z', H.n, 1, -H.nave, H.nave, 12.35 - 0.4, 0.16, 0.13, 'pale2'); band('z', H.s, -1, -H.wall, -H.back, DECK - 0.2, 0.16, 0.13, 'pale2'); band('z', H.door, -1, -H.nave, -3, 9.05, 0.14, 0.12, 'pale'); band('z', H.door, -1, 3, H.nave, 9.05, 0.14, 0.12, 'pale');
 }
 /* a leaf of a door: boards, ledges, straps; `hang` which side it hangs on. Drawn flat on z 0, seen from both sides */
 function half(S, hw, hs, rise, hang) {
-  const n = 6, whole = hw * 2; for (let i = 0; i < n; i++) { const a = -hw + whole * i / n, m = a + hw / n, off = hang > 0 ? (hw - m) : (hw + m), y = hs + rise * Math.sqrt(Math.max(0, 1 - (off / whole) ** 2)); S.ink(i % 2 ? 'oak' : 0x43301f, SURF.wood, 0.1).b(m, y / 2, 0, hw / n - 0.006, y / 2, 0.05, 0, 0.75); }
+  const n = 6, whole = hw * 2; for (let i = 0; i < n; i++) { const a = -hw + whole * i / n, m = a + hw / n, off = hang > 0 ? (hw - m) : (hw + m), y = hs + rise * Math.sqrt(Math.max(0, 1 - (off / whole) ** 2)); const c = Math.ceil(y / 1.05); for (let k = 0; k < c; k++) { S.ink(i % 2 ? 'oak' : 0x43301f, SURF.wood, 0.07).b(m, y * (k + 0.5) / c, 0, hw / n - 0.006, y / c / 2, 0.05, 0, 1); } }
   S.ink('iron', SURF.plain, 0.06); for (const y of [hs * 0.12, hs * 0.45, hs * 0.8]) { S.b(0, y, 0, hw * 0.96, 0.05 + hs * 0.008, 0.066); for (let i = 0; i < 6; i++) S.b(-hw * 0.8 + i * hw * 0.32, y, 0, 0.022, 0.022, 0.085); }
 }
 function leaf(S, x, y, z, yaw, hw, hs, rise) { S.put(x, y, z, yaw); const n = 8; for (let i = 0; i < n; i++) { const m = -hw + (i + 0.5) * 2 * hw / n, t = hs + rise * Math.sqrt(1 - (m / hw) ** 2); S.ink(i % 2 ? 'oak' : 0x43301f, SURF.wood, 0.1).b(m, t / 2, 0, hw / n - 0.004, t / 2, 0.04, 0, 0.75); } S.ink('iron'); for (const q of [0.35, 1.3, 2.2]) S.b(0, q, 0, hw * 0.94, 0.045, 0.052); S.d(hw * 0.7, 1.05, 0.05, 0.04, 0.04, 0.05, 7); S.put(0, 0, 0, 0); }
@@ -99,18 +99,19 @@ function timber(S) {
   const flat = (x0, x1, zz0, zz1, y, along = 'z', gap = 1.12) => { const n = Math.round((x1 - x0) / 0.8), m = Math.round((zz1 - zz0) / 1.4); for (let i = 0; i < n; i++) { S.ink([0x4a3322, 0x3e2a1b, 0x523927][(i * 5) % 3], SURF.wood, 0.12); for (let j = 0; j < m; j++) S.q([x0 + (x1 - x0) * i / n, y, zz0 + (zz1 - zz0) * j / m], [x0 + (x1 - x0) * (i + 1) / n, y, zz0 + (zz1 - zz0) * j / m], [x0 + (x1 - x0) * (i + 1) / n, y, zz0 + (zz1 - zz0) * (j + 1) / m], [x0 + (x1 - x0) * i / n, y, zz0 + (zz1 - zz0) * (j + 1) / m], [(x0 + x1) / 2, y - 5, (zz0 + zz1) / 2]); } S.ink('oak2', SURF.wood, 0.1); const k = Math.round((along === 'z' ? zz1 - zz0 : x1 - x0) / gap); for (let i = 0; i <= k; i++) { const u = i / k; if (along === 'z') { const c = zz0 + 0.12 + (zz1 - zz0 - 0.24) * u; for (let p = 0; p < 4; p++) S.b(x0 + (x1 - x0) * (p + 0.5) / 4, y - 0.15, c, (x1 - x0) / 8, 0.16, 0.11, 0, 1); } else { const c = x0 + 0.12 + (x1 - x0 - 0.24) * u; for (let p = 0; p < 4; p++) S.b(c, y - 0.15, zz0 + (zz1 - zz0) * (p + 0.5) / 4, 0.11, 0.16, (zz1 - zz0) / 8, 0, 1); } } };
   S.flat = flat; flat(-H.wall, -H.back, H.n, H.s, H.aisle); flat(H.back, H.wall, H.n, 4.6, H.aisle); flat(H.back, 10.3, 4.6, H.s, H.aisle);
 }
+const BOARDS = [0x6b5034, 0x5e452c, 0x75593b, 0x664b30];
 /* the pavings. The nave's: pale eight-sided flags with a small dark one set where four meet, in a border of dark stone; the aisles' in great dark flags */
 function pavings(S) {
   S.put(0, 0, 0, 0); const M = S.M, t = 0.875, nx = 14, x0 = -6.125, z0 = H.n, nz = Math.floor((H.door + 0.45 - z0) / t);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + i * t, c = z0 + j * t, b = a + t, d = c + t, e = 0.17, pale = (i + j) % 2; S.ink(pale ? 0xb9ae98 : 0xa2988a, SURF.plain, 0.16); M.quad([a + e, 0, d], [b - e, 0, d], [b - e, 0, c], [a + e, 0, c]); M.quad([a, 0, d - e], [a + e, 0, d], [a + e, 0, c], [a, 0, c + e]); M.quad([b - e, 0, d], [b, 0, d - e], [b, 0, c + e], [b - e, 0, c]);
     S.ink((i * 7 + j * 3) % 9 ? 0x3a3c43 : 0x6a2a22, SURF.plain, 0.1); for (const [p, q, u, v] of [[a, c, 1, 1], [b, c, -1, 1], [b, d, -1, -1], [a, d, 1, -1]]) { const A = [p, 0, q], Bb = [p + u * e, 0, q], Cc = [p, 0, q + v * e]; if (u * v > 0) M.tri(A, Cc, Bb); else M.tri(A, Bb, Cc); } }
-  const flags = (ax, bx, az, bz, y, w, ink, surf = SURF.plain) => { const M = S.M, n = Math.max(1, Math.round((bx - ax) / w)), m = Math.max(1, Math.round((bz - az) / w)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = ax + (bx - ax) * i / n, q = ax + (bx - ax) * (i + 1) / n, r = az + (bz - az) * j / m, s = az + (bz - az) * (j + 1) / m, g = 0.012; S.ink(ink[(i * 5 + j * 3) % ink.length], surf, 0.14); M.quad([p + g, y, s - g], [q - g, y, s - g], [q - g, y, r + g], [p + g, y, r + g]); } S.ink(0x1d1d20, SURF.plain, 0); M.quad([ax, y - 0.006, bz], [bx, y - 0.006, bz], [bx, y - 0.006, az], [ax, y - 0.006, az]); };
+  const flags = (ax, bx, az, bz, y, w, ink, surf = SURF.plain) => { const M = S.M, wood = ink === BOARDS, n = Math.max(1, Math.round((bx - ax) / (wood ? 0.24 : w))), m = Math.max(1, Math.round((bz - az) / (wood ? 1.9 : w))); if (wood) surf = SURF.wood; for (let i = 0; i < n; i++) for (let j = 0; j < (wood ? m + 1 : m); j++) { const o = wood ? [0, 0.45, 0.2, 0.7][i % 4] : 0, cl = (v) => Math.min(1, Math.max(0, v)), p = ax + (bx - ax) * i / n, q = ax + (bx - ax) * (i + 1) / n, r = az + (bz - az) * cl((j - o) / m), s = az + (bz - az) * cl((j + 1 - o) / m), g = wood ? 0.005 : 0.012; if (s - r < 0.05) continue; S.ink(ink[(i * 5 + j * 3) % ink.length], surf, 0.14); M.quad([p + g, y, s - g], [q - g, y, s - g], [q - g, y, r + g], [p + g, y, r + g]); } S.ink(0x1d1d20, SURF.plain, 0); M.quad([ax, y - 0.006, bz], [bx, y - 0.006, bz], [bx, y - 0.006, az], [ax, y - 0.006, az]); };
   S.flags = flags; const D = [0x55575e, 0x4b4d55, 0x5f6168, 0x50525a], PL = [0x9d9484, 0xa89e8c, 0x938a7b];
   for (const s of [-1, 1]) { const lo = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)]; const [a, b] = lo(6.125, 8.2), [c, d] = lo(8.2, H.wall); flags(a, b, H.n, H.s, 0, 0.75, [0x3f4148, 0x45474e]); flags(c, d, H.n, H.s, 0, 0.95, D); const [e, f] = lo(6.125, 7); flags(e, f, H.s, H.door + 0.05, 0, 0.75, [0x3f4148, 0x45474e]); }
   flags(-6.125, 6.125, z0 + nz * t, H.door + 0.45, 0, 0.8, [0x3f4148, 0x45474e]);
   for (const s of [-1, 1]) flags(Math.min(s * H.wall, s * 16.1), Math.max(s * H.wall, s * 16.1), -1.75, 1.75, 0.002, 0.5, [0x2e2a28, 0x383330]);
   /* the ways through the walls */
-  for (const [x, z, y] of [[-15, -2 * H.bay, 0], [-15, 2 * H.bay, 0], [15, -2 * H.bay, 0], [15, -5.55, DECK]]) flags(x - 0.41, x + 0.41, z - 0.95, z + 0.95, y, 0.8, D); flags(-23.95, -23.15, -7.95, -6.05, 0, 0.8, D);
+  for (const [x, z, y] of [[-15, -2 * H.bay, 0], [-15, 2 * H.bay, 0], [15, -2 * H.bay, 0], [15, -5.55, DECK]]) flags(x - 0.4, x + 0.4, z - 0.95, z + 0.95, y, 0.8, D); flags(-23.9, -23.2, -7.95, -6.05, 0, 0.8, D);
   /* the dais: three steps, pale */
   for (const [zz, xx, y] of [[-5.0, 6.7, 0.2], [-5.6, 6.35, 0.4], [-6.2, 6.0, 0.6]]) { S.ink('pale2', SURF.plain, 0.08); const n = 8, m = 4; for (let i = 0; i < n; i++) for (let j = 0; j < (y > 0.5 ? m : 1); j++) { const w = 2 * xx / n, a = y > 0.5 ? H.n + (zz - H.n) * j / m : zz - 0.7, b = y > 0.5 ? H.n + (zz - H.n) * (j + 1) / m : zz; S.ink((i + j) % 2 ? 0xc2b8a2 : 0xb0a690, SURF.plain, 0.1).b(-xx + (i + 0.5) * w, y - 0.1, (a + b) / 2, w / 2 - 0.004, 0.1, (b - a) / 2 - 0.002, 0, 0.8, 2); } for (const s of [-1, 1]) S.ink('pale2').b(s * (xx - 0.005), y - 0.1, (H.n + zz) / 2, 0.01, 0.1, (zz - H.n) / 2); S.Z.floor(0, (H.n + zz) / 2, xx, (zz - H.n) / 2, 0, y); }
 }
@@ -124,14 +125,14 @@ function piers(S) {
     S.Z.circle(x - s * 0.02, z, 0.36, 0, 12.6); S.solid(0, 0.12, 0.7, 0.42, 0, 0.34).shade(0.7, 0.5, 0.45, 0.25, 0, 0.1);
     if (i > 0 && i < 5) { const m = marks[(i - 1 + (s > 0 ? 2 : 0)) % 4]; T.shield(S, 0, 4.7, 0.36, 1.25, m[0], m[1], m[2]); for (const e of [-1, 1]) T.spear(S, [e * 0.75, 3.75, 0.38], [-e * 0.62, 6.0, 0.38]); T.sconce(S, 0, 2.75, 0.34); }
     /* the other face, to the aisle: a flat pilaster */
-    if (!end) { S.put(s * H.back, 0, z, s < 0 ? -Math.PI / 2 : Math.PI / 2); S.ink('pale2', SURF.slab, 0.08); for (let k = 0; k < 8; k++) S.b(0, 0.8 + k * 1.4, 0.06, 0.42, 0.7, 0.07, 0, 1, 3); S.ink('pale2').b(0, 0.25, 0.09, 0.55, 0.25, 0.12).b(0, 11.45, 0.08, 0.5, 0.1, 0.12); S.solid(0, 0.09, 0.55, 0.12, 0, 0.5); }
+    if (!end) { S.put(s * H.back, 0, z, s < 0 ? -Math.PI / 2 : Math.PI / 2); S.ink('pale2', SURF.slab, 0.08); const up = s > 0 ? 6 : 8; for (let k = 0; k < up; k++) S.b(0, 0.8 + k * 1.4, 0.06, 0.42, 0.7, 0.07, 0, 1, 3); S.ink('pale2').b(0, 0.25, 0.09, 0.55, 0.25, 0.12).b(0, s > 0 ? 8.9 : 11.45, 0.08, 0.5, 0.1, 0.12); S.solid(0, 0.09, 0.55, 0.12, 0, 0.5); }
   } });
 }
 
 /* ---------------- the deck: the gallery, and the way round to the great window ---------------- */
 function deck(S) {
-  S.put(0, 0, 0, 0); const top = DECK, slab = (x0, x1, z0, z1, under = true) => { S.Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, top); S.Z.box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, top - 0.42, top - 0.1); S.occ.push([x0, top - 0.42, z0, x1, top - 0.05, z1]); S.flags(x0, x1, z0, z1, top, 0.8, [0x7d7668, 0x8a8273, 0x736c60]); if (under) S.flat(x0, x1, z0, z1, top - 0.4, x1 - x0 > z1 - z0 ? 'x' : 'z', 1.12); };
-  slab(H.back, H.wall, H.n, 4.6); slab(H.back, 10.3, 4.6, H.s); slab(10.3, H.wall, 4.6, H.s, true); for (const c of BAYS) { slab(H.nave, H.back, c - 1.49, c + 1.49, false); S.ink('oak2', SURF.wood); S.q([H.nave, top - 0.4, c - 1.49], [H.back, top - 0.4, c - 1.49], [H.back, top - 0.4, c + 1.49], [H.nave, top - 0.4, c + 1.49], [H.nave, 0, c]); }
+  S.put(0, 0, 0, 0); const top = DECK, slab = (x0, x1, z0, z1, under = true, paved = true) => { S.Z.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, top); S.Z.box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, top - 0.42, top - 0.1); S.occ.push([x0, top - 0.42, z0, x1, top - 0.05, z1]); if (paved) S.flags(x0, x1, z0, z1, top, 0.8, [0x7d7668, 0x8a8273, 0x736c60]); if (under) S.flat(x0, x1, z0, z1, top - 0.4, x1 - x0 > z1 - z0 ? 'x' : 'z', 1.12); };
+  slab(H.back, H.wall, H.n, 4.6); slab(H.back, 10.3, 4.6, H.s); slab(10.3, H.wall, 4.6, H.s, true, false); for (const c of BAYS) { slab(H.nave, H.back, c - 1.49, c + 1.49, false); S.ink('oak2', SURF.wood); S.q([H.nave, top - 0.4, c - 1.49], [H.back, top - 0.4, c - 1.49], [H.back, top - 0.4, c + 1.49], [H.nave, top - 0.4, c + 1.49], [H.nave, 0, c]); }
   slab(5.3, H.nave, 8.2, H.balcony); slab(-H.nave, H.nave, H.balcony, H.door);
   /* its edges, in pale stone, and what carries them */
   const edge = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.2)); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n, hx = Math.max(0.09, Math.abs(x1 - x0) / 2 / n), hz = Math.max(0.09, Math.abs(z1 - z0) / 2 / n); S.ink(i % 2 ? 'pale' : 'pale2', SURF.plain, 0.06).b(x0 + (x1 - x0) * a, top - 0.21, z0 + (z1 - z0) * a, hx, 0.23, hz, 0, 0.9).b(x0 + (x1 - x0) * a, top - 0.02, z0 + (z1 - z0) * a, hx + (hx < 0.1 ? 0.05 : 0), 0.05, hz + (hz < 0.1 ? 0.05 : 0), 0, 1); } };
@@ -147,38 +148,39 @@ function deck(S) {
 /* ---------------- the small rooms: four walls with their holes, a floor, a ceiling on beams ---------------- */
 function room(S, r, o) {
   const [x0, z0, x1, z1, y0, y1] = r, sides = [['z', z0, 1, x0, x1, o.n], ['z', z1, -1, x0, x1, o.s], ['x', x0, 1, z0, z1, o.w], ['x', x1, -1, z0, z1, o.e]], thick = o.thick || [0.4, 1.5, 0.4, 0.4]; S.put(0, 0, 0, 0);
-  const tone = o.tone || ((y) => S.ink(y - y0 < 1.1 ? INK.dark2 : INK.dark, SURF.slab, 0.1));
+  const tone = o.tone || ((y) => S.ink(y - y0 < 1.1 ? INK.dark2 : INK.dark, SURF.stone, 0.1));
   sides.forEach(([axis, at, f, a, b, holes = []], i) => { S.ink('dark', SURF.slab, 0.1); S.wall(axis, at, f, a, b, y0, y1, holes, { tone, step: 1.1, rise: 1.1 }); S.mass(axis, at, f, thick[i], a - 0.4, b + 0.4, y0, y1 + 3, holes); for (const h of holes) if (h.trim !== false) { S.ink('pale2', SURF.plain, 0.07); S.surround(axis, at, f, h, h.hw > 1.2 ? 0.26 : 0.2, 0.08); } });
   if (o.floor !== false) S.flags(x0, x1, z0, z1, y0, o.tile || 0.8, o.floor || [0x55575e, 0x4b4d55, 0x5f6168]); S.flat(x0, x1, z0, z1, y1, o.beams || 'z', 1.2);
   S.occ.push([x0, y1, z0, x1, y1 + 0.3, z1]);
 }
 /* a slit through a tower's wall, its glass far down it */
-const arrow = (S, axis, at, f, h, depth) => { S.ink('dark2', SURF.slab, 0.08); S.reveal(axis, at, f, h, depth, { k: 0.36, ky: 0.9 }); S.window(axis, at, f, h, depth, { k: 0.36, ky: 0.9, day: 1.5, area: 2.6, reach: 12 }); };
+const arrow = (S, axis, at, f, h, depth) => { S.ink('dark2', SURF.slab, 0.08); S.reveal(axis, at, f, h, depth, { k: 0.36, ky: 0.9 }); S.window(axis, at, f, h, depth, { k: 0.36, ky: 0.9, day: 2.6, area: 3, reach: 14 }); };
 /* a chimney piece on a wall: jambs, a hood to the ceiling, the fire in it. The hearth stands out from the wall, 0.85 m deep; its front to +z */
 function chimney(S, hw, h, hood, logsHw) {
   S.ink('pale2', SURF.slab, 0.08); for (const s of [-1, 1]) { S.b(s * (hw + 0.2), h / 2, 0.42, 0.2, h / 2, 0.44).b(s * (hw + 0.2), 0.12, 0.45, 0.25, 0.12, 0.47); S.solid(s * (hw + 0.2), 0.42, 0.22, 0.45, 0, h); } S.ink('pale', SURF.plain, 0.06).b(0, h + 0.12, 0.48, hw + 0.5, 0.14, 0.52).ink('pale2').b(0, h + 0.3, 0.5, hw + 0.56, 0.05, 0.58); S.solid(0, 0.48, hw + 0.52, 0.54, h, h + 0.35);
   S.ink(0x2c2826, SURF.stone, 0.15).b(0, h / 2, 0.03, hw, h / 2, 0.03); S.flags && S.ink(0x38332f).b(0, 0.03, 0.62, hw + 0.45, 0.03, 0.62);
-  const a = hw + 0.38, b = hw * 0.62, n = 4, M = S.M; for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, X = (t) => a + (b - a) * t, Z = (t) => 0.86 - 0.42 * t, Y = (t) => h + 0.35 + (hood - h - 0.35) * t; S.ink('dark', SURF.slab, 0.08); M.quad([-X(u), Y(u), Z(u)], [X(u), Y(u), Z(u)], [X(v), Y(v), Z(v)], [-X(v), Y(v), Z(v)]); M.quad([X(u), Y(u), Z(u)], [X(u), Y(u), 0], [X(v), Y(v), 0], [X(v), Y(v), Z(v)]); M.quad([-X(u), Y(u), 0], [-X(u), Y(u), Z(u)], [-X(v), Y(v), Z(v)], [-X(v), Y(v), 0]); S.solid(0, Z(v) / 2, X(v), Z(v) / 2, Y(u), Y(v)); }
+  const a = hw + 0.38, b = hw * 0.62, n = 4, M = S.M; for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, X = (t) => a + (b - a) * t, Z = (t) => 0.86 - 0.42 * t, Y = (t) => h + 0.35 + (hood - h - 0.35) * t; S.ink('dark', SURF.stone, 0.08); M.quad([-X(u), Y(u), Z(u)], [X(u), Y(u), Z(u)], [X(v), Y(v), Z(v)], [-X(v), Y(v), Z(v)]); M.quad([X(u), Y(u), Z(u)], [X(u), Y(u), 0], [X(v), Y(v), 0], [X(v), Y(v), Z(v)]); M.quad([-X(u), Y(u), 0], [-X(u), Y(u), Z(u)], [-X(v), Y(v), Z(v)], [-X(v), Y(v), 0]); S.solid(0, Z(v) / 2, X(v), Z(v) / 2, Y(u), Y(v)); }
   const k = [S.x, S.y, S.z, S.yaw], p = S.world(0, 0.06, 0.42); S.put(p[0], p[1], p[2], k[3]); T.logs(S, logsHw, 0.62); S.put(...k); S.lamp(0, 0.75, 0.75, 8, 11, 0);
 }
 
 function rooms(S) {
   const gz = 2 * H.bay;
+  S.Z.box(-20.5, 0, 3.1, 4.2, 0, 0, 22);   /* what lies between the west rooms: rock-solid, or the camera's arm finds it */
   /* the guardroom */
-  room(S, R.guard, { e: [door(gz)], s: [{ ...slit(-19.5, 6.25), pane: 0.8 }], w: [{ ...slit(8.5, 6.25), pane: 0.8 }], thick: [0.6, 1.5, 1.5, 0.4], floor: [0x5a564e, 0x504c46, 0x635e55] });
+  room(S, R.guard, { e: [door(gz)], s: [{ ...slit(-19.5, 6.25), pane: 0.25 }], w: [{ ...slit(8.5, 6.25), pane: 0.25 }], thick: [0.6, 1.5, 1.5, 0.4], floor: [0x5a564e, 0x504c46, 0x635e55] });
   arrow(S, 'z', R.guard[3], -1, slit(-19.5, 6.25), 0.8); arrow(S, 'x', R.guard[0], 1, slit(8.5, 6.25), 0.8);
   /* the muniment room */
-  room(S, R.papers, { e: [door(-gz)], n: [{ ...slit(-19.5, 6.25), pane: 0.8 }], w: [door(-7)], thick: [1.5, 0.6, 0.4, 0.4], floor: [0x6a4c30, 0x5e4329, 0x745436], tile: 0.6 }); arrow(S, 'z', R.papers[1], 1, slit(-19.5, 6.25), 0.8);
+  room(S, R.papers, { e: [door(-gz)], n: [{ ...slit(-19.5, 6.25), pane: 0.25 }], w: [door(-7)], thick: [1.5, 0.6, 0.4, 0.4], floor: BOARDS, tile: 0.6 }); arrow(S, 'z', R.papers[1], 1, slit(-19.5, 6.25), 0.8);
   S.ink('pale2', SURF.slab, 0.07); S.reveal('x', R.papers[0], 1, door(-7), 0.7);
   /* the council room, panelled to a man's height and a half */
-  room(S, R.council, { e: [door(-7)], s: [WING(-26.8), WING(-33.2)], thick: [1.5, 1.5, 1.5, 0.35], floor: [0x6a4c30, 0x5e4329, 0x745436], tile: 0.7, beams: 'x', tone: (y) => S.ink(INK.dark, SURF.slab, 0.1) });
-  for (const c of [-26.8, -33.2]) { S.ink('pale2', SURF.slab, 0.07); S.reveal('z', R.council[3], -1, WING(c), 0.6); S.window('z', R.council[3], -1, WING(c), 0.6, { rows: [0, 0.1, 0.5, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? [1, 0.74, 0.28] : null), bars: { u: [0], y: [6.2] }, day: 1.5 }); }
+  room(S, R.council, { e: [door(-7)], s: [WING(-26.8), WING(-33.2)], thick: [1.5, 1.5, 1.5, 0.35], floor: BOARDS, tile: 0.7, beams: 'x', tone: (y) => S.ink(y < 1.1 ? INK.dark2 : INK.dark, SURF.stone, 0.1) });
+  for (const c of [-26.8, -33.2]) { S.ink('pale2', SURF.slab, 0.07); S.reveal('z', R.council[3], -1, WING(c), 0.6); S.window('z', R.council[3], -1, WING(c), 0.6, { rows: [0, 0.1, 0.5, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? [1, 0.74, 0.28] : null), bars: { u: [0], y: [6.2] }, day: 2.3 }); }
   /* the stair's tower */
-  room(S, R.stair, { w: [door(-gz), door(-5.55, DECK)], n: [{ ...slit(19.5, 6.25), pane: 0.8 }, { ...slit(19.5, 13.25), pane: 0.8 }], e: [{ ...slit(-8.5, 6.25), pane: 0.8 }, { ...slit(-8.5, 13.25), pane: 0.8 }], thick: [1.5, 0.6, 0.4, 1.5] });
+  room(S, R.stair, { w: [door(-gz), door(-5.55, DECK)], n: [{ ...slit(19.5, 6.25), pane: 0.25 }, { ...slit(19.5, 13.25), pane: 0.25 }], e: [{ ...slit(-8.5, 6.25), pane: 0.25 }, { ...slit(-8.5, 13.25), pane: 0.25 }], thick: [1.5, 0.6, 0.4, 1.5] });
   for (const y of [6.25, 13.25]) { arrow(S, 'z', R.stair[1], 1, slit(19.5, y), 0.8); arrow(S, 'x', R.stair[2], -1, slit(-8.5, y), 0.8); }
   stair(S);
   /* the study: its own two partitions within the hall, its floor and its window */
-  const st = R.study; room(S, st, { n: [door(12.4, DECK)], s: [HIGH(12), { ...slit(19.5, 13.25), pane: 1.2 }], e: [{ ...slit(8.5, 13.25), pane: 0.8 }], thick: [0.3, 1.5, 0.3, 1.5], floor: [0x6a4c30, 0x5e4329, 0x745436], tile: 0.6, tone: (y) => S.ink(y - DECK > 3.1 ? 0x8d8371 : 0x7c7363, SURF.plaster, 0.08) });
+  const st = R.study; room(S, st, { n: [door(12.4, DECK)], s: [HIGH(12), { ...slit(19.5, 13.25), pane: 0.25 }], e: [{ ...slit(8.5, 13.25), pane: 0.25 }], thick: [0.3, 1.5, 0.3, 1.5], floor: BOARDS, tile: 0.6, tone: (y) => S.ink(y - DECK > 3.1 ? 0x8d8371 : 0x7c7363, SURF.plaster, 0.08) });
   S.Z.floor((st[0] + st[2]) / 2 + 2.2, (st[1] + st[3]) / 2, (st[2] - st[0]) / 2 - 2.1, (st[3] - st[1]) / 2 + 0.1, 0, DECK); S.Z.box(19, 8, 4.4, 3.4, 0, DECK - 0.4, DECK - 0.1);
   S.ink('pale2', SURF.slab, 0.07); S.reveal('z', st[3], -1, HIGH(12), 0.6); S.window('z', st[3], -1, HIGH(12), 0.6, { clear: true, rows: [0, 0.72, 0.9, 1], tint: (i, j) => (j === 2 ? [1, 0.74, 0.28] : j === 1 ? (i % 2 ? [1, 0.3, 0.24] : null) : null), bars: { u: [0], y: [15.6] }, day: 1.6 }); arrow(S, 'z', st[3], -1, slit(19.5, 13.25), 1.2); arrow(S, 'x', st[2], -1, slit(8.5, 13.25), 0.8);
   /* the partitions' other faces, seen from the gallery: timber framed */
@@ -254,7 +256,7 @@ function hearths(S) {
     /* beside it: wood stacked, the irons, two settles drawn up and a rug between them */
     S.put(s * (H.wall - 0.35), 0, 3.35, 0); for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r % 2); i++) { S.ink(0x4a3420, SURF.wood, 0.25); S.M.log(0, 0.1 + r * 0.17, -0.3 + i * 0.2 + (r % 2) * 0.1, 0.095, 0.3, 7, 0); } S.solid(0, 0, 0.3, 0.4, 0, 0.7).shade(0.3, 0.4, 0.55, 0.2);
     S.put(s * (H.wall - 0.25), 0, -2.95, 0); S.ink('iron'); for (const [z, h] of [[-0.1, 1.15], [0.05, 1.05], [0.2, 1.1]]) { S.bar([s * 0.15, h, z], [-s * 0.08, 0.02, z + 0.03], 0.012); S.ink('brass').d(s * 0.15, h, z, 0.028, 0.02, 0.05, 6).ink('iron'); }
-    S.put(s * 11.0, 0, 0, Math.PI / 2); T.carpet(S, 1.7, 1.25, 0.02, s < 0 ? 0x27365c : 0x5c1518, { cell: 0.22, wear: (u, v) => 0.3 * Math.exp(-(u * u + v * v) * 2) }); S.put(s * 11.1, 0, 2.1, Math.PI); T.settle(S, 0.95); S.put(s * 11.25, 0, -2.05, 0.05); T.settle(S, 0.8);
+    S.put(s * 11.0, 0, 0, Math.PI / 2); T.carpet(S, 1.7, 1.25, 0.02, s < 0 ? 0x27365c : 0x5c1518, { cell: 0.15, wear: (u, v) => 0.3 * Math.exp(-(u * u + v * v) * 2) }); S.put(s * 11.1, 0, 2.1, Math.PI); T.settle(S, 0.95); S.put(s * 11.25, 0, -2.05, 0.05); T.settle(S, 0.8);
   }
   /* the dog's bed by the west fire: a basket, a blanket, a bone and a bowl */
   S.put(-13.05, 0, 1.55, 0.4); S.ink(0x7a5a34, SURF.wood, 0.2); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; if (i === 6) continue; S.b(Math.sin(a) * 0.47, 0.11, Math.cos(a) * 0.38, 0.13, 0.11, 0.045, a * 0.98); } S.ink(0x6a2a24, SURF.cloth, 0.2).d(0, 0.02, 0, 0.44, 0.4, 0.09, 12).ink(0x9a8a6a, SURF.cloth, 0.2).b(0.1, 0.12, 0.03, 0.22, 0.018, 0.2, 0.5); S.ink('bone').b(-0.16, 0.13, 0.1, 0.09, 0.014, 0.016, 0.7).d(-0.24, 0.115, 0.16, 0.025, 0.025, 0.03, 6).d(-0.09, 0.115, 0.04, 0.025, 0.025, 0.03, 6); S.solid(0, 0, 0.44, 0.36, 0, 0.13).shade(0.45, 0.38, 0.5, 0.2); S.put(-12.35, 0, 1.4, 0); S.ink(0x7a6a55).d(0, 0, 0, 0.09, 0.13, 0.07, 10, false).d(0, 0.03, 0, 0.1, 0.1, 0.003, 10);
@@ -279,11 +281,11 @@ function aisles(S) {
 }
 function gallery(S) {
   const y = DECK, E = -Math.PI / 2; for (const [z, w] of [[-8.7, 'tower'], [-1.6, 'lake'], [2.6, 'wood']]) { S.put(H.wall, y, z, E); T.painting(S, 0, 2.45, 1.05, 0.75, 0.02, w); } for (const z of [-3.75, 0.5]) { S.put(H.wall, y, z, E); T.sconce(S, 0, 2.2, 0, 2.6, 8); } S.put(H.wall - 0.3, y, -8.7, E); T.bench(S, 1.0); S.put(H.wall - 0.3, y, 2.6, E); T.bench(S, 1.0);
-  S.put(11.3, y, -3.2, Math.PI / 2); T.carpet(S, 6.3, 1.05, 0.018, 0x5c1518, { cell: 0.36, wear: (u, v) => 0.35 * Math.exp(-((v / 0.5) ** 2)) }); S.put(11.4, y, H.n + 0.5, 0); T.table(S, 0.75, 0.35, { boards: 2 }); T.stick(S, 0, 0.755, 0, 3); T.book(S, 0.45, 0.755, 0.05, 0.4, INK.blue); T.cup(S, -0.45, 0.755, 0.1); S.lamp(0, 1.5, 0.1, 1.8, 6); S.put(9.0, y, H.n + 0.5, 0); T.armour(S, 'brass', 'crimson'); S.put(13.9, y, H.n + 0.5, 0); T.armour(S, 'silver', 'green');
+  S.put(11.3, y, -3.2, Math.PI / 2); T.carpet(S, 6.3, 1.05, 0.018, 0x5c1518, { cell: 0.19, wear: (u, v) => 0.35 * Math.exp(-((v / 0.5) ** 2)) }); S.put(11.4, y, H.n + 0.5, 0); T.table(S, 0.75, 0.35, { boards: 2 }); T.stick(S, 0, 0.755, 0, 3); T.book(S, 0.45, 0.755, 0.05, 0.4, INK.blue); T.cup(S, -0.45, 0.755, 0.1); S.lamp(0, 1.5, 0.1, 1.8, 6); S.put(9.0, y, H.n + 0.5, 0); T.armour(S, 'brass', 'crimson'); S.put(13.9, y, H.n + 0.5, 0); T.armour(S, 'silver', 'green');
   for (const z of [6.9, 10.2]) { S.put(10.24, y, z, E); T.shield(S, 0, 2.2, 0.03, 1.0, z > 8 ? 'blue' : 'crimson', 'gilt', z > 8 ? 'cross' : 'bar'); }
   /* the balcony before the great window: a seat along its sill, two chairs turned to the view, a carpet */
   S.put(0, y, H.door - 0.28, Math.PI); S.ink('oak', SURF.wood).b(0, 0.22, 0, 2.6, 0.2, 0.27).ink('crimson', SURF.cloth, 0.06).b(0, 0.46, 0, 2.55, 0.04, 0.26); S.ink('gilt', SURF.cloth).b(-1.9, 0.6, -0.1, 0.22, 0.13, 0.07, 0.2).ink('blue', SURF.cloth).b(1.7, 0.6, -0.1, 0.22, 0.13, 0.07, -0.15); S.solid(0, 0, 2.6, 0.27, 0, 0.5).shade(2.6, 0.27, 0.45, 0.25); T.book(S, 0.6, 0.5, 0.05, 0.4, INK.green, true);
-  S.put(0, y, 14.15, 0); T.carpet(S, 2.5, 0.75, 0.018, 0x27365c, { cell: 0.25 }); S.put(-3.8, y, 14.5, 0.9 + Math.PI); T.chair(S, { pad: 'wine', arms: true, w: 0.28 }); S.put(-5.6, y, 15.0, 0); T.candelabrum(S, 1.7); S.put(4.2, y, 15.1, 0); T.candelabrum(S, 1.7);
+  S.put(0, y, 14.15, 0); T.carpet(S, 2.5, 0.75, 0.018, 0x27365c, { cell: 0.15 }); S.put(-3.8, y, 14.5, 0.9 + Math.PI); T.chair(S, { pad: 'wine', arms: true, w: 0.28 }); S.put(-5.6, y, 15.0, 0); T.candelabrum(S, 1.7); S.put(4.2, y, 15.1, 0); T.candelabrum(S, 1.7);
 }
 
 /* ---------------- the rooms off it ---------------- */
@@ -302,12 +304,12 @@ function guardroom(S) {
 }
 function papers(S) {
   const [x0, z0, x1, z1] = R.papers; for (const [x, z, a, l, k] of [[-21.75, z0 + 0.22, 0, 1.2, 'scrolls'], [-17.0, z0 + 0.22, 0, 1.3, 'books'], [-21.6, z1 - 0.22, Math.PI, 1.35, 'books'], [-18.3, z1 - 0.22, Math.PI, 1.5, 'scrolls']]) { S.put(x, 0, z, a); T.shelves(S, l, 3.4, k); }
-  S.put(-19.1, 0, -8.7, 0); T.carpet(S, 2.5, 1.5, 0.018, 0x2c4a34, { cell: 0.26, wear: (u, v) => 0.4 * Math.exp(-((v / 0.45) ** 2)) }); S.put(-19.3, 0, -9.9, 0); T.table(S, 0.95, 0.42, { boards: 3 }); const y = 0.755; T.book(S, 0.05, y, 0.05, 0.05, INK.leather, true); T.paper(S, -0.5, y, 0.1, 0.3); T.paper(S, -0.42, y + 0.004, 0.02, -0.2, true); T.quill(S, 0.45, y, 0.12); T.stick(S, 0.7, y, -0.12, 3, 0.18); S.lamp(0.3, 1.5, 0.1, 3.4, 8); T.scroll(S, -0.7, y, -0.2, 0.2); T.scroll(S, -0.62, y, -0.27, 0.35);
+  S.put(-19.1, 0, -8.7, 0); T.carpet(S, 2.5, 1.5, 0.018, 0x2c4a34, { cell: 0.15, wear: (u, v) => 0.4 * Math.exp(-((v / 0.45) ** 2)) }); S.put(-19.3, 0, -9.9, 0); T.table(S, 0.95, 0.42, { boards: 3 }); const y = 0.755; T.book(S, 0.05, y, 0.05, 0.05, INK.leather, true); T.paper(S, -0.5, y, 0.1, 0.3); T.paper(S, -0.42, y + 0.004, 0.02, -0.2, true); T.quill(S, 0.45, y, 0.12); T.stick(S, 0.7, y, -0.12, 3, 0.18); S.lamp(0.3, 1.5, 0.1, 3.4, 8); T.scroll(S, -0.7, y, -0.2, 0.2); T.scroll(S, -0.62, y, -0.27, 0.35);
   S.put(-19.2, 0, -10.75, 0); T.chair(S, {}); S.put(-16.3, 0, z1 - 0.95, 0); /* a ladder leaning on the shelves */ S.ink('oak3', SURF.wood); for (const e of [-0.2, 0.2]) S.bar([e, 0, -0.45], [e, 3.2, 0.42], 0.028); for (let i = 1; i < 9; i++) S.b(0, i * 0.35, -0.45 + i * 0.35 * 0.272, 0.2, 0.014, 0.02); S.solid(0, 0, 0.24, 0.35, 0, 2.2, true);
   S.put(x0, 0, -9.6, Math.PI / 2); T.sconce(S, 0, 2.5, 0, 2.6, 7.5); T.shield(S, 0, 4.6, 0.03, 1.2, 'crimson', 'gilt', 'device'); S.put(x1, 0, -5.9, -Math.PI / 2); T.sconce(S, 0, 2.5, 0, 2.6, 7.5);
 }
 function council(S, add) {
-  const [x0, z0, x1, z1] = R.council, cx = -30.2, cz = -0.6, y = 0.79; S.put(cx, 0, cz, 0); T.carpet(S, 3.7, 4.6, 0.02, 0x5c1518, { cell: 0.4, wear: (u, v) => 0.18 }); S.put(cx, 0, cz, Math.PI / 2);
+  const [x0, z0, x1, z1] = R.council, cx = -30.2, cz = -0.6, y = 0.79; S.put(cx, 0, cz, 0); T.carpet(S, 3.7, 4.6, 0.02, 0x5c1518, { cell: 0.2, wear: (u, v) => 0.18 }); S.put(cx, 0, cz, Math.PI / 2);
   T.table(S, 3.1, 1.5, { h: y, boards: 6 }); for (const e of [-1, 1]) S.ink('oak2', SURF.wood).b(0, y - 0.09, e * 1.46, 3.05, 0.06, 0.035).b(e * 3.06, y - 0.09, 0, 0.035, 0.06, 1.45); S.ink('gilt').b(0, y - 0.09, 1.5, 3.0, 0.012, 0.005).b(0, y - 0.09, -1.5, 3.0, 0.012, 0.005);
   /* the map lies along the table: north to the room's north. What stands on it is the region's own: the city, its gates, the mine, the farms' road */
   S.put(cx, y, cz, 0); const m = 1.36; S.ink('oak2', SURF.wood); for (const e of [-1, 1]) S.b(e * (m + 0.03), 0.012, 0, 0.03, 0.014, m + 0.06).b(0, 0.012, e * (m + 0.03), m + 0.06, 0.014, 0.03); add.map = { x: cx, y: y + 0.008, z: cz, m };
@@ -319,12 +321,12 @@ function council(S, add) {
   for (const s of [-1, 1]) for (const z of [-2.3, -0.8, 0.75, 2.25]) { S.put(cx + s * (z === 0.75 && s > 0 ? 2.35 : 1.95), 0, cz + z, -s * Math.PI / 2 + (z === 0.75 && s > 0 ? 0.5 : 0)); T.chair(S, { pad: 'wine', tall: 1.2, w: 0.27 }); } S.put(cx, 0, cz - 3.75, 0); T.chair(S, { pad: 'crimson', tall: 1.55, w: 0.33, arms: true, ink: 'oak2' }); S.put(cx + 0.15, 0, cz + 3.7, Math.PI + 0.25); T.chair(S, { pad: 'wine', tall: 1.2, w: 0.27 }); T.cloak(S, 0x4a2230, 1.2);
   /* the fire on the west wall, the wheel over the table, the walls */
   S.put(x0, 0, -1.0, Math.PI / 2); chimney(S, 1.25, 1.9, 9.8, 0.75); S.put(x0, 0, -1.0, Math.PI / 2); T.shield(S, 0, 4.3, 0.74, 1.7, 'crimson', 'gilt', 'device'); S.put(cx, 5.2, cz, 0.3); T.wheel(S, 1.35, 10.6 - 0.35 - 5.2, 10);
-  for (const [z, w] of [[-5.9, 'tower'], [4.1, 'lake']]) { S.put(x0 + 0.04, 0, z, Math.PI / 2); T.tapestry(S, 0, 2.3, 7.2, 1.45, 0.05, w, 22, 28); } S.put(x1 - 0.04, 0, 2.2, -Math.PI / 2); T.tapestry(S, 0, 2.3, 7.4, 2.0, 0.05, 'wood', 26, 26);
+  for (const [z, w] of [[-5.9, 'tower'], [4.1, 'lake']]) { S.put(x0 + 0.04, 0, z, Math.PI / 2); T.tapestry(S, 0, 2.3, 7.2, 1.45, 0.05, w, 36, 50); } S.put(x1 - 0.04, 0, 2.2, -Math.PI / 2); T.tapestry(S, 0, 2.3, 7.4, 2.0, 0.05, 'wood', 46, 50);
   for (const x of [-33.9, -30.1, -26.3]) { S.put(x, 0, z0, 0); if (x === -30.1) T.painting(S, 0, 4.4, 1.5, 1.05, 0.02, 'gate'); else T.banner(S, 0, 8.6, 4.2, 0.08, 0.75, x < -31 ? 'blue' : 'crimson'); } S.put(-33.6, 0, z0 + 0.22, 0); T.shelves(S, 1.3, 2.6, 'scrolls'); S.put(-26.9, 0, z0 + 0.22, 0); T.shelves(S, 1.3, 2.6, 'books'); S.put(-30.1, 0, z0 + 0.36, 0); T.sideboard(S, 1.25); T.jug(S, -0.7, 0.99, 0, 0x9a9ea6); for (const x of [-0.35, -0.2, -0.05]) T.cup(S, x, 0.99, 0.08); T.stick(S, 0.7, 0.99, 0, 3, 0.25); T.apples(S, 0.25, 0.995, 0.02); S.lamp(0.4, 1.7, 0.2, 1.8, 6);
   S.put(x1, 0, -2.6, -Math.PI / 2); T.sconce(S, 0, 2.6, 0, 2.6, 8); S.put(x1, 0, 6.2, -Math.PI / 2); T.sconce(S, 0, 2.6, 0, 2.6, 8); S.put(-30, 0, z1 - 0.3, Math.PI); T.bench(S, 1.1, { ink: 'oak2' }); S.put(-35.4, 0, 6.4, 2.5); T.armour(S, 'silver', 'crimson'); S.put(-24.7, 0, 6.5, -2.5); T.armour(S, 'iron2', 'blue');
 }
 function study(S) {
-  const [x0, z0, x1, z1] = R.study, Y = DECK, y = 0.755; S.put(16.6, Y, 8.1, 0); T.carpet(S, 3.4, 2.1, 0.018, 0x27365c, { cell: 0.28, wear: (u, v) => 0.25 * Math.exp(-(u * u * 1.5 + v * v * 3)) });
+  const [x0, z0, x1, z1] = R.study, Y = DECK, y = 0.755; S.put(16.6, Y, 8.1, 0); T.carpet(S, 3.4, 2.1, 0.018, 0x27365c, { cell: 0.15, wear: (u, v) => 0.25 * Math.exp(-(u * u * 1.5 + v * v * 3)) });
   /* the window: a deep seat in it, and the desk where its light falls */
   S.put(12, Y, z1 - 0.3, Math.PI); S.ink('oak', SURF.wood).b(0, 0.22, 0, 1.15, 0.2, 0.3).ink('wine', SURF.cloth).b(0, 0.46, 0, 1.12, 0.04, 0.29).ink('gilt', SURF.cloth).b(0.8, 0.6, -0.1, 0.2, 0.12, 0.07, 0.3); S.solid(0, 0, 1.15, 0.3, 0, 0.5).shade(1.15, 0.3, 0.45, 0.2); T.cup(S, -0.8, 0.5, 0.1); T.book(S, -0.3, 0.5, 0.05, 0.4, INK.wine);
   S.put(15.7, Y, 9.3, 0); T.table(S, 1.15, 0.55, { boards: 3, ink: 'oak2', ink2: 0x44301f }); S.ink('green', SURF.cloth, 0.05).b(0, y + 0.004, 0, 0.62, 0.004, 0.38); for (const [x, z, a, s] of [[-0.1, 0.05, 0.1, 0], [0.12, 0.12, -0.25, 1], [0.3, -0.12, 0.5, 0], [-0.32, -0.1, 1.1, 1]]) T.paper(S, x, y + 0.009 + (s ? 0.004 : 0), z, a, !!s); T.quill(S, 0.55, y, 0.2); T.stick(S, -0.85, y, -0.2, 3, 0.2); S.lamp(-0.7, 1.5, 0, 3.4, 8); for (let i = 0; i < 3; i++) T.book(S, 0.88, y + i * 0.06, -0.2, 0.1 + i * 0.15, [INK.wine, INK.green, INK.leather][i]); T.cup(S, 0.75, y, 0.25, 'gilt'); T.scroll(S, -0.6, y, 0.3, 0.2);
@@ -334,7 +336,7 @@ function study(S) {
   /* books on every wall that will take them; the globe of rings by the window */
   S.put(x1 - 0.22, Y, 6.3, -Math.PI / 2); T.shelves(S, 1.1, 3.0); S.put(x1 - 0.22, Y, 10.3, -Math.PI / 2); T.shelves(S, 0.75, 3.0, 'scrolls'); S.put(15.2, Y, z0 + 0.22, 0); T.shelves(S, 1.15, 3.0); S.put(x0 + 0.22, Y, 7.0, Math.PI / 2); T.shelves(S, 1.4, 3.0);
   S.put(13.9, Y, 7.5, 0); S.ink('oak2', SURF.wood); for (let i = 0; i < 3; i++) { const a = i * 2.094; S.bar([Math.sin(a) * 0.1, 0.62, Math.cos(a) * 0.1], [Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3], 0.022); } S.ink('brass', SURF.plain, 0.1); const ring = (r, f) => { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, b = (i + 1) / 20 * Math.PI * 2, A = f(Math.cos(a) * r, Math.sin(a) * r), B = f(Math.cos(b) * r, Math.sin(b) * r); S.bar([A[0], A[1] + 1.02, A[2]], [B[0], B[1] + 1.02, B[2]], 0.012); } }; ring(0.36, (a, b) => [a, 0, b]); ring(0.34, (a, b) => [a, b, 0]); ring(0.33, (a, b) => [a * 0.5, b, a * 0.86]); ring(0.33, (a, b) => [a, b * 0.4, b * 0.9]); S.bar([0, 0.6, 0], [0, 1.42, 0], 0.012); S.ink('gilt').d(0, 0.96, 0, 0.03, 0.07, 0.06, 8, false).d(0, 1.02, 0, 0.07, 0.03, 0.06, 8, false); S.solid(0, 0, 0.3, 0.3, 0, 1.35, true).shade(0.25, 0.25, 0.4, 0.2);
-  S.put(21.4, Y, z1, Math.PI); T.sconce(S, 0, 2.3, 0, 2.6, 7); S.put(x0 + 0.02, Y, 7.0, Math.PI / 2); T.shield(S, 0, 4.1, 0.03, 1.3, 'crimson', 'gilt', 'device'); S.put(16.6, Y, z1, Math.PI); T.tapestry(S, 0, 2.2, 5.6, 1.15, 0.05, 'lake', 18, 26);
+  S.put(21.4, Y, z1, Math.PI); T.sconce(S, 0, 2.3, 0, 2.6, 7); S.put(x0 + 0.02, Y, 7.0, Math.PI / 2); T.shield(S, 0, 4.1, 0.03, 1.3, 'crimson', 'gilt', 'device'); S.put(16.6, Y, z1, Math.PI); T.tapestry(S, 0, 2.2, 5.6, 1.15, 0.05, 'lake', 30, 42);
 }
 
 /* ---------------- all of it ---------------- */
@@ -346,11 +348,11 @@ function build(g, zone) {
   const S = new Stage(zone), add = {};
   S.open(35721); masonry(S); timber(S); const shellM = S.M, floorM = S.open(35722); pavings(S); piers(S); const deckM = S.open(35723); deck(S);
   const roomM = S.open(35724); rooms(S); const thingM = S.open(35725); furnish(S); guardroom(S); papers(S); council(S, add); study(S);
-  const lay = (M, name) => { const m = laid(M, 'iron-keep:' + name, S.lamps, S.panes, S.occ); g.add(m); return m; };
-  const shell = lay(shellM, 'shell'); lay(floorM, 'floor'); lay(deckM, 'deck'); twin = lay(roomM, 'rooms'); lay(thingM, 'things');
+  const lay = (M, name, cell) => { const m = laid(M, 'iron-keep:' + name, S.lamps, S.panes, S.occ, cell); g.add(m); return m; };
+  const shell = lay(shellM, 'shell'); lay(floorM, 'floor'); lay(deckM, 'deck'); twin = lay(roomM, 'rooms'); lay(thingM, 'things', 0.35);
   g.add(flames(S.cards)); g.add(glass(S.glass)); g.add(contacts(S.under));
-  g.add(shafts([{ x: 0, z: H.door - 0.45, hw: 2.4, y0: 11, y1: 19.6, len: 21, k: 0.5, nu: 7, nv: 7 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.34 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 17, k: 0.34 }, { x: 12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.34 },
-    { x: 12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 7, k: 0.3 }, { x: -26.8, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.3 }, { x: -33.2, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.3 }]));
+  g.add(shafts([{ x: 0, z: H.door - 0.45, hw: 2.4, y0: 11, y1: 19.6, len: 21, k: 0.15, nu: 7, nv: 7 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.2 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 17, k: 0.2 }, { x: 12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.2 },
+    { x: 12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 7, k: 0.18 }, { x: -26.8, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.18 }, { x: -33.2, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.18 }]));
   chart(g, add.map);
   return { shell, fires: S.fires, chests: [{ id: 'iron-keep:study', x: 18.3, z: 10.72, yaw: 0, tier: 3, reach: 1 }] };
 }
@@ -367,10 +369,14 @@ export const HALL = {
   step: (x, z, y) => (WOODEN.some((r) => inR(r, x, z) && Math.abs(y - r[4]) < 1.5) ? 'step_wood' : 'step_stone'),
   plan: [[-7, -11.2, 7, 15.7], [-14.6, -11.2, -7, 11.2], [7, -11.2, 14.6, 11.2], R.guard.slice(0, 4), R.papers.slice(0, 4), R.council.slice(0, 4), R.stair.slice(0, 4), R.study.slice(0, 4)],
   light: {
-    day: { amb: [0.52, 0.55, 0.62], ambI: 0.62, gnd: [0.2, 0.17, 0.14], fog: [0.05, 0.05, 0.052], fogD: 0.0035, key: [0.86, 0.9, 1.0], keyI: 0.25, dir: [0.25, 0.9, 0.35], sunI: 3.4, fill: 0.4 },
+    day: { amb: [0.58, 0.58, 0.6], ambI: 0.95, gnd: [0.36, 0.3, 0.24], fog: [0.05, 0.05, 0.052], fogD: 0.0035, key: [0.86, 0.9, 1.0], keyI: 0.25, dir: [0.25, 0.9, 0.35], sunI: 3.4, fill: 0.4 },
     night: { amb: [0.42, 0.36, 0.34], ambI: 0.4, gnd: [0.16, 0.1, 0.06], fog: [0.016, 0.011, 0.008], fogD: 0.005, key: [1.0, 0.7, 0.42], keyI: 0.28, dir: [0.12, 0.97, 0.2], fill: 0.45 },
   },
-  tick(p, dt, room) { const lamp = light(G.t); if (twin && room.out && room.out.shell) twin.castShadow = room.out.shell.castShadow; for (const w of wheels) w.x = lamp > 0.05 ? 0 : 1e6; },
+  tick(p, dt, room) {
+    /* the vault slopes, and what stops a head looks only straight up (`ceilAt`): one who runs at its side in the air is brought down along it here */
+    const x = p.pos.x, up = Math.abs(x) < H.nave + 0.05 && p.pos.z > H.n ? vault(x) - 0.4 - p.height : 1e9; if (p.pos.y > up) { p.pos.y = up; if (p.vel.y > 0) p.vel.y = 0; }
+    const lamp = light(G.t); if (twin && room.out && room.out.shell) twin.castShadow = room.out.shell.castShadow; for (const w of wheels) w.x = lamp > 0.05 ? 0 : 1e6;
+  },
   jumps: () => ({
     'ironhaven-hall': { name: 'Ironhaven: the Keep’s great hall', what: 'just inside the Keep’s doors, by day, the whole hall ahead of you', hour: 11.2, zone: ID, say: 'The great hall of the Keep. A stair in the far right corner goes up to the gallery; there are doors on both sides.', at: [0, 14.3, 0], y: 0, setup() {} },
     'ironhaven-hall-night': { name: 'Ironhaven: the Keep’s great hall by night', what: 'the same place by night, lit by its fires and candles', hour: 21.6, zone: ID, say: 'The same hall by night.', at: [0, 14.3, 0], y: 0, setup() {} },
