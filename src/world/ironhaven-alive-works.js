@@ -116,7 +116,7 @@ function crane(g, zone, o, shapes) {
   let last = -1;
   const C = { ...o, arm, ld, yawNow: o.yaw, up: 0, moving: 0, tip: [o.x, o.head + o.y, o.z],
     set(t) {   /* t: seconds into its round */
-      if (t === last) return; last = t; const sw = goes(t, 1), up = goes(t, 2), yaw = o.yaw + o.turn * sw, c = Math.cos(yaw), s = Math.sin(yaw), px = o.x + c * o.reach, pz = o.z - s * o.reach, y = lerp(sw < 0.5 ? o.lows[0] : o.lows[1], o.y + o.over, up);
+      if (t === last) { C.moving = 0; return; } last = t; const sw = goes(t, 1), up = goes(t, 2), yaw = o.yaw + o.turn * sw, c = Math.cos(yaw), s = Math.sin(yaw), px = o.x + c * o.reach, pz = o.z - s * o.reach, y = lerp(sw < 0.5 ? o.lows[0] : o.lows[1], o.y + o.over, up);
       C.moving = (sw !== C.sw ? 1 : 0) + (up !== C.up ? 2 : 0); C.sw = sw;
       put(arm, o.x, o.armY, o.z, yaw); put(ld, px, y, pz, yaw); put(ch, px, y + U.hook - 0.1, pz, yaw, 0, Math.max(0.05, o.y + o.head - y - U.hook + 0.1));
       const was = [f.x, f.z, f.yaw, f.y]; at(box, px, pz, yaw, U.hx, U.hz, y, y + U.H); at(f, px, pz, yaw, U.hx, U.hz); f.y = y + U.H; carry(f, ...was);

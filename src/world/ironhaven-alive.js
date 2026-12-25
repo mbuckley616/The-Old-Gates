@@ -104,8 +104,8 @@ function blow() {
   carry(d < 120 ? 'iron_hammer' : 'iron_hammer_far', H.x, H.y, H.z, CARRY.hammer, d < 120 ? 0.5 : 0.9);
   if (d > 110 || G.noDraw || !G.fx) return; const glow = G.fx.glow, r = (a) => (Math.random() * 2 - 1) * a;
   glow.emit(H.x, H.y + 0.05, H.z, 0, 0, 0, 0.2, 2.6, 0.75, 0.27, 0.06, 1); glow.emit(H.x, H.y, H.z, 0, 0, 0, 0.45, 1.3, 0.7, 0.2, 0.03, 1);
-  for (let i = 0; i < 34; i++) { const a = Math.random() * 6.283, v = 2.5 + Math.random() * 5; glow.emit(H.x + Math.cos(a) * 0.4, H.y + 0.02, H.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.6 + Math.random() * 2.6, Math.sin(a) * v, 0.35 + Math.random() * 0.55, 0.035 + Math.random() * 0.035, 3.2, 1.3 + Math.random() * 0.5, 0.25, 1, 8, 0.6); }
-  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283; G.fx.soft.emit(H.x + Math.cos(a) * 1.1, H.y - 1.3, H.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4 + r(0.3), 0.35, Math.sin(a) * 1.4 + r(0.3), 0.9, 0.16, 0.36, 0.33, 0.3, 0.35, 0.1, 2, 0.9); }
+  for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, v = 2.5 + Math.random() * 5; glow.emit(H.x + Math.cos(a) * 0.4, H.y + 0.02, H.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.6 + Math.random() * 2.6, Math.sin(a) * v, 0.35 + Math.random() * 0.55, 0.05 + Math.random() * 0.05, 3.2, 1.3 + Math.random() * 0.5, 0.25, 1, 8, 0.6); }
+  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283; G.fx.soft.emit(H.x + Math.cos(a) * 1.1, H.y - 1.3, H.z + Math.sin(a) * 1.1, Math.cos(a) * 1.4 + r(0.3), 0.35, Math.sin(a) * 1.4 + r(0.3), 1.1, 0.7, 0.2, 0.18, 0.16, 0.16, 0.1, 2, 0.9); }
 }
 
 /* each frame (main.js), wherever you are: `dt` the game's, 0 while it is held */
@@ -129,10 +129,10 @@ export const ALIVE = {
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };
     return {
-      'ironhaven-anvil': { name: 'Ironhaven: the ironworks at work', what: 'A clear morning in the yard of the ironworks, beside the great hammer: it is lifted and falls about every five seconds, with sparks. Behind it a crane hoists iron, swings and lets it down. Smiths, the furnace and the ore tub overhead are heard. Everything stops in the evening. You have the great jump and the glide.', hour: 9.2, zone: 'ironhaven',
-        say: 'The great hammer. Walk toward the furnace, then out of the gateway behind you, and listen as it falls away.', at: facing(-172.5, -217.5, -182, -226), setup },
-      'ironhaven-harbour': { name: 'Ironhaven: the quay, just before the bell', what: 'Mid-morning on the city’s east quay, about ten seconds before ten: the bell by the King’s Square strikes the hour. Boats rock at their ropes, the crane on the stone pier swings its load round, gulls are about, water laps under the quay, and the great hammer is heard small from the other side of the city. You have the great jump and the glide.', hour: 9.88, zone: 'ironhaven',
-        say: 'The quay at mid-morning. The hour is about to strike. Listen for the water, the ropes, the gulls and the far hammer.', at: facing(101, -66, 114, -30), setup },
+      'ironhaven-anvil': { name: 'Ironhaven: the ironworks at work', what: 'A clear morning in the yard of the ironworks, beside the great hammer: it is lifted and falls about every five seconds, with sparks. Cranes hoist iron, swing and let it down. Smiths, the furnace and the ore tub overhead are heard. Everything stops in the evening. You have the great jump and the glide.', hour: 9.2, zone: 'ironhaven',
+        say: 'The great hammer. Watch a few blows, then walk to the furnace, then out of the gateway behind you, and listen as it falls away.', at: facing(-185, -212.7, -182.6, -226), setup },
+      'ironhaven-harbour': { name: 'Ironhaven: the quay, just before the bell', what: 'Mid-morning on the city’s west quay, about ten seconds before ten: the bell by the King’s Square strikes the hour. Boats rock at their ropes, the crane swings its load round, gulls are about, water laps under the quay, and the great hammer is heard small from the other side of the city. You have the great jump and the glide.', hour: 9.88, zone: 'ironhaven',
+        say: 'The quay at mid-morning. The hour is about to strike. Listen for the water, the ropes, the gulls and the far hammer.', at: facing(-88, -43.5, -101, -33), setup },
     };
   },
 };
