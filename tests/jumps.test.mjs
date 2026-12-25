@@ -817,6 +817,7 @@ try {
   const KINDS = [
     'aqueduct:gilt',
     'barrow:bound',
+    'chapel:bound',
     'climb:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',

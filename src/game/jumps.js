@@ -55,6 +55,7 @@ import { WHALE, whaleAt } from '../world/whale.js';   /* the whale's bones (Sess
 import { CAMP, PIT } from '../world/valefour.js';   /* what lives in the vale's four newest places (Session 3565), on a line of its own */
 import { SWALLOW, swallowAt } from '../world/sinkhole.js';   /* the swallow hole (Session 3559), on a line of its own */
 import { OAK, oakAt } from '../world/oldoak.js';   /* the old oak (Session 3560), on a line of its own */
+import { CHAPEL, chapelAt } from '../world/chapel.js';   /* the chapel in the wood (Session 3581), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -570,6 +571,11 @@ export const JUMPS = {
     at: facing(...oakAt(OAK.from.a, OAK.from.r), ...oakAt(OAK.ramp.a, OAK.ramp.r - 11)), setup() { seasoned(); } },
   'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, by the chest. Look out under the crown over the wood; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
     at: facing(...oakAt(OAK.steps[OAK.steps.length - 1].a, OAK.stand.r), ...oakAt(OAK.chest.a, OAK.chest.r)), setup() { seasoned(); } },
+  /* the chapel in the wood (Session 3581; world/chapel.js): at the churchyard's gate, the tower ahead; and on the belfry's floor by the chest */
+  chapel: { name: 'The chapel in the wood', what: 'A new place in the wood south of the bay: an old church given back to the trees, its roof gone, inside a ring of churchyard wall with leaning gravestones, a ringed cross and two yews. Its north wall has fallen in at the east end into a heap of rubble. Walk up the heap onto the wall, along its top (jump the stretch that has fallen), up the slope of the west gable to its peak, and step into the bell tower’s upper door. The chest is on the belfry’s floor, eight metres up. Glide off from its broken side.', hour: 10,
+    at: facing(...chapelAt(CHAPEL.from.x, CHAPEL.from.z), ...chapelAt(CHAPEL.tx + 3, 0)), setup() { seasoned(); } },
+  'chapel-top': { name: 'The chapel in the wood, its belfry', what: 'On the open floor of the chapel’s bell tower, eight metres up, by the chest and the bell that fell. Two of its walls have broken away: look out over the churchyard and the wood, then glide off through the gap in the west side.', hour: 10,
+    at: facing(...chapelAt(CHAPEL.tx + 0.9, -0.2), ...chapelAt(CHAPEL.chest.x, CHAPEL.chest.z)), setup() { seasoned(); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
