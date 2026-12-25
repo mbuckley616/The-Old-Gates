@@ -13,7 +13,7 @@ import { frame, roll } from './ironhaven-garrison-kit.js';
 import { CHAPEL } from './ironhaven-garrison-chapel.js';
 import { GLOWS } from './cavedark.js';
 import { G } from '../game/ctx.js';
-import { RoomMesher, under, wall, headAt, finish, surface, hour, glass, LEAD, Motes, SURF, DAY } from './ironhaven-room-light.js';
+import { RoomMesher, under, wall, headAt, finish, surface, hour, glass, LEAD, Motes, SURF, DAY } from './ironhaven-rooms-light.js';
 
 const PI = Math.PI, TAU = PI * 2, ID = 'iron-chapel', L = 32, N = 7, BAY = L / N;
 const NX = 4.5, AX = 8.7, AW = 5.2, ZS = -0.9, ZA = -BAY, ZN = -31.3, SP = 9.6, RISE = 5.5, AS = 3.7, AR = 1.95, RA = 4.2, ROSE = { y: 10.89, r: 2.25, d: 0.5 };

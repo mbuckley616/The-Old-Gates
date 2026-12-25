@@ -11,6 +11,7 @@
 import { G } from '../game/ctx.js';
 import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
+import { BED as IRON_BED } from './ironhaven-rooms-bed.js';
 import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the two in its inn's snug, filled as the town is built */
 
 /* half a bed's length: how far its head's end lies from its middle */
@@ -26,6 +27,9 @@ export const BEDS = [
      The town lists its beds as it is built; until the Deepwood has been built since the page loaded, the same place by
      its numbers (a death in the vale must know where it wakes) */
   { id: 'hearthwick', region: 'deepwood', name: 'The Inn at Hearthwick', cost: 5, room: () => { const b = WICK_BEDS[0]; return b ? lying([b.x, b.z], [-1, 0], b.top, [b.stand[0], b.stand[1], b.y]) : lying([330.6, 367.6], [-1, 0], 44.09, [330.7, 368.6, 43.46]); } },
+  /* the chamber over the carriage arch of the inn in Ironhaven's Low Town (Session 3569): a room behind a door, so its zone is
+     the room's and the road to it is measured from the door (world/ironhaven-rooms.js). The capital's price, a first guess */
+  { id: 'ironhaven', region: 'ironhaven', zone: 'iron-inn', door: true, name: 'The Inn in Low Town', cost: 12, room: () => lying([IRON_BED.x, IRON_BED.z], [-1, 0], IRON_BED.floor + IRON_BED.top, [IRON_BED.x + 0.35, IRON_BED.z + 1.35, IRON_BED.floor]) },
 ];
 export const bedRoom = (id) => { const b = BEDS.find((q) => q.id === id); return b ? b.room() : null; };
 

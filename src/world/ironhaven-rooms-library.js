@@ -14,7 +14,7 @@ import { frame, roll } from './ironhaven-garrison-kit.js';
 import { GUILD } from './ironhaven-garrison-guild.js';
 import { GLOWS } from './cavedark.js';
 import { G } from '../game/ctx.js';
-import { RoomMesher, under, wall, finish, surface, hour, glass, Motes, SURF } from './ironhaven-room-light.js';
+import { RoomMesher, under, wall, finish, surface, hour, glass, Motes, SURF } from './ironhaven-rooms-light.js';
 
 const PI = Math.PI, TAU = PI * 2, D2R = PI / 180, ID = 'iron-library';
 export const LIB = { ix: 8.2, z0: -23.2, z1: -0.8, eave: 13.78, G1: 4.2, G2: 7.8, top: 12.6, look: 16.9, deck: 1.5, turret: { x: -9, z: -0.6, r: 2.3, out: 2.58, dome: 18.92, rise: 2.8 }, spiral: { x: -4.9, z: -7.2, r: 1.75 } };
