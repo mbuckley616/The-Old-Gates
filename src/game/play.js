@@ -346,7 +346,7 @@ function aimPoint(out) {
   const c = G.cam.c, o = c.position, d = c.getWorldDirection(new V3()), zone = Zones[G.zone], p = G.player; let at = 70;
   for (let t = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) + 0.7; t < 70; t += 0.4) {
     const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; let met = zone.blocked(x, y, z, 0.05);
-    for (const f of G.foes) { if (met) break; if (f.dead || f.zone !== G.zone) continue; const dx = f.pos.x - x, dz = f.pos.z - z; met = dx * dx + dz * dz < (f.radius + 0.2) ** 2 && y > f.pos.y - 0.1 && y < f.pos.y + f.height + 0.15; }
+    for (const f of G.foes) { if (met) break; if (f.dead || f.zone !== G.zone) continue; const dx = f.pos.x - x, dz = f.pos.z - z; met = f.within ? f.within(x, y, z, 0.1) : dx * dx + dz * dz < (f.radius + 0.2) ** 2 && y > f.pos.y - 0.1 && y < f.pos.y + f.height + 0.15; }
     if (met) { at = t; break; }
   }
   return out.set(o.x + d.x * at, o.y + d.y * at, o.z + d.z * at);

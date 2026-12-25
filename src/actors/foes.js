@@ -17,6 +17,7 @@ import { DUELIST, duelistRow, duelRows } from './duelist.js';
 import { fightRows } from './people.js';   /* the new figure's test fight (Session 3536), on a line of its own */
 import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
+import { COLOSSUS, attachColossus, colossusRow } from './colossus.js';   /* the stone giant, whole in files of its own (Session 3593) */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
@@ -363,6 +364,7 @@ const KINDS = {
   sentinel: SENTINEL,
   /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
      (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
+  colossus: COLOSSUS,
   ember: EMBER,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
@@ -441,6 +443,8 @@ export class Foe extends Actor {
       this.rig = buildTroll(); this.anim = new TrollAnim(this.rig, T); this.mind = new TrollMind(this);
     } else if (o.kind === 'sentinel') {
       attachSentinel(this, T);
+    } else if (o.kind === 'colossus') {
+      attachColossus(this, T, o);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
     } else if (o.kind === 'mimic') {
@@ -866,6 +870,7 @@ function table() {
      lit script of the end wall, where it was lost */
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
+  if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));
   if (flag('ember')) T.push(emberRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());

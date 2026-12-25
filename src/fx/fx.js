@@ -207,7 +207,7 @@ export class FX {
       b.p.addScaledVector(b.d, step);
       for (let k = 0; k < 3; k++) G_.emit(b.p.x + rnd(0.05), b.p.y + rnd(0.05), b.p.z + rnd(0.05), rnd(0.4), rnd(0.4), rnd(0.4), 0.3, 0.2, b.c[0], b.c[1], b.c[2], 1, 0, 1, -0.3);
       G_.emit(b.p.x, b.p.y, b.p.z, 0, 0, 0, 0.05, 0.9, b.c[0], b.c[1], b.c[2], 1);
-      for (const o of G.foes) { if (o.dead || o.zone !== G.zone) continue; const dx = o.pos.x - b.p.x, dz = o.pos.z - b.p.z; if (dx * dx + dz * dz < (o.radius + 0.35) ** 2 && b.p.y > o.pos.y - 0.2 && b.p.y < o.pos.y + o.height + 0.3) { hit = o; done = true; break; } }
+      for (const o of G.foes) { if (o.dead || o.zone !== G.zone) continue; const dx = o.pos.x - b.p.x, dz = o.pos.z - b.p.z; if (o.within ? o.within(b.p.x, b.p.y, b.p.z, 0.3) : dx * dx + dz * dz < (o.radius + 0.35) ** 2 && b.p.y > o.pos.y - 0.2 && b.p.y < o.pos.y + o.height + 0.3) { hit = o; done = true; break; } }
       if (!done && G.Zones[G.zone].blocked(b.p.x, b.p.y, b.p.z, 0.1)) done = true;
       if (done) { b.hit(hit, b.p); this.burst(b.p, b.c, 26, 5, 0.12); this.bolts.splice(i, 1); }
     }

@@ -529,7 +529,7 @@ export class Player extends Actor {
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
-    this.aimPitch = !shot ? 0 : at ? Math.atan2(at.pos.y + at.height * 0.6 - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
+    this.aimPitch = !shot ? 0 : at ? Math.atan2((at.mark ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
@@ -629,7 +629,8 @@ export class Cam {
     if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
     const t = p.target, rd = p.riding || null;   /* in the saddle (game/ride.js; Session 3517): the view sits higher, draws back and widens with the horse's pace, and comes round behind it when it is left alone */
     if (rd && rd.follow > 0 && !t && !this.cut) this.yaw = dampAngle(this.yaw, rd.yaw, rd.follow, dt);
-    if (t && !this.cut) {
+    if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
+    else if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
     }
@@ -646,7 +647,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which

@@ -27,8 +27,8 @@ function burst(s) {
   const r = s.def.burst, a = { n: s.n, charge: s.charge };
   for (const o of targets(s.att)) {
     if (o.dead || o.zone !== s.zone) continue; const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
-    if (dx * dx + dz * dz > (r + o.radius) ** 2 || s.p.y < o.pos.y - r || s.p.y > o.pos.y + o.height + r) continue;
-    strike(s.att, o, s.def, a, _d.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), s.p.x, s.p.z);
+    if (o.within ? !o.within(s.p.x, s.p.y, s.p.z, r * 0.5) : dx * dx + dz * dz > (r + o.radius) ** 2 || s.p.y < o.pos.y - r || s.p.y > o.pos.y + o.height + r) continue;
+    strike(s.att, o, s.def, a, (o.within ? _d.copy(s.p) : _d.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z)).clone(), s.p.x, s.p.z);
   }
   G.fx?.burst(s.p, s.def.color, 44, 7, 0.16); G.fx?.ring(s.p.x, Zones[s.zone].groundAt(s.p.x, s.p.z, s.p.y + 0.5), s.p.z, r + 0.4, 0xffe9a8, 0.35); say('spell_hit', s.p); G.cam?.shake(0.16);
 }
@@ -59,7 +59,7 @@ export const Shots = {
         for (const o of targets(s.att)) {
           if (o.dead || o.zone !== s.zone) continue;
           const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
-          if (dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
+          if (o.within ? !o.within(s.p.x, s.p.y, s.p.z, 0.12) /* a body of many parts (actors/colossus.js; Session 3593) */ : dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
           if (s.def.burst) { burst(s); done = true; break; }
           const how = strike(s.att, o, s.def, { n: s.n, charge: s.charge }, s.p.clone(), s.x, s.z);
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
