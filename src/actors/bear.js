@@ -8,7 +8,7 @@
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
-import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
@@ -20,7 +20,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
    blow is the one that clears them off it (`CRASH`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when the bear chooses a blow close in,
    no sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.2, swung: 1.6, secs: 2.2, cools: 0.5, again: 5, rare: 14, chance: 0.14 };
+export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 14, chance: 0.14, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.4 };
 
 // ---- the body. After OG-084's Crag Bear and OG-142's two (the one that holds its ground, the alpha): two metres at
 // the hump on all fours and three and a half from nose to rump, over three metres reared. The wolf's bone names, so
@@ -509,7 +509,7 @@ const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.s
 const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
-    f.turn = BEAR.turn; if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
+    f.turn = BEAR.turn; if (!f.dmgMod) f.dmgMod = () => traded(f, PARKED); if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
     /* its wind (Session 3442): `FAST.secs` of running flat out and it is blown for `FAST.rest`, and runs slower than a
        sprint until it has its breath; standing, striking or walking gives the wind back */
     const sp = Math.hypot(f.vel.x, f.vel.z);
@@ -520,6 +520,9 @@ const MIND = {
     if (f.rate === 1 && f.ai === 'fight' && f.hp < f.hpMax * 0.5) { f.rate = RAGE.rate; f.rageDue = true; }
     if (f.rageDue && f.ai !== 'fight') f.rageDue = false;
     if (f.rageDue && !f.act && f.mode === 'move') { f.rageDue = false; start(f, RAGE, tg); return; }
+    /* struck twice with no blow of its own to answer for, it waits no longer (PRESSED, actors/clearing.js; Session 3576):
+       between blows its next comes at once, and a roar is broken off for it. It used to stand and be struck through both */
+    if (f.ai === 'fight' && f.mode === 'move' && tg && !tg.down && pressed(f, PARKED) && (!f.act || f.act.def.pose === 'roar' || f.act.def.pose === 'rage') && d - tg.radius <= SWIPE.range * 0.94) { if (f.act) { f.act = null; f.release(); } f.cool = 0; }
     const a = f.act; if (!a) return;
     const df = a.def;
     if (df.voice && !a.voiced && a.t >= df.voice[1]) { a.voiced = true; say(df.voice[0], f.pos); const far = f.dist(G.player); if (df.shake && far < 30) G.cam?.shake(df.shake * (1 - far / 30)); }
@@ -546,10 +549,10 @@ const MIND = {
       if (reach > CHARGE.range || (G.t - (f.chargeT ?? -99) < FAST.again && d < FAST.sure)) return null; f.chargeT = G.t; return hot ? CHARGE_A : CHARGE;
     }
     if (reach > SWIPE.range * 0.94) return null;
-    f.stopped = 0;
+    f.stopped = 0; const hit = pressed(f, PARKED); answered(f);
     /* one who has stood on it and kept swinging is cleared off it; and now and then it is shown unasked (PARKED) */
     if (f.last !== CRASH && clearingDue(f, PARKED)) { cleared(f); return CRASH; }
-    return f.last !== SLAM && R.chance(hot ? 0.5 : 0.4) ? SLAM : SWIPE;
+    return !hit /* struck twice, it answers with the quicker: the paws (Session 3576) */ && f.last !== SLAM && R.chance(hot ? 0.5 : 0.4) ? SLAM : SWIPE;
   },
   /* how fast it comes on (actors/foes.js asks, in a fight, each frame it is not striking): from `FAST.near` and
      further it runs flat out, faster than a sprint, until its wind is gone */
