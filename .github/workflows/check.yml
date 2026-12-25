@@ -3,8 +3,9 @@ name: check
 # the suites passed, or were not needed (a change to docs/ only). The automerge workflow reads it by that name.
 # 7 Dec 2026: the game was restarted from scratch (Michael: "How can we pivot to this instead?") and this replaces the old
 # game's check, whose history is under the tag legacy-final: 700 suites in up to 32 shards, a smoke set on each pull request
-# and every suite once a week. The new game's suites are few, so every pull request runs all of them in one job and there
-# is no weekly run. When they outgrow one job, shard them here; until then keep it one.
+# and every suite once a week. Every pull request runs every suite of the new game, and there is no weekly run.
+# 25 Dec 2026 (Session 3556): one job a suite, side by side; one job for all of them had come to 23 of its 30 minutes. The
+# list is what tests/run.mjs finds (tests/*.test.mjs), handed on by `plan`, so a new suite has its job without a line here.
 # Agent branches are tested through their pull request only, and a new commit cancels its branch's older run.
 on:
   pull_request:
@@ -17,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.p.outputs.mode }}
+      suites: ${{ steps.p.outputs.suites }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -43,18 +45,35 @@ jobs:
     if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false   # one red suite does not stop the others: a run says everything that is wrong
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.suites) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: node tests/run.mjs
+      - run: node tests/run.mjs ${{ matrix.suite }}
   gate:
     needs: [plan, parse, headless]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          echo "plan: ${{ needs.plan.result }} (${{ needs.plan.outputs.mode }}); parse: ${{ needs.parse.result }}; suites: ${{ needs.headless.result }}"
-          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.parse.result }}" = success ] && { [ "${{ needs.headless.result }}" = success ] || [ "${{ needs.headless.result }}" = skipped ]; }
+      # `headless` is one result for all its jobs: `success` only when every one of them passed. Skipped is right only when
+      # the plan said that none was needed; anything not named here is red.
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          LIST: ${{ needs.plan.outputs.suites }}
+          PARSE: ${{ needs.parse.result }}
+          SUITES: ${{ needs.headless.result }}
+        run: |
+          echo "plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES"
+          [ "$PLAN" = success ] && [ "$PARSE" = success ] || exit 1
+          case "$MODE:$SUITES" in
+            all:success) [ -n "$LIST" ] && [ "$LIST" != '[]' ] ;;
+            none:skipped) ;;
+            *) exit 1 ;;
+          esac

@@ -1,0 +1,255 @@
+name: gate-cases
+'on':
+  push:
+    branches:
+    - claude/check-shards-3556
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      pass_mode: ${{ steps.p.outputs.pass_mode }}
+      pass_list: ${{ steps.p.outputs.pass_list }}
+      fail_mode: ${{ steps.p.outputs.fail_mode }}
+      fail_list: ${{ steps.p.outputs.fail_list }}
+      timeout_mode: ${{ steps.p.outputs.timeout_mode }}
+      timeout_list: ${{ steps.p.outputs.timeout_list }}
+      cancel_mode: ${{ steps.p.outputs.cancel_mode }}
+      cancel_list: ${{ steps.p.outputs.cancel_list }}
+      docs_mode: ${{ steps.p.outputs.docs_mode }}
+      docs_list: ${{ steps.p.outputs.docs_list }}
+      empty_mode: ${{ steps.p.outputs.empty_mode }}
+      empty_list: ${{ steps.p.outputs.empty_list }}
+      skipped_mode: ${{ steps.p.outputs.skipped_mode }}
+      skipped_list: ${{ steps.p.outputs.skipped_list }}
+    steps:
+    - id: p
+      run: 'echo ''pass_mode=all'' >> $GITHUB_OUTPUT; echo ''pass_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        echo ''fail_mode=all'' >> $GITHUB_OUTPUT; echo ''fail_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        echo ''timeout_mode=all'' >> $GITHUB_OUTPUT; echo ''timeout_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        echo ''cancel_mode=all'' >> $GITHUB_OUTPUT; echo ''cancel_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        echo ''docs_mode=none'' >> $GITHUB_OUTPUT; echo ''docs_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        echo ''empty_mode=all'' >> $GITHUB_OUTPUT; echo ''empty_list=[]'' >> $GITHUB_OUTPUT
+
+        echo ''skipped_mode=all'' >> $GITHUB_OUTPUT; echo ''skipped_list=["a","b","c"]'' >> $GITHUB_OUTPUT
+
+        '
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+    - run: 'true'
+  wait:
+    runs-on: ubuntu-latest
+    steps:
+    - run: sleep 45
+  canceller:
+    needs: wait
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gate-cases-b
+      cancel-in-progress: true
+    steps:
+    - run: 'true'
+  s-pass:
+    needs: plan
+    if: needs.plan.outputs.pass_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.pass_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: exit 0
+  gate-pass:
+    needs:
+    - plan
+    - parse
+    - s-pass
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.pass_mode }}
+        LIST: ${{ needs.plan.outputs.pass_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-pass.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-fail:
+    needs: plan
+    if: needs.plan.outputs.fail_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.fail_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: '[ "$S" != b ]'
+  gate-fail:
+    needs:
+    - plan
+    - parse
+    - s-fail
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.fail_mode }}
+        LIST: ${{ needs.plan.outputs.fail_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-fail.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-timeout:
+    needs: plan
+    if: needs.plan.outputs.timeout_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.timeout_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: '[ "$S" != b ] || sleep 300'
+  gate-timeout:
+    needs:
+    - plan
+    - parse
+    - s-timeout
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.timeout_mode }}
+        LIST: ${{ needs.plan.outputs.timeout_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-timeout.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-cancel:
+    needs: plan
+    if: needs.plan.outputs.cancel_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.cancel_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: '[ "$S" != b ] || sleep 300'
+    concurrency:
+      group: gate-cases-${{ matrix.suite }}
+      cancel-in-progress: false
+  gate-cancel:
+    needs:
+    - plan
+    - parse
+    - s-cancel
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.cancel_mode }}
+        LIST: ${{ needs.plan.outputs.cancel_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-cancel.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-docs:
+    needs: plan
+    if: needs.plan.outputs.docs_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.docs_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: exit 0
+  gate-docs:
+    needs:
+    - plan
+    - parse
+    - s-docs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.docs_mode }}
+        LIST: ${{ needs.plan.outputs.docs_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-docs.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-empty:
+    needs: plan
+    if: needs.plan.outputs.empty_mode != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.empty_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: exit 0
+  gate-empty:
+    needs:
+    - plan
+    - parse
+    - s-empty
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.empty_mode }}
+        LIST: ${{ needs.plan.outputs.empty_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-empty.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"
+  s-skipped:
+    needs: plan
+    if: needs.plan.outputs.skipped_mode != 'none' && false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.plan.outputs.skipped_list) }}
+    steps:
+    - env:
+        S: ${{ matrix.suite }}
+      run: exit 0
+  gate-skipped:
+    needs:
+    - plan
+    - parse
+    - s-skipped
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        PLAN: ${{ needs.plan.result }}
+        MODE: ${{ needs.plan.outputs.skipped_mode }}
+        LIST: ${{ needs.plan.outputs.skipped_list }}
+        PARSE: ${{ needs.parse.result }}
+        SUITES: ${{ needs.s-skipped.result }}
+      run: "echo \"plan: $PLAN ($MODE $LIST); parse: $PARSE; suites: $SUITES\"\n[ \"$PLAN\" = success ] && [ \"$PARSE\" = success ] || exit 1\ncase \"$MODE:$SUITES\" in\n  all:success) [ -n \"$LIST\" ] && [ \"$LIST\" != '[]' ] ;;\n  none:skipped) ;;\n  *) exit 1 ;;\nesac\n"

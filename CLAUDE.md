@@ -279,12 +279,13 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
 
 ## How a PR lands
 Michael's A on the pipeline and his B on approvals, 19 Oct 2026; basic tests, 20 Oct. CI (`check`) syntax-checks every module
-and runs every suite in one job (a docs-only PR runs none), and reports one check, `gate`. The `automerge` workflow merges a PR
-the minute `gate` is green and it merges cleanly. **Michael decides designs, not merges:** a PR that builds what he has already
+and runs every suite, one job for each, side by side (a docs-only PR runs none), and reports one check, `gate`. The
+`automerge` workflow merges a PR the minute `gate` is green and it merges cleanly. **Michael decides designs, not merges:** a PR that builds what he has already
 decided needs no tap. Two exceptions wait for him: a PR labelled `hold` (put it on anything you want his eyes on first, and say
 why in the PR), and a PR that changes the pipeline itself (`.github/`, `tests/lib/`, `tests/run.mjs`, `scripts/automerge.mjs`),
 which merges on the comment `Approved by Michael: <sha>`. An open design question is still a `DECISION:` before anything is
-built. There is no weekly run: every PR runs every suite. When the suites outgrow one job, shard them in `check.yml`.
+built. There is no weekly run: every PR runs every suite. A new suite gets a job of its own with nothing
+added to `check.yml`; when one suite is too long for its job, split that suite (Session 3556).
 
 ## Cloud sessions (the phone)
 Sessions started from claude.ai/code or the Claude app run on a fresh checkout of the GitHub repo. `scripts/cloud-setup.sh`
