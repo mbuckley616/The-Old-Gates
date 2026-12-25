@@ -141,6 +141,7 @@ export const ROOMS = {
   build(g, zone) {
     for (const r of ROWS) if (r.outside) r.outside(g, zone);   /* a door the street does not have yet, drawn by its room (the Armory’s) */
     G.emit('built', 'ironhaven', { spots: ROWS.flatMap(doors) });
+    G.roomfolkReady = G.roomfolkReady || import('./ironhaven-roomfolk.js').catch((e) => { console.error('ironhaven room folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });   /* the people in them, made as each is entered (Session 3579) */
     return null;
   },
   jumps: (kit) => Object.assign({}, ...ROWS.map((r) => (r.jumps ? r.jumps(kit) : {}))),
