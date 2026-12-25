@@ -42,6 +42,7 @@ import { buildHorse, HorseAnim } from '../actors/horse.js';
 import { take, fling } from '../actors/taken.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { waterAt, forestAt, maskAt } from '../world/land.js';
+import { regionOf } from '../world/regions.js';
 import { flag, S, standHorse } from './state.js';
 import { HORSES, SALE, YARD, inTown, indoors, wayTo, clearRun, onScreen, unseen, footing } from './horses.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../core/util.js';
@@ -87,8 +88,8 @@ function tk(T, u) {
   const m0 = i - 4 >= 0 ? (v1 - T[i - 3]) / (u1 - T[i - 4]) * h : 0, m1 = i + 2 < n ? (T[i + 3] - v0) / (T[i + 2] - u0) * h : 0, a2 = a * a, a3 = a2 * a;
   return (2 * a3 - 3 * a2 + 1) * v0 + (a3 - 2 * a2 + a) * m0 + (-2 * a3 + 3 * a2) * v1 + (a3 - a2) * m1;
 }
-/* the whistle: seconds `interact` is held; and one that cannot come from where it stands goes off for `off` seconds at
-   most before it is brought round behind you; `tries`: how often it looks for another way before it is brought too;
+/* the whistle: seconds `interact` is held; and one that cannot come from where it stands goes off for `off` seconds,
+   and as long again while it is still running and in view, before it is brought round behind you; `tries`: how often it looks for another way before it is brought too;
    `long`: seconds after which it stops wherever it is */
 const CALLED = { hold: 0.5, off: 3.5, tries: 3, long: 40 };
 const HOOF = { step_grass: 'hoof_grass', step_dirt: 'hoof_dirt', step_stone: 'hoof_stone', step_wood: 'hoof_wood' }, LOUD = { walk: 0.4, trot: 0.55, canter: 0.7, gallop: 0.85 };
@@ -136,7 +137,7 @@ export class Mount extends Actor {
   }
   /* what your own horse minds besides (Session 3578): a town's streets, people, a way in, and the edge of a drop */
   mind(z, ax, az, here, there, land, d) {
-    const p = this.pos, fx = this.fx, fz = this.fz; let no = false; this.in = false; this.wait = false;
+    const p = this.pos, fx = this.fx, fz = this.fz; let no = false; this.in = this.wait = this.folk = false;
     if (inTown(this.zone, p.x, p.z)) this.cap = Math.min(this.cap, 2);
     if (this.gear > 0 || this.v > 0.1) {
       if (!indoors(this.zone, p.x, p.y, p.z) && (indoors(this.zone, ax, there, az) || indoors(this.zone, p.x + fx * 1.4, here, p.z + fz * 1.4))) { this.in = true; no = true; }
@@ -149,10 +150,13 @@ export class Mount extends Actor {
     }
     return no;
   }
+  /* the pace of one that is called: with nobody on its back it goes a pace faster than it would carry you, but in a town
+     and up to people it keeps to theirs */
+  freed() { const town = inTown(this.zone, this.pos.x, this.pos.z); return this.folk ? 1 : Math.min(town ? 2 : 3, Math.max(1, this.cap) + 1); }
   meets(q) {
     const dx = q.x - this.pos.x, dz = q.z - this.pos.z; if (dx * dx + dz * dz > 49 || Math.abs((q.y ?? this.pos.y) - this.pos.y) > 1.8) return false;
     const f = dx * this.fx + dz * this.fz, s = Math.abs(dx * this.fz - dz * this.fx); if (f < 0.3 || s > 0.85 || f > 2.6 + this.v * 0.6) return false;
-    this.cap = Math.min(this.cap, 1); if (f < 2.1 && this.waitT < 5) this.wait = true; return this.wait;
+    this.cap = Math.min(this.cap, 1); this.folk = true; if (f < 2.1 && this.waitT < 5) this.wait = true; return this.wait;
   }
   /* over the ground at `v` along the way it faces; true if something stopped it */
   go(dt) {
@@ -212,7 +216,7 @@ export class Mount extends Actor {
     if (this.to) {
       const dx = this.to[0] - this.pos.x, dz = this.to[1] - this.pos.z, l = Math.hypot(dx, dz);
       if (!this.path && l < 0.8 + this.v * 0.3) { this.to = null; if (this.state !== 'off') this.state = 'stand'; }
-      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[Math.max(1, this.cap)]) * sat(1.25 - off * 0.9); }
+      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[this.path || this.state === 'off' ? this.freed() : Math.max(1, this.cap)]) * sat(1.25 - off * 0.9); }
     }
     const y0 = this.yaw; this.yaw = dampAngle(this.yaw, yawTo, this.path ? 3.4 : this.v > 5 ? 1.8 : 2.6, dt); this.turn = dt > 0 ? angDelta(y0, this.yaw) / dt : 0;
     if (this.grounded) this.v = damp(this.v, want, want > this.v ? 1.8 : 2.6, dt); if (this.v < 0.03 && !want) this.v = 0;
@@ -226,7 +230,7 @@ export class Mount extends Actor {
      walk at the last; or going off a little, to be brought round behind you once it is out of view */
   coming(dt, p, d) {
     this.comeT += dt;
-    if (this.state === 'off') { if (this.comeT > CALLED.off || !onScreen(this.pos.x, this.pos.y, this.pos.z)) Ride.bring(this); return; }
+    if (this.state === 'off') { if (!onScreen(this.pos.x, this.pos.y, this.pos.z) || d > 110 || this.comeT > (this.to && this.stuck < 0.3 ? CALLED.off * 2 : CALLED.off)) Ride.bring(this); return; }
     if (!p || p.dead || this.comeT > CALLED.long) { this.halt(); return; }
     if ((d < RIDE.come && Math.abs(p.pos.y - this.pos.y) < 1.6) || !this.path) { this.halt(); return; }
     if (G.t > this.readT && Math.hypot(p.pos.x - this.goal.x, p.pos.z - this.goal.z) > 5) { this.readT = G.t + 1.5; Ride.reroute(this, true); if (this.state !== 'come' || !this.path) return; }
@@ -259,6 +263,7 @@ export const Ride = {
       if (own) this.stand();
       else for (const [i, at] of ((want && RIDE_AT[want]) || []).entries()) { const m = new Mount({ id: 'ride:' + want + ':' + i, zone: 'deepwood', x: at[0], z: at[1], yaw: at[2], horse: at[3] || 'plain' }); G.scene.add(m.root); this.all.push(m); }
     }
+    if (this.mine && this.mine.own) this.settle(this.mine);
     const c = G.camera.position; for (const m of this.all) m.root.visible = G.zone === m.zone && Math.hypot(m.pos.x - c.x, m.pos.z - c.z) < 420;
     if (!this.phase) { let best = null, bd = 1e9; for (const m of this.all) { const d = m.dist(G.player); if (d < bd) { bd = d; best = m; } } this.mount = best; }
   },
@@ -267,7 +272,12 @@ export const Ride = {
   stand() {
     const w = S.w.horse, ok = w && isOpen(w.zone) && [w.x, w.y, w.z].every(Number.isFinite), at = ok ? w : YARD, key = S.c.horse, p = G.player;
     const m = new Mount({ id: 'own', own: true, zone: at.zone, x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0, horse: key, seed: 'wick:horse:' + SALE[key] /* the look it had in its stall */ });
-    G.scene.add(m.root); this.all.push(m); this.mount = this.mine = m;
+    G.scene.add(m.root); this.all.push(m); this.mount = this.mine = m; m.set = false; this.settle(m);
+  },
+  /* its feet on the ground, once its region is the one loaded: a floor or the land under where it was left */
+  settle(m) {
+    const p = G.player; if (m.set || m.zone !== G.zone || G.region !== regionOf(m.zone)) return; m.set = true;
+    m.pos.y = Zones[m.zone].groundAt(m.pos.x, m.pos.z, m.pos.y + 0.6); m.vel.y = 0; m.good.y = m.pos.y;
     /* a save made in the saddle: you stand beside it */
     if (m.zone === G.zone && p.mode === 'move' && m.dist(p) < 0.9 && Math.abs(p.pos.y - m.pos.y) < 2) { const b = this.beside(-1) || this.beside(1) || this.beside(0); if (b) p.pos.set(b.x, b.y, b.z); }
   },
@@ -301,12 +311,12 @@ export const Ride = {
     if (from) { this.follow(m, from); this.whinny = G.t + 0.7; return; }
     if (!unseen(way)) { deny('Your horse can’t reach you here.'); return; }
     this.whinny = G.t + 0.9;
-    if (m.zone === G.zone && m.dist(p) < 150 && onScreen(m.pos.x, m.pos.y, m.pos.z)) {
-      /* in view, with no way from there: it goes off the clearest way there is, and is brought round when it is out of sight */
-      let best = -1; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, X = m.pos.x + Math.sin(a) * 9, Z = m.pos.z + Math.cos(a) * 9; if (!clearRun(m.zone, m.pos.x, m.pos.y, m.pos.z, X, Z)) continue; const q = [m.pos.x + Math.sin(a) * 30, m.pos.z + Math.cos(a) * 30], s = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z); if (s > best) { best = s; m.to = [q[0], q[1], m.pace[3]]; } }
-      if (best < 0) m.to = null; m.state = 'off'; m.path = null; return;
-    }
-    this.bring(m, way);
+    if (m.zone === G.zone && m.dist(p) < 150 && onScreen(m.pos.x, m.pos.y, m.pos.z)) this.goOff(m); else this.bring(m, way);
+  },
+  /* in view, with no way from there: it goes off the clearest way there is, and is brought round when it is out of sight */
+  goOff(m) {
+    const p = G.player; let best = -1; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, X = m.pos.x + Math.sin(a) * 9, Z = m.pos.z + Math.cos(a) * 9; if (!clearRun(m.zone, m.pos.x, m.pos.y, m.pos.z, X, Z)) continue; const q = [m.pos.x + Math.sin(a) * 30, m.pos.z + Math.cos(a) * 30], s = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z); if (s > best) { best = s; m.to = [q[0], q[1], m.pace[3]]; } }
+      if (best < 0) m.to = null; m.state = 'off'; m.path = null; m.comeT = 0;
   },
   /* the cells of its way, from the one it stands in to you, drawn straight where nothing is between */
   follow(m, cell) {
@@ -316,15 +326,15 @@ export const Ride = {
   },
   /* its way read again: you have gone on (`moved`), or it was stopped on it; stopped too often, it is brought round */
   reroute(m, moved) {
-    const p = G.player, way = wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z), q = way.near(m.pos.x, m.pos.z, m.pos.y); if (!moved) m.tries++;
+    const p = G.player, way = wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z, Math.min(64, m.dist(p) + 22)), q = way.near(m.pos.x, m.pos.z, m.pos.y); if (!moved) m.tries++;
     if (q && m.tries <= CALLED.tries) this.follow(m, q);
-    else if (!onScreen(m.pos.x, m.pos.y, m.pos.z) || m.tries > CALLED.tries) this.bring(m, way);
-    else if (!q) m.halt();
+    else if (!onScreen(m.pos.x, m.pos.y, m.pos.z) ) this.bring(m, way);
+    else this.goOff(m);
   },
   /* put down out of view, on ground there is a way from, and sent */
   bring(m, way) {
     const p = G.player, w = way || wayTo(G.zone, p.pos.x, p.pos.y, p.pos.z), q = unseen(w); if (!q) { m.halt(); return; }
-    m.zone = G.zone; m.pos.set(q.x, q.y, q.z); m.vel.set(0, 0, 0); m.grounded = true; m.airT = 0; m.steep = false; m.wet = 0; m.blow = null; m.tries = 0; m.comeT = 0;
+    m.zone = G.zone; m.set = true; m.pos.set(q.x, q.y, q.z); m.vel.set(0, 0, 0); m.grounded = true; m.airT = 0; m.steep = false; m.wet = 0; m.blow = null; m.tries = 0; m.comeT = 0;
     if (q.to) m.yaw = Math.atan2(-(q.to.x - q.x), -(q.to.z - q.z)); m.v = RIDE.trot; this.follow(m, q); m.root.visible = true; m.pose(0);
   },
   /* what interact would do now, for the prompt (game/play.js): `{ label, go }`, or null. `look`: what else is in reach

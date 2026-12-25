@@ -22,10 +22,13 @@ export const HORSES = {
 };
 /* what Hearthwick's stable asks, in gold: the one price for each of the three, so that what is chosen is how it rides
    and never which is the better buy (docs/devlog/3578.md has the measure it was set by) */
-export const PRICE = 900;
+export const PRICE = 1200;
 /* the stall each of the three stands in (world/wickstable.js, `STABLED`), and where the bought one is led out to: the
    yard before the stable, saddled */
 export const SALE = { plain: 0, quick: 1, steady: 7 };
+
+/* (`yaw`: along the yard, its near side to the stalls) */
+export const YARD = { zone: 'deepwood', x: 357, y: 42.35, z: 367, yaw: Math.PI };
 
 /* the streets a horse is held to a trot in: [zone, x, z, radius] */
 const TOWNS = [
