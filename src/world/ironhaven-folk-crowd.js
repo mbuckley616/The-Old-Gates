@@ -180,7 +180,7 @@ export class Townsfolk {
       if (c.hide) { this.stow(c); c.fresh = true; continue; }
       const x = c.gx + c.ox, z = c.gz + c.oz;
       if (c.fresh) { c.y = this.footing(c, x, z, null); c.ty = c.y; c.yaw = this.heading(c, x, z); }
-      else if (c.want || c.d < 90 || (this.frame + c.i) % 8 === 0) c.ty = this.footing(c, x, z, c.y);
+      else if ((this.frame + c.i) % (c.d < 14 ? 1 : c.want ? 3 : 8) === 0) c.ty = this.footing(c, x, z, c.y);
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
