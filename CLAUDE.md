@@ -262,6 +262,21 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   into it stays shut until he opens it. `actors/figure.js` (`buildFigure`, `LEVELS` A, B, C and far) is the more realistic
   person, on the same bones as `rig.js`, and `actors/people.js` (`figureLevel`) the one place that says who wears it: the
   jump-ins `people-new` and `people-new-fight` alone, until he has picked a level.
+- **Built on 25 Dec 2026, a seventh round** (Sessions 3561 to 3577, helper sessions; Session 3580's entry tells it and
+  lists each with its jump-ins). Ironhaven is lived in. **A room behind a door** is one zone and one file,
+  `world/ironhaven-rooms-<what>.js`, listed in `ironhaven-rooms.js` (its head is the rule: an import and a line of `ROWS`,
+  each in alphabetical order), and is built the first time it is entered; nothing shared may import a room, or the modules
+  load in a circle and the game does not start. Ten are in: the inn, the smithy, the Keep's hall, the library, the
+  chapel, the Herald's Office, War Supplies, the barracks and two houses. `render/lamplight.js` is a town's lamps, fires
+  and lit windows as light that falls on things: one table in one texture that every world material asks
+  (`ironhaven-lamps.js` fills it; a fire with `baked` is left out of the three real lights). `ironhaven-folk*.js` is the
+  townsfolk, seventy and more by the hour (`G.ironfolk.on = false` puts them away for a check), and `ironhaven-guards.js`
+  the watch, standing and walking (`addRound` and `Patrol.posts` in `world/patrol.js`). `ironhaven-alive*.js` and
+  `core/ironsounds.js` are what moves and is heard there; `game/ironmusic.js` and `core/iron-scores.js` its music;
+  `ironhaven-farms*.js` the hamlets outside the walls and `ironhaven-heath*.js` the country round them. A piece's row may
+  hand over `foes`, `packs`, `life` and `paint` as well as `build` and `jumps`. `world/valefour.js` is what lives in the
+  vale's ring fort, whale, sinkhole and old oak. In `actors/clearing.js`, `PRESSED` is the rule that beats one who only
+  clicks (the Outlaw Chief and the bear: `knocks` in their `PARKED`), and it is off while the enemy has just missed.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -631,6 +646,13 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   the leaning land and slid off it as off a cliff (`steepAt` asks the land within 0.3 m of the feet). Keep the land flat
   three metres behind a drawn face, and leave undrawn what leans into view: a hole in `HOLES` may be round, under a
   plane (`r`, `plane()`; `world/sinkhole.js`, Session 3559).
+- A job of `check` can hang in GitHub's own checkout step and never reach its suite (four times on 25 Dec 2026, one for
+  twenty-two minutes). A step in "Run actions/checkout" for more than three minutes is dead: merge main into the branch
+  and push, which starts a clean run; never an empty commit.
+- Branches that have merged one another are called conflicting by GitHub once the first of them lands, though git merges
+  them cleanly. Land such a chain as one pull request: the last branch, which holds the rest, takes main in once.
+- `--parse` reads grammar, not names: a variable left behind when its line was taken out parses, and stops the region as
+  it loads. After removing a thing, search for its name, and draw the place once.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

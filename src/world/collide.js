@@ -11,8 +11,40 @@ function sideOf(it, x, z) {
 }
 export const insidePrism = (it, x, z, r = 0) => sideOf(it, x, z).d < r;
 export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js, `ceilAt`) */
+/* The floors by place (Session 3580). A zone was asked for the ground some hundreds of times a step (every body, the
+   camera's arm along its length), and each time looked at every floor it has: Ironhaven has three thousand. They are kept
+   by the grid's squares as well now, so that a point asks only those that may hold it: the list a `floors` always was (it
+   is pushed to, searched and spliced as before) that knows its own squares. `by(x, z, 0)` is a point's square, and
+   `by(x, z, 1)` the rest, which any point may be over: floors too wide for squares (a district's, `WIDE` squares and
+   more), one made by hand and not by `Zone.floor`, and any that has ever moved (a boat's deck, a crane's load). A floor
+   tells its list itself when its `x`, `z` or `r` is set, so nobody who moves one has to know of this. Both `groundAt`
+   and `ceilAt` (actors/actor.js) are the same tests as they were, in a shorter list */
+const WIDE = 120, NONE = [], at = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
+class Floor {
+  constructor(x, z, hx, hz, c, s, y, high) { this._x = x; this._z = z; this.hx = hx; this.hz = hz; this.c = c; this.s = s; this.y = y; this._r = Math.hypot(hx, hz); this.high = high; this.in = undefined; this.home = null; this.roams = false; }
+  get x() { return this._x; } set x(v) { if (v !== this._x) { this._x = v; this.moved(); } }
+  get z() { return this._z; } set z(v) { if (v !== this._z) { this._z = v; this.moved(); } }
+  get r() { return this._r; } set r(v) { if (v !== this._r) { this._r = v; this.moved(); } }
+  moved() { if (this.home) { this.roams = true; this.home.fresh = false; this.home = null; } }
+}
+class Floors extends Array {
+  static get [Symbol.species]() { return Array; }
+  constructor() { super(); this.squares = new Map(); this.rest = []; this.n = 0; this.fresh = true; }
+  splice(...a) { this.fresh = false; return super.splice(...a); }
+  /* those added since it was last asked are put in their squares; one taken out, or moved for the first time, and all are */
+  place() {
+    if (!this.fresh || this.n > this.length) { this.squares.clear(); this.rest.length = 0; this.n = 0; this.fresh = true; }
+    for (; this.n < this.length; this.n++) {
+      const f = this[this.n], own = f instanceof Floor, x0 = Math.floor((f.x - f.r) / CELL - 0.01), x1 = Math.floor((f.x + f.r) / CELL + 0.01), z0 = Math.floor((f.z - f.r) / CELL - 0.01), z1 = Math.floor((f.z + f.r) / CELL + 0.01);
+      if (!own || f.roams || !((x1 - x0 + 1) * (z1 - z0 + 1) <= WIDE)) { this.rest.push(f); continue; }
+      f.home = this;
+      for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) { const k = at(cx, cz), q = this.squares.get(k); if (q) q.push(f); else this.squares.set(k, [f]); }
+    }
+  }
+  by(x, z, k) { if (!this.fresh || this.n !== this.length) this.place(); return k ? this.rest : this.squares.get(at(Math.floor(x / CELL), Math.floor(z / CELL))) || NONE; }
+}
 class Zone {
-  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = []; this.pits = []; this.ground = ground; this.n = 0; }
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
     for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
@@ -32,7 +64,9 @@ class Zone {
   // `high` marks an upper storey. It holds only what stands on it, from a tenth of a metre under it to 0.6 m over it (a foot is set from half a metre up): a body
   // placed with no height of its own (a jump, a load, a spawn) is put on the floor below, and the camera, which asks for the
   // ground two metres over its own head, is not lifted through the ceiling of the room beneath
-  floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = { x, z, hx, hz, c, s, y, r: Math.hypot(hx, hz), high }; this.floors.push(f); return f; }
+  floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = new Floor(x, z, hx, hz, c, s, y, high); this.floors.push(f); return f; }
+  /* the floors a point may be over, in two lists: `k` 0 and 1 (a zone lent a plain list for a moment has the one: world/ironhaven-folk-crowd.js) */
+  floorsBy(x, z, k) { const a = this.floors; return a.by ? a.by(x, z, k) : k ? NONE : a; }
   // a pit: a turned box in which the land lies at y, lower than the land drawn over it (the cellar under the inn: Session
   // 3304). Floors are still laid over it; a body in it is held by walls of its own
   /* a pit with a `top` is a pocket under the land (a cave cut into a cliff; world/fallscave.js, Session 3387): it holds
@@ -63,7 +97,7 @@ class Zone {
   groundAt(x, z, feet = 1e9) {
     let g = this.ground(x, z);
     for (const p of this.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
-    for (const f of this.floors) {
+    for (let k = 0; k < 2; k++) for (const f of this.floorsBy(x, z, k)) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
