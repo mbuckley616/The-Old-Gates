@@ -65,14 +65,14 @@ export const PLACES = {
    seven, as the last light goes; `abed` in PLACES above by `lie` or `hide` */
 export const DAYS = {
   bram: [[6.5, 'post'], [12.5, 'post', 'meal'], [13.0, 'post'], [19.0, 'bench1', 'talk'], [22.3, 'cot', 'sleep']],
-  edna: [[6.8, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [19.3, 'ednaTable', 'mend'], [21.4, 'ednaBed', 'sleep']],
+  edna: [[6.8, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [19.3, 'ednaTable', 'mend'], [22.0, 'ednaBed', 'sleep']],
   mira: [[6.9, 'post'], [12.4, 'post', 'meal'], [12.9, 'post'], [19.02, 'bench2', 'drink'], [21.9, 'mira']],
   barnaby: [[6.2, 'post'], [12.7, 'post', 'meal'], [13.2, 'post'], [18.98, 'bench3', 'talk'], [22.2, 'c6']],
   oswin: [[6.5, 'post'], [12.6, 'post', 'meal'], [13.0, 'post'], [18.9, 'small1', 'eat'], [21.3, 'c2']],
   sera: [[6.7, 'post'], [12.9, 'post', 'meal'], [13.3, 'post'], [19.7, 'small2', 'eat'], [21.2, 'watch1', 'arms'], [22.2, 'watch3', 'arms'], [23.1, 'watch4', 'arms'], [0.1, 'watch2', 'arms'], [1.5, 'watch1', 'arms'], [2.3, 'watch3', 'arms'], [3.3, 'c1']],
   nessa: [[5.3, 'barkeep', 'wipe'], [6.9, 'post'], [18.55, 'barkeep', 'wipe'], [1.2, 'roomB']],
   corwin: [[6.0, 'post'], [12.8, 'post', 'meal'], [13.2, 'post'], [18.9, 'round1', 'drink'], [22.7, 'roomA']],
-  tom: [[6.6, 'post'], [12.2, 'post', 'meal'], [12.7, 'post'], [19.2, 'tomTable', 'eat'], [20.7, 'tomFire', 'warm'], [21.6, 'tomBed', 'sleep']],
+  tom: [[6.6, 'post'], [12.2, 'post', 'meal'], [12.7, 'post'], [19.2, 'tomTable', 'eat'], [20.7, 'tomFire', 'warm'], [21.9, 'tomBed', 'sleep']],
   finn: [[7.0, 'post'], [18.4, 'finnTable', 'eat'], [20.2, 'finnBed', 'sleep']],
 };
 /* out of the rain: a roof near one's place of work, and the way to it. (the last one's third number: the way they face there).
