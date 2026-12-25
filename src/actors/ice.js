@@ -38,14 +38,14 @@ import { clamp, damp, dampAngle, angDelta, smooth, lerp, rng, TAU } from '../cor
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new V3(), _m = new THREE.Matrix4(), UP = new V3(0, 1, 0), _col = new THREE.Color();
 
 /* its row in KINDS (actors/foes.js). Harder than the bear, shorter than the keeper */
-export const ICE = { hp: 310, power: 14, posture: 140, armor: 0.1, poise: 1, radius: 0.85, height: 2.6, mass: 4, walk: 2.2, run: 4.6, fight: 2.6, turn: 2.7, sight: 17, leash: 60, keep: 3, gap: [0.7, 1.25], moves: [], staggerDur: 2.5, idle: 'stand', voice: 'ic_wake', dies: 'ic_die', bloodless: true, metal: true, tellAt: 'hand', name: 'Water-Horse', unique: true, loot: [['ember', 1, 3]], gold: [0, 0], think: null };
+export const ICE = { hp: 320, power: 14, posture: 150, armor: 0.22, poise: 1, radius: 0.85, height: 2.6, mass: 4, walk: 2.2, run: 4.6, fight: 2.6, turn: 2.7, sight: 17, leash: 60, keep: 3, gap: [0.7, 1.25], moves: [], staggerDur: 2.5, idle: 'stand', voice: 'ic_wake', dies: 'ic_die', bloodless: true, metal: true, tellAt: 'hand', name: 'Water-Horse', unique: true, loot: [['ember', 1, 3]], gold: [0, 0], think: null };
 
 /* the fight's numbers. `arena`: how far from the middle of its floor it goes. `piece`: a piece's health, of the same
    blows its body is hurt by; `near`: how close to a piece a blow must land to wear it. `heap`: how many blows grind a
    heap (a heavy one counts two). `quick`: what each missing piece takes off its gaps. `callAt`: the soonest a heap is
    called, after it fell; `callCd`: between calls; `back`: how much of a piece comes home. `slick`: what ice leaves of
    your grip (the pace your pace changes at); `iceFor`: how long it lies; `most`: how many patches at once */
-export const IC = { arena: 15.6, piece: 40, near: 1.25, heap: 2, heapR: 0.95, quick: 0.1, callAt: 7, callCd: 11, back: 0.6, half: 0.5, slick: 0.14, iceFor: 9, most: 9, gather: 3.7, chargeCd: 6.5, volleyCd: 4.5, spinesCd: 8, thrustCd: 3 };
+export const IC = { arena: 15.6, piece: 36, near: 1.25, heap: 2, heapR: 0.95, quick: 0.1, callAt: 4.5, callCd: 9, back: 0.6, half: 0.5, slick: 0.14, iceFor: 9, most: 9, gather: 3.7, chargeCd: 6.5, volleyCd: 4.5, spinesCd: 8, thrustCd: 3 };
 export const PARKED = { within: 2.2, swung: 1.6, secs: 1.4, cools: 0.5, again: 5, rare: 14, chance: 0.12, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2, missed: 2.2, steady: 5, trade: 1.4 };
 const FLING = { fling: 6, up: 4.2, lie: 0.9, rise: 1.25 };
 
@@ -67,6 +67,7 @@ const BURST = { name: 'ic_burst', dmg: 1.15, post: 2.0, big: true, unblockable: 
 const M = (o) => ({ noHit: true, armor: true, hit: [o.at, o.at + 0.1], ...o });
 export const MOVES = {
   charge: M({ name: 'charge', pose: 'charge', dur: 3.1, at: 0.95, hit: [0.95, 1.2], land: 1.95, lunge: [0.95, 1.95, 15], heavy: true, past: 4.5, wide: 0.45, min: 5, max: 26 }),
+  wheel: M({ name: 'wheel', pose: 'wheel', dur: 1.7, at: 0.1, hit: null, slip: true, pace: 8.5, clear: 9.5 }),
   stamp: M({ name: 'stamp', pose: 'stamp', dur: 2.3, at: 1.0, heavy: true, ahead: 1.25, r: 1.75, ice: 2.7, reach: 2.1 }),
   volley: M({ name: 'volley', pose: 'volley', dur: 1.8, at: 0.9, at_: 0, slip: true, speed: 17, n: 5, fan: 0.13, min: 4, max: 24 }),
   rake: M({ name: 'rake', pose: 'rake', dur: 1.45, at: 0.62, at_: 1, r: 2.5, arc: 1.15 }),
@@ -75,7 +76,7 @@ export const MOVES = {
   fall: M({ name: 'fall', pose: 'fall', dur: 2.9, at: 1.15, at_: 0, heavy: true, stuck: 2.2, ahead: 1.9, r: 1.5, ice: 2.6, reach: 2.4 }),
   spin: M({ name: 'spin', pose: 'spin', dur: 1.75, at: 0.75, at_: 2, r: 2.3, low: 0.35 }),
   mstamp: M({ name: 'mstamp', pose: 'mstamp', dur: 1.65, at: 0.8, ahead: 0.8, r: 1.5, ice: 1.7, reach: 1.7 }),
-  spines: M({ name: 'spines', pose: 'spines', dur: 3.0, at: 0.5, slip: true, n: 4, first: 0.5, every: 0.42, rise: 0.75, r: 1.0, min: 3.2, max: 24 }),
+  spines: M({ name: 'spines', pose: 'spines', dur: 3.0, at: 0.5, slip: true, n: 4, first: 0.5, every: 0.42, rise: 0.75, r: 1.0, max: 24 }),
   burst: M({ name: 'burst', pose: 'burst', dur: 2.2, at: 1.0, land: 1.0, slip: true, heavy: true, r: 3.0 }),
   call: M({ name: 'call', pose: 'call', dur: 2.9, at: 1.35, hit: [1.4, 1.5], slip: true, speed: 13 }),
   scatter: M({ name: 'scatter', pose: 'scatter', dur: 3.7, at: 0.55, hit: [2.0, 2.1], slip: true, heart: [0.7, 1.7], home: 2.05, grow: [2.4, 3.3] }),
@@ -102,7 +103,9 @@ function buildArena() {
     const kerb = Math.abs(r1 - A.r) < 0.01, ap = r0 >= A.r - 0.01, n = Math.max(6, Math.round(TAU * (r0 + r1) / 2 / (kerb ? 1.1 : 1.9))), o = R() * TAU;
     for (let i = 0; i < n; i++) {
       const a0 = o + i / n * TAU, a1 = o + (i + 1) / n * TAU, k = 0.78 + R() * 0.4, g = 0.03; c.set(kerb ? 0x8c9698 : ap ? 0x434a4c : R() < 0.25 ? 0x3b464b : 0x4c5558);
-      const q = [P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1)], tris = r0 < 0.01 ? [[0, 2, 1]] : [[0, 2, 1], [0, 3, 2]]; for (const t of tris) for (const j of t) { pos.push(...q[j]); col.push(c.r * k, c.g * k, c.b * k * (1 + g)); }
+      /* its curved sides are cut fine, so that one ring's lie against the next's, with a finger's breadth of joint between */
+      const j0 = 0.012, ra = r0 + j0, rb = r1 - j0, m = Math.max(1, Math.ceil((a1 - a0) / 0.07)), A = (r, u) => a0 + (a1 - a0) * u + (0.5 - u) * 2 * Math.min(0.2, j0 / Math.max(r, 0.05));
+      for (let w = 0; w < m; w++) { const u = w / m, v = (w + 1) / m, q = [P(ra, A(ra, u)), P(rb, A(rb, u)), P(rb, A(rb, v)), P(ra, A(ra, v))]; for (const t of [[0, 2, 1], [0, 3, 2]]) for (const j of t) { pos.push(...q[j]); col.push(c.r * k, c.g * k, c.b * k * (1 + g)); } }
     }
   }
   /* a dark bed under the flags, which is all that shows between two of them */
@@ -130,10 +133,11 @@ function flat() { /* one patch of ice, a metre across its half, ragged */
 }
 function fittings() {
   const g = new THREE.Group(), u = iceUniforms(); u.uGlow.value.setRGB(0.012, 0.045, 0.06);
-  const add = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
-  const lane = new THREE.PlaneGeometry(1, 1); lane.rotateX(-Math.PI / 2); lane.translate(0, 0, -0.5); const ringG = new THREE.RingGeometry(0.9, 1, 28); ringG.rotateX(-Math.PI / 2);
+  const add = (vertexColors) => new THREE.MeshBasicMaterial({ vertexColors: !!vertexColors, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
+  /* a line of light has no hard side: bright along its middle, and gone at its edges and its far end */
+  const lane = new THREE.PlaneGeometry(1, 1, 4, 6), lp = lane.attributes.position, lc = []; for (let i = 0; i < lp.count; i++) { const k = (1 - (Math.abs(lp.getX(i)) * 2) ** 1.5) * smooth(0.5, 0.33, Math.abs(lp.getY(i))) * 1.7; lc.push(k, k, k); } lane.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3)); lane.rotateX(-Math.PI / 2); lane.translate(0, 0, -0.5); const ringG = new THREE.RingGeometry(0.9, 1, 28); ringG.rotateX(-Math.PI / 2);
   const I = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; m.setColorAt(0, _col.setRGB(0, 0, 0)); g.add(m); return m; };
-  const F = { g, u, shards: I(shardGeo(), iceMaterial(u, 'shell', 0.55), SHARDS), flats: I(flat(), iceMaterial(u, 'shell', 0.42), FLATS), lanes: I(lane, add(), LANES), rings: I(ringG, add(), RINGS) };
+  const F = { g, u, shards: I(shardGeo(), iceMaterial(u, 'shell', 0.55), SHARDS), flats: I(flat(), iceMaterial(u, 'shell', 0.42), FLATS), lanes: I(lane, add(true), LANES), rings: I(ringG, add(), RINGS) };
   F.shards.castShadow = true; F.shards.setColorAt(0, _col.setRGB(1, 1, 1)); F.flats.renderOrder = 1; F.flats.material.depthWrite = false; F.lanes.renderOrder = F.rings.renderOrder = 4;
   F.heart = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), add()); F.heart.visible = false; g.add(F.heart); G.scene.add(g); return F;
 }
@@ -149,6 +153,7 @@ function draw(f) {
   for (const m of e.marks) { if (m.t < 0) { const k = 1 + m.t / m.rise; put(F.rings, m.x, m.y + 0.04, m.z, _q.identity(), m.r, 1, m.r, COLD[0] * k * 0.9, COLD[1] * k * 0.6, COLD[2] * k * 0.6); put(F.rings, m.x, m.y + 0.05, m.z, _q, m.r * k, 1, m.r * k, COLD[0] * 0.5, COLD[1] * 0.4, COLD[2] * 0.4); } else { const k = Math.min(1, m.t / 0.07) * (1 - smooth(0.75, 1.1, m.t)); for (const s of m.bits) put(F.shards, m.x + s.x, m.y + s.l * 0.5 * k - 0.15, m.z + s.z, upTo(s.x * 0.5, 1, s.z * 0.5), s.w, s.l * k, s.w); } }
   for (const d of e.debris) { _q.setFromAxisAngle(_b.set(d.ax, d.ay, d.az), d.r); const k = Math.min(1, (d.life - d.t) * 1.5); put(F.shards, d.x, d.y, d.z, _q, d.w * k, d.l * k, d.w * k); }
   for (const q of e.comers) { const u = clamp(q.u, 0, 1); if (q.u < 0) { const L = q.lift; _q.setFromAxisAngle(_b.set(0.5, 0.7, 0.5), t * 2 + q.s); put(F.shards, q.x, q.y + 0.1 + L * 0.9, q.z, _q, 0.7, 0.8, 0.7); } else if (u < 1) for (let i = 0; i < 3; i++) { const v = clamp(u - i * 0.05, 0, 1); put(F.shards, lerp(q.x, q.tx, v), q.y + 1.0 + 0.2 * i, lerp(q.z, q.tz, v), upTo(q.tx - q.x, 0.05, q.tz - q.z), 0.6, 0.9, 0.6); } }
+  for (const q of e.rings) { const u = q.t / q.secs, k = 1 - u * u, R = q.r * smooth(-0.4, 0.8, u); put(F.rings, q.x, q.y + 0.03, q.z, _q.identity(), R, 1, R, COLD[0] * k, COLD[1] * k * 0.8, COLD[2] * k * 0.7); }
   for (const l of e.lanes) { const dx = l.x1 - l.x0, dz = l.z1 - l.z0, L = Math.hypot(dx, dz), k = l.k; _q.setFromAxisAngle(UP, Math.atan2(-dx, -dz)); put(F.lanes, l.x0, l.y + 0.05, l.z0, _q, l.w, 1, L, COLD[0] * k * 0.28, COLD[1] * k * 0.22, COLD[2] * k * 0.22); }
   for (const p of e.ice) { const k = smooth(0, 0.35, p.t) * (1 - smooth(p.life - 1.2, p.life, p.t)); _q.setFromAxisAngle(UP, p.a); put(F.flats, p.x, p.y + 0.03 + p.i * 0.0015, p.z, _q, p.r * k, 1, p.r * k); }
   for (const I of [F.shards, F.flats, F.lanes, F.rings]) { I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
@@ -163,11 +168,15 @@ function hold(f, x, z, r = IC.arena) { const A = yard(f), dx = x - A.x, dz = z -
 function freeze(f, x, z, r, quiet) {
   const e = f.ic; if (e.ice.length >= IC.most) e.ice.shift(); const n = e.n++; e.ice.push({ id: f.id + ':ice:' + n, i: n % 8, x, z, y: ground(f, x, z), r, a: rng(f.id + ':ice:' + n)() * TAU, t: 0, life: IC.iceFor }); if (!quiet) say('ic_freeze', _c.set(x, f.pos.y, z), 0.8);
 }
+/* a breath of cold off a place that has been struck */
+function frost(x, y, z, n, v) { if (G.fx) for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = v * (0.3 + Math.random() * 0.7); G.fx.soft.emit(x + Math.cos(a) * 0.3, y + 0.1, z + Math.sin(a) * 0.3, Math.cos(a) * k, 0.2 + Math.random() * v * 0.25, Math.sin(a) * k, 0.6 + Math.random() * 0.6, 0.12, 0.78, 0.9, 0.96, 0.13, 0.6, 2.2, 0.9); } }
 /* loose ice thrown about: only to be seen */
 function debris(f, x, y, z, n, v, big = 1) {
   const D = f.ic.debris; for (let i = 0; i < n && D.length < 90; i++) { const a = Math.random() * TAU, k = v * (0.35 + Math.random()), w = (0.25 + Math.random() * 0.5) * big; D.push({ x, y: y + (Math.random() - 0.5) * 0.6, z, vx: Math.cos(a) * k, vy: 1 + Math.random() * v * 0.8, vz: Math.sin(a) * k, ax: 0.6, ay: 0.5, az: 0.62, r: Math.random() * 6, w0: (Math.random() - 0.5) * 16, w, l: w * (0.8 + Math.random() * 0.6), t: 0, life: 2.2 + Math.random() * 1.8 }); }
-  if (G.fx) for (let i = 0; i < n * 1.2; i++) { const a = Math.random() * TAU, k = v * Math.random() * 0.8; G.fx.soft.emit(x, y, z, Math.cos(a) * k, 0.5 + Math.random() * v * 0.3, Math.sin(a) * k, 0.7 + Math.random() * 0.6, 0.25, 0.8, 0.9, 0.95, 0.3, 1, 2.5, 1.2); }
+  frost(x, y, z, Math.round(n * 0.8), v);
 }
+/* a ring that runs out over the floor to where a blow has reached, and no further */
+const ringOut = (f, x, y, z, r, secs) => f.ic.rings.push({ x, y, z, r, secs, t: 0 });
 const alive = (f) => targets(f).filter((o) => !o.dead && o.zone === f.zone);
 /* how far (px, pz) lies from the line a to b, and how far along it */
 function off(px, pz, x0, z0, x1, z1) { const dx = x1 - x0, dz = z1 - z0, l = dx * dx + dz * dz || 1, u = clamp(((px - x0) * dx + (pz - z0) * dz) / l, 0, 1); return [Math.hypot(px - x0 - dx * u, pz - z0 - dz * u), u]; }
@@ -183,7 +192,7 @@ function tick(f, dt, dead) {
   /* the marks on the floor, and what comes up out of them */
   for (let i = e.marks.length - 1; i >= 0; i--) {
     const m = e.marks[i], was = m.t; m.t += dt;
-    if (was < 0 && m.t >= 0) { if (dead) { e.marks.splice(i, 1); continue; } say('ic_spike', _c.set(m.x, m.y, m.z), 0.9); if (here && G.fx) G.fx.dust(_c, 4); for (const o of alive(f)) if (Math.hypot(o.pos.x - m.x, o.pos.z - m.z) <= m.r + o.radius * 0.4 && o.pos.y - m.y < 1.1) strike(f, o, SPIKE, { n: m.n, charge: 1 }, o.centre(new V3()), m.x, m.z); }
+    if (was < 0 && m.t >= 0) { if (dead) { e.marks.splice(i, 1); continue; } say('ic_spike', _c.set(m.x, m.y, m.z), 0.9); if (here) frost(m.x, m.y, m.z, 5, 1.6); for (const o of alive(f)) if (Math.hypot(o.pos.x - m.x, o.pos.z - m.z) <= m.r + o.radius * 0.4 && o.pos.y - m.y < 1.1) strike(f, o, SPIKE, { n: m.n, charge: 1 }, o.centre(new V3()), m.x, m.z); }
     if (m.t > 1.15) { e.marks.splice(i, 1); if (here) debris(f, m.x, m.y + 0.3, m.z, 3, 2, 0.8); }
   }
   /* shards on their way home: at whoever stands in the line of them */
@@ -196,6 +205,7 @@ function tick(f, dt, dead) {
   }
   for (let i = e.comers.length - 1; i >= 0; i--) { const q = e.comers[i], u = q.u; q.wait -= dt; q.lift = damp(q.lift, 1, 4, dt); if (q.wait <= 0) q.u = Math.max(0, q.u) + dt * q.v; if (!dead && q.u > 0) fly(q, q.x, q.z, q.tx, q.tz, Math.max(0, u), q.u); if (q.u >= 1.12 || dead) e.comers.splice(i, 1); }
   for (let i = e.debris.length - 1; i >= 0; i--) { const d = e.debris[i]; d.t += dt; if (d.t > d.life) { e.debris.splice(i, 1); continue; } if (d.rest) continue; d.vy -= 14 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.r += d.w0 * dt; const g = ground(f, d.x, d.z) + 0.06; if (d.y < g && d.vy < 0) { d.y = g; if (d.vy > -2.2) d.rest = true; d.vy *= -0.35; d.vx *= 0.55; d.vz *= 0.55; d.w0 *= 0.5; } }
+  for (let i = e.rings.length - 1; i >= 0; i--) if ((e.rings[i].t += dt) > e.rings[i].secs) e.rings.splice(i, 1);
   /* the ice on the floor: whoever stands on it has little under their feet */
   for (let i = e.ice.length - 1; i >= 0; i--) { const p = e.ice[i]; p.t += dt * (dead ? 4 : 1); if (p.t > p.life) e.ice.splice(i, 1); }
   for (const o of targets(f)) { const on = !dead && here && o.zone === f.zone && o.grounded && e.ice.some((p) => p.t > 0.3 && p.t < p.life - 0.6 && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < p.r * 0.92 && Math.abs(o.pos.y - p.y) < 0.4); if (on) { o.slick = IC.slick; e.slid.add(o); } else if (e.slid.has(o)) { o.slick = 0; e.slid.delete(o); } }
@@ -214,7 +224,7 @@ function grind(f) {
   }
   for (const s of Shots.flying) if (s.att && s.att.team !== f.team && s.zone === f.zone) for (const h of e.heaps.slice()) if (!h.fly && !(s.ground_ || (s.ground_ = new Set())).has(h) && Math.hypot(s.p.x - h.x, s.p.z - h.z) < IC.heapR && s.p.y - h.y < 1.1) { s.ground_.add(h); hurt(h, s.def.dart && !s.def.heavy ? 1 : 2); }
 }
-function sweepUp(f) { const e = f.ic; for (const k of ['spines', 'marks', 'heaps', 'comers', 'debris', 'ice', 'lanes']) e[k].length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); e.heart = 0; }
+function sweepUp(f) { const e = f.ic; for (const k of ['spines', 'marks', 'heaps', 'comers', 'debris', 'ice', 'lanes', 'rings']) e[k].length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); e.heart = 0; }
 
 // ---- pieces
 /* a blow has landed: the piece nearest to where it did is worn by it, and breaks */
@@ -227,7 +237,7 @@ function wear(f, att, dmg, def) {
   if (w < 0) return; e.pc[w] -= dmg; say('ic_crack', f.pos, 0.5 + 0.4 * (1 - Math.max(0, e.pc[w]) / IC.piece)); if (e.pc[w] <= 0) shear(f, w, att);
 }
 function shear(f, i, by) {
-  const e = f.ic; f.anim.probe(i, 1, _a); const x = _a.x, y = _a.y, z = _a.z, n = e.n++, R = rng(f.id + ':heap:' + n); e.pc[i] = 0; f.anim.piece(i, 0); say('ic_break', f.pos, 1); debris(f, x, y, z, 16, 4.5); if (G.fx) { G.fx.burst(_a, COLD, 26, 5, 0.1); } G.cam?.shake(0.16);
+  const e = f.ic; f.anim.probe(i, 1, _a); const x = _a.x, y = _a.y, z = _a.z, n = e.n++, R = rng(f.id + ':heap:' + n); e.pc[i] = 0; f.anim.piece(i, 0); say('ic_break', f.pos, 1); debris(f, x, y, z, 16, 4.5); if (G.fx) { G.fx.burst(_a, COLD, 14, 5, 0.06); } G.cam?.shake(0.16);
   /* it falls away to the side it was struck from, a step or two off */
   const a = Math.atan2(x - f.pos.x, z - f.pos.z) + R.range(-0.5, 0.5), d = R.range(2.3, 3.4), [hx, hz] = hold(f, f.pos.x + Math.sin(a) * d, f.pos.z + Math.cos(a) * d, IC.arena + 0.6);
   e.heaps.push({ id: f.id + ':heap:' + n, part: i, x: hx, z: hz, y: ground(f, hx, hz), hp: IC.heap, t: 0, lift: 0, fly: null, bits: Array.from({ length: 9 }, () => { const b = R() * TAU, r = Math.sqrt(R()) * 0.55; return { x: Math.cos(b) * r, z: Math.sin(b) * r, y: 0.08 + R() * 0.28 * (1 - r), rx: 1.1 + R() * 0.9, ry: R() * TAU, rz: R() * 0.8, w: 0.6 + R() * 0.5, l: 0.5 + R() * 0.6, lag: R() * 0.25 }; }) });
@@ -241,7 +251,7 @@ const say_ = (n, f, v = 1) => say(n, f.pos, v);
 function begin(f, mv) { const a = f.startMove(mv); a.did = 0; a.rate = 1 + 0.05 * gone(f); f.vel.x *= 0.3; f.vel.z *= 0.3; return a; }
 /* the fight is over without its death: nothing is left lying, and it is the horse again, and whole */
 function calm(f) {
-  const e = f.ic; sweepUp(f); e.form = 'horse'; e.phase2 = e.woke = e.gathering = false; e.pc = [IC.piece, IC.piece, IC.piece]; e.lost = { horse: [], man: [] }; e.callT = e.chargeT = e.volleyT = e.spinesT = e.thrustT = -9; f.iframe = false; f.radius = ICE.radius; f.height = ICE.height;
+  const e = f.ic; sweepUp(f); e.form = 'horse'; e.phase2 = e.woke = e.gathering = false; e.force = null; e.pc = [IC.piece, IC.piece, IC.piece]; e.lost = { horse: [], man: [] }; e.callT = e.chargeT = e.volleyT = e.spinesT = e.thrustT = -9; f.iframe = false; f.radius = ICE.radius; f.height = ICE.height;
   f.anim.grow = 1; for (const k of ['horse', 'man']) for (let i = 0; i < 3; i++) f.anim.piece(i, 1, k); f.anim.show('horse'); f.act = null; if (G.boss === f) G.boss = null;
 }
 export function mind(f, dt, tg, d) {
@@ -263,7 +273,7 @@ export function mind(f, dt, tg, d) {
     if (mv) {
       begin(f, MOVES[mv]); answered(f); f.last = mv;
       if (mv === 'burst') { cleared(f); say_('ic_gather', f); say_('ic_creak', f); } else if (mv === 'call') { e.callT = G.t + IC.callCd; say_('ic_sing', f); }
-      else { say_('ic_gather', f, 0.8); if (mv === 'charge') { e.chargeT = G.t + IC.chargeCd * k; } else if (mv === 'volley') e.volleyT = G.t + IC.volleyCd * k; else if (mv === 'spines') e.spinesT = G.t + IC.spinesCd * k; else if (mv === 'thrust') e.thrustT = G.t + IC.thrustCd * k; }
+      else { say_('ic_gather', f, 0.8); if (mv === 'wheel') say_('ic_creak', f); if (mv === 'charge') { e.chargeT = G.t + IC.chargeCd * k; } else if (mv === 'volley') e.volleyT = G.t + IC.volleyCd * k; else if (mv === 'spines') e.spinesT = G.t + IC.spinesCd * k; else if (mv === 'thrust') e.thrustT = G.t + IC.thrustCd * k; }
       tick(f, dt, false); return true;
     }
   }
@@ -281,15 +291,16 @@ function walk(f, vx, vz, q, dt) {
 }
 function pick(f, near, off_, man) {
   const e = f.ic, t = G.t, R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day), has = (i) => e.pc[i] > 0, C = [];
+  if (e.force) { const q = e.force; if (off_ > 0.45 && t < e.forceT) return null; e.force = null; if (near > MOVES[q].min * 0.7) return q; }
   const heaps = e.heaps.some((h) => !h.fly && h.t > 2.5);
   if (near < MOVES.burst.r - 0.7 && clearingDue(f, PARKED)) return 'burst';
   if (heaps && t >= e.callT && (near > 2.5 || R.chance(0.35))) return 'call';
   if (near < 2.4 && off_ > 1.75 && has(2)) return man ? 'spin' : 'lash';
   if (man) {
-    if (near < 2.3 && off_ < 0.9) { if (has(1) && t >= e.thrustT) C.push('thrust'); if (has(0)) C.push('fall', 'fall'); if (has(2)) C.push('spin'); C.push('mstamp'); if (near < MOVES.mstamp.reach && C.length < 3) C.push('mstamp'); }
-    else if (off_ < 0.7) { if (has(1) && near < MOVES.thrust.max && t >= e.thrustT) C.push('thrust', 'thrust'); if (near > MOVES.spines.min && near < MOVES.spines.max && t >= e.spinesT) C.push('spines'); }
+    if (near < 2.3 && off_ < 0.9) { if (has(1) && t >= e.thrustT) C.push('thrust'); if (has(0)) C.push('fall', 'fall'); if (has(2)) C.push('spin'); C.push('mstamp'); if (t >= e.spinesT) C.push('spines', 'spines'); }
+    else if (off_ < 0.7) { if (has(1) && near < MOVES.thrust.max && t >= e.thrustT) C.push('thrust', 'thrust'); if (near < MOVES.spines.max && t >= e.spinesT) C.push('spines'); }
   } else {
-    if (near < 2.1 && off_ < 0.9) { if (has(1)) C.push('rake', 'rake'); C.push('stamp'); }
+    if (near < 2.1 && off_ < 0.9) { if (has(1)) C.push('rake', 'rake'); C.push('stamp'); if (t >= e.chargeT) C.push('wheel', 'wheel'); }
     else if (off_ < 0.5) { if (near > MOVES.charge.min && near < MOVES.charge.max && t >= e.chargeT) C.push('charge', 'charge'); if (has(0) && near > MOVES.volley.min && near < MOVES.volley.max && t >= e.volleyT) C.push('volley'); }
   }
   const D = C.filter((q) => q !== f.last); return D.length ? R.pick(D) : C.length ? C[0] : null;
@@ -310,27 +321,33 @@ function act(f, dt, tg, d) {
     for (const o of alive(f)) { if (a.hit.has(o)) continue; const dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, al = dx * f.fx + dz * f.fz, ac = Math.abs(dx * f.fz - dz * f.fx); if (al < -0.6 || al > f.radius + o.radius + 0.55 || ac > df.wide + o.radius + 0.12 || Math.abs(o.pos.y - f.pos.y) > 2) continue; a.hit.add(o); strike(f, o, CHARGE, a, o.centre(new V3()), f.pos.x, f.pos.z); }
     if (a.ran - (a.laid || -9) > 2.3 && a.ran > 0.6) { a.laid = a.ran; freeze(f, f.pos.x, f.pos.z, 1.45, a.ran > 1.5); }
   }
+  /* it breaks away from one who is close, for room to come round and charge */
+  if (p === 'wheel') {
+    if (!a.to) { let b = -1; const A = yard(f); for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, R = Math.min(IC.arena, A.go || 99) - 2.5, x = A.x + Math.sin(q) * R, z = A.z + Math.cos(q) * R, ux = x - f.pos.x, uz = z - f.pos.z, l = Math.hypot(ux, uz) || 1, tw = ((tg.pos.x - f.pos.x) * ux + (tg.pos.z - f.pos.z) * uz) / l / (d || 1), v = Math.hypot(x - tg.pos.x, z - tg.pos.z) * (tw > 0.2 ? 0.2 : 1) * Math.min(1, l / 7); if (v > b) { b = v; a.to = [x, z]; } } }
+    const w = Math.atan2(f.pos.x - a.to[0], f.pos.z - a.to[1]); f.yaw = dampAngle(f.yaw, w, 7, dt); if (d > df.clear || Math.hypot(a.to[0] - f.pos.x, a.to[1] - f.pos.z) < 1.2) a.t = df.dur;
+  }
   const more = f.runMove(dt), at = (t) => t0 < t && a.t >= t;
   if (a.t > df.at + 0.1 && df.lunge && a.t >= df.lunge[1]) { /* it slides to a stand */ }
   if (at(df.at)) {
-    if (p === 'charge') { say_('ic_throw', f); if (G.fx) G.fx.dust(f.pos, 6); }
-    else if (p === 'stamp' || p === 'mstamp' || p === 'fall') { const x = f.pos.x + f.fx * df.ahead, z = f.pos.z + f.fz * df.ahead; area(f, x, z, df.r, p === 'stamp' ? STAMP : p === 'fall' ? FALL : HOOF); freeze(f, x, z, df.ice, true); say_('ic_slam', f); say_('ic_freeze', f, 0.7); debris(f, x, f.pos.y + 0.1, z, p === 'mstamp' ? 5 : 10, 4, 0.7); if (G.fx) { _c.set(x, f.pos.y + 0.05, z); G.fx.ring(x, f.pos.y + 0.05, z, df.r, 0x9fd8ee, 0.35); G.fx.dust(_c, 8); } G.cam?.shake(0.34 * (1 - Math.min(1, d / 16))); }
+    if (p === 'charge') { say_('ic_throw', f); frost(f.pos.x, f.pos.y, f.pos.z, 9, 2.5); }
+    else if (p === 'stamp' || p === 'mstamp' || p === 'fall') { const x = f.pos.x + f.fx * df.ahead, z = f.pos.z + f.fz * df.ahead; area(f, x, z, df.r, p === 'stamp' ? STAMP : p === 'fall' ? FALL : HOOF); freeze(f, x, z, df.ice, true); say_('ic_slam', f); say_('ic_freeze', f, 0.7); debris(f, x, f.pos.y + 0.1, z, p === 'mstamp' ? 5 : 10, 4, 0.7); if (G.fx) { ringOut(f, x, f.pos.y + 0.05, z, df.r, 0.35); frost(x, f.pos.y, z, 14, 3.5); } G.cam?.shake(0.34 * (1 - Math.min(1, d / 16))); }
     else if (p === 'volley') loose(f, tg, df);
     else if (p === 'rake') { area(f, f.pos.x, f.pos.z, df.r, RAKE, (o) => facing(f, o, df.arc)); say_('ic_throw', f, 0.8); trail(f, 1); }
     else if (p === 'lash') { area(f, f.pos.x, f.pos.z, df.r, LASH, (o) => facing(f, o, df.arc, true) && low(f, o, df.low)); say_('ic_throw', f, 0.8); trail(f, 2); }
-    else if (p === 'spin') { area(f, f.pos.x, f.pos.z, df.r, SPIN, (o) => low(f, o, df.low)); say_('ic_throw', f); if (G.fx) G.fx.ring(f.pos.x, f.pos.y + 0.35, f.pos.z, df.r + 0.3, 0x9fd8ee, 0.35); }
+    else if (p === 'spin') { area(f, f.pos.x, f.pos.z, df.r, SPIN, (o) => low(f, o, df.low)); say_('ic_throw', f); if (G.fx) ringOut(f, f.pos.x, f.pos.y + 0.35, f.pos.z, df.r + 0.3, 0.35); }
     else if (p === 'thrust') { const x1 = f.pos.x + f.fx * (df.len + 0.4), z1 = f.pos.z + f.fz * (df.len + 0.4), n = { n: a.n, charge: 1 }; for (const o of alive(f)) if (off(o.pos.x, o.pos.z, f.pos.x, f.pos.z, x1, z1)[0] < df.wide + o.radius && Math.abs(o.pos.y - f.pos.y) < 2) { a.hit.add(o); strike(f, o, THRUST, n, o.centre(new V3()), f.pos.x, f.pos.z); } say_('ic_throw', f); trail(f, 1); }
     else if (p === 'spines') { say_('ic_slam', f, 0.7); G.cam?.shake(0.12); }
-    else if (p === 'burst') { clearBlow(f, a, f.pos.x, f.pos.z, df.r, BURST, FLING); say_('ic_burst', f); debris(f, f.pos.x, f.pos.y + 1.4, f.pos.z, 26, 8, 0.7); if (G.fx) { G.fx.ring(f.pos.x, f.pos.y + 0.1, f.pos.z, df.r, 0xbfeaff, 0.45); G.fx.burst(f.centre(_c), COLD, 40, 9, 0.12); } G.cam?.shake(0.35 * (1 - Math.min(1, d / 14))); }
+    else if (p === 'burst') { clearBlow(f, a, f.pos.x, f.pos.z, df.r, BURST, FLING); say_('ic_burst', f); debris(f, f.pos.x, f.pos.y + 1.4, f.pos.z, 26, 8, 0.7); if (G.fx) { ringOut(f, f.pos.x, f.pos.y + 0.1, f.pos.z, df.r, 0.45); G.fx.burst(f.centre(_c), COLD, 40, 9, 0.12); } G.cam?.shake(0.35 * (1 - Math.min(1, d / 14))); }
     else if (p === 'scatter') apart(f);
   }
-  if (p === 'burst' && a.t < df.at && G.fx) { /* the reach of it, drawn in frost on the floor */ const k = a.t / df.at; if (Math.random() < 0.8) { const an = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.sin(an) * df.r, f.pos.y + 0.15, f.pos.z + Math.cos(an) * df.r, -Math.sin(an) * 3 * k, 0.2, -Math.cos(an) * 3 * k, 0.6, 0.22, 0.8, 0.93, 1, 0.4, 0, 0.5, 0.2); } }
+  if (p === 'burst' && a.t < df.at && G.fx) { /* the reach of it, drawn in frost on the floor */ const k = a.t / df.at; if (Math.random() < 0.8) { const an = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.sin(an) * df.r, f.pos.y + 0.15, f.pos.z + Math.cos(an) * df.r, -Math.sin(an) * 3 * k, 0.2, -Math.cos(an) * 3 * k, 0.6, 0.12, 0.8, 0.93, 1, 0.3, 0, 0.5, 0.2); } }
   if (p === 'spines') for (let i = 0; i < df.n; i++) if (at(df.first + i * df.every)) { const v = 0.35, [x, z] = hold(f, tg.pos.x + tg.vel.x * v, tg.pos.z + tg.vel.z * v, IC.arena + 2), n = ++f.swingN, R = rng(f.id + ':spike:' + n); e.marks.push({ x, z, y: ground(f, x, z), r: df.r, rise: df.rise, t: -df.rise, n, bits: Array.from({ length: 7 }, (_, j) => { const b = j / 6 * TAU + R(), r = j ? 0.5 + R() * 0.35 : 0; return { x: Math.cos(b) * r, z: Math.sin(b) * r, w: 0.9 + R() * 0.7, l: j ? 1.0 + R() * 0.7 : 2.2 }; }) }); say('ic_creak', _c.set(x, f.pos.y, z), 0.7); }
   if (p === 'call') call(f, a, df, t0, at);
   if (p === 'scatter') gather(f, a, df, tg, at);
+  if (p === 'wheel') { const v = df.pace * smooth(0, 0.35, a.t) * (Math.abs(angDelta(f.yaw, Math.atan2(f.pos.x - a.to[0], f.pos.z - a.to[1]))) > 1 ? 0.45 : 1); f.vel.x = f.fx * v; f.vel.z = f.fz * v; if (!more) { f.cool = 0.1; f.mode = 'move'; e.force = 'charge'; e.forceT = G.t + 1.6; return; } }
   if (!more) { const R = rng('gap:' + f.id + ':' + f.swingN), g = f.k.gap; f.cool = R.range(g[0], g[1]) * (1 - IC.quick * gone(f)) * (p === 'call' ? 0.6 : 1); f.mode = 'move'; if (R.chance(0.5)) f.strafe = -f.strafe; }
 }
-function trail(f, i) { if (!G.fx) return; for (let j = 0; j < 3; j++) { f.anim.probe(i, j, _c); G.fx.burst(_c, COLD, 6, 2.5, 0.07); } }
+function trail(f, i) { if (!G.fx) return; for (let j = 0; j < 3; j++) { f.anim.probe(i, j, _c); for (let q = 0; q < 5; q++) G.fx.glow.emit(_c.x + (Math.random() - 0.5) * 0.3, _c.y + (Math.random() - 0.5) * 0.3, _c.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 2, Math.random(), (Math.random() - 0.5) * 2, 0.35, 0.06, COLD[0], COLD[1], COLD[2], 1, 3, 1); } }
 /* five spines off the crest, fanned flat about where its mark is going */
 function loose(f, tg, df) {
   const e = f.ic, from = f.anim.probe(0, 0, new V3()), dist = f.dist(tg), T = dist / df.speed, tx = tg.pos.x + tg.vel.x * T * 0.45, tz = tg.pos.z + tg.vel.z * T * 0.45, yaw = Math.atan2(tx - from.x, tz - from.z), flatD = Math.max(1, Math.hypot(tx - from.x, tz - from.z)), t = flatD / df.speed, vy = (tg.pos.y + 1.05 - from.y + 1.1 * t * t) / t;
@@ -344,11 +361,11 @@ function call(f, a, df, t0, at) {
 }
 /* half gone: it draws in, and there is nothing standing there. Where it will get up is across the floor from its mark */
 function scatter(f, tg) {
-  const e = f.ic; e.phase2 = e.gathering = true; e.lanes.length = e.marks.length = 0; f.mode = 'move'; f.post = 0; begin(f, MOVES.scatter).rate = 1; f.iframe = true; say_('ic_gather', f); say_('ic_creak', f);
+  const e = f.ic; e.phase2 = e.gathering = true; e.force = null; e.lanes.length = e.marks.length = 0; f.mode = 'move'; f.post = 0; begin(f, MOVES.scatter).rate = 1; f.iframe = true; say_('ic_gather', f); say_('ic_creak', f);
   const R = rng(f.id + ':gather:' + S.w.day), A = yard(f), back = Math.atan2(A.x - tg.pos.x, A.z - tg.pos.z) + R.range(-0.6, 0.6), r = R.range(6, 9.5); e.to = hold(f, A.x + Math.sin(back) * r, A.z + Math.cos(back) * r); e.hx = f.pos.x; e.hz = f.pos.z; e.fx = f.pos.x; e.fz = f.pos.z;
 }
 function apart(f) {
-  const e = f.ic, c = f.centre(new V3()); f.anim.grow = 0; f.anim.root.visible = false; e.heart = 1; f.radius = 0.05; say_('ic_shatter', f); debris(f, c.x, c.y, c.z, 50, 7, 1.1); if (G.fx) { G.fx.burst(c, COLD, 60, 9, 0.12); G.fx.ring(c.x, f.pos.y + 0.1, c.z, 4, 0xbfeaff, 0.5); } G.cam?.shake(0.4);
+  const e = f.ic, c = f.centre(new V3()); f.anim.grow = 0; f.anim.root.visible = false; e.heart = 1; f.radius = 0.05; say_('ic_shatter', f); debris(f, c.x, c.y, c.z, 50, 7, 1.1); if (G.fx) { G.fx.burst(c, COLD, 60, 9, 0.12); ringOut(f, c.x, f.pos.y + 0.1, c.z, 4, 0.5); } G.cam?.shake(0.4);
 }
 function gather(f, a, df, tg, at) {
   const e = f.ic, u = smooth(df.heart[0], df.heart[1], a.t), P = f.pos; if (a.t < df.at) return;
@@ -357,8 +374,8 @@ function gather(f, a, df, tg, at) {
   if (at(1.0)) { const R = rng(f.id + ':comers:' + S.w.day); for (let i = 0; i < 7; i++) { const b = i / 7 * TAU + R.range(-0.3, 0.3), r = R.range(1.2, 4.5), [x, z] = hold(f, e.fx + Math.sin(b) * r, e.fz + Math.cos(b) * r, IC.arena + 0.6); e.comers.push({ x, z, y: ground(f, x, z), tx: e.to[0], tz: e.to[1], u: -1, s: i, lift: 0, wait: df.home - 1.0 + (i % 3) * 0.16, v: 14 / Math.max(3, Math.hypot(x - e.to[0], z - e.to[1])), hit: new Set() }); } say('ic_sing', _c.set(e.to[0], P.y, e.to[1]), 0.9); }
   if (a.t > 1.0 && a.t < df.home + 0.4) { for (const q of e.comers) if (q.u < 0) e.lanes.push({ x0: q.x, z0: q.z, x1: q.tx, z1: q.tz, y: P.y, w: 0.75, k: 1.4 * smooth(1.05, 1.5, a.t) }); }
   if (at(df.home)) { say('ic_throw', P, 1); e.heaps.length = 0; e.form = 'man'; f.anim.show('man'); f.height = 3.0; e.pc = [0, 1, 2].map((i) => { const lost = e.lost.horse[i]; f.anim.piece(i, lost ? 0 : 1, 'man'); return lost ? 0 : IC.piece; }); }
-  if (a.t >= df.grow[0]) { f.anim.grow = Math.max(0.02, smooth(df.grow[0], df.grow[1], a.t)); e.heart = Math.max(0, 1 - f.anim.grow * 1.4); f.radius = lerp(0.05, 0.66, f.anim.grow); if (at(df.grow[0] + 0.05)) say_('ic_break', f, 0.9); if (G.fx && Math.random() < 0.7) G.fx.soft.emit(P.x + (Math.random() - 0.5), P.y + Math.random() * 2, P.z + (Math.random() - 0.5), 0, 0.6, 0, 0.8, 0.4, 0.85, 0.95, 1, 0.3, 0, 1, 0.8); }
-  if (at(df.grow[1])) { f.anim.grow = 1; f.radius = 0.66; f.iframe = false; e.gathering = false; e.heart = 0; e.spinesT = G.t + 1.2; e.thrustT = G.t; say_('ic_wake', f); if (G.fx) G.fx.ring(P.x, P.y + 0.1, P.z, 3, 0xbfeaff, 0.5); }
+  if (a.t >= df.grow[0]) { f.anim.grow = Math.max(0.02, smooth(df.grow[0], df.grow[1], a.t)); e.heart = Math.max(0, 1 - f.anim.grow * 1.4); f.radius = lerp(0.05, 0.66, f.anim.grow); if (at(df.grow[0] + 0.05)) say_('ic_break', f, 0.9); if (G.fx && Math.random() < 0.7) G.fx.soft.emit(P.x + (Math.random() - 0.5), P.y + Math.random() * 2, P.z + (Math.random() - 0.5), 0, 0.6, 0, 0.8, 0.2, 0.85, 0.95, 1, 0.14, 0, 1, 0.8); }
+  if (at(df.grow[1])) { f.anim.grow = 1; f.radius = 0.66; f.iframe = false; e.gathering = false; e.heart = 0; e.spinesT = G.t + 1.2; e.thrustT = G.t; say_('ic_wake', f); if (G.fx) ringOut(f, P.x, P.y + 0.1, P.z, 3, 0.5); }
 }
 
 let heard = false;
@@ -366,7 +383,7 @@ function onHit(att, tgt, dmg, def) { if (tgt && tgt.type === 'ice' && tgt.ic && 
 /* what a Foe of this kind is given beside what every foe has (actors/foes.js, the constructor) */
 export function attachIce(f, T) {
   if (!heard) { heard = true; G.on('hit', onHit); }
-  f.ic = { form: 'horse', phase2: false, gathering: false, woke: false, pc: [IC.piece, IC.piece, IC.piece], lost: { horse: [], man: [] }, spines: [], marks: [], heaps: [], comers: [], debris: [], ice: [], lanes: [], slid: new Set(), swung: new Map(), n: 0, heart: 0, hx: 0, hz: 0, callT: -9, chargeT: -9, volleyT: -9, spinesT: -9, thrustT: -9, F: fittings() };
+  f.ic = { form: 'horse', phase2: false, gathering: false, woke: false, pc: [IC.piece, IC.piece, IC.piece], lost: { horse: [], man: [] }, spines: [], marks: [], heaps: [], comers: [], debris: [], ice: [], lanes: [], rings: [], slid: new Set(), swung: new Map(), n: 0, heart: 0, hx: 0, hz: 0, callT: -9, chargeT: -9, volleyT: -9, spinesT: -9, thrustT: -9, force: null, forceT: -9, F: fittings() };
   f.rig = buildIce(); f.anim = new IceAnim(f.rig, f, T); f.heavies = false; f.dmgMod = () => traded(f, PARKED);
   f.anim.onStep = (k) => { say('ic_hoof', f.pos, k); if (Math.random() < 0.18) say('ic_creak', f.pos, 0.4); };
   /* down: it kneels, and then there is only ice on the floor, and in a little while not that */

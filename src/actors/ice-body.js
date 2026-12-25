@@ -54,7 +54,7 @@ const SHELL = /* glsl */`
   float soft = clamp(0.38 + cloud * 0.45, 0.0, 1.0);
   outgoingLight = inner * soft + refl + lit * vec3(0.8, 0.95, 1.0) * (edge * 0.75 + veins * 0.35 + cr * 0.8) + uGlow * (0.25 + 0.75 * edge + veins);
   diffuseColor.a = clamp(max(uBody, 0.30 + 0.55 * fres + cloud * 0.4 + edge * 0.5 + veins * 0.25 + cr * 0.6), 0.0, 1.0);
-  outgoingLight = mix(outgoingLight, vec3(1.5, 1.9, 2.1), uFlash * 0.6);
+  outgoingLight = mix(outgoingLight, vec3(1.5, 1.9, 2.1), uFlash * 0.28);
 }
 `;
 const CORE = /* glsl */`
@@ -63,7 +63,7 @@ const CORE = /* glsl */`
   vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(0.05)); vec4 n1 = iceN(vOP * 2.9);
   outgoingLight *= 0.78 + 0.4 * n1.y; outgoingLight += lit * vec3(0.10, 0.24, 0.30) * (1.0 - nv) + lit * 0.25 * vein(n1.x, 0.03);
   outgoingLight += uGlow * (1.0 + 1.5 * (1.0 - nv)) + lit * uWhite * 0.4;
-  outgoingLight = mix(outgoingLight, vec3(1.5, 1.9, 2.1), uFlash * 0.6);
+  outgoingLight = mix(outgoingLight, vec3(1.5, 1.9, 2.1), uFlash * 0.28);
 }
 `;
 /* one set of uniforms a body, shared by its two skins: how struck, how it glows, how cracked each piece is */
@@ -276,7 +276,7 @@ const POSES = {
     pawW: { chest: [-0.12, 0, 0], neck: [-0.75, 0, 0], neck2: [-0.35, 0, 0], head: [-0.15, 0, 0], fRU: [0.95, 0, 0], fRL: [-1.5, 0, 0], sA: [-0.25, 0.3, 0], tA: [-0.8, 0, 0], hRU: [0.25, 0, 0], hRL: [-0.5, 0, 0], hRG: [0.4, 0, 0], hLU: [0.25, 0, 0], hLL: [-0.5, 0, 0], hLG: [0.4, 0, 0] },
     run: { neck: [-0.62, 0, 0], neck2: [-0.35, 0, 0], head: [0.12, 0, 0], jaw: [-0.3, 0, 0], sA: [-0.3, 0.35, 0], tA: [-0.95, 0, 0], tB: [-0.2, 0, 0], crestA: [0.35, 0, 0], crestB: [0.3, 0, 0], crestC: [0.35, 0, 0] },
     blown: { chest: [-0.08, 0, 0], neck: [-0.95, 0, 0], neck2: [-0.35, 0, 0], head: [-0.25, 0, 0], jaw: [-0.35, 0, 0], fRU: [0.35, 0, 0.12], fLU: [0.35, 0, -0.12], fRL: [-0.1, 0, 0], fLL: [-0.1, 0, 0] },
-    rear: { hips: [0.95, 0, 0], spine: [0.1, 0, 0], neck: [-0.35, 0, 0], neck2: [-0.35, 0, 0], head: [-0.6, 0, 0], jaw: [-0.5, 0, 0], fRU: [0.75, 0, 0], fRL: [-1.75, 0, 0], fRH: [-0.5, 0, 0], fLU: [1.15, 0, 0], fLL: [-1.9, 0, 0], fLH: [-0.5, 0, 0], hRU: [-0.55, 0, 0.08], hRL: [-0.5, 0, 0], hRG: [0.1, 0, 0], hLU: [-0.7, 0, -0.08], hLL: [-0.4, 0, 0], hLG: [0.15, 0, 0], tA: [-0.4, 0, 0], sA: [0.4, 0.4, 0] },
+    rear: { hips: [0.95, 0, 0], spine: [0.1, 0, 0], neck: [-0.35, 0, 0], neck2: [-0.35, 0, 0], head: [-0.6, 0, 0], jaw: [-0.5, 0, 0], fRU: [0.75, 0, 0], fRL: [-1.75, 0, 0], fRH: [-0.5, 0, 0], fLU: [1.15, 0, 0], fLL: [-1.9, 0, 0], fLH: [-0.5, 0, 0], hRU: [-0.55, 0, 0.08], hRL: [-0.5, 0, 0], hRG: [0.1, 0, 0], hLU: [-0.7, 0, -0.08], hLL: [-0.4, 0, 0], hLG: [0.15, 0, 0], tA: [-0.4, 0, 0], sA: [-0.7, 0.1, 0.25], sB: [0.25, 0, 0] },
     down: { hips: [-0.14, 0, 0], chest: [-0.1, 0, 0], neck: [-0.7, 0, 0], neck2: [-0.2, 0, 0], head: [0.1, 0, 0], jaw: [-0.4, 0, 0], fRU: [0.5, 0, 0], fRL: [-0.45, 0, 0], fLU: [0.5, 0, 0], fLL: [-0.45, 0, 0], hRU: [0.1, 0, 0], hLU: [0.1, 0, 0] },
     tossW: { neck: [0.45, 0, 0], neck2: [0.4, 0, 0], head: [-0.55, 0, 0], crestA: [-0.5, 0, 0], crestB: [-0.45, 0, 0], crestC: [-0.5, 0, 0], chest: [0.08, 0, 0] },
     tossT: { neck: [-0.95, 0, 0], neck2: [-0.55, 0, 0], head: [-0.3, 0, 0], crestA: [-0.75, 0, 0], crestB: [-0.5, 0, 0], crestC: [-0.8, 0, 0] },
@@ -284,13 +284,13 @@ const POSES = {
     rakeT: { chest: [0, -0.25, 0], neck: [0, 0.25, 0], sA: [-0.3, -1.25, 0], sB: [0.12, 0, 0] },
     lashW: { hips: [-0.08, -0.3, 0], tA: [-1.0, 1.25, 0], tB: [-0.35, 0.4, 0], neck: [0, 0.5, 0], neck2: [0, 0.5, 0] },
     lashT: { hips: [-0.1, 0.35, 0], tA: [-1.05, -1.45, 0], tB: [-0.35, -0.5, 0], neck: [0, 0.5, 0], neck2: [0, 0.5, 0] },
-    drawn: { chest: [-0.05, 0, 0], neck: [0.5, 0, 0], neck2: [0.2, 0, 0], head: [-0.95, 0, 0], fRU: [0.55, 0, 0], fRL: [-1.1, 0, 0], fRH: [0.5, 0, 0], fLU: [0.55, 0, 0], fLL: [-1.1, 0, 0], fLH: [0.5, 0, 0], hRU: [0.5, 0, 0], hRL: [-0.9, 0, 0], hRG: [0.55, 0, 0], hLU: [0.5, 0, 0], hLL: [-0.9, 0, 0], hLG: [0.55, 0, 0], crestA: [0.5, 0, 0], crestB: [0.45, 0, 0], crestC: [0.5, 0, 0], sA: [0.3, -0.2, -0.3], sB: [0.6, 0, 0], tA: [0.45, 0, 0] },
+    drawn: { chest: [-0.05, 0, 0], neck: [0.5, 0, 0], neck2: [0.2, 0, 0], head: [-0.95, 0, 0], fRU: [0.55, 0, 0], fRL: [-1.1, 0, 0], fRH: [0.5, 0, 0], fLU: [0.55, 0, 0], fLL: [-1.1, 0, 0], fLH: [0.5, 0, 0], hRU: [0.5, 0, 0], hRL: [-0.9, 0, 0], hRG: [0.55, 0, 0], hLU: [0.5, 0, 0], hLL: [-0.9, 0, 0], hLG: [0.55, 0, 0], crestA: [0.5, 0, 0], crestB: [0.45, 0, 0], crestC: [0.5, 0, 0], sA: [-0.35, -0.1, -0.1], sB: [0.35, 0, 0], tA: [0.45, 0, 0] },
     flung: { neck: [0.3, 0, 0], neck2: [0.15, 0, 0], head: [0.35, 0, 0], jaw: [-0.6, 0, 0], crestA: [-0.6, 0, 0], crestB: [-0.6, 0, 0], crestC: [-0.6, 0, 0], sA: [0.2, 0.9, 0.3], tA: [-1.2, 0, 0], fRU: [0.2, 0, 0.2], fLU: [0.2, 0, -0.2], hRU: [-0.15, 0, 0.12], hLU: [-0.15, 0, -0.12] },
     sing: { neck: [0.42, 0, 0], neck2: [0.25, 0, 0], head: [0.75, 0, 0], jaw: [-0.55, 0, 0], tA: [-0.35, 0, 0], sA: [0.15, 0.35, 0] },
     kneel: { hips: [-0.3, 0, 0.05], chest: [-0.12, 0, 0], neck: [-0.7, 0.2, 0], neck2: [-0.5, 0, 0], head: [-0.2, 0, 0.2], jaw: [-0.4, 0, 0], fRU: [0.7, 0, 0], fRL: [-2.1, 0, 0], fRH: [-0.5, 0, 0], fLU: [1.2, 0, 0], fLL: [-1.7, 0, 0], fLH: [0.3, 0, 0], hRU: [0.4, 0, 0], hRL: [-0.2, 0, 0], hLU: [0.3, 0, 0], sA: [-0.5, -0.1, 0], sB: [0.3, 0, 0] },
   },
   man: {
-    thrustW: { spine: [-0.1, -0.35, 0], chest: [-0.05, -0.6, 0], head: [0.15, 0.7, 0], rU: [-0.75, 0, 0.2], rL: [2.25, 0, 0], lU: [0.9, 0, -0.3], lL: [0.7, 0, 0], hRU: [-0.25, 0, 0.08], hLU: [0.45, 0, -0.08], hLL: [-0.35, 0, 0] },
+    thrustW: { spine: [-0.1, -0.35, 0], chest: [-0.05, -0.6, 0], head: [0.15, 0.7, 0], rU: [-0.75, 0, 0.2], rL: [2.25, 0, 0], lU: [-0.35, 0, -0.45], lL: [0.5, 0, 0], hRU: [-0.25, 0, 0.08], hLU: [0.45, 0, -0.08], hLL: [-0.35, 0, 0] },
     thrustT: { spine: [-0.4, 0.25, 0], chest: [-0.3, 0.4, 0], head: [0.5, -0.5, 0], rU: [2.1, 0, -0.05], rL: [0.12, 0, 0], lU: [-0.5, 0, -0.5], lL: [0.6, 0, 0], hRU: [-0.55, 0, 0.06], hRL: [0.05, 0, 0], hLU: [0.9, 0, -0.06], hLL: [-0.8, 0, 0], hLG: [0.2, 0, 0] },
     fallW: { spine: [0.18, 0.1, 0], chest: [0.3, 0.2, 0], head: [-0.1, 0, 0], lU: [2.95, 0, -0.1], lL: [0.45, 0, 0], rU: [0.1, 0, 0.7], rL: [0.5, 0, 0] },
     fallT: { spine: [-0.6, 0, 0], chest: [-0.5, -0.15, 0], head: [0.75, 0, 0], lU: [1.75, 0, 0.2], lL: [0.1, 0, 0], rU: [-0.2, 0, 0.6], rL: [0.6, 0, 0], hRU: [0.95, 0, 0.1], hRL: [-1.1, 0, 0], hRG: [0.45, 0, 0], hLU: [0.95, 0, -0.1], hLL: [-1.1, 0, 0], hLG: [0.45, 0, 0] },
@@ -333,6 +333,7 @@ export class IceAnim {
     if (stag) { this.mix('kneel', 1); snap = 9; glow = 0.5 + 0.2 * Math.sin(this.t * 19); }
     else if (hurt) { this.mix('kneel', 0.35); snap = 14; }
     else if (pose === 'charge') { const w = on(0, 0.35) * (1 - on(d.lunge[0] - 0.08, d.lunge[0])), go = on(d.lunge[0] - 0.08, d.lunge[0] + 0.05) * (1 - on(d.lunge[1], d.lunge[1] + 0.15)), bl = on(d.lunge[1], d.lunge[1] + 0.25) * (1 - on(d.dur - 0.35, d.dur)); this.mix('pawW', w); this.mix('run', go); this.mix('blown', bl); if (w > 0.1) { const p = Math.sin(t * 13); T.fRU[0] += 0.4 * p * w; T.fRL[0] += 0.4 * p * w; } gallop = go > 0.3; snap = 16; glow = 1 + 0.8 * w; }
+    else if (pose === 'wheel') { this.mix('run', 0.8); gallop = v > 2.5; snap = 12; }
     else if (pose === 'stamp') { this.mix('rear', wk(d.at, 0.55)); this.mix('down', th(d.at, d.at + 0.55, d.dur - 0.1)); snap = t > d.at - 0.14 && t < d.at + 0.1 ? 34 : 8; }
     else if (pose === 'volley') { this.mix('tossW', wk(d.at, 0.5)); this.mix('tossT', th(d.at, d.at + 0.25, d.at + 0.7)); shiver = wk(d.at) * 0.6; snap = t > d.at - 0.14 && t < d.at + 0.1 ? 30 : 9; }
     else if (pose === 'rake') { this.mix('rakeW', on(0, d.at * 0.6) * (1 - on(d.at - 0.06, d.at + 0.06))); this.mix('rakeT', on(d.at - 0.06, d.at + 0.1) * (1 - on(d.at + 0.35, d.dur))); snap = t > d.at - 0.08 && t < d.at + 0.2 ? 26 : 11; }
@@ -347,7 +348,7 @@ export class IceAnim {
     else if (pose === 'scatter') { shiver = 1; this.mix(t < 0.5 ? 'drawn' : 'sing', 1); glow = 2.2; snap = 12; }
     else if (!s.alert) { if (horse) this.mix('drink', 1); snap = 3.5; glow = 0.7; }
     /* its gait: a walk and a trot with the legs in pairs across, a gallop with them in pairs before and behind */
-    const mv = sat(v / 0.8) * (stag ? 0 : pose && !gallop && pose !== 'charge' ? 0.3 : 1), dir = s.vx * -Math.sin(s.yaw) + s.vz * -Math.cos(s.yaw) < -0.2 ? -1 : 1;
+    const mv = sat(v / 0.8) * (stag ? 0 : pose && !gallop && pose !== 'charge' && pose !== 'wheel' ? 0.3 : 1), dir = s.vx * -Math.sin(s.yaw) + s.vz * -Math.cos(s.yaw) < -0.2 ? -1 : 1;
     if (mv > 0.02) {
       this.phase = (this.phase + dir * dt * (gallop ? 2.4 : 0.55 + v * (horse ? 0.3 : 0.32)) + 1) % 1; const ph = this.phase * TAU, am = (gallop ? 0.85 : horse ? 0.36 + Math.min(v, 5) * 0.05 : 0.42 + Math.min(v, 4) * 0.05) * mv;
       const legs = horse ? [['fR', 0, 0], ['fL', gallop ? 0.5 : Math.PI, 0], ['hR', Math.PI, 1], ['hL', gallop ? Math.PI + 0.5 : 0, 1]] : [['hR', 0, 1], ['hL', Math.PI, 1]];
