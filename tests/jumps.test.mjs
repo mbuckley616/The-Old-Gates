@@ -1683,7 +1683,6 @@ try {
   const cramped = await page.evaluate(async () => {
     const { showZone } = await import('/src/game/play.js'), { ROWS } = await import('/src/world/ironhaven-rooms.js'), was = G.noDraw, low = {}; let n = 0; G.noDraw = true;
     for (const z of ['deepwood', 'ironhaven', ...ROWS.map((r) => r.id), 'vale']) { showZone(z); await new Promise((r) => setTimeout(r, 0)); const l = G.chestRoom(); n = Math.max(n, l.length); for (const q of l) if (q.room < 1.5) low[q.id] = q.room; }
-    delete low['iron-oldhouse:0'];   /* (the old house is being made roomier, its chest with it: Session 3582, which takes this line out) */
     G.noDraw = was; return { n, low };
   });
   t.check('every chest has a metre and a half of clear floor before it', cramped.n > 40 && Object.keys(cramped.low).length === 0, JSON.stringify(cramped));
