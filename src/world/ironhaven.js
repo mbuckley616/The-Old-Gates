@@ -240,15 +240,19 @@ export const PLAN = {
    The paper's grey blocks stood here for the wall, the Keep and the tall things until each was built, and a plain bank for
    the causeway: all are built, and the blocks and the bank are gone (Session 3555) */
 /* The city's pieces (docs/regions/ironhaven.md, "in what order"). Each is a module of its own, `world/ironhaven-<piece>.js`,
-   that hands over one row: `{ id, order, build(g, zone), jumps(kit), paint(bare, stroke) }`. `world/ironhaven-parts.js` lists the
+   that hands over one row: `{ id, order, build(g, zone), jumps(kit), paint(bare, stroke, crops) }`. `world/ironhaven-parts.js` lists the
    modules and registers their rows here, so this file imports none of them and a piece may read `PLAN` as it loads.
    `paint(bare, stroke)` is the ground it paves, painted with the land's own (`bare([{ pts, wide } or { box: [x0, x1, z0, z1] }, ...])`):
-   sharp-edged fills, which cost nothing where the kit's `bareStreets` is a pass over the whole mask a stroke */
+   sharp-edged fills, which cost nothing where the kit's `bareStreets` is a pass over the whole mask a stroke; `crops([[x, z], ...])` is a field.
+   And since round seven (Session 3580) a row may also hand over what lives there: `foes` (rows, as any region's `foes`),
+   `packs` (as `PACKS`, world/layout.js) and `life` (a function that answers the region's table for render/life.js; one row has it) */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
 function build(g, zone) {
   const made = {};
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
+  /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
+  for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;
 }
 
@@ -275,7 +279,7 @@ export const IRONHAVEN = {
      (world/regions.js, `shut`): the wind at the edge blows there as anywhere. La Route Royale and the north road are
      no ways at all: nothing lies beyond them yet */
   origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, shut: true }],
-  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, foes: [], raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
+  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
   forest, holes: [], high: H.lake,   /* the lake is this country's floor: grass to about 355 m, bare flank above, snow on the far peaks */
   lawn: { x: 0, z: -304, hx: 262, hz: 232 },   /* where its grass is a town's and has no heather in it: inside the wall */
   rust: 1, heath: 1,   /* its rock is red-brown, iron in it, and its grass is broken by heather (render/shared.js, `landTextures`) */
@@ -323,7 +327,8 @@ export const IRONHAVEN = {
     disc(PLAN.mine.x, PLAN.mine.z, PLAN.mine.r, '#005000', 5);
     // and what each piece of the city lays its paving on, from the piece itself (`paint` in its row): stony ground, no grass
     const k = X(1) - X(0), bare = (list) => { g.fillStyle = g.strokeStyle = '#00c800'; for (const s of list) { if (s.box) { const [x0, x1, z0, z1] = s.box; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); continue; } g.lineWidth = s.wide * k; g.beginPath(); s.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); } };
-    g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) p.paint(bare, stroke); g.restore();
+    const crops = (P) => { g.save(); fill(P, '#0000ff', 1.2); g.restore(); };   /* a field, as the ones above are painted */
+    g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) p.paint(bare, stroke, crops); g.restore();
   },
   /* the Tidewater: one ribbon along it at middle water (render/water.js draws it only where the land lies under
      it), cut to the lake's own shape and 50 m beyond its shore, where the beach stands over the highest water. The
