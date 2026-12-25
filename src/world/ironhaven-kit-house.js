@@ -26,7 +26,7 @@ export const stream = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x
 export const LOOKS = {
   grey: {
     wall: [0x585a5e, 0x4e5156, 0x64625c, 0x545652, 0x5c5f66, 0x484c52, 0x68645f], ground: null, trim: 0x7c7d80, base: 0x414347,
-    roof: [0x363c46, 0x2f353f, 0x3e4349, 0x2a2f36, 0x34393c], wood: [0x4a3626, 0x3a2c22, 0x54402c, 0x2e2622],
+    /* slates from five quarries (Session 3555): five near-blacks made one dark band of every district from across the lake */ roof: [0x4b5767, 0x343c49, 0x5b5b5a, 0x48423f, 0x4a5650], wood: [0x4a3626, 0x3a2c22, 0x54402c, 0x2e2622],
     paint: [0x2c3a33, 0x4a2a24, 0x2a3440, 0x4a4028, 0x33302c, 0x5a2e22], awning: [0x6a2a22, 0x2c4438, 0x8a7a54, 0x34405a],
     wallSurf: SURF.stone, groundSurf: SURF.stone, roofSurf: SURF.stone,
     storey0: [2.9, 3.3], storey: [2.55, 2.9], pitch: [47, 57], sill: 0.95, head: 0.5, reveal: 0.16, pane: 0.46, paneMax: 1.2, eave: 0.32,
@@ -147,7 +147,8 @@ export function farMaterial() {
         float win = smoothstep(0.27 - fw.x, 0.27 + fw.x, f.x) * (1.0 - smoothstep(0.73 - fw.x, 0.73 + fw.x, f.x)) * smoothstep(0.3 - fw.y, 0.3 + fw.y, f.y) * (1.0 - smoothstep(0.78 - fw.y, 0.78 + fw.y, f.y));
         float m = ex * mix(0.22, win, 1.0 - smoothstep(0.3, 0.8, max(fw.x, fw.y)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${DARK.join(', ')}), m);
-        fEm = vec3(1.0, 0.56, 0.2) * 2.0 * smoothstep(0.0, 0.5, uNight) * lit * m;
+        /* a window smaller than a pixel is still a light: from the far shore it burns as bright as the near one looks */
+        fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * m;
       }
     }`,
     flight: 'outgoingLight += fEm;',

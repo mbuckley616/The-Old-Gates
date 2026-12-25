@@ -309,6 +309,10 @@ export const IRONHAVEN = {
   id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, foes: [], raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
   forest, holes: [], high: H.lake,   /* the lake is this country's floor: grass to about 355 m, bare flank above, snow on the far peaks */
   rust: 1, heath: 1,   /* its rock is red-brown, iron in it, and its grass is broken by heather (render/shared.js, `landTextures`) */
+  /* the haze that stands behind the city, at the foot of the red cliffs (render/shared.js, `standingAir`; Session 3555):
+     from the line `z`, just outside the north wall, `thick` a metre, a third of it every `tall` metres over `y`; and
+     by night the light of the city on it, about `glow.x`. It is what lets the roofs and the Keep be seen from the Brow */
+  air: { z: -548, y: 246, tall: 95, thick: 0.0062, glow: { x: 0, wide: 300, night: 0.05 } },
   tier: () => 3,
   /* [x, z, within, the name]: the canon's Ironhaven; the Tidewater and the Brow are drafts */
   names: [[0, -300, 290, 'Ironhaven'], [80, 140, 210, 'The Tidewater'], [BROW.x, BROW.z, 80, 'The Brow']],

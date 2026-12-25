@@ -110,6 +110,25 @@ vec4 landTex(vec3 P, float s, float vf, float wz){
   // no branch: a texture read inside one has no derivatives to choose its mip by
   return mix(texture2D(noiseTex, P.xz * s), faceTex(P, s, wz, vec2(0.0)), vf);
 }
+/* Rock in the snow (Session 3555). The far peaks are a grid of a hundred metres and more, so their slopes are smooth, and
+   snow laid by height and slope alone covered them like icing. Ribs of rock run down the face instead (the noise read on
+   the face itself and drawn out up and down it): x, the great buttresses; y, the finer ribs between. Snow lies in the
+   gullies between them, thinner the steeper the face, and the ribs tilt the light */
+vec2 snowRib(vec3 P, float wz){
+  vec3 q = vec3(P.x, P.y * 0.42, P.z);
+  return vec2(faceTex(q, 0.0016, wz, vec2(0.31, 0.07)).r * 0.55 + faceTex(q, 0.0047, wz, vec2(0.17, 0.43)).g * 0.45, faceTex(q, 0.0131, wz, vec2(0.05, 0.61)).b * 0.6 + faceTex(q, 0.031, wz, vec2(0.71, 0.13)).a * 0.4);
+}
+float snowOn(float alt, float slope, vec2 rb){
+  float r = rb.x * 0.62 + rb.y * 0.38, lie = smoothstep(330.0, 460.0, alt + (rb.y - 0.5) * 160.0);
+  return lie * (1.0 - smoothstep(0.47, 0.56, r + (slope - 0.2) * 0.75 - smoothstep(400.0, 760.0, alt) * 0.06));
+}
+vec3 ribbed(vec3 N, vec3 P){
+  float sl = 1.0 - N.y, k = smoothstep(0.05, 0.2, sl) * smoothstep(500.0, 1100.0, length(P - cameraPosition)) * smoothstep(60.0, 260.0, P.y - uHigh);
+  if (k <= 0.0) return N;
+  vec3 o = normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)), t = vec3(-o.z, 0.0, o.x); float wz = smoothstep(0.3, 0.7, abs(o.x));
+  vec2 a = snowRib(P - t * 16.0, wz), b = snowRib(P + t * 16.0, wz);
+  return normalize(N - t * dot(b - a, vec2(5.0, 2.2)) * k);
+}
 vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float slope = 1.0 - N.y;
   float vf = smoothstep(0.2, 0.42, slope), wz = smoothstep(0.3, 0.7, abs(normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)).x));
@@ -153,6 +172,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   float alt = P.y - uHigh + (n2 - 0.5) * 34.0;
   c = mix(c, mix(mix(vec3(0.24, 0.26, 0.11), vec3(0.27, 0.17, 0.11), uRust), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
   float snow = smoothstep(330.0, 400.0, alt + n3 * 40.0) * smoothstep(0.62, 0.36, slope);
+  if (uRust > 0.0) { vec2 rb = snowRib(P, wz); snow = snowOn(alt + n3 * 40.0, slope, rb); }   /* Ironhaven's peaks: rock through the snow (Session 3555) */
   c = mix(c, vec3(0.86, 0.9, 0.97), snow);
   float shore = smoothstep(1.5, 0.3, P.y + (n3 - 0.5) * 0.6);
   c = mix(c, vec3(0.5, 0.42, 0.28) * (0.75 + 0.35 * n4), shore * (1.0 - rockAmt));
@@ -215,6 +235,7 @@ ${HOLE}
 #if !defined(FAR) || defined(WIN)
   F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
+  if (uRust > 0.0) nrmW = ribbed(nrmW, vWPos);
   diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
   /* the swirl under a column of rising air, seen from further off than the grass is drawn (render/shared.js) */
   { float lm = liftRing(vWPos.xz).y; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.04, 0.042, 0.016), lm * 0.6); }

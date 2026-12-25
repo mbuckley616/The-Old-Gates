@@ -1,15 +1,17 @@
-/* Ironhaven, piece 10: the skyline: far models switched by district, the budget’s rows, the map’s marks (docs/regions/ironhaven.md, "in what order").
-   An empty place kept for it (25 Dec 2026), so that the session which builds this piece edits this file and no line
-   another piece edits. Everything of the piece lives here or in files of its own beside this one:
-   - `build(g, zone)` is called once, the first time the region is loaded, in the order of `order`; what it returns
-     is kept in `G.builtOf.ironhaven.skyline`.
-   - `replaces` names the grey stand-ins of `world/ironhaven.js` this piece has built for real
-     ('wall', 'keep', 'beacon', 'stack', 'mage', 'statue', 'bank'): they are then not drawn.
-   - `jumps(kit)` returns this piece's jump-ins, as rows of `JUMPS` (`game/jumps.js`); `kit` holds what a row there
-     is written with: `facing`, `leaper`, `glider`, `runner`, `blooded`, `seasoned`, and `S`.
-   `PLAN`, `H`, `cityY`, `streetY`, `lakeD` and `tideAt` are imports from `./ironhaven.js`, which imports nothing of this */
+/* Ironhaven, piece 10: the skyline, and the city joined up (docs/regions/ironhaven.md, "in what order"; Session 3555). */
+import { G } from '../game/ctx.js';
+import { U } from '../render/shared.js';
+import { IRONHAVEN } from './ironhaven.js';
+
+function build(g, zone) {
+  const o = new THREE.Object3D(); o.name = 'ironhaven:skyline:watch';
+  /* the city's light on the haze behind it: as dark as it is, and no more */
+  o.updateMatrixWorld = () => { if (G.region === 'ironhaven') U.uAirGlow.value.w = IRONHAVEN.air.glow.night * U.uNight.value; };
+  g.add(o);
+  return {};
+}
 export const SKYLINE = {
   id: 'skyline', order: 10, replaces: [],
-  build(g, zone) { },
+  build,
   jumps(kit) { return {}; },
 };
