@@ -6,6 +6,7 @@ const t = suite('jumps'), game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
 page.setDefaultNavigationTimeout(120000);
 const MINE = ['{"mark":"character"}', '{"mark":"world"}'];
+const ARMS_OUT = -12;   /* centimetres: how far inside his padded chest an elbow or a wrist of the Outlaw Chief's may be in a move (Session 3531; -20 to -27 before it) */
 try {
   await game.title();
   // a save of the player's own, to prove that no jump reads or writes it
@@ -1123,6 +1124,29 @@ try {
   });
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
     chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
+
+  /* his arms (Session 3531; `clearArms`, actors/chief.js): through each of his six moves by name and a second of standing, the
+     middle of each elbow and each wrist is measured against his own torso and head (`outside`: the chest as he is built, with
+     5 cm before it for the pelt). Standing, none is inside at all; in a move none is more than `ARMS_OUT` inside, which is the
+     right elbow at his collar as the back-hew lands, where the blade is left where the move puts it. Before the session the
+     left wrist stood 11 cm inside as he stood and 20 to 27 in every move. The moves are named: a seventh is added here by hand */
+  const arms = await page.evaluate(async () => {
+    const { CHIEF_MOVES, outside } = await import('./src/actors/chief.js');
+    const was = G.noDraw; G.noDraw = true; G.jump('greywatch-chief'); G.run(30, 1 / 60);
+    const p = G.player, f = G.foes.find((x) => x.type === 'chieftain'), b = f.rig.bones, at = [f.pos.x, f.pos.y, f.pos.z], yaw = f.yaw, v = new THREE.Vector3(), out = {};
+    const put = () => { f.ai = 'idle'; f.act = null; f.mode = 'move'; f.sight = 0; f.cm.sight = 0; f.pos.set(at[0], at[1], at[2]); f.yaw = yaw; f.vel.set(0, 0, 0); f.hp = f.hpMax; p.hp = p.hpMax; };
+    const least = (m) => { for (const n of ['foreL', 'handL', 'foreR', 'handR']) m = Math.min(m, outside(f.rig, v.setFromMatrixPosition(b[n].matrixWorld), 0, false)); return m; };
+    G.go(at[0] - 40, at[2] + 60, 0);
+    for (const n of ['HEW', 'BACKHEW', 'SPLIT', 'RUSH', 'SWEEP', 'CALL']) {
+      put(); f.cm.seq.length = 0; f.cm.wait = 99; f.cm.called = true; f.ai = 'fight'; const a = f.begin(CHIEF_MOVES[n], p, 7); let m = 9, i = 0;
+      while (f.act === a && i++ < 400) { p.hp = p.hpMax; G.run(1, 1 / 60); m = least(m); }
+      out[n] = Math.round(m * 100);
+    }
+    let m = 9; for (let i = 0; i < 60; i++) { put(); G.run(1, 1 / 60); if (i > 10) m = least(m); } out.stand = Math.round(m * 100);
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Outlaw Chief: standing, no elbow or wrist of his is inside his own chest, pelt or head, and through his hew, back-hew, split, rush, sweep and call none is ever deep in it',
+    ['HEW', 'BACKHEW', 'SPLIT', 'RUSH', 'SWEEP', 'CALL'].every((n) => arms[n] >= ARMS_OUT) && arms.stand >= 0 && arms.errs === 0, JSON.stringify(arms));
 
   /* enemies in groups (Session 3529; actors/band.js, `gangs`): the passage's two are one group and the floor's two and
      their Wraith another; rouse one of the pair and the other comes while the next group down the way stands where it

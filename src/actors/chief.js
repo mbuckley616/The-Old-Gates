@@ -235,13 +235,16 @@ function think(f, dt, tg, d) {
    What it finds is eased toward (`BODY.ease` a second), so nothing snaps. It changes no blow: when one lands, how far
    it reaches from his feet and what it does are the move's, and the blade is carried at most `BODY.most` further out. */
 export const BODY = { deep: 0.125, wide: 0.186, belly: 0.156, front: 0.05, back: 0.03, top: 0.21, foot: -0.42, head: [0, 0.12, 0, 0.135], thigh: 0.085, shin: 0.06, arm: 0.07, hand: 0.06, haft: 0.03, upper: 0.5, most: 0.2, lead: 0.25, mid: 0.02, across: 0.22, ease: 14, ARM: 0.28, FORE: 0.26 /* the animator's own two lengths (actors/anim.js) */ };
-const V3 = THREE.Vector3, _i = new THREE.Matrix4(), _q = new V3(), _a = new V3(), _b = new V3(), _d = new V3(), _e = new V3(), _u = new V3(), _w = new V3(), _el = new V3(), _tc = new V3(), _rd = new V3(), _pl = new V3(), _qt = new THREE.Quaternion();
+const V3 = THREE.Vector3, _i = new THREE.Matrix4(), _q = new V3(), _a = new V3(), _b = new V3(), _d = new V3(), _e = new V3(), _u = new V3(), _w = new V3(), _el = new V3(), _tc = new V3(), _rd = new V3(), _pl = new V3(), _tc2 = new V3(), _qt = new THREE.Quaternion();
 /* how far outside his body a point of the world is, in his rig's metres (negative: inside); `pad` is the thickness of what is there */
-export function outside(rig, w, pad, legs) {
+const _ic = new THREE.Matrix4(), _ih = new THREE.Matrix4();
+export function outside(rig, w, pad, legs) { _ic.copy(rig.bones.chest.matrixWorld).invert(); _ih.copy(rig.bones.head.matrixWorld).invert(); return out1(rig, w, pad, legs); }
+/* the same, with the chest's and the head's frames already read into `_ic` and `_ih` */
+function out1(rig, w, pad, legs) {
   const b = rig.bones, k = CHIEF_LOOK.bulk, sh = CHIEF_LOOK.shoulders, sc = rig.root.scale.x; let out = 9;
-  _q.copy(w).applyMatrix4(_i.copy(b.chest.matrixWorld).invert());
+  _q.copy(w).applyMatrix4(_ic);
   if (_q.y <= BODY.top && _q.y >= BODY.foot) { const a = k * (_q.y < -0.05 ? BODY.belly : BODY.wide * sh) + pad, c = k * BODY.deep + pad + (_q.z < 0 ? BODY.front : BODY.back); out = (Math.sqrt((_q.x / a) ** 2 + (_q.z / c) ** 2) - 1) * Math.min(a, c); }
-  _q.copy(w).applyMatrix4(_i.copy(b.head.matrixWorld).invert()); _q.x -= BODY.head[0]; _q.y -= BODY.head[1]; _q.z -= BODY.head[2]; out = Math.min(out, _q.length() - BODY.head[3] - pad);
+  _q.copy(w).applyMatrix4(_ih); _q.x -= BODY.head[0]; _q.y -= BODY.head[1]; _q.z -= BODY.head[2]; out = Math.min(out, _q.length() - BODY.head[3] - pad);
   if (legs) for (const [A, B, rr] of [[b.thighR, b.shinR, BODY.thigh * k], [b.thighL, b.shinL, BODY.thigh * k], [b.shinR, b.footR, BODY.shin], [b.shinL, b.footL, BODY.shin]]) {
     _a.setFromMatrixPosition(A.matrixWorld); _b.setFromMatrixPosition(B.matrixWorld).sub(_a); const t = Math.max(0, Math.min(1, _q.copy(w).sub(_a).dot(_b) / _b.lengthSq())); out = Math.min(out, _q.copy(w).sub(_a.addScaledVector(_b, t)).length() / sc - rr - pad);
   }
@@ -259,14 +262,15 @@ function elbow(S, T, a, b, pole, out) {
 /* the least clearance of an arm from shoulder S by elbow E to hand H; and, with `rd`, of the axe held in that hand */
 function armClear(rig, S, E, H, rd, sc) {
   let m = 9;
-  for (let t = BODY.upper; t <= 1.001; t += 0.125) m = Math.min(m, outside(rig, _tc.copy(S).lerp(E, t), BODY.arm, false));
-  for (let t = 0.125; t <= 1.3; t += 0.125) m = Math.min(m, outside(rig, _tc.copy(E).lerp(H, t), t > 1 ? BODY.hand * 0.8 : BODY.hand, true));
-  if (rd) for (let z = -0.25; z <= 1.2; z += 0.145) m = Math.min(m, outside(rig, _tc.copy(H).addScaledVector(rd, z * sc), BODY.haft, true) + 0.02);
+  for (let t = BODY.upper; t <= 1.001; t += 0.125) m = Math.min(m, out1(rig, _tc.copy(S).lerp(E, t), BODY.arm, false));
+  for (let t = 0.125; t <= 1.3; t += 0.125) m = Math.min(m, out1(rig, _tc.copy(E).lerp(H, t), t > 1 ? BODY.hand * 0.8 : BODY.hand, true));
+  if (rd) for (let z = -0.25; z <= 1.2; z += 0.145) m = Math.min(m, out1(rig, _tc.copy(H).addScaledVector(rd, z * sc), BODY.haft, true) + 0.02);
   return m;
 }
-const POLES = [[0.45, -0.62, 0.62], [0.9, -0.42, 0.25], [1, -0.15, -0.1], [0.85, 0.3, -0.3], [0.6, 0.75, 0.15], [0.3, -0.5, -0.8]], PUSH = [0, 0.04, 0.08, 0.12, 0.16, 0.2], SLIDE = [0.5, 0.14, 0.22];
+const POLES = [[0.45, -0.62, 0.62], [0.9, -0.42, 0.25], [1, -0.15, -0.1], [0.85, 0.3, -0.3], [0.6, 0.75, 0.15], [0.3, -0.5, -0.8]], PUSH = [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.26, 0.32], LIFT = [0.08, 0.16], FREE = [[-0.3, -0.12, -0.36], [-0.44, -0.1, -0.2], [-0.5, -0.2, 0]] /* where the off hand goes when it must let the haft go: before his left breast, out at his left, down at his side; in the chest's own frame */, SLIDE = [0.5, 0.14, 0.22];
 function clearArms(an, R, S, T, pole, C, qr, dt) {
   const rig = an.rig, sc = rig.root.scale.x, a = BODY.ARM * sc, b = BODY.FORE * sc, sd = R ? 1 : -1, st = an.kept = an.kept || [{ off: new V3(), pole: new V3(), on: false }, { off: new V3(), pole: new V3(), on: false }], me = st[R ? 0 : 1];
+  _ic.copy(rig.bones.chest.matrixWorld).invert(); _ih.copy(rig.bones.head.matrixWorld).invert();
   rig.root.matrixWorld.decompose(_a, _qt, _b); _rd.copy(C.rd).normalize().applyQuaternion(_qt);
   const axe = R && an.item && an.inHand ? _rd : null;
   /* both hands on the haft: the axe is carried across his middle, not out at his right as a plain man carries it, or the off hand cannot come to it across a chest this wide. The right hand is asked `BODY.mid` of the way in from where the two hands' middle lay, `BODY.across` at most */
@@ -281,10 +285,13 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
   const cands = [T.clone()];
   if (!R && an.rT) { _q.copy(T).sub(an.rT0); const g = _q.dot(_rd); if (_q.addScaledVector(_rd, -g).length() < 0.06 * sc && Math.abs(g) < 0.4 * sc) { cands[0].copy(an.rT).addScaledVector(_rd, g); for (const sl of SLIDE) cands.push(an.rT.clone().addScaledVector(_rd, sl < 0.5 || g > 0 ? sl * sc : g * sl)); } }
   const base = cands[0].clone(); _i.copy(rig.bones.chest.matrixWorld).invert(); _q.copy(base).applyMatrix4(_i); _q.y = 0; if (_q.lengthSq() < 1e-6) _q.set(0, 0, -1); _q.normalize().transformDirection(rig.bones.chest.matrixWorld);
-  const outward = _q.clone(); for (const d of PUSH) if (d) cands.push(base.clone().addScaledVector(outward, d * sc));
+  const outward = _q.clone(), high = _q.copy(base).applyMatrix4(_ic).y > 0.15; for (const d of PUSH) if (d) cands.push(base.clone().addScaledVector(outward, d * sc));
+  /* a hand over his head goes higher, clear of the hood; and an off hand that cannot come to the haft at all (the axe wound back over the far shoulder, across a chest this wide) lets it go, and takes it again as the blow comes through */
+  if (high) { _b.set(0, 1, 0).transformDirection(rig.bones.chest.matrixWorld); for (const d of LIFT) cands.push(base.clone().addScaledVector(_b, d * sc).addScaledVector(outward, 0.06 * sc)); }
+  if (!R && !high) for (const q of FREE) cands.push(new V3(q[0], q[1], q[2]).applyMatrix4(rig.bones.chest.matrixWorld));
   let best = null, bestM = -9, bestP = null;
   search: for (const c of cands) for (const q of POLES) {
-    _pl.set(q[0] * sd, q[1], q[2]).applyQuaternion(qr); const H = elbow(S, c, a, b, _pl, _el), m = armClear(rig, S, _el, H, axe, sc);
+    _pl.set(q[0] * sd, q[1], q[2]).applyQuaternion(qr); const H = elbow(S, wR < 1 ? _tc2.copy(T0).lerp(c, wR) : c, a, b, _pl, _el), m = armClear(rig, S, _el, H, axe, sc);
     if (m > bestM) { bestM = m; best = c; bestP = q; }
     if (m >= 0) break search;
   }
@@ -292,7 +299,7 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
   const k = me.on && dt < 0.2 ? 1 - Math.exp(-BODY.ease * dt) : 1; me.on = true;
   _a.copy(best).sub(T0); me.off.lerp(_a, k); T.copy(T0); _pl.set(bestP[0] * sd, bestP[1], bestP[2]); me.pole.lerp(_pl, k);
   if (R) { an.rT0 = (an.rT0 || new V3()).copy(T0); }
-  T.addScaledVector(me.off, wR); _pl.set(POLES[0][0] * sd, POLES[0][1], POLES[0][2]).lerp(me.pole, wR); pole.copy(_pl).normalize().applyQuaternion(qr);
+  T.addScaledVector(me.off, wR); pole.copy(me.pole).normalize().applyQuaternion(qr);   /* the elbow is his to carry where he likes even then: it moves no blade */
   if (R) an.rT = (an.rT || new V3()).copy(T);
 }
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
