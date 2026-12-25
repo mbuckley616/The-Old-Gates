@@ -201,7 +201,7 @@ function build(g, zone) {
   return { root, district: D, watch: W, paving, west, east, far, statue, bell, lamps, lines: LINES, show: (mode) => { hold = mode !== 'auto'; if (hold) set(mode === 'near'); }, ms: performance.now() - t0, took: { houses: t1 - t0, meshes: t2 - t1, statue: performance.now() - t2 } };
 }
 export const KINGSWAY = {
-  id: 'kingsway', order: 5, replaces: ['statue'],
+  id: 'kingsway', order: 5,
   build,
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; };

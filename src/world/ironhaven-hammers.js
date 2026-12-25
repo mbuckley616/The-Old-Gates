@@ -250,7 +250,7 @@ function build(g, zone) {
 const BARE = [[-226, -186, -198, -190], [-226, -46, -298, -198], [-216, -80, -377, -303], [-203, -80, -411, -377]].map((box) => ({ box }));
 
 export const HAMMERS = {
-  id: 'hammers', order: 7, replaces: ['stack'],
+  id: 'hammers', order: 7,
   paint(bare) { bare(BARE); },
   build,
   jumps({ facing, leaper, S }) {

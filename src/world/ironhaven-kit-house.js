@@ -150,6 +150,10 @@ export function farMaterial() {
         /* a window smaller than a pixel is still a light: from the far shore it burns as bright as the near one looks */
         fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * m;
       }
+      /* and from far off the light of the streets on the walls over them, which no lamp here casts: a warm wash, never on
+         a roof, gone well before a house is near enough to change to its full finish (Session 3555) */
+      vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
+      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.5 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
     }`,
     flight: 'outgoingLight += fEm;',
   });
@@ -198,8 +202,8 @@ export function plan(spec, place) {
   h.existF = 0; h.litF = 0; h.existB = 0; h.litB = 0;
   for (let k = 0; k < n; k++) for (let i = 0; i < h.nb; i++) {
     const b = 1 << (i + 4 * k);
-    h.existF |= b; if ((k === 0 && h.shop && i !== h.di) || (!(k === 0 && i === h.di) && r() < 0.42)) h.litF |= b;
-    if (r() < (k === 0 ? 0.45 : 0.7)) { h.existB |= b; if (r() < 0.35) h.litB |= b; }
+    h.existF |= b; if ((k === 0 && h.shop && i !== h.di) || (!(k === 0 && i === h.di) && r() < 0.58)) h.litF |= b;
+    if (r() < (k === 0 ? 0.45 : 0.7)) { h.existB |= b; if (r() < 0.55) h.litB |= b; }
   }
   // what is hung on it
   h.shut = !pale && r() < 0.6; h.ties = !pale && r() < 0.6; h.pipe = r() < 0.6 ? (r() < 0.5 ? -1 : 1) : 0; h.lamp = r() < (pale ? 0.7 : 0.55) ? (h.di < h.nb / 2 ? 1 : -1) : 0;

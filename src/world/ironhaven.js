@@ -1,9 +1,9 @@
-// Ironhaven: the third region, north of the Deepwood, as land only (backlog 5.1, piece 0 of docs/regions/ironhaven.md; Session 3530).
+// Ironhaven: the third region, north of the Deepwood: its land (backlog 5.1, piece 0 of docs/regions/ironhaven.md; Session 3530).
 /* The drawing he said yes to (Session 3527; his A on each of its five questions, 24 Dec 2026) as a landform and nothing
    more: the High Heath in the south, the Brow that hides the city until the road tops it, the Tidewater in its bowl,
    the city's ground climbing from the north shore to the crag, the Ferrous Mountains a wall to the north and west,
-   the land falling away east, and the roads painted on it. Nothing of the city is built here. Every piece that
-   follows stands on this land, so what it needs to know is written down once, in `PLAN` at the foot of the numbers,
+   the land falling away east, and the roads painted on it. The city is built by its pieces (`PARTS`, below). Every one
+   stands on this land, so what it needs to know is written down once, in `PLAN` at the foot of the numbers,
    and no later piece measures the paper again.
    Points are the paper's own (docs/regions/ironhaven.html), [x, z], north -z, the square the vale's size.
    Names. The canon's: Ironhaven, La Porte Grise, La Route Royale, the Ferrous Mountains, the Ferrous Reach. Drafts,
@@ -14,7 +14,6 @@ import { G } from '../game/ctx.js';
 import { lerp, smooth, gauss, fbm, ridged, spline, distToPath } from '../core/util.js';
 import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
-import { Mesher, SURF } from './kit.js';
 import { mapMark, mapOf } from './mapmarks.js';
 
 /* ---------------- where it lies ----------------
@@ -33,7 +32,7 @@ const joinAt = (x, z) => smooth(HALF - JOIN.same - JOIN.band, HALF - JOIN.same, 
 
 /* ---------------- the numbers, the paper's ---------------- */
 /* the heights: the lake at its middle water, the Lake Gate's threshold, the King's Square, the Close behind it, the
-   crag's top, the heath, and the beacon's top over the keep (not built: for sight lines) */
+   crag's top, the heath, and the beacon's top over the keep (for sight lines) */
 export const H = { lake: 215, gate: 219, square: 243, close: 249, crag: 296, heath: 236, beacon: 340, wall: 14, tower: 22 };
 const WALL = [[-190, -92], [0, -80], [190, -92], [240, -180], [248, -300], [225, -410], [150, -490], [60, -528], [-60, -528], [-150, -494], [-205, -430], [-240, -300], [-232, -180]];
 const LAKE = [[-600, 170], [-480, 60], [-300, 0], [-140, -40], [0, -60], [180, -60], [300, -40], [420, -12], [560, 0], [690, 40], [760, 130], [700, 230], [540, 290], [340, 320], [160, 332], [-20, 318], [-200, 304], [-380, 290], [-540, 258]];
@@ -173,8 +172,8 @@ function own(x, z) {
   // the Tidewater's bowl
   const ld = lakeD(x, z);
   if (ld < SHORE.reach) h = lerp(h, shoreY(ld), 1 - smooth(SHORE.full, SHORE.reach, ld));
-  // the causeway's two abutments: the land brought up to the bank's top at each shore (the bank itself is built, below)
-  if (Math.abs(x) < 16 && z > 290 && z < 400) h = lerp(h, Math.max(h, BANK.y), smooth(15, 7, Math.abs(x)) * smooth(392, 340, z) * smooth(296, 312, z));
+  // the causeway's two abutments: the land brought up to its deck's height at each shore
+  if (Math.abs(x) < 16 && z > 290 && z < 400) h = lerp(h, Math.max(h, PLAN.causeway.y), smooth(15, 7, Math.abs(x)) * smooth(392, 340, z) * smooth(296, 312, z));
   // the city's ground, out to ten metres beyond the wall's line and the country's own by eighty; at the lake it ends in a bank, the quay's edge
   const wd = wallD(x, z);
   if (wd < 80) { const k = (1 - smooth(10, 80, wd)) * smooth(-4, 2, ld); if (k > 0) h = lerp(h, cityY(x, z), k); }
@@ -190,7 +189,7 @@ function raw(x, z) {
 /* ---------------- the roads, painted ----------------
    The road from La Porte Grise is the Deepwood's own road carried on: its last points, in the strip, are the
    Deepwood's, and from its end at (-300, 984) it goes north over the Brow and down to the south shore at the
-   causeway's foot. The causeway's line is not a road on the land: it is over water (the bank, below) */
+   causeway's foot. The causeway's line is not a road on the land: it is over water */
 const fromWood = DEEPWOOD.roads.main.filter((p) => p.z < -972).map((p) => [p.x - DX, p.z - DZ]).filter((p, i, a) => i % 4 === 0 || i === a.length - 1);
 const ROAD = [...fromWood.slice(0, -1), [-300, 984], [-280, 900], [-266, 800], [-262, 700], [-248, 620], [BROW.x, BROW.z], [-222, 490], [-196, 440], [-120, 368], [-40, 338], [0, 330]];
 const ROADS = {
@@ -237,50 +236,18 @@ export const PLAN = {
   northRoad: NORTH, mine: { x: -470, z: -722, y: 292, r: 26 },
 };
 
-/* ---------------- stand-ins: one line each takes them out ---------------- */
-export const BLOCKS = true;   /* the paper's grey skyline stood on the real ground: the wall's line, the keep, the Great Stack, the mages' tower, the beacon and the statue's post. Not solid. `false` and they are gone */
+/* ---------------- the city ----------------
+   The paper's grey blocks stood here for the wall, the Keep and the tall things until each was built, and a plain bank for
+   the causeway: all are built, and the blocks and the bank are gone (Session 3555) */
 /* The city's pieces (docs/regions/ironhaven.md, "in what order"). Each is a module of its own, `world/ironhaven-<piece>.js`,
-   that hands over one row: `{ id, order, replaces, build(g, zone), jumps(kit), paint(bare) }`. `world/ironhaven-parts.js` lists the
+   that hands over one row: `{ id, order, build(g, zone), jumps(kit), paint(bare) }`. `world/ironhaven-parts.js` lists the
    modules and registers their rows here, so this file imports none of them and a piece may read `PLAN` as it loads.
-   `replaces` names the grey stand-ins a piece has built for real ('wall', 'keep', 'beacon', 'stack', 'mage', 'statue',
-   and 'bank' for the plain bank across the lake): what a piece has replaced is no longer drawn, or solid.
    `paint(bare)` is the ground it paves, painted with the land's own (`bare([{ pts, wide } or { box: [x0, x1, z0, z1] }, ...])`):
-   sharp-edged fills, which cost nothing where the kit's `bareStreets` is a pass over the whole mask a stroke.
-   A piece edits its own module and nothing in this file */
+   sharp-edged fills, which cost nothing where the kit's `bareStreets` is a pass over the whole mask a stroke */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
-export const replaced = () => new Set(PARTS.flatMap((p) => p.replaces || []));
-export const BANK = { on: true, y: PLAN.causeway.y };   /* the causeway's line as a plain stone bank across the lake, solid and walked: the causeway proper is a later piece, which sets `on` false */
-function blocks(gone) {
-  const M = new Mesher(3530), grey = 0x8b8c8e, post = 0xc9c7c0;
-  M.at(0, 0, 0, 0); M.ink(grey, SURF.plain, 0.02);
-  for (let i = 0; i < WALL.length && !gone.has('wall'); i++) {
-    const a = WALL[i], b = WALL[(i + 1) % WALL.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 22), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-    for (let k = 0; k < n; k++) {
-      const u0 = k / n, u1 = (k + 1) / n, x0 = lerp(a[0], b[0], u0), z0 = lerp(a[1], b[1], u0), x1 = lerp(a[0], b[0], u1), z1 = lerp(a[1], b[1], u1);
-      const g0 = heightAt(x0, z0), g1 = heightAt(x1, z1), lo = Math.min(g0, g1) - 1.5, hi = (g0 + g1) / 2 + H.wall;
-      M.box((x0 + x1) / 2, (lo + hi) / 2, (z0 + z1) / 2, L / n / 2 + 0.2, (hi - lo) / 2, 1.6, yaw, 1);
-    }
-  }
-  const T = PLAN.tall, C = PLAN.crag, on = (x, z) => heightAt(x, z);
-  if (!gone.has('keep')) M.box(C.keep[0], C.top + 13, C.keep[1], 23, 13, 17, 0, 1);                                   // the keep: 46 by 34 by 26
-  if (!gone.has('beacon')) M.drum(T.beacon[0], C.top, T.beacon[1], T.beacon[3], T.beacon[3], T.beacon[2], 10, true, 1);   // the beacon tower, to 340
-  if (!gone.has('stack')) M.box(T.stack[0], on(T.stack[0], T.stack[1] - 8) + 6, T.stack[1] - 8, 20, 6, 15, 0, 1);       // the furnace house, and its chimney
-  if (!gone.has('stack')) M.drum(T.stack[0], on(T.stack[0], T.stack[1]), T.stack[1], T.stack[3], T.stack[3] * 0.8, T.stack[2], 10, true, 1);
-  if (!gone.has('mage')) M.drum(T.mage[0], on(T.mage[0], T.mage[1]), T.mage[1], T.mage[3], T.mage[3], T.mage[2], 10, true, 1);
-  if (!gone.has('statue')) M.ink(post, SURF.plain, 0.02).box(PLAN.statue.x, PLAN.statue.y + 7.5, PLAN.statue.z, 1.6, 7.5, 1.6, 0, 1);   // the statue: a 15 m post
-  const m = M.mesh('ironhaven:blocks'); m.castShadow = true; return m;
-}
-function bank(g, zone) {
-  const W = PLAN.causeway, zm = (W.south + W.north) / 2, hz = (W.south - W.north) / 2, hx = W.wide / 2, lo = H.lake - 11, M = new Mesher(3531);
-  M.at(0, 0, 0, 0); M.ink(0x9a968c, SURF.plain, 0.05).box(W.x, (lo + W.y) / 2, zm, hx, (W.y - lo) / 2, hz, 0, 0.8);
-  g.add(M.mesh('ironhaven:bank'));
-  zone.floor(W.x, zm, hx, hz, 0, W.y); zone.box(W.x, zm, hx, hz, 0, -1e9, W.y - 0.5);
-}
 function build(g, zone) {
-  const gone = replaced(), made = {};
-  if (BLOCKS) g.add(blocks(gone));
-  if (BANK.on && !gone.has('bank')) bank(g, zone);
+  const made = {};
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
   return made;
 }
@@ -314,7 +281,7 @@ export const IRONHAVEN = {
   /* the haze that stands behind the city, at the foot of the red cliffs (render/shared.js, `standingAir`; Session 3555):
      from the line `z`, just outside the north wall, `thick` a metre, a third of it every `tall` metres over `y`; and
      by night the light of the city on it, about `glow.x`. It is what lets the roofs and the Keep be seen from the Brow */
-  air: { z: -548, y: 246, tall: 100, thick: 0.0085, glow: { x: 0, wide: 300, night: 0.16 } },
+  air: { z: -548, y: 246, tall: 100, thick: 0.0085, glow: { x: 0, wide: 330, night: 0.4 } },
   tier: () => 3,
   /* [x, z, within, the name]: the canon's Ironhaven; the Tidewater and the Brow are drafts */
   names: [[0, -300, 290, 'Ironhaven'], [80, 140, 210, 'The Tidewater'], [BROW.x, BROW.z, 80, 'The Brow']],
@@ -387,7 +354,7 @@ G.on('region', (id) => {
   r.onBeforeRender = () => { const y = tideNow() - TIDE.mean; if (r.position.y !== y) { r.position.y = y; r.updateMatrixWorld(true); } };
 });
 
-/* Its map (world/mapmarks.js): only what is there to stand at. The city is named where its ground is, though nothing is built */
+/* Its map (world/mapmarks.js): only what is there to stand at. The city's own marks are in world/ironhaven-skyline.js */
 Object.assign(mapOf('ironhaven'), { sub: 'The High Heath, the Tidewater and the city’s ground under the Ferrous Mountains', abroad: 'in the Ferrous Reach' });
 mapMark('ironhaven', 'Ironhaven', 0, -250, 'town', { at: 'on Ironhaven’s ground', near: 260 });
 mapMark('ironhaven', 'The Ferrous Mountains', 330, -840, 'land', { turn: 4 });

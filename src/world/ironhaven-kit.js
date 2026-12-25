@@ -54,11 +54,7 @@
    What it costs, measured (Session 3539's entry has the table): about 1,050 triangles a house near and 30 far.
    `PLAN`, `cityY` and the rest are `./ironhaven.js`'s, which imports nothing of this */
 import { G } from '../game/ctx.js';
-import { setFlag, flag } from '../game/state.js';
-import { SURF } from './kit.js';
-import * as Land from './land.js';
-import { U } from '../render/shared.js';
-import { PLAN, cityY } from './ironhaven.js';
+import { cityY } from './ironhaven.js';
 import { Buf, plan, near, far, solids, farMaterial, nearMaterial, stream, hashStr, mix32, bytesOf, LOOKS, ROOFS } from './ironhaven-kit-house.js';
 
 export { LOOKS, ROOFS };
@@ -223,67 +219,17 @@ export function watch(g, districts = [], region = 'ironhaven') {
   g.add(o); return o;
 }
 
-/* ---------------- no grass in a street ----------------
-   The land's own paint (world/ironhaven.js, `paint`) is where a street's bare ground belongs, and is not a piece's to
-   edit. Until a district's streets are painted there, `bareStreets([{ pts, wide }, ...])` strokes them onto the loaded
-   land's mask as bare, stony ground, so that no grass grows through paving laid on them. The mask is made again each
-   time the region is loaded: call this again on the bus's 'region'. It returns what puts the ground back */
-export function bareStreets(list) {
-  const c = Land.maskCanvas, tex = U.maskA.value; if (!c || !tex || G.region !== 'ironhaven') return () => {};
-  const g = c.getContext('2d'), k = Land.MASK_N / Land.SIZE, X = (v) => (v + Land.HALF) * k;
-  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const s of list) for (const q of s.pts) { const m = s.wide / 2 + 4; x0 = Math.min(x0, q[0] - m); x1 = Math.max(x1, q[0] + m); z0 = Math.min(z0, q[1] - m); z1 = Math.max(z1, q[1] + m); }
-  const px = Math.max(0, Math.floor(X(x0))), pz = Math.max(0, Math.floor(X(z0))), pw = Math.min(Land.MASK_N, Math.ceil(X(x1))) - px, ph = Math.min(Land.MASK_N, Math.ceil(X(z1))) - pz; if (pw <= 0 || ph <= 0) return () => {};
-  const was = g.getImageData(px, pz, pw, ph);
-  g.save(); g.filter = 'blur(1.2px)'; g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = '#00c800';
-  for (const s of list) { g.lineWidth = s.wide * k; g.beginPath(); s.pts.forEach((q, i) => (i ? g.lineTo(X(q[0]), X(q[1])) : g.moveTo(X(q[0]), X(q[1])))); g.stroke(); }
-  g.restore(); tex.needsUpdate = true;
-  return () => { if (Land.maskCanvas === c && G.region === 'ironhaven') { g.putImageData(was, px, pz); tex.needsUpdate = true; } };
-}
-
-/* ---------------- the sample street ----------------
-   Not the city: a street to judge the kit by, about twenty houses of each look facing each other up the slope in Low
-   Town's east half. It stands only while the world's flag `ironkit` is set, which the two jump-ins below set and
-   nothing else does (as riding's `ride`), so the districts' ground is empty for the pieces that build them */
-export const SAMPLE = { a: [34, -108], b: [146, -186], wide: 9, id: 'sample' };
-function sampleStreet() {
-  const S = SAMPLE, row = { pts: [S.a, S.b], wide: S.wide, shops: 0.3 };
-  const D = layDistrict({ id: S.id, streets: [{ ...row, sides: 'left', look: 'grey', storeys: [2, 4] }, { ...row, sides: 'right', look: 'pale', storeys: [3, 4], set: [0, 0], gap: 0.03, shops: 0.2 }], block: 48 });
-  /* its paving: setts between two kerbs, laid on the slope. The King's Way's own paving is piece 5's */
-  const B = new Buf(false, 1 << 10), len = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), tx = (S.b[0] - S.a[0]) / len, tz = (S.b[1] - S.a[1]) / len, n = Math.ceil((len + 16) / 4), hw = S.wide / 2 + 0.5;
-  B.at({ x: 0, F: 0, z: 0, cs: 1, sn: 0, seed: 3539 });
-  const P = (i, o) => { const s = -8 + (len + 16) * i / n, x = S.a[0] + tx * s - tz * o, z = S.a[1] + tz * s + tx * o; return [x, cityY(x, z) + 0.07 + (Math.abs(o) < hw - 0.7 ? 0.04 * (1 - Math.abs(o) / hw) : 0.11), z]; };
-  const cuts = [-hw, -hw + 0.7, 0, hw - 0.7, hw];
-  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const kerb = k === 0 || k === 3; B.ink(kerb ? 0x8a8a86 : 0x6f6e6a, kerb ? SURF.slab : SURF.stone, 0.05); const a = P(i, cuts[k]), b = P(i, cuts[k + 1]), c = P(i + 1, cuts[k + 1]), d = P(i + 1, cuts[k]); B.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); }
-  const m = new THREE.Mesh(B.geometry(), nearMaterial()); m.name = 'ironhaven:sample:paving'; m.matrixAutoUpdate = false; m.receiveShadow = true;
-  D.paving = m; return D;
-}
-const kitState = { g: null, zone: null, sample: null, watch: null, bared: null };
-/* stands the sample street or takes it away, by the flag. Asked when the region is built or loaded, when a flag
-   changes, when a jump-in's banner comes up, and as each frame is drawn: cheap when nothing has changed */
-function sync() {
-  const K = kitState; if (!K.g) return;
-  const want = G.region === 'ironhaven' && !!flag('ironkit');
-  if (want && !K.sample) { const t0 = performance.now(); K.sample = sampleStreet(); K.sample.ms = performance.now() - t0; }
-  if (want && !K.sample.group) { K.sample.add(K.g, K.zone); K.g.add(K.sample.paving); K.watch.districts.push(K.sample); }
-  else if (!want && K.sample && K.sample.group) { K.sample.remove(); K.g.remove(K.sample.paving); K.watch.districts.length = 0; if (K.bared) { K.bared(); K.bared = null; } }
-  if (want && !K.bared) { const S = SAMPLE, len = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), tx = (S.b[0] - S.a[0]) / len * 8, tz = (S.b[1] - S.a[1]) / len * 8; K.bared = bareStreets([{ pts: [[S.a[0] - tx, S.a[1] - tz], [S.b[0] + tx, S.b[1] + tz]], wide: S.wide + 2.5 }]); }
-}
-G.on('region', () => { kitState.bared = null; sync(); });   /* the land's mask was made again: the street's bare ground with it */
-for (const ev of ['flag', 'banner', 'built']) G.on(ev, () => sync());
-
+/* The sample street this kit was judged by (Session 3539) stood in what is now Low Town, and is gone; so is `bareStreets`,
+   which cleared grass from a street until the land's own paint did (a piece's `paint`, world/ironhaven.js; Session 3555).
+   Its two jump-ins keep their ids and stand among the real houses (the far one is in world/ironhaven-skyline.js) */
 export const KIT = {
-  id: 'kit', order: 1, replaces: [],
-  build(g, zone) { const K = kitState; K.g = g; K.zone = zone; K.watch = watch(g, []); K.watch.each = sync; sync(); return K; },
+  id: 'kit', order: 1,
   jumps(kit) {
-    const S = SAMPLE, len = Math.hypot(S.b[0] - S.a[0], S.b[1] - S.a[1]), tx = (S.b[0] - S.a[0]) / len, tz = (S.b[1] - S.a[1]) / len, C = PLAN.crag;
-    const setup = () => { kit.leaper(200); kit.S.c.glide = true; setFlag('ironkit', 'street'); };
+    const setup = () => { kit.leaper(200); kit.S.c.glide = true; };
     return {
-      'ironhaven-kit': { name: 'Ironhaven: a sample street', what: 'A street of about forty houses stood inside the city’s wall to judge how its houses will be made. It is not the city: no district is built yet. You stand at the low end of the street on a clear morning, looking up it. On your left is the old town’s look: dark stone, steep slate roofs, upper floors that stand out over the street, shutters, iron lamps and signs. On your right is the Crown’s look: pale stone, tall windows, red tile, balconies. No two houses should look the same. Nobody lives here and no door opens. You can leap onto the roofs and walk them.', hour: 9.5, zone: 'ironhaven',
-        say: 'A sample street: the old town’s houses on the left, the Crown’s on the right. Jump onto a roof.',
-        at: kit.facing(S.a[0] + tx * 10, S.a[1] + tz * 10, S.b[0], S.b[1]), setup },
-      'ironhaven-kit-far': { name: 'Ironhaven: the sample street from the rock', what: 'The same sample street, seen from the top of the rock where the keep will stand, about three hundred metres off and seventy metres up. From here its houses are drawn the cheap way: plain walls and a roof each, with their windows painted on. Walk or glide toward it and each group of houses changes to its full finish as you come within about seventy metres. Does the far street read as houses, and do you see it change?', hour: 9.5, zone: 'ironhaven',
-        say: 'The sample street from 300 m: its houses are drawn the cheap way from here.',
-        at: kit.facing(C.x + 14, C.z + 36, (S.a[0] + S.b[0]) / 2, (S.a[1] + S.b[1]) / 2), setup },
+      'ironhaven-kit': { name: 'Ironhaven: its two kinds of house', what: 'A clear morning at the foot of the lane behind the King’s Way, where the city’s two kinds of house stand face to face. On your left are the backs of the Crown’s pale houses with their red tile; on your right the old town: dark stone, steep slate roofs, upper floors that stand out over the street, shutters, iron lamps and signs. Nobody lives here and no door opens. You can leap onto the roofs and walk them.', hour: 9.5, zone: 'ironhaven',
+        say: 'The Crown’s houses on the left, the old town’s on the right. Jump onto a roof.',
+        at: kit.facing(28.5, -104, 28, -190), setup },
     };
   },
 };
