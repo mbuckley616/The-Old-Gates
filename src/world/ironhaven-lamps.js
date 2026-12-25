@@ -21,16 +21,16 @@ import { lake } from './ironhaven-lamps-lake.js';
 import { BEACON } from './ironhaven-keep.js';
 import { hash2 } from '../core/util.js';
 
-/* how far each reaches, how strong, and its warmth (4 a lamp's amber, 0 the furnace's red). First guesses, all, set by eye */
+/* how far each reaches, how strong, and its warmth (4 a lamp's amber, 0 the furnace's red; the table keeps ten times it, whole). All set by eye */
 export const LIT = {
   lamp: { reach: 17, power: 7.5, warm: 4 }, pale: { reach: 15, power: 5, warm: 4 } /* on the King's Way, whose stone is pale and whose lamps are pairs */, big: { reach: 22, power: 8, warm: 4 },
   tall: { reach: 44, power: 12, warm: 4 },   /* the square's candelabra, five lanterns each */
   quay: { reach: 24, power: 9, warm: 4 },   /* the quays', few and far apart */
-  door: { reach: 9, power: 3.2, warm: 4 },   /* a lantern on a house's own wall */
-  window: { reach: 9, power: 1.5, warm: 3.6 },
+  door: { reach: 10, power: 5.5, warm: 4 },   /* a lantern on a house's own wall */
+  window: { reach: 9, power: 2.1, warm: 3.6 },
   basket: { reach: 13, power: 5, warm: 1.6 },
   forge: { reach: 20, power: 14, warm: 0.9 },
-  furnace: { reach: 60, power: 38, warm: 0.3 }, stack: { reach: 44, power: 16, warm: 0.6 }, beacon: { reach: 100, power: 13, warm: 1.4 }, crown: { reach: 46, power: 7.5, warm: 1.4 },
+  furnace: { reach: 60, power: 38, warm: 0.3 }, stack: { reach: 44, power: 16, warm: 0.6 }, beacon: { reach: 100, power: 13, warm: 1.4 }, crown: { reach: 46, power: 5, warm: 1.4 },
 };
 /* when in the dusk a lamp is lit, 0.08 to 0.9 of the dark: up the causeway and the King's Way from the south, and in the
    other streets outward from the King's Way */
@@ -71,6 +71,9 @@ function rowsOf(group, lamps, fires) {
   const near = (x, y, z, r) => rows.some((l) => Math.abs(l.x - x) < r && Math.abs(l.z - z) < r && Math.abs(l.y - y) < r + 1);
   for (const f of fires) { const main = f.r > 0.8; put(main ? 'furnace' : 'forge', f.x, f.y + (main ? 2.4 : 1.1), f.z + (main ? 6 : 0.9), { t: 0.05, eye: f.y + (main ? 2 : 1) }); f.baked = true; }
   for (const l of lamps) { const way = Math.abs(l.x) < 40 && l.z < -84 && l.z > -384; put(l.big ? (way ? 'tall' : 'big') : way && Math.abs(l.x) < 12 ? 'pale' : l.z > -84 && Math.abs(l.x) > 12 ? 'quay' : 'lamp', l.x, l.y, l.z); rows[rows.length - 1].of = l; }
+  /* where lamps hang close together, as under the market hall, each lights only what is near it: a square of the table holds eight */
+  for (const l of rows) if (l.of && l.reach === LIT.lamp.reach) l.crowd = lamps.filter((o) => Math.hypot(o.x - l.x, o.z - l.z) < 9.5).length;
+  for (const l of rows) if (l.crowd > 3) l.reach = 11.5;
   const { panes, embers } = shining(group);
   for (const c of gather(embers, (f) => Math.round(f[0] / 2.4) + ',' + Math.round(f[1] / 4) + ',' + Math.round(f[2] / 2.4))) if (!near(c.x, c.y, c.z, 2.2)) put('basket', c.x, c.y + 0.5, c.z, { t: 0.04 });
   /* a lantern nobody listed: small panes that look every way */

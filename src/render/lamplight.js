@@ -107,11 +107,15 @@ export function lampTable(rows, solid) {
     }
     D[o] = l.x; D[o + 1] = l.y; D[o + 2] = l.z; D[o + 3] = l.reach; D[o + 4] = l.power; D[o + 5] = l.t; D[o + 6] = Math.round(l.warm * 10) + g / 64; /* a whole number, and which great light's walls are its own after the point */ D[o + 7] = l.face === undefined ? -10 : l.face;
     /* the squares it reaches and is not walled off from */
-    const c = LM.cell, R = l.reach, fx = Math.sin(l.face || 0), fz = Math.cos(l.face || 0), seen = (x, z) => { const dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz); if (d < 4 || l.open || !wall[0]) return true; const k = Math.floor((Math.atan2(dz, dx) / (Math.PI * 2) + 0.5) * N); for (let e = -1; e < 2; e++) if (d < 1 / wall[(k + e + N) % N] + 2.5) return true; return false; };
+    const c = LM.cell, R = l.reach, fx = Math.sin(l.face || 0), fz = Math.cos(l.face || 0), seen = (x0, z0, d2) => {   /* whether any way that crosses the square comes to it before a wall */
+      const d = Math.sqrt(d2); if (d < 2 || l.open || !wall[0]) return true;
+      const at = Math.atan2(z0 + c / 2 - l.z, x0 + c / 2 - l.x); let h = 0; for (let q = 0; q < 4; q++) { let a = Math.atan2(z0 + (q >> 1) * c - l.z, x0 + (q & 1) * c - l.x) - at; a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2; h = Math.max(h, Math.abs(a)); }
+      const mid = (at / (Math.PI * 2) + 0.5) * N, w = h / (Math.PI * 2) * N; for (let k = Math.floor(mid - w - 0.5), e = Math.ceil(mid + w + 0.5); k <= e; k++) if (d < 1 / wall[((k % N) + N) % N] + (big ? 2.4 : 1.1)) return true;
+      return false; };
     for (let j = Math.max(0, Math.floor((l.z - R - LM.z0) / c)); j <= Math.min(LM.nz - 1, Math.floor((l.z + R - LM.z0) / c)); j++) for (let m = Math.max(0, Math.floor((l.x - R - LM.x0) / c)); m <= Math.min(LM.nx - 1, Math.floor((l.x + R - LM.x0) / c)); m++) {
       const x0 = LM.x0 + m * c, z0 = LM.z0 + j * c, ex = Math.max(x0 - l.x, 0, l.x - x0 - c), ez = Math.max(z0 - l.z, 0, l.z - z0 - c), d2 = ex * ex + ez * ez; if (d2 >= R * R) continue;
       if (l.face !== undefined && (x0 + c / 2 - l.x) * fx + (z0 + c / 2 - l.z) * fz < -c * 0.7) continue;   /* behind a window */
-      if (!seen(x0 + c / 2, z0 + c / 2) && !seen(x0, z0) && !seen(x0 + c, z0) && !seen(x0, z0 + c) && !seen(x0 + c, z0 + c)) continue;
+      if (!seen(x0, z0, d2)) continue;
       const w = 1 - d2 / (R * R), k = j * LM.nx + m; let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push([l.power * w * w / (1 + d2 * 16 / (R * R)), i + 1]);
     }
   });
