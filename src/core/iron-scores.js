@@ -76,10 +76,10 @@ const seen = {
     ['tb', 0.36, seq(40, 'bb2:4 c3:4', 136), { a: 0.6, day: 1 }],
     ['roll', 0.32, seq(44, 'c3:4', 136), { day: 1 }],
     /* the first arch */
-    ['vn', 0.64, seq(48, T, 104), { a: 0.13, r: 0.35, day: 1 }],
+    ['vn', 0.74, seq(48, T, 104), { a: 0.13, r: 0.35, day: 1 }],
     ['vn', 0.46, seq(48, tr(T, 12), 104), { on: [0], a: 0.15, r: 0.4, day: 1 }],
     ['fl', 0.42, seq(48, tr(T, 12), 104), { on: [1], a: 0.12, day: 1 }],
-    ['tb', 0.42, seq(48, S_BRASS, 'd3+f3+a3:4', 104), { a: 0.16, r: 0.5, day: 1 }],
+    ['tb', 0.37, seq(48, S_BRASS, 'd3+f3+a3:4', 104), { a: 0.16, r: 0.5, day: 1 }],
     ['harp', 0.42, seq(48, S_HARP, 'd3:.5 a3:.5 d4:.5 f4:2.5', 104), { day: 1 }],
     ['tp', 0.42, seq(48, S_DRUM, 'c3:.5 c3:.5 c3:1 d3!:4', 104), { day: 1 }],
     ['hn', 0.5, seq(48, tr(T, -12), 104), { a: 0.14, r: 0.5, night: 1 }],
@@ -128,17 +128,17 @@ const M_HARP = [['f3', 'bb3', 'd4'], ['f3', 'bb3', 'd4'], ['f3', 'a3', 'c4'], ['
 const ALONE = 'f2:1 c3:1 a3:2 | bb2:1 f3:1 d4:2 | g2:1 d3:1 bb3:2 | a2:1 e3:1 c4:2';
 const GO = 'f3:1.5 c3:.5 d3:1 g3:1 | a3:4';
 const day = {
-  name: 'Ironhaven: the city by day', where: 'Inside the walls by day. A tune at a procession’s walk, lighter in the middle, with long rests.', key: 'F', bpm: 76, bar: 4, gain: 1, beats: 240, cycle: 3, marks: [0, 48, 80, 112, 160],
+  name: 'Ironhaven: the city by day', where: 'Inside the walls by day. A tune at a procession’s walk, lighter in the middle, with long rests.', key: 'F', bpm: 76, bar: 4, gain: 1.1, beats: 240, cycle: 3, marks: [0, 48, 80, 112, 160],
   staves: [
     /* the step */
-    ['vcs', 0.42, seq(rep(step('f2', 'c3'), 4), WALK, WALK, 48, D_WALK, WALK, step('f2', 'c3'), step('f2', 'c3'), "f2:4 f2':4", 32)],
-    ['harp', 0.42, seq(8, off('a3+c4', 'a3+c4'), off('a3+c4', 'g3+c4'), PLUCK, PLUCK, 48, 32, PLUCK, off('a3+c4', 'g3+c4'), off('a3+c4', 'a3+c4'), 'f3+c4:4 -:4', 32)],
+    ['vcs', 0.38, seq(rep(step('f2', 'c3'), 4), WALK, WALK, 48, D_WALK, WALK, step('f2', 'c3'), step('f2', 'c3'), "f2:4 f2':4", 32)],
+    ['harp', 0.36, seq(8, off('a3+c4', 'a3+c4'), off('a3+c4', 'g3+c4'), PLUCK, PLUCK, 48, 32, PLUCK, off('a3+c4', 'g3+c4'), off('a3+c4', 'a3+c4'), 'f3+c4:4 -:4', 32)],
     ['tp', 0.24, seq('f2:8 f2:8', 144, "f2:4 -:8 c3:4 f2:4 -:6 c3:2 f2:4 f2':8 f2':8", 32)],
     /* the tune, one player */
-    ['hn', 0.48, seq(16, tr(T, -12), 192), { on: [0], a: 0.09, r: 0.3 }],
-    ['bn', 0.56, seq(16, tr(T, -12), 192), { on: [2], a: 0.08, r: 0.25 }],
+    ['hn', 0.58, seq(16, tr(T, -12), 192), { on: [0], a: 0.09, r: 0.3 }],
+    ['bn', 0.66, seq(16, tr(T, -12), 192), { on: [2], a: 0.08, r: 0.25 }],
     /* and with the strings */
-    ['vn', 0.46, seq(48, T, 160), { on: [0], a: 0.12, r: 0.35 }],
+    ['vn', 0.52, seq(48, T, 160), { on: [0], a: 0.12, r: 0.35 }],
     ['cl', 0.5, seq(48, T, 160), { on: [1], a: 0.1 }],
     ['ob', 0.46, seq(48, T, 160), { on: [2], a: 0.1 }],
     ['vc', 0.28, seq(48, PAD, 160), { a: 0.35, r: 0.6 }],
@@ -150,18 +150,18 @@ const day = {
     ['bn', 0.42, seq(80, M_BASS, 128), { a: 0.1 }],
     ['harp', 0.4, seq(80, M_HARP, 128)],
     /* the harp alone */
-    ['harp', 0.48, seq(112, ALONE, 112)],
+    ['harp', 0.72, seq(112, ALONE, 112)],
     /* the dark strain */
     ['vc', 0.46, seq(128, D, D_END, 'g3:3 -:1', 80), { on: [0, 2], a: 0.13, r: 0.35 }],
     ['hn', 0.46, seq(128, D, D_END, 'g3:3 -:1', 80), { on: [1], a: 0.1, r: 0.35 }],
     ['bn', 0.42, seq(128, D, D_END, 'g3:3 -:1', 80), { on: [2], a: 0.1 }],
     ['vn', 0.26, seq(128, D_OVER, 'f4:2 e4:2 e4:4', 80), { a: 0.5, r: 0.8 }],
     /* everybody */
-    ['vn', 0.48, seq(160, T, 48), { a: 0.12, r: 0.35 }],
+    ['vn', 0.6, seq(160, T, 48), { a: 0.12, r: 0.35 }],
     ['hn', 0.44, seq(160, tr(T, -12), 48), { on: [0, 1], a: 0.1, r: 0.35 }],
     ['vc', 0.4, seq(160, tr(T, -12), 48), { on: [2], a: 0.13, r: 0.35 }],
-    ['fl', 0.4, seq(160, OVER, 48), { on: [0, 2], a: 0.14 }],
-    ['cl', 0.4, seq(160, OVER, 48), { on: [1], a: 0.14 }],
+    ['fl', 0.33, seq(160, OVER, 48), { on: [0, 2], a: 0.14 }],
+    ['cl', 0.33, seq(160, OVER, 48), { on: [1], a: 0.14 }],
     ['tb', 0.24, seq(160, LONG_TB, 48), { on: [0, 1], a: 0.14, r: 0.4 }],
     ['bn', 0.4, seq(160, LONG, 48), { on: [2], a: 0.12, r: 0.3 }],
     /* going away */
@@ -181,7 +181,7 @@ const N_HARP = seq('f3:2 c3:1 d3:1 g3:4', 8, 'f2+c3:4 d2+a2:2 e2+c3:2', 8, 'g2+d
 const N_TUNE = seq(16, T_A, 8, T_B, 8, T_C, 100);
 const N_DARK = seq(80, D, D_END, 'g3:3 -:1', 48);
 const night = {
-  name: 'Ironhaven: the city by night', where: 'Inside the walls after dark. The day’s tune, a few players, one bell and a great deal of quiet.', key: 'F', bpm: 54, bar: 4, gain: 1, beats: 160, cycle: 2, marks: [0, 80],
+  name: 'Ironhaven: the city by night', where: 'Inside the walls after dark. The day’s tune, a few players, one bell and a great deal of quiet.', key: 'F', bpm: 54, bar: 4, gain: 1.45, beats: 160, cycle: 2, marks: [0, 80],
   staves: [
     ['harp', 0.5, N_HARP],
     ['cl', 0.5, N_TUNE, { on: [0], a: 0.14, r: 0.4 }],
@@ -190,8 +190,8 @@ const night = {
     ['vc', 0.44, N_DARK, { on: [0], solo: true, a: 0.18, r: 0.5 }],
     ['bn', 0.46, N_DARK, { on: [1], a: 0.14, r: 0.5 }],
     ['vn', 0.3, seq(120, 'f5:2 c5:1 d5:1 g5:7', 29), { solo: true, a: 0.5, r: 1.8 }],
-    ['bell', 0.42, seq(62, 'f4:6', 92)],
-    ['bell', 0.4, seq(132, 'f3:6', 22)],
+    ['bell', 0.62, seq(62, 'f4:6', 92)],
+    ['bell', 0.55, seq(132, 'f3:6', 22)],
   ],
 };
 
