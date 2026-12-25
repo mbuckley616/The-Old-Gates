@@ -218,4 +218,4 @@ export const FARMS = {
     };
   },
 };
-for (const [p, side] of [[S, 's'], [W, 'w'], [E, 'e']]) mapMark('ironhaven', p.name, p.x, p.z, 'post', { side, small: true, at: p === S ? 'at Causeway End' : p === W ? 'at the Folds' : 'at Kiln Farm', near: 75 });
+for (const [p, side] of [[S, 's'], [W, 'w'], [E, 'e']]) mapMark('ironhaven', p.name, p.x, p === E ? p.z - 42 : p.z, 'post', { side, small: true, at: p === S ? 'at Causeway End' : p === W ? 'at the Folds' : 'at Kiln Farm', near: p === E ? 100 : 75 });
