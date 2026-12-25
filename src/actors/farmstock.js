@@ -123,7 +123,7 @@ const FLEECE = 0xd8cfba, DEEP = 0x857a66, FACE = 0x241d1a, MEAL = 0xb9ab95, HOOF
 export const SHEEP = { back: 0.6, hz: 0.27, mid: -0.02, neck: [0.66, -0.36], head: [0.915, -0.575], jaw: [0.86, -0.63], tail: [0.66, 0.44], tail2: [0.52, 0.49], ear: [0.052, 0.945, -0.565], fx: 0.105, sh: 0.52, fz: -0.27, knee: 0.27, foot: 0.05, hx: 0.11, hip: 0.54, hock: 0.29, hockz: 0.36 };
 export function buildSheep(kind, far) {
   const ram = kind === 'ram', lamb = kind === 'lamb', m = SHEEP, bones = quadBones(m), B = new Stock(bones), R = rng('sheep:' + kind);
-  const fat = ram ? 1.1 : lamb ? 0.66 : 1, neckK = ram ? 1.22 : lamb ? 0.7 : 1, headK = ram ? 1.12 : lamb ? 1.3 : 1, low = lamb ? 0.62 : 1;
+  const fat = ram ? 1.1 : lamb ? 0.66 : 1, neckK = ram ? 1.22 : lamb ? 0.84 : 1, headK = ram ? 1.12 : lamb ? 1.3 : 1, low = lamb ? 0.62 : 1;
   const deep = lamb ? 0xa79c88 : DEEP, amp = lamb ? 0.013 : ram ? 0.036 : 0.032, w0 = lamb ? 0.045 : 0.078, l0 = lamb ? 0.045 : 0.115;
   const H = ['head', 1], CH = ['chest', 1], HP = ['hips', 1], NK = ['neck', 1], half = ['hips', 0.5, 'chest', 0.5];
   // -- the fleece, rump to poll, in one piece
@@ -157,7 +157,7 @@ export function buildSheep(kind, far) {
   // -- the head, clean of wool: a long face that falls to a pale muzzle, set about its bone so a lamb's is the bigger
   B.as(0, 0.25);
   const face = lamb ? 0x3a302b : FACE, hb = [0.93, -0.555], ax = [-0.6, -0.8], up = [0.8, -0.6];   /* ax: down the face, in y and z; up: out of the brow */
-  const at = (d, h = 0) => [hb[0] + (ax[0] * d + up[0] * h) * headK, hb[1] + (ax[1] * d + up[1] * h) * headK * (lamb ? 0.88 : 1)], sg = far ? 7 : 14;
+  const at = (d, h = 0) => [hb[0] + (ax[0] * d * (lamb ? 0.84 : 1) + up[0] * h) * headK, hb[1] + (ax[1] * d + up[1] * h) * headK * (lamb ? 0.76 : 1)], sg = far ? 7 : 14;
   const patch = (d) => (c, s) => { const v = hash2(Math.round(c * 3 + d * 40), Math.round(s * 3), 21); return d > 0.21 ? mix(MEAL, face, 0.25 * v) : mix(face, MEAL, smooth(0.15, 0.21, d) * 0.5 + (v > 0.86 ? 0.35 : 0)); };
   const ring = (d, h, rw, rh, c) => { const p = at(d, h); return [0, p[0], p[1], rw * headK, rh * headK, c || patch(d), H]; }, V = [0, up[0], up[1]];
   limb(B, [ring(-0.05, -0.01, 0.045, 0.045), ring(-0.015, 0, 0.062, 0.064), ring(0.045, 0.004, 0.064, 0.066), ring(0.1, 0.002, 0.054, 0.058), ring(0.155, 0, 0.044, 0.048), ring(0.205, -0.003, 0.039, 0.041), ring(0.24, -0.006, 0.036, 0.035), ring(0.262, -0.01, 0.024, 0.022, 0x2a2220)], sg, V);
@@ -190,11 +190,11 @@ const RED = 0xa26a3c, REDD = 0x4c2d1a, MUZ = 0x8d6b5a, CHORN = 0xcdbb93;
 export const CATTLE = { back: 0.98, hz: 0.58, mid: 0.05, neck: [1.0, -0.62], head: [1.16, -1.02], jaw: [1.02, -1.12], tail: [1.16, 0.86], tail2: [0.8, 0.95], ear: [0.115, 1.17, -1.02], fx: 0.17, sh: 0.8, fz: -0.5, knee: 0.42, foot: 0.09, hx: 0.18, hip: 0.86, hock: 0.47, hockz: 0.74 };
 export function buildCattle(kind, far) {
   const calf = kind === 'calf', m = CATTLE, bones = quadBones(m), B = new Stock(bones), R = rng('cattle:' + kind), H = ['head', 1], CH = ['chest', 1], HP = ['hips', 1], half = ['hips', 0.5, 'chest', 0.5];
-  const fat = calf ? 0.8 : 1, low = calf ? 0.72 : 1, neckK = calf ? 0.82 : 1, headK = calf ? 1.12 : 1, w0 = calf ? 0.085 : 0.085, l0 = calf ? 0.12 : 0.4, amp = calf ? 0.03 : 0.03;
+  const fat = calf ? 0.8 : 1, low = calf ? 0.72 : 1, neckK = calf ? 0.82 : 1, headK = calf ? 1.12 : 1, w0 = calf ? 0.07 : 0.062, l0 = calf ? 0.13 : 0.36, amp = calf ? 0.03 : 0.03;
   const lump = (a, z, s) => {
-    const L = l0 * (1 - 0.4 * smooth(0.5, 1, s)), wob = Math.sin(a * 5 + z * 3) * 0.035 + Math.sin(a * 13 + z * 21) * 0.015, [f, gap, down] = cell((z + wob) / w0, a >= 0 ? a / L : a / L + 40, 31), k = smooth(0.02, 0.3, gap), round = Math.sqrt(Math.max(0, 1 - f * f)), tip = a >= 0 ? down : -down;
+    const L = l0 * (1 - 0.4 * smooth(0.5, 1, s)), wob = Math.sin(a * 5 + z * 3) * 0.025 + Math.sin(a * 13 + z * 21) * 0.008, [f, gap, down] = cell((z + wob) / w0, a >= 0 ? a / L : a / L + 40, 31), k = smooth(0.02, 0.3, gap), round = Math.sqrt(Math.max(0, 1 - f * f)), tip = a >= 0 ? down : -down;
     const h = far ? 0.5 + 0.3 * round : 0.65 * k * (0.5 + 0.5 * round) + 0.45 * tip, hue = mix(RED, 0xc08a58, 0.5 * hash2(Math.floor(z * 6), Math.floor(a * 3), 4) * round), c = mix(hue, REDD, 0.4 * smooth(-0.2, -1, s));
-    return [amp * h, mix(REDD, c, far ? 0.8 : 0.22 + 0.78 * smooth(0, 0.75, k * (0.6 + 0.4 * round) + 0.3 * tip))];
+    return [amp * h, mix(REDD, c, far ? 0.86 : 0.52 + 0.48 * smooth(0, 0.75, k * (0.6 + 0.4 * round) + 0.3 * tip))];
   };
   const rows = [[1.02, 0.91, 0.06, 0.06, 0.09, HP], [1.01, 0.86, 0.2, 0.16, 0.24, HP], [0.985, 0.68, 0.295, 0.21, 0.35, HP], [0.945, 0.28, 0.345, 0.245, 0.4, half], [0.935, -0.12, 0.345, 0.255, 0.41, CH], [0.955, -0.46, 0.29, 0.265, 0.4, CH],
     [0.99, -0.66, 0.215, 0.235, 0.36, ['chest', 0.6, 'neck', 0.4]], [1.055, -0.82, 0.165, 0.18, 0.265, ['neck', 1]], [1.11, -0.93, 0.14, 0.145, 0.19, ['neck', 0.6, 'head', 0.4]], [1.145, -1.0, 0.11, 0.11, 0.12, H], [1.155, -1.03, 0.04, 0.04, 0.04, H]];

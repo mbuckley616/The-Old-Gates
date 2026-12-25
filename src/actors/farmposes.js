@@ -88,13 +88,13 @@ export class Pose {
     const h = (this.ph * 2) % 1, hold = h < 0.62 ? lerp(-0.024, 0.024, h / 0.62) : lerp(0.024, -0.024, smooth(0, 1, (h - 0.62) / 0.38));
     /* the peck: three quick ones and a look up */
     const c = (t * 0.62) % 1, dab = this.pk * (c < 0.72 ? 0.62 + 0.38 * Math.max(0, Math.sin(c / 0.72 * Math.PI * 6)) : lerp(0.62, 0, Math.sin((c - 0.72) / 0.28 * Math.PI)));
-    const dip = -0.52 * dab - 0.3 * this.sc, bob = Math.sin(TAU * this.ph * 2) * 0.004 * go;
-    this.move('hips', 0, bob - 0.112 * L - 0.012 * dab, 0); this.set('hips', dip + 0.1 * this.up - 0.12 * run * go + 0.14 * this.flap, 0, Math.sin(TAU * this.ph) * 0.06 * go);
+    const dip = -0.82 * dab - 0.3 * this.sc, bob = Math.sin(TAU * this.ph * 2) * 0.004 * go;
+    this.move('hips', 0, bob - 0.112 * L - 0.02 * dab, 0); this.set('hips', dip + 0.1 * this.up - 0.12 * run * go + 0.14 * this.flap, 0, Math.sin(TAU * this.ph) * 0.06 * go);
     legs.forEach(([u, l, q, off], i) => {
       const [sw, fo] = step((this.ph + off) % 1, duty, amp, fold), side = Math.floor(t * 0.5) % 2 === i, k = this.sc * (side ? Math.pow(Math.max(0, Math.sin(t * 9)), 0.7) : 0);
       const a = lerp(sw - dip * 0.9 + k * (0.7 * Math.sin(t * 9 + 1.2)), 1.25, L), b = lerp(-fo - k * 0.7, -2.3, L); this.set(u, a, 0, 0); this.set(l, b, 0, 0); this.set(q, lerp(-(a + b) - dip - fo * 0.5, 0.6, L), 0, 0);
     });
-    this.move('neck', 0, -0.02 * L, hold * go * (1 - run * 0.7)); this.set('neck', -1.05 * dab + 0.22 * this.up - 0.55 * L * 0.3, this.lk * 0.3, 0); this.set('head', -0.15 * dab - dip * 0.4 - 0.1 * this.up, this.lk, this.lk * 0.12);
+    this.move('neck', 0, -0.02 * L, hold * go * (1 - run * 0.7)); this.set('neck', -1.35 * dab + 0.22 * this.up - 0.55 * L * 0.3, this.lk * 0.3, 0); this.set('head', -0.15 * dab - dip * 0.4 - 0.1 * this.up, this.lk, this.lk * 0.12);
     this.set('tail', -0.12 * this.up + 0.1 * dab + 0.03 * Math.sin(t * 2.1), 0, 0);
     const beat = Math.sin(t * 44), open = this.flap * (1.25 + 0.65 * beat); this.set('wingL', 0, 0.5 * this.flap, open + 0.05 * run); this.set('wingR', 0, -0.5 * this.flap, -open - 0.05 * run);
   }

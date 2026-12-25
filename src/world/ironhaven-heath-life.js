@@ -10,6 +10,7 @@
    number is a first guess. It reaches into world/ironhaven.js only from inside functions: the two import each other */
 import * as Land from './land.js';
 import { IRONHAVEN, H } from './ironhaven.js';
+import { IRON_STOCK } from './livestock.js';   /* the farms' sheep, cattle and hens (Session 3586) */
 import { EYRIE } from './ironhaven-heath-reach.js';
 
 const LAKE = { x0: -560, x1: 700, z: 150 };
@@ -43,6 +44,7 @@ export const IRONLIFE = {
   fish: { n: 90, min: 1.2, line: () => [-540, -440, -340, -240, -140, -40, 60, 160, 260, 360, 460, 560, 660].map((x) => ({ x, z: LAKE.z })), span: (L) => [0, L.length - 2], half: () => 250, level: () => H.lake - 1.2, dist: byLake },
   water: { dir: () => [1, 0] },
   where(x, z) { const h = Land.heightAt(x, z); if (h > 285) return 'crag'; if (byLake(x, z) < 45) return 'shore'; return x > -240 && x < 240 && z > -545 && z < -40 ? null : 'heath'; },
+  stock: IRON_STOCK,
   deer: [
     { id: 'brow', x: -400, z: 560, n: 5 },        // under the Brow's west end, seen from the old road
     { id: 'east', x: 560, z: 330, n: 6 },         // the open heath east of the lake's south shore
