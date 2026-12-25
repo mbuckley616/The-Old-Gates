@@ -148,9 +148,10 @@ export class Light {
     for (const m of this.high) m.castShadow = day.sun > 0.02;   /* beams and columns: by lamplight they would lay the joists’ stripes on the floor */
     if (level !== this.level) { this.level = level; for (const [i, l] of this.levels.entries()) if (l.own) l.own.castShadow = i === level;   /* and a storey’s chairs throw no shadow on the one below */
       for (const [i, l] of this.levels.entries()) { for (const q of l.lamps) q.zone = i === level ? this.id : ''; for (const f of l.fires || []) f.zone = i === level ? this.id : ''; } }
-    const L = this.levels[level], k = day.k, lit = L.always ? 1 : 1 - 0.62 * k; for (const q of L.lamps) { q.color[0] = lit; q.color[1] = 0.58 * lit; q.color[2] = 0.26 * lit; }
+    const L = this.levels[level], k = day.k, lit = L.always ? 1 : 1 - (L.dim ?? 0.62) * k; for (const q of L.lamps) { q.color[0] = lit; q.color[1] = 0.58 * lit; q.color[2] = 0.26 * lit; }
     this.pane.material.color.setRGB(day.col.x * 1.5, day.col.y * 1.5, day.col.z * 1.5); const o = 0.2 * (1 - 0.85 * k); this.pool.material.color.setRGB(o, o, o);
-    const u = this.sh.material.uniforms; u.uDir.value.copy(day.dir); const s = 0.035 * day.sun, low = 1 - Math.min(1, Math.max(0, day.dir.y / 0.5)); u.uCol.value.set(s, s * (0.9 - 0.3 * low), s * (0.72 - 0.4 * low)); this.sh.visible = day.sun > 0.02;
+    const u = this.sh.material.uniforms; u.uDir.value.copy(day.dir); const s = 0.035 * day.sun * (L.shaft || 1), low = 1 - Math.min(1, Math.max(0, day.dir.y / 0.5)); u.uCol.value.set(s, s * (0.9 - 0.3 * low), s * (0.72 - 0.4 * low)); this.sh.visible = day.sun > 0.02;
     if (room && L.fill !== undefined) room.fill *= L.fill;
+    if (room && L.amb) room.light.ambI *= 1 + (L.amb - 1) * k;   /* a storey the day reaches only by its windows */
   }
 }
