@@ -6,7 +6,7 @@
    piece left for it at (56, -455). The land is not reshaped: it stands on its own piers, their feet in the ground. */
 import { C, SURF } from './ironhaven-garrison-kit.js';
 
-export const RAMP = { x: 93, z0: -376, z1: -484, half: 4.5, y0: 243.07, slope: 0.358, back: 81, turn: [75, 99, -498, -484], land: [76.5, 85.5, -459, -450], lip: 61.6, gate: -454.6, top: 296.02 };
+export const RAMP = { x: 93, z0: -376, z1: -484, half: 4.5, y0: 243.07, slope: 0.358, back: 81, turn: [75, 99, -498, -484], land: [76.5, 85.5, -459, -450], lip: 64, gate: -454.6, top: 296.56 };
 const R = RAMP, Y1 = R.y0 + (R.z0 - R.z1) * R.slope, Y2 = Y1 + (R.land[2] - R.z1) * R.slope;
 export const RAMP_Y = { turn: Y1, land: Y2 };
 
@@ -63,6 +63,10 @@ export function ramp(M, zone, fine, make, groundAt, lamps) {
   /* the landing by the rock, and the last stretch in over the lip */
   { const [x0, x1, z0, z1] = R.land; block(K, x0, x1, z0, z1, Y2, groundAt, fine); const lv = () => Y2; parapet(K, x0, x1, z1 - 0.6, z1, lv); K.in(x1 - 0.3, 0, (z0 + z1) / 2, Math.PI / 2, () => parapet(K, -(z1 - z0) / 2 + 0.6, (z1 - z0) / 2, -0.3, 0.3, lv)); }
   K.at(R.land[0], 0, R.gate, Math.PI); const w3 = (a, b) => [R.land[0] - a, R.gate - b]; leg(K, R.land[0] - R.lip, Y2, R.top, 3.6, { bay: 14, from: R.land[0] - R.lip, lo: (x) => Math.min(low(w3, x, 3.6), Y2 - 3), fine });
+  /* and a flagged sill from there to the gate's threshold, half a metre over the last of the rock's round edge (land that
+     rises steeply within 0.6 m of a body's feet stops it, floor or no floor), then down to the court's own level */
+  { const a = R.land[0] - R.lip, b = R.land[0] - 61, c = R.land[0] - 57.2, y = (x) => R.top + (296.02 - R.top) * Math.max(0, (x - b) / (c - b)); M.ink(C.flag[0], SURF.slab, 0.05); K.Q([a, R.top, 3], [b, R.top, 3], [b, R.top, -3], [a, R.top, -3], [0, 1, 0]); M.ink(C.flag[1], SURF.slab, 0.05); K.Q([b, R.top, 3], [c, y(c), 3], [c, y(c), -3], [b, R.top, -3], [0, 1, 0]);
+    for (const e of [-1, 1]) { M.ink(C.dark, SURF.ruin, 0.06); K.Q([a, R.top - 7, e * 3], [b, R.top - 1.4, e * 3], [b, R.top, e * 3], [a, R.top, e * 3], [0, 0, e]); K.Q([b, R.top - 1.4, e * 3], [c, 295.7, e * 3], [c, y(c), e * 3], [b, R.top, e * 3], [0, 0, e]); } K.floor(a - 0.1, c, -3, 3, y); K.solid(a, b, R.top - 7, R.top - 0.15, -3, 3); }
 }
 /* a mass from under the ground to a flagged top at y, with tall blind arches in its faces */
 function block(K, x0, x1, z0, z1, y, groundAt, fine) {
