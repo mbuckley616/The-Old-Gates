@@ -172,7 +172,7 @@ async function boot() {
   if (new URLSearchParams(location.search).has('music')) import('./musicpage.js').then((m) => m.open());   /* index.html?music: every piece of music, to listen to (Session 3450) */
 
   const focus = new THREE.Vector3();
-  let last = performance.now();
+  let last = performance.now(), readied = null;   /* the zone whose shaders have been asked for (render/post.js, `ready`) */
   G.step = (real) => {
     G.frame++;
     Input.begin(G.t);
@@ -235,7 +235,7 @@ async function boot() {
     if (Panels) Panels.update(real);
     Level.update(real);   /* the level's leaf, which lies over a game that goes on (ui/levelup.js) */
     renderer.info.reset();
-    if (!G.noDraw) G.post.render(scene, camera);
+    if (!G.noDraw) { if (G.zone !== readied) { readied = G.zone; G.post.ready(scene, camera); } G.post.render(scene, camera); }
     Input.end();
   };
   const loop = (now) => {

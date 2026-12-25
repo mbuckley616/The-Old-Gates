@@ -517,7 +517,7 @@ export const DEEPWOOD = {
   close: (x, z) => smooth(-30, 90, along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z) * (1 - joinAt(x, z)),
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
-  paint(g, { X, Z, stroke, disc }) {
+  paint(g, { X, Z, stroke, disc, cut }) {
     for (const r of offBridge(ROADS.main)) { stroke(r, 6.5, '#700000', 2.2); stroke(r, 3.4, '#900000', 0.8); }   /* not under the bridge, or across the water's bed (Session 3425) */
     // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
     const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
@@ -532,7 +532,8 @@ export const DEEPWOOD = {
         const tx = P[i + 1].x - P[i - 1].x, tz = P[i + 1].z - P[i - 1].z, tl = Math.hypot(tx, tz) || 1, nx = -tz / tl, nz = tx / tl;
         for (const [sd, to] of [[1, L], [-1, Rt]]) { let e = MERE.half; for (let k = 0; k < 3; k++) e = deargHalf(p.x + nx * sd * e, p.z + nz * sd * e, m); to.push([p.x + nx * sd * (e + out), p.z + nz * sd * (e + out)]); }
       }
-      g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); [...L, ...Rt.reverse()].forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.closePath(); g.fill();
+      const all = [...L, ...Rt.reverse()], xs = all.map((q) => X(q[0])), zs = all.map((q) => Z(q[1]));
+      cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); all.forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.closePath(); g.fill(); });   /* (in a window of its own: world/land.js, `cut`; Session 3587) */
     }
     disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
     lookoutPaint(disc);   // the earth about the lookout's great trunks and its fire (Session 3403)

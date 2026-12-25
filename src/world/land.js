@@ -392,12 +392,13 @@ function buildMasks() {
   return g.getImageData(0, 0, MASK_N, MASK_N);
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
-function valePaint(g, { X, Z, stroke, disc }) {
+function valePaint(g, { X, Z, stroke, disc, cut }) {
   // crops first (blue)
   for (const f of FIELDS) {
     if (f.kind !== 'wheat') continue;
-    g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
-    g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore();
+    const e = Math.hypot(f.hx, f.hz);   /* (in a window of its own, as a disc is: `cut`; Session 3587) */
+    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
+      g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore(); });
   }
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
@@ -410,7 +411,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   stroke(ROADS.farm.filter((p) => p.x < 0), 6, '#00c000', 2);
   disc(60, -396, 20, '#009000', 7);
   disc(60, -428, 26, '#00d000', 5);
-  g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514));
+  cut(X(21), Z(-514), X(99), Z(-430), 16, () => { g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514)); });
   disc(540, -130, 13, '#006000', 5);
   // the track at the falls, worn (no rock is strewn on it, render/flora.js)
   // and on from its top along the tier to the pool, a trodden core down both so the grass gives way (Session 3296)
@@ -438,7 +439,7 @@ function valePaint(g, { X, Z, stroke, disc }) {
   /* the wolves' den (Session 3321): no tree or strewn rock through its hump, bare earth on its floor and trodden out from
      its mouth to where the pack lies */
   { const L0 = denLine(), Q = L0[L0.length - 1], L = [...L0, { ...Q, x: Q.x + Q.tx * 2.5, z: Q.z + Q.tz * 2.5 }], side = (k, e) => [...L.map((q) => ({ x: q.x - q.tz * (q.w * k + e), z: q.z + q.tx * (q.w * k + e) })), ...L.slice().reverse().map((q) => ({ x: q.x + q.tz * (q.w * k + e), z: q.z - q.tx * (q.w * k + e) }))];
-    const fill = (pts, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); };
+    const fill = (pts, col, blur) => cut(Math.min(...pts.map((p) => X(p.x))), Math.min(...pts.map((p) => Z(p.z))), Math.max(...pts.map((p) => X(p.x))), Math.max(...pts.map((p) => Z(p.z))), blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.fill(); });
     /* the floor, out past the walls' foot and on past the last ring to under the back, which closes 1.3 m beyond it: to the
        walls' foot only, softened, and stopping at the last ring, it let grass grow up the chamber's right-hand foot and
        across its back (Session 3322) */
