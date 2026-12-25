@@ -146,37 +146,40 @@ function barrow() {
 const LOAD = (p) => { const M = new Mesher(67); M.ink(p.cloth[1], SURF.cloth, 0.06).roof(0, 0.72, -0.08, 0.33, 0.45, 0.2, 0, p.cloth[1], 0.04); M.ink(p.cloth[0], SURF.cloth, 0.06).log(0, 0.93, -0.08, 0.07, 0.3, 7, PI / 2); return M; };
 
 const MADE = [];
-function make(p, i) {
-  const o = { p, u: -1, y: heightAt(p.x, p.z), parts: [], solids: [], whole: null, cart: null }, Z = Zones.vale; o.def = partsOf(p);
-  const place = (m) => { m.position.set(p.x, o.y, p.z); m.rotation.y = p.yaw; m.updateMatrix(); m.visible = false; G.scene.add(m); return m; };
-  const all = new Mesher(71 + i); for (const q of o.def) { q.d(all, rng('market:goods:' + i)); }
-  o.whole = place(all.mesh('market:' + i));
+/* what is solid is there from the vale's first frame, and holds nobody but while its stall is up: so that the vale has the
+   same solids on every day (the `saves` suite counts them). What is drawn is made on the first market day there is */
+function ground(p, i) {
+  const o = { p, y: heightAt(p.x, p.z), parts: [], solids: [], whole: null, def: partsOf(p) }, Z = Zones.vale, c = at(p, 0, ZC), b = at(p, 0, PARK), r = at(p, 0, (ZF + ZB) / 2);
+  o.solids.push([0.2, Z.box(c.x, c.z, HX, 0.37, p.yaw, o.y - 1, o.y + TOP)]);
+  for (const s of [-1, 1]) for (const z of [0.5, -1.75]) { const q = at(p, s * 1.72, z); o.solids.push([0.08, Z.circle(q.x, q.z, 0.08, o.y - 1, o.y + 2.2)]); }
+  o.stood = Z.box(b.x, b.z, 0.62, 0.36, p.yaw, o.y - 1, o.y + 0.8);
+  /* its cloth keeps the rain off while it is up (world/shelter.js) */
+  o.roof = { id: 'market:' + i, zone: 'vale', kind: 'canvas', x: r.x, z: r.z, yaw: p.yaw, hx: 1.86, hz: (ZB - ZF) / 2, top: o.y + FRONT, open: true }; o.dry = false; return o;
+}
+function draw(o, i) {
+  const p = o.p, place = (m) => { m.position.set(p.x, o.y, p.z); m.rotation.y = p.yaw; m.updateMatrix(); m.visible = false; G.scene.add(m); return m; }, put = (m) => { m.visible = false; G.scene.add(m); return m; };
+  const all = new Mesher(71 + i); for (const q of o.def) q.d(all, rng('market:goods:' + i)); o.whole = place(all.mesh('market:' + i));
   /* the pieces by themselves are made the first time one is seen going up */
   o.split = () => { if (!o.parts.length) for (const q of o.def) { const M = new Mesher(71 + i); q.d(M, rng('market:goods:' + i)); o.parts.push(place(M.mesh('market:' + i + ':part'))); } };
-  const put = (m) => { m.visible = false; G.scene.add(m); return m; }; o.cart = put(barrow().mesh('market:barrow')); o.load = put(LOAD(p).mesh('market:load'));
-  const c = at(p, 0, ZC); o.solids.push([0.2, Z.box(c.x, c.z, HX, 0.37, p.yaw, o.y - 1, o.y + TOP)]);
-  for (const s of [-1, 1]) for (const z of [0.5, -1.75]) { const q = at(p, s * 1.72, z); o.solids.push([0.08, Z.circle(q.x, q.z, 0.08, o.y - 1, o.y + 2.2)]); }
-  const b = at(p, 0, PARK); o.stood = Z.box(b.x, b.z, 0.62, 0.36, p.yaw, o.y - 1, o.y + 0.8);
-  /* its cloth keeps the rain off while it is up (world/shelter.js) */
-  const r = at(p, 0, (ZF + ZB) / 2); o.roof = shelter({ id: 'market:' + i, zone: 'vale', kind: 'canvas', x: r.x, z: r.z, yaw: p.yaw, hx: 1.86, hz: (ZB - ZF) / 2, top: o.y + FRONT, open: true }); return o;
+  o.cart = put(barrow().mesh('market:barrow')); o.load = put(LOAD(p).mesh('market:load'));
 }
 const _p = { x: 0, z: 0 };
 /* every frame in the vale (game/play.js) */
 export const Market = {
   tick() {
-    const on = G.zone === 'vale', live = on && fair(); if (!live && !MADE.length) return;
-    if (live && !MADE.length) PITCHES.forEach((p, i) => MADE.push(make(p, i)));
+    const on = G.zone === 'vale', live = on && fair(); if (on && !MADE.length) PITCHES.forEach((p, i) => MADE.push(ground(p, i)));
     const pl = G.player.pos;
     MADE.forEach((o, i) => {
-      const u = live ? up(i) : 0, near = on && Math.hypot(o.p.x - pl.x, o.p.z - pl.z) < 170; o.whole.visible = near && u >= 1;
+      const u = live ? up(i) : 0; for (const [a, s] of o.solids) s.dead = u < a;
+      if ((u >= 0.48) !== o.dry) { o.dry = !o.dry; if (o.dry) shelter(o.roof); else ROOFS.splice(ROOFS.findIndex((q) => q.id === o.roof.id), 1); }
+      if (!o.whole) { if (!live) { o.stood.dead = true; return; } draw(o, i); }
+      const near = on && Math.hypot(o.p.x - pl.x, o.p.z - pl.z) < 170; o.whole.visible = near && u >= 1;
       if (near && u > 0 && u < 1) o.split();
       o.parts.forEach((m, k) => {
         const q = o.def[k], e = smooth(q.a, q.b, u); m.visible = near && u > 0 && u < 1 && e > 0.01; if (!m.visible) return;
         if (q.f === null) { m.scale.set(1, 1, Math.max(0.03, e)); const b = at(o.p, 0, ZB * (1 - m.scale.z)); m.position.set(b.x, o.y - (1 - e) * 0.02, b.z); } else { m.scale.set(1, Math.max(0.03, e), 1); m.position.y = o.y + q.f * (1 - m.scale.y); }
         m.updateMatrix();
       });
-      for (const [a, s] of o.solids) s.dead = u < a;
-      const k = ROOFS.indexOf(o.roof); if (u >= 0.48 && k < 0) ROOFS.push(o.roof); else if (u < 0.48 && k >= 0) ROOFS.splice(k, 1);
       /* the barrow: before its handler while they wheel it, and stood behind the stall while they sell */
       const t = trader(i), q = t && t.at, leg = q && q.leg.to; let cart = null;
       if (live && q && !q.hide) { if (leg === 'mk' + i) { const b = at(o.p, 0, PARK); _p.x = b.x; _p.z = b.z; cart = o.p.yaw + o.p.side * PI / 2; } else { _p.x = t.pos.x - Math.sin(t.yaw) * HAND; _p.z = t.pos.z - Math.cos(t.yaw) * HAND; cart = t.yaw; } }
