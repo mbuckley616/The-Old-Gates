@@ -1,6 +1,6 @@
 /* The Keep's great hall: what stands in it (Session 3572). Each is drawn and made solid about the place the stage was last `put`, its
    front to its own +z. Sizes are the player's: a seat 0.45 m, a table 0.75. Nothing here says a word: papers carry lines, not writing */
-import { SURF, mixCol } from './ironhaven-room-hall-stage.js';
+import { SURF, mixCol } from './ironhaven-rooms-hall-stage.js';
 import { clamp, smooth } from '../core/util.js';
 const W = SURF.wood, C = SURF.cloth, P = SURF.plain;
 

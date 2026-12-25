@@ -10,14 +10,14 @@
      THE STUDY    off the gallery, over the south-east corner: its window looks over the yard's wall to the lake
      THE GUARDROOM in the south-west tower; THE MUNIMENT ROOM (the lord's papers) in the north-west; and through that THE COUNCIL ROOM, the
                   whole west wing, with a map of the region on its table
-   How it is lit: ironhaven-room-hall-light.js. What it is built with: -stage.js; what stands in it: -things.js. Nobody is in it. Its
+   How it is lit: ironhaven-rooms-hall-light.js. What it is built with: -stage.js; what stands in it: -things.js. Nobody is in it. Its
    name on screen is a plain draft. Every number is a first guess */
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { GLOWS } from './cavedark.js';
-import { Stage, INK, SURF, topOf } from './ironhaven-room-hall-stage.js';
-import * as T from './ironhaven-room-hall-things.js';
-import { laid, flames, glass, shafts, contacts, light } from './ironhaven-room-hall-light.js';
+import { Stage, INK, SURF, topOf } from './ironhaven-rooms-hall-stage.js';
+import * as T from './ironhaven-rooms-hall-things.js';
+import { laid, flames, glass, shafts, contacts, light } from './ironhaven-rooms-hall-light.js';
 
 const ID = 'iron-keep', FLOOR = 296.75, MID = -452;   /* the crag's level and three steps; the middle of the keep's block (`BLOCK`, ironhaven-keep.js) */
 /* the hall: the nave's half width, the back of the arcade, the aisles' wall, the north wall, where the porch begins, the door's wall */
@@ -174,7 +174,7 @@ function rooms(S) {
   S.ink('pale2', SURF.slab, 0.07); S.reveal('x', R.papers[0], 1, door(-7), 0.7);
   /* the council room, panelled to a man's height and a half */
   room(S, R.council, { e: [door(-7)], s: [WING(-26.8), WING(-33.2)], thick: [1.5, 1.5, 1.5, 0.35], floor: BOARDS, tile: 0.7, beams: 'x', tone: (y) => S.ink(y < 1.1 ? INK.dark2 : INK.dark, SURF.stone, 0.1) });
-  for (const c of [-26.8, -33.2]) { S.ink('pale2', SURF.slab, 0.07); S.reveal('z', R.council[3], -1, WING(c), 0.6); S.window('z', R.council[3], -1, WING(c), 0.6, { rows: [0, 0.1, 0.5, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? [1, 0.74, 0.28] : null), bars: { u: [0], y: [6.2] }, day: 2.3 }); }
+  for (const c of [-26.8, -33.2]) { S.ink('pale2', SURF.slab, 0.07); S.reveal('z', R.council[3], -1, WING(c), 0.6); S.window('z', R.council[3], -1, WING(c), 0.6, { rows: [0, 0.1, 0.5, 0.9, 1], tint: (i, j, n, m) => (j === m - 1 ? [1, 0.74, 0.28] : null), bars: { u: [0], y: [6.2] }, day: 3.6 }); }
   /* the stair's tower */
   room(S, R.stair, { w: [door(-gz), door(-5.55, DECK)], n: [{ ...slit(19.5, 6.25), pane: 0.25 }, { ...slit(19.5, 13.25), pane: 0.25 }], e: [{ ...slit(-8.5, 6.25), pane: 0.25 }, { ...slit(-8.5, 13.25), pane: 0.25 }], thick: [1.5, 0.6, 0.4, 1.5] });
   for (const y of [6.25, 13.25]) { arrow(S, 'z', R.stair[1], 1, slit(19.5, y), 0.8); arrow(S, 'x', R.stair[2], -1, slit(-8.5, y), 0.8); }
