@@ -304,7 +304,8 @@ export class MimicAnim {
   update(dt, s) {
     const b = this.b, f = this.f, m = f.mm, A = s.action, d = A ? A.def : null, pose = d ? d.pose : null, t = A ? A.t : 0; this.t += dt;
     const dead = s.mode === 'dead', stag = s.mode === 'stagger', sp = Math.hypot(s.vx, s.vz), pant = Math.sin(this.t * 2.6);
-    let lid = 0.72 + 0.1 * pant, tilt = 0, roll = 0, sq = 1 + 0.02 * pant, y = 0, tk = 0.2, tc = -0.3, ty = Math.sin(this.t * 1.3) * 0.25, k = 11, lidK = 12, tkK = 9, wag = 0, shake = 0, lift = 1;
+    /* between blows the lid is down but for the teeth, and only what may be struck hangs open with its tongue out (Session 3563; it panted half open, and turned the blade) */
+    let lid = 0.2 + 0.05 * pant, tilt = 0, roll = 0, sq = 1 + 0.02 * pant, y = 0, tk = 0.06, tc = -0.3, ty = Math.sin(this.t * 1.3) * 0.25, k = 11, lidK = 12, tkK = 9, wag = 0, shake = 0, lift = 1;
     if (dead) { lid = 1.9; roll = 0.1; sq = 0.94; tk = 0.42; tc = -0.1; ty = 0.45; k = 6; lidK = 5; lift = 0; }
     else if (stag) { lid = 1.5; roll = 0.22; sq = 0.9; tk = 0.48; tc = -0.08; ty = 0.5; lift = 0; shake = 0.25; k = 7; }
     else if (pose === 'grab') { const w = smooth(0, d.hit[0] * 0.75, t), sn = smooth(d.hit[0] - 0.04, d.hit[0] + 0.02, t); lid = 0.12 + 1.4 * w * (1 - sn) + 0.2 * sn; tilt = 0.2 * w * (1 - sn) - 0.1 * sn; tk = 0.06; lidK = 45; k = 20; }
@@ -329,9 +330,9 @@ export class MimicAnim {
     }
     else if (pose === 'sprout') { const u = t / d.dur; shake = 1 - u; lid = 1.25 + 0.4 * Math.sin(this.t * 24) * (1 - u); sq = 1 + 0.07 * Math.sin(this.t * 31) * (1 - u); tk = 0.2 + 0.5 * Math.sin(Math.PI * u); tc = 0.1; }
     else if (G.t < m.stuckT) { lid = 0.34 + 0.06 * Math.sin(this.t * 31); tilt = -0.2; tk = 0.05; shake = 0.35; lidK = 40; }
-    else if (G.t < m.reelT) { lid = 1.35; tilt = 0.22; roll = 0.12 * Math.sin(this.t * 7); tk = 0.5; tc = -0.12; ty = 0.6 * Math.sin(this.t * 5); }
-    else if (!m.p2 && m.hopU >= 0) { const u = m.hopU; y = 0.27 * Math.sin(Math.PI * u); tilt = 0.2 * Math.cos(Math.PI * u); lid = 0.42 + 0.55 * Math.sin(Math.PI * u); lidK = 30; k = 24; }
-    else if (m.p2) { roll = Math.sin(this.ph) * 0.07 * sat(sp); lid = 0.95 + 0.12 * pant; tk = 0.3; }
+    else if (G.t < m.reelT) { lid = 1.4; tilt = 0.22; roll = 0.12 * Math.sin(this.t * 7); tk = 0.4; tc = -0.12; ty = 0.6 * Math.sin(this.t * 5); }
+    else if (!m.p2 && m.hopU >= 0) { const u = m.hopU; y = 0.27 * Math.sin(Math.PI * u); tilt = 0.2 * Math.cos(Math.PI * u); lid = 0.16 + 0.34 * Math.sin(Math.PI * u); lidK = 30; k = 24; }
+    else if (m.p2) { roll = Math.sin(this.ph) * 0.07 * sat(sp); lid = 0.26 + 0.08 * pant; }
     /* struck, it is rocked back; its size and its arms come as they are wanted */
     this.flv += (-this.fl * 150 - this.flv * 14) * dt; this.fl += this.flv * dt;
     this.lid = damp(this.lid, lid, lidK, dt); this.tilt = damp(this.tilt, tilt, k, dt); this.roll = damp(this.roll, roll, 8, dt); this.sq = damp(this.sq, sq, k, dt); this.y = damp(this.y, y, 30, dt);
