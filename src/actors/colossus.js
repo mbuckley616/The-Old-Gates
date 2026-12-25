@@ -199,8 +199,10 @@ export class GiantAnim {
     if (this.coreK === 0) this.core.copy(_a); this.core.x = damp(this.core.x, _a.x, 16, dt); this.core.y = damp(this.core.y, _a.y, 16, dt); this.core.z = damp(this.core.z, _a.z, 16, dt); this.coreK = wake;
     this.crackT = Math.max(0, this.crackT - dt * 3); const hot = {}; if (bare > 0) hot[side > 0 ? 'sR' : 'sL'] = bare * (0.9 + 0.25 * Math.sin(this.t * 9)) + this.crackT;
     this.bare = bare; const lit = (0.35 + 0.65 * open) * sat(wake * 1.4 - 0.3) * (1 + 0.5 * this.crackT);
-    shine(this.rig, F, this.dim * sat(wake), hot, this.core, lit, lerp(0.75, 1.35, open), this.t, legs); this.scale();
-    this.rig.mesh.material.userData.seam.value = this.dim * (0.35 + 0.65 * wake);
+    /* from far off its seams are what tells it from the rock behind it, so they are a little brighter there */
+    const far = G.camera ? 1 + 1.6 * smooth(20, 60, Math.hypot(G.camera.position.x - s.x, G.camera.position.z - s.z)) : 1;
+    shine(this.rig, F, this.dim * sat(wake) * far, hot, this.core, lit, lerp(0.75, 1.35, open), this.t, legs); this.scale();
+    this.rig.mesh.material.userData.seam.value = this.dim * (0.35 + 0.65 * wake) * far;
   }
   scale() { const h = G.renderer ? G.renderer.domElement.height : 600; this.rig.gaps.material.uniforms.uScale.value = h / (2 * Math.tan((G.camera ? G.camera.fov : 58) * Math.PI / 360)); }
   /* its feet, or with those gone its hands: each stays where it was put until the body has gone on, and then is lifted
