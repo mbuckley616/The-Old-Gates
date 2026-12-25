@@ -120,7 +120,10 @@ function upturned(K) {
   const b = BOAT, M = K.M, y = Math.max(H(b.x, b.z), H(b.x + 1, b.z)); K.at(b.x, y + b.up - 0.45, b.z, b.yaw); boat(M, { len: b.len, over: true, bare: true, norig: true, band: 0x4a5a58 }, rng(43));
   K.at(b.x, y, b.z, b.yaw); const c = HULL.beam * b.len / 2; M.ink(INK.timber, SURF.wood, 0.12); for (const s of [-1, 1]) for (const z of [-1.9, 1.9]) { K.B(s * c * 0.84 - 0.08, s * c * 0.84 + 0.08, K.land(s * c, z) - 0.3, 1.45, z - 0.08, z + 0.08, 0.7); K.solid(s * c * 0.84 - 0.08, s * c * 0.84 + 0.08, -0.6, 1.45, z - 0.08, z + 0.08); }
   const n = K.fine ? 14 : 1; for (let i = 0; i < n; i++) { const a = -1.9 + 3.8 * i / n, e = -1.9 + 3.8 * (i + 1) / n, d = K.fine ? 0.02 : 0; M.ink(i % 3 ? INK.grey : INK.timber2, SURF.wood, 0.2); K.B(c * 0.84 - 0.03, c * 0.84 + 0.03, -0.35, 1.5 - (K.fine ? 0.1 * roll(9, i) : 0), a + d, e - d, 0.7); } K.solid(c * 0.84 - 0.06, c * 0.84 + 0.06, -0.6, 1.5, -1.9, 1.9);
-  for (const [z, w, t] of [[0, 1, 2.45], [2.05, 0.75, 2.3], [-2.05, 0.75, 2.3]]) K.solid(-c * w, c * w, 1.62, t, z - 1, z + 1); K.floor(-c, c, -b.len / 2, b.len / 2, (x, z) => 2.62 - 0.75 * Math.abs(x) / c - 0.4 * Math.pow(Math.abs(z) / (b.len / 2), 3), true, (x, z) => Math.abs(x) < c * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / (b.len / 2), 2.2)), 0.62));
+  /* its keel, stood on where the hull is drawn (`HULL`, world/hamlet.js) */
+  const L = b.len / 2, up = b.up - 0.45 + 1.55, sh = (t) => HULL.rim + HULL.rise * Math.pow(Math.abs(t), 3.5), kl = (t) => HULL.keel + (sh(t) - HULL.keel) * Math.pow(Math.abs(t), 7), wide = (t) => c * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.2)), 0.62), deck = (x, z) => { const t = z / L, k = kl(t), d = sh(t) - k, u = Math.abs(x) / Math.max(0.05, wide(t)); return up - k - d * (u < 0.7 ? 0.2 * u / 0.7 : u < 0.97 ? 0.2 + 0.44 * (u - 0.7) / 0.27 : 0.7); };
+  for (const z of [-0.72, -0.36, 0, 0.36, 0.72]) { const w = wide(z); K.solid(-w, w, up - sh(z), deck(w * 0.9, z * L) - 0.05, z * L - L * 0.18, z * L + L * 0.18); K.solid(-w * 0.6, w * 0.6, up - sh(z), deck(w * 0.6, z * L) - 0.05, z * L - L * 0.18, z * L + L * 0.18); }
+  K.floor(-c, c, -L, L, deck, true, (x, z) => Math.abs(x) < wide(z / L));
 }
 const west = (K) => {
   const T = THINGS, M = K.M;
@@ -139,6 +142,8 @@ function cell(K) {
     if (gap(i - 1, (r + 0.5) / rows)) K.Q(P(a, inn(t0), y0), P(a, out(t0) + j, y0), P(a, out(t1) + j, y1), P(a, inn(t1), y1), [-Math.cos(a), 0, Math.sin(a)], 0.6, 0.7, 0.75, 0.65); if (gap(i + 1, (r + 0.5) / rows)) K.Q(P(b, inn(t0), y0), P(b, out(t0) + j, y0), P(b, out(t1) + j, y1), P(b, inn(t1), y1), [Math.cos(b), 0, -Math.sin(b)], 0.6, 0.7, 0.75, 0.65);
   }
   const g = Math.sin(Math.PI / n) * R0 + 0.3; M.ink(INK.quoin, SURF.carved, 0.08); K.B(-g, g, h * 0.58, h * 0.58 + 0.24, c.r - 0.45, out(0.55) + 0.12, 0.8);
+  /* its broken top and its shoulders, stood on (the doorway's head is the lintel) */
+  K.floor(-R0, R0, -R0, R0, (x, z) => { const i = Math.floor(((Math.atan2(x, z) / 6.28319 + 1) % 1) * n) % n, t = (rows - off(i)) / rows, d = Math.hypot(x, z); return d < out(t) ? h * t : h * Math.min(t, Math.pow((R0 - d) / 1.35, 1 / 1.7)); }, true, (x, z) => { const i = Math.floor(((Math.atan2(x, z) / 6.28319 + 1) % 1) * n) % n, t = (rows - off(i)) / rows, d = Math.hypot(x, z); return d < R0 && d > inn(t) - 0.1 && !(gap(i, 0.1) && d > out(0.6)); });
   if (K.zone) { const step = 14; for (let i = 0; i < step; i++) { const a = (i + 0.5) / step * 6.28319, da = ((a + Math.PI) % 6.28319) - Math.PI; if (Math.abs(da) < 0.45) continue; for (const [t, y0, y1] of [[0.05, -0.7, 1], [0.45, 1, 1.8], [0.72, 1.8, 2.4]]) { const q = (out(t) + inn(t)) / 2, w = K.w(Math.sin(a) * q, Math.cos(a) * q); K.zone.box(w[0], w[1], q * 0.26, (out(t) - inn(t)) / 2, c.yaw + a, K.y + y0, K.y + y1); } } K.solid(-g, g, h * 0.58, h * 0.58 + 0.24, c.r - 0.45, out(0.55)); }
   M.ink(0x72716c, SURF.carved, 0.12); for (let i = 0; i < (K.fine ? 9 : 0); i++) { const a = 0.9 + i * 0.63, q = R0 + 0.5 + 1.4 * roll(8, i), s = 0.14 + 0.16 * roll(8, i, 1), x = Math.sin(a) * q, z = Math.cos(a) * q; M.box(x, K.land(x, z) + s * 0.4, z, s * 1.3, s * 0.7, s, a, 0.7); }
 }

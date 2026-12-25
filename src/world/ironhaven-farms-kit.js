@@ -189,7 +189,7 @@ export function cottage(K, o) {
   for (const x of o.stacks || []) stack(K, x, e + r - 0.4, e + r + 0.95, 0, 0.46, seed + 1, o.smoke && x === o.stacks[0] ? o.smoke : 0);
   for (const [i, x] of (o.but || []).entries()) for (const s of [-1, 1]) { M.ink(pick(INK.stone, seed, 50 + i), SURF.stone, 0.1); const q = (y, d) => s * (W + d), hh = h * 0.72;
     K.Q([x - 0.4, -S.dn, q(0, 0.95)], [x + 0.4, -S.dn, q(0, 0.95)], [x + 0.4, hh, q(0, 0.35)], [x - 0.4, hh, q(0, 0.35)], [0, 0, s], 0.7, 0.7, 1, 1); for (const f of [-1, 1]) K.Q([x + f * 0.4, -S.dn, q(0, 0.95)], [x + f * 0.4, -S.dn, q(0, 0)], [x + f * 0.4, hh, q(0, 0)], [x + f * 0.4, hh, q(0, 0.35)], [f, 0, 0], 0.7, 0.7, 1, 1); K.Q([x - 0.4, hh, q(0, 0.35)], [x + 0.4, hh, q(0, 0.35)], [x + 0.4, hh + 0.35, q(0, 0)], [x - 0.4, hh + 0.35, q(0, 0)], [0, 1, s]);
-    K.solid(x - 0.4, x + 0.4, -S.dn, hh, Math.min(q(0, 0), q(0, 0.7)), Math.max(q(0, 0), q(0, 0.7))); }
+    K.solid(x - 0.4, x + 0.4, -S.dn, hh, Math.min(q(0, 0), q(0, 0.7)), Math.max(q(0, 0), q(0, 0.7))); K.floor(x - 0.4, x + 0.4, Math.min(q(0, 0), q(0, 0.6)), Math.max(q(0, 0), q(0, 0.6)), (lx, lz) => hh + 0.35 - Math.max(0, Math.abs(lz) - W)); }
   if (K.zone) {
     K.solid(-L, L, -S.dn, e + 0.1, -W - 0.04, W + 0.04); K.under(-L, L, -He, He, e, r, He, false, true);
     K.floor(-L, L, -He, He, (x, z) => roofY(z) + (Math.abs(x) > L - t ? up : 0));
@@ -237,7 +237,7 @@ export function cart(K, seed, load) {
   w(INK.grey); K.B(-0.68, 0.68, 0.86, 1.3, -1.38, -1.32, 0.85); K.B(-0.68, 0.68, 0.86, 1.2, 1.32, 1.38, 0.85); w(INK.timber); K.B(-0.95, 0.95, 0.58, 0.68, -0.05, 0.05);
   for (const s of [-1, 1]) { const x = s * 0.86, r = 0.63, n = K.fine ? 14 : 8, P = (a, q, d) => [x + d, 0.63 + Math.cos(a) * q, Math.sin(a) * q]; for (let i = 0; i < n; i++) { const a = i / n * 6.28319, b = (i + 1) / n * 6.28319; w(INK.timber); for (const d of [-0.045, 0.045]) K.Q(P(a, r, d), P(b, r, d), P(b, r - 0.12, d), P(a, r - 0.12, d), [d, 0, 0]); M.ink(INK.iron); K.Q(P(a, r, -0.045), P(b, r, -0.045), P(b, r, 0.045), P(a, r, 0.045), [0, Math.cos((a + b) / 2), Math.sin((a + b) / 2)]); } w(INK.timber2); for (let i = 0; i < (K.fine ? 4 : 2); i++) { const a = i / (K.fine ? 4 : 2) * Math.PI + 0.3; beam(M, P(a, 0.55, 0), P(a, -0.55, 0), 0.05, 0.06); } M.box(x, 0.63, 0, 0.09, 0.1, 0.1); }
   if (load) { M.ink(load === 'peat' ? INK.peat[0] : INK.hay[0], load === 'peat' ? SURF.plain : SURF.thatch, 0.15); const y = load === 'hay' ? 1.95 : 1.35; const v = (x, yy, z) => [x, yy, z]; K.Q(v(-0.66, 1.2, 1.3), v(0.66, 1.2, 1.3), v(0.4, y, 0.8), v(-0.4, y, 0.8), [0, 0.5, 1]); K.Q(v(-0.66, 1.2, -1.3), v(0.66, 1.2, -1.3), v(0.4, y, -0.8), v(-0.4, y, -0.8), [0, 0.5, -1]); for (const s of [-1, 1]) K.Q(v(s * 0.66, 1.2, -1.3), v(s * 0.66, 1.2, 1.3), v(s * 0.4, y, 0.8), v(s * 0.4, y, -0.8), [s, 0.5, 0]); K.Q(v(-0.4, y, 0.8), v(0.4, y, 0.8), v(0.4, y, -0.8), v(-0.4, y, -0.8), [0, 1, 0]); }
-  const t = load === 'hay' ? 1.9 : load ? 1.32 : 1.25; K.solid(-0.95, 0.95, -0.3, t, -1.38, 1.38); K.floor(-0.72, 0.72, -1.38, 1.38, t);
+  const t = load === 'hay' ? 1.95 : load ? 1.35 : 1.25; K.solid(-0.95, 0.95, -0.3, 1.2, -1.38, 1.38); if (load) K.solid(-0.45, 0.45, 1, t - 0.05, -0.85, 0.85); K.floor(-0.72, 0.72, -1.38, 1.38, load ? (x, z) => t - (t - 1.2) * Math.min(1, Math.max(0, (Math.abs(x) - 0.4) / 0.28, (Math.abs(z) - 0.8) / 0.55)) : t);
 }
 /* a run of hurdles (woven willow on stakes) through the points of the world [x, z], set on the land; with `gate` the last bay leans open */
 export function hurdles(K, pts, seed, h = 1.15) {
