@@ -526,13 +526,14 @@ const KEPT = {};
 const hold = (o) => { R = o.def; heights = o.heights; riverDF = o.field.df; riverDT = o.field.dt; maskData = o.mask && o.mask.data; maskB = o.maskB; };
 const held = () => ({ def: R, heights, field: { df: riverDF, dt: riverDT }, mask: maskData && { data: maskData }, maskB });
 const kept = (def) => { let o = KEPT[def.id]; if (!o) { o = KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null, work: null, ahead: false }; o.work = grids(o); } return o; };
+const heightRow = (H, raw, j) => { for (let i = 0; i < N; i++) H[j * N + i] = raw(i * RES - HALF, j * RES - HALF); };
 /* a region's grids but for its painted mask, a row at a time: how far each point lies from its river, its heights, and what
    is worked out from its heights and its woods. Another region may be the one that is loaded meanwhile. `raw` answers for its
    own region whichever that is; what asks the loaded land is asked with this one's in place, for the length of a row */
 function* grids(o) {
   yield* riverRows(o.def); o.field = o.def.field;
   const H = new Float32Array(N * N), raw = o.def.raw, B = new Uint8Array(MASKB_N * MASKB_N * 4);
-  for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) H[j * N + i] = raw(i * RES - HALF, j * RES - HALF); yield; }
+  for (let j = 0; j < N; j++) { heightRow(H, raw, j); yield; }
   o.heights = H; o.maskB = B;
   for (let j = 0; j < MASKB_N; j++) { const was = held(); try { hold(o); maskBRow(j); } finally { hold(was); } yield; }
   o.ahead = true;

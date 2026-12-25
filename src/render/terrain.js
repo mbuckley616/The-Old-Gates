@@ -484,7 +484,9 @@ function segDist(x, z, s) {
 }
 /* (a road further off than its worn ground is wide leaves none here: it is not measured to; Session 3587) */
 const WORN = 4.5, nigh = (x, z, s) => x > Math.min(s[0], s[2]) - WORN && x < Math.max(s[0], s[2]) + WORN && z > Math.min(s[1], s[3]) - WORN && z < Math.max(s[1], s[3]) + WORN;
-function winGeo(w) {
+function winGeo(w) { const o = {}; for (const _ of winRows(w, o)); return o.geo; }
+/* the same a few points at a time, while its region is the one loaded: put in `out.geo` */
+function* winRows(w, out) {
   const W = w.size || WIN;
   const na = Math.round((W.along * 2) / W.da), no = W.n + 1, wa = na + 1, wo = no + 1;
   const pos = new Float32Array(wa * wo * 3), worn = new Float32Array(wa * wo), idx = [];
@@ -497,6 +499,7 @@ function winGeo(w) {
     // parted the sky showed through the pass's floor and walls (his *Not right* on the pass, 22 Dec 2026; Session 3369)
     const s = j === 0 ? -W.lap : W.out * Math.pow((j - 1) / (no - 1), 1.6);
     for (let i = 0; i < wa; i++) {
+      if (i % 40 === 39) yield;
       const a = -W.along + i * W.da, k = j * wa + i;
       const x = side ? sd * (Land.HALF + s) : w.at + a, z = side ? w.at + a : sd * (Land.HALF + s);
       // its rim goes down under the backdrop
@@ -518,7 +521,7 @@ function winGeo(w) {
   // the edge and the row under it take the normals of the ground beyond: lit by the lap's slope, the edge drew as a pale
   // line across the road
   for (let i = 0; i < wa * 3; i++) nr[i] = nr[wa * 3 + i] = nr[wa * 6 + i];
-  return g;
+  out.geo = g;
 }
 
 function farGeo(win) { const o = {}; for (const _ of farRows(Land.region(), win, o)); return o.geo; }
@@ -591,19 +594,32 @@ export class Terrain {
     const id = Land.region().id, had = this.views[id];
     if (had) { this.wins = had.wins; this.mended = had.mended; for (const m of this.wins) { m.visible = false; this.group.add(m); } for (const m of this.mended) this.group.add(m); return; }
     this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
-      const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'window:' + w.id; m.visible = false;
+      const out = {}, m = new THREE.Mesh(new THREE.BufferGeometry(), this.winMat); m.userData.job = { work: winRows(w, out), out }; m.name = 'window:' + w.id; m.visible = false;
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
       m.userData.at = side ? [sd * Land.HALF, w.at] : [w.at, sd * Land.HALF];
       m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m;
     });
-    if (this.wins.length) this.farGeos[1] = farGeo(true);
     this.mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m; });
     this.views[id] = { wins: this.wins, mended: this.mended };
+  }
+  /* A window is made in spare time (Session 3587): it and the backdrop that is sunk under it were a third of a second of every
+     start of the game, and few go near the pass. One who comes near first finds it made there and then, in the frame it is
+     first shown in (`showWindows`) */
+  *windowsAhead() {
+    const id = Land.region().id, wins = this.wins, here = () => Land.region().id === id && this.wins === wins; if (!wins.length) return;
+    for (const m of wins) for (const _ of this.cut(m)) { yield; if (!here()) return; }
+    for (const _ of this.sunk(id)) { yield; if (!here()) return; }
+  }
+  *cut(m) { const J = m.userData.job; if (!J) return; while (!J.work.next().done) yield; m.geometry = J.out.geo; m.userData.job = null; }
+  *sunk(id) {
+    const B = this.backs[id]; if (B[1]) return;
+    const o = B.o || (B.o = {}), work = B.work || (B.work = farRows(REGIONS[id], true, o)); while (!work.next().done) yield; B[1] = o.geo; B.work = B.o = null;
   }
   /* a window shows only near its way, and the backdrop is sunk under it only while it shows */
   showWindows(x, z) {
     let any = false;
-    for (const m of this.wins) { const a = m.userData.at; m.visible = Math.hypot(x - a[0], z - a[1]) < WIN.near; any = any || m.visible; }
+    for (const m of this.wins) { const a = m.userData.at; m.visible = Math.hypot(x - a[0], z - a[1]) < WIN.near; any = any || m.visible; if (m.visible && m.userData.job) for (const _ of this.cut(m)); }
+    if (any && !this.farGeos[1]) for (const _ of this.sunk(Land.region().id));
     const g = this.farGeos[any ? 1 : 0]; if (g && this.far.geometry !== g) this.far.geometry = g;
   }
   update(cam) {

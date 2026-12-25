@@ -128,5 +128,5 @@ const MEASURED = new URLSearchParams(location.search).has('perf');
 export function landAhead(first) {
   if (MEASURED) return;
   const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region);
-  inSpareTime([...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; }));
+  inSpareTime([G.terrain.windowsAhead(), ...[...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; })]);
 }
