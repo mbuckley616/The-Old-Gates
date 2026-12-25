@@ -9,8 +9,8 @@
 // jump), up the coping of the west gable to its peak, and step into the tower's upper door. The chest is on the open
 // floor of the belfry, 8 m up, beside the bell that fell; glide off from the broken west side over the wood.
 // Everything is built ON the land as it is: no height of the vale changes, and its paint keeps the trees out and wears
-// a path to the door (`chapelPaint`). Every size, colour and place is a first guess. Its name is a placeholder, and
-// nothing guards it yet: that is the systems builder's (backlog 1.14).
+// a path to the door (`chapelPaint`). Every size, colour and place is a first guess. Its name is a placeholder.
+// Outlaws rob its graves by day, and the dead kneel in its nave by night (world/chapelkeep.js; Session 3590).
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
@@ -37,6 +37,8 @@ export const CHAPEL = {
   cross: { x: -6.8, z: 9.2 },
   yews: [[-14.5, 9.5, 1.0], [11.0, 11.5, 0.85]],
   from: { x: 10.2, z: -23.5 },
+  /* two graves dug out by those who rob them, how each lies, and their cart (world/chapelkeep.js; Session 3590) */
+  graves: [[3.5, 11.1, 0.06], [7.6, 12.7, -0.1]], cart: [6.0, 8.0],
 };
 const P0 = CHAPEL;
 export function chapelAt(lx, lz, P = P0) { const c = Math.cos(P.yaw), s = Math.sin(P.yaw); return [P.x + lx * c + lz * s, P.z - lx * s + lz * c]; }
@@ -63,6 +65,7 @@ export function chapelPaint(g, { stroke, disc }, P = P0) {
   const ga = (r) => [Y.x + Math.cos(Y.at) * r, Y.z + Math.sin(Y.at) * r];
   const way = [ga(Y.r + 8), ga(Y.r), [10.6, -7.5], [10.4, 5.2], [3, 6.2], [P.door.x, P.hz + 0.5], [P.door.x - 0.3, 1.2], [3.5, 0.2], [5.4, 0]].map(([a, b]) => { const [x, z] = chapelAt(a, b, P); return { x, z }; });
   stroke(way, 1.5, '#500000', 1.1);
+  for (const [a, b] of [...P.graves.map(([u, v]) => [u, v + 0.5]), P.cart]) { const [x, z] = chapelAt(a, b, P); disc(x, z, 1.7, '#ff0000', 0.7); }   /* the turf broken round the graves and under the cart: no grass stands up through them */
 }
 
 const STONE = [0x837d72, 0x7b766b, 0x8a8477, 0x746f66, 0x8e887b, 0x7f796d];   /* a grey limestone, weathered, a touch warmer than the mill's */
