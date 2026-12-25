@@ -73,9 +73,9 @@ function rouse(b, who, at) {
   if (b.horn) say(b.horn, null, Math.max(0.45, Math.min(1, 1.25 - d / 160)));
   if (b.line) G.emit('banner', '', b.line);
   const live = who.filter((e) => !e.dead).sort((m, n) => Math.hypot(m.pos.x - at.x, m.pos.z - at.z) - Math.hypot(n.pos.x - at.x, n.pos.z - at.z));
-  let n = 0;
-  for (const e of live) enlist(b, e, G.t + BAND.first + (n++) * BAND.gap);
-  const late = live.filter((e) => b.last && b.last(e)), t = G.t + BAND.first + n * BAND.gap + BAND.last;
+  let n = 0; const gap = b.gap ?? BAND.gap;   /* a band may be slower to its feet than most (three boars asleep: world/valefour.js; Session 3565) */
+  for (const e of live) enlist(b, e, G.t + BAND.first + (n++) * gap);
+  const late = live.filter((e) => b.last && b.last(e)), t = G.t + BAND.first + n * gap + BAND.last;
   for (const e of late) e.rouseAt = t;
   G.emit('band', b.name, true);
 }

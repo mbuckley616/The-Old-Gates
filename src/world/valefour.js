@@ -8,7 +8,8 @@
 //     way to him is the spine itself, up from the tail, behind every back in the camp.
 //   the swallow hole: three wolves that have fallen in and cannot get out. They go round and round the wall; when someone
 //     stands over them they come to where they can see them and wait, and nothing comes of it until that someone is on their floor.
-//   the old oak: boars asleep under it (`OAKBOARS`), who are gone past to climb and wake one after another.
+//   the old oak: three boars asleep under it, wide apart. Gone past crouched, or killed one at a time where they lie; one
+//     that is woken squeals, and the others get up after it, slowly, one by one.
 // The rows are the vale's (`fourFoes`, called in actors/foes.js, `table`). Every place and number is a first guess.
 import * as Land from './land.js';
 import { G, say } from '../game/ctx.js';
@@ -19,6 +20,7 @@ import { rng, clamp, damp, angDelta } from '../core/util.js';
 import { RATH } from './rath.js';
 import { WHALE, whaleAt } from './whale.js';
 import { SWALLOW, swallowAt } from './sinkhole.js';
+import { OAK, oakAt } from './oldoak.js';
 
 const TAU = Math.PI * 2, Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 
@@ -40,6 +42,13 @@ export const CAMP = { lookout: [3.4, 0], gap: [2.3, -5.5], fire: [-3.7, -1.6], a
    second), how far off they mark one up there, how far over the floor counts as over them, where the rim's lip is, and how long one that is hit
    from above keeps out of sight. They are half starved (a wolf has 30 health and strikes with 8) */
 export const PIT = { n: 3, lip: 9.6, pace: 1.35, go: 2.6, mark: 27, over: 1.2, shy: 6, hp: 25, power: 7 };
+
+/* ---- the old oak's boars, each in a bed of its own: [angle, metres out from the trunk's middle, how far its nose is turned
+   from the trunk]. The old one lies between the roots by the cleft, one by the fallen limb's foot, and one under the third
+   and fourth shelves. `near`: how close one who walks comes before a sleeper has them; `loud`, one who runs or
+   rolls; `ear`: how much further than a waking boar it hears one who is crouched; `high`: over this height up the tree
+   nobody is come after; `gap`: the seconds between one getting up and the next */
+export const OAKBOARS = { lie: [[1.35, 8.4, 0.5], [0.28, 14, -0.4], [-1.42, 7.6, 0.35]], old: { hp: 64, power: 10, scale: 1.14 }, hp: 44, power: 9, near: 5, loud: 14, ear: 1.2, high: 2.2, gap: 2.6 };
 
 /* the wall's foot as the wolves go round it: at each of 48 angles the furthest a wolf can walk clear of the fallen
    blocks and the ash, eased so that the way does not jump. Made once, when it is first asked for */
@@ -82,10 +91,38 @@ function look(an, dt, s) {
   if (an.lookUp > 0.01) { an.b.neck.rotation.x += 0.62 * an.lookUp; an.b.head.rotation.x += 0.5 * an.lookUp; }
 }
 
+/* where a sleeper lies (a row's `at`), and how deep: one in its bed, at ease, knows of nobody past `near`, which is all
+   its sleep is, as with the wolves of the wood's den (world/woodden.js, `denAt`) */
+const sat = (t) => Math.max(0, Math.min(1, t));
+export function sleepAt(f, hour, out = {}, dl, tg) {
+  const O = OAKBOARS, i = f.lieN ?? (f.lieN = +f.id.split(':').pop()), [a, r, t] = O.lie[i], [x, z] = oakAt(a, r);
+  out.x = x; out.z = z; out.pace = 0; out.home = true; out.yaw = Math.atan2(Math.cos(a), Math.sin(a)) + t;
+  const abed = f.ai === 'idle' && !f.dead && Math.hypot(f.pos.x - x, f.pos.z - z) < 1.6; f.asleep = abed && f.notice < 0.25;
+  if (abed) {
+    const d = tg ? Math.hypot(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z) : 1e9, up = tg && tg.pos.y > f.pos.y + O.high;
+    if (!f.kept) f.sight = up ? 0 : tg && (tg.sprinting || tg.mode === 'roll') ? O.loud : O.near;
+    f.ear = O.ear;
+    const want = f.asleep ? Math.max(sat(f.notice * 4), up ? 0 : tg && tg.sneak ? sat((3.5 - d) / 2) : sat((O.near + 6 - d) / 4)) : 1;
+    f.stir = (f.stir || 0) + (want - (f.stir || 0)) * (want > (f.stir || 0) ? 0.1 : 0.03);
+  } else { if (!f.kept) f.sight = f.k.sight; f.ear = 1; f.stir = 1; }
+  if (f.anim && !f.anim.post) { f.anim.post = belly; f.anim.of = f; }
+  return out;
+}
+/* a boar sleeps on its belly, its legs folded under it and its snout on the ground, and gets up hind end first; the gait's
+   own sleeper goes over on a flank, as a wolf does */
+function belly(an, dt, s) {
+  const f = an.of, k = an.down = damp(an.down ?? (f.asleep ? 1 : 0), f.asleep ? 1 : 0, 4.5, dt), b = an.b; an.root.position.y = s.y; an.root.rotation.set(an.pitch, s.yaw, 0.1 * k);
+  if (k < 0.01) return;
+  const up = f.stir || 0, br = Math.sin(an.t * 1.25) * 0.02, on = (o, x) => { o.rotation.x += (x - o.rotation.x) * k; };
+  b.hips.position.y -= 0.4 * k; b.hips.rotation.x += 0.05 * k; b.chest.scale.setScalar(1 + br * k);
+  on(b.neck, -0.42 + 0.5 * up); on(b.head, 0.12 + 0.2 * up); on(b.flU, 1.25); on(b.frU, 1.05); on(b.flL, -2.3); on(b.frL, -2.2); on(b.hlU, 1.15); on(b.hrU, 1.35); on(b.hlL, -1.9); on(b.hrL, -2.0);
+}
+
 /* the bands that are not groups by nearness alone. The whale's camp has a horn, and it is the lookout who is heard; the
    wolves are of one mind, and let go of whoever climbs out of their reach (`lost`) */
 band('whale', { zone: 'vale', at: [WHALE.x, WHALE.z], far: 70 });
 band('sinkhole', { zone: 'vale', at: [SWALLOW.x, SWALLOW.z], far: 45, horn: null, lost: overPit });
+band('oldoak', { zone: 'vale', at: [OAK.x, OAK.z], far: 48, horn: null, gap: OAKBOARS.gap, lost: (p) => Math.hypot(p.pos.x - OAK.x, p.pos.z - OAK.z) < 18 && p.grounded && p.pos.y > H(p.pos.x, p.pos.z) + OAKBOARS.high });
 
 export function fourFoes() {
   const T = [], W = (q) => whaleAt(q[0], q[1]);
@@ -96,6 +133,7 @@ export function fourFoes() {
     row(2, 'bandit', CAMP.fire, -0.15, { weapon: 'axe' });
     row(3, 'bandit', CAMP.alone, 0.2, { weapon: 'axe' }); }
   for (let i = 0; i < PIT.n; i++) { const a = i * TAU / PIT.n + 0.4, [x, z] = swallowAt(a, ringR(a)); T.push({ id: 'sinkhole:' + i, kind: 'wolf', hp: PIT.hp, power: PIT.power, x, z, y: SWALLOW.F, yaw: a + Math.PI, route: [[x, z]], slot: [0, 0], at: pitAt, stay: true, lead: !i, band: 'sinkhole' }); }
+  OAKBOARS.lie.forEach(([a, r, t], i) => { const [x, z] = oakAt(a, r); T.push({ id: 'oldoak:' + i, kind: 'boar', x, z, y: H(x, z), yaw: Math.atan2(Math.cos(a), Math.sin(a)) + t, hp: OAKBOARS.hp, power: OAKBOARS.power, ...(i ? {} : OAKBOARS.old), route: [[x, z]], slot: [0, 0], at: sleepAt, stay: true, lead: !i, band: 'oldoak' }); });
   return T;
 }
 
@@ -109,6 +147,7 @@ const PLACES = {
   whale: { x: WHALE.x, z: WHALE.z, r: 24, at: () => {
     const on = ([u, v]) => { const [x, z] = whaleAt(u, v); return [x, z, H(x, z)]; }, up = (u) => { const [x, z] = whaleAt(u, 0); return [x, z, Z.groundAt(x, z, 1e9)]; };
     return [...[[-2.3, -0.5], [2, -0.6], [5.4, 0], [2, -2.7], [2, -4.4], [-4.3, 0], [-4.3, -3], [-4.3, 3], [-14.2, 0], [7.4, 4], [8.5, 7.6], [15.4, 4.2], [15.2, 2.6], [15.2, -2.6], [9.5, -4.4], [7, -5.9], [4.9, -6], [-10, -4.5]].map(on), ...[-11.3, -8, -4, 0, 4, 7.6, 10.5].map(up)]; } },
+  oldoak: { x: OAK.x, z: OAK.z, r: 22, at: () => { const o = []; for (const [n, d] of [[14, 8.6], [12, 13.5], [12, 19]]) for (let i = 0; i < n; i++) { const [x, z] = oakAt(i / n * TAU, d); o.push([x, z, H(x, z)]); } return o; } },
   sinkhole: { x: SWALLOW.x, z: SWALLOW.z, r: 10.5, at: () => { const o = [[SWALLOW.x, SWALLOW.z, SWALLOW.F]]; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; o.push([...swallowAt(a, ringR(a)), SWALLOW.F]); } return o; } },
 };
 const _w = { x: 0, z: 0 };
@@ -129,7 +168,7 @@ function graph(P) {
   return (P.g = { N, D, step });
 }
 export const fourGraph = (id) => graph(PLACES[id]);   /* for a check */
-export const WAY = { every: 0.35, off: 1.5 };
+export const WAY = { every: 0.35, off: 1.5, keep: 8 };
 function via(a, b, e) {
   if (!e || !e.id || (e.posted && e.ai === 'fight') || G.region !== 'vale') return null;
   const P = PLACES[e.id.slice(0, e.id.indexOf(':'))]; if (!P) return null;
@@ -143,8 +182,11 @@ function via(a, b, e) {
   for (let j = 0; j < n; j++) { const l = Math.hypot(b.x - N[j][0], b.z - N[j][1]); if (Math.abs(N[j][2] - by) > 4 || l > 30) continue; const y = walk(N[j][0], N[j][2], N[j][1], b.x, b.z, e.radius, 0.5); if (y !== null && Math.abs(y - by) < WAY.off) end.push([j, l]); }
   if (!end.length) return null;
   for (let i = 0; i < n; i++) for (const [j, l] of end) cost[i] = Math.min(cost[i], D[i][j] + l);
-  const order = N.map((q, i) => [i, cost[i] + Math.hypot(a.x - q[0], a.z - q[1])]).filter((q) => q[1] < 1e8).sort((p, q) => p[1] - q[1]);
-  for (const [i] of order) { const q = N[i]; if (Math.hypot(a.x - q[0], a.z - q[1]) < 0.4) continue; const y = walk(a.x, a.y, a.z, q[0], q[1], e.radius); if (y !== null && Math.abs(y - q[2]) < 0.6) { o.x = q[0]; o.z = q[1]; o.on = true; return o; } }
+  /* once it goes one way round it keeps to that way, unless the other is `WAY.keep` metres shorter: with its mark straight
+     across the trunk from it, it would turn about at every step the mark took */
+  const turn = (q) => (o.hx === undefined || G.t - o.ht > 1.5 || (q[0] - a.x) * o.hx + (q[1] - a.z) * o.hz >= 0 ? 0 : WAY.keep);
+  const order = N.map((q, i) => [i, cost[i] + Math.hypot(a.x - q[0], a.z - q[1]) + turn(q)]).filter((q) => q[1] < 1e8).sort((p, q) => p[1] - q[1]);
+  for (const [i] of order) { const q = N[i]; if (Math.hypot(a.x - q[0], a.z - q[1]) < 0.4) continue; const y = walk(a.x, a.y, a.z, q[0], q[1], e.radius); if (y !== null && Math.abs(y - q[2]) < 0.6) { o.x = q[0]; o.z = q[1]; o.on = true; o.hx = q[0] - a.x; o.hz = q[1] - a.z; o.ht = G.t; return o; } }
   return null;
 }
 { const was = Z.via; Z.via = (a, b, e) => (was && was(a, b, e)) || via(a, b, e); }
@@ -172,5 +214,9 @@ export function dressFour(scene, out) {
     for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const u = -0.3 + i * 0.11; M.box(u, 0.12, s * 0.09, 0.014, 0.08, 0.03, 0, 0.9).box(u, 0.18, s * 0.17, 0.014, 0.014, 0.07, 0, 0.9); }
     M.box(0.58, 0.07, 0.05, 0.12, 0.06, 0.055, 0.3, 0.9).box(0.72, 0.045, 0.02, 0.07, 0.035, 0.035, 0.3, 0.9);
     for (let i = 0; i < 9; i++) { const a = R.range(0, TAU), d = R.range(0.4, 1.3); M.ink(R.pick([0xb9b2a0, 0xa39b88, 0x8f8672]), SURF.thatch, 0.16).at(x + Math.cos(a) * d, y + 0.02, z + Math.sin(a) * d, a).box(0, 0.015, 0, R.range(0.1, 0.24), 0.03, R.range(0.08, 0.17), 0, 0.85); } }
+  /* the boars' beds under the oak: bracken and leaf raked together, trodden flat in the middle */
+  OAKBOARS.lie.forEach(([a, r], i) => { const [x, z] = oakAt(a, r), k = i ? 1 : 1.2;
+    for (let j = 0; j < 210; j++) { const t = R.range(0, TAU), d = Math.sqrt(R.range(0, 1)) * 1.45 * k, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d, edge = d / (1.45 * k);
+      M.ink(R.pick([0x4e4129, 0x5c4d30, 0x3f3522, 0x675a38]), SURF.plain, 0.2).at(px, H(px, pz) + 0.02 + 0.09 * edge * R.range(0.3, 1), pz, t + R.range(-0.5, 0.5) + Math.PI / 2).box(0, 0, 0, R.range(0.05, 0.17), 0.006, R.range(0.012, 0.035), 0, 0.8); } });
   const mesh = M.mesh('valefour'); scene.add(mesh); return mesh;
 }
