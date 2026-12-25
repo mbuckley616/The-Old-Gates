@@ -165,7 +165,7 @@ function furnish(M, zone, tops, out) {
 /* ---------------- the trestle ---------------- */
 function trestle(M, F, zone, tops) {
   const T = TRESTLE, h = T.hub, S = T.stage, a0 = [h[0], h[1], SOUTH.z0], b0 = [h[0], S.y, SOUTH.z1], L1 = TURN - 3.4;
-  straight(M, F, zone, tops, T.a, T.b, [13.8, 33.5, 48, 62.5, 77].map((t) => t / L1));
+  straight(M, F, zone, tops, T.a, T.b, [13.8, 33.5, 48, 62.5, 77].map((t) => t / L1), { clear: 265 });
   /* the turning place, level, on two wide legs */
   platform(M, F, zone, tops, h[0], h[1], h[2], HR, HR, 0.38);
   straight(M, F, zone, tops, a0, b0, [0.02, 0.5], { a0: 2.2 }); straight(M, F, zone, tops, [h[0] - 0.01, h[1], h[2] - 3.4], [h[0], h[1], h[2] - 3.3], [0.5], { a0: 3.2 });
@@ -191,7 +191,7 @@ function stair(M, F, zone, tops) {
   const S = TRESTLE.stage, x0 = S.x + S.hx + 0.1, z = S.z - S.hz + 1.7, y0 = streetY(z) + 0.05, n = 6, H = S.y - y0, rise = H / n, run = 4.4, w = 1.25, K = frame(M, zone, tops, x0 + 1.3 + run / 2, y0, z), hr = run / 2;
   M.ink(INK.stone2, SURF.slab, 0.05); K.B(-hr - 1.4, hr + 1.4, -0.8, 0.02, -2.9, 2.9, 0.9, 2); 
   for (let i = 0; i < n; i++) {
-    const s = i % 2 ? -1 : 1, ya = rise * i, yb = ya + rise, zl = (i % 2 ? -1 : 1) * 1.4 * -1, dir = i % 2 ? 1 : -1;   /* the last flight ends at the stage's side, x- */
+    const s = i % 2 ? -1 : 1, ya = rise * i, yb = ya + rise, zl = (i % 2 ? -1 : 1) * 1.4 * -1, dir = i % 2 ? -1 : 1;   /* the last flight ends at the stage's side, x- */
     void s; const xa = -dir * hr, xb = dir * hr; K.top('stair' + i, -hr, hr, zl - w, zl + w, (x) => ya + rise * Math.max(0, Math.min(1, (x - xa) / (xb - xa))));
     M.ink(INK.timber, SURF.wood, 0.1); for (const e of [-1, 1]) beam(M, [xa, ya - 0.1, zl + e * (w - 0.1)], [xb, yb - 0.1, zl + e * (w - 0.1)], 0.14, 0.42); M.ink(INK.plank, SURF.wood, 0.18); const st = 11; for (let k = 0; k < st; k++) { const t = (k + 0.5) / st, x = xa + (xb - xa) * t; K.B(x - run / st / 2 - 0.03, x + run / st / 2 + 0.03, ya + rise * t - 0.04, ya + rise * t + 0.05, zl - w, zl + w); }
     M.ink(INK.timber, SURF.wood, 0.1); const zr = zl + Math.sign(zl) * w; beam(M, [xa, ya + 1.05, zr], [xb, yb + 1.05, zr], 0.1, 0.1); beam(M, [xa, ya + 0.55, zr], [xb, yb + 0.55, zr], 0.07, 0.07); for (let j = 0; j < 3; j++) { const u = xa + (xb - xa) * j / 3, v = xa + (xb - xa) * (j + 1) / 3; K.solid(Math.min(u, v), Math.max(u, v), ya + rise * j / 3 + 0.4, ya + rise * (j + 1) / 3 + 1.1, zr - 0.06, zr + 0.06); beam(M, [u, ya + rise * j / 3, zr], [u, ya + rise * j / 3 + 1.05, zr], 0.1, 0.1); }
@@ -206,14 +206,17 @@ function stair(M, F, zone, tops) {
 /* the plank bridges: from a place on one roof to a place on another, a hand over the slates at each end */
 const BRIDGES = [
   ['west3', [-206, -233.5], 'west2', [-206, -245.5]], ['west2', [-214, -260.5], 'west1', [-214, -272.5]],
-  ['west1', [-206, -287.5], 'bay2', [-198.5, -311.5]], ['bay1', [-209.5, -334.6], 'north', [-209.5, -343.5]], ['bay3', [-179.8, -331], 'lane2', [-150.5, -346]],
+  ['west1', [-206, -287.5], 'bay2', [-198.5, -311.5]], ['bay1', [-209.5, -336.3], 'north', [-209.5, -343.5]], ['bay3', [-179.8, -331], 'lane2', [-150.5, -346]],
   ['lane1', [-133, -334.5], 'lane2', [-133, -343.5]], ['lane2', [-145, -358.5], 'lane3', [-145, -368.5]], ['lane3', [-152, -384.5], 'foot', [-152, -393]],
   ['lane1', [-126.5, -324], 'rolls', [-110.5, -342]],
 ];
+export function bridgeEnds() {
+  const on = (id, p) => [p[0], roofAt(shedBy(id), p[0], p[1]) + 0.12, p[1]];
+  /* and the last from the shoulder of the furnace house's gable to the nearest shed's */
+  return [...BRIDGES.map(([p, a, q, b]) => [p + ' to ' + q, on(p, a), on(q, b)]), ['works to west1', [-187.3, PLAT.y + WK.wall + 2.36, -289.2], on('west1', [-198.8, -286])]];
+}
 function bridges(M, zone, tops) {
-  for (const [p, a, q, b] of BRIDGES) bridge(M, zone, tops, [a[0], roofAt(shedBy(p), a[0], a[1]) + 0.12, a[1]], [b[0], roofAt(shedBy(q), b[0], b[1]) + 0.12, b[1]]);
-  /* and from the furnace house's roof to the nearest shed's */
-  const s = shedBy('west1'); bridge(M, zone, tops, [-186.2, PLAT.y + WK.wall + 2.4, -286], [-198.8, roofAt(s, -198.8, -283) + 0.12, -283]);
+  for (const [, a, b] of bridgeEnds()) bridge(M, zone, tops, a, b);
 }
 
 /* ---------------- the piece ---------------- */

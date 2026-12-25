@@ -96,7 +96,7 @@ export function straight(M, F, zone, tops, a, b, legs, opt = {}) {
   const m = mix(0.5), k = (b[1] - a[1]) / L; tops.put('way', m[0], m[2], L / 2 + 0.05, hw, yaw, (lx) => m[1] + k * Math.max(-L / 2, Math.min(L / 2, lx)));
   const st = Math.ceil(L / 4); for (let i = 0; i < st; i++) { const p = mix(i / st), q = mix((i + 1) / st); zone.wall(p[0], p[2], q[0], q[2], WIDE * 0.9, Math.min(p[1], q[1]) - 0.75, Math.min(p[1], q[1]) - 0.05); }
   const made = legs.map((t) => { const p = mix(t); return leg(M, F, zone, p[0], p[2], d, p[1], opt.a0 || 2.0); });
-  for (let i = 1; i < made.length; i++) ties(M, zone, made[i - 1], made[i]);
+  for (let i = 1; i < made.length; i++) ties(M, zone, made[i - 1], made[i], i === 1 && opt.clear ? opt.clear : -1e9);
   return made;
 }
 /* one leg: tiers of two posts, each wider than the one over it, a cap on each level, iron crossed between */
@@ -112,8 +112,9 @@ export function leg(M, F, zone, x, z, d, deckY, a0 = 2.0) {
   F.ink(INK.timber, SURF.wood, 0.1); for (const s of E2) beam(F, [x + nx * a0 * s, y00, z + nz * a0 * s], [x + nx * aL * s, gL[s < 0 ? 0 : 1], z + nz * aL * s], 0.7, 0.7, { skip: 3 });
   return { x, z, nx, nz, caps };
 }
-function ties(M, zone, A, B) {
-  for (const ca of A.caps.slice(1)) { const cb = B.caps.find((c) => c.y === ca.y && c !== B.caps[0]); if (!cb) continue;
+/* `low`: nothing tied under this height (the city wall's walk goes between the first two legs) */
+function ties(M, zone, A, B, low) {
+  for (const ca of A.caps.slice(1)) { const cb = B.caps.find((c) => c.y === ca.y && c !== B.caps[0]); if (!cb || ca.y < low) continue;
     for (const s of E2) { const p = [A.x + A.nx * ca.a * s, A.z + A.nz * ca.a * s], q = [B.x + B.nx * cb.a * s, B.z + B.nz * cb.a * s]; M.ink(INK.timber, SURF.wood, 0.12); beam(M, [p[0], ca.y - 0.25, p[1]], [q[0], ca.y - 0.25, q[1]], 0.4, 0.5); zone.wall(p[0], p[1], q[0], q[1], 0.4, ca.y - 0.5, ca.y); } }
 }
 /* a level floor of planks on a frame, [x0, x1, z0, z1] turned by `yaw` about (x, z) */

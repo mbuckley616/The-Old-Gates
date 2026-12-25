@@ -143,7 +143,7 @@ export function works(M, zone, tops, S, fine, out) {
   M.ink(INK.brick, SURF.stone, 0.08); K.face(-AR.r - 0.9, AR.r + 0.9, 0, AR.sp + AR.r + 1, z1 - 0.8, 1, [{ x: 0, r: AR.r, sp: AR.sp, y0: 0 }], 1.5, fine ? 14 : 6);
   { const zb = z1 - 2.3; M.ink(0x4a1e0a, SURF.window, 0.03); fan(0, AR.sp, AR.r, zb, 1, fine ? 14 : 6); Q([-AR.r, 0.2, zb], [AR.r, 0.2, zb], [AR.r, AR.sp, zb], [-AR.r, AR.sp, zb], [0, 0, 1], 1, 1, 0.8, 0.8);
     coals(K, 0, AR.r - 0.05, 0.2, 1.9, zb + 0.03, fine ? 13 : 5); if (fine) grille(K, 0, AR.r, 0.3, AR.sp, z1 - 1.7, 9, [1.2, 3.4, AR.sp]);
-    if (out) { const w = K.W(0, z1 + 0.6); out.glows.push({ x: w[0], y: S.y + 3, z: w[1], s: 20, k: 0.9 }); out.glows.push({ x: S.x, y: S.y, z: S.z + 31.4, s: 16, k: 0.75, flat: true }); out.fires.push({ x: w[0], y: S.y + 0.5, z: w[1] - 1.5, r: 0.9, forge: true }); } }
+    if (out) { const w = K.W(0, z1 + 0.6); out.glows.push({ x: w[0], y: S.y + 3, z: w[1], s: 20, k: 0.9, pool: 9 }); out.glows.push({ x: S.x, y: S.y, z: S.z + 31.4, s: 16, k: 0.75, flat: true }); out.fires.push({ x: w[0], y: S.y + 0.5, z: w[1] - 1.5, r: 0.9, forge: true }); } }
   K.solid(-b, b, -3, by, -b, z1 - 2.3); for (const e of E2) { K.solid(Math.min(e * AR.r, e * b), Math.max(e * AR.r, e * b), -3, by, z1 - 2.3, z1 - 0.8); K.solid(Math.min(e * (AR.r + 0.9), e * b), Math.max(e * (AR.r + 0.9), e * b), -3, by, z1 - 0.8, z1); } K.solid(-AR.r - 0.9, AR.r + 0.9, AR.sp + 1.9, by, z1 - 2.3, z1);
   if (fine) { M.ink(INK.trim, SURF.slab, 0.04); ring(0, AR.sp, AR.r + 0.9, AR.r + 1.6, z1 + 0.12, 1, 14); B(-0.5, 0.5, AR.sp + AR.r + 0.8, AR.sp + AR.r + 2.1, z1, z1 + 0.4); for (const e of E2) { B(e * (AR.r + 1.25) - 0.5, e * (AR.r + 1.25) + 0.5, AR.sp - 0.45, AR.sp, z1, z1 + 0.3); } }
   /* corner buttresses in three stages, iron bands round the tower, the mark over the arch */
@@ -169,7 +169,7 @@ export function works(M, zone, tops, S, fine, out) {
     /* iron stays from its shoulder to the house's corners, and two blast pipes from the roof into it */
     if (fine) { M.ink(INK.iron, SURF.plain, 0.03); for (const e of E2) { rod(M, [e * 3.6, 36, -2], [e * 20.5, H + 1.5, -1.2], 0.09); rod(M, [e * 3.4, 36, -3], [e * 20.5, H + L.rise + 0.6, -D / 2], 0.09); rod(M, [e * 2.6, 36, -3.6], [e * 18, 30, -23.2], 0.07); } }
     for (const e of E2) { const pts = [[e * 13.6, 18, -8], [e * 13.6, 23.4, -8], [e * 12.7, 25.6, -7], [e * 10.6, 26.8, -5.2], [e * 4.4, 27.4, -1.2]]; M.ink(INK.rust, SURF.plain, 0.08); pipe(M, pts, 0.8, fine ? 8 : 4); if (fine) { M.ink(INK.iron2, SURF.plain, 0.03); M.drum(e * 13.6, 21.4, -8, 0.95, 0.95, 0.3, 8, true); M.drum(e * 13.6, 18.4, -8, 1.1, 1.0, 0.5, 8, true); }
-      K.round(e * 13.6, -8, 0.8, 17, 24); for (const t of [0.1, 0.35, 0.6, 0.85]) { const x = e * (13 + (4.6 - 13) * t), z = -7.2 + 6 * t; K.round(x, z, 0.8, 25.2 + 1.7 * t, 27 + 1.2 * t); K.top('way', x - 0.9, x + 0.9, z - 0.8, z + 0.8, 27 + 1.2 * t); } }
+      K.round(e * 13.6, -8, 0.8, 17, 24); for (const t of [0.1, 0.35, 0.6, 0.85]) { const x = e * (13 + (4.6 - 13) * t), z = -7.2 + 6 * t; const q = Math.abs(x), y = q > 10.6 ? 25.6 + 1.2 * (12.7 - q) / 2.1 : 26.8 + 0.6 * (10.6 - q) / 6.2; K.round(x, z, 0.75, y - 0.7, y + 0.7); K.top('way', x - 1.05, x + 1.05, z - 0.7, z + 0.7, y + 0.75); } }
     if (out) { const w = K.W(0, 0); out.smokes.push({ x: w[0], y: S.y + yT - 0.6, z: w[1], k: 0.5, tall: 120, wide: 11, dark: 1, hot: 1 }); out.glows.push({ x: w[0], y: S.y + yT + 1.4, z: w[1], s: 34, k: 1.5 }); }
   }
   M.at(0, 0, 0, 0);

@@ -38,7 +38,7 @@ export function glow(list, ground) {
   const P = [], O = [], UV = [], K = [], I = []; const quad = (pts, off, kind, k, ph) => { const b = P.length / 3; for (let i = 0; i < 4; i++) { P.push(...pts[i]); O.push(...off[i]); UV.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); K.push(kind, k, ph); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   list.forEach((l, i) => {
     const h = l.s / 2, c = [l.x, l.y, l.z]; if (!l.flat) quad([c, c, c, c], [[-h, -h], [h, -h], [h, h], [-h, h]], 0, l.k, i * 0.7);
-    const g = ground ? ground(l.x, l.z) : -1e9; if (l.y - g < 4) { const r = l.s * 0.75, q = [[-r, r], [r, r], [r, -r], [-r, -r]].map(([a, b]) => { const x = l.x + a, z = l.z + b; return [x, Math.max(g - 1.5, Math.min(g + 1.5, ground(x, z))) + 0.13, z]; }); quad(q, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, l.k, i * 0.7); }
+    const g = ground ? ground(l.x, l.z) : -1e9; if (l.y - g < 4) { const r = l.pool || l.s * 0.75, q = [[-r, r], [r, r], [r, -r], [-r, -r]].map(([a, b]) => { const x = l.x + a, z = l.z + b; return [x, Math.max(g - 1.5, Math.min(g + 1.5, ground(x, z))) + 0.13, z]; }); quad(q, [[0, 0], [0, 0], [0, 0], [0, 0]], 1, l.k, i * 0.7); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uNight: U.uNight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
