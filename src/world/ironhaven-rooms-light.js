@@ -146,5 +146,5 @@ export class Motes {
 }
 /* a head under a sloping ceiling: `roof` stops one that goes straight up into it (`ceilAt`, actors/actor.js), and one going up
    and along at once slid through the slope. Each frame, in the air, it is put back under, and the point the camera hangs from with it */
-export function under(p, roof) { const v = G.cam && G.cam.piv; if (v) v.y = Math.min(v.y, roof(v.x, v.z) - 0.8); if (p.grounded) return; const c = roof(p.pos.x, p.pos.z) - p.height - 0.02; if (p.pos.y > c) { p.pos.y = c; if (p.vel.y > 0) p.vel.y = 0; } }
+export function under(p, roof) { const v = G.cam && G.cam.piv; if (v) v.y = Math.min(v.y, roof(v.x, v.z) - 0.8); if (G.cam && !G.cam.cut) { const q = G.camera.position; q.y = Math.min(q.y, roof(q.x, q.z) - 0.25); } /* and the view itself, which a leap carries up faster than it can be stopped */ if (p.grounded) return; const c = roof(p.pos.x, p.pos.z) - p.height - 0.02; if (p.pos.y > c) { p.pos.y = c; if (p.vel.y > 0) p.vel.y = 0; } }
 export { SURF, DAY };

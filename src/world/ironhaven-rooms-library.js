@@ -263,6 +263,6 @@ export const LIBRARY = {
   light: { day: { amb: [0.62, 0.62, 0.62], ambI: 0.4, gnd: [0.3, 0.24, 0.17], fog: [0.075, 0.066, 0.052], fogD: 0.006, keyI: 0.35, sunI: 11, fill: 0.3 }, night: { amb: [0.5, 0.4, 0.34], ambI: 0.42, gnd: [0.24, 0.15, 0.08], fog: [0.03, 0.02, 0.012], fogD: 0.008, keyI: 0.28, fill: 0.4 } },
   step: (x, z, y) => (y > 0.5 || inTurret(x, z) || (Math.abs(x) < 1.1 && z < -2.9 && z > -16.2) ? 'step_wood' : 'step_stone'),
   plan: [[-ix, ZN, ix, ZS], [TU.x - 1.9, TU.z - 1.9, TU.x + 1.9, TU.z + 1.9]],
-  tick(p, dt, room) { under(p, this.roof); if (room.out) room.out.tick(p, dt); },
+  tick(p, dt, room) { const q = G.camera.position, d = Math.hypot(q.x - TU.x, q.z - TU.z), m = TU.r - 0.25; if (!G.cam.cut && d > m && q.y > roofAt(q.x) - 0.25 && inTurret(p.pos.x, p.pos.z, TU.r + 0.3)) { q.x = TU.x + (q.x - TU.x) * m / d; q.z = TU.z + (q.z - TU.z) * m / d; } /* up in the turret the view stays within its round wall */ under(p, this.roof); if (room.out) room.out.tick(p, dt); },
   jumps: () => ({ 'ironhaven-library': { name: 'Ironhaven: the library', what: 'Inside the Scholar’s Guild, mid-morning, on the carpet by the door: a hall of books as tall as the house, with the great window behind you and its light on the floor ahead. An oak stair at the far end and an iron spiral on your left go up to the gallery. The spiral goes on to a walk under the roof and the turret: a chest, and the great brass glass under the dome.', hour: 10.6, zone: ID, say: 'The Scholar’s Guild.', at: [0, -4.4, 0], y: 0, setup() {} } }),
 };
