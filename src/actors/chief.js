@@ -50,7 +50,7 @@ import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { rng, angDelta } from '../core/util.js';
-import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
 
 const slow = (keys, wind, extra) => keys.map((q) => { const c = q.slice(); c[0] = q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra; return c; });
 const NEVER = [9, 9], TWO = { two: true, grip: MOVES.mow.grip };
@@ -68,8 +68,10 @@ export const THROWN = { fling: 8, up: 5, lie: 0.9, rise: 1.25 };
 /* the call: three steps back, the axe over his head and held there, and brought down before him */
 const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.45, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.5, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.85, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0, 0, 0.03]], dur: 1.85, hit: NEVER, noHit: true, lunge: [0.04, 0.44, -2.6], slip: true, at: 0.5, voice: 1 };
 
-/* PARKED ON (actors/clearing.js): within 2.2 m of him with a blow by hand landed in the last 1.6 s, for 2 s */
-export const PARKED = { within: 2.2, swung: 1.6, secs: 2.0, cools: 0.5, again: 5.5, rare: 16, chance: 0.12 };
+/* PARKED ON (actors/clearing.js): within 2.2 m of him with a blow by hand landed in the last 1.6 s, for 1.2 s (it was 2),
+   and again after 4 s (5.5).
+   PRESSED (Session 3576, there): two blows by hand and he waits no longer for his next run of blows */
+export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 16, chance: 0.12, knocks: 2, knock: 1.3, keeps: 0.4, missed: 1.6, trade: 1.35 };
 /* `call`: the share of his health at which he calls, once. `men`: how many answer. `rate`: his pace after it.
    `wait`: seconds between his runs of blows, before and after. `drink`: a flask drunk this near is rushed */
 export const CHIEF = { call: 0.6, men: 2, apart: 6, quit: 30, rate: 1, backed: 7, lets: 2, wait: [[1.0, 1.7], [1.0, 1.7]], drink: 9, sees: 0.16, woken: 30 };
@@ -212,7 +214,8 @@ function think(f, dt, tg, d) {
   if (reach <= SWEEP.range && f.last !== SWEEP && clearingDue(f, PARKED)) { cleared(f); m.seq = [SWEEP]; return false; }
   /* a flask drunk within his rush */
   if (pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= CHIEF.sees && d < CHIEF.drink && d >= 3) { m.drank = pa.n; m.seq = [RUSH]; return false; }
-  if (m.wait > 0) return false;
+  if (m.wait > 0 && !pressed(f, PARKED)) return false;
+  answered(f);
   if (reach <= HEW.range) m.seq = weighted(R('run'), RUNS[ph].near).slice();
   else if (reach <= RUSH.range && d >= RUSH.minRange && !Zones[f.zone].via?.(f.pos, tg.pos, f)) m.seq = weighted(R('far'), RUNS[ph].far).slice();
   return false;
@@ -305,7 +308,7 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
 function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
-  f.edge = EDGE;
+  f.edge = EDGE; f.dmgMod = () => traded(f, PARKED);
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const worn = dress(f, cape);
   f.anim.clear = clearArms; f.anim.owner = f;

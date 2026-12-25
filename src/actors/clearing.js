@@ -23,6 +23,16 @@
 // they are down (each of the three asks `tg.down`), and is free to the moment they are up: the boss's rule of waiting
 // a beat and a half more (`floored`, actors/player.js) is not taken here. Measured with it, a bear that had thrown
 // the swinger stood idle for three seconds of every eight, and the swinger did better against it than on main.
+//
+// PRESSED (Session 3576; Michael of another fight, 25 Dec 2026: "I still can just swing at it and beat it without really
+// trying other than spam clicking"). The clearing blow alone did not turn one who only clicks: he was swept once in a
+// fight, and won it in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED` has `knocks`
+// (the bear and the Outlaw Chief) also counts the blows by hand it takes, each within `knock` seconds of the last: at
+// `knocks` of them it has done waiting, and its next blow is begun then (`pressed`; every blow is still told in full).
+// And a light blow shakes its footing by `keeps` of what it did. Neither holds while it is OPEN: for `missed` seconds
+// after a blow of its own that got nobody (rolled, stepped out of, guarded), after a parry, and while it staggers.
+// And a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
+// So the way in is to make it miss: that earns the free blows that clicking used to.
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
@@ -32,13 +42,34 @@ import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9 });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, knockT: -9, openT: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
-G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) tgt.parked.struck = G.t; });
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
+/* it is open: what is landed on it now is earned */
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || f.mode === 'hurt';
+/* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
+function knock(f, att, def) {
+  const p = f.parked, P = p.P; if (!P || !P.knocks || open(f)) return;
+  if (def.light) f.post = Math.max(0, f.post - def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * (1 - P.keeps));
+  p.knocks = G.t - p.knockT < P.knock ? p.knocks + 1 : 1; p.knockT = G.t;
+}
+/* its blows by hand have come often enough that it waits no longer */
+export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t - p.knockT < P.knock; };
+/* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
+   blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
+export const traded = (f, P) => { const p = park(f); return p.knocks > 0 && G.t - p.knockT < P.knock ? P.trade : 1; };
+/* it has begun its answer: the count starts again */
+export function answered(f) { park(f).knocks = 0; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung;
+  const p = park(f), a = f.act; p.P = P;
+  /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
+  if (P.knocks) {
+    if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
+    if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
+  }
+  const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung;
   p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);
   return p;
 }
