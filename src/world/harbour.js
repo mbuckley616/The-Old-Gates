@@ -181,7 +181,7 @@ function skerry(M, R, chests) {
   M.at(0, 0, 0);
   /* the chest in the middle of the top, its front to the side the climb comes up on */
   const [cx, cz] = out(S.face + S.steps * S.turn + Math.PI, 0.5);
-  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(Math.cos(S.face + S.steps * S.turn), Math.sin(S.face + S.steps * S.turn)), reach: S.reach });
+  chests.push({ id: S.id, x: cx, z: cz, yaw: Math.atan2(-Math.cos(S.face + S.steps * S.turn), -Math.sin(S.face + S.steps * S.turn)), reach: S.reach });   /* (a front is at -z: it had its back to the climb until Session 3583) */
 }
 
 /* the lookout's tub at the mast's head: a round floor of boards with a low rim of staves, the mast up through its

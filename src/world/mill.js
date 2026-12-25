@@ -233,6 +233,6 @@ export function buildMill(scene, P = MILL) {
 
   const mesh = M.mesh('mill'); scene.add(mesh);
   /* the chest: on the stone floor against the back wall, its front to the stage door */
-  const [kx, kz] = W(...at(180, rin - 0.55));
-  return { mesh, gy: g0, floor: Y1, chest: { id: P.id, x: kx, z: kz, yaw: yaw + Math.PI, reach: P.reach } };
+  const [kx, kz] = W(...at(180, rin - 0.72));
+  return { mesh, gy: g0, floor: Y1, chest: { id: P.id, x: kx, z: kz, yaw: yaw + Math.PI * 0.9375, reach: P.reach } };   /* turned a little, past the hurst’s corner post (Session 3583) */
 }

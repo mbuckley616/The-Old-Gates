@@ -1382,7 +1382,7 @@ function ruin(scene) {
   banner(M, s.x + 2.2, s.z + 5.2, 4.2, 0.3, 0x3a3a34);
   lookout(M, s, gy);
   /* the lookout's chest on the tower's floor; the outlaws' own, with Corwin's box in it, is up on their loft (lookout, below) */
-  out.chests.push({ id: 'loft', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3, reach: 2 });
+  out.chests.push({ id: 'loft', x: s.x - 1.2, z: s.z - 1.6, yaw: 0.3 + Math.PI, reach: 2 });   /* its front to the floor and its back to the wall (Session 3583) */
   scene.add(M.mesh('ruin'));
 }
 
