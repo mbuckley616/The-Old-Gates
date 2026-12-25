@@ -46,7 +46,8 @@ function messShell(K0) {
   });
   const K = K0; for (const x of [-6.2, 6.2]) K.window([x - 0.6, x + 0.6, ...side], m.z1, -1, { th: 0.8, lights: 2 }); for (const x of [-4.8, 0, 4.8]) K.window([x - 1.15, x + 1.15, ...great], m.z1, -1, { th: 0.8, lights: 3, badge: [0x9a2c20, 0xc8902c, 0x9a2c20] });
   /* what is solid of it: its walls, and over the two ways out of it */
-  K.solid(-10.5, 10.5, -1, 15, m.z1, m.z1 + 1); K.solid(-10.5, 10.5, -1, 15, m.z0 - 1, m.z0); for (const e of [-1, 1]) { K.solid(e * m.x, e * (m.x + 1.2), -1, 15, m.z0, m.door[0]); K.solid(e * m.x, e * (m.x + 1.2), -1, 15, m.door[1], m.z1 + 0.2); K.solid(e * m.x, e * (m.x + 1.2), 3.3, 15, m.door[0], m.door[1]); }
+  const s = 0.1;   /* a hand inside the plaster, so that the lens, which stops at it, is never in the wall */
+  K.solid(-10.5, 10.5, -1, 15, m.z1 - s, m.z1 + 1); K.solid(-10.5, 10.5, -1, 15, m.z0 - 1, m.z0 + s); for (const e of [-1, 1]) { K.solid(e * (m.x - s), e * (m.x + 1.2 + s), -1, 15, m.z0, m.door[0]); K.solid(e * (m.x - s), e * (m.x + 1.2 + s), -1, 15, m.door[1], m.z1 + 0.2); K.solid(e * m.x, e * (m.x + 1.2), 3.3, 15, m.door[0], m.door[1]); }
 }
 function wingShell(K0, e) {
   const w = WING, holesS = [], holesN = [];
@@ -65,9 +66,9 @@ function wingShell(K0, e) {
     M.ink(W.dark, SURF.plain, 0); K.sheet([a - 1, 5.05, -14], [b - a + 2, 0, 0], [0, 0, 14], [0, 1, 0], 20); K.sheet([a - 1, 5.0, -3.4], [b - a + 2, 0, 0], [0, 0, 3.4], [0, -1, 0], 20);
   });
   const K = K0; for (const h of holesS) K.window(h, w.z1, -1, { th: 0.8, lights: 2 }); for (const h of holesN) K.window(h, w.z0, 1, { th: 0.8, lights: 1 });
-  for (let i = 1; i < 8; i++) if (!(e > 0 && i === 5)) K.pillar(e * (9.5 + B * i), w.mid, 0.25, w.ys);
+  for (let i = 1; i < 8; i++) if (!(e > 0 && i === 5)) { K.pillar(e * (9.5 + B * i), w.mid, 0.25, w.ys); K.round(e * (9.5 + B * i), w.mid, 0.72, 2.95, 5); }
   K.M.ink(W.dress, SURF.slab, 0.04); for (let i = 0; i <= 8; i++) for (const [z, s] of [[w.z0, 1], [w.z1, -1]]) { const x = Math.max(w.in + 0.05, Math.min(w.out - 0.05, 9.5 + B * i)) * e; for (const [r, y0, y1] of [[0.24, w.ys - 0.12, w.ys + 0.02], [0.18, w.ys - 0.28, w.ys - 0.12], [0.1, w.ys - 0.42, w.ys - 0.28]]) K.b(x - r, x + r, y0, y1, z, z + s * r); }
-  K.solid(a - 1, b + 1, -1, 5, w.z1, w.z1 + 0.8); K.solid(a - 1, b + 1, -1, 5, w.z0 - 0.8, w.z0); K.solid(e * w.out, e * (w.out + 0.8), -1, 5, w.z0 - 1, w.z1 + 1);
+  K.solid(a - 1, b + 1, -1, 5, w.z1 - 0.1, w.z1 + 0.8); K.solid(a - 1, b + 1, -1, 5, w.z0 - 0.8, w.z0 + 0.1); K.solid(e * (w.out - 0.1), e * (w.out + 0.8), -1, 5, w.z0 - 1, w.z1 + 1);
   /* the shut doors to the arcade */
   K.at(0, 0, w.z1, Math.PI); for (let i = 0; i < 8; i++) if (shutS(e, i)) { K.door(-e * bay(i), 0, 0, 0.75, 2.34, { stone: true }); K.ink(W.oak3, SURF.wood, 0.05).b(-e * bay(i) - 0.98, -e * bay(i) + 0.98, 1.2, 1.34, 0.09, 0.17); } K.at(0, 0, 0);
   /* the floor, of worn flags */
@@ -146,7 +147,7 @@ function bunks(K) {
   const w = WING, { M } = K; let n = 0;
   for (let i = 0; i < 8; i++) for (const [z, a] of [[w.z0, 0], [w.z1, Math.PI]]) for (const e of [-1, 1]) { const x = -bay(i) + e * 1.42; if (i === 0 && z === w.z1 && e > 0) continue; K.sub(x, 0, z + (a ? -0.03 : 0.03), a, () => bunk(K, n)); n++; }
   /* where the thirty-second should be: a tub to wash in, towels, a glass nailed up */
-  { const x = -bay(0) + 1.42; M.ink(W.board, SURF.wood, 0.12).drum(x, 0, -5.0, 0.44, 0.5, 0.55, 14, false); M.ink(W.iron2, SURF.plain, 0.02); for (const y of [0.08, 0.4]) M.drum(x, y, -5.0, 0.47 + y * 0.09, 0.475 + y * 0.09, 0.045, 14, false, 1); M.ink(0x3a545c, SURF.plain, 0).drum(x, 0.44, -5.0, 0.48, 0.48, 0.01, 14); K.round(x, -5.0, 0.5, 0, 0.55); K.bucket(x + 0.1, 0, -5.9); K.at(0, 0, w.z1, Math.PI); K.hung([-x - 0.6, 1.75, 0.08], [-x - 0.15, 1.75, 0.08], 0.6, 0xc8bfa6, 2); K.picture(-x + 0.3, 1.65, 0, 0.13, 0.18, [0x6a767c, 0x8a989c]); K.at(0, 0, 0); }
+  { const x = -bay(0) + 1.42; M.ink(W.board, SURF.wood, 0.12).drum(x, 0, -5.0, 0.44, 0.5, 0.55, 14, false); M.ink(W.iron2, SURF.plain, 0.02); for (const y of [0.08, 0.4]) M.drum(x, y, -5.0, 0.47 + y * 0.09, 0.475 + y * 0.09, 0.045, 14, false, 1); M.ink(0x3a545c, SURF.plain, 0).drum(x, 0.44, -5.0, 0.48, 0.48, 0.01, 14); K.solid(x - 0.5, x + 0.5, 0, 0.55, -5.5, w.z1); K.bucket(x + 0.1, 0, -5.9); K.at(0, 0, w.z1, Math.PI); K.hung([-x - 0.6, 1.75, 0.08], [-x - 0.15, 1.75, 0.08], 0.6, 0xc8bfa6, 2); K.picture(-x + 0.3, 1.65, 0, 0.13, 0.18, [0x6a767c, 0x8a989c]); K.at(0, 0, 0); }
   /* the fire at the far end, two forms before it, a line with shirts drying, boots set to warm: not in a row */
   K.at(-w.out, 0, w.mid, Math.PI / 2); const s = K.chimney(0, 1.35, 0.7, 4.6, 0.8, 1.25, 1.0, { taper: 0.8 }); for (const x of [-1.0, 0.95]) K.candle(x, s, 0.85, 0.17); K.jug(0.4, s, 0.85, W.copper); K.mug(-0.4, s, 0.85); K.sword(0, 2.55, 0.62, 1.1); K.shield(0, 2.9, 0.6, 0.42, RED, 1);
   K.bench(-1.75, 1.75, 0.85); K.sub(1.75, 0, 1.9, 0.5, () => K.bench(0, 0, 0.8)); K.boots(0.62, 0.07, 1.05, 2.7); K.boots(-0.5, 0.07, 1.1, 3.3); K.boots(0.15, 0.07, 1.16, 3.0); for (let r = 0; r < 4; r++) for (let i = 0; i < 5 - r; i++) { M.ink([0x4a3626, 0x3e2d20, 0x55402c][(i + r) % 3], SURF.wood, 0.1); M.log(2.0, 0.1 + r * 0.17, 0.2 + i * 0.19 + r * 0.095, 0.095, 0.4, 7); } K.top(1.6, 2.4, 0.72, 0.1, 1.05); K.at(0, 0, 0);
