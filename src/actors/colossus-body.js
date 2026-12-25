@@ -55,7 +55,7 @@ class Cutter {
     const s = this.stones[I]; s.r = this.max; s.hy = this.hy;
   }
   /* a dressed block: half its sides `h`. `seam`: which axes' faces look on a gap, and are lit from it (x 1, y 2, z 4);
-     `carve`: which carry the worn carving; `map` bends the whole (a voussoir's taper, an arch's curve) */
+     `gap`: only that one of the two (1 or -1), where the other looks out on the day; `carve`: which carry the worn carving; `map` bends the whole (a voussoir's taper, an arch's curve) */
   block(h, o = {}) {
     const n = o.n || 4, cuts = this.planes(h, o.cuts ?? 3, o.deep ?? 0.16), rough = o.rough ?? 0.035, at = o.at || [0, 0, 0], shade0 = 0.9 + this.R() * 0.2;
     for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) {
@@ -66,7 +66,7 @@ class Cutter {
         const k = Math.pow(Math.pow(Math.abs(q[0]), 14) + Math.pow(Math.abs(q[1]), 14) + Math.pow(Math.abs(q[2]), 14), -1 / 14);
         const v = new V3(q[0] * k * h[0], q[1] * k * h[1], q[2] * k * h[2]); this.wear(v, cuts, rough);
         if (o.map) o.map(v); v.x += at[0]; v.y += at[1]; v.z += at[2]; if (this.rot) v.applyQuaternion(this.rot);
-        G.push(v); lit.push(((o.seam ?? 2) >> ax) & 1 ? 1 - 0.75 * Math.max(Math.abs(q[u]), Math.abs(q[w])) ** 3 : 0);
+        G.push(v); lit.push(((o.seam ?? 2) >> ax) & 1 && (!o.gap || o.gap === sg) ? 1 - 0.75 * Math.max(Math.abs(q[u]), Math.abs(q[w])) ** 3 : 0);
       }
       const car = ((o.carve || 0) >> ax) & 1 && (!o.side || o.side === sg) ? 1 : 0, m = n + 1;
       for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
@@ -113,11 +113,11 @@ function cut() {
     const sg = x > 0 ? 1 : -1, P = 'leg' + s;
     /* a column's base for a foot: the square plinth and the two rolls over it; and what broke off its front, for toes */
     C.begin('foot' + s, ft, [x, 0.34, -0.12], { part: P }).block([0.66, 0.17, 0.72], { at: [0, -0.16, 0], seam: 0, n: 5 }).drum([[0.0, 0.6], [0.07, 0.64], [0.14, 0.6], [0.17, 0.5], [0.24, 0.52], [0.3, 0.46]], { fl: 0, seg: 22, cuts: 1 });
-    C.begin('toeA' + s, ft, [x - 0.3 * sg, 0.18, -1.12], { part: P }).block([0.24, 0.17, 0.24], { seam: 4, n: 3, cuts: 4, deep: 0.25 });
-    C.begin('toeB' + s, ft, [x + 0.3 * sg, 0.16, -1.05], { part: P, rot: [0, 0.2 * sg, 0] }).block([0.27, 0.15, 0.2], { seam: 4, n: 3, cuts: 4, deep: 0.25 });
+    C.begin('toeA' + s, ft, [x - 0.3 * sg, 0.18, -1.12], { part: P }).block([0.24, 0.17, 0.24], { seam: 4, gap: 1, n: 3, cuts: 4, deep: 0.25 });
+    C.begin('toeB' + s, ft, [x + 0.3 * sg, 0.16, -1.05], { part: P, rot: [0, 0.2 * sg, 0] }).block([0.27, 0.15, 0.2], { seam: 4, gap: 1, n: 3, cuts: 4, deep: 0.25 });
     C.begin('shinB' + s, sh, [x + 0.03 * sg, 1.0, 0.02], { part: P, rot: [0, 0.12 * sg, 0.02] }).block([0.43, 0.27, 0.44], { cuts: 3, n: 5 });
     C.begin('shinA' + s, sh, [x - 0.03 * sg, 1.62, 0.04], { part: P, rot: [0, -0.1 * sg, -0.03] }).block([0.5, 0.25, 0.48], { cuts: 3, n: 5, carve: s === 'R' ? 4 : 0 });
-    C.begin('knee' + s, sh, [x, 2.2, -0.52], { part: P, rot: [-0.12, 0, 0] }).block([0.33, 0.3, 0.13], { seam: 4, cuts: 4, deep: 0.3, n: 4 });
+    C.begin('knee' + s, sh, [x, 2.2, -0.52], { part: P, rot: [-0.12, 0, 0] }).block([0.33, 0.3, 0.13], { seam: 4, gap: 1, cuts: 4, deep: 0.3, n: 4 });
     C.begin('thighB' + s, th, [x, 2.68, 0], { part: P }).drum([[-0.33, 0.46], [-0.1, 0.48], [0.12, 0.48], [0.33, 0.47]], { cuts: 2 });
     C.begin('thighA' + s, th, [x + 0.05 * sg, 3.28, 0.02], { part: P, rot: [0, 0.3, 0.05 * sg] }).drum([[-0.19, 0.5], [0, 0.52], [0.19, 0.53]], { cuts: 2, broke: [[0.5 * sg, -0.8, 0.2], 0.36] });
   }
@@ -129,18 +129,18 @@ function cut() {
   /* the ribs: an arch with the light in its doorway, and the two leaves that close on it */
   arch(C, 'rib', 'chest', [0, 5.38, -0.18], 0.78, 1.36, 0.36, -0.42, Math.PI + 0.42, 9, 'chest', { carve: true });
   for (const sg of [1, -1]) {
-    C.begin('leaf' + (sg > 0 ? 'R' : 'L'), 'chest', [0.35 * sg, 5.36, -0.42], { part: 'leaf', rot: [0, 0, 0.03 * sg] }).block([0.31, 0.62, 0.11], { seam: 1, carve: 4, cuts: 3, deep: 0.2, n: 6 });
-    C.begin('blade' + (sg > 0 ? 'R' : 'L'), 'chest', [0.68 * sg, 5.62, 0.58], { part: 'chest', rot: [0.1, 0, 0.12 * sg] }).block([0.56, 0.66, 0.2], { seam: 1, cuts: 4, deep: 0.2, n: 6 });
+    C.begin('leaf' + (sg > 0 ? 'R' : 'L'), 'chest', [0.35 * sg, 5.36, -0.42], { part: 'leaf', rot: [0, 0, 0.03 * sg] }).block([0.31, 0.62, 0.11], { seam: 1, gap: -sg, carve: 4, cuts: 3, deep: 0.2, n: 6 });
+    C.begin('blade' + (sg > 0 ? 'R' : 'L'), 'chest', [0.68 * sg, 5.62, 0.58], { part: 'chest', rot: [0.1, 0, 0.12 * sg] }).block([0.56, 0.66, 0.2], { seam: 1, gap: -sg, cuts: 4, deep: 0.2, n: 6 });
   }
   C.begin('nape', 'chest', [0, 6.42, 0.52], { part: 'chest', rot: [0.2, 0, 0] }).block([0.42, 0.2, 0.28], { cuts: 3, n: 4 });
   /* the shoulders: a great corner block with a cornice, and a column's capital */
-  C.begin('shR', 'chest', [1.72, 6.42, 0.02], { part: 'chest', rot: [0, 0.1, -0.08] }).block([0.68, 0.4, 0.66], { cuts: 4, deep: 0.2, n: 6, seam: 3, carve: 1 }).block([0.78, 0.1, 0.76], { at: [0, 0.42, 0], cuts: 2, deep: 0.12, n: 5, seam: 0 });
+  C.begin('shR', 'chest', [1.72, 6.42, 0.02], { part: 'chest', rot: [0, 0.1, -0.08] }).block([0.68, 0.4, 0.66], { cuts: 4, deep: 0.2, n: 6, seam: 2, gap: -1, carve: 1 }).block([0.78, 0.1, 0.76], { at: [0, 0.42, 0], cuts: 2, deep: 0.12, n: 5, seam: 0 });
   C.begin('shL', 'chest', [-1.68, 6.36, 0.02], { part: 'chest', rot: [0, 0, 0.12] }).drum([[-0.42, 0.42], [-0.3, 0.44], [-0.24, 0.54, 0], [-0.17, 0.5, 0], [0.12, 0.7, 0], [0.2, 0.74, 0]], { cuts: 2, deep: 0.16 }).block([0.74, 0.1, 0.72], { at: [0, 0.3, 0], cuts: 3, deep: 0.16, n: 5, seam: 0 });
   /* the spring of a broken arch over the right shoulder */
   arch(C, 'arch', 'chest', [-0.5, 6.35, 0.75], 1.75, 2.35, 0.3, 0.1, 1.72, 6, 'arch', { tilt: 0.2, gap: 0.13 });
   /* the head: a keystone split in two, a brow, a jaw */
-  for (const sg of [1, -1]) C.begin('key' + (sg > 0 ? 'R' : 'L'), 'head', [0.29 * sg, 7.16 + 0.03 * sg, -0.42], { part: 'head', rot: [0, 0, 0.05 * sg] }).block([0.25, 0.42, 0.42], { seam: 1, cuts: 3, deep: 0.2, n: 5, map: (v) => { v.x *= 1 + v.y * 0.45; } });
-  C.begin('brow', 'head', [0, 7.36, -0.94], { part: 'head', rot: [0.12, 0, -0.04] }).block([0.6, 0.12, 0.17], { seam: 4, cuts: 3, n: 4 });
+  for (const sg of [1, -1]) C.begin('key' + (sg > 0 ? 'R' : 'L'), 'head', [0.29 * sg, 7.16 + 0.03 * sg, -0.42], { part: 'head', rot: [0, 0, 0.05 * sg] }).block([0.25, 0.42, 0.42], { seam: 1, gap: -sg, cuts: 3, deep: 0.2, n: 5, map: (v) => { v.x *= 1 + v.y * 0.45; } });
+  C.begin('brow', 'head', [0, 7.36, -0.94], { part: 'head', rot: [0.12, 0, -0.04] }).block([0.6, 0.12, 0.17], { seam: 4, gap: 1, cuts: 3, n: 4 });
   C.begin('jaw', 'head', [0.02, 6.66, -0.52], { part: 'head' }).block([0.34, 0.12, 0.32], { seam: 2, cuts: 3, n: 4 });
   /* the right arm, which ends in one great block with a course of knuckles */
   const A = 'armR', B = 'armL';
@@ -149,8 +149,8 @@ function cut() {
   C.begin('rfA', 'rL', [1.88, 3.96, 0], { part: A, rot: [0, 0.1, 0] }).block([0.47, 0.28, 0.46], { cuts: 3, n: 5 });
   C.begin('rfB', 'rL', [1.94, 3.26, 0.02], { part: A, rot: [0, -0.12, 0.03] }).block([0.54, 0.27, 0.52], { cuts: 3, n: 5, carve: 4 });
   C.begin('fist', 'rH', [1.9, 2.0, 0], { part: A }).block([0.76, 0.58, 0.74], { cuts: 5, deep: 0.2, n: 7, seam: 2, carve: 1 });
-  for (let i = 0; i < 3; i++) C.begin('knuck' + i, 'rH', [1.4 + i * 0.5, 1.72, -0.98], { part: A, rot: [0.1, 0, (i - 1) * 0.06] }).block([0.21, 0.26, 0.15], { seam: 4, cuts: 4, deep: 0.28, n: 3 });
-  C.begin('thumb', 'rH', [0.96, 1.9, -0.3], { part: A, rot: [0, 0, 0.15] }).block([0.13, 0.32, 0.22], { seam: 1, cuts: 4, deep: 0.25, n: 3 });
+  for (let i = 0; i < 3; i++) C.begin('knuck' + i, 'rH', [1.4 + i * 0.5, 1.72, -0.98], { part: A, rot: [0.1, 0, (i - 1) * 0.06] }).block([0.21, 0.26, 0.15], { seam: 4, gap: 1, cuts: 4, deep: 0.28, n: 3 });
+  C.begin('thumb', 'rH', [0.96, 1.9, -0.3], { part: A, rot: [0, 0, 0.15] }).block([0.13, 0.32, 0.22], { seam: 1, gap: 1, cuts: 4, deep: 0.25, n: 3 });
   /* the left, longer: a carved lintel on end, and a hand of long broken fingers */
   C.begin('luA', 'lU', [-1.85, 5.58, 0], { part: B }).block([0.38, 0.27, 0.38], { cuts: 3, n: 5 });
   C.begin('luB', 'lU', [-1.82, 4.92, 0], { part: B }).drum([[-0.27, 0.36], [0, 0.38], [0.27, 0.37]], { cuts: 2 });
@@ -158,7 +158,7 @@ function cut() {
   C.begin('lfB', 'lL', [-1.85, 2.78, 0], { part: B }).drum([[-0.1, 0.34], [0, 0.37], [0.1, 0.34]], { fl: 0, cuts: 1 });
   C.begin('palm', 'lH', [-1.85, 2.18, 0], { part: B }).block([0.46, 0.25, 0.32], { cuts: 4, n: 5, deep: 0.2 });
   for (let i = 0; i < 4; i++) { const x = -2.2 + i * 0.235, z = -0.06 - (i === 1 || i === 2 ? 0.05 : 0); C.begin('fa' + i, 'lH', [x, 1.68, z], { part: B }).block([0.095, 0.2, 0.12], { cuts: 3, deep: 0.24, n: 3 }); C.begin('fb' + i, 'lH', [x, 1.22, z - 0.05], { part: B, rot: [0.15, 0, 0] }).block([0.085, 0.19, 0.1], { cuts: 4, deep: 0.34, n: 3 }); }
-  C.begin('lthumb', 'lH', [-1.3, 1.92, -0.12], { part: B, rot: [0, 0, 0.4] }).block([0.1, 0.24, 0.13], { cuts: 3, deep: 0.25, n: 3, seam: 1 });
+  C.begin('lthumb', 'lH', [-1.3, 1.92, -0.12], { part: B, rot: [0, 0, 0.4] }).block([0.1, 0.24, 0.13], { cuts: 3, deep: 0.25, n: 3, seam: 1, gap: -1 });
   /* and crumbs of it, that have found no place */
   const R = rng('giant:crumbs'), at = [['chest', 1.1, 6.9, 0.3], ['chest', -0.9, 6.75, 0.35], ['chest', -1.25, 5.3, 0.4], ['rL', 2.5, 4.45, 0.1], ['rU', 2.4, 5.2, -0.3], ['lL', -2.35, 4.4, 0.1], ['sR', 1.55, 2.35, 0.2], ['sL', -1.5, 2.1, 0.3], ['hips', 0.9, 4.45, -0.35], ['hips', -0.8, 4.4, 0.4], ['rH', 2.75, 2.6, 0.2], ['head', 0.7, 7.5, -0.2]];
   at.forEach(([j, x, y, z], i) => C.begin('crumb' + i, j, [x, y, z], { chip: true, part: 'crumb', rot: [R() * 3, R() * 3, R() * 3] }).block([0.08 + R() * 0.07, 0.07 + R() * 0.05, 0.08 + R() * 0.07], { n: 2, cuts: 4, deep: 0.35 }));
@@ -193,7 +193,7 @@ function stoneMaterial() {
       float moss = smoothstep(0.35, 0.8, n.y) * smoothstep(0.34, 0.6, n2 + 0.2 * n1 - 0.05); c = mix(c, vec3(0.085, 0.115, 0.04) * (0.7 + 0.7 * n3), moss * 0.85);
       diffuseColor.rgb = c;
     }`,
-    flight: `{ float s = vInfo.x; float br = 0.75 + 0.5 * texture2D(noiseTex, vRest.xz * 0.3 + uTime * 0.05).r; outgoingLight += vec3(0.1, 0.34, 0.95) * s * s * uSeam * br;
+    flight: `{ float s = vInfo.x; float br = 0.75 + 0.5 * texture2D(noiseTex, vRest.xz * 0.3 + uTime * 0.05).r; outgoingLight += vec3(0.07, 0.26, 0.72) * s * s * uSeam * br;
       vec3 hd = vWPos - uHit; outgoingLight = mix(outgoingLight, vec3(1.5, 1.4, 1.25), uFlash * exp(-dot(hd, hd) * 3.0)) + uGlow; }`,
   });
   m.userData = { flash, tint, glow, seam, hit };

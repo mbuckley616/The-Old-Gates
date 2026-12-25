@@ -53,7 +53,7 @@ export const COLOSSUS = { hp: 640, power: 17, posture: 1e9, armor: 0.8, poise: 1
    land. The clocks (`cd`) are how long each blow is spent after it is used; `quick`: what they are multiplied by once
    its legs are gone */
 export const GIANT = { half: 0.5, stone: 0.8, knee: 0.55, need: 4, more: 1, slabs: 3, slabLife: 45, walk: 17, keepIn: 23, quick: 0.8, orb: 0.5,
-  cd: { fist: 6.5, stamp: 3.2, sweep: 5, throw: 4.5, scatter: 17, haul: 7 }, nearR: 3.3, farR: 9 };
+  cd: { fist: 6.5, stamp: 3.2, sweep: 5, throw: 3, scatter: 17, haul: 7 }, nearR: 3.3, farR: 9 };
 /* its blows. None is guarded or turned: each is told, and is left, jumped, or run up */
 const no = { unblockable: true, parry: false, big: true };
 const FIST = { ...no, name: 'sg_fist', dmg: 2.1, post: 3, heavy: true, stop: 0.14 }, STAMP = { ...no, name: 'sg_stamp', dmg: 1.9, post: 3, heavy: true, stop: 0.12 }, RIPPLE = { ...no, name: 'sg_ripple', dmg: 0.9, post: 1, stop: 0.06 }, SWEEP = { ...no, name: 'sg_sweep', dmg: 1.6, post: 2, stop: 0.1 }, SLAB = { ...no, name: 'sg_slab', dmg: 1.5, post: 2, stop: 0.1 }, STONES = { ...no, name: 'sg_stones', dmg: 1.35, post: 1.5, stop: 0.08 }, HAUL = { ...no, name: 'sg_haul', dmg: 2.0, post: 2.5, heavy: true, stop: 0.12 }, SHAKE = { ...no, name: 'sg_shake', dmg: 0.7, post: 0, stop: 0.04 };
@@ -355,6 +355,8 @@ export function mind(f, dt, tg, d) {
   if (f.ai !== 'fight') { if (e.awake || f.act) { f.act = null; calm(f); } return false; }
   if (!tg || f.distHome() > f.leash || d > 48) { f.act = null; calm(f); f.ai = 'return'; f.off = true; return true; }
   if (!G.boss) G.boss = f; spot(f, tg);
+  /* `apart` leaves one who has been thrown down alone; its stones do not lie on them all the same */
+  for (const o of targets(f)) if (o.down && !o.dead && o.zone === f.zone && f.dist0(o) < 9) f.shove(o);
   if (f.act) { act(f, dt, tg, d); return true; }
   if (!e.awake) { begin(f, 'rise'); say('giant_wake', f.pos, 1); return true; }
   if (!e.phase2 && f.hp <= f.hpMax * GIANT.half) { begin(f, 'burst'); say('giant_hum', f.pos, 1); return true; }
@@ -414,7 +416,7 @@ function act(f, dt, tg, d) {
   } else if (pose === 'throw') {
     if (t < df.at - 0.1) turn(2.2);
     if (at(0.5)) { e.held = slabMesh(e.slabN); G.scene.add(e.held); say('giant_drag', f.pos, 1); G.cam?.shake(0.2); }
-    if (e.held) { an.hand(1, _a); an.hand(-1, _b); e.held.position.lerpVectors(_a, _b, 0.5); e.held.position.y += 0.2; e.held.rotation.set(0.3, f.yaw, 0.2); }
+    if (e.held) { an.hand(1, _a); an.hand(-1, _b); e.held.position.lerpVectors(_a, _b, 0.5); const u = smooth(0.55, 1.05, t); e.held.position.x -= Math.sin(f.yaw) * 0.5 * (1 - u); e.held.position.z -= Math.cos(f.yaw) * 0.5 * (1 - u); e.held.position.y += lerp(-0.6, 0.55, u); e.held.rotation.set(lerp(0.2, 1.5, u), f.yaw, 0.12 * u, 'YXZ');   /* flat over its head, on both hands */ }
     if (first) { unmark(f); const lead = df.fly * 0.55; _c.set(tg.pos.x + tg.vel.x * lead, f.pos.y, tg.pos.z + tg.vel.z * lead); const A = COLOSSUS_AT; _c.x = clamp(_c.x, A.x - A.half + 2, A.x + A.half - 2); _c.z = clamp(_c.z, A.z - A.half + 2, A.z + A.half - 2); throwSlab(f, _c); }
   } else if (pose === 'scatter') scatter(f, a, t0, t);
   else if (pose === 'kneel') { if (first) { boom(f, f.pos.x - Math.sin(f.yaw) * 1.5, f.pos.z - Math.cos(f.yaw) * 1.5, 3, 0.6); } if (at(df.open)) say('giant_open', f.pos, 1); if (at(df.shut - 0.6)) say('giant_hum', f.pos, 0.8); }
