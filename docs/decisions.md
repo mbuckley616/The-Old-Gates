@@ -19,6 +19,8 @@ NPCs/humanoids a good bit more realistic if we can."
 Taken as: one figure first, the player's, rebuilt on a test link beside the one the game has, at two or three levels
 of detail with what each costs in a crowd (Session 3536; jump `people-new`). He picks a level; then everyone is
 rebuilt to it. No other body changes until he has.
+**Michael** (25 Dec 2026, chat, on keeping the rest of the people for Fable, whose limit resets on 26 Dec at 04:00 UTC): "I
+agree on waiting to use fable for the others though, like for finishing people".
 
 ### Round five's other eleven cards (local, 2026-12-24; the control room)
 His taps on the cards of round five written after 21:20 UTC, and his notes in full. In chat, the same hour: "Answered
