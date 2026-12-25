@@ -65,6 +65,8 @@ function frame(x0, z0, x1, z1) {
 }
 const EAST = frame(...QUAY.east[0], ...QUAY.east[1]), WEST = frame(...QUAY.west[0], ...QUAY.west[1]);
 /* out over the water is local +z on the east quay and local -z on the west */
+/* the two cranes' jibs: [x, y, z, yaw, how far it turns with its load, how high the load is hoisted] */
+export const JIBS = [[EAST.w(QUAY.mole.u, QUAY.mole.out - 4.2), -Math.PI / 2 + 0.5, 1.6], [WEST.w(96, 4.6), -Math.PI / 2 - 0.3, 1.6]].map(([[x, z], yaw, turn]) => [x, QUAY.y, z, yaw, turn, 3.2]);
 const SIDES = [{ F: EAST, o: 1, id: 'east' }, { F: WEST, o: -1, id: 'west' }];
 
 /* where the boats lie: [x, z, the way the bow points, its size, how far it leans aground (and which way)] */
@@ -347,10 +349,10 @@ function draw(M, zone, fine, lamps = []) {
       /* the stair: down the west face, going out, into water at any tide */
       const S = frame(...F.w(m.u - m.hw, 6), ...F.w(m.u - m.hw, m.out));
       stair((u, v) => S.w(u, v), S, 1, 0, 19, 2.2, top, 212.2);
-      crane(...F.w(m.u, m.out - 4.2), -Math.PI / 2 + 0.5); const l = F.w(m.u, 3); M.ink(C.dress2, SURF.slab, 0.04).box(l[0], top + 0.45, l[1], 0.4, 0.45, 0.4); lampIron(l[0], top + 0.9, l[1], 0, 1);
+      crane(JIBS[0][0], JIBS[0][2], JIBS[0][3]); const l = F.w(m.u, 3); M.ink(C.dress2, SURF.slab, 0.04).box(l[0], top + 0.45, l[1], 0.4, 0.45, 0.4); lampIron(l[0], top + 0.9, l[1], 0, 1);
       if (solid) { zone.box(l[0], l[1], 0.4, 0.4, 0, top - 0.2, top + 0.9); zone.floor(l[0], l[1], 0.45, 0.45, 0, top + 0.9, true); }
     }
-    crane(...WEST.w(96, 4.6), -Math.PI / 2 - 0.3);
+    crane(JIBS[1][0], JIBS[1][2], JIBS[1][3]);
     /* what a working quay has lying on it: stacked timber baulks and a few casks, by the cranes */
     if (fine) for (const [F, u, v, o] of [[WEST, 84, 7, -1], [WEST, 110, 9, -1], [EAST, 80, 6, 1]]) {
       const q = F.w(u, -o * v); M.at(q[0], QUAY.y, q[1], F.yaw + 0.2); M.ink(C.wood, SURF.wood, 0.1);
@@ -388,24 +390,16 @@ function draw(M, zone, fine, lamps = []) {
     if (!solid) return;
     zone.floor(x + sx * len / 2, z, len / 2, hw2, 0, (lx) => top - (top - foot) * Math.min(1, Math.max(0, (sx * lx + len / 2 + (steps ? len / n / 2 : 0)) / len)));
   }
-  /* a harbour crane: a round stone foot, a timber house with a slate cap that turns on it, a jib out over the water, a chain and a hook */
+  /* a harbour crane: a round stone foot and a timber house with a slate cap on it. Its jib, its chain and its load turn, and are `ironhaven-alive-works.js`'s (`JIBS`; Session 3568) */
   function crane(x, z, yaw) {
-    const y = QUAY.y, c = Math.cos(yaw), s = Math.sin(yaw), seg = fine ? 10 : 6;
+    const y = QUAY.y, seg = fine ? 10 : 6;
     M.ink(C.dress2, SURF.slab, 0.04).drum(x, y, z, 2.0, 1.9, 0.9, seg, true);
     M.ink(C.wood, SURF.wood, 0.08).drum(x, y + 0.9, z, 1.6, 1.45, 3.6, seg, false);
     M.ink(C.slate, SURF.plain, 0.06).drum(x, y + 4.5, z, 1.95, 0.55, 1.9, seg, true); M.ink(C.iron, SURF.plain, 0.02).drum(x, y + 6.4, z, 0.1, 0, 0.9, 4, false);
     M.ink(C.wood2, SURF.wood, 0.06).drum(x, y + 4.4, z, 1.7, 1.95, 0.12, seg, false);
-    /* the jib: a beam from the house's head, rising out along `yaw`; stays under it; the chain and its hook */
-    const L = 7.4, rise = 3.4, tipx = x + c * L, tipz = z - s * L, n = Math.hypot(L, rise);
-    M.at(x, y + 4.1, z, yaw); M.ink(C.wood2, SURF.wood, 0.06);
-    const bm = (x0, y0, x1, y1, hh, hz) => { for (const e of [-1, 1]) Q([x0, y0 - hh, e * hz], [x1, y1 - hh, e * hz], [x1, y1 + hh, e * hz], [x0, y0 + hh, e * hz], [0, 0, e]); Q([x0, y0 + hh, -hz], [x1, y1 + hh, -hz], [x1, y1 + hh, hz], [x0, y0 + hh, hz], [0, 1, 0]); Q([x0, y0 - hh, -hz], [x1, y1 - hh, -hz], [x1, y1 - hh, hz], [x0, y0 - hh, hz], [0, -1, 0]); };
-    bm(0.6, 0, L, rise, 0.2, 0.17); if (fine) { bm(1.5, -2.6, L * 0.6, rise * 0.6 - 0.2, 0.11, 0.1); M.ink(C.iron, SURF.plain, 0.02).box(L, rise - 0.1, 0, 0.3, 0.26, 0.24); }
-    M.ink(C.iron, SURF.plain, 0.02).box(L - 0.1, rise - 2.2, 0, 0.035, 2.0, 0.035).box(L - 0.1, rise - 4.3, 0, 0.12, 0.12, 0.05);
-    M.at(0, 0, 0, 0);
     if (fine) { M.ink(C.deep, SURF.plain, 0.02); M.at(x, y, z, yaw); M.box(0, 1.9, 1.52, 0.45, 0.9, 0.03); M.at(0, 0, 0, 0); }   // its door, away from the water
     if (!solid) return;
     zone.circle(x, z, 1.95, y - 0.2, y + 4.5); zone.circle(x, z, 1.3, y + 4.4, y + 5.5); zone.circle(x, z, 0.6, y + 5.4, y + 6.4); zone.floor(x, z, 0.5, 0.5, 0, y + 6.4, true);
-    zone.floor((x + tipx) / 2 + c * 0.3, (z + tipz) / 2 - s * 0.3, L / 2 - 0.3, 0.25, yaw, (lx) => y + 4.3 + rise * (lx + L / 2 - 0.3) / (L - 0.6), true);
   }
 }
 
