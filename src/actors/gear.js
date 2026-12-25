@@ -197,17 +197,22 @@ export function gearHeld(kind) {
 // ---- what is worn. Each is laid on the body as rig.js makes it, in the space rig.js has set, under the piece's own tag
 /* spec.helm 'hood': a hide hood drawn close round the face, its cowl over the shoulders, stitched along both edges in helmTrim */
 export function gearHood(B, s, H, sh) {
-  const c = s.helmC, t = s.helmTrim || c, neck = (x, y) => (y < 1.6 ? ['chest', 0.6, 'head', 0.4] : H), open = (x, y, z) => z < -0.058 && y < 1.765 && y > 1.53;
-  B.ellipsoid([0, 1.695, 0.016], [0.104, 0.13, 0.124], c, neck, { ws: 16, hs: 10, keep: (x, y, z) => !open(x, y, z) });
-  /* a peak behind, where the hide is gathered, and a rolled edge round the face */
-  B.ellipsoid([0, 1.745, 0.07], [0.07, 0.066, 0.092], c, H, { ws: 10, hs: 6 });
+  const c = s.helmC, t = s.helmTrim || c;
+  /* one skin from the edge round the face back over the crown to a gather behind: a hoop at each station, sewn to the last.
+     The first runs under the chin too, inside the cowl */
+  const N = 20, hoop = ([z, rx, ry, y], col, g = 0) => { const at = B.pos.length / 3; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, yy = y + Math.sin(a) * (ry - g); B.vert(Math.cos(a) * (rx - g), yy, z - (z < -0.05 ? Math.max(0, Math.sin(a)) * 0.012 : 0), col, yy < 1.6 ? ['chest', 0.6, 'head', 0.4] : H); } return at; };
+  const sewn = (a, b) => { for (let i = 0; i < N; i++) { const k = (i + 1) % N; B.ind.push(a + i, a + k, b + i, a + k, b + k, b + i); } };
+  const cut = [[-0.066, 0.091, 0.107, 1.668], [-0.03, 0.105, 0.131, 1.682], [0.015, 0.112, 0.142, 1.69], [0.06, 0.111, 0.139, 1.694], [0.1, 0.097, 0.119, 1.7], [0.135, 0.068, 0.082, 1.71], [0.15, 0.036, 0.044, 1.716], [0.158, 0.0005, 0.0035, 1.72]];
+  const L = cut.map((q) => hoop(q, c)); for (let i = 1; i < L.length; i++) sewn(L[i - 1], L[i]);
+  /* its inside, seen past the cheeks: dark, and turned the other way */
+  const I = cut.map((q) => hoop(q, 0x14150f, 0.003)); for (let i = 1; i < I.length; i++) sewn(I[i], I[i - 1]);
   {
-    /* one roll of hide from the jaw over the brow to the jaw: rings square to the way it runs */
-    const N = 16, L = [], n = 6; for (let i = 0; i <= N; i++) { const a = -1.1 + (i / N) * (Math.PI + 2.2), c0 = Math.cos(a), s0 = Math.sin(a), at = [c0 * 0.089, 1.668 + s0 * 0.103, -0.066 - Math.max(0, s0) * 0.012]; L.push(B.pos.length / 3); for (let j = 0; j < n; j++) { const q = (j / n) * Math.PI * 2, r = 0.0125 * Math.cos(q); B.vert(at[0] + c0 * r, at[1] + s0 * r, at[2] + Math.sin(q) * 0.0125, t, H); } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, a = L[i] + j, b = L[i] + k, d = L[i + 1] + j, e = L[i + 1] + k; B.ind.push(a, d, b, b, d, e); }
+    /* and a roll of hide round that edge: rings square to the way it runs */
+    const R = [], n = 6; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, c0 = Math.cos(a), s0 = Math.sin(a), at = [c0 * 0.089, 1.668 + s0 * 0.103, -0.066 - Math.max(0, s0) * 0.012]; R.push(B.pos.length / 3); for (let j = 0; j < n; j++) { const q = (j / n) * Math.PI * 2, r = 0.0125 * Math.cos(q); B.vert(at[0] + c0 * r, at[1] + s0 * r, at[2] + Math.sin(q) * 0.0125, t, H); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, m = (i + 1) % N, a = R[i] + j, b = R[i] + k, d = R[m] + j, e = R[m] + k; B.ind.push(a, d, b, b, d, e); }
   }
   B.tube([
-    { p: [0, 1.588, 0.014], ru: 0.092, rv: 0.1, w: ['head', 0.5, 'chest', 0.5], c }, { p: [0, 1.525, 0.01], ru: 0.17 * sh, rv: 0.13, w: ['chest', 1], c },
+    { p: [0, 1.592, 0.012], ru: 0.077, rv: 0.092, w: ['head', 0.5, 'chest', 0.5], c }, { p: [0, 1.525, 0.01], ru: 0.17 * sh, rv: 0.13, w: ['chest', 1], c },
     { p: [0, 1.452, 0.006], ru: 0.212 * sh, rv: 0.148, w: ['chest', 1], c }, { p: [0, 1.45, 0.006], ru: 0.216 * sh, rv: 0.152, w: ['chest', 1], c: t }, { p: [0, 1.432, 0.006], ru: 0.216 * sh, rv: 0.152, w: ['chest', 1], c: t },
   ], { seg: 14, cap: false });
 }
