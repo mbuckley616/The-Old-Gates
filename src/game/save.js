@@ -124,6 +124,8 @@ export const Save = {
   // whose telling was set aside, if one was and this build can read it
   look() { const r = look(false), k = look(true); return { state: r.state, why: WHY[r.state] || '', aside: whose(k) }; },
   has() { return look(false).state === 'ok'; },
+  /* the zone a save would wake you in, or null: its region's land is begun while the title is up (world/regions.js, `landAhead`) */
+  zone() { const r = look(false); return r.state === 'ok' ? r.w.zone || null : null; },
   write() {
     /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
     const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;

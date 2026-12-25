@@ -104,6 +104,15 @@ export class Post {
       if (i < this.levels - 1) this.ups.push(new THREE.WebGLRenderTarget(mw, mh, opt));
     }
   }
+  /* Every shader the place in view is drawn with, asked for together (Session 3587). Left to the first frame, each was asked
+     for as its first mesh came up and waited for on the spot, one after another, a dozen in a region: asked for all at
+     once the card's driver works on several side by side, and the frame waits for the longest and not for the sum. What
+     stands behind the view is readied too, so turning round is no hitch. It draws nothing. (`compile` walks a whole scene,
+     hidden regions and all: it is handed one that shows only what is visible, and the real one for its lights) */
+  ready(scene, camera) {
+    this.r.setRenderTarget(this.rt);
+    this.r.compile({ traverse: (fn) => scene.traverseVisible(fn), traverseVisible() {} }, camera, scene);
+  }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
     const r = this.r, H = this.hush, f0 = this.final.uniforms, deep = H.k > 0.001;

@@ -11,7 +11,7 @@
    gates, the five districts.
    Every number is a first guess but those of `PLAN`, which the pieces after this one are built to. */
 import { G } from '../game/ctx.js';
-import { lerp, smooth, gauss, fbm, ridged, spline, distToPath } from '../core/util.js';
+import { lerp, smooth, gauss, fbm, ridged, spline, pathNear } from '../core/util.js';
 import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
 import { mapMark, mapOf } from './mapmarks.js';
@@ -86,10 +86,13 @@ const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length 
 const ringDist = (x, z, pts) => { let b = 1e18; for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; b = Math.min(b, ex * ex + ez * ez); } return Math.sqrt(b); };
 const signed = (x, z, pts) => (inPoly(x, z, pts) ? -1 : 1) * ringDist(x, z, pts);
 const LF = { x0: -880, z0: -340, cell: 4, nx: 0, nz: 0, d: null, far: 280 };
-function lakeField() {
-  LF.nx = Math.round((1040 - LF.x0) / LF.cell) + 1; LF.nz = Math.round((620 - LF.z0) / LF.cell) + 1; LF.d = new Float32Array(LF.nx * LF.nz);
-  for (let j = 0, o = 0; j < LF.nz; j++) for (let i = 0; i < LF.nx; i++, o++) LF.d[o] = signed(LF.x0 + i * LF.cell, LF.z0 + j * LF.cell, SHORELINE);
+/* (a row at a time, for the region's `begin`: a quarter of a second in one piece; Session 3587. The grid is `LF.d` when it is whole) */
+function* lakeRows() {
+  if (LF.d) return; LF.nx = Math.round((1040 - LF.x0) / LF.cell) + 1; LF.nz = Math.round((620 - LF.z0) / LF.cell) + 1; const D = new Float32Array(LF.nx * LF.nz);
+  for (let j = 0; j < LF.nz; j++) { for (let i = 0, o = j * LF.nx; i < LF.nx; i++, o++) D[o] = signed(LF.x0 + i * LF.cell, LF.z0 + j * LF.cell, SHORELINE); yield; }
+  LF.d = D;
 }
+function lakeField() { for (const _ of lakeRows()); }
 export function lakeD(x, z) {
   if (x < LF.x0 || z < LF.z0 || x > 1036 || z > 616) return LF.far;   /* before the grid is made: the Deepwood's backdrop asks only of the south edge, and never pays for it */
   if (!LF.d) lakeField();
@@ -201,7 +204,7 @@ const ROADS = {
   way: spline([[0, -80], [0, -300]], 4),                                                                           // the King's Way's line
   cross: spline([[-240, -300], [248, -300]], 4),                                                                   // the street between the West Gate and the Royal Gate
 };
-const MAIN_COARSE = spline(ROAD, 14);
+const roadFrom = pathNear(spline(ROAD, 14)), NEAR = [0, 0];
 
 /* ---------------- what the pieces after this one build to ----------------
    Region coordinates, metres; y is the ground's height there. Measured on the land as made, not on the paper.
@@ -268,7 +271,7 @@ function forest(x, z) {
   f *= 1 - smooth(-50, 10, mount(x, z));
   f *= smooth(18, 70, lakeD(x, z)) * smooth(60, 150, wallD(x, z));
   f *= 1 - smooth(100, 64, Math.hypot(x + 360, z - 1038));                                   // La Porte Grise's clearing
-  if (f > 0) f *= smooth(7, 16, distToPath(MAIN_COARSE, x, z)[0]);
+  if (f > 0) f *= smooth(7, 16, roadFrom(x, z, NEAR)[0]);
   if (f > 0) for (const P of FIELDS) if (signed(x, z, P) < 10) return 0;
   return Math.min(1, Math.max(0, f));
 }
@@ -279,7 +282,10 @@ export const IRONHAVEN = {
      (world/regions.js, `shut`): the wind at the edge blows there as anywhere. La Route Royale and the north road are
      no ways at all: nothing lies beyond them yet */
   origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, shut: true }],
-  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
+  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
+  /* what a piece can have made before the city is built: generators, a millisecond to a step (world/regions.js, `landAhead`; Session 3587) */
+  begin: lakeRows,   /* what its `raw` works out the first time it is asked (world/land.js, `fields`) */
+  get early() { return PARTS.flatMap((p) => p.early || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
   forest, holes: [], high: H.lake,   /* the lake is this country's floor: grass to about 355 m, bare flank above, snow on the far peaks */
   lawn: { x: 0, z: -304, hx: 262, hz: 232 },   /* where its grass is a town's and has no heather in it: inside the wall */
   rust: 1, heath: 1,   /* its rock is red-brown, iron in it, and its grass is broken by heather (render/shared.js, `landTextures`) */

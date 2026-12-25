@@ -32,6 +32,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { lerp, smooth, clamp } from '../core/util.js';
 import { PLAN } from './ironhaven.js';
+import { PORT, at as portAt } from './ironhaven-rooms-lakegate-port.js';
 
 const TALL = PLAN.wallTall, CITY = { x: 0, y: 240, z: -300 }, NEAR = 540;
 /* the wall's cross-section: half its thickness, half the walk, the two parapets' heights, a merlon's top, a bay */
@@ -532,7 +533,10 @@ function gate(K, g, D) {
     if (!g.open) { K.ink(OAK_D, SURF.wood, 0.1); M.box(0, 2.0, zh - 0.3, h - 0.05, 0.2, 0.16, 0, 1); M.box(0, 5.2, zh - 0.3, h - 0.05, 0.2, 0.16, 0, 1); }
   }
   /* the portcullis, in its slot in the outer wall: iron bars shod with points; down, or drawn up with its teeth showing */
-  if (g.port) {
+  if (g.terrace) {   /* the Lake Gate's is wound from the room over it, so it is a mesh of its own (`lakePort`) */
+    K.ink(SLIT, SURF.plain, 0.02).face([-h, deck + 0.03, zf - 0.72], [h, deck + 0.03, zf - 0.72], [h, deck + 0.03, zf - 0.5], [-h, deck + 0.03, zf - 0.5], [0, 1, 0]);
+    lakeDoors(K, g);
+  } else if (g.port) {
     const zp = zf - 0.55, down = g.port === 'down', yb = down ? 0.3 : cr - Math.min(2.6, cr * 0.3), topAt = (x) => sp + rise * Math.sqrt(Math.max(0, 1 - x * x / (h * h)));
     const nb = Math.round(h * 2 / 0.62), step = h * 2 / nb;
     for (let i = 1; i < nb; i++) { const x = -h + i * step, yt = Math.max(yb + 0.2, topAt(x)); K.ink(IRON, SURF.plain, 0.04); M.box(x, (yb + yt) / 2, zp, 0.075, (yt - yb) / 2, 0.075, 0, 0.9); M.drum(x, yb - 0.45, zp, 0.004, 0.12, 0.45, 4, false, 1); }
@@ -545,6 +549,30 @@ function gate(K, g, D) {
       K.ink(PALE, SURF.carved, 0.05); M.box(0, cr + 0.5, zf + 0.16, 0.42, 0.62, 0.16, 0, 1); }
     else { const x = q * (h + 1.3), y = Math.min(sp, 4.6), z = zf + 1.0; K.ink(IRON, SURF.plain, 0.04); M.box(x, y + 0.95, zf + 0.5, 0.06, 0.06, 0.5, 0, 1); brazier(K, x, y, z, 0.8); }
   }
+}
+
+/* ---------------- the Lake Gate, gone into (Session 3585; `ironhaven-rooms-lakegate.js` is the inside) ----------------
+   Its three doors, shut: in the passage's west wall, in the west tower's room on the walk, and in the turret on that tower's
+   top. Where one stands at them is that file's. And its portcullis, which is wound from inside: `-port.js` says where it
+   is, and let down it stops 3.2 m over the road, so the way through is never closed */
+function lakeDoors(K, g) {
+  const M = K.M, leaf = (x, y, z, yaw, w, h) => {
+    K.at(x, y, z, yaw); K.ink(PALE, SURF.carved, 0.05); for (const e of [-1, 1]) M.box(e * (w + 0.14), h / 2, 0.06, 0.14, h / 2, 0.12, 0, 0.85); M.box(0, h + 0.16, 0.07, w + 0.36, 0.16, 0.14, 0, 1);
+    for (let i = 0; i < 6; i++) { K.ink(i % 2 ? OAK : OAK_D, SURF.wood, 0.1); M.box(-w + (i + 0.5) * w / 3, h / 2, 0.03, w / 6 - 0.008, h / 2, 0.05, 0, 0.8); }
+    K.ink(IRON, SURF.plain, 0.03); for (const q of [0.18, 0.8]) M.box(-w * 0.2, h * q, 0.09, w * 0.78, 0.045, 0.015, 0, 1); M.box(w * 0.72, h * 0.46, 0.11, 0.035, 0.1, 0.035, 0, 1); K.box(0, 0, w + 0.28, 0.12, 0, h + 0.3);
+  }, b = 225 * Math.PI / 180, x = g.at.x - g.c;
+  leaf(g.at.x - g.half - 0.7, g.y + 0.05, g.at.z - 10, Math.PI / 2, 0.8, 2.75);
+  leaf(x + Math.sin(b) * 4.9, g.y + TALL, g.at.z + Math.cos(b) * 4.9, b + Math.PI, 0.75, 2.4);
+  leaf(x, g.y + g.tall, g.at.z + TURRET.r - 0.06, 0, 0.75, 2.4);
+}
+function lakePort(zone) {
+  const g = GATES.lake, M = new Mesher(3585), K = tools(M, null), h = g.half, nb = Math.round(h * 2 / 0.62), step = h * 2 / nb, z = g.front - 0.55, y0 = PORT.up, y1 = 19.2;
+  K.at(0, 0, 0, 0); for (let i = 1; i < nb; i++) { const x = -h + i * step; K.ink(IRON, SURF.plain, 0.04); for (let y = y0; y < y1 - 0.01; y += 2.3) M.box(x, y + 1.15, 0, 0.075, 1.15, 0.075, 0, 0.95); M.drum(x, y0 - PORT.points, 0, 0.004, 0.12, PORT.points, 4, false, 1); }
+  for (let y = y0 + 0.45; y < y1; y += 0.9) { K.ink(IRON_L, SURF.plain, 0.04); M.box(0, y, 0, h - 0.03, 0.07, 0.09, 0, 0.9); }
+  const m = M.mesh('ironhaven:lake-portcullis'), X = g.at.x, Y = g.at.y, Z = g.at.z + z, s = zone.box(g.at.x, g.at.z + z, h, 0.09, 0, g.at.y + y0 - PORT.points, g.at.y + y1); let was = -1;
+  m.castShadow = true; m.matrixAutoUpdate = false; const set = () => { const d = portAt() * PORT.travel; if (d === was) return; was = d; m.position.set(X, Y - d, Z); m.updateMatrix(); s.y0 = g.at.y + y0 - PORT.points - d; s.y1 = g.at.y + y1 - d; }; set();
+  /* it stands still but for eight seconds after a hand is on the wheel; it is set as it is about to be drawn, a frame behind at most */
+  m.onBeforeRender = () => { if (portAt() * PORT.travel === was) return; set(); m.updateMatrixWorld(true); }; return m;
 }
 
 /* ---------------- the build ---------------- */
@@ -563,7 +591,7 @@ function build(g, zone) {
   /* the walk through each gate, tower to tower, is its deck (above); the count, for the devlog */
   RING.nodes = N.length; RING.towers = N.filter((t) => !t.gate).length; RING.flights = L.reduce((s, l) => s + l.up.length, 0); RING.hung = L.filter((l) => l.hung && !l.gate).length; RING.round = L.reduce((s, l) => s + l.len, 0);
   const lod = new THREE.LOD(); lod.name = 'ironhaven:wall-lod'; lod.position.set(CITY.x, CITY.y, CITY.z);
-  lod.addLevel(meshes[0], 0); lod.addLevel(meshes[1], NEAR); lod.updateMatrixWorld(true); g.add(lod);
+  lod.addLevel(meshes[0], 0); lod.addLevel(meshes[1], NEAR); meshes[0].add(lakePort(zone)); lod.updateMatrixWorld(true); g.add(lod);
   return { lod, near: meshes[0], far: meshes[1], nodes: N.map((t) => ({ x: t.x, z: t.z, R: t.R, top: t.top, gate: t.gate ? t.gate.name : null, stair: !!t.stair })) };
 }
 
