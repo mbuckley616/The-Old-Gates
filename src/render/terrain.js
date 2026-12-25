@@ -81,6 +81,76 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
   N = normalize(N + F.near * (up * (1.5 * F.shelf - 0.7 * F.under + 0.4 * (f - 0.5) * run) + o * (0.35 * F.shelf + 0.25 * (F.tone - 0.5) - 1.0 * F.joint * sign(jt))));
   return F;
 }
+/* Ironhaven's red rock, near (Session 3577). The courses above count from the height and a depth that changes along the
+   wall: at the vale's thirty metres that leans a course a little, at Ironhaven's three hundred it turns it on end, and
+   near the great cliffs every course and every band of colour ran down the face like the grain of a planed board. So
+   within 300 m of the eye that region's rock is this, and beyond it what it always was. It is made the way the
+   rock is: level beds of unequal depth (from the height and a dip so slight that a bed holds its line for tens
+   of metres), and two sets of upright cracks, on planes of x and of z, that cut each bed into blocks. Where one bed
+   stands out past the next there is a ledge with dust on it, or a lip with its shadow under it (s, which changes
+   sides along the wall); dark water runs down from the ledges. All of it is of the place, so nothing swims, and nothing
+   repeats: a read of the noise is laid over another at a turn to it. Read with its own derivatives, so it may sit in a branch */
+struct Iron { vec3 col; vec3 n; float k; };
+vec3 irX, irY; float irW;   /* how P changes over a pixel, and which way the face looks: set before any read */
+float ih(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+/* the noise on the face, turned by (c, s) so that no two reads line up; m is the scale along and up */
+vec4 ironAt(vec2 at, vec2 dx, vec2 dy, vec2 m, vec2 cs, vec2 off){
+  mat2 r = mat2(cs.x * m.x, cs.y * m.x, -cs.y * m.y, cs.x * m.y);
+  return textureGrad(noiseTex, r * at + off, r * dx, r * dy);
+}
+vec4 ironTex(vec3 P, vec2 m, vec2 cs, vec2 off){
+  vec4 a = vec4(0.0);
+  if (irW < 1.0) a += (1.0 - irW) * ironAt(P.xy, irX.xy, irY.xy, m, cs, off);
+  if (irW > 0.0) a += irW * ironAt(P.zy, irX.zy, irY.zy, m, cs, off + 0.37);
+  return a;
+}
+/* the cracks of one bed on one set of planes: x, how open the nearest is here; y, the block's own number; z, which side of it we are */
+vec3 ironJoint(float t, float bed, float seed, float px){
+  float w = 1.9 + 5.2 * ih(vec2(bed, seed)), u = t / w + 17.0 * ih(vec2(bed, seed + 3.0)), e = floor(u + 0.5);
+  u += 0.5 * (ih(vec2(e, bed + seed)) - 0.5);   /* no two blocks of a bed as wide */
+  float dm = abs(u - floor(u + 0.5)) * w, wide = 0.02 + 0.1 * pow(ih(vec2(e + 5.0, bed * 1.7 + seed)), 3.0), shown = step(0.52, ih(vec2(e, bed * 2.3 + seed)));
+  return vec3(shown * smoothstep(wide + px, wide * 0.3, dm) * min(1.0, wide * 2.0 / px + 0.25), floor(u) + seed, shown * sign(u - floor(u + 0.5)) * exp(-dm * 5.0));
+}
+Iron ironFace(vec3 P, vec3 N, float d){
+  Iron R; vec3 o = normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)), T = vec3(o.z, 0.0, -o.x);
+  float px = max(length(irX), length(irY)), close = smoothstep(34.0, 7.0, d);
+  vec4 A = ironTex(P, vec2(0.021), vec2(0.96, 0.28), vec2(0.0)), B = ironTex(P, vec2(0.13), vec2(0.8, -0.6), vec2(0.31, 0.7)), C = ironTex(P, vec2(0.61), vec2(0.6, 0.8), vec2(0.13, 0.4));
+  /* the beds */
+  float y = P.y + P.x * 0.021 - P.z * 0.013 + (A.r - 0.5) * 1.1 + (B.g - 0.5) * 0.34;
+  float a = y * 0.36, b = a + 0.7 * sin(a * 0.9) + 0.065 * sin(a * 4.7 + 1.3), rate = 0.36 * (1.0 + 0.63 * cos(a * 0.9) + 0.305 * cos(a * 4.7 + 1.3));   /* some packed thin, some three times as deep */
+  float bed = floor(b), j = floor(b + 0.5), up = (b - j) / rate;   /* up: metres over the nearest bed's edge */
+  float s = ironTex(vec3(P.x, j * 9.7, P.z), vec2(0.027), vec2(1.0, 0.0), vec2(0.0)).g * 2.0 - 1.0 + (ih(vec2(j, 9.0)) - 0.5) * 0.9;
+  /* the cracks, and the great ones that run down through many beds */
+  float jog = (B.r - 0.5) * 0.24 + (C.r - 0.5) * 0.07, tx = P.x + jog, tz = P.z + jog;
+  vec3 jx = ironJoint(tx, bed, 1.0, px), jz = ironJoint(tz, bed, 31.0, px), jn = irW > 0.5 ? jz : jx;
+  float crack = mix(jx.x, jz.x, irW);
+  float tg = (irW > 0.5 ? tz : tx) + (A.r - 0.5) * 3.4, gu = tg / 13.0, ge = floor(gu + 0.5); gu += 0.6 * (ih(vec2(ge, 77.0)) - 0.5);
+  float gm = (gu - floor(gu + 0.5)) * 13.0, great = smoothstep(0.16 + px, 0.03, abs(gm)) * smoothstep(0.35, 0.5, A.a);
+  float tone = ih(vec2(jn.y, bed)), kind = ih(vec2(bed, 5.0));
+  /* what stands out: s over 0, the lower bed, a ledge along its top; under 0, the upper, and a shadow below its lip */
+  float bold = 0.25 + 0.75 * smoothstep(0.36, 0.6, A.b), ledge = smoothstep(0.0, 0.5, s) * bold, lip = smoothstep(0.0, 0.5, -s) * bold, below = max(-up, 0.0), above = max(up, 0.0);
+  float top = up < 0.0 ? ledge * smoothstep(0.1 + 0.75 * ledge * B.b, 0.0, below) : 0.0;
+  float shade = up < 0.0 ? lip * exp(-below / (0.12 + 0.75 * lip * B.r)) : 0.0, seam = smoothstep(0.035 + px, 0.0, abs(up)) * min(1.0, 0.08 / px);
+  /* thin beds within some of the thick ones */
+  float ly = y / 0.37 + 0.3 * sin(y * 1.9), lam = smoothstep(0.55, 0.9, kind) * smoothstep(0.75, 1.0, abs(fract(ly) * 2.0 - 1.0)) * smoothstep(0.2, 0.05, px) * smoothstep(0.35, 0.6, B.a);
+  /* its colour: each bed its own, each block a little off it */
+  vec3 c = mix(vec3(0.3, 0.15, 0.092), vec3(0.235, 0.105, 0.065), smoothstep(0.35, 0.65, kind)); c = mix(c, vec3(0.35, 0.2, 0.125), smoothstep(0.8, 0.9, kind) * smoothstep(0.3, 0.6, A.b) * 0.7);
+  c *= (0.92 + 0.16 * tone) * (0.72 + 0.56 * A.g) * (0.84 + 0.32 * B.b) * (0.9 + 0.2 * C.g) * (0.76 + 0.3 * C.b + 0.2 * C.a);
+  float run = ironTex(P, vec2(0.17, 0.011), vec2(1.0, 0.0), vec2(0.4, 0.2)).g * 0.7 + B.r * 0.3;
+  c *= 1.0 - 0.45 * smoothstep(0.5, 0.68, run) * smoothstep(0.4, 0.6, A.b) * (1.0 - top) * (0.5 + 0.5 * exp(-(1.0 - fract(b)) / rate * 0.5));
+  c = mix(c, vec3(0.4, 0.27, 0.175) * (0.75 + 0.5 * C.b), top * (0.4 + 0.35 * smoothstep(120.0, 40.0, d)));
+  /* a stride away: pits, and a sandy tooth */
+  vec2 m = vec2((C.r - 0.5), (C.g - 0.5)) * 0.5;
+  if (close > 0.0) {
+    vec4 D = ironTex(P, vec2(2.3), vec2(0.89, 0.45), vec2(0.7, 0.2)); float pit = smoothstep(0.6, 0.74, D.b * 0.6 + C.a * 0.4) * close;
+    c *= mix(1.0, 0.78 + 0.44 * D.a, close) * (1.0 - 0.4 * pit); m += (vec2(D.r, D.g) - 0.5) * 0.7 * close;
+  }
+  float afar = 1.0 - 0.45 * smoothstep(70.0, 200.0, d);   /* from far off the shadows run together */
+  c *= (1.0 - 0.72 * shade * afar) * (1.0 - 0.6 * max(crack, great) * afar) * (1.0 - 0.45 * seam * bold) * (1.0 - 0.3 * lam);
+  R.col = c * vec3(1.36, 1.47, 1.5);
+  R.n = normalize(N + o * 0.25 * (1.0 - top) + vec3(0.0, 1.0, 0.0) * (1.3 * top - 0.7 * shade + m.y * 0.6 - 0.25 * lip * exp(-above * 3.0)) + T * ((tone - 0.5) * 0.2 + m.x * 0.6) + (irW > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) * (jn.z * 0.45 - great * sign(gm) * 0.8));
+  return R;
+}
 /* the ground's noise, read from above on level ground and on the face itself where the ground stands up (Session 3361).
    Read from above, a slope too steep to walk and not yet a cliff (where cliffFace's courses are only part drawn) took
    every blot and moss patch stretched down its whole height, and the mip chosen for so stretched a read blurred the
@@ -129,7 +199,17 @@ vec3 ribbed(vec3 N, vec3 P){
   vec2 a = snowRib(P - t * 16.0, wz), b = snowRib(P + t * 16.0, wz);
   return normalize(N - t * dot(b - a, vec2(5.0, 2.2)) * k);
 }
-vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
+/* what has come off it: stones on the bank at a wall's foot, each its own size and shade, dark between */
+vec3 rubble(vec2 at, float px){
+  vec2 c = floor(at), sun = normalize(uSunDir.xz + 1e-4); vec3 best = vec3(9.0, 0.0, 0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = c + vec2(float(i), float(j)); float h = ih(g), r = ih(g + 41.0); vec2 q = at - g - 0.15 - 0.7 * vec2(h, ih(g + 17.0));
+    float a = h * 6.28, l = dot(q, sun); q = vec2(q.x * cos(a) - q.y * sin(a), (q.x * sin(a) + q.y * cos(a)) * (1.0 + 0.6 * r)); q = abs(q);
+    float e = max(max(q.x, q.y), (q.x + q.y) * 0.76) / (0.2 + 0.5 * r * r); if (e < best.x) best = vec3(e, h, l / (0.2 + 0.5 * r * r));
+  }
+  return vec3(smoothstep(1.0 + px * 2.0, 0.85, best.x), best.y, clamp(best.z, -1.0, 1.0));   /* whether a stone, whose, and how far round it toward the sun */
+}
+vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   float slope = 1.0 - N.y;
   float vf = smoothstep(0.2, 0.42, slope), wz = smoothstep(0.3, 0.7, abs(normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)).x));
   float n1 = landTex(P, 0.0031, vf, wz).r;
@@ -165,6 +245,13 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F){
   rock *= mix(1.0 - 0.22 * smoothstep(0.4, 0.6, 1.0 - N.y), (1.0 - 0.62 * F.under) * (1.0 - 0.42 * F.joint), fade);
   rock = mix(rock, mix(vec3(0.07, 0.1, 0.035), vec3(0.17, 0.22, 0.07), grain) * (0.8 + 0.4 * F.fine), moss);
   if (uRust > 0.0) { rock = mix(rock, dot(rock, vec3(0.34)) * vec3(1.9, 0.86, 0.5), 0.8 * uRust); scree = mix(scree, dot(scree, vec3(0.34)) * vec3(1.6, 0.92, 0.62), 0.6 * uRust); earth = mix(earth, scree, smoothstep(0.14, 0.3, slope) * 0.6 * uRust); }   /* iron in the rock (Ironhaven's; Session 3530) */
+  if (R.k > 0.0) rock = mix(rock, R.col, R.k);
+  if (uRust > 0.0 && dist < 90.0 && slope > 0.1 && slope < 0.42) {
+    float px = dist * 0.0016; vec3 s1 = rubble(P.xz * 0.8, px * 0.8), s2 = rubble(P.xz * 2.3 + 7.0, px * 2.3), s3 = rubble(P.xz * 6.1 + 3.0, px * 6.1);
+    vec3 st = vec3(0.2, 0.108, 0.072) * (0.5 + 0.6 * n4), red = vec3(0.33, 0.18, 0.115) * (0.62 + 0.5 * n4);
+    st = mix(st, red * (0.6 + 0.4 * s3.y + 0.25 * s3.z), s3.x * 0.8); st = mix(st, red * (0.65 + 0.5 * s2.y + 0.35 * s2.z), s2.x); st = mix(st, red * (0.7 + 0.45 * s1.y + 0.4 * s1.z), s1.x);
+    float on = uRust * smoothstep(90.0, 55.0, dist); scree = mix(scree, st, on); earth = mix(earth, scree, smoothstep(0.12, 0.24, slope) * on); rock = mix(rock, scree, on * smoothstep(0.4, 0.27, slope));
+  }
   float rockAmt = smoothstep(0.22, 0.4, slope + (n3 - 0.5) * 0.14);
   float earthAmt = smoothstep(0.11, 0.22, slope + (n3 - 0.5) * 0.1) * (1.0 - rockAmt);
   vec3 c = mix(g, earth, earthAmt);
@@ -239,10 +326,18 @@ ${HOLE}
 #endif
   vec3 nGeo = nKind; Face F; F.shelf = 0.0; F.under = 0.0; F.joint = 0.0; F.near = 0.0; F.steep = 0.0; F.tone = 0.5; F.fine = 0.5; F.moss = 0.0;
 #if !defined(FAR) || defined(WIN)
-  F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
+  vec3 nFace = nrmW; F = cliffFace(vWPos, nrmW, 1.0 - nKind.y);
 #endif
   if (uRust > 0.0) nrmW = ribbed(nrmW, vWPos);
-  diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F);
+  Iron R; R.k = 0.0; R.col = vec3(0.0); R.n = nrmW;
+#if !defined(FAR) || defined(WIN)
+  if (uRust > 0.0) {
+    irX = dFdx(vWPos); irY = dFdy(vWPos); irW = smoothstep(0.35, 0.65, abs(normalize(vec3(nFace.x, 0.0, nFace.z) + vec3(1e-4, 0.0, 0.0)).x));
+    float away = length(vWPos - cameraPosition), k = uRust * smoothstep(300.0, 210.0, away) * smoothstep(0.2, 0.32, 1.0 - nKind.y);
+    if (k > 0.0) { R = ironFace(vWPos, nFace, away); R.k = k; nrmW = normalize(mix(nrmW, R.n, k)); }
+  }
+#endif
+  diffuseColor.rgb = terrainAlbedo(vWPos, nGeo, mA, mB, F, R);
   /* the swirl under a column of rising air, seen from further off than the grass is drawn (render/shared.js) */
   { float lm = liftRing(vWPos.xz).y; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.04, 0.042, 0.016), lm * 0.6); }
   // wet (render/weather.js): the ground darkens in the rain, bare earth and road the most, and stays dark while it dries;
