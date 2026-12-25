@@ -12,7 +12,7 @@ import { PACKS } from './layout.js';
 /* a hen's feathers and a cow's hair, as what the body's own colour is multiplied by */
 export const COATS = {
   buff: [1.08, 0.92, 0.7], red: [0.72, 0.36, 0.2], white: [1.35, 1.5, 1.75], black: [0.16, 0.15, 0.16], speckled: [0.62, 0.62, 0.68],
-  russet: [1, 1, 1], dun: [1.35, 1.5, 1.7], dark: [0.24, 0.2, 0.2],
+  russet: [1, 0.86, 0.8], dun: [1.35, 1.6, 1.85], dark: [0.28, 0.27, 0.3],
 };
 export const VALE_STOCK = [
   { id: 'southfield', x: -150, z: 262, hx: 37, hz: 27, rot: 0.1, ewe: 10, ram: 1, lamb: 4 },        // the walled pasture south-west of the village
@@ -29,7 +29,7 @@ export const IRON_STOCK = [
   { id: 'fold-ewes', x: -655, z: 296, r: 8, ewe: 5, lamb: 3 },              // the ewes with lambs, folded by the houses
   { id: 'hill-flock', x: -668, z: 328, r: 9.5, ewe: 6, ram: 1 },
   { id: 'out-ewes', x: -697, z: 303, r: 17, ewe: 7 },                       // out on the hill past the old hut
-  { id: 'kiln-cattle', x: 480, z: -272, hx: 13, hz: 9, rot: 0, cow: 3, calf: 1, coat: ['dark', 'russet', 'dun', 'dark'] },
+  { id: 'kiln-cattle', x: 568, z: -262, hx: 14, hz: 13, rot: 0, cow: 3, calf: 1, coat: ['dark', 'russet', 'dun', 'dark'] },   // the grass between the barn and the horses' paddock
   { id: 'kiln-hens', x: 508, z: -292, r: 8, hen: 5, cock: 1, coat: ['white', 'red', 'black'] },
   { id: 'causeway-hens', x: -28, z: 411, hx: 18, hz: 8, rot: 0, hen: 5, coat: ['speckled', 'buff'] },
 ];

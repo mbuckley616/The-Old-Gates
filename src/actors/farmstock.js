@@ -119,12 +119,12 @@ function ears(B, m, L, wide, out, inn, seg, droop = 0.18) {
 /* ---- the sheep: a hill breed of the valley's own. The fleece is long and parts into locks that hang from the ridge of
    the back; the face and the legs are clean of it, near black, with a pale muzzle. The ram is half as heavy again, with a
    horn that turns once and a quarter; a lamb is all leg, in a close curl */
-const FLEECE = 0xd8cfba, DEEP = 0x857a66, FACE = 0x241d1a, MEAL = 0xb9ab95, HOOF = 0x15110f, HORNC = 0x9c8a68;
+const FLEECE = 0xc6bba2, DEEP = 0x7d715e, FACE = 0x241d1a, MEAL = 0xb9ab95, HOOF = 0x15110f, HORNC = 0x9c8a68;
 export const SHEEP = { back: 0.6, hz: 0.27, mid: -0.02, neck: [0.66, -0.36], head: [0.915, -0.575], jaw: [0.86, -0.63], tail: [0.66, 0.44], tail2: [0.52, 0.49], ear: [0.052, 0.945, -0.565], fx: 0.105, sh: 0.52, fz: -0.27, knee: 0.27, foot: 0.05, hx: 0.11, hip: 0.54, hock: 0.29, hockz: 0.36 };
 export function buildSheep(kind, far) {
   const ram = kind === 'ram', lamb = kind === 'lamb', m = SHEEP, bones = quadBones(m), B = new Stock(bones), R = rng('sheep:' + kind);
   const fat = ram ? 1.1 : lamb ? 0.66 : 1, neckK = ram ? 1.22 : lamb ? 0.84 : 1, headK = ram ? 1.12 : lamb ? 1.3 : 1, low = lamb ? 0.62 : 1;
-  const deep = lamb ? 0xa79c88 : DEEP, amp = lamb ? 0.013 : ram ? 0.036 : 0.032, w0 = lamb ? 0.045 : 0.078, l0 = lamb ? 0.045 : 0.115;
+  const deep = lamb ? 0xa79c88 : DEEP, amp = lamb ? 0.013 : ram ? 0.031 : 0.027, w0 = lamb ? 0.045 : 0.078, l0 = lamb ? 0.045 : 0.115;
   const H = ['head', 1], CH = ['chest', 1], HP = ['hips', 1], NK = ['neck', 1], half = ['hips', 0.5, 'chest', 0.5];
   // -- the fleece, rump to poll, in one piece
   const lump = (a, z, s, c, wz) => {
@@ -132,9 +132,9 @@ export function buildSheep(kind, far) {
     const g = smooth(0.35, 0.95, s), L = l0 * (1 - 0.3 * g), wz0 = z + Math.sin(a * 17 + z * 9) * 0.02 + Math.sin(a * 41 + 2) * 0.008, wa = a + Math.sin(z * 23 + a * 7) * 0.022, [f, gap, down] = cell(wz0 / w0, wa >= 0 ? wa / L : wa / L + 40, 11);
     const round = Math.sqrt(Math.max(0, 1 - f * f)), k = smooth(0.02, 0.34, gap), tip = a >= 0 ? down : -down;
     const [F, Gap] = cell(z / 0.21 + 3, a / 0.24 + 9, 5), big = smooth(0, 0.5, Gap) * Math.max(0, 1 - F);
-    const h = far ? 0.45 + 0.5 * big + 0.2 * round : 0.62 * k * (0.45 + 0.55 * round) + 0.3 * tip * (1 - g) + 0.75 * big;
+    const h = far ? 0.2 + 0.7 * big + 0.35 * round : 0.62 * k * (0.45 + 0.55 * round) + 0.3 * tip * (1 - g) + 0.75 * big;
     const under = smooth(-0.35, -1, s), dirt = mix(FLEECE, 0xa8987a, 0.5 * under + 0.18 * hash2(Math.round(z / 0.2), Math.round(a / 0.2), 3));
-    return [amp * h, mix(deep, dirt, far ? 0.62 + 0.35 * h : 0.1 + 0.9 * smooth(0, 0.8, k * (0.55 + 0.45 * round) + 0.22 * tip))];
+    return [amp * h, mix(deep, dirt, far ? 0.4 + 0.6 * h : 0.1 + 0.9 * smooth(0, 0.8, k * (0.55 + 0.45 * round) + 0.22 * tip))];
   };
   const y0 = (y, rb) => [y, rb * low];
   const rows = [[0.6, 0.485, 0.05, 0.05, 0.07, HP], [0.6, 0.45, 0.145, 0.13, 0.18, HP], [0.592, 0.35, 0.205, 0.165, 0.245, HP], [0.58, 0.13, 0.235, 0.175, 0.28, half], [0.58, -0.1, 0.23, 0.175, 0.285, CH],
@@ -186,7 +186,7 @@ export function buildSheep(kind, far) {
 
 /* ---- the cattle: a hill cow, low and broad under a long red coat, a fringe over her eyes, and a sweep of horn. Her
    calf is a third of her height off the ground on its legs, in a close, fluffy coat, with no horns yet */
-const RED = 0xa26a3c, REDD = 0x4c2d1a, MUZ = 0x8d6b5a, CHORN = 0xcdbb93;
+const RED = 0x7d5136, REDD = 0x38241a, MUZ = 0x8d6b5a, CHORN = 0xcdbb93;
 export const CATTLE = { back: 0.98, hz: 0.58, mid: 0.05, neck: [1.0, -0.62], head: [1.16, -1.02], jaw: [1.02, -1.12], tail: [1.16, 0.86], tail2: [0.8, 0.95], ear: [0.115, 1.17, -1.02], fx: 0.17, sh: 0.8, fz: -0.5, knee: 0.42, foot: 0.09, hx: 0.18, hip: 0.86, hock: 0.47, hockz: 0.74 };
 export function buildCattle(kind, far) {
   const calf = kind === 'calf', m = CATTLE, bones = quadBones(m), B = new Stock(bones), R = rng('cattle:' + kind), H = ['head', 1], CH = ['chest', 1], HP = ['hips', 1], half = ['hips', 0.5, 'chest', 0.5];
@@ -203,8 +203,8 @@ export function buildCattle(kind, far) {
   const lock = (p, n, d, len, wid, w, k = 1) => { const c = shade(mix(RED, 0xc98d56, R() * 0.6), k); tuft(B, p, norm(n), norm(d), len, wid, mix(c, REDD, 0.55), c, w); };
   // -- the skirt of hair along her belly and breast, longest behind the elbow, and the dewlap's
   if (!calf) {
-    const n = far ? 9 : 36;
-    for (const sx of [1, -1]) for (let i = 0; i < n; i++) { const z = 0.74 - 1.36 * (i + R() * 0.8) / n, bow = Math.sqrt(Math.max(0, 1 - Math.pow((z - 0.06) / 0.86, 2))); lock([sx * (0.06 + 0.2 * bow), 0.66 - 0.05 * bow + R() * 0.07, z], [sx, -0.3, 0], [sx * 0.06, -1, 0.12 + R() * 0.15], 0.17 + R() * 0.12, far ? 0.1 : 0.036 + R() * 0.02, z > 0.28 ? HP : z > -0.12 ? half : CH, 0.85 + R() * 0.2); }
+    const n = far ? 9 : 60;
+    for (const sx of [1, -1]) for (let i = 0; i < n; i++) { const z = 0.74 - 1.36 * (i + R() * 0.8) / n, bow = Math.sqrt(Math.max(0, 1 - Math.pow((z - 0.06) / 0.86, 2))); lock([sx * (0.06 + 0.2 * bow), 0.64 - 0.05 * bow + R() * 0.11, z], [sx, -0.3, 0], [sx * 0.06, -1, 0.12 + R() * 0.15], 0.1 + R() * R() * 0.27, far ? 0.1 : 0.02 + R() * 0.014, z > 0.28 ? HP : z > -0.12 ? half : CH, 0.85 + R() * 0.2); }
     for (let i = 0; i < (far ? 5 : 22); i++) { const t = R(), sx = R() - 0.5; lock([sx * 0.16, 0.74 + t * 0.14, -0.62 - t * 0.22], [sx, -0.4, -0.7], [sx * 0.2, -1, 0.1], 0.15 + R() * 0.1, far ? 0.09 : 0.036, ['chest', 1 - t * 0.8, 'neck', 0.2 + t * 0.8], 0.9); }
   }
   // -- the tail, a rope with a brush at its end

@@ -17,7 +17,7 @@ import { COATS, offLimits } from '../world/livestock.js';
 /* metres and seconds, all first guesses. `wake`: how near before a flock is made, `far` how far one is drawn; `fine`: how
    near the finer body is; `runs`: the speed that is running at them (a jog is 4.9, a sprint 7.3) and `flee` how near;
    `jog`: how near one at a jog moves those close by; `swing`: how near a blade scatters them; `calm` before they graze */
-export const FLOCK = { wake: 230, far: { sheep: 170, cattle: 200, fowl: 75 }, fine: { sheep: 20, cattle: 24, fowl: 8 }, runs: 6, flee: 10, jogs: 3.4, jog: 3.6, swing: 7.5, calm: [2.5, 6], stay: [45, 110], aside: 1.1 };
+export const FLOCK = { wake: 230, far: { sheep: 170, cattle: 200, fowl: 75 }, fine: { sheep: 30, cattle: 34, fowl: 11 }, runs: 6, flee: 10, jogs: 3.4, jog: 3.6, swing: 7.5, calm: [2.5, 6], stay: [45, 110], aside: 1.1 };
 /* by family: how they turn (radians a second), how far apart they graze, how steep a ground they take */
 const WAY = { sheep: { turn: 3.2, apart: 1.9, steep: 0.62, cell: 1 }, cattle: { turn: 1.5, apart: 3.4, steep: 0.5, cell: 1 }, fowl: { turn: 7.5, apart: 1.1, steep: 0.5, cell: 0.5 } };
 /* the room a body takes: half its width, half its length */
@@ -33,10 +33,11 @@ class Flock {
   /* the ground read into a grid: where the widest of them may stand; and of that, the one piece that hangs together */
   survey() {
     const C = this.way.cell, n = this.n = Math.ceil(this.size * 2 / C) + 1, q = this.row, Z = Zones[this.region], off = offLimits(this.region, q.x, q.z, this.size), r = this.kinds.reduce((m, k) => Math.max(m, BODY[k][0]), 0) + (this.fam === 'fowl' ? 0.12 : 0.3), t = { x: 0, z: 0 };
+    const bushes = []; for (const k of (G.flora && G.flora.kinds) || []) if (k.sp === 'bush') for (const b of k.list) if (Math.hypot(b.x - q.x, b.z - q.z) < this.size + 3) bushes.push([b.x, b.z, b.s * 0.95 + r]);   /* a bush is not solid, but nothing grazes in one */
     this.x0 = q.x - (n - 1) * C / 2; this.z0 = q.z - (n - 1) * C / 2; const ok = this.ok = new Uint8Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = this.x0 + i * C, z = this.z0 + j * C; if (!this.within(x, z)) continue;
-      const h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.2 || Land.slopeAt(x, z) > this.way.steep || off(x, z)) continue;
+      const h = Land.heightAt(x, z); if (h < Land.waterAt(x, z) + 0.2 || Land.slopeAt(x, z) > this.way.steep || off(x, z) || Land.maskAt(x, z, 2) > 0.3 /* corn */ || bushes.some((b) => Math.hypot(x - b[0], z - b[1]) < b[2])) continue;
       t.x = x; t.z = z; Z.resolve(t, r, h, 1.2); if (Math.abs(t.x - x) + Math.abs(t.z - z) > 1e-4) continue;
       ok[j * n + i] = 1;
     }
