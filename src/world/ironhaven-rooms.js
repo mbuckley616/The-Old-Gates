@@ -48,10 +48,12 @@ import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
 import { smooth, clamp } from '../core/util.js';
 import { INN } from './ironhaven-room-inn.js';
+import { LIBRARY } from './ironhaven-room-library.js';
 import { SMITHY } from './ironhaven-room-smithy.js';
 
 export const ROWS = [
   INN,
+  LIBRARY,
   SMITHY,
 ];
 
