@@ -92,6 +92,10 @@ function tk(T, u) {
    and as long again while it is still running and in view, before it is brought round behind you; `tries`: how often it looks for another way before it is brought too;
    `long`: seconds after which it stops wherever it is */
 const CALLED = { hold: 0.5, off: 3.5, tries: 3, long: 40 };
+/* and the hand put to the mouth for it (his note of 26 Dec 2026: "Holding E should show the player hold a hand to their
+   mouth, indicating the whistle"; Session 3620): it starts up once the key has been held `from` seconds, so that a tap
+   stirs nothing, and is there before the whistle sounds; it stays `stay` seconds from then, and goes down */
+const HAND = { from: 0.1, up: 0.28, stay: 0.85, down: 0.35 };
 const HOOF = { step_grass: 'hoof_grass', step_dirt: 'hoof_dirt', step_stone: 'hoof_stone', step_wood: 'hoof_wood' }, LOUD = { walk: 0.4, trot: 0.55, canter: 0.7, gallop: 0.85 };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 
@@ -248,7 +252,7 @@ export class Mount extends Actor {
 // ---- the rider and the rules
 const lerpAngle = (a, b, t) => a + angDelta(a, b) * t;
 export const Ride = {
-  all: [], mount: null, mine: null, have: null, phase: null, t: 0, k: 0, side: -1, holdT: -1, from: null, b: null, toT: 0, yaw0: 0, hip: 0, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
+  all: [], mount: null, mine: null, have: null, phase: null, t: 0, k: 0, side: -1, holdT: -1, blowT: -9, lipsK: 0, lipsL: false, from: null, b: null, toT: 0, yaw0: 0, hip: 0, hurtAt: -9, hurtBy: null, askDown: false, look: 0, bar: null, whinny: -1,
   /* the horses to try, on a link: made where the link says, and taken away when the link is left. `mount` is the one
      you are on, or else the nearest; `mine` the one you were last on, which a whistle calls */
   sync() {
@@ -301,6 +305,15 @@ export const Ride = {
     if (I.pressed('interact')) this.holdT = free ? 0 : -1;
     if (this.holdT < 0) return; if (!free || !I.down('interact')) { this.holdT = -1; return; }
     this.holdT += dt; if (this.holdT >= CALLED.hold) { this.holdT = -1; this.whistle(); }
+  },
+  /* the hand at the mouth, `lipsK` of the way there. The right, or the left where the right has a weapon out and the left
+     is empty; with both full the weapon is put by. Anything else the body does takes the hand back at once */
+  lips(dt) {
+    const p = G.player, free = p.mode === 'move' && !p.act && !p.block && !p.down && !p.dead && !this.phase && (!p.pose || p.pose === whistling);
+    if (!free) { this.lipsK = 0; this.blowT = -9; if (p.pose === whistling) p.pose = null; return; }
+    const on = this.holdT > HAND.from || G.t - this.blowT < HAND.stay; if (!on && !this.lipsK) return;
+    if (on && !this.lipsK) { const left = p.anim.shield || p.anim.torch || p.armed && p.anim.item && ['great', 'bow', 'staff'].some((k) => p.anim.item.userData[k]); this.lipsL = p.armed && !left; if (p.armed && left) { p.armed = false; p.combatT = -99; } }
+    this.lipsK = clamp(this.lipsK + dt * (on ? 1 / HAND.up : -1 / HAND.down), 0, 1); p.pose = this.lipsK ? whistling : null;
   },
   call(m) {
     const p = G.player, deny = (t) => { G.emit('note', t); };
@@ -398,14 +411,14 @@ export const Ride = {
     m.state = 'bolt'; m.to = [m.pos.x + m.fx * RIDE.away, m.pos.z + m.fz * RIDE.away, m.pace[3]]; m.snort(); G.emit('unhorsed', m, by);
   },
   whistle() {
-    const m = this.mine || this.mount, p = G.player; say('ride_whistle', p.pos, 0.8);
+    const m = this.mine || this.mount, p = G.player; say('ride_whistle', p.pos, 0.8); this.blowT = G.t;
     if (m.own) { if (m.state !== 'ridden') this.call(m); G.emit('whistled', m); return; }
     if (m.state !== 'ridden') { m.state = 'come'; m.stuck = 0; this.whinny = G.t + 0.7; } G.emit('whistled', m);
   },
   /* each frame, before the bodies are stepped (main.js) */
   update(dt) {
     this.sync(); const m = this.mount, p = G.player; if (!m) { this.show(null); return; }
-    const I = Input, ctl = G.control && !G.paused && !p.dead; this.holding(dt, ctl);
+    const I = Input, ctl = G.control && !G.paused && !p.dead; this.holding(dt, ctl); this.lips(dt);
     if (m.zone !== G.zone) { if (this.phase) this.off(); if (m.own) { m.state = 'stand'; m.to = null; m.path = null; m.v = 0; } this.show(null); return; }
     /* on your own horse, whoever stands in its way moves you and not themselves: it gives ground, and does not press on */
     m.blow = this.phase === 'on' ? p.blow || null : null;
@@ -499,6 +512,12 @@ function settle(rig, dt) {
 /* the hands (the animator's `gesture`, in the standing body's own places): getting up or down, on the saddle, the
    one nearer its head on the pommel and the other on the cantle until the leg must pass it; seated, on the reins
    before the pommel, forward up the neck at a gallop */
+/* a whistle through the fingers: two at the lips, the elbow out, the chin up a little as it sounds */
+function whistling(P) {
+  const k = smooth(0, 1, Ride.lipsK), s = Ride.lipsL ? -1 : 1, h = s > 0 ? P.rh : P.lh, blow = G.t - Ride.blowT < 0.7 ? 1 : 0;
+  if (s > 0) P.rw = k; else P.lw = k;
+  h.set(s * (0.24 - 0.17 * k), 1.12 + (s > 0 ? 0.47 : 0.42) * k, -0.3 + 0.12 * k); P.out = s * k; if (s > 0) P.rd.set(-0.75, 0.55, 0.1); P.head = 0.1 * k * blow; P.twist = 0.05 * s * k;
+}
 function hands(P) {
   const R = Ride, m = R.mount, p = G.player; if (!m || !R.phase || R.phase === 'to') return;
   const o = m.anim.o, u = R.k, g = o.ga, ps = p.scale || 1, rein = smooth(0.8, 1, u), give = Math.sin(o.p2 * 2) * 0.012 * (o.w + o.tr) + Math.sin(o.p2 - 0.9) * 0.03 * o.ca;

@@ -32,7 +32,7 @@ const PI = Math.PI, ID = 'ashenmoor', UP = 7.55, SET = 0.4, DOWN = 0.44, END = m
 export const PITCHES = [
   { x: -29.5, z: 137.5, yaw: 1.95, cloth: [0x9a6a2c, 0xd2c39c], home: 'c1', out: 7.02, side: 1, name: 'Meat and Hides', goods: 'meat', look: { tunic: 0x7a3a2c, apron: 0xb8aa88, hairStyle: 'short', beard: true, bulk: 1.16 },
     always: ['venison', 'boar_meat'], some: ['goat_meat', 'deer_hide', 'goat_hide', 'wolf_pelt', 'boar_tusk', 'hide_gauntlets', 'leather_cap', 'leather_greaves', 'bread'], n: 4 },
-  { x: -27, z: 144.2, yaw: 1.6, cloth: [0x55683c, 0xd2c39c], home: 'c2', out: 6.6, side: 1, name: 'Herbs and Cures', goods: 'herbs', look: { tunic: 0x54643e, dress: true, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', bulk: 0.94 },
+  { x: -27, z: 144.2, yaw: 1.6, cloth: [0x55683c, 0xd2c39c], home: 'c2', out: 6.6, side: 1, name: 'Herbs and Cures', goods: 'herbs', look: { woman: true, tunic: 0x54643e, dress: true, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', bulk: 0.94 },
     always: ['yarrow', 'bluecap', 'draught'], some: ['ash_charm', 'wolf_charm', 'apple', 'ember', 'old_wand', 'bread'], n: 3 },
   { x: -26.4, z: 151, yaw: 1.28, cloth: [0x3c5870, 0xd2c39c], home: 'c5', out: 6.95, side: -1, name: 'Odds and Ends', goods: 'odds', look: { tunic: 0x35506a, hairStyle: 'long', beard: false, bulk: 0.98 },
     always: ['lockpick', 'book_stones'], some: ['old_staff', 'old_wand', 'smith_hammer', 'worn_bow', 'arrows', 'wolf_charm', 'ember', 'torch', 'iron_dagger', 'boar_tusk'], n: 5 },

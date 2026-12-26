@@ -29,7 +29,7 @@
        tick(p, dt, room) { … },        each frame while you are in it, if it needs one
        wake: [x, z, yaw, y],           where one who dies in it begins again (none: where they last rested)
        zone: (Z) => { … },             what its zone is beyond a floor at 0: its ground, its water (Session 3619)
-       foes: [ … ],                    its enemies, as rows of a region’s `foes`, each with `zone` the room’s id
+       foes: () => [ … ],               its enemies, as rows of a region’s `foes`, each with `zone` the room’s id
        doors: () => [in, out],         its two spots, if its door is not on the street but in another room, or may be locked
                                        (the room to rent, ironhaven-rooms-loft.js; Session 3599). `door` is then still the
                                        street door of the house it is in: the map and the roads measure from there
@@ -58,6 +58,7 @@ import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
 import { BARRACKS } from './ironhaven-rooms-barracks.js';
 import { CHAPELROOM } from './ironhaven-rooms-chapel.js';
+import { EMBERS } from './ironhaven-rooms-embers.js';
 import { FINEHOUSE } from './ironhaven-rooms-finehouse.js';
 import { FURNACE_ROOM } from './ironhaven-rooms-furnace.js';
 import { HALL } from './ironhaven-rooms-hall.js';
@@ -74,6 +75,7 @@ import { VAULTROOM } from './ironhaven-rooms-vault.js';
 export const ROWS = [
   BARRACKS,
   CHAPELROOM,
+  EMBERS,
   FINEHOUSE,
   FURNACE_ROOM,
   HALL,
@@ -153,7 +155,7 @@ function doors(r) {
 }
 export const ROOMS = {
   id: 'rooms', order: 16,
-  get foes() { return ROWS.flatMap((r) => r.foes || []); },   /* (Session 3619) */
+  get foes() { return ROWS.flatMap((r) => (r.foes ? r.foes() : [])); },   /* who fights you in one of them, each row with its own `zone` (the Crypt of Embers; Session 3618) */
   build(g, zone) {
     for (const r of ROWS) if (r.outside) r.outside(g, zone);   /* a door the street does not have yet, drawn by its room (the Armory’s) */
     G.emit('built', 'ironhaven', { spots: ROWS.flatMap(doors) });

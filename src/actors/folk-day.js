@@ -234,7 +234,7 @@ export class Day {
   get selling() { return this.now().post; }
   /* where a mark points: them, or the door they are behind */
   where() { const q = this.now(); if (this.f.put) return this.f.put; if (q.abed) return this.door(q); if (q.post && G.zone === 'vale') return this.f.pos; return q; }
-  door(q) { const r = q.leg.r, a = r.door || r.way[Math.max(0, r.way.length - 1)]; SPOT.x = a.x; SPOT.z = a.z; return SPOT; }
+  door(q) { const r = q.leg.r, a = !r.up && r.door || r.way[Math.max(0, r.way.length - 1)]; SPOT.x = a.x; SPOT.z = a.z; return SPOT; }
 }
 /* the height of a way's floor along its length, each step taken from the last */
 function track(way, len, n, total) {
@@ -248,7 +248,8 @@ function meal(P, t, c) {
 /* What the door of one who is abed says: where it is offered, and to how near. null: they are up, and one talks to them */
 export function asleep(f) {
   const D = f.day; if (!D || f.put || f.away) return null; const q = D.q; if (!q.abed) return null;
-  const r = q.leg.r, out = [{ ...D.door(q), r: 2.6 }]; if (r.room) { const e = r.way[r.way.length - 1]; out.push({ x: e.x, z: e.z, r: 2.4 }); } if (r.up) out.push({ ...inHouse(HOUSES.find((h) => h.id === 'inn'), f.id === 'nessa' ? [-3.1, -0.4] : [-0.4, 2.4]), r: 1.7 }); return out;
+  const r = q.leg.r, e = r.way[r.way.length - 1]; if (r.up) return [{ x: e.x, z: e.z, y: D.floor(q), r: 1.9 }];   /* a room in the inn, which anybody may walk about at night: at its own door on the landing, and nowhere downstairs (Session 3620) */
+  const d = D.door(q), out = [{ x: d.x, z: d.z, y: Zones.vale.groundAt(d.x, d.z, heightAt(d.x, d.z) + 1.2), r: 2.6 }]; if (r.room) out.push({ x: e.x, z: e.z, y: D.floor(q), r: 2.4 }); return out;
 }
 export const abedLabel = (f) => f.name + ' is asleep';
 export function knock(f) { G.emit('note', `${f.name} is asleep, and will be up in the morning. Rest somewhere to pass the night.`); say('deny'); }
