@@ -284,6 +284,23 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   hand over `foes`, `packs`, `life` and `paint` as well as `build` and `jumps`. `world/valefour.js` is what lives in the
   vale's ring fort, whale, sinkhole and old oak. In `actors/clearing.js`, `PRESSED` is the rule that beats one who only
   clicks (the Outlaw Chief and the bear: `knocks` in their `PARKED`), and it is off while the enemy has just missed.
+- **Built on 25 Dec 2026, an eighth round** (Sessions 3578 to 3600, helper sessions; Session 3597's entry tells it and
+  lists each with its jump-ins). **What the player owns:** `game/horses.js` (the three horses for sale at Hearthwick, and
+  where yours stands: `S.w.horse`), `game/lodging.js` (a rented room and its chest: `S.w.rents`, `S.w.stores`, by the room's
+  zone; the room itself is `world/ironhaven-rooms-loft*.js`) and `actors/gear.js` (the iron and steel step of each kind of
+  weapon, shield and armour; a better staff or wand never does more damage, it has a `casts` row: `wide`, `far`, `cost`
+  or `gather`). **How hard it is:** `game/challenge.js` (`S.w.challenge`, five steps, damage only: `harmFrom` in `strike`; harm
+  that does not go through `strike` asks `yours()` or `theirs()` itself). **Time:** `game/calendar.js` (`dateOf(day)`: every date shown asks it), `game/journal.js` and
+  `ui/journal.js` (the book's four chapters), `world/market.js` (Ashenmoor's market, one day in seven),
+  `actors/folk-day.js` (`DAYS`: the ten named people by the hour) and `world/shutters.js`: a check that wants one of them
+  at their own place sets an hour between eight and six. `core/idle.js` runs work cut into pieces in the time a frame
+  leaves over, and nothing may depend on its being done; each region's land is kept once made. `index.html` lists the
+  modules for the browser to fetch at once: whoever closes a round runs `node tools/preload.mjs`. **People and animals:**
+  `ironhaven-roomfolk*.js` (who is in Ironhaven's rooms, by the hour), `actors/farmstock.js` and `world/livestock.js`
+  (sheep, hens, cattle). **Two fights on test links only:** `actors/ice.js` and `actors/colossus.js`, the giant one climbs.
+  An enemy too big or too strange for the ordinary tests of a blow answers for itself: `swept`, `within`, `shove`, `eye`
+  and `aimAt` on the enemy, asked for in `combat.js`, `shots.js` and `main.js`. `world/chapelkeep.js` is who holds the
+  chapel in the wood. The Furnace House and the Lake Gate are rooms like the ten before them.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -304,11 +321,14 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   heavy block inventory journal map character pause rest`.
 - **The save is two rows:** `S.c`, the character, and `S.w`, the world, written by `Save` to `localStorage` as `og2.save.c` and
   `og2.save.w`; the settings are `og2.settings`. (The old game's keys began `og.` and `og_`, and are left alone.)
+  Since Session 3598 there are several characters with several saves each, every one such a pair, told apart by its key alone
+  (the head of `game/save.js` is the rule; no list is kept beside them); `ui/register.js` is the page, `game/picture.js` a
+  save's picture, in IndexedDB. A pair is written whole or not at all, and only the player's own press, asked twice, deletes one.
 - **Each row carries the number of its shape, `v`** (Session 3155). A change to what a row holds (a key renamed, moved or
   given a new meaning; an item or quest id renamed) adds a step to `STEPS` in `game/save.js`, which lifts an older row by one,
   and a check to the `saves` suite. A step that has landed is never edited. A new key with a default in `fresh()` needs no
-  step: a save is merged over a fresh state. A save that cannot be read is never destroyed: the title says why, and a new
-  game sets whatever lay in the rows aside (`og2.save.kept.c` and `.w`, one pair), where the title offers it again.
+  step: a save is merged over a fresh state. A save that cannot be read is never destroyed: the title and the register
+  say why, and a new game is a character of its own that touches no other.
 - Three quality levels sit in Settings, and the picture's resolution gives way on its own when frames run long.
 
 ## How a PR lands
