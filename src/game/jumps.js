@@ -286,6 +286,10 @@ export const JUMPS = {
       GEAR_ROWS.forEach((row, r) => row.forEach((id, i) => { give(id, 1, true); const s = (i - (row.length - 1) / 2) * 1.7, d = 5 + r * 3, x = GEAR_AT[0] + f[0] * d - f[1] * s, z = GEAR_AT[1] + f[1] * d + f[0] * s; drop({ k: 'jump:gear:' + r + ':' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
       for (const id of GEAR_WORN) give(id, 1, true);
     } },
+  /* one of everything the game has, the pack open (Session 3622; actors/things.js) */
+  'items-all': { name: 'One of everything in the bag', what: 'The bag opens by itself with one of every item in the game in it. Move down the list: whatever is chosen is shown on the right, on you if it is worn or held, turning by itself if it is not. Esc closes the bag.', hour: 10,
+    say: 'One of everything. Press up and down to look through it.',
+    at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); for (const id in ITEMS) if (!S.c.inv.some((q) => q[0] === id)) give(id, 1, true); }, open() { after(1.4, () => { if (G.jumped === 'items-all' && !G.Panels.current) G.Panels.open('inventory'); }); } },
   'gear-steel': { name: 'Better gear: the steel set', what: 'You in steel from head to foot: the Crown’s helm and mail as they were, the new gauntlets and greaves, the new shield, and the steel longsword. Four heavy pieces, so a roll costs more. Two wolves are on the road ahead.', hour: 10.5,
     say: 'The heaviest there is. Each heavy piece makes a roll cost more.',
     at: GEAR_AT, setup() { geared(); carry('steel_sword', 'steel_shield', 'crown_helm', 'crown_mail', 'steel_gauntlets', 'steel_greaves'); } },

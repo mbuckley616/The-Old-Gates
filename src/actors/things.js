@@ -21,7 +21,6 @@
 // TO LAY ONE ON THE GROUND (game/drops.js keeps its own shapes for now): `const m = thing(id)`, scale it by
 // `THINGS[id].size` over the longest side of its box, and hand it on as a shape of its own to throw away, as a worn piece is.
 import { lambert } from '../render/shared.js';
-import { heldItem, warmScript } from './rig.js';
 import { rng } from '../core/util.js';
 
 const PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -33,12 +32,12 @@ function noise(x, y, z) {
   return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), u), mix(h(0, 1, 0), h(1, 1, 0), u), v), mix(mix(h(0, 0, 1), h(1, 0, 1), u), mix(h(0, 1, 1), h(1, 1, 1), u), v), w);
 }
 const _q = new THREE.Color(), _w = new THREE.Color(), blend = (c, hex, k) => c.lerp(_w.set(hex), sat(k));
-const CORK = 0xa07a4c, TWINE = 0xb99a62, CORD = 0x3a281a, IRON = 0x474b52, SILVER = 0xd3d9e2, GILT = 0xd2a23a, PAGE = 0xe6d9b8, INK = 0x2a211a, BONE = 0xe4d8b8;
+const CORK = 0xa07a4c, TWINE = 0xb99a62, CORD = 0x3a281a, IRON = 0x474b52, SILVER = 0xb2bac6, GILT = 0xd2a23a, PAGE = 0xe6d9b8, INK = 0x2a211a, BONE = 0xe4d8b8;
 
 class Form {
   constructor(seed) { this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.R = rng('thing:' + seed); this.ink(0xffffff); }
-  /* what is drawn next: its colour and its stuff. `tint(c, x, y, z)` may change the colour at a place of the part, and
-     hand back how much it glows there */
+  /* what is drawn next: its colour and its stuff. `tint(c, x, y, z, u, v)` may change the colour at a place of the part (u
+     round a bar and v along it, on what `sheet` made), and hand back how much it glows there */
   ink(hex, o = {}) { this.hex = hex; this.o = { gloss: 0, metal: 0, glow: 0, jit: 0.04, crease: 0.75, tint: null, ...o }; return this; }
   metal(hex, o) { return this.ink(hex, { metal: 1, gloss: 0.5, jit: 0.02, ...o }); }
   /* everything `fn` draws, moved: where, turned how (x, then y, then z), how large */
@@ -46,14 +45,14 @@ class Form {
   /* a shape of three's, taken in: every corner's own normal is the mean of the faces that meet there within `crease` of
      its own face, so a round thing is round and an edge stays an edge */
   add(g) {
-    const o = this.o, src = g.index ? g.toNonIndexed() : g, a = src.attributes.position.array, n = a.length / 3, P = new Float32Array(n * 3), F = new Float32Array(n), at = new Map(), keys = new Float64Array(n), cos = Math.cos(o.crease), v = V(), q = _q;
+    const o = this.o, src = g.index ? g.toNonIndexed() : g, a = src.attributes.position.array, U = src.attributes.uv ? src.attributes.uv.array : null, n = a.length / 3, P = new Float32Array(n * 3), F = new Float32Array(n), at = new Map(), keys = new Float64Array(n), cos = Math.cos(o.crease), v = V(), q = _q;
     for (let i = 0; i < n; i++) { v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]).applyMatrix4(this.m); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; keys[i] = ((Math.round(v.x * 2000) + 8192) * 16384 + Math.round(v.y * 2000) + 8192) * 16384 + Math.round(v.z * 2000) + 8192; }
     for (let i = 0; i < n; i += 3) {
       const j = i * 3, ux = P[j + 3] - P[j], uy = P[j + 4] - P[j + 1], uz = P[j + 5] - P[j + 2], wx = P[j + 6] - P[j], wy = P[j + 7] - P[j + 1], wz = P[j + 8] - P[j + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, l = Math.hypot(x, y, z), f = [x, y, z, l];
       F[i] = l; for (let k = 0; k < 3; k++) { const L = at.get(keys[i + k]); if (L) L.push(f); else at.set(keys[i + k], [f]); }
       if (l < 1e-12) continue;
       const shade = 1 - o.jit * this.R();
-      for (let k = 0; k < 3; k++) { const s = (i + k) * 3; this.p.push(P[s], P[s + 1], P[s + 2]); this.n.push(f, keys[i + k]); q.set(this.hex); let glow = o.glow; if (o.tint) { const r = o.tint(q, a[s], a[s + 1], a[s + 2]); if (r !== undefined) glow = r; } this.c.push(q.r * shade, q.g * shade, q.b * shade); this.s.push(o.gloss, o.metal, glow); }
+      for (let k = 0; k < 3; k++) { const s = (i + k) * 3; this.p.push(P[s], P[s + 1], P[s + 2]); this.n.push(f, keys[i + k]); q.set(this.hex); let glow = o.glow; if (o.tint) { const r = o.tint(q, a[s], a[s + 1], a[s + 2], U ? U[(i + k) * 2] : 0, U ? U[(i + k) * 2 + 1] : 0); if (r !== undefined) glow = r; } if (glow < 0.5) { const l = q.r * 0.3 + q.g * 0.59 + q.b * 0.11; q.lerp(_w.setRGB(l, l, l), 0.16); } this.c.push(q.r * shade, q.g * shade, q.b * shade); this.s.push(o.gloss, o.metal, glow); }
     }
     /* (this part's normals, worked out now that all of its faces are known) */
     const N = this.n, from = this.done || 0, out = [];
@@ -63,9 +62,9 @@ class Form {
   }
   /* a surface through at(u, v), u and v 0 to 1 */
   sheet(at, nu, nv) {
-    const pos = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pos.push(...at(i / nu, j / nv));
+    const pos = [], ix = [], uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { pos.push(...at(i / nu, j / nv)); uv.push(i / nu, j / nv); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; ix.push(a, b, d, a, d, c); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); return this.add(g);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return this.add(g);
   }
   /* turned on a wheel: [radius, height] from the foot up. `wob(a, y, r)` hands back the radius there */
   lathe(rows, seg = 22, wob) { const n = rows.length - 1; return this.sheet((u, v) => { const [r, y] = rows[Math.round(v * n)], a = (u === 1 ? 0 : u) * TAU, q = wob ? wob(a, y, r) : r; return [Math.sin(a) * q, y, Math.cos(a) * q]; }, seg, n); }
@@ -106,8 +105,11 @@ class Form {
     for (const [a, b, r] of list) { d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); s.set(d.y, d.z, d.x).cross(d).normalize(); t.crossVectors(d, s); const q = [0, 1, 2].map((i) => { const e = i * TAU / 3; return [a[0] + (s.x * Math.cos(e) + t.x * Math.sin(e)) * r, a[1] + (s.y * Math.cos(e) + t.y * Math.sin(e)) * r, a[2] + (s.z * Math.cos(e) + t.z * Math.sin(e)) * r]; }); for (let i = 0; i < 3; i++) pos.push(...q[i], ...q[(i + 1) % 3], ...b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return this.add(g);
   }
-  /* a stroke of ink or a cut: a flat ribbon through points that lie on the page, `r` half its breadth */
-  stroke(pts, r) { return this.tube(pts, r, { seg: 4, flat: 0.12, n: Math.max(4, pts.length * 3) }); }
+  /* a stroke of ink or a cut: a flat ribbon through points that lie on a page facing +Z, `r` half its breadth */
+  stroke(pts, r) {
+    const n = pts.length - 1, L = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [p, -y / l * r, x / l * r]; });
+    return this.sheet((u, v) => { const [p, x, y] = L[Math.round(v * n)], e = u * 2 - 1; return [p[0] + x * e, p[1] + y * e, p[2]]; }, 1, n);
+  }
   mesh(id) {
     const g = new THREE.BufferGeometry(), f = (a) => new THREE.Float32BufferAttribute(a, 3); g.setAttribute('position', f(this.p)); g.setAttribute('normal', f(this.n)); g.setAttribute('color', f(this.c)); g.setAttribute('aStuff', f(this.s));
     const m = new THREE.Mesh(g, stuff()); m.userData.kind = id; m.userData.own = true; return m;
@@ -120,7 +122,7 @@ let _stuff = null;
 const stuff = () => _stuff || (_stuff = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'thing', vpars: 'attribute vec3 aStuff; varying vec3 vStuff;', vmain: 'vStuff = aStuff;', fpars: 'varying vec3 vStuff;', flight: /* glsl */`
 { vec3 Vt = normalize(vViewPosition), Rt = reflect(-Vt, normal), base = diffuseColor.rgb;
   float upT = Rt.y, lampT = max(dot(Rt, normalize(vec3(-0.5, 0.62, 0.6))), 0.0), rimT = pow(1.0 - max(dot(normal, Vt), 0.0), 3.0);
-  float skyT = 0.16 + 0.85 * smoothstep(0.02, 0.5, upT) + 0.3 * smoothstep(-0.05, -0.8, upT) + 2.6 * pow(lampT, 18.0);
+  float skyT = 0.1 + 0.72 * smoothstep(0.0, 0.6, upT) + 0.34 * smoothstep(-0.05, -0.8, upT) + 2.2 * pow(lampT, 18.0);
   outgoingLight = mix(outgoingLight, base * (skyT * 0.95 + 0.12) + outgoingLight * 0.25, vStuff.y);
   outgoingLight += vec3(1.0, 0.97, 0.9) * vStuff.x * (1.5 * pow(lampT, 60.0) + 0.22 * pow(lampT, 8.0) + 0.3 * rimT * (0.4 + 0.6 * max(upT, 0.0)));
   outgoingLight = mix(outgoingLight, min(base * 1.05, vec3(1.0)), clamp(vStuff.z, 0.0, 1.0)); }
@@ -146,7 +148,7 @@ function hide(M, o) {
   const R = M.R, edge = (a) => { let r = 0.36 + 0.02 * noise(a * 3.1, 5, 1); for (const l of LEG) r += o.leg * bump(turn(a - l), o.thin || 0.15); r += (o.neck || 0.12) * bump(turn(a), 0.24) + (o.tail || 0) * bump(turn(a - PI), 0.07); return r * (1 + 0.035 * noise(a * 9, 2, 7)); };
   const at = (a, k) => { const r = edge(a) * k, x = Math.sin(a) * r, y = Math.cos(a) * r * 1.12; return [x * 0.94, y, -0.62 * x * x - 0.1 * y * y + 0.03 * noise(x * 6, y * 6, 3) + 0.05 * noise(x * 2.4 + 9, y * 2.4, 1)]; };
   M.ink(o.back, { jit: 0.05 }).sheet((u, v) => { const p = at((u === 1 ? 0 : u) * TAU, v); p[2] -= 0.022 * (1 - v * v) + 0.004; return p; }, 72, 8);
-  M.ink(o.hex, { jit: o.hair ? 0.1 : 0.03, tint: (c, x, y) => o.tint && o.tint(c, x, y) }).sheet((u, v) => at((u === 1 ? 0 : u) * TAU, v), 72, 12);
+  M.ink(o.hex, { jit: 0.06, tint: (c, x, y) => o.tint && o.tint(c, x, y) }).sheet((u, v) => at((u === 1 ? 0 : u) * TAU, v), 96, 24);
   if (o.hair) { const L = []; for (let i = 0; i < o.hair; i++) { const a = R() * TAU, k = Math.sqrt(R()) * 1.0, p = at(a, k), l = o.long * mix(0.7, 1.3, R()), sp = (R() - 0.5) * 0.5; L.push([[p[0], p[1], p[2] - 0.004], [p[0] + (p[0] * 0.35 + sp * 0.12) * l * 3, p[1] - l * 0.85 + p[1] * 0.12, p[2] + l * mix(0.18, 0.42, R())], l * 0.17]); } M.ink(o.hex, { jit: 0.32, tint: (c, x, y) => o.tint && o.tint(c, x, y) }).points(L); }
   return at;
 }
@@ -177,7 +179,7 @@ export const THINGS = {
     M.ink(0x4a2e18, { jit: 0.1 }).tube([[0.36, -0.1, 0], [0.44, 0.12, 0.01], [0.36, 0.36, 0.0], [0.2, 0.46, -0.03], [0, 0.5, -0.09], [-0.22, 0.45, -0.03], [-0.38, 0.33, 0], [-0.44, 0.1, 0.01], [-0.36, -0.1, 0]], 0.02, { n: 44, seg: 6, flat: 0.45 });
   } },
   /* a small round-bellied bottle of something red, corked and waxed, a moon on its label */
-  draught: { size: 0.14, up: 0.14, draw(M) {
+  draught: { size: 0.14, up: 0.14, yaw: 0.1, draw(M) {
     M.ink(0xb81f22, { gloss: 1, jit: 0, tint: (c, x, y) => { if (y > 0.02) { c.set(0xb9c8c0); blend(c, 0xd8e4dc, ease(0.02, 0.3, y)); } else blend(c, 0x5c0a10, ease(-0.15, -0.45, y)); } }).lathe([[0.02, -0.46], [0.2, -0.47], [0.27, -0.44], [0.33, -0.36], [0.355, -0.24], [0.34, -0.11], [0.28, 0.0], [0.27, 0.021], [0.17, 0.1], [0.11, 0.15], [0.098, 0.2], [0.098, 0.31], [0.135, 0.325], [0.135, 0.36], [0.07, 0.365]], 30);
     M.ink(CORK, { jit: 0.14 }).lathe([[0.075, 0.35], [0.088, 0.45], [0.08, 0.47], [0.001, 0.47]], 14);
     M.ink(0x7a1518, { gloss: 0.5, jit: 0.02 }).lathe([[0.146, 0.29], [0.15, 0.34], [0.145, 0.375], [0.108, 0.385], [0.1, 0.4]], 18, (a, y, r) => (y < 0.3 ? r + 0.01 : r)); for (const a of [0.5, 2.4, 4.1]) M.ball(0.024, [Math.sin(a) * 0.128, 0.255, Math.cos(a) * 0.128], { k: [1, 2, 0.8], seg: 8 });
@@ -225,8 +227,8 @@ export const THINGS = {
   /* a round barley loaf, cut in a cross before it was baked, floury */
   bread: { size: 0.26, up: 0.55, draw(M) {
     const cut = (x, z) => Math.max(bump(x + z * 0.12, 0.045) * ease(0.42, 0.3, Math.abs(z)), bump(z - x * 0.12, 0.045) * ease(0.42, 0.3, Math.abs(x)));
-    M.ink(0xa9662a, { gloss: 0.08, jit: 0.06, tint: (c, x, y, z) => { blend(c, 0x6c3a16, 0.7 * ease(-0.05, -0.2, y)); blend(c, 0xc98a42, 0.5 * sat(noise(x * 5, y * 5, z * 5))); const k = y > 0.02 ? cut(x, z) : 0; blend(c, 0xf0d9a2, 1.5 * k); if (y > 0.03 && noise(x * 15, y * 15, z * 15) > -0.1) blend(c, 0xf3e6c8, 0.5 * (1 - k)); } });
-    M.ball(0.5, [0, 0, 0], { seg: 64, lump: 0.07, fine: 3, k: [1, 0.56, 1], wob: (e) => { if (e[1] < -0.17) e[1] = -0.17 + (e[1] + 0.17) * 0.15; const k = cut(e[0], e[2]); if (e[1] > 0) e[1] -= 0.055 * k; } });
+    M.ink(0xa8692f, { gloss: 0.08, jit: 0.04, tint: (c, x, y, z) => { blend(c, 0x6c3a16, 0.75 * ease(0.0, -0.16, y)); blend(c, 0xc98a42, 0.6 * sat(noise(x * 5, y * 5, z * 5) + 0.2)); const k = y > 0.02 ? cut(x, z) : 0; blend(c, 0xeed7a4, 1.5 * k); blend(c, 0xf3e6c8, 0.62 * (1 - k) * ease(0.0, 0.14, y) * ease(-0.25, 0.55, noise(x * 11, y * 11, z * 11) + 0.4 * noise(x * 27, y * 27, z * 27))); } });
+    M.ball(0.5, [0, 0, 0], { seg: 72, wob: (e, p) => { const h = Math.hypot(p[0], p[2]) || 1, f = Math.pow(h, 0.72) / h * (1 + 0.05 * noise(p[0] * 2, p[1] * 2, p[2] * 2)); e[0] = p[0] * f * 0.5; e[2] = p[2] * f * 0.5; e[1] = p[1] * (p[1] > 0 ? 0.3 : 0.17) * (1 + 0.08 * noise(p[0] * 3 + 5, 1, p[2] * 3)); if (p[1] > 0) e[1] -= 0.06 * cut(e[0], e[2]); } });
   } },
   /* a small sharp apple, green with a red cheek, its stalk and a leaf on it */
   apple: { size: 0.08, up: 0.25, draw(M) {
@@ -262,7 +264,7 @@ export const THINGS = {
 
   // ---- hides
   /* soft and tan, laid open, with a fawn's pale spots down the back */
-  deer_hide: { size: 1.1, up: 0.05, sway: 0.75, draw(M) { const S = []; for (let i = 0; i < 42; i++) S.push([(M.R() - 0.5) * 0.5, (M.R() - 0.5) * 0.66, 0.01 + M.R() * 0.011]); hide(M, { hex: 0xb1753f, back: 0xe0c7a0, leg: 0.27, neck: 0.16, tail: 0.1, tint: (c, x, y) => { blend(c, 0x7a4a26, 0.75 * bump(x, 0.07)); blend(c, 0xe9d5b2, ease(0.3, 0.44, Math.abs(x) + 0.1 * noise(y * 6, x * 6, 2)) * 0.85); for (const [a, b, r] of S) if (Math.abs(a) > 0.05 && Math.hypot(x - a, y - b) < r * 1.7) blend(c, 0xf6ead0, 0.95); }, hair: 900, long: 0.045 }); } },
+  deer_hide: { size: 1.1, up: 0.05, sway: 0.75, draw(M) { const S = []; for (let i = 0; i < 42; i++) S.push([(M.R() - 0.5) * 0.5, (M.R() - 0.5) * 0.66, 0.011 + M.R() * 0.007]); hide(M, { hex: 0xa3754a, back: 0xe0c7a0, leg: 0.27, neck: 0.16, tail: 0.1, tint: (c, x, y) => { blend(c, 0x7a4a26, 0.75 * bump(x, 0.07)); blend(c, 0xe9d5b2, ease(0.3, 0.44, Math.abs(x) + 0.1 * noise(y * 6, x * 6, 2)) * 0.85); for (const [a, b, r] of S) if (Math.abs(a) > 0.05 && Math.hypot(x - a, y - b) < r * 1.7) blend(c, 0xf0e2c6, 0.9); }, hair: 1500, long: 0.024 }); } },
   /* grey and thick, black along the spine, the tail still on it */
   wolf_pelt: { size: 1.3, up: 0.05, sway: 0.75, draw(M) { hide(M, { hex: 0x80828a, back: 0xb9a68c, leg: 0.24, neck: 0.2, tail: 0.0, hair: 2400, long: 0.095, tint: (c, x, y) => { blend(c, 0x2f3138, 0.85 * bump(x, 0.1) + 0.3 * sat(noise(x * 7, y * 7, 1))); blend(c, 0xcfcac0, 0.9 * ease(0.2, 0.42, Math.abs(x) + 0.1 * noise(x * 5, y * 5, 6))); } }); const L = [], R = M.R; for (let i = 0; i < 420; i++) { const t = R(), y = -0.36 - t * 0.4, a = R() * TAU, r = 0.055 * Math.sin(PI * mix(0.25, 0.95, t)); L.push([[Math.sin(a) * r * 0.5 + 0.05 * t, y, Math.cos(a) * r * 0.5 - 0.02], [Math.sin(a) * r * 1.9 + 0.05 * t, y - 0.1, Math.cos(a) * r * 1.5], 0.017]); } M.ink(0x74767e, { jit: 0.3, tint: (c, x, y) => blend(c, 0x24262c, ease(-0.68, -0.8, y)) }).points(L); } },
   /* long in the hair and tough, cream and brown: rolled and tied with a thong */
@@ -324,8 +326,8 @@ export const THINGS = {
   } },
   /* a small silver bell, a band of leaves cut round it; seen from under, there is nothing in it to ring */
   silver_charm: { size: 0.07, up: -0.1, draw(M) {
-    M.put([0, -0.14, 0], null, 1, () => { M.metal(SILVER, { tint: (c, x, y, z) => { const a = Math.atan2(x, z); if (y > -0.12 && y < 0.0) { const k = Math.abs(Math.sin(a * 6 + (y + 0.06) * 26)); blend(c, 0x5b6470, 0.9 * ease(0.35, 0.15, k)); } blend(c, 0x5b6470, 0.7 * (bump(y + 0.125, 0.009) + bump(y - 0.008, 0.009))); } });
-      M.lathe([[0.33, -0.34], [0.335, -0.325], [0.31, -0.29], [0.265, -0.22], [0.24, -0.13], [0.235, -0.12], [0.225, -0.03], [0.21, 0.0], [0.205, 0.01], [0.175, 0.11], [0.12, 0.18], [0.06, 0.21], [0.045, 0.22]], 44); M.metal(0x59616c).lathe([[0.33, -0.34], [0.3, -0.33], [0.25, -0.22], [0.21, -0.05], [0.15, 0.09], [0.001, 0.15]], 30);
+    M.put([0, -0.14, 0], null, 1, () => { M.metal(SILVER, { tint: (c, x, y, z) => { const a = Math.atan2(x, z); blend(c, 0x59616c, 0.5 * ease(0.2, -0.05, y) * ease(-0.3, -0.12, y)); if (y > -0.12 && y < 0.0) { const k = Math.abs(Math.sin(a * 6 + (y + 0.06) * 26)); blend(c, 0x363d48, 0.95 * ease(0.42, 0.2, k)); } blend(c, 0x363d48, 0.85 * (bump(y + 0.125, 0.009) + bump(y - 0.008, 0.009))); } });
+      M.lathe([[0.33, -0.34], [0.335, -0.325], [0.31, -0.29], [0.265, -0.22], [0.24, -0.13], [0.235, -0.12], [0.233, -0.1], [0.23, -0.08], [0.228, -0.06], [0.226, -0.04], [0.223, -0.02], [0.21, 0.0], [0.205, 0.01], [0.175, 0.11], [0.12, 0.18], [0.06, 0.21], [0.045, 0.22]], 84); M.metal(0x59616c).lathe([[0.33, -0.34], [0.3, -0.33], [0.25, -0.22], [0.21, -0.05], [0.15, 0.09], [0.001, 0.15]], 30);
       M.metal(SILVER).lathe([[0.045, 0.21], [0.06, 0.225], [0.045, 0.245], [0.02, 0.25]], 14).tube(Array.from({ length: 12 }, (_, k) => { const b = k / 12 * TAU; return [Math.sin(b) * 0.055, 0.3 + Math.cos(b) * 0.055, 0]; }), 0.016, { shut: true, n: 22, seg: 8 }); });
     cord(M, 0.21, 0x2c3a5a, 0.15, 0.32);
   } },
@@ -384,7 +386,7 @@ export const THINGS = {
     const seam = (x, y, z) => Math.abs(x * 0.9 + y * 0.55 + 0.05 + 0.05 * noise(y * 7, z * 7, 1)); const st = (hex) => ({ crease: 0.5, jit: 0.07, gloss: 0.12, tint: (c, x, y, z) => { blend(c, 0x54575a, 0.7 * sat(noise(x * 7, y * 7, z * 7) + 0.15)); blend(c, 0xb9bcba, 0.45 * sat(noise(x * 16, y * 16, z * 16))); } });
     M.put([0, -0.06, 0], [0, 0, 0.16], 1, () => {
       M.ink(0x8a8d8c, { crease: 0.5, jit: 0.06, gloss: 0.14, tint: (c, x, y, z) => { blend(c, 0x55585b, 0.75 * sat(noise(x * 6, y * 6, z * 6) + 0.1)); blend(c, 0xb9bcba, 0.4 * sat(noise(x * 16, y * 16, z * 16))); const s = seam(x, y, z); blend(c, 0xe8f4ff, ease(0.034, 0.016, s)); return 0.8 * ease(0.032, 0.014, s); } });
-      M.ball(0.36, [0, 0, 0], { seg: 46, lump: 0.07, fine: 3, k: [0.92, 1.16, 0.76], wob: (e) => { const t = (e[1] + 0.42) / 0.84; const w = 0.32 + 0.78 * Math.pow(sat(t), 0.62); e[0] = e[0] * w - 0.09 * (1 - t) + 0.02; e[2] *= w; const g = 0.03 * bump(e[0] - 0.05 - 0.35 * (e[1]), 0.045); if (e[2] > 0) e[2] -= g; } });
+      M.ball(0.36, [0, 0, 0], { seg: 84, lump: 0.07, fine: 3, k: [0.92, 1.16, 0.76], wob: (e) => { const t = (e[1] + 0.42) / 0.84; const w = 0.32 + 0.78 * Math.pow(sat(t), 0.62); e[0] = e[0] * w - 0.09 * (1 - t) + 0.02; e[2] *= w; const g = 0.03 * bump(e[0] - 0.05 - 0.35 * (e[1]), 0.045); if (e[2] > 0) e[2] -= g; } });
       M.ink(0x84878a, st()).ball(0.15, [0.17, 0.25, 0.04], { seg: 18, k: [1.05, 0.8, 0.95], lump: 0.12 }).ball(0.13, [-0.18, 0.25, 0.03], { seg: 18, k: [1, 0.85, 0.95], lump: 0.12 });
       const pipe = (P, r) => { M.ink(0x8f9291, st()).tube(P, (t) => r * (1 + 0.12 * Math.sin(t * 7)), { seg: 13, n: 18 }); const e = P[P.length - 1], b = P[P.length - 2], d = V(e[0] - b[0], e[1] - b[1], e[2] - b[2]).normalize().multiplyScalar(0.004); M.ink(0x2c2e31).ball(r * 0.66, [e[0] + d.x, e[1] + d.y, e[2] + d.z], { seg: 10, k: [1 - Math.abs(d.x) * 200, 1 - Math.abs(d.y) * 200, 1] }); };
       pipe([[0.0, 0.2, 0.05], [-0.01, 0.4, 0.07], [0.07, 0.53, 0.03], [0.2, 0.52, -0.03]], 0.078); pipe([[-0.12, 0.25, 0], [-0.17, 0.42, 0], [-0.19, 0.55, 0.0]], 0.058); pipe([[0.12, 0.2, 0.12], [0.02, 0.33, 0.17], [-0.1, 0.4, 0.15]], 0.056);
@@ -423,7 +425,7 @@ export const THINGS = {
   /* a grey bag the size of a fist, veined, with the two ducts it hung by and a green drop at the end of one */
   venom_sac: { size: 0.13, up: 0.15, yaw: 0.2, draw(M) {
     const vein = (x, y, z) => Math.abs(noise(x * 4.2, y * 3.2 + 2, z * 4.2)); M.ink(0x8e8a94, { gloss: 0.85, jit: 0.02, tint: (c, x, y, z) => { blend(c, 0x6f8a3e, 0.85 * ease(0.05, -0.4, y)); blend(c, 0xa8d23c, 0.65 * bump(Math.hypot(x, y + 0.24, z - 0.2), 0.2)); blend(c, 0x542a52, 0.85 * ease(0.075, 0.02, vein(x, y, z))); return 0.25 * bump(Math.hypot(x, y + 0.24), 0.26); } });
-    M.ball(0.4, [0, -0.13, 0], { seg: 46, lump: 0.08, fine: 2.4, k: [0.94, 0.95, 0.82], wob: (e) => { const t = sat((e[1] + 0.38) / 0.76); const w = 1.08 - 0.55 * t * t; e[0] = e[0] * w * (1 + 0.06 * Math.cos(e[1] * 16)); e[2] *= w; if (e[1] > 0.12) e[1] -= 0.07 * bump(e[0], 0.05); } });
+    M.ball(0.4, [0, -0.13, 0], { seg: 84, lump: 0.08, fine: 2.4, k: [0.94, 0.95, 0.82], wob: (e) => { const t = sat((e[1] + 0.38) / 0.76); const w = 1.08 - 0.55 * t * t; e[0] = e[0] * w * (1 + 0.06 * Math.cos(e[1] * 16)); e[2] *= w; if (e[1] > 0.12) e[1] -= 0.07 * bump(e[0], 0.05); } });
     M.ink(0x9b8f98, { gloss: 0.7, tint: (c, x, y) => blend(c, 0x5e3a50, 0.7 * ease(0.2, 0.45, y)) }).tube([[0.1, 0.14, 0], [0.15, 0.3, 0.02], [0.24, 0.4, 0.05], [0.33, 0.36, 0.08]], (t) => 0.062 - 0.03 * t, { seg: 11, n: 18 }).tube([[-0.1, 0.14, 0], [-0.13, 0.32, 0], [-0.1, 0.47, -0.02]], (t) => 0.06 - 0.026 * t + 0.012 * Math.sin(t * 12), { seg: 11, n: 18 });
     M.ink(0xa9e02c, { gloss: 1, glow: 0.45, jit: 0 }).ball(0.036, [0.345, 0.335, 0.085], { seg: 12 }).ball(0.036, [0.35, 0.235, 0.09], { seg: 12, k: [0.85, 1.25, 0.85], wob: (e) => { if (e[1] > 0) { e[0] *= 1 - e[1] * 16; e[2] *= 1 - e[1] * 16; } } });
   } },
@@ -446,9 +448,9 @@ export const THINGS = {
     const z = (x, y) => 0.09 * Math.sin(x * 2.2 + 0.4) * (0.4 + y) + 0.18 * Math.pow(sat((Math.abs(y) - 0.3) / 0.2), 2) * (y > 0 ? 0.7 : 0.9) + 0.012 * noise(x * 7, y * 7, 1), torn = (y) => 0.014 * noise(y * 22, 3, 1);
     const at = (u, v) => { const y = (v - 0.5) * 0.98, x = (u - 0.5) * (0.78 + torn(y) + 0.02 * noise(y * 6, u > 0.5 ? 1 : 9, 2)); return [x, y + 0.014 * noise(x * 20, v > 0.5 ? 3 : 7, 1) * (v < 0.02 || v > 0.98 ? 1 : 0), z(x, y)]; };
     M.ink(0xd9c79c, { jit: 0.02 }).sheet((u, v) => { const p = at(u, v); p[2] -= 0.006; return p; }, 26, 32);
-    M.ink(0xe2d2aa, { jit: 0.03, tint: (c, x, y) => { const k = 0.32 * noise(x * 26 + y * 22, (x - y) * 4, 1) + 0.13 * noise(x * 60, y * 60, 4); blend(c, 0x26231f, 0.9 * sat(1.0 + k * 1.1) * ease(0.455, 0.36, Math.hypot(x * 1.18, y) + 0.05 * noise(x * 7, y * 7, 9))); blend(c, 0x8a7046, 0.4 * ease(0.33, 0.4, Math.abs(x)) + 0.35 * bump(y, 0.005) + 0.3 * bump(x, 0.004)); } }).sheet(at, 64, 80);
+    M.ink(0xe2d2aa, { jit: 0.03, tint: (c, x, y) => { const k = 0.32 * noise(x * 26 + y * 22, (x - y) * 4, 1) + 0.13 * noise(x * 60, y * 60, 4); blend(c, 0x2b2824, 0.93 * sat(1.02 + k * 0.62) * ease(1.0, 0.86, Math.max(Math.abs(x) / 0.385, Math.abs(y) / 0.44) + 0.09 * noise(x * 9, y * 9, 9))); blend(c, 0x8a7046, 0.4 * ease(0.33, 0.4, Math.abs(x)) + 0.35 * bump(y, 0.005) + 0.3 * bump(x, 0.004)); } }).sheet(at, 64, 80);
     M.ink(0xe9dcb8, { jit: 0.12 }); const s = (P, r) => M.stroke(P.map(([x, y]) => [x, y, z(x, y) + 0.004]), r), circ = (r, a0 = 0, a1 = TAU, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, a1, i / n); return [Math.sin(a) * r, Math.cos(a) * r]; });
-    s(circ(0.31), 0.006); s(circ(0.195), 0.006); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, p = (r, d) => [Math.sin(a + d) * r, Math.cos(a + d) * r], k = i % 4; s([p(0.215, 0), p(0.29, 0)], 0.008); if (k === 0) s([p(0.25, -0.12), p(0.25, 0.12)], 0.0065); if (k === 1) { s([p(0.285, 0), p(0.265, 0.15)], 0.0065); s([p(0.225, 0), p(0.235, -0.13)], 0.0065); } if (k === 2) s([p(0.28, -0.13), p(0.25, -0.02), p(0.22, -0.15)], 0.0065); if (k === 3) { s([p(0.26, 0), p(0.29, 0.13)], 0.0065); s([p(0.26, 0), p(0.23, 0.14)], 0.0065); } } s(circ(0.09, 0.5, 5.6), 0.0075); s([[0, -0.13], [0, 0.13]], 0.0075);
+    s(circ(0.315), 0.0115); s(circ(0.165), 0.0095); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, p = (r, d) => [Math.sin(a + d) * r, Math.cos(a + d) * r], k = i % 4; s([p(0.195, 0), p(0.285, 0)], 0.0125); if (k === 0) s([p(0.24, -0.2), p(0.24, 0.2)], 0.0115); if (k === 1) { s([p(0.285, 0), p(0.255, 0.24)], 0.0115); s([p(0.2, 0), p(0.22, -0.24)], 0.0115); } if (k === 2) s([p(0.285, -0.22), p(0.24, -0.03), p(0.2, -0.27)], 0.0115); if (k === 3) { s([p(0.24, 0), p(0.285, 0.21)], 0.0115); s([p(0.24, 0), p(0.2, 0.24)], 0.0115); } } s(Array.from({ length: 34 }, (_, i) => { const a = i / 33 * TAU * 1.7 + 0.9, q = 0.02 + i / 33 * 0.095; return [Math.sin(a) * q, Math.cos(a) * q]; }), 0.0105); /* (a ring with an upright in it was a power switch to the eye) */
   } },
   /* four close-written pages folded together, tied with a ribbon and sealed, and a black corner of the rubbing between them */
   edna_account: { size: 0.24, up: 0.1, sway: 0.8, draw(M) {
@@ -460,9 +462,9 @@ export const THINGS = {
   } },
   /* a great coil of new hemp, laid in three strands, its ends whipped and tarred */
   redmouth_rope: { size: 0.7, up: 0.55, draw(M) {
-    const hemp = { jit: 0.05, tint: null }, coil = (R0, y, ph, r = 0.066) => { M.ink(0xc9a662, hemp).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU + ph; return [Math.sin(a) * R0, y + 0.012 * Math.sin(a * 3 + ph), Math.cos(a) * R0]; }), (t, a) => r * (0.86 + 0.17 * Math.abs(Math.cos(a * 1.5 + t * 63))), { shut: true, n: 170, seg: 12 }); };
-    M.o.tint = null; for (const [R0, y, p] of [[0.37, -0.2, 0], [0.24, -0.2, 1], [0.385, -0.085, 2], [0.26, -0.08, 0.5], [0.36, 0.03, 3], [0.235, 0.035, 1.4], [0.34, 0.14, 4]]) coil(R0, y, p);
-    const lay = (t, a) => 0.062 * (0.86 + 0.17 * Math.abs(Math.cos(a * 1.5 + t * 28))); M.ink(0xc9a662, hemp).tube([[0.1, 0.08, 0.32], [0.3, 0.2, 0.2], [0.42, 0.12, 0.18], [0.5, -0.06, 0.24], [0.5, -0.21, 0.34]], lay, { n: 70, seg: 12 }).tube([[-0.2, 0.1, 0.2], [-0.05, 0.24, 0.3], [0.0, 0.13, 0.46], [0.02, -0.08, 0.485]], lay, { n: 56, seg: 12 });
+    const lay = (n) => M.ink(0xc2a56e, { jit: 0.05, tint: (c, x, y, z, u, v) => { const e = Math.sin((u * 3 + v * n) * TAU); blend(c, 0x5a4220, 0.88 * ease(0.45, 1, e)); blend(c, 0xead5a4, 0.45 * ease(0, -1, e)); } });
+    for (const [R0, y, ph] of [[0.37, -0.2, 0], [0.24, -0.2, 1], [0.385, -0.085, 2], [0.26, -0.08, 0.5], [0.36, 0.03, 3], [0.235, 0.035, 1.4], [0.34, 0.14, 4]]) lay(Math.round(R0 * 130)).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU + ph; return [Math.sin(a) * R0, y + 0.012 * Math.sin(a * 3 + ph), Math.cos(a) * R0]; }), 0.066, { shut: true, n: Math.round(R0 * 560), seg: 10 });
+    lay(16).tube([[0.1, 0.08, 0.32], [0.3, 0.2, 0.2], [0.42, 0.12, 0.18], [0.5, -0.06, 0.24], [0.5, -0.21, 0.34]], 0.062, { n: 80, seg: 10 }); lay(14).tube([[-0.2, 0.1, 0.2], [-0.05, 0.24, 0.3], [0.0, 0.13, 0.46], [0.02, -0.08, 0.485]], 0.062, { n: 70, seg: 10 });
     M.ink(0x17130f, { gloss: 0.6, jit: 0.05 }).tube([[0.5, -0.13, 0.29], [0.5, -0.24, 0.365]], 0.067, { seg: 12 }).tube([[0.017, 0.01, 0.48], [0.022, -0.12, 0.487]], 0.067, { seg: 12 });
     M.ink(0x8a6a3a, { jit: 0.1 }); for (const a of [2.4, 4.4]) for (let i = 0; i < 3; i++) { const b = a + (i - 1) * 0.09, s = Math.sin(b), c = Math.cos(b); M.tube([[s * 0.14, -0.05, c * 0.14], [s * 0.2, 0.16, c * 0.2], [s * 0.36, 0.23, c * 0.36], [s * 0.47, 0.05, c * 0.47], [s * 0.45, -0.24, c * 0.45], [s * 0.25, -0.29, c * 0.25]], 0.016, { shut: true, n: 30, seg: 6 }); }
   } },
@@ -487,8 +489,13 @@ export const THINGS = {
     M.ink(0xa31f24, { gloss: 0.3 }).sheet((u, v) => [0.02 + (u - 0.5) * 0.05, -0.44 - v * 0.12, 0.03 + 0.03 * v * v], 2, 6);
   } },
 
-  // ---- the one weapon the rack has no shape of its own for: a steel longsword to the eye until its script is lit (rig.js)
-  warden_brand: { lean: true, up: 0, held() { const m = heldItem('longsword'); warmScript(m, 1, 0); m.userData.script.material = m.userData.script.material.clone(); return m; } },
+  // ---- the one weapon whose shape in the hand (rig.js) is another's until one stands close enough to read its script
+  /* the steel longsword's own lines, the script down its blade cut large enough to be read on a card, and warm */
+  warden_brand: { size: 1.35, lean: true, up: 0.02, yaw: 0.35, draw(M) {
+    const w = (y) => 0.043 * (y > 0.36 ? Math.max(0.02, (0.5 - y) / 0.14) : 1 - 0.12 * (y + 0.3)); for (const s of [1, -1]) M.metal(0x878e99, { crease: 0.2 }).sheet((u, v) => { const y = mix(-0.3, 0.5, v), e = u * 2 - 1; return [e * w(y), y, s * 0.0125 * (Math.abs(e) > 0.62 ? (1 - Math.abs(e)) / 0.38 : 1) * (w(y) / 0.043)]; }, 10, 16);
+    M.ink(0xff9a22, { glow: 1, jit: 0 }); for (const s of [1, -1]) { const L = (P) => M.stroke(P.map(([x, y]) => [x * s, y, s * 0.0142]), 0.0044); L([[-0.024, -0.27], [-0.024, 0.32]]); L([[0.024, -0.27], [0.024, 0.32]]); for (let i = 0; i < 15; i++) { const y = -0.25 + i * 0.038, k = (i * 7 + 3) % 5; L([[-0.013, y], [0.013, y]]); if (k < 2) L([[0, y], [0, y + 0.022]]); if (k === 1 || k === 3) L([[-0.013, y], [-0.004, y + 0.022]]); if (k === 2 || k === 4) L([[0.013, y], [0.013, y + 0.021], [0.002, y + 0.021]]); } }
+    M.metal(GILT).box(0.25, 0.034, 0.042, [0, -0.312, 0], 0.008); M.ink(0x2e1a10, { jit: 0.08 }); for (let i = 0; i < 9; i++) M.ball(0.021, [0, -0.34 - i * 0.0155, 0], { k: [1, 0.6, 0.8], seg: 9 }); M.metal(GILT).ball(0.034, [0, -0.492, 0], { seg: 12, k: [1, 0.85, 0.75] });
+  } },
 };
 /* an arrow, point up: `k` how stout */
 function arrow(M, k = 1) {
@@ -501,6 +508,5 @@ export const hasThing = (id) => Object.hasOwn(THINGS, id);
 /* an item's own shape, new each time: a mesh whose `userData.own` says its geometry is the caller's to let go */
 export function thing(id) {
   if (!hasThing(id)) return null;
-  const t = THINGS[id]; if (t.held) return t.held();
-  const M = new Form(id); t.draw(M); return M.mesh(id);
+  const M = new Form(id); THINGS[id].draw(M); return M.mesh(id);
 }

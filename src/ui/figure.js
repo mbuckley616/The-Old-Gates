@@ -17,17 +17,22 @@
 // (Session 3405). So a check asks for the picture by itself (picture, below) and waits on what that hands back, never
 // on a frame of the world and a clock.
 //
-// The shop's half is here too (makeThing, at the foot): the chosen thing by itself, turning, on the shop's card. It is the
-// thing the hand holds (rig.js, heldItem), on the same stage under the same two lights.
+// The shop's half is here too (makeThing, at the foot): the chosen thing by itself, turning, on the shop's card, and since
+// Session 3622 on the pack's stand and a rented chest's card. It is the thing the hand holds (rig.js, heldItem), what is
+// worn, or an item's own shape (actors/things.js), on the same stage under the same two lights.
 // Every number here is a first guess.
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
+import { GLOOM_U } from '../render/gloom.js';
+import { LAMP_U } from '../render/lamplight.js';
 import { World } from '../world/collide.js';
 import { buildHuman, heldItem, wornPiece } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
 import { bodyFor } from '../actors/people.js';   /* the page shows the body the player has (Session 3536) */
 import { Cape } from '../actors/cape.js';
 import { damp } from '../core/util.js';
+import { ITEMS, shapeOf, pieceOf } from '../game/state.js';
+import { THINGS, hasThing, thing } from '../actors/things.js';
 
 // once round in a little over twelve seconds; the eye's lens; the room left round the figure; how thick a limb is round
 // its joint; the most of the card's pixels drawn to one of the page's
@@ -53,11 +58,22 @@ const _v = new THREE.Vector3(), _b = new THREE.Box3(), _col = new THREE.Color(),
 const SKY = new THREE.Color(0.5, 0.6, 0.78);
 let QUAD = null;
 
+/* a scene drawn into `rt` and put through the frame's curve into `out`, and everything of the world's left as it was found */
+export function expose(scene, cam, rt, out) {
+  const r = G.renderer, was = r.getRenderTarget(), alpha = r.getClearAlpha(), sky = U.uSkyColor.value, fog = U.uFogDensity.value, lamps = LAMP_U.uLampOn.value, lit = lamps.x, dark = GLOOM_U.uGloomB.value.map((v) => v.z);
+  r.getClearColor(_col);
+  /* the sky's edge light and the mist are the world's and change with its hour: the page has its own, and none. Nor does a
+     cave's dark or a town's lamps fall on it, wherever in the world its scene would stand (a thing alone stands at the
+     world's origin, which in the vale's zones may be under rock; Session 3622) */
+  U.uSkyColor.value = SKY; U.uFogDensity.value = 0; lamps.x = 0; for (const v of GLOOM_U.uGloomB.value) v.z = 0;
+  r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.render(scene, cam);
+  QUAD.quad.material.uniforms.tSrc.value = rt.texture; r.setRenderTarget(out); r.render(QUAD.scene, QUAD.cam);
+  U.uSkyColor.value = sky; U.uFogDensity.value = fog; lamps.x = lit; GLOOM_U.uGloomB.value.forEach((v, i) => { v.z = dark[i]; }); r.setClearColor(_col, alpha); r.setRenderTarget(was);
+}
+
 // A stage: a scene of its own with an eye and its two lights, a canvas of the page, and the drawing of the one to the
 // other. The figure and the thing alone each stand on one.
-function stage(cls) {
-  const el = document.createElement('div'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-  el.className = cls; cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv);
+export function studio() {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.3, 40);
   /* the light goes round with the eye, so the figure turns under it as a thing held up and turned does */
   const key = new THREE.DirectionalLight(0xfff1dc, 2.9), fill = new THREE.DirectionalLight(0x9fb4d8, 0.75), hemi = new THREE.HemisphereLight(0xdfe6f2, 0x54483a, 1.15);
@@ -66,6 +82,11 @@ function stage(cls) {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: TONE, uniforms: { tSrc: { value: null } }, depthTest: false, depthWrite: false }));
     quad.frustumCulled = false; QUAD = { quad, scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }; QUAD.scene.add(quad);
   }
+  return { scene, cam };
+}
+function stage(cls) {
+  const el = document.createElement('div'), cv = document.createElement('canvas'), ctx = cv.getContext('2d'), { scene, cam } = studio();
+  el.className = cls; cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv);
   let rt = null, out = null, buf = null, img = null, busy = false, frames = 0, refused = 0, last = Promise.resolve(false);
   function size() {
     const k = Math.min(window.devicePixelRatio || 1, MOST), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
@@ -78,17 +99,10 @@ function stage(cls) {
     cam.aspect = w / h; cam.updateProjectionMatrix(); return true;
   }
   function draw() {
-    const r = G.renderer, was = r.getRenderTarget(), alpha = r.getClearAlpha(), sky = U.uSkyColor.value, fog = U.uFogDensity.value;
-    r.getClearColor(_col);
-    /* the sky's edge light and the mist are the world's and change with its hour: the page has its own, and none */
-    U.uSkyColor.value = SKY; U.uFogDensity.value = 0;
-    r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.render(scene, cam);
-    QUAD.quad.material.uniforms.tSrc.value = rt.texture; r.setRenderTarget(out); r.render(QUAD.scene, QUAD.cam);
-    busy = true; const im = img;
+    busy = true; const r = G.renderer, im = img; expose(scene, cam, rt, out);
     /* what is handed back says whether these pixels reached the page. A read the card refuses is counted and not thrown:
        the next frame asks again, so a player sees the last picture a frame longer */
     last = r.readRenderTargetPixelsAsync(out, 0, 0, out.width, out.height, buf).then(() => { busy = false; if (im !== img) return false; ctx.putImageData(im, 0, 0); frames++; return true; }, () => { busy = false; refused++; return false; });
-    U.uSkyColor.value = sky; U.uFogDensity.value = fog; r.setClearColor(_col, alpha); r.setRenderTarget(was);
     return last;
   }
   /* nothing is on the page between one thing and the next */
@@ -96,7 +110,7 @@ function stage(cls) {
   /* one picture by itself, whatever G.noDraw says, for a check: after any picture already on its way, and handing back
      whether this one's pixels reached the page. `aim` sets the eye for it, as a tick would */
   async function alone(aim) { while (busy) await last; if (!size()) return false; aim(); return draw(); }
-  return { el, scene, cam, size, draw, wipe, alone, get busy() { return busy; }, get frames() { return frames; }, get refused() { return refused; }, get px() { return rt ? [rt.width, rt.height] : null; } };
+  return { el, cv, scene, cam, size, draw, wipe, alone, get busy() { return busy; }, get frames() { return frames; }, get refused() { return refused; }, get px() { return rt ? [rt.width, rt.height] : null; } };
 }
 
 export function makeFigure() {
@@ -195,59 +209,71 @@ export function makeFigure() {
 // whatever makes it largest there, which on a card broader than it is tall lays it along the slant, and it turns about
 // its own length. So a dagger and a greatsword are as long as each other on the card: each is shown, not measured.
 // A thing that is worn is taken off a body made in its look (rig.js, wornPiece) and stands as it stands on you, seen
-// from a little above, so that a coat or a helm is seen to be hollow. Anything else has no shape and shows nothing.
-export function makeThing() {
-  const S0 = stage('pn-thing'), lean = new THREE.Group(), spin = new THREE.Group(), c = new THREE.Vector3();
-  S0.scene.add(lean); lean.add(spin);
-  let want = null, key = null, has = null, mesh = null, ang = 0, half = 0, girth = 0, long = false, above = 0, worn = false;
-  function drop() {
-    if (!mesh) { has = null; return; }
-    /* a held thing's shape and its stuff are every such thing's, and stay; a bow's string is its own, and so is the
-       shape of a worn piece, which was cut for this card */
-    spin.remove(mesh); if (mesh.userData.string) mesh.userData.string.geometry.dispose(); if (worn) mesh.geometry.dispose();
-    mesh = null; has = null; S0.wipe();
-  }
-  function build() {
-    drop(); worn = typeof want !== 'string'; mesh = worn ? wornPiece(want.spec, want.slot) : heldItem(want); has = key;
-    if (!mesh) return;
-    const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
-    const sz = g.boundingBox.getSize(_v); let X = sz.x, Y = sz.y, Z = sz.z;
-    /* a held thing's length stood upright: a blade's point, a mace's head and a torch's are at -Z (rig.js), so that end
-       goes up. A worn piece stands as it is worn */
-    if (worn) mesh.rotation.set(0, 0, 0); else if (sz.z >= sz.x && sz.z >= sz.y) { mesh.rotation.set(Math.PI / 2, 0, 0); Y = sz.z; Z = sz.y; } else if (sz.x > sz.y) { mesh.rotation.set(0, 0, Math.PI / 2); X = sz.y; Y = sz.x; }
-    mesh.position.copy(g.boundingBox.getCenter(c)).applyEuler(mesh.rotation).negate(); spin.add(mesh);
-    half = Y / 2; girth = Math.hypot(X, Z) / 2; long = !worn && Y > LONG * Math.max(X, Z); above = worn ? ABOVE : 0;
+// from a little above, so that a coat or a helm is seen to be hollow. Anything else has a shape of its own
+// (actors/things.js), standing as it was modelled: Michael, 25 Dec 2026, "every item needs to be shown when it's
+// selected, like weapons are now" (Session 3622).
+
+/* what a page shows an item as: its own shape's id in an object, the kind of a held thing, or { slot, spec } for a worn
+   one off a body like `base`; null for a thing with no shape, which the `smoke` suite allows nothing to be */
+export function seenAs(id, base) { const it = ITEMS[id]; return hasThing(id) ? { thing: id } : (it && (shapeOf(it) || pieceOf(it, base))) || null; }
+export const keyOf = (w) => (!w ? null : typeof w === 'string' ? w : w.thing ? 'thing:' + w.thing : w.slot + JSON.stringify(w.spec));
+/* the thing made, and stood about its own middle: how it is to be framed, and `drop` to let it go */
+export function pose(want) {
+  const own = !!want.thing, worn = !own && typeof want !== 'string', t = own ? THINGS[want.thing] : {}, mesh = own ? thing(want.thing) : worn ? wornPiece(want.spec, want.slot) : heldItem(want); if (!mesh) return null;
+  const g = mesh.geometry, c = new THREE.Vector3(); if (!g.boundingBox) g.computeBoundingBox();
+  const sz = g.boundingBox.getSize(_v); let X = sz.x, Y = sz.y, Z = sz.z;
+  /* a held thing's length stood upright: a blade's point, a mace's head and a torch's are at -Z (rig.js), so that end
+     goes up. A worn piece stands as it is worn, and a thing with a shape of its own as it was made */
+  if (worn || own) mesh.rotation.set(0, 0, 0); else if (sz.z >= sz.x && sz.z >= sz.y) { mesh.rotation.set(Math.PI / 2, 0, 0); Y = sz.z; Z = sz.y; } else if (sz.x > sz.y) { mesh.rotation.set(0, 0, Math.PI / 2); X = sz.y; Y = sz.x; }
+  mesh.position.copy(g.boundingBox.getCenter(c)).applyEuler(mesh.rotation).negate();
+  let deep = Math.hypot(X, Z) / 2, wide = deep; const sway = t.sway || 0;
+  /* how far it truly reaches from the line it turns about: a round thing is not as broad as the box round it */
+  if (own) { const p = g.attributes.position, m = mesh.position; let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, (p.getX(i) + m.x) ** 2 + (p.getZ(i) + m.z) ** 2); deep = wide = Math.sqrt(r); if (sway) wide = Math.min(wide, X / 2 + Z / 2 * Math.sin(sway)); }
+  return { mesh, half: Y / 2, wide, deep, sway, long: own ? !!t.lean : !worn && Y > LONG * Math.max(X, Z), above: own ? (t.up === undefined ? ABOVE : t.up) : worn ? ABOVE : 0,
     /* seen first a little past its broad side, which for a shield is its face; a worn piece a little past its front (a
-       body faces -Z) */
-    ang = (worn ? Math.PI : X < Z ? -Math.PI / 2 : 0) - 0.55;
+       body faces -Z); a thing of its own as its row says */
+    yaw: own ? (t.yaw === undefined ? 0.3 : t.yaw) : (worn ? Math.PI : X < Z ? -Math.PI / 2 : 0) - 0.55, kind: own ? want.thing : worn ? want.slot : want, worn,
+    /* a held thing's shape and its stuff are every such thing's, and stay; a bow's string is its own, and so
+       is the shape of a worn piece and of a thing's own, which were made for this card */
+    drop() { const u = mesh.userData; if (u.string) u.string.geometry.dispose(); if (worn || u.own) g.dispose(); } };
+}
+/* the eye set so that the thing fills its picture at every point of its turn */
+export function frameThing(q, cam, lean) {
+  /* how large it can be at each lean: as it turns it fills a round bar of its length and girth, and the bar must lie
+     inside the picture, whose half height is the measure here and whose half breadth is then its shape */
+  const th = Math.tan(FOV * Math.PI / 360), up = Math.abs(q.above); let a = 0, most = 0;
+  for (let e = 0; e <= (q.long ? LEAN : 0) + 1e-6; e += 0.05) {
+    const k = Math.min(cam.aspect / (q.half * Math.sin(e) + q.wide * Math.cos(e)), 1 / (q.half * Math.cos(e + up) + q.deep * Math.sin(e + up)));
+    if (k > most) { most = k; a = e; }
   }
+  const far = ROOM / (most * th) + q.deep;
+  lean.rotation.z = -a; cam.position.set(0, far * Math.sin(q.above), far * Math.cos(q.above)); cam.lookAt(0, 0, 0);
+}
+export function makeThing() {
+  const S0 = stage('pn-thing'), lean = new THREE.Group(), spin = new THREE.Group();
+  S0.scene.add(lean); lean.add(spin);
+  let want = null, key = null, has = null, q = null, t = 0, fresh = false;
+  function drop() { if (q) { spin.remove(q.mesh); q.drop(); S0.wipe(); } q = null; has = null; }
+  function build() { drop(); has = key; q = pose(want); t = 0; fresh = true; if (q) spin.add(q.mesh); }
+  const aim = () => { spin.rotation.y = q.sway ? q.yaw * 0.5 + Math.sin(t * SPIN * 1.1) * q.sway : q.yaw + t * SPIN; frameThing(q, S0.cam, lean); };
   return {
     el: S0.el,
-    // what to show: the kind of a held thing (rig.js), or { slot, spec } for a worn one (state.js, pieceOf), or nothing
-    show(what) { want = what || null; key = !want ? null : typeof want === 'string' ? want : want.slot + JSON.stringify(want.spec); if (!want) drop(); },
+    // what to show, as seenAs gives it, or nothing
+    show(what) { want = what || null; key = keyOf(want); if (!want) drop(); },
     tick(dt) {
       if (!want || !G.renderer) return;
       if (has !== key) build();
-      if (!mesh) return;
-      ang += dt * SPIN; spin.rotation.y = ang;
+      if (!q) return;
+      t += dt;
       if (G.noDraw || S0.busy || !S0.size()) return;
-      aim(); S0.draw();
+      aim(); const come = S0.draw();
+      /* a new thing comes up softly, from the moment there is a picture of it */
+      if (fresh) { fresh = false; const cv = S0.cv; cv.style.opacity = 0; come.then((ok) => { cv.style.opacity = ''; if (ok && cv.animate) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); }); }
     },
     rest() { drop(); want = null; key = null; },
     /* for a check: the thing as it stands, drawn once by itself; true when it is on the page */
-    picture() { return mesh ? S0.alone(aim) : Promise.resolve(false); },
+    picture() { return q ? S0.alone(aim) : Promise.resolve(false); },
     /* what it shows, for a check to read: whether a thing is there, which, whether it is one that leans, how many times drawn */
-    get state() { return { on: !!mesh, kind: !mesh ? null : worn ? want.slot : want, worn: !!mesh && worn, leans: !!mesh && long, drawn: S0.frames, refused: S0.refused, size: S0.px }; },
+    get state() { return { on: !!q, kind: q ? q.kind : null, worn: !!q && q.worn, leans: !!q && q.long, drawn: S0.frames, refused: S0.refused, size: S0.px }; },
   };
-  function aim() {
-      /* how large it can be at each lean: as it turns it fills a round bar of its length and girth, and the bar must lie
-         inside the picture, whose half height is the measure here and whose half breadth is then its shape */
-      const cam = S0.cam, th = Math.tan(FOV * Math.PI / 360); let a = 0, most = 0;
-      for (let q = 0; q <= (long ? LEAN : 0) + 1e-6; q += 0.05) {
-        const k = Math.min(cam.aspect / (half * Math.sin(q) + girth * Math.cos(q)), 1 / (half * Math.cos(q + above) + girth * Math.sin(q + above)));
-        if (k > most) { most = k; a = q; }
-      }
-      const far = ROOM / (most * th) + girth;
-      lean.rotation.z = -a; cam.position.set(0, far * Math.sin(above), far * Math.cos(above)); cam.lookAt(0, 0, 0);
-  }
 }

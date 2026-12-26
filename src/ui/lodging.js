@@ -8,6 +8,8 @@
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { S, ITEMS, count } from '../game/state.js';
+import { makeThing, seenAs } from './figure.js';   /* the chosen thing on its card, and the rows' small pictures (Session 3622) */
+import { Thumbs } from './thumbs.js';
 import { LET, paid, daysLine, endLine, weeksOpen, rentCost, wouldEnd, payRent, kept, keptOf, stow, fetch, spare, held, full, elsewhere } from '../game/lodging.js';
 
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
@@ -48,6 +50,7 @@ export function rentLeaf(h, close) {
 export function chestLeaf(h, close, T) {
   const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
   const el = h('div', 'pn-view pn-bookwrap pn-shop pn-store'), rentLine = h('span', 'pn-meta'), other = h('span', 'pn-meta'), box = {}, tot = {}, card = {}, lists = { pack: [], chest: [] };
+  const thing = makeThing();
   let id = null, side = 'pack', sel = null, at = 0, said = '';
   const n = (sd, k) => (sd === 'pack' ? count(k) : keptOf(id, k)), can = (sd, k) => (sd === 'pack' ? spare(k) : full(k) ? 0 : keptOf(id, k)), why = (sd, k) => (sd === 'pack' ? held(k) : full(k));
   const btn = (cls, text, fn) => { const b = h('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
@@ -79,7 +82,7 @@ export function chestLeaf(h, close, T) {
       const nm = h('span', 'pn-nm', it.name); if (q > 1) nm.appendChild(h('i', 'pn-qty', '×' + q));
       const word = sd === 'pack' ? 'Put away' : 'Take', one = h('button', 'pn-storeone', sd === 'pack' ? '›' : '‹'), lot = h('button', 'pn-storeone', 'all'); one.type = lot.type = 'button'; one.dataset.go = 'one'; lot.dataset.go = 'all'; one.title = word + (q > 1 ? ' one' : ''); lot.title = word + ' all ' + c;
       if (c > 0) add(go, c > 1 ? lot : null, one);
-      out.appendChild(add(r, h('span', 'pn-mk', sd === 'pack' && T.worn(k) ? '❦' : ''), nm, go));
+      out.appendChild(add(r, h('span', 'pn-mk', sd === 'pack' && T.worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nm, go));
     }
     b.appendChild(out); b.scrollTop = top; tot[sd].textContent = all ? all + (all === 1 ? ' thing' : ' things') : '';
   }
@@ -91,10 +94,10 @@ export function chestLeaf(h, close, T) {
     at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); { const w = elsewhere(id); other.textContent = w.length ? 'What is here is only here. You also have things in ' + w.join(' and ') + '.' : ''; } rentLine.textContent = ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
   }
   function lit() {
-    const pad = Input.pad;
+    const pad = Input.pad, shape = sel ? seenAs(sel, G.player && G.player.base) : null; thing.show(shape); if (!shape) thing.el.remove(); else if (thing.el.parentNode !== card[side].el) card[side].el.insertBefore(thing.el, card[side].el.lastChild);
     for (const sd of ['pack', 'chest']) {
       for (const r of box[sd].querySelectorAll('.pn-row')) r.classList.toggle('is-sel', sd === side && r.dataset.id === sel);
-      const c = card[sd], it = sd === side ? ITEMS[sel] : null; c.el.classList.toggle('is-idle', !it); c.one.hidden = c.all.hidden = !it;
+      const c = card[sd], it = sd === side ? ITEMS[sel] : null; c.el.classList.toggle('is-idle', !it); c.el.classList.toggle('has-thing', !!(it && shape)); c.one.hidden = c.all.hidden = !it;
       if (!it) { c.name.textContent = c.stat.textContent = ''; c.desc.textContent = sd === 'pack' ? 'Choose a thing to put away.' : 'Choose a thing to take.'; continue; }
       const k = can(sd, sel), no = why(sd, sel); c.name.textContent = it.name; c.stat.textContent = no || T.statLine(sel); c.stat.classList.toggle('is-why', !!no); c.desc.textContent = it.desc || '';
       c.one.textContent = sd === 'pack' ? 'Put away' : 'Take'; c.one.classList.toggle('is-off', !(k > 0)); c.all.hidden = !(k > 1); c.all.textContent = 'All ' + Math.min(k, 1e6);
@@ -103,9 +106,9 @@ export function chestLeaf(h, close, T) {
   }
   const see = () => { const r = box[side].querySelector('.pn-row.is-sel'); if (r) r.scrollIntoView({ block: 'nearest' }); if (at === 0) box[side].scrollTop = 0; };
   return {
-    el, draw,
+    el, draw, thing,
     show(arg) { id = (arg && arg.id) || id; side = 'pack'; sel = null; at = 0; said = ''; lists.pack = []; lists.chest = []; if (!S.c.inv.length) side = 'chest'; draw(); box.pack.scrollTop = box.chest.scrollTop = 0; },
-    tick() { if (Input.navUse && sel) { move(side, sel, true); see(); } },
+    tick(dt) { thing.tick(dt); Thumbs.tick(); if (Input.navUse && sel) { move(side, sel, true); see(); } },
     key(e) {
       const l = lists[side];
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { if (l.length) { const i = Math.max(0, Math.min(l.length - 1, l.indexOf(sel) + (e.code === 'ArrowDown' ? 1 : -1))); if (l[i] !== sel) { sel = l[i]; at = i; said = ''; lit(); see(); say('ui_tick'); } } return true; }
