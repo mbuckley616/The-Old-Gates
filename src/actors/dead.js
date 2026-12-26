@@ -578,6 +578,7 @@ export function buildDead(which = {}, o = {}) {
    Laid over the animator's pose after it is made, on the head, the neck, the jaw, the left arm and the feet only: the
    sword arm and the trunk are the fight's, and nothing here moves a blade. None of it is read by anything. */
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+export const WALLPOSE = { arm: [0.34, 0, 0.1], fore: [0.1, 0, 0] };
 export function deadLife(foe, o = {}) {
   const rig = foe.rig, b = rig.bones, jawB = rig.more.jaw, r = rng('deadlife:' + foe.id), ph = r() * 20, side = r() < 0.5 ? 1 : -1, lolls = 0.5 + r() * 0.5, drag = r() < 0.6 ? (r() < 0.5 ? 'R' : 'L') : null;
   const S = { t: ph, jaw: 0.5, up: 0, woke: 0, far: false };
@@ -602,7 +603,10 @@ export function deadLife(foe, o = {}) {
     const want = down ? 0.08 : fight ? 0.95 : 0.42 + 0.16 * Math.sin(t * 1.7) + 0.2 * jerk + 0.25 * sat(moving / 2.4) * Math.abs(Math.sin(t * 5.2));
     S.jaw += (want - S.jaw) * Math.min(1, dt * (fight ? 14 : 5)); jawB.quaternion.setFromEuler(_e.set(-0.5 * S.jaw, 0, side * 0.06 * S.jaw));
     /* the arm with no sword in it hangs dead and swings behind the body's turn */
-    if (foe.wall) { if (foe.block) { add(b.armL, -0.25, 0, 0); add(b.neck, 0.16, 0, 0); } }
+    /* a shield soldier carries the shield before it, its face over the rim: the arm that bears it is set, not left to the
+       animator's guard (which is a hand's, and turns boards on a forearm edge-on); it comes down as a blow begins */
+    if (foe.wall) { S.sh = (S.sh || 0) + ((foe.block && !down ? 1 : 0) - (S.sh || 0)) * Math.min(1, dt * 9); const k = S.sh;
+      if (k > 0.01) { _q.setFromEuler(_e.set(WALLPOSE.arm[0], WALLPOSE.arm[1], WALLPOSE.arm[2])); b.armL.quaternion.slerp(_q, k); _q.setFromEuler(_e.set(WALLPOSE.fore[0], WALLPOSE.fore[1], WALLPOSE.fore[2])); b.foreL.quaternion.slerp(_q, k); add(b.neck, 0.2 * k, 0, 0); add(b.spine, 0.1 * k, 0, 0); } }
     else if (!fight && !down) { add(b.armL, 0.1 * Math.sin(t * 0.9), 0, -0.07 * lolls); add(b.foreL, -0.12 - 0.08 * Math.sin(t * 0.9 + 0.6), 0, 0); add(b.handL, 0.25, 0, 0.2 * side); }
     /* one foot is dragged: turned in, its toe down */
     if (drag && !down && !fight) { add(b['foot' + drag], 0.16 * sat(moving / 1.5), (drag === 'R' ? -1 : 1) * 0.34, 0); add(b['toe' + drag], 0.3 * sat(moving / 1.5), 0, 0); }
