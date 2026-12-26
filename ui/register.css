@@ -1,0 +1,67 @@
+/* The register of saves and the challenge's page (src/ui/register.js, src/ui/challenge.js; Session 3598). On the kit of
+   ui/panels.css; every class of the register's begins pn-rg, of the challenge's pn-ch. */
+
+.pn-register{width:min(1180px,95vw);max-height:none;height:min(660px,93vh);padding:1.7em 2.3em 1.3em}
+.pn-register .pn-head{align-items:center}
+.pn-rgsub{margin-left:1em;font:italic 1em/1.2 var(--fell);color:var(--ink-soft)}
+.pn-rgcols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.5fr) minmax(0,1.06fr)}
+.pn-rgcol{min-width:0;min-height:0;display:flex;flex-direction:column;padding:0 1.3em}
+.pn-rgcol:first-child{padding-left:0}
+.pn-rgcol:last-child{padding-right:0}
+.pn-rgcol+.pn-rgcol{border-left:1px solid var(--pn-hair)}
+.pn-rgfoot{text-align:center;margin-top:.5em}
+
+.pn-rgwho,.pn-rgsaves{margin-right:-.6em;padding-right:.6em}
+.pn-rgman,.pn-rgrow{position:relative;cursor:pointer;border-bottom:1px solid rgba(90,65,40,.2)}
+.pn-rgman{padding:.45em .6em .5em .75em}
+.pn-rgrow{display:flex;align-items:center;gap:.75em;padding:.4em .55em .4em .6em}
+.pn-rgman:hover,.pn-rgrow:hover{background:rgba(120,80,30,.08)}
+.pn-rgman.is-sel,.pn-rgrow.is-sel{background:linear-gradient(90deg,rgba(122,31,16,.13),rgba(122,31,16,.03));box-shadow:inset 3px 0 rgba(122,31,16,.45)}
+/* the one the keys are on */
+.pn-rgman.is-lit,.pn-rgrow.is-lit{background:linear-gradient(90deg,rgba(122,31,16,.24),rgba(122,31,16,.07));box-shadow:inset 4px 0 var(--rubric)}
+.pn-rgname{display:flex;align-items:baseline;gap:.6em}
+.pn-rgname b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:1.25em/1.15 var(--display);letter-spacing:.02em}
+.pn-rgname em{font:italic .86em/1 var(--fell);color:var(--gilt)}
+.is-sel>.pn-rgname b,.is-sel .pn-rgday{color:var(--rubric)}
+.pn-rgline{font-size:.92em;line-height:1.25;color:var(--ink-soft)}
+.pn-rgfaint{font:italic .86em/1.25 var(--fell);color:#71583a}
+.pn-rgtext{flex:1 1 0;min-width:0}
+.pn-rgtext .pn-rgline,.pn-rgtext .pn-rgfaint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-rgrow.is-bad .pn-rgline{white-space:normal}
+.pn-rgday{font-size:1.06em;line-height:1.2}
+.pn-rgago{flex:none;align-self:flex-start;padding-top:.15em;font:italic .84em/1.2 var(--fell);color:#71583a}
+.pn-rgthumb,.pn-rgpic{position:relative;flex:none;overflow:hidden;background:linear-gradient(160deg,rgba(90,65,40,.28),rgba(60,40,20,.42));border:1px solid rgba(60,38,16,.75);box-shadow:0 0 0 2px rgba(240,225,185,.75),0 0 0 3px rgba(90,65,40,.4)}
+.pn-rgthumb{width:5.9em;aspect-ratio:16/9;margin:2px}
+.pn-rgpic{width:auto;aspect-ratio:16/9;margin:3px 3px .55em}
+.pn-rgpic.is-none{display:none}
+.pn-rgthumb img,.pn-rgpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pn-rgnopic{position:absolute;inset:0;display:grid;place-items:center;font:italic .95em var(--fell);color:rgba(46,28,12,.7)}
+.pn-rgplus{flex:none;width:3.93em;margin:2px;text-align:center;font-size:1.5em;line-height:1.6;color:var(--gilt)}
+.pn-rgbig{font:1.22em/1.15 var(--display);color:var(--rubric);letter-spacing:.01em}
+.pn-rgfacts{margin:.3em 0 .1em;font-size:.95em}
+.pn-rgfacts .pn-dv{padding:.1em .1em}
+.pn-rgfacts .pn-num{text-align:right}
+.pn-rgacts{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.6em}
+.pn-rgacts .pn-btn{font-size:.95em;padding:.45em .9em .48em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-rgdrop{border-color:rgba(90,65,40,.55)}
+.pn-rgacts .is-lit{color:var(--rubric);border-color:var(--rubric);box-shadow:0 0 0 2px var(--rubric)}
+.pn-rgacts .is-armed{color:#f6e6c2;background:#8a2415;border-color:#5e150a}
+.pn-rgtell{margin-top:.55em;min-height:1.3em;font:italic 1em/1.3 var(--fell);color:var(--ink-soft);text-wrap:pretty}
+.pn-rgtell.is-armed{color:var(--rubric)}
+
+.pn-said.is-stay{opacity:1;animation:none;color:var(--rubric);max-width:19em;margin:.2em auto 0;line-height:1.3}
+.pn-twho{display:block;font:italic .62em/1.2 var(--fell);letter-spacing:.02em;opacity:.8}
+
+.pn-challenge{width:min(46em,94vw)}
+.pn-chsub,.pn-chfoot{text-align:center;font:italic 1em/1.35 var(--fell);color:var(--ink-soft)}
+.pn-chsub{margin-top:.25em}
+.pn-chfoot{margin-top:.9em}
+.pn-chlist{display:flex;flex-direction:column}
+.pn-chrow{display:grid;grid-template-columns:1.3em 6.6em minmax(0,1fr) 4.4em 4.8em;gap:0 .6em;align-items:baseline;padding:.5em .7em .55em .4em;text-align:left;border-bottom:1px solid rgba(90,65,40,.2)}
+.pn-challenge .pn-chrow{text-align:left;border-bottom:1px solid rgba(90,65,40,.2);padding:.5em .7em .55em .4em}
+.pn-chrow b{font:1.25em/1.1 var(--display);letter-spacing:.03em}
+.pn-chmk{color:var(--rubric);opacity:0}
+.pn-chrow.is-set .pn-chmk{opacity:1}
+.pn-chrow.is-set b{color:var(--rubric)}
+.pn-chrow.is-on{background:linear-gradient(90deg,rgba(122,31,16,.16),rgba(122,31,16,.04));box-shadow:inset 3px 0 var(--rubric)}
+.pn-chnum{text-align:right;white-space:nowrap;font-size:.95em;color:var(--ink-soft)}

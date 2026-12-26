@@ -3,6 +3,7 @@
 // and what follows. Rolls that decide an outcome come from a stream keyed by who struck whom and which swing.
 import { G, say } from './ctx.js';
 import { rng, clamp } from '../core/util.js';
+import { harmFrom } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
 
 const V3 = THREE.Vector3;
 const _b = new V3(), _t = new V3(), _p = new V3(), _q = new V3();
@@ -90,6 +91,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
   const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
   const took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; dmg *= took;
+  const hard = harmFrom(att);   /* the challenge: what the blow takes from health, and only that (a guard pays what it always paid) */
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !keen) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
@@ -102,7 +104,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     const big = def.big ? 1.5 : 1, ward = !!tgt.ward;
     if (tgt.team === 'player') {
       const cost = dmg * 0.95 * big * (tgt.guardCost || 1); if (ward) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
-      const chip = dmg * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
+      const chip = dmg * hard * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
       if (ward ? tgt.mp <= 0 : tgt.stam <= 0) { if (ward) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
@@ -114,7 +116,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }
-  dmg *= 1 - clamp(tgt.armor, 0, 0.8);
+  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8));
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);

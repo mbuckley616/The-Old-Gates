@@ -397,13 +397,12 @@ const worldSeed = () => { try { return crypto.getRandomValues(new Uint32Array(1)
 export function startNew(make) {
   Tutor.reset();
   const m = typeof make === 'string' ? { name: make } : make || {};
-  /* the telling that was here is set aside, never destroyed: the title offers it again (game/save.js) */
-  /* (from a jump-in, the opening's, there is nothing of the player's in the rows to set aside: they are the jump's own) */
+  /* (from a jump-in, the opening's, the rows are the jump's own) */
   /* (and a new game begun from a jump is its own telling: dying in it is the game's dying, not the jump begun again) */
   /* a world has a number of its own, rolled once as it begins and kept in its row (`S.w.seed`; Session 3435): what differs
      from one telling to the next is read off it (game/mimics.js). A jump-in names its own, and under a script it is 0 */
   const seed = m.seed === undefined ? (G.testing ? 0 : worldSeed()) : m.seed;
-  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.setAside(); apply();
+  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.begin(); apply();   /* a character of its own, beside whoever there is (game/save.js; Session 3598) */
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
@@ -418,13 +417,26 @@ export function startNew(make) {
     after(11, () => { G.hud.hintT = 24; });
   }, WAKE_HOLD);
 }
-export function continueGame() {
-  if (!Save.read()) return false;
+/* `took`: a save chosen in the register, as `Save.keep` gave it; with none, the one being played or the newest */
+export function continueGame(took) {
+  if (!Save.read(took)) return false;
   /* a save that reads can still be one this build cannot stand up: it is left in its rows, and the title says so */
   try { apply(); } catch (e) { console.error('the save could not be stood up', e); Save.stumbled(); newGame(); G.started = false; return false; }
   fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
   after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
   return true;
+}
+/* A save chosen in the register (ui/register.js). From the title it is taken up as Continue is. In the middle of a game the
+   screen goes dark first, and what that game still owed (its timers, a fight, a horse under you, a rest) goes with it. The
+   game then writes its own save where you now stand, so that Continue is this one from here on */
+function takeUp(took) {
+  const go = () => {
+    const p = G.player, was = G.started; timers.length = 0; again = null; saveT = -1; saveNote = false; autoT = 75; G.hitstop = 0; G.talking = false; G.hud.bq.length = 0; Tutor.reset(); if (G.hud.introDrop) G.hud.introDrop(); unwake();
+    if (was) { p.revive(p.pos.x, p.pos.z, p.yaw); G.cam.release(); }
+    if (continueGame(took)) { G.cinematic = false; Save.write(); } else { G.started = false; fadeTo(0, 0.6); }
+  };
+  if (!G.started) { go(); return; }
+  busy = true; G.control = false; if (fade.v >= 1) go(); else fadeTo(1, 0.35, go);
 }
 // a jump-in (game/jumps.js): one moment set up whole, with no title before it and no opening lines. `setup` makes the
 // save; dying in a jump begins it again.
@@ -514,7 +526,7 @@ export const Play = {
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     G.on('newGame', (make) => startNew(make));
-    G.on('continue', () => continueGame());
+    G.on('continue', (took) => (took ? takeUp(took) : continueGame()));
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });
     /* your own death is a fall and a break in the music (backlog 1.9): it stops where it is, and is not asked for
@@ -581,7 +593,7 @@ export const Play = {
     Save.stand(p);   /* where you last stood on something, for a save made in the air (game/save.js) */
     // saving: soon after something worth keeping, and now and then besides
     if (G.opening) saveT = 0; /* nobody is saved on the glass: the one who stands there is not yet anyone */
-    if (saveT > 0) { saveT -= real; if (saveT <= 0) { const ok = Save.write(); if (saveNote) { G.emit('note', ok ? 'Saved' : 'The save could not be written'); saveNote = false; } } }
+    if (saveT > 0) { saveT -= real; if (saveT <= 0) { const ok = Save.write(); if (saveNote && ok) G.emit('note', 'Saved'); saveNote = false; /* (a write that fails says so itself, and why: game/save.js) */ } }
     autoT -= real; if (autoT <= 0) { autoT = 75; if (!fighting(40) && !busy && !G.opening) Save.write(); }
     // light from the nearest fires, once it is dark enough to matter
     lightT -= real;

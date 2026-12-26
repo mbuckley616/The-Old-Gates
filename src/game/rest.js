@@ -115,6 +115,7 @@ G.restOptions = G.restOptions || [];
 G.restOptions.push(
   { id: 'time', label: 'Pass time', order: 10, open: () => page('time') },
   { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && (isOpen(G.zone) || !!behind()), open: () => page('travel') },
+  { id: 'save', label: 'Save', order: 50, open: () => { if (G.Panels) G.Panels.open('register', 'save'); } },   /* the register of saves (ui/register.js; Session 3598) */
   { id: 'leave', label: 'Leave', order: 90, open: () => Rest.leave() },
 );
 /* Rows that stand only until another module brings its own of the same id, whichever of the two is loaded first (so

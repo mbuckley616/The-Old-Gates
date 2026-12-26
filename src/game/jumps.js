@@ -41,6 +41,7 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
 import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
 stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
@@ -1018,6 +1019,8 @@ export const JUMPS = {
     say: 'Walk on west, out of the vale. Turn round to come back.',
     at: [-984, 31, Math.PI / 2], setup() { blooded(); } },
 };
+/* the saves' page, and the Outlaw Chief on the first and the last step of the challenge: made of rows above (Session 3598) */
+Object.assign(JUMPS, saveJumps(JUMPS, { after }));
 for (const k in JUMPS) JUMPS[k].id = k;
 
 // A jump is set up, not lived: its banners, notes and sounds are held back, the world does not answer the ring yet,
