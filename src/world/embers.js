@@ -112,7 +112,8 @@ export function stone(room) {
   if (room.mat) return room.mat;
   const base = kitMaterial(), m = room.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); m.customProgramCacheKey = () => 'ogembers'; m.userData.u = room.u;
   m.onBeforeCompile = (sh, r) => {
-    base.onBeforeCompile(sh, r); Object.assign(sh.uniforms, room.u);
+    base.onBeforeCompile(sh, r); Object.assign(sh.uniforms, room.u, { uLampOn: { value: new THREE.Vector4(0, 0, 0, 0) } });   /* its light is baked: it does not ask the table the bodies do (embers-light.js) */
+   
     sh.vertexShader = 'attribute vec2 aLamp; varying vec2 vLamp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = aLamp;');
     sh.fragmentShader = 'varying vec2 vLamp; uniform vec3 uLampCol; uniform vec3 uSkyIn; uniform vec3 uHearthAt; uniform float uFront; uniform float uBand; float emD_; float emK_;\n' + sh.fragmentShader
       .replace('* 0.5 * inner;', `* 0.5 * inner;

@@ -9,6 +9,7 @@ import { gloomVolume } from '../render/gloom.js';
 import { under } from './ironhaven-rooms-light.js';
 import { Embers } from '../game/embers.js';
 import { G } from '../game/ctx.js';
+import { shine, watch } from './embers-light.js';
 
 /* the rock is the ground, as in the Crypt of First Light: known from the moment the page loads, since its dead stand on it */
 const Z = roomZone(ID); Z.ground = ground; Z.land = true; Z.solid = ROCK; byFeet(Z); void Zones;
@@ -28,7 +29,7 @@ function seen(room) {
 function build(g, zone) {
   const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a), light: Embers.light, douse: Embers.douse, lit: Embers.isLit };
   for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } }
-  out.spots.push(...Embers.spots()); Embers.raise(g); return out;
+  out.spots.push(...Embers.spots()); Embers.raise(g); watch(); return out;
 }
 export const EMBERS = {
   id: ID, name: 'The Crypt of Embers', within: 'Within the Crypt of Embers', street: 'The heath', exit: 'Go out to the heath', enter: 'Go in: The Crypt of Embers',
@@ -45,6 +46,6 @@ export const EMBERS = {
   heard: (p) => { const o = Embers.heard(p); for (const q of PIECES) if (q.heard) for (const [k, v] of Object.entries(q.heard(p))) o[k] = Math.max(o[k] || 0, v); return o; },
   outside: (g, zone) => { for (const q of PIECES) if (q.outside) q.outside(g, zone); },
   foes: () => [...Embers.rows(), ...PIECES.flatMap((p) => (p.foes ? p.foes() : []))],   /* (and any a piece has that are not of the dead: `foes`; Session 3644) */
-  tick(p, dt, room) { under(p, roof); seen(roomAt(p.pos.x, p.pos.z, p.pos.y)); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
+  tick(p, dt, room) { under(p, roof); seen(roomAt(p.pos.x, p.pos.z, p.pos.y)); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); shine(); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {}))),
 };

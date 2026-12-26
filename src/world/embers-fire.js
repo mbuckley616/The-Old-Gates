@@ -97,7 +97,7 @@ export function hearth(M, h, foot, high) {
   const y = h.y + (high ? 0.08 : -0.02), n = 16; if (high) { M.ink(INK.mono, SURF.block, 0.06); for (let i = 0; i < n; i++) { const p = (k, r, yy) => [h.x + Math.cos(k / n * 2 * PI) * r, yy, h.z + Math.sin(k / n * 2 * PI) * r]; M.quad(p(i, h.r * 1.2, y), p(i, h.r * 0.96, y), p(i + 1, h.r * 0.96, y), p(i + 1, h.r * 1.2, y)); M.quad(p(i, h.r * 0.96, y), p(i, h.r * 0.9, y - 0.2), p(i + 1, h.r * 0.9, y - 0.2), p(i + 1, h.r * 0.96, y)); } }
   M.ink(0x1b1917, SURF.plain, 0.2).drum(h.x, y - 0.24, h.z, h.r * 0.94, h.r * 0.94, 0.05, 14, true); for (let i = 0; i < 26; i++) { const a = M.rnd() * 6.28, r = h.r * 0.75 * Math.sqrt(M.rnd()); boulder(M, h.x + Math.cos(a) * r, y - 0.13 + 0.05 * M.rnd(), h.z + Math.sin(a) * r, 0.08 + 0.05 * M.rnd(), 0x211c18); }
 }
-export const put = (M, name, room, lk, kit) => { const a = light(M, lk), m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = kit.stone(room); m.castShadow = false; m.receiveShadow = true; m.updateMatrix(); return m; };
+export const put = (M, name, room, lk, kit, day) => { const a = light(M, lk); if (day) for (let i = 0; i < a.length; i += 2) { a[i + 1] = a[i]; a[i] = 0; } /* `day`: what falls on it is the sky's, and needs no hearth */ const m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = kit.stone(room); m.castShadow = false; m.receiveShadow = true; m.updateMatrix(); return m; };
 
 function build(g, zone, kit) {
   const out = { fires: [], glows: [], spots: [] }, last = ROOMSOF.last, ash = ROOMSOF.ash;
