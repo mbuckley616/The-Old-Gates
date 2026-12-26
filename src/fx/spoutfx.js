@@ -29,3 +29,10 @@ export function drawSpout(s, dt) {
   }
 }
 export function noSpout() { k = 0; if (m) m.visible = false; }
+
+/* fire's burst (game/mixed.js): flame that is gone before the camera, which follows five metres behind, comes through it. The
+   flight's own trail filled the whole picture with fire, because a burst is a straight dash away from the eye */
+export function drawBurst(p, dt) {
+  const g = G.fx && G.fx.glow; if (!g) return; const c = p.centre(new THREE.Vector3()), v = p.vel, n = Math.max(3, Math.round(dt * 480)), r = (k) => (Math.random() - 0.5) * 2 * k;
+  for (let i = 0; i < n; i++) { const k = Math.random() * dt; g.emit(c.x - v.x * k + r(0.25), c.y - v.y * k + r(0.6), c.z - v.z * k + r(0.25), v.x * 0.45 + r(0.7), r(0.7), v.z * 0.45 + r(0.7), 0.1 + Math.random() * 0.14, 0.42, 2.7, 0.45 + Math.random() * 0.4, 0.05, 0.5, -1, 1.2, -0.45); }
+}

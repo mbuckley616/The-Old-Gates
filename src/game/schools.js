@@ -488,7 +488,7 @@ export const Schools = {
   },
   falling(p, w, dt) {
     const z = Zones[p.zone], u = Math.min(1, w.t / w.T), ease = w.air ? u * (0.4 + 0.6 * u) : u, n = Math.max(1, Math.ceil(w.a.distanceTo(w.b) * dt / w.T / 0.5)), from = w.e || 0; p.airT += dt; p.rig.root.visible = false; let end = u >= 1;
-    for (let i = 1; i <= n; i++) { const e = lerp(from, ease, i / n); _a.lerpVectors(w.a, w.b, e); _a.y += 4 * w.h * e * (1 - e); if (e > 0.08 && e < 0.97 && z.blocked(_a.x, _a.y + 0.9, _a.z, 0.2)) { end = true; break; } _b.copy(_a).sub(p.pos); p.pos.copy(_a); }
+    for (let i = 1; i <= n; i++) { const e = lerp(from, ease, i / n); _a.lerpVectors(w.a, w.b, e); _a.y += 4 * w.h * e * (1 - e); if (z.open) _a.y = Math.max(_a.y, z.groundAt(_a.x, _a.z, _a.y + 1.2)); /* over a rise on the way, never through it */ if (e > 0.08 && e < 0.97 && z.blocked(_a.x, _a.y + 0.9, _a.z, 0.2)) { end = true; break; } _b.copy(_a).sub(p.pos); p.pos.copy(_a); }
     w.e = ease; p.vel.copy(_b).multiplyScalar(n / dt).clampLength(0, 40); Looks.ball(p.centre(_c)); Looks.trail(p, w, dt);
     if (!end) return true;
     const g = topAt(z, p.pos.x, p.pos.z, p.pos.y + 1); this.ended(p); p.vel.set(0, 0, 0); if (p.pos.y - g < 2) { p.pos.y = Math.max(g, z.groundAt(p.pos.x, p.pos.z, p.pos.y + 1)); p.grounded = true; p.wet = 0; p.leaping = false; p.airT = 0; } else p.softFall = true;

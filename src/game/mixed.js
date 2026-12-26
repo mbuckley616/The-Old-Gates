@@ -19,7 +19,7 @@ import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { damp, lerp } from '../core/util.js';
 import { Looks } from '../fx/schoolfx.js';
-import { drawSpout, noSpout } from '../fx/spoutfx.js';
+import { drawBurst, drawSpout, noSpout } from '../fx/spoutfx.js';
 import { Course, COURSE } from '../world/mixcourse.js';
 import { MixPage } from '../ui/mixpage.js';
 
@@ -99,7 +99,7 @@ export const Mixed = {
   burst(p, yaw) {
     const c = this.S; if (!c.pay(BURST.cost)) return; this.spout = null; this.burstT = G.t; this.aired = !p.grounded; const z = Zones[p.zone];
     c.pw = { kind: 'burst', t: 0, dx: -Math.sin(yaw), dz: -Math.cos(yaw), low: p.grounded, gap: 0, hit: new Set(), dir: new V3(-Math.sin(yaw), 0, -Math.cos(yaw)), sp: BURST.speed, px: p.pos.x, pz: p.pos.z, want: 0, y: z.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5) };
-    p.mode = 'power'; p.yaw = yaw; p.act = null; p.block = false; p.gliding = false; p.missile = true; p.dive = -0.25; Looks.ignite(p); G.sound?.play('flame_lash', { vol: 1, pitch: 0.75, at: p.pos }); say('roll', p.pos); G.cam?.shake(0.2); G.emit('rolled');
+    p.mode = 'power'; p.yaw = yaw; p.act = null; p.block = false; p.gliding = false; p.missile = true; p.dive = -0.25; Looks.fireburst(p.centre(new V3()), 0.55); G.sound?.play('flame_lash', { vol: 1, pitch: 0.75, at: p.pos }); say('roll', p.pos); G.cam?.shake(0.2); G.emit('rolled');
   },
   bursting(p, w, dt) {
     const c = this.S, K = BURST, z = Zones[p.zone]; const stuck = w.t > 0.05 && w.want > 0.05 && Math.hypot(p.pos.x - w.px, p.pos.z - w.pz) < w.want * 0.35;
@@ -109,7 +109,7 @@ export const Mixed = {
     const g = Math.max(z.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.6), z.open ? waterAt(p.pos.x, p.pos.z) : -1e9); if (w.low && p.pos.y - g > 1.4) w.low = false; if (w.low) p.pos.y = damp(p.pos.y, g + 0.12, 22, dt); p.grounded = false;
     w.gap += K.speed * dt; if (w.gap > 1.7 && w.low && g > (z.open ? waterAt(p.pos.x, p.pos.z) : -1e9) + 0.05) { w.gap = 0; c.patches.push({ x: p.pos.x, y: g, z: p.pos.z, r: K.patch, t: 2.6, n: 0, zone: p.zone }); }
     for (const f of [...G.foes]) if (!f.dead && !f.gone && f.zone === p.zone && !w.hit.has(f) && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < f.radius + 1.1 && Math.abs(f.pos.y - p.pos.y) < 2) { w.hit.add(f); if (strike(p, f, { name: 'burst', word: true, ours: true, skill: 'arcana', dmg: K.dmg, post: 0.8, stop: 0.03 }, { n: ++p.swingN, charge: 1 }, f.centre(new V3())) === 'hit' && !f.dead) c.burn(f); }
-    w.px = p.pos.x; w.pz = p.pos.z; w.want = K.speed * dt; Looks.trail(p, w, dt); return true;
+    w.px = p.pos.x; w.pz = p.pos.z; w.want = K.speed * dt; drawBurst(p, dt); return true;
   },
   /* out of fire's flight by the dodge, whichever school has it */
   fromFlight(p) {
