@@ -271,7 +271,7 @@ function jawW(x, y, z, row) {
      at all at its corners, so it opens as a U and the corners keep their place; and below the corners the cheek goes
      with the jaw more the nearer the chin, so nothing creases */
   if (row ? row > 0 : y >= MOUTH) return 0;
-  const ax = Math.abs(x), yy = row ? MOUTH : y, base = sm(MOUTH, 1.58, yy), u = Math.max(0, 1 - Math.pow(ax / (MW - 0.001), 2.2));
+  const ax = Math.abs(x), yy = row ? MOUTH : y, base = sm(MOUTH, 1.58, yy), u = Math.max(0, 1 - Math.pow(ax / (MW - 0.001), 3.2));   /* (3.2: an open mouth is round at the bottom, not a point; Session 3646) */
   return sm(0.03, -0.03, z) * (base + (1 - base) * u);
 }
 /* The lower face is made a tenth shorter than the slices lay it out (Session 3616: from the nose's foot to the chin's was
