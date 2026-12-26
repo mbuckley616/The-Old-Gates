@@ -266,6 +266,23 @@ try {
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
 
+  /* the Sky Leviathan (actors/leviathan.js; Session 3671): made on its jump-ins and nowhere else; a sail struck is lost by
+     itself, two of them gone bring it down onto the apron with what it is laid open, and it gets up; the air about the
+     apron and the hall's wind are its own, and gone with it */
+  const lev = await page.evaluate(async () => {
+    const { strike } = await import('/src/game/combat.js');
+    const mine = () => G.Lifts.list.filter((l) => l.id.startsWith('leviathan')).length, e0 = G.errs.length, was = G.noDraw;
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'leviathan') && !mine(); G.jump('leviathan-foot'); G.noDraw = true; G.run(5, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'leviathan:0'), p = G.player, out = { none, made: !!f }; if (!f) { G.noDraw = was; return out; }
+    const e = f.lv, till = (fn, n) => { for (let i = 0; i < n && !fn(); i++) G.step(1 / 60); return fn(); }, V = THREE.Vector3; p.hp = p.hpMax = 9999; out.woke = till(() => f.ai === 'fight' && e.state === 'round', 300); out.lifts = mine();
+    /* a blade drawn through the middle of a sail, as a blow is */
+    let n = 0; const cut = (at) => { const o = new V(); if (!f.swept(p, at.clone().add(new V(0, 0.4, 0)), at.clone().add(new V(0, -0.4, 0)), at, at, o)) return; const a = { n: ++n, charge: 1 }; strike(p, f, { dmg: 1, post: 1 }, a, o); };
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 24 && e.sail[k] > 0; i++) { e.inPass = 0; cut(e.body.sailMid[k]); G.step(1 / 60); } out.sails = e.sail.filter((h) => h > 0).length;
+    out.down = till(() => e.state === 'down', 900); G.run(10, 1 / 60); const q = e.body.head; out.lies = q.y < 2 && Math.abs(q.x) < 15 && q.z > -196 && q.z < -172; const h0 = f.hp; cut(q); out.open = f.armor; out.hurt = Math.round(h0 - f.hp);
+    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
+  });
+  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, and nothing of its wind is left behind', lev.none && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
+
   /* an enemy's blow drawn on the ground before it lands (his note, 26 Dec 2026; Session 3633; `groundMarks`, game/ctx.js):
      off for one who has never touched the settings, seen when it is turned on, and the blow falls either way */
   const seen = await page.evaluate(() => {
