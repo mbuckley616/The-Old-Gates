@@ -2,7 +2,9 @@
 // Novice to Master. It only changes damage"). One number of the world's row, `S.w.challenge`, changed by `setChallenge`
 // and read by `harmFrom`, which `strike` (game/combat.js) asks once for every blow there is. What it changes is the
 // health a blow takes and nothing else: what a guard pays for it, what staggers, parries and throws, an enemy's level,
-// loot and gold are the same at every step. Falls, drowning and poison in the blood are not blows and are never asked.
+// loot and gold are the same at every step. Two harms have no blow in them and
+// ask for themselves: venom in the blood (game/venom.js, `theirs`) and what a lit school does as it lingers, a burn or a
+// throw's landing (`sear`, game/schools.js, `yours`). Your own falls and drowning are nobody's, and never ask.
 // The middle step is the game as it was before this. A new game's is chosen with the look (game/opening.js), and it can be
 // changed at any time from the pause (ui/challenge.js). Jump-ins, the measuring fighter and the suites begin at the middle.
 import { G } from './ctx.js';
@@ -21,4 +23,5 @@ export const MIDDLE = 2;
 export const stepOf = (w) => (CHALLENGE[w && w.challenge] ? w.challenge : MIDDLE);
 export function setChallenge(n) { if (!CHALLENGE[n] || S.w.challenge === n) return false; S.w.challenge = n; G.emit('challenge', n); return true; }
 /* what a blow's harm is multiplied by, by whose it is: yours, and theirs who fight on your side; or anyone else's */
-export const harmFrom = (att) => { const c = CHALLENGE[stepOf(S.w)]; return att.team === 'player' || att.team === 'ally' ? c.yours : c.theirs; };
+export const yours = () => CHALLENGE[stepOf(S.w)].yours, theirs = () => CHALLENGE[stepOf(S.w)].theirs;
+export const harmFrom = (att) => (att.team === 'player' || att.team === 'ally' ? yours() : theirs());

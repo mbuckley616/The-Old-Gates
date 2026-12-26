@@ -81,8 +81,9 @@ export class Actor {
   }
   get fx() { return -Math.sin(this.yaw); }
   get fz() { return -Math.cos(this.yaw); }
-  dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z); }
-  yawTo(o) { return yawTo(this.pos.x, this.pos.z, o.pos.x, o.pos.z); }
+  /* `aimAt`: the part of a thing many bodies wide that is being turned at (actors/colossus.js; Session 3593) */
+  dist(o) { const q = o.aimAt || o.pos; return Math.hypot(q.x - this.pos.x, q.z - this.pos.z); }
+  yawTo(o) { const q = o.aimAt || o.pos; return yawTo(this.pos.x, this.pos.z, q.x, q.z); }
   centre(out) { return out.set(this.pos.x, this.pos.y + this.height * 0.6, this.pos.z); }
 
   physics(dt) {

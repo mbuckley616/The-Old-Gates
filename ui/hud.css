@@ -74,6 +74,7 @@
 .foebar{position:absolute;left:0;top:0;width:74px;height:7px;background:#0c0a08;border:1px solid #000;box-shadow:0 0 0 1px rgba(160,122,56,.7);opacity:0;will-change:transform}
 .foebar i{position:absolute;left:0;top:0;bottom:2px;background:linear-gradient(#d8503a,#8a1c12);display:block}
 .foebar u{position:absolute;left:0;bottom:0;height:2px;background:#e8c860;display:block}
+.foebar s{position:absolute;left:-1px;bottom:9px;height:4px;background:linear-gradient(#d8f6ff,#4fb4e8);text-decoration:none;display:none;box-shadow:0 0 6px rgba(120,210,255,.8)}.foebar.cold s{display:block}.foebar.ice{box-shadow:0 0 0 1px #bfeaff,0 0 10px #6cc8ff}
 .foebar.open{box-shadow:0 0 0 1px #f0d070,0 0 10px #f0c040}
 .foebar.ally i{background:linear-gradient(#7fb4e6,#2f5f96)}
 .reticle{position:absolute;left:0;top:0;width:26px;height:26px;border:1.5px solid rgba(244,232,200,.9);border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.8),inset 0 0 4px rgba(0,0,0,.6);opacity:0}

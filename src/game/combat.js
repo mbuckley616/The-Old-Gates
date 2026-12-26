@@ -42,6 +42,7 @@ export function sweep(att, a) {
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
     if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
+    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
     const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
     /* a beast is longer than it is wide. Its body is counted as a circle about its middle, and its head stands out a
        third of a metre before that circle: a blow seen to pass through a wolf's head counted for nothing (his note of
@@ -78,6 +79,8 @@ export function blast(att, x, z, r, def, a) {
 export const HIDDEN = { hand: 3, shot: 2 };
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
   if (tgt.dead) return 'none';
+  /* a school's part in a blow (game/schools.js), on its test links alone: a dome stops one, stone goes through a guard, and what follows one that landed is told at the end */
+  const sch = G.schools, mine = !!sch && att === G.player; if (sch && sch.stops(att, tgt, def, pt)) return 'none';
   /* a blow you are no part of (his on them, theirs on him) is seen and heard, and is not felt: no held frame, no
      shake, and a small grey number */
   const felt = att.team !== 'ally' && tgt.team !== 'ally';
@@ -87,13 +90,14 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   const crit = !!def.crit || tgt.mode === 'stagger', hid = !!att.sneak && !!tgt.knows && !tgt.knows(att), keen = crit || hid;
   let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1) * (hid ? (def.shot || def.spell || def.word ? HIDDEN.shot : HIDDEN.hand) : 1);
   if (att.dmgMod) dmg *= att.dmgMod(tgt, def, a);
+  if (mine) dmg *= sch.harm(tgt, def, a);
   /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
   const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
-  const took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; dmg *= took;
+  let took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; if (mine) took = sch.takes(tgt, def, took); dmg *= took; if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
   const hard = harmFrom(att);   /* the challenge: what the blow takes from health, and only that (a guard pays what it always paid) */
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
-  if (tgt.block && facing && !def.unblockable && !keen) {
+  if (tgt.block && facing && !def.unblockable && !keen && !(mine && sch.breaks(tgt, def, a, pt))) {
     if (G.t - tgt.parryT <= PARRY_WINDOW + (tgt.parryBonus || 0) && def.parry !== false) {
       G.fx?.spark(pt, 'parry', 22); say('parry', pt); G.hitstop = Math.max(G.hitstop, 0.1); G.cam?.shake(0.3);
       /* a blade turned leaves its owner open. An arrow turned leaves the archer where it stood, thirty metres off */
@@ -103,9 +107,9 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     /* a ward is a guard paid in magicka: harm for harm what a block costs in breath, out of a smaller purse */
     const big = def.big ? 1.5 : 1, ward = !!tgt.ward;
     if (tgt.team === 'player') {
-      const cost = dmg * 0.95 * big * (tgt.guardCost || 1); if (ward) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
+      const cost = dmg * 0.95 * big * (tgt.guardCost || 1), pool = ward && !tgt.basics; if (pool) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
       const chip = dmg * hard * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
-      if (ward ? tgt.mp <= 0 : tgt.stam <= 0) { if (ward) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
+      if (pool ? tgt.mp <= 0 : tgt.stam <= 0) { if (pool) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
       /* a guard stops the harm of a blow and not its weight: what the weapon adds to that (a mace's 60%) is added here too */
@@ -128,5 +132,6 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
   else if (tgt.post >= tgt.postMax && tgt.mode !== 'stagger') { tgt.onHurt(att, def, kx, kz); tgt.onStagger(tgt.staggerDur || 2); }
   else tgt.onHurt(att, def, kx, kz);
+  if (mine) sch.landed(tgt, def, a, pt, kx, kz, dmg);
   return 'hit';
 }

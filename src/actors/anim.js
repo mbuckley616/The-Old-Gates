@@ -2,6 +2,7 @@
 // How a person moves, with no stored clips: feet that plant where the body is going and legs solved to reach them,
 // a spine that leans and counter-turns, arms that swing or are solved to a hand target, and moves given as a few keys
 // of where the hand is and where the blade points.
+import { skatePose } from './skating.js';
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
@@ -288,7 +289,8 @@ export class HumanAnim {
     if (!this.started) { this.started = true; for (const f of this.feet) { f.pos.set(s.x + cy * 0.1 * sc * f.side, s.y, s.z - sy * 0.1 * sc * f.side); f.yaw = s.yaw; } }
 
     // ---- what the body is asked to do
-    const mode = s.mode || 'move', run = sat(v / 4.5), ph = this.phase * TAU;
+    const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
+    const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
     P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
@@ -435,6 +437,8 @@ export class HumanAnim {
       this.f1.set(-0.11 + a * 0.07 + Math.sin(T * 1.3 + 2) * 0.014, -0.8 + kl * 0.09 + Math.sin(T * 0.8 + 2.6) * 0.02, -0.05 - Math.sin(T * 1.7 + 0.5) * 0.04 - kl * 0.05);
       P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = 0.2 + Math.sin(T * 1.3 + 1) * 0.07; P.aL = 0.2 + Math.sin(T * 1.1 + 3.4) * 0.07;
       P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
+      /* a missile's flight (game/schools.js; its test links alone): the arms laid back along the body and the legs together */
+      if (s.missile) { P.ab = 0.16; P.aR = P.aL = -0.12; P.eR = P.eL = 0.06; this.f0.set(0.06, -0.88, 0.02); this.f1.set(-0.06, -0.88, -0.02); snap = 16; }
     } else if (mode === 'swim') {
       /* afloat and under way (actors/player.js, SWIM): the breaststroke, once round every SWIM.stroke (0.95 s), or with
          the sprint held the crawl (below). The hands, together ahead, part and sweep out, come
@@ -524,7 +528,7 @@ export class HumanAnim {
 
     // the glide's lie is eased, so the body tips into it and stands out of it
     this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
-    if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
+    if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03 + (s.missile ? s.dive : 0)) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
     // and a swimmer's: laid out along the top of the water, the head clear of it
     this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt); this.rig.swim = this.sw;
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
@@ -559,6 +563,7 @@ export class HumanAnim {
       }
     }
 
+    if (sk8 && !(s.rest)) { snap = skatePose(this, s, P, (x, z, y) => zone.groundAt(x, z, y)); fw = 1; }
     this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
@@ -663,8 +668,8 @@ export class HumanAnim {
       else ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
       thigh.quaternion.copy(_qh).invert().multiply(_qa);
       shin.quaternion.copy(_qa).invert().multiply(_qb);
-      _qf.setFromEuler(_E.set(f.pitch, f.yaw, 0, 'YXZ'));
-      if (this.fw > 0.001) _qf.slerp(_qb, this.fw * 0.85);
+      _qf.setFromEuler(_E.set(f.pitch, f.yaw + (sk8 && this.toes ? this.toes[i] * this.fw : 0), 0, 'YXZ'));
+      if (this.fw > 0.001 && !sk8) _qf.slerp(_qb, this.fw * 0.85);
       foot.quaternion.copy(_qb).invert().multiply(_qf);
     }
     // ---- arms

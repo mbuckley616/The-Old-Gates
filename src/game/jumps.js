@@ -21,6 +21,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3601) */
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
@@ -75,6 +76,7 @@ import { STALKER_AT } from '../actors/stalker.js';
 import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's jump-ins (Session 3449), on a line of its own */
 import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
+import { COLOSSUS_AT } from '../actors/colossus.js';   /* where the stone giant's floor is laid on its jump-ins (Session 3593), on a line of its own */
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
 import { ICE_AT } from '../actors/ice.js';   /* and the creature of ice (Session 3592) */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
@@ -176,6 +178,15 @@ function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
+/* the six schools' powers, prototypes (Session 3601): had only from these links. Every weapon in the pack, the three ways of
+   moving that were already built, a pool of a hundred, and one school lit on the blade in hand (game/schools.js) */
+function schooled(school, weapon = 'iron_sword', foes = true) {
+  blooded(); for (const id of ['iron_greatsword', 'hunting_bow', 'old_staff', 'old_wand', 'iron_dagger']) give(id, 1, true); give('arrow', 60, true);
+  S.c.equip.shield = null; if (S.c.equip.weapon !== weapon) equip(weapon); S.c.glide = S.c.leap = S.c.swift = true; S.c.bonus.mp = 60; S.c.schools = true; S.c.schoolsBegin = { school }; if (foes) setFlag('school_field');
+}
+const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
+const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
+const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
@@ -206,6 +217,15 @@ export const JUMPS = {
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
   'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
+  /* the six schools' powers, each on the practice field with its own school lit (Session 3601; game/schoolfield.js) */
+  schools: schoolOn('All six schools of magic', 'tine', 'The second round of every power, on a field by the bay: outlaws thirty metres ahead, one with a shield and one with a bow, wolves to your left, a bear and three of the dead to your right. Fire is lit on your sword.'),
+  'school-fire': schoolOn('Fire: thrown flame, flight and the crash', 'tine', 'Fire is lit on your sword: every swing throws flame the way the blade goes, out to six metres or more, and an overhead throws it straight ahead. Hold jump in the air to fly where you look. Hold F to choose a spot and let go to come down on it as a ball of fire.'),
+  'school-water': schoolOn('Water: slowing, ice and the wave', 'uisce', 'Water is lit on your sword: each blow slows an enemy more until it freezes, with a blue bar over it that says how near it is, and a strong blow shatters it. Hold sprint to put ice under your feet: skate, and go out across the bay ahead. F sends a wave that carries enemies off, and can be cast while you skate.'),
+  'school-stone': schoolOn('Stone: a second try', 'cloch', 'Rock lies over your arms, and blows neither stop you nor push you. Hold guard to raise a slab, and strike from behind it to send it at them. A strong blow sends the ground up ahead of it. Hold sprint to charge and knock enemies flying. Hold jump and let go for the great jump. F heaves the ground under everybody near, and then throws the three boulders that came up with it.'),
+  'school-wind': schoolOn('Wind: gusts, the run and the whirlwind', 'gaoth', 'Wind is lit on your sword: every blow sends out a gust, and a strong one, a sprint’s or a jump’s among them, throws everybody it reaches. Hold sprint to run on the wind, and hold jump in the air to glide. Hold F to choose a spot and let go for a whirlwind that gathers enemies, and lifts you if you glide into it.'),
+  'school-shadow': schoolOn('Shadow: the double, the step and the dark', 'scath', 'Shadow is lit on your sword: your double strikes every blow again from where you stood, at half harm. Your dodge is a step of twelve metres through the dark, behind an enemy if one is near, and those who had you lose you for a second and a half. F puts the dark on you and takes it off: nobody sees you past arm’s reach, and it drains magicka while it is on.'),
+  'school-light': schoolOn('Light: the dead, blinding, the pane and the dome', 'solas', 'Light is lit on your sword: it does most of twice the harm to the dead, and three of them stand to your right. A perfect parry blinds those near and costs no magicka. Jump again in the air and a pane of light is under your feet for four seconds. F raises a clear dome that stops blows and arrows.'),
+  'schools-hill': { name: 'The schools’ ways of moving, from a hilltop', what: 'The top of the crypt hill, eighty metres over the vale, with a long slope down to the bay ahead of you and no enemies. Water is lit: hold sprint and go downhill to slide all the way to the bay and out over it. Then light the others up here: fire to fly (hold jump in the air), stone for the great jump, wind for the sprint and the glide, shadow for the step, light for the pane.' + SCHOOL_KEYS, hour: 10.5, say: 'Hold sprint, go downhill, and slide to the bay. Then try the others from up here.', at: HILL_AT, setup() { schooled('uisce', 'iron_sword', false); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
@@ -605,6 +625,14 @@ export const JUMPS = {
   /* and by night (Session 3590; world/chapelkeep.js): in the churchyard at the south door, behind all seven */
   'chapel-night': { name: 'The chapel in the wood, by night', what: 'The same old church, late in the evening. You are crouched at the back of it. Ahead, six of the dead kneel in rows with their backs to you, and a Wraith hangs before the altar. Stand up, run or strike one and miss, and they all get up, a second or so apart. The Wraith holds them up: put it down, and those who are left fall with it. Stay crouched and go up behind it, or shoot it with the bow in your pack, or go out by the door on your right, round to the rubble heap on the north side, and creep along the wall’s top over their heads.', hour: 22,
     at: facing(...chapelAt(-4.9, 0.6), ...chapelAt(4, 0.2)), open() { G.player.sneak = true; }, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
+  /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
+     in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
+  colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When lines light up on the floor, stand between them. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+    say: 'Its stone hardly feels a sword. Get out from under its fist, then run up its arm and strike the light at its neck.',
+    at: [COLOSSUS_AT.x, COLOSSUS_AT.z + COLOSSUS_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 90, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('colossus'); } },
+  'colossus-late': { name: 'A stone giant, half beaten', what: 'The same giant on the same floor with half its health gone. It gets up, and its legs burst: what is left fights on with its hands for feet. Its fist is still a way up, with either arm, and it drags itself at you along a lit line on the floor: step aside, and strike the light that falls in front of it.', hour: 9,
+    say: 'Step out of the lit line when it drags itself at you, then strike the light in front of it.',
+    at: [COLOSSUS_AT.x, COLOSSUS_AT.z + COLOSSUS_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 90, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('colossus'); setFlag('colossus_late'); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
