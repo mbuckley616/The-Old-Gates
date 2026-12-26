@@ -35,7 +35,7 @@ export const ITEMS = {
   // Armour (armourK, below; Michael's B on Session 3165's second question), so at a new character's 10 these three
   // stop the 5, 14 and 26 in a hundred they stopped before the skill counted
   travel_clothes: { name: 'Traveller’s Clothes', type: 'body', armor: 0.0625, value: 10, look: {}, desc: 'What you woke in. Whoever dressed you expected a long road.' },
-  leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.175, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116 }, desc: 'Stiff as a board until it has been rained on twice.' },
+  leather_jerkin: { name: 'Boiled Leather Jerkin', type: 'body', armor: 0.175, value: 90, look: { armour: 0x4a3524, pauldron: 0x3a2a1c, bracer: 0x2e2116, trim: 0x2e2116, pauldronK: 1.3, skirtK: 1.1 }, desc: 'Stiff as a board until it has been rained on twice.' },
   crown_mail: { name: 'Crown Mail', type: 'body', heavy: true, armor: 0.325, value: 320, look: { armour: 0x7d8288, sleeve: 0x6c7076, pauldron: 0x8d9299, bracer: 0x5d6168, trim: 0xb08c3a, metal: true }, desc: 'Riveted rings under a crimson surcoat band. The Crown does not lend these.' },
   // worn on the head, the hands and the legs (backlog 1.12; the names, the lines and where each is sold are his A of
   // 11 Dec 2026, "All seven as picked"). Each piece's `look` is laid over the body's (actors/rig.js: helm, gauntlet,
@@ -44,7 +44,7 @@ export const ITEMS = {
   leather_cap: { name: 'Boiled Leather Cap', type: 'head', armor: 0.03, value: 30, look: { helm: 'cap', helmC: 0x4a3420, helmTrim: 0x2e2116 }, desc: 'Boiled, and shaped on a block that was not your head. It turns rain, branches and the flat of a blade.' },
   kettle_hat: { name: 'Kettle Hat', type: 'head', heavy: true, armor: 0.06, value: 110, look: { helm: 'kettle', helmC: 0x5d6168, helmTrim: 0x4a4e55 }, desc: 'An iron bowl with a brim, as a pot has. Bram says the brim is for whatever comes down.' },
   crown_helm: { name: 'Crown Helm', type: 'head', heavy: true, armor: 0.07, value: 160, look: { helm: 'nasal', helmC: 0x62676e, helmTrim: 0xb08a2e }, desc: 'An iron cone, a gilt band, a bar down the nose. The bar is the first thing you stop seeing.' },
-  hide_gauntlets: { name: 'Hide Gauntlets', type: 'hands', armor: 0.02, value: 25, look: { gauntlet: 0x4e3b28 }, desc: 'Thick hide and a long cuff. A hedger’s, before they were anyone’s armour.' },
+  hide_gauntlets: { name: 'Hide Gauntlets', type: 'hands', armor: 0.02, value: 25, look: { gauntlet: 0x4e3b28, cuffK: 1.25 }, desc: 'Thick hide and a long cuff. A hedger’s, before they were anyone’s armour.' },
   iron_gauntlets: { name: 'Iron Gauntlets', type: 'hands', heavy: true, armor: 0.05, value: 95, look: { gauntlet: 0x42464c }, desc: 'A cuff to the forearm and a plate for every finger. You will not thread a needle in them.' },
   leather_greaves: { name: 'Boiled Leather Greaves', type: 'legs', armor: 0.03, value: 35, look: { greaves: 0x3a2c1e }, desc: 'Shin and knee in boiled hide. The outlaws at the watchtower wear the same, and for the same reason.' },
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
