@@ -312,9 +312,9 @@ function guard(B, v, far, bone, x, y0, y1, r, c) {
 function shield(B, v, far, o) {
   const cx = -0.25, cy = o.y || 1.1, R = o.r || 0.34, ct = Math.cos(o.turn ?? 1.2), st = Math.sin(o.turn ?? 1.2), tr = (x, y, z) => [cx + (x - cx) * ct + z * st, y, -(x - cx) * st + z * ct - (o.fwd ?? 0.085)], na = far ? 8 : 18, nr = far ? 2 : 4, W = ['foreL', 1], s = v.seed + 80, gone = (a) => { const d = Math.atan2(Math.sin(a - o.gone * D2R), Math.cos(a - o.gone * D2R)); return Math.abs(d) < (o.bite || 0.9); };
   grid(B, na, nr, (i, j) => { const a = (i / na) * Math.PI * 2, rr = R * (j / (nr - 1)) * (j === nr - 1 ? 0.9 + 0.1 * hsh(i, 1, s) : 1), y = cy + rr * Math.cos(a), z = rr * Math.sin(a);
-    return { p: tr(cx - 0.016 * (1 - (rr / R) * (rr / R)), y, z), c: j === nr - 1 && !far ? tone(o.rim, 0.7 + 0.4 * hsh(i, 2, s)) : mix(tone(o.board, 0.7 + 0.35 * hsh(Math.round(z * 22), 3, s)), o.paint, o.paint ? 0.55 * hsh(Math.round(z * 22), j, s + 1) : 0), w: W }; },
+    return { p: tr(cx - 0.016 * (1 - (rr / R) * (rr / R)), y, z), c: j === nr - 1 && !far ? tone(o.rim, 0.7 + 0.4 * hsh(i, 2, s)) : (o.paint && Math.abs(y - cy - 0.3 * z) < 0.05 && hsh(i, j, s + 1) < 0.8 ? tone(o.paint, 0.9 + 0.3 * hsh(i, j, s + 4)) : tone(o.board, 0.75 + 0.4 * hsh(Math.round(z * 22), 3, s))), w: W }; },
   { wrap: true, two: 0.55, inside: [0.4, cy, 0], keep: (i, j) => !(j >= 1 && gone(((i + 0.5) / na) * Math.PI * 2) && hsh(i, j, s + 2) < 0.85) && !(j === nr - 2 && hsh(i, 5, s) < 0.12) });
-  B.ellipsoid(tr(cx - 0.024, cy, 0), [0.05, 0.062, 0.05], tone(o.rim, 0.9), W, { ws: far ? 5 : 8, hs: far ? 3 : 5 });
+  B.ellipsoid(tr(cx - 0.024, cy, 0), [0.05, 0.062, 0.05], tone(o.rim, 1.5), W, { ws: far ? 5 : 8, hs: far ? 3 : 5 });
 }
 /* a strap that has slipped: off the shoulder and down across the trunk to the far hip, and round behind */
 function strap(B, v, far, c, o = {}) {
@@ -370,7 +370,7 @@ const KIT = {
       coat(B, v, far, { hung: true, top: 1.505, hem: 0.8, off: 0.03, salt: 7, rag: 0.42, rents: 4, rent: 0.5, tear: { a: -35, y: 1.3, r: 0.1 }, col: cloth(0x6a1c16, v.seed + 7) });
       helm(B, v, far, { profile: [[1.845, 0.006], [1.83, 0.034], [1.806, 0.058], [1.776, 0.076], [1.745, 0.085], [1.722, 0.087], [1.714, 0.089]], col: rusty(STEEL, RUST, v.seed), trim: 0x6a5226, bands: true, nasal: true, dent: 0.005 });
       pauldron(B, v, far, -1, rusty(0x55555c, RUST, v.seed + 3), { k: 1.3 }); pauldron(B, v, far, 1, rusty(0x55555c, RUST, v.seed + 4), { k: 1.2, slip: 0.02 });
-      shield(B, v, far, { gone: 30, bite: 0.7, board: 0x4a3524, paint: 0x6a1c16, rim: 0x3c3a3e });
+      shield(B, v, far, { gone: 30, bite: 0.7, board: 0x8a7a64, paint: 0x8a2a20, rim: 0x6a6a70 });
       strap(B, v, far, 0x2a1c12, { off: 0.04, buckle: 0x6a5226 });
       guard(B, v, far, 'shinR', 0.093, 0.44, 0.14, 0.042, rusty(STEEL, RUST, v.seed + 5)); guard(B, v, far, 'shinL', -0.093, 0.44, 0.14, 0.042, rusty(STEEL, RUST, v.seed + 6));
     },
@@ -392,7 +392,7 @@ const KIT = {
       coat(B, v, far, { hung: true, top: 1.535, hem: 0.92, off: 0.016, rag: 0.1, rents: 2, rent: 0.25, tear: { a: 30, y: 1.2, r: 0.1 }, col: mail(0x4e5450, v.seed), fold: 0.005 });
       coat(B, v, far, { hung: true, top: 1.535, hem: 0.5, off: 0.046, salt: 9, arc: [70, 300], nu: 18, rag: 0.36, rents: 2, rent: 0.5, swell: 0.07, col: cloth(0x2c3440, v.seed + 9) });
       helm(B, v, far, { profile: [[1.832, 0.008], [1.82, 0.04], [1.796, 0.067], [1.764, 0.082], [1.735, 0.087], [1.712, 0.088, 0.012], [1.69, 0.09, 0.03]], col: rusty(BRONZE, VERD, v.seed + 2), trim: 0x6a5a2a, cheeks: [1], crest: true, drop: 0.035, dent: 0.004 });
-      pauldron(B, v, far, 1, rusty(BRONZE, VERD, v.seed + 3), { k: 1.25, slip: 0.03 }); shield(B, v, far, { gone: 190, bite: 1.5, r: 0.31, board: 0x3e3020, rim: 0x4a4a36 });
+      pauldron(B, v, far, 1, rusty(BRONZE, VERD, v.seed + 3), { k: 1.25, slip: 0.03 }); shield(B, v, far, { gone: 190, bite: 1.5, r: 0.31, board: 0x7e7260, paint: 0x3a5a4a, rim: 0x74744e });
       ring(B, BRONZE, ['armL', 1], (a) => [-0.2 + 0.026 * Math.cos(a), 1.3 + 0.004 * Math.sin(a), 0.026 * Math.sin(a)]);
       coat(B, v, far, { top: 1.04, hem: 0.72, off: 0.026, salt: 11, rag: 0.3, rents: 3, rent: 0.3, col: cloth(0x3a2a22, v.seed + 11) });
     },
@@ -605,7 +605,8 @@ function blades() {
   const notched = [[-0.1, w, -w, t], [-0.2, w, -w, t], [-0.26, w * 0.4, -w, t], [-0.3, w, -w, t], [-0.46, w * 0.95, -w * 0.95, t], [-0.5, w * 0.95, -w * 0.3, t], [-0.55, w * 0.9, -w * 0.9, t], [-0.72, w * 0.8, -w * 0.8, t * 0.8], [-0.8, w * 0.7, -w * 0.2, t * 0.7], [-len, 0.002, -0.002, 0.001]];
   const snapped = [[-0.1, w, -w, t], [-0.4, w, -w, t], [-0.6, w * 0.95, -w * 0.95, t], [-0.66, w * 0.9, -w * 0.5, t], [-0.7, w * 0.9, w * 0.1, t * 0.8], [-0.8, w * 0.86, w * 0.5, t * 0.6], [-len, w * 0.8, w * 0.72, 0.001]];
   const cleaver = [[-0.1, w * 0.8, -w * 0.8, t], [-0.3, w, -w * 0.9, t], [-0.55, w * 1.5, -w, t], [-0.74, w * 2.0, -w * 1.05, t * 0.9], [-0.82, w * 1.9, -w * 0.9, t * 0.8], [-len, -w * 0.2, -w * 0.8, 0.001]];
-  const mat = base.material || (base.children[0] && base.children[0].material);
+  /* a material of its own: the shared metal's rim (RIM_K 1.6) lit a rusted edge pale blue, the brightest thing on one */
+  const mat = lambert({ vertexColors: true }, { key: 'deadblade', fpars: '#define RIM_K 0.12', flight: RIM });
   const plain = [[-0.1, w, -w, t], [-0.3, w, -w, t], [-0.52, w * 0.92, -w * 0.92, t], [-len * 0.82, w * 0.8, -w * 0.8, t * 0.8], [-len, 0.002, -0.002, 0.001]];
   for (const prof of [plain, notched, snapped, cleaver]) {
     /* the hilt is the rusty sword's own: its blade is taken out and this one put in */
@@ -613,7 +614,7 @@ function blades() {
     const src = m.geometry.clone(), P = src.attributes.position, C = src.attributes.color, keep = [];
     for (let i = 0; i < P.count; i += 3) { let hilt = true; for (let k = 0; k < 3; k++) if (P.getZ(i + k) < -0.105) hilt = false; if (hilt) keep.push(i, i + 1, i + 2); }
     const g2 = mk(prof, 0x4a3424, prof === notched ? [2, 5, 8] : null), n = keep.length + g2.attributes.position.count, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-    keep.forEach((i, k) => { pos.set([P.getX(i), P.getY(i), P.getZ(i)], k * 3); col.set(C ? [C.getX(i), C.getY(i), C.getZ(i)] : [0.3, 0.25, 0.2], k * 3); nor.set([src.attributes.normal.getX(i), src.attributes.normal.getY(i), src.attributes.normal.getZ(i)], k * 3); });
+    keep.forEach((i, k) => { pos.set([P.getX(i), P.getY(i), P.getZ(i)], k * 3); col.set(C ? [C.getX(i) * 0.5, C.getY(i) * 0.48, C.getZ(i) * 0.45] : [0.15, 0.12, 0.1], k * 3); nor.set([src.attributes.normal.getX(i), src.attributes.normal.getY(i), src.attributes.normal.getZ(i)], k * 3); });
     pos.set(g2.attributes.position.array, keep.length * 3); col.set(g2.attributes.color.array, keep.length * 3); nor.set(g2.attributes.normal.array, keep.length * 3);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     m.geometry = g; m.material = mat; BLADES.push(m);
