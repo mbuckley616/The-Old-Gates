@@ -11,14 +11,14 @@
 // laid over each other; and those behind a wall are another (`wall`), heard from their door. With nobody there, nothing sounds.
 //
 // NO WORDS. A voice is a buzz in a throat of its own pitch, through a mouth that glides between vowels drawn at random and pulled
-// toward the middle one, closing a little between syllables: the melody of talk and its pace, and no consonant ever. All made in code,
+// toward the middle one, closing a little between syllables, with a breath of air where a consonant would be: the melody of talk and its pace, no more. All made in code,
 // a clip at a time, up to SPARE milliseconds of a frame, the first time a manner of voice is wanted, and kept:
 //   talk · merry (wider, brighter) · whisper · prayer (low, level, long) · shout (over a hammer) · laugh · cough · hum · snore
 //
 // Nothing here decides anything and nothing is saved. Every level is set by the meter (`node tools/roomsounds.mjs`): nobody has heard it.
 
 const SR = 16000, SPARE = 2, TAU = Math.PI * 2;
-export const SLOTS = 10, FULL = 26, RAISE = 0.08, LEVEL = 0.175;
+export const SLOTS = 10, FULL = 14, RAISE = 0.08, LEVEL = 0.175;
 /* how much of the time one who is in a conversation is speaking, as the murmur reckons it: with two, one at a time */
 const TALKS = 0.45;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
@@ -74,11 +74,12 @@ function phrase(manner, T) {
   return [out, t + 0.12];
 }
 /* one clip: the buzz (or the breath) of each syllable through three resonances one after another, which glide */
-function speak(ctx, manner, T) {
+function* speak(ctx, manner, T) {
   if (manner === 'snore') return breathe(ctx, T); if (manner === 'cough') return cough(ctx, T);
   const [sy, secs] = phrase(manner, T), n = Math.floor(secs * SR), d = new Float32Array(n), bright = MANNER[manner][7], air = manner === 'whisper' ? 1 : manner === 'laugh' ? 0.3 : T[2], tilt = 0.1 + 0.3 * bright;
   const a = [0, 0, 0], b = [0, 0, 0], cb = [0, 0, 0], cc = [0, 0, 0], F = [500 * T[1], 1450 * T[1], 2500 * T[1]], BW = manner === 'hum' ? [70, 400, 600] : [85, 130, 210]; let ph = 0, lp = 0, was = 0, i = 0, jit = 0, slow = 0;
   for (let s = 0; s < n; s++) {
+    if (s % 4000 === 3999) yield;
     const t = s / SR; while (i < sy.length - 1 && t >= sy[i + 1][0]) i++; const [t0, len, p0, p1, k, V] = sy[i], u = clamp((t - t0) / len, 0, 1), gone = t > t0 + len;
     /* the mouth opens and closes over a syllable; in talk it never quite shuts within a breath */
     const open = gone ? 0 : Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.6, shut = manner === 'hum' ? 0.55 : manner === 'laugh' ? 0 : i && i < sy.length - 1 ? 0.13 : 0, e = k * (gone ? 0 : shut + (1 - shut) * open); slow += 0.006 * (e - slow);
@@ -89,6 +90,12 @@ function speak(ctx, manner, T) {
     let x = (manner === 'whisper' ? 0 : lp * (1 - air * 0.5)) + (Math.random() - 0.5) * air * (manner === 'whisper' ? 0.5 : 0.32 * (0.35 + g)); x *= slow;
     for (let j = 0; j < 3; j++) { const y = x * (1 - cb[j] - cc[j]) + cb[j] * a[j] + cc[j] * b[j]; b[j] = a[j]; a[j] = y; x = y; }
     d[s] = x;
+  }
+  /* and the breath of consonants, about one syllable in two, without which it is sung and not said: a soft hiss or a tick of air between two
+     vowels, at random, so that there is still no word in it */
+  if (manner === 'talk' || manner === 'merry' || manner === 'prayer' || manner === 'whisper') {
+    let sum = 0; for (let q = 0; q < n; q++) sum += d[q] * d[q]; const lvl = Math.sqrt(sum / n) * (manner === 'prayer' ? 0.5 : 0.95);
+    for (let q = 0; q < sy.length; q++) { if (Math.random() < 0.5) continue; const hiss = Math.random() < 0.55, len = Math.floor((hiss ? rnd(0.05, 0.1) : 0.022) * SR), from = Math.max(0, Math.floor(sy[q][0] * SR - len * 0.7)), k = lvl * (hiss ? rnd(0.5, 1) : 1.3), low = rnd(0.35, 0.75); let l = 0, m = 0; for (let j = 0; j < len && from + j < n; j++) { const u = j / len, e = hiss ? Math.sin(Math.PI * u) : (1 - u) ** 2; l += low * (Math.random() * 2 - 1 - l); m += 0.5 * (l - m); d[from + j] = d[from + j] * (1 - 0.7 * e) + (l - m) * 2.4 * k * e; } }
   }
   return seal(ctx, d);
 }
@@ -123,7 +130,7 @@ const bank = {}, jobs = []; let bed = null, asked = {};
 function want(manner) { if (asked[manner] || !MANNER[manner]) return; asked[manner] = true; jobs.push(cast(manner)); if (manner !== 'talk') want('talk'); }
 function* cast(manner) {
   const [many, who] = MANNER[manner], B = bank[manner] = THROAT.map(() => []);
-  for (let i = 0; i < many; i++) for (let v = 0; v < THROAT.length; v++) if (!who || who.includes(v)) { B[v].push(speak(A.ctx, manner, THROAT[v])); yield; }
+  for (let i = 0; i < many; i++) for (let v = 0; v < THROAT.length; v++) if (!who || who.includes(v)) { B[v].push(yield* speak(A.ctx, manner, THROAT[v])); yield; }
   if (manner === 'talk') { bed = yield* murmur(A.ctx, B, 14, 11.3); for (const M of A.beds) { M.src = A.ctx.createBufferSource(); M.src.buffer = bed; M.src.loop = true; M.src.playbackRate.value = M.rate; M.src.connect(M.dull); M.src.start(0, Math.random() * 10); } }
 }
 /* the throat nearest one's own that has this manner */

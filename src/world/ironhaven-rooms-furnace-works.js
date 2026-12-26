@@ -144,12 +144,12 @@ export function works(g, zone, lit, L) {
   function tick(dt, near) {
     set(G.t); const t = G.t, b = t / TURN * 2;
     one('hammer', Math.floor(b - STRUCK), () => { say('furnace_hammer', 1.45, 1, hx, 1, HAM.z); spark(hx - 0.1, HAM.anvil + 0.22, HAM.z, 34, 5.5, 3.2); if (G.cam && near && near.zone === 'iron-furnace' && Math.hypot(near.pos.x - hx, near.pos.z - HAM.z) < 14) G.cam.shake(0.05); });
-    one('breath', Math.floor(b - 0.12), () => say('furnace_blast', 1.35, 1, 7.4, 1.5, -4.6));
+    one('breath', Math.floor(b - 0.12), () => say('furnace_blast', 0.7, 1, 7.4, 1.5, -4.6));
     if (crane.hoist || sk.going) one('pawl', Math.floor(t / 0.34), () => { if (crane.hoist) say('iron_pawl', 0.6, 0.85, C.x, 1.4, C.z); else if (Math.floor(t / 0.34) % 3 === 0) say('iron_pawl', 0.45, 0.6, 0, SKIP.y, sk.z); });
     one('skip', Math.floor((t - 15.9) / SKIP.round), () => { say('iron_tip', 1.2, 0.95, 0, 15, -7); S.gulp = t; });
     one('pour', Math.floor((t - 24) / C.round), () => say('furnace_pour', 1.2, 1, crane.x, 2, crane.z));
     /* the crane's chain while it hoists, and the skip's as it is drawn along; its post as it swings; and a hot bar put in the water by the heating hearth (Session 3621) */
-    if (crane.hoist || sk.going) one('chain', Math.floor(t / 1.05), () => { if (crane.hoist) say('works_chain', 0.75, 0.9, crane.x, 6.5, crane.z); else say('works_chain', 0.45, 0.72, 0, SKIP.y, sk.z); });
+    if (crane.hoist || sk.going) one('chain', Math.floor(t / 1.05), () => { if (crane.hoist) say('works_chain', 1.8, 0.9, crane.x, 6.5, crane.z); else say('works_chain', 1.2, 0.72, 0, SKIP.y, sk.z); });
     one('swing', Math.floor((t - 12.5) / (C.round / 2)), () => say('timber_groan', 0.9, 0.8, C.x, 5, C.z));
     one('quench', Math.floor((t - 7) / QUENCH.round), () => { say('furnace_quench', 0.95, 1, QUENCH.x, 0.8, QUENCH.z); S.steam = t; });
     if (!G.fx || G.noDraw || !near || near.zone !== 'iron-furnace') return;
