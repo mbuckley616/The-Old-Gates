@@ -284,7 +284,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   hand over `foes`, `packs`, `life` and `paint` as well as `build` and `jumps`. `world/valefour.js` is what lives in the
   vale's ring fort, whale, sinkhole and old oak. In `actors/clearing.js`, `PRESSED` is the rule that beats one who only
   clicks, whatever is in the hand (Session 3596): a kind has it by the numbers of its `PARKED` or its row's `parked`, and it
-  is off while the enemy has just missed. The Warden has none of it, on purpose, until Michael answers #3105.
+  is off while the enemy has just missed. The Warden has it too since Session 3613 (his A on #3105).
 - **Built on 25 Dec 2026, an eighth round** (Sessions 3578 to 3600, helper sessions; Session 3597's entry tells it and
   lists each with its jump-ins). **What the player owns:** `game/horses.js` (the three horses for sale at Hearthwick, and
   where yours stands: `S.w.horse`), `game/lodging.js` (a rented room and its chest: `S.w.rents`, `S.w.stores`, by the room's

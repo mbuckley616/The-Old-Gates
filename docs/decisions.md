@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Swimming under water, the flooded dungeon's length, and the Warden (local, 2026-12-26, on the control room)
+#3095, "Should you be able to swim underwater?" **Michael:** B, "Yes, with a breath that runs out". "Would like to see a
+swimming test, this might be a dimension of the game we don’t want to stress about, but considering we’re maybe going to add
+sailing, it might not be a bad idea. This also potentially influences the magic system as water / underwater traversal might be
+enhanced by adding certain magic spells." Taken as: a test on links of its own first, with one trial of water's power under
+water (Session 3614); what the whole game gets of it is decided once he has swum.
+#3097, "The flooded dungeon: how long?" **Michael:** A, "About an hour": one giant hall and the rooms around it.
+#3105, "Warden: should clicking stop working?" **Michael:** A, "Fix him too". Built in Session 3613.
+Still open of the two dungeons on paper (`docs/regions/`): who moves the water (#3093), what is in it (#3094), and whether the
+crypt's dead get up again (#3096).
+
 ### The schools' powers, after he played them (local, 2026-12-25, in chat)
 **Michael**, on all six, of Session 3601's links; his notes in short, and the words that decide:
 - Everything: "I don't like the cooldowns on the F spells. Magica cost is enough, we don't need cooldowns." And of a school on a

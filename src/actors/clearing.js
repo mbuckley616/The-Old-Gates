@@ -49,8 +49,8 @@
 // left it spent (`wide`), unless the blow it is spent from landed (`sated`). Then a light blow shakes it by `earned`
 // instead and a heavy weapon's by its whole weight. So the way in is to make it miss: that earns what clicking used to,
 // and a heavy weapon earns the most by it. A shot loosed at arm's length (`within`) is a blow by hand to all of this.
-// A kind may have the rule by its row alone: `parked` in KINDS (actors/foes.js) is all the sentinel and the gargoyle
-// have. The Warden has none of this: he is as he was.
+// A kind may have the rule by its row alone: `parked` in KINDS (actors/foes.js) is all the Warden, the sentinel and the
+// gargoyle have. The Warden's was measured in Session 3596 and is his since Michael's A on #3105 (Session 3613).
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
@@ -120,8 +120,9 @@ const SEEN = 0.25, WEIGHT = 0.25;
 function traded(f, tgt, a) {
   const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def, shot = !!(d && (d.shot || d.spell || d.word));
   if (open(f) || P.trade === 1 || (P.shots && !shot) || (shot && f.dist(tgt) - f.radius - tgt.radius > P.within + 1)) return 1;   /* a shot from further off is no trade; `shots`: a kind no blade can stand on asks this only of those who shoot at arm’s length */
+  const T = (shot && P.shot) || P.trade;   /* `shot`: what a trade with one who shoots at arm's length is worth, where it is not `trade` */
   const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && (a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN || (d.hold && G.t - p.shook < P.steady)));
-  return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
+  return mid || (p.knocks >= 1.9 && G.t < p.till) ? T * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
 }
 /* it has begun its answer: the count starts again */
 export function answered(f) { const p = park(f); p.knocks = 0; p.answers = true; }
