@@ -543,7 +543,7 @@ export class Player extends Actor {
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
-      const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
+      const m = this.man; this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
       this.pos.set(lerp(m.x0, m.x, on), lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); this.vel.set(0, 0, 0);
       if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
     } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */

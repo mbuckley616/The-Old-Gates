@@ -310,7 +310,7 @@ learnt there is reused by every later region.
 
 ### Stage 6 — The capital
 Michael's P1 A. It comes before the sea because the ship is got at its harbour. Act II opens here, so that is written first.
-- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *In hand: a local session's, 3683.*
+- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *Drawn, Session 3683: `docs/regions/gilded-coast.md` (map, city, approach, pieces, cost). Waits on his answers to four questions (#3203 to #3206); nothing of 6.2 or 6.3 is built before them.*
 - **6.2 Coeur de Vie built,** to the bar: the Crown's seat, about twenty-five named people and fifty townsfolk, in the
   French register the canon gives it. The first place that tests a crowd against the budgets. [places] [bodies] [quests]
 - **6.3 Portclare built:** the fortified harbour, with the ship that will be yours lying at the quay. [places] [bodies]

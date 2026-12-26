@@ -2,7 +2,7 @@
 /* The Vault of the Tide: the light of its small lamps on what stands by them (Session 3655). They are a table of the kind a city's lamps
    are (render/lamplight.js), made once for the place and put in the city's stead while you are in it, as the hearths of the Crypt of
    Embers are (world/embers-light.js). A LATER PIECE THAT HAS LAMPS pushes a row onto `lights` in its `build`: { x, y, z, warm }, or with
-   `power` and `reach` of its own. It costs a comparison to what no row of it reaches.
+   `power` and `reach` of its own; and `live: () => 0 to 1`, asked each frame, for one that is shut off (the light through the flood door). It costs a comparison to what no row of it reaches.
 
    Two rows are not lamps. One goes up the well with the water: the light of the fish that are waking, on you among them. One goes up it
    with the bell's ring. */
@@ -27,6 +27,6 @@ const back = () => { if (LAMP_U.uLampMap.value === A.map) LAMP_U.uLampMap.value 
 export function shine(L, wake, ring) {
   if (!A || made !== lights.length) { if (city) back(); make(); } if (LAMP_U.uLampMap.value !== A.map) { city = { map: LAMP_U.uLampMap.value, on: LAMP_U.uLampOn.value }; LAMP_U.uLampMap.value = A.map; LAMP_U.uLampOn.value = on; }
   /* the two that move: sent again only when either has gone a quarter of a metre */
-  const W = T.well, up = L > W.shelf && L < T.IN - 0.5 && wake > 0.3, a = up ? Math.round((L + 1.8) * 4) / 4 : -99, b = ring > 0 && ring < 70 ? Math.round(ring * 4) / 4 : -99, key = a + ':' + b + ':' + Math.round(wake * 8); if (key === last) return; last = key;
-  const D = A.map.image.data, put = (i, y, p) => { const o = A.power(i); D[o - 3] = y; D[o] = p; }; put(A.n - 2, a, a > -50 ? FISH.power * wake : 0); put(A.n - 1, b, b > -50 ? RING.power : 0); A.map.needsUpdate = true;
+  const W = T.well, up = L > W.shelf && L < T.IN - 0.5 && wake > 0.3, a = up ? Math.round((L + 1.8) * 4) / 4 : -99, b = ring > 0 && ring < 70 ? Math.round(ring * 4) / 4 : -99, key = a + ':' + b + ':' + Math.round(wake * 8) + lights.map((l) => (l.live ? ':' + Math.round(l.live() * 24) : '')).join(''); if (key === last) return; last = key;
+  const D = A.map.image.data, put = (i, y, p) => { const o = A.power(i); D[o - 3] = y; D[o] = p; }; put(A.n - 2, a, a > -50 ? FISH.power * wake : 0); put(A.n - 1, b, b > -50 ? RING.power : 0); lights.forEach((l, i) => { if (l.live) D[A.power(i)] = (l.power || OIL.power) * Math.round(l.live() * 24) / 24; }); A.map.needsUpdate = true;
 }
