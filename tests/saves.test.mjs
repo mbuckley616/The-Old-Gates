@@ -458,6 +458,16 @@ try {
   t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land',
     joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
 
+  /* the burned village (Session 3687): one flag puts the ordinary one by, and without it everything of it is back as it was */
+  const burned = await page.evaluate((LAND) => {
+    const drew = G.noDraw; G.noDraw = true; G.quick(); G.run(2, 1 / 30); const V = G.builtOf.vale, Z = G.Zones.vale, U = G.U, all = new Set(); for (const a of Z.grid.values()) for (const it of a) all.add(it); const first = [...all], floors = [...Z.floors], pts = []; for (let x = -160; x < 30; x += 3) for (let z = 90; z < 240; z += 3) pts.push([x, z]);
+    const state = () => [first.map((it) => +!!it.dead).join(''), floors.map((f) => +!!(f.gone || f.in && !f.in(0, 0))).join(''), pts.map(([x, z]) => Z.groundAt(x, z, 60).toFixed(3)).join(), V.group.children.filter((m) => m.visible).map((m) => m.name).join(), ['fires', 'lamps', 'smokes'].map((k) => G.fx[k].filter((f) => f.zone === 'vale').length).join(), [...G.folk, ...G.town].map((f) => f.id + f.zone + !!f.mute + !!f.day).join(), U.uBurnK.value, U.uSmoke.value.w, !!G.patrolOff, !!G.burned, eval(LAND).split(",").slice(0, 5).join()];   /* (its last is the count of what is solid, and the burned walls are kept, dead, once they are made) */
+    const a = state(); G.S.w.flags.burned = true; G.run(2, 1 / 30); const b = state(); G.S.w.flags.burned = false; G.run(2, 1 / 30); const c = state(); const live = new Set(); for (const s of Z.grid.values()) for (const it of s) if (!all.has(it) && !it.dead) live.add(it);
+    G.noDraw = drew; return { back: a.map((v, i) => (v === c[i] ? '' : i)).join(''), swapped: a.filter((v, i) => v !== b[i]).length, land: a[10] === b[10], left: live.size, errs: G.errs.length };
+  }, LAND);
+  t.check('the burned village stands only while its flag is set: with it the houses, their floors, the lights and the people of the village are put by, and without it every one of them is back as it was, and the land is never touched',
+    burned.back === '' && burned.swapped >= 8 && burned.land && burned.left === 0 && burned.errs === 0, JSON.stringify(burned));
+
 } catch (e) {
   t.fail(e);
 } finally {

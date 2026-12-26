@@ -28,8 +28,9 @@ export const CELLAR = { house: 'inn', x0: -6.28, x1: -0.7, z0: -4.03, z1: 4.03, 
 /* The house whose room holds a point, or null. A house with a room is hollow, so anywhere within its walls is its
    doorway or its room (Session 3237: what you hear in one) */
 const within = (h, x, z) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 && Math.abs(dx * s + dz * c) < h.d / 2; };
+export const RAZED = new Set();   /* the houses that are no rooms while the village is burned (world/burned.js; Session 3687) */
 export function roomAt(x, z) {
-  for (const h of HOUSES) if (h.room && within(h, x, z)) return h;
+  for (const h of HOUSES) if (h.room && !RAZED.has(h.id) && within(h, x, z)) return h;
   return within(ORATORY, x, z) ? ORATORY : null;
 }
 export const SITES = {
