@@ -431,7 +431,7 @@ export function continueGame(took) {
    game then writes its own save where you now stand, so that Continue is this one from here on */
 function takeUp(took) {
   const go = () => {
-    const p = G.player, was = G.started; timers.length = 0; again = null; saveT = -1; saveNote = false; autoT = 75; G.hitstop = 0; G.talking = false; G.hud.bq.length = 0; Tutor.reset(); if (G.hud.introDrop) G.hud.introDrop(); unwake();
+    const p = G.player, was = G.started; timers.length = 0; again = null; saveT = -1; saveNote = false; autoT = 75; G.hitstop = 0; G.talking = false; G.hud.bq.length = 0; Talk.close(); Tutor.reset(); if (G.hud.introDrop) G.hud.introDrop(); unwake();
     if (was) { p.revive(p.pos.x, p.pos.z, p.yaw); G.cam.release(); }
     if (continueGame(took)) { G.cinematic = false; Save.write(); } else { G.started = false; fadeTo(0, 0.6); }
   };

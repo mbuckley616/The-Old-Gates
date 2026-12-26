@@ -787,7 +787,7 @@ BUILD.title = () => {
       const k = Save.look(), said = why === 'lost' ? Save.why || 'That save could not be read.' : k.bad ? (k.bad.name ? k.bad.name + ': ' : '') + k.bad.why : '';
       lost.textContent = said + (said ? ' It has not been deleted: it is in Load.' : '');
       lost.hidden = !said; cont.hidden = why === 'lost' || !k.top; kept.hidden = !k.who;
-      cont.textContent = 'Continue'; if (k.top) add(cont, h('small', 'pn-twho', k.top.name + ', ' + dayShort(k.top.day)));
+      cont.dataset.who = k.top ? k.top.name + ', ' + dayShort(k.top.day) : '';   /* (drawn under the word by ui/register.css) */
       light(items, cont.hidden ? fresh : cont);
     },
     back() {},

@@ -9,7 +9,7 @@
 .pn-rgcol:first-child{padding-left:0}
 .pn-rgcol:last-child{padding-right:0}
 .pn-rgcol+.pn-rgcol{border-left:1px solid var(--pn-hair)}
-.pn-rgfoot{text-align:center;margin-top:.5em}
+.pn-register .pn-rgfoot{text-align:center;margin-top:.5em;font-size:.92em;color:#71583a}
 
 .pn-rgwho,.pn-rgsaves{margin-right:-.6em;padding-right:.6em}
 .pn-rgman,.pn-rgrow{position:relative;cursor:pointer;border-bottom:1px solid rgba(90,65,40,.2)}
@@ -50,7 +50,8 @@
 .pn-rgtell.is-armed{color:var(--rubric)}
 
 .pn-said.is-stay{opacity:1;animation:none;color:var(--rubric);max-width:19em;margin:.2em auto 0;line-height:1.3}
-.pn-twho{display:block;font:italic .62em/1.2 var(--fell);letter-spacing:.02em;opacity:.8}
+.pn-title [data-who]:not([data-who='']):not([hidden]){display:inline-flex;flex-direction:column;align-items:center}
+.pn-title [data-who]:not([data-who=''])::before{content:attr(data-who);order:2;font:italic .62em/1.2 var(--fell);letter-spacing:.02em;opacity:.8}
 
 .pn-challenge{width:min(46em,94vw)}
 .pn-chsub,.pn-chfoot{text-align:center;font:italic 1em/1.35 var(--fell);color:var(--ink-soft)}

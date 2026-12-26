@@ -5,7 +5,7 @@ import { say } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { CHALLENGE, setChallenge, stepOf } from '../game/challenge.js';
 
-const times = (k) => '×' + String(k).replace('.', '·');
+const times = (k) => '×' + k;
 export function challengeLeaf(h, back) {
   const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
   const el = add(h('div', 'pn-view pn-sheet pn-challenge'), h('div', 'pn-paper')), list = h('div', 'pn-chlist'), orn = add(h('div', 'pn-orn'), h('span', null, '✦')), out = h('button', 'pn-btn', 'Back');

@@ -8,9 +8,10 @@
 //          it always lay), `kept` for what a new game used to set aside, and `k...` for every one begun since.
 //   slot   nothing for the one the game writes by itself, `s...` for one the player made, and `back` for where you were
 //          when you last loaded another (`keep`), so that loading costs nobody anything.
-// WHO: 8 characters. MADE: 8 saves each, and the game's two. A save is 4,000 characters at the start and about 20,000 with
-// everything found (measured in Session 3598), so all 80 full are 1.6 million. The least any browser gives a site is some 2.5
-// million (Safari; Chrome and Firefox 5). Their pictures are elsewhere (game/picture.js).
+// WHO: 8 characters. MADE: 8 saves each, and the game's two. Measured in Session 3598: a save is 1,600 characters at the
+// start and 35,000 with one of everything carried, every quest done and a journal of 120 entries. Eighty like the second
+// would be 2.8 million; Chrome and Firefox give a site 5 million, Safari half that, and a store that is full loses nothing
+// and says so. Their pictures are elsewhere (game/picture.js).
 //
 // NOTHING IS LOST BUT BY THE PLAYER'S OWN PRESS. A write that fails puts back what was there and says why (`trouble`). A
 // character open in two windows becomes two characters (`write`). A save this build cannot read stays where it is, with the reason.
@@ -89,7 +90,7 @@ const WHY = {
   broke: 'The game stumbled on this save and could not open it.',
 };
 const TROUBLE = {
-  full: 'Not saved: this browser has no room left for the game. Your last save is still there. Delete an old one from Load to make room.',
+  full: 'Not saved: this browser has no room left for the game. Your last save is still there. Delete an old one to make room.',
   shut: 'Not saved: this browser will not let the game keep anything (a private window?).',
   who: 'Not saved: there is no room for another character. Delete one from Load.',
   made: 'You have eight saves of this character. Save over one, or delete one.',
@@ -191,6 +192,9 @@ function compose() {
   S.w.wrote = Math.max(Date.now(), num(S.w.wrote) + 1);
   return [JSON.stringify(S.c), JSON.stringify(S.w)];
 }
+/* A save this build cannot read, lying where the game writes by itself, is moved among that character's own before it could
+   be written over: it goes only by the player's press */
+function spare(who, slot) { const [c, w] = raw(who, slot), st = open(c, w).state; if (st === 'ok' || st === 'none') return true; const to = id('s'); try { for (const [r, v] of [['c', c], ['w', w]]) if (v !== null) put(key(who, to, r), v); } catch (e) { for (const r of ['c', 'w']) put(key(who, to, r), null); return false; } for (const r of ['c', 'w']) put(key(who, slot, r), null); return true; }
 const fail = (why) => { Save.trouble = TROUBLE[why] || ''; if (!told) { told = true; G.emit('note', Save.trouble); } return false; };
 
 export const Save = {
@@ -246,9 +250,9 @@ export const Save = {
   keep(ref, anyway) {
     const took = { ...ref, raw: raw(ref.who, ref.slot) }, r = open(...took.raw); if (r.state !== 'ok') { Save.trouble = WHY[r.state] || ''; return null; }
     let bad = '', mine = false;
-    if (live !== null && !this.cannot()) { const [c, w] = compose(); bad = commit(live, 'back', c, w); mine = !bad; if (mine) Picture.give(key(live, 'back'), S.w.wrote); }
+    if (live !== null && !this.cannot()) { const [c, w] = compose(); bad = spare(live, 'back') ? commit(live, 'back', c, w) : 'full'; mine = !bad; if (mine) Picture.give(key(live, 'back'), S.w.wrote); }
     if (ref.slot !== '' && !(mine && ref.who === live)) {
-      const own = raw(ref.who, ''), o = open(...own); if (o.state === 'ok' && num(o.w.wrote) > num(r.w.wrote)) { const b = commit(ref.who, 'back', ...own); if (b) bad = b; else Picture.copy(key(ref.who, ''), key(ref.who, 'back'), o.w.wrote); }
+      const own = raw(ref.who, ''), o = open(...own); if (o.state === 'ok' && num(o.w.wrote) > num(r.w.wrote)) { const b = spare(ref.who, 'back') ? commit(ref.who, 'back', ...own) : 'full'; if (b) bad = b; else Picture.copy(key(ref.who, ''), key(ref.who, 'back'), o.w.wrote); }
     }
     if (bad && !anyway) { Save.trouble = 'There is no room to keep where you are now. Press again to load all the same.'; return null; }
     Save.trouble = ''; return took;
@@ -257,7 +261,7 @@ export const Save = {
   read(took) {
     const at = took || (live !== null ? { who: live, slot: '' } : (this.newest() || all()[0] || { ref: { who: '', slot: '' } }).ref), r = open(...(at.raw || raw(at.who, at.slot)));
     if (r.state !== 'ok') { Save.why = WHY[r.state] || ''; return false; }
-    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); live = at.who; seen = get(key(live, '', 'w')); gone = told = false; return true;
+    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
   },
   // the save was read, and broke this build as it was stood up (game/play.js): it stays in its rows, and the title says so
   stumbled() { Save.why = WHY.broke; live = seen = null; },
