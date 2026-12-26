@@ -25,10 +25,10 @@ export class Cape {
     this.pins = o.pins || null; this.flare = o.flare || 0; if (this.pins) { let d = 0; for (let i = 1; i < W; i++) d += Math.hypot(this.pins[i].p[0] - this.pins[i - 1].p[0], this.pins[i].p[1] - this.pins[i - 1].p[1], this.pins[i].p[2] - this.pins[i - 1].p[2]); this.across = d / (W - 1); }
     const cl = o.cloth || {}; this.fall = cl.fall === undefined ? 1 : cl.fall; this.keepK = cl.keep || 0; this.blow = cl.blow === undefined ? 1 : cl.blow; this.stiff = cl.stiff || 0; this.reach = Math.min(1, this.len / 0.7);
     if (o.paint || o.cut) {
-      const RW = o.fine ? o.fine[0] : 19, RH = o.fine ? o.fine[1] : 29, n = RW * RH, rp = new Float32Array(n * 3), rc = new Float32Array(n * 3), ri = [], map = new Float32Array(n * 2), c = new THREE.Color();
+      const RW = o.fine ? o.fine[0] : 19, RH = o.fine ? o.fine[1] : 29, n = RW * RH, rp = new Float32Array(n * 3), rc = new Float32Array(n * 3), ruv = new Float32Array(n * 2), ri = [], map = new Float32Array(n * 2), c = new THREE.Color();
       for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) {
         const k = b * RW + a, u = a / (RW - 1), L = o.cut ? Math.min(1, Math.max(0.05, o.cut(u))) : 1, v = b / (RH - 1) * L, sh = 0.82 + 0.18 * Math.abs(u * 2 - 1);
-        map[k * 2] = u * (W - 1); map[k * 2 + 1] = v * (H - 1);
+        map[k * 2] = u * (W - 1); map[k * 2 + 1] = v * (H - 1); ruv[k * 2] = u; ruv[k * 2 + 1] = 1 - v;
         if (b < RH - 1 && a < RW - 1 && !(o.slit && a === (RW >> 1) && b / (RH - 1) >= o.slit)) ri.push(k, k + RW, k + 1, k + 1, k + RW, k + RW + 1);   /* (`o.slit`: open up the middle from that far down) */
       }
       /* its colours, which can be laid again (a cloak whose hem shows its charge: `repaint`) */
@@ -37,19 +37,20 @@ export class Cape {
         rc[k * 3] = c.r * sh; rc[k * 3 + 1] = c.g * sh; rc[k * 3 + 2] = c.b * sh; } const at = this.mesh && this.mesh.geometry.attributes.color; if (at) at.needsUpdate = true; };
       this.repaint();
       this.rp = rp; this.map = map; this.rn = n;
-      g.setAttribute('position', new THREE.BufferAttribute(rp, 3)); g.setAttribute('color', new THREE.BufferAttribute(rc, 3)); g.setIndex(ri);
+      g.setAttribute('position', new THREE.BufferAttribute(rp, 3)); g.setAttribute('color', new THREE.BufferAttribute(rc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(ruv, 2)); g.setIndex(ri);
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     } else {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setIndex(idx);
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n * 3), 3));
     }
-    this.mesh = new THREE.Mesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
+    /* `o.map`: a picture laid over the cloth's own columns (a cloak's pattern, drawn in code: actors/cloaks.js), under the point colours */
+    this.mesh = new THREE.Mesh(g, o.map ? lambert({ vertexColors: true, side: THREE.DoubleSide, map: o.map }, { key: 'cape-map' }) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
     this.spread = 0;
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
-    this.under = null;
+    this.under = null; this.blade = null;
   }
   pin(i, out) {
     /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
@@ -99,6 +100,7 @@ export class Cape {
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
     const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
     /* one that sits on the shoulders is kept off the arms too: the shoulder, the middle of the upper arm, the elbow */
+    const BL = this.pins ? this.blade : null;
     let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(24)); let n = 18; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['hand' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y - 0.05 * sc; AR[n++] = _w.z; } n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
@@ -136,6 +138,7 @@ export class Cape {
             if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
           }
           const cut = 0.085 * w * sc;
+          if (BL && a >= W * 2) for (let s = 0; s < 12; s += 3) this.push(a, BL[s], BL[s + 1], BL[s + 2], 0.085 * sc);   /* (a sword at the hip: the cloth lies off it, not through it) */
           if (AR && off > 0.01) for (let s = 0; s < 24; s += 3) this.push(a, AR[s], AR[s + 1], AR[s + 2], (s >= 18 ? 0.13 : s % 9 === 0 ? 0.1 : 0.078) * sc * off);   /* (and the hands, with what they hold: a lowered sword hangs outside the cloth) */
           if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
           if (lie > 0) {

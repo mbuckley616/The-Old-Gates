@@ -40,7 +40,7 @@ export const CLOAKS = {
   /* a heavy grey cloak to the ankle with a wolf's fur on the shoulders */
   fur: { len: 1.22, wide: 0.22, hem: 'round', cloth: FUR, cowl: 0x5d5a55, collar: 0x9d968a, paint: (x, y, u, v) => mixc(hx(0x6a6763), hx(0x3c3a38), v * 0.9).multiplyScalar(grain(x * 0.4, y * 0.4, 0.1)) },
   /* fine crimson cloth, split up the back, with one great pale ring on it */
-  crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.62, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
+  crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.8, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
   moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v, last, w) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar((0.92 + 0.16 * hash(Math.round(u * 18))) * (v > 0.8 ? 1 + 0.5 * w : 1)) },
   /* pale and short, to the hip, round, a woven band above the hem */
@@ -48,6 +48,7 @@ export const CLOAKS = {
   /* black wool split up the back, a border all round it that is dull ember red, and a very little brighter, while it holds a charge, and a dead grey-red when it is cold (the other two show theirs as quietly) */
   ember: { len: 0.86, hem: 'split', cloth: WOOL, cowl: 0x1d1a1a, paint: (x, y, u, v, last, w) => (last || v > 0.9 || Math.abs(u - 0.5) > 0.44 ? mixc(hx(0x4a3431), hx(0x8e3115), w).multiplyScalar(1 + 0.12 * w) : hx(0x1d1a1a)) },
 };
+const PICS = {}, _white = new THREE.Color();
 export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOAKS[spec.cloak]) || null;
 /* ---- the yoke (his word through the parent session, 26 Dec 2026: "they hang between the shoulder blades like a towel on
    a line ... A cloak goes over the shoulders and widens as it falls"). The part of a cloak that lies on the body is a
@@ -103,10 +104,15 @@ export function cloakFor(rig, spec) {
   const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
   /* six columns of cloth, from behind the left shoulder round the back to behind the right, each hung just under the yoke's edge */
   for (let i = 0; i < 6; i++) { const a = A0 + (A1 - A0) * i / 5, p = at(a, 0.96); p[1] -= 0.004; pins.push({ p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }); }
-  const heat = { w: 1 };
-  const paint = (u, v, x, y, last) => { const c = k.paint(x * 1.5, y, u, v, last, heat.w); return (c.isColor ? c.clone() : hx(c)).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
-  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, pins, slit: k.hem === 'split' ? 0.5 : 0, folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
+  const heat = { w: 1 }, kind = spec.cloak;
+  /* its pattern is a small picture drawn in code, one a kind (and one a step of warmth for the three that show a
+     charge), shared by everyone who wears it: point by point on 19 by 29 a ring was a torn blob */
+  const pic = (w) => { const key = kind + ':' + w; if (PICS[key]) return PICS[key]; const PW = 128, PH = 192, cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const x2 = cv.getContext('2d'), im = x2.createImageData(PW, PH), c = new THREE.Color();
+    for (let py = 0; py < PH; py++) for (let px = 0; px < PW; px++) { const u = (px + 0.5) / PW, v = (py + 0.5) / PH, got = k.paint((u - 0.5) * 0.6, v * k.len, u, v, false, w); c.copy(got.isColor ? got : hx(got)).convertLinearToSRGB(); const o = (py * PW + px) * 4; im.data[o] = Math.min(255, c.r * 255); im.data[o + 1] = Math.min(255, c.g * 255); im.data[o + 2] = Math.min(255, c.b * 255); im.data[o + 3] = 255; }
+    x2.putImageData(im, 0, 0); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = true; tx.anisotropy = 4; return (PICS[key] = tx); };
+  const paint = (u, v, x, y, last) => { return _white.setRGB(1, 1, 1).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
+  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, map: pic(1), pins, slit: k.hem === 'split' ? 0.5 : 0, folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
   /* the yoke is the colour the cloth has at its top, there, and the front the same */
   cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false, 1); return c.isColor ? c.clone() : hx(c); });
-  cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 8) / 8; if (w !== heat.w) { heat.w = w; cape.repaint(); } }; return cape;
+  cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 8) / 8; if (w !== heat.w) { heat.w = w; cape.mesh.material.map = pic(w); } }; return cape;
 }
