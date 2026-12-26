@@ -39,6 +39,11 @@
      k.stone(m)    the same for a mesh made another way: gives it that material (it must have a `color` attribute)
      k.tide        `ironhaven-vault-tide.js`: k.tide.level(), moving(), coming(), ring(id), since()
 
+   SINCE SESSION 3649. What of the walls is solid is boxes of their own (`ironhaven-vault-solid.js`), at the lines where `ground` turns to rock: they
+   stay whatever part is replaced, so a piece adds what is solid of its carving and never a wall again. The giant is `ironhaven-vault-giant.js`, and
+   `marbleMaterial()` there is its stone, for whatever else is to be of it. The hall's music is by the water and by nothing else: `moving() && !isIn()`
+   plays the drain's piece, `T.SECS` long and laid against `since()`; so any bell that lets the water out has it, and a new bell need do nothing for it.
+
    WHO WANTS WHAT: V1 replaces 'way', 'wall', 'dome', 'quay', 'rim', 'twins'; V2 'giant', 'bridge'; V3 'pillars', 'well', 'gallery',
    'pier'; V4 'deep' and `pale`, with `last`; V5 'dead'. */
 
