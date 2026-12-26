@@ -346,11 +346,11 @@ function dress(M, out, Q) {
   // ---- the hall's own walls and roof: ribs up the walls, a course of script round them, three shafts open to the sky
   for (let z = ZS - 10; z > ZN + 4; z -= 12.5) for (const sx of [-1, 1]) {
     if ((sx > 0 && z < -98 && z > -108) || (sx < 0 && z < -130 && z > -140)) continue;
-    M.ink(0x4a4f5a, SURF.stone, 0.1).box(sx * (CX - 0.7), (FL + TOP) / 2, z, 0.9, (TOP - FL) / 2, 1.5, 0, 0.3);
+    M.ink(0x4a4f5a, SURF.stone, 0.1).box(sx * (CX - 0.7), (FL + TOP) / 2, z, 0.9, (TOP - FL) / 2, 1.5, 0, 0.3); Z.box(sx * (CX - 0.7), z, 0.9, 1.5, 0, FL - 1, TOP);   /* (each rib is solid as drawn since Session 3679: a gargoyle's plinth stood half in one, and anybody walked through them) */
   }
   for (let x = -CX + 9; x < CX - 4; x += 12.5) for (const [z, s] of [[ZS, -1], [ZN, 1]]) {
     if (Math.abs(x) < 17) continue;
-    M.ink(0x4a4f5a, SURF.stone, 0.1).box(x, (FL + TOP) / 2, z + s * 0.7, 1.5, (TOP - FL) / 2, 0.9, 0, 0.3);
+    M.ink(0x4a4f5a, SURF.stone, 0.1).box(x, (FL + TOP) / 2, z + s * 0.7, 1.5, (TOP - FL) / 2, 0.9, 0, 0.3); Z.box(x, z + s * 0.7, 1.5, 0.9, 0, FL - 1, TOP);
   }
   for (const sx of [-1, 1]) strip(sx * (CX - 0.05), (ZS + ZN) / 2, 0.02, (ZS - ZN) / 2 - 2, 44, 44.9);
   strip(0, ZN + 0.05, CX - 2, 0.02, 44, 44.9); strip(0, ZS - 0.05, CX - 2, 0.02, 44, 44.9);
