@@ -21,6 +21,7 @@ import { buildQuarry } from './quarry.js';   /* the old quarry in the south ridg
 import { buildRath } from './rath.js';   /* the ring fort under the west scarp (Session 3551), on a line of its own */
 import { buildWhale } from './whale.js';   /* the whale's bones on the south-east strand (Session 3557), on a line of its own */
 import { buildSwallow } from './sinkhole.js';   /* the swallow hole in the south meadow (Session 3559), on a line of its own */
+import { dressStage } from './towerstage.js';   /* and what is left about at the round tower and the old theatre (Session 3666), on a line of its own */
 import { dressChapel } from './chapelkeep.js';   /* what the chapel's grave robbers have left about (Session 3590), on a line of its own */
 import { dressFour } from './valefour.js';   /* what the enemies of the four newest places have about them (Session 3565), on a line of its own */
 import { buildOak } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
@@ -2086,6 +2087,7 @@ export function buildVale(scene) {
   out.columns = buildColumns(g); out.chests.push(out.columns.chest);   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): its chest on the crown, after the engine's, for the same reason */
   out.roundtower = buildTower(g); out.chests.push(out.roundtower.chest);   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): its chest on the last landing, after the columns', for the same reason */
   out.theatre = buildTheatre(g); out.chests.push(out.theatre.chest);   /* the old theatre at the wood's edge south of the pasture (world/theatre.js; Session 3639): its chest on the stage wall's tallest pier, after the tower's, for the same reason */
+  dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }
