@@ -167,7 +167,9 @@ export const nearMaterial = kitMaterial;
    seed }. Anything left out is rolled from the seed.
    `place`: { x, z, yaw, floor (the ground floor's height in the world), low (the lowest ground under it), door (the
    ground at its door) }. A party side may be told how far the neighbour covers it: { top (the neighbour's eaves, in
-   the world), z0, z1 (in this house's own z) }; `true` is a neighbour at least as tall and as deep */
+   the world), z0, z1 (in this house's own z: its back, and its front) }, and, where its upper floors stand out over the
+   street, { zg (its front at the ground), yj (the height they stand out from, in the world) }; `true` is a neighbour at
+   least as tall and as deep. What a neighbour does not cover is drawn: each storey by its own front (Session 3657) */
 export function plan(spec, place) {
   const look = spec.look === 'pale' ? 'pale' : 'grey', L = LOOKS[look], r = stream(spec.seed >>> 0), pale = look === 'pale';
   const w = spec.w, d = spec.d, n = clamp(spec.storeys || 3, 1, 5);
@@ -194,8 +196,8 @@ export function plan(spec, place) {
   h.hs = roof === 'front' ? w / 2 : roof === 'hip' ? Math.min(w / 2, h.dz) : h.dz;
   if (roof === 'mansard') { h.m1 = Math.min(2.3, st[n - 1] * 0.8); h.r1 = 0.62; h.rise = h.m1 + (h.hs - h.r1) * Math.tan(22 * Math.PI / 180); } else h.rise = Math.min(7.6, h.hs * Math.tan(pitch));
   h.ov = L.eave;
-  h.pl = pl ? (pl === true ? { top: 1e9, z0: -1e9, z1: 1e9 } : { top: pl.top - h.F, z0: pl.z0 ?? -1e9, z1: pl.z1 ?? 1e9 }) : null;
-  h.pr = pr ? (pr === true ? { top: 1e9, z0: -1e9, z1: 1e9 } : { top: pr.top - h.F, z0: pr.z0 ?? -1e9, z1: pr.z1 ?? 1e9 }) : null;
+  h.pl = pl ? (pl === true ? { top: 1e9, z0: -1e9, z1: 1e9, zg: 1e9, yj: -1e9 } : { top: pl.top - h.F, z0: pl.z0 ?? -1e9, z1: pl.z1 ?? 1e9, zg: pl.zg ?? pl.z1 ?? 1e9, yj: pl.yj === undefined ? -1e9 : pl.yj - h.F }) : null;
+  h.pr = pr ? (pr === true ? { top: 1e9, z0: -1e9, z1: 1e9, zg: 1e9, yj: -1e9 } : { top: pr.top - h.F, z0: pr.z0 ?? -1e9, z1: pr.z1 ?? 1e9, zg: pr.zg ?? pr.z1 ?? 1e9, yj: pr.yj === undefined ? -1e9 : pr.yj - h.F }) : null;
   // colours
   h.cWall = lin(pick(L.wall, r())); h.cGround = L.ground ? lin(pick(L.ground, r())) : h.cWall; h.cRoof = lin(pick(L.roof, r())); h.cWood = lin(pick(L.wood, r())); h.cPaint = lin(pick(L.paint, r())); h.cAwn = lin(pick(L.awning, r()));
   // the windows: which are there and which are lit, by bay and storey, front and back. A bit is bay + 4 * storey
@@ -269,8 +271,10 @@ export function near(B, h) {
   const wallInk = (k) => B.ink(k === 0 ? h.cGround : h.cWall, k === 0 ? L.groundSurf : L.wallSurf, 0.05), trim = () => B.ink(L.trim, pale ? SURF.plain : SURF.stone, 0.04);
   const glass = (lit) => (lit ? B.ink(GLASS, SURF.window, 0) : B.ink(DARK, 0, 0.25));
   const bit = (i, k) => 1 << (i + 4 * k);
+  /* the ends of what runs along the front (bands, cornice, gutter): shown unless the neighbour's stand level with them */
+  const shown = (P) => !P || Math.abs(P.top - E) > 0.06 || Math.abs(P.z1 - zu) > 0.02, LE = shown(h.pl) ? L_ : 0, RE = shown(h.pr) ? R_ : 0;
   // the plinth: a course of darker stone down into the ground on whichever sides are open
-  B.ink(L.base, SURF.stone, 0.05).box(-a - (h.pl ? 0 : 0.08), a + (h.pr ? 0 : 0.08), h.lo, 0.22, zb - 0.08, zf + 0.08, F_ | K_ | T_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.7);
+  B.ink(L.base, SURF.stone, 0.05).box(-a - (h.pl ? 0 : 0.08), a + (h.pr ? 0 : 0.08), h.lo, 0.22, zb - 0.08, zf + 0.08, F_ | K_ | T_ | L_ | R_, 0.7);
 
   // ---- the front, storey by storey: piers between the windows, a spandrel under and over each, and each window set back in its reveal
   for (let k = 0; k < n; k++) {
@@ -325,21 +329,21 @@ export function near(B, h) {
     // the line between this storey and the next
     if (k < n - 1) {
       const yb = y1;
-      if (k === 0 && j) { B.ink(h.cWood, SURF.wood, 0.06).box(-a, a, yb - 0.24, yb, zf, zu + 0.03, F_ | U_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.85);   /* the jetty's beam, and a bracket under it at every pier */
+      if (k === 0 && j) { B.ink(h.cWood, SURF.wood, 0.06).box(-a, a, yb - 0.24, yb, zf, zu + 0.03, F_ | U_ | LE | RE, 0.85);   /* the jetty's beam, and a bracket under it at every pier */
         const iron = h.ties; B.ink(iron ? IRON : h.cWood, iron ? 0 : SURF.wood, 0.04);
         for (let i = 0; i <= nb; i++) { const bx = clamp(-a + i * bw, -a + 0.12, a - 0.12), t = 0.07; if (i > 0 && i < nb && i === h.di + (h.di < nb / 2 ? 0 : 1) && h.shop) continue; B.tri(bx + t, yb - 0.24, zf, bx + t, yb - 0.24, zu, bx + t, yb - 0.86, zf, 0.8, 0.7); B.tri(bx - t, yb - 0.24, zu, bx - t, yb - 0.24, zf, bx - t, yb - 0.86, zf, 0.8, 0.7); B.quad(bx - t, yb - 0.86, zf, bx + t, yb - 0.86, zf, bx + t, yb - 0.24, zu, bx - t, yb - 0.24, zu, 0.6, 0.75); }
-      } else if (h.band || k === 0) { trim(); const bh = pale && k === 0 ? 0.3 : 0.16, bp = pale && k === 0 ? 0.11 : 0.06; B.box(-a, a, yb - bh / 2, yb + bh / 2, z, z + bp, F_ | T_ | U_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.92); }
+      } else if (h.band || k === 0) { trim(); const bh = pale && k === 0 ? 0.3 : 0.16, bp = pale && k === 0 ? 0.11 : 0.06; B.box(-a, a, yb - bh / 2, yb + bh / 2, z, z + bp, F_ | T_ | U_ | LE | RE, 0.92); }
       if (h.ties && k > 0) { B.ink(IRON, 0, 0.02); for (let i = 1; i < nb; i++) { const tx = -a + i * bw, s = 0.2, t = 0.03, zz = zu + 0.03; B.quad(tx - s - t, yb - s + t, zz, tx - s + t, yb - s - t, zz, tx + s + t, yb + s - t, zz, tx + s - t, yb + s + t, zz); B.quad(tx + s - t, yb - s - t, zz, tx + s + t, yb - s + t, zz, tx - s + t, yb + s + t, zz, tx - s - t, yb + s - t, zz); } }
     }
   }
   // the top of the front: a cornice on the Crown's street, a plain eaves course in the old town
-  if (h.roof !== 'front') { trim(); if (pale) { B.box(-a, a, E - 0.42, E - 0.2, zu, zu + 0.14, F_ | U_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.9); B.box(-a - (h.pl ? 0 : 0.1), a + (h.pr ? 0 : 0.1), E - 0.2, E + 0.04, zu, zu + 0.3, F_ | U_ | T_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.92); } else { B.box(-a, a, E - 0.2, E, zu, zu + 0.07, F_ | U_, 0.9); if (h.corbel) for (let i = 0; i < nb * 2; i++) { const cx = -a + (i + 0.5) * bw / 2; B.box(cx - 0.11, cx + 0.11, E - 0.42, E - 0.2, zu, zu + 0.2, F_ | U_ | L_ | R_, 0.85); } } }
-  if (h.roof === 'side') { const dy = h.ov * h.rise / h.dz, ze = zu + h.ov; B.ink(pale ? L.trim : LEAD, 0, 0.03).box(-a, a, E - dy - 0.16, E - dy - 0.02, ze - 0.02, ze + 0.12, F_ | U_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.85); }   /* a gutter along the eaves */
+  if (h.roof !== 'front') { trim(); if (pale) { B.box(-a, a, E - 0.42, E - 0.2, zu, zu + 0.14, F_ | U_ | LE | RE, 0.9); B.box(-a - (h.pl ? 0 : 0.1), a + (h.pr ? 0 : 0.1), E - 0.2, E + 0.04, zu, zu + 0.3, F_ | U_ | T_ | LE | RE, 0.92); } else { B.box(-a, a, E - 0.2, E, zu, zu + 0.07, F_ | U_, 0.9); if (h.corbel) for (let i = 0; i < nb * 2; i++) { const cx = -a + (i + 0.5) * bw / 2; B.box(cx - 0.11, cx + 0.11, E - 0.42, E - 0.2, zu, zu + 0.2, F_ | U_ | L_ | R_, 0.85); } } }
+  if (h.roof === 'side') { const dy = h.ov * h.rise / h.dz, ze = zu + h.ov; B.ink(pale ? L.trim : LEAD, 0, 0.03).box(-a, a, E - dy - 0.16, E - dy - 0.02, ze - 0.02, ze + 0.12, F_ | U_ | LE | RE, 0.85); }   /* a gutter along the eaves */
   if (h.parapet) { /* a low wall over the cornice with a pier at each end and between the bays, hiding the roof's foot */
-    trim(); B.box(-a, a, E + 0.04, E + 0.62, zu + 0.02, zu + 0.2, F_ | K_ | T_ | (h.pl ? 0 : L_) | (h.pr ? 0 : R_), 0.95);
+    trim(); B.box(-a, a, E + 0.04, E + 0.62, zu + 0.02, zu + 0.2, F_ | K_ | T_ | LE | RE, 0.95);
     for (let i = 0; i <= nb; i++) { const px = clamp(-a + i * bw, -a + 0.2, a - 0.2); B.box(px - 0.2, px + 0.2, E + 0.04, E + 0.8, zu, zu + 0.26, F_ | K_ | L_ | R_ | T_, 0.95); } }
   // corner strips on the Crown's fronts
-  if (pale) { trim(); for (const s of [-1, 1]) { const x0 = s < 0 ? -a : a - 0.42, free = s < 0 ? !h.pl : !h.pr; B.box(x0, x0 + 0.42, sy[1] + 0.15, E - 0.42, zu, zu + 0.05, F_ | (s < 0 ? R_ | (free ? L_ : 0) : L_ | (free ? R_ : 0)), 0.94); } }
+  if (pale) { trim(); for (const s of [-1, 1]) { const x0 = s < 0 ? -a : a - 0.42, free = s < 0 ? LE : RE; B.box(x0, x0 + 0.42, sy[1] + 0.15, E - 0.42, zu, zu + 0.05, F_ | (s < 0 ? R_ | (free ? L_ : 0) : L_ | (free ? R_ : 0)), 0.94); } }
   if (h.pipe) { const px = h.pipe * (a - (pale ? 0.62 : 0.3)); B.ink(LEAD, 0, 0.04).box(px - 0.06, px + 0.06, 0.3, E - 0.25, zu, zu + 0.11, F_ | L_ | R_, 0.9); if (j) B.box(px - 0.06, px + 0.06, 0.3, sy[1] - 0.24, zf, zf + 0.11, F_ | L_ | R_, 0.9); }
   if (h.lamp) lampIron(B, h, clamp(-a + (h.di + 0.5) * bw + h.lamp * (h.dw / 2 + 0.45), -a + 0.3, a - 0.3), Math.min(sy[1] - 0.35, 2.9), zf);
   if (h.banner) banner(B, h, h.banner * (a - bw), sy[Math.min(n, 3)] - 0.15, zu);
@@ -355,8 +359,11 @@ export function near(B, h) {
       side(zb, zf, h.lo, sy[1], 0.82); if (n > 1) side(zb, zu, sy[1], E, 0.95); if (j) (s > 0 ? B.U(a - 0.02, a, zf, zu, sy[1], 0.5) : B.U(-a, -a + 0.02, zf, zu, sy[1], 0.5));
       for (let k = 0; k < n; k++) if (r() < 0.55) { const cz = lerp(zb + 1.6, zf - 1.6, r()), y0 = sy[k] + 1.0, y1 = sy[k + 1] - 0.55, lit = r() < 0.3, e = s * 0.02; trim(); side(cz - 0.6, cz + 0.6, y0 - 0.1, y1 + 0.14); const q = x; glass(lit); (s > 0 ? B.R(cz - 0.5, cz + 0.5, y0, y1, q + e * 2) : B.L(cz - 0.5, cz + 0.5, y0, y1, q + e * 2)); B.ink(h.cWall, L.wallSurf, 0.05); }
     } else {
-      const top = Math.max(h.lo, Math.min(E, P.top - 0.3)), c0 = clamp(P.z0, zb, zu), c1 = clamp(P.z1, zb, zu);
-      side(zb, zu, top, E, 0.95); side(zb, c0, h.lo, top, 0.85); side(c1, zu, h.lo, top, 0.85);
+      /* above its eaves the whole side; under them what stands behind it, and what stands before it, storey by storey: this
+         house's front and the neighbour's are each one line at the ground and another where the upper floors stand out */
+      const top = Math.max(h.lo, Math.min(E, P.top - 0.3)), c0 = clamp(P.z0, zb, zf), ys = [h.lo, sy[1], P.yj, top, E].map((y) => clamp(y, h.lo, E)).sort((p, q) => p - q);
+      side(zb, c0, h.lo, top, 0.85);
+      for (let i = 0; i < 4; i++) { const y = (ys[i] + ys[i + 1]) / 2, f = y > sy[1] ? zu : zf; if (y > top) side(zb, f, ys[i], ys[i + 1], 0.95); else side(clamp(y > P.yj ? P.z1 : P.zg, zb, f), f, ys[i], ys[i + 1], 0.85); }
     }
   }
   // ---- the roof, its gables and what stands on it
@@ -479,7 +486,8 @@ export function far(B, h) {
   wall(h.litF, h.existF, nb); B.F(-a, a, h.lo, E, zu, 0.84, 1);
   wall(h.litB, h.existB, nb); B.K(-a, a, h.lo, E, zb, 0.84, 1);
   wall(0, 0, 0);
-  for (const s of [-1, 1]) { const P = s < 0 ? h.pl : h.pr, y0 = P ? Math.max(h.lo, Math.min(E, P.top - 0.3)) : h.lo; if (E - y0 > 0.3) (s > 0 ? B.R(zb, zu, y0, E, a, 0.86, 1) : B.L(zb, zu, y0, E, -a, 0.86, 1)); }
+  for (const s of [-1, 1]) { const P = s < 0 ? h.pl : h.pr, y0 = P ? Math.max(h.lo, Math.min(E, P.top - 0.3)) : h.lo; if (E - y0 > 0.3) (s > 0 ? B.R(zb, zu, y0, E, a, 0.86, 1) : B.L(zb, zu, y0, E, -a, 0.86, 1));
+    if (P && zu - P.z1 > 0.04 && y0 > h.lo) (s > 0 ? B.R(P.z1, zu, h.lo, y0, a, 0.8, 0.86) : B.L(P.z1, zu, h.lo, y0, -a, 0.8, 0.86)); }
   gables(B, h, false);
   const k = 0.8; B.ink([h.cRoof[0] * k, h.cRoof[1] * k, h.cRoof[2] * k], 0, 0.06); const keep = h.cRoof; h.cRoof = [keep[0] * k, keep[1] * k, keep[2] * k]; roofFaces(B, h, false); h.cRoof = keep;
   /* the windows in its roof (Session 3555): from the lake a street is roofs and little else, and with no window in them
