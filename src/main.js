@@ -56,6 +56,7 @@ import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449),
 import { RoomWorks } from './world/ironhaven-rooms-heard.js';   /* the smithy's hammers, and the great works through its wall (Session 3621) */
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
+import { Feet } from './render/feet.js';
 import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
@@ -101,6 +102,7 @@ async function boot() {
   G.hall = buildHall(scene);
   G.crypt = buildCrypt(scene);
   G.post = new Post(renderer);
+  Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
   G.life = new Lives(scene);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
