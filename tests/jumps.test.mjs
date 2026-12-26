@@ -258,6 +258,22 @@ try {
   });
   t.check('the fire elemental is made on its jump-in alone, lays fire that burns one who stands, and leaves none behind', emb.none && emb.made && emb.laid > 0 && emb.ids && emb.hurt && !emb.saved && emb.left === 0 && emb.gone && !emb.errs, JSON.stringify(emb));
 
+  /* the creature of ice (actors/ice.js; Session 3592): made on its jump-ins and nowhere else; a piece struck enough comes
+     off and lies in shards; at half its health it is the other shape; the ice it leaves takes the feet of one who
+     stands on it, and lets them go; and when the fight is left nothing of it lies anywhere, nor in the save */
+  const ice = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'ice'), e0 = G.errs.length;
+    G.jump('ice'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'ice:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const bow = !!G.jumps.includes('ice-bow'); G.hold('forward', true); for (let i = 0; i < 60 * 8 && f.ai !== 'fight'; i++) G.step(1 / 60); G.hold('forward', false);
+    let slid = false, broke = 0; for (let i = 0; i < 60 * 25 && !(slid && broke); i++) { p.hp = p.hpMax; if (!broke && f.mode === 'move' && !f.act) { const at = f.anim.probe(0, 0, p.pos.clone()), b = p.anim.blade; p.anim.blade = (u, v) => { u.copy(at); v.copy(at); return true; }; G.emit('hit', p, f, 60, { light: true }); p.anim.blade = b; broke = f.ic.heaps.length; } const q = f.ic.ice[0]; if (q && q.t > 0.4 && !p.down) { p.pos.x = q.x; p.pos.z = q.z; } G.step(1 / 60); if (p.slick > 0) slid = true; }
+    const gone = f.ic.pc[0] <= 0; f.hp = f.hpMax * 0.45; for (let i = 0; i < 60 * 5 && !(f.ic.form === 'man' && !f.ic.gathering); i++) { p.hp = p.hpMax; G.step(1 / 60); }
+    const man = f.ic.form === 'man' && !f.iframe, saved = JSON.stringify(G.S ? G.S.w : {}).includes('ice:0:'), floors = G.Zones.vale.floors.length;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; const e = f.ic;
+    return { none, made: true, bow, broke, gone, slid, man, saved, let_go: !G.player.slick, left: e.heaps.length + e.ice.length + e.spines.length + e.marks.length + e.debris.length, floor: G.Zones.vale.floors.length === floors - 1, off: !G.foes.some((x) => x.type === 'ice'), errs: G.errs.length - e0 };
+  });
+  t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
+
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
      its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
      gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
