@@ -27,8 +27,10 @@
 //                 (game/horses.js, `wayTo`), or, too far off, cut off or in another region, from out of sight behind
 //                 you. Indoors and under rock nothing answers. On the test links the `spell` action whistles too, with
 //                 no spell made ready.
-//   your own      is held to a trot in a town, waits for people, goes under no roof with walls and into no cave, and is
-//                 not ridden off a drop (`Mount.mind`).
+//   your own      goes round people at any pace (`Mount.weave`) and waits for them only where there is no room to, goes
+//                 under no roof with walls and into no cave, and is not ridden off a drop (`Mount.mind`). It was held
+//                 to a trot in a town until Session 3645 (Michael, 26 Dec 2026: "i don't like that we force the horse to
+//                 slow down when in towns. That will discourage players from using them."); called, it still is.
 // The horse is `actors/horse.js`'s body and animator with a mind of its own here (`Mount`), an `Actor` for the land's
 // rules and in no list of the game's. Co-op: there is one horse and one rider, and each is asked for through `Ride`.
 // Every timing is on the game's clock and none is under 150 ms. Every number is a first guess.
@@ -44,6 +46,7 @@ import { Zones, isOpen } from '../world/collide.js';
 import { waterAt, forestAt, maskAt } from '../world/land.js';
 import { regionOf } from '../world/regions.js';
 import { flag, S, standHorse } from './state.js';
+import { Patrol } from '../world/patrol.js';
 import { HORSES, SALE, YARD, inTown, indoors, wayTo, clearRun, onScreen, unseen, footing } from './horses.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../core/util.js';
 
@@ -54,12 +57,13 @@ import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../cor
    stepping to its side first; `belly`: water deeper than this ahead is refused; `face`: a rise or a drop steeper than
    this ahead is refused, and `hill`: the grades that bring it to a trot and to a walk; `wood`: the forest's thickness
    that does the same; `away`: how far it runs when you are thrown; `come`: how near it comes when whistled */
-export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1, 0.03], blown: 0.3, reach: 2.6, up: 1.4, down: 1.2, step: 2.3, hold: 0.85, dwell: 1.25,
+export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1, 0.03], blown: 0.3, reach: 2.6, up: 1.4, down: 1.2, step: 2.3, berth: [1.05, 0.84],  hold: 0.85, dwell: 1.25,
   belly: 0.9, face: 1.2, hill: [0.3, 0.55], wood: [0.55, 0.8], away: 20, come: 2.8, seat: { y: 1.585, z: -0.1 }, beside: 0.74 };
 /* (`walk`, `trot`: every horse's, metres a second, and `canter`: its share of the horse's top speed; `up`, `down`:
    seconds getting up and down, and `step`: the pace of the walk to its side first; `hold`: with forward held, the
    share of a pace's speed it must reach before it is asked for the next, and `dwell`: the least time in a pace first,
-   in seconds for a horse of acceleration 1.4, shorter for a quicker one) */
+   in seconds for a horse of acceleration 1.4, shorter for a quicker one; `berth`: how far from its middle it passes
+   somebody, and the least it will squeeze by at, metres) */
 /* (the horses' five numbers are in game/horses.js since Session 3578, and are read from there or from here) */
 export { HORSES };
 const NAMES = ['stand', 'walk', 'trot', 'canter', 'gallop'], GRAV = 24 /* actors/actor.js */;
@@ -99,6 +103,17 @@ const HAND = { from: 0.1, up: 0.28, stay: 0.85, down: 0.35 };
 const HOOF = { step_grass: 'hoof_grass', step_dirt: 'hoof_dirt', step_stone: 'hoof_stone', step_wood: 'hoof_wood' }, LOUD = { walk: 0.4, trot: 0.55, canter: 0.7, gallop: 0.85 };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 
+/* everyone on foot whom a horse should not ride into, by where they stand: the named people and the townsfolk of every
+   region, the soldiers at their posts and on their rounds */
+function everyone(m, fn) {
+  for (const o of G.actors) {
+    if (o.people) { if (o.zone === m.zone || o.zone === Zones[m.zone]) for (const q of o.people) if (!q.hide) fn(q.pos); continue; }
+    if (o === G.player || o === m || o === G.ally || o.dead || o.inside || !o.pos || o.zone !== m.zone || o.team === 'foe' || o.team === 'mount' || G.foes.includes(o)) continue; fn(o.pos);
+  }
+  for (const o of Patrol.posts) if (o.zone === m.zone && o.men) for (const w of o.men) if (w.on && !w.away) fn(w.pos);
+  for (const k in Patrol.pairs) for (const w of Patrol.pairs[k]) if (w.seen && !w.away && Math.hypot(w.x - m.pos.x, w.z - m.pos.z) < 40) fn(w.pos);
+}
+
 // ---- the horse
 export class Mount extends Actor {
   constructor(o) {
@@ -129,7 +144,9 @@ export class Mount extends Actor {
     if (land) {
       const g = (there - here) / d, m = Math.abs(g), near = Math.abs(z.ground(p.x + fx * 0.9, p.z + fz * 0.9) - here) / 0.9;
       if (Math.max(m, near) > RIDE.face) no = true; else if (m > RIDE.hill[1]) cap = 1; else if (m > RIDE.hill[0]) cap = 2;
-    } else if (there - here > 0.5) no = true;   /* a step up too tall for it: a wall's foot, a ledge */
+    } else if (there - here > 0.5) {   /* a step up too tall for it: a wall's foot, a ledge. Looked for a stride at a time: a paved street that climbs one in nine rises as much over the five metres a gallop looks ahead (Session 3645) */
+      const n = Math.ceil(d / 0.8); let y = here; for (let i = 1; i <= n && !no; i++) { const g = z.groundAt(p.x + fx * d * i / n, p.z + fz * d * i / n, y + 1.2); if (g - y > 0.5) no = true; y = g; }
+    }
     if (z.open) {
       const deep = waterAt(ax, az) - there; if (deep > RIDE.belly) no = true;
       if (this.wet > 0.55) cap = Math.min(cap, 1); else if (this.wet > 0.2) cap = Math.min(cap, 2);
@@ -142,17 +159,40 @@ export class Mount extends Actor {
   /* what your own horse minds besides (Session 3578): a town's streets, people, a way in, and the edge of a drop */
   mind(z, ax, az, here, there, land, d) {
     const p = this.pos, fx = this.fx, fz = this.fz; let no = false; this.in = this.wait = this.folk = false;
-    if (inTown(this.zone, p.x, p.z)) this.cap = Math.min(this.cap, 2);
+    this.lat = 0;
     if (this.gear > 0 || this.v > 0.1) {
       if (!indoors(this.zone, p.x, p.y, p.z) && (indoors(this.zone, ax, there, az) || indoors(this.zone, p.x + fx * 1.4, here, p.z + fz * 1.4))) { this.in = true; no = true; }
       if (!land && this.wet < 0.2) { const n = here - z.groundAt(p.x + fx * 1.3, p.z + fz * 1.3, p.y + 0.5), f = here - there; if (n > 1 || (f > 1 && f / d > 0.7)) no = true; }
-      /* someone in its way: it walks up to them and waits, for a while (nobody is stood behind for ever) */
+      /* someone in its way. Ridden, it goes round them and keeps its pace; called, or with no room to go round, it walks up
+         to them and waits, for a while (nobody is stood behind for ever) */
+      if (this.state === 'ridden' && this.weave()) return no;
       for (const o of G.actors) {
         const L = o.people || null; if (L) { if (o.zone === this.zone || o.zone === Zones[this.zone]) for (const q of L) if (!q.hide && this.meets(q.pos)) break; continue; }
         if (o === G.player || o.dead || !o.pos || o.zone !== this.zone || G.foes.includes(o) || o === G.ally) continue; this.meets(o.pos);
       }
     }
     return no;
+  }
+  /* round whoever is ahead: the nearest line to its own, to one side or the other, that passes everyone in reach at a
+     berth and is open ground the whole way. `lat` is how fast it slides over to it, metres a second to its right (`go`).
+     False if there is none. Read ten times a second */
+  weave() {
+    if (G.t < (this.weaveT || 0) && this.line) { this.slide(); return this.line.ok; }
+    this.weaveT = G.t + 0.1; const p = this.pos, v = Math.max(1, this.v), fx = this.fx, fz = this.fz, reach = 2.4 + v * 0.8, L = [];
+    everyone(this, (q) => { const dx = q.x - p.x, dz = q.z - p.z; if (Math.abs((q.y ?? p.y) - p.y) > 1.8) return; const f = dx * fx + dz * fz, s = dz * fx - dx * fz; if (f > -0.7 && f < reach && Math.abs(s) < 4) L.push([f, s]); });
+    const free = (o, w) => L.every((q) => Math.abs(q[1] - o) >= w), l = this.line = { ok: true, to: 0, f: 1, x: p.x, z: p.z, fx, fz };
+    if (free(0, RIDE.berth[0])) { this.lat = 0; return true; }
+    for (const w of [RIDE.berth[0], RIDE.berth[1]]) for (let k = 0; k <= 18; k++) {
+      const o = (k + 1 >> 1) * 0.16 * ((k & 1) === (this.lean >= 0 ? 1 : 0) ? 1 : -1); if (!free(o, w)) continue;
+      const f = Math.max(0.8, Math.min(...L.filter((q) => Math.abs(q[1]) < w + 0.1 && q[0] > 0).map((q) => q[0]), reach)), far = Math.min(f + 1, reach);
+      if (o && !clearRun(this.zone, p.x, p.y, p.z, p.x + fx * far - fz * o, p.z + fz * far + fx * o)) continue;
+      l.to = o; l.f = f; if (o) this.lean = o; this.slide(); return true;
+    }
+    l.ok = false; this.lat = 0; return false;
+  }
+  slide() {
+    const l = this.line; if (!l.ok || !l.to) { this.lat = 0; return; } const dx = this.pos.x - l.x, dz = this.pos.z - l.z, left = l.to - (dz * l.fx - dx * l.fz), f = l.f - (dx * l.fx + dz * l.fz);
+    const v = Math.max(0, this.v), t = Math.max(0.12, (f - 0.6) / Math.max(1, v)); this.lat = clamp(left / t, -Math.min(5, v * 0.7), Math.min(5, v * 0.7));
   }
   /* the pace of one that is called: with nobody on its back it goes a pace faster than it would carry you, but in a town
      and up to people it keeps to theirs */
@@ -164,7 +204,7 @@ export class Mount extends Actor {
   }
   /* over the ground at `v` along the way it faces; true if something stopped it */
   go(dt) {
-    const ox = this.pos.x, oz = this.pos.z; this.vel.x = this.fx * this.v; this.vel.z = this.fz * this.v; this.physics(dt);
+    const ox = this.pos.x, oz = this.pos.z; const lat = this.latv = damp(this.latv || 0, this.lat || 0, 14, dt); this.vel.x = this.fx * this.v - this.fz * lat; this.vel.z = this.fz * this.v + this.fx * lat; this.physics(dt);
     if (this.own && this.grounded && !this.steep && this.wet < RIDE.belly) { const g = this.good; g.zone = this.zone; g.x = this.pos.x; g.y = this.pos.y; g.z = this.pos.z; g.yaw = this.yaw; }
     const want = Math.abs(this.v) * dt, got = Math.hypot(this.pos.x - ox, this.pos.z - oz);
     return want > 0.02 && got < want * 0.3;
@@ -422,7 +462,7 @@ export const Ride = {
     if (m.zone !== G.zone) { if (this.phase) this.off(); if (m.own) { m.state = 'stand'; m.to = null; m.path = null; m.v = 0; } this.show(null); return; }
     /* on your own horse, whoever stands in its way moves you and not themselves: it gives ground, and does not press on */
     m.blow = this.phase === 'on' ? p.blow || null : null;
-    if (m.own && this.phase === 'on') { const dx = p.pos.x - m.pos.x, dz = p.pos.z - m.pos.z, l = Math.hypot(dx, dz); if (l > 0.004 && l < 1 && !G.foes.some((f) => !f.dead && f.zone === m.zone && f.dist(m) < 3)) { m.pos.x += dx; m.pos.z += dz; if (dx * m.fx + dz * m.fz < 0) m.v = Math.min(m.v, 0.5); } }
+    if (m.own && this.phase === 'on') { const dx = p.pos.x - m.pos.x, dz = p.pos.z - m.pos.z, l = Math.hypot(dx, dz); if (l > 0.004 && l < 1 && !G.foes.some((f) => !f.dead && f.zone === m.zone && f.dist(m) < 3)) { const a = dx * m.fx + dz * m.fz, by = m.v > 3 ? a : 0; /* at speed it is only put to one side */ m.pos.x += dx - by * m.fx; m.pos.z += dz - by * m.fz; if (a < 0 && !by) m.v = Math.min(m.v, 0.5); } }
     if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', (this.mine || m).pos, 0.8); }
     for (const o of this.all) if (o !== m || !this.phase) o.alone(dt, G.started ? p : null);
     if (!this.phase) { if (ctl && !m.own && p.mode === 'move' && !p.spell && !G.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
