@@ -189,7 +189,7 @@ export class Livestock {
     const eye = camera.position; let budget = 1, row = 0; for (const k in this.mesh) this.mesh[k].begin(); this.shown = 0;
     camera.getWorldDirection(_f);
     for (const f of this.flocks) {
-      const d = Math.hypot(eye.x - f.row.x, eye.z - f.row.z) - f.size; if (d > FLOCK.wake) continue;
+      const d = Math.hypot(eye.x - f.row.x, eye.z - f.row.z) - f.size; if (d > FLOCK.wake || (G.burned && G.burned.off(f.row))) continue;
       /* its shapes, one a frame, before it is first drawn */
       let ready = true; for (const k of f.kinds) for (const far of [true, false]) if (!isMade(k, far)) { if (budget-- > 0) shapeOf(k, far); else ready = false; } if (!ready) continue;
       if (!f.made) f.make(night); if (d > FLOCK.far[f.fam]) continue; f.update(dt, p, night);

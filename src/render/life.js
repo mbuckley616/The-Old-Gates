@@ -375,6 +375,7 @@ export class Life {
     this.hareMesh.visible = this.fishMesh.visible = this.birds.visible = shown;
     if (this.wilds) this.wilds.update(dt, camera, p, shown, night, fx);
     if (!shown) return;
+    if (G.burned && G.still > 0.4) this.birds.visible = false;   /* no birds over the burned village (Session 3687) */
     if (!this.hares.length) this.hareMesh.visible = false; if (!this.fish.length) this.fishMesh.visible = false;
     this.birdMat.uniforms.uNightK.value = smooth(0.25, 0.8, night);
     const eye = camera.position;

@@ -52,7 +52,7 @@ vec3 lowSmoke(vec3 col, vec3 w, vec3 V, float dist){
     float wave = 0.72 + 0.4 * sin(p.x * 0.11 + uTime * 0.13) * sin(p.y * 0.13 - uTime * 0.09) + 0.2 * sin(p.x * 0.31 - p.y * 0.23 + uTime * 0.21);
     g += exp(-max(h0 / uSmokeB.w + k * t, 0.0)) * smoothstep(1.0, 0.45, r) * wave; }
   float amt = 1.0 - exp(-g / 6.0 * (t1 - t0) * uSmoke.w);
-  return mix(col, uFogColor * vec3(0.98, 0.93, 0.87) + uFogSun * 0.1, min(amt, 0.9));
+  return mix(col, dot(uFogColor, vec3(0.3, 0.55, 0.15)) * vec3(0.99, 0.86, 0.72) + uFogSun * 0.08, min(amt, 0.9));
 }
 /* Haze that stands at the foot of the mountains behind a city (Session 3555): beyond the line z = uAir.y, thick at the
    height uAir.z and a third of it every uAir.w metres up, uAir.x a metre. Dark stone and slate stood against dark red

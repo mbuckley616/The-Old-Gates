@@ -207,6 +207,13 @@ function about(C, M, E, src, R) {
     return y > 1.5 + 2.2 * noise(m[0] * 0.13, m[2] * 0.13) ? null : [0.72, s];
   });
   stalls(M, E, R); gable(M, E, R);
+  /* what the wind and the night have strewn: ash in drifts, bits of thatch and lath; almost nothing in the clear ground */
+  for (let i = 0; i < 420; i++) {
+    const a = R.range(0, 6.283), q = 6 + 58 * Math.sqrt(R.range(0, 1)), x = -44 + Math.cos(a) * q, z = 160 + Math.sin(a) * q * 0.85, in0 = Math.hypot(x - SQUARE.x, z - SQUARE.z) < SQUARE.r; if (HOUSES.some((h) => { const [u, v] = frameOf(h).to(x, z); return Math.abs(u) < h.w / 2 + 0.5 && Math.abs(v) < h.d / 2 + 0.5; })) continue;
+    const y = H(x, z), y2 = H(x + 0.6, z), y3 = H(x, z + 0.6); M.at(x, y, z, R.range(0, 6.28));
+    if (!in0 && i % 3 === 0) { const r = R.range(0.4, 1.2); if (Math.abs(y2 - y) + Math.abs(y3 - y) < 0.12) M.ink(R.pick([INK.ash, INK.ashD, INK.ashD]), SURF.plain, 0.2).drum(0, -0.05, 0, r, r * 0.3, R.range(0.09, 0.16), 8, true, 0.7); }
+    else { const l = R.range(0.08, in0 ? 0.16 : 0.42), t = R.range(0.012, 0.03); M.ink(R.pick([INK.coal, INK.char, INK.char, INK.wood]), SURF.wood, 0.2).box(0, t, 0, l, t, t * 1.6, 0); if (!in0 && i % 11 === 0) E.on(M.m, [-l, t, 0], [l, t, 0], t * 1.7, R, 3); }
+  }
   /* a line of buckets from the well to the inn's door, as they were put down */
   const a = [-35.2, 167.4], b = [-55.2, 174.6]; for (let i = 0; i < 9; i++) { const u = i / 8, x = a[0] + (b[0] - a[0]) * u + R.range(-0.25, 0.25), z = a[1] + (b[1] - a[1]) * u - 1.6 * Math.sin(u * PI) + R.range(-0.25, 0.25); if (Math.hypot(x - GABLE.x, z - GABLE.z) < 3.1 || Math.hypot(x + 41, z - 172.2) < 1.8) continue; bucket(M, x, z, i === 3 || i > 5, R.range(0, 6)); }
   /* on the oratory's step */
@@ -225,10 +232,14 @@ export const FIRES = [{ x: -62.4, z: 181.0, up: 0.62, of: [-61, 177], r: 1.0, zo
 const SMOKES = [[-61, 178, 1.6], [-14.5, 127, 1.4], [-28, 187.5, 1], [-106, 141.5, 0.8], [-63, 215, 0.7], [-27, 223, 0.6], [1, 165.5, 0.6]].map(([x, z, k]) => ({ x, z, k, y: 0, zone: '' }));
 
 /* the oratory stands: smoke has been up its walls, and some of its slates are on the grass */
-function oratory(M, R) {
-  const h = ORATORY, F = frameOf(h), gy = H(h.x, h.z);
+function oratory(C, M, R) {
+  const h = ORATORY, F = frameOf(h), gy = H(h.x, h.z), src = G.builtOf.vale.group.children.find((m) => m.name === 'oratory').geometry.attributes, d = h.d / 2, w = h.w / 2;
+  carve(C, src, 0, src.position.count, (m, s, inner, n) => {
+    if (inner) return [0, s, 0, true]; if (s === SURF.ember || s === SURF.window || s === SURF.pane) return [0, s];
+    const [x, z] = F.to(m[0], m[2]), y = m[1] - gy; if (Math.abs(x) > w + 1 || Math.abs(z) > d + 1) return [0.25 * noise(m[0], m[2]), s];
+    return [(q) => { const [a, b] = F.to(q[0], q[2]), t = q[1] - gy, nn = noise(q[0] * 0.7 + t * 0.4, q[2] * 0.7), door = b < -d + 0.6 ? Math.max(0, 1 - Math.abs(a) / 1.5) * smooth(1.6, 3.0, t) : 0, side = Math.abs(a) > w - 0.6 ? smooth(1.4, 3.6, t) * smooth(0.35, 0.75, nn) : 0, roof = t > 3.6 ? 0.2 + 0.5 * nn : 0; return clamp(0.12 + door * 0.85 + side * 0.8 + roof, 0, 0.92); }, s];
+  });
   for (let i = 0; i < 46; i++) { const s = R.range(0, 1) < 0.5 ? -1 : 1, q = F.out(s * (h.w / 2 + R.range(0.7, 1.9)), R.range(-h.d / 2, h.d / 2)), y = H(q[0], q[1]); M.at(q[0], y, q[1], R.range(0, 6)).ink(R.pick([0x4c4e55, 0x3a3b41, 0x2a2a2e]), SURF.plain, 0.15).box(0, 0.02, 0, R.range(0.09, 0.17), 0.012, R.range(0.08, 0.13)); }
-  void gy;
 }
 
 /* ------- putting one village by and standing the other in its place */
@@ -238,7 +249,7 @@ const STANDS = (id) => id === 'oratory' || (STATE[id] && STATE[id].stands);
 function make() {
   const V = G.builtOf.vale, src = V.group.children.find((m) => m.name === 'village').geometry.attributes, R = rng('ashenmoor:burned'), n0 = Z.n, f0 = Z.floors.length, g = new THREE.Group(), C = new Cut(), M = new Mesher(3687), E = new Embers(); g.name = 'burned';
   for (const h of HOUSES) if (STATE[h.id]) house(C, M, E, h, src, R);
-  about(C, M, E, src, R); oratory(M, R);
+  about(C, M, E, src, R); oratory(C, M, R);
   /* the doors of the two that stand and are not let into: Edna's is shut, and hers alone */
   { const h = HOUSES.find((q) => q.id === 'edna'), q = frameOf(h).out(doorX(h), -h.d / 2 + 0.1); Z.box(q[0], q[1], 0.6, 0.12, h.yaw, H(h.x, h.z) - 1, H(h.x, h.z) + 3); }
   g.add(C.mesh('burned:houses'), M.mesh('burned:about')); made = { g, floors: Z.floors.slice(f0), solids: [], old: [], oldFloors: [], air: new Air(E) }; g.add(made.air.group); G.scene.add(g);
@@ -246,15 +257,15 @@ function make() {
   /* whose each solid is, by its number: the new ones, and the old ones that are put by */
   const gone = []; for (const id in V.parts) if (!STANDS(id)) gone.push([V.parts[id][0], V.parts[id][1], id]);
   const seen = new Set(); for (const a of Z.grid.values()) for (const it of a) { if (seen.has(it)) continue; seen.add(it); if (it.id >= n0) made.solids.push(it); else if (gone.some(([p, q]) => it.id >= p[1] && it.id < q[1])) { if (Math.hypot(it.x - SITES.well.x, it.z - SITES.well.z) < 0.2 || (Math.hypot(it.x - SITES.anvil.x, it.z - SITES.anvil.z) < 0.2) || (Math.hypot(it.x + 41, it.z - 172.2) < 0.2) || Math.hypot(it.x - SITES.stall.x, it.z - SITES.stall.z) < 0.2) continue; made.old.push(it); } }
-  for (const [p, q] of gone) made.oldFloors.push(...Z.floors.slice(p[2], q[2]));
+  for (const [p, q] of gone) made.oldFloors.push(...Z.floors.slice(p[2], q[2])); for (const f of made.oldFloors) f.in0 = f.in;
 }
 const never = () => false;
 function set(want) {
   on = want; if (want && !made) make(); const V = G.builtOf.vale;
-  for (const m of V.group.children) if (m.name === 'village' || m.name === 'vale-room') m.visible = !want;
+  for (const m of V.group.children) if (m.name === 'village' || m.name === 'vale-room' || m.name === 'oratory') m.visible = !want;
   for (const o of V.doors) { const id = o.id.split(':')[0]; if (STATE[id] && !STANDS(id)) o.mesh.visible = !want; o.barred = want && id === 'edna'; }
   for (const h of HOUSES) if (STATE[h.id] && !STANDS(h.id)) { if (want) RAZED.add(h.id); else RAZED.delete(h.id); }
-  if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) it.dead = want; for (const f of made.floors) f.in = want ? undefined : never; for (const f of made.oldFloors) f.in = want ? never : undefined; }
+  if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) it.dead = want; for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
   if (want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }
     for (const [k, L] of [['fires', FIRES]]) for (const f of L) { f.zone = 'vale'; if (!G.fx[k].includes(f)) G.fx[k].push(f); }
