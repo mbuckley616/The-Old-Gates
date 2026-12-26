@@ -115,14 +115,14 @@ export class Post {
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
-    const r = this.r, H = this.hush, f0 = this.final.uniforms, deep = H.k > 0.001;
+    const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W;
     if (deep !== this.deep) { this.deep = deep; this.resize(); }
-    f0.uHush.value = deep ? Math.min(1, H.k) : 0; f0.tDepth.value = deep ? this.rt.depthTexture : null;
+    f0.uHush.value = deep && H.k > 0.001 ? Math.min(1, H.k) : 0; f0.tDepth.value = deep ? this.rt.depthTexture : null;
     if (deep) { f0.uHushK.value.set(H.dim, H.lift, H.tall); f0.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); }
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
     // bloom: bright pass down the chain, then back up
-    let src = this.rt;
+    const seen = W ? W.pass(this, camera) : this.rt; let src = seen;
     for (let i = 0; i < this.levels; i++) {
       const d = this.down.uniforms;
       d.tSrc.value = src.texture; d.uTexel.value.set(1 / src.width, 1 / src.height); d.uThreshold.value = i === 0 ? 1.0 : 0;
@@ -134,7 +134,7 @@ export class Post {
       this.pass(this.up, this.ups[i]); src = this.ups[i];
     }
     const f = this.final.uniforms;
-    f.tScene.value = this.rt.texture; f.tBloom.value = src.texture;
+    f.tScene.value = seen.texture; f.tBloom.value = src.texture;
     this.pass(this.final, null);
   }
 }
