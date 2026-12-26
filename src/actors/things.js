@@ -22,6 +22,7 @@
 // `THINGS[id].size` over the longest side of its box, and hand it on as a shape of its own to throw away, as a worn piece is.
 import { lambert } from '../render/shared.js';
 import { rng } from '../core/util.js';
+import { CLOAKS, CUT as CLOAK_CUT } from './cloaks.js';
 
 const PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const bump = (x, w) => Math.exp(-(x * x) / (w * w)), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -242,6 +243,20 @@ function shirt(M, o) {
   if (o.trim) { M.ink(o.trim, o.trimStuff || o.cloth); M.sheet((u, v) => { const p = lie(mix(0.275, 0.725, u), 1 - v * 0.05, 0.01); return p; }, 24, 2); M.sheet((u, v) => { const p = F(u, v * 0.045); p[2] += 0.009; p[0] *= 1.015; return p; }, 40, 1).sheet((u, v) => { const p = B(u, v * 0.045); p[2] -= 0.009; p[0] *= 1.015; return p; }, 24, 1); }
   if (o.belt) { const y = o.beltAt === undefined ? 0.02 : o.beltAt, vb = (y - 0.022 - o.hem) / (0.42 - o.hem), dv = 0.05 / (0.42 - o.hem); M.ink(o.belt, { gloss: 0.25, jit: 0.03 }).sheet((u, v) => { const p = F(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] + 0.014]; }, 40, 2).sheet((u, v) => { const p = B(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] - 0.014]; }, 24, 1); if (o.cord) return { lie, F };   /* (a cord has no buckle; Session 3635) */ M.metal(o.buckle || GILT).box(0.075, 0.075, 0.018, [0, y, 0.158], 0.006); M.ink(o.belt).box(0.04, 0.04, 0.022, [0, y, 0.158], 0.004); M.ink(o.belt, { gloss: 0.25 }).sheet((u, v) => [0.045 + 0.03 * v + (u - 0.5) * 0.042, y - 0.18 * v, 0.158 + 0.02 * Math.sin(v * 3)], 2, 6); }
   return { lie, F };
+}
+
+/* a cloak hung from a peg: gathered at the neck, widening as it falls, in a few soft folds */
+const CLOAK_THINGS = { blue_cloak: 'blue', sack_cape: 'sack', hide_cloak: 'hide', striped_cloak: 'striped', check_cloak: 'check', fur_cloak: 'fur', crimson_cloak: 'crimson', moth_cloak: 'moth', feather_cloak: 'feather', ember_cloak: 'ember' };
+function hungCloak(kind) {
+  const k = CLOAKS[kind], L = k.len, cut = CLOAK_CUT[k.hem] || CLOAK_CUT.straight;
+  return { size: Math.max(0.5, L * 0.62), up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
+    const W = (v) => mix(0.11, 0.24, Math.pow(v, 0.6)), at = (u, v) => { const e = u * 2 - 1, y = v * cut(u) * L; return [e * W(v), L / 2 - y, 0.03 * Math.sin(e * 7.5) * v + 0.02 * (1 - e * e)]; };
+    const stuff = { jit: 0.02, gloss: kind === 'hide' ? 0.3 : 0, tint: (c, x, y) => { const v = Math.min(1, Math.max(0, (L / 2 - y) / L)), u = Math.min(1, Math.max(0, x / W(v) / 2 + 0.5)); c.copy(k.paint((u - 0.5) * 0.38, v * L, u, v, v > 0.985)).multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, 0)); } };
+    M.ink(0xffffff, stuff).sheet(at, 18, 26);
+    M.ink(0x2a2018, { jit: 0.03 }).sheet((u, v) => { const p = at(u, 0.02 * v); p[2] -= 0.012; return p; }, 8, 1);
+    if (k.collar) { M.ink(k.collar, { jit: 0.3 }); for (let i = 0; i < 7; i++) { const e = i / 6 * 2 - 1; M.ball(0.05, [e * 0.11, L / 2 - 0.01 - 0.03 * e * e, 0.03], { k: [1.2, 0.8, 1], seg: 7 }); } }
+    M.metal(0x8d8468).ball(0.016, [0, L / 2 + 0.012, 0.03], { seg: 8 });
+  } };
 }
 
 // ---------------------------------------------------------------- the things
@@ -480,6 +495,8 @@ export const THINGS = {
 
   // ---- charms: what hangs at the throat
   /* two rowan twigs crossed and bound in red thread, the berries left on */
+  /* cloaks (Session 3640): each hung from a peg by its neck, in its own length, cut and pattern (CLOAKS, actors/cloaks.js) */
+  ...Object.fromEntries(Object.entries(CLOAK_THINGS).map(([id, kind]) => [id, hungCloak(kind)])),
   ash_charm: { size: 0.09, up: 0.08, draw(M) {
     M.put([0, -0.14, 0], null, 1, () => { M.ink(0x7d5a3c, { jit: 0.1, tint: (c, x, y, z) => { if (noise(x * 14, y * 14, z * 14) > 0.35) blend(c, 0xb79a78, 0.6); } }).tube([[0, -0.36, 0], [0.012, -0.05, 0.01], [-0.005, 0.32, 0]], (t) => 0.044 - 0.01 * t, { seg: 8, n: 14 }).tube([[-0.29, 0.02, 0.0], [0, 0.0, 0.03], [0.29, 0.035, 0]], (t) => 0.036 + 0.006 * Math.cos(t * 9), { seg: 8, n: 14 }); M.ink(0xe8cfa2).ball(0.034, [0, -0.363, 0], { k: [1, 0.25, 1], seg: 8 }).ball(0.032, [0.295, 0.036, 0], { k: [0.25, 1, 1], seg: 8 }).ball(0.034, [-0.295, 0.02, 0], { k: [0.25, 1, 1], seg: 8 });
       M.ink(0xb3202a, { gloss: 0.1, jit: 0.1 }); for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const o = (i - 2) * 0.021; M.tube([[-0.075 + o, s * (-0.075 - o), 0.0], [o, -s * o, 0.082], [0.075 + o, s * (0.075 - o), 0.0], [o, -s * o, -0.062]], 0.0125, { shut: true, n: 18, seg: 5 }); }

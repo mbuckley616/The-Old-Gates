@@ -214,6 +214,7 @@ const LOOT_ROWS = [
 ];
 /* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
    and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
+const CLOAK_IDS = ['blue_cloak', 'sack_cape', 'hide_cloak', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak', 'moth_cloak', 'feather_cloak', 'ember_cloak'];
 const GEAR_AT = facing(152, -78, 168, -36);
 const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
 const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];
@@ -343,7 +344,12 @@ export const JUMPS = {
   /* the rags a new character wakes in, with the first pieces to put on over them (Session 3635; his note of 26 Dec 2026) */
   rags: { name: 'In rags, with the first armour in your pack', what: 'On the road by the village in what a new character wakes in: a worn shirt, a cord for a belt, bare arms, torn trousers, bound feet. In the pack are the leather jerkin, cap, gloves and greaves, and the first iron hat, gauntlets and greaves. Put each on by itself and look at yourself from behind: each should change your outline, and each is heard as it goes on, by what it is made of.', hour: 10.5,
     say: 'You are in what you woke in. The first leather and iron are in your pack: put each on and look.',
-    at: GEAR_AT, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves']) give(id, 1, true); } },
+    at: GEAR_AT, bare: true, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves', 'blue_cloak']) give(id, 1, true); } },
+  /* every cloak there is, in the pack, with none on (Session 3640; his answer on #3144) */
+  cloaks: { name: 'Ten cloaks in your pack', what: 'On the road by the village in rags with nothing on your back, and ten cloaks in the pack: put each on and look at yourself from behind. They differ in length, in the cut of the hem, in pattern and in how the cloth moves. Three are enchanted and say what they do while warm; three embers are in the pack to feed them. The glide works with or without one.', hour: 10.5,
+    say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
+    at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
+
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },
@@ -1202,7 +1208,9 @@ export function runJump(id) {
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
-  startJump(j, () => quietly(() => { j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
+  /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
+     but one that wakes there, or one whose row says `bare` */
+  startJump(j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
   G.jumped = id;
   return true;
 }

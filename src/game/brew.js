@@ -24,7 +24,7 @@
 // brewed (`LEARN.brew`) and by each changed drink taken (`LEARN.drink`). It opens the slots, and it is what makes a
 // drink heal more: `healK`, nothing at a new character's 10 and a fifth more at 100. Every number here is a first guess, and every name a plain draft.
 import { G, say } from './ctx.js';
-import { S, ITEMS, START, count, take, gain, skill } from './state.js';
+import { S, ITEMS, START, count, take, gain, skill, WARD, spendWard } from './state.js';
 
 /* The table. `needs`: what brewing it once uses, [id, how many]. `now`: given at once by a drink, [what, how much].
    `faster`: what refills faster after a drink, [what, how many times as fast, for how many seconds]: a second drink
@@ -104,6 +104,8 @@ export function fillFlask(quiet) {
   G.emit('inv'); return got;
 }
 /* a drink taken (actors/player.js says so on the bus): Alchemy's share of its healing, and what the flask holds */
+/* a warm Ember-hemmed Cloak: a drink gives back some magicka too (game/state.js, `wardOn`; Session 3640) */
+G.on('drank', (p) => { if (p === G.player && p.mp < p.mpMax && spendWard('well')) p.mp = Math.min(p.mpMax, p.mp + p.mpMax * WARD.well); });
 G.on('drank', (p) => {
   if (!p) return;
   p.flaskHeal *= healK();

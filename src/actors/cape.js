@@ -3,7 +3,7 @@
 import { lambert, U } from '../render/shared.js';
 
 const V3 = THREE.Vector3;
-const _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
+const _pa = new V3(), _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
 const W = 6, H = 8;
 export class Cape {
   constructor(rig, o = {}) {
@@ -16,8 +16,33 @@ export class Cape {
       if (j < H - 1 && i < W - 1) idx.push(k, k + W, k + 1, k + 1, k + W, k + W + 1);
     }
     const g = new THREE.BufferGeometry();
+    /* a cloak that is a thing worn (actors/cloaks.js; Session 3640) is drawn on a finer sheet laid through the points:
+       `o.cut(u)` is how far down the cloth each column of it goes (1 the whole length: a round, a ragged or a split
+       hem), `o.paint(u, v, x, y)` the colour at a place on it (u across, v down, 0 to 1; x and y in metres), and
+       `o.cloth` how it moves: `fall` its weight, `keep` what it carries on, `blow` what the wind does to it, `stiff`
+       how little it folds. Without them it is the sheet of points itself, as every cloak was */
+    this.folds = o.folds || 0; this.foldD = o.foldD || 0.014;
+    this.pins = o.pins || null; this.flare = o.flare || 0; if (this.pins) { let d = 0; for (let i = 1; i < W; i++) d += Math.hypot(this.pins[i].p[0] - this.pins[i - 1].p[0], this.pins[i].p[1] - this.pins[i - 1].p[1], this.pins[i].p[2] - this.pins[i - 1].p[2]); this.across = d / (W - 1); }
+    const cl = o.cloth || {}; this.fall = cl.fall === undefined ? 1 : cl.fall; this.keepK = cl.keep || 0; this.blow = cl.blow === undefined ? 1 : cl.blow; this.stiff = cl.stiff || 0; this.reach = Math.min(1, this.len / 0.7);
+    if (o.paint || o.cut) {
+      const RW = o.fine ? o.fine[0] : 19, RH = o.fine ? o.fine[1] : 29, n = RW * RH, rp = new Float32Array(n * 3), rc = new Float32Array(n * 3), ri = [], map = new Float32Array(n * 2), c = new THREE.Color();
+      for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) {
+        const k = b * RW + a, u = a / (RW - 1), L = o.cut ? Math.min(1, Math.max(0.05, o.cut(u))) : 1, v = b / (RH - 1) * L, sh = 0.82 + 0.18 * Math.abs(u * 2 - 1);
+        map[k * 2] = u * (W - 1); map[k * 2 + 1] = v * (H - 1);
+        if (b < RH - 1 && a < RW - 1 && !(o.slit && a === (RW >> 1) && b / (RH - 1) >= o.slit)) ri.push(k, k + RW, k + 1, k + 1, k + RW, k + RW + 1);   /* (`o.slit`: open up the middle from that far down) */
+      }
+      /* its colours, which can be laid again (a cloak whose hem shows its charge: `repaint`) */
+      this.repaint = () => { for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) { const k = b * RW + a, u = a / (RW - 1), v = map[k * 2 + 1] / (H - 1), sh = 0.82 + 0.18 * Math.abs(u * 2 - 1);
+        const got = o.paint ? o.paint(u, v, (u - 0.5) * 2 * this.wide, v * this.len, b === RH - 1) : (b === RH - 1 ? trim : col); if (typeof got === 'number') c.set(got); else c.copy(got);
+        rc[k * 3] = c.r * sh; rc[k * 3 + 1] = c.g * sh; rc[k * 3 + 2] = c.b * sh; } const at = this.mesh && this.mesh.geometry.attributes.color; if (at) at.needsUpdate = true; };
+      this.repaint();
+      this.rp = rp; this.map = map; this.rn = n;
+      g.setAttribute('position', new THREE.BufferAttribute(rp, 3)); g.setAttribute('color', new THREE.BufferAttribute(rc, 3)); g.setIndex(ri);
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    } else {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.setIndex(idx);
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n * 3), 3));
+    }
     this.mesh = new THREE.Mesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
@@ -26,7 +51,11 @@ export class Cape {
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
     this.under = null;
   }
-  pin(i, out) { const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
+  pin(i, out) {
+    /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
+       yoke's edge, carried by the chest and, toward the arm, by the upper arm as well */
+    if (this.pins) { const q = this.pins[i], b = this.rig.bones, r = this.rig.rest; out.set(q.p[0] - r.chest.x, q.p[1] - r.chest.y, q.p[2] - r.chest.z).applyMatrix4(b.chest.matrixWorld); if (q.w > 0) { const a = b[q.arm], ra = r[q.arm]; _pa.set(q.p[0] - ra.x, q.p[1] - ra.y, q.p[2] - ra.z).applyMatrix4(a.matrixWorld); out.lerp(_pa, q.w); } return out; }
+    const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { this.pin(i, _p); const k = (j * W + i) * 3; this.p[k] = this.q[k] = _p.x; this.p[k + 1] = this.q[k + 1] = _p.y - j * this.len / (H - 1) * this.scale; this.p[k + 2] = this.q[k + 2] = _p.z; }
     this.ready = true; this.pinned = false;
@@ -41,7 +70,7 @@ export class Cape {
        ... around the cape while swimming in freestyle"): now the lift eases off as a point nears the top, as a float's does; and
        the rows by the shoulders are borne up less, or with the shoulders under water they were lifted past their own pins
        and stood up behind the head in a fold */
-    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp;
+    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp - this.keepK, FALL = this.fall, BLOW0 = this.blow;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     /* the cloth steps evenly through each frame: as many steps as 90 a second asks for, each an equal share of it, the
@@ -53,7 +82,7 @@ export class Cape {
     const pc = this.pc || (this.pc = new Float32Array(W * 3)), pp = this.pp || (this.pp = new Float32Array(W * 3));
     for (let i = 0; i < W; i++) { this.pin(i, _p); pc[i * 3] = _p.x; pc[i * 3 + 1] = _p.y; pc[i * 3 + 2] = _p.z; }
     if (!this.pinned) { pp.set(pc); this.pinned = true; }
-    const rv = this.len / (H - 1) * sc, rh = this.wide * 2 / (W - 1) * sc * 1.06;
+    const rv = this.len / (H - 1) * sc, rh = (this.pins ? this.across : this.wide * 2 / (W - 1) * 1.06) * sc, FLARE = this.pins ? this.flare : 0.035;
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
     const wind = U.uWind.value;
     // a glider's cloak lies over the back. Spread, nothing of it over the trunk may come before the plane of the back:
@@ -69,6 +98,8 @@ export class Cape {
        the shoulders as they went down, pushed out by the chest the nearest way, which was past the head, and lay up
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
     const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
+    /* one that sits on the shoulders is kept off the arms too: the shoulder, the middle of the upper arm, the elbow */
+    let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(18)); let n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
          and the water's and the air's slowing is by the time, not by the step */
@@ -76,17 +107,19 @@ export class Cape {
       for (let k = W; k < this.n; k++) {
         const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
-        const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
+        const fl = Math.sin(t * 5 + k * 1.3) * 0.5; const BLOW = this.pins ? BLOW0 * Math.pow((k / W | 0) / (H - 1), 2) : BLOW0;   /* (a cloak on the shoulders lifts at its hem; it does not go sideways from the neck) */
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sp * 1.2) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W * 3; i++) p[i] = pp[i] + (pc[i] - pp[i]) * f;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
           const k = j * W + i;
           if (j > 0) this.link(k - W, k, rv, j === 1);
-          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (0.035 + sp * 0.42)), false);
+          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (FLARE + sp * 0.42)), false);
+          /* stiff stuff does not fold: a point is kept nearly two rows from the one two rows up */
+          if (this.stiff && j > 1) this.unfold(k - 2 * W, k, rv * 2 * (0.9 + 0.09 * this.stiff), this.stiff);
         }
-        if (sp > 0.02) for (let s = 0; s < 2; s++) {
+        if (sp > 0.02 && this.reach > 0.75) for (let s = 0; s < 2; s++) {
           _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
           p[a] += (_w.x - p[a]) * sp; p[a + 1] += (_w.y - p[a + 1]) * sp; p[a + 2] += (_w.z - p[a + 2]) * sp;
         }
@@ -103,6 +136,7 @@ export class Cape {
             if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
           }
           const cut = 0.085 * w * sc;
+          if (AR && off > 0.01) for (let s = 0; s < 18; s += 3) this.push(a, AR[s], AR[s + 1], AR[s + 2], (s % 9 === 0 ? 0.1 : 0.078) * sc * off);
           if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
           if (lie > 0) {
             /* its place lying: as far down the spine from its own pin as its row is, on the ground */
@@ -134,8 +168,27 @@ export class Cape {
       if (!(d <= lim)) { const m = d > 0 ? lim / d : 0; p[a] = q[a] = pc[c] + (d > 0 ? dx * m : 0); p[a + 1] = q[a + 1] = pc[c + 1] + (d > 0 ? dy * m : -lim); p[a + 2] = q[a + 2] = pc[c + 2] + (d > 0 ? dz * m : 0); }
     }
     pp.set(pc);
+    if (this.rp) this.lay();
     const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }
+  /* the finer sheet, laid through the points: each of its own points is between four of them */
+  lay() {
+    const p = this.p, r = this.rp, m = this.map;
+    for (let k = 0; k < this.rn; k++) {
+      const x = m[k * 2], y = m[k * 2 + 1], i = Math.min(W - 2, x | 0), j = Math.min(H - 2, y | 0), fx = x - i, fy = y - j;
+      /* across, a curve through four columns (the cloth goes round a body, and six flat panels showed); down, straight between two rows */
+      const t2 = fx * fx, t3 = t2 * fx, c0 = -0.5 * t3 + t2 - 0.5 * fx, c1 = 1.5 * t3 - 2.5 * t2 + 1, c2 = -1.5 * t3 + 2 * t2 + 0.5 * fx, c3 = 0.5 * t3 - 0.5 * t2, i0 = Math.max(0, i - 1), i3 = Math.min(W - 1, i + 2);
+      for (let e = 0; e < 3; e++) { const A = j * W * 3 + e, B = A + W * 3, top = p[A + i0 * 3] * c0 + p[A + i * 3] * c1 + p[A + (i + 1) * 3] * c2 + p[A + i3 * 3] * c3, low = p[B + i0 * 3] * c0 + p[B + i * 3] * c1 + p[B + (i + 1) * 3] * c2 + p[B + i3 * 3] * c3; r[k * 3 + e] = top + (low - top) * fy; }
+      /* folds that are there in shape (`o.folds`): the cloth pushed out and in along its own face, more toward the hem */
+      if (this.folds) { const a = (j * W + i) * 3, b = a + 3, c = a + W * 3, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], dx = p[c] - p[a], dy = p[c + 1] - p[a + 1], dz = p[c + 2] - p[a + 2]; let nx = ay * dz - az * dy, ny = az * dx - ax * dz, nz = ax * dy - ay * dx; const l = Math.hypot(nx, ny, nz) || 1, v = y / (H - 1), d = this.foldD * Math.min(1, v * 1.6) * Math.cos(x / (W - 1) * Math.PI * 2 * this.folds + 0.6) / l; r[k * 3] += nx * d; r[k * 3 + 1] += ny * d; r[k * 3 + 2] += nz * d; }
+    }
+  }
+  unfold(a, b, least, k) {
+    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.hypot(dx, dy, dz) || 1e-5; if (d >= least) return;
+    const m = (least - d) / d * k * (a < W ? 1 : 0.5); p[j] += dx * m; p[j + 1] += dy * m; p[j + 2] += dz * m; if (a >= W) { p[i] -= dx * m; p[i + 1] -= dy * m; p[i + 2] -= dz * m; }
+  }
+  /* done with: its sheet, and whatever it wore of its own (a collar on the shoulders) */
+  dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); if (this.collar) { this.collar.parent?.remove(this.collar); this.collar.geometry.dispose(); } }
   link(a, b, rest, firm) {
     const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.hypot(dx, dy, dz) || 1e-5, k = (d - rest) / d;
     if (a < W || firm) { p[j] -= dx * k; p[j + 1] -= dy * k; p[j + 2] -= dz * k; }

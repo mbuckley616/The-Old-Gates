@@ -241,7 +241,7 @@ export function buildCrypt(scene) {
     for (const sx of [-1, 1]) { const x = sx * 3.6, z = -45.5; M.ink(0x2c2a30, SURF.slab, 0.1).drum(x, y, z, 0.26, 0.18, 0.95, 6, false).drum(x, y + 0.95, z, 0.3, 0.46, 0.3, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.24, z, 0.4, 0.4, 0.02, 8, true); out.fires.push({ x, y: y + 1.4, z, r: 0.8, amber: true, zone: 'crypt' }); Z.circle(x, z, 0.5, -1, y + 1.5); }
     for (const z of [-48.5, -55, -61.5]) { NICHE(-w, y + 0.8, z, -1); if (z !== -55) NICHE(w, y + 0.8, z + 0.6, 1); }
     // the side passage, unlit, and at its end a box nothing points at
-    out.chests.push({ id: 'crypt-niche', small: true, ...CRYPT.niche, loot: [['draught', 1]], gold: 12 });
+    out.chests.push({ id: 'crypt-niche', small: true, ...CRYPT.niche, loot: [['draught', 1], ['blue_cloak', 1] /* (the first cloak; Session 3640) */], gold: 12 });
     { const z0 = -56.6, z1 = -58, x1 = 9.6, q = [7, y + 1, -57.3]; M.ink(stone(-57, 0.7), SURF.slab, 0.08); Q([w, y, z0], [x1, y, z0], [x1, y, z1], [w, y, z1], [7, y + 5, -57.3], 0.7, 0.7, 0.7, 0.7);
       WX(z0, w, x1, y, y + 2.2, q); WX(z1, w, x1, y, y + 2.2, q); WZ(x1, z0, z1, y, y + 2.2, q); M.ink(stone(-57, 0.5), SURF.slab, 0.1); Q([w, y + 2.2, z0], [x1, y + 2.2, z0], [x1, y + 2.2, z1], [w, y + 2.2, z1], [7, y, -57.3], 0.3, 0.3, 0.3, 0.3); }
   }
