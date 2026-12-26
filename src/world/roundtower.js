@@ -118,7 +118,7 @@ export function buildTower(scene, P = P0) {
       face(a0, a1, y0, y1, true); face(a0, a1, y0, y1, false);
       cap(a0, a1, y1, true); if (y0 > foot + 0.01) cap(a0, a1, y0, false);
       /* stood on at its top (the breach's lip, a window's sill, the ragged top for one who glides onto it) */
-      { const ro = outerAt(y1, P), ri = innerAt(y1, P), am = a0 + dA / 2, [x, z] = towerAt(am, (ro + ri) / 2, P); Z.floor(x, z, Math.sin(dA / 2) * ri + 0.02, (ro - ri) / 2, -am + Math.PI / 2, base + y1); }
+      { const ro = outerAt(y1, P), ri = innerAt(y1, P), o = 0.002; Z.prism([[a0 - o, ri - 0.02], [a1 + o, ri - 0.02], [a1 + o, ro], [a0 - o, ro]].map(([a, r]) => towerAt(a, r, P)), 0, 0, base + y1); }   /* its own wedge, as drawn: as a rectangle it left a crack between each two, a hand wide at the outside (Session 3666) */
       /* solid, in bands of four metres, each at its own radii */
       for (let b = y0; b < y1 - 1e-3; b += 4) {
         const b1 = Math.min(y1, b + 4), ym = (b + b1) / 2, ro = outerAt(ym, P), ri = innerAt(ym, P), am = a0 + dA / 2, rm = (ro + ri) / 2;
