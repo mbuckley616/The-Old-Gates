@@ -112,7 +112,7 @@ function build(k) {
   { const C = new Carver(); wellWall(C); C.round(W.x, W.z); run(C, 0, 15); foot(C, Z); ledge(C, Z, out); doorway(C); add(C, 'well', (p) => p.z > 60 || p.y > 58); }
   { const C = new Carver(); run(C, 15, 99); add(C, 'run', (p) => (p.z > 74 && p.x < 0) || p.y > 50);   /* what of the run is over the door's head, and seen only from the well, or near it */ }
   { const C = new Carver(); pillarHall(k, C, out); add(C, 'pillars', (p) => p.z > 20 && p.y < 20); }
-  { const C = new Carver(), D = new Carver(); gallery(k, C, out); add(C, 'gallery', (p) => p.y > 44); pier(k, D); add(D, 'pier', (p) => p.z < 66 || p.y > 40); }
+  { const C = new Carver(), D = new Carver(); gallery(k, C, out); add(C, 'gallery', (p) => p.y > 44 || Math.hypot(p.x - W.x, p.z - W.z) < W.r /* (its doorway is seen from the foot of the shaft, a small black hole in the wall while it was hidden) */); pier(k, D); add(D, 'pier', (p) => p.z < 66 || p.y > 40); }
   add(L, 'nacre-lamps', (p) => p.z > 20 || p.y > 50);
   /* the ledge's own dry air: no water is there for a body, and none is drawn on its floor (the sheet's last two faces) */
   held = pane(); k.group.add(held); { const water = Z.water, top = Z.tide.top, sheet = k.group.getObjectByName('vault:water'); Z.water = (x, z, b, dt) => (inLedge(x, z) ? -1e9 : water(x, z, b, dt)); Z.tide.top = (x, z) => (inLedge(x, z) ? -1e9 : top(x, z)); if (sheet) sheet.userData.all -= 6; }
@@ -123,10 +123,10 @@ let wake = 0, pulse = -1;
 function wet(L, was, dt) {
   const up = L > was + 1e-5; wake = damp(wake, up ? 1 : L < was - 1e-5 ? 0.42 : L > 5 ? 0.3 : 0.16, 0.8, dt); NACRE.uWake.value = wake; held.visible = L > N.y;
   if (pulse >= 0) { pulse += dt; const y = 3 + 25 * pulse; NACRE.uPulse.value.set(y, clamp((74 - y) / 10, 0, 1)); if (y > 76) pulse = -1; }
-  const c = G.camera.position; for (const [m, where] of far) m.visible = where(c); giant ||= G.scene.getObjectByName('vault:giant'); if (giant) giant.castShadow = c.z < 68;   /* the giant's shadow falls in the great hall, and is not seen from in here: sixty thousand triangles drawn twice */
+  const c = G.camera.position; for (const [m, where] of far) m.visible = where(c); giant ||= G.scene.getObjectByName('vault:giant'); if (giant) giant.castShadow = c.z < 68 && c.z > -84;   /* the giant's shadow falls in the great hall, and is not seen from in here: sixty thousand triangles drawn twice */
   shine(L, wake, pulse >= 0 ? 3 + 25 * pulse : -99, dt);
 }
-const foes = [{ id: 'vault:p:0', kind: 'dead', x: 2.4, z: 95.5, y: FLOOR, yaw: -0.9, sinks: true, stay: true }, { id: 'vault:p:1', kind: 'dead', x: 6.2, z: 107.2, y: FLOOR, yaw: -0.5, sinks: true, stay: true }];
+const foes = [{ id: 'vault:p:0', kind: 'dead', x: -2.6, z: 94.6, y: FLOOR, yaw: -0.9, sinks: true, stay: true }, { id: 'vault:p:1', kind: 'dead', x: -3.6, z: 103.6, y: FLOOR, yaw: -1.3, sinks: true, stay: true }];
 const still = (into) => { S.w.tide = { in: into, at: -1e9 }; };
 export const WELL = {
   id: 'well', replaces: ['pillars', 'well', 'gallery', 'pier'], build, wet,

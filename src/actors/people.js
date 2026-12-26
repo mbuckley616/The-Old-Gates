@@ -17,7 +17,7 @@ import { rng } from '../core/util.js';
 import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
-import { buildFigure, LEVELS } from './figure.js';
+import { buildFigure, LEVELS, fairOf } from './figure.js';
 import { cloakOf } from './cloaks.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
@@ -96,14 +96,18 @@ const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 
 const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
 const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
-const specOf = (e) => (e.o.cowl || e.o.also ? { ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also } : e.look);   /* (`o.also`: what the new body alone is told of a look) */
+const specOf = (e) => ({ ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also, fair: fairOf(e.look) /* everyone but you has a place on the scale of faces: their own, or one off their look (Session 3647) */ });   /* (`o.also`: what the new body alone is told of a look) */
 function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: null, farN: 0, near: null, nearN: 0, job: null, idle: 0, wanted: -1 }); return g; }
 /* What a person wears that is their module's own (Session 3612): `o.over(HS)` hands back a geometry made on rig.js's
    nineteen bones (a hat, a kerchief, a long apron: world/ironhaven-folk-body.js), with what sits on the head made for a
    head `HS` times the size the hat was drawn for. It is laid into the new body's own geometry, near and far, as it is
    laid into the old one's, so a person dressed is still one draw; such a geometry is that person's alone (`o.id`).
    The figure's first nineteen bones are rig.js's in rig.js's order, so the hat's weights mean the same on both */
-export const HAT = 0.98;
+/* (Session 3647: the figure's head is 12% larger and stands lower, so a hat is made 12% larger and `HAT_DY` lower: it
+   sits on the head as it sat) */
+export const HAT = 0.98 * 1.12, HAT_DY = -0.0165;
+function sunk(g) { const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'); for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w > 0) P.setY(i, P.getY(i) + HAT_DY * w); } return g; }
+const hollow = (u) => ({ ...u, c: [u.c[0], u.c[1] + HAT_DY, u.c[2]] });
 function laid(g, e) {
   const n = g.attributes.position.count, out = new THREE.BufferGeometry();
   for (const k in g.attributes) { const a = g.attributes[k], b = e.attributes[k]; if (!b) throw new Error('what is worn has no ' + k); const T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize, a.normalized)); }
@@ -123,7 +127,7 @@ function tuck(g, u) {
   }
   return g;
 }
-const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, e.o.under(HAT)) : g, e.o.over(HAT)) : g);
+const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, hollow(e.o.under(HAT))) : g, sunk(e.o.over(HAT))) : g);
 /* the near body's geometry for a look, made once whoever asks */
 function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = withOver(e, f.mesh.geometry); People.built.near++; } g.job = null; return g.near; }
 

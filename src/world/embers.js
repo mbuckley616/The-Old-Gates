@@ -9,6 +9,7 @@
        rooms: [{ id: 'chimney', box: [x0, x1, z0, z1],      its place on the plan: who stands in it is in it
                  hearth: { x, z, y, r },                    its fire: `y` where it burns, `r` its bowl. Cold until it is lit;
                                                             `always` one that always burns; none: a room that cannot be lit.
+                                                            `take`: the torch is held to it so many seconds, not HEARTH's.
                                                             `reach`: its light stops so many metres from it (none: it fills the room)
                  dead: [{ x, z, yaw, heap, sight }] }],          its dead, who stand up again while it is cold. `heap`: one that lies
                                                             as ash and gets up as you come within so many metres

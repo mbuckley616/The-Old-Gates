@@ -107,6 +107,7 @@ export class Sky {
     m.uZenith.value.fromArray(k.zen); m.uHorizon.value.fromArray(k.hor); m.uGlow.value.fromArray(k.glow);
     m.uCloudLit.value.fromArray(k.cl); m.uCloudDark.value.fromArray(k.cd);
     m.uSunDir.value.copy(this.sunDir); m.uMoonDir.value.set(-this.sunDir.x * 0.8, Math.max(0.35, -this.sunDir.y), -this.sunDir.z * 0.6 + 0.3).normalize();
+    if (this.moonAt) m.uMoonDir.value.copy(this.moonAt);   /* one night's own moon, and how full it is (`moon`): game/chase.js sets both and clears them; Session 3652 */
     m.uNight.value = night; m.uCover.value = this.cover; m.uSunDisc.value = 34 * smooth(-0.03, 0.05, e);
 
     // by day the sun lights the land; by night the moon does, from the other side
@@ -119,7 +120,7 @@ export class Sky {
       U.uFogColor.value.fromArray(it.fog); U.uFogSun.value.fromArray(it.fog); U.uFogDensity.value = it.fogD; U.uFogHeight.value.set(it.fogY || 0, it.fogB || 0.0001);   /* (`fogB`: a room whose fog thins with height, the Old Gate's hall; Session 3528) */
       U.uSkyColor.value.fromArray(it.rim || it.amb);
     } else {
-      this.sun.color.fromArray(k.sun); this.sun.intensity = sunI * horizonDip;
+      this.sun.color.fromArray(k.sun); this.sun.intensity = sunI * horizonDip * (e > -0.04 ? 1 : this.moon ?? 1);
       this.hemi.color.fromArray(k.amb); this.hemi.groundColor.fromArray(k.gnd); this.hemi.intensity = ambI;
       const c = U.uCorrupt.value;
       U.uFogColor.value.setRGB(lerp(k.hor[0], k.zen[0], 0.22), lerp(k.hor[1], k.zen[1], 0.22), lerp(k.hor[2], k.zen[2], 0.22));

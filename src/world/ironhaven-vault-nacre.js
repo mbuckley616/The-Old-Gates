@@ -10,7 +10,7 @@
 import { lambert } from '../render/shared.js';
 import { VAULT_U, PARS, WETTED, LIGHTED } from './ironhaven-vault-stone.js';
 
-export const K = { DARK: 0, PALE: 1, NACRE: 2, BRONZE: 3, WAVE: 4, FLOOR: 5, TILE: 6, LAMP: 7, WEED: 8, SCRIPT: 9, SCALES: 10, TWIST: 11, WARM: 12, LINE: 13, CARVED: 14 };
+export const K = { DARK: 0, PALE: 1, NACRE: 2, BRONZE: 3, WAVE: 4, FLOOR: 5, TILE: 6, LAMP: 7, WEED: 8, SCRIPT: 9, SCALES: 10, TWIST: 11, WARM: 12, LINE: 13, CARVED: 14, LAKE: 15, EYE: 16 };
 /* how awake the nacre is over the water's top; where the bell's ring of light is, and how strong it still is */
 export const NACRE = { uWake: { value: 0 }, uPulse: { value: new THREE.Vector2(-99, 0) } };
 let mat = null;
@@ -69,6 +69,9 @@ export function nacreMaterial() {
         if (vBand.x > -0.5) { float px = max(fwidth(vBand.x), fwidth(vBand.y)), e = scaleN(vBand), near = 1.0 - smoothstep(0.25, 0.8, px), f = fract(vBand.y), ray = 0.88 + 0.12 * sin(vBand.x * 75.0) * (1.0 - smoothstep(0.02, 0.07, px)), pearl = step(0.6, texture2D(noiseTex, scaleOf * 0.0831).g); vec3 sc = mix(st * ray, shell * 0.95, pearl * 0.8) * (0.7 + 0.5 * f); m = mix(st * 0.75, sc * mix(0.22, 1.0, smoothstep(0.02, 0.2 + px, e)) + shell * 0.18 * smoothstep(0.1, 0.2, e) * smoothstep(0.34, 0.24, e), near); m *= mix(1.0, 0.55, smoothstep(5.2, 8.6, vBand.y)); vGloss = 0.8; }
         else { m = st * (0.62 + 0.5 * smoothstep(0.25, 0.6, abs(fract(vBand.y * 6.0) - 0.5) * 2.0)); vGloss = 0.6; }
       }
+      if (kind == 15.0) { m = shell; vOwn = vec3(0.30, 0.80, 0.72) * (vBand.x > -0.1 ? 0.85 : 0.35) * (0.72 + 0.28 * sin(wp.z * 1.9 - uTime * 0.8) * sin(wp.z * 0.7 + uTime * 0.45)); vGloss = 0.0; }   /* where the lake's surface is, on the stair down through it */
+      if (kind == 16.0) { float a = texture2D(noiseTex, wp.xz * 0.05 + uTime * 0.012).r, b = texture2D(noiseTex, wp.xz * 0.11 - uTime * 0.017).g; m = vec3(0.0); vOwn = (vec3(0.10, 0.26, 0.30) + vec3(0.5, 0.72, 0.72) * pow(max(1.0 - abs(a - b), 0.0), 9.0)) * max(uEye.w, 0.4); vGloss = 0.0; }   /* the lake in the stair's own eye */
+      if (nn.y > 0.7 && wp.z < -105.0 && wp.z > -122.0 && wp.y < 92.0) { float a = texture2D(noiseTex, wp.xz * 0.09 + uTime * 0.014).r, b = texture2D(noiseTex, wp.xz * 0.12 - uTime * 0.019).g, bd = length(wp.xz - vec2(0.0, -113.0)); vOwn += vec3(0.22, 0.42, 0.40) * m * (0.5 + 3.0 * pow(max(1.0 - 1.6 * abs(a - b), 0.0), 10.0)) * exp(-bd * bd / 11.0) * max(uEye.w, 0.4); }   /* and what it throws on the landing */
       if (kind == 13.0) { m = shell * 0.8; wakes = 0.7; }
       /* the low rooms keep an old line where water has stood: weed-brown under it, a crust of lime at it, and the dark clean over it */
       if (wp.y < 13.2 && wp.z > 66.0 && kind != 7.0 && kind != 9.0 && !well) { if (nn.y < 0.5) vGloss *= 0.25; float e = wp.y - 8.9 - (n2 - 0.5) * 0.5 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.2, 0.15, e), run = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.03)).r); m *= mix(vec3(1.0), vec3(0.66, 0.74, 0.60), lo * (0.35 + 0.5 * run) * (1.0 - step(0.6, up) * 0.5)); m = mix(m, vec3(0.52, 0.56, 0.48), 0.62 * smoothstep(0.26, 0.05, abs(e)) * (0.45 + 0.55 * n3) * (1.0 - step(0.6, up))); }

@@ -141,7 +141,7 @@ to the day and teaches; this goes down from the day into the dark and expects yo
 | 4 | The chimney | 12 across, 22 tall | a ledge half round it; wind that puts a torch out unless you walk; a coin of day over you, a black grate under | 1 |
 | 5 | The long stair | 4 wide, 20 down | two dead, one that throws; a small hearth on the landing | 3 |
 | 6 | The dripping room | 21 by 14, 6 high | three dead; water from the roof in lines, and a dry way between them | 4 |
-| 7 | The long dark | 36 by 8, 5 high | five dead, **no hearth:** they cannot be put down, only passed. Its far door shuts behind you | 3 |
+| 7 | The long dark | 36 by 8, 5 high | five dead, and **one cold hearth at the far end**, by the ring's heavy door, which is pushed open and stays open (his note, 26 Dec 2026; Session 3659) | 3 |
 | 8 | The ring of stones | 46 across, 20 high | the oldest binding stones, four hearths, the boss | 8 |
 | 9 | The oldest stone | 14 by 10, 6 high | the damaged carving Q4 sends you for; the best chest | 2 |
 | 10 | The straight stair | 4 across, 34 up | up through the grille into room 2 | 1 |
@@ -201,7 +201,7 @@ bold; the rest is its owner's to move. E0's rule is the head of `src/world/ember
 | 5 The long stair | built: north from the chimney at x 48.4 to 52.4: 9 down over z -7 to -20, a landing x 45.4 to 55.4, z -20 to -28 at -9 with a gallery 3.3 over it, 9 more over z -28 to -41 | 0 to -18 | E1 |
 | 6 The dripping room | built: x 46 to 67, z -41 to -55 | -18 | E1 |
 | Stair down to floor 2 | built: east on z -51, x 67 to 95, a landing to x 99.4, and a passage south at x 97.2, z -49 to -34 | -18 to -34 | E1 |
-| 7 The long dark | built: x 91.4 to 99.4, z -34 to 2 | -34 | E1 |
+| 7 The long dark | built: x 91.4 to 99.4, z -34 to 2; its south-west corner cut across for the ring's door | -34 | E1 |
 | **The door from 7 to 8** | **x 90.4 to 91.4, middle z 0, 2.6 wide, 2.9 to the spring and 3.9 to the crown** | **-34** | built: two leaves that are pushed for 5 s, and shut behind whoever goes through. E2 lists `opens: ['ring']`, and the push then lets you in instead of taking you back to the last fire |
 | 8 The ring of stones | built (3644): round, **middle (67.4, 0), 23 to the wall**; you come in at its east side and see the grate's daylight 40 m off at its west; hearths 9.6 east or west and 9.6 north or south of the middle | -34 | E2 |
 | The ring's roof | built: **-14 at its highest**, a dome from 7.5 over the floor; the hole under the grate is 4 from its middle, (50.4, 0) | | E2 |
