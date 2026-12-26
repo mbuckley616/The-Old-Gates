@@ -26,11 +26,11 @@ export function smoke(list) {
       void main() {
         float k = vTall / 40.0; float n = texture2D(noiseTex, vec2(vUV.x * 0.2 + vSeed, vUV.y * 0.7 * k - uTime * 0.035)).r, n2 = texture2D(noiseTex, vec2(vUV.x * 0.45 + vSeed * 3.1, vUV.y * 1.7 * k - uTime * 0.075)).g;
         float edge = 1.0 - smoothstep(0.2, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.9); edge *= 1.0 - smoothstep(0.6, 0.98, abs(vUV.x));   /* the noise alone let smoke stand at the ribbon's own side, a straight line on the sky */
-        float a = edge * smoothstep(0.0, 0.02, vUV.y) * pow(1.0 - vUV.y, mix(1.5, 1.05, vDark)) * mix(0.35 + 0.75 * n, 0.6 + 0.8 * n, vDark);
+        float a = edge * smoothstep(0.0, 0.02, vUV.y) * pow(max(1.0 - vUV.y, 0.0), mix(1.5, 1.05, vDark)) * mix(0.35 + 0.75 * n, 0.6 + 0.8 * n, vDark);
         a *= vAlong * mix(0.34, 0.95, vDark) * mix(1.0, 0.7, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW)); if (a < 0.004) discard;
         vec3 lit = min(0.25 * uSunColor + 1.2 * uSkyColor + 0.03, vec3(1.25));
         vec3 c = mix(vec3(0.42, 0.41, 0.4), vec3(0.085, 0.08, 0.078), vDark) * (0.7 + 0.5 * n2) * lit;
-        c = mix(c, applyFog(c, vW), 1.0 - 0.45 * vDark) + vec3(0.55, 0.16, 0.03) * vHot * uNight * pow(1.0 - vUV.y, 7.0) * (0.5 + n2);
+        c = mix(c, applyFog(c, vW), 1.0 - 0.45 * vDark) + vec3(0.55, 0.16, 0.03) * vHot * uNight * pow(max(1.0 - vUV.y, 0.0), 7.0) * (0.5 + n2);
         gl_FragColor = vec4(c, a);
       }` }));
   m.name = 'ironhaven:hammers:smoke'; m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; return m;

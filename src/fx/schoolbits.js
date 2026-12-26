@@ -45,7 +45,7 @@ void main(){ float t = uT - aO.w, L = aD.w, u = t / L; vQ = position.xy; vK = ve
   mv.xy += (ax * position.y * (1.0 + clamp(sp * 0.055, 0.0, 1.5)) + vec2(ax.y, -ax.x) * position.x) * sz; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: NOISE + `varying vec2 vQ; varying vec3 vK;
 void main(){ float u = vK.x, s = vK.y * 61.0; float n = fb(vQ * vec2(1.7, 1.15) + vec2(s, s * 0.7 - vK.z * 2.6)); float r = length(vQ * vec2(1.0, 0.86)); float eat = mix(-0.02, 1.05, pow(u, 1.25));
-  float d = smoothstep(0.0, 0.42, (1.0 - r) + (n - 0.54) * 2.1 - eat); if (d < 0.004) discard; float h = d * pow(1.0 - u, 1.6) * (0.25 + 1.25 * n) * (1.0 - 0.45 * r);
+  float d = smoothstep(0.0, 0.42, (1.0 - r) + (n - 0.54) * 2.1 - eat); if (d < 0.004) discard; float h = d * pow(max(1.0 - u, 0.0), 1.6) * (0.25 + 1.25 * n) * (1.0 - 0.45 * r);
   vec3 c = mix(vec3(0.5, 0.025, 0.004), vec3(1.35, 0.2, 0.012), smoothstep(0.04, 0.42, h)); c = mix(c, vec3(2.0, 0.74, 0.1), smoothstep(0.42, 0.95, h));
   float smoke = smoothstep(0.55, 0.95, u); c = mix(c, vec3(0.05, 0.035, 0.03), smoke * 0.75); float a = d * mix(0.62, 0.2, smoke); gl_FragColor = vec4(c * a, a * mix(0.86, 1.0, smoke)); }` }), 1300, ['aO', 'aD', 'aS'], 7);
   }

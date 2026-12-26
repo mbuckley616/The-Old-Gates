@@ -121,7 +121,7 @@ class Form {
 let _stuff = null;
 const stuff = () => _stuff || (_stuff = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'thing', vpars: 'attribute vec3 aStuff; varying vec3 vStuff;', vmain: 'vStuff = aStuff;', fpars: 'varying vec3 vStuff;', flight: /* glsl */`
 { vec3 Vt = normalize(vViewPosition), Rt = reflect(-Vt, normal), base = diffuseColor.rgb;
-  float upT = Rt.y, lampT = max(dot(Rt, normalize(vec3(-0.5, 0.62, 0.6))), 0.0), rimT = pow(1.0 - max(dot(normal, Vt), 0.0), 3.0);
+  float upT = Rt.y, lampT = max(dot(Rt, normalize(vec3(-0.5, 0.62, 0.6))), 0.0), rimT = pow(max(1.0 - max(dot(normal, Vt), 0.0), 0.0), 3.0);
   float skyT = 0.1 + 0.72 * smoothstep(0.0, 0.6, upT) + 0.34 * smoothstep(-0.05, -0.8, upT) + 2.2 * pow(lampT, 18.0);
   outgoingLight = mix(outgoingLight, base * (skyT * 0.95 + 0.12) + outgoingLight * 0.25, vStuff.y);
   outgoingLight += vec3(1.0, 0.97, 0.9) * vStuff.x * (1.5 * pow(lampT, 60.0) + 0.22 * pow(lampT, 8.0) + 0.3 * rimT * (0.4 + 0.6 * max(upT, 0.0)));

@@ -35,7 +35,7 @@ const SHELL = /* glsl */`
   vec3 Nn = normalize(normal), Vv = normalize(vViewPosition); float nv = clamp(dot(Nn, Vv), 0.0, 1.0);
   vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(0.05));
   vec3 wV = normalize(vWPos - cameraPosition), wN = inverseTransformDirection(Nn, viewMatrix), R = reflect(wV, wN);
-  float open_ = 1.0 - gloomAt(vWPos, wN.y), fres = pow(1.0 - nv, 2.2);
+  float open_ = 1.0 - gloomAt(vWPos, wN.y), fres = pow(max(1.0 - nv, 0.0), 2.2);
   /* the sky in its face, and the sun */
   vec3 sky = mix(uSkyColor * 0.16, uSkyColor * 0.9 + 0.12 * lit, smoothstep(-0.35, 0.6, R.y));
   vec3 refl = sky * (0.10 + 0.8 * fres) * open_ + uSunColor * pow(max(dot(R, uSunDir), 0.0), 70.0) * 1.6 * open_;
