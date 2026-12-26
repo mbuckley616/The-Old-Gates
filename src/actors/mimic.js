@@ -61,9 +61,9 @@ import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
    blow is the one that clears them off it (`BURST`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when it chooses a blow close in, no
    sooner than `rare` seconds after the last. First guesses.
-   Of PRESSED (Session 3596) it has what a held blow may do and the price of a trade: what a quick one does to its
-   footing is its own rule already (`MM.keeps`) */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12, knock: 0.6, keeps: 1, earned: 1, missed: 1.4, steady: 5, trade: 1.4 };
+   Of PRESSED (Session 3596) it has only what a held blow may do: what a quick one does to its footing is its own
+   rule already (`MM.keeps`), and a price on trading blows (`trade` over 1) cost careful players more than clicking ones */
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12, knock: 0.6, keeps: 1, earned: 1, missed: 1.4, steady: 5, trade: 1 };
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const ASLEEP = 'gate:asleep';   /* the zone of one that is still a chest: no zone at all, so nothing finds it */
