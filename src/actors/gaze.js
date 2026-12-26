@@ -26,6 +26,8 @@
 // Nothing here decides an outcome of play, and every roll is a stream of the body's own (never Math.random's, never a
 // seeded stream of the game's). Past FACE (12 m) only heads turn; past HEAD (30 m) nobody is ticked at all.
 import { G } from '../game/ctx.js';
+import { makeMood, moodTick, moodPull, setMood, baseMood, feel, MOODS, MOOD_NAMES, TUNE as MOODTUNE } from './mood.js';
+import { temperOf } from './mood-wire.js';
 
 export const FACE = 12, HEAD = 30;
 /* how far an eye turns in its socket (radians): outward and inward the same, less up than down */
@@ -47,7 +49,7 @@ export const TUNE = {
 let TALK = null; G.on('talkOpen', (t) => { TALK = t; });
 let targetOf = null, asked = false;
 const AUTO = [];
-const _t = new THREE.Vector3(), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
+const _eu = new THREE.Euler(), _t = new THREE.Vector3(), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const rnd = (g) => { let x = g.rs; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; g.rs = x >>> 0; return g.rs / 4294967296; };
@@ -74,6 +76,7 @@ export function makeGaze(rig, r, lid = { up: 23, lo: 27 }) {
     /* the brows: how far up (metres; down is a frown) and how tipped, where they are and where they are going */
     brow: m.brow || null, by0: m.brow ? m.brow.position.y : 0, browU: 0, browT: 0, buTo: 0, btTo: 0, browHold: 0, browAt: 3 + r() * 6, wasWide: 0, bw: 9,
     cloak: !!(rig.spec && (rig.spec.cloak || rig.spec.mantle || rig.spec.cowl)),
+    mood: makeMood(rig, r), mw: 9, arms: [['armR', 1], ['armL', -1], ['foreR', 0], ['foreL', 0]].map(([k, sg]) => ({ b: rig.bones[k], sg, base: new THREE.Quaternion(), wrote: new THREE.Quaternion(9, 9, 9, 9) })),   /* the expression held (actors/mood.js; Session 3646) */
   };
   return g;
 }
@@ -281,6 +284,7 @@ function think(g, s) {
   if (sun && sun.y > 0.02 && sun.y < 0.42 && !(G.sky.interior)) { const f = (sun.x * g.fx + sun.z * g.fz) / (Math.hypot(sun.x, sun.z) || 1); if (f > 0.35) nt = clamp((f - 0.35) * 1.6, 0, 0.7) * clamp((0.42 - sun.y) / 0.2, 0, 1); }
   g.narrowTo = nt;
   if (g.role === 'you') thinkYou(g, s); else if (g.role === 'page') thinkPage(g, s); else if (g.role === 'foe') thinkFoe(g, s); else if (g.role === 'guard') thinkGuard(g, s); else thinkFolk(g, s);
+  g.mood.temper = temperOf(g, s);
   if (!(g.next > t)) g.next = t + 0.25;
   if (g.next > t + 4) g.next = t + 4;
 }
@@ -294,10 +298,19 @@ export function gazeTick(g, dt, s) {
   g.t += dt; g.at = G.t; if (!g.listed && !s.page) { g.listed = true; AUTO.push(g); }   /* (the page's figure stands in a scene of its own: nobody sees it) */
   if (dt > 0 && g.t >= g.next) think(g, s);   /* (not on the tick of no time a body is made with: nobody owns it yet) */
   const far = !!s.far, n = b.neck, h = b.head, mine = G.player && G.player.rig === rig;
+  /* the expression: what it adds to the head's carriage is added here, and the eyes stay on what they look at */
+  const mv = g.mood.v; moodPull(g.mood, mine ? G.player : g.owner); moodTick(g.mood, dt, far); const hk = mine ? 0.35 : 1 /* (your own head is the camera's business: a little only) */, my = mv.hy * hk, mhp = mv.hp * hk, mnp = mv.np * hk, mhr = mv.hr * hk, mp = mhp + mnp, body = g.cloak || mine ? 0 : 1, mcp = mv.cp * body, mcy = (mv.cy + mv.ct * clamp(g.Ay, -0.7, 0.7)) * body, mcr = mv.cr * body;
+  /* its arms: added to the animation's, for one who is not fighting and holds nothing up */
+  { const o = g.owner, on = body && Math.abs(mv.ao) + Math.abs(mv.af) + Math.abs(mv.fb) > 1e-3 && !(o && (o.ai !== undefined || o.action));
+    for (const A of g.arms) {
+      if (!qeq(A.b.quaternion, A.wrote)) A.base.copy(A.b.quaternion);
+      if (on) { if (A.sg) _q.setFromEuler(_eu.set(mv.af, 0, mv.ao * A.sg, 'XYZ')); else _q.set(Math.sin(mv.fb * 0.5), 0, 0, Math.cos(mv.fb * 0.5)); if (A.sg) A.b.quaternion.multiplyQuaternions(_q, A.base); else A.b.quaternion.multiplyQuaternions(A.base, _q); A.wrote.copy(A.b.quaternion); }
+      else if (A.wrote.w !== 9) { A.b.quaternion.copy(A.base); A.wrote.set(9, 9, 9, 9); }
+    } }
   /* what the animation left in the neck, the head and the chest this frame (or last, if it did not run) */
   if (!qeq(n.quaternion, g.wN)) g.bN.copy(n.quaternion);
   if (!qeq(h.quaternion, g.wH)) g.bH.copy(h.quaternion);
-  const chest = n.parent, twist = Math.abs(g.cy) > 1e-3;
+  const chest = n.parent, twist = Math.abs(g.cy) > 1e-3 || Math.abs(mcp) + Math.abs(mcy) + Math.abs(mcr) > 1e-3;
   if (!qeq(chest.quaternion, g.wC)) g.bC.copy(chest.quaternion);
 
   /* the thing itself, as a point of the world */
@@ -309,16 +322,16 @@ export function gazeTick(g, dt, s) {
   else if (g.has) { _t.copy(g.pt); has = true; }
 
   /* the head's own turn is added to the animation's, in the neck and the head; and the chest's, where it has one */
-  if (twist) { yawPitch(_q, g.cy, 0); chest.quaternion.multiplyQuaternions(g.bC, _q); g.wC.copy(chest.quaternion); _m1.compose(chest.position, chest.quaternion, _one); _m3.multiplyMatrices(chest.parent.matrixWorld, _m1); }
+  if (twist) { _q.setFromEuler(_eu.set(-mcp, g.cy + mcy, mcr, 'YXZ')); chest.quaternion.multiplyQuaternions(g.bC, _q); g.wC.copy(chest.quaternion); _m1.compose(chest.position, chest.quaternion, _one); _m3.multiplyMatrices(chest.parent.matrixWorld, _m1); }
   else if (g.wC.w !== 9) { chest.quaternion.copy(g.bC); g.wC.set(9, 9, 9, 9); }
-  const turned = Math.abs(g.hy) + Math.abs(g.hp) > 1e-4;
-  if (turned) { yawPitch(_q, g.hy * 0.4, g.hp * 0.4); n.quaternion.multiplyQuaternions(g.bN, _q); g.wN.copy(n.quaternion); yawPitch(_q, g.hy * 0.6, g.hp * 0.6); h.quaternion.multiplyQuaternions(g.bH, _q); g.wH.copy(h.quaternion); }
+  const turned = Math.abs(g.hy) + Math.abs(g.hp) + Math.abs(my) + Math.abs(mhp) + Math.abs(mnp) + Math.abs(mhr) > 1e-4;
+  if (turned) { yawPitch(_q, g.hy * 0.4, g.hp * 0.4 + mnp); n.quaternion.multiplyQuaternions(g.bN, _q); g.wN.copy(n.quaternion); yawPitch(_q, g.hy * 0.6 + my, g.hp * 0.6 + mhp); h.quaternion.multiplyQuaternions(g.bH, _q); if (mhr) { _q.set(0, 0, Math.sin(mhr * 0.5), Math.cos(mhr * 0.5)); h.quaternion.multiply(_q); } g.wH.copy(h.quaternion); }
   else if (g.wN.w !== 9) { n.quaternion.copy(g.bN); h.quaternion.copy(g.bH); g.wN.set(9, 9, 9, 9); g.wH.set(9, 9, 9, 9); }
 
   /* where the thing lies from the head as it now is: across (yaw) and up (pitch), measured from between the eyes */
   let yaw = 0, pitch = 0, dist = 9, baseYaw = 0;
   if (has) {
-    if (far && (g.skip = (g.skip + 1) & 3) !== 0) { yaw = g.Ay - g.hy; pitch = g.Ap - g.hp; dist = g.dist; }
+    if (far && (g.skip = (g.skip + 1) & 3) !== 0) { yaw = g.Ay - g.hy - my; pitch = g.Ap - g.hp - mp; dist = g.dist; }
     else {
       _m1.compose(n.position, n.quaternion, _one); _m2.multiplyMatrices(twist ? _m3 : chest.matrixWorld, _m1); _m1.compose(h.position, h.quaternion, _one); _m3.multiplyMatrices(_m2, _m1);
       /* the points of a face, or a small shift on anything else: a new one every so often, each a small jump */
@@ -333,12 +346,12 @@ export function gazeTick(g, dt, s) {
       g.fix.copy(_t);
       _v.copy(_t).applyMatrix4(_m2.copy(_m3).invert()); _v.y -= g.ey; _v.z -= g.ez;
       const l = Math.hypot(_v.x, _v.z); dist = Math.hypot(l, _v.y); yaw = Math.atan2(-_v.x, -_v.z); pitch = Math.atan2(_v.y, l || 1e-6);
-      g.Ay = yaw + g.hy; g.Ap = pitch + g.hp; g.dist = dist;
+      g.Ay = yaw + g.hy + my; g.Ap = pitch + g.hp + mp; g.dist = dist;
     }
     /* what is behind cannot be looked at: the look goes to the front until whoever chooses has chosen again */
     if (Math.abs(g.Ay) > 2.2) { has = false; g.dx = 0; g.dy = 0; g.next = Math.min(g.next, g.t + 0.2); }
   }
-  if (!has) { g.Ay = g.dx + rig.gaze[0]; g.Ap = g.dy + rig.gaze[1]; yaw = g.Ay - g.hy; pitch = g.Ap - g.hp; dist = 9; }
+  if (!has) { g.Ay = g.dx + rig.gaze[0]; g.Ap = g.dy + rig.gaze[1]; yaw = g.Ay - g.hy - my; pitch = g.Ap - g.hp - mp; dist = 9; }
 
   g.on = has;
   /* the head: left alone for a small turn, late for a larger one and then most of the way; never further round than a neck goes */
@@ -396,7 +409,7 @@ export function gazeTick(g, dt, s) {
   }
   if (g.wide > 0) g.wide = Math.max(0, g.wide - dt * 2);
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
-  const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow, lid = open + (g.shut - open) * clamp(bl, 0, 1);
+  const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow + mv.lid, lid = open + (g.shut - open) * clamp(bl, 0, 1);
   g.bl = bl;
   /* the brows: a few millimetres. Up when something takes the notice (as the lids widen) and now and then while
      listening in talk, one a little higher than the other some of the time; drawn down at their inner ends on an
@@ -408,11 +421,12 @@ export function gazeTick(g, dt, s) {
     if (g.browHold > 0) { g.browHold -= dt; if (g.browHold <= 0) g.btTo = 0; }
     g.buTo = g.browHold > 0 ? TUNE.browUp : -TUNE.browDown * Math.min(1, g.narrow / 0.6);
     const kb = Math.min(1, dt * 11); g.browU += (g.buTo - g.browU) * kb; g.browT += (g.btTo - g.browT) * kb;
-    const w = g.browU + g.browT * 7;   /* (one number that changes when either does) */
-    if (Math.abs(w - g.bw) > 2e-5) { g.bw = w; g.brow.position.y = g.by0 + g.browU; g.brow.quaternion.set(0, 0, Math.sin(g.browT * 0.5), Math.cos(g.browT * 0.5)); }
+    const w = g.browU + g.browT * 7 + mv.bu;   /* (one number that changes when either does) */
+    if (Math.abs(w - g.bw) > 2e-5) { g.bw = w; g.brow.position.y = g.by0 + g.browU + mv.bu; g.brow.quaternion.set(0, 0, Math.sin(g.browT * 0.5), Math.cos(g.browT * 0.5)); }
   }
   if (lid !== g.lid) { g.lid = lid; m.lids.quaternion.set(Math.sin(lid * 0.5), 0, 0, Math.cos(lid * 0.5)); }
 }
 
 export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, LOUD, heard, tick: gazeTick };
 G.gaze = Gaze;
+G.mood = { MOODS, NAMES: MOOD_NAMES, TUNE: MOODTUNE, set: setMood, base: baseMood, feel };

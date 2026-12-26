@@ -27,16 +27,16 @@ export const ROW = () => [
   ['At work', 'work', -2.6, 0.3, 0.55, { ...bodyOf({ skin: 'dark', hair: 'short', tint: 'black', build: 'broad' }), tunic: 0x4a3a2a, apron: 0x3a2c20 }],
   ['On watch', 'guard', -5.4, -0.4, -0.3, LOOKS.captain],
 ];
-const at = (lx, lz) => { const c = Math.cos(SHOW.yaw), s = Math.sin(SHOW.yaw); return [SHOW.x + lx * c + lz * s, SHOW.z - lx * s + lz * c]; };
+export const at = (lx, lz) => { const c = Math.cos(SHOW.yaw), s = Math.sin(SHOW.yaw); return [SHOW.x + lx * c + lz * s, SHOW.z - lx * s + lz * c]; };
 
-function label(text) {
+export function label(text) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 64; const x = c.getContext('2d');
   x.fillStyle = 'rgba(20,16,12,0.72)'; x.fillRect(0, 6, 320, 52); x.fillStyle = '#d9cdb4'; x.font = '600 28px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 160, 33);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, color: 0xd0d0d0 })); s.scale.set(1.75, 0.35, 1);
   return s;
 }
-function boards() {
+export function boards() {
   const Z = Zones.vale, top = deckTop(), hx = 9, hz = 6.5, [wx, wz] = at(0, -3.5), parts = [];
   const floor = Z.floor(wx, wz, hx, hz, SHOW.yaw, top), solid = Z.box(wx, wz, hx, hz, SHOW.yaw, -1e9, top - 0.02);
   const under = new THREE.BoxGeometry(hx * 2, 3, hz * 2); under.translate(0, -1.56, 0); parts.push(paint(under, 0x5a4a38));
