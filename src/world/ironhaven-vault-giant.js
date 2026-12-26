@@ -150,7 +150,9 @@ export function giant(k) {
   }
   /* what is solid: the robe by its own outline, in slices; the capes; the head with its hood */
   const ring = (y) => Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU, [hx, hz] = half(y), [x, z] = oblong(a, hx, hz); return X(x * 0.975, z * 0.975); }); for (let i = 0; i < 14; i++) { const a = mix(FLOOR, 59.2, i / 14), b = mix(FLOOR, 59.2, (i + 1) / 14); Z.prism(ring((a + b) / 2), i ? a : -50, b); }
-  box(0.1, 58.9, 60.6, 0, 4.2, 9.2, true); box(0, 60.6, 61.7, 0, 3.4, 6.2, true); box(0.1, 61.7, 62.5, 0, 2.6, 3.1, true); box(-0.3, 62.5, 70.9, 0, 2.6, 2.7, true); box(2, 62.5, 69.9, 0, 0.9, 1.9);
+  const plate = (cx, hx, hz, a, b) => Z.prism(Array.from({ length: 16 }, (_, i) => { const [x, z] = oblong((i + 0.5) / 16 * TAU, hx - 0.15, hz - 0.15, 2.7); return X(cx + x, z); }), a, b - 0.05, b); plate(0.1, 4.7, 9.5, 58.8, 60.6); plate(0, 3.9, 6.7, 60.6, 61.7); plate(0.1, 3.1, 3.7, 61.7, 62.5);
+  for (const q of [-1, 1]) box(0.1, 60, 61.9, q * 7, 1.7, 1.6);   /* the sleeve, where it lies over the shoulder */
+  box(-0.3, 62.5, 69.4, 0, 2.5, 2.7); box(-0.3, 69.4, 70.3, 0, 1.7, 1.8); box(-0.3, 70.3, 70.95, 0, 0.8, 0.9, true); box(2, 62.5, 69.4, 0, 0.9, 1.9);
   /* and along both sides of the bridge a band of the same inlay, under a gilt moulding */
   const B = T.bridge, D = new Sheets(); for (const q of [-1, 1]) for (const [za, zb] of [[B.z0, B.z1]]) { const x = q * (B.hw + 0.05), len = zb - za; D.lay(Math.round(len / 4), 1, (u, v) => [x, B.y - 1.5 + 1.2 * v, za + len * u], (u, v) => [BAND, 1, u * len / 1.2, v], { out: q > 0 ? -1 : 1 }); D.lay(1, 6, (u, v) => { const a = (v - 0.5) * PI; return [x + q * 0.13 * Math.cos(a), B.y - 0.18 + 0.13 * Math.sin(a), u ? zb : za]; }, () => [GILT, 1], { out: q > 0 ? 1 : -1 }); D.lay(1, 6, (u, v) => { const a = v * PI; return [q * (B.hw - 0.2) + 0.17 * Math.cos(a), B.y + 1.0 + 0.1 * Math.sin(a), u ? zb : za]; }, () => [GILT, 1]); }
   k.group.add(S.mesh('vault:giant', X)); k.group.add(D.mesh('vault:bridge-band', (x, z) => [x, z]));
