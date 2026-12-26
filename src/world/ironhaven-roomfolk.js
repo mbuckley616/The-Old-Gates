@@ -114,7 +114,7 @@ export class RoomFolk {
   make(c) {
     if (c.rig) return; let h; if (c.o.guard) { const g = guardLook(c.id); c.rig = person(g.look); h = g.scale; } else if (c.o.soldier) { const s = soldier(c.id); c.rig = s.rig; h = s.h; } else { const d = dressed(c.id, c.look); c.rig = d.rig; h = d.look.h; }
     c.sc = h; c.rig.mesh.frustumCulled = true; c.anim = new HumanAnim(c.rig, { scale: h, r: rng('iron:room:breath:' + c.id) }); this.root.add(c.rig.root);
-    if (c.o.guard) c.anim.hold(halberd(), crownShield()); else if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null); else if (c.day.some(([, , p]) => typeof p === 'string' && this.spots[p].does === 'drill')) { c.blade = heldItem('sword'); c.anim.hold(c.blade, null); }
+    if (c.o.guard) c.anim.hold(halberd(), crownShield()); else if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null); else if (c.day.some(([, , p]) => typeof p === 'string' && this.spots[p].does === 'drill')) { c.blade = heldItem('crownsword'); c.anim.hold(c.blade, null); }
     const want = new Set(c.o.carry ? [c.o.carry] : []); for (const [, , p] of c.day) for (const id of typeof p === 'string' ? [p] : p.filter((q) => typeof q === 'string')) for (const k of NEEDS[this.spots[id].does] || []) want.add(k);
     for (const k of want) { c.props[k] = prop(k); c.rig.root.add(c.props[k]); }
   }

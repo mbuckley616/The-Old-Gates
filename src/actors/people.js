@@ -255,7 +255,7 @@ class Shown extends Actor {
     this.rig = o.level === 'old' ? buildHuman(spec) : (o.level === 'was' ? buildWas : buildFigure)(spec, { level: o.level === 'was' ? 'B' : o.level, far: true, r: rng('face:' + (o.face || o.label)) });
     this.anim = new HumanAnim(this.rig, { r: rng('shown:' + o.i) });
     const armed = o.does === 'guard' || o.does === 'swing';
-    this.anim.hold(armed ? heldItem('sword') : null, o.does === 'guard' ? heldItem('shield') : null);
+    this.anim.hold(armed ? heldItem('ironsword') : null, o.does === 'guard' ? heldItem('shield') : null);
     this.armed = armed;
     if (o.does === 'swing') { const def = MOVES.light3; this.act = { def, t: def.hit[0] + 0.02, hit: new Set(), n: 1, keys: def.keys, two: def.two, left: def.left, swing: true, charge: 1, held: 0, lungeK: 1, pb: new THREE.Vector3(), pt: new THREE.Vector3(), has: false, rate: 1, sfx: true }; }
     this.sign = label(o.label); this.rig.root.add(this.sign);

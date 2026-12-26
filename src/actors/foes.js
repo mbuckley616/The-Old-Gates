@@ -4,8 +4,9 @@
 // strike, and stand open a moment after.
 import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
-import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
+import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
+import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
 import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
@@ -481,7 +482,7 @@ export class Foe extends Actor {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
       this.rig = o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
+      if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
       if (o.kind === 'dead') deadLife(this, o);

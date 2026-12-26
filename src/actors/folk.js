@@ -31,7 +31,7 @@ export const LOOKS = {
   guard: CROWN,
 };
 const SCALE = { finn: 0.66, edna: 0.93, mira: 0.95, nessa: 0.96, bram: 1.03, captain: 1.02 };
-const ARMED = { sera: 'sword', captain: 'longsword', guard: 'sword' };
+const ARMED = { sera: 'ironsword', captain: 'crownlong', guard: 'crownsword' };
 
 export class Folk extends Actor {
   constructor(id, f) {
