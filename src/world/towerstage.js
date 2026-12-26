@@ -8,18 +8,19 @@
 //     stage. Whoever steps out on it on their feet is seen by the house, and it comes down to them, one after another.
 //     Gone round by the wing and crouched, each can be come up on from the side it does not look to.
 //     By day the seats are empty (Michael, 26 Dec 2026: "more of a nighttime thing honestly"; Session 3666): there are
-//     the marks of knees in the dust at five of them, and by one a little clay lamp that somebody has left burning.
+//     the marks of knees in the dust at five of them, each with a little clay lamp, and one of the lamps has been left burning.
 // The rows are the vale's, called in actors/foes.js (`table`): the tower's (`stageFoes`) the same at every hour, the
 // theatre's (`theatreFoes`) read off the hour, so nothing of it is saved. Every place and number is a first guess.
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
+import { mergeGeos } from '../render/shared.js';
 import { Keep } from './chapelkeep.js';
 import { Zones } from './collide.js';
 import { band } from '../actors/band.js';
 import { TOWER, towerAt, towerTreads, towerBase } from './roundtower.js';
 import { THEATRE, theatreAt, theatreBase, rowTop, rowsIn } from './theatre.js';
-import { WORN, place } from './valefour.js';
+import { place } from './valefour.js';
 
 
 /* the tower's three: `bow`, how far round from the breach's middle he stands and how far
@@ -29,9 +30,9 @@ export const LOOKOUT = { bow: [0.12, 2.75], hp: 64, foot: [[-0.5, 8, 'sword'], [
 /* the theatre's five: each a bearing about the round floor's middle (0 is up the slope, minus is north) and a row, from 0;
    the first carries what one who leads does. `hp`, `power`: between the ring fort's dead (23, 10) and the gate's (62, 11).
    `sight`: from the middle of the tiers to the stage and a step beyond it. `night`: from when to when they are there, dusk
-   to before dawn. `by`: nobody this near sees them come or go: it waits until they have left. `lamp`: how far along the row
-   from the first of them the clay lamp stands, and how far down it */
-export const HOUSE = { seats: [[0.12, 1], [-0.62, 3], [0.5, 4], [-0.2, 6], [0.72, 1]], hp: 34, power: 10, sight: 17, stage: [-3.5, 0], night: [20, 5], by: 50, lamp: [0.75, -0.35] };
+   to before dawn. `by`: nobody this near sees them come or go: it waits until they have left. `glow`: how much of
+   the gate's ember is left in them, to be made out by. `lamp`: how far along the row from each its clay lamp stands, and how far down it */
+export const HOUSE = { seats: [[0.12, 1], [-0.62, 3], [0.5, 4], [-0.2, 6], [0.72, 1]], hp: 34, power: 10, sight: 17, stage: [-3.5, 0], night: [20, 5], by: 50, glow: 0.4, lamp: [0.5, -0.3] };
 
 band('roundtower', { zone: 'vale', at: [TOWER.x, TOWER.z], far: 55, horn: null });
 /* nobody in the house can come at one who is up on the stage wall, or out over the slab: they let them go */
@@ -51,16 +52,18 @@ export function theatreFoes(hour) {
   /* all of the vale's made anew (a load, a rest): the hour says. Else they are as they are, until `Audience` changes it */
   if (Audience.on === null || !G.foes.length) Audience.on = theatreNight(hour);
   if (!Audience.on) return T;
-  HOUSE.seats.forEach((q, i) => { const [x, z] = seat(q); T.push({ id: 'theatre:' + i, kind: 'dead', family: 'grave', x, z, y: F + rowTop(q[1]), yaw: Math.atan2(-(sx - x), -(sz - z)), hp: HOUSE.hp, power: HOUSE.power, glow: WORN.glow, sight: HOUSE.sight, lead: !i, stay: true, band: 'theatre' }); });
+  HOUSE.seats.forEach((q, i) => { const [x, z] = seat(q); T.push({ id: 'theatre:' + i, kind: 'dead', family: 'grave', x, z, y: F + rowTop(q[1]), yaw: Math.atan2(-(sx - x), -(sz - z)), hp: HOUSE.hp, power: HOUSE.power, glow: HOUSE.glow, sight: HOUSE.sight, lead: !i, stay: true, band: 'theatre' }); });
   return T;
 }
 
 /* dusk seats them and the hour before dawn takes them (each frame, main.js). `spawn` is `spawnFoes` (actors/foes.js) */
+let FLAMES = null, LAMPS = [];
 export const Audience = {
   on: null,
   update(hour, spawn) {
     if (!G.started || G.region !== 'vale') { this.on = null; return; }
     const h = theatreNight(hour), p = G.player; if (this.on === null) this.on = h;
+    if (FLAMES && FLAMES.visible !== this.on) { FLAMES.visible = this.on; for (const l of LAMPS) l.zone = this.on ? 'vale' : ''; }
     if (h === this.on || (p && Math.hypot(p.pos.x - THEATRE.x, p.pos.z - THEATRE.z) < HOUSE.by)) return;
     this.on = h; if (h) spawn(true); else Keep.clear('theatre:');
   },
@@ -71,18 +74,22 @@ export const Audience = {
 export function dressStage(scene, out) {
   const M = new Mesher(3666), R = rng('towerstage'), F = theatreBase(), [sx, sz] = theatreAt(...HOUSE.stage);
   const oval = (x, y, z, rx, rz) => { for (let i = 0, n = 10; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; M.tri([x, y, z], [x + Math.cos(b) * rx, y, z + Math.sin(b) * rz], [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz]); } };
-  HOUSE.seats.forEach((q) => {   /* (in each one's own terms: -z is the way it faces) */
+  /* a little clay lamp by each: all of them lit by night, and by day the first alone, left burning. The flame stands on the lamp's lip */
+  const [la, lb] = HOUSE.lamp, flames = [];
+  LAMPS = [];
+  HOUSE.seats.forEach((q, i) => {   /* (in each one's own terms: -z is the way it faces) */
     const [x, z] = seat(q); M.at(x, F + rowTop(q[1]), z, Math.atan2(-(sx - x), -(sz - z)));
-    M.ink(0xa99f8c, SURF.plain, 0.05); oval(0, 0.007, 0.08, 0.46, 0.5);
-    M.ink(0x5c5449, SURF.plain, 0.05); for (const s of [-1, 1]) { oval(s * 0.15, 0.013, -0.12 + R.range(-0.03, 0.03), 0.075, 0.11); oval(s * 0.16, 0.013, 0.36 + R.range(-0.04, 0.04), 0.035, 0.12); }
+    M.ink(0x928876, SURF.block, 0.05); oval(0, 0.007, 0.1, 0.34, 0.4); oval(0.12, 0.009, 0.26, 0.26, 0.3);
+    M.ink(0x4f483e, SURF.plain, 0.05); for (const s of [-1, 1]) { oval(s * 0.15, 0.013, -0.1 + R.range(-0.03, 0.03), 0.07, 0.1); oval(s * 0.16, 0.013, 0.34 + R.range(-0.04, 0.04), 0.03, 0.11); }
+    M.ink(0x9a5f3e, SURF.plain, 0.05).drum(la, 0, lb, 0.055, 0.075, 0.045, 9, false, 0.9).drum(la, 0.045, lb, 0.075, 0.03, 0.02, 9, true, 0.9).box(la, 0.045, lb - 0.085, 0.022, 0.014, 0.04, 0, 1);
+    const at = new THREE.Vector3(la, 0.09, lb - 0.115).applyMatrix4(M.m), g = new THREE.SphereGeometry(0.017, 6, 6); g.scale(1, 2.3, 1); g.translate(at.x, at.y, at.z); flames.push(g);
+    const l = { x: at.x, y: at.y + 0.16, z: at.z, lit: 0.32 }; out.lamps.push(l); if (i) LAMPS.push(l);
   });
-  { const q = HOUSE.seats[0], [x, z] = seat(q), y = F + rowTop(q[1]); M.at(x, y, z, Math.atan2(-(sx - x), -(sz - z)));
-    const [a, b] = HOUSE.lamp; M.ink(0x9a5f3e, SURF.plain, 0.05).drum(a, 0, b, 0.055, 0.075, 0.045, 9, false, 0.9).drum(a, 0.045, b, 0.075, 0.03, 0.02, 9, true, 0.9).box(a, 0.045, b - 0.085, 0.022, 0.014, 0.04, 0, 1);
-    const at = new THREE.Vector3(a, 0.09, b - 0.115).applyMatrix4(M.m), g = new THREE.SphereGeometry(0.017, 6, 6); g.scale(1, 2.3, 1); g.translate(at.x, at.y, at.z);
-    const flame = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) })); flame.name = 'theatre lamp'; scene.add(flame); out.lamps.push({ x: at.x, y: at.y + 0.03, z: at.z }); }
+  { const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) }), one = new THREE.Mesh(flames[0], mat); FLAMES = new THREE.Mesh(mergeGeos(flames.slice(1)), mat); one.name = FLAMES.name = 'theatre lamps'; FLAMES.visible = false; scene.add(one, FLAMES); }
   { const y = towerBase() + towerTreads().at(-1).y, on = (da, r, up = 0) => { const a = TOWER.a0 + da, [x, z] = towerAt(a, r); return M.at(x, y + up, z, -a + Math.PI / 2); };
     /* the bed: a hide on straw along the wall, a blanket thrown back off it, a rolled one at its head */
-    on(1.2, 1.95); M.ink(0x8f7b4c, SURF.cloth, 0.14).box(0, 0.03, 0, 0.84, 0.035, 0.34, 0, 0.94); M.ink(0x6b4f34, SURF.cloth, 0.1).box(0.05, 0.075, 0, 0.74, 0.014, 0.28, 0.03, 0.98); M.ink(0x59624a, SURF.cloth, 0.08).box(0.36, 0.1, 0.03, 0.4, 0.022, 0.31, 0.12, 0.96).log(-0.66, 0.15, 0, 0.09, 0.26, 8, Math.PI / 2);
+    on(1.2, 1.95); M.ink(0x8f7b4c, SURF.cloth, 0.14).box(0, 0.03, 0, 0.84, 0.035, 0.34, 0, 0.94); M.ink(0x6b4f34, SURF.cloth, 0.1).box(0.05, 0.075, 0, 0.74, 0.014, 0.28, 0.03, 0.98); M.ink(0x59624a, SURF.cloth, 0.08).box(0.36, 0.1, 0.03, 0.4, 0.022, 0.31, 0.12, 0.96);
+    on(1.2, 1.95); M.m.multiply(new THREE.Matrix4().makeTranslation(-0.66, 0.15, -0.26).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))); M.ink(0x59624a, SURF.cloth, 0.08).drum(0, 0, 0, 0.09, 0.09, 0.52, 9, true, 0.95);
     on(0.86, 2.12); M.ink(0x8a5a3c, SURF.plain, 0.06).drum(0, 0, 0, 0.06, 0.1, 0.1, 9, false, 0.85).drum(0, 0.1, 0, 0.1, 0.04, 0.09, 9, false, 0.95).drum(0, 0.19, 0, 0.04, 0.05, 0.05, 9, true, 1);
     /* a basket of arrows, on their points */
     on(-0.3, 2.08); M.ink(0x7a6242, SURF.cloth, 0.12).drum(0, 0, 0, 0.1, 0.13, 0.34, 9, true, 0.8);

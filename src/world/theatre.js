@@ -252,7 +252,7 @@ export function buildTheatre(scene, P = P0) {
     if (sz > 0.42) Z.circle(x, z, sz * 1.3, F + g - 1, F + g + sz * 1.0);
   }
   for (const [u, v, yaw] of [[-3.2, -11.5, 0.4], [-2.4, 12.2, -1.2]]) {   /* two drums of a column that stood before the wall, lying */
-    const [x, z] = theatreAt(u, v, P); M.ink(R.pick(STONE), SURF.carved, 0.08).at(x, F + st.h + 0.36, z, yaw).log(0, 0, 0, 0.36, 0.7, 10, 0);
+    const [x, z] = theatreAt(u, v, P); M.ink(R.pick(STONE), SURF.carved, 0.08).at(x, F + st.h + 0.36, z, yaw); M.m.multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)); M.drum(0, -0.7, 0, 0.36, 0.36, 1.4, 10, true, 1); M.m.multiply(new THREE.Matrix4().makeRotationZ(Math.PI)); M.drum(0, 0.69, 0, 0.36, 0.36, 0.01, 10, true, 1);   /* (as drums turned on their sides: `log` in kit.js draws its faces inside out; Session 3666) */
     Z.circle(x, z, 0.6, F + st.h - 0.5, F + st.h + 0.72);
   }
   /* moss in tufts along the wall's top */
