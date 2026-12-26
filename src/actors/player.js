@@ -254,7 +254,7 @@ export class Player extends Actor {
   stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
-  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1); }
+  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
@@ -434,7 +434,7 @@ export class Player extends Actor {
         if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }
@@ -533,7 +533,7 @@ export class Player extends Actor {
        while a full draw is held (the camera comes in over the shoulder), and how far up or down the shot is pointed */
     const shot = this.mode === 'attack' && this.act && this.act.def.shot && !this.act.fired ? this.act : null, at = shot && shot.aim && !shot.aim.dead ? shot.aim : null;
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
-    this.aimPitch = !shot ? 0 : at ? Math.atan2(at.pos.y + at.height * 0.6 - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
+    this.aimPitch = !shot ? 0 : at ? Math.atan2((at.aimAt ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
@@ -635,7 +635,8 @@ export class Cam {
     if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
     const t = p.target, rd = p.riding || null;   /* in the saddle (game/ride.js; Session 3517): the view sits higher, draws back and widens with the horse's pace, and comes round behind it when it is left alone */
     if (rd && rd.follow > 0 && !t && !this.cut) this.yaw = dampAngle(this.yaw, rd.yaw, rd.follow, dt);
-    if (t && !this.cut) {
+    if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
+    else if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
     }
@@ -652,7 +653,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which

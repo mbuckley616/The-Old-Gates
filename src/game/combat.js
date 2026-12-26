@@ -41,6 +41,7 @@ export function sweep(att, a) {
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
     if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
+    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
     const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
     /* a beast is longer than it is wide. Its body is counted as a circle about its middle, and its head stands out a
        third of a metre before that circle: a blow seen to pass through a wolf's head counted for nothing (his note of

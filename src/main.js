@@ -64,6 +64,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
   'vec2 e_ = abs( shadowCoord.xy * 2.0 - 1.0 ); float fd_ = smoothstep( 0.78, 1.0, max( e_.x, e_.y ) ); return mix( 1.0, mix( shadow, 1.0, fd_ ), shadowIntensity );');
 
 function apart(a, b) {
+  if (a.shove) { a.shove(b); return; }   /* one many times a body's size keeps others out of itself, part by part (actors/colossus.js; Session 3593) */
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = (a.radius + b.radius) * 0.92, d2 = dx * dx + dz * dz;
   if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1.6) return;
   const d = Math.sqrt(d2), k = min - d, nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, wb = a.mass / (a.mass + b.mass);
