@@ -107,7 +107,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
       /* a guard stops the harm of a blow and not its weight: what the weapon adds to that (a mace's 60%) is added here too */
-      tgt.post += def.post * 13 * (att.postK || 1); tgt.postT = G.t;
+      const n = def.post * 13 * (att.postK || 1); tgt.post += tgt.braced ? tgt.braced(def, n) : n; tgt.postT = G.t;   /* `braced`: its feet are set (actors/clearing.js; Session 3596) */
       if (tgt.post >= tgt.postMax) tgt.onStagger(2.2); else { tgt.vel.x += kx * 2; tgt.vel.z += kz * 2; tgt.anim.flinch(kx, kz, 0.6); }
     }
     G.fx?.spark(pt, 'block', 10); say(ward ? 'ward' : 'block', pt); if (felt) { G.hitstop = Math.max(G.hitstop, 0.045); G.cam?.shake(0.14 * big); }

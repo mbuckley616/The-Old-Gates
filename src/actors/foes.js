@@ -40,6 +40,7 @@ import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden, on a line of its own (Session 3504) */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
+import { parking, pressed } from './clearing.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
@@ -379,7 +380,7 @@ const KINDS = {
   /* the cave troll (Session 3400): its body, its blows and its mind are its own, in actors/troll.js. Made only where
      the jump-in `troll` sets its flag */
   troll: TROLL,
-  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
+  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1, missed: 1.5, steady: 5, trade: 1.4 }, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
 /* What the one that leads a roaming pack carries besides its kind's own, by the tier of the place it roams (backlog
@@ -598,6 +599,7 @@ export class Foe extends Actor {
     }
     const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
     this.cool -= dt; this.aiT += dt; this.block = false;
+    if (k.parked && this.ai === 'fight') { parking(this, tg, d, dt, k.parked); if (pressed(this, k.parked)) this.cool = Math.min(this.cool, 0); }   /* a kind whose row alone gives it the rule against one who only clicks (actors/clearing.js; Session 3596) */
     if (k.think && k.think(this, dt, tg, d)) { /* a kind with a mind of its own has done its thinking (actors/sentinel.js) */ }
     else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);

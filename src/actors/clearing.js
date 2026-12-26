@@ -48,7 +48,7 @@ import { rng } from '../core/util.js';
 const _p = new THREE.Vector3();
 const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
-G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && (!(def.shot || def.spell || def.word) || (tgt.parked.P && att.dist(tgt) - att.radius - tgt.radius <= tgt.parked.P.within))) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
 /* it is open: what is landed on it now is earned. `wide`, where an enemy has it, says when its own fight leaves it so
    (the stalker blown, the mimic's mouth hanging) */
 const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
@@ -71,15 +71,22 @@ function steady(f) {
 function knock(f, att, def) {
   const p = f.parked, P = p.P; if (!P || !P.trade) return;
   const free = open(f), quick = !def.hold && !def.crit, set = def.hold && !def.crit && G.t - p.shook < P.steady;
-  if ((quick || set) && f.mode !== 'stagger') {
+  if (!def.crit && f.mode !== 'stagger') {
     /* what it did (game/combat.js has just added it), and what it should have: earned, a light blow does more and a
        heavy weapon's all of its own weight; not earned, `keeps` of it, and never more by the second than SHAKE of that */
     const did = def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1);
-    f.post = Math.max(0, f.post - did + (free ? did * (def.light ? P.earned : 1) : P.keeps * Math.min(did, SHAKE * beat(def))));
+    f.post = Math.max(0, f.post - did + (free ? did * (def.light ? P.earned : 1) : (quick || set ? P.keeps : 1) * Math.min(did, SHAKE * beat(def))));
   }
   if (free) return;
   /* a slow blow counts for as many quick ones as would have gone into its time */
   p.knocks = (G.t < p.till ? p.knocks : 0) + Math.max(1, beat(def) / SWORD); p.till = G.t + (def.hold ? Math.max(P.knock, 1.5) : P.knock + Math.max(0, beat(def) - SWORD));
+}
+/* the same of a blow its guard has met (game/combat.js asks, `n` being all that blow's weight): one with weight
+   (more than a sword's plain cut has, 13) beats a guard down, and not another until it has been let alone */
+function braced(f, def, n) {
+  const p = f.parked, P = p.P; if (def.crit || n <= 14 || open(f)) return n;
+  const set = G.t - p.shook < P.steady; p.shook = G.t;
+  return set ? 13 : n;
 }
 /* its blows by hand have come often enough that it waits no longer */
 export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t < p.till; };
@@ -99,11 +106,11 @@ export function answered(f) { park(f).knocks = 0; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), a = f.act; if (P.trade && !p.P) { steady(f); if (!f.dmgMod) f.dmgMod = (tgt, def, b) => traded(f, tgt, b); } p.P = P;
+  const p = park(f), a = f.act; if (P.trade && !p.P) { steady(f); f.braced = (def, n) => braced(f, def, n); if (!f.dmgMod) f.dmgMod = (tgt, def, b) => traded(f, tgt, b); } p.P = P;
   /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
   if (P.trade) {
     if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
-    if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
+    if (P.missed && a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? (a.def.hit ? a.def.hit[1] : 1e9)) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
   }
   const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung && !(P.knocks && open(f));
   p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);
