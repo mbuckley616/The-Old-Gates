@@ -6,6 +6,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A bug from chat, and four cards (local, 2026-12-26, 18:59 to 19:17 UTC)
+**Michael,** in chat, with a picture of the lane east of the King's Way: "Dropping this here to file as a bug - I see this in
+Ironhaven streets where the fronts of buildings can be seen through at certain angles". *Built:* Session 3657.
+**Michael,** on where the camera stands in a conversation (DECISION #3165): C, on the person speaking. "I think this is right,
+but I am noticing on the new body models that their heads look a bit undersized in propotion to their frames." *In hand:*
+Sessions 3658 (the camera, for the new people only until they are switched on) and 3647 (the heads, with the necks).
+**Michael,** on the ten cloaks (3640): "All look right, but the emblems/patterns on the back of some of the capes look blurry."
+*In hand:* Session 3640's second part.
+**Michael:** yes, with no note, to the stone giant's fight by the four fires (3644), and to the black boxes being gone (3651).
+
 ### Four cards of looks and two notes (local, 2026-12-26, 17:27 to 17:36 UTC)
 **Michael,** a note: "There are black boxes with glowing white outlines that appear over many objects in the game - usually
 chimneys or fires, as well as the new Wayshrines. There are a ton that appear above ironhaven as well." *Done:* Session 3651.
