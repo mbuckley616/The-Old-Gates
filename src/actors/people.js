@@ -112,7 +112,7 @@ function laid(g, e) {
 function tuck(g, u) {
   const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'), c = u.c, r = u.r;
   for (let i = 0; i < P.count; i++) {
-    const y = P.getY(i); if (y <= c[1]) continue;
+    const y = P.getY(i); if (u.all ? u.skip(P.getX(i), y, P.getZ(i)) : y <= c[1]) continue;
     let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w < 0.9) continue;
     const dx = (P.getX(i) - c[0]) / r[0], dy = (y - c[1]) / r[1], dz = (P.getZ(i) - c[2]) / r[2], d = Math.hypot(dx, dy, dz);
     if (d > 1) P.setXYZ(i, c[0] + dx / d * r[0], c[1] + dy / d * r[1], c[2] + dz / d * r[2]);
