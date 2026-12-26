@@ -23,7 +23,7 @@ needs one, and what each power finds is for coming back. Groups are twos to five
 ## The Vault of the Tide
 
 **What it is.** A round hall under the lake, 130 m across and 86 m (280 ft) from floor to roof, two thirds of it under
-black water when you arrive. Strike a bell, and in ninety seconds the water is gone and you see what you were floating over.
+black water when you arrive. Strike a bell, and in a little over a minute the water is gone and you see what you were floating over.
 
 **The one thing you do here and nowhere else: you ring the tide in and out.** Three bronze bells; any blow or arrow rings one.
 The water has two places to be, in or out, and each makes the hall another place:
