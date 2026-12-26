@@ -437,6 +437,7 @@ function inn(M, zone, out) {
     for (const s of [-1, 1]) D.box(s * 0.05, 1.0, lw - 0.12, 0.012, 0.09, 0.035).box(s * 0.085, 1.02, lw - 0.15, 0.012, 0.012, 0.06);
     /* its frame: posts and a head on both faces of the partition, and a stop on the common room's side for it to shut against */
     M.ink(C.woodD, SURF.wood); for (const x of [PX[0] - 0.02, PX[1] + 0.02]) { for (const [z, o] of [[PO[0], -1], [PO[1], 1]]) M.box(x, DH / 2 + 0.04, z + o * 0.07, 0.03, DH / 2 + 0.04, 0.08); M.box(x, DH + 0.07, (PO[0] + PO[1]) / 2, 0.03, 0.08, (PO[1] - PO[0]) / 2 + 0.15); }
+    M.box((PX[0] + PX[1]) / 2, 0.005, (PO[0] + PO[1]) / 2, (PX[1] - PX[0]) / 2 + 0.03, 0.012, (PO[1] - PO[0]) / 2);   /* its sill, of the same oak: no floor was drawn under the partition, and the town's paving showed there in the light of outdoors */
     { const sx = (PX[0] + PX[1]) / 2 - 0.065; for (const [z, o] of [[PO[0], 1], [PO[1], -1]]) M.box(sx, DH / 2, z + o * 0.03, 0.025, DH / 2, 0.04); M.box(sx, DH - 0.05, (PO[0] + PO[1]) / 2, 0.025, 0.06, (PO[1] - PO[0]) / 2); }
     out.spots.push(...lodge(M.group, zone, { id: 'wick-room', zone: 'deepwood', at: [h.x, F, h.z, h.yaw], y: 0, kind: 'bound', chest: [5.55, 4.72, 0], pegs: { lay: [[PX[1] + 0.13, 1.75, 2.6], [PX[1] + 0.13, 1.45, 2.6], [PX[1] + 0.13, 1.15, 2.6]], wall: PX[1], face: 1 },
       paper: [PX[0], 1.5, -2.35, Math.PI / 2], bed: [7.3, 3.4], door: { x: (PX[0] + PX[1]) / 2, z0: PO[0], z1: PO[1], h: DH, in: 1, room: [PX[1], -iz, ix, iz], leaf: D.mesh('door:wick-room') } })); }
