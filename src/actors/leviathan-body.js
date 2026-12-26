@@ -53,7 +53,7 @@ const onSpine = (x, y, z) => { const j = clamp(z / STEP, 0, NODES - 1.001), a = 
 const onSail = (i) => { const r = RIG[i % 3], q = rootOf(i); return (x, y, z) => { const d = Math.hypot(x - q.x, z - q.z) / r.len; return [JB.sail(i, 0), JB.sail(i, 1), smooth(0.3, 0.72, d)]; }; };
 const one = (j) => () => [j, j, 0];
 const mixc = (a, b, k) => [0, 1, 2].map((i) => lerp(a[i], b[i], k));
-const PALE = [0.5, 0.45, 0.37], BONE = [0.37, 0.33, 0.27], DARK = [0.2, 0.17, 0.14], OLD = [0.25, 0.215, 0.175];
+const PALE = [0.47, 0.375, 0.26], BONE = [0.33, 0.255, 0.17], DARK = [0.17, 0.13, 0.09], OLD = [0.225, 0.172, 0.115];
 const tone = (R, c, k = 0.12) => { const m = 1 + (R() - 0.5) * 2 * k; return [c[0] * m, c[1] * m, c[2] * m]; };
 
 /* the skull: short and deep, a domed brow that runs back in one curve into the neck, a blunt snout, a heavy cheek; a skin
@@ -73,8 +73,8 @@ function skull(C, R) {
     y += Math.exp(-(x * x) / 0.008) * 0.05 * (c > 0 ? 1 : 0) * Math.sin(Math.min(1, t * 1.1) * Math.PI);
     /* the socket: deep, its rim thick, thickest above */
     const dy = y - e.y, dz = z - e.z, k = Math.hypot(dy * 1.12, dz) / HEAD.eyeR; let col = BONE, g = 0;
-    if (ax > 0.12) { const pit = 1 - smooth(0.9, 1.3, k), rim = Math.exp(-(((k - 1.55) / 0.26) ** 2)); x -= sg * pit * 0.34; x += sg * rim * (dy > 0 ? 0.13 : 0.07); y += rim * (dy > 0 ? 0.03 : -0.01); col = pit > 0.35 ? [0.025, 0.022, 0.024] : mixc(BONE, PALE, 0.35 + rim * 0.65); }
-    const nd = Math.hypot((z + 1.3) * 4.2, (y + 0.0) * 9); if (nd < 1 && ax > 0.1) { x *= 0.84; col = DARK; }
+    if (ax > 0.12) { const pit = 1 - smooth(0.95, 1.6, k), rim = Math.exp(-(((k - 1.75) / 0.3) ** 2)) * (dy > 0 ? 1 : 0.45 + 0.55 * smooth(-0.2, 0.3, dz)); x -= sg * pit * Math.min(0.32, Math.max(0, ax - 0.22)); x += sg * rim * (dy > 0 ? 0.13 : 0.07); y += rim * (dy > 0 ? 0.03 : -0.01); col = pit > 0.35 ? [0.025, 0.022, 0.024] : mixc(BONE, PALE, 0.35 + rim * 0.65); }
+    const nd = Math.hypot((z + 1.3) * 4.2, (y + 0.0) * 9); if (nd < 1 && ax > 0.1) { x *= 1 - 0.2 * (1 - nd * nd); if (nd < 0.8) col = DARK; }
     return { x, y, z, c: col, g };
   }, B, 0, true);
   const knob = (o, r, col, b) => C.grid(9, 12, (u, v) => { const a = v * TAU, q = u * Math.PI, m = r * (1 + 0.1 * Math.sin(a * 3 + q * 4)); return { x: o.x + Math.cos(q) * m * 0.75, y: o.y + Math.sin(q) * Math.cos(a) * m, z: o.z + Math.sin(q) * Math.sin(a) * m * 1.15, c: col }; }, b, 0, true);
