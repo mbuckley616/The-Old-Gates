@@ -19,9 +19,17 @@ export const LOOT = {
   lo: [8, 10], hi: [14, 16], box: 0.75,
   /* supplies: one, and one more for each two grades, and one more half the time; each drawn from the tier's list by weight */
   supplies: {
-    1: [['draught', 4], ['yarrow', 3], ['bread', 3], ['arrows', 2]],
-    2: [['draught', 4], ['yarrow', 3], ['ember', 3], ['arrows', 2]],
-    3: [['draught', 4], ['yarrow', 2], ['ember', 5], ['arrows', 2]],
+    1: [['better', 4], ['yarrow', 3], ['bread', 3], ['arrows', 2]],
+    2: [['better', 4], ['yarrow', 3], ['ember', 3], ['arrows', 2]],
+    3: [['better', 4], ['yarrow', 2], ['ember', 5], ['arrows', 2]],
+  },
+  /* (`better`: what a Healing Draught's place in the list holds since Session 3673, when that became a pickup no chest has; his
+     A on #3181, "Chests and shops give brewing herbs and better things instead". It is drawn after everything else, from a
+     stream of its own, so nothing else a chest holds moved: [what, weight, how many]. `gear` is one piece of the tier's pool) */
+  better: {
+    1: [['bluecap', 4, 2], ['yarrow', 2, 2], ['ember', 3, 2], ['lockpick', 3, 2], ['arrows', 2, 2], ['ash_charm', 0.7, 1], ['wolf_charm', 0.7, 1], ['gear', 1.2, 1]],
+    2: [['bluecap', 4, 3], ['yarrow', 2, 3], ['ember', 3, 2], ['lockpick', 3, 2], ['arrows', 2, 2], ['ash_charm', 0.7, 1], ['wolf_charm', 0.7, 1], ['gear', 1.6, 1]],
+    3: [['bluecap', 4, 4], ['yarrow', 2, 4], ['ember', 4, 3], ['lockpick', 2, 3], ['arrows', 2, 3], ['amber_charm', 0.7, 1], ['silver_charm', 0.7, 1], ['gear', 1.6, 1]],
   },
   /* gear: how likely a piece is, by reach (never by a road, always up a climb or behind a fight); and which, by tier, by weight. Tier 1 is hide, limewood and the lesser
      weapons; tier 2 is iron, and sound wood shod in it; tier 3 is steel and the Crown's, and the hide set. One that only a power reaches (reach 3) holds a piece
@@ -63,6 +71,8 @@ export function fillChest(d, locked) {
   let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (d.small) n = Math.max(1, n - 1);
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
   { const C = rng('loot:cloak:' + d.id); if (reach >= 1 && C.chance(LOOT.cloak)) loot.push([weighed(C, LOOT.cloaks[t]), 1]); }
+  { const B = rng('loot:better:' + d.id), at = loot.findIndex((q) => q[0] === 'better'), list = LOOT.better[t].filter((q) => d.reach > 0 || !(q[0] === 'gear' || q[0].endsWith('_charm')));   /* (nothing to wear beside a road, as ever) */
+    if (at >= 0) for (let k = loot.splice(at, 1)[0][1]; k > 0; k--) { const id = weighed(B, list), n = list.find((q) => q[0] === id)[2], is = id === 'gear' ? weighed(B, LOOT.pools[t]) : id, q = loot.find((v) => v[0] === is); if (q) q[1] += n; else loot.push([is, n]); } }
   return { loot, gold };
 }
 /* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
