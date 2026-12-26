@@ -86,6 +86,6 @@ G.on('foes', (add) => { if (!add) syncFaced(); });
 
 /* the link's row for game/jumps.js: `ready` is that file's own way of making a character who has begun */
 export const facesJump = (ready) => ({
-  name: 'The new bodies: a range of faces', what: 'A clear morning by the west road, on a floor of boards, with the new bodies switched on for this link only. Four people stand five metres ahead: the plainest man and the fairest, the fairest woman and the plainest. Three metres behind them stands the whole scale in one line: seven men on the left and seven women on the right, each from the plainest to the fairest, with a number over each. Walk up to their faces and round them. They are bodies only, and nobody else in the game has changed.', hour: 9.5,
+  name: 'The new bodies: a range of faces', what: 'A clear morning by the west road, on a floor of boards. Four people stand five metres ahead: the plainest man and the fairest, the fairest woman and the plainest. Three metres behind them stands the whole scale in one line: seven men on the left and seven women on the right, each from the plainest to the fairest, with a number over each. Walk up to their faces and round them. They are bodies only, and nobody else in the game has changed.', hour: 9.5,
   at: [SHOW.x - Math.sin(SHOW.yaw) * 5, SHOW.z - Math.cos(SHOW.yaw) * 5, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { ready(); setFlag('people-all'); setFlag(FLAG); }, open() { G.cam.pitch = -0.04; },
 });

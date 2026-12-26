@@ -8,6 +8,7 @@ import { Grass } from './render/grass.js';
 import { Water } from './render/water.js';
 import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
+import { prime } from './render/primer.js';   /* the shaders of a start, asked for before anything else (Session 3669) */
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
 import { CaveDark } from './world/cavedark.js';   /* the eyes of what stands in a dark cave (Session 3488) */
@@ -15,7 +16,9 @@ import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
-import { root, regionOf, landAhead } from './world/regions.js';
+import { REGIONS, root, regionOf, isNear, landAhead } from './world/regions.js';
+import { give as giveRests } from './world/wayshrines.js';
+import { FAR, comeFar, farAhead } from './world/far.js';   /* Ironhaven's files, after the start (Session 3669) */
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
@@ -37,7 +40,7 @@ import { Schools } from './game/schools.js';   /* the schools' powers, on their 
 import { Save } from './game/save.js';
 import { Picture } from './game/picture.js';   /* the picture a save keeps (Session 3598), on a line of its own */
 import { S } from './game/state.js';
-import { asked, JUMPS, runJump } from './game/jumps.js';
+import { asked, JUMPS, isFar, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
 import { Lifts } from './game/lifts.js';
 import { GateWind } from './world/gatewind.js';
@@ -49,13 +52,11 @@ import { Duels } from './actors/duelist.js';   /* the Duelists, when the day tur
 import { BarrowNight } from './world/barrow.js';
 import { Keep } from './world/chapelkeep.js';
 import { Audience } from './world/towerstage.js';
-import { Vigil } from './world/ironhaven-heath.js';
 import { FallsHint } from './world/fallshint.js';   /* Session 3404, on a line of its own */
 import { Patrol } from './world/patrol.js';   /* the Crown's patrol on each region's road (Session 3516), on a line of its own */
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
-import { RoomWorks } from './world/ironhaven-rooms-heard.js';   /* the smithy's hammers, and the great works through its wall (Session 3621) */
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
 import { Feet } from './render/feet.js';
@@ -92,24 +93,33 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 12000);
   Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save, Picture });
 
-  G.landMs = Land.buildLand();
+  /* The land the start is made on: the vale, which the title looks out over, or the region a jump-in opens in. A link to the
+     Deepwood used to make the whole vale first and put it away unseen, three seconds of the wait; it is made now when
+     somebody goes there (`raiseVale`; Session 3669) */
+  /* Ironhaven's files are waited for where the start may need them: a link of its own or one not known, the list of links, the
+     readout, a save that wakes there. And in a browser a script drives, whose checks ask for anything at once; `&far=late`
+     in the address leaves it to be tried there as it is played */
+  if (asked === '' || (asked && isFar(asked)) || Perf.wanted === 'run' || (asked === null && Save.register().some((q) => q.saves.some((e) => !isNear(e.zone)))) || (navigator.webdriver && !/[?&]far=late/.test(location.search))) {
+    try { await comeFar().catch(() => comeFar()); } catch (e) { console.error('far', e); window.notArrived(); return; }
+  }
+  const link = asked && JUMPS[asked] ? asked : Perf.wanted === 'run' ? Perf.spots[0].jump : null, first = link ? regionOf(JUMPS[link].zone || 'vale') : 'vale';
+  const aside = first === 'ironhaven' ? FAR.all.statueAside() : null;   /* its statue is carved on a thread of its own meanwhile (world/aldredstatue.js) */
+  G.sky = new Sky(scene); G.post = new Post(renderer); const primeGround = prime(G, REGIONS[first], !!link);   /* the card works on the shaders while the land is made here */
+  G.landMs = Land.use(REGIONS[first]); primeGround();
   buildSharedTextures();
-  G.sky = new Sky(scene);
   G.terrain = new Terrain(scene);
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  root('vale');   /* the vale's trees and rocks, solid (world/regions.js) */
-  G.built = G.builtOf.vale = buildVale(scene);   /* a region's own is made when it is first loaded (world/regions.js, `raise`) */
-  G.hall = buildHall(scene);
-  G.crypt = buildCrypt(scene);
-  G.post = new Post(renderer);
+  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
+  if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
+  else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
-  G.life = new Lives(scene);   /* every region's, by its own table (Session 3493) */
+  G.life = new Lives(scene, first);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
-  for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
-  G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
+  if (G.built) { G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps; }
+  else G.raiseVale = () => { G.raiseVale = null; makeVale(); G.fx.smokes.push(...G.built.smokes); G.fx.fires.push(...G.built.fires, ...G.hall.fires, ...G.crypt.fires); G.fx.lamps.push(...G.built.lamps); spawnFolk(); G.emit('built', 'vale', G.built); };
 
   Input.init(canvas);
   /* (G.mouseFree: something on screen is being clicked with the game going on under it; the look on the glass, game/opening.js) */
@@ -117,7 +127,7 @@ async function boot() {
   G.cam = new Cam(camera);
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);
-  spawnFolk(); wireAlly();
+  if (G.built) spawnFolk(); wireAlly();
   wireCrown();   /* the Crown's posts and who stands in for their soldiers in a fight (actors/crown.js) */
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   pieceSwitch(() => !!figureLevel());
@@ -164,7 +174,7 @@ async function boot() {
   G.holdScale = (on) => { G.scaleHeld = on; if (on) { dyn = 1; slow = 0; quick = 0; hold = 0; G.post.scale = 1; G.post.resize(); } };
 
   let Panels = null;
-  try { Panels = (await import('./ui/panels.js')).Panels; Panels.init(ui); G.Panels = Panels; } catch (e) { console.error('panels', e); }
+  try { Panels = (await import('./ui/panels.js')).Panels; Panels.init(ui); G.Panels = Panels; } catch (e) { console.error('panels', e); window.notArrived(); return; }   /* (it went on without them until Session 3669, into a new game with no page to leave it by) */
   if (G.qSet === undefined) G.setQuality(2);
   import('./core/audio.js').then((m) => {
     G.sound = m.Sound;
@@ -173,12 +183,12 @@ async function boot() {
   }).catch((e) => console.error('audio', e));
 
   // the title: the vale from the crypt hill, the door on the far wall
-  const tp = new THREE.Vector3(36, Land.heightAt(36, 512) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
+  const tp = new THREE.Vector3(36, (link ? 60 : Land.heightAt(36, 512)) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
   G.cam.frame(tp, ta, 46, 0.01); G.cam.cutK = 1;
   fadeTo(0, 2.4);
   // the address may ask for one moment of the game, or for the list of them (game/jumps.js), or for the numbers (perf.js)
-  if (asked && JUMPS[asked]) runJump(asked);
-  else if (Perf.wanted === 'run') runJump(Perf.spots[0].jump);
+  if (aside) await aside;
+  if (link) runJump(link);
   else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
   else if (!continueGame()) startNew('Wanderer');
   if (new URLSearchParams(location.search).has('music')) import('./musicpage.js').then((m) => m.open());   /* index.html?music: every piece of music, to listen to (Session 3450) */
@@ -241,7 +251,7 @@ async function boot() {
     if (run) BarrowNight.update(G.sky.hour, spawnFoes);   /* the barrow's Wraiths, by the hour (world/barrow.js) */
     if (run) Keep.update(G.sky.hour, spawnFoes);   /* the chapel's two companies, by the hour, and the fall of the one that holds the dead up (world/chapelkeep.js; Session 3590) */
     if (run) Audience.update(G.sky.hour, spawnFoes);   /* the old theatre's audience, by the hour (world/towerstage.js; Session 3666) */
-    if (run) Vigil.update(G.sky.hour, spawnFoes);   /* the dead about the Crypt of Embers, by the hour (world/ironhaven-heath.js; Session 3571) */
+    if (run && FAR.here) FAR.all.Vigil.update(G.sky.hour, spawnFoes);   /* the dead about the Crypt of Embers, by the hour (world/ironhaven-heath.js; Session 3571) */
     if (G.zone === 'vale') G.builtOf.vale.stones.update(G.t, run ? p : null, G.fx);   /* the sinking stones, by the clock (world/stones.js) */
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
@@ -249,7 +259,7 @@ async function boot() {
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */
     if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */
-    RoomWorks.update(run ? dt : 0);   /* hammers and bellows within doors (world/ironhaven-rooms-heard.js; Session 3621) */
+    if (FAR.here) FAR.all.RoomWorks.update(run ? dt : 0);   /* hammers and bellows within doors (world/ironhaven-rooms-heard.js; Session 3621) */
     Voices.update(real);   /* the voices of a room and a street (game/voices.js; Session 3621) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
@@ -277,7 +287,7 @@ async function boot() {
     requestAnimationFrame(loop);
   };
   G.builtAt = performance.now();
-  requestAnimationFrame(loop);
+  requestAnimationFrame((now) => { loop(now); setTimeout(farAhead, 60); });   /* the first frame is out: now the rest (world/far.js) */
   Perf.init();
   landAhead(regionOf(Save.zone()));   /* the next region's land, in the time a frame leaves over */
 }

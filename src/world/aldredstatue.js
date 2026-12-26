@@ -43,11 +43,11 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { lambert, RIM } from '../render/shared.js';
-import { buildFigure, figureAhead, GRIP } from './aldredfigure.js';
+import { buildFigure, figureAhead, figureMade, GRIP } from './aldredfigure.js';
 
 /* where it stands on its jump-in, how high its court lies, and which way he faces: south and a little east, so that
    the morning is on him and one who looks at him looks north, where the hills are low and he stands against the sky */
-export const STATUE_AT = { x: -504, z: 820, y: 28.35, yaw: Math.PI + 0.2, from: 15 };
+import { STATUE_AT } from './aldred-at.js'; export { STATUE_AT };   /* (a file of its own: Session 3669) */
 /* the figure's scale (a man of 1.86 m becomes 5.6), the plinth's top over the court, and how far the figure is set
    over so that what touches the ground (two feet, a stone, the mantle's foot) sits in the middle of it */
 /* how tall it was modelled, from the ground to the sword's point; `size` asks for another height (the plan of Ironhaven
@@ -341,6 +341,12 @@ function buildCourt(court) {
 }
 /* his two figures, begun in spare time (world/regions.js, `landAhead`; Session 3587) */
 export const statueAhead = [1, 0].map((detail) => () => figureAhead({ scale: FIG.scale, detail }));
+/* and both of them on a thread of their own, for a start that is made in the city (main.js; Session 3669). Resolves when
+   they are here, or as soon as it is known that they will not be: then they are carved as they always were */
+export const statueAside = () => new Promise((done) => {
+  let w, left = 2; const over = () => { clearTimeout(late); if (w) w.terminate(); done(left === 0); }, late = setTimeout(over, 6000);
+  try { w = new Worker(new URL(`./aldredworker.js?scale=${FIG.scale}`, import.meta.url), { type: 'module' }); w.onmessage = (e) => { figureMade(e.data); if (--left === 0) over(); }; w.onerror = over; } catch (e) { over(); }
+});
 const COURT = { half: 7, steps: 3, rise: 0.25, tread: 0.6 }, WALK = { hw: 2.1, len: 12 };
 
 /* The statue, built at a place. See the head of the file */

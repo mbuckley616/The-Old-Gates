@@ -377,7 +377,7 @@ if (pud > 0.0) {
 `;
 
 /* the near ground's holes are written into its shader, so a region with holes of its own has a program of its own */
-function material(far, def, win) {
+export function material(far, def, win) {
   const cut = far ? '' : holes(def.holes);
   const m = lambert({ side: THREE.DoubleSide }, {
     key: win ? 'terrainWin' : far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
