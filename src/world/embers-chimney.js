@@ -128,9 +128,11 @@ export const CHIMNEY = {
   ],
   draughts: [{ x: C.x, z: C.z, hx: 6.3, hz: 6.3, to: [0.5, -0.6], y: [-2, 12] }],
   plan: [[39.4, -1.3, 44.4, 1.3], [46, -4.4, 54.8, 4.4], [49.1, -7, 51.7, -4], [48.4, -20, 52.4, -7], [45.4, -28, 55.4, -20], [48.4, -41, 52.4, -28]],
-  tick(p) {
+  tick(p, dt) {
     const u = ROOMSOF.chimney.u.uSkyIn.value, k = 1.5; u.set(DAY.col.x * k, DAY.col.y * k, DAY.col.z * k); if (build.sky) build.sky.color.setRGB(DAY.col.x * 1.15, DAY.col.y * 1.15, DAY.col.z * 1.15);
     const d = build.day; if (d) { d.color[0] = 0.1 + 0.7 * DAY.col.x; d.color[1] = 0.12 + 0.72 * DAY.col.y; d.color[2] = 0.16 + 0.75 * DAY.col.z; d.r = 0.1 + 0.4 * DAY.k; }
+    /* what blows in from the heath falls through the daylight, close under the mouth and by the rungs: there is a way in up there */
+    if (p.pos.y > -16 && p.pos.x > 38 && p.pos.x < 60 && p.pos.z > -8) for (let i = 0; i < 2; i++) if (Math.random() < dt * 9) { const a = Math.random() * 2 * PI, r = C.mouth * Math.sqrt(Math.random()), q = 0.35 + 0.5 * DAY.k; G.fx.soft.emit(C.x + Math.cos(a) * r, C.top - 0.6, C.z + Math.sin(a) * r, (Math.random() - 0.5) * 0.5, -1.1 - Math.random() * 0.8, (Math.random() - 0.5) * 0.5, 8, 0.05 + 0.05 * Math.random(), q, q, q * 0.98, 0.8, 0.02, 0.15, 0); }
     /* a leap that goes up through the mouth goes out by it */
     if (p.pos.y > 6.4 && p.vel.y > 2 && !p.dead && rho(p.pos.x, p.pos.z) < C.mouth && G.control) import('../game/play.js').then((m) => m.enterZone('ironhaven', MOUTH.rim()));
   },
