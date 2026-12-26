@@ -237,7 +237,7 @@ function headAt(y, phi, plain) {
   let x = k[1] * pw(sn, e) * (1 - k[5] * Math.pow(Math.max(0, cs), 1.3)), z = cs > 0 ? zc - (zc - k[2]) * pw(cs, e) : zc + (k[3] - zc) * Math.pow(-cs, e);
   if (y < 1.665) x *= 1 + (FV.jaw - 1) * sm(1.665, 1.6, y) + (FV.chin - 1) * 0.22 * sm(1.603, 1.57, y);
   /* behind the jaw and under the ear the head gives way to the neck, so the jaw's back edge stands off it */
-  if (cs < 0 && y < 1.668 && y > 1.6) x *= 1 - (0.1 * sm(0, -0.45, cs) + 0.1 * sm(-0.3, -0.8, cs)) * sm(1.645, 1.615, y) * sm(1.6, 1.607, y);
+  if (cs < 0 && y < 1.668 && y > 1.6) x *= 1 - (0.13 * sm(0, -0.4, cs) + 0.08 * sm(-0.3, -0.8, cs)) * sm(1.648, 1.618, y) * sm(1.6, 1.607, y);
   if (!plain && cs > 0) { const d = relief(x, y), nx = x * 0.45, nz = z - 0.03, nl = Math.hypot(nx, nz) || 1; x += (d * nx) / nl; z += (d * nz) / nl; }
   return [x, y, z];
 }
@@ -333,7 +333,7 @@ function head(M, s, Q) {
     /* brows: a strip of the hair's colour on the ridge, thick by the nose and thin at the temple; a woman's finer and arched */
     const bh = s.woman ? 0.0036 : 0.0056, lift = s.woman ? 0.0022 : 0;
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
-      const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6968 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0034 + lift) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
+      const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6968 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0026 + lift * 0.45) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
       return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 1 } };
     }, { inside: HEADC });
@@ -362,7 +362,7 @@ function eyes(M, s, Q, skin) {
     /* a point of light on it, up and to one side, which the plain shading cannot give */
     if (Q.face >= 2) M.grid(2, 2, (i, j) => { const a = (-11 + i * 5.5) * D, b = (5 + j * 5.5) * D; return { p: on(a, b, R + 0.0003), c: [1.5, 1.5, 1.45], w: { ['eye' + S]: 1 } }; }, { inside: E });
     /* the lids: shells on the ball. tilt lifts the outer corner, and the upper lid stands highest a little to the nose's side */
-    const tilt = 0.06 * sx, up = (a) => BU * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.62) * (1 - 0.12 * sx * (a / AC)) + tilt * a, lo = (a) => -BL * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.72) + tilt * a;
+    const tilt = 0.1 * sx, up = (a) => BU * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.62) * (1 - 0.03 * sx * (a / AC)) + tilt * a, lo = (a) => -BL * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.72) + tilt * a;
     const A = (i) => lerp(-1.5, 1.5, i / (na - 1)), lidC = mul(skin, 0.86), lash = s.woman ? [0.02, 0.014, 0.012] : mul(skin, 0.2);
     const wl = (a, k) => { const w = Math.max(0, 1 - (a / AC) * (a / AC)) * k; return w > 0.01 ? { head: 1 - w, lids: w } : { head: 1 }; };
     M.grid(na, 6, (i, j) => {
@@ -404,14 +404,14 @@ function beard(M, s, Q, phiOf, nu, YS, jm, P) {
      the jaw it grows out of the skin (the skin's colour, and no thickness), so close to it has no edge like a mask's */
   const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), skin = C(s.skin), full = !!s.beardFull, T = full ? 0.0105 : 0.0034;
   const cover = (x, y, phi) => {
-    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = lerp(1.633, 1.672, sm(26, 76, deg));
-    let m = sm(top + 0.005, top - 0.007, y) * (y < GONION + 0.003 ? 1 : sm(97, 84, deg));
+    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = lerp(1.633, 1.672, sm(26, 76, deg)) + 0.03 * sm(64, 80, deg);
+    let m = sm(top + 0.005, top - 0.007, y) * (y < GONION + 0.003 ? 1 : sm(96, 80, deg)) * (1 - 0.55 * sm(1.66, 1.7, y));
     m *= 1 - sm(MW + 0.005, MW - 0.001, ax) * sm(LIPU + 0.004, LIPU + 0.0005, d) * sm(-LIPL - 0.004, -LIPL - 0.0005, d);   /* the lips are bare */
     m *= 1 - 0.75 * gs(ax, 0.003) * sm(LIPU, LIPU + 0.004, d) * sm(0.02, 0.015, d);                                      /* and it parts under the nose */
     if (!full) m *= 0.75 + 0.25 * sm(1.64, 1.61, y);
     return m;
   };
-  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.684), cols = Array.from({ length: nu }, (_, i) => i);
+  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.705), cols = Array.from({ length: nu }, (_, i) => i);
   const M0 = rows.map((j) => cols.map((i) => cover(P[j * nu + i][0], YS[j], phiOf(i, YS[j]))));   /* (the face's own points, made once) */
   M.grid(nu, rows.length, (i, jj) => {
     const j = rows[jj], y = YS[j], p = P[j * nu + i], m = M0[jj][i], n = outOf(p);
@@ -615,7 +615,7 @@ function shape(spec, Q) {
   /* the neck, and its skin */
   /* [y, half its breadth, half its depth, where its middle stands]: narrower than the jaw under the jaw, so the jaw has
      an edge from the front; it leans forward as it climbs, and its top is inside the head */
-  const nk = s.woman ? 0.87 : 1, NK = curve([[1.488, 0.075 * nk, 0.066, 0.032], [1.52, 0.063 * nk, 0.063, 0.027], [1.555, 0.056 * nk, 0.06, 0.021], [1.59, 0.0535 * nk, 0.057, 0.014], [1.615, 0.0535 * nk, 0.056, 0.009], [1.642, 0.0545 * nk, 0.055, 0.004]]);   /* it leans forward ten degrees, and is as wide under the ear as the jaw is */
+  const nk = s.woman ? 0.86 : 1, NK = curve([[1.488, 0.075 * nk, 0.066, 0.032], [1.52, 0.063 * nk, 0.063, 0.027], [1.555, 0.0535 * nk, 0.06, 0.021], [1.59, 0.0495 * nk, 0.057, 0.014], [1.615, 0.049 * nk, 0.056, 0.009], [1.642, 0.05 * nk, 0.055, 0.004]]);   /* it leans forward ten degrees, and is as wide under the ear as the jaw is */
   const trapOf = (y, sn) => 0.03 * Math.pow(sm(1.6, 1.495, y), 1.7) * sm(-0.35, 0.45, sn);
   M.loft(NK.span(Math.min(sub, 1)), Math.max(8, seg - 2), (y, c, sn) => {
     const t = NK(y), th = Math.atan2(Math.abs(c), -sn);
@@ -628,7 +628,7 @@ function shape(spec, Q) {
     return { p: [c * (t[1] + sterno + trap), y, t[3] + sn * (t[2] + apple + sterno * 0.6)], c: mul(skin, (0.86 + 0.14 * sm(1.53, 1.5, y)) * (1 - shade)), w: wTorso(y) };
   });
   /* the shirt's collar, standing a finger off the neck */
-  if (Q.extras >= 0) M.loft([1.495, 1.528, 1.531, 1.5], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip : 0), t[3] + sn * (t[2] + (sn > 0 ? o * 0.4 : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
+  if (Q.extras >= 0) M.loft([1.495, 1.528, 1.531, 1.5], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip : 0), t[3] + sn * (t[2] + (sn > 0 ? (j < 2 ? o * 0.4 : -0.002) : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
   /* a worn coat's neck: a rolled edge of its own hide, standing off the shirt's collar */
   if (Q.extras >= 1 && s.armour !== undefined && !metal && (s.cowl === undefined || s.cowl === null)) {
     M.grid(seg + 4, 5, (i, j) => {
