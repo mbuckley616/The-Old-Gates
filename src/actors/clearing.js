@@ -46,12 +46,14 @@ import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, ate: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
-G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && (!(def.shot || def.spell || def.word) || (tgt.parked.P && att.dist(tgt) - att.radius - tgt.radius <= tgt.parked.P.within))) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && (!(def.shot || def.spell || def.word) || (tgt.parked.P && att.dist(tgt) - att.radius - tgt.radius <= tgt.parked.P.within))) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.ate = G.t; att.parked.openT = -9; } });
 /* it is open: what is landed on it now is earned. `wide`, where an enemy has it, says when its own fight leaves it so
-   (the stalker blown, the mimic's mouth hanging) */
-const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
+   (the stalker blown, the mimic's mouth hanging): but not when the blow it is spent from got its mark. Whoever stood and
+   took a leap in the face to swing at what comes after has not made it miss (`sated`; Session 3596) */
+export const sated = (f) => !!f.parked && G.t - f.parked.ate < 1.6;
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide() && !sated(f));
 /* How long a blow takes in the hand: from its landing to the landing of the one after it, thrown with no pause between.
    A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
    a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */

@@ -38,7 +38,7 @@ import { Ragdoll } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { S } from '../game/state.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
-import { parking, parkedOn, clearingDue, cleared, clearBlow } from './clearing.js';
+import { parking, sated, parkedOn, clearingDue, cleared, clearBlow } from './clearing.js';
 
 /* PARKED ON (Session 3491; actors/clearing.js has the rule and Michael's words): a player is parked on the stalker
    while they stand within `within` metres of its hide and have landed a blow on it by hand in the last `swung`
@@ -424,7 +424,7 @@ export function stalkerMind(f, dt, tg, d) {
   const a = sk.acting; sk.acting = null;
   if (a) {
     const df = a.def, done = a.t >= df.dur;
-    if (done && df === POUNCE) { to(sk, 'winded'); sk.until = WIND[sk.rage ? 1 : 0]; sk.hits = 0; }
+    if (done && df === POUNCE) { to(sk, 'winded'); sk.until = WIND[sk.rage ? 1 : 0] * (sated(f) ? 0.45 : 1); sk.hits = 0;   /* one whose leap got its mark is not blown by it for long: a slow blow already on its way finds it gone (Session 3596) */ }
     else if (done && df === RAKE1 && d < RAKE2.range + tg.radius && begin(f, RAKE2, tg, d)) return true;
     else if (by !== 'shot') { to(sk, 'spring'); if (done && df === FEINT) { sk.feinted = true; sk.force = sk.rage || R().chance(0.5) ? 'pounce' : null; } }
   }

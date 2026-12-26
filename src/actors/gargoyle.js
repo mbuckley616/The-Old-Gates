@@ -36,6 +36,7 @@ import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
+import { sated } from './clearing.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
@@ -777,7 +778,7 @@ const wantsPerch = (f) => { const g = f.gg; return f.hp < f.hpMax * GG.half && G
 function think(f, dt, tg, d) {
   const g = f.gg, Z = Zones[f.zone], p = f.pos; g.st += dt;
   /* its hide: stone asleep, stone mending, cracked open while it is spent or its footing is gone, and hard otherwise */
-  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || G.t < g.spentT) ? 0 : GARGOYLE.armor;
+  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? 0 : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
