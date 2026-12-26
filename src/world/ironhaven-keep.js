@@ -432,6 +432,9 @@ function build(g, zone) {
   const lod = () => { const cam = G.camera; if (!cam) return; const n = Math.hypot(cam.position.x - C.x, cam.position.z - C.z) < NEAR; near.visible = n; far.visible = !n; flame.visible = U.uNight.value > 0.08; };
   grp.updateMatrixWorld = function (force) { lod(); THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   far.visible = false; g.add(grp);
+  /* behind the lower arm, under the west arches, are three pockets of rock with no way out: one who hops the inner rail, or comes down the crag, stood there for good (Session 3668) */
+  G.emit('built', 'ironhaven', { spots: [-16, -24, -32].map((x, i) => ({ id: 'stair:pocket:' + i, zone: 'ironhaven', x, z: STAIR.b - 2.4, y: 248.6, r: 3.4, label: 'Climb out onto the stair', door: true,
+    act: (q, play) => play.enterZone('ironhaven', { x, z: (STAIR.a + STAIR.b) / 2, yaw: -Math.PI / 2, y: STAIR.y1 + (STAIR.y2 - STAIR.y1) * (-x - STAIR.mid) / (STAIR.out - STAIR.mid) + 0.5, name: 'The Long Stair' }) })) });
   return { count, near, far, flame };
 }
 

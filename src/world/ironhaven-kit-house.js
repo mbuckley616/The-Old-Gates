@@ -373,7 +373,7 @@ export function near(B, h) {
     B.ink(h.cWall, L.wallSurf, 0.05);
     if (!P) {
       side(zb, zf, h.lo, sy[1], 0.82); if (n > 1) side(zb, zu, sy[1], E, 0.95); if (j) (s > 0 ? B.U(a - 0.02, a, zf, zu, sy[1], 0.5) : B.U(-a, -a + 0.02, zf, zu, sy[1], 0.5));
-      for (let k = 0; k < n; k++) if (r() < 0.55) { const cz = lerp(zb + 1.6, zf - 1.6, r()), y0 = sy[k] + 1.0, y1 = sy[k + 1] - 0.55, lit = r() < 0.3, e = s * 0.02; trim(); side(cz - 0.6, cz + 0.6, y0 - 0.1, y1 + 0.14); const q = x; glass(lit); (s > 0 ? B.R(cz - 0.5, cz + 0.5, y0, y1, q + e * 2) : B.L(cz - 0.5, cz + 0.5, y0, y1, q + e * 2)); B.ink(h.cWall, L.wallSurf, 0.05); }
+      for (let k = 0; k < n; k++) if (r() < 0.55) { const cz = lerp(zb + 1.6, zf - 1.6, r()), y0 = sy[k] + 1.0, y1 = sy[k + 1] - 0.55, lit = r() < 0.3, e = s * 0.02; trim(); const q = x; (s > 0 ? B.R(cz - 0.6, cz + 0.6, y0 - 0.1, y1 + 0.14, q + e, 0.9, 1) : B.L(cz - 0.6, cz + 0.6, y0 - 0.1, y1 + 0.14, q + e, 0.9, 1)); /* (it was drawn in the wall's own plane, and came and went; Session 3668) */ glass(lit); (s > 0 ? B.R(cz - 0.5, cz + 0.5, y0, y1, q + e * 2) : B.L(cz - 0.5, cz + 0.5, y0, y1, q + e * 2)); B.ink(h.cWall, L.wallSurf, 0.05); }
     } else {
       /* above its eaves the whole side; under them what stands behind it, and what stands before it, storey by storey: this
          house's front and the neighbour's are each one line at the ground and another where the upper floors stand out */
