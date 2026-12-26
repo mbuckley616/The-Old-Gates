@@ -12,14 +12,15 @@ import { VAULT_U, PARS, WETTED, LIGHTED } from './ironhaven-vault-stone.js';
 
 export const K = { DARK: 0, PALE: 1, NACRE: 2, BRONZE: 3, WAVE: 4, FLOOR: 5, TILE: 6, LAMP: 7, WEED: 8, SCRIPT: 9, SCALES: 10, TWIST: 11, WARM: 12, LINE: 13, CARVED: 14, LAKE: 15, EYE: 16 };
 /* how awake the nacre is over the water's top; where the bell's ring of light is, and how strong it still is */
-export const NACRE = { uWake: { value: 0 }, uPulse: { value: new THREE.Vector2(-99, 0) } };
+export const NACRE = { uWake: { value: 0 }, uPulse: { value: new THREE.Vector2(-99, 0) }, uRoom: { value: -99 } };   /* `uRoom`: how high the water stands in the room behind the flood door (ironhaven-vault-flooddoor.js) */
 let mat = null;
-export function nacreMaterial() {
-  return mat || (mat = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'vault-nacre', uniforms: { ...VAULT_U, ...NACRE },
+/* `pose`: for a thing that turns on a post (x, z, and the cosine and sine of how far): what is drawn on it goes round with it */
+export function nacreMaterial(pose = null) {
+  if (!pose && mat) return mat; const made = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
+    key: pose ? 'vault-nacre-turned' : 'vault-nacre', uniforms: { ...VAULT_U, ...NACRE, ...(pose ? { uPose: { value: pose } } : null) },
     vpars: 'attribute vec2 aSurf; attribute vec2 aBand; varying vec2 vSurf; varying vec3 vWN; varying vec2 vBand;', vnormal: 'vSurf = aSurf; vBand = aBand; vWN = mat3(modelMatrix) * normal;',
-    fpars: PARS + /* glsl */`
-      varying vec2 vBand; uniform float uWake; uniform vec2 uPulse; float vGloss; float vGilt; vec3 vOwn;
+    fpars: PARS + (pose ? 'uniform vec4 uPose;' : '') + /* glsl */`
+      varying vec2 vBand; uniform float uWake; uniform vec2 uPulse; uniform float uRoom; float vGloss; float vGilt; vec3 vOwn;
       vec3 warpN(vec3 p){ return vec3(texture2D(noiseTex, p.xy * 0.031 + p.z * 0.017).r, texture2D(noiseTex, p.zy * 0.027 + p.x * 0.019).g, texture2D(noiseTex, p.xz * 0.035 + p.y * 0.013).b) - 0.5; }
       float veinN(vec3 p, vec3 d, float f, float w){ float v = abs(sin(dot(p, d) * f)), px = fwidth(dot(p, d) * f) * 0.8; return (1.0 - smoothstep(w * 0.25, w + px, v)) * w / (w + px); }
       /* rows of scales: how far from the edge of the nearest, 0 at its lip */
@@ -27,7 +28,7 @@ export function nacreMaterial() {
       vec3 shellN(float t){ return 0.5 + 0.5 * cos(6.2832 * (t + vec3(0.02, 0.36, 0.62))); }`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos, EV = normalize(cameraPosition - wp); float up = abs(nn.y), kind = floor(vSurf.x + 0.5);
-      vec2 tg = length(nn.xz) > 0.01 ? normalize(vec2(-nn.z, nn.x)) : vec2(1.0, 0.0); vec2 uv = up > 0.6 ? wp.xz : vec2(dot(wp.xz, tg), wp.y); bool well = length(wp.xz - vec2(-13.5, 105.5)) < 6.0 && up < 0.6; if (well) uv.x = atan(wp.x + 13.5, -(wp.z - 105.5)) * 5.5;
+      vec2 tg = length(nn.xz) > 0.01 ? normalize(vec2(-nn.z, nn.x)) : vec2(1.0, 0.0); vec2 uv = up > 0.6 ? wp.xz : vec2(dot(wp.xz, tg), wp.y); bool well = length(wp.xz - vec2(-13.5, 105.5)) < 6.0 && up < 0.6; if (well) uv.x = atan(wp.x + 13.5, -(wp.z - 105.5)) * 5.5;${pose ? ' { vec2 d = wp.xz - uPose.xy; vec3 lp = vec3(d.x * uPose.z - d.y * uPose.w, wp.y, d.x * uPose.w + d.y * uPose.z); vec2 ln = abs(vec2(nn.x * uPose.z - nn.z * uPose.w, nn.x * uPose.w + nn.z * uPose.z)); uv = up > 0.6 ? lp.xz : vec2(ln.x > ln.y ? lp.z : lp.x, lp.y); }' : ''}
       float n1 = texture2D(noiseTex, uv * 0.021).r, n2 = texture2D(noiseTex, uv * 0.17).g, n3 = texture2D(noiseTex, uv * 0.9).b;
       vec3 w1 = warpN(wp * 1.6), w2 = warpN(wp * 5.3 + 11.0), q = wp * 1.7 + w1 * 9.0 + w2 * 1.6; float cloud = clamp(0.5 + w1.x * 1.3 + w2.y * 0.6, 0.0, 1.0);
       float broad = veinN(q, vec3(0.31, 0.52, 0.22), 0.62, 0.3) * smoothstep(0.3, 0.75, cloud + 0.2), fine = veinN(q + w2 * 2.2, vec3(-0.42, 0.66, 0.35), 1.25, 0.06) * smoothstep(0.3, 0.6, n1 + 0.1);
@@ -75,7 +76,7 @@ export function nacreMaterial() {
       if (kind == 13.0) { m = shell * 0.8; wakes = 0.7; }
       /* the low rooms keep an old line where water has stood: weed-brown under it, a crust of lime at it, and the dark clean over it */
       if (wp.y < 13.2 && wp.z > 66.0 && kind != 7.0 && kind != 9.0 && !well) { if (nn.y < 0.5) vGloss *= 0.25; float e = wp.y - 8.9 - (n2 - 0.5) * 0.5 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.2, 0.15, e), run = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.03)).r); m *= mix(vec3(1.0), vec3(0.66, 0.74, 0.60), lo * (0.35 + 0.5 * run) * (1.0 - step(0.6, up) * 0.5)); m = mix(m, vec3(0.52, 0.56, 0.48), 0.62 * smoothstep(0.26, 0.05, abs(e)) * (0.45 + 0.55 * n3) * (1.0 - step(0.6, up))); }
-      diffuseColor.rgb *= m; float over = wp.y - uTide; if (wp.y > 29.9 && wp.y < 36.1 && wp.z > 110.3 && abs(wp.x + 13.5) < 2.55 && length(wp.xz - vec2(-13.5, 105.5)) > 5.49) over = 40.0;   /* (no water comes into the ledge's room) */
+      diffuseColor.rgb *= m; float over = wp.y - uTide; if (wp.y > 29.9 && wp.y < 36.1 && (wp.z > 111.41 || (wp.z > 111.37 && length(wp.xy - vec2(-13.5, 32.55)) < 2.29)) && abs(wp.x + 13.5) < 2.55) over = wp.y - uRoom;   /* (behind the flood door it is what has been let in, or none) */
       ${WETTED}
       if (wp.y < 13.2 && wp.z > 66.0 && !well) vWetK *= nn.y > 0.5 ? 0.5 : 0.16;   /* seen aslant, wet stone shines; in so dark a hall that shine was brighter than all else in it */
       /* and what wakes as the water comes up to it: brightest a man's height over the water, seen some nine metres on; and in the bell's own ring */
@@ -86,7 +87,7 @@ export function nacreMaterial() {
       outgoingLight += (vec3(0.5, 0.8, 0.72) * (0.006 + 0.03 * uEye.w) * (sky * sky * 0.35 + fr * 0.8) + outgoingLight * fr * 0.5) * vGloss * air * (1.0 - vGilt); outgoingLight += vec3(1.0, 0.7, 0.32) * vGilt * (lit * 0.7 + 0.012);
       outgoingLight += vOwn * exp(-vUnder * vec3(0.2, 0.07, 0.08));
     }`,
-  }));
+  }); if (!pose) mat = made; return made;
 }
 /* sheets and faces. A point's kind, its light, and its two numbers for what is drawn on it. Both sides of a face are seen, so which way round it is laid is nobody's care */
 export class Carver {
