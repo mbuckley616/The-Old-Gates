@@ -282,17 +282,18 @@ function arms(B, R) {
 }
 
 function material() {
-  const u = { uFlash: { value: 0 }, uSeam: { value: 0.3 }, uScript: { value: 0.05 }, uWhite: { value: 0 }, uTear: { value: 0.02 }, uUnmake: { value: 0 }, uWave: { value: -9 } };
+  const u = { uFlash: { value: 0 }, uSeam: { value: 0.3 }, uScript: { value: 0.05 }, uWhite: { value: 0 }, uTear: { value: 0.02 }, uUnmake: { value: 0 }, uWave: { value: -9 }, uDark: { value: 0 } };
   const m = lambert({ vertexColors: true }, {
     key: 'faolchu', uniforms: u,
     vpars: 'attribute float aBurn; attribute vec3 aTear; attribute vec3 aGo; uniform float uTear, uUnmake; varying float vBurn; varying vec3 vRest;',
     vmain: 'vBurn = aBurn; vRest = position; transformed += aTear * uTear;\nif (uUnmake > 0.0) { float go_ = smoothstep(0.0, 1.0, uUnmake * 1.7 - fract(dot(aGo, vec3(3.1, 7.7, 5.3))) * 0.7); transformed += aGo * go_ * go_ * 1.5; }',
     fpars: `#define RIM_K 0.22
-uniform sampler2D noiseTex; uniform float uFlash, uSeam, uScript, uWhite, uUnmake, uWave; varying float vBurn; varying vec3 vRest;
+uniform sampler2D noiseTex; uniform float uFlash, uSeam, uScript, uWhite, uUnmake, uWave, uDark; varying float vBurn; varying vec3 vRest;
 float hole_;`,
     fcolor: `hole_ = texture2D(noiseTex, vRest.zy * 0.9 + vRest.x * 0.31).r * 0.6 + texture2D(noiseTex, vRest.zy * 3.1).g * 0.4;
 if (uUnmake > 0.0 && hole_ < uUnmake * 1.05 - 0.02) discard;`,
-    flight: RIM + `outgoingLight = mix(outgoingLight, vec3(1.5, 1.2, 0.95), uFlash);
+    flight: RIM + `outgoingLight *= 1.0 - 0.86 * uDark; /* a shape against the light, until it has come (Session 3690) */
+outgoingLight = mix(outgoingLight, vec3(1.5, 1.2, 0.95), uFlash);
 { float crawl = texture2D(noiseTex, vec2(vRest.z * 0.55 - uTime * 0.07, vRest.x * 1.5 + uTime * 0.03)).r;
   float wave = exp(-pow((vRest.z - uWave) * 3.2, 2.0));
   vec3 red = vec3(1.0, 0.085, 0.018), hot = vec3(1.0, 0.62, 0.34);
@@ -305,7 +306,7 @@ if (uUnmake > 0.0 && hole_ < uUnmake * 1.05 - 0.02) discard;`,
   outgoingLight += vec3(0.62, 0.4, 0.2) * ey_ * 0.55;
   if (uUnmake > 0.0) { float e_ = 1.0 - smoothstep(0.0, 0.07, hole_ - uUnmake * 1.05 + 0.02); outgoingLight += mix(red, hot, 0.5) * e_ * 1.4; } }`,
   });
-  m.userData = { flash: u.uFlash, seam: u.uSeam, script: u.uScript, white: u.uWhite, tear: u.uTear, unmake: u.uUnmake, wave: u.uWave };
+  m.userData = { flash: u.uFlash, seam: u.uSeam, script: u.uScript, white: u.uWhite, tear: u.uTear, unmake: u.uUnmake, wave: u.uWave, dark: u.uDark };
   return m;
 }
 /* its shadow goes with it: the light's own pass of the body is torn and unmade in the same places */
