@@ -3,8 +3,10 @@
 // modelled thing in the game, and made another way from everything else in it: the body is not boxes and tubes put
 // side by side but one surface, sculpted. A list of rounded shapes (ellipsoids, and cones with a ball at each end) is
 // blended into each other as clay is, or cut into each other; the surface where that blend is nought thick is then
-// meshed (surface nets), finest where the eye rests: the face at 1.2 cm, the open hand at 1.7 cm, the head and hair at
-// 3.5 cm and the body at 10 cm, in the statue's own metres as modelled (`CUT`). Each corner's normal is the blend's own slope, so the meshes of
+// meshed (surface nets), finest where the eye rests: the eyes, the mouth and the nose's foot at 0.9 cm, the face at 1.35,
+// the open hand at 1.7, the hair on the head at 2.9, the hair behind and the shoulders at 4.3 and the body at 10 cm, in
+// the statue's own metres as modelled (`CUT`; Session 3615 carved the head again and moved cells to it from the fist,
+// which is nine metres up, and from the hair behind). Each corner's normal is the blend's own slope, so the meshes of
 // different fineness shade as one stone where they meet, and each corner is darkened by how shut in it is (a fold, an
 // armpit, the eye's socket), which is most of why it reads as carved.
 //
@@ -342,6 +344,7 @@ function sculpt() {
   P.S(0.014);
   /* under the jaw: the floor of the mouth, so the jaw's edge is a turn and not a ledge, seen as it is from below */
   E([0, 1.592, -0.032], [0.028, 0.009, 0.03], [0.3, 0, 0], 0.016);
+  for (const s of [1, -1]) C([s * 0.012, 1.5765, -0.07], [s * 0.046, 1.6, -0.006], 0.0075, 0.0085, 0.012);
   /* the nose: one line with the brow, as the antique ones are; a round tip, a wing either side, and the nostrils cut
      in from below, where a man on the ground looks */
   C([0, 1.7035, -0.0935], [0, 1.658, -0.1125], 0.0064, 0.0078, 0.013); E([0, 1.672, -0.097], [0.0105, 0.024, 0.011], [-0.38, 0, 0], 0.014); E([0, 1.6522, -0.1148], [0.0086, 0.0078, 0.009], null, 0.007);
@@ -359,7 +362,7 @@ function sculpt() {
      fine and deepest at its corners */
   E([0, 1.6226, -0.0948], [0.0212, 0.0048, 0.0058], null, 0.005); E([0, 1.6214, -0.0972], [0.006, 0.004, 0.0042], null, 0.004);
   E([0, 1.6124, -0.0942], [0.0172, 0.006, 0.0058], null, 0.007);
-  cutE([0, 1.6177, -0.1012], [0.023, 0.0016, 0.0052], null, 0.0024);
+  cutE([0, 1.6177, -0.1012], [0.023, 0.0021, 0.005], null, 0.0032);
   cutC([0, 1.639, -0.1042], [0, 1.629, -0.1048], 0.0024, 0.0028, 0.004);
   for (const s of [1, -1]) cutE([s * 0.0232, 1.6172, -0.091], [0.0034, 0.0026, 0.0036], null, 0.004);
   /* the ears, of which the hair leaves the lobe and a little more */
@@ -388,9 +391,9 @@ function sculpt() {
   const onFlow = (u, ph, k = 1) => { const c = flow(u), r = thick(u) * k; return [c[0] + (fe1[0] * Math.sin(ph) + fe2[0] * Math.cos(ph)) * r, c[1] + (fe1[1] * Math.sin(ph) + fe2[1] * Math.cos(ph)) * r, c[2] + (fe1[2] * Math.sin(ph) + fe2[2] * Math.cos(ph)) * r]; };
   const NL = 10;
   for (let i = 0; i < NL; i++) {
-    const ph = (i + 0.5) / NL * 6.2832 + (R() - 0.5) * 0.2, end = 0.8 + R() * 0.38, w0 = R() * 6.3, wob = 0.014 + R() * 0.01, pts = [], rad = [], n = 9;
-    for (let j = 0; j <= n; j++) { const t = j / n, u = lerp(0.02, end, t), k = lerp(1.0, 0.8 + 0.5 * R(), sm(0.55, 1, t)), q = onFlow(u, ph + Math.sin(u * 5 + w0) * 0.3, k), s2 = Math.sin(u * 8 + w0) * wob * (0.4 + t);
-      pts.push([q[0] + fe2[0] * s2, q[1] + fe1[1] * s2 * 0.7, q[2] + fe2[2] * s2]); rad.push(lerp(0.0165, 0.0045, Math.pow(t, 2.2))); }
+    const ph = (i + 0.5) / NL * 6.2832 + (R() - 0.5) * 0.2, end = 0.86 + R() * 0.26, w0 = R() * 6.3, wob = 0.012 + R() * 0.008, pts = [], rad = [], n = 9;
+    for (let j = 0; j <= n; j++) { const t = j / n, u = lerp(0.02, end, t), k = lerp(1.0, 0.85 + 0.3 * R(), sm(0.55, 1, t)), q = onFlow(u, ph + Math.sin(u * 5 + w0) * 0.3, k), s2 = Math.sin(u * 8 + w0) * wob * (0.4 + t);
+      pts.push([q[0] + fe2[0] * s2, q[1] + fe1[1] * s2 * 0.7, q[2] + fe2[2] * s2]); rad.push(lerp(0.0165, 0.0095, Math.pow(t, 2.2))); }
     P.chain(pts, rad, 0.007, 2);
   }
   /* one come forward over his left shoulder */
@@ -401,14 +404,14 @@ function sculpt() {
 
 // ---- the stone
 const BOXES = () => {
-  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m), ey = V().set(0, 1.686 + DY, -0.08).applyMatrix4(m), mo = V().set(0, 1.6165 + DY, -0.094).applyMatrix4(m), hc = V().set(0, 1.7 + DY, 0.004).applyMatrix4(m);
+  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m), ey = V().set(0, 1.686 + DY, -0.08).applyMatrix4(m), mo = V().set(0, 1.6285 + DY, -0.1).applyMatrix4(m), hc = V().set(0, 1.7 + DY, 0.004).applyMatrix4(m);
   return [
     { name: 'eyes', lo: [ey.x - 0.06, ey.y - 0.021, ey.z - 0.032], hi: [ey.x + 0.06, ey.y + 0.021, ey.z + 0.03], h: 0.003 },
-    { name: 'mouth', lo: [mo.x - 0.034, mo.y - 0.015, mo.z - 0.022], hi: [mo.x + 0.034, mo.y + 0.015, mo.z + 0.02], h: 0.0025 },
-    { name: 'face', lo: [c.x - 0.085, c.y - 0.104, c.z - 0.07], hi: [c.x + 0.085, c.y + 0.085, c.z + 0.06], h: 0.003 },
+    { name: 'mouth', lo: [mo.x - 0.034, mo.y - 0.028, mo.z - 0.03], hi: [mo.x + 0.034, mo.y + 0.027, mo.z + 0.026], h: 0.0028 },
+    { name: 'face', lo: [c.x - 0.092, c.y - 0.104, c.z - 0.07], hi: [c.x + 0.092, c.y + 0.085, c.z + 0.06], h: 0.003 },
     { name: 'fist', lo: [GRIP.x - 0.085, 2.0, GRIP.z - 0.08], hi: [GRIP.x + 0.075, 2.175, GRIP.z + 0.08], h: 0.0046 },
     { name: 'hand', lo: [-0.5, 0.83, -0.27], hi: [-0.335, 0.985, -0.085], h: 0.0046 },
-    { name: 'hair', lo: [hc.x - 0.118, hc.y - 0.12, hc.z - 0.125], hi: [hc.x + 0.118, hc.y + 0.115, hc.z + 0.13], h: 0.009 },
+    { name: 'hair', lo: [hc.x - 0.118, hc.y - 0.12, hc.z - 0.125], hi: [hc.x + 0.118, hc.y + 0.14, hc.z + 0.13], h: 0.0096 },
     { name: 'head', lo: [-0.46, 1.3, -0.16], hi: [0.16, 1.93, 0.56], h: 0.009 },
   ];
 };
@@ -466,8 +469,8 @@ function circlet(F, scale, pos, nor, col, idx) {
 }
 
 /* how much coarser than the finest carving each part is cut, to hold the figure to what a city's square can spend on
-   him (about 40,000 triangles; the plan of Ironhaven, docs/regions/ironhaven.md). `fine: true` cuts every part at 1,
-   which is about 94,000 */
+   him (about 40,000 triangles; the plan of Ironhaven, docs/regions/ironhaven.md; he has 45,100, 200 under what he had
+   before his head was carved again). `fine: true` cuts every part at 1 */
 export const CUT = { eyes: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.6, body: 2 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
@@ -483,7 +486,7 @@ function* carve({ scale, detail, fine }, out) {
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
   if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });
   else {
-    boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ name: b.name, lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
+    boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
     parts.push({ lo: BODY.lo, hi: BODY.hi, h: bh, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + bh * 0.6)); return d; } });
   }
   const pos = [], nor = [], col = [], idx = [];
@@ -511,7 +514,6 @@ function* carve({ scale, detail, fine }, out) {
       if (s < 0) { const q = b; b = c; c = q; }
       idx.push(base + a, base + b, base + c);
     }
-    (globalThis.__parts = globalThis.__parts || {})[p.name || 'body'] = idx.length / 3;
   }
   yield; if (detail) marks(F, scale, pos, nor, col, idx);
   yield;
@@ -521,4 +523,3 @@ function* carve({ scale, detail, fine }, out) {
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1, gilt), 1)); g.setIndex(idx);
   out.geo = g;
 }
-export const __probe = () => { const F = new Field(sculpt()), M = headMatrix().multiply(new THREE.Matrix4().makeTranslation(0, DY, 0)), v = V(); return (x, y, z) => { v.set(x, y, z).applyMatrix4(M); return F.at(v.x, v.y, v.z); }; };
