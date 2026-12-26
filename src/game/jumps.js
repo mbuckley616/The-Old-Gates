@@ -44,6 +44,7 @@ import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stone
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
+import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
 import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
 import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
@@ -84,6 +85,7 @@ import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line 
 import { BEARS, huntAt } from '../world/wild.js';
 import { COLOSSUS_AT } from '../actors/colossus.js';   /* where the stone giant's floor is laid on its jump-ins (Session 3593), on a line of its own */
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
+import { faolchuFlags } from '../actors/faolchu.js';   /* and the Faolchú (Session 3681) */
 import { ICE_AT } from '../actors/ice.js';   /* and the creature of ice (Session 3592) */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
@@ -176,6 +178,8 @@ function arrived() { upTo('out_of_dark', 100); }
 function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
+// as far as the city: Ironhaven's steel, a coat with studs in it, and the hand that has come with the road (Session 3681)
+function cityward() { seasoned(); carry('steel_sword', 'iron_shield', 'studded_coat'); hand(45, 32, 30, 28, 9, 60, 25); }
 /* the Old Gate cleared to its keeper's ground, and the Sky Leviathan before it (Session 3671) */
 function leviathans() { seasoned(); hand(40, 28, 28, 28, 9, 50, 30); carry('steel_sword', 'steel_shield'); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = S.w.dead.warden = true; for (const o of GATE_FOES) S.w.dead[o.id] = true; setFlag('leviathan'); }
 // the keeper is down and the ring is under the hand
@@ -408,6 +412,17 @@ export const JUMPS = {
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ember'); } },
   'ember-staff': { name: 'A fire elemental, with a staff', what: 'The same thing on its stone floor, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', hour: 9,
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; setFlag('ember'); } },
+  /* the Faolchú (backlog 5.7; Session 3681; actors/faolchu.js): in the yard of the burnt farm at first light, the farm's
+     outlaws gone. Made for these three jump-ins and for nothing else. One who has got as far as the city (`cityward`) */
+  faolchu: { name: 'The burnt farm, at first light', what: 'The yard of the burnt farm at first light, ash on the air and nobody there. For ten seconds nothing comes, but something is moving behind the house. Then the Faolchú, the first great fight, in three parts. First it hunts you: watch the red seam on its back, for it leaps when the light reaches its neck, and roll through it. At two thirds of its health it stands and fights with two arms: block an arm just as it lands and all of it comes down, but hold your shield up too long and it is pulled aside. At one third it is on its feet again and spits fire, and after each great effort the seam hangs open: strike then.', hour: 6.6,
+    say: 'Listen. When it comes, watch the red seam on its back.',
+    at: facing(...farmAt(3.4, 9.2), ...farmAt(-6, -3)), setup() { cityward(); faolchuFlags(); } },
+  'faolchu-arms': { name: 'The burnt farm: its arms', what: 'The same fight from its second part. The seam tears, it stands on its hind legs, and a smaller one comes out of its side. The arms come from either side, from above, and from both sides at once. Block one just as it lands and the whole beast falls open. Hold your shield up and an open hand takes it: roll, for the jaws are next.', hour: 6.6,
+    say: 'Block an arm just as it lands. Do not hold your shield up for long.',
+    at: facing(...farmAt(3.4, 9.2), ...farmAt(-6, -3)), setup() { cityward(); faolchuFlags('faolchu_arms'); } },
+  'faolchu-fire': { name: 'The burnt farm: its fire', what: 'The same fight from its last part. The marks on its sides burn white, and it is quick. It leaps two and three times running, tears at you with both arms, and throws fire up out of its back to come down where you are walking. After each of these the seam hangs open for two seconds: that is when it is really hurt.', hour: 6.6,
+    say: 'Keep moving under the fire. Strike when the seam hangs open.',
+    at: facing(...farmAt(3.4, 9.2), ...farmAt(-6, -3)), setup() { cityward(); faolchuFlags('faolchu_fire'); } },
   /* the creature of ice (Session 3592; actors/ice.js): on a round stone floor laid for it in open grass on the vale's west
      side, made for these two jump-ins and for nothing else (where it will live is Michael's call) */
   ice: { name: 'A creature of ice', what: 'A round stone floor in open grass, a clear morning. Nineteen metres ahead stands a horse made of ice, with a third foreleg folded over like a mantis’s. Strike a piece of it and the piece breaks off: the spines of its neck, the bladed leg, the tail. Each is an attack it no longer has. It will call the pieces back, through you if you are in the way: strike the shards where they lie, and they are gone for good. At half its health it falls apart and gets up as something else. A bow and a staff are in your pack.', hour: 9,
@@ -1157,6 +1172,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
+  ...burnedJumps(),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',

@@ -23,6 +23,7 @@ export const SPOTS = [
   { jump: 'forge', name: 'Ashenmoor by day' },
   { jump: 'people-village', name: 'Ashenmoor with the new bodies' },   /* everyone near and far in the new body, as in every view since Session 3674 (actors/people.js; Session 3610). `?perf&people=off` puts the old ones back in every view */
   { jump: 'night', name: 'The square at night' },
+  { jump: 'burned-square', name: 'The burned village' },   /* its houses are cut finer than they were built (world/burned.js; Session 3687) */
   { jump: 'ring', name: 'Inside the gate' },
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
   { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' },

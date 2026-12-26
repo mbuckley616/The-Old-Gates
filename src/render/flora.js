@@ -229,7 +229,8 @@ const WIND = /* glsl */`
 #endif
 }`;
 const LEAF_COLOR = /* glsl */`
-{ float lg = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(0.42, 0.38, 0.47), uCorrupt * 0.9); }`;
+{ float lg = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(0.42, 0.38, 0.47), uCorrupt * 0.9);
+  if (uBurnK > 0.0) { float bt = burnAt(vWPos.xz, 0.5, 0.5); float bn = fract(sin(dot(floor(vWPos * 4.0), vec3(12.9, 78.2, 37.7))) * 43758.5); if (bt > 0.3 + 0.7 * bn) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(1.0, 0.55, 0.2) + vec3(0.02, 0.01, 0.0), smoothstep(0.0, 0.3, bt)); } }   /* the burned village's trees: leaves gone in it, brown at its edge (Session 3687) */`;
 const LEAF_LIGHT = /* glsl */`
 { vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 2.5);
   outgoingLight += diffuseColor.rgb * (uSunColor * tr * 0.14 + uSkyColor * 0.22); }`;
@@ -269,7 +270,7 @@ const GC = 15, cellKey = (i, j) => (i + 512) * 1024 + j + 512;
    so a gap of sky or a sunlit ride seen from under the trees is bright and not burnt */
 const SHADE = { cast: [0.04, 0, 0.14], open: 0.6, high: [0.5, 0.85, 0.1], reach: 45, full: 3.2, rate: 1.6, night: 0.6 };
 /* a tree's three materials, near and far, a great tree's with `great` (and render/primer.js asks for one of each; Session 3669) */
-export const trunkMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); if (great) m.defines = { GREAT: 1 }; return m; };
+export const trunkMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND, fcolor: 'if (uBurnK > 0.0) diffuseColor.rgb *= 1.0 - 0.85 * burnAt(vWPos.xz, 0.5, 0.5);' }); if (great) m.defines = { GREAT: 1 }; return m; };
 export const farMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); if (great) m.defines = { GREAT: 1 }; return m; };
 export const rockMaterial = () => lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
 export function leafMaterial(map, great) {
