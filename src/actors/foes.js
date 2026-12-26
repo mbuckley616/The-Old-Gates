@@ -50,6 +50,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
+import { stageFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
@@ -712,7 +713,7 @@ export class Foe extends Actor {
           else if (Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
         }
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
-        if (this.posted && rg) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
+        if (this.posted && rg && !(this.homeY !== undefined && this.pos.y < this.homeY - 2) /* one knocked down off it has no post to keep (Session 3653) */) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
@@ -954,6 +955,8 @@ function table() {
   T.push(...fourFoes());
   /* and after them the war engine's outlaws and the columns' wolves (Session 3634) */
   T.push(...engineFoes(), ...columnFoes());
+  /* and after them the round tower's outlaws and the old theatre's audience (world/towerstage.js; Session 3653) */
+  T.push(...stageFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
