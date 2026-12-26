@@ -20,7 +20,7 @@ import { Mesher, SURF } from './kit.js';
 import { PLAN, cityY, streetY } from './ironhaven.js';
 import { layDistrict, watch } from './ironhaven-kit.js';
 import { WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
-import { Tops, frame, INK, coals, beam, rod } from './ironhaven-hammers-kit.js';
+import { Tops, hotBed, frame, INK, coals, beam, rod } from './ironhaven-hammers-kit.js';
 import { works, armory, WK } from './ironhaven-hammers-works.js';
 import { shed, roofAt, shedY, bridge, straight, platform, tub } from './ironhaven-hammers-sheds.js';
 import { smoke, glow, coalbed } from './ironhaven-hammers-fire.js';
@@ -110,7 +110,7 @@ function platformAndSteps(M, zone, tops, fine, out) {
   for (const x of [P.x0 + 1.5, P.x1 - 1.5]) { M.ink(INK.stone, SURF.slab, 0.05); K.block(x - 1.5, x + 1.5, low, 1.4, P.z1 - 3, P.z1 + 0.6, 'low'); M.ink(INK.trim, SURF.slab, 0.05); K.B(x - 1.7, x + 1.7, 1.2, 1.5, P.z1 - 3.2, P.z1 + 0.8); K.top('low', x - 1.7, x + 1.7, P.z1 - 3.2, P.z1 + 0.8, 1.5); }
   if (!fine) return;
   /* the casting floor: the runner from the furnace's mouth, and the beds the iron lies in, a sow and its pigs each side */
-  const s = STACK[0], hot = (x0, x1, z0, z1, cool) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); K.top('low', x0 - 0.22, x1 + 0.22, z0 - 0.22, z1 + 0.22, 0.11); if (!cool) { coals(K, out, x0, x1, z1, z0, 0.125, 0.125, 1.25); return; } M.ink(0x57200f, SURF.window, 0.1); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
+  const s = STACK[0], hot = (x0, x1, z0, z1, cool) => { M.ink(0x2a2624, SURF.plaster, 0.05); K.B(x0 - 0.22, x1 + 0.22, 0, 0.1, z0 - 0.22, z1 + 0.22, 1, 2); K.top('low', x0 - 0.22, x1 + 0.22, z0 - 0.22, z1 + 0.22, 0.11); if (!cool) { coals(K, out, x0, x1, z1, z0, 0.125, 0.125, 1.25); return; } if (out) hotBed(K, x0, x1, z0, z1, 0.115); M.ink(0x57200f, SURF.window, 0.1); K.Q([x0, 0.115, z0], [x1, 0.115, z0], [x1, 0.115, z1], [x0, 0.115, z1], [0, 1, 0]); };
   hot(s - 0.3, s + 0.3, -255.4, -251); hot(s - 4.2, s + 4.2, -251, -250.5); hot(s - 11, s - 4.4, -251, -250.5, true); hot(s + 4.4, s + 11, -251, -250.5, true);
   for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const x = s + e * (2 + i * 1.05); if (i % 3 === 2) { M.ink(INK.iron2, SURF.plain, 0.1); K.B(x - 0.18, x + 0.18, 0, 0.14, -250.3, -248); K.top('low', x - 0.18, x + 0.18, -250.3, -248, 0.14); } else hot(x - 0.16, x + 0.16, -250.3, -248, i > 2); }
 }
@@ -139,7 +139,7 @@ function furnish(M, zone, tops, out) {
   const crane = (x, z) => { const k = K(x, z); M.ink(INK.stone, SURF.slab, 0.06).drum(0, -0.6, 0, 1.5, 1.4, 1.5, 10, true, 0.8); k.round(0, 0, 1.45, -0.6, 0.9); k.top('low', -1.2, 1.2, -1.2, 1.2, 0.9); };
   /* the great hammer's frame of stone and iron and its anvil a man's height across. The helve, 8 m of oak and iron, and its head move: `ironhaven-alive-works.js` */
   const hammer = (x, z, yaw) => { const k = K(x, z, yaw); M.ink(INK.stone, SURF.slab, 0.06); k.block(-5.2, 5.2, -1.2, 0.5, -2.4, 2.4, 'low'); M.ink(INK.trim, SURF.slab, 0.05); k.B(-5.3, 5.3, 0.42, 0.56, -2.5, 2.5); k.top('low', -5.3, 5.3, -2.5, 2.5, 0.56); for (const e of [-1, 1]) { M.ink(INK.stone2, SURF.slab, 0.05); k.block(-1, 1, 0.5, 5.4, e * 1.75 - 0.5, e * 1.75 + 0.5, 'low'); M.ink(INK.iron2, SURF.plain, 0.04); for (const y of [1.6, 3.9]) k.B(-1.08, 1.08, y, y + 0.3, e * 1.75 - 0.58, e * 1.75 + 0.58); k.B(-0.5, 0.5, 2.5, 3.5, e * 1.75 - 0.66, e * 1.75 + 0.66); } k.B(-1.15, 1.15, 5.4, 5.9, -2.4, 2.4); k.solid(-1.15, 1.15, 5.4, 5.9, -2.4, 2.4); k.top('low', -1.15, 1.15, -2.4, 2.4, 5.9);
-    M.ink(INK.iron, SURF.plain, 0.04); k.block(-4.7, -3, 0.5, 1.7, -0.9, 0.9, 'low'); M.ink(0x7a2a12, SURF.plain, 0.05); k.B(-4.3, -3.4, 1.7, 2.0, -0.4, 0.4); };
+    M.ink(INK.iron, SURF.plain, 0.04); k.block(-4.7, -3, 0.5, 1.7, -0.9, 0.9, 'low'); M.ink(0x7a2a12, SURF.plain, 0.05); k.B(-4.3, -3.4, 1.7, 2.0, -0.4, 0.4); hotBed(k, -4.3, -3.4, -0.4, 0.4, 1.8); };
   /* a gateway of stone and iron over a street running north and south, the crossed hammers on it */
   const gateway = (x, z, hw) => { const k = K(x, z); for (const e of [-1, 1]) { M.ink(INK.stone, SURF.slab, 0.05); k.block(e * (hw + 0.9) - 0.9, e * (hw + 0.9) + 0.9, -1, 6.2, -0.9, 0.9, 'low'); M.ink(INK.trim, SURF.slab, 0.05); for (const y of [1, 5.4]) k.B(e * (hw + 0.9) - 1.05, e * (hw + 0.9) + 1.05, y, y + 0.35, -1.05, 1.05); M.ink(INK.stone2, SURF.slab, 0.05).drum(e * (hw + 0.9), 6.2, 0, 1.15, 0, 1.5, 4, false); }
     M.ink(INK.iron, SURF.plain, 0.03); const n = 14, P = (i, r) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * r, 5 + Math.sin(a) * r * 0.62, 0]; }; for (let i = 0; i < n; i++) { beam(M, P(i, hw), P(i + 1, hw), 0.2, 0.2); beam(M, P(i, hw + 1.1), P(i + 1, hw + 1.1), 0.24, 0.24); if (i) beam(M, P(i, hw), P(i, hw + 1.1), 0.1, 0.1); }
