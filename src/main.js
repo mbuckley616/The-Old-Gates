@@ -26,7 +26,8 @@ import { Shelter } from './world/shelter.js'; import './world/shelter-places.js'
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
-import { wirePeople, People } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
+import { pieceSwitch } from './actors/figure-piece.js';   /* a worn thing off the body is cut from the body the player has (Session 3611), on a line of its own */
+import { wirePeople, People, figureLevel } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
 import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
@@ -113,6 +114,7 @@ async function boot() {
   spawnFolk(); wireAlly();
   wireCrown();   /* the Crown's posts and who stands in for their soldiers in a fight (actors/crown.js) */
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
+  pieceSwitch(() => !!figureLevel());
   wirePeople();   /* the new figure's row of bodies, on its test link alone (Session 3536) */
   HUD.init(ui); G.hud = HUD; Level.init(ui);
   Play.init(); Schools.init(scene, ui);
@@ -236,6 +238,7 @@ async function boot() {
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
+    if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);

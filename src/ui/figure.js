@@ -23,7 +23,8 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { World } from '../world/collide.js';
-import { buildHuman, heldItem, wornPiece } from '../actors/rig.js';
+import { buildHuman, heldItem } from '../actors/rig.js';
+import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (the old body's piece, or the new figure's when that is what you wear; Session 3611) */
 import { HumanAnim } from '../actors/anim.js';
 import { bodyFor } from '../actors/people.js';   /* the page shows the body the player has (Session 3536) */
 import { Cape } from '../actors/cape.js';

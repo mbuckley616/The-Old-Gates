@@ -86,9 +86,12 @@ import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den h
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
 import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session 3485), on a line of its own */
 import { PRICE } from './horses.js';   /* what a horse costs (Session 3578), on a line of its own */
+import { startUnder } from './diving.js';   /* under the water, on its test links (Session 3614), on a line of its own */
+import { STAND as DIVE_STAND, MOUTH as DIVE_MOUTH } from '../world/divesite.js';
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
+import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -428,6 +431,16 @@ export const JUMPS = {
   ride: { name: 'Riding: the road', what: 'The road through the farmland east of Hearthwick, a clear morning, with a saddled bay beside you. Press E at it to get up. Hold W and it goes up through walk, trot and canter by itself; let go and it keeps its pace. S comes down a pace; hold S to stop and back up. A and D turn it. Hold Shift to gallop while the bar under the screen lasts; it fills again at a walk. Space jumps: there is a rail and a log on the left verge ahead, and the brook at the town’s ford. E gets you down. On foot, the spell key whistles and it comes to you. You cannot fight from the saddle.', hour: 8.4, zone: 'deepwood',
     say: 'Press E at the horse to get up. Hold W to go faster, S for a slower pace, Shift to gallop.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
+  /* under the water (Session 3614; game/diving.js): a test, on these three links alone. The rock, the ship and what is in them are there on no other */
+  dive: { name: 'Diving: the sunken ship', what: 'A shelf of a rock far out in the vale’s sea, a clear morning. A ship lies on the bottom, sixteen metres under you. Jump in, swim out and press C to dive (on a pad, up on the cross). You swim where you look; hold Space to rise and C to sink. Go in by the hole in the ship’s side and out by her stern, and follow the small green lights along the bottom to a hole in the rock. Your breath is the pale bar: it lasts half a minute. Come up for air whenever you like.', hour: 10.5,
+    say: 'Jump in ahead. Press C to dive, then swim where you look. Hold Space to come up.',
+    at: [DIVE_STAND.x, DIVE_STAND.z, DIVE_STAND.yaw], setup() { blooded(); setFlag('dive', 'water'); } },
+  'dive-deep': { name: 'Diving: the way through the rock', what: 'The same water, already under it, with a full breath, before the hole in the rock’s foot. The way through is longer than one breath. Half way along it a shaft goes up to a pocket of air: look for the bubbles and the pale light over you. Past it the way goes on and comes up inside the rock, in a cave with a beach and a chest, where there is no other way in.', hour: 10.5,
+    say: 'Swim in and follow the green lights. There is air half way: go up where the bubbles rise.',
+    at: [DIVE_MOUTH.x, DIVE_MOUTH.z, DIVE_MOUTH.yaw], setup() { blooded(); setFlag('dive', 'water'); }, open() { startUnder(DIVE_MOUTH); } },
+  'dive-magic': { name: 'Diving: the water’s power', what: 'The same shelf over the same ship, with a power that belongs to no school yet: under water, hold Shift and magicka throws you straight ahead like a spear. While it flows you use no breath.', hour: 10.5,
+    say: 'Jump in ahead and press C to dive. Under water, hold Shift to be thrown forward.',
+    at: [DIVE_STAND.x, DIVE_STAND.z, DIVE_STAND.yaw], setup() { blooded(); S.c.bonus.mp = 80; setFlag('dive', 'magic'); } },
   /* a horse of your own (Session 3578; game/ride.js, world/wickstable.js): in the stable with the price of one; your own
      beside you on the Deepwood's road, the way to the vale a short ride off; and one in the vale left down the road */
   'horse-buy': { name: 'Buy a horse', what: 'Before the stable in Hearthwick, the forest town, a clear morning, with the price of one horse and no more. Three stalls have a horse for sale: a grey ahead, a bay to its right, a black at the far left. Walk to a stall door and press E: the page sets the three side by side. Buy one and it is led out into the yard, saddled. It is yours for good on this save.', hour: 9.2, zone: 'deepwood',
@@ -709,6 +722,7 @@ export const JUMPS = {
      them; the second is a fight in the new body. `?level=A`, `B` or `C` after either picks what you wear there */
   'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead three bodies stand in a row with a name over each: the body everyone has now, level B as it was first shown, and level B now, with its head, jaw and mouth made again. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated (a woman in a long skirt), speaking (a woman), and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself. Nothing else in the game has changed its body.', hour: 8.5,
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
+  'people-clothes': clothesJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone

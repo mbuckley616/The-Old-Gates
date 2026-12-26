@@ -17,6 +17,7 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
 import { schoolSounds } from './schoolsounds.js';
+import { diveSounds } from './divesounds.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
@@ -76,6 +77,8 @@ const UNDER = {
   cave:    { out: 0.05, tone: 420, wet: 2.2, dark: 0.45, per: 0.085, secs: [0.6, 1.5], bed: 'rock' },
   /* a great hall under rock (the Old Gate's; world/gatewind.js, Session 3490): nothing of the open air is taken away, since none is asked for there, and every effect is answered in a long echo. A first guess nobody has heard */
   hall:    { out: 1, tone: 20000, wet: 0.7, dark: 0.7, per: 0.055, secs: [2.4, 3.3], bed: null },
+  /* under water, on the diving test's links alone (game/diving.js; Session 3614): the world over it a dull murmur, and nothing rings */
+  water:   { out: 0.16, tone: 210, wet: 0.25, dark: 0.15, per: 0.02, secs: [0.2, 0.4], bed: null },
   chamber: { out: 0.02, tone: 260, wet: 1.4, dark: 0.3,  per: 0.05,  secs: [0.2, 0.45], bed: 'tomb' },
 };
 const UNDER_BEDS = ['rock', 'tomb'], UNDER_T = 0.45, KEPT = { tone: 380, q: 0.5 };
@@ -351,6 +354,7 @@ def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 5
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
+diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
 schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
@@ -1098,6 +1102,8 @@ const HELD = {
   charge: { level: 0.095, wet: 0.4, fade: 0.07, build: buildCharge, tone: toneCharge },
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
   skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
+  deep:   { level: 0.2, wet: 0.1, fade: 0.25, build: buildDeep, tone: toneDeep },   /* under water, and the power that throws you through it: the diving test's links alone (Session 3614) */
+  spear:  { level: 0.17, wet: 0.2, fade: 0.1, build: buildSpear, tone: () => {} },
   cloak:  { level: 0.1, wet: 0.35, fade: 0.4, build: buildCloak, tone: () => {} },
 };
 const HELD_KEYS = Object.keys(HELD);
@@ -1139,6 +1145,11 @@ function buildSkate(root, L) {
 }
 function toneSkate(L, k, now) { L.edge.setTargetAtTime(1700 + 2100 * k, now, 0.12); }
 function buildCloak(root) { const air = biq('lowpass', 210, 0.8, gainTo(1, root)); return [loopSrc(NOISE.pink, air), lfo(0.31, 0.3, root.gain), lfo(0.13, 70, air.frequency)]; }
+
+/* the weight of water in the ears, a low slow swell, and the wash of going through it, which the pace opens */
+function buildDeep(root, L) { const low = biq('lowpass', 130, 0.9, gainTo(1.5, root)), wash = biq('bandpass', 240, 0.7, gainTo(0.5, root)); L.wash = wash.frequency; return [loopSrc(NOISE.brown, low, 0.8), loopSrc(NOISE.pink, wash, 0.7), lfo(0.17, 0.25, root.gain), lfo(0.11, 34, low.frequency)]; }
+function toneDeep(L, k, now) { L.wash.setTargetAtTime(170 + 420 * k, now, 0.3); }
+function buildSpear(root) { const rush = biq('bandpass', 620, 0.6, gainTo(1, root)); return [loopSrc(NOISE.pink, rush, 1.1), lfo(11, 0.2, root.gain), lfo(0.9, 160, rush.frequency)]; }
 
 function applyHeld(L, now) {
   const w = L.want;

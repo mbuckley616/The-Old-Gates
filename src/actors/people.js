@@ -72,10 +72,10 @@ function buildDeck() {
 export const EVERYONE = false;
 export const NEAR = 30, MARGIN = 2.5, REACH = 110, FIRST = 60, AWAY = 46, KEEP = 6, GONE = 25;
 export const NEVER = ['hollow', 'reach', 'claws', 'gaunt', 'skull', 'float', 'tatters'];
-export const NOT_YET = ['hood', 'apron', 'mantle', 'dress', 'span', 'coat'];
+export const NOT_YET = [];   /* (emptied by Session 3611: actors/figure-wear.js draws hoods, aprons, mantles, dresses, coats and a wide span) */
 let forced = null; try { const q = new URLSearchParams(location.search).get('people'); if (q === 'on') forced = true; if (q === 'off') forced = false; } catch (e) { /* no page: a test */ }
 export function peopleOn() { return forced !== null ? forced : EVERYONE || !!flag('people-all'); }
-export function fits(look) { for (const k of NEVER) if (look[k]) return false; for (const k of NOT_YET) if (look[k]) return false; return look.skirt !== 'long'; }
+export function fits(look) { for (const k of NEVER) if (look[k]) return false; for (const k of NOT_YET) if (look[k]) return false; return true; }
 
 export function figureLevel() {
   if (!(flag('people-new') || flag('people-new-fight'))) return peopleOn() ? RECOMMENDED : null;
