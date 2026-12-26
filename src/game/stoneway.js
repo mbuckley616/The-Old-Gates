@@ -53,7 +53,7 @@ export const Stone = {
 
   /* ---- the charge: the sprint, with stone on you */
   pace(p, sp, sprint, dt) {
-    const C = CLOCH.run, go = this.on && sprint && !p.icy && p.wet < 0.45 && (this.S.free || p.mp > (this.runK > 0 ? 0 : C.start)); this.runK = go ? Math.min(1, this.runK + dt / C.rise) : 0; if (!go) return sp;
+    const C = CLOCH.run, go = this.S.charges && !p.dead && sprint && !p.icy && p.wet < 0.45 && (this.S.free || p.mp > (this.runK > 0 ? 0 : C.start)); this.runK = go ? Math.min(1, this.runK + dt / C.rise) : 0; if (!go) return sp;
     if (!this.S.free) { p.mp = Math.max(0, p.mp - C.cost * this.runK * dt); p.mpT = G.t; } return lerp(sp, C.speed * p.speedK, smooth(0, 1, this.runK));
   },
   charge(p, dt) {
