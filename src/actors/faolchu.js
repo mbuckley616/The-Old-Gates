@@ -40,20 +40,20 @@ const LINES = {
 };
 const line = (k) => G.emit('banner', '', LINES[k]);
 
-export const FAOLCHU = { hp: 760, power: 17, posture: 190, armor: 0.3, poise: 1, radius: 0.8, height: 2.4, mass: 5, walk: 2, run: 7, fight: 5.6, turn: 5, sight: 60, leash: 70, keep: 6, gap: [1.1, 2.1], moves: [], staggerDur: 2.6, idle: 'stand', voice: 'fa_growl', dies: 'fa_unmake', bloodless: true, tellAt: 'hand', name: 'The Faolchú', unique: true, loot: [], gold: [0, 0], think: null };
+export const FAOLCHU = { hp: 920, power: 18, posture: 190, armor: 0.3, poise: 1, radius: 0.8, height: 2.4, mass: 5, walk: 2, run: 7, fight: 5.6, turn: 5, sight: 60, leash: 70, keep: 6, gap: [0.8, 1.5], moves: [], staggerDur: 2.6, idle: 'stand', voice: 'fa_growl', dies: 'fa_unmake', bloodless: true, tellAt: 'hand', name: 'The Faolchú', unique: true, loot: [], gold: [0, 0], think: null };
 export const TORN = { hp: 58, power: 11, posture: 34, radius: 0.42, height: 1.0, nose: 0.95, mass: 0.7, walk: 1.6, run: 6.2, fight: 3.1, turn: 8, sight: 60, leash: 80, keep: 3.6, gap: [1.4, 2.6], idle: 'stand', voice: 'fa_yelp', cry: 'fa_yelp', dies: 'fa_yelp', bloodless: true, name: 'Wolf-Shape', gold: [0, 0], loot: [], think: null,
   moves: [{ name: 'tornbite', pose: 'tornbite', dur: 1.3, hit: [0.55, 0.68], dmg: 1, post: 1.1, lunge: [0.45, 0.66, 2.2], sfx: 'fa_snap', stop: 0.05, tell: 0.55, range: 2.6, reach: 1.7, arc: 0.7 }] };
 
 /* what of the fight is a number. `ring`: how far off it runs round you; `half`: where the thirds are; `gape`: how long the
    seam hangs open after a great effort, and after one that got you; `guard`: how long a shield is held up before a hand comes
    for it, and how long it is held aside */
-const FA = { ring: 6.4, tear: 0.66, burn: 0.33, armor: 0.3, gape: 2.1, sated: 1.1, topple: 2.7, guard: 0.9, aside: 1.25, grabAgain: 6.5, quick: [1, 1, 0.72], birth: 1.7, stir: 10 };
+const FA = { ring: 6.4, tear: 0.66, burn: 0.33, armor: 0.3, bare: 0.12, gape: 2.1, sated: 1.1, topple: 2.3, guard: 0.9, aside: 1.25, grabAgain: 6.5, quick: [1, 1, 0.72], birth: 1.7, stir: 10 };
 export const PARKED = { within: 1.9, swung: 1.6, secs: 1.5, cools: 0.5, again: 6, rare: 16, chance: 0.1, knocks: 3, knock: 1.3, keeps: 0.4, earned: 2, missed: 1.5, steady: 5, trade: 1.4 };
 
 const M = (o) => ({ noHit: true, armor: true, hit: [o.at, o.at + 0.1], ...o });
 export const MOVES = {
   /* `at` is where the feet leave the ground; `land` a guess, for whoever asks (it is over when it is down) */
-  pounce: M({ name: 'pounce', pose: 'pounce', at: 0.95, land: 1.6, dur: 3.4, after: 1.05 }),
+  pounce: M({ name: 'pounce', pose: 'pounce', at: 0.95, land: 1.6, dur: 3.6, after: 1.35 }),
   chain: M({ name: 'pounce', pose: 'pounce', at: 0.62, land: 1.2, dur: 3.0, after: 0.34, chain: true }),
   feint: M({ name: 'feint', pose: 'feint', at: 0.5, dur: 0.72, slip: true, hit: null }),
   snatch: M({ name: 'snatch', pose: 'snatch', at: 0.52, land: 0.65, dur: 1.35, runs: 1.7, near: 2.1, reach: 3.0, arc: 0.62, armor: false }),
@@ -96,7 +96,7 @@ const since = (f, k) => G.t - (f.fa.did[k] ?? -99);
 const third = (f) => f.fa.phase;
 
 /* ---- the seam open: it is spent, or it has been turned. It stands in the game's own stagger, in which a blow is worth half
-   as much again, its hide is worth nothing, and a heavy blow does not shake it out of it */
+   as much again, its hide is worth little, and a heavy blow does not shake it out of it */
 function gape(f, secs, why) {
   const e = f.fa; f.act = null; e.q.length = 0; e.up = false; f.block = false; f.mode = 'stagger'; f.mt = secs; f.post = 0; e.gape = why; e.gapeT = G.t; f.cool = 0.35; say('fa_spent', f.pos, 1);
   if (why !== 'spent') { say('stagger', f.pos); f.flash = 1; }
@@ -159,7 +159,7 @@ function burning(f, dt) {
 }
 const embers = (f, n, r = 1) => { if (!G.fx) return; for (let i = 0; i < n; i++) { f.anim.bone(['hips', 'loin', 'mid', 'chest', 'neck'][Math.floor(Math.random() * 5)], _a, (Math.random() - 0.5) * 0.7, (Math.random() - 0.3) * 0.7, (Math.random() - 0.5) * 0.5); G.fx.glow.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * r, 0.5 + Math.random() * 1.4, (Math.random() - 0.5) * r, 0.7 + Math.random() * 0.9, 0.07, 1.3, 0.26, 0.06, 0.9, -0.3, 0.6, 0); } };
 /* what is on the air of a farm that was burnt: ash, about whoever is looking */
-function ash(f, dt) { const e = f.fa; if (G.noDraw || !G.fx || !G.cam) return; e.ash += dt * 26; const p = G.cam.pos || G.player.pos; while (e.ash > 1) { e.ash--; const a = Math.random() * TAU, d = 2 + Math.random() * 13, k = 0.42 + Math.random() * 0.25; G.fx.soft.emit(p.x + Math.cos(a) * d, p.y + 0.5 + Math.random() * 4.5, p.z + Math.sin(a) * d, 0.35 + Math.random() * 0.5, -0.32 - Math.random() * 0.25, 0.1 + Math.random() * 0.3, 5, 0.022 + Math.random() * 0.03, k, k * 0.97, k * 0.94, 0.75, 0, 0, 0); } }
+function ash(f, dt) { const e = f.fa; if (G.noDraw || !G.fx || !G.cam) return; e.ash += dt * 26; const p = G.cam.pos || G.player.pos; while (e.ash > 1) { e.ash--; const a = Math.random() * TAU, d = 2 + Math.random() * 13, k = 0.42 + Math.random() * 0.25; G.fx.soft.emit(p.x + Math.cos(a) * d, p.y + 0.5 + Math.random() * 4.5, p.z + Math.sin(a) * d, 0.35 + Math.random() * 0.5, -0.32 - Math.random() * 0.25, 0.1 + Math.random() * 0.3, 5, 0.035 + Math.random() * 0.04, k, k * 0.97, k * 0.94, 0.75, 0, 0, 0); } }
 
 /* ---- its body, for whoever strikes at it, shoots at it or walks into it */
 const LIMBS = [['hips', 0, 0, 0.2, 0.44], ['mid', 0, 0.05, 0.1, 0.62], ['chest', 0, -0.1, -0.4, 0.74], ['neck', 0, 0, -0.15, 0.42], ['head', 0, 0.02, -0.35, 0.3]];
@@ -208,6 +208,7 @@ function rouse(f) {
 function stir(f, dt, tg, d) {
   const e = f.fa; if (!tg || G.control === false) { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); return; }
   if (f.air) return aloft(f, dt);
+  if (d > 46) { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); return; }   /* (it waits for one who has gone) */
   e.lt += dt; const quick = e.late > 1, t = quick ? e.lt + 7 : e.lt;
   if (!e.spoke && t > 1.6 && !quick) { e.spoke = true; line('stir'); say('fa_growl', f.pos, 0.7); }
   if ((e.breath -= dt) < 0) { e.breath = 2.2 + Math.random(); say('fa_breath', f.pos, 1); }
@@ -237,12 +238,13 @@ function choose(f, tg, d, R) {
   if (n === 1) {
     if (d < 3.2 && Math.abs(angDelta(f.yaw, f.yawTo(tg))) < 0.7 && R.chance(0.7)) return 'snatch';
     if (d < 3.4) { e.peel = G.t + 0.9; f.cool = 0.9; return null; }
+    if (d < 4.8 && R.chance(0.75)) { e.peel = G.t + 0.7; f.cool = 0.5; return null; }   /* too near to be leapt at fairly: it draws off first */
     if (e.lied) { e.lied = false; return 'pounce'; }
     const r = R(); if (d < 11 && r < 0.2 && since(f, 'feint') > 7) { e.lied = R.chance(0.65); return 'feint'; }
     if (d < 12 && r < 0.66 && !(e.last === 'pounce' && r < 0.4)) return 'pounce'; return d < 14 ? 'snatch' : null;
   }
   if (n === 2) {
-    if (!e.up) { if (d > 6.5 && d < 14 && since(f, 'pounce') > 5) return 'pounce'; if (d < 6.8) return 'rise'; return null; }
+    if (!e.up) { if (d > 6.5 && d < 14 && since(f, 'pounce') > 3.2) return 'pounce'; if (d < 6.8) return 'rise'; return null; }
     if (d > 8) { e.up = false; f.cool = 0.4; return null; }
     if (e.guardT > FA.guard && d > 1.2 && d < 4.6 && since(f, 'grasp') > FA.grabAgain) return 'grasp';
     if (d < 1.75) return R.chance(0.65) ? 'jaws' : 'clap';
@@ -257,7 +259,7 @@ function choose(f, tg, d, R) {
   }
   /* the fire. None of the three great ones twice running */
   if (e.lied) { e.lied = false; return 'chain'; }
-  const r = R(), big = [['chain', d > 3 && d < 13 ? 1.25 : 0], ['storm', d < 5 ? 1.4 : d < 8 ? 0.5 : 0], ['spit', d > 4.2 ? 1.1 : 0.15], ['snatch', d < 12 ? 0.8 : 0], ['feint', d > 4 && since(f, 'feint') > 9 ? 0.3 : 0]].map(([k, w]) => [k, k === e.last ? 0 : w]);
+  const r = R(), big = [['chain', d > 4.4 && d < 13 ? 1.4 : 0], ['storm', d < 5 ? 1.4 : d < 8 ? 0.5 : 0], ['spit', d > 4.2 ? 1.1 : 0.15], ['snatch', d < 12 ? 0.8 : 0], ['feint', d > 4 && since(f, 'feint') > 9 ? 0.3 : 0]].map(([k, w]) => [k, k === e.last ? 0 : w]);
   let t = r * big.reduce((m, q) => m + q[1], 0); for (const [k, w] of big) if ((t -= w) < 0 && w > 0) { if (k === 'chain') { e.leaps = R.chance(0.45) ? 3 : 2; } if (k === 'feint') e.lied = R.chance(0.6); return k; }
   return null;
 }
@@ -276,7 +278,7 @@ function act(f, dt, tg, d) {
   if (p === 'pounce') {
     if (!a.up) { still(); if (a.t < df.at - 0.14) face(2.2);
       if (a.t >= df.at) { a.up = true; const lead = 0.35 * clamp(d / 12, 0.3, 1), gx = tg.pos.x + tg.vel.x * lead - f.pos.x, gz = tg.pos.z + tg.vel.z * lead - f.pos.z, l = Math.hypot(gx, gz) || 1, off = clamp(angDelta(f.yaw, Math.atan2(-gx, -gz)), -0.3, 0.3), L = clamp(l + 2.4, 5, 12.5); f.yaw += off; const s = [f.pos.x - Math.sin(f.yaw) * L, f.pos.z - Math.cos(f.yaw) * L]; leap(f, s[0], s[1], 0.46 + L * 0.014); } }
-    else if (f.air) { const done = aloft(f, dt); blow(f, a, HIT.pounce, (o) => { const dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, al = clamp(dx * f.fx + dz * f.fz, -0.4, 1.9); return Math.hypot(dx - f.fx * al, dz - f.fz * al) < 0.78 + o.radius && o.pos.y < f.pos.y + 1.7; }); if (done) a.down = a.t; }
+    else if (f.air) { const done = aloft(f, dt); if (done || f.air.t > 0.1) blow(f, a, HIT.pounce, (o) => { const dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, al = clamp(dx * f.fx + dz * f.fz, -0.4, 1.65); return Math.hypot(dx - f.fx * al, dz - f.fz * al) < 0.78 + o.radius && o.pos.y < f.pos.y + 1.7; }); if (done) a.down = a.t; }
     else { const u = a.t - a.down; still(5);
       /* whoever backed off before it is where its head is as it lands */
       if (u > 0.02 && !a.snapped) { const [l, b] = bearing(f, tg); a.snapped = !a.hit.has(tg) && l < 4 && Math.abs(b) < 0.6 ? a.t : -1; if (a.snapped > 0) say('fa_gape', f.pos, 0.9); }
@@ -324,7 +326,7 @@ function mind(f, dt, tg, d) {
   if (!G.boss) G.boss = f;
   if (f.air && !f.act) { if (aloft(f, dt)) f.cool = 0.9; return true; }
   if (e.gape && f.mode !== 'stagger') e.gape = null;
-  f.armor = down(f) ? 0 : FA.armor;
+  f.armor = down(f) ? FA.bare : FA.armor;
   parking(f, tg, d, dt, PARKED);
   /* how long a guard has been up before it */
   e.guardT = tg.block && d < 5.5 ? e.guardT + dt : Math.max(0, e.guardT - dt * 1.5);

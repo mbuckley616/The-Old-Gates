@@ -289,6 +289,21 @@ try {
   });
   t.check('the fire elemental is made on its jump-in alone, lays fire that burns one who stands, and leaves none behind', emb.none && emb.made && emb.laid > 0 && emb.ids && emb.hurt && !emb.saved && emb.left === 0 && emb.gone && !emb.errs, JSON.stringify(emb));
 
+  /* the Faolchú (actors/faolchu.js; Session 3681): made on its jump-ins and nowhere else; it keeps off for eight seconds and
+     has come by thirteen; each third lost is another of its ways of fighting and one more lesser one out of its side; a hand
+     on a raised shield puts it aside for a moment; and beaten, it leaves its Mark and nothing else of it stands */
+  const fao = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type.startsWith('faolchu')), e0 = G.errs.length;
+    G.jump('faolchu'); const was = G.noDraw; G.noDraw = true; const F = (await import('/src/actors/faolchu.js')).Faolchu, f = G.foes.find((x) => x.id === 'faolchu:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const on = (secs, fn) => { for (let i = 0; i < 60 * secs && !fn(); i++) { p.hp = p.hpMax; G.step(1 / 60); } return fn(); }, small = () => G.foes.filter((x) => x.type === 'faolchu-torn' && !x.dead).length;
+    on(8, () => false); const quiet = f.ai !== 'fight', came = on(5, () => f.ai === 'fight');
+    f.hp = f.hpMax * 0.6; const stands = on(12, () => f.fa.phase === 2 && f.fa.up && !f.act), one = small();
+    G.hold('block', true); p.stam = p.stamMax || 100; const held = on(1, () => p.block); f.act = null; f.fa.gape = null; f.mode = 'move'; f.pos.x = p.pos.x + p.fx * 3; f.pos.z = p.pos.z + p.fz * 3; f.yaw = p.yaw + Math.PI; F.start(f, 'grasp'); const aside = on(1.2, () => p.guardOff > G.t && !p.block); G.hold('block', false);
+    f.hp = f.hpMax * 0.3; const burns = on(12, () => f.fa.phase === 3 && !f.act && f.grounded), two = small();
+    f.hp = 0; f.onDie(p, 0, 0); on(6, () => f.gone); const mark = G.S.w.drops.filter((d) => d.id === 'faolchu_mark').length, bare = f.gone && small() === 0;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; return { none, made: true, quiet, came, stands, one, held, aside, burns, two, mark, bare, off: !G.foes.some((x) => x.type.startsWith('faolchu')), errs: G.errs.length - e0 };
+  });
+  t.check('the Faolchú is made on its jump-ins alone, comes when it should, has its three parts, and leaves its Mark and nothing else', fao.none && fao.made && fao.quiet && fao.came && fao.stands && fao.one === 1 && fao.held && fao.aside && fao.burns && fao.two === 2 && fao.mark === 1 && fao.bare && fao.off && !fao.errs, JSON.stringify(fao));
   /* the creature of ice (actors/ice.js; Session 3592): made on its jump-ins and nowhere else; a piece struck enough comes
      off and lies in shards; at half its health it is the other shape; the ice it leaves takes the feet of one who
      stands on it, and lets them go; and when the fight is left nothing of it lies anywhere, nor in the save */
