@@ -26,7 +26,7 @@
 import { G, say } from '../game/ctx.js';
 import { buildIce, IceAnim, iceMaterial, iceUniforms, shardGeo, COLD } from './ice-body.js';
 import './ice-sounds.js';
-import { parking, clearingDue, cleared, pressed, answered, traded, clearBlow } from './clearing.js';
+import { parking, clearingDue, cleared, pressed, answered, clearBlow } from './clearing.js';
 import { strike, targets } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
@@ -384,7 +384,7 @@ function onHit(att, tgt, dmg, def) { if (tgt && tgt.type === 'ice' && tgt.ic && 
 export function attachIce(f, T) {
   if (!heard) { heard = true; G.on('hit', onHit); }
   f.ic = { form: 'horse', phase2: false, gathering: false, woke: false, pc: [IC.piece, IC.piece, IC.piece], lost: { horse: [], man: [] }, spines: [], marks: [], heaps: [], comers: [], debris: [], ice: [], lanes: [], rings: [], slid: new Set(), swung: new Map(), n: 0, heart: 0, hx: 0, hz: 0, callT: -9, chargeT: -9, volleyT: -9, spinesT: -9, thrustT: -9, force: null, forceT: -9, F: fittings() };
-  f.rig = buildIce(); f.anim = new IceAnim(f.rig, f, T); f.heavies = false; f.dmgMod = () => traded(f, PARKED);
+  f.rig = buildIce(); f.anim = new IceAnim(f.rig, f, T); f.heavies = false;
   f.anim.onStep = (k) => { say('ic_hoof', f.pos, k); if (Math.random() < 0.18) say('ic_creak', f.pos, 0.4); };
   /* down: it kneels, and then there is only ice on the floor, and in a little while not that */
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.ic; e.spines.length = e.marks.length = e.lanes.length = e.comers.length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); if (e.gathering) { e.gathering = false; e.heart = 0; f.anim.grow = 0; } die(from, kx, kz); f.vel.x *= 0.3; f.vel.z *= 0.3; };
