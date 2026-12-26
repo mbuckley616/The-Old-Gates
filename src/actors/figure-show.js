@@ -39,7 +39,7 @@ function label(text) {
   return s;
 }
 function boards() {
-  const Z = Zones.vale, top = deckTop(), hx = 9, hz = 4.5, [wx, wz] = at(0, 0), parts = [];
+  const Z = Zones.vale, top = deckTop(), hx = 9, hz = 6.5, [wx, wz] = at(0, -3.5), parts = [];
   const floor = Z.floor(wx, wz, hx, hz, SHOW.yaw, top), solid = Z.box(wx, wz, hx, hz, SHOW.yaw, -1e9, top - 0.02);
   const under = new THREE.BoxGeometry(hx * 2, 3, hz * 2); under.translate(0, -1.56, 0); parts.push(paint(under, 0x5a4a38));
   const n = 56, bw = (hx * 2) / n;

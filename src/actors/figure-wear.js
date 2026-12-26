@@ -6,7 +6,7 @@
 //   skirt               'tunic' (the coat's own skirt, as figure.js had it), 'long' (a dress or a robe to the ankle, in
 //                       `dress` or the coat's colour), or none
 //   apron               a panel down the front of whichever skirt is on
-//   mantle              a short cape over the shoulders, open at the throat, edged in trim
+//   mantle              a short cape over the shoulders, closed at the throat, edged in trim
 //   surcoat             a sleeveless coat over the armour, its skirt to the knee and the armour's hem under it
 //   coat                the long hide coat: skirts to the knee, an edge down the breast, a strap across, studs
 //   gauntletPlate, gauntletFold, greavesPlate, bootFold     the better gear's own (gear.js)
