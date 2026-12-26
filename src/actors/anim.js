@@ -8,6 +8,7 @@ import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
 import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
 import { Air } from './glide-pose.js';   /* how loose a glider's body is (Session 3677) */
+import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -175,11 +176,12 @@ export class HumanAnim {
   }
   /* after the arms are solved: where the weapon rides is found afresh for the hand to reach next frame, and while it is
      passing between there and the fist it is set between the two, so nothing of it jumps */
-  _carry(bow) {
+  _carry(bow, dt, s) {
     const it = this.item, root = this.root, hb = bow ? this.b.handL : this.b.handR, u = it.userData, sc = this.scale;
     const bone = this._stow(it);
     /* where it rides can move with the body (a crouch swings a hip blade back): kept up to date while it rides there */
-    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); }
+    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); (this.hang || (this.hang = new Hang())).step(this, dt, s, it, bone, _cp, _cq, (1 - smooth(0, GRIP[0], this.draw)) * (1 - (this.spole || 0))); }
+    else if (this.hang) this.hang.on = false;
     bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
     /* where the hand takes hold of it: by its grip, but a slung bow by its stave where that stands over the left
        shoulder, and the grip comes to the hand as the bow is lifted */
@@ -676,7 +678,7 @@ export class HumanAnim {
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
     if (bow && this.inHand) this._bow(dt, s);
-    if (this.item) this._carry(bow);
+    if (this.item) this._carry(bow, dt, s);
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 
