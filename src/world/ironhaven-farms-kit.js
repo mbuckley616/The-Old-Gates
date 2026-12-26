@@ -273,8 +273,8 @@ export function dykes(M, zone, lines, open, seed) {
     const shut = (i) => i >= 0 && i < S.length - 1 && !open((S[i].p[0] + S[i + 1].p[0]) / 2, (S[i].p[1] + S[i + 1].p[1]) / 2);
     for (let i = 0; i < S.length - 1; i++) {
       if (!shut(i)) continue; const A = S[i], B = S[i + 1]; n++;
-      M.ink(pick(INK.stone, seed + li, i), SURF.stone, 0.12); M.quad(A.v(w, -0.4), B.v(w, -0.4), B.v(tw, B.t), A.v(tw, A.t), 0.65, 0.65, 1, 1); M.quad(B.v(-w, -0.4), A.v(-w, -0.4), A.v(-tw, A.t), B.v(-tw, B.t), 0.65, 0.65, 1, 1);
-      M.ink(roll(seed + li, 3, i) < 0.3 ? 0x6c7058 : INK.quoin, SURF.carved, 0.14); M.quad(A.v(tw, A.t), B.v(tw, B.t), B.v(-tw, B.t), A.v(-tw, A.t));
+      M.ink(pick(INK.stone, seed + li, i), SURF.stone, 0.12); M.quad(B.v(w, -0.4), A.v(w, -0.4), A.v(tw, A.t), B.v(tw, B.t), 0.65, 0.65, 1, 1); M.quad(A.v(-w, -0.4), B.v(-w, -0.4), B.v(-tw, B.t), A.v(-tw, A.t), 0.65, 0.65, 1, 1);
+      M.ink(roll(seed + li, 3, i) < 0.3 ? 0x6c7058 : INK.quoin, SURF.carved, 0.14); M.quad(B.v(tw, B.t), A.v(tw, A.t), A.v(-tw, A.t), B.v(-tw, B.t));
       for (const [E, e] of [[A, i - 1], [B, i + 1]]) if (!shut(e)) { M.ink(INK.quoin, SURF.carved, 0.1); M.box(E.p[0], E.y + h * 0.5, E.p[1], 0.3, h * 0.5 + 0.3, 0.24, Math.atan2(-(B.p[1] - A.p[1]), B.p[0] - A.p[0]), 0.7, 2); }
       if (zone) { const lo = Math.min(A.y, B.y), y1 = Math.min(A.y + A.t, B.y + B.t); zone.wall(A.p[0], A.p[1], B.p[0], B.p[1], 0.6, lo - 0.6, y1); const cx = (A.p[0] + B.p[0]) / 2, cz = (A.p[1] + B.p[1]) / 2, l = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1]) / 2; zone.floor(cx, cz, l, 0.26, Math.atan2(-(B.p[1] - A.p[1]), B.p[0] - A.p[0]), (lx) => { const t = 0.5 + lx / l / 2; return A.y + A.t + (B.y + B.t - A.y - A.t) * t; }); }
     }

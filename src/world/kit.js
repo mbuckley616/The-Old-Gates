@@ -86,10 +86,12 @@ export class Mesher {
     const a2 = P(-hx, -drop, -hz), b2 = P(hx, -drop, -hz), d2 = P(-hx, -drop, hz), e2 = P(hx, -drop, hz);
     const keep = this.col.clone(); if (endHex !== undefined) this.col.set(endHex);
     this.tri(a, d, r0, 0.8, 0.8, 1); this.tri(e, b, r1, 0.8, 0.8, 1);
-    if (Mesher.shut) { this.quad(b2, a2, a, b, 0.7, 0.7, 0.7, 0.7); this.quad(d2, e2, e, d, 0.7, 0.7, 0.7, 0.7); this.quad(a2, b2, e2, d2, 0.6, 0.6, 0.6, 0.6); this.col.copy(keep); return this; }   /* the eaves' edges and the underside the right way out. They have looked inward since the kit was made, so a roof's edge is seen through from under it; the city sets `shut` while it is built (world/ironhaven.js), and nowhere else has been gone over yet (Session 3668) */
-    this.quad(a2, b2, b, a, 0.7, 0.7, 0.7, 0.7); this.quad(e2, d2, d, e, 0.7, 0.7, 0.7, 0.7); if (!hole) this.quad(d2, e2, b2, a2, 0.6, 0.6, 0.6, 0.6);
-    else { const [ix, iz] = hole, U = (x0, x1, z0, z1) => this.quad(P(x0, -drop, z1), P(x1, -drop, z1), P(x1, -drop, z0), P(x0, -drop, z0), 0.6, 0.6, 0.6, 0.6);
+    /* the eaves' edges and the underside. All of them, and a log's every face, looked inward until Session 3670: a roof was
+       seen through from under its edge, and a log showed the inside of its far half */
+    this.quad(b2, a2, a, b, 0.7, 0.7, 0.7, 0.7); this.quad(d2, e2, e, d, 0.7, 0.7, 0.7, 0.7); if (!hole) this.quad(a2, b2, e2, d2, 0.6, 0.6, 0.6, 0.6);
+    else { const [ix, iz] = hole, U = (x0, x1, z0, z1) => this.quad(P(x0, -drop, z0), P(x1, -drop, z0), P(x1, -drop, z1), P(x0, -drop, z1), 0.6, 0.6, 0.6, 0.6);
       U(-hx, hx, -hz, -iz); U(-hx, hx, iz, hz); U(-hx, -ix, -iz, iz); U(ix, hx, -iz, iz); }
+    { const was = this.seed; for (const [p, p2, q, q2] of [[a, a2, d, d2], [e, e2, b, b2]]) this.quad(p2, q2, q, p, 0.7, 0.7, 0.8, 0.8); this.seed = was; }   /* the thickness at its two ends, which nobody drew: sky showed between the slope and the underside. It takes no roll of its own, so nothing drawn after a roof changes */
     this.col.copy(keep); return this;
   }
   // a wall's pointed top, to sit under a roof's end
@@ -98,8 +100,10 @@ export class Mesher {
     if (flip > 0) this.tri(P(0, 0, hz), P(0, 0, -hz), P(0, rise, 0)); else this.tri(P(0, 0, -hz), P(0, 0, hz), P(0, rise, 0));
     return this;
   }
-  // an upright drum or cone from y0 up h, radius r0 at the foot and r1 at the top
-  drum(cx, y0, cz, r0, r1, h, seg = 10, cap = true, foot = 0.85) {
+  // an upright drum or cone from y0 up h, radius r0 at the foot and r1 at the top. It has no underside, for most stand on
+  // something: `sole` draws one, for a drum that hangs, or lies on its side (and takes no roll: what follows is unchanged)
+  drum(cx, y0, cz, r0, r1, h, seg = 10, cap = true, foot = 0.85, sole = false) {
+    if (sole) { const was = this.seed; for (let i = 0; i < seg; i++) { const p = (k) => [cx + Math.cos((k / seg) * Math.PI * 2) * r0, y0, cz + Math.sin((k / seg) * Math.PI * 2) * r0]; this.tri(p(i), p(i + 1), [cx, y0, cz], foot, foot, foot); } this.seed = was; }
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
       const A = [cx + c0 * r0, y0, cz + s0 * r0], B = [cx + c1 * r0, y0, cz + s1 * r0], C = [cx + c1 * r1, y0 + h, cz + s1 * r1], D = [cx + c0 * r1, y0 + h, cz + s0 * r1];
@@ -113,8 +117,8 @@ export class Mesher {
     const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, cy + y, cz - x * s + z * c];
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, y0 = Math.cos(a0) * r, z0 = Math.sin(a0) * r, y1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r;
-      this.quad(P(-hl, y0, z0), P(hl, y0, z0), P(hl, y1, z1), P(-hl, y1, z1));
-      this.tri(P(hl, y0, z0), P(hl, 0, 0), P(hl, y1, z1)); this.tri(P(-hl, y1, z1), P(-hl, 0, 0), P(-hl, y0, z0));
+      this.quad(P(-hl, y1, z1), P(hl, y1, z1), P(hl, y0, z0), P(-hl, y0, z0));
+      this.tri(P(hl, y1, z1), P(hl, 0, 0), P(hl, y0, z0)); this.tri(P(-hl, y0, z0), P(-hl, 0, 0), P(-hl, y1, z1));
     }
     return this;
   }

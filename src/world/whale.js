@@ -125,7 +125,7 @@ export function buildWhale(scene, P = P0) {
     const rings = ST.map(ring); M.m.identity();   /* the rings are in world points */
     for (let k = 0; k + 1 < rings.length; k++) {
       M.ink(k < 2 ? BONE[1] : BONE[k % 2 ? 0 : 2], SURF.block, 0.06);
-      for (let j = 0; j < NS; j++) M.quad(rings[k][j], rings[k][j + 1], rings[k + 1][j + 1], rings[k + 1][j], 0.85, 0.85, 0.85, 0.85);
+      for (let j = 0; j < NS; j++) M.quad(rings[k][j + 1], rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], 0.85, 0.85, 0.85, 0.85);
     }
     M.ink(BONE[2], SURF.block, 0.06); { const r = rings[0], c = world(ST[0][0] - 0.05, 0, gm(ST[0][0]) + ST[0][3] - 0.2); for (let j = 0; j < NS; j++) M.tri(r[j + 1], r[j], c); }
     { const r = rings[rings.length - 1], c = world(P.snout + 0.2, 0, gm(P.snout) + 0.3); for (let j = 0; j < NS; j++) M.tri(r[j], r[j + 1], c); }

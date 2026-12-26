@@ -127,7 +127,7 @@ export class Kit {
   /* a lantern hung on a chain from `drop` above it: its iron cage, a candle in it and the panes left out, so that the light in
      it is a flame and not a yellow block */
   lantern(x, y, z, drop = 0.6, s = 1) {
-    const { M } = this, r = 0.11 * s, h = 0.32 * s; M.ink(W.iron, SURF.plain, 0.02).drum(x, y, z, r * 1.25, r * 1.25, 0.03, 6).drum(x, y + h, z, r * 1.45, r * 0.3, 0.12 * s, 6).box(x, y + h + 0.12 * s + drop / 2, z, 0.01, drop / 2, 0.01);
+    const { M } = this, r = 0.11 * s, h = 0.32 * s; M.ink(W.iron, SURF.plain, 0.02).drum(x, y, z, r * 1.25, r * 1.25, 0.03, 6, true, 0.85, true).drum(x, y + h, z, r * 1.45, r * 0.3, 0.12 * s, 6, true, 0.85, true).box(x, y + h + 0.12 * s + drop / 2, z, 0.01, drop / 2, 0.01);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; M.box(x + Math.cos(a) * r * 1.12, y + h / 2, z + Math.sin(a) * r * 1.12, 0.009, h / 2, 0.009); }
     M.ink(W.wax, SURF.plain, 0).drum(x, y + 0.03, z, 0.035 * s, 0.03 * s, 0.1 * s, 6); this.flame(x, y + 0.13 * s, z, 1.7 * s); return this;
   }

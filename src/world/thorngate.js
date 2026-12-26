@@ -127,7 +127,7 @@ function stem(R, a, b, r, spurs = 3) {
   M.ink(R.pick(STEM), SURF.wood, 0.12);
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[i + 1], rr = r * (1 - 0.5 * i / n);
-    for (let k = 0; k < 3; k++) { const a0 = k / 3 * 6.283, a1 = (k + 1) / 3 * 6.283; M.quad([p[0] + Math.cos(a0) * rr, p[1], p[2] + Math.sin(a0) * rr], [p[0] + Math.cos(a1) * rr, p[1], p[2] + Math.sin(a1) * rr], [q[0] + Math.cos(a1) * rr * 0.8, q[1], q[2] + Math.sin(a1) * rr * 0.8], [q[0] + Math.cos(a0) * rr * 0.8, q[1], q[2] + Math.sin(a0) * rr * 0.8]); }
+    for (let k = 0; k < 3; k++) { const up = q[1] >= p[1] ? 1 : -1, a0 = up * k / 3 * 6.283, a1 = up * (k + 1) / 3 * 6.283; M.quad([p[0] + Math.cos(a1) * rr, p[1], p[2] + Math.sin(a1) * rr], [p[0] + Math.cos(a0) * rr, p[1], p[2] + Math.sin(a0) * rr], [q[0] + Math.cos(a0) * rr * 0.8, q[1], q[2] + Math.sin(a0) * rr * 0.8], [q[0] + Math.cos(a1) * rr * 0.8, q[1], q[2] + Math.sin(a1) * rr * 0.8]); }
     if (i < spurs) { const s = R.range(0.5, 1.1), dx = R.range(-1, 1), dz = R.range(-1, 1); M.tri([q[0] - 0.03, q[1], q[2]], [q[0] + 0.03, q[1], q[2]], [q[0] + dx * s, q[1] + R.range(0.1, 0.5), q[2] + dz * s]); M.tri([q[0] + 0.03, q[1], q[2]], [q[0] - 0.03, q[1], q[2]], [q[0] + dx * s, q[1] + R.range(0.1, 0.5), q[2] + dz * s]); }
   }
 }
