@@ -427,22 +427,48 @@ function beard(M, s, Q, phiOf, nu, YS, jm, P) {
   /* a coat of hair on the face's own corners, and thinned to nothing at its edges: at the cheek, round the lips and under
      the jaw it grows out of the skin (the skin's colour, and no thickness), so close to it has no edge like a mask's */
   const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), skin = C(s.skin), full = !!s.beardFull, T = full ? 0.0105 : 0.0034;
+  /* Its upper edge lies BETWEEN two of the face's own rows, level from the sideburn to the mouth's corner, where it
+     meets the moustache: the row under the line is beard and the row over it is skin, so the edge is one clean soft
+     line. A line that crossed the rows came out as steps, and faded, as slanted streaks (Session 3625) */
+  const ia = YS.reduce((b, y, k) => (y <= 1.627 ? k : b), 0), LINE = (YS[ia] + YS[ia + 1]) / 2, ib = YS.reduce((b, y, k) => (y <= 1.635 ? k : b), 0), LIP = (YS[ib] + YS[ib + 1]) / 2;
+  const topAt = (ax) => lerp(LIP, LINE, sm(MW - 0.004, MW + 0.006, ax));
   const cover = (x, y, phi) => {
-    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = Math.max(lerp(1.634, 1.615, sm(MW - 0.002, MW + 0.008, ax)), lerp(1.626, 1.64, sm(30, 76, deg)) + 0.06 * sm(66, 80, deg));   /* over the lip; and one line from the mouth's corner to the sideburn, the cheek bare above it */
-    let m = sm(top + 0.004, top - 0.02, y) * (y < GONION + 0.003 ? 1 : sm(96, 80, deg)) * (1 - 0.55 * sm(1.66, 1.7, y));
+    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = topAt(ax);
+    let m = sm(top + 0.0012, top - 0.0012, y) * (y < GONION + 0.003 ? 1 : sm(96, 84, deg));
     m *= 1 - sm(MW + 0.005, MW - 0.001, ax) * sm(LIPU + 0.004, LIPU + 0.0005, d) * sm(-LIPL - 0.004, -LIPL - 0.0005, d);   /* the lips are bare */
     m *= 1 - 0.75 * gs(ax, 0.003) * sm(LIPU, LIPU + 0.004, d) * sm(0.02, 0.015, d);                                      /* and it parts under the nose */
     if (!full) m *= 0.75 + 0.25 * sm(1.64, 1.61, y);
     return m;
   };
-  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.705), cols = Array.from({ length: nu }, (_, i) => i);
+  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.66), cols = Array.from({ length: nu }, (_, i) => i);
   const M0 = rows.map((j) => cols.map((i) => cover(P[j * nu + i][0], YS[j], phiOf(i, YS[j]))));   /* (the face's own points, made once) */
   M.grid(nu, rows.length, (i, jj) => {
     const j = rows[jj], y = YS[j], p = P[j * nu + i], m = M0[jj][i], n = outOf(p);
-    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = 0.0007 + T * Math.pow(m, 2.4) * lump, drop = full ? 0.008 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
+    /* thin at its edge and deeper below it: its depth comes with the distance under the line, not at the line */
+    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), deep = Math.pow(sm(topAt(Math.abs(p[0])), topAt(Math.abs(p[0])) - 0.032, y), 1.4), t = 0.0007 + T * m * deep * lump, drop = full ? 0.008 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
     const q = [p[0] + n[0] * t, p[1] + Math.min(0, n[1]) * t - drop, p[2] + n[2] * t - drop * 0.25];
     return { p: q, c: mixc(skin, mul(col, 0.8 + 0.3 * lump), sm(0.02, 0.42, m)), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };
   }, { wrap: true, capA: full, inside: HEADC, keep: (i, jj) => Math.max(M0[jj][i], M0[jj][(i + 1) % nu], M0[jj + 1][i], M0[jj + 1][(i + 1) % nu]) > 0.02 });
+  /* the sideburn: the hair come down before the ear in a strip a finger and a half wide, from under the hair's own
+     edge to the beard, which it meets over the jaw's corner. A strip of its own, with its own columns: the face's
+     are too far apart there to give it an edge, and it stood as a square block joined to nothing */
+  const D = Math.PI / 180, A0 = 77.5, A1 = 94, Y0 = LINE - 0.003, Y1 = 1.71, nr = 12, nc = 5;
+  for (const sx of [1, -1]) M.grid(nc, nr, (i, j) => {
+    const v = j / (nr - 1), y = lerp(Y0, Y1, v), tuft = 0.7 * noise(y * 260, sx * 3.1, i * 1.7), u = i / (nc - 1);
+    /* it is a little narrower as it comes down, and its two edges are not ruled: small tufts */
+    const a = lerp(A0 + 1.5 * (1 - v) + (i === 0 ? tuft : 0), A1, u), p = skinAt(y, sx * a * D), n = outOf(p), edge = i === 0;
+    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = edge ? 0.0004 : 0.0022 + (full ? 0.0016 : 0.0004) * sm(1.66, Y0, y);
+    return { p: [p[0] + n[0] * t, p[1], p[2] + n[2] * t], c: mul(col, (0.8 + 0.3 * lump) * (edge ? 0.92 : 1)), w: wHead(p[0], y, p[2], 0) };
+  }, { inside: HEADC });
+  /* and the beard's upper edge on the cheek: from the mouth's corner it rises to the sideburn in one curve. The
+     face's rows are level and cannot draw it, so it too is a strip of its own, laid from the level line up to the
+     curve, with a last narrow row that goes to skin: a soft edge with no steps in it */
+  const B0 = 24, B1 = A0 + 0.6, nb = 15, rise = (a) => 0.021 * Math.pow(sm(B0, B1, a), 1.5), VS = [-0.006, 0.3, 0.7, 1];
+  for (const sx of [1, -1]) M.grid(nb, VS.length, (i, j) => {
+    const a = lerp(B0, B1, i / (nb - 1)), last = j === VS.length - 1, y = LINE + (VS[j] < 0 ? VS[j] : VS[j] * (rise(a) + (last ? 0.0012 * noise(a * 0.9, sx * 5.3, 2.1) : 0))), p = skinAt(y, sx * a * D), n = outOf(p);
+    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = last ? 0.0003 : j === 0 ? 0.0005 : 0.0012 + T * 0.1 * (1 - VS[j]);
+    return { p: [p[0] + n[0] * t, p[1], p[2] + n[2] * t], c: mul(col, (0.8 + 0.3 * lump) * (last ? 0.94 : 1)), w: wHead(p[0], y, p[2], 0) };
+  }, { inside: HEADC });
 }
 
 function hairOn(M, s, Q) {
