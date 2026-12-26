@@ -26,7 +26,8 @@ import { Shelter } from './world/shelter.js'; import './world/shelter-places.js'
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
-import { wirePeople, People } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
+import { pieceSwitch } from './actors/figure-piece.js';   /* a worn thing off the body is cut from the body the player has (Session 3611), on a line of its own */
+import { wirePeople, People, figureLevel } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
 import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
@@ -115,6 +116,7 @@ async function boot() {
   spawnFolk(); wireAlly();
   wireCrown();   /* the Crown's posts and who stands in for their soldiers in a fight (actors/crown.js) */
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
+  pieceSwitch(() => !!figureLevel());
   wirePeople();   /* the new figure's row of bodies, on its test link alone (Session 3536) */
   HUD.init(ui); G.hud = HUD; Level.init(ui);
   Play.init(); Schools.init(scene, ui);
