@@ -98,38 +98,42 @@ try {
   t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.row && lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
     && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.rose && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && lvl.drink && lvl.will === '1.06 1.3 1.3' && !lvl.errs, JSON.stringify(lvl));
 
-  /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
-     the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
-     not (the flask full, an enemy near: a rest's own rule); the pack takes three and a fourth stays lying, a shop sells
-     no fourth; food gives nothing while the pack is open, its whole over ten seconds after, and a blow ends it */
+  /* healing (docs/design/healing.md; Session 3447) and the pickup that refills the flask (his A on #3181; Session 3673), on
+     their jump-in: the flask is the pack's first row; a Healing Draught touched fills one empty drink with nothing in the
+     pack, in a fight too, and with the flask full it stays lying; the three outlaws leave one between them whoever falls
+     first; one met alone keeps its kind's own chance, and nobody sells one. Food gives nothing while the pack is open, its
+     whole over ten seconds after, and a blow ends it */
   const heal = await page.evaluate(async () => {
-    const St = await import('/src/game/state.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), { draughtChance } = await import('/src/actors/foes.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('flask'); G.noDraw = true; G.run(60, 1 / 30);
-    const p = G.player, wolf = G.foes.find((f) => f.id === 'flask:0'), hp0 = p.hp;
-    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), St.count('boar_meat'), G.S.w.drops.filter((q) => q.id === 'draught').length, wolf && wolf.ai !== 'fight' && Math.abs(wolf.dist(p) - 30) < 4].join(' ');
+    const p = G.player, men = G.foes.filter((f) => f.id.startsWith('flask:')), lies = () => G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.k + 'x' + q.n), hp0 = p.hp;
+    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), lies().join(), men.length, men.every((f) => f.ai !== 'fight' && f.dist(p) > 18)].join(' ');
     const row = (id) => { const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(3, 1 / 60); return [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.textContent).join('|'); };
-    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); return document.querySelector('.pn-tell').textContent; };
-    G.Panels.open('inventory'); G.run(4, 1 / 60);
-    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask'); o.draught = row('draught');
-    press(); press(); o.poured = [p.flasks === p.flaskMax, St.count('draught'), p.hp === hp0].join(' '); o.full = press() + ' ' + St.count('draught');
+    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); };
+    St.give('boar_meat', 1, true); G.Panels.open('inventory'); G.run(4, 1 / 60);
+    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask');
     row('boar_meat'); press(); G.run(120, 1 / 60); o.shut = [St.count('boar_meat'), p.hp === hp0, !!p.mend].join(' ');
     G.Panels.close(); G.run(300, 1 / 60); o.half = Math.round(p.hp - hp0) + ' ' + document.querySelector('.bar.hp').classList.contains('mending'); G.run(330, 1 / 60); o.whole = Math.round(p.hp - hp0) + ' ' + !p.mend;
     St.give('boar_meat', 1, true); p.hp = 40; St.useItem('boar_meat'); G.run(60, 1 / 60); const h1 = p.hp; p.hp -= 5; G.run(120, 1 / 60); o.blow = [h1 > 42, p.hp === h1 - 5, !p.mend, notes.includes('The mending stops.')].join(' ');
-    /* three carried again: the fourth is walked onto, and stays; with room for one of two lying, one is taken */
-    p.flasks = 1; St.give('draught', 2, true); const lying = G.S.w.drops.find((q) => q.k === 'jump:flask'); G.go(lying.x, lying.z, 0); G.run(120, 1 / 30);
-    o.fourth = [St.count('draught'), G.S.w.drops.some((q) => q.k === 'jump:flask'), notes.filter((n) => n === 'You can carry only three Healing Draughts.').length].join(' ');
-    St.earn(100, true); G.Panels.open('shop', 'mira'); G.run(4, 1 / 60); [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === 'draught')[0].click(); G.run(3, 1 / 60);
-    const buy = [...document.querySelectorAll('.pn-card .pn-btn')].filter((e) => e.offsetParent)[0], gold = G.S.c.gold; buy.click(); G.run(3, 1 / 60); o.shop = [buy.textContent, St.count('draught'), G.S.c.gold - gold].join(' | '); G.Panels.close(); G.run(4, 1 / 60);
-    St.take('draught', 1); St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(150, 1 / 30);
-    o.part = St.count('draught') + ' ' + G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.n).join();
-    /* the wolf has you: the draught says a rest's words, and pours nothing */
-    wolf.pos.x = p.pos.x + 12; wolf.pos.z = p.pos.z; wolf.ai = 'fight'; wolf.cool = 9; o.near = [St.cannot('draught'), St.useItem('draught'), p.flasks, St.count('draught')].join(' | ');
+    /* walked onto with a man fighting you: one drink of the flask, its measure marked on the screen, and nothing in the pack */
+    const lying = (k) => G.S.w.drops.find((q) => q.k === k), onto = (d, n = 45) => { G.go(d.x, d.z, 0); G.run(n, 1 / 30); }, m = men[0]; m.ai = 'fight'; m.cool = 99; const hp1 = p.hp; onto(lying('jump:flask'), 26);
+    o.fills = [G.enemyNear(), p.flasks, p.hp <= hp1, !!lying('jump:flask'), St.count('draught'), document.querySelectorAll('.flasks i.poured').length].join(' ');
+    /* the three fall, each way round: one is left between them, and it fills the last empty drink */
+    const { spawnFoes } = await import('/src/actors/foes.js'); o.group = [];
+    for (const way of [[2, 0, 1], [1, 2, 0], [0, 1, 2]]) { spawnFoes(); for (const q of [...G.S.w.drops]) if (q.k.startsWith('foe:')) G.Drops.forget(q.k); const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const i of way) { T[i].hp = 0; T[i].onDie(p, 0, 0); G.run(4, 1 / 30); } o.group.push(lies().filter((k) => k.startsWith('foe:')).length); }
+    { const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const f of T) f.gave = false; const c = draughtChance(T[0], 0.12); for (const f of T) f.fellT = undefined; o.odds = [draughtChance(T[0], 0.12) === 0.12, +c.toFixed(2)].join(); }
+    G.run(70, 1 / 30); onto(G.S.w.drops.find((q) => q.id === 'draught' && q.k.startsWith('foe:'))); o.last = p.flasks + ' ' + lies().join();
+    /* full: the third stays, and says so once; a drink spent, it fills that one. Two in one row fill what is empty and leave the rest */
+    onto(lying('jump:flask-full')); G.run(60, 1 / 30); o.full = [p.flasks, !!lying('jump:flask-full'), notes.filter((n) => n === 'Your flask is full.').length].join(' ');
+    p.flasks--; G.run(45, 1 / 30); o.spent = [p.flasks, !!lying('jump:flask-full')].join(' ');
+    p.flasks--; St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(60, 1 / 30); o.part = [p.flasks, lies().join(), St.count('draught')].join(' ');
+    const sells = () => SHOPS.mira.join(), q0 = G.S.c.quests.moonwort; o.shops = [Object.values(SHOPS).every((l) => l.length > 2 && !l.includes('draught')), sells().includes('moonwort')]; G.S.c.quests.moonwort = { s: 100, n: 0 }; o.shops.push(sells().includes('moonwort')); if (q0) G.S.c.quests.moonwort = q0; else delete G.S.c.quests.moonwort; o.shops = o.shops.join();
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
-  t.check('healing: the flask heads the pack with its drinks and what one gives; a draught pours a drink back and heals nothing, not into a full flask and not with an enemy near; three are carried, a fourth lies and a shop sells none; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
-    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Its drinks arePlain|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
-    && heal.poured === 'true 1 true' && heal.full === 'The flask is full. 1' && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true'
-    && heal.fourth === '3 true 1' && heal.shop === 'You can carry only three Healing Draughts. | 3 | 0' && heal.part === '3 1,1' && heal.near === 'Not with enemies near. | false | 1 | 3' && heal.errs === 0, JSON.stringify(heal));
+  t.check('healing: the flask heads the pack with its drinks and what one gives; a Healing Draught touched fills one empty drink in the middle of a fight and is never carried, stays lying by a full flask and is sold by nobody; three outlaws leave one between them whoever falls first; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
+    heal.start === 'true 2 0 jump:flaskx1,jump:flask-fullx1 3 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Its drinks arePlain|Drunk withR'
+    && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true' && heal.fills === 'true 2 true false 0 1' && heal.group.join() === '1,1,1' && heal.odds === 'true,0.62'
+    && heal.last === '3 jump:flask-fullx1' && heal.full === '3 true 1' && heal.spent === '3 false' && heal.part === '3 jump:twox1 0' && heal.shops === 'true,false,true' && heal.errs === 0, JSON.stringify(heal));
 
   /* healing's second step (game/brew.js, ui/potions.js; Sessions 3458 and 3461), on its two jump-ins: the flask's row
      opens the page at a rest; an effect chosen there is in the drinks you carry at once and its ingredients are used
@@ -902,7 +906,7 @@ try {
     out.hill = [G.zone, Math.round(p.pos.x), Math.round(p.pos.z), G.control, !!G.S.w.flags.crypt_left, G.sky.dome.visible, G.crypt.group.visible].join();
     /* what is in it (Session 3276): the chest's gifts, the box's torch and the box nothing points at; and the one line at
        the foot of the screen, which is there when a thing is wanted and gone when it is done */
-    const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|draught/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
+    const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|yarrow/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
     const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(12, 1 / 30); return l; };
     G.jump('crypt-slab'); G.run(340, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
     /* what a chest holds is thrown out and lies there (Session 3294; his note of 17 Dec 2026): none of it is yours until you
@@ -975,7 +979,7 @@ try {
     'wreck:bound',
   ].join(',');
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
-    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
+    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,yarrow2 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
     && cr.kinds === KINDS, JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
@@ -1753,7 +1757,7 @@ try {
   });
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
-    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,draught1 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */

@@ -2,7 +2,9 @@
    drawn for each step, and nearly every one of them ran along the backs of its treads: a foot sank as much as a whole step
    into each. Here and there a level floor lay a hand off its boards. This is asked once, as a room is raised: how far
    what is drawn lies from each floor, over all of it. A slope is then carried through the middle of its treads, and a
-   level floor is brought to its boards. What differs by less than 3 cm, or is not one thing all over, is left as it was. */
+   level floor is brought to its boards. What differs by less than 3 cm, or is not one thing all over, is left as it was.
+   Then what lies low on a level floor and is wide enough to stand on (a bed, a hearthstone, a dais) is ground as it is
+   drawn, and a strip of boards that lies a little under its floor is stood on where it is (Session 3675): `lows`. */
 const LEAST = 0.03, MOST = 0.13, STEP = 0.18, LOOK = 0.3;
 
 export function setTreads(group, zone) {
@@ -19,15 +21,16 @@ export function setTreads(group, zone) {
       for (let j = Math.floor(Math.min(q[2], q[5], q[8])); j <= Math.floor(Math.max(q[2], q[5], q[8])); j++) for (let k = Math.floor(Math.min(q[0], q[3], q[6])); k <= Math.floor(Math.max(q[0], q[3], q[6])); k++) { const b = bins.get(key(k, j)); if (b) b.push(t); else bins.set(key(k, j), [t]); }
     }
   });
-  const E = 1e-3, drawn = (x, z, y) => {
+  const E = 1e-3, drawn = (x, z, y, over = LOOK) => {
     let top = -1e9; for (const t of bins.get(key(Math.floor(x), Math.floor(z))) || []) {
-      const o = t * 9, h = T[o + 6] * x + T[o + 7] * z + T[o + 8]; if (h <= top || h > y + LOOK || h < y - LOOK) continue;
+      const o = t * 9, h = T[o + 6] * x + T[o + 7] * z + T[o + 8]; if (h <= top || h > y + over || h < y - LOOK) continue;
       const ax = T[o], az = T[o + 1], bx = T[o + 2], bz = T[o + 3], cx = T[o + 4], cz = T[o + 5];
       if ((bz - az) * (x - ax) - (bx - ax) * (z - az) >= -E && (cz - bz) * (x - bx) - (cx - bx) * (z - bz) >= -E && (az - cz) * (x - cx) - (ax - cx) * (z - cz) >= -E) top = h;
     }
     return top - y;
   };
-  const done = [];
+  drawn.flat = []; for (let t = 0; t < T.length; t += 9) { const h = (k) => T[t + 6] * T[t + k] + T[t + 7] * T[t + k + 1] + T[t + 8], X = [T[t], T[t + 2], T[t + 4]], Z = [T[t + 1], T[t + 3], T[t + 5]], Y = [h(0), h(2), h(4)]; drawn.flat.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Math.min(...Y), Math.max(...Y)]); }
+  const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
   for (const f of [...zone.floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
     const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = []; let cap = -1e9;
@@ -43,5 +46,52 @@ export function setTreads(group, zone) {
     done.push([f, slope ? (lx, lz) => Math.min(cap, y(lx, lz) + d) : y + d, d]);
   }
   for (const [f, y] of done) f.y = y;   /* all at once: each was asked against the floors as they were laid */
+  lows(zone, drawn);
   return done;
+}
+
+/* C: how fine it is asked, m. A thing counts where a disc of `WIDE` cells lies all on it (so no bench, form or stool: from
+   the top of one the table beside it is a step), and where it is `AREA` cells or more together */
+const C = 0.1, WIDE = 2.5, AREA = 60, UP = [0.045, 0.5], DOWN = [-0.12, -0.03];
+function lows(zone, drawn) {
+  const disc = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j <= WIDE * WIDE) disc.push([i, j]);
+  const add = [];
+  /* the room's own ground, which no floor of it is */
+  const [x0, x1, z0, z1] = drawn.box, base = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, c: 1, s: 0, y: 0, base: true };
+  for (const f of [base, ...zone.floors]) {
+    const y = f.y; if (typeof y === 'function' || f.hx * f.hz < 0.5) continue;
+    const nx = Math.ceil(2 * f.hx / C), nz = Math.ceil(2 * f.hz / C), D = new Float32Array(nx * nz); let any = 0;
+    /* only where something lies at such a height at all: most of a floor is bare */
+    const M = new Uint8Array(nx * nz); for (const [a0, a1, b0, b1, lo, hi] of drawn.flat) {
+      if (!(lo < y + UP[1] && hi > y + UP[0] || lo < y + DOWN[1] && hi > y + DOWN[0])) continue; let i0 = 1e9, i1 = -1e9, j0 = 1e9, j1 = -1e9;
+      for (const px of [a0, a1]) for (const pz of [b0, b1]) { const dx = px - f.x, dz = pz - f.z, i = (dx * f.c - dz * f.s + f.hx) / C, j = (dx * f.s + dz * f.c + f.hz) / C; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+      i0 = Math.max(0, Math.floor(i0)); i1 = Math.min(nx - 1, Math.floor(i1)); for (let j = Math.max(0, Math.floor(j0)); j <= Math.min(nz - 1, Math.floor(j1)); j++) if (i1 >= i0) M.fill(1, j * nx + i0, j * nx + i1 + 1);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!M[j * nx + i]) continue;
+      const lx = (i + 0.5) * C - f.hx, lz = (j + 0.5) * C - f.hz; if (f.in && !f.in(lx, lz)) continue;
+      const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, d = drawn(x, z, y, 1);   /* (what has more over it, a bed’s frame under its covers, is not the top of anything) */
+      if (d > DOWN[0] && d < DOWN[1] || d > UP[0] && d < UP[1]) { if (Math.abs(zone.groundAt(x, z, y + UP[1] - 0.6) - y) < 0.02) { D[j * nx + i] = d; any++; } }
+    }
+    if (any < AREA) continue;
+    for (const up of [true, false]) {
+      const round = up ? disc : disc.filter(([a, b]) => a * a + b * b <= 2);   /* (a strip of boards is narrower than a bed, and wider than a joint) */
+      const is = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && (up ? D[j * nx + i] > 0 : D[j * nx + i] < 0), K = new Uint8Array(nx * nz);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (is(i, j) && round.every(([a, b]) => is(i + a, j + b))) for (const [a, b] of round) K[(j + b) * nx + i + a] = 1;
+      let kept = 0; for (let k = 0; k < K.length; k++) if (K[k] === 1) { const run = [k]; K[k] = 2; for (let q = 0; q < run.length; q++) for (const o of [run[q] % nx ? run[q] - 1 : -1, (run[q] + 1) % nx ? run[q] + 1 : -1, run[q] - nx, run[q] + nx]) if (K[o] === 1) { K[o] = 2; run.push(o); } if (run.length < AREA) for (const q of run) K[q] = 0; else kept += run.length; }
+      if (!kept) continue;
+      if (f.base && !up) continue;   /* (nothing is lower than the ground) */
+      const at = (lx, lz) => { const i = Math.floor((lx + f.hx) / C), j = Math.floor((lz + f.hz) / C), k = j * nx + i; return i >= 0 && j >= 0 && i < nx && j < nz && K[k] ? D[k] : 0; };
+      if (up) add.push([f, (lx, lz) => y + at(lx, lz), (lx, lz) => at(lx, lz) > 0]); else f.y = (lx, lz) => y + at(lx, lz);
+    }
+  }
+  for (const [f, y, on] of add) { const n = zone.floor(f.x, f.z, f.hx, f.hz, Math.atan2(f.s, f.c), y); n.in = on; n.low = true; }
+}
+/* a room's fires, solid (Session 3675): one could walk into most of them. A little higher than the coals, so that it
+   holds a body off and not the camera. A flame under 0.3 is a candle's */
+export function setFires(fires, zone) {
+  for (const f of fires || []) {
+    if (!(f.r >= 0.3)) continue; const r = Math.max(0.35, Math.min(0.8, f.r * 0.6)), y = f.y;
+    zone.circle(f.x, f.z, r, y - 1.2, y + 0.7);   /* (a grate or a hearthstone under it is up to half a metre high) */
+  }
 }

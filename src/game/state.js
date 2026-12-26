@@ -94,9 +94,10 @@ export const ITEMS = {
   /* the two charms' third step: what a charm does already (health, or stamina), twice over */
   amber_charm: { name: 'Amber Charm', type: 'charm', hp: 30, value: 130, desc: 'A lump of amber the colour of strong tea, on a cord. There is a fly in it, taking its time.' },
   silver_charm: { name: 'Silver Bell Charm', type: 'charm', stam: 30, value: 130, desc: 'A small silver bell with nothing in it to ring. You find your breath sooner with it on.' },
-  /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
-     `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
-  draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
+  /* Not a thing one carries (his A on #3181, 26 Dec 2026; Session 3673): it lies on the ground, and `refills` that many
+     empty drinks of the flask as it is touched (`refill`, below; game/drops.js). No shop, chest or `give` hands one over.
+     `value` is what the ones an old save carried were turned into (game/save.js) */
+  draught: { name: 'Healing Draught', type: 'potion', refills: 1, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
   /* It is no longer drunk (Session 3458; his word of 23 Dec 2026, game/brew.js): it goes into the flask at a rest, for
      the two stamina effects, as the draught was made to pour back into it. `into` is the words its page says so with */
   /* the herb for stamina, in the Stamina Tonic's place (his word of 24 Dec 2026: "Yes, replace the stamina tonic with a herb"; Session 3495; world/herbs.js has where it grows). The name is a plain draft */
@@ -338,7 +339,7 @@ export const RARITY = ['common', 'fine', 'rare', 'prized'];
 export const rarity = (id) => { const it = ITEMS[id]; return !it ? 0 : it.rare !== undefined ? it.rare : it.type === 'quest' ? 3 : it.value >= 200 ? 3 : it.value >= 80 ? 2 : it.value >= 20 ? 1 : 0; };
 /* what lies on the ground is the world's (game/drops.js): a row put down, and a row taken up by its key */
 export function drop(d) { S.w.drops.push(d); }
-/* part of a row taken up: what is left of it stays lying (a fourth draught; Session 3447) */
+/* part of a row taken up: what is left of it stays lying (two draughts and one empty drink) */
 export function lessen(k, n) { const d = S.w.drops.find((q) => q.k === k); if (d) d.n -= n; return d; }
 export function lift(k) { const i = S.w.drops.findIndex((q) => q.k === k); return i < 0 ? null : S.w.drops.splice(i, 1)[0]; }
 export function earn(n, quiet) { S.c.gold += n; if (!quiet && n > 0) { G.emit('note', n + ' gold', 'gain'); say('coin'); } G.emit('inv'); }
@@ -416,17 +417,18 @@ export function equip(id) {
 /* Healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447). The flask is the
    only thing that heals at once. It is no row of the pack: the pack's page shows it from this (ui/panels.js), and it
    cannot be sold or dropped because it is not carried as a thing. Its name and its line are plain drafts */
-export const FLASK = { id: 'flask', name: 'Flask', type: 'flask', share: 0.5, desc: 'It refills when you rest. A Healing Draught pours one drink back into it, when no enemy is near.' };
+export const FLASK = { id: 'flask', name: 'Flask', type: 'flask', share: 0.5, desc: 'It refills when you rest. Walk over a Healing Draught on the ground and one empty drink is filled at once, even in a fight.' };
 /* food mends over this many seconds, and anything that takes health stops what is left (actors/player.js, `mend`) */
 export const MEND = { secs: 10 };
-/* how many more of a thing the pack will take: all of them, but for a thing with `carry` on its row */
-export const roomFor = (id) => { const it = ITEMS[id]; return it && it.carry ? Math.max(0, it.carry - count(id)) : Infinity; };
-export const FULL_OF = (id) => 'You can carry only ' + ['no', 'one', 'two', 'three', 'four', 'five'][ITEMS[id].carry] + ' ' + ITEMS[id].name + 's.';
+/* how many of a thing on the ground you can take: every one, but of a Healing Draught only as many as there are empty drinks
+   (none, for one with no flask: it stays lying until there is something to fill) */
+export const roomFor = (id) => { const p = G.player; return !(ITEMS[id] && ITEMS[id].refills) ? Infinity : p ? Math.max(0, p.flaskMax - p.flasks) : 0; };
+/* the named change: up to n empty drinks of the flask filled, with whatever the flask holds (S.c.brewed). How many were */
+export function refill(n = 1) { const p = G.player, k = p ? Math.min(n, p.flaskMax - p.flasks) : 0; if (!(k > 0)) return 0; p.flasks += k; G.emit('refilled', k); return k; }
 /* why a thing of the pack cannot be used at this moment, in the words shown beside it, or null. "Near" is a rest's
    own rule (`G.enemyNear`, game/play.js) */
 export function cannot(id) {
   const it = ITEMS[id], p = G.player; if (!it || !p) return null;
-  if (it.pours) return p.flasks >= p.flaskMax ? 'The flask is full.' : G.enemyNear && G.enemyNear() ? 'Not with enemies near.' : null;
   if (it.type === 'food' && it.heal) return p.hp >= p.hpMax ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
   return null;
 }
@@ -434,11 +436,10 @@ export function useItem(id) {
   const it = ITEMS[id], p = G.player; if (!count(id)) return false;
   if (it.type === 'potion' || it.type === 'food') {
     const why = cannot(id); if (why) { G.emit('note', why); say('deny'); return false; }
-    /* a draught fills one measure of the flask; food begins to mend; nothing here gives health at once */
-    if (it.pours) { p.flasks = Math.min(p.flaskMax, p.flasks + it.pours); G.emit('note', 'One drink poured back into the flask.', 'gain'); }
+    /* food begins to mend; nothing here gives health at once */
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
-    if (!it.pours && !it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */
+    if (!it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */
     take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
