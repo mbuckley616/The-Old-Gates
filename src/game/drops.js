@@ -205,7 +205,7 @@ export const Drops = {
         if (zn.blocked(tx, ty + 0.5, tz, 0.22) || Math.abs(ty - y) > 1.3) continue;
         rx = tx; rz = tz; ry = ty; break;
       }
-      if (Zones[zone].open && ry < 0) ry = 0;                    // on the water, not under it
+      if (Zones[zone].open && ry < 0 && !G.diving /* (where one can dive it lies on the bed; Session 3614) */) ry = 0;                    // on the water, not under it
       const d = { k: key + ':' + i, id, n, x: +rx.toFixed(2), y: +ry.toFixed(2), z: +rz.toFixed(2), zone, day: S.w.day };
       drop(d);
       const e = make(d, new V3(x, y + (o.up === undefined ? 0.6 : o.up), z), (o.wait || 0) + i * DROP.stagger); e.arc = R.range(DROP.arc[0], DROP.arc[1]); out.push(e);
