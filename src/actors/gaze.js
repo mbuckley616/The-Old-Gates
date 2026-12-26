@@ -89,6 +89,7 @@ function before(g, x, z, half) { const dx = x - g.px, dz = z - g.pz, d = Math.hy
 /* who is about: counted a few times a second, whoever asks first */
 const CENSUS = { at: -9, near: 0, onYou: 0, still: 0, px: 0, pz: 0, fight: null };
 function census() {
+  if (!listening) listen();
   const p = G.player, now = G.t; if (Math.abs(now - CENSUS.at) < 0.25) return; const dt = Math.min(1, Math.abs(now - CENSUS.at)); CENSUS.at = now;
   let near = 0, on = 0;
   for (let i = AUTO.length - 1; i >= 0; i--) {
@@ -106,6 +107,20 @@ function census() {
 export function heard(x, y, z, r = TUNE.noise, bone = null) {
   for (const g of AUTO) { if (g.role !== 'folk' && g.role !== 'guard') continue; const d = Math.hypot(g.px - x, g.pz - z); if (d > r || d < 0.4) continue; g.ev = bone; g.pt.set(x, y, z); g.evAt = g.t + 0.12 + rnd(g) * 0.5; g.evFor = 1.2 + rnd(g) * 2.2; g.next = Math.min(g.next, g.evAt); }
 }
+/* What is loud enough to turn a head (Session 3629): the sound's name, and how far off it is looked for (metres).
+   `from` marks one that is played close by the ear on the side it comes from (a great bell: world/ironhaven-alive.js),
+   which is looked for a long way off along that line. Every sound in the game is played by G.sound.play, so that one
+   door is listened at, wrapped the first time anyone is about: nobody who plays a sound has to say so */
+export const LOUD = { bell: { r: 34 }, iron_bell: { r: 400, from: 1 }, iron_bell_dusk: { r: 400, from: 1 }, horn: { r: 45 }, door: { r: 9 }, chest: { r: 6 }, ic_break: { r: 16 }, ic_shatter: { r: 22 }, bellow: { r: 20 }, deny: { r: 5 } };
+let listening = false, lastLoud = -9;
+function loud(name, o) {
+  const L = LOUD[name]; if (!L || !AUTO.length || Math.abs(G.t - lastLoud) < 0.3) return; lastLoud = G.t;
+  const p = G.player, at = o && o.at, c = G.camera && G.camera.position;
+  if (at && L.from && c) { const dx = at.x - c.x, dy = at.y - c.y, dz = at.z - c.z, d = Math.hypot(dx, dy, dz) || 1; heard(c.x + dx / d * 150, c.y + dy / d * 150 + 10, c.z + dz / d * 150, L.r, null); }
+  else if (at) heard(at.x, at.y + 1, at.z, L.r, null);
+  else if (p) heard(p.pos.x, p.pos.y + 1.5, p.pos.z, L.r, null);
+}
+function listen() { const S = G.sound; if (listening || !S || !S.play) return; listening = true; const play = S.play; S.play = function (name, o) { loud(name, o); return play.call(this, name, o); }; }
 G.on('stagger', (a) => { if (a && a.pos) heard(a.pos.x, a.pos.y + 1.4, a.pos.z, TUNE.noise, headOf(a)); });
 G.on('felled', (a) => { if (a && a.pos) heard(a.pos.x, a.pos.y + 0.5, a.pos.z, TUNE.noise, null); });
 G.on('band', (name, up) => { const p = G.player; if (up && p) heard(p.pos.x, p.pos.y + 1.5, p.pos.z, 30, null); });
@@ -382,5 +397,5 @@ export function gazeTick(g, dt, s) {
   if (lid !== g.lid) { g.lid = lid; m.lids.quaternion.set(Math.sin(lid * 0.5), 0, 0, Math.cos(lid * 0.5)); }
 }
 
-export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, heard, tick: gazeTick };
+export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, LOUD, heard, tick: gazeTick };
 G.gaze = Gaze;
