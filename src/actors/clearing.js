@@ -94,7 +94,8 @@ function knock(f, att, def) {
     /* what it did (game/combat.js has just added it), and what it should have: earned, a light blow does more and a
        heavy weapon's all of its own weight; not earned, `keeps` of it, and never more by the second than SHAKE of that */
     const did = def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1);
-    f.post = Math.max(0, f.post - did + (free ? did * (def.light ? P.earned : 1) : (set || shot ? Math.min(P.keeps, 0.4) : quick ? P.keeps : 1) * (def.hold || P.keeps < 1 ? Math.min(did, SHAKE * beat(def)) : did)));
+    const due = free ? did * (def.light ? P.earned : 1) : (set || shot ? Math.min(P.keeps, 0.4) : quick ? P.keeps : 1) * (def.hold || P.keeps < 1 ? Math.min(did, SHAKE * beat(def)) : did);
+    if (due !== did) f.post = Math.max(0, f.post - did + due);
   }
   if (free) return;
   /* a slow blow counts for as many quick ones as would have gone into its time */
