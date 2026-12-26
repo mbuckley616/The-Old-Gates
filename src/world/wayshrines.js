@@ -219,7 +219,7 @@ void main(){
     c = mix(vec3(0.8, 0.9, 1.0) * (0.8 + 1.5 * uDay), warm * (1.7 + 1.3 * uDay) + vec3(0.5) * core, vLit);
   } else if (vKind < 1.5) {
     float e = 1.0 - vUV.x * vUV.x, v = vUV.y;
-    a *= e * e * pow(1.0 - v, 1.4) * smoothstep(0.0, 0.03, v) * (0.75 + 0.25 * sin(v * 23.0 - uTime * 2.2)) * 0.62;
+    a *= e * e * pow(max(1.0 - v, 0.0), 1.4) * smoothstep(0.0, 0.03, v) * (0.75 + 0.25 * sin(v * 23.0 - uTime * 2.2)) * 0.62;
     c = vec3(1.0, 0.5, 0.13) * (1.0 + 0.55 * uDay);
   } else {
     float r = length(vUV); a *= max(0.0, 1.0 - r * r);

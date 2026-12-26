@@ -57,7 +57,7 @@ void main(){
   }
   vec3 N = normalize(vec3(dn.x, 2.2 + dist * 0.01, dn.y));
   vec3 V = normalize(cameraPosition - vW);
-  float fres = 0.025 + 0.975 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float fres = 0.025 + 0.975 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 sky = mix(uHorizon, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.45));
   vec3 lit = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28;

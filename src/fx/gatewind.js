@@ -46,7 +46,7 @@ vec3 line(float s, out float fade){
 void main(){
   float s = position.x, f, f2; vec3 P, Q;
   if (position.z < 0.5) { P = riser(s, f); Q = riser(s + 0.03, f2); } else { P = line(s, f); Q = line(s + 0.03, f2); }
-  float a = smoothstep(0.0, 0.2, s) * pow(1.0 - s, 1.2) * f * aB.x;
+  float a = smoothstep(0.0, 0.2, s) * pow(max(1.0 - s, 0.0), 1.2) * f * aB.x;
   vec3 T = P - Q; T = dot(T, T) > 1e-8 ? normalize(T) : vec3(0.0, 1.0, 0.0); vec3 V = cameraPosition - P; float dist = length(V);
   vec3 side = normalize(cross(T, V) + vec3(0.0, 1e-5, 0.0));
   float px = dist * uPx / projectionMatrix[1][1], w = max(aA.w, px * 1.5);
