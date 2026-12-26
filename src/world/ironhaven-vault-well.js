@@ -42,9 +42,16 @@ function wellWall(C) {
   for (const [a, b] of as) for (let j = 0; j < ys.length - 1; j++) { const y0 = ys[j], y1 = ys[j + 1], m = (a + b) / 2; if (open(m, (y0 + y1) / 2)) continue; C.of(K.DARK, 1).lay(1, Math.ceil((y1 - y0) / 6), (u, v) => at(a + (b - a) * u, y0 + (y1 - y0) * v)); }
   /* bands of running waves, one to each storey, flush but for a finger: nobody can stand on them and nobody could think so */
   for (const y of [14.6, 21.4, 28.0, 37.6, 44.4, 51.2]) for (const [a, b] of as) { const m = (a + b) / 2; if (open(m, y + 0.45, 0.1)) continue; const n = 14 / TAU; C.of(K.WAVE).lay(1, 1, (u, v) => at(a + (b - a) * u, y + 0.9 * v, 0.05), (u, v) => [1, (a + (b - a) * u) * n, v]); for (const e of [0, 0.9]) C.of(K.PALE).lay(1, 1, (u, v) => at(a + (b - a) * u, y + e + (e ? 0.16 * v : -0.16 * v), 0.07)); }
-  /* round each door a frame of the pale marble, and round the ledge's the writing that holds the water off */
-  for (const [m, w, lo, hi] of holes) { const f = 0.42, e = f / W.r, wr = m === PI, put = (kind, a0, a1, y0, y1, o, uv) => { C.of(kind).lay(Math.max(1, Math.round(Math.abs(a1 - a0) * 7)), 1, (u, v) => at(a0 + (a1 - a0) * u, y0 + (y1 - y0) * v, o), (u, v) => [1, ...(uv ? uv(u, v) : [0, 0])]); };
-    for (const s of [-1, 1]) { put(K.PALE, m + s * w, m + s * (w + e), lo, hi + f, 0.07); if (wr) put(K.SCRIPT, m + s * (w + e * 0.22), m + s * (w + e * 0.78), lo, hi, 0.09, (u, v) => [v * 6 + s * 9, u]); } put(K.PALE, m - w, m + w, hi, hi + f, 0.07); if (wr) { put(K.SCRIPT, m - w, m + w, hi + f * 0.22, hi + f * 0.78, 0.09, (u, v) => [u * 5, v]); put(K.PALE, m - w - e, m + w + e, lo - f, lo, 0.07); } }
+  /* round each door a frame of the pale marble. The ledge's has an arch of its own (`doorway`) */
+  for (const [m, w, lo, hi] of holes) { if (m === PI) continue; const f = 0.42, e = f / W.r, put = (a0, a1, y0, y1) => C.of(K.PALE).lay(Math.max(1, Math.round(Math.abs(a1 - a0) * 7)), 1, (u, v) => at(a0 + (a1 - a0) * u, y0 + (y1 - y0) * v, 0.07)); for (const s of [-1, 1]) put(m + s * w, m + s * (w + e), lo, hi + f); put(m - w, m + w, hi, hi + f); }
+}
+/* the ledge's doorway: an arch on two jambs, in the curve of the shaft: a pale order, a bead of bronze, the writing that holds the water off, and a pale order outside it */
+function doorway(C) {
+  const cx = (N.x0 + N.x1) / 2, spr = N.y + 3.5, y0 = N.y, P = (x, y, o) => [x, y, arc(x) - o], order = (kind, r0, r1, o0, o1 = o0, n = 0) => { C.of(kind).lay(22, 1, (u, v) => { const g = u * PI, q = r0 + (r1 - r0) * v; return P(cx - Math.cos(g) * q, spr + Math.sin(g) * q, o0 + (o1 - o0) * v); }, (u, v) => [1, n + u * r0 * 3.4, v]); for (const s of [-1, 1]) C.lay(1, 3, (u, v) => P(cx + s * (r0 + (r1 - r0) * u), y0 + (spr - y0) * v, o0 + (o1 - o0) * u), (u, v) => [1, s * 9 + v * 11, u]); };
+  /* the wall between the arch and the square it was cut from; the arch's own thickness, going in */
+  C.of(K.DARK, 1).lay(22, 1, (u, v) => { const x = cx - Math.cos(u * PI) * 2.5; return P(x, v ? N.y + N.high + 0.02 : spr + Math.sin(u * PI) * 2.5, 0); });
+  order(K.PALE, 2.38, 2.62, 0.06); order(K.PALE, 2.38, 2.38, 0.06, -0.55); order(K.BRONZE, 2.62, 2.7, 0.06, 0.1); order(K.SCRIPT, 2.7, 3.02, 0.05); order(K.BRONZE, 3.02, 3.1, 0.1, 0.06); order(K.PALE, 3.1, 3.3, 0.06); order(K.PALE, 3.3, 3.34, 0.06, 0);
+  for (const s of [-1, 1]) { C.of(K.PALE).lay(1, 1, (u, v) => P(cx + s * (2.34 + 1.06 * u), y0 + 0.34 * v, 0.1)); C.lay(1, 1, (u, v) => P(cx + s * (2.34 + 1.06 * u), spr - 0.16 + 0.32 * v, 0.1)); } C.of(K.PALE).lay(12, 1, (u, v) => P(cx - 3.4 + 6.8 * u, y0 - 0.4 + 0.4 * v, 0.07));
 }
 function run(C, from, to) {
   /* the run: two shoals winding up round the shaft, and the lines of the current they swim in */
@@ -75,9 +82,11 @@ function ledge(C, Z, out) {
   /* a great shell of nacre on its back wall, over the chest */
   for (let i = 0; i < 13; i++) { const g0 = PI * (0.04 + 0.92 * i / 13), g1 = PI * (0.04 + 0.92 * (i + 1) / 13), g = (g0 + g1) / 2, P = (a, r, o) => [cx - Math.cos(a) * r, y0 + 2.35 + Math.sin(a) * r * 1.12, N.z1 - o]; C.of(K.NACRE).lay(4, 5, (u, v) => { const r = 0.14 + 1.62 * v; return P(g0 + (g1 - g0) * u, r + 0.09 * v * Math.sin(u * PI), 0.04 + (0.05 + 0.16 * v) * Math.sin(u * PI) + 0.12 * Math.sin(v * PI * 0.9)); }, (u, v) => [0.55 + 0.5 * Math.sin(u * PI), -1, v * 1.3]); }
   C.of(K.BRONZE).box(cx, y0 + 2.28, N.z1 - 0.14, 0.42, 0.09, 0.14, 0, 0.8, true);
-  /* its sill, and the wall's corners over the round of its roof */
-  C.of(K.PALE).lay(10, 1, (u, v) => { const x = N.x0 + 5 * u; return [x, y0 + 0.012, arc(x) + 0.42 * v]; }).lay(14, 1, (u, v) => { const x = cx - Math.cos(u * PI) * 2.5; return [x, v ? y1 + 0.02 : spr + Math.sin(u * PI) * 2.5, arc(x) - 0.03]; });
-  out.lamp([N.x0 + 0.55, y0, N.z1 - 2.6], true, 1.55, 15); out.chests.push({ id: 'vault:ledge', x: cx, z: N.z1 - 1.25, yaw: 0, tier: 3, reach: 2, up: 0 });
+  /* its sill */
+  C.of(K.PALE).lay(10, 1, (u, v) => { const x = N.x0 + 5 * u; return [x, y0 + 0.012, arc(x) + 0.42 * v]; });
+  out.lamp([N.x0 + 0.55, y0, N.z1 - 2.6], true, 1.55, 8);
+  /* and one hung in its roof just inside the door, so that it is seen from far down to be a room with somebody's light in it */
+  { const x = cx, z = arc(cx) + 1.5, y = y1 - 1.75; C.of(K.BRONZE).turned(x, z, y, [[0, -0.12], [0.16, -0.02], [0.2, 0.02]], 12).turned(x, z, y, [[0.2, 0.5], [0.2, 0.55], [0.05, 0.74], [0.025, 0.8], [0.025, 1.75]], 12); C.of(K.WARM).turned(x, z, y, [[0.17, 0.02], [0.24, 0.16], [0.24, 0.36], [0.17, 0.5]], 14); Z.circle(x, z, 0.25, y - 0.15, y1 + 1); lights.push({ x, y: y + 0.2, z, warm: true, power: 15 }); } out.chests.push({ id: 'vault:ledge', x: cx, z: N.z1 - 1.25, yaw: 0, tier: 3, reach: 2, up: 0 });
 }
 /* the water that stands in the ledge's doorway and comes no further */
 function pane() {
@@ -90,17 +99,17 @@ function pane() {
 }
 const inLedge = (x, z) => z > W.z && Math.hypot(x - W.x, z - W.z) > W.r - 0.02 && x >= N.x0 && x <= N.x1 && z <= N.z1;
 
-let bronze = null, held = null, far = [];
+let bronze = null, held = null, far = [], giant = null;
 /* the bell itself, with a band of waves cast round it */
 const theBell = () => {
   if (bronze) return bronze; const C = new Carver(), R = 0.62; C.of(K.BRONZE).turned(0, 0, 0, [[1.1 * R, -1.95 * R, 0.8], [1.02 * R, -1.82 * R], [0.84 * R, -1.4 * R], [0.7 * R, -0.85 * R], [0.62 * R, -0.42 * R], [0.42 * R, -0.16 * R], [0.05, -0.08 * R]], 24); C.of(K.WAVE).turned(0, 0, 0, [[0.86 * R + 0.012, -1.42 * R], [0.715 * R + 0.012, -0.9 * R]], 24, 9, 1); C.of(K.BRONZE).turned(0, 0, 0, [[0.02, -2.2 * R], [0.16 * R, -2.05 * R], [0.13 * R, -1.8 * R], [0.05 * R, -1.6 * R], [0.05 * R, -0.3 * R]], 8).box(0, 0.08, 0, 0.09, 0.24, 0.13);
   bronze = C.mesh('bronze:well', true); bronze.matrixAutoUpdate = true; return bronze;
 };
 function build(k) {
-  const Z = k.zone, out = { chests: [], glows: [], spots: [], lamp: null }, L = new Carver(), add = (C, name, where, cast) => { const m = C.mesh(name, cast); k.group.add(m); far.push([m, where]); return m; }; far = [];
+  const Z = k.zone, out = { chests: [], glows: [], spots: [], lamp: null }, L = new Carver(), add = (C, name, where, cast) => { const m = C.mesh(name, cast); k.group.add(m); far.push([m, where]); return m; }; far = []; giant = null;
   /* a standing lamp: a round of glass in a cage of bronze, sealed, on a stem. The cold ones burn under water; the warm are oil, and stand where no water comes */
   out.lamp = ([x, y, z], warm = false, tall = 1.55, power) => { L.of(K.BRONZE).turned(x, z, y, [[0.25, 0, 0.7], [0.25, 0.07], [0.09, 0.16], [0.055, 0.3], [0.055, tall - 0.12], [0.17, tall], [0.17, tall + 0.04]], 10); L.of(warm ? K.WARM : K.LAMP).turned(x, z, y + tall + 0.04, [[0.05, 0], [0.135, 0.07], [0.165, 0.18], [0.135, 0.29], [0.05, 0.36]], 10); L.of(K.BRONZE).turned(x, z, y + tall + 0.38, [[0.17, 0], [0.12, 0.05], [0.03, 0.13], [0.0, 0.2]], 8); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; L.box(x + 0.18 * Math.sin(a), y + tall + 0.21, z + 0.18 * Math.cos(a), 0.012, 0.2, 0.012, a); } Z.circle(x, z, 0.24, y - (y < 58 ? 60 : 1), y + tall + 0.5); lights.push({ x, y: y + tall + 0.22, z, warm, ...(power ? { power } : null) }); };
-  { const C = new Carver(); wellWall(C); C.round(W.x, W.z); run(C, 0, 15); foot(C, Z); ledge(C, Z, out); add(C, 'well', (p) => p.z > 60 || p.y > 58); }
+  { const C = new Carver(); wellWall(C); C.round(W.x, W.z); run(C, 0, 15); foot(C, Z); ledge(C, Z, out); doorway(C); add(C, 'well', (p) => p.z > 60 || p.y > 58); }
   { const C = new Carver(); run(C, 15, 99); add(C, 'run', (p) => (p.z > 74 && p.x < 0) || p.y > 50);   /* what of the run is over the door's head, and seen only from the well, or near it */ }
   { const C = new Carver(); pillarHall(k, C, out); add(C, 'pillars', (p) => p.z > 20 && p.y < 20); }
   { const C = new Carver(), D = new Carver(); gallery(k, C, out); add(C, 'gallery', (p) => p.y > 44); pier(k, D); add(D, 'pier', (p) => p.z < 66 || p.y > 40); }
@@ -114,7 +123,8 @@ let wake = 0, pulse = -1;
 function wet(L, was, dt) {
   const up = L > was + 1e-5; wake = damp(wake, up ? 1 : L < was - 1e-5 ? 0.42 : L > 5 ? 0.3 : 0.16, 0.8, dt); NACRE.uWake.value = wake; held.visible = L > N.y;
   if (pulse >= 0) { pulse += dt; const y = 3 + 25 * pulse; NACRE.uPulse.value.set(y, clamp((74 - y) / 10, 0, 1)); if (y > 76) pulse = -1; }
-  const c = G.camera.position; for (const [m, where] of far) m.visible = where(c); shine(L, wake, pulse >= 0 ? 3 + 25 * pulse : -99, dt);
+  const c = G.camera.position; for (const [m, where] of far) m.visible = where(c); giant ||= G.scene.getObjectByName('vault:giant'); if (giant) giant.castShadow = c.z < 68;   /* the giant's shadow falls in the great hall, and is not seen from in here: sixty thousand triangles drawn twice */
+  shine(L, wake, pulse >= 0 ? 3 + 25 * pulse : -99, dt);
 }
 const foes = [{ id: 'vault:p:0', kind: 'dead', x: 2.4, z: 95.5, y: FLOOR, yaw: -0.9, sinks: true, stay: true }, { id: 'vault:p:1', kind: 'dead', x: 6.2, z: 107.2, y: FLOOR, yaw: -0.5, sinks: true, stay: true }];
 const still = (into) => { S.w.tide = { in: into, at: -1e9 }; };

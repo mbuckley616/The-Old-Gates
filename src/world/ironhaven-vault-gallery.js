@@ -8,6 +8,7 @@ import { wall, shoal } from './ironhaven-vault-pillarhall.js';
 import { lights } from './ironhaven-vault-lamplight.js';
 
 const PI = Math.PI, V = T.gallery, W = T.well, cx = (V.x0 + V.x1) / 2, hw = (V.x1 - V.x0) / 2, SPR = V.y + V.high - hw, arc = (x) => W.z - Math.sqrt(W.r ** 2 - (x - W.x) ** 2), END = W.z - Math.sqrt(W.r ** 2 - hw ** 2);
+const LONG = [1.02, 1.42, 1.18, 1.52, 0.94, 1.3, 1.1];   /* how long its salmon are: no two that swim together are of a size */
 const BAYS = [66.2, 72.4, 78.6, 84.8, 91];   /* where its ribs stand */
 export function gallery(k, C, out) {
   const Z = k.zone, z0 = T.R - 1.6, zr = V.z1 - V.slope, sill = V.low - 0.02; void out;
@@ -27,8 +28,11 @@ export function gallery(k, C, out) {
     C.of(K.PALE).lay(16, 1, (u, v) => [...X(u, 0.2), z - 0.3 + 0.6 * v]); for (const s of [-1, 1]) C.lay(16, 1, (u, v) => [...X(u, 0.2 * v), z + s * 0.3]); C.of(K.BRONZE).lay(16, 1, (u, v) => [...X(u, 0.22), z - 0.07 + 0.14 * v]);
     for (const x of [V.x0, V.x1]) { C.of(K.PALE).turned(x, z, V.y, [[0.42, 0, 0.75], [0.42, 0.26], [0.3, 0.36], [0.28, 0.5]], 14); C.of(K.TWIST).turned(x, z, V.y + 0.5, [[0.28, 0], [0.26, SPR - V.y - 1.0]], 14, 5, 0.9); C.of(K.BRONZE).turned(x, z, SPR - 0.5, [[0.27, 0], [0.33, 0.05], [0.3, 0.12], [0.44, 0.44], [0.44, 0.54], [0, 0.54]], 14); Z.circle(x, z, 0.4, V.y - 60, SPR + 0.1); }
   }
+  /* over the way out to the landing a great shell fills the round of the arch, on a beam of waves: what one walks toward. It hangs clear of any head */
+  { const z = BAYS[0], n = 15; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const g0 = PI * i / n, g1 = PI * (i + 1) / n; C.of(K.NACRE).lay(4, 4, (u, v) => { const a = g0 + (g1 - g0) * u, q = 0.34 + (hw - 0.5) * v; return [cx - Math.cos(a) * q, SPR + Math.sin(a) * q, z + s * (0.05 + 0.17 * v * Math.sin(u * PI))]; }, (u, v) => [0.42 + 0.5 * Math.sin(u * PI), -1, v * 1.5]); }
+    C.of(K.BRONZE).turned(cx, z, SPR - 0.02, [[0.4, 0], [0.4, 0.2], [0.26, 0.36], [0, 0.42]], 16).box(cx, SPR - 0.22, z, hw - 0.2, 0.2, 0.24, 0, 0.8, true); C.of(K.WAVE); for (const s of [-1, 1]) C.quad([V.x0 + 0.2, SPR - 0.4, z + s * 0.25], [V.x1 - 0.2, SPR - 0.4, z + s * 0.25], [V.x1 - 0.2, SPR - 0.04, z + s * 0.25], [V.x0 + 0.2, SPR - 0.04, z + s * 0.25], 1, 1, 1, 1, [0, 0, 19, 1]); Z.box(cx, z, hw, 0.25, 0, SPR - 0.42, V.y + V.high + 0.3); }
   /* the end of the run: great salmon between the ribs, two and two, going out to the light with you */
-  for (const [q, s] of [[west, 0], [east, 1]]) for (let i = 0; i < BAYS.length; i++) { const zb = BAYS[i], za = i + 1 < BAYS.length ? BAYS[i + 1] : 97.4, u = END - (za + zb) / 2, w = za - zb, tilt = i === BAYS.length - 1 ? 0.34 : 0.06; for (let j = 0; j < 2; j++) salmon(C, (a, b, o) => q(a, b, o + 0.02), u + (j - 0.5) * w * 0.42 + (s ? 0.3 : -0.2), V.y + 1.2 + (j ? 0.42 : -0.05) + ((i + s) % 2) * 0.16, 1.75 + 0.2 * ((i + j + s) % 3), tilt, 0.05 + 0.012 * j, 1, true); shoalLines(C, q, u - w / 2 + 0.5, u + w / 2 - 0.5, V.y + 1.35); }
+  for (const [q, s] of [[west, 0], [east, 1]]) for (let i = 0; i < BAYS.length; i++) { const zb = BAYS[i], za = i + 1 < BAYS.length ? BAYS[i + 1] : 97.4, u = END - (za + zb) / 2, w = za - zb, tilt = i === BAYS.length - 1 ? 0.34 : 0.06; for (let j = 0; j < 2; j++) salmon(C, (a, b, o) => q(a, b, o + 0.02), u + (j - 0.5) * w * 0.42 + (s ? 0.3 : -0.2), V.y + 1.2 + (j ? 0.42 : -0.05) + ((i + s) % 2) * 0.16, LONG[(i * 2 + j + s * 5) % LONG.length], tilt, 0.05 + 0.012 * j, 1, true); shoalLines(C, q, u - w / 2 + 0.5, u + w / 2 - 0.5, V.y + 1.35); }
   for (const [x, z] of [[-16.4, 76], [-10.6, 90], [-17.4, 62.4], [1.6, 62.6]]) lights.push({ x, y: V.y + 1.65, z, warm: true });
 }
 const shoalLines = (C, q, u0, u1, y) => { for (const e of [-0.72, 0.1, 0.86]) C.of(K.LINE).lay(8, 1, (a, b) => { const t = u0 + (u1 - u0) * a; return q(t, y + e + 0.1 * Math.sin(t * 1.5 + e * 5) + (b - 0.5) * 0.036, 0.015); }); };

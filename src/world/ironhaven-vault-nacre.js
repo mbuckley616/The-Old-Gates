@@ -10,7 +10,7 @@
 import { lambert } from '../render/shared.js';
 import { VAULT_U, PARS, WETTED, LIGHTED } from './ironhaven-vault-stone.js';
 
-export const K = { DARK: 0, PALE: 1, NACRE: 2, BRONZE: 3, WAVE: 4, FLOOR: 5, TILE: 6, LAMP: 7, WEED: 8, SCRIPT: 9, SCALES: 10, TWIST: 11, WARM: 12, LINE: 13 };
+export const K = { DARK: 0, PALE: 1, NACRE: 2, BRONZE: 3, WAVE: 4, FLOOR: 5, TILE: 6, LAMP: 7, WEED: 8, SCRIPT: 9, SCALES: 10, TWIST: 11, WARM: 12, LINE: 13, CARVED: 14 };
 /* how awake the nacre is over the water's top; where the bell's ring of light is, and how strong it still is */
 export const NACRE = { uWake: { value: 0 }, uPulse: { value: new THREE.Vector2(-99, 0) } };
 let mat = null;
@@ -64,6 +64,11 @@ export function nacreMaterial() {
       }
       if (kind == 10.0) { float px = max(fwidth(vBand.x), fwidth(vBand.y)), e = scaleN(vBand), near = 1.0 - smoothstep(0.2, 0.7, px); float lip = smoothstep(0.0, 0.22, e), some = step(0.74, texture2D(noiseTex, scaleOf * 0.0831).g); m = mix(m * mix(0.8, 0.42 + 0.85 * smoothstep(0.0, 0.6, e), near), shell * lip, some * near * 0.75 * step(0.02, e)); wakes = some * near * 0.5; }
       if (kind == 11.0) { float t = fract(vBand.x + vBand.y), px = fwidth(vBand.x + vBand.y), g = smoothstep(0.0, 0.34, abs(t - 0.5)); m *= 0.45 + 0.75 * g; float fil = smoothstep(0.05 + px, 0.05, min(t, 1.0 - t)); m = mix(m, shell * 0.9, fil * 0.85); wakes = fil * 0.6; }
+      if (kind == 14.0) {   /* a fish cut in the stone itself: every scale has a lip and a hollow, and pearl is laid in some; its fins are ribbed */
+        vec3 st = mix(dark * 1.9, pale * 0.62, 0.45 + 0.3 * cloud);
+        if (vBand.x > -0.5) { float px = max(fwidth(vBand.x), fwidth(vBand.y)), e = scaleN(vBand), near = 1.0 - smoothstep(0.25, 0.8, px), f = fract(vBand.y), ray = 0.88 + 0.12 * sin(vBand.x * 75.0) * (1.0 - smoothstep(0.02, 0.07, px)), pearl = step(0.6, texture2D(noiseTex, scaleOf * 0.0831).g); vec3 sc = mix(st * ray, shell * 0.95, pearl * 0.8) * (0.7 + 0.5 * f); m = mix(st * 0.75, sc * mix(0.22, 1.0, smoothstep(0.02, 0.2 + px, e)) + shell * 0.18 * smoothstep(0.1, 0.2, e) * smoothstep(0.34, 0.24, e), near); m *= mix(1.0, 0.55, smoothstep(5.2, 8.6, vBand.y)); vGloss = 0.8; }
+        else { m = st * (0.62 + 0.5 * smoothstep(0.25, 0.6, abs(fract(vBand.y * 6.0) - 0.5) * 2.0)); vGloss = 0.6; }
+      }
       if (kind == 13.0) { m = shell * 0.8; wakes = 0.7; }
       /* the low rooms keep an old line where water has stood: weed-brown under it, a crust of lime at it, and the dark clean over it */
       if (wp.y < 13.2 && wp.z > 66.0 && kind != 7.0 && kind != 9.0 && !well) { if (nn.y < 0.5) vGloss *= 0.25; float e = wp.y - 8.9 - (n2 - 0.5) * 0.5 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.2, 0.15, e), run = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.03)).r); m *= mix(vec3(1.0), vec3(0.66, 0.74, 0.60), lo * (0.35 + 0.5 * run) * (1.0 - step(0.6, up) * 0.5)); m = mix(m, vec3(0.52, 0.56, 0.48), 0.62 * smoothstep(0.26, 0.05, abs(e)) * (0.45 + 0.55 * n3) * (1.0 - step(0.6, up))); }
@@ -124,8 +129,10 @@ export class Carver {
 const PI = Math.PI;
 export function salmon(C, map, x, y, long, way, bend = 0.06, light = 1, fine = false) {
   const c = Math.cos(way), s = Math.sin(way), sw = (t) => bend * Math.sin(t * 4.2 + 0.4), P = (a, b, o) => { const u = (a - 0.5) * long, v = (b + sw(a)) * long, e = c < 0 ? -v : v; return map(x + u * c - e * s, y + u * s + e * c, o * long); };
-  const half = (t) => 0.021 + 0.09 * Math.pow(Math.sin(PI * Math.pow(t * 0.95 + 0.03, 1.22)), 0.8), body = (t, v, k = 1) => P(0.13 + 0.87 * t, half(t) * v, 0.018 + 0.075 * k * Math.sqrt(Math.max(0, 1 - v * v)) * Math.pow(Math.sin(PI * (t * 0.9 + 0.08)), 0.6));
-  C.of(K.NACRE).lay(fine ? 11 : 8, fine ? 6 : 4, (t, v) => body(t, v * 2 - 1), (t, v) => [light * (0.75 + 0.25 * Math.sin(PI * v)) * (t > 0.86 ? 0.8 : 1), t > 0.84 ? -1 : t * 26, v * 9]);
+  const half = (t) => 0.021 + 0.09 * Math.pow(Math.sin(PI * Math.pow(t * 0.95 + 0.03, 1.22)), 0.8), body = (t, v, k = 1) => P(0.13 + 0.87 * t, half(t) * v, 0.018 + 0.075 * flat * k * Math.sqrt(Math.max(0, 1 - v * v)) * Math.pow(Math.sin(PI * (t * 0.9 + 0.08)), 0.6));
+  /* one seen from close by is of the stone, and lies in a bed cut for it: the shade round its edge */
+  if (fine) C.of(K.DARK).lay(12, 1, (t, v) => P(0.06 + 0.96 * t, (half(t) + 0.022) * (v * 2 - 1), 0.004), () => [0.18, 0, 0]);
+  const flat = fine ? 0.62 : 1; C.of(fine ? K.CARVED : K.NACRE).lay(fine ? 11 : 8, fine ? 6 : 4, (t, v) => body(t, v * 2 - 1), (t, v) => [light * (0.75 + 0.25 * Math.sin(PI * v)) * (t > 0.86 ? 0.8 : 1), t > 0.84 ? -1 : t * 26, v * 9]);
   const f = (a, b, d, q = light) => C.tri(a, b, d, q, [-1, 0, -1, 0.6, -1, 1]); const root = P(0.14, 0, 0.03); f(root, P(-0.015, 0.105, 0.012), P(0.05, 0.012, 0.02)); f(root, P(-0.015, -0.105, 0.012), P(0.05, -0.012, 0.02));
   f(P(0.62, 0.1, 0.02), P(0.46, 0.098, 0.02), P(0.47, 0.158, 0.012)); f(P(0.3, 0.062, 0.015), P(0.24, 0.048, 0.015), P(0.225, 0.08, 0.01)); f(P(0.4, -0.082, 0.02), P(0.31, -0.06, 0.02), P(0.29, -0.118, 0.012)); f(P(0.8, -0.045, 0.085), P(0.72, -0.065, 0.08), P(0.65, -0.118, 0.03), light * 0.85);
   { const e = [], r = 0.016; for (let i = 0; i < 6; i++) e.push(P(0.925 + r * Math.cos(i / 6 * 2 * PI), 0.022 + r * Math.sin(i / 6 * 2 * PI), 0.062)); C.of(K.BRONZE).quad(e[0], e[1], e[2], e[3], 0.35).quad(e[3], e[4], e[5], e[0], 0.35); }   /* its eye */
