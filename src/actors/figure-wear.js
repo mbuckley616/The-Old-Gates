@@ -110,17 +110,19 @@ export function wearing(M, s, Q, K, body) {
     let ys = SK.span(sub); if (o.band) ys = ys.concat([hem + o.band]).sort((a, b) => b - a);
     M.loft(ys, ns, (y, c, sn, j, i) => {
       const a = (i / ns) * Math.PI * 2, drop = j === ys.length - 1 && nf && o.ragged ? o.ragged * Math.sin(a * nf * 0.5 + 1) : 0, p = at(y, a); p[1] += drop;
-      return { p, c: o.col(y, wave(a) * sm(1.0, hem, y), p), w: o.w(p[0], y) };
+      return { p, c: o.col(y, wave(a) * sm(1.0, hem, y), p), w: o.w(p[0], y, p[2]) };
     });
     /* its inside, seen from below and when it swings: dark, drawn in from the hem */
     const up = o.inside || [0.04];
-    if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y) }; }, o.shut ? { capB: true } : {});
+    if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y, p[2]) }; }, o.shut ? { capB: true } : {});
     return { at, hem, w: o.w };
   };
   /* whose bones a long skirt's cloth follows */
-  const wLong = (x, y) => {
-    /* (below the knee a share stays with the hips, so a running leg does not carry the hem up with it) */
-    const h = sm(0.8, 1.02, y) + 0.24 * sm(0.56, 0.3, y), r = sm(-0.035, 0.035, x), sn = 0.65 * sm(0.56, 0.4, y), leg = 1 - h;
+  const wLong = (x, y, z = 0) => {
+    /* Above the knee, the thigh's. Below it the front goes with the shin, so that a leg thrown forward in a run
+       carries the cloth before it and does not come through; the back keeps a share with the hips and hangs */
+    const front = sm(0.03, -0.05, z), low = sm(0.56, 0.38, y);
+    const h = sm(0.8, 1.02, y) + lerp(0.3, 0.04, front) * low, r = sm(-0.035, 0.035, x), sn = lerp(0.6, 0.92, front) * low, leg = 1 - h;
     return { hips: h, thighR: leg * (1 - sn) * r, thighL: leg * (1 - sn) * (1 - r), shinR: leg * sn * r, shinL: leg * sn * (1 - r) };
   };
   /* and a short one's: the thigh's own from a hand under the belt, or a lifted thigh comes through it */
@@ -159,7 +161,7 @@ export function wearing(M, s, Q, K, body) {
       M.grid(nu, nv, (i, j) => {
         const u = i / (nu - 1) * 2 - 1, v = j / (nv - 1), y = lerp(top, end, v), a = u * half * (1 - 0.18 * (1 - v)), p = skirt.at(y, a, 0.05 + 0.02 * v), fold = Math.sin(u * 5 + v * 2);
         if (y < skirt.hem) p[1] = y;
-        return { p, c: mul(worn(ac, p, 0.06), (j === 0 ? 0.8 : 0.93 + 0.07 * fold) * (Math.abs(u) > 0.99 || j === nv - 1 ? 0.84 : 1)), w: skirt.w(p[0], Math.max(y, skirt.hem)) };
+        return { p, c: mul(worn(ac, p, 0.06), (j === 0 ? 0.8 : 0.93 + 0.07 * fold) * (Math.abs(u) > 0.99 || j === nv - 1 ? 0.84 : 1)), w: skirt.w(p[0], Math.max(y, skirt.hem), p[2]) };
       }, { inside: [0, 0.85, 0.05] });
     }
   };
