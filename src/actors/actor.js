@@ -201,6 +201,6 @@ export class Actor {
     if (this.post > 0 && G.t - this.postT > 3 && this.mode !== 'stagger') this.post = Math.max(0, this.post - 14 * dt);
   }
   headPos(out) { if (this.anim && this.anim.head) return this.anim.head(out); return out.set(this.pos.x, this.pos.y + this.height * 0.92, this.pos.z); }
-  dispose() { if (this.rig) { this.rig.root.parent?.remove(this.rig.root); this.rig.mesh.geometry.dispose(); this.rig.mesh.material.dispose(); } }
+  dispose() { if (this.rig) { this.rig.root.parent?.remove(this.rig.root); this.rig.mesh.geometry.dispose(); this.rig.mesh.material.dispose(); this.rig.mesh.skeleton?.dispose(); /* (its bones are a texture of their own: one was left behind by every change of clothes; Session 3638) */ } }
 }
 export { _p };

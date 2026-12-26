@@ -17,7 +17,7 @@ export const OUTSIDE = {
   id: 'outside', order: 9,
   build(g, zone) { return { crypt: buildCrypt(g, zone), vault: buildVault(g, zone), works: buildWorks(g, zone) }; },
   jumps({ facing, leaper, S }) {
-    const both = () => { leaper(200); S.c.glide = true; }, e = STRAIGHTS[1], top = [WORKS.head[0] - 1.1, WORKS.head[1] + 1.8], down = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+    const both = () => { leaper(200); S.c.glide = true; }, e0 = STRAIGHTS[0], top = [e0.a[0] + e0.d[0] * 2, e0.a[1] + e0.d[1] * 2], down = e0.b;   /* (on the trestle's own line and facing down it: held forward from beside it, one walked off its side in the third second; Session 3638) */
     return {
       'ironhaven-crypt': { name: 'The Crypt of Embers’ door', what: 'A clear morning on the heath east of the road, at the edge of a paved court: ahead is a low mound of dark stone with an iron door in its porch, and old standing stones round the court. Thin grey wheat grows in the walled fields either side. The door opens now: go in with a torch, and the first rooms of the dungeon are behind it. Nobody is out here by day. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
         say: 'The door opens. Come back after dark to see which stones still glow.',
