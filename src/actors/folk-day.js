@@ -27,6 +27,7 @@ import { Talk } from '../game/quests.js';
 import { S } from '../game/state.js';
 import { weatherAt } from '../render/weather.js';
 import { Shutters } from '../world/shutters.js';
+import { FAIR, fair } from '../world/market.js';   /* market day (Session 3594) */
 import { REST, POSES, NEEDS, prop, hold } from '../world/ironhaven-roomfolk-poses.js';
 import { damp, dampAngle, rng, clamp, sat, smooth } from '../core/util.js';
 
@@ -137,7 +138,7 @@ export function giveWay(o, x, z, y, ux, uz, dt, walks) {
 export class Day {
   constructor(f, rows, route) {
     this.f = f; this.id = f.id;
-    this.legs = rows.map((d, k) => ({ at: d[0], to: d[1], does: d[2] || null, r: route(rows[(k + rows.length - 1) % rows.length][1], d[1], f.home) })).sort((a, b) => a.at - b.at);
+    const legs = (rows) => rows.map((d, k) => ({ at: d[0], to: d[1], does: d[2] || null, r: route(rows[(k + rows.length - 1) % rows.length][1], d[1], f.home) })).sort((a, b) => a.at - b.at); this.own = legs(rows); this.fair = FAIR.ten[f.id] ? legs(FAIR.ten[f.id]) : null;
     this.lag = 0; this.h = null; this.waited = 0; this.q = this.place(G.sky.hour); this.slip = DRY[f.id] ? new Slip(f.home, DRY[f.id]) : null;
     f.ox = f.oz = 0;
     /* what the hands of the poses ask for (world/ironhaven-roomfolk-poses.js) */
@@ -148,6 +149,8 @@ export class Day {
     c.hands = (P, t) => (c.doing === 'meal' ? meal : POSES[c.doing] || POSES.none)(P, t, c);
     this.rest = { kind: 'sit', k: 0, h: 0, pose: null, feet: 0 };
   }
+  /* their day, and market day's for those who have one (world/market.js; Session 3594) */
+  get legs() { return this.fair && fair() ? this.fair : this.own; }
   /* where an hour puts them: the leg they are on, how far along it, and how far down on what they rest on (`k`) */
   place(hour) {
     hour = ((hour % 24) + 24) % 24; const L = this.legs; let k = L.length - 1; for (let j = 0; j < L.length; j++) if (L[j].at <= hour) k = j;

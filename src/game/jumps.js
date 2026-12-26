@@ -21,6 +21,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3601) */
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
@@ -41,6 +42,7 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
 import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
 stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
@@ -74,6 +76,7 @@ import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's
 import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
+import { ICE_AT } from '../actors/ice.js';   /* and the creature of ice (Session 3592) */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
@@ -173,6 +176,15 @@ function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
+/* the six schools' powers, prototypes (Session 3601): had only from these links. Every weapon in the pack, the three ways of
+   moving that were already built, a pool of a hundred, and one school lit on the blade in hand (game/schools.js) */
+function schooled(school, weapon = 'iron_sword', foes = true) {
+  blooded(); for (const id of ['iron_greatsword', 'hunting_bow', 'old_staff', 'old_wand', 'iron_dagger']) give(id, 1, true); give('arrow', 60, true);
+  S.c.equip.shield = null; if (S.c.equip.weapon !== weapon) equip(weapon); S.c.glide = S.c.leap = S.c.swift = true; S.c.bonus.mp = 60; S.c.schools = true; S.c.schoolsBegin = { school }; if (foes) setFlag('school_field');
+}
+const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
+const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
+const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
@@ -203,6 +215,15 @@ export const JUMPS = {
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
   'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
+  /* the six schools' powers, each on the practice field with its own school lit (Session 3601; game/schoolfield.js) */
+  schools: schoolOn('All six schools of magic', 'tine', 'The second round of every power, on a field by the bay: outlaws thirty metres ahead, one with a shield and one with a bow, wolves to your left, a bear and three of the dead to your right. Fire is lit on your sword.'),
+  'school-fire': schoolOn('Fire: thrown flame, flight and the crash', 'tine', 'Fire is lit on your sword: every swing throws flame the way the blade goes, out to six metres or more, and an overhead throws it straight ahead. Hold jump in the air to fly where you look. Hold F to choose a spot and let go to come down on it as a ball of fire.'),
+  'school-water': schoolOn('Water: slowing, ice and the wave', 'uisce', 'Water is lit on your sword: each blow slows an enemy more until it freezes, with a blue bar over it that says how near it is, and a strong blow shatters it. Hold sprint to put ice under your feet: skate, and go out across the bay ahead. F sends a wave that carries enemies off, and can be cast while you skate.'),
+  'school-stone': schoolOn('Stone: a second try', 'cloch', 'Rock lies over your arms, and blows neither stop you nor push you. Hold guard to raise a slab, and strike from behind it to send it at them. A strong blow sends the ground up ahead of it. Hold sprint to charge and knock enemies flying. Hold jump and let go for the great jump. F heaves the ground under everybody near, and then throws the three boulders that came up with it.'),
+  'school-wind': schoolOn('Wind: gusts, the run and the whirlwind', 'gaoth', 'Wind is lit on your sword: every blow sends out a gust, and a strong one, a sprint’s or a jump’s among them, throws everybody it reaches. Hold sprint to run on the wind, and hold jump in the air to glide. Hold F to choose a spot and let go for a whirlwind that gathers enemies, and lifts you if you glide into it.'),
+  'school-shadow': schoolOn('Shadow: the double, the step and the dark', 'scath', 'Shadow is lit on your sword: your double strikes every blow again from where you stood, at half harm. Your dodge is a step of twelve metres through the dark, behind an enemy if one is near, and those who had you lose you for a second and a half. F puts the dark on you and takes it off: nobody sees you past arm’s reach, and it drains magicka while it is on.'),
+  'school-light': schoolOn('Light: the dead, blinding, the pane and the dome', 'solas', 'Light is lit on your sword: it does most of twice the harm to the dead, and three of them stand to your right. A perfect parry blinds those near and costs no magicka. Jump again in the air and a pane of light is under your feet for four seconds. F raises a clear dome that stops blows and arrows.'),
+  'schools-hill': { name: 'The schools’ ways of moving, from a hilltop', what: 'The top of the crypt hill, eighty metres over the vale, with a long slope down to the bay ahead of you and no enemies. Water is lit: hold sprint and go downhill to slide all the way to the bay and out over it. Then light the others up here: fire to fly (hold jump in the air), stone for the great jump, wind for the sprint and the glide, shadow for the step, light for the pane.' + SCHOOL_KEYS, hour: 10.5, say: 'Hold sprint, go downhill, and slide to the bay. Then try the others from up here.', at: HILL_AT, setup() { schooled('uisce', 'iron_sword', false); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
@@ -333,6 +354,12 @@ export const JUMPS = {
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ember'); } },
   'ember-staff': { name: 'A fire elemental, with a staff', what: 'The same thing on its stone floor, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', hour: 9,
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; setFlag('ember'); } },
+  /* the creature of ice (Session 3592; actors/ice.js): on a round stone floor laid for it in open grass on the vale's west
+     side, made for these two jump-ins and for nothing else (where it will live is Michael's call) */
+  ice: { name: 'A creature of ice', what: 'A round stone floor in open grass, a clear morning. Nineteen metres ahead stands a horse made of ice, with a third foreleg folded over like a mantis’s. Strike a piece of it and the piece breaks off: the spines of its neck, the bladed leg, the tail. Each is an attack it no longer has. It will call the pieces back, through you if you are in the way: strike the shards where they lie, and they are gone for good. At half its health it falls apart and gets up as something else. A bow and a staff are in your pack.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('ice'); } },
+  'ice-bow': { name: 'A creature of ice, with a bow', what: 'The same thing on its stone floor, with a hunting bow and seventy arrows in your hands. An arrow breaks off the piece it hits, and shatters the shards of one that lies on the floor. It charges one who stands far off: step aside, and shoot while it slides.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ice'); } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
@@ -941,6 +968,8 @@ export const JUMPS = {
     at: facing(885, -536, 874, -572), setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
   ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
+  /* the journal and market day (Session 3594): written in game/bookjumps.js */
+  ...bookJumps({ after, facing }),
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',

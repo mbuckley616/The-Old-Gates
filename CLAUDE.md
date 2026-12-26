@@ -189,6 +189,12 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`VAREK_ART` picks the body), reading `docs/story/talk/` through `story/draft.js`: drafts, not the story.
   `tools/solid.mjs` (`node tools/solid.mjs <thing>`) walks and swims at a built thing from every side and counts where
   one passes through it or stands on air; `Zone.prism` (`world/collide.js`) is a solid with a polygon for its plan.
+- The six schools' powers are **prototypes behind the `?jump=schools` links and nowhere else** (Sessions 3601 and 3602): `S.c.schools`
+  sets `G.schools`, and without it every hook in the player, the combat, the bars and the shots does nothing. `game/schools.js`
+  holds the rules (what a lit weapon does, the ways of moving in `ways` and `ownWay`, the big acts, what a foe is under in `f.sch`),
+  `game/stoneway.js` stone's, `game/schoolfield.js` the practice field and its panel; `fx/schoolfx.js` draws them from the pools in
+  `fx/schoolbits.js`, with `fx/stonefx.js` (rock on the arms, the slab, boulders) and `fx/doubles.js` (shadow's); `actors/skating.js`
+  is the stride on ice and `core/schoolsounds.js` the sounds. A body carried by anything must be let go when that thing ends or is replaced.
 - **Built in the night of 23 to 24 Dec 2026** (Sessions 3441 to 3466, a third round of helper sessions; Session 3460's
   entry tells it). `world/oldgate.js` is the Old Gate's hall, a gate of wind: the way goes down great stairs to the
   floor and up to a viaduct and a hung bridge; a flight is a slope to walk with a block of stone drawn for each tread,

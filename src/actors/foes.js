@@ -18,6 +18,7 @@ import { fightRows } from './people.js';   /* the new figure's test fight (Sessi
 import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
+import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, whole in files of its own (Session 3592) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
@@ -61,6 +62,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {
 export const MARK = { yours: 3, his: 6, draw: 4, keep: 2.5 };
 export const targetOf = (e) => {
   if (e.team === 'ally') return e.markOf();
+  if (G.schools && G.schools.unseen(e)) return null;   /* shadow's dark (game/schools.js; its test links alone) */
   const p = G.player, a = G.ally;
   if (!p || p.dead || p.zone !== e.zone) return null;
   if (G.crown && G.crown.length) { const c = G.crownMark(e, p, a); if (c !== undefined) return c; }   /* a soldier of the Crown afield near it (actors/crown.js; Session 3515), on a line of its own */
@@ -365,6 +367,8 @@ const KINDS = {
   /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
      (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
   ember: EMBER,
+  /* the creature of ice (Session 3592; a draft name): all of it is in actors/ice.js. Made only where the jump-in `ice` sets its flag */
+  ice: ICE,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
   mimic: MIMIC,
@@ -444,6 +448,8 @@ export class Foe extends Actor {
       attachSentinel(this, T);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
+    } else if (o.kind === 'ice') {
+      attachIce(this, T);
     } else if (o.kind === 'mimic') {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
@@ -481,6 +487,7 @@ export class Foe extends Actor {
   token() { if (tokens.has(this)) return true; if (this.crowded()) return false; if (!this.boss && tokens.size && G.t - tokens.at < TURN) return false; tokens.add(this); tokens.at = G.t; return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
+    if (G.schools && G.schools.unseen(this)) return;   /* nothing rouses one that has lost you in shadow's dark (game/schools.js; its test links alone) */
     this.notice = 0; this.heardAt = null;
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
@@ -869,12 +876,15 @@ function table() {
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
   if (flag('ember')) T.push(emberRow());
+  /* the creature of ice, the same way (Session 3592; actors/ice.js lays the floor) */
+  if (flag('ice')) T.push(iceRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());
   /* and in the world: the one or two of the caves' and the nave's suspect places that hold one in this telling (game/mimics.js; Session 3435) */
   T.push(...mimicRows('vale'));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   /* the jump `flask` (Session 3447): one wolf thirty metres from the wayshrine, which has not seen you */
+  if (flag('school_field')) T.push(...G.schoolsOf.rows());   /* the schools' practice field, on its test links alone (game/schoolfield.js) */
   if (flag('flask_wolf')) T.push({ id: 'flask:0', kind: 'wolf', x: FLASK_WOLF[0], z: FLASK_WOLF[1], yaw: 0 });
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */
