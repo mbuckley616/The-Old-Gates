@@ -48,7 +48,7 @@ export class Cape {
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
-    this.spread = 0;
+    this.spread = 0; this.held = 1;   /* `held`: how firmly, 0 to 1: a glider who floats sculls with the hands and lets the hem go (Session 3677) */
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
     this.under = null; this.blade = null;
     // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
@@ -125,8 +125,8 @@ export class Cape {
           if (this.stiff && j > 1) this.unfold(k - 2 * W, k, rv * 2 * (0.9 + 0.09 * this.stiff), this.stiff);
         }
         if (sp > 0.02 && this.reach > 0.75) for (let s = 0; s < 2; s++) {
-          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
-          p[a] += (_w.x - p[a]) * sp; p[a + 1] += (_w.y - p[a + 1]) * sp; p[a + 2] += (_w.z - p[a + 2]) * sp;
+          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const hd = sp * this.held, a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
+          p[a] += (_w.x - p[a]) * hd; p[a + 1] += (_w.y - p[a + 1]) * hd; p[a + 2] += (_w.z - p[a + 2]) * hd;
         }
         // off the body: the chest, the hips, the thighs
         for (let k = W; k < this.n; k++) {
