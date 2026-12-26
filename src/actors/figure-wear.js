@@ -34,7 +34,7 @@ export const wearable = (spec = {}) => !NOT_WORN.some((k) => spec[k]);
 const grey = (c) => { const hi = Math.max(c[0], c[1], c[2]), lo = Math.min(c[0], c[1], c[2]); return hi - lo < 0.16 * hi + 0.004; };
 
 export function wearing(M, s, Q, K, body) {
-  const { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, wTorso, wArm, wLeg, curve, skullAt, HP } = K;
+  const { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, wTorso, wArm, wLeg, curve, skullAt, noseAt, HP } = K;
   const { trunk, k, sh, ax, defs } = body, wo = body.wo || 0;   /* (wo: a woman's build, fuller at the hip) */
   const bk = lerp(1, k, 0.8);   /* how much of a body's bulk what lies on the shoulders takes */
   const far = Q.seg <= 6, B = !far && Q.extras >= 1, seg = Q.seg;
@@ -269,7 +269,11 @@ export function wearing(M, s, Q, K, body) {
       return { p: q, c: col, w: H };
     }, { wrap: true, capB: true, inside: cen });
     if (kind === 'kettle') M.grid(nu, far ? 3 : 4, (i, j) => { if (far && j === 2) j = 3; const phi = (i / nu) * Math.PI * 2, p = at(rim + 0.004, phi, off), o = [0, 0.034, 0.036, 0][j] * hk, dy = [0.004, -0.012, -0.016, -0.002][j] * hk, l = Math.hypot(p[0], p[2] - cen[2]) || 1; return { p: [p[0] * (1 + o / l), p[1] + dy + 0.006 * hk, cen[2] + (p[2] - cen[2]) * (1 + o / l)], c: j === 3 ? mul(c, 0.4) : j === 1 ? mul(c, 1.2) : c, w: H }; }, { wrap: true, inside: [0, cen[1] - 0.04, cen[2]] });
-    if (cone) { const p = at(1.667, 0, off + 0.002); M.box([0, p[1], p[2] - 0.003], [0.008 * hk, 0.036 * hk, 0.004], mul(c, 1.1), H); }
+    /* the bar runs from the band to the nose's tip and stands clear of it all the way (Session 3676: a straight box in the plane of the brow, it went in at the bridge and came out under the nose) */
+    if (cone) {
+      const a = at(1.712, 0, off + 0.003), b = noseAt(1.64, 0.008, hk), tip = Math.min(...[1.64, 1.645, 1.65, 1.655].map((y) => noseAt(y, 0.008, hk)[2])), w = [0.0095, 0.0075, 0.0085, 0.0105], mid = noseAt(1.665, 0.008, hk);
+      M.grid(4, 4, (i, j) => { const v = j / 3, z = Math.min(lerp(a[2], tip, v), j === 2 ? mid[2] : 9), sx = i === 0 || i === 3 ? 1 : -1, back = i > 1 ? 0.004 : 0; return { p: [sx * w[j] * hk, lerp(a[1], b[1], v), z + back], c: mul(c, i > 1 ? 0.7 : 1.1), w: H }; }, { wrap: true, capA: true, capB: true, inside: [0, (a[1] + b[1]) / 2, (a[2] + tip) / 2 + 0.002] });
+    }
     if (kind === 'cap') { const p = at(1.698, 0, off + 0.002); M.box([0, p[1], p[2] - 0.002], [0.011 * hk, 0.012 * hk, 0.004], c, H); }
   }
 
