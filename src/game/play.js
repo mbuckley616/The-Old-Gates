@@ -71,7 +71,7 @@ const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s 
 G.valeNames = PLACE_NAMES;   /* the journal's places are these too (game/journal.js; Session 3594) */
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
-/* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
+/* the one meaning of "with enemies near": a rest's (and the flask page's button, ui/panels.js) */
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
