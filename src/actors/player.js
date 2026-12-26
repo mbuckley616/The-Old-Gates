@@ -57,7 +57,7 @@ const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 1
    out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
    tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
    no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
-const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 0.95 };
+const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15 };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -127,7 +127,7 @@ export class Player extends Actor {
     this.canSwift = false; this.swift = 0; this.swiftOut = false;
     /* at rest (game/rest.js; Session 3459): `mode` is 'rest' while seated or abed; `restK` is how far down into it the body is */
     this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
-    this.down = null; this.dying = null; this.seize = null; this.felled = false; this.fellUp = -9; this.upT = -9; this.softFall = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
+    this.down = null; this.dying = null; this.seize = null; this.felled = false; this.fellUp = -9; this.upT = -9; this.softFall = false; this.breach = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
     this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
     this.rebuild();
@@ -389,7 +389,7 @@ export class Player extends Actor {
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       /* a leap that comes where the great jump is not to be had goes out (STILLS), and is a fall from there, a soft one */
       if (this.leaping && !this.grounded && !this.stilled && stillAt(this.zone, this.pos.x, this.pos.z)) { this.stilled = true; G.sound?.play('still'); G.emit('stilled', this); }
-      const fly = this.leaping && !this.grounded && !this.stilled, acc = this.grounded ? lerp(13, SWIFT.grip, sw) * (this.slick || 1) /* ice underfoot (actors/ice.js; Session 3592) */ : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
+      const fly = this.leaping && !this.grounded && !this.stilled, acc = this.grounded ? lerp(13, SWIFT.grip, sw) * (this.slick || 1) /* ice underfoot (actors/ice.js; Session 3592) */ : fly ? LEAP.steer : this.breach ? G.diving.LEAP.steer /* thrown out of the water (game/diving.js; Session 3648) */ : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
@@ -413,7 +413,7 @@ export class Player extends Actor {
         if (this.icy && G.schools) G.schools.skate(this, dt, wx, wz, has, sprint);
         else { this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt); }
         if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
-        else if (has) this.yaw = dampAngle(this.yaw, wantYaw, sprint ? 9 : 13, dt);
+        else if (has) this.yaw = dampAngle(this.yaw, wantYaw, afloat ? 5 : sprint ? 9 : 13, dt);   /* (a swimmer comes round as a body does in water; Session 3648) */
       }
       if (ctl) {
         if (G.schools && G.schools.asked(this, dt, wx, wz, has)) { /* a school's power (game/schools.js; its test links alone) */ }
@@ -560,10 +560,12 @@ export class Player extends Actor {
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
     s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0;
-    if (this.mode === 'dive') G.diving.pose(this, s);
+    if (G.diving && (this.mode === 'dive' || this.breach)) G.diving.pose(this, s, dt);
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
+    /* and afloat with nothing in hand and nowhere to go, the same body treading water (actors/underwater-pose.js; Session 3648) */
+    s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && !this.armed && !this.pose; if (s.tread) s.mode = 'swim';
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y - this.pos.y : 0; s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
@@ -594,7 +596,7 @@ export class Player extends Actor {
        this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
-    this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
+    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }

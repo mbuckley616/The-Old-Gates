@@ -7,7 +7,7 @@ import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
 import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
-import { underPose } from './underwater-pose.js';   /* (Session 3614) */
+import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _mid = new V3();
@@ -88,25 +88,6 @@ const GREAT_LIE = (() => {
 const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().slerp(_q, t); return out.copy(a).applyQuaternion(_qi); };
 // turns a point about the line across the body at height `h`, upward by `a`
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
-/* The breaststroke (HumanAnim, mode 'swim'), once round from 0 to 1, laid out as if stood with the arms overhead: the
-   right hand's way as a move's keys (where it is, where a held blade points), the left the same across; and the right
-   foot's, on the hips' own axes (y down the legs, z out behind, which is up when lying on the water) */
-const SWIM_ARM = [[0, 0.1, 1.9, -0.34, 0, 1, -0.4], [0.18, 0.44, 1.84, -0.34, 0.4, 1, -0.4], [0.34, 0.24, 1.5, -0.46, 0.3, 0.6, -0.8],
-  [0.44, 0.06, 1.6, -0.42, 0, 1, -0.6], [0.58, 0.08, 1.88, -0.36, 0, 1, -0.4], [1, 0.1, 1.9, -0.34, 0, 1, -0.4]];
-/* (his note of 16 Dec, "legs flail up briefly and pop out of the water": the heels were drawn 0.3 m up toward the top
-   of the water in a tenth of a second, and the toes broke it. They are now drawn up less, lower and over longer) */
-const SWIM_LEG = [[0, 0.09, -0.87, 0.04, 0, 0, -1], [0.34, 0.09, -0.86, 0.04, 0, 0, -1], [0.5, 0.19, -0.6, 0.12, 0, 0, -1], [0.62, 0.32, -0.78, 0.02, 0, 0, -1],
-  [0.72, 0.07, -0.88, 0.0, 0, 0, -1], [1, 0.09, -0.87, 0.04, 0, 0, -1]];
-/* The crawl, with the sprint held (his note of 16 Dec: "sprinting during swim should be a 'freestyle' stroke ... with
-   feet kicking/splashing at the surface"), laid out as the breaststroke is. The right hand's way once round: in ahead,
-   pressed down and drawn back under the chest to the hip, out of the water there and swung forward over it, wide and
-   high, to go in again; the left hand is the same half a turn later */
-const CRAWL_ARM = [[0, 0.14, 1.92, -0.12, 0, 1, -0.3], [0.12, 0.16, 1.84, -0.38, 0, 0.6, -1], [0.3, 0.1, 1.45, -0.4, 0, -0.2, -1], [0.46, 0.2, 1.05, -0.2, 0, -1, -0.3],
-  [0.55, 0.24, 1.08, 0.06, 0, -1, 0.3], [0.72, 0.27, 1.45, 0.2, 0, 0.3, 0.6], [0.9, 0.2, 1.82, 0.08, 0, 1, 0.2], [1, 0.14, 1.92, -0.12, 0, 1, -0.3]];
-/* (his note of 17 Dec on the crawl: "the body is too far out of the water, and the arms look a bit awkward". The hands
-   swung over wide and high, 0.4 m out to the side and 0.4 m over the water, on elbows bent down toward the bottom as a
-   man standing bends them. Now the hand comes over close by the body, a hand's height above the water, under an elbow
-   that is carried high and out (`this.pole`, below); and the pull under the chest is made with that elbow high too) */
 const _ld = new V3(), _lc = new V3();
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0 });
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
@@ -256,7 +237,7 @@ export class HumanAnim {
   }
   live(dt, s) {
     const b = this.b, sc = this.scale, root = this.root, P = this.tgt, C = this.cur, zone = World.zone;
-    this.t += dt;
+    this.t += dt; const wet = s.mode === 'swim' || s.mode === 'under'; if (wet ? !this.flow : this.flow && (s.limp || s.mode === 'dead')) this.flow = wet ? new Flow(this) : null;   /* (actors/underwater-pose.js) */
     /* alive and limp: held, thrown or lying (actors/taken.js). The same limp body as the dead have, hung by one point
        on where the body is (`pin`), so it is carried and thrown with it. A death out of it keeps the body as it lies */
     /* pinned and braced under a spider (actors/bound.js; Session 3496): struggling, never limp; getting up blends from it as from the limp body */
@@ -440,39 +421,16 @@ export class HumanAnim {
       P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
       /* a missile's flight (game/schools.js; its test links alone): the arms laid back along the body and the legs together */
       if (s.missile) { P.ab = 0.16; P.aR = P.aL = -0.12; P.eR = P.eL = 0.06; this.f0.set(0.06, -0.88, 0.02); this.f1.set(-0.06, -0.88, -0.02); snap = 16; }
-    } else if (mode === 'swim') {
-      /* afloat and under way (actors/player.js, SWIM): the breaststroke, once round every SWIM.stroke (0.95 s), or with
-         the sprint held the crawl (below). The hands, together ahead, part and sweep out, come
-         in under the chin and shoot forward again; as they come in, the head and shoulders rise out of the water for a
-         breath. Then the heels are drawn up, kicked out and round and brought together, and the body glides long. The
-         stroke is laid out as if stood upright with the arms overhead, and turned down with the body onto the water.
-         `this.sph` is how far round it is, for the splash (fx/fx.js) */
-      /* `this.crawl`: the crawl, which the sprint's pace begins and a slower one ends (a little between, so it does not
-         flicker at the edge). Once round the crawl is both arms, so it takes 1.36 s: each hand goes in once a stroke heard */
-      if (this.lastMode !== 'swim') { this.sph = 0; this.crawl = v > 3.3; }
-      const cr = this.crawl = v > 3.3 ? true : v < 2.9 ? false : !!this.crawl;
-      this.sph = (this.sph + dt / (cr ? 1.36 : 0.95 / (v > 3.2 ? 1.4 : 1))) % 1;
-      const c = this.sph, lift = cr ? 0 : Math.sin(Math.PI * smooth(0.04, 0.56, c));
-      this.swLift = lift;
-      if (cr) {
-        /* laid flatter, higher in the water, and rolled from side to side with the arms, toward the hand going in; the
-           legs straight and fluttering, three kicks to an arm, so that the heels break the top of the water */
-        this.swPitch = -1.36; hipsY = 1.15;
-        sampleMove(CRAWL_ARM, c, P.rh, P.rd, this.out); sampleMove(CRAWL_ARM, (c + 0.5) % 1, P.lh, _ld, this.out); P.lh.x = -P.lh.x;
-        this.swRollTo = 0.42 * Math.sin(TAU * (c + 0.1));
-      } else {
-        this.swPitch = -(1.18 - 0.32 * lift); hipsY = 1.1 + 0.08 * lift; this.swRollTo = 0;
-        sampleMove(SWIM_ARM, c, P.rh, P.rd, this.out); P.lh.copy(P.rh); P.lh.x = -P.lh.x;
+    } else if (mode === 'swim' || mode === 'under') {
+      /* on the water and under it (actors/underwater-pose.js, which lays the whole body out itself, after the limbs below). On it: the breaststroke, or with
+         the sprint held the crawl (his note of 16 Dec 2026), begun by the sprint's pace and ended by a slower one (a little
+         between, so it does not flicker at the edge). `this.sph` is how far round the stroke is, for the splash (fx/fx.js); once round
+         the crawl is both arms, and each hand goes in once a stroke heard (SWIM.stroke, actors/player.js) */
+      if (mode === 'swim') {
+        if (this.lastMode !== 'swim') { this.sph = 0; this.crawl = v > 3.3; }
+        const cr = this.crawl = v > 3.3 ? true : v < 2.9 ? false : !!this.crawl; if (!s.tread || (this.sph > 0.02 && this.sph < 0.98)) this.sph = (this.sph + dt / (cr ? 1.64 : 1.15)) % 1;
       }
-      const hy = hipsY, a = this.swPitch * (this.sw || 0);
-      for (const h of [P.rh, P.lh]) { h.y += hy - HIPY; tilt(h, a, hy); }
-      tilt(P.rd, a, 0); P.rw = 1; P.lw = 1;
-      fw = 1; this.fspace = 1;
-      if (cr) { const k = Math.sin(TAU * 3 * c); this.f0.set(0.09, -0.9, 0.1 + 0.12 * k); this.f1.set(-0.09, -0.9, 0.1 - 0.12 * k); }
-      else { sampleMove(SWIM_LEG, c, this.f0, _fd, this.out); this.f1.copy(this.f0); this.f1.x = -this.f1.x; }
-      P.lean = 0; P.crouch = 0; P.head = cr ? 0.62 : 0.75 + 0.25 * lift; P.twist = 0; snap = cr ? 18 : 14;
-      this.pole = cr ? 1 : 0;
-    } else if (mode === 'under') { hipsY = underPose(this, s, P); fw = 1; snap = 11;   /* under the water (actors/underwater-pose.js; Session 3614) */
+      P.rw = P.lw = 0; P.lean = P.crouch = P.twist = P.bend = P.curl = P.head = 0; P.aR = P.aL = 0; fw = 1; this.fspace = 1; this.f0.set(0.1, -0.88, 0); this.f1.set(-0.1, -0.88, 0);
     } else if (mode === 'air' && s.gesture === 'mantle') {
       /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The
          hands are on the edge and stay there in the world while the body goes up past them. Caught with the chest at
@@ -531,12 +489,9 @@ export class HumanAnim {
     // the glide's lie is eased, so the body tips into it and stands out of it
     this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
     if (this.gl > 0.001) { pitch -= (1.36 + Math.sin(this.t * 0.9) * 0.03 + (s.missile ? s.dive : 0)) * this.gl; hipsY = lerp(hipsY, 0.62 + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
-    // and a swimmer's: laid out along the top of the water, the head clear of it
-    this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt); this.rig.swim = this.sw;
-    this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
+    // how far on the water and how far under it, for the cloak (actors/cape.js)
+    this.sw = damp(this.sw || 0, mode === 'swim' ? s.tread ? 0.35 : 1 : 0, 5, dt); this.rig.swim = this.sw; this.ud = damp(this.ud || 0, mode === 'under' ? 1 : 0, 7, dt); this.rig.deep = this.ud > 0.001 ? this.ud : 0;
     this.epole = damp(this.epole || 0, P.out, 12, dt); if (Math.abs(this.epole) < 0.001) this.epole = 0;   /* `P.out`: a pose that lifts an elbow out to its side, the right for more than nothing, the left for less (game/ride.js, the whistle; Session 3620) */
-    if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
-    if (mode === 'under' || this.ud > 0.001) { this.ud = damp(this.ud || 0, mode === 'under' ? 1 : 0, 7, dt); pitch += this.udPitch * this.ud; this.rig.deep = this.ud; }   /* and one under it, whichever way the body lies (Session 3614) */
 
     /* at rest (game/rest.js; Session 3459): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
        feet, 1 settled) and `h` how high what it rests on stands over where the body is. Seated ('sit'): on the ground,
@@ -631,10 +586,6 @@ export class HumanAnim {
        rocks a hair from side to side */
     const roll = gl > 0.001 ? (clamp(-this.yawRate * 0.5, -0.75, 0.75) + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl : 0;
     if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
-    /* and a swimmer's crawl rolls the body about its length with the arms */
-    this.swRoll = damp(this.swRoll || 0, mode === 'swim' ? this.swRollTo || 0 : 0, 9, dt);
-    if (Math.abs(this.swRoll) > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), this.swRoll * this.sw));
-    if (this.ud > 0.001 && this.udRoll) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), this.udRoll * this.ud));
     b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
     b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
     // the head keeps level, and turns to what it is looking at
@@ -690,9 +641,6 @@ export class HumanAnim {
       _hip.setFromMatrixPosition(arm.matrixWorld);
       _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
       _pole.set(0.45 * sd, -0.62, 0.62);
-      /* a swimmer's crawl carries the elbow high and out, over the water as the arm comes over and above the hand as it
-         pulls, where a man standing bends it down and back */
-      if (this.cpole > 0.001) _pole.lerp(_y.set(0.7 * sd, 0.66, 0.05), this.cpole);
       if (this.epole * sd > 0) _pole.lerp(_y.set(0.95 * sd, -0.5, 0.2), Math.abs(this.epole));
       /* seated with the forearms across the knees, the elbow is out over its own knee, the crook of it on the knee's top */
       if (this.spole > 0.001) _pole.lerp(_y.set(SIT.pole[0] * sd, SIT.pole[1], SIT.pole[2]), this.spole);
@@ -714,6 +662,8 @@ export class HumanAnim {
       _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
     }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
+    /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
+    if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
     if (bow && this.inHand) this._bow(dt, s);
     if (this.item) this._carry(bow);
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */

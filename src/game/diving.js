@@ -12,7 +12,7 @@
 // one with nothing to do in the water; the sneak press does it too (Ctrl, or up on a pad's cross), as crouching is the
 // nearest thing to it on land. It is C that is told, because the key is also HELD to go down, and Ctrl held with W is
 // the browser's own way to shut the page, which no page can stop. Under water you swim where you look: forward is along the
-// view, up and down with it; jump rises and the dive key sinks whatever way you look. The body has weight: a stroke
+// view, up and down with it; jump rises (with the power in hand, when no way is asked for) and the dive key sinks whatever way you look. The body has weight: a stroke
 // drives it in pulses, it glides on after, and it comes round in a curve. Let go of everything and you hang where you
 // are. Come up through the top and you swim as before, with a gasp.
 // Falling into deep water takes you under by how fast you fell; if you then press nothing you drift up again.
@@ -21,8 +21,15 @@
 // picture closing in. With none left health goes, a little at a time: from the farthest place in the test from air a
 // swimmer has air again with half their health. In the open, or in a pocket of air, it is back in about two seconds.
 //
-// THE POWER (`dive-magic` only): the sprint press spends magicka to throw you straight ahead like a spear, for as long as
-// it is held and there is magicka, and while it flows no breath is used. It is a trial: no school has it.
+// THE POWER (`dive-magic` only) is on jump (Session 3648; Michael, 26 Dec 2026: "I wonder if it would be better mapped to Space though, as
+// sprint is just meant to be swimming faster?"). Swimming any way at all with jump held, magicka throws you where you look like a
+// spear, for as long as it is held and there is magicka, and while it flows no breath is used. Held with no way asked for, jump is what it is without
+// the power: you rise, at no cost; and so it is when the magicka has run out. Sprint is swimming faster, with the power or without.
+// It is a trial: no school has it.
+// THE LEAP: "if you're using the power to rise to the surface and you break through the surface while using it, it should thrust
+// you maybe 10-15 feet in the air, like a dolphin jump. From there, you could glide or use other magic." Up through the top with the power
+// on, you are thrown 3 m clear of it at the shallowest and 4.5 at the steepest, along the line you came up; near the
+// top the power bends upward to it. In the air you are one who has jumped, and all that is had there is had at once.
 import { G } from './ctx.js';
 import { S } from './state.js';
 import { Input } from '../core/input.js';
@@ -45,7 +52,10 @@ export const DIVE = {
   top: -1.22,                                // feet as high as this are at the top: the head is out
   fall: 4.5, sink: 2.3,                      // a fall faster than this goes under; how quickly the water stops it
 };
-export const SPEAR = { speed: 13, cost: 22, start: 8, least: 0.4, turn: 0.9, gather: 14 };
+export const SPEAR = { speed: 13, cost: 22, start: 8, least: 0.4, turn: 1.1, gather: 14 };
+/* the leap: how high the feet go over the water, shallowest and steepest; the least and the most it goes along; how fast one must come up
+   to be thrown; from how deep the power bends to it, and how steeply; how much of the way is lost in the air to steering */
+export const LEAP = { low: 3, high: 4.5, along: 2.6, most: 11, need: 2.5, from: 3.2, bend: 1.02, steer: 0.45 };
 
 /* a sphere kept out of all that is solid, in every direction: the land, the zone's solids, and a rock that is a field */
 const _c = new V3(), _n = new V3();
@@ -77,9 +87,9 @@ function keepOut(z, c, r, v) {
 }
 
 export const Diving = {
-  DIVE, SPEAR, keepOut,
+  DIVE, SPEAR, LEAP, keepOut,
   p: null, magic: false, breath: DIVE.breath, t: 0, plunging: 0, drift: false, hit: 0, gulp: 0, spear: 0, spearT: 0, spearOut: false, deepest: 0, off: 0, wasUnder: false, camY: null, head: new V3(0, 0, -1),
-  look: { ph: 0, k: 0, up: 0, spear: 0, pitch: 0, hang: 1, roll: 0, fast: 0 },
+  look: { ph: 0, k: 0, up: 0, spear: 0, pitch: 0, hang: 1, fast: 0, arch: 0 }, ry: 0, rp: 0,
   get under() { const p = G.player; return !!p && (p.mode === 'dive' || !!p.drowned); },
 
   // ---- into it and out of it
@@ -88,7 +98,8 @@ export const Diving = {
     const wet = afloat || p.mode === 'dive';
     if (wet && ctl && Input.pressed('walk')) p.walk = !p.walk;   /* (in the water the key is this one's: it is not also the turning of a walk on or off, which it had just done) */
     if (p.mode !== 'dive') {
-      p.drowned = p.drowned && p.dead;
+      p.drowned = p.drowned && p.dead; if (p.breach && (p.grounded || p.gliding || p.mode !== 'move' || p.dead)) p.breach = false;
+      if (p.breach) { this.spray(p, dt); if (G.cam.pitch < 0.14) G.cam.pitch = damp(G.cam.pitch, 0.14, 2.4, dt); }   /* (the view, turned up to come out, comes level, so the way over and down is seen; the mouse still has it) */
       if (!p.drowned) { this.breath = Math.min(DIVE.breath, this.breath + DIVE.breath / DIVE.back * dt); this.gulp = 0; }
       if (afloat && p.mode === 'move' && ctl && (Input.pressed('walk') || Input.pressed('sneak')) && this.room(p)) this.enter(p, -2.6);
     }
@@ -98,45 +109,63 @@ export const Diving = {
   room(p) { const z = Zones[p.zone]; return !!z.open && p.waterY === 0 && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < -2.1; },
   enter(p, vy) {
     p.mode = 'dive'; p.act = null; p.block = false; p.target = null; p.sneak = false; p.armed = false; p.grounded = false; p.gliding = false; p.wet = 0; p.airT = 0; p.drowned = false; p.vel.y = vy;
-    this.t = 0; this.plunging = 0; this.drift = false; this.spear = 0; this.spearT = 0; this.spearOut = Input.down('sprint'); this.gulp = 0; this.deepest = 0;
+    this.t = 0; this.plunging = 0; this.drift = false; this.spear = 0; this.spearT = 0; this.spearOut = Input.down('jump'); this.ry = this.rp = 0; p.breach = false; this.gulp = 0; this.deepest = 0;
     this.pitch = -0.7; this.ph = 0.05; this.look.hang = 0; say('dive_in', p.pos, 0.7); Under.burst(p, 18);
   },
   /* fallen in from a height (actors/player.js, onLand): under by how fast you fell */
   plunge(p, sp) {
     if (sp < DIVE.fall || !this.room(p)) return false;
-    this.enter(p, -Math.min(sp - 1.6, 22)); this.plunging = 1; this.drift = true; this.pitch = -1.25; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
+    const lie = p.breach ? clamp(this.look.pitch, -1.3, -0.6) : -1.25; this.enter(p, -Math.min(sp - 1.6, 22)); this.plunging = 1; this.drift = true; this.pitch = lie; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
   },
   surface(p) {
     const spent = this.breath / DIVE.breath, sp = p.vel.y; p.mode = 'move'; p.pos.y = -1.25; p.vel.y = 0; p.grounded = true; p.wet = 1.25; p.airT = 0; this.spear = 0;
     say(spent < 0.4 ? 'gasp' : 'breath_in', p.pos, spent < 0.4 ? 1 : 0.6); say('step_water', p.pos, clamp(0.4 + sp * 0.12, 0.4, 1)); if (G.fx) { G.fx.wy = 0; G.fx.ripple(p.pos.x, p.pos.z, 1.3, 20); }
   },
 
+  /* out through the top with the power on: one who has jumped, from here on */
+  leap(p) {
+    const v = p.vel, k = sat((v.y - LEAP.need) / (SPEAR.speed * 0.95 - LEAP.need)), H = this.head, vy = Math.sqrt(48 * (lerp(LEAP.low, LEAP.high, k) - p.pos.y)), vh = Math.hypot(v.x, v.z), h = clamp(vh * vy / v.y, LEAP.along, LEAP.most), l = Math.hypot(H.x, H.z) || 1;
+    v.set(H.x / l * h, vy, H.z / l * h); p.mode = 'move'; p.grounded = false; p.airT = 0; p.coyote = 0; p.wet = 0; p.act = null; p.breach = true; this.spear = 0; this.spearOut = true; this.look.arch = 0; Input.clear('jump');
+    say('plunge', p.pos, 0.75); say('breath_in', p.pos, 0.6); G.cam.shake(0.22); Under.burst(p, 40);
+    const F = G.fx; if (!F) return; F.wy = 0; F.ripple(p.pos.x, p.pos.z, 1.4, 22); F.ripple(p.pos.x, p.pos.z, 2.6, 26);
+    /* a crown of water thrown up round him and drawn up after him, and the white of it */
+    for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, u = Math.random(), o = 0.5 + 1.6 * (1 - u); F.soft.emit(p.pos.x + Math.cos(a) * 0.3 + H.x * u, 0.1 + u * 0.8, p.pos.z + Math.sin(a) * 0.3 + H.z * u, Math.cos(a) * o + v.x * 0.3 * u, 1.6 + u * vy * 0.5, Math.sin(a) * o + v.z * 0.3 * u, 0.55 + Math.random() * 0.45, 0.16 + Math.random() * 0.2, 0.82, 0.9, 0.93, 0.24, 8, 1.2, 0.5); }
+    for (let i = 0; i < 170; i++) { const a = Math.random() * 6.283, r = 0.15 + Math.random() * 0.45, o = 0.6 + Math.random() * 2.2, u = Math.random(); F.soft.emit(p.pos.x + Math.cos(a) * r, 0.05, p.pos.z + Math.sin(a) * r, Math.cos(a) * o + v.x * 0.35 * u, 2.5 + u * vy * 0.62, Math.sin(a) * o + v.z * 0.35 * u, 0.7 + Math.random() * 0.5, 0.03 + Math.random() * 0.07, 0.8, 0.9, 0.92, 0.6, 9.8, 0.5, 0.05); }
+  },
+  /* the water that runs off one in the air */
+  spray(p, dt) { const F = G.fx; if (!F || G.noDraw || p.pos.y < -0.6) return; const n = dt * 90 * Math.exp(-2.2 * p.airT); for (let i = 0; i < n || Math.random() < n - i; i++) { const u = Math.random() * 1.7 - 0.8, H = this.head; F.soft.emit(p.pos.x + H.x * u + (Math.random() - 0.5) * 0.35, p.pos.y + 0.95 + H.y * u, p.pos.z + H.z * u + (Math.random() - 0.5) * 0.35, p.vel.x * 0.6, p.vel.y * 0.6, p.vel.z * 0.6, 0.6, 0.025 + Math.random() * 0.035, 0.8, 0.9, 0.92, 0.6, 9.8, 0.3, 0); } },
+  /* is there sky enough over the water here to be thrown into: not in a cave */
+  sky(p) { const k = Zones[p.zone].rock; if (k) for (let y = 0.8; y < 6; y += 0.6) if (k.at(p.pos.x, y, p.pos.z) < 0.5) return false; return true; },
+
   // ---- the swimming itself
   swim(p, dt, ctl, mv, has) {
     const I = Input, D = DIVE, L = this.look, z = Zones[p.zone], v = p.vel; this.t += dt;
     p.grounded = false; p.wet = 0; p.airT = 0; p.waterY = 0; p.block = false; p.swift = 0;
-    const cy = G.cam.yaw, cp = -G.cam.pitch, up = ctl && I.down('jump'), down = ctl && (I.down('walk') || I.down('sneak')) && this.t > 0.25;
+    const cy = G.cam.yaw, cp = -G.cam.pitch, jump = ctl && I.down('jump'), down = ctl && (I.down('walk') || I.down('sneak')) && this.t > 0.25;
     /* what is asked for: along the view, and across it */
     let wx = 0, wy = 0, wz = 0; if (has) { const c = Math.cos(cp); wx = -Math.sin(cy) * c * mv[1] + Math.cos(cy) * mv[0]; wy = Math.sin(cp) * mv[1]; wz = -Math.cos(cy) * c * mv[1] - Math.sin(cy) * mv[0]; }
-    const wl = Math.min(1, Math.hypot(wx, wy, wz)), any = wl > 0.1 || up || down; if (any) this.drift = false;
+    let wl = Math.min(1, Math.hypot(wx, wy, wz)); const any = wl > 0.1 || jump || down; if (any) this.drift = false;
 
     /* the power: a throw, for as long as it is held and paid for */
     if (this.magic) {
-      if (!I.down('sprint')) this.spearOut = false;
-      if (ctl && I.down('sprint') && !this.spearOut && !this.spear && p.mp >= SPEAR.start) { this.spear = 1; this.spearT = 0; this.drift = false; this.plunging = 0; say('spear_go', p.pos, 1); Under.burst(p, 26); G.cam.shake(0.16); if (wl > 0.1) { p.yaw = Math.atan2(-wx, -wz); this.pitch = Math.asin(clamp(wy / wl, -1, 1)); } else { p.yaw = cy; this.pitch = clamp(cp, -1.3, 1.3); } }
-      if (this.spear) { this.spearT += dt; p.mp = Math.max(0, p.mp - SPEAR.cost * dt); p.mpT = G.t; if ((!(ctl && I.down('sprint')) && this.spearT > SPEAR.least) || p.mp <= 0) { this.spear = 0; this.spearOut = p.mp <= 0 || this.spearOut; say('spear_end', p.pos, 0.6); } }
+      if (!I.down('jump')) this.spearOut = false;
+      if (jump && wl > 0.1 && !this.spearOut && !this.spear && p.mp >= SPEAR.start) { this.spear = 1; this.spearT = 0; this.drift = false; this.plunging = 0; say('spear_go', p.pos, 1); Under.burst(p, 26); G.cam.shake(0.16); }
+      if (this.spear) { this.spearT += dt; p.mp = Math.max(0, p.mp - SPEAR.cost * dt); p.mpT = G.t; if ((!jump && this.spearT > SPEAR.least) || p.mp <= 0) { this.spear = 0; this.spearOut = p.mp <= 0 || this.spearOut; say('spear_end', p.pos, 0.6); } }
+      if (this.spear && wl <= 0.1) { const c = Math.cos(cp); wx = -Math.sin(cy) * c; wy = Math.sin(cp); wz = -Math.cos(cy) * c; wl = 1; }   /* (let go of the stick and it still goes where you look) */
     }
-    const fast = !this.magic && ctl && I.down('sprint') && wl > 0.1;
+    const up = jump && !this.spear, fast = !this.spear && ctl && I.down('sprint') && wl > 0.1;
 
-    /* the body comes round to it, no faster than a body does in water */
-    if (wl > 0.1 && this.plunging < 0.05) {
-      const wantY = Math.atan2(-wx, -wz), wantP = clamp(Math.asin(clamp(wy / wl, -1, 1)), -1.35, 1.35), t = this.spear ? SPEAR.turn : D.turn, dy = angDelta(p.yaw, wantY), dp = wantP - this.pitch;
-      p.yaw += clamp(dy * 3.2, -t, t) * dt; this.pitch += clamp(dp * 3.2, -D.tilt, D.tilt) * dt; L.roll = damp(L.roll, clamp(-dy * 0.7, -0.5, 0.5), 4, dt);
-    } else { if (!this.spear) this.pitch = damp(this.pitch, up && !down ? 0.9 : down && !up ? -0.7 : this.plunging > 0.05 ? -1.25 : 0, up || down ? 2.4 : 1.3, dt); L.roll = damp(L.roll, 0, 3, dt); }
+    /* the body comes round to it, no faster than a body does in water, and takes up a turn and lets go of it softly (`ry`, `rp`) */
+    let ry = 0, rp; const turned = wl > 0.1 && this.plunging < 0.05;
+    if (turned) {
+      let wantP = clamp(Math.asin(clamp(wy / wl, -1, 1)), -1.35, 1.35); if (this.spear && wantP > 0.2 && p.pos.y > D.top - LEAP.from && this.sky(p)) wantP = Math.max(wantP, LEAP.bend);
+      const q = this.spear ? this.spearT < 0.25 ? 3.4 : SPEAR.turn : D.turn, t = this.spear ? this.spearT < 0.25 ? 3.4 : 1.6 : D.tilt; ry = Math.hypot(wx, wz) > 0.05 ? clamp(angDelta(p.yaw, Math.atan2(-wx, -wz)) * 3.2, -q, q) : 0; rp = clamp((wantP - this.pitch) * 3.2, -t, t);
+    } else rp = this.spear ? 0 : ((up && !down ? 0.9 : down && !up ? -0.7 : this.plunging > 0.05 ? -1.25 : 0) - this.pitch) * (up || down ? 2.4 : 1.3);
+    this.ry = damp(this.ry, ry, 9, dt); this.rp = damp(this.rp, rp, 9, dt); p.yaw += this.ry * dt; this.pitch = clamp(this.pitch + this.rp * dt, -1.4, 1.4);
     const cP = Math.cos(this.pitch), H = this.head.set(-Math.sin(p.yaw) * cP, Math.sin(this.pitch), -Math.cos(p.yaw) * cP);
 
     /* the stroke: the arms' pull and the legs' kick drive it, and between them it glides */
-    const go = this.spear || this.plunging > 0.05 ? 0 : wl, per = fast ? D.quick : D.stroke; this.ph = (this.ph + dt / per * (go > 0.1 ? 1 : 0)) % 1; if (go <= 0.1 && this.ph > 0.02) this.ph = Math.min(1, this.ph + dt / per) % 1;
+    const go = this.spear || this.plunging > 0.05 ? 0 : wl, per = lerp(D.stroke, D.quick, L.fast); this.ph = (this.ph + dt / per * (go > 0.1 ? 1 : 0)) % 1; if (go <= 0.1 && this.ph > 0.02) this.ph = Math.min(1, this.ph + dt / per) % 1;
     const beat = (a, b) => (this.ph > a && this.ph < b ? Math.sin((this.ph - a) / (b - a) * Math.PI) : 0), push = 1.9 * beat(0.14, 0.5) + 1.9 * beat(0.82, 1), pace = fast ? D.fast : D.speed;
     if (go > 0.1) { const was = this.lastPh || 0; if ((was < 0.16 && this.ph >= 0.16) || (was < 0.84 && this.ph >= 0.84)) say('stroke_under', p.pos, fast ? 0.7 : 0.45); } this.lastPh = this.ph;
     const face = wl > 0.1 ? sat(0.35 + 0.65 * (H.x * wx + H.y * wy + H.z * wz) / wl) : 0;   /* turned away from where it is wanted, it does not drive */
@@ -156,12 +185,12 @@ export const Diving = {
       const f = 0.55 * (1 - 0.6 * L.hang); _n.copy(c).addScaledVector(H, f); const hx = _n.x, hy = _n.y, hz = _n.z; if (keepOut(z, _n, 0.27, v)) { c.x += _n.x - hx; c.y += _n.y - hy; c.z += _n.z - hz; hit = true; }
     }
     if (hit && this.spear && sp - v.length() > 5) { this.spear = 0; this.spearOut = true; G.cam.shake(0.35); say('body_land', p.pos, 0.6); }
-    c.x = clamp(c.x, -1016, 1016); c.z = clamp(c.z, -1016, 1016); const lid = D.top + D.mid; if (c.y > lid + 0.1) c.y = lid + 0.1;
+    c.x = clamp(c.x, -1016, 1016); c.z = clamp(c.z, -1016, 1016); const lid = D.top + D.mid + 0.1, high = c.y > lid; if (high) c.y = lid;
     p.pos.set(c.x, c.y - D.mid, c.z); this.deepest = Math.min(this.deepest, p.pos.y);
 
     /* the look of it */
     L.ph = this.ph; L.k = damp(L.k, go > 0.1 ? 1 : 0, 5, dt); L.fast = damp(L.fast, fast ? 1 : 0, 4, dt); L.spear = damp(L.spear, this.spear ? 1 : 0, 10, dt); L.up = damp(L.up, (up ? 1 : 0) - (down ? 1 : 0), 4, dt);
-    L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); L.pitch = this.pitch;
+    L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); L.pitch = this.pitch; L.arch = damp(L.arch, 0, 5, dt);
 
     /* breath, and what it is to have none */
     if (!this.spear) this.breath = Math.max(0, this.breath - dt * (fast ? D.burn : 1));
@@ -170,12 +199,16 @@ export const Diving = {
       if (p.hp <= 0) { p.hp = 0; p.drowned = true; p.onDie(p, 0, 0); return; }
     }
     /* and out at the top: the head breaks it, unless you are still going down */
+    if (this.spear) { if (p.pos.y >= D.top - 0.06 && v.y > LEAP.need && this.sky(p)) this.leap(p); else if (high) v.y = Math.min(v.y, 0); if (p.mode !== 'dive' || !high || this.sky(p)) return; }   /* (thrown along just under the top you stay under it, but in a cave's pool you come up as ever) */
     if (p.pos.y >= D.top - 0.06 && v.y > -0.2 && this.t > 0.35 && !down) this.surface(p);
   },
   /* one who has died under it goes slowly down to the bed */
   settle(p, dt) { const v = p.vel; v.x = damp(v.x, 0, 1, dt); v.z = damp(v.z, 0, 1, dt); v.y = damp(v.y, -0.5, 1.2, dt); _c.set(p.pos.x + v.x * dt, p.pos.y + DIVE.mid + v.y * dt, p.pos.z + v.z * dt); keepOut(Zones[p.zone], _c, 0.4, v); p.pos.set(_c.x, _c.y - DIVE.mid, _c.z); p.grounded = false; p.wet = 0; p.airT = 0; },
-  /* what the animator is told (actors/underwater-pose.js) */
-  pose(p, s) { s.mode = 'under'; s.under = this.look; },
+  /* what the animator is told (actors/underwater-pose.js). In the leap the body lies along its way, over the top and down, bent like a bow */
+  pose(p, s, dt) {
+    if (p.breach) { if (s.mode !== 'air' || p.act) return; const L = this.look, v = p.vel, w = Math.atan2(v.y, Math.max(3, Math.hypot(v.x, v.z))), c = Math.cos(L.pitch = damp(L.pitch, clamp(w, -1.3, 1.3), 14, dt)); L.arch = damp(L.arch, 1 - 0.6 * sat(Math.abs(v.y) / 14), 7, dt); L.spear = damp(L.spear, 1, 10, dt); L.hang = damp(L.hang, 0, 8, dt); L.up = L.fast = 0; this.head.set(-Math.sin(p.yaw) * c, Math.sin(L.pitch), -Math.cos(p.yaw) * c); }
+    s.mode = 'under'; s.under = this.look;
+  },
 
   /* The camera under water (Cam.update). It is on the side of the water's top that your head is on, a hand's breadth from
      it at the least, and when that changes it crosses in a fifth of a second and never rests with the water across it */
