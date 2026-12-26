@@ -149,6 +149,7 @@ export function buildTheatre(scene, P = P0) {
       const rb = P.r0 + P.rows * P.row, y = rowTop(P.rows - 1, P), ht = 0.6 + R() * 0.35, A = pol(a0, rb - 0.35), B = pol(a1, rb - 0.35), C = pol(a1, rb), D = pol(a0, rb);
       M.ink(R.pick(STONE), SURF.block, 0.1);
       face(W(A[0], y, A[1]), W(B[0], y, B[1]), W(B[0], y + ht, B[1]), W(A[0], y + ht, A[1]), [-Math.cos(am), 0, -Math.sin(am)]);
+      face(W(D[0], y, D[1]), W(C[0], y, C[1]), W(C[0], y + ht, C[1]), W(D[0], y + ht, D[1]), [Math.cos(am), 0, Math.sin(am)]);   /* its back, seen from the slope behind (his note, 26 Dec 2026; Session 3666) */
       face(W(A[0], y + ht, A[1]), W(B[0], y + ht, B[1]), W(C[0], y + ht, C[1]), W(D[0], y + ht, D[1]), [0, 1, 0]);
       for (const [side, aa, C0, C1] of [[-1, a0, A, D], [1, a1, B, C]]) face(W(C0[0], y, C0[1]), W(C1[0], y, C1[1]), W(C1[0], y + ht, C1[1]), W(C0[0], y + ht, C0[1]), [-Math.sin(aa) * side, 0, Math.cos(aa) * side]);
       const [mu, mv] = pol(am, rb - 0.17); Z.box(P.x + mu, P.z + mv, Math.sin(dS / 2) * rb + 0.02, 0.2, -am + Math.PI / 2, F + y - 0.5, F + y + ht);

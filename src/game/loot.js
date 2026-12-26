@@ -55,8 +55,10 @@ const weighed = (R, list) => { let w = 0; for (const q of list) w += q[1]; let v
    supplies, gear likelier. But the next tier's gear is for what a power alone reaches, by the chest's own `reach`: a
    lock on a hard chest does not make it one (Session 3432, when the first three were locked: the old watchtower's
    would have held a steel sword, the third tier's, in the vale) */
+/* And one that is both up a hard climb and behind a fight counts a step more in the same way (`kept`; Session 3666: the
+   round tower's, with the archer standing over it) */
 export function fillChest(d, locked) {
-  const reach = Math.min(3, Math.max(0, (d.reach || 0) + (locked ? 1 : 0))), tier = d.tier || 1;
+  const reach = Math.min(3, Math.max(0, (d.reach || 0) + (locked || d.kept ? 1 : 0))), tier = d.tier || 1;
   const R = rng('loot:' + d.id), t = Math.min(3, Math.max(1, tier)), g = gradeOf(tier, reach), loot = [];
   let gold = R.int(LOOT.lo[0] + LOOT.lo[1] * g, LOOT.hi[0] + LOOT.hi[1] * g); if (d.small) gold = Math.round(gold * LOOT.box);
   if (R.chance(LOOT.gear[reach])) loot.push([weighed(R, LOOT.pools[(d.reach || 0) >= 3 ? Math.min(3, t + 1) : t]), 1]);

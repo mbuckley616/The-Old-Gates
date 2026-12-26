@@ -52,7 +52,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { stageFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
+import { stageFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
@@ -958,7 +958,7 @@ function table() {
   T.push(...fourFoes());
   /* and after them the war engine's outlaws and the columns' wolves (Session 3634) */
   T.push(...engineFoes(), ...columnFoes());
-  /* and after them the round tower's outlaws and the old theatre's audience (world/towerstage.js; Session 3653) */
+  /* and after them the round tower's outlaws (world/towerstage.js; Session 3653) */
   T.push(...stageFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
@@ -968,6 +968,8 @@ function table() {
   /* and after them, so that nobody's place in the table moves: the barrow's Uncleared, and by night its two Wraiths
      (world/barrow.js; Session 3389) */
   T.push(...barrowFoes(G.sky ? G.sky.hour : S.w.hour || 0));
+  /* and after them, so that nobody's place in the table moves: by night, the old theatre's audience (world/towerstage.js; Session 3666) */
+  T.push(...theatreFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and last, so that nobody's place in the table moves on the day one falls or another comes: the bears on their rounds
      in the vale's two far woods (world/wild.js; Session 3434) */
   T.push(...wildRows('vale', G.sky ? G.sky.hour : S.w.hour || 0));
