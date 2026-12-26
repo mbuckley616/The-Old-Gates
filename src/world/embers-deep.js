@@ -84,19 +84,23 @@ function build(g, zone, kit) {
     const RZ = (p, q, c, d, nn, ...k) => { const T = (v) => [cx + v[2], v[1], v[0]]; Q(T(p), T(q), T(c), T(d), [nn[2], nn[1], nn[0]], ...k); };
     for (const z of W7.piers) { for (const s of [-1, 1]) { M.at(0, Y, 0); binding(M, cx + s * 3.6, z, 0.42, 0.46, 2.7, 0, [2, 5]); M.at(0, 0, 0); zone.box(cx + s * 3.6, z, 0.42, 0.46, 0, Y - 1, Y + 2.7); } rib(M, RZ, (u) => vault7(cx + u), 4, z, 0.6, 0.3, 14, true); }
     for (let i = 0; i < 22; i++) { const x = cx + (M.rnd() < 0.5 ? -1 : 1) * (2 + 1.6 * M.rnd()), z = -32 + 32 * M.rnd(); if (Math.abs(z) < 1.8 && x < cx) continue; if (i % 3) boulder(M, x, Y, z, 0.08 + 0.13 * M.rnd()); else M.ink(INK.bone, SURF.plain, 0.1).log(x, Y + 0.03, z, 0.022, 0.2, 5, M.rnd() * 6); }
-    g.add(put(M, ID + ':dark', dark, { lamps: [], panes: [], occ: [], base: [0, 0] }, kit));
+    g.add(put(M, ID + ':dark', dark, GREY, kit, true));
+    dark.u.uSkyIn.value.set(0.62, 0.72, 0.9);
     const h = (x0, z0, x1, z1, y1 = Y + 8, y0 = Y - 2) => kit.hold(x0, z0, x1, z1, cx, -16, y0, y1); h(W7.x0, W7.z0, W7.x0, -1.3); h(W7.x0, 1.3, W7.x0, W7.z1); h(W7.x0, -1.3, W7.x0, 1.3, Y + 8, Y + 3.8); h(W7.x1, W7.z0, W7.x1, W7.z1); h(W7.x0, W7.z1, W7.x1, W7.z1); h(W7.x0, W7.z0, 95.7, W7.z0); h(98.7, W7.z0, W7.x1, W7.z0); for (const s of [-1, 1]) kit.hold(90.4, s * 1.3, 91.4, s * 1.3, 91, 0, Y - 2, Y + 5);
   }
   /* the ring's door: two leaves of stone, and grey day in the crack between them */
   {
     const N = new RoomMesher(3647, 0), Y = W7.y; for (const s of [-1, 1]) { N.ink(INK.mono, SURF.block, 0.08).box(90.9, Y + 1.95, s * 0.67, 0.14, 1.95, 0.64); N.ink(INK.trim, SURF.block, 0.1); for (const h of [0.5, 1.5, 2.5]) N.box(91.05, Y + h, s * 0.67, 0.05, 0.09, 0.6); }
-    const L = build.leaves = new THREE.Group(); L.add(put(N, ID + ':leaves', dark, { lamps: [], panes: [], occ: [], base: [0, 0] }, kit)); L.name = ID + ':door'; g.add(L); build.box = zone.box(90.9, 0, 0.3, 1.3, 0, Y - 2, Y + 5);
-    const crack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.4, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.56, 0.66) })); crack.position.set(91.02, Y + 1.7, 0); L.add(crack); build.crack = crack;
+    const L = build.leaves = new THREE.Group(); L.add(put(N, ID + ':leaves', dark, GREY, kit, true)); L.name = ID + ':door'; g.add(L); build.box = zone.box(90.9, 0, 0.3, 1.3, 0, Y - 2, Y + 5);
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.4, 0.09), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.25, 1.5) })); crack.position.set(91.02, Y + 1.7, 0); L.add(crack); build.crack = crack;
     out.spots.push({ id: 'embers:push', x: 91.6, z: 0, y: Y, r: 1.7, door: true, label: 'Hold to push the door', when: () => !push && !build.box.dead, act: (s, play) => { const p = G.player; push = { t: 0, x: p.pos.x, z: p.pos.z, hp: p.hp, said: -1, play }; } });
   }
   out.glows.push({ x: 92.6, y: W7.y + 1.9, z: 0, r: 0.45, reach: 13, color: [0.5, 0.58, 0.7], dark: 1 });
   return out;
 }
+/* the day at the far door, which is all the hall promises: baked into its stone as grey light, so that it is there whatever fires are
+   lit elsewhere, and falls far enough down the hall to be seen from the first step in (it was one of the three real lights) */
+const GREY = { lamps: [{ x: 92.5, y: W7.y + 2.6, z: -0.2, p: 5, reach: 22 }], panes: [], occ: [], base: [0, 0] };
 let burnt = 0, push = null;
 /* the far door leant on: as a torch is held to a hearth, and broken by the same things */
 function lean(p, dt) {

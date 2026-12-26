@@ -19,7 +19,7 @@ import { S, give, equip, count, setFlag, flag } from './state.js';
 import { Shots } from './shots.js';
 import { MOVES } from './moves.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { ID, E, RISE, HEARTH, FLAME, PIECES, ROOMSOF, ground, stone, flagOf, deadId, lightOver } from '../world/embers.js';
+import { ID, E, RISE, HEARTH, FLAME, PIECES, ROOMSOF, ground, roof, stone, flagOf, deadId, lightOver } from '../world/embers.js';
 import { outfit } from '../world/embers-fire.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), rooms = () => Object.values(ROOMSOF), rnd = (k) => (Math.random() - 0.5) * 2 * k;
@@ -132,7 +132,7 @@ function darken(room, i) {
   if (!f) { const o = Embers.rows().find((q) => q.id === id), n = new Foe(o); G.foes.push(n); G.actors.push(n); rouse(n, room, { ...room.dead[i], heap: 0 }, i); n.dead = true; n.mode = 'dead'; n.hp = 0; n.ember.wake(RISE.lie); return; }   /* laid on another day, or gone into the floor since */
   f.unique = false; if (!f.dead) f.ember.reeled = false; else if (f.ember.at < 0) f.ember.wake(f.sink > 0.05 ? RISE.lie : 0); else if (f.ember.still) f.ember.wake(RISE.lie);
 }
-const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
+const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false, low: 1 }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
 function relight() { if (!held()) equip('torch'); torch.out = false; torch.gut = 0; torch.k = 1; say('torch_light', G.player.pos); }
 /* the torch held to a hearth: for as long as the key is, standing, and a blow that is felt breaks it. Nothing is kept of a try */
 let take = null;
@@ -159,6 +159,8 @@ export const Embers = {
   tick(p, dt, room) {
     const T = torch; if (G.t - T.seen > 0.6) { T.out = false; T.gut = 0; letGo(); } T.seen = G.t; G.torch = T;
     const inHand = !!p.anim.torch, burning = inHand && !T.out; room.fill = burning ? 0.1 : 0.26;
+    /* held under a low arch its light is close over it, and burned the stone there white: it is held down as the roof comes near */
+    { const over = p.anim.flame(_a) ? roof(_a.x, _a.z) - _a.y - 0.45 : 9, w = Math.min(1, Math.max(0.07, (over / 2.6) ** 2)); T.low += (w - T.low) * Math.min(1, dt * 8); }
     /* the air */
     let air = 0, drip = 0, to = null; for (const q of PIECES) { for (const d of q.draughts || []) { if (!level(d, p)) continue; const a = Math.abs(p.pos.x - d.x) / d.hx, b = Math.abs(p.pos.z - d.z) / d.hz; if (a < 1 && b < 1) { air = Math.min(1, 4 * (1 - Math.max(a, b))); to = d.to; } } for (const d of q.drips || []) if (level(d, p) && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < d.r) drip = Math.max(drip, d.k ?? 1); }
     const sp = Math.hypot(p.vel.x, p.vel.z), blown = burning && ((air > 0 && sp > FLAME.pace) || drip);
