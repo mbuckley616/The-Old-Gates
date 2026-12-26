@@ -204,7 +204,7 @@ export class Player extends Actor {
     /* a great leap ends where it comes down, and takes no harm from its own fall (LEAP) */
     const soft = this.leaping || this.softFall; this.leaping = false; this.stilled = false; this.softFall = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
-    if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
+    if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (G.diving && G.diving.plunge(this, sp)) return; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
@@ -360,6 +360,7 @@ export class Player extends Actor {
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
+    if (G.diving) G.diving.ask(this, dt, ctl, afloat);   /* under the water, on its test links alone (game/diving.js; Session 3614) */
     /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */
     if (!(ctl && I.down('sprint'))) this.swiftOut = false;
     if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
@@ -518,6 +519,7 @@ export class Player extends Actor {
     } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */
     } else if (this.mode === 'dead') {
       this.u += dt; this.deadT += dt; this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt);
+    } else if (this.mode === 'dive') { G.diving.swim(this, dt, ctl, mv, has);
     } else if (this.mode === 'talk') {
       this.vel.x = damp(this.vel.x, 0, 12, dt); this.vel.z = damp(this.vel.z, 0, 12, dt); this.block = false;
       if (this.faceTo) this.yaw = dampAngle(this.yaw, yawTo(this.pos.x, this.pos.z, this.faceTo.x, this.faceTo.z), 8, dt);
@@ -537,7 +539,8 @@ export class Player extends Actor {
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
-    if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held') && !this.borne) this.physics(dt);
+    if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held') && !this.borne && this.mode !== 'dive' && !this.drowned) this.physics(dt);
+    if (this.drowned) G.diving.settle(this, dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
 
@@ -551,6 +554,7 @@ export class Player extends Actor {
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
     s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0;
+    if (this.mode === 'dive') G.diving.pose(this, s);
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
@@ -584,7 +588,7 @@ export class Player extends Actor {
        this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
-    this.cape.floor = this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
+    this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
@@ -645,7 +649,7 @@ export class Cam {
     const bv = !this.cut && p.down && p.down.bound ? p.down.view || p.down.by : null;
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, -1.0, 1.3);
-    const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0);
+    const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
@@ -674,7 +678,8 @@ export class Cam {
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
-    if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
+    if (G.diving && Zones[p.zone].open) G.diving.eye(this, p, dt);
+    else if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
     /* kept off what stands beside it. The arm is one line, and a face that runs along that line is never met by it: with
        a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
        places builder, Session 3407). What is clear to each side of where the camera stands is measured, out to SHY.gap,

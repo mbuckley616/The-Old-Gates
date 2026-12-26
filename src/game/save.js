@@ -228,10 +228,10 @@ export const Save = {
   zone() { const e = this.newest(); return e ? e.zone : null; },
   /* may this moment be saved? '' if so, or why not. (Nobody is saved on the glass: the one standing there is not yet
      anyone; game/opening.js) */
-  cannot() { const p = G.player; return !G.started || !p || G.opening || gone ? 'There is nobody to save yet.' : p.dead || p.dying ? 'The dead cannot be saved.' : ''; },
+  cannot() { const p = G.player; return !G.started || !p || G.opening || gone ? 'There is nobody to save yet.' : p.dead || p.dying ? 'The dead cannot be saved.' : p.mode === 'dive' ? 'Come up for air first.' /* (game/diving.js, on its test links; Session 3614) */ : ''; },
   /* the save the game writes by itself, over the one before it */
   write() {
-    const p = G.player; if (!G.started || !p || p.dead || G.opening || gone) return false;
+    const p = G.player; if (!G.started || !p || p.dead || G.opening || gone || p.mode === 'dive') return false;
     if (live === null && (live = room()) === null) return fail('who');
     /* Another window has written this character since we last did: neither is written over. This one is a character of its
        own from here on. (One that has been deleted in another window, while it is played in this, is written again) */
