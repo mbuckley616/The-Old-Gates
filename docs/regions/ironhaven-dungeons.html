@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8"><title>Two dungeons on paper</title>
+<!-- The cutaways of docs/regions/ironhaven-dungeons.md (Session 3600). ?p=out (the Vault, its water out), ?p=in (its water in),
+     ?p=crypt. One set of numbers, in metres, so the pictures agree. Open through `node tools/serve.mjs`. -->
+<style>
+@font-face{font-family:Fell;src:url(../../fonts/IMFellEnglish-normal-400.woff2)}
+@font-face{font-family:Fell;font-style:italic;src:url(../../fonts/IMFellEnglish-italic-400.woff2)}
+@font-face{font-family:FellSC;src:url(../../fonts/IMFellEnglishSC-normal-400.woff2)}
+body{margin:0;background:#3a2c18}canvas{display:block}
+</style><canvas id="c"></canvas>
+<script type="module">
+const p = new URLSearchParams(location.search).get('p') || 'out', cv = document.getElementById('c'), g = cv.getContext('2d');
+let sd = 7; const R = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, rr = (a, b) => a + (b - a) * R();
+const INK = '#2e1c0c', RED = '#a02c17', TAU = Math.PI * 2;
+let S, X0, Y0, W, H; const X = (x) => (x - X0) * S, Y = (y) => (Y0 - y) * S;
+/* a line as a hand draws it: cut in short lengths, each a little out */
+const wob = (pts, k = 1.3, close) => { const o = [], q = close ? [...pts, pts[0]] : pts; for (let i = 0; i < q.length - 1; i++) { const [a, b] = [q[i], q[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 34)); for (let j = 0; j < n; j++) { const t = j / n, e = j || (i && !close) ? k : k * 0.5; o.push([a[0] + (b[0] - a[0]) * t + rr(-e, e), a[1] + (b[1] - a[1]) * t + rr(-e, e)]); } } o.push(q[q.length - 1]); return o; };
+const px = (pts) => pts.map(([x, y]) => [X(x), Y(y)]);
+const trace = (pts) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); };
+const line = (pts, w = 3, c = INK, k = 1.3) => { g.strokeStyle = c; g.lineWidth = w; trace(wob(px(pts), k)); g.stroke(); };
+const area = (pts, c) => { g.fillStyle = c; trace(px(pts)); g.closePath(); g.fill(); };
+const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const arc = (cx, cy, r, a0, a1, n = 16, ry = r) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * ry]; });
+const text = (s, x, y, size, o = {}) => { g.font = `${o.it ? 'italic ' : ''}${size}px ${o.sc ? 'FellSC' : 'Fell'}`; g.textAlign = o.al || 'left'; g.textBaseline = 'alphabetic'; if (o.halo !== 0) { g.strokeStyle = o.halo || 'rgba(236,220,180,.9)'; g.lineWidth = size * 0.26; g.lineJoin = 'round'; g.strokeText(s, x, y); } g.fillStyle = o.c || INK; g.fillText(s, x, y); };
+const at = (s, x, y, size, o) => text(s, X(x), Y(y), size, o);
+
+function paper() {
+  g.fillStyle = '#e6d3a3'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { const x = rr(0, W), y = rr(0, H), r = rr(60, 320), q = g.createRadialGradient(x, y, 0, x, y, r), d = R() < 0.5; q.addColorStop(0, d ? 'rgba(120,80,30,.05)' : 'rgba(255,246,214,.08)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+}
+function finish() {   /* the worn edge and the frame, and a clean margin outside it */
+  g.strokeStyle = '#d9c391'; g.lineWidth = 66; g.strokeRect(0, 0, W, H);
+  const q = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.5, W / 2, H / 2, Math.hypot(W, H) * 0.56); q.addColorStop(0, 'rgba(90,50,10,0)'); q.addColorStop(1, 'rgba(90,50,10,.3)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(46,28,12,.8)'; g.lineWidth = 5; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1.6; g.strokeRect(33, 33, W - 66, H - 66);
+}
+/* rock: a brown wash, then short strokes and here and there a crack */
+function rock(poly) {
+  g.save(); trace(px(poly)); g.closePath(); g.clip(); g.fillStyle = '#b3945f'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(64,40,16,.27)'; g.lineWidth = 1.8; g.beginPath();
+  for (let y = 0; y < H; y += 17) for (let x = (y / 17 % 2) * 14; x < W; x += 29) { const a = x + rr(-8, 8), b = y + rr(-6, 6), l = rr(9, 21); g.moveTo(a, b); g.lineTo(a + l, b - l * 0.55); } g.stroke();
+  g.strokeStyle = 'rgba(64,40,16,.4)'; g.lineWidth = 2; for (let i = 0; i < 60; i++) { let x = rr(0, W), y = rr(0, H); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += rr(8, 34); y += rr(-14, 18); g.lineTo(x, y); } g.stroke(); }
+  g.restore();
+}
+/* a place cut out of the rock: paper-pale, or dark by `k`; its wall inked heavy, with hachures outward */
+function room(poly, dark = 0) { area(poly, '#ecdcb2'); if (dark) area(poly, `rgba(52,40,30,${dark})`); }
+const wall = (poly, w = 6) => { g.strokeStyle = INK; g.lineWidth = w; g.lineJoin = 'round'; trace(wob(px(poly), 1.5, true)); g.closePath(); g.stroke(); };
+const inside = (poly, fn) => { g.save(); trace(px(poly)); g.closePath(); g.clip(); fn(); g.restore(); };
+const steps = (x0, y0, x1, y1, n, under) => { const q = []; for (let i = 0; i < n; i++) { const t = i / n, u = (i + 1) / n; q.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], [x0 + (x1 - x0) * u, y0 + (y1 - y0) * t]); } q.push([x1, y1]); if (under) area([...q, [x1, y1 - under], [x0, y0 - under]], '#a98b5b'); line(q, 2.6, INK, 0.4); if (under) line([[x0, y0 - under], [x1, y1 - under]], 2.4); };
+function man(x, y, c = INK, k = 1) { const s = S * 1.8 * k, a = X(x), b = Y(y); g.fillStyle = g.strokeStyle = c; g.lineCap = 'round'; g.beginPath(); g.arc(a, b - s * 0.89, s * 0.115, 0, TAU); g.fill(); g.lineWidth = s * 0.2; g.beginPath(); g.moveTo(a, b - s * 0.7); g.lineTo(a, b - s * 0.45); g.stroke(); g.lineWidth = s * 0.1; g.beginPath(); g.moveTo(a, b - s * 0.45); g.lineTo(a - s * 0.13, b); g.moveTo(a, b - s * 0.45); g.lineTo(a + s * 0.13, b); g.moveTo(a - s * 0.2, b - s * 0.42); g.lineTo(a, b - s * 0.74); g.lineTo(a + s * 0.2, b - s * 0.42); g.stroke(); }
+const you = (x, y, lx, ly, s = 'a person, to scale') => { man(x, y, RED); g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(X(x), Y(y + 2.3)); g.lineTo(X(lx), Y(ly)); g.stroke(); at(s, lx, ly + 0.8, 34, { it: 1, c: RED, al: 'center' }); };
+/* the way: a red line, dashed where the water carries you */
+const way = (pts, dash) => { g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash(dash ? [4, 15] : []); g.strokeStyle = 'rgba(236,220,180,.75)'; g.lineWidth = 11; trace(px(pts)); g.stroke(); g.strokeStyle = RED; g.lineWidth = 5.5; trace(px(pts)); g.stroke(); g.restore(); };
+const disc = (a, b, s, c = RED, r = 25) => { g.fillStyle = '#f1e4c0'; g.beginPath(); g.arc(a, b, r + 4, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill(); g.font = `${r * 1.45}px Fell`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fbf2d8'; g.fillText(s, a, b + r * 0.48); };
+const num = (s, x, y, c) => disc(X(x), Y(y), s, c);
+const PW = '#2f5d50';   /* what a power finds */
+const key = (rows, x, y, dy, size, c) => rows.forEach(([n, s], i) => { disc(x, y + i * dy - size * 0.32, n, c, 23); String(s).split('|').forEach((t, j) => text(t, x + 42, y + i * dy + j * size * 1.02, size, { halo: 0 })); });
+const bell = (x, y, h) => { const a = X(x), b = Y(y), s = h * S; g.fillStyle = '#3f7a69'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(a - s * 0.5, b); g.quadraticCurveTo(a - s * 0.32, b - s * 0.2, a - s * 0.3, b - s * 0.6); g.quadraticCurveTo(a - s * 0.24, b - s, a, b - s); g.quadraticCurveTo(a + s * 0.24, b - s, a + s * 0.3, b - s * 0.6); g.quadraticCurveTo(a + s * 0.32, b - s * 0.2, a + s * 0.5, b); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(a, b - s); g.lineTo(a, b - s * 1.5); g.stroke(); };
+const wash = (poly, y, c = 'rgba(74,116,128,.62)', deep = 'rgba(28,58,72,.8)') => { const ys = poly.map((q) => q[1]), lo = Math.min(...ys); inside(poly, () => { const q = g.createLinearGradient(0, Y(y), 0, Y(lo)); q.addColorStop(0, c); q.addColorStop(1, deep); g.fillStyle = q; g.fillRect(0, Y(y), W, Y(lo) - Y(y) + 4); }); };
+const ripples = (x0, x1, y, n) => { g.strokeStyle = 'rgba(24,52,64,.55)'; g.lineWidth = 2; for (let i = 0; i < n; i++) { const a = X(rr(x0, x1)), b = Y(y) + rr(8, 46), l = rr(14, 46); g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + l / 2, b - 5, a + l, b); g.stroke(); } };
+const falls = (x, w, y0, y1) => { g.fillStyle = 'rgba(226,238,234,.5)'; g.fillRect(X(x - w / 2), Y(y0), w * S, Y(y1) - Y(y0)); g.lineWidth = 2; for (let i = 0; i < w * 7; i++) { const a = X(x + rr(-w / 2, w / 2)); let b = Y(y0) + rr(0, 40); g.strokeStyle = R() < 0.5 ? 'rgba(70,108,120,.6)' : 'rgba(250,252,244,.85)'; g.beginPath(); while (b < Y(y1)) { const l = rr(20, 90); g.moveTo(a, b); g.lineTo(a, Math.min(Y(y1), b + l)); b += l + rr(8, 34); } g.stroke(); } g.fillStyle = 'rgba(240,246,240,.6)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(X(x + rr(-w, w)), Y(y1) - rr(-3, 16), rr(3, 10), 0, TAU); g.fill(); } };
+const horse = (x, y, h, c) => { const s = h * S, a = X(x), b = Y(y), P = (u, v) => [a + u * s, b - v * s]; g.fillStyle = c; g.strokeStyle = 'rgba(20,44,58,.9)'; g.lineWidth = 2; g.lineJoin = 'round'; const q = [[-0.62, 0.62], [-0.5, 0.7], [-0.2, 0.62], [0.12, 0.66], [0.3, 0.86], [0.42, 1.04], [0.5, 1.0], [0.74, 0.8], [0.7, 0.72], [0.5, 0.78], [0.38, 0.6], [0.34, 0.42], [0.44, 0.22], [0.36, 0], [0.3, 0], [0.3, 0.2], [0.2, 0.36], [0.02, 0.36], [-0.28, 0.38], [-0.36, 0.2], [-0.32, 0], [-0.4, 0], [-0.46, 0.22], [-0.48, 0.44], [-0.6, 0.4], [-0.72, 0.2]]; g.beginPath(); q.forEach(([u, v], i) => { const t = P(u, v); i ? g.lineTo(...t) : g.moveTo(...t); }); g.closePath(); g.fill(); g.stroke(); g.beginPath(); for (let i = 0; i < 6; i++) { const t = P(0.1 + i * 0.06, 0.66 + i * 0.07), u = P(-0.02 + i * 0.05, 0.86 + i * 0.07); g.moveTo(...t); g.lineTo(...u); } g.stroke(); };
+
+/* the stone figure: 66 m, a robe of folds, no face, both hands under the bridge */
+function figure(cx, foot, top, hands) {
+  const f = (u, v) => [cx + u, foot + v * (top - foot)], h = hands - foot, k = top - foot, C = '#c3ad7f';
+  const arm = (s) => { const q = [f(s * 6.5, 0.8), f(s * 11.5, 0.86), [cx + s * 14.2, hands - 3.4], [cx + s * 15.6, hands - 0.3], [cx + s * 9.8, hands - 0.3], [cx + s * 10.6, hands - 4], f(s * 8.3, 0.93), f(s * 4.6, 0.85)]; area(q, C); line([...q, q[0]], 3.4); line([[cx + s * 12.6, hands - 0.6], [cx + s * 12.4, hands - 3]], 2); };
+  arm(1); arm(-1);
+  const body = [f(-10.5, 0), f(-9.8, 0.22), f(-7.2, 0.46), f(-6.6, 0.6), f(-8.8, 0.78), f(-7.4, 0.835), f(-2.6, 0.855), f(2.6, 0.855), f(7.4, 0.835), f(8.8, 0.78), f(6.6, 0.6), f(7.2, 0.46), f(9.8, 0.22), f(10.5, 0)];
+  area(body, C); line([...body, body[0]], 4);
+  const head = [f(-2.2, 0.84), f(-3.6, 0.9), f(-3.9, 0.95), f(-2.6, 0.99), f(0, 1), f(2.6, 0.99), f(3.9, 0.95), f(3.6, 0.9), f(2.2, 0.84)]; area(head, C); line([...head, head[0]], 4);
+  area([f(-2, 0.88), f(-2.3, 0.94), f(0, 0.975), f(2.3, 0.94), f(2, 0.88), f(0, 0.86)], 'rgba(70,50,28,.42)');   /* the hood's shadow, and no face in it */
+  for (const [a, b] of [[-6.5, -5.4], [-3.8, -3], [-1.2, -0.8], [1.6, 1], [4.2, 3.2], [7, 5.6]]) line([f(a * 1.25, 0.01), f(a, 0.24), f(b, 0.52)], 2.2, 'rgba(46,28,12,.6)');
+  for (const v of [0.6, 0.625]) line([f(-6.6, v), f(0, v - 0.012), f(6.6, v)], 2.4); for (let i = 0; i < 5; i++) line([f(-6 + i * 1.1, 0.79 - i * 0.012), f(-0.4 + i * 0.4, 0.66 - i * 0.004)], 1.8, 'rgba(46,28,12,.5)');
+  void h; void k;
+}
+
+function vault(inn) {
+  S = 7.25; X0 = -112.5; Y0 = 157; W = 2200; H = 1740; cv.width = W; cv.height = H; paper();
+  const LV = inn ? 58 : 2;
+  /* the lake and what is over it */
+  const bed = [[-116, 101], [-95, 101], [-95, 93], [-45, 93], [56, 93], [80, 93], [190, 93]], top = 105.6;
+  area([[-116, top], [190, top], [190, 93], [-45, 93], [-95, 93], [-95, 100], [-116, 101]], 'rgba(96,140,152,.62)');
+  rock([[-116, -90], [190, -90], [190, 93], [-45, 93], [-47, 112], [-52, 122], [-62, 130], [-73, 133.4], [-82, 126], [-88, 118], [-93, 117], [-93, 106], [-97, 103.8], [-116, 103.8]]);
+  line([[-116, 103.8], [-97, 103.8], [-93, 106]], 4); line([[-93, 116], [-88, 118], [-82, 126], [-73, 133.4], [-62, 130], [-52, 122], [-47, 112], [-45, 93], [56, 93]], 5); line([[80, 93], [190, 93]], 5);
+  line([[-45, top], [190, top]], 3.5, '#1f4858'); g.setLineDash([16, 12]); line([[-46, 103.2], [190, 103.2]], 2.4, '#1f4858', 0.4); g.setLineDash([]); ripples(-40, 180, top, 40);
+  at('the lake, at its high water and its low', 60, 110.2, 40, { it: 1, c: '#1f4858' });
+  for (const x of [-113, -104]) { area(box(x, 103.8, x + 1.4, 106.4), '#6a5a48'); line([...box(x, 103.8, x + 1.4, 106.4), [x, 103.8]], 2.4); }
+  /* the rooms */
+  const hall = [[0, 4], [0, 80], ...arc(65, 80, 65, Math.PI, 0, 26, 10.4).slice(1, -1), [130, 80], [130, 4], [112, 4], [112, -16], [68, -16], [68, 4]];
+  const stair = [[-92, 106], [-86, 106], [-51, 86], [-45, 86], [-3, 60], [0, 60], [0, 69], [-3, 69], [-44, 94.5], [-51, 94.5], [-84, 115], [-92, 115]];
+  const low = [[130, 4], [176, 4], [176, 62], [174, 67], [130, 67], [130, 60], [165, 60], [165, 16], [130, 13]], side = [[176, 30], [183.5, 30], [183.5, 36], [176, 36]], run = [[-12, 4], [0, 4], [0, 9], [-12, 9]];
+  room(stair, 0.16); room(hall); room(low, 0.2); room(side, 0.3); room(run, 0.35);
+  /* the hall's far wall: three tiers of blind arches and its ribs, faint */
+  inside(hall, () => {
+    const q = g.createLinearGradient(0, Y(90), 0, Y(-16)); q.addColorStop(0, 'rgba(120,150,140,.12)'); q.addColorStop(1, 'rgba(60,52,44,.42)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    const F = 'rgba(46,28,12,.34)';
+    for (const [y0, h, n] of [[4, 17, 9], [25, 14, 11], [43, 12, 13], [60, 9, 15]]) { for (let i = 0; i < n; i++) { const u0 = -1 + 2 * i / n, u1 = -1 + 2 * (i + 1) / n, e = (u) => 65 + 65 * Math.sin(u * Math.PI / 2), a = e(u0 + 0.03), b = e(u1 - 0.03), r = (b - a) / 2; area([[a, y0], ...arc((a + b) / 2, y0 + h - r, r, Math.PI, 0, 10), [b, y0]], 'rgba(60,40,20,.1)'); line([[a, y0], ...arc((a + b) / 2, y0 + h - r, r, Math.PI, 0, 10), [b, y0]], 1.8, F, 0.6); } line([[0, y0 + h + 1.6], [130, y0 + h + 1.6]], 2, F); }
+    for (let i = 1; i < 8; i++) { const x = 65 + 65 * Math.sin((-1 + i / 4) * Math.PI / 2); line([[x, 75], [65 + (x - 65) * 0.6, 84], [68, 91]], 2, F); }
+    /* the day that comes down through the lake */
+    const l = g.createLinearGradient(0, Y(90), 0, Y(4)); l.addColorStop(0, 'rgba(214,240,226,.75)'); l.addColorStop(1, 'rgba(214,240,226,.04)'); g.fillStyle = l; trace(px([[56, 91], [80, 91], [98, 2], [60, 2]])); g.fill();
+  });
+  /* the eye: the lake stands in it and does not fall */
+  line([[56, 93], [56, 88.6]], 6); line([[80, 93], [80, 88.6]], 6); line([[56, 89], [80, 89]], 3, '#1f4858');
+  falls(20, 5, 77, LV > 4 ? LV : 4); falls(100, 7, 77, LV > 4 ? LV : 4);
+  /* the rim stair, foreshortened */
+  const RS = [[8, 60, 27, 46], [27, 46, 6, 32], [6, 32, 27, 18], [27, 18, 8, 4]]; RS.forEach(([a, b, c, d]) => steps(a, b, c, d, 17, 2.4)); for (const [x, y] of [[27, 46], [6, 32], [27, 18]]) { area(box(x - 2.4, y - 3, x + 2.4, y), '#a98b5b'); line([...box(x - 2.4, y - 3, x + 2.4, y), [x - 2.4, y - 3]], 2.6); }
+  area(box(0, 56.5, 10, 60), '#a98b5b'); line([[0, 56.5], [10, 56.5], [10, 60], [0, 60]], 3.4);
+  figure(48, 4, 70, 73);
+  /* the bridge on its hands, the galleries at its ends, the stair up behind the falls */
+  steps(127, 60, 112, 74, 14, 2); area(box(108, 72.4, 116, 74), '#a98b5b');
+  area(box(0, 72.2, 116, 74), '#b89c6b'); line([[0, 72.2], [116, 72.2], [116, 74], [0, 74]], 3.4); for (let x = 3; x < 116; x += 3.2) line([[x, 74], [x, 75.1]], 2); line([[0, 75.1], [116, 75.1]], 2.4);
+  for (const [a, b] of [[10, 33], [63, 108]]) line(arc((a + b) / 2, 66, (b - a) / 2, Math.PI, 0, 18, 6), 2.8);
+  steps(9.5, 60, 2, 72.2, 12); g.setLineDash([]);
+  /* the pillar hall, the well and its ledge */
+  for (const x of [137, 144.5, 152, 159.5]) { area(box(x - 0.9, 4, x + 0.9, 13), '#b89c6b'); line([...box(x - 0.9, 4, x + 0.9, 13), [x - 0.9, 4]], 2.4); }
+  for (let y = 20; y < 58; y += 6) line([[165, y], [167, y - 0.4]], 2.2);
+  if (inn) { wash([[0, -16], [0, 58], [130, 58], [130, 13], [165, 16], [165, 58], [176, 58], [176, -16]].map((q) => [q[0], q[1] < 0 ? 4 : q[1]]), 58); wash([[68, -16], [68, 4], [112, 4], [112, -16]], 58); wash(side, 36); wash(run, 9); line([[0, 58], [130, 58]], 4, '#1f4858'); line([[165, 58], [176, 58]], 4, '#1f4858'); ripples(6, 122, 58, 34); }
+  else { g.setLineDash([16, 12]); line([[0, 58], [130, 58]], 3, '#1f4858', 0.4); line([[68, 2], [112, 2]], 3, '#1f4858', 0.4); g.setLineDash([]); wash(box(68, -16, 112, -15.4), -15.4); line([[29, 4], [31, 2.6], [37, 2.6], [38.6, 4]], 3); area([[29.6, 3.6], [31, 2.6], [37, 2.6], [38, 3.6]], 'rgba(60,104,118,.75)'); }
+  wall(hall); wall(stair); wall(low); wall(side, 4); wall(run, 4); if (!inn) line([[0, 4.4], [0, 8.6]], 9, '#3f7a69', 0.4);
+  g.clearRect(0, 0, 0, 0); area(box(-1.6, 60.2, 1.6, 68.6), '#ddc897'); area(box(128.4, 4.2, 131.6, 12.8), '#cdb98a'); area(box(128.4, 60.2, 131.6, 66.6), '#cdb98a'); if (inn) area(box(128.2, 4.2, 131.8, 12.8), '#2f5664');
+  area(box(-93.6, 106.3, -91, 114.6), '#3f7a69'); line([...box(-93.6, 106.3, -91, 114.6), [-93.6, 106.3]], 3);
+  steps(-86, 106, -51, 86, 34); steps(-45, 86, -3, 60, 40);
+  line([[56, 93], [56, 88.6]], 7); line([[80, 93], [80, 88.6]], 7); area(box(56.7, 88.7, 79.3, 93.6), 'rgb(143,179,182)'); line([[56.8, 88.6], [79.2, 88.6]], 3, '#1f4858');
+  if (!inn) steps(68, 4, 83, -16, 16); bell(5, 62, 3); bell(171, 9, 3.2); bell(5, 78, 4.4);
+  /* who is there */
+  const DR = '#38515a'; const men = inn ? [[80, 4], [83, 4], [120, 4]] : [[62, 4], [64.6, 4], [118, 4], [121, 4]]; men.forEach(([x, y]) => man(x, y, DR)); [[140.5, 4], [148, 4], [92, 74], [95, 74], [101, 74], [146, 60], [149, 60]].forEach(([x, y]) => man(x, y, DR));
+  if (inn) { g.save(); g.shadowColor = '#d8f4ee'; g.shadowBlur = 60; horse(98, 26, 5, '#cfe9e4'); g.restore(); } else horse(97, -15.8, 3.6, '#cfe9e4');
+  area(box(107.5, -13, 111, -5), '#d9ede2'); line([...box(107.5, -13, 111, -5), [107.5, -13]], 3); for (let y = -12; y < -5.4; y += 1.3) line([[108.2, y], [110.3, y]], 2.4, '#3f7a69', 0.5);
+  /* the way */
+  if (inn) {
+    way([[-108, 105.2], [-90, 107], [-86, 107], [-51, 87.2], [-45, 87.2], [-3, 61.2], [7, 61.2]]);
+    way([[171, 13], [171, 59.5]], 1); way([[170, 61.2], [131, 61.2], [127, 61.2], [112, 75.4], [9, 75.4]]);
+    way([[16, 75.4], [21, 77], [25.5, 70], [27, 58]], 1);
+    num(1, -100, 111); num(2, -48, 91.5); num(3, 13.5, 63); num(7, 171, 42); num(8, 155, 63.6); num(9, 88, 78.5); num(10, 12.5, 79.5); num(11, 29.5, 64);
+    num('J', 60.5, 84.5, PW); num('G', 104, 67, PW); area(box(98, 64, 103, 64.6), INK); num('R', -5.5, 8, PW);
+  } else {
+    way([[8, 61.2], [27, 47.2], [6, 33.2], [27, 19.2], [9, 5.2], [40, 5.2], [130, 5.2], [170, 5.2]].filter((q) => q[0] !== 40)); way([[104, 5.2], [106, 5.2]]);
+    way([[60, 5.2], [68, 5.2], [83, -14.6], [89, -14.6]]);
+    num(4, 31.5, 33); num(5, 63.5, 10.5); num(6, 148.5, 9.4); num(12, 99, -7);
+    num(3, 13.5, 63); num(9, 88, 78.5); num(10, 12.5, 79.5); num(7, 171, 42); num(1, -100, 111); num(2, -48, 91.5); num(8, 155, 63.6);
+    num('R', -5.5, 8, PW); num('J', 60.5, 84.5, PW); num('G', 104, 67, PW);
+  }
+  /* heights, inside the hall */
+  const dim = (x, a, b, s) => { line([[x, a], [x, b]], 2.6, INK, 0.3); for (const y of [a, b]) line([[x - 1.2, y], [x + 1.2, y]], 2.6, INK, 0.3); at(s, x - 1.6, (a + b) / 2, 36, { al: 'right' }); };
+  if (inn) { at('water in', 72, 53, 46, { it: 1, c: '#12323f', halo: 'rgba(190,214,212,.55)' }); at('58 m (190 ft) of it', 66, 47, 36, { it: 1, c: '#12323f', halo: 'rgba(190,214,212,.55)' }); man(8.4, 60, RED); }
+  else { dim(127, 4.4, 57.6, '56 m (180 ft)'); at('of water, gone in 90 seconds', 125.4, 25.4, 30, { al: 'right', it: 1 }); at('where the water stood', 70, 53.8, 36, { it: 1, c: '#1f4858' }); man(35, 4, RED); g.strokeStyle = RED; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(35), Y(6.6)); g.lineTo(X(35), Y(11)); g.stroke(); at('you', 35, 12, 38, { it: 1, c: RED, al: 'center' }); }
+  /* title and key */
+  const t = inn ? 'its water in' : 'its water out';
+  text('The Vault of the Tide', 74, 118, 88, { sc: 1 }); text(t, 960, 118, 66, { it: 1, c: '#1f4858' });
+  const kx = 74, ky = 700, kw = 716, kh = 905; g.fillStyle = 'rgba(238,224,186,.95)'; g.fillRect(kx - 14, ky, kw, kh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(kx - 14, ky, kw, kh); g.lineWidth = 1.2; g.strokeRect(kx - 6, ky + 8, kw - 16, kh - 16);
+  key(inn ? [[1, 'The door, on its rock in the lake'], [2, 'Down under the lake, 46 m'], [3, 'A black lake. Strike the first bell:|the water leaves (see the other picture)'], [7, 'Strike the second bell, and the water|carries you up a dark well'], [8, 'Up behind the waterfall'], [9, 'The high bridge. Fall off, and you swim'], [10, 'The great bell: the last pool drains too'], [11, 'Dive, while there is water to dive into']]
+    : [[4, 'Down the wall as the water leaves it'], [5, 'The floor you swam over. Eight of the|drowned dead walk on it'], [6, 'The pillar hall, and the second bell'], [7, 'Up the well as the water comes back'], [9, 'The high bridge. A fall from it now kills'], [10, 'The great bell empties the last pool'], [12, 'The deep: the creature of ice, and the|last carving']], kx + 36, ky + 74, inn ? 104 : 118, 37);
+  const bx = 850, by = 1530, bw = 1290, bh = 160; g.fillStyle = 'rgba(238,224,186,.95)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh);
+  key([['R', 'the magic run: a door open only while a bell rings']], bx + 40, by + 48, 0, 33, PW); key([['J', 'the great jump: up into the lake itself']], bx + 40, by + 98, 0, 33, PW); key([['G', 'the glide: a ledge behind the falls']], bx + 40, by + 146, 0, 33, PW);
+  man((bx + 896) / S + X0, Y0 - (by + 92) / S, RED); text('a person, to scale', bx + 922, by + 90, 36, { it: 1, c: RED, halo: 0 }); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); const s0 = bx + 880; g.moveTo(s0, by + 138); g.lineTo(s0 + 40 * S, by + 138); for (const k of [0, 20, 40]) { g.moveTo(s0 + k * S, by + 128); g.lineTo(s0 + k * S, by + 148); } g.stroke(); text('40 m', s0 + 40 * S + 14, by + 148, 32, { halo: 0 });
+  void bed; finish();
+}
+
+function crypt() {
+  S = 14.6; X0 = -20; Y0 = 24; W = 2160; H = 1660; cv.width = W; cv.height = H; paper();
+  rock([[-20, 0], [130, 0], [130, -110], [-20, -110]]);
+  /* the heath, the court, a standing stone, the grey wheat, and the cairn over the flue */
+  const cairn = [[2, 0], [2, 4.2], [4.5, 4.2], [4.5, 6.2], [7.5, 6.2], [7.5, 7.8], [14.5, 7.8], [14.5, 6.2], [17.5, 6.2], [17.5, 3.2], [20, 3.2], [20, 0]], lip = [[52, 0], [52, 2.6], [70, 2.6], [70, 0]];
+  for (const q of [cairn, lip]) { area(q, '#8a7657'); line(q, 5); }
+  line([[-20, 0], [2, 0]], 5); line([[20, 0], [52, 0]], 5); line([[70, 0], [130, 0]], 5);
+  for (const [x, h, l] of [[-13, 4, 1], [-5, 3.3, 0]]) { const q = [[x - 0.8, 0], [x - 0.6, h], [x + 0.5, h - 0.2], [x + 0.8, 0]]; area(q, '#6b5b45'); line([...q, q[0]], 4); if (l) for (let y = 1; y < h - 0.6; y += 0.6) line([[x - 0.3, y], [x + 0.25, y]], 4, '#d98a1c', 0.4); }
+  g.lineWidth = 2; for (let i = 0; i < 260; i++) { const x = rr(80, 127), h = rr(0.8, 1.5); line([[x, 0], [x + rr(-0.2, 0.35), h]], 2, R() < 0.5 ? '#8f8b7c' : '#6f6a5c', 0.5); } at('grey wheat', 104, 2.6, 38, { it: 1, al: 'center' });
+  const DK = 0.7, rooms = {
+    stair: [[2.4, 0.4], [5, 0.4], [14, -6], [14, -1.4], [6, 3.6], [2.4, 3.6]], fire: [[14, -6], [27, -6], [27, -0.8], [14, -0.8]], ash: [[29, -6], [55, -6], [55, -0.5], [29, -0.5]],
+    flue: [[55, -20], [55, 2.6], [67, 2.6], [67, -20]], land: [[67, -6], [71, -6], [89, -26], [89, -20.6], [73, -2], [67, -2]], drip: [[89, -26], [110, -26], [110, -20], [89, -20]], down: [[110, -26], [120, -38], [120, -32.6], [112, -20.6], [110, -20.6]],
+    long: [[120, -38], [84, -38], [84, -33], [120, -33]], ring: [[84, -40], [84, -30], ...arc(61, -30, 23, 0, Math.PI, 18, 10).slice(1), [38, -40]], old: [[36, -40], [22, -40], [22, -34], [36, -34]], back: [[22, -40], [14.5, -40], [14.5, -6], [18.5, -6], [18.5, -34], [22, -34]],
+  };
+  room(rooms.stair, 0.12); room(rooms.fire, 0.1); for (const k of ['ash', 'land', 'drip', 'down', 'long', 'ring', 'old', 'back']) room(rooms[k], DK); room(rooms.flue, 0.3);
+  const niche = [[67, -13.5], [71.5, -13.5], [71.5, -10.6], [67, -10.6]], hi = [[67, -1.4], [71.4, -1.4], [71.4, 1.6], [67, 1.6]]; room(niche, 0.6); room(hi, 0.45);
+  /* the light: a fire is a pool of it */
+  const glow = (x, y, r, a = 0.95) => { const q = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * S); q.addColorStop(0, `rgba(255,214,120,${a})`); q.addColorStop(0.35, `rgba(238,160,62,${a * 0.6})`); q.addColorStop(1, 'rgba(220,120,30,0)'); g.fillStyle = q; g.fillRect(X(x) - r * S, Y(y) - r * S, 2 * r * S, 2 * r * S); };
+  const hearth = (x, y, lit, k = 1) => { const q = [[x - 1.1 * k, y], [x - 0.7 * k, y + 1.1 * k], [x + 0.7 * k, y + 1.1 * k], [x + 1.1 * k, y]]; area(q, '#4a3626'); line([...q, q[0]], 3); if (lit) { g.fillStyle = '#e2701a'; const a = X(x), b = Y(y + 1.1 * k), s = S * k; g.beginPath(); g.moveTo(a - s * 0.6, b); g.quadraticCurveTo(a - s * 0.7, b - s, a - s * 0.1, b - s * 1.9); g.quadraticCurveTo(a + s * 0.1, b - s * 1.2, a + s * 0.3, b - s * 1.35); g.quadraticCurveTo(a + s * 0.8, b - s * 0.7, a + s * 0.6, b); g.fill(); g.fillStyle = '#ffdc7a'; g.beginPath(); g.ellipse(a, b - s * 0.4, s * 0.26, s * 0.5, 0, 0, TAU); g.fill(); } else { g.strokeStyle = '#c9b88c'; g.lineWidth = 2.6; g.beginPath(); g.arc(X(x), Y(y + 1.5 * k), S * 0.55 * k, Math.PI, 0); g.stroke(); } };
+  inside(rooms.fire, () => glow(20.5, -4, 11)); inside(rooms.stair, () => glow(16, -4, 9, 0.6));
+  inside(rooms.ash, () => glow(51.5, -4.4, 9, 0.9)); inside(rooms.flue, () => { const q = g.createLinearGradient(0, Y(8), 0, Y(-20)); q.addColorStop(0, 'rgba(250,246,222,.95)'); q.addColorStop(0.6, 'rgba(200,196,170,.3)'); q.addColorStop(1, 'rgba(30,22,16,.62)'); g.fillStyle = q; g.fillRect(0, 0, W, H); });
+  inside(rooms.ring, () => { const q = g.createLinearGradient(0, Y(-20), 0, Y(-40)); q.addColorStop(0, 'rgba(210,206,184,.35)'); q.addColorStop(1, 'rgba(210,206,184,.03)'); g.fillStyle = q; trace(px([[56, -20], [66, -20], [72, -40], [50, -40]])); g.fill(); glow(43.5, -38, 8, 0.9); });
+  inside(rooms.back, () => glow(16.5, -7, 6, 0.6));
+  /* what is in them */
+  steps(5, 0.4, 14, -6, 12); steps(71, -6, 89, -26, 34); steps(110, -26, 120, -38, 20);
+  for (let i = 0; i < 17; i++) { const y = -38.4 + i * 1.95, a = i % 2 ? 14.8 : 17.8; line([[a, y], [i % 2 ? 18.2 : 14.8, y + 1.95]], 3, '#cbb88b'); }
+  g.fillStyle = 'rgba(178,172,156,.9)'; for (const [x0, x1, y] of [[29.4, 54.6, -6], [84.4, 119, -38]]) { g.beginPath(); g.moveTo(X(x0), Y(y)); for (let x = x0; x <= x1; x += 1.3) g.lineTo(X(x), Y(y + rr(0.2, 0.75))); g.lineTo(X(x1), Y(y)); g.fill(); }
+  line([[56.5, -6], [55, -6]], 5); area([[55, -6.7], [57.4, -6.7], [57.4, -6], [55, -6]], '#a98b5b'); line([[55, -6.7], [57.4, -6.7], [57.4, -6], [55, -6]], 3); area([[64.8, -6.7], [67, -6.7], [67, -6], [64.8, -6]], '#a98b5b'); line([[67, -6.7], [64.8, -6.7], [64.8, -6], [67, -6]], 3); g.setLineDash([10, 9]); line([[57.4, -6.3], [64.8, -6.3]], 5, '#e2cd98', 0.3); g.setLineDash([]);
+  for (let x = 55.8; x < 67; x += 1.3) line([[x, -19.4], [x, -20.4]], 4); line([[55, -19.9], [67, -19.9]], 5);
+  g.strokeStyle = 'rgba(178,206,208,.9)'; g.lineWidth = 2.6; for (let i = 0; i < 30; i++) { const x = X(rr(93, 109)), y = Y(rr(-20.6, -24.6)); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rr(10, 24)); g.stroke(); } area(box(94, -26, 107, -25.75), '#7fa3aa');
+  hearth(20.5, -6, 1, 1.3); hearth(51.5, -6, 1); hearth(80.6, -16.8, 0, 0.8); hearth(91, -26, 0); hearth(43.5, -40, 1); hearth(78, -40, 0); hearth(56, -40, 0, 0.9); hearth(69, -40, 0, 0.9);
+  const DEAD = '#f0e8d2'; [[34, -5.6], [36, -5.6], [42.5, -5.6], [76, -11.4], [85, -21.4], [98, -26], [100.4, -26], [105, -26], [90, -37.6], [92, -37.6], [101, -37.6], [109, -37.6], [111, -37.6]].forEach(([x, y]) => man(x, y, DEAD));
+  /* the stones, and the giant of broken stone */
+  for (const [x, h] of [[47.5, 6], [51.5, 7], [71.5, 7], [75.2, 6]]) { const q = [[x - 0.9, -40], [x - 0.6, -40 + h], [x + 0.6, -40 + h - 0.3], [x + 0.9, -40]]; area(q, '#75644c'); line([...q, q[0]], 3); for (let y = -39; y < -40 + h - 1; y += 0.8) line([[x - 0.35, y], [x + 0.3, y]], 3, x < 50 ? '#f0a030' : '#40332a', 0.4); }
+  const bl = (x, y, w, h, a = 0) => { g.save(); g.translate(X(x), Y(y)); g.rotate(a); g.fillStyle = '#b09a74'; g.strokeStyle = INK; g.lineWidth = 3; g.fillRect(-w * S / 2, -h * S / 2, w * S, h * S); g.strokeRect(-w * S / 2, -h * S / 2, w * S, h * S); g.restore(); };
+  const gx = 61.5; [[-1.3, -38.9, 1.2, 1.9, 0.05], [-1.4, -36.9, 1.1, 1.7, -0.1], [1.4, -38.9, 1.2, 1.9, -0.05], [1.3, -36.9, 1.1, 1.7, 0.1], [0, -35.4, 3, 1.1, 0.03], [0, -34, 3.7, 1.5, -0.04], [-0.1, -32.5, 0.0, 0, 0], [0.1, -32.3, 1.4, 1.3, 0.15], [-2.9, -34.2, 1.1, 1.8, 0.35], [-3.8, -36.1, 1.2, 1.8, 0.1], [-4.1, -38, 1.6, 1.5, -0.1], [2.8, -33.3, 1.1, 1.7, -0.7], [4.1, -32, 1.1, 1.7, -0.6], [5.1, -30.5, 1.8, 1.6, -0.3]].forEach(([x, y, w, h, a]) => w && bl(gx + x, y, w, h, a)); glow(gx - 0.2, -33.2, 1.5, 0.9);
+  area([[24.5, -40], [25, -35.4], [28, -35.1], [28.6, -40]], '#75644c'); line([[24.5, -40], [25, -35.4], [28, -35.1], [28.6, -40]], 4); for (let y = -39; y < -36; y += 0.8) line([[25.6, y], [27.5, y]], 3.4, '#f0a030', 0.4); line([[25.2, -36], [26.6, -37.4], [26, -38.4], [28, -39.6]], 4, '#1c1008');
+  for (const k in rooms) wall(rooms[k], 5.5); wall(niche, 4); wall(hi, 4);
+  /* doorways cut through the walls they share */
+  const gap = (x0, y0, x1, y1, d) => area(box(x0, y0, x1, y1), d ? '#7d6f59' : '#e3c78e'); gap(13.4, -5.8, 14.6, -2, 0); gap(26.6, -5.8, 29.4, -2.6, 1); line([[27, -2.6], [29, -2.6]], 5); line([[27, -6], [29, -6]], 5); gap(54.4, -5.7, 55.6, -2.6, 1); gap(66.4, -5.7, 67.6, -2.6, 1); gap(88.4, -25.8, 89.6, -21.4, 1); gap(109.4, -25.8, 110.6, -21.4, 1); gap(119.4, -37.6, 120.6, -33.6, 1); gap(83.4, -37.8, 84.6, -33.6, 1); gap(35.6, -39.8, 38.4, -36, 1); line([[36, -36], [38, -36]], 5); line([[36, -40], [38, -40]], 5); gap(21.4, -39.8, 22.6, -36, 1); area(box(55.4, -20.8, 66.6, -20.1), '#6b5d4a');
+  for (let x = 14.9; x < 18.4; x += 0.8) line([[x, -6.5], [x, -5.5]], 4); area(box(55.5, 1.8, 66.5, 3.2), '#f3ecd0'); g.strokeStyle = 'rgba(80,70,60,.4)';
+  area(box(2, 0.6, 2.8, 3.4), '#2b2726');
+  way([[-10, 1], [5, 1.4], [14, -5], [30, -5], [55, -5], [57, -5.3], [65, -5.3], [71, -5], [89, -25], [110, -25], [119, -36.8], [84, -36.8], [80, -39], [38, -39], [22, -39], [16.6, -37], [16.6, -7]]);
+  num(1, 8.5, 1.4); num(2, 23.6, -2.6); num(3, 45.5, -2.9); num(4, 61, -3.6); num(5, 78.6, -8.4); num(6, 101.5, -22.3); num(7, 102, -34.6); num(8, 52.6, -29.6); num(9, 30.6, -36.8); num(10, 16.5, -23);
+  num('J', 69.6, 0.2, PW); num('G', 69.8, -12, PW); num('R', 115.5, -35.2, PW); you(-9, 0, -9, 6.6);
+  const dim = (x, a, b, s, al = 'left') => { line([[x, a], [x, b]], 3, INK, 0.3); for (const y of [a, b]) line([[x - 0.6, y], [x + 0.6, y]], 3, INK, 0.3); at(s, x + (al === 'left' ? 0.9 : -0.9), (a + b) / 2, 38, { al }); };
+  dim(3.5, -0.4, -40, '40 m', 'right'); at('(130 ft)', 2.6, -22.3, 34, { al: 'right' });
+  text('The Crypt of Embers', 74, 118, 88, { sc: 1 }); text('the dead here get up again until you light the fire in their room', 78, 174, 44, { it: 1, c: RED });
+  const ky = 1010, kh = 594; g.fillStyle = 'rgba(238,224,186,.96)'; g.fillRect(60, ky, W - 120, kh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(60, ky, W - 120, kh); g.lineWidth = 1.2; g.strokeRect(68, ky + 8, W - 136, kh - 16);
+  const A = [[1, 'The iron door, and the last of the day'], [2, 'The one fire still burning. Light a torch'], [3, 'The ash hall: three of the dead'], [4, 'Round the chimney, in the wind'], [5, 'The long stair down']], B = [[6, 'The dripping room: water puts out a torch'], [7, 'The long dark: no fire in it at all'], [8, 'The stone giant, among the oldest stones'], [9, 'The oldest stone, cut by a fresh hand'], [10, 'A stair straight back to the first fire']];
+  key(A, 112, ky + 66, 84, 38); key(B, 1130, ky + 66, 84, 38);
+  key([['R', 'the magic run'], ['J', 'the great jump'], ['G', 'the glide']].map((q) => q), -999, 0, 0, 1, PW);
+  [['R', 'the magic run: two lamps, one flame', 112], ['J', 'the great jump: a ledge', 830], ['G', 'the glide: a niche under a lip', 1400]].forEach(([n, s, x]) => key([[n, s]], x, ky + 548, 0, 34, PW));
+  finish();
+}
+await Promise.all([document.fonts.load('40px Fell'), document.fonts.load('italic 40px Fell'), document.fonts.load('40px FellSC')]);
+if (p === 'crypt') crypt(); else vault(p === 'in'); window.done = true;
+</script>
