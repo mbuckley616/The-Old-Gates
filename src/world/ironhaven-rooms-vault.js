@@ -6,6 +6,7 @@
      ironhaven-vault-plan.js     every number, and the ground, the ceilings and the water's curve, as plain functions
      ironhaven-vault-tide.js     whether it is in or out, how high it stands now, and what it does with a body
      ironhaven-vault-stone.js    the plain shell, part by part, and the stone that is dark where the water was
+     ironhaven-vault-giant.js    the marble giant in the middle, and its material, which the bridge has too
      ironhaven-vault-solid.js    what of the walls is solid, and the recesses in the round wall
      ironhaven-vault-water.js    the sheet, the whirls, the falls, the lake in the eye of the roof
      ironhaven-vault-things.js   the bells, the gates, the lamps
@@ -26,6 +27,7 @@ import { PARTS, lintels, troughs, mesher, meshOf, stoneMaterial, VAULT_U } from 
 import { buildSheet, buildFalls, buildRuns, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
 import { buildBells, buildGates, buildLamps, moveThings, ring, blow, shot, bells } from './ironhaven-vault-things.js';
 import { palely, resetPale } from './ironhaven-vault-pale.js';
+import { giant, marbleMaterial } from './ironhaven-vault-giant.js';
 import { solids } from './ironhaven-vault-solid.js';
 import { gloomVolume } from '../render/gloom.js';
 import { clamp, damp } from '../core/util.js';
@@ -37,7 +39,8 @@ const noPale = () => PIECES.some((p) => p.pale === false);
 
 function build(g, zone) {
   const k = { T, plan: PLAN, tide: { ...TIDE, ring }, group: g, zone, mesher, mesh: (M, name, o) => { const m = meshOf(M, name, o); if (m) g.add(m); return m; }, stone: (m) => { m.material = stoneMaterial(); return m; } };
-  for (const id in PARTS) if (!gone(id)) PARTS[id](k);
+  const parts = { ...PARTS, giant }; for (const id in parts) if (!gone(id)) parts[id](k);
+  { const m = g.getObjectByName('vault:bridge'); if (m) m.material = marbleMaterial(); }   /* what the giant carries is of the giant’s marble */
   lintels(zone); solids(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
   sheet = buildSheet(); g.add(sheet, buildFalls(), buildRuns(), buildPane());
   zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.2 : -1.0);
