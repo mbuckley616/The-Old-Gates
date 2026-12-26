@@ -33,7 +33,7 @@ try {
         const fill = (P, col) => { g.filter = 'blur(1.2px)'; g.fillStyle = col; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1])))); g.fill(); g.filter = 'none'; };
         for (const P of L.FIELDS) fill(P, '#0000ff'); for (const P of L.VINES) fill(P, '#500000');
         for (const k in L.ROADS) { stroke(pts(L.ROADS[k]), k === 'royale' || k === 'plain' ? 8 : 5, '#700000', 2); stroke(pts(L.ROADS[k]), k === 'royale' || k === 'plain' ? 5 : 2.6, '#900000', 0.8); } stroke(pts(L.ZIG), 8, '#700000', 1.5); stroke(pts(L.ZIG), 5, '#900000', 0.8);
-        g.fillStyle = '#00b800'; const S = 4; for (let z = -700; z < 300; z += S) for (let x = 100; x < 680; x += S) { const n = z < -100; if (L.polyD(x, z, n ? L.NORTH : L.SOUTH) > 0) continue; const e = L.inland(x, z); if (n && z > -470 && z < -262 && e < 186 && x > 470) continue; if (n && z < -478 && ((x * 7 + z * 3) % 5 === 0)) continue; g.fillRect(X(x), Z(z), S, S); }
+        g.fillStyle = '#00b800'; const S = 2; for (let z = -700; z < 300; z += S) for (let x = 100; x < 680; x += S) { const n = z < -100; if (L.polyD(x, z, n ? L.NORTH : L.SOUTH) > 0) continue; const e = L.inland(x, z); if (n && z > -470 && z < -262 && e < 186 && x > 470) continue; if (n && z < -474 && U.fbm(x * 0.035, z * 0.035, 2, 77) > -0.06) continue; g.fillRect(X(x), Z(z), S, S); }
         for (let z = 600; z < 850; z += S) for (let x = 270; x < 560; x += S) if (L.polyD(x, z, L.PORT) < 2) g.fillRect(X(x), Z(z), S, S);
         disc(L.QUARRY.x, L.QUARRY.z, 70, '#00b000', 5);
         for (let z = 300; z < 620; z += S) for (let x = 440; x < 900; x += S) { const e = L.inland(x, z); if (e > -30 && e < 70 && L.polyD(x, z, L.PORT) > 4) { g.fillStyle = '#a00000'; g.fillRect(X(x), Z(z), S, S); } }
@@ -47,6 +47,23 @@ try {
     return { ms, join, ...made };
   }, +arg('q', 2));
   console.log(JSON.stringify(made));
+  /* the city from straight above, for its plan: the sea laid as one flat sheet */
+  if (only.includes('plan')) {
+    const r = await page.evaluate(async () => {
+      const S = await import('/src/render/shared.js'); G.t = 20; G.sky.hour = 14; G.go(400, -300); G.noDraw = true; G.run(60, 1 / 60);
+      const w = 1680, h = 2520, cam = new THREE.OrthographicCamera(-350, 350, 525, -525, 1, 600); cam.up.set(0, 0, -1); cam.position.set(410, 400, -195); cam.lookAt(410, 0, -195);
+      G.noDraw = false; G.step(1e-4); G.noDraw = true;
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshBasicMaterial({ color: 0x5f97b4 })); sea.rotation.x = -Math.PI / 2; sea.position.y = 0.02; G.scene.add(sea);
+      const R = G.renderer, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }), fd = S.U.uFogDensity.value; S.U.uFogDensity.value = 0; S.U.uAir.value.x = 0;
+      const hid = []; G.scene.traverse((o) => { if (o !== sea && o.visible && (o === G.sky.dome || o === G.grass.group || o === G.water.mesh || o.isPoints || o.isSprite || (o.material && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; hid.push(o); } });
+      R.setRenderTarget(rt); R.clear(); R.render(G.scene, cam); const buf = new Uint16Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, buf); R.setRenderTarget(null);
+      for (const o of hid) o.visible = true; G.scene.remove(sea); S.U.uFogDensity.value = fd;
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h), f = THREE.DataUtils.fromHalfFloat;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = ((h - 1 - j) * w + i) * 4, b = (j * w + i) * 4; for (let q = 0; q < 3; q++) { const v = f(buf[a + q]) * 0.8, t = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); im.data[b + q] = 255 * Math.pow(Math.min(1, Math.max(0, t)), 1 / 2.2); } im.data[b + 3] = 255; }
+      x.putImageData(im, 0, 0); return c.toDataURL('image/webp', 0.88);
+    });
+    fs.writeFileSync(path.resolve(root, arg('out', 'tests/tmp'), 'gilded-coast-above.webp'), Buffer.from(r.split(',')[1], 'base64')); console.log('plan');
+  }
   /* the two cities from the side, at one scale: the built one from its lake, this one from up its river. Straight on,
      nothing nearer looking larger; cut off in front of the first house and behind the last. PNG with nothing behind */
   if (only.includes('side')) for (const [zone, o] of [['ironhaven', { c: [0, -64], dir: [0, -1], half: 262, far: 470, base: 215 }], ['coast', { c: [60, -196], dir: [1, 0], half: 512, far: 624, base: 0 }]]) {
@@ -56,7 +73,8 @@ try {
       G.noDraw = false; G.step(1e-4); G.noDraw = true;
       const R = G.renderer, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); S.U.uFogDensity.value = 0; S.U.uAir.value.x = 0;
       const hid = []; for (const m of [G.sky.dome, G.grass.group, G.water.mesh]) if (m && m.visible) { m.visible = false; hid.push(m); }
-      G.scene.traverse((o) => { if (o.visible && (o.isPoints || o.isSprite || (o.material && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; hid.push(o); } });
+      G.scene.traverse((o) => { if (o.visible && (o.isPoints || o.isSprite || /smoke|glow|flame|coals/i.test(o.name) || (o.material && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; hid.push(o); } });
+      G.scene.traverse((o) => { if (o.name === 'ironhaven:hammers:root') o.autoUpdate = false; });   /* it would show its smoke again */
       const bg = G.scene.background; G.scene.background = null; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(G.scene, cam);
       const buf = new Uint16Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, buf); R.setRenderTarget(null); G.scene.background = bg; for (const m of hid) m.visible = true;
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h), f = THREE.DataUtils.fromHalfFloat;
@@ -66,7 +84,7 @@ try {
     fs.writeFileSync(path.resolve(root, arg('out', 'tests/tmp'), `gilded-coast-side-${zone}.webp`), Buffer.from(r.split(',')[1], 'base64')); console.log('side', zone);
   }
   if (only.includes('side')) await page.evaluate(async () => { (await import('/src/game/play.js')).showZone('coast'); });
-  for (const id of only.length ? only.filter((k) => k !== 'side') : ['road']) {
+  for (const id of only.length ? only.filter((k) => k !== 'side' && k !== 'plan') : ['road']) {
     const v = VIEWS[id] || JSON.parse(id), name = VIEWS[id] ? id : 'try';
     const r = await page.evaluate((v) => {
       const y = (a) => Math.max(G.Land.heightAt(a[0], a[1]), 0) + a[2], pos = new THREE.Vector3(v.eye[0], y(v.eye), v.eye[1]), at = new THREE.Vector3(v.at[0], v.at[2], v.at[1]), w = v.who || v.eye;

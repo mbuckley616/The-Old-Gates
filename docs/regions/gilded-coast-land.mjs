@@ -14,7 +14,13 @@ const COAST = [[-1400, 640], [-1024, 700], [-960, 742], [-890, 770], [-820, 706]
 export const coastX = (z) => { const P = COAST; if (z <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (z <= P[i][0]) { const t = (z - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return lerp(P[i - 1][1], P[i][1], t * t * (3 - 2 * t) * 0.5 + t * 0.5); } return P[P.length - 1][1]; };
 const wander = (z) => (fbm(z * 0.012, 3.1, 3, 911) * 26 + fbm(z * 0.05, 9.7, 2, 913) * 6) * (smooth(-650, -720, z) + smooth(300, 340, z) * smooth(600, 570, z) + smooth(840, 880, z));
 /* metres inland of the shore, under 0 in the sea */
-export const inland = (x, z) => { const e = 14, k = (coastX(z + e) - coastX(z - e)) / (2 * e); return (coastX(z) + wander(z) - x) / Math.sqrt(1 + k * k); };
+const SHORE = Array.from({ length: 321 }, (_, i) => { const z = -1280 + i * 8; return [coastX(z) + wander(z), z]; });
+export function inland(x, z) {
+  const e = 14, k = (coastX(z + e) - coastX(z - e)) / (2 * e), w = coastX(z) + wander(z) - x, d = w / Math.sqrt(1 + k * k); if (Math.abs(d) > 320 || Math.abs(k) < 0.25 && Math.abs(d) < 24) return d;
+  /* where the shore turns, the way straight east is not the short one: the nearest point of the shore itself */
+  let b = 1e9; const i0 = Math.max(1, Math.floor((z + 1280 - 330) / 8)), i1 = Math.min(320, Math.ceil((z + 1280 + 330) / 8)); for (let i = i0; i <= i1; i++) { const p = SHORE[i - 1], q = SHORE[i], dx = q[0] - p[0], dz = q[1] - p[1], t = sat(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)), h = (x - p[0] - t * dx) ** 2 + (z - p[1] - t * dz) ** 2; if (h < b) b = h; }
+  return Math.sign(w) * Math.sqrt(b);
+}
 
 /* ---- the river: [x, z, half its width]; at the sea's level from the pool under the falls to the mouth ---- */
 export const RIVER = [[-428, -66, 34], [-330, -34, 42], [-210, -52, 52], [-140, -78, 58], [-30, -138, 78], [90, -172, 84], [230, -172, 104], [330, -165, 138], [430, -165, 150], [540, -165, 158], [680, -165, 190]];
@@ -108,7 +114,7 @@ export function raw(x, z) {
   }
   // the river's valley
   const d = riverD(x, z);
-  if (d < 190 && s > 90 && (d < 0 || e > 0)) h = lerp(d > 0 ? 0.7 + d * 0.05 : -1.2 - 5 * smooth(0, -24, d), h, smooth(8, 190, d) * (s < FACE ? smooth(10, 60, d) : 1));
+  if (d < 190 && s > 90 && (d < 0 || e > 0)) { const sea = h; h = lerp(d > 0 ? 0.7 + d * 0.05 : -1.2 - 5 * smooth(0, -24, d), h, smooth(8, 190, d) * (s < FACE ? smooth(10, 60, d) : 1)); if (e < 0) h = Math.min(h, sea); }
   { const i = Math.hypot(x - ISLE.x, (z - ISLE.z) * 1.25); if (i < ISLE.r + 16) h = Math.max(h, lerp(ISLE.y, -3, smooth(ISLE.r - 8, ISLE.r + 12, i))); }
   // the city and the port: their own ground inside their lines, the country's again 60 m out
   if (x > 0 && e > -30) {
