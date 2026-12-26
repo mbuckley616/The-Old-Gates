@@ -38,12 +38,84 @@ function dC(q, x, y, z) {
   if (Math.sign(yy) * q.a2 * y2 < k) return Math.sqrt(x2 + y2) * q.il2 - q.ra;
   return (Math.sqrt(x2 * q.a2 * q.il2) + yy * q.rr) * q.il2 - q.ra;
 }
+// ---- the head's own stone (Session 3615). The skull is not a ball: it is the head the game's people have (the slices
+// of actors/figure.js, Session 3609, copied here so that this file still knows nothing of the game), a real head's
+// measures, and the face is carved on it. A slice at a height: [y, half width, front, back, squareness, how far the
+// front narrows]; `DY` is how much higher this man's head is than theirs.
+const sm = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }, gs = (x, s) => Math.exp(-0.5 * (x / s) * (x / s));
+const SLICES = [
+  [1.568, 0.011, -0.079, -0.071, 2, 0], [1.5715, 0.022, -0.0875, -0.065, 2.3, 0], [1.577, 0.0312, -0.0925, -0.053, 2.3, 0], [1.584, 0.039, -0.0945, -0.038, 2.1, 0],
+  [1.591, 0.0455, -0.093, -0.023, 1.9, 0], [1.597, 0.0505, -0.091, -0.009, 1.75, 0], [1.603, 0.0542, -0.092, 0.005, 1.7, 0], [1.609, 0.0562, -0.0938, 0.028, 1.72, 0.02],
+  [1.615, 0.0574, -0.0952, 0.045, 1.75, 0.04], [1.622, 0.059, -0.0962, 0.058, 1.8, 0.06], [1.63, 0.0605, -0.0965, 0.068, 1.85, 0.08], [1.638, 0.062, -0.0962, 0.075, 1.9, 0.1],
+  [1.65, 0.065, -0.0945, 0.084, 2.1, 0.11], [1.662, 0.068, -0.0925, 0.0905, 2.3, 0.1], [1.684, 0.0695, -0.0905, 0.096, 2.55, 0.08], [1.7, 0.0715, -0.096, 0.098, 2.5, 0.09],
+  [1.712, 0.0737, -0.097, 0.098, 2.3, 0.11], [1.727, 0.0755, -0.0955, 0.097, 2.1, 0.12], [1.745, 0.075, -0.09, 0.093, 2.1, 0.1], [1.757, 0.0728, -0.083, 0.088, 2.1, 0.09],
+  [1.772, 0.0672, -0.068, 0.079, 2.1, 0.07], [1.788, 0.053, -0.042, 0.06, 2.05, 0.04], [1.797, 0.033, -0.016, 0.036, 2, 0], [1.8, 0.006, 0.006, 0.016, 2, 0],
+];
+const CHIN_Y = 1.568, CROWN = 1.8, DY = 0.065, SKN = 465, SKT = (() => {
+  const K = SLICES, n = K.length, T = new Float32Array(SKN * 5);
+  for (let j = 0; j < SKN; j++) { const t = CHIN_Y + (CROWN - CHIN_Y) * j / (SKN - 1); let i = 0; while (i < n - 2 && t > K[i + 1][0]) i++;
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(n - 1, i + 2)], h = c[0] - b[0], u = sat((t - b[0]) / h), u2 = u * u, u3 = u2 * u;
+    for (let k = 1; k < 6; k++) { const m0 = ((c[k] - a[k]) / (c[0] - a[0])) * h, m1 = ((d[k] - b[k]) / (d[0] - b[0])) * h; T[j * 5 + k - 1] = (2 * u3 - 3 * u2 + 1) * b[k] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * c[k] + (u3 - u2) * m1; } }
+  return T; })();
+let K1 = 0, K2 = 0, K3 = 0, K4 = 2, K5 = 0;
+/* the slice at a height, left in K1 to K5; the jaw is a little broader than a townsman's */
+function slice(y) { const t = sat((y - CHIN_Y) / (CROWN - CHIN_Y)) * (SKN - 1), i = Math.min(SKN - 2, t | 0), f = t - i, T = SKT, o = i * 5;
+  K1 = (T[o] + (T[o + 5] - T[o]) * f) * (1 - 0.05 * sm(1.668, 1.61, y)) * (1 - 0.1 * sm(1.606, 1.576, y)); K2 = T[o + 1] + (T[o + 6] - T[o + 1]) * f; K3 = T[o + 2] + (T[o + 7] - T[o + 2]) * f; K4 = T[o + 3] + (T[o + 8] - T[o + 3]) * f; K4 = 2.04 + (K4 - 2.04) * 0.45; K5 = T[o + 4] + (T[o + 9] - T[o + 4]) * f; }
+/* where the hair begins, by the angle round from the front (degrees): over the brow, back at the temples, down over the
+   ear and to the nape; and how thick it lies on the skull above that line */
+const HLINE = [[0, 1.752], [22, 1.755], [42, 1.75], [56, 1.738], [68, 1.716], [80, 1.69], [94, 1.662], [120, 1.632], [180, 1.604]], HT = 0.02;
+const hairline = (a) => { let i = 0; while (i < HLINE.length - 2 && a > HLINE[i + 1][0]) i++; const p = HLINE[i], q = HLINE[i + 1]; return lerp(p[1], q[1], sat((a - p[0]) / (q[0] - p[0]))); };
+const hairT = (y, a) => { const h = hairline(a); return HT * sm(h - 0.004, h + 0.03, y); };
+/* the face as relief on the skull, in metres out of it: what is broad and soft (the sockets, the brow's shelf, the
+   cheekbones, the mound the mouth stands on, the chin). What is small and sharp is clay laid on after */
+function faceRelief(x, y) {
+  const ax = Math.abs(x), ex = ax - 0.0318; let d = 0;
+  d -= 0.0115 * gs(ex, 0.0165) * gs(y - 1.6845, y > 1.6845 ? 0.0105 : 0.0078);
+  d += 0.0072 * gs(y - (1.7005 + 0.003 * sm(0, 0.03, ax) - 0.0045 * sm(0.036, 0.066, ax)), 0.006) * sm(0.0, 0.014, ax) * sm(0.068, 0.042, ax);
+  d -= 0.0035 * gs(ax - 0.0175, 0.006) * gs(y - 1.689, 0.008);
+  d += 0.0034 * gs(ax, 0.011) * gs(y - 1.701, 0.009);
+  d += 0.0014 * gs(ax, 0.04) * gs(y - 1.73, 0.016);
+  d -= 0.0016 * gs(ax - 0.064, 0.012) * gs(y - 1.712, 0.016);
+  d += 0.005 * gs(ax - 0.052, 0.017) * gs(y - 1.66, 0.016);
+  d -= 0.001 * gs(ax - 0.044, 0.014) * gs(y - 1.626, 0.016);
+  d += 0.002 * gs(x, 0.024) * gs(y - 1.62, 0.014);
+  d -= 0.0026 * gs(y - 1.6, 0.0045) * sm(0.028, 0.006, ax);
+  d += 0.0046 * gs(x, 0.0175) * gs(y - 1.5835, 0.0095);
+  return d * sm(0.088, 0.06, ax);
+}
+/* how far a point is from the head's stone: skull, face and the hair's depth as one shape */
+function dS(q, X, Y, Z) {
+  const m = q.inv, x = m[0] * X + m[4] * Y + m[8] * Z + m[12], y = m[1] * X + m[5] * Y + m[9] * Z + m[13], z = m[2] * X + m[6] * Y + m[10] * Z + m[14];
+  const yc = y < CHIN_Y ? CHIN_Y : y > CROWN - 0.001 ? CROWN - 0.001 : y; slice(yc);
+  const ax = Math.abs(x), zc = K3 < 0 ? K3 : 0, dz = z - zc, front = dz < 0, b = front ? zc - K2 : K3 - zc; let d;
+  if (b < 1e-4) d = Math.hypot(Math.max(ax - K1, 0), dz);   /* behind the jaw's own back edge there is no head */
+  else {
+    const n = K4, w = Math.pow(Math.abs(dz) / b, n), u = Math.pow(ax / K1, n), cs = front ? Math.sqrt(w / (u + w + 1e-12)) : 0, a = K1 * (1 - K5 * Math.pow(cs, 1.3));
+    const g = Math.pow(Math.pow(ax / a, n) + w, 1 / n), r = Math.hypot(ax, dz);
+    d = g < 0.02 ? -Math.min(a, b) : r * (1 - 1 / g);
+    if (front && g > 0.5) d -= faceRelief(x / g, yc);
+    if (g > 0.5) d -= hairT(yc, Math.atan2(ax, -dz) * 57.29578);
+  }
+  d *= 0.85;
+  if (y > CROWN) { const e = y - CROWN; return d > 0 ? Math.hypot(d, e) : Math.max(d, e); }
+  if (y < CHIN_Y) { const e = CHIN_Y - y; return d > 0 ? Math.hypot(d, e) : Math.max(d, e); }
+  return d;
+}
+/* a place on the hair: at a height and an angle round from the front (degrees, his right positive), `out` over it */
+function onHair(y, deg, out = 0) {
+  y = Math.min(CROWN - 0.002, Math.max(CHIN_Y + 0.03, y)); slice(y);
+  const phi = deg * 0.0174533, cs = Math.cos(phi), sn = Math.sin(phi), e = 2 / K4, pw = (c) => Math.sign(c) * Math.pow(Math.abs(c), e), zc = K3 < 0 ? K3 : 0;
+  const x = K1 * pw(sn) * (1 - K5 * Math.pow(Math.max(0, cs), 1.3)), z = cs > 0 ? zc - (zc - K2) * pw(cs) : zc + (K3 - zc) * Math.pow(-cs, e);
+  const nx = x, ny = (y - 1.7) * 0.9, nz = z - 0.004, l = Math.hypot(nx, ny, nz) || 1, o = hairT(y, Math.abs(deg)) + out;
+  return [x + nx / l * o, y + ny / l * o, z + nz / l * o];
+}
+
 function evalList(L, x, y, z) {
   /* the cones of one run are one shape (the least of them), and that shape is then blended in: blended one by one
      they swell where each meets the next */
   let d = 1e9, gd = 1e9, gid = 0, gk = 0, gs = false;
   for (let i = 0; i < L.length; i++) {
-    const q = L[i], di = q.t ? dC(q, x, y, z) : dE(q, x, y, z);
+    const q = L[i], di = q.t === 2 ? dS(q, x, y, z) : q.t ? dC(q, x, y, z) : dE(q, x, y, z);
     if (q.g && q.g === gid) { if (di < gd) gd = di; continue; }
     if (gid) d = gs ? -smin(-d, gd, gk) : smin(d, gd, gk);
     if (q.g) { gid = q.g; gd = di; gk = q.k; gs = q.sub; } else { gid = 0; d = q.sub ? -smin(-d, di, q.k) : smin(d, di, q.k); }
@@ -65,6 +137,8 @@ class Clay {
     this.prims.push({ t: 0, c: cc, r, ax: [el[0], el[1], el[2], el[4], el[5], el[6], el[8], el[9], el[10]], k, sub, lo: cc.map((q) => q - rm), hi: cc.map((q) => q + rm) });
     return this;
   }
+  /* the head's stone (dS), where the clay's frame now stands */
+  S(k = 0.012) { const c = this.pt([0, 1.69, 0.01]), rm = 0.17; this.prims.push({ t: 2, inv: this.m.clone().invert().elements, k, sub: false, lo: c.map((q) => q - rm), hi: c.map((q) => q + rm) }); return this; }
   /* a cone from a to b with a ball at each end */
   C(a, b, ra, rb = ra, k = 0.02, sub = false) {
     const A = this.pt(a), B = this.pt(b), ba = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l2 = ba[0] * ba[0] + ba[1] * ba[1] + ba[2] * ba[2]; if (l2 < 1e-10) return this;
@@ -165,7 +239,7 @@ function sculpt() {
   for (const s of [1, -1]) { E([s * 0.09, 1.4, 0.104], [0.076, 0.088, 0.032], [0, s * -0.2, s * 0.15], 0.03); E([s * 0.045, 1.2, 0.084], [0.036, 0.14, 0.025], null, 0.03); E([s * 0.162, 1.29, 0.035], [0.042, 0.135, 0.082], [0, 0, s * 0.12], 0.035); }
   cutC([0, 1.46, 0.136], [0, 1.08, 0.11], 0.007, 0.007, 0.03);
   /* the neck, its two cords, the slope from neck to shoulder and the collar bones */
-  C([0, 1.5, 0.026], [0, 1.645, 0.006], 0.067, 0.058, 0.04);
+  C([0, 1.5, 0.026], [0, 1.645, 0.008], 0.064, 0.0535, 0.04);
   for (const s of [1, -1]) { C([s * 0.014, 1.512, -0.05], [s * 0.06, 1.668, 0.022], 0.014, 0.014, 0.022); C([s * 0.03, 1.512, -0.066], [s * 0.2, 1.53 + (s > 0 ? 0.022 : 0), -0.02], 0.013, 0.014, 0.035); E([s * 0.1, 1.53, 0.034], [0.085, 0.036, 0.055], [0, 0, s * -0.34], 0.03); }
 
   // the right arm, thrust up and out with the sword
@@ -261,81 +335,80 @@ function sculpt() {
     P.chain([top, m1, m2, m3, m4, bot], [0.018, 0.022, 0.025, r1, r1 * 1.08, r1 * 1.1], 0.026, 3); }
   E([-0.12, 0.85, 0.165], [0.15, 0.42, 0.04], [-0.06, 0, 0], 0.04); E([-0.15, 0.2, 0.3], [0.22, 0.16, 0.07], [-0.9, 0, 0], 0.04);
 
-  // the head, turned a little to his left with the chin up
-  P.push(headMatrix());
-  E([0, 1.755, 0.01], [0.075, 0.098, 0.092], null, 0.03);
-  E([0, 1.7, -0.03], [0.054, 0.076, 0.065], null, 0.035);
-  E([0, 1.645, -0.072], [0.024, 0.021, 0.023], null, 0.02);
-  /* the jaw, square and strong, and a chin that stands */
-  E([0, 1.64, -0.077], [0.0265, 0.021, 0.0235], null, 0.014);
+  // the head, turned a little to his left with the chin up (Session 3615: carved again, on the skull the game's
+  // people have). From here to the end the numbers are that skull's own: the chin's foot at 1.568, the eyes at 1.684,
+  // the brow at 1.70, the crown at 1.8, the mouth's line at 1.615
+  P.push(headMatrix()); P.push(new THREE.Matrix4().makeTranslation(0, DY, 0));
+  P.S(0.014);
+  /* under the jaw: the floor of the mouth, so the jaw's edge is a turn and not a ledge, seen as it is from below */
+  E([0, 1.592, -0.032], [0.028, 0.009, 0.03], [0.3, 0, 0], 0.016);
+  /* the nose: one line with the brow, as the antique ones are; a round tip, a wing either side, and the nostrils cut
+     in from below, where a man on the ground looks */
+  C([0, 1.7035, -0.0935], [0, 1.658, -0.1125], 0.0064, 0.0078, 0.013); E([0, 1.672, -0.097], [0.0105, 0.024, 0.011], [-0.38, 0, 0], 0.014); E([0, 1.6522, -0.1148], [0.0086, 0.0078, 0.009], null, 0.007);
+  for (const s of [1, -1]) E([s * 0.0108, 1.6478, -0.1035], [0.0062, 0.0062, 0.009], [0, s * 0.3, 0], 0.01);
+  for (const s of [1, -1]) cutE([s * 0.0064, 1.6432, -0.107], [0.0037, 0.0052, 0.0064], [0.25, s * 0.4, 0], 0.0022);
+  /* the eyes: deep under the brow's shelf. The lids are one round shell with an almond cut through it, so each has an
+     edge and a thickness; in the cut the ball, blank as marble eyes are; the upper lid lower over it than a living one */
   for (const s of [1, -1]) {
-    C([s * 0.017, 1.641, -0.066], [s * 0.056, 1.674, 0.002], 0.0165, 0.021, 0.018);
-    E([s * 0.047, 1.724, -0.057], [0.02, 0.013, 0.02], null, 0.026);
-    /* the brow: one clean ridge from the nose's root out over each eye */
-    E([s * 0.03, 1.7712, -0.078], [0.03, 0.0098, 0.0155], [0, s * -0.34, s * -0.06], 0.018);
+    const ex = s * 0.0318, ez = -0.0695;
+    E([ex, 1.6842, ez], [0.0158, 0.0142, 0.0168], null, 0.007);
+    cutE([ex + s * 0.0005, 1.6834, ez - 0.0185], [0.0148, 0.0054, 0.0125], [0, 0, s * 0.05], 0.003);
+    E([ex, 1.684, ez], [0.0128, 0.0128, 0.0128], null, 0.0015);
   }
-  /* the nose: straight from the brow, a fine bridge, the wings small and cut */
-  C([0, 1.772, -0.0905], [0, 1.72, -0.1195], 0.0074, 0.008, 0.013); E([0, 1.7165, -0.1195], [0.0084, 0.0078, 0.0094], null, 0.007);
-  for (const s of [1, -1]) { E([s * 0.0104, 1.7122, -0.1064], [0.0064, 0.006, 0.0086], null, 0.007); cutE([s * 0.0058, 1.7052, -0.112], [0.004, 0.0034, 0.006], null, 0.003); }
-  /* the eyes: a socket cut under the ridge, a ball set in it, a lid over and a lid under. Blank, as marble eyes are */
-  for (const s of [1, -1]) {
-    cutE([s * 0.0325, 1.7495, -0.1], [0.021, 0.0125, 0.0165], [0, 0, s * -0.06], 0.012);
-    E([s * 0.0325, 1.7482, -0.0712], [0.0142, 0.0142, 0.0142], null, 0.003);
-    E([s * 0.0325, 1.7578, -0.0768], [0.0175, 0.0052, 0.0125], [0.3, 0, s * -0.12], 0.003);
-    E([s * 0.0325, 1.7392, -0.0756], [0.0158, 0.004, 0.0112], [-0.3, 0, s * 0.05], 0.004);
-  }
-  /* the mouth: shut, firm and level. Two lips that meet, and the line between them cut fine */
-  E([0, 1.683, -0.0855], [0.0255, 0.016, 0.011], null, 0.03);
-  E([0, 1.6862, -0.0945], [0.0235, 0.004, 0.0052], null, 0.005); E([0, 1.6772, -0.0935], [0.02, 0.0046, 0.0054], null, 0.005);
-  cutE([0, 1.6818, -0.1025], [0.026, 0.0026, 0.0052], null, 0.003);
-  cutE([0, 1.6645, -0.1], [0.0085, 0.0025, 0.003], null, 0.008);
-  for (const s of [1, -1]) { E([s * 0.077, 1.735, 0.006], [0.008, 0.027, 0.016], [0, s * 0.3, s * -0.1], 0.008); cutE([s * 0.084, 1.737, 0.002], [0.004, 0.015, 0.008], null, 0.005); }
+  /* the mouth: shut and full. The upper lip with its bow, the lower fuller and shorter, the line between them cut
+     fine and deepest at its corners */
+  E([0, 1.6226, -0.0948], [0.0212, 0.0048, 0.0058], null, 0.005); E([0, 1.6214, -0.0972], [0.006, 0.004, 0.0042], null, 0.004);
+  E([0, 1.6124, -0.0942], [0.0172, 0.006, 0.0058], null, 0.007);
+  cutE([0, 1.6177, -0.1012], [0.023, 0.0016, 0.0052], null, 0.0024);
+  cutC([0, 1.639, -0.1042], [0, 1.629, -0.1048], 0.0024, 0.0028, 0.004);
+  for (const s of [1, -1]) cutE([s * 0.0232, 1.6172, -0.091], [0.0034, 0.0026, 0.0036], null, 0.004);
+  /* the ears, of which the hair leaves the lobe and a little more */
+  for (const s of [1, -1]) { E([s * 0.0735, 1.668, 0.008], [0.007, 0.026, 0.015], [0, s * 0.3, s * -0.1], 0.006); cutE([s * 0.08, 1.672, 0.004], [0.004, 0.014, 0.0075], null, 0.004); }
 
-  /* the hair: long, and the wind in it. No cap: it begins at a hairline, springs up and back off the brow and the
-     temples in thick locks, and streams out behind him, back and down and to his left, as one mass that the locks lie
-     on. A lock is a ribbon of two strands side by side with a cut between them, laid in an S */
-  const hc = [0, 1.79, 0.03], hr = [0.084, 0.083, 0.097];
-  const cap = (az, el, out = 1) => [hc[0] + Math.sin(az) * Math.cos(el) * hr[0] * out, hc[1] + Math.sin(el) * hr[1] * out, hc[2] - Math.cos(az) * Math.cos(el) * hr[2] * out];
-  /* out to at least `k` of the skull's round */
-  const lift = (q, k) => { const d = [(q[0] - hc[0]) / hr[0], (q[1] - hc[1]) / hr[1], (q[2] - hc[2]) / hr[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return l >= k ? q : [hc[0] + d[0] / l * k * hr[0], hc[1] + d[1] / l * k * hr[1], hc[2] + d[2] / l * k * hr[2]]; };
-  E([0, 1.803, 0.052], [0.077, 0.071, 0.082], null, 0.02); E([0, 1.826, 0.016], [0.076, 0.05, 0.08], null, 0.016); E([0, 1.745, 0.068], [0.074, 0.066, 0.06], null, 0.02);
+  /* the hair: long, and the wind in it. From the crown it falls every way in thick locks, each a rope of stone
+     standing its own depth off the head with a dark furrow between it and the next, and each swept back as it
+     falls: over the brow they lift and turn aside, at the sides they cover the ears, and behind they gather and
+     stream out, back and down and to his left, and end apart */
+  E([0, 1.776, 0.02], [0.05, 0.036, 0.07], null, 0.02);
+  const lock = (s, a0, sweep, y1, R0, ph, lift = 0) => { const pts = [], rad = [], n = 10;
+    for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + sweep * Math.pow(t, 1.2) + 7 * Math.sin(t * 7.5 + ph) * sm(0.1, 0.4, t), y = lerp(1.7955, y1, Math.pow(t, 1.35));
+      pts.push(onHair(y, s * a, 0.005 + 0.006 * Math.sin(Math.PI * t) + lift * sm(0.6, 1, t))); rad.push(lerp(0.008, R0, sm(0, 0.3, t)) * (1 - 0.62 * sm(0.72, 1, t))); }
+    P.chain(pts, rad, 0.006, 2); };
+  /* over the brow: from the parting they rise and fall aside, so no bare crown shows over the forehead */
+  const rise = (s, a0, y0, a1, y1, up, R0, ph) => { const pts = [], rad = [], n = 8;
+    for (let i = 0; i <= n; i++) { const t = i / n; pts.push(onHair(Math.min(1.7935, lerp(y0, y1, t) + up * Math.sin(Math.PI * Math.pow(t, 0.7)) + 0.004 * Math.sin(t * 9 + ph)), s * lerp(a0, a1, Math.pow(t, 1.1)), 0.004 + 0.007 * Math.sin(Math.PI * t))); rad.push(lerp(0.0075, R0, sm(0, 0.3, t)) * (1 - 0.6 * sm(0.7, 1, t))); }
+    P.chain(pts, rad, 0.006, 2); };
+  for (const s of [1, -1]) { rise(s, 3, 1.757, 58, 1.728, 0.02, 0.0135, s); rise(s, 4, 1.781, 44, 1.754, 0.012, 0.0125, s + 2); }
+  const FALL = [[6, 50, 1.742, 0.006], [26, 46, 1.722, 0.005], [47, 40, 1.684, 0.004], [69, 34, 1.642, 0.003], [91, 28, 1.612, 0.004], [113, 24, 1.602, 0.004], [136, 20, 1.6, 0.002], [160, 14, 1.6, 0]];
+  for (const s of [1, -1]) FALL.forEach((b, i) => lock(s, b[0] + (R() - 0.5) * 5, b[1], b[2], 0.0148 + 0.0016 * R(), R() * 6.3, b[3]));
   /* the mass behind: where its middle runs, and how thick it is there */
-  const flow = (u) => [-0.02 - 0.15 * u, 1.735 - 0.1 * u - 0.22 * u * u, 0.085 + 0.37 * u], thick = (u) => lerp(0.07, 0.03, sat(u) ** 1.4);
-  { const pts = [], rad = []; for (let i = 0; i <= 5; i++) { pts.push(flow(i / 5)); rad.push(thick(i / 5) * 0.9); } P.chain(pts, rad, 0.03, 4); }
+  const flow = (u) => [-0.02 - 0.15 * u, 1.67 - 0.1 * u - 0.22 * u * u, 0.085 + 0.37 * u], thick = (u) => lerp(0.066, 0.026, sat(u) ** 1.4);
+  { const pts = [], rad = []; for (let i = 0; i <= 5; i++) { pts.push(flow(i / 5)); rad.push(thick(i / 5) * 0.86); } P.chain(pts, rad, 0.03, 4); }
   const fax = norm([-0.15, -0.32, 0.37]), fe2 = norm(cross(fax, [0, 1, 0])), fe1 = cross(fe2, fax);   /* (fe1 is up from the mass, fe2 to his right of it) */
   const onFlow = (u, ph, k = 1) => { const c = flow(u), r = thick(u) * k; return [c[0] + (fe1[0] * Math.sin(ph) + fe2[0] * Math.cos(ph)) * r, c[1] + (fe1[1] * Math.sin(ph) + fe2[1] * Math.cos(ph)) * r, c[2] + (fe1[2] * Math.sin(ph) + fe2[2] * Math.cos(ph)) * r]; };
-  const ribbon = (path, r, w, k = 0.007) => { const n = path.length, A = [], B = [], rad = [];
-    for (let i = 0; i < n; i++) { const q = path[i], t = norm([path[Math.min(n - 1, i + 1)][0] - path[Math.max(0, i - 1)][0], path[Math.min(n - 1, i + 1)][1] - path[Math.max(0, i - 1)][1], path[Math.min(n - 1, i + 1)][2] - path[Math.max(0, i - 1)][2]]);
-      const o = norm([q[0] - hc[0] + 0.05 * (i / n), q[1] - (hc[1] - 0.1 * i / n), q[2] - hc[2] - 0.2 * (i / n)]), sd = norm(cross(t, o)), e = i > n - 3 ? (n - 1 - i) / 2 : 1, ww = w * e;
-      A.push([q[0] + sd[0] * ww, q[1] + sd[1] * ww, q[2] + sd[2] * ww]); B.push([q[0] - sd[0] * ww, q[1] - sd[1] * ww, q[2] - sd[2] * ww]); rad.push(r * (i === 0 ? 0.8 : i === n - 1 ? 1.05 : 1.12 - 0.12 * e)); }
-    P.chain(A, rad, k, 3); P.chain(B, rad, k, 3); };
-  const NL = 14;
+  const NL = 10;
   for (let i = 0; i < NL; i++) {
-    const ph = (i + 0.5) / NL * 6.2832 + (R() - 0.5) * 0.12, sx = Math.cos(ph), upn = Math.sin(ph), top = Math.max(upn, 0), low = Math.max(-upn, 0);
-    /* where it begins: the upper ones along the hairline from the middle of the brow to the temples, the lower ones behind the ears and at the nape */
-    const az0 = (sx >= 0 ? 1 : -1) * (upn >= 0 ? lerp(1.5, 0.12, top ** 0.8) + 0.02 : 1.75 + 0.95 * low), el0 = upn >= 0 ? lerp(0.02, 0.3, top) : -0.1 - 0.15 * low;
-    const start = cap(az0, el0, 1.0), entry = onFlow(0.16, ph, 1.02), path = [start], wob = 0.012 + R() * 0.01, w0 = R() * 6.3, end = 0.86 + R() * 0.24;
-    const mid = (t, k) => lift([lerp(start[0], entry[0], t), lerp(start[1], entry[1], t) + 0.02 * top * Math.sin(t * 3.1416), lerp(start[2], entry[2], t)], k);
-    path.push(mid(0.2, 1.1 + 0.07 * top), mid(0.5, 1.12 + 0.04 * top), mid(0.8, 1.08), entry);
-    for (let j = 1; j <= 5; j++) { const u = lerp(0.16, end, j / 5), q = onFlow(u, ph + Math.sin(u * 5 + w0) * 0.22, lerp(1.02, 0.7, sat((u - 0.6) / 0.5))), s2 = Math.sin(u * 7.5 + w0) * wob; path.push([q[0] + fe2[0] * s2, q[1] + fe1[1] * s2 * 0.6, q[2] + fe2[2] * s2]); }
-    ribbon(path, 0.011 + R() * 0.002, 0.011);
+    const ph = (i + 0.5) / NL * 6.2832 + (R() - 0.5) * 0.2, end = 0.8 + R() * 0.38, w0 = R() * 6.3, wob = 0.014 + R() * 0.01, pts = [], rad = [], n = 9;
+    for (let j = 0; j <= n; j++) { const t = j / n, u = lerp(0.02, end, t), k = lerp(1.0, 0.8 + 0.5 * R(), sm(0.55, 1, t)), q = onFlow(u, ph + Math.sin(u * 5 + w0) * 0.3, k), s2 = Math.sin(u * 8 + w0) * wob * (0.4 + t);
+      pts.push([q[0] + fe2[0] * s2, q[1] + fe1[1] * s2 * 0.7, q[2] + fe2[2] * s2]); rad.push(lerp(0.0165, 0.0045, Math.pow(t, 2.2))); }
+    P.chain(pts, rad, 0.007, 2);
   }
-  /* between them, shorter ones from the hairline back over the crown, so that no bare cap shows */
-  for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.36 + (R() - 0.5) * 0.08, st = cap(a, 0.24 - Math.abs(a) * 0.12, 1.0), en = cap(a * 1.25 + Math.PI * (a < 0 ? -1 : 1) * 0.72, 0.5, 1.08);
-    ribbon([st, lift([lerp(st[0], en[0], 0.3), lerp(st[1], en[1], 0.3) + 0.02, lerp(st[2], en[2], 0.3)], 1.13), lift([lerp(st[0], en[0], 0.65), lerp(st[1], en[1], 0.65) + 0.02, lerp(st[2], en[2], 0.65)], 1.11), en], 0.0105, 0.0105); }
   /* one come forward over his left shoulder */
-  ribbon([cap(-1.95, -0.2, 1.05), [-0.082, 1.69, 0.06], [-0.092, 1.63, 0.045], [-0.1, 1.575, 0.02], [-0.112, 1.53, -0.012], [-0.118, 1.49, -0.04], [-0.114, 1.455, -0.058]], 0.0105, 0.008);
-  P.pop();
+  { const a = onHair(1.64, -112, 0.004); P.chain([a, [-0.084, 1.6, 0.05], [-0.092, 1.555, 0.04], [-0.1, 1.505, 0.018], [-0.112, 1.462, -0.012], [-0.118, 1.422, -0.04], [-0.114, 1.39, -0.058]], [0.012, 0.0135, 0.0135, 0.013, 0.0115, 0.009, 0.0045], 0.006, 3); }
+  P.pop(); P.pop();
   return P.prims;
 }
 
 // ---- the stone
 const BOXES = () => {
-  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m);
+  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m), ey = V().set(0, 1.686 + DY, -0.08).applyMatrix4(m), mo = V().set(0, 1.6165 + DY, -0.094).applyMatrix4(m), hc = V().set(0, 1.7 + DY, 0.004).applyMatrix4(m);
   return [
-    { name: 'face', lo: [c.x - 0.085, c.y - 0.085, c.z - 0.07], hi: [c.x + 0.085, c.y + 0.085, c.z + 0.06], h: 0.003 },
+    { name: 'eyes', lo: [ey.x - 0.06, ey.y - 0.021, ey.z - 0.032], hi: [ey.x + 0.06, ey.y + 0.021, ey.z + 0.03], h: 0.003 },
+    { name: 'mouth', lo: [mo.x - 0.034, mo.y - 0.015, mo.z - 0.022], hi: [mo.x + 0.034, mo.y + 0.015, mo.z + 0.02], h: 0.0025 },
+    { name: 'face', lo: [c.x - 0.085, c.y - 0.104, c.z - 0.07], hi: [c.x + 0.085, c.y + 0.085, c.z + 0.06], h: 0.003 },
     { name: 'fist', lo: [GRIP.x - 0.085, 2.0, GRIP.z - 0.08], hi: [GRIP.x + 0.075, 2.175, GRIP.z + 0.08], h: 0.0046 },
     { name: 'hand', lo: [-0.5, 0.83, -0.27], hi: [-0.335, 0.985, -0.085], h: 0.0046 },
+    { name: 'hair', lo: [hc.x - 0.118, hc.y - 0.12, hc.z - 0.125], hi: [hc.x + 0.118, hc.y + 0.115, hc.z + 0.13], h: 0.009 },
     { name: 'head', lo: [-0.46, 1.3, -0.16], hi: [0.16, 1.93, 0.56], h: 0.009 },
   ];
 };
@@ -395,7 +468,7 @@ function circlet(F, scale, pos, nor, col, idx) {
 /* how much coarser than the finest carving each part is cut, to hold the figure to what a city's square can spend on
    him (about 40,000 triangles; the plan of Ironhaven, docs/regions/ironhaven.md). `fine: true` cuts every part at 1,
    which is about 94,000 */
-export const CUT = { face: 1.3, fist: 1.9, hand: 1.25, head: 1.3, body: 2 };
+export const CUT = { eyes: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.6, body: 2 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
 export function buildFigure(o = {}) { const k = carving(o); for (const _ of k.work); delete BEGUN[k.key]; return k.geo; }
@@ -410,7 +483,7 @@ function* carve({ scale, detail, fine }, out) {
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
   if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });
   else {
-    boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
+    boxes.forEach((b, i) => { const ov = b.h * 0.6; parts.push({ name: b.name, lo: b.lo, hi: b.hi, h: b.h, f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + ov)); return d; } }); });
     parts.push({ lo: BODY.lo, hi: BODY.hi, h: bh, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + bh * 0.6)); return d; } });
   }
   const pos = [], nor = [], col = [], idx = [];
@@ -420,12 +493,12 @@ function* carve({ scale, detail, fine }, out) {
       if (i % 48 === 47) yield;
       let x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], gx, gy, gz, d0 = F.at(x, y, z);
       keep[i] = d0 > -p.h * 0.25 && y > 0.006 ? 1 : 0;   /* a corner deep in the stone is the inside of a cut: nobody sees it */
-      const slope = () => { gx = F.at(x + e, y, z) - F.at(x - e, y, z); gy = F.at(x, y + e, z) - F.at(x, y - e, z); gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; };
+      let gl = 1; const slope = () => { gx = F.at(x + e, y, z) - F.at(x - e, y, z); gy = F.at(x, y + e, z) - F.at(x, y - e, z); gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; gl = Math.max(1, l / (2 * e)); };
       slope();
       /* where a part was cut off from its neighbour, the cut's first corners lie just inside the stone: each is brought
          out to the surface, so the cut's lip lies on the stone and is lit as it is, and no dark seam shows */
-      if (d0 < -p.h * 0.25 && d0 > -p.h * 1.7 && y > 0.006) { const x0 = x, y0 = y, z0 = z; for (let it = 0; it < 3; it++) { const d = F.at(x, y, z); x -= gx * d; y -= gy * d; z -= gz * d; slope(); }
-        keep[i] = Math.abs(F.at(x, y, z)) < p.h * 0.2 && Math.hypot(x - x0, y - y0, z - z0) < p.h * 2.2 ? 1 : 0; m.pos[i * 3] = x; m.pos[i * 3 + 1] = y; m.pos[i * 3 + 2] = z; }
+      if (d0 < -p.h * 0.25 && d0 > -p.h * 1.7 && y > 0.006) { const x0 = x, y0 = y, z0 = z; for (let it = 0; it < 3; it++) { const d = F.at(x, y, z) / gl; x -= gx * d; y -= gy * d; z -= gz * d; slope(); }
+        keep[i] = Math.abs(F.at(x, y, z)) / gl < p.h * 0.2 && Math.hypot(x - x0, y - y0, z - z0) < p.h * 2.2 ? 1 : 0; m.pos[i * 3] = x; m.pos[i * 3 + 1] = y; m.pos[i * 3 + 2] = z; }
       N[i * 3] = gx; N[i * 3 + 1] = gy; N[i * 3 + 2] = gz;
       const o1 = sat(F.at(x + gx * 0.012, y + gy * 0.012, z + gz * 0.012) / 0.012), o2 = sat(F.at(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04) / 0.04), o3 = sat(F.at(x + gx * 0.11, y + gy * 0.11 + 0.03, z + gz * 0.11) / 0.11);
       const ao = 0.3 + 0.7 * (0.3 * o1 + 0.4 * o2 + 0.3 * o3);
@@ -438,6 +511,7 @@ function* carve({ scale, detail, fine }, out) {
       if (s < 0) { const q = b; b = c; c = q; }
       idx.push(base + a, base + b, base + c);
     }
+    (globalThis.__parts = globalThis.__parts || {})[p.name || 'body'] = idx.length / 3;
   }
   yield; if (detail) marks(F, scale, pos, nor, col, idx);
   yield;
@@ -447,3 +521,4 @@ function* carve({ scale, detail, fine }, out) {
   g.setAttribute('aMat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(1, gilt), 1)); g.setIndex(idx);
   out.geo = g;
 }
+export const __probe = () => { const F = new Field(sculpt()), M = headMatrix().multiply(new THREE.Matrix4().makeTranslation(0, DY, 0)), v = V(); return (x, y, z) => { v.set(x, y, z).applyMatrix4(M); return F.at(v.x, v.y, v.z); }; };
