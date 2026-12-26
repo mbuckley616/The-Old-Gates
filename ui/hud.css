@@ -28,6 +28,9 @@
 .flasks b,.prompt b,.spell b{display:inline-block;min-width:20px;padding:0 5px;margin-right:3px;border:1px solid var(--bronze);border-radius:3px;background:rgba(20,15,10,.75);color:var(--bronze-hi);font:600 12px var(--body);text-align:center;line-height:17px}
 .flasks i{width:10px;height:15px;border:1px solid var(--bronze);border-radius:2px 2px 5px 5px;background:rgba(10,8,6,.6);box-shadow:0 1px 2px #000}
 .flasks i.full{background:linear-gradient(#f0b060,#b0481c)}
+/* a drink filled from the ground (Session 3673): its measure swells once and lets its light go */
+.flasks i.poured{animation:poured .9s ease-out}
+@keyframes poured{0%{transform:scale(1);box-shadow:0 0 0 #ff5a40}22%{transform:scale(1.75);filter:brightness(1.7);box-shadow:0 0 16px 5px #ff5a40}100%{transform:scale(1);filter:none;box-shadow:0 1px 2px #000}}
 .flasks.st i.full{background:linear-gradient(#f0b060 35%,#5fae48)}.flasks.mp i.full{background:linear-gradient(#f0b060 35%,#4a7fd0)}
 .boost{display:none;margin-top:5px;padding:1px 8px 2px;font:13px var(--fell);color:#d8c9a0;background:rgba(14,10,7,.72);border:1px solid var(--bronze-lo);border-radius:3px;width:max-content}.boost.on{display:block}.boost.stam{color:#a8dc90}.boost.mp{color:#9fc4f4}.boost.both{color:#c4dcc0;white-space:pre}
 .flasks.both i.full{background:linear-gradient(#f0b060 30%,#5fae48 62%,#4a7fd0)}

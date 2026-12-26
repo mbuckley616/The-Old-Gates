@@ -10,7 +10,7 @@ import { Input } from '../core/input.js';
 import { S, ITEMS, count } from '../game/state.js';
 import { makeThing, seenAs } from './figure.js';   /* the chosen thing on its card, and the rows' small pictures (Session 3622) */
 import { Thumbs } from './thumbs.js';
-import { LET, paid, daysLine, endLine, weeksOpen, rentCost, wouldEnd, payRent, kept, keptOf, stow, fetch, spare, held, full, elsewhere } from '../game/lodging.js';
+import { LET, paid, daysLine, endLine, weeksOpen, rentCost, wouldEnd, payRent, kept, keptOf, stow, fetch, spare, held, elsewhere } from '../game/lodging.js';
 
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const weeksOf = (n) => (n === 1 ? 'One week' : n + ' weeks');
@@ -52,7 +52,7 @@ export function chestLeaf(h, close, T) {
   const el = h('div', 'pn-view pn-bookwrap pn-shop pn-store'), rentLine = h('span', 'pn-meta'), other = h('span', 'pn-meta'), box = {}, tot = {}, card = {}, lists = { pack: [], chest: [] };
   const thing = makeThing();
   let id = null, side = 'pack', sel = null, at = 0, said = '';
-  const n = (sd, k) => (sd === 'pack' ? count(k) : keptOf(id, k)), can = (sd, k) => (sd === 'pack' ? spare(k) : full(k) ? 0 : keptOf(id, k)), why = (sd, k) => (sd === 'pack' ? held(k) : full(k));
+  const n = (sd, k) => (sd === 'pack' ? count(k) : keptOf(id, k)), can = (sd, k) => (sd === 'pack' ? spare(k) : keptOf(id, k)), why = (sd, k) => (sd === 'pack' ? held(k) : '');
   const btn = (cls, text, fn) => { const b = h('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   function move(sd, k, all) {
     const most = can(sd, k), got = most > 0 ? (sd === 'pack' ? stow : fetch)(id, k, all ? Infinity : 1) : 0; said = '';
