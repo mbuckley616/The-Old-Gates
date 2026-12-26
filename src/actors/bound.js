@@ -59,7 +59,7 @@ export function boundPose(an, dt, s) {
   /* and the whole of it wrenched about the point it hangs by, as one piece */
   root.quaternion.multiply(_q.setFromEuler(_e.set(-A * STRAIN.sway * 0.5, 0, S * STRAIN.sway)));
   /* what was in the hands is under the silk, and so is the cloak (the body's owner hides that: `an.bound`) */
-  for (const it of [an.item, an.shield]) if (it) it.visible = false; an.bound = true;
+  for (const it of [an.item, an.shield, an.case]) if (it) it.visible = false; an.bound = true;
   /* hung by the chest: the root is put where that leaves the chest on the pin, and the whole of it shudders a little with a strain */
   _o.set(0, rest.chest.y * sc, 0).applyQuaternion(root.quaternion);
   root.position.set(pin.x - _o.x + w * 0.02, pin.y - _o.y, pin.z - _o.z + S * 0.015);
@@ -93,7 +93,7 @@ export function bracedPose(an, dt, s) {
   root.updateMatrixWorld(true);
 }
 /* leaving it: the body's root is the fight's own again (actors/anim.js turns it about one axis only) */
-export function unbound(an, s) { an.root.rotation.set(0, s.yaw, 0); an.started = false; an.bound = false; for (const it of [an.item, an.shield]) if (it) it.visible = true; }
+export function unbound(an, s) { an.root.rotation.set(0, s.yaw, 0); an.started = false; an.bound = false; for (const it of [an.item, an.shield, an.case]) if (it) it.visible = true; }
 
 // ---- the webbing, on the body
 const SILK = [0.84, 0.83, 0.76];

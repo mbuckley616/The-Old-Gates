@@ -6,10 +6,10 @@ import { Input } from '../core/input.js';
 import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
-import { HumanAnim, GREAT_BACK } from './anim.js';
+import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
 import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
-import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
+import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -601,7 +601,7 @@ export class Player extends Actor {
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
-    this.anim.update(dt, s);
+    this.anim.arrows = count3688('arrow'); this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
@@ -636,8 +636,8 @@ export class Player extends Actor {
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
-    { const sw = this.anim.item, on = sw && !sw.userData.great && !this.armed && this.anim.draw < 0.5 && sw.parent === this.rig.bones.hips; if (on) { const B = this.cape.bl3640 || (this.cape.bl3640 = new Float32Array(12)); for (let n = 0; n < 4; n++) { _v3640.set(0, 0, -0.06 - n * 0.2); sw.localToWorld(_v3640); B[n * 3] = _v3640.x; B[n * 3 + 1] = _v3640.y; B[n * 3 + 2] = _v3640.z; } this.cape.blade = B; } else this.cape.blade = null; }
-    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
+    { const sw = this.anim.case || this.anim.item, on = sw && sw.parent === this.rig.bones.hips; /* (its scabbard hangs there with it in the hand too, and a bow's quiver; Session 3688) */ if (on) { const B = this.cape.bl3640 || (this.cape.bl3640 = new Float32Array(12)); for (let n = 0; n < 4; n++) { _v3640.set(0, 0, -0.06 - n * 0.2); sw.localToWorld(_v3640); B[n * 3] = _v3640.x; B[n * 3 + 1] = _v3640.y; B[n * 3 + 2] = _v3640.z; } this.cape.blade = B; } else this.cape.blade = null; }
+    const it = this.anim.item; this.cape.under = it && it.userData.great && (this.anim.case || this.anim.draw < 0.5) ? this.anim.draw < 0.5 ? GREAT_BACK : STRAP_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }

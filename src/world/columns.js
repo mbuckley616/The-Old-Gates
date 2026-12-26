@@ -134,7 +134,7 @@ export function buildColumns(scene, P = P0) {
     for (let i = 0; i < n; i++) {
       const tilt = dir + (i === n - 1 ? R.range(-0.6, 0.6) : R.range(-0.08, 0.08)), cx = px + Math.cos(tilt) * len / 2, cz = pz - Math.sin(tilt) * len / 2, gy = H(cx, cz);
       M.ink(R.pick(BASALT), SURF.block, 0.1); M.m.makeRotationY(tilt).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationY(R.range(0, 1))).setPosition(cx - Math.cos(tilt) * len / 2, gy + P.r * 0.8, cz + Math.sin(tilt) * len / 2);
-      M.drum(0, 0, 0, P.r, P.r, len - 0.05, 6, true, 0.85);
+      M.drum(0, 0, 0, P.r, P.r, len - 0.05, 6, true, 0.85, true);
       Z.box(cx, cz, len / 2, P.r * 0.8, tilt, gy - 1, gy + P.r * 1.4);
       px += Math.cos(tilt) * (len + R.range(0.05, 0.35)); pz -= Math.sin(tilt) * (len + R.range(0.05, 0.35));
     }
