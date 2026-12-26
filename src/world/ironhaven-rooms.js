@@ -71,7 +71,7 @@ import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 import { VAULTROOM } from './ironhaven-rooms-vault.js';
-import { setTreads } from './ironhaven-treads.js';
+import { setTreads, setFires } from './ironhaven-treads.js';
 
 export const ROWS = [
   BARRACKS,
@@ -122,7 +122,7 @@ class Room {
   /* built the first time anyone goes in: a part of a second, behind the door’s dark */
   raise() {
     if (this.out) return; const { row } = this, t0 = performance.now(), out = this.out = row.build(this.group, Zones[row.id]) || {}; G.scene.add(this.group);
-    if (!TREADS_OWN.has(row.id)) this.treads = setTreads(this.group, Zones[row.id]);   /* its floors to its boards (Session 3668) */
+    if (!TREADS_OWN.has(row.id)) { this.treads = setTreads(this.group, Zones[row.id]); setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
     for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = row.id; G.fx[k].push(f); }
     for (const l of out.glows || []) GLOWS.push({ zone: row.id, glow: true, dark: 1, reach: 14, r: 0.6, color: [1.0, 0.6, 0.28], ...l });   /* a light with no flame that the game draws: a wheel of candles, a lantern */
     const own = (l) => (l || []).map((o) => ({ ...o, zone: row.id }));
