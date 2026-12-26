@@ -27,6 +27,7 @@ import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, who
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
+import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from './leviathan.js';   /* the Wind gate's keeper, on its test links alone (Session 3671), on a line of its own */
 import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
@@ -395,6 +396,8 @@ const KINDS = {
   gargoyle: GARGOYLE,
   /* the wisp of the Wind gate (Session 3667): its row, its body and its mind (`think`) are actors/wisp.js. Made only where a test link sets its flag */
   wisp: WISP,
+  /* the Sky Leviathan (Session 3671): its row, body and mind are actors/leviathan.js. Made only where a test link sets its flag */
+  leviathan: LEVIATHAN,
   /* the giant spider of the Deepwood's nests (Session 3449): its row, its body and its mind (`think`) are actors/spider.js */
   spider: SPIDER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
@@ -478,6 +481,8 @@ export class Foe extends Actor {
       attachGargoyle(this, T);
     } else if (o.kind === 'wisp') {
       attachWisp(this, T, o);
+    } else if (o.kind === 'leviathan') {
+      attachLeviathan(this);
     } else if (o.kind === 'spider') {
       attachSpider(this, T, o);
     } else if (o.kind === 'goat') {
@@ -923,6 +928,7 @@ function table() {
   /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
      stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
      lit script of the end wall, where it was lost */
+  if (flag('leviathan')) T.push({ ...LEVIATHAN_ROW });
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
   if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));

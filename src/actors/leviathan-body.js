@@ -139,6 +139,8 @@ function mats() {
     key: 'leviathan', uniforms: U_, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;',
     fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; uniform float uFlash, uLit; uniform vec3 uTint, uGlow, uHit; uniform float uSore[6];',
     fcolor: /* glsl */`{
+      /* what of it is this near the eye is let through, grain by grain (as the stone giant is): a skull at the shoulder would be the whole picture */
+      float nearK = smoothstep(0.9, 2.6, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       float n1 = texture2D(noiseTex, vRest.zy * 0.35 + vRest.x * 0.2).r, n2 = texture2D(noiseTex, vec2(vRest.z * 0.5, vRest.y * 2.6 + vRest.x * 2.1)).g, n3 = texture2D(noiseTex, vRest.zx * 2.4 + vRest.y).b;
       vec3 c = diffuseColor.rgb * uTint * (0.6 + 0.6 * n1) * (0.62 + 0.76 * n2) * (0.8 + 0.4 * n3);
       c = mix(c, c * vec3(0.24, 0.21, 0.21), smoothstep(0.46, 0.86, n2 + 0.4 * (n3 - 0.5)) * 0.8); c *= 0.62 + 0.38 * smoothstep(-0.7, 0.5, vRN.y);   /* cracks and stains */
@@ -167,6 +169,7 @@ function mats() {
     key: 'leviathan-web', uniforms: U_, vpars: 'attribute vec3 aSail; varying vec3 vSail; varying vec3 vRest;', vnormal: 'vSail = aSail; vRest = position;',
     fpars: 'uniform sampler2D noiseTex; varying vec3 vSail; varying vec3 vRest; uniform float uFlash, uLit; uniform vec3 uHit; uniform float uTorn[6]; uniform float uSore[6];',
     fcolor: /* glsl */`
+      if (distance(vWPos, cameraPosition) < 0.9) discard;
       float torn = 0.0, sore = 0.0; int wk = int(vSail.x + 0.5); if (vSail.x > -0.5) for (int j = 0; j < 6; j++) if (j == wk) { torn = uTorn[j]; sore = uSore[j]; }
       float wu = clamp(vSail.y, 0.0, 1.0), wv = clamp(vSail.z, 0.0, 1.0), a1 = texture2D(noiseTex, vRest.xz * 0.21 + vRest.y * 0.13 + vSail.x * 0.37).r, a2 = texture2D(noiseTex, vRest.xz * 0.75 + vRest.y * 0.6).g, a3 = texture2D(noiseTex, vRest.xz * 2.2).b;
       /* torn at its free edge, in long rags, with holes in it: more as it is hurt */
