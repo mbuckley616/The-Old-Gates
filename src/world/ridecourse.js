@@ -19,8 +19,8 @@ function build(g, zone) {
   { const l = COURSE.log, y = heightAt(l.x, l.z), rad = l.h / 2, n = 7; M.at(l.x, y, l.z, l.yaw);
     const ring = (x, k) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [x, rad * 0.94 + Math.sin(a) * rad * k, Math.cos(a) * rad * k]; });
     const a = ring(-l.half, 1.04), b = ring(0, 1), c = ring(l.half, 0.9);
-    M.ink(BARK, SURF.wood, 0.14); for (const [p, q] of [[a, b], [b, c]]) for (let i = 0; i < n; i++) { const i1 = (i + 1) % n; M.quad(p[i], p[i1], q[i1], q[i]); }
-    M.ink(CUT, SURF.wood, 0.08); for (let i = 1; i < n - 1; i++) { M.quad(a[0], a[i + 1], a[i], a[i]); M.quad(c[0], c[i], c[i + 1], c[i + 1]); }
+    M.ink(BARK, SURF.wood, 0.14); for (const [p, q] of [[a, b], [b, c]]) for (let i = 0; i < n; i++) { const i1 = (i + 1) % n; M.quad(p[i1], p[i], q[i], q[i1]); }
+    M.ink(CUT, SURF.wood, 0.08); for (let i = 1; i < n - 1; i++) { M.quad(a[0], a[i], a[i + 1], a[i + 1]); M.quad(c[0], c[i + 1], c[i], c[i]); }
     const cs = Math.cos(l.yaw), sn = Math.sin(l.yaw); zone.wall(l.x - cs * l.half, l.z + sn * l.half, l.x + cs * l.half, l.z - sn * l.half, l.h * 0.9, y - 2, y + l.h); }
   g.add(M.mesh('deepwood:ridecourse'));
 }

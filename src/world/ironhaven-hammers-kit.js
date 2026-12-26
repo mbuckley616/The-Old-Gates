@@ -7,6 +7,7 @@
    `low` (paving, steps, heaps, carts), `roof`, `high` (what stands on a roof: lanterns, stacks' caps, parapets; and the
    plank bridges) and `way` (the trestle) with `stair` its flights */
 import { tools } from './ironhaven-kingsway-halls.js';
+import { hotPatch } from './hotground.js';
 import { beam, rod } from './ironhaven-outside-kit.js';
 export { beam, rod };
 
@@ -19,8 +20,10 @@ export const INK = { stone: 0x55575c, stone2: 0x4c4e54, trim: 0x74757a, base: 0x
 export function coals(K, out, x0, x1, zf, zb, yf, yb, hot = 1) {
   if (!out) return; const nx = Math.max(2, Math.round((x1 - x0) / 0.3)), nz = Math.max(2, Math.round(Math.hypot(zf - zb, yb - yf) / 0.3)), w = x1 - x0, d = Math.hypot(zf - zb, yb - yf);
   const P = (i, j) => { const u = i / nx, v = j / nz, e = Math.min(1, 5 * Math.min(u, 1 - u)), h = 0.1 * Math.sin(i * 2.7 + j * 1.9 + x0) * Math.sin(j * 3.1 - i * 1.3), q = K.W(x0 + w * u, zf + (zb - zf) * v); return [q[0], K.y + yf + (yb - yf) * v * (0.45 + 0.55 * e) + (j && j < nz ? h : 0), q[1], u * w, v * d, w, d, hot]; };
-  out.coals.push({ nx, nz, P });
+  out.coals.push({ nx, nz, P }); hotBed(K, x0, x1, zb, zf, (z) => yb + (yf - yb) * (z - zb) / (zf - zb || 1));
 }
+/* iron or coals that glow burn the foot that stands on them (`hotground.js`; Session 3685); `y` a height over the frame's floor, or a function of its z */
+export function hotBed(K, x0, x1, z0, z1, y) { const w = K.W((x0 + x1) / 2, (z0 + z1) / 2), m = (z0 + z1) / 2; hotPatch(K.zone, { x: w[0], z: w[1], hx: Math.abs(x1 - x0) / 2, hz: Math.abs(z1 - z0) / 2, yaw: K.yaw, y: typeof y === 'function' ? (a, b) => K.y + y(m + b) : K.y + y }); }
 const TC = 8;
 export class Tops {
   constructor() { this.L = {}; }
@@ -47,7 +50,7 @@ export class Tops {
 /* a frame to draw one thing in. `zone` and `tops` are null for the plain (far) finish, which is only drawn */
 export function frame(M, zone, tops, x, y, z, yaw = 0) {
   const c = Math.cos(yaw), s = Math.sin(yaw), K = tools(M); M.at(x, y, z, yaw);
-  K.W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; K.M = M; K.yaw = yaw; K.y = y; K.on = () => M.at(x, y, z, yaw);
+  K.W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; K.M = M; K.yaw = yaw; K.y = y; K.zone = zone; K.on = () => M.at(x, y, z, yaw);
   K.solid = (x0, x1, y0, y1, z0, z1) => { if (!zone) return; const w = K.W((x0 + x1) / 2, (z0 + z1) / 2); zone.box(w[0], w[1], Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, yaw, y + y0, y + y1); };
   K.round = (lx, lz, r, y0, y1) => { if (!zone) return; const w = K.W(lx, lz); zone.circle(w[0], w[1], r, y + y0, y + y1); };
   /* stood on: `h` a height over the frame's floor, or a function of the frame's own x and z */

@@ -5,10 +5,12 @@
 import { skatePose } from './skating.js';
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
+import { G } from '../game/ctx.js';
 import { Ragdoll } from './ragdoll.js';
 import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
 import { Air } from './glide-pose.js';   /* how loose a glider's body is (Session 3677) */
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
+import { carrierFor, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -75,13 +77,16 @@ const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 
    pull and the bringing round. QUICK is how long it takes when a guard, a knock or a leap cannot wait; a blow takes
    it out inside its own wind-up. None of it is a rule of play: the weapon is drawn, for every rule, the moment it is
    asked for, as it was. First guesses, all */
-const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84];
+const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84], THREAD = [0.76, 0.85];
 /* How a two-hander lies on the back, on the chest's own axes (x to the right hand, y up, z out behind): the blade down
    and across from the right shoulder, and the flat of it to the back, so the cross lies along the shoulders. (His note
    of 10 Dec: "The blade is not flat against the back, its at an angle". The lie had been made from the blade's line
    alone, which left the flat wherever the shortest turn put it: a third of the way round, the cross standing out
    behind.) GREAT_BACK is where the grip rides and the way the point goes; a cloak is held under it (actors/cape.js) */
 export const GREAT_BACK = { at: [0.2, 0.26, 0.16], dir: [-0.5, -0.86, 0.045] };
+/* and its hanger alone, with the weapon out: OFF farther from the back, on a cloak that has let itself out by as much (`cut`: how far the body gives way under it; actors/cape.js) (Session 3688) */
+const OFF = 0.035;
+export const STRAP_BACK = { at: [GREAT_BACK.at[0], GREAT_BACK.at[1], GREAT_BACK.at[2] + OFF], dir: GREAT_BACK.dir, cut: 0.05 };
 const GREAT_LIE = (() => {
   const z = new V3(...GREAT_BACK.dir).normalize().negate(), out = new V3(0, 0, 1), x = out.addScaledVector(z, -out.dot(z)).normalize();
   return new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new V3().crossVectors(z, x), z));
@@ -129,8 +134,10 @@ export class HumanAnim {
     if (this.shield) this.shield.parent?.remove(this.shield);
     if (this.torch) this.torch.parent?.remove(this.torch);
     const lit = !!(off && off.userData.kind === 'torch'), shield = lit ? null : off || null;
-    this.item = item || null; this.shield = shield; this.torch = lit ? off : null; this.inHand = null; this.fresh = true;
+    if (this.case) this.case.parent?.remove(this.case);
+    this.item = item || null; this.case = item && !this.rig.spec?.skull && !this.rig.dead ? carrierFor(item) : null; this.thr = 0; if (this.hangC) this.hangC.on = false; this.shield = shield; this.torch = lit ? off : null; this.inHand = null; this.fresh = true;
     if (item) this._place(true);
+    if (this.case) { if (this.case.userData.carrier === 'quiver') this._quiver().add(this.case); else this._stow(item).add(this.case); this.case.position.copy(_cp); this.case.quaternion.copy(_cq); }
     if (shield) { this.b.foreL.add(shield); shield.position.set(-0.075, -0.13, 0); shield.rotation.set(0, 0, 0); }
     if (lit) { this.b.handL.add(off); off.position.set(0, -0.075, -0.005); }
   }
@@ -150,6 +157,22 @@ export class HumanAnim {
     /* (seated on the ground the scabbard lies back along it beside the hip, where hanging it would stand in the earth) */
     const g = this.spole || 0; _y.set(-0.12, -0.9 + 0.5 * k, 0.42 + 0.48 * k).normalize(); if (g > 0.001) _y.lerp(_z.set(SIT.blade[0], SIT.blade[1], SIT.blade[2]).normalize(), g).normalize();
     _cp.set(-0.18, 0.05, 0.03); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y); return this.b.hips;
+  }
+  /* and a quiver, whatever its bow does: at the right hip, hanging down and back as a blade does at the left */
+  _quiver() {
+    const k = this.sk, g = this.spole || 0; _y.set(0.14, -0.9 + 0.5 * k, 0.4 + 0.5 * k).normalize(); if (g > 0.001) _y.lerp(_z.set(-SIT.blade[0], SIT.blade[1], SIT.blade[2]).normalize(), g).normalize();
+    _cp.set(0.185, 0.03, 0.06); _cq.setFromUnitVectors(_x.set(0, 0, -1), _y); return this.b.hips;
+  }
+  /* what the weapon is carried in: it hangs, and sways, whether the weapon is in it or not. A weapon that rides in it is
+     laid where it is; while a blade is drawn from a scabbard, the scabbard is tipped to it (_carry, below) */
+  _case(dt, s) {
+    const C = this.case, u = C.userData, q = u.carrier === 'quiver', bone = q ? this._quiver() : this._stow(this.item), e = G.camera && G.camera.position;
+    C.visible = !this.bound && !(e && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 > CASE.far ** 2); if (q && this.arrows !== undefined) fill(C, this.arrows - (this.item.userData.nocked && this.item.userData.nocked.visible ? 1 : 0));   /* (its owner says how many; one on the string is not in the quiver) */
+    if (C.parent !== bone) return false;
+    if (u.great && this.inHand) _cp.z += OFF * this.turn;
+    C.position.copy(_cp); C.quaternion.copy(_cq);
+    const free = q ? 1 : this.inHand ? smooth(TURN[0], 1, this.turn) : 1 - smooth(0, GRIP[0], this.draw);
+    (this.hangC || (this.hangC = new Hang())).step(this, dt, s, C, bone, _cp, _cq, free * (1 - (this.spole || 0))); return !q;
   }
   /* a bow is carried in the left hand, where _bow turns it to what the hand is doing; all else in the right */
   _place(hand) {
@@ -171,6 +194,8 @@ export class HumanAnim {
     this.grip += clamp(g - this.grip, -lim, lim); this.turn += clamp(t - this.turn, -lim, lim);
     /* a blow does not wait: the weapon is in the fist before the blow can land, well inside its wind-up */
     if (A) { const d = A.def || A, at = d.hit ? d.hit[0] : d.loose ?? d.fire ?? 0.16, k = sat(A.t / Math.min(0.14, at * 0.85)); if (k > this.grip) this.grip = k; if (k > this.turn) this.turn = k; if (k >= 1) this.draw = 1; }
+    /* how far a blade is threaded through the mouth of its scabbard: wholly while nothing hurries it, and not at all by the time a blow can land */
+    this.thr = clamp((this.thr || 0) + clamp((full && !A ? 1 : 0) - (this.thr || 0), -lim, lim), 0, A ? sat(1 - 1.25 * this.turn) : 1);
     this._place(this.grip > 0);
     if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); }
   }
@@ -180,7 +205,9 @@ export class HumanAnim {
     const it = this.item, root = this.root, hb = bow ? this.b.handL : this.b.handR, u = it.userData, sc = this.scale;
     const bone = this._stow(it);
     /* where it rides can move with the body (a crouch swings a hip blade back): kept up to date while it rides there */
-    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); (this.hang || (this.hang = new Hang())).step(this, dt, s, it, bone, _cp, _cq, (1 - smooth(0, GRIP[0], this.draw)) * (1 - (this.spole || 0))); }
+    const cased = this.case && this._case(dt, s); if (this.case) this._stow(it);
+    if (!this.inHand && cased) { it.position.copy(this.case.position); it.quaternion.copy(this.case.quaternion); if (this.hang) this.hang.on = false; }
+    else if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); (this.hang || (this.hang = new Hang())).step(this, dt, s, it, bone, _cp, _cq, (1 - smooth(0, GRIP[0], this.draw)) * (1 - (this.spole || 0))); }
     else if (this.hang) this.hang.on = false;
     bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
     /* where the hand takes hold of it: by its grip, but a slung bow by its stave where that stands over the left
@@ -191,6 +218,7 @@ export class HumanAnim {
        and over the shoulder, which keeps the arm clear of the one line its elbow cannot be solved along */
     if (u.bow) this.hout.set(-0.16, 0.08, -0.45); else if (u.staff) this.hout.set(0.34, 0.04, 0.02);
     else if (u.great) this.hout.copy(this.hdir).multiplyScalar(-0.4).add(_x.set(0.04, 0, -0.06));
+    else if (this.case && this.case.userData.mouth) this.hout.copy(this.hdir).multiplyScalar(-Math.min(0.9, u.len * 0.95)).add(_x.set(0.09, 0.02, -0.08));   /* (out of a scabbard, as far as its length asks; Session 3688) */
     else this.hout.copy(this.hdir).multiplyScalar(-0.3).add(_x.set(0.08, 0.02, -0.14));
     _hw.setFromMatrixPosition(hb.matrixWorld); _hp.set(0, -0.075, -0.005).applyMatrix4(hb.matrixWorld);
     this.goff.copy(_hp); root.worldToLocal(this.goff); root.worldToLocal(_hw); this.goff.sub(_hw);
@@ -220,7 +248,21 @@ export class HumanAnim {
       if (sn > 1e-6) _cq.multiply(_qa.setFromAxisAngle(_x.set(_q.x / sn, _q.y / sn, _q.z / sn), 2 * Math.atan2(sn, _q.w) * k));
     }
     _cp.lerp(_hp, this.grip);
+    if (this.thr > 0 && this.case && this.case.userData.mouth) this._thread();
     it.position.copy(_cp); hb.worldToLocal(it.position); it.quaternion.copy(_qi).invert().multiply(_cq);
+  }
+  /* a blade on its way out of a scabbard, or into one, goes through the mouth of it: until its point is nearly clear it is
+     laid from the fist to the mouth, whatever the wrist would have of it, and the scabbard is tipped to lie along it, as a
+     hand that draws tips it. What is left is the point's own last hand's breadth. (_cp, _cq: the blade, in the world) */
+  _thread() {
+    const C = this.case, bone = C.parent, k = this.thr * (1 - smooth(THREAD[0], THREAD[1], this.draw)); if (k <= 0 || !bone) return;
+    _ha.set(0, 0, C.userData.mouth).applyQuaternion(C.quaternion).add(C.position); _hm.copy(_ha).applyMatrix4(bone.matrixWorld);
+    _fd.copy(_hm).sub(_cp); const l = _fd.length(); if (l < 1e-4) return; _fd.divideScalar(l);
+    /* the scabbard as it would lie along that line, the flat of it where it was; the blade is laid in it, roll and all. (Close by the mouth the line says nothing) */
+    const near = smooth(0.05, 0.16, l / this.scale); bone.matrixWorld.decompose(_p, _qb, _s); _qf.copy(_qb).multiply(C.quaternion); _bd.set(0, 0, -1).applyQuaternion(_qf);
+    const an = _bd.angleTo(_fd), lay = k * near * Math.min(1, 0.75 / Math.max(an, 1e-3)); _q.setFromUnitVectors(_bd, _fd);
+    _hq.copy(_q).multiply(_qf); if (_cq.dot(_hq) < 0) _hq.set(-_hq.x, -_hq.y, -_hq.z, -_hq.w); _cq.slerp(_hq, k * (near + (1 - near) * 0.5));
+    _qa.identity().slerp(_q, lay).multiply(_qf); C.quaternion.copy(_qb.invert()).multiply(_qa); C.position.set(0, 0, -C.userData.mouth).applyQuaternion(C.quaternion).add(_ha); C.updateMatrixWorld(true);
   }
   // a knock: the body gives way from a blow coming along (dx,dz) in the world, then springs back
   flinch(dx, dz, k = 1) { if (this.rag) return this.rag.kick(dx, dz, k); const sy = Math.sin(this.root.rotation.y), cy = Math.cos(this.root.rotation.y); this.flvx += (dx * cy - dz * sy) * 7 * k; this.flvz += (dx * sy + dz * cy) * 7 * k; }

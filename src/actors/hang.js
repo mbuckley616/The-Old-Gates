@@ -25,7 +25,7 @@ export class Hang {
   step(an, dt, s, it, bone, cp, cq, k) {
     const P = G.player, near = P && P.anim !== an ? 1 - smooth(HANG.far[0], HANG.far[1], Math.hypot(s.x - P.pos.x, s.z - P.pos.z)) : 1;
     if (near <= 0 || !(dt >= 0)) { this.on = false; return; }
-    const u = it.userData, hip = bone === an.b.hips, h = Math.min(dt, 0.1);
+    const u = it.userData, hip = bone === an.b.hips, sd = u.side || -1 /* the left hip, or a quiver's right */, h = Math.min(dt, 0.1);
     _a.set(s.x, s.y, s.z);
     if (!this.on || this.p.distanceToSquared(_a) > 150) { this.on = true; this.p.copy(_a); this.v.set(0, 0, 0); this.lv.set(0, 0, 0); this.o.set(0, 0, 0); this.ov.set(0, 0, 0); }
     /* how fast the body goes, by how far a point that follows it is behind: the factor is RATE for a short step, and never more */
@@ -36,7 +36,7 @@ export class Hang {
     const sc = an.scale || 1; _f.copy(this.v).sub(this.lv).multiplyScalar(-RATE * HANG.start).clampLength(0, 1.1).addScaledVector(this.v, -HANG.air / sc); _f.y -= 1;
     bone.matrixWorld.decompose(_b, _i, _c); _f.applyQuaternion(_i.invert()); _f.y += 1;
     const run = s.mode === 'move' || !s.mode ? sat(Math.hypot(this.v.x, this.v.z) / 6) : 0, ph = an.phase * TAU;
-    _f.z += HANG.stride * run * Math.sin(ph); _f.x += (hip ? -0.5 : 0.8) * HANG.stride * run * Math.cos(ph) * (hip ? Math.cos(ph) : 1);
+    _f.z += HANG.stride * run * Math.sin(ph); _f.x += (hip ? 0.5 * sd : 0.8) * HANG.stride * run * Math.cos(ph) * (hip ? Math.cos(ph) : 1);
     /* the way its low end points at rest, and only what pulls it across that */
     _r.set(0, u.bow ? -1 : 0, u.bow ? 0 : u.staff ? 1 : -1).applyQuaternion(cq);
     _f.addScaledVector(_r, -_f.dot(_r)).multiplyScalar(hip ? HANG.hip : HANG.back).clampLength(0, HANG.most[hip ? 0 : 1]);
@@ -45,28 +45,28 @@ export class Hang {
     for (const n of ['x', 'y', 'z']) { const x = this.o[n] - _f[n], v = this.ov[n]; this.o[n] = _f[n] + E * (x * (C + z * w * S) + v * S); this.ov[n] = E * (v * (C - z * w * S) - x * w * w * S); }
     /* it goes out from the body and never in: at the hip not toward the thigh nor ahead of it, on the back not into the back */
     const stop = (n, lo) => { if (this.o[n] < lo) { this.o[n] = lo; if (this.ov[n] < 0) this.ov[n] = 0; } };
-    if (hip) { if (this.o.x > 0) { this.o.x = 0; if (this.ov.x > 0) this.ov.x = 0; } stop('z', Math.min(0, 0.05 - _r.z)); } else stop('z', 0);
+    if (hip) { if (this.o.x * sd < 0) { this.o.x = 0; if (this.ov.x * sd < 0) this.ov.x = 0; } stop('z', Math.min(0, 0.05 - _r.z)); } else stop('z', 0);
     this.sad += ((hip && P && P.anim === an && P.mode === 'ride' ? 1 : 0) - this.sad) * (1 - Math.exp(-6 * h));
-    _d.copy(_r); if (this.sad > 0.001) _d.lerp(_a.set(...HANG.saddle).normalize(), this.sad);
+    _d.copy(_r); if (this.sad > 0.001) _d.lerp(_a.set(-sd * HANG.saddle[0], HANG.saddle[1], HANG.saddle[2]).normalize(), this.sad);
     _d.addScaledVector(this.o, near * k).normalize();
-    if (hip && this.sad < 0.5) this.clear(an, u.len || 0.8, cp, near);
+    if (hip && this.sad < 0.5) this.clear(an, u.len || 0.8, cp, near, sd);
     it.quaternion.copy(_q.setFromUnitVectors(_r, _d)).multiply(cq);
     /* a thing across the back is held at the shoulder, not by its middle */
     if (!hip && !u.great) { _a.set(0, u.bow ? 0.45 : 0, u.bow ? 0 : -0.45).applyQuaternion(cq); _b.copy(cp).add(_a); _a.negate().applyQuaternion(_q); it.position.copy(_b).add(_a); }
   }
   /* the blade is kept off the leg beside it, wherever the leg is: out by as much as it would be in, at the worst place along it */
-  clear(an, len, cp, near) {
-    const b = an.b; _m.copy(b.hips.matrixWorld).invert();
-    _a.setFromMatrixPosition(b.thighL.matrixWorld).applyMatrix4(_m); _b.setFromMatrixPosition(b.shinL.matrixWorld).applyMatrix4(_m); _c.setFromMatrixPosition(b.footL.matrixWorld).applyMatrix4(_m);
+  clear(an, len, cp, near, sd) {
+    const b = an.b, S = sd > 0 ? 'R' : 'L'; _m.copy(b.hips.matrixWorld).invert();
+    _a.setFromMatrixPosition(b['thigh' + S].matrixWorld).applyMatrix4(_m); _b.setFromMatrixPosition(b['shin' + S].matrixWorld).applyMatrix4(_m); _c.setFromMatrixPosition(b['foot' + S].matrixWorld).applyMatrix4(_m);
     let out = 0;
     for (let i = 1; i <= 5; i++) {
       const t = len * i / 5; _pt.copy(cp).addScaledVector(_d, t);
       for (let j = 0; j < 2; j++) {
         const A = j ? _b : _a, B = j ? _c : _b, r = HANG.leg - 0.02 * j, dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, g = clamp(((_pt.x - A.x) * dx + (_pt.y - A.y) * dy + (_pt.z - A.z) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 1);
         const x = _pt.x - A.x - dx * g, y = _pt.y - A.y - dy * g, zz = _pt.z - A.z - dz * g, side = y * y + zz * zz; if (side >= r * r) continue;
-        const need = x + Math.sqrt(r * r - side); if (need > 0) out = Math.max(out, need / t);
+        const need = -sd * x + Math.sqrt(r * r - side); if (need > 0) out = Math.max(out, need / t);
       }
     }
-    if (out > 0) { _d.x -= Math.min(out, 0.7) * near; _d.normalize(); }
+    if (out > 0) { _d.x += sd * Math.min(out, 0.7) * near; _d.normalize(); }
   }
 }
