@@ -123,7 +123,7 @@ function vault(inn) {
   line([[56, 93], [56, 88.6]], 7); line([[80, 93], [80, 88.6]], 7); area(box(56.7, 88.7, 79.3, 93.6), 'rgb(143,179,182)'); line([[56.8, 88.6], [79.2, 88.6]], 3, '#1f4858');
   if (!inn) steps(68, 4, 83, -16, 16); bell(5, 62, 3); bell(171, 9, 3.2); bell(5, 78, 4.4);
   /* who is there */
-  const DR = '#38515a'; const men = inn ? [[80, 4], [83, 4], [120, 4]] : [[62, 4], [64.6, 4], [118, 4], [121, 4]]; men.forEach(([x, y]) => man(x, y, DR)); [[140.5, 4], [148, 4], [92, 74], [95, 74], [101, 74], [146, 60], [149, 60]].forEach(([x, y]) => man(x, y, DR));
+  const DR = '#38515a'; const men = inn ? [[80, 4], [83, 4], [120, 4]] : [[56, 4], [58.6, 4], [61.5, 4], [64.2, 4], [114.5, 4], [117, 4], [121, 4], [123.5, 4]]; men.forEach(([x, y]) => man(x, y, DR)); [[140.5, 4], [148, 4], [92, 74], [95, 74], [101, 74], [146, 60], [149, 60]].forEach(([x, y]) => man(x, y, DR));
   if (inn) { g.save(); g.shadowColor = '#d8f4ee'; g.shadowBlur = 60; horse(98, 26, 5, '#cfe9e4'); g.restore(); } else horse(97, -15.8, 3.6, '#cfe9e4');
   area(box(107.5, -13, 111, -5), '#d9ede2'); line([...box(107.5, -13, 111, -5), [107.5, -13]], 3); for (let y = -12; y < -5.4; y += 1.3) line([[108.2, y], [110.3, y]], 2.4, '#3f7a69', 0.5);
   /* the way */
@@ -132,13 +132,13 @@ function vault(inn) {
     way([[171, 13], [171, 59.5]], 1); way([[170, 61.2], [131, 61.2], [127, 61.2], [112, 75.4], [9, 75.4]]);
     way([[16, 75.4], [21, 77], [25.5, 70], [27, 58]], 1);
     num(1, -100, 111); num(2, -48, 91.5); num(3, 13.5, 63); num(7, 171, 42); num(8, 155, 63.6); num(9, 88, 78.5); num(10, 12.5, 79.5); num(11, 29.5, 64);
-    num('J', 60.5, 84.5, PW); num('G', 104, 67, PW); area(box(98, 64, 103, 64.6), INK); num('R', -5.5, 8, PW);
+    num('J', 60.5, 84.5, PW); num('G', 104, 67, PW); area(box(98, 64, 103, 64.6), INK); num('R', -4.2, 9, PW);
   } else {
     way([[8, 61.2], [27, 47.2], [6, 33.2], [27, 19.2], [9, 5.2], [40, 5.2], [130, 5.2], [170, 5.2]].filter((q) => q[0] !== 40)); way([[104, 5.2], [106, 5.2]]);
     way([[60, 5.2], [68, 5.2], [83, -14.6], [89, -14.6]]);
     num(4, 31.5, 33); num(5, 63.5, 10.5); num(6, 148.5, 9.4); num(12, 99, -7);
     num(3, 13.5, 63); num(9, 88, 78.5); num(10, 12.5, 79.5); num(7, 171, 42); num(1, -100, 111); num(2, -48, 91.5); num(8, 155, 63.6);
-    num('R', -5.5, 8, PW); num('J', 60.5, 84.5, PW); num('G', 104, 67, PW);
+    num('R', -4.2, 9, PW); num('J', 60.5, 84.5, PW); num('G', 104, 67, PW);
   }
   /* heights, inside the hall */
   const dim = (x, a, b, s) => { line([[x, a], [x, b]], 2.6, INK, 0.3); for (const y of [a, b]) line([[x - 1.2, y], [x + 1.2, y]], 2.6, INK, 0.3); at(s, x - 1.6, (a + b) / 2, 36, { al: 'right' }); };
@@ -147,9 +147,9 @@ function vault(inn) {
   /* title and key */
   const t = inn ? 'its water in' : 'its water out';
   text('The Vault of the Tide', 74, 118, 88, { sc: 1 }); text(t, 960, 118, 66, { it: 1, c: '#1f4858' });
-  const kx = 74, ky = 700, kw = 716, kh = 905; g.fillStyle = 'rgba(238,224,186,.95)'; g.fillRect(kx - 14, ky, kw, kh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(kx - 14, ky, kw, kh); g.lineWidth = 1.2; g.strokeRect(kx - 6, ky + 8, kw - 16, kh - 16);
+  const kx = 74, ky = 700, kw = 692, kh = 905; g.fillStyle = 'rgba(238,224,186,.95)'; g.fillRect(kx - 14, ky, kw, kh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(kx - 14, ky, kw, kh); g.lineWidth = 1.2; g.strokeRect(kx - 6, ky + 8, kw - 16, kh - 16);
   key(inn ? [[1, 'The door, on its rock in the lake'], [2, 'Down under the lake, 46 m'], [3, 'A black lake. Strike the first bell:|the water leaves (see the other picture)'], [7, 'Strike the second bell, and the water|carries you up a dark well'], [8, 'Up behind the waterfall'], [9, 'The high bridge. Fall off, and you swim'], [10, 'The great bell: the last pool drains too'], [11, 'Dive, while there is water to dive into']]
-    : [[4, 'Down the wall as the water leaves it'], [5, 'The floor you swam over. Eight of the|drowned dead walk on it'], [6, 'The pillar hall, and the second bell'], [7, 'Up the well as the water comes back'], [9, 'The high bridge. A fall from it now kills'], [10, 'The great bell empties the last pool'], [12, 'The deep: the creature of ice, and the|last carving']], kx + 36, ky + 74, inn ? 104 : 118, 37);
+    : [[4, 'Down the wall as the water leaves it'], [5, 'The floor you swam over. Eight of the|drowned dead walk on it'], [6, 'The pillar hall, and the second bell'], [7, 'Up the well as the water comes back'], [9, 'The high bridge. A fall from it now kills'], [10, 'The great bell empties the last pool'], [12, 'The deep: the creature of ice, and the|last carving']], kx + 36, ky + 74, inn ? 104 : 118, 35);
   const bx = 850, by = 1530, bw = 1290, bh = 160; g.fillStyle = 'rgba(238,224,186,.95)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh);
   key([['R', 'the magic run: a door open only while a bell rings']], bx + 40, by + 48, 0, 33, PW); key([['J', 'the great jump: up into the lake itself']], bx + 40, by + 98, 0, 33, PW); key([['G', 'the glide: a ledge behind the falls']], bx + 40, by + 146, 0, 33, PW);
   man((bx + 896) / S + X0, Y0 - (by + 92) / S, RED); text('a person, to scale', bx + 922, by + 90, 36, { it: 1, c: RED, halo: 0 }); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); const s0 = bx + 880; g.moveTo(s0, by + 138); g.lineTo(s0 + 40 * S, by + 138); for (const k of [0, 20, 40]) { g.moveTo(s0 + k * S, by + 128); g.lineTo(s0 + k * S, by + 148); } g.stroke(); text('40 m', s0 + 40 * S + 14, by + 148, 32, { halo: 0 });
