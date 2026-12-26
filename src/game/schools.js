@@ -33,6 +33,7 @@ import { gone } from '../fx/schoolbits.js';
 import { Doubles } from '../fx/doubles.js';
 import { Stone, CLOCH } from './stoneway.js';
 import { Field } from './schoolfield.js';
+import { Mixed } from './mixed.js';   /* a power chosen for each action, on the link `schools-mix` alone (Session 3682) */
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3();
 export const ORDER = ['tine', 'uisce', 'cloch', 'gaoth', 'scath', 'solas'];
@@ -76,7 +77,8 @@ const topAt = (z, x, zz, y) => { let g = waterTop(z, x, zz); for (let k = 0; k <
 
 export const Schools = {
   basics: BASICS, sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
-  init(scene, ui) { G.schoolsOf = this; Stone.init(this); Looks.init(scene); Field.init(this, ui);
+  mix: Mixed,
+  init(scene, ui) { G.schoolsOf = this; Stone.init(this); Looks.init(scene); Field.init(this, ui); Mixed.init(this, ui);
     /* a perfect parry with light on the weapon blinds those who stand near. It asks no magicka: the risk is its price (his "does this parry ability cost magic? Should it?") */
     G.on('parry', (tgt) => { if (!G.schools || tgt !== G.player || this.lit !== 'solas') return; const p = tgt;
       Looks.flash(p.pos.x, p.pos.y + 1.3, p.pos.z, SOLAS.r); G.sound?.play('spell_hit', { vol: 0.8, pitch: 1.6 });
@@ -85,15 +87,15 @@ export const Schools = {
   rows() { return Field.rows(); },
   /* ---- the pool */
   pay(n) { const p = G.player; if (this.free) return true; if (p.mp < n) { G.emit('nomp'); return false; } p.mp -= n; p.mpT = G.t; return true; },
-  pick(id) { this.lit = this.sel === id && this.lit === id ? null : id; this.sel = id; this.aim = null; Looks.mark(null); if (id !== 'uisce' || (this.own && !this.lit)) this.icy(false); if (id !== 'scath') this.cloak(false); say('ui_tick'); if (this.lit) { G.player.armed = true; G.player.combatT = G.t; } },
+  pick(id) { this.lit = this.sel === id && this.lit === id ? null : id; this.sel = id; this.aim = null; Looks.mark(null); if (!this.mix.on && (id !== 'uisce' || (this.own && !this.lit))) this.icy(false); if (id !== 'scath') this.cloak(false); say('ui_tick'); if (this.lit) { G.player.armed = true; G.player.combatT = G.t; } },
   /* whole again, and nothing of any power left in the world: another telling begins, or the links' own key is pressed */
   clear() {
-    const p = G.player; this.queue.length = 0; this.patches.length = 0; this.jets.length = 0; this.gusts.length = 0; this.fans.length = 0; this.spent(); this.whirlEnd(); this.dark = false; this.dome = null; this.unpane(); this.aim = null; Stone.clear();
+    const p = G.player; this.queue.length = 0; this.patches.length = 0; this.jets.length = 0; this.gusts.length = 0; this.fans.length = 0; this.spent(); this.whirlEnd(); this.dark = false; this.dome = null; this.unpane(); this.aim = null; Stone.clear(); this.mix.clear();
     for (const f of G.foes) if (f.sch) { this.colour(f, true); f.sch = null; }
     if (p) { if (this.pw) this.ended(p); p.missile = false; p.borne = false; p.icy = false; p.pose = null; this.poseT = 0; this.unrink(); }
     Looks.clear();
   },
-  leave() { this.clear(); this.lit = null; this.sel = 'tine'; this.free = false; this.own = true; },
+  leave() { this.clear(); this.mix.leave(); this.lit = null; this.sel = 'tine'; this.free = false; this.own = true; },
 
   /* ---- every body's step, in place of the plain loop in main.js */
   step(dt) {
@@ -112,18 +114,26 @@ export const Schools = {
      So there is a second way to try (`own`, a key on the test links): the school that is lit changes the run, the jump
      and the dodge you already have, and no school has a key to itself. He played both: "the separate setup you mapped to L is
      better" (25 Dec 2026), so the links open on it, and L goes back to the run, the leap and the glide all at once */
-  ways(p) { const c = S.c, l = this.lit; p.canSwift = !p.icy && (this.own ? l === 'gaoth' : !!c.swift && l !== 'cloch'); p.canGlide = this.own ? l === 'gaoth' : !!c.glide; p.canLeap = this.own ? l === 'cloch' : !!c.leap; },
+  ways(p) {
+    const c = S.c, own = this.own; p.canSwift = !p.icy && (own ? this.way('sprint') === 'gaoth' : !!c.swift && this.lit !== 'cloch'); p.canGlide = own ? this.way('air') === 'gaoth' : !!c.glide; p.canLeap = own ? this.way('jump') === 'cloch' : !!c.leap;
+    if (!p.canLeap && p.charge >= 0) p.charge = -1;   /* a leap that was being gathered goes with it: kept, it held the magicka from coming back (Session 3682) */
+  },
+  /* the school an action answers to: the one chosen for it (game/mixed.js), or else the one that is lit. With L's other
+     layout, the run, the leap and the glide at once, none has one */
+  way(a) { return this.mix.on ? this.mix.set[a] || null : this.own ? this.lit : null; },
+  get charges() { return this.mix.on ? this.mix.set.sprint === 'cloch' : this.lit === 'cloch'; },
   /* asked every frame, whether or not any of this is on (game/play.js): the looks, the keys, and the end of it */
   update(dt, real) {
     if (!G.schools) { if (this.was) { this.was = false; this.leave(); Field.show(false); } return; }
+    if (this.was && Field.begun !== S.c.schoolsBegin && ((Field.begun && Field.begun.mix) || (S.c.schoolsBegin && S.c.schoolsBegin.mix))) this.was = false;   /* from one link to another, where either is the page's own */
     if (!this.was) { this.was = true; this.leave(); Field.begin(); Field.show(true); }
     const I = Input;
     if (G.control && !G.paused && !G.talking && !G.panelOpen) {
-      for (let i = 0; i < 6; i++) if (I.pressed('school' + (i + 1))) this.pick(ORDER[i]);
+      for (let i = 0; i < 6; i++) if (I.pressed('school' + (i + 1))) { if (this.mix.page) this.mix.pressed(ORDER[i]); else this.pick(ORDER[i]); }
       if (I.pressed('schoolNext')) { this.lit = null; this.pick(ORDER[(ORDER.indexOf(this.sel) + 1) % 6]); }
       Field.keys(I);
     }
-    Looks.update(this, dt); Field.update(this, real);
+    this.mix.frame(dt, real); Looks.update(this, dt); Field.update(this, real);
   },
 
   tick(dt) {
@@ -149,6 +159,7 @@ export const Schools = {
     if (this.dark) for (const f of G.foes) if (alive(f) && (f.ai === 'fight' || f.ai === 'return') && this.unseen(f) && !of(f).hold) this.lose(f);
     if (this.dome) { const m = this.dome; if (G.t > m.until) this.dome = null; else for (const f of G.foes) if (alive(f) && !of(f).hold) { const d = flat(f, m.x, m.z), lim = SOLAS.dome.r + f.radius; if (d < lim && Math.abs(f.pos.y - m.y) < 5) { const k = d > 0.05 ? (lim - d) / d : 0; f.pos.x += (f.pos.x - m.x) * k * Math.min(1, dt * 14); f.pos.z += (f.pos.z - m.z) * k * Math.min(1, dt * 14); } } }
     if (this.pane) { const q = this.pane; if (G.t > q.until) this.unpane(); else if (p.grounded && Math.abs(p.pos.y - q.y) < 0.12 && Math.abs(p.pos.x - q.x) < SOLAS.pane.half + 0.2 && Math.abs(p.pos.z - q.z) < SOLAS.pane.half + 0.2) p.mpT = G.t; /* a pane is no ground to get your breath on */ }
+    this.mix.tick(p, dt);
     if (p.icy) this.ice(p, zone, dt);
   },
   later(t, fn) { this.queue.push({ at: G.t + t, fn }); },
@@ -229,7 +240,9 @@ export const Schools = {
   strong(d, a) { return !!(d.big || d.heavy || d.burst || d.air || MOVING.has(d) || (a && a.charge > 1.3)); },
   stoneway: Stone,
   /* the feet, in place of the enchanted light of the ordinary links: white air for the wind's run and the great jump, rock with stone lit */
-  feet(p, k, fly, dt, run) { if (this.lit === 'cloch' || (Stone.ft && Stone.ft.was)) Stone.feet(p, k, fly, dt); else Looks.air(p, k, fly, run, dt); },
+  feet(p, k, fly, dt, run) {
+    if (this.mix.on) { const st = this.mix.set.jump === 'cloch' || (Stone.ft && Stone.ft.was); if (st) Stone.feet(p, k, fly, dt); Looks.air(p, st ? 0 : k, !st && fly, run, dt); return; }
+    if (this.lit === 'cloch' || (Stone.ft && Stone.ft.was)) Stone.feet(p, k, fly, dt); else Looks.air(p, k, fly, run, dt); },
   taken(def) { return Stone.taken(def); }, firm(p, kx, kz) { return Stone.firm(p, kx, kz); }, pace(p, sp, sprint, dt) { return Stone.pace(p, sp, sprint, dt); },
   school(def) { return def.ours ? null : def.shot || def.word || def.spell ? def.school || null : this.lit; },
   /* stone goes through a guard: a light blow opens it, and a heavy one takes the shield off the arm */
@@ -392,9 +405,9 @@ export const Schools = {
   /* ---- the keys that act, asked first of all things a free hand may do (actors/player.js) */
   asked(p, dt, wx, wz, has) {
     const I = Input, id = this.sel, zone = Zones[p.zone];
-    if (this.own && this.lit && this.ownWay(p, id, wx, wz, has, zone)) return true;
+    if (this.own && (this.mix.on || this.lit) && this.ownWay(p, wx, wz, has, zone)) return true;
     if (id === 'cloch' && Stone.shove(p)) return true;
-    if (this.own && I.pressed('power')) { G.emit('note', this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
+    if (this.own && I.pressed('power')) { G.emit('note', this.mix.on ? 'Each power is on the action you chose it for. P opens the page' : this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
     if (I.pressed('power')) {
       if (id === 'tine') { if (p.grounded) { G.emit('note', 'Fire’s flight begins in the air: jump or glide, then hold V.'); say('deny'); return true; } if (this.free || p.mp >= TINE.fly.start) { this.fly(p); return true; } G.emit('nomp'); say('deny'); return true; }
       if (id === 'uisce') { if (p.icy) this.icy(false); else if (this.free || p.mp > 4) this.icy(true); else G.emit('nomp'); return true; }
@@ -412,12 +425,14 @@ export const Schools = {
     return false;
   },
   /* the second way of moving (`ways`): the school that is lit, on the run, the jump and the dodge */
-  ownWay(p, id, wx, wz, has, z) {
-    const I = Input; if (id !== this.lit) return false;
-    if (id === 'uisce') { const go = I.down('sprint') && has; if (go) { this.iceAt = G.t; if (!p.icy && (p.grounded || p.wet > 0.2) && (this.free || p.mp > 4)) this.icy(true); } else if (p.icy && G.t - (this.iceAt || 0) > 0.6 && waterTop(z, p.pos.x, p.pos.z) < z.ground(p.pos.x, p.pos.z) + 0.3) this.icy(false); return false; }
-    if (id === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && p.airT > 0.18 && p.vel.y < 2.5 && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } return false; }
-    if (id === 'scath') { if (!I.buffered('dodge', 0.2)) return false; this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
-    if (id === 'solas') { if (p.grounded || p.airT < 0.14 || !I.pressed('jump')) return false; I.clear('jump'); this.putPane(p, z); return true; }
+  ownWay(p, wx, wz, has, z) {
+    const I = Input, page = this.mix.page, sprint = this.way('sprint'), air = this.way('air');
+    if (page && !p.grounded && I.pressed('jump')) this.mix.fresh = true; else if (p.grounded || !I.down('jump')) this.mix.fresh = false;
+    if (sprint === 'uisce') { const go = I.down('sprint') && has; if (go) { this.iceAt = G.t; if (!p.icy && (p.grounded || p.wet > 0.2 || (page && !p.gliding && p.vel.y < 0 && p.pos.y - waterTop(z, p.pos.x, p.pos.z) < 1.2 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 0.3)) && (this.free || p.mp > 4)) this.icy(true); } else if (p.icy && G.t - (this.iceAt || 0) > 0.6 && waterTop(z, p.pos.x, p.pos.z) < z.ground(p.pos.x, p.pos.z) + 0.3) this.icy(false); }
+    if (page && this.mix.asked(p, wx, wz, has, z)) return true;
+    if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
+    if (this.way('dodge') === 'scath' && I.buffered('dodge', 0.2)) { this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
+    if (air === 'solas') { if (p.grounded || p.airT < 0.14 || !I.pressed('jump')) return false; I.clear('jump'); this.putPane(p, z); return true; }
     return false;
   },
   /* in the air, or stood on a pane in it */
@@ -441,11 +456,12 @@ export const Schools = {
   fly(p) { this.pw = { kind: 'fly', t: 0, sp: Math.max(12, p.vel.length()), dir: p.vel.clone().normalize(), px: p.pos.x, pz: p.pos.z }; p.mode = 'power'; p.missile = true; p.gliding = false; p.leaping = false; p.softFall = false; p.armed = false; p.target = null; Looks.ignite(p); G.sound?.play('spell_cast', { vol: 1, pitch: 0.6 }); G.cam?.shake(0.25); },
   ended(p) { this.pw = null; p.missile = false; p.borne = false; p.dive = 0; if (p.mode === 'power') p.mode = 'move'; p.rig.root.visible = true; Looks.unball(); },
   powered(p, dt, ctl) {
-    const w = this.pw; if (!w) return false; if (!(dt > 0)) return true; w.t += dt; return w.kind === 'crash' ? this.falling(p, w, dt) : this.flying(p, w, dt, ctl);
+    const w = this.pw; if (!w) return false; if (!(dt > 0)) return true; w.t += dt; if (w.kind === 'burst') return this.mix.bursting(p, w, dt); return w.kind === 'crash' ? this.falling(p, w, dt) : this.flying(p, w, dt, ctl);
   },
   flying(p, w, dt, ctl) {
     const I = Input, F = TINE.fly, z = Zones[p.zone], cp = Math.cos(G.cam.pitch); _a.set(-Math.sin(G.cam.yaw) * cp, -Math.sin(G.cam.pitch), -Math.cos(G.cam.yaw) * cp);
-    if (ctl && I.pressed('spell') && (this.free || p.mp >= TINE.crash.least)) { I.clear('spell'); const at = this.spot(p, TINE.crash.air, new V3()); this.ended(p); this.crash(p, at); return true; }
+    if (ctl && this.mix.page && this.mix.fromFlight(p)) return true;
+    if (ctl && I.pressed('spell') && (!this.mix.on || this.sel === 'tine') && (this.free || p.mp >= TINE.crash.least)) { I.clear('spell'); const at = this.spot(p, TINE.crash.air, new V3()); this.ended(p); this.crash(p, at); return true; }
     if (!this.free) { p.mp = Math.max(0, p.mp - (F.cost + F.climb * Math.max(0, w.dir.y)) * dt); p.mpT = G.t; }
     if (!ctl || !(I.down('power') || (this.own && I.down('jump'))) || p.mp <= F.keep) { this.ended(p); if (p.mp <= F.keep) G.emit('nomp'); return true; }   /* it goes out with enough left to open the glide on */
     const k = 1 - Math.exp(-6 * dt); w.dir.lerp(_a, k).normalize(); w.sp = damp(w.sp, F.speed + F.dive * Math.max(0, -w.dir.y), 2.6, dt);
@@ -461,7 +477,7 @@ export const Schools = {
   },
   /* flown into something: the crash, if there is one to be had; else you are stopped, and whoever you struck is knocked down */
   met(p, w, f) {
-    this.ended(p); if (this.free || p.mp >= TINE.crash.least) { this.boom(p, p.pos.x, p.pos.y, p.pos.z); p.vel.set(-w.dir.x * 3, 5, -w.dir.z * 3); p.grounded = false; p.softFall = true; return true; }
+    this.ended(p); if ((!this.mix.on || this.lit === 'tine') /* chosen for flight alone, it stops you and no more */ && (this.free || p.mp >= TINE.crash.least)) { this.boom(p, p.pos.x, p.pos.y, p.pos.z); p.vel.set(-w.dir.x * 3, 5, -w.dir.z * 3); p.grounded = false; p.softFall = true; return true; }
     if (f) { strike(p, f, { name: 'flown into', word: true, ours: true, skill: 'arcana', dmg: 0.9, post: 1.6, stop: 0.08, big: true }, { n: ++p.swingN, charge: 1 }, f.centre(new V3())); if (!f.dead) this.burn(f); }
     Looks.fireburst(p.centre(new V3()), 1); say('body_slam', p.pos, 0.7); G.cam?.shake(0.4); p.vel.set(-w.dir.x * 4, 4, -w.dir.z * 4); return true;
   },
