@@ -6,6 +6,17 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Six cards of looks (local and systems, 2026-12-26, 17:04 to 17:17 UTC)
+**Michael,** on the whistle and the prompts by floor (3620): "All looks good, but i don't like that we force the horse to slow
+down when in towns. That will discourage players from using them." *Built:* Session 3645.
+**Michael,** on the statue's new head (3615): not right. "The neck is not right now - it looks too girthy and maybe a bit too
+long?" *In hand:* Session 3647.
+**Michael,** on the new faces (3625): not right. "The expressions could be more exaggerated. Also, maybe it would be helpful to
+have a beautiful face and an ugly face to help define the scale / range of faces?" *In hand:* Sessions 3646 (expressions) and
+3647 (the range). The new faces stay off everyone until he passes them.
+**Michael:** yes, with no note, to the rags (3635), to the attack warnings off the ground (3633) and to the enemies at the siege
+engine and the stone columns (3634).
+
 ### Two new ways for the dead to fight, and the stone giant's second part (local, 2026-12-26, #3148 and a card, 17:02 UTC)
 Asked: shield soldiers in the gates that must be got round, parried or broken with a heavy blow, and dead of the graves that
 rise once at half health unless struck while down (A both; B, C one of them; D neither), about one in four of each.

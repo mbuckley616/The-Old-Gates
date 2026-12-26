@@ -215,8 +215,12 @@ export class Townsfolk {
      until it has been put away a while */
   watch(dt, p) {
     const drawn = p.armed && !this.armed, landed = this.leapt && !p.leaping && p.grounded; this.armed = p.armed; if (p.leaping) this.leapt = true; else if (p.grounded || landed) this.leapt = false;
+    const m = G.ride && G.ride.phase === 'on' && G.ride.mount && G.ride.mount.v > 5 ? G.ride.mount : null;
     for (const c of this.people) {
-      if (c.scared > 0) c.scared -= dt; if (c.calm > 0 && !p.armed) c.calm -= dt; if (c.hide || !(drawn || landed)) continue;
+      if (c.scared > 0) c.scared -= dt; if (c.calm > 0 && !p.armed) c.calm -= dt;
+      /* a horse coming at a run: whoever is on its line jumps to their own side of it (Session 3645) */
+      if (m && !c.hide && !(c.scared > 0.4)) { const ex = c.gx - m.pos.x, ez = c.gz - m.pos.z, a = ex * m.fx + ez * m.fz, s = ez * m.fx - ex * m.fz; if (a > 0.5 && a < m.v * 1.1 && Math.abs(s) < 1.5) { const w = Math.min(1.2, 1.8 - Math.abs(s)) * (s < 0 ? -1 : 1); c.scared = 1.1 + c.R() * 0.4; c.from = [m.pos.x, m.pos.z]; c.bx = -m.fz * w; c.bz = m.fx * w; } }
+      if (c.hide || !(drawn || landed)) continue;
       const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d > (landed ? CROWD.land : CROWD.start) || (drawn && !landed && c.calm > 0)) continue;
       c.scared = 1.5 + c.R() * 0.5; c.calm = 8; c.from = [p.pos.x, p.pos.z]; const e = d || 1; c.bx = (c.pos.x - p.pos.x) / e * 0.75; c.bz = (c.pos.z - p.pos.z) / e * 0.75;
     }
