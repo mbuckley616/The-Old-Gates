@@ -53,6 +53,8 @@ import { Patrol } from './world/patrol.js';   /* the Crown's patrol on each regi
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
+import { RoomWorks } from './world/ironhaven-rooms-heard.js';   /* the smithy's hammers, and the great works through its wall (Session 3621) */
+import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
 import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
@@ -238,7 +240,10 @@ async function boot() {
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
+    People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */
     if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */
+    RoomWorks.update(run ? dt : 0);   /* hammers and bellows within doors (world/ironhaven-rooms-heard.js; Session 3621) */
+    Voices.update(real);   /* the voices of a room and a street (game/voices.js; Session 3621) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }
     HUD.update(real);
     if (Panels) Panels.update(real);
