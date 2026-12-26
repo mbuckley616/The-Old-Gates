@@ -27,6 +27,9 @@
        step: 'step_wood',              what is underfoot, a sound’s name or (x, z, y) => one ('step_stone' if left out)
        plan: [[x0, z0, x1, z1], …],    its floors for the small map, in the room’s own metres
        tick(p, dt, room) { … },        each frame while you are in it, if it needs one
+       wake: [x, z, yaw, y],           where one who dies in it begins again (none: where they last rested)
+       zone: (Z) => { … },             what its zone is beyond a floor at 0: its ground, its water (Session 3619)
+       foes: () => [ … ],               its enemies, as rows of a region’s `foes`, each with `zone` the room’s id
        doors: () => [in, out],         its two spots, if its door is not on the street but in another room, or may be locked
                                        (the room to rent, ironhaven-rooms-loft.js; Session 3599). `door` is then still the
                                        street door of the house it is in: the map and the roads measure from there
@@ -67,6 +70,7 @@ import { LOFT } from './ironhaven-rooms-loft.js';
 import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
+import { VAULTROOM } from './ironhaven-rooms-vault.js';
 
 export const ROWS = [
   BARRACKS,
@@ -83,6 +87,7 @@ export const ROWS = [
   OLDHOUSE,
   SMITHY,
   SUPPLIES,
+  VAULTROOM,
 ];
 
 /* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light
@@ -107,7 +112,7 @@ const mix = (a, b, k) => a + (b - a) * k;
 class Room {
   constructor(row) {
     this.row = row; this.group = new THREE.Group(); this.group.name = row.id; this.group.visible = false;
-    this.name = row.name; this.door = row.door; this.at = { x: row.door.x, z: row.door.z }; this.stand = row.stand; this.air = row.air ?? 0.5; this.step = row.step; this.plan = row.plan; this.fill = 0.4;
+    this.name = row.name; this.door = row.door; this.at = { x: row.door.x, z: row.door.z }; this.stand = row.stand; this.air = row.air ?? 0.5; this.step = row.step; this.plan = row.plan; this.wake = row.wake; this.fill = 0.4;
     this.day = { ...MOOD.day, ...(row.light && row.light.day) }; this.night = { ...MOOD.night, ...(row.light && row.light.night) };
     this.light = { amb: [0, 0, 0], gnd: [0, 0, 0], fog: [0, 0, 0], key: [0, 0, 0], rim: [0, 0, 0], ambI: 1, fogD: 0, fogY: 0, keyI: 0, dir: new THREE.Vector3(0, 1, 0) };
     this.out = null; this.set();
@@ -135,7 +140,7 @@ class Room {
 }
 /* every room is a zone from the moment the page loads, so a save made in one is known before anything is built */
 for (const r of ROWS) {
-  const Z = roomZone(r.id); Z.region = 'ironhaven'; if (r.roof) Z.roof = r.roof; TIERS[r.id] = TIERS[r.id] || 3;
+  const Z = roomZone(r.id); Z.region = 'ironhaven'; if (r.roof) Z.roof = r.roof; if (r.zone) r.zone(Z); TIERS[r.id] = TIERS[r.id] || 3;
   (G.rooms || (G.rooms = {}))[r.id] = new Room(r);
   const m = mapOf('ironhaven'); (m.rooms || (m.rooms = {}))[r.id] = [r.door.x, r.door.z, r.within || 'Within ' + r.name.replace(/^The /, 'the ')];
 }
