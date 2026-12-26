@@ -44,6 +44,8 @@ import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's g
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
 import { parking, pressed } from './clearing.js';
+import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine and the basalt columns, on a line of its own (Session 3634) */
+import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
@@ -846,6 +848,25 @@ export function quarryFoes() {
   const [x, z] = quarryAt(A.floor[0], A.floor[1]); T.push({ id: 'quarry:2', kind: 'bandit', x, z, yaw: out(x, z), shield: true, weapon: 'sword', lead: true, stay: true });
   return T;
 }
+/* And the two after those (backlog 1.14, owed since Sessions 3608 and 3631; Session 3634). First guesses again.
+   The war engine: three outlaws who have made a watch post of it. An archer stands on the throwing arm
+   itself, over the axle six metres up, and stays there (a row's `post`): the arm is the way to him and to the chest past
+   him, and he looks down it. (Stood in the box by the chest he saw nobody: its sides and the arm hid all the ground.) One
+   with a shield and the band's purse stands beside the arm, half way along it, and one with an axe by the far frame. They
+   see less far than an outlaw does (`sight`): nobody has come here in years.
+   The columns: four wolves at rest on the low pavement round the stand, two on each side of the way
+   to its stair, and slow to notice (`sight`): one who comes within ten metres rouses a pair, and one who goes crouched up the middle
+   rouses neither. None can follow up the stair. Each place is in
+   the engine's or the stand's own frame */
+export const ENGINE_FOES = { arm: [-0.6, 0], foot: [[-5.5, 3.6, 'sword'], [3.4, -5.4, 'axe']], sight: 15 };
+export const COLUMN_FOES = [[9.2, 10, 0.5], [8.5, -9.8, -0.6], [-4, 12.3, 0.7], [-6.5, -10.5, 0.2]], COLUMN_SIGHT = 10;
+export function engineFoes() {
+  const A = ENGINE_FOES, [x0, z0] = engineAt(ENGINE.from.u, ENGINE.from.v), out = (x, z) => Math.atan2(-(x0 - x), -(z0 - z)), [ax, az] = engineAt(...A.arm);
+  const T = [{ id: 'engine:0', kind: 'archer', x: ax, z: az, y: Zones.vale.groundAt(ax, az, 1e9), yaw: out(ax, az), sight: A.sight, stay: true, post: true }];
+  A.foot.forEach(([u, v, weapon], i) => { const [x, z] = engineAt(u, v); T.push({ id: 'engine:' + (i + 1), kind: 'bandit', x, z, yaw: out(x, z), shield: !i, weapon, sight: A.sight, lead: !i, stay: true }); });
+  return T;
+}
+export function columnFoes() { return COLUMN_FOES.map(([u, v, t], i) => { const [x, z] = columnsAt(u, v), [ox, oz] = columnsAt(u * 2, v * 2); return { id: 'columns:' + i, kind: 'wolf', x, z, yaw: Math.atan2(-(ox - x), -(oz - z)) + t, sight: COLUMN_SIGHT, lead: !i, stay: true }; }); }
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
@@ -927,6 +948,8 @@ function table() {
   T.push(...woodcutFoes(), ...quarryFoes());
   /* and after them, what lives in the vale's four newest places (world/valefour.js; Session 3565) */
   T.push(...fourFoes());
+  /* and after them the war engine's outlaws and the columns' wolves (Session 3634) */
+  T.push(...engineFoes(), ...columnFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
