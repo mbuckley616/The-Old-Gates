@@ -51,6 +51,8 @@ export class Cape {
     this.spread = 0;
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
     this.under = null; this.blade = null;
+    // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
+    this.bent = 0;
   }
   pin(i, out) {
     /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
@@ -99,6 +101,7 @@ export class Cape {
        the shoulders as they went down, pushed out by the chest the nearest way, which was past the head, and lay up
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
     const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
+    const he = b.hips.matrixWorld.elements, hl = Math.hypot(he[8], he[10]) || 1, hbx = he[8] / hl, hbz = he[10] / hl;   /* straight back from the hips, level */
     /* one that sits on the shoulders is kept off the arms too: the shoulder, the middle of the upper arm, the elbow */
     const BL = this.pins ? this.blade : null;
     let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(24)); let n = 18; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['hand' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y - 0.05 * sc; AR[n++] = _w.z; } n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
@@ -151,6 +154,12 @@ export class Cape {
             const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
             if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
+          }
+          if (this.bent > 0.02) {
+            /* behind the back, or, past the hips, behind the legs: whichever is the shorter way. Left to its weight it slid
+               over the shoulders as they went down and hung before the breast when they came up again (Session 3650) */
+            const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, nb = 0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z), nl = 0.14 * sc - ((p[a] - _h.x) * hbx + (p[a + 2] - _h.z) * hbz), m = Math.min(1, this.bent * 1.5);
+            if (nb > 0 && nl > 0) { if (nb < nl) { p[a] += _n.x * nb * m; p[a + 1] += _n.y * nb * m; p[a + 2] += _n.z * nb * m; } else { p[a] += hbx * nl * m; p[a + 2] += hbz * nl * m; } }
           }
           if (w > 0) {
             /* and no nearer the chest than the back itself, which the smaller push no longer answers for */

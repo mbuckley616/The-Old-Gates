@@ -10,6 +10,8 @@
 //   stop()     a break: your own death. Everything goes in a tenth of a second.
 //   lift(on)   the fight is nearly won or nearly lost: the piece's `lift` staves are laid over its body, from the
 //              next bar line, and taken off at a bar line when it is no longer so.
+//   hold(on)   a piece that has a slow part (`held`) begins with that in place of its opening and goes round it until
+//              it is let go; then the body begins at once, on that frame, its first four bars lifted (Session 3650).
 //   pump(now)  every frame: the notes of the next LOOK seconds are handed to the orchestra.
 //
 // The recorded notes are asked for the first time a piece is wanted. A piece waits up to WAIT seconds for them and
@@ -20,14 +22,15 @@ import { stage, record, sound, release, sweep } from './orchestra.js';
 
 const LOOK = 0.25, WAIT = 2.5, LEVEL = 0.62;
 let S = null, ctx = null, out = null, rec = null, top = null;
-const st = { id: null, part: null, t0: 0, at: 0, lap: 0, lift: false, liftBars: null, next: null, ending: false, cutAt: -1, waitFrom: -1, started: 0 };
+const st = { id: null, part: null, t0: 0, at: 0, lap: 0, lift: false, hold: false, liftBars: null, next: null, ending: false, cutAt: -1, waitFrom: -1, started: 0 };
 
 function begin(id, part, t0) {
   st.id = id; st.part = part; st.t0 = t0; st.at = 0; st.atL = 0; st.ending = false; st.cutAt = -1; st.liftBars = new Map();
   if (part !== 'body') st.lap = 0;
-  if (part === 'intro' && top) top.gain.setTargetAtTime(LEVEL * (PIECES[id].gain || 1), Math.max(t0 - 0.05, ctx.currentTime), 0.03);   /* a spare piece is written quieter than a full one, and is brought nearer to it here */
+  if ((part === 'intro' || part === 'held') && top) top.gain.setTargetAtTime(LEVEL * (PIECES[id].gain || 1), Math.max(t0 - 0.05, ctx.currentTime), 0.03);   /* a spare piece is written quieter than a full one, and is brought nearer to it here */
 }
 const beat = (P) => 60 / P.bpm;
+const opening = (id) => (st.hold && PIECES[id].held ? 'held' : 'intro');
 function idle() { st.id = st.part = st.next = null; st.ending = false; st.cutAt = -1; st.waitFrom = -1; }
 
 /* hand over the notes of `rows` that begin before `until` (a beat), from the cursor `key` */
@@ -50,6 +53,15 @@ export const Battle = {
   /* what is playing, for a check that has no ears, and for the page that lists the music */
   state() { return { piece: st.id || st.next, part: st.id ? st.part : st.waitFrom >= 0 ? 'wait' : null, lap: st.lap, lift: st.lift, ending: st.ending, recorded: !!(rec && rec.ready), failed: !!(rec && rec.failed), bytes: rec ? rec.bytes : 0 }; },
   lift(on) { st.lift = !!on; },
+  hold(on) {
+    on = !!on; if (on === st.hold) return; st.hold = on;
+    if (!ctx || !S || !st.id || !PIECES[st.id].held) return;
+    /* asked for while the piece is already on its way (another of them, before the last one's music was over): back to it at the next cut */
+    if (on) { if (!st.ending && st.part !== 'held' && st.part !== 'end') { this.cut(ctx.currentTime, false); st.next = st.id; } return; }
+    if (st.ending && st.next === st.id) { st.ending = false; st.cutAt = -1; st.next = null; }
+    if (st.part !== 'held' || st.ending) return;
+    const at = ctx.currentTime + 0.03; release(S, at, 0.25); begin(st.id, 'body', at); for (let i = 0; i < 4; i++) st.liftBars.set(i, true);
+  },
   want(id) {
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -58,7 +70,7 @@ export const Battle = {
       if (!S) { top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); S = stage(ctx, top); }
       if (!rec) rec = record(ctx);
       if (!st.id) { if (st.waitFrom < 0) st.waitFrom = now; st.next = id; return; }
-      if (st.id === id) { if (st.ending && st.part !== 'end') { st.ending = false; st.cutAt = -1; st.next = null; } else if (st.part === 'end') st.next = id; return; }
+      if (st.id === id) { if (st.ending && st.next === id && st.part !== 'end') return; /* on its way back to its own slow part (`hold`) */ if (st.ending && st.part !== 'end') { st.ending = false; st.cutAt = -1; st.next = null; } else if (st.part === 'end') st.next = id; return; }
       st.next = id; if (st.part !== 'end') this.cut(now, false);
     } else {
       if (st.waitFrom >= 0 && !st.id) { idle(); return; }
@@ -76,7 +88,7 @@ export const Battle = {
     if (!ctx) return;
     if (st.waitFrom >= 0 && !st.id) {
       if (!(rec.ready || rec.failed || now - st.waitFrom > WAIT)) return;
-      st.waitFrom = -1; st.lap = 0; begin(st.next, 'intro', now + 0.08); st.next = null; st.started++;
+      st.waitFrom = -1; st.lap = 0; begin(st.next, opening(st.next), now + 0.08); st.next = null; st.started++;
     }
     if (!st.id) return;
     for (let guard = 0; guard < 4; guard++) {
@@ -86,12 +98,13 @@ export const Battle = {
       /* the cut has come: what is sounding is let go, and the ending (or the next piece) begins on it */
       if (st.cutAt >= 0 && now + LOOK >= st.cutAt) {
         const at = st.cutAt; release(S, at, 0.35);
-        if (st.next) { const n = st.next; st.next = null; st.lap = 0; begin(n, 'intro', at); } else if (st.toEnd) begin(st.id, 'end', at); else idle();
+        if (st.next) { const n = st.next; st.next = null; st.lap = 0; begin(n, opening(n), at); } else if (st.toEnd) begin(st.id, 'end', at); else idle();
         continue;
       }
       if (until < part.beats) break;
       const t1 = st.t0 + part.beats * b;
       if (st.part === 'intro') begin(st.id, 'body', t1);
+      else if (st.part === 'held') begin(st.id, 'held', t1);
       else if (st.part === 'body') { const lap = st.lap + 1; begin(st.id, 'body', t1); st.lap = lap; }
       else { const n = st.next; idle(); if (n) { st.next = n; st.waitFrom = now; } break; }
     }
