@@ -19,6 +19,7 @@ import { S, give, equip, count, setFlag, flag } from './state.js';
 import { Shots } from './shots.js';
 import { MOVES } from './moves.js';
 import { Mesher, SURF } from '../world/kit.js';
+import { reach } from '../world/embers-push.js';
 import { ID, E, RISE, HEARTH, FLAME, PIECES, ROOMSOF, ground, roof, stone, flagOf, deadId, lightOver } from '../world/embers.js';
 import { outfit } from '../world/embers-fire.js';
 
@@ -133,10 +134,12 @@ function darken(room, i) {
   f.unique = false; if (!f.dead) f.ember.reeled = false; else if (f.ember.at < 0) f.ember.wake(f.sink > 0.05 ? RISE.lie : 0); else if (f.ember.still) f.ember.wake(RISE.lie);
 }
 const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false, low: 1 }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
-function relight() { if (!held()) equip('torch'); torch.out = false; torch.gut = 0; torch.k = 1; say('torch_light', G.player.pos); }
+function relight(at) { if (at && at.x !== undefined) { G.player.yaw = Math.atan2(-(at.x - G.player.pos.x), -(at.z - G.player.pos.z)); reach((P, k) => { P.lw = 1; P.lh.x += 0.16 * k; P.lh.y -= 0.12 * k; P.lh.z -= 0.36 * k; P.lean += 0.26 * k; P.twist -= 0.2 * k; }); } if (!held()) equip('torch'); torch.out = false; torch.gut = 0; torch.k = 1; say('torch_light', G.player.pos); }
 /* the torch held to a hearth: for as long as the key is, standing, and a blow that is felt breaks it. Nothing is kept of a try */
 let take = null;
-function letGo() { if (take && take.fire) { const i = G.fx.fires.indexOf(take.fire); if (i >= 0) G.fx.fires.splice(i, 1); } take = null; }
+/* the torch is put to the bowl and seen to be: the body goes up to it and bends, the fist is at the rim (Session 3659) */
+const hold = (P) => { if (!take) return; const h = take.room.hearth, p = G.player, e = Math.min(1, take.t / 0.25), y = Math.min(1.35, Math.max(0.55, h.y - p.pos.y - 0.06)); P.lw = 1; P.lh.set(-0.34 + 0.24 * e, 1.3 + (y - 1.3) * e, -0.3 - 0.3 * e + 0.015 * Math.sin(G.t * 5)); P.lean = 0.34 * e; P.crouch = 0.12 * e; P.head = -0.15 * e; P.twist = -0.22 * e; };
+function letGo() { if (take && G.player.pose === hold) G.player.pose = null; if (take && take.fire) { const i = G.fx.fires.indexOf(take.fire); if (i >= 0) G.fx.fires.splice(i, 1); } take = null; }
 
 export const Embers = {
   torch, light, douse, isLit,
@@ -145,9 +148,9 @@ export const Embers = {
     const out = []; for (const r of rooms()) if (r.hearth) {
       const h = r.hearth, at = { x: h.x, z: h.z, y: h.foot ?? ground(h.x - h.r - 0.8, h.z), r: h.r + 1.35, door: true };
       if (!h.always) out.push({ ...at, id: 'embers:light:' + r.id, label: 'Hold to light the fire', when: () => !isLit(r) && !take && carries() && !torch.out, act: () => { if (!held()) equip('torch'); take = { room: r, t: 0, x: G.player.pos.x, z: G.player.pos.z, said: -1, fire: null }; } });
-      out.push({ ...at, id: 'embers:torch:' + r.id, label: 'Light your torch', when: () => isLit(r) && carries() && torch.out, act: relight });
+      out.push({ ...at, id: 'embers:torch:' + r.id, label: 'Light your torch', when: () => isLit(r) && carries() && torch.out, act: () => relight(h) });
     }
-    const s = E.fire.stand; out.push({ x: s.x, z: s.z, y: 0, r: 1.9, door: true, id: 'embers:stand', label: 'Take a torch', when: () => !carries() || !held() || torch.out, act: () => { if (!carries()) give('torch', 1); relight(); } });
+    const s = E.fire.stand; out.push({ x: s.x, z: s.z, y: 0, r: 1.9, door: true, id: 'embers:stand', label: 'Take a torch', when: () => !carries() || !held() || torch.out, act: () => { if (!carries()) give('torch', 1); relight(s); } });
     return out;
   },
   raise(g) { void g; G.rooms[ID].wake = E.fire.wake; for (const r of rooms()) settle(r); },
@@ -193,10 +196,10 @@ export const Embers = {
       const h = take.room.hearth, moved = Math.hypot(p.pos.x - take.x, p.pos.z - take.z);
       if (p.dead || p.mode !== 'move' || p.act || T.out || moved > HEARTH.stir || isLit(take.room) || !Input.down('interact')) { if (take.t > 0.25 && !isLit(take.room)) say('torch_out', _a.set(h.x, h.y, h.z), 0.5); letGo(); }
       else {
-        take.t += dt; const k = take.t / HEARTH.take; p.yaw = Math.atan2(-(h.x - p.pos.x), -(h.z - p.pos.z)); const beat = Math.floor(take.t / 0.5); if (beat > take.said) { take.said = beat; say('hearth_catch', _a.set(h.x, h.y, h.z), 0.45 + 0.4 * k); }
+        take.t += dt; const long = h.take || HEARTH.take /* (one long cold takes longer: a hearth's own `take`; Session 3659) */, k = take.t / long, near = Math.hypot(h.x - p.pos.x, h.z - p.pos.z), step = Math.min(Math.max(0, near - h.r - 0.62), dt * 2.6); p.pos.x += (h.x - p.pos.x) / near * step; p.pos.z += (h.z - p.pos.z) / near * step; take.x = p.pos.x; take.z = p.pos.z; p.pose = hold; G.held = { label: 'Hold to light the fire', k: Math.min(1, k), t: G.t }; p.yaw = Math.atan2(-(h.x - p.pos.x), -(h.z - p.pos.z)); const beat = Math.floor(take.t / 0.5); if (beat > take.said) { take.said = beat; say('hearth_catch', _a.set(h.x, h.y, h.z), 0.45 + 0.4 * k); }
         if (!take.fire) G.fx.fires.push(take.fire = { x: h.x, y: h.y + 0.1, z: h.z, r: 0.12, dim: 0.05, zone: ID }); take.fire.r = 0.12 + 0.45 * k; take.fire.dim = 0.05 + 0.5 * k * k;
         for (let n = 0; n < 2; n++) if (Math.random() < dt * (15 + 45 * k)) G.fx.glow.emit(h.x + rnd(h.r * (0.2 + 0.7 * k)), h.y + 0.08, h.z + rnd(h.r * (0.2 + 0.7 * k)), rnd(0.15), 0.25 + 0.6 * k, rnd(0.15), 0.5, 0.12 + 0.3 * k, 2.6, 0.9, 0.18, 0.8, -0.4, 0.5, -0.2);
-        if (take.t >= HEARTH.take) { const r = take.room; letGo(); light(r); }
+        if (take.t >= long) { const r = take.room; letGo(); light(r); }
       }
     }
   },

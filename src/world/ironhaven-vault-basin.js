@@ -5,13 +5,15 @@
    rung its water is not the hall's. */
 import { lambert } from '../render/shared.js';
 import { glowMesher, glowMesh } from './glow.js';
+import { relief } from './ironhaven-vault-relief.js';
+import { Carver, K } from './ironhaven-vault-nacre.js';
 import { T } from './ironhaven-vault-plan.js';
 import { VAULT_U, PARS, WETTED, LIGHTED, mesher, bay, PALE, PALE2, DARK, DEEP, BRONZE } from './ironhaven-vault-stone.js';
 
 const PI = Math.PI, TAU = PI * 2, D = T.deep, FLOOR = T.FLOOR, W = D.ramp, BED = D.y;
 /* where the carving stands and its chest, at the wall over against the stair's foot; the ice that shuts them off while the creature
    lives; and the grate the water comes by */
-export const AT = { carving: PI * 0.5, chest: PI * 0.437, half: 0.075 * PI, face: 18.7, tall: 7.2, grate: PI * 0.8 };
+export const AT = { carving: PI * 0.5, chest: PI * 0.437, half: 0.075 * PI, face: 18.7, tall: 8.7, grate: PI * 0.8 };
 export const spot = (a, r) => [D.x + r * Math.sin(a), D.z - r * Math.cos(a)];
 export const DEEP_U = { uTide: { value: T.OUT }, uRun: { value: 0 }, uBoss: { value: new THREE.Vector4(0, -40, 0, 0) } };
 const c3 = (a, r, y) => { const [x, z] = spot(a, r); return [x, y, z]; };
@@ -21,7 +23,9 @@ export function deepStone() {
   if (stone) return stone;
   return (stone = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
     key: 'vault-deep', uniforms: { ...VAULT_U, ...DEEP_U },
-    vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN;', vnormal: 'vSurf = aSurf; vWN = normal;', fpars: PARS + ' uniform vec4 uBoss;',
+    vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN;', vnormal: 'vSurf = aSurf; vWN = normal;', fpars: PARS + ` uniform vec4 uBoss; float vPol;
+      vec3 warpD(vec3 p){ return vec3(texture2D(noiseTex, p.xy * 0.031 + p.z * 0.017).r, texture2D(noiseTex, p.zy * 0.027 + p.x * 0.019).g, texture2D(noiseTex, p.xz * 0.035 + p.y * 0.013).b) - 0.5; }
+      float veinD(vec3 p, vec3 d, float f, float w){ float v = abs(sin(dot(p, d) * f)), px = fwidth(dot(p, d) * f) * 0.8; return (1.0 - smoothstep(w * 0.25, w + px, v)) * w / (w + px); }`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos; float up = abs(nn.y); vec2 o = wp.xz - vec2(${D.x.toFixed(1)}, ${D.z.toFixed(1)}); float rad = length(o), ang = atan(o.x, -o.y);
       vec2 uv = up > 0.6 ? wp.xz : vec2(ang * 21.0, wp.y);
@@ -32,10 +36,18 @@ export function deepStone() {
         float joint = smoothstep(0.0, w, f.x) * smoothstep(1.0, 1.0 - w, f.x) * smoothstep(0.0, w * 1.6, f.y) * smoothstep(1.0, 1.0 - w * 1.6, f.y);
         diffuseColor.rgb *= (0.8 + 0.34 * tone) * mix(1.0 - 0.6 * k, 1.0, joint);
       }
+      /* the wall is the giant's green marble, nearly black in the arches: this is the lowest place there is, and the oldest (Session 3663) */
+      vPol = 0.0; if (up < 0.6 && rad > 21.6 && wp.y < 3.9) {
+        vec3 w1 = warpD(wp), w2 = warpD(wp * 3.7 + 11.0), q = wp + w1 * 9.0 + w2 * 1.6; float cloud = clamp(0.5 + w1.x * 1.3 + w2.y * 0.6, 0.0, 1.0), broad = veinD(q, vec3(0.31, 0.52, 0.22), 0.62, 0.3) * smoothstep(0.3, 0.75, cloud + 0.2), fine = veinD(q + w2 * 2.2, vec3(-0.42, 0.66, 0.35), 1.25, 0.07) * smoothstep(0.35, 0.6, n1 + 0.1);
+        float back = smoothstep(22.15, 22.4, rad); vec3 sea = mix(vec3(0.075, 0.185, 0.160), vec3(0.200, 0.375, 0.315), cloud); sea = mix(sea, vec3(0.50, 0.70, 0.61), broad * 0.5); sea = mix(sea, vec3(0.86, 0.92, 0.84), fine * 0.9); sea *= mix(1.15, 0.5, back);
+        float light = dot(diffuseColor.rgb, vec3(0.36)); diffuseColor.rgb = sea * clamp(light * 3.4, 0.35, 1.25); vPol = 1.0;
+        /* an old line where water has stood three metres deep: brown weed under it, a crust of lime at it */
+        float e = wp.y + 13.0 - (n2 - 0.5) * 0.7 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.25, 0.2, e), run = smoothstep(0.3, 0.75, texture2D(noiseTex, vec2(uv.x * 0.42, wp.y * 0.035)).r); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.060, 0.095, 0.050), vec3(0.125, 0.150, 0.070), n3), lo * (0.3 + 0.6 * run)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.55, 0.47) * (0.6 + 0.6 * n3), 0.6 * smoothstep(0.24, 0.03, abs(e))); vPol *= 1.0 - 0.8 * lo;
+      }
       diffuseColor.rgb *= (0.84 + 0.2 * n1 + 0.1 * n3); float over = wp.y - uTide;
       ${WETTED}
     }`,
-    flight: `{${LIGHTED}}{ vec3 q = vWPos - uBoss.xyz; float d2 = dot(q, q), nl = max(dot(normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), -q / sqrt(max(d2, 0.01))), 0.0); outgoingLight += diffuseColor.rgb * vec3(0.1, 0.62, 0.95) * uBoss.w * (0.25 + 0.75 * nl) * 2.4 / (1.0 + d2 / 34.0); }`,   /* the creature's own light on the wall */
+    flight: `{${LIGHTED}}{ vec3 q = vWPos - uBoss.xyz; float d2 = dot(q, q), nl = max(dot(normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), -q / sqrt(max(d2, 0.01))), 0.0); outgoingLight += diffuseColor.rgb * vec3(0.1, 0.62, 0.95) * uBoss.w * (0.25 + 0.75 * nl) * 2.4 / (1.0 + d2 / 34.0); vec3 pn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), pv = normalize(cameraPosition - vWPos); outgoingLight += vec3(0.45, 0.8, 0.7) * vPol * (0.25 + 0.75 * uEye.w) * (0.012 + 0.10 * pow(max(1.0 - max(dot(pn, pv), 0.0), 0.0), 3.0)) * exp(-vUnder * 0.2); }`,   /* the creature's own light on the wall */
   }));
 }
 const walls = [];   /* the solid of the ice, put out of the way when it goes */
@@ -45,7 +57,7 @@ export function basin(k) {
   const M = mesher(3656), Z = k.zone, dy = FLOOR - BED, n = 56, rampY = (s) => FLOOR - dy * Math.min(1, s / W.run);
   /* the wall: a tall ring of blind arches from the floor, a plain band, and a second smaller ring over it; the stair's wall is plain */
   const S0 = W.a - TAU, S1 = S0 + W.run / 20, map = (u, y, d) => c3(u / D.r, D.r + d, y), many = 18, wide = TAU * D.r / many;
-  for (let i = 0; i < many; i++) { const u0 = S1 * D.r + (TAU - (S1 - S0)) * D.r * i / many, u1 = S1 * D.r + (TAU - (S1 - S0)) * D.r * (i + 1) / many, c = (u0 + u1) / 2, hw = (u1 - u0) / 2 - 0.75; bay(M, map, u0, u1, BED - 0.2, -6.4, { c, hw, sill: BED - 0.2, spring: -10.4, deep: 0.7 }, PALE2); bay(M, map, u0, u1, -5.4, FLOOR, { c, hw: hw * 0.72, sill: -4.4, spring: 0, deep: 0.5 }, PALE); }
+  for (let i = 0; i < many; i++) { const shut = Math.abs(S1 + (TAU - (S1 - S0)) * (i + 0.5) / many - AT.carving) < 0.26, u0 = S1 * D.r + (TAU - (S1 - S0)) * D.r * i / many, u1 = S1 * D.r + (TAU - (S1 - S0)) * D.r * (i + 1) / many, c = (u0 + u1) / 2, hw = (u1 - u0) / 2 - 0.75; bay(M, map, u0, u1, BED - 0.2, -6.4, shut ? null : { c, hw, sill: BED - 0.2, spring: -10.4, deep: 0.7 }, PALE2); bay(M, map, u0, u1, -5.4, FLOOR, { c, hw: hw * 0.72, sill: -4.4, spring: 0, deep: 0.5 }, PALE); }
   void wide; M.ink(DARK, 1, 0.05); for (let i = 0; i < 26; i++) { const a = S0 + (S1 - S0) * i / 26, b = S0 + (S1 - S0) * (i + 1) / 26; M.quad(c3(a, D.r, BED), c3(b, D.r, BED), c3(b, D.r, FLOOR), c3(a, D.r, FLOOR), 0.7, 0.7, 1, 1); }
   for (const [y0, y1, o] of [[-6.4, -5.4, 0.12], [BED, BED + 0.5, 0.14]]) for (let i = 0; i < 72; i++) { const a = i / 72 * TAU, b = (i + 1) / 72 * TAU, r = D.r - o; M.ink(PALE, 0, 0.05); M.quad(c3(a, r, y0), c3(b, r, y0), c3(b, r, y1), c3(a, r, y1)); const up = y1 + 0.16; M.quad(c3(a, r, y1), c3(b, r, y1), c3(b, D.r, up), c3(a, D.r, up)); }
   /* the floor */
@@ -65,7 +77,7 @@ export function basin(k) {
   for (const a of [gap0 - 0.012, gap1 + 0.012]) { const [x, z] = spot(a, 22.4); M.box(x, FLOOR + 0.8, z, 0.42, 0.8, 0.42, -a); M.box(x, FLOOR + 1.68, z, 0.52, 0.09, 0.52, -a); M.drum(x, FLOOR + 1.77, z, 0.3, 0.06, 0.5, 8); Z.box(x, z, 0.44, 0.44, -a, FLOOR - 0.5, FLOOR + 2.1); }
   /* the grate the last of the water goes by, and comes by */
   { const a = AT.grate; M.ink(DEEP, 0, 0.04); const [x, z] = spot(a, 21.92); M.box(x, -12.4, z, 2.6, 2.6, 0.06, -a, 1); M.ink(0x2c3634, 0, 0.04); const [bx, bz] = spot(a, 21.72); for (let i = -4; i <= 4; i++) M.box(bx + Math.cos(a) * i * 0.6, -12.4, bz + Math.sin(a) * i * 0.6, 0.09, 2.6, 0.09, -a, 1); for (const y of [-1.5, 0, 1.5]) M.box(bx, -12.4 + y, bz, 2.6, 0.09, 0.11, -a, 1); }
-  carving(M, Z, k);
+  carving(M, Z, k); fittings(k, Z, S1, (TAU - (S1 - S0)) / many);
   const m = k.mesh(M, 'deep'); m.material = deepStone(); ice(k); return m;
 }
 /* THE LAST CARVING: a slab let into the wall between two piers. A round of water with rings going out from its middle, and three small
@@ -73,19 +85,10 @@ export function basin(k) {
 function carving(M, Z, k) {
   const a = AT.carving, u = (x) => a + x / 21.4, put = (x, y, d) => c3(u(x), 21.75 - d, y), B = BED;
   M.ink(PALE, 0, 0.04); for (const s of [-1, 1]) { const b = a + s * AT.half, r = (AT.face + D.r) / 2, [x, z] = spot(b, r); M.box(x, B + AT.tall / 2, z, (D.r - AT.face) / 2 + 0.1, AT.tall / 2, 0.5, PI / 2 - b, 0.8); M.box(x, B + AT.tall + 0.15, z, (D.r - AT.face) / 2 + 0.2, 0.18, 0.64, PI / 2 - b); Z.box(x, z, (D.r - AT.face) / 2 + 0.15, 0.55, PI / 2 - b, B - 1, B + AT.tall + 0.33); }
-  /* the slab and its sill */
-  const [sx, sz] = spot(a, 21.86); M.ink(0xc2cabd, 0, 0.02); M.box(sx, B + 3.1, sz, 2.7, 2.7, 0.16, -a, 1); M.ink(PALE, 0, 0.03); M.box(sx, B + 0.3, sz, 3.1, 0.3, 0.5, -a, 1);
-  /* the rings are cut clean through to the gate's own light, and are all the light there is on it */
-  const W = glowMesher(3657), g = (r, t, y) => put(Math.cos(t) * r, B + 2.45 + Math.sin(t) * r * 0.4 + y, 0.06);
-  for (let j = 0; j < 6; j++) { const r = 0.62 + j * 0.38, n = 40, w = 0.05 - j * 0.004; W.glow(0.62 - j * 0.075); for (let i = 0; i < n; i++) { const t = i / n * TAU, v = (i + 1) / n * TAU; W.quad(g(r + w, t, 0), g(r + w, v, 0), g(r - w, v, 0), g(r - w, t, 0)); } }
-  /* a shape stood out from the slab: its outline, and how far */
-  const shape = (pts, d) => { let mx = 0, my = 0; for (const q of pts) { mx += q[0] / pts.length; my += q[1] / pts.length; } pts.forEach((q, i) => { const e = pts[(i + 1) % pts.length]; const m = (v) => [mx + (v[0] - mx) * 0.86, my + (v[1] - my) * 0.93], qi = m(q), ei = m(e); M.tri(put(mx, my, d), put(qi[0], qi[1], d), put(ei[0], ei[1], d)); M.quad(put(q[0], q[1], 0.05), put(e[0], e[1], 0.05), put(ei[0], ei[1], d), put(qi[0], qi[1], d), 0.55, 0.55, 0.9, 0.9); }); };
-  M.ink(0xd2d8cb, 0, 0.02);
-  for (const [x, h, lean] of [[-0.8, 1.16, 0.05], [0, 1.36, 0], [0.8, 1.06, -0.05]]) {
-    const y = B + 2.5, X = (u, v) => [x + u + lean * v, y + v * h]; shape([X(-0.27, 0), X(0.27, 0), X(0.24, 0.35), X(0.28, 0.72), X(0.21, 0.84), X(0.08, 0.9), X(-0.08, 0.9), X(-0.21, 0.84), X(-0.28, 0.72), X(-0.24, 0.35)], 0.2);
-    shape(Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU; return [x + lean * 1.1 + Math.cos(t) * 0.125, y + h * 0.9 + 0.17 + Math.sin(t) * 0.16]; }), 0.24);
-    if (x < 0.5) { const y0 = y + h * 0.74, y1 = y + (x < -0.5 ? 1.36 : 1.06) * 0.78; shape([[x + 0.2, y0 - 0.09], [x + 0.6, y1 - 0.06], [x + 0.62, y1 + 0.07], [x + 0.2, y0 + 0.08]], 0.27); }
-  }
+  /* the slab is a piece of its own (ironhaven-vault-relief.js), on a sill, in a frame of pale stone */
+  const mid = B + 4.2, [sx, sz] = spot(a, 21.55), R_ = [Math.cos(a), Math.sin(a)]; relief(k, [sx, mid, sz], R_, DEEP_U); M.ink(PALE, 0, 0.03); { const [x, z] = spot(a, 21.6); M.box(x, B + 0.32, z, 3.8, 0.32, 0.75, -a, 1); M.box(x, mid + 3.72, z, 3.8, 0.2, 0.55, -a, 1); for (const q of [-3.65, 3.65]) M.box(x + R_[0] * q, mid, z + R_[1] * q, 0.15, 3.52, 0.5, -a, 1); }
+  { const [x, z] = spot(a, 21.75); Z.box(x, z, 3.8, 0.8, -a, B - 1, B + 8); }
+  const W = glowMesher(3657);
   /* the same rings, small, on a plate of bronze on the landing's east rail by the great bell: they shine there, and one who goes over to
      look is standing where the last pool can be seen to its floor. It says nothing */
   const [, X1] = T.landing.near, px = X1 - 0.2, py = T.bridge.y + 1.13, pz = -57.1, tl = 0.6, on = (s, t, d) => [px - Math.cos(tl) * t - Math.sin(tl) * d, py + Math.sin(tl) * -t + Math.cos(tl) * d, pz + s];
@@ -93,6 +96,29 @@ function carving(M, Z, k) {
   E.forEach((e, i) => { const f = E[(i + 1) % 4]; M.quad(on(e[0], e[1], -0.03), on(f[0], f[1], -0.03), on(f[0], f[1], 0.05), on(e[0], e[1], 0.05)); }); for (const e of [-0.42, 0.42]) M.box(px, py - 0.12, pz + e, 0.05, 0.12, 0.05);
   for (let j = 0; j < 4; j++) { const r = 0.1 + j * 0.13, w = 0.016; W.glow(0.9 - j * 0.12); for (let i = 0; i < 28; i++) { const t = i / 28 * TAU, v = (i + 1) / 28 * TAU, e = (R_, q) => on(Math.cos(q) * R_, Math.sin(q) * R_ * 0.5, 0.06); W.quad(e(r - w, t), e(r - w, v), e(r + w, v), e(r + w, t)); W.quad(e(r + w, t), e(r + w, v), e(r - w, v), e(r - w, t)); } }
   k.group.add(glowMesh(W, 'vault:last-carving', 'water'));
+}
+/* what is let into the wall and what lies in its arches (Session 3663): a band of running waves in pearl at the first cornice; weed; and what
+   the water has carried down here and kept. Nothing of it is a thing to take */
+function fittings(k, Z, S1, step) {
+  const C = new Carver(), arch = (i) => S1 + step * (i + 0.5), n = 84;
+  C.of(K.WAVE).lay(n, 1, (u, v) => c3(u * TAU, D.r - 0.15, -6.3 + 0.8 * v), (u, v) => [1, u * 120, v]);
+  let seed = 11; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  C.of(K.WEED); for (let i = 0; i < 18; i++) { const a0 = arch(i); if (Math.abs(a0 - AT.carving) < 0.42) continue; for (let j = 0; j < 7; j++) { const a = a0 + (R() - 0.5) * step * 0.98, l = 0.9 + R() * 1.7, w = 0.05 + R() * 0.06, r = Math.abs(a - a0) < step * 0.36 ? D.r + 0.45 : D.r - 0.18, b = (R() - 0.5) * 0.02; C.lay(1, 4, (u, v) => c3(a + (u - 0.5) * w * (1 - v * 0.8) / 11 + b * v * v, r - 0.25 * v * v - 0.03, BED + 0.1 + l * v * (1 - 0.18 * v)), (u, v) => [0.5 + 0.6 * v, 0, 0]); } }
+  /* one laid over: what was put in from `from` on is turned about `[x, y, z]` */
+  const lean = (from, [x, y, z], ax, ay, az, by) => { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax, ay, az).normalize(), by), v = new THREE.Vector3(); for (let i = from; i < C.p.length; i += 3) { v.set(C.p[i] - x, C.p[i + 1] - y, C.p[i + 2] - z).applyQuaternion(q); C.p[i] = v.x + x; C.p[i + 1] = v.y + y; C.p[i + 2] = v.z + z; v.set(C.n[i], C.n[i + 1], C.n[i + 2]).applyQuaternion(q); C.n[i] = v.x; C.n[i + 1] = v.y; C.n[i + 2] = v.z; } };
+  const jar = [[0.02, 0, 0.6], [0.1, 0.05, 0.7], [0.27, 0.42, 1], [0.31, 0.72, 1], [0.24, 0.98, 1], [0.1, 1.14, 0.9], [0.085, 1.36, 1], [0.13, 1.42, 1], [0.09, 1.42, 0.3]], put = (i, off, r) => { const a = arch(i) + off / r, [x, z] = spot(a, r); return [x, z, a]; };
+  /* jars: one on its foot against the wall, one rolled over */
+  { const [x, z, a] = put(1, 0.9, 22.1); let f = C.p.length; C.of(K.PALE).turned(x, z, BED + 0.02, jar, 10); lean(f, [x, BED, z], Math.cos(a), 0, Math.sin(a), 0.2); const [x2, z2, b] = put(1, -0.7, 21.8); f = C.p.length; C.turned(x2, z2, BED + 0.02, jar, 10); lean(f, [x2, BED, z2], Math.sin(b), 0, -Math.cos(b), 1.5); for (let i = f + 1; i < C.p.length; i += 3) C.p[i] += 0.26; Z.box(x, z, 0.3, 0.3, 0, BED - 1, BED + 1.3); Z.box(x2, z2, 0.35, 0.35, 0, BED - 1, BED + 0.5); }
+  /* a bell, cracked off its hanging, on its side */
+  { const [x, z, a] = put(16, 0.1, 21.9), f = C.p.length; C.of(K.BRONZE).turned(x, z, BED, [[0.86, 0, 0.7], [0.92, 0.04, 1], [0.8, 0.22, 1], [0.62, 0.62, 1], [0.55, 1.05, 1], [0.44, 1.3, 1], [0.12, 1.4, 0.9], [0.1, 1.62, 0.8]], 16); lean(f, [x, BED, z], Math.sin(a), 0, -Math.cos(a), 1.32); lean(f, [x, BED, z], 0, 1, 0, 0.5); for (let i = f + 1; i < C.p.length; i += 3) C.p[i] += 0.5; Z.box(x + Math.cos(a) * -0.7, z + Math.sin(a) * -0.7, 0.95, 0.7, -a, BED - 1, BED + 1.4); }
+  /* the ribs of a small boat, its keel in the floor */
+  { const [x, z, a] = put(14, 0, 21.7), tx = Math.cos(a), tz = Math.sin(a), ix = -Math.sin(a), iz = Math.cos(a), P = (u, y, d) => [x + tx * u + ix * d, BED + y, z + tz * u + iz * d]; C.of(K.WEED).lay(6, 1, (u, v) => P((u - 0.5) * 3.6, 0.1 + 0.55 * (2 * u - 1) ** 4, (v - 0.5) * 0.2), () => [2.2, 0, 0]);
+    for (let j = 0; j < 6; j++) { const u = -1.4 + j * 0.56, big = 1 - 0.45 * (u / 1.8) ** 2, short = [1, 0.7, 1, 0.45, 0.95, 0.8][j]; for (const q of [-1, 1]) C.lay(1, 5, (e, v) => { const t = v * short * 1.35; return P(u + (e - 0.5) * 0.17, 0.08 + 1.05 * big * (1 - Math.cos(t)), q * 0.78 * big * Math.sin(t) * (q > 0 ? 1 : 0.62)); }, (e, v) => [1.6 + 1.2 * v, 0, 0]); } Z.box(x, z, 1.7, 0.45, -a, BED - 1, BED + 0.75); }
+  /* a pillar in three pieces */
+  { const [x, z, a] = put(4, 0.7, 22.05); C.of(K.PALE).turned(x, z, BED, [[0.5, 0, 0.7], [0.5, 0.18, 1], [0.4, 0.26, 1], [0.38, 1.5, 1], [0.3, 1.62, 0.8], [0.02, 1.56, 0.7]], 12); Z.box(x, z, 0.42, 0.42, 0, BED - 1, BED + 1.6); const [x2, z2, b] = put(4, -1.0, 21.75), f = C.p.length; C.turned(x2, z2, BED, [[0.02, 0, 0.7], [0.37, 0.02, 0.9], [0.36, 1.5, 1], [0.02, 1.52, 0.7]], 12); lean(f, [x2, BED, z2], Math.sin(b), 0, -Math.cos(b), 1.62); for (let i = f + 1; i < C.p.length; i += 3) C.p[i] += 0.37; Z.box(x2 + Math.cos(b) * -0.75, z2 + Math.sin(b) * -0.75, 0.8, 0.37, -b, BED - 1, BED + 0.72); }
+  /* the nacre's own stuff, but in the last pool's water: by the hall's, which stands 18 m higher when both are out, it was all green dark */
+  for (let i = 0; i < C.c.length; i += 3) if (C.s[i / 3 * 2] === K.PALE) { const q = 0.3 + 0.16 * Math.min(1, Math.max(0, (C.p[i + 1] - BED) / 1.5)); C.c[i] *= q; C.c[i + 1] *= q; C.c[i + 2] *= q * 0.92; }
+  const m = C.mesh('last-things'), own = m.material, mine = own.clone(); mine.onBeforeCompile = (sh, rr) => { own.onBeforeCompile(sh, rr); sh.uniforms.uTide = DEEP_U.uTide; sh.uniforms.uRun = DEEP_U.uRun; }; mine.customProgramCacheKey = () => own.customProgramCacheKey() + ':deep'; m.material = mine; k.group.add(m);
 }
 let sheet = null;
 /* THE ICE before it: a curtain of the creature's own, that goes when it does */
