@@ -29,6 +29,7 @@ export function setTreads(group, zone) {
     }
     return top - y;
   };
+  drawn.flat = []; for (let t = 0; t < T.length; t += 9) { const h = (k) => T[t + 6] * T[t + k] + T[t + 7] * T[t + k + 1] + T[t + 8], X = [T[t], T[t + 2], T[t + 4]], Z = [T[t + 1], T[t + 3], T[t + 5]], Y = [h(0), h(2), h(4)]; drawn.flat.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Math.min(...Y), Math.max(...Y)]); }
   const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
   for (const f of [...zone.floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
@@ -60,7 +61,14 @@ function lows(zone, drawn) {
   for (const f of [base, ...zone.floors]) {
     const y = f.y; if (typeof y === 'function' || f.hx * f.hz < 0.5) continue;
     const nx = Math.ceil(2 * f.hx / C), nz = Math.ceil(2 * f.hz / C), D = new Float32Array(nx * nz); let any = 0;
+    /* only where something lies at such a height at all: most of a floor is bare */
+    const M = new Uint8Array(nx * nz); for (const [a0, a1, b0, b1, lo, hi] of drawn.flat) {
+      if (!(lo < y + UP[1] && hi > y + UP[0] || lo < y + DOWN[1] && hi > y + DOWN[0])) continue; let i0 = 1e9, i1 = -1e9, j0 = 1e9, j1 = -1e9;
+      for (const px of [a0, a1]) for (const pz of [b0, b1]) { const dx = px - f.x, dz = pz - f.z, i = (dx * f.c - dz * f.s + f.hx) / C, j = (dx * f.s + dz * f.c + f.hz) / C; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+      i0 = Math.max(0, Math.floor(i0)); i1 = Math.min(nx - 1, Math.floor(i1)); for (let j = Math.max(0, Math.floor(j0)); j <= Math.min(nz - 1, Math.floor(j1)); j++) if (i1 >= i0) M.fill(1, j * nx + i0, j * nx + i1 + 1);
+    }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!M[j * nx + i]) continue;
       const lx = (i + 0.5) * C - f.hx, lz = (j + 0.5) * C - f.hz; if (f.in && !f.in(lx, lz)) continue;
       const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, d = drawn(x, z, y, 1);   /* (what has more over it, a bed’s frame under its covers, is not the top of anything) */
       if (d > DOWN[0] && d < DOWN[1] || d > UP[0] && d < UP[1]) { if (Math.abs(zone.groundAt(x, z, y + UP[1] - 0.6) - y) < 0.02) { D[j * nx + i] = d; any++; } }
