@@ -48,7 +48,7 @@ const SHY = { gap: 0.4, rate: 14 };
    What the hand has set is never changed, and the hand turns what is looked at; and it all goes as one looks up,
    from `eyes[1]` to `eyes[0]`, so the hand can look where it likes. None of it in a fight, aiming, on a horse, in water,
    on the wind, or in a view shown from elsewhere */
-const TIGHT = { in: 1.9, out: 2.7, need: 2.5, gain: 0.35, top: 1.15, up: 0.17, side: 0.9, round: 0.3, cost: [0.55, 0.8, 1.6, 0.35], wait: 0.2, rest: 1.2, every: 0.07, come: 6, go: 2.6, turn: 16, nod: 3.5, blink: 0.2, eyes: [-0.35, 0.02], lead: 1.0, low: 0.35, wide: 6 };
+export const TIGHT = { step: 1.6, way: 0.6, blind: 1.2, back: 0.4, toward: 0.7, in: 1.9, out: 2.7, need: 2.5, gain: 0.35, top: 1.15, up: 0.17, side: 0.9, round: 0.3, cost: [0.55, 0.8, 1.6, 0.35], wait: 0.2, rest: 1.2, every: 0.07, come: 6, go: 2.6, turn: 16, nod: 3.5, blink: 0.2, eyes: [-0.35, 0.02], lead: 1.0, low: 0.35, wide: 6 };
 /* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
    faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
    much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
@@ -667,7 +667,7 @@ export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 export const REST_BODY = { down: 1.3, up: 0.5 };
 const _mv = [0, 0];
 export class Cam {
-  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.eye = new V3(); this.look = new V3(); this.off = 0; this.init = false; }
+  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.eye = new V3(); this.look = new V3(); this.land = new V3(); this.landed = false; this.off = 0; this.init = false; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
   snap(p) { this.init = false; this.yaw = p.yaw; }
   update(dt, p) {
@@ -736,7 +736,7 @@ export class Cam {
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
-    if (tk > 0) this.over(dt, tk);   /* (TIGHT) */
+    if (tk > 0) this.over(dt, tk, p);   /* (TIGHT) */
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
     let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0) + TIGHT.wide * tk;
@@ -773,7 +773,8 @@ export class Cam {
         this.askT = T.every; const [cu, cr, cs, ck] = T.cost, g = this.go; let low = g ? 1e9 : cs * (T.need - room - T.gain), best = null;
         const ask = (a, w) => {
           const o = angDelta(this.yaw, w), c0 = cu * Math.max(0, a - this.pitch) + cr * o * o + (g ? ck * (Math.abs(angDelta(g[1], w)) + Math.abs(a - g[0])) : 0); if (c0 >= low) return;
-          const c = c0 + cs * Math.max(0, T.need - at(a, w, T.need)); if (c < low) { low = c; best = [a, w]; }
+          const far = at(a, w, T.need), c1 = c0 + cs * Math.max(0, T.need - far); if (c1 >= low) return;
+          const c = c1 + this.lost(zone, p, a, w, Math.max(0.5, far)); if (c < low) { low = c; best = [a, w]; }
         };
         if (g) ask(g[0], g[1]);   /* where it stands already is asked first, and is left only for what is plainly better */
         for (let a = Math.max(this.pitch, 0.1); a <= T.top + 0.01; a += T.up) for (let o = -T.side; o <= T.side + 0.01; o += T.round) ask(a, this.yaw + o);
@@ -781,8 +782,9 @@ export class Cam {
         this.go = best || g;
       }
     }
+    if (this.go) this.lands(dt, p, zone);
     const k = this.go ? smooth(T.eyes[0], T.eyes[1], this.pitch) : 0; this.tk = damp(this.tk, k, p.aiming || held ? 9 : k > 0 ? T.come : T.go, dt);
-    if (k === 0 && this.tk < 0.002) { this.tk = 0; return; }
+    if (k === 0 && this.tk < 0.002) { this.tk = 0; this.landed = false; return; }
     if (this.go) {
       const [a, w] = this.go, far = Math.max(0.5, at(a, w, T.need)), e = this.eye;
       e.x = damp(e.x, q.x + Math.sin(w) * Math.cos(a) * far, T.come, dt); e.y = damp(e.y, q.y + Math.sin(a) * far, T.come, dt); e.z = damp(e.z, q.z + Math.cos(w) * Math.cos(a) * far, T.come, dt);
@@ -792,11 +794,31 @@ export class Cam {
       if (clear < l - 0.05) { if (zone.blocked(e.x, e.y, e.z, 0.2)) e.copy(q).addScaledVector(_a, Math.max(0.5, clear)); else if (this.off > T.blink) e.copy(q).addScaledVector(_a, damp(l, Math.max(0.5, clear), 14, dt)); }
     }
   }
+  /* where your feet come down next, eased: in the air along your fall, on the ground a stride on, the way you push */
+  lands(dt, p, zone) {
+    const T = TIGHT, v = Math.hypot(p.vel.x, p.vel.z), air = !p.grounded && v > 1, push = !air && G.control && Input.move(_mv);
+    const w = this.yaw + clamp(air ? angDelta(this.yaw, Math.atan2(-p.vel.x, -p.vel.z)) : push ? Math.atan2(-_mv[0], _mv[1]) : 0, -T.way, T.way);
+    let d = T.step, y = p.pos.y; const X = (d) => p.pos.x - Math.sin(w) * d, Z = (d) => p.pos.z - Math.cos(w) * d;
+    if (air) { for (let t = 0.08; t < 1.3; t += 0.08) { d = v * t; y = p.pos.y + p.vel.y * t - GRAV / 2 * t * t; const g = zone.groundAt(X(d), Z(d), y + 0.4); if (g >= y) { y = g; break; } } }
+    else y = zone.groundAt(X(d), Z(d), p.pos.y + 0.5);   /* an upper floor answers only one within 0.6 m over it */
+    y = clamp(y, p.pos.y - 2, p.pos.y + 1.2); const L = this.land, k = this.landed ? 10 : 1e9; this.landed = true;
+    L.x = damp(L.x, X(d) - p.pos.x, k, dt); L.y = damp(L.y, y - p.pos.y, k, dt); L.z = damp(L.z, Z(d) - p.pos.z, k, dt);
+  }
+  /* what a place for the eye costs if that spot cannot be seen from it: behind stone, or behind your own back */
+  lost(zone, p, a, w, far) {
+    const T = TIGHT; if (!this.landed || !(T.blind || T.back)) return 0; const q = this.piv, L = this.land;
+    const ex = q.x + Math.sin(w) * Math.cos(a) * far, ey = q.y + Math.sin(a) * far, ez = q.z + Math.cos(w) * Math.cos(a) * far;
+    const x = p.pos.x + L.x - ex, y = p.pos.y + L.y + 0.06 - ey, z = p.pos.z + L.z - ez, d = Math.hypot(x, y, z) || 1e-3; let c = 0;
+    if (T.blind && zone.ray(ex, ey, ez, x / d, y / d, z / d, d, 0.25) < d - 0.22) c += T.blind;
+    if (T.back) for (let h = 0.3; h < 1.7; h += 0.35) { const bx = p.pos.x - ex, by = p.pos.y + h - ey, bz = p.pos.z - ez, t = clamp((bx * x + by * y + bz * z) / (d * d), 0, 0.97); if (Math.hypot(bx - x * t, by - y * t, bz - z * t) < 0.27) { c += T.back; break; } }
+    return c;
+  }
   /* what the eye in a tight place looks at: the ground a step before you. It is
      eased a little, for the eye may pass close over your head on its way from one side to the other */
-  over(dt, tk) {
+  over(dt, tk, p) {
     const T = TIGHT, d = this.look;
     _a.set(this.piv.x - Math.sin(this.yaw) * T.lead, this.piv.y - T.low, this.piv.z - Math.cos(this.yaw) * T.lead).sub(this.pos).normalize();
+    if (T.toward && this.landed) { const L = this.land; _b.set(p.pos.x + L.x, p.pos.y + L.y, p.pos.z + L.z).sub(this.pos).normalize(); _c.set(this.piv.x, this.piv.y - 0.2, this.piv.z).sub(this.pos).normalize(); _b.add(_c).normalize(); _a.lerp(_b, T.toward).normalize(); }
     _b.subVectors(this.at, this.pos).normalize(); _b.lerp(_a, tk).normalize();
     const was = Math.asin(clamp(d.y, -1, 1)); d.lerp(_b, 1 - Math.exp(-T.turn * dt)).normalize();
     const up = clamp(Math.asin(clamp(d.y, -1, 1)), was - T.nod * dt, was + T.nod * dt), l = Math.cos(up) / Math.max(1e-4, Math.hypot(d.x, d.z)); d.set(d.x * l, Math.sin(up), d.z * l);
