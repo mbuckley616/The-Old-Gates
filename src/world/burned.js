@@ -28,6 +28,7 @@ const Z = Zones.vale, PI = Math.PI, BASE = 0.42;
 /* the round of it: the scorch's middle and half sides, the smoke's, and the clear ground in the square, kept free of everything */
 export const BURN = { x: -58, z: 160, rx: 112, rz: 88 }, SQUARE = { x: -40.5, z: 154.5, r: 11.5 };
 const INK = { char: 0x17130f, coal: 0x0c0a09, ash: 0x6d6a66, ashD: 0x3c3936, stone: 0x5b574f, iron: 0x241f1c, wood: 0x4a3626, raw: 0x7a5a3a, plaster: 0x8d8472 };
+const MORNING = 7.4;
 export const inVillage = (x, z) => Math.hypot((x + 62) / 100, (z - 160) / 82) < 1;
 
 /* ------- a noise that is the same for ever */
@@ -40,7 +41,7 @@ const rag = (x, z, s = 0) => (noise(x * 0.9 + s, z * 0.9 + s) - 0.5) * 1.3 + (no
 const wall = (x, z, w, d) => (z < -d + 0.35 ? 'F' : z > d - 0.35 ? 'B' : x < 0 ? 'L' : 'R');
 const by = (o) => (x, z, w, d) => o[wall(x, z, w, d)](x, z, w, d);
 const STATE = {
-  forge: { seed: 3, chim: 4.4, top: by({ F: (x) => 0.35 + (x > 2.4 ? 0.9 : 0), B: (x) => 0.9 + 0.8 * smooth(0, 4, x), L: () => 0.3, R: (x, z) => 1.5 + 0.4 * z }), fallen: 9, embers: 1.6 },
+  forge: { seed: 3, chim: 4.4, flat: 0.28, top: by({ F: (x) => 0.35 + (x > 2.4 ? 0.9 : 0), B: (x) => (x > 2.1 ? 1.35 : x > -1.4 ? 0.8 : 0.3), L: () => 0.3, R: (x, z) => (z > 0.6 ? 1.5 : 0.85) }), fallen: 9, embers: 1.6 },
   inn: { seed: 11, chim: 9, top: by({ F: (x, z, w) => 1.5 + 3.4 * smooth(1.0, -3.4, x) + (x > w - 1.4 ? 2.6 : 0), B: (x) => 3.3 + 1.6 * smooth(-1, 4, x), L: (x, z) => 4.6 - 0.35 * Math.abs(z), R: () => 9.5 }), rafters: [0.1, 1], fallen: 12, embers: 1.3 },
   mira: { seed: 23, chim: 1.2, top: by({ F: () => 0.35, B: (x, z, w) => 0.5 + (x < -w + 1.2 ? 1.6 : 0), L: () => 9, R: () => 0.25 }), fallen: 7, embers: 0.7 },
   c1: { seed: 31, stands: true, roof: (x, z) => x > -0.6 + 1.6 * noise(z, 3) && z > -1.9 + noise(x * 2, 7), embers: 0.35 },
@@ -77,7 +78,7 @@ function carve(C, src, v0, v1, each, stays = null) {
     if (stays && !inner && bits.length) for (let j = bits.length - 1; j >= 0; j--) { const [a, b, c] = bits[j], k = stays(a, s) + stays(b, s) + stays(c, s); if (k > 0 && k < 3) { bits.splice(j, 1); split(a, b, c, bits, 0.15); } }
     for (const [a, b, c] of bits) {
       const m = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], r = each(m, s, inner, n, a, b, c); if (!r) continue;
-      const [soot, surf, thick] = r, tone = (q) => { const k = clamp(typeof soot === 'function' ? soot(q) : soot, 0, 1), g = (q[3] + q[4] + q[5]) / 3; return [q[0], q[1], q[2], (q[3] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.93 * k) + 0.004, (q[4] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.94 * k) + 0.0035, (q[5] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.945 * k) + 0.003]; };
+      const [soot, surf, thick] = r, gain = r[4] || 1, tone = (p) => { const q = gain === 1 ? p : [p[0], p[1], p[2], p[3] * gain, p[4] * gain, p[5] * gain]; const k = clamp(typeof soot === 'function' ? soot(q) : soot, 0, 1), g = (q[3] + q[4] + q[5]) / 3; return [q[0], q[1], q[2], (q[3] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.93 * k) + 0.004, (q[4] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.94 * k) + 0.0035, (q[5] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.945 * k) + 0.003]; };
       C.tri(tone(a), tone(b), tone(c), n, null, inner && r[3] ? surf + 16 : surf);
       if (thick) { const d = (q) => [q[0] - n[0] * thick, q[1] - n[1] * thick, q[2] - n[2] * thick, 0.012, 0.0105, 0.009]; C.tri(d(a), d(c), d(b), n.map((v) => -v), null, SURF.wood);
         for (const [x, y] of [[a, b], [b, c], [c, a]]) { const e = key(x, y); if (edges.has(e)) edges.set(e, null); else edges.set(e, [x, y, n, d]); } }
@@ -92,7 +93,7 @@ const doorX = (h) => { const f = G.builtOf.vale.fronts[h.id].at; return frameOf(
 
 function house(C, M, E, h, src, R) {
   const st = STATE[h.id], part = G.builtOf.vale.parts[h.id], F = frameOf(h), gy = H(h.x, h.z), w = h.w / 2, d = h.d / 2, dx = doorX(h), tall = h.kind === 'inn' ? 5.1 : 2.5, fl = gy + BASE, eaves = fl + tall, L = [0, 0];
-  const top = (x, z) => fl + Math.max(0, st.top(x, z, w, d, dx) + rag(x, z, st.seed)), foot = (x, z) => Math.abs(x) < w + 0.2 && Math.abs(z) < d + 0.2, chim = (x, z) => x > w - 1.15 && Math.abs(z - d * 0.15) < 0.75;
+  const top = (x, z) => fl + Math.max(0, st.top(x, z, w, d, dx) + rag(x, z, st.seed) * (st.flat || 1)), foot = (x, z) => Math.abs(x) < w + 0.2 && Math.abs(z) < d + 0.2, chim = (x, z) => x > w - 1.15 && Math.abs(z - d * 0.15) < 0.75;
   const stain = (q) => { const [x, z] = F.to(q[0], q[2]), y = q[1] - fl; return { x, z, y, n: noise(q[0] * 0.8 + q[1] * 0.5, q[2] * 0.8 - q[1] * 0.7) }; };
   M.at(h.x, fl - 0.05, h.z, h.yaw).ink(st.stands ? INK.stone : INK.ashD, SURF.stone).box(0, 0, 0, w + 0.095, 0.036, d + 0.095);   /* the plinth's ledge, which the village's own mesh leaves open */
   if (st.stands) {   /* smoke has been at it: black over its doors and windows and under its eaves, its thatch gone at one end */
@@ -123,16 +124,17 @@ function house(C, M, E, h, src, R) {
       return s === SURF.plaster ? [pale, s, 0.2] : s === SURF.wood ? [0.93, s] : [0.7, s];
     }
     /* what stood about it: its fence, its bench, its barrels; the forge's lean-to */
-    if (h.id === 'forge') { const k = Math.hypot(m[0] - SITES.anvil.x, m[2] - SITES.anvil.z); if (k < 0.9) return [0.35, s]; if (y > 1.3 && s !== SURF.stone && !(x < 0 && y < 1.75)) return null; return [s === SURF.stone ? 0.45 : 0.9, s]; }
+    if (h.id === 'forge') { const k = Math.hypot(m[0] - SITES.anvil.x, m[2] - SITES.anvil.z); if (k < 0.9) return y < 0.42 ? [0.55, s] : [0, s, 0, false, 2.4];   /* Bram's anvil, the one clean thing there */ if (y > 1.3 && s !== SURF.stone && !(x < 0 && y < 1.75)) return null; return [s === SURF.stone ? 0.45 : 0.9, s]; }
     if (h.id === 'inn' && y > 1.6) return x > dx - 1.75 && y < 2.8 ? null : [0.85, s];
     if (y > -0.3 + 1.1 * noise(m[0] * 0.7, m[2] * 0.7) + 0.35) return null; return [0.86, s];
-  }, (q, s) => { if (s !== SURF.plaster && s !== SURF.wood) return 1; const [x, z] = F.to(q[0], q[2]); if (st.door && z < -d + 0.12 && foot(x, z) && Math.abs(x - dx) < 0.54 && q[1] < fl + 2) return 0; return !foot(x, z) || q[1] < top(clamp(x, -w, w), clamp(z, -d, d)) ? 1 : 0; });
+  }, (q, s) => { if (s === SURF.stone) { const [x, z] = F.to(q[0], q[2]); return chim(x, z) && q[1] > fl + st.chim ? 0 : 1; } if (s !== SURF.plaster && s !== SURF.wood) return 1; const [x, z] = F.to(q[0], q[2]); if (st.door && z < -d + 0.12 && foot(x, z) && Math.abs(x - dx) < 0.54 && q[1] < fl + 2) return 0; return !foot(x, z) || q[1] < top(clamp(x, -w, w), clamp(z, -d, d)) ? 1 : 0; });
   /* its solids: the walls as high as they stand, its chimney, and its floor to walk on */
   Z.floor(h.x, h.z, w + 0.1, d + 0.1, h.yaw, fl);
   const run = (n, at, hx, hz) => { for (let i = 0; i < n; i++) { const [x, z] = at((i + 0.5) / n), t = top(x, z), open = z < -d + 0.35 && Math.abs(x - dx) < 0.62; if (t - fl > 0.45 && !open) { const q = F.out(x, z); Z.box(q[0], q[1], hx(n), hz(n), h.yaw, gy - 1, Math.min(t, eaves + 3)); } } };
   const nx = Math.round(h.w / 0.6), nz = Math.round(h.d / 0.6);
   for (const s of [-1, 1]) { run(nx, (u) => [-w + u * h.w, s * (d - 0.1)], (n) => h.w / n / 2, () => 0.14); run(nz, (u) => [s * (w - 0.1), -d + u * h.d], () => 0.14, (n) => h.d / n / 2); }
   { const q = F.out(w - 0.55, d * 0.15); Z.box(q[0], q[1], 0.45, 0.45, h.yaw, gy - 1, fl + Math.min(st.chim, tall + 3)); }
+  if (st.chim > 2) { const t = Math.min(st.chim, tall + 0.9); M.at(h.x, fl, h.z, h.yaw).ink(INK.stone, SURF.stone, 0.15).box(w - 0.55, t / 2, d * 0.15, 0.41, t / 2, 0.41); }   /* the chimney's shaft, which was behind the wall */
   if (st.rafters) rafters(M, E, h, gy, w, d, eaves, st.rafters, st, R, null);
   /* the floor under what came down on it: ash in drifts, and beams across one another */
   for (let i = 0; i < 26; i++) { const r = R.range(0.35, 0.95), x = R.range(-w + 0.3 + r, w - 0.3 - r), z = R.range(-d + 0.3 + r, d - 0.3 - r), q = F.out(x, z); M.at(q[0], fl - 0.05, q[1], R.range(0, 6)).ink(R.pick([INK.ashD, INK.char, INK.ash, INK.coal]), SURF.plain, 0.25).drum(0, 0, 0, r, r * 0.35, R.range(0.12, 0.3), 7, true, 0.6); }
@@ -177,16 +179,26 @@ class Embers {
 function bucket(M, x, z, tipped, yaw) { const y = H(x, z); M.at(x, y, z, yaw).ink(INK.raw, SURF.wood, 0.1); if (tipped) { M.log(0, 0.16, 0, 0.16, 0.16, 9); M.ink(INK.iron).log(-0.09, 0.16, 0, 0.166, 0.012, 9).log(0.09, 0.16, 0, 0.166, 0.012, 9); M.ink(0x2a2622, SURF.plain).drum(0.42, 0.004, 0, 0.34, 0.3, 0.008, 9); } else { M.drum(0, 0, 0, 0.13, 0.17, 0.32, 9, false); M.ink(0x1b2226).drum(0, 0.2, 0, 0.14, 0.14, 0.01, 9); M.ink(INK.iron).drum(0, 0.06, 0, 0.142, 0.146, 0.025, 9, false).drum(0, 0.24, 0, 0.163, 0.167, 0.025, 9, false).box(0, 0.36, 0, 0.165, 0.008, 0.008); } }
 function doll(M, x, y, z, yaw) { M.at(x, y, z, yaw).ink(0x9a4238, SURF.cloth, 0.05).box(0, 0.045, 0, 0.05, 0.035, 0.075); M.ink(0xc9b48e, SURF.cloth, 0.05).box(0, 0.05, -0.115, 0.036, 0.036, 0.036).box(-0.075, 0.035, -0.045, 0.035, 0.014, 0.014, 0.5).box(0.08, 0.03, -0.02, 0.036, 0.014, 0.014, -0.7).box(-0.025, 0.03, 0.11, 0.015, 0.014, 0.04).box(0.028, 0.03, 0.105, 0.015, 0.014, 0.04, 0.3); M.ink(0x5a3a1e, SURF.thatch).box(0, 0.075, -0.125, 0.04, 0.018, 0.04); }
 
+/* the third stall, on its side: its counter's top to the square, two posts along the ground, and its cloth half burned beside it */
+function spilt(M, E, R, p) {
+  const y = H(p.x, p.z); M.at(p.x, y, p.z, p.yaw); M.ink(0x4d3a28, SURF.wood, 0.2); for (let i = 0; i < 4; i++) M.box(0, 0.16 + i * 0.29, -0.35, 1.5, 0.135, 0.035); M.ink(INK.char, SURF.wood, 0.2).box(-1.3, 0.55, 0.05, 0.05, 0.55, 0.4).box(1.3, 0.4, 0.05, 0.05, 0.4, 0.4);
+  for (const x of [-1.35, 1.2]) { const a = [x, 0.09, 0.2], b = [x + 0.25, 0.1, 2.3]; beam(M, a, b, 0.055, INK.char); E.on(M.m, a, b, 0.057, R, 0.8); }
+  /* the cloth: striped, laid over the ground from the posts, its far edge burned away */
+  const n = 14, m = 7, at = (i, j) => { const u = i / n, v = j / m, lx = -2.3 + 4.4 * u + 0.3 * noise(v * 4, 3), lz = -0.75 - 2.0 * v * (0.7 + 0.5 * noise(u * 5, 9)); return [lx, 0.05 + 0.16 * noise(u * 7, v * 5) * (1 - v * 0.6) + (v < 0.2 ? 0.34 * (1 - v / 0.2) : 0), lz]; };
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = j / m + 0.55 * noise(i * 0.6, j * 0.6 + 4) - 0.25; if (k > 0.86) continue; M.ink(k > 0.66 ? INK.coal : k > 0.5 ? 0x4a3524 : i % 2 ? 0xb9aa8a : 0x3f6488, SURF.cloth, 0.06); const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); M.quad(a, b, c, d); }
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw); Z.box(p.x - 0.35 * s, p.z - 0.35 * c, 1.5, 0.2, p.yaw, y - 1, y + 1.2);
+}
+/* the bench from beside the well, on its back */
+const benchOver = (M) => { const x = -28.6, z = 160.6; M.at(x, H(x, z), z, 1.05).ink(0x5b452f, SURF.wood, 0.1).box(0, 0.21, 0, 0.95, 0.2, 0.035).box(-0.72, 0.2, 0.24, 0.05, 0.17, 0.22).box(0.72, 0.2, 0.24, 0.05, 0.17, 0.22); };
 /* the market as the fire left it (it was not raised that morning in the ordinary week: a draft): counters burned through, posts
    short, one trestle still laid. They stand where the traders' pitches are, at the square's east rim, and are cover there */
 function stalls(M, E, R) {
-  PITCHES.forEach((p, i) => { const y = H(p.x, p.z), hs = [[1.9, 0.7, 2.1, 1.2], [0.5, 2.0, 0.9, 1.7], [2.1, 1.6, 0.4, 0.8]][i]; M.at(p.x, y, p.z, p.yaw);
+  PITCHES.forEach((p, i) => { if (i === 2) { spilt(M, E, R, p); return; } const y = H(p.x, p.z), hs = [[1.9, 0.7, 2.1, 1.2], [0.5, 2.0, 0.9, 1.7], [2.1, 1.6, 0.4, 0.8]][i]; M.at(p.x, y, p.z, p.yaw);
     [[-1.5, -0.8], [1.5, -0.8], [1.5, 0.9], [-1.5, 0.9]].forEach(([a, b], k) => { const q0 = [a, -0.1, b], q1 = [a + 0.05, hs[k], b]; beam(M, q0, q1, 0.05, INK.char); E.on(M.m, q0, q1, 0.052, R, 0.5); });
     if (i === 1) { beam(M, [-1.5, 0.08, 0.9], [1.4, 1.62, 0.95], 0.045, INK.char); M.ink(INK.char, SURF.wood, 0.3).box(-0.5, 0.42, -0.75, 1.0, 0.035, 0.32).box(-1.3, 0.2, -0.75, 0.05, 0.22, 0.28).box(0.35, 0.2, -0.75, 0.05, 0.22, 0.28); }
     else { M.ink(INK.char, SURF.wood, 0.3).box(0, 0.84, -0.85, 1.5, 0.035, 0.32).box(0, 0.45, -1.1, 1.45, 0.38, 0.03).box(-1.35, 0.42, -0.85, 0.05, 0.42, 0.3).box(1.35, 0.42, -0.85, 0.05, 0.42, 0.3); M.ink([0x9a6a2c, 0, 0x3c5870][i], SURF.cloth, 0.1).quad([-1.5, 0.05, 1.5], [0.2, 0.04, 1.9], [0.7, 0.05, 0.9], [-1.2, 0.09, 0.7], 0.35, 0.2, 0.6, 0.3); }
     for (let k = 0; k < 7; k++) M.ink(R.pick([INK.ashD, INK.coal, INK.char]), SURF.plain, 0.3).drum(R.range(-1.3, 1.3), 0, R.range(-0.6, 1.2), R.range(0.2, 0.5), 0.1, R.range(0.06, 0.16), 6, true, 0.6);
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw); Z.box(p.x - 0.85 * s, p.z - 0.85 * c, 1.55, 0.36, p.yaw, y - 1, y + (i === 1 ? 0.5 : 0.9)); });
-  /* Barnaby's, on the west rim: its posts and its counter */
 }
 /* a gable come down whole into the way from the south, plaster up: something to stand behind */
 export const GABLE = { x: -44.6, z: 169.2, yaw: 0.35 };
@@ -210,7 +222,7 @@ function about(C, M, E, src, R) {
     if (near(m, SITES.board, 1.4)) return s === SURF.plain ? null : [0.5 * smooth(1, 2.2, y) + 0.25, s];
     return y > 1.5 + 2.2 * noise(m[0] * 0.13, m[2] * 0.13) ? null : [0.72, s];
   });
-  stalls(M, E, R); gable(M, E, R);
+  stalls(M, E, R); gable(M, E, R); benchOver(M);
   /* what the wind and the night have strewn: ash in drifts, bits of thatch and lath; almost nothing in the clear ground */
   for (let i = 0; i < 420; i++) {
     const a = R.range(0, 6.283), q = 6 + 58 * Math.sqrt(R.range(0, 1)), x = -44 + Math.cos(a) * q, z = 160 + Math.sin(a) * q * 0.85, in0 = Math.hypot(x - SQUARE.x, z - SQUARE.z) < SQUARE.r; if (HOUSES.some((h) => { const [u, v] = frameOf(h).to(x, z); return Math.abs(u) < h.w / 2 + 0.5 && Math.abs(v) < h.d / 2 + 0.5; })) continue;
@@ -248,7 +260,7 @@ function oratory(C, M, R) {
 
 /* ------- putting one village by and standing the other in its place */
 let made = null, on = false, settleT = 9;
-const SOLIDS = [], kept = { fires: [], hid: [], folk: [], floors: [] };
+const kept = { fires: [], folk: [] };
 const STANDS = (id) => id === 'oratory' || (STATE[id] && STATE[id].stands);
 function make() {
   const V = G.builtOf.vale, src = V.group.children.find((m) => m.name === 'village').geometry.attributes, R = rng('ashenmoor:burned'), n0 = Z.n, f0 = Z.floors.length, g = new THREE.Group(), C = new Cut(), M = new Mesher(3687), E = new Embers(); g.name = 'burned';
@@ -269,7 +281,7 @@ function set(want) {
   for (const m of V.group.children) if (m.name === 'village' || m.name === 'vale-room' || m.name === 'oratory') m.visible = !want;
   for (const o of V.doors) { const id = o.id.split(':')[0]; if (STATE[id] && !STANDS(id)) o.mesh.visible = !want; o.barred = want && id === 'edna'; }
   for (const h of HOUSES) if (STATE[h.id] && !STANDS(h.id)) { if (want) RAZED.add(h.id); else RAZED.delete(h.id); }
-  if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) it.dead = want; for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
+  if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) { if (want) it.was = it.dead; it.dead = want || it.was; } for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
   if (want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }
     for (const [k, L] of [['fires', FIRES]]) for (const f of L) { f.zone = 'vale'; if (!G.fx[k].includes(f)) G.fx[k].push(f); }
@@ -279,22 +291,23 @@ function set(want) {
   } else {
     for (const f of kept.fires) f.zone = 'vale'; for (const f of FIRES) f.zone = '';
     for (const o of kept.folk) { const f = o.f; f.zone = o.zone; f.day = o.day; f.mute = o.mute; f.pos.set(o.x, o.y, o.z); f.yaw = o.yaw; }
-    kept.fires.length = kept.folk.length = 0; G.patrolOff = kept.patrol; G.burned = null; G.still = 0;
+    kept.fires.length = kept.folk.length = 0; G.patrolOff = kept.patrol; G.burned = null;
   }
   U.uBurn.value.set(BURN.x, BURN.z, 1 / BURN.rx, 1 / BURN.rz); U.uBurnK.value = want ? 1 : 0; U.uSmoke.value.set(-48, 162, 88, want ? 0.02 : 0); U.uSmokeB.value.set(8.0, -0.022, -0.01, 1.35);
   if (G.flora) G.flora.lastX = 1e9;
 }
 export const Burned = {
+  k: 0,   /* how near the village the eye is, 0 to 1 */
   get on() { return on; },
   /* a spot of the village's that is not there to use: all of them, but the oratory's own */
   off: (s) => inVillage(s.x, s.z) && Math.hypot(s.x - ORATORY.x, s.z - ORATORY.z) > 8,
   update(dt, camera) {
     const want = G.zone === 'vale' && !!flag('burned'); if (want !== on) set(want); if (!on) return;
-    const c = camera.position, k = smooth(190, 70, Math.hypot((c.x - BURN.x) * 0.85, c.z - BURN.z)), p = G.player;
-    made.air.update(dt, camera, roofOver('vale', c.x, c.y, c.z) ? 0 : k); this.light(k); G.still = Math.max(k, 0);
+    if (G.sky.hour > MORNING && G.sky.hour < 17) G.sky.hour = MORNING;   /* it is always that morning: black ground has nothing to show under a high sun */
+    const c = camera.position, k = smooth(190, 70, Math.hypot((c.x - BURN.x) * 0.85, c.z - BURN.z));
+    made.air.update(dt, camera, roofOver('vale', c.x, c.y, c.z) ? 0 : k); this.light(k); this.k = k;
     /* a beam settles, now and again */
     settleT -= dt; if (settleT <= 0 && k > 0.5) { settleT = 11 + 17 * noise(G.t, 4); const f = SMOKES[Math.floor(noise(G.t, 9) * 5) % 5]; say('burned_settle', { x: f.x, y: f.y, z: f.z }, 0.9); }
-    void p;
   },
   /* the light in it: a brown sun, and less sky. It is by where you look from, so the rest of the vale keeps its own morning */
   light(k) {
