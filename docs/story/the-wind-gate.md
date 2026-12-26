@@ -1,7 +1,8 @@
 # The Wind gate, and where light goes
 
-**A proposal. Not approved.** The writers' room, session 10, 24 Dec 2026, on the question his answer of 23 Dec
-handed it: the big gate at the head of the vale is now the gate of wind, so what moves? The argument is in
+**Approved: his A, "Over the sea", 24 Dec 2026** (a tap on the control room, no note; recorded 26 Dec, session 11).
+The writers' room, session 10, on the question his answer of 23 Dec handed it: the big gate at the head of the vale is
+now the gate of wind, so what moves? The argument is in
 [the minutes](sessions/010-minutes.md). All three writers ended on the same answer; the room's newcomer ranked it
 third. Every name and line is a draft, and the story bible is his to change, not the room's.
 
@@ -29,7 +30,9 @@ third. Every name and line is a draft, and the story bible is his to change, not
 5. Climb the Wind gate; the three stones answer you after it.
 6. Much later, carry Bram to light's gate on Aurenne, choose, and walk home.
 
-## Needs his leave, each on its own
+## What went with his pick
+The card told him the last two of these in its question and the first in its *More detail*; the second (beat 8) follows
+from where the gate goes. The room takes all four as passed, and says so here so that he can take one back.
 - **The last beat changes.** The ten beats say "Light's gate, beside Bram's grave, his neighbours watching." Here
   the choice is on Aurenne and the grave and the neighbours are what you come home to.
 - **Beat 8 changes.** It had "fire's gate and wind's" on Aurenne. Wind is at home now; light takes its place there.

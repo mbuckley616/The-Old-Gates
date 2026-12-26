@@ -25,7 +25,8 @@ export const GLOW = {
   wind: [0.86, 0.9, 0.93],        /* white to white-grey, a breath cool; never blue, never an ember's warmth */
   /* the other gates', when each is built: one line here, and its name where its mesh is made
   fire: [1.0, 0.5, 0.1],          (the amber every gate's script had until this session)
-  water: …, earth: … */
+  earth: … */
+  water: [0.34, 0.92, 0.78],      /* a pale sea-green (the Vault of the Tide's last carving; Session 3656) */
 };
 export const GLOW_U = { uGlowGust: { value: new THREE.Vector4(0, 0, 24, 1) } };   /* x of the gust's front, its strength, its width */
 
