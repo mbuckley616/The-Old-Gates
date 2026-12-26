@@ -114,7 +114,7 @@ export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knock
    but for a held blow gathered while its feet are still set against the last */
 const SEEN = 0.25, WEIGHT = 0.25;
 function traded(f, tgt, a) {
-  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def; if (open(f)) return 1;
+  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def; if (open(f) || (P.shots && !(d && (d.shot || d.spell || d.word)))) return 1;   /* `shots`: a kind that a blade alone cannot stand on asks this of those who shoot at arm's length only */
   const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && (a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN || (d.hold && G.t - p.shook < P.steady)));
   return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
 }
