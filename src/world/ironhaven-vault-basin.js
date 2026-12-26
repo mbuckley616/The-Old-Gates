@@ -6,14 +6,14 @@
 import { lambert } from '../render/shared.js';
 import { glowMesher, glowMesh } from './glow.js';
 import { T } from './ironhaven-vault-plan.js';
-import { VAULT_U, PARS, WETTED, LIGHTED, mesher, bay, PALE, PALE2, DARK, DEEP } from './ironhaven-vault-stone.js';
+import { VAULT_U, PARS, WETTED, LIGHTED, mesher, bay, PALE, PALE2, DARK, DEEP, BRONZE } from './ironhaven-vault-stone.js';
 
 const PI = Math.PI, TAU = PI * 2, D = T.deep, FLOOR = T.FLOOR, W = D.ramp, BED = D.y;
 /* where the carving stands and its chest, at the wall over against the stair's foot; the ice that shuts them off while the creature
    lives; and the grate the water comes by */
 export const AT = { carving: PI * 0.5, chest: PI * 0.437, half: 0.075 * PI, face: 18.7, tall: 7.2, grate: PI * 0.8 };
 export const spot = (a, r) => [D.x + r * Math.sin(a), D.z - r * Math.cos(a)];
-export const DEEP_U = { uTide: { value: T.OUT }, uRun: { value: 0 } };
+export const DEEP_U = { uTide: { value: T.OUT }, uRun: { value: 0 }, uBoss: { value: new THREE.Vector4(0, -40, 0, 0) } };
 const c3 = (a, r, y) => { const [x, z] = spot(a, r); return [x, y, z]; };
 
 let stone = null;
@@ -21,7 +21,7 @@ export function deepStone() {
   if (stone) return stone;
   return (stone = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
     key: 'vault-deep', uniforms: { ...VAULT_U, ...DEEP_U },
-    vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN;', vnormal: 'vSurf = aSurf; vWN = normal;', fpars: PARS,
+    vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN;', vnormal: 'vSurf = aSurf; vWN = normal;', fpars: PARS + ' uniform vec4 uBoss;',
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos; float up = abs(nn.y); vec2 o = wp.xz - vec2(${D.x.toFixed(1)}, ${D.z.toFixed(1)}); float rad = length(o), ang = atan(o.x, -o.y);
       vec2 uv = up > 0.6 ? wp.xz : vec2(ang * 21.0, wp.y);
@@ -35,7 +35,7 @@ export function deepStone() {
       diffuseColor.rgb *= (0.84 + 0.2 * n1 + 0.1 * n3); float over = wp.y - uTide;
       ${WETTED}
     }`,
-    flight: `{${LIGHTED}}`,
+    flight: `{${LIGHTED}}{ vec3 q = vWPos - uBoss.xyz; float d2 = dot(q, q), nl = max(dot(normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), -q / sqrt(max(d2, 0.01))), 0.0); outgoingLight += diffuseColor.rgb * vec3(0.1, 0.62, 0.95) * uBoss.w * (0.25 + 0.75 * nl) * 2.4 / (1.0 + d2 / 34.0); }`,   /* the creature's own light on the wall */
   }));
 }
 const walls = [];   /* the solid of the ice, put out of the way when it goes */
@@ -86,6 +86,12 @@ function carving(M, Z, k) {
     shape(Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU; return [x + lean * 1.1 + Math.cos(t) * 0.125, y + h * 0.9 + 0.17 + Math.sin(t) * 0.16]; }), 0.24);
     if (x < 0.5) { const y0 = y + h * 0.74, y1 = y + (x < -0.5 ? 1.36 : 1.06) * 0.78; shape([[x + 0.2, y0 - 0.09], [x + 0.6, y1 - 0.06], [x + 0.62, y1 + 0.07], [x + 0.2, y0 + 0.08]], 0.27); }
   }
+  /* the same rings, small, on a plate of bronze on the landing's east rail by the great bell: they shine there, and one who goes over to
+     look is standing where the last pool can be seen to its floor. It says nothing */
+  const [, X1] = T.landing.near, px = X1 - 0.2, py = T.bridge.y + 1.13, pz = -57.1, tl = 0.6, on = (s, t, d) => [px - Math.cos(tl) * t - Math.sin(tl) * d, py + Math.sin(tl) * -t + Math.cos(tl) * d, pz + s];
+  M.ink(BRONZE, 0, 0.05); const E = [[-0.62, -0.3], [0.62, -0.3], [0.62, 0.3], [-0.62, 0.3]]; M.quad(...E.map(([a_, b_]) => on(a_, b_, 0.05))); M.quad(...[...E].reverse().map(([a_, b_]) => on(a_, b_, -0.03)));
+  E.forEach((e, i) => { const f = E[(i + 1) % 4]; M.quad(on(e[0], e[1], -0.03), on(f[0], f[1], -0.03), on(f[0], f[1], 0.05), on(e[0], e[1], 0.05)); }); for (const e of [-0.42, 0.42]) M.box(px, py - 0.12, pz + e, 0.05, 0.12, 0.05);
+  for (let j = 0; j < 4; j++) { const r = 0.1 + j * 0.13, w = 0.016; W.glow(0.9 - j * 0.12); for (let i = 0; i < 28; i++) { const t = i / 28 * TAU, v = (i + 1) / 28 * TAU, e = (R_, q) => on(Math.cos(q) * R_, Math.sin(q) * R_ * 0.5, 0.06); W.quad(e(r - w, t), e(r - w, v), e(r + w, v), e(r + w, t)); W.quad(e(r + w, t), e(r + w, v), e(r - w, v), e(r - w, t)); } }
   k.group.add(glowMesh(W, 'vault:last-carving', 'water'));
 }
 let sheet = null;
@@ -95,7 +101,7 @@ function ice(k) {
   for (let i = 0; i < 34; i++) { const s = (i + 0.5) / 34 * 2 - 1, a = AT.carving + s * AT.half * 0.94, r = AT.face + 0.35 + R() * 0.7, [x, z] = spot(a, r), h = 2.2 + R() * 1.6 + 1.2 * (1 - s * s), w = 0.34 + R() * 0.22, lean = (R() - 0.5) * 0.35, turn = R() * 6;
     for (let t = 0; t < P.count; t += 3) { for (let j = 0; j < 3; j++) { const X = P.getX(t + j) * w, Y = P.getY(t + j) * h, Z_ = P.getZ(t + j) * w, c = Math.cos(turn), q = Math.sin(turn); v[j].set(x + X * c - Z_ * q + Y * lean * Math.cos(a), BED + h * 0.82 + Y, z + X * q + Z_ * c + Y * lean * Math.sin(a)); } e1.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])).normalize(); const b = 0.75 + R() * 0.3; for (const q of v) { p.push(q.x, q.y, q.z); nor.push(e1.x, e1.y, e1.z); col.push(0.42 * b, 0.6 * b, 0.68 * b); } } }
   const G_ = new THREE.BufferGeometry(); G_.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G_.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G_.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  sheet = new THREE.Mesh(G_, lambert({ vertexColors: true, transparent: true, opacity: 0.86 }, { key: 'vault-ice', fpars: 'uniform float uShown;', uniforms: { uShown: ICE_U.shown }, flight: '{ vec3 V = normalize(cameraPosition - vWPos), N = normalize(cross(dFdx(vWPos), dFdy(vWPos))); float f = pow(max(1.0 - abs(dot(V, N)), 0.0), 2.5); float hgt = clamp((vWPos.y + 16.0) / 6.0, 0.0, 1.0); outgoingLight = outgoingLight * mix(0.75, 0.3, hgt) + vec3(0.006, 0.03, 0.042) + vec3(0.2, 0.5, 0.62) * f * mix(0.35, 0.85, hgt); diffuseColor.a = uShown * mix(0.9, 0.6 + 0.35 * f, hgt); }' }));
+  sheet = new THREE.Mesh(G_, lambert({ vertexColors: true, transparent: true, opacity: 0.86 }, { key: 'vault-ice', fpars: 'uniform float uShown;', uniforms: { uShown: ICE_U.shown }, flight: '{ vec3 V = normalize(cameraPosition - vWPos), N = normalize(cross(dFdx(vWPos), dFdy(vWPos))); float f = pow(max(1.0 - abs(dot(V, N)), 0.0), 2.5); float hgt = clamp((vWPos.y + 16.0) / 6.0, 0.0, 1.0); outgoingLight = outgoingLight * mix(0.3, 0.12, hgt) + vec3(0.002, 0.012, 0.018) + vec3(0.05, 0.17, 0.22) * f * mix(0.3, 0.8, hgt);   /* duller than the creature, or its back is lost against it */ diffuseColor.a = uShown * mix(0.9, 0.6 + 0.35 * f, hgt); }' }));
   sheet.name = 'vault:ice'; sheet.matrixAutoUpdate = false; sheet.renderOrder = 1; k.group.add(sheet); walls.length = 0;
   for (let i = 0; i < 5; i++) { const a = AT.carving + ((i + 0.5) / 5 * 2 - 1) * AT.half, [x, z] = spot(a, AT.face + 0.7); walls.push(k.zone.box(x, z, AT.half * 19.4 / 5 + 0.1, 0.45, -a, BED - 1, BED + 6.5)); }
 }

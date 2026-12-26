@@ -34,7 +34,7 @@ const bare = () => deepY() < LOW + 0.03;
 let last = T.OUT; G.on('tide', (into) => { if (into && S.w.tide) S.w.tide.deep = last; });
 
 /* the pool's own round of water, of the sheet's stuff but with its own height; the hall's sheet is cut out over it while they differ */
-let pool = null; const U = { uTide: { value: T.OUT }, uMove: { value: 0 }, uWhirl: { value: [0, 1, 2].map(() => new THREE.Vector4(D.x, D.z, 9, 0)) }, uHole: { value: 0 }, uSeen: SEEN, uBoss: { value: new THREE.Vector4(0, -40, 0, 0) }, uShown: ICE_U.shown };
+let pool = null; const U = { uTide: { value: T.OUT }, uMove: { value: 0 }, uWhirl: { value: [0, 1, 2].map(() => new THREE.Vector4(D.x, D.z, 9, 0)) }, uHole: { value: 0 }, uSeen: SEEN, uBoss: DEEP_U.uBoss, uShown: ICE_U.shown };
 function swap(s, a, b) { if (!s.includes(a)) throw new Error('the vault’s water has changed: ' + a.slice(0, 40)); return s.replace(a, () => b); }
 function water(k) {
   const sheet = k.group.getObjectByName('vault:water'), m = sheet.material, main = 'void main(){\n  vec2 xz = vW.xz;', end = 'gl_FragColor = vec4(applyFog(col, vW), al);';
@@ -49,10 +49,10 @@ function water(k) {
   /* and with so little of it there is hardly a ripple: it mirrors the wall and its arches, the ice, the creature and the day in the roof */
   const S1 = (D.ramp.a - TAU + D.ramp.run / 20).toFixed(3), span = (TAU - D.ramp.run / 20).toFixed(3), mirror = `float low = 1.0 - smoothstep(0.3, 3.0, uTide - (${D.y.toFixed(1)})); if (low > 0.0 && up > 0.0) {
     vec3 N2 = normalize(vec3(-rp.x * 0.3, 1.0, -rp.y * 0.3)); R = reflect(-V, N2); fres = mix(fres, 0.05 + 0.95 * pow(max(1.0 - clamp(dot(N2, V), 0.0, 1.0), 0.0), 3.2), low); vec2 o = xz - vec2(${D.x.toFixed(1)}, ${D.z.toFixed(1)}); float a = max(dot(R.xz, R.xz), 1e-4), b = dot(o, R.xz), t = (-b + sqrt(max(b * b - a * (dot(o, o) - 484.0), 0.0))) / a; vec3 at = vec3(o + R.xz * t, vW.y + R.y * t); float an = atan(at.x, -at.z), g = an < ${S1} ? an + 6.28318 : an, f = abs(fract((g - (${S1})) / ${span} * 18.0) - 0.5) * 5.78, bare = step((g - (${S1})) / ${span}, 1.0);
-    float arch = bare * max(step(at.y, -10.4 + sqrt(max(4.58 - f * f, 0.0))) * step(f, 2.14), step(-4.4, at.y) * step(at.y, sqrt(max(2.37 - f * f, 0.0))) * step(f, 1.54));
-    vec3 wall = mix(vec3(0.03, 0.055, 0.052), vec3(0.004, 0.009, 0.011), arch) * (0.35 + uEye.w) * (1.0 + 1.6 * smoothstep(8.0, -26.0, at.x + at.z)); wall = mix(wall, vec3(0.02, 0.11, 0.15), uShown * step(abs(an - 1.5708), 0.225) * step(at.y, -9.6)); if (at.y > 4.0) wall = vec3(0.012, 0.022, 0.024) * (0.3 + uEye.w); if (R.y > 0.02 && at.y > 4.0) { vec2 e = xz + R.xz * (91.0 - vW.y) / R.y; wall += vec3(0.5, 0.85, 0.96) * uEye.w * 1.5 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
+    float arch = bare * max(step(at.y, -10.4 + sqrt(max(4.58 - f * f, 0.0))) * smoothstep(2.5, 1.7, f), step(-4.4, at.y) * step(at.y, sqrt(max(2.37 - f * f, 0.0))) * smoothstep(1.9, 1.1, f));
+    vec3 wall = mix(vec3(0.03, 0.055, 0.052), vec3(0.004, 0.009, 0.011), arch) * (0.35 + uEye.w) * (0.8 + 0.5 * smoothstep(8.0, -26.0, at.x + at.z)); wall = mix(wall, vec3(0.02, 0.11, 0.15), uShown * step(abs(an - 1.5708), 0.225) * step(at.y, -9.6)); if (at.y > 4.0) wall = vec3(0.012, 0.022, 0.024) * (0.3 + uEye.w); if (R.y > 0.02 && at.y > 4.0) { vec2 e = xz + R.xz * (91.0 - vW.y) / R.y; wall += vec3(0.5, 0.85, 0.96) * uEye.w * 1.5 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
     vec3 q = uBoss.xyz - vW; float s = max(dot(q, R), 0.0), m = length(q - R * s); wall += vec3(0.1, 0.4, 0.55) * uBoss.w * exp(-m * m * 0.9); sky = mix(sky, wall, low); }
-  float shine = uBoss.w * exp(-dot(xz - uBoss.xz, xz - uBoss.xz) / 14.0) * (1.0 - smoothstep(0.3, 3.0, uTide - (${D.y.toFixed(1)})));   /* its own light on the water about it: what is seen of it from the great bell */
+  float shine = uBoss.w * exp(-dot(xz - uBoss.xz, xz - uBoss.xz) / 22.0) * (1.0 - smoothstep(0.3, 3.0, uTide - (${D.y.toFixed(1)})));   /* its own light on the water about it: what is seen of it from the great bell */
   `, body = 'vec3 body = vec3(0.0014';
   pool = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...m.uniforms, uTide: U.uTide, uMove: U.uMove, uWhirl: U.uWhirl, uBoss: U.uBoss, uShown: U.uShown }, vertexShader: m.vertexShader, fragmentShader: 'uniform vec4 uSeen; uniform vec4 uBoss; uniform float uShown;\n' + swap(swap(F, end, thin + end), body, mirror + body), transparent: true, depthWrite: false, side: THREE.DoubleSide })); pool.name = 'vault:last'; pool.renderOrder = 2; pool.matrixAutoUpdate = false; pool.visible = false; k.group.add(pool);
 }
@@ -94,7 +94,7 @@ export const DEEPS = {
   },
   ask(p, dt) {
     if (dt > 0) hunter(p, dt, deepY(), bare()); homeward(p, dt);
-    const dead = slain(); thaw = dead ? Math.min(1, thaw + dt / 5) : 0; const f = boss(); if (f && !f.gone && f.anim.grow > 0.5) { f.anim.heart(_v); U.uBoss.value.set(_v.x, _v.y, _v.z, 1); } else U.uBoss.value.w = 0; iceShut(thaw < 0.7); showIce(1 - thaw);
+    const dead = slain(); thaw = dead ? Math.min(1, thaw + dt / 5) : 0; const f = boss(); if (f && !f.gone && f.anim.grow > 0.5) { f.anim.heart(_v); U.uBoss.value.set(_v.x, _v.y, _v.z, lerp(1, 0.62 + 0.38 * Math.sin(G.t * 1.75), clamp(h.lie, 0, 1)));   /* (lying there it breathes, 3.6 s a breath, and that is what is seen of it from the great bell) */ } else U.uBoss.value.w = 0; iceShut(thaw < 0.7); showIce(1 - thaw);
   },
   get foes() { return [{ id: BOSS, kind: 'ice', x: LAIR.x, z: LAIR.z, y: D.y, yaw: LAIR.yaw }]; },
   jumps: ({ seasoned, S: s }) => {
