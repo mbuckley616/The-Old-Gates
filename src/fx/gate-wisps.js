@@ -31,24 +31,24 @@ const body = (kind, ...parts) => { const root = new THREE.Group(); root.add(...p
 
 // ---- fire: tongues that leave the coals, rise, narrow and are eaten away, over and over; the whole of them makes a drop
 export function buildFire() {
-  const R = stream(11), N = 64, g = new THREE.InstancedBufferGeometry(), a = [], b = []; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const R = stream(11), N = 52, g = new THREE.InstancedBufferGeometry(), a = [], b = []; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   for (let i = 0; i < N; i++) { const an = i * 2.4, r = Math.sqrt(R()); a.push(Math.cos(an) * r, R() * 0.7 - 0.45, Math.sin(an) * r, R()); b.push(0.75 + R() * 0.6, 0.8 + R() * 0.5, R(), r); }
   attr(g, 'aP', a, 4); attr(g, 'aQ', b, 4); g.instanceCount = N;
   const u = { uV: vec(), uS: num(1), uK: num(1), uHot: num(0), uTall: num(1), flash: num(0) };
   const flame = seen(new THREE.Mesh(g, mat(`attribute vec4 aP, aQ; uniform float uT, uS, uTall; uniform vec3 uV; varying vec2 vQ; varying vec3 vK;
 void main(){ float u = fract(uT * aQ.x * 1.25 + aP.w), rise = u * (1.0 + 0.55 * u) * uTall * (1.15 - 0.5 * aQ.w); vQ = position.xy; vK = vec3(u, aQ.z, uT);
-  vec3 p = vec3(aP.x, 0.0, aP.z) * 0.34 * (1.0 - 0.82 * smoothstep(0.1, 0.95, u)) + vec3(0.0, aP.y * 0.3, 0.0); p.y += rise * 0.95; float s = aQ.z * 40.0; p.xz += 0.07 * u * vec2(sin(s + uT * 7.0), cos(s * 1.3 + uT * 8.0)); p *= uS; p -= uV * u * 0.16;
-  float sz = uS * 0.27 * aQ.y * (0.55 + 0.75 * sin(3.1416 * min(u * 1.25 + 0.12, 1.0))); vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 ax = (viewMatrix * vec4(vec3(0.0, 1.0, 0.0) - uV * 0.16, 0.0)).xy; ax = length(ax) > 0.01 ? normalize(ax) : vec2(0.0, 1.0);
+  vec3 p = vec3(aP.x, 0.0, aP.z) * 0.27 * (1.0 - 0.95 * smoothstep(0.05, 0.85, u)) + vec3(0.0, aP.y * 0.3, 0.0); p.y += rise * 0.8 - 0.12; float s = aQ.z * 40.0; p.xz += 0.07 * u * vec2(sin(s + uT * 7.0), cos(s * 1.3 + uT * 8.0)); p *= uS; p -= uV * u * 0.16;
+  float sz = uS * 0.2 * aQ.y * (0.35 + 0.8 * sin(3.1416 * min(u * 1.1 + 0.2, 1.0))); vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 ax = (viewMatrix * vec4(vec3(0.0, 1.0, 0.0) - uV * 0.16, 0.0)).xy; ax = length(ax) > 0.01 ? normalize(ax) : vec2(0.0, 1.0);
   mv.xy += (ax * position.y * 1.7 + vec2(ax.y, -ax.x) * position.x * (1.0 - 0.35 * u)) * sz; gl_Position = projectionMatrix * mv; }`,
     NOISE + `uniform float uK, uHot, flash; varying vec2 vQ; varying vec3 vK;
 void main(){ float u = vK.x, s = vK.y * 61.0, n = fb(vQ * vec2(1.7, 1.0) + vec2(s, s * 0.7 - vK.z * 2.4)), r = length(vQ * vec2(1.0 + 0.5 * max(vQ.y, 0.0), 0.9));
-  float d = smoothstep(0.0, 0.42, (1.0 - r) + (n - 0.54) * 1.9 - mix(-0.1, 0.8, u * u)); if (d < 0.004) discard; float h = clamp(d * (1.15 - 0.9 * u) * (0.35 + 1.1 * n) * (1.0 - 0.35 * r) + 0.35 * uHot, 0.0, 1.3);
+  float d = smoothstep(0.0, 0.42, (1.0 - r) + (n - 0.54) * 1.9 - mix(-0.05, 0.95, u * u)) * smoothstep(1.0, 0.72, r) * smoothstep(1.0, 0.8, max(abs(vQ.x), abs(vQ.y))); if (d < 0.004) discard; float h = clamp(d * (0.95 - 0.8 * u) * (0.25 + 1.05 * n) * (1.0 - 0.35 * r) + 0.35 * uHot, 0.0, 1.3);
   vec3 c = mix(vec3(0.42, 0.02, 0.003), vec3(1.25, 0.2, 0.012), smoothstep(0.04, 0.42, h)); c = mix(c, vec3(1.9, 0.74, 0.12), smoothstep(0.42, 0.95, h)); c = mix(c, vec3(2.6, 1.9, 0.9), smoothstep(0.95, 1.3, h)); c += flash * vec3(0.8, 0.5, 0.2);
-  float a = d * 0.6 * uK; gl_FragColor = vec4(c * a, a * 0.8); }`, u)), 6);
+  float a = d * 0.5 * uK; gl_FragColor = vec4(c * a, a * 0.8); }`, u)), 6);
   flame.material.userData.flash = u.flash; flame.u = u;
   /* the coals: burnt lumps, black outside and lit in their cracks */
   const G = new THREE.IcosahedronGeometry(1, 2), P = G.attributes.position, C = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = Math.sin(x * 5.1 + 1) * Math.sin(y * 6.3 + 2) * Math.sin(z * 5.7); const k = 1 + 0.24 * n; P.setXYZ(i, x * k, y * k, z * k); const hot = n < -0.12; C.push(...(hot ? [1.7, 0.4, 0.04] : [0.05, 0.03, 0.025])); } G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
-  const coals = seen(new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ vertexColors: true }), 5), 0), h = heart([2.6, 1.7, 0.6], [1.2, 0.36, 0.05]);
+  const coals = seen(new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ vertexColors: true }), 7), 0), h = heart([1.0, 0.62, 0.2], [1.7, 0.6, 0.1]);
   return { ...body('fire', flame, coals, h), flame, coals, heart: h };
 }
 
@@ -61,7 +61,7 @@ export function buildWater() {
   const u = { uS: num(0.55), uTall: num(1), uW: num(1), uRoll: num(0), uDir: vec(0, 0, -1), uK: num(1), uLit: col(1, 1, 1), uHeart: num(1), flash: num(0) };
   const globe = seen(new THREE.Mesh(g, mat(NOISE + `attribute vec4 aO; uniform float uT, uS, uTall, uW, uRoll; uniform vec3 uDir; varying vec3 vN, vV, vO; varying float vD;
 vec3 skin(vec3 n){ vec3 q = n; float c = cos(uRoll), s = sin(uRoll); vec3 ax = normalize(vec3(uDir.z, 0.0, -uDir.x) + vec3(1e-4, 0.0, 0.0)); q = q * c + cross(ax, q) * s + ax * dot(ax, q) * (1.0 - c);
-  float w = 0.055 * sin(q.x * 5.0 + uT * 3.1) * sin(q.y * 4.3 + uT * 2.3) + 0.045 * sin(q.z * 6.1 - uT * 3.7 + q.y * 3.0) + 0.02 * sin(q.x * 13.0 + q.z * 9.0 + uT * 6.0); vec3 p = n * (1.0 + w * uW); float wide = 1.0 / sqrt(max(uTall, 0.05)); p.y *= uTall; p.xz *= wide; p.y -= (1.0 - uTall) * 0.55 * step(uTall, 1.0); return p; }
+  float w = 0.03 * sin(q.x * 5.0 + uT * 3.1) * sin(q.y * 4.3 + uT * 2.3) + 0.018 * sin(q.z * 6.1 - uT * 3.7 + q.y * 3.0) + 0.009 * sin(q.x * 13.0 + q.z * 9.0 + uT * 6.0); vec3 p = n * (1.0 + w * uW); float wide = 1.0 / sqrt(max(uTall, 0.05)); p.y *= uTall; p.xz *= wide; p.y -= (1.0 - uTall) * 0.55 * step(uTall, 1.0); return p; }
 void main(){ vec3 n = normalize(position), p; vD = step(0.5, aO.x);
   if (vD < 0.5) { p = skin(n) * uS; vec3 t = normalize(cross(n, abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))), b = cross(n, t); vec3 e = skin(normalize(n + t * 0.05)) * uS - p, f = skin(normalize(n + b * 0.05)) * uS - p; vN = normalize(cross(e, f)); if (dot(vN, n) < 0.0) vN = -vN; }
   else { float a = aO.y + uT * aO.w * 1.4, h = 0.55 * sin(aO.y * 3.0 + uT * 0.9); p = position * aO.z * uS + vec3(cos(a) * aO.x, h * uTall, sin(a) * aO.x) * uS; vN = n; }
@@ -69,7 +69,7 @@ void main(){ vec3 n = normalize(position), p; vD = step(0.5, aO.x);
     NOISE + `uniform float uT, uK, uHeart, flash; uniform vec3 uLit; varying vec3 vN, vV, vO; varying float vD;
 void main(){ vec3 N = normalize(vN), V = normalize(vV); float f = pow(max(1.0 - abs(dot(N, V)), 0.0), 2.6), up = N.y * 0.5 + 0.5; float gl = pow(max(dot(N, normalize(vec3(0.35, 0.8, 0.3) + V)), 0.0), 90.0);
   float veins = smoothstep(0.07, 0.0, abs(fb(vO.xz * 2.3 + vO.y * 1.7 + vec2(uT * 0.35, -uT * 0.22)) - 0.5)); vec3 q = vO - V * dot(vO, V); float in_ = exp(-dot(q, q) * 7.0) * (1.0 - vD);
-  vec3 deep = vec3(0.012, 0.07, 0.095), top = vec3(0.16, 0.42, 0.48); vec3 c = mix(deep, top, up * 0.55 + 0.45 * f) * (uLit * 0.85 + 0.12) + veins * vec3(0.05, 0.17, 0.18) * (0.3 + uLit * 0.6) * (1.0 - f) + in_ * vec3(0.35, 1.05, 1.15) * uHeart + f * vec3(0.3, 0.52, 0.58) * (uLit * 0.8 + 0.18) + gl * vec3(1.6, 1.8, 1.8) + flash * vec3(0.4, 0.6, 0.6);
+  vec3 deep = vec3(0.012, 0.07, 0.095), top = vec3(0.16, 0.42, 0.48); vec3 c = mix(deep, top, up * 0.55 + 0.45 * f) * (uLit * 0.85 + 0.12) + veins * vec3(0.05, 0.17, 0.18) * (0.3 + uLit * 0.6) * (1.0 - f) + (in_ * vec3(0.12, 0.42, 0.48) + pow(in_, 7.0) * vec3(0.9, 1.7, 1.8)) * uHeart + f * vec3(0.3, 0.52, 0.58) * (uLit * 0.8 + 0.18) + gl * vec3(1.6, 1.8, 1.8) + flash * vec3(0.4, 0.6, 0.6);
   float a = clamp(0.5 + 0.45 * f + 0.2 * in_, 0.0, 0.96) * uK; gl_FragColor = vec4(c * uK, a); }`, u, { ...MIX, side: THREE.FrontSide })), 5);
   globe.material.userData.flash = u.flash; globe.u = u;
   /* the ice: a burr of blunt spikes, each a facet at a time */
@@ -94,8 +94,8 @@ export function buildStone() {
 export function buildShadow() {
   const u = { uS: num(0.5), uSee: num(1), uOpen: num(0), uRim: num(1), flash: num(0) }, g = new THREE.PlaneGeometry(4, 4, 1, 1);
   const disc = seen(new THREE.Mesh(g, mat('uniform float uS; varying vec2 vP; void main(){ vP = position.xy; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * uS; gl_Position = projectionMatrix * mv; }',
-    NOISE + `uniform float uT, uSee, uOpen, uRim, flash; varying vec2 vP; void main(){ float r = length(vP), a = atan(vP.y, vP.x), n = fb(vec2(a * 2.2 + 9.0, r * 1.6 - uT * 0.8)) + fb(vec2(-a * 2.2 + 30.0, r * 1.6 - uT * 0.8)) * 0.5 - 0.75;
-  float edge = 1.0 + n * 0.42, dark = smoothstep(edge + 0.12, edge - 0.1, r), veil = max(1.0 - r / 1.95, 0.0); veil *= veil * 0.75; float k = r - 0.72; float rim = exp(-k * k * 520.0) * (0.35 + 0.65 * smoothstep(0.25, 0.75, fb(vec2(a * 1.4 + uT * 0.5, uT * 0.3))));
+    NOISE + `uniform float uT, uSee, uOpen, uRim, flash; varying vec2 vP; void main(){ float r = length(vP), a = atan(vP.y, vP.x), n = fb(vP * 1.7 + vec2(9.0, uT * 0.5)) + fb(-vP.yx * 2.1 + vec2(30.0, uT * 0.6)) * 0.5 - 0.75;
+  float edge = 1.0 + n * 0.42, dark = smoothstep(edge + 0.12, edge - 0.1, r), veil = max(1.0 - r / 1.95, 0.0); veil *= veil * 0.75; float k = r - 0.76 - n * 0.22; float rim = exp(-k * k * 520.0) * smoothstep(-0.55, 1.0, sin(a - 1.9 + 0.5 * sin(uT * 0.4))) * (0.25 + 1.1 * smoothstep(0.35, 0.7, fb(vP * 3.4 + vec2(uT * 0.4, -uT * 0.5))));
   float A = clamp(max(dark * 0.985, veil), 0.0, 1.0) * uSee; gl_FragColor = vec4(vec3(0.62, 0.5, 1.05) * rim * uRim + vec3(0.004, 0.002, 0.008) * A + flash * dark * vec3(0.25, 0.2, 0.4), A); }`, u)), 6);
   disc.material.userData.flash = u.flash; disc.u = u;
   /* the rags: strips hung from under it, each wound its own way; opened, they stand out all round like a cloak thrown wide */
