@@ -36,7 +36,7 @@ export function topAt(x, z) {
 }
 /* …and for a body. One who sinks has none: the bottom is its ground, and it goes down slowly. In a low room the top is a little
    under the ceiling, however high the water stands outside, and one who comes out from under a roof goes up at `up` metres a second */
-const RISE = 9, HEAD = 0.55;
+const RISE = 9, HEAD = 0.9;
 export function waterFor(x, z, b, dt) {
   const L = topAt(x, z), c = L > 10 ? chamber(x, z) : null;
   let w = c ? Math.min(L, roof(x, z) - HEAD) : L;
@@ -54,7 +54,7 @@ export function flow(p) {
   V.x = V.z = 0; const L = level(), { x, z } = p.pos, c = p.wet > 0.8 ? chamber(x, z) : null, W = T.well, P = T.pillars;
   if (c && (coming() || L > roof(x, z) - 1)) {
     const room = roof(x, z) - L, k = clamp(9 - room * 0.75, 2.4, 9);
-    if (c === 'pass') V.z = z < 71 ? -k : k;
+    if (c === 'pass') V.z = -k;
     else if (c === 'niche') { V.z = -k; V.x = clamp(W.x - x, -1, 1); }
     else if (c === 'neck') V.x = -k;
     else if (z < W.z - 1.6) { V.z = k; let near = 1e9, side = 0; for (const q of P.xs) if (Math.abs(x - q) < near) { near = Math.abs(x - q); side = x < q ? -1 : 1; } if (near < 1.7) V.x = side * 3; }

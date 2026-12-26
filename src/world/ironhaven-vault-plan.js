@@ -30,11 +30,11 @@ export const T = {
   /* the giant's cloak behind it, in steps no taller than one may drop without hurt: a way down off its shoulders */
   cloak: { n: 9, rise: 6, run: 1.5, hw: 5 },
   deep: { x: 26, z: 25, r: 22, y: -16, ramp: { r0: 18.4, run: 31, a: Math.PI * 1.02 }, grate: { x: 26, z: 46, y: -8 } },   /* the last pool, off the bridge's line; its ramp goes down round its wall */
-  pools: [{ x: -33, z: -12, r: 6.5, y: 2.9, top: 3.75 }, { x: -20, z: 33, r: 5, y: 2.9, top: 3.75 }],
+  pools: [{ x: -33, z: -12, r: 6.5, y: 2.9, top: 3.75 }, /* and one right under the far steps, deep enough to leap into: the way down for whoever is left on them, their gate still barred */ { x: -4.8, z: 39.2, r: 7, y: -1.6, top: 3.75, lip: 2.2, shelf: 1.7 }],
   drains: [[26, 25, 9], [-33, -12, 4.2], [-20, 33, 3.6]],   /* x, z, how wide the whirl */
   pass: { x0: 7.8, x1: 14.8, z1: 76, high: 7 },
   pillars: { x0: -7, x1: 23, z0: 76, z1: 112, high: 9, r: 0.95, xs: [-1.5, 3.6, 8.2, 14.4, 19], zs: [81, 87.5, 94, 100.5] },
-  well: { x: -13.5, z: 105.5, r: 5.5, low: -4, top: 68, shelf: -10.2, door: 3, ramp: [103.4, 105.6] },   /* the floor east of `shelf` is dry with the water out: the second bell's. West of it is water always */
+  well: { x: -13.5, z: 105.5, r: 5.5, low: -4, top: 68, shelf: -10.2, door: 3, ramp: [103.4, 107], run: 3.2, toe: 0.2 },   /* the floor east of `shelf` is dry with the water out: the second bell's. West of it is water always */
   niche: { x0: -16, x1: -11, z1: 118.5, y: 30, high: 6 },
   gallery: { x0: -17, x1: -10, z1: 100.4, y: 60, high: 7, slope: 7, low: 55.8 },
   eye: { x: 0, z: 3, r: 12, y: 90.4, pane: 92 },
@@ -72,7 +72,7 @@ export const wayY = (z) => { const L = T.way.line; for (let i = 1; i < L.length;
 export const TWINS = [{ id: 'near', a: -Math.asin(10 / 62), dir: -1, foot: 60 }, { id: 'far', a: Math.PI + Math.asin(18.5 / 62), dir: 1, foot: 60 }];
 /* a twin's height at a place: undefined off it. Its lanes are straight up and down; between them the inner one's own side is the wall */
 export function twinY(t, a, r) {
-  const L = T.lane; if (r < L.in0) return undefined; const s = wrap(a - t.a) * t.dir * RIMR; if (s < -1.2 || s > L.run + L.turn) return undefined;
+  const L = T.lane; if (r < L.in0) return undefined; const s = wrap(a - t.a) * t.dir * RIMR; if (s < (r < L.in1 ? 0 : -1.2) || s > L.run + L.turn) return undefined;
   if (s > L.run) return L.mid; const k = clamp(s / L.run, 0, 1); return r < L.in1 ? mix(L.top, L.mid, k) : mix(t.foot, L.mid, k);
 }
 export const rampS = (x, z) => { const D = T.deep; let a = Math.atan2(x - D.x, -(z - D.z)) - D.ramp.a; while (a < 0) a += TAU; return a * 20; };
@@ -81,21 +81,22 @@ export function ground(x, z) {
   const r = Math.hypot(x, z), W = T.well;
   if (z < -R + 1.5 && z >= T.way.line[0][0] && Math.abs(x) <= T.way.hw) return wayY(z);
   if (r <= R) {
-    const Q = T.quay, P = T.pier, D = T.deep; if (z < Q.z && x >= Q.x0 && x <= Q.x1) return Q.y;
-    if (z > P.z && x >= P.x0 && x <= P.x1) return P.y;
-    const st = P.steps; if (z > P.z - st[2] && z <= P.z && x >= st[0] && x <= st[1]) return mix(P.y, st[3], (P.z - z) / st[2]);
+    const Q = T.quay, P = T.pier, D = T.deep; 
     if (r > T.lane.in0) {
       const a = angle(x, z); if (r > T.rim.r0 && a > 0 && a < 2) { const s = (a - RIM0) * RIMR; if (s > -1.5 && s < RIM_LONG) return rimY(Math.max(0, s)); }
       if (x < 0) for (const t of TWINS) { const y = twinY(t, a, r); if (y !== undefined) return y; }
     }
+    if (z < Q.z && x >= Q.x0 && x <= Q.x1) return Q.y;
+    if (z > P.z && x >= P.x0 && x <= P.x1) return P.y;
+    const st = P.steps; if (z > P.z - st[2] && z <= P.z && x >= st[0] && x <= st[1]) return mix(P.y, st[3], (P.z - z) / st[2]);
     const d = Math.hypot(x - D.x, z - D.z);
     if (d < D.r) { if (d > D.ramp.r0) { const s = rampS(x, z); if (s < D.ramp.run) return mix(FLOOR, D.y, s / D.ramp.run); } return D.y; }
-    for (const q of T.pools) { const e = Math.hypot(x - q.x, z - q.z); if (e < q.r) return Math.min(FLOOR, mix(q.y, FLOOR, (e - q.r + 1.6) / 1.6)); }
+    for (const q of T.pools) { const e = Math.hypot(x - q.x, z - q.z); if (e < q.r) { const l = q.lip || 1.6; return q.shelf && (e < q.r - l || z > q.z) ? q.y : mix(q.shelf || q.y, FLOOR, (e - q.r + l) / l); } }
     return FLOOR;
   }
   const H = T.pass; if (z > 0 && z < H.z1 + 0.05 && x >= H.x0 && x <= H.x1) return FLOOR;
   const G = T.gallery, w = Math.hypot(x - W.x, z - W.z);
-  if (w <= W.r) { if (x > W.shelf) return FLOOR; const [r0, r1] = W.ramp; if (z > r0 && z < r1 && x > W.shelf - 4.6) return mix(FLOOR, W.low * 0.2, (W.shelf - x) / 4.6); return W.low; }
+  if (w <= W.r) { if (x > W.shelf) return FLOOR; const [r0, r1] = W.ramp; if (z > r0 && z < r1 && x > W.shelf - W.run) return mix(FLOOR, W.toe, (W.shelf - x) / W.run); return W.low; }
   const P = T.pillars; if (z >= P.z0 && z <= P.z1 && x >= P.x0 && x <= P.x1) return FLOOR;
   if (x > W.x && x < P.x0 && Math.abs(z - W.z) <= W.door) return FLOOR;
   if (z > 60 && z < G.z1 && x >= G.x0 && x <= G.x1) return mix(G.y, G.low, (z - (G.z1 - G.slope)) / G.slope);

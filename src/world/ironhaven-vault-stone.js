@@ -143,7 +143,7 @@ export const PARTS = {
     /* a kerb hides the stepped edge */
     const kerb = (cx, cz, r, w) => { M.ink(PALE, 0, 0.05); const n = Math.round(r * 3); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, c = (g, q, y) => [cx + q * Math.sin(g), y, cz - q * Math.cos(g)]; M.quad(c(a, r + w, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), c(b, r - 0.35, FLOOR + 0.03), c(b, r + w, FLOOR + 0.03)); M.quad(c(a, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), 0.7, 0.7, 1, 1); } };
     kerb(D.x, D.z, D.r + 0.35, 0.9);
-    for (const q of T.pools) { kerb(q.x, q.z, q.r, 0.7); M.ink(DARK, 1, 0.05); for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, c = (g, r, y) => [q.x + r * Math.sin(g), y, q.z - r * Math.cos(g)]; M.quad(c(a, q.r, FLOOR), c(a, q.r - 1.6, q.y), c(b, q.r - 1.6, q.y), c(b, q.r, FLOOR)); M.tri(c(a, q.r - 1.6, q.y), [q.x, q.y, q.z], c(b, q.r - 1.6, q.y)); } M.ink(DEEP, 0, 0.05); for (let i = -2; i <= 2; i++) { M.box(q.x + i * 0.55, q.y + 0.03, q.z, 0.09, 0.05, 1.4); M.box(q.x, q.y + 0.03, q.z + i * 0.55, 1.4, 0.05, 0.09); } }
+    for (const q of T.pools) { kerb(q.x, q.z, q.r, 0.7); M.ink(DARK, 1, 0.05); const l = q.lip || 1.6, sy = q.shelf || q.y; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, c = (g, r, y) => [q.x + r * Math.sin(g), y, q.z - r * Math.cos(g)]; if (q.shelf && Math.cos((a + b) / 2) < 0) { M.quad(c(a, q.r, FLOOR), c(a, q.r, q.y), c(b, q.r, q.y), c(b, q.r, FLOOR)); M.quad(c(a, q.r, q.y), [q.x, q.y, q.z], [q.x, q.y, q.z], c(b, q.r, q.y)); continue; } M.quad(c(a, q.r, FLOOR), c(a, q.r - l, sy), c(b, q.r - l, sy), c(b, q.r, FLOOR)); if (q.shelf) M.quad(c(a, q.r - l, sy), c(a, q.r - l, q.y), c(b, q.r - l, q.y), c(b, q.r - l, sy)); M.tri(c(a, q.r - l, q.y), [q.x, q.y, q.z], c(b, q.r - l, q.y)); } M.ink(DEEP, 0, 0.05); for (let i = -2; i <= 2; i++) { M.box(q.x + i * 0.55, q.y + 0.03, q.z, 0.09, 0.05, 1.4); M.box(q.x, q.y + 0.03, q.z + i * 0.55, 1.4, 0.05, 0.09); } }
     cut(M, 'floor', k);
   },
   deep(k) {
@@ -243,7 +243,7 @@ export const PARTS = {
     }
     /* the dry floor at its foot, its edge, and the slope up out of the water */
     const sx = W.shelf, dz = Math.sqrt(W.r ** 2 - (sx - W.x) ** 2); slab(M, sx, W.x + W.r + 0.2, W.z - dz - 1.4, W.z + dz + 1.4, FLOOR); face(M, sx, W.z + dz, sx, W.z - dz, W.low, FLOOR);
-    const [r0, r1] = W.ramp; M.ink(PALE2, 0, 0.05); for (let i = 0; i < 12; i++) { const x1 = sx - 4.6 * i / 12, x0 = sx - 4.6 * (i + 1) / 12, y = FLOOR + (W.low * 0.2 - FLOOR) * (i + 0.25) / 12; M.box((x0 + x1) / 2, (y + W.low) / 2, (r0 + r1) / 2, (x1 - x0) / 2 + 0.005, (y - W.low) / 2, (r1 - r0) / 2); }
+    const [r0, r1] = W.ramp; M.ink(PALE2, 0, 0.05); for (let i = 0; i < 12; i++) { const x1 = sx - W.run * i / 12, x0 = sx - W.run * (i + 1) / 12, y = FLOOR + (W.toe - FLOOR) * (i + 0.25) / 12; M.box((x0 + x1) / 2, (y + W.low) / 2, (r0 + r1) / 2, (x1 - x0) / 2 + 0.005, (y - W.low) / 2, (r1 - r0) / 2); }
     /* the ledge half way up: a room of its own */
     const nz = W.z + Math.sqrt(W.r ** 2 - 2.5 ** 2), y2 = N.y + N.high; slab(M, N.x0, N.x1, nz - 0.6, N.z1, N.y); face(M, N.x0, nz - 0.4, N.x0, N.z1, N.y, y2); face(M, N.x0, N.z1, N.x1, N.z1, N.y, y2, { c: 2.5, hw: 1.5, spring: N.y + 3, deep: 0.5 }); face(M, N.x1, N.z1, N.x1, nz - 0.4, N.y, y2); M.ink(PALE2, 1, 0.05); M.quad([N.x0, y2, nz - 0.6], [N.x1, y2, nz - 0.6], [N.x1, y2, N.z1], [N.x0, y2, N.z1]);
     cut(M, 'well', k);

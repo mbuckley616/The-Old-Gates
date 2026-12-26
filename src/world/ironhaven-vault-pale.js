@@ -15,7 +15,7 @@ import { WATER_U } from './ironhaven-vault-water.js';
 import { VAULT_U } from './ironhaven-vault-stone.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
-export const PALE = { wait: [40, 28, 20], deep: 9, rise: 6, round: 4.5, close: 3.4, far: 27, down: 25, harm: 0.42, most: 0.7, throw: 10.5, long: 0.95, cool: 6 };
+export const PALE = { wait: [40, 28, 20], deep: 9, rise: 6, round: 4.5, close: 3.4, far: 27, down: 25, harm: 0.42, most: 0.7, throw: 15, long: 1.5, cool: 6 };
 const TAU = Math.PI * 2;
 export const pale = { x: 20, y: 20, z: 20, a: 0, t: 0, state: 'deep', swum: 0, times: 0, glow: 0.7, tail: [0, 0, 0] };
 

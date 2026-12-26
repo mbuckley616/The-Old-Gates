@@ -73,7 +73,7 @@ function spray(p, L, mv, into, pace, dt) {
 /* the drowned dead, plain ones for now, in the plan's three, three and two on the floor; and two on the high gallery. ONE KNOCKED OFF THE
    GALLERY SINKS like the rest, does not drown, and walks the bottom until it goes home: nobody here floats but you */
 const FOES = [
-  ['a:0', -24, -28, 0.6], ['a:1', -29, -23.5, 1.1], ['a:2', -20.5, -22, 0.2], ['b:0', -9, 26, 0.4], ['b:1', -14, 30.5, 0.8], ['b:2', -5, 32, 0], ['c:0', 14.5, 57, 0.2], ['c:1', 9.4, 54.5, -0.2],
+  ['a:0', -24, -28, 0.6], ['a:1', -29, -23.5, 1.1], ['a:2', -20.5, -22, 0.2], ['b:0', -21, 26, 0.4], ['b:1', -26, 30.5, 0.8], ['b:2', -19, 33, 0], ['c:0', 14.5, 57, 0.2], ['c:1', 9.4, 54.5, -0.2],
   ['g:0', -14.6, 80, Math.PI, 60], ['g:1', -12.2, 76.5, Math.PI, 60],
 ];
 const wading = (hold) => { S.w.tide = { in: hold, at: -1e9 }; };
