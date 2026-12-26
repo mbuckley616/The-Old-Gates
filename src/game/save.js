@@ -81,6 +81,12 @@ const STEPS = {
       if (plain(c.skills) && !('sneak' in c.skills)) { c.skills.sneak = [10, 0]; if (Array.isArray(c.minors) && !(Array.isArray(c.majors) && c.majors.includes('sneak')) && !c.minors.includes('sneak')) c.minors.push('sneak'); }
       return c;
     },
+    /* 8 to 9 (Session 3640): a cloak is a thing worn, in a slot of its own. Every character before this wore the blue
+       one, which was part of the body: it is now a thing in the pack, and on */
+    (c) => {
+      if (plain(c.equip) && !('cloak' in c.equip)) { c.equip.cloak = 'blue_cloak'; if (Array.isArray(c.inv) && !c.inv.some((q) => Array.isArray(q) && q[0] === 'blue_cloak')) c.inv.push(['blue_cloak', 1]); }
+      return c;
+    },
   ],
   w: [(w) => w,
     /* 1 to 2 (Session 3495): and a tonic lying on the ground is yarrow lying there */

@@ -166,7 +166,7 @@ const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
   S.c.level = level; S.c.bonus.hp = hp; S.c.bonus.stam = stam; S.c.marks = 0; S.c.points = 0;
 };
 // has come down the hill and seen the village
-function arrived() { upTo('out_of_dark', 100); }
+function arrived() { upTo('out_of_dark', 100); carry('blue_cloak'); /* (the cloak left in the crypt's last box, found and put on: Session 3640) */ }
 // has done Bram's five and carries his iron, with the forge hammer he sent you in with still in the pack
 function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper

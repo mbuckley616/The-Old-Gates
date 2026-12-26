@@ -7,7 +7,7 @@ import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK } from './anim.js';
-import { Cape } from './cape.js';
+import { cloakFor } from './cloaks.js';
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -140,8 +140,9 @@ export class Player extends Actor {
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
     G.scene.add(this.rig.root);
-    if (this.cape) { this.cape.mesh.parent?.remove(this.cape.mesh); this.cape.mesh.geometry.dispose(); }
-    this.cape = new Cape(this.rig, { color: this.look.cloak || 0x34485c, trim: this.look.cloakTrim || 0x2a3a4a }); G.scene.add(this.cape.mesh);
+    /* a cloak is a thing worn (actors/cloaks.js; Session 3640): with none on, `this.cape` is null */
+    if (this.cape) this.cape.dispose();
+    this.cape = cloakFor(this.rig, this.look); if (this.cape) G.scene.add(this.cape.mesh);
   }
   /* drawn or not (CLOSE, above). Asked on every frame it is held back, so what is taken into the hand or put on
      meanwhile is held back with the rest */
@@ -594,9 +595,10 @@ export class Player extends Actor {
        this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
+    if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
-    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
+    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
