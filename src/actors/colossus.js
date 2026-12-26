@@ -82,6 +82,7 @@ export const COLOSSUS_AT = { x: -480, z: 480, half: 26, apron: 12, post: -4, fro
    and with it what that place does to it:
      lit()          whether its light can be seen and struck now; without it, always
      slab           the colour of the stones it throws, if they are the place's own
+     rest           the least seconds between two of its throws (none, in the open)
      hue            the colour of its light, [r, g, b] to the brightest, for the blue it has
      hit(x, z, r)   something heavy of its came down there
      fires()        what it would put out: [{ x, z }], the ones that have burned long enough for it to mind. It goes to them when nobody is near it */
@@ -300,7 +301,7 @@ function slabMesh(n, ink) {
   const m = M.mesh('giant-slab'); m.matrixAutoUpdate = true; return m;
 }
 function throwSlab(f, to) {
-  const e = f.co, from = f.anim.hand(1, new V3()).lerp(f.anim.hand(-1, _a), 0.5), T = MOVES.throw.fly, n = e.slabN++, m = slabMesh(n, f.ar.slab); G.scene.add(m);
+  const e = f.co; e.thrownT = G.t; const from = f.anim.hand(1, new V3()).lerp(f.anim.hand(-1, _a), 0.5), T = MOVES.throw.fly, n = e.slabN++, m = slabMesh(n, f.ar.slab); G.scene.add(m);
   e.flying.push({ from, to: to.clone(), t: 0, T, m, yaw: Math.atan2(-(to.x - f.pos.x), -(to.z - f.pos.z)), n: ++f.swingN, id: f.id + ':slab:' + n, mark: mark(f, to, MOVES.throw.r) }); say('giant_drag', f.pos, 1);
 }
 function standSlab(f, q) {
@@ -377,15 +378,15 @@ export function mind(f, dt, tg, d) {
   if (!e.awake) { begin(f, 'rise'); say('giant_wake', f.pos, 1); return true; }
   if (!e.phase2 && f.hp <= f.hpMax * GIANT.half) { begin(f, 'burst'); say('giant_hum', f.pos, 1); return true; }
   if (f.ar.fires && hunt(f, dt, tg, d)) return true;
-  const want = f.yawTo0(tg), off = Math.abs(angDelta(f.yaw, want)), can = (k) => G.t >= (e.cd[k] || -9);
+  const want = f.yawTo0(tg), off = Math.abs(angDelta(f.yaw, want)), can = (k) => G.t >= (e.cd[k] || -9), may = !f.ar.rest || G.t - (e.thrownT ?? -99) > f.ar.rest;
   f.yaw = dampAngle(f.yaw, want, e.phase2 ? 1.9 : f.turn, dt);
   if (f.cool <= 0) {
     const R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day); let mv = null; const L = [], add = (k, w) => { if (can(k) && w > 0) L.push([k, k === e.last ? w * 0.25 : w]); };
     if (!e.phase2) {
       if (d < GIANT.nearR) { add('stamp', 5); if (!L.length) add('scatter', 1); }
-      else if (off < 0.55) { if (d < 4.6) add('stamp', 2); if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('scatter', 1.6); } else { add('throw', 3); if (d < 12) add('scatter', 0.8); } }
+      else if (off < 0.55) { if (d < 4.6) add('stamp', 2); if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('scatter', 1.6); } else { if (may) add('throw', 3); if (d < 12) add('scatter', 0.8); } }
     } else if (d < GIANT.nearR) { add('haul', 4); add('scatter', 2); }
-    else if (off < 0.55) { if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('haul', 2.2); add('scatter', 1.4); } else { add('haul', d < 12 ? 2 : 0); add('throw', 2); add('scatter', 0.6); } }
+    else if (off < 0.55) { if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('haul', 2.2); add('scatter', 1.4); } else { add('haul', d < 12 ? 2 : 0); if (may) add('throw', 2); add('scatter', 0.6); } }
     let sum = 0; for (const q of L) sum += q[1]; let r = R() * sum; for (const q of L) { r -= q[1]; if (r <= 0) { mv = q[0]; break; } }
     if (mv) {
       const rel = angDelta(f.yaw, want), side = mv === 'stamp' ? (rel > 0 ? -1 : 1) : e.phase2 && (mv === 'fist' || mv === 'sweep') ? (rel > 0 ? -1 : 1) * (mv === 'sweep' ? -1 : 1) : 1, a = begin(f, mv, { side });
