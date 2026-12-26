@@ -95,7 +95,7 @@ export const HUD = {
     G.on('talkClose', () => { this.talk.classList.remove('on'); });
     G.on('nomp', () => { const b = this.bars.mp.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
-    G.on('quest', () => (this.trackDirty = true)); G.on('inv', () => (this.trackDirty = true));
+    G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
       if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0; if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.endWriting(); return; }
       if (e.code === 'KeyH' && G.started) { this.hintT = this.hintT > 0 ? 0 : 20; }
@@ -205,7 +205,7 @@ export const HUD = {
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
-    if (this.trackDirty) { this.trackDirty = false; const a = active().slice(-3).reverse(); this.track.innerHTML = a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
+    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().slice(-3).reverse(); this.track.innerHTML = a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }

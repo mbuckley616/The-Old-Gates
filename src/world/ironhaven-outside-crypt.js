@@ -57,7 +57,8 @@ function stone(N, F, zone, x, z, h, lit, R, face) {
   const P = (lx, y, lz, k) => [x + (lx * c + lz * s) * k + lean[0] * (y / h), g - 0.5 + y, z + (-lx * s + lz * c) * k + lean[1] * (y / h)];
   for (const X of [N, F]) { X.ink(col, SURF.plaster, 0.14); const lv = X === N ? [[0, 1.08], [h * 0.45 + 0.5, 1], [h + 0.5, 0.62]] : [[0, 1.05], [h + 0.5, 0.65]];
     for (let i = 0; i < lv.length - 1; i++) { const [ya, ka] = lv[i], [yb, kb] = lv[i + 1]; hex(X, [P(-w, ya, -d, ka), P(w, ya, -d, ka), P(w, yb, -d, kb), P(-w, yb, -d, kb), P(-w, ya, d, ka), P(w, ya, d, ka), P(w, yb, d, kb), P(-w, yb, d, kb)], 0.8, i < lv.length - 2 ? 3 : 2); } }
-  if (lit) { N.ink(0xffa040, SURF.script, 0); const e = d + 0.03; N.quad(P(-w * 0.7, h * 0.22 + 0.5, e, 1.04), P(w * 0.7, h * 0.22 + 0.5, e, 1.04), P(w * 0.7, h * 0.8 + 0.5, e, 0.78), P(-w * 0.7, h * 0.8 + 0.5, e, 0.78)); }
+  /* (the stone's own colour under the script: the strokes glow by themselves, and an amber ground was a flat orange panel by day; Session 3607) */
+  if (lit) { N.ink(col, SURF.script, 0); const e = d + 0.03; N.quad(P(-w * 0.7, h * 0.22 + 0.5, e, 1.04), P(w * 0.7, h * 0.22 + 0.5, e, 1.04), P(w * 0.7, h * 0.8 + 0.5, e, 0.78), P(-w * 0.7, h * 0.8 + 0.5, e, 0.78)); }
   zone.circle(x + lean[0] * 0.4, z + lean[1] * 0.4, w * 0.95, g - 1, g + h);
 }
 
@@ -90,7 +91,7 @@ export function buildCrypt(g, zone) {
   const o = { at: [fx, yC, hz], yaw: Math.PI / 2, a0, spring, n, da, dd, half, top: yC + top - 0.05, stone: DARK, surf: SURF.stone, leaf: IRON, band: RUSTB, bands: [0.2, 0.62, 1.0], bandH: 0.13, ringY: 1.45, ringR: 0.22, seg: 8 };
   portal(N, zone, o); portal(F, null, { ...o, seg: 4 });
   /* the script over the door: the one line of it that still burns */
-  N.ink(0xffa040, SURF.script, 0).quad([fx - 0.03, yC + 3.86, hz - 2.4], [fx - 0.03, yC + 3.86, hz + 2.4], [fx - 0.03, yC + 4.3, hz + 2.4], [fx - 0.03, yC + 4.3, hz - 2.4]);
+  N.ink(DARK[1], SURF.script, 0).quad([fx - 0.03, yC + 3.86, hz - 2.4], [fx - 0.03, yC + 3.86, hz + 2.4], [fx - 0.03, yC + 4.3, hz + 2.4], [fx - 0.03, yC + 4.3, hz - 2.4]);
   /* the binding stones about the court, and the one that lies */
   C.stones.forEach(([deg, h, lit], i) => { const a = deg * Math.PI / 180, x = C.x + Math.cos(a) * (C.court - 1.6), z = C.z + Math.sin(a) * (C.court - 1.6); stone(N, F, zone, x, z, h, lit, rng('ironhaven:crypt:stone:' + i), Math.atan2(-(C.x - x), -(C.z - z)) + Math.PI); });
   { const a = C.fallen[0] * Math.PI / 180, x = C.x + Math.cos(a) * (C.court + 2.2), z = C.z + Math.sin(a) * (C.court + 2.2), gy = heightAt(x, z), yaw = 0.5;
