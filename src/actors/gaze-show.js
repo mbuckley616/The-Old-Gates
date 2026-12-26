@@ -102,6 +102,6 @@ G.on('foes', (add) => { if (!add) syncEyed(); });
 
 /* the link's row for game/jumps.js: `ready` is that file's own way of making a character who has begun */
 export const eyesJump = (ready) => ({
-  name: 'The new bodies: eyes that look at things', what: 'A clear morning by the west road, on a floor of boards, with the new bodies switched on for this link only. Six people stand four and a half metres ahead with a name over each: one waiting for you, two talking to each other, one hammering at a block, a guard on watch and one watching a bird that wheels overhead. Walk among them: they notice you, look away and look back; stop in front of one and they look for longer. You are the new figure too, and your own eyes go where the camera looks.',
+  name: 'The new bodies: eyes that look at things', what: 'A clear morning by the west road, on a floor of boards, with the new bodies switched on for this link only. Six people stand four and a half metres ahead with a name over each: one waiting for you, two talking to each other, one hammering at a block, a guard on watch and one watching a bird that wheels overhead. Walk among them: they notice you, look away and look back; stop in front of one and they look for longer. You are the new figure too, and your own eyes go where the camera looks.', hour: 8.5,
   at: [SHOW.x - Math.sin(SHOW.yaw) * 4.5, SHOW.z - Math.cos(SHOW.yaw) * 4.5, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { ready(); setFlag('people-all'); setFlag(FLAG); }, open() { G.cam.pitch = -0.06; },
 });
