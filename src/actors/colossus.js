@@ -81,6 +81,7 @@ export const COLOSSUS_AT = { x: -480, z: 480, half: 26, apron: 12, post: -4, fro
    far out one it throws may land. A row may bring its own (`arena`; the ring of stones, world/embers-ring.js; Session 3644),
    and with it what that place does to it:
      lit()          whether its light can be seen and struck now; without it, always
+     black          it is so dark there that its shadow is not seen, and is not drawn
      slab           the colour of the stones it throws, if they are the place's own
      rest           the least seconds between two of its throws (none, in the open)
      hue            the colour of its light, [r, g, b] to the brightest, for the blue it has
@@ -345,7 +346,7 @@ const boom = (f, x, z, r, k) => { say('giant_slam', _a.set(x, f.pos.y, z), 1); c
 function tick(f, dt, dead) {
   const e = f.co, here = f.zone === G.zone;
   for (let i = e.flying.length - 1; i >= 0; i--) {
-    const q = e.flying[i]; q.t += dt; const u = q.t / q.T; q.m.position.lerpVectors(q.from, q.to, sat(u)); q.m.position.y = lerp(q.from.y, f.pos.y, u) + 4 * 3.4 * u * (1 - u); q.m.rotation.set((1 - u) * 5.5, q.yaw, (1 - u) * 1.2); q.m.visible = here; markAt(q.mark, sat(u * 1.6 + 0.25));
+    const q = e.flying[i]; q.t += dt; const u = q.t / q.T; q.m.position.lerpVectors(q.from, q.to, sat(u)); q.m.position.y = lerp(q.from.y, f.pos.y, u) + 4 * 3.4 * u * (1 - u); q.m.rotation.set((1 - u) * 5.5, q.yaw, (1 - u) * 1.2); q.m.visible = here && G.camera.position.distanceToSquared(q.m.position) > 7.3; /* it may pass over the view, and never fill it */ markAt(q.mark, sat(u * 1.6 + 0.25));
     if (u < 1) continue; e.flying.splice(i, 1); dropMark(q.mark); if (dead) { q.m.parent?.remove(q.m); q.m.geometry.dispose(); continue; }
     boom(f, q.to.x, q.to.z, MOVES.throw.r, 0.5); smash(f, q.to.x, q.to.z, 2.4); crush(f, q.to.x, q.to.z, MOVES.throw.r, SLAB, LIGHT); standSlab(f, q);
   }
@@ -511,7 +512,7 @@ function touch(f, x, y, z, pad) {
   return null;
 }
 export function attachColossus(f, T, o) {
-  f.co = fresh(); f.ar = (o && o.arena) || OPEN; f.rig = buildGiant(f.ar.hue); f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
+  f.co = fresh(); f.ar = (o && o.arena) || OPEN; f.rig = buildGiant(f.ar.hue); if (f.ar.black) f.rig.mesh.castShadow = false; f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
   /* nothing done to it takes from it a blow it has begun (a flash that blinds, a step out of its sight: game/schools.js):
      it may be held where it is, and then it goes through with it. Only its own mind, or its end, lets a blow go */
   let now = f.act || null; Object.defineProperty(f, 'act', { get: () => now, set(a) { if (a || !f.co.cur || f.dead) now = a; }, configurable: true });

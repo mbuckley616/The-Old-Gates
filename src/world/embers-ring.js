@@ -10,7 +10,7 @@
    10 the straight stair: up under the ash hall to the grille in the last fire's floor, which is pushed up from under, once
    Every number is a first guess */
 import { RoomMesher, headAt, SURF, DAY, light as bake } from './ironhaven-rooms-light.js';
-import { ID, ROOMSOF } from './embers.js';
+import { ID, RISE, ROOMSOF } from './embers.js';
 import { INK, frame, arch, binding, boulder, hearth, ready } from './embers-fire.js';
 import { flames } from './ironhaven-rooms-furnace-fire.js';
 import { gloomVolume } from '../render/gloom.js';
@@ -46,10 +46,12 @@ rooms.push({ id: 'oldest', box: [29, 47.4, 5.2, 17.5], tall: [-37, -24], sees: [
 /* how long a fire is let burn before the giant minds it; how long its light still shows after the last has gone out; and how
    near to a hearth's middle the middle of a blow has to be */
 export const BURN = { kept: 32, glow: 8, near: 2.7 };
+/* the ring's dead lie this much longer (seconds) before they begin to stir than any others here: with the giant on its feet, one more on you every eight seconds left no time to draw a bow */
+export const LIE = 16;
 let K0 = null, seenT = -1, any = false, lastLit = -99; const since = {}; const lit = (id) => !!K0 && K0.lit(ROOMSOF[id]), giant = () => G.foes.find((f) => f.id === 'embers:giant'), beaten = () => !!S.w.dead['embers:giant'];
 const BLACK = { wall: 0x4a494b, deep: 0x3a3a3d, floor: 0x55534f, trim: 0x64615c };
 const ARENA = {
-  x: R8.x, z: R8.z, round: true, half: 17.5, walk: 14.5, keepIn: 18.5, rest: 12, hue: [2.4, 0.78, 0.14], slab: 0x2f2e2d,
+  x: R8.x, z: R8.z, round: true, half: 17.5, walk: 14.5, keepIn: 18.5, rest: 12, black: true, hue: [2.4, 0.78, 0.14], slab: 0x2f2e2d,
   lit() { if (seenT !== G.t) { seenT = G.t; if (IDS.some(lit)) lastLit = G.t; any = G.t - lastLit < BURN.glow; } return any; },
   fires: () => IDS.filter((id) => lit(id) && G.t - (since[id] ?? G.t) > BURN.kept).map((id) => ROOMSOF[id].hearth),
   hit(x, z, r, f) {
@@ -174,6 +176,7 @@ export const RING = {
   tick(p, dt) {
     if (!K0) return; const f = giant(), k = 0.35 + 0.65 * DAY.k, set = (id, v) => ROOMSOF[id].u.uSkyIn.value.set(v * 0.92, v, v * 1.12); for (const id of IDS) set(id, 2.3 * k); build.sky.setRGB(1.5 * k, 1.62 * k, 1.8 * k); build.shaft.uC.value.set(0.15 * k, 0.165 * k, 0.19 * k); build.shaft.uT.value = G.t; set('oldest', 0.34); set('straight', 0.24); const D = build.day; D.color[0] = 0.62 * k; D.color[1] = 0.7 * k; D.color[2] = 0.82 * k;
     for (const id of IDS) if (!lit(id)) since[id] = null; else since[id] ??= G.t;
+    if (f && !f.dead) for (const q of G.foes) if (q.dead && q.ember && !q.ember.still && q.ember.at > 0 && q.ember.at < RISE.lie && IDS.includes(q.ember.room.id)) q.ember.at -= dt * (1 - RISE.lie / (RISE.lie + LIE));
     /* made again with the giant whole: its hearths are cold, as they were found */
     if (fresh) { fresh = false; if (f && !f.dead) for (const id of IDS) if (lit(id)) K0.douse(ROOMSOF[id]); }
     if (f && f.dead) { won += dt; IDS.forEach((id, i) => { if (won > 2.4 + i * 0.7 && !lit(id)) K0.light(ROOMSOF[id]); }); }

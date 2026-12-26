@@ -176,6 +176,8 @@ function stoneMaterial(hue) {
     vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;',
     fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; uniform float uFlash, uSeam; uniform vec3 uTint, uGlow, uHit, uLightC;',
     fcolor: /* glsl */`{
+      /* a stone of it this near the eye is let through, grain by grain: it would be the whole of the picture (Session 3644) */
+      float nearK = smoothstep(1.3, 3.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       vec3 n = normalize(vRN); vec2 uv = abs(n.y) > 0.6 ? vRest.xz : (abs(n.x) > abs(n.z) ? vRest.zy : vRest.xy);
       float n1 = texture2D(noiseTex, uv * 0.09 + 0.3).r, n2 = texture2D(noiseTex, uv * 0.45).g, n3 = texture2D(noiseTex, uv * 1.9).b, n4 = texture2D(noiseTex, uv * 5.0).r;
       vec3 c = diffuseColor.rgb * uTint * (0.72 + 0.3 * n1 + 0.22 * n3) * (0.88 + 0.24 * n4);

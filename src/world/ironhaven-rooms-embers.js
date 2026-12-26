@@ -23,7 +23,7 @@ gloomVolume({ zone: ID, x: 25.5, z: 0, hx: 15.5, hz: 9, top: 14, dark: dark(ROOM
 let meshes = null;
 function seen(room) {
   if (!meshes) { meshes = {}; G.rooms[ID].group.traverse((o) => { for (const id in ROOMSOF) if (o.isMesh && o.name === ID + ':' + id) meshes[id] = o; }); }
-  const ids = Object.keys(ROOMSOF), c = G.camera.position, at = roomAt(c.x, c.z, c.y) || room, i = at ? ids.indexOf(at.id) : -1, two = at && (at.id === 'stair' || at.id === 'dark') ? 2 : 1;
+  const ids = Object.keys(ROOMSOF), c = G.camera.position, at = roomAt(c.x, c.z, c.y) || room, i = at ? ids.indexOf(at.id) : -1, two = at && (at.id === 'stair' || (at.id === 'dark' && c.z < -14 /* nearer the ring's door the stair is out of sight; Session 3644 */)) ? 2 : 1;
   for (let k = 0; k < ids.length; k++) if (meshes[ids[k]]) meshes[ids[k]].visible = i < 0 || Math.abs(k - i) <= two || !!(at.sees && at.sees.includes(ids[k]));
 }
 function build(g, zone) {
