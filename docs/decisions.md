@@ -6,7 +6,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
-### The new people, floating, the wisps and the well (local, 2026-12-26, 21:01 to 21:20 UTC; the control room)
+### The new people, floating, the wisps and the well (local, 2026-12-26, 21:01 to 21:40 UTC; the control room)
 **Should everyone in the game get the new look?** (Sessions 3646, 3647 and 3658.)
 **Michael:** Not yet. "We're almost there - I think the chins / jaws are too short. I think for women they're almost right, but the jaws look really shallow/small for the men. Also, smiling is off a bit for the 'pleased' expression. the top lip bends too much in the middle (I think that's what's off?)" *Done:* Session 3676, and asked again.
 **Floating in place, is it what you meant?** (Session 3664.)
@@ -19,6 +19,8 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 **Michael:** "It's pretty cool - the side room that has the chest doesn't make sense though - how would that not fill with water?" *In hand:* Session 3678, a flood door the water itself swings shut.
 **The last carving in the flooded dungeon; the camera in tight places.** (Sessions 3663 and 3665; 21:12 to 21:17.)
 **Michael:** Yes to both (taps, no notes).
+**The cloaks' patterns; the stair under the lake; the fight at the bottom of the flooded dungeon; horses that go the way you push; Ironhaven's faults.** (Sessions 3640, 3662, 3656, 3661 and 3668; 21:27 to 21:40.)
+**Michael:** Yes to all five (taps, no notes). With 3656 passed as it is, the bow stays as strong there as it was.
 
 ### The Healing Draught, the Wind gate's boss and the chase (local, 2026-12-26, 20:48 to 20:52 UTC; the control room)
 **What should a Healing Draught be?** (DECISION #3181; `docs/devlog/3664.md` has what was counted.) A, a pickup that refills one

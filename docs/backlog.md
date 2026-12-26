@@ -12,19 +12,21 @@ Lanes are in brackets: [places], [systems], [bodies], [interface], [quests], [QA
 
 ## 1. Where the game stands
 
-As of Session 3360 (22 Dec 2026). One hand-built valley two kilometres across and the bare land of a second region beyond its
-pass, in third person; a first load of 2.4 MB (56 modules, about 17,000 lines; the old game's people alone were 13 MB).
+As of Session 3676 (26 Dec 2026). Three regions of two kilometres, joined by a pass and a road, in third person; about 2.6 MB
+sent before the first frame, the third region's files after it.
 
-- **In it:** a look chosen on the glass, and the crypt you climb out of. Ashenmoor and its people, with rooms you can enter
-  and six townsfolk who keep a day; the farm, the bridge, the Greywood, the den, the watchtower, the falls, the tall ruin, the Crown's
-  camp, the North Door and the nave. Day, night and weather. Three ways to fight (blade, bow, staff or wand), armour by
-  piece, sneaking, swimming, climbing, the great jump, the glide and the magic sprint. Ten skills raised by use. Loot that
-  lies where it fell. Packs and bands that roam. The main line Q0 to Q3 and three side jobs. A parchment book, a two-row
-  versioned save, 88 jump-ins, sound made in code and a recorded piano on the glass.
-- **Not in it, that the old game had:** theft and the law; a lock on anything (the picking game alone is built); alchemy;
-  companions beyond a test soldier; horses, ships, guilds, a house; a second region with anyone in it.
-- **Not yet true of it:** nobody has tried a real gamepad. Four suites (about 96 checks) hold it, and the budgets of
-  section 8 are counted in both regions; frames a second in the second region have not been measured on his machines.
+- **In it:** a look chosen on the glass and the crypt you climb out of. **The vale:** Ashenmoor with rooms, beds, a market and ten people
+  who keep a day; the hamlet of Redmouth, the farms, camps, towers, theatre, caves and climbs; the Old Gate and its great hall.
+  **The Deepwood:** Hearthwick, Thorngate, the forts, the great trees, the lesser gate. **Ironhaven:** the walled city with
+  its guards, seventy townsfolk and rooms behind doors, and its two dungeons, the Crypt of Embers and the Vault of the Tide, whole;
+  the road into it stays shut until the story opens it. Three ways to fight, armour by piece, cloaks, sneaking, swimming, climbing,
+  the great jump, the glide, the magic sprint, horses, alchemy in the flask, a rented room, locks. Skills raised by use, five
+  attributes. Day, night, weather, a calendar. Several characters with several saves. The main line Q0 to Q3 and a few side jobs.
+- **On test links only:** the six schools' powers, a companion, diving, a chase over roofs, the Wind gate's own guard, some
+  great fights with no home yet, and the more realistic people, who wait for his word (C4).
+- **Not in it, that the old game had:** theft and the law; companions; ships, guilds, a house.
+- **Not yet true of it:** nobody has tried a real gamepad; Hearthwick's and Ironhaven's people have no lines; frames a second
+  in the second and third regions have not been measured on his machines.
 
 ## 2. What we are making
 
@@ -300,15 +302,15 @@ learnt there is reused by every later region.
   set into plain steel gives it an effect that then needs feeding (a reading of his "equipped with gate fragments").
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing. The Vault is water's great gate (1A), built as a realm; the last carving on its lowest floor is what
-  brings Varek to the Ashfeld (7A), for every character. On paper, his five questions answered: `docs/regions/ironhaven-dungeons.md` (Session 3600). *The first piece of each is in: the Crypt's first rooms and its fire (Sessions 3618, 3624; jumps `ironhaven-embers`, `ironhaven-embers-ash`) and the Vault's hall and moving water in plain stone (Sessions 3619, 3630; jumps `ironhaven-vault`, `ironhaven-vault-well`, `ironhaven-vault-bridge`). The next pieces wait until he has played these.*
-- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases.
+  brings Varek to the Ashfeld (7A), for every character. On paper, his five questions answered: `docs/regions/ironhaven-dungeons.md` (Session 3600). *Both whole, 26 Dec 2026 (the Crypt of Embers to its last rooms, Session 3659; the Vault, Sessions 3646 to 3663), each piece played and passed on its link.*
+- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases. *On a test link, in hand: a local session's, 3681.*
 - **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say.
 - **5.9 The first of the Makers' tools.** [systems] Old page: `unique-artifacts.md`.
 - **5.10 Act I, whole.** [QA] A suite walks its spine; the build is offered to Michael.
 
 ### Stage 6 — The capital
 Michael's P1 A. It comes before the sea because the ship is got at its harbour. Act II opens here, so that is written first.
-- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places]
+- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *In hand: a local session's, 3683.*
 - **6.2 Coeur de Vie built,** to the bar: the Crown's seat, about twenty-five named people and fifty townsfolk, in the
   French register the canon gives it. The first place that tests a crowd against the budgets. [places] [bodies] [quests]
 - **6.3 Portclare built:** the fortified harbour, with the ship that will be yours lying at the quay. [places] [bodies]
@@ -380,7 +382,7 @@ sprint, I want the Water, but for Jump, I want the Stone, and for flying, I want
 Maybe we keep the 1-6 hotkeys." The six schools' powers are prototypes behind `?jump=schools` (Sessions 3601 and 3602), where the
 lit school changes the sprint, the jump and the dodge ("better", the same day), and L gives the wind's run, the great jump and the
 glide all at once, which "work very well". To be drawn as a page and put to him before it is built: which actions take a power,
-what the number keys then do, and whether every school has something for each action.
+what the number keys then do, and whether every school has something for each action. *A test link to try it by hand is in hand: a local session's, 3682.*
 
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).
