@@ -316,7 +316,7 @@ export function syncPeople() {
   return G.shown || null;
 }
 /* for the console and for a check's pictures: the two builders and what is needed to pose a body by hand */
-G.people = { MOVES, LEVELS, buildFigure, buildHuman, heldItem, HumanAnim, figureLevel, bodyOf, person, People, fits };
+G.people = { MOVES, LEVELS, buildFigure, buildHuman, heldItem, HumanAnim, figureLevel, bodyOf, person, People, fits, EVERYONE /* (for a check that must hold whichever way the switch stands; Session 3623) */ };
 export function wirePeople() { G.on('foes', (add) => { if (!add) syncPeople(); }); }
 /* the two outlaws of `people-new-fight`: the game's own bodies, to be fought in the new one. And the three of `people-fight`
    and of `people-soldiers` (Session 3610), bare-headed and capped so that all three can wear the new body: rows of the

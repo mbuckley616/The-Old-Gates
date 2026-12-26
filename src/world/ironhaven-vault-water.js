@@ -88,10 +88,25 @@ export function buildFalls() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('lip', new THREE.Float32BufferAttribute(lip, 4)); g.setAttribute('uvF', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aside', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, vertexShader: FV, fragmentShader: FF, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.name = 'vault:falls'; m.frustumCulled = false; m.renderOrder = 3; return m;
 }
+/* the last of the water, running over the slabs to the passage and down it (T.runs): only seen when the floor is bare. Each course is a
+   ribbon a finger over the stone, its edge ragged, and the nearer the passage the more of the light down there is in it */
+export function buildRuns() {
+  const p = [], uv = [], ix = [];
+  for (const c of T.runs) { const path = new THREE.CatmullRomCurve3(c.map(([x, z]) => new THREE.Vector3(x, 0, z))), wide = (t) => { const f = t * (c.length - 1), i = Math.min(c.length - 2, Math.floor(f)); return c[i][2] + (c[i + 1][2] - c[i][2]) * (f - i); }, n = c.length * 5, len = path.getLength();
+    for (let j = 0; j <= n; j++) { const t = j / n, q = path.getPoint(t), d = path.getTangent(t), w = wide(t), b = p.length / 3; for (let i = 0; i < 3; i++) { const u = i - 1; p.push(q.x - d.z * u * w, T.FLOOR + 0.04, q.z + d.x * u * w); uv.push(u, t * len); } if (j < n) for (let i = 0; i < 2; i++) ix.push(b + i, b + i + 3, b + i + 1, b + i + 1, b + i + 3, b + i + 4); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uvF', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    vertexShader: 'attribute vec2 uvF; varying vec3 vW; varying vec2 vF; void main(){ vW = position; vF = uvF; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `${HEAD}\n${FOG}\nuniform sampler2D noiseTex; uniform vec4 uEye; uniform float uTide; varying vec3 vW; varying vec2 vF;
+void main(){ float dry = 1.0 - smoothstep(3.75, 4.3, uTide); if (dry < 0.01) discard; float y = vF.y; float a = texture2D(noiseTex, vec2(vF.x * 0.34 + 0.3, y * 0.022 - uTime * 0.055)).r, b = texture2D(noiseTex, vec2(vF.x * 0.8, y * 0.055 - uTime * 0.13)).g, n = texture2D(noiseTex, vW.xz * 0.21).b;
+  float edge = smoothstep(1.0, 0.55, abs(vF.x) + (n - 0.5) * 0.7), sh = smoothstep(0.56, 0.8, a * 0.6 + b * 0.55), near = smoothstep(34.0, 66.0, vW.z); vec3 V = normalize(cameraPosition - vW); float fr = pow(1.0 - max(V.y, 0.0), 4.0);
+  vec3 col = vec3(0.006, 0.018, 0.022) + vec3(0.42, 0.62, 0.64) * sh * (0.25 + 0.45 * uEye.w + 0.3 * near) + vec3(0.3, 0.55, 0.6) * fr * (0.5 + 1.1 * near) * max(uEye.w, 0.4);
+  gl_FragColor = vec4(applyFog(col, vW), edge * dry * clamp(0.55 + 0.4 * sh, 0.0, 0.95)); }` })); m.name = 'vault:runs'; m.renderOrder = 2; return m;
+}
 /* the lake, standing in the roof's eye like a pane: the only day there is in here */
 export function buildPane() {
-  const g = mergeGeos([[T.eye.r + 0.05, T.eye.x, T.eye.pane, T.eye.z], [T.well.eye + 0.05, T.well.x, T.well.top + 0.9, T.well.z]].map(([r, x, y, z]) => { const c = new THREE.CircleGeometry(r, 48); c.rotateX(Math.PI / 2); c.translate(x, y, z); return c; }));
+  const g = mergeGeos([[T.eye.r + 0.05, T.eye.x, T.eye.pane, T.eye.z], [T.well.eye + 0.05, T.well.x, T.well.top + 0.9, T.well.z], [T.beacon.r, T.beacon.x, T.FLOOR + T.pillars.high - 0.04, T.beacon.z]].map(([r, x, y, z]) => { const c = new THREE.CircleGeometry(r, 48); c.rotateX(Math.PI / 2); c.translate(x, y, z); return c; }));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${HEAD}\nuniform sampler2D noiseTex; uniform vec4 uEye; varying vec3 vW; void main(){ vec2 q = vW.xz; float a = texture2D(noiseTex, q * 0.04 + uTime * 0.012).r, b = texture2D(noiseTex, q * 0.09 - uTime * 0.017).g; float c = pow(1.0 - abs(a - b), 9.0); gl_FragColor = vec4(vec3(0.004, 0.014, 0.017) + (vec3(0.28, 0.62, 0.74) + vec3(0.56, 0.72, 0.76) * c) * uEye.w * 1.5, 1.0); }` })); m.name = 'vault:pane'; return m;
+    fragmentShader: `${HEAD}\nuniform sampler2D noiseTex; uniform vec4 uEye; varying vec3 vW; void main(){ vec2 q = vW.xz; float a = texture2D(noiseTex, q * 0.04 + uTime * 0.012).r, b = texture2D(noiseTex, q * 0.09 - uTime * 0.017).g; float c = pow(1.0 - abs(a - b), 9.0); gl_FragColor = vec4(vec3(0.004, 0.014, 0.017) + (vec3(0.28, 0.62, 0.74) + vec3(0.56, 0.72, 0.76) * c) * (vW.y < 20.0 ? max(uEye.w, 0.4) * 1.3 : uEye.w * 1.5), 1.0); }` })); m.name = 'vault:pane'; return m;
 }

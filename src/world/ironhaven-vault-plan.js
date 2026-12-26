@@ -33,6 +33,10 @@ export const T = {
   pools: [{ x: -33, z: -12, r: 6.5, y: 2.9, top: 3.75 }, /* and one right under the far steps, deep enough to leap into: the way down for whoever is left on them, their gate still barred */ { x: -4.8, z: 39.2, r: 7, y: -1.6, top: 3.75, lip: 2.2, shelf: 1.7 }],
   drains: [[26, 25, 9], [-33, -12, 4.2], [-20, 33, 3.6]],   /* x, z, how wide the whirl */
   pass: { x0: 7.8, x1: 14.8, z1: 76, high: 7 },
+  /* what draws one on when the hall is empty: the great fall's water and the last of the deep pool's run over the slabs and down the passage
+     (courses of x, z, half width; the fall's own goes into the pool under the far steps and out at its other side), to a round of day in the pillar hall's roof, straight ahead of whoever looks in */
+  runs: [[[-19.4, 50.6, 1.7], [-16, 48.6, 1.4], [-13, 46, 1.4], [-10.6, 43.2, 1.9]], [[1.4, 42.4, 1.7], [4.2, 47.5, 1.3], [7.6, 53.5, 1.6], [10.4, 60, 2], [11.3, 66, 2], [11.3, 73, 1.9], [11.3, 80, 1.9], [11.2, 87, 2.8]], [[14.6, 44.6, 1.5], [15.2, 50, 1.2], [13.6, 56, 1.4], [12, 62, 1.6]]],
+  beacon: { x: 11.3, z: 90.7, r: 1.7 },
   pillars: { x0: -7, x1: 23, z0: 76, z1: 112, high: 9, r: 0.95, xs: [-1.5, 3.6, 8.2, 14.4, 19], zs: [81, 87.5, 94, 100.5] },
   well: { x: -13.5, z: 105.5, r: 5.5, low: -4, top: 68, shelf: -10.2, door: 3, ramp: [103.4, 107], run: 3.2, toe: 0.2, eye: 4.6, weed: [8.6, 14.4, 20.2, 25.6, 39.8, 45.6, 51.4] },   /* `eye`: the round of lake in its roof; `weed`: the heights of its broken ledges */   /* the floor east of `shelf` is dry with the water out: the second bell's. West of it is water always */
   niche: { x0: -16, x1: -11, z1: 118.5, y: 30, high: 6 },
@@ -99,7 +103,7 @@ export function ground(x, z) {
   if (w <= W.r) { if (x > W.shelf) return FLOOR; const [r0, r1] = W.ramp; if (z > r0 && z < r1 && x > W.shelf - W.run) return mix(FLOOR, W.toe, (W.shelf - x) / W.run); return W.low; }
   const P = T.pillars; if (z >= P.z0 && z <= P.z1 && x >= P.x0 && x <= P.x1) return FLOOR;
   if (x > W.x && x < P.x0 && Math.abs(z - W.z) <= W.door) return FLOOR;
-  if (z > 60 && z < G.z1 && x >= G.x0 && x <= G.x1) return mix(G.y, G.low, (z - (G.z1 - G.slope)) / G.slope);
+  if (z > 60 && z < G.z1 + 0.6 && x >= G.x0 && x <= G.x1) return mix(G.y, G.low, (z - (G.z1 - G.slope)) / G.slope);
   const N = T.niche; if (z > W.z && z <= N.z1 && x >= N.x0 && x <= N.x1) return N.y;
   return ROCK;
 }

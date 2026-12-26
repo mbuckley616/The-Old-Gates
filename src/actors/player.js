@@ -678,11 +678,11 @@ export class Cam {
     /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
-    if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
+    let raised = 0; if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (G.diving && Zones[p.zone].open) G.diving.eye(this, p, dt);
     else if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
-    else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* (Session 3619) */
+    else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) { if (this.pitch < -0.3 && Zones[p.zone].lookUp?.(p.pos) < -1) raised = wy - this.pos.y; this.pos.y = wy; } }   /* (Session 3619; and in the well, whose light is overhead, a view the water holds up still looks as steeply as it was asked to: Session 3630) */
     /* kept off what stands beside it. The arm is one line, and a face that runs along that line is never met by it: with
        a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
        places builder, Session 3407). What is clear to each side of where the camera stands is measured, out to SHY.gap,
@@ -692,7 +692,7 @@ export class Cam {
     this.shy = damp(this.shy || 0, shy, SHY.rate, dt); if (Math.abs(this.shy) < 0.002 && !shy) this.shy = 0;
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
-    this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1, oz - sz - dz * 2);
+    this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
     let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
