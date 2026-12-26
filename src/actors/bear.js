@@ -20,7 +20,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
    blow is the one that clears them off it (`CRASH`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when the bear chooses a blow close in,
    no sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 14, chance: 0.14, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.4 };
+export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 14, chance: 0.14, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.6 };
 
 // ---- the body. After OG-084's Crag Bear and OG-142's two (the one that holds its ground, the alpha): two metres at
 // the hump on all fours and three and a half from nose to rump, over three metres reared. The wolf's bone names, so
