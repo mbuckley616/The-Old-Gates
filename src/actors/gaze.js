@@ -36,6 +36,7 @@ export const TUNE = {
   headLate: [0.07, 0.2], headRate: 9,
   neck: 1.2,           /* the head's turn from the chest, the animation's and this file's together */
   you: 7.5, stop: 3.6, pass: 7, pair: 2.4, noise: 18,
+  awake: 0.09,         /* how far the upper lid is lifted from where it was drawn: it lay half way down the iris, which reads as drowsy */
   crowd: 0.34,         /* of those you are near, how many may look at you at once (and never fewer than two may) */
 };
 
@@ -57,7 +58,7 @@ export function makeGaze(rig, r) {
     rig, rs: ((r() * 4294967295) >>> 0) || 88675123, t: r() * 5, listed: false, at: -9,
     ex: Math.abs(e.x), ey: e.y, ez: e.z,
     /* the interest: its kind, and what is looked at: a bone (and how far over it), a point, or a way from the head's own front */
-    kind: 'none', bone: null, up: 0, pt: new THREE.Vector3(), has: false, face: false, held: false, dx: 0, dy: 0,
+    kind: 'none', on: false, bone: null, up: 0, pt: new THREE.Vector3(), has: false, face: false, held: false, dx: 0, dy: 0,
     until: 0, next: 0, breakAt: 4, back: null, role: '', owner: null,
     fix: new THREE.Vector3(), ox: 0, oy: 0, fixAt: 0, jump: true,
     gx: 0, gy: 0, verg: 0, ax: 0, ay: 0, ex0: 0, ey0: 0, st: 1, sd: 0.06, left: 0, dist: 9,
@@ -131,7 +132,7 @@ const working = (st) => { const ge = st && st.gesture; if (!ge) return false; re
 function thinkFolk(g, s) {
   const p = G.player, o = g.owner, t = g.t, pd = p ? Math.hypot(p.pos.x - g.px, p.pos.z - g.pz) : 1e9, pOk = p && !p.dead && p.rig && Math.abs(p.pos.y - g.py) < 4;
   /* back from a look away */
-  if (g.kind === 'away' && t < g.until) { g.next = g.until; return; }
+  if (g.kind === 'away' && t < g.until && !(pOk && !g.seen && pd < TUNE.stop)) { g.next = g.until; return; }
   const was = g.kind === 'away' ? g.back : g.kind;
   /* spoken to: steadily at your face, and away now and then */
   if (G.talking && TALK && TALK.id && o && TALK.npc === o && pOk) {
@@ -152,9 +153,9 @@ function thinkFolk(g, s) {
     const stopped = pd < TUNE.stop && CENSUS.still > 0.8, first = !g.seen; g.seen = true;
     if (was === 'you' && g.kind === 'you' && t < g.until) { g.next = Math.min(g.until, t + 0.4); return; }
     if (was === 'you' && g.kind === 'you') { /* the look is over: away for a moment, then (if you are still here) back */ g.youAt = t + (wish || stopped ? span(g, 0.5, 1.3) : span(g, 2.6, 6.5)); if (wish || stopped) return away(g, g.youAt - t); }
-    else if ((first || t >= g.youAt) && (wish || CENSUS.onYou < Math.max(2, Math.ceil(CENSUS.near * TUNE.crowd)))) {
-      if (first && !g.saw) { g.saw = 1; g.youAt = t + span(g, 0.1, 0.7); g.next = g.youAt; return; }   /* (not all in the same instant) */
-      g.saw = 0; toActor(g, 'you', p); CENSUS.onYou++; if (first || rnd(g) < 0.3) g.wide = 1;
+    else if ((first || t >= g.youAt) && (wish || stopped || CENSUS.onYou < Math.max(2, Math.ceil(CENSUS.near * TUNE.crowd)))) {
+      if (first && !g.saw) { g.saw = 1; g.youAt = t + span(g, 0.08, pd < TUNE.stop ? 0.3 : 0.7); g.next = g.youAt; return; }   /* (not all in the same instant) */
+      const fresh = first || g.saw; g.saw = 0; toActor(g, 'you', p); CENSUS.onYou++; if (fresh || rnd(g) < 0.3) g.wide = 1;
       g.until = t + (wish ? span(g, 2.2, 5) : stopped ? span(g, 2.2, 4.6) : span(g, 0.8, 1.7)); g.next = Math.min(g.until, t + 0.4); return;
     }
   } else if (pd > TUNE.you + 2) { g.seen = false; g.saw = 0; }
@@ -162,14 +163,14 @@ function thinkFolk(g, s) {
   if (s.thing) {
     if (was === 'thing' && g.kind !== 'away' && t > g.breakAt) { g.breakAt = t + span(g, 3, 7); return away(g, span(g, 0.4, 1)); }
     if (was !== 'thing') g.breakAt = t + span(g, 2.5, 6);
-    toBone(g, 'thing', s.thing, 0, false); g.next = t + 0.5; return;
+    toBone(g, 'thing', s.thing, 0, false); g.next = t + 0.25; return;
   }
   /* the one they stand talking with: most of the time, and away */
   const mate = partner(g);
   if (mate) {
     if (was === 'pair' && g.kind !== 'away' && t > g.breakAt) { g.breakAt = t + span(g, 2, 4.8); return away(g, span(g, 0.4, 1.1)); }
     if (was !== 'pair') g.breakAt = t + span(g, 1.5, 4);
-    toBone(g, 'pair', mate.rig.bones.head, 0.115, true); g.next = t + 0.5; return;
+    toBone(g, 'pair', mate.rig.bones.head, 0.115, true); g.next = t + 0.3; return;
   }
   /* their hands, at work; and up from it now and then */
   if (o && working(o.st)) {
@@ -314,6 +315,7 @@ export function gazeTick(g, dt, s) {
   }
   if (!has) { g.Ay = g.dx + rig.gaze[0]; g.Ap = g.dy + rig.gaze[1]; yaw = g.Ay - g.hy; pitch = g.Ap - g.hp; dist = 9; }
 
+  g.on = has;
   /* the head: left alone for a small turn, late for a larger one and then most of the way; never further round than a neck goes */
   baseYaw = 2 * (Math.atan2(g.bN.y, g.bN.w) + Math.atan2(g.bH.y, g.bH.w));
   if (!g.hmove && (Math.abs(yaw) > TUNE.headAt || Math.abs(pitch) > TUNE.headAt * 0.8)) { g.hmove = true; g.hdel = span(g, TUNE.headLate[0], TUNE.headLate[1]); }
@@ -321,8 +323,8 @@ export function gazeTick(g, dt, s) {
     if (g.hdel > 0) g.hdel -= dt;
     else {
       const a = Math.abs(g.Ay), share = held || g.kind === 'speak' ? 0.86 : 0.5 + 0.28 * clamp((a - 0.4) / 0.8, 0, 1);
-      g.ty = clamp(g.Ay * share, Math.max(-0.95, -TUNE.neck - baseYaw), Math.min(0.95, TUNE.neck - baseYaw)); g.tp = clamp(g.Ap * (held ? 0.7 : 0.45 + 0.3 * clamp((Math.abs(g.Ap) - 0.3) / 0.5, 0, 1)), -0.8, 0.45);
-      if (far) { g.ty = clamp(g.Ay * 0.9, Math.max(-0.95, -TUNE.neck - baseYaw), Math.min(0.95, TUNE.neck - baseYaw)); g.tp = clamp(g.Ap * 0.8, -0.8, 0.45); }
+      g.ty = clamp(g.Ay * share, Math.max(-0.95, -TUNE.neck - baseYaw), Math.min(0.95, TUNE.neck - baseYaw)); g.tp = clamp(g.Ap * (held ? 0.7 : 0.45 + 0.3 * clamp((Math.abs(g.Ap) - 0.3) / 0.5, 0, 1)), -0.6, 0.45);
+      if (far) { g.ty = clamp(g.Ay * 0.9, Math.max(-0.95, -TUNE.neck - baseYaw), Math.min(0.95, TUNE.neck - baseYaw)); g.tp = clamp(g.Ap * 0.8, -0.6, 0.45); }
       /* a spring with no bounce in it */
       const w = TUNE.headRate, ay = w * w * (g.ty - g.hy) - 2 * w * g.vy, ap = w * w * (g.tp - g.hp) - 2 * w * g.vp;
       g.vy += ay * dt; g.vp += ap * dt; g.hy += g.vy * dt; g.hp += g.vp * dt;
@@ -361,16 +363,16 @@ export function gazeTick(g, dt, s) {
   if (g.blinkAt < 0 && g.bt < 0) { g.bt = 0; g.twice = rnd(g) < 0.16; }
   let bl = rig.blink || 0;
   if (g.bt >= 0) {
-    if (g.bt === 0) g.blinkAt = held ? span(g, 4, 9) : g.kind === 'speak' || g.kind === 'pair' || rig.talking ? span(g, 1.6, 4.2) : g.wide > 0.3 ? span(g, 3.5, 7) : span(g, 2.2, 6);
+    if (g.bt === 0) g.blinkAt = held ? span(g, 4, 9) : g.kind === 'speak' || g.kind === 'pair' || rig.talking ? span(g, 1.6, 4.2) : g.wide > 0.3 ? span(g, 3.5, 7) : span(g, 2.6, 7);
     g.bt += dt; bl = Math.max(bl, g.bt < 0.06 ? g.bt / 0.06 : 1 - (g.bt - 0.06) / 0.14);
     if (g.bt > 0.2) { g.bt = -1; if (g.twice) { g.twice = false; g.blinkAt = 0.09; } }
   }
   if (g.wide > 0) g.wide = Math.max(0, g.wide - dt * 2);
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
-  const open = (g.gy > 0 ? 0.75 : 0.95) * g.gy + 0.075 * Math.min(1, g.wide * 2) - 0.085 * g.narrow, lid = open + (-0.8 - open) * clamp(bl, 0, 1);
+  const open = TUNE.awake + (g.gy > 0 ? 0.75 : 0.95) * g.gy + 0.075 * Math.min(1, g.wide * 2) - 0.085 * g.narrow, lid = open + (-0.8 - open) * clamp(bl, 0, 1);
   g.bl = bl;
   if (lid !== g.lid) { g.lid = lid; m.lids.quaternion.set(Math.sin(lid * 0.5), 0, 0, Math.cos(lid * 0.5)); }
 }
 
-export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, heard };
+export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, heard, tick: gazeTick };
 G.gaze = Gaze;
