@@ -364,7 +364,7 @@ if (pud > 0.0) {
   vec3 Vp = normalize(cameraPosition - vWPos);
   /* water's own Fresnel, with no floor: looked down into, a puddle shows its dark bottom; only at a low glance does it take
      the light of the sky low over the land (the haze's colour, darker than the sky overhead), broken by the rain on it */
-  float fr = 0.02 + 0.98 * pow(1.0 - max(Vp.y, 0.0), 5.0);
+  float fr = 0.02 + 0.98 * pow(max(1.0 - max(Vp.y, 0.0), 0.0), 5.0);
   vec2 cell = floor(vWPos.xz * 2.5), fc = fract(vWPos.xz * 2.5) - 0.5;
   float ph = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
   float rr = fract(uTime * 1.3 + ph), ring = smoothstep(0.05, 0.0, abs(length(fc) - rr * 0.45)) * (1.0 - rr) * uRain;
