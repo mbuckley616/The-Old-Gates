@@ -28,6 +28,7 @@ import { buildChapel } from './chapel.js';   /* the chapel in the wood south of 
 import { buildEngine } from './engine.js';   /* the old war engine in the wood north of the west road (Session 3608), on a line of its own */
 import { buildColumns } from './columns.js';   /* the basalt columns in the dale south of the crypt hill (Session 3631), on a line of its own */
 import { buildTower } from './roundtower.js';   /* the round tower at the foot of the south wood (Session 3637), on a line of its own */
+import { buildTheatre } from './theatre.js';   /* the old theatre at the wood's edge south of the pasture (Session 3639), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2084,6 +2085,7 @@ export function buildVale(scene) {
   out.engine = buildEngine(g); out.chests.push(out.engine.chest);   /* the old war engine in the wood north of the west road (world/engine.js; Session 3608): its chest in the counterweight's box, after the chapel's, for the same reason */
   out.columns = buildColumns(g); out.chests.push(out.columns.chest);   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): its chest on the crown, after the engine's, for the same reason */
   out.roundtower = buildTower(g); out.chests.push(out.roundtower.chest);   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): its chest on the last landing, after the columns', for the same reason */
+  out.theatre = buildTheatre(g); out.chests.push(out.theatre.chest);   /* the old theatre at the wood's edge south of the pasture (world/theatre.js; Session 3639): its chest on the stage wall's tallest pier, after the tower's, for the same reason */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }

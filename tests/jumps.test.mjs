@@ -918,6 +918,7 @@ try {
     'skerry:bound',
     'stack:gilt',
     'stones:bound',
+    'theatre:bound',
     'tor-east:bound',
     'tor-knoll:bound',
     'tor-rise:bound',
