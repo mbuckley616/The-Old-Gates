@@ -284,6 +284,22 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   hand over `foes`, `packs`, `life` and `paint` as well as `build` and `jumps`. `world/valefour.js` is what lives in the
   vale's ring fort, whale, sinkhole and old oak. In `actors/clearing.js`, `PRESSED` is the rule that beats one who only
   clicks (the Outlaw Chief and the bear: `knocks` in their `PARKED`), and it is off while the enemy has just missed.
+- **Built on 25 Dec 2026, an eighth round** (Sessions 3578 to 3600, helper sessions; Session 3597's entry tells it and
+  lists each with its jump-ins). **What the player owns:** `game/horses.js` (the three horses for sale at Hearthwick, and
+  where yours stands: `S.w.horse`), `game/lodging.js` (a rented room and its chest: `S.w.rents`, `S.w.stores`, by the room's
+  zone; the room itself is `world/ironhaven-rooms-loft*.js`) and `actors/gear.js` (the iron and steel step of each kind of
+  weapon, shield and armour; a better staff or wand never does more damage, it has a `casts` row: `wide`, `far`, `cost`
+  or `gather`). **Time:** `game/calendar.js` (`dateOf(day)`: every date shown asks it), `game/journal.js` and
+  `ui/journal.js` (the book's four chapters), `world/market.js` (Ashenmoor's market, one day in seven),
+  `actors/folk-day.js` (`DAYS`: the ten named people by the hour) and `world/shutters.js`: a check that wants one of them
+  at their own place sets an hour between eight and six. `core/idle.js` runs work cut into pieces in the time a frame
+  leaves over, and nothing may depend on its being done; each region's land is kept once made. `index.html` lists the
+  modules for the browser to fetch at once: whoever closes a round runs `node tools/preload.mjs`. **People and animals:**
+  `ironhaven-roomfolk*.js` (who is in Ironhaven's rooms, by the hour), `actors/farmstock.js` and `world/livestock.js`
+  (sheep, hens, cattle). **Two fights on test links only:** `actors/ice.js` and `actors/colossus.js`, the giant one climbs.
+  An enemy too big or too strange for the ordinary tests of a blow answers for itself: `swept`, `within`, `shove`, `eye`
+  and `aimAt` on the enemy, asked for in `combat.js`, `shots.js` and `main.js`. `world/chapelkeep.js` is who holds the
+  chapel in the wood. The Furnace House and the Lake Gate are rooms like the ten before them.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
