@@ -41,11 +41,11 @@ export const ITEMS = {
   // 11 Dec 2026, "All seven as picked"). Each piece's `look` is laid over the body's (actors/rig.js: helm, gauntlet,
   // greaves). `heavy` is iron, and the mail: each heavy piece worn adds a tenth to what a roll costs, and the roll
   // itself is no shorter and no slower (his A of the same day). What each stops and is worth are first guesses
-  leather_cap: { name: 'Boiled Leather Cap', type: 'head', armor: 0.03, value: 30, look: { helm: 'cap', helmC: 0x4a3420, helmTrim: 0x2e2116 }, desc: 'Boiled, and shaped on a block that was not your head. It turns rain, branches and the flat of a blade.' },
+  leather_cap: { name: 'Boiled Leather Cap', type: 'head', armor: 0.03, value: 30, look: { helm: 'cap', helmC: 0x7a5a36, helmTrim: 0x2e2116 }, desc: 'Boiled, and shaped on a block that was not your head. It turns rain, branches and the flat of a blade.' },
   kettle_hat: { name: 'Kettle Hat', type: 'head', heavy: true, armor: 0.06, value: 110, look: { helm: 'kettle', helmC: 0x5d6168, helmTrim: 0x4a4e55 }, desc: 'An iron bowl with a brim, as a pot has. Bram says the brim is for whatever comes down.' },
   crown_helm: { name: 'Crown Helm', type: 'head', heavy: true, armor: 0.07, value: 160, look: { helm: 'nasal', helmC: 0x62676e, helmTrim: 0xb08a2e }, desc: 'An iron cone, a gilt band, a bar down the nose. The bar is the first thing you stop seeing.' },
-  hide_gauntlets: { name: 'Hide Gauntlets', type: 'hands', armor: 0.02, value: 25, look: { gauntlet: 0x4e3b28, cuffK: 1.25 }, desc: 'Thick hide and a long cuff. A hedger’s, before they were anyone’s armour.' },
-  iron_gauntlets: { name: 'Iron Gauntlets', type: 'hands', heavy: true, armor: 0.05, value: 95, look: { gauntlet: 0x42464c }, desc: 'A cuff to the forearm and a plate for every finger. You will not thread a needle in them.' },
+  hide_gauntlets: { name: 'Hide Gauntlets', type: 'hands', armor: 0.02, value: 25, look: { gauntlet: 0x4e3b28, cuffK: 1.45 }, desc: 'Thick hide and a long cuff. A hedger’s, before they were anyone’s armour.' },
+  iron_gauntlets: { name: 'Iron Gauntlets', type: 'hands', heavy: true, armor: 0.05, value: 95, look: { gauntlet: 0x42464c, cuffK: 1.3 }, desc: 'A cuff to the forearm and a plate for every finger. You will not thread a needle in them.' },
   leather_greaves: { name: 'Boiled Leather Greaves', type: 'legs', armor: 0.03, value: 35, look: { greaves: 0x3a2c1e }, desc: 'Shin and knee in boiled hide. The outlaws at the watchtower wear the same, and for the same reason.' },
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
@@ -384,7 +384,8 @@ export const HEAVY = 0.1;
 export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
   S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
-  say('equip'); recalc(true); G.emit('inv'); return true;
+  /* what is worn is heard by what it is made of: iron (`heavy`), cloth (what you woke in), leather and hide (the rest) */
+  say(!WORN.includes(it.type) ? 'equip' : it.heavy ? 'equip_iron' : id === 'travel_clothes' ? 'equip_cloth' : 'equip_leather'); recalc(true); G.emit('inv'); return true;
 }
 /* Healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447). The flask is the
    only thing that heals at once. It is no row of the pack: the pack's page shows it from this (ui/panels.js), and it
