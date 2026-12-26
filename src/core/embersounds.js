@@ -35,6 +35,7 @@ export function emberSounds(def, { tone, hiss, trem, filt }) {
   });
   def('hearth_catch', 0.8, 0.15, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 380 * p, to: 1050 * p, q: 0.7, dur: 0.66, a: 0.45, vol: 0.5 }); for (let i = 0; i < 7; i++) hiss(v, t + Math.random() * 0.6, { f: 1700 + Math.random() * 2600, q: 4, dur: 0.03, vol: 0.26 }); });   /* a hearth beginning to take, once every half second, louder each time */
   def('torch_gutter', 1.4, 0.05, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 620 * p, to: 360 * p, q: 0.7, dur: 1.3, a: 0.08, vol: 0.5, dest: trem(v, t, 1.35, 13, 0.9, filt(v, 'lowpass', 1400, 0.5)) }); });
+  def('hearth_out', 2.6, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1300 * p, to: 170 * p, q: 0.5, dur: 1.5, a: 0.02, vol: 0.9 }); hiss(v, t + 0.1, { ft: 'highpass', f: 3200, dur: 1.8, a: 0.1, vol: 0.1 }); });   /* a hearth put out: its breath let go, and the coals ticking as they cool */
   def('torch_out', 0.9, 0.1, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 240 * p, q: 0.6, dur: 0.22, a: 0.01, vol: 0.7 }); hiss(v, t + 0.12, { ft: 'highpass', f: 3000, dur: 0.6, a: 0.05, vol: 0.08 }); });
   def('torch_light', 0.9, 0.08, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 320 * p, to: 1300 * p, q: 0.6, dur: 0.5, a: 0.12, hump: 1, vol: 0.7 }); hiss(v, t + 0.1, { buf: 'brown', ft: 'lowpass', f: 300, q: 0.5, dur: 0.7, a: 0.1, hump: 1, vol: 0.5 }); });
 }
