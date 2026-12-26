@@ -7,7 +7,9 @@ import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK } from './anim.js';
-import { Cape } from './cape.js';
+import { cloakFor } from './cloaks.js';
+import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
+const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -140,8 +142,9 @@ export class Player extends Actor {
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
     G.scene.add(this.rig.root);
-    if (this.cape) { this.cape.mesh.parent?.remove(this.cape.mesh); this.cape.mesh.geometry.dispose(); }
-    this.cape = new Cape(this.rig, { color: this.look.cloak || 0x34485c, trim: this.look.cloakTrim || 0x2a3a4a }); G.scene.add(this.cape.mesh);
+    /* a cloak is a thing worn (actors/cloaks.js; Session 3640): with none on, `this.cape` is null */
+    if (this.cape) this.cape.dispose();
+    this.cape = cloakFor(this.rig, this.look); if (this.cape) G.scene.add(this.cape.mesh);
   }
   /* drawn or not (CLOSE, above). Asked on every frame it is held back, so what is taken into the hand or put on
      meanwhile is held back with the rest */
@@ -217,7 +220,7 @@ export class Player extends Actor {
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
     if (soft) { if (sp > FALL_FREE) { if (!G.schools) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
-    else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
+    else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT * (spendWard('fall') ? WARD.fall : 1) /* (a warm Featherfall Cape; Session 3640) */; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
   pickTarget() {
@@ -594,9 +597,19 @@ export class Player extends Actor {
        this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
+    /* the glide is a power and needs no cloak (his word of 26 Dec 2026: "I don't think the cloak is what you glide on").
+       With none on, or one too short to hold out, the air itself shows off the hands: a thin pale thread from each, quiet */
+    if (this.gliding && (!this.cape || this.cape.reach <= 0.75) && G.fx && !G.noDraw) {
+      this.airAcc = (this.airAcc || 0) + dt * 26; const B = this.rig.bones;
+      while (this.airAcc >= 1) { this.airAcc -= 1; for (const h of [B.handL, B.handR]) { _air.setFromMatrixPosition(h.matrixWorld); G.fx.soft.emit(_air.x, _air.y, _air.z, this.vel.x * 0.25, this.vel.y * 0.25 + 0.2, this.vel.z * 0.25, 0.45, 0.035, 0.86, 0.9, 0.95, 0.11, 0, 1.2, 0.1); } }
+    }
+    /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
+    if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
+    if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
-    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
+    if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
+    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
