@@ -270,8 +270,8 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   it. A street is painted into the land in `paint` of `ironhaven.js` from the line its piece reports; `bareStreets` is the
   stop-gap until then. A great building there is a shell: solid, lit at night, its doors shut. The road from the Deepwood
   into it stays shut until he opens it. `actors/figure.js` (`buildFigure`, `LEVELS` A, B, C and far) is the more realistic
-  person, on the same bones as `rig.js`, and `actors/people.js` (`figureLevel`) the one place that says who wears it: the
-  jump-ins `people-new` and `people-new-fight` alone, until he has picked a level.
+  person, on the same bones as `rig.js`, and `actors/people.js` (`person`) the one place that says who wears it: everybody,
+  since Session 3674.
 - **Built on 25 Dec 2026, a seventh round** (Sessions 3561 to 3577, helper sessions; Session 3580's entry tells it and
   lists each with its jump-ins). Ironhaven is lived in. **A room behind a door** is one zone and one file,
   `world/ironhaven-rooms-<what>.js`, listed in `ironhaven-rooms.js` (its head is the rule: an import and a line of `ROWS`,
@@ -309,9 +309,9 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   them and list each with its jump-ins). **The new people:** `actors/figure.js` is the body and head, `figure-wear.js` what it
   wears (by the keys `rig.js` and `gear.js` read), `figure-piece.js` a worn thing off the body, `gaze.js` what a person looks
   at (eyes, lids, brows, a turn of the head; a sound that turns heads is a row of its `LOUD`), ticked by `People.faces(dt)`.
-  `EVERYONE` in `actors/people.js` is the one switch that puts them on everybody: it is false until he passes the faces;
-  until then they are seen at `people-new`, `people-eyes`, and at a jump-in with `&people=on`. When he passes them, set it, and
-  take out `figure-3543.js` and its hook. **Things:** `actors/things.js` (`THINGS`, one row an item) is what every item
+  `EVERYONE` in `actors/people.js` puts them on everybody, on since his yes of 26 Dec 2026 (Session 3674); `?people=off` on a
+  link shows the old bodies for that page. Whoever is never changed is there too (the undead, the Warden, Varek, the wraith),
+  and the old build in `rig.js` stays for them. **Things:** `actors/things.js` (`THINGS`, one row an item) is what every item
   looks like by itself; an item with no row fails `smoke` by name. `ui/figure.js` draws it large, `ui/thumbs.js` small in a list.
   **Voices:** `core/chatter.js` turns who is there into a room's sound (its head has the rule of how loud), `game/voices.js`
   says who is talking; a new room needs nothing but its people, and its manner in `PLACE` if it is not like the rest.
@@ -325,6 +325,25 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   begins (`deadOf`), and one with neither is a gate's soldier: a new place of graves writes it on its rows.
   **Diving** is a test on its links only (`game/diving.js`; the world's flag `dive`): without it no body
   goes under, and nothing is saved there. A prompt is given only for what stands on your own floor (Session 3620).
+- **Built by day, 26 Dec 2026, an eleventh round** (Sessions 3636 to 3680, helper sessions; each entry lists its jump-ins).
+  **Worn and held:** `actors/cloaks.js` (a cloak is a slot of its own, ten of them; save step 9; the glide needs none) and
+  `actors/arms.js` (who holds what: only the look, never the blow). **The dead:** `actors/deadways.js` (a shield soldier, and
+  one that rises once), `core/deadsounds.js`. **Faces:** `actors/mood.js` (`MOODS`), `mood-wire.js` (`feel`: the moments of the
+  game they are hung on) and `game/talkmood.js` (a face for a line; no line is in it); in a talk with the new people the camera is
+  on the one who speaks. **Feet:** `render/feet.js`, the dark under a foot. **A horse goes the way you push**, as on foot
+  (`Mount.ridden`, `game/ride.js`), and `game/makeway.js` moves people out of its way: nothing steers it but the player. A
+  glider with no way asked for floats straight down (`hover`, `actors/player.js`), so a check that glides must hold a
+  direction. **The Crypt of Embers** is whole but for its last rooms (`world/embers-chimney.js`, `-deep`, `-ring`, `-light`,
+  `-mouth`, `-way`), and **the Vault of the Tide** is whole: `world/ironhaven-vault-way.js` (the stair down), `-giant`, `-solid`,
+  `-pillarhall`, `-well`, `-gallery`, `-deep`, `-basin`, `-hunter` (the creature, in the water and out of it) and `-home`, its music
+  in `core/vault-scores.js`. `game/chase.js` and `chase-route.js` are a chase over Ironhaven's roofs, on its test link only.
+  `world/roundtower.js`, `theatre.js` and `towerstage.js` are the vale's round tower, its old theatre and who is at them.
+  `G.bot`'s fourth argument is a seed. **The Wind gate's own guard**, wisps and sleeping gargoyles (`world/gatekeepers.js`),
+  is on its test links only (the world's flag, read by `keepers()`). In Ironhaven a body stands on the paving as it is drawn
+  (`world/ironhaven-footing.js`, read once as the city is built; the rooms' stairs by `ironhaven-treads.js`): lay paving and it is found.
+  A **Healing Draught** is a pickup that refills one drink where it lies, never carried, sold or in a chest (`refill`,
+  `game/state.js`; `REFILL`, `actors/foes.js`). A new face's jaw is `deep` (`figure.js`), and a mouth has seven bones: move them
+  through `MOODS`, never one by one. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never

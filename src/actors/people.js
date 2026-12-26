@@ -51,10 +51,10 @@ function buildDeck() {
 
 /* ---- Everyone (Session 3610) ---------------------------------------------------------------------------------------
    THE SWITCH. `EVERYONE` is the one value that puts every person in the game in the new body: the player at B, and each
-   other person B within `NEAR` metres of the eye and the far body beyond. It is false until Michael has nodded at the
-   faces. Until then the new bodies are seen on links alone: the world's flag `people-all`, which the jump-ins
-   `people-town`, `people-village`, `people-fight` and `people-soldiers` set on the jump-ins' own save rows, and
-   `?people=on` on any link (this page only; nothing is saved), which is how `?perf&people=on` measures a machine.
+   other person B within `NEAR` metres of the eye and the far body beyond. It has been on since Michael's yes of
+   26 Dec 2026 (Session 3674). `?people=off` on any link puts the old bodies back for that page (nothing is saved), to set
+   the two side by side or to measure a machine with `?perf&people=off`; the flag `people-all` that some jump-ins set was
+   how the new bodies were seen before then, and does nothing more now.
 
    ONE PLACE DECIDES A BODY: `person(look, o)`. Whoever builds a person calls it where it called buildHuman, and is
    handed what buildHuman hands back, to the bone: the same nineteen bones, root, rest and mesh, so an owner, its
@@ -71,7 +71,7 @@ function buildDeck() {
    gaunt, skull, float, tatters), and whoever is built with `o.old` (the undead, the Warden, the wraith). WHO IS NOT
    CHANGED YET: a look that wears what actors/figure.js does not draw (`NOT_YET`). A name leaves that list when the
    figure draws it. And a look whose bones do not rest where the figure's do is left alone and counted (`misfit`). */
-export const EVERYONE = false;
+export const EVERYONE = true;
 export const NEAR = 30, MARGIN = 2.5, REACH = 110, FIRST = 60, AWAY = 46, KEEP = 6, GONE = 25;
 export const NEVER = ['hollow', 'reach', 'claws', 'gaunt', 'skull', 'float', 'tatters'];
 export const NOT_YET = [];   /* (emptied by Session 3611: actors/figure-wear.js draws hoods, aprons, mantles, dresses, coats and a wide span) */
@@ -258,7 +258,7 @@ class Shown extends Actor {
     super({ id: 'shown:' + o.i, team: 'folk', name: '', x: o.x, z: o.z, yaw: o.yaw, hp: 999 });
     this.o = o; this.home = { x: o.x, z: o.z, yaw: o.yaw }; this.t = 0; this.shown = true;
     const spec = { ...look, ...(o.spec || {}) };
-    this.rig = o.level === 'old' ? buildHuman(spec) : (o.level === 'was' ? buildWas : buildFigure)(spec, { level: o.level === 'was' ? 'B' : o.level, far: true, r: rng('face:' + (o.face || o.label)) });
+    this.rig = o.level === 'old' ? buildHuman(spec) : buildFigure(spec, { level: o.level, far: true, r: rng('face:' + (o.face || o.label)) });
     this.anim = new HumanAnim(this.rig, { r: rng('shown:' + o.i) });
     const armed = o.does === 'guard' || o.does === 'swing';
     this.anim.hold(armed ? heldItem('ironsword') : null, o.does === 'guard' ? heldItem('shield') : null);
@@ -300,24 +300,21 @@ class Shown extends Actor {
 /* the rows, in the showroom's own space: x along the row, z back from the road; turned by SHOW.yaw into the world */
 export function showRows() {
   const R = RECOMMENDED, rows = [
-    { level: 'old', does: 'idle', label: 'As it is now', x: 2.4, z: 0 }, { level: 'was', does: 'idle', label: 'Level B, before', face: 'Level B', x: 0, z: 0 },
-    { level: 'B', does: 'idle', label: 'Level B, now', face: 'Level B', x: -2.4, z: 0 },
+    { level: 'old', does: 'idle', label: 'As it was', x: 2.4, z: 0 },
+    { level: 'B', does: 'idle', label: 'As it is', face: 'Level B', x: -2.4, z: 0 },
     { level: R, does: 'walk', label: 'Walking', x: 3, z: 5.6, spec: bodyOf({ skin: 'tan', hair: 'short', tint: 'auburn', build: 'broad' }) }, { level: R, does: 'guard', label: 'On guard', x: 2.4, z: 3.6, spec: { ...bodyOf({ skin: 'brown', hair: 'tail', tint: 'black', beard: 'short' }), ...ITEMS.kettle_hat.look, ...ITEMS.hide_gauntlets.look, ...ITEMS.leather_greaves.look } }, { level: R, does: 'swing', label: 'Mid-swing', x: 0, z: 3.6, spec: bodyOf({ skin: 'pale', hair: 'short', tint: 'straw', build: 'slight' }) },
-    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6, spec: { ...bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }), woman: true, skirt: 'long', dress: 0x5a3f52 } }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { ...bodyOf({ skin: 'dark', hair: 'bun', tint: 'black' }), glove: undefined, woman: true } }, { level: 'old', does: 'walk', label: 'Walking, as now', x: 3, z: 6.3, lag: 2.2 },
+    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6, spec: { ...bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }), woman: true, skirt: 'long', dress: 0x5a3f52 } }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { ...bodyOf({ skin: 'dark', hair: 'bun', tint: 'black' }), glove: undefined, woman: true } }, { level: 'old', does: 'walk', label: 'Walking, as it was', x: 3, z: 6.3, lag: 2.2 },
   ];
   /* (a body faces (-sin yaw, -cos yaw): the row's own +z is behind it) */
   return rows.map((r, i) => { const q = W(r.x, r.z); return { ...r, i, x: q[0], z: q[1], yaw: SHOW.yaw }; });
 }
 
 /* asked whenever the world's enemies are made (a new game, a jump-in, a rest), as Varek and the statue are */
-/* the body as Session 3543 left it, kept for the row's comparison (Session 3609): fetched only when the row is made, so the ordinary game never loads it */
-let buildWas = null, wasAsked = false;
 export function syncPeople() {
   const p = G.player, want = figureLevel();
   if (p && p.rig && (p.rig.level || null) !== want) p.rebuild();
   const show = !!flag('people-new');
   if (!show && G.shown) { for (const a of G.shown) { a.dispose(); const i = G.actors.indexOf(a); if (i >= 0) G.actors.splice(i, 1); } G.shown = null; G.peopleDeck.dispose(); G.peopleDeck = null; }
-  if (show && !G.shown && !buildWas) { if (!wasAsked) { wasAsked = true; import('./figure-3543.js').then((m) => { buildWas = m.buildFigure; syncPeople(); }); } return null; }
   if (show && !G.shown) { G.peopleDeck = buildDeck(); const look = { ...p.plain }; G.shown = showRows().map((o) => new Shown(o, look)); G.actors.push(...G.shown); }
   return G.shown || null;
 }
