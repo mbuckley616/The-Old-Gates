@@ -52,7 +52,7 @@ export const ITEMS = {
      A cloak adds a little armour to whatever else is worn and replaces nothing; how each is cut, painted and hangs is
      its row of CLOAKS (actors/cloaks.js), named by `look.cloak`. Three hold a charge and do one small thing while warm (`charge`, `ward`; `wardOn`, below). The
      names and the lines are plain drafts, and what each stops and is worth are first guesses */
-  blue_cloak: { name: 'Blue Wool Cloak', type: 'cloak', armor: 0.02, value: 30, look: { cloak: 'blue' }, desc: 'Folded small and left with the dead. Good wool, and nobody had worn it.' },
+  blue_cloak: { name: 'Blue Wool Cloak', type: 'cloak', armor: 0.02, value: 18, look: { cloak: 'blue' }, desc: 'Folded small and left with the dead. Good wool, and nobody had worn it.' },
   sack_cape: { name: 'Sackcloth Cape', type: 'cloak', armor: 0.01, value: 6, look: { cloak: 'sack' }, desc: 'A grain sack, opened down one seam. It keeps the rain off your shoulders and nothing else.' },
   hide_cloak: { name: 'Oiled Hide Cloak', type: 'cloak', armor: 0.03, value: 60, look: { cloak: 'hide' }, desc: 'Hide rubbed with tallow until water runs off it. It stands up by itself when you take it off.' },
   striped_cloak: { name: 'Striped Wool Cloak', type: 'cloak', armor: 0.02, value: 45, look: { cloak: 'striped' }, desc: 'Ochre and brown in bands a hand wide. You can be seen across a market in it.' },
