@@ -12,7 +12,7 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
-import { OLDGATE, GATE_MATES } from '../world/oldgate.js';
+import { OLDGATE, GATE_FOES, GATE_MATES } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { SECRET_AT } from '../world/gatesecret.js';   /* something hidden in it (Session 3521) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
@@ -175,6 +175,8 @@ function arrived() { upTo('out_of_dark', 100); }
 function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper
 function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
+/* the Old Gate cleared to its keeper's ground, and the Sky Leviathan before it (Session 3671) */
+function leviathans() { seasoned(); hand(40, 28, 28, 28, 9, 50, 30); carry('steel_sword', 'steel_shield'); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = S.w.dead.warden = true; for (const o of GATE_FOES) S.w.dead[o.id] = true; setFlag('leviathan'); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); give('ember', 3, true); earn(120, true); }
 
@@ -965,6 +967,13 @@ export const JUMPS = {
   wisp: { name: 'Wisps by a bridge', what: 'On the great bridge in the Old Gate’s hall, a long drop on both sides, with a sword and nothing else. One wisp hangs over the drop ahead; two more wait at the far end. When one whistles and draws tight it is about to blow: hold your guard up to it, roll, or stand in the middle. When it pulls, walk away. When it has done two of these it sinks beside you, dim, and a sword reaches it.', zone: 'gate',
     say: 'Walk ahead. Guard or roll when it whistles, and strike it when it sinks to the bridge.',
     at: [33, -103, Math.PI / 2], y: 12, setup() { blooded(); setFlag('been_inside'); setFlag('wind_keepers', 'wisp'); } },
+  /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these two links alone: on the apron before the keeper's ground, the hall's dead put down */
+  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
+    say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 60, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
+  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
+    say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
     at: [1.2, OLDGATE.short.z0 - 1.6, Math.PI * 0.94], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },   /* (Session 3534) */
