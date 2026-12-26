@@ -21,8 +21,10 @@ import { lambert } from '../render/shared.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
 import { ROUTE as WHOLE, FORKS, PROPS, STAND } from './chase-route.js';
-/* the written run begins where its body was set down, on your roof: the runner's begins at the plank's head */
-const ROUTE = WHOLE.slice(Math.max(0, WHOLE.findIndex((r) => r[0] > -12.4)));
+/* the written run begins where its body was set down, on your roof: the runner's begins over the plank, on the next roof's edge */
+const FROM = WHOLE.slice(Math.max(0, WHOLE.findIndex((r) => r[2] > -280.3)));
+/* where it waits: on the verge of the next roof, clear of the stack at its ridge, and its first strides from there */
+const ROUTE = [0, 1, 2, 3, 4, 5].map((k) => { const a = STAND.it, b = FROM[6], t = k / 6; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0]; }).concat(FROM.slice(6));
 
 export const PACE = { close: 9, far: 34, fast: 1.12, slow: 0.62, least: 0.3, head: 1.6 };
 export const LOSE = { far: 60, secs: 10 };
@@ -58,7 +60,7 @@ function buildProps(zone) {
 }
 
 /* ---------------- the runner: a body that goes where the written run went ---------------- */
-const LOOK = { skin: 0xc9a27e, hair: 0x2a221c, tunic: 0x23262d, trousers: 0x1c1d22, boots: 0x15130f, leather: 0x2e2620, hood: 0x1b1d23, bulk: 0.94 };
+const LOOK = { skin: 0xc9a27e, hair: 0x2a221c, tunic: 0x56617c, trousers: 0x3c4152, boots: 0x25211c, leather: 0x4a3e33, hood: 0x4c5670, bulk: 0.94 };
 const N = () => ROUTE.length, V = new THREE.Vector3();
 /* where the run is at `u` seconds of it: place, what the body is doing, and how far through a pull up it is */
 function at(R, u, out) {
@@ -70,11 +72,12 @@ function at(R, u, out) {
 }
 function makeRunner() {
   const rig = person(LOOK, { id: 'chase:runner' }), anim = new HumanAnim(rig, { scale: 1 });
-  /* a lantern at the belt, shuttered to a slot: what it is known by across sixty metres of roofs */
+  /* a lantern in its hand: what it is known by across sixty metres of roofs */
   const lamp = new THREE.Group(), glow = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.5, 0.5), fog: false }));
   const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.16, 6, 1, true), lambert({ color: 0x1a1612, side: THREE.DoubleSide })); cage.scale.set(1, 1, 1);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(1.6, 0.85, 0.28), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.scale.setScalar(0.5);
-  lamp.add(glow, halo); lamp.position.set(-0.19, -0.2, 0.02); (rig.bones ? rig.bones.hips : anim.b.hips).add(lamp);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)'); g.addColorStop(0.6, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: new THREE.Color(2.4, 1.35, 0.45), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.scale.setScalar(0.8);
+  lamp.add(glow, halo, cage); cage.position.y = 0.11; cage.scale.set(0.5, 0.5, 0.5); lamp.position.set(0, -0.2, 0); rig.bones.handL.add(lamp);   /* carried low in the left hand, so it swings as it runs and is seen from before and behind */
   G.scene.add(rig.root);
   return { rig, anim, lamp, halo, s: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, look: null, gesture: null, fall: null, reach: 0, sneak: false } };
 }
@@ -149,7 +152,8 @@ export const Chase = {
     } else if (this.phase === 'lost') {
       r.rig.root.visible = false; if (this.t > 1.6 && this.again) { const again = this.again; this.again = null; again(); return; }
     }
-    r.halo.material.opacity = 0.42 + 0.16 * Math.sin(G.t * 9.3) * Math.sin(G.t * 3.1);
+    /* the lantern's glow keeps a size on the screen: a point of light at sixty metres, a small flame near */
+    r.halo.material.opacity = 0.75 + 0.2 * Math.sin(G.t * 9.3) * Math.sin(G.t * 3.1); r.halo.scale.setScalar(Math.max(0.75, G.camera.position.distanceTo(r.rig.root.position) * 0.034));
     r.anim.update(dt, s);
   },
   caught(p, d, dy) {
@@ -169,6 +173,6 @@ G.chaseKit = { Chase, ROUTE, FORKS, PROPS, STAND, at };
 export const chaseJumps = ({ again, findDay, S }) => ({
   [ID]: { name: 'Ironhaven: a chase over the roofs', what: 'Past midnight on the roofs at the top of the King’s Way, the streets empty and the moon up. A hooded figure with a lantern at its belt stands on the next roof’s edge, looks at you, and runs: over a plank, down the long row of roofs, down a builder’s stage to the street, and up onto the city wall. Run it down. A blow or running into it brings it down, and there this try ends. Fall far behind for ten seconds and it is gone, and you begin again. You have no powers here: sprint and the plain jump are enough.', hour: 0.7, zone: 'ironhaven',
     say: 'Run it down. Sprint, and jump the gaps.',
-    at: [STAND.you[0], STAND.you[1], -Math.PI / 2], y: 256.2,
+    at: [STAND.you[0], STAND.you[1], Math.atan2(-(ROUTE[0][0] - STAND.you[0]), -(ROUTE[0][2] - STAND.you[1])) + 0.22], y: STAND.y,
     setup() { S.w.day = findDay('clear', 0.7); S.c.glide = false; }, open() { Chase.begin(again); } },
 });

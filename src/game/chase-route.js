@@ -1,6 +1,6 @@
 /* The chase's route over Ironhaven's roofs (game/chase.js; Session 3652): what was mended, where it begins, and
    the run itself as a body with no powers ran it. Written by the session's own script; see the devlog. */
-export const STAND = { you: [-25.5, -291.5], wait: 4.5 };
+export const STAND = { you: [-18.5, -291.6], y: 256.6, wait: 4.5, it: [-15.7, 253.75, -279.85] };
 /* a roofer's ladder (`ramp`, from a to b) or a builder's stage (`deck`) where the roofs leave a step no plain jump climbs */
 export const PROPS = [
   /* a plank over the lane at the head of the row */
