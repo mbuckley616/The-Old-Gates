@@ -17,7 +17,7 @@
 //               between you.
 //   the throw   at one far off: a slab, down where you stood. It stays, stuck in the floor: cover from the sweep, and
 //               a step up. Three at most stand at once, and anything heavy breaks them.
-//   the scatter its arms and shoulders fly out along six lanes that are lit on the floor first, hang there, and come
+//   the scatter its arms and shoulders fly out along six lanes (lit on the floor first, if warnings are on: `groundMarks`), hang there, and come
 //               back the way they went. Between two lanes nothing touches you, and the light is bare at its middle.
 // At half its health its legs burst. What is left goes on, on its hands, the stones of its legs going round it: it
 // strikes and sweeps with either arm, and it HAULS itself at you along the floor (step aside), and lies there a moment
@@ -26,7 +26,7 @@
 // who has it marked (`eye`): each is a function on the foe that the shared file asks for by name, and no other enemy has
 // one. Every roll that decides anything is off a seeded stream; every time is told by the game's clock; nothing of it is
 // saved; every number is a first guess.
-import { G, say } from '../game/ctx.js';
+import { G, say, groundMarks } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
@@ -309,8 +309,8 @@ function shapes() {
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 8; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#fff'); g.addColorStop(0.1, '#777'); g.addColorStop(0.25, '#1c1c1c'); g.addColorStop(0.75, '#1c1c1c'); g.addColorStop(0.9, '#777'); g.addColorStop(1, '#fff'); c.fillStyle = g; c.fillRect(0, 0, 64, 8); softT = new THREE.CanvasTexture(cv);
 }
 const lightMat = (map) => new THREE.MeshBasicMaterial({ map: map || null, color: 0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
-function mark(f, at, r) { shapes(); const g = new THREE.Group(), d = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: 0x07090d, transparent: true, opacity: 0, depthWrite: false })), w = new THREE.Mesh(rimG, lightMat()); d.position.y = 0.03; w.position.y = 0.04; g.add(d, w); g.position.set(at.x, f.pos.y, at.z); g.scale.setScalar(r); G.scene.add(g); return { g, d, w }; }
-const markAt = (m, k, x, z) => { m.d.material.opacity = 0.5 * k; m.w.material.color.setRGB(0.3 * k, 0.8 * k, 1.9 * k); if (x !== undefined) { m.g.position.x = x; m.g.position.z = z; } };
+function mark(f, at, r) { shapes(); const g = new THREE.Group(), d = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: 0x07090d, transparent: true, opacity: 0, depthWrite: false })), w = new THREE.Mesh(rimG, lightMat()); d.position.y = 0.03; w.position.y = 0.04; g.add(d, w); g.position.set(at.x, f.pos.y, at.z); g.scale.setScalar(r); g.visible = groundMarks(); G.scene.add(g); return { g, d, w }; }
+const markAt = (m, k, x, z) => { m.g.visible = groundMarks(); m.d.material.opacity = 0.5 * k; m.w.material.color.setRGB(0.3 * k, 0.8 * k, 1.9 * k); if (x !== undefined) { m.g.position.x = x; m.g.position.z = z; } };
 const dropMark = (m) => { m.g.parent?.remove(m.g); m.d.material.dispose(); m.w.material.dispose(); };
 function ripple(f, x, z) { shapes(); const m = new THREE.Mesh(hoopG, lightMat()); m.position.set(x, f.pos.y, z); G.scene.add(m); f.co.waves.push({ x, z, r: 0.8, m, hit: new Set(), n: ++f.swingN }); }
 
@@ -462,7 +462,7 @@ function sweepArm(f, a, t0, t) {
   }
 }
 /* its lanes on the floor: lit first, then run */
-function lanes(f, list, k) { shapes(); const e = f.co; if (!e.lanes) { const g = new THREE.Group(), mat = lightMat(softT); for (const [y, w, l, r0] of list) { const m = new THREE.Mesh(laneG, mat); m.rotation.y = y; m.scale.set(w * 2, 1, l); m.position.set(-Math.sin(y) * r0, 0.05, -Math.cos(y) * r0); g.add(m); } G.scene.add(g); e.lanes = { g, mat }; } e.lanes.g.position.set(f.pos.x, f.pos.y, f.pos.z); e.lanes.mat.color.setRGB(0.28 * k, 0.75 * k, 1.8 * k); }
+function lanes(f, list, k) { shapes(); const e = f.co; if (!e.lanes) { const g = new THREE.Group(), mat = lightMat(softT); for (const [y, w, l, r0] of list) { const m = new THREE.Mesh(laneG, mat); m.rotation.y = y; m.scale.set(w * 2, 1, l); m.position.set(-Math.sin(y) * r0, 0.05, -Math.cos(y) * r0); g.add(m); } G.scene.add(g); e.lanes = { g, mat }; } e.lanes.g.visible = groundMarks(); e.lanes.g.position.set(f.pos.x, f.pos.y, f.pos.z); e.lanes.mat.color.setRGB(0.28 * k, 0.75 * k, 1.8 * k); }
 function lane1(f, a, k, len, half) { lanes(f, [[0, half, 1, 0]], k * (0.8 + 0.2 * Math.sin(G.t * 18))); const m = f.co.lanes.g.children[0]; m.rotation.y = f.yaw; m.scale.set(half * 2, 1, len); }
 function scatter(f, a, t0, t) {
   const e = f.co, df = a.def; if (t < df.back + 0.4) lanes(f, Array.from({ length: df.n }, (_, i) => [laneYaw(a, i), df.half, df.r - 1.2, 1.2]), t < df.at ? sat((t - 0.1) / 0.8) * (0.75 + 0.25 * Math.sin(G.t * 16)) : t < df.back - 0.9 ? 0.25 : 0.9 * (0.7 + 0.3 * Math.sin(G.t * 22))); else unmark(f);

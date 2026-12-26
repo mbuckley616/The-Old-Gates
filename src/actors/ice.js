@@ -23,7 +23,7 @@
 // Stood on by one who only swings, both draw themselves in and burst (actors/clearing.js).
 // Nothing here reads your level; every roll that decides anything is off a seeded stream; nothing of it is saved; every
 // number is a first guess.
-import { G, say } from '../game/ctx.js';
+import { G, say, groundMarks } from '../game/ctx.js';
 import { buildIce, IceAnim, iceMaterial, iceUniforms, shardGeo, COLD } from './ice-body.js';
 import './ice-sounds.js';
 import { parking, clearingDue, cleared, pressed, answered, clearBlow } from './clearing.js';
@@ -150,11 +150,12 @@ function draw(f) {
     else { const L = h.lift; _q.setFromEuler(new THREE.Euler(s.rx * (1 - L * 0.5) + L * t * 1.5, s.ry, s.rz)); put(F.shards, h.x + s.x * (1 - 0.3 * L), h.y + s.y + L * (0.7 + s.y) + L * 0.05 * Math.sin(t * 9 + s.ry * 5), h.z + s.z * (1 - 0.3 * L), _q, s.w * (0.5 + 0.5 * k), s.l * (0.5 + 0.5 * k), s.w); }
   }
   for (const s of e.spines) put(F.shards, s.p.x, s.p.y, s.p.z, upTo(s.v.x, s.v.y, s.v.z), 0.5, 0.95, 0.5);
-  for (const m of e.marks) { if (m.t < 0) { const k = 1 + m.t / m.rise; put(F.rings, m.x, m.y + 0.04, m.z, _q.identity(), m.r, 1, m.r, COLD[0] * k * 0.9, COLD[1] * k * 0.6, COLD[2] * k * 0.6); put(F.rings, m.x, m.y + 0.05, m.z, _q, m.r * k, 1, m.r * k, COLD[0] * 0.5, COLD[1] * 0.4, COLD[2] * 0.4); } else { const k = Math.min(1, m.t / 0.07) * (1 - smooth(0.75, 1.1, m.t)); for (const s of m.bits) put(F.shards, m.x + s.x, m.y + s.l * 0.5 * k - 0.15, m.z + s.z, upTo(s.x * 0.5, 1, s.z * 0.5), s.w, s.l * k, s.w); } }
+  const warn = groundMarks();
+  for (const m of e.marks) { if (m.t < 0) { if (!warn) continue; const k = 1 + m.t / m.rise; put(F.rings, m.x, m.y + 0.04, m.z, _q.identity(), m.r, 1, m.r, COLD[0] * k * 0.9, COLD[1] * k * 0.6, COLD[2] * k * 0.6); put(F.rings, m.x, m.y + 0.05, m.z, _q, m.r * k, 1, m.r * k, COLD[0] * 0.5, COLD[1] * 0.4, COLD[2] * 0.4); } else { const k = Math.min(1, m.t / 0.07) * (1 - smooth(0.75, 1.1, m.t)); for (const s of m.bits) put(F.shards, m.x + s.x, m.y + s.l * 0.5 * k - 0.15, m.z + s.z, upTo(s.x * 0.5, 1, s.z * 0.5), s.w, s.l * k, s.w); } }
   for (const d of e.debris) { _q.setFromAxisAngle(_b.set(d.ax, d.ay, d.az), d.r); const k = Math.min(1, (d.life - d.t) * 1.5); put(F.shards, d.x, d.y, d.z, _q, d.w * k, d.l * k, d.w * k); }
   for (const q of e.comers) { const u = clamp(q.u, 0, 1); if (q.u < 0) { const L = q.lift; _q.setFromAxisAngle(_b.set(0.5, 0.7, 0.5), t * 2 + q.s); put(F.shards, q.x, q.y + 0.1 + L * 0.9, q.z, _q, 0.7, 0.8, 0.7); } else if (u < 1) for (let i = 0; i < 3; i++) { const v = clamp(u - i * 0.05, 0, 1); put(F.shards, lerp(q.x, q.tx, v), q.y + 1.0 + 0.2 * i, lerp(q.z, q.tz, v), upTo(q.tx - q.x, 0.05, q.tz - q.z), 0.6, 0.9, 0.6); } }
   for (const q of e.rings) { const u = q.t / q.secs, k = 1 - u * u, R = q.r * smooth(-0.4, 0.8, u); put(F.rings, q.x, q.y + 0.03, q.z, _q.identity(), R, 1, R, COLD[0] * k, COLD[1] * k * 0.8, COLD[2] * k * 0.7); }
-  for (const l of e.lanes) { const dx = l.x1 - l.x0, dz = l.z1 - l.z0, L = Math.hypot(dx, dz), k = l.k; _q.setFromAxisAngle(UP, Math.atan2(-dx, -dz)); put(F.lanes, l.x0, l.y + 0.05, l.z0, _q, l.w, 1, L, COLD[0] * k * 0.28, COLD[1] * k * 0.22, COLD[2] * k * 0.22); }
+  if (warn) for (const l of e.lanes) { const dx = l.x1 - l.x0, dz = l.z1 - l.z0, L = Math.hypot(dx, dz), k = l.k; _q.setFromAxisAngle(UP, Math.atan2(-dx, -dz)); put(F.lanes, l.x0, l.y + 0.05, l.z0, _q, l.w, 1, L, COLD[0] * k * 0.28, COLD[1] * k * 0.22, COLD[2] * k * 0.22); }
   for (const p of e.ice) { const k = smooth(0, 0.35, p.t) * (1 - smooth(p.life - 1.2, p.life, p.t)); _q.setFromAxisAngle(UP, p.a); put(F.flats, p.x, p.y + 0.03 + p.i * 0.0015, p.z, _q, p.r * k, 1, p.r * k); }
   for (const I of [F.shards, F.flats, F.lanes, F.rings]) { I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
 }
@@ -340,7 +341,7 @@ function act(f, dt, tg, d) {
     else if (p === 'burst') { clearBlow(f, a, f.pos.x, f.pos.z, df.r, BURST, FLING); say_('ic_burst', f); debris(f, f.pos.x, f.pos.y + 1.4, f.pos.z, 26, 8, 0.7); if (G.fx) { ringOut(f, f.pos.x, f.pos.y + 0.1, f.pos.z, df.r, 0.45); G.fx.burst(f.centre(_c), COLD, 40, 9, 0.12); } G.cam?.shake(0.35 * (1 - Math.min(1, d / 14))); }
     else if (p === 'scatter') apart(f);
   }
-  if (p === 'burst' && a.t < df.at && G.fx) { /* the reach of it, drawn in frost on the floor */ const k = a.t / df.at; if (Math.random() < 0.8) { const an = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.sin(an) * df.r, f.pos.y + 0.15, f.pos.z + Math.cos(an) * df.r, -Math.sin(an) * 3 * k, 0.2, -Math.cos(an) * 3 * k, 0.6, 0.12, 0.8, 0.93, 1, 0.3, 0, 0.5, 0.2); } }
+  if (p === 'burst' && a.t < df.at && G.fx && groundMarks()) { /* the reach of it, drawn in frost on the floor */ const k = a.t / df.at; if (Math.random() < 0.8) { const an = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.sin(an) * df.r, f.pos.y + 0.15, f.pos.z + Math.cos(an) * df.r, -Math.sin(an) * 3 * k, 0.2, -Math.cos(an) * 3 * k, 0.6, 0.12, 0.8, 0.93, 1, 0.3, 0, 0.5, 0.2); } }
   if (p === 'spines') for (let i = 0; i < df.n; i++) if (at(df.first + i * df.every)) { const v = 0.35, [x, z] = hold(f, tg.pos.x + tg.vel.x * v, tg.pos.z + tg.vel.z * v, IC.arena + 2), n = ++f.swingN, R = rng(f.id + ':spike:' + n); e.marks.push({ x, z, y: ground(f, x, z), r: df.r, rise: df.rise, t: -df.rise, n, bits: Array.from({ length: 7 }, (_, j) => { const b = j / 6 * TAU + R(), r = j ? 0.5 + R() * 0.35 : 0; return { x: Math.cos(b) * r, z: Math.sin(b) * r, w: 0.9 + R() * 0.7, l: j ? 1.0 + R() * 0.7 : 2.2 }; }) }); say('ic_creak', _c.set(x, f.pos.y, z), 0.7); }
   if (p === 'call') call(f, a, df, t0, at);
   if (p === 'scatter') gather(f, a, df, tg, at);

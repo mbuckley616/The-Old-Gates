@@ -6,6 +6,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The dead, and what one starts in (local, 2026-12-26, two notes on the control room, 07:08 and 07:09 UTC)
+**Michael:** "I think the default clothing looks too much like armor. Equipping some of the early armor doesn’t feel like it
+changes much, at least to the silhouette of the character. I think we should start with more plain rags, potentially. Getting
+your first piece of armor / clothing should look and feel noticeable." *In hand:* Session 3635.
+**Michael:** "The ‘dead’ we have been using in different settings of the game need to be polished. They are incredibly bland. We
+should have far more detail, and probably a bit more variety. If they are essentially going to be the footsoldiers of the gates /
+gravesites / haunted areas, they need a good bit more across the board." *In hand:* Session 3636. Neither changes a number of
+the fighting.
+
+### Attack warnings on the ground (systems, 2026-12-26, a note on the control room, 06:43 UTC)
+**Michael:** "I think we should get rid of the MMO-style attack alerts on the ground. Or maybe make it something off by default but
+can be turned on in the game settings. It makes combat feel pretty easy/straightforward." *Done from it:* a row in the settings,
+*Attack warnings*, off for everyone until turned on; the five enemies that drew a ring, a line or a shadow where a blow would fall
+no longer do (Session 3633).
+
 ### Seventeen cards in one sitting (local, 2026-12-26, on the control room, 06:37 to 06:57 UTC)
 Each is a thing already in the game, shown with a link. **Michael** approved these as they are: rooms to rent in the two small
 towns, at 25 and 30 gold a week (3603); the save page and the five levels of difficulty (3598); the rented room in Ironhaven,

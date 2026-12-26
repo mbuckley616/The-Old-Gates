@@ -32,7 +32,7 @@
 // the foe's own update asks it first each frame, and it sees to everything but a struck or staggered body on the
 // ground. `attachGargoyle` gives a foe just made its body and wraps what a flyer must take its own way. The court it
 // stands in is made here too, for its jump-in only, and is no part of the vale. Its name on screen is a plain draft.
-import { G, say } from '../game/ctx.js';
+import { G, say, groundMarks } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
@@ -852,8 +852,8 @@ function think(f, dt, tg, d) {
     else if (a.t < df.track + df.hang) { f.vel.x = (a.mx - p.x) * 8; f.vel.z = (a.mz - p.z) * 8; f.vel.y = damp(f.vel.y, 0, 12, dt); if (!a.top) a.top = p.y; }
     else if (!a.did) { const u = sat((a.t - df.track - df.hang) / df.fall), top = a.top || p.y; f.vel.set(0, 0, 0); p.x = a.mx; p.z = a.mz; p.y = top + (a.my - top) * u * u;
       if (u >= 1) { a.did = true; p.y = a.my; G.fx?.ring(p.x, p.y, p.z, df.r, 0x9fd8ff, 0.5); blast(f, p.x, p.z, df.r, df, a); land(f, GG.dropSpent, true); return true; } }
-    /* where it will come down is drawn on the ground from the first: a ring that closes */
-    if (G.fx && a.mx !== undefined) { const k = 1 - 0.35 * sat(a.t / (df.track + df.hang)); for (let i = 0; i < 5; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r * k, a.my + 0.12, a.mz + Math.sin(an) * df.r * k, 0, 0.5, 0, 0.3, 0.1, SEAM[0], SEAM[1], SEAM[2], 1); } for (let i = 0; i < 2; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r, a.my + 0.1, a.mz + Math.sin(an) * df.r, 0, 0.2, 0, 0.25, 0.07, SEAM[0], SEAM[1], SEAM[2], 1); } }
+    /* where it will come down is drawn on the ground from the first, if warnings are asked for: a ring that closes */
+    if (G.fx && a.mx !== undefined && groundMarks()) { const k = 1 - 0.35 * sat(a.t / (df.track + df.hang)); for (let i = 0; i < 5; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r * k, a.my + 0.12, a.mz + Math.sin(an) * df.r * k, 0, 0.5, 0, 0.3, 0.1, SEAM[0], SEAM[1], SEAM[2], 1); } for (let i = 0; i < 2; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r, a.my + 0.1, a.mz + Math.sin(an) * df.r, 0, 0.2, 0, 0.25, 0.07, SEAM[0], SEAM[1], SEAM[2], 1); } }
     return true;
   }
   if (g.state === 'toperch') {

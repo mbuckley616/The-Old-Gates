@@ -516,7 +516,8 @@ function settle(rig, dt) {
 function whistling(P) {
   const k = smooth(0, 1, Ride.lipsK), s = Ride.lipsL ? -1 : 1, h = s > 0 ? P.rh : P.lh, blow = G.t - Ride.blowT < 0.7 ? 1 : 0;
   if (s > 0) P.rw = k; else P.lw = k;
-  h.set(s * (0.24 - 0.17 * k), 1.12 + (s > 0 ? 0.47 : 0.42) * k, -0.3 + 0.12 * k); P.out = s * k; if (s > 0) P.rd.set(-0.75, 0.55, 0.1); P.head = 0.1 * k * blow; P.twist = 0.05 * s * k;
+  h.set(s * (0.24 - (s > 0 ? 0.11 : 0.13) * k), 1.12 + (s > 0 ? 0.44 : 0.42) * k, -0.3 + 0.155 * k); P.out = s * k; if (s > 0) P.rd.set(0.1, 1, 0.1);   /* (the wrist beside the mouth and the fingers across to the lips: the right hand turns by where a blade in it would point, so that way is up; it had hung from the wrist to the collar; Session 3632) */
+  P.head = 0.1 * k * blow; P.twist = 0.05 * s * k;
 }
 function hands(P) {
   const R = Ride, m = R.mount, p = G.player; if (!m || !R.phase || R.phase === 'to') return;

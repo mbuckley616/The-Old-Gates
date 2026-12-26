@@ -262,6 +262,19 @@ try {
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
 
+  /* an enemy's blow drawn on the ground before it lands (his note, 26 Dec 2026; Session 3633; `groundMarks`, game/ctx.js):
+     off for one who has never touched the settings, seen when it is turned on, and the blow falls either way */
+  const seen = await page.evaluate(() => {
+    const was = G.noDraw, e0 = G.errs.length, row = G.Panels.settings, out = { asked: row.marks };
+    for (const on of [false, true]) {
+      G.jump('sentinel'); G.noDraw = true; G.run(20, 1 / 30); row.marks = on; G.emit('settings', row); const f = G.foes.find((x) => x.type === 'sentinel'), p = G.player; p.hp = p.hpMax = 9999; f.aggro();
+      for (let i = 0; i < 60 * 30 && !f.sn.marks.length; i++) G.step(1 / 60); const m = f.sn.marks[0]; if (!m) return out; for (let i = 0; i < 20; i++) G.step(1 / 60); const drawn = m.g.visible, hp = p.hp;
+      for (let i = 0; i < 180 && !m.done; i++) G.step(1 / 60); out[on ? 'on' : 'off'] = drawn + ' ' + m.g.visible + ' ' + (p.hp < hp);
+    }
+    row.marks = false; G.emit('settings', row); G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.errs = G.errs.length - e0; return out;
+  });
+  t.check('a blow that comes up from the floor is not drawn there before it lands unless the settings ask for it; it is seen as it burns, and it hurts, either way', seen.asked === false && seen.off === 'false true true' && seen.on === 'true true true' && !seen.errs, JSON.stringify(seen));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
