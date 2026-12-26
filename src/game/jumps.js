@@ -95,6 +95,7 @@ import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517),
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
 import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things (Session 3617), on a line of its own */
+import { facesJump } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
 import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
@@ -768,7 +769,12 @@ export const JUMPS = {
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
   'people-clothes': clothesJump(blooded),
   'people-eyes': eyesJump(blooded),
+  /* a range of faces, from the plainest to the fairest (Session 3647; actors/faces-show.js) */
+  'faces-range': facesJump(blooded),
   'faces-moods': moodsJump(blooded),
+  /* a talk seen from close on the one speaking (game/talkview.js; Session 3658; his C on #3165), with the new bodies on for this link */
+  'talk-close': { name: 'A talk, seen close', what: 'Mid-morning at the Crown’s camp under the North Door, two steps from Captain Ronan, with the new bodies switched on for this link only. Press E: the view moves in on his head and shoulders, above the page, and stays on him while you answer. Ask “What’s inside?” and his face changes with the line. Say farewell and the view goes back behind you.', hour: 10,
+    at: before('captain', 2.4), setup() { blooded(); setFlag('people-all'); } },
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* the dead made over (Session 3636; actors/dead.js): all twelve to walk among, and three to fight */

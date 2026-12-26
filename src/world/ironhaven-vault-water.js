@@ -99,9 +99,10 @@ export function buildRuns() {
     vertexShader: 'attribute vec2 uvF; varying vec3 vW; varying vec2 vF; void main(){ vW = position; vF = uvF; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${HEAD}\n${FOG}\nuniform sampler2D noiseTex; uniform vec4 uEye; uniform float uTide; varying vec3 vW; varying vec2 vF;
 void main(){ float dry = 1.0 - smoothstep(3.75, 4.3, uTide); if (dry < 0.01) discard; float y = vF.y; float a = texture2D(noiseTex, vec2(vF.x * 0.34 + 0.3, y * 0.022 - uTime * 0.055)).r, b = texture2D(noiseTex, vec2(vF.x * 0.8, y * 0.055 - uTime * 0.13)).g, n = texture2D(noiseTex, vW.xz * 0.21).b;
-  float edge = smoothstep(1.0, 0.55, abs(vF.x) + (n - 0.5) * 0.7), sh = smoothstep(0.56, 0.8, a * 0.6 + b * 0.55), near = smoothstep(34.0, 66.0, vW.z); vec3 V = normalize(cameraPosition - vW); float fr = pow(max(1.0 - max(V.y, 0.0), 0.0), 4.0);
-  vec3 col = vec3(0.006, 0.018, 0.022) + vec3(0.42, 0.62, 0.64) * sh * (0.25 + 0.45 * uEye.w + 0.3 * near) + vec3(0.3, 0.55, 0.6) * fr * (0.5 + 1.1 * near) * max(uEye.w, 0.4);
-  gl_FragColor = vec4(applyFog(col, vW), edge * dry * clamp(0.55 + 0.4 * sh, 0.0, 0.95)); }` })); m.name = 'vault:runs'; m.renderOrder = 2; return m;
+  float c2 = texture2D(noiseTex, vec2(vF.x * 2.6 + a, y * 0.31 - uTime * 0.21)).a, low = smoothstep(62.0, 68.0, vW.z);   /* in the low rooms it is a dark film with fine broken flecks, and they are gone a few metres in (Session 3655) */
+  float edge = smoothstep(1.0, 0.55, abs(vF.x) + (n - 0.5) * 0.7), sh = smoothstep(0.56, 0.8, a * 0.6 + b * 0.55) * mix(1.0, 0.5 * smoothstep(0.46, 0.66, c2) * (1.0 - smoothstep(69.0, 78.0, vW.z)), low), near = smoothstep(34.0, 66.0, vW.z); vec3 V = normalize(cameraPosition - vW); float fr = pow(max(1.0 - max(V.y, 0.0), 0.0), 4.0);
+  vec3 col = vec3(0.006, 0.018, 0.022) + vec3(0.42, 0.62, 0.64) * sh * (0.25 + 0.45 * uEye.w + 0.3 * near) + vec3(0.3, 0.55, 0.6) * fr * (0.5 + 1.1 * near) * (1.0 - 0.6 * low) * max(uEye.w, 0.4);
+  gl_FragColor = vec4(applyFog(col, vW), edge * dry * clamp(0.55 + 0.4 * sh, 0.0, 0.95) * (1.0 - 0.25 * low)); }` })); m.name = 'vault:runs'; m.renderOrder = 2; return m;
 }
 /* the lake, standing in the roof's eye like a pane: the only day there is in here */
 export function buildPane() {

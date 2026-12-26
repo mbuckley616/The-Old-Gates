@@ -53,7 +53,7 @@ const SLICES = [
   [1.712, 0.0737, -0.097, 0.098, 2.3, 0.11], [1.727, 0.0755, -0.0955, 0.097, 2.1, 0.12], [1.745, 0.075, -0.09, 0.093, 2.1, 0.1], [1.757, 0.0728, -0.083, 0.088, 2.1, 0.09],
   [1.772, 0.0672, -0.068, 0.079, 2.1, 0.07], [1.788, 0.053, -0.042, 0.06, 2.05, 0.04], [1.797, 0.033, -0.016, 0.036, 2, 0], [1.8, 0.006, 0.006, 0.016, 2, 0],
 ];
-const CHIN_Y = 1.568, CROWN = 1.8, DY = 0.065, SKN = 465, SKT = (() => {
+const CHIN_Y = 1.568, CROWN = 1.8, DY = 0.043, SKN = 465, SKT = (() => {
   const K = SLICES, n = K.length, T = new Float32Array(SKN * 5);
   for (let j = 0; j < SKN; j++) { const t = CHIN_Y + (CROWN - CHIN_Y) * j / (SKN - 1); let i = 0; while (i < n - 2 && t > K[i + 1][0]) i++;
     const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(n - 1, i + 2)], h = c[0] - b[0], u = sat((t - b[0]) / h), u2 = u * u, u3 = u2 * u;
@@ -247,8 +247,12 @@ function sculpt() {
   for (const s of [1, -1]) { E([s * 0.09, 1.4, 0.104], [0.076, 0.088, 0.032], [0, s * -0.2, s * 0.15], 0.03); E([s * 0.045, 1.2, 0.084], [0.036, 0.14, 0.025], null, 0.03); E([s * 0.162, 1.29, 0.035], [0.042, 0.135, 0.082], [0, 0, s * 0.12], 0.035); }
   cutC([0, 1.46, 0.136], [0, 1.08, 0.11], 0.007, 0.007, 0.03);
   /* the neck, its two cords, the slope from neck to shoulder and the collar bones */
-  C([0, 1.5, 0.026], [0, 1.645, 0.008], 0.064, 0.0535, 0.04);
-  for (const s of [1, -1]) { C([s * 0.014, 1.512, -0.05], [s * 0.06, 1.668, 0.022], 0.014, 0.014, 0.022); C([s * 0.03, 1.512, -0.066], [s * 0.2, 1.53 + (s > 0 ? 0.022 : 0), -0.02], 0.013, 0.014, 0.035); E([s * 0.1, 1.53, 0.034], [0.085, 0.036, 0.055], [0, 0, s * -0.34], 0.03); }
+  /* (Session 3647, his note of 26 Dec 2026: "too girthy and maybe a bit too long". Measured as a carver would: from the
+     chin to the collar bones about half the head's height, and narrower than the jaw from the front. The head is set
+     22 mm lower (`DY`), the column is a sixth slimmer, and the slope to the shoulder begins higher on it, so that from
+     below it is a neck between two slopes and not a pillar) */
+  C([0, 1.5, 0.026], [0, 1.63, 0.008], 0.055, 0.0455, 0.03);
+  for (const s of [1, -1]) { C([s * 0.014, 1.512, -0.05], [s * 0.06, 1.668, 0.022], 0.014, 0.014, 0.022); C([s * 0.03, 1.512, -0.066], [s * 0.2, 1.53 + (s > 0 ? 0.022 : 0), -0.02], 0.013, 0.014, 0.035); E([s * 0.1, 1.53, 0.034], [0.085, 0.036, 0.055], [0, 0, s * -0.34], 0.03); E([s * 0.058, 1.553, 0.036], [0.05, 0.03, 0.04], [0, 0, s * -0.8], 0.035); }
 
   // the right arm, thrust up and out with the sword
   const shR = [0.214, 1.54, 0.0], elR = [0.392, 1.782, -0.047], wrR = [0.494, 2.014, -0.095], inR = [-0.6, 0.3, -0.2];
@@ -476,7 +480,7 @@ function marks(F, scale, pos, nor, col, idx) {
    before, laid on the hair wherever the hair is, in the head's own frame */
 function circlet(F, scale, pos, nor, col, idx) {
   const M = headMatrix(), v = V(), N = 56, rad = [], first = pos.length / 3;
-  const at = (a, y, r) => { v.set(Math.sin(a) * r, y, 0.036 - Math.cos(a) * r).applyMatrix4(M); return [v.x, v.y, v.z]; }, yOf = (a) => 1.826 + 0.012 * Math.cos(a);
+  const at = (a, y, r) => { v.set(Math.sin(a) * r, y, 0.036 - Math.cos(a) * r).applyMatrix4(M); return [v.x, v.y, v.z]; }, yOf = (a) => 1.761 + DY + 0.012 * Math.cos(a);
   for (let i = 0; i < N; i++) { const a = i / N * 6.2832; let r = 0.05; for (let k = 0; k < 60; k++) { const p = at(a, yOf(a), r), d = F.at(p[0], p[1], p[2]); if (d > -0.0003) break; r += Math.max(-d * 0.8, 0.0015); } rad.push(r); }
   /* it lies on the highest hair near it, and runs evenly */
   const hi = rad.map((_, i) => Math.max(rad[(i + N - 2) % N], rad[(i + N - 1) % N], rad[i], rad[(i + 1) % N], rad[(i + 2) % N])), sm = hi.map((_, i) => { let t = 0; for (let j = -3; j <= 3; j++) t += hi[(i + N + j) % N]; return t / 7; });
