@@ -17,11 +17,14 @@ import { Input } from '../core/input.js';
 import { Foe } from '../actors/foes.js';
 import { S, give, equip, count, setFlag, flag } from './state.js';
 import { Shots } from './shots.js';
+import { MOVES } from './moves.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { ID, E, RISE, HEARTH, FLAME, PIECES, ROOMSOF, ground, stone, flagOf, deadId, lightOver } from '../world/embers.js';
+import { ID, E, RISE, HEARTH, FLAME, PIECES, ROOMSOF, ground, roof, stone, flagOf, deadId, lightOver } from '../world/embers.js';
 import { outfit } from '../world/embers-fire.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), rooms = () => Object.values(ROOMSOF), rnd = (k) => (Math.random() - 0.5) * 2 * k;
+/* air and water are at a height too, where a room lies over another (`y`: from, to) */
+const level = (d, p) => !d.y || (p.pos.y >= d.y[0] && p.pos.y < d.y[1]);
 const isLit = (r) => !!r.hearth && (r.hearth.always || !!flag(flagOf(r)));
 /* whoever was laid here, and the ash they have lain in: cold greys, greyer by torchlight than the floor; a gaunt face far
    back in a hood, and in it two coals (`eyes`, below) that are seen before the rest of them is */
@@ -66,6 +69,8 @@ function rouse(f, room, row, i) {
     else { f.release(); lie(); f.u = 0; f.deadT = 0; f.fallDir = f.fx * kx + f.fz * kz < 0 ? 1 : -1; f.vel.x = kx * 2.5; f.vel.z = kz * 2.5; Shots.back(f); say('undead_groan', f.pos); if (stays) S.w.dead[f.id] = true; if (G.player.target === f) G.player.target = null; }
     R.falls++; teach(); if (!stays) { R.at = 0; R.still = false; }
   };
+  /* one that throws (`throws`): the wraith's ember, from where it stands; it keeps its post */
+  if (row.throws) { f.k = { ...f.k, ranged: { ring: 10, far: 30, shy: 0 }, tellAt: 'hand', hurry: 0 }; f.moves = [{ ...MOVES.wr_ember, range: 24, minRange: 0 }]; f.heavies = false; f.posted = true; }
   f.update = (dt) => {
     proto.update.call(f, dt); if (!f.dead) { if (f.calm > 0) { f.calm -= dt; f.cool = Math.max(f.cool, 0.2); } eyes((f.ai === 'fight' ? 1 : 0.42) * (0.88 + 0.12 * Math.sin(G.t * 3.1 + i * 2))); return; }
     if (R.at < 0) { eyes(0); return; } if (f.deadT > 2) f.deadT = 2;
@@ -127,7 +132,7 @@ function darken(room, i) {
   if (!f) { const o = Embers.rows().find((q) => q.id === id), n = new Foe(o); G.foes.push(n); G.actors.push(n); rouse(n, room, { ...room.dead[i], heap: 0 }, i); n.dead = true; n.mode = 'dead'; n.hp = 0; n.ember.wake(RISE.lie); return; }   /* laid on another day, or gone into the floor since */
   f.unique = false; if (!f.dead) f.ember.reeled = false; else if (f.ember.at < 0) f.ember.wake(f.sink > 0.05 ? RISE.lie : 0); else if (f.ember.still) f.ember.wake(RISE.lie);
 }
-const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
+const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false, low: 1 }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
 function relight() { if (!held()) equip('torch'); torch.out = false; torch.gut = 0; torch.k = 1; say('torch_light', G.player.pos); }
 /* the torch held to a hearth: for as long as the key is, standing, and a blow that is felt breaks it. Nothing is kept of a try */
 let take = null;
@@ -135,10 +140,10 @@ function letGo() { if (take && take.fire) { const i = G.fx.fires.indexOf(take.fi
 
 export const Embers = {
   torch, light, douse, isLit,
-  rows: () => rooms().flatMap((r) => (r.dead || []).map((d, i) => ({ id: deadId(r, i), kind: 'dead', zone: ID, x: d.x, z: d.z, yaw: d.yaw, y: 0, sight: d.sight, hp: d.hp ?? E.dead.hp, power: d.power ?? E.dead.power, look: LOOKS[i % LOOKS.length], glow: 0.35, band: 'embers:' + r.id + ':' + i }))),
+  rows: () => rooms().flatMap((r) => (r.dead || []).map((d, i) => ({ id: deadId(r, i), kind: 'dead', zone: ID, x: d.x, z: d.z, yaw: d.yaw, y: d.y ?? 0, sight: d.sight, hp: d.hp ?? E.dead.hp, power: d.power ?? E.dead.power, look: LOOKS[i % LOOKS.length], glow: 0.35, band: 'embers:' + r.id + ':' + i }))),
   spots() {
     const out = []; for (const r of rooms()) if (r.hearth) {
-      const h = r.hearth, at = { x: h.x, z: h.z, y: ground(h.x - h.r - 0.8, h.z), r: h.r + 1.35, door: true };
+      const h = r.hearth, at = { x: h.x, z: h.z, y: h.foot ?? ground(h.x - h.r - 0.8, h.z), r: h.r + 1.35, door: true };
       if (!h.always) out.push({ ...at, id: 'embers:light:' + r.id, label: 'Hold to light the fire', when: () => !isLit(r) && !take && carries() && !torch.out, act: () => { if (!held()) equip('torch'); take = { room: r, t: 0, x: G.player.pos.x, z: G.player.pos.z, said: -1, fire: null }; } });
       out.push({ ...at, id: 'embers:torch:' + r.id, label: 'Light your torch', when: () => isLit(r) && carries() && torch.out, act: relight });
     }
@@ -148,20 +153,22 @@ export const Embers = {
   raise(g) { void g; G.rooms[ID].wake = E.fire.wake; for (const r of rooms()) settle(r); },
   heard(p) {
     let e = 0, w = 0; for (const r of rooms()) if (isLit(r)) e = Math.max(e, 1 - Math.hypot(p.pos.x - r.hearth.x, p.pos.y - r.hearth.y, p.pos.z - r.hearth.z) / 26);
-    for (const q of PIECES) { for (const d of q.draughts || []) w = Math.max(w, 0.8 * (1 - Math.hypot(p.pos.x - d.x, p.pos.z - d.z - d.hz) / 13)); } if (G.scene) { const s = E.shut; w = Math.max(w, 1 - Math.hypot(p.pos.x - s.x0, p.pos.z) / 15); }
+    for (const q of PIECES) { for (const d of q.draughts || []) if (level(d, p)) w = Math.max(w, 0.8 * (1 - Math.hypot(p.pos.x - d.x, p.pos.z - d.z - d.hz) / 13)); } if (G.scene) { const s = E.shut; w = Math.max(w, 1 - Math.hypot(p.pos.x - s.x0, p.pos.z) / 15); }
     return { embers: Math.max(0, e) ** 1.4, shutwind: Math.max(0, w), cave: 0.45 };
   },
   tick(p, dt, room) {
     const T = torch; if (G.t - T.seen > 0.6) { T.out = false; T.gut = 0; letGo(); } T.seen = G.t; G.torch = T;
     const inHand = !!p.anim.torch, burning = inHand && !T.out; room.fill = burning ? 0.1 : 0.26;
+    /* held under a low arch its light is close over it, and burned the stone there white: it is held down as the roof comes near */
+    { const over = p.anim.flame(_a) ? roof(_a.x, _a.z) - _a.y - 0.45 : 9, w = Math.min(1, Math.max(0.07, (over / 2.6) ** 2)); T.low += (w - T.low) * Math.min(1, dt * 8); }
     /* the air */
-    let air = 0, drip = 0, to = null; for (const q of PIECES) { for (const d of q.draughts || []) { const a = Math.abs(p.pos.x - d.x) / d.hx, b = Math.abs(p.pos.z - d.z) / d.hz; if (a < 1 && b < 1) { air = Math.min(1, 4 * (1 - Math.max(a, b))); to = d.to; } } for (const d of q.drips || []) if (Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < d.r) drip = 1; }
+    let air = 0, drip = 0, to = null; for (const q of PIECES) { for (const d of q.draughts || []) { if (!level(d, p)) continue; const a = Math.abs(p.pos.x - d.x) / d.hx, b = Math.abs(p.pos.z - d.z) / d.hz; if (a < 1 && b < 1) { air = Math.min(1, 4 * (1 - Math.max(a, b))); to = d.to; } } for (const d of q.drips || []) if (level(d, p) && Math.hypot(p.pos.x - d.x, p.pos.z - d.z) < d.r) drip = Math.max(drip, d.k ?? 1); }
     const sp = Math.hypot(p.vel.x, p.vel.z), blown = burning && ((air > 0 && sp > FLAME.pace) || drip);
-    if (blown) { if (!T.was) say('torch_gutter', p.pos); T.gut += dt * (drip ? 1 : Math.max(1, sp / 4.9)); } else T.gut = Math.max(0, T.gut - dt * FLAME.mend); T.was = blown;
+    if (blown) { if (!T.was) say('torch_gutter', p.pos); T.gut += dt * (drip || Math.max(1, sp / 4.9)); } else T.gut = Math.max(0, T.gut - dt * FLAME.mend); T.was = blown;
     if (T.gut >= FLAME.gutter && burning) { T.out = true; T.gut = 0; say('torch_out', p.pos); if (p.anim.flame(_a)) for (let i = 0; i < 14; i++) G.fx.soft.emit(_a.x + rnd(0.05), _a.y, _a.z + rnd(0.05), rnd(0.2), 0.5 + Math.random() * 0.6, rnd(0.2), 1.6, 0.14, 0.5, 0.5, 0.5, 0.45, -0.05, 0.6, 0.4); G.emit('torchOut'); }
     const g = T.gut / FLAME.gutter, want = T.out ? 0 : 1 - 0.68 * g - (g > 0.02 ? 0.22 * Math.abs(Math.sin(G.t * 17) * Math.sin(G.t * 7.1)) : 0); T.k += (want - T.k) * Math.min(1, dt * 14);
     const ln = to ? air * (0.7 + 0.3 * Math.sin(G.t * 5) + 1.2 * g) : 0; T.lx = (to ? to[0] : 0) * ln - p.vel.x * 0.12; T.lz = (to ? to[1] : 0) * ln - p.vel.z * 0.12;
-    for (const q of PIECES) for (const d of q.draughts || []) if (Math.random() < dt * 9) { const x = d.x + rnd(d.hx * 0.8), z = d.z - d.hz * 0.6 + Math.random() * d.hz; G.fx.soft.emit(x, ground(x, z) + 0.25 + Math.random() * 1.1, z, (d.x - x) * 0.35 + d.to[0] * 0.6, rnd(0.08), d.to[1] * 1.5, 1.5, 0.05, 0.62, 0.6, 0.57, 0.4, 0, 0.1, 0); }
+    for (const q of PIECES) for (const d of q.draughts || []) if (level(d, p) && Math.random() < dt * 9) { const x = d.x + rnd(d.hx * 0.8), z = d.z - d.hz * 0.6 + Math.random() * d.hz; G.fx.soft.emit(x, ground(x, z) + 0.25 + Math.random() * 1.1, z, (d.x - x) * 0.35 + d.to[0] * 0.6, rnd(0.08), d.to[1] * 1.5, 1.5, 0.05, 0.62, 0.6, 0.57, 0.4, 0, 0.1, 0); }
     /* the hearths */
     for (const r of rooms()) {
       const h = r.hearth; if (!h) continue; const on = isLit(r); if (!r.ebb && on !== r.front >= 0) settle(r);
@@ -198,4 +205,4 @@ export const Embers = {
 function stay(f) { const e = f.ember; f.update = () => { f.rig.root.visible = false; if (e.heap) e.heap.core.color.setRGB(0, 0, 0); }; }
 
 G.on('foes', () => { for (const f of G.foes) { if (f.zone !== ID || f.ember) continue; for (const r of rooms()) (r.dead || []).forEach((d, i) => { if (deadId(r, i) === f.id) rouse(f, r, d, i); }); } });
-outfit((lit) => { for (const id of ['torch', 'hunting_bow', 'old_staff']) if (!count(id)) give(id, 1, true); give('arrow', 30, true); if (lit && !held()) equip('torch'); });
+outfit((lit, rooms = []) => { for (const id of rooms) { setFlag(flagOf(ROOMSOF[id])); (ROOMSOF[id].dead || []).forEach((d, i) => { S.w.dead[deadId(ROOMSOF[id], i)] = true; }); } for (const id of ['torch', 'hunting_bow', 'old_staff']) if (!count(id)) give(id, 1, true); give('arrow', 30, true); if (lit && !held()) equip('torch'); });
