@@ -19,7 +19,7 @@ const w = (deg, y, rad, r = 17) => { const [x, z] = ring(deg, r); return [x, y, 
 /* the way: its middle line and how wide it is there (the radius) */
 export const WAY = [w(33, -15, 2.9, 30), w(36, -14.8, 2.4, 25.5), w(40, -14.4, 2.1, 21), w(52, -13.6, 1.9), w(70, -12.8, 1.9), w(88, -12.6, 1.75), w(105, -13.2, 1.6), w(122, -13.6, 1.75), w(140, -13, 1.95), w(155, -12.2, 2.3),
   w(172, -12.6, 2.1), w(190, -13, 1.75), w(208, -12.6, 1.6), w(226, -11.9, 1.75), w(244, -11.2, 1.9), w(262, -10.4, 1.9), w(280, -9.4, 1.9, 16), w(292, -8.2, 2.0, 12.5), [-7.4, -6.6, 3.4, 2.2], [-4.2, -4, 1.4, 2.4]];
-export const POCKET = { x: ring(157)[0], z: ring(157)[1], r: 1.75, top: 2.1 };   /* the chimney over the way's middle: open water up to y 0, and air over it */
+export const POCKET = { x: ring(157)[0], z: ring(157)[1], r: 1.75, top: 2.1, bx: ring(157, 15.2)[0], bz: ring(157, 15.2)[1], br: 2.9 };   /* the chimney over the way's middle: open water up to y 0, and air over it */
 export const HOLLOW = { x: 1.2, y: 1.4, z: 0, rx: 8.6, ry: 7.2, rz: 8 };
 const beach = (x) => Math.min(0.75, -2.1 + 0.52 * x);                              /* the hollow's floor: deep on its west, dry on its east */
 export const LEDGE = { x: -5, z: 25.5, flat: 4, wide: 9, top: 1.0 };               /* where the test begins: a shelf outside, on the south, whose sides run down into the water */
@@ -51,6 +51,8 @@ function hollow(x, y, z) {
     d = Math.min(d, Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t, z - a[2] - ez * t) - lerp(a[3], b[3], t));
   }
   const P = POCKET, py = clamp(y, -11, P.top - P.r); d = smin(d, Math.hypot(x - P.x, y - py, z - P.z) - P.r - 0.25 * Math.max(0, -y / 11), 0.8);
+  /* over the water it opens into a bell, leaning in to the middle of the rock where there is most of it: room for the eye behind you */
+  d = smin(d, Math.max(Math.hypot(x - P.bx, (y - 0.1) * (y > 0.1 ? 0.95 : 1.5), z - P.bz) - P.br, -2 - y), 0.5);
   const H = HOLLOW, k = Math.hypot((x - H.x) / H.rx, (y - H.y) / H.ry, (z - H.z) / H.rz), cave = Math.max((k - 1) * H.ry, (beach(x) - y) * 0.88);
   d = Math.min(d, cave);
   return d + (d > -1.2 && d < 1.5 ? noise(x * 0.55, y * 0.55, z * 0.55 + 40) * 0.28 : 0);
@@ -138,5 +140,5 @@ const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2],
 /* how high the dark of the way through reaches at a place of the plan, for render/gloom.js: null where there is no way */
 export function darkTop(wx, wz) {
   const x = wx - AT.x, z = wz - AT.z, r = Math.hypot(x, z); if (r > 25) return null; let top = null;
-  for (let y = -17; y < 9.5; y += 0.5) if (hollow(x, y, z) < 0.45) top = y; return top === null ? null : top + 0.9;
+  for (let y = -17; y < 9.5; y += 0.5) if (hollow(x, y, z) < 1.7) top = y; return top === null ? null : top + 0.3;
 }

@@ -27,8 +27,8 @@ void main(){
   vec2 q = vUv - 0.5; float r2 = dot(q, q);
   vec2 uv = vUv + vec2(sin(vUv.y * 9.0 + uTime * 1.1), cos(vUv.x * 8.0 + uTime * 0.9)) * 0.0011; uv = mix(uv, 0.5 + (uv - 0.5) * (1.0 - 0.05 * r2), uRush);
   vec3 c = texture2D(tScene, uv).rgb;
-  if (uRush > 0.01) { vec3 s = c; for (int i = 1; i < 6; i++) s += texture2D(tScene, 0.5 + (uv - 0.5) * (1.0 - 0.018 * float(i) * uRush)).rgb; c = mix(c, s / 6.0, uRush * smoothstep(0.02, 0.2, r2)); }
-  float z = texture2D(tDepth, uv).x; vec4 h = uInvVP * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w, d = w - uCam; float dist = min(length(d), 160.0); vec3 V = normalize(d);
+  if (uRush > 0.01) { vec3 s = c; float jj = fract(sin(dot(gl_FragCoord.xy, vec2(39.346, 11.135))) * 43758.5453); for (int i = 1; i < 6; i++) s += texture2D(tScene, 0.5 + (uv - 0.5) * (1.0 - 0.014 * (float(i) - jj) * uRush)).rgb; c = mix(c, s / 6.0, uRush * smoothstep(0.02, 0.2, r2)); }
+  float z = texture2D(tDepth, vUv).x; /* (never at the wavering place: a step of one texel in it turned the slope below on its side, and drew a line across the picture) */ vec4 h = uInvVP * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w, d = w - uCam; float dist = min(length(d), 160.0); vec3 V = normalize(d);
   float trans = exp(-dist * uDens);
   if (z < 1.0 && w.y < 0.02) {
     float deep = -w.y; vec3 n = normalize(cross(dFdx(w), dFdy(w))); if (dot(n, d) > 0.0) n = -n;
@@ -48,16 +48,16 @@ void main(){
 }`;
 const SKIN = /* glsl */`
 uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uMurk; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uTime; uniform float uDens; uniform float uDay; uniform vec4 uPool[2]; varying vec3 vW;
-vec2 rip(vec2 p){ vec3 a = texture2D(noiseTex, p * 0.043 + uTime * vec2(0.011, 0.017)).rgb, b = texture2D(noiseTex, p * 0.127 - uTime * vec2(0.02, 0.008)).rgb, c = texture2D(noiseTex, p * 0.33 + uTime * vec2(-0.03, 0.025)).rgb; return (a.rg - 0.5) * 0.8 + (b.gb - 0.5) * 0.7 + (c.rb - 0.5) * 0.4; }
+vec2 rip(vec2 p){ vec3 a = texture2D(noiseTex, p * 0.043 + uTime * vec2(0.011, 0.017)).rgb, b = texture2D(noiseTex, p * 0.127 - uTime * vec2(0.02, 0.008)).rgb, c = texture2D(noiseTex, p * 0.33 + uTime * vec2(-0.03, 0.025)).rgb; return (a.rg - 0.5) * 0.55 + (b.gb - 0.5) * 0.65 + (c.rb - 0.5) * 0.6 + (texture2D(noiseTex, p * 0.71 + uTime * vec2(0.05, -0.03)).gr - 0.5) * 0.35; }
 void main(){
   vec3 d = vW - cameraPosition; float dist = length(d); vec3 V = d / dist; vec2 g = rip(vW.xz); vec3 N = normalize(vec3(g.x * 0.62, -1.0, g.y * 0.62));
-  float ci = max(-dot(V, N), 0.0), s2 = 1.7689 * (1.0 - ci * ci), open = 1.0 - smoothstep(0.86, 1.02, s2); vec3 col;
+  float ci = max(-dot(V, N), 0.0), s2 = 1.7689 * (1.0 - ci * ci), open = 1.0 - smoothstep(0.78, 1.06, s2); vec3 col;
   vec3 R = V * 1.33 + N * (1.33 * ci - sqrt(max(1.0 - s2, 0.0))); R = normalize(R + vec3(0.0, 1e-4, 0.0)); R.y = abs(R.y);
   vec3 sky = mix(uHorizon, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.45)) * 0.9 + uSunCol * (pow(max(dot(R, uSun), 0.0), 60.0) * 1.1 + pow(max(dot(R, uSun), 0.0), 700.0) * 5.0);
   float glit = smoothstep(0.1, 0.42, abs(g.x + g.y)); vec3 back = uMurk * (0.75 + 1.5 * glit);
   col = mix(back, sky * vec3(0.82, 1.0, 0.98), open);
   for (int i = 0; i < 2; i++) { vec2 q = vW.xz - uPool[i].xy; float in0 = 1.0 - smoothstep(uPool[i].z * 0.8, uPool[i].z, length(q)); if (in0 > 0.0) col = mix(col, vec3(0.32, 0.5, 0.5) * uPool[i].w * (0.35 + 0.65 * open) * (0.7 + 0.8 * glit) , in0); }
-  float f = exp(-dist * uDens * 0.85); gl_FragColor = vec4(mix(uMurk * 1.15, col, f), 1.0);
+  float f = exp(-dist * uDens * 0.85); gl_FragColor = vec4(mix(uMurk, col, f), 1.0);
 }`;
 /* the water in the rock's hollow, from above: dark, with what light the cracks give lying on it (the sea's own sheet gives back a whole sky) */
 const POOL = /* glsl */`uniform sampler2D noiseTex; uniform float uTime; uniform float uDay; uniform vec3 uGlow; varying vec3 vW;
@@ -69,7 +69,7 @@ export const Under = {
   on: false, built: false, eyeIn: 0,
   build(D) {
     if (this.built) return; this.built = true; const u = (v) => ({ value: v }), sky = G.sky.mat.uniforms, scene = G.scene;
-    const murk = this.murk = new THREE.Color(), dens = this.dens = u(0.04), day = this.day = u(1), pools = [new THREE.Vector4(AT.x + POCKET.x, AT.z + POCKET.z, 2.6, 1), new THREE.Vector4(AT.x + HOLLOW.x, AT.z + HOLLOW.z, 8.6, 0.8)]; this.pools = pools;
+    const murk = this.murk = new THREE.Color(), dens = this.dens = u(0.04), day = this.day = u(1), pools = [new THREE.Vector4(AT.x + POCKET.bx, AT.z + POCKET.bz, 4.4, 1), new THREE.Vector4(AT.x + HOLLOW.x, AT.z + HOLLOW.z, 8.6, 0.8)]; this.pools = pools;
     this.mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: PASS, depthTest: false, depthWrite: false,
       uniforms: { tScene: u(null), tDepth: u(null), noiseTex: U.noiseTex, uInvVP: u(new THREE.Matrix4()), uCam: u(new V3()), uSun: U.uSunDir, uTime: U.uTime, uDens: dens, uDay: day, uClose: u(0), uPulse: u(0), uOpen: u(1), uRay: u(new THREE.Color()), uRush: u(0) } });
     const g = new THREE.CircleGeometry(230, 40); g.rotateX(Math.PI / 2);
@@ -94,7 +94,7 @@ export const Under = {
   burst(p, n) { if (!this.built) return; for (let i = 0; i < Math.min(n, 120); i++) this.bubble(p.pos.x + rnd(0.45), Math.min(-0.1, p.pos.y + 0.6 + rnd(0.8)), p.pos.z + rnd(0.45), 0.012 + Math.random() ** 3 * 0.07, rnd(1.4), p.vel.y * 0.25 + rnd(0.6), rnd(1.4)); },
   /* the eye goes under, and comes out */
   set(on) {
-    if (on === this.on) return; this.on = on; this.all.visible = on; const r = G.renderer, cam = G.camera;
+    if (on === this.on) return; this.on = on; this.all.visible = on; if (G.fx) G.fx.soft.mesh.visible = !on;   /* (spray is not seen from under it) */ const r = G.renderer, cam = G.camera;
     if (on) { this.kept = { far: cam.far, sky: G.sky.dome ? G.sky.dome.visible : true, col: r.getClearColor(new THREE.Color()).clone(), a: r.getClearAlpha(), water: G.water.mesh.visible }; cam.far = SEE; if (G.sky.dome) G.sky.dome.visible = false; G.water.mesh.visible = false; }
     else { const k = this.kept; cam.far = k.far; if (G.sky.dome) G.sky.dome.visible = k.sky; r.setClearColor(k.col, k.a); G.water.mesh.visible = G.zone === 'vale' || k.water; this.eyeIn = 0; }
     cam.updateProjectionMatrix();
@@ -107,11 +107,11 @@ export const Under = {
     this.day.value = damp(this.day.value, (1 - night) * (1 - 0.7 * (U.uCloud.value || 0)), 6, dt || 1);
     this.set(on);
     /* the water in the hollow, seen from over it */
-    const dry = !on && Math.hypot(c.x - AT.x, c.z - AT.z) < 13 && within(c.x, c.y, c.z), wm = G.water.mesh; if (dry !== (wm.material === this.poolMat)) wm.material = dry ? this.poolMat : G.water.mat;
+    const dry = !on && Math.hypot(c.x - AT.x, c.z - AT.z) < 22 && within(c.x, c.y, c.z), wm = G.water.mesh; if (dry !== (wm.material === this.poolMat)) wm.material = dry ? this.poolMat : G.water.mat;
     for (const [i, q] of [0.95, 0.75].entries()) this.pools[i].w = q * (0.08 + 0.92 * (1 - night));
     this.bubbles(dt, D, p);
     if (!on) return;
-    const d = sat(-c.y / 20), k = 0.05 + 0.95 * day, m = this.murk; m.setRGB(lerp(0.035, 0.008, d) * k, lerp(0.235, 0.088, d) * k, lerp(0.245, 0.118, d) * k);
+    const d = sat(-c.y / 20), k = 0.05 + 0.95 * day, m = this.murk; m.setRGB(lerp(0.03, 0.012, d) * k, lerp(0.215, 0.115, d) * k, lerp(0.2, 0.128, d) * k);
     this.dens.value = 0.044; U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
     G.renderer.setClearColor(m, 1); G.sky.sun.intensity *= lerp(0.85, 0.42, d); G.sky.hemi.intensity *= lerp(0.95, 0.72, d); G.sky.hemi.color.lerp(_c.setRGB(0.35, 0.95, 0.9), 0.55);
     this.skin.position.set(c.x, 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);

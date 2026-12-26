@@ -79,26 +79,26 @@ export function buildSite() {
   group.name = 'dive:site'; G.scene.add(group);
   /* the rock, in the kit's own stone */
   const M = new Mesher(3614); ship(M, Z, R);
-  const rock = rockMesh(lambert({ vertexColors: true }, { key: 'dive:rock', fpars: 'uniform sampler2D noiseTex;', uniforms: { noiseTex: U.noiseTex }, fcolor: /* glsl */`{ vec3 q = vWPos * 0.21; float a = texture2D(noiseTex, q.xz).r * 0.4 + texture2D(noiseTex, q.xy * 1.1).g * 0.35 + texture2D(noiseTex, q.zy * 1.1).b * 0.35, b = texture2D(noiseTex, vWPos.xz * 1.3 + vWPos.y * 0.9).r; diffuseColor.rgb *= 0.5 + 0.75 * a + 0.35 * b; }` }));
+  const rock = rockMesh(lambert({ vertexColors: true }, { key: 'dive:rock', fpars: 'uniform sampler2D noiseTex; varying vec3 vRk;', uniforms: { noiseTex: U.noiseTex }, vpars: 'varying vec3 vRk;', vmain: 'vRk = normal;', fcolor: /* glsl */`{ vec3 q = vWPos * 0.21, k = pow(abs(vRk), vec3(4.0)); k /= k.x + k.y + k.z; float a = texture2D(noiseTex, q.zy).r * k.x + texture2D(noiseTex, q.xz).r * k.y + texture2D(noiseTex, q.xy).r * k.z, b = texture2D(noiseTex, vWPos.zy * 1.1).g * k.x + texture2D(noiseTex, vWPos.xz * 1.1).g * k.y + texture2D(noiseTex, vWPos.xy * 1.1).g * k.z; diffuseColor.rgb *= 0.42 + 0.8 * a + 0.45 * b; }` }));
   group.add(rock);
   /* the lights: a stalk or two with a few small bulbs on it, thicker toward where the way goes on. From the ship's stern along the
      bed to the mouth, on the floor and the walls of the way, close about the foot of the chimney, and to the hollow's water */
   const L = new Mesher(36140), bulb = (x, y, z, r) => { L.at(x, y, z, R() * 6); L.ink(0xffffff, 0, 0.1); L.col.setRGB(TEAL[0], TEAL[1], TEAL[2]); L.drum(0, -r, 0, r * 0.45, r, r, 6, false, 0.9); L.drum(0, 0, 0, r, r * 0.35, r, 6, true, 1); };
-  const lamp = (x, y, z, n, nx = 0, ny = 1, nz = 0) => { for (let i = 0; i < n; i++) { const h = R.range(0.12, 0.5), a = R() * 6.283, q = R.range(0, 0.4), bx = x + Math.cos(a) * q * (1 - Math.abs(nx)) + nx * h, by = y + ny * h + (1 - Math.abs(ny)) * Math.sin(a) * q, bz = z + Math.sin(a) * q * (1 - Math.abs(nz)) + nz * h; bulb(bx, by, bz, R.range(0.05, 0.1)); L.ink(0x1c2a1a, 0, 0.1); L.col.setRGB(0.004, 0.03, 0.022); L.at((bx + x) / 2, (by + y) / 2, (bz + z) / 2); L.box(0, 0, 0, 0.012 + Math.abs(bx - x) / 2, Math.max(0.02, Math.abs(by - y) / 2), 0.012 + Math.abs(bz - z) / 2, 0, 1); } };
+  const lamp = (x, y, z, n, nx = 0, ny = 1, nz = 0) => { for (let i = 0; i < n; i++) { const h = R.range(0.12, 0.5), a = R() * 6.283, q = R.range(0, 0.4), bx = x + Math.cos(a) * q * (1 - Math.abs(nx)) + nx * h, by = y + ny * h + (1 - Math.abs(ny)) * Math.sin(a) * q, bz = z + Math.sin(a) * q * (1 - Math.abs(nz)) + nz * h; bulb(bx, by, bz, R.range(0.05, 0.1)); for (let k = 1; k < 5; k++) { const u = k / 5; L.ink(0x1c2a1a, 0, 0.1); L.col.setRGB(0.004, 0.05, 0.036); L.at(lerp(x, bx, u), lerp(y, by, u), lerp(z, bz, u), a); L.box(0, 0, 0, 0.011, 0.011 + h * 0.1 * Math.abs(ny), 0.011, 0, 1); } } };
   const [sx, sz] = shipAt(0, SHIP.len / 2 + 2), mx = WAY[0][0], mz = WAY[0][2];
-  for (let i = 0; i <= 9; i++) { const u = i / 9, x = lerp(sx, mx + 1.5, u) + R.range(-0.8, 0.8), z = lerp(sz, mz + 4, u) + R.range(-0.8, 0.8), [wx, wz] = world(x, z), y = Z.ground(wx, wz); lamp(wx, y, wz, 4 + Math.round(u * 5)); if (i % 3 === 0) glows.push([wx, y + 0.8, wz, 0.24, 9]); }
+  for (let i = 0; i <= 9; i++) { const u = i / 9, x = lerp(sx, mx + 1.5, u) + R.range(-0.8, 0.8), z = lerp(sz, mz + 4, u) + R.range(-0.8, 0.8), [wx, wz] = world(x, z), y = Z.ground(wx, wz); lamp(wx, y, wz, 4 + Math.round(u * 5)); if (i % 3 === 0) glows.push([wx, y + 0.8, wz, 0.17, 8]); }
   { const [wx, wz] = world(mx, mz); for (let a = 0; a < 12; a++) { const d = [Math.cos(a / 12 * 6.283), Math.sin(a / 12 * 6.283)], sx2 = Math.cos(0.58), sz2 = -Math.sin(0.58); let r = 1; const q = (rr) => [wx - 1.3 * Math.sin(0.58) + d[0] * rr * sx2, WAY[0][1] + 0.1 + d[1] * rr, wz - 3.6 + d[0] * rr * sz2]; while (r < 5 && rockAt(...q(r)) > 0.05) r += 0.12; if (r < 5) { const p = q(r), n = rockOut(...p); lamp(p[0], p[1], p[2], 3, n.x, n.y, n.z); } } }
   for (let i = 2; i < WAY.length; i++) {
     const a = WAY[i - 1], b = WAY[i], end = i > 17;
     for (const u of [0.25, 0.75]) {
       const x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), z = lerp(a[2], b[2], u), [wx, wz] = world(x, z), way = Math.abs(i - 9) < 2 || end ? 3 : 1;
       for (let q = 0; q < way; q++) { const an = q ? R() * 6.283 : -1.57 + R.range(-0.7, 0.7), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ox = -(b[2] - a[2]) / l, oz = (b[0] - a[0]) / l; let r = 0.6; const f = (rr) => [wx + ox * Math.cos(an) * rr, y + Math.sin(an) * rr, wz + oz * Math.cos(an) * rr]; while (r < 5 && rockAt(...f(r)) > 0.04) r += 0.1; if (r >= 5) continue; const p = f(r), n = rockOut(...p); lamp(p[0], p[1], p[2], 3 + (way > 1 ? 2 : 0), n.x, n.y, n.z); }
-      if (u < 0.5) glows.push([wx, y, wz, 0.3 + 0.1 * (way > 1), 11]);
+      if (u < 0.5) glows.push([wx, y, wz, 0.17 + 0.08 * (way > 1), 10]);
     }
   }
   /* the day that finds its way in over the pocket and the hollow: cracks in the roof, too narrow for a hand */
   const D = new Mesher(36141), crack = (x, z, len, yaw, k) => { for (let i = 0; i < 9; i++) { const u = (i / 8 - 0.5) * len, q = Math.sin(i * 2.4) * 0.14, wx = AT.x + x + Math.cos(yaw) * u + Math.sin(yaw) * q, wz = AT.z + z - Math.sin(yaw) * u + Math.cos(yaw) * q, y = ROCK.ceil(wx, wz, 0.4, 12); if (y > 12) continue; D.at(wx, y - 0.02, wz, yaw + R.range(-0.3, 0.3)); D.ink(0xffffff, 0, 0); D.col.setRGB(0.75 * k, 0.9 * k, k); D.box(0, 0, 0, len / 15, 0.05, 0.035 + 0.05 * (1 - Math.abs(u) * 2 / len), 0, 1); } };
-  crack(POCKET.x, POCKET.z, 1.9, 0.5, 1); crack(HOLLOW.x + 1.5, -0.6, 5.5, 0.9, 1.25); crack(HOLLOW.x - 1.8, 1.4, 2.4, 2.2, 1); crack(HOLLOW.x + 3.2, 2, 2.6, 0.2, 1);
+  crack(POCKET.bx, POCKET.bz, 2.4, 0.5, 1); crack(HOLLOW.x + 1.5, -0.6, 5.5, 0.9, 1.25); crack(HOLLOW.x - 1.8, 1.4, 2.4, 2.2, 1); crack(HOLLOW.x + 3.2, 2, 2.6, 0.2, 1);
   const day = new THREE.MeshBasicMaterial({ vertexColors: true }); const cracks = D.mesh('dive:day'); cracks.material = day; cracks.castShadow = false; group.add(cracks);
   /* and where it falls: a faint shaft from the hollow's crack down to its water and its sand */
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 2.3, 8.4, 20, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 1 } }, vertexShader: 'varying vec2 vU; varying float vE; void main(){ vU = uv; vec3 n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vE = abs(dot(n, normalize(p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec2 vU; varying float vE; uniform float uK; void main(){ gl_FragColor = vec4(vec3(0.55, 0.75, 0.8) * uK * 0.13 * vE * vE * smoothstep(0.0, 0.35, vU.y), 1.0); }' }));
@@ -126,8 +126,8 @@ export function buildSite() {
   const dark = gloomMap({ zone: ZONE, x: AT.x, z: AT.z, hx: 25, hz: 25, dark: () => 0.94, mouth: [AT.x + WAY[1][0] + 1, AT.z + WAY[1][2] + 2], ramp: [0, 11] }, darkTop);
   under({ id: 'dive:way', zone: ZONE, kind: 'cave', size: 24, box: [AT.x - 24, AT.x + 24, AT.z - 24, AT.z + 27], at: (x, y, z) => (site.on && y > -1.4 && within(x, y + 1, z) ? { k: 1 } : null) });
   under({ id: 'dive:water', zone: ZONE, kind: 'water', size: 10, box: [-1024, 1024, -1024, 1024], at: () => (site.on && G.diving && G.diving.under ? { k: 1 } : null) });
-  const rows = [...glows.map(([x, y, z, r, reach]) => ({ zone: ZONE, x, y: y - 0.5, z, glow: true, dark: 1, r, reach, color: [0.16, 0.95, 0.75] })),
-    { zone: ZONE, x: AT.x + POCKET.x, y: 0.9, z: AT.z + POCKET.z, glow: true, dark: 1, r: 0.22, reach: 9, lit: [0.75, 0.9, 1] }, { zone: ZONE, x: AT.x + HOLLOW.x + 1.5, y: 5.4, z: AT.z - 0.4, glow: true, dark: 1, r: 1.1, reach: 17, lit: [0.8, 0.92, 1] }];
+  const rows = [...glows.map(([x, y, z, r, reach]) => ({ zone: ZONE, x, y: y - 0.5, z, glow: true, dark: 1, r, reach, color: [0.24, 0.85, 0.7] })),
+    { zone: ZONE, x: AT.x + POCKET.bx, y: 1.3, z: AT.z + POCKET.bz, glow: true, dark: 1, r: 0.22, reach: 9, lit: [0.75, 0.9, 1] }, { zone: ZONE, x: AT.x + HOLLOW.x + 1.5, y: 5.4, z: AT.z - 0.4, glow: true, dark: 1, r: 1.1, reach: 17, lit: [0.8, 0.92, 1] }];
   for (const q of rows) if (q.lit) Object.defineProperty(q, 'color', { get() { const k = 0.06 + 0.94 * (1 - (U.uNight.value || 0)); return q.lit.map((v) => v * k); } });
   GLOWS.push(...rows);
   site = {
