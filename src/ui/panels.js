@@ -41,7 +41,7 @@ const settings = { ...DEF };
 const WARDS = { hush: 'crouched, you are heard half as far', fall: 'a fall hurts half as much', well: 'a drink gives back a quarter of your magicka' };
 const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['shield', 'Off hand'], ['body', 'Armour'], ['charm', 'Charm'], ['hands', 'Hands'], ['cloak', 'Cloak'], ['legs', 'Legs']];
 const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields & Torches'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
-const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', head: 'Armour', hands: 'Armour', legs: 'Armour', charm: 'Charm', potion: 'Draught', flask: 'Refills when you rest', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
+const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', head: 'Armour', hands: 'Armour', legs: 'Armour', charm: 'Charm', cloak: 'Cloak', potion: 'Draught', flask: 'Refills when you rest', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
