@@ -25,6 +25,7 @@ import { dressChapel } from './chapelkeep.js';   /* what the chapel's grave robb
 import { dressFour } from './valefour.js';   /* what the enemies of the four newest places have about them (Session 3565), on a line of its own */
 import { buildOak } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
 import { buildChapel } from './chapel.js';   /* the chapel in the wood south of the bay (Session 3581), on a line of its own */
+import { buildEngine } from './engine.js';   /* the old war engine in the wood north of the west road (Session 3608), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -1320,7 +1321,7 @@ function farm(scene) {
   const W = (lx, lz) => [s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw)];
   let q = W(-0.5, 2.2); crate(M, q[0], q[1], 0.45, s.yaw + 0.2); q = W(0.5, 2.3); crate(M, q[0], q[1], 0.36, s.yaw - 0.4); q = W(-1.6, 2.0); barrel(M, q[0], q[1]); q = W(1.6, 2.6); lampPost(M, q[0], q[1]);
   M.at(s.x, y, s.z, s.yaw).ink(0x7a5a2a, SURF.cloth).cloth([-1.6, 2.5, 0.9], [1.6, 2.5, 0.9], [1.6, 2.0, 2.9], [-1.6, 2.0, 2.9], 0.2); M.ink(C.woodD, SURF.wood).box(-1.55, 1.0, 2.9, 0.04, 1.0, 0.04).box(1.55, 1.0, 2.9, 0.04, 1.0, 0.04);
-  fence(M, 92, 252, 92, 262); fence(M, 92, 262, 104, 266);
+  fence(M, 92, 252, 92, 262); fence(M, 92, 262, 102.4, 265.5);   /* it ends against the oak there, which grew up through its last post */
   scene.add(M.mesh('farm'));
 }
 
@@ -2078,6 +2079,7 @@ export function buildVale(scene) {
   out.oak = buildOak(g); out.chests.push(out.oak.chest);   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): its chest in the bowl among the limbs, after the swallow hole's, for the same reason */
   out.chapel = buildChapel(g); out.chests.push(out.chapel.chest);   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): its chest on the belfry's floor, after the oak's, for the same reason */
   dressChapel(g, out);   /* its graves dug open and the robbers' cart (world/chapelkeep.js; Session 3590) */
+  out.engine = buildEngine(g); out.chests.push(out.engine.chest);   /* the old war engine in the wood north of the west road (world/engine.js; Session 3608): its chest in the counterweight's box, after the chapel's, for the same reason */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }

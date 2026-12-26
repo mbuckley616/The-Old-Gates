@@ -858,6 +858,7 @@ try {
     'crypt-niche:plain',
     'crypt:plain',
     'den:bound',
+    'engine:bound',
     'falls:plain',
     'farmstead:bound',
     'gate-behind:plain',

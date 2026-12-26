@@ -158,3 +158,5 @@
 .op-skip{position:absolute;right:22px;bottom:18px;font:14px var(--fell);color:#8a7a58;opacity:0;transition:opacity .6s}
 .op-skip.on{opacity:.85}.op-skip b{margin:0 5px}
 .op-skip i{position:absolute;left:0;right:0;bottom:-4px;height:2px;background:#d8b46a;transform:scaleX(0);transform-origin:left}
+/* a window too narrow for a long title beside the round map: the title is set smaller (Session 3607) */
+@media (max-width:1500px){.b-title{padding:4px 3vw 6px;font-size:max(20px,2.7vw)}.b-sub{font-size:max(15px,1.4vw)}}
