@@ -1,11 +1,12 @@
 /* The Vault of the Tide, V0: the tide (Session 3619; docs/regions/ironhaven-dungeons.md, his answers in docs/decisions.md). A
-   round hall under the lake, two thirds of it under black water when you come in. Strike a bell and in ninety seconds the water
+   round hall under the lake, two thirds of it under black water when you come in. Strike a bell and in a little over a minute the water
    is gone; strike it again and it comes back. This file is the room's row and what holds its parts together:
 
      ironhaven-vault-parts.js    THE LIST OF ITS PIECES, AND HOW A LATER ONE JOINS ON: its head is the contract. Read that first
      ironhaven-vault-plan.js     every number, and the ground, the ceilings and the water's curve, as plain functions
      ironhaven-vault-tide.js     whether it is in or out, how high it stands now, and what it does with a body
      ironhaven-vault-stone.js    the plain shell, part by part, and the stone that is dark where the water was
+     ironhaven-vault-solid.js    what of the walls is solid, and the recesses in the round wall
      ironhaven-vault-water.js    the sheet, the whirls, the falls, the lake in the eye of the roof
      ironhaven-vault-things.js   the bells, the gates, the lamps
      ironhaven-vault-pale.js     the pale thing in the water, its first form
@@ -25,6 +26,7 @@ import { PARTS, lintels, troughs, mesher, meshOf, stoneMaterial, VAULT_U } from 
 import { buildSheet, buildFalls, buildRuns, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
 import { buildBells, buildGates, buildLamps, moveThings, ring, blow, shot, bells } from './ironhaven-vault-things.js';
 import { palely, resetPale } from './ironhaven-vault-pale.js';
+import { solids } from './ironhaven-vault-solid.js';
 import { gloomVolume } from '../render/gloom.js';
 import { clamp, damp } from '../core/util.js';
 import { Input } from '../core/input.js';
@@ -35,7 +37,7 @@ const noPale = () => PIECES.some((p) => p.pale === false);
 function build(g, zone) {
   const k = { T, plan: PLAN, tide: { ...TIDE, ring }, group: g, zone, mesher, mesh: (M, name, o) => { const m = meshOf(M, name, o); if (m) g.add(m); return m; }, stone: (m) => { m.material = stoneMaterial(); return m; } };
   for (const id in PARTS) if (!gone(id)) PARTS[id](k);
-  lintels(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
+  lintels(zone); solids(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
   sheet = buildSheet(); g.add(sheet, buildFalls(), buildRuns(), buildPane());
   zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.2 : -1.0);
   zone.struck = blow; zone.shot = shot;
@@ -106,7 +108,7 @@ export const VAULTROOM = {
   plan: [[-4, -157, 4, -64], [-46, -46, 46, 46], [T.pillars.x0, T.pillars.z0, T.pillars.x1, T.pillars.z1], [T.gallery.x0, 64, T.gallery.x1, T.gallery.z1], [T.well.x - 5, T.well.z - 5, T.well.x + 5, T.well.z + 5]],
   foes() { return [...(gone('dead') ? [] : FOES.map(([n, x, z, yaw, y]) => ({ id: 'vault:' + n, kind: 'dead', x, z, y: y || T.FLOOR, yaw, sinks: true, stay: true }))), ...PIECES.flatMap((p) => p.foes || [])].map((f) => ({ zone: ID, ...f })); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {})), {
-    'ironhaven-vault': { name: 'The Vault of the Tide: the first bell', what: 'the great round hall under the lake off Ironhaven, still plain stone, two thirds full of black water. The bell beside you moves the water: strike it with your weapon, shoot it, or press E, and in a minute and a half the hall is empty and you can walk down to its floor. Strike it again and the water comes back. Something pale is swimming far down', hour: 12, zone: ID, say: 'Strike the bell.', at: [2.4, -58.6, -2.35], y: 60, setup() { kit.blooded(); wading(true); resetPale(); } },
+    'ironhaven-vault': { name: 'The Vault of the Tide: the first bell', what: 'the great round hall under the lake off Ironhaven, still plain stone, two thirds full of black water. The bell beside you moves the water: strike it with your weapon, shoot it, or press E, and in a little over a minute the hall is empty and you can walk down to its floor. Strike it again and the water comes back. Something pale is swimming far down', hour: 12, zone: ID, say: 'Strike the bell.', at: [2.4, -58.6, -2.35], y: 60, setup() { kit.blooded(); wading(true); resetPale(); } },
     'ironhaven-vault-well': { name: 'The Vault of the Tide: the ride up the well', what: 'at the foot of a dark well 58 metres deep, the water out of the hall. Strike the bell and the water comes back, and carries you up to the top in the dark', hour: 12, zone: ID, say: 'Strike the bell, and let the water carry you up.', at: [-9.2, 105.8, 0], y: 4, setup() { kit.blooded(); wading(false); resetPale(); } },
     'ironhaven-vault-bridge': { name: 'The Vault of the Tide: the high bridge', what: 'on the bridge across the top of the hall, held up by a stone giant, sixteen metres over the water. Step off: with the water in it is a dive and does no hurt. The great bell at the bridge’s end lets the water out, and then the same step kills', hour: 12, zone: ID, say: 'Step off the side.', at: [0, 6, 0], y: 74, setup() { kit.blooded(); wading(true); resetPale(); } },
   }),

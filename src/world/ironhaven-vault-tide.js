@@ -6,7 +6,7 @@
    Who floats, who sinks, what a fall into it does, and how nobody is held under a roof: the zone's own answers, below. */
 import { G } from '../game/ctx.js';
 import { S } from '../game/state.js';
-import { T, ground, roof, chamber, curve, needs } from './ironhaven-vault-plan.js';
+import { T, RB, ground, roof, chamber, recess, curve, needs } from './ironhaven-vault-plan.js';
 import { PIECES } from './ironhaven-vault-parts.js';
 import { Zones } from './collide.js';
 import { clamp } from '../core/util.js';
@@ -38,8 +38,8 @@ export function topAt(x, z) {
    under the ceiling, however high the water stands outside, and one who comes out from under a roof goes up at `up` metres a second */
 const RISE = 9, HEAD = 0.9;
 export function waterFor(x, z, b, dt) {
-  const L = topAt(x, z), c = L > 10 ? chamber(x, z) : null;
-  let w = c ? Math.min(L, roof(x, z) - HEAD) : L;
+  const L = topAt(x, z), c = L > 10 ? chamber(x, z) : null, h = b ? recess(x, z, b.pos.y) : null;   /* (in a recess of the round wall, under its own head) */
+  let w = c ? Math.min(L, roof(x, z) - HEAD) : h !== null ? Math.min(L, h - HEAD) : L;
   if (b && b.sinks) { b.under = L - b.pos.y; if (b.under > 1 && !b.grounded && b.vel.y < -3) b.vel.y = -3; return -1e9; }
   if (b && dt) { const feet = w - 1.25; if (feet > b.pos.y + 1 && ground(x, z) < feet) w = Math.min(w, b.pos.y + 1.25 + RISE * dt); }
   return w;
@@ -59,6 +59,11 @@ export function flow(p) {
     else if (c === 'neck') V.x = -k;
     else if (z < W.z - 1.6) { V.z = k; let near = 1e9, side = 0; for (const q of P.xs) if (Math.abs(x - q) < near) { near = Math.abs(x - q); side = x < q ? -1 : 1; } if (near < 1.7) V.x = side * 3; }
     else { V.x = -k; V.z = clamp(W.z - z, -1.5, 1.5); }
+  }
+  /* and off what stands out over a swimmer the water is lifting: out of a recess before it is full to the head, and from under a band of the wall */
+  else if (p.wet > 0.8 && Math.hypot(x, z) > T.R - 1.4 && Math.hypot(x, z) <= RB + 0.1 && ground(x, z) < p.pos.y + 1) {
+    const r = Math.hypot(x, z), y = p.pos.y, h = recess(x, z, y); let k = 0; if (h !== null) { if (L > h - 1.6) k = clamp(3 + (L - h), 1.6, 5); } else if (coming() || L > y + 2) for (const [y0, , o] of T.bands) if (y0 > y + 0.4 && y0 < y + 2.6 && r > T.R - o - 0.5) k = 1.8;
+    if (k) { V.x = -x / r * k; V.z = -z / r * k; }
   }
   /* up the well it draws you slowly to the middle, clear of the walls and with room for the view behind you; let go near the top */
   else if (p.wet > 0.8 && coming() && L > 5.5 && L < 55) { const dx = W.x - x, dz = W.z - z, d = Math.hypot(dx, dz); if (d < W.r && d > 0.3) { const k = Math.min(1.1, d * 0.6) / d; V.x = dx * k; V.z = dz * k; } }

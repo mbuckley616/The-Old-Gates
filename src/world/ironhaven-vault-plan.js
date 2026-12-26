@@ -13,12 +13,19 @@
    This file imports nothing of the game's, so anything may import it. */
 export const T = {
   R: 65, FLOOR: 4, OUT: 2, IN: 58, WALL: 80, DOME: 10.4,
-  SECS: 90,                      /* the water's whole journey, one way */
+  SECS: 67,                      /* the water's whole journey, one way (90 until he played it, 26 Dec: "a biiit too long"; Session 3649). The drain's music is written to it: core/vault-scores.js */
   RING: 10,                      /* how long the hall answers a bell */
   ROCK: 300, SOLID: 290,
   /* the stair under the lake: [z, y] down its middle, and how high and wide it is */
   way: { line: [[-157, 106], [-151, 106], [-116, 86], [-110, 86], [-68, 60], [-60, 60]], hw: 4, high: 9 },
   quay: { x0: -10, x1: 10, z: -55, y: 60 },
+  /* THE ROUND WALL (Session 3649): four tiers of arches, each a recess one can stand in: `n` round the hall, the first turned `off` of a
+     share from the quay; the sill, where the head springs, half its width. The fourth's sill is a step under the full water, so that a
+     swimmer walks in. `inset`: how deep they are, and `room` how far in there is ground. `bands`: the courses that stand out between, y0, y1, how far */
+  tiers: [{ n: 18, off: 0.5, y0: 4, y1: 23, sill: 4, spring: 13.8, hw: 7.2 }, { n: 22, off: 0, y0: 25, y1: 41, sill: 25.5, spring: 33, hw: 6 }, { n: 26, off: 0, y0: 43, y1: 55.2, sill: 43.5, spring: 48.4, hw: 5 }, { n: 30, off: 0, y0: 56.6, y1: 80, sill: 57.1, spring: 64.9, hw: 4.1 }],
+  inset: 2.2, room: 2.15, bands: [[23, 25, 0.7], [41, 43, 0.7], [55.2, 56.6, 0.5], [78.4, 80, 1.5]],
+  /* those of them that are ways through: tier, which, and their own sill, spring and half width */
+  ways: [{ t: 3, i: 0, sill: 60, spring: 65, hw: 4 }, { t: 3, i: 16, sill: 60, spring: 63.5, hw: 3.5 }, { t: 0, i: 8, sill: 4, spring: 7.5, hw: 3.5 }],
   /* the rim stair: from the quay's east side round by the east. Four flights of 14, a landing after each but the last */
   rim: { r0: 59.5, flight: 19.5, rest: 5, drop: 14, n: 4 },
   /* the short stairs up to the bridge's two ends: up one lane along the wall, a turn, and back up the other */
@@ -71,6 +78,21 @@ export function rimY(s) {
   for (let i = 0; i < n; i++) { if (s <= flight) return y - drop * clamp(s / flight, 0, 1); s -= flight; y -= drop; if (i < n - 1) { if (s <= rest) return y; s -= rest; } }
   return y;
 }
+export const RB = R + T.room;                                               /* how far out the round wall's recesses go, for a body's middle */
+/* one arch of the wall: its own sill, spring and half width, or those of a way through */
+export const arch = (t, i) => T.ways.find((w) => w.t === t && w.i === i) || T.tiers[t];
+/* the recess a place in the ring lies in, for one whose feet are at y: how high its head is there, or null (a pier, or the open hall) */
+export function recess(x, z, y) {
+  const r = Math.hypot(x, z); if (r <= R || r > RB + 0.01) return null; const a = angle(x, z);
+  for (let t = 0; t < T.tiers.length; t++) { const q = T.tiers[t]; if (y >= q.y1 - 1) continue; const s = TAU / q.n, k = (a < 0 ? a + TAU : a) / s - q.off, i = Math.round(k), u = Math.abs(k - i) * s * R, A = arch(t, ((i % q.n) + q.n) % q.n); return u > A.hw ? null : A.spring + Math.sqrt(A.hw * A.hw - u * u); }
+  return null;
+}
+/* the high recesses each have a small round of bronze at the back, which moves the water as a bell does: or one who stood in one while
+   the water left would be left there. Where each hangs: its place, its sill, its angle. None where a stair or a landing fills the recess */
+export const PLATES = []; export function plates() {
+  if (!PLATES.length) T.tiers.forEach((q, t) => { for (let i = 0; t && i < q.n; i++) { const a = (i + q.off) * TAU / q.n, [x, z] = at(a, R + 1), [bx, bz] = at(a, R + T.inset - 0.1); if (arch(t, i) === q && ground(x, z) < q.sill - 1) PLATES.push({ x, z, bx, bz, a, y: q.sill, t, i, hw: q.hw }); } });
+  return PLATES;
+}
 export const wayY = (z) => { const L = T.way.line; for (let i = 1; i < L.length; i++) if (z <= L[i][0]) return mix(L[i - 1][1], L[i][1], (z - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; };
 /* the two double stairs: where each begins, and which way round it goes */
 export const TWINS = [{ id: 'near', a: -Math.asin(10 / 62), dir: -1, foot: 60 }, { id: 'far', a: Math.PI + Math.asin(18.5 / 62), dir: 1, foot: 60 }];
@@ -84,7 +106,8 @@ export const rampS = (x, z) => { const D = T.deep; let a = Math.atan2(x - D.x, -
 export function ground(x, z) {
   const r = Math.hypot(x, z), W = T.well;
   if (z < -R + 1.5 && z >= T.way.line[0][0] && Math.abs(x) <= T.way.hw) return wayY(z);
-  if (r <= R) {
+  const V = T.gallery, H0 = T.pass; if (r > R && z > 0 && r <= RB) { if (x >= H0.x0 && x <= H0.x1) return FLOOR; if (x >= V.x0 && x <= V.x1) return V.y; }
+  if (r <= RB) {   /* the hall, and the recesses of its wall: behind a stair or a landing they are its own height */
     const Q = T.quay, P = T.pier, D = T.deep; 
     if (r > T.lane.in0) {
       const a = angle(x, z); if (r > T.rim.r0 && a > 0 && a < 2) { const s = (a - RIM0) * RIMR; if (s > -1.5 && s < RIM_LONG) return rimY(Math.max(0, s)); }
@@ -109,7 +132,7 @@ export function ground(x, z) {
 }
 /* the low rooms, whose ceiling the water reaches: 'pass', 'pillars', 'neck' (between them and the well) and 'niche'; else null */
 export function chamber(x, z) {
-  if (Math.hypot(x, z) <= R) return null; const W = T.well, P = T.pillars, H = T.pass, N = T.niche;
+  if (Math.hypot(x, z) <= RB) return null; const W = T.well, P = T.pillars, H = T.pass, N = T.niche;
   if (Math.hypot(x - W.x, z - W.z) <= W.r) return null;
   if (z > 0 && z < H.z1 && x >= H.x0 && x <= H.x1) return 'pass';
   if (z >= P.z0 && z <= P.z1 && x >= P.x0 && x <= P.x1) return 'pillars';
@@ -120,7 +143,7 @@ export function chamber(x, z) {
 export const domeY = (x, z) => { const E = T.eye, k = Math.hypot(x, z) / R; if (Math.hypot(x - E.x, z - E.z) < E.r) return E.pane; return T.WALL + T.DOME * Math.sqrt(Math.max(0, 1 - k * k)); };
 export function roof(x, z) {
   const c = chamber(x, z); if (c) return c === 'pass' ? FLOOR + T.pass.high : c === 'niche' ? T.niche.y + T.niche.high : FLOOR + T.pillars.high;
-  if (Math.hypot(x, z) <= R) return domeY(x, z);
+  { const r = Math.hypot(x, z); if (r <= R || (r <= RB && !(z < 0 && Math.abs(x) <= T.way.hw))) return domeY(x, z); }
   if (z < 0) return wayY(z) + T.way.high;
   if (Math.hypot(x - T.well.x, z - T.well.z) <= T.well.r) return T.well.top;
   return T.gallery.y + T.gallery.high;

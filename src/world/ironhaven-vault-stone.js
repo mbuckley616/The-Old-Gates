@@ -6,7 +6,7 @@
 import { lambert } from '../render/shared.js';
 import { rng } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
-import { T, at, angle, ground, rimY, wayY, twinY, domeY, TWINS, RIM0, RIMR, RIM_LONG, rampS } from './ironhaven-vault-plan.js';
+import { T, RB, plates, arch as archOf, at, angle, ground, rimY, wayY, twinY, domeY, TWINS, RIM0, RIMR, RIM_LONG, rampS } from './ironhaven-vault-plan.js';
 
 const PI = Math.PI, TAU = PI * 2, { R, FLOOR } = T;
 const PALE = 0xa9b3a8, PALE2 = 0x98a49b, DARK = 0x5a6865, DEEP = 0x3f4b4b, BRONZE = 0x4f8a72;
@@ -70,7 +70,7 @@ export function meshOf(M, name, { cast = false } = {}) { if (!M.p.length) return
 
 /* a wall seen from its open side, laid along a line that may bend: `map(u, y, d)` is the place u metres along, at height y and d metres
    back into the stone. A blind arch is a jamb, a round head and a dark back; one with `open` has no back */
-const SEG = 7;
+const SEG = 7, BLIND = 0.4, BACK = R + T.inset + 0.1;   /* the arcades on the quay, the stairs and the landings are only cut into their faces, and closed: a body stops at the face (Session 3649) */
 export function bay(M, map, u0, u1, y0, y1, arch, ink = PALE) {
   M.ink(ink, 1, 0.05); const q = (a, b, c, d) => M.quad(a, b, c, d);
   const flat = (a, b, lo, hi, d = 0) => { if (b - a < 0.02 || hi - lo < 0.02) return; const n = Math.max(1, Math.ceil((b - a) / 4)); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, r = a + (b - a) * (i + 1) / n; q(map(p, lo, d), map(r, lo, d), map(r, hi, d), map(p, hi, d)); } };
@@ -127,11 +127,11 @@ export const PARTS = {
     M.ink(DARK, 1, 0.05); M.quad([-hw, 106, L[0][0]], [hw, 106, L[0][0]], [hw, 115, L[0][0]], [-hw, 115, L[0][0]]); M.ink(BRONZE, 0, 0.05); for (const s of [-1, 1]) M.box(s * 1.35, 108.6, L[0][0] + 0.12, 1.28, 2.6, 0.12);
     cut(M, 'way', k);
   },
-  wall(k) {
-    const M = mesher(2), C = TAU * R, tier = (n, off, y0, y1, h, hw) => { for (let i = 0; i < n; i++) { const w = C / n, c = (i + off) * w, a = c / R, mid = a % TAU; const open = y0 === 60 ? (i === 0 || i === GAL ? 1 : 0) : y0 === 4 && Math.abs(mid - PASS) < 0.05 ? 1 : 0; const o = open === 0 ? { c: 0, hw, sill: y0 + (y0 > 5 ? 1.2 : 0), spring: y0 + h - hw } : y0 === 4 ? { c: 0, hw: 3.5, spring: 4 + 7 - 3.5, open: true, deep: 1.6 } : i === 0 ? { c: 0, hw: 4, spring: 65, open: true, deep: 0.4 } : { c: 0, hw: 3.5, spring: 63.5, open: true, deep: 1 }; bay(M, inside(R, a), -w / 2, w / 2, y0, y1, o); } };
-    const PASS = PI - Math.asin(11.3 / R), GAL = 16;
-    tier(18, 0.5, 4, 23, 17, 7.2); tier(22, 0, 25, 41, 14, 6); tier(26, 0, 43, 58.6, 12, 5); tier(30, 0, 60, T.WALL, 9, 4.1);
-    M.ink(PALE, 0, 0.04); for (const [y0, y1, o] of [[23, 25, 0.7], [41, 43, 0.7], [58.6, 60, 0.45], [78.4, 80, 1.5]]) for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, p = at(a, R - o), q = at(b, R - o), P = at(a, R + 0.1), Q = at(b, R + 0.1); M.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]); M.quad([p[0], y1, p[1]], [q[0], y1, q[1]], [Q[0], y1, Q[1]], [P[0], y1, P[1]]); M.quad([q[0], y0, q[1]], [p[0], y0, p[1]], [P[0], y0, P[1]], [Q[0], y0, Q[1]], 0.6, 0.6, 0.6, 0.6); }
+  wall(k) {   /* its arches are the plan's (`T.tiers`), and what of it is solid is in ironhaven-vault-solid.js */
+    const M = mesher(2), C = TAU * R;
+    T.tiers.forEach((q, t) => { for (let i = 0; i < q.n; i++) { const w = C / q.n, A = archOf(t, i), way = A !== q; bay(M, inside(R, (i + q.off) * w / R), -w / 2, w / 2, q.y0, q.y1, { c: 0, hw: A.hw, sill: A.sill, spring: A.spring, open: way, deep: way ? [1.6, 0, 0, i ? 1 : 0.4][t] : T.inset }); } });
+    for (const p of plates()) { const [tx, tz] = [Math.cos(p.a), Math.sin(p.a)], c = (g, r, d) => [p.bx + tx * Math.cos(g) * r - Math.sin(p.a) * d, p.y + 1.55 + Math.sin(g) * r, p.bz + tz * Math.cos(g) * r + Math.cos(p.a) * d]; for (let i = 0; i < 12; i++) { const g = i / 12 * TAU, h = (i + 1) / 12 * TAU; M.ink(BRONZE, 0, 0.05); M.quad(c(g, 0.55, 0.05), c(h, 0.55, 0.05), c(h, 0.42, 0.14), c(g, 0.42, 0.14)); M.ink(0x6fae90, 0, 0.05); M.tri(c(g, 0.42, 0.1), c(h, 0.42, 0.1), c(0, 0, 0.18)); } }
+    M.ink(PALE, 0, 0.04); for (const [y0, y1, o] of T.bands) for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, p = at(a, R - o), q = at(b, R - o), P = at(a, R + 0.1), Q = at(b, R + 0.1); M.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]); M.quad([p[0], y1, p[1]], [q[0], y1, q[1]], [Q[0], y1, Q[1]], [P[0], y1, P[1]]); M.quad([q[0], y0, q[1]], [p[0], y0, p[1]], [P[0], y0, P[1]], [Q[0], y0, Q[1]], 0.6, 0.6, 0.6, 0.6); }
     cut(M, 'wall', k);
   },
   dome(k) {
@@ -163,17 +163,17 @@ export const PARTS = {
     cut(M, 'deep', k);
   },
   quay(k) {
-    const M = mesher(6), Q = T.quay; slab(M, Q.x0, Q.x1, -R, Q.z, Q.y);
-    for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 57, 11]]) { const arcs = 3, w = (Q.x1 - Q.x0) / arcs; for (let i = 0; i < arcs; i++) face(M, Q.x1 - i * w, Q.z, Q.x1 - (i + 1) * w, Q.z, y0, y1, { c: w / 2, hw: 2.3, spring: y0 + h - 2.3, deep: 1.6 }); }
-    M.ink(PALE, 0, 0.05); for (const y of [23, 41, 57]) M.box(0, y + (y === 57 ? 1.5 : 1), Q.z + 0.15, 10.2, y === 57 ? 1.5 : 1, 0.3); for (const [y0, y1] of [[23, 25], [41, 43], [57, Q.y - 0.05]]) k.zone.box(0, Q.z + 0.15, 10.2, 0.3, 0, y0, y1); face(M, Q.x1, -62.5, Q.x1, Q.z, 4, 60); face(M, Q.x0, Q.z, Q.x0, -62.5, 4, 60);
+    const M = mesher(6), Q = T.quay; slab(M, Q.x0, Q.x1, -BACK, Q.z, Q.y);
+    for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 57, 11]]) { const arcs = 3, w = (Q.x1 - Q.x0) / arcs; for (let i = 0; i < arcs; i++) face(M, Q.x1 - i * w, Q.z, Q.x1 - (i + 1) * w, Q.z, y0, y1, { c: w / 2, hw: 2.3, spring: y0 + h - 2.3, deep: BLIND }); }
+    M.ink(PALE, 0, 0.05); for (const y of [23, 41, 57]) M.box(0, y + (y === 57 ? 1.5 : 1), Q.z + 0.15, 10.2, y === 57 ? 1.5 : 1, 0.3); for (const [y0, y1] of [[23, 25], [41, 43], [57, Q.y - 0.05]]) k.zone.box(0, Q.z + 0.15, 10.2, 0.3, 0, y0, y1); face(M, Q.x1, -BACK, Q.x1, Q.z, 4, 60); face(M, Q.x0, Q.z, Q.x0, -BACK, 4, 60);
     M.ink(PALE, 0, 0.05); M.box(0, Q.y + 0.06, Q.z - 0.3, 10, 0.06, 0.3); cut(M, 'quay', k);
   },
   rim(k) {
     const M = mesher(7), W = T.rim; let s = 0; const a = (v) => RIM0 + v / RIMR;
     for (let i = 0; i < W.n; i++) {
-      treads(M, RIM0, 1, W.r0, R, s, s + W.flight, rimY, 40); const e = s + W.flight; if (i < W.n - 1) treads(M, RIM0, 1, W.r0, R, e, e + W.rest, rimY, 3);
+      treads(M, RIM0, 1, W.r0, BACK, s, s + W.flight, rimY, 40); const e = s + W.flight; if (i < W.n - 1) treads(M, RIM0, 1, W.r0, BACK, e, e + W.rest, rimY, 3);
       /* its side: tall blind arches between piers, each as high as the stair lets it be */
-      for (let j = 0; j < 3; j++) { const p = s + W.flight * j / 3, q = s + W.flight * (j + 1) / 3, lo = rimY(q - 0.01), w = (q - p) * W.r0 / RIMR, top = lo - 1.2; side(M, a(p), a(q), W.r0, w, lo > 11 ? { c: w / 2, hw: 2, spring: top - 2, deep: 1.5 } : null, lo, rimY(p + 0.01)); }
+      for (let j = 0; j < 3; j++) { const p = s + W.flight * j / 3, q = s + W.flight * (j + 1) / 3, lo = rimY(q - 0.01), w = (q - p) * W.r0 / RIMR, top = lo - 1.2; side(M, a(p), a(q), W.r0, w, lo > 11 ? { c: w / 2, hw: 2, spring: top - 2, deep: BLIND } : null, lo, rimY(p + 0.01)); }
       if (i < W.n - 1) side(M, a(e), a(e + W.rest), W.r0, W.rest * W.r0 / RIMR, null, rimY(e + 1), rimY(e + 1)); s = e + W.rest;
     }
     /* the end of it, at the foot */
@@ -184,28 +184,28 @@ export const PARTS = {
     const M = mesher(8), L = T.lane;
     for (const t of TWINS) {
       const a = (s) => t.a + t.dir * s / RIMR, up = (s) => twinY(t, a(s), 63), over = (s) => twinY(t, a(s), 59);
-      treads(M, t.a, t.dir, L.in1, R, 0, L.run, (s) => up(s) ?? L.mid, 20); treads(M, t.a, t.dir, L.in0, L.in1, 0, L.run, (s) => over(s) ?? L.mid, 20); treads(M, t.a, t.dir, L.in0, R, L.run, L.run + L.turn, () => L.mid, 3);
+      treads(M, t.a, t.dir, L.in1, BACK, 0, L.run, (s) => up(s) ?? L.mid, 20); treads(M, t.a, t.dir, L.in0, L.in1, 0, L.run, (s) => over(s) ?? L.mid, 20); treads(M, t.a, t.dir, L.in0, BACK, L.run, L.run + L.turn, () => L.mid, 3);
       const P = (s, r, y) => { const [x, z] = at(a(s), r); return [x, y, z]; }, n = 6; M.ink(PALE, 1, 0.05);
       for (let i = 0; i < n; i++) { const p = L.run * i / n, q = L.run * (i + 1) / n, A = [P(p, L.in1, 60), P(q, L.in1, 60), P(q, L.in1, over(q - 0.01)), P(p, L.in1, over(p + 0.01))]; if (t.dir > 0) M.quad(A[1], A[0], A[3], A[2]); else M.quad(...A); }
       /* its two open sides */
-      const w = L.run + L.turn, tall = (s0, s1) => { const wd = (s1 - s0) * L.in0 / RIMR, lo = Math.min(over(s0 + 0.01) ?? L.mid, over(s1 - 0.01) ?? L.mid), hi0 = over(s0 + 0.01) ?? L.mid, hi1 = over(s1 - 0.01) ?? L.mid, ar = { c: wd / 2, hw: 1.9, spring: 54, deep: 1.5 }; if (t.dir > 0) side(M, a(s0), a(s1), L.in0, wd, ar, lo, hi0, hi1); else side(M, a(s1), a(s0), L.in0, wd, ar, lo, hi1, hi0); };
+      const w = L.run + L.turn, tall = (s0, s1) => { const wd = (s1 - s0) * L.in0 / RIMR, lo = Math.min(over(s0 + 0.01) ?? L.mid, over(s1 - 0.01) ?? L.mid), hi0 = over(s0 + 0.01) ?? L.mid, hi1 = over(s1 - 0.01) ?? L.mid, ar = { c: wd / 2, hw: 1.9, spring: 54, deep: BLIND }; if (t.dir > 0) side(M, a(s0), a(s1), L.in0, wd, ar, lo, hi0, hi1); else side(M, a(s1), a(s0), L.in0, wd, ar, lo, hi1, hi0); };
       tall(0, w / 3); tall(w / 3, L.run); tall(L.run, w);
-      const e = P(w, L.in0, 0), f = P(w, R, 0); if (t.dir > 0) face(M, e[0], e[2], f[0], f[2], 4, L.mid); else face(M, f[0], f[2], e[0], e[2], 4, L.mid);
+      const e = P(w, L.in0, 0), f = P(w, BACK, 0); if (t.dir > 0) face(M, e[0], e[2], f[0], f[2], 4, L.mid); else face(M, f[0], f[2], e[0], e[2], 4, L.mid);
       const b0 = P(0, L.in0, 0), b1 = P(0, L.in1, 0); if (t.dir > 0) face(M, b1[0], b1[2], b0[0], b0[2], 60, L.top); else face(M, b0[0], b0[2], b1[0], b1[2], 60, L.top);
       if (t.dir > 0) face(M, b0[0], b0[2], T.pier.x0, T.pier.z, 4, 60);
     }
     cut(M, 'twins', k);
   },
   pier(k) {
-    const M = mesher(9), P = T.pier, S = P.steps; slab(M, P.x0, P.x1, P.z, R, P.y);
-    for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 60, 13]]) { const w = x1 - x0, n = Math.max(1, Math.round(w / 6)); for (let i = 0; i < n; i++) face(M, x0 + w * i / n, P.z, x0 + w * (i + 1) / n, P.z, y0, y1, { c: w / n / 2, hw: Math.min(2.1, w / n / 2 - 0.6), spring: y0 + h - 2.1, deep: 1.4 }); }
+    const M = mesher(9), P = T.pier, S = P.steps; slab(M, P.x0, P.x1, P.z, BACK, P.y);
+    for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 60, 13]]) { const w = x1 - x0, n = Math.max(1, Math.round(w / 6)); for (let i = 0; i < n; i++) face(M, x0 + w * i / n, P.z, x0 + w * (i + 1) / n, P.z, y0, y1, { c: w / n / 2, hw: Math.min(2.1, w / n / 2 - 0.6), spring: y0 + h - 2.1, deep: BLIND }); }
     M.ink(PALE, 0, 0.05); for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const y of [24, 42]) { M.box((x0 + x1) / 2, y, P.z - 0.12, (x1 - x0) / 2, 1, 0.25); k.zone.box((x0 + x1) / 2, P.z - 0.12, (x1 - x0) / 2, 0.25, 0, y - 1, y + 1); }
-    face(M, P.x1, P.z, P.x1, R, 4, 60); flight(M, S[0], S[1], P.z - S[2], P.z, S[3], P.y, 13); face(M, S[0], P.z - S[2], S[1], P.z - S[2], 4, S[3]);
+    face(M, P.x1, P.z, P.x1, BACK, 4, 60); flight(M, S[0], S[1], P.z - S[2], P.z, S[3], P.y, 13); face(M, S[0], P.z - S[2], S[1], P.z - S[2], 4, S[3]);
     /* its two cheeks, as high as the steps */
     for (const [x, f] of [[S[0], 1], [S[1], 0]]) { M.ink(PALE, 1, 0.05); const A = [x, 4, P.z], B = [x, 4, P.z - S[2]], C = [x, S[3], P.z - S[2]], D = [x, P.y, P.z]; if (f) M.quad(A, B, C, D, 0.8, 0.8, 1, 1); else M.quad(B, A, D, C, 0.8, 0.8, 1, 1); }
     /* the parapet: nobody comes up out of the water here but by the gate */
     M.ink(PALE, 0, 0.05); const box = (x, z, hx, hz) => { M.box(x, P.y + 1.35, z, hx, 1.35, hz); k.zone.box(x, z, hx, hz, 0, P.y - 1, P.y + 2.7); };
-    box((P.x0 + S[0]) / 2, P.z + 0.25, (S[0] - P.x0) / 2, 0.25); box((S[1] + P.x1) / 2, P.z + 0.25, (P.x1 - S[1]) / 2, 0.25); box(P.x1 - 0.25, (P.z + R) / 2, 0.25, (R - P.z) / 2);
+    box((P.x0 + S[0]) / 2, P.z + 0.25, (S[0] - P.x0) / 2, 0.25); box((S[1] + P.x1) / 2, P.z + 0.25, (P.x1 - S[1]) / 2, 0.25); box(P.x1 - 0.25, (P.z + BACK) / 2, 0.25, (BACK - P.z) / 2);
     cut(M, 'pier', k);
   },
   bridge(k) {
@@ -300,7 +300,7 @@ export function troughs(k) {
   k.group.add(meshOf(M, 'troughs', { cast: true }));
 }
 export function lintels(Z) {
-  const H = 300, chord = (a, hw, y) => { const [x0, z0] = at(a - hw / R, R + 0.9), [x1, z1] = at(a + hw / R, R + 0.9); Z.wall(x0, z0, x1, z1, 1.7, y, H); };
+  const H = 300, chord = (a, hw, y) => { const [x0, z0] = at(a - hw / R, RB + 0.9), [x1, z1] = at(a + hw / R, RB + 0.9); Z.wall(x0, z0, x1, z1, 1.7, y, H); };
   chord(0, 4.4, 69); chord(PI - Math.asin(11.3 / R), 4, FLOOR + T.pass.high); chord(PI + Math.asin(13.5 / R), 4, 67);
   const P = T.pillars, y = FLOOR + P.high, W = T.well, N = T.niche;
   Z.box(11.3, P.z0 + 0.2, 4, 0.7, 0, FLOOR + T.pass.high, H); Z.box(P.x0 - 0.6, W.z, 0.9, W.door + 0.5, 0, y, H); Z.box((N.x0 + N.x1) / 2, W.z + W.r + 0.6, 2.9, 0.9, 0, N.y + N.high, H); Z.box(-13.5, T.gallery.z1 - 0.4, 4, 0.5, 0, 67, H);

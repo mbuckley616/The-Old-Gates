@@ -3,7 +3,7 @@
    over the water. A bell is struck by a blade, a bow, a staff, a wand, or a hand on it (`E`), and moves the water if it is still. */
 import { G, say } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
-import { T } from './ironhaven-vault-plan.js';
+import { T, plates } from './ironhaven-vault-plan.js';
 import { ID, ringTide, moving, isIn } from './ironhaven-vault-tide.js';
 import { PIECES, gone } from './ironhaven-vault-parts.js';
 import { mesher, meshOf, VAULT_U, PALE2, DARK, BRONZE } from './ironhaven-vault-stone.js';
@@ -20,12 +20,17 @@ export function ring(id) {
   ringTide(); b.rung = G.t; heard(b.row.pitch < 0.8 ? 'vault_bell_great' : 'vault_bell', null, 1, b.row.pitch < 0.8 ? 1 : b.row.pitch); VAULT_U.uRing.value = 1; G.cam.shake(b.row.pitch < 0.8 ? 0.4 : 0.15);
   for (const p of PIECES) if (p.strikes) p.strikes(b.row, isIn()); return true;
 }
+/* a round of bronze at the back of a high recess (the plan's `plates`): the one within reach of a place, or none; and a hand or a blade on it */
+export const plateBy = (p) => { for (const q of plates()) if (Math.abs(p.y - q.y) < 0.8 && Math.abs((p.x - q.x) * Math.cos(q.a) + (p.z - q.z) * Math.sin(q.a)) < q.hw && Math.hypot(p.x - q.x, p.z - q.z) < q.hw + 1.4 && Math.hypot(p.x, p.z) > T.R - 0.4) return q; return null; };
+let rung = -9;
+export function plate(q) { if (!q || G.t - rung < 0.5) return false; rung = G.t; const at = { x: q.bx, y: q.y + 1.5, z: q.bz }; if (moving()) { heard('vault_dull', at, 1, 1.4); return false; } ringTide(); heard('vault_bell', at, 0.8, 1.5); return true; }
 /* did a line from a to b pass the bronze? */
 const meets = (b, p, q, fat) => { const l = Math.max(1, Math.ceil(p.distanceTo(q) / 0.15)); for (let i = 0; i <= l; i++) { const k = i / l, x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, r = b.row.r + fat; if (Math.abs(y - b.at.y) < b.row.r * 1.2 + fat && (x - b.at.x) ** 2 + (z - b.at.z) ** 2 < r * r) return true; } return false; };
 /* a blow of yours, asked by `sweep` (game/combat.js) each frame it may land: the blade where there is one, else what stands before you */
 export function blow(att, act) {
   if (act.belled || !act.def) return; const has = !act.def.reach && att.anim && att.anim.blade && att.anim.blade(_a, _b); if (!has) { _a.set(att.pos.x, att.pos.y + 1.2, att.pos.z); _b.set(att.pos.x + att.fx * 1.6, att.pos.y + 1.4, att.pos.z + att.fz * 1.6); }
   for (const b of bells) if (meets(b, _a, _b, 0.3)) { act.belled = true; ring(b.id); return; }
+  const q = plateBy(att.pos); if (q && Math.hypot(att.pos.x + att.fx * 1.2 - q.bx, att.pos.z + att.fz * 1.2 - q.bz) < 1.6) { act.belled = true; plate(q); }
 }
 /* and whatever you have in the air (game/shots.js). The bronze is solid, so what struck it stops there */
 export function shot(s) { if (s.att.team !== 'player' || s.belled) return; for (const b of bells) if (meets(b, s.p, s.p, 0.22)) { s.belled = true; ring(b.id); return; } }
@@ -46,6 +51,8 @@ export function buildBells(k) {
     bells.push({ id: r.id, row: r, at, hung, group: h, swing: 0, last: -9, rung: -99, ph: 0 });
     spots.push({ id: 'vault:bell:' + r.id, x: r.x, z: r.z, y: r.y, r: r.r + 2.3, label: 'Strike the bell', door: true, act: () => { ring(r.id); } });
   }
+  /* one spot for all the rounds: it is wherever the one beside you is */
+  spots.push({ id: 'vault:plate', x: 0, z: 0, y: -99, r: 0, label: 'Strike the bronze', door: true, when() { const q = plateBy(G.player.pos); if (q) { this.x = q.x; this.z = q.z; this.y = q.y; this.r = q.hw + 1.4; } return !!q; }, act: () => { plate(plateBy(G.player.pos)); } });
   return spots;
 }
 /* the two gates: a slab in a frame that goes up when its bar is lifted, from the side the bar is on, and stays up (a flag of the world's) */
