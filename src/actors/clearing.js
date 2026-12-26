@@ -36,6 +36,8 @@
 //     never hurried, and keeps the rest;
 //   - a quick blow, and the big one that ends a run of them, shakes its footing by `keeps` of what it did, and none by
 //     more than `SHAKE` for each second it took: weight is not a way to do in one swing what is not earned in three;
+//     A held blow on a held blow, or a shot at arm's length, never keeps more than 0.4 (`far: false`: a kind that has
+//     its own say on what a shot does to its footing);
 //   - a held blow stops what it is doing once, or beats its guard down once (`braced`), and not again until it has been
 //     let alone for `steady` seconds;
 //   - a blow it lands on one who went on striking through the wind-up does `trade` times its damage: two quick blows
@@ -87,11 +89,12 @@ function steady(f) {
 function knock(f, att, def) {
   const p = f.parked, P = p.P; if (!P || !P.trade) return;
   const free = open(f), quick = !def.hold && !def.crit, set = def.hold && !def.crit && G.t - p.shook < P.steady;
-  if (!def.crit && f.mode !== 'stagger') {
+  const shot = def.shot || def.spell || def.word;
+  if (!def.crit && f.mode !== 'stagger' && !(shot && P.far === false)) {
     /* what it did (game/combat.js has just added it), and what it should have: earned, a light blow does more and a
        heavy weapon's all of its own weight; not earned, `keeps` of it, and never more by the second than SHAKE of that */
     const did = def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1);
-    f.post = Math.max(0, f.post - did + (free ? did * (def.light ? P.earned : 1) : (quick || set ? P.keeps : 1) * (def.hold || P.keeps < 1 ? Math.min(did, SHAKE * beat(def)) : did)));
+    f.post = Math.max(0, f.post - did + (free ? did * (def.light ? P.earned : 1) : (set || shot ? Math.min(P.keeps, 0.4) : quick ? P.keeps : 1) * (def.hold || P.keeps < 1 ? Math.min(did, SHAKE * beat(def)) : did)));
   }
   if (free) return;
   /* a slow blow counts for as many quick ones as would have gone into its time */
@@ -114,9 +117,11 @@ export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knock
    but for a held blow gathered while its feet are still set against the last */
 const SEEN = 0.25, WEIGHT = 0.25;
 function traded(f, tgt, a) {
-  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def; if (open(f) || (P.shots && !(d && (d.shot || d.spell || d.word)))) return 1;   /* `shots`: a kind that a blade alone cannot stand on asks this of those who shoot at arm's length only */
+  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def, shot = !!(d && (d.shot || d.spell || d.word));
+  if (open(f) || (P.shots && !shot) || (shot && f.dist(tgt) - f.radius - tgt.radius > P.within + 1)) return 1;   /* a shot from further off is no trade; `shots`: a kind no blade can stand on asks this only of those who shoot at arm’s length */
+  const T = (shot && P.shot) || P.trade;
   const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && (a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN || (d.hold && G.t - p.shook < P.steady)));
-  return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
+  return mid || (p.knocks >= 1.9 && G.t < p.till) ? T * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
 }
 /* it has begun its answer: the count starts again */
 export function answered(f) { const p = park(f); p.knocks = 0; p.answers = true; }

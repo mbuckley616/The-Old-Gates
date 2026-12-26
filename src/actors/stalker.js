@@ -49,7 +49,7 @@ import { parking, sated, parkedOn, clearingDue, cleared, clearBlow } from './cle
    in close, no sooner than `rare` seconds after the last. First guesses.
    Of PRESSED (Session 3596) it has only the price of a trade, and that it is not left open by a leap that landed: its
    footing is light and breaks as it did (`keeps`, `steady`), since a blow in close is what a careful player has */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 1, earned: 1, missed: 0, steady: 0, trade: 1.4 };
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 1, earned: 1, missed: 0, steady: 0, trade: 1.4, far: false };
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
    137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
