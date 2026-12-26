@@ -6,6 +6,29 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Seventeen cards in one sitting (local, 2026-12-26, on the control room, 06:37 to 06:57 UTC)
+Each is a thing already in the game, shown with a link. **Michael** approved these as they are: rooms to rent in the two small
+towns, at 25 and 30 gold a week (3603); the save page and the five levels of difficulty (3598); the rented room in Ironhaven,
+at 60 (3599); iron and steel for every weapon (3591); climbing inside the capital's main gate (3585); the farm animals (3586);
+the shorter loading (3587); the ruined chapel's enemies, asked whether one sneak attack ends its night fight too easily (3590);
+the old house's stairs (3582); Sneak as a skill (3605, the systems builder's); and two bosses, each asked with a home for it:
+- **The horse of ice** (3592): "Good fight? And where should it live? I'd make it the boss of the flooded dungeon under
+  Ironhaven's lake." Approved.
+- **The stone giant** (3593): "How does the climb feel? And where should it live? I'd make it the boss of the old crypt outside
+  Ironhaven." Approved.
+
+And five with a note:
+- **A horse of your own** (3578): "Holding E should show the player hold a hand to their mouth, indicating the whistle." Session
+  3620. (Its question, whether 1,200 gold is the right price, he did not speak to.)
+- **People in the capital's buildings** (3579): "Looks great! Ideally we add idle chatter / background crowd noise that is
+  proportionate to the amount of people in a room." Session 3621.
+- **The ironworks** (3584): "Looks great! I feel like the sound effects in here could be louder - this is an industrial site,
+  should sound a bit more intense / machinery should probably be a bit louder." Session 3621.
+- **The village by the clock** (3588): "A bit buggy in Inns. I am prompted to press E after walking in the Inn to talk to
+  Corwin or Nessa, but they are upstairs." Session 3620.
+- **Market day and the journal** (3594): "Looks good! But realized that all items in shop menus/inventory do not show up as
+  images. I think every item needs to be shown when it's selected, like weapons are now." Session 3622.
+
 ### The new faces, second look; and clicking with a heavy weapon (local, 2026-12-26, on the control room)
 - **The new faces** (3609, jump `people-new`). **Michael:** *Not right.* "The chins and the eyes are throwing me off a bit,
   otherwise these look half decent. Eyes look dead - if there's anything we can do to make them more life-like/alert, that would
