@@ -2,6 +2,7 @@
 // One resolver for every blow, whoever swings it: does the blade reach, is it dodged, parried, blocked or taken,
 // and what follows. Rolls that decide an outcome come from a stream keyed by who struck whom and which swing.
 import { G, say } from './ctx.js';
+import { Zones } from '../world/collide.js';
 import { rng, clamp } from '../core/util.js';
 import { harmFrom } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
 
@@ -26,6 +27,7 @@ export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? 
 // called each frame of a move's hit window, after the bodies are posed
 export function sweep(att, a) {
   const d = a.def, list = targets(att);
+  if (att.team === 'player' && Zones[att.zone].struck) Zones[att.zone].struck(att, a);   /* a bell within the blow (world/ironhaven-vault-things.js; Session 3619) */
   if (d.reach || !att.anim || !att.anim.blade || !att.anim.blade(_b, _t)) {
     // a bite, a fist, a body: an arc in front
     const r = (d.reach || 1.6) * att.scale, cosA = Math.cos(d.arc || 1.0);

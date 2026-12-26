@@ -205,6 +205,7 @@ export class Player extends Actor {
     const soft = this.leaping || this.softFall; this.leaping = false; this.stilled = false; this.softFall = false;
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
+    if (Zones[this.zone].tide && Zones[this.zone].tide.soft(this, sp)) { this.rollAsk = -1; if (sp > 3) say(sp > 11 ? 'vault_plunge' : 'step_water', this.pos, clamp(sp / 16, 0.4, 1)); if (sp > 8) { G.fx?.ripple(this.pos.x, this.pos.z, Math.min(5, sp / 5), 26); G.cam.shake(Math.min(0.5, sp / 60)); } return; }   /* and into a room’s water, where there is enough of it for the fall (world/ironhaven-vault-tide.js; Session 3619) */
     if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
@@ -276,7 +277,7 @@ export class Player extends Actor {
     this.airBlow = true; this.act.carry = Math.hypot(this.vel.x, this.vel.z); G.emit('airBlow', this, this.act.def); return true;
   }
   /* whether the feet meet the ground within `secs`, falling as they are */
-  landsIn(secs) { const z = Zones[this.zone]; let g = z.groundAt(this.pos.x, this.pos.z, this.pos.y); if (z.open && g < this.waterY - 1.25) g = this.waterY - 1.25; return this.vel.y < 0 && this.pos.y + this.vel.y * secs - 0.5 * GRAV * secs * secs <= g; }
+  landsIn(secs) { const z = Zones[this.zone]; let g = z.groundAt(this.pos.x, this.pos.z, this.pos.y); if ((z.open || z.tide) && g < this.waterY - 1.25) g = this.waterY - 1.25; return this.vel.y < 0 && this.pos.y + this.vel.y * secs - 0.5 * GRAV * secs * secs <= g; }
   roll(yaw) {
     if (this.stam < 4) { G.emit('nostam'); return; }
     this.spend(this.rollCost); this.act = null; this.block = false; this.mode = 'roll'; this.u = 0;
@@ -675,6 +676,7 @@ export class Cam {
        through the boards and stood upstairs (owed since Session 3224) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
+    else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* (Session 3619) */
     /* kept off what stands beside it. The arm is one line, and a face that runs along that line is never met by it: with
        a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
        places builder, Session 3407). What is clear to each side of where the camera stands is measured, out to SHY.gap,

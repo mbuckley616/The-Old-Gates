@@ -126,7 +126,7 @@ export class Actor {
     /* deep water bears a body up at the chest: nobody sinks, and nobody falls through it. The water's top is the sea's,
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
-    const w = z.open ? waterAt(p.x, p.z) : z.water ? z.water(p.x, p.z) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
+    const w = z.open ? waterAt(p.x, p.z) : z.water ? z.water(p.x, p.z, this, dt) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
     let g = z.groundAt(p.x, p.z, p.y); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
