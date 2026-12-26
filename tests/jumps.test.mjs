@@ -739,12 +739,15 @@ try {
     const { theatreAt, theatreBase } = await import('/src/world/theatre.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), n = (fs, ai) => fs.filter((f) => f.ai === ai).length; G.noDraw = true;
     const put = (u, v, y) => { G.go(...theatreAt(u, v), 0); p().pos.y = theatreBase() + y; G.run(60, 1 / 30); };
     G.jump('roundtower'); G.noDraw = true; G.run(150, 1 / 30); let fs = of('roundtower'); const a = fs.find((f) => f.posted); out.tower = [fs.length, n(fs, 'idle')].join(); out.up = +(a.pos.y - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    /* come up on in his breach he does not stand and look (Session 3666): he has begun a blow at arm's length, and a knife is out */
+    { const { TOWER, towerAt } = await import('/src/world/roundtower.js'); G.jump('roundtower-archer'); G.noDraw = true; G.run(60, 1 / 30); const b = of('roundtower')[0]; out.under = b.ai; const [x, z] = towerAt(TOWER.a0 + 0.1, 0.6); p().pos.set(x, b.pos.y, z); const hp = p().hp; G.run(120, 1 / 30); out.answer = [p().hp < hp, b.corner.st].join(); }
+    G.jump('theatre-day'); G.noDraw = true; G.run(30, 1 / 30); out.day = of('theatre').length;
     G.jump('theatre'); G.noDraw = true; G.run(150, 1 / 30); fs = of('theatre'); out.house = [fs.length, n(fs, 'idle')].join();
     if (!p().sneak) G.tap('sneak'); put(1.5, -9, 0.5); out.crept = [p().sneak, n(of('theatre'), 'idle')].join(); G.tap('sneak'); put(-3.5, 0, 1.1); out.seen = n(of('theatre'), 'fight') > 0; out.errs = G.errs.length;
     G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
-  t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing',
-    keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
+  t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing; they are not there by day; and the archer, come up on, shoots once and draws a knife',
+    keep4.day === 0 && keep4.under === 'idle' && keep4.answer === 'true,blade' && keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
 
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off

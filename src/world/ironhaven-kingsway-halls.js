@@ -107,7 +107,7 @@ export function palace(M, zone, S, fine) {
       const zd = z - 0.7;
       M.ink(i % 2 ? INK.oak : INK.oak2, SURF.wood, 0.1); Q([x - r, L.F, zd], [x + r, L.F, zd], [x + r, L.Sp, zd], [x - r, L.Sp, zd], [0, 0, 1], 0.75, 0.75, 1, 1);
       pane(lit(0, i)); fan(x, L.Sp, r, zd, 1, fine ? 8 : 4);
-      M.ink(INK.shade, SURF.slab, 0.05); for (const e of [-1, 1]) Q([x + e * r, L.F, zd], [x + e * r, L.F, z], [x + e * r, L.Sp, z], [x + e * r, L.Sp, zd], [-e, 0, 0], 0.7, 0.9, 0.9, 0.7);
+      M.ink(INK.shade, SURF.slab, 0.05); for (const e of [-1, 1]) { const xr = x + e * (r - 0.012); Q([xr, L.F, zd], [xr, L.F, z], [xr, L.Sp, z], [xr, L.Sp, zd], [-e, 0, 0], 0.7, 0.9, 0.9, 0.7); }   /* a hair off the pier's own side, which it flickered with (Session 3668) */
       if (fine) { M.ink(INK.iron, SURF.plain, 0.02); for (const yy of [0.9, 2.3, 3.5]) B(x - r, x + r, L.F + yy, L.F + yy + 0.14, zd, zd + 0.04); B(x - 0.04, x + 0.04, L.F, L.Sp, zd, zd + 0.05); B(x - r, x + r, L.Sp - 0.07, L.Sp + 0.07, zd, zd + 0.06);
         for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6; Q([x - 0.03, L.Sp, zd + 0.03], [x + 0.03, L.Sp, zd + 0.03], [x + r * Math.cos(a) + 0.03, L.Sp + r * Math.sin(a), zd + 0.03], [x + r * Math.cos(a) - 0.03, L.Sp + r * Math.sin(a), zd + 0.03], [0, 0, 1]); }
         for (const e of [-1, 1]) { B(x + e * 0.5 - 0.06, x + e * 0.5 + 0.06, L.F + 1.5, L.F + 1.62, zd + 0.04, zd + 0.12); } }

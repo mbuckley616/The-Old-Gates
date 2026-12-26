@@ -17,7 +17,7 @@
 import { G } from './ctx.js';
 import { Zones } from '../world/collide.js';
 
-export const VIEW = { ease: 0.5, out: 0.5, side: 0.45, fwd: 0.4, eye: 1.62, head: 0.4 /* of the screen's height */, tall: 0.25 /* a head, in metres */, fovMin: 12, fovMax: 56, min: 0.95 /* never nearer the head than this */, lead: 0.17 /* how far to one side of the middle the head is put, of the screen's width */ };
+export const VIEW = { ease: 0.5, out: 0.5, side: 0.45, fwd: 0.4, eye: 1.62, head: 0.4 /* of the screen's height */, tall: 0.28 /* a head, in metres (12% larger since Session 3647) */, fovMin: 12, fovMax: 56, min: 0.95 /* never nearer the head than this */, lead: 0.17 /* how far to one side of the middle the head is put, of the screen's width */ };
 const V3 = THREE.Vector3;
 const V = { on: false, how: '', e: null, npc: null, zone: '', cut: null, pos: new V3(), head: new V3(), at: new V3(), fov: 21, top: 1, boxT: 0, sign: 1, n: 0 };
 const _h = new V3(), _d = new V3(), _r = new V3(), _u = new V3(), _c = new V3(), UP = new V3(0, 1, 0);

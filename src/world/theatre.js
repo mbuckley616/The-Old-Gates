@@ -149,6 +149,7 @@ export function buildTheatre(scene, P = P0) {
       const rb = P.r0 + P.rows * P.row, y = rowTop(P.rows - 1, P), ht = 0.6 + R() * 0.35, A = pol(a0, rb - 0.35), B = pol(a1, rb - 0.35), C = pol(a1, rb), D = pol(a0, rb);
       M.ink(R.pick(STONE), SURF.block, 0.1);
       face(W(A[0], y, A[1]), W(B[0], y, B[1]), W(B[0], y + ht, B[1]), W(A[0], y + ht, A[1]), [-Math.cos(am), 0, -Math.sin(am)]);
+      face(W(D[0], y, D[1]), W(C[0], y, C[1]), W(C[0], y + ht, C[1]), W(D[0], y + ht, D[1]), [Math.cos(am), 0, Math.sin(am)]);   /* its back, seen from the slope behind (his note, 26 Dec 2026; Session 3666) */
       face(W(A[0], y + ht, A[1]), W(B[0], y + ht, B[1]), W(C[0], y + ht, C[1]), W(D[0], y + ht, D[1]), [0, 1, 0]);
       for (const [side, aa, C0, C1] of [[-1, a0, A, D], [1, a1, B, C]]) face(W(C0[0], y, C0[1]), W(C1[0], y, C1[1]), W(C1[0], y + ht, C1[1]), W(C0[0], y + ht, C0[1]), [-Math.sin(aa) * side, 0, Math.cos(aa) * side]);
       const [mu, mv] = pol(am, rb - 0.17); Z.box(P.x + mu, P.z + mv, Math.sin(dS / 2) * rb + 0.02, 0.2, -am + Math.PI / 2, F + y - 0.5, F + y + ht);
@@ -251,7 +252,7 @@ export function buildTheatre(scene, P = P0) {
     if (sz > 0.42) Z.circle(x, z, sz * 1.3, F + g - 1, F + g + sz * 1.0);
   }
   for (const [u, v, yaw] of [[-3.2, -11.5, 0.4], [-2.4, 12.2, -1.2]]) {   /* two drums of a column that stood before the wall, lying */
-    const [x, z] = theatreAt(u, v, P); M.ink(R.pick(STONE), SURF.carved, 0.08).at(x, F + st.h + 0.36, z, yaw).log(0, 0, 0, 0.36, 0.7, 10, 0);
+    const [x, z] = theatreAt(u, v, P); M.ink(R.pick(STONE), SURF.carved, 0.08).at(x, F + st.h + 0.36, z, yaw); M.m.multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)); M.drum(0, -0.7, 0, 0.36, 0.36, 1.4, 10, true, 1); M.m.multiply(new THREE.Matrix4().makeRotationZ(Math.PI)); M.drum(0, 0.69, 0, 0.36, 0.36, 0.01, 10, true, 1);   /* (as drums turned on their sides: `log` in kit.js draws its faces inside out; Session 3666) */
     Z.circle(x, z, 0.6, F + st.h - 0.5, F + st.h + 0.72);
   }
   /* moss in tufts along the wall's top */
