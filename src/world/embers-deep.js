@@ -19,7 +19,7 @@ import { U } from '../render/shared.js';
 
 const PI = Math.PI;
 export const WET = { burn: 20, warn: 6, k: 2.2, r: 1.2 };
-export const PUSH = { take: 3.5, stir: 0.7 };
+export const PUSH = { take: 4.5, stir: 0.7 };
 export const W6 = { x0: 46, x1: 67, seam: 58.4, z0: -41, z1: -55, y: -18, low: 0.16, spring: 3, rise: 3, hearth: { x: 53.4, z: -49.6, y: -17.0, r: 0.6 }, last: { x: 63.6, z: -43.6, y: -17.0, r: 0.72 },
   dry: [[50.4, -40.5], [50.4, -45.8], [52.2, -47.9], [55.2, -48.2], [57.4, -52.2], [60.2, -52], [60.6, -46.2], [62.4, -45], [64.6, -45.6], [64.8, -49.5], [67.5, -51]] };
 export const W7 = { x0: 91.4, x1: 99.4, z0: -34, z1: 2, y: -34, spring: 2.5, rise: 2.5, door: { x0: 90.4, hz: 1.3, h: 3.9, rise: 1.0 }, piers: [-28, -21, -14, -7] };
