@@ -361,6 +361,18 @@ try {
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
   t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v.split(',').every((n, i) => +n >= [7, 2][i]) /* (not the newest shape's own number: every later step broke that; Session 3640) */ && herb.wrote, JSON.stringify(herb));
+  /* a Healing Draught is a pickup and never carried (Session 3673; the character's step 9 to 10 and the world's 2 to 3): those
+     in the pack and in a rented room's chest are 18 gold each, once, and the rest of both is as it was; one lying on the
+     ground lies there still. Read twice before it is written, it pays once */
+  const drau = await page.evaluate(async () => {
+    G.Save.write(); const k = G.Save.newest().key, c = JSON.parse(localStorage.getItem(k + '.c')), w = JSON.parse(localStorage.getItem(k + '.w'));
+    c.v = 9; c.gold = 50; c.inv = c.inv.filter((q) => q[0] !== 'yarrow'); c.inv.push(['draught', 3], ['yarrow', 2]);
+    w.v = 2; w.stores = { ...(w.stores || {}), 'iron-room': [['bread', 3], ['draught', 2]] }; w.drops = [...(w.drops || []), { k: 'test:draught:0', id: 'draught', n: 1, x: w.x + 30, z: w.z, y: 0, zone: w.zone, day: w.day }];
+    localStorage.setItem(k + '.c', JSON.stringify(c)); localStorage.setItem(k + '.w', JSON.stringify(w));
+    const ok = [G.Save.read(), G.Save.read()].every(Boolean), look = () => [G.S.c.gold, G.S.c.inv.filter((q) => q[0] === 'draught' || q[0] === 'yarrow').map((q) => q.join(':')).join(), JSON.stringify(G.S.w.stores['iron-room']), G.S.w.drops.filter((d) => d.k === 'test:draught:0').map((d) => d.id + d.n).join(), 'owed' in G.S.w].join(' ');
+    const first = look(), wrote = G.Save.write(); G.Save.read(); const again = look(); delete G.S.w.stores['iron-room']; G.S.w.drops = G.S.w.drops.filter((d) => d.k !== 'test:draught:0'); G.Save.write(); return { ok, first, again, wrote };
+  });
+  t.check('a save that holds Healing Draughts has 18 gold for each, carried or kept in a rented room, paid once; one on the ground still lies there', drau.ok && drau.first === '140 yarrow:2 [["bread",3]] draught1 false' && drau.again === drau.first && drau.wrote, JSON.stringify(drau));
   /* a cloak is a thing worn (Session 3640; the character's step 8 to 9): a character saved before it wore the blue cloak
      as part of the body, and now carries it, worn, and has it on the back; a new character has none, and nothing on the back */
   const cloak = await page.evaluate(async () => {
