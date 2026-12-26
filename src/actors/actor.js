@@ -178,7 +178,7 @@ export class Actor {
     if (this.act && this.act.def.armor && !def.crit) return;
     if (this.poise > 0 && !def.big && !def.crit) return;
     this.act = null; this.block = false; this.mode = 'hurt'; this.mt = def.big ? 0.55 : 0.32;
-    const k = (def.big ? 5.5 : 3) / this.mass; this.vel.x = kx * k; this.vel.z = kz * k;
+    const k = (def.shove || (def.big ? 5.5 : 3)) / this.mass; /* `shove`: a push that says how fast it sends you (actors/cornered.js; Session 3666) */ this.vel.x = kx * k; this.vel.z = kz * k;
   }
   onStagger(dur = 2) { this.act = null; this.block = false; this.mode = 'stagger'; this.mt = dur; this.post = 0; this.flash = 1; say('stagger', this.pos); G.emit('stagger', this); }
   onParried(by) {
