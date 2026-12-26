@@ -20,7 +20,7 @@ import { deadWay } from './dead.js';
 
 /* the shield: `turn` in the units of a kind's own (the plain dead turn at 4.5); `near` how far off it is already up;
    `give` how much of a plain blow's weight reaches its balance; `check` how hard the one who swung is thrown back */
-export const WALL = { turn: 2.4, near: 16, give: 0.55, check: 3.2, keep: 5 };
+export const WALL = { turn: 2.4, near: 16, give: 1, open: 2.6, check: 3.2, keep: 5 };   /* `open`: how long it stands open, its guard broken */
 /* the riser, in seconds from the fall: the bones are down by `fall`, begin to stir at `stir`, draw together from `up`
    and it stands, and can be struck as a standing thing again, at `stand`. `hp`: how much of its health it rises with */
 export const RISE = { fall: 0.5, stir: 2.2, up: 3.9, stand: 4.9, hp: 0.5 };
@@ -40,6 +40,9 @@ function wall(f) {
   };
   const proto = Object.getPrototypeOf(f), strip = () => { for (const m of f.caught) if (m.parent) m.parent.remove(m); f.caught.length = 0; };
   f.onDie = (from, kx, kz) => { strip(); proto.onDie.call(f, from, kx, kz); };
+  /* its guard broken, the shield stays down for `open` seconds whatever is done to it: a hit ends a stagger (as on any
+     enemy), and without this the shield was up again a third of a second after the first blow got in */
+  f.onStagger = (dur) => { f.broke = G.t + WALL.open; proto.onStagger.call(f, dur); };
   f.dispose = () => { strip(); proto.dispose.call(f); };
 }
 

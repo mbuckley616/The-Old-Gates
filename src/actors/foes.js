@@ -719,7 +719,7 @@ export class Foe extends Actor {
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
            second after the string is let go, which is longer than the arrow is in the air */
         if (tg.drawing) { this.wary = G.t; if (d > HURRY.far) this.hurryT = G.t; }
-        this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34) || (!!this.wall && d < WALL.near) /* a shield soldier's is up all the way in (actors/deadways.js) */);
+        this.block = this.shielded && !(this.broke > G.t) /* a shield soldier's guard, broken, stays down a while */ && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34) || (!!this.wall && d < WALL.near) /* a shield soldier's is up all the way in (actors/deadways.js) */);
       }
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
