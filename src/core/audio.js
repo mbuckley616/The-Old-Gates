@@ -1680,6 +1680,7 @@ export const Sound = {
   /* the battle music's lift: the fight is nearly won or nearly lost (game/war.js). And what is playing of it, for a
      check that has no ears: { piece, part, lap, lift, ending, recorded } */
   lift(on) { if (demo === null) Battle.lift(on); },
+  heldBack(on) { if (demo === null) Battle.hold(on); },   /* a piece's slow part, kept up until it is let go (core/battle.js; a Duelist's bow) */
   battle() { return Battle.state(); },
   wood() { return Wood.state(); },   /* the same of the Deepwood's music: { want, night, recorded, pieces } */
   /* The listening page's (index.html?music; musicpage.js): play this mood or this battle piece whatever the game asks

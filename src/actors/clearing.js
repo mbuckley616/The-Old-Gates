@@ -70,6 +70,8 @@ G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team =
    took a leap in the face to swing at what comes after has not made it miss (`sated`; Session 3596) */
 export const sated = (f) => !!f.parked && G.t - f.parked.ate < 1.6;
 const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
+/* the same, asked from outside: whoever keeps a guard of its own keeps it down for as long (actors/duelist.js; Session 3650) */
+export const isOpen = (f) => !!f.parked && open(f);
 /* How long a blow takes in the hand: from its landing to the landing of the one after it, thrown with no pause between.
    A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
    a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */

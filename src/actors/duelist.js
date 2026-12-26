@@ -1,3 +1,4 @@
+/* global THREE */
 // The duelist (Session 3401; Michael, 23 Dec 2026: "More unique enemies, akin in difficulty and challenge to the Warden
 // ... fights with interesting attack patterns and challenging combat, with varying degrees of difficulty and enemy
 // health / toughness"). One of five fights made that night, each at its own weight. This is the lightest in health and
@@ -19,6 +20,20 @@
 // the last 0.15 s as every foe's has; a feint never shows that light. Its rolls come off streams keyed by its id and a
 // count; it finds its mark with `targetOf`, which actors/foes.js hands it; nothing here reads the player's level.
 //
+// Since Session 3650 (Michael, 26 Dec 2026: "They should do a deep bow a second or two after detecting you. If you hit them
+// during this bow, it should be an automatic parry and retaliation from them ... They should also be able to dodge or
+// block some attacks from the player."):
+//  - THE BOW. Every fight begins with one, once: it sees you, stops and squares up, and bows (`BOW`). It is finished
+//    whether you stay or walk off, and it does nothing to you before the end of it. Whatever strikes it from the moment
+//    it has seen you to the end of the bow is turned aside, from any side and by any hand (`e.meets`, asked by `strike`):
+//    a swing is thrown back as a parry of yours throws an enemy's, and it answers (`TURN`, then `RETORT`, which comes to
+//    you wherever you stood). One it had not seen still lands its first blow. The slow part of the duel's music is held
+//    until the bow is over (`e.bowing`; game/war.js).
+//  - IT READS YOU (`READ`). It counts the same button pressed again: from the second quick blow running the blade comes
+//    up for the next, out of the beginning of a blow of its own if need be, and in either stance; from the second held
+//    blow running it is likely to give ground. Change the button and the count is gone. A held blow always beats a guard
+//    down. While it is open (its own blow has just missed, it is spent, it has been turned) it does neither.
+//
 // How it sits in the game: its row in KINDS (actors/foes.js) carries `mind`, and a Foe with a mind calls it once as it
 // is made. Everything else is here: the mind keeps the body's own clock for choosing a blow stopped (`cool`), so the
 // body walks, circles and turns as any foe does and never chooses; the mind begins every blow, through `Foe.begin`.
@@ -31,8 +46,8 @@
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { Cape } from './cape.js';
-import { pressed, answered, sated } from './clearing.js';
-import { rng, angDelta } from '../core/util.js';
+import { pressed, answered, sated, isOpen } from './clearing.js';
+import { rng, angDelta, damp, dampAngle, sat } from '../core/util.js';
 import { S } from '../game/state.js';
 import { LOOT } from '../game/loot.js';
 import { tierAt } from '../world/layout.js';
@@ -74,6 +89,21 @@ const FEINT2 = { ...TWO, name: 'du_feint2', keys: [at(0, MOVES.mow.keys[0]), at(
 const SLIP2 = { ...SLIP, ...TWO, name: 'du_slip2' };
 /* taking the second stance: three steps back, the sword raised in both hands over the head, and brought down before it */
 const STANCE = { ...TWO, name: 'du_stance', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.4, 0.1, 1.78, 0.04, 0, 1, 0.12, 0, -0.1, 0], [0.8, 0.1, 1.78, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.1, 0.2, 1.0, -0.3, -0.22, 0.86, -0.46, 0, 0, 0.04]], dur: 1.1, hit: NEVER, noHit: true, lunge: [0.04, 0.44, -2.4], slip: true };
+
+/* The bow (seconds): how long it looks at you first, the going down, the staying there, the coming up, and the eyes, which
+   come up to you over the last `eyes` of that and not before */
+export const BOW = { see: [1.0, 1.6], down: 0.75, hold: 0.6, up: 0.85, eyes: 0.4 };
+const BOWED = BOW.down + BOW.hold + BOW.up;
+/* struck in it: the blade swept up from the side across whatever came, and then the answer. One whose swing was turned
+   has their feet again 0.83 to 0.95 s after it (`onParried`, actors/actor.js); the answer lands 1.3 s after it, told all
+   the way from the shoulder, so it can be rolled, guarded or turned */
+const TURN = { name: 'du_turn', keys: [[0, 0.5, 0.86, -0.02, 0.6, -0.5, 0.3, -0.3, 0.3, 0.06], [0.1, 0.2, 1.3, -0.5, -0.5, 0.75, -0.4, 0.25, 0.06, 0.04], [0.26, -0.1, 1.5, -0.42, -0.85, 0.5, -0.1, 0.5, -0.04, 0.03], [0.46, 0.2, 1.3, -0.3, -0.2, 0.9, -0.2, 0.1, 0, 0.04]], dur: 0.46, hit: NEVER, noHit: true, turn: true };
+const RETORT = { name: 'du_retort', keys: slow(L1, 0.12, 0.56), dur: 1.35, hit: [0.75, 0.9], link: 0.96, dmg: 1.5, post: 1.6, lunge: [0.4, 0.74, 4.6], sfx: 'swing_light', stop: 0.09, tell: 0.75, range: 6.2, from: 4.4, own: true };
+/* what it reads (seconds): the same button again within `keep` of the last is one more of it; `up`: how long the blade
+   stays up for the next; `late`: a blow of its own nearer to landing than this is not broken off; `held`: the chance it
+   gives ground before a held blow that follows a held blow; `off`: how long a swing it was ready for leaves its owner
+   without a hand to use: its answer lands 0.49 s after, so there are two tenths and more to roll or guard in */
+export const READ = { keep: 2, from: 2, up: 1.0, late: 0.22, held: 0.8, off: 0.3 };
 
 /* What it chooses from, close in, by its stance: each a run of blows and the chance of it. `far`: from beyond a cut */
 const RUNS = {
@@ -240,6 +270,7 @@ export const Duels = {
 
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 let heard = false;
+const _at = new THREE.Vector3();
 
 /* a place's habits laid over the runs it chooses from */
 const HAS = (run, ...mv) => run.some((q) => mv.includes(q));
@@ -258,7 +289,7 @@ function runsOf(v) {
    row it is made from, whose `vary` is what its place makes of it (none: the first one, on its jump-in) */
 function mind(e, targetOf, o) {
   const v = (o && o.vary) || null, RUN = runsOf(v), slipK = v && v.habits.includes('slips') ? 1.6 : 1, twice = v && v.habits.includes('answers') ? 0.66 : 0.35;
-  const m = e.dm = { phase: 1, wait: 1, seq: [], n: 0, busy: false, guardT: -9, spentT: -9, owe: 0, seen: -1, drank: -1, post0: 0, k0: e.k };
+  const m = e.dm = { phase: 1, wait: 1, seq: [], n: 0, busy: false, bow: null, bowed: false, still: -9, retort: 0, kind: '', run: 0, runT: -9, upT: -9, read: -1, guardT: -9, spentT: -9, owe: 0, seen: -1, drank: -1, post0: 0, k0: e.k };
   e.k = { ...e.k, ...carries(e) }; e.edge = EDGE; if (v) e.strafe = v.lead; e.vary = v;
   const cape = e.cape = new Cape(e.rig, v ? v.cloak : CLOAK); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const R = (what) => rng('du:' + e.id + ':' + what + ':' + (m.n++));
@@ -268,7 +299,7 @@ function mind(e, targetOf, o) {
     if (mv.slip) a.lungeK = 1;
     return true;
   };
-  const first = () => { e.sight = m.k0.sight; m.phase = 1; e.rate = 1; e.k.fight = m.k0.fight; e.keep = m.k0.keep * e.scale; if (e.anim.item) e.anim.item.userData.great = false; m.seq.length = 0; m.busy = false; m.wait = 1; m.owe = 0; m.guardT = m.spentT = -9; };
+  const first = () => { e.sight = m.k0.sight; m.phase = 1; e.rate = 1; e.k.fight = m.k0.fight; e.keep = m.k0.keep * e.scale; if (e.anim.item) e.anim.item.userData.great = false; m.seq.length = 0; m.busy = false; m.wait = 1; m.owe = 0; m.guardT = m.spentT = m.upT = -9; m.run = 0; m.retort = 0; };
   const second = () => { m.phase = 2; e.rate = SECOND.rate; e.k.fight = SECOND.fight; e.keep = SECOND.keep * e.scale; if (e.anim.item) e.anim.item.userData.great = true; m.seq = [STANCE]; m.owe = 0; say('swing_heavy', e.pos, 0.8); };
 
   /* before the body's own turn: what it does next, if it is free to choose */
@@ -276,12 +307,15 @@ function mind(e, targetOf, o) {
     e.cool = 9; m.post0 = e.post; e.hpShown = -99; /* its health is shown across the foot of the screen, not over its head as well */
     if (e.dead) return;
     const tg = targetOf(e);
-    if (e.ai !== 'fight' || !tg) { if ((m.phase === 2 || e.sight !== m.k0.sight) && e.ai === 'idle' && e.hp >= e.hpMax) first(); m.seq.length = 0; m.busy = false; return; }
+    if (e.ai === 'idle' && !m.bow) m.bowed = false;   /* the fight is over: the next begins with a bow again */
+    if (e.ai !== 'fight' || !tg) { if ((m.phase === 2 || e.sight !== m.k0.sight) && e.ai === 'idle' && e.hp >= e.hpMax) first(); m.seq.length = 0; m.busy = false; m.retort = 0; return; }
     /* its name and its health across the foot of the screen, as the keeper's are, while it fights */
     if (!G.boss) G.boss = e;
     /* once roused it does not lose sight of its mark at the twelve metres it waited at */
     e.sight = WOKEN;
-    m.wait -= dt;
+    if (!m.bowed) { m.bowed = true; m.bow = { t: 0, see: R('bow').range(BOW.see[0], BOW.see[1]) }; e.release(); }
+    if (m.bow) return;
+    m.wait -= dt; reads(tg);
     if (e.mode !== 'move') { m.seq.length = 0; m.busy = false; m.owe = 0; return; }
     const a = e.act, d = e.dist(tg);
     /* a run of blows: the next begins at this one's `link`, or when this one is over */
@@ -289,6 +323,8 @@ function mind(e, targetOf, o) {
       if (m.seq.length && a.def.link && a.t >= a.def.link) { const mv = m.seq.shift(); e.release(); if (!start(mv, tg)) m.seq.length = 0; }
       return;
     }
+    /* the answer to being struck as it bowed: it comes to you for it, and it is not put off by anything but its own fall */
+    if (m.retort) { m.seq.length = 0; e.hurryT = G.t; if (G.t - m.retort > 9) m.retort = 0; else if (d <= RETORT.from && Math.abs(angDelta(e.yaw, e.yawTo(tg))) < 0.5 && start(RETORT, tg)) { m.retort = 0; m.busy = true; } return; }
     if (m.seq.length) { const mv = m.seq.shift(); if (!start(mv, tg)) m.seq.length = 0; else m.busy = true; return; }
     if (m.busy) { m.busy = false; const w = WAIT[m.phase]; m.wait = R('wait').range(w[0], w[1]); m.guardT = G.t + GUARD.after; if (m.phase === 2) { m.spentT = G.t + SPENT; m.wait += SPENT; } }
     if (m.phase === 1 && e.hp < e.hpMax * SECOND.at) { second(); return; }
@@ -299,9 +335,9 @@ function mind(e, targetOf, o) {
     /* the answer owed to a blow its guard turned aside */
     if (m.owe && G.t >= m.owe) { m.owe = 0; if (d < ANSWER.range + 0.6) { m.seq = R('answer').chance(twice) ? [ANSWER, BACK] : [ANSWER]; return; } }
     /* a blow it sees you begin, close enough to reach it: it may slip back out of it and come in again */
-    if (pa && !pa.def.noHit && pa.n !== m.seen && pa.t >= SEES && d < 3.6 && !spent && G.t > m.guardT) {
+    if (pa && !pa.def.noHit && pa.n !== m.seen && pa.t >= SEES && d < 3.6 && !spent && !isOpen(e) && (G.t > m.guardT || (pa.def.hold && m.run >= READ.from))) {
       m.seen = pa.n;
-      if (R('slip').chance(Math.min(0.8, SLIPS[m.phase][pa.def.hold ? 1 : 0] * slipK))) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
+      if (R('slip').chance(pa.def.hold && m.run >= READ.from ? READ.held : Math.min(0.8, SLIPS[m.phase][pa.def.hold ? 1 : 0] * slipK))) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
     }
     /* and its own turn */
     if (m.wait > 0 && !(pressed(e, e.k.parked) && !spent)) return;   /* struck again and again, it waits no longer (PRESSED, actors/clearing.js; Session 3596) */
@@ -309,8 +345,52 @@ function mind(e, targetOf, o) {
     if (reach <= CUT.range) m.seq = weighted(R('run'), runs.near).slice();
     else if (reach <= (two ? DRIVE : THRUST).range && d >= THRUST.minRange) m.seq = weighted(R('far'), runs.far).slice();
   };
+  /* what it makes of the blows it sees you begin, whatever it is doing itself: the same button again, and it is ready for
+     the next. Not a guess: the blade is up before that one is thrown, for whoever looks */
+  const reads = (tg) => {
+    const pa = tg.act; if (!pa || pa.def.noHit || !pa.def.hit || pa.n === m.read || pa.t < SEES || e.dist(tg) > 4) return;
+    m.read = pa.n; const kind = pa.def.hold ? 'held' : 'quick';
+    m.run = kind === m.kind && G.t - m.runT < READ.keep ? m.run + 1 : 1; m.kind = kind; m.runT = G.t;
+    if (isOpen(e) || G.t < m.spentT || e.mode !== 'move') { m.run = 0; return; }   /* what you do to it while it is open is yours, and teaches it nothing */
+    if (kind !== 'quick' || m.run < READ.from) return;
+    const a = e.act; if (a && (a.def.own || a.def.slip || a.def.turn || a.def === ANSWER || a.t > a.def.hit[0] - READ.late)) return;
+    if (a) { e.act = null; e.release(); m.seq.length = 0; m.busy = false; m.wait = Math.max(m.wait, 0.5); }
+    m.upT = G.t + READ.up; m.guardT = Math.min(m.guardT, G.t);
+  };
+  /* the bow. While it lasts the body's own turn is not taken (`think` in its row; actors/foes.js), so nothing it would
+     do in a fight, coming, circling or turning for home, cuts it short; only being thrown off its feet does */
+  Object.defineProperty(e, 'bowing', { get: () => !!m.bow && !e.dead });
+  e.k.think = (_, dt, tg) => {
+    const b = m.bow; if (!b || e.mode !== 'move') return false;
+    e.vel.x = damp(e.vel.x, 0, 7, dt); e.vel.z = damp(e.vel.z, 0, 7, dt); b.t += dt;
+    if (b.t < b.see) { if (tg) e.yaw = dampAngle(e.yaw, e.yawTo(tg), 6, dt); return true; }
+    if (b.t >= b.see + BOWED) { m.bow = null; m.wait = 0.5; G.emit('bowed', e); }
+    return true;
+  };
+  /* a blow of any kind that would land on it (`strike`, game/combat.js): true, and it is turned aside. `still`: what
+     comes in the same breath as the one that was turned, the second blade of a volley, meets the same sweep */
+  e.meets = (att) => {
+    if (e.dead || e.mode !== 'move' || !(m.bow || G.t < m.still)) return false;
+    if (m.bow) {
+      m.bow = null; m.still = G.t + 0.4; m.retort = G.t; m.seq.length = 0; m.run = 0; e.yaw = e.yawTo(att);
+      e.startMove(TURN); e.release(); e.vel.x = e.vel.z = 0; G.emit('bowed', e, att);
+    }
+    return true;
+  };
+  /* bent from the hips, the free hand to the breast, the blade carried out to the side and behind, its point down */
+  const bend = () => { const b = m.bow, t = b ? b.t - b.see : -1; if (t <= 0) return 0; const u = t < BOW.down ? t / BOW.down : t < BOW.down + BOW.hold ? 1 : 1 - (t - BOW.down - BOW.hold) / BOW.up, c = sat(u); return c * c * (3 - 2 * c); };
+  let bent = 0;
+  const bowed = (P) => {
+    const k = bent; P.lean += 1.55 * k; P.crouch += 0.05 * k; P.head -= 0.3 * k; P.twist += 0.08 * k;
+    P.rw = 1; P.rh.lerp(_at.set(0.68, 0.84, -0.2), k); P.rd.lerp(_at.set(0.86, -0.36, 0.36), k);
+    P.lw = k; P.lh.set(0.04, 1.2 - 0.3 * k, -0.2 - 0.2 * k);
+  };
   /* it stands with the sword out, waiting: nobody meets it with the blade at its hip */
-  const draw = e.anim.update.bind(e.anim); e.anim.update = (dt, s) => { if (!e.dead) s.armed = true; draw(dt, s); };
+  const draw = e.anim.update.bind(e.anim); e.anim.update = (dt, s) => {
+    if (!e.dead) s.armed = true;
+    bent = bend(); if (bent > 0 && s.mode === 'move' && !s.action) { s.gesture = bowed; if (m.bow.t < m.bow.see + BOWED - BOW.eyes) s.look = null; }
+    draw(dt, s);
+  };
   /* its blow turned: open for longer than anything else is, and its footing shaken by less. The body's own rule is
      run with the difference taken off first, so that what it adds and what it then asks come out at `SHAKEN` */
   const parried = e.onParried.bind(e), hurt = e.onHurt.bind(e);
@@ -326,8 +406,8 @@ function mind(e, targetOf, o) {
   e.update = (dt) => { think(dt); update(dt); cape.mesh.visible = e.rig.root.visible; };
   /* after the body has moved and before it is drawn: the guard, which is what a blow this frame will meet */
   e.pose = (dt, tg) => {
-    e.block = m.phase === 1 && !e.dead && e.ai === 'fight' && !e.act && e.mode === 'move' && G.t > m.guardT && !!tg && e.dist(tg) < GUARD.reach && Math.abs(angDelta(e.yaw, e.yawTo(tg))) < GUARD.cone;
-    pose(dt, tg); cape.floor = e.pos.y - e.sink; if (cape.mesh.visible) cape.update(dt, G.t);
+    e.block = (m.phase === 1 || G.t < m.upT) && !m.bow && G.t >= m.spentT && !isOpen(e) && !e.dead && e.ai === 'fight' && !e.act && e.mode === 'move' && G.t > m.guardT && !!tg && e.dist(tg) < GUARD.reach && Math.abs(angDelta(e.yaw, e.yawTo(tg))) < GUARD.cone;
+    pose(dt, tg); cape.floor = e.pos.y - e.sink; cape.bent = damp(cape.bent, bent, bent > cape.bent ? 30 : 4, dt); if (cape.mesh.visible) cape.update(dt, G.t);
   };
   e.reset = () => { reset(); first(); };
   e.dispose = () => { dispose(); cape.mesh.parent?.remove(cape.mesh); cape.mesh.geometry.dispose(); };
@@ -341,12 +421,14 @@ function listen() {
   G.on('blocked', (tgt, att) => {
     const m = tgt.dm; if (!m || tgt.dead) return;
     if (tgt.mode === 'stagger') { m.post0 = 0; return; }
-    if ((tgt.post - m.post0) / 13 < GUARD.weight) {
-      tgt.post = m.post0; say('parry', tgt.pos, 0.5);
+    if ((tgt.post - m.post0) / 13 < GUARD.weight && !(att && att.act && att.act.def.hold)) {
+      /* met by a blade that was up for it (`reads`), the swing is knocked off its line, and the run of them with it */
+      if (G.t < m.upT && att && att.act && !att.act.def.noHit && !att.act.def.shot) { const kx = att.pos.x - tgt.pos.x, kz = att.pos.z - tgt.pos.z, l = Math.hypot(kx, kz) || 1; att.act = null; att.mode = 'hurt'; att.mt = READ.off; att.vel.x = kx / l * 2.6; att.vel.z = kz / l * 2.6; if (att.anim.flinch) att.anim.flinch(kx / l, kz / l, 0.8); m.owe = G.t + 0.06; }
+      tgt.post = m.post0; m.run = 0; m.upT = -9; say('parry', tgt.pos, 0.5);   /* and it begins to count again */
       if (att && att.act && !att.act.def.noHit && tgt.dist(att) < ANSWER.range + 1) m.owe = G.t + 0.06;
       return;
     }
-    m.post0 = tgt.post; m.seq.length = 0; m.owe = 0; m.guardT = G.t + GUARD.back;
+    m.post0 = tgt.post; m.seq.length = 0; m.owe = 0; m.upT = -9; m.guardT = G.t + GUARD.back;
     tgt.mode = 'hurt'; tgt.mt = GUARD.down; tgt.reelT = G.t + GUARD.down; tgt.block = false; say('stagger', tgt.pos, 0.6);
   });
   /* a blow that landed on it: only one with weight shakes its footing */
