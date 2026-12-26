@@ -1866,6 +1866,17 @@ try {
   });
   t.check('the giant of the ring is struck only by firelight, puts out the fire it strikes beside, and stays beaten', Object.values(hall).every((v) => v === true), JSON.stringify(hall));
 
+  /* the way to it (Session 3659): the long dark's far door is solid until it is pushed, stays where it is let go, opens, and is
+     open still when the place is made again; and the hall's one fire lays its dead */
+  const push = await page.evaluate(async () => {
+    const { Embers } = await import('/src/game/embers.js'), { ROOMSOF } = await import('/src/world/embers.js'), was = G.noDraw, out = {}, key = (a, on) => G.Input.sim(a, on); G.noDraw = true;
+    const come = () => { G.run(10); G.control = true; for (const f of G.foes) if (f.ember) { f.pos.x = 97; f.pos.z = -31; f.sight = 0; } G.go(94.4, -2.6, Math.PI * 0.75); G.player.pos.y = -34; G.cam.yaw = Math.PI * 0.75; }, on = (secs) => { key('forward', true); G.run(secs * 60); key('forward', false); };
+    G.jump('ironhaven-embers-dark'); come(); on(2); out.solid = G.player.pos.x > 93; key('interact', true); G.run(100); key('interact', false); const k = G.held ? G.held.k : 0; G.run(120); key('interact', true); G.run(3); out.kept = k > 0.1 && k < 0.9 && G.held.k >= k; out.hands = !!G.player.pose;
+    G.run(420); key('interact', false); G.run(80); out.open = G.S.w.flags['embers:door'] === true && !G.player.pose; G.emit('foes'); G.run(3); on(2); out.through = G.player.pos.x < 92.5;
+    Embers.light(ROOMSOF.dark); G.run(400); const f = G.foes.find((q) => q.id === 'embers:dark:2'); f.hp = 0; f.onDie(G.player, 1, 0); G.run(700); out.laid = f.dead; G.noDraw = was; return out;
+  });
+  t.check('the long dark’s door is solid, is pushed with a held key, stays where it is let go and opens for good; its fire lays its dead', Object.values(push).every((v) => v === true), JSON.stringify(push));
+
   /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
      chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */
   const cramped = await page.evaluate(async () => {
