@@ -92,11 +92,13 @@ vWPos = (modelMatrix * wp_).xyz;
 
 /* A body close against the lens is seen through (Session 3665): while the camera has no room (uNear metres, set by `Cam` in
    actors/player.js; 0 anywhere else, and then nothing is asked), what of a body, its clothes or what it carries lies nearer than
-   that is drawn in a fine weave, thinner the nearer, so you look through your own shoulders and see where your feet stand.
+   that is drawn in a fine weave, so you look through your own shoulders and see where your feet stand. The weave is as open at
+   the back of a head as at its front, so a dot shows the outside of you or what is beyond you: when it was more open the
+   nearer, one's own eyes and mouth were seen through the back of the head (Session 3684).
    It is in these materials from the start, so nothing is compiled when it first happens */
 const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', 'cloak-yoke', 'script', 'thing']);
 const NEAR_HEAD = 'uniform float uNear;\n', NEAR_CUT = /* glsl */`
-if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.16, 1.0, smoothstep(uNear * 0.45, uNear, nd_))) discard; }
+if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.3, 1.0, smoothstep(uNear * 0.8, uNear, nd_))) discard; }
 `;
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
