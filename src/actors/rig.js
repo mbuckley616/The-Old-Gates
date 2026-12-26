@@ -1,6 +1,7 @@
 /* global THREE */
 // Bodies built in code: a skeleton, and one skinned mesh made of ringed tubes with weights blended across the joints.
 // A figure faces -Z, its right hand is at +X, and it stands 1.8 tall before its root is scaled.
+import { footed } from '../render/feet.js';
 import { lambert, RIM, mergeGeos } from '../render/shared.js';
 import { gearHeld, gearHood, gearHand, gearLeg, gearCoat } from './gear.js';   /* the better gear's own shapes (Session 3591) */
 
@@ -127,7 +128,7 @@ export function makeSkeleton(defs) {
     if (parent) { b.position.copy(rest[name]).sub(rest[parent]); bones[parent].add(b); } else b.position.copy(rest[name]);
     bones[name] = b; list.push(b);
   }
-  return { bones, list, rest, root: list[0] };
+  return footed({ bones, list, rest, root: list[0] }, defs);   /* the dark under its feet (render/feet.js; Session 3654) */
 }
 
 // one material per body, so each can flash when struck and glow when it should; they share one program
