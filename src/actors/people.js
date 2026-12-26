@@ -16,7 +16,7 @@ import { flag, bodyOf, ITEMS } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
-import { buildHuman, heldItem } from './rig.js';
+import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
@@ -93,11 +93,37 @@ const FACES = [], ownerOf = (rig) => { for (const a of G.actors) if (a.rig === r
 const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6), _w = new THREE.Vector3(), _c = new THREE.Vector3();
 const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
-const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = o.cowl ? 'cowl' + o.cowl : ''; for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
-const specOf = (e) => (e.o.cowl ? { ...e.look, cowl: e.o.cowl } : e.look);
+const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
+const specOf = (e) => (e.o.cowl || e.o.also ? { ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also } : e.look);   /* (`o.also`: what the new body alone is told of a look) */
 function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: null, farN: 0, near: null, nearN: 0, job: null, idle: 0, wanted: -1 }); return g; }
+/* What a person wears that is their module's own (Session 3612): `o.over(HS)` hands back a geometry made on rig.js's
+   nineteen bones (a hat, a kerchief, a long apron: world/ironhaven-folk-body.js), with what sits on the head made for a
+   head `HS` times the size the hat was drawn for. It is laid into the new body's own geometry, near and far, as it is
+   laid into the old one's, so a person dressed is still one draw; such a geometry is that person's alone (`o.id`).
+   The figure's first nineteen bones are rig.js's in rig.js's order, so the hat's weights mean the same on both */
+export const HAT = 0.98;
+function laid(g, e) {
+  const n = g.attributes.position.count, out = new THREE.BufferGeometry();
+  for (const k in g.attributes) { const a = g.attributes[k], b = e.attributes[k]; if (!b) throw new Error('what is worn has no ' + k); const T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize, a.normalized)); }
+  const ai = g.index.array, bi = e.index.array, I = new (n + e.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));
+  g.dispose(); e.dispose(); return out;
+}
+/* Hair under a hat (Session 3612): the figure's hair stands off the skull further than rig.js's, and came through a cap in
+   flecks. `o.under(HS)` hands back the hollow of the hat, `{ c, r }`, an ellipsoid whose middle is at the brim; whatever
+   of the head stands above the brim and outside it is drawn in onto it. What hangs below the brim is left as it grew */
+function tuck(g, u) {
+  const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'), c = u.c, r = u.r;
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i); if (u.all ? u.skip(P.getX(i), y, P.getZ(i)) : y <= c[1]) continue;
+    let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w < 0.9) continue;
+    const dx = (P.getX(i) - c[0]) / r[0], dy = (y - c[1]) / r[1], dz = (P.getZ(i) - c[2]) / r[2], d = Math.hypot(dx, dy, dz);
+    if (d > 1) P.setXYZ(i, c[0] + dx / d * r[0], c[1] + dy / d * r[1], c[2] + dz / d * r[2]);
+  }
+  return g;
+}
+const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, e.o.under(HAT)) : g, e.o.over(HAT)) : g);
 /* the near body's geometry for a look, made once whoever asks */
-function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = f.mesh.geometry; People.built.near++; } g.job = null; return g.near; }
+function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = withOver(e, f.mesh.geometry); People.built.near++; } g.job = null; return g.near; }
 
 export function person(look = {}, o = {}) {
   const rig = buildHuman(look);
@@ -113,8 +139,16 @@ export function unperson(rig) { const i = ALL.findIndex((e) => e.rig === rig); i
 function dress(e) {
   const rig = e.rig; e.key = e.key || keyOf(e.look, e.o);
   const F = buildFigure(specOf(e), { level: 'far' }), g = geoOf(e.key);
-  for (const n in rig.bones) { const a = rig.rest[n], b = F.rest[n]; if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; F.mesh.geometry.dispose(); F.mesh.material.dispose(); return false; } }
-  if (g.far) F.mesh.geometry.dispose(); else g.far = F.mesh.geometry;
+  /* (a woman's shoulders are narrower on the figure and its arms hang that much nearer, two centimetres: her arms' bones
+     go in with them while she wears it, and back when she does not. Nothing else may differ) */
+  let inX = 0;
+  for (const n in rig.bones) {
+    const a = rig.rest[n], b = F.rest[n];
+    if (b && e.look.woman && /^(arm|fore|hand)[RL]$/.test(n) && Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 2e-3 && Math.abs(a.x - b.x) < 0.04) { if (n === 'armR') inX = b.x - a.x; continue; }
+    if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; F.mesh.geometry.dispose(); F.mesh.material.dispose(); return false; }
+  }
+  e.inX = inX; rig.bones.armR.position.x += inX; rig.bones.armL.position.x -= inX;
+  if (g.far) F.mesh.geometry.dispose(); else g.far = withOver(e, F.mesh.geometry);
   g.farN++; People.built.far++;
   /* the figure's twelve bones of its own are hung under this person's; its nineteen are let go */
   const added = [], bones = F.mesh.skeleton.bones.map((b) => { if (rig.bones[b.name]) return rig.bones[b.name]; if (rig.bones[b.parent.name]) { rig.bones[b.parent.name].add(b); added.push(b); } return b; });
@@ -140,6 +174,7 @@ function strip(e) {
   if (!e.fig) return; dropNear(e); const f = e.fig, g = geoOf(e.key);
   f.far.parent?.remove(f.far); for (const b of f.added) b.parent?.remove(b); f.sk.dispose();
   if (--g.farN <= 0) { if (g.far) g.far.dispose(); GEO.delete(e.key); }
+  if (e.inX) { e.rig.bones.armR.position.x -= e.inX; e.rig.bones.armL.position.x += e.inX; e.inX = 0; }
   e.rig.mesh.layers.set(0); e.fig = null; e.isNear = false; e.seen = false; worn--;
 }
 const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) return true; } return false; };

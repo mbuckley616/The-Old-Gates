@@ -853,6 +853,7 @@ try {
     'barrow:bound',
     'chapel:bound',
     'climb:bound',
+    'columns:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-niche:plain',
@@ -1187,6 +1188,21 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', bodies.off === 'false,0,,0' && bodies.on === 'true,B,3,3,3' && bodies.after === 'false,0,,0' && !bodies.errs, JSON.stringify(bodies));
+
+  /* Ironhaven's townsfolk in the new body (Session 3612): on `people-town`, once the crowd is in, somebody of the crowd
+     wears it with their own hat or apron laid into it (more corners than the bare figure of that look), still one mesh
+     drawn; and the link after it leaves nobody in it */
+  const townDrew = await page.evaluate(() => { const was = G.noDraw; G.noDraw = true; G.jump('people-town'); G.run(5, 1 / 30); return was; });
+  await page.waitForFunction(() => !!G.ironfolk, null, { timeout: 60000 });
+  const towns = await page.evaluate((was) => {
+    const P = G.people.People, out = {}; G.run(200, 1 / 30);
+    const own = P.all.filter((e) => e.o.over && e.fig), e = own[0];
+    out.own = own.length; out.more = !!e && e.fig.far.geometry.attributes.position.count > G.people.buildFigure(e.look, { level: 'far' }).mesh.geometry.attributes.position.count;
+    out.women = P.all.filter((q) => q.look.woman && q.fig).length; out.misfit = P.misfit;   /* (a woman's narrower shoulders are no misfit) */
+    out.one = !!e && e.rig.root.children.filter((m) => m.isSkinnedMesh && m.visible && m.layers.test(G.cam.c.layers)).length === 1;
+    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); G.noDraw = was; out.errs = G.errs.length; return out;
+  }, townDrew);
+  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It

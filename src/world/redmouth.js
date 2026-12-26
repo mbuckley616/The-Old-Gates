@@ -171,13 +171,13 @@ const AT = {
   doors: [292.6, 372.2, -0.6], shed: [293.6, 364.2, 2.6], nets: [299.2, 367.3, -Math.PI / 2], shore: [305.6, 372.6, -1.7],
 };
 export const FIVE = [
-  { id: 'goatherd', talk: 'goatherd', name: 'Marren Hob', title: 'Goatherd', scale: 0.96, home: DOOR.hob, prop: 'crook', look: { skin: 0xa9785a, hair: 0x9a958a, hairStyle: 'bun', tunic: 0x5e5a40, dress: 0x5e5a40, sleeve: 0x7d7358, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x403c2a, mantle: 0xb9ae96, skirt: 'long', bulk: 1.0, shoulders: 0.96 },
+  { id: 'goatherd', talk: 'goatherd', name: 'Marren Hob', title: 'Goatherd', scale: 0.96, home: DOOR.hob, prop: 'crook', look: { woman: true, skin: 0xa9785a, hair: 0x9a958a, hairStyle: 'bun', tunic: 0x5e5a40, dress: 0x5e5a40, sleeve: 0x7d7358, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x403c2a, mantle: 0xb9ae96, skirt: 'long', bulk: 1.0, shoulders: 0.96 },
     day: [[6.2, 'lift', 'crook'], [12.1, 'bench', 'crook'], [13.2, 'lift', 'crook'], [19.3, 'home']], up: true },
   { id: 'boatman', scale: 1.05, home: DOOR.keane, prop: 'souwester', look: { skin: 0xb07a56, hair: 0x2a221c, hairStyle: 'short', beard: 0x2a221c, tunic: 0x5f5630, sleeve: 0x5f5630, trousers: 0x3a3428, boots: 0x1e1a16, leather: 0x1e1a16, trim: 0x3e3a22, skirt: 'tunic', bulk: 1.26, shoulders: 1.16 },
     day: [[5.8, 'boat', 'arms'], [12.3, 'jetty', 'hips'], [13.5, 'boat', 'arms'], [19.0, 'home']], sea: [[18.3, 'jetty', 'hips'], [20, 'home']] },
-  { id: 'daughter', scale: 0.97, home: DOOR.keane, look: { skin: 0xd6aa88, hair: 0x9a4a22, hairStyle: 'tail', tunic: 0x3f6f80, dress: 0x3f6f80, sleeve: 0xddd4c0, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x2c4c58, apron: 0xddd4c0, skirt: 'long', bulk: 0.88, shoulders: 0.9 },
+  { id: 'daughter', scale: 0.97, home: DOOR.keane, look: { woman: true, skin: 0xd6aa88, hair: 0x9a4a22, hairStyle: 'tail', tunic: 0x3f6f80, dress: 0x3f6f80, sleeve: 0xddd4c0, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x2c4c58, apron: 0xddd4c0, skirt: 'long', bulk: 0.88, shoulders: 0.9 },
     day: [[7.0, 'doors', null], [11.6, 'shed', 'talk'], [13.0, 'doors', null], [18.8, 'home']] },
-  { id: 'netkeeper', scale: 0.99, home: DOOR.hob, look: { skin: 0xc09272, hair: 0x4a4038, hood: 0x7a2e26, tunic: 0x4c4638, dress: 0x4c4638, sleeve: 0x9a8f78, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x39342a, apron: 0x2e2a22, skirt: 'long', bulk: 1.1, shoulders: 1.0 },
+  { id: 'netkeeper', scale: 0.99, home: DOOR.hob, look: { woman: true, skin: 0xc09272, hair: 0x4a4038, hood: 0x7a2e26, tunic: 0x4c4638, dress: 0x4c4638, sleeve: 0x9a8f78, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x39342a, apron: 0x2e2a22, skirt: 'long', bulk: 1.1, shoulders: 1.0 },
     day: [[6.5, 'nets', 'mend'], [19.5, 'home']] },
   { id: 'boy', scale: 0.64, home: DOOR.pip, run: true, look: { skin: 0xd2a684, hair: 0xd0aa58, hairStyle: 'short', tunic: 0xb05a26, sleeve: 0xb05a26, trousers: 0x4a3c2a, boots: 0xc49a78, leather: 0x3a2a1a, trim: 0x7a3c18, headScale: 1.34, bulk: 0.9, skirt: 'tunic' },
     day: [[7.4, 'run'], [12.4, 'home'], [13.3, 'run'], [18.6, 'home']] },
