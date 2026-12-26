@@ -11,4 +11,9 @@ export const G = {
 /* what a wall leaves of a sound made the other side of it: a hearth heard from the road, Bram's hammer from the inn
    (Session 3237; a first guess). `G.here` is the id of the room you stand in, or null (game/play.js) */
 export const WALL = 0.35;
+/* whether an enemy's blow is drawn on the ground before it lands (a ring, a line, a lane of light): off unless the player
+   turns it on in the settings (Michael's note, 26 Dec 2026; Session 3633). It is asked by what draws the warning and by
+   nothing that decides a blow, so a fight is the same fight either way; and a new enemy that warns so asks it too. What a
+   blow looks like as it lands, fire that lies on the ground and burns, and a wave that is itself the blow are not warnings */
+export const groundMarks = () => !!(G.settings && G.settings.marks);
 export const say = (name, at, vol) => { if (G.sound) G.sound.play(name, at ? { at, vol } : { vol }); };

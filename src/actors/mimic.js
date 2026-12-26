@@ -18,7 +18,7 @@
 //     Guard it or turn it; a step to the side is out of it too.
 //   - the SLAM: the lid thrown all the way open, a shriek, red at the teeth; it throws itself five metres and its lid
 //     comes down. No guard stops it: roll. Its teeth are in the floor for a second after, the long opening.
-//   - the CRUSH: it gathers and goes up; a ring on the floor says where it comes down. Step out of the ring (or be in
+//   - the CRUSH: it gathers and goes up; a ring on the floor says where it comes down, if warnings are on (`groundMarks`). Step out of the ring (or be in
 //     the air when it lands). It sits squashed where it fell.
 //   - the SPIT: it rears and swells, and throws up what it has swallowed, three lumps in a fan. Step aside or guard.
 //   - the SNAP, close in: a quick bite a stride long. Step back out of it, guard it or turn it.
@@ -40,7 +40,7 @@
 // "Agree with proposed locations"): game/mimics.js says where and in which worlds, and its row carries `wild`. Such a
 // one has no cellar. It is its own chest where it stands (`f.lair`, below), of the kind its hoard would make an honest
 // one, and when nobody is left to fight it is a chest again.
-import { G, say } from '../game/ctx.js';
+import { G, say, groundMarks } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -123,7 +123,7 @@ const BITTEN = { name: 'mm_bite', dmg: 1.0, post: 0, big: true, unblockable: tru
 export const FLUNG = { fling: 4.6, up: 4.4, lie: 1.15, rise: 1.2 };
 function burst(f, a, df, tg, dt) {
   const m = f.mm; f.vel.x = damp(f.vel.x, 0, 14, dt); f.vel.z = damp(f.vel.z, 0, 14, dt); a.chasing = false;
-  if (!a.shut) { a.shut = true; say('mimic_snap', f.pos, 1); say('mimic_creak', f.pos, 1); G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, df.r, 0xff5030, df.hit[0] / a.rate + 0.1); }
+  if (!a.shut) { a.shut = true; say('mimic_snap', f.pos, 1); say('mimic_creak', f.pos, 1); if (groundMarks()) G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, df.r, 0xff5030, df.hit[0] / a.rate + 0.1); }
   if (a.t < df.hit[0]) { if (tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn, dt); return; }
   if (!a.did) {
     a.did = true; say('mimic_shriek', f.pos, 1); say('boss_slam', f.pos, 0.7); G.cam?.shake(0.55); G.fx?.ring(f.pos.x, f.pos.y, f.pos.z, df.r, 0xffa050, 0.45);
@@ -565,7 +565,7 @@ function acting(f, dt, tg, d) {
       if (!a.to) {
         /* where it comes down is settled as it leaves, and shown: a ring on the floor for as long as it is in the air */
         let tx = tg.pos.x + tg.vel.x * 0.2 - f.pos.x, tz = tg.pos.z + tg.vel.z * 0.2 - f.pos.z; const l = Math.hypot(tx, tz) || 1, k = Math.min(1, df.far / l); tx *= k; tz *= k;
-        a.to = { x: f.pos.x + tx, z: f.pos.z + tz }; G.fx?.ring(a.to.x, f.pos.y, a.to.z, df.r, 0xff5030, (df.land - df.up) / a.rate + 0.1); say('mimic_spit', f.pos, 0.6);
+        a.to = { x: f.pos.x + tx, z: f.pos.z + tz }; if (groundMarks()) G.fx?.ring(a.to.x, f.pos.y, a.to.z, df.r, 0xff5030, (df.land - df.up) / a.rate + 0.1); say('mimic_spit', f.pos, 0.6);
       }
       const left = Math.max(0.02, (df.land - a.t) / a.rate); f.vel.x = (a.to.x - f.pos.x) / left; f.vel.z = (a.to.z - f.pos.z) / left; const sp = Math.hypot(f.vel.x, f.vel.z); if (sp > 16) { f.vel.x *= 16 / sp; f.vel.z *= 16 / sp; }
     } else {

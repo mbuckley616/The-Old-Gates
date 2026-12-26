@@ -150,6 +150,9 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
 - **`G`** (`game/ctx.js`) is what every module may reach: the scene, the camera, the player, `G.foes`, `G.folk`, the zone, the
   clock, and a bus (`G.on(name, fn)`, `G.emit(name, …)`). It is on `window` for the console and the tests. Everything else is
   an import.
+  `groundMarks()` there is whether an enemy's blow may be drawn on the ground before it lands: off unless the settings' *Attack
+  warnings* is on (his note, 26 Dec 2026; Session 3633). A new enemy that draws a ring, a line or a shadow so asks it, to
+  draw and never to decide, and must be readable from its pose and its sound without.
 - `world/` — `land.js` (the loaded region's heightfield and masks, `heightAt`, `use`; and the vale's own `PLACES`, roads and river), `regions.js` (`REGIONS`, `loadRegion`, `regionOf`), `deepwood.js` (the second region, as land only), `layout.js` (where everything is:
   `HOUSES`, `SITES`, `FOLK`, `MARKS`, `HALL`; and `PACKS`, the packs that roam, whose place is read off the hour by `roamAt`: a check that moves the clock moves them; Session 3347), `build.js` (`buildVale`: the village, the camp, the gate, the falls),
   `hamlet.js` (`buildHamlet`, `Boats`: the hamlet on the bay, its jetty and its boats, two of them sailing the bay on rounds read off the hour; Session 3362), `hall.js` (`buildHall`: the passage in and the keeper's ground; the hall between them is `oldgate.js`, Session 3446), `chests.js` (`buildChest`, `KINDS`: the four chests, hollow under a lid that lifts, each the kind the best thing in it makes it; Session 3295), `crypt.js` (`buildCrypt`, `CRYPT`, `cryptGround`: the five rooms a new character climbs out of, whose rock is its ground: the zone's `land`, `solid` and `roof`; Session 3275), `kit.js` (`Mesher`, the mesh builder and its surface shader), `collide.js` (`Zones`,
