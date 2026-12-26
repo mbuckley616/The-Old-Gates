@@ -28,6 +28,7 @@ import { heightAt } from './land.js';
 import { smooth, rng, dampAngle } from '../core/util.js';
 import { Actor } from '../actors/actor.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { crownShield } from './ironhaven-guards-kit.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 
@@ -403,7 +404,7 @@ export class Sentry extends Actor {
     if (i % 3 === 1) L.beard = L.hair;
     this.look = L;   /* kept for the fighting body that stands in for him (actors/crown.js; Session 3515), on a line of its own */
     this.rig = person(L); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
-    if (i < 7) this.anim.hold(heldItem('sword'), i < 4 ? heldItem('shield') : null);   /* the store's man carries a tally, not a sword */
+    if (i < 7) this.anim.hold(heldItem('crownsword'), i < 4 ? crownShield() : null);   /* the store's man carries a tally, not a sword */
     this.hands = (P, t) => { HANDS[this.pose || 'rest'](P, t, this.i * 0.9); if (this.nod >= 0) { const k = Math.sin(Math.min(1, this.nod / 0.9) * Math.PI); P.head = (P.head || 0) - 0.34 * k; } };
     this.rig.root.visible = false; G.scene.add(this.rig.root);
   }

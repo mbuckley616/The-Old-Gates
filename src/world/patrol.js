@@ -255,7 +255,7 @@ class Walker {
     this.place = this.deck ? 'bridge' : placeOf(this.region, this.x, this.z);
     /* the torch, from dusk to first light: the second man's */
     const dark = hour >= PATROL.dusk || hour < PATROL.dawn, M = this.man, lit = (R.men ? !!M.torch : !!this.i) && dark;
-    if (lit !== this.lit) { this.lit = lit; const it = M.items ? M.items(lit) : [heldItem('sword'), lit ? heldItem('torch') : null]; this.anim.hold(it[0], it[1]); }
+    if (lit !== this.lit) { this.lit = lit; const it = M.items ? M.items(lit) : [heldItem('crownsword'), lit ? heldItem('torch') : null]; this.anim.hold(it[0], it[1]); }
     const s = this.st; s.x = this.x; s.y = y; s.z = this.z; s.yaw = this.yaw; s.vx = this.vx; s.vz = this.vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!M.armed; s.block = false; s.action = null; s.gesture = M.pose ? M.pose(this) : this.hands; s.look = d < 7 && level ? p.headPos(_h) : null;
     this.anim.update(dt, s); if (M.after) M.after(this, dt);
     const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_f)) { this.fire.x = _f.x; this.fire.y = _f.y; this.fire.z = _f.z; if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
