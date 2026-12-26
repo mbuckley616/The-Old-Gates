@@ -9,7 +9,7 @@
        rooms: [{ id: 'chimney', box: [x0, x1, z0, z1],      its place on the plan: who stands in it is in it
                  hearth: { x, z, y, r },                    its fire: `y` where it burns, `r` its bowl. Cold until it is lit;
                                                             `always` one that always burns; none: a room that cannot be lit
-                 dead: [{ x, z, yaw, heap }] }],            its dead, who stand up again while it is cold. `heap`: one that lies
+                 dead: [{ x, z, yaw, heap, sight }] }],          its dead, who stand up again while it is cold. `heap`: one that lies
                                                             as ash and gets up as you come within so many metres
        floor(x, z, pad) => y or null,                       its ground, null outside it; with `pad` as though its walls stood that
                                                             much further back (the camera behind one with their back to a wall)
@@ -40,7 +40,7 @@ export const E = {
   link: { x0: 6.5, x1: 10, hz: 1.3, h: 2.9, rise: 1.0 },
   /* [3] the ash hall: a long vault that narrows behind its hearth */
   ash: { x0: 10, x1: 36, hz: 6, taper: 32, end: 2.6, spring: 2.7, rise: 2.3, piers: [14.5, 20, 25.5, 31], hearth: { x: 30.6, z: 0, y: 1.0, r: 0.72 }, ankle: 0.13, chapel: 22.75,
-    dead: [{ x: 18, z: -0.6, yaw: Math.PI / 2 }, { x: 24.4, z: -2.7, yaw: Math.PI / 2 }, { x: 26.2, z: 2.3, yaw: Math.PI / 2, heap: 8.5 }],
+    dead: [{ x: 18, z: -0.6, yaw: Math.PI / 2 }, { x: 28.7, z: -1.3, yaw: Math.PI / 2, sight: 17 }, { x: 25.2, z: 2.0, yaw: Math.PI / 2, heap: 13 }],
     draught: { x: 22, z: 4.1, hx: 5.4, hz: 1.9, to: [0.35, 1] } },
   /* its dead: as strong as the ones that stand round its court by night */
   dead: { hp: undefined, power: undefined },
@@ -50,8 +50,8 @@ export const E = {
    on its feet), then `calm` before it can strike. It waits while you are within `foot` of it. `teach`: what blows given
    and taken with it are worth in practice, by how often it has fallen */
 export const RISE = { lie: 1.0, stir: 3.6, up: 6.3, stand: 8, calm: 1.5, foot: 1.3, reel: 1.8, teach: [1, 0.25, 0] };
-/* a hearth: how long the torch is held to it, how near, and how fast its light runs out (metres a second) */
-export const HEARTH = { take: 0.5, near: 2.5, run: 8.5 };
+/* a hearth: how long the torch is held to it, how far you may stir in that time, how near, and how fast its light runs out (metres a second) */
+export const HEARTH = { take: 1.5, stir: 0.7, near: 2.5, run: 8.5 };
 /* a torch in moving air: how long it gutters before it dies, over what pace (a walk is 1.9, a run 4.9), how fast it comes back */
 export const FLAME = { gutter: 2, pace: 2.6, mend: 0.8 };
 
