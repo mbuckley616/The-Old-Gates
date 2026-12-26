@@ -9,7 +9,7 @@ import { rng } from '../core/util.js';
 import { Actor } from './actor.js';
 import { buildFigure } from './figure.js';
 import { FACE } from './gaze.js';
-import { MOOD_NAMES, setMood } from './mood.js';
+import { MOOD_NAMES } from './mood.js';
 import { HumanAnim } from './anim.js';
 import { SHOW, deckTop } from './people.js';
 import { at, label, boards } from './gaze-show.js';
@@ -29,17 +29,17 @@ class Moody extends Actor {
   constructor(i, top) {
     const lx = (i - (MOOD_NAMES.length - 1) / 2) * -GAP, [x, z] = at(lx, 0);
     super({ id: 'moody:' + i, team: 'folk', name: '', x, z, yaw: SHOW.yaw, hp: 999 });
-    this.mood = MOOD_NAMES[i]; this.pos.y = top; this.force = null;
+    this.shows = MOOD_NAMES[i]; this.mood = 'calm'; this.pos.y = top; this.force = null;
     this.rig = buildFigure(LOOKS10[i], { level: 'B', far: true, r: rng('face:moody:' + i) }); this.anim = new HumanAnim(this.rig, { r: rng('moody:' + i) });
     this.gs = { owner: this, role: null, look: null, far: false, eye: null };
-    this.sign = label(title(this.mood)); this.sign.position.y = 2.16; this.rig.root.add(this.sign); G.scene.add(this.rig.root);
+    this.sign = label(title(this.shows)); this.sign.position.y = 2.16; this.rig.root.add(this.sign); G.scene.add(this.rig.root);
   }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 160;
     this.rig.root.visible = near; if (!near) return;
     this.vel.set(0, 0, 0);
     if (d < 0.7 && !p.dead) { const k = (0.7 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
-    setMood(this.rig, this.force || (d < NEAR && !p.dead ? this.mood : 'calm'));
+    this.mood = this.force || (d < NEAR && !p.dead ? this.shows : 'calm');   /* (what its owner holds: mood.js's moodPull) */
     this.gs.thing = d < NEAR + 1.5 && !p.dead ? p.rig.bones.head : null;   /* they are here to be looked at, and look back */
     const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = 0; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.look = null; s.armed = false; s.block = false; s.action = null; s.gesture = null;
     this.anim.update(dt, s);

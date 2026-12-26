@@ -26,7 +26,8 @@
 // Nothing here decides an outcome of play, and every roll is a stream of the body's own (never Math.random's, never a
 // seeded stream of the game's). Past FACE (12 m) only heads turn; past HEAD (30 m) nobody is ticked at all.
 import { G } from '../game/ctx.js';
-import { makeMood, moodTick, setMood, baseMood, MOODS, MOOD_NAMES, TUNE as MOODTUNE } from './mood.js';
+import { makeMood, moodTick, moodPull, setMood, baseMood, feel, MOODS, MOOD_NAMES, TUNE as MOODTUNE } from './mood.js';
+import { temperOf } from './mood-wire.js';
 
 export const FACE = 12, HEAD = 30;
 /* how far an eye turns in its socket (radians): outward and inward the same, less up than down */
@@ -283,6 +284,7 @@ function think(g, s) {
   if (sun && sun.y > 0.02 && sun.y < 0.42 && !(G.sky.interior)) { const f = (sun.x * g.fx + sun.z * g.fz) / (Math.hypot(sun.x, sun.z) || 1); if (f > 0.35) nt = clamp((f - 0.35) * 1.6, 0, 0.7) * clamp((0.42 - sun.y) / 0.2, 0, 1); }
   g.narrowTo = nt;
   if (g.role === 'you') thinkYou(g, s); else if (g.role === 'page') thinkPage(g, s); else if (g.role === 'foe') thinkFoe(g, s); else if (g.role === 'guard') thinkGuard(g, s); else thinkFolk(g, s);
+  g.mood.temper = temperOf(g, s);
   if (!(g.next > t)) g.next = t + 0.25;
   if (g.next > t + 4) g.next = t + 4;
 }
@@ -297,7 +299,7 @@ export function gazeTick(g, dt, s) {
   if (dt > 0 && g.t >= g.next) think(g, s);   /* (not on the tick of no time a body is made with: nobody owns it yet) */
   const far = !!s.far, n = b.neck, h = b.head, mine = G.player && G.player.rig === rig;
   /* the expression: what it adds to the head's carriage is added here, and the eyes stay on what they look at */
-  const mv = g.mood.v; moodTick(g.mood, dt, far); const my = mv.hy, mp = mv.hp + mv.np, body = g.cloak || mine ? 0 : 1, mcp = mv.cp * body, mcy = mv.cy * body, mcr = mv.cr * body;
+  const mv = g.mood.v; moodPull(g.mood, mine ? G.player : g.owner); moodTick(g.mood, dt, far); const hk = mine ? 0.35 : 1 /* (your own head is the camera's business: a little only) */, my = mv.hy * hk, mhp = mv.hp * hk, mnp = mv.np * hk, mhr = mv.hr * hk, mp = mhp + mnp, body = g.cloak || mine ? 0 : 1, mcp = mv.cp * body, mcy = mv.cy * body, mcr = mv.cr * body;
   /* its arms: added to the animation's, for one who is not fighting and holds nothing up */
   { const o = g.owner, on = body && Math.abs(mv.ao) + Math.abs(mv.af) + Math.abs(mv.fb) > 1e-3 && !(o && (o.ai !== undefined || o.action));
     for (const A of g.arms) {
@@ -322,8 +324,8 @@ export function gazeTick(g, dt, s) {
   /* the head's own turn is added to the animation's, in the neck and the head; and the chest's, where it has one */
   if (twist) { _q.setFromEuler(_eu.set(-mcp, g.cy + mcy, mcr, 'YXZ')); chest.quaternion.multiplyQuaternions(g.bC, _q); g.wC.copy(chest.quaternion); _m1.compose(chest.position, chest.quaternion, _one); _m3.multiplyMatrices(chest.parent.matrixWorld, _m1); }
   else if (g.wC.w !== 9) { chest.quaternion.copy(g.bC); g.wC.set(9, 9, 9, 9); }
-  const turned = Math.abs(g.hy) + Math.abs(g.hp) + Math.abs(my) + Math.abs(mp) + Math.abs(mv.hr) > 1e-4;
-  if (turned) { yawPitch(_q, g.hy * 0.4, g.hp * 0.4 + mv.np); n.quaternion.multiplyQuaternions(g.bN, _q); g.wN.copy(n.quaternion); yawPitch(_q, g.hy * 0.6 + my, g.hp * 0.6 + mv.hp); h.quaternion.multiplyQuaternions(g.bH, _q); if (mv.hr) { _q.set(0, 0, Math.sin(mv.hr * 0.5), Math.cos(mv.hr * 0.5)); h.quaternion.multiply(_q); } g.wH.copy(h.quaternion); }
+  const turned = Math.abs(g.hy) + Math.abs(g.hp) + Math.abs(my) + Math.abs(mhp) + Math.abs(mnp) + Math.abs(mhr) > 1e-4;
+  if (turned) { yawPitch(_q, g.hy * 0.4, g.hp * 0.4 + mnp); n.quaternion.multiplyQuaternions(g.bN, _q); g.wN.copy(n.quaternion); yawPitch(_q, g.hy * 0.6 + my, g.hp * 0.6 + mhp); h.quaternion.multiplyQuaternions(g.bH, _q); if (mhr) { _q.set(0, 0, Math.sin(mhr * 0.5), Math.cos(mhr * 0.5)); h.quaternion.multiply(_q); } g.wH.copy(h.quaternion); }
   else if (g.wN.w !== 9) { n.quaternion.copy(g.bN); h.quaternion.copy(g.bH); g.wN.set(9, 9, 9, 9); g.wH.set(9, 9, 9, 9); }
 
   /* where the thing lies from the head as it now is: across (yaw) and up (pitch), measured from between the eyes */
@@ -427,4 +429,4 @@ export function gazeTick(g, dt, s) {
 
 export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, LOUD, heard, tick: gazeTick };
 G.gaze = Gaze;
-G.mood = { MOODS, NAMES: MOOD_NAMES, TUNE: MOODTUNE, set: setMood, base: baseMood };
+G.mood = { MOODS, NAMES: MOOD_NAMES, TUNE: MOODTUNE, set: setMood, base: baseMood, feel };

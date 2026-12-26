@@ -4,8 +4,9 @@
 // tells one from another there is the mouth's shape and whether it is open, the white of the eye, the slope of the
 // brows, and above all how the head is carried and where the shoulders are.
 //
-//   setMood(rig, name, secs)   hold `name`; with `secs`, for that long and then back to the rig's own (`rig.gz.mood.base`)
-//   baseMood(rig, name)        what it goes back to
+//   setMood(rig, name, secs)   hold `name` until told otherwise (`setMood(rig, null)` lets go); with `secs`, for that long
+//   baseMood(rig, name)        its standing one, which it goes back to (gaze.js sets this for itself a few times a second)
+//   feel(owner, name, secs)    the same asked of whoever owns the body; `owner.mood = name` holds one for as long as it is set
 // A rig that is no new figure has no `gz`, and both do nothing. actors/gaze.js calls `moodTick` and reads `mood.v` for
 // the lids, the brows and the head; figure.js reads `v.jaw`.
 //
@@ -20,11 +21,13 @@
 //   sh       the shoulders up (m)                                              ease  seconds to get there
 //   ao, af, fb   the arms: out from the sides (in is negative), brought forward, and bent at the elbow (radians). These
 //            are added to what the animation does, and only for one who is not fighting (gaze.js)
+import { G } from '../game/ctx.js';
+
 export const MOODS = {
   calm: { ease: 0.3 },
   noticing: { bu: 0.0065, bi: 0.05, lid: 0.17, jaw: 0.3, hp: 0.12, np: 0.06, cp: -0.07, sh: 0.01, fb: 0.22, ease: 0.2 },
   pleased: { cu: 0.0095, co: 0.0055, un: 0.17, lid: -0.03, bu: 0.002, hr: 0.17, hp: 0.04, cr: -0.04, ao: 0.07, ease: 0.3 },
-  amused: { cu: 0.0095, co: 0.008, jaw: 0.75, lu: 0.003, un: 0.26, lid: -0.04, bu: 0.004, hp: 0.24, hr: -0.06, asym: 0.2, cp: -0.18, np: 0.08, ao: 0.1, af: -0.1, sh: 0.006, ease: 0.25 },
+  amused: { cu: 0.0095, co: 0.009, jaw: 0.5, lu: 0.0045, un: 0.26, lid: -0.04, bu: 0.004, hp: 0.24, hr: -0.06, asym: 0.1, cp: -0.18, np: 0.08, ao: 0.1, af: -0.1, sh: 0.006, ease: 0.25 },
   wary: { cu: -0.0025, co: -0.0015, lid: -0.15, un: 0.24, bu: -0.004, bi: -0.14, hp: -0.1, hy: 0.38, hr: 0.06, cy: 0.3, cp: -0.04, sh: 0.008, af: 0.1, fb: 0.25, ease: 0.3 },
   angry: { cu: -0.0035, co: 0.002, jaw: 0.4, lu: 0.004, lid: 0.06, un: 0.2, bu: -0.0055, bi: -0.24, hp: -0.08, np: -0.22, cp: 0.14, sh: 0.022, ao: 0.3, af: -0.06, fb: 0.5, ease: 0.2 },
   afraid: { cu: -0.003, co: 0.004, jaw: 1.0, lid: 0.26, bu: 0.007, bi: 0.24, hp: 0.02, np: 0.14, cp: -0.2, sh: 0.045, hr: 0.05, ao: -0.06, af: 0.45, fb: 1.5, ease: 0.2 },
@@ -33,6 +36,13 @@ export const MOODS = {
   tired: { cu: -0.003, jaw: 0.25, lid: -0.42, bu: 0.0015, bi: 0.03, hp: -0.16, hr: -0.24, np: -0.2, cp: 0.2, cr: -0.07, sh: -0.03, af: 0.12, ease: 0.33 },
 };
 export const MOOD_NAMES = Object.keys(MOODS);
+/* three more that the game's moments want and the sheet does not show: hunched in the rain, an enemy's shout as a heavy
+   blow is drawn back (a mouth that wide is seen across a fight), and the set teeth of somebody hauling themselves up */
+Object.assign(MOODS, {
+  cold: { cu: -0.002, lid: -0.1, un: 0.14, bu: -0.002, hp: -0.14, np: -0.1, cp: 0.08, sh: 0.03, ao: -0.05, ease: 0.33 },
+  roar: { cu: -0.002, co: 0.006, jaw: 1.7, lu: 0.005, lid: 0.2, un: 0.1, bu: -0.006, bi: -0.3, hp: 0.06, np: -0.2, cp: 0.1, sh: 0.02, ease: 0.2 },
+  strain: { co: 0.006, cu: 0.001, jaw: 0.3, lu: 0.004, lid: -0.22, un: 0.3, bu: -0.005, bi: -0.12, ease: 0.2 },
+});
 const KEYS = ['cu', 'co', 'jaw', 'lu', 'lid', 'un', 'bu', 'bi', 'hp', 'hy', 'hr', 'np', 'cp', 'cy', 'cr', 'sh', 'ao', 'af', 'fb', 'asym'];
 /* how much of a row is used: 1 is the table. One number to turn the whole theatre up or down (G.mood.GAIN) */
 export const TUNE = { gain: 1 };
@@ -41,7 +51,7 @@ export function makeMood(rig, r) {
   const m = rig.more, b = rig.bones, v = {}, to = {};
   for (const k of KEYS) { v[k] = 0; to[k] = 0; }
   const M = {
-    rig, name: 'calm', base: 'calm', until: 0, t: 0, rate: 10, v, to, live: false, wrote: false, side: r() < 0.5 ? 1 : -1,
+    rig, name: 'calm', hold: null, temper: 'calm', until: 0, t: 0, rate: 10, v, to, live: false, wrote: false, side: r() < 0.5 ? 1 : -1,
     /* no two faces rest alike: a mouth a little up or down at its corners, brows a little high or low, a head carried a little to one side */
     rest: { cu: (r() - 0.5) * 0.0024, bu: (r() - 0.5) * 0.002, bi: (r() - 0.5) * 0.07, lid: (r() - 0.5) * 0.05, hr: (r() - 0.5) * 0.06, hp: (r() - 0.5) * 0.05 },
     cR: m.cornR || null, cL: m.cornL || null, lipU: m.lipU || null, under: m.under || null, bR: m.browR || null, bL: m.browL || null,
@@ -57,14 +67,27 @@ function aim(M, name) {
   for (const k of KEYS) M.to[k] = (row[k] || 0) * (k === 'asym' ? 1 : g) + (M.rest[k] || 0);
   M.rate = 3.2 / (row.ease || 0.3); M.live = true;
 }
-export function setMood(rig, name, secs) { const g = rig && rig.gz, M = g && g.mood; if (!M) return; if (M.name !== name) aim(M, name); M.until = secs > 0 ? M.t + secs : 0; }
-export function baseMood(rig, name) { const g = rig && rig.gz, M = g && g.mood; if (!M || M.base === name) return; M.base = name; if (!M.until) aim(M, name); }
+export function setMood(rig, name, secs) { const g = rig && rig.gz, M = g && g.mood; if (!M) return; if (secs > 0) { if (M.name !== name) aim(M, name); M.until = M.t + secs; } else M.hold = MOODS[name] ? name : null; }
+export function baseMood(rig, name) { const g = rig && rig.gz, M = g && g.mood; if (M && MOODS[name]) M.temper = name; }
+/* A moment, asked of whoever owns a body (an enemy, a villager, you): `name` for `secs`, over whatever it was showing.
+   It is written on the owner, so it does nothing to one in the old body, and nothing is saved */
+export function feel(a, name, secs = 1.2) { if (a && MOODS[name]) { a.feel = name; a.feelTo = G.t + secs; } }
+/* what a body shows this frame: its owner's moment; else what its owner holds (`owner.mood`: a line of talk, a show);
+   else a moment of its own (`setMood` with seconds); else what it was told to hold; else its standing one, which gaze.js reads off where it is */
+export function moodPull(M, o) {
+  let name = M.temper;
+  if (o && o.feel && G.t < o.feelTo) { name = o.feel; M.until = 0; }
+  else if (o && o.mood) { name = o.mood; M.until = 0; }
+  else if (M.until) return;
+  else if (M.hold) name = M.hold;
+  if (name !== M.name) aim(M, name);
+}
 export const moodOf = (rig) => (rig && rig.gz && rig.gz.mood ? rig.gz.mood.name : '');
 
 /* each frame: ease toward what is held, and set the face's own bones. `far` leaves the face alone (nobody can see it) */
 export function moodTick(M, dt, far) {
   M.t += dt;
-  if (M.until && M.t >= M.until) { M.until = 0; aim(M, M.base); }
+  if (M.until && M.t >= M.until) { M.until = 0; aim(M, M.temper); }
   if (!M.live) return;
   const v = M.v, to = M.to, k = Math.min(1, dt * M.rate); let left = 0;
   for (const key of KEYS) { const d = to[key] - v[key]; v[key] += d * k; left += Math.abs(d) * (key === 'cu' || key === 'co' || key === 'lu' || key === 'bu' || key === 'sh' ? 40 : 1); }
