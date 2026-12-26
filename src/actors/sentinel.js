@@ -28,9 +28,11 @@
 //     fills on the floor round it, and it burns. Step out and come back: it is slack for longer after.
 //   - answers one who stands still with a BEAM: both arms thrust out, the rings draw out along them into a barrel, a thread shows where the sweep
 //     begins, and it comes across you. Guard it, roll through it, or be elsewhere. It is the longest opening after.
+// The mark is seen only by one who has asked for warnings on the ground (`groundMarks`, game/ctx.js; Session 3633): without
+// it the arm, the halo and the sound are the warning, and the floor is seen to burn.
 // Under half its health the bolt is three and it blinks twice.
 // Every number a first guess. It is made only where the jump-in `sentinel` sets its flag (actors/foes.js).
-import { G, say } from '../game/ctx.js';
+import { G, say, groundMarks } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, targets } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -395,7 +397,7 @@ export function layMark(f, o) {
     m.fill = new THREE.Mesh(discGeo, m.fillM); g.add(m.fill);
     const e = new THREE.Mesh(hoopGeo, m.edge); e.scale.setScalar(o.r); e.position.y = 0.004; g.add(e);
   }
-  G.scene.add(g); f.sn.marks.push(m); say('sn_brand', g.position, 0.8);
+  g.visible = groundMarks(); G.scene.add(g); f.sn.marks.push(m); say('sn_brand', g.position, 0.8);
   return m;
 }
 const inMark = (m, o) => {
@@ -409,7 +411,7 @@ function dropMark(m) { m.g.parent?.remove(m.g); m.edge.dispose(); m.fillM.dispos
 function tickMarks(f, dt) {
   const M = f.sn.marks; if (!M.length) return;
   for (let i = M.length - 1; i >= 0; i--) {
-    const m = M[i]; m.t += dt; m.g.visible = f.zone === G.zone;
+    const m = M[i]; m.t += dt; m.g.visible = f.zone === G.zone && (m.done || groundMarks()); /* unseen until it burns, unless warnings are asked for */
     if (!m.done) {
       /* filling: the inside grows out to the edge, and the whole of it brightens and quickens */
       const u = sat(m.t / m.fuse), fl = 0.75 + 0.25 * Math.sin(m.t * (10 + 26 * u));
@@ -417,7 +419,7 @@ function tickMarks(f, dt) {
       m.fillM.color.setRGB(PALE[0] * (0.015 + 0.06 * u) * fl, PALE[1] * (0.015 + 0.06 * u) * fl, PALE[2] * (0.015 + 0.06 * u) * fl);
       m.edge.color.setRGB(LIGHT[0] * (0.45 + 0.8 * u), LIGHT[1] * (0.45 + 0.8 * u), LIGHT[2] * (0.45 + 0.8 * u));
       if (m.t >= m.fuse) {
-        m.done = true; m.t = 0; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
+        m.done = true; m.t = 0; m.g.visible = f.zone === G.zone; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
         say('sn_flare', m.g.position, m.nova ? 1 : 0.85); const near = G.player ? Math.hypot(G.player.pos.x - m.x, G.player.pos.z - m.z) : 99; if (near < 14) G.cam?.shake(0.3 * (1 - near / 14));
         /* the flare of one whose footing went while it gathered comes to nothing */
         if (!f.dead && !(m.nova && f.mode === 'stagger')) for (const o of targets(f)) { if (o.dead || o.zone !== f.zone || !inMark(m, o)) continue; strike(f, o, m.nova ? SEAR : BURN, { n: m.n, charge: 1 }, _a.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), m.line ? o.pos.x + Math.sin(m.yaw) : m.x, m.line ? o.pos.z + Math.cos(m.yaw) : m.z); }
