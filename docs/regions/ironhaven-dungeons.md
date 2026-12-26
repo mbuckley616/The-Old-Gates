@@ -189,6 +189,31 @@ floor 2. Room 9 is that stone, lit so the fresh cuts show pale. Who cut it is no
 Four sessions, and it can be built beside the Vault: they share no file but the enemies' table. **Build the Crypt first:** it
 is Q4, it is smaller, and it needs less that is new.
 
+**The numbers E1 and E2 share** (Session 3624). x runs east from the iron door and z south, in metres; the last fire is the
+origin, its floor y 0. The ground is asked by height, so one room may lie under another. What the other piece needs is in
+bold; the rest is its owner's to move. E0's rule is the head of `src/world/embers.js`.
+
+| | Where | Floor y | Whose |
+|---|---|---|---|
+| Way on from the ash hall | the fall of rock at x 35 to 39.4, z 0, 2.6 wide; on to x 44.4 | 0 | E1 opens `chimney` |
+| 4 The chimney | round, **middle (50.4, 0), 6 from it to the wall**; ledge at 0; mouth at y 8, about 3 m over the heath at (453.8, 640) | 0 | E1 |
+| **The grate** | the chimney's foot, 5 from its middle at most; bars that hold you, seen through | **-14** | E1: its bars, its floor and the shaft over it |
+| 5 The long stair | north from the chimney, x 48.4 to 52.4, z -6 to -32 | 0 to -20 | E1 |
+| 6 The dripping room | x 40 to 61, z -32 to -46 | -20 | E1 |
+| Stair down to floor 2 | east, x 61 to 83, z -41 to -37, and a landing to x 99 | -20 to -34 | E1 |
+| 7 The long dark | x 91.4 to 99.4, z -34 to 2 | -34 | E1 |
+| **The door from 7 to 8** | **x 90.4 to 91.4, middle z 0, 2.6 wide, 2.9 to the spring and 3.9 to the crown** | **-34** | E1: the door and what shuts it, listed as `shut: 'ring'`; E2 opens it |
+| 8 The ring of stones | round, **middle (67.4, 0), 23 to the wall**; you come in at its east side and see the grate's daylight 40 m off at its west | -34 | E2 |
+| The ring's roof | **-14 at its highest**; E2 leaves a round hole 5 across from the middle under the grate, at (50.4, 0) | | E2 |
+| 9 The oldest stone | x 30 to 43, z -1 to 9; its door from the ring on z 4.15 | -34 | E2 |
+| 10 The straight stair | z 3.1 to 5.2, from x 29.9 up west to x -1.1, 34 up in 31 along; tried with a plain slope, and it walks | -34 to 0 | E2 opens `grille`, and draws the whole stair |
+
+- The ring's four hearths are four rooms of E2's, a quarter of the ring each, every one with a `reach` of about 8 so that its
+  light stays in its own quarter. The giant asks `kit.lit(room)` and puts one out with `kit.douse(room)`.
+- A room that lies over or under another gives its height as `tall`, or the game may take you to be in the wrong one.
+- E1 is played without E2 by leaving `ring` shut; E2 without E1 by a jump-in that stands you inside that door.
+- Not settled: whether 34 up in 31 is too steep a stair to look right. If it is, room 9 moves and nothing of E1's does.
+
 **Left out:** lava, forges, a fire boss; a new item; what lighting the hearths does to the binding, or to the grey wheat.
 
 ---
