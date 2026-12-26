@@ -306,26 +306,29 @@ try {
   t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
 
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
-     its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
-     gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
+     there is no arm to speak of, and the eye goes up and looks down over you: the body is always drawn (Session 3665; until
+     then it was held back from the picture), and only within a metre and more of the lens is it seen through. Aiming, and in
+     a fight, the eye stays on its arm. And low under the landing,
      looking up, the camera stays under the boards (it stood upstairs, 2.95 m over the floor, until this session).
      Beside the post by the inn's fire, where the critic stopped on 15 Dec, the arm comes to rest: there it ran from
      0.5 to 1.96 m twice a second and the body blinked with it (Session 3243) */
   const near = await page.evaluate(async () => {
     const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
     G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, noDraw = G.noDraw, out = {};
-    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return G.cam.arm.toFixed(1) + (p.hidden ? ' held back' : ' drawn'); };
+    const D = () => G.cam.pos.distanceTo(G.cam.piv);
+    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn') + (G.cam.tk > 0.9 ? ' from over you' : ''); };
     const whole = () => { let n = 0, bad = 0; p.rig.root.traverse((o) => { if (o.isMesh || o.isLine) { n++; if (!o.material.colorWrite || !o.material.depthWrite) bad++; } }); return n > 1 && bad === 0; };
     out.wall = stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
+    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); p.combatT = -99;
     stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
     out.floor = stand(-0.9, -1.5, Math.PI / 2);
     p.pos.set(-60.6, y, 176.9); p.vel.set(0, 0, 0); G.cam.yaw = 2.84; G.cam.pitch = 0.16; G.cam.init = false; G.run(120, 1 / 60);
-    let lo = 9, hi = 0, flips = 0, was = p.hidden; for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); lo = Math.min(lo, G.cam.arm); hi = Math.max(hi, G.cam.arm); if (p.hidden !== was) { flips++; was = p.hidden; } }
+    let lo = 9, hi = 0, flips = 0, was = p.hidden; for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); lo = Math.min(lo, D()); hi = Math.max(hi, D()); if (p.hidden !== was) { flips++; was = p.hidden; } }
     out.post = { moved: +(hi - lo).toFixed(2), flips, arm: +hi.toFixed(2) }; out.errs = G.errs.length;
     return out;
   });
-  t.check('with a wall at your back the camera comes in and your body is held back from the picture, and out on the floor it is drawn again; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
-    /^0\.[5-9] held back$/.test(near.wall) && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
+  t.check('with a wall at your back the camera goes up and looks down over you, and in a fight comes in and sees through you, and out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
+    /^(1\.[5-9]|2\.\d) drawn from over you$/.test(near.wall) && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
 
   /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
      the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
