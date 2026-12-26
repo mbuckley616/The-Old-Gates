@@ -116,11 +116,11 @@ try {
     G.Panels.close(); G.run(300, 1 / 60); o.half = Math.round(p.hp - hp0) + ' ' + document.querySelector('.bar.hp').classList.contains('mending'); G.run(330, 1 / 60); o.whole = Math.round(p.hp - hp0) + ' ' + !p.mend;
     St.give('boar_meat', 1, true); p.hp = 40; St.useItem('boar_meat'); G.run(60, 1 / 60); const h1 = p.hp; p.hp -= 5; G.run(120, 1 / 60); o.blow = [h1 > 42, p.hp === h1 - 5, !p.mend, notes.includes('The mending stops.')].join(' ');
     /* walked onto with a man fighting you: one drink of the flask, its measure marked on the screen, and nothing in the pack */
-    const lying = (k) => G.S.w.drops.find((q) => q.k === k), onto = (d) => { G.go(d.x, d.z, 0); G.run(45, 1 / 30); }, m = men[0]; m.ai = 'fight'; m.cool = 99; const hp1 = p.hp; onto(lying('jump:flask'));
+    const lying = (k) => G.S.w.drops.find((q) => q.k === k), onto = (d, n = 45) => { G.go(d.x, d.z, 0); G.run(n, 1 / 30); }, m = men[0]; m.ai = 'fight'; m.cool = 99; const hp1 = p.hp; onto(lying('jump:flask'), 26);
     o.fills = [G.enemyNear(), p.flasks, p.hp <= hp1, !!lying('jump:flask'), St.count('draught'), document.querySelectorAll('.flasks i.poured').length].join(' ');
     /* the three fall, each way round: one is left between them, and it fills the last empty drink */
     const { spawnFoes } = await import('/src/actors/foes.js'); o.group = [];
-    for (const way of [[2, 0, 1], [1, 2, 0], [0, 1, 2]]) { spawnFoes(); G.S.w.drops = G.S.w.drops.filter((q) => !q.k.startsWith('foe:')); const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const i of way) { T[i].hp = 0; T[i].onDie(p, 0, 0); G.run(4, 1 / 30); } o.group.push(lies().filter((k) => k.startsWith('foe:')).length); }
+    for (const way of [[2, 0, 1], [1, 2, 0], [0, 1, 2]]) { spawnFoes(); for (const q of [...G.S.w.drops]) if (q.k.startsWith('foe:')) G.Drops.forget(q.k); const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const i of way) { T[i].hp = 0; T[i].onDie(p, 0, 0); G.run(4, 1 / 30); } o.group.push(lies().filter((k) => k.startsWith('foe:')).length); }
     { const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const f of T) f.gave = false; const c = draughtChance(T[0], 0.12); for (const f of T) f.fellT = undefined; o.odds = [draughtChance(T[0], 0.12) === 0.12, +c.toFixed(2)].join(); }
     G.run(70, 1 / 30); onto(G.S.w.drops.find((q) => q.id === 'draught' && q.k.startsWith('foe:'))); o.last = p.flasks + ' ' + lies().join();
     /* full: the third stays, and says so once; a drink spent, it fills that one. Two in one row fill what is empty and leave the rest */
