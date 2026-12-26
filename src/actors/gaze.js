@@ -299,7 +299,7 @@ export function gazeTick(g, dt, s) {
   if (dt > 0 && g.t >= g.next) think(g, s);   /* (not on the tick of no time a body is made with: nobody owns it yet) */
   const far = !!s.far, n = b.neck, h = b.head, mine = G.player && G.player.rig === rig;
   /* the expression: what it adds to the head's carriage is added here, and the eyes stay on what they look at */
-  const mv = g.mood.v; moodPull(g.mood, mine ? G.player : g.owner); moodTick(g.mood, dt, far); const hk = mine ? 0.35 : 1 /* (your own head is the camera's business: a little only) */, my = mv.hy * hk, mhp = mv.hp * hk, mnp = mv.np * hk, mhr = mv.hr * hk, mp = mhp + mnp, body = g.cloak || mine ? 0 : 1, mcp = mv.cp * body, mcy = mv.cy * body, mcr = mv.cr * body;
+  const mv = g.mood.v; moodPull(g.mood, mine ? G.player : g.owner); moodTick(g.mood, dt, far); const hk = mine ? 0.35 : 1 /* (your own head is the camera's business: a little only) */, my = mv.hy * hk, mhp = mv.hp * hk, mnp = mv.np * hk, mhr = mv.hr * hk, mp = mhp + mnp, body = g.cloak || mine ? 0 : 1, mcp = mv.cp * body, mcy = (mv.cy + mv.ct * clamp(g.Ay, -0.7, 0.7)) * body, mcr = mv.cr * body;
   /* its arms: added to the animation's, for one who is not fighting and holds nothing up */
   { const o = g.owner, on = body && Math.abs(mv.ao) + Math.abs(mv.af) + Math.abs(mv.fb) > 1e-3 && !(o && (o.ai !== undefined || o.action));
     for (const A of g.arms) {
