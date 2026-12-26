@@ -649,7 +649,7 @@ export class Cam {
        it, or to what the taker names (`view`), from further off, and looks up when they are hung under it */
     const bv = !this.cut && p.down && p.down.bound ? p.down.view || p.down.by : null;
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
-    this.pitch = clamp(this.pitch, -1.0, 1.3);
+    this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);

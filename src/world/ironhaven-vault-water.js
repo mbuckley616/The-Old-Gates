@@ -3,7 +3,7 @@
    it; the whirl over each drain as it goes and the swell there as it comes; the falls, two that never stop and the many that run
    out of the arches as the water leaves them, or pour from the rim as it comes. The pale thing under it is in the sheet itself: a
    light seen through dark water, bent by the ripples, and never a body. Drawn only: `ironhaven-vault-tide.js` is the water. */
-import { U, HEAD, FOG } from '../render/shared.js';
+import { U, HEAD, FOG, mergeGeos } from '../render/shared.js';
 import { T, at } from './ironhaven-vault-plan.js';
 import { VAULT_U } from './ironhaven-vault-stone.js';
 
@@ -36,7 +36,8 @@ void main(){
   float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); vec3 R = reflect(-V, N);
   /* what it mirrors: the pale roof, and the eye in it */
   vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); float pit = smoothstep(66.0, 74.0, length(vW.xz)) * step(0.0, vW.z); sky *= 1.0 - 0.8 * pit; if (R.y > 0.02 && pit < 0.01) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.5, 0.85, 0.96) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
-  vec3 body = vec3(0.0014, 0.0062, 0.0088) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.0036, 0.0145, 0.0175) * rr * uEye.w; body *= 1.0 - 0.7 * pit;
+  float wellK = 1.0 - smoothstep(5.6, 6.2, length(vW.xz - vec2(-13.5, 105.5))); if (wellK > 0.0 && vW.y < 67.0) { float hgt = 68.0 - vW.y, near = 1.0 / (1.0 + hgt * hgt / 220.0); if (R.y > 0.02) { vec2 e = vW.xz + R.xz * hgt / R.y - vec2(-13.5, 105.5); sky += wellK * vec3(0.5, 0.85, 0.96) * uEye.w * (1.6 * (1.0 - smoothstep(3.6, 5.2, length(e))) + 0.12 * near); } }
+  vec3 body = vec3(0.0014, 0.0062, 0.0088) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.0036, 0.0145, 0.0175) * rr * uEye.w; body *= 1.0 - 0.7 * pit; body += wellK * vec3(0.004, 0.016, 0.019) * uEye.w / (1.0 + (68.0 - vW.y) * (68.0 - vW.y) / 220.0);
   vec3 col = mix(body, sky, fres); float al = mix(0.93, 0.99, fres);
   /* the pale thing: how near the sight, bent at the water's top, passes to it, and how much water lies between */
   if (uPale.w > 0.001 && up > 0.0) {
@@ -89,7 +90,7 @@ export function buildFalls() {
 }
 /* the lake, standing in the roof's eye like a pane: the only day there is in here */
 export function buildPane() {
-  const g = new THREE.CircleGeometry(T.eye.r + 0.05, 48); g.rotateX(Math.PI / 2); g.translate(T.eye.x, T.eye.pane, T.eye.z);
+  const g = mergeGeos([[T.eye.r + 0.05, T.eye.x, T.eye.pane, T.eye.z], [T.well.eye + 0.05, T.well.x, T.well.top + 0.9, T.well.z]].map(([r, x, y, z]) => { const c = new THREE.CircleGeometry(r, 48); c.rotateX(Math.PI / 2); c.translate(x, y, z); return c; }));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${HEAD}\nuniform sampler2D noiseTex; uniform vec4 uEye; varying vec3 vW; void main(){ vec2 q = vW.xz; float a = texture2D(noiseTex, q * 0.04 + uTime * 0.012).r, b = texture2D(noiseTex, q * 0.09 - uTime * 0.017).g; float c = pow(1.0 - abs(a - b), 9.0); gl_FragColor = vec4(vec3(0.004, 0.014, 0.017) + (vec3(0.28, 0.62, 0.74) + vec3(0.56, 0.72, 0.76) * c) * uEye.w * 1.5, 1.0); }` })); m.name = 'vault:pane'; return m;

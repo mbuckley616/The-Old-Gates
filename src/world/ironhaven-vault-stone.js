@@ -4,6 +4,7 @@
    function of its own here under the name it is replaced by. The stone's own material knows the water: what lies under it goes
    into the dark, what it has left is dark and runs, and what it never reaches is dry. */
 import { lambert } from '../render/shared.js';
+import { rng } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
 import { T, at, angle, ground, rimY, wayY, twinY, domeY, TWINS, RIM0, RIMR, RIM_LONG, rampS } from './ironhaven-vault-plan.js';
 
@@ -19,7 +20,8 @@ export function stoneMaterial() {
   return (stone = lambert({ vertexColors: true, side: THREE.DoubleSide }, {   /* seen from both sides: the faces are laid along lines that bend either way */
     key: 'vault-stone', uniforms: VAULT_U,
     vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN;', vnormal: 'vSurf = aSurf; vWN = normal;',
-    fpars: `varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRun; uniform float uDry; uniform vec4 uEye; float vWetK; float vUnder; float vStreak;`,
+    fpars: `varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRun; uniform float uDry; uniform vec4 uEye; float vWetK; float vUnder; float vStreak;
+    float n3k(float tide, vec3 wp){ return texture2D(noiseTex, vec2(atan(wp.x + 13.5, wp.z - 105.5) * 2.1, wp.y * 0.3 + tide * 0.06)).g; }`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos; float up = abs(nn.y);
       vec2 tg = length(nn.xz) > 0.01 ? normalize(vec2(-nn.z, nn.x)) : vec2(1.0, 0.0);
@@ -34,7 +36,7 @@ export function stoneMaterial() {
       }
       diffuseColor.rgb *= (0.84 + 0.2 * n1 + 0.1 * n3);
       /* old water lines, over what it reaches: bands a hand high where it has stood */
-      float over = wp.y - uTide, lines = smoothstep(0.62, 0.8, texture2D(noiseTex, vec2(wp.y * 0.11, 0.3)).r) * step(wp.y, 58.6) * (1.0 - step(0.6, up)); diffuseColor.rgb *= 1.0 - 0.16 * lines;
+      float over = wp.y - uTide, lines = smoothstep(0.62, 0.8, texture2D(noiseTex, vec2(wp.y * 0.11, 0.3)).r) * step(wp.y, 58.6) * (1.0 - step(0.6, up)); diffuseColor.rgb *= 1.0 - 0.16 * lines; if (length(wp.xz - vec2(-13.5, 105.5)) < 6.2) { float hb = abs(fract(wp.y / 5.8 + 0.06 * n1) - 0.5) * 5.8; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.48, 0.42), 0.55 * smoothstep(0.34, 0.1, hb) * (1.0 - step(0.6, up)) * step(wp.y, 57.0)); }   /* the well keeps pale rings of lime, one every storey, for the eye to count */
       /* below the tide’s height the stone is stained for good; and wet, for as long as it is */
       float reach = 1.0 - smoothstep(57.7, 58.5, wp.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.84, 0.78), reach * (0.55 + 0.45 * n2));
       vWetK = reach * uDry * step(0.0, over); vUnder = max(-over, 0.0);
@@ -48,6 +50,10 @@ export function stoneMaterial() {
       /* the day through the eye lies in a round on what is under it, wider the further it has come */
       float dd = length(wp.xz - uEye.xy), rr = uEye.z + (90.0 - wp.y) * 0.09, pool = 1.0 - smoothstep(rr * 0.55, rr * 1.25, dd); float face = 0.35 + 0.65 * max(nn.y, 0.0);
       outgoingLight += diffuseColor.rgb * vec3(0.62, 0.95, 0.82) * pool * face * uEye.w * 1.5 * step(0.5, 90.5 - wp.y);
+      /* the well has a round of the lake in its own roof: little of it comes down to the foot, and more the nearer you are carried */
+      float wr = length(wp.xz - vec2(${T.well.x.toFixed(2)}, ${T.well.z.toFixed(2)})), shaft = (1.0 - smoothstep(5.75, 6.3, wr)) * step(wp.y, 68.1), wd = (68.0 - wp.y) / 15.0; outgoingLight += diffuseColor.rgb * vec3(0.5, 0.85, 0.92) * shaft * uEye.w * (0.07 + 1.25 / (1.0 + wd * wd * 2.2)) * (0.6 + 0.4 * max(nn.y, 0.0));
+      /* and the wet line: where the water stood a moment ago, or stands now, the wall shines a hand's breadth or two over it */
+      outgoingLight += vec3(0.055, 0.095, 0.1) * shaft * (1.0 - step(0.6, abs(nn.y))) * exp(-max(wp.y - uTide, 0.0) * 4.5) * step(uTide, wp.y) * (0.45 + 0.55 * n3k(uTide, wp)) * (0.25 + uEye.w * 0.75);
       float gl = pow(1.0 - max(dot(nn, V), 0.0), 4.0); outgoingLight += vec3(0.16, 0.24, 0.22) * gl * vWetK * (0.25 + uEye.w) + vec3(0.1, 0.14, 0.13) * vStreak * (0.3 + uEye.w);
       /* under the water: the red goes first, then all of it */
       vec3 gone = exp(-vUnder * vec3(0.3, 0.12, 0.13)); outgoingLight = outgoingLight * gone + vec3(0.002, 0.009, 0.0095) * (1.0 - gone) * (0.35 + uEye.w);
@@ -258,11 +264,14 @@ export const PARTS = {
     const half = PI / n; for (let i = 0; i < n; i++) {
       const a = (i - 0.5) / n * TAU + 0, b = a + 2 * half, m = (a + b) / 2, east = Math.abs(((m - PI / 2 + PI) % TAU + TAU) % TAU - PI) < 0.6, south = Math.abs(((m - PI + PI) % TAU + TAU) % TAU - PI) < 0.48, north = Math.abs((m + PI) % TAU - PI) < 0.7;
       for (let j = 0; j < YS.length - 1; j++) { const lo = YS[j], hi = YS[j + 1]; if (east && lo >= 4 && hi <= y1 + 0.1) continue; if (south && lo >= 30 && hi <= 36) continue; if (north && lo >= 55 && hi <= 68) continue; M.ink(j % 2 ? PALE2 : DARK, 1, 0.05); const s = Math.ceil((hi - lo) / 6); for (let q = 0; q < s; q++) { const p0 = lo + (hi - lo) * q / s, p1 = lo + (hi - lo) * (q + 1) / s; M.quad(c(a, W.r, p0), c(b, W.r, p0), c(b, W.r, p1), c(a, W.r, p1)); } }
-      M.ink(PALE2, 1, 0.05); M.tri(c(a, W.r, W.top), c(b, W.r, W.top), [W.x, W.top, W.z]); M.ink(DARK, 1, 0.05); M.tri(c(b, W.r, W.low), c(a, W.r, W.low), [W.x, W.low, W.z]);
+      M.ink(PALE2, 1, 0.05); M.quad(c(a, W.r, W.top), c(b, W.r, W.top), c(b, W.eye, W.top), c(a, W.eye, W.top)); M.ink(PALE, 0, 0.05); M.quad(c(a, W.eye, W.top), c(b, W.eye, W.top), c(b, W.eye, W.top + 1), c(a, W.eye, W.top + 1)); M.ink(DARK, 1, 0.05); M.tri(c(b, W.r, W.low), c(a, W.r, W.low), [W.x, W.low, W.z]);
     }
     /* the dry floor at its foot, its edge, and the slope up out of the water */
     const sx = W.shelf, dz = Math.sqrt(W.r ** 2 - (sx - W.x) ** 2); slab(M, sx, W.x + W.r + 0.2, W.z - dz - 1.4, W.z + dz + 1.4, FLOOR); face(M, sx, W.z + dz, sx, W.z - dz, W.low, FLOOR);
     const [r0, r1] = W.ramp; M.ink(PALE2, 0, 0.05); for (let i = 0; i < 12; i++) { const x1 = sx - W.run * i / 12, x0 = sx - W.run * (i + 1) / 12, y = FLOOR + (W.toe - FLOOR) * (i + 0.25) / 12; M.box((x0 + x1) / 2, (y + W.low) / 2, (r0 + r1) / 2, (x1 - x0) / 2 + 0.005, (y - W.low) / 2, (r1 - r0) / 2); }
+    /* broken courses that stand out of the wall by a foot, with weed on them: too narrow to stand on, and there to be passed */
+    const Q = rng('vault:weed'); W.weed.forEach((y, i) => { const a0 = i * 2.4 + 0.5, len = 0.5 + Q() * 0.5; for (let q = -3; q <= 3; q++) { const a = a0 + q * len / 6, off = Math.abs(((a - PI) % TAU + TAU + PI) % TAU - PI) < 0.55 && y > 27 && y < 37; if (off || (y < 14 && Math.abs(((a - PI / 2) % TAU + TAU + PI) % TAU - PI) < 0.75)) continue; const [x, , z] = c(a, W.r - 0.14, 0); M.ink(PALE2, 0, 0.08); M.box(x, y, z, len * W.r / 12 + 0.05, 0.16 + Q() * 0.06, 0.24, -a);
+      for (let h = 0; h < 3; h++) { const b = a + (Q() - 0.5) * len / 6, w = 0.012 + Q() * 0.02, l = 0.5 + Q() * 2.1, r = W.r - 0.4 - Q() * 0.06; M.ink(Q() < 0.5 ? 0x2f5a3a : 0x46713f, 0, 0.12); M.quad(c(b - w, r, y + 0.1), c(b + w, r, y + 0.1), c(b + w * 0.7, r + 0.12, y - l * 0.6), c(b - w * 0.7, r + 0.12, y - l * 0.6)); M.tri(c(b - w * 0.7, r + 0.12, y - l * 0.6), c(b + w * 0.7, r + 0.12, y - l * 0.6), c(b + w, r + 0.2, y - l)); } } });
     /* the ledge half way up: a room of its own */
     const nz = W.z + Math.sqrt(W.r ** 2 - 2.5 ** 2), y2 = N.y + N.high; slab(M, N.x0, N.x1, nz - 0.6, N.z1, N.y); face(M, N.x0, nz - 0.4, N.x0, N.z1, N.y, y2); face(M, N.x0, N.z1, N.x1, N.z1, N.y, y2, { c: 2.5, hw: 1.5, spring: N.y + 3, deep: 0.5 }); face(M, N.x1, N.z1, N.x1, nz - 0.4, N.y, y2); M.ink(PALE2, 1, 0.05); M.quad([N.x0, y2, nz - 0.6], [N.x1, y2, nz - 0.6], [N.x1, y2, N.z1], [N.x0, y2, N.z1]);
     cut(M, 'well', k);
@@ -272,6 +281,7 @@ export const PARTS = {
     for (let j = 0; j < S; j++) { const a = z0 + (V.z1 + 0.8 - z0) * j / S, b = z0 + (V.z1 + 0.8 - z0) * (j + 1) / S, lo = j === S - 1 ? 55 : V.y - 1.5; M.ink(PALE, 1, 0.05); M.quad([V.x0, lo, b], [V.x0, lo, a], [V.x0, y1 - hw, a], [V.x0, y1 - hw, b], 0.8, 0.8, 1, 1); M.quad([V.x1, lo, a], [V.x1, lo, b], [V.x1, y1 - hw, b], [V.x1, y1 - hw, a], 0.8, 0.8, 1, 1); for (let i = 0; i < 8; i++) { const p = PI * i / 8, q = PI * (i + 1) / 8, X = (t) => cx - Math.cos(t) * hw, Y = (t) => y1 - hw + Math.sin(t) * hw; M.quad([X(p), Y(p), b], [X(p), Y(p), a], [X(q), Y(q), a], [X(q), Y(q), b]); } M.ink(PALE2, 0, 0.05); for (const s of [-1, 1]) M.box(cx + s * (hw - 0.15), V.y + 1.7, a + 0.4, 0.17, 1.9, 0.35); }
     /* over its mouth on the well, up to the well’s roof */
     M.ink(PALE2, 1, 0.05); const e = V.z1 + 0.6; for (let i = 0; i < 8; i++) { const p = PI * i / 8, q = PI * (i + 1) / 8, X = (t) => cx - Math.cos(t) * hw, Y = (t) => y1 - hw + Math.sin(t) * hw; M.quad([X(q), Y(q), e], [X(p), Y(p), e], [X(p), T.well.top, e], [X(q), T.well.top, e]); }
+    { const ex = T.well.r * Math.sin(PI / 4), ez = T.well.z - T.well.r * Math.cos(PI / 4); for (const s of [-1, 1]) M.quad([cx + s * hw, 55, V.z1 + 0.55], [cx + s * ex, 55, ez], [cx + s * ex, T.well.top, ez], [cx + s * hw, T.well.top, V.z1 + 0.55]); for (const s of [-1, 1]) M.quad([cx + s * 3.3, T.well.top - 0.02, 102], [cx + s * 4.2, T.well.top - 0.02, 102], [cx + s * 4.2, T.well.top - 0.02, 100.6], [cx + s * 3.3, T.well.top - 0.02, 100.6]).quad([cx + s * 2.6, T.well.top - 0.02, 101.4], [cx + s * 3.3, T.well.top - 0.02, 101.4], [cx + s * 3.3, T.well.top - 0.02, 100.6], [cx + s * 2.6, T.well.top - 0.02, 100.6]); }   /* and its jambs, to where the well’s own wall begins again */
     cut(M, 'gallery', k);
   },
 };

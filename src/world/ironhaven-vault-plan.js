@@ -34,7 +34,7 @@ export const T = {
   drains: [[26, 25, 9], [-33, -12, 4.2], [-20, 33, 3.6]],   /* x, z, how wide the whirl */
   pass: { x0: 7.8, x1: 14.8, z1: 76, high: 7 },
   pillars: { x0: -7, x1: 23, z0: 76, z1: 112, high: 9, r: 0.95, xs: [-1.5, 3.6, 8.2, 14.4, 19], zs: [81, 87.5, 94, 100.5] },
-  well: { x: -13.5, z: 105.5, r: 5.5, low: -4, top: 68, shelf: -10.2, door: 3, ramp: [103.4, 107], run: 3.2, toe: 0.2 },   /* the floor east of `shelf` is dry with the water out: the second bell's. West of it is water always */
+  well: { x: -13.5, z: 105.5, r: 5.5, low: -4, top: 68, shelf: -10.2, door: 3, ramp: [103.4, 107], run: 3.2, toe: 0.2, eye: 4.6, weed: [8.6, 14.4, 20.2, 25.6, 39.8, 45.6, 51.4] },   /* `eye`: the round of lake in its roof; `weed`: the heights of its broken ledges */   /* the floor east of `shelf` is dry with the water out: the second bell's. West of it is water always */
   niche: { x0: -16, x1: -11, z1: 118.5, y: 30, high: 6 },
   gallery: { x0: -17, x1: -10, z1: 100.4, y: 60, high: 7, slope: 7, low: 55.8 },
   eye: { x: 0, z: 3, r: 12, y: 90.4, pane: 92 },

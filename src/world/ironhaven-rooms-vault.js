@@ -36,9 +36,10 @@ function build(g, zone) {
   for (const id in PARTS) if (!gone(id)) PARTS[id](k);
   lintels(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
   sheet = buildSheet(); g.add(sheet, buildFalls(), buildPane());
+  zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.3 : -1.0);
   zone.struck = blow; zone.shot = shot;
   /* dark by the place: the well to within a few metres of its top, and the hall of pillars, deeper as one goes in */
-  if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: 0.8, mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); }
+  if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: () => 0.82 - 0.5 * clamp((G.player.pos.y - 10) / 46, 0, 1), mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); }
   for (const p of PIECES) if (p.build) { const o = p.build(k) || {}; for (const q in out) if (o[q]) out[q].push(...o[q]); }
   was = level(); return out;
 }
