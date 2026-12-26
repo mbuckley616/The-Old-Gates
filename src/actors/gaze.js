@@ -107,7 +107,7 @@ G.on('felled', (a) => { if (a && a.pos) heard(a.pos.x, a.pos.y + 0.5, a.pos.z, T
 G.on('band', (name, up) => { const p = G.player; if (up && p) heard(p.pos.x, p.pos.y + 1.5, p.pos.z, 30, null); });
 
 /* a look away and back, as people do: for `secs`, off to one side and a little down from where the look was */
-function away(g, secs) { g.back = g.kind; const s = rnd(g) < 0.5 ? -1 : 1; g.dx = clamp(g.Ay + s * span(g, 0.28, 0.5), -0.9, 0.9); g.dy = g.Ap - span(g, 0.06, 0.22); g.bone = null; g.has = false; g.face = false; g.kind = 'away'; g.jump = true; g.until = g.t + secs; g.next = g.until; }
+function away(g, secs) { g.back = g.kind; const s = rnd(g) < 0.5 ? -1 : 1; g.dx = clamp(g.Ay + s * span(g, 0.28, 0.5), -0.9, 0.9); g.dy = g.Ap - span(g, 0.02, 0.14); g.bone = null; g.has = false; g.face = false; g.kind = 'away'; g.jump = true; g.until = g.t + secs; g.next = g.until; }
 function somewhere(g) {
   const walking = g.sp > 0.5;
   if (walking) { const side = rnd(g) < 0.3; toWay(g, 'ahead', side ? span(g, -0.7, 0.7) : span(g, -0.08, 0.08), side ? span(g, -0.12, 0.05) : -0.07); g.until = g.t + (side ? span(g, 0.5, 1.2) : span(g, 1.5, 4)); }
@@ -318,7 +318,9 @@ export function gazeTick(g, dt, s) {
   g.on = has;
   /* the head: left alone for a small turn, late for a larger one and then most of the way; never further round than a neck goes */
   baseYaw = 2 * (Math.atan2(g.bN.y, g.bN.w) + Math.atan2(g.bH.y, g.bH.w));
-  if (!g.hmove && (Math.abs(yaw) > TUNE.headAt || Math.abs(pitch) > TUNE.headAt * 0.8)) { g.hmove = true; g.hdel = span(g, TUNE.headLate[0], TUNE.headLate[1]); }
+  /* (a look away is the eyes' alone unless it is a long way) */
+  const stir = g.kind === 'away' ? 0.46 : TUNE.headAt;
+  if (!g.hmove && (Math.abs(yaw) > stir || Math.abs(pitch) > stir * 0.8)) { g.hmove = true; g.hdel = span(g, TUNE.headLate[0], TUNE.headLate[1]); }
   if (g.hmove) {
     if (g.hdel > 0) g.hdel -= dt;
     else {

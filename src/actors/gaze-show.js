@@ -24,7 +24,7 @@ export const ROW = () => [
   ['Talking', 'talkA', 3.9, 0.1, 1.15, { ...bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }), woman: true, skirt: 'long', dress: 0x5a3f52 }],
   ['Talking', 'talkB', 2.6, 0.1, -1.15, { ...bodyOf({ skin: 'brown', hair: 'tail', tint: 'black', beard: 'short' }), tunic: 0x6a4a2e }],
   ['Waiting for you', 'wait', 0, 0, 0, { ...bodyOf({ skin: 'pale', hair: 'bun', tint: 'auburn' }), woman: true, tunic: 0x41586b }],
-  ['At work', 'work', -2.6, 0.3, 0.2, { ...bodyOf({ skin: 'dark', hair: 'short', tint: 'black', build: 'broad' }), tunic: 0x4a3a2a, apron: 0x3a2c20 }],
+  ['At work', 'work', -2.6, 0.3, 0.55, { ...bodyOf({ skin: 'dark', hair: 'short', tint: 'black', build: 'broad' }), tunic: 0x4a3a2a, apron: 0x3a2c20 }],
   ['On watch', 'guard', -5.4, -0.4, -0.3, LOOKS.captain],
 ];
 const at = (lx, lz) => { const c = Math.cos(SHOW.yaw), s = Math.sin(SHOW.yaw); return [SHOW.x + lx * c + lz * s, SHOW.z - lx * s + lz * c]; };
@@ -43,7 +43,7 @@ function boards() {
   const n = 56, bw = (hx * 2) / n;
   for (let i = 0; i < n; i++) { const b = new THREE.BoxGeometry(bw - 0.012, 0.06, hz * 2); b.translate(-hx + (i + 0.5) * bw, -0.03 + 0.004 * ((i * 7) % 3), 0); parts.push(paint(b, [0x7a6548, 0x6f5b40, 0x826c4e, 0x75603f][(i * 5 + (i >> 2)) % 4])); }
   /* the block the one at work stands at, in the boards' own space (they are centred 3.5 m before the row) */
-  const blk = new THREE.BoxGeometry(0.5, 0.78, 0.36); blk.translate(-2.6 + 0.12, 0.39, 3.5 + 0.3 - 0.52); parts.push(paint(blk, 0x4a4038));
+  const blk = new THREE.BoxGeometry(0.44, 0.7, 0.3); blk.translate(-2.6 - 0.2, 0.35, 3.5 + 0.3 - 0.5); parts.push(paint(blk, 0x4a4038));
   const mesh = new THREE.Mesh(mergeGeos(parts), lambert({ vertexColors: true }, { key: 'peopledeck' })); mesh.receiveShadow = true; mesh.castShadow = true;
   mesh.position.set(wx, top, wz); mesh.rotation.y = SHOW.yaw; G.scene.add(mesh);
   return { top, dispose() { solid.dead = true; const i = Z.floors.indexOf(floor); if (i >= 0) Z.floors.splice(i, 1); mesh.parent?.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); } };
