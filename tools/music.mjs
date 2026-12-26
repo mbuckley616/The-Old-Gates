@@ -46,6 +46,12 @@ for (const [id, P] of Object.entries(WOOD)) {
   { const P = IRON['iron-seen'], lap = P.beats * 60 / P.bpm; runs.push({ id: 'iron-seen-night', secs: lap + 6, hour: [1, 1], script: [[0, 'music', 'iron-seen']], seams: {}, fight: [1, lap + 1] }); }
   runs.push({ id: 'iron-walk', secs: 112, script: [[0, 'music', 'iron-seen'], [30, 'music', 'iron-day'], [52, 'music', 'iron-seen'], [64, 'music', 'iron-night'], [80, 'music', 'skirmish'], [90, 'music', 'iron-day'], [106, 'music', 'none', true]], seams: { 'in at the gate': 30, 'out again': 52, 'night': 64, 'a fight': 80, 'back': 96, 'death': 106 }, fight: [1, 106] });
 }
+{ /* the Vault of the Tide's two (Session 3649): `--only=vault-still,vault-still-2,vault-drain`; `vault-walk` is the hall, the bell at 20 s, and the hall again when the water has gone. `--time` prints the level every three seconds */
+  const { VAULT } = await import('../src/core/vault-scores.js'), S = VAULT['vault-still'], D = VAULT['vault-drain'], lap = S.beats * 60 / S.bpm, len = D.beats * 60 / D.bpm;
+  for (let n = 0; n < S.cycle; n++) runs.push({ id: 'vault-still' + (n ? '-' + (n + 1) : ''), lap: n, secs: lap + 10, script: [[0, 'music', 'vault-still']], seams: { 'comes round': 0.2 + lap }, fight: [1, lap + 1] });
+  runs.push({ id: 'vault-drain', secs: len + 6, script: [[0, 'music', 'vault-drain']], seams: { 'its end': len }, fight: [0, len] });
+  runs.push({ id: 'vault-walk', secs: 20 + len + 22, script: [[0, 'music', 'vault-still'], [20, 'music', 'vault-drain'], [20 + len, 'music', 'vault-still']], seams: { 'the bell': 20, 'the last of it': 20 + len }, fight: [1, 20 + len + 20] });
+}
 runs.push({ id: 'wood-walk', secs: 110, script: [[0, 'music', 'wood-road'], [24, 'music', 'wood-open'], [50, 'music', 'wood-deep'], [72, 'music', 'skirmish'], [84, 'music', 'wood-deep'], [100, 'music', 'none', true]], seams: { 'road to wood': 24, 'wood to deep': 50, 'a fight': 72, 'back': 90, 'death': 100 }, fight: [1, 100] });
 runs.push({ id: 'ref-vale', secs: 40, script: [[0, 'music', 'vale']], seams: {}, fight: [4, 40] });
 runs.push({ id: 'ref-old-combat', secs: 40, script: [[0, 'music', 'vale'], [3, 'music', 'combat'], [32, 'music', 'vale']], seams: {}, fight: [5, 32] });
@@ -70,7 +76,7 @@ for (const run of runs) {
     const tick = (t) => {
       for (; at < run.script.length && run.script[at][0] <= t + 1e-6; at++) { const [, m, a, cut] = run.script[at]; if (m === 'music') { last = a; since = 9; if (cut) { Sound.music(a, true); last = null; } } else Sound[m](a); }
       if ((since += step) >= 0.5 && last) { since = 0; Sound.music(last); }
-      Sound.update(step); const b = Sound.battle(), w = Sound.wood(); const s = (b.piece || '-') + ':' + (b.part || '-') + (b.lift && b.part === 'body' ? '+' : '') + (/^(wood|wick|iron)/.test(run.id) ? ' [' + Object.entries(w.pieces).filter(([, p]) => p.on || p.waiting).map(([k, p]) => k.slice(5) + (p.waiting ? '?' : '') + '@' + Math.floor(p.beat) + '/' + p.lap).join(' ') + ']' : ''); if (!states.length || states[states.length - 1][1] !== s) states.push([+t.toFixed(2), s]);
+      Sound.update(step); const b = Sound.battle(), w = Sound.wood(); const s = (b.piece || '-') + ':' + (b.part || '-') + (b.lift && b.part === 'body' ? '+' : '') + (/^(wood|wick|iron|vault)/.test(run.id) ? ' [' + Object.entries(w.pieces).filter(([, p]) => p.on || p.waiting).map(([k, p]) => k.slice(5) + (p.waiting ? '?' : '') + '@' + Math.floor(p.beat) + '/' + p.lap).join(' ') + ']' : ''); if (!states.length || states[states.length - 1][1] !== s) states.push([+t.toFixed(2), s]);
     };
     let k = 1; const next = () => { const t = k * step; if (t >= run.secs - step) return; off.suspend(t).then(() => { tick(t); k++; next(); off.resume(); }); };
     tick(0); next();
@@ -96,7 +102,8 @@ for (const run of runs) {
   const stepAt = (t) => { let big = 0; const from = Math.max(1, Math.floor((t - 0.6) * sr)), to = Math.min(n, Math.floor((t + 0.6) * sr)); for (let i = from; i < to; i++) big = Math.max(big, Math.abs(L[i] - L[i - 1])); return big; };
   let run0 = 0; for (let i = a + 1; i < z; i++) run0 = Math.max(run0, Math.abs(L[i] - L[i - 1]));
   console.log(run.id.padEnd(16) + db(peak) + db(rms) + db(Math.sqrt(loud)) + ' ' + db(Math.sqrt(lo / N)) + db(Math.sqrt(mid / N)) + db(Math.sqrt(hi / N)) + ' ' + (10 * Math.log10(sl / sr2)).toFixed(1).padStart(5) + '   ' + db(run0) + ' |' + Object.entries(run.seams).map(([k, t]) => ` ${k}${db(stepAt(t))}`).join(','));
-  if (run.id === 'wood-walk' || run.id === 'wick-walk' || run.id === 'iron-walk') console.log('  ' + res.states.filter(([, s], i, a) => !i || s.replace(/@\d+/g, '') !== a[i - 1][1].replace(/@\d+/g, '')).map(([t, s]) => `${t}s ${s}`).join('  →  '));
+  if (arg('time', false)) { const w = 3 * sr, o = []; for (let i = 0; i + w <= n; i += w) { let e = 0; for (let j = i; j < i + w; j++) e += ((L[j] + R[j]) / 2) ** 2; o.push(db(Math.sqrt(e / w)).trim()); } console.log('  every 3 s: ' + o.join(' ')); }
+  if (run.id === 'vault-walk' || run.id === 'wood-walk' || run.id === 'wick-walk' || run.id === 'iron-walk') console.log('  ' + res.states.filter(([, s], i, a) => !i || s.replace(/@\d+/g, '') !== a[i - 1][1].replace(/@\d+/g, '')).map(([t, s]) => `${t}s ${s}`).join('  →  '));
   if (PIECES[run.id]) console.log('  ' + res.states.map(([t, s]) => `${t}s ${s}`).join('  →  ') + (res.recorded ? '' : '  (stand-in)'));
 }
 await browser.close(); server.close();
