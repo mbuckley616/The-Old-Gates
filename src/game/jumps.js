@@ -87,7 +87,7 @@ import { PADDOCK } from '../world/paddock.js';   /* the horses' paddock (Session
 import { PRICE } from './horses.js';   /* what a horse costs (Session 3578), on a line of its own */
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
-import { SHOW, FIGHT, deckTop } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
+import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -105,6 +105,7 @@ const TOR_JUMPS = {
   'tor-river': ['The tor by the upper river', 'West of An Dearg where it comes down from the falls: a tor of stacked slabs, three to climb round to its top, a chest, and the north wall close.'],
 };
 const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
+{ const m = meet('vale', 1, 8, 17), q = meet('vale', 1, 8, 0), dx = (q[0] - m[0]) / 17, dz = (q[1] - m[1]) / 17; OUTLAWS.soldiers = [q[0] - dz * 15, q[1] + dx * 15, Math.atan2(-dz, dx)]; }   /* the outlaws of `people-soldiers`, fifteen metres off the road beside the patrol (Session 3610) */
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
@@ -700,6 +701,17 @@ export const JUMPS = {
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
+  /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
+     until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
+     Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */
+  'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue, with the new bodies switched on for this link only. You are the new figure. Of the townsfolk and the watch, those the new figure can dress wear it; most here still wear the old one, because the new figure has no hoods, dresses, aprons or short capes yet.', hour: 11, zone: 'ironhaven',
+    at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, 0], setup() { blooded(); setFlag('people-all'); } },
+  'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square, with the new bodies switched on for this link only. You are the new figure, and so is everyone the new figure can dress: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it). Those in hoods, dresses and aprons still wear the old body.', hour: 15,
+    at: facing(-42.5, 157, -35, 163), setup() { arrived(); setFlag('people-all'); } },
+  'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning, with the new bodies switched on for this link only. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,
+    at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-all'); setFlag('people-fight'); } },
+  'people-soldiers': { name: 'The new bodies: a patrol against outlaws', what: 'The road north of Ashenmoor at eight in the morning, with the new bodies switched on for this link only. Two soldiers of the Crown are walking down the road toward you, and three outlaws in the new body stand in the grass beside them: the soldiers fight them, and you can join in. The soldiers still wear the old body, because the new figure has no mail hood or short cape yet.', hour: 8,
+    at: meet('vale', 1, 8, 17), setup() { blooded(); carry('round_shield'); setFlag('people-all'); setFlag('people-soldiers'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
   duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,

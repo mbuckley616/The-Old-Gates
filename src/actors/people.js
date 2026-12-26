@@ -98,7 +98,8 @@ function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigu
 
 export function person(look = {}, o = {}) {
   const rig = buildHuman(look);
-  if (o.old || !fits(rig.spec)) return rig;
+  if (o.old || !fits(rig.spec)) { const why = o.old ? 'old' : NEVER.concat(NOT_YET).filter((k) => rig.spec[k]).concat(rig.spec.skirt === 'long' ? ['long'] : []).join('+'); People.kept[why] = (People.kept[why] || 0) + 1; return rig; }
+  People.made++;
   ALL.push({ rig, look, o, key: null, fig: null, near: null, isNear: false, seen: false, gone: 0, away: 0, misfit: false });
   return rig;
 }
@@ -143,14 +144,14 @@ const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible) return
 function ahead(e) { const g = geoOf(e.key); if (g.near || g.job) return; g.job = (function* () { yield; if (!g.near && GEO.get(e.key) === g && e.fig) nearGeo(e); })(); alsoInSpareTime(g.job); }
 
 export const People = {
-  misfit: 0, built: { far: 0, near: 0 },
+  misfit: 0, built: { far: 0, near: 0 }, made: 0, kept: {},   /* (`kept`: who stayed in the old body since the page loaded, by what they wear) */
   get on() { return peopleOn(); }, get all() { return ALL; },
   force(v) { forced = v === undefined ? null : v; },
   /* how many are in the old body, the far one and the near one, of those the switch can change; and of the shared geometries */
   count() { let old = 0, far = 0, near = 0; for (const e of ALL) if (!e.fig) old++; else if (e.isNear) near++; else far++; let gf = 0, gn = 0; for (const g of GEO.values()) { if (g.far) gf++; if (g.near) gn++; } return { people: ALL.length, old, far, near, geos: { far: gf, near: gn }, misfit: People.misfit }; },
   update(dt, cam) {
     const on = peopleOn();
-    if (!on) { if (worn) for (const e of ALL) strip(e); if (ALL.length && G.t > sweepAt) this.sweep(); return; }
+    if (!on) { if (worn) for (const e of ALL) strip(e); if (ALL.length && Math.abs(G.t - sweepAt) > 1.5) this.sweep(); return; }
     frame++; cam.getWorldPosition(_c);
     const t0 = performance.now(); let spent = 0, direct = 0;
     for (let i = 0; i < ALL.length; i++) {
@@ -176,10 +177,10 @@ export const People = {
       if (e.near) { if (d > AWAY && !fights) { if ((e.away += dt) > KEEP) dropNear(e); } else e.away = 0; }
       if (e.isNear) { f.F.shut = !!(who && who.dead); f.F.tick(dt, {}); }
     }
-    if (G.t > sweepAt) this.sweep();
+    if (Math.abs(G.t - sweepAt) > 1.5) this.sweep();
   },
   /* whoever's body is in no scene any more (an enemy made again at a rest, a room left) is forgotten */
-  sweep() { sweepAt = G.t + 1.5; for (let i = ALL.length - 1; i >= 0; i--) { const e = ALL[i]; if (e.rig.root.parent) { e.gone = 0; continue; } if (++e.gone > 1) { strip(e); ALL.splice(i, 1); } } },
+  sweep() { sweepAt = G.t; for (let i = ALL.length - 1; i >= 0; i--) { const e = ALL[i]; if (e.rig.root.parent) { e.gone = 0; continue; } if (++e.gone > 1) { strip(e); ALL.splice(i, 1); } } },
 };
 
 const _v = new THREE.Vector3(), _e = new THREE.Vector3();
@@ -260,5 +261,18 @@ export function syncPeople() {
 /* for the console and for a check's pictures: the two builders and what is needed to pose a body by hand */
 G.people = { MOVES, LEVELS, buildFigure, buildHuman, heldItem, HumanAnim, figureLevel, bodyOf, person, People, fits };
 export function wirePeople() { G.on('foes', (add) => { if (!add) syncPeople(); }); }
-/* the two outlaws of `people-new-fight`: the game's own bodies, to be fought in the new one */
-export const fightRows = () => (flag('people-new-fight') ? [0, 1].map((i) => ({ id: 'peoplefight:' + i, kind: 'bandit', x: FIGHT.x + (i ? 1.4 : -1.4) * Math.cos(FIGHT.yaw), z: FIGHT.z - (i ? 1.4 : -1.4) * Math.sin(FIGHT.yaw), yaw: FIGHT.yaw })) : []);
+/* the two outlaws of `people-new-fight`: the game's own bodies, to be fought in the new one. And the three of `people-fight`
+   and of `people-soldiers` (Session 3610), bare-headed and capped so that all three can wear the new body: rows of the
+   enemy table made only under those links' flags. `OUTLAWS.soldiers` is where the patrol's three stand, set by the jump-in */
+const ROGUES = [
+  { skin: 0xc49a78, hair: 0x5a3a1a, hairStyle: 'short', tunic: 0x5a4a34, armour: 0x4a4436, sleeve: 0x3c3a34, trousers: 0x33291e, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x6a5a34, bracer: 0x2a1e14, beard: 0x5a3a1a, helm: 'cap', helmC: 0x4a3420, helmTrim: 0x2e2116 },
+  { skin: 0xa87a58, hair: 0x14100c, hairStyle: 'bald', tunic: 0x3a3a34, armour: 0x3a3a34, sleeve: 0x4a4034, trousers: 0x26221c, boots: 0x1e1610, leather: 0x1e1610, trim: 0x4a4034, pauldron: 0x4a4a4a, bracer: 0x33332e, bulk: 1.1, greaves: 0x3a2c1e },
+  { skin: 0xb98a66, hair: 0x2a1a12, hairStyle: 'tail', tunic: 0x4a3a2a, armour: 0x54402c, sleeve: 0x5a5244, trousers: 0x2c2620, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x5a4a2a, pauldron: 0x3a2c1e, bracer: 0x2a1e14, beard: 0x2a1a12 },
+];
+export const OUTLAWS = { soldiers: null };
+const three = (id, x, z, yaw) => [0, 1, 2].map((i) => ({ id: id + ':' + i, kind: 'bandit', look: ROGUES[i], x: x + (i - 1) * 1.6 * Math.cos(yaw), z: z - (i - 1) * 1.6 * Math.sin(yaw), yaw, shield: i === 0, weapon: ['sword', 'axe', 'axe'][i] }));
+export const fightRows = () => [
+  ...(flag('people-new-fight') ? [0, 1].map((i) => ({ id: 'peoplefight:' + i, kind: 'bandit', x: FIGHT.x + (i ? 1.4 : -1.4) * Math.cos(FIGHT.yaw), z: FIGHT.z - (i ? 1.4 : -1.4) * Math.sin(FIGHT.yaw), yaw: FIGHT.yaw })) : []),
+  ...(flag('people-fight') ? three('peoplethree', FIGHT.x, FIGHT.z, FIGHT.yaw) : []),
+  ...(flag('people-soldiers') && OUTLAWS.soldiers ? three('peoplesoldiers', ...OUTLAWS.soldiers) : []),
+];
