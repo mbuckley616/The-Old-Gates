@@ -30,7 +30,7 @@ export const SALE = { plain: 0, quick: 1, steady: 7 };
 /* (`yaw`: along the yard, its near side to the stalls) */
 export const YARD = { zone: 'deepwood', x: 357, y: 42.35, z: 367, yaw: Math.PI };
 
-/* the streets a horse is held to a trot in: [zone, x, z, radius] */
+/* the streets a horse that is called keeps to a trot in, with nobody on it (ridden, it runs: Session 3645): [zone, x, z, radius] */
 const TOWNS = [
   ['vale', -40, 150, 88], ['vale', 290, 350, 62],
   ['deepwood', 335, 385, 72], ['deepwood', 496, -905, 46], ['deepwood', -170, -430, 26],
