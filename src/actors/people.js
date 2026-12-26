@@ -72,10 +72,10 @@ function buildDeck() {
 export const EVERYONE = false;
 export const NEAR = 30, MARGIN = 2.5, REACH = 110, FIRST = 60, AWAY = 46, KEEP = 6, GONE = 25;
 export const NEVER = ['hollow', 'reach', 'claws', 'gaunt', 'skull', 'float', 'tatters'];
-export const NOT_YET = ['hood', 'apron', 'mantle', 'dress', 'span', 'coat', 'headScale' /* a child's large head: without it a child is a small adult (Session 3612) */];
+export const NOT_YET = [];   /* (emptied by Session 3611: actors/figure-wear.js draws hoods, aprons, mantles, dresses, coats and a wide span) */
 let forced = null; try { const q = new URLSearchParams(location.search).get('people'); if (q === 'on') forced = true; if (q === 'off') forced = false; } catch (e) { /* no page: a test */ }
 export function peopleOn() { return forced !== null ? forced : EVERYONE || !!flag('people-all'); }
-export function fits(look) { for (const k of NEVER) if (look[k]) return false; for (const k of NOT_YET) if (look[k]) return false; return look.skirt !== 'long'; }
+export function fits(look) { for (const k of NEVER) if (look[k]) return false; for (const k of NOT_YET) if (look[k]) return false; return true; }
 
 export function figureLevel() {
   if (!(flag('people-new') || flag('people-new-fight'))) return peopleOn() ? RECOMMENDED : null;
@@ -91,8 +91,8 @@ export function bodyFor(look) {
 const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6), _w = new THREE.Vector3(), _c = new THREE.Vector3();
 const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
-const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
-const specOf = (e) => (e.o.cowl ? { ...e.look, cowl: e.o.cowl } : e.look);
+const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
+const specOf = (e) => (e.o.cowl || e.o.also ? { ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also } : e.look);   /* (`o.also`: what the new body alone is told of a look) */
 function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: null, farN: 0, near: null, nearN: 0, job: null, idle: 0, wanted: -1 }); return g; }
 /* What a person wears that is their module's own (Session 3612): `o.over(HS)` hands back a geometry made on rig.js's
    nineteen bones (a hat, a kerchief, a long apron: world/ironhaven-folk-body.js), with what sits on the head made for a

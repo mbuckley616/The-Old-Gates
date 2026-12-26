@@ -50,9 +50,9 @@ export function lookOf(id, name) {
 
 /* the hollow of a hat, for the hair under it (actors/people.js, `tuck`): its middle at the brim, in the hat's own numbers */
 const CROWN = { cap: [[0.012, 1.735, 0.014], [0.086, 0.076, 0.103]], felt: [[0, 1.744, 0.012], [0.091, 0.096, 0.107]], straw: [[0, 1.748, 0.012], [0.094, 0.072, 0.109]] };   /* (inside the hat's flat faces, not its round) */
-function crown(w) {
+function crown(w, big = 1) {
   const k = ['cap', 'felt', 'straw'].find((n) => w[n]); if (!k) return undefined;
-  const [c, r] = CROWN[k]; return (HS) => ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) });
+  const [c, r] = CROWN[k]; return (hs) => { const HS = hs * big; return ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) }); };
 }
 
 /* ---------------- what is worn over it ----------------
@@ -85,7 +85,11 @@ function worn(L, w, HS) {
 export function dressed(id, name) {
   const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
   /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
-  const rig = person(q.L, own ? { id: 'iron:' + id, over: (hs) => worn(rig.spec, q.w, hs).geometry(), under: crown(q.w) } : {}), g = rig.mesh.geometry;
+  const big = (q.L.headScale || 1.14) / 1.14;   /* (a child's head is larger on the new body too) */
+  /* (over a long dress the bib is drawn for the old body's straight skirt and hangs off the new one's: there the new
+     body wears its own apron, from the belt, in the bib's cloth) */
+  const wf = q.L.skirt === 'long' && q.w.bib ? { ...q.w, bib: 0 } : q.w, ownF = Object.keys(wf).some((k) => wf[k] && k !== 'hood' && k !== 'shawl'), also = wf === q.w ? undefined : { apron: q.w.bib };
+  const rig = person(q.L, own ? { id: 'iron:' + id, also, over: ownF ? (hs) => worn(rig.spec, wf, hs * big).geometry() : undefined, under: crown(q.w, big) } : {}), g = rig.mesh.geometry;
   if (own) {
     const e = worn(rig.spec, q.w, rig.spec.headScale || 1.14).geometry(), n = g.attributes.position.count, out = new THREE.BufferGeometry();
     for (const k of ['position', 'color', 'normal', 'skinWeight', 'skinIndex']) { const a = g.attributes[k], b = e.attributes[k], T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize)); }
