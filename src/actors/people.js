@@ -137,7 +137,15 @@ export function unperson(rig) { const i = ALL.findIndex((e) => e.rig === rig); i
 function dress(e) {
   const rig = e.rig; e.key = e.key || keyOf(e.look, e.o);
   const F = buildFigure(specOf(e), { level: 'far' }), g = geoOf(e.key);
-  for (const n in rig.bones) { const a = rig.rest[n], b = F.rest[n]; if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; F.mesh.geometry.dispose(); F.mesh.material.dispose(); return false; } }
+  /* (a woman's shoulders are narrower on the figure and its arms hang that much nearer, two centimetres: her arms' bones
+     go in with them while she wears it, and back when she does not. Nothing else may differ) */
+  let inX = 0;
+  for (const n in rig.bones) {
+    const a = rig.rest[n], b = F.rest[n];
+    if (b && e.look.woman && /^(arm|fore|hand)[RL]$/.test(n) && Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 2e-3 && Math.abs(a.x - b.x) < 0.04) { if (n === 'armR') inX = b.x - a.x; continue; }
+    if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; F.mesh.geometry.dispose(); F.mesh.material.dispose(); return false; }
+  }
+  e.inX = inX; rig.bones.armR.position.x += inX; rig.bones.armL.position.x -= inX;
   if (g.far) F.mesh.geometry.dispose(); else g.far = withOver(e, F.mesh.geometry);
   g.farN++; People.built.far++;
   /* the figure's twelve bones of its own are hung under this person's; its nineteen are let go */
@@ -164,6 +172,7 @@ function strip(e) {
   if (!e.fig) return; dropNear(e); const f = e.fig, g = geoOf(e.key);
   f.far.parent?.remove(f.far); for (const b of f.added) b.parent?.remove(b); f.sk.dispose();
   if (--g.farN <= 0) { if (g.far) g.far.dispose(); GEO.delete(e.key); }
+  if (e.inX) { e.rig.bones.armR.position.x -= e.inX; e.rig.bones.armL.position.x += e.inX; e.inX = 0; }
   e.rig.mesh.layers.set(0); e.fig = null; e.isNear = false; e.seen = false; worn--;
 }
 const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) return true; } return false; };
