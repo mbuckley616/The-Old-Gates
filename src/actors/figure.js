@@ -40,6 +40,10 @@ export function figureBones(sh = 1) {
   const hs = (x, y, z) => [HP[0] + (x - HP[0]) * HS, HP[1] + (y - HP[1]) * HS, HP[2] + (z - HP[2]) * HS];
   defs.push(['jaw', 'head', ...hs(...JAW)], ['lids', 'head', ...hs(0, EYE.y, EYE.z)], ['eyeR', 'head', ...hs(EYE.x, EYE.y, EYE.z)], ['eyeL', 'head', ...hs(-EYE.x, EYE.y, EYE.z)]);
   defs.push(['brow', 'head', ...hs(0, 1.7, EYE.z)]);   /* both brows on one bone: it rises, sinks and tips (actors/gaze.js; Session 3629) */
+  /* what an expression moves (actors/mood.js; Session 3646): a corner of the mouth each side, the upper lip, the lower lids
+     (both on one hinge through the eyes, as the upper are), and a brow each side under `brow`, which tips about its outer third */
+  defs.push(['cornR', 'head', ...hs(0.025, 1.617, -0.088)], ['cornL', 'head', ...hs(-0.025, 1.617, -0.088)], ['lipU', 'head', ...hs(0, 1.623, -0.096)], ['under', 'head', ...hs(0, EYE.y, EYE.z)],
+    ['browR', 'brow', ...hs(0.045, 1.7, EYE.z)], ['browL', 'brow', ...hs(-0.045, 1.7, EYE.z)]);
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const X = sx * (ax + PALMX), Y = 0.895;
     defs.push(['finA' + S, 'hand' + S, X, Y + fy(MCP, 0), 0], ['finB' + S, 'finA' + S, X, Y + fy(PIP, 0), 0], ['finC' + S, 'finB' + S, X, Y + fy(DIP, 0), 0],
@@ -282,7 +286,20 @@ const LOW = { y: 1.638, k: 0.87, top: 1.654 };
 const lowY = (y, z) => (y < LOW.top ? y + sm(LOW.top, LOW.y - 0.02, y) * (LOW.y - y) * (1 - lerp(1, LOW.k, sm(0.03, -0.02, z))) : y);
 /* for a check's measures */
 export const HEAD = { at: (y, phi, plain) => headAt(y, phi, plain), phiAt: (x, y) => phiAt(x, y), EYE, MOUTH, MW, CHIN, GONION, HS, HP, LOW, lowY, LID };
-const wHead = (x, y, z, row) => { const j = jawW(x, y, z, row); return j > 0.004 ? { head: 1 - j, jaw: j } : { head: 1 }; };
+/* how far a corner of the face follows a corner of the mouth, and the upper lip (Session 3646). It asks only where the
+   corner is, so the two rows of the mouth's line, one skin beside the mouth, go together and nothing tears; the middle
+   of the lips hardly follows a corner, so a corner drawn up bends the line into a smile; the cheek over it follows a
+   little and is pushed up; the nose stays. The beard is laid by this too, and goes where the mouth goes */
+function faceW(x, y, z, row) {
+  const j = jawW(x, y, z, row); if (z > -0.02) return j > 0.004 ? { head: 1 - j, jaw: j } : { head: 1 };
+  const ax = Math.abs(x), yy = row ? MOUTH : y, front = sm(-0.02, -0.058, z), dx = ax - MW, dy = yy - MOUTH;
+  const c = 0.95 * front * (dx < 0 ? gs(dx, 0.0115) : gs(dx, 0.02)) * (dy > 0 ? gs(dy, 0.026) * sm(1.676, 1.662, yy) : gs(dy, 0.02)) * (1 - sm(0.026, 0.014, ax) * sm(1.626, 1.636, yy));
+  const up = (row ? row > 0 : y > MOUTH) ? front * gs(ax, 0.017) * (row ? 1 : sm(MOUTH, MOUTH + 0.002, y) * sm(1.648, 1.63, y)) * (1 - c) : 0;
+  const jw = j * (1 - c), w = { head: Math.max(0, 1 - c - up - jw) };
+  if (jw > 0.004) w.jaw = jw; if (c > 0.004) w[x >= 0 ? 'cornR' : 'cornL'] = c; if (up > 0.004) w.lipU = up;
+  return w;
+}
+const wHead = faceW;
 
 /* where the hair ends on the skin: the height of the hairline at an angle round the head (degrees from the front). It
    stands back at the temples, comes down before the ear, clears the ear, and falls to the nape */
@@ -359,7 +376,7 @@ function head(M, s, Q) {
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
       const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6984 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0026 + lift * 0.45) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
-      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 0.55 * u, brow: 1 - 0.55 * u } };   /* (the inner end moves whole and the temple's end less than half: a brow that sinks draws its inner ends down) */
+      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 0.4 * u, [sx > 0 ? 'browR' : 'browL']: 1 - 0.4 * u } };   /* (the inner end moves whole and the temple's end less than half: a brow that sinks draws its inner ends down) */
     }, { inside: HEADC });
     /* the nostrils: two dark hollows under the tip, seen from the front and from below */
     if (fine) for (const sx of [1, -1]) M.grid(4, 3, (i, j) => {
@@ -398,9 +415,10 @@ function eyes(M, s, Q, skin) {
     }, { inside: E });
     M.grid(na, 5, (i, j) => {
       const a = A(i), e = lo(a);
-      if (j === 0) return { p: on(a, e + 0.025, R + 0.0002), c: mul(skin, 0.62), w: { head: 1 } };
+      const wu = (k) => { const w = Math.max(0, 1 - (a / AC) * (a / AC)) * k; return w > 0.01 ? { head: 1 - w, under: w } : { head: 1 }; };   /* (it comes up for a smile and a narrowed eye: mood.js) */
+      if (j === 0) return { p: on(a, e + 0.025, R + 0.0002), c: mul(skin, 0.62), w: wu(1) };
       const t = (j - 1) / 3, b = lerp(e, -58 * D, t);   /* it ends in the socket, not on the cheek */
-      return { p: on(a, b, RL), c: j === 1 ? mixc(mul(skin, 1.12), [1, 0.96, 0.92], 0.3) : mul(skin, j === 2 ? 0.8 : 0.84), w: { head: 1 } };   /* its edge is wet, and catches the light */
+      return { p: on(a, b, RL), c: j === 1 ? mixc(mul(skin, 1.12), [1, 0.96, 0.92], 0.3) : mul(skin, j === 2 ? 0.8 : 0.84), w: wu(1 - t) };   /* its edge is wet, and catches the light */
     }, { inside: E });
   }
 }
@@ -861,7 +879,7 @@ function life(rig, r) {
     /* the eyes, the lids and what the head adds of its own: actors/gaze.js (Session 3617) */
     gazeTick(GZ, dt, s);
     /* the jaw: as far open as `say`, and while `talking` it works by itself */
-    if (rig.talking) S.talk += dt; const want = Math.max(rig.say, rig.talking ? 0.36 * Math.abs(Math.sin(S.talk * 9)) * (0.6 + 0.4 * Math.sin(S.talk * 3.1)) : 0);
+    if (rig.talking) S.talk += dt; const want = Math.max(rig.say, GZ.mood.v.jaw, rig.talking ? 0.36 * Math.abs(Math.sin(S.talk * 9)) * (0.6 + 0.4 * Math.sin(S.talk * 3.1)) : 0);
     S.jaw += (want - S.jaw) * Math.min(1, dt * 20); m.jaw.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.16 * S.jaw);
     /* the hands: closed on what they hold, and hung open a little when empty */
     for (const k of ['R', 'L']) {

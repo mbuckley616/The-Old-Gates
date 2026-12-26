@@ -1,0 +1,83 @@
+// What a face is doing (Session 3646; Michael, 26 Dec 2026: "The expressions could be more exaggerated"). An expression
+// is a row of MOODS: how far each thing of the new figure's face and carriage is moved from rest. It is held, and eased
+// into over a fifth to a third of a second. Theatre, not a portrait: at four metres a head is fifty pixels tall, so what
+// tells one from another there is the mouth's shape and whether it is open, the white of the eye, the slope of the
+// brows, and above all how the head is carried and where the shoulders are.
+//
+//   setMood(rig, name, secs)   hold `name`; with `secs`, for that long and then back to the rig's own (`rig.gz.mood.base`)
+//   baseMood(rig, name)        what it goes back to
+// A rig that is no new figure has no `gz`, and both do nothing. actors/gaze.js calls `moodTick` and reads `mood.v` for
+// the lids, the brows and the head; figure.js reads `v.jaw`.
+//
+// A row's numbers (all 0 where not given):
+//   cu, co   a corner of the mouth up, and out from the middle (metres)        asym  one corner more than the other (0..1)
+//   jaw      the mouth open (1 is as far as talk opens it)                     lu    the upper lip drawn up off the teeth (m)
+//   lid      the upper lids, radians: up is wider                             un    the lower lids up (radians)
+//   bu, bi   the brows up (m), and their inner ends up (radians; down is a scowl)
+//   hp, hy, hr   the head: chin up, turned aside (the eyes stay on what they look at), tipped to a shoulder (radians)
+//   np       the neck: the head carried forward (down is forward)              cp    the chest bowed (radians)
+//   cy, cr   the chest turned aside and bent to one side (radians)
+//   sh       the shoulders up (m)                                              ease  seconds to get there
+//   ao, af, fb   the arms: out from the sides (in is negative), brought forward, and bent at the elbow (radians). These
+//            are added to what the animation does, and only for one who is not fighting (gaze.js)
+export const MOODS = {
+  calm: { ease: 0.3 },
+  noticing: { bu: 0.0065, bi: 0.05, lid: 0.17, jaw: 0.3, hp: 0.12, np: 0.06, cp: -0.07, sh: 0.01, fb: 0.22, ease: 0.2 },
+  pleased: { cu: 0.0095, co: 0.0055, un: 0.17, lid: -0.03, bu: 0.002, hr: 0.17, hp: 0.04, cr: -0.04, ao: 0.07, ease: 0.3 },
+  amused: { cu: 0.0095, co: 0.008, jaw: 0.75, lu: 0.003, un: 0.26, lid: -0.04, bu: 0.004, hp: 0.24, hr: -0.06, asym: 0.2, cp: -0.18, np: 0.08, ao: 0.1, af: -0.1, sh: 0.006, ease: 0.25 },
+  wary: { cu: -0.0025, co: -0.0015, lid: -0.15, un: 0.24, bu: -0.004, bi: -0.14, hp: -0.1, hy: 0.38, hr: 0.06, cy: 0.3, cp: -0.04, sh: 0.008, af: 0.1, fb: 0.25, ease: 0.3 },
+  angry: { cu: -0.0035, co: 0.002, jaw: 0.4, lu: 0.004, lid: 0.06, un: 0.2, bu: -0.0055, bi: -0.24, hp: -0.08, np: -0.22, cp: 0.14, sh: 0.022, ao: 0.3, af: -0.06, fb: 0.5, ease: 0.2 },
+  afraid: { cu: -0.003, co: 0.004, jaw: 1.0, lid: 0.26, bu: 0.007, bi: 0.24, hp: 0.02, np: 0.14, cp: -0.2, sh: 0.045, hr: 0.05, ao: -0.06, af: 0.45, fb: 1.5, ease: 0.2 },
+  sad: { cu: -0.009, co: -0.001, lid: -0.14, bu: -0.001, bi: 0.28, hp: -0.3, hr: 0.12, np: -0.16, cp: 0.16, sh: -0.022, af: 0.08, ease: 0.33 },
+  pain: { cu: 0.002, co: 0.005, jaw: 0.6, lu: 0.0045, lid: -0.5, un: 0.34, bu: -0.0045, bi: 0.14, hp: -0.14, hr: 0.26, np: -0.1, cp: 0.3, cr: 0.2, sh: 0.024, ao: -0.05, af: 0.3, fb: 1.2, ease: 0.2 },
+  tired: { cu: -0.003, jaw: 0.25, lid: -0.42, bu: 0.0015, bi: 0.03, hp: -0.16, hr: -0.24, np: -0.2, cp: 0.2, cr: -0.07, sh: -0.03, af: 0.12, ease: 0.33 },
+};
+export const MOOD_NAMES = Object.keys(MOODS);
+const KEYS = ['cu', 'co', 'jaw', 'lu', 'lid', 'un', 'bu', 'bi', 'hp', 'hy', 'hr', 'np', 'cp', 'cy', 'cr', 'sh', 'ao', 'af', 'fb', 'asym'];
+/* how much of a row is used: 1 is the table. One number to turn the whole theatre up or down (G.mood.GAIN) */
+export const TUNE = { gain: 1 };
+
+export function makeMood(rig, r) {
+  const m = rig.more, b = rig.bones, v = {}, to = {};
+  for (const k of KEYS) { v[k] = 0; to[k] = 0; }
+  const M = {
+    rig, name: 'calm', base: 'calm', until: 0, t: 0, rate: 10, v, to, live: false, wrote: false, side: r() < 0.5 ? 1 : -1,
+    /* no two faces rest alike: a mouth a little up or down at its corners, brows a little high or low, a head carried a little to one side */
+    rest: { cu: (r() - 0.5) * 0.0024, bu: (r() - 0.5) * 0.002, bi: (r() - 0.5) * 0.07, lid: (r() - 0.5) * 0.05, hr: (r() - 0.5) * 0.06, hp: (r() - 0.5) * 0.05 },
+    cR: m.cornR || null, cL: m.cornL || null, lipU: m.lipU || null, under: m.under || null, bR: m.browR || null, bL: m.browL || null,
+    armR: b.armR, armL: b.armL, p0: null,
+  };
+  if (M.cR) M.p0 = { cR: M.cR.position.clone(), cL: M.cL.position.clone(), lu: M.lipU.position.clone(), aR: b.armR.position.y, aL: b.armL.position.y };
+  aim(M, 'calm');
+  for (const k of KEYS) v[k] = to[k];
+  return M;
+}
+function aim(M, name) {
+  const row = MOODS[name] || MOODS.calm, g = TUNE.gain; M.name = MOODS[name] ? name : 'calm';
+  for (const k of KEYS) M.to[k] = (row[k] || 0) * (k === 'asym' ? 1 : g) + (M.rest[k] || 0);
+  M.rate = 3.2 / (row.ease || 0.3); M.live = true;
+}
+export function setMood(rig, name, secs) { const g = rig && rig.gz, M = g && g.mood; if (!M) return; if (M.name !== name) aim(M, name); M.until = secs > 0 ? M.t + secs : 0; }
+export function baseMood(rig, name) { const g = rig && rig.gz, M = g && g.mood; if (!M || M.base === name) return; M.base = name; if (!M.until) aim(M, name); }
+export const moodOf = (rig) => (rig && rig.gz && rig.gz.mood ? rig.gz.mood.name : '');
+
+/* each frame: ease toward what is held, and set the face's own bones. `far` leaves the face alone (nobody can see it) */
+export function moodTick(M, dt, far) {
+  M.t += dt;
+  if (M.until && M.t >= M.until) { M.until = 0; aim(M, M.base); }
+  if (!M.live) return;
+  const v = M.v, to = M.to, k = Math.min(1, dt * M.rate); let left = 0;
+  for (const key of KEYS) { const d = to[key] - v[key]; v[key] += d * k; left += Math.abs(d) * (key === 'cu' || key === 'co' || key === 'lu' || key === 'bu' || key === 'sh' ? 40 : 1); }
+  if (left < 1e-4) { for (const key of KEYS) v[key] = to[key]; M.live = false; }
+  if (!M.p0) return;
+  const p = M.p0, sh = v.sh; M.armR.position.y = p.aR + sh; M.armL.position.y = p.aL + sh;
+  if (far) { if (M.wrote) { M.wrote = false; M.cR.position.copy(p.cR); M.cL.position.copy(p.cL); M.lipU.position.copy(p.lu); M.under.quaternion.set(0, 0, 0, 1); M.bR.quaternion.set(0, 0, 0, 1); M.bL.quaternion.set(0, 0, 0, 1); } M.live = true; return; }
+  M.wrote = true;
+  const a = v.asym * M.side, uR = v.cu * (1 + a), uL = v.cu * (1 - a);
+  /* a corner drawn out goes back round the face as well as across it, and one drawn up comes a little forward on the cheek */
+  M.cR.position.set(p.cR.x + v.co, p.cR.y + uR, p.cR.z + v.co * 0.55 - Math.max(0, uR) * 0.12);
+  M.cL.position.set(p.cL.x - v.co, p.cL.y + uL, p.cL.z + v.co * 0.55 - Math.max(0, uL) * 0.12);
+  M.lipU.position.set(p.lu.x, p.lu.y + v.lu, p.lu.z - v.lu * 0.25);
+  M.under.quaternion.set(Math.sin(v.un * 0.5), 0, 0, Math.cos(v.un * 0.5));
+  M.bR.quaternion.set(0, 0, Math.sin(-v.bi * 0.5), Math.cos(v.bi * 0.5)); M.bL.quaternion.set(0, 0, Math.sin(v.bi * 0.5), Math.cos(v.bi * 0.5));
+}
