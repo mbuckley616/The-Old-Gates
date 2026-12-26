@@ -2,7 +2,7 @@
    `embers.js` (the rule for a later piece, and every number), `embers-pieces.js` (the list) and each piece's own module;
    what its fire and its dead do is game/embers.js. A later piece has nothing to change here */
 import { Zones, roomZone } from './collide.js';
-import { ID, E, ROCK, PIECES, ROOMSOF, ground, roof, stone, shutGroup, isShut, hold, roomAt } from './embers.js';
+import { ID, E, ROCK, PIECES, ROOMSOF, ground, roof, stone, shutGroup, isShut, hold, roomAt, byFeet } from './embers.js';
 import './embers-pieces.js';
 import { heightAt } from './land.js';
 import { gloomVolume } from '../render/gloom.js';
@@ -10,7 +10,7 @@ import { under } from './ironhaven-rooms-light.js';
 import { Embers } from '../game/embers.js';
 
 /* the rock is the ground, as in the Crypt of First Light: known from the moment the page loads, since its dead stand on it */
-const Z = roomZone(ID); Z.ground = ground; Z.land = true; Z.solid = ROCK; void Zones;
+const Z = roomZone(ID); Z.ground = ground; Z.land = true; Z.solid = ROCK; byFeet(Z); void Zones;
 /* the dark, which belongs to the place: it comes on down the stair, and past it only fire is seen by. The hall's is thinner
    once its hearth burns */
 const dark = (r, a, b) => () => a + (b - a) * Math.min(1, Math.max(0, r.front / 26));
@@ -18,7 +18,7 @@ gloomVolume({ zone: ID, x: -6.4, z: 0, hx: 16.4, hz: 9, top: 14, dark: 0.95, mou
 gloomVolume({ zone: ID, x: 25.5, z: 0, hx: 15.5, hz: 9, top: 14, dark: dark(ROOMSOF.ash, 0.965, 0.8), mouth: [-200, 0], ramp: [0, 1] });
 
 function build(g, zone) {
-  const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a) };
+  const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a), light: Embers.light, douse: Embers.douse, lit: Embers.isLit };
   for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } }
   out.spots.push(...Embers.spots()); Embers.raise(g); return out;
 }
@@ -36,6 +36,6 @@ export const EMBERS = {
   plan: PIECES.flatMap((p) => p.plan || []),
   heard: (p) => { const o = Embers.heard(p); for (const q of PIECES) if (q.heard) for (const [k, v] of Object.entries(q.heard(p))) o[k] = Math.max(o[k] || 0, v); return o; },
   foes: () => Embers.rows(),
-  tick(p, dt, room) { under(p, roof); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
+  tick(p, dt, room) { under(p, roof); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {}))),
 };

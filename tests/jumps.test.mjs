@@ -1777,6 +1777,19 @@ try {
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
 
+  /* a hearth of the Crypt of Embers, lit and put out again (Session 3624): lit, one struck down there is laid for good; put out,
+     the world has a cold room and nobody laid, a save says so, and the light goes back and both stand again, one with a body
+     still there and one laid on another day. Lit before the dark has reached them, they stay laid */
+  const hearth = await page.evaluate(async () => {
+    const { Embers } = await import('/src/game/embers.js'), { ROOMSOF } = await import('/src/world/embers.js'), was = G.noDraw, r = ROOMSOF.ash, key = 'hearth:embers:ash', out = {}; G.noDraw = true;
+    G.jump('ironhaven-embers-ash'); G.go(0, -3, 0); G.run(5); const w = () => G.S.w, one = (n) => G.foes.find((f) => f.id === 'embers:ash:' + n), laid = () => [0, 1].filter((n) => w().dead['embers:ash:' + n]).length;
+    Embers.light(r); G.run(360); for (const n of [0, 1]) { const f = one(n); f.hp = 1; f.onDie(G.player, 1, 0); } G.run(600); out.lit = w().flags[key] === true && laid() === 2 && one(0).dead && one(1).dead;
+    G.foes.splice(G.foes.indexOf(one(1)), 1)[0].dispose(); Embers.douse(r); G.run(2); Embers.light(r); G.run(300); out.again = laid() === 2 && !one(1) && one(0).dead;
+    out.once = Embers.douse(r) && !Embers.douse(r) && laid() === 0; G.Save.write(); const row = JSON.parse(localStorage.getItem('og2.jump.w')); out.saved = !!row && !row.flags[key] && !row.dead['embers:ash:0'];
+    G.run(700); out.up = r.front < 0 && !!one(1) && !one(0).dead && !one(1).dead; out.always = !Embers.douse(Object.values(ROOMSOF).find((q) => q.hearth && q.hearth.always)); G.noDraw = was; return out;
+  });
+  t.check('a hearth put out is cold in the world and in the save, and its dead stand again, even one laid on another day; lit again in time they stay laid; one that always burns is never put out', Object.values(hearth).every((v) => v === true), JSON.stringify(hearth));
+
   /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
      chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */
   const cramped = await page.evaluate(async () => {

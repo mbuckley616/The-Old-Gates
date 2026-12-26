@@ -33,7 +33,8 @@ function where(x, z, pad) {
   if (x >= A.x0 - pad && x < A.x1 + pad && az <= half(Math.min(x, A.x1)) + pad && (x < A.x1 || az > L.hz)) return 'ash';
   return x >= A.x1 && x <= E.shut.x1 && az <= E.shut.hz + pad ? 'on' : null;
 }
-function floor(x, z, pad = 0) { const w = where(x, z, pad); return !w ? null : w === 'stair' ? stairY(x) : w === 'ash' ? Math.max(0, ashAt(x, z) - A.ankle) : 0; }
+const mouth = (x, z) => { const q = F.grille; return !isShut('grille') && Math.abs(x) < q.hx && z > q.z0 && z < q.z1; };   /* open, the grille's mouth is no floor of this piece's */
+function floor(x, z, pad = 0) { if (mouth(x, z)) return null; const w = where(x, z, pad); return !w ? null : w === 'stair' ? stairY(x) : w === 'ash' ? Math.max(0, ashAt(x, z) - A.ankle) : 0; }
 function roof(x, z, pad = 0) { const w = where(x, z, pad); return w === 'stair' ? stairY(x) + headAt(WAY, z) : w === 'last' ? dome(rho(x, z)) : w === 'ash' ? vault(Math.min(x, A.x1), z) : headAt(LINK, z); }
 /* ---------------- drawing ---------------- */
 const INK = { wall: 0x77736c, deep: 0x5e5b57, trim: 0x8f897d, floor: 0x6d6963, mono: 0x7f7a72, ash: 0x8d8a86, ash2: 0x787572, dark: 0x0b0b0d, iron: 0x26272b, rust: 0x4a3526, cloth: 0x8e8774, bone: 0xb0a68c };
@@ -128,10 +129,10 @@ function build(g, zone, kit) {
     const gr = F.grille, hw = (z) => (Math.abs(z) < F.hz - F.cut ? F.hx : F.hx - (Math.abs(z) - F.hz + F.cut)); const cuts = [-6, -5.2, -4.35, -3.5, -2.4, -1.2, 0, 1.2, 2.2, gr.z0, 3.5, 4.35, gr.z1, 6];
     for (let i = 0; i + 1 < cuts.length; i++) { const a = cuts[i], b = cuts[i + 1], ha = hw(a), hb = hw(b), row = (l0, l1, r0, r1) => { const m = Math.max(1, Math.round((r0 - l0) / 1.5)); for (let k = 0; k < m; k++) { const f = (p, q, t) => p + (q - p) * t; M.ink(M.rnd() < 0.25 ? INK.deep : INK.floor, SURF.block, 0.16); const c = f(l0, r0, k / m), d = f(l0, r0, (k + 1) / m), e = f(l1, r1, (k + 1) / m), h = f(l1, r1, k / m), j = 0.012; Q([c + j, 0, a + j], [d - j, 0, a + j], [e - j, 0, b - j], [h + j, 0, b - j], [0, 1, 0]); } }; if (a >= gr.z0 && b <= gr.z1) { row(-ha, -hb, -gr.hx, -gr.hx); row(gr.hx, gr.hx, ha, hb); } else row(-ha, -hb, ha, hb); }
     M.ink(INK.dark, SURF.plain, 0); for (const [a, b, c, d] of [[-6.5, 6.5, -6, gr.z0], [-6.5, -gr.hx, gr.z0, gr.z1], [gr.hx, 6.5, gr.z0, gr.z1], [-6.5, 6.5, gr.z1, 6]]) Q([a, -0.05, c], [b, -0.05, c], [b, -0.05, d], [a, -0.05, d], [0, 1, 0]);   /* what is seen in the joints */
-    /* under the grille: the head of a straight stair, going away down under the stair you came by */
-    { M.ink(INK.deep, SURF.stone, 0.1); const y = -3.4; Q([-1.1, 0, gr.z0], [1.1, 0, gr.z0], [1.1, y, gr.z0], [-1.1, y, gr.z0], [0, 0, 1], 0.8, 0.8, 0.2, 0.2); Q([-1.1, 0, gr.z1], [1.1, 0, gr.z1], [1.1, y, gr.z1], [-1.1, y, gr.z1], [0, 0, -1], 0.8, 0.8, 0.2, 0.2); Q([1.1, 0, gr.z0], [1.1, 0, gr.z1], [1.1, y, gr.z1], [1.1, y, gr.z0], [-1, 0, 0], 0.8, 0.8, 0.2, 0.2);
-      Q([-1.1, 0, gr.z0], [-1.1, 0, gr.z1], [-1.1, -1.2, gr.z1], [-1.1, -1.2, gr.z0], [1, 0, 0], 0.8, 0.8, 0.5, 0.5); M.ink(INK.dark, SURF.plain, 0); Q([-1.1, -1.2, gr.z0], [-1.1, -1.2, gr.z1], [-1.1, y, gr.z1], [-1.1, y, gr.z0], [1, 0, 0]);
-      for (let i = 0; i < 7; i++) { const x = 1.1 - i * 0.31, yy = -0.55 - i * 0.34; M.ink(INK.floor, SURF.block, 0.1); Q([x - 0.33, yy, gr.z0], [x, yy, gr.z0], [x, yy, gr.z1], [x - 0.33, yy, gr.z1], [0, 1, 0], 0.7, 0.7, 0.7, 0.7); Q([x - 0.32, yy, gr.z0], [x - 0.32, yy, gr.z1], [x - 0.32, yy - 0.34, gr.z1], [x - 0.32, yy - 0.34, gr.z0], [-1, 0, 0], 0.5, 0.5, 0.3, 0.3); }
+    /* under the grille, while it is shut: the head of a straight stair, going away down to the east, under the hall. The piece that opens it draws the whole */
+    if (isShut('grille')) { M.ink(INK.deep, SURF.stone, 0.1); const y = -3.4; Q([-1.1, 0, gr.z0], [1.1, 0, gr.z0], [1.1, y, gr.z0], [-1.1, y, gr.z0], [0, 0, 1], 0.8, 0.8, 0.2, 0.2); Q([-1.1, 0, gr.z1], [1.1, 0, gr.z1], [1.1, y, gr.z1], [-1.1, y, gr.z1], [0, 0, -1], 0.8, 0.8, 0.2, 0.2); Q([-1.1, 0, gr.z0], [-1.1, 0, gr.z1], [-1.1, y, gr.z1], [-1.1, y, gr.z0], [1, 0, 0], 0.8, 0.8, 0.2, 0.2);
+      Q([1.1, 0, gr.z0], [1.1, 0, gr.z1], [1.1, -1.2, gr.z1], [1.1, -1.2, gr.z0], [-1, 0, 0], 0.8, 0.8, 0.5, 0.5); M.ink(INK.dark, SURF.plain, 0); Q([1.1, -1.2, gr.z0], [1.1, -1.2, gr.z1], [1.1, y, gr.z1], [1.1, y, gr.z0], [-1, 0, 0]);
+      for (let i = 0; i < 7; i++) { const x = -1.1 + i * 0.31, yy = -0.55 - i * 0.34; M.ink(INK.floor, SURF.block, 0.1); Q([x, yy, gr.z0], [x + 0.33, yy, gr.z0], [x + 0.33, yy, gr.z1], [x, yy, gr.z1], [0, 1, 0], 0.7, 0.7, 0.7, 0.7); Q([x + 0.32, yy, gr.z0], [x + 0.32, yy, gr.z1], [x + 0.32, yy - 0.34, gr.z1], [x + 0.32, yy - 0.34, gr.z0], [1, 0, 0], 0.5, 0.5, 0.3, 0.3); }
       M.ink(INK.iron, SURF.plain, 0.1); for (let i = 0; i < 9; i++) M.box(-0.96 + i * 0.24, -0.03, (gr.z0 + gr.z1) / 2, 0.028, 0.028, (gr.z1 - gr.z0) / 2 + 0.06); M.ink(INK.rust, SURF.plain, 0.1); for (const z of [gr.z0 + 0.06, 3.8, 4.5, gr.z1 - 0.06]) M.box(0, -0.035, z, gr.hx + 0.08, 0.035, 0.05); for (const s of [-1, 1]) M.box(s * (gr.hx - 0.02), -0.03, 4.15, 0.05, 0.04, 1.1);
       M.ink(INK.iron, SURF.plain, 0.1).box(-0.86, 0.05, 4.15, 0.11, 0.06, 0.15).box(-0.86, 0.115, 4.15, 0.05, 0.02, 0.09); }
     /* its eight sides */
@@ -218,7 +219,7 @@ function passage(M, Q, x0, x1, w) {
   for (const s of [-1, 1]) Q([x0, -0.1, s * hz], [x1, -0.1, s * hz], [x1, hs, s * hz], [x0, hs, s * hz], [0, 0, -s], 0.7, 0.7, 1, 1);
   M.ink(INK.deep, SURF.stone, 0.08); for (let i = 0; i < n; i++) Q([x0, headAt(w, zz[i]), zz[i]], [x1, headAt(w, zz[i]), zz[i]], [x1, headAt(w, zz[i + 1]), zz[i + 1]], [x0, headAt(w, zz[i + 1]), zz[i + 1]], [0, -1, -(zz[i] + zz[i + 1])]);
 }
-void Mesher; void isShut;
+void Mesher;
 
 export const FIRE = {
   id: 'fire', floor, roof, build,
@@ -227,7 +228,7 @@ export const FIRE = {
     { id: 'ash', box: [A.x0, E.shut.x1, -6.6, 6.6], hearth: { ...A.hearth }, dead: A.dead },
   ],
   draughts: [A.draught],
-  shut: [{ id: 'chimney', hold: (kit) => kit.hold(E.shut.x0, -A.end, E.shut.x0, A.end, 20, 0) }],
+  shut: [{ id: 'chimney', hold: (kit) => kit.hold(E.shut.x0, -A.end, E.shut.x0, A.end, 20, 0) }, { id: 'grille', hold: () => {} }],
   step: (x) => (x > A.x0 + 0.8 && x < A.x1 ? 'step_ash' : null),
   plan: [[D.x, -S.hz, S.x1, S.hz], [-F.hx, -F.hz + 1.2, F.hx, F.hz - 1.2], [-4, -F.hz, 4, F.hz], [L.x0, -L.hz, L.x1, L.hz], [A.x0, -A.hz, 33, A.hz], [33, -4.2, A.x1, 4.2]],
   /* the day at the door dims with the hour */
