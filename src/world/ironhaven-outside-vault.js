@@ -2,7 +2,7 @@
    (docs/regions/ironhaven.md, place 5; the canon's name; water's great gate, of which only the outside is here).
    A rock in the Tidewater 100 m off the north shore, stepped back from a sheer north face; in that face a block of
    dark dressed stone with the door in it, four arches one inside the next and two leaves of green bronze, shut.
-   Nothing is behind it. The way out is old paving on a bank across the lake's bed, its top at `VAULT.way` (214.4 m):
+   Behind it is the dungeon (`ironhaven-rooms-vault.js`, Session 3619). The way out is old paving on a bank across the lake's bed, its top at `VAULT.way` (214.4 m):
    the lake stands between 213.8 and 216.2 (`tideAt`), so the way is DRY from four to eight, morning and evening, WADED
    either side of that, and SWUM (more than 1.25 m over it) from about ten to two, noon and midnight. A pair of
    marker stones stands every dozen metres along it, their heads 0.7 m over the highest water, so the way can be

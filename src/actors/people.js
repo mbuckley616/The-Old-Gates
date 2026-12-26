@@ -59,7 +59,7 @@ function buildDeck() {
    handed what buildHuman hands back, to the bone: the same nineteen bones, root, rest and mesh, so an owner, its
    animator, its cloak and what it holds never learn which body is drawn. With the switch off that is all that happens.
    With it on, `People.update` (once a frame, main.js) dresses each person who can be seen in the new figure's meshes,
-   bound to those same nineteen bones (and twelve of the figure's own, hung under them: jaw, lids, eyes, fingers), and
+   bound to those same nineteen bones (and thirteen of the figure's own, hung under them: jaw, lids, eyes, brow, fingers), and
    hides the old mesh; switched off again it takes them away. The far body is made when a person is first seen within
    `REACH`; the near one when they first come within `NEAR` (in spare time where there is any, core/idle.js, and on
    the spot when it has been wanted for a third of a second), and it is let go when they have been well away for a

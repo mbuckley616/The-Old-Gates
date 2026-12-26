@@ -128,7 +128,7 @@ export function makeFigure() {
 
   function drop() {
     if (!rig) return;
-    anim.hold(null, null); scene.remove(rig.root, cape.mesh); rig.mesh.geometry.dispose(); rig.mesh.material.dispose(); cape.mesh.geometry.dispose();
+    anim.hold(null, null); scene.remove(rig.root, cape.mesh); rig.mesh.geometry.dispose(); rig.mesh.material.dispose(); rig.mesh.skeleton.dispose(); cape.mesh.geometry.dispose();
     rig = anim = cape = null; hasBody = hasHand = '';
   }
   /* the body is made again only when what is worn changes; a change of what is held is a change of hands. Either way it

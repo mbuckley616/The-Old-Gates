@@ -40,6 +40,7 @@ export const TUNE = {
   awake: 0,            /* a lift of the upper lid from where it is drawn. It was 0.09 while the lid was drawn half way down the iris; Session 3616 drew it at 23 degrees, clear of the pupil, and this went to nothing */
   lidUp: 0.105,        /* the lid lifts with a look up past this (about six degrees), and comes down with a look down by `lidDown` of the angle */
   lidDown: 0.75,
+  browUp: 0.0032, browDown: 0.0026,   /* how far the brows rise with interest and sink in a frown (metres) */
   crowd: 0.34,         /* of those you are near, how many may look at you at once (and never fewer than two may) */
 };
 
@@ -70,6 +71,8 @@ export function makeGaze(rig, r, lid = { up: 23, lo: 27 }) {
     bN: new THREE.Quaternion(), bH: new THREE.Quaternion(), bC: new THREE.Quaternion(), wN: new THREE.Quaternion(9, 9, 9, 9), wH: new THREE.Quaternion(9, 9, 9, 9), wC: new THREE.Quaternion(9, 9, 9, 9),
     blinkAt: 0.8 + r() * 3, bt: -1, twice: false, bl: 0, wide: 0, narrow: 0, narrowTo: 0, lid: 0, wasFar: false,
     px: 0, pz: 0, py: 0, fx: 0, fz: -1, sp: 0, lx: 0, lz: 0, lt: -1, seen: false, youAt: 0, passAt: 0, sweep: 0, sweepD: 1, ev: null, evAt: 0, evFor: 0, saw: 0,
+    /* the brows: how far up (metres; down is a frown) and how tipped, where they are and where they are going */
+    brow: m.brow || null, by0: m.brow ? m.brow.position.y : 0, browU: 0, browT: 0, buTo: 0, btTo: 0, browHold: 0, browAt: 3 + r() * 6, wasWide: 0, bw: 9,
     cloak: !!(rig.spec && (rig.spec.cloak || rig.spec.mantle || rig.spec.cowl)),
   };
   return g;
@@ -89,6 +92,7 @@ function before(g, x, z, half) { const dx = x - g.px, dz = z - g.pz, d = Math.hy
 /* who is about: counted a few times a second, whoever asks first */
 const CENSUS = { at: -9, near: 0, onYou: 0, still: 0, px: 0, pz: 0, fight: null };
 function census() {
+  if (!listening) listen();
   const p = G.player, now = G.t; if (Math.abs(now - CENSUS.at) < 0.25) return; const dt = Math.min(1, Math.abs(now - CENSUS.at)); CENSUS.at = now;
   let near = 0, on = 0;
   for (let i = AUTO.length - 1; i >= 0; i--) {
@@ -106,6 +110,20 @@ function census() {
 export function heard(x, y, z, r = TUNE.noise, bone = null) {
   for (const g of AUTO) { if (g.role !== 'folk' && g.role !== 'guard') continue; const d = Math.hypot(g.px - x, g.pz - z); if (d > r || d < 0.4) continue; g.ev = bone; g.pt.set(x, y, z); g.evAt = g.t + 0.12 + rnd(g) * 0.5; g.evFor = 1.2 + rnd(g) * 2.2; g.next = Math.min(g.next, g.evAt); }
 }
+/* What is loud enough to turn a head (Session 3629): the sound's name, and how far off it is looked for (metres).
+   `from` marks one that is played close by the ear on the side it comes from (a great bell: world/ironhaven-alive.js),
+   which is looked for a long way off along that line. Every sound in the game is played by G.sound.play, so that one
+   door is listened at, wrapped the first time anyone is about: nobody who plays a sound has to say so */
+export const LOUD = { bell: { r: 34 }, iron_bell: { r: 400, from: 1 }, iron_bell_dusk: { r: 400, from: 1 }, horn: { r: 45 }, door: { r: 9 }, chest: { r: 6 }, ic_break: { r: 16 }, ic_shatter: { r: 22 }, bellow: { r: 20 }, deny: { r: 5 } };
+let listening = false, lastLoud = -9;
+function loud(name, o) {
+  const L = LOUD[name]; if (!L || !AUTO.length || Math.abs(G.t - lastLoud) < 0.3) return; lastLoud = G.t;
+  const p = G.player, at = o && o.at, c = G.camera && G.camera.position;
+  if (at && L.from && c) { const dx = at.x - c.x, dy = at.y - c.y, dz = at.z - c.z, d = Math.hypot(dx, dy, dz) || 1; heard(c.x + dx / d * 150, c.y + dy / d * 150 + 10, c.z + dz / d * 150, L.r, null); }
+  else if (at) heard(at.x, at.y + 1, at.z, L.r, null);
+  else if (p) heard(p.pos.x, p.pos.y + 1.5, p.pos.z, L.r, null);
+}
+function listen() { const S = G.sound; if (listening || !S || !S.play) return; listening = true; const play = S.play; S.play = function (name, o) { loud(name, o); return play.call(this, name, o); }; }
 G.on('stagger', (a) => { if (a && a.pos) heard(a.pos.x, a.pos.y + 1.4, a.pos.z, TUNE.noise, headOf(a)); });
 G.on('felled', (a) => { if (a && a.pos) heard(a.pos.x, a.pos.y + 0.5, a.pos.z, TUNE.noise, null); });
 G.on('band', (name, up) => { const p = G.player; if (up && p) heard(p.pos.x, p.pos.y + 1.5, p.pos.z, 30, null); });
@@ -194,8 +212,9 @@ function thinkGuard(g, s) {
   if (g.evAt && t >= g.evAt) { if (t < g.evAt + g.evFor) { if (g.kind !== 'noise') { if (g.ev) toBone(g, 'noise', g.ev, 0.1, false); else { drop(g); g.has = true; g.kind = 'noise'; g.jump = true; } } g.next = g.evAt + g.evFor; return; } g.evAt = 0; }
   const f = CENSUS.fight; if (f && Math.hypot(f.pos.x - g.px, f.pos.z - g.pz) < 25) { toActor(g, 'fight', f); g.next = t + 0.4; return; }
   if (p && !p.dead && p.rig && (s.look || (pd < 9 && before(g, p.pos.x, p.pos.z, 1.6)))) {
-    if (g.kind === 'you' && t < g.until) { g.next = Math.min(g.until, t + 0.4); return; }
-    if (g.kind !== 'you' && t >= g.youAt) { toActor(g, 'you', p); g.until = t + (pd < 3.5 ? span(g, 1.5, 3) : span(g, 1.2, 2.4)); g.youAt = g.until + span(g, 2.5, 5); g.next = Math.min(g.until, t + 0.4); return; }
+    /* (a guard's look at you is a wary one: after the first notice the lids narrow and the brows come down a little) */
+    if (g.kind === 'you' && t < g.until) { g.narrowTo = Math.max(g.narrowTo, 0.5); g.next = Math.min(g.until, t + 0.4); return; }
+    if (g.kind !== 'you' && t >= g.youAt) { toActor(g, 'you', p); g.wide = 1; g.until = t + (pd < 3.5 ? span(g, 1.5, 3) : span(g, 1.2, 2.4)); g.youAt = g.until + span(g, 2.5, 5); g.next = Math.min(g.until, t + 0.4); return; }
   }
   if (g.sweep > 0.85) g.sweepD = -1; else if (g.sweep < -0.85) g.sweepD = 1;
   g.sweep += g.sweepD * span(g, 0.3, 0.5); toWay(g, 'sweep', g.sweep, span(g, -0.1, 0.02)); g.until = t + span(g, 1, 1.9); g.next = g.until;
@@ -204,7 +223,7 @@ function thinkGuard(g, s) {
 function thinkFoe(g, s) {
   const o = g.owner, t = g.t;
   if (!targetOf && !asked) { asked = true; import('./foes.js').then((m) => { targetOf = m.targetOf; }); }
-  { const a = (targetOf ? targetOf(o) : null) || G.player; if (a && !a.dead) { toActor(g, 'mark', a); g.held = true; g.narrowTo = 0.6; g.next = t + 0.3; return; } }
+  { const a = (targetOf ? targetOf(o) : null) || G.player; if (a && !a.dead) { if (g.kind !== 'mark') g.wide = 1; toActor(g, 'mark', a); g.held = true; g.narrowTo = 0.6; g.next = t + 0.3; return; } }
   if (t < g.until && (g.kind === 'place' || g.kind === 'ahead')) { g.next = g.until; return; }
   somewhere(g);
 }
@@ -343,7 +362,7 @@ export function gazeTick(g, dt, s) {
   const whole = g.Ay + baseYaw, ct = g.cloak || far || mine ? 0 : clamp((Math.abs(whole) - 0.95) * 0.35, 0, 0.14) * Math.sign(whole);
   g.cy += (ct - g.cy) * Math.min(1, dt * 3.5); if (Math.abs(g.cy) < 1e-3 && ct === 0) g.cy = 0;
 
-  if (far) { if (!g.wasFar) { g.wasFar = true; m.eyeR.quaternion.set(0, 0, 0, 1); m.eyeL.quaternion.set(0, 0, 0, 1); m.lids.quaternion.set(0, 0, 0, 1); g.gx = g.gy = 0; g.lid = 0; g.bt = -1; g.jump = true; } return; }
+  if (far) { if (!g.wasFar) { g.wasFar = true; m.eyeR.quaternion.set(0, 0, 0, 1); m.eyeL.quaternion.set(0, 0, 0, 1); m.lids.quaternion.set(0, 0, 0, 1); if (g.brow) { g.brow.position.y = g.by0; g.brow.quaternion.set(0, 0, 0, 1); g.browU = g.browT = 0; g.bw = 9; } g.gx = g.gy = 0; g.lid = 0; g.bt = -1; g.jump = true; } return; }
   g.wasFar = false;
 
   /* the eyes: at the thing, within what an eye can turn. A new thing is a jump: the eye is carried from where it was
@@ -379,8 +398,21 @@ export function gazeTick(g, dt, s) {
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
   const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow, lid = open + (g.shut - open) * clamp(bl, 0, 1);
   g.bl = bl;
+  /* the brows: a few millimetres. Up when something takes the notice (as the lids widen) and now and then while
+     listening in talk, one a little higher than the other some of the time; drawn down at their inner ends on an
+     enemy and against a low sun; still otherwise */
+  if (g.brow) {
+    if (g.wide > 0.5 && g.wasWide <= 0.5) { g.browHold = span(g, 0.5, 1.1); g.btTo = rnd(g) < 0.3 ? span(g, -0.05, 0.05) : 0; }
+    g.wasWide = g.wide;
+    if ((g.kind === 'speak' || g.kind === 'pair' || g.kind === 'listen') && (g.browAt -= dt) < 0) { g.browAt = span(g, 4, 10); g.browHold = span(g, 0.5, 1); g.btTo = rnd(g) < 0.4 ? span(g, -0.06, 0.06) : 0; }
+    if (g.browHold > 0) { g.browHold -= dt; if (g.browHold <= 0) g.btTo = 0; }
+    g.buTo = g.browHold > 0 ? TUNE.browUp : -TUNE.browDown * Math.min(1, g.narrow / 0.6);
+    const kb = Math.min(1, dt * 11); g.browU += (g.buTo - g.browU) * kb; g.browT += (g.btTo - g.browT) * kb;
+    const w = g.browU + g.browT * 7;   /* (one number that changes when either does) */
+    if (Math.abs(w - g.bw) > 2e-5) { g.bw = w; g.brow.position.y = g.by0 + g.browU; g.brow.quaternion.set(0, 0, Math.sin(g.browT * 0.5), Math.cos(g.browT * 0.5)); }
+  }
   if (lid !== g.lid) { g.lid = lid; m.lids.quaternion.set(Math.sin(lid * 0.5), 0, 0, Math.cos(lid * 0.5)); }
 }
 
-export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, heard, tick: gazeTick };
+export const Gaze = { AUTO, CENSUS, TUNE, REACH, FACE, HEAD, LOUD, heard, tick: gazeTick };
 G.gaze = Gaze;

@@ -201,14 +201,14 @@ export function startTalk(id, npc, at) {
 const STAND = { up: 0.3, off: 0.7, r: 0.25 };
 export function floorAt(zone, x, z, y) {
   const zn = Zones[zone]; if (!zn || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(y)) return null;
-  const g = zn.groundAt(x, z, y + STAND.up); if (!Number.isFinite(g) || Math.abs(g - y) > STAND.off) return null;
+  let g = zn.groundAt(x, z, y + STAND.up); if (zn.tide) g = Math.max(g, zn.tide.top(x, z) - 1.25) /* borne up by a room’s water (Session 3619) */; if (!Number.isFinite(g) || Math.abs(g - y) > STAND.off) return null;
   if (zn.solid !== undefined && zn.ground(x, z) >= zn.solid) return null;
   return zn.blocked(x, g + 0.9, z, STAND.r) ? null : g;
 }
 /* (`y`, where it is known: the height the feet were at. The body is stood on the floor at that height, not on the
    highest thing there: an upper room, a bridge's deck, a cave's floor under a hill. `floorAt` says whether there is one) */
 export function place(p, x, z, yaw, y) {
-  p.pos.set(x, Zones[p.zone].groundAt(x, z, y === undefined ? 1e9 : y + STAND.up), z); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
+  p.pos.set(x, Zones[p.zone].groundAt(x, z, y === undefined ? 1e9 : y + STAND.up), z); if (Zones[p.zone].tide) p.pos.y = Math.max(p.pos.y, Zones[p.zone].water(x, z) - 1.25); p.vel.set(0, 0, 0); p.yaw = yaw; p.anim.started = false; p.grounded = true; if (!p.dead) p.mode = 'move'; p.act = null; p.target = null;
   G.cam.yaw = yaw; G.cam.pitch = 0.16; G.cam.init = false; G.cam.cut = null;
 }
 /* A zone is a region's outdoors or one of its rooms. Showing one loads its region first if another is loaded
@@ -348,7 +348,7 @@ export function respawn() {
     /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
-    if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2]); }
+    if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
     Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
@@ -384,7 +384,7 @@ function apply() {
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
   Save.stand(null);
   if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);
-  else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake || G.rooms[p.zone].stand : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  else if (Zones[p.zone].tide) place(p, ...G.rooms[p.zone].wake); else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake || G.rooms[p.zone].stand : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   if (G.diving) G.diving.wake(p);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.quiet = false; G.hud.lastPlace = '';
@@ -593,7 +593,7 @@ export const Play = {
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
-    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : null;
+    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : null /* what moving water carries (Session 3619) */;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */

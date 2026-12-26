@@ -17,6 +17,7 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
 import { schoolSounds } from './schoolsounds.js';
+import { vaultSounds, buildTide, toneTide, buildHum } from './vaultsounds.js';   /* the Vault of the Tide (Session 3619) */
 import { diveSounds } from './divesounds.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
@@ -361,6 +362,7 @@ emberSounds(def, { tone, hiss, trem, filt });   /* the Crypt of Embers: ash, its
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
 diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
 schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
+vaultSounds(def, { tone, hiss, trem, filt });   /* its bells and its water (core/vaultsounds.js; Session 3619) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
@@ -1109,6 +1111,9 @@ const HELD_FOR = 0.3;
 const CHARGE = { lo: 110, hi: 392, air: [900, 3600], beat: [4, 9] };   // the hum's pitch empty and full; its breath; its flutter
 const HELD = {
   charge: { level: 0.095, wet: 0.4, fade: 0.07, build: buildCharge, tone: toneCharge },
+  tide:   { level: 0.3, wet: 0.3, fade: 0.6, build: buildVaultTide, tone: toneTide },   /* the Vault’s water going or coming, and its falls (Session 3619) */
+  fallwater: { level: 0.16, wet: 0.35, fade: 0.6, build: buildVaultTide, tone: toneTide },
+  bellhum: { level: 0.05, wet: 0.5, fade: 0.9, build: (root, L) => buildHum(root, L, { gainTo, tones: (list, to) => list.map(([f, k]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(k, to)); o.start(); return o; }) }), tone: () => {} },   /* (Session 3619) */
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
   skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
   deep:   { level: 0.2, wet: 0.1, fade: 0.25, build: buildDeep, tone: toneDeep },   /* under water, and the power that throws you through it: the diving test's links alone (Session 3614) */
@@ -1153,6 +1158,7 @@ function buildSkate(root, L) {
   return [loopSrc(NOISE.white, edge), loopSrc(NOISE.brown, run, 1.2), lfo(7.3, 0.12, root.gain), lfo(2.9, 0.16, root.gain), lfo(5.1, 260, edge.frequency)];
 }
 function toneSkate(L, k, now) { L.edge.setTargetAtTime(1700 + 2100 * k, now, 0.12); }
+function buildVaultTide(root, L) { return buildTide(root, L, { biq, gainTo, loopSrc, lfo, NOISE }); }
 function buildCloak(root) { const air = biq('lowpass', 210, 0.8, gainTo(1, root)); return [loopSrc(NOISE.pink, air), lfo(0.31, 0.3, root.gain), lfo(0.13, 70, air.frequency)]; }
 
 /* the weight of water in the ears, a low slow swell, and the wash of going through it, which the pace opens */
