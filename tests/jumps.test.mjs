@@ -1171,14 +1171,14 @@ try {
      next link that is not one of its four leaves nobody in it */
   const bodies = await page.evaluate(() => {
     const P = G.people.People, was = G.noDraw, worn = () => { let k = 0; G.scene.traverse((o) => { if (o.userData.person) k++; }); return k; }, out = {}; G.noDraw = true;
-    G.jump('band'); G.run(10, 1 / 30); out.off = [P.on, worn(), G.player.rig.level || null, P.count().far + P.count().near].join();
+    out.all = G.people.EVERYONE; G.jump('band'); G.run(10, 1 / 30); out.off = [P.on, worn(), G.player.rig.level || null, P.count().far + P.count().near].join();
     G.jump('people-fight'); G.run(20, 1 / 30); const three = G.foes.filter((f) => /^peoplethree:/.test(f.id)), e = three.map((f) => P.all.find((q) => q.rig === f.rig));
     out.on = [P.on, G.player.rig.level, three.length, e.filter((q) => q && q.fig && q.isNear && !q.rig.mesh.layers.test(G.cam.c.layers) && q.near.skeleton.bones[4] === q.rig.bones.head).length, three.filter((f) => { let ok = false, n = f.anim.item; for (; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) ok = true; } return ok; }).length].join();
     out.misfit = P.misfit;
     G.jump('band'); G.run(10, 1 / 30); out.after = [P.on, worn(), G.player.rig.level || null, P.count().far + P.count().near].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', bodies.off === 'false,0,,0' && bodies.on === 'true,B,3,3,3' && bodies.after === 'false,0,,0' && !bodies.errs, JSON.stringify(bodies));
+  t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', (bodies.all ? /^true,\d+,B,[1-9]/.test(bodies.off) && /^true,\d+,B,[1-9]/.test(bodies.after) : bodies.off === 'false,0,,0' && bodies.after === 'false,0,,0') /* (what it asks is that a link wears what the switch says: nobody while `EVERYONE` is false, everybody once it is true; Session 3623) */ && bodies.on === 'true,B,3,3,3' && !bodies.errs, JSON.stringify(bodies));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
