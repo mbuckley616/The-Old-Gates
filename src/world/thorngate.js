@@ -29,6 +29,7 @@ import { Mesher, SURF } from './kit.js';
 import { smooth, lerp, fbm, rng, spline, distToPath, dampAngle } from '../core/util.js';
 import { giantAt } from './greatwood.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { LOOKS } from '../actors/folk.js';
 
@@ -506,7 +507,7 @@ export const Garrison = {
   list: [],
   build(g) {
     this.list = POSTS.map((o) => {
-      const rig = buildHuman(LOOKS[o.look]), anim = new HumanAnim(rig, { scale: o.scale, r: rng('walk:thorngate:' + o.id) });
+      const rig = person(LOOKS[o.look]), anim = new HumanAnim(rig, { scale: o.scale, r: rng('walk:thorngate:' + o.id) });
       if (o.held) anim.hold(heldItem(o.held), null);
       rig.root.visible = false; g.add(rig.root);
       const w = { o, rig, anim, at: null, night: null, yaw: 0, near: false, nodT: -9, st: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 } };

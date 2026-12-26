@@ -8,6 +8,7 @@
 import { G } from '../game/ctx.js';
 import { Actor } from '../actors/actor.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { heightAt } from './land.js';
 import { dampAngle, rng } from '../core/util.js';
@@ -72,7 +73,7 @@ export class Wickfolk extends Actor {
     const first = places[o.day[0][1]];
     super({ id: 'wick:' + i, team: 'folk', name: '', zone: 'deepwood', x: first.x, z: first.z, hp: 999, scale: o.old ? 0.96 : 0.97 + rng('wick:' + i + ':h')() * 0.07 });
     this.o = o; this.old = !!o.old; this.title = ''; this.turns = rng('walk:wick:' + i); this.land = zone;
-    this.rig = buildHuman(lookOf(i, o)); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns });
+    this.rig = person(lookOf(i, o)); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns });
     if (o.tool) this.anim.hold(heldItem(o.tool), null);
     const D = o.day; this.legs = D.map((d, k) => ({ at: d[0], to: d[1], gesture: d[2] || null, r: route(places[D[(k + D.length - 1) % D.length][1]], places[d[1]], road) }));
     this.inside = false; this.rig.root.visible = false; G.scene.add(this.rig.root);

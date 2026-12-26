@@ -60,6 +60,7 @@ import { G, say } from '../game/ctx.js';
 import { count, flag } from '../game/state.js';
 import { ROPE, FLAG, TAKEN, JOB, job, works, inHand, basketEnd, takeRope, rig, tie, drop, takeUp, fasten, send } from '../game/liftjob.js';
 import { buildHuman } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
@@ -189,7 +190,7 @@ class Body {
   constructor(o, i, scene) {
     this.o = o; this.x = o.home[0]; this.z = o.home[1]; this.y = 0; this.yaw = 0; this.seen = false; this.shown = false; this.hail = 0; this.near = false;
     if (o.talk) this.npc = { pos: new THREE.Vector3(o.home[0], 0, o.home[1]), scale: o.scale, name: o.name, title: o.title, talkId: o.talk };   /* whom a talk is opened on (game/play.js) */
-    this.rig = buildHuman(o.look); this.anim = new HumanAnim(this.rig, { scale: o.scale, r: rng('walk:redmouth:' + o.id) });
+    this.rig = person(o.look); this.anim = new HumanAnim(this.rig, { scale: o.scale, r: rng('walk:redmouth:' + o.id) });
     if (o.prop === 'souwester') this.anim.b.head.add(souwester(0x6a5e30));
     if (o.prop === 'crook') { const c = crook(); c.position.set(...CROOK); this.rig.root.add(c); }
     this.rig.root.visible = false; scene.add(this.rig.root);

@@ -5,6 +5,7 @@
 import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
+import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { buildBear, BearAnim, BEAR } from './bear.js';
@@ -474,7 +475,7 @@ export class Foe extends Actor {
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T); this.anim.post = deerPose;
     } else {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = buildHuman(look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
+      this.rig = person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' || o.kind === 'dead' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
       if (o.kind !== 'wraith') { this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
