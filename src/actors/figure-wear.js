@@ -35,7 +35,7 @@ const grey = (c) => { const hi = Math.max(c[0], c[1], c[2]), lo = Math.min(c[0],
 
 export function wearing(M, s, Q, K, body) {
   const { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, wTorso, wArm, wLeg, curve, skullAt, HP } = K;
-  const { trunk, k, sh, ax, defs } = body;
+  const { trunk, k, sh, ax, defs } = body, wo = body.wo || 0;   /* (wo: a woman's build, fuller at the hip) */
   const bk = lerp(1, k, 0.8);   /* how much of a body's bulk what lies on the shoulders takes */
   const far = Q.seg <= 6, B = !far && Q.extras >= 1, seg = Q.seg;
   const tunic = C(s.tunic), armour = s.armour !== undefined && s.armour !== null ? C(s.armour) : null, coat = C(s.surcoat || s.armour || s.tunic), trim = C(s.trim), leather = C(s.leather);
@@ -80,7 +80,7 @@ export function wearing(M, s, Q, K, body) {
   /* is the body's outside at this angle the arm, and not the trunk? */
   const armAt = (a, y) => { const L = lineAt(y), dx = Math.sin(a), dz = -Math.cos(a); let b = 0; for (let i = 1; i < L.parts.length; i++) b = Math.max(b, reach(L.parts[i], dx, dz)); return b > reach(L.parts[0], dx, dz); };
   /* whose bones cloth on the shoulder follows: the chest's, and out on the arm the sleeve's own */
-  const onArm = (p, base, f = 1) => { const t = f * (p[1] < 1.49 && armAt(Math.atan2(p[0] - O[0], O[1] - p[2]), p[1]) ? 1 : sm(ax - 0.1, ax - 0.045, Math.abs(p[0]))); return t > 0.01 ? wmix(base, wArm(p[0] > 0 ? 'R' : 'L', p[1]), t) : base; };
+  const onArm = (p, base, f = 1) => { const l = Math.hypot(p[0] - O[0], p[2] - O[1]) || 1, t = f * sm(0.6, 0.93, Math.abs(p[0] - O[0]) / l);   /* (shared round the shoulder, so that an edge slides when the arm is raised and does not tear) */ return t > 0.01 ? wmix(base, wArm(p[0] > 0 ? 'R' : 'L', p[1]), t) : base; };
   let later = null;
 
   // ---- the trunk's own cloth: what figure.js's coat is made of, corner by corner
@@ -106,7 +106,7 @@ export function wearing(M, s, Q, K, body) {
   const hang = (o) => {
     const SK = curve(o.K), ns = Q.skirt, nf = Q.folds ? o.nf || 7 : 0, hem = o.K[o.K.length - 1][0], sub = Q.folds ? (o.sub === undefined ? 2 : o.sub) : far ? 0 : 1;
     const wave = (a) => (nf ? Math.sin(a * nf + 0.6 * Math.sin(a * 2)) : 0);
-    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = 1 + o.amp(Math.max(y, hem)) * wave(a) + grow, q = sect(Math.cos(th), Math.sin(th), t[1] * k * f, t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
+    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)), q = sect(Math.cos(th), Math.sin(th), t[1] * k * f, t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
     let ys = SK.span(sub); if (o.band) ys = ys.concat([hem + o.band]).sort((a, b) => b - a);
     M.loft(ys, ns, (y, c, sn, j, i) => {
       const a = (i / ns) * Math.PI * 2, drop = j === ys.length - 1 && nf && o.ragged ? o.ragged * Math.sin(a * nf * 0.5 + 1) : 0, p = at(y, a); p[1] += drop;
@@ -115,7 +115,7 @@ export function wearing(M, s, Q, K, body) {
     /* its inside, seen from below and when it swings: dark, drawn in from the hem */
     const up = o.inside || [0.04];
     if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y, p[2]) }; }, o.shut ? { capB: true } : {});
-    return { at, hem, w: o.w };
+    return { at, hem, w: o.w, ys, ns };
   };
   /* whose bones a long skirt's cloth follows */
   const wLong = (x, y, z = 0) => {
@@ -157,11 +157,13 @@ export function wearing(M, s, Q, K, body) {
     if (s.apron && skirt) {
       /* an apron: a panel of its own cloth on the skirt's front, from the belt, a little shorter than a long skirt
          and a little longer than a short one; a band across its top, and its strings round to the back */
-      const ac = C(s.apron), top = 1.05, end = long ? 0.5 : 0.66, half = 0.62, nu = far ? 3 : 7, nv = far ? 3 : 7;
+      const ac = C(s.apron), top = 1.05, end = long ? 0.5 : 0.66, ns = skirt.ns, m = Math.max(1, Math.round((0.62 / (Math.PI * 2)) * ns)), nu = 2 * m + 1;
+      /* (its points are the skirt's own, row for row and fold for fold, a centimetre further out and on the same
+         bones: laid between them it was left behind where a knee lifted the skirt, and the skirt came through) */
+      const rows = [top].concat(skirt.ys.filter((y) => y < top - 0.01 && y > end + 0.01), [end]), nv = rows.length;
       M.grid(nu, nv, (i, j) => {
-        const u = i / (nu - 1) * 2 - 1, v = j / (nv - 1), y = lerp(top, end, v), a = u * half * (1 - 0.18 * (1 - v)), p = skirt.at(y, a, 0.05 + 0.02 * v), fold = Math.sin(u * 5 + v * 2);
-        if (y < skirt.hem) p[1] = y;
-        return { p, c: mul(worn(ac, p, 0.06), (j === 0 ? 0.8 : 0.93 + 0.07 * fold) * (Math.abs(u) > 0.99 || j === nv - 1 ? 0.84 : 1)), w: skirt.w(p[0], Math.max(y, skirt.hem), p[2]) };
+        const u = (i - m) / m, v = j / (nv - 1), y = rows[j], a = ((i - m) / ns) * Math.PI * 2, q = skirt.at(y, a), p = skirt.at(y, a, 0.075 + 0.02 * v), fold = Math.sin(u * 5 + v * 2);
+        return { p, c: mul(worn(ac, p, 0.06), (j === 0 ? 0.8 : 0.93 + 0.07 * fold) * (i === 0 || i === nu - 1 || j === nv - 1 ? 0.84 : 1)), w: skirt.w(q[0], Math.max(y, skirt.hem), q[2]) };
       }, { inside: [0, 0.85, 0.05] });
     }
   };
@@ -238,13 +240,13 @@ export function wearing(M, s, Q, K, body) {
     const c = C(s.helmC || 0x5a4028), tr = C(s.helmTrim || s.helmC || 0x5a4028), nu = far ? 8 : 20, H = { head: 1 }, off = s.hood ? 0.027 : 0.012, kind = s.helm, iron = grey(c);
     const rim = kind === 'cap' ? 1.712 : 1.706, cone = kind === 'nasal', cen = skull(1.705, 0, 0); cen[2] = (skull(1.705, 0)[2] + skull(1.705, Math.PI)[2]) / 2;
     const at = (y, phi, t) => skull(Math.max(1.6, y), phi, t);
-    const ys = far ? [rim - 0.004, rim, rim, rim + 0.014, rim + 0.016, 1.77, 1.8] : [rim - 0.004, rim - 0.002, rim, rim + 0.014, rim + 0.016, 1.745, 1.77, 1.787, 1.797, 1.8];
+    const tj = far ? 3 : 4, ys = far ? [rim - 0.004, rim, rim + 0.016, 1.77, 1.8] : [rim - 0.004, rim - 0.002, rim, rim + 0.014, rim + 0.016, 1.745, 1.77, 1.787, 1.797, 1.8];
     M.grid(nu, ys.length, (i, j) => {
-      const phi = (i / nu) * Math.PI * 2, y = ys[j], t = j === 0 ? off - 0.008 : off + (j < 4 ? 0.0035 : 0), p = at(y, phi, t), up = (cone ? 0.05 * sm(1.72, 1.8, y) : 0) + (kind === 'kettle' ? 0.006 : 0);
+      const phi = (i / nu) * Math.PI * 2, y = ys[j], t = j === 0 ? off - 0.008 : off + (j < tj ? 0.0035 : 0), p = at(y, phi, t), up = (cone ? 0.05 * sm(1.72, 1.8, y) : 0) + (kind === 'kettle' ? 0.006 : 0);
       const kk = cone ? 1 - 0.3 * sm(1.75, 1.8, y) : 1, q = [p[0] * kk, p[1] + up * hk, cen[2] + (p[2] - cen[2]) * kk];
       /* iron takes the sky on its crown and a line of it along the ridge; leather is sewn of four pieces */
       const ridge = i === 0 || i === nu / 2, seam = !iron && B && (i % Math.round(nu / 4) === 0);
-      const col = j === 0 ? dark : j < 4 ? mul(tr, j === 1 ? 0.7 : iron ? 1.12 : 1) : iron ? mul(c, (0.84 + 0.34 * sm(1.72, 1.8, y)) * (ridge && B ? 1.22 : 1)) : mul(worn(c, q, 0.07), seam ? 0.66 : 1);
+      const col = j === 0 ? dark : j < tj ? mul(tr, j === 1 ? 0.7 : iron ? 1.12 : 1) : iron ? mul(c, (0.84 + 0.34 * sm(1.72, 1.8, y)) * (ridge && B ? 1.22 : 1)) : mul(worn(c, q, 0.07), seam ? 0.66 : 1);
       return { p: q, c: col, w: H };
     }, { wrap: true, capB: true, inside: cen });
     if (kind === 'kettle') M.grid(nu, far ? 3 : 4, (i, j) => { if (far && j === 2) j = 3; const phi = (i / nu) * Math.PI * 2, p = at(rim + 0.004, phi, off), o = [0, 0.034, 0.036, 0][j] * hk, dy = [0.004, -0.012, -0.016, -0.002][j] * hk, l = Math.hypot(p[0], p[2] - cen[2]) || 1; return { p: [p[0] * (1 + o / l), p[1] + dy + 0.006 * hk, cen[2] + (p[2] - cen[2]) * (1 + o / l)], c: j === 3 ? mul(c, 0.4) : j === 1 ? mul(c, 1.2) : c, w: H }; }, { wrap: true, inside: [0, cen[1] - 0.04, cen[2]] });
@@ -259,7 +261,8 @@ export function wearing(M, s, Q, K, body) {
     if (s.gauntlet && s.gauntletPlate) {
       /* steel: a bell up the forearm with a bright lip, a band at the wrist, and three plates over the back of the hand */
       const g = C(s.gauntlet), pl = C(s.gauntletPlate);
-      ring([1.079, 1.075, 1.062, 1.058, 1.0, 0.955], [0.012, 0.024, 0.025, 0.022, 0.013, 0.009], (j) => (j === 0 ? dark : j < 3 ? mul(pl, 1.15) : mul(g, j === 3 ? 0.8 : 1)));
+      if (far) ring([1.079, 1.066, 1.0, 0.955], [0.012, 0.025, 0.013, 0.009], (j) => (j < 2 ? mul(pl, 1.15) : g));
+      else ring([1.079, 1.075, 1.062, 1.058, 1.0, 0.955], [0.012, 0.024, 0.025, 0.022, 0.013, 0.009], (j) => (j === 0 ? dark : j < 3 ? mul(pl, 1.15) : mul(g, j === 3 ? 0.8 : 1)));
       if (!far) {
         ring([0.937, 0.935, 0.92, 0.918], [0.016, 0.027, 0.027, 0.016], (j) => mul(pl, j === 1 ? 1.15 : 0.95));
         [[-0.017, 0.034, 0.0165], [-0.047, 0.036, 0.016], [-0.077, 0.034, 0.0145]].forEach(([ly, d, w], i) => M.box([sx * (ax + 0.036 - i * 0.001), 0.895 + ly, -0.002], [0.0055, w, d], mul(i % 2 ? g : pl, i % 2 ? 1 : 1.1), { ['hand' + S]: 1 }));
@@ -305,7 +308,7 @@ export function wearing(M, s, Q, K, body) {
        is set in and a fold where the arm meets the chest, before and behind */
     if (!far && s.pauldron === undefined && !s.mantle) for (const sx of [1, -1]) {
       const cut = s.hood || s.helm === 'hood' ? 3 : 0;   /* (a hood's cowl lies over the top of it) */
-      const ys = [1.494, 1.48, 1.462, 1.44, 1.42, 1.402].slice(cut), tg = [0, 0, 0, 0.15, 0.35, 0.5].slice(cut), of = [0.001, 0.004, 0.005, 0.005, 0.004, 0.002].slice(cut);
+      const ys = [1.494, 1.48, 1.462, 1.44, 1.415, 1.392, 1.375].slice(cut), tg = [0, 0, 0.1, 0.4, 0.75, 1, 1].slice(cut), of = [0.001, 0.004, 0.005, 0.004, 0.0025, 0.001, 0].slice(cut);   /* (drawn in to the body as it goes down: it has no lower edge) */
       const sl = armour && !s.surcoat && !mail ? coat : C(s.sleeve || s.tunic), a0 = 0.2 * Math.PI, a1 = 0.8 * Math.PI;
       const pt = (a, j) => drape(sx * a, ys[j], of[j], tg[j]);
       /* where the arm meets the chest on each row, before and behind: the seam, and the cloth's columns are set on it */
@@ -314,8 +317,8 @@ export function wearing(M, s, Q, K, body) {
       const col = [[0, 0], [0, 0.5], [0, 1], [1, 0], [1, 0.25], [1, 0.5], [1, 0.75], [1, 1], [2, 0], [2, 0.5], [2, 1]];
       M.grid(col.length, ys.length, (i, j) => {
         const [part, e] = col[i], a = part === 0 ? lerp(a0, SF[j], e) : part === 1 ? lerp(SF[j], SB[j], e) : lerp(SB[j], a1, e), end = i === 0 || i === col.length - 1, y = ys[j];
-        const p = end ? drape(sx * a, y, 0.001, 1) : pt(a, j), seam = (part !== 1 && (i === 2 || i === 8)) || (part === 1 && (e === 0 || e === 1));
-        return { p, c: mul(worn(part === 1 ? sl : coat, p, 0.08), seam ? (part === 1 ? 0.9 : 0.74) : 1), w: part === 1 || i === 2 || i === 8 ? wArm(sx > 0 ? 'R' : 'L', y) : onArm(p, wTorso(y)) };
+        const p = end ? drape(sx * a, y, 0.0005, 1) : pt(a, j), seam = (part !== 1 && (i === 2 || i === 8)) || (part === 1 && (e === 0 || e === 1));
+        return { p, c: mul(worn(part === 1 ? sl : long && typeof s.dress === 'number' ? C(s.dress) : coat, p, 0.08), seam ? (part === 1 ? 0.9 : 0.74) : 1), w: part === 1 || i === 2 || i === 8 ? wArm(sx > 0 ? 'R' : 'L', y) : onArm(p, wTorso(y)) };
       }, { inside: [sx * ax * 0.6, 1.42, 0.005] });
     }
     if (s.mantle) mantle();

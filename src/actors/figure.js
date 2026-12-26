@@ -24,7 +24,7 @@ export const LEVELS = {
   C: { id: 'C', seg: 18, sub: 3, face: 3, fingers: 2, folds: 2, extras: 2, skirt: 36 },
 };
 
-const EYE = { x: 0.031, y: 1.683, z: -0.0708, r: 0.0134 };
+const EYE = { x: 0.0318, y: 1.684, z: -0.0755, r: 0.0135 };
 const JAW = [0, 1.652, 0.012];
 /* the hand's own space: its origin at the wrist, x away from the body, y up, z back. Where each joint of the fingers
    lies across the hand (index side to little-finger side), as a line: a point on it and the way it runs */
@@ -83,7 +83,7 @@ function curve(keys) {
 
 // ---- the mesh being made
 class Mesh {
-  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; }
+  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; this.weld = []; }
   v(p, c, w) {
     const n = this.pos.length / 3; this.pos.push(p[0], p[1], p[2]); this.col.push(c[0], c[1], c[2]);
     const e = []; for (const k in w) if (w[k] > 0.004) e.push([this.idx[k], w[k]]);
@@ -142,6 +142,8 @@ class Mesh {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
     g.setIndex(this.ind); g.computeVertexNormals();
+    /* corners that are two for the skeleton's sake and one to the eye are lit as one */
+    const n = g.attributes.normal.array; for (let i = 0; i < this.weld.length; i += 2) { const a = this.weld[i] * 3, b = this.weld[i + 1] * 3; let x = n[a] + n[b], y = n[a + 1] + n[b + 1], z = n[a + 2] + n[b + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; n[a] = n[b] = x; n[a + 1] = n[b + 1] = y; n[a + 2] = n[b + 2] = z; }
     return g;
   }
 }
@@ -155,257 +157,354 @@ const wArm = (S, y) => (y > 1.3 ? wmix({ chest: 1 }, { ['arm' + S]: 1 }, sm(1.5,
   : wmix({ ['fore' + S]: 1 }, { ['hand' + S]: 1 }, sm(0.95, 0.885, y)));
 const wLeg = (S, y) => (y > 0.7 ? wmix({ hips: 1 }, { ['thigh' + S]: 1 }, sm(1.0, 0.84, y)) : y > 0.3 ? wmix({ ['thigh' + S]: 1 }, { ['shin' + S]: 1 }, sm(0.575, 0.445, y))
   : wmix({ ['shin' + S]: 1 }, { ['foot' + S]: 1 }, sm(0.14, 0.06, y)));
-const wSkirt = (x, y) => { const h = lerp(1, 0.3, sm(1.02, 0.73, y)), r = sm(-0.06, 0.06, x); return { hips: h, thighR: (1 - h) * r, thighL: (1 - h) * (1 - r) }; };
+const wSkirt = (x, y) => { const h = lerp(1, 0.14, sm(1.02, 0.75, y)), r = sm(-0.06, 0.06, x); return { hips: h, thighR: (1 - h) * r, thighL: (1 - h) * (1 - r) }; };
 
-// ---- the head. A slice of it at a height: [y, half width, front, back, squareness, how far the front narrows]
+// ---- the head. A slice of it at a height: [y, half width, front, back, squareness, how far the front narrows].
+// Session 3609 laid it out again to a real head's measures (docs/devlog/3609.md has the table): the chin's foot at 1.568
+// and the crown at 1.8, the eyes on the line half way; the brow, the nose's foot and the chin's a third of the face
+// apart; the cheekbones the widest of the face, and from them a taper to the jaw's corner (1.603, under the ear), where
+// the outline turns in to a chin less than half as wide. Under 1.603 a slice is only the jaw: it ends at the jaw's own
+// lower edge, which climbs from the chin to the corner, and what lies behind that edge is the neck's.
 const SKULL = curve([
-  [1.5635, 0.015, -0.078, -0.06, 2.1, 0.1], [1.567, 0.0245, -0.086, -0.062, 2.2, 0.12], [1.573, 0.034, -0.0925, -0.054, 2.25, 0.15], [1.58, 0.0425, -0.0955, -0.042, 2.25, 0.17],
-  [1.59, 0.0505, -0.0965, -0.018, 2.2, 0.19], [1.6, 0.0555, -0.0965, 0.012, 2.1, 0.2], [1.614, 0.058, -0.097, 0.045, 2.05, 0.2], [1.638, 0.0615, -0.096, 0.074, 2.05, 0.19],
-  [1.66, 0.065, -0.092, 0.09, 2, 0.2], [1.683, 0.069, -0.089, 0.096, 2.05, 0.16], [1.7, 0.0725, -0.095, 0.098, 2.1, 0.14], [1.725, 0.0755, -0.0955, 0.097, 2.1, 0.12],
-  [1.75, 0.074, -0.087, 0.092, 2.1, 0.1], [1.772, 0.066, -0.068, 0.08, 2.1, 0.08], [1.788, 0.05, -0.042, 0.06, 2.05, 0.05], [1.797, 0.03, -0.016, 0.036, 2, 0], [1.8, 0.006, 0.006, 0.016, 2, 0],
+  [1.568, 0.011, -0.079, -0.071, 2, 0], [1.5715, 0.022, -0.0875, -0.065, 2.3, 0], [1.577, 0.0312, -0.0925, -0.053, 2.3, 0], [1.584, 0.039, -0.0945, -0.038, 2.1, 0],
+  [1.591, 0.0455, -0.093, -0.023, 1.9, 0], [1.597, 0.0505, -0.091, -0.009, 1.75, 0], [1.603, 0.0542, -0.092, 0.005, 1.7, 0], [1.609, 0.0562, -0.0938, 0.028, 1.72, 0.02],
+  [1.615, 0.0574, -0.0952, 0.045, 1.75, 0.04], [1.622, 0.059, -0.0962, 0.058, 1.8, 0.06], [1.63, 0.0605, -0.0965, 0.068, 1.85, 0.08], [1.638, 0.062, -0.0962, 0.075, 1.9, 0.1],
+  [1.65, 0.065, -0.0945, 0.084, 2.1, 0.11], [1.662, 0.068, -0.0925, 0.0905, 2.3, 0.1], [1.684, 0.0695, -0.0905, 0.096, 2.55, 0.08], [1.7, 0.0715, -0.096, 0.098, 2.5, 0.09],
+  [1.712, 0.0737, -0.097, 0.098, 2.3, 0.11], [1.727, 0.0755, -0.0955, 0.097, 2.1, 0.12], [1.745, 0.075, -0.09, 0.093, 2.1, 0.1], [1.757, 0.0728, -0.083, 0.088, 2.1, 0.09],
+  [1.772, 0.0672, -0.068, 0.079, 2.1, 0.07], [1.788, 0.053, -0.042, 0.06, 2.05, 0.04], [1.797, 0.033, -0.016, 0.036, 2, 0], [1.8, 0.006, 0.006, 0.016, 2, 0],
 ]);
-const MOUTH = 1.614, MW = 0.0225;
+const CHIN = 1.568, GONION = 1.603;
+/* the mouth: the line between the lips, half its width, and how tall the upper lip and the lower are at their middle */
+const MOUTH = 1.615, MW = 0.025, LIPU = 0.0062, LIPL = 0.009;
 /* three faces on the one skull: how wide the jaw and chin, how long and broad the nose, how heavy the brow, how much
-   cheekbone. A look picks one (`faceOf`), so a town is not all brothers */
-const FACES = [{ jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1 }, { jaw: 1.1, chin: 1.3, nose: 0.9, noseW: 1.22, brow: 1.35, cheek: 0.75 }, { jaw: 0.94, chin: 0.82, nose: 1.12, noseW: 0.88, brow: 0.85, cheek: 1.5 }];
-let FV = FACES[0];
+   cheekbone, how full the lips. A look picks one (`faceOf`), so a town is not all brothers; and a woman's is each of
+   them made lighter (WOMAN) */
+const FACES = [{ jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1, lip: 1 }, { jaw: 1.07, chin: 1.3, nose: 0.92, noseW: 1.18, brow: 1.3, cheek: 0.8, lip: 0.9 }, { jaw: 0.95, chin: 0.84, nose: 1.1, noseW: 0.9, brow: 0.85, cheek: 1.4, lip: 1.08 }];
+const WOMAN = { jaw: 0.9, chin: 0.72, nose: 0.8, noseW: 0.84, brow: 0.3, cheek: 1.12, lip: 1.4 };
+let FV = { ...FACES[0], soft: 0 };
 const STYLES = ['short', 'long', 'tail', 'bun', 'bald'];
 const lookNo = (s) => Math.abs(((s.skin >> 3) * 7 + (s.hair >> 2) * 13 + Math.round((s.bulk || 1) * 100) * 31 + STYLES.indexOf(s.hairStyle) * 17 + (s.beard ? 5 : 0)) | 0);
 export const faceOf = (s) => (s.face !== undefined ? s.face : lookNo(s)) % 3;
+const faceFor = (s) => { const f = { ...FACES[faceOf(s)], soft: s.woman ? 1 : 0 }; if (s.woman) for (const k in WOMAN) f[k] *= WOMAN[k]; return f; };
+/* the lips' outline, as how far a row of the face is moved up or down: the rows the lips are made of are laid level and
+   then drawn to the lips' own shape, so the upper lip has its bow, both run out to nothing at the corners, the line
+   between them dips at its middle and its corners sink */
+const lipTop = (ax) => LIPU * FV.lip * Math.max(0.34, Math.pow(Math.max(0, 1 - Math.pow(ax / MW, 2.1)), 0.75)) * (1 - 0.2 * gs(ax, 0.0032) + 0.1 * gs(ax - 0.0062, 0.003));
+const lipFoot = (ax) => LIPL * FV.lip * Math.max(0.3, Math.pow(Math.max(0, 1 - Math.pow(ax / (MW * 0.96), 2.6)), 0.7));
+const lipLine = (ax) => -0.0008 * gs(ax, 0.0045) + 0.0005 * gs(ax - 0.011, 0.005) - 0.0001 * sm(0.015, 0.027, ax);
+function lipY(ax, y) {
+  const d = y - MOUTH, UP = 0.017, DN = 0.018; let o = d;
+  if (d >= 0 && d < UP) { const t = lipTop(ax); o = d < LIPU ? (d * t) / LIPU : lerp(t, UP, (d - LIPU) / (UP - LIPU)); }
+  else if (d < 0 && d > -DN) { const t = lipFoot(ax), a = -d; o = -(a < LIPL ? (a * t) / LIPL : lerp(t, DN, (a - LIPL) / (DN - LIPL))); }
+  return MOUTH + o + lipLine(ax) * gs(d, 0.007);
+}
 /* the face, as relief on the skull: how far a point stands out of it (metres), by where it is across the face and up it */
 function relief(x, y) {
-  const ax = Math.abs(x), ex = ax - EYE.x; let d = 0;
-  d -= 0.0105 * gs(ex, 0.0175) * gs(y - EYE.y - 0.0005, 0.0098);                      /* the sockets */
-  d += 0.0066 * FV.brow * gs(y - 1.6995, 0.0064) * sm(0.004, 0.02, ax) * sm(0.072, 0.046, ax);   /* the brow's ridge */
+  const ax = Math.abs(x), ex = ax - EYE.x, d0 = y - MOUTH; let d = 0;
+  d -= 0.008 * gs(ex, 0.0125) * gs(y - EYE.y - 0.0005, y > EYE.y ? 0.011 : 0.0062);    /* the sockets: deep under the brow, and shallow where the cheek comes up to the lid */
+  d += 0.0066 * FV.brow * gs(y - 1.7, 0.0064) * sm(0.004, 0.02, ax) * sm(0.072, 0.046, ax);   /* the brow's ridge */
   d -= 0.002 * gs(ax - 0.064, 0.012) * gs(y - 1.712, 0.016);                          /* the temples */
-  d += 0.006 * FV.cheek * gs(ax - 0.054, 0.015) * gs(y - 1.661, 0.012);                          /* the cheekbones */
-  d -= 0.0046 * FV.cheek * gs(ax - 0.046, 0.014) * gs(y - 1.624, 0.016);                         /* and the hollow under them */
+  d += 0.0042 * FV.cheek * gs(ax - 0.053, 0.017) * gs(y - 1.66, 0.017);                /* the cheekbones */
+  d -= 0.0011 * FV.cheek * (1 - 0.5 * FV.soft) * gs(ax - 0.044, 0.016) * gs(y - 1.622, 0.02);   /* and the hollow under them */
   /* the nose: a ridge from between the brows that grows to the tip, the tip rounded under, and a wing either side */
   if (y < 1.698 && y > 1.633) {
-    const t = clamp01((1.694 - y) / 0.045), h = FV.nose * (y >= 1.649 ? lerp(0.0075, 0.027, Math.pow(t, 1.1)) * sm(1.699, 1.69, y) : 0.027 * (0.3 + 0.7 * sm(1.636, 1.647, y)));
-    const s = lerp(0.0056, 0.0088, t) * FV.noseW;
+    const t = clamp01((1.694 - y) / 0.045), h = FV.nose * (y >= 1.649 ? lerp(0.007, 0.0255, Math.pow(t, 1.15)) * sm(1.699, 1.69, y) : 0.0255 * (0.3 + 0.7 * sm(1.636, 1.647, y)));
+    const s = lerp(0.0054, 0.0086, t) * FV.noseW;
     d += h * Math.exp(-0.5 * Math.pow(ax / s, 2.3));
-    d += 0.0085 * gs(ax - 0.0128 * FV.noseW, 0.005) * gs(y - 1.6432, 0.0056);
+    d += 0.0082 * gs(ax - 0.0128 * FV.noseW, 0.0046) * gs(y - 1.6436, 0.005);          /* a wing either side */
+    d += 0.002 * FV.nose * gs(ax, 0.008) * gs(y - 1.646, 0.0062);                     /* and the tip is a ball */
   }
-  d += 0.004 * gs(x, 0.03) * gs(y - 1.619, 0.017);                                     /* the mouth stands forward on the teeth */
-  const lw = sm(MW + 0.004, 0.011, ax);
-  d += 0.0032 * gs(y - 1.6185, 0.003) * lw;                                           /* upper lip */
-  d -= 0.0013 * gs(x, 0.0038) * gs(y - 1.629, 0.006);                                  /* the groove under the nose */
-  d -= 0.0032 * gs(y - MOUTH, 0.0016) * sm(MW + 0.006, MW - 0.006, ax);                /* the line between the lips */
-  d += 0.004 * gs(y - 1.6086, 0.0034) * sm(0.02, 0.007, ax);                         /* lower lip */
-  d -= 0.0034 * gs(y - 1.5975, 0.0045) * sm(0.03, 0.008, ax);                          /* the fold under it */
-  d += 0.004 * gs(x, 0.017 * FV.chin) * gs(y - 1.581, 0.009);                                    /* the chin */
-  d -= 0.0016 * gs(ax - MW - 0.004, 0.004) * gs(y - MOUTH, 0.005);                     /* the corners of the mouth */
+  d += 0.0016 * gs(x, 0.024) * gs(y - 1.617, 0.014);                                   /* the mouth stands a little forward on the teeth */
+  const in1 = sm(MW + 0.003, MW - 0.007, ax);
+  d += 0.0018 * FV.lip * gs(d0 - 0.0026, 0.0026) * in1 * (0.8 + 0.3 * gs(ax, 0.006));  /* upper lip: fullest just over the line, and at its middle */
+  d += 0.0007 * gs(d0 - LIPU, 0.0016) * in1;                                          /* and the edge it has */
+  d -= 0.0015 * gs(x, 0.0034) * sm(LIPU, LIPU + 0.004, d0) * sm(0.0235, 0.018, d0);    /* the groove under the nose */
+  d += 0.0005 * gs(ax - 0.0056, 0.002) * sm(LIPU, LIPU + 0.004, d0) * sm(0.0235, 0.016, d0);
+  d -= 0.0034 * gs(d0, 0.0014) * sm(MW - 0.0005, MW - 0.008, ax);                        /* the line between the lips: they roll in to it */
+  d += 0.0034 * FV.lip * gs(d0 + 0.0048, 0.0036) * sm(MW - 0.002, 0.005, ax);          /* lower lip: fuller, and all of it in its middle */
+  d -= 0.0022 * gs(y - 1.5975, 0.0042) * sm(0.026, 0.006, ax);                         /* the fold under it */
+  d += 0.0032 * gs(x, 0.0155 * FV.chin) * gs(y - 1.5835, 0.0085);                       /* the chin */
+  d -= 0.0007 * gs(ax - MW + 0.001, 0.003) * gs(d0, 0.0045) * sm(MW + 0.004, MW + 0.001, ax);                /* the corners of the mouth sink */
+  { const t = clamp01((1.645 - y) / 0.03); d -= 0.0009 * (1 - FV.soft) * gs(ax - lerp(0.0185, 0.0315, t), 0.0032) * sm(1.648, 1.641, y) * sm(1.612, 1.62, y); }   /* the fold from the nose's wing to beside the mouth */
   return d * sm(0.088, 0.06, ax);
 }
 /* a point of the head's skin: at height y, at angle phi round from the front (to the figure's right is positive) */
 function headAt(y, phi, plain) {
-  const k = SKULL(Math.min(1.8, Math.max(1.5635, y))), cs = Math.cos(phi), sn = Math.sin(phi), e = 2 / k[4];
+  y = Math.min(1.8, Math.max(CHIN, y));
+  const k = SKULL(y), cs = Math.cos(phi), sn = Math.sin(phi), e = 2 / (FV.soft && y < 1.65 ? lerp(k[4], 1.85, 0.65 * sm(1.65, 1.61, y)) : k[4]);   /* a woman's jaw is rounder */
   /* the face is shaped from the plane of the ears forward and the back of the skull from it back, each by itself, so
-     the cheek does not move when the nape does; under the ears the jaw ends where the slice does */
+     the cheek does not move when the nape does; under the jaw's corner a slice ends at the jaw's own edge */
   const zc = Math.min(0, k[3]);
   let x = k[1] * pw(sn, e) * (1 - k[5] * Math.pow(Math.max(0, cs), 1.3)), z = cs > 0 ? zc - (zc - k[2]) * pw(cs, e) : zc + (k[3] - zc) * Math.pow(-cs, e);
-  if (y < 1.665) x *= 1 + (FV.jaw - 1) * sm(1.665, 1.6, y) + (FV.chin - 1) * 0.1 * sm(1.6, 1.57, y);
+  if (y < 1.665) x *= 1 + (FV.jaw - 1) * sm(1.665, 1.6, y) + (FV.chin - 1) * 0.22 * sm(1.603, 1.57, y);
+  /* behind the jaw and under the ear the head gives way to the neck, so the jaw's back edge stands off it */
+  if (cs < 0 && y < 1.668 && y > 1.6) x *= 1 - (0.1 * sm(0, -0.45, cs) + 0.1 * sm(-0.3, -0.8, cs)) * sm(1.645, 1.615, y) * sm(1.6, 1.607, y);
   if (!plain && cs > 0) { const d = relief(x, y), nx = x * 0.45, nz = z - 0.03, nl = Math.hypot(nx, nz) || 1; x += (d * nx) / nl; z += (d * nz) / nl; }
   return [x, y, z];
 }
+/* the same, with the lips' rows drawn to the lips' shape */
+function skinAt(y, phi) { const p = headAt(y, phi), ax = Math.abs(p[0]); if (Math.cos(phi) > 0 && Math.abs(y - MOUTH) < 0.018 && ax < MW + 0.007) p[1] = lerp(y, lipY(ax, y), sm(MW + 0.007, MW + 0.0005, ax)); return p; }
 /* the angle at which the plain skull is x across, at height y (the front half) */
 function phiAt(x, y) { let a = 0, b = Math.PI / 2; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (headAt(y, m, true)[0] < x) a = m; else b = m; } return (a + b) / 2; }
 const HEADC = [0, 1.705, 0.004];
 const outOf = (p) => { const x = p[0] - HEADC[0], y = p[1] - HEADC[1], z = p[2] - HEADC[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 /* how far a corner of the head follows the jaw. `row` is 1 on the upper of the two rows the mouth's line is, -1 on the lower */
 function jawW(x, y, z, row) {
-  const ax = Math.abs(x), corner = sm(MW - 0.002, MW + 0.007, ax);
-  if (row === 1) return 0.5 * corner * sm(0.02, -0.03, z);
-  if (row === -1) return lerp(1, 0.5, corner) * sm(0.02, -0.03, z);
-  if (y > MOUTH) return 0.5 * sm(1.64, MOUTH, y) * sm(0.016, 0.036, ax) * sm(0.02, -0.03, z);
-  return sm(0.03, -0.02, z) * lerp(1, sm(1.645, 1.6, y), sm(0.02, 0.045, ax));
+  /* the upper lip and all above the mouth's line stay; under it the lower lip goes with the jaw at its middle and not
+     at all at its corners, so it opens as a U and the corners keep their place; and below the corners the cheek goes
+     with the jaw more the nearer the chin, so nothing creases */
+  if (row ? row > 0 : y >= MOUTH) return 0;
+  const ax = Math.abs(x), yy = row ? MOUTH : y, base = sm(MOUTH, 1.58, yy), u = Math.max(0, 1 - Math.pow(ax / (MW - 0.001), 2.2));
+  return sm(0.03, -0.03, z) * (base + (1 - base) * u);
 }
+/* for a check's measures */
+export const HEAD = { at: (y, phi, plain) => headAt(y, phi, plain), phiAt: (x, y) => phiAt(x, y), EYE, MOUTH, MW, CHIN, GONION, HS, HP };
 const wHead = (x, y, z, row) => { const j = jawW(x, y, z, row); return j > 0.004 ? { head: 1 - j, jaw: j } : { head: 1 }; };
 
-/* where the hair ends on the skin: the height of the hairline at an angle round the head (degrees from the front) */
-const HAIRLINE = curve([[0, 1.755], [28, 1.756], [46, 1.753], [57, 1.745], [66, 1.727], [73, 1.7], [79, 1.686], [85, 1.688], [91, 1.708], [106, 1.704], [116, 1.656], [136, 1.612], [180, 1.592]]);
+/* where the hair ends on the skin: the height of the hairline at an angle round the head (degrees from the front). It
+   stands back at the temples, comes down before the ear, clears the ear, and falls to the nape */
+const HAIRLINE = curve([[0, 1.757], [14, 1.7565], [28, 1.7605], [40, 1.758], [52, 1.75], [62, 1.738], [68, 1.724], [73, 1.706], [77, 1.696], [82, 1.694], [87, 1.702], [92, 1.712], [106, 1.696], [116, 1.656], [136, 1.618], [180, 1.6]]);
 const hairline = (phi) => HAIRLINE(Math.abs(((phi * 180 / Math.PI) % 360 + 540) % 360 - 180))[1];
 
 function head(M, s, Q) {
-  FV = FACES[faceOf(s)];
-  const skin = C(s.skin), lip = mixc(skin, mul([skin[0] * 1.08, skin[1] * 0.6, skin[2] * 0.58], 0.86), 0.82), hair = C(s.hair);
+  FV = faceFor(s);
+  const skin = C(s.skin), red = [skin[0] * 1.1, skin[1] * 0.6, skin[2] * 0.56], lip = mixc(skin, mul(red, 0.84), s.woman ? 0.86 : 0.66), hair = C(s.hair);
   const fine = Q.face >= 2;
   /* the columns, by how far across the face each is at the eyes' height (so one falls on each corner of an eye and each
-     wing of the nose), and then by angle round the back */
+     wing of the nose) and at the mouth's (one on its corner, and the lips between), and then by angle round the back */
   const XS = Q.face >= 3 ? [0, 0.004, 0.008, 0.0125, 0.017, 0.021, 0.0245, 0.0285, 0.032, 0.036, 0.0395, 0.043, 0.046, 0.05, 0.054, 0.058, 0.0615, 0.0645, 0.067]
     : fine ? [0, 0.0055, 0.0115, 0.017, 0.0245, 0.032, 0.0395, 0.046, 0.0525, 0.0585, 0.0635, 0.067] : Q.face ? [0, 0.007, 0.015, 0.024, 0.032, 0.041, 0.05, 0.059, 0.066] : [0, 0.013, 0.03, 0.048, 0.064];
+  const toMouth = curve([[0, 0], [0.017, 0.0135], [0.0245, 0.0195], [0.032, MW], [0.0395, 0.031], [0.067, 0.0555]]), XM = XS.map((x) => (x > 0.066 ? 0.0555 : toMouth(x)[1]));
   const AS = Q.face >= 3 ? [88, 98, 109, 121, 134, 148, 164, 180] : fine ? [90, 104, 120, 138, 158, 180] : Q.face ? [92, 112, 134, 157, 180] : [100, 140, 180];
-  const half = XS.map((x) => phiAt(x, EYE.y)).concat(AS.map((a) => (a * Math.PI) / 180));
-  const phis = half.concat(half.slice(1, -1).reverse().map((a) => -a)), nu = phis.length;
-  let YS = [1.5635, 1.567, 1.573, 1.58, 1.5885, 1.5975, 1.603, 1.6082, MOUTH - 0.0003, MOUTH + 0.0003, 1.6188, 1.624, 1.6305, 1.6368, 1.6425, 1.648, 1.654, 1.662, 1.67, 1.6765, 1.683, 1.6895, 1.695, 1.7015, 1.708, 1.718, 1.731, 1.745, 1.759, 1.772, 1.783, 1.791, 1.797, 1.8];
+  const pe = XS.map((x) => phiAt(x, EYE.y)), pm = XM.map((x) => phiAt(x, MOUTH)), back = AS.map((a) => (a * Math.PI) / 180), nf = XS.length;
+  const nu = (nf + back.length) * 2 - 2;
+  /* the angle of column i at height y: by the eyes above the cheek, by the mouth below it */
+  const phiOf = (i, y) => { const m = i < nf + back.length ? i : nu - i, sg = m === i ? 1 : -1; return sg * (m < nf ? lerp(pe[m], pm[m], sm(1.66, 1.634, y)) : back[m - nf]); };
+  let YS = [CHIN, 1.5715, 1.577, 1.584, 1.591, 1.597, 1.6015, MOUTH - LIPL, 1.6102, 1.6133, MOUTH - 0.0003, MOUTH + 0.0003, 1.6176, MOUTH + LIPU, 1.626, 1.632, 1.638, 1.6425, 1.648, 1.654, 1.662, 1.67, 1.677, 1.684, 1.6905, 1.696, 1.7015, 1.708, 1.718, 1.731, 1.745, 1.759, 1.772, 1.783, 1.791, 1.797, 1.8];
   if (Q.face >= 3) { const o = []; YS.forEach((y, i) => { o.push(y); const n = YS[i + 1]; if (n && n - y > 0.0052 && y > 1.575 && y < 1.72) o.push((y + n) / 2); }); YS = o; }
-  if (Q.face === 1) YS = YS.filter((y, i) => ![1.5885, 1.603, 1.624, 1.654, 1.67, 1.695, 1.708, 1.731, 1.759, 1.783].includes(y));
-  if (Q.face === 0) YS = [1.5635, 1.573, 1.5885, 1.6082, MOUTH - 0.0003, MOUTH + 0.0003, 1.6305, 1.6425, 1.662, 1.683, 1.7015, 1.731, 1.772, 1.797, 1.8];
+  if (Q.face === 1) YS = YS.filter((y) => ![1.5715, 1.591, 1.6015, 1.6133, 1.626, 1.654, 1.67, 1.696, 1.708, 1.731, 1.759, 1.783].includes(y));
+  if (Q.face === 0) YS = [CHIN, 1.577, 1.591, MOUTH - LIPL, MOUTH - 0.0003, MOUTH + 0.0003, 1.632, 1.6425, 1.662, 1.684, 1.7015, 1.731, 1.772, 1.797, 1.8];
   const jm = YS.indexOf(MOUTH - 0.0003);
-  const tone = (x, y, z) => {
-    const ax = Math.abs(x); let c = skin, k = 1;
-    k *= 1 - 0.2 * gs(ax - EYE.x, 0.016) * gs(y - EYE.y, 0.01);                          /* the sockets lie in their own shade */
-    k *= 1 - 0.06 * gs(ax, 0.009) * gs(y - 1.6365, 0.003) * (z < -0.08 ? 1 : 0);         /* under the nose */
-    k *= 1 - 0.14 * sm(1.585, 1.566, y);                                                 /* under the jaw */
-    k *= 1 - 0.1 * gs(y - 1.5975, 0.004) * sm(0.03, 0.01, ax);
-    c = mixc(c, [skin[0] * 1.1, skin[1] * 0.8, skin[2] * 0.76], 0.3 * gs(ax - 0.048, 0.016) * gs(y - 1.645, 0.016));
-    if (z < -0.07) { const l = gs(y - 1.6182, 0.0032) * sm(MW, 0.013, ax) + gs(y - 1.6092, 0.0036) * sm(0.019, 0.008, ax); c = mixc(c, lip, Math.min(1, l * 0.8)); }
-    if (z < -0.07 && Math.abs(y - MOUTH) < 0.001 && ax < MW) { c = mul(lip, 0.5); }
-    if (z < -0.09 && y < 1.638 && gs(ax - 0.0068, 0.0032) * gs(y - 1.637, 0.003) > 0.55) c = mul(skin, fine ? 0.62 : 0.8);   /* the nostrils */
+  const tone = (x, y, z, under) => {
+    const ax = Math.abs(x), d = y - MOUTH; let c = skin, k = 1;
+    k *= 1 - 0.24 * gs(ax - EYE.x, 0.018) * gs(y - EYE.y - 0.005, 0.0095);                /* the sockets lie in the brow's shade */
+    k *= 1 - 0.07 * gs(ax, 0.009) * gs(y - 1.6365, 0.003) * (z < -0.08 ? 1 : 0);         /* under the nose */
+    k *= 1 - 0.13 * gs(y - 1.598, 0.0042) * sm(0.027, 0.008, ax) * (z < -0.06 ? 1 : 0);  /* under the lower lip */
+    k *= 1 - 0.1 * sm(1.585, 1.57, y) * sm(0.02, 0.04, ax);                              /* along the jaw's edge */
+    k *= 1 - 0.4 * under;                                                                 /* and under it */
+    c = mixc(c, [skin[0] * 1.1, skin[1] * 0.8, skin[2] * 0.76], (0.26 + 0.1 * FV.soft) * gs(ax - 0.048, 0.016) * gs(y - 1.645, 0.016));
+    if (z < -0.06 && Q.face) {
+      const lk = sm(MW + 0.0025, MW - 0.0015, ax) * (d >= 0 ? sm(LIPU + 0.002, LIPU - 0.0014, d) : sm(LIPL + 0.0022, LIPL - 0.0016, -d));
+      /* the upper lip is turned down to the line and lies in its own shade; the lower faces the sky */
+      const lc = Math.abs(d) < 0.001 ? mul(lip, lerp(0.85, 0.3, sm(MW - 0.004, MW - 0.012, ax))) : d > 0 ? mul(lip, 0.8) : mul(lip, 1.02 + 0.1 * gs(-d - 0.005, 0.003) * gs(ax, 0.011));
+      c = mixc(c, lc, lk);
+      k *= 1 - 0.05 * gs(ax - MW + 0.0005, 0.003) * gs(d, 0.003);                /* the corners */
+    } else if (z < -0.06) { c = mixc(c, mul(lip, 0.7), 0.8 * sm(MW + 0.004, MW - 0.004, ax) * gs(d, 0.006)); }
+    if (z < -0.09 && y < 1.638 && gs(ax - 0.0068, 0.0032) * gs(y - 1.637, 0.003) > 0.55) c = mul(skin, fine ? 0.4 : 0.7);   /* the nostrils */
     k *= 1 - 0.06 * gs(ax - 0.0125, 0.004) * sm(1.64, 1.652, y) * sm(1.694, 1.68, y) - 0.06 * gs(ax - 0.0185, 0.003) * gs(y - 1.641, 0.006);   /* the nose's sides, and the fold by its wing */
     if (Q.face === 0 && z < -0.04) { k *= 1 - 0.6 * gs(ax - EYE.x, 0.012) * gs(y - EYE.y, 0.007); c = mixc(c, mul(hair, 0.8), 0.75 * gs(y - 1.7015, 0.005) * sm(0.006, 0.02, ax) * sm(0.06, 0.04, ax)); }   /* far off, the eyes and brows are paint */
     return mul(c, k);
   };
+  const P = [], b0 = M.pos.length / 3;
   M.grid(nu, YS.length, (i, j) => {
-    const y = YS[j], p = headAt(y, phis[i]), row = j === jm ? -1 : j === jm + 1 ? 1 : 0;
-    return { p, c: tone(p[0], y, p[2]), w: wHead(p[0], y, p[2], row) };
+    const y = YS[j], phi = phiOf(i, y), row = j === jm ? -1 : j === jm + 1 ? 1 : 0; let p = skinAt(y, phi);
+    if (row) { const f = sm(MW + 0.007, MW + 0.0015, Math.abs(p[0])); if (f < 1) p = skinAt(MOUTH + (y - MOUTH) * f, phi); }   /* beyond the mouth its two rows are one line: no crease runs out across the cheek */
+    P.push(p);
+    return { p, c: tone(p[0], y, p[2], sm(0, -0.2, Math.cos(phi)) * sm(GONION + 0.004, GONION - 0.003, y)), w: wHead(p[0], y, p[2], row) };
   }, { wrap: true, capA: true, capB: true, inside: HEADC });
-  /* the two rows of the mouth's line are a hair apart at rest: between them is the dark of the mouth, seen when the jaw drops */
+  /* beside the mouth its two rows are one skin */
+  for (let i = 0; i < nu; i++) if (Math.abs(P[jm * nu + i][0]) > MW + 0.002 || P[jm * nu + i][2] > -0.05) M.weld.push(b0 + jm * nu + i, b0 + (jm + 1) * nu + i);
+  /* the two rows of the mouth's line are a hair apart at rest. Behind them hangs a dark pocket, so that when the jaw
+     drops there is the dark of a mouth between the lips and not the daylight behind the head */
   if (Q.face >= 1) {
-    /* brows: a strip of the hair's colour on the ridge, thick by the nose and thin at the temple */
+    const cols = []; for (let m = nf - 1; m >= 1; m--) if (XM[m] < MW + 0.0005) cols.push(nu - m); for (let m = 0; m < nf; m++) if (XM[m] < MW + 0.0005) cols.push(m);
+    const dark = [0.01, 0.003, 0.003];
+    M.grid(cols.length, 4, (i, j) => {
+      const up = P[(jm + 1) * nu + cols[i]], lo = P[jm * nu + cols[i]], e = i === 0 || i === cols.length - 1 ? 0 : 1;
+      if (j === 0) return { p: [up[0], up[1], up[2] + 0.0004], c: mul(lip, e ? 0.16 : 0.7), w: wHead(up[0], MOUTH, up[2], 1) };
+      if (j === 3) return { p: [lo[0], lo[1], lo[2] + 0.0004], c: mul(lip, e ? 0.16 : 0.7), w: wHead(lo[0], MOUTH, lo[2], -1) };
+      const q = j === 1 ? up : lo, wj = wHead(q[0], MOUTH, q[2], j === 1 ? 1 : -1);
+      return { p: [q[0] * 0.9, q[1], q[2] + 0.014 * e + 0.001], c: j === 2 ? mixc(dark, mul(red, 0.12), 0.5) : dark, w: wj };
+    }, { inside: [0, MOUTH, 0.03] });
+    /* the edge of the upper teeth, behind the upper lip: seen when the lower lip leaves it */
+    const tc = cols.filter((c) => Math.abs(P[jm * nu + c][0]) < MW * 0.74);
+    if (tc.length > 1) M.grid(tc.length, 2, (i, j) => { const q = P[(jm + 1) * nu + tc[i]], e = Math.abs(q[0]) / (MW * 0.74); return { p: [q[0] * 0.94, MOUTH + (j ? -0.0016 + 0.0012 * e * e : 0.0046), q[2] + 0.0032 + 0.002 * e], c: mul([0.6, 0.56, 0.47], j ? 1 : 0.6), w: { head: 1 } }; }, { inside: [0, MOUTH, 0.03] });
+  }
+  if (Q.face >= 1) {
+    /* brows: a strip of the hair's colour on the ridge, thick by the nose and thin at the temple; a woman's finer and arched */
+    const bh = s.woman ? 0.0036 : 0.0056, lift = s.woman ? 0.0022 : 0;
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
-      const u = i / (fine ? 6 : 3), x = lerp(0.009, 0.054, u), yc = 1.6962 + 0.0042 * Math.sin(u * 2.3) - 0.0034 * u * u, hh = 0.0058 * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
+      const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6968 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0034 + lift) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
       return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 1 } };
     }, { inside: HEADC });
+    /* the nostrils: two dark hollows under the tip, seen from the front and from below */
+    if (fine) for (const sx of [1, -1]) M.grid(4, 3, (i, j) => {
+      const x = (0.0034 + i * 0.0025) * FV.noseW, y = 1.6358 + j * 0.0027 + 0.0008 * i, p = headAt(y, phiAt(x, y) * sx), e = (i === 1 || i === 2) && j === 1 ? 0 : 1;
+      return { p: [p[0], p[1] - 0.0004, p[2] - 0.0005], c: mul(skin, e ? 0.66 : 0.1), w: { head: 1 } };
+    }, { inside: HEADC });
     eyes(M, s, Q, skin);
-    ears(M, s, Q, skin);
+    ears(M, s, Q, skin, s.hairStyle === 'long' && !s.helm && !s.hood);
   }
-  if (s.beard) beard(M, s, Q, phis, YS, jm);
+  if (s.beard) beard(M, s, Q, phiOf, nu, YS, jm, P);
   hairOn(M, s, Q);
 }
 
 function eyes(M, s, Q, skin) {
-  const R = EYE.r, RL = R + 0.0009, AC = (62 * Math.PI) / 180, BU = (8.6 * Math.PI) / 180, BL = (14.5 * Math.PI) / 180, TOP = (84 * Math.PI) / 180;
-  const na = Q.face >= 3 ? 15 : Q.face >= 2 ? 11 : 7, iris = C(s.eyes && s.eyes !== 0x14100c ? s.eyes : 0x4a3320), white = [0.62, 0.59, 0.54];
+  /* the lids part along an almond: the upper lies over the top of the iris and the lower touches its foot */
+  const R = EYE.r, RL = R + 0.0009, D = Math.PI / 180, AC = 66 * D, BU = 12 * D, BL = 29 * D, TOP = 84 * D;
+  const na = Q.face >= 3 ? 15 : Q.face >= 2 ? 11 : 7, iris = C(s.eyes && s.eyes !== 0x14100c ? s.eyes : 0x4a3320), white = [0.47, 0.455, 0.42];
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const E = [EYE.x * sx, EYE.y, EYE.z], on = (a, b, r) => [E[0] + r * Math.sin(a), E[1] + r * Math.cos(a) * Math.sin(b), E[2] - r * Math.cos(a) * Math.cos(b)];
     /* the ball: rings about the way it looks, the pupil, the iris with a dark rim, the white */
-    const RHO = [6.5, 8, 16, 25, 27.5, 44, 66, 92], COL = [[0.004, 0.004, 0.004], mul(iris, 0.55), iris, mul(iris, 0.4), white, white, mul(white, 0.85), mul(white, 0.7)], ns = Q.face >= 2 ? 12 : 8;
-    M.grid(ns, RHO.length, (i, j) => { const r = (RHO[j] * Math.PI) / 180, t = (i / ns) * Math.PI * 2; return { p: [E[0] + R * Math.sin(r) * Math.cos(t), E[1] + R * Math.sin(r) * Math.sin(t), E[2] - R * Math.cos(r)], c: COL[j], w: { ['eye' + S]: 1 } }; },
+    const RHO = [7.5, 9.5, 19, 28.5, 31, 46, 68, 94], COL = [[0.004, 0.004, 0.004], mul(iris, 0.5), mul(iris, 1.1), mul(iris, 0.36), white, white, mul(white, 0.8), mul(white, 0.66)], ns = Q.face >= 2 ? 12 : 8;
+    M.grid(ns, RHO.length, (i, j) => { const r = RHO[j] * D, t = (i / ns) * Math.PI * 2; return { p: [E[0] + R * Math.sin(r) * Math.cos(t), E[1] + R * Math.sin(r) * Math.sin(t), E[2] - R * Math.cos(r)], c: mul(COL[j], j > 3 && Math.sin(t) > 0.3 ? 0.8 : 1), w: { ['eye' + S]: 1 } }; },
       { wrap: true, capA: true, inside: E });
     /* a point of light on it, up and to one side, which the plain shading cannot give */
-    if (Q.face >= 2) M.grid(2, 2, (i, j) => { const a = (-10 + i * 5.5) * Math.PI / 180, b = (9 + j * 5.5) * Math.PI / 180; return { p: on(a, b, R + 0.0003), c: [1.5, 1.5, 1.45], w: { ['eye' + S]: 1 } }; }, { inside: E });
-    /* the lids: shells on the ball, parted along an almond. tilt lifts the outer corner */
-    const tilt = 0.07 * sx, up = (a) => BU * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.7) + tilt * a, lo = (a) => -BL * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.8) + tilt * a;
-    const A = (i) => lerp(-1.5, 1.5, i / (na - 1)), lidC = mul(skin, 0.9);
+    if (Q.face >= 2) M.grid(2, 2, (i, j) => { const a = (-11 + i * 5.5) * D, b = (5 + j * 5.5) * D; return { p: on(a, b, R + 0.0003), c: [1.5, 1.5, 1.45], w: { ['eye' + S]: 1 } }; }, { inside: E });
+    /* the lids: shells on the ball. tilt lifts the outer corner, and the upper lid stands highest a little to the nose's side */
+    const tilt = 0.06 * sx, up = (a) => BU * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.62) * (1 - 0.12 * sx * (a / AC)) + tilt * a, lo = (a) => -BL * Math.pow(Math.max(0, 1 - (a / AC) * (a / AC)), 0.72) + tilt * a;
+    const A = (i) => lerp(-1.5, 1.5, i / (na - 1)), lidC = mul(skin, 0.86), lash = s.woman ? [0.02, 0.014, 0.012] : mul(skin, 0.2);
     const wl = (a, k) => { const w = Math.max(0, 1 - (a / AC) * (a / AC)) * k; return w > 0.01 ? { head: 1 - w, lids: w } : { head: 1 }; };
     M.grid(na, 6, (i, j) => {
       const a = A(i), e = up(a);
-      if (j === 0) return { p: on(a, e - 0.03, R + 0.0002), c: [0.03, 0.02, 0.015], w: wl(a, 1) };
-      if (j === 1) return { p: on(a, e, RL + 0.0003), c: [0.05, 0.03, 0.022], w: wl(a, 1) };
+      if (j === 0) return { p: on(a, e - 0.03, R + 0.0002), c: lash, w: wl(a, 1) };
+      if (j === 1) return { p: on(a, e, RL + (s.woman ? 0.0007 : 0.0003)), c: lash, w: wl(a, 1) };
       const t = (j - 1) / 4, b = lerp(e, TOP, t);
-      return { p: on(a, b, RL), c: mul(lidC, j === 2 ? 0.82 : 1), w: wl(a, 1 - t) };
+      return { p: on(a, b, RL), c: mul(skin, [0.74, 0.7, 0.6, 0.62][j - 2]), w: wl(a, 1 - t) };   /* the skin's colour in the socket's shade, darkest in its crease */
     }, { inside: E });
     M.grid(na, 5, (i, j) => {
       const a = A(i), e = lo(a);
-      if (j === 0) return { p: on(a, e + 0.025, R + 0.0002), c: mul(skin, 0.55), w: { head: 1 } };
-      const t = (j - 1) / 3, b = lerp(e, -TOP, t);
-      return { p: on(a, b, RL), c: mul(skin, j === 1 ? 0.84 : 0.95), w: { head: 1 } };
+      if (j === 0) return { p: on(a, e + 0.025, R + 0.0002), c: mul(skin, 0.5), w: { head: 1 } };
+      const t = (j - 1) / 3, b = lerp(e, -58 * D, t);   /* it ends in the socket, not on the cheek */
+      return { p: on(a, b, RL), c: mul(skin, j === 1 ? 0.62 : j === 2 ? 0.68 : 0.72), w: { head: 1 } };
     }, { inside: E });
   }
 }
 
-function ears(M, s, Q, skin) {
+function ears(M, s, Q, skin, hid) {
   const na = Q.face >= 2 ? 12 : 8, red = [skin[0] * 1.06, skin[1] * 0.84, skin[2] * 0.8];
   for (const sx of [1, -1]) {
     /* a dish that stands off the head at its back edge: rows from the middle of its back, out round the rim, and in to its hollow */
-    const cen = [sx * 0.0715, 1.668, 0.02], T = [[0, -0.2, 0], [0.55, -0.6, 0], [0.92, -0.75, 0], [1.05, 0.2, 0], [0.98, 1.1, 1], [0.8, 0.75, 1], [0.6, 0.95, 1], [0.34, 0.2, 2], [0, 0.05, 2]];
-    const cy = Math.cos(0.3), sy = Math.sin(0.3);
+    const cen = [sx * (hid ? 0.0665 : 0.0705), 1.668, 0.021], T = [[0, -0.2, 0], [0.55, -0.6, 0], [0.92, -0.75, 0], [1.05, 0.2, 0], [0.98, 1.1, 1], [0.8, 0.75, 1], [0.6, 0.95, 1], [0.34, 0.2, 2], [0, 0.05, 2]];
+    const turn = hid ? 0.08 : 0.24, cy = Math.cos(turn), sy = Math.sin(turn);
     M.grid(na, T.length, (i, j) => {
       const a = (i / na) * Math.PI * 2, [r, h, k] = T[j], top = Math.sin(a) > 0 ? 1 : 0.8;
       /* the ear's own plane: u back, v up, n out from the head; then turned out about the upright */
-      const u = Math.cos(a) * 0.0155 * r - 0.003 * Math.sin(a) * r, v = Math.sin(a) * 0.029 * r * top, n = h * 0.0045;
+      /* it leans back a little at its top, its rim curls over, and before and below (the lobe) it lies on the cheek */
+      const u0 = Math.cos(a) * 0.014 * r - 0.003 * Math.sin(a) * r, v0 = Math.sin(a) * 0.026 * r * top, u = u0 + 0.17 * v0, v = v0 * 0.985;
+      const n = h * 0.0042 * (hid ? 0.5 : 1) * lerp(0.3, 1, sm(-0.75, 0.1, Math.cos(a))) * (Math.sin(a) < -0.6 ? 0.55 : 1);
       const lx = n * cy + u * sy, lz = u * cy - n * sy;
-      return { p: [cen[0] + sx * lx, cen[1] + v, cen[2] + lz], c: mul(k === 2 ? mul(red, 0.62) : k === 1 ? red : skin, 1), w: { head: 1 } };
+      return { p: [cen[0] + sx * lx, cen[1] + v, cen[2] + lz], c: k === 2 ? mul(mixc(skin, red, 0.5), 0.8) : k === 1 ? mixc(skin, red, 0.35) : mul(skin, 0.94), w: { head: 1 } };
     }, { wrap: true, inside: [cen[0] - sx * 0.004, cen[1], cen[2]] });
   }
 }
 
-function beard(M, s, Q, phis, YS, jm) {
-  const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), full = !!s.beardFull, T = full ? 0.011 : 0.0045;
+function beard(M, s, Q, phiOf, nu, YS, jm, P) {
+  /* a coat of hair on the face's own corners, and thinned to nothing at its edges: at the cheek, round the lips and under
+     the jaw it grows out of the skin (the skin's colour, and no thickness), so close to it has no edge like a mask's */
+  const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), skin = C(s.skin), full = !!s.beardFull, T = full ? 0.0105 : 0.0034;
   const cover = (x, y, phi) => {
-    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI;
-    let m = sm(lerp(1.63, 1.672, sm(24, 74, deg)) + 0.004, lerp(1.63, 1.672, sm(24, 74, deg)) - 0.006, y) * sm(92, 80, deg);
-    const lips = sm(MW + 0.006, MW - 0.002, ax) * sm(1.626, 1.622, y) * sm(1.6, 1.604, y);
-    m = Math.max(m * (1 - lips), sm(1.6225, 1.626, y) * sm(1.6385, 1.634, y) * sm(0.036, 0.028, ax) * sm(0.0015, 0.005, ax + (y - 1.626) * 0.2));
+    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = lerp(1.633, 1.672, sm(26, 76, deg));
+    let m = sm(top + 0.005, top - 0.007, y) * (y < GONION + 0.003 ? 1 : sm(97, 84, deg));
+    m *= 1 - sm(MW + 0.005, MW - 0.001, ax) * sm(LIPU + 0.004, LIPU + 0.0005, d) * sm(-LIPL - 0.004, -LIPL - 0.0005, d);   /* the lips are bare */
+    m *= 1 - 0.75 * gs(ax, 0.003) * sm(LIPU, LIPU + 0.004, d) * sm(0.02, 0.015, d);                                      /* and it parts under the nose */
+    if (!full) m *= 0.75 + 0.25 * sm(1.64, 1.61, y);
     return m;
   };
-  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.676), nu = phis.length;
-  const M0 = rows.map((j) => phis.map((phi) => { const p = headAt(YS[j], phi); return cover(p[0], YS[j], phi); }));
+  const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.684), cols = Array.from({ length: nu }, (_, i) => i);
+  const M0 = rows.map((j) => cols.map((i) => cover(P[j * nu + i][0], YS[j], phiOf(i, YS[j]))));   /* (the face's own points, made once) */
   M.grid(nu, rows.length, (i, jj) => {
-    const j = rows[jj], y = YS[j], phi = phis[i], p = headAt(y, phi), m = M0[jj][i], n = outOf(p);
-    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = T * m * lump, drop = full ? 0.034 * m * sm(1.6, 1.568, y) * sm(0.055, 0.01, Math.abs(p[0])) : 0;
+    const j = rows[jj], y = YS[j], p = P[j * nu + i], m = M0[jj][i], n = outOf(p);
+    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = 0.0005 + T * m * lump, drop = full ? 0.017 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
     const q = [p[0] + n[0] * t, p[1] + Math.min(0, n[1]) * t - drop, p[2] + n[2] * t - drop * 0.25];
-    return { p: q, c: mul(col, 0.8 + 0.3 * lump * m), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };
-  }, { wrap: true, capA: full, inside: HEADC, keep: (i, jj) => Math.max(M0[jj][i], M0[jj][(i + 1) % nu], M0[jj + 1][i], M0[jj + 1][(i + 1) % nu]) > 0.04 });
+    return { p: q, c: mixc(mul(skin, 0.9), mul(col, 0.8 + 0.3 * lump), Math.pow(Math.min(1, m * 1.25), 0.7)), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };
+  }, { wrap: true, capA: full, inside: HEADC, keep: (i, jj) => Math.max(M0[jj][i], M0[jj][(i + 1) % nu], M0[jj + 1][i], M0[jj + 1][(i + 1) % nu]) > 0.02 });
 }
 
 function hairOn(M, s, Q) {
-  const style = s.hairStyle, hair = C(s.hair);
-  if (style === 'bald' || s.hood) return;
-  const no = lookNo(s), cut = style === 'short' ? (s.cut !== undefined ? s.cut : ((no / 3) | 0) % 3) : -1;   /* short hair is one of three cuts: cropped, tousled with a parting, shaggy */
-  const tight = style === 'tail' || style === 'bun', T = style === 'long' ? 0.02 : tight ? 0.008 : [0.013, 0.019, 0.022][cut], helm = !!s.helm;
-  const part = cut === 1 ? 0.6 : style === 'long' || cut === 2 ? 0 : null, away = (phi) => { let d = phi - part; d = Math.atan2(Math.sin(d), Math.cos(d)); return d; };
-  const nu = Q.face >= 3 ? 52 : Q.face >= 2 ? 40 : Q.face === 1 ? 22 : 10, nv = Q.face >= 3 ? 20 : Q.face >= 2 ? 15 : Q.face === 1 ? 10 : 6;
-  const shade = (l, root) => mul(hair, (0.62 + 0.62 * l) * (0.78 + 0.22 * root));
-  /* the shell over the skull: thin at the hairline, with a fringe that stands off the brow, and laid in locks */
+  const style = s.hairStyle, hair = C(s.hair), skin = C(s.skin), D = Math.PI / 180;
+  if (style === 'bald' || s.hood || s.helm === 'hood') return;
+  const no = lookNo(s), cut = style === 'short' ? (s.cut !== undefined ? s.cut : ((no / 3) | 0) % 3) : -1;   /* short hair is one of three cuts: cropped, swept from a parting, shaggy */
+  const tight = style === 'tail' || style === 'bun', helm = !!s.helm, way = no % 2 ? 1 : -1;
+  const T = style === 'long' ? (s.woman ? 0.021 : 0.015) : tight ? (s.woman ? 0.0095 : 0.0055) : [0.0055, 0.012, 0.015][cut], TOP = helm ? 0 : style === 'long' ? 0.005 : tight ? 0.002 : [0.0035, 0.01, 0.011][cut];
+  const part = cut === 1 ? -0.6 * way : style === 'long' || cut === 2 ? 0 : null, away = (phi) => { const d = phi - part; return Math.atan2(Math.sin(d), Math.cos(d)); };
+  const nu = Q.face >= 3 ? 52 : Q.face >= 2 ? 40 : Q.face === 1 ? 22 : 10, nv = Q.face >= 3 ? 17 : Q.face >= 2 ? 13 : Q.face === 1 ? 9 : 6;
+  const shade = (l, root) => mul(hair, (0.78 + 0.36 * l) * (0.8 + 0.2 * root));
+  /* the hairline as this head has it: no two alike, and none of them scalloped */
+  const hl = (phi) => { const deg = Math.abs(((phi / D) % 360 + 540) % 360 - 180); return hairline(phi) + (Q.face >= 2 ? 0.0024 * Math.sin(phi * 3 + no) + 0.0014 * Math.sin(phi * 5 + 1 + no * 0.7) : 0) * sm(60, 30, deg) - (tight ? 0.003 * gs(deg, 14) : 0); };
+  /* how thick the hair lies at a place: nothing at the hairline, where it grows out of the skin, and most on the crown */
+  const thick = (phi, y) => {
+    const rise = sm(0, 0.024, y - hl(phi)); let t = T * rise + TOP * sm(1.725, 1.79, y);
+    if (helm && y > 1.7) return 0.002 * rise;
+    t *= 1 + (tight || cut === 0 ? 0.05 : 0.2) * Math.sin(phi * 4 + no) * Math.sin(y * 70 + phi * 2);
+    if (part !== null) t *= 1 - 0.55 * gs(away(phi), 0.1) * sm(1.725, 1.77, y);
+    return t;
+  };
+  /* the shell over the skull. Its first row lies on the skin under the hairline, half the skin's colour: the hair
+     thins out to the skin there, as hair does, and has no edge like a cap's */
   M.grid(nu, nv, (i, j) => {
-    const phi = (i / nu) * Math.PI * 2, deg = Math.abs(((phi * 180 / Math.PI) + 180) % 360 - 180), hl = hairline(phi) + (Q.face >= 2 ? (tight ? 0.001 : 0.0028) * Math.sin(phi * 7 + no) + 0.0016 * Math.sin(phi * 17 + 1) : 0) + (tight ? 0.004 * gs(deg, 14) * -1 : 0);
-    const y0 = 1.8 - (1 - Math.cos((1 - j / (nv - 1)) * Math.PI * 0.5)) * 0.19, y = Math.max(y0, hl), p = headAt(y, phi, true), n = outOf(p);
-    const front = sm(62, 40, deg), rise = sm(0, 0.016, y - hl), flow = phi * (tight ? 14 : 9) + y * (tight ? 20 : 55) + 1.1 * Math.sin(y * 120 + phi * 3);
-    const lock = Q.face >= 2 ? 0.5 + 0.5 * Math.sin(flow) : 0.5, edge = Math.max(rise, front * (tight ? 0.2 : 0.42));
-    let t = T * edge * (0.84 + 0.32 * lock) * (helm && y > 1.7 ? 0.35 : 1);
-    if (!tight && !helm) t += (cut === 0 ? 0.003 : 0.007) * sm(1.73, 1.79, y) * (0.75 + 0.25 * Math.sin(phi * 5 + 1 + no));
-    let pk = 0; if (part !== null && !helm) { pk = gs(away(phi), 0.11) * sm(1.725, 1.77, y); t *= 1 - 0.6 * pk; }
-    /* at the brow the hair comes forward and down a little over the hairline */
-    const over = front * (1 - rise) * (tight ? 0 : 0.007);
-    return { p: [p[0] + n[0] * t, p[1] + n[1] * t - over, p[2] + n[2] * t - over * 0.5], c: mul(shade(lock, rise), 1 - 0.35 * pk), w: { head: 1 } };
+    const phi = (i / nu) * Math.PI * 2, h = hl(phi), u = Math.max(0, (j - 1) / (nv - 2));
+    const y = j === 0 ? h - 0.006 : h + (1.8 - h) * Math.sin(u * Math.PI * 0.5), p = headAt(y, phi, true), n = outOf(p);
+    const t = j === 0 ? 0.0006 : 0.0016 + thick(phi, y), flow = phi * (tight ? 14 : 9) + y * (tight ? 20 : 55) + 1.1 * Math.sin(y * 120 + phi * 3), lock = Q.face >= 2 ? 0.5 + 0.5 * Math.sin(flow) : 0.5;
+    const pk = part !== null && !helm ? gs(away(phi), 0.1) * sm(1.725, 1.77, y) : 0;
+    const c = j === 0 ? mixc(skin, hair, 0.5) : mul(shade(lock, sm(0, 0.02, y - h)), (1 - 0.3 * pk) * (j === 1 ? 0.88 : 1));
+    return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t], c, w: { head: 1 } };
   }, { wrap: true, capB: true, inside: HEADC });
-  /* locks: what breaks the edge. Each is a tapered tongue of hair from a place on the head (degrees round from the
-     front, a height above the hairline), falling `len`, swept sideways and standing off the skull by `lift` */
+  /* locks: what gives the hair a way it lies. Each is a flat ribbon that starts in the hair, a little over the
+     hairline, and runs over the head the way the hair is combed, lying on it: `ang` is that way, 0 straight down and a
+     quarter turn sideways. Its tip may pass the hairline, and stands off the skin there */
   const frac = (x) => x - Math.floor(x), rnd = (i, k) => frac(Math.sin(i * 12.9898 + k * 78.233 + no) * 43758.5453);
   let ln = 0;
-  const LOCK = (deg, dy, len, wid, sweep, lift) => {
-    const phi = (deg * Math.PI) / 180, y = Math.min(1.795, hairline(phi) + dy), p = headAt(y, phi, true), n = outOf(p), sd = [Math.cos(phi), 0, Math.sin(phi)], i = ln++;
-    len *= 0.65 + 0.7 * rnd(i, 1); wid *= 0.85 + 0.4 * rnd(i, 4); sweep += 0.3 * (rnd(i, 2) - 0.5);
-    let d = [n[0] * lift + sd[0] * sweep, -1 + n[1] * lift, n[2] * lift + sd[2] * sweep]; const dl = Math.hypot(...d); d = d.map((x) => x / dl);
-    const dot = sd[0] * d[0] + sd[1] * d[1] + sd[2] * d[2]; let u = [sd[0] - d[0] * dot, sd[1] - d[1] * dot, sd[2] - d[2] * dot]; const ul = Math.hypot(...u) || 1; u = u.map((x) => x / ul);
-    const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
-    const cen = [[p[0] + n[0] * 0.001, p[1] + n[1] * 0.001, p[2] + n[2] * 0.001], [0, 0, 0], [0, 0, 0]];
-    for (let a = 0; a < 3; a++) { cen[1][a] = cen[0][a] + d[a] * len * 0.55 + n[a] * (0.005 + len * 0.1); cen[2][a] = cen[0][a] + d[a] * len + n[a] * 0.002; }
-    const rr = [1, 0.8, 0], l = 0.25 + 0.7 * rnd(i, 3);
-    M.grid(4, 3, (ii, j) => { const a = (ii / 4) * Math.PI * 2, c = cen[j], w = wid * rr[j]; return { p: [c[0] + u[0] * w * Math.cos(a) + v[0] * w * 0.7 * Math.sin(a), c[1] + u[1] * w * Math.cos(a) + v[1] * w * 0.7 * Math.sin(a), c[2] + u[2] * w * Math.cos(a) + v[2] * w * 0.7 * Math.sin(a)], c: shade(l * (j ? 1 : 0.8), 1), w: { head: 1 } }; }, { wrap: true, inside: cen[1] });
+  const LOCK = (deg0, dy0, ang, len, wid, lift, curl = 0) => {
+    const i = ln++, st = 4, P = [];
+    len *= 0.75 + 0.5 * rnd(i, 1); wid *= 0.85 + 0.3 * rnd(i, 4); ang += 0.3 * (rnd(i, 2) - 0.5);
+    let phi = deg0 * D, y = Math.min(1.79, hl(phi) + dy0);
+    for (let k = 0; k < st; k++) {
+      const u = k / (st - 1), p = headAt(y, phi, true), n = outOf(p), q = headAt(y - 0.004, phi, true), r = Math.hypot(p[0], p[2] - HEADC[2]) || 0.05;
+      const off = 0.0016 + thick(phi, y) + (k ? 0.0012 : -0.0025) + lift * Math.sin(u * Math.PI) + 0.0022 * sm(0.004, -0.008, y - hl(phi));   /* its root is under the hair, and its tip comes back to the head */
+      P.push({ c: [p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off], n });
+      const step = len / (st - 1), fall = 0.004 / (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 0.004);
+      y = Math.max(1.6, y - step * Math.cos(ang) * fall); phi += (step * Math.sin(ang)) / r; ang += curl / (st - 1);
+    }
+    const W = [0.4, 1, 0.74, 0.1], l = 0.3 + 0.7 * rnd(i, 3), mid = P[1].c.map((x, a) => (x + P[2].c[a]) / 2 - P[1].n[a] * 0.004);
+    M.grid(4, st, (ii, k) => {
+      const a = P[Math.max(0, k - 1)].c, b = P[Math.min(st - 1, k + 1)].c, n = P[k].n, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      let sd = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]]; const sl = Math.hypot(...sd) || 1; sd = sd.map((x) => x / sl);
+      const w = wid * W[k] * 0.5, th = Math.min(0.0022, wid * 0.09) * (k === st - 1 || !k ? 0.3 : 1), e = [[w, 0], [0, th], [-w, 0], [0, -th * 0.4]][ii];
+      return { p: [P[k].c[0] + sd[0] * e[0] + n[0] * e[1], P[k].c[1] + sd[1] * e[0] + n[1] * e[1], P[k].c[2] + sd[2] * e[0] + n[2] * e[1]], c: shade(l * (ii === 1 ? 0.95 : 0.87) * (k ? 1 : 0.9), 1), w: { head: 1 } };
+    }, { wrap: true, inside: mid });
   };
   const ring = (a0, a1, n, f) => { for (let i = 0; i < n; i++) f(lerp(a0, a1, n > 1 ? i / (n - 1) : 0.5), i); };
   if (Q.face >= 1 && !helm) {
     const few = Q.face === 1 ? 0.6 : 1, N = (n) => Math.max(2, Math.round(n * few));
-    if (cut === 0) { ring(-44, 44, N(7), (a) => LOCK(a, 0.005, 0.016, 0.016, 0.2, 0.7)); ring(118, 242, N(8), (a) => LOCK(a, 0.006, 0.018, 0.017, 0, 0.2)); }
     if (cut === 1) {
-      ring(-52, 58, N(8), (a) => LOCK(a, 0.008, 0.034, 0.021, a > 34 ? 0.7 : -0.85, 0.4));
-      for (const sg of [1, -1]) ring(64 * sg, 84 * sg, 2, (a) => LOCK(a, 0.012, 0.026, 0.015, -0.25 * sg, 0.05));
-      ring(112, 248, N(9), (a) => LOCK(a, 0.008, 0.028, 0.02, 0.2, 0.2));
-      if (Q.face >= 2) ring(-150, 150, 6, (a) => LOCK(a, 0.2, 0.02, 0.012, 0.8, 1.6));
+      /* combed across the brow from a parting on one side: a few broad locks, no two alike, lying over one another */
+      [[-44, 0.012, 1.25, 0.05, 0.03], [-30, 0.02, 1.1, 0.07, 0.038], [-12, 0.011, 1.3, 0.055, 0.03], [4, 0.024, 1.05, 0.066, 0.04], [22, 0.013, 1.2, 0.05, 0.032], [-22, 0.04, 1.3, 0.075, 0.04], [10, 0.045, 1.25, 0.07, 0.038]]
+        .slice(0, Q.face === 1 ? 4 : 7).forEach(([a, dy, an, len, wid]) => LOCK(a * way, dy, way * an, len, wid, 0.0035, way * 0.3));
+      ring(124, 236, N(6), (a) => LOCK(a, 0.012, 0.25 * (a > 180 ? -1 : 1), 0.03, 0.024, 0.002));
     }
     if (cut === 2) {
-      ring(-50, 50, N(8), (a) => LOCK(a, 0.007, 0.044, 0.021, a > 0 ? 0.5 : -0.5, 0.3));
-      for (const sg of [1, -1]) ring(62 * sg, 98 * sg, N(4), (a) => LOCK(a, 0.016, 0.05, 0.019, 0, 0.08));
-      ring(108, 252, N(10), (a) => LOCK(a, 0.01, 0.05, 0.022, 0, 0.25));
+      /* grown out: it falls forward either side of the middle, over the ears and down the nape */
+      for (const sg of [1, -1]) { ring(7 * sg, 52 * sg, N(4), (a, i) => LOCK(a, 0.018 + 0.006 * (i % 2), sg * (0.42 + 0.14 * i), 0.05 + 0.012 * ((i + (sg > 0 ? 1 : 0)) % 2), 0.032, 0.0035, sg * 0.3)); ring(66 * sg, 100 * sg, N(3), (a) => LOCK(a, 0.024, sg * 0.1, 0.05, 0.03, 0.0025)); }
+      ring(112, 248, N(7), (a) => LOCK(a, 0.016, 0.2 * (a > 180 ? -1 : 1), 0.05, 0.03, 0.0025));
+      ring(-30, 30, N(3), (a) => LOCK(a, 0.042, a > 0 ? 0.8 : -0.8, 0.055, 0.036, 0.004));
     }
-    if (style === 'long') { ring(-48, 48, N(6), (a) => LOCK(a, 0.007, 0.05, 0.022, a > 0 ? 1.1 : -1.1, 0.3)); for (const sg of [1, -1]) ring(62 * sg, 72 * sg, 2, (a) => LOCK(a, 0.014, 0.06, 0.016, 0, 0.04)); }
-    if (tight) ring(130, 230, N(6), (a) => LOCK(a, 0.004, 0.016, 0.013, 0, 0.15));
+    if (tight) { ring(134, 226, N(5), (a) => LOCK(a, 0.006, 0, 0.018, 0.014, 0.002)); }
   }
   const back = (y) => wmix({ head: 1 }, { chest: 1 }, 0.8 * sm(1.62, 1.47, y));
   if (style === 'long') {
-    /* what hangs: from behind the ears round the back, down onto the shoulders, its ends uneven */
-    const n2 = Q.face >= 2 ? 22 : 10, ys = [1.7, 1.66, 1.62, 1.58, 1.54, 1.5, 1.465, 1.445];
-    M.grid(n2, ys.length, (i, j) => {
-      const u = i / (n2 - 1), phi = lerp(78, 282, u) * Math.PI / 180, y = ys[j] - (j === ys.length - 1 ? 0.012 * Math.sin(i * 2.7) : 0), e = Math.sin(u * Math.PI);
-      const p = headAt(Math.max(y, 1.652), phi, true), fl = 1 + 0.42 * sm(1.6, 1.46, y) * (0.4 + 0.6 * e), lock = 0.5 + 0.5 * Math.sin(i * 1.9 + y * 30);
-      const t = (0.004 + 0.02 * Math.pow(e, 0.5)) * (0.8 + 0.4 * lock) * (j === ys.length - 1 ? 0.3 : 1), l = Math.hypot(p[0], p[2] - 0.01) || 1;
-      return { p: [p[0] * fl + (p[0] / l) * t, y, 0.01 + (p[2] - 0.01) * fl + ((p[2] - 0.01) / l) * t + 0.016 * sm(1.6, 1.46, y)], c: shade(lock, 1), w: back(y) };
-    }, { inside: [0, 1.56, 0] });
+    /* what hangs: from before the ears round the back, down onto the shoulders, its ends uneven. It has an outside and
+       an inside, so it is hair from the front as well; at its top it lies in the shell, and has no ledge */
+    const no2 = Q.face >= 2 ? 17 : 8, ni = Q.face >= 2 ? 8 : 4, ys = [1.74, 1.705, 1.665, 1.62, 1.58, 1.54, 1.5, 1.465, 1.445], last = ys.length - 1;
+    M.grid(no2 + ni, ys.length, (i, j) => {
+      const outer = i < no2, u = outer ? i / (no2 - 1) : 1 - (i - no2 + 0.5) / ni, phi = lerp(84, 276, u) * D, y = ys[j] - (j === last ? 0.012 * Math.sin(u * 46) : 0), e = Math.sin(u * Math.PI);
+      const p = headAt(Math.max(y, 1.652), phi, true), fl = 1 + 0.42 * sm(1.6, 1.46, y) * (0.4 + 0.6 * e), lock = 0.5 + 0.5 * Math.sin(u * 40 + y * 30), hang = sm(1.74, 1.69, y);
+      let t = 0.002 + (0.005 + (s.woman ? 0.024 : 0.017) * Math.pow(e, 0.5)) * (0.8 + 0.4 * lock) * hang * (j === last ? 0.45 : 1);
+      if (!outer) t = Math.max(0.0008, t - 0.013 * hang * (j === last ? 0.3 : 1));
+      const l = Math.hypot(p[0], p[2] - 0.01) || 1;
+      return { p: [p[0] * fl + (p[0] / l) * t, y, 0.01 + (p[2] - 0.01) * (p[2] > 0.01 ? fl : 1) + ((p[2] - 0.01) / l) * t + 0.016 * sm(1.62, 1.46, y)], c: outer ? shade(lock, 1) : mul(hair, 0.5), w: back(y) };
+    }, { wrap: true, inside: [0, 1.56, 0.2] });
   }
   if (style === 'tail') {
     const tie = C(s.leather || 0x3a2a1a), K = curve([[0, 1.722, 0.094, 0.02], [0.12, 1.705, 0.112, 0.024], [0.2, 1.69, 0.12, 0.016], [0.3, 1.672, 0.126, 0.024], [0.6, 1.59, 0.122, 0.021], [0.85, 1.51, 0.112, 0.014], [1, 1.47, 0.108, 0.004]]);
@@ -455,28 +554,35 @@ function hand(M, s, Q, sx, ax) {
 
 /* a point of the plain skull as it stands on the shoulders: at height y (as the head is made, 1.5635 to 1.8), at an
    angle round from the front, `t` off the bone, the head made `hk` times its size. What is worn on the head is fitted
-   to this (actors/figure-wear.js), so it follows the skull whatever shape that is given */
+   to this (actors/figure-wear.js), so it follows the skull whatever shape that is given. The head's measures are
+   `HEAD`'s, and there is one pair of them */
 export function skullAt(y, phi, t = 0, hk = 1) {
-  const yy = Math.min(1.8, Math.max(1.5635, y)), p = headAt(yy, phi, true), n = outOf(p), q = [p[0] + n[0] * t, p[1] + n[1] * t + (y - yy), p[2] + n[2] * t];
-  return q.map((x, a) => HP[a] + (x - HP[a]) * HS * hk);
+  const yy = Math.min(1.8, Math.max(1.5635, y)), p = HEAD.at(yy, phi, true), n = outOf(p), q = [p[0] + n[0] * t, p[1] + n[1] * t + (y - yy), p[2] + n[2] * t];
+  return q.map((x, a) => HEAD.HP[a] + (x - HEAD.HP[a]) * HEAD.HS * hk);
 }
 const KIT = { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, curve, wTorso, wArm, wLeg, wSkirt, skullAt, HP };
 
 // ---- the whole figure
 function shape(spec, Q) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
-  const k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || 1), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg;
+  if (s.woman) { s.shoulders *= 0.9; s.bulk *= 0.94; }   /* a woman's build: narrower through the shoulder, lighter in the limb; the waist, hip and breast are the trunk's (below) */
+  const k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || 1), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg, wo = s.woman ? 1 : 0;
   const coat = C(s.surcoat || s.armour || s.tunic), sleeve = C(s.sleeve || s.tunic), trous = C(s.trousers), boots = C(s.greaves || s.boots), leather = C(s.leather), trim = C(s.trim), skin = C(s.skin);
-  const metal = !!s.metal, far = Q.seg <= 6;
+  const metal = !!s.metal, far = Q.seg <= 6, dressC0 = typeof s.dress === 'number' ? C(s.dress) : coat;
 
   /* the trunk, in its coat: the hips, a waist, the chest, and the slope of the shoulders up to the neck */
   const TK = curve([[0.86, 0.118, 0.088, 0.1, 0.004, 2.3], [0.92, 0.148, 0.1, 0.112, 0.006, 2.4], [0.97, 0.156, 0.104, 0.112, 0.006, 2.4], [1.03, 0.146, 0.099, 0.1, 0.004, 2.4], [1.09, 0.134, 0.093, 0.088, 0.002, 2.3],
     [1.18, 0.148, 0.107, 0.097, 0.002, 2.4], [1.28, 0.172, 0.127, 0.115, 0.004, 2.5], [1.37, 0.19, 0.134, 0.124, 0.008, 2.5], [1.43, 0.195, 0.124, 0.122, 0.01, 2.4], [1.46, 0.193, 0.104, 0.11, 0.012, 2.3],
     [1.481, 0.166, 0.084, 0.096, 0.014, 2.2], [1.5, 0.138, 0.072, 0.085, 0.014, 2.1], [1.516, 0.104, 0.064, 0.076, 0.012, 2], [1.528, 0.074, 0.06, 0.07, 0.012, 2]]);
-  const trunk = (y, c, sn) => { const t = TK(y), kk = y < 1.46 ? k : lerp(k, 1, sm(1.46, 1.5, y)), ws = y > 1.25 ? lerp(1, sh, sm(1.25, 1.4, y)) : 1, q = sect(c, sn, t[1] * kk * ws, t[2] * kk, t[3] * kk, t[5]); return [q[0], y, t[4] + q[1]]; };
-  const W = wearing(M, s, Q, KIT, { trunk, k, sh, ax, defs });
+  const trunk = (y, c, sn) => {
+    const t = TK(y), kk = y < 1.46 ? k : lerp(k, 1, sm(1.46, 1.5, y)), ws = (y > 1.25 ? lerp(1, sh, sm(1.25, 1.4, y)) : 1) * (1 - wo * (0.12 * gs(y - 1.12, 0.07) - 0.05 * gs(y - 0.95, 0.06)));
+    const q = sect(c, sn, t[1] * kk * ws, t[2] * kk * (1 - wo * 0.1 * gs(y - 1.12, 0.08)), t[3] * kk, t[5]);
+    return [q[0], y, t[4] + q[1] - (sn < 0 ? wo * 0.021 * gs(y - 1.318, 0.04) * gs(Math.abs(q[0]) - 0.07, 0.042) * -sn : 0)];
+  };
+  const W = wearing(M, s, Q, KIT, { trunk, k, sh, ax, defs, wo });
   M.loft(TK.span(sub), seg + 2, (y, c, sn, j, i) => {
-    let p = trunk(y, c, sn), col = y < 1.0 ? trous : coat;
+    let p = trunk(y, c, sn); if (s.skirt && y < 1.04) { const sq = 1 - 0.05 * sm(1.04, 0.99, y); p[0] *= sq; p[2] *= sq; }   /* under a skirt the hips stand clear of its folds (they showed through, dark, at the hip) */
+    let col = y < (s.skirt === 'tunic' ? 0.8 : s.skirt ? 0.9 : 1.0) ? trous : s.skirt === 'long' ? dressC0 : coat;
     col = worn(col, p, metal ? 0.03 : 0.08);
     if (y >= 1.0) { col = mul(col, 1 - 0.1 * gs(y - 1.1, 0.05) - (i === 0 && y > 1.09 && y < 1.44 ? 0.22 : 0) - 0.16 * sm(0.15, 0.175, Math.abs(p[0])) * sm(1.4, 1.45, y)); if (metal) col = mul(col, 0.9 + 0.2 * (Math.round(y * 60) % 2)); }
     ({ p, c: col } = W.trunk(p, col, y, i, seg + 2));
@@ -484,13 +590,22 @@ function shape(spec, Q) {
   }, { capA: true });
 
   /* the neck, and its skin */
-  const NK = curve([[1.488, 0.073, 0.072, 0.016], [1.52, 0.064, 0.065, 0.012], [1.555, 0.057, 0.06, 0.008], [1.59, 0.0535, 0.0575, 0.004], [1.622, 0.053, 0.057, 0.002]]);
+  /* [y, half its breadth, half its depth, where its middle stands]: narrower than the jaw under the jaw, so the jaw has
+     an edge from the front; it leans forward as it climbs, and its top is inside the head */
+  const nk = s.woman ? 0.87 : 1, NK = curve([[1.488, 0.075 * nk, 0.066, 0.032], [1.52, 0.063 * nk, 0.063, 0.027], [1.555, 0.056 * nk, 0.06, 0.021], [1.59, 0.0535 * nk, 0.057, 0.014], [1.615, 0.0535 * nk, 0.056, 0.009], [1.642, 0.0545 * nk, 0.055, 0.004]]);   /* it leans forward ten degrees, and is as wide under the ear as the jaw is */
+  const trapOf = (y, sn) => 0.03 * Math.pow(sm(1.6, 1.495, y), 1.7) * sm(-0.35, 0.45, sn);
   M.loft(NK.span(Math.min(sub, 1)), Math.max(8, seg - 2), (y, c, sn) => {
-    const t = NK(y), apple = Q.extras >= 2 ? 0.003 * gs(y - 1.548, 0.01) * Math.max(0, -sn) ** 4 : 0, sterno = Q.face >= 2 ? 0.002 * gs(Math.abs(c) - 0.6, 0.2) * Math.max(0, -sn) : 0;
-    return { p: [c * (t[1] + sterno), y, t[3] + sn * (t[2] + apple)], c: mul(skin, 0.86 + 0.14 * sm(1.53, 1.5, y) + (sn < 0 ? -0.08 * sm(1.56, 1.6, y) : 0)), w: wTorso(y) };
+    const t = NK(y), th = Math.atan2(Math.abs(c), -sn);
+    /* the throat (a man's), the band from behind each ear to the pit between the collar bones, that pit, and the slope of the shoulders' muscle from the neck's sides and back */
+    const apple = (Q.extras >= 1 && !s.woman ? 0.0042 * gs(y - 1.556, 0.011) * gs(th, 0.3) : 0) - 0.004 * gs(th, 0.3) * sm(1.525, 1.495, y);
+    const sterno = Q.face >= 1 ? (s.woman ? 0.0026 : 0.0042) * gs(th - lerp(0.26, 1.85, sm(1.5, 1.635, y)), 0.2) * sm(1.49, 1.51, y) * sm(1.645, 1.62, y) : 0;
+    const trap = trapOf(y, sn);
+    /* the jaw's shade lies on it: darkest close under the jaw, before and at the sides */
+    const shade = 0.3 * sm(1.56, 1.6, y) * sm(-0.1, -0.75, sn);
+    return { p: [c * (t[1] + sterno + trap), y, t[3] + sn * (t[2] + apple + sterno * 0.6)], c: mul(skin, (0.86 + 0.14 * sm(1.53, 1.5, y)) * (1 - shade)), w: wTorso(y) };
   });
   /* the shirt's collar, standing a finger off the neck */
-  if (Q.extras >= 0) M.loft([1.495, 1.528, 1.531, 1.5], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; return { p: [c * (t[1] + o), y - (j === 1 || j === 2 ? dip : 0), t[3] + sn * (t[2] + o)], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
+  if (Q.extras >= 0) M.loft([1.495, 1.528, 1.531, 1.5], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip : 0), t[3] + sn * (t[2] + (sn > 0 ? o * 0.4 : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
   /* a worn coat's neck: a rolled edge of its own hide, standing off the shirt's collar */
   if (Q.extras >= 1 && s.armour !== undefined && !metal && (s.cowl === undefined || s.cowl === null)) {
     M.grid(seg + 4, 5, (i, j) => {
@@ -534,7 +649,7 @@ function shape(spec, Q) {
   const crease = (y) => (Q.folds ? 0.045 * Math.sin((y - 1.155) * 260) * gs(y - 1.155, 0.035) + 0.03 * Math.sin(y * 210) * gs(y - 1.125, 0.012) : 0);
   const bracer = s.bracer !== undefined ? C(s.gauntlet || s.bracer) : null;
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
-    const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
+    const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
     M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: mul(W.sleeve(worn(jerkin && y > 1.352 ? coat : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
     /* a jerkin ends on the arm in a short sleeve with a rolled edge */
     if (jerkin) { const wy = [1.372, 1.368, 1.348, 1.344], wo = [0.002, 0.01, 0.0115, 0.002]; M.loft(wy, seg, (y, c, sn, j) => { const p = arm(y, sx * c, sn, wo[j]); return { p, c: mul(worn(coat, p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.74 : 0.9), w: wArm(S, y) }; }); }
@@ -574,11 +689,11 @@ function shape(spec, Q) {
     const sole = mul(boots, 0.42), grv = s.greaves ? C(s.greaves) : null, grt = s.greaves ? C(s.greavesTrim || s.greaves) : null;
     for (const [S, sx] of [['R', 1], ['L', -1]]) {
       const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
-      if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : 0.002); return { p, c: lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
+      if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : 0.002); return { p, c: lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
       /* the boot's leg */
       const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = [0.008, 0.016, 0.015, 0.007, 0.007];
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);
-      if (!lo) M.loft(by, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, (j < 5 ? bo[j] : 0.007) + 0.04 * wr(y)); return { p, c: mul(worn(boots, p, 0.08), (j < 2 ? 1.12 : j === 3 ? 0.5 : 1) * (1 - 2.5 * Math.abs(wr(y)))), w: wLeg(S, Math.min(y, bt)) }; });
+      if (!lo && !grv) /* (a greave covers the boot's leg whole) */ M.loft(by, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, (j < 5 ? bo[j] : 0.007) + 0.04 * wr(y)); return { p, c: mul(worn(boots, p, 0.08), (j < 2 ? 1.12 : j === 3 ? 0.5 : 1) * (1 - 2.5 * Math.abs(wr(y)))), w: wLeg(S, Math.min(y, bt)) }; });
       if (grv) {
         const gy = lo ? [0.49, 0.485, 0.3, 0.125, 0.12] : [0.49, 0.485, 0.42, 0.3, 0.17, 0.125, 0.12], go = lo ? [0.008, 0.018, 0.015, 0.013, 0.008] : [0.008, 0.018, 0.017, 0.015, 0.014, 0.013, 0.008];
         M.loft(gy, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, go[j] * (sn < 0.5 ? 1 : 0.75)); return { p, c: worn(grv, p, 0.04), w: wLeg(S, y) }; });
@@ -615,6 +730,17 @@ function shape(spec, Q) {
       M.box([px[0] + 0.018, 0.99, px[2] - 0.012], [0.034, 0.036, 0.016], worn(leather, px, 0.1), { hips: 0.8, thighR: 0.2 }, -0.6);
       M.box([px[0] + 0.022, 1.008, px[2] - 0.029], [0.03, 0.014, 0.004], mul(leather, 0.7), { hips: 0.8, thighR: 0.2 }, -0.6);
       M.box([-0.03, 0.985, bz + 0.002], [0.011, 0.045, 0.003], mul(leather, 0.9), { hips: 0.7, thighL: 0.3 });
+    }
+  }
+  if (s.coat !== undefined && Q.extras >= 1) {
+    const tc = C(s.coat), on = (y, th, o) => { const p = trunk(y, Math.sin(th), -Math.cos(th)), l = Math.hypot(p[0], p[2]) || 1; return [p[0] * (1 + o / l), y, p[2] * (1 + o / l)]; };
+    M.grid(2, 9, (i, j) => { const y = lerp(1.47, 1.09, j / 8), p = on(y, i ? 0.19 : 0.04, 0.004); return { p, c: mul(tc, i ? 0.8 : 1), w: wTorso(y) }; }, { inside: [0, 1.28, 0.05] });
+    /* the strap, from the left hip over the right shoulder and down the back */
+    for (const f of [0, Math.PI]) M.grid(9, 2, (i, j) => { const u = i / 8, y = lerp(1.1, 1.455, u) + (j ? 0.03 : 0), th = f + (f ? -1 : 1) * lerp(-0.95, 0.7, u), p = on(y, th, 0.005); return { p, c: mul(leather, j ? 1 : 0.75), w: wTorso(y) }; }, { inside: [0, 1.28, 0] });
+    /* studs, in rows */
+    for (const f of [0, Math.PI]) for (const y of [1.17, 1.25, 1.33, 1.405]) for (const th of [-0.95, -0.55, 0.55, 0.95]) {
+      const c0 = on(y, f + th, 0.002), tip = on(y, f + th, 0.011), r = 0.0095;
+      M.grid(4, 2, (i, j) => { if (j) return { p: tip, c: mul(tc, 1.25), w: wTorso(y) }; const a = (i / 4) * Math.PI * 2 + 0.785; return { p: [c0[0] + r * Math.cos(a) * Math.cos(f + th), c0[1] + r * Math.sin(a), c0[2] + r * Math.cos(a) * Math.sin(f + th)], c: mul(tc, 0.8), w: wTorso(y) }; }, { wrap: true, inside: on(y, f + th, -0.02) });
     }
   }
   if (Q.extras >= 2 && !metal && !s.surcoat) {
@@ -662,7 +788,7 @@ function life(rig, r) {
     S.blinkAt -= dt; if (S.blinkAt < 0) { S.blinkAt = 2.2 + r() * 4.5; S.bt = 0; }
     let bl = rig.blink; if (S.bt >= 0) { S.bt += dt; bl = Math.max(bl, S.bt < 0.07 ? S.bt / 0.07 : 1 - (S.bt - 0.07) / 0.13); if (S.bt > 0.2) S.bt = -1; }
     if (rig.shut) bl = 1;
-    m.lids.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.53 * Math.max(0, Math.min(1, bl)));
+    m.lids.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.8 * Math.max(0, Math.min(1, bl)));
     /* the eyes: to what is looked at, within what an eye can turn; or about, a little, now and then */
     let gx = rig.gaze[0], gy = rig.gaze[1];
     if (s.look) { rig.bones.head.updateWorldMatrix(true, false); _v.copy(s.look).applyMatrix4(_m.copy(rig.bones.head.matrixWorld).invert()); _v.y -= EYE.y - rig.rest.head.y; _v.z -= EYE.z; const l = Math.hypot(_v.x, _v.z) || 1; gx = Math.atan2(-_v.x, -_v.z); gy = Math.atan2(_v.y, l); if (Math.abs(gx) > 1.2) { gx = 0; gy = 0; } }
@@ -671,7 +797,7 @@ function life(rig, r) {
     const e = Math.min(1, dt * 18); S.gx += (gx - S.gx) * e; S.gy += (gy - S.gy) * e;
     _q.setFromAxisAngle(_ax.set(0, 1, 0), S.gx); _q2.setFromAxisAngle(_ax.set(1, 0, 0), S.gy); m.eyeR.quaternion.copy(_q).multiply(_q2); m.eyeL.quaternion.copy(m.eyeR.quaternion);
     /* the jaw: as far open as `say`, and while `talking` it works by itself */
-    if (rig.talking) S.talk += dt; const want = Math.max(rig.say, rig.talking ? 0.5 * Math.abs(Math.sin(S.talk * 9)) * (0.6 + 0.4 * Math.sin(S.talk * 3.1)) : 0);
+    if (rig.talking) S.talk += dt; const want = Math.max(rig.say, rig.talking ? 0.36 * Math.abs(Math.sin(S.talk * 9)) * (0.6 + 0.4 * Math.sin(S.talk * 3.1)) : 0);
     S.jaw += (want - S.jaw) * Math.min(1, dt * 20); m.jaw.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.16 * S.jaw);
     /* the hands: closed on what they hold, and hung open a little when empty */
     for (const k of ['R', 'L']) {
