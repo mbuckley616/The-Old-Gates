@@ -60,7 +60,7 @@ try {
     Q.setStage('moonwort', 10); Q.setStage('moonwort', 100); out.side = c.marks; Q.setStage('out_of_dark', 100); out.story = c.marks;
     G.noDraw = false; return out;
   });
-  t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics alchemy arcana armour athletics blade blunt bow guard hand speech' /* Alchemy: Session 3461 */ && book.majors === 5 && book.minors === 6 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
+  t.check('the book lists its skills; harm is the weapon’s times 0.6 to 1.4 by skill, and what is worn stops its rating times 0.75 to 1.25', book.ids === 'acrobatics alchemy arcana armour athletics blade blunt bow guard hand sneak speech' /* Alchemy: Session 3461; Sneak: 3605 */ && book.majors === 5 && book.minors === 7 && book.harm.join() === '0.6,1,1.4' && book.armour === 10 && book.worn.join() === '0.05,0.75,1.25', JSON.stringify(book));
   t.check('rises among majors and minors earn a level, and a rest takes it; a major is learned a quarter faster than a minor', book.learn.join() === '1,0.8' && book.four.marks === 4 && !book.four.due && book.other === 4 && book.five.marks === 5 && book.five.due && book.five.level === 1 && book.five.points === 0
     && rested.level === 2 && rested.marks === 0 && rested.points === 2 && rested.leaf && rested.put, JSON.stringify({ book, rested }));
   t.check('a rest is sat down to: whole again, the flask full, saved and found without choosing it, the menu beside you and the game not paused; leaving stands you up', Object.values(rested.rest).every(Boolean), JSON.stringify(rested.rest));
@@ -862,13 +862,16 @@ try {
     };
     out.was = p.sneak; out.stood = stand(-4, false, 2); out.behind = stand(-4, true, 4); out.before = stand(2.5, true, 4); out.crouched = p.sneak;
     out.hidden = blow(true); out.plain = blow(false);
+    /* the skill (Session 3605): it rises by a blow from hiding and not by a plain one, and at 100 one crouched is seen half as far */
+    { const St = await import('/src/game/state.js'), sk = G.S.c.skills, was = sk.sneak, sum = () => sk.sneak[0] * 100 + sk.sneak[1];
+      sk.sneak = [50, 0]; blow(true); const a = sum(); blow(false); out.skill = { hid: a > 5000, plain: sum() === a, far: [10, 100].map((lv) => { sk.sneak = [lv, 0]; St.recalc(); return p.hideK; }).join() }; sk.sneak = was; St.recalc(); }
     if (p.sneak) G.tap('sneak'); out.up = !p.sneak && eye() === 'eye';
     f.reset(); f.band = band; rest.forEach((x, i) => { x.sight = saw[i]; if (calm[i] && x.ai !== 'idle') x.reset(); }); G.go(at[0], at[1], 0); G.run(10, 1 / 60); G.noDraw = drew; return out;
   });
-  t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, the eye under the crosshair says which, and a blow from hiding does three times the harm',
+  t.check('sneaking: a foe does not know one crouched and still behind it, knows one crouched before it in a second or two, the eye under the crosshair says which, a blow from hiding does three times the harm, and Sneak rises by it and shortens how far one is seen',
     !sneak.none && !sneak.was && sneak.stood.t >= 0 && sneak.stood.t <= 0.5 && sneak.behind.t < 0 && sneak.behind.eye === 'eye on s0' && sneak.before.t > 0.4 && sneak.before.t <= 2.5
     && sneak.before.eye === 'eye on s0 > eye on s1 > eye on s2' && sneak.crouched && sneak.up
-    && !sneak.hidden.knew && sneak.plain.knew && sneak.plain.harm > 0 && sneak.hidden.harm >= sneak.plain.harm * 2 && sneak.hidden.harm <= sneak.plain.harm * 4.5, JSON.stringify(sneak));
+    && !sneak.hidden.knew && sneak.plain.knew && sneak.plain.harm > 0 && sneak.hidden.harm >= sneak.plain.harm * 2 && sneak.hidden.harm <= sneak.plain.harm * 4.5 && sneak.skill.hid && sneak.skill.plain && sneak.skill.far === '1,0.5', JSON.stringify(sneak));
 
   // the lock's own game (2.3; his "Skyrim's: find the angle" of 15 Dec 2026; ui/lock.js), reached by the dev call until a
   // thing in the vale is locked: laid at its angle and turned it opens and no pick is spent; forced far off it a pick

@@ -101,7 +101,7 @@ function bear(f, dt, tg) {
   if (f.ai !== 'idle') { unseen(f); return; }
   if (w.st === 'fight') resume(f, w);
   if (!tg || tg.dead || f.act) { if (w.st !== 'calm' && !f.act) resume(f, w); return; }
-  const d = f.dist(tg), k = tg.sneak ? WARY.crouch : 1;
+  const d = f.dist(tg), k = tg.sneak ? WARY.crouch * (tg.hideK || 1) : 1; /* Sneak shortens it (Session 3605) */
   w.see -= dt; if (w.see <= 0) { w.see = 0.25; w.sees = d < WARY.watch * k + WARY.far + 4 && Zones[f.zone].sight(f.pos.x, f.pos.y + f.height * 0.8, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z); }
   if (w.st === 'calm') {
     if (d < WARY.watch * k && w.sees) { w.st = 'watch'; w.t = 0; stand(f, w); f.stay = true; say('bear_growl', f.pos, 0.8); }

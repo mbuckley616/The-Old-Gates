@@ -248,7 +248,9 @@ export function wireQuests() {
     if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
   });
   /* a blow teaches the skill that swung it (the weapon's, or Hand-to-hand with none); a blow taken teaches Armour */
-  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') gain(def.spell ? 'arcana' : def.skill || weaponSkill(), 2.5 + dmg / 12); else if (tgt.team === 'player' && wearing().length) gain('armour', 1); });
+  G.on('hit', (att, tgt, dmg, def) => { if (att.team === 'player') { gain(def.spell ? 'arcana' : def.skill || weaponSkill(), 2.5 + dmg / 12); if (att.sneak && tgt.knows && !tgt.knows(att)) gain('sneak', 5); /* from hiding, as game/combat.js has it: it does not know yet when this is told */ } else if (tgt.team === 'player' && wearing().length) gain('armour', 1); });
+  /* metres gone crouched and unseen close by one who would know you (CREEP, actors/foes.js) */
+  G.on('crept', (a, m) => { if (a.team === 'player') gain('sneak', m * 0.35); });
   G.on('blocked', (tgt) => { if (tgt.team === 'player') gain('guard', 1.6); });
   G.on('parry', (tgt) => { if (tgt.team === 'player') { gain('guard', 5); tgt.answer = G.t; } });
   G.on('dodged', (tgt) => { if (tgt.team === 'player' && !tgt.dodgeCredit) { tgt.dodgeCredit = true; gain('acrobatics', 4); if (perk('acrobatics', 75)) tgt.stam = Math.min(tgt.stamMax, tgt.stam + 12); G.emit('note', 'Slipped', 'skill'); } });

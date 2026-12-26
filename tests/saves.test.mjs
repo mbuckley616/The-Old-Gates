@@ -78,7 +78,7 @@ try {
   t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && old.who === 'First, Beastday 3 Reaping' && took.live === '' && took.step === 2 && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
   const k = took.skills || {};
   t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
-    && ['blunt', 'bow', 'hand', 'armour', 'alchemy'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 11 /* Alchemy is the eleventh: Session 3461 */ && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 6, JSON.stringify({ skills: took.skills, marks: took.marks }));
+    && ['blunt', 'bow', 'hand', 'armour', 'alchemy', 'sneak'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 12 /* Alchemy is the eleventh: Session 3461; Sneak the twelfth: 3605 */ && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 7, JSON.stringify({ skills: took.skills, marks: took.marks }));
   t.check('what this build no longer knows is left out, and the save is written in the new shape', !took.relic && took.charm === null && !took.quest && took.wrote && lifted[0] === v.c && lifted[1] === v.w && took.errs2.length === 0, JSON.stringify({ lifted, errs: took.errs2 }));
 
   // ---- two characters: a new game writes its own rows and none of the first's; the register shows both; each comes back as it was
@@ -201,7 +201,7 @@ try {
   t.check('a character made on the sheet wakes with what was chosen, and comes back from a save as it was made, a helm and greaves put on still worn and still counted; the bow laid on you is the worn one, weaker than Bram’s, with twenty arrows; a wand is the fourth thing on the sheet and lays the Old Wand on you; the words that take the mouse name what was laid on you',
     made.wand.weapon === 'old_wand' && made.wand.has === 1 && made.wand.major && made.wand.grab === 'Click to take up the wand' && made.wand.woke && made.wand.rows === 'A sword|A bow and twenty arrows|An old staff|A wand'
     && made.bow.weapon === 'worn_bow' && made.bow.arrows === 20 && made.bow.less && made.bow.major && made.bow.grab === 'Click to take up the bow' && made.grab === 'Click to take up the staff' && made.sheet === 'make' && made.started && made.wrote && made.errs.length === 0 && made.name === 'Made' && made.laid === 'staff' && made.weapon === 'old_staff' && made.staff && !made.sword
-    && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,alchemy,speech' && made.arcana === 15 && made.speech === 10
+    && made.majors === 'guard,athletics,acrobatics,armour,arcana' && made.minors === 'blade,blunt,bow,hand,sneak,alchemy,speech' && made.arcana === 15 && made.speech === 10
     && made.head === 'kettle_hat' && made.legs === 'leather_greaves' && made.hands === null && made.helm === 'kettle' && made.greaves && made.roll === 18.7
     && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword', 'grab', 'head', 'legs', 'hands', 'stops', 'roll', 'helm', 'greaves'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 
@@ -344,12 +344,12 @@ try {
      and held, one id each, become lists, 'plain' being none; and a character made before Alchemy has it as a minor */
   const alch = await page.evaluate(async () => {
     G.Save.write(); const c = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c'));
-    c.v = 5; c.brew = 'mp_fast'; c.brewed = 'plain'; delete c.skills.alchemy; c.minors = c.minors.filter((k) => k !== 'alchemy');
+    c.v = 5; c.brew = 'mp_fast'; c.brewed = 'plain'; delete c.skills.alchemy; delete c.skills.sneak; c.minors = c.minors.filter((k) => k !== 'alchemy' && k !== 'sneak');
     localStorage.setItem(G.Save.newest().key + '.c', JSON.stringify(c));
     const ok = G.Save.read(), s = G.S.c;
-    return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).v === G.Save.version.c };
+    return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), sneak: (s.skills.sneak || []).join() + (s.minors.filter((k) => k === 'sneak').length === 1 ? ' minor' : ''), wrote: G.Save.write() && JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).v === G.Save.version.c };
   });
-  t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
+  t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy and Sneak as minor skills', alch.ok && alch.sneak === '10,0 minor' && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
   /* the Stamina Tonic became yarrow, a herb (Session 3495; the character's step 6 to 7 and the world's 1 to 2): tonics
      carried are yarrow one for one, beside any yarrow already held, and one lying on the ground is yarrow lying there */
   const herb = await page.evaluate(async () => {
@@ -360,7 +360,7 @@ try {
     const ok = G.Save.read(), s = G.S;
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
-  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '7,2' && herb.wrote, JSON.stringify(herb));
+  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '8,2' && herb.wrote, JSON.stringify(herb));
   /* A zone keeps its floors by place (Session 3580; `Floors`, world/collide.js): what it answers is what looking through
      every one of them does, a floor that is moved is found where it went and nowhere else, and one taken out is gone */
   const laid = await page.evaluate(() => {

@@ -104,7 +104,7 @@ export const SPIDER_AT = { x: -430, z: -800, yaw: Math.atan2(-14, -14), from: [1
 /* the tree it would string one up on: the nearest great tree to them, if one is near */
 const treeFor = (o) => nearestGreat(o.pos.x, o.pos.z, SP.treeFar);
 
-const sees = (f, tg, d) => !!tg && !tg.dead && d < f.sight * (tg.sneak ? 0.45 : 1) && Zones[f.zone].sight(f.pos.x, f.pos.y + 1.2, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z);
+const sees = (f, tg, d) => !!tg && !tg.dead && d < f.sight * (tg.sneak ? 0.45 * (tg.hideK || 1) : 1) && Zones[f.zone].sight(f.pos.x, f.pos.y + 1.2, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z);
 const begin = (f, mv, more) => { const a = f.startMove(mv); a.rate = 1; a.did = false; if (more) Object.assign(a, more); f.lastHeavy = !!mv.heavy; return a; };
 const spend = (f, secs) => { f.sp.spentT = G.t + secs; f.cool = Math.max(f.cool, secs * 0.6); f.release(); };
 
@@ -191,9 +191,9 @@ function think(f, dt, tg, d) {
     onTrunk(f, -1); g.pose = 'cling'; g.feet = 'plant'; g.tense = 0;
     if (!tg || tg.dead) { g.seenT = 0; return true; }
     const T = g.tree, under = Math.hypot(tg.pos.x - T.x, tg.pos.z - T.z), clear = Zones[f.zone].sight(p.x + g.up.x, p.y, p.z + g.up.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z);
-    if (clear && under < SP.under * (tg.sneak ? 0.55 : 1) && Math.abs(tg.pos.y - footOf(T)) < 4) { f.aggro(); g.state = 'twitch'; g.st = 0; say('spider_scuttle', p, 1); return true; }
+    if (clear && under < SP.under * (tg.sneak ? 0.55 * (tg.hideK || 1) : 1) && Math.abs(tg.pos.y - footOf(T)) < 4) { f.aggro(); g.state = 'twitch'; g.st = 0; say('spider_scuttle', p, 1); return true; }
     /* seen and not come under, or the nest roused by another of them: after a while it comes down to them */
-    g.seenT = f.ai === 'fight' ? g.seenT + dt * 2 : clear && d < f.sight * (tg.sneak ? 0.45 : 1) ? g.seenT + dt : 0;
+    g.seenT = f.ai === 'fight' ? g.seenT + dt * 2 : clear && d < f.sight * (tg.sneak ? 0.45 * (tg.hideK || 1) : 1) ? g.seenT + dt : 0;
     if (g.seenT > SP.patience) { f.aggro(); g.state = 'descend'; g.st = 0; }
     return true;
   }
