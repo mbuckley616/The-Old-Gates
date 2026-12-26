@@ -61,7 +61,12 @@ const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 0.95 
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
-export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x5a4128, armour: 0x5a4128, sleeve: 0x4f5b58, trousers: 0x2d2924, boots: 0x3a2718, bootTop: 0.44, leather: 0x3a2a1a, trim: 0x9a7a3a, bracer: 0x3a2a1a, pauldron: 0x46362a, glove: 0x3a2a1a, skirt: 'tunic' };
+/* What a new character wakes in, and what shows wherever nothing is worn: rags (Session 3635; his note of 26 Dec 2026:
+   "I think we should start with more plain rags … Getting your first piece of armor / clothing should look and feel
+   noticeable"). An undyed shirt with a frayed hem and a cord for a belt, bare forearms, torn trousers, bound feet: no
+   shoulder pieces, no bracers, no gold hem, no leather. `leather` and `trim` are the belt and its buckle once a coat is
+   worn over the shirt. `rags` is read by both bodies (actors/rig.js, actors/figure.js and figure-wear.js) */
+export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x9a8d74, sleeve: 0x93866e, trousers: 0x5e5546, boots: 0x80735c, leather: 0x3a2a1a, trim: 0x9a7a3a, patch: 0x6f6654, skirt: 'tunic', rags: true };
 
 // The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
 // second, and the least magicka it will begin on. Spent, a glider falls like anyone (his 2B): a landing over 17 a

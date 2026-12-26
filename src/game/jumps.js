@@ -338,6 +338,10 @@ export const JUMPS = {
   greatsword: { name: 'The bridge, with a greatsword', what: 'The same bank and the same two wolves, with Bram’s iron greatsword in both hands. The slowest blows and the longest, each of them wide; no shield beside it.', hour: 11,
     say: 'A greatsword takes both hands. Tap for its three wide blows; hold to wind it far round.',
     at: WOLVES, setup() { blooded(); carry('iron_greatsword'); } },
+  /* the rags a new character wakes in, with the first pieces to put on over them (Session 3635; his note of 26 Dec 2026) */
+  rags: { name: 'In rags, with the first armour in your pack', what: 'On the road by the village in what a new character wakes in: a worn shirt, a cord for a belt, bare arms, torn trousers, bound feet. In the pack are the leather jerkin, cap, gloves and greaves, and the first iron hat, gauntlets and greaves. Put each on by itself and look at yourself from behind: each should change your outline, and each is heard as it goes on, by what it is made of.', hour: 10.5,
+    say: 'You are in what you woke in. The first leather and iron are in your pack: put each on and look.',
+    at: GEAR_AT, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves']) give(id, 1, true); } },
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },
@@ -743,6 +747,11 @@ export const JUMPS = {
   'people-eyes': eyesJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
+  /* the dead made over (Session 3636; actors/dead.js): all twelve to walk among, and three to fight */
+  'dead-show': { name: 'The dead: all twelve', what: 'The west road on a clear morning. Twelve of the dead stand in three rows a few steps ahead: the soldiers of the gates in front, those of the graves behind them, the burnt ones of the Crypt of Embers at the back. They do not see you: walk among them and look. Strike one and it fights.', hour: 8.5,
+    at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
+  'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
+    at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
      until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
      Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */

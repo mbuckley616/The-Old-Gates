@@ -6,6 +6,7 @@ import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman, heldItem } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
+import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { buildBear, BearAnim, BEAR } from './bear.js';
@@ -478,11 +479,12 @@ export class Foe extends Actor {
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T); this.anim.post = deerPose;
     } else {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' || o.kind === 'dead' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
+      this.rig = o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      if (o.kind !== 'wraith') { this.anim.hold(heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
+      if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : heldItem(w), this.shielded ? heldItem('shield') : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
+      if (o.kind === 'dead') deadLife(this, o);
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
@@ -933,6 +935,7 @@ function table() {
   /* the cave troll, on its jump-in alone (Session 3400) */
   /* two outlaws to fight in the new figure, on its jump-in alone (Session 3536; actors/people.js) */
   T.push(...fightRows());
+  T.push(...deadRows());   /* the dead stood up to be looked at, on their two links (Session 3636) */
   if (flag('troll')) T.push({ id: 'troll:0', kind: 'troll', x: SITES.troll.x, z: SITES.troll.z, yaw: SITES.troll.yaw });
   /* the outlaws who keep the burnt farmstead in the south-west (1.14; Session 3382; world/farmstead.js) */
   T.push(...farmFoes());
