@@ -3,6 +3,7 @@
 import { G, say, WALL } from '../game/ctx.js';
 import { Actor, yawTo } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
+import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from './anim.js';
 import { FOLK, roomAt, TOWN, WORK, HOUSES } from '../world/layout.js';
 import { ROADS, FIELDS, heightAt } from '../world/land.js';
@@ -39,7 +40,7 @@ export class Folk extends Actor {
     this.title = f.title || ''; this.home = { x: f.x, z: f.z, yaw: f.yaw }; this.gesture = f.gesture || null; this.wander = f.wander || 0; this.talkId = key; this.plain = !!f.plain;
     /* where each walks is its own stream too: a villager can stand in a fight's way */
     const T = this.turns = rng('walk:' + id);
-    this.rig = buildHuman(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
+    this.rig = person(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
     if (ARMED[key]) this.anim.hold(heldItem(ARMED[key]), null);
     this.goal = null; this.goalT = T() * 4; this.turnT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
@@ -141,7 +142,7 @@ export class Townsfolk extends Actor {
     const w = WORK[o.day[0][1]] || { x: 0, z: 0 };
     super({ id: 'town:' + i, team: 'folk', name: '', x: w.x, z: w.z, hp: 999, scale: o.old ? 0.96 : 0.97 + rng('town:' + i + ':h')() * 0.07 });
     this.o = o; this.old = !!o.old; this.title = ''; this.turns = rng('walk:town:' + i);
-    this.rig = buildHuman(townLook(i, o)); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns });
+    this.rig = person(townLook(i, o)); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns });
     if (o.tool) this.anim.hold(heldItem(o.tool), null);
     /* a tool is not carried indoors: it is left leaning on the wall by the door, each hand's a little along from the last
        (the critic's note of 19 Dec: two field hands wore their hoes in the inn all evening; Session 3317) */

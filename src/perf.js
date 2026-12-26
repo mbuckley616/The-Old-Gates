@@ -21,6 +21,7 @@ export const LOAD_SECS = 5;   // proposed (section 8): a region is loaded in und
 export const SPOTS = [
   { jump: 'crypt', name: 'The vale from the crypt hill' },
   { jump: 'forge', name: 'Ashenmoor by day' },
+  { jump: 'people-village', name: 'Ashenmoor with the new bodies' },   /* everyone the new figure can dress, near and far, on its own link's flag (actors/people.js; Session 3610). `?perf&people=on` puts them on in every view */
   { jump: 'night', name: 'The square at night' },
   { jump: 'ring', name: 'Inside the gate' },
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */
@@ -28,6 +29,7 @@ export const SPOTS = [
   { jump: 'deepwood', name: 'The Deepwood road' },
   { jump: 'ironhaven', name: 'Ironhaven from the Brow' },   /* the whole city, the lake and the mountains in one view (Session 3530; the city in it, 3555) */
   { jump: 'ironhaven-square', name: 'Ironhaven down the King’s Way' },   /* the most drawn of any view in the city: the square, the street and Low Town behind it (counted over all 26 of its jump-ins, Session 3555) */
+  { jump: 'people-town', name: 'Ironhaven’s square with the new bodies' },   /* (Session 3610) */
   { jump: 'ironhaven-hammers', name: 'Ironhaven’s ironworks' },   /* its smoke, its fires and its yard (Session 3555) */
   { jump: 'ironhaven-night', name: 'The King’s Way by night' },   /* the one view that pays for the city's table of lamps (render/lamplight.js; Session 3567) */
   { jump: 'ironhaven-furnace', name: 'Inside the Furnace House' },   /* its fire, its works and its eight ironworkers (Session 3584) */

@@ -16,3 +16,6 @@ function ask() {
 }
 /* the jobs to be done from now on, the first first; whatever was waiting is dropped, and keeps what it had done */
 export function inSpareTime(list) { jobs.length = 0; jobs.push(...list); ask(); }
+/* one more job, after whatever is waiting. It may be dropped by the next `inSpareTime`, as any job may: whoever asked
+   must be able to do without (actors/people.js; Session 3610) */
+export function alsoInSpareTime(job) { jobs.push(job); ask(); }
