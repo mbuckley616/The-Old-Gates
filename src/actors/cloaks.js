@@ -16,7 +16,7 @@ import { lambert, mergeGeos } from '../render/shared.js';
 const hx = (h) => new THREE.Color(h), mixc = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
 const frac = (v) => v - Math.floor(v), hash = (n) => frac(Math.sin(n * 127.1 + 31.7) * 43758.5453);
 const grain = (x, y, k = 1) => 1 + k * (hash(Math.round(x * 90) * 7 + Math.round(y * 90) * 13) - 0.5);
-const WOOL = { fall: 1, keep: 0, blow: 1, stiff: 0 }, HIDE = { fall: 1.35, keep: 0.05, blow: 0.25, stiff: 0.9 }, FINE = { fall: 0.62, keep: -0.012, blow: 1.9, stiff: 0 }, SACK = { fall: 1.1, keep: 0.03, blow: 0.6, stiff: 0.35 }, FUR = { fall: 1.3, keep: 0.035, blow: 0.4, stiff: 0.5 };
+const WOOL = { fall: 1, keep: 0, blow: 1, stiff: 0 }, HIDE = { fall: 1.35, keep: 0.05, blow: 0.25, stiff: 0.9 }, FINE = { fall: 0.8, keep: -0.008, blow: 1.3, stiff: 0 }, SACK = { fall: 1.1, keep: 0.03, blow: 0.6, stiff: 0.35 }, FUR = { fall: 1.3, keep: 0.035, blow: 0.4, stiff: 0.5 };
 export const CUT = {
   straight: () => 1,
   round: (u) => 1 - 0.3 * Math.pow(Math.abs(u * 2 - 1), 2.2),
@@ -38,11 +38,11 @@ export const CLOAKS = {
   /* a drover's check, a round hem between hip and knee */
   check: { len: 0.72, hem: 'round', cloth: WOOL, cowl: 0x3f5a40, paint: (x, y) => { const a = frac((x + 1) / 0.13) < 0.5, b = frac(y / 0.13) < 0.5; return hx(a && b ? 0x23331f : a || b ? 0x3f5a40 : 0x8c9272); } },
   /* a heavy grey cloak to the ankle with a wolf's fur on the shoulders */
-  fur: { len: 1.12, hem: 'round', cloth: FUR, cowl: 0x5d5a55, collar: 0x8f887a, paint: (x, y, u, v) => mixc(hx(0x6a6763), hx(0x3c3a38), v * 0.9).multiplyScalar(grain(x * 0.4, y * 0.4, 0.1)) },
+  fur: { len: 1.22, wide: 0.22, hem: 'round', cloth: FUR, cowl: 0x5d5a55, collar: 0xb4ad9f, paint: (x, y, u, v) => mixc(hx(0x6a6763), hx(0x3c3a38), v * 0.9).multiplyScalar(grain(x * 0.4, y * 0.4, 0.1)) },
   /* fine crimson cloth, split up the back, with one great pale ring on it */
   crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot(x, (y - 0.36) * 0.9); return d > 0.085 && d < 0.125 ? hx(0xd9c489) : v > 0.94 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
-  moth: { len: 1.14, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v) => mixc(hx(0x6b6874), hx(0x2c2a33), Math.pow(v, 1.6)).multiplyScalar(0.92 + 0.16 * hash(Math.round(u * 18))) },
+  moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar(0.92 + 0.16 * hash(Math.round(u * 18))) },
   /* pale and short, to the hip, round, a woven band above the hem */
   feather: { len: 0.56, hem: 'round', cloth: FINE, cowl: 0xcfc8b4, paint: (x, y, u, v) => (v > 0.7 && v < 0.84 ? (frac(u * 9 + (v > 0.77 ? 0.5 : 0)) < 0.5 ? hx(0x35506e) : hx(0xb5894a)) : hx(0xd6cfbb)) },
   /* black wool split up the back, an ember-red border all round it */
@@ -53,8 +53,8 @@ export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOA
 function collar(rig, hex) {
   const geos = [], c = new THREE.Color(hex);
   for (let i = 0; i < 9; i++) {
-    const u = i / 8 * 2 - 1, g = new THREE.SphereGeometry(0.062 - 0.012 * Math.abs(u), 7, 5); g.scale(1.15, 0.72, 1); g.translate(u * 0.205, 0.215 - 0.05 * u * u, 0.105 - 0.085 * u * u);
-    const sh = 0.82 + 0.3 * hash(i + 5), n = g.attributes.position.count, col = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const d = sh * (0.85 + 0.3 * hash(i * 31 + k)); col[k * 3] = c.r * d; col[k * 3 + 1] = c.g * d; col[k * 3 + 2] = c.b * d; }
+    const u = i / 8 * 2 - 1, g = new THREE.SphereGeometry(0.078 - 0.014 * Math.abs(u), 7, 5); g.scale(1.15, 0.7, 1.05); g.translate(u * 0.235, 0.212 - 0.075 * u * u, 0.11 - 0.1 * u * u);
+    const sh = 0.75 + 0.4 * hash(i + 5), n = g.attributes.position.count, col = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const d = sh * (0.85 + 0.3 * hash(i * 31 + k)); col[k * 3] = c.r * d; col[k * 3 + 1] = c.g * d; col[k * 3 + 2] = c.b * d; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g);
   }
   const m = new THREE.Mesh(mergeGeos(geos), lambert({ vertexColors: true, flatShading: true }, { key: 'cape' })); m.castShadow = true; for (const g of geos) g.dispose();
