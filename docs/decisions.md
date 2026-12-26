@@ -6,6 +6,26 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Wind gate, and where light's gate goes (writers, session 10, 2026-12-24; card `decisions/writers-10`)
+Asked by the writers' room (`docs/story/sessions/010-minutes.md`): the big gate in the starting valley is now wind's, so
+where does the gate of light and the dead go? A, over the sea (the room's pick): on the far island; the valley keeps its
+dead waiting, and at the end you carry Bram there. B, under the crypt you woke in. C, the dead stay in the wind gate. In
+every option the first dungeon is the small gate on the road north, and the big gate's boss guards its barred door until
+Ironhaven lets you in.
+**Michael:** A, "Over the sea" (a tap on the control room, 24 Dec 2026, 21:04 UTC; no note).
+Taken as: `docs/story/the-wind-gate.md` is approved, and with it what the card said every option held. Its names and lines
+stay drafts. The powers stay as he answered on 8 Dec. The story bible's own text is his to change and is not touched.
+
+### A bug from chat, and four cards (local, 2026-12-26, 18:59 to 19:17 UTC)
+**Michael,** in chat, with a picture of the lane east of the King's Way: "Dropping this here to file as a bug - I see this in
+Ironhaven streets where the fronts of buildings can be seen through at certain angles". *Built:* Session 3657.
+**Michael,** on where the camera stands in a conversation (DECISION #3165): C, on the person speaking. "I think this is right,
+but I am noticing on the new body models that their heads look a bit undersized in propotion to their frames." *In hand:*
+Sessions 3658 (the camera, for the new people only until they are switched on) and 3647 (the heads, with the necks).
+**Michael,** on the ten cloaks (3640): "All look right, but the emblems/patterns on the back of some of the capes look blurry."
+*In hand:* Session 3640's second part.
+**Michael:** yes, with no note, to the stone giant's fight by the four fires (3644), and to the black boxes being gone (3651).
+
 ### Four cards of looks and two notes (local, 2026-12-26, 17:27 to 17:36 UTC)
 **Michael,** a note: "There are black boxes with glowing white outlines that appear over many objects in the game - usually
 chimneys or fires, as well as the new Wayshrines. There are a ton that appear above ironhaven as well." *Done:* Session 3651.
