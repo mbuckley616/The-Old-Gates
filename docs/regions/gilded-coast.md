@@ -1,13 +1,13 @@
 # The Gilded Coast, on paper
 
 **A drawing for Michael's yes (backlog 6.1, Session 3683). Nothing of it is built, and nothing is until he has answered
-the four questions at the foot.** The capital, Coeur de Vie; its harbour town, Portclare; and the road in from Ironhaven.
+the three questions at the foot.** The capital, Coeur de Vie; its harbour town, Portclare; and the road in from Ironhaven.
 
 | | |
 |---|---|
+| The first sight, from the road | [`gilded-coast-road.jpg`](gilded-coast-road.jpg) |
 | The region, a map to scale | [`gilded-coast.jpg`](gilded-coast.jpg) |
 | The capital beside Ironhaven, one scale | [`gilded-coast-side.jpg`](gilded-coast-side.jpg) |
-| The first sight, from the road | [`gilded-coast-road.jpg`](gilded-coast-road.jpg) |
 | From the sea | [`gilded-coast-sea.jpg`](gilded-coast-sea.jpg) |
 | The capital from above, its districts | [`gilded-coast-city.jpg`](gilded-coast-city.jpg) |
 
@@ -18,8 +18,12 @@ All five come from one file of numbers, [`gilded-coast-land.mjs`](gilded-coast-l
 game's own kit; the palace, the church and the rest are blocks. In the side view Ironhaven is the city as it is built. No
 file of the game imports any of this. Every measure is a first guess, for whoever builds the land to take again.
 
-**Names.** The canon's: the Gilded Coast, Coeur de Vie, Portclare, La Route Royale, the Weavers, the Royal Mage Corps, the
-Royal Herald. Every other name is a plain description. No person, line of talk or event is invented here.
+**What is the canon's:** the names the Gilded Coast, Coeur de Vie, Portclare, La Route Royale, the Weavers, the Royal Mage
+Corps and the Royal Herald; that the capital is rich, coastal and self-important, in pale stone and terracotta; that the
+road joins it to Ironhaven; that Portclare is a fortified harbour past its best. **What is his since:** one capital here,
+larger than Ironhaven and "wide and ornate by the sea"; a wide river that splits a region; a place for each power; your ship
+at Portclare. **Everything else is a draft:** the palace on the bridge, the missing wall, the cliff, the districts, each place
+off the road and its plain name, the crab, every measure. No person, line of talk or event is invented here.
 
 ---
 
@@ -145,7 +149,7 @@ All but the wreck's have bodies and fights already. The gargoyle and the sentine
 timbers. Walk close and it stands on ten legs: a hermit crab as long as a barge that has made its shell of a warship. In
 the shell nothing hurts it; it drags itself about, claws first. Break a leg's footing in the wet sand, or bait the great claw
 into the mast, and it tips; then the hull's hatches are open and one climbs in after it. It is climbed like the stone giant
-(`actors/colossus.js`), so that fight's rules carry. In two hits' reach of the sea it goes back and mends itself. *Question 4.*
+(`actors/colossus.js`), so that fight's rules carry. In two hits' reach of the sea it goes back and mends itself.
 
 ---
 
@@ -230,17 +234,13 @@ About twenty-six sessions: 0, then 1, then 2 to 10 two or three at a time with 1
 
 ---
 
-## Four questions for Michael
+## Three questions for Michael
 
-**1. What is the one great sight?** *A (pick):* the palace is the bridge, ships sailing under it. *B:* the palace on the
-hill, as the concept art has it, and an ordinary bridge. *C:* hanging gardens, terrace over terrace, with the palace on top.
-([road](gilded-coast-road.jpg))
+**1. Does the capital stand on a palace that is also the bridge?** *A (pick):* yes, ships sail under it and you walk through
+it to cross town. *B:* no, the palace goes on a hill with an ordinary bridge below. ([road](gilded-coast-road.jpg))
 
-**2. How does the city meet the sea?** *A (pick):* open: gardens, steps, quays and canals, no wall. *B:* a high sea wall with
-one great water gate. *C:* gardens only; every ship goes to Portclare. ([sea](gilded-coast-sea.jpg))
+**2. Does the road in stay shut until Ironhaven's story opens it?** *A (pick):* yes, as you said for Ironhaven's own road;
+until then you see it by link. *B:* no, anyone may walk in. ([map](gilded-coast.jpg))
 
-**3. How do you first arrive?** *A (pick):* on foot by the royal road: the whole coast opens below you at the cliff's edge.
-*B:* by river barge from under the falls, sailing in beneath the palace. ([map](gilded-coast.jpg))
-
-**4. What is this coast's own great enemy?** *A (pick):* a giant crab wearing a wrecked ship. *B:* a giant eagle that nests
-on the sea rock and hunts over the roofs. *C:* a huge eel in the river under the palace. ([map, 13](gilded-coast.jpg))
+**3. Which part is built first?** *A (pick):* the clifftop view, the main street and the palace. *B:* the harbour town, with
+your ship lying at the dock. ([from above](gilded-coast-city.jpg))

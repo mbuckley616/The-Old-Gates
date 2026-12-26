@@ -31,7 +31,9 @@ try {
       lawn: { x: 430, z: -200, hx: 330, hz: 500 }, foes: [], tier: () => 4, names: [],
       paint(g, { X, Z, stroke, disc }) {
         const fill = (P, col) => { g.filter = 'blur(1.2px)'; g.fillStyle = col; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1])))); g.fill(); g.filter = 'none'; };
-        for (const P of L.FIELDS) fill(P, '#0000ff'); for (const P of L.VINES) fill(P, '#500000');
+        /* a field's edge wanders and its corners are round, as a plough leaves them */
+        const soft = (P) => { const Q = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); for (let j = 0; j < n; j++) { const t = j / n, c = Math.min(t, 1 - t) * n * 6, k = 9 * Math.max(0, 1 - c / 22) ** 2, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, mx = P.reduce((s, p) => s + p[0], 0) / P.length - x, mz = P.reduce((s, p) => s + p[1], 0) / P.length - z, l = Math.hypot(mx, mz), w = k + U.fbm(x * 0.05, z * 0.05, 3, 71) * 11; Q.push([x + mx / l * w, z + mz / l * w]); } } return Q; };
+        for (const P of L.FIELDS) fill(soft(P), '#0000ff'); for (const P of L.VINES) fill(P, '#500000');
         for (const k in L.ROADS) { stroke(pts(L.ROADS[k]), k === 'royale' || k === 'plain' ? 8 : 5, '#700000', 2); stroke(pts(L.ROADS[k]), k === 'royale' || k === 'plain' ? 5 : 2.6, '#900000', 0.8); } stroke(pts(L.ZIG), 8, '#700000', 1.5); stroke(pts(L.ZIG), 5, '#900000', 0.8);
         g.fillStyle = '#00b800'; const S = 2; for (let z = -700; z < 300; z += S) for (let x = 100; x < 680; x += S) { const n = z < -100; if (L.polyD(x, z, n ? L.NORTH : L.SOUTH) > 0) continue; const e = L.inland(x, z); if (n && z > -470 && z < -262 && e < 186 && x > 470) continue; if (n && z < -474 && U.fbm(x * 0.035, z * 0.035, 2, 77) > -0.06) continue; g.fillRect(X(x), Z(z), S, S); }
         for (let z = 600; z < 850; z += S) for (let x = 270; x < 560; x += S) if (L.polyD(x, z, L.PORT) < 2) g.fillRect(X(x), Z(z), S, S);
