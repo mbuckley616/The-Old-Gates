@@ -118,6 +118,7 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
 /* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
+const TOWN_RIDE = [0, -106, 0];   /* the foot of Ironhaven's main street (Session 3645) */
 const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
 const LEFT_AT = [facing(-51.5, 244, -50, 200), { zone: 'vale', x: -50, y: 60, z: 303, yaw: 0 }];
 /* and three to choose from (Session 3533), side by side across the road six metres ahead, facing the way you do */
@@ -213,6 +214,7 @@ const LOOT_ROWS = [
 ];
 /* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
    and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
+const CLOAK_IDS = ['blue_cloak', 'sack_cape', 'hide_cloak', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak', 'moth_cloak', 'feather_cloak', 'ember_cloak'];
 const GEAR_AT = facing(152, -78, 168, -36);
 const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
 const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];
@@ -342,7 +344,12 @@ export const JUMPS = {
   /* the rags a new character wakes in, with the first pieces to put on over them (Session 3635; his note of 26 Dec 2026) */
   rags: { name: 'In rags, with the first armour in your pack', what: 'On the road by the village in what a new character wakes in: a worn shirt, a cord for a belt, bare arms, torn trousers, bound feet. In the pack are the leather jerkin, cap, gloves and greaves, and the first iron hat, gauntlets and greaves. Put each on by itself and look at yourself from behind: each should change your outline, and each is heard as it goes on, by what it is made of.', hour: 10.5,
     say: 'You are in what you woke in. The first leather and iron are in your pack: put each on and look.',
-    at: GEAR_AT, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves']) give(id, 1, true); } },
+    at: GEAR_AT, bare: true, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves', 'blue_cloak']) give(id, 1, true); } },
+  /* every cloak there is, in the pack, with none on (Session 3640; his answer on #3144) */
+  cloaks: { name: 'Ten cloaks in your pack', what: 'On the road by the village in rags with nothing on your back, and ten cloaks in the pack: put each on and look at yourself from behind. They differ in length, in the cut of the hem, in pattern and in how the cloth moves. Three are enchanted and say what they do while warm; three embers are in the pack to feed them. The glide works with or without one.', hour: 10.5,
+    say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
+    at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
+
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },
@@ -461,9 +468,12 @@ export const JUMPS = {
   'horse-own': { name: 'Your own horse, and the way to the vale', what: 'The Deepwood’s road close to the pass, a clear morning, with your own horse beside you, a Quick grey. Press E to get up and ride east: about seventy metres on, the road goes through the pass into the vale and the horse goes with you. Get down anywhere, walk off, and hold E with nothing in reach to whistle. The map (M) shows where it stands.', hour: 9, zone: 'deepwood',
     say: 'Get up on your horse and ride on down the road, into the vale.',
     at: OWN_ROAD, setup() { blooded(); ownHorse('quick'); standHorse(besideMe('deepwood', OWN_ROAD)); } },
-  'horse-whistle': { name: 'Whistle for your horse', what: 'The road south of Ashenmoor, a clear morning, facing the village. You own the Plain bay and left it down the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it into the village, where it will only trot, or a long way off and whistle again from there.', hour: 9,
+  'horse-whistle': { name: 'Whistle for your horse', what: 'The road south of Ashenmoor, a clear morning, facing the village. You own the Plain bay and left it down the road, about sixty metres behind you. Hold E for half a second with nothing in reach: you whistle, it whinnies and it canters up to you. Then ride it into the village, or a long way off and whistle again from there.', hour: 9,
     say: 'Hold interact to whistle for your horse.',
     at: LEFT_AT[0], setup() { blooded(); ownHorse('plain'); standHorse(LEFT_AT[1]); } },
+  'horse-town': { name: 'Ride through the capital', what: 'Just inside the great gate of Ironhaven, the capital, mid-morning, with your own horse beside you, a Plain bay. The main street climbs straight ahead to the square. Get up and gallop up it: the horse keeps its speed in a town, goes round people by itself, and they jump clear of it. The market, off to the left, is the narrowest and fullest place to try it.', hour: 9.75, zone: 'ironhaven',
+    say: 'Get up on your horse and gallop up the street.',
+    at: TOWN_RIDE, setup() { blooded(); ownHorse('plain'); standHorse({ ...besideMe('ironhaven', TOWN_RIDE), y: 222 }); } },
   'ride-pick': { name: 'Riding: three horses', what: 'The same road, with three saddled horses side by side in front of you that differ plainly. The Quick grey is fast off the mark, turns tightly and has the highest top speed, but tires soon and jumps low. The Steady black is slow to start and wide in the turn, but gallops three times as long and jumps highest. The Plain bay is the middle. Walk up to one and its name is in the prompt; ride each along the road and over the rail and the log on the left verge.', hour: 8.4, zone: 'deepwood',
     say: 'Three horses: walk up to one and press E. Try each.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'pick'); } },
@@ -1203,7 +1213,9 @@ export function runJump(id) {
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
-  startJump(j, () => quietly(() => { j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
+  /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
+     but one that wakes there, or one whose row says `bare` */
+  startJump(j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
   G.jumped = id;
   return true;
 }

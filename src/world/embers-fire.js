@@ -9,7 +9,7 @@ import { E, ID, isShut, shutGroup, ROOMSOF } from './embers.js';
 import { flames } from './ironhaven-rooms-furnace-fire.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), D = E.door, S = E.stair, F = E.fire, L = E.link, A = E.ash;
-const noise = (x, z) => 0.5 + 0.25 * (Math.sin(x * 1.31 + z * 0.67) + Math.sin(x * 0.53 - z * 1.73 + 2.1)) + 0.18 * Math.sin(x * 2.9 + z * 2.3 + 0.7) * Math.sin(z * 3.1 - x * 1.1);
+export const noise = (x, z) => 0.5 + 0.25 * (Math.sin(x * 1.31 + z * 0.67) + Math.sin(x * 0.53 - z * 1.73 + 2.1)) + 0.18 * Math.sin(x * 2.9 + z * 2.3 + 0.7) * Math.sin(z * 3.1 - x * 1.1);
 /* ---------------- the ground and the roof ---------------- */
 const stairY = (x) => E.top * clamp((S.x1 - x) / (S.x1 - S.x0), 0, 1);
 const WAY = { x: 0, y: 0, w: S.hz * 2, h: S.h, rise: S.rise }, LINK = { x: 0, y: 0, w: L.hz * 2, h: L.h, rise: L.rise }, DOOR = { x: 0, y: 0, w: D.w, h: D.h, rise: D.rise };
@@ -37,9 +37,9 @@ const mouth = (x, z) => { const q = F.grille; return !isShut('grille') && Math.a
 function floor(x, z, pad = 0) { if (mouth(x, z)) return null; const w = where(x, z, pad); return !w ? null : w === 'stair' ? stairY(x) : w === 'ash' ? Math.max(0, ashAt(x, z) - A.ankle) : 0; }
 function roof(x, z, pad = 0) { const w = where(x, z, pad); return w === 'stair' ? stairY(x) + headAt(WAY, z) : w === 'last' ? dome(rho(x, z)) : w === 'ash' ? vault(Math.min(x, A.x1), z) : headAt(LINK, z); }
 /* ---------------- drawing ---------------- */
-const INK = { wall: 0x77736c, deep: 0x5e5b57, trim: 0x8f897d, floor: 0x6d6963, mono: 0x7f7a72, ash: 0x8d8a86, ash2: 0x787572, dark: 0x0b0b0d, iron: 0x26272b, rust: 0x4a3526, cloth: 0x8e8774, bone: 0xb0a68c };
+export const INK = { wall: 0x77736c, deep: 0x5e5b57, trim: 0x8f897d, floor: 0x6d6963, mono: 0x7f7a72, ash: 0x8d8a86, ash2: 0x787572, dark: 0x0b0b0d, iron: 0x26272b, rust: 0x4a3526, cloth: 0x8e8774, bone: 0xb0a68c };
 /* a frame against a wall: u along it, y up, v out of it into the room; faces turned to the side they are told */
-function frame(M, o, ax, n) {
+export function frame(M, o, ax, n) {
   const W = (p) => [o[0] + ax[0] * p[0] + n[0] * p[2], p[1], o[1] + ax[1] * p[0] + n[1] * p[2]];
   const K = { M, solid() {}, floor() {}, w: (u, v) => { const p = W([u, 0, v]); return [p[0], p[2]]; },
     Q(a, b, c, d, q, ka = 1, kb = 1, kc = 1, kd = 1) {
@@ -53,7 +53,7 @@ function frame(M, o, ax, n) {
   return K;
 }
 /* an opening's ring of wedge stones, proud of the wall */
-function arch(K, w, y0 = 0, out = 0.1, deep = 0.34) {
+export function arch(K, w, y0 = 0, out = 0.1, deep = 0.34) {
   const n = 9, hs = headAt(w, w.x + w.w / 2 - 1e-4), pts = []; for (let i = 0; i <= n; i++) { const a = PI * (1 - i / n), u = w.x + Math.cos(a) * w.w / 2; const h = i === 0 || i === n ? hs : headAt(w, u); pts.push([w.x + (u - w.x) * 1.035, h + (i === 0 || i === n ? 0 : 0.05)]); }   /* (set back a finger from the opening's edge, whose curve is finer than theirs) */
   const cx = w.x, cy = hs - 0.2;
   for (let i = 0; i < n; i++) {
@@ -73,31 +73,31 @@ function laid(K, w, i) {
     lump(w.x - 0.08, y + 0.17, -d * 0.52, w.w * 0.33, 0.17, 0.2, INK.cloth, SURF.cloth); lump(w.x + w.w * 0.36, y + 0.15, -d * 0.52, 0.12, 0.12, 0.12, INK.cloth, SURF.cloth); M.ink(0x5a4f3c, SURF.cloth, 0.05); for (const u of [-0.3, 0.05, 0.36]) lump(w.x + u, y + 0.18, -d * 0.52, 0.025, 0.2, 0.225, 0x574b38, SURF.cloth);
   } else { const h = 0.24 + 0.12 * R(); lump(w.x, y + 0.1, -d * 0.5, 0.12, 0.1, 0.12, INK.trim, SURF.plain); M.ink([0x6a5a48, 0x55504a, 0x71604a][i % 3], SURF.plain, 0.08); const [x, z] = K.w(w.x, -d * 0.5); M.drum(x, y, z, 0.1, 0.17, h * 0.6, 8, false).drum(x, y + h * 0.6, z, 0.17, 0.08, h * 0.4, 8, false).drum(x, y + h, z, 0.11, 0.09, 0.05, 8, true); }
 }
-const niche = (K, w, i) => { K.M.ink(0x3b3936, SURF.stone, 0.1); K.Q([w.x - w.w / 2, w.y, -w.deep], [w.x + w.w / 2, w.y, -w.deep], [w.x + w.w / 2, w.y + w.h, -w.deep], [w.x - w.w / 2, w.y + w.h, -w.deep], [0, 0, 1], 0.6, 0.6, 0.5, 0.5); laid(K, w, i); K.M.ink(INK.trim, SURF.block, 0.12); K.B(w.x - w.w / 2 - 0.08, w.x + w.w / 2 + 0.08, w.y - 0.1, w.y - 0.005, 0, 0.07); };
+export const niche = (K, w, i) => { K.M.ink(0x3b3936, SURF.stone, 0.1); K.Q([w.x - w.w / 2, w.y, -w.deep], [w.x + w.w / 2, w.y, -w.deep], [w.x + w.w / 2, w.y + w.h, -w.deep], [w.x - w.w / 2, w.y + w.h, -w.deep], [0, 0, 1], 0.6, 0.6, 0.5, 0.5); laid(K, w, i); K.M.ink(INK.trim, SURF.block, 0.12); K.B(w.x - w.w / 2 - 0.08, w.x + w.w / 2 + 0.08, w.y - 0.1, w.y - 0.005, 0, 0.07); };
 /* a stone that binds: upright, a little leaning in toward its head, two bands of writing cut round it. The rows of the kit's
    writing are 1 / 2.8 m high, so a band is one row */
 const ROW = 1 / 2.8;
-function binding(M, x, z, a, b, h, y0 = 0, rows = [4, 6]) {
+export function binding(M, x, z, a, b, h, y0 = 0, rows = [4, 6]) {
   const at = (y) => 1 - 0.16 * (y - y0) / h, C = (y, k = 1) => { const p = at(y) * a * k, q = at(y) * b * k; return [[x - p, y, z - q], [x + p, y, z - q], [x + p, y, z + q], [x - p, y, z + q]]; };
   const ys = [y0 - 0.3, ...rows.flatMap((r) => [r * ROW, (r + 1) * ROW]).filter((y) => y > y0), y0 + h - 0.16];
   for (let k = 0; k + 1 < ys.length; k++) { const cut = rows.some((r) => Math.abs(ys[k] - r * ROW) < 1e-6), p = C(ys[k], cut ? 0.965 : 1), q = C(ys[k + 1], cut ? 0.965 : 1); M.ink(INK.mono, cut ? SURF.etched : SURF.block, 0.05); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.quad(p[j], p[i], q[i], q[j], k ? 1 : 0.7, k ? 1 : 0.7, 1, 1); } if (cut) { M.ink(INK.trim, SURF.block, 0.04); for (const y of [ys[k], ys[k + 1]]) { const u = C(y - 0.03, 1.03), v = C(y + 0.03, 1.03); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.quad(u[j], u[i], v[i], v[j]); } M.quad(v[3], v[2], v[1], v[0]); M.quad(u[0], u[1], u[2], u[3]); } } }
   const p = C(y0 + h - 0.16), q = C(y0 + h, 0.86); M.ink(INK.mono, SURF.block, 0.05); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.quad(p[j], p[i], q[i], q[j]); } M.quad(q[3], q[2], q[1], q[0]);
 }
 /* a lump of fallen rock: an eight-faced thing knocked about, always bulging */
-function boulder(M, x, y, z, r, ink = INK.wall) {
+export function boulder(M, x, y, z, r, ink = INK.wall) {
   const R = () => 0.72 + 0.5 * M.rnd(), t = M.rnd() * 6, P = (a, h, k) => [x + Math.cos(a + t) * k, y + h, z + Math.sin(a + t) * k], n = 6, lo = [], mid = [], hi = [];
   for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; lo.push(P(a, -r * 0.55, r * 0.55 * R())); mid.push(P(a + 0.3, r * (M.rnd() - 0.5) * 0.4, r * R())); hi.push(P(a + 0.1, r * 0.55 * R(), r * 0.6 * R())); }
   M.ink(ink, SURF.block, 0.22); for (let i = 0; i < n; i++) { const j = (i + 1) % n; M.quad(lo[j], lo[i], mid[i], mid[j], 0.6, 0.6, 0.9, 0.9); M.quad(mid[j], mid[i], hi[i], hi[j], 0.9, 0.9, 1, 1); M.tri(hi[j], hi[i], [x, y + r * 0.7, z]); }
 }
 /* a round hearth on its stone foot: a step, a drum with a band of writing, a bowl, its coals */
-function hearth(M, h, foot, high) {
+export function hearth(M, h, foot, high) {
   M.ink(INK.trim, SURF.block, 0.1).drum(h.x, 0, h.z, h.r + foot, h.r + foot * 0.86, 0.16, 16, true, 0.7);
   if (high) { const y = ROW, r = h.r * 0.74; M.ink(INK.mono, SURF.block, 0.06).drum(h.x, 0.16, h.z, r * 1.12, r, y - 0.16, 16, false); M.ink(INK.mono, SURF.etched, 0).drum(h.x, y, h.z, r, r, ROW, 16, false); M.ink(INK.mono, SURF.block, 0.06).drum(h.x, 2 * y, h.z, r, h.r * 1.12, h.y - 2 * y - 0.08, 16, false).drum(h.x, h.y - 0.08, h.z, h.r * 1.2, h.r * 1.2, 0.16, 16, false); }
   else { M.ink(INK.mono, SURF.block, 0.14); for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 2 * PI, r = h.r * 1.06; M.box(h.x + Math.cos(a) * r, 0.3, h.z + Math.sin(a) * r, 0.2, 0.2 + 0.03 * M.rnd(), 0.265, -a, 0.8); } }
   const y = h.y + (high ? 0.08 : -0.02), n = 16; if (high) { M.ink(INK.mono, SURF.block, 0.06); for (let i = 0; i < n; i++) { const p = (k, r, yy) => [h.x + Math.cos(k / n * 2 * PI) * r, yy, h.z + Math.sin(k / n * 2 * PI) * r]; M.quad(p(i, h.r * 1.2, y), p(i, h.r * 0.96, y), p(i + 1, h.r * 0.96, y), p(i + 1, h.r * 1.2, y)); M.quad(p(i, h.r * 0.96, y), p(i, h.r * 0.9, y - 0.2), p(i + 1, h.r * 0.9, y - 0.2), p(i + 1, h.r * 0.96, y)); } }
   M.ink(0x1b1917, SURF.plain, 0.2).drum(h.x, y - 0.24, h.z, h.r * 0.94, h.r * 0.94, 0.05, 14, true); for (let i = 0; i < 26; i++) { const a = M.rnd() * 6.28, r = h.r * 0.75 * Math.sqrt(M.rnd()); boulder(M, h.x + Math.cos(a) * r, y - 0.13 + 0.05 * M.rnd(), h.z + Math.sin(a) * r, 0.08 + 0.05 * M.rnd(), 0x211c18); }
 }
-const put = (M, name, room, lk, kit) => { const a = light(M, lk), m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = kit.stone(room); m.castShadow = false; m.receiveShadow = true; m.updateMatrix(); return m; };
+export const put = (M, name, room, lk, kit, day) => { const a = light(M, lk); if (day) for (let i = 0; i < a.length; i += 2) { a[i + 1] = a[i]; a[i] = 0; } /* `day`: what falls on it is the sky's, and needs no hearth */ const m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = kit.stone(room); m.castShadow = false; m.receiveShadow = true; m.updateMatrix(); return m; };
 
 function build(g, zone, kit) {
   const out = { fires: [], glows: [], spots: [] }, last = ROOMSOF.last, ash = ROOMSOF.ash;
@@ -207,7 +207,7 @@ function build(g, zone, kit) {
   return out;
 }
 /* an arch across a vault at `x`: its underside `d` below the vault, `w` wide; `cut`: a line of writing along it */
-function rib(M, Q, top, hz, x, w, d, n, cut) {
+export function rib(M, Q, top, hz, x, w, d, n, cut) {
   const pts = []; for (let i = 0; i <= n; i++) { const z = -Math.cos(i / n * PI) * hz, k = (hz - d) / hz; pts.push([z * k, top(z) - (i === 0 || i === n ? 0 : d * Math.sin(i / n * PI)), z, top(z)]); }
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[i + 1], nn = [0, -1, -(a[0] + b[0]) * 0.15], S0 = x - w / 2, S1 = x + w / 2; M.ink(INK.trim, SURF.block, 0.14);
     if (cut) { const c0 = Math.round(x / ROW) * ROW - ROW / 2 + ROW / 2, r0 = Math.max(S0 + 0.05, c0 - ROW / 2), r1 = Math.min(S1 - 0.05, r0 + ROW); for (const [p, q, s] of [[S0, r0, 0], [r0, r1, 1], [r1, S1, 0]]) { M.ink(INK.trim, s ? SURF.etched : SURF.block, s ? 0 : 0.14); Q([p, a[1], a[0]], [q, a[1], a[0]], [q, b[1], b[0]], [p, b[1], b[0]], nn); } M.ink(INK.trim, SURF.block, 0.14); }
@@ -243,3 +243,5 @@ export const FIRE = {
 };
 /* what a jump-in's character carries, given by game/embers.js (this file changes nothing of the player's) */
 let EMBER_KIT = () => {}; export const outfit = (fn) => { EMBER_KIT = fn; };
+/* and for a later piece's: a torch in the hand, and the hearths of the rooms before it burning, their dead laid */
+export const ready = (lit = []) => EMBER_KIT(true, lit);

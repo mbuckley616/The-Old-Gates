@@ -77,6 +77,20 @@ for (const k in MOVES) Object.assign(MOVES[k], { noHit: true, armor: true, heavy
 // ---- the floor its jump-ins stand it on: great flagstones, level, over the grass, with a sloped apron all round. Built
 // when its row is asked for and taken away with it. The widest level grass in the vale's north-west with nothing near it
 export const COLOSSUS_AT = { x: -480, z: 480, half: 26, apron: 12, post: -4, from: 18 };
+/* where it fights: its middle, how far out things may land (`half`, square, or round if `round`), how far it walks and how
+   far out one it throws may land. A row may bring its own (`arena`; the ring of stones, world/embers-ring.js; Session 3644),
+   and with it what that place does to it:
+     lit()          whether its light can be seen and struck now; without it, always
+     black          it is so dark there that its shadow is not seen, and is not drawn
+     slab           the colour of the stones it throws, if they are the place's own
+     rest           the least seconds between two of its throws (none, in the open)
+     hue            the colour of its light, [r, g, b] to the brightest, for the blue it has
+     hit(x, z, r)   something heavy of its came down there
+     fires()        what it would put out: [{ x, z }], the ones that have burned long enough for it to mind. It goes to them when nobody is near it */
+const OPEN = { x: COLOSSUS_AT.x, z: COLOSSUS_AT.z, half: COLOSSUS_AT.half - 2, walk: GIANT.walk, keepIn: GIANT.keepIn, round: false };
+/* how it goes for a fire: how far off one must be to be let alone, how near it leaves it for you, how near the fire it stands to
+   stamp, how fast it goes, and how long it leaves the others be after one, or after it was drawn off */
+export const HUNT = { let: 5.2, off: 3.6, at: 3.7, pace: 2.5, wait: 15, drawn: 6, most: 14, first: 9 };
 let arena = null, slabMat = null;
 function buildArena() {
   if (arena) return arena;
@@ -201,8 +215,10 @@ export class GiantAnim {
     this.bare = bare; const lit = (0.35 + 0.65 * open) * sat(wake * 1.4 - 0.3) * (1 + 0.5 * this.crackT);
     /* from far off its seams are what tells it from the rock behind it, so they are a little brighter there */
     const far = G.camera ? 1 + 1.6 * smooth(20, 60, Math.hypot(G.camera.position.x - s.x, G.camera.position.z - s.z)) : 1;
-    shine(this.rig, F, this.dim * sat(wake) * far, hot, this.core, lit, lerp(0.75, 1.35, open), this.t, legs); this.scale();
-    this.rig.mesh.material.userData.seam.value = this.dim * (0.35 + 0.65 * wake) * far;
+    const ar = f.ar; this.show = damp(this.show ?? 1, !ar.lit || ar.lit() ? 1 : 0, 3, dt); const sh = this.show;   /* what shows it: a fire in the room, where the place asks for one */
+    shine(this.rig, F, this.dim * sat(wake) * far * (0.12 + 0.88 * sh), hot, this.core, lit * sh, lerp(0.75, 1.35, open), this.t, legs); this.scale();
+    if (e.way) layWay(this.f);   /* the way up goes with the stones, whoever is moving them */
+    this.rig.mesh.material.userData.seam.value = this.dim * (0.35 + 0.65 * wake) * far * (0.12 + 0.88 * sh);
   }
   scale() { const h = G.renderer ? G.renderer.domElement.height : 600; this.rig.gaps.material.uniforms.uScale.value = h / (2 * Math.tan((G.camera ? G.camera.fov : 58) * Math.PI / 360)); }
   /* its feet, or with those gone its hands: each stays where it was put until the body has gone on, and then is lifted
@@ -280,13 +296,13 @@ export function on(f, o, pad = 0) { const w = f.co.way; if (!w) return false; fo
 // ---- slabs: thrown, they stand where they came down. One is a tall stone with its broken foot beside it: the foot is a
 // step, and from the tall one's top a jump is a jump from two metres up. Solid as anything built is
 const STEP = { h: 0.95, w: 0.62 }, TALL = { h: 2.05, w: 1.15 };
-function slabMesh(n) {
-  const M = new Mesher(700 + n * 13); M.at(0, 0, 0); M.ink([0x8b877c, 0x7d7a72, 0x969083][n % 3], 15, 0.12); M.box(0, TALL.h / 2 - 0.4, 0, TALL.w, TALL.h / 2 + 0.4, 0.36, 0.0); M.box(0.1, TALL.h - 0.16, 0, TALL.w + 0.08, 0.1, 0.44); M.box(-TALL.w - STEP.w + 0.06, STEP.h / 2 - 0.3, 0.1, STEP.w, STEP.h / 2 + 0.3, 0.42, 0.12); M.box(-TALL.w - 0.7, STEP.h + 0.02, 0.05, 0.3, 0.05, 0.3, 0.5);
+function slabMesh(n, ink) {
+  const M = new Mesher(700 + n * 13); M.at(0, 0, 0); M.ink(ink || [0x8b877c, 0x7d7a72, 0x969083][n % 3], 15, 0.12); M.box(0, TALL.h / 2 - 0.4, 0, TALL.w, TALL.h / 2 + 0.4, 0.36, 0.0); M.box(0.1, TALL.h - 0.16, 0, TALL.w + 0.08, 0.1, 0.44); M.box(-TALL.w - STEP.w + 0.06, STEP.h / 2 - 0.3, 0.1, STEP.w, STEP.h / 2 + 0.3, 0.42, 0.12); M.box(-TALL.w - 0.7, STEP.h + 0.02, 0.05, 0.3, 0.05, 0.3, 0.5);
   const R = rng('giant:slab' + n); for (let i = 0; i < 7; i++) M.box((R() - 0.5) * 4.2, 0.04, (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.7), 0.1 + R() * 0.16, 0.08 + R() * 0.08, 0.1 + R() * 0.14, R() * 3); void SURF;
   const m = M.mesh('giant-slab'); m.matrixAutoUpdate = true; return m;
 }
 function throwSlab(f, to) {
-  const e = f.co, from = f.anim.hand(1, new V3()).lerp(f.anim.hand(-1, _a), 0.5), T = MOVES.throw.fly, n = e.slabN++, m = slabMesh(n); G.scene.add(m);
+  const e = f.co; e.thrownT = G.t; const from = f.anim.hand(1, new V3()).lerp(f.anim.hand(-1, _a), 0.5), T = MOVES.throw.fly, n = e.slabN++, m = slabMesh(n, f.ar.slab); G.scene.add(m);
   e.flying.push({ from, to: to.clone(), t: 0, T, m, yaw: Math.atan2(-(to.x - f.pos.x), -(to.z - f.pos.z)), n: ++f.swingN, id: f.id + ':slab:' + n, mark: mark(f, to, MOVES.throw.r) }); say('giant_drag', f.pos, 1);
 }
 function standSlab(f, q) {
@@ -298,7 +314,7 @@ function breakSlab(f, q, quiet) {
   const e = f.co, i = e.slabs.indexOf(q); if (i >= 0) e.slabs.splice(i, 1); const Z = Zones[f.zone]; for (const it of q.items) Z.remove(it); for (const F of q.floors) { const k = Z.floors.indexOf(F); if (k >= 0) Z.floors.splice(k, 1); }
   q.m.parent?.remove(q.m); q.m.geometry.dispose(); if (quiet) return; say('giant_crack', q.m.position, 1); if (G.fx) for (let k = 0; k < 14; k++) G.fx.dust(_a.set(q.x + (Math.random() - 0.5) * 2, f.pos.y + Math.random() * 1.8, q.z + (Math.random() - 0.5) * 2), 2);
 }
-const smash = (f, x, z, r) => { for (const q of f.co.slabs.slice()) if (Math.hypot(q.x - x, q.z - z) < r) breakSlab(f, q); };
+const smash = (f, x, z, r) => { if (f.ar.hit) f.ar.hit(x, z, r, f); for (const q of f.co.slabs.slice()) if (Math.hypot(q.x - x, q.z - z) < r) breakSlab(f, q); };
 /* whether a slab stands on the line from one point to another */
 function behind(f, x0, z0, x1, z1) { for (const q of f.co.slabs) { const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1, k = clamp(((q.x - x0) * dx + (q.z - z0) * dz) / l2, 0, 1); if (k > 0.05 && k < 0.98 && Math.hypot(x0 + dx * k - q.x, z0 + dz * k - q.z) < 1.0) return q; } return null; }
 
@@ -316,7 +332,7 @@ function ripple(f, x, z) { shapes(); const m = new THREE.Mesh(hoopG, lightMat())
 
 // ---- its blows on a body. One who is thrown is never thrown off its floor: a way that would end outside is turned in
 function send(f, o, kx, kz, T) {
-  const A = COLOSSUS_AT, far = T.fling * (T.up / 12 + 0.25), ex = o.pos.x + kx * far - A.x, ez = o.pos.z + kz * far - A.z; if (Math.max(Math.abs(ex), Math.abs(ez)) > GIANT.keepIn) { const l = Math.hypot(o.pos.x - A.x, o.pos.z - A.z) || 1; kx = -(o.pos.x - A.x) / l; kz = -(o.pos.z - A.z) / l; }
+  const A = f.ar, far = T.fling * (T.up / 12 + 0.25), ex = o.pos.x + kx * far - A.x, ez = o.pos.z + kz * far - A.z; if ((A.round ? Math.hypot(ex, ez) : Math.max(Math.abs(ex), Math.abs(ez))) > A.keepIn) { const l = Math.hypot(o.pos.x - A.x, o.pos.z - A.z) || 1; kx = -(o.pos.x - A.x) / l; kz = -(o.pos.z - A.z) / l; }
   return throwDown(o, f, kx, kz, T);
 }
 function land(f, o, def, T, n, fx, fz, ax, az) {
@@ -330,7 +346,7 @@ const boom = (f, x, z, r, k) => { say('giant_slam', _a.set(x, f.pos.y, z), 1); c
 function tick(f, dt, dead) {
   const e = f.co, here = f.zone === G.zone;
   for (let i = e.flying.length - 1; i >= 0; i--) {
-    const q = e.flying[i]; q.t += dt; const u = q.t / q.T; q.m.position.lerpVectors(q.from, q.to, sat(u)); q.m.position.y = lerp(q.from.y, f.pos.y, u) + 4 * 3.4 * u * (1 - u); q.m.rotation.set((1 - u) * 5.5, q.yaw, (1 - u) * 1.2); q.m.visible = here; markAt(q.mark, sat(u * 1.6 + 0.25));
+    const q = e.flying[i]; q.t += dt; const u = q.t / q.T; q.m.position.lerpVectors(q.from, q.to, sat(u)); q.m.position.y = lerp(q.from.y, f.pos.y, u) + 4 * 3.4 * u * (1 - u); q.m.rotation.set((1 - u) * 5.5, q.yaw, (1 - u) * 1.2); q.m.visible = here && G.camera.position.distanceToSquared(q.m.position) > 7.3; /* it may pass over the view, and never fill it */ markAt(q.mark, sat(u * 1.6 + 0.25));
     if (u < 1) continue; e.flying.splice(i, 1); dropMark(q.mark); if (dead) { q.m.parent?.remove(q.m); q.m.geometry.dispose(); continue; }
     boom(f, q.to.x, q.to.z, MOVES.throw.r, 0.5); smash(f, q.to.x, q.to.z, 2.4); crush(f, q.to.x, q.to.z, MOVES.throw.r, SLAB, LIGHT); standSlab(f, q);
   }
@@ -347,7 +363,7 @@ function clearAll(f) { const e = f.co; unmark(f); dropWay(f); for (const q of e.
 
 // ---- its mind
 const fresh = () => ({ awake: false, phase2: false, slabs: [], flying: [], waves: [], way: null, mark: null, lanes: null, held: null, slabN: 0, cd: {}, last: null, knee: [0, 0], need: GIANT.need, part: 'stone', partT: -9, cur: null, hands: [{ x: 0, z: 0, y: 0, t: 1 }, { x: 0, z: 0, y: 0, t: 1 }] });
-function calm(f) { clearAll(f); Object.assign(f.co, fresh()); const a = f.anim; a.dying = false; a.started = false; a.coreK = 0; for (const q of a.feet) q.set = false; if (G.boss === f) G.boss = null; }
+function calm(f) { clearAll(f); Object.assign(f.co, fresh()); f.act = null; const a = f.anim; a.dying = false; a.started = false; a.coreK = 0; for (const q of a.feet) q.set = false; if (G.boss === f) G.boss = null; }
 function begin(f, k, o) { const a = f.startMove(MOVES[k]); Object.assign(a, { rate: 1, side: 1, did: false, hits: new Set() }, o); f.vel.x *= 0.3; f.vel.z *= 0.3; f.co.cd[k] = G.t + (GIANT.cd[k] || 0) * (f.co.phase2 ? GIANT.quick : 1) + MOVES[k].dur; f.co.last = k; f.co.cur = a; return a; }
 /* a point before it, no nearer and no further than the arm comes down */
 function aimFist(f, tg, side) { const d = MOVES.fist, dx = tg.pos.x - f.pos.x, dz = tg.pos.z - f.pos.z, l = Math.hypot(dx, dz) || 1, r = clamp(l, d.near, d.far), y = Math.atan2(-dx, -dz), off = clamp(angDelta(f.yaw, y), -0.5, 0.5), an = f.yaw + off; void side; return _c.set(f.pos.x - Math.sin(an) * r, f.pos.y + 0.73, f.pos.z - Math.cos(an) * r).clone(); }
@@ -355,24 +371,23 @@ function aimFist(f, tg, side) { const d = MOVES.fist, dx = tg.pos.x - f.pos.x, d
 export function mind(f, dt, tg, d) {
   const e = f.co; tick(f, dt, false); if (f.mode !== 'move') f.mode = 'move';
   if (f.ai !== 'fight') { if (e.awake || f.act) { f.act = null; calm(f); } return false; }
-  if (!tg || f.distHome() > f.leash || d > 48) { f.act = null; calm(f); f.ai = 'return'; f.off = true; return true; }
+  if (!tg || f.distHome() > f.leash || d > 48) { f.act = null; calm(f); f.ai = 'return'; if (tg) f.off = true; /* with nobody to be seen (shadow's dark) it has lost you, not drawn off, and may notice you again */ return true; }
   if (!G.boss) G.boss = f; spot(f, tg);
-  /* nothing done to it takes a blow it has begun away from it (a flash that blinds clears `act`): it goes through with it */
-  if (!f.act && e.cur) f.act = e.cur;
   /* `apart` leaves one who has been thrown down alone; its stones do not lie on them all the same */
   for (const o of targets(f)) if (o.down && !o.dead && o.zone === f.zone && f.dist0(o) < 9) f.shove(o);
   if (f.act) { act(f, dt, tg, d); return true; }
   if (!e.awake) { begin(f, 'rise'); say('giant_wake', f.pos, 1); return true; }
   if (!e.phase2 && f.hp <= f.hpMax * GIANT.half) { begin(f, 'burst'); say('giant_hum', f.pos, 1); return true; }
-  const want = f.yawTo0(tg), off = Math.abs(angDelta(f.yaw, want)), can = (k) => G.t >= (e.cd[k] || -9);
+  if (f.ar.fires && hunt(f, dt, tg, d)) return true;
+  const want = f.yawTo0(tg), off = Math.abs(angDelta(f.yaw, want)), can = (k) => G.t >= (e.cd[k] || -9), may = !f.ar.rest || G.t - (e.thrownT ?? -99) > f.ar.rest;
   f.yaw = dampAngle(f.yaw, want, e.phase2 ? 1.9 : f.turn, dt);
   if (f.cool <= 0) {
     const R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day); let mv = null; const L = [], add = (k, w) => { if (can(k) && w > 0) L.push([k, k === e.last ? w * 0.25 : w]); };
     if (!e.phase2) {
       if (d < GIANT.nearR) { add('stamp', 5); if (!L.length) add('scatter', 1); }
-      else if (off < 0.55) { if (d < 4.6) add('stamp', 2); if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('scatter', 1.6); } else { add('throw', 3); if (d < 12) add('scatter', 0.8); } }
+      else if (off < 0.55) { if (d < 4.6) add('stamp', 2); if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('scatter', 1.6); } else { if (may) add('throw', 3); if (d < 12) add('scatter', 0.8); } }
     } else if (d < GIANT.nearR) { add('haul', 4); add('scatter', 2); }
-    else if (off < 0.55) { if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('haul', 2.2); add('scatter', 1.4); } else { add('haul', d < 12 ? 2 : 0); add('throw', 2); add('scatter', 0.6); } }
+    else if (off < 0.55) { if (d < GIANT.farR) { add('fist', 4); add('sweep', d < 7.6 ? 2.6 : 0); add('haul', 2.2); add('scatter', 1.4); } else { add('haul', d < 12 ? 2 : 0); if (may) add('throw', 2); add('scatter', 0.6); } }
     let sum = 0; for (const q of L) sum += q[1]; let r = R() * sum; for (const q of L) { r -= q[1]; if (r <= 0) { mv = q[0]; break; } }
     if (mv) {
       const rel = angDelta(f.yaw, want), side = mv === 'stamp' ? (rel > 0 ? -1 : 1) : e.phase2 && (mv === 'fist' || mv === 'sweep') ? (rel > 0 ? -1 : 1) * (mv === 'sweep' ? -1 : 1) : 1, a = begin(f, mv, { side });
@@ -382,8 +397,18 @@ export function mind(f, dt, tg, d) {
   }
   /* between blows it walks: at its mark while it stands off, and back a little from one at its feet it cannot yet stamp at */
   const sp = f.k.walk * (e.phase2 ? 1.25 : 1), go = d > 6 ? 1 : d < 3 && !can('stamp') && !e.phase2 ? -0.6 : 0, slow = off > 1 ? 0.25 : 1; let vx = -Math.sin(f.yaw) * sp * go * slow, vz = -Math.cos(f.yaw) * sp * go * slow;
-  const A = COLOSSUS_AT, hx = f.pos.x - A.x, hz = f.pos.z - A.z, hd = Math.hypot(hx, hz); if (hd > GIANT.walk - 1) { const ox = hx / hd, oz = hz / hd, o = vx * ox + vz * oz; if (o > 0) { vx -= ox * o; vz -= oz * o; } if (hd > GIANT.walk) { vx -= ox; vz -= oz; } }
+  const A = f.ar, hx = f.pos.x - A.x, hz = f.pos.z - A.z, hd = Math.hypot(hx, hz); if (hd > A.walk - 1) { const ox = hx / hd, oz = hz / hd, o = vx * ox + vz * oz; if (o > 0) { vx -= ox * o; vz -= oz * o; } if (hd > A.walk) { vx -= ox; vz -= oz; } }
   f.vel.x = damp(f.vel.x, vx, 3, dt); f.vel.z = damp(f.vel.z, vz, 3, dt); return true;
+}
+/* a fire is what shows its light. It turns from you and goes to put one out, unless you are close enough to matter more;
+   and what it puts it out with is a blow of its own, that leaves it as open as that blow always does */
+function hunt(f, dt, tg, d) {
+  const e = f.co, L = f.ar.fires(); if (e.huntT === undefined) e.huntT = G.t + HUNT.first; if (!L.length) { e.hunt = null; return false; }
+  if (!e.hunt) { if (G.t < e.huntT || d < HUNT.let || f.cool > 0) return false; const q = L.sort((a, b) => Math.hypot(a.x - f.pos.x, a.z - f.pos.z) - Math.hypot(b.x - f.pos.x, b.z - f.pos.z))[0]; e.hunt = { pos: new V3(q.x, f.pos.y, q.z), t: 0 }; say('giant_hum', f.pos, 1); }
+  const h = e.hunt; h.t += dt; if (d < HUNT.off || h.t > HUNT.most || !L.some((q) => q.x === h.pos.x && q.z === h.pos.z)) { e.hunt = null; e.huntT = G.t + HUNT.drawn; return false; }
+  const l = f.dist0(h), want = f.yawTo0(h), off = Math.abs(angDelta(f.yaw, want)); f.yaw = dampAngle(f.yaw, want, 1.9, dt);
+  const near = e.phase2 ? 6.4 : HUNT.at; if (l < near && off < 0.35) { const k = e.phase2 ? 'fist' : 'stamp', side = angDelta(f.yaw, want) > 0 ? -1 : 1, a = begin(f, k, { side, at: h }); if (k === 'stamp') { const q = f.anim.feet[side > 0 ? 0 : 1]; a.tx = q.x; a.tz = q.z; } else { e.mark = mark(f, h.pos, MOVES.fist.r); a.to = aimFist(f, h, side); } say('giant_lift', f.pos, 1); e.hunt = null; e.huntT = G.t + HUNT.wait; return true; }
+  const v = l > near - 0.4 ? HUNT.pace * (off > 1 ? 0.2 : 1) : 0; f.vel.x = damp(f.vel.x, -Math.sin(f.yaw) * v, 3, dt); f.vel.z = damp(f.vel.z, -Math.cos(f.yaw) * v, 3, dt); return true;
 }
 /* what one who has it marked is turned at: its light when it can be come at, an open knee, the nearest stone of it */
 function spot(f, tg) {
@@ -393,16 +418,16 @@ function spot(f, tg) {
   if (e.way) { m.setFromMatrixPosition(an.F.m[f.act && f.act.side < 0 ? 'lH' : 'rH']); return; }
   let b = 1e9; for (const s of f.rig.stones) { if (s.chip || s.pos.y > tg.pos.y + 2.2) continue; const q = Math.hypot(s.pos.x - tg.pos.x, s.pos.z - tg.pos.z) - s.r; if (q < b) { b = q; m.copy(s.pos); } } if (b === 1e9) m.copy(f.pos);
 }
-const bared = (f) => !f.dead && f.anim.open > 0.45 && f.co.awake;
+const bared = (f) => !f.dead && f.anim.open > 0.45 && f.co.awake && (!f.ar.lit || f.ar.lit());
 
 /* the move in hand */
 function act(f, dt, tg, d) {
-  const e = f.co, a = f.act, df = a.def, pose = df.pose, an = f.anim, want = f.yawTo0(tg), t0 = a.t; const alive = f.runMove(dt), t = a.t, first = !a.did && t >= df.at; if (first) a.did = true; const at = (k) => t0 < k && t >= k;
+  const e = f.co, a = f.act, df = a.def, pose = df.pose, an = f.anim, aim = a.at || tg /* a fire it means to put out, or you */, want = f.yawTo0(aim), t0 = a.t; const alive = f.runMove(dt), t = a.t, first = !a.did && t >= df.at; if (first) a.did = true; const at = (k) => t0 < k && t >= k;
   f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt);
   const turn = (k) => { f.yaw = dampAngle(f.yaw, want, k, dt); };
   if (pose === 'rise') { if (first) { e.awake = true; boom(f, f.pos.x, f.pos.z, 3, 0.4); } }
   else if (pose === 'fist') {
-    if (t < df.at - df.lock) { turn(e.phase2 ? 2.4 : 1.9); a.to = aimFist(f, tg, a.side); }
+    if (t < df.at - df.lock) { turn(e.phase2 ? 2.4 : 1.9); a.to = aimFist(f, aim, a.side); }
     const pn = an.pin[a.side < 0 ? 'L' : 'R']; if (t < df.at + 0.2) pn.p.copy(a.to); if (e.mark) { markAt(e.mark, sat(t / (df.at - 0.2)), a.to.x, a.to.z); }
     if (first) { unmark(f); boom(f, a.to.x, a.to.z, df.r + 0.4, 0.75); smash(f, a.to.x, a.to.z, 2.6); crush(f, a.to.x, a.to.z, df.r, FIST, KNOCK); }
     const lift = df.at + df.hold; if (at(df.at + 0.35)) say('giant_open', an.core, 1); if (at(lift - df.warn)) say('giant_hum', an.core, 1);
@@ -411,7 +436,7 @@ function act(f, dt, tg, d) {
     if (at(lift)) { shake(f); dropWay(f); say('giant_drag', f.pos, 1); }
   } else if (pose === 'stamp') {
     const q = an.feet[a.side > 0 ? 0 : 1];
-    if (t < df.at - df.lock) { turn(0.8); /* the foot goes where its mark stands, as far as the leg goes */ an.world({ x: f.pos.x, y: 0, z: f.pos.z, yaw: f.yaw }, a.side * 0.98, 0, 0, _a); const dx = tg.pos.x - _a.x, dz = tg.pos.z - _a.z, l = Math.hypot(dx, dz) || 1, k = Math.min(l, df.reach) / l; a.tx = _a.x + dx * k; a.tz = _a.z + dz * k; }
+    if (t < df.at - df.lock) { turn(0.8); /* the foot goes where its mark stands, as far as the leg goes */ an.world({ x: f.pos.x, y: 0, z: f.pos.z, yaw: f.yaw }, a.side * 0.98, 0, 0, _a); const dx = aim.pos.x - _a.x, dz = aim.pos.z - _a.z, l = Math.hypot(dx, dz) || 1, k = Math.min(l, df.reach) / l; a.tx = _a.x + dx * k; a.tz = _a.z + dz * k; }
     if (!e.mark && !a.did) e.mark = mark(f, q, df.r); if (e.mark) markAt(e.mark, sat(t / (df.at - 0.2)), a.tx, a.tz);
     if (first) { unmark(f); boom(f, a.tx, a.tz, df.r + 0.5, 0.65); smash(f, a.tx, a.tz, 2.4); const n = crush(f, a.tx, a.tz, df.r, STAMP, KNOCK); a.missed = n === 0; ripple(f, a.tx, a.tz); if (a.missed) say('giant_open', q.p || f.pos, 0.8); else a.t = Math.max(a.t, 0); }
     if (a.did && !a.missed && t > df.at + 1.2) { over1(f, a); return; }
@@ -421,10 +446,10 @@ function act(f, dt, tg, d) {
     if (t < df.at - 0.1) turn(2.2);
     if (at(0.5)) { e.held = slabMesh(e.slabN); G.scene.add(e.held); say('giant_drag', f.pos, 1); G.cam?.shake(0.2); }
     if (e.held) { an.hand(1, _a); an.hand(-1, _b); e.held.position.lerpVectors(_a, _b, 0.5); const u = smooth(0.55, 1.05, t); e.held.position.x -= Math.sin(f.yaw) * 0.5 * (1 - u); e.held.position.z -= Math.cos(f.yaw) * 0.5 * (1 - u); e.held.position.y += lerp(-0.6, 0.55, u); e.held.rotation.set(lerp(0.2, 1.5, u), f.yaw, 0.12 * u, 'YXZ');   /* flat over its head, on both hands */ }
-    if (first) { unmark(f); const lead = df.fly * 0.55; _c.set(tg.pos.x + tg.vel.x * lead, f.pos.y, tg.pos.z + tg.vel.z * lead); const A = COLOSSUS_AT; _c.x = clamp(_c.x, A.x - A.half + 2, A.x + A.half - 2); _c.z = clamp(_c.z, A.z - A.half + 2, A.z + A.half - 2); throwSlab(f, _c); }
+    if (first) { unmark(f); const lead = df.fly * 0.55; _c.set(tg.pos.x + tg.vel.x * lead, f.pos.y, tg.pos.z + tg.vel.z * lead); const A = f.ar; if (A.round) { const ox = _c.x - A.x, oz = _c.z - A.z, k = Math.min(1, A.half / (Math.hypot(ox, oz) || 1)); _c.x = A.x + ox * k; _c.z = A.z + oz * k; } else { _c.x = clamp(_c.x, A.x - A.half, A.x + A.half); _c.z = clamp(_c.z, A.z - A.half, A.z + A.half); } throwSlab(f, _c); }
   } else if (pose === 'scatter') scatter(f, a, t0, t);
   else if (pose === 'kneel') { if (first) { boom(f, f.pos.x - Math.sin(f.yaw) * 1.5, f.pos.z - Math.cos(f.yaw) * 1.5, 3, 0.6); } if (at(df.open)) say('giant_open', f.pos, 1); if (at(df.shut - 0.6)) say('giant_hum', f.pos, 0.8); }
-  else if (pose === 'burst') { if (first) { e.phase2 = true; e.cd = { scatter: G.t + 8, throw: G.t + 5 }; for (const q of e.hands) q.set = false; say('giant_burst', f.pos, 1); boom(f, f.pos.x, f.pos.z, 4, 0.8); if (G.fx) G.fx.burst(_a.set(f.pos.x, f.pos.y + 2, f.pos.z), BLUE, 60, 9, 0.16); } }
+  else if (pose === 'burst') { if (first) { e.phase2 = true; e.cd = { scatter: G.t + 8, throw: G.t + 5 }; for (const q of e.hands) q.set = false; say('giant_burst', f.pos, 1); boom(f, f.pos.x, f.pos.z, 4, 0.8); if (G.fx) G.fx.burst(_a.set(f.pos.x, f.pos.y + 2, f.pos.z), f.ar.hue || BLUE, 60, 9, 0.16); } }
   else if (pose === 'haul') {
     if (t < df.at - 0.4) { turn(2.6); a.go = clamp(d - 1.2, 0, 7.5); a.yaw0 = f.yaw; lane1(f, a, sat(t / (df.at - 0.5)), a.go + 2.4, df.r); } else if (!a.did && e.lanes) lane1(f, a, 1, a.go + 2.4, df.r);
     if (first) { unmark(f); a.nn = ++f.swingN; say('giant_drag', f.pos, 1); say('giant_slam', f.pos, 0.9); G.cam?.shake(0.6); }
@@ -438,7 +463,7 @@ function act(f, dt, tg, d) {
   }
   if (!alive) over1(f, a);
 }
-function over1(f, a) { unmark(f); dropWay(f); f.act = null; f.co.cur = null; f.mode = 'move'; const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day); f.cool = R.range(f.k.gap[0], f.k.gap[1]) * (f.co.phase2 ? GIANT.quick : 1); if (a.def.pose === 'burst' || a.def.pose === 'rise') f.cool = 0.5; }
+function over1(f, a) { unmark(f); dropWay(f); f.co.cur = null; f.act = null; f.mode = 'move'; const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day); f.cool = R.range(f.k.gap[0], f.k.gap[1]) * (f.co.phase2 ? GIANT.quick : 1); if (a.def.pose === 'burst' || a.def.pose === 'rise') f.cool = 0.5; }
 /* the fist comes out of the ground: whoever is on its arm or its back is thrown clear of it, to the side they stand on */
 function shake(f) {
   const n = ++f.swingN;
@@ -487,7 +512,11 @@ function touch(f, x, y, z, pad) {
   return null;
 }
 export function attachColossus(f, T, o) {
-  f.co = fresh(); f.rig = buildGiant(); f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
+  f.co = fresh(); f.ar = (o && o.arena) || OPEN; f.rig = buildGiant(f.ar.hue); if (f.ar.black) f.rig.mesh.castShadow = false; f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
+  /* nothing done to it takes from it a blow it has begun (a flash that blinds, a step out of its sight: game/schools.js):
+     it may be held where it is, and then it goes through with it. Only its own mind, or its end, lets a blow go */
+  let now = f.act || null; Object.defineProperty(f, 'act', { get: () => now, set(a) { if (a || !f.co.cur || f.dead) now = a; }, configurable: true });
+  f.onStagger = () => { f.post = 0; };   /* it is brought down by its knees, and by nothing else */
   /* its own middle, whatever it is marked by */
   f.dist0 = (q) => Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z); f.yawTo0 = (q) => yawTo(f.pos.x, f.pos.z, q.pos.x, q.pos.z);
   Object.defineProperty(f, 'armor', { get: () => { /* what was touched counts for the blow that touched it, that instant. One that asked for no part (a blast, ground that heaves) finds the light only where it hangs low before it */ const c = f.co, q = c.partT === G.t ? c.part : bared(f) && f.anim.how === 'out' ? 'light' : 'stone'; c.part = q; return q === 'light' ? 0 : q === 'knee' ? GIANT.knee : GIANT.stone; }, set() {}, configurable: true });
@@ -517,11 +546,11 @@ export function attachColossus(f, T, o) {
   /* struck: stone does not flinch, and never leaves off what it is doing. Its light does, and an open knee gives */
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => {
     const a = f.act, m = f.mode, vx = f.vel.x, vz = f.vel.z, e = f.co; hurt(from, def, kx, kz); f.act = a; f.mode = m === 'dead' ? m : 'move'; f.vel.x = vx; f.vel.z = vz; f.post = 0; f.rig.mesh.material.userData.hit.value.set(e.hx, e.hy, e.hz);
-    if (e.part === 'light') { say('giant_light', f.anim.core, 1); f.anim.crackT = 1; G.fx?.burst(f.anim.core, BLUE, 16, 4, 0.1); }
-    else if (e.part === 'knee' && a) { const i = a.side < 0 ? 1 : 0; e.knee[i] += def.big ? 1.6 : 1; f.anim.crackT = 1; say('giant_crack', f.rig.by.kneeR.pos, 1); G.fx?.burst(_a.set(e.hx, e.hy, e.hz), BLUE, 12, 4, 0.1);
+    if (e.part === 'light') { say('giant_light', f.anim.core, 1); f.anim.crackT = 1; G.fx?.burst(f.anim.core, f.ar.hue || BLUE, 16, 4, 0.1); }
+    else if (e.part === 'knee' && a) { const i = a.side < 0 ? 1 : 0; e.knee[i] += def.big ? 1.6 : 1; f.anim.crackT = 1; say('giant_crack', f.rig.by.kneeR.pos, 1); G.fx?.burst(_a.set(e.hx, e.hy, e.hz), f.ar.hue || BLUE, 12, 4, 0.1);
       if (e.knee[i] >= e.need) { e.knee[0] = e.knee[1] = 0; e.need += GIANT.more; unmark(f); begin(f, 'kneel'); say('giant_drag', f.pos, 1); } }
   };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { clearAll(f); die(from, kx, kz); G.cam?.shake(0.8); };
   const reset = f.reset.bind(f); f.reset = () => { calm(f); reset(); if (o && o.late) f.hp = Math.round(f.hpMax * GIANT.half); };
-  const dispose = f.dispose.bind(f); f.dispose = () => { clearAll(f); f.anim.dispose(); dispose(); dropArena(); };
+  const dispose = f.dispose.bind(f); f.dispose = () => { clearAll(f); f.anim.dispose(); dispose(); if (f.ar === OPEN) dropArena(); };
 }

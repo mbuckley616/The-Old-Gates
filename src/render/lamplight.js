@@ -89,7 +89,8 @@ function cast(it, x, z, dx, dz) {   /* how far along a ray from (x, z) it meets 
   else for (const q of it.e) { const v = (x - q[0]) * q[2] + (z - q[1]) * q[3], w = dx * q[2] + dz * q[3]; if (Math.abs(w) < 1e-7) { if (v > 0) return Infinity; } else if (w < 0) t0 = Math.max(t0, -v / w); else t1 = Math.min(t1, -v / w); }
   return t1 < t0 || t1 < 0 ? Infinity : t0;
 }
-export function lampTable(rows, solid) {
+/* `own`: the table is made and handed back, and not put in the city's place: a room under the ground that has lights of its own (world/embers-light.js) */
+export function lampTable(rows, solid, own) {
   const S = LM.size, D = new Float32Array(S * S * 4), cells = new Map(); rows = rows.slice(0, LM.maxLights); let great = 0;
   const fan = (N) => { const w = new Float64Array(N * 2); for (let k = 0; k < N; k++) { const a = ((k + 0.5) / N - 0.5) * Math.PI * 2; w[k * 2] = Math.cos(a); w[k * 2 + 1] = Math.sin(a); } return w; }, FAN = [fan(LM.dirs), fan(LM.great)];
   rows.forEach((l, i) => {
@@ -122,7 +123,7 @@ export function lampTable(rows, solid) {
   });
   let over = 0, most = 0, lost = 0, sum = 0;
   for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); sum += Math.min(a.length, LM.most); if (a.length > LM.most) { over++; lost = Math.max(lost, a[LM.most][0]); } const o = (Math.floor(k / LM.nx) * S + (k % LM.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 1024 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
-  const t = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true;
+  const t = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; if (own) return { map: t, power: (i) => (Math.floor(i / PER) * S + LM.col + (i % PER) * 2) * 4 + 4 };
   LAMP_U.uLampMap.value.dispose(); LAMP_U.uLampMap.value = t;
   return { lights: rows.length, squares: cells.size, most, over, lost, mean: sum / cells.size };
 }

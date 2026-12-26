@@ -181,7 +181,7 @@ try {
   });
   t.check('armour is worn in four places and what the pieces stop is added; the mail and each piece of iron add a tenth to what a roll costs and the roll goes as far and as fast; each piece is on the body and comes off it; the pack’s Worn list has seven places with no name cut, and a heavy piece says what it costs; the three who sell them do',
     wear.bare === '0 in a hundred, a roll 17' && wear.hide === '25.5, a roll 17, helm gauntlet greaves' && wear.iron === '50.5, a roll 23.8, nasal' && wear.same && wear.helm === '1.1 7 on off off'
-    && wear.places === 'Weapon, Head, Off hand, Armour, Charm, Hands, Legs' && wear.cut === 'none' && wear.heavy === 'Armour 7%; On you 7% (Armour 50); Rolling costs +10% stamina; Worth 160 gold / Unequip' && wear.light === 'Armour 3%(−4%); On you 3% (Armour 50); Worth 30 gold'
+    && wear.places === 'Weapon, Head, Off hand, Armour, Charm, Hands, Cloak, Legs' /* (the cloak's place is the eighth; Session 3640) */ && wear.cut === 'none' && wear.heavy === 'Armour 7%; On you 7% (Armour 50); Rolling costs +10% stamina; Worth 160 gold / Unequip' && wear.light === 'Armour 3%(−4%); On you 3% (Armour 50); Worth 30 gold'
     && wear.sold === 'leather_cap hide_gauntlets leather_greaves / kettle_hat iron_gauntlets iron_greaves / crown_helm' && wear.words && wear.back && wear.errs.length === 0, JSON.stringify(wear));
 
   // the pack's figure (his C of 14 Dec 2026 on showing a thing before it is worn, "Both"; ui/figure.js): you, on the page, in
@@ -238,8 +238,8 @@ try {
     G.Panels.close(); G.run(2, 1 / 60); G.Panels.open('shop', 'barnaby'); G.run(2, 1 / 60);
     out.shield = see(0, 'round_shield'); out.torch = see(0, 'torch'); out.bread = see(0, 'bread');
     out.jerkin = see(0, 'leather_jerkin'); out.cuffs = see(0, 'hide_gauntlets'); out.greaves = see(0, 'leather_greaves');
-    const { wornPiece, buildHuman } = await import('/src/actors/rig.js'), tris = (g) => g.index.count / 3, body = tris(buildHuman(G.player.base).mesh.geometry);
-    out.none = Object.keys(St.ITEMS).filter((id) => St.WORN.includes(St.ITEMS[id].type)).filter((id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type), n = m ? tris(m.geometry) : 0; if (m) m.geometry.dispose(); return !(n > 20 && n < body); }).join() || 'none';
+    const { wornPiece, buildHuman } = await import('/src/actors/rig.js'), Th = await import('/src/actors/things.js'), tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3, body = tris(buildHuman(G.player.base).mesh.geometry);
+    out.none = Object.keys(St.ITEMS).filter((id) => St.WORN.includes(St.ITEMS[id].type)).filter((id) => { const m = St.ITEMS[id].type === 'cloak' ? Th.thing(id) /* (a cloak is no part of a body: it lies as the thing it is; Session 3640) */ : wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type), n = m ? tris(m.geometry) : 0; if (m) m.geometry.dispose(); return !(n > 20 && n < body); }).join() || 'none';
     /* a gauntlet covers the hand and greaves the foot (his A of 15 Dec 2026 and his note on it): the pair alone reaches
        down past the cuff to the fingers, and the greaves alone reach the ground */
     const low = (id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type); m.geometry.computeBoundingBox(); const y = m.geometry.boundingBox.min.y; m.geometry.dispose(); return +y.toFixed(2); };

@@ -706,6 +706,10 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   it loads. After removing a thing, search for its name, and draw the place once.
 - A jump-in's `at` is worked out as `game/jumps.js` is imported, before any land is baked: one that asks `Land.heightAt` there
   stops the game at its boot (Session 3608). Write a place's numbers out in its table, and ask the land in `setup()` or `open()`.
+- A varying that runs 0 to 1 over a mesh is a hair outside that at a triangle's edge once antialiasing is on, on a real card
+  and never on software GL: `pow(1.0 - v, k)` is then not a number, and the bloom makes one such pixel a black box with a
+  white glow (his note, 26 Dec 2026; Session 3651). Write `pow(max(1.0 - v, 0.0), k)`, and hold what goes under a root the
+  same way. The picture's last pass now fills such a pixel in, so a fault of this kind shows as nothing or as a speck.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

@@ -56,7 +56,7 @@ export function stoneMaterial() {
       float wr = length(wp.xz - vec2(${T.well.x.toFixed(2)}, ${T.well.z.toFixed(2)})), shaft = (1.0 - smoothstep(5.75, 6.3, wr)) * step(wp.y, 68.1), wd = (68.0 - wp.y) / 15.0; outgoingLight += diffuseColor.rgb * vec3(0.5, 0.85, 0.92) * shaft * uEye.w * (0.07 + 1.25 / (1.0 + wd * wd * 2.2)) * (0.6 + 0.4 * max(nn.y, 0.0));
       /* and the wet line: where the water stood a moment ago, or stands now, the wall shines a hand's breadth or two over it */
       outgoingLight += vec3(0.055, 0.095, 0.1) * shaft * (1.0 - step(0.6, abs(nn.y))) * exp(-max(wp.y - uTide, 0.0) * 4.5) * step(uTide, wp.y) * (0.45 + 0.55 * n3k(uTide, wp)) * (0.25 + uEye.w * 0.75);
-      float gl = pow(1.0 - max(dot(nn, V), 0.0), 4.0); outgoingLight += vec3(0.16, 0.24, 0.22) * gl * vWetK * (0.25 + uEye.w) + vec3(0.1, 0.14, 0.13) * vStreak * (0.3 + uEye.w);
+      float gl = pow(max(1.0 - max(dot(nn, V), 0.0), 0.0), 4.0); outgoingLight += vec3(0.16, 0.24, 0.22) * gl * vWetK * (0.25 + uEye.w) + vec3(0.1, 0.14, 0.13) * vStreak * (0.3 + uEye.w);
       /* under the water: the red goes first, then all of it */
       vec3 gone = exp(-vUnder * vec3(0.3, 0.12, 0.13)); outgoingLight = outgoingLight * gone + vec3(0.002, 0.009, 0.0095) * (1.0 - gone) * (0.35 + uEye.w);
     }`,
