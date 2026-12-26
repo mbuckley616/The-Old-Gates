@@ -26,7 +26,7 @@ const TABLE = { eat: ['spoon_plate', 'spoon_plate', 'cup_down'], meal: ['spoon_p
    are there. laugh: how readily they laugh. merry: from what hour the talk is merry. only: a manner everyone there has, at what (`at`) and
    how loud. floors: what is above is heard through boards. table: things put down at table are heard */
 const PLACE = {
-  'iron-inn': { half: 9, room: 0.5, hall: 0.03, laugh: 1.3, merry: 18.6, table: 1 },
+  'iron-inn': { half: 12, room: 0.5, hall: 0.03, laugh: 1.3, merry: 18.6, table: 1 },
   'iron-barracks': { half: 11, room: 0.55, hall: 0.08, laugh: 0.8, merry: 18.2, table: 1 },
   'iron-keep': { half: 13, room: 0.25, hall: 0.5, vol: 0.72, laugh: 0.15, table: 1 },
   'iron-library': { half: 5, room: 0.1, hall: 0.12, vol: 0.55, only: 'whisper', at: READS, share: 0.3, near: 5.5, pages: 1 },

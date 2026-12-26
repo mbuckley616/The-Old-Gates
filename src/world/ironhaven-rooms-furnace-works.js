@@ -114,7 +114,8 @@ export function works(g, zone, lit, L) {
       vertexShader: 'attribute vec2 aW; varying vec2 vW; void main() { vW = aW; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform float uTime; uniform sampler2D noiseTex; uniform vec3 uSky; varying vec2 vW; void main() { float a = texture2D(noiseTex, vec2(vW.x * 0.6, vW.y * 0.16 - uTime * 0.55)).r, b = texture2D(noiseTex, vec2(vW.x * 1.7, vW.y * 0.3 - uTime * 0.9)).g, k = smoothstep(0.3, 0.75, a * 0.6 + b * 0.55) * smoothstep(1.0, 0.8, abs(vW.x)); gl_FragColor = vec4(vec3(0.1, 0.085, 0.07) + uSky * 0.075 + vec3(0.05, 0.035, 0.02), 0.25 + 0.6 * k); }' })); m.name = 'iron-furnace:water'; m.matrixAutoUpdate = false; g.add(m); }
   const hits = { hammer: -1, breath: -1, pawl: -1, skip: -1, pour: -1, chain: -1, swing: -1, quench: -1 }, one = (k, n, fn) => { if (hits[k] !== n) { if (hits[k] >= 0 && Math.abs(hits[k] - n) <= 1) fn(); hits[k] = n; } };
-  const say = (n, vol, pitch, x, y, z) => { if (G.sound && G.sound.play) G.sound.play(n, { vol, pitch, at: { x, y, z } }); }, R = Math.random;
+  /* from the gallery it is all a floor away, under the roar (Session 3621) */
+  const say = (n, vol, pitch, x, y, z) => { if (G.sound && G.sound.play) G.sound.play(n, { vol: vol * (1 - 0.5 * Math.min(1, Math.max(0, (G.player.pos.y - 3) / 8))), pitch, at: { x, y, z } }); }, R = Math.random;
   const spark = (x, y, z, n, sp, rise, c = [2.0, 0.8, 0.2]) => { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (0.3 + R() * 0.7); G.fx.glow.emit(x, y, z, Math.cos(a) * v, rise * (0.3 + R()), Math.sin(a) * v, 0.35 + R() * 0.7, 0.045 + R() * 0.035, c[0], c[1], c[2], 1, 9, 0.6); } };
   let last = -1; const S = { crane, skip: sk, tan, get up() { return up; }, boards, segs, ladleSolid, set, tick };
 

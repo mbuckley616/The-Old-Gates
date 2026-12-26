@@ -18,7 +18,7 @@
 // Nothing here decides anything and nothing is saved. Every level is set by the meter (`node tools/roomsounds.mjs`): nobody has heard it.
 
 const SR = 16000, SPARE = 2, TAU = Math.PI * 2;
-export const SLOTS = 10, FULL = 40, RAISE = 0.08, LEVEL = 0.105;
+export const SLOTS = 10, FULL = 26, RAISE = 0.08, LEVEL = 0.175;
 /* how much of the time one who is in a conversation is speaking, as the murmur reckons it: with two, one at a time */
 const TALKS = 0.45;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
