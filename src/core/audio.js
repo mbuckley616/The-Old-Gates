@@ -781,6 +781,14 @@ def('potion', 0.6, 0.1, (v, t, p) => {
   [300, 380, 470].forEach((f, i) => tone(v, t + 0.09 + i * 0.085, { f: f * p * j(), to: f * 2 * p, dur: 0.075, a: 0.012, vol: 0.14 }));
   ring(v, t + 0.36, 1568 * p, [1, 2], 0.25, 0.03);
 });
+/* an empty drink filled from the ground (game/drops.js; Session 3673): a stopper's knock, the glass filling (a pour whose
+   note climbs as it does), and the glass rung once, over the noise of a fight */
+def('flask_fill', 0.9, 0.2, (v, t, p) => {
+  tone(v, t, { f: 620 * p, to: 210, dur: 0.04, vol: 0.22 });
+  hiss(v, t + 0.03, { f: 900 * p, to: 2600 * p, q: 5, dur: 0.42, a: 0.05, hump: 1, vol: 0.34 });
+  [330, 400, 490, 600, 735].forEach((f, i) => tone(v, t + 0.06 + i * 0.07, { f: f * p * j(), to: f * 1.7 * p, dur: 0.07, a: 0.012, vol: 0.15 }));
+  ring(v, t + 0.45, 1760 * p, [1, 2.01, 2.98], 0.5, 0.1);
+});
 def('ui_open', 0.3, 0.04, (v, t, p) => rustle(v, t, 5, 0.18, 1800 * p, 4200 * p, 0.3));
 def('ui_close', 0.25, 0.04, (v, t, p) => rustle(v, t, 4, 0.13, 3800 * p, 1700 * p, 0.26));
 def('ui_tick', 0.05, 0.02, (v, t, p) => { hiss(v, t, { f: 3200 * p, q: 3, dur: 0.018, vol: 0.4 }); tone(v, t, { f: 1400 * p, to: 1000, dur: 0.016, vol: 0.05 }); });
