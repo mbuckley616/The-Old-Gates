@@ -33,4 +33,5 @@ export function homeward(p, dt) {
   /* first up the shaft toward the day, then on the giant as you go round it, and at the last on the quay */
   const u = clamp((L - 4) / 50, 0, 1), tx = u < 0.82 ? T.giant.x : 0, tz = u < 0.82 ? T.giant.z : -62, yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z));
   C.yaw = dampAngle(C.yaw, yaw, 0.55 * home.k, dt); C.pitch = damp(C.pitch, L < 6 ? -0.55 : u < 0.82 ? lerp(-0.42, 0.04, u / 0.82) : 0.1, 0.6 * home.k, dt);
+  if (p.mode === 'move' && !p.act) p.yaw = dampAngle(p.yaw, C.yaw, 0.9 * home.k, dt);   /* and you look where it looks */
 }

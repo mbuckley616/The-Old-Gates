@@ -59,8 +59,11 @@ function water(k) {
 /* the zone's own answers, for the last pool (what they are for everywhere else: ironhaven-vault-tide.js) */
 function wire(Z) {
   const top = Z.tide.top, water0 = Z.water, soft = Z.tide.soft, flow = Z.tide.flow, own = (x, z) => inside(x, z) && flag('vault_deep') && deepY() < level() - 0.005;
-  Z.tide.top = (x, z) => (own(x, z) ? deepY() : top(x, z));
-  Z.water = (x, z, b, dt) => { if (!own(x, z) || (b && b.sinks)) return water0(x, z, b, dt); let w = deepY(); if (b && dt) { const feet = w - 1.25; if (feet > b.pos.y + 1 && PLAN.ground(x, z) < feet) w = Math.min(w, b.pos.y + 1.25 + 9 * dt); } return w; };
+  /* where the water wells up out of a drain it is drawn in a heap (`p.y` in the sheet's vertex shader, ironhaven-vault-water.js): one who
+     floats there, and the eye, stand on the heap, or the tide would carry you through under its own surface */
+  const heap = (x, z, W) => { let h = 0; for (let i = 0; i < 3; i++) { const w = W[i]; if (w.w > 0.004) { const d2 = ((x - w.x) ** 2 + (z - w.y) ** 2) / (w.z * w.z); if (d2 < 6) h += w.w * (0.75 + 0.2 * Math.sin(pool.material.uniforms.uTime.value * 3.1 + i)) * Math.exp(-d2 * 1.2); } } return h; };
+  Z.tide.top = (x, z) => (own(x, z) ? deepY() + heap(x, z, U.uWhirl.value) : top(x, z) + heap(x, z, WATER_U.uWhirl.value));
+  Z.water = (x, z, b, dt) => { if (!own(x, z) || (b && b.sinks)) { const w = water0(x, z, b, dt); return b && b === G.player ? w + heap(x, z, WATER_U.uWhirl.value) : w; } let w = deepY() + (b === G.player ? heap(x, z, U.uWhirl.value) : 0); if (b && dt) { const feet = w - 1.25; if (feet > b.pos.y + 1 && PLAN.ground(x, z) < feet) w = Math.min(w, b.pos.y + 1.25 + 9 * dt); } return w; };
   Z.tide.soft = (b, sp) => { if (!own(b.pos.x, b.pos.z)) return soft(b, sp); const w = deepY(); return b.pos.y <= w - 0.9 && w - Z.groundAt(b.pos.x, b.pos.z, b.pos.y) >= PLAN.needs(sp); };
   const V = { x: 0, z: 0 }; Z.tide.flow = (p) => { const a = flow(p), b = pull(p); if (!b) return a; V.x = b.x + (a ? a.x : 0); V.z = b.z + (a ? a.z : 0); return V; };
 }
@@ -95,7 +98,7 @@ export const DEEPS = {
   },
   get foes() { return [{ id: BOSS, kind: 'ice', x: LAIR.x, z: LAIR.z, y: D.y, yaw: LAIR.yaw }]; },
   jumps: ({ seasoned, S: s }) => {
-    const row = (name, what, tell, at, y, into, setup) => ({ name: 'The Vault of the Tide: ' + name, what, hour: 12, zone: ID, say: tell, at, y, setup() { seasoned(); calmDown(); home.on = false; s.w.tide = { in: into, at: -1e9 }; if (setup) setup(); const n = 60 - count('arrow'); if (n > 0) give('arrow', n, true); } }), empty = () => { s.w.flags.vault_deep = true; };
+    const row = (name, what, tell, at, y, into, setup) => ({ name: 'The Vault of the Tide: ' + name, what, hour: 12, zone: ID, say: tell, at, y, setup() { seasoned(); calmDown(); home.on = false; s.w.tide = { in: into, at: -1e9 }; if (setup) setup(); for (const id of ['hunting_bow', 'old_staff']) if (!count(id)) give(id, 1, true); const n = 60 - count('arrow'); if (n > 0) give('arrow', n, true); } }), empty = () => { s.w.flags.vault_deep = true; };
     const [fx, fz] = spot(D.ramp.a + D.ramp.run / 20 + 0.09, 19.6), [cx, cz] = spot(AT.carving, 17.4);
     return {
       'ironhaven-vault-pale': row('what swims in it', 'You are in the water, in the middle of the great hall, with fifty metres of it under you. Something down there gives a light. Stay in, and in about a quarter of a minute it comes up: first the light, then its shape beneath your feet, then it strikes where you are. Keep swimming and it misses. Get out and it leaves you alone.', 'Stay in the water. When it goes for you, swim.', [13, -34, 2.4], 56.75, true, () => { h.swum = 32; }),
