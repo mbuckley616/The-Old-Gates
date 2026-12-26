@@ -810,7 +810,7 @@ function breakPillar(P) { P.dead = true; P.whole.visible = false; P.fallen.visib
 /* (`low`: over a stair with a drop beside it, height is counted from the stair and not from the floor under the drop; world/gatekeepers.js, Session 3667) */
 const ground = (f, x, z) => { if (court && court.low) { const y = court.low(f), g = Zones[f.zone].groundAt(x, z, y + 2.5); return g > y + 4 ? y : Math.max(g, y); } return Zones[f.zone].groundAt(x, z, 1e9); };
 /* a point no further than r from the middle plinth */
-function within(f, x, z, r, out) { if (court && court.keep) return court.keep(x, z, out) /* a court that is a stair: a place on it */; const dx = x - f.home.x, dz = z - f.home.z, l = Math.hypot(dx, dz), k = l > r ? r / l : 1; out.x = f.home.x + dx * k; out.z = f.home.z + dz * k; return out; }
+function within(f, x, z, r, out) { if (court && court.keep) return court.keep(x, z, out, r < GG.arena) /* a court that is a stair: a place on it */; const dx = x - f.home.x, dz = z - f.home.z, l = Math.hypot(dx, dz), k = l > r ? r / l : 1; out.x = f.home.x + dx * k; out.z = f.home.z + dz * k; return out; }
 /* on the wing toward a point: its pace, and its heading turned to the way it goes */
 function wing(f, x, y, z, sp, dt, k = 3) {
   const p = f.pos, dx = x - p.x, dy = y - p.y, dz = z - p.z, l = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, l * 2.5);

@@ -27,7 +27,7 @@ const HIT = { hp: 125, power: 11 };
 /* the sleepers: a plinth, and the ways it may fight over, [x0, x1, z0, z1] */
 const SLEEP = [
   { id: 'gate:garg:0', x: -47.4, y: -16, z: -57.1, yaw: N, ways: [[-50.3, -45.2, -91, -58.4], [-45.2, -17, -62.9, -58]] },   /* the descent's first landing */
-  { id: 'gate:garg:1', x: 48.4, y: -31, z: -194.9, yaw: S, ways: [[45.2, 50.3, -194.4, -155], [23, 45.2, -194.4, -189.2]] },   /* the climb's first landing */
+  { id: 'gate:garg:1', hp: 112 /* a tenth less than the others: held out of the ribs it was a fifth longer to beat (Session 3679) */, x: 48.4, y: -31, z: -194.9, yaw: S, ways: [[45.2, 50.3, -194.4, -155], [23, 45.2, -194.4, -189.2]] },   /* the climb's first landing */
   { id: 'gate:garg:2', x: -50.9, y: 26, z: -157.6, yaw: E, ways: [[-50.3, -23.4, -158.9, -147.2], [-50.3, -45.2, -187, -158.9]] },   /* the north-west tower */
 ];
 /* and the ones that are only stone: on the same stairs, before and after them, at the height the stair has there */
@@ -47,7 +47,7 @@ export const keepers = () => flag('wind_keepers') || null;
 export function keep(rows) {
   const k = keepers(); if (!k) return rows;
   rows = rows.filter((o) => o.zone !== 'gate' || (o.kind !== 'dead' && o.kind !== 'wraith')); if (k === 'wisp') return [...rows.filter((o) => o.zone !== 'gate'), ...ALONE];
-  courts(); return [...rows, ...SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', zone: 'gate', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: HIT.hp, power: HIT.power })), ...WISPS];
+  courts(); return [...rows, ...SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', zone: 'gate', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp || HIT.hp, power: HIT.power })), ...WISPS];
 }
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -58,7 +58,9 @@ function courts() {
       top: q.y, pillars: [], show() {}, mend() { y = q.y; }, seat: { x: q.x, y: q.y + H, z: q.z, out: [-Math.sin(q.yaw) * 2.2, -Math.cos(q.yaw) * 2.2] },
       gg: { ring: 5, alt: 4.6, arena: 14, push: 8, leash: 34, spent: 1.8, spent2: 1.5 },
       /* the nearest place on its stairs */
-      keep(x, z, o) { let b = 1e9; for (const w of q.ways) { const cx = clamp(x, w[0], w[1]), cz = clamp(z, w[2], w[3]), d = Math.hypot(cx - x, cz - z); if (d < b) { b = d; o.x = cx; o.z = cz; } } return o; },
+      keep(x, z, o, round) { let b = 1e9; for (const w of q.ways) { const cx = clamp(x, w[0], w[1]), cz = clamp(z, w[2], w[3]), d = Math.hypot(cx - x, cz - z); if (d < b) { b = d; o.x = cx; o.z = cz; } }
+        /* but one who has gone over the edge and stands on a floor far below is gone down to, not circled over for ever: round a place out from the stairs, so that it has clear air down (Session 3679) */
+        if (b > 0.5 && Zones.gate.groundAt(o.x, o.z, q.y + 3) > y + 4) { const k = round ? 6.5 : 0; o.x = clamp(x - Math.sign(x) * k, -47, 47); o.z = clamp(z, -191, -61); } return o; },
       low(f) { const t = targetOf(f); if (t && t.grounded) y = t.pos.y; return y; },
       lost: (f, t) => Math.abs(t.pos.y - q.y) > 24,
       /* and circling, it eases further off the walls, where there is room for its wings (Session 3679) */
