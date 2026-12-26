@@ -211,7 +211,7 @@ function boots(M, o) {
       if (o.steel) M.sheet(foot(0.012, 0.36, 0.995, 0.02), 18, 34); else M.sheet(foot(0.01, 0.42, 0.72), 18, 8);
       M.ink(o.trim, st); for (const h of [0.12, 0.65]) M.sheet((u, v) => at(0.25 + (u - 0.5) * 0.62, h + v * 0.035, 0.031), 22, 1);
       /* the cop: a cap over the knee, and its rim */
-      M.ink(o.cop || o.plate, st).put([0.055, 0.42, 0], [0, 0, -0.18], 1, () => { M.sheet((u, v) => { const a = u * TAU, b = v * PI * 0.5; return [Math.cos(b) * 0.082, Math.cos(a) * Math.sin(b) * 0.115, Math.sin(a) * Math.sin(b) * 0.142]; }, 24, 8); M.ink(o.trim, st).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [0, Math.cos(a) * 0.115, Math.sin(a) * 0.142]; }), 0.011, { shut: 1, seg: 6 }); if (o.wing) M.ink(o.cop, st).plate([[-0.02, -0.07], [0.05, -0.11], [0.09, 0], [0.05, 0.11], [-0.02, 0.07]], 0.014, [-0.02, 0, 0.135], 0.004, [], [0, 0, PI]); });
+      M.ink(o.cop || o.plate, st).put([0.022, 0.335, 0], [0, 0, 0.06], 1, () => { M.sheet((u, v) => { const a = u * TAU, b = v * PI * 0.5; return [Math.cos(b) * 0.082, Math.cos(a) * Math.sin(b) * 0.115, Math.sin(a) * Math.sin(b) * 0.142]; }, 24, 8); M.ink(o.trim, st).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [0, Math.cos(a) * 0.115, Math.sin(a) * 0.142]; }), 0.011, { shut: 1, seg: 6 }); });
       M.ink(0x2a1d13, { gloss: 0.2 }); for (const h of [0.26, 0.54]) M.sheet((u, v) => at(0.55 + u * 0.4, h + v * 0.045, 0.01), 14, 1);
     }
     if (o.fold) {
@@ -227,18 +227,18 @@ function boots(M, o) {
 function shirt(M, o) {
   const top = 0.44, H = (e, v, back) => { const s = top - 0.1 * Math.pow(Math.abs(e), 1.5) - (Math.abs(e) < 0.42 ? (back ? 0.025 : o.neck || 0.1) * Math.sqrt(1 - (e / 0.42) ** 2) : 0); return mix(o.hem, s, v); };
   const W = (v) => { const y = mix(o.hem, top, v); return mix(0.265, 0.212, ease(0.4, 0.05, y)) + (o.flare || 0) * ease(0.02, -0.5, y); }, puff = (e) => Math.pow(Math.max(0, 1 - Math.abs(e) ** 2.4), 0.5);
-  const at = (back) => (u, v) => { const e = u * 2 - 1, y = H(e, v, back), d = (0.13 + 0.05 * (o.flare || 0) * 5 * ease(0.0, -0.5, y)) * puff(e), fold = 0.014 * Math.sin(e * 13 + 1) * ease(0.0, -0.45, y); return [e * W(v) * (v > 0.86 ? mix(1, 0.93, ease(0.86, 1, v)) : 1), y, (back ? -1 : 1) * (d + fold + (o.skin && !back ? o.skin(u, v) : 0))]; };
+  const at = (back, bare) => (u, v) => { const e = u * 2 - 1, y = H(e, v, back), d = (0.13 + 0.05 * (o.flare || 0) * 5 * ease(0.0, -0.5, y)) * puff(e), fold = 0.014 * Math.sin(e * 13 + 1) * ease(0.0, -0.45, y); return [e * W(v) * (v > 0.86 ? mix(1, 0.93, ease(0.86, 1, v)) : 1), y, (back ? -1 : 1) * (d + fold + (o.skin && !back && !bare ? o.skin(u, v) : 0))]; };
   const g = o.grid || [40, 48];
   if (o.arm) for (const s of [-1, 1]) {
     const L = o.arm, P = [[s * 0.17, 0.3, 0], [s * 0.255, 0.23, 0.01], [s * (0.27 + L * 0.16), 0.3 - L * 0.5, 0.03], [s * (0.27 + L * 0.22), 0.3 - L, 0.075]], r = (t) => mix(0.1, o.wrist || 0.07, t) * (1 + (o.crease || 0) * Math.sin(t * 26) * bump(t - 0.55, 0.25));
     M.ink(o.sleeve || o.hex, o.armStuff || o.cloth).tube(P, r, { n: o.armN || 30, seg: o.armSeg || 16, flat: 0.86 });
-    if (o.cuff) M.ink(o.cuff, o.cuffStuff || o.cloth).tube(P.slice(-2).map((p, i) => (i ? p.map((q, j) => q + (q - P[2][j]) * 0.015) : p.map((q, j) => mix(q, P[3][j], 0.45)))), (o.wrist || 0.07) + 0.017, { n: 6, seg: 16, flat: 0.9 });
+    if (o.cuff) M.ink(o.cuff, o.cuffStuff || o.cloth).tube(P.slice(-2).map((p, i) => (i ? p.map((q, j) => q + (q - P[2][j]) * 0.015) : p.map((q, j) => mix(q, P[3][j], 0.45)))), (t) => (o.wrist || 0.07) + mix(-0.004, 0.018, ease(0, 0.25, t)), { n: 10, seg: 16, flat: 0.9 });
     if (o.cap) for (let i = 0; i < (o.caps || 1); i++) M.ink(o.cap, o.capStuff || o.cloth).ball(0.115 - i * 0.004, [s * (0.225 + i * 0.03), 0.3 - i * 0.05, 0.005], { k: [0.92, 0.62, 1.08], seg: 18 });
   }
   M.ink(o.hex, o.cloth).sheet(at(false), ...g).sheet(at(true), 24, 18);
   M.ink(0x1c1712).sheet((u, v) => { const p = at(true)(u, 1), q = at(false)(u, 1); return [mix(p[0], q[0], v) * 0.985, mix(p[1], q[1], v) - 0.02, mix(p[2], q[2], v) * 0.96]; }, 30, 3).sheet((u, v) => { const p = at(true)(u, 0.02), q = at(false)(u, 0.02); return [mix(p[0], q[0], v) * 0.98, p[1], mix(p[2], q[2], v) * 0.95]; }, 30, 3);
   /* bands: about the neck, round the hem, down the front, and a belt */
-  const F = at(false), B = at(true), lie = (u, v, m) => { const p = F(u, v); p[2] += m; return p; };
+  const F = at(false, true), B = at(true), lie = (u, v, m) => { const p = F(u, v); p[2] += m; return p; };
   if (o.trim) { M.ink(o.trim, o.trimStuff || o.cloth); M.sheet((u, v) => { const p = lie(mix(0.275, 0.725, u), 1 - v * 0.05, 0.01); return p; }, 24, 2); M.sheet((u, v) => { const p = F(u, v * 0.045); p[2] += 0.009; p[0] *= 1.015; return p; }, 40, 1).sheet((u, v) => { const p = B(u, v * 0.045); p[2] -= 0.009; p[0] *= 1.015; return p; }, 24, 1); }
   if (o.belt) { const y = o.beltAt === undefined ? 0.02 : o.beltAt, vb = (y - 0.022 - o.hem) / (0.42 - o.hem), dv = 0.05 / (0.42 - o.hem); M.ink(o.belt, { gloss: 0.25, jit: 0.03 }).sheet((u, v) => { const p = F(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] + 0.014]; }, 40, 2).sheet((u, v) => { const p = B(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] - 0.014]; }, 24, 1); M.metal(o.buckle || GILT).box(0.075, 0.075, 0.018, [0, y, 0.158], 0.006); M.ink(o.belt).box(0.04, 0.04, 0.022, [0, y, 0.158], 0.004); M.ink(o.belt, { gloss: 0.25 }).sheet((u, v) => [0.045 + 0.03 * v + (u - 0.5) * 0.042, y - 0.18 * v, 0.158 + 0.02 * Math.sin(v * 3)], 2, 6); }
   return { lie, F };
@@ -264,8 +264,8 @@ export const THINGS = {
   } },
   /* rings, row on row, and the crimson band of the Crown over them */
   crown_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
-    const links = (a, b) => { const i = Math.round(a), j = Math.round(b); return (i + j) % 2 ? 0.0065 : -0.0035; }, cloth = { metal: 1, gloss: 0.5, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.72 + 0.4 * Math.abs(Math.sin(y * 84))) };
-    const { lie } = shirt(M, { hem: -0.4, flare: 0.06, arm: 0.3, wrist: 0.088, hex: 0x8f959c, sleeve: 0x858b92, cloth, skin: (u, v) => links(u * 60, v * 72), grid: [60, 72], armN: 34, armSeg: 26, trim: GILT, trimStuff: { metal: 1, gloss: 0.5, jit: 0.02 }, cuff: 0x8f959c, belt: 0x3a2414 });
+    const links = (a, b) => { const i = Math.round(a), j = Math.round(b); return (i + j) % 2 ? 0.004 : -0.004; }, cloth = { metal: 1, gloss: 0.5, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.72 + 0.4 * Math.abs(Math.sin(y * 40))) };
+    const { lie } = shirt(M, { hem: -0.4, flare: 0.06, arm: 0.3, wrist: 0.088, hex: 0x8f959c, sleeve: 0x858b92, cloth, skin: (u, v) => links(u * 46, v * 56), grid: [46, 56], armN: 34, armSeg: 26, trim: GILT, trimStuff: { metal: 1, gloss: 0.5, jit: 0.02 }, cuff: 0x8f959c, belt: 0x3a2414 });
     M.ink(0x8e1f26, { jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, z * 9)) }).sheet((u, v) => { const p = lie(0.5 + (u - 0.5) * 0.44, mix(0.0, 0.88, v), 0.016 + 0.006 * Math.sin(u * 9)); if (v < 0.01) p[1] -= 0.012; return p; }, 14, 26);
     M.ink(GILT, { metal: 1, gloss: 0.5 }); for (const s of [-1, 1]) M.sheet((u, v) => lie(0.5 + s * (0.215 + u * 0.018), mix(0.0, 0.88, v), 0.021), 1, 26);
     /* its crown, on the breast */
@@ -310,7 +310,7 @@ export const THINGS = {
   deerhide_gloves: { size: 0.36, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x465039, dark: 0x262b20, mouth: 0.165, fold: 0x8f7048 }); } },
   leather_greaves: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2c2118, plate: 0x5a4028, trim: 0x2e2116, cop: 0x4a3420 }); } },
   iron_greaves: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: 0x646a72, trim: 0x7a8089 }); } },
-  steel_greaves: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: 0xa2acb8, trim: GILT, cop: 0xc2ccd8, keel: 0.03, wing: 1 }); } },
+  steel_greaves: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: 0xa2acb8, trim: GILT, cop: 0xc2ccd8, keel: 0.03 }); } },
   deerhide_boots: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x465039, fold: 0x8f7048 }); } },
 
   // ---- what goes in the flask, and the flask
