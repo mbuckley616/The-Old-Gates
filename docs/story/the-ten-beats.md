@@ -9,6 +9,13 @@ the room's newcomer could tell it back.
 > You sail out with a dead smith's hammer, able only to break; at the far end of the map you are handed the means to
 > lock; and you come home past every gate you decided, to the last one, beside his grave.
 
+**Changed by his A of 24 Dec 2026** ([the-wind-gate.md](the-wind-gate.md); recorded in session 11). The table below is as
+he first approved it; read these over it. *Beat 2:* the big gate in the vale is wind's and barred, and the first ring
+you break or lock is in the Deepwood's small gate, on the road north (beat 3). *Beat 3 or after:* leave to enter the
+big gate is got at Ironhaven and carried back to the Warden on its door. *Beat 8:* light's gate stands on Aurenne in the
+place wind's had. *Beat 10:* you carry Bram over the sea to light's gate and choose there; the last scene is the walk
+home to his grave and his neighbours.
+
 ## The ten
 Beats 1 to 4 are Act I as the story bible has it. Beats 5 to 10 are new.
 
