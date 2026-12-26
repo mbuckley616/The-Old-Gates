@@ -20,7 +20,7 @@ import { targetOf } from '../actors/foes.js';
 
 const H = 1.5 /* a plinth's height */, E = -Math.PI / 2, W = Math.PI / 2, S = Math.PI, N = 0;   /* which way a plinth looks */
 /* what wakes one: walked near, run past, crept by; and a blow struck anywhere within `noise` */
-export const WAKE = { walk: 5.6, run: 11, creep: 2.2, noise: 14, tall: 6 };
+export const WAKE = { walk: 4.6, run: 11, creep: 1.5, noise: 14, tall: 6 };
 const HIT = { hp: 125, power: 11 };
 /* the sleepers: a plinth, and the ways it may fight over, [x0, x1, z0, z1] */
 const SLEEP = [

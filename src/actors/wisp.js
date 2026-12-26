@@ -38,8 +38,8 @@ import './wisp-sounds.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 export const WI = {
   sight: 17, leash: 34, high: 2.3, over: 12 /* it lets go of a mark this far over or under it */, gap: 1.5, first: [0.8, 1.4], cool: [1.4, 2.4], tricks: 2, spent: 3.2, reel: 2.4, near: 1.9,
-  gust: { tell: 1.15, lock: 0.3, secs: 0.45, from: 5, len: 12, wide: 1.5, carry: 8.4, held: 0.52, up: 6.7 },
-  pull: { tell: 0.9, secs: 2.6, reach: 11, sp: 3.1, edge: 1.1, soon: 1.2, brace: 1.0 },
+  gust: { tell: 1.15, lock: 0.3, secs: 0.45, from: 4.4, len: 12, wide: 1.5, carry: 8.4, held: 0.52, up: 6.7 },
+  pull: { tell: 0.9, secs: 2.6, reach: 11, sp: 3.1, edge: 1.1, pinned: 1.15 /* seconds held at the wall before it takes you over */, brace: 1.0 },
   twist: { tell: 0.75, form: 0.9, secs: 5.5, sp: 1.9, r: 0.95, up: 12.5, ahead: 4.5, tall: 3.4 },
   draft: { r: 6, tall: 17, rise: 16, secs: 4.5 },
 };
@@ -84,7 +84,7 @@ const level = (tg) => Zones[tg.zone].groundAt(tg.pos.x, tg.pos.z, tg.pos.y + 0.3
 /* how far along a line from a mark the ground falls away, or 99 where it does not within `far` */
 function edge(tg, dx, dz, far = 5) { const Z = Zones[tg.zone], y = tg.pos.y; for (let s = 0.4; s <= far; s += 0.4) { const g = Z.groundAt(tg.pos.x + dx * s, tg.pos.z + dz * s, y + 1); if (g > y + 1.2) return 99; if (g < y - 3) return s; } return 99; }
 /* whether a mark is looking toward a place: the view's way for the player, the body's for any other */
-function seen(tg, x, z) { const yaw = tg === G.player && G.cam ? G.cam.yaw : tg.yaw; return Math.abs(angDelta(yaw, Math.atan2(-(x - tg.pos.x), -(z - tg.pos.z)))) < 0.85; }
+function seen(tg, x, z) { const yaw = tg === G.player && G.cam ? G.cam.yaw : tg.yaw; return Math.abs(angDelta(yaw, Math.atan2(-(x - tg.pos.x), -(z - tg.pos.z)))) < 1.0; }
 const hushed = (tg) => G.foes.some((e) => e.type === 'gargoyle' && !e.dead && e.ai === 'fight' && e.zone === tg.zone && e.dist(tg) < 26);
 /* the nearest place to `to` on its own line over the drop (`line`: x0, z0, x1, z1; a row's) */
 function onLine(f, x, z, o) { const [a, b, c, d] = f.line, ex = c - a, ez = d - b, l2 = ex * ex + ez * ez || 1, u = clamp(((x - a) * ex + (z - b) * ez) / l2, 0, 1); o.x = a + ex * u; o.z = b + ez * u; return o; }
@@ -101,7 +101,7 @@ function gustFrom(f, tg) {
     /* a little ahead of square to the way, so that it stands in view of one who walks along it */
     const yaw = tg === G.player && G.cam ? G.cam.yaw : tg.yaw, along = -Math.sin(yaw) * nz + Math.cos(yaw) * nx > 0 ? 1 : -1;
     let r = WI.gust.from; let x, z;
-    for (; r >= 2.4; r -= 0.4) { x = tg.pos.x - nx * s * r + nz * along * 2.4; z = tg.pos.z - nz * s * r - nx * along * 2.4; if (Math.abs(x) < 51.2 && Z.ground(x, z) < tg.pos.y + 4 && !Z.blocked(x, tg.pos.y + WI.high, z, 0.3)) break; }
+    for (; r >= 2.4; r -= 0.4) { x = tg.pos.x - nx * s * r + nz * along * 3.4; z = tg.pos.z - nz * s * r - nx * along * 3.4; if (Math.abs(x) < 51.2 && Z.ground(x, z) < tg.pos.y + 4 && !Z.blocked(x, tg.pos.y + WI.high, z, 0.3)) break; }
     if (r < 2.4 || !seen(tg, x, z)) continue; const q = Math.hypot(x - f.pos.x, z - f.pos.z); if (q < bs) { bs = q; best = { x, z }; }
   }
   return best;
@@ -124,7 +124,8 @@ function pick(f, tg) {
   const from = gustFrom(f, tg); if (from) can.push('gust');
   if (Math.hypot(q.x - tg.pos.x, q.z - tg.pos.z) < WI.pull.reach && seen(tg, f.pos.x, f.pos.z) && Zones[tg.zone].sight(f.pos.x, f.pos.y + 0.5, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z)) can.push('pull');
   if (!(tg.twist && G.t < tg.twist)) can.push('twist');
-  const c = can.filter((k) => k !== w.last), k = c.length ? R.pick(c) : null; if (!k) { w.cool = 0.5; return; }
+  const c = can.filter((k) => k !== w.last), k = c.length ? R.pick(c) : can[0] || null;   /* not the same twice, unless there is nothing else */
+  if (!k) { w.cool = 0.5; return; }
   w.last = k; w.tg = tg;
   if (k !== 'twist') { tg.airBy = f; w.holds = true; }
   if (k === 'gust') { w.from = from; to(f, 'set'); } else if (k === 'pull') { to(f, 'open'); say('wi_draw', f.pos, 1); } else { to(f, 'cast'); say('wi_spin', f.pos, 1); }
@@ -156,7 +157,7 @@ function think(f, dt, tg) {
   if (far) { letGo(f); f.ai = 'idle'; f.woke = false; to(f, 'hover'); return true; }
   f.yaw = f.yawTo(tg); if (tg.grounded) w.lvl = level(tg);
   /* its place over the drop, a little ahead of where the mark looks, so that it is found without turning round; of two, one each side of that */
-  const yaw = tg === G.player && G.cam ? G.cam.yaw : tg.yaw, q = onLine(f, tg.pos.x - Math.sin(yaw) * (4 + w.slot * 2.5), tg.pos.z - Math.cos(yaw) * (4 + w.slot * 2.5), _a), hx = q.x, hz = q.z, hy = w.lvl + WI.high + Math.sin(w.t * 1.7) * 0.25;
+  const yaw = tg === G.player && G.cam ? G.cam.yaw : tg.yaw, q = onLine(f, tg.pos.x - Math.sin(yaw) * (6.5 + w.slot * 2.5), tg.pos.z - Math.cos(yaw) * (6.5 + w.slot * 2.5), _a), hx = q.x, hz = q.z, hy = w.lvl + WI.high + Math.sin(w.t * 1.7) * 0.25;
   if (w.state === 'hover') {
     fly(f, hx, hy, hz, 6.5, dt); w.cool -= dt;
     if (w.cool <= 0) { if (hushed(tg) || !tg.grounded) w.cool = 0.5; else if (free(tg, f)) pick(f, tg); }
@@ -176,10 +177,10 @@ function think(f, dt, tg) {
     if (!w.up || G.t > w.up.until) w.up = draft(f.id + ':pull', p.x, w.lvl - 6, p.z, { until: G.t + Q.secs + 1.5 });
     const dx = p.x - tg.pos.x, dz = p.z - tg.pos.z, l = Math.hypot(dx, dz) || 1;
     if (tg.block) { w.held += dt; if (w.held >= Q.brace) { wispStats.braced++; sink(f); return true; } }
-    else if (tg.grounded && tg.airBy === f && w.st > Q.soon && edge(tg, dx / l, dz / l, 1.6) <= Q.edge + 0.4 && !(tg.mode === 'roll')) {
-      w.near += dt; if (w.near > 0.35 && strike(f, tg, OVER, { n: ++f.swingN, charge: 1 }, _b.set(tg.pos.x, tg.pos.y + 1, tg.pos.z).clone()) === 'hit') { wispStats.over++; lift(tg, WI.gust.up, dx / l, dz / l); done(f); return true; }
+    else if (tg.grounded && tg.airBy === f && edge(tg, dx / l, dz / l, 1.6) <= Q.edge + 0.4 && !(tg.mode === 'roll') && tg.vel.x * dx + tg.vel.z * dz > -0.4 * l) {
+      w.near += dt; if (w.near > Q.pinned && strike(f, tg, OVER, { n: ++f.swingN, charge: 1 }, _b.set(tg.pos.x, tg.pos.y + 1, tg.pos.z).clone()) === 'hit') { wispStats.over++; lift(tg, WI.gust.up, dx / l, dz / l); done(f); return true; }
     } else w.near = Math.max(0, w.near - dt * 2);
-    if (w.st >= Q.secs) { wispStats.pulled++; done(f); }
+    if (w.st >= Q.secs && !w.near) { wispStats.pulled++; done(f); }
   } else if (w.state === 'cast') {
     fly(f, hx, w.lvl + 1.3, hz, 4, dt);
     if (w.st >= WI.twist.tell) { const Q = WI.twist, s = beside(tg, tg.pos.x - Math.sin(yaw) * 5, tg.pos.z - Math.cos(yaw) * 5, Q.ahead, _b); w.tw = { x: s.x, y: s.y, z: s.z, t: 0, a: roll(f).range(0, TAU), k: 0, up: null, tg }; tg.twist = G.t + Q.form + Q.secs + 2; done(f); if (w.state === 'hover') w.cool += 1; }
@@ -198,12 +199,13 @@ function twister(f, dt, tg) {
   if (T.t < Q.form) return;
   const dx = tg.pos.x - T.x, dz = tg.pos.z - T.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx) + 0.7 * Math.sin(T.t * 1.9 + T.a), nx = T.x + Math.cos(a) * Q.sp * dt, nz = T.z + Math.sin(a) * Q.sp * dt, g = Z.groundAt(nx, nz, T.y + 0.6);
   if (Math.abs(g - T.y) < 0.5 && !Z.blocked(nx + Math.cos(a) * 0.4, g + 0.6, nz + Math.sin(a) * 0.4, 0.1)) { T.x = nx; T.z = nz; T.y = g; }
+  if (Q.form + Q.secs - T.t <= 0.5) return;
   if (!T.up) T.up = draft(f.id + ':twist', T.x, T.y - 1, T.z, { r: 5, tall: 15, until: G.t + Q.secs + 0.5 }); T.up.x = T.x; T.up.z = T.z; T.up.base = T.y - 1;
   for (const o of targets(f)) {
     if (o.dead || o.zone !== f.zone || Math.hypot(o.pos.x - T.x, o.pos.z - T.z) > Q.r + o.radius * 0.5 || o.pos.y - T.y > 1.6 || o.pos.y - T.y < -1.2 || G.t < (o.tossT || 0)) continue;
     if (o === G.player && (thrown || o.down || G.t < (o.shoveT || 0) || (o.airBy && (o.airBy.w.state === 'pull' || o.airBy.w.state === 'gust')))) continue;
     const how = strike(f, o, TOSS, { n: ++f.swingN, charge: 1 }, _b.set(o.pos.x, o.pos.y + 0.6, o.pos.z).clone(), T.x, T.z); o.tossT = G.t + 1.2;
-    if (how === 'hit') { wispStats.tossed++; lift(o, Q.up, 0, 0); o.shoveT = G.t + WI.gap; say('wi_toss', o.pos, 1); }
+    if (how === 'hit') { wispStats.tossed++; lift(o, Q.up, 0, 0); o.shoveT = G.t + WI.gap; say('wi_toss', o.pos, 1); T.t = Math.max(T.t, Q.form + Q.secs - 0.5); /* one throw, and it has blown itself out; the air over it goes on rising a moment */ if (T.up) { T.up.until = G.t + 3; T.up = null; } }
   }
 }
 WISP.think = think;
@@ -255,7 +257,7 @@ export function attachWisp(f, T, o) {
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { const w = f.w, st = w.state; hurt(from, def, kx, kz); f.mode = 'move'; f.vel.x = kx * 3; f.vel.z = kz * 3; if (st === 'set' || st === 'tell' || st === 'open' || st === 'pull' || st === 'cast') { wispStats.broken++; sink(f, WI.reel); } else if (st === 'hover') w.cool = Math.max(w.cool, 0.5); };
   const end = () => { letGo(f); if (f.w.tw) { if (f.w.tw.up) endDraft(f.w.tw.up); if (f.w.tw.tg) f.w.tw.tg.twist = 0; f.w.tw = null; } if (f.w.up) { endDraft(f.w.up); f.w.up = null; } };
   /* it comes apart: a burst, and for a moment the air it held goes up */
-  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { end(); const p = f.pos; draft(f.id + ':burst', p.x, p.y - 4, p.z); if (G.fx) { G.fx.burst(_a.set(p.x, p.y + 0.55, p.z), [1.5, 1.6, 1.7], 34, 6, 0.07); if (!G.noDraw) for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, r = Math.random() * 1.6; G.fx.soft.emit(p.x + Math.cos(a) * r, p.y + Math.random(), p.z + Math.sin(a) * r, -Math.sin(a) * 3, 4 + Math.random() * 9, Math.cos(a) * 3, 1.2 + Math.random(), 0.05 + Math.random() * 0.08, 0.88, 0.9, 0.94, 0.6, 0, 0.5, 0.15); } } die(from, kx, kz); f.gone = true; f.rig.root.visible = false; };
+  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { end(); const p = f.pos; draft(f.id + ':burst', p.x, p.y - 4, p.z); if (G.fx) { G.fx.burst(_a.set(p.x, p.y + 0.55, p.z), [1.5, 1.6, 1.7], 34, 6, 0.07); if (!G.noDraw) for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, r = Math.random() * 1.6; G.fx.soft.emit(p.x + Math.cos(a) * r, p.y + Math.random(), p.z + Math.sin(a) * r, -Math.sin(a) * 3, 4 + Math.random() * 9, Math.cos(a) * 3, 1.2 + Math.random(), 0.025 + Math.random() * 0.035, 0.88, 0.9, 0.94, 0.6, 0, 0.5, 0.05); } } die(from, kx, kz); f.gone = true; f.rig.root.visible = false; };
   const reset = f.reset.bind(f); f.reset = () => { end(); reset(); Object.assign(f.w, { state: 'hover', st: 0, tricks: 0, last: null, cool: 1 }); f.pos.set(f.home.x, f.homeY, f.home.z); f.vel.set(0, 0, 0); };
   const dispose = f.dispose.bind(f); f.dispose = () => { end(); dispose(); };
 }

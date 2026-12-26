@@ -10,7 +10,7 @@
 // Nothing here is a face or an eye: it is weather. Every number is a first guess.
 import { U, HEAD, FOG } from '../render/shared.js';
 
-const N = { knot: 18, ks: 14, stream: 14, ss: 12, funnel: 12, fs: 18 }, TAU = Math.PI * 2;
+const N = { knot: 34, ks: 14, stream: 14, ss: 12, funnel: 12, fs: 18 }, TAU = Math.PI * 2;
 const VERT = /* glsl */`
 ${HEAD}
 attribute vec4 aA;     // phase, share of the radius, length, width
@@ -29,10 +29,10 @@ vec3 at(float s, float kind, out float fade){
   fade = 1.0; vec3 e1, e2; axes(uDir, e1, e2);
   if (kind < 0.5) {
     float a = aA.x * 6.2832 + uKnot.y * aC.w - s * aA.z, c = cos(a), n = sin(a);
-    float r = uKnot.x * aA.y * (0.82 + 0.18 * sin(a * 2.0 + aB.w * 30.0 + uTime * 1.3));
+    float r = uKnot.x * aA.y * (0.7 + 0.85 * s * s + 0.15 * sin(a * 2.0 + aB.w * 30.0 + uTime * 1.3));   // each streak winds in from outside: a whirl, not a ball of rings
     vec3 P = mix((aB.xyz * c + aC.xyz * n) * r, (e1 * c + e2 * n) * r * 1.5 - uDir * r * 0.5 * (1.0 - aA.y), uKnot.z);
     P -= uVel * s * 0.13; P.y -= uKnot.w * s * s * (0.6 + aB.w);
-    fade = uCore.z; return uPos + P;
+    fade = uCore.z * 0.085 / sqrt(aA.w); return uPos + P;   // the broader, the fainter
   }
   if (kind < 1.5) {
     float L = uStream.z, u = fract(aA.x + uStream.y * (0.8 + 0.4 * aB.w) / L), v = clamp(u - s * aA.z / L, 0.0, 1.0);
@@ -78,9 +78,9 @@ function geometry() {
   const strip = (kind, n, a, b, c) => { const v0 = pos.length / 3; for (let i = 0; i <= n; i++) for (const sd of [-1, 1]) { pos.push(i / n, sd, kind); A.push(...a); B.push(...b); C.push(...c); } for (let i = 0; i < n; i++) { const k = v0 + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } };
   for (let i = 0; i < N.knot; i++) {
     /* rings of every tilt, but more of them lying near level than standing: it turns, as air does over a drop */
-    const t = Math.acos(1 - 1.1 * ((i + 0.5) / N.knot)), p = i * 2.4, n = [Math.sin(t) * Math.cos(p), Math.cos(t), Math.sin(t) * Math.sin(p)];
+    const t = Math.acos(1 - 0.62 * ((i + 0.5) / N.knot)), p = i * 2.4, n = [Math.sin(t) * Math.cos(p), Math.cos(t), Math.sin(t) * Math.sin(p)];
     let u = [n[1], -n[0], 0]; const l = Math.hypot(...u) || 1; u = u.map((q) => q / l); const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
-    const thin = i % 3 === 2; strip(0, N.ks, [R(), 0.35 + 0.65 * ((i * 0.618) % 1), 2.4 + R() * 1.8, thin ? 0.02 : 0.06 + R() * 0.07], [...u, R()], [...v, 0.7 + R() * 0.7]);
+    const veil = i % 5 === 0; strip(0, N.ks, [R(), 0.25 + 0.9 * ((i * 0.618) % 1), veil ? 2.2 : 1.3 + R() * 1.7, veil ? 0.4 + R() * 0.2 : 0.014 + R() * R() * 0.05], [...u, R()], [...v, 0.7 + R() * 0.7]);
   }
   for (let i = 0; i < N.stream; i++) strip(1, N.ss, [i / N.stream, 0.15 + 0.85 * ((i * 0.618) % 1), 2.2 + R() * 2, i % 3 === 2 ? 0.025 : 0.08 + R() * 0.1], [0, 0, 0, R()], [0, 0, 0, 1]);
   for (let i = 0; i < N.funnel; i++) strip(2, N.fs, [R(), R(), 3.4 + R() * 2.4, i % 3 === 2 ? 0.03 : 0.1 + R() * 0.12], [0, 0, 0, 0.3 + 0.7 * (i + 1) / N.funnel], [0, 0, 0, 0.8 + R() * 0.4]);
