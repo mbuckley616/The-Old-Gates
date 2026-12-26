@@ -54,6 +54,7 @@ export const Shutters = {
   has: (id) => !!MAKE[id],
   /* `now`: as it stands (a reload, a rest, a jump-in); otherwise over a second and a half, as a hand would do it */
   set(id, shut, now, dt = 0) {
+    if (G.burned) { shut = false; now = true; }
     let s = MADE[id]; if (!s) { if (!shut) return; const o = MAKE[id](); s = MADE[id] = { ...o, k: 0, mesh: o.M.mesh('shut:' + id) }; s.M = null; s.mesh.position.set(o.x, heightAt(o.x, o.z), o.z); s.mesh.rotation.y = o.yaw; G.scene.add(s.mesh); }
     s.k = now ? +shut : clamp(s.k + (shut ? dt : -dt) / 1.5, 0, 1); const e = smooth(0, 1, s.k), y = heightAt(s.x, s.z);
     s.mesh.visible = s.k > 0.01 && G.zone === 'vale' && Math.hypot(s.x - G.player.pos.x, s.z - G.player.pos.z) < 160; s.mesh.scale.y = Math.max(0.02, e); s.mesh.position.y = y + s.foot * (1 - s.mesh.scale.y);   /* rising from its foot */

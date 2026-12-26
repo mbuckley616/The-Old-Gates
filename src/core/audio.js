@@ -17,6 +17,7 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
 import { schoolSounds } from './schoolsounds.js';
+import { burnedSounds } from './burnedsounds.js';   /* the burned village (Session 3687) */
 import { vaultSounds, buildTide, toneTide, buildHum } from './vaultsounds.js';   /* the Vault of the Tide (Session 3619) */
 import { diveSounds } from './divesounds.js';
 import { SCORES } from './scores.js';
@@ -364,6 +365,7 @@ emberSounds(def, { tone, hiss, trem, filt });   /* the Crypt of Embers: ash, its
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
 diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
 schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
+burnedSounds(def, { tone, hiss });
 vaultSounds(def, { tone, hiss, trem, filt });   /* its bells and its water (core/vaultsounds.js; Session 3619) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */

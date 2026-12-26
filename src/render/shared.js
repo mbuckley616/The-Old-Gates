@@ -20,11 +20,14 @@ export const U = {
   uHigh: { value: 0 }, uNear: { value: 0 },   // how near the lens a body is seen through (NEAR below): 0, and none is
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
+  uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform vec4 uTown;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform vec4 uTown; uniform vec4 uBurn; uniform float uBurnK;
+/* how scorched a place is, 0 to 1: whole in the village's middle, broken into tongues toward its edge (Session 3687) */
+float burnAt(vec2 at, float a, float b){ if (uBurnK <= 0.0) return 0.0; float r = length((at - uBurn.xy) * uBurn.zw); return uBurnK * smoothstep(1.0, 0.5, r + (a - 0.5) * 0.7 + (b - 0.5) * 0.75); }
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
 vec2 maskUV(vec2 xz){ return xz / 2048.0 + 0.5; }
 // under a column of rising air (uLift): x, how hard the grass is pressed round its ring, nothing at its still middle;
@@ -38,7 +41,19 @@ vec2 liftRing(vec2 xz){
 }
 `;
 export const FOG = /* glsl */`
-uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow;
+uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow; uniform vec4 uSmoke; uniform vec4 uSmokeB;
+/* smoke lying low in one round place (Session 3687): thick at its foot, a third of it each uSmokeB.w up, worked out along the line of sight between where that enters the round and where it leaves it */
+vec3 lowSmoke(vec3 col, vec3 w, vec3 V, float dist){
+  vec2 o = cameraPosition.xz - uSmoke.xy; float a = dot(V.xz, V.xz), b = dot(o, V.xz), c = dot(o, o) - uSmoke.z * uSmoke.z, q = b * b - a * c;
+  if (q <= 0.0 || a < 1e-5) return col;
+  float s = sqrt(q), t0 = max((-b - s) / a, 0.0), t1 = min((-b + s) / a, dist); if (t1 <= t0) return col;
+  float h0 = cameraPosition.y - uSmokeB.x - dot(uSmokeB.yz, o), k = (V.y - dot(uSmokeB.yz, V.xz)) / uSmokeB.w, g = 0.0;
+  for (int i = 0; i < 6; i++) { float t = t0 + (t1 - t0) * (float(i) + 0.5) / 6.0; vec2 p = o + V.xz * t; float r = length(p) / uSmoke.z;
+    float wave = 0.72 + 0.4 * sin(p.x * 0.11 + uTime * 0.13) * sin(p.y * 0.13 - uTime * 0.09) + 0.2 * sin(p.x * 0.31 - p.y * 0.23 + uTime * 0.21);
+    g += exp(-max(h0 / uSmokeB.w + k * t, 0.0)) * smoothstep(1.0, 0.45, r) * wave; }
+  float amt = 1.0 - exp(-g / 6.0 * (t1 - t0) * uSmoke.w);
+  return mix(col, uFogColor * vec3(0.98, 0.93, 0.87) + uFogSun * 0.1, min(amt, 0.9));
+}
 /* Haze that stands at the foot of the mountains behind a city (Session 3555): beyond the line z = uAir.y, thick at the
    height uAir.z and a third of it every uAir.w metres up, uAir.x a metre. Dark stone and slate stood against dark red
    rock with no air between them, and from the Brow the two were one. Only what is far is taken (nothing within 200 m of
@@ -66,6 +81,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float s = pow(max(dot(V, uSunDir), 0.0), 5.0);
   vec3 haze = mix(uFogColor, uFogSun, s * 0.7);
   if (uAir.x > 0.0) col = standingAir(col, wpos, V, dist, haze);
+  if (uSmoke.w > 0.0) col = lowSmoke(col, wpos, V, dist);
   return mix(col, haze, clamp(amt, 0.0, 1.0));
 }
 `;
@@ -79,6 +95,7 @@ vec3 grassTint(float n1, float n2, vec2 at){
   if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath * heathAt(at)); }   /* heath: the grass paler and drier, and heather in drifts */
   float c = uCorrupt;
   g *= 1.0 - 0.22 * uWet;
+  if (uBurnK > 0.0) { float b = burnAt(at, n1, n2); g = mix(g, vec3(0.115, 0.088, 0.04), smoothstep(0.0, 0.3, b)); g = mix(g, mix(vec3(0.026, 0.0225, 0.0185), vec3(0.125, 0.117, 0.107), smoothstep(0.42, 0.72, n2 * 0.7 + n1 * 0.3)), smoothstep(0.25, 0.7, b)); }   /* singed, then black, with grey ash lying in it */
   return mix(g, vec3(dot(g, vec3(0.3,0.5,0.2))) * vec3(0.8,0.78,0.9), c * 0.75);
 }
 `;

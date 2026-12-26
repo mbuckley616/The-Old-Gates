@@ -48,7 +48,9 @@ import { buildValeCave } from './valecave.js';   /* the cave behind the falls (S
 
 const Z = Zones.vale, H = (x, z) => Land.heightAt(x, z);
 const C = { plaster: 0xd6cbb5, plaster2: 0xc9bc9e, plaster3: 0xe0d8c8, timber: 0x35271b, thatch: 0x8f7a4c, thatchEnd: 0x5f5030, stone: 0x8b867a, stoneD: 0x5d5b56, wood: 0x6a4a2e, woodD: 0x4a3320, door: 0x4b3420, slate: 0x4c4e55, crimson: 0x8c1d19, gilt: 0xb38d30, gate: 0x45434c, gateD: 0x33313a, iron: 0x2c2c30, hay: 0xc2a04a, canvas: 0xb9ab8c, dirt: 0x5a4a36 };
-const out = { smokes: [], fires: [], lamps: [], spots: [], herbs: [], chests: [], doors: [], chamber: null, fronts: {} };
+/* what of the village's mesh, solids and floors is whose, from and to: read by the burned village alone (world/burned.js; Session 3687) */
+const mark = (M) => [M ? M.p.length / 3 : 0, Z.n, Z.floors.length];
+const out = { parts: {}, smokes: [], fires: [], lamps: [], spots: [], herbs: [], chests: [], doors: [], chamber: null, fronts: {} };
 const loc = (h, lx, lz) => [h.x + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw), h.z - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw)];
 
 function windowAt(M, x, y, z, side) {
@@ -986,7 +988,7 @@ function innRoom(M, c) {
 // each frame: a door swings in, easing over about half a second, while you are within reach of it, and shuts slower
 export function tickDoors(dt, p) {
   for (const o of out.doors) {
-    let want = p.zone === 'vale' && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < 2.6 && (o.y == null || Math.abs(p.pos.y - o.y) < 1.6) ? 1 : 0;
+    let want = !o.barred && p.zone === 'vale' && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < 2.6 && (o.y == null || Math.abs(p.pos.y - o.y) < 1.6) ? 1 : 0;
     if (o.pass > 0) { o.pass -= dt; want = 1; } /* held open a moment by one of the townsfolk going through (actors/folk.js) */ /* `y`: a door upstairs answers only the storey it is on */
     o.open += (want - o.open) * Math.min(1, dt * (want ? 5 : 2.4));
     o.mesh.rotation.y = o.yaw - (o.dir || 1) * 1.45 * o.open;
@@ -1074,9 +1076,10 @@ function house(M, h, R) {
 
 function village(scene) {
   const M = new Mesher(11), R = rng('ashenmoor');
-  for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm' && !h.at) house(M, h, R);   /* `at`: one raised where it stands (the hamlet's) */
+  for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm' && !h.at) { const a = mark(M); house(M, h, R); out.parts[h.id] = [a, mark(M)]; }   /* `at`: one raised where it stands (the hamlet's) */
   for (const o of out.doors) scene.add(o.mesh);
   out.spots.push(...lodge(scene, Z, out.lodging));   /* the inn's chamber, by the week (Session 3603) */
+  const about = mark(M);
   // the well
   let s = SITES.well, y = H(s.x, s.z);
   M.at(s.x, y, s.z).ink(C.stone, SURF.stone, 0.12).drum(0, -0.5, 0, 1.15, 1.1, 1.35, 12, false); M.ink(0x15181c).drum(0, 0.78, 0, 0.82, 0.82, 0.02, 12, true); M.ink(C.stoneD, SURF.stone).drum(0, 0.8, 0, 1.18, 1.12, 0.08, 12, false);
@@ -1109,7 +1112,7 @@ function village(scene) {
   y = H(-41, 172); M.at(-41, y, 172.2, 0.9).ink(C.wood, SURF.wood).box(0, 0.75, 0, 1.3, 0.06, 0.62).box(0, 0.98, 0.6, 1.3, 0.2, 0.03).box(0, 0.98, -0.6, 1.3, 0.2, 0.03).box(1.9, 0.62, 0.3, 0.75, 0.03, 0.03).box(1.9, 0.62, -0.3, 0.75, 0.03, 0.03);
   M.ink(C.woodD, SURF.wood).log(0, 0.5, 0.72, 0.5, 0.04, 10, Math.PI / 2).log(0, 0.5, -0.72, 0.5, 0.04, 10, Math.PI / 2); Z.box(-41, 172.2, 1.4, 0.8, 0.9, y - 1, y + 1.2);
   M.ink(C.hay, SURF.thatch).box(0, 0.98, 0, 1.1, 0.2, 0.5);
-  scene.add(M.mesh('village'));
+  out.parts.about = [about, mark(M)]; scene.add(M.mesh('village'));
 }
 
 /* The oratory you can go into (backlog 3.1; Session 3241): Brother Oswin's, after OG-043's Gatelands temple and OG-113's
@@ -2052,7 +2055,7 @@ function pass(g) {
 }
 export function buildVale(scene) {
   const g = new THREE.Group(); g.name = 'vale-built';
-  village(g); oratory(g); farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
+  village(g); { const a = mark(); oratory(g); out.parts.oratory = [a, mark()]; } farm(g); bridge(g); crypt(g); ruin(g); camp(g); gate(g); den(g); buildHollow(g, out); falls(g); rockfall(g); for (const t of TORS) tor(g, t); buildAqueduct(g, out); pass(g); tall(g); out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ buildWreck(g, out); out.boats = buildHamlet(g, house); out.chests.push(...buildHarbour(g)); buildFarmstead(g, out);   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
   out.stones = buildStones(g); out.chests.push(out.stones.chest);   /* the sinking stones on An Dearg, and the chest on their crag (world/stones.js; Session 3390) */
   out.oldroad = buildOldRoad(g, out);   /* the old road that hangs over the bay's mouth, its falling slabs and the glide's stone; its goats are actors/goat.js (world/oldroad.js; Session 3421) */
   out.redmouth = buildRedmouth(g, out);   /* Redmouth: the broken lift, the big boat ashore, the rope in the wreck's hold and the hamlet's five (world/redmouth.js; Session 3486) */

@@ -229,7 +229,8 @@ const WIND = /* glsl */`
 #endif
 }`;
 const LEAF_COLOR = /* glsl */`
-{ float lg = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(0.42, 0.38, 0.47), uCorrupt * 0.9); }`;
+{ float lg = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(0.42, 0.38, 0.47), uCorrupt * 0.9);
+  if (uBurnK > 0.0) { float bt = burnAt(vWPos.xz, 0.5, 0.5); float bn = fract(sin(dot(floor(vWPos * 4.0), vec3(12.9, 78.2, 37.7))) * 43758.5); if (bt > 0.3 + 0.7 * bn) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lg) * vec3(1.0, 0.55, 0.2) + vec3(0.02, 0.01, 0.0), smoothstep(0.0, 0.3, bt)); } }   /* the burned village's trees: leaves gone in it, brown at its edge (Session 3687) */`;
 const LEAF_LIGHT = /* glsl */`
 { vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 2.5);
   outgoingLight += diffuseColor.rgb * (uSunColor * tr * 0.14 + uSkyColor * 0.22); }`;
@@ -273,10 +274,10 @@ export class Flora {
     this.group = new THREE.Group(); this.group.name = 'flora'; scene.add(this.group);
     this.hiR = 150 * Math.sqrt(quality);
     const tex = { broad: leafTexture('broad'), small: leafTexture('small'), needle: leafTexture('needle') };
-    const trunkMat = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND });
+    const trunkMat = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND, fcolor: 'diffuseColor.rgb *= 1.0 - 0.85 * burnAt(vWPos.xz, 0.5, 0.5);' });
     const loMat = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT });
     /* a great tree's three are the same three, swaying as a great tree does; its leaf is the oak's, laid to repeat */
-    const greatTrunk = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); greatTrunk.defines = { GREAT: 1 };
+    const greatTrunk = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND, fcolor: 'diffuseColor.rgb *= 1.0 - 0.85 * burnAt(vWPos.xz, 0.5, 0.5);' }); greatTrunk.defines = { GREAT: 1 };
     const greatLo = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); greatLo.defines = { GREAT: 1 };
     tex.great = tex.broad.clone(); tex.great.wrapS = tex.great.wrapT = THREE.RepeatWrapping; tex.great.needsUpdate = true;
     /* a great crown's shadow is cut from a thinner leaf than it is drawn with: a roof of them closed the ground off

@@ -167,7 +167,7 @@ const _p = { x: 0, z: 0 };
 /* every frame in the vale (game/play.js) */
 export const Market = {
   tick() {
-    const on = G.zone === 'vale', live = on && fair(); if (on && !MADE.length) PITCHES.forEach((p, i) => MADE.push(ground(p, i)));
+    const on = G.zone === 'vale' && !G.burned, live = on && fair(); if (on && !MADE.length) PITCHES.forEach((p, i) => MADE.push(ground(p, i)));
     const pl = G.player.pos;
     MADE.forEach((o, i) => {
       const u = live ? up(i) : 0; for (const [a, s] of o.solids) s.dead = u < a;

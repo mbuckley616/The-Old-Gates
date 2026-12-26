@@ -224,6 +224,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
      saw teeth along the wall's whole foot (the critic, 21 Dec: the north wall on the falls ledge) */
   vec3 scree = mix(vec3(0.15, 0.145, 0.13), vec3(0.3, 0.29, 0.26), n4) * (0.8 + 0.3 * n3);
   earth = mix(earth, scree, smoothstep(0.14, 0.3, slope));
+  if (uBurnK > 0.0) earth = mix(earth, mix(vec3(0.03, 0.027, 0.024), vec3(0.15, 0.14, 0.13), smoothstep(0.4, 0.75, n2 * 0.6 + n4 * 0.4)), 0.88 * burnAt(P.xz, n1, n2));
   float strata = texture2D(noiseTex, vec2(P.y * 0.021 + n2 * 0.22, (P.x + P.z) * 0.0016)).r;
   vec3 rock = mix(vec3(0.11, 0.105, 0.09), vec3(0.29, 0.275, 0.24), strata);
   rock *= 0.66 + 0.68 * texture2D(noiseTex, vec2((P.x + P.z) * 0.021, P.y * 0.0027)).g;
@@ -274,6 +275,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
   if (uHeath > 0.0) stone = mix(vec3(0.075, 0.074, 0.072), stone * 0.86, heathAt(P.xz));   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
   c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
+  if (uBurnK > 0.0) { float bp = burnAt(P.xz, n1, n2) * worn * smoothstep(0.12, 0.4, mA.r + mA.g); c = mix(c, c * vec3(0.3, 0.28, 0.26) + vec3(0.05, 0.047, 0.043) * smoothstep(0.35, 0.75, n2 * 0.55 + n3 * 0.45), bp * (0.6 + 0.4 * smoothstep(0.3, 0.6, n4))); }   /* soot on the paving, and ash blown over it (Session 3687) */
   vec3 crop = mix(vec3(0.5, 0.39, 0.13), vec3(0.62, 0.5, 0.19), n3);
   if (uHeath > 0.0) { float u = (P.x + P.z * 0.12) / 13.0, k = fract(sin(floor(u) * 12.9898) * 43758.5453), e = abs(fract(u) - 0.5); crop = mix(crop, k < 0.4 ? vec3(0.34, 0.3, 0.13) : vec3(0.3, 0.19, 0.11), k < 0.7 ? step(0.18, k) * 0.75 : 0.0) * (1.0 - 0.45 * smoothstep(0.44, 0.49, e)); }   /* the reach's fields lie in strips: standing, cut and ploughed (Session 3555) */
   c = mix(c, crop * 0.8, mA.b * 0.9);
