@@ -23,7 +23,7 @@ import { deadWay } from './dead.js';
 export const WALL = { turn: 2.4, near: 16, give: 1, open: 2.6, check: 3.2, keep: 5 };   /* `open`: how long it stands open, its guard broken */
 /* the riser, in seconds from the fall: the bones are down by `fall`, begin to stir at `stir`, draw together from `up`
    and it stands, and can be struck as a standing thing again, at `stand`. `hp`: how much of its health it rises with */
-export const RISE = { fall: 0.5, stir: 2.2, up: 3.9, stand: 4.9, hp: 0.5 };
+export const RISE = { fall: 0.5, safe: 1.2, stir: 2.2, up: 3.9, stand: 4.9, hp: 0.5 };   /* `safe`: until it lies still a blow passes through it, unheard */
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 
@@ -65,14 +65,13 @@ function riser(f) {
   for (const bone of f.rig.list) R.rest[bone.name] = bone.position.clone();
   if (f.rig.more && f.rig.more.jaw) R.jaw = f.rig.more.jaw;
   const dust = (n, up) => { if (!G.fx || !G.fx.soft) return; for (let k = 0; k < n; k++) G.fx.soft.emit(f.pos.x + (Math.random() - 0.5) * 0.9, f.pos.y + 0.1 + Math.random() * 0.3, f.pos.z + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.6, up * (0.3 + Math.random() * 0.6), (Math.random() - 0.5) * 0.6, 0.9 + Math.random(), 0.26, 0.5, 0.47, 0.4, 0.35, 0.25, 1.1, 0.3); };
-  const stand = () => { R.down = false; R.rose = true; R.t = 0; f.hp = Math.max(1, Math.ceil(f.hpMax * RISE.hp)); f.mode = 'move'; f.mt = 0; f.post = 0; f.act = null; f.cool = 0.9; f.vel.set(0, 0, 0); for (const bone of f.rig.list) bone.position.copy(R.rest[bone.name]); f.anim.lastMode = null; };
+  const stand = () => { R.down = false; R.rose = true; R.t = 0; f.iframe = false; f.hp = Math.max(1, Math.ceil(f.hpMax * RISE.hp)); f.mode = 'move'; f.mt = 0; f.post = 0; f.act = null; f.cool = 0.9; f.vel.set(0, 0, 0); for (const bone of f.rig.list) bone.position.copy(R.rest[bone.name]); f.anim.lastMode = null; };
   f.onDie = (from, kx, kz) => {
-    /* the blow that felled it is still going through it: the heap cannot be ended until it is down */
-    if (R.down && R.t < RISE.fall) { f.hp = 1; return; }
+    if (R.down && R.t < RISE.safe) { f.hp = 1; return; }   /* (it cannot be: a blow goes through it until it lies still) */
     if (R.rose || R.down || f.riser !== R) { if (R.down) { R.ended = true; R.burst = 0; say('bones_fall', f.pos); dust(16, 1.6); } R.down = false; return proto.onDie.call(f, from, kx, kz); }
     /* the first time: it comes apart, and is not dead */
     R.down = true; R.t = 0; R.said = 0; R.heap = R.heap || heapOf(f); R.from = {}; for (const bone of f.rig.list) R.from[bone.name] = bone.quaternion.clone(); R.hip0 = b.hips.position.y;
-    f.release(); f.hp = 1; f.act = null; f.block = false; f.mode = 'stagger'; f.mt = 99; f.post = 0; f.vel.x = kx * 1.6; f.vel.z = kz * 1.6; f.hpShown = G.t;
+    f.release(); f.hp = 1; f.act = null; f.block = false; f.mode = 'stagger'; f.mt = 99; f.post = 0; f.vel.x = kx * 1.6; f.vel.z = kz * 1.6; f.hpShown = G.t; f.iframe = true;
     say('bones_fall', f.pos); dust(20, 1);
   };
   f.update = (dt) => {
@@ -80,6 +79,9 @@ function riser(f) {
     const p = G.player, live = f.zone === G.zone && !f.gone && f.dist(p) < 120;
     /* left lying: it is up again, where it lay, when its place is come back to */
     if (!live) { stand(); f.ai = 'idle'; f.woke = true; return proto.update.call(f, dt); }
+    /* until it has finished falling and lies still a blow passes through it with no sound of a hit, so that it is ended
+       by one who looked and struck and not by the tail of the blows that felled it */
+    f.iframe = R.t + dt < RISE.safe;
     f.rig.root.visible = true; R.t += dt; f.mode = 'stagger'; f.mt = 99; f.block = false; f.act = null; f.hpShown = G.t;
     f.vel.x *= Math.max(0, 1 - 6 * dt); f.vel.z *= Math.max(0, 1 - 6 * dt); f.physics(dt); f.tickBody(dt);
     /* it stirs: heard twice and more before it draws together, each rattle quicker on the last */
