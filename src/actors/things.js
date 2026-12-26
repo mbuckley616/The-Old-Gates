@@ -166,8 +166,153 @@ function book(M, w, h, d, cover, o = {}) {
 /* lines of a hand, on a page that stands at z: `n` lines from `y` down, between two margins */
 function writing(M, x0, x1, y, step, n, z, hex = INK, r = 0.0042) { M.ink(hex, { jit: 0.3 }); for (let i = 0; i < n; i++) { let x = x0; const end = i === n - 1 ? mix(x0, x1, 0.55) : x1; while (x < end - 0.02) { const l = Math.min(end - x, 0.03 + M.R() * 0.075), k = Math.max(2, Math.round(l / 0.014)), h = y - i * step; M.stroke(Array.from({ length: k + 1 }, (_, j) => { const q = x + l * j / k; return [q, h + (j % 2 ? 0.009 : -0.005) * mix(0.5, 1.4, M.R()), z(q, h)]; }), r); x += l + 0.02; } } return M; }
 
+// ---------------------------------------------------------------- what is worn, as a thing that lies on a counter (a piece cut from a body
+// was a mannequin's: a cuff with a gap and then a hand, a ball for a knee). In the colours of its row's look (game/state.js)
+/* a ring round a limb: half breadth, height, half depth; `k` squares it a little */
+const ring = (a, x, y, z, w, d, k = 0.85) => { const c = Math.cos(a), n = Math.sin(a); return [x + Math.sign(n) * Math.pow(Math.abs(n), k) * w, y, z + Math.sign(c) * Math.pow(Math.abs(c), k) * d]; };
+const along = (rows, t) => { const f = t * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(f)), k = ease(0, 1, f - i); return rows[i].map((a, j) => mix(a, rows[i + 1][j], k)); };
+/* a pair of gloves, their backs to the eye and leaning apart. `row` [half breadth, height, half depth] from the cuff's
+   mouth to the knuckles; `plate` a second colour laid over the hand and each finger in lames; `fold` a turned cuff's */
+function gloves(M, o) {
+  const st = o.steel ? { metal: 1, gloss: 0.45, jit: 0.02 } : { gloss: 0.1, jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.86 + 0.22 * noise(x * 11, y * 11, z * 11)) }, over = o.steel ? st : { ...st, jit: 0.03 };
+  const row = [[o.mouth, -0.5, o.mouth * 0.8], [o.mouth * 0.9, -0.38, o.mouth * 0.72], [0.125, -0.17, 0.1], [0.108, -0.08, 0.078], [0.142, 0.03, 0.074], [0.155, 0.13, 0.064], [0.146, 0.2, 0.05], [0.12, 0.225, 0.03]];
+  const at = (u, v, more = 0) => { const [w, y, d] = along(row, v); return ring((u === 1 ? 0 : u) * TAU, 0, y, 0, w + more, d + more); };
+  const F = [[-0.112, 0.18, 0.2, -0.1], [-0.04, 0.2, 0.26, -0.03], [0.034, 0.2, 0.245, 0.03], [0.104, 0.18, 0.18, 0.12]];
+  const one = () => {
+    M.ink(o.hex, st).sheet(at, 26, 24); M.ink(0x17130f).sheet((u, v) => { const p = at(u, 0); return [p[0] * (0.96 - 0.96 * v), p[1] + 0.05 * v, p[2] * (0.96 - 0.96 * v)]; }, 20, 2);
+    const lame = o.plate ? (t) => 0.043 * (1 + 0.16 * (1 - (t * 3.2) % 1)) * (t > 0.86 ? Math.sqrt(1 - ((t - 0.86) / 0.145) ** 2) : 1) : (t) => 0.041 * (t > 0.8 ? Math.sqrt(1.001 - ((t - 0.8) / 0.2) ** 2) : 1);
+    M.ink(o.plate || o.hex, over); for (const [x, y, l, a] of F) M.tube([[x, y - 0.05, 0.004], [x + a * l * 0.5, y + l * 0.5, 0.012], [x + a * l, y + l, -0.014]], lame, { n: o.plate ? 26 : 12, seg: 10 });
+    M.tube([[0.1, 0.0, 0.015], [0.19, 0.075, 0.035], [0.225, 0.185, 0.03]], (t) => lame(t) * 1.12, { n: o.plate ? 22 : 10, seg: 10 });
+    /* three lames over the back of the hand, each lapping the next */
+    if (o.plate) { for (let i = 0; i < 3; i++) M.sheet((u, v) => { const a = (u - 0.5) * PI * 0.92, h = 0.0 + i * 0.075 + v * 0.088, [w, , d] = along(row, mix(0.5, 0.86, (h + 0.02) / 0.27)); return ring(a, 0, h, 0, w + 0.012 - v * 0.006, d + 0.022 - v * 0.014); }, 16, 3); M.sheet((u, v) => at(u, 0.02 + v * 0.05, 0.012), 26, 1); }
+    else { M.ink(o.dark, { jit: 0.1 }); for (const x of [-0.075, 0, 0.07]) M.tube([[x * 1.05, 0.15, 0.062], [x * 0.9, 0.08, 0.074], [x * 0.75, 0.02, 0.079]], 0.006, { seg: 5 }); }
+    if (o.fold) M.ink(o.fold, { jit: 0.06, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 14, y * 14, z * 14)) }).sheet((u, v) => { const p = at(u, v * 0.19, 0.022 + 0.012 * Math.sin(v * PI)); p[1] -= 0.012 * Math.sin(u * TAU * 3); return p; }, 30, 5).sheet((u, v) => at(u, 0.19, 0.022 * (1 - v)), 30, 1).sheet((u, v) => { const p = at(u, 0, 0.022 * (1 - v)); p[1] -= 0.012 * Math.sin(u * TAU * 3) * (1 - v); return p; }, 30, 1);
+    if (o.strap) { M.ink(o.strap, { gloss: 0.2 }).sheet((u, v) => at(u, 0.38 + v * 0.055, 0.012), 24, 1); M.metal(o.steel ? GILT : 0x8a7a58).box(0.05, 0.05, 0.014, [0.02, -0.15, 0.115], 0.005); }
+    if (o.studs) { M.metal(o.studs); for (const h of [0.035, 0.15]) for (let i = 0; i < 9; i++) { const p = at((i - 4) / 26, h, 0.012); M.ball(0.011, p, { seg: 6 }); } }
+  };
+  M.put([-0.2, -0.02, -0.07], [0, 0.14, 0.2], 1, one); M.put([0.2, 0.0, 0.07], [0, 0.14, -0.2], [-1, 1, 1], one);
+}
+/* a pair of boots standing, their toes to the right and the far one a little ahead. `plate` a shell down the shin with
+   a cop over the knee and lames over the foot; `fold` a turned top */
+function boots(M, o) {
+  const lea = { gloss: 0.18, jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.24 * noise(x * 9, y * 9, z * 9)) }, st = o.steel ? { metal: 1, gloss: 0.45, jit: 0.02 } : { gloss: 0.35, jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.88 + 0.2 * noise(x * 8, y * 8, z * 8)) };
+  /* the shaft, from its mouth down: where its middle is, half breadth to the toe, height, half breadth across */
+  const row = [[-0.1, 0.155, 0.4, 0.145], [-0.105, 0.16, 0.26, 0.148], [-0.11, 0.142, 0.08, 0.128], [-0.105, 0.112, -0.12, 0.098], [-0.1, 0.108, -0.24, 0.09], [-0.075, 0.13, -0.33, 0.094], [-0.06, 0.15, -0.4, 0.1]];
+  const at = (u, v, more = 0) => { const [x, w, y, d] = along(row, v), a = (u === 1 ? 0 : u) * TAU, crumple = o.plate ? 0 : 0.006 * Math.sin(v * 38) * ease(0.45, 0.6, v) * ease(1, 0.85, v); return [x + Math.sin(a) * (w + more + crumple), y, Math.cos(a) * (d + more + crumple)]; };
+  /* the foot: a loaf from heel to toe, flat under */
+  const foot = (more = 0, a0 = 0, a1 = 1, step = 0) => (u, v) => { const k = mix(a0, a1, v), x = mix(-0.215, 0.4, k), round = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (k - 0.72) / 0.28), 2))) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (0.16 - k) / 0.16), 2) * 0.75)), w = (0.088 + 0.028 * bump(k - 0.68, 0.22)) * mix(0.25, 1, round), h = (mix(0.2, 0.105, ease(0.3, 0.85, k)) * mix(0.35, 1, round)) + (step ? step * (1 - (k * 9) % 1) : 0), a = u * PI, c = Math.cos(a), n = Math.sin(a); return [x, -0.465 + Math.pow(n, 0.75) * (h + more), Math.sign(c) * Math.pow(Math.abs(c), 0.6) * (w + more)]; };
+  const sole = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU, k = 0.5 - Math.cos(a) * 0.5, f = foot(0.012)(a < PI ? 0 : 1, k); return [f[0], f[2]]; });
+  const one = () => {
+    M.ink(o.boot || o.hex, lea).sheet((u, v) => at(u, v), 28, 40).sheet(foot(), 20, 26);
+    M.ink(0x16110d).sheet((u, v) => { const p = at(u, 0); return [mix(p[0], -0.1, v), p[1] - 0.06 * v, p[2] * (1 - v)]; }, 20, 2);
+    M.ink(0x1d1611, { gloss: 0.2 }).plate(sole, 0.034, [0, -0.476, 0], 0.005, [], [PI / 2, 0, 0]).box(0.16, 0.05, 0.17, [-0.125, -0.505, 0], 0.01);
+    if (o.plate) {
+      M.ink(o.plate, st).sheet((u, v) => at(0.25 + (u - 0.5) * 0.6, mix(0.12, 0.66, v), 0.02 + (o.keel || 0) * bump(u - 0.5, 0.06)), 24, 12);
+      if (o.steel) M.sheet(foot(0.012, 0.36, 0.995, 0.02), 18, 34); else M.sheet(foot(0.01, 0.42, 0.72), 18, 8);
+      M.ink(o.trim, st); for (const h of [0.12, 0.65]) M.sheet((u, v) => at(0.25 + (u - 0.5) * 0.62, h + v * 0.035, 0.031), 22, 1);
+      /* the cop: a cap over the knee, and its rim */
+      M.ink(o.cop || o.plate, st).put([0.055, 0.42, 0], [0, 0, -0.18], 1, () => { M.sheet((u, v) => { const a = u * TAU, b = v * PI * 0.5; return [Math.cos(b) * 0.082, Math.cos(a) * Math.sin(b) * 0.115, Math.sin(a) * Math.sin(b) * 0.142]; }, 24, 8); M.ink(o.trim, st).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [0, Math.cos(a) * 0.115, Math.sin(a) * 0.142]; }), 0.011, { shut: 1, seg: 6 }); if (o.wing) M.ink(o.cop, st).plate([[-0.02, -0.07], [0.05, -0.11], [0.09, 0], [0.05, 0.11], [-0.02, 0.07]], 0.014, [-0.02, 0, 0.135], 0.004, [], [0, 0, PI]); });
+      M.ink(0x2a1d13, { gloss: 0.2 }); for (const h of [0.26, 0.54]) M.sheet((u, v) => at(0.55 + u * 0.4, h + v * 0.045, 0.01), 14, 1);
+    }
+    if (o.fold) {
+      const f = { jit: 0.06, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 13, y * 13, z * 13)) }, h = (u, v, m) => { const p = at(u, v, m); p[1] -= 0.012 * Math.sin(u * TAU * 3 + 1) * v * 6; return p; };
+      M.ink(o.fold, f).sheet((u, v) => h(u, v * 0.17, 0.02 + 0.014 * Math.sin(v * PI)), 32, 5).sheet((u, v) => h(u, 0.17, 0.02 * (1 - v)), 32, 1).sheet((u, v) => h(u, 0, 0.02 * (1 - v)), 32, 1);
+      M.ink(o.fold, { gloss: 0.2 }).sheet((u, v) => at(u, 0.7 + v * 0.05, 0.012), 28, 1); M.metal(0x9a8458).box(0.045, 0.05, 0.014, [-0.06, -0.255, 0.112], 0.005);
+    }
+  };
+  M.put([0.08, 0.035, -0.17], [0, 0.1, 0], 1, one); M.put([-0.08, -0.02, 0.15], [0, -0.08, 0], 1, one);
+}
+/* a shirt or a coat hung open to be looked at: `hem` how low, `flare` how wide there, `arm` how long its sleeves are (none
+   for 0), `cloth` the stuff, `sleeve` the sleeves'. `skin(e, v)` pushes the cloth out where it is quilted, ringed or creased */
+function shirt(M, o) {
+  const top = 0.44, H = (e, v, back) => { const s = top - 0.1 * Math.pow(Math.abs(e), 1.5) - (Math.abs(e) < 0.42 ? (back ? 0.025 : o.neck || 0.1) * Math.sqrt(1 - (e / 0.42) ** 2) : 0); return mix(o.hem, s, v); };
+  const W = (v) => { const y = mix(o.hem, top, v); return mix(0.265, 0.212, ease(0.4, 0.05, y)) + (o.flare || 0) * ease(0.02, -0.5, y); }, puff = (e) => Math.pow(Math.max(0, 1 - Math.abs(e) ** 2.4), 0.5);
+  const at = (back) => (u, v) => { const e = u * 2 - 1, y = H(e, v, back), d = (0.13 + 0.05 * (o.flare || 0) * 5 * ease(0.0, -0.5, y)) * puff(e), fold = 0.014 * Math.sin(e * 13 + 1) * ease(0.0, -0.45, y); return [e * W(v) * (v > 0.86 ? mix(1, 0.93, ease(0.86, 1, v)) : 1), y, (back ? -1 : 1) * (d + fold + (o.skin && !back ? o.skin(u, v) : 0))]; };
+  const g = o.grid || [40, 48];
+  if (o.arm) for (const s of [-1, 1]) {
+    const L = o.arm, P = [[s * 0.17, 0.3, 0], [s * 0.255, 0.23, 0.01], [s * (0.27 + L * 0.16), 0.3 - L * 0.5, 0.03], [s * (0.27 + L * 0.22), 0.3 - L, 0.075]], r = (t) => mix(0.1, o.wrist || 0.07, t) * (1 + (o.crease || 0) * Math.sin(t * 26) * bump(t - 0.55, 0.25));
+    M.ink(o.sleeve || o.hex, o.armStuff || o.cloth).tube(P, r, { n: o.armN || 30, seg: o.armSeg || 16, flat: 0.86 });
+    if (o.cuff) M.ink(o.cuff, o.cuffStuff || o.cloth).tube(P.slice(-2).map((p, i) => (i ? p.map((q, j) => q + (q - P[2][j]) * 0.015) : p.map((q, j) => mix(q, P[3][j], 0.45)))), (o.wrist || 0.07) + 0.017, { n: 6, seg: 16, flat: 0.9 });
+    if (o.cap) for (let i = 0; i < (o.caps || 1); i++) M.ink(o.cap, o.capStuff || o.cloth).ball(0.115 - i * 0.004, [s * (0.225 + i * 0.03), 0.3 - i * 0.05, 0.005], { k: [0.92, 0.62, 1.08], seg: 18 });
+  }
+  M.ink(o.hex, o.cloth).sheet(at(false), ...g).sheet(at(true), 24, 18);
+  M.ink(0x1c1712).sheet((u, v) => { const p = at(true)(u, 1), q = at(false)(u, 1); return [mix(p[0], q[0], v) * 0.985, mix(p[1], q[1], v) - 0.02, mix(p[2], q[2], v) * 0.96]; }, 30, 3).sheet((u, v) => { const p = at(true)(u, 0.02), q = at(false)(u, 0.02); return [mix(p[0], q[0], v) * 0.98, p[1], mix(p[2], q[2], v) * 0.95]; }, 30, 3);
+  /* bands: about the neck, round the hem, down the front, and a belt */
+  const F = at(false), B = at(true), lie = (u, v, m) => { const p = F(u, v); p[2] += m; return p; };
+  if (o.trim) { M.ink(o.trim, o.trimStuff || o.cloth); M.sheet((u, v) => { const p = lie(mix(0.275, 0.725, u), 1 - v * 0.05, 0.01); return p; }, 24, 2); M.sheet((u, v) => { const p = F(u, v * 0.045); p[2] += 0.009; p[0] *= 1.015; return p; }, 40, 1).sheet((u, v) => { const p = B(u, v * 0.045); p[2] -= 0.009; p[0] *= 1.015; return p; }, 24, 1); }
+  if (o.belt) { const y = o.beltAt === undefined ? 0.02 : o.beltAt, vb = (y - 0.022 - o.hem) / (0.42 - o.hem), dv = 0.05 / (0.42 - o.hem); M.ink(o.belt, { gloss: 0.25, jit: 0.03 }).sheet((u, v) => { const p = F(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] + 0.014]; }, 40, 2).sheet((u, v) => { const p = B(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] - 0.014]; }, 24, 1); M.metal(o.buckle || GILT).box(0.075, 0.075, 0.018, [0, y, 0.158], 0.006); M.ink(o.belt).box(0.04, 0.04, 0.022, [0, y, 0.158], 0.004); M.ink(o.belt, { gloss: 0.25 }).sheet((u, v) => [0.045 + 0.03 * v + (u - 0.5) * 0.042, y - 0.18 * v, 0.158 + 0.02 * Math.sin(v * 3)], 2, 6); }
+  return { lie, F };
+}
+
 // ---------------------------------------------------------------- the things
 export const THINGS = {
+  // ---- what is worn, each as it would lie on a counter (the kettle hat and the deerhide hood are still a body's own piece)
+  travel_clothes: { size: 0.8, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
+    const cloth = { jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.24 * noise(x * 7, y * 5, z * 7) + 0.06 * Math.sin(x * 60) * Math.sin(y * 60)) };
+    const { lie } = shirt(M, { hem: -0.44, flare: 0.09, arm: 0.5, neck: 0.11, hex: 0x5d6a50, sleeve: 0xb9ac8c, crease: 0.07, cuff: 0x4a5440, cloth, belt: 0x4a3018, buckle: 0x8d8468, trim: 0x46503c });
+    /* a slit at the neck, laced */
+    M.ink(0xc4b795, { jit: 0.05 }).sheet((u, v) => { const y = mix(1, 0.8, v), k = (1 - v) * 0.05; return lie(0.5 + (u - 0.5) * 2 * k, y, 0.012); }, 4, 6); M.ink(0x3a2a1a); for (let i = 0; i < 3; i++) { const v = 0.965 - i * 0.05, k = 0.05 - i * 0.011; M.tube([lie(0.5 - k, v, 0.02), lie(0.5 + k, v - 0.03, 0.02)], 0.006, { seg: 5 }).tube([lie(0.5 + k, v, 0.02), lie(0.5 - k, v - 0.03, 0.02)], 0.006, { seg: 5 }); }
+  } },
+  leather_jerkin: { size: 0.75, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
+    const cloth = { gloss: 0.3, jit: 0.03, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 8, y * 8, z * 8)) };
+    const { lie } = shirt(M, { hem: -0.36, flare: 0.05, arm: 0.12, wrist: 0.095, hex: 0x4a3524, sleeve: 0x3a2a1c, cap: 0x3a2a1c, caps: 2, cloth, belt: 0x2a1c10, buckle: 0x8d8468, trim: 0x2e2116 });
+    /* boiled into plates, stitched, and buckled down the front */
+    M.ink(0x2e2116, { gloss: 0.2 }); for (const v of [0.72, 0.5, 0.2]) M.sheet((u, k) => lie(mix(0.02, 0.98, u), v + k * 0.018 - 0.02 * Math.abs(u - 0.5), 0.007), 30, 1);
+    M.sheet((u, v) => lie(0.5 + (u - 0.5) * 0.045, mix(0.0, 0.93, v), 0.008), 2, 24);
+    for (const v of [0.86, 0.72, 0.58, 0.2]) { M.ink(0x6a4a2c, { gloss: 0.25 }).sheet((u, k) => lie(mix(0.36, 0.64, u), v + (k - 0.5) * 0.045, 0.018), 8, 1); const p = lie(0.56, v, 0.024); M.metal(0x9a9278).box(0.04, 0.05, 0.012, p, 0.004); }
+    M.metal(0x8a7a58); for (const u of [0.1, 0.24, 0.76, 0.9]) for (const v of [0.74, 0.52]) M.ball(0.012, lie(u, v + 0.03, 0.008), { seg: 6 });
+  } },
+  /* rings, row on row, and the crimson band of the Crown over them */
+  crown_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
+    const links = (a, b) => { const i = Math.round(a), j = Math.round(b); return (i + j) % 2 ? 0.0065 : -0.0035; }, cloth = { metal: 1, gloss: 0.5, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.72 + 0.4 * Math.abs(Math.sin(y * 84))) };
+    const { lie } = shirt(M, { hem: -0.4, flare: 0.06, arm: 0.3, wrist: 0.088, hex: 0x8f959c, sleeve: 0x858b92, cloth, skin: (u, v) => links(u * 60, v * 72), grid: [60, 72], armN: 34, armSeg: 26, trim: GILT, trimStuff: { metal: 1, gloss: 0.5, jit: 0.02 }, cuff: 0x8f959c, belt: 0x3a2414 });
+    M.ink(0x8e1f26, { jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, z * 9)) }).sheet((u, v) => { const p = lie(0.5 + (u - 0.5) * 0.44, mix(0.0, 0.88, v), 0.016 + 0.006 * Math.sin(u * 9)); if (v < 0.01) p[1] -= 0.012; return p; }, 14, 26);
+    M.ink(GILT, { metal: 1, gloss: 0.5 }); for (const s of [-1, 1]) M.sheet((u, v) => lie(0.5 + s * (0.215 + u * 0.018), mix(0.0, 0.88, v), 0.021), 1, 26);
+    /* its crown, on the breast */
+    const c = lie(0.5, 0.7, 0.03); M.plate([[-0.06, -0.035], [0.06, -0.035], [0.075, 0.045], [0.035, 0.005], [0, 0.06], [-0.035, 0.005], [-0.075, 0.045]], 0.012, c, 0.003); 
+  } },
+  studded_coat: { size: 1.05, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
+    const cloth = { gloss: 0.1, jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 8, y * 8, z * 8)) };
+    const { lie } = shirt(M, { hem: -0.62, flare: 0.13, arm: 0.5, neck: 0.12, crease: 0.06, hex: 0x3f4738, sleeve: 0x4a4438, cap: 0x2c3129, cuff: 0x2a2219, cloth, belt: 0x4a3018, beltAt: 0, trim: 0x7a5f3c });
+    M.ink(0x7a5f3c, { jit: 0.06 }).sheet((u, v) => lie(0.5 + (u - 0.5) * 0.07, mix(0, 0.9, v), 0.009), 2, 30);
+    for (const s of [-1, 1]) M.sheet((u, v) => lie(0.5 + s * mix(0.05, 0.05 + 0.2 * Math.sin(PI * Math.min(1, v * 1.25) * 0.8), u), mix(0.7, 0.95, v), 0.016), 4, 8);
+    M.metal(0xb49a62); for (let j = 0; j < 9; j++) for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const v = 0.05 + j * 0.077, u = 0.5 + s * (0.1 + i * 0.105 + (j % 2) * 0.05); if (Math.abs(u - 0.5) < 0.47 && !(j > 7 && i < 2)) M.ball(0.0105, lie(u, v, 0.005), { seg: 6 }); }
+  } },
+  leather_cap: { size: 0.28, up: 0.2, draw(M) {
+    const st = { gloss: 0.4, jit: 0.03, tint: (c, x, y, z) => c.multiplyScalar(0.82 + 0.3 * noise(x * 7, y * 7, z * 7)) }, dome = [[0.39, -0.12], [0.395, -0.02], [0.385, 0.08], [0.35, 0.2], [0.285, 0.31], [0.19, 0.385], [0.09, 0.42], [0.001, 0.43]];
+    M.put([0, 0, 0], null, [0.92, 1, 1.06], () => {
+      M.ink(0x5a4028, st).lathe(dome, 40); M.ink(0x1a130d).lathe([[0.375, -0.12], [0.36, 0.05], [0.28, 0.2], [0.001, 0.3]], 26);
+      /* four pieces, stitched in raised seams to a button, and a rim folded over */
+      for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; M.ink(0x3a2818, { gloss: 0.3 }).tube(dome.slice(1).map(([r, y]) => [Math.sin(a) * (r + 0.004), y + 0.003, Math.cos(a) * (r + 0.004)]), 0.013, { seg: 6 }); }
+      M.ball(0.034, [0, 0.436, 0], { k: [1, 0.55, 1], seg: 12 }); M.ink(0x2e2116, st).lathe([[0.393, -0.14], [0.415, -0.12], [0.416, -0.04], [0.396, -0.025]], 40);
+      M.ink(0x8d7a58); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; M.put([Math.sin(a) * 0.418, -0.055, Math.cos(a) * 0.418], [0, a, 0], 1, () => M.box(0.03, 0.008, 0.006, [0, 0, 0], 0.002)); }
+      /* a flap over each ear, and the ties that hang from them */
+      for (const s of [-1, 1]) { M.ink(0x4a3420, st).sheet((u, v) => { const a = s * PI / 2 + (u - 0.5) * mix(1.15, 0.55, v), r = 0.402 - v * 0.03; return [Math.sin(a) * r, -0.1 - (0.27 - 0.05 * (u * 2 - 1) ** 2 * v) * v, Math.cos(a) * r]; }, 14, 8); M.ink(CORD).tube([[s * 0.37, -0.35, 0], [s * 0.36, -0.42, 0.03], [s * 0.33, -0.5, 0.02]], 0.011, { seg: 6 }); }
+    });
+  } },
+  crown_helm: { size: 0.34, up: 0.14, draw(M) {
+    const cone = [[0.36, -0.14], [0.365, -0.04], [0.345, 0.08], [0.29, 0.22], [0.21, 0.35], [0.11, 0.46], [0.035, 0.52], [0.001, 0.535]];
+    M.put([0, -0.02, 0], null, [0.94, 1, 1.06], () => {
+      M.metal(0x7a8089, { gloss: 0.6 }).lathe(cone, 40); M.ink(0x15130f).lathe([[0.345, -0.14], [0.33, 0.06], [0.2, 0.26], [0.001, 0.34]], 26);
+      M.metal(0xc49a3a, { gloss: 0.6 }); for (let k = 0; k < 4; k++) { const a = k * PI / 2; M.sheet((u, v) => { const [r, y] = along(cone, mix(0.14, 0.95, v)), b = a + (u - 0.5) * 0.05 / Math.max(0.03, r) * (1 - 0.4 * v); return [Math.sin(b) * (r + 0.01), y + 0.006, Math.cos(b) * (r + 0.01)]; }, 3, 20); }
+      M.ball(0.03, [0, 0.54, 0], { k: [1, 1.5, 1], seg: 10 }).lathe([[0.366, -0.15], [0.386, -0.14], [0.389, -0.045], [0.37, -0.035]], 44);
+      for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * TAU; M.ball(0.013, [Math.sin(a) * 0.39, -0.093, Math.cos(a) * 0.39], { seg: 6 }); }
+      /* the bar down the nose, riveted up over the band it hangs from */
+      M.metal(0x7a8089, { gloss: 0.6 }).sheet((u, v) => { const e = u * 2 - 1, y = mix(0.03, -0.44, v), w = mix(0.05, 0.036, ease(0, 0.3, v)) + 0.03 * bump(v - 0.93, 0.09); return [e * w, y, 0.402 + 0.014 * (1 - e * e) + 0.035 * ease(0.35, 1, v)]; }, 6, 22).sheet((u, v) => { const e = u * 2 - 1, y = mix(0.03, -0.44, v), w = mix(0.05, 0.036, ease(0, 0.3, v)) + 0.03 * bump(v - 0.93, 0.09); return [e * w, y, 0.392 + 0.035 * ease(0.35, 1, v)]; }, 4, 22);
+      M.metal(0xc49a3a); for (const y of [0.0, -0.1]) M.ball(0.016, [0, y, 0.416], { seg: 8 });
+      /* mail at the neck */
+      M.ink(0x8f959c, { metal: 1, jit: 0.25, crease: 0.2 }).sheet((u, v) => { const a = mix(0.72, TAU - 0.72, u), i = Math.round(u * 64) + Math.round(v * 14); return [Math.sin(a) * (0.35 + 0.03 * v + (i % 2 ? 0.006 : 0)), -0.13 - 0.25 * v, Math.cos(a) * (0.35 + 0.03 * v + (i % 2 ? 0.006 : 0))]; }, 64, 14);
+    });
+  } },
+  hide_gauntlets: { size: 0.4, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x6a5036, dark: 0x3a2b1c, mouth: 0.195, strap: 0x33241a }); } },
+  iron_gauntlets: { size: 0.4, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x565b62, plate: 0x656b73, steel: 1, mouth: 0.19, strap: 0x2a1d13, studs: 0x7d848d }); } },
+  steel_gauntlets: { size: 0.42, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0xa2acb8, plate: 0xc2ccd8, steel: 1, mouth: 0.235, strap: 0x5a1f1c, studs: GILT }); } },
+  deerhide_gloves: { size: 0.36, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x465039, dark: 0x262b20, mouth: 0.165, fold: 0x8f7048 }); } },
+  leather_greaves: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2c2118, plate: 0x5a4028, trim: 0x2e2116, cop: 0x4a3420 }); } },
+  iron_greaves: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: 0x646a72, trim: 0x7a8089 }); } },
+  steel_greaves: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: 0xa2acb8, trim: GILT, cop: 0xc2ccd8, keel: 0.03, wing: 1 }); } },
+  deerhide_boots: { size: 0.5, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x465039, fold: 0x8f7048 }); } },
+
   // ---- what goes in the flask, and the flask
   /* the flask itself heads the pack (game/state.js, FLASK): dark glass, round and flattened, in a leather sling with a strap */
   flask: { size: 0.2, up: 0.12, draw(M) {
@@ -178,14 +323,16 @@ export const THINGS = {
     M.metal(0xaeb4bc).lathe([[0.084, 0.27], [0.1, 0.28], [0.1, 0.31], [0.086, 0.32], [0.086, 0.37], [0.104, 0.385], [0.104, 0.41], [0.05, 0.41]], 18); M.ink(CORK, { jit: 0.12 }).lathe([[0.058, 0.4], [0.066, 0.47], [0.06, 0.485], [0.001, 0.485]], 12);
     M.ink(0x4a2e18, { jit: 0.1 }).tube([[0.36, -0.1, 0], [0.44, 0.12, 0.01], [0.36, 0.36, 0.0], [0.2, 0.46, -0.03], [0, 0.5, -0.09], [-0.22, 0.45, -0.03], [-0.38, 0.33, 0], [-0.44, 0.1, 0.01], [-0.36, -0.1, 0]], 0.02, { n: 44, seg: 6, flat: 0.45 });
   } },
-  /* a small round-bellied bottle of something red, corked and waxed, a moon on its label */
+  /* a small round-bellied bottle of something red, corked and waxed, a sprig on its label */
   draught: { size: 0.14, up: 0.14, yaw: 0.1, draw(M) {
     M.ink(0xb81f22, { gloss: 1, jit: 0, tint: (c, x, y) => { if (y > 0.02) { c.set(0xb9c8c0); blend(c, 0xd8e4dc, ease(0.02, 0.3, y)); } else blend(c, 0x5c0a10, ease(-0.15, -0.45, y)); } }).lathe([[0.02, -0.46], [0.18, -0.47], [0.235, -0.458], [0.284, -0.422], [0.322, -0.372], [0.347, -0.308], [0.356, -0.24], [0.351, -0.172], [0.334, -0.108], [0.306, -0.047], [0.272, 0.005], [0.258, 0.021], [0.212, 0.066], [0.165, 0.105], [0.128, 0.14], [0.107, 0.17], [0.098, 0.2], [0.098, 0.31], [0.135, 0.325], [0.135, 0.36], [0.07, 0.365]], 30);
     M.ink(CORK, { jit: 0.14 }).lathe([[0.075, 0.35], [0.088, 0.45], [0.08, 0.47], [0.001, 0.47]], 14);
     M.ink(0x7a1518, { gloss: 0.5, jit: 0.02 }).lathe([[0.146, 0.29], [0.15, 0.34], [0.145, 0.375], [0.108, 0.385], [0.1, 0.4]], 18, (a, y, r) => (y < 0.3 ? r + 0.01 : r)); for (const a of [0.5, 2.4, 4.1]) M.ball(0.024, [Math.sin(a) * 0.128, 0.255, Math.cos(a) * 0.128], { k: [1, 2, 0.8], seg: 8 });
     const at = (x, y) => { const h = -0.22 + y, r = 0.362 * Math.sqrt(Math.max(0, 1 - ((h + 0.23) / 0.52) ** 2)), a = x / 0.36; return [Math.sin(a) * r, h, Math.cos(a) * r]; };
     M.ink(0xe9dcb6, { jit: 0.03 }).sheet((u, v) => at((u - 0.5) * 0.44, (v - 0.5) * 0.25), 12, 6);
-    M.ink(0x3c4f7c).sheet((u, v) => { const a = mix(-2.1, 2.1, u), r = 0.075, e = v * (1 - Math.abs(a) / 2.1) * 0.045, p = at(Math.cos(a) * -(r - e) * 1 + 0.012, Math.sin(a) * (r - e)); return [p[0] * 1.014, p[1], p[2] * 1.014]; }, 16, 2);
+    /* a sprig on the label: the herb it is made of, as a line and five leaves */
+    const on = (x, y) => { const p = at(x, y); return [p[0] * 1.016, p[1], p[2] * 1.016]; }, leaflet = (x, y, a, l) => M.sheet((u, v) => { const w = Math.sin(v * PI) * 0.017 * (u * 2 - 1), q = v * l; return on(x + Math.sin(a) * q + Math.cos(a) * w, y + Math.cos(a) * q - Math.sin(a) * w); }, 2, 6);
+    M.ink(0x4d6238).sheet((u, v) => on((u - 0.5) * 0.009 + 0.012 * Math.sin(v * 3), mix(-0.09, 0.05, v)), 1, 8); leaflet(0.004, 0.045, 0.05, 0.055); for (const [y, a] of [[0.0, 1], [0.0, -1], [-0.045, 1.1], [-0.045, -1.1]]) leaflet(0.01, y, a, 0.06);
     tie(M, 0.17, 0.112, 2, 0x8d7444, 0.011);
   } },
   /* ---- the three herbs, each picked and tied in a bunch, told apart by shape before colour as the plants are (world/herbs.js) */

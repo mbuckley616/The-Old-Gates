@@ -1164,6 +1164,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
+  if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
