@@ -254,7 +254,7 @@ export class Player extends Actor {
   stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
-  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1); }
+  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
@@ -434,7 +434,7 @@ export class Player extends Actor {
         if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }

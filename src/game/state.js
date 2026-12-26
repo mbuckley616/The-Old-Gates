@@ -50,6 +50,36 @@ export const ITEMS = {
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
+  /* ---- the better gear (Session 3591): what lies above the first of each kind, for every way to fight. Names and lines are
+     plain drafts. A step is the sword's own (13, 17, 21), and a kind keeps its ratio to the sword at every step: the dagger,
+     the greatsword, the mace and the axe theirs beside the iron one, and the staff and the wand alike (his B on #1111).
+     `post`, what a blow does to a guard, is the kind's and does not grow. The shapes are in actors/gear.js. First guesses */
+  iron_axe: { name: 'Iron Axe', type: 'weapon', mesh: 'ironaxe', hand: 'axe', skill: 'blunt', dmg: 18, post: 1.3, value: 65, desc: 'A long bearded edge on an ash haft. This one was never meant for oak.' },
+  yew_bow: { name: 'Yew Bow', type: 'weapon', mesh: 'yewbow', hand: 'bow', skill: 'bow', dmg: 17, value: 78, desc: 'Pale on its back and red in its belly, as good yew is. It gives back what you put into it.' },
+  /* a better staff or wand does no more harm than the old: "An implement changes a form, never a number" (his B on #1111).
+     `casts` is the one way in which it casts otherwise (Session 3591; first guesses): `wide`, how broad a gathered cast bursts;
+     `far`, how fast its light flies, and so how far; `cost`, what a cast costs; `gather`, how long a held one takes to fill */
+  iron_staff: { name: 'Iron-shod Staff', type: 'weapon', mesh: 'ironstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { wide: 1.25 }, value: 75, desc: 'Sound ash with an iron foot, its marked head caged in four bars. The mark is the old staff’s, and no plainer.' },
+  iron_wand: { name: 'Iron-bound Wand', type: 'weapon', mesh: 'ironwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { far: 1.33 }, value: 75, desc: 'Sound ash, iron at both ends. The mark is the old wand’s, and no plainer.' },
+  steel_dagger: { name: 'Steel Dagger', type: 'weapon', mesh: 'steeldagger', hand: 'dagger', skill: 'blade', dmg: 21, value: 140, desc: 'Narrow at the guard and broad past the middle. It goes in easily, and that is all it was made for.' },
+  steel_axe: { name: 'Steel Axe', type: 'weapon', mesh: 'steelaxe', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.3, value: 165, desc: 'A crescent of pale steel with a spike behind it, for whoever is standing there.' },
+  steel_mace: { name: 'Steel Mace', type: 'weapon', mesh: 'steelmace', hand: 'mace', skill: 'blunt', dmg: 19, post: 1.6, value: 170, desc: 'Seven flanges, each drawn to a point. A helm is no great help against it.' },
+  steel_greatsword: { name: 'Steel Greatsword', type: 'weapon', mesh: 'steelgreat', hand: 'great', skill: 'blade', dmg: 21, value: 195, desc: 'The two lugs over the cross are there to keep another blade off your hands. It balances better than anything that long should.' },
+  war_bow: { name: 'War Bow', type: 'weapon', mesh: 'warbow', hand: 'bow', skill: 'bow', dmg: 19, value: 180, desc: 'Dark, thick, and bound in steel. You do not so much draw it as argue with it.' },
+  steel_staff: { name: 'Steel-bound Staff', type: 'weapon', mesh: 'steelstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { cost: 0.8 }, value: 185, desc: 'Walnut, shod and hooped in steel. The marked head stands inside the hoops and touches neither.' },
+  steel_wand: { name: 'Steel-bound Wand', type: 'weapon', mesh: 'steelwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { gather: 0.66 }, value: 185, desc: 'Walnut, with a steel cup to keep the hand and a steel hoop round the mark.' },
+  iron_shield: { name: 'Iron-rimmed Shield', type: 'shield', mesh: 'ironshield', block: 1, guard: 0.65, value: 78, desc: 'Boards held in a broad iron rim, with iron across them. Heavier than limewood, and it tires you less.' },
+  steel_shield: { name: 'Steel Shield', type: 'shield', mesh: 'steelshield', block: 1, guard: 0.55, value: 175, desc: 'One tall sheet of steel, ridged down the middle so that nothing lands square.' },
+  steel_gauntlets: { name: 'Steel Gauntlets', type: 'hands', heavy: true, armor: 0.06, value: 145, look: { gauntlet: 0x8d97a3, gauntletPlate: 0xb0bac6 }, desc: 'A bell to the forearm and three plates over the back of the hand. They close more quietly than the iron ones.' },
+  steel_greaves: { name: 'Steel Greaves', type: 'legs', heavy: true, armor: 0.07, value: 165, look: { greaves: 0x8d97a3, greavesTrim: 0x949eaa, greavesPlate: 0xb0bac6 }, desc: 'A keel down the shin and a wing outside the knee, so that what hits them slides.' },
+  /* and for one who will not wear iron: a little under the iron set on what it stops, and it costs a roll nothing */
+  deerhide_hood: { name: 'Deerhide Hood', type: 'head', armor: 0.045, value: 90, look: { helm: 'hood', helmC: 0x3a4034, helmTrim: 0x7a5f3c }, desc: 'Two hides thick over the crown, soft at the neck. You can hear in it, which is more than can be said for a helm.' },
+  studded_coat: { name: 'Studded Hide Coat', type: 'body', armor: 0.24, value: 190, look: { armour: 0x3a4034, sleeve: 0x4a4438, pauldron: 0x2c3129, bracer: 0x2a2219, leather: 0x4a3018, trim: 0x7a5f3c, coat: 0x7a5f3c }, desc: 'Deerhide to the knee, studded where a blade would go. It moves when you do.' },
+  deerhide_gloves: { name: 'Deerhide Gloves', type: 'hands', armor: 0.035, value: 85, look: { gauntlet: 0x3a4034, gauntletFold: 0x7a5f3c }, desc: 'Close at the fingers, doubled over the back of the hand. A string or a buckle is no trouble in them.' },
+  deerhide_boots: { name: 'Deerhide Boots', type: 'legs', armor: 0.045, value: 95, look: { greaves: 0x3a4034, bootFold: 0x7a5f3c }, desc: 'To the knee and turned down, with a strap at the ankle. They make very little of a wet morning.' },
+  /* the two charms' third step: what a charm does already (health, or stamina), twice over */
+  amber_charm: { name: 'Amber Charm', type: 'charm', hp: 30, value: 130, desc: 'A lump of amber the colour of strong tea, on a cord. There is a fly in it, taking its time.' },
+  silver_charm: { name: 'Silver Bell Charm', type: 'charm', stam: 30, value: 130, desc: 'A small silver bell with nothing in it to ring. You find your breath sooner with it on.' },
   /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
      `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
   draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
@@ -410,7 +440,7 @@ export function recalc(look) {
   /* a warm thing in the hand: how much of its harm is the word's, and how warm it is, 0 to 1 (for whoever draws it) */
   p.wordPart = w ? wordPart(c.equip.weapon) : 0; p.warmth = w ? warmth(c.equip.weapon) : 0;
   p.postK = (w && w.post || 1);
-  p.hand = handOf(w);
+  p.hand = handOf(w); p.casts = w && w.casts || {};   /* how a better staff or wand casts (ITEMS) */
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
   const held = p.hand.two ? null : sh, shield = held && held.type === 'shield' ? held : null;
   /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
