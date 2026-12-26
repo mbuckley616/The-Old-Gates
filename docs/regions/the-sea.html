@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../../ui.css">
+<style>
+html,body{margin:0;background:#e0c994}
+#w{position:relative;width:1700px}
+canvas,svg{position:absolute;left:0;top:0;display:block}
+text{font-family:'IM Fell English',serif;fill:#2e1c0c}
+.sc{font-family:'IM Fell English SC',serif}
+.it{font-style:italic}
+.h{paint-order:stroke;stroke:#e9deb9;stroke-width:5px;stroke-linejoin:round}
+</style>
+<body><div id="w"><canvas id="c"></canvas><svg id="s" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script src="../../vendor/three.r170.min.js"></script>
+<script type="module">
+/* The sea on paper, drawn (Session 3689; backlog stage 7): ?p=chart. Its numbers are the-sea-chart.mjs, and the home
+   island's coast is the game's own land, read region by region. Open it through `node tools/serve.mjs`. */
+import * as C from './the-sea-chart.mjs';
+const P = new URLSearchParams(location.search).get('p') || 'chart', c = document.getElementById('c'), svg = document.getElementById('s'), g = c.getContext('2d');
+let out = ''; const add = (t) => { out += t; };
+const T = (x, y, t, o = {}) => add(`<text x="${x}" y="${y}" font-size="${o.s || 20}" class="${o.c || ''}" text-anchor="${o.a || 'start'}" ${o.f ? `style="fill:${o.f}"` : ''} ${o.r ? `transform="rotate(${o.r} ${x} ${y})"` : ''} ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${t}</text>`);
+const dot = (x, y, n, f = '#7c1f14') => { add(`<circle cx="${x}" cy="${y}" r="13" fill="${f}" stroke="#2e1c0c" stroke-width="1.4"/>`); T(x, y + 5.5, n, { s: 16, a: 'middle', f: '#f6e8c6' }); };
+const wrap = (t, n) => { const R = ['']; for (const w of t.split(' ')) { if ((R[R.length - 1] + ' ' + w).length > n) R.push(w); else R[R.length - 1] += (R[R.length - 1] ? ' ' : '') + w; } return R; };
+const paper = (W, H) => { c.width = W; c.height = H; svg.setAttribute('width', W); svg.setAttribute('height', H); document.getElementById('w').style.cssText = `width:${W}px;height:${H}px`; const r = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.72); r.addColorStop(0, '#ecdcae'); r.addColorStop(1, '#d6b877'); g.fillStyle = r; g.fillRect(0, 0, W, H); };
+
+async function chart() {
+  const { REGIONS: R } = await import('../../src/world/regions.js'), Coast = await import('./gilded-coast-land.mjs');
+  const raws = [R.vale.raw, R.deepwood.raw, (x, z) => R.ironhaven.raw(x, z, true), Coast.raw].map((f, i) => ({ f, x: C.REGIONS[i][1], z: C.REGIONS[i][2] }));
+  paper(1700, 1500); const X0 = 70, Y0 = 130, S = 1180, W0 = -5650, Z0 = -10650, SPAN = 12300, k = S / SPAN, px = (x) => X0 + (x - W0) * k, pz = (z) => Y0 + (z - Z0) * k, n = 590;
+  const hgt = (x, z) => { let b = null, e = 1e9; for (const r of raws) { const a = x - r.x, d = z - r.z, m = Math.max(Math.abs(a), Math.abs(d)); if (m < 1022 && m < e) { e = m; b = Math.min(320, r.f(a, d)); } } if (b !== null) return b < 0 ? b * 9 : b; const h = C.within(x, z, C.HOME), m = C.within(x, z, C.MARK), a = C.within(x, z, C.AURENNE); 
+    /* past a region's edge the home island goes on from the land that is there: down to the sea, or open where that is water */
+    if (h > -900 && h > m && h > a) { let d = 1e9, v = 0; for (const r of raws) { const cx = Math.max(-1015, Math.min(1015, x - r.x)), cz = Math.max(-1015, Math.min(1015, z - r.z)), l = Math.hypot(x - r.x - cx, z - r.z - cz); if (l < d) { d = l; v = Math.min(320, r.f(cx, cz)); } } if (h < 0) return h * 0.2; if (v < 0.4 && d < 420) return -8 - d * 0.1; return Math.min(h * 0.5, 6 + (v - 6) * Math.exp(-d / 130) + h * 0.16 + 9 * Math.sin(x * 0.006) * Math.sin(z * 0.005)); }
+    return m > a ? m * 0.42 : a * 0.18; };
+  const H = new Float32Array((n + 1) * (n + 1)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * (n + 1) + i] = hgt(W0 + (i + 0.5) * SPAN / n, Z0 + (j + 0.5) * SPAN / n);
+  const t = document.createElement('canvas'); t.width = t.height = n; const q = t.getContext('2d'), im = q.createImageData(n, n), mix = (a, b, v) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, v)));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, y = H[a], e = H[a + 1], s = H[a + n + 1], z = Z0 + j * SPAN / n, x = W0 + i * SPAN / n; let col;
+    if (y < 0) { col = mix([188, 210, 204], [132, 170, 184], -y / 90); if (e >= 0 || s >= 0) col = [70, 92, 100]; }
+    else { const cold = z < -5000 && x < 600, warm = z < -5000 && x >= 600; col = cold ? mix([196, 200, 188], [238, 240, 234], y / 260) : warm ? mix([232, 208, 146], [205, 166, 104], y / 170) : mix([200, 205, 146], [196, 172, 124], y / 230); const sh = ((y - e) + (y - s)) / (2 * SPAN / n); col = col.map((v) => v * Math.max(0.6, Math.min(1.12, 1 - sh * 0.7))); if (e < 0 || s < 0) col = [80, 66, 44]; }
+    const o = (j * n + i) * 4; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = 255; }
+  q.putImageData(im, 0, 0); g.drawImage(t, X0, Y0, S, S);
+  /* rhumb lines, faint, from the lighthouse */
+  add(`<clipPath id="f"><rect x="${X0}" y="${Y0}" width="${S}" height="${S}"/></clipPath><g clip-path="url(#f)">`); const L0 = C.THINGS[0]; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(`<path d="M${px(L0.x)} ${pz(L0.z)}l${Math.cos(a) * 1700} ${Math.sin(a) * 1700}" stroke="#5d4a2a" stroke-width="0.6" opacity="0.28"/>`); }
+  for (const [nm, x, z] of [...C.REGIONS, ...C.FAR]) add(`<rect x="${px(x - 1024)}" y="${pz(z - 1024)}" width="${2048 * k}" height="${2048 * k}" fill="none" stroke="#5a4024" stroke-width="1" stroke-dasharray="4 5" opacity="0.65"/>`);
+  /* the ways, a tick for each minute */
+  const info = []; for (const w of C.WAYS) { const D = C.len(w.pts), pts = []; for (let d = 0; d <= D; d += 60) { const a = C.at(w.pts, Math.max(0, d - 260)), b = C.at(w.pts, d), e = C.at(w.pts, Math.min(D, d + 260)); pts.push([(a[0] + b[0] + e[0]) / 3, (a[1] + b[1] + e[1]) / 3]); } pts.push(w.pts[w.pts.length - 1]); pts[0] = w.pts[0];
+    add(`<path d="M${pts.map((p) => px(p[0]).toFixed(1) + ' ' + pz(p[1]).toFixed(1)).join('L')}" fill="none" stroke="#7c1f14" stroke-width="2.4" stroke-dasharray="9 5"/>`);
+    const L = C.len(pts); for (let m = 1; m * 60 * C.SPEED.fair < L - 100; m++) { const p = C.at(pts, m * 60 * C.SPEED.fair); add(`<circle cx="${px(p[0])}" cy="${pz(p[1])}" r="4.2" fill="#f6e8c6" stroke="#7c1f14" stroke-width="2"/>`); }
+    info.push({ id: w.id, km: (L / 1000).toFixed(1), min: (L / C.SPEED.fair / 60).toFixed(1), best: (L / C.SPEED.best / 60).toFixed(1), worst: (L / C.SPEED.against / 60).toFixed(1), empty: Math.round(C.empty(w)) }); } window.INFO = info;
+  /* the island that breathes, on its round */
+  { const b = C.THINGS[5]; add(`<ellipse cx="${px(b.x)}" cy="${pz(b.z)}" rx="${700 * k}" ry="${520 * k}" fill="none" stroke="#2f5468" stroke-width="1.6" stroke-dasharray="2 6"/>`); }
+  const ic = (id, f) => { const b = C.THINGS.find((t) => t.id === id); add(`<g transform="translate(${px(b.x)} ${pz(b.z)})" stroke="#2e1c0c" stroke-width="1.5" stroke-linejoin="round">${f}</g>`); };
+  ic('light', '<ellipse cx="0" cy="12" rx="17" ry="5" fill="#b9a67a"/><path d="M-5 11L-3 -14H3L5 11Z" fill="#f2e6c4"/><path d="M-5 -14H5L0 -23Z" fill="#7c1f14"/>');
+  ic('perch', '<path d="M-8 16L-6 -4H6L9 16Z" fill="#b9a67a"/><path d="M-18 -9L-12 -2H12L19 -11Z" fill="#6a4c32"/><path d="M0 -9V-30M-9 -26H9L7 -13H-7Z" fill="#f2e6c4"/>');
+  ic('town', '<path d="M-22 8L-15 1L-8 8M6 9L13 2L20 9" fill="none"/><path d="M-5 9V-10L0 -19L5 -10V9Z" fill="#d8c79a"/><path d="M-26 11q5 -4 10 0t10 0t10 0t10 0t10 0" fill="none" stroke="#2f5468"/>');
+  ic('rings', [-34, -17, 0, 17, 34].map((x) => `<path d="M${x - 5} 11L${x - 4} 3H${x + 4}L${x + 5} 11Z" fill="#b9a67a"/><circle cx="${x}" cy="-3" r="6" fill="none" stroke-width="2.4"/>`).join(''));
+  { const b = C.THINGS[4], x = px(b.x), y = pz(b.z); add(`<filter id="bl"><feGaussianBlur stdDeviation="7"/></filter><ellipse cx="${x}" cy="${y}" rx="48" ry="27" fill="#f4eedc" opacity="0.92" filter="url(#bl)"/>`); } ic('fog', [-20, -10, 0, 10, 20].map((x) => `<path d="M${x} 6V-14M${x - 4} -9H${x + 4}" fill="none" stroke="#6d6248"/><path d="M${x - 4} 6h8l-1.5 5h-5z" fill="#6d6248" stroke="#6d6248"/>`).join(''));
+  ic('back', '<path d="M-24 6C-16 -10 12 -12 22 2C26 6 30 0 34 -4C33 4 30 9 22 9H-20Z" fill="#7d8c6a"/><path d="M-8 -7q2 -7 -2 -9M-5 -7q1 -6 4 -8" fill="none"/>');
+  ic('ice', '<path d="M-22 9L-14 -10L-6 -3L2 -20L10 -6L15 -10L23 9Z" fill="#dcebee"/><path d="M2 -20L0 9M-14 -10L-10 9" fill="none" stroke-width="0.8"/>');
+  /* three ships of other people, each known by her sail */
+  for (const [x, z, f, s] of [[3200, -2350, '#f2e6c4', 1], [-100, -4350, '#26221d', 0.9], [2150, -3050, '#8c2a1c', 0.9]]) add(`<g transform="translate(${px(x)} ${pz(z)}) scale(${s})" stroke="#2e1c0c" stroke-width="1.3"><path d="M-12 4H12L8 11H-8Z" fill="#6a4c32"/><path d="M0 4V-17M-8 -14H8L7 0H-7Z" fill="${f}"/></g>`);
+  add('</g>');
+  const lab = (x, z, t, o = {}) => T(px(x), pz(z), t, { s: 19, c: 'h', ...o });
+  lab(-1050, -900, 'THE GATELANDS', { s: 29, c: 'sc h', ls: 5, a: 'middle' }); lab(-3350, -8250, 'THE MARK', { s: 29, c: 'sc h', ls: 5, a: 'middle' }); lab(4150, -7250, 'AURENNE', { s: 29, c: 'sc h', ls: 5, a: 'middle' });
+  for (const [x, z, t] of [[0, 60, 'the vale'], [-2008, -330, 'the Deepwood'], [-1100, -2400, 'Ironhaven'], [760, -2650, 'the Gilded Coast']]) lab(x, z, t, { s: 16, c: 'it h', a: 'middle', f: '#5a4024' });
+  for (const p of C.THINGS) { const d = { light: [30, 2], perch: [6, 38], town: [0, 32], rings: [0, 36], fog: [0, 40], back: [0, 33], ice: [0, 33] }[p.id]; dot(px(p.x) + d[0], pz(p.z) + d[1], p.n); }
+  for (const h of C.HARBOURS) { let m = 0; while (hgt(h.x - h.side * m, h.z) < 0 && m < 700) m += 10; h.x -= h.side * (m - 100); add(`<rect x="${px(h.x - (h.side > 0 ? 120 : -120)) - 5}" y="${pz(h.z) - 5}" width="10" height="10" fill="#2e1c0c" stroke="#e9deb9" stroke-width="1.4"/>`); }
+  lab(1450, -1290, 'Portclare', { a: 'end', s: 21, c: 'sc h' }); lab(1500, -1930, 'Coeur de Vie', { a: 'end' }); lab(140, 460, 'Redmouth', { a: 'end' }); lab(-1560, -6540, 'Caer Slige', { a: 'end' }); lab(-2560, -8720, 'a harbour', { a: 'end', c: 'it h', s: 17 }); lab(2780, -5880, 'a port', { c: 'it h', s: 17 }); lab(3560, -8470, 'a port', { c: 'it h', s: 17 });
+  const M = Object.fromEntries(info.map((i) => [i.id, Math.round(+i.min)])); for (const [x, z, t, r] of [[2600, -5000, `${M.aurenne} minutes`, -88], [-560, -5130, `${M.mark} minutes`, 37], [150, -6500, `${M.across} minutes`, 4], [2130, -560, `${M.home} minutes`, 82]]) lab(x, z, t, { s: 20, c: 'it h', a: 'middle', f: '#7c1f14', r });
+  add(`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#3a2815" stroke-width="2.5"/>`);
+  { const x = X0 + S - 90, y = Y0 + S - 210; for (let i = 0; i < 8; i++) { const a = i * 45, l = i % 2 ? 26 : 44; add(`<path transform="rotate(${a} ${x} ${y})" d="M${x} ${y - l}L${x + 7} ${y - 7}L${x} ${y}Z" fill="${i ? '#5a4024' : '#7c1f14'}"/><path transform="rotate(${a} ${x} ${y})" d="M${x} ${y - l}L${x - 7} ${y - 7}L${x} ${y}Z" fill="#efe2b8" stroke="#3a2815" stroke-width="0.8"/>`); } T(x, y - 50, 'N', { a: 'middle', c: 'h' }); }
+  { const x = X0 + S - 330, y = Y0 + S - 52, u = 60 * C.SPEED.fair * k; for (let i = 0; i < 3; i++) add(`<rect x="${x + i * u}" y="${y}" width="${u}" height="8" fill="${i % 2 ? '#f6ecc8' : '#2e1c0c'}" stroke="#2e1c0c"/>`); T(x, y - 8, 'three minutes under sail', { s: 17, c: 'h' }); T(x, y + 27, `${(3 * 60 * C.SPEED.fair / 1000).toFixed(1)} kilometres`, { s: 15, c: 'it h' }); }
+  T(1300, 108, 'The Sea', { s: 40, c: 'sc' }); T(1300, 138, 'on paper: backlog stage 7. Nothing is built.', { s: 18, c: 'it' });
+  T(1300, 182, 'Worth sailing to', { s: 23, c: 'sc' }); let y = 218; for (const p of C.THINGS) { dot(1312, y - 6, p.n); T(1334, y, p.name, { s: 20 }); for (const l of wrap(p.sub, 42)) { y += 17; T(1334, y, l, { s: 15.5, c: 'it', f: '#5a4024' }); } y += 29; }
+  y += 8; T(1300, y, 'Who else is out there', { s: 23, c: 'sc' }); for (const [f, a, b] of [['#f2e6c4', 'A pale sail', 'a trader; hail her'], ['#8c2a1c', 'A red sail', 'the Crown’s patrol'], ['#26221d', 'A black sail', 'a raider, and she has seen you']]) { y += 34; add(`<path d="M1303 ${y - 16}H1321L1319 ${y + 1}H1305Z" fill="${f}" stroke="#2e1c0c" stroke-width="1.3"/>`); T(1334, y, a, { s: 19 }); T(1445, y, b, { s: 15.5, c: 'it', f: '#5a4024' }); }
+  y += 48; T(1300, y, 'How to read it', { s: 23, c: 'sc' }); for (const l of ['Red line: a way under sail. A pale dot on it', 'for each minute, with an ordinary wind.', 'Dashed squares: the eight regions, each', 'two kilometres across, at true scale.', 'The home island’s coast is the game’s own', 'where a region is built or drawn. The Mark', 'and Aurenne are only an outline yet.']) { y += 21; T(1300, y, l, { s: 16.5, c: 'it', f: '#5a4024' }); }
+  T(70, 1348, 'Drawn in Session 3689 for Michael’s yes. In the canon: the three islands, Portclare, Coeur de Vie, Caer Slige. The seven places, their names and every distance are drafts.', { s: 16.5, c: 'it' });
+  svg.setAttribute('height', 1390); c.style.clipPath = 'inset(0 0 110px 0)'; document.getElementById('w').style.height = '1390px'; document.getElementById('w').style.overflow = 'hidden';
+}
+await ({ chart }[P])(); svg.innerHTML = out; await document.fonts.ready; window.DONE = true;
+</script>
