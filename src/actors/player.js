@@ -431,7 +431,7 @@ export class Player extends Actor {
         if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { a.charge = 1 + Math.min(a.held / 0.5, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= 0.5 && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }

@@ -473,7 +473,7 @@ export const Play = {
         const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         p.mp -= cost; p.mpT = G.t; if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
         if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
-        Shots.loose(p, head, Shots.aim(head, to, d.speed, new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst, heavy: !!d.heavy, color: w.color }, a.charge);
+        Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: d.burst && d.burst * (p.casts.wide || 1), heavy: !!d.heavy, color: w.color }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
       }
       if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
