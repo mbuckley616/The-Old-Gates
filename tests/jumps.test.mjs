@@ -26,6 +26,7 @@ try {
   /* (and until the sound has arrived: main.js asks for it without waiting, and since the glass's piano, Session 3284, it comes later
      than the game does. A check that read it at once was flaky: the critic, 17 Dec 2026) */
   await page.waitForFunction(() => window.G && G.step && G.started && G.sound, null, { timeout: 120000 });
+  const wispsBefore = await page.evaluate(() => performance.getEntriesByType('resource').some((e) => /gate-wisps/.test(e.name)));   /* asked before every jump-in is run, two of which fetch it (Session 3680) */
   const w = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((x) => x.id === 'warden');
@@ -269,7 +270,6 @@ try {
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
   {
-    const before = await page.evaluate(() => performance.getEntriesByType('resource').some((e) => /gate-wisps/.test(e.name)));
     const come = async (id) => { await page.evaluate((id) => { G.jump(id); G.noDraw = true; }, id); await page.waitForFunction(() => G.foes.some((f) => f.id === 'wisps:light'), null, { timeout: 30000 }); };
     await come('wisps');
     const o = await page.evaluate(async () => {
@@ -291,11 +291,11 @@ try {
       for (let i = 0; i < 600 && a.dead; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } out.up = !a.dead && a.hp > 0 && a.hp < a.hpMax; a.hp = 0; a.onDie(p, 0, -1); for (let i = 0; i < 600 && l.w.state !== 'raise'; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } l.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.stopped = l.w.state === 'spent' && a.dead;
       G.jump('bridge'); G.run(10, 1 / 30); out.gone = !G.foes.some((f) => f.id.startsWith('wisps:')); G.noDraw = was; return out;
     });
-    ok(!before && o.five === 5 && o.asleep && d.gone && !o.errs.length, `the five gate wisps are made on their two links and fetched by nothing else (${o.five} made, fetched before ${before}, errors ${o.errs.join(' | ') || 'none'})`);
-    ok(o.burns > 0 && o.ring === 1 && o.light === 'gather' && o.strong === 'ice' && o.broke, `the fire one burns the ground behind it (${o.burns}) and spits its ring; the water one is frozen by a strong blow alone (${o.light}, ${o.strong}) and then breaks`);
-    ok(o.shell > 0.5 && o.bare && o.thrown, `the stone one is bare when its stones are thrown (armour ${o.shell} before)`);
-    ok(o.seen === 'shy' && o.behind === 1 && o.lamps < 4 && o.relit === 4, `the shadow one shrinks from a look (${o.seen}) and strikes a turned back (${o.behind}); the lamps it puts out are lit again when it dies (${o.lamps}, ${o.relit})`);
-    ok(!o.away && o.white && o.clears && d.up && d.stopped, `the light one whitens the view of one who looks at it and not of one who looks away, and it clears; it gets the dead up (${d.up}), and a blow stops that (${d.stopped})`);
+    t.check(`the five gate wisps are made on their two links and fetched by nothing else (${o.five} made, fetched before ${wispsBefore}, errors ${o.errs.join(' | ') || 'none'})`, !wispsBefore && o.five === 5 && o.asleep && d.gone && !o.errs.length);
+    t.check(`the fire one burns the ground behind it (${o.burns}) and spits its ring; the water one is frozen by a strong blow alone (${o.light}, ${o.strong}) and then breaks`, o.burns > 0 && o.ring === 1 && o.light === 'gather' && o.strong === 'ice' && o.broke);
+    t.check(`the stone one is bare when its stones are thrown (armour ${o.shell} before)`, o.shell > 0.5 && o.bare && o.thrown);
+    t.check(`the shadow one shrinks from a look (${o.seen}) and strikes a turned back (${o.behind}); the lamps it puts out are lit again when it dies (${o.lamps}, ${o.relit})`, o.seen === 'shy' && o.behind === 1 && o.lamps < 4 && o.relit === 4);
+    t.check(`the light one whitens the view of one who looks at it and not of one who looks away, and it clears; it gets the dead up (${d.up}), and a blow stops that (${d.stopped})`, !o.away && o.white && o.clears && d.up && d.stopped);
   }
 
   /* the Sky Leviathan (actors/leviathan.js; Session 3671): made on its jump-ins and nowhere else; a sail struck is lost by
