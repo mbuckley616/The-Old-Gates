@@ -12,11 +12,11 @@ import { clamp, lerp, smooth, angDelta } from '../core/util.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _q = new QT(), _ax = new V3(), _m = new THREE.Matrix4(), _E = new THREE.Euler();
-/* `lean` the chest's lean at a full drift, in radians (36 degrees), `still` the part of it one leans who is not moving yet or is
+/* `lean` the chest's lean at a full drift, in radians (39 degrees), `still` the part of it one leans who is not moving yet or is
    held by a wall; `hips` and `legs` the parts of it those take; `trail` how far ahead of the body's turning the legs are
    left, in seconds of it; `stroke` one sweep of the arms out and back, in seconds; `rise` how far the body goes up and down
    with it, in metres either way. First guesses, by eye */
-export const LOOSE = { lean: 0.63, still: 0.42, hips: 0.5, legs: 0.98, trail: 5, stroke: 3.1, rise: 0.05 };
+export const LOOSE = { lean: 0.68, still: 0.42, hips: 0.66, legs: 1, trail: 5, stroke: 3.1, rise: 0.05 };
 
 // a spring: s is [where, how fast]; w how quick, z how soon it settles (under 1 it swings past)
 function spring(s, to, w, z, h) { s[1] += ((to - s[0]) * w * w - 2 * z * w * s[1]) * h; s[0] += s[1] * h; return s[0]; }
@@ -48,11 +48,12 @@ export class Air {
     this.lies = clamp(lie / 1.36, 0, 1); if (!on) return;
     /* the feet, asked for in the hips' own space: turned off the hips' line to the legs' own, and left behind in a turn */
     const r = clamp(this.legs[0][0] - this.hips[0][0], -0.65, 0.65) * loose, f = clamp(this.legs[1][0] - this.hips[1][0] - lie, -0.7, 0.75) * loose;
-    tilt(r, f); const sw = -this.lag * 0.7 * (1 - V), k = 1 - Math.exp(-11 * h);
+    const d = Math.min(1, Math.hypot(this.chest[0][0], this.chest[1][0]) / LOOSE.lean) * V, sw = -this.lag * 0.7 * (1 - V), k = 1 - Math.exp(-11 * h);
     for (let i = 0; i < 2; i++) {
       const t = i ? an.f1 : an.f0, x = t.x, y = t.y;
       if (sw) { t.x = x * Math.cos(sw) - y * Math.sin(sw); t.y = x * Math.sin(sw) + y * Math.cos(sw); }
-      t.applyQuaternion(_q); t.copy(this.g[i].lerp(t, k));
+      t.y -= (i ? 0.09 : 0.03) * d;   /* under way the legs draw out long */
+      t.applyQuaternion(tilt(r, f)); t.copy(this.g[i].lerp(t, k));
     }
   }
   /* the hips turn late and lean by their own share; the spine and the chest take up the rest of both */
@@ -77,9 +78,9 @@ export class Air {
     const k = gl * V; if (k < 0.002) return;
     const sd = i ? -1 : 1, p = this.ph - (i ? this.off : 0), r = this.chest[0][0] / LOOSE.lean, f = this.chest[1][0] / LOOSE.lean, d = Math.min(1, Math.hypot(r, f)), amp = 1 - 0.5 * d;
     const far = clamp(-r * sd, 0, 1), near = clamp(r * sd, 0, 1);
-    const out = 1.12 + 0.1 * Math.sin(2 * p + 0.6) * amp + 0.2 * far + 0.12 * near + 0.18 * Math.max(0, -f);
-    const sweep = 0.14 + 0.46 * Math.sin(p) * amp - f * 0.42 - clamp(this.legs[0][1] * sd * 0.06, -0.2, 0.2);
-    const bend = 0.62 + 0.36 * Math.sin(p - 0.9) * amp - 0.3 * far - 0.12 * d, wrist = 0.1 + 0.42 * Math.sin(p - 1.75) * amp, palm = 0.6 * Math.cos(p - 0.45) * amp;
+    const out = 1.12 + 0.1 * Math.sin(2 * p + 0.6) * amp + 0.12 * far + 0.12 * near - 0.12 * Math.max(0, -f);
+    const sweep = 0.14 - 0.22 * Math.max(0, -f) + 0.46 * Math.sin(p) * amp - f * 0.12 - clamp(this.legs[0][1] * sd * 0.06, -0.2, 0.2);
+    const bend = 0.62 + 0.36 * Math.sin(p - 0.9) * amp - 0.12 * far, wrist = 0.1 - 0.35 * far + 0.42 * Math.sin(p - 1.75) * amp, palm = 0.6 * Math.cos(p - 0.45) * amp;
     arm.quaternion.slerp(_q.setFromEuler(_E.set(0, sweep * sd, out * sd, 'YZX')), k);
     fore.quaternion.slerp(_q.setFromEuler(_E.set(bend, -sd * palm * 0.5, 0, 'XYZ')), k);
     hand.quaternion.slerp(_q.setFromEuler(_E.set(wrist, -sd * palm * 0.6, 0, 'XYZ')), k);

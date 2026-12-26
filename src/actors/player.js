@@ -647,7 +647,7 @@ export class Player extends Actor {
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.75 * (this.hover || 0) /* upright on the air it hangs from the shoulders and trails (Session 3677) */ : 0, 5, dt);
-    this.cape.held = 1 - (this.gliding ? this.hover || 0 : 0);   /* and the hands, which scull, let go of its hem */
+    this.cape.held = 1 - (this.gliding ? this.hover || 0 : 0); this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt);   /* and the hands, which scull, let go of its hem */
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
