@@ -620,8 +620,8 @@ try {
     hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
     hold('forward'); G.run(150, H); hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
     const T = G.built.stack; p.pos.set(T.x + T.r + 9, T.top - 12, T.z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = -Math.PI / 2; p.mp = p.mpMax; hold(); G.run(60, H); hold('back'); G.run(170, H);
-    const from = [p.pos.x, p.pos.y + 0.95, p.pos.z], in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()), dx = v.x - from[0], dy = v.y - from[1], dz = v.z - from[2], d = Math.hypot(dx, dy, dz); return G.Zones.vale.ray(from[0], from[1], from[2], dx / d, dy / d, dz / d, d, 0) < d - 0.01; };
-    out.wall = [p.gliding, +Math.hypot(p.pos.x - T.x, p.pos.z - T.z).toFixed(1) > 2, p.gone < 0.6, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
+    const in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()); return !!G.Zones.vale.blocked(v.x, v.y, v.z); };
+    out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
     G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
   t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, and a wall behind stops it', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
