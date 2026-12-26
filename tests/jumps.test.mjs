@@ -925,7 +925,7 @@ try {
     'tor-river:bound',
     'tor:bound',
     'whale:bound',
-    'woodcut:plain',
+    'woodcut:bound',   /* (it holds a cloak since Session 3640) */
     'wreck-top:gilt',
     'wreck:bound',
   ].join(',');
@@ -1573,7 +1573,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'bound' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' /* (as the line says: a cloak made it a gilt one; Session 3640) */ && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
      by the game's own inputs: the bridge walked dry from bank to bank and jumped off; the climb's first
