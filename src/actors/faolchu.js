@@ -330,7 +330,7 @@ function spent(f, got) { gape(f, got ? FA.sated : FA.gape, 'spent'); }
 function mind(f, dt, tg, d) {
   const e = f.fa;
   if (f.ai !== 'fight') { if (e.woke) calm(f); f.ai = 'idle'; stir(f, dt, tg, d); return true; }
-  if (!e.woke) rouse(f); if (!tg || f.distHome() > f.leash || d > 55) { f.reset(); return true; }
+  if (!e.woke) rouse(f); if (!tg || (e.place.lost ? e.place.lost(f) : f.distHome() > f.leash) || d > 55) { f.reset(); return true; }
   if (!G.boss) G.boss = f;
   if (f.air && !f.act) { if (aloft(f, dt)) f.cool = 0.9; return true; }
   if (e.gape && f.mode !== 'stagger') e.gape = null;
@@ -347,8 +347,8 @@ function mind(f, dt, tg, d) {
   if (f.cool <= 0 && f.grounded) { e.count++; const k = choose(f, tg, d, R); if (k) { start(f, k); return true; } if (f.cool <= 0) f.cool = 0.25; }
   if (e.up) { /* on its hind legs: slow, and straight at you */ f.yaw = dampAngle(f.yaw, f.yawTo(tg), 3.2, dt); const v = d > 3 ? 2.3 : d < 1.9 ? -1.1 : 0.4; f.vel.x = damp(f.vel.x, f.fx * v, 5, dt); f.vel.z = damp(f.vel.z, f.fz * v, 5, dt); return true; }
   /* on its feet: a ring about you, or away from you for a moment */
-  const ax = f.pos.x - tg.pos.x, az = f.pos.z - tg.pos.z, an = Math.atan2(az, ax), away = G.t < e.peel, rr = FA.ring + 0.9 * Math.sin(G.t * 0.7), to = an + e.strafe * (away ? 0.5 : 0.75), r = away ? rr + 2 : lerp(d, rr, 0.6), x = tg.pos.x + Math.cos(to) * r, z = tg.pos.z + Math.sin(to) * r, sp = (away ? 7.4 : d > 10 ? 7 : 5.2) * fast;
-  const bx = f.pos.x, bz = f.pos.z; f.steer(x, z, sp, dt); /* a wall in its way: it turns the other way about you, and if that is no better it goes over */
+  const ax = f.pos.x - tg.pos.x, az = f.pos.z - tg.pos.z, an = Math.atan2(az, ax), away = G.t < e.peel, rr = FA.ring + 0.9 * Math.sin(G.t * 0.7), to = an + e.strafe * (away ? 0.5 : 0.75), r = away ? rr + 2 : lerp(d, rr, 0.6), x = tg.pos.x + Math.cos(to) * r, z = tg.pos.z + Math.sin(to) * r, q = { x, z }, sp = (away ? 7.4 : d > 10 ? 7 : 5.2) * fast;
+  const bx = f.pos.x, bz = f.pos.z; if (e.place.hold) e.place.hold(f, tg, q); f.steer(q.x, q.z, sp, dt); /* a wall in its way: it turns the other way about you, and if that is no better it goes over */
   if (e.was && Math.hypot(bx - e.was.x, bz - e.was.z) < sp * dt * 0.3) e.stuck += dt; else e.stuck = Math.max(0, e.stuck - dt * 2); e.was = { x: bx, z: bz };
   if (e.stuck > 0.45) { e.stuck = 0; e.strafe *= -1; if ((e.jams = (e.jams || 0) + 1) % 2 === 0) { const u = Math.atan2(az, ax) + 0.9 * e.strafe; f.yaw = Math.atan2(-(tg.pos.x + Math.cos(u) * 5 - f.pos.x), -(tg.pos.z + Math.sin(u) * 5 - f.pos.z)); leap(f, tg.pos.x + Math.cos(u) * 5, tg.pos.z + Math.sin(u) * 5, 0.95); } }
   if ((e.breath -= dt) < 0) { e.breath = 2 + Math.random() * 2; say(Math.random() < 0.5 ? 'fa_growl' : 'fa_breath', f.pos, 0.7); }

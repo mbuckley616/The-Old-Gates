@@ -357,6 +357,16 @@ try {
     G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; return { none, made: true, quiet, came, stands, one, held, aside, burns, two, mark, bare, off: !G.foes.some((x) => x.type.startsWith('faolchu')), errs: G.errs.length - e0 };
   });
   t.check('the Faolchú is made on its jump-ins alone, comes when it should, has its three parts, and leaves its Mark and nothing else', fao.none && fao.made && fao.quiet && fao.came && fao.stands && fao.one === 1 && fao.held && fao.aside && fao.burns && fao.two === 2 && fao.mark === 1 && fao.bare && fao.off && !fao.errs, JSON.stringify(fao));
+  /* and where his text has it, the burned village (actors/faolchu-square.js; Session 3690): it keeps off one who stays on the road, is
+     upon whoever has come to the square, and with it dead the smoke is thinner */
+  const sq = await page.evaluate(async () => {
+    const e0 = G.errs.length, was = G.noDraw; G.jump('burned-wolf'); G.noDraw = true; const p = G.player, f = G.foes.find((x) => x.id === 'faolchu:0'), smoke = (await import('/src/render/shared.js')).U.uSmoke.value; if (!f) { G.noDraw = was; return { made: false }; }
+    const on = (secs, fn) => { for (let i = 0; i < 60 * secs && !fn(); i++) { p.hp = p.hpMax; G.step(1 / 60); } return fn(); };
+    on(12, () => false); const waits = f.ai !== 'fight', thick = smoke.w; G.go(-41, 150, 0); const came = on(9, () => f.ai === 'fight' && !f.air), near = Math.hypot(f.pos.x + 41, f.pos.z - 152) < 16;
+    f.hp = 0; f.onDie(p, 0, 0); on(30, () => false); const out = { made: true, waits, came, near, gone: f.gone, clears: smoke.w < thick * 0.5 };
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; return { ...out, off: !G.foes.some((x) => x.type.startsWith('faolchu')) && !G.burned && smoke.w === 0, errs: G.errs.length - e0 };
+  });
+  t.check('the Faolchú waits in the burned village until you reach its square, and with it dead the smoke thins', sq.made && sq.waits && sq.came && sq.near && sq.gone && sq.clears && sq.off && !sq.errs, JSON.stringify(sq));
   /* the creature of ice (actors/ice.js; Session 3592): made on its jump-ins and nowhere else; a piece struck enough comes
      off and lies in shards; at half its health it is the other shape; the ice it leaves takes the feet of one who
      stands on it, and lets them go; and when the fight is left nothing of it lies anywhere, nor in the save */

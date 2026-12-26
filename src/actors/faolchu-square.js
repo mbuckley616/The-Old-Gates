@@ -10,7 +10,7 @@
 //   low sun behind it: a wolf, near enough. Then the two arms go up off its back;
 // - it is gone behind the inn again. It comes when you are in the square, over the fallen gable.
 import { G, say } from '../game/ctx.js';
-import { damp, dampAngle, smooth } from '../core/util.js';
+import { angDelta, damp, dampAngle, smooth } from '../core/util.js';
 
 /* the square's middle (SQUARE, world/burned.js) and the places it goes to: behind the inn, before its corner, behind it again, and
    where it runs from to clear the gable (GABLE there, 1.45 m high at (-44.6, 169.2)) */
@@ -36,9 +36,18 @@ export const SQUARE = {
     else if (o.st === 2) { /* across the road, and it does not move until you are near enough to see it */
       still(); f.yaw = dampAngle(f.yaw, 0.35, 5, dt); const l = far(...SHOW); if (!o.up && l < NEAR.seen && o.t > 0.8) { o.up = o.t; say('fa_joints', f.pos, 1); }
       const u = o.up ? o.t - o.up : 0; e.show = smooth(0.1, 1.1, u) * (1 - smooth(2.6, 3.2, u)); if (u > 3 || l < NEAR.shy) { e.show = 0; say('fa_growl', f.pos, 1); go(3); } }
-    else if (o.st === 3) { if (to(BACK, 7.4)) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 4, dt); }
+    else if (o.st === 3) { if (to(BACK, 7.4)) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 4, dt); if (o.t > 14 && d < 30) go(4); }   /* (nor does it wait for ever on one who stands about near it) */
     else if (to(RUN, 9) || o.t > 4) { /* down before you, never on you: this one is to be seen coming */
       const x = tg.pos.x + (RUN[0] - tg.pos.x) * 0.3, z = tg.pos.z + (RUN[1] - tg.pos.z) * 0.3; this.come(f, x, z < 163 ? z : 163, 1.15, K); }
   },
+  /* the square is its ground: it goes round you by the inner side and does not leave the round itself, so whoever follows it is kept
+     in the middle of things. One who has run right out of it is gone after */
+  hold(f, tg, q) {
+    const x = tg.pos.x - MID.x, z = tg.pos.z - MID.z, l = Math.hypot(x, z); if (l < 5 || l > 24) return;
+    const a = angDelta(Math.atan2(f.pos.z - tg.pos.z, f.pos.x - tg.pos.x), Math.atan2(-z, -x)); if (Math.abs(a) > 0.5) f.fa.strafe = a > 0 ? 1 : -1;
+    const u = q.x - MID.x, v = q.z - MID.z, r = Math.hypot(u, v); if (r > 11) { q.x = MID.x + u / r * 11; q.z = MID.z + v / r * 11; }
+  },
+  /* how far it will go: from the middle of the square, since it waits well to one side of it */
+  lost: (f) => Math.hypot(f.pos.x - MID.x, f.pos.z - MID.z) > 110,
   come(f, x, z, T, K) { f.fa.show = 0; f.yaw = Math.atan2(-(x - f.pos.x), -(z - f.pos.z)); K.leap(f, x, z, T); if (T < 1) say('fa_howl', f.pos, 1); K.rouse(f); f.air.first = true; },
 };
