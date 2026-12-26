@@ -674,6 +674,7 @@ export class Cam {
     /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
+    if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
     else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* (Session 3619) */

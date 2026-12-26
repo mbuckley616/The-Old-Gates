@@ -40,7 +40,7 @@ export function stoneMaterial() {
       vWetK = reach * uDry * step(0.0, over); vUnder = max(-over, 0.0);
       float fresh = exp(-max(over, 0.0) / 16.0); float run = reach * step(0.0, over) * uRun * mix(0.25, 1.0, fresh);
       float s1 = texture2D(noiseTex, vec2(uv.x * 0.33, wp.y * 0.018 + uTime * 0.16)).r, s2 = texture2D(noiseTex, vec2(uv.x * 0.9 + 0.3, wp.y * 0.045 + uTime * 0.41)).g;
-      vStreak = (up > 0.6 ? 0.35 * smoothstep(0.55, 0.8, texture2D(noiseTex, uv * 0.2 + uTime * 0.03).g) : smoothstep(0.52, 0.78, s1) * smoothstep(0.35, 0.75, s2)) * run;
+      vStreak = (up > 0.6 ? 0.16 * smoothstep(0.5, 0.95, texture2D(noiseTex, uv * 0.13 + uTime * 0.02).g * 0.7 + 0.45 * texture2D(noiseTex, uv * 0.47 - uTime * 0.03).r) : smoothstep(0.52, 0.78, s1) * smoothstep(0.35, 0.75, s2)) * run;
       diffuseColor.rgb *= 1.0 - 0.52 * vWetK; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.62, 0.6), vStreak * 0.75);
     }`,
     flight: /* glsl */`{
@@ -54,7 +54,10 @@ export function stoneMaterial() {
     }`,
   }));
 }
-export const mesher = (seed = 3619) => new Mesher(seed);
+/* a face two of whose corners meet (an arch's foot, a stair's end) is a triangle: as a face it has no side, and lights as a spark */
+const same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-3;
+class Masons extends Mesher { quad(a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, ...w) { if (same(a, d) || same(c, d)) return same(a, b) || same(b, c) ? this : this.tri(a, b, c, ka, kb, kc); if (same(a, b) || same(b, c)) return this.tri(a, c, d, ka, kc, kd); return super.quad(a, b, c, d, ka, kb, kc, kd, ...w); } }
+export const mesher = (seed = 3619) => new Masons(seed);
 export function meshOf(M, name, { cast = false } = {}) { if (!M.p.length) return null; const m = M.mesh('vault:' + name); m.material = stoneMaterial(); m.castShadow = cast; m.receiveShadow = true; return m; }
 
 /* a wall seen from its open side, laid along a line that may bend: `map(u, y, d)` is the place u metres along, at height y and d metres
@@ -133,7 +136,7 @@ export const PARTS = {
   floor(k) {
     /* paving in rings, with the pools and the last pool cut out of it */
     const M = mesher(4), D = T.deep, N = 24, S = 2 * R / 60, hole = (x, z) => Math.hypot(x - D.x, z - D.z) < D.r || T.pools.some((q) => Math.hypot(x - q.x, z - q.z) < q.r);
-    M.ink(PALE2, 1, 0.05); for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) {
+    M.ink(PALE2, 1, 0.05); for (let i = -2; i < 62; i++) for (let j = -2; j < 62; j++) {   /* (past the wall’s line, into its arches) */
       const x0 = -R + i * S, z0 = -R + j * S, C = [[x0, z0 + S], [x0 + S, z0 + S], [x0 + S, z0], [x0, z0]], out = C.filter(([x, z]) => Math.hypot(x, z) > R + S).length; if (out > 3) continue; const h = C.filter(([x, z]) => hole(x, z)).length; if (h === 4) continue;
       if (h) { for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const s = S / 4, x = x0 + a * s, z = z0 + b * s; if (!hole(x + s / 2, z + s / 2)) M.quad([x, FLOOR, z + s], [x + s, FLOOR, z + s], [x + s, FLOOR, z], [x, FLOOR, z]); } } else M.quad(...C.map(([x, z]) => [x, FLOOR, z]));
     }
@@ -214,9 +217,9 @@ export const PARTS = {
        that nothing of it hangs over the water; its cloak goes down behind it in steps */
     const M = mesher(11), g = T.giant, Z = k.zone, n = 9, box = (cx, y0, y1, cz, hx, hz, solid = true, floor = false) => { M.box(cx, (y0 + y1) / 2, cz, hx, (y1 - y0) / 2, hz, 0, 0.82); if (solid) Z.box(cx, cz, hx, hz, 0, y0 === FLOOR ? -50 : y0, y1 - 0.05); if (floor) Z.floor(cx, cz, hx, hz, 0, y1); };
     for (let i = 0; i < n; i++) { const t = i / (n - 1), y0 = FLOOR + (g.top - FLOOR) * i / n, y1 = FLOOR + (g.top - FLOOR) * (i + 1) / n, f = Math.min(1, t * 1.5), hx = g.half[0] + (g.waist[0] - g.half[0]) * f, hz = g.half[1] + (g.waist[1] - g.half[1]) * f; M.ink(i === 6 ? PALE2 : PALE, 1, 0.05); box(g.x, y0, y1, g.z, hx, hz, true, i === n - 1); if (i < 6) { M.ink(PALE2, 0, 0.05); for (let j = -3; j <= 3; j++) { M.box(g.x + hx + 0.18, (y0 + y1) / 2, g.z + j * hz / 3.6, 0.22, (y1 - y0) / 2, 0.55); } } }
-    M.ink(DARK, 0, 0.05); M.box(g.x, 45.6, g.z, g.waist[0] + 0.25, 0.7, g.waist[1] + 0.25);
+    /* its shoulders, over the highest water, so that nobody afloat is ever under them */ M.ink(PALE, 1, 0.05); box(g.x + 0.2, 58.9, g.top, g.z, 3.9, 9.4, true, true); for (const s of [-1, 1]) box(g.x + 0.2, g.top, g.top + 1.3, g.z + s * 8.1, 3.1, 1.5, true, true); M.ink(DARK, 0, 0.05); M.box(g.x, 45.6, g.z, g.waist[0] + 0.25, 0.7, g.waist[1] + 0.25);
     M.ink(PALE, 1, 0.05); box(g.x + 0.3, g.top, 61.6, g.z, 1.7, 1.9); box(g.x + 0.3, 61.6, g.head, g.z, 3.1, 2.7, true, true); M.ink(PALE2, 0, 0.05); M.box(g.x + 3.5, 66, g.z, 0.35, 3.2, 0.5); M.box(g.x + 3.3, 68.6, g.z, 0.5, 0.45, 2.3); for (const s of [-1, 1]) { M.ink(DEEP, 0, 0); M.box(g.x + 3.42, 67.2, g.z + s * 1.15, 0.05, 0.4, 0.6); } M.ink(DEEP, 0, 0); M.box(g.x + 3.42, 63.6, g.z, 0.05, 0.16, 1.1);
-    for (const s of [-1, 1]) { const zh = (g.hands[0] + g.hands[1]) / 2, m = 5, top = T.bridge.y - T.bridge.thick; for (let i = 0; i < m; i++) { const t0 = i / m, t1 = (i + 1) / m, z = g.z + s * (6.6 + (zh - 6.6) * Math.min(1, (t0 + t1) / 2 * 1.25)); M.ink(i % 2 ? PALE2 : PALE, 1, 0.05); box(g.x, g.top - 0.2 + (top - 1.3 - g.top) * t0, g.top + (top - 1.3 - g.top) * t1, z, 1.75 - 0.1 * i, 1.75 - 0.1 * i); } M.ink(PALE, 0, 0.05); box(g.x, top - 1.3, top, g.z + s * zh, 2.6, (g.hands[1] - g.hands[0]) / 2); }
+    for (const s of [-1, 1]) { const zh = (g.hands[0] + g.hands[1]) / 2, m = 5, top = T.bridge.y - T.bridge.thick; for (let i = 0; i < m; i++) { const t0 = i / m, t1 = (i + 1) / m, z = g.z + s * (8.4 + (zh - 8.4) * Math.min(1, (t0 + t1) / 2 * 1.25)); M.ink(i % 2 ? PALE2 : PALE, 1, 0.05); box(g.x, g.top - 0.2 + (top - 1.3 - g.top) * t0, g.top + (top - 1.3 - g.top) * t1, z, 1.75 - 0.1 * i, 1.75 - 0.1 * i); } M.ink(PALE, 0, 0.05); box(g.x, top - 1.3, top, g.z + s * zh, 2.6, (g.hands[1] - g.hands[0]) / 2); }
     const C = T.cloak; for (let i = 0; i < C.n; i++) { const y = g.top - C.rise * (i + 1), x1 = g.x - g.waist[0] - C.run * i, x0 = x1 - C.run; if (y <= FLOOR + 0.5) break; M.ink(i % 2 ? DARK : PALE2, 1, 0.05); box((x0 + x1) / 2, FLOOR, y, g.z, C.run / 2 + 0.01, C.hw - i * 0.12, true, true); }
     cut(M, 'giant', k, { cast: true });
   },

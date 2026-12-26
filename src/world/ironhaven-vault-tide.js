@@ -66,7 +66,9 @@ export function flow(p) {
 /* an enemy on the bottom has lost one who floats well over it, and one on the bank cannot be seen from under water */
 export const parted = (e, p) => !!e.sinks && ((p.wet > 1.2 && p.pos.y - e.pos.y > 2.6) || (e.under > 2.4 && p.pos.y > e.pos.y + e.under - 1.3));
 
+/* the camera is never in the rock: from where it stands it is brought back toward your head until it is in the open */
+export function clear(c, x, y, z) { for (let i = 0; i < 24; i++) { const g = ground(c.x, c.z); if (g < T.SOLID && c.y > g + 0.1 && c.y < roof(c.x, c.z) - 0.15) return; c.x += (x - c.x) * 0.12; c.y += (y - c.y) * 0.12; c.z += (z - c.z) * 0.12; } }
 export function wireZone(Z) {
   Z.ground = ground; Z.solid = T.SOLID; Z.land = true; Z.roof = roof;
-  Z.water = waterFor; Z.tide = { top: topAt, soft, flow, parted };
+  Z.water = waterFor; Z.tide = { top: topAt, soft, flow, parted, clear };
 }

@@ -36,8 +36,8 @@ void main(){
   float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); vec3 R = reflect(-V, N);
   /* what it mirrors: the pale roof, and the eye in it */
   vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); if (R.y > 0.02) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.55, 0.95, 0.82) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
-  vec3 body = vec3(0.0022, 0.0105, 0.0112) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.004, 0.017, 0.015) * rr * uEye.w;
-  vec3 col = mix(body, sky, fres); float al = mix(0.8, 0.985, fres);
+  vec3 body = vec3(0.0016, 0.0072, 0.0078) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.004, 0.017, 0.015) * rr * uEye.w;
+  vec3 col = mix(body, sky, fres); float al = mix(0.93, 0.99, fres);
   /* the pale thing: how near the sight, bent at the water's top, passes to it, and how much water lies between */
   if (uPale.w > 0.001 && up > 0.0) {
     vec3 D = refract(-V, N, 0.75), A = uPale.xyz - vW, B = uPaleB.xyz - vW; float best = 0.0;
@@ -45,7 +45,7 @@ void main(){
     vec3 lit = vec3(0.5, 0.86, 0.82) * best * uPale.w; col += lit; al = min(1.0, al + best * 0.3);
   }
   /* along the walls it frets white while it moves */
-  float edge = vOwn > 0.0 ? 9.0 : abs(65.0 - length(xz)); foam += mv * smoothstep(2.6, 0.0, edge) * smoothstep(0.35, 0.75, texture2D(noiseTex, xz * 0.2 + uTime * 0.05).g); foam += mv * 0.4 * smoothstep(0.66, 0.86, texture2D(noiseTex, xz * 0.05 - uTime * 0.02).r);
+  float edge = vOwn > 0.0 ? 9.0 : abs(65.0 - length(xz)); foam += mv * smoothstep(2.6, 0.0, edge) * smoothstep(0.35, 0.75, texture2D(noiseTex, xz * 0.2 + uTime * 0.05).g); { float f1 = texture2D(noiseTex, xz * 0.05 - uTime * 0.02).r, f2 = texture2D(noiseTex, xz * 0.21 + uTime * 0.03).g; foam += mv * 0.34 * smoothstep(0.5, 1.0, f1) * smoothstep(0.03, 0.0, abs(f1 * 0.5 + f2 * 0.5 - 0.55) - 0.02); }
   foam = clamp(foam, 0.0, 1.0) * smoothstep(0.2, 0.6, texture2D(noiseTex, xz * 0.6 + uTime * 0.04).b + 0.25); col = mix(col, vec3(0.32, 0.42, 0.4) * (0.3 + 0.8 * uEye.w), foam * 0.8); al = max(al, foam);
   gl_FragColor = vec4(applyFog(col, vW), al);
 }`;

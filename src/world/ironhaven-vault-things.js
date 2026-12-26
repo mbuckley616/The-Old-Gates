@@ -44,7 +44,7 @@ export function buildBells(k) {
     }
     h.add(hung); const at = { x: r.x, y: top - r.r * 1.1, z: r.z }; if (r.solid !== false) k.zone.circle(r.x, r.z, r.r * 0.82, top - r.r * 1.95, top);
     bells.push({ id: r.id, row: r, at, hung, group: h, swing: 0, last: -9, rung: -99, ph: 0 });
-    spots.push({ id: 'vault:bell:' + r.id, x: r.x, z: r.z, y: r.y, r: r.r + 1.5, label: 'Strike the bell', door: true, act: () => { ring(r.id); } });
+    spots.push({ id: 'vault:bell:' + r.id, x: r.x, z: r.z, y: r.y, r: r.r + 2.3, label: 'Strike the bell', door: true, act: () => { ring(r.id); } });
   }
   return spots;
 }
@@ -59,8 +59,8 @@ export function buildGates(k) {
     const m = D.mesh('vault:gate:' + g.id); m.matrixAutoUpdate = true; m.position.set(g.x, g.y, g.z); k.group.add(m); const wall = k.zone.box(g.x, g.z, X ? h : 0.14, X ? 0.14 : h, 0, g.y - 1, g.y + 3.2); wall.soft = false;
     const q = { g, m, wall, k: open(g) ? 1 : 0 }; gates.push(q); wall.dead = open(g);
     const side = (p) => (p.pos.x - g.x) * g.from[0] + (p.pos.z - g.z) * g.from[1] > 0;
-    spots.push({ id: 'vault:bar:' + g.id, x: g.x, z: g.z, y: g.y, r: 2.1, label: 'Lift the bar', door: true, when: () => !open(g) && side(G.player), act: () => { setFlag('vault_gate:' + g.id); say('vault_bar', G.player.pos); G.emit('save'); } });
-    spots.push({ id: 'vault:barred:' + g.id, x: g.x, z: g.z, y: g.y, r: 1.9, label: 'Try the gate', when: () => !open(g) && !side(G.player), act: () => { say('deny'); G.emit('note', 'It is barred from the other side.'); } });
+    spots.push({ id: 'vault:bar:' + g.id, x: g.x, z: g.z, y: g.y, r: 2.9, label: 'Lift the bar', door: true, when: () => !open(g) && side(G.player), act: () => { setFlag('vault_gate:' + g.id); say('vault_bar', G.player.pos); G.emit('save'); } });
+    spots.push({ id: 'vault:barred:' + g.id, x: g.x, z: g.z, y: g.y, r: 2.4, label: 'Try the gate', when: () => !open(g) && !side(G.player), act: () => { say('deny'); G.emit('note', 'It is barred from the other side.'); } });
   }
   return spots;
 }

@@ -24,9 +24,9 @@ export const T = {
   /* the short stairs up to the bridge's two ends: up one lane along the wall, a turn, and back up the other */
   lane: { in0: 57.6, in1: 61.2, run: 10.5, turn: 5, mid: 67, top: 74 },
   bridge: { y: 74, hw: 2.5, thick: 1.8, z0: -55, z1: 53 },
-  landing: { near: [-10.3, 2.5, -65, -55], far: [-18.8, 2.5, 53, 65] },   /* x0, x1, z0, z1, at the bridge's height */
+  landing: { near: [-9.9, 2.5, -65, -55], far: [-17.9, 2.5, 53, 65] },   /* x0, x1, z0, z1, at the bridge's height */
   pier: { x0: -18.5, x1: 2.5, z: 53, y: 60, steps: [-7, -2.6, 6.8, 55.4] },   /* the far landing at the water's edge, and the steps into the water before it: x0, x1, how long, how low */
-  giant: { x: 0, z: -17, top: 60, head: 70, hands: [10, 15.6], half: [7, 10.5], waist: [5.5, 8.5] },
+  giant: { x: 0, z: -17, top: 60, head: 70, hands: [10, 15.6], half: [6.6, 9.4], waist: [4.6, 6.6] },
   /* the giant's cloak behind it, in steps no taller than one may drop without hurt: a way down off its shoulders */
   cloak: { n: 9, rise: 6, run: 1.5, hw: 5 },
   deep: { x: 26, z: 25, r: 22, y: -16, ramp: { r0: 18.4, run: 31, a: Math.PI * 1.02 }, grate: { x: 26, z: 46, y: -8 } },   /* the last pool, off the bridge's line; its ramp goes down round its wall */
