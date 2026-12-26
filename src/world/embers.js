@@ -26,6 +26,7 @@
        (Session 3641: `y: [from, to]` on a draught or a drip where another room lies under it; `k` on a drip, how many times
         quicker it kills a torch; `foot` on a hearth, the floor you light it from when that is a floor laid over the ground;
         `y` on one of the dead, its floor's height; `throws` on one that throws embers and keeps its post)
+       (and `sees` on a room: the ids of rooms it is seen into that are not next to it in the list)
        outside(g, zone) what it builds on the heath, once, as Ironhaven is built,
        step(x, z) => a sound's name or null, plan: [[x0, z0, x1, z1]], jumps(kit), heard(p) => { bed: 0..1 },
        build(g, zone, kit) => what a room's build returns (spots, fires, glows, chests), tick(p, dt) }

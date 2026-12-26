@@ -3,18 +3,23 @@
    6 the dripping room: water falls from the roof in lines and kills a torch in under a second; a way of dry flags winds between
      them. Two hearths, and so two rooms of the dungeon's side by side: the first stands where the water finds it and burns for
      `WET.burn` seconds; the last, by the way on, is dry. Once the last one burns the first one keeps too.
-   7 the long dark: no hearth. Whoever is put down there gets up again. Its far door is the ring's (`shut: 'ring'`; E2 opens it)
+   7 the long dark: no hearth. Whoever is put down there gets up again. Its far door is heavy: it is leant on for `PUSH.take`
+     seconds, and a blow breaks that, so the hall asks for the eight seconds one of them lies. The door is this piece's. Pushed,
+     it stands open until you are through and shuts behind you; while the ring is not built (`shut: 'ring'`) it takes you back
+     to the last fire instead, as the straight stair will
    Every number is a first guess */
 import { RoomMesher, wall, headAt, SURF } from './ironhaven-rooms-light.js';
-import { ID, E, ROOMSOF, isShut, shutGroup } from './embers.js';
+import { ID, E, ROOMSOF, isShut } from './embers.js';
 import { INK, frame, arch, niche, binding, boulder, hearth, put, rib, noise, ready } from './embers-fire.js';
 import { way, drawWay } from './embers-way.js';
 import { flames } from './ironhaven-rooms-furnace-fire.js';
 import { G, say } from '../game/ctx.js';
+import { Input } from '../core/input.js';
 import { U } from '../render/shared.js';
 
 const PI = Math.PI;
 export const WET = { burn: 20, warn: 6, k: 2.2, r: 1.2 };
+export const PUSH = { take: 3.5, stir: 0.7 };
 export const W6 = { x0: 46, x1: 67, seam: 58.4, z0: -41, z1: -55, y: -18, low: 0.16, spring: 3, rise: 3, hearth: { x: 53.4, z: -49.6, y: -17.0, r: 0.6 }, last: { x: 63.6, z: -43.6, y: -17.0, r: 0.72 },
   dry: [[50.4, -40.5], [50.4, -45.8], [52.2, -47.9], [55.2, -48.2], [57.4, -52.2], [60.2, -52], [60.6, -46.2], [62.4, -45], [64.6, -45.6], [64.8, -49.5], [67.5, -51]] };
 export const W7 = { x0: 91.4, x1: 99.4, z0: -34, z1: 2, y: -34, spring: 2.5, rise: 2.5, door: { x0: 90.4, hz: 1.3, h: 3.9, rise: 1.0 }, piers: [-28, -21, -14, -7] };
@@ -82,18 +87,28 @@ function build(g, zone, kit) {
     g.add(put(M, ID + ':dark', dark, { lamps: [], panes: [], occ: [], base: [0, 0] }, kit));
     const h = (x0, z0, x1, z1, y1 = Y + 8, y0 = Y - 2) => kit.hold(x0, z0, x1, z1, cx, -16, y0, y1); h(W7.x0, W7.z0, W7.x0, -1.3); h(W7.x0, 1.3, W7.x0, W7.z1); h(W7.x0, -1.3, W7.x0, 1.3, Y + 8, Y + 3.8); h(W7.x1, W7.z0, W7.x1, W7.z1); h(W7.x0, W7.z1, W7.x1, W7.z1); h(W7.x0, W7.z0, 95.7, W7.z0); h(98.7, W7.z0, W7.x1, W7.z0); for (const s of [-1, 1]) kit.hold(90.4, s * 1.3, 91.4, s * 1.3, 91, 0, Y - 2, Y + 5);
   }
-  /* the ring's door, shut: two leaves of stone, and grey day in the crack between them. Until the ring is built, whoever has run the hall
-     may turn back from it to the last fire, as the straight stair will bring them */
-  if (isShut('ring')) {
+  /* the ring's door: two leaves of stone, and grey day in the crack between them */
+  {
     const N = new RoomMesher(3647, 0), Y = W7.y; for (const s of [-1, 1]) { N.ink(INK.mono, SURF.block, 0.08).box(90.9, Y + 1.95, s * 0.67, 0.14, 1.95, 0.64); N.ink(INK.trim, SURF.block, 0.1); for (const h of [0.5, 1.5, 2.5]) N.box(91.05, Y + h, s * 0.67, 0.05, 0.09, 0.6); }
-    shutGroup('ring').add(put(N, ID + ':leaves', dark, { lamps: [], panes: [], occ: [], base: [0, 0] }, kit));
-    const crack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.4, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.56, 0.66) })); crack.position.set(91.02, Y + 1.7, 0); shutGroup('ring').add(crack);
-    out.spots.push({ id: 'embers:back', x: 91.6, z: 0, y: Y, r: 1.7, door: true, label: 'Turn back to the first fire', act: (s, play) => play.enterZone(ID, { x: E.fire.wake[0], z: E.fire.wake[1], yaw: E.fire.wake[2], y: 0, name: 'The last fire' }) });
+    const L = build.leaves = new THREE.Group(); L.add(put(N, ID + ':leaves', dark, { lamps: [], panes: [], occ: [], base: [0, 0] }, kit)); L.name = ID + ':door'; g.add(L); build.box = zone.box(90.9, 0, 0.3, 1.3, 0, Y - 2, Y + 5);
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.4, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.56, 0.66) })); crack.position.set(91.02, Y + 1.7, 0); L.add(crack); build.crack = crack;
+    out.spots.push({ id: 'embers:push', x: 91.6, z: 0, y: Y, r: 1.7, door: true, label: 'Hold to push the door', when: () => !push && !build.box.dead, act: (s, play) => { const p = G.player; push = { t: 0, x: p.pos.x, z: p.pos.z, hp: p.hp, said: -1, play }; } });
   }
   out.glows.push({ x: 92.6, y: W7.y + 1.9, z: 0, r: 0.45, reach: 13, color: [0.5, 0.58, 0.7], dark: 1 });
   return out;
 }
-let burnt = 0;
+let burnt = 0, push = null;
+/* the far door leant on: as a torch is held to a hearth, and broken by the same things */
+function lean(p, dt) {
+  const L = build.leaves, set = (k) => { L.children[0].position.x = -0.12 * k; build.crack.scale.z = 1 + 3 * k; };
+  if (build.box.dead && p.pos.x < 88.6) { build.box.dead = false; L.visible = true; say('hearth_out', p.pos, 0.6); G.cam.shake(0.25); }   /* through: it falls to behind you */
+  if (!push) return; const moved = Math.hypot(p.pos.x - push.x, p.pos.z - push.z);
+  if (p.dead || p.mode !== 'move' || p.act || p.hp < push.hp - 0.5 || moved > PUSH.stir || !Input.down('interact')) { push = null; set(0); return; }
+  push.t += dt; p.yaw = Math.PI / 2; const k = push.t / PUSH.take, beat = Math.floor(push.t / 0.7); set(k); if (beat > push.said) { push.said = beat; say('step_stone', p.pos, 0.9); G.cam.shake(0.05); }
+  if (Math.random() < dt * 20) G.fx.soft.emit(91.2, W7.y + 3.4, (Math.random() - 0.5) * 2.2, 0.1, -0.3, 0, 1.4, 0.1, 0.42, 0.41, 0.4, 0.4, 1, 0.2, 0.2);
+  if (k < 1) return; const { play } = push; push = null; set(0); G.cam.shake(0.3); say('hearth_take', p.pos, 0.5);
+  if (isShut('ring')) play.enterZone(ID, { x: E.fire.wake[0], z: E.fire.wake[1], yaw: E.fire.wake[2], y: 0, name: 'The last fire' }); else { build.box.dead = true; L.visible = false; }
+}
 export const DEEP = {
   id: 'deep', floor, roof, build,
   rooms: [
@@ -102,11 +117,11 @@ export const DEEP = {
     { id: 'dark', box: [90, 100.4, -53, 3], tall: [-36, -20], dead: [{ x: 93.6, z: -29.5, yaw: PI, y: W7.y, heap: 4.5 }, { x: 98.2, z: -25, yaw: PI, y: W7.y, heap: 4.5 }, { x: 94.2, z: -15.5, yaw: 0, y: W7.y, sight: 13 }, { x: 97.4, z: -9.5, yaw: 0, y: W7.y, sight: 13 }, { x: 94.6, z: -3.6, yaw: 0, y: W7.y, sight: 14 }] },
   ],
   drips: FALLS.map(([x, z]) => ({ x, z, r: WET.r, k: WET.k, y: [W6.y - 1, W6.y + 5] })),
-  shut: [{ id: 'ring', hold: (kit) => kit.hold(90.9, -1.3, 90.9, 1.3, 95, 0, W7.y - 2, W7.y + 5) }],
+  shut: [{ id: 'ring', hold: () => {} }],   /* (what is solid there is the door, above) */
   step: (x, z) => (in6(x, z, 0) && toDry(x, z) > 1.1 ? 'step_water' : null),
   plan: [[W6.x0, W6.z1, W6.x1, W6.z0], [67, -53, 99.4, -49], [95.7, -49, 98.7, -34], [W7.x0, W7.z0, W7.x1, W7.z1]],
   tick(p, dt) {
-    const k = build.kit, w = ROOMSOF.wet, d = ROOMSOF.drip; if (!k) return; const last = k.lit(d);
+    const k = build.kit, w = ROOMSOF.wet, d = ROOMSOF.drip; if (!k) return; lean(p, dt); const last = k.lit(d);
     /* the first hearth: water finds it, and it burns for so long and no longer; the last one keeps them both */
     if (last && !k.lit(w) && d.front > 9) k.light(w);
     if (k.lit(w) && !last) { const was = burnt; burnt += dt; const t = WET.burn - burnt; if (was < WET.burn - WET.warn && burnt >= WET.burn - WET.warn) say('torch_gutter', p.pos, 0.9); if (t < WET.warn && Math.random() < dt * 16) G.fx.soft.emit(w.hearth.x, w.hearth.y + 0.3, w.hearth.z, (Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6, 1.3, 0.2, 0.4, 0.4, 0.42, 0.4, 0, 0.5, 0.4); if (w.flames) w.flames.position.y = -0.55 * Math.max(0, 1 - t / WET.warn); if (t <= 0) { burnt = 0; k.douse(w); } } else { burnt = 0; if (w.flames) w.flames.position.y = 0; }
@@ -118,7 +133,7 @@ export const DEEP = {
     const row = (name, what, say, at, y, lit) => ({ name: 'The Crypt of Embers: ' + name, what, hour: 11.5, zone: ID, say, at, y, setup() { seasoned(); ready(lit); } });
     return {
       'ironhaven-embers-drip': row('the dripping room', 'Water falls from the roof of this room in lines and puts out a torch at once. A way of pale, dry stones winds between them. The first fire you come to stands in the wet and burns for only twenty seconds. The one by the far door stays lit, and then so does the first. Three of the dead stand in the water.', 'Keep to the pale stones. The first fire will not last: carry its flame to the second.', [50.4, -40, 0], -17.3, ['ash', 'stair']),
-      'ironhaven-embers-dark': row('the long dark', 'A long hall under the ground with no fire in it. The five dead here cannot be put down for good, only passed. They lie on both sides and ahead of you. The door at the far end is as far as the dungeon goes for now; from it you can go back to the first fire.', 'There is no fire here. Run for the far door.', [97.2, -37, PI], -34, ['ash', 'stair', 'wet', 'drip']),
+      'ironhaven-embers-dark': row('the long dark', 'A long hall under the ground with no fire in it. The five dead here cannot be put down for good, only passed. They come from both ends. The door at the far end is heavy: hold the key to push it, and a blow breaks your hold. Put them down first, and you have eight seconds. The door is as far as the dungeon goes for now, and brings you back to the first fire.', 'There is no fire here. Get to the far door and push it open.', [97.2, -37, PI], -34, ['ash', 'stair', 'wet', 'drip']),
     };
   },
 };

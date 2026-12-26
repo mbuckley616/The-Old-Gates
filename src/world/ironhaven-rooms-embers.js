@@ -8,6 +8,7 @@ import { heightAt } from './land.js';
 import { gloomVolume } from '../render/gloom.js';
 import { under } from './ironhaven-rooms-light.js';
 import { Embers } from '../game/embers.js';
+import { G } from '../game/ctx.js';
 
 /* the rock is the ground, as in the Crypt of First Light: known from the moment the page loads, since its dead stand on it */
 const Z = roomZone(ID); Z.ground = ground; Z.land = true; Z.solid = ROCK; byFeet(Z); void Zones;
@@ -17,6 +18,13 @@ const dark = (r, a, b) => () => a + (b - a) * Math.min(1, Math.max(0, r.front / 
 gloomVolume({ zone: ID, x: -6.4, z: 0, hx: 16.4, hz: 9, top: 14, dark: 0.95, mouth: [-23, 0], ramp: [1.5, 15] });
 gloomVolume({ zone: ID, x: 25.5, z: 0, hx: 15.5, hz: 9, top: 14, dark: dark(ROOMSOF.ash, 0.965, 0.8), mouth: [-200, 0], ramp: [0, 1] });
 
+/* only the room you look from is drawn, with those on either side of it in the order they are listed, and any it names itself as seen (`sees`) */
+let meshes = null;
+function seen(room) {
+  if (!meshes) { meshes = {}; G.rooms[ID].group.traverse((o) => { for (const id in ROOMSOF) if (o.isMesh && o.name === ID + ':' + id) meshes[id] = o; }); }
+  const ids = Object.keys(ROOMSOF), c = G.camera.position, at = roomAt(c.x, c.z, c.y) || room, i = at ? ids.indexOf(at.id) : -1, two = at && (at.id === 'stair' || at.id === 'dark') ? 2 : 1;
+  for (let k = 0; k < ids.length; k++) if (meshes[ids[k]]) meshes[ids[k]].visible = i < 0 || Math.abs(k - i) <= two || !!(at.sees && at.sees.includes(ids[k]));
+}
 function build(g, zone) {
   const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a), light: Embers.light, douse: Embers.douse, lit: Embers.isLit };
   for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } }
@@ -37,6 +45,6 @@ export const EMBERS = {
   heard: (p) => { const o = Embers.heard(p); for (const q of PIECES) if (q.heard) for (const [k, v] of Object.entries(q.heard(p))) o[k] = Math.max(o[k] || 0, v); return o; },
   outside: (g, zone) => { for (const q of PIECES) if (q.outside) q.outside(g, zone); },
   foes: () => Embers.rows(),
-  tick(p, dt, room) { under(p, roof); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
+  tick(p, dt, room) { under(p, roof); seen(roomAt(p.pos.x, p.pos.z, p.pos.y)); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {}))),
 };
