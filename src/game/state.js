@@ -50,6 +50,36 @@ export const ITEMS = {
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
+  /* ---- the better gear (Session 3591): what lies above the first of each kind, for every way to fight. Names and lines are
+     plain drafts. A step is the sword's own (13, 17, 21), and a kind keeps its ratio to the sword at every step: the dagger,
+     the greatsword, the mace and the axe theirs beside the iron one, and the staff and the wand alike (his B on #1111).
+     `post`, what a blow does to a guard, is the kind's and does not grow. The shapes are in actors/gear.js. First guesses */
+  iron_axe: { name: 'Iron Axe', type: 'weapon', mesh: 'ironaxe', hand: 'axe', skill: 'blunt', dmg: 18, post: 1.3, value: 65, desc: 'A long bearded edge on an ash haft. This one was never meant for oak.' },
+  yew_bow: { name: 'Yew Bow', type: 'weapon', mesh: 'yewbow', hand: 'bow', skill: 'bow', dmg: 17, value: 78, desc: 'Pale on its back and red in its belly, as good yew is. It gives back what you put into it.' },
+  /* a better staff or wand does no more harm than the old: "An implement changes a form, never a number" (his B on #1111).
+     `casts` is the one way in which it casts otherwise (Session 3591; first guesses): `wide`, how broad a gathered cast bursts;
+     `far`, how fast its light flies, and so how far; `cost`, what a cast costs; `gather`, how long a held one takes to fill */
+  iron_staff: { name: 'Iron-shod Staff', type: 'weapon', mesh: 'ironstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { wide: 1.25 }, value: 75, desc: 'Sound ash with an iron foot, its marked head caged in four bars. The mark is the old staff’s, and no plainer.' },
+  iron_wand: { name: 'Iron-bound Wand', type: 'weapon', mesh: 'ironwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { far: 1.33 }, value: 75, desc: 'Sound ash, iron at both ends. The mark is the old wand’s, and no plainer.' },
+  steel_dagger: { name: 'Steel Dagger', type: 'weapon', mesh: 'steeldagger', hand: 'dagger', skill: 'blade', dmg: 21, value: 140, desc: 'Narrow at the guard and broad past the middle. It goes in easily, and that is all it was made for.' },
+  steel_axe: { name: 'Steel Axe', type: 'weapon', mesh: 'steelaxe', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.3, value: 165, desc: 'A crescent of pale steel with a spike behind it, for whoever is standing there.' },
+  steel_mace: { name: 'Steel Mace', type: 'weapon', mesh: 'steelmace', hand: 'mace', skill: 'blunt', dmg: 19, post: 1.6, value: 170, desc: 'Seven flanges, each drawn to a point. A helm is no great help against it.' },
+  steel_greatsword: { name: 'Steel Greatsword', type: 'weapon', mesh: 'steelgreat', hand: 'great', skill: 'blade', dmg: 21, value: 195, desc: 'The two lugs over the cross are there to keep another blade off your hands. It balances better than anything that long should.' },
+  war_bow: { name: 'War Bow', type: 'weapon', mesh: 'warbow', hand: 'bow', skill: 'bow', dmg: 19, value: 180, desc: 'Dark, thick, and bound in steel. You do not so much draw it as argue with it.' },
+  steel_staff: { name: 'Steel-bound Staff', type: 'weapon', mesh: 'steelstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { cost: 0.8 }, value: 185, desc: 'Walnut, shod and hooped in steel. The marked head stands inside the hoops and touches neither.' },
+  steel_wand: { name: 'Steel-bound Wand', type: 'weapon', mesh: 'steelwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { gather: 0.66 }, value: 185, desc: 'Walnut, with a steel cup to keep the hand and a steel hoop round the mark.' },
+  iron_shield: { name: 'Iron-rimmed Shield', type: 'shield', mesh: 'ironshield', block: 1, guard: 0.65, value: 78, desc: 'Boards held in a broad iron rim, with iron across them. Heavier than limewood, and it tires you less.' },
+  steel_shield: { name: 'Steel Shield', type: 'shield', mesh: 'steelshield', block: 1, guard: 0.55, value: 175, desc: 'One tall sheet of steel, ridged down the middle so that nothing lands square.' },
+  steel_gauntlets: { name: 'Steel Gauntlets', type: 'hands', heavy: true, armor: 0.06, value: 145, look: { gauntlet: 0x8d97a3, gauntletPlate: 0xb0bac6 }, desc: 'A bell to the forearm and three plates over the back of the hand. They close more quietly than the iron ones.' },
+  steel_greaves: { name: 'Steel Greaves', type: 'legs', heavy: true, armor: 0.07, value: 165, look: { greaves: 0x8d97a3, greavesTrim: 0x949eaa, greavesPlate: 0xb0bac6 }, desc: 'A keel down the shin and a wing outside the knee, so that what hits them slides.' },
+  /* and for one who will not wear iron: a little under the iron set on what it stops, and it costs a roll nothing */
+  deerhide_hood: { name: 'Deerhide Hood', type: 'head', armor: 0.045, value: 90, look: { helm: 'hood', helmC: 0x3a4034, helmTrim: 0x7a5f3c }, desc: 'Two hides thick over the crown, soft at the neck. You can hear in it, which is more than can be said for a helm.' },
+  studded_coat: { name: 'Studded Hide Coat', type: 'body', armor: 0.24, value: 190, look: { armour: 0x3a4034, sleeve: 0x4a4438, pauldron: 0x2c3129, bracer: 0x2a2219, leather: 0x4a3018, trim: 0x7a5f3c, coat: 0x7a5f3c }, desc: 'Deerhide to the knee, studded where a blade would go. It moves when you do.' },
+  deerhide_gloves: { name: 'Deerhide Gloves', type: 'hands', armor: 0.035, value: 85, look: { gauntlet: 0x3a4034, gauntletFold: 0x7a5f3c }, desc: 'Close at the fingers, doubled over the back of the hand. A string or a buckle is no trouble in them.' },
+  deerhide_boots: { name: 'Deerhide Boots', type: 'legs', armor: 0.045, value: 95, look: { greaves: 0x3a4034, bootFold: 0x7a5f3c }, desc: 'To the knee and turned down, with a strap at the ankle. They make very little of a wet morning.' },
+  /* the two charms' third step: what a charm does already (health, or stamina), twice over */
+  amber_charm: { name: 'Amber Charm', type: 'charm', hp: 30, value: 130, desc: 'A lump of amber the colour of strong tea, on a cord. There is a fly in it, taking its time.' },
+  silver_charm: { name: 'Silver Bell Charm', type: 'charm', stam: 30, value: 130, desc: 'A small silver bell with nothing in it to ring. You find your breath sooner with it on.' },
   /* It no longer heals (his C on the healing question, 23 Dec 2026; docs/design/healing.md; Session 3447): it pours
      `pours` drinks back into the flask, with no enemy near, and `carry` is the most of them a pack takes */
   draught: { name: 'Healing Draught', type: 'potion', pours: 1, carry: 3, value: 18, desc: 'Moonwort in spirits. Mira says the taste is how you know it works.' },
@@ -84,7 +114,9 @@ export const ITEMS = {
   keeper_coal: { name: 'The Keeper’s Coal', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'charge', alchemy: 'fire' }, desc: 'It burned behind the keeper’s ribs, and it has not gone out. An ember is a spark beside it.' },
   troll_shard: { name: 'Troll’s Back-shard', type: 'misc', value: 320, rare: 3, trophy: true, use: { crafting: 'whetstone', alchemy: 'mending' }, desc: 'A blade of grey stone that grew down its back, with the moss still on it. The moss is still growing.' },
   warm_cinder: { name: 'Unquenched Cinder', type: 'misc', value: 180, rare: 2, trophy: true, use: { alchemy: 'heat', crafting: 'fire' }, desc: 'Black stone from between its ribs. It is warm in the hand, and stays so in the rain.' },
+  unmelting_ice: { name: 'Unmelting Ice', type: 'misc', value: 190, rare: 2, trophy: true, use: { alchemy: 'cold', crafting: 'ice' }, desc: 'Clear to the middle, where there is a small light. It is wet in the hand, and gets no smaller.' },   /* the creature of ice (Session 3592): a plain draft */
   light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 160, rare: 2, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
+  hanging_stone: { name: 'Hanging Stone', type: 'misc', value: 140, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'lightness' }, desc: 'A chip of dressed stone from a great arch. Let go of, it stays where it was let go.' },
   stone_heart: { name: 'Stone Heart', type: 'misc', value: 120, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
   bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
   chief_horn: { name: 'Outlaw Chief’s Horn', type: 'misc', value: 110, rare: 2, trophy: true, use: { crafting: 'horn' }, desc: 'A cow’s horn bound in black iron, on a strap gone dark with sweat. Blown, it is heard a long way off.' },
@@ -199,7 +231,7 @@ const fresh = (make = {}) => {
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
-      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -214,7 +246,7 @@ const fresh = (make = {}) => {
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */ },
+    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */ },
   };
 };
 export const S = fresh();
@@ -232,13 +264,13 @@ export function foundRest(id) { const f = S.c.found || (S.c.found = {}); if (f[i
 /* What a rest leaves you, for a while: skills grow faster by `gain`, for `hours`. A bed is the proper rest; a seat by a
    shrine or a fire is the lesser. First guesses, both rows (his word of 23 Dec 2026: "Beds should give better temporary
    bonuses if used, as it's more of a proper rest"). `until` is in hours of the world's own clock */
-export const RESTED = { bed: { name: 'Well rested', gain: 0.10, hours: 24 }, seat: { name: 'Rested', gain: 0.04, hours: 12 } };
+export const RESTED = { bed: { name: 'Well rested', gain: 0.10, hours: 24 }, seat: { name: 'Rested', gain: 0.04, hours: 12 }, home: { name: 'Rested at home', gain: 0.15, hours: 36 } /* the bed of a room you rent: a little better than one bought for the night (Session 3599) */ };
 export const clockHours = () => (S.w.day || 1) * 24 + (S.w.hour || 0);
 export const rested = () => { const r = S.c.rested; return r && RESTED[r.k] && r.until > clockHours() ? r : null; };
 /* a rest of kind `k` taken now: a bed's always takes the place of what was there; a seat's never cuts a bed's short */
 export function setRested(k) {
   const R = RESTED[k], was = rested(); if (!R) return false;
-  if (k === 'seat' && was && was.k === 'bed') return false;
+  if (was && RESTED[was.k].gain > R.gain && was.until > clockHours() + (k === 'seat' ? 0 : R.hours)) return false;   /* (a lesser rest never cuts a better one short; Session 3599) */
   S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
 }
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
@@ -408,7 +440,7 @@ export function recalc(look) {
   /* a warm thing in the hand: how much of its harm is the word's, and how warm it is, 0 to 1 (for whoever draws it) */
   p.wordPart = w ? wordPart(c.equip.weapon) : 0; p.warmth = w ? warmth(c.equip.weapon) : 0;
   p.postK = (w && w.post || 1);
-  p.hand = handOf(w);
+  p.hand = handOf(w); p.casts = w && w.casts || {};   /* how a better staff or wand casts (ITEMS) */
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
   const held = p.hand.two ? null : sh, shield = held && held.type === 'shield' ? held : null;
   /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
@@ -428,6 +460,8 @@ export function recalc(look) {
   p.canLeap = !!c.leap;
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
+  /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
+  G.schools = c.schools && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools ? G.schools.basics : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
@@ -483,5 +517,6 @@ export function foresee(spend) {
 
 // ---- the journal: dated, in the hand of whoever is keeping it
 export function note(text, quest) { S.c.journal.push({ day: S.w.day, hour: S.w.hour, text, quest: quest || null }); G.emit('journal'); }
-export const dayName = (d) => ['Luan', 'Máirt', 'Céadaoin', 'Déardaoin', 'Aoine', 'Satharn', 'Domhnach'][(d - 1) % 7];
-export const dateLine = (d, h) => `${dayName(d)}, day ${d} — ${h < 5 ? 'before dawn' : h < 11 ? 'morning' : h < 14 ? 'midday' : h < 18 ? 'afternoon' : h < 21 ? 'evening' : 'night'}`;
+/* a first meeting or a first finding, dated: `kind` is 'people' or 'places' (game/journal.js; Session 3594) */
+export function seen(kind, id, hours) { S.c.seen[kind][id] = Math.round(hours * 100) / 100; G.emit('journal'); }
+export { dayName, dateLine } from './calendar.js';   /* the date in words (Session 3594) */

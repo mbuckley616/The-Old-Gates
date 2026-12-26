@@ -7,7 +7,7 @@ import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
-import { handOf } from '../game/moves.js';
+import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
 import { REGIONS, regionOf } from '../world/regions.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';
@@ -18,13 +18,15 @@ import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
+import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pages: its rent and its chest (Session 3599), on a line of its own */
 import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
+import { journalSpread } from './journal.js';   /* the journal's four chapters (Session 3594), on a line of its own */
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
 import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -153,6 +155,8 @@ function stats(id) {
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
+    /* what a better staff or wand does otherwise than the old, in place of more harm (state.js, `casts`; Session 3591) */
+    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['Casting costs', off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
@@ -360,35 +364,6 @@ function charSpread() {
   return { el, draw, key(e) { if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { skills.scrollTop += e.code === 'ArrowDown' ? 56 : -56; return true; } return false; } };
 }
 
-// ---------------------------------------------------------------- the journal
-function journalSpread() {
-  const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), quests = h('div', 'pn-scroll'), diary = h('div', 'pn-scroll pn-diary');
-  let sig = null;
-  add(L, h('div', 'pn-h', 'Quests'), rule(), quests);
-  add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Diary'), h('span', 'pn-colh', 'newest first')), rule(), diary);
-  add(el, L, R);
-  function draw() {
-    const qs = S.c.quests || {}, j = S.c.journal || [], act = active();
-    clear(quests);
-    if (!act.length) add(quests, h('p', 'pn-none', 'Nothing is asked of you.'));
-    for (const q of act) add(quests, add(h('div', 'pn-quest'), h('div', 'pn-qname', QUESTS[q].name), add(h('div', 'pn-qobj'), h('span', 'pn-leaf', '☙'), h('span', null, objective(q) || '…'))));
-    const done = Object.keys(qs).filter((q) => QUESTS[q] && qs[q].s >= 100);
-    if (done.length) { add(quests, h('div', 'pn-gh', 'Completed')); for (const q of done) add(quests, h('div', 'pn-qdone', QUESTS[q].name)); }
-    const last = j[j.length - 1], now = (S.c.name || '') + '|' + j.length + '|' + (last ? last.day + ':' + String(last.text).length : '');
-    if (now === sig) return;
-    sig = now; clear(diary);
-    if (!j.length) add(diary, h('p', 'pn-none', 'Nothing is written yet.'));
-    for (let i = j.length - 1; i >= 0; i--) {
-      const e = j[i], art = h('article', 'pn-entry');
-      add(art, add(h('header'), h('span', 'pn-date', dateLine(e.day, e.hour)), e.quest && QUESTS[e.quest] ? h('span', 'pn-margin', QUESTS[e.quest].name) : null));
-      for (const t of paras(e.text)) add(art, h('p', null, t));
-      add(diary, art);
-    }
-    diary.scrollTop = 0;
-  }
-  return { el, draw, key(e) { if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { diary.scrollTop += e.code === 'ArrowDown' ? 56 : -56; return true; } return false; } };
-}
-
 // ---------------------------------------------------------------- the map
 /* The map is of the region you are in, drawn from that region's definition (ui/mapink.js; Session 3492), and the page
    turns between the regions you have set foot in (`S.c.been`), the one you are in first. What only the vale's sheet
@@ -421,13 +396,15 @@ function valeWhere(p) {
 const EXTRA = { vale: { ink: valeInk, where: valeWhere, labels: LABELS } };
 Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood and the North Door', abroad: 'in the vale', rooms: { '*': [GATE.x, GATE.z, 'Within the North Door'] } });
 G.on('region', (id) => setFoot(id));
-/* a region's sheet is inked while its land is still the one loaded, as you leave it (not before the map's lettering
-   has arrived: the rose's N and the scale are written in it) */
-G.on('leave', (id) => { try { if (document.fonts && document.fonts.check("15px 'IM Fell English SC'") && document.fonts.check("italic 12px 'IM Fell English'")) inkOf(id, EXTRA); } catch (err) { /* it is drawn when it is turned to */ } });
+/* a region's sheet is inked when it is first turned to, wherever you are by then (`inkOf`). It was inked as you left, while
+   its land was loaded, which cost each way out of a region a third of a second, map or no map (Session 3587) */
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
 /* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
 const REST_SIGN = { horse: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-4.6 7.4C-4.8 2.6-3.6-2.6.2-5.6L.6-8.6 2.2-6.4C4-5.4 5.4-2.6 6.4.4 6.6 1.6 5 2.6 3.8 1.8L1.4.6C1 2.8 3 4.6 3.2 7.4Z'/></svg>" /* your horse (Session 3578) */, shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
+/* the map opened at one thing the journal points to: { x, z, zone, name } (Session 3594). It is pointed at until the map is left */
+let aim = null;
+function showOnMap(at) { aim = at; openPanel('map'); }
 function mapSpread() {
   const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
   const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
@@ -520,12 +497,13 @@ function mapSpread() {
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
     for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); }
     { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); } }   /* where your horse stands (game/ride.js; Session 3578) */
+    if (aim && regionOf(aim.zone) === page) { const rm = aim.zone === page ? null : roomOf(page, aim.zone), mk = add(h('div', 'pn-mark is-hot pn-jaim'), h('b', null, '✦'), h('span', null, aim.name)); place(mk, rm ? rm[0] : aim.x, rm ? rm[1] : aim.z); add(marks, mk); }
     tick();
     const p = G.player;
     where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
   }
   /* the book opened at the map: the region you are in comes first, whatever sheet was left showing */
-  function open() { setFoot(here()); show(here()); }
+  function open() { setFoot(here()); show(aim ? regionOf(aim.zone) : here()); }
   /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
   function key(e) {
     if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return false;
@@ -539,7 +517,7 @@ function mapSpread() {
 // ---------------------------------------------------------------- the book that holds those four
 BUILD.book = () => {
   const el = h('div', 'pn-view pn-bookwrap'), tabs = h('nav', 'pn-tabs'), tabEl = {};
-  const spreads = { inventory: invSpread(), character: charSpread(), journal: journalSpread(), map: mapSpread() };
+  const spreads = { inventory: invSpread(), character: charSpread(), journal: journalSpread({ h, add, clear, btn, rule, paras, showOnMap }), map: mapSpread() };
   for (const t of TABS) {
     const b = btn('pn-tab', null, () => openPanel(t));
     add(tabs, add(b, h('i', 'pn-tabpaper'), ico(TAB[t][2]), h('span', null, TAB[t][0]), h('kbd', null, TAB[t][1]))); tabEl[t] = b;
@@ -556,7 +534,9 @@ BUILD.book = () => {
     /* the pack's figure, and letting its body go when the pack is not the open page */
     figure: spreads.inventory.figure,
     get mapPage() { return spreads.map.page; },
+    get journal() { return spreads.journal; },
     key(e) {
+      if (cur === 'journal' && spreads.journal.key(e)) return true;   /* its chapters are turned by the same two arrows, while the light is on them (ui/journal.js) */
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const t = TABS[TABS.indexOf(cur) + (e.code === 'ArrowRight' ? 1 : -1)]; if (t) openPanel(t); return true; }
       const s = spreads[cur]; return !!(s && s.key && s.key(e));
     },
@@ -622,7 +602,7 @@ BUILD.shop = () => {
     }
   }
   function draw() {
-    const f = FOLK[id];
+    const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
     who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k]);
     lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest').sort(byName);
@@ -908,6 +888,8 @@ BUILD.ending = () => {
 /* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
 BUILD.lock = () => lockLeaf(h, closePanel);
 BUILD.horse = () => horseLeaf(h, closePanel);
+BUILD.rent = () => rentLeaf(h, closePanel);   /* opened with { id, paid() } (game/lodging.js; Session 3599) */
+BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn });
 BUILD.potions = () => potionsLeaf(h, closePanel);
 
 // ---------------------------------------------------------------- opening and closing
@@ -918,6 +900,7 @@ function hideAll() { for (const k in V) V[k].el.hidden = true; root.className = 
 function openPanel(name, arg) {
   if (!root || !(isTab(name) || LEAVES.includes(name))) return;
   if (name === 'book' && !(arg && arg.text)) return;
+  if (cur === 'map' && name !== 'map') aim = null;
   const prev = cur, k = leafOf(name);
   if (name === 'book') bookRet = isTab(prev) || prev === 'title' ? prev : prev === 'book' ? bookRet : null;
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
@@ -937,7 +920,7 @@ function closePanel() {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
   if (cur === 'book' && bookRet === 'title') { openPanel('title'); return; }
-  const was = cur; hideAll();
+  const was = cur; hideAll(); aim = null;
   G.paused = false; if (!G.mouseFree) Input.capture(); say('ui_close'); G.emit('panel', null);
   if (was === 'lock' && V.lock) V.lock.leave();
 }
@@ -1004,6 +987,7 @@ export const Panels = {
   /* for a check: the pack's figure ('figure') or the shop's thing ('thing') drawn once by itself, whatever G.noDraw
      says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
   picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : V.book && V.book.figure; return f ? f.picture() : Promise.resolve(false); },
+  get journal() { return V.book ? V.book.journal : null; },
   get lock() { return V.lock ? V.lock.state : null; },
   init(el) {
     if (root) return;

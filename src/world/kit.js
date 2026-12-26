@@ -5,6 +5,7 @@ import { lambert, U } from '../render/shared.js';
 
 export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13, ruin: 14, block: 15 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
+const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _D = new THREE.Vector3(), POOL = 512;
 
 export class Mesher {
   constructor(seed = 1) { this.lit = null; this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
@@ -15,16 +16,36 @@ export class Mesher {
      shader at any hour, falling off from `lit` (a point, with its reach `r` and what is left at the far wall, `base`) */
   _push(v, k, sway) {
     let s = this.surfAt ? this.surfAt(v, this.surf) : this.surf; const L = this.lit; /* `surfAt(v, surf)`, while set, may add a fraction to what a corner is made of: the ruin's damp (the tall ruin, Session 3371) */
-    if (L) {
-      const f = (q) => q.base + (1 - q.base) * Math.exp(-Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) / q.r);
-      let m = f(L); if (L.also) for (const q of L.also) m = Math.max(m, f(q)); /* a room lit in pools: the brightest of its lights */
-      k *= m; s += 16;
-    }
+    if (L) { k *= this._pool(L, v.x, v.y, v.z); s += 16; }
     this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(s, sway);
+  }
+  /* how light a corner is in a room lit in pools: the brightest of its lights, each falling off from where it stands. Asked
+     for every corner of all that stands in a room, some thirty lights each, it was half the making of one (Session 3587): a
+     corner three faces share is worked out once (`at`: the last few hundred, by place), and a light is passed over when
+     another just like it is nearer. A room's `lit` is changed as the room is built (a candle set down, its lights hung), so
+     it is asked each time whether it is still the same */
+  _pool(L, x, y, z) {
+    let P = this._lights;
+    if (!P || P.of !== L || P.also !== L.also || P.n !== (L.also ? L.also.length : 0) || P.x !== L.x || P.y !== L.y || P.z !== L.z || P.r !== L.r || P.base !== L.base) {
+      const all = [L, ...(L.also || [])], kinds = new Map();
+      for (const q of all) { const key = q.r + ',' + q.base; let K = kinds.get(key); if (!K) kinds.set(key, (K = { r: q.r, base: q.base, at: [] })); K.at.push(q.x, q.y, q.z); }
+      P = this._lights = { of: L, also: L.also, n: L.also ? L.also.length : 0, x: L.x, y: L.y, z: L.z, r: L.r, base: L.base, kinds: [...kinds.values()], at: new Float64Array(POOL * 4).fill(NaN) };
+    }
+    const h = ((Math.imul((x * 64) | 0, 73856093) ^ Math.imul((y * 64) | 0, 19349663) ^ Math.imul((z * 64) | 0, 83492791)) & (POOL - 1)) * 4, A = P.at;
+    if (A[h] === x && A[h + 1] === y && A[h + 2] === z) return A[h + 3];
+    let m = -Infinity;
+    for (const K of P.kinds) {
+      const a = K.at; let near = Infinity;
+      for (let i = 0; i < a.length; i += 3) {
+        const dx = x - a[i], dy = y - a[i + 1], dz = z - a[i + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > near) continue;
+        near = d2 * 1.000000001; m = Math.max(m, K.base + (1 - K.base) * Math.exp(-Math.hypot(dx, dy, dz) / K.r));
+      }
+    }
+    A[h] = x; A[h + 1] = y; A[h + 2] = z; return (A[h + 3] = m);
   }
   // corners in order round the face, seen from outside; ka..kd shade each corner; wa..wd how much each sways
   quad(a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, wa = 0, wb = 0, wc = 0, wd = 0) {
-    const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone(), D = _a.fromArray(d).applyMatrix4(this.m).clone();
+    const m = this.m, A = _A.fromArray(a).applyMatrix4(m), B = _B.fromArray(b).applyMatrix4(m), C = _C.fromArray(c).applyMatrix4(m), D = _D.fromArray(d).applyMatrix4(m);   /* (the kit's own four, used again for every face) */
     _n.subVectors(B, A).cross(_b.subVectors(D, A)).normalize();
     const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
     this._push(A, ka, wa); this._push(B, kb, wb); this._push(C, kc, wc); this._push(A, ka, wa); this._push(C, kc, wc); this._push(D, kd, wd);
@@ -40,7 +61,7 @@ export class Mesher {
     return this;
   }
   tri(a, b, c, ka = 1, kb = 1, kc = 1) {
-    const A = _a.fromArray(a).applyMatrix4(this.m).clone(), B = _a.fromArray(b).applyMatrix4(this.m).clone(), C = _a.fromArray(c).applyMatrix4(this.m).clone();
+    const m = this.m, A = _A.fromArray(a).applyMatrix4(m), B = _B.fromArray(b).applyMatrix4(m), C = _C.fromArray(c).applyMatrix4(m);
     _n.subVectors(B, A).cross(_b.subVectors(C, A)).normalize();
     const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
     this._push(A, ka, 0); this._push(B, kb, 0); this._push(C, kc, 0); return this;

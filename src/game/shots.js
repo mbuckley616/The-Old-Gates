@@ -27,8 +27,8 @@ function burst(s) {
   const r = s.def.burst, a = { n: s.n, charge: s.charge };
   for (const o of targets(s.att)) {
     if (o.dead || o.zone !== s.zone) continue; const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
-    if (dx * dx + dz * dz > (r + o.radius) ** 2 || s.p.y < o.pos.y - r || s.p.y > o.pos.y + o.height + r) continue;
-    strike(s.att, o, s.def, a, _d.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), s.p.x, s.p.z);
+    if (o.within ? !o.within(s.p.x, s.p.y, s.p.z, r * 0.5) : dx * dx + dz * dz > (r + o.radius) ** 2 || s.p.y < o.pos.y - r || s.p.y > o.pos.y + o.height + r) continue;
+    strike(s.att, o, s.def, a, (o.within ? _d.copy(s.p) : _d.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z)).clone(), s.p.x, s.p.z);
   }
   G.fx?.burst(s.p, s.def.color, 44, 7, 0.16); G.fx?.ring(s.p.x, Zones[s.zone].groundAt(s.p.x, s.p.z, s.p.y + 0.5), s.p.z, r + 0.4, 0xffe9a8, 0.35); say('spell_hit', s.p); G.cam?.shake(0.16);
 }
@@ -38,6 +38,8 @@ function stick(s) {
   stuck.push({ m: s.m, p: s.m.position, zone: s.zone, at: G.t }); say('arrow_stick', s.p, 0.7);
   while (stuck.length > MOST) drop(stuck.shift());
 }
+/* what a school does where its shot came down (game/schools.js; its test links alone) */
+const fell = (s, o) => { if (s.def.school && G.schools) G.schools.fell(s, o); };
 
 export const Shots = {
   flying, stuck, FALL,
@@ -56,21 +58,23 @@ export const Shots = {
       const n = Math.max(1, Math.ceil(s.v.length() * dt / 0.25)), h = dt / n;
       for (let k = 0; k < n && !done; k++) {
         s.v.y -= s.fall * h; s.p.addScaledVector(s.v, h);
+        if (G.schools && G.schools.turned(s)) { drop(s); done = true; break; }
         for (const o of targets(s.att)) {
           if (o.dead || o.zone !== s.zone) continue;
           const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
-          if (dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
-          if (s.def.burst) { burst(s); done = true; break; }
+          if (o.within ? !o.within(s.p.x, s.p.y, s.p.z, 0.12) /* a body of many parts (actors/colossus.js; Session 3593) */ : dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
+          if (s.def.burst) { burst(s); fell(s, o); done = true; break; }
           const how = strike(s.att, o, s.def, { n: s.n, charge: s.charge }, s.p.clone(), s.x, s.z);
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
              until the body falls */
           if (how === 'dodge') continue;
+          fell(s, o);
           if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
-        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }
+        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { fell(s, null); if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }
       }
-      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); } else G.fx?.wake(s.p, s.def.color, s.def.burst || s.def.heavy ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
+      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); if (s.def.school) G.fx?.wake(s.p, s.def.color, 1.2); } else G.fx?.wake(s.p, s.def.color, s.def.burst || s.def.heavy ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
       if (done) flying.splice(i, 1);
     }
     const p = G.player;

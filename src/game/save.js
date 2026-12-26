@@ -7,6 +7,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, newGame } from './state.js';
 import { QUESTS } from './quests.js';
+import { dayShort } from './calendar.js';   /* (Session 3594) */
 
 let P = 'og2.save';
 const key = (row, aside) => P + (aside ? '.kept.' : '.') + row;
@@ -105,7 +106,7 @@ function look(aside) {
   mend(c);
   return { state: 'ok', c, w };
 }
-const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, day ${(r.w.day | 0) || 1}` : '');
+const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, ${dayShort(r.w.day)}` : '');
 
 /* where the player last stood on something, for a save made off the ground: told each frame by the flow (game/play.js),
    forgotten when a telling begins. `NEAR`: how far from it a save in the air may still be and be kept there, in metres;
@@ -123,6 +124,8 @@ export const Save = {
   // whose telling was set aside, if one was and this build can read it
   look() { const r = look(false), k = look(true); return { state: r.state, why: WHY[r.state] || '', aside: whose(k) }; },
   has() { return look(false).state === 'ok'; },
+  /* the zone a save would wake you in, or null: its region's land is begun while the title is up (world/regions.js, `landAhead`) */
+  zone() { const r = look(false); return r.state === 'ok' ? r.w.zone || null : null; },
   write() {
     /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
     const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;

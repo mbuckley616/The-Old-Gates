@@ -16,12 +16,14 @@
 import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
+import { schoolSounds } from './schoolsounds.js';
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
 import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
 import { ironSounds, buildIron } from './ironsounds.js';   /* Ironhaven at work (Session 3568) */
+import { furnaceSounds, buildFurnace } from './furnacesounds.js';   /* inside the Furnace House (Session 3584) */
 import { buildGale } from './gale.js';   /* the wind in the Old Gate's hall (Session 3490) */
 
 const MAX_VOICES = 24;
@@ -348,6 +350,8 @@ def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
+furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
+schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
@@ -1042,6 +1046,8 @@ const AMB = {
   gale:  { level: 0.17, wet: 0.45, build: (root) => buildGale(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
   /* Ironhaven's furnace, market, quays, beacon and wall, one bed (core/ironsounds.js; Session 3568). A first guess, not yet heard by anyone: every part of it under the wind on an open hill */
   iron:  { level: 0.1, wet: 0.1, build: (root) => buildIron(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
+  /* the Furnace House from within (core/furnacesounds.js; Session 3584). A first guess, not yet heard by anyone: at the furnace's mouth over the river on its bank */
+  furnace: { level: 0.2, wet: 0.3, build: (root) => buildFurnace(root, { biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
   /* the same rain on the roof you stand under (core/roofrain.js; Session 3519). A first guess, not yet heard by anyone: a little under the open air's rain, and it is not of the open air, so no wall muffles it */
@@ -1051,6 +1057,7 @@ const AMB = {
 };
 AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'gale'); ambWant.gale = 0;
 AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'iron'); ambWant.iron = 0; OUTSIDE.push('iron');   /* the city's bed: of the open air, so a room's wall holds it out */
+AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'furnace'); ambWant.furnace = 0;
 AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'roof'); ambWant.roof = 0;   /* (and rain on a roof, on its own line likewise) */   /* (a line of its own: the two lists above are one line each, and everyone's) */
 
 function applyAmbience() {
@@ -1090,6 +1097,8 @@ const CHARGE = { lo: 110, hi: 392, air: [900, 3600], beat: [4, 9] };   // the hu
 const HELD = {
   charge: { level: 0.095, wet: 0.4, fade: 0.07, build: buildCharge, tone: toneCharge },
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
+  skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
+  cloak:  { level: 0.1, wet: 0.35, fade: 0.4, build: buildCloak, tone: () => {} },
 };
 const HELD_KEYS = Object.keys(HELD);
 for (const k of HELD_KEYS) Object.assign(HELD[k], { want: 0, k: 0, cur: 0, sent: 0, sentK: -1, asked: -9, srcs: null, root: null, in: null });
@@ -1122,6 +1131,14 @@ function buildGlide(root, L) {
   return [src, lfo(0.37, 0.14, root.gain), lfo(0.19, 60, body.frequency)];
 }
 function toneGlide(L, k, now) { L.body.setTargetAtTime(380 + 520 * k, now, 0.25); }
+/* a blade carving: a bright band that the speed opens, uneven as an edge is, over the hollow run of the sheet under it */
+function buildSkate(root, L) {
+  const edge = biq('bandpass', 2300, 1.3, gainTo(0.7, root)), run = biq('bandpass', 260, 0.9, gainTo(1.1, root));
+  L.edge = edge.frequency;
+  return [loopSrc(NOISE.white, edge), loopSrc(NOISE.brown, run, 1.2), lfo(7.3, 0.12, root.gain), lfo(2.9, 0.16, root.gain), lfo(5.1, 260, edge.frequency)];
+}
+function toneSkate(L, k, now) { L.edge.setTargetAtTime(1700 + 2100 * k, now, 0.12); }
+function buildCloak(root) { const air = biq('lowpass', 210, 0.8, gainTo(1, root)); return [loopSrc(NOISE.pink, air), lfo(0.31, 0.3, root.gain), lfo(0.13, 70, air.frequency)]; }
 
 function applyHeld(L, now) {
   const w = L.want;

@@ -276,8 +276,8 @@ learnt there is reused by every later region.
   descent, a second floor with the carving, a way that needs moving well, something hidden. Dark and strange, for short
   stints, as the brief has it. Old pages: `gate-interiors.md`, `what-a-gate-keeps-build.md`. *His word, 23 Dec 2026: the vale's gate is the Wind gate. Session 3446: its inside is one hall 112 m tall (`world/oldgate.js`; `gate-ledge`, `gate-floor`, `gate-bridge`); carving, sound and rising air owed.* *Round five (24 Dec): it glows white (3514), its haze is one fog (3528), a hidden place (3521), and its enemies stand in pairs (3529).*
 - ~~**3.6 One small place underground.** [places] The wolves' den or the tower's cellar, at an ordinary cave's size.~~ — done, Session 3321: the wolves' den, a cave in a turf-topped hump of limestone behind where the Greywood's pack lies (after OG-121's limestone caves): a passage 8 m in to a chamber about 10 m across and 4 m high, the pack's bed, bones, the den's chest at the back (`DEN` in `world/layout.js`; jump `den`). Walked in with forward held, the camera no longer stops at half a metre by the chest, and no grass grows through its floor: Session 3322.
-- **3.7 The journal as the whole book.** [interface] The dated lines are here. Add the calendar the world keeps (months,
-  market days, feasts) and the index by person and place. Old page: `journal-and-calendar.md`.
+- ~~**3.7 The journal as the whole book.** [interface] The calendar the world keeps, the index by person and place.~~ — done, Session 3594 (`game/calendar.js`, `ui/journal.js`; jump `journal`), with a market in Ashenmoor every
+  seventh day (`world/market.js`; jump `market`). *Owed: a market in Hearthwick, a village dressed for its feasts; rent, a shrine's gift on its god's day and the player's own notes were left out.*
 - **3.8 The interface, for immersion.** [interface] The HUD in Oblivion's places; a ledger above the vitals and no combat
   chatter; the save register with a picture of each save; the pause leaf with the challenge setting; books as open spreads. The pack names a weapon's kind of harm (1.8; his A of 11 Dec) and the shop's card wraps what a thing does, Session 3213. A thing is shown before it is worn or bought (his C of 14 Dec, "Both"): you in it on the pack's page, Session 3230 (`ui/figure.js`; `dressed` in `game/state.js`), and the thing alone on the shop's card for the fifteen things the hand holds, Session 3231 (`makeThing`), and for the ten worn things, taken off a body, Session 3232 (`wornPiece`, `actors/rig.js`). Asked: whether a gauntlet covers the hand. A torch in the hand offers *Unequip*, Session 3233. A list of rows longer than its page is marked at the edge where more lies (Bram's last three were below the fold unannounced: the critic, 15 Dec), Session 3244. A weapon is measured against yours only where the two harm alike, Session 3234.
 - ~~**3.9 The vale's sound.** [systems] Each place its own bed of sound, music by place and hour.~~ — done, Session 3246; his ears are owed. Old page:
@@ -306,13 +306,13 @@ learnt there is reused by every later region.
   townsfolk), with La Route Royale leaving east for the capital. The canon names no harbour here. [places] *His idea, 24 Dec 2026: a statue of Aldred, as the city remembers him, stands in it (`docs/decisions.md`); the paper plan places it and says how like him it is.* *Answered, A on all five questions, and built from: 5.2.*
 - **5.2 The city built,** to the bar. [places] [bodies] *A first pass is in, 25 Dec 2026 (round six, Session 3558 lists it): the land, the wall, the causeway, the Keep, five districts and three places outside, every door shut and nobody in it. Next: people (question 4: fifteen named, about sixty others), rooms behind doors, its sounds, and the way in from the Deepwood, which he opens.* *Round seven, 25 Dec 2026 (Session 3580 lists it): its guards, seventy townsfolk, lamps, sounds, music, ten rooms, farms and the country round it. Next: people in the rooms (3579), talk (his), the fifteen named, realistic bodies (Level B), and the way in from the Deepwood, which he opens.*
 - **5.3 Guilds sized for one city.** [systems] [quests] A mages' house that teaches forms; one other, Michael's to name.
-- **5.4 A room and a chest in Ironhaven.** [systems] [places] Rented, and yours while you pay. The home that is truly yours
+- ~~**5.4 A room and a chest in Ironhaven.**~~ — done, Session 3599 (60 gold a week at the board by the inn’s keys; `game/lodging.js`; jumps `ironhaven-room`, `ironhaven-room-rent`; Hearthwick’s, smaller, is not begun). [systems] [places] Rented, and yours while you pay. The home that is truly yours
   is the ship (7.2).
 - **5.5 Smithing, and metals by place.** [systems] Four or five metals; the tier of a place sets what it yields. An ember
   set into plain steel gives it an effect that then needs feeding (a reading of his "equipped with gate fragments").
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing. The Vault is water's great gate (1A), built as a realm; the last carving on its lowest floor is what
-  brings Varek to the Ashfeld (7A), for every character.
+  brings Varek to the Ashfeld (7A), for every character. On paper, with five questions for him: `docs/regions/ironhaven-dungeons.md` (Session 3600).
 - **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases.
 - **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say.
 - **5.9 The first of the Makers' tools.** [systems] Old page: `unique-artifacts.md`.
@@ -386,6 +386,13 @@ toy kit: "totally the wrong direction". This game's people are built in code and
 eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames.
 
 ~~**C9. Who the three companions are** (for 4.8).~~ Answered, 18 Dec 2026: his A, "Three who are owed" (Halfpay, Brother Oswin, Nadira; `docs/story/the-companions.md`, recorded 21 Dec). Names and lines are drafts; two things on that page still need his leave.
+
+**C11. A power on each action.** His idea, 25 Dec 2026: "Maybe you can 'equip' unlocked magic abilities to certain actions? Like for
+sprint, I want the Water, but for Jump, I want the Stone, and for flying, I want the fire. Idk. We can figure that out later.
+Maybe we keep the 1-6 hotkeys." The six schools' powers are prototypes behind `?jump=schools` (Sessions 3601 and 3602), where the
+lit school changes the sprint, the jump and the dodge ("better", the same day), and L gives the wind's run, the great jump and the
+glide all at once, which "work very well". To be drawn as a page and put to him before it is built: which actions take a power,
+what the number keys then do, and whether every school has something for each action.
 
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).

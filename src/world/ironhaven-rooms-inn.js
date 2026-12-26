@@ -112,8 +112,8 @@ function stair(K) {
     K.ink(W.oak3, SURF.wood, 0.03).beam([S.x0 + 0.05, 1.02, z - d * 0.03], [S.x1, G + 0.98, z - d * 0.03], 0.1, 0.08); newel(K, S.x0 + 0.1, 0, z - d * 0.03, 1.3, true); newel(K, S.x1, G, z - d * 0.03, 1.2, false);
   }
 }
-function baluster(K, x, y, z, h) { const { M } = K; M.ink(W.oak3, SURF.wood, 0.05).box(x, y + h * 0.08, z, 0.024, h * 0.08, 0.024).box(x, y + h * 0.93, z, 0.024, h * 0.07, 0.024); M.drum(x, y + h * 0.16, z, 0.018, 0.034, h * 0.2, 5, false).drum(x, y + h * 0.36, z, 0.034, 0.015, h * 0.5, 5, false); }
-function newel(K, x, y, z, h, lamp) { K.ink(W.oak, SURF.wood, 0.04); K.b(x - 0.085, x + 0.085, y, y + h, z - 0.085, z + 0.085); K.ink(W.oak3, SURF.wood, 0.03); K.b(x - 0.12, x + 0.12, y + h, y + h + 0.05, z - 0.12, z + 0.12); K.b(x - 0.11, x + 0.11, y, y + 0.16, z - 0.11, z + 0.11); K.M.ink(lamp ? W.brass : W.oak3, SURF.plain, 0.03).drum(x, y + h + 0.05, z, 0.05, 0.1, 0.08, 8, false).drum(x, y + h + 0.13, z, 0.1, 0.02, 0.1, 8); }
+export function baluster(K, x, y, z, h) { const { M } = K; M.ink(W.oak3, SURF.wood, 0.05).box(x, y + h * 0.08, z, 0.024, h * 0.08, 0.024).box(x, y + h * 0.93, z, 0.024, h * 0.07, 0.024); M.drum(x, y + h * 0.16, z, 0.018, 0.034, h * 0.2, 5, false).drum(x, y + h * 0.36, z, 0.034, 0.015, h * 0.5, 5, false); }
+export function newel(K, x, y, z, h, lamp) { K.ink(W.oak, SURF.wood, 0.04); K.b(x - 0.085, x + 0.085, y, y + h, z - 0.085, z + 0.085); K.ink(W.oak3, SURF.wood, 0.03); K.b(x - 0.12, x + 0.12, y + h, y + h + 0.05, z - 0.12, z + 0.12); K.b(x - 0.11, x + 0.11, y, y + 0.16, z - 0.11, z + 0.11); K.M.ink(lamp ? W.brass : W.oak3, SURF.plain, 0.03).drum(x, y + h + 0.05, z, 0.05, 0.1, 0.08, 8, false).drum(x, y + h + 0.13, z, 0.1, 0.02, 0.1, 8); }
 
 /* the gallery's rail, all round the open floor but where the stair comes up */
 function rails(K) {
@@ -126,7 +126,7 @@ function rails(K) {
 
 /* a chimney's breast against a wall, its fire in it. In a frame whose +z is out into the room: `hw` its half width, `d` how far
    out it stands, the opening `ow` by `oh` */
-function breast(K, hw, d, top, ow, oh, r, y = 0, into = 0.35) {   /* `into`: how far the fire's place goes back into the wall itself */
+export function breast(K, hw, d, top, ow, oh, r, y = 0, into = 0.35) {   /* `into`: how far the fire's place goes back into the wall itself */
   const { M } = K, deep = d + into;
   M.ink(W.stone, SURF.stone, 0); for (const e of [-1, 1]) { K.sheet([e * ow, y, d], [e * (hw - ow), 0, 0], [0, oh, 0], [0, 0, 1]); K.sheet([e * hw, y, 0], [0, 0, d], [0, top - y, 0], [e, 0, 0]); M.ink(W.brick, SURF.stone, 0); K.sheet([e * ow, y, d], [0, 0, -deep], [0, oh, 0], [-e, 0, 0], 0.7); M.ink(W.stone, SURF.stone, 0); }
   /* over the opening the stone draws in, up to the roof */
@@ -218,6 +218,9 @@ function walls(K) {
   K.at(H.x1, 0, 0, -Math.PI / 2); for (const e of [-1, 1]) { K.banner(e * 4.55, 8.2, 0.08, 0.5, 2.4, e > 0 ? W.crimson : W.blue); post(e * 3.95, G, 8.4, 0); } dado(2.45, H.z, 0); dado(-H.z, -3.5, 0); K.picture(4.6, 2.3, 0.02, 0.42, 0.55, [0x2c2420, 0x5a4636, 0x8a7258]);
   /* west: the rack where the chambers' keys hang, over a small high desk with the house's book */
   K.at(H.x0, 0, 0, Math.PI / 2); dado(-H.z, -0.35, 0); dado(3.3, H.z, 0); K.ink(W.oak3, SURF.wood, 0.03); K.b(3.7, 4.9, 1.55, 2.3, 0, 0.05); for (let i = 0; i < 8; i++) { const x = 3.88 + (i % 4) * 0.28, y = 2.1 - ((i / 4) | 0) * 0.34; M.ink(W.iron, SURF.plain, 0).box(x, y, 0.08, 0.01, 0.01, 0.04); if (i !== 5) { M.ink(W.brass, SURF.plain, 0.03).box(x, y - 0.09, 0.1, 0.008, 0.08, 0.008).box(x, y - 0.02, 0.1, 0.026, 0.026, 0.006).box(x + 0.02, y - 0.16, 0.1, 0.02, 0.012, 0.006); } }
+  /* by the keys a board with one paper on it, and up on the gallery the door it is about: the room to rent under the roof (ironhaven-rooms-loft.js; Session 3599) */
+  K.ink(W.oak3, SURF.wood, 0.04); K.b(4.93, 5.45, 1.4, 2.12, 0, 0.04); K.ink(W.oak, SURF.wood, 0.04); for (const y of [1.36, 2.12]) K.b(4.89, 5.49, y, y + 0.05, 0, 0.06); M.ink(W.cream, SURF.plain, 0.01); K.b(5.02, 5.36, 1.52, 2.0, 0.04, 0.046); M.ink(0x5a4c3a, SURF.plain, 0); K.b(5.07, 5.31, 1.9, 1.93, 0.046, 0.048); for (let i = 0; i < 5; i++) K.b(5.07, 5.27 + (i % 3) * 0.02, 1.8 - i * 0.045, 1.808 - i * 0.045, 0.046, 0.048); M.ink(W.crimson, SURF.plain, 0).box(5.3, 1.57, 0.05, 0.018, 0.018, 0.004); M.ink(W.brass, SURF.plain, 0).box(5.19, 1.98, 0.052, 0.01, 0.01, 0.008);
+  door(K, 4.2, G, 0, 0.5, 2.1); M.ink(W.brass, SURF.plain, 0.02); K.spokes(4.2, G + 1.62, 0.056, 0.12, W.brass);
   K.at(H.x0 + 0.42, 0, -4.3, Math.PI / 2); K.ink(W.oak, SURF.wood, 0.05); K.b(-0.4, 0.4, 0, 1.0, -0.26, 0.22); K.Q([-0.45, 1.18, -0.28], [0.45, 1.18, -0.28], [0.45, 1.02, 0.28], [-0.45, 1.02, 0.28], [0, 1, 0]); M.ink(W.cream, SURF.plain, 0.02); for (const e of [0, 1]) K.Q([-0.28 + e * 0.28, 1.17, -0.18], [e * 0.28, 1.19, -0.18], [e * 0.28, 1.09, 0.16], [-0.28 + e * 0.28, 1.075, 0.16], [0, 1, 0]); K.top(-0.45, 0.45, 1.05, -0.28, 0.28); K.at(0, 0, 0);
 }
 function sconce(K, x, y, z, s) { const { M } = K; M.ink(W.brass, SURF.plain, 0.03).drum(x, y - 0.12, z + s * 0.02, 0.07, 0.07, 0.24, 8).box(x, y - 0.06, z + s * 0.12, 0.012, 0.012, 0.1).drum(x, y - 0.05, z + s * 0.2, 0.03, 0.055, 0.03, 8); K.candle(x, y - 0.02, z + s * 0.2, 0.15); }

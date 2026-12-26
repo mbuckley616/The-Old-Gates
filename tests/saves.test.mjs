@@ -50,6 +50,8 @@ try {
   delete oc.v; delete ow.v;
   oc.skills = { blade: [22, 3], guard: [17, 0], evasion: [31, 5.5], athletics: [16, 1], arcana: [12, 0], speech: [15, 0] }; oc.ups = 3; delete oc.marks; delete oc.majors; delete oc.minors;
   oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
+  /* its journal, as every build before Session 3594 kept it: a day's number, an hour and the words */
+  delete oc.seen; oc.journal = [{ day: 1, hour: 9.5, text: 'The first old entry.', quest: null }, { day: 2, hour: 14, text: 'The second.', quest: 'first_blood' }, { day: 3, hour: 8, text: 'The third.', quest: null }]; oc.met = { bram: true };
   const OLD = [JSON.stringify(oc), JSON.stringify(ow), null, null];
   await plant(OLD);
   await reload();
@@ -62,6 +64,11 @@ try {
       skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid, grab: G.hud.grab.textContent, body: c.equip.body, bare: !c.equip.head && !c.equip.hands && !c.equip.legs, roll: p.rollCost };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
+  const dated = await page.evaluate(async () => {
+    const C = await import('/src/game/calendar.js'), J = await import('/src/game/journal.js');
+    return { days: [1, 28, 29, 336, 337].map((d) => C.dateFull(d)), back: [1, 28, 29, 336, 337, 900].every((d) => { const q = C.dateOf(d); return C.dayOf(q.year, q.month, q.date) === d; }), old: J.days().filter((d) => d.day < 4).map((d) => C.dayName(d.day) + ': ' + d.rows.filter((r) => r.e && /old entry|second|third/.test(r.e.text)).map((r) => r.e.text).join(' ')), bram: J.index().some((r) => r.id === 'p:bram') };
+  });
+  t.check('a day has one date for good, and an old save’s entries stand under theirs', dated.back && dated.days.join('; ') === 'Hearthday, the 1st of Reaping, in the 27th year of the Peace; Guestday, the 28th of Reaping, in the 27th year of the Peace; Hearthday, the 1st of Leaffall, in the 27th year of the Peace; Guestday, the 28th of Highsun, in the 28th year of the Peace; Hearthday, the 1st of Reaping, in the 28th year of the Peace' && dated.old.join(' | ') === 'Beastday: The third. | Stoneday: The second. | Hearthday: The first old entry.' && dated.bram, JSON.stringify(dated));
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
   t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
   const k = took.skills || {};
@@ -77,7 +84,7 @@ try {
   const both = await title();
   const back = await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); G.run(60, 1 / 30); return { started: G.started, name: G.S.c.name, gold: G.S.c.gold }; });
   const swapped = await stored();
-  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, day 3/.test(both.kept), JSON.stringify(both));
+  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, Beastday 3 Reaping/.test(both.kept), JSON.stringify(both));
   t.check('the one set aside is taken up, and the other takes its place', back.started && back.name === 'First' && back.gold === 77 && same(swapped.slice(2), two.slice(0, 2)) && same(swapped.slice(0, 2), FIRST), JSON.stringify(back));
 
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
@@ -212,7 +219,7 @@ try {
   const maps = await page.evaluate(async (LAND) => {
     const o = { before: eval(LAND), been: G.S.c.been.join() }, q = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const key = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    /* (a sheet is inked as its region is left, so both are held by now: throw them away, as a save taken up after a reload finds them) */
+    /* (whatever has been inked by now is thrown away, as a save taken up after a reload finds it) */
     (await import('/src/ui/mapink.js')).forget();
     G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
     key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
@@ -339,6 +346,17 @@ try {
     G.S.c.horse = null; G.S.w.horse = null; G.S.c.gold = had; G.run(2, 1 / 30); G.noDraw = was; return out;
   });
   t.check('a horse is bought once and for its price, and after a save is read again it is still yours and stands where you left it', horse.fresh && horse.poor && horse.bought && horse.there && horse.went && horse.gone && horse.read && horse.mine && horse.off >= 0 && horse.off < 0.5 && horse.stands, JSON.stringify(horse));
+  /* a rented room's chest (Session 3599): what is put away is the world's, and is there after a save is read again and after the rent has run out; one more payment opens the door; and nothing worn, held or a quest's goes in */
+  const room = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), D = await import('/src/game/lodging.js'), s = G.S, ID = 'iron-room', was = G.noDraw, day = s.w.day, inv = JSON.stringify(s.c.inv), eq = { ...s.c.equip }, gold = s.c.gold; G.noDraw = true; const out = {};
+    s.c.gold = 0; out.poor = !D.payRent(ID, 1) && !D.paid(ID); St.earn(D.rentCost(ID, 3), true); out.paid = D.payRent(ID, 2) && D.paid(ID) && s.c.gold === D.rentCost(ID, 1);
+    for (const [k, n] of [['wolf_pelt', 7], ['hunting_bow', 1], ['arrow', 9], ['strongbox', 1]]) St.give(k, n, true); const pelts = St.count('wolf_pelt'), bows = St.count('hunting_bow'); s.c.equip.weapon = 'hunting_bow';
+    out.kept = D.stow(ID, 'hunting_bow', 99) === bows - 1 && D.stow(ID, 'arrow', 99) === 0 && D.stow(ID, 'strongbox', 1) === 0; s.c.equip.weapon = eq.weapon; out.put = D.stow(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === 0 && D.stow(ID, 'arrow', 4) === 4;
+    const lies = JSON.stringify(D.kept(ID)); G.Save.write(); s.w.stores = {}; s.w.rents = {}; out.read = G.Save.read(); St.recalc(); out.same = JSON.stringify(D.kept(ID)) === lies && D.paid(ID);
+    G.S.w.day += 40; out.lapsed = !D.paid(ID) && D.lapsed(ID) && JSON.stringify(D.kept(ID)) === lies; G.Save.write(); out.again = G.Save.read() && JSON.stringify(D.kept(ID)) === lies; out.opens = D.payRent(ID, 1) && D.paid(ID); out.back = D.fetch(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === pelts;
+    G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; G.S.c.inv = JSON.parse(inv); G.S.c.equip = eq; G.S.c.gold = gold; St.recalc(); G.run(2, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, and what is worn, held or a quest’s stays with you', Object.values(room).every((v) => v === true), JSON.stringify(room));
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
@@ -354,18 +372,22 @@ try {
       }
     }
     for (const id in REGIONS) {
-      loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
+      G.Land.forget(); /* worked out again, not put back (Session 3587) */ loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
       if (!ok || G.region !== id || !(G.flora.trees.length >= 0)) out.bad.push(id); out.loaded.push(id);
       for (const w of def.ways || []) if (w.shut) {
         const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, x = side ? sd * (H - 10) : w.at, z = side ? w.at : sd * (H - 10), wind = { x: 0, z: 0 };
         out.shut++; if (wayAt(x, z)) out.taken++; if (edgeWind(x, z, wind) < 0.9) out.calm++;
       }
     }
-    loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND); out.errs = G.errs.length;
+    G.Land.forget(); loadRegion('vale'); out.all = out.loaded.length === Object.keys(REGIONS).length; out.vale = eval(LAND);
+    /* a neighbour's land begun a row at a time while this one is loaded, and finished when it is wanted, is the land it is when worked out in one go; and this one's is not touched (Session 3587) */
+    { const def = REGIONS[REGIONS.vale.ways[0].to], L = G.Land, mix = (a) => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round(a[i] * 1e4), 16777619); return h >>> 0; }, sum = () => L.look(def, () => mix(L.heightGrid()) + ',' + mix(L.maskB));
+      L.forget(); const whole = sum(); L.forget(); const g = L.ahead(def); for (let i = 0; i < 1200; i++) g.next(); out.pieces = sum() === whole && eval(LAND) === out.vale; }
+    out.errs = G.errs.length;
     return out;
   }, LAND);
-  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was',
-    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.errs === 0, JSON.stringify(joins));
+  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land',
+    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
 
 } catch (e) {
   t.fail(e);

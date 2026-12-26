@@ -13,6 +13,7 @@
    The hemisphere and the key of a room's `light` still fall on everything, bodies too; keep them low and let these do it */
 import { Mesher, kitMaterial, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
+import { corners } from '../core/corners.js';
 import { U } from '../render/shared.js';
 import { DAY } from './ironhaven-rooms.js';
 
@@ -68,13 +69,30 @@ export function wall(K, { u0, u1, lo = 0, top, at = [], wins = [], thick = 0.8, 
    A corner is lit by what it faces and can see. Small faces are asked once, at a corner, and share the answer */
 export function light(M, L) {
   const P = M.p, N = M.n, n = P.length / 3, out = new Float32Array(n * 2), src = [], O = L.occ || [], base = L.base || [0.03, 0.05];
-  for (const l of L.lamps) src.push({ k: 0, x: l.x, y: l.y, z: l.z, p: l.p ?? 1, r2: (l.reach || 11) ** 2 });
-  for (const w of L.panes) { const m = w.h > 3 ? 3 : 1, A = w.w * w.h * 0.82 / m; for (let i = 0; i < m; i++) { const y = w.y + w.h * (i + 0.5) / m * 0.92, q = 0.05 - w.d; src.push({ k: 1, x: w.o[0] + w.ax[0] * w.x + w.nm[0] * q, y, z: w.o[1] + w.ax[1] * w.x + w.nm[1] * q, p: A * (w.gain ?? 1), nx: w.nm[0], nz: w.nm[1], r2: 900 }); } }
-  const sun = (x, y, z, q) => { const dx = q.x - x, dy = q.y - y, dz = q.z - z; for (const b of O) { let t0 = 0.03, t1 = 0.97; for (let a = 0; a < 3; a++) { const o = a === 0 ? x : a === 1 ? y : z, d = a === 0 ? dx : a === 1 ? dy : dz; if (Math.abs(d) < 1e-6) { if (o < b[a] || o > b[a + 3]) { t0 = 2; break; } continue; } let u = (b[a] - o) / d, v = (b[a + 3] - o) / d; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) break; } if (t0 <= t1) return false; } return true; };
+  for (const l of L.lamps) src.push({ k: 0, x: l.x, y: l.y, z: l.z, p: l.p ?? 1, nx: 0, nz: 0, r2: (l.reach || 11) ** 2, last: null, occ: null });
+  for (const w of L.panes) { const m = w.h > 3 ? 3 : 1, A = w.w * w.h * 0.82 / m; for (let i = 0; i < m; i++) { const y = w.y + w.h * (i + 0.5) / m * 0.92, q = 0.05 - w.d; src.push({ k: 1, x: w.o[0] + w.ax[0] * w.x + w.nm[0] * q, y, z: w.o[1] + w.ax[1] * w.x + w.nm[1] * q, p: A * (w.gain ?? 1), nx: w.nm[0], nz: w.nm[1], r2: 900, last: null, occ: null }); } }
+  for (const q of src) { const r = Math.sqrt(q.r2) + 0.1; q.occ = O.filter((b) => b[0] < q.x + r && b[3] > q.x - r && b[1] < q.y + r && b[4] > q.y - r && b[2] < q.z + r && b[5] > q.z - r); }   /* a light asks only what stands within its reach */
+  /* does one box stand between; and does any: the one that stopped this light last is asked first (the next corner is most often
+     in the same shadow), and a box that lies nowhere about the line is passed over (Session 3587) */
+  const stops = (b, x, y, z, dx, dy, dz) => {
+    let t0 = 0.03, t1 = 0.97, u, v, w;
+    if (Math.abs(dx) < 1e-6) { if (x < b[0] || x > b[3]) return false; } else { u = (b[0] - x) / dx; v = (b[3] - x) / dx; if (u > v) { w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+    if (Math.abs(dy) < 1e-6) { if (y < b[1] || y > b[4]) return false; } else { u = (b[1] - y) / dy; v = (b[4] - y) / dy; if (u > v) { w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+    if (Math.abs(dz) < 1e-6) { if (z < b[2] || z > b[5]) return false; } else { u = (b[2] - z) / dz; v = (b[5] - z) / dz; if (u > v) { w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; }
+    return true;
+  };
+  const E = 1e-6, sun = (x, y, z, q) => {
+    const dx = q.x - x, dy = q.y - y, dz = q.z - z; if (q.last && stops(q.last, x, y, z, dx, dy, dz)) return false;
+    const x0 = Math.min(x, q.x) - E, x1 = Math.max(x, q.x) + E, y0 = Math.min(y, q.y) - E, y1 = Math.max(y, q.y) + E, z0 = Math.min(z, q.z) - E, z1 = Math.max(z, q.z) + E;
+    for (const b of q.occ) { if (b[0] > x1 || b[3] < x0 || b[2] > z1 || b[5] < z0 || b[1] > y1 || b[4] < y0) continue; if (stops(b, x, y, z, dx, dy, dz)) { q.last = b; return false; } }
+    return true;
+  };
+  const met = corners(P, N);
   const ask = (i) => {
+    const had = met(i); if (had >= 0) { out[i * 2] = out[had * 2]; out[i * 2 + 1] = out[had * 2 + 1]; return; }
     const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], x = P[i * 3] + nx * 0.03, y = P[i * 3 + 1] + ny * 0.03, z = P[i * 3 + 2] + nz * 0.03; let a = base[0], b = base[1] * (ny < -0.5 ? 1.5 : 1);
     for (const q of src) {
-      const dx = q.x - x, dy = q.y - y, dz = q.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > q.r2) continue; const d = Math.sqrt(d2) || 1e-3, f = (nx * dx + ny * dy + nz * dz) / d; if (f < -0.25 || (q.k && f < 0)) continue;
+      const dx = q.x - x, dy = q.y - y, dz = q.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > q.r2) continue; const nd = nx * dx + ny * dy + nz * dz; if (q.k && (nd < 0 || q.nx * dx + q.nz * dz >= 0)) continue; /* a window behind the face, or one seen from behind */ const d = Math.sqrt(d2) || 1e-3, f = nd / d; if (f < -0.25 || (q.k && f < 0)) continue;
       let v; if (q.k) { const g = -(q.nx * dx + q.nz * dz) / d; if (g <= 0.02) continue; v = q.p * f * g / (3.14 * d2 + q.p); } else { const c = 1 - d2 / q.r2; v = q.p * (f * 0.8 + 0.2) * c * c / (0.35 + d2 * 0.55); }
       if (v < 0.002 || !sun(x, y, z, q)) continue; if (q.k) b += v; else a += v;
     }

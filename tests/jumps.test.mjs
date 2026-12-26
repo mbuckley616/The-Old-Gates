@@ -244,6 +244,24 @@ try {
   });
   t.check('each unique creature (nine of them, and whatever has come since) has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n >= 9 && own.kinds === own.n && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
 
+  /* the stone giant (actors/colossus.js; Session 3593): made on its jump-ins and nowhere else; its fist in the ground is a
+     way up to its back that a run and nothing more takes, with its light in a sword's reach there; a blow on the light
+     tells as one on its stone does not; it throws off whoever stays, onto its floor; and nothing of it is left after */
+  const gnt = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'colossus'), e0 = G.errs.length, Z = G.Zones.vale, n0 = Z.floors.length, was = G.noDraw;
+    G.jump('colossus'); G.noDraw = true; G.run(20, 1 / 30); const f = G.foes.find((x) => x.id === 'colossus:0'), p = G.player, out = { none, made: !!f }; if (!f) { G.noDraw = was; return out; }
+    p.hp = p.hpMax = 9999; f.aggro(); for (let i = 0; i < 400 && (!f.co.awake || f.act); i++) G.step(1 / 60); out.woke = f.co.awake;
+    const y = f.pos.y, put = (x, z) => { G.go(x, z, 0); p.pos.y = y; p.vel.set(0, 0, 0); }; for (const k of ['stamp', 'sweep', 'throw', 'scatter', 'fist']) f.co.cd[k] = k === 'fist' ? 0 : 1e9;
+    put(f.pos.x, f.pos.z + 5.6); for (let i = 0; i < 400 && !f.act; i++) G.step(1 / 60); const a = f.act; out.move = a && a.def.name;
+    while (f.act === a && a.t < 1.2) G.step(1 / 60); put(a.to.x + (a.to.x - f.pos.x) * 0.5, a.to.z + (a.to.z - f.pos.z) * 0.5); while (f.act === a && !f.co.way) G.step(1 / 60);
+    let top = 0, near = 9; G.hold('sprint', true); G.hold('forward', true);
+    while (f.act === a && f.co.way && near > 1.3) { const w = f.co.way.arm, lx = (p.pos.x - w.x) * w.c - (p.pos.z - w.z) * w.s, c = f.anim.core, up = p.pos.y - y > 3, tx = Math.min(w.hx - 0.3, lx + 2), x = up ? c.x : w.x + tx * w.c, z = up ? c.z : w.z - tx * w.s; G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.step(1 / 60); top = Math.max(top, p.pos.y - y); if (up) near = Math.hypot(c.x - p.pos.x, c.z - p.pos.z); }
+    G.hold('sprint', false); G.hold('forward', false); out.top = +top.toFixed(1); out.near = near <= 1.3; const h0 = f.hp; G.tap('attack'); for (let i = 0; i < 40; i++) G.step(1 / 60); out.light = Math.round(h0 - f.hp);
+    while (f.act === a) G.step(1 / 60); for (let i = 0; i < 150; i++) G.step(1 / 60); out.down = p.pos.y - y < 0.3 && p.pos.y - y > -0.05; f.within(f.rig.by.fist.pos.x, f.rig.by.fist.pos.y, f.rig.by.fist.pos.z); out.stone = f.armor;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = Z.floors.length - n0; out.gone = !G.foes.some((x) => x.type === 'colossus'); out.errs = G.errs.length - e0; return out;
+  });
+  t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
@@ -257,6 +275,22 @@ try {
     return { none, made: true, laid, ids, hurt, saved, left: f.em.fires.length + f.em.shots.length + f.em.waves.length, gone: !G.foes.some((x) => x.type === 'ember'), errs: G.errs.length - e0 };
   });
   t.check('the fire elemental is made on its jump-in alone, lays fire that burns one who stands, and leaves none behind', emb.none && emb.made && emb.laid > 0 && emb.ids && emb.hurt && !emb.saved && emb.left === 0 && emb.gone && !emb.errs, JSON.stringify(emb));
+
+  /* the creature of ice (actors/ice.js; Session 3592): made on its jump-ins and nowhere else; a piece struck enough comes
+     off and lies in shards; at half its health it is the other shape; the ice it leaves takes the feet of one who
+     stands on it, and lets them go; and when the fight is left nothing of it lies anywhere, nor in the save */
+  const ice = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'ice'), e0 = G.errs.length;
+    G.jump('ice'); const was = G.noDraw; G.noDraw = true; G.run(20, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'ice:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const bow = !!G.jumps.includes('ice-bow'); G.hold('forward', true); for (let i = 0; i < 60 * 8 && f.ai !== 'fight'; i++) G.step(1 / 60); G.hold('forward', false);
+    let slid = false, broke = 0; for (let i = 0; i < 60 * 25 && !(slid && broke); i++) { p.hp = p.hpMax; if (!broke && f.mode === 'move' && !f.act) { const at = f.anim.probe(0, 0, p.pos.clone()), b = p.anim.blade; p.anim.blade = (u, v) => { u.copy(at); v.copy(at); return true; }; G.emit('hit', p, f, 60, { light: true }); p.anim.blade = b; broke = f.ic.heaps.length; } const q = f.ic.ice[0]; if (q && q.t > 0.4 && !p.down) { p.pos.x = q.x; p.pos.z = q.z; } G.step(1 / 60); if (p.slick > 0) slid = true; }
+    const gone = f.ic.pc[0] <= 0; f.hp = f.hpMax * 0.45; for (let i = 0; i < 60 * 5 && !(f.ic.form === 'man' && !f.ic.gathering); i++) { p.hp = p.hpMax; G.step(1 / 60); }
+    const man = f.ic.form === 'man' && !f.iframe, saved = JSON.stringify(G.S ? G.S.w : {}).includes('ice:0:'), floors = G.Zones.vale.floors.length;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; const e = f.ic;
+    return { none, made: true, bow, broke, gone, slid, man, saved, let_go: !G.player.slick, left: e.heaps.length + e.ice.length + e.spines.length + e.marks.length + e.debris.length, floor: G.Zones.vale.floors.length === floors - 1, off: !G.foes.some((x) => x.type === 'ice'), errs: G.errs.length - e0 };
+  });
+  t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
 
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
      its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
@@ -828,9 +862,9 @@ try {
     'farmstead:bound',
     'gate-behind:plain',
     'gate-floor:bound',
-    'gate-perch:gilt',
+    'gate-perch:bound',
     'gate-pier:gilt',
-    'gate-secret:reliquary',
+    'gate-secret:gilt',
     'gate-spur:gilt',
     'gate-vault:gilt',
     'gate-well:plain',
@@ -838,10 +872,10 @@ try {
     'hollow:bound',
     'jetty:bound',
     'ledge:bound',
-    'loft:gilt',
-    'mast:gilt',
+    'loft:bound',
+    'mast:bound',
     'mill:bound',
-    'nave:gilt',
+    'nave:bound',
     'netshed:plain',
     'oldoak:bound',
     'quarry:bound',
@@ -852,7 +886,7 @@ try {
     'sinkhole:bound',
     'skerry:bound',
     'stack:gilt',
-    'stones:gilt',
+    'stones:bound',
     'tor-east:bound',
     'tor-knoll:bound',
     'tor-rise:bound',
@@ -1287,7 +1321,7 @@ try {
     T.hunters = hunters; WILD.still = reach; sec(9); out.after = [G.still, D.glow.visible].join();
     /* the heron's own jump-in (Session 3513): level on the bank, the heron stood 10 to 14 m off, and still stood five seconds on */
     G.jump('wood-life-heron'); sec(1); { const W2 = G.life.now.wilds, h0 = W2.herons[0], d0 = far(h0); sec(5); out.bank = [!p.steep, d0 >= 10 && d0 <= 14, h0.mode].join(); }
-    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!G.life.now.wilds, G.life.of.deepwood.hareMesh.visible].join();
+    G.jump('hares'); sec(1); out.vale = [G.life.now === G.life.of.vale, G.life.now.hares.length, G.life.now.birds.geometry.instanceCount, !!(G.life.now.wilds && (G.life.now.wilds.herds.length || G.life.now.wilds.herons.length || G.life.now.wilds.pigeons.length || G.life.now.wilds.owl)) /* none of the wood's: its farms' sheep are its own (Session 3586) */, G.life.of.deepwood.hareMesh.visible].join();
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
@@ -1547,6 +1581,22 @@ try {
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+
+  /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
+     for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */
+  const pooled = await page.evaluate(async () => {
+    const { LOOT } = await import('/src/game/loot.js'), { ITEMS, slotOf, shapeOf } = await import('/src/game/state.js'), { heldItem } = await import('/src/actors/rig.js'), { handOf } = await import('/src/game/moves.js');
+    const ids = [...new Set([1, 2, 3].flatMap((k) => LOOT.pools[k].map((q) => q[0])))], bad = [];
+    for (const id of ids) {
+      const it = ITEMS[id]; if (!it) { bad.push(id + ': no row'); continue; }
+      if (!(it.value > 0)) bad.push(id + ': no value'); if (!slotOf(it)) bad.push(id + ': no kind');
+      if (/weapon|shield/.test(it.type)) { if (!(heldItem(shapeOf(it)).geometry.attributes.position.count > 30)) bad.push(id + ': no shape'); if (it.type === 'weapon' && !(handOf(it) && it.dmg > 0)) bad.push(id + ': no hand'); }
+      else if (it.type !== 'charm' && !(it.look && Object.keys(it.look).length)) bad.push(id + ': no look');
+    }
+    return { n: ids.length, bad: bad.join() };
+  });
+  t.check('every thing a chest’s pools can give has its row, a value, a kind that is worn or held, and a shape in the hand or a look on the body',
+    pooled.n > 20 && pooled.bad === '', JSON.stringify(pooled));
 
   /* rising air (Session 3360; his answer of 8 Dec: a glide never climbs on its own, and lift comes from the world): one
      who glides into the column and turns at its middle is carried up, a glide beside it sinks, and one who only jumps

@@ -21,6 +21,7 @@ import { BARROW, barrowAt } from '../world/layout.js';   /* the barrow (Session 
 import { CAVE, caveChest } from '../world/fallscave.js';   /* the cave behind the scarp fall, from inside (Session 3404), on a line of its own */
 import { vcaveStand } from '../world/valecave.js';   /* the cave behind the vale's falls (Session 3428), on a line of its own */
 import { PLACES, heightAt } from '../world/land.js';
+import { FIELD_AT, HILL_AT } from './schoolfield.js';   /* the schools' practice field (Session 3601) */
 import { DEEPWOOD } from '../world/deepwood.js';
 import { LAIR } from '../world/lair.js';   /* the troll's lair (Session 3436) */
 import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Session 3481) */
@@ -41,6 +42,9 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
+import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
+stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
 import { Feast, FEAST, FEAST_AT } from './feast.js';   /* Varek's first meeting, two drafts on a stage (Session 3431), on a line of its own */
 import { CRYPT } from '../world/crypt.js';
@@ -71,7 +75,9 @@ import { STALKER_AT } from '../actors/stalker.js';
 import { SPIDER_AT, webbed } from '../actors/spider.js';   /* the giant spider's jump-ins (Session 3449), on a line of its own */
 import { NESTS } from '../world/nests.js';   /* and its largest nest, on a line of its own */
 import { BEARS, huntAt } from '../world/wild.js';
+import { COLOSSUS_AT } from '../actors/colossus.js';   /* where the stone giant's floor is laid on its jump-ins (Session 3593), on a line of its own */
 import { EMBER_AT } from '../actors/ember.js';   /* where the fire elemental stands on its jump-in (Session 3412), on a line of its own */
+import { ICE_AT } from '../actors/ice.js';   /* and the creature of ice (Session 3592) */
 import { MIMIC_AT } from '../actors/mimic.js';   /* where you stand in the mimic's cellar (Session 3411), on a line of its own */
 import { seedWith, hauntOf } from './mimics.js';   /* a world in which the den holds a mimic, and where it stands (Session 3435), on a line of its own */
 import { WOODDEN } from '../world/woodden.js';   /* the Deepwood's wolf den, inside (Session 3522), on a line of its own */
@@ -171,6 +177,15 @@ function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
 const LEAP_AT = [-80, -392, 0];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
+/* the six schools' powers, prototypes (Session 3601): had only from these links. Every weapon in the pack, the three ways of
+   moving that were already built, a pool of a hundred, and one school lit on the blade in hand (game/schools.js) */
+function schooled(school, weapon = 'iron_sword', foes = true) {
+  blooded(); for (const id of ['iron_greatsword', 'hunting_bow', 'old_staff', 'old_wand', 'iron_dagger']) give(id, 1, true); give('arrow', 60, true);
+  S.c.equip.shield = null; if (S.c.equip.weapon !== weapon) equip(weapon); S.c.glide = S.c.leap = S.c.swift = true; S.c.bonus.mp = 60; S.c.schools = true; S.c.schoolsBegin = { school }; if (foes) setFlag('school_field');
+}
+const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
+const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
+const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
 const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
@@ -185,6 +200,12 @@ const LOOT_ROWS = [
   [['leather_jerkin', 1], ['steel_sword', 1], ['kettle_hat', 1], ['iron_greatsword', 1], ['iron_gauntlets', 1], ['crown_helm', 1]],
   [['crown_mail', 1], ['warden_brand', 1]],
 ];
+/* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
+   and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
+const GEAR_AT = facing(152, -78, 168, -36);
+const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
+const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];
+function geared() { seasoned(); const k = S.c.skills; for (const q of ['blunt', 'bow', 'arcana', 'armour']) k[q] = [32, 0]; S.c.bonus.mp = 20; give('arrow', 40, true); }
 export const JUMPS = {
   /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
@@ -201,6 +222,15 @@ export const JUMPS = {
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'breakfast' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'breakfast', deaths: 7, gates: true }); } },
   'varek-b2': { name: 'Varek at the feast, B, wanting to go home', what: 'The same draft B at the same table, for one who told the voice they wanted to go home: what he asks, and what he says to yes and to no, are other lines.',
     say: 'A draft of the writers’ room, on a stand-in stage.', hour: FEAST.hour, make: { want: 'home' }, at: FEAST_AT, setup() {}, open() { Feast.start('varek-b', { want: 'home', deaths: 7, gates: true }); } },
+  /* the six schools' powers, each on the practice field with its own school lit (Session 3601; game/schoolfield.js) */
+  schools: schoolOn('All six schools of magic', 'tine', 'The second round of every power, on a field by the bay: outlaws thirty metres ahead, one with a shield and one with a bow, wolves to your left, a bear and three of the dead to your right. Fire is lit on your sword.'),
+  'school-fire': schoolOn('Fire: thrown flame, flight and the crash', 'tine', 'Fire is lit on your sword: every swing throws flame the way the blade goes, out to six metres or more, and an overhead throws it straight ahead. Hold jump in the air to fly where you look. Hold F to choose a spot and let go to come down on it as a ball of fire.'),
+  'school-water': schoolOn('Water: slowing, ice and the wave', 'uisce', 'Water is lit on your sword: each blow slows an enemy more until it freezes, with a blue bar over it that says how near it is, and a strong blow shatters it. Hold sprint to put ice under your feet: skate, and go out across the bay ahead. F sends a wave that carries enemies off, and can be cast while you skate.'),
+  'school-stone': schoolOn('Stone: a second try', 'cloch', 'Rock lies over your arms, and blows neither stop you nor push you. Hold guard to raise a slab, and strike from behind it to send it at them. A strong blow sends the ground up ahead of it. Hold sprint to charge and knock enemies flying. Hold jump and let go for the great jump. F heaves the ground under everybody near, and then throws the three boulders that came up with it.'),
+  'school-wind': schoolOn('Wind: gusts, the run and the whirlwind', 'gaoth', 'Wind is lit on your sword: every blow sends out a gust, and a strong one, a sprint’s or a jump’s among them, throws everybody it reaches. Hold sprint to run on the wind, and hold jump in the air to glide. Hold F to choose a spot and let go for a whirlwind that gathers enemies, and lifts you if you glide into it.'),
+  'school-shadow': schoolOn('Shadow: the double, the step and the dark', 'scath', 'Shadow is lit on your sword: your double strikes every blow again from where you stood, at half harm. Your dodge is a step of twelve metres through the dark, behind an enemy if one is near, and those who had you lose you for a second and a half. F puts the dark on you and takes it off: nobody sees you past arm’s reach, and it drains magicka while it is on.'),
+  'school-light': schoolOn('Light: the dead, blinding, the pane and the dome', 'solas', 'Light is lit on your sword: it does most of twice the harm to the dead, and three of them stand to your right. A perfect parry blinds those near and costs no magicka. Jump again in the air and a pane of light is under your feet for four seconds. F raises a clear dome that stops blows and arrows.'),
+  'schools-hill': { name: 'The schools’ ways of moving, from a hilltop', what: 'The top of the crypt hill, eighty metres over the vale, with a long slope down to the bay ahead of you and no enemies. Water is lit: hold sprint and go downhill to slide all the way to the bay and out over it. Then light the others up here: fire to fly (hold jump in the air), stone for the great jump, wind for the sprint and the glide, shadow for the step, light for the pane.' + SCHOOL_KEYS, hour: 10.5, say: 'Hold sprint, go downhill, and slide to the bay. Then try the others from up here.', at: HILL_AT, setup() { schooled('uisce', 'iron_sword', false); } },
   /* inside the crypt (docs/story/the-crypt.md; the rooms, Session 3275): one jump a room, each at its southern end and
      facing the way up. Nothing lives in them yet, and nothing is taught */
   'crypt-slab': { name: 'Waking in the crypt', what: 'Room 1 of the crypt: your eyes open on the vault, and you stand beside the slab you woke on. Five more slabs round the wall, one open with a pair of boots by it.', zone: 'crypt',
@@ -242,13 +272,26 @@ export const JUMPS = {
       upTo('out_of_dark', 10);
       LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
     } },
+  gear: { name: 'Better gear', what: 'Thirteen new weapons and shields lying on the grass in two rows, each in the light of its worth: iron in the near row, steel in the far one. All of them are in your pack as well, with the new armour and two charms, so open it and compare. Two wolves are on the road past the rows, to try things on.', hour: 10.5,
+    say: 'Everything lying here is in your pack too. Two wolves are on the road ahead.',
+    at: GEAR_AT, setup() {
+      geared(); const f = [-Math.sin(GEAR_AT[2]), -Math.cos(GEAR_AT[2])];
+      GEAR_ROWS.forEach((row, r) => row.forEach((id, i) => { give(id, 1, true); const s = (i - (row.length - 1) / 2) * 1.7, d = 5 + r * 3, x = GEAR_AT[0] + f[0] * d - f[1] * s, z = GEAR_AT[1] + f[1] * d + f[0] * s; drop({ k: 'jump:gear:' + r + ':' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
+      for (const id of GEAR_WORN) give(id, 1, true);
+    } },
+  'gear-steel': { name: 'Better gear: the steel set', what: 'You in steel from head to foot: the Crown’s helm and mail as they were, the new gauntlets and greaves, the new shield, and the steel longsword. Four heavy pieces, so a roll costs more. Two wolves are on the road ahead.', hour: 10.5,
+    say: 'The heaviest there is. Each heavy piece makes a roll cost more.',
+    at: GEAR_AT, setup() { geared(); carry('steel_sword', 'steel_shield', 'crown_helm', 'crown_mail', 'steel_gauntlets', 'steel_greaves'); } },
+  'gear-light': { name: 'Better gear: the light set', what: 'You in the new light set: hood, studded coat, gloves and boots of deerhide, a steel dagger in the hand and a war bow in the pack. It stops less than steel, and a roll costs you nothing more. Two wolves are on the road ahead.', hour: 10.5,
+    say: 'Nothing here is heavy, so a roll costs what it always did. A war bow is in your pack.',
+    at: GEAR_AT, setup() { geared(); give('war_bow', 1, true); carry('steel_dagger', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots'); S.c.equip.shield = null; } },
   /* what a chest holds follows the tier of its place and how hard it is to reach (game/loot.js; Session 3396): the rule's
      two ends. No two chests of its ends stand near each other (the lowest is beside the vale's first road, the highest
      the game has is on the stack in the Deepwood's broad water), so the first names the second */
   'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
     say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
     at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
-  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel or the Crown’s gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel, the Crown’s or the best hide gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
     say: 'The best a chest holds today. Glide off the rock to leave.',
     at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
@@ -331,6 +374,12 @@ export const JUMPS = {
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ember'); } },
   'ember-staff': { name: 'A fire elemental, with a staff', what: 'The same thing on its stone floor, with an old staff in place of the sword: darts as you walk, a burst held, and a ward for a guard. The ward does not stop what the floor does.', hour: 9,
     at: [EMBER_AT.x, EMBER_AT.z + EMBER_AT.from, 0], setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; setFlag('ember'); } },
+  /* the creature of ice (Session 3592; actors/ice.js): on a round stone floor laid for it in open grass on the vale's west
+     side, made for these two jump-ins and for nothing else (where it will live is Michael's call) */
+  ice: { name: 'A creature of ice', what: 'A round stone floor in open grass, a clear morning. Nineteen metres ahead stands a horse made of ice, with a third foreleg folded over like a mantis’s. Strike a piece of it and the piece breaks off: the spines of its neck, the bladed leg, the tail. Each is an attack it no longer has. It will call the pieces back, through you if you are in the way: strike the shards where they lie, and they are gone for good. At half its health it falls apart and gets up as something else. A bow and a staff are in your pack.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 60, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('ice'); } },
+  'ice-bow': { name: 'A creature of ice, with a bow', what: 'The same thing on its stone floor, with a hunting bow and seventy arrows in your hands. An arrow breaks off the piece it hits, and shatters the shards of one that lies on the floor. It charges one who stands far off: step aside, and shoot while it slides.', hour: 9,
+    at: [ICE_AT.x, ICE_AT.z + ICE_AT.from, 0], setup() { blooded(); carry('hunting_bow'); give('arrow', 70, true); S.c.skills.bow = [22, 0]; setFlag('ice'); } },
   /* the barrow (1.14; Session 3389; world/barrow.js): on the grass east of its forecourt, the door before you, on the first
      morning, which is clear and puts the sun on its face; and the same place after dark, when its two Wraiths are out */
   barrow: { name: 'The barrow', what: 'A new place on the open shelf over the bay’s south shore: an old burial mound under turf, a ring of kerb stones round its foot and a low stone doorway in its east side. Walk in: a passage of slabs, then one chamber. Two of the Uncleared keep it, and a chest stands before the bier at the back. You can climb over the mound too (jump the kerb).', hour: 9.5,
@@ -576,16 +625,16 @@ export const JUMPS = {
   /* and its camp (Session 3565; world/valefour.js): at the tail's foot, behind all four, the spine going up ahead */
   'whale-camp': { name: 'The whale’s bones, from behind', what: 'The same beach, at the whale’s tail, behind all four of the outlaws who live in it. Crouch, and walk up the spine: the lookout with the bow and the horn stands on top of it with his back to you. A heavy blow while they do not know of you kills. Let one of them see you, or see a friend fall, and the horn brings the other three.', hour: 10,
     at: facing(...whaleAt(CAMP.from[0], CAMP.from[1]), ...whaleAt(CAMP.lookout[0], 0)), setup() { seasoned(); } },
-  /* the swallow hole (Session 3559; world/sinkhole.js): on its rim by the cairn, looking in; and on its floor by the ash */
+  /* the swallow hole (Session 3559; world/sinkhole.js): on its rim by the cairn, looking in; and on its floor clear of the ash (Session 3595) */
   sinkhole: { name: 'The swallow hole', what: 'A new place in the open meadow at the vale’s south edge: the ground has fallen in, a round shaft in grey rock about twenty metres across and fourteen deep, with a cairn and a few old fence stakes round its rim. A broken stair of rock shelves curls a third of the way round the wall inside, each a two metre drop below the last. Three starved wolves have fallen in and cannot get out: walk round the rim and they go round below, watching you. Drop down the shelves to the floor, where an ash grows up out of the shade and a chest lies in its roots. Can you climb back out the same way?', hour: 10,
     at: facing(...swallowAt(SWALLOW.from.a, SWALLOW.from.r), SWALLOW.x, SWALLOW.z), setup() { seasoned(); } },
-  'sinkhole-floor': { name: 'The swallow hole, its floor', what: 'On the floor of the swallow hole by the ash, fourteen metres down, the sky a round of light overhead. The chest is among the ash’s roots on your right; the shelves you would climb out by are along the wall ahead, the lowest two metres up. The wolves that were down here are dead already.', hour: 10,
-    at: facing(...swallowAt(SWALLOW.low.a, SWALLOW.low.r), ...swallowAt(SWALLOW.shelf.a0 + SWALLOW.shelf.arc * 2.6, SWALLOW.rF - 3)), setup() { seasoned(); for (let i = 0; i < PIT.n; i++) S.w.dead['sinkhole:' + i] = true; } },
-  /* the old oak (Session 3560; world/oldoak.js): in the ferns at its foot, the fallen limb ahead; and in its bowl by the chest */
+  'sinkhole-floor': { name: 'The swallow hole, its floor', what: 'On the floor of the swallow hole by the ash, fourteen metres down, the sky a round of light overhead. The ash is to your right and the chest at the wall’s foot past it; the shelves you would climb out by are along the wall ahead, the lowest two metres up. The wolves that were down here are dead already.', hour: 10,
+    at: facing(...swallowAt(SWALLOW.low.a, SWALLOW.low.r), ...swallowAt(SWALLOW.shelf.a0 + SWALLOW.shelf.arc * 5, SWALLOW.rF - 3)), setup() { seasoned(); for (let i = 0; i < PIT.n; i++) S.w.dead['sinkhole:' + i] = true; } },
+  /* the old oak (Session 3560; world/oldoak.js): in the ferns at its foot, the fallen limb ahead; and in its bowl, looking out through the widest gap (Session 3595) */
   oldoak: { name: 'The old oak', what: 'A new place in the deep wood of the vale’s south-west corner: the oldest tree in the vale, an oak seven metres through and twice as tall as the wood round it, alone in a clearing of its own making. One of its great limbs came down long ago and leans against the trunk ahead of you: walk up it to the stub it tore from, then jump from one shelf fungus to the next round the trunk. Half way up is a broken limb you can walk out along. Then on, and up into the bowl thirteen metres up where its limbs spring. A chest is there. Glide off over the wood. Three boars sleep under it: crouch and go by, or strike each from hiding where it lies. Wake one and the others get up after it.', hour: 10,
     at: facing(...oakAt(OAK.from.a, OAK.from.r), ...oakAt(OAK.ramp.a, OAK.ramp.r - 11)), setup() { seasoned(); } },
-  'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, by the chest. Look out under the crown over the wood; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
-    at: facing(...oakAt(OAK.steps[OAK.steps.length - 1].a, OAK.stand.r), ...oakAt(OAK.chest.a, OAK.chest.r)), setup() { seasoned(); } },
+  'oldoak-top': { name: 'The old oak, its bowl', what: 'In the bowl of the old oak, thirteen metres up among the great limbs, the chest behind you. Look out under the crown over the wood through the widest gap between the limbs; then glide off, or climb down the shelf fungi the way you would have come.', hour: 10,
+    at: facing(...oakAt(OAK.view.a, OAK.view.r), ...oakAt(OAK.view.look, 10)), setup() { seasoned(); } },
   /* the chapel in the wood (Session 3581; world/chapel.js): at the churchyard's gate, the tower ahead; and on the belfry's floor by the chest */
   chapel: { name: 'The chapel in the wood', what: 'A new place in the wood south of the bay: an old church given back to the trees, its roof gone, inside a ring of churchyard wall with leaning gravestones, a ringed cross and two yews. Its north wall has fallen in at the east end into a heap of rubble. Walk up the heap onto the wall, along its top (jump the stretch that has fallen), up the slope of the west gable to its peak, and step into the bell tower’s upper door. The chest is on the belfry’s floor, eight metres up. Glide off from its broken side. Three outlaws are robbing its graves: two dig south of the church, and one with a bow stands on the wall’s top, on the way up, and watches this gate. The yard’s wall has tumbled in the east: come in there and he does not see you.', hour: 10,
     at: facing(...chapelAt(CHAPEL.from.x, CHAPEL.from.z), ...chapelAt(CHAPEL.tx + 3, 0)), setup() { seasoned(); } },
@@ -594,6 +643,14 @@ export const JUMPS = {
   /* and by night (Session 3590; world/chapelkeep.js): in the churchyard at the south door, behind all seven */
   'chapel-night': { name: 'The chapel in the wood, by night', what: 'The same old church, late in the evening. You are crouched at the back of it. Ahead, six of the dead kneel in rows with their backs to you, and a Wraith hangs before the altar. Stand up, run or strike one and miss, and they all get up, a second or so apart. The Wraith holds them up: put it down, and those who are left fall with it. Stay crouched and go up behind it, or shoot it with the bow in your pack, or go out by the door on your right, round to the rubble heap on the north side, and creep along the wall’s top over their heads.', hour: 22,
     at: facing(...chapelAt(-4.9, 0.6), ...chapelAt(4, 0.2)), open() { G.player.sneak = true; }, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 20, true); } },
+  /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
+     in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
+  colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When lines light up on the floor, stand between them. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
+    say: 'Its stone hardly feels a sword. Get out from under its fist, then run up its arm and strike the light at its neck.',
+    at: [COLOSSUS_AT.x, COLOSSUS_AT.z + COLOSSUS_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 90, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('colossus'); } },
+  'colossus-late': { name: 'A stone giant, half beaten', what: 'The same giant on the same floor with half its health gone. It gets up, and its legs burst: what is left fights on with its hands for feet. Its fist is still a way up, with either arm, and it drags itself at you along a lit line on the floor: step aside, and strike the light that falls in front of it.', hour: 9,
+    say: 'Step out of the lit line when it drags itself at you, then strike the light in front of it.',
+    at: [COLOSSUS_AT.x, COLOSSUS_AT.z + COLOSSUS_AT.from, 0], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 90, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('colossus'); setFlag('colossus_late'); } },
   /* the gargoyle (Session 3410; actors/gargoyle.js): a ruined court on a bare hilltop in the far east, made for this
      jump alone. Sword and shield in hand, a bow and a staff in the pack, as the duelist's has: each matters here */
   gargoyle: { name: 'A gargoyle', what: 'On a hilltop, of a ruined shrine inside its ring of columns, with six gods on plinths in a row ahead, three each side of a seventh plinth that is bare, and a carved grotesque on the gate behind them. Walk at the gods, or shoot it, and it wakes and takes to the air. It circles out of a sword’s reach and dives: roll through the dive, or run out from under it, and strike it where it lands. On the ground, guard the gust of its wings, jump its tail, and step round its pounce. Under half its health it perches on a broken pillar, turns to stone and mends: shoot it off, climb the fallen drum beside the pillar and strike it, or break the pillar. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -736,10 +793,19 @@ export const JUMPS = {
     at: facing(-21.2, 122.2, -40, 122.2), setup() { arrived(); S.w.day = findDay('rain', 15); } },
   hares: { name: 'Hares by the river', what: 'The top of the bank over An Dearg below the bridge, on a fine morning: hares on the short grass they crop ahead, rooks wheeling over, fish in the river behind you. Walk at the hares and they bolt; crouch and you can creep closer.', hour: 8.5,
     at: facing(200, 93.5, 215, 91), setup() { arrived(); } },
+  /* the farms' animals (Session 3586; render/livestock.js) */
+  sheep: { name: 'The village flock', what: 'A clear morning at the gate of the walled pasture south-west of Ashenmoor: ten ewes, a ram and four lambs, grazing. Walk in among them and they step aside; run at them and they are off in a bunch; swing a blade and they scatter. Stay till dark and they lie down.', hour: 9, say: 'Walk in among the sheep. Then run at them.',
+    at: facing(-152, 241, -150, 262), setup() { arrived(); } },
+  farmyard: { name: 'Tom’s hens and cattle', what: 'The road through Tom’s farm on a clear morning, facing the yard, where six hens and a cock scratch about. His three cows and a calf are on the grass behind the house: turn round and go past the end of it.', hour: 9, say: 'The hens are ahead. The cattle are behind the house, at your back.',
+    at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
     at: inside('inn', -0.9, -1.5, 3.0, 2.0), setup() { arrived(); } },
+  'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
+    at: [-33, 158, 1.5], setup() { arrived(); } },
+  'village-night': { name: 'Ashenmoor asleep', what: 'Before Mira’s shop at one in the morning: boards along her counter, her lamp out, and nobody up but Sera, the guard, on her round. Mira’s door says she is asleep; the forge’s door says it of Bram, and in there you can see him in his bed.', hour: 1,
+    at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
   door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
@@ -927,6 +993,8 @@ export const JUMPS = {
     at: facing(885, -536, 874, -572), setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
   ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
+  /* the journal and market day (Session 3594): written in game/bookjumps.js */
+  ...bookJumps({ after, facing }),
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',

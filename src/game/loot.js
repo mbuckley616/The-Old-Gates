@@ -24,13 +24,17 @@ export const LOOT = {
     3: [['draught', 4], ['yarrow', 2], ['ember', 5], ['arrows', 2]],
   },
   /* gear: how likely a piece is, by reach (never by a road, always up a climb or behind a fight); and which, by tier, by weight. Tier 1 is hide, limewood and the lesser
-     weapons; tier 2 is iron; tier 3 is steel and the Crown's. One that only a power reaches (reach 3) holds a piece
-     of the next tier's */
+     weapons; tier 2 is iron, and sound wood shod in it; tier 3 is steel and the Crown's, and the hide set. One that only a power reaches (reach 3) holds a piece
+     of the next tier's.
+     Every way to fight has its step in the second and the third (Session 3591). Their order is not by kind, and matters: a
+     chest's roll falls at one place along the list, so the order says which chest holds what. This one was looked for, so
+     that the Deepwood's chests hold something for every weapon, a shield, and a piece of steel and of hide, and
+     Ironhaven's all of that but an axe and a greatsword. A row added or a weight changed moves most of them: count again what each region holds */
   gear: [0, 0.4, 1, 1],
   pools: {
     1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1], ['old_staff', 1], ['old_wand', 1]],
-    2: [['iron_sword', 2], ['iron_mace', 2], ['leather_jerkin', 2], ['iron_gauntlets', 2], ['kettle_hat', 2], ['iron_greaves', 2], ['iron_greatsword', 1]],
-    3: [['steel_sword', 2], ['crown_helm', 2], ['crown_mail', 1]],
+    2: [['iron_staff', 2], ['yew_bow', 2], ['iron_gauntlets', 2], ['iron_shield', 2], ['iron_greaves', 2], ['kettle_hat', 2], ['leather_jerkin', 2], ['iron_axe', 2], ['iron_mace', 2], ['iron_greatsword', 1], ['iron_sword', 2], ['iron_wand', 2]],
+    3: [['steel_sword', 2], ['crown_helm', 1], ['steel_greatsword', 2], ['war_bow', 3], ['deerhide_boots', 1], ['steel_dagger', 2], ['steel_wand', 2], ['steel_gauntlets', 1], ['deerhide_hood', 1], ['steel_staff', 2], ['studded_coat', 1], ['steel_shield', 2], ['steel_axe', 2], ['steel_mace', 2], ['deerhide_gloves', 1], ['amber_charm', 1], ['silver_charm', 1], ['crown_mail', 1], ['steel_greaves', 1]],
   },
 };
 export const gradeOf = (tier, reach) => 2 * (Math.min(3, Math.max(1, tier)) - 1) + Math.min(3, Math.max(0, reach || 0));
@@ -63,4 +67,4 @@ export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.g
    thing of its own (the items are in state.js, beside this note's twin), over whatever it carries by chance. The one
    place an enemy's loot is made up (`Foe.onDie`, actors/foes.js) reads this, so a fight's own file says nothing of
    it, and a new unique creature needs a row here and an item there */
-export const TROPHY = { warden: 'keeper_coal', troll: 'troll_shard', ember: 'warm_cinder', sentinel: 'light_seed', gargoyle: 'stone_heart', bear: 'bear_pelt', duelist: 'duelist_clasp', mimic: 'mimic_tooth', stalker: 'stalker_quills', spider: 'venom_sac' /* Session 3449 */, chieftain: 'chief_horn' /* Session 3511 */ };
+export const TROPHY = { warden: 'keeper_coal', troll: 'troll_shard', ember: 'warm_cinder', ice: 'unmelting_ice' /* Session 3592 */, sentinel: 'light_seed', colossus: 'hanging_stone' /* Session 3593 */, gargoyle: 'stone_heart', bear: 'bear_pelt', duelist: 'duelist_clasp', mimic: 'mimic_tooth', stalker: 'stalker_quills', spider: 'venom_sac' /* Session 3449 */, chieftain: 'chief_horn' /* Session 3511 */ };

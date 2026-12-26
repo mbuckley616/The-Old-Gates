@@ -70,7 +70,7 @@ export const HUD = {
     this.slip = el('div', 'slip', h, '<u><i></i></u><span></span>'); this.slipFill = this.slip.querySelector('i'); this.slipText = this.slip.querySelector('span');
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
-    this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b) }); }
+    this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
     this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
        Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
@@ -86,7 +86,8 @@ export const HUD = {
     this.map = drawMap();
     G.mapCanvas = this.map;
     /* the small map is the loaded region's land, drawn again when another is loaded (world/regions.js) */
-    G.on('region', () => { this.map = drawMap(); G.mapCanvas = this.map; });
+    const drawn = { [G.region]: this.map };   /* and kept (Session 3587) */
+    G.on('region', (id) => { this.map = drawn[id] || (drawn[id] = drawMap()); G.mapCanvas = this.map; });
 
     G.on('note', (text, kind) => { if (text) this.note(text, kind); });
     G.on('banner', (a, b) => { this.bq.push([a, b]); });
@@ -228,6 +229,7 @@ export const HUD = {
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
       const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
       set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('ally', o.team === 'ally');
+      if (G.schools || fb.c) { const cold = G.schools && o.sch ? (o.sch.ice > G.t ? 1 : o.sch.chill || 0) : 0; if (!fb.c && cold) fb.c = el('s', '', fb.b); if (fb.c) { set(fb.c, 'width', (cold * 100).toFixed(0) + '%'); fb.b.classList.toggle('cold', cold > 0.01); fb.b.classList.toggle('ice', cold >= 1); } }   /* how near it is to frozen, over the bar (game/schools.js; its test links alone) */
     }
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
     const t = p.target;
