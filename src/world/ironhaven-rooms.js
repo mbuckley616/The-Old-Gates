@@ -55,6 +55,7 @@ import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
 import { BARRACKS } from './ironhaven-rooms-barracks.js';
 import { CHAPELROOM } from './ironhaven-rooms-chapel.js';
+import { EMBERS } from './ironhaven-rooms-embers.js';
 import { FINEHOUSE } from './ironhaven-rooms-finehouse.js';
 import { FURNACE_ROOM } from './ironhaven-rooms-furnace.js';
 import { HALL } from './ironhaven-rooms-hall.js';
@@ -70,6 +71,7 @@ import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 export const ROWS = [
   BARRACKS,
   CHAPELROOM,
+  EMBERS,
   FINEHOUSE,
   FURNACE_ROOM,
   HALL,
@@ -148,6 +150,7 @@ function doors(r) {
 }
 export const ROOMS = {
   id: 'rooms', order: 16,
+  get foes() { return ROWS.flatMap((r) => (r.foes ? r.foes() : [])); },   /* who fights you in one of them, each row with its own `zone` (the Crypt of Embers; Session 3618) */
   build(g, zone) {
     for (const r of ROWS) if (r.outside) r.outside(g, zone);   /* a door the street does not have yet, drawn by its room (the Armory’s) */
     G.emit('built', 'ironhaven', { spots: ROWS.flatMap(doors) });

@@ -17,7 +17,8 @@
 import { G, say } from './ctx.js';
 import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, FULL_OF, rarity, shapeOf, pieceOf } from './state.js';
 import { Zones } from '../world/collide.js';
-import { heldItem, wornPiece } from '../actors/rig.js';
+import { heldItem } from '../actors/rig.js';
+import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (Session 3611) */
 import { Mesher, SURF } from '../world/kit.js';
 import { rng } from '../core/util.js';
 

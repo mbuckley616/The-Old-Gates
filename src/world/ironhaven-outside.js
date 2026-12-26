@@ -19,8 +19,8 @@ export const OUTSIDE = {
   jumps({ facing, leaper, S }) {
     const both = () => { leaper(200); S.c.glide = true; }, e = STRAIGHTS[1], top = [WORKS.head[0] - 1.1, WORKS.head[1] + 1.8], down = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
     return {
-      'ironhaven-crypt': { name: 'The Crypt of Embers’ door', what: 'A clear morning on the heath east of the road, at the edge of a paved court: ahead is a low mound of dark stone with an iron door in its porch, shut, and old standing stones round the court. Thin grey wheat grows in the walled fields either side. Nothing is behind the door yet, and nobody is here. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
-        say: 'The door is shut and nothing is behind it yet. Come back after dark to see which stones still glow.',
+      'ironhaven-crypt': { name: 'The Crypt of Embers’ door', what: 'A clear morning on the heath east of the road, at the edge of a paved court: ahead is a low mound of dark stone with an iron door in its porch, and old standing stones round the court. Thin grey wheat grows in the walled fields either side. The door opens now: go in with a torch, and the first rooms of the dungeon are behind it. Nobody is out here by day. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
+        say: 'The door opens. Come back after dark to see which stones still glow.',
         at: facing(CRYPT.x - 17, CRYPT.z + 1.5, CRYPT.house[0], CRYPT.house[1]), setup: both },
       'ironhaven-vault': { name: 'The way to the Vault of the Tide', what: 'Early morning on the lake’s north shore, at low water: an old paved way runs out across the lake bed to a rock with a great bronze door in its face, shut. The way is dry now. By mid-morning it is under water and by noon you must swim it; pairs of marker stones show where it runs. Nothing is behind the door yet. You have the great jump and the glide.', hour: 7, zone: 'ironhaven',
         say: 'Low water: the way is dry from four to eight, morning and evening, and swum around noon and midnight. The door is shut.',
