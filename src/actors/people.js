@@ -16,7 +16,7 @@ import { flag, bodyOf, ITEMS } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
-import { buildHuman, heldItem } from './rig.js';
+import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
@@ -106,7 +106,20 @@ function laid(g, e) {
   const ai = g.index.array, bi = e.index.array, I = new (n + e.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));
   g.dispose(); e.dispose(); return out;
 }
-const withOver = (e, g) => (e.o.over ? laid(g, e.o.over(HAT)) : g);
+/* Hair under a hat (Session 3612): the figure's hair stands off the skull further than rig.js's, and came through a cap in
+   flecks. `o.under(HS)` hands back the hollow of the hat, `{ c, r }`, an ellipsoid whose middle is at the brim; whatever
+   of the head stands above the brim and outside it is drawn in onto it. What hangs below the brim is left as it grew */
+function tuck(g, u) {
+  const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'), c = u.c, r = u.r;
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i); if (y <= c[1]) continue;
+    let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w < 0.9) continue;
+    const dx = (P.getX(i) - c[0]) / r[0], dy = (y - c[1]) / r[1], dz = (P.getZ(i) - c[2]) / r[2], d = Math.hypot(dx, dy, dz);
+    if (d > 1) P.setXYZ(i, c[0] + dx / d * r[0], c[1] + dy / d * r[1], c[2] + dz / d * r[2]);
+  }
+  return g;
+}
+const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, e.o.under(HAT)) : g, e.o.over(HAT)) : g);
 /* the near body's geometry for a look, made once whoever asks */
 function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = withOver(e, f.mesh.geometry); People.built.near++; } g.job = null; return g.near; }
 

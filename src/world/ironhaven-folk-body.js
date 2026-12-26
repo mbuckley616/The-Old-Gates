@@ -14,7 +14,7 @@ const WOOL = [0x5c554a, 0x6b5a44, 0x4d5150, 0x6e4a34, 0x574536, 0x70654f, 0x4750
 const LEATHER = 0x3a2a1a, UNDYED = 0xb9ae96;
 /* `wear`: cap (a soft felt one), coif (a linen cap that ties), kerchief, straw (a wide straw hat), felt (a brimmed one), hood; shawl; bib
    (a long apron), smock */
-const W = (o) => ({ dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, shoulders: 0.9, h: 0.955, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', ...o });
+const W = (o) => ({ woman: true, dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, shoulders: 0.9, h: 0.955, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', ...o });
 export const LOOKS = {
   trader: M({ tunic: 0x6e4a34, wear: { felt: 0x3e342a, bib: 0x8a7f69 }, beard: true, bulk: 1.16 }), trader2: M({ tunic: 0x4d5150, wear: { cap: 0x6e4434, bib: 0x6b5a44 }, bulk: 1.05 }), trader3: M({ tunic: 0x70654f, wear: { straw: 0xa88f58, scarf: 0x7a4630 }, beard: true }),
   trader4: M({ tunic: 0x47505a, wear: { cap: 0x3a3630, bib: 0xa89c84 }, bulk: 1.1 }), trader5: M({ tunic: 0x574536, wear: { hood: 0x4a4036 } }), baker: M({ tunic: 0xa89c84, wear: { cap: UNDYED, bib: 0xc4b99f }, bulk: 1.22, bald: true }),
@@ -42,9 +42,17 @@ export function lookOf(id, name) {
   const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: pick(HOSE), boots: 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
+  if (o.woman && !o.child) L.woman = true;   /* (a girl keeps a child's build: unmarked) */
   if (o.child) { L.headScale = 1.3; L.bulk = 0.88; L.shoulders = 0.9; }
   const h = o.child ? 0.62 + R() * 0.08 : (o.h || 1) * (o.old ? 0.95 : 0.97 + R() * 0.07);
   return { L, w, h, o };
+}
+
+/* the hollow of a hat, for the hair under it (actors/people.js, `tuck`): its middle at the brim, in the hat's own numbers */
+const CROWN = { cap: [[0.012, 1.735, 0.014], [0.086, 0.076, 0.103]], felt: [[0, 1.744, 0.012], [0.091, 0.096, 0.107]], straw: [[0, 1.748, 0.012], [0.094, 0.072, 0.109]] };   /* (inside the hat's flat faces, not its round) */
+function crown(w) {
+  const k = ['cap', 'felt', 'straw'].find((n) => w[n]); if (!k) return undefined;
+  const [c, r] = CROWN[k]; return (HS) => ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) });
 }
 
 /* ---------------- what is worn over it ----------------
@@ -77,7 +85,7 @@ function worn(L, w, HS) {
 export function dressed(id, name) {
   const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
   /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
-  const rig = person(q.L, own ? { id: 'iron:' + id, over: (hs) => worn(rig.spec, q.w, hs).geometry() } : {}), g = rig.mesh.geometry;
+  const rig = person(q.L, own ? { id: 'iron:' + id, over: (hs) => worn(rig.spec, q.w, hs).geometry(), under: crown(q.w) } : {}), g = rig.mesh.geometry;
   if (own) {
     const e = worn(rig.spec, q.w, rig.spec.headScale || 1.14).geometry(), n = g.attributes.position.count, out = new THREE.BufferGeometry();
     for (const k of ['position', 'color', 'normal', 'skinWeight', 'skinIndex']) { const a = g.attributes[k], b = e.attributes[k], T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize)); }

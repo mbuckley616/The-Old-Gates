@@ -75,7 +75,7 @@ const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
 const _p = new THREE.Vector3(), _v = new THREE.Vector3();
 // ---- the two on the hamlet's shore: bodies only (the townsfolk's manner: no name, no line, nothing to offer)
 const HOBS = [
-  { look: { skin: 0xc99a78, hair: 0x6a4a2c, tunic: 0x6f5a48, dress: 0x6f5a48, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', sleeve: 0x8a7a62, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x4a3c2a, bulk: 0.98, shoulders: 0.95 }, gesture: 'arms', scale: 0.97 },
+  { look: { woman: true, skin: 0xc99a78, hair: 0x6a4a2c, tunic: 0x6f5a48, dress: 0x6f5a48, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', sleeve: 0x8a7a62, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x4a3c2a, bulk: 0.98, shoulders: 0.95 }, gesture: 'arms', scale: 0.97 },
   { look: { skin: 0xb98a68, hair: 0x8a8478, tunic: 0x5a5a48, sleeve: 0x6a6252, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x4a3c2a, skirt: 'tunic', hairStyle: 'short', beard: 0x8a8478, bulk: 1.04, shoulders: 1.02 }, gesture: 'talk', scale: 1.01 },
 ];
 class Watchers {
