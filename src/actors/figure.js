@@ -178,9 +178,9 @@ const wSkirt = (x, y) => { const h = lerp(1, 0.14, sm(1.02, 0.75, y)), r = sm(-0
 // lower edge, which climbs from the chin to the corner, and what lies behind that edge is the neck's.
 const SKULL = curve([
   [1.568, 0.011, -0.075, -0.069, 2, 0], [1.5715, 0.022, -0.0815, -0.064, 2.3, 0], [1.577, 0.0312, -0.086, -0.053, 2.3, 0], [1.584, 0.039, -0.088, -0.038, 2.1, 0],
-  [1.591, 0.0455, -0.0875, -0.023, 1.9, 0], [1.597, 0.0505, -0.087, -0.009, 1.75, 0], [1.603, 0.0542, -0.0895, 0.005, 1.7, 0], [1.609, 0.0562, -0.0925, 0.028, 1.72, 0.02],
-  [1.615, 0.0574, -0.0952, 0.045, 1.75, 0.04], [1.622, 0.059, -0.0962, 0.058, 1.8, 0.06], [1.63, 0.0605, -0.0965, 0.068, 1.85, 0.08], [1.638, 0.062, -0.0962, 0.075, 1.9, 0.1],
-  [1.65, 0.065, -0.0945, 0.084, 2.1, 0.11], [1.662, 0.068, -0.0925, 0.0905, 2.3, 0.1], [1.684, 0.0695, -0.0905, 0.096, 2.55, 0.08], [1.7, 0.0715, -0.096, 0.098, 2.5, 0.09],
+  [1.591, 0.0455, -0.0875, -0.025, 1.9, 0], [1.597, 0.0525, -0.087, -0.013, 1.75, 0], [1.603, 0.0568, -0.0895, 0.0, 1.7, 0], [1.609, 0.0592, -0.0925, 0.016, 1.72, 0.02],
+  [1.615, 0.0608, -0.0952, 0.032, 1.75, 0.04], [1.622, 0.0622, -0.0962, 0.048, 1.8, 0.06], [1.63, 0.0635, -0.0965, 0.062, 1.85, 0.08], [1.638, 0.0647, -0.0962, 0.075, 1.9, 0.1],
+  [1.65, 0.0664, -0.0945, 0.084, 2.1, 0.11], [1.662, 0.068, -0.0925, 0.0905, 2.3, 0.1], [1.684, 0.0695, -0.0905, 0.096, 2.55, 0.08], [1.7, 0.0715, -0.096, 0.098, 2.5, 0.09],
   [1.712, 0.0737, -0.097, 0.098, 2.3, 0.11], [1.727, 0.0755, -0.0955, 0.097, 2.1, 0.12], [1.745, 0.075, -0.09, 0.093, 2.1, 0.1], [1.757, 0.0728, -0.083, 0.088, 2.1, 0.09],
   [1.772, 0.0672, -0.068, 0.079, 2.1, 0.07], [1.788, 0.053, -0.042, 0.06, 2.05, 0.04], [1.797, 0.033, -0.016, 0.036, 2, 0], [1.8, 0.006, 0.006, 0.016, 2, 0],
 ]);
@@ -190,8 +190,8 @@ const MOUTH = 1.615, MW = 0.025, LIPU = 0.0062, LIPL = 0.009;
 /* three faces on the one skull: how wide the jaw and chin, how long and broad the nose, how heavy the brow, how much
    cheekbone, how full the lips. A look picks one (`faceOf`), so a town is not all brothers; and a woman's is each of
    them made lighter (WOMAN) */
-const FACES = [{ jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1, lip: 1 }, { jaw: 1.04, chin: 1.15, nose: 0.92, noseW: 1.18, brow: 1.3, cheek: 0.8, lip: 0.9 }, { jaw: 0.95, chin: 0.84, nose: 1.1, noseW: 0.9, brow: 0.85, cheek: 1.4, lip: 1.08 }];
-const WOMAN = { jaw: 0.9, chin: 0.72, nose: 0.8, noseW: 0.84, brow: 0.3, cheek: 1.12, lip: 1.4 };
+const FACES = [{ jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1, lip: 1 }, { jaw: 1.04, chin: 1.15, nose: 0.92, noseW: 1.18, brow: 1.3, cheek: 0.8, lip: 0.9 }, { jaw: 0.97, chin: 0.84, nose: 1.1, noseW: 0.9, brow: 0.85, cheek: 1.4, lip: 1.08 }];
+const WOMAN = { jaw: 0.94, chin: 0.72, nose: 0.8, noseW: 0.84, brow: 0.3, cheek: 1.12, lip: 1.4 };
 let FV = { ...FACES[0], soft: 0 };
 const STYLES = ['short', 'long', 'tail', 'bun', 'bald'];
 const lookNo = (s) => Math.abs(((s.skin >> 3) * 7 + (s.hair >> 2) * 13 + Math.round((s.bulk || 1) * 100) * 31 + STYLES.indexOf(s.hairStyle) * 17 + (s.beard ? 5 : 0)) | 0);
@@ -215,8 +215,8 @@ function relief(x, y) {
   d -= 0.008 * gs(ex, 0.0125) * gs(y - EYE.y - 0.0005, y > EYE.y ? 0.011 : 0.0062);    /* the sockets: deep under the brow, and shallow where the cheek comes up to the lid */
   d += 0.0066 * FV.brow * gs(y - 1.7, 0.0064) * sm(0.004, 0.02, ax) * sm(0.072, 0.046, ax);   /* the brow's ridge */
   d -= 0.002 * gs(ax - 0.064, 0.012) * gs(y - 1.712, 0.016);                          /* the temples */
-  d += 0.0042 * FV.cheek * gs(ax - 0.053, 0.017) * gs(y - 1.66, 0.017);                /* the cheekbones */
-  d -= 0.0011 * FV.cheek * (1 - 0.5 * FV.soft) * gs(ax - 0.044, 0.016) * gs(y - 1.622, 0.02);   /* and the hollow under them */
+  d += 0.0034 * Math.min(FV.cheek, 1.25) * gs(ax - 0.053, 0.017) * gs(y - 1.66, y < 1.66 ? 0.03 : 0.017);   /* the cheekbones, which run down into the jaw's muscle: the side of the face is nearly flat from them to the jaw's corner (the slices) */                /* the cheekbones */
+  d -= 0.0007 * FV.cheek * (1 - 0.6 * FV.soft) * gs(ax - 0.038, 0.011) * gs(y - 1.624, 0.013);   /* and the hollow under them */
   /* the nose: a ridge from between the brows that grows to the tip, the tip rounded under, and a wing either side */
   if (y < 1.698 && y > 1.633) {
     const t = clamp01((1.694 - y) / 0.045), h = FV.nose * (y >= 1.649 ? lerp(0.007, 0.0255, Math.pow(t, 1.15)) * sm(1.699, 1.69, y) : 0.0255 * (0.3 + 0.7 * sm(1.636, 1.647, y)));
@@ -275,8 +275,9 @@ function jawW(x, y, z, row) {
    upper lid's edge stands `up` over the middle, just on the top of the iris, the lower `lo` under it; the opening is
    `half` to either side; the iris ends at `iris`. A blink is the upper lid turned down by `up + lo` */
 export const LID = { up: 23, lo: 27, half: 66, iris: 29.5 };
-const LOW = { y: 1.638, k: 0.87 };
-const lowY = (y, z) => (y < LOW.y ? LOW.y - (LOW.y - y) * lerp(1, LOW.k, sm(0.03, -0.02, z)) : y);
+const LOW = { y: 1.638, k: 0.87, top: 1.654 };
+/* (eased in from a little over the nose's foot: begun sharp at it, the turn was a level crease from the nose's wing to the ear) */
+const lowY = (y, z) => (y < LOW.top ? y + sm(LOW.top, LOW.y - 0.02, y) * (LOW.y - y) * (1 - lerp(1, LOW.k, sm(0.03, -0.02, z))) : y);
 /* for a check's measures */
 export const HEAD = { at: (y, phi, plain) => headAt(y, phi, plain), phiAt: (x, y) => phiAt(x, y), EYE, MOUTH, MW, CHIN, GONION, HS, HP, LOW, lowY, LID };
 const wHead = (x, y, z, row) => { const j = jawW(x, y, z, row); return j > 0.004 ? { head: 1 - j, jaw: j } : { head: 1 }; };
@@ -312,7 +313,7 @@ function head(M, s, Q) {
     k *= 1 - 0.13 * gs(y - 1.598, 0.0042) * sm(0.027, 0.008, ax) * (z < -0.06 ? 1 : 0);  /* under the lower lip */
     k *= 1 - 0.1 * sm(1.585, 1.57, y) * sm(0.02, 0.04, ax);                              /* along the jaw's edge */
     k *= 1 - 0.4 * under;                                                                 /* and under it */
-    c = mixc(c, [skin[0] * 1.1, skin[1] * 0.8, skin[2] * 0.76], (0.26 + 0.1 * FV.soft) * gs(ax - 0.048, 0.016) * gs(y - 1.645, 0.016));
+    c = mixc(c, [skin[0] * 1.1, skin[1] * 0.88, skin[2] * 0.84], (0.16 + 0.1 * FV.soft) * gs(ax - 0.044, 0.018) * gs(y - 1.648, 0.018) * sm(-0.028, -0.055, z));   /* (on the front of the cheek: by its place across the face alone it ran back to the ear as a band) */
     if (z < -0.06 && Q.face) {
       const lk = sm(MW + 0.0025, MW - 0.0015, ax) * (d >= 0 ? sm(LIPU + 0.002, LIPU - 0.0014, d) : sm(LIPL + 0.0022, LIPL - 0.0016, -d));
       /* the upper lip is turned down to the line and lies in its own shade; the lower faces the sky */
@@ -425,8 +426,8 @@ function beard(M, s, Q, phiOf, nu, YS, jm, P) {
      the jaw it grows out of the skin (the skin's colour, and no thickness), so close to it has no edge like a mask's */
   const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), skin = C(s.skin), full = !!s.beardFull, T = full ? 0.0105 : 0.0034;
   const cover = (x, y, phi) => {
-    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = lerp(1.633, 1.672, sm(26, 76, deg)) + 0.03 * sm(64, 80, deg);
-    let m = sm(top + 0.005, top - 0.007, y) * (y < GONION + 0.003 ? 1 : sm(96, 80, deg)) * (1 - 0.55 * sm(1.66, 1.7, y));
+    const ax = Math.abs(x), deg = Math.abs(phi) * 180 / Math.PI, d = y - MOUTH, top = Math.max(lerp(1.634, 1.615, sm(MW - 0.002, MW + 0.008, ax)), lerp(1.626, 1.64, sm(30, 76, deg)) + 0.06 * sm(66, 80, deg));   /* over the lip; and one line from the mouth's corner to the sideburn, the cheek bare above it */
+    let m = sm(top + 0.004, top - 0.02, y) * (y < GONION + 0.003 ? 1 : sm(96, 80, deg)) * (1 - 0.55 * sm(1.66, 1.7, y));
     m *= 1 - sm(MW + 0.005, MW - 0.001, ax) * sm(LIPU + 0.004, LIPU + 0.0005, d) * sm(-LIPL - 0.004, -LIPL - 0.0005, d);   /* the lips are bare */
     m *= 1 - 0.75 * gs(ax, 0.003) * sm(LIPU, LIPU + 0.004, d) * sm(0.02, 0.015, d);                                      /* and it parts under the nose */
     if (!full) m *= 0.75 + 0.25 * sm(1.64, 1.61, y);
@@ -436,9 +437,9 @@ function beard(M, s, Q, phiOf, nu, YS, jm, P) {
   const M0 = rows.map((j) => cols.map((i) => cover(P[j * nu + i][0], YS[j], phiOf(i, YS[j]))));   /* (the face's own points, made once) */
   M.grid(nu, rows.length, (i, jj) => {
     const j = rows[jj], y = YS[j], p = P[j * nu + i], m = M0[jj][i], n = outOf(p);
-    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = 0.0005 + T * m * lump, drop = full ? 0.008 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
+    const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = 0.0007 + T * Math.pow(m, 2.4) * lump, drop = full ? 0.008 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
     const q = [p[0] + n[0] * t, p[1] + Math.min(0, n[1]) * t - drop, p[2] + n[2] * t - drop * 0.25];
-    return { p: q, c: mixc(mul(skin, 0.9), mul(col, 0.8 + 0.3 * lump), Math.pow(Math.min(1, m * 1.25), 0.7)), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };
+    return { p: q, c: mixc(skin, mul(col, 0.8 + 0.3 * lump), sm(0.02, 0.42, m)), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };
   }, { wrap: true, capA: full, inside: HEADC, keep: (i, jj) => Math.max(M0[jj][i], M0[jj][(i + 1) % nu], M0[jj + 1][i], M0[jj + 1][(i + 1) % nu]) > 0.02 });
 }
 
