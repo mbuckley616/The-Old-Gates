@@ -105,6 +105,7 @@ class Zone {
       if (f.high && (feet < y - 0.1 || feet > y + 0.6)) continue;
       if (y > g && y <= feet + 0.65) g = y;
     }
+    if (this.rock) g = this.rock.ground(x, z, feet, g);   /* a rock that is a field, on the diving test's links alone (world/searock.js; Session 3614) */
     return g;
   }
   // push a standing body of radius r out of whatever it overlaps; returns true if it touched anything
@@ -146,6 +147,7 @@ class Zone {
         }
       }
     }
+    if (this.rock && this.rock.push(p, r, feet, height)) hit = true;
     return hit;
   }
   // whether the middle of a standing body moved from x0, z0 to x1, z1 keeps clear of every wall (what stands from under
@@ -172,6 +174,7 @@ class Zone {
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
     if (this.roof && y > this.roof(x, z) - 0.15) return true;
+    if (this.rock && this.rock.blocked(x, y, z)) return true;
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
     for (const it of a) {
       if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
