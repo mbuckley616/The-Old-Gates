@@ -165,6 +165,7 @@ const inside = (id, lx, lz, tx, tz) => { const h = HOUSES.find((q) => q.id === i
 // the vale (tools/curve.mjs prints them; Session 3166), a little raised in guard and roll for a hand that uses both.
 const upTo = (q, s) => { for (const k of Object.keys(QUESTS[q].stages).map(Number).sort((a, b) => a - b)) if (k <= s) setStage(q, k); };
 const met = (...ids) => { for (const id of ids) S.c.met[id] = true; };
+const lost = (e) => { console.error('jump', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); };   /* a module a jump-in fetches that did not come (Session 3680) */
 const carry = (...ids) => { for (const id of ids) { give(id, 1, true); if (ITEMS[id].type !== 'potion') equip(id); } };
 const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
   const k = S.c.skills; k.blade = [blade, 0]; k.guard = [guard, 0]; k.acrobatics = [acrobatics, 0]; k.athletics = [athletics, 0];
@@ -982,6 +983,13 @@ export const JUMPS = {
   wisp: { name: 'Wisps by a bridge', what: 'On the great bridge in the Old Gate’s hall, a long drop on both sides, with a sword and nothing else. One wisp hangs over the drop ahead; two more wait at the far end. When one whistles and draws tight it is about to blow: hold your guard up to it, roll, or stand in the middle. When it pulls, walk away. When it has done two of these it sinks beside you, dim, and a sword reaches it.', zone: 'gate',
     say: 'Walk ahead. Guard or roll when it whistles, and strike it when it sinks to the bridge.',
     at: [33, -103, Math.PI / 2], y: 12, setup() { blooded(); setFlag('been_inside'); setFlag('wind_keepers', 'wisp'); } },
+  /* a wisp for each of the other five gates (Session 3680; actors/gate-wisps.js, fetched only when one of these is opened), on these two links alone */
+  wisps: { name: 'Five wisps, one for each gate', what: 'A clear shore at nightfall, with a sword, a shield and a torch in your pack. Five small enemies stand in a wide ring about you, too far apart to meet two at once. Straight ahead is fire. Then, turning right each time: water, stone, shadow (between four lamps) and light. Fire: leave it alone while it swells. Water: a strong blow as it draws itself up freezes it. Stone: get close when it has thrown its stones. Shadow: listen for a breath behind you, and turn round. Light: look away or guard before it flashes.', hour: 20.6,
+    say: 'Ahead is fire. Then, turning right: water, stone, shadow, light.',
+    at: FIELD_AT, setup() { seasoned(); give('torch', 1, true); }, open() { const w = S.w; import('../actors/gate-wisps.js').then((m) => S.w === w && m.ring(FIELD_AT)).catch(lost); } /* (and not into another jump, begun while the file was coming) */ },
+  'wisps-dead': { name: 'The light wisp and two undead', what: 'The same shore at nightfall, with a sword and a shield. Two undead stand ahead, and a small bright wisp hangs behind them. Put one of the undead down and the wisp goes to hang over it, and in about two seconds it gets up again. Any blow at the wisp stops it. Its flash turns your view white unless you look away or have your guard up.', hour: 20.6,
+    say: 'Walk ahead. What you put down gets up again while the light is there.',
+    at: FIELD_AT, setup() { seasoned(); }, open() { const w = S.w; import('../actors/gate-wisps.js').then((m) => S.w === w && m.dead(FIELD_AT)).catch(lost); } },
   /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these two links alone: on the apron before the keeper's ground, the hall's dead put down */
   leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
     say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
