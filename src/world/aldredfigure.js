@@ -480,7 +480,7 @@ function circlet(F, scale, pos, nor, col, idx) {
 /* how far a part runs on under its finer neighbour, in its own cells: a cut's last cells are thrown away or drawn out
    to the stone, and at 0.6 of a cell the coarse part ended short of the fine one and the sky showed between them */
 const OVER = 1.7;
-export const CUT = { eyes: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.6, body: 2 };
+export const CUT = { eyes: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.7, body: 2 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
 export function buildFigure(o = {}) { const k = carving(o); for (const _ of k.work); delete BEGUN[k.key]; return k.geo; }
