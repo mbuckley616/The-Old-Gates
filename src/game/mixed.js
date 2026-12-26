@@ -122,6 +122,8 @@ export const Mixed = {
     if (!this.page) return; const c = this.S, s = this.spout; if (s && (s.at !== G.t || p.mode !== 'move')) this.spout = null; if (p.grounded || p.wet > 0.3) this.aired = false;
     /* ice is let go of by whatever takes you off it for good; a plain jump keeps it */
     if (p.icy && !p.grounded && (p.gliding || this.spout || p.missile && c.pw && c.pw.kind === 'fly' || (p.leaping && p.vel.y > 2))) c.icy(false);
+    /* stone's jump still being gathered as you run off an edge is let go there, with what it has: on this link you run at jumps twice as fast, and it was lost and you dropped */
+    if (this.on && p.charge >= 0 && !p.grounded && p.mode === 'move' && p.coyote > 0 && p.coyote <= 0.05 && Input.down('jump')) { const down = Input.down; Input.down = () => false; try { p.leapStep(dt, 0, 0, false); } finally { Input.down = down; } }
     /* where a power has put you, the fall from it does you no harm: one power's height is not another's death. It is over when you stand on anything that is not itself a power */
     const pane = c.pane && p.grounded && Math.abs(p.pos.y - c.pane.y) < 0.12; if (p.leaping || this.spout || pane || (c.pw && c.pw.kind !== 'burst')) this.lifted = true; else if (p.grounded || p.wet > 0.3) this.lifted = false; if (this.lifted && !p.grounded) p.softFall = true;
     /* the crossing, timed from the first slope to the round stage */
