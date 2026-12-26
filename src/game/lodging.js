@@ -14,7 +14,7 @@
 // 3603): `vale-room` in Ashenmoor's inn and `wick-room` in Hearthwick's. Each room has its own chest and none knows of
 // another's (`elsewhere` says where else you have things). Prices are first guesses; every word is a plain draft.
 import { G } from './ctx.js';
-import { S, ITEMS, count, give, take, pay, roomFor, FULL_OF, clockHours } from './state.js';
+import { S, ITEMS, count, give, take, pay, clockHours } from './state.js';
 import { dayShort } from './calendar.js';
 
 /* `week` its price in gold; `most` how many weeks ahead may be paid for; `up` where it is, `has` what it is, `shut` what is
@@ -82,10 +82,9 @@ export function stow(id, item, n = 1) {
   const k = Math.min(n, spare(item)); if (!LET[id] || !(k > 0) || !take(item, k)) return 0;
   const L = store(id), e = L.find((q) => q[0] === item); if (e) e[1] += k; else L.push([item, k]); G.emit('store', id); return k;
 }
-/* and take `n` back out, as many as the pack has room for */
+/* and take `n` back out */
 export function fetch(id, item, n = 1) {
-  const L = store(id), i = L.findIndex((q) => q[0] === item), k = i < 0 || !ITEMS[item] ? 0 : Math.min(n, L[i][1], roomFor(item)); if (!(k > 0)) return 0;
+  const L = store(id), i = L.findIndex((q) => q[0] === item), k = i < 0 || !ITEMS[item] ? 0 : Math.min(n, L[i][1]); if (!(k > 0)) return 0;
   L[i][1] -= k; if (L[i][1] <= 0) L.splice(i, 1); give(item, k, true); G.emit('store', id); return k;
 }
-export const full = (item) => (roomFor(item) <= 0 ? FULL_OF(item) : '');
 G.lodging = { LET, paid, lapsed, daysLeft, payRent, kept, stow, fetch, spare, held };

@@ -7,6 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
+import { whenFar } from '../world/far.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -70,7 +71,7 @@ const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s 
 G.valeNames = PLACE_NAMES;   /* the journal's places are these too (game/journal.js; Session 3594) */
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
 export const after = (sec, fn) => timers.push({ t: sec, fn });
-/* the one meaning of "with enemies near": a rest's, and a draught poured back into the flask (game/state.js, `cannot`) */
+/* the one meaning of "with enemies near": a rest's (and the flask page's button, ui/panels.js) */
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
@@ -91,19 +92,23 @@ function addChest(d) {
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
+  /* the vale's own, now, or when the vale is first made if the game began elsewhere (main.js; Session 3669) */
+  const vale = () => {
   const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -51, z: -62, yaw: -Math.PI / 2, reach: 1 } /* on the descent's first landing since Session 3446 */, ...GATE_CHESTS /* the rooms off the nave (world/oldgate.js; Session 3446) */];
   for (const d of defs) addChest(d);
+  for (const h of G.built.herbs) addHerb(h);
+  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' }); spots.push(...Market.spots);
+  for (const s of G.hall.spots) spots.push(s);
+  for (const s of G.crypt.spots) spots.push(s);
+  };
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
      are made then and not here (Session 3334) */
   const addHerb = (h) => { const mesh = plant(h); mesh.visible = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false, zone: h.zone || 'vale', kind: h.kind || 'moonwort' }); };
   const take = (id, out) => { for (const h of out.herbs || []) addHerb({ ...h, zone: h.zone || id }); for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
-  G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
+  if (G.built) vale();
+  G.on('built', (id, out) => (out === G.built ? vale() /* (the vale itself; a place of its own that is put up later says 'vale' too: actors/gargoyle.js) */ : take(id, out))); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
-  for (const h of G.built.herbs) addHerb(h);
-  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' }); spots.push(...Market.spots);
-  for (const s of G.hall.spots) spots.push(s);
-  for (const s of G.crypt.spots) spots.push(s);
 }
 function syncProps() {
   for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
@@ -217,7 +222,7 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
-  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
+  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; if (G.hall) { G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt'; }
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
   G.sky.setInterior(out ? null : G.rooms && G.rooms[name] ? G.rooms[name].light : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();
@@ -287,12 +292,15 @@ export function leaveCrypt() {
     fadeTo(0, 2.8, () => { tint.setRGB(0, 0, 0); G.control = true; busy = false; });
   });
 }
+/* the dark before another place, and no lighter until Ironhaven's files are here: the place may be one of theirs, or the
+   point one wakes at (world/far.js; Session 3669). They are in a second or two after the start, so this is seldom a wait */
+export const darkFar = (secs, fn) => fadeTo(1, secs, () => whenFar(fn));
 /* Out of one region and into its neighbour, on foot (world/regions.js, `wayAt`): the screen goes dark as you reach
    the edge, the neighbour is loaded, and you stand as far inside it as the way sets, facing as you faced, with the
    neighbour's name over you. Whoever was after you is left behind (a foe whose zone is not yours gives up) */
 export function travel(w) {
   if (busy) return; busy = true; G.control = false;
-  fadeTo(1, 0.7, () => {
+  darkFar(0.7, () => {
     const p = G.player, [x, z] = landing(w, p.pos.x, p.pos.z), yaw = p.yaw;
     showZone(w.to); place(p, x, z, yaw); if (G.ride) G.ride.crossed(w.to); /* mounted, and still mounted (Session 3578) */ spawnFoes();
     G.hud.lastPlace = ''; Save.write();
@@ -304,7 +312,7 @@ export function travel(w) {
    the place's `name`, whether it is a gate's door going in (`gate`), and what is done once you stand there (`then`) */
 export function enterZone(name, to) {
   if (busy) return; busy = true; G.control = false; say('door', G.player.pos);
-  fadeTo(1, 0.6, () => {
+  darkFar(0.6, () => {
     const p = G.player; showZone(name);
     if (to) place(p, to.x, to.z, to.yaw, to.y); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
     G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
@@ -340,7 +348,7 @@ export const spotOf = (id) => spots.find((s) => s.id === id) || null;
 export const addSpot = (s) => { spots.push(s); return s; };
 export function respawn() {
   if (busy) return; busy = true;
-  fadeTo(1, 0.6, () => {
+  darkFar(0.6, () => {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */

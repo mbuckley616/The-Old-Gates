@@ -2,6 +2,7 @@
 // A cloak: a small sheet of points hung from the shoulders, pulled by its own weight and the wind, kept off the body.
 import { lambert, U } from '../render/shared.js';
 
+export const mappedCloth = (map, cutout) => lambert({ vertexColors: true, side: THREE.DoubleSide, map, alphaTest: cutout ? 0.5 : 0 }, { key: cutout ? 'cape-cut' : 'cape-map' });
 const V3 = THREE.Vector3;
 const _pa = new V3(), _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
 const W = 6, H = 8;
@@ -44,11 +45,11 @@ export class Cape {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n * 3), 3));
     }
     /* `o.map`: a picture laid over the cloth's own columns (a cloak's pattern, drawn in code: actors/cloaks.js), under the point colours */
-    this.mesh = new THREE.Mesh(g, o.map ? lambert({ vertexColors: true, side: THREE.DoubleSide, map: o.map, alphaTest: o.cutout ? 0.5 : 0 }, { key: o.cutout ? 'cape-cut' : 'cape-map' }) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
+    this.mesh = new THREE.Mesh(g, o.map ? mappedCloth(o.map, o.cutout) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
-    this.spread = 0;
+    this.spread = 0; this.held = 1; this.low = 0;   /* `held`: how firmly, 0 to 1: a glider who floats sculls with the hands and lets the hem go. `low`: how far, 0 to 1, no point of it may stand over its own shoulder pin: a glider's swings threw it up over the head (Session 3677) */
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
     this.under = null; this.blade = null;
     // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
@@ -87,7 +88,7 @@ export class Cape {
     if (!this.pinned) { pp.set(pc); this.pinned = true; }
     const rv = this.len / (H - 1) * sc, rh = (this.pins ? this.across : this.wide * 2 / (W - 1) * 1.06) * sc, FLARE = this.pins ? this.flare : 0.035;
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
-    const wind = U.uWind.value;
+    const wind = U.uWind.value, LIFT = this.reach > 0.75 ? 0.35 + 0.85 * this.held : 0.35;   /* only a cloak whose hem is held out in the hands is borne up as a wing is */
     // a glider's cloak lies over the back. Spread, nothing of it over the trunk may come before the plane of the back:
     // the body pushes cloth out of itself by the nearest way, and for a hem stretched from hand to hand under a lying
     // body that way was the front, so the cloak hung under the chest (his note of 9 Dec, Session 3176)
@@ -113,7 +114,7 @@ export class Cape {
         const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5; const BLOW = this.pins ? BLOW0 * Math.pow((k / W | 0) / (H - 1), 2) : BLOW0;   /* (a cloak on the shoulders lifts at its hem; it does not go sideways from the neck) */
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sp * 1.2) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sp * LIFT) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W * 3; i++) p[i] = pp[i] + (pc[i] - pp[i]) * f;
@@ -125,8 +126,8 @@ export class Cape {
           if (this.stiff && j > 1) this.unfold(k - 2 * W, k, rv * 2 * (0.9 + 0.09 * this.stiff), this.stiff);
         }
         if (sp > 0.02 && this.reach > 0.75) for (let s = 0; s < 2; s++) {
-          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
-          p[a] += (_w.x - p[a]) * sp; p[a + 1] += (_w.y - p[a + 1]) * sp; p[a + 2] += (_w.z - p[a + 2]) * sp;
+          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const hd = sp * this.held, a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
+          p[a] += (_w.x - p[a]) * hd; p[a + 1] += (_w.y - p[a + 1]) * hd; p[a + 2] += (_w.z - p[a + 2]) * hd;
         }
         // off the body: the chest, the hips, the thighs
         for (let k = W; k < this.n; k++) {
@@ -155,6 +156,7 @@ export class Cape {
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
             if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
           }
+          if (this.low > 0.02) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.03 * sc; if (over > 0) p[a + 1] -= over * 0.6 * this.low; }
           if (this.bent > 0.02) {
             /* behind the back, or, past the hips, behind the legs: whichever is the shorter way. Left to its weight it slid
                over the shoulders as they went down and hung before the breast when they came up again (Session 3650) */

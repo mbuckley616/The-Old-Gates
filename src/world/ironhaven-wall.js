@@ -155,10 +155,10 @@ function tools(M, zone) {
 const across = (a) => Math.atan2(-Math.cos(a), -Math.sin(a)), along = (a) => -a;
 
 /* a fire basket on three legs: iron, and the fire in it (SURF.ember burns at any hour) */
-function brazier(K, x, y, z, k = 1) {
+function brazier(K, x, y, z, k = 1, legs = 3) {
   const M = K.M;
   K.ink(IRON, SURF.plain, 0.04);
-  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; M.box(x + Math.cos(a) * 0.42 * k, y + 0.55 * k, z + Math.sin(a) * 0.42 * k, 0.05 * k, 0.55 * k, 0.05 * k, 0, 0.9); }
+  for (let i = 0; i < legs; i++) { const a = i * 2.094 + 0.4; M.box(x + Math.cos(a) * 0.42 * k, y + 0.55 * k, z + Math.sin(a) * 0.42 * k, 0.05 * k, 0.55 * k, 0.05 * k, 0, 0.9); }
   M.drum(x, y + 1.0 * k, z, 0.42 * k, 0.66 * k, 0.5 * k, 8, false, 0.8);
   K.ink(FIRE, SURF.ember, 0.1); M.drum(x, y + 1.4 * k, z, 0.5 * k, 0.3 * k, 0.16 * k, 6, true, 1);
   for (const [ox, oz, r, hh] of [[0.14, -0.1, 0.24, 0.95], [-0.2, 0.08, 0.2, 0.7], [0.06, 0.22, 0.17, 0.55]]) M.drum(x + ox * k, y + 1.5 * k, z + oz * k, r * k, 0, hh * k, 4, false, 1);
@@ -545,7 +545,8 @@ function gate(K, g, D) {
   }
   /* a standing fire either side of the outer arch: an iron column and its basket (the lesser gates', on an arm) */
   for (const q of [-1, 1]) {
-    if (g.pale) { const x = q * (h + 1.5), z = zf + 1.6; K.ink(IRON, SURF.plain, 0.04); M.drum(x, 0, z, 0.34, 0.16, 3.2, 6, false, 0.8); M.drum(x, 0, z, 0.55, 0.3, 0.4, 6, false, 0.8); brazier(K, x, 2.6, z, 1.5); K.circle(x, z, 0.36, -1e9, 4.4);
+    if (g.pale) { const x = q * (h + 1.5), z = zf + 1.6; K.ink(IRON, SURF.plain, 0.04); M.drum(x, 0, z, 0.34, 0.16, 4.2, 6, false, 0.8); M.drum(x, 0, z, 0.55, 0.3, 0.4, 6, false, 0.8); brazier(K, x, 2.6, z, 1.5, 0);   /* (on the column, not on legs that hang beside it) */
+      K.circle(x, z, 0.36, -1e9, 4.4);
       K.ink(PALE, SURF.carved, 0.05); M.box(0, cr + 0.5, zf + 0.16, 0.42, 0.62, 0.16, 0, 1); }
     else { const x = q * (h + 1.3), y = Math.min(sp, 4.6), z = zf + 1.0; K.ink(IRON, SURF.plain, 0.04); M.box(x, y + 0.95, zf + 0.5, 0.06, 0.06, 0.5, 0, 1); brazier(K, x, y, z, 0.8); }
   }

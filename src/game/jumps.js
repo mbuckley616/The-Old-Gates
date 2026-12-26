@@ -12,7 +12,7 @@ import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
-import { OLDGATE, GATE_MATES } from '../world/oldgate.js';
+import { OLDGATE, GATE_FOES, GATE_MATES } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
 import { SECRET_AT } from '../world/gatesecret.js';   /* something hidden in it (Session 3521) */
 import { FOLK, SITES, HALL, HOUSES, TORS, torFoot, PACKS, ROAM, roamAt, TALL, tallAt, SHRINE, shrineAt } from '../world/layout.js';
@@ -34,10 +34,10 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
-import { ironJumps } from '../world/ironhaven-parts.js';   /* the jump-ins of Ironhaven's pieces, each written in its piece's own module */
+import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
-import { FLASK_WOLF } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
+import { FLASK_MEN } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
 import { WOOD_AT } from '../world/woodlife.js';   /* the Deepwood's wildlife (Session 3493), on a line of its own */
 import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Session 3403), on a line of its own */
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
@@ -45,7 +45,7 @@ import { RIDE, standings } from '../world/greatwood.js';   /* the ride through t
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
-import { chaseJumps } from './chase.js'; import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
+import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
 import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
 stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
@@ -99,7 +99,7 @@ import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things
 import { facesJump } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
 import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
-import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
+import { STATUE_AT } from '../world/aldred-at.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -172,9 +172,11 @@ const hand = (blade, guard, acrobatics, athletics, level, hp, stam) => {
 // has come down the hill and seen the village
 function arrived() { upTo('out_of_dark', 100); }
 // has done Bram's five and carries his iron, with the forge hammer he sent you in with still in the pack
-function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); give('draught', 2, true); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
+function blooded() { arrived(); met('bram'); upTo('first_blood', 100); upTo('strange_markings', 5); give('smith_hammer', 1, true); carry('iron_sword'); earn(30, true); hand(22, 16, 16, 16, 3, 10, 10); }
 // has heard Edna out and dressed for the keeper
-function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); give('draught', 1, true); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
+function seasoned() { blooded(); met('edna', 'captain'); upTo('strange_markings', 10); carry('round_shield', 'leather_jerkin'); earn(30, true); hand(32, 18, 18, 18, 5, 30, 10); }
+/* the Old Gate cleared to its keeper's ground, and the Sky Leviathan before it (Session 3671) */
+function leviathans() { seasoned(); hand(40, 28, 28, 28, 9, 50, 30); carry('steel_sword', 'steel_shield'); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = S.w.dead.warden = true; for (const o of GATE_FOES) S.w.dead[o.id] = true; setFlag('leviathan'); }
 // the keeper is down and the ring is under the hand
 function keeperDown() { seasoned(); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; S.w.dead.warden = true; setFlag('warden_dead'); setFlag('been_inside'); upTo('strange_markings', 20); carry('warden_brand'); give('ember', 3, true); earn(120, true); }
 
@@ -201,7 +203,7 @@ function schooled(school, weapon = 'iron_sword', foes = true) {
 const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
 const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
 const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
-const GLIDE_SAY = 'Hold jump in the air to glide. Hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Press no direction and you float straight down. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
@@ -493,16 +495,16 @@ export const JUMPS = {
   /* Greywatch, the fort (Session 3481; backlog 4.6; world/greywatch.js): from its side path, inside its gate, and on the tower's roof */
   greywatch: { name: 'Greywatch, the fort', what: 'The upland of the second area on a clear morning, on a side path off the road. Ahead and uphill, a ruined fort: a ring wall with a gatehouse, and a tall tower behind it. Outlaws hold it: two on the path, two archers on the wall by the gate, six in the yard with their chief. There are three ways in: the gate, a gap in the wooden palisade on the right-hand side, and a low broken corner round the back. You have a sword, a shield, a bow and four lockpicks.', hour: 9, zone: 'deepwood',
     say: 'The fort is ahead. Pick your way in: the gate, the gap on the right, or the low corner behind.',
-    at: GREY_AT.path, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 40, true); S.c.skills.bow = [22, 0]; give('draught', 2, true); give('lockpick', 4, true); } },
+    at: GREY_AT.path, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 40, true); S.c.skills.bow = [22, 0]; give('lockpick', 4, true); } },
   'greywatch-yard': { name: 'Greywatch: inside the gate', what: 'In the fort’s gate arch, and they have seen you: six outlaws in the yard, their chief by the fire, two of them archers. The arch is narrow: fight there and they come at you one or two at a time. Low walls, casks and tents give cover from arrows. Two more archers on the wall above the gate are watching the path and have not seen you. A stair on the left goes up to the wall. A locked strongbox stands by the big tent on the far left; you have four lockpicks. The two on the path outside are already down.', hour: 9, zone: 'deepwood',
     say: 'Six in the yard. Hold the arch, or use the cover.',
-    at: GREY_AT.yard, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 40, true); S.c.skills.bow = [22, 0]; give('draught', 2, true); give('lockpick', 4, true); for (const id of GREY_AT.outside) S.w.dead[id] = true; } },
+    at: GREY_AT.yard, setup() { seasoned(); give('hunting_bow', 1, true); give('arrow', 40, true); S.c.skills.bow = [22, 0]; give('lockpick', 4, true); for (const id of GREY_AT.outside) S.w.dead[id] = true; } },
   'greywatch-chief': { name: 'Greywatch: the Outlaw Chief', what: 'In the fort’s gate arch on a clear morning, the rest of the fort already beaten. The Outlaw Chief stands by the fire in the yard, fourteen metres ahead: the biggest man here, a wolf pelt on his shoulders and a great axe in both hands. He has five blows, each with its own wind-up; gold light on the axe can be parried, red cannot. Stand on him and only swing and he sweeps you off your feet. Once, when he is well hurt, he bellows and the fort’s horn answers: two outlaws run in from outside. He is open while he calls. He always leaves his horn.', hour: 9, zone: 'deepwood',
     say: 'Greywatch, with only its chief left. He is ahead of you, by the fire.',
-    at: GREY_AT.yard, setup() { seasoned(); give('draught', 2, true); for (const id of GREY_AT.ids) if (id !== GREY_AT.chief) S.w.dead[id] = true; } },
+    at: GREY_AT.yard, setup() { seasoned(); for (const id of GREY_AT.ids) if (id !== GREY_AT.chief) S.w.dead[id] = true; } },
   'chief-heavy': { name: 'The Outlaw Chief, with a heavy weapon', what: 'The Outlaw Chief again, alone in his fort, and this time a greatsword is in your hands, with a mace and an axe in your inventory to change to. Try to beat him by only clicking, with the light attack or the heavy: he should beat you, whichever weapon you hold. Then roll or step back when he winds up, and hit him while he is off balance: that is when the weight of these weapons pays.', hour: 9, zone: 'deepwood',
     say: 'The chief, and a greatsword in your hands. A mace and an axe are in your inventory.',
-    at: GREY_AT.yard, setup() { seasoned(); for (const id of ['iron_mace', 'wood_axe']) give(id, 1, true); carry('iron_greatsword'); S.c.skills.blunt = [18, 0]; give('draught', 2, true); for (const id of GREY_AT.ids) if (id !== GREY_AT.chief) S.w.dead[id] = true; } },
+    at: GREY_AT.yard, setup() { seasoned(); for (const id of ['iron_mace', 'wood_axe']) give(id, 1, true); carry('iron_greatsword'); S.c.skills.blunt = [18, 0]; for (const id of GREY_AT.ids) if (id !== GREY_AT.chief) S.w.dead[id] = true; } },
   'greywatch-top': { name: 'Greywatch: the top of the tower', what: 'On what is left of the tower’s roof, twenty metres up, the fort cleared below you. Ahead, south and east: the broad water, the old bridge and the road you came by, and the farmland beyond. Behind you the wood stands taller than the tower. A chest is beside you. To try the climb itself, drop down inside the tower and come back up: ten jumps and pulls round the inside walls. Mind the open side of the roof: the fall kills.', hour: 9, zone: 'deepwood',
     say: 'The chest is beside you. The climb is inside the tower, below.',
     at: GREY_AT.top, y: GREY_AT.topY, setup() { seasoned(); give('lockpick', 4, true); for (const id of GREY_AT.ids) S.w.dead[id] = true; } },
@@ -761,12 +763,12 @@ export const JUMPS = {
     at: [GARG_AT.x, GARG_AT.z + 24, 0], setup() { blooded(); carry('round_shield'); setFlag('gargoyle'); setFlag('gods-quiet'); } },
   /* Aldred's statue (Session 3526; world/aldredstatue.js): in a court of its own on a quiet rise in the vale's south-west,
      put up for this jump alone until Ironhaven is built to hold it. You stand fifteen metres before it, looking up */
-  'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, and stands nowhere in the game but here.', hour: 8.5,
+  'aldred-statue': { far: true, name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, and stands nowhere in the game but here.', hour: 8.5,
     at: [STATUE_AT.x - Math.sin(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.z - Math.cos(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.yaw + Math.PI], y: STATUE_AT.y, setup() { blooded(); setFlag('aldred-statue'); }, open() { G.cam.pitch = -0.2; } },
   /* the new figure (Session 3536; actors/figure.js, actors/people.js): the player rebuilt, on these two links alone. The
      first stands the old body and three levels of the new in a row by the road, with five more doing things behind
      them; the second is a fight in the new body. `?level=A`, `B` or `C` after either picks what you wear there */
-  'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead three bodies stand in a row with a name over each: the body everyone has now, level B as it was first shown, and level B now, with its head, jaw and mouth made again. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated (a woman in a long skirt), speaking (a woman), and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself. Nothing else in the game has changed its body.', hour: 8.5,
+  'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead two bodies stand in a row with a name over each: the body everyone had before, and the one everyone has now. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated (a woman in a long skirt), speaking (a woman), and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself.', hour: 8.5,
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
   'people-clothes': clothesJump(blooded),
   'people-eyes': eyesJump(blooded),
@@ -774,9 +776,9 @@ export const JUMPS = {
   'faces-range': facesJump(blooded),
   'faces-moods': moodsJump(blooded),
   /* a talk seen from close on the one speaking (game/talkview.js; Session 3658; his C on #3165), with the new bodies on for this link */
-  'talk-close': { name: 'A talk, seen close', what: 'Mid-morning at the Crown’s camp under the North Door, two steps from Captain Ronan, with the new bodies switched on for this link only. Press E: the view moves in on his head and shoulders, above the page, and stays on him while you answer. Ask “What’s inside?” and his face changes with the line. Say farewell and the view goes back behind you.', hour: 10,
+  'talk-close': { name: 'A talk, seen close', what: 'Mid-morning at the Crown’s camp under the North Door, two steps from Captain Ronan. Press E: the view moves in on his head and shoulders, above the page, and stays on him while you answer. Ask “What’s inside?” and his face changes with the line. Say farewell and the view goes back behind you.', hour: 10,
     at: before('captain', 2.4), setup() { blooded(); setFlag('people-all'); } },
-  'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
+  'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* the dead made over (Session 3636; actors/dead.js): all twelve to walk among, and three to fight */
   'dead-show': { name: 'The dead: all twelve', what: 'The west road on a clear morning. Twelve of the dead stand in three rows a few steps ahead: the soldiers of the gates in front, those of the graves behind them, the burnt ones of the Crypt of Embers at the back. They do not see you: walk among them and look. Strike one and it fights.', hour: 8.5,
@@ -788,16 +790,15 @@ export const JUMPS = {
     at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
   'dead-rise': { name: 'The dead: one that rises', what: 'The west road on a clear morning, with a sword and a shield. One of the graves’ dead kneels on the road eight metres ahead. Beaten, it falls apart into a heap of bones, stirs and rattles, and after about four seconds draws together and stands again with half its health, once. Strike the heap and it is ended.', hour: 8.5,
     at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-rise'); } },
-  /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
-     until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
-     Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */
-  'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue, with the new bodies switched on for this link only. You are the new figure. Nobody else here is yet: the townsfolk’s hats, hoods, dresses and aprons and the watch’s mail hoods and short capes are things the new figure cannot wear so far, and whoever wears one keeps the old body. This link is here so that the town can be looked at again the day it can.', hour: 11, zone: 'ironhaven',
+  /* everyone in the new body (Session 3610; actors/people.js): the four links it was judged on before it was given to
+     everyone (Session 3674). The player at level B; everyone else B within thirty metres and the light body beyond */
+  'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue. Everyone here is in the new body: the townsfolk in their hats, hoods, dresses and aprons, and the watch.', hour: 11, zone: 'ironhaven',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, 0], setup() { blooded(); setFlag('people-all'); } },
-  'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square, with the new bodies switched on for this link only. You are the new figure, and so is everyone the new figure can dress: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it). Those in hoods, dresses and aprons still wear the old body.', hour: 15,
+  'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square. Everyone is in the new body: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it).', hour: 15,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); setFlag('people-all'); } },
-  'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning, with the new bodies switched on for this link only. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,
+  'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-all'); setFlag('people-fight'); } },
-  'people-soldiers': { name: 'The new bodies: a patrol against outlaws', what: 'The road north of Ashenmoor at eight in the morning, with the new bodies switched on for this link only. Two soldiers of the Crown are walking down the road toward you, and three outlaws in the new body stand in the grass beside them: the soldiers fight them, and you can join in. The soldiers still wear the old body, because the new figure has no mail hood or short cape yet.', hour: 8,
+  'people-soldiers': { name: 'The new bodies: a patrol against outlaws', what: 'The road north of Ashenmoor at eight in the morning. Two soldiers of the Crown are walking down the road toward you, and three outlaws in the new body stand in the grass beside them: the soldiers fight them, and you can join in.', hour: 8,
     at: meet('vale', 1, 8, 17), setup() { blooded(); carry('round_shield'); setFlag('people-all'); setFlag('people-soldiers'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
@@ -806,7 +807,7 @@ export const JUMPS = {
     at: [DUEL.x + DUEL.off, DUEL.z, Math.PI / 2], setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('duelist'); } },
   /* a Duelist met in the world (Session 3423): the first clear morning on which the day's roll has one wait south of the
      west road, from the road, forty metres off. Armed as the jump above arms you */
-  'duelist-road': { name: 'A Duelist by the road', what: 'The west road out of Ashenmoor on a clear morning. Forty metres ahead on the meadow south of it a swordsman stands waiting, sword out. It is one of eight places in the vale and the Deepwood where a Duelist may wait: on about one day in three at each, never two in sight of each other, and nobody on the first day. It lets you walk by; come within twelve metres, or strike it, and it fights as the first one does, though this one has its own build, colours and habits. Beaten, it is gone, and another may come on a later day. It carries gold, a draught and one piece of gear.', hour: 8.5,
+  'duelist-road': { name: 'A Duelist by the road', what: 'The west road out of Ashenmoor on a clear morning. Forty metres ahead on the meadow south of it a swordsman stands waiting, sword out. It is one of eight places in the vale and the Deepwood where a Duelist may wait: on about one day in three at each, never two in sight of each other, and nobody on the first day. It lets you walk by; come within twelve metres, or strike it, and it fights as the first one does, though this one has its own build, colours and habits. Beaten, it is gone, and another may come on a later day. It leaves gold, a Healing Draught and one piece of gear.', hour: 8.5,
     say: 'A Duelist waits ahead, off the road. Walk past, or go to it. A shield, a bow and a staff are in your pack.',
     at: facing(DUELS.vale[0].x + 6, DUELS.vale[0].z - 39.5, DUELS.vale[0].x, DUELS.vale[0].z), setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; S.w.day = duelDay(DUELS.vale[0].id, (d) => findDay('clear', 8.5, d) === d); } },
   /* Varek, in the flesh (Session 3430; actors/varek.js): on the open rise west of the village late on a clear afternoon, the
@@ -965,6 +966,13 @@ export const JUMPS = {
   wisp: { name: 'Wisps by a bridge', what: 'On the great bridge in the Old Gate’s hall, a long drop on both sides, with a sword and nothing else. One wisp hangs over the drop ahead; two more wait at the far end. When one whistles and draws tight it is about to blow: hold your guard up to it, roll, or stand in the middle. When it pulls, walk away. When it has done two of these it sinks beside you, dim, and a sword reaches it.', zone: 'gate',
     say: 'Walk ahead. Guard or roll when it whistles, and strike it when it sinks to the bridge.',
     at: [33, -103, Math.PI / 2], y: 12, setup() { blooded(); setFlag('been_inside'); setFlag('wind_keepers', 'wisp'); } },
+  /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these two links alone: on the apron before the keeper's ground, the hall's dead put down */
+  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
+    say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 60, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
+  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
+    say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
     at: [1.2, OLDGATE.short.z0 - 1.6, Math.PI * 0.94], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },   /* (Session 3534) */
@@ -979,12 +987,12 @@ export const JUMPS = {
   'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead and have your scent. They come as one, and take turns at you.', hour: 9,
     at: facing(160, -45, 171.5, -29.5), setup() { blooded(); } },
   'wood-three': { name: 'A three in the Deepwood', what: 'By the outlaws’ camp at the broad water, a clear morning. Two outlaws stand at the fire eighteen metres ahead and an archer behind them. Strike one and all three turn on you: the two blades take turns while the archer keeps back and shoots.', hour: 9, zone: 'deepwood',
-    at: facing(MERE.camp.x - 2, MERE.camp.z + 19, MERE.camp.x, MERE.camp.z), setup() { seasoned(); give('draught', 2, true); } },
+    at: facing(MERE.camp.x - 2, MERE.camp.z + 19, MERE.camp.x, MERE.camp.z), setup() { seasoned(); } },
   'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
-    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Glide onto the viaduct from its top.',
+    say: 'Run into the rising air, jump and hold jump. Keep forward held, and hold left or right to circle in it. Glide onto the viaduct from its top.',
     at: WIND_AT.floor, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 6; i++) S.w.dead['hall:' + i] = true; for (let i = 0; i < 4; i++) S.w.dead['gate:floor:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-wind-top': { name: 'The Old Gate: the wind, from the viaduct', what: 'On the great viaduct, 58 metres over the floor, with the glide and your magicka full. Ahead a ring is cut in the deck, and dust goes up round it: the second column of rising air. Jump from the ring and hold jump: it carries you 30 metres higher, from where the hung bridge and the north-west tower are a glide away. A third column stands to the left of it, over the broken end of the old way, and goes up into the roof.', zone: 'gate',
-    say: 'Jump from the ring ahead and hold jump. Hold left or right to circle. From the top, a third column is to the south.',
+    say: 'Jump from the ring ahead and hold jump. Keep forward held, and hold left or right to circle. From the top, a third column is to the south.',
     at: WIND_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   /* something hidden in the Old Gate's hall (world/gatesecret.js; Session 3521): the spot on the way from which the first sign of it is seen, which says nothing of where it is; and the place itself */
   'gate-secret': { name: 'The Old Gate: something hidden', what: 'On the great viaduct, with the glide and magicka to spare. Somewhere in this hall is a place the way never goes. Nothing marks it. Watch where the dust goes, and listen.', zone: 'gate',
@@ -1008,15 +1016,16 @@ export const JUMPS = {
   levelup: { name: 'Levelling up', what: 'By the wayshrine with two levels earned. Rest at the shrine and choose Level up on the menu: the level-up screen comes up at the left, your character in view on the right: four points to place in five attributes, each row saying what it is, and under them what your points would change. Confirm, then try the sword in your hand; a hunting bow and an old staff are in the pack.', hour: 9,
     say: 'Rest at the wayshrine (E) and choose Level up. Place four points, then Confirm.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { blooded(); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.marks = levelCost(S.c.level) + levelCost(S.c.level + 1); } },
-  /* healing, step one of the brewed flask (docs/design/healing.md; Session 3447): at the wayshrine, hurt, the flask two
-     drinks down, three draughts carried and a fourth lying four metres ahead, boar meat, and a wolf thirty metres on
-     that has not seen you. `open` runs after the body is made whole for the jump, and takes the health and the drinks */
-  flask: { name: 'The flask, and what fills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. You carry three Healing Draughts and a piece of boar meat; a fourth draught lies on the grass four metres ahead, and a wolf stands thirty metres beyond it, not yet looking. R drinks. I opens the pack: the flask is its first row; a draught now pours one drink back into the flask and heals nothing itself; the meat mends you over ten seconds. Walk over the fourth draught and it stays where it is. Walk on at the wolf and try a draught again.', hour: 9.5,
-    say: 'R drinks from the flask. I opens the pack: pour a draught back, eat the meat. Then walk at the wolf and try again.',
-    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, FLASK_WOLF[0], FLASK_WOLF[1]),
+  /* the flask, and the pickup that refills it (his A on #3181; Session 3673): at the wayshrine, hurt, one drink left of
+     three. One Healing Draught lies five metres ahead (two drinks), three weak outlaws stand past it, whose rolls are such
+     that they leave one between them (three), and one more lies beside their ground, for a full flask to leave lying.
+     `open` runs after the body is made whole for the jump, and takes the health and the drinks */
+  flask: { name: 'The flask, and what refills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. A Healing Draught, the red flask with the red light, lies on the grass five metres ahead: walk over it and one empty drink is filled at once. Three weak outlaws stand twenty-five metres on; beat them and one of them drops another, which fills the last empty drink, even while the others are still fighting. A third red flask lies behind them: with your flask full it stays on the ground. Take a drink and it fills that one. R drinks.', hour: 9.5,
+    say: 'Walk over the red flask ahead. Then fight the three outlaws: one drops another.',
+    at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, FLASK_MEN[0][0], FLASK_MEN[0][1]),
     setup() {
-      blooded(); give('draught', 1, true); give('boar_meat', 1, true); setFlag('flask_wolf');
-      const x = SITES.shrine.x - 5.4, z = SITES.shrine.z; drop({ k: 'jump:flask', id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day });
+      blooded(); setFlag('flask_men');
+      for (const [k, dx, dz] of [['jump:flask', -6.9, 0.6], ['jump:flask-full', -31, -7]]) { const x = SITES.shrine.x + dx, z = SITES.shrine.z + dz; drop({ k, id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day }); }
     },
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); } },
   /* the flask's page and its first four effects (game/brew.js, ui/potions.js; Session 3458): at the wayshrine, one drink
@@ -1135,10 +1144,10 @@ export const JUMPS = {
     say: 'Walk up to the cliff, then turn round, walk away and look back at it.',
     at: facing(885, -536, 874, -572), setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
-  ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
+  /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }),
+  /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',
@@ -1198,12 +1207,12 @@ export const JUMPS = {
      climb and a flight after. Session 3395 moved the column, and this with it, to the foot of the route up the scarp
      east of the fall (world/updraft.js) */
   lift: { name: 'Rising air, to glide up on', what: 'The farmland at the foot of the Deepwood’s scarp, east of the waterfall. Ahead, a slow whirl of pale air and leaves stands over a ring of leaning grass: rising air. A glider in it is carried up, and nothing else lifts a glide. You have the glide and no great jump. Run at it, jump, hold jump, and hold a turn to stay in it; from its top, glide to the flat top of the rock that stands out of the trees ahead.', hour: 10.5, zone: 'deepwood',
-    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle in it. Leave when you are high enough.',
+    say: 'Run into the rising air, jump and hold jump. Keep forward held, and hold left or right to circle in it. Leave when you are high enough.',
     at: facing(FIELD.x, FIELD.z + 2, LIFT_FOOT.x, LIFT_FOOT.z), setup() { glider(200); } },
   /* where the rising air stands and what it takes you to (Session 3395; backlog 1.14; world/updraft.js): each 30 m from
      the middle of a column and facing it, on a clear morning, with the glide and the great jump */
   'updraft-vale': { name: 'Rising air to the sea stack', what: 'The low spit south of the bay’s mouth, on the sand. Ahead, in the shallows, a slow whirl of pale air: rising air. Out to sea beyond it a pillar of rock stands about 80 m out of the water, with a chest on its flat top. The great jump falls short of it from any shore. Run into the rising air, jump and hold jump, circle up until you are well over the top of the rock, then glide straight out to it.', hour: 9.5,
-    say: 'Run into the rising air, jump and hold jump. Hold left or right to circle up. When you are well over the top of the rock, glide out to it.',
+    say: 'Run into the rising air, jump and hold jump. Keep forward held, and hold left or right to circle up. When you are well over the top of the rock, glide out to it.',
     at: facing(BEACH.x, BEACH.z, SEA_AIR.x, SEA_AIR.z), setup() { leaper(200); S.c.glide = true; } },
   'updraft-wood': { name: 'Rising air up the Deepwood’s scarp', what: 'The farmland at the foot of the Deepwood’s scarp, east of the waterfall. Ahead is rising air. Circle up in it and glide to the flat-topped rock that stands out of the trees part way up the slope. From that rock, step off its left side into a second column, circle up again, and glide to the taller rock on the brow of the scarp: a chest is on top.', hour: 9.5, zone: 'deepwood',
     say: 'Circle up in the rising air and glide to the rock in the trees. From its top, step off to the left into more rising air, and glide to the rock on the brow.',
@@ -1219,6 +1228,16 @@ export const JUMPS = {
 /* the saves' page, and the Outlaw Chief on the first and the last step of the challenge: made of rows above (Session 3598) */
 Object.assign(JUMPS, saveJumps(JUMPS, { after }));
 for (const k in JUMPS) JUMPS[k].id = k;
+/* Ironhaven's rows, when the city has come (world/far.js; Session 3669): each into its own place, so that the list of
+   jump-ins reads as it always has. A row laid down above that needs the city's files and is not in Ironhaven says `far` */
+G.on('far', (all) => {
+  const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
+  put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
+  put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
+});
+/* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
+export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || j.zone === 'ironhaven'); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
@@ -1232,6 +1251,7 @@ function quietly(fn) {
 
 export function runJump(id) {
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
+  if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');

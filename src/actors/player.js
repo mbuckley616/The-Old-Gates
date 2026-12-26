@@ -48,7 +48,7 @@ const SHY = { gap: 0.4, rate: 14 };
    What the hand has set is never changed, and the hand turns what is looked at; and it all goes as one looks up,
    from `eyes[1]` to `eyes[0]`, so the hand can look where it likes. None of it in a fight, aiming, on a horse, in water,
    on the wind, or in a view shown from elsewhere */
-const TIGHT = { in: 1.9, out: 2.7, need: 2.5, gain: 0.35, top: 1.15, up: 0.17, side: 0.9, round: 0.3, cost: [0.55, 0.8, 1.6, 0.35], wait: 0.2, rest: 1.2, every: 0.07, come: 6, go: 2.6, turn: 16, nod: 3.5, blink: 0.2, eyes: [-0.35, 0.02], lead: 1.0, low: 0.35, wide: 6 };
+export const TIGHT = { step: 1.6, way: 0.6, blind: 1.2, back: 0.4, toward: 0.7, in: 1.9, out: 2.7, need: 2.5, gain: 0.35, top: 1.15, up: 0.17, side: 0.9, round: 0.3, cost: [0.55, 0.8, 1.6, 0.35], wait: 0.2, rest: 1.2, every: 0.07, come: 6, go: 2.6, turn: 16, nod: 3.5, blink: 0.2, eyes: [-0.35, 0.02], lead: 1.0, low: 0.35, wide: 6 };
 /* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
    faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
    much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
@@ -132,8 +132,10 @@ export function stillAt(zone, x, z) { for (const s of STILLS) if (s.zone === zon
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 /* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
    while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
-   and it sinks no faster. First guesses, both */
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5 };
+   and it sinks no faster. First guesses, both. `drift` is the pace a floating body is carried backwards or to a side
+   (his note of 26 Dec 2026; Session 3677), gathered at up to `push` metres a second a second, and at `brake` while there
+   is still a flight's way to lose */
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -357,7 +359,7 @@ export class Player extends Actor {
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
-    if (!this.gliding) { this.glideTurn = 0; this.hover = damp(this.hover || 0, 0, 6, dt); }
+    if (!this.gliding) { this.glideTurn = 0; this.onward = this.coasting = false; this.driftR = this.driftF = 0; this.hover = damp(this.hover || 0, 0, 6, dt); }
     /* food mends slowly (game/state.js, `useItem`; docs/design/healing.md): what it gave at once it gives over ten seconds
        of the game's own time, and health lost by any road since the last step stops what is left of it */
     /* what a changed drink leaves running (game/brew.js; Session 3458): its time, in the game's own seconds */
@@ -412,9 +414,9 @@ export class Player extends Actor {
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
-        // as a bank is and kept for as long as the stick is held, and the camera comes round with it (Cam.update). It
-        // was a heading to turn to, so a held key turned the body a quarter round and then flew straight. Forward or
-        // back alone still brings it round to where the stick points, at a glider's rate and no faster.
+        // as a bank is and kept for as long as the stick is held with forward, and the camera comes round with it (Cam.update). It
+        // was a heading to turn to, so a held key turned the body a quarter round and then flew straight. Forward
+        // alone still brings it round to where the stick points, at a glider's rate and no faster.
         // The mouse is a stick as well (`glideAim`, kept by Cam.update): the view pushed to one side is a bank to that
         // side, held for as long as the view is left there, and brought back to the middle it is straight flight. While
         // it is off the middle, forward does not bring the body round to the view: that was what ended a bank made
@@ -423,16 +425,28 @@ export class Player extends Actor {
         // With no way asked for it goes nowhere (his note of 26 Dec 2026: "You should be able to glide in place"; Session
         // 3664): what way it has dies away over a second or so, it stands upright on the air and sinks as gently as it
         // did, the view is free, and the body comes round to it slowly, so that forward then is the way you look.
-        const quick = I.down('sprint') && has, gsp = has ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
+        // Back, left or right without forward is a drift (his note of 26 Dec 2026: "glide directionally / strafe glide";
+        // Session 3677): the body goes that way at `GLIDE.drift` and goes on facing the way you look. What decides is
+        // whether forward is held (`onward`), never the pace. From full flight nothing snaps: back brakes first, and a
+        // side alone goes on being the bank it was for as long as there is a flight's way on, less of it as that dies,
+        // and is the drift to that side by the time it has.
+        const onward = this.onward = has && mv[1] > (this.onward ? 0.25 : 0.4) * Math.hypot(mv[0], mv[1]), adrift = has && !onward;
+        const quick = I.down('sprint') && onward, gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
         this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
-        const side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) : 0;
-        this.hover = damp(this.hover || 0, has ? 0 : 1, has ? 5 : 2.6, dt); if (!has) this.glideAim = 0;
+        const way = smooth(6, 10, this.vel.x * this.fx + this.vel.z * this.fz), side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) * (onward ? 1 : way) : 0;
+        this.hover = damp(this.hover || 0, onward ? 0 : 1, onward ? 5 : 2.6, dt); if (!onward) this.glideAim = 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
         if (!aim) this.glideAim = damp(this.glideAim, 0, 3, dt);
         this.glideTurn = damp(this.glideTurn, clamp(aim - side, -1, 1) * GLIDE.bank, 5, dt); this.yaw += this.glideTurn * dt;
-        if (has && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
-        if (!has) this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * 2, -GLIDE.turn * 0.7 * dt, GLIDE.turn * 0.7 * dt);
-        { const k = has ? 2.4 : 1.7; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
+        if (onward && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
+        if (!onward) { const q = adrift ? 1 : 0.7; this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * (adrift ? 3 : 2), -GLIDE.turn * q * dt, GLIDE.turn * q * dt); }
+        if (onward) this.coasting = true; else if (adrift) this.coasting = false;
+        if (adrift) {
+          const gx = wx * GLIDE.drift - this.vel.x, gz = wz * GLIDE.drift - this.vel.z, d = Math.hypot(gx, gz), most = lerp(GLIDE.push, GLIDE.brake, smooth(5.5, 8, Math.hypot(this.vel.x, this.vel.z)));
+          if (d > 1e-5) { const k = Math.min(d * (1 - Math.exp(-5 * dt)), most * dt) / d; this.vel.x += gx * k; this.vel.z += gz * k; }
+        } else { const k = onward ? 2.4 : this.coasting ? 1.7 : 3.4; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
+        /* which way the body is asked to lean, in its own space (right, and forward), for actors/anim.js */
+        const cs3 = Math.cos(this.yaw), sn3 = Math.sin(this.yaw); this.driftR = adrift ? wx * cs3 - wz * sn3 : 0; this.driftF = adrift ? -wx * sn3 - wz * cs3 : 0;
       } else {
         if (this.icy && G.schools) G.schools.skate(this, dt, wx, wz, has, sprint);
         else { this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt); }
@@ -543,7 +557,7 @@ export class Player extends Actor {
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
-      const m = this.man; this.u += dt / MANTLE.secs; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
+      const m = this.man; this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
       this.pos.set(lerp(m.x0, m.x, on), lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); this.vel.set(0, 0, 0);
       if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
     } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */
@@ -567,9 +581,12 @@ export class Player extends Actor {
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
     this.aimPitch = !shot ? 0 : at ? Math.atan2((at.aimAt ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
+    const px0 = this.pos.x, pz0 = this.pos.z;
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
     if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held') && !this.borne && this.mode !== 'dive' && !this.drowned) this.physics(dt);
+    /* how fast the body has truly gone, whatever it was pushed at: a drift that a wall has stopped leans little (Session 3677) */
+    if (this.gliding && dt > 0) this.gone = damp(this.gone || 0, Math.min(Math.hypot(this.pos.x - px0, this.pos.z - pz0) / dt, 30), 8, dt); else this.gone = 0;
     if (this.drowned) G.diving.settle(this, dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
@@ -583,7 +600,7 @@ export class Player extends Actor {
     if (this.deadAir && (!this.dead || this.grounded || this.wet > 0.3 || this.deadT > 8)) this.deadAir = false;
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
-    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0; s.hover = this.hover || 0;
+    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0; s.hover = this.hover || 0; s.driftR = this.gliding ? this.driftR : 0; s.driftF = this.gliding ? this.driftF : 0; s.gone = this.gone || 0; s.gazeYaw = this.gliding ? angDelta(this.yaw, G.cam.yaw) : 0; s.gazePitch = this.gliding ? 0.12 - G.cam.pitch : 0;
     if (G.diving && (this.mode === 'dive' || this.breach)) G.diving.pose(this, s, dt);
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
@@ -629,7 +646,8 @@ export class Player extends Actor {
     /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
-    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.5 * (this.hover || 0) /* upright on the air it hangs from hand to hand (Session 3664) */ : 0, 5, dt);
+    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.75 * (this.hover || 0) /* upright on the air it hangs from the shoulders and trails (Session 3677) */ : 0, 5, dt);
+    this.cape.held = 1 - (this.gliding ? this.hover || 0 : 0); this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt);   /* and the hands, which scull, let go of its hem */
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
@@ -667,7 +685,7 @@ export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 export const REST_BODY = { down: 1.3, up: 0.5 };
 const _mv = [0, 0];
 export class Cam {
-  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.eye = new V3(); this.look = new V3(); this.off = 0; this.init = false; }
+  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.eye = new V3(); this.look = new V3(); this.land = new V3(); this.landed = false; this.off = 0; this.init = false; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
   snap(p) { this.init = false; this.yaw = p.yaw; }
   update(dt, p) {
@@ -676,7 +694,7 @@ export class Cam {
       /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
       let turn = -I.lookX * 0.0024 * I.sens;
-      if (p.gliding && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
+      if (p.gliding && p.onward && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
       this.yaw += turn - I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
@@ -736,7 +754,7 @@ export class Cam {
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
-    if (tk > 0) this.over(dt, tk);   /* (TIGHT) */
+    if (tk > 0) this.over(dt, tk, p);   /* (TIGHT) */
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
     let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0) + TIGHT.wide * tk;
@@ -773,7 +791,8 @@ export class Cam {
         this.askT = T.every; const [cu, cr, cs, ck] = T.cost, g = this.go; let low = g ? 1e9 : cs * (T.need - room - T.gain), best = null;
         const ask = (a, w) => {
           const o = angDelta(this.yaw, w), c0 = cu * Math.max(0, a - this.pitch) + cr * o * o + (g ? ck * (Math.abs(angDelta(g[1], w)) + Math.abs(a - g[0])) : 0); if (c0 >= low) return;
-          const c = c0 + cs * Math.max(0, T.need - at(a, w, T.need)); if (c < low) { low = c; best = [a, w]; }
+          const far = at(a, w, T.need), c1 = c0 + cs * Math.max(0, T.need - far); if (c1 >= low) return;
+          const c = c1 + this.lost(zone, p, a, w, Math.max(0.5, far)); if (c < low) { low = c; best = [a, w]; }
         };
         if (g) ask(g[0], g[1]);   /* where it stands already is asked first, and is left only for what is plainly better */
         for (let a = Math.max(this.pitch, 0.1); a <= T.top + 0.01; a += T.up) for (let o = -T.side; o <= T.side + 0.01; o += T.round) ask(a, this.yaw + o);
@@ -781,8 +800,9 @@ export class Cam {
         this.go = best || g;
       }
     }
+    if (this.go) this.lands(dt, p, zone);
     const k = this.go ? smooth(T.eyes[0], T.eyes[1], this.pitch) : 0; this.tk = damp(this.tk, k, p.aiming || held ? 9 : k > 0 ? T.come : T.go, dt);
-    if (k === 0 && this.tk < 0.002) { this.tk = 0; return; }
+    if (k === 0 && this.tk < 0.002) { this.tk = 0; this.landed = false; return; }
     if (this.go) {
       const [a, w] = this.go, far = Math.max(0.5, at(a, w, T.need)), e = this.eye;
       e.x = damp(e.x, q.x + Math.sin(w) * Math.cos(a) * far, T.come, dt); e.y = damp(e.y, q.y + Math.sin(a) * far, T.come, dt); e.z = damp(e.z, q.z + Math.cos(w) * Math.cos(a) * far, T.come, dt);
@@ -792,11 +812,31 @@ export class Cam {
       if (clear < l - 0.05) { if (zone.blocked(e.x, e.y, e.z, 0.2)) e.copy(q).addScaledVector(_a, Math.max(0.5, clear)); else if (this.off > T.blink) e.copy(q).addScaledVector(_a, damp(l, Math.max(0.5, clear), 14, dt)); }
     }
   }
+  /* where your feet come down next, eased: in the air along your fall, on the ground a stride on, the way you push */
+  lands(dt, p, zone) {
+    const T = TIGHT, v = Math.hypot(p.vel.x, p.vel.z), air = !p.grounded && v > 1, push = !air && G.control && Input.move(_mv);
+    const w = this.yaw + clamp(air ? angDelta(this.yaw, Math.atan2(-p.vel.x, -p.vel.z)) : push ? Math.atan2(-_mv[0], _mv[1]) : 0, -T.way, T.way);
+    let d = T.step, y = p.pos.y; const X = (d) => p.pos.x - Math.sin(w) * d, Z = (d) => p.pos.z - Math.cos(w) * d;
+    if (air) { for (let t = 0.08; t < 1.3; t += 0.08) { d = v * t; y = p.pos.y + p.vel.y * t - GRAV / 2 * t * t; const g = zone.groundAt(X(d), Z(d), y + 0.4); if (g >= y) { y = g; break; } } }
+    else y = zone.groundAt(X(d), Z(d), p.pos.y + 0.5);   /* an upper floor answers only one within 0.6 m over it */
+    y = clamp(y, p.pos.y - 2, p.pos.y + 1.2); const L = this.land, k = this.landed ? 10 : 1e9; this.landed = true;
+    L.x = damp(L.x, X(d) - p.pos.x, k, dt); L.y = damp(L.y, y - p.pos.y, k, dt); L.z = damp(L.z, Z(d) - p.pos.z, k, dt);
+  }
+  /* what a place for the eye costs if that spot cannot be seen from it: behind stone, or behind your own back */
+  lost(zone, p, a, w, far) {
+    const T = TIGHT; if (!this.landed || !(T.blind || T.back)) return 0; const q = this.piv, L = this.land;
+    const ex = q.x + Math.sin(w) * Math.cos(a) * far, ey = q.y + Math.sin(a) * far, ez = q.z + Math.cos(w) * Math.cos(a) * far;
+    const x = p.pos.x + L.x - ex, y = p.pos.y + L.y + 0.06 - ey, z = p.pos.z + L.z - ez, d = Math.hypot(x, y, z) || 1e-3; let c = 0;
+    if (T.blind && zone.ray(ex, ey, ez, x / d, y / d, z / d, d, 0.25) < d - 0.22) c += T.blind;
+    if (T.back) for (let h = 0.3; h < 1.7; h += 0.35) { const bx = p.pos.x - ex, by = p.pos.y + h - ey, bz = p.pos.z - ez, t = clamp((bx * x + by * y + bz * z) / (d * d), 0, 0.97); if (Math.hypot(bx - x * t, by - y * t, bz - z * t) < 0.27) { c += T.back; break; } }
+    return c;
+  }
   /* what the eye in a tight place looks at: the ground a step before you. It is
      eased a little, for the eye may pass close over your head on its way from one side to the other */
-  over(dt, tk) {
+  over(dt, tk, p) {
     const T = TIGHT, d = this.look;
     _a.set(this.piv.x - Math.sin(this.yaw) * T.lead, this.piv.y - T.low, this.piv.z - Math.cos(this.yaw) * T.lead).sub(this.pos).normalize();
+    if (T.toward && this.landed) { const L = this.land; _b.set(p.pos.x + L.x, p.pos.y + L.y, p.pos.z + L.z).sub(this.pos).normalize(); _c.set(this.piv.x, this.piv.y - 0.2, this.piv.z).sub(this.pos).normalize(); _b.add(_c).normalize(); _a.lerp(_b, T.toward).normalize(); }
     _b.subVectors(this.at, this.pos).normalize(); _b.lerp(_a, tk).normalize();
     const was = Math.asin(clamp(d.y, -1, 1)); d.lerp(_b, 1 - Math.exp(-T.turn * dt)).normalize();
     const up = clamp(Math.asin(clamp(d.y, -1, 1)), was - T.nod * dt, was + T.nod * dt), l = Math.cos(up) / Math.max(1e-4, Math.hypot(d.x, d.z)); d.set(d.x * l, Math.sin(up), d.z * l);
