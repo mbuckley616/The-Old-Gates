@@ -163,7 +163,8 @@ export class FX {
     if (past(0.58)) for (let i = 0; i < 10; i++) { const r = rnd(0.3); S.emit(p.pos.x - fx * 1.2 - fz * r, h + 0.04, p.pos.z - fz * 1.2 + fx * r, -fx * 0.6 + rnd(0.3), 0.3 + Math.random() * 0.6, -fz * 0.6 + rnd(0.3), 0.7 + Math.random() * 0.5, 0.07, W[0], W[1], W[2], 0.5, 4, 1.2, 0.2); }
   }
   /* a ring of white spreading on the water from x, z out to about r metres, on the swimmer's water (`wy`, set by `water`) */
-  ripple(x, z, r, n) { for (let i = 0; i < n; i++) { const a = (i / n + Math.random() * 0.03) * 6.283, v = r * 1.6; this.soft.emit(x + Math.cos(a) * 0.15, (this.wy || 0) + 0.03, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.06, 0.82, 0.88, 0.9, 0.45, 0, 1.6, 0.1); } }
+  /* (many small flecks: a third as many three times the size were a circle of white balls to a camera low on the water; Session 3607) */
+  ripple(x, z, r, n) { n *= 3; for (let i = 0; i < n; i++) { const a = (i / n + Math.random() * 0.03) * 6.283, v = r * 1.6; this.soft.emit(x + Math.cos(a) * 0.15, (this.wy || 0) + 0.03, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.022, 0.82, 0.88, 0.9, 0.34, 0, 1.6, 0.035); } }
   update(dt, cam, p) {
     this.t += dt; const t = this.t, G_ = this.glow, S = this.soft, cp = cam.position;
     /* a warm blade in the hand (the Warden's Brand, backlog 1.13): its script lit by how warm it is, and now and then a
