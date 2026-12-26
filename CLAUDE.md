@@ -283,11 +283,12 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `ironhaven-farms*.js` the hamlets outside the walls and `ironhaven-heath*.js` the country round them. A piece's row may
   hand over `foes`, `packs`, `life` and `paint` as well as `build` and `jumps`. `world/valefour.js` is what lives in the
   vale's ring fort, whale, sinkhole and old oak. In `actors/clearing.js`, `PRESSED` is the rule that beats one who only
-  clicks (the Outlaw Chief and the bear: `knocks` in their `PARKED`), and it is off while the enemy has just missed.
+  clicks, whatever is in the hand (Session 3596): a kind has it by the numbers of its `PARKED` or its row's `parked`, and it
+  is off while the enemy has just missed. The Warden has none of it, on purpose, until Michael answers #3105.
 - **Built on 25 Dec 2026, an eighth round** (Sessions 3578 to 3600, helper sessions; Session 3597's entry tells it and
   lists each with its jump-ins). **What the player owns:** `game/horses.js` (the three horses for sale at Hearthwick, and
   where yours stands: `S.w.horse`), `game/lodging.js` (a rented room and its chest: `S.w.rents`, `S.w.stores`, by the room's
-  zone; the room itself is `world/ironhaven-rooms-loft*.js`) and `actors/gear.js` (the iron and steel step of each kind of
+  id, a row of `LET`; Ironhaven's is `world/ironhaven-rooms-loft*.js`, the two at Ashenmoor's and Hearthwick's inns `world/lodgings.js`) and `actors/gear.js` (the iron and steel step of each kind of
   weapon, shield and armour; a better staff or wand never does more damage, it has a `casts` row: `wide`, `far`, `cost`
   or `gather`). **How hard it is:** `game/challenge.js` (`S.w.challenge`, five steps, damage only: `harmFrom` in `strike`; harm
   that does not go through `strike` asks `yours()` or `theirs()` itself). **Time:** `game/calendar.js` (`dateOf(day)`: every date shown asks it), `game/journal.js` and

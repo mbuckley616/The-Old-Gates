@@ -8,6 +8,7 @@
 import { G } from '../game/ctx.js';
 import { U, HEAD } from '../render/shared.js';
 import { strike } from '../game/combat.js';
+import { theirs } from '../game/challenge.js';
 
 /* what they share: how hard the bellows are blowing, 0 to 1, told by the works each frame */
 export const BLOW = { value: 0.5 };
@@ -86,6 +87,6 @@ export class Burn {
     const m = !o || o.dead ? null : this.under(o); if (!m) { this.at = null; return false; } if (this.at === null) { this.at = G.t + SCORCH.first; return false; } if (G.t < this.at || o.iframe) return false;
     this.at = G.t + SCORCH.every; const p = this.fire.pos.set(m.r ? m.x : (m.x0 + m.x1) / 2, o.pos.y, m.r ? m.z : Math.max(m.z0, Math.min(m.z1, o.pos.z))), room = o.hp - o.hpMax * SCORCH.leaves; if (Math.abs(p.x - o.pos.x) < 0.02) p.x += 0.05;
     if (G.fx) G.fx.burst({ x: o.pos.x, y: o.pos.y + 0.3, z: o.pos.z }, [1.6, 0.7, 0.16], 9, 2.6, 0.07); if (room <= 0.5) return true;
-    this.fire.power = Math.min(room / 1.08, o.hpMax * SCORCH.share); strike(this.fire, o, DEF, { n: ++this.n, charge: 1 }, new THREE.Vector3(o.pos.x, o.pos.y + 0.5, o.pos.z), p.x, p.z); return true;
+    this.fire.power = Math.min(room / 1.08 / theirs(), o.hpMax * SCORCH.share); /* the challenge is asked in `strike`: a harder step burned one below the fifth it leaves (Session 3604) */ strike(this.fire, o, DEF, { n: ++this.n, charge: 1 }, new THREE.Vector3(o.pos.x, o.pos.y + 0.5, o.pos.z), p.x, p.z); return true;
   }
 }
