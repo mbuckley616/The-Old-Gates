@@ -60,6 +60,8 @@ export function flow(p) {
     else if (z < W.z - 1.6) { V.z = k; let near = 1e9, side = 0; for (const q of P.xs) if (Math.abs(x - q) < near) { near = Math.abs(x - q); side = x < q ? -1 : 1; } if (near < 1.7) V.x = side * 3; }
     else { V.x = -k; V.z = clamp(W.z - z, -1.5, 1.5); }
   }
+  /* up the well it draws you slowly to the middle, clear of the walls and with room for the view behind you; let go near the top */
+  else if (p.wet > 0.8 && coming() && L > 5.5 && L < 55) { const dx = W.x - x, dz = W.z - z, d = Math.hypot(dx, dz); if (d < W.r && d > 0.3) { const k = Math.min(1.1, d * 0.6) / d; V.x = dx * k; V.z = dz * k; } }
   if (push.t > 0) { V.x += push.x * push.t; V.z += push.z * push.t; }
   return V.x || V.z ? V : null;
 }
