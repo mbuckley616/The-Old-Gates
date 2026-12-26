@@ -489,9 +489,9 @@ function build(g, zone) {
 const E_ = -Math.PI / 2, S_ = Math.PI;   /* a body faces (-sin yaw, -cos yaw): east, and south */
 const POSTS = [
   { id: 'warden', look: 'captain', scale: 1.02, held: null, day: [T.gx - 6.2 + 0.9, T.zn + 5.9, E_, 0], night: [T.rest.hearth[0] + 0.1, T.rest.hearth[1] - 2.0, S_, 0.06], gNight: 'warm' },
-  { id: 'gate', look: 'guard', scale: 1, held: 'sword', day: [T.gx - 3.7, T.zn + 2.7, E_ - 0.4, 0], night: [T.x0 + 3.4, T.zn + 22.05, E_, 0.06] /* by his bed in the barracks (Session 3515: unseen before, and nobody to turn out) */ },
-  { id: 'south', look: 'guard', scale: 0.98, held: 'sword', day: [T.south[0] + T.south[1] - 0.9, T.zs - 1.3, S_ + 0.25, 0], night: [T.x0 + 3.4, T.zn + 20.07, E_, 0.06] },
-  { id: 'yard', look: 'guard', scale: 1.03, held: 'sword', day: [T.x0 + 9.3, T.zn + 15.5, E_ - 0.2, 0], night: [T.platform[0], T.platform[1], 0.35, T.wall[0]] },
+  { id: 'gate', look: 'guard', scale: 1, held: 'crownsword', day: [T.gx - 3.7, T.zn + 2.7, E_ - 0.4, 0], night: [T.x0 + 3.4, T.zn + 22.05, E_, 0.06] /* by his bed in the barracks (Session 3515: unseen before, and nobody to turn out) */ },
+  { id: 'south', look: 'guard', scale: 0.98, held: 'crownsword', day: [T.south[0] + T.south[1] - 0.9, T.zs - 1.3, S_ + 0.25, 0], night: [T.x0 + 3.4, T.zn + 20.07, E_, 0.06] },
+  { id: 'yard', look: 'guard', scale: 1.03, held: 'crownsword', day: [T.x0 + 9.3, T.zn + 15.5, E_ - 0.2, 0], night: [T.platform[0], T.platform[1], 0.35, T.wall[0]] },
 ];
 /* its walls as a soldier must go round them (actors/crown.js): the guardroom and the barracks, each with its door to
    the yard, then the yard with the south way and the gate. A door is a point in its opening, the way out, half its width */

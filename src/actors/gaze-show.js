@@ -66,7 +66,7 @@ class Eyed extends Actor {
     this.does = does; this.t = i * 1.7; this.pos.y = top; this.eyed = true;
     this.rig = buildFigure(look, { level: 'B', far: true, r: rng('face:eyed:' + i) }); this.anim = new HumanAnim(this.rig, { r: rng('eyed:' + i) });
     if (does === 'work') this.anim.hold(heldItem('hammer'), null);
-    if (does === 'guard') this.anim.hold(heldItem('sword'), null);
+    if (does === 'guard') this.anim.hold(heldItem('ironsword'), null);
     this.gs = { owner: this, role: does === 'guard' ? 'guard' : null, look: null, thing: does === 'bird' ? bird.g : null, far: false, eye: null };
     this.sign = label(name); this.sign.position.y = 2.16; this.rig.root.add(this.sign); G.scene.add(this.rig.root);
   }

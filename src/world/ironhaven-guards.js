@@ -67,7 +67,7 @@ class Sentry {
   douse() { const F = G.fx && G.fx.fires, k = F ? F.indexOf(this.fire) : -1; if (k >= 0) F.splice(k, 1); }
   hide() { if (this.rig) { this.rig.root.visible = this.cape.mesh.visible = false; } this.near = false; this.douse(); }
   /* a fighting body stands in for him while there is something to fight (actors/crown.js), with his own shield on its arm */
-  show(on, sol, st) { this.away = !on; if (!on && st.sol && st.sol !== this.sol) { this.sol = st.sol; this.sol.anim.hold(heldItem('sword'), crownShield()); } if (on) { this.sol = null; if (sol) this.foughtT = G.t; } }
+  show(on, sol, st) { this.away = !on; if (!on && st.sol && st.sol !== this.sol) { this.sol = st.sol; this.sol.anim.hold(heldItem('crownsword'), crownShield()); } if (on) { this.sol = null; if (sol) this.foughtT = G.t; } }
   update(dt, hour, p, leapt, far) {
     if (this.y === null) { this.y = Zones.ironhaven.groundAt(this.x, this.z, (this.about === undefined ? about(this.x, this.z) : this.about) + 0.6); this.pos.y = this.y; }
     const d = Math.hypot(p.pos.x - this.x, p.pos.z - this.z), day = isDay(hour), due = day ? this.day : this.night;

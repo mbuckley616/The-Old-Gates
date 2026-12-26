@@ -100,13 +100,92 @@ function stave(M, o) {
 /* the crypt blade (Session 3627): eaten along both edges and pitted down its flats. Each station is [z, half its width above
    and below the middle, half its thickness], and the stuff between two stations has a colour of its own */
 function rusted(M) {
-  const R = [[-0.095, 0.026, 0.026, 0.0068], [-0.17, 0.0265, 0.0245, 0.0068], [-0.215, 0.024, 0.026, 0.0066], [-0.235, 0.0165, 0.0255, 0.0066], [-0.255, 0.0245, 0.0265, 0.0066], [-0.35, 0.0255, 0.0225, 0.0062], [-0.42, 0.022, 0.0245, 0.0062], [-0.455, 0.0235, 0.0145, 0.006], [-0.485, 0.024, 0.0235, 0.006], [-0.57, 0.0205, 0.0235, 0.0058], [-0.6, 0.0125, 0.0225, 0.0056], [-0.63, 0.021, 0.0215, 0.0056], [-0.71, 0.0215, 0.0175, 0.0054], [-0.755, 0.018, 0.0195, 0.0052], [-0.81, 0.0145, 0.0125, 0.0046], [-0.88, 0.002, 0.0035, 0.0015]];
-  const flat = [0x6a5c50, 0x6d4f3b, 0x625850, 0x74503a, 0x6a5c50, 0x5e5249, 0x704c38], rim = [0x857b70, 0x786756, 0x8b8176, 0x6f5c4c];
+  hacked(M, [[-0.095, 0.026, 0.026, 0.0068], [-0.17, 0.0265, 0.0245, 0.0068], [-0.215, 0.024, 0.026, 0.0066], [-0.235, 0.0165, 0.0255, 0.0066], [-0.255, 0.0245, 0.0265, 0.0066], [-0.35, 0.0255, 0.0225, 0.0062], [-0.42, 0.022, 0.0245, 0.0062], [-0.455, 0.0235, 0.0145, 0.006], [-0.485, 0.024, 0.0235, 0.006], [-0.57, 0.0205, 0.0235, 0.0058], [-0.6, 0.0125, 0.0225, 0.0056], [-0.63, 0.021, 0.0215, 0.0056], [-0.71, 0.0215, 0.0175, 0.0054], [-0.755, 0.018, 0.0195, 0.0052], [-0.81, 0.0145, 0.0125, 0.0046], [-0.88, 0.002, 0.0035, 0.0015]],
+    [0x6a5c50, 0x6d4f3b, 0x625850, 0x74503a, 0x6a5c50, 0x5e5249, 0x704c38], [0x857b70, 0x786756, 0x8b8176, 0x6f5c4c]);
+}
+/* a blade hand-ground through such stations, `flat` and `rim` the colours its sides and its edges are mottled in */
+function hacked(M, R, flat, rim) {
   const sec = ([z, u, d, t]) => [[0, u, z], [t, u * 0.4, z], [t * 0.55, 0, z], [t, -d * 0.4, z], [0, -d, z], [-t, -d * 0.4, z], [-t * 0.55, 0, z], [-t, u * 0.4, z]];
-  for (let j = 1; j < R.length; j++) { const A = sec(R[j - 1]), B = sec(R[j]), o = [0, 0, (R[j][0] + R[j - 1][0]) / 2]; for (let i = 0; i < 8; i++) { const k = (i + 1) % 8, edge = i === 0 || i === 3 || i === 4 || i === 7; M.quad(A[i], A[k], B[k], B[i], edge ? rim[(j * 3 + i) % 4] : flat[(j * 5 + i * 3) % 7], o); } }
+  for (let j = 1; j < R.length; j++) { const A = sec(R[j - 1]), B = sec(R[j]), o = [0, 0, (R[j][0] + R[j - 1][0]) / 2]; for (let i = 0; i < 8; i++) { const k = (i + 1) % 8, edge = i === 0 || i === 3 || i === 4 || i === 7; M.quad(A[i], A[k], B[k], B[i], edge ? rim[(j * 3 + i) % rim.length] : flat[(j * 5 + i * 3) % flat.length], o); } }
+}
+
+/* the Crown's sword (Session 3642): one pattern from one armoury, a steel cross with gilt ends, a gilt wheel and a crimson grip.
+   `long` is an officer's. `taken`: one that has been years with outlaws, dulled, chipped, a rag where the leather was */
+function crownBlade(M, long, taken) {
+  const c = taken ? [0x7d7f80, 0x9a9c9c, 0x5c5a58, 0x4c4a48, 0x7a6434, 0x6a5a48] : [0xb4bac2, 0xdde2e8, 0x7f868f, STEEL_DARK, 0xb8923c, 0x7a1a16], L = long ? 1.12 : 0.88;
+  if (taken) hacked(M, [[-0.095, 0.029, 0.029, 0.0075], [-0.3, 0.028, 0.028, 0.0072], [-0.36, 0.028, 0.019, 0.007], [-0.4, 0.027, 0.027, 0.007], [-0.58, 0.02, 0.026, 0.0066], [-0.62, 0.026, 0.026, 0.0064], [-0.76, 0.0235, 0.0235, 0.0056], [-0.88, 0.0015, 0.0015, 0.001]], [c[0], 0x747474, 0x6e6458], [c[1], 0x8c8c88, 0x909292]);
+  else M.blade(long ? [[-0.1, 0.03, 0.008], [-0.5, 0.0275, 0.0076], [-0.94, 0.0225, 0.006], [-1.12, 0.0015, 0.001]] : [[-0.095, 0.0295, 0.0078], [-0.5, 0.027, 0.0074], [-0.75, 0.0235, 0.006], [-0.88, 0.0015, 0.001]], c[0], c[1], c[2], 1);
+  const w = long ? 0.128 : 0.108; M.along([[0, -w, -0.104, 0.0115], [0, -0.03, -0.09, 0.015], [0, 0.03, -0.09, 0.015], [0, taken ? w * 0.6 : w, taken ? -0.096 : -0.104, 0.0115]], c[3]); M.ball(0.0155, [0, -w, -0.105], c[4]); if (!taken) M.ball(0.0155, [0, w, -0.105], c[4]);
+  const e = long ? 0.095 : 0.052; grip(M, -0.072, e, 0.0152, c[5], taken ? 0 : c[4]); { const g = new THREE.CylinderGeometry(0.027, 0.027, 0.025, 8); g.rotateZ(Math.PI / 2); g.translate(0, 0, e + 0.025); M.add(g, c[4]); }
+  if (taken) M.along([[0.012, -0.01, 0.03, 0.009], [0.02, -0.055, 0.045, 0.008], [0.014, -0.115, 0.04, 0.004]], 0x7a2a22);
+  return { len: L };
+}
+/* an outlaw's round shield: three boards that do not meet, held by what iron there was. `patch`: one has been mended */
+function rogueBoard(M, paint, iron, patch) {
+  const R = 0.34, H = 1.12, at = (z, y, x) => [x + 0.03 * (1 - (z / R) ** 2), y, z], top = (z) => R * H * Math.sqrt(Math.max(0, 1 - (z / R) ** 2));
+  [[-0.335, -0.12, 0.985, 0.94], [-0.113, 0.1, 1, 1], [0.108, 0.335, 0.93, 0.99]].forEach(([a, b, up, dn], i) => {
+    const n = 3, hex = paint[i]; for (let j = 0; j < n; j++) { const z0 = a + (b - a) * j / n, z1 = a + (b - a) * (j + 1) / n, P = (x) => [at(z0, top(z0) * up, x), at(z1, top(z1) * up, x), at(z1, -top(z1) * dn, x), at(z0, -top(z0) * dn, x)]; M.quad(...P(0.022), hex, [-9, 0, 0]); M.quad(...P(-0.004), 0x3e2e1e, [9, 0, 0]); }
+    for (const z of [a, b]) { const t = top(z), u = at(z, t * up, 0.022), d = at(z, -t * dn, 0.022), v = at(z, -t * dn, -0.004), q = at(z, t * up, -0.004); M.quad(u, d, v, q, 0x4a3826, [0, 0, z === a ? 9 : -9]); }
+  });
+  for (const y of [0.17, -0.19]) M.along([[0.03, y + 0.02, -0.27, 0.0135], [0.056, y, 0, 0.0135], [0.03, y - 0.015, 0.27, 0.0135]], iron);
+  { const g = new THREE.SphereGeometry(0.075, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2); g.rotateZ(-Math.PI / 2); g.scale(0.7, 1, 1); g.translate(0.044, 0, 0); M.add(g, iron); }
+  if (patch) { M.box(0.012, 0.13, 0.12, 0.052, 0.04, 0.17, 0x6a5038); for (const [y, z] of [[0.09, 0.12], [0.09, 0.22], [-0.01, 0.12], [-0.01, 0.22]]) M.box(0.012, 0.016, 0.016, 0.06, y, z, iron); }
+  M.box(0.02, 0.13, 0.03, -0.014, 0, 0, HIDE); return { len: 0 };
 }
 
 const HELD = {
+  // ---- everyone else's (Session 3642; who holds which is actors/arms.js). Each is as long as what it stands in for, and its
+  // cutting edge is where the light before a blow is drawn (`EDGES`, actors/foes.js)
+  crownsword(M) { return crownBlade(M); },
+  crownlong(M) { return crownBlade(M, true); },
+  takensword(M) { return crownBlade(M, false, true); },
+  /* an outlaw's: chipped, half its cross gone, cord for a grip */
+  roguesword(M) {
+    hacked(M, [[-0.095, 0.027, 0.027, 0.0075], [-0.24, 0.027, 0.026, 0.0072], [-0.28, 0.027, 0.0155, 0.007], [-0.32, 0.026, 0.0255, 0.007], [-0.5, 0.0245, 0.025, 0.0066], [-0.54, 0.014, 0.0245, 0.0064], [-0.57, 0.024, 0.024, 0.0062], [-0.74, 0.021, 0.0205, 0.0054], [-0.88, 0.0015, 0.0015, 0.001]], [0x6c6e70, 0x5e5c5a, 0x6e6860], [0x8e9294, 0x7c7e7e, 0x969a9c]);
+    M.along([[0, -0.1, -0.082, 0.0125], [0, 0, -0.088, 0.0155], [0, 0.045, -0.09, 0.012]], 0x3e3c3a); for (let i = 0; i < 5; i++) M.bar([[-0.072 + i * 0.026, 0.0145 + i % 2 * 0.002], [-0.046 + i * 0.026, 0.0145 + i % 2 * 0.002]], i % 2 ? 0x7a6a4c : 0x66583e, 6); M.box(0.036, 0.034, 0.03, 0, 0, 0.074, 0x3e3c3a); return { len: 0.88 };
+  },
+  /* a butcher's: straight along its back, deep in the belly, its point cut off slantwise */
+  roguefalchion(M) {
+    hacked(M, [[-0.09, 0.022, 0.02, 0.0078], [-0.35, 0.0225, 0.024, 0.0076], [-0.56, 0.023, 0.034, 0.0072], [-0.7, 0.023, 0.046, 0.0066], [-0.78, 0.018, 0.043, 0.0058], [-0.84, -0.004, 0.033, 0.004], [-0.88, -0.016, 0.018, 0.001]], [0x64666a, 0x5a5a5c, 0x6a6660], [0x4e4e50, 0x9ca0a2, 0x92969a]);
+    M.along([[0, -0.075, -0.115, 0.0105], [0, -0.03, -0.086, 0.0135], [0, 0.04, -0.084, 0.0135], [0, 0.075, -0.06, 0.0105]], 0x46423c); grip(M, -0.072, 0.055, 0.0165, 0x4a3622); M.along([[0, 0, 0.055, 0.0165], [0, -0.022, 0.082, 0.0145]], 0x46423c); return { len: 0.88 };
+  },
+  /* a long knife grown up: one edge, no cross but a nail, two slabs of wood riveted on for a hilt */
+  rogueknife(M) {
+    hacked(M, [[-0.07, 0.019, 0.019, 0.007], [-0.4, 0.019, 0.0225, 0.0068], [-0.52, 0.019, 0.0215, 0.0066], [-0.555, 0.019, 0.013, 0.0064], [-0.59, 0.0185, 0.021, 0.0062], [-0.74, 0.016, 0.019, 0.0054], [-0.88, 0.011, -0.008, 0.001]], [0x74726c, 0x66625c, 0x6c625a], [0x5a5650, 0x9a9c98, 0x8a8c88]);
+    for (const x of [1, -1]) M.box(0.012, 0.036, 0.15, x * 0.0105, 0, 0.005, 0x5c4228); M.box(0.014, 0.036, 0.15, 0, 0, 0.005, 0x4a4844); for (const z of [-0.045, 0.01, 0.062]) M.box(0.037, 0.009, 0.009, 0, 0, z, 0x8a8c8a); M.box(0.034, 0.05, 0.016, 0, -0.004, -0.076, 0x4a4844); M.box(0.055, 0.011, 0.011, 0.026, 0, -0.08, 0x4a4844); return { len: 0.88 };
+  },
+  /* a bearded hatchet, a bite out of its edge, its head wedged on and lashed */
+  rogueaxe(M) {
+    M.along([[0, 0.004, 0.09, 0.018], [0, -0.003, -0.1, 0.0165], [0, 0.006, -0.42, 0.016], [0, 0, -0.79, 0.0155]], 0x4a3826);
+    M.plate([[0.02, -0.63], [0.02, -0.735], [-0.1, -0.745], [-0.215, -0.79], [-0.236, -0.715], [-0.212, -0.69], [-0.232, -0.66], [-0.218, -0.565], [-0.12, -0.615]], [-0.1, -0.685], 0.013, 0x5e5c5a, 0x94989a, 0.76);
+    M.box(0.042, 0.055, 0.1, 0, 0.006, -0.685, 0x4c4a48); for (const [z, y] of [[-0.6, 0.02], [-0.575, -0.014], [-0.62, -0.01]]) M.box(0.041, 0.043, 0.014, 0, 0, z, y > 0 ? 0x8a7650 : 0x74623f); for (let i = 0; i < 4; i++) M.box(0.039, 0.04, 0.026, 0, 0, -0.05 + i * 0.03, i % 2 ? 0x3a2c1e : 0x483626); return { len: 0.8 };
+  },
+  /* a wood axe put to other work: a thick wedge, a square poll behind it, and a spike let into the haft's end */
+  roguewedge(M) {
+    M.bar([[0.095, 0.021, 0.026], [0.06, 0.016, 0.02], [-0.5, 0.0155, 0.02], [-0.735, 0.0155, 0.02]], 0x6a5034, 6); M.bar([[-0.73, 0.014], [-0.8, 0.0015]], 0x5c5a58, 4);
+    M.plate([[0.0, -0.625], [0.0, -0.735], [-0.12, -0.75], [-0.23, -0.785], [-0.242, -0.68], [-0.23, -0.585], [-0.12, -0.61]], [-0.1, -0.68], 0.017, 0x54524f, 0x8a8e90, 0.8);
+    M.box(0.046, 0.12, 0.092, 0, 0.022, -0.68, 0x464442); M.box(0.05, 0.02, 0.098, 0, 0.082, -0.68, 0x6e6e6c); M.box(0.037, 0.046, 0.03, 0, 0, -0.54, 0x7a2a22); M.along([[0.018, -0.01, -0.53, 0.007], [0.026, -0.06, -0.52, 0.006], [0.018, -0.12, -0.525, 0.003]], 0x7a2a22); return { len: 0.8 };
+  },
+  /* a hunter's stave gone black with smoke, hide strips round its limbs, crow's feathers at one end */
+  roguebow(M) {
+    stave(M, { tip: 0.64, back: 0.17, top: 0.67, curl: 0, outer: 0x3e3024, belly: 0x2a2018, nock: 0x8a7e64, stout: 1.05, bands: [0.2, 0.42], band: 0x6a5236 }); M.box(0.035, 0.13, 0.043, 0, 0, 0, 0x54402a);
+    for (const [y, l] of [[0.53, 0.13], [0.5, 0.1], [0.56, 0.11]]) M.along([[0.01, y, 0.115, 0.004], [0.024, y - l * 0.6, 0.12, 0.009], [0.028, y - l, 0.128, 0.0015]], 0x17171c); return { len: 0, bow: true, tip: 0.64, back: 0.17 };
+  },
+  rogueshield(M) { return rogueBoard(M, [0x5a4630, 0x4c3a28, 0x64503a], 0x4a4846); },
+  roguemend(M) { return rogueBoard(M, [0x4a3e34, 0x5e2c22, 0x42382e], 0x54504a, true); },
+  /* the Outlaw Chief's: a haft like a fence post, one long bearded bit, a hooked spike, and a ring for each he has taken off a hand */
+  chiefaxe(M) {
+    M.bar([[0.24, 0.018, 0.021], [-0.52, 0.0175, 0.02], [-1.2, 0.0175, 0.02]], 0x3e2c1c, 6); M.bar([[0.3, 0.012], [0.28, 0.03], [0.24, 0.026]], 0x4a4846, 6); grip(M, -0.08, 0.2, 0.0195, 0x54402a); grip(M, -0.44, -0.24, 0.0195, 0x54402a);
+    M.plate([[0.0, -1.0], [0.0, -1.2], [-0.12, -1.215], [-0.3, -1.29], [-0.36, -1.19], [-0.372, -1.06], [-0.43, -0.93], [-0.29, -0.965], [-0.13, -1.035]], [-0.17, -1.11], 0.018, 0x5c5e62, 0xa6abb0, 0.8);
+    M.plate([[0.02, -1.05], [0.02, -1.15], [0.1, -1.12], [0.165, -1.03], [0.09, -1.06]], [0.05, -1.095], 0.014, 0x5c5e62, 0x9a9ea2, 0.6); M.box(0.05, 0.082, 0.19, 0, 0, -1.1, 0x3c3c3e); for (const z of [-1.03, -1.17]) M.box(0.056, 0.088, 0.02, 0, 0, z, 0x6a6a6a); M.bar([[-1.19, 0.018], [-1.3, 0.0015]], 0x8a8e92, 4);
+    [[-0.6, 0xc09a3c], [-0.66, 0xb8bcc2], [-0.72, 0xc09a3c], [-0.78, 0x9a6a3a], [-0.84, 0xc09a3c]].forEach(([z, h]) => M.bar([[z + 0.01, 0.026, 0.028], [z - 0.01, 0.026, 0.028]], h, 7)); return { len: 1.3, great: true };
+  },
+  /* the Duelist's: a narrow blade hollowed half its length, a cross that sweeps both ways with a ring at each side, blackened and gilt */
+  duelblade(M) {
+    M.blade([[-0.1, 0.018, 0.0085], [-0.17, 0.018, 0.0085], [-0.185, 0.0265, 0.0082], [-0.62, 0.0225, 0.0074], [-1.0, 0.0155, 0.005], [-1.12, 0.001, 0.001]], 0xbcc4ce, 0xeef2f6, 0x6e7884, 3);
+    const K = 0x26282e, A = 0xc09a48; M.along([[0, 0, -0.092, 0.016], [0, -0.07, -0.1, 0.012], [0, -0.13, -0.135, 0.0095]], K); M.along([[0, 0, -0.092, 0.016], [0, 0.07, -0.084, 0.012], [0, 0.13, -0.05, 0.0095]], K); M.ball(0.0135, [0, -0.135, -0.139], A).ball(0.0135, [0, 0.135, -0.046], A);
+    for (const x of [1, -1]) M.hoop(0.034, 0.0055, [x * 0.034, 0, -0.112], 'y', K, 10); M.box(0.03, 0.036, 0.02, 0, 0, -0.094, A); grip(M, -0.076, 0.1, 0.0142, 0x1c1a1e, A); M.bar([[0.1, 0.013], [0.118, 0.024], [0.142, 0.027], [0.165, 0.012]], K, 6); M.ball(0.0095, [0, 0, 0.168], A); return { len: 1.12 };
+  },
   // ---- the first step, each a shape of its own (Michael's first upgrades were one sword in three colours: Session 3627).
   // The lengths are what rig.js's `rusty`, `sword`, `longsword`, `wornbow` and `bow` have, which others still hold
   /* a plain bar for a guard, bent, and the leather gone from half the grip */
