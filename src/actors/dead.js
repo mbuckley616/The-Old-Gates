@@ -95,7 +95,7 @@ function skull(B, v, far) {
   const rows = far ? SK.filter((r, i) => i % 2 === 0).map((r) => r[0]) : SK.map((r) => r[0]), nu = cols.length, W = ['head', 1];
   grid(B, nu, rows.length, (i, j) => {
     const y = rows[j], phi = cols[i], p = skullP(phi, y), q = Math.cos(phi) > 0.15 ? skDent(p[0], y) : { dark: 0, eye: 0 };
-    const stain = 0.82 + 0.3 * hsh(i * 3 + 1, j * 5, v.seed) - 0.18 * sm(1.66, 1.62, y);
+    const stain = 0.82 + (v.glowing ? 0.9 : 0.3) * hsh(i * 3 + 1, j * 5, v.seed) - 0.18 * sm(1.66, 1.62, y);
     /* the teeth: the last rows, one tooth a column, a dark gap between */
     const tooth = !far && j >= rows.length - 2 && Math.cos(phi) > 0.3 ? (i % 2 ? 0.45 : 1.08) : 1, gone = tooth > 1 && hsh(i, 91, v.seed) < v.gaps ? 0.3 : 1;
     const c = mix(tone(v.bone, stain * tooth * gone), v.pit, q.dark * 1.15);
@@ -318,9 +318,9 @@ function clod(B, at, r, w, c = 0x2a221a, s = 1) { B.ellipsoid(at, r, (x, y, z) =
 /* lank hair that is left: strands from the crown onto the shoulders */
 function hair(B, v, far, c, n = 9) {
   if (far) { n = 4; }
-  for (let i = 0; i < n; i++) { const a = (95 + (i / (n - 1)) * 170) * D2R, l = 0.2 + 0.16 * hsh(i, 1, v.seed + 140), top = skullP(a, 1.775, 0.004), mid = skullP(a, 1.69, 0.008), low = skullP(a, 1.635, 0.012);
-    const b = [low[0] * 0.96, 1.56, low[2] * 0.9 + 0.012], e = [low[0] * 1.12 + 0.01 * Math.sin(i * 2.3), 1.6 - l, low[2] * 1.05 + 0.02];
-    stick(B, [top, mid, low, b, e], [0.006, 0.008, 0.008, 0.006, 0.002], (k) => tone(c, 0.7 + 0.4 * hsh(i, k, v.seed)), (k, p) => (k < 3 ? ['head', 1] : wT(p[1] + 0.04)), { seg: 3, flat: 0.5 }); }
+  for (let i = 0; i < n; i++) { const a = (118 + (i / (n - 1)) * 124 + 5 * Math.sin(i * 4.1)) * D2R, l = 0.2 + 0.16 * hsh(i, 1, v.seed + 140), top = skullP(a, 1.775, 0.004), mid = skullP(a, 1.69, 0.008), low = skullP(a, 1.635, 0.012);
+    const b = [low[0] * 0.9, 1.56, low[2] * 0.72 + 0.016], e = [low[0] * 1.0 + 0.012 * Math.sin(i * 2.3), 1.62 - l, low[2] * 0.8 + 0.04];
+    stick(B, [top, mid, low, b, e], [0.007, 0.012, 0.013, 0.01, 0.003], (k) => tone(c, 0.6 + 0.4 * hsh(i, k, v.seed)), (k, p) => (k < 3 ? ['head', 1] : wT(p[1] + 0.04)), { seg: 4, flat: 0.3 }); }
 }
 
 /* ---- the twelve --------------------------------------------------------------------------------------------------- */
