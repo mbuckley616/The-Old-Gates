@@ -343,7 +343,11 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`world/ironhaven-footing.js`, read once as the city is built; the rooms' stairs by `ironhaven-treads.js`): lay paving and it is found.
   A **Healing Draught** is a pickup that refills one drink where it lies, never carried, sold or in a chest (`refill`,
   `game/state.js`; `REFILL`, `actors/foes.js`). A new face's jaw is `deep` (`figure.js`), and a mouth has seven bones: move them
-  through `MOODS`, never one by one. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
+  through `MOODS`, never one by one. **A start builds only the region its link
+  opens in** (Session 3669): the vale is raised when somebody first goes there (`raiseVale`; `G.built` is null until then), and
+  Ironhaven's files come after the first frame (`world/far.js`, whose head is the rule): nothing outside Ironhaven may
+  `import … from` one of its pieces, rooms or dungeons, or `budget` goes red and names the file. `tools/start.mjs` measures a start;
+  `&far=late` tries it in a script as a player gets it. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
