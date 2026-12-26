@@ -64,25 +64,27 @@ export function buildSheet() {
 /* the falls. Each is a strip that hangs from its lip and ends at the water, wherever that is: kind 0 always runs; 1 runs out of an arch
    the water has left, less as it empties; 2 pours from the rim as the water comes */
 const FV = /* glsl */`
-uniform float uTide; uniform float uMove; uniform float uRun; attribute vec4 lip; attribute vec2 uvF; varying vec3 vW; varying vec2 vF; varying float vK;
+uniform float uTide; uniform float uMove; uniform float uRun; attribute vec4 lip; attribute vec2 uvF; attribute float aside; varying vec3 vW; varying vec2 vF; varying float vK; varying float vH; varying float vKind;
 void main(){ float top = lip.x, kind = lip.y; float k = kind < 0.5 ? 1.0 : kind < 1.5 ? step(uTide, top - 0.8) * uRun * exp(-(top - uTide) / 30.0) : smoothstep(0.02, 0.5, uMove);
-  vec3 p = position; float foot = max(uTide, 3.9); p.y = mix(top, foot, uvF.y); float far = (top - foot) * uvF.y; p.xz -= normalize(p.xz) * min(sqrt(max(far, 0.0)) * lip.z, 3.4); vK = k; vF = vec2(uvF.x, far); if (k < 0.01) p.y = -99.0; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
+  vec3 p = position; float foot = max(uTide, 3.9); p.y = mix(top, foot, uvF.y); float v = uvF.y * uvF.y, far = (top - foot) * v; p.y = top - far; p.xz -= normalize(p.xz) * lip.z * min(sqrt(max(far, 0.0)), 1.8);   /* over the lip, and then straight down */ p.xz += vec2(-normalize(position.xz).y, normalize(position.xz).x) * aside * min(far / 30.0, 1.3); vH = lip.w; vKind = kind; vK = k; vF = vec2(uvF.x, far); if (k < 0.01) p.y = -99.0; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
 const FF = /* glsl */`
 ${HEAD}
 ${FOG}
-uniform sampler2D noiseTex; uniform vec4 uEye; uniform float uTide; varying vec3 vW; varying vec2 vF; varying float vK;
+uniform sampler2D noiseTex; uniform vec4 uEye; uniform float uTide; varying vec3 vW; varying vec2 vF; varying float vK; varying float vH; varying float vKind;
 void main(){ float x = vF.x, y = vF.y; float a = texture2D(noiseTex, vec2(x * 0.13 + vW.x * 0.004, y * 0.016 - uTime * 0.55)).r, b = texture2D(noiseTex, vec2(x * 0.41, y * 0.05 - uTime * 0.95)).g;
   float sh = smoothstep(0.32, 0.72, a * 0.65 + b * 0.5); float foot = smoothstep(5.0, 0.0, vW.y - max(uTide, 3.9));
   vec3 col = mix(vec3(0.1, 0.16, 0.155), vec3(0.62, 0.78, 0.74), sh) * (0.16 + 0.62 * uEye.w) + vec3(0.25, 0.32, 0.3) * foot * (0.15 + 0.5 * uEye.w);
-  float al = clamp((0.25 + 0.7 * sh) + 0.4 * foot, 0.0, 0.94) * vK; if (al < 0.02) discard; gl_FragColor = vec4(applyFog(col, vW), al); }`;
+  /* ragged at its edges, and the further down it is the more it has come apart */
+  float apart = clamp(y / 46.0, 0.0, 1.0), n = texture2D(noiseTex, vec2(x * 0.23 + vH * 3.1, y * 0.021 - uTime * 0.62)).b, e = abs(vF.x) / vH + (n - 0.5) * (0.5 + 0.9 * apart); float edge = smoothstep(1.0, 0.55, e);
+  float al = clamp((0.34 + 0.62 * sh) * mix(1.0, smoothstep(0.34, 0.62, a * 0.5 + n * 0.6), 0.85 * apart) + 0.3 * foot * sh, 0.0, 0.94) * edge * vK; if (al < 0.02) discard; gl_FragColor = vec4(applyFog(col, vW), al); }`;
 export const spouts = [];
 export function buildFalls() {
-  const p = [], lip = [], uv = [], ix = [], strip = (a, w, r, top, kind, out) => { const n = 7, m = Math.max(1, Math.round(w)), b = p.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const u = (i / m - 0.5) * w, [x, z] = at(a + u / r, r); p.push(x, 0, z); lip.push(top, kind, out, 0); uv.push(u, j / n); } for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const q = b + j * (m + 1) + i; ix.push(q, q + 1, q + m + 2, q, q + m + 2, q + m + 1); } const [x, z] = at(a, r - 2.4); spouts.push({ x, z, w, top, kind }); };
-  for (const f of T.falls) { strip(f.a, f.w, f.r, T.FALL, 0, 0.24); strip(f.a, f.w * 0.7, f.r - 0.3, T.FALL, 0, 0.3); }
+  const p = [], lip = [], uv = [], ix = [], as = [], strip = (a, w, r, top, kind, out, quiet, aside = 0) => { const n = 14, m = Math.max(2, Math.round(w)), b = p.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const u = (i / m - 0.5) * w, [x, z] = at(a + u / r, r); p.push(x, 0, z); lip.push(top, kind, out, w / 2); as.push(aside); uv.push(u, j / n); } for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const q = b + j * (m + 1) + i; ix.push(q, q + 1, q + m + 2, q, q + m + 2, q + m + 1); } if (quiet) return; const [x, z] = at(a, r - out * 1.8); spouts.push({ x, z, w, top, kind }); };
+  for (const f of T.falls) { /* a thin sheet over the lip, that comes apart into three strands of three widths */ for (const [u, w, o, q, s] of [[-0.26, 0.5, 0.5, 0, -0.9], [0.16, 0.42, 0.68, 1, 0.25], [0.39, 0.24, 0.58, 1, 1.5]]) strip(f.a + u * f.w / f.r, w * f.w, f.r, T.FALL + 0.02 * q, 0, o, q, s); }
   const free = (a) => { const d = ((a % TAU) + TAU) % TAU; return d > 1.8 && (d < 2.85 || d > 3.8) && d < 5.75; };   /* not over the stairs */
   for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; if (free(a) && i % 2 === 0) strip(a, 3.2, T.R - 0.7, 25.8, 1, 0.3); } for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; if (free(a) && i % 2) strip(a, 2.6, T.R - 0.7, 43.8, 1, 0.3); }
   for (let i = 0; i < 30; i++) { const a = (i + 0.5) / 30 * TAU; if (free(a) && i % 2) strip(a, 3.4, T.R - 1.5, 78.6, 2, 0.26); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('lip', new THREE.Float32BufferAttribute(lip, 4)); g.setAttribute('uvF', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('lip', new THREE.Float32BufferAttribute(lip, 4)); g.setAttribute('uvF', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aside', new THREE.Float32BufferAttribute(as, 1)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, vertexShader: FV, fragmentShader: FF, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.name = 'vault:falls'; m.frustumCulled = false; m.renderOrder = 3; return m;
 }
 /* the lake, standing in the roof's eye like a pane: the only day there is in here */

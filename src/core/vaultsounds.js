@@ -24,6 +24,8 @@ export function vaultSounds(def, { tone, hiss }) {
   def('vault_strike', 1.6, 0.4, (v, t, p) => { tone(v, t, { f: 110 * p, to: 30, dur: 0.55, a: 0.002, vol: 1 }); hiss(v, t, { f: 1000 * p, to: 260, q: 0.5, dur: 0.9, a: 0.004, vol: 1 }); });
   def('vault_bar', 0.9, 0.35, (v, t, p) => { tone(v, t, { type: 'triangle', f: 190 * p, to: 120, dur: 0.12, a: 0.002, vol: 0.35 }); hiss(v, t + 0.1, { buf: 'pink', f: 420 * p, q: 1.2, dur: 0.6, a: 0.2, hump: 1, vol: 0.5 }); });
 }
+/* a bell that hums to whoever stands by it: its own note, very low, and a second a hair off it, so that it beats */
+export function buildHum(root, L, { gainTo, tones }) { return tones([[77.8, 0.5], [78.35, 0.5], [155.6, 0.34], [156.3, 0.3], [185.2, 0.12]], gainTo(1, root)); }
 /* the water on its way: weight under everything, the rush over it, and the edge of it at your feet */
 export function buildTide(root, L, { biq, gainTo, loopSrc, lfo, NOISE }) {
   const low = biq('lowpass', 150, 0.8, gainTo(1.5, root)), rush = biq('bandpass', 520, 0.5, gainTo(0.7, root)), near = gainTo(0, root), wash = biq('highpass', 1500, 0.4, near); L.rush = rush.frequency; L.near = near.gain;

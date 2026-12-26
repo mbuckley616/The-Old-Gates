@@ -39,7 +39,7 @@ export function buildBells(k) {
     if (!own) {
       const M = mesher(20), c = Math.cos(yaw), s = Math.sin(yaw); M.ink(PALE2, 0, 0.05); for (const e of [-1, 1]) { const x = r.x + c * e * w, z = r.z - s * e * w; M.box(x, (r.y + top + 0.4) / 2, z, 0.2, (top + 0.4 - r.y) / 2, 0.24, yaw); M.box(x, r.y + 0.18, z, 0.34, 0.18, 0.4, yaw); k.zone.box(x, z, 0.26, 0.32, yaw, r.y - 1, top + 0.4); } M.box(r.x, top + 0.55, r.z, w + 0.5, 0.2, 0.3, yaw); k.zone.box(r.x, r.z, w + 0.5, 0.3, yaw, top + 0.35, top + 0.75);
       k.group.add(meshOf(M, 'bell:' + r.id, { cast: true }));
-      const B = mesher(21), R = r.r, prof = [[1.1, -1.95], [1.0, -1.8], [0.8, -1.35], [0.68, -0.8], [0.6, -0.4], [0.38, -0.14], [0.0, -0.08]]; for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; B.ink(i === 2 ? 0x3d7060 : BRONZE, SURF.plain, 0.06); B.drum(0, y0 * R, 0, r0 * R, r1 * R, (y1 - y0) * R, 20, false, 0.85); } B.ink(0x2a4038, 0, 0.05); B.drum(0, -2.12 * R, 0, 0.16 * R, 0.16 * R, 0.4 * R, 8); B.drum(0, -1.8 * R, 0, 0.05 * R, 0.05 * R, 1.6 * R, 6, false); B.box(0, 0.08, 0, 0.09 * R + 0.03, 0.22, 0.12); hung = B.mesh('vault:bronze:' + r.id);
+      const B = mesher(21), R = r.r, prof = [[1.1, -1.95], [1.0, -1.8], [0.8, -1.35], [0.68, -0.8], [0.6, -0.4], [0.38, -0.14], [0.0, -0.08]]; for (let i = 0; i < prof.length - 1; i++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1]; B.ink(i === 0 ? 0x9fc4a4 : i === 2 ? 0x3d7060 : BRONZE, SURF.plain, 0.06); B.drum(0, y0 * R, 0, r0 * R, r1 * R, (y1 - y0) * R, 20, false, 0.85); } B.ink(0x2a4038, 0, 0.05); B.drum(0, -2.12 * R, 0, 0.16 * R, 0.16 * R, 0.4 * R, 8); B.drum(0, -1.8 * R, 0, 0.05 * R, 0.05 * R, 1.6 * R, 6, false); B.box(0, 0.08, 0, 0.09 * R + 0.03, 0.22, 0.12); hung = B.mesh('vault:bronze:' + r.id);
       hung.matrixAutoUpdate = true;
     }
     h.add(hung); const at = { x: r.x, y: top - r.r * 1.1, z: r.z }; if (r.solid !== false) k.zone.circle(r.x, r.z, r.r * 0.82, top - r.r * 1.95, top);
@@ -65,7 +65,7 @@ export function buildGates(k) {
   return spots;
 }
 /* small warm lamps on the way, above the water. Below it they are out */
-const LAMPS = [[-3.4, -152, 106], [3.4, -113, 86], [-3.4, -88, null], [3.2, -69, 60], [-8.6, -62.8, 60], [8.6, -62.8, 60], [1.7, -63.6, 74], [-9.2, -56.2, 74], [-17.4, 62.4, 60], [1.6, 62.6, 60], [-17.6, 54.4, 74], [1.7, 60, 74], [-16.4, 76, 60], [-10.6, 90, 60]];
+const LAMPS = [[-3.4, -152, 106], [3.4, -113, 86], [-3.4, -88, null], [3.2, -69, 60], [-8.6, -62.8, 60], [7.5, -56.1, 60], [1.7, -63.6, 74], [-9.2, -56.2, 74], [-17.4, 62.4, 60], [1.6, 62.6, 60], [-17.6, 54.4, 74], [1.7, 60, 74], [-16.4, 76, 60], [-10.6, 90, 60]];
 export function buildLamps(k, wayY) {
   if (gone('lamps')) return []; const M = mesher(40), E = mesher(41), out = [];
   for (const [x, z, y0] of LAMPS) { const y = y0 === null ? wayY(z) : y0; M.ink(DARK, 0, 0.05); M.box(x, y + 0.1, z, 0.2, 0.1, 0.2); M.box(x, y + 0.75, z, 0.05, 0.65, 0.05); M.box(x, y + 1.42, z, 0.17, 0.03, 0.17); M.box(x, y + 1.86, z, 0.19, 0.04, 0.19); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.box(x + i * 0.14, y + 1.64, z + j * 0.14, 0.02, 0.2, 0.02); E.ink(0xffb860, SURF.ember, 0); E.box(x, y + 1.62, z, 0.09, 0.15, 0.09); k.zone.box(x, z, 0.2, 0.2, 0, y - 0.5, y + 1.9); out.push({ x, y: y + 1.65, z, glow: true, r: 0.05, reach: 12, color: [1.0, 0.62, 0.3] }); }

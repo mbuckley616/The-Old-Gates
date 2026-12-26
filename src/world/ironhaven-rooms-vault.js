@@ -21,7 +21,7 @@ import * as PLAN from './ironhaven-vault-plan.js';
 import * as TIDE from './ironhaven-vault-tide.js';
 import { ID, wireZone, level, since, isIn, moving } from './ironhaven-vault-tide.js';
 import { PIECES, gone } from './ironhaven-vault-parts.js';
-import { PARTS, lintels, mesher, meshOf, stoneMaterial, VAULT_U } from './ironhaven-vault-stone.js';
+import { PARTS, lintels, troughs, mesher, meshOf, stoneMaterial, VAULT_U } from './ironhaven-vault-stone.js';
 import { buildSheet, buildFalls, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
 import { buildBells, buildGates, buildLamps, moveThings, ring, blow, shot, bells } from './ironhaven-vault-things.js';
 import { palely, resetPale } from './ironhaven-vault-pale.js';
@@ -34,7 +34,7 @@ const noPale = () => PIECES.some((p) => p.pale === false);
 function build(g, zone) {
   const k = { T, plan: PLAN, tide: { ...TIDE, ring }, group: g, zone, mesher, mesh: (M, name, o) => { const m = meshOf(M, name, o); if (m) g.add(m); return m; }, stone: (m) => { m.material = stoneMaterial(); return m; } };
   for (const id in PARTS) if (!gone(id)) PARTS[id](k);
-  lintels(zone); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
+  lintels(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
   sheet = buildSheet(); g.add(sheet, buildFalls(), buildPane());
   zone.struck = blow; zone.shot = shot;
   /* dark by the place: the well to within a few metres of its top, and the hall of pillars, deeper as one goes in */
@@ -64,6 +64,8 @@ function tick(p, real, room) {
 const near = (p, L) => clamp(1 - Math.max(0, p.pos.y - L) / 34, 0, 1);
 function heard(p, L, mv, into, pace, real) {
   if (!G.sound || !G.sound.hold) return; const inside = p.pos.z > -90 ? 1 : clamp((p.pos.z + 157) / 67, 0, 1); if (mv) G.sound.hold('tide', (0.25 + 0.75 * pace) * inside, near(p, L));
+  /* a bell hums to one who comes by it while the water is still */
+  if (!mv) { let n = 0; for (const b of bells) n = Math.max(n, clamp(1 - (Math.hypot(b.at.x - p.pos.x, b.at.z - p.pos.z) - 1.5) / 9, 0, 1) * (Math.abs(b.at.y - p.pos.y) < 6 ? 1 : 0)); if (n > 0) G.sound.hold('bellhum', n * n, 1); }
   /* the falls that never stop */
   let d = 1e9; for (const s of spouts) if (!s.kind) d = Math.min(d, Math.hypot(s.x - p.pos.x, s.z - p.pos.z)); G.sound.hold('fallwater', 0.5 * inside / (1 + (d / 26) ** 2) + 0.05 * inside, clamp(1 - d / 40, 0, 1));
   dripT -= real; if (dripT <= 0) { dripT = !into ? 0.25 + Math.random() * (mv ? 0.5 : 1.2) : 2.5 + Math.random() * 4; const a = Math.random() * 6.28, r = 4 + Math.random() * 18; say('vault_drip', { x: p.pos.x + Math.sin(a) * r, y: p.pos.y + 2, z: p.pos.z + Math.cos(a) * r }, 0.25 + Math.random() * 0.4); }
@@ -71,7 +73,7 @@ function heard(p, L, mv, into, pace, real) {
 /* white where a fall meets the water, where you can see it */
 function spray(p, L, mv, into, pace, dt) {
   sprayT -= dt; if (sprayT > 0) return; sprayT = 0.09; const S0 = G.fx.soft, y = Math.max(L, T.FLOOR) + 0.1, lit = 0.25 + 0.5 * DAY.k, c = G.camera.position;
-  for (const s of spouts) { if (s.kind === 1 && (into || !mv || L > s.top - 1 || Math.random() > pace * 0.5)) continue; if (s.kind === 2 && (!into || !mv || Math.random() > pace * 0.6)) continue; if ((s.x - c.x) ** 2 + (s.z - c.z) ** 2 > 90 * 90) continue; const n = s.kind ? 1 : 2; for (let i = 0; i < n; i++) S0.emit(s.x + (Math.random() - 0.5) * s.w, y, s.z + (Math.random() - 0.5) * s.w * 0.6, (Math.random() - 0.5) * 2.4, 1 + Math.random() * 2.2, (Math.random() - 0.5) * 2.4, 1.1, 0.5, 0.62 * lit, 0.75 * lit, 0.72 * lit, 0.2, 3, 0.8, 1.4); }
+  for (const s of spouts) { if (s.kind === 1 && (into || !mv || L > s.top - 1 || Math.random() > pace * 0.5)) continue; if (s.kind === 2 && (!into || !mv || Math.random() > pace * 0.6)) continue; if ((s.x - c.x) ** 2 + (s.z - c.z) ** 2 > 90 * 90) continue; const n = s.kind ? 1 : 9; for (let i = 0; i < n; i++) S0.emit(s.x + (Math.random() - 0.5) * s.w, y, s.z + (Math.random() - 0.5) * s.w * 0.6, (Math.random() - 0.5) * 2.4, 1 + Math.random() * 2.2, (Math.random() - 0.5) * 2.4, 1.1 + (s.kind ? 0 : 1.1), s.kind ? 0.5 : 0.8, 0.62 * lit, 0.75 * lit, 0.72 * lit, 0.2, 3, 0.8, 1.4); }
 }
 /* the drowned dead, plain ones for now, in the plan's three, three and two on the floor; and two on the high gallery. ONE KNOCKED OFF THE
    GALLERY SINKS like the rest, does not drown, and walks the bottom until it goes home: nobody here floats but you */

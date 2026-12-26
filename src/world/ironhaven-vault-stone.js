@@ -213,14 +213,33 @@ export const PARTS = {
     cut(M, 'bridge', k, { cast: true });
   },
   giant(k) {
-    /* a standing figure of great blocks, its face to the east, the bridge on its two palms. Its robe only narrows as it goes up, so
-       that nothing of it hangs over the water; its cloak goes down behind it in steps */
-    const M = mesher(11), g = T.giant, Z = k.zone, n = 9, box = (cx, y0, y1, cz, hx, hz, solid = true, floor = false) => { M.box(cx, (y0 + y1) / 2, cz, hx, (y1 - y0) / 2, hz, 0, 0.82); if (solid) Z.box(cx, cz, hx, hz, 0, y0 === FLOOR ? -50 : y0, y1 - 0.05); if (floor) Z.floor(cx, cz, hx, hz, 0, y1); };
-    for (let i = 0; i < n; i++) { const t = i / (n - 1), y0 = FLOOR + (g.top - FLOOR) * i / n, y1 = FLOOR + (g.top - FLOOR) * (i + 1) / n, f = Math.min(1, t * 1.5), hx = g.half[0] + (g.waist[0] - g.half[0]) * f, hz = g.half[1] + (g.waist[1] - g.half[1]) * f; M.ink(i === 6 ? PALE2 : PALE, 1, 0.05); box(g.x, y0, y1, g.z, hx, hz, true, i === n - 1); if (i < 6) { M.ink(PALE2, 0, 0.05); for (let j = -3; j <= 3; j++) { M.box(g.x + hx + 0.18, (y0 + y1) / 2, g.z + j * hz / 3.6, 0.22, (y1 - y0) / 2, 0.55); } } }
-    /* its shoulders, over the highest water, so that nobody afloat is ever under them */ M.ink(PALE, 1, 0.05); box(g.x + 0.2, 58.9, g.top, g.z, 3.9, 9.4, true, true); for (const s of [-1, 1]) box(g.x + 0.2, g.top, g.top + 1.3, g.z + s * 8.1, 3.1, 1.5, true, true); M.ink(DARK, 0, 0.05); M.box(g.x, 45.6, g.z, g.waist[0] + 0.25, 0.7, g.waist[1] + 0.25);
-    M.ink(PALE, 1, 0.05); box(g.x + 0.3, g.top, 61.6, g.z, 1.7, 1.9); box(g.x + 0.3, 61.6, g.head, g.z, 3.1, 2.7, true, true); M.ink(PALE2, 0, 0.05); M.box(g.x + 3.5, 66, g.z, 0.35, 3.2, 0.5); M.box(g.x + 3.3, 68.6, g.z, 0.5, 0.45, 2.3); for (const s of [-1, 1]) { M.ink(DEEP, 0, 0); M.box(g.x + 3.42, 67.2, g.z + s * 1.15, 0.05, 0.4, 0.6); } M.ink(DEEP, 0, 0); M.box(g.x + 3.42, 63.6, g.z, 0.05, 0.16, 1.1);
-    for (const s of [-1, 1]) { const zh = (g.hands[0] + g.hands[1]) / 2, m = 5, top = T.bridge.y - T.bridge.thick; for (let i = 0; i < m; i++) { const t0 = i / m, t1 = (i + 1) / m, z = g.z + s * (8.4 + (zh - 8.4) * Math.min(1, (t0 + t1) / 2 * 1.25)); M.ink(i % 2 ? PALE2 : PALE, 1, 0.05); box(g.x, g.top - 0.2 + (top - 1.3 - g.top) * t0, g.top + (top - 1.3 - g.top) * t1, z, 1.75 - 0.1 * i, 1.75 - 0.1 * i); } M.ink(PALE, 0, 0.05); box(g.x, top - 1.3, top, g.z + s * zh, 2.6, (g.hands[1] - g.hands[0]) / 2); }
-    const C = T.cloak; for (let i = 0; i < C.n; i++) { const y = g.top - C.rise * (i + 1), x1 = g.x - g.waist[0] - C.run * i, x0 = x1 - C.run; if (y <= FLOOR + 0.5) break; M.ink(i % 2 ? DARK : PALE2, 1, 0.05); box((x0 + x1) / 2, FLOOR, y, g.z, C.run / 2 + 0.01, C.hw - i * 0.12, true, true); }
+    /* a standing figure of great blocks, turned toward the quay, the bridge on its two hands. Its robe only narrows as it goes up, so
+       that nothing of it hangs over the water; its shoulders are over the highest water; its cloak goes down behind it in steps. All of
+       it is set out about its own middle, its face to its own +x, and turned by `yaw` */
+    const M = mesher(11), g = T.giant, Z = k.zone, n = 9, W = g.yaw, c = Math.cos(W), s = Math.sin(W), X = (x, z) => [g.x + x * c + z * s, g.z - x * s + z * c];
+    const put = (x, y, z, hx, hy, hz, foot = 0.82) => { const [a, b] = X(x, z); M.box(a, y, b, hx, hy, hz, W, foot); };
+    const box = (x, y0, y1, z, hx, hz, floor = false) => { put(x, (y0 + y1) / 2, z, hx, (y1 - y0) / 2, hz); const [a, b] = X(x, z); Z.box(a, b, hx, hz, W, y0 === FLOOR ? -50 : y0, y1 - 0.05); if (floor) Z.floor(a, b, hx, hz, W, y1); };
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), y0 = FLOOR + (g.top - FLOOR) * i / n, y1 = FLOOR + (g.top - FLOOR) * (i + 1) / n, f = Math.min(1, t * 1.5), hx = g.half[0] + (g.waist[0] - g.half[0]) * f, hz = g.half[1] + (g.waist[1] - g.half[1]) * f; M.ink(i === 6 ? PALE2 : PALE, 1, 0.05); box(0, y0, y1, 0, hx, hz, i === n - 1); if (i < 6) { M.ink(PALE2, 0, 0.05); for (let q = -3; q <= 3; q++) put(hx + 0.18, (y0 + y1) / 2, q * hz / 3.6, 0.22, (y1 - y0) / 2, 0.55); } }
+    M.ink(DARK, 0, 0.05); put(0, 45.6, 0, g.waist[0] + 0.25, 0.7, g.waist[1] + 0.25);
+    /* the shoulders, stepped down to each side as shoulders are, and the collar of the robe */
+    M.ink(PALE, 1, 0.05); box(0.1, 58.9, 60.6, 0, 4.2, 9.2, true); box(0, 60.6, 61.7, 0, 3.4, 6.2, true); M.ink(PALE2, 0, 0.05); box(0.1, 61.7, 62.5, 0, 2.5, 3, true);
+    /* the head, in a hood: the hood behind and to each side, the face set back in it, brow, eyes, nose, cheeks, mouth and chin */
+    M.ink(PALE, 1, 0.05); box(-0.5, 62.5, g.head, 0, 2.6, 2.7, true); M.ink(PALE, 0, 0.05); for (const q of [-1, 1]) { put(1.7, 66.1, q * 2.75, 1.5, 3.2, 0.42); put(1.6, 69.1, q * 1.9, 1.7, 0.45, 1.25); } put(1.9, 69.7, 0, 1.9, 0.42, 1.5);
+    M.ink(PALE2, 0, 0.04); put(2.1, 68.3, 0, 0.75, 0.75, 1.95); put(2.55, 67.65, 0, 0.75, 0.3, 1.9);   /* forehead and brow */
+    put(2.75, 66.35, 0, 0.62, 1.15, 0.34); put(3.05, 65.5, 0, 0.55, 0.3, 0.46);                          /* nose */
+    for (const q of [-1, 1]) { put(2.05, 65.4, q * 1.35, 0.72, 0.85, 0.62); put(2.1, 66.62, q * 1.05, 0.42, 0.2, 0.5); }   /* cheeks, and the lids of its eyes, looking down */
+    put(2.0, 64.0, 0, 0.7, 0.55, 1.35); put(2.3, 63.35, 0, 0.65, 0.5, 0.95); put(2.45, 64.42, 0, 0.42, 0.12, 0.8);          /* mouth and chin */
+    M.ink(DEEP, 0, 0); for (const q of [-1, 1]) put(2.12, 67.05, q * 1.05, 0.12, 0.3, 0.62); put(2.72, 64.18, 0, 0.05, 0.07, 0.72);
+    /* its arms: out and up to the elbow, then in and up to the wrist, each a run of blocks that taper; and an open hand under the bridge */
+    const top = T.bridge.y - T.bridge.thick, zh = (g.hands[0] + g.hands[1]) / 2;
+    for (const q of [-1, 1]) {
+      const sh = X(0.2, q * 7.9), el = X(1.6, q * 11.4), wr = [g.x, g.z + q * zh], P3 = [[sh[0], 60.4, sh[1]], [el[0], 65.6, el[1]], [wr[0], top - 1.6, wr[1]]];
+      for (let a = 0; a < 2; a++) { const A = P3[a], B = P3[a + 1], m = 5; for (let i = 0; i < m; i++) { const t = (i + 0.5) / m, r = a ? 1.45 - 0.32 * t : 1.9 - 0.4 * t, y = A[1] + (B[1] - A[1]) * t, h = Math.abs(B[1] - A[1]) / m / 2 + 0.42, x = A[0] + (B[0] - A[0]) * t, z = A[2] + (B[2] - A[2]) * t; M.ink(a || i > 1 ? PALE2 : PALE, a ? 0 : 1, 0.05); M.box(x, y, z, r, h, r, W, 0.88); Z.box(x, z, r, r, W, y - h, y + h); } }
+      M.ink(PALE, 0, 0.05); M.box(wr[0], top - 0.75, wr[1], 2.7, 0.75, 2.2); Z.box(wr[0], wr[1], 2.7, 2.2, 0, top - 1.5, top - 0.02);
+      /* four fingers that come up beside the bridge on the side its face looks to, and a thumb on the other */
+      M.ink(PALE2, 0, 0.05); for (let i = 0; i < 4; i++) { const z = wr[1] - 1.8 + i * 1.2, up = [1.0, 1.7, 1.6, 0.9][i]; M.box(3.05, top - 0.55, z, 0.75, 0.5, 0.48); M.box(3.42, top + up / 2, z, 0.36, 0.5 + up / 2, 0.44); Z.box(3.42, z, 0.4, 0.46, 0, top - 1, top + 0.5 + up); } M.box(-3.0, top - 0.5, wr[1] - q * 0.9, 0.8, 0.5, 0.6); M.box(-3.4, top + 0.5, wr[1] - q * 0.9, 0.4, 0.9, 0.55); Z.box(-3.4, wr[1] - q * 0.9, 0.45, 0.6, 0, top - 1, top + 1.4);
+    }
+    const C = T.cloak; for (let i = 0; i < C.n; i++) { const y = g.top - C.rise * (i + 1), x1 = -g.waist[0] - C.run * i, x0 = x1 - C.run; if (y <= FLOOR + 0.5) break; M.ink(i % 2 ? DARK : PALE2, 1, 0.05); box((x0 + x1) / 2, FLOOR, y, 0, C.run / 2 + 0.01, C.hw - i * 0.12, true); }
     cut(M, 'giant', k, { cast: true });
   },
   pillars(k) {
@@ -262,6 +281,12 @@ function side(M, a0, a1, r, w, arch, lo, y0, y1 = lo) {
   if (y0 > lo + 0.01 || y1 > lo + 0.01) { M.ink(PALE, 1, 0.05); M.quad(map(0, lo, 0), map(w, lo, 0), map(w, y1, 0), map(0, y0, 0)); }
 }
 /* what stands over a doorway between two places of different heights: the ground cannot say it, so a wall does */
+/* the two falls that never stop come over a lip: a trough of stone from the wall, on a bracket, over the heads of whoever is on the stairs */
+export function troughs(k) {
+  const M = mesher(16); for (const f of T.falls) { const [ux, uz] = at(f.a, 1), yaw = PI - f.a, len = (R + 1.2 - f.r) / 2, r = f.r + len, y = T.FALL, box = (d, u, by, hx, hy, hz) => { const x = ux * d - uz * u, z = uz * d + ux * u; M.box(x, by, z, hx, hy, hz, yaw); k.zone.box(x, z, hx, hz, yaw, by - hy, by + hy); };
+    M.ink(PALE2, 0, 0.05); box(r, 0, y - 0.55, f.w / 2 + 0.55, 0.3, len); for (const q of [-1, 1]) box(r, q * (f.w / 2 + 0.3), y - 0.02, 0.28, 0.55, len); M.ink(PALE, 0, 0.05); box(f.r + 0.3, 0, y - 0.98, f.w / 2 + 0.2, 0.16, 0.34); if (len > 3) box(R - 1.2, 0, y - 1.15, f.w / 2, 0.3, 2.2); }
+  k.group.add(meshOf(M, 'troughs', { cast: true }));
+}
 export function lintels(Z) {
   const H = 300, chord = (a, hw, y) => { const [x0, z0] = at(a - hw / R, R + 0.9), [x1, z1] = at(a + hw / R, R + 0.9); Z.wall(x0, z0, x1, z1, 1.7, y, H); };
   chord(0, 4.4, 69); chord(PI - Math.asin(11.3 / R), 4, FLOOR + T.pass.high); chord(PI + Math.asin(13.5 / R), 4, 67);

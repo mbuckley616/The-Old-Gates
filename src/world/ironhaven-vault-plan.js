@@ -26,7 +26,7 @@ export const T = {
   bridge: { y: 74, hw: 2.5, thick: 1.8, z0: -55, z1: 53 },
   landing: { near: [-9.9, 2.5, -65, -55], far: [-17.9, 2.5, 53, 65] },   /* x0, x1, z0, z1, at the bridge's height */
   pier: { x0: -18.5, x1: 2.5, z: 53, y: 60, steps: [-7, -2.6, 6.8, 55.4] },   /* the far landing at the water's edge, and the steps into the water before it: x0, x1, how long, how low */
-  giant: { x: 0, z: -17, top: 60, head: 70, hands: [10, 15.6], half: [6.6, 9.4], waist: [4.6, 6.6] },
+  giant: { x: 0, z: -17, top: 60, head: 70, hands: [10, 15.6], half: [6.6, 9.4], waist: [4.6, 6.6], yaw: 0.72 },   /* `yaw`: turned from the east toward the quay, which sees three quarters of its face */
   /* the giant's cloak behind it, in steps no taller than one may drop without hurt: a way down off its shoulders */
   cloak: { n: 9, rise: 6, run: 1.5, hw: 5 },
   deep: { x: 26, z: 25, r: 22, y: -16, ramp: { r0: 18.4, run: 31, a: Math.PI * 1.02 }, grate: { x: 26, z: 46, y: -8 } },   /* the last pool, off the bridge's line; its ramp goes down round its wall */
@@ -38,7 +38,7 @@ export const T = {
   niche: { x0: -16, x1: -11, z1: 118.5, y: 30, high: 6 },
   gallery: { x0: -17, x1: -10, z1: 100.4, y: 60, high: 7, slope: 7, low: 55.8 },
   eye: { x: 0, z: 3, r: 12, y: 90.4, pane: 92 },
-  falls: [{ a: -0.86, w: 5, r: 63.4 }, { a: Math.PI + 0.36, w: 7, r: 55.6 }],   /* they never stop; from under the rim, at 77 */
+  falls: [{ a: -0.86, w: 3, r: 62.6 }, { a: Math.PI + 0.36, w: 4, r: 55.6 }],   /* they never stop; from under the rim, at 77 */
   FALL: 77,
   /* the three bells: where each hangs, how large it is, and where one stands to ring it by hand */
   bells: [
