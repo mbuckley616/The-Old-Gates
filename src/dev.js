@@ -6,7 +6,7 @@ import { setBeside } from './game/state.js';
 
 G.manual = false;
 // one of the named moments, from the console: G.jump('warden'). G.jumps is their ids.
-G.jump = runJump; G.jumps = Object.keys(JUMPS);
+G.jump = runJump; G.jumps = Object.keys(JUMPS); G.on('far', () => { G.jumps = Object.keys(JUMPS); });   /* (with Ironhaven's, when they have come: world/far.js) */
 // run fn(i) for each of n cells, drawing the view into a grid after each
 G.sheet = (n, cols, fn, crop) => {
   let cv = document.getElementById('sheet');

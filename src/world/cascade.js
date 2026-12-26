@@ -7,10 +7,10 @@ import { lambert } from '../render/shared.js';
 let MAT = null;
 export function fallsMaterial() {
   if (MAT) return MAT;
-  MAT = make();
+  MAT = makeFalls();
   return MAT;
 }
-function make() {
+export function makeFalls() {
   return lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, {
     key: 'falls',
     vpars: 'attribute float aSteep; attribute float aKick; varying float vSteep; varying float vKick; varying vec2 vFuv;',

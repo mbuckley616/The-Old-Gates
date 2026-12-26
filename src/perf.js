@@ -21,7 +21,7 @@ export const LOAD_SECS = 5;   // proposed (section 8): a region is loaded in und
 export const SPOTS = [
   { jump: 'crypt', name: 'The vale from the crypt hill' },
   { jump: 'forge', name: 'Ashenmoor by day' },
-  { jump: 'people-village', name: 'Ashenmoor with the new bodies' },   /* everyone the new figure can dress, near and far, on its own link's flag (actors/people.js; Session 3610). `?perf&people=on` puts them on in every view */
+  { jump: 'people-village', name: 'Ashenmoor with the new bodies' },   /* everyone near and far in the new body, as in every view since Session 3674 (actors/people.js; Session 3610). `?perf&people=off` puts the old ones back in every view */
   { jump: 'night', name: 'The square at night' },
   { jump: 'ring', name: 'Inside the gate' },
   { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },   /* the whole hall in one view (Session 3446) */

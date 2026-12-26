@@ -131,9 +131,9 @@ export class Mesher {
 }
 
 let mat = null;
-export function kitMaterial() {
-  if (mat) return mat;
-  mat = lambert({ vertexColors: true }, {
+export function kitMaterial() { return mat || (mat = makeKitMaterial()); }   /* one for everything */
+export function makeKitMaterial() {
+  const mat = lambert({ vertexColors: true }, {
     key: 'kit',
     vpars: 'attribute vec2 aSurf; varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex;',
     vnormal: 'vSurf = aSurf; vWN = normal;',
