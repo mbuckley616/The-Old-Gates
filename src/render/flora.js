@@ -50,6 +50,15 @@ function tube(p0, p1, r0, r1, seg, hex, ao) {
   return paint(g, hex, ao ? { ao } : {});
 }
 
+// Two lengths of one trunk that leans more higher up. Each tube's end is square to its own line, so where the lines part
+// the two rings stood open on one side and the field behind showed through a trunk cut in two (Session 3604): the ring
+// they share is set half way between the two.
+function joined(a, b, seg) {
+  const p = a.attributes.position, q = b.attributes.position;
+  for (let i = 0; i <= seg; i++) { const k = seg + 1 + i, x = (p.getX(i) + q.getX(k)) / 2, y = (p.getY(i) + q.getY(k)) / 2, z = (p.getZ(i) + q.getZ(k)) / 2; p.setXYZ(i, x, y, z); q.setXYZ(k, x, y, z); }
+  return [a, b];
+}
+
 // Leaf cards on the skins of a few ellipsoids. Normals lean toward "out from the canopy's heart" so the whole reads as one soft mass.
 function cardGeo(list) {
   const n = list.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), col = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = [];
@@ -122,7 +131,7 @@ const BARK = { oak: 0x4a3a2a, birch: 0xd9d6c8, pine: 0x3d2c20 };
 function makeOak(r) {
   const H = 3.0 + r() * 1.6, R = 0.3 + r() * 0.14, lean = V3((r() - 0.5) * 1.2, 0, (r() - 0.5) * 1.2);
   const p0 = V3(0, -0.6, 0), p1 = V3(lean.x * 0.35, H * 0.55, lean.z * 0.35), p2 = V3(lean.x, H, lean.z);
-  const trunk = [tube(p0, p1, R * 1.5, R, 7, BARK.oak, 0.35), tube(p1, p2, R, R * 0.78, 7, BARK.oak)];
+  const trunk = joined(tube(p0, p1, R * 1.5, R, 7, BARK.oak, 0.35), tube(p1, p2, R, R * 0.78, 7, BARK.oak), 7);
   const puffs = [{ c: p2.clone().add(V3(0, 2.3, 0)), r: V3(3.1, 2.5, 3.1) }];
   const nb = 4 + Math.floor(r() * 2), a0 = r() * TAU;
   for (let i = 0; i < nb; i++) {
@@ -137,7 +146,7 @@ function makeOak(r) {
 function makeBirch(r) {
   const H = 6.5 + r() * 2.5, R = 0.13 + r() * 0.05, lean = V3((r() - 0.5) * 1.4, 0, (r() - 0.5) * 1.4);
   const p0 = V3(0, -0.5, 0), p1 = V3(lean.x * 0.4, H * 0.55, lean.z * 0.4), p2 = V3(lean.x, H, lean.z);
-  const trunk = [tube(p0, p1, R * 1.4, R, 6, BARK.birch, 0.3), tube(p1, p2, R, R * 0.5, 6, BARK.birch)];
+  const trunk = joined(tube(p0, p1, R * 1.4, R, 6, BARK.birch, 0.3), tube(p1, p2, R, R * 0.5, 6, BARK.birch), 6);
   // the bark's dark lenticels, as jitter on the colour
   const col = trunk[0].attributes.color; for (let i = 0; i < col.count; i++) if (r() < 0.3) col.setXYZ(i, 0.1, 0.09, 0.08);
   const puffs = [], nb = 6 + Math.floor(r() * 2);

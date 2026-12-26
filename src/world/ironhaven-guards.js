@@ -152,8 +152,8 @@ function build(g) {
 
 const jumps = (kit) => { const setup = () => { kit.leaper(200); kit.S.c.glide = true; };
   return {
-    'ironhaven-guards': { name: 'Ironhaven: the guards at the Lake Gate', what: 'On the causeway, a stone’s throw from the city’s gate, by day: walk in past the Crown’s soldiers', hour: 10, zone: 'ironhaven', say: 'Walk in through the gate', at: [0, -26, 0], y: PLAN.causeway.y, setup },
-    'ironhaven-watch': { name: 'Ironhaven: the night watch', what: 'The same gate by night: torches at the gate and on the wall', hour: 22.5, zone: 'ironhaven', say: 'Look up at the wall', at: [0, -22, 0], y: PLAN.causeway.y, setup },
+    'ironhaven-guards': { name: 'Ironhaven: the guards at the Lake Gate', what: 'On the causeway, a stone’s throw from the city’s gate, by day: walk in past the Crown’s soldiers', hour: 10, zone: 'ironhaven', say: 'Walk in through the gate.', at: [0, -26, 0], y: PLAN.causeway.y, setup },
+    'ironhaven-watch': { name: 'Ironhaven: the night watch', what: 'The same gate by night: torches at the gate and on the wall', hour: 22.5, zone: 'ironhaven', say: 'Look up at the wall.', at: [0, -22, 0], y: PLAN.causeway.y, setup },
   };
 };
 export const GUARDS = { id: 'guards', order: 11, build, jumps };

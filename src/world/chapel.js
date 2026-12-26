@@ -200,7 +200,7 @@ export function buildChapel(scene, P = P0) {
   /* ---- the rubble heap: a mound of broken masonry against the north wall where it fell, up to the wall's top at the
      break, turf and moss over its foot; and dressed stones of it lying loose on its face */
   { const x0 = P.brk - 3.6, x1 = hx + 1.6, z0 = -hz - 4.6, z1 = ni, nx = 22, nz = 10, C = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
-    const ys = (lx, lz) => Math.max(g(lx, lz) - 0.1, B + heapAt(lx, lz, P)), cTurf = C(0x55642e), cStone = [C(0x77726a), C(0x6c675f), C(0x817b70)];
+    const ys = (lx, lz) => Math.max(g(lx, lz) - 0.1, B + heapAt(lx, lz, P)), cTurf = C(0x465428), cStone = [C(0x77726a), C(0x6c675f), C(0x817b70)];
     at0(); M.ink(0xffffff, SURF.plain, 0);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const ax = x0 + (x1 - x0) * i / nx, bx = x0 + (x1 - x0) * (i + 1) / nx, az = z0 + (z1 - z0) * j / nz, bz = z0 + (z1 - z0) * (j + 1) / nz;
@@ -214,7 +214,10 @@ export function buildChapel(scene, P = P0) {
     for (let i = 0; i < 70; i++) {
       const lx = R.range(x0 + 0.5, x1 - 0.5), lz = R.range(z0 + 0.5, z1 - 0.1), h = heapAt(lx, lz, P);
       if (h < 0.2) { i -= 0.5; continue; }
-      const s = R.range(0.16, 0.38); M.ink(R.pick(i % 3 ? DARK : DRESS), SURF.ruin, 0.14); box(lx, B + h + s * 0.2, lz, s * R.range(1.1, 1.9), s * 0.6, s, R.range(0, 3.1));
+      const s = R.range(0.16, 0.38); M.ink(R.pick(i % 3 ? DARK : DRESS), SURF.ruin, 0.14); const w = s * R.range(1.1, 1.9), tw = R.range(0, 3.1), c = Math.cos(tw), n = Math.sin(tw);
+      /* down to the heap under its lowest corner: set by its middle alone, the lower side hung in the air over a steep heap (Session 3604) */
+      const lo = Math.min(h - s * 0.4, ...[[w, s], [w, -s], [-w, s], [-w, -s]].map(([a, b]) => heapAt(lx + a * c + b * n, lz - a * n + b * c, P) - 0.08)), top = h + s * 0.8;
+      box(lx, B + (top + lo) / 2, lz, w, (top - lo) / 2, s, tw);
     }
     /* stood on as it is drawn; and where it meets the nave inside, a face of fallen stones you cannot walk into */
     const [fx, fz] = W((x0 + x1) / 2, (z0 + z1) / 2), cx0 = (x0 + x1) / 2, cz0 = (z0 + z1) / 2;
