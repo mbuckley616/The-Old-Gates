@@ -362,11 +362,11 @@ function head(M, s, Q) {
 function eyes(M, s, Q, skin) {
   /* the lids part along an almond: the upper lies over the top of the iris and the lower touches its foot */
   const R = EYE.r, RL = R + 0.0009, D = Math.PI / 180, AC = LID.half * D, BU = LID.up * D, BL = LID.lo * D, TOP = 84 * D;
-  const na = Q.face >= 3 ? 15 : Q.face >= 2 ? 11 : 7, iris = C(s.eyes && s.eyes !== 0x14100c ? s.eyes : 0x4a3320), white = [0.62, 0.61, 0.58];
+  const na = Q.face >= 3 ? 15 : Q.face >= 2 ? 11 : 7, iris = C(s.eyes && s.eyes !== 0x14100c ? s.eyes : 0x4a3320), white = [0.58, 0.57, 0.54];
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const E = [EYE.x * sx, EYE.y, EYE.z], on = (a, b, r) => [E[0] + r * Math.sin(a), E[1] + r * Math.cos(a) * Math.sin(b), E[2] - r * Math.cos(a) * Math.cos(b)];
     /* the ball: rings about the way it looks, the pupil, the iris with a dark rim, the white */
-    const RHO = [9, 10.5, 17, 24, LID.iris - 1.2, LID.iris + 1.3, 46, 68, 94], COL = [[0.004, 0.004, 0.004], mul(iris, 0.7), mul(iris, 1.9), mul(iris, 1.35), mul(iris, 0.3), white, white, mul(white, 0.86), mul(white, 0.72)], ns = Q.face >= 2 ? 12 : 8;
+    const RHO = [9, 10.5, 17, 24, LID.iris - 1.2, LID.iris + 1.3, 46, 68, 94], COL = [[0.004, 0.004, 0.004], mul(iris, 0.7), mul(iris, 1.7), mul(iris, 1.3), mul(iris, 0.3), white, white, mul(white, 0.86), mul(white, 0.72)], ns = Q.face >= 2 ? 12 : 8;
     M.grid(ns, RHO.length, (i, j) => { const r = RHO[j] * D, t = (i / ns) * Math.PI * 2; return { p: [E[0] + R * Math.sin(r) * Math.cos(t), E[1] + R * Math.sin(r) * Math.sin(t), E[2] - R * Math.cos(r)], c: mul(COL[j], j > 4 && Math.sin(t) > 0.3 ? 0.9 : 1), w: { ['eye' + S]: 1 } }; },
       { wrap: true, capA: true, inside: E });
     /* a point of light on it, up and to one side, which the plain shading cannot give */
