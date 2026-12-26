@@ -25,7 +25,7 @@ import { place } from './valefour.js';
 
 
 /* the tower's three: `bow`, how far round from the breach's middle he stands and how far
-   out from the tower's: on the broken wall's own lip, for from a step inside it the lip hid the meadow from him; `foot`, the
+   out from the tower's (`hp`: his, half as much again as an archer's; Session 3666): on the broken wall's own lip, for from a step inside it the lip hid the meadow from him; `foot`, the
    two below as a bearing (from the door's) and a distance; `sight`, how far he sees, and how far they do */
 export const LOOKOUT = { bow: [0.12, 2.75], hp: 64, foot: [[-0.5, 8, 'sword'], [0.62, 9.5, 'axe']], sight: [18, 11] };
 /* the theatre's five: each a bearing about the round floor's middle (0 is up the slope, minus is north) and a row, from 0;
