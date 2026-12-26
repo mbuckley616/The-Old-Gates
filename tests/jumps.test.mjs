@@ -1822,6 +1822,16 @@ try {
   });
   t.check('a hearth put out is cold in the world and in the save, and its dead stand again, even one laid on another day; lit again in time they stay laid; one that always burns is never put out', Object.values(hearth).every((v) => v === true), JSON.stringify(hearth));
 
+  /* the ring of stones (Session 3644): the giant's light can be struck only while one of its fires burns, what it brings down beside
+     one puts it out, and beaten it lights them all, opens the way on, and is not there again */
+  const hall = await page.evaluate(async () => {
+    const { Embers } = await import('/src/game/embers.js'), { ROOMSOF } = await import('/src/world/embers.js'), was = G.noDraw, out = {}, ids = ['ring-se', 'ring-sw', 'ring-nw', 'ring-ne'], lit = () => ids.filter((id) => Embers.isLit(ROOMSOF[id])).length; G.noDraw = true;
+    G.jump('ironhaven-embers-ring'); G.run(10); const f = G.foes.find((q) => q.id === 'embers:giant'), h = ROOMSOF['ring-se'].hearth; out.cold = !!f && !f.ar.lit() && lit() === 0;
+    Embers.light(ROOMSOF['ring-se']); G.run(2); out.shows = f.ar.lit(); f.ar.hit(h.x + 6, h.z, 3, f); out.wide = lit() === 1; f.ar.hit(h.x + 1, h.z, 3, f); out.out = lit() === 0; G.run(540); out.dark = !f.ar.lit();
+    f.hp = 0; f.onDie(G.player, 1, 0); G.run(600); out.all = lit() === 4; out.kept = G.S.w.dead['embers:giant'] === true; G.jump('ironhaven-embers-oldest'); G.run(5); out.gone = !G.foes.some((q) => q.id === 'embers:giant' && !q.dead); G.noDraw = was; return out;
+  });
+  t.check('the giant of the ring is struck only by firelight, puts out the fire it strikes beside, and stays beaten', Object.values(hall).every((v) => v === true), JSON.stringify(hall));
+
   /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
      chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */
   const cramped = await page.evaluate(async () => {
