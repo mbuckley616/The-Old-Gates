@@ -7,7 +7,7 @@ import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
-import { handOf } from '../game/moves.js';
+import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
 import { REGIONS, regionOf } from '../world/regions.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';
@@ -18,6 +18,7 @@ import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
+import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pages: its rent and its chest (Session 3599), on a line of its own */
 import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
 import { journalSpread } from './journal.js';   /* the journal's four chapters (Session 3594), on a line of its own */
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
@@ -29,7 +30,7 @@ import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'register', 'challenge'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -158,6 +159,8 @@ function stats(id) {
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
+    /* what a better staff or wand does otherwise than the old, in place of more harm (state.js, `casts`; Session 3591) */
+    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['Casting costs', off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
@@ -893,6 +896,8 @@ BUILD.ending = () => {
 /* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
 BUILD.lock = () => lockLeaf(h, closePanel);
 BUILD.horse = () => horseLeaf(h, closePanel);
+BUILD.rent = () => rentLeaf(h, closePanel);   /* opened with { id, paid() } (game/lodging.js; Session 3599) */
+BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn });
 BUILD.potions = () => potionsLeaf(h, closePanel);
 BUILD.challenge = () => challengeLeaf(h, goBack);
 /* (the one being played has been deleted: the page is loaded again, which is the title) */

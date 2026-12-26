@@ -27,6 +27,9 @@
        step: 'step_wood',              what is underfoot, a sound’s name or (x, z, y) => one ('step_stone' if left out)
        plan: [[x0, z0, x1, z1], …],    its floors for the small map, in the room’s own metres
        tick(p, dt, room) { … },        each frame while you are in it, if it needs one
+       doors: () => [in, out],         its two spots, if its door is not on the street but in another room, or may be locked
+                                       (the room to rent, ironhaven-rooms-loft.js; Session 3599). `door` is then still the
+                                       street door of the house it is in: the map and the roads measure from there
      };
 
    ONE ZONE A ROOM, not one that holds them all. Each has then its own origin (so its builder works in the building’s own
@@ -59,6 +62,7 @@ import { HERALD_ROOM } from './ironhaven-rooms-herald.js';
 import { INN } from './ironhaven-rooms-inn.js';
 import { LAKEGATE } from './ironhaven-rooms-lakegate.js';
 import { LIBRARY } from './ironhaven-rooms-library.js';
+import { LOFT } from './ironhaven-rooms-loft.js';
 import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
@@ -73,6 +77,7 @@ export const ROWS = [
   INN,
   LAKEGATE,
   LIBRARY,
+  LOFT,
   OLDHOUSE,
   SMITHY,
   SUPPLIES,
@@ -134,6 +139,7 @@ for (const r of ROWS) {
 }
 /* the two spots of a room: at its door in the street, and inside */
 function doors(r) {
+  if (r.doors) return r.doors();
   const d = r.door, o = r.spot || d, s = r.stand, l = r.leave || { x: s[0], z: s[1] };
   return [
     { id: r.id + ':in', zone: 'ironhaven', x: o.x, z: o.z, y: d.y, r: o.r || 1.7, label: r.enter || 'Go in: ' + r.name, door: true, act: (q, play) => play.enterZone(r.id, { x: s[0], z: s[1], yaw: s[2], y: s[3] || 0, name: r.name }) },

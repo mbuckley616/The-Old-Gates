@@ -56,7 +56,9 @@ export const POINTS = {
    `wake` [x, z, yaw], where one wakes there or arrives by travel (it becomes the point's row of `REST`, game/play.js,
    with the row's zone after it); and `light(lit)`, optional, called whenever what is found may have changed, for the
    place to show itself lit or dark. A bed (`kind: 'bed'`) brings `bed()`, its room (`chamberOf`), and has its bedside
-   prompt made for it; `cost` is its price in gold, or nothing */
+   prompt made for it; `cost` is its price in gold, or nothing. A bed that is yours only while you pay (world/beds.js;
+   Session 3599) brings `lapsed()`: null while it is, and else where one who last rested there wakes, { zone, x, y, z, yaw };
+   lapsed, it is no travel point and is not slept in. `rested`: which row of `RESTED` a rest here leaves, if not its kind's */
 export function addPoint(id, row) { POINTS[id] = row; if (row.wake) WAKE[id] = [row.wake[0], row.wake[1], row.wake[2], row.zone]; if (ready) bedSpot(id); return row; }
 /* The view: how far off it stands, how high over the body's middle, its angle, and how far to the side of the screen's
    middle the body is put (0 the middle, 1 the edge). `turns`: where it may stand, as turns from straight before the
@@ -104,7 +106,7 @@ const behind = () => (G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.roo
 const distTo = (id) => { const p = behind() ? behind().at : G.player.pos; return roadTo(id, G.region, p.x, p.z); };
 /* the regions that hold a point to go to, the one you are in first, and each one's points, the nearest first */
 export function travelRegions(from) {
-  const by = {}; for (const id of Object.keys(POINTS)) { const q = POINTS[id]; if (id === from || !q.travel || !(S.c.found && S.c.found[id])) continue; const d = distTo(id); if (Number.isFinite(d)) (by[q.region] || (by[q.region] = [])).push({ id, d }); }
+  const by = {}; for (const id of Object.keys(POINTS)) { const q = POINTS[id]; if (id === from || !q.travel || !(S.c.found && S.c.found[id]) || (q.lapsed && q.lapsed()) /* (a rented room that is not paid for; Session 3599) */) continue; const d = distTo(id); if (Number.isFinite(d)) (by[q.region] || (by[q.region] = [])).push({ id, d }); }
   return Object.keys(by).sort((a, b) => (b === G.region) - (a === G.region) || Object.keys(REGIONS).indexOf(a) - Object.keys(REGIONS).indexOf(b)).map((region) => ({ region, name: regionName(region), points: by[region].sort((a, b) => a.d - b.d) }));
 }
 export const travelPoints = (from) => travelRegions(from).flatMap((r) => r.points.map((q) => q.id));
@@ -180,7 +182,7 @@ const chamberOf = (id) => { const q = POINTS[id]; if (!q || q.kind !== 'bed') re
 /* the way into a bed, at its side: its price if it has one (the vale inn's is Nessa's) */
 function bedSpot(id) {
   const q = POINTS[id], c = chamberOf(id); if (!c || spotOf(id + ':bed')) return;
-  addSpot({ id: id + ':bed', zone: q.zone, x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, label: q.cost ? 'Sleep (' + q.cost + ' gold)' : 'Sleep', act: () => { if (!q.cost || pay(q.cost)) G.emit('rest', id); else { G.emit('note', 'The bed is ' + q.cost + ' gold.'); say('deny'); } } });
+  addSpot({ id: id + ':bed', zone: q.zone, x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, when: q.lapsed ? () => !q.lapsed() : undefined, label: q.cost ? 'Sleep (' + q.cost + ' gold)' : 'Sleep', act: () => { if (!q.cost || pay(q.cost)) G.emit('rest', id); else { G.emit('note', 'The bed is ' + q.cost + ' gold.'); say('deny'); } } });
 }
 let ready = false;
 function bedOf(id) {
@@ -225,7 +227,7 @@ function begin(id, opts = {}) {
   if (opts.settled) { p.restK = 1; slide(1); st.phase = 'in'; st.t = 9; }
   frame(opts.settled ? 0.01 : RESTING.ease);
   /* the rest itself, which is not a choice: what it has always done, the point found, and what this kind of rest leaves */
-  const first = foundRest(id); restNow(id); setRested(q.kind === 'bed' ? 'bed' : 'seat');
+  const first = foundRest(id); restNow(id); setRested(q.rested || (q.kind === 'bed' ? 'bed' : 'seat'));
   for (const o of every()) if (o.rest) { try { o.rest(st.place); } catch (e) { console.error('rest option', o.id, e); } }
   if (first && q.kind === 'shrine') { G.emit('note', 'The wayshrine is lit. It is yours to come back to.'); say('levelup', p.pos, 0.4); }   /* a plain draft of a line */
   Save.write(); G.emit('resting', id);
@@ -239,7 +241,7 @@ function slide(k) {
   let d = b.yaw - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw = a.yaw + d * smooth(0, 0.5, k);
 }
 /* what a rest leaves you runs from when you rise, not from when you lay down: hours passed at rest do not spend it */
-function again() { if (st.id && POINTS[st.id]) setRested(POINTS[st.id].kind === 'bed' ? 'bed' : 'seat'); }
+function again() { if (st.id && POINTS[st.id]) setRested(POINTS[st.id].rested || (POINTS[st.id].kind === 'bed' ? 'bed' : 'seat')); }
 /* on your feet again. `now`: at once, with nothing eased (a blow, a death, a new telling) */
 function end(now) {
   if (!st.on) return;
@@ -293,9 +295,9 @@ export const Rest = {
   /* where one who is resting would stand: what a save keeps for them (game/save.js) */
   get stand() { return st.on || st.phase === 'up' ? st.stand : null; },
   /* where one who last rested at `id` wakes if that is not on the open ground: beside the bed, on its floor (game/play.js, `respawn`; Session 3497) */
-  wake(id) { const q = POINTS[id], c = chamberOf(id); if (!c) return null; const b = bedOf(id); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
+  wake(id) { const q = POINTS[id], no = q && q.lapsed && q.lapsed(); if (no) return no; /* a rented bed whose rent has run out: where you wake instead (Session 3599) */ const c = chamberOf(id); if (!c) return null; const b = bedOf(id); return { zone: q.zone, x: c.side.x, y: c.side.y, z: c.side.z, yaw: b.yaw }; },
   /* for a region's map (ui/panels.js, ui/hud.js; Session 3518): its wayshrines and beds that are found, [{ id, kind, name, x, z }], and nothing of one that is not; and whether a place on it is a wayshrine's or a bed's, found or not (its id) */
-  marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id])) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
+  marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id]) || (q.lapsed && q.lapsed())) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
   pointAt(region, x, z) { for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region) continue; const at = whereOf(id); if (at && Math.hypot(at.x - x, at.z - z) < 4) return id; } return null; },
   regions: () => travelRegions(st.id), roadTo,
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,

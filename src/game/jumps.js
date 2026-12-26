@@ -201,6 +201,12 @@ const LOOT_ROWS = [
   [['leather_jerkin', 1], ['steel_sword', 1], ['kettle_hat', 1], ['iron_greatsword', 1], ['iron_gauntlets', 1], ['crown_helm', 1]],
   [['crown_mail', 1], ['warden_brand', 1]],
 ];
+/* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
+   and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
+const GEAR_AT = facing(152, -78, 168, -36);
+const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
+const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];
+function geared() { seasoned(); const k = S.c.skills; for (const q of ['blunt', 'bow', 'arcana', 'armour']) k[q] = [32, 0]; S.c.bonus.mp = 20; give('arrow', 40, true); }
 export const JUMPS = {
   /* the opening (docs/story/the-opening.md, Session 3272): a scene of its own, which `open` begins once the jump has stood
      a new character up. Stepping off the glass, or skipping it, is a new game by the crypt on the jump's own rows */
@@ -267,13 +273,26 @@ export const JUMPS = {
       upTo('out_of_dark', 10);
       LOOT_ROWS.forEach((row, r) => row.forEach(([id, n], i) => { const x = PLACES.spawn.x + (i - (row.length - 1) / 2) * 2.3, z = PLACES.spawn.z - 6 - r * 3.2; drop({ k: 'jump:' + r + ':' + i, id, n, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
     } },
+  gear: { name: 'Better gear', what: 'Thirteen new weapons and shields lying on the grass in two rows, each in the light of its worth: iron in the near row, steel in the far one. All of them are in your pack as well, with the new armour and two charms, so open it and compare. Two wolves are on the road past the rows, to try things on.', hour: 10.5,
+    say: 'Everything lying here is in your pack too. Two wolves are on the road ahead.',
+    at: GEAR_AT, setup() {
+      geared(); const f = [-Math.sin(GEAR_AT[2]), -Math.cos(GEAR_AT[2])];
+      GEAR_ROWS.forEach((row, r) => row.forEach((id, i) => { give(id, 1, true); const s = (i - (row.length - 1) / 2) * 1.7, d = 5 + r * 3, x = GEAR_AT[0] + f[0] * d - f[1] * s, z = GEAR_AT[1] + f[1] * d + f[0] * s; drop({ k: 'jump:gear:' + r + ':' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
+      for (const id of GEAR_WORN) give(id, 1, true);
+    } },
+  'gear-steel': { name: 'Better gear: the steel set', what: 'You in steel from head to foot: the Crown’s helm and mail as they were, the new gauntlets and greaves, the new shield, and the steel longsword. Four heavy pieces, so a roll costs more. Two wolves are on the road ahead.', hour: 10.5,
+    say: 'The heaviest there is. Each heavy piece makes a roll cost more.',
+    at: GEAR_AT, setup() { geared(); carry('steel_sword', 'steel_shield', 'crown_helm', 'crown_mail', 'steel_gauntlets', 'steel_greaves'); } },
+  'gear-light': { name: 'Better gear: the light set', what: 'You in the new light set: hood, studded coat, gloves and boots of deerhide, a steel dagger in the hand and a war bow in the pack. It stops less than steel, and a roll costs you nothing more. Two wolves are on the road ahead.', hour: 10.5,
+    say: 'Nothing here is heavy, so a roll costs what it always did. A war bow is in your pack.',
+    at: GEAR_AT, setup() { geared(); give('war_bow', 1, true); carry('steel_dagger', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots'); S.c.equip.shield = null; } },
   /* what a chest holds follows the tier of its place and how hard it is to reach (game/loot.js; Session 3396): the rule's
      two ends. No two chests of its ends stand near each other (the lowest is beside the vale's first road, the highest
      the game has is on the stack in the Deepwood's broad water), so the first names the second */
   'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
     say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
     at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
-  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel or the Crown’s gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel, the Crown’s or the best hide gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
     say: 'The best a chest holds today. Glide off the rock to leave.',
     at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
