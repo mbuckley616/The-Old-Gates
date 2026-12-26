@@ -346,9 +346,9 @@ function unmark(f) { const e = f.co; if (e.mark) { dropMark(e.mark); e.mark = nu
 function clearAll(f) { const e = f.co; unmark(f); dropWay(f); for (const q of e.slabs.slice()) breakSlab(f, q, true); for (const q of e.flying) { q.m.parent?.remove(q.m); q.m.geometry.dispose(); dropMark(q.mark); } e.flying.length = 0; for (const w of e.waves) { w.m.parent?.remove(w.m); w.m.material.dispose(); } e.waves.length = 0; }
 
 // ---- its mind
-const fresh = () => ({ awake: false, phase2: false, slabs: [], flying: [], waves: [], way: null, mark: null, lanes: null, held: null, slabN: 0, cd: {}, last: null, knee: [0, 0], need: GIANT.need, part: 'stone', stage: '', hands: [{ x: 0, z: 0, y: 0, t: 1 }, { x: 0, z: 0, y: 0, t: 1 }] });
+const fresh = () => ({ awake: false, phase2: false, slabs: [], flying: [], waves: [], way: null, mark: null, lanes: null, held: null, slabN: 0, cd: {}, last: null, knee: [0, 0], need: GIANT.need, part: 'stone', partT: -9, cur: null, hands: [{ x: 0, z: 0, y: 0, t: 1 }, { x: 0, z: 0, y: 0, t: 1 }] });
 function calm(f) { clearAll(f); Object.assign(f.co, fresh()); const a = f.anim; a.dying = false; a.started = false; a.coreK = 0; for (const q of a.feet) q.set = false; if (G.boss === f) G.boss = null; }
-function begin(f, k, o) { const a = f.startMove(MOVES[k]); Object.assign(a, { rate: 1, side: 1, did: false, hits: new Set() }, o); f.vel.x *= 0.3; f.vel.z *= 0.3; f.co.cd[k] = G.t + (GIANT.cd[k] || 0) * (f.co.phase2 ? GIANT.quick : 1) + MOVES[k].dur; f.co.last = k; return a; }
+function begin(f, k, o) { const a = f.startMove(MOVES[k]); Object.assign(a, { rate: 1, side: 1, did: false, hits: new Set() }, o); f.vel.x *= 0.3; f.vel.z *= 0.3; f.co.cd[k] = G.t + (GIANT.cd[k] || 0) * (f.co.phase2 ? GIANT.quick : 1) + MOVES[k].dur; f.co.last = k; f.co.cur = a; return a; }
 /* a point before it, no nearer and no further than the arm comes down */
 function aimFist(f, tg, side) { const d = MOVES.fist, dx = tg.pos.x - f.pos.x, dz = tg.pos.z - f.pos.z, l = Math.hypot(dx, dz) || 1, r = clamp(l, d.near, d.far), y = Math.atan2(-dx, -dz), off = clamp(angDelta(f.yaw, y), -0.5, 0.5), an = f.yaw + off; void side; return _c.set(f.pos.x - Math.sin(an) * r, f.pos.y + 0.73, f.pos.z - Math.cos(an) * r).clone(); }
 
@@ -357,6 +357,8 @@ export function mind(f, dt, tg, d) {
   if (f.ai !== 'fight') { if (e.awake || f.act) { f.act = null; calm(f); } return false; }
   if (!tg || f.distHome() > f.leash || d > 48) { f.act = null; calm(f); f.ai = 'return'; f.off = true; return true; }
   if (!G.boss) G.boss = f; spot(f, tg);
+  /* nothing done to it takes a blow it has begun away from it (a flash that blinds clears `act`): it goes through with it */
+  if (!f.act && e.cur) f.act = e.cur;
   /* `apart` leaves one who has been thrown down alone; its stones do not lie on them all the same */
   for (const o of targets(f)) if (o.down && !o.dead && o.zone === f.zone && f.dist0(o) < 9) f.shove(o);
   if (f.act) { act(f, dt, tg, d); return true; }
@@ -436,7 +438,7 @@ function act(f, dt, tg, d) {
   }
   if (!alive) over1(f, a);
 }
-function over1(f, a) { unmark(f); dropWay(f); f.act = null; f.mode = 'move'; const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day); f.cool = R.range(f.k.gap[0], f.k.gap[1]) * (f.co.phase2 ? GIANT.quick : 1); if (a.def.pose === 'burst' || a.def.pose === 'rise') f.cool = 0.5; }
+function over1(f, a) { unmark(f); dropWay(f); f.act = null; f.co.cur = null; f.mode = 'move'; const R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day); f.cool = R.range(f.k.gap[0], f.k.gap[1]) * (f.co.phase2 ? GIANT.quick : 1); if (a.def.pose === 'burst' || a.def.pose === 'rise') f.cool = 0.5; }
 /* the fist comes out of the ground: whoever is on its arm or its back is thrown clear of it, to the side they stand on */
 function shake(f) {
   const n = ++f.swingN;
@@ -488,15 +490,15 @@ export function attachColossus(f, T, o) {
   f.co = fresh(); f.rig = buildGiant(); f.anim = new GiantAnim(f.rig, f, T); f.heavies = false; f.aimAt = null; f.noPush = true; if (o && o.late) { f.hp = Math.round(f.hpMax * GIANT.half); f.co.late = true; }
   /* its own middle, whatever it is marked by */
   f.dist0 = (q) => Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z); f.yawTo0 = (q) => yawTo(f.pos.x, f.pos.z, q.pos.x, q.pos.z);
-  Object.defineProperty(f, 'armor', { get: () => (f.co.part === 'light' ? 0 : f.co.part === 'knee' ? GIANT.knee : GIANT.stone), set() {}, configurable: true });
+  Object.defineProperty(f, 'armor', { get: () => { /* what was touched counts for the blow that touched it, that instant. One that asked for no part (a blast, ground that heaves) finds the light only where it hangs low before it */ const c = f.co, q = c.partT === G.t ? c.part : bared(f) && f.anim.how === 'out' ? 'light' : 'stone'; c.part = q; return q === 'light' ? 0 : q === 'knee' ? GIANT.knee : GIANT.stone; }, set() {}, configurable: true });
   f.centre = (out) => (bared(f) ? out.copy(f.anim.core) : f.anim.bare > 0.4 ? out.copy(f.rig.by['knee' + (f.act && f.act.side < 0 ? 'L' : 'R')].pos) : out.setFromMatrixPosition(f.anim.F.m.chest));
   /* a point, and a blade: whether they touch it, and what (game/shots.js, fx/fx.js, game/play.js; game/combat.js). A blade
      swung with the light in its reach goes for the light, whatever stone it goes by on the way */
-  f.within = (x, y, z, pad = 0) => { const p = touch(f, x, y, z, pad); if (p) { f.co.part = p; f.co.hx = x; f.co.hy = y; f.co.hz = z; } return !!p; };
+  f.within = (x, y, z, pad = 0) => { const p = touch(f, x, y, z, pad); if (p) { f.co.part = p; f.co.partT = G.t; f.co.hx = x; f.co.hy = y; f.co.hz = z; } return !!p; };
   f.swept = (att, b0, t0, b1, t1, out) => {
     let best = null; const c = f.anim.core, lit = bared(f) && Math.hypot(c.x - att.pos.x, c.z - att.pos.z) < 2.6 && Math.abs(c.y - att.pos.y - 1.1) < 1.7;
     for (let s = 1; s <= 3; s++) for (let k = 0; k <= 6; k++) { const u = s / 3, w = k / 6; _a.lerpVectors(b0, b1, u); _b.lerpVectors(t0, t1, u); _a.lerp(_b, w); const p = touch(f, _a.x, _a.y, _a.z, lit ? 0.32 : 0.14); if (!p || (lit && p !== 'light')) continue; if (!best || p === 'light' || (p === 'knee' && best === 'stone')) { best = p; out.copy(_a); } if (p === 'light') { s = 9; break; } }
-    if (best) { f.co.part = best; f.co.hx = out.x; f.co.hy = out.y; f.co.hz = out.z; } return !!best;
+    if (best) { f.co.part = best; f.co.partT = G.t; f.co.hx = out.x; f.co.hy = out.y; f.co.hz = out.z; } return !!best;
   };
   /* a body is kept out of its stones as they stand, a little at a time, and not at all while it is on the arm */
   f.shove = (p) => {
