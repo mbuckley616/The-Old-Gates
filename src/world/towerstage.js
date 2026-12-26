@@ -15,6 +15,7 @@ import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { flag, setFlag } from '../game/state.js';
 import { Mesher, SURF } from './kit.js';
+import { GLOWS } from './cavedark.js';
 import { mergeGeos } from '../render/shared.js';
 import { Keep } from './chapelkeep.js';
 import { Zones } from './collide.js';
@@ -32,8 +33,9 @@ export const LOOKOUT = { bow: [0.12, 2.75], hp: 64, foot: [[-0.5, 8, 'sword'], [
    the first carries what one who leads does. `hp`, `power`: between the ring fort's dead (23, 10) and the gate's (62, 11).
    `sight`: from the middle of the tiers to the stage and a step beyond it. `night`: from when to when they are there, dusk
    to before dawn. `by`: nobody this near sees them come or go: it waits until they have left. `glow`: how much of
-   the gate's ember is left in them, to be made out by. `lamp`: how far along the row from each its clay lamp stands, and how far down it */
-export const HOUSE = { seats: [[0.12, 1], [-0.62, 3], [0.5, 4], [-0.2, 6], [0.72, 1]], hp: 34, power: 10, sight: 17, stage: [-3.5, 0], night: [20, 5], by: 50, glow: 0.4, lamp: [0.5, -0.3] };
+   the gate's ember is left in them, to be made out by. `light`: how strong each lamp's is, and how far
+   it reaches. `lamp`: how far along the row from each its clay lamp stands, and how far down it */
+export const HOUSE = { seats: [[0.12, 1], [-0.62, 3], [0.5, 4], [-0.2, 6], [0.72, 1]], hp: 34, power: 10, sight: 17, stage: [-3.5, 0], night: [20, 5], by: 50, glow: 0.4, light: [0.065, 7], lamp: [0.5, -0.3] };
 
 band('roundtower', { zone: 'vale', at: [TOWER.x, TOWER.z], far: 55, horn: null });
 /* nobody in the house can come at one who is up on the stage wall, or out over the slab: they let them go */
@@ -76,7 +78,7 @@ export function dressStage(scene, out) {
   const M = new Mesher(3666), R = rng('towerstage'), F = theatreBase(), [sx, sz] = theatreAt(...HOUSE.stage);
   const oval = (x, y, z, rx, rz) => { for (let i = 0, n = 10; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; M.tri([x, y, z], [x + Math.cos(b) * rx, y, z + Math.sin(b) * rz], [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz]); } };
   /* a little clay lamp by each: all of them lit by night, and by day the first alone, left burning. The flame stands on the lamp's lip */
-  const [la, lb] = HOUSE.lamp, flames = [];
+  const [la, lb] = HOUSE.lamp, flames = [], pool = [], shade = [];
   LAMPS = [];
   HOUSE.seats.forEach((q, i) => {   /* (in each one's own terms: -z is the way it faces) */
     const [x, z] = seat(q); M.at(x, F + rowTop(q[1]), z, Math.atan2(-(sx - x), -(sz - z)));
@@ -84,9 +86,14 @@ export function dressStage(scene, out) {
     M.ink(0x4f483e, SURF.plain, 0.05); for (const s of [-1, 1]) { oval(s * 0.15, 0.013, -0.1 + R.range(-0.03, 0.03), 0.07, 0.1); oval(s * 0.16, 0.013, 0.34 + R.range(-0.04, 0.04), 0.03, 0.11); }
     M.ink(0x9a5f3e, SURF.plain, 0.05).drum(la, 0, lb, 0.055, 0.075, 0.045, 9, false, 0.9).drum(la, 0.045, lb, 0.075, 0.03, 0.02, 9, true, 0.9).box(la, 0.045, lb - 0.085, 0.022, 0.014, 0.04, 0, 1);
     const at = new THREE.Vector3(la, 0.09, lb - 0.115).applyMatrix4(M.m), g = new THREE.SphereGeometry(0.017, 6, 6); g.scale(1, 2.3, 1); g.translate(at.x, at.y, at.z); flames.push(g);
-    const l = { x: at.x, y: at.y + 0.16, z: at.z, lit: 0.32 }; out.lamps.push(l); if (i) LAMPS.push(l);
+    /* its glow is small and hangs clear of the stone, which cut a larger one off in a line. What it lights: the nearest
+       three to whoever is about are real lights (GLOWS), and all five have a pool of it laid on the seat, spread thin to nothing */
+    const l = { x: at.x, y: at.y + 0.1, z: at.z, lit: 0.7, size: 0.36 }, o = { zone: '', x: at.x, y: at.y - 0.12, z: at.z, glow: true, r: HOUSE.light[0], reach: HOUSE.light[1], color: [1.0, 0.56, 0.22] }; out.lamps.push(l); GLOWS.push(o); LAMPS.push(o); if (i) LAMPS.push(l);
+    for (let a = 0; a < 16; a++) for (let b = 0; b < 5; b++) { const c = [[a, b], [a, b + 1], [a + 1, b + 1], [a + 1, b]].map(([m, n]) => { const t = m / 16 * Math.PI * 2, r = n / 5 * 0.72; return [new THREE.Vector3(la + Math.cos(t) * r, 0.02, Math.max(-0.7, lb - 0.115 + Math.sin(t) * r)).applyMatrix4(M.m), (1 - n / 5) ** 2]; }); for (const k of [0, 2, 1, 0, 3, 2]) { pool.push(...c[k][0].toArray()); shade.push(0.2 * c[k][1], 0.1 * c[k][1], 0.035 * c[k][1]); } }
   });
-  { const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) }), one = new THREE.Mesh(flames[0], mat); FLAMES = new THREE.Mesh(mergeGeos(flames.slice(1)), mat); one.name = FLAMES.name = 'theatre lamps'; FLAMES.visible = false; scene.add(one, FLAMES); }
+  { const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) }), one = new THREE.Mesh(flames[0], mat); FLAMES = new THREE.Mesh(mergeGeos(flames.slice(1)), mat); one.name = FLAMES.name = 'theatre lamps'; FLAMES.visible = false; scene.add(one, FLAMES);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pool, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+    const lit = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); lit.name = 'theatre lamplight'; FLAMES.add(lit); }
   { const y = towerBase() + towerTreads().at(-1).y, on = (da, r, up = 0) => { const a = TOWER.a0 + da, [x, z] = towerAt(a, r); return M.at(x, y + up, z, -a + Math.PI / 2); };
     /* the bed: a hide on straw along the wall, a blanket thrown back off it, a rolled one at its head */
     on(1.2, 1.95); M.ink(0x8f7b4c, SURF.cloth, 0.14).box(0, 0.03, 0, 0.84, 0.035, 0.34, 0, 0.94); M.ink(0x6b4f34, SURF.cloth, 0.1).box(0.05, 0.075, 0, 0.74, 0.014, 0.28, 0.03, 0.98); M.ink(0x59624a, SURF.cloth, 0.08).box(0.36, 0.1, 0.03, 0.4, 0.022, 0.31, 0.12, 0.96);
