@@ -2,18 +2,20 @@
 /* Ironhaven's townsfolk, their bodies (Session 3566): what each trade looks like, what is worn over the game's own figure
    (hats, caps, shawls, long aprons: made on the same bones and laid into the same mesh, so that a person dressed is still one
    draw), what is carried, and the far figure that stands for all of them beyond forty metres or so.
-   People are `buildHuman` (actors/rig.js) and nothing else: when everyone's body is changed there, these change with it.
+   People are `person` (actors/people.js) and nothing else: when everyone's body is changed there, these change with it.
    The dress is the north's: grey, brown, rust, undyed wool. The Crown's crimson is on nobody here */
-import { buildHuman, Builder, HUMAN_BONES } from '../actors/rig.js';
+import { Builder, HUMAN_BONES } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
 import { lambert, RIM } from '../render/shared.js';
 import { rng } from '../core/util.js';
 
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470, 0xbf8f6e], HAIR = [0x2a1c14, 0x4a3220, 0x6a4a2c, 0x3a2a1a, 0x7a5434, 0x1e1712, 0x84542e];
 const WOOL = [0x5c554a, 0x6b5a44, 0x4d5150, 0x6e4a34, 0x574536, 0x70654f, 0x47505a, 0x54484a], LINEN = [0x9a8f7a, 0xa89c84, 0x8c826e, 0xb4a890], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x35363a], RUST = [0x7a4630, 0x864f33, 0x6e4434];
 const LEATHER = 0x3a2a1a, UNDYED = 0xb9ae96;
+const NATURAL = [0xc4b99f, 0xb4a890, 0x9a8f7a, 0x8a7a62, 0xa89878], COIFS = [0xd9d3c2, 0xc6bca4, UNDYED, 0xa89c84, 0x8f9a8a, 0xb09a7c], KERCHIEFS = [0x864f33, 0x55504c, 0x6b5a44, 0x47505a, 0xa89c84];   /* (the new body's: sleeves' linen, coifs, kerchiefs) */
 /* `wear`: cap (a soft felt one), coif (a linen cap that ties), kerchief, straw (a wide straw hat), felt (a brimmed one), hood; shawl; bib
    (a long apron), smock */
-const W = (o) => ({ dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, shoulders: 0.9, h: 0.955, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', ...o });
+const W = (o) => ({ woman: true, dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.95, shoulders: 0.9, h: 0.955, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', ...o });
 export const LOOKS = {
   trader: M({ tunic: 0x6e4a34, wear: { felt: 0x3e342a, bib: 0x8a7f69 }, beard: true, bulk: 1.16 }), trader2: M({ tunic: 0x4d5150, wear: { cap: 0x6e4434, bib: 0x6b5a44 }, bulk: 1.05 }), trader3: M({ tunic: 0x70654f, wear: { straw: 0xa88f58, scarf: 0x7a4630 }, beard: true }),
   trader4: M({ tunic: 0x47505a, wear: { cap: 0x3a3630, bib: 0xa89c84 }, bulk: 1.1 }), trader5: M({ tunic: 0x574536, wear: { hood: 0x4a4036 } }), baker: M({ tunic: 0xa89c84, wear: { cap: UNDYED, bib: 0xc4b99f }, bulk: 1.22, bald: true }),
@@ -41,21 +43,40 @@ export function lookOf(id, name) {
   const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: pick(HOSE), boots: 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
+  if (o.woman && !o.child) L.woman = true;   /* (a girl keeps a child's build: unmarked) */
   if (o.child) { L.headScale = 1.3; L.bulk = 0.88; L.shoulders = 0.9; }
   const h = o.child ? 0.62 + R() * 0.08 : (o.h || 1) * (o.old ? 0.95 : 0.97 + R() * 0.07);
   return { L, w, h, o };
 }
 
+/* the hollow of a hat, for the hair under it (actors/people.js, `tuck`): its middle at the brim, in the hat's own numbers */
+const CROWN = { cap: [[0.012, 1.735, 0.014], [0.086, 0.076, 0.103]], felt: [[0, 1.744, 0.012], [0.091, 0.096, 0.107]], straw: [[0, 1.748, 0.012], [0.094, 0.072, 0.109]] };   /* (inside the hat's flat faces, not its round) */
+function crown(w, big = 1) {
+  const k = ['cap', 'felt', 'straw'].find((n) => w[n]);
+  if (k) { const [c, r] = CROWN[k]; return (hs) => { const HS = hs * big; return ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) }); }; }
+  if (!w.coif && !w.kerchief) return undefined;
+  /* a coif or a kerchief wraps the whole head: hair is drawn in under it everywhere but in the opening for the face,
+     where a little shows at the temples, and below the ears in front (the jaw is not hair) */
+  return (hs) => { const HS = hs * big, c = [0, 1.548 + (1.71 - 1.56) * HS, 0.02 * HS]; return ({ c, r: [0.092 * HS, 0.111 * HS, 0.113 * HS], all: true, skip: (x, y, z) => { const hx = x / HS, hy = 1.56 + (y - 1.548) / HS, hz = z / HS; return (hz < -0.03 && hy < 1.768 - Math.abs(hx) * 0.12) || (hy < 1.665 && hz < 0.03); } }); };
+}
+
 /* ---------------- what is worn over it ----------------
    Laid on the figure's own bones, in the numbers of `humanShape` (actors/rig.js): the head is drawn `headScale` times its size about the neck */
-function worn(L, w, HS) {
+function worn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
-  const face = (x, y, z) => !(z < -0.03 && y < 1.748 - Math.abs(x) * 0.12);
+  const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */
   B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
   if (w.cap) { B.ellipsoid([0.012, 1.772, 0.018], [0.112, 0.058, 0.128], w.cap, H, { ws: 10, hs: 6 }); B.tube([{ p: [0, 1.735, 0.012], ru: 0.096, rv: 0.115, w: H, c: dark(w.cap, 0.7) }, { p: [0, 1.76, 0.012], ru: 0.1, rv: 0.119, w: H, c: dark(w.cap, 0.7) }], { seg: 10, cap: false }); }
   if (w.felt) { B.ellipsoid([0, 1.744, 0.012], [0.19, 0.012, 0.2], w.felt, H, { ws: 14, hs: 4 }); B.tube([{ p: [0, 1.744, 0.012], ru: 0.102, rv: 0.12, w: H, c: dark(w.felt, 0.6) }, { p: [0, 1.765, 0.012], ru: 0.101, rv: 0.118, w: H, c: dark(w.felt, 0.6) }, { p: [0, 1.768, 0.012], ru: 0.1, rv: 0.117, w: H, c: w.felt }, { p: [0, 1.84, 0.016], ru: 0.078, rv: 0.09, w: H, c: w.felt }, { p: [0, 1.855, 0.018], ru: 0.05, rv: 0.06, w: H, c: w.felt }], { seg: 10, cap: 'end' }); }
   if (w.straw) { B.ellipsoid([0, 1.748, 0.012], [0.25, 0.016, 0.255], (x, y, z) => (Math.hypot(x, z) > 0.15 ? w.straw : dark(w.straw, 0.86)), H, { ws: 16, hs: 4 }); B.tube([{ p: [0, 1.748, 0.012], ru: 0.106, rv: 0.122, w: H, c: 0x5c4024 }, { p: [0, 1.772, 0.012], ru: 0.104, rv: 0.12, w: H, c: 0x5c4024 }, { p: [0, 1.774, 0.012], ru: 0.103, rv: 0.119, w: H, c: w.straw }, { p: [0, 1.83, 0.012], ru: 0.092, rv: 0.105, w: H, c: w.straw }], { seg: 10, cap: 'end' }); }
   if (w.coif) { B.ellipsoid([0, 1.71, 0.02], [0.098, 0.118, 0.12], w.coif, H, { ws: 12, hs: 8, keep: face }); B.ellipsoid([0, 1.70, 0.098], [0.066, 0.07, 0.062], w.coif, H, { ws: 8, hs: 6 }); }
+  /* (on the new body, Session 3612: a coif has a rolled rim round the face that stands off the brow, and a kerchief its knot) */
+  if (fig && (w.coif || w.kerchief)) {
+    const c = dark(w.coif || w.kerchief, 0.86), E = w.coif ? [0.098, 0.118, 0.12] : [0.1, 0.118, 0.124], cy = w.coif ? 1.71 : 1.712, bead = (x, y, z) => B.ellipsoid([x * 1.04, y + 0.003, z - 0.006], [0.0085, 0.0085, 0.0085], c, H, { ws: 5, hs: 3 });
+    for (let i = -9; i <= 9; i++) { const x = i * 0.0095, y = brow - Math.abs(x) * 0.12; bead(x, y, 0.02 - E[2] * Math.sqrt(Math.max(0.06, 1 - (x / E[0]) ** 2 - ((y - cy) / E[1]) ** 2))); }
+    for (let j = 1; j <= 10; j++) { const y = brow - 0.01 - j * 0.0115, x = E[0] * Math.sqrt(Math.max(0.05, 1 - ((y - cy) / E[1]) ** 2 - (0.05 / E[2]) ** 2)); bead(x, y, -0.03); bead(-x, y, -0.03); }
+    if (w.kerchief) B.ellipsoid([0, 1.655, 0.128], [0.03, 0.022, 0.02], c, H, { ws: 6, hs: 4 });
+  }
   if (w.kerchief) { B.ellipsoid([0, 1.712, 0.02], [0.1, 0.118, 0.124], w.kerchief, H, { ws: 12, hs: 8, keep: face }); B.tube([{ p: [0, 1.67, 0.105], ru: 0.07, rv: 0.035, w: H, c: w.kerchief }, { p: [0, 1.6, 0.12], ru: 0.055, rv: 0.028, w: ['head', 0.7, 'chest', 0.3], c: w.kerchief }, { p: [0, 1.5, 0.125], ru: 0.012, rv: 0.012, w: ['chest', 0.7, 'head', 0.3], c: dark(w.kerchief, 0.85) }], { seg: 8 }); }
   B.xf = null;
   if (w.scarf) B.tube([{ p: [0, 1.475, -0.002], ru: 0.1, rv: 0.098, w: ['chest', 1], c: w.scarf }, { p: [0, 1.51, -0.004], ru: 0.108, rv: 0.106, w: ['chest', 0.7, 'neck', 0.3], c: w.scarf }, { p: [0, 1.548, -0.004], ru: 0.082, rv: 0.082, w: ['chest', 0.4, 'neck', 0.6], c: dark(w.scarf, 0.85) }], { seg: 10, cap: false });
@@ -74,8 +95,29 @@ function worn(L, w, HS) {
 }
 /* the figure with its things on it, one skinned mesh still */
 export function dressed(id, name) {
-  const q = lookOf(id, name), rig = buildHuman(q.L), g = rig.mesh.geometry;
-  if (Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl')) {
+  const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
+  /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
+  const big = (q.L.headScale || 1.14) / 1.14;   /* (a child's head is larger on the new body too) */
+  /* (over a long dress the bib is drawn for the old body's straight skirt and hangs off the new one's: there the new
+     body wears its own apron, from the belt, in the bib's cloth) */
+  const wf = { ...q.w }, also = {}, R = rng('iron:new:' + id), r1 = R(), r2 = R(), r3 = R(), r4 = R();
+  if (q.L.skirt === 'long' && wf.bib) { also.apron = wf.bib; wf.bib = 0; }
+  /* Sleeves (Session 3612; the new body alone, so that nobody's old body moves): half wear sleeves of the gown's or
+     the tunic's own cloth, the rest the body's short sleeve over linen (actors/figure.js draws it wherever the two
+     differ), the linen one of five natural shades. A smith's bare arm and a robe are left */
+  if (!q.o.bare && !q.o.robe) also.sleeve = r1 < 0.5 ? (q.L.dress || q.L.tunic) : NATURAL[Math.floor(r2 * NATURAL.length)];
+  /* Coifs: one woman in three who has one keeps it, in white, undyed or a dyed linen, with a little hair at the
+     temples; the rest tie a kerchief, put up a hood, or go in their own hair */
+  if (wf.coif) {
+    const col = COIFS[Math.floor(r4 * COIFS.length)];
+    if (r3 < 0.32) { wf.coif = col; also.hairStyle = q.o.hairStyle; }
+    else if (r3 < 0.52) { wf.kerchief = r4 < 0.5 ? wf.coif : KERCHIEFS[Math.floor(r4 * 2 * KERCHIEFS.length) % KERCHIEFS.length]; wf.coif = 0; also.hairStyle = q.o.hairStyle; }
+    else if (r3 < 0.66 && !q.L.mantle) { also.hood = WOOL[Math.floor(r4 * WOOL.length)]; wf.coif = 0; also.hairStyle = q.o.hairStyle; }
+    else { wf.coif = 0; also.hairStyle = q.o.hairStyle; }
+  } else if (wf.kerchief) also.hairStyle = q.o.hairStyle;
+  const ownF = Object.keys(wf).some((k) => wf[k] && k !== 'hood' && k !== 'shawl');
+  const rig = person(q.L, own ? { id: 'iron:' + id, also, over: ownF ? (hs) => worn(rig.spec, wf, hs * big, true).geometry() : undefined, under: crown(wf, big) } : { also: Object.keys(also).length ? also : undefined }), g = rig.mesh.geometry;
+  if (own) {
     const e = worn(rig.spec, q.w, rig.spec.headScale || 1.14).geometry(), n = g.attributes.position.count, out = new THREE.BufferGeometry();
     for (const k of ['position', 'color', 'normal', 'skinWeight', 'skinIndex']) { const a = g.attributes[k], b = e.attributes[k], T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize)); }
     const ai = g.index.array, bi = e.index.array, I = new Uint16Array(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));

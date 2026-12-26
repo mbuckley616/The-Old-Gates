@@ -1102,6 +1102,14 @@ try {
     t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet; forward held goes up to a canter by itself, the jump is a metre and a half, getting down on a slope moves the body by no jump and leaves it upright and square, and three horses stand on `ride-pick` whose five numbers all differ, each named in its prompt',
       r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh
       && r.held && r.rise > 1.4 && r.rise < 1.7 && r.sloped > 5 && r.step < 0.09 && r.upright < 0.01 && r.square && r.walks && r.pick === 3 && r.rows && r.level && r.named === 'Mount: Quick grey', JSON.stringify(r)); }
+  /* two notes of his of 26 Dec 2026 (Session 3620): the hand goes to the mouth for the whistle; and one asleep upstairs at the inn is offered at their door and not through the floor */
+  { const r = await page.evaluate(async () => {
+      const dt = 1 / 30, p0 = () => G.player, out = {}, { asleep } = await import('/src/actors/folk-day.js'), { Zones } = await import('/src/world/collide.js');
+      G.jump('horse-whistle'); G.noDraw = true; G.run(40, dt); G.tap('interact'); G.run(4, dt); out.tap = !!p0().pose; G.hold('interact', true); G.run(14, dt); const h = new THREE.Vector3(), m = new THREE.Vector3(); p0().rig.root.updateMatrixWorld(true); p0().anim.b.handR.getWorldPosition(h); p0().headPos(m); out.near = +h.distanceTo(m).toFixed(2); out.far = Math.round(G.ride.mine.dist(p0())); G.run(4, dt); G.hold('interact', false); G.run(60, dt); out.down = !p0().pose; out.came = G.ride.mine.dist(p0()) < out.far - 8;
+      G.jump('village-night'); G.noDraw = true; G.run(5, dt); G.sky.hour = 2.5; G.run(5, dt); const f = G.folk.find((q) => q.id === 'corwin'), at = asleep(f), Z = Zones.vale, stand = (x, z, y) => { const p = p0(); p.pos.set(x, Z.groundAt(x, z, y + 0.6), z); p.vel.set(0, 0, 0); G.run(4, dt); return G.prompt && G.prompt.npc ? G.prompt.label : 'nobody'; };
+      out.doors = at.length; out.over = stand(at[0].x, at[0].z, at[0].y); out.under = stand(at[0].x, at[0].z, at[0].y - 2.7); out.in = stand(-60, 176, at[0].y - 2.7); out.storey = +(at[0].y - p0().pos.y).toFixed(1); return out;
+    });
+    t.check('the whistle for a horse puts the hand to the mouth and takes it down again, and a tap of the key does not; by night Corwin, asleep in his room at the inn, is offered at his door upstairs and to nobody under it', !r.tap && r.near < 0.36 && r.down && r.came && r.doors === 1 && r.over === 'Corwin is asleep' && r.under === 'nobody' && r.in === 'nobody' && r.storey > 2, JSON.stringify(r)); }
   t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
     horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
   /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
@@ -1194,6 +1202,21 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', bodies.off === 'false,0,,0' && bodies.on === 'true,B,3,3,3' && bodies.after === 'false,0,,0' && !bodies.errs, JSON.stringify(bodies));
+
+  /* Ironhaven's townsfolk in the new body (Session 3612): on `people-town`, once the crowd is in, somebody of the crowd
+     wears it with their own hat or apron laid into it (more corners than the bare figure of that look), still one mesh
+     drawn; and the link after it leaves nobody in it */
+  const townDrew = await page.evaluate(() => { const was = G.noDraw; G.noDraw = true; G.jump('people-town'); G.run(5, 1 / 30); return was; });
+  await page.waitForFunction(() => !!G.ironfolk, null, { timeout: 60000 });
+  const towns = await page.evaluate((was) => {
+    const P = G.people.People, out = {}; G.run(200, 1 / 30);
+    const own = P.all.filter((e) => e.o.over && e.fig), e = own[0];
+    out.own = own.length; out.more = !!e && e.fig.far.geometry.attributes.position.count > G.people.buildFigure(e.look, { level: 'far' }).mesh.geometry.attributes.position.count;
+    out.women = P.all.filter((q) => q.look.woman && q.fig).length; out.misfit = P.misfit;   /* (a woman's narrower shoulders are no misfit) */
+    out.one = !!e && e.rig.root.children.filter((m) => m.isSkinnedMesh && m.visible && m.layers.test(G.cam.c.layers)).length === 1;
+    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); G.noDraw = was; out.errs = G.errs.length; return out;
+  }, townDrew);
+  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It

@@ -87,7 +87,7 @@ export const WORK = {
 export const TOWN = [
   { home: 'c5', look: { tunic: 0x6a5a3a, hairStyle: 'short' }, tool: 'hoe', day: [[5.6, 'south', 'hoe'], [17.6, 'bar', 'talk'], [21.6, 'c5']] },
   { home: 'c3', look: { tunic: 0x5a4a32, hairStyle: 'short', beard: true }, tool: 'hoe', day: [[5.4, 'west', 'hoe'], [18.0, 'hearth', 'warm'], [22.2, 'c3']] },
-  { home: 'c3', look: { dress: true, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun' }, day: [[6.8, 'well', 'scrub'], [11.8, 'c3'], [13.2, 'well', 'scrub'], [16.8, 'c3'], [19.2, 'nook2', 'talk'], [22.0, 'c3']] },
+  { home: 'c3', look: { woman: true, dress: true, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun' }, day: [[6.8, 'well', 'scrub'], [11.8, 'c3'], [13.2, 'well', 'scrub'], [16.8, 'c3'], [19.2, 'nook2', 'talk'], [22.0, 'c3']] },
   { home: 'c6', look: { tunic: 0x4a5a6a, hairStyle: 'short' }, day: [[7.4, 'stall', 'arms'], [12.4, 'bar', 'talk'], [13.6, 'stall', 'arms'], [18.4, 'nook', 'talk'], [23.0, 'c6']] },
   { home: 'c1', look: { tunic: 0x5c564a, hair: 0xbcbcb4, hairStyle: 'short', beard: true }, old: true, day: [[8.0, 'pew', 'pray'], [10.0, 'square', 'arms'], [12.2, 'c1'], [15.0, 'square', 'arms'], [18.6, 'hearth2', 'warm'], [21.0, 'c1']] },
   { home: 'c2', look: { tunic: 0x6a3a30, hairStyle: 'tail' }, tool: 'hoe', day: [[5.8, 'southb', 'hoe'], [17.8, 'nook3', 'talk'], [22.4, 'c2']] },
