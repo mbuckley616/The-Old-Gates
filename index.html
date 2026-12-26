@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="ui/rest.css">
 <link rel="stylesheet" href="ui/levelup.css">
 <link rel="stylesheet" href="ui/register.css">
+<script>if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);   /* it keeps 250 by itself, and the readout counts what was fetched from it (src/perf.js; Session 3669) */</script>
 <!-- preload: made by tools/preload.mjs, never by hand -->
 <link rel="modulepreload" href="src/actors/actor.js">
 <link rel="modulepreload" href="src/actors/ally.js">
@@ -22,14 +23,18 @@
 <link rel="modulepreload" href="src/actors/cape.js">
 <link rel="modulepreload" href="src/actors/chief.js">
 <link rel="modulepreload" href="src/actors/clearing.js">
+<link rel="modulepreload" href="src/actors/cloaks.js">
 <link rel="modulepreload" href="src/actors/colossus-body.js">
 <link rel="modulepreload" href="src/actors/colossus-sounds.js">
 <link rel="modulepreload" href="src/actors/colossus.js">
+<link rel="modulepreload" href="src/actors/cornered.js">
 <link rel="modulepreload" href="src/actors/crown.js">
 <link rel="modulepreload" href="src/actors/dead.js">
+<link rel="modulepreload" href="src/actors/deadways.js">
 <link rel="modulepreload" href="src/actors/deer.js">
 <link rel="modulepreload" href="src/actors/duelist.js">
 <link rel="modulepreload" href="src/actors/ember.js">
+<link rel="modulepreload" href="src/actors/faces-show.js">
 <link rel="modulepreload" href="src/actors/farmposes.js">
 <link rel="modulepreload" href="src/actors/farmstock.js">
 <link rel="modulepreload" href="src/actors/figure-piece.js">
@@ -48,7 +53,13 @@
 <link rel="modulepreload" href="src/actors/ice-body.js">
 <link rel="modulepreload" href="src/actors/ice-sounds.js">
 <link rel="modulepreload" href="src/actors/ice.js">
+<link rel="modulepreload" href="src/actors/leviathan-body.js">
+<link rel="modulepreload" href="src/actors/leviathan-sounds.js">
+<link rel="modulepreload" href="src/actors/leviathan.js">
 <link rel="modulepreload" href="src/actors/mimic.js">
+<link rel="modulepreload" href="src/actors/mood-show.js">
+<link rel="modulepreload" href="src/actors/mood-wire.js">
+<link rel="modulepreload" href="src/actors/mood.js">
 <link rel="modulepreload" href="src/actors/people.js">
 <link rel="modulepreload" href="src/actors/player.js">
 <link rel="modulepreload" href="src/actors/ragdoll.js">
@@ -65,11 +76,13 @@
 <link rel="modulepreload" href="src/actors/underwater-pose.js">
 <link rel="modulepreload" href="src/actors/varek-art.js">
 <link rel="modulepreload" href="src/actors/varek.js">
+<link rel="modulepreload" href="src/actors/wisp-sounds.js">
+<link rel="modulepreload" href="src/actors/wisp.js">
 <link rel="modulepreload" href="src/core/audio.js">
 <link rel="modulepreload" href="src/core/battle-scores.js">
 <link rel="modulepreload" href="src/core/battle.js">
 <link rel="modulepreload" href="src/core/chatter.js">
-<link rel="modulepreload" href="src/core/corners.js">
+<link rel="modulepreload" href="src/core/deadsounds.js">
 <link rel="modulepreload" href="src/core/divesounds.js">
 <link rel="modulepreload" href="src/core/embersounds.js">
 <link rel="modulepreload" href="src/core/furnacesounds.js">
@@ -87,6 +100,7 @@
 <link rel="modulepreload" href="src/core/scores.js">
 <link rel="modulepreload" href="src/core/town-scores.js">
 <link rel="modulepreload" href="src/core/util.js">
+<link rel="modulepreload" href="src/core/vault-scores.js">
 <link rel="modulepreload" href="src/core/vaultsounds.js">
 <link rel="modulepreload" href="src/core/wood-scores.js">
 <link rel="modulepreload" href="src/core/wood.js">
@@ -100,6 +114,7 @@
 <link rel="modulepreload" href="src/fx/stonefx.js">
 <link rel="modulepreload" href="src/fx/underwater.js">
 <link rel="modulepreload" href="src/fx/updraft.js">
+<link rel="modulepreload" href="src/fx/wisp.js">
 <link rel="modulepreload" href="src/game/attrs.js">
 <link rel="modulepreload" href="src/game/bookjumps.js">
 <link rel="modulepreload" href="src/game/brew.js">
@@ -109,7 +124,6 @@
 <link rel="modulepreload" href="src/game/ctx.js">
 <link rel="modulepreload" href="src/game/diving.js">
 <link rel="modulepreload" href="src/game/drops.js">
-<link rel="modulepreload" href="src/game/embers.js">
 <link rel="modulepreload" href="src/game/feast.js">
 <link rel="modulepreload" href="src/game/horses.js">
 <link rel="modulepreload" href="src/game/ironmusic.js">
@@ -119,6 +133,7 @@
 <link rel="modulepreload" href="src/game/lifts.js">
 <link rel="modulepreload" href="src/game/lodging.js">
 <link rel="modulepreload" href="src/game/loot.js">
+<link rel="modulepreload" href="src/game/makeway.js">
 <link rel="modulepreload" href="src/game/mimics.js">
 <link rel="modulepreload" href="src/game/moves.js">
 <link rel="modulepreload" href="src/game/opening.js">
@@ -134,6 +149,8 @@
 <link rel="modulepreload" href="src/game/shots.js">
 <link rel="modulepreload" href="src/game/state.js">
 <link rel="modulepreload" href="src/game/stoneway.js">
+<link rel="modulepreload" href="src/game/talkmood.js">
+<link rel="modulepreload" href="src/game/talkview.js">
 <link rel="modulepreload" href="src/game/townmusic.js">
 <link rel="modulepreload" href="src/game/tutor.js">
 <link rel="modulepreload" href="src/game/venom.js">
@@ -142,6 +159,7 @@
 <link rel="modulepreload" href="src/game/woodmusic.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/perf.js">
+<link rel="modulepreload" href="src/render/feet.js">
 <link rel="modulepreload" href="src/render/flora.js">
 <link rel="modulepreload" href="src/render/fowl.js">
 <link rel="modulepreload" href="src/render/gloom.js">
@@ -152,6 +170,7 @@
 <link rel="modulepreload" href="src/render/life.js">
 <link rel="modulepreload" href="src/render/livestock.js">
 <link rel="modulepreload" href="src/render/post.js">
+<link rel="modulepreload" href="src/render/primer.js">
 <link rel="modulepreload" href="src/render/shared.js">
 <link rel="modulepreload" href="src/render/sky.js">
 <link rel="modulepreload" href="src/render/terrain.js">
@@ -174,8 +193,7 @@
 <link rel="modulepreload" href="src/ui/register.js">
 <link rel="modulepreload" href="src/ui/restmenu.js">
 <link rel="modulepreload" href="src/ui/thumbs.js">
-<link rel="modulepreload" href="src/world/aldredfigure.js">
-<link rel="modulepreload" href="src/world/aldredstatue.js">
+<link rel="modulepreload" href="src/world/aldred-at.js">
 <link rel="modulepreload" href="src/world/aqueduct.js">
 <link rel="modulepreload" href="src/world/barrow.js">
 <link rel="modulepreload" href="src/world/beds.js">
@@ -194,16 +212,15 @@
 <link rel="modulepreload" href="src/world/deepwood.js">
 <link rel="modulepreload" href="src/world/divesite.js">
 <link rel="modulepreload" href="src/world/droichead.js">
-<link rel="modulepreload" href="src/world/embers-fire.js">
-<link rel="modulepreload" href="src/world/embers-pieces.js">
-<link rel="modulepreload" href="src/world/embers.js">
 <link rel="modulepreload" href="src/world/engine.js">
 <link rel="modulepreload" href="src/world/fallscave.js">
 <link rel="modulepreload" href="src/world/fallshint.js">
+<link rel="modulepreload" href="src/world/far.js">
 <link rel="modulepreload" href="src/world/farmstead.js">
 <link rel="modulepreload" href="src/world/gate2.js">
 <link rel="modulepreload" href="src/world/gate2ruin.js">
 <link rel="modulepreload" href="src/world/gatecarving.js">
+<link rel="modulepreload" href="src/world/gatekeepers.js">
 <link rel="modulepreload" href="src/world/gatesecret.js">
 <link rel="modulepreload" href="src/world/gatewind.js">
 <link rel="modulepreload" href="src/world/glow.js">
@@ -217,97 +234,13 @@
 <link rel="modulepreload" href="src/world/herbs.js">
 <link rel="modulepreload" href="src/world/hermitage.js">
 <link rel="modulepreload" href="src/world/hollow.js">
-<link rel="modulepreload" href="src/world/ironhaven-alive-works.js">
-<link rel="modulepreload" href="src/world/ironhaven-alive.js">
-<link rel="modulepreload" href="src/world/ironhaven-causeway.js">
-<link rel="modulepreload" href="src/world/ironhaven-farms-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-farms.js">
-<link rel="modulepreload" href="src/world/ironhaven-folk.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-barracks.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-bridge.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-chapel.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-ground.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-guild.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison-ramp.js">
-<link rel="modulepreload" href="src/world/ironhaven-garrison.js">
-<link rel="modulepreload" href="src/world/ironhaven-greens.js">
+<link rel="modulepreload" href="src/world/ironhaven-footing.js">
 <link rel="modulepreload" href="src/world/ironhaven-guards-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-guards.js">
-<link rel="modulepreload" href="src/world/ironhaven-hammers-fire.js">
-<link rel="modulepreload" href="src/world/ironhaven-hammers-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-hammers-sheds.js">
-<link rel="modulepreload" href="src/world/ironhaven-hammers-works.js">
-<link rel="modulepreload" href="src/world/ironhaven-hammers.js">
-<link rel="modulepreload" href="src/world/ironhaven-heath-finds.js">
-<link rel="modulepreload" href="src/world/ironhaven-heath-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-heath-life.js">
-<link rel="modulepreload" href="src/world/ironhaven-heath-reach.js">
-<link rel="modulepreload" href="src/world/ironhaven-heath.js">
-<link rel="modulepreload" href="src/world/ironhaven-keep.js">
-<link rel="modulepreload" href="src/world/ironhaven-kingsway-halls.js">
-<link rel="modulepreload" href="src/world/ironhaven-kingsway.js">
-<link rel="modulepreload" href="src/world/ironhaven-kit-house.js">
-<link rel="modulepreload" href="src/world/ironhaven-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-lamps-lake.js">
-<link rel="modulepreload" href="src/world/ironhaven-lamps.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-draw.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-hall.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-inn.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-paving.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-plan.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-props.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown-yards.js">
-<link rel="modulepreload" href="src/world/ironhaven-lowtown.js">
-<link rel="modulepreload" href="src/world/ironhaven-outside-crypt.js">
-<link rel="modulepreload" href="src/world/ironhaven-outside-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-outside-vault.js">
-<link rel="modulepreload" href="src/world/ironhaven-outside-works.js">
-<link rel="modulepreload" href="src/world/ironhaven-outside.js">
-<link rel="modulepreload" href="src/world/ironhaven-parts.js">
 <link rel="modulepreload" href="src/world/ironhaven-roomfolk-poses.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-barracks.js">
 <link rel="modulepreload" href="src/world/ironhaven-rooms-bed.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-chapel.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-embers.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-finehouse.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-furnace-fire.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-furnace-works.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-furnace.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-hall-light.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-hall-stage.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-hall-things.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-hall.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-heard.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-herald.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-inn.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-joinery.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-lakegate-port.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-lakegate-watch.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-lakegate-winding.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-lakegate.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-library.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-light.js">
 <link rel="modulepreload" href="src/world/ironhaven-rooms-loft-bed.js">
 <link rel="modulepreload" href="src/world/ironhaven-rooms-loft-kept.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-loft-view.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-loft.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-oldhouse.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-smithy.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-square-kit.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-supplies.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms-vault.js">
-<link rel="modulepreload" href="src/world/ironhaven-rooms.js">
-<link rel="modulepreload" href="src/world/ironhaven-skyline.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-pale.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-parts.js">
 <link rel="modulepreload" href="src/world/ironhaven-vault-plan.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-stone.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-things.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-tide.js">
-<link rel="modulepreload" href="src/world/ironhaven-vault-water.js">
-<link rel="modulepreload" href="src/world/ironhaven-wall.js">
 <link rel="modulepreload" href="src/world/ironhaven.js">
 <link rel="modulepreload" href="src/world/kit.js">
 <link rel="modulepreload" href="src/world/lair.js">
@@ -343,6 +276,7 @@
 <link rel="modulepreload" href="src/world/stones.js">
 <link rel="modulepreload" href="src/world/theatre.js">
 <link rel="modulepreload" href="src/world/thorngate.js">
+<link rel="modulepreload" href="src/world/towerstage.js">
 <link rel="modulepreload" href="src/world/trunks.js">
 <link rel="modulepreload" href="src/world/under.js">
 <link rel="modulepreload" href="src/world/updraft.js">
@@ -357,12 +291,146 @@
 <link rel="modulepreload" href="src/world/woodden.js">
 <link rel="modulepreload" href="src/world/woodlife.js">
 <link rel="modulepreload" href="src/world/wreck.js">
+<link rel="later" href="src/core/corners.js">
+<link rel="later" href="src/game/chase-route.js">
+<link rel="later" href="src/game/chase.js">
+<link rel="later" href="src/game/embers.js">
+<link rel="later" href="src/world/aldredfigure.js">
+<link rel="later" href="src/world/aldredstatue.js">
+<link rel="later" href="src/world/embers-chimney.js">
+<link rel="later" href="src/world/embers-deep.js">
+<link rel="later" href="src/world/embers-fire.js">
+<link rel="later" href="src/world/embers-light.js">
+<link rel="later" href="src/world/embers-mouth.js">
+<link rel="later" href="src/world/embers-pieces.js">
+<link rel="later" href="src/world/embers-push.js">
+<link rel="later" href="src/world/embers-ring.js">
+<link rel="later" href="src/world/embers-way.js">
+<link rel="later" href="src/world/embers.js">
+<link rel="later" href="src/world/ironhaven-alive-works.js">
+<link rel="later" href="src/world/ironhaven-alive.js">
+<link rel="later" href="src/world/ironhaven-all.js">
+<link rel="later" href="src/world/ironhaven-causeway.js">
+<link rel="later" href="src/world/ironhaven-farms-kit.js">
+<link rel="later" href="src/world/ironhaven-farms.js">
+<link rel="later" href="src/world/ironhaven-folk.js">
+<link rel="later" href="src/world/ironhaven-garrison-barracks.js">
+<link rel="later" href="src/world/ironhaven-garrison-bridge.js">
+<link rel="later" href="src/world/ironhaven-garrison-chapel.js">
+<link rel="later" href="src/world/ironhaven-garrison-ground.js">
+<link rel="later" href="src/world/ironhaven-garrison-guild.js">
+<link rel="later" href="src/world/ironhaven-garrison-kit.js">
+<link rel="later" href="src/world/ironhaven-garrison-ramp.js">
+<link rel="later" href="src/world/ironhaven-garrison.js">
+<link rel="later" href="src/world/ironhaven-greens.js">
+<link rel="later" href="src/world/ironhaven-guards.js">
+<link rel="later" href="src/world/ironhaven-hammers-fire.js">
+<link rel="later" href="src/world/ironhaven-hammers-kit.js">
+<link rel="later" href="src/world/ironhaven-hammers-sheds.js">
+<link rel="later" href="src/world/ironhaven-hammers-works.js">
+<link rel="later" href="src/world/ironhaven-hammers.js">
+<link rel="later" href="src/world/ironhaven-heath-finds.js">
+<link rel="later" href="src/world/ironhaven-heath-kit.js">
+<link rel="later" href="src/world/ironhaven-heath-life.js">
+<link rel="later" href="src/world/ironhaven-heath-reach.js">
+<link rel="later" href="src/world/ironhaven-heath.js">
+<link rel="later" href="src/world/ironhaven-keep.js">
+<link rel="later" href="src/world/ironhaven-kingsway-halls.js">
+<link rel="later" href="src/world/ironhaven-kingsway.js">
+<link rel="later" href="src/world/ironhaven-kit-house.js">
+<link rel="later" href="src/world/ironhaven-kit.js">
+<link rel="later" href="src/world/ironhaven-lamps-lake.js">
+<link rel="later" href="src/world/ironhaven-lamps.js">
+<link rel="later" href="src/world/ironhaven-lowtown-draw.js">
+<link rel="later" href="src/world/ironhaven-lowtown-hall.js">
+<link rel="later" href="src/world/ironhaven-lowtown-inn.js">
+<link rel="later" href="src/world/ironhaven-lowtown-paving.js">
+<link rel="later" href="src/world/ironhaven-lowtown-plan.js">
+<link rel="later" href="src/world/ironhaven-lowtown-props.js">
+<link rel="later" href="src/world/ironhaven-lowtown-yards.js">
+<link rel="later" href="src/world/ironhaven-lowtown.js">
+<link rel="later" href="src/world/ironhaven-outside-crypt.js">
+<link rel="later" href="src/world/ironhaven-outside-kit.js">
+<link rel="later" href="src/world/ironhaven-outside-vault.js">
+<link rel="later" href="src/world/ironhaven-outside-works.js">
+<link rel="later" href="src/world/ironhaven-outside.js">
+<link rel="later" href="src/world/ironhaven-parts.js">
+<link rel="later" href="src/world/ironhaven-rooms-barracks.js">
+<link rel="later" href="src/world/ironhaven-rooms-chapel.js">
+<link rel="later" href="src/world/ironhaven-rooms-embers.js">
+<link rel="later" href="src/world/ironhaven-rooms-finehouse.js">
+<link rel="later" href="src/world/ironhaven-rooms-furnace-fire.js">
+<link rel="later" href="src/world/ironhaven-rooms-furnace-works.js">
+<link rel="later" href="src/world/ironhaven-rooms-furnace.js">
+<link rel="later" href="src/world/ironhaven-rooms-hall-light.js">
+<link rel="later" href="src/world/ironhaven-rooms-hall-stage.js">
+<link rel="later" href="src/world/ironhaven-rooms-hall-things.js">
+<link rel="later" href="src/world/ironhaven-rooms-hall.js">
+<link rel="later" href="src/world/ironhaven-rooms-heard.js">
+<link rel="later" href="src/world/ironhaven-rooms-herald.js">
+<link rel="later" href="src/world/ironhaven-rooms-inn.js">
+<link rel="later" href="src/world/ironhaven-rooms-joinery.js">
+<link rel="later" href="src/world/ironhaven-rooms-kit.js">
+<link rel="later" href="src/world/ironhaven-rooms-lakegate-port.js">
+<link rel="later" href="src/world/ironhaven-rooms-lakegate-watch.js">
+<link rel="later" href="src/world/ironhaven-rooms-lakegate-winding.js">
+<link rel="later" href="src/world/ironhaven-rooms-lakegate.js">
+<link rel="later" href="src/world/ironhaven-rooms-library.js">
+<link rel="later" href="src/world/ironhaven-rooms-light.js">
+<link rel="later" href="src/world/ironhaven-rooms-loft-view.js">
+<link rel="later" href="src/world/ironhaven-rooms-loft.js">
+<link rel="later" href="src/world/ironhaven-rooms-oldhouse.js">
+<link rel="later" href="src/world/ironhaven-rooms-smithy.js">
+<link rel="later" href="src/world/ironhaven-rooms-square-kit.js">
+<link rel="later" href="src/world/ironhaven-rooms-supplies.js">
+<link rel="later" href="src/world/ironhaven-rooms-vault.js">
+<link rel="later" href="src/world/ironhaven-rooms.js">
+<link rel="later" href="src/world/ironhaven-skyline.js">
+<link rel="later" href="src/world/ironhaven-treads.js">
+<link rel="later" href="src/world/ironhaven-vault-basin.js">
+<link rel="later" href="src/world/ironhaven-vault-deep.js">
+<link rel="later" href="src/world/ironhaven-vault-flooddoor.js">
+<link rel="later" href="src/world/ironhaven-vault-gallery.js">
+<link rel="later" href="src/world/ironhaven-vault-giant.js">
+<link rel="later" href="src/world/ironhaven-vault-home.js">
+<link rel="later" href="src/world/ironhaven-vault-hunter.js">
+<link rel="later" href="src/world/ironhaven-vault-lamplight.js">
+<link rel="later" href="src/world/ironhaven-vault-nacre.js">
+<link rel="later" href="src/world/ironhaven-vault-pale.js">
+<link rel="later" href="src/world/ironhaven-vault-parts.js">
+<link rel="later" href="src/world/ironhaven-vault-pillarhall.js">
+<link rel="later" href="src/world/ironhaven-vault-relief.js">
+<link rel="later" href="src/world/ironhaven-vault-solid.js">
+<link rel="later" href="src/world/ironhaven-vault-stone.js">
+<link rel="later" href="src/world/ironhaven-vault-things.js">
+<link rel="later" href="src/world/ironhaven-vault-tide.js">
+<link rel="later" href="src/world/ironhaven-vault-water.js">
+<link rel="later" href="src/world/ironhaven-vault-way.js">
+<link rel="later" href="src/world/ironhaven-vault-well.js">
+<link rel="later" href="src/world/ironhaven-wall.js">
 <!-- /preload -->
+<script>
+/* What a start waits for that never comes: the player is told, and not left in the dark (Session 3669). In the page itself, since
+   it is the game's own files that are missing */
+function notArrived() {
+  if (document.getElementById('lost')) return;
+  var d = document.createElement('div'), b = document.createElement('button'); d.id = 'lost'; d.setAttribute('role', 'alert');
+  d.style.cssText = 'position:fixed;inset:0;z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0a08;color:#e9e2d0;font:20px/1.5 Georgia,serif;text-align:center;padding:24px';
+  d.appendChild(document.createElement('p')).textContent = 'Part of the game did not arrive. Check your connection and try again. Your saves are safe.';
+  b.textContent = 'Try again'; b.style.cssText = 'font:inherit;color:inherit;background:none;border:1px solid #8a744a;padding:8px 26px;cursor:pointer'; b.onclick = function () { location.reload(); };
+  d.appendChild(b); if (document.exitPointerLock) document.exitPointerLock(); document.body.appendChild(d); b.focus();
+}
+/* (three.js or any file the start names: a script that fails says so to the page as it goes by) */
+addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') notArrived(); }, true);
+/* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them */
+function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { var n = document.createElement('link'); n.rel = 'modulepreload'; n.href = l.getAttribute('href'); l.replaceWith(n); }); }
+if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|ironhaven|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
+</script>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s2992</span>
+<span id="build" hidden>build s2993</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

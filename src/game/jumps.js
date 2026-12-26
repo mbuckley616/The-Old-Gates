@@ -34,7 +34,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
-import { ironJumps } from '../world/ironhaven-parts.js';   /* the jump-ins of Ironhaven's pieces, each written in its piece's own module */
+import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
 import { FLASK_MEN } from '../actors/foes.js';   /* the jump `flask` (Session 3447), on a line of its own */
@@ -45,7 +45,7 @@ import { RIDE, standings } from '../world/greatwood.js';   /* the ride through t
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
-import { chaseJumps } from './chase.js'; import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
+import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
 import { stockStands } from '../world/livestock.js';   /* the farms' animals keep off every jump-in's stand (Session 3586), on a line of its own */
 stockStands((region) => Object.values(JUMPS).filter((j) => (j.zone || 'vale') === region && j.at).map((j) => j.at));
 import { Opening, GLASS } from './opening.js';
@@ -99,7 +99,7 @@ import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things
 import { facesJump } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
 import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
-import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
+import { STATUE_AT } from '../world/aldred-at.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -763,7 +763,7 @@ export const JUMPS = {
     at: [GARG_AT.x, GARG_AT.z + 24, 0], setup() { blooded(); carry('round_shield'); setFlag('gargoyle'); setFlag('gods-quiet'); } },
   /* Aldred's statue (Session 3526; world/aldredstatue.js): in a court of its own on a quiet rise in the vale's south-west,
      put up for this jump alone until Ironhaven is built to hold it. You stand fifteen metres before it, looking up */
-  'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, and stands nowhere in the game but here.', hour: 8.5,
+  'aldred-statue': { far: true, name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, and stands nowhere in the game but here.', hour: 8.5,
     at: [STATUE_AT.x - Math.sin(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.z - Math.cos(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.yaw + Math.PI], y: STATUE_AT.y, setup() { blooded(); setFlag('aldred-statue'); }, open() { G.cam.pitch = -0.2; } },
   /* the new figure (Session 3536; actors/figure.js, actors/people.js): the player rebuilt, on these two links alone. The
      first stands the old body and three levels of the new in a row by the road, with five more doing things behind
@@ -1145,10 +1145,10 @@ export const JUMPS = {
     say: 'Walk up to the cliff, then turn round, walk away and look back at it.',
     at: facing(885, -536, 874, -572), setup() { leaper(200); S.c.glide = true; } },
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
-  ...ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }),
+  /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }),
+  /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',
     say: 'The map opens by itself. Up and down turn between the areas you have been in.',
@@ -1229,6 +1229,16 @@ export const JUMPS = {
 /* the saves' page, and the Outlaw Chief on the first and the last step of the challenge: made of rows above (Session 3598) */
 Object.assign(JUMPS, saveJumps(JUMPS, { after }));
 for (const k in JUMPS) JUMPS[k].id = k;
+/* Ironhaven's rows, when the city has come (world/far.js; Session 3669): each into its own place, so that the list of
+   jump-ins reads as it always has. A row laid down above that needs the city's files and is not in Ironhaven says `far` */
+G.on('far', (all) => {
+  const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
+  put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
+  put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
+});
+/* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
+export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || j.zone === 'ironhaven'); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
@@ -1242,6 +1252,7 @@ function quietly(fn) {
 
 export function runJump(id) {
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
+  if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
