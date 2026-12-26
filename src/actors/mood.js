@@ -34,7 +34,7 @@ export const MOODS = {
   angry: { cu: -0.0035, co: 0.002, jaw: 0.4, lu: 0.004, lid: 0.06, un: 0.2, bu: -0.0055, bi: -0.24, hp: -0.08, np: -0.22, cp: 0.14, sh: 0.022, ao: 0.3, af: -0.06, fb: 0.5, ease: 0.2 },
   afraid: { cu: -0.003, co: 0.004, jaw: 1.0, lid: 0.26, bu: 0.007, bi: 0.24, hp: 0.02, np: 0.14, cp: -0.2, sh: 0.045, hr: 0.05, ao: -0.06, af: 0.45, fb: 1.5, ease: 0.2 },
   sad: { cu: -0.009, co: -0.001, lid: -0.14, bu: -0.001, bi: 0.28, hp: -0.3, hr: 0.12, np: -0.16, cp: 0.16, sh: -0.022, af: 0.08, ease: 0.33 },
-  pain: { cu: 0.002, co: 0.008, jaw: 0.14, lu: 0.005, lid: -0.74, un: 0.42, bu: -0.006, bi: -0.2, hp: -0.02, hr: -0.24, np: -0.08, cp: 0.22, cr: -0.2, sh: 0.012, sa: 0.03, ao: -0.05, af: 0.3, fb: 1.2, ease: 0.2 },
+  pain: { cu: -0.0025, co: 0.008, jaw: 0.14, lu: 0.005, lid: -0.74, un: 0.42, bu: -0.006, bi: -0.2, hp: -0.02, hr: -0.24, np: -0.08, cp: 0.22, cr: -0.2, sh: 0.012, sa: 0.03, ao: -0.05, af: 0.3, fb: 1.2, ease: 0.2 },
   tired: { cu: -0.001, jaw: 0.32, lid: -0.58, bu: 0.0045, hp: -0.13, hr: -0.08, np: -0.22, cp: 0.2, cr: -0.05, sh: -0.03, af: 0.12, ease: 0.33 },
 };
 export const MOOD_NAMES = Object.keys(MOODS);
