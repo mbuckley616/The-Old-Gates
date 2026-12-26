@@ -5,7 +5,7 @@ import fs from 'node:fs'; import zlib from 'node:zlib';
 import { open, suite } from './lib/kit.mjs';
 import { reached } from '../tools/preload.mjs';
 
-const t = suite('budget'), game = await open(), page = game.page;
+const t = suite('budget'); let game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
 page.setDefaultNavigationTimeout(120000);
 try {
@@ -39,6 +39,9 @@ try {
   const city = mods.filter((f) => /\/(ironhaven-(all|parts|rooms|heath|kingsway|vault-parts)|embers|embers-pieces|aldredstatue)\.js$/.test(f));
   t.check('the start does not wait for Ironhaven’s pieces, rooms and dungeons', !city.length, city.join(' ') + (city.length ? ': something outside them imports them; world/far.js says how to ask' : ''));
 
+  /* in a browser of its own: the views above leave frames by the dozen for software GL to draw, and on a slow runner the next
+     page's load waited behind them past its two minutes (red twice in CI on Session 3669's own pull request) */
+  await game.close(); game = await open(); page = game.page; page.setDefaultNavigationTimeout(120000); await game.title();
   /* as it is played, where this suite's own browser would have waited for the city: it comes by itself after the first frame */
   await page.goto(game.url + '?far=late'); await game.title();
   const near = await page.evaluate(() => { G.noDraw = true; return G.jumps.length; });
