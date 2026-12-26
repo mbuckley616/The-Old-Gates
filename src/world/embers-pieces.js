@@ -3,9 +3,11 @@ import { gather } from './embers.js';
 import { FIRE } from './embers-fire.js';
 import { CHIMNEY } from './embers-chimney.js';
 import { DEEP } from './embers-deep.js';
+import { RING } from './embers-ring.js';
 
 gather([
   FIRE,
   CHIMNEY,
   DEEP,
+  RING,
 ]);

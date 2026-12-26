@@ -44,7 +44,7 @@ export const EMBERS = {
   plan: PIECES.flatMap((p) => p.plan || []),
   heard: (p) => { const o = Embers.heard(p); for (const q of PIECES) if (q.heard) for (const [k, v] of Object.entries(q.heard(p))) o[k] = Math.max(o[k] || 0, v); return o; },
   outside: (g, zone) => { for (const q of PIECES) if (q.outside) q.outside(g, zone); },
-  foes: () => Embers.rows(),
+  foes: () => [...Embers.rows(), ...PIECES.flatMap((p) => (p.foes ? p.foes() : []))],   /* (and any a piece has that are not of the dead: `foes`; Session 3644) */
   tick(p, dt, room) { under(p, roof); seen(roomAt(p.pos.x, p.pos.z, p.pos.y)); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {}))),
 };

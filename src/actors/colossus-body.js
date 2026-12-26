@@ -168,13 +168,13 @@ function cut() {
 /* its stone: hewn, streaked, mossed on what faces up as it stands, and lit only on the faces that look on a gap. All of
    it is laid by where a point was in the body at rest, so nothing swims as it moves. `uHit`: where it was last struck,
    which alone flashes */
-function stoneMaterial() {
-  const flash = { value: 0 }, tint = { value: new THREE.Color(1, 1, 1) }, glow = { value: new THREE.Color(0, 0, 0) }, seam = { value: 0.5 }, hit = { value: new V3() };
+function stoneMaterial(hue) {
+  const flash = { value: 0 }, tint = { value: new THREE.Color(1, 1, 1) }, glow = { value: new THREE.Color(0, 0, 0) }, seam = { value: 0.5 }, hit = { value: new V3() }, light = { value: hue ? new V3(hue[0] / 3, hue[1] / 3, hue[2] / 3) : new V3(0.07, 0.26, 0.72) };
   const m = lambert({ vertexColors: true }, {
-    key: 'giant', uniforms: { uFlash: flash, uTint: tint, uGlow: glow, uSeam: seam, uHit: hit },
+    key: 'giant', uniforms: { uFlash: flash, uTint: tint, uGlow: glow, uSeam: seam, uHit: hit, uLightC: light },
     vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN;',
     vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;',
-    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; uniform float uFlash, uSeam; uniform vec3 uTint, uGlow, uHit;',
+    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; uniform float uFlash, uSeam; uniform vec3 uTint, uGlow, uHit, uLightC;',
     fcolor: /* glsl */`{
       vec3 n = normalize(vRN); vec2 uv = abs(n.y) > 0.6 ? vRest.xz : (abs(n.x) > abs(n.z) ? vRest.zy : vRest.xy);
       float n1 = texture2D(noiseTex, uv * 0.09 + 0.3).r, n2 = texture2D(noiseTex, uv * 0.45).g, n3 = texture2D(noiseTex, uv * 1.9).b, n4 = texture2D(noiseTex, uv * 5.0).r;
@@ -193,7 +193,7 @@ function stoneMaterial() {
       float moss = smoothstep(0.35, 0.8, n.y) * smoothstep(0.34, 0.6, n2 + 0.2 * n1 - 0.05); c = mix(c, vec3(0.085, 0.115, 0.04) * (0.7 + 0.7 * n3), moss * 0.85);
       diffuseColor.rgb = c;
     }`,
-    flight: `{ float s = vInfo.x; float br = 0.75 + 0.5 * texture2D(noiseTex, vRest.xz * 0.3 + uTime * 0.05).r; outgoingLight += vec3(0.07, 0.26, 0.72) * s * s * uSeam * br;
+    flight: `{ float s = vInfo.x; float br = 0.75 + 0.5 * texture2D(noiseTex, vRest.xz * 0.3 + uTime * 0.05).r; outgoingLight += uLightC * s * s * uSeam * br;
       vec3 hd = vWPos - uHit; outgoingLight = mix(outgoingLight, vec3(1.5, 1.4, 1.25), uFlash * exp(-dot(hd, hd) * 3.0)) + uGlow; }`,
   });
   m.userData = { flash, tint, glow, seam, hit };
@@ -205,20 +205,20 @@ const GLOW_F = 'varying vec4 vCol; void main(){ float d = length(gl_PointCoord -
 const GAPS = [['tR', 0, 0.02, 0, 0.9], ['tL', 0, 0.02, 0, 0.9], ['sR', 0, 0.1, -0.1, 1.0], ['sL', 0, 0.1, -0.1, 1.0], ['fR', 0, 0.08, 0, 0.7], ['fL', 0, 0.08, 0, 0.7], ['spine', 0, -0.02, 0.1, 0.9], ['spine', 0, 0.42, 0.12, 0.8], ['chest', 0, 1.42, 0.2, 0.9], ['rU', -0.05, 0, 0, 1.0], ['rL', 0, 0.05, 0, 0.9], ['rH', 0, 0, 0, 1.0], ['lU', 0.05, 0, 0, 0.9], ['lL', 0, 0.05, 0, 0.8], ['lH', 0, 0, 0, 0.7], ['head', 0, 0.45, -0.5, 0.75], ['head', 0, 0.75, -0.85, 0.5]];
 
 let shape = null;   /* cut once a page, and shared: the stones are the same each time it is made */
-export function buildGiant() {
+export function buildGiant(hue) {
   if (!shape) { const C = cut(), n = C.pos.length / 3, sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 1; shape = { C, sw }; }
   const { C, sw } = shape, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(C.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C.col, 3)); geo.setAttribute('aInfo', new THREE.Float32BufferAttribute(C.info, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(C.si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); geo.computeVertexNormals();
   const stones = C.stones.map((s) => ({ ...s, pos: s.c.clone(), quat: new Q(), at: new V3(), aq: new Q(), fp: new V3(), fq: new Q(), v: new V3(), w: new V3(), k: 0 }));
   const list = stones.map((s) => { const b = new THREE.Bone(); b.name = s.name; b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
   const skeleton = new THREE.Skeleton(list, stones.map((s) => new M4().makeTranslation(-s.c.x, -s.c.y, -s.c.z)));
-  const mesh = new THREE.SkinnedMesh(geo, stoneMaterial()); mesh.bind(skeleton, new M4()); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const mesh = new THREE.SkinnedMesh(geo, stoneMaterial(hue)); mesh.bind(skeleton, new M4()); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   /* the gaps' light, and the light it is all held up by: a bead, with splinters of its own light round it */
   const gn = GAPS.length + 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(gn * 3), 3)); g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(gn * 4), 4)); g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(gn), 1));
   const gm = new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uScale: { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
   const gaps = new THREE.Points(g, gm); gaps.frustumCulled = false; gaps.renderOrder = 6;
   const bead = new THREE.Mesh(beadGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); bead.frustumCulled = false; bead.renderOrder = 5;
   const root = new THREE.Group(); root.add(mesh, gaps, bead);
-  return { root, mesh, gaps, bead, bones: {}, list, stones, skeleton, by: Object.fromEntries(stones.map((s) => [s.name, s])) };
+  return { hue, root, mesh, gaps, bead, bones: {}, list, stones, skeleton, by: Object.fromEntries(stones.map((s) => [s.name, s])) };
 }
 let beadG = null;
 function beadGeo() {
@@ -275,12 +275,13 @@ export function hang(rig, F, o, t) {
 /* the light in the gaps (`k`, and more at a joint named in `hot`), and the light itself at `core`, `c` bright, `size` big */
 export function shine(rig, F, k, hot, core, c, size, t, legs) {
   const P = rig.gaps.geometry.attributes, p = P.position.array, col = P.aCol.array, sz = P.aSize.array; let n = 0;
+  const H = rig.hue, at = (r, g, b, w) => (H ? [H[0] * b / 2.2, H[1] * b / 2.2 + w, H[2] * b / 2.2 + w * 0.6] : [r, g, b]), c1 = at(0.16, 0.42, 1.1, 0);   /* its own blue, or the colour of the place it is in */
   const put = (x, y, z, s, r, g, b, a) => { p[n * 3] = x; p[n * 3 + 1] = y; p[n * 3 + 2] = z; sz[n] = s; col[n * 4] = r; col[n * 4 + 1] = g; col[n * 4 + 2] = b; col[n * 4 + 3] = a; n++; };
-  for (const [j, x, y, z, s] of GAPS) { const h = (hot && hot[j]) || 0, off = (j[0] === 't' || j[0] === 's' && j !== 'spine' || j[0] === 'f') ? legs : 1; _p.set(x, y, z).applyMatrix4(F.m[j]); const fl = 0.85 + 0.15 * Math.sin(t * 3 + n * 1.7); put(_p.x, _p.y, _p.z, s * (1 + h * 1.2), 0.16, 0.42, 1.1, (k * 0.55 + h * 1.6) * fl * off); }
+  for (const [j, x, y, z, s] of GAPS) { const h = (hot && hot[j]) || 0, off = (j[0] === 't' || j[0] === 's' && j !== 'spine' || j[0] === 'f') ? legs : 1; _p.set(x, y, z).applyMatrix4(F.m[j]); const fl = 0.85 + 0.15 * Math.sin(t * 3 + n * 1.7); put(_p.x, _p.y, _p.z, s * (1 + h * 1.2), ...c1, (k * 0.55 + h * 1.6) * fl * off); }
   const fl = 0.88 + 0.12 * Math.sin(t * 7.3) * Math.sin(t * 4.1);
-  put(core.x, core.y, core.z, size * 3.4, 0.14, 0.4, 1.1, c * 0.75 * fl); put(core.x, core.y, core.z, size * 1.5, 0.7, 1.1, 1.9, c * fl); put(core.x, core.y, core.z, 0.01, 0, 0, 0, 0);
+  put(core.x, core.y, core.z, size * 3.4, ...at(0.14, 0.4, 1.1, 0), c * 0.75 * fl); put(core.x, core.y, core.z, size * 1.5, ...at(0.7, 1.1, 1.9, 0.35), c * fl); put(core.x, core.y, core.z, 0.01, 0, 0, 0, 0);
   P.position.needsUpdate = P.aCol.needsUpdate = P.aSize.needsUpdate = true;
-  const B = rig.bead; B.visible = c > 0.02; B.position.copy(core); B.scale.setScalar(Math.max(0.01, size)); B.rotation.set(t * 0.7, t * 0.9, t * 0.4); B.material.color.setRGB(1.1 * c * fl, 1.9 * c * fl, 3.0 * c * fl);
+  const B = rig.bead; B.visible = c > 0.02; B.position.copy(core); B.scale.setScalar(Math.max(0.01, size)); B.rotation.set(t * 0.7, t * 0.9, t * 0.4); const bc = at(1.1, 1.9, 3.0, 0.7); B.material.color.setRGB(bc[0] * c * fl, bc[1] * c * fl, bc[2] * c * fl);
 }
 /* a stone let go of: it falls, turns, and lies on ground `y(x, z)`. The look of it only */
 export function fall(s, dt, y) {
