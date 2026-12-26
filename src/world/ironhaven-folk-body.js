@@ -73,8 +73,12 @@ function worn(L, w, HS, fig) {
   /* (on the new body, Session 3612: a coif has a rolled rim round the face that stands off the brow, and a kerchief its knot) */
   if (fig && (w.coif || w.kerchief)) {
     const c = dark(w.coif || w.kerchief, 0.86), E = w.coif ? [0.098, 0.118, 0.12] : [0.1, 0.118, 0.124], cy = w.coif ? 1.71 : 1.712, bead = (x, y, z) => B.ellipsoid([x * 1.04, y + 0.003, z - 0.006], [0.0085, 0.0085, 0.0085], c, H, { ws: 5, hs: 3 });
-    for (let i = -9; i <= 9; i++) { const x = i * 0.0095, y = brow - Math.abs(x) * 0.12; bead(x, y, 0.02 - E[2] * Math.sqrt(Math.max(0.06, 1 - (x / E[0]) ** 2 - ((y - cy) / E[1]) ** 2))); }
-    for (let j = 1; j <= 10; j++) { const y = brow - 0.01 - j * 0.0115, x = E[0] * Math.sqrt(Math.max(0.05, 1 - ((y - cy) / E[1]) ** 2 - (0.05 / E[2]) ** 2)); bead(x, y, -0.03); bead(-x, y, -0.03); }
+    /* the rim's line: over the brow from temple to temple, then down each cheek; beads set along it by its length, close
+       enough to read as one roll (they stood apart where the line turned, and skin showed between; Session 3626) */
+    const line = [], top = (x) => { const y = brow - Math.abs(x) * 0.12; return [x, y, 0.02 - E[2] * Math.sqrt(Math.max(0.06, 1 - (x / E[0]) ** 2 - ((y - cy) / E[1]) ** 2))]; }, side = (sx, y) => [sx * E[0] * Math.sqrt(Math.max(0.05, 1 - ((y - cy) / E[1]) ** 2 - (0.05 / E[2]) ** 2)), y, -0.03];
+    const y0 = brow - 0.01, y1 = brow - 0.125;
+    for (let k = 40; k >= 0; k--) line.push(side(-1, y1 + (y0 - y1) * (1 - k / 40))); for (let k = -40; k <= 40; k++) line.push(top(k * 0.085 / 40)); for (let k = 0; k <= 40; k++) line.push(side(1, y0 + (y1 - y0) * k / 40));
+    let left = 0; for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k], d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); left -= d; if (left <= 0) { bead(b[0], b[1], b[2]); left = 0.0062; } }
     if (w.kerchief) B.ellipsoid([0, 1.655, 0.128], [0.03, 0.022, 0.02], c, H, { ws: 6, hs: 4 });
   }
   if (w.kerchief) { B.ellipsoid([0, 1.712, 0.02], [0.1, 0.118, 0.124], w.kerchief, H, { ws: 12, hs: 8, keep: face }); B.tube([{ p: [0, 1.67, 0.105], ru: 0.07, rv: 0.035, w: H, c: w.kerchief }, { p: [0, 1.6, 0.12], ru: 0.055, rv: 0.028, w: ['head', 0.7, 'chest', 0.3], c: w.kerchief }, { p: [0, 1.5, 0.125], ru: 0.012, rv: 0.012, w: ['chest', 0.7, 'head', 0.3], c: dark(w.kerchief, 0.85) }], { seg: 8 }); }
@@ -93,13 +97,9 @@ function worn(L, w, HS, fig) {
     const st = [[0.13, 1.47, 0.0], [0.06, 1.38, -0.137], [-0.07, 1.2, -0.13], [-0.17, 1.0, -0.06]].map((p) => [p[0] * k, p[1], p[2] * k]); for (let i = 0; i < 3; i++) { const a = st[i], b = st[i + 1]; B.tube([{ p: a, ru: 0.02, rv: 0.008, w: [i ? 'spine' : 'chest', 1], c: w.satchel }, { p: b, ru: 0.02, rv: 0.008, w: [i === 2 ? 'hips' : 'spine', 1], c: w.satchel }], { seg: 5, cap: false }); } }
   return B;
 }
-/* the figure with its things on it, one skinned mesh still */
-export function dressed(id, name) {
-  const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
-  /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
-  const big = (q.L.headScale || 1.14) / 1.14;   /* (a child's head is larger on the new body too) */
-  /* (over a long dress the bib is drawn for the old body's straight skirt and hangs off the new one's: there the new
-     body wears its own apron, from the belt, in the bib's cloth) */
+/* What the new body alone wears of a look (Session 3612), by a seed of the person's own: asked by `dressed` for the
+   near body and by `inks` for the far figure while the new bodies are on, so that the two agree */
+export function newLook(id, q) {
   const wf = { ...q.w }, also = {}, R = rng('iron:new:' + id), r1 = R(), r2 = R(), r3 = R(), r4 = R();
   if (q.L.skirt === 'long' && wf.bib) { also.apron = wf.bib; wf.bib = 0; }
   /* Sleeves (Session 3612; the new body alone, so that nobody's old body moves): half wear sleeves of the gown's or
@@ -115,6 +115,16 @@ export function dressed(id, name) {
     else if (r3 < 0.66 && !q.L.mantle) { also.hood = WOOL[Math.floor(r4 * WOOL.length)]; wf.coif = 0; also.hairStyle = q.o.hairStyle; }
     else { wf.coif = 0; also.hairStyle = q.o.hairStyle; }
   } else if (wf.kerchief) also.hairStyle = q.o.hairStyle;
+  return { wf, also };
+}
+/* the figure with its things on it, one skinned mesh still */
+export function dressed(id, name) {
+  const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
+  /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
+  const big = (q.L.headScale || 1.14) / 1.14;   /* (a child's head is larger on the new body too) */
+  /* (over a long dress the bib is drawn for the old body's straight skirt and hangs off the new one's: there the new
+     body wears its own apron, from the belt, in the bib's cloth) */
+  const { wf, also } = newLook(id, q);
   const ownF = Object.keys(wf).some((k) => wf[k] && k !== 'hood' && k !== 'shawl');
   const rig = person(q.L, own ? { id: 'iron:' + id, also, over: ownF ? (hs) => worn(rig.spec, wf, hs * big, true).geometry() : undefined, under: crown(wf, big) } : { also: Object.keys(also).length ? also : undefined }), g = rig.mesh.geometry;
   if (own) {
@@ -194,7 +204,10 @@ vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 
   put(x, y, z, yaw, phase, stride, k, sit) { const i = this.n * 4; if (this.n >= this.max) return; this.n++; this.a[i] = x; this.a[i + 1] = y; this.a[i + 2] = z; this.a[i + 3] = yaw; this.b[i] = phase; this.b[i + 1] = stride; this.b[i + 2] = k.h; this.b[i + 3] = k.f + (sit ? 8 : 0); for (let j = 0; j < 4; j++) { this.c[i + j] = k.c0[j]; this.d[i + j] = k.c1[j]; } }
   end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const k of ['iAt', 'iGo', 'iC0', 'iC1']) this.g.attributes[k].needsUpdate = true; }
 }
-export function inks({ L, w, h }) {
+export function inks({ L, w, h }, v) {
+  /* (`v`, what `newLook` answered: the far figure of one in the new body takes its head-cloth, hair and sleeves; Session 3626) */
+  if (v) { const W = v.wf, A = v.also, top = W.cap || W.felt || W.straw || W.coif || W.kerchief || A.hood || W.hood || L.hair, bald = (A.hairStyle || L.hairStyle) === 'bald';
+    return { h, f: (L.skirt === 'long' ? 1 : 0) + (W.felt || W.straw ? 2 : 0) + (w.bib ? 4 : 0), c0: [L.skin, bald && top === L.hair ? L.skin : top, L.dress || L.tunic, A.sleeve || L.sleeve], c1: [L.trousers, L.boots, w.bib || 0, 0] }; }
   const top = w.cap || w.felt || w.straw || w.coif || w.kerchief || w.hood || L.hair;
   return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve], c1: [L.trousers, L.boots, w.bib || 0, 0] };
 }

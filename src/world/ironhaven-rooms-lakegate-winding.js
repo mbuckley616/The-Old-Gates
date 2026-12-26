@@ -133,7 +133,7 @@ export function winding(P, T) {
     const hang = (o, x, y, z, top) => { o.position.set(x, y, z); o.geometry.setDrawRange(0, Math.max(0, Math.min(o.userData.n, Math.round((top - y) / Q0.link))) * o.userData.per); };
     for (let i = 0; i < 2; i++) hang(m['hang' + i], xc[i], PORT.top + 0.3 - d, zp, ys + 0.1); hang(m.fall, xw, wy + Q0.weight.h + 1.0, zw, yh - Q0.sheave + 0.1);
   }
-  function tick(p, dt) { set(false); if (moving()) { clank -= dt; if (clank <= 0) { clank = 0.36; say('hit_metal', { x: 0, y: Q0.y, z: Q0.z }, 0.3); } } else if (clank) { clank = 0; } }
+  function tick(p, dt) { set(false); if (moving()) { clank -= dt; if (clank <= 0) { clank = 0.36; say('gate_clank', { x: 0, y: Q0.y, z: Q0.z }, 0.95); if (Math.random() < 0.3) say('works_chain', { x: 0, y: Q0.y - 1, z: Q0.z - 1 }, 0.6); } } else if (clank) { clank = 0; } }
   /* the wheel: let it down, wind it up. The watch put it back when you have gone */
   out.spots.push({ id: 'iron-lakegate:wheel', x: 0, z: Q0.z - 2.55, y: F, r: 1.6, label: 'Let the portcullis down', when() { this.label = PORT.to ? 'Wind the portcullis up' : 'Let the portcullis down'; return !moving(); }, act: (q, play) => { if (wind()) { clank = 0.05; say('bridge', G.player.pos, 0.6); G.cam.shake(0.12); watchWindsIt(play.after, 'iron-lakegate'); } } });
   return out;

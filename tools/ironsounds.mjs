@@ -19,10 +19,11 @@ const out = path.resolve(root, arg('out', path.join('tests', 'out', 'iron'))), o
 /* [row, seconds, { bed: the ambience's mix, iron: the parts of the city's bed, play: [name, vol, metres off] }] */
 const rows = [
   ['ref wind (clear day)', 12, { bed: { wind: 0.35 } }], ['ref river at its bank', 12, { bed: { river: 1 } }], ['ref step on stone', 1, { play: ['step_stone', 0.5, 0] }], ['ref swing', 1, { play: ['swing_light', 1, 0] }], ['ref blow on flesh', 1, { play: ['hit_flesh', 1, 0] }], ['ref blow on metal', 1, { play: ['hit_metal', 1, 0] }],
-  ...['forge', 'crowd', 'lap', 'flame', 'high'].map((k) => ['bed ' + k + ', full', 14, { bed: { iron: 1 }, iron: { [k]: 1 } }]),
+  ...['forge', 'lap', 'flame', 'high'].map((k) => ['bed ' + k + ', full', 14, { bed: { iron: 1 }, iron: { [k]: 1 } }]),
   /* the hammer and the bells by their own law of distance (`CARRY`, world/ironhaven-alive.js), two metres from the ear */
   ...[[8, 'iron_hammer', 0.5, 42, 760], [60, 'iron_hammer', 0.5, 42, 760], [300, 'iron_hammer_far', 0.9, 42, 760], [560, 'iron_hammer_far', 0.9, 42, 760], [40, 'iron_bell', 0.42, 140, 900], [350, 'iron_bell', 0.42, 140, 900], [40, 'iron_bell_dusk', 0.45, 140, 900], [350, 'iron_bell_dusk', 0.45, 140, 900], [30, 'drill_call', 0.8, 26, 210], [30, 'drill_clash', 0.45, 26, 210], [30, 'iron_tip', 0.42, 24, 170]].map(([d, n, v, h, e]) => [`${n} at ${d} m`, n.includes('bell') ? 8 : 3, { play: [n, v / (1 + (d / h) ** 1.25) * (1 - (d / e) ** 2), 2] }]),
-  ...[['iron_anvil', 0.72, 12], ['iron_bellows', 0.36, 6], ['gull', 1.5, 30], ['rope_creak', 0.7, 6], ['timber_groan', 0.7, 6], ['iron_pawl', 1.3, 8], ['iron_tub', 0.33, 10]].map(([n, v, d]) => [`${n} at ${d} m`, 3, { play: [n, v, d] }]),
+  ...[['iron_anvil', 0.72, 12], ['iron_bellows', 0.36, 6], ['gull', 1.5, 30], ['rope_creak', 0.7, 6], ['timber_groan', 0.7, 6], ['iron_pawl', 1.3, 8], ['iron_tub', 0.33, 10],
+    ['furnace_hammer', 1.45, 10], ['furnace_blast', 1.35, 8], ['furnace_pour', 1.2, 8], ['furnace_quench', 0.95, 8], ['works_chain', 0.75, 8], ['works_beat', 0.75, 8], ['smith_blow', 0.9, 4], ['grind_stone', 0.75, 4], ['gate_clank', 0.95, 8]].map(([n, v, d]) => [`${n} at ${d} m`, 3, { play: [n, v, d] }]),
 ].filter(([n]) => !only.length || only.some((o) => n.includes(o)));
 
 const server = await serve(0), base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch(), res = new Map();

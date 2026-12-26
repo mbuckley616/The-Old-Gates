@@ -5,7 +5,7 @@
    Two ways of being heard:
    - what happens at a moment (a blow, a bell, a gull) is played where it happens. Most of it carries as far as any
      sound of the game's does, ninety metres; the hammer and the bells carry over the whole city and the lake (`carry`);
-   - what goes on (the furnace, the market, the water, the beacon, wind on the walls) is one bed of the ambience, `iron`,
+   - what goes on (the furnace, the water, the beacon, wind on the walls; the people's voices are game/voices.js's) is one bed of the ambience, `iron`,
      tuned to where you stand (`heard`), which also thins the open air's own beds in the streets (`mix`, game/play.js).
    All of it sits under a fight. Nothing here decides anything: it is seen, stood on and heard.
    Every number is a first guess, and every level one that nobody has heard.
@@ -18,9 +18,9 @@ import { PLAN, tideAt, lakeD, streetY } from './ironhaven.js';
 import { hammer, cranes, tub, boats, clock, lift, BEAT, STRUCK, ROUND_S } from './ironhaven-alive-works.js';
 
 /* the hours things are at work, by the game's clock */
-export const HOURS = { hammer: [6.2, 19], cranes: [6.8, 18.6], mine: [6.4, 18.8], market: [6.5, 8.5, 17.2, 19.2], drill: [7, 9.2], smiths: [6.6, 18.4], gulls: [5.4, 18.6], dusk: 18.6 };
+export const HOURS = { hammer: [6.2, 19], cranes: [6.8, 18.6], mine: [6.4, 18.8], drill: [7, 9.2], smiths: [6.6, 18.4], gulls: [5.4, 18.6], dusk: 18.6 };
 /* where the sounds that have no body stand */
-const AT = { furnace: [-165, 241, -252], market: [-112, -40, -146, -110], drill: [161, 244.5, -346], beacon: [PLAN.crag.beacon[0], PLAN.crag.beaconTop, PLAN.crag.beacon[1]], bell: [PLAN.tall.bell[0], PLAN.square.y + 30, PLAN.tall.bell[1]], hammers: PLAN.districts.hammers.box };
+const AT = { furnace: [-165, 241, -252], drill: [161, 244.5, -346], beacon: [PLAN.crag.beacon[0], PLAN.crag.beaconTop, PLAN.crag.beacon[1]], bell: [PLAN.tall.bell[0], PLAN.square.y + 30, PLAN.tall.bell[1]], hammers: PLAN.districts.hammers.box };
 /* how far each of the great ones carries: heard half as loud at `half` metres, and not at all at `end` */
 const CARRY = { hammer: { half: 42, end: 760 }, bell: { half: 140, end: 900 }, drill: { half: 26, end: 210 }, tip: { half: 24, end: 170 } };
 const between = (h, [a, b]) => h >= a && h < b, hourNow = () => (G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9);
@@ -44,13 +44,13 @@ function carry(name, x, y, z, how, vol, pitch) {
 const rain = () => (G.weather ? clamp(G.weather.now.rain, 0, 1) : 0), fighting = () => G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === 'ironhaven' && f.dist(G.player) < 30);
 /* how much of each part of the bed is heard at a place and an hour, 0 to 1 */
 export function heard(x, y, z, h, wet = 0, fight = false) {
-  const [fx, fy, fz] = AT.furnace, [mx0, mx1, mz0, mz1] = AT.market, [bx, by, bz] = AT.beacon, H = HOURS.market, q = fight ? 0.45 : 1;
-  const df = Math.hypot(x - fx, y - fy, z - fz), dm = Math.hypot(Math.max(0, mx0 - x, x - mx1), Math.max(0, mz0 - z, z - mz1), Math.max(0, y - streetY(z) - 3)), db = Math.hypot(x - bx, y - by, z - bz);
+  const [fx, fy, fz] = AT.furnace, [bx, by, bz] = AT.beacon, q = fight ? 0.45 : 1;
+  const df = Math.hypot(x - fx, y - fy, z - fz), db = Math.hypot(x - bx, y - by, z - bz);
   const work = between(h, HOURS.hammer) ? 1 : 0.5;   /* a furnace is never let go out */
-  const open = smooth(H[0], H[1], h) * (1 - smooth(H[2], H[3], h)) * (1 - 0.65 * wet), ld = lakeD(x, z), over = y - tideAt(h);
+  const ld = lakeD(x, z), over = y - tideAt(h);
   const inside = x > -260 && x < 270 && z < -70 && z > -540;
   return {
-    forge: q * work * clamp(1 - df / 75, 0, 1) ** 1.6, crowd: q * open * clamp(1 - dm / 62, 0, 1) ** 1.7,
+    forge: q * work * clamp(1 - df / 75, 0, 1) ** 1.6,
     lap: q * (1 - 0.6 * wet) * smooth(17, 1, ld) * smooth(11, 1.2, over), flame: q * clamp(1 - db / 42, 0, 1) ** 1.5,
     high: q * (inside ? clamp((y - streetY(z) - 7) / 60, 0, 1) ** 0.8 : 0),
   };

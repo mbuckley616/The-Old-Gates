@@ -24,6 +24,8 @@ export const BEL = { x: 7.9, y: 1.5, L: 5.7, hw: 1.35, z: [-3.3, -7.3], mid: 3.2
 export const ROCK = { x: 13.55, y: 6.3, z: -5.3, arm: 2 };
 export const HAM = { x: 14.9, y: 2.72, z: -19.5, head: 3.3, tail: 1.8, up: 0.36, anvil: 1.0 };
 export const CRANE = { x: -10.5, z: -14, reach: 6.4, h: 8.1, basin: [-5.2, -10.4], at: -0.596, moulds: [2.68, 2.4, 2.1], top: 1.9, round: 48 };
+/* where hot iron is put in water: the trough at the smiths' end */
+export const QUENCH = { x: 9.3, z: -21.4, round: 23 };
 export const SKIP = { z0: -18.6, z1: -7.7, y: 17.35, hang: 1.35, round: 32.4 };
 export const mouldAt = (i) => [CRANE.x + Math.cos(CRANE.moulds[i]) * CRANE.reach, CRANE.z - Math.sin(CRANE.moulds[i]) * CRANE.reach];
 const HUE = { oak: 0x4a3220, oak2: 0x3a2718, oak3: 0x5a3f28, iron: 0x2b2926, iron2: 0x3d3a36, worn: 0x5f5b55, hide: 0x4b2f20, hide2: 0x3a2418, brass: 0x7d6233, stone: 0x6a645a };
@@ -111,8 +113,9 @@ export function works(g, zone, lit, L) {
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('aW', new THREE.Float32BufferAttribute(A, 2)); q.setIndex(I); const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uSky: mat.userData.u.uSkyIn }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: 'attribute vec2 aW; varying vec2 vW; void main() { vW = aW; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform float uTime; uniform sampler2D noiseTex; uniform vec3 uSky; varying vec2 vW; void main() { float a = texture2D(noiseTex, vec2(vW.x * 0.6, vW.y * 0.16 - uTime * 0.55)).r, b = texture2D(noiseTex, vec2(vW.x * 1.7, vW.y * 0.3 - uTime * 0.9)).g, k = smoothstep(0.3, 0.75, a * 0.6 + b * 0.55) * smoothstep(1.0, 0.8, abs(vW.x)); gl_FragColor = vec4(vec3(0.1, 0.085, 0.07) + uSky * 0.075 + vec3(0.05, 0.035, 0.02), 0.25 + 0.6 * k); }' })); m.name = 'iron-furnace:water'; m.matrixAutoUpdate = false; g.add(m); }
-  const hits = { hammer: -1, breath: -1, pawl: -1, skip: -1, pour: -1 }, one = (k, n, fn) => { if (hits[k] !== n) { if (hits[k] >= 0 && Math.abs(hits[k] - n) <= 1) fn(); hits[k] = n; } };
-  const say = (n, vol, pitch, x, y, z) => { if (G.sound && G.sound.play) G.sound.play(n, { vol, pitch, at: { x, y, z } }); }, R = Math.random;
+  const hits = { hammer: -1, breath: -1, pawl: -1, skip: -1, pour: -1, chain: -1, swing: -1, quench: -1 }, one = (k, n, fn) => { if (hits[k] !== n) { if (hits[k] >= 0 && Math.abs(hits[k] - n) <= 1) fn(); hits[k] = n; } };
+  /* from the gallery it is all a floor away, under the roar (Session 3621) */
+  const say = (n, vol, pitch, x, y, z) => { if (G.sound && G.sound.play) G.sound.play(n, { vol: vol * (1 - 0.5 * Math.min(1, Math.max(0, (G.player.pos.y - 3) / 8))), pitch, at: { x, y, z } }); }, R = Math.random;
   const spark = (x, y, z, n, sp, rise, c = [2.0, 0.8, 0.2]) => { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (0.3 + R() * 0.7); G.fx.glow.emit(x, y, z, Math.cos(a) * v, rise * (0.3 + R()), Math.sin(a) * v, 0.35 + R() * 0.7, 0.045 + R() * 0.035, c[0], c[1], c[2], 1, 9, 0.6); } };
   let last = -1; const S = { crane, skip: sk, tan, get up() { return up; }, boards, segs, ladleSolid, set, tick };
 
@@ -140,15 +143,20 @@ export function works(g, zone, lit, L) {
   /* and what is heard and thrown up as it goes */
   function tick(dt, near) {
     set(G.t); const t = G.t, b = t / TURN * 2;
-    one('hammer', Math.floor(b - STRUCK), () => { say('iron_hammer', 0.55, 1.18, hx, 1, HAM.z); spark(hx - 0.1, HAM.anvil + 0.22, HAM.z, 34, 5.5, 3.2); if (G.cam && near && near.zone === 'iron-furnace' && Math.hypot(near.pos.x - hx, near.pos.z - HAM.z) < 9) G.cam.shake(0.035); });
+    one('hammer', Math.floor(b - STRUCK), () => { say('furnace_hammer', 1.45, 1, hx, 1, HAM.z); spark(hx - 0.1, HAM.anvil + 0.22, HAM.z, 34, 5.5, 3.2); if (G.cam && near && near.zone === 'iron-furnace' && Math.hypot(near.pos.x - hx, near.pos.z - HAM.z) < 14) G.cam.shake(0.05); });
     one('breath', Math.floor(b - 0.12), () => say('furnace_blast', 0.7, 1, 7.4, 1.5, -4.6));
-    if (crane.hoist || sk.going) one('pawl', Math.floor(t / 0.34), () => { if (crane.hoist) say('iron_pawl', 0.22, 0.85, C.x, 1.4, C.z); else if (Math.floor(t / 0.34) % 3 === 0) say('iron_pawl', 0.16, 0.6, 0, SKIP.y, sk.z); });
-    one('skip', Math.floor((t - 15.9) / SKIP.round), () => { say('iron_tip', 0.6, 1.05, 0, 15, -7); S.gulp = t; });
-    one('pour', Math.floor((t - 24) / C.round), () => say('furnace_pour', 0.6, 1, crane.x, 2, crane.z));
+    if (crane.hoist || sk.going) one('pawl', Math.floor(t / 0.34), () => { if (crane.hoist) say('iron_pawl', 0.6, 0.85, C.x, 1.4, C.z); else if (Math.floor(t / 0.34) % 3 === 0) say('iron_pawl', 0.45, 0.6, 0, SKIP.y, sk.z); });
+    one('skip', Math.floor((t - 15.9) / SKIP.round), () => { say('iron_tip', 1.2, 0.95, 0, 15, -7); S.gulp = t; });
+    one('pour', Math.floor((t - 24) / C.round), () => say('furnace_pour', 1.2, 1, crane.x, 2, crane.z));
+    /* the crane's chain while it hoists, and the skip's as it is drawn along; its post as it swings; and a hot bar put in the water by the heating hearth (Session 3621) */
+    if (crane.hoist || sk.going) one('chain', Math.floor(t / 1.05), () => { if (crane.hoist) say('works_chain', 1.8, 0.9, crane.x, 6.5, crane.z); else say('works_chain', 1.2, 0.72, 0, SKIP.y, sk.z); });
+    one('swing', Math.floor((t - 12.5) / (C.round / 2)), () => say('timber_groan', 0.9, 0.8, C.x, 5, C.z));
+    one('quench', Math.floor((t - 7) / QUENCH.round), () => { say('furnace_quench', 0.95, 1, QUENCH.x, 0.8, QUENCH.z); S.steam = t; });
     if (!G.fx || G.noDraw || !near || near.zone !== 'iron-furnace') return;
     if (crane.pouring && R() < dt * 45) spark(crane.px, C.top + 0.1, crane.pz, 2, 1.9, 2.2, [2.2, 1.1, 0.3]);
     if (S.gulp && t - S.gulp < 2.6 && R() < dt * 60) { spark((R() - 0.5) * 2, 14, -6.7, 2, 1.2, 3.5); }
     if (R() < dt * 9) spark((R() - 0.5) * 2.4, 0.6 + R() * 2, -5.6, 1, 1.4, 2.6);
+    if (S.steam && t >= S.steam && t - S.steam < 1.3 && R() < dt * 26) G.fx.soft.emit(QUENCH.x + (R() - 0.5) * 0.5, 0.85, QUENCH.z + (R() - 0.5) * 0.5, (R() - 0.5) * 0.4, 1 + R() * 0.8, (R() - 0.5) * 0.4, 1.8, 0.32, 0.55, 0.54, 0.53, 0.14, -0.1, 0.5, 0.9);
     if (R() < dt * 7) G.fx.soft.emit(17.2 + R() * 0.6 - 1.6, 0.8, -12.5 + (R() - 0.5), (R() - 0.5) * 0.3, 0.7 + R() * 0.5, (R() - 0.5) * 0.3, 1.6, 0.3, 0.5, 0.5, 0.5, 0.12, -0.1, 0.4, 0.8);
   }
   set(G.t || 0); void RUN; return S;

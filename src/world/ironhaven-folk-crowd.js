@@ -16,7 +16,8 @@ import { Patrol } from './patrol.js';
 import { Guards } from './ironhaven-guards.js';
 import { WAYS, PLACES, PEOPLE, DECKS } from './ironhaven-folk-plan.js';
 import { net, route, along, ease } from './ironhaven-folk-ways.js';
-import { dressed, FarFolk, inks, lookOf, thing } from './ironhaven-folk-body.js';
+import { dressed, FarFolk, inks, lookOf, newLook, thing } from './ironhaven-folk-body.js';
+import { peopleOn } from '../actors/people.js';
 
 export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
@@ -175,7 +176,7 @@ export class Townsfolk {
     const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
     for (const c of row) { if (n >= most) break; if (!c.rig && !made) { this.make(c); made = 1; } if (c.d < (c.near ? CROWD.keep : CROWD.near) && c.rig) { c.want = true; n++; } }
-    this.far.begin(); let shown = 0;
+    this.far.begin(); let shown = 0; const newOn = this.farNew = peopleOn();   /* (the far figure agrees with the near body it becomes) */
     for (const c of P) {
       if (c.hide) { this.stow(c); c.fresh = true; continue; }
       const x = c.gx + c.ox, z = c.gz + c.oz;
@@ -184,7 +185,7 @@ export class Townsfolk {
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, c.ink, c.there && c.does === 'sit'); }
+      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, c.there && c.does === 'sit'); }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }

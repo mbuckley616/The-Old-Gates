@@ -15,6 +15,7 @@
 // each hand finA, finB, finC (the four fingers as one curl of three joints) and thumb. Nothing in anim.js names them,
 // so every animation plays as it did; they are kept off `rig.bones` and are in `rig.more`.
 import { HUMAN_BONES, makeSkeleton, bodyMaterial } from './rig.js';
+import { makeGaze, gazeTick } from './gaze.js';   /* what the eyes look at and how they get there (Session 3617), on a line of its own */
 import { wearing } from './figure-wear.js';   /* everything worn but the first clothes (Session 3611) */
 
 export const LEVELS = {
@@ -38,6 +39,7 @@ export function figureBones(sh = 1) {
   for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= sh;
   const hs = (x, y, z) => [HP[0] + (x - HP[0]) * HS, HP[1] + (y - HP[1]) * HS, HP[2] + (z - HP[2]) * HS];
   defs.push(['jaw', 'head', ...hs(...JAW)], ['lids', 'head', ...hs(0, EYE.y, EYE.z)], ['eyeR', 'head', ...hs(EYE.x, EYE.y, EYE.z)], ['eyeL', 'head', ...hs(-EYE.x, EYE.y, EYE.z)]);
+  defs.push(['brow', 'head', ...hs(0, 1.7, EYE.z)]);   /* both brows on one bone: it rises, sinks and tips (actors/gaze.js; Session 3629) */
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const X = sx * (ax + PALMX), Y = 0.895;
     defs.push(['finA' + S, 'hand' + S, X, Y + fy(MCP, 0), 0], ['finB' + S, 'finA' + S, X, Y + fy(PIP, 0), 0], ['finC' + S, 'finB' + S, X, Y + fy(DIP, 0), 0],
@@ -357,7 +359,7 @@ function head(M, s, Q) {
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
       const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6984 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0026 + lift * 0.45) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
-      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 1 } };
+      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 0.55 * u, brow: 1 - 0.55 * u } };   /* (the inner end moves whole and the temple's end less than half: a brow that sinks draws its inner ends down) */
     }, { inside: HEADC });
     /* the nostrils: two dark hollows under the tip, seen from the front and from below */
     if (fine) for (const sx of [1, -1]) M.grid(4, 3, (i, j) => {
@@ -797,27 +799,17 @@ export function buildFigure(spec = {}, o = {}) {
   return rig;
 }
 
-/* What no animation asks for. tick(dt, s): s.look, a point in the world the eyes go to (or nothing); s.eye, where the
-   one looking at the figure stands (for the far body) */
+/* What no animation asks for. tick(dt, s): s.look, a point in the world its owner wants looked at (or nothing); s.eye,
+   where the one looking at the figure stands (for the far body); and what actors/gaze.js reads of `s`, at its head */
 function life(rig, r) {
-  const m = rig.more, S = { blinkAt: 1.5 + r() * 3, bt: -1, gx: 0, gy: 0, wander: 0, wx: 0, wy: 0, jaw: 0, talk: 0, cR: 0.25, cL: 0.25 };
+  const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25 }, GZ = rig.gz = makeGaze(rig, r, LID);
   const PIPA = new THREE.Vector3(0, MCP.dy, FZ).normalize(), PIPB = new THREE.Vector3(0, PIP.dy, FZ).normalize(), PIPC = new THREE.Vector3(0, DIP.dy, FZ).normalize();
   const d = new THREE.Vector3(...THUMB.dir).normalize(), tAxis = { R: new THREE.Vector3(-0.92, -0.3, -0.25).normalize().cross(d).normalize().negate(), L: null };
   tAxis.L = tAxis.R.clone(); tAxis.L.y *= -1; tAxis.L.z *= -1;
   const held = (b) => b.children.some((c) => c.isMesh || (c.isGroup && c.children.length));
   rig.tick = (dt, s = {}) => {
-    /* the lids: a blink every few seconds, quick down and slower up */
-    S.blinkAt -= dt; if (S.blinkAt < 0) { S.blinkAt = 2.2 + r() * 4.5; S.bt = 0; }
-    let bl = rig.blink; if (S.bt >= 0) { S.bt += dt; bl = Math.max(bl, S.bt < 0.07 ? S.bt / 0.07 : 1 - (S.bt - 0.07) / 0.13); if (S.bt > 0.2) S.bt = -1; }
-    if (rig.shut) bl = 1;
-    m.lids.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.8 * Math.max(0, Math.min(1, bl)));
-    /* the eyes: to what is looked at, within what an eye can turn; or about, a little, now and then */
-    let gx = rig.gaze[0], gy = rig.gaze[1];
-    if (s.look) { rig.bones.head.updateWorldMatrix(true, false); _v.copy(s.look).applyMatrix4(_m.copy(rig.bones.head.matrixWorld).invert()); _v.y -= EYE.y - rig.rest.head.y; _v.z -= EYE.z; const l = Math.hypot(_v.x, _v.z) || 1; gx = Math.atan2(-_v.x, -_v.z); gy = Math.atan2(_v.y, l); if (Math.abs(gx) > 1.2) { gx = 0; gy = 0; } }
-    else { S.wander -= dt; if (S.wander < 0) { S.wander = 0.8 + r() * 2.6; S.wx = (r() - 0.5) * 0.3; S.wy = (r() - 0.5) * 0.12; } gx += S.wx; gy += S.wy; }
-    gx = Math.max(-0.5, Math.min(0.5, gx)); gy = Math.max(-0.3, Math.min(0.3, gy));
-    const e = Math.min(1, dt * 18); S.gx += (gx - S.gx) * e; S.gy += (gy - S.gy) * e;
-    _q.setFromAxisAngle(_ax.set(0, 1, 0), S.gx); _q2.setFromAxisAngle(_ax.set(1, 0, 0), S.gy); m.eyeR.quaternion.copy(_q).multiply(_q2); m.eyeL.quaternion.copy(m.eyeR.quaternion);
+    /* the eyes, the lids and what the head adds of its own: actors/gaze.js (Session 3617) */
+    gazeTick(GZ, dt, s);
     /* the jaw: as far open as `say`, and while `talking` it works by itself */
     if (rig.talking) S.talk += dt; const want = Math.max(rig.say, rig.talking ? 0.36 * Math.abs(Math.sin(S.talk * 9)) * (0.6 + 0.4 * Math.sin(S.talk * 3.1)) : 0);
     S.jaw += (want - S.jaw) * Math.min(1, dt * 20); m.jaw.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.16 * S.jaw);

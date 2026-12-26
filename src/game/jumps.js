@@ -63,6 +63,7 @@ import { SWALLOW, swallowAt } from '../world/sinkhole.js';   /* the swallow hole
 import { OAK, oakAt } from '../world/oldoak.js';   /* the old oak (Session 3560), on a line of its own */
 import { CHAPEL, chapelAt } from '../world/chapel.js';   /* the chapel in the wood (Session 3581), on a line of its own */
 import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine (Session 3608), on a line of its own */
+import { COLUMNS, columnsAt } from '../world/columns.js';   /* the basalt columns (Session 3631), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -91,6 +92,7 @@ import { STAND as DIVE_STAND, MOUTH as DIVE_MOUTH } from '../world/divesite.js';
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
+import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things (Session 3617), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
@@ -286,6 +288,10 @@ export const JUMPS = {
       GEAR_ROWS.forEach((row, r) => row.forEach((id, i) => { give(id, 1, true); const s = (i - (row.length - 1) / 2) * 1.7, d = 5 + r * 3, x = GEAR_AT[0] + f[0] * d - f[1] * s, z = GEAR_AT[1] + f[1] * d + f[0] * s; drop({ k: 'jump:gear:' + r + ':' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
       for (const id of GEAR_WORN) give(id, 1, true);
     } },
+  /* one of everything the game has, the pack open (Session 3622; actors/things.js) */
+  'items-all': { name: 'One of everything in the bag', what: 'The bag opens by itself with one of every item in the game in it. Move down the list: whatever is chosen is shown on the right, on you if it is worn or held, turning by itself if it is not. Esc closes the bag.', hour: 10,
+    say: 'One of everything. Press up and down to look through it.',
+    at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); for (const id in ITEMS) if (!S.c.inv.some((q) => q[0] === id)) give(id, 1, true); }, open() { after(1.4, () => { if (G.jumped === 'items-all' && !G.Panels.current) G.Panels.open('inventory'); }); } },
   'gear-steel': { name: 'Better gear: the steel set', what: 'You in steel from head to foot: the Crown’s helm and mail as they were, the new gauntlets and greaves, the new shield, and the steel longsword. Four heavy pieces, so a roll costs more. Two wolves are on the road ahead.', hour: 10.5,
     say: 'The heaviest there is. Each heavy piece makes a roll cost more.',
     at: GEAR_AT, setup() { geared(); carry('steel_sword', 'steel_shield', 'crown_helm', 'crown_mail', 'steel_gauntlets', 'steel_greaves'); } },
@@ -696,6 +702,11 @@ export const JUMPS = {
     at: facing(...engineAt(ENGINE.from.u, ENGINE.from.v), ...engineAt(-6, 0)), setup() { seasoned(); } },
   'engine-top': { name: 'The old war engine, in the box', what: 'Standing on the stones in the old war engine’s counterweight, the chest in front of you and the arm overhead. Step up onto the rim and look out over the wood, then glide down.', hour: 10,
     at: facing(...engineAt(ENGINE.box.u - 0.5, 0.45), ...engineAt(ENGINE.box.u + ENGINE.chest.du, ENGINE.chest.v)), setup() { seasoned(); } },
+  /* the basalt columns (Session 3631; world/columns.js): on the grass west of the stand, where its stair begins; and on its crown by the chest */
+  columns: { name: 'The basalt columns', what: 'A new place on the open floor of the dale south of the crypt hill: a stand of six-sided stone columns packed side by side, broken out of the turf. Their low tops make a pavement round the edge; inside it the columns wind up in two turns, each a little higher than the last, to a crown ten metres over the grass with a chest on it. Where the stair goes round, the turn below is a long way down, and twice a few columns have broken off low and the way on is a jump. Fallen columns lie in the grass about it. Glide off from the top.', hour: 10,
+    at: facing(...columnsAt(COLUMNS.from.u, COLUMNS.from.v), ...columnsAt(9, 0)), setup() { seasoned(); } },
+  'columns-top': { name: 'The basalt columns, on the crown', what: 'On the crown of the basalt columns, ten metres up, the chest in front of you and a ring of taller columns round it. Look out over the dale, then glide down.', hour: 10,
+    at: facing(...columnsAt(2.1, 0.5), ...columnsAt(0, 0)), setup() { seasoned(); } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When lines light up on the floor, stand between them. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -723,6 +734,7 @@ export const JUMPS = {
   'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead three bodies stand in a row with a name over each: the body everyone has now, level B as it was first shown, and level B now, with its head, jaw and mouth made again. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated (a woman in a long skirt), speaking (a woman), and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself. Nothing else in the game has changed its body.', hour: 8.5,
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
   'people-clothes': clothesJump(blooded),
+  'people-eyes': eyesJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
@@ -1160,6 +1172,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
+  if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');

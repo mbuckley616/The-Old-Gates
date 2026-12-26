@@ -67,6 +67,7 @@ export const targetOf = (e) => {
   if (G.schools && G.schools.unseen(e)) return null;   /* shadow's dark (game/schools.js; its test links alone) */
   const p = G.player, a = G.ally;
   if (!p || p.dead || p.zone !== e.zone) return null;
+  if (e.sinks && Zones[e.zone].tide && Zones[e.zone].tide.parted(e, p)) return null;   /* it walks the bottom, and you swim over it (world/ironhaven-vault-tide.js; Session 3619) */
   if (G.crown && G.crown.length) { const c = G.crownMark(e, p, a); if (c !== undefined) return c; }   /* a soldier of the Crown afield near it (actors/crown.js; Session 3515), on a line of its own */
   if (!a || a.dead || a.zone !== e.zone || e.ai !== 'fight') return p;
   const h = e.hate; if (h && !h.dead && h.zone === e.zone && G.t - e.hateT < (h === a ? MARK.his : MARK.yours)) return e.mark = h;
@@ -425,7 +426,7 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
+    this.sinks = !!o.sinks; this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = o.sight ?? k.sight; /* (a row may say how far its own sees: world/chapelkeep.js) */ this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
@@ -744,7 +745,7 @@ export class Foe extends Actor {
     s.x = this.pos.x; s.y = this.pos.y - this.sink; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = this.vel.y; s.zone = this.zone;
     s.mode = this.dead ? 'dead' : this.mode === 'stagger' || (this.k.idle === 'kneel' && this.ai === 'idle' && !this.woke) ? 'stagger' : 'move';
     s.u = this.u; s.armed = fight || this.boss || !!this.act; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = null; s.alert = fight || this.ai === 'flee';
-    s.look = tg && fight ? tg.headPos(_a) : null;
+    s.look = tg && fight ? tg.headPos(_a) : this.gaze || null;   /* (`gaze`: what one on the bottom looks up at; Session 3619) */
     /* a shot is pointed up or down at its mark until it is loosed; game puts its head down when it stands easy */
     s.aim = this.act && this.act.def.shot && !this.act.fired && tg ? Math.atan2(tg.pos.y + tg.height * 0.6 - this.pos.y - (this.k.float || 0) - 1.43 * this.scale, Math.max(this.dist(tg), 0.5)) : null;
     s.graze = !!(this.k.prey || this.k.roots) && this.ai === 'idle' && !this.goal; s.open = G.t < this.reelT; s.sleep = this.asleep ? 1 - 0.6 * (this.stir || 0) : 0;   /* lying up in its den, and how deep (world/woodden.js; Session 3522) */

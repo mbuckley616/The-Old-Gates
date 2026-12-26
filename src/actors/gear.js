@@ -97,7 +97,48 @@ function stave(M, o) {
   }
 }
 
+/* the crypt blade (Session 3627): eaten along both edges and pitted down its flats. Each station is [z, half its width above
+   and below the middle, half its thickness], and the stuff between two stations has a colour of its own */
+function rusted(M) {
+  const R = [[-0.095, 0.026, 0.026, 0.0068], [-0.17, 0.0265, 0.0245, 0.0068], [-0.215, 0.024, 0.026, 0.0066], [-0.235, 0.0165, 0.0255, 0.0066], [-0.255, 0.0245, 0.0265, 0.0066], [-0.35, 0.0255, 0.0225, 0.0062], [-0.42, 0.022, 0.0245, 0.0062], [-0.455, 0.0235, 0.0145, 0.006], [-0.485, 0.024, 0.0235, 0.006], [-0.57, 0.0205, 0.0235, 0.0058], [-0.6, 0.0125, 0.0225, 0.0056], [-0.63, 0.021, 0.0215, 0.0056], [-0.71, 0.0215, 0.0175, 0.0054], [-0.755, 0.018, 0.0195, 0.0052], [-0.81, 0.0145, 0.0125, 0.0046], [-0.88, 0.002, 0.0035, 0.0015]];
+  const flat = [0x6a5c50, 0x6d4f3b, 0x625850, 0x74503a, 0x6a5c50, 0x5e5249, 0x704c38], rim = [0x857b70, 0x786756, 0x8b8176, 0x6f5c4c];
+  const sec = ([z, u, d, t]) => [[0, u, z], [t, u * 0.4, z], [t * 0.55, 0, z], [t, -d * 0.4, z], [0, -d, z], [-t, -d * 0.4, z], [-t * 0.55, 0, z], [-t, u * 0.4, z]];
+  for (let j = 1; j < R.length; j++) { const A = sec(R[j - 1]), B = sec(R[j]), o = [0, 0, (R[j][0] + R[j - 1][0]) / 2]; for (let i = 0; i < 8; i++) { const k = (i + 1) % 8, edge = i === 0 || i === 3 || i === 4 || i === 7; M.quad(A[i], A[k], B[k], B[i], edge ? rim[(j * 3 + i) % 4] : flat[(j * 5 + i * 3) % 7], o); } }
+}
+
 const HELD = {
+  // ---- the first step, each a shape of its own (Michael's first upgrades were one sword in three colours: Session 3627).
+  // The lengths are what rig.js's `rusty`, `sword`, `longsword`, `wornbow` and `bow` have, which others still hold
+  /* a plain bar for a guard, bent, and the leather gone from half the grip */
+  rustsword(M) {
+    rusted(M); M.along([[0, -0.088, -0.081, 0.0125], [0, 0, -0.088, 0.015], [0, 0.082, -0.099, 0.0125]], 0x5a4030); M.bar([[0.07, 0.0095], [-0.08, 0.011]], 0x4d4238, 6); grip(M, -0.075, 0.005, 0.0145, 0x34281e); M.bar([[0.03, 0.0135], [0.042, 0.0135]], 0x34281e, 6);
+    M.box(0.032, 0.036, 0.03, 0, 0, 0.075, 0x5a4030); return { len: 0.88 };
+  },
+  /* a soldier's: broad, its edges nearly even to the point, a fuller most of its length, a straight iron cross and a wheel */
+  ironsword(M) {
+    M.blade([[-0.095, 0.031, 0.0078], [-0.3, 0.0305, 0.0076], [-0.6, 0.0295, 0.007], [-0.74, 0.0275, 0.0062], [-0.82, 0.018, 0.005], [-0.88, 0.0015, 0.001]], 0xaeb4bc, 0xd3d9e0, 0x777d86, 2);
+    M.along([[0, -0.115, -0.088, 0.0145], [0, 0, -0.088, 0.016], [0, 0.115, -0.088, 0.0145]], IRON_DARK); M.box(0.036, 0.044, 0.034, 0, 0, -0.088, IRON_DARK); grip(M, -0.07, 0.05, 0.0155, HIDE);
+    { const g = new THREE.CylinderGeometry(0.029, 0.029, 0.026, 10); g.rotateZ(Math.PI / 2); g.translate(0, 0, 0.076); M.add(g, IRON_DARK); } M.ball(0.012, [0.014, 0, 0.076], IRON_EDGE).ball(0.012, [-0.014, 0, 0.076], IRON_EDGE); return { len: 0.88 };
+  },
+  /* longer and finer: drawn to a long point, its fuller the first third, a cross that sweeps to the blade, a pommel like a pear */
+  steelsword(M) {
+    M.blade([[-0.1, 0.0285, 0.008], [-0.22, 0.027, 0.008], [-0.46, 0.0245, 0.0074], [-0.8, 0.0195, 0.006], [-1.0, 0.0135, 0.0045], [-1.12, 0.001, 0.001]], STEEL, STEEL_EDGE, STEEL_DARK, 2);
+    for (const y of [1, -1]) { M.along([[0, 0, -0.092, 0.0165], [0, y * 0.065, -0.094, 0.013], [0, y * 0.118, -0.115, 0.0105], [0, y * 0.142, -0.148, 0.009]], STEEL_DARK); M.ball(0.0145, [0, y * 0.144, -0.153], GILT); }
+    M.plate([[0.022, -0.1], [0, -0.15], [-0.022, -0.1], [-0.02, -0.078], [0.02, -0.078]], [0, -0.1], 0.0135, STEEL_DARK, GILT, 0.7, 0.009); grip(M, -0.075, 0.075, 0.0145, OXHIDE, GILT);
+    M.bar([[0.076, 0.0135], [0.094, 0.0245], [0.116, 0.0275], [0.134, 0.0195], [0.142, 0.009]], STEEL_DARK, 8); M.ball(0.0095, [0, 0, 0.145], GILT); return { len: 1.12 };
+  },
+  /* ash gone grey: a limb bound up where it has begun to split, a splinter standing from the other, and rag for a grip */
+  oldbow(M) {
+    stave(M, { tip: 0.64, back: 0.17, top: 0.66, curl: 0, outer: 0x7d7666, belly: 0x5c5648, nock: 0x5c5648, stout: 0.92 }); const at = (y) => 0.17 * (y / 0.64) ** 2;
+    for (let i = 0; i < 6; i++) M.box(0.031 - i % 2 * 0.004, 0.011, 0.034 - i % 2 * 0.004, 0, 0.27 + i * 0.0125, at(0.27 + i * 0.0125), 0xa58f64); M.along([[0.012, 0.27, at(0.27), 0.0035], [0.024, 0.225, at(0.24) + 0.012, 0.003], [0.02, 0.185, at(0.24) + 0.008, 0.002]], 0xa58f64);
+    M.along([[0.008, -0.3, at(0.3) - 0.012, 0.0055], [0.014, -0.36, at(0.36) - 0.028, 0.0045], [0.016, -0.41, at(0.41) - 0.05, 0.0015]], 0x9a927e);
+    for (let i = 0; i < 5; i++) M.box(0.034 + i % 2 * 0.005, 0.024, 0.038 + i % 2 * 0.005, 0, (i - 2) * 0.023, 0, i % 2 ? 0x6a5c4a : 0x5a4e40); M.along([[0.016, -0.05, 0.01, 0.007], [0.026, -0.09, 0.03, 0.006], [0.02, -0.14, 0.034, 0.004]], 0x6a5c4a); return { len: 0, bow: true, tip: 0.64, back: 0.17 };
+  },
+  /* waxed ash, warm and even, dark horn at its tips and two bindings of red thread */
+  huntbow(M) {
+    stave(M, { tip: 0.64, back: 0.17, top: 0.675, curl: 0, outer: 0xa87a42, belly: 0x7a5228, nock: 0x2e2620, stout: 1.06, bands: [0.13, 0.5], band: 0x7a2a22 });
+    M.box(0.035, 0.12, 0.042, 0, 0, 0, HIDE); for (const y of [1, -1]) M.box(0.039, 0.012, 0.046, 0, y * 0.064, 0.001, 0x9a7a4a); M.box(0.02, 0.012, 0.03, 0.022, 0.03, 0, 0x9a7a4a); return { len: 0, bow: true, tip: 0.64, back: 0.17 };
+  },
   // ---- the second step: iron
   /* a bearded axe: the woodcutter's wedge drawn down into a long edge, a hammer's square poll behind it */
   ironaxe(M) {

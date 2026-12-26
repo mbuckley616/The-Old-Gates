@@ -396,6 +396,21 @@ try {
   t.check('each place has its own sound: none of them in the village; the falls at their foot and no gate there; the camp’s canvas in the camp, with the gate’s hum under it; the hum alone a hundred metres down the road, and whole at the door; Bram’s anvil rings at each blow from ten metres and not while he looks at you',
     places.village === '0.00 0.00 0.00' && fF > 0.75 && fG === 0 && cF === 0 && cC === 1 && cG > 0.6 && cG < 0.85 && rC === 0 && rG > 0.3 && rG < 0.45 && dG > 0.95 && places.ten >= 8 && places.ten <= 10 && places.three === 0 && places.errs === 0, JSON.stringify(places));
 
+  /* the voices of a room are its people's (Session 3621; core/chatter.js has the rule, game/voices.js who talks). Twice the people is
+     three or four decibels more, and a great crowd is held; the village's inn of an evening is heard talking, from in it and through
+     its wall; a fright silences it and it takes up again; and at four in the morning there is nobody to hear */
+  const voices = await page.evaluate(async () => {
+    const { loudness } = await import('/src/core/chatter.js'), { Voices } = await import('/src/game/voices.js'), { S } = await import('/src/game/state.js'), out = {};
+    const crowd = (n) => loudness([...Array(n)].map((_, i) => ({ id: i, x: Math.cos(i) * 4, y: 0, z: Math.sin(i) * 4, vol: 0.9 })), { x: 0, y: 0, z: 0, yaw: 0 }, 9).total, db = (a, b) => +(20 * Math.log10(a / b)).toFixed(1);
+    out.none = crowd(0); out.twice = [db(crowd(4), crowd(2)), db(crowd(10), crowd(5)), db(crowd(20), crowd(10))]; out.held = db(crowd(400), crowd(200));
+    G.jump('inn-evening'); G.run(40, 0.05); const p = G.player, talk = () => Voices.now().rows.filter((r) => r.manner !== 'snore' && r.manner !== 'hum'), hush = () => { const r = talk(); return [Math.min(...r.map((q) => q.hush)), Math.max(...r.map((q) => q.hush))].map((v) => +v.toFixed(1)); };
+    const inn = talk(); out.inn = inn.length; out.walls = inn.filter((r) => r.wall > 0).length; out.before = hush(); Voices.hush(p.pos.x, p.pos.z, 45, 4, 3); G.run(40, 0.05); out.struck = hush(); G.run(220, 0.05); out.after = hush();
+    G.go(-49, 171, 0); G.run(10, 0.05); const road = talk().filter((r) => r.wall > 0.3); out.road = road.length;
+    G.jump('inn-room'); S.w.time = G.sky.hour = 4; G.run(60, 0.05); out.late = talk().length; out.errs = G.errs.length; return out;
+  });
+  t.check('a room sounds as full as it is: nobody is silence, twice the people is 3 to 4 dB more and a great crowd is held; the village’s inn of an evening is heard, and through its wall from the road; a fright silences it and it takes up again; at four in the morning it is silent',
+    voices.none === 0 && voices.twice.every((d) => d >= 2.9 && d <= 4.1) && Math.abs(voices.held) < 0.2 && voices.inn >= 5 && voices.walls === 0 && voices.before[1] === 0 && voices.struck[0] > 0.9 && voices.after[1] === 0 && voices.road >= 5 && voices.late === 0 && voices.errs === 0, JSON.stringify(voices));
+
   /* the cave behind the vale's falls (Session 3428; world/valecave.js): a pocket under the cliff, entered by water. From
      its jump-in on the pool's bank one swims through the fall, along the flooded passage and up onto the beach, where
      the chest `falls` stands and throws what it holds onto dry shingle; the rock holds a jumper in; and the cliff over
@@ -853,6 +868,7 @@ try {
     'barrow:bound',
     'chapel:bound',
     'climb:bound',
+    'columns:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-niche:plain',
@@ -1198,10 +1214,11 @@ try {
     const own = P.all.filter((e) => e.o.over && e.fig), e = own[0];
     out.own = own.length; out.more = !!e && e.fig.far.geometry.attributes.position.count > G.people.buildFigure(e.look, { level: 'far' }).mesh.geometry.attributes.position.count;
     out.women = P.all.filter((q) => q.look.woman && q.fig).length; out.misfit = P.misfit;   /* (a woman's narrower shoulders are no misfit) */
+    out.far = G.ironfolk.farNew === true && G.ironfolk.people.filter((c) => c.inkNew).length;   /* (the far figures take the new body's colours while it is on; Session 3626) */
     out.one = !!e && e.rig.root.children.filter((m) => m.isSkinnedMesh && m.visible && m.layers.test(G.cam.c.layers)).length === 1;
-    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); G.noDraw = was; out.errs = G.errs.length; return out;
+    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); out.farOff = G.ironfolk.farNew; G.noDraw = was; out.errs = G.errs.length; return out;
   }, townDrew);
-  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
+  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.far >= 1 && towns.farOff === false && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
