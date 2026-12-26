@@ -20,6 +20,7 @@ import { WATER_U } from './ironhaven-vault-water.js';
 import { basin, spot, AT, DEEP_U, iceShut, showIce, ICE_U } from './ironhaven-vault-basin.js';
 import { hunter, boss, slain, calmDown, BOSS, LAIR, SEEN, h } from './ironhaven-vault-hunter.js';
 import { homeward, setOff, pull, home } from './ironhaven-vault-home.js';
+import { RELIEF_U } from './ironhaven-vault-relief.js';
 import { YARD } from '../actors/ice.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -94,6 +95,7 @@ export const DEEPS = {
   },
   ask(p, dt) {
     if (dt > 0) hunter(p, dt, deepY(), bare()); homeward(p, dt);
+    { const [x, z] = spot(AT.carving, 21.2); RELIEF_U.uNear.value = damp(RELIEF_U.uNear.value, p.pos.y < D.y + 6 ? clamp((11 - Math.hypot(p.pos.x - x, p.pos.z - z)) / 8, 0, 1) : 0, 2, dt); }   /* the carving wakes as one comes to it */
     const dead = slain(); thaw = dead ? Math.min(1, thaw + dt / 5) : 0; const f = boss(); if (f && !f.gone && f.anim.grow > 0.5) { f.anim.heart(_v); U.uBoss.value.set(_v.x, _v.y, _v.z, lerp(1, 0.62 + 0.38 * Math.sin(G.t * 1.75), clamp(h.lie, 0, 1)));   /* (lying there it breathes, 3.6 s a breath, and that is what is seen of it from the great bell) */ } else U.uBoss.value.w = 0; iceShut(thaw < 0.7); showIce(1 - thaw);
   },
   get foes() { return [{ id: BOSS, kind: 'ice', x: LAIR.x, z: LAIR.z, y: D.y, yaw: LAIR.yaw }]; },
