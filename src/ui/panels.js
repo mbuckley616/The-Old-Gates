@@ -822,14 +822,14 @@ BUILD.jumps = () => {
 };
 
 /* The character you make (backlog 1.1): the sheet between New Game and the waking. A name, what is laid on you, and
-   which five of the ten skills are your majors. People, build and face have their place here and are not made yet.
+   which five of the skills are your majors. People, build and face have their place here and are not made yet.
    Every word on it is a first guess */
 BUILD.make = () => {
   const el = h('div', 'pn-view pn-title pn-make'), field = h('input', 'pn-field'), ids = Object.keys(SKILLS);
   field.type = 'text'; field.maxLength = 18; field.value = 'Wanderer'; field.spellcheck = false; field.autocomplete = 'off'; field.setAttribute('aria-label', 'Your name');
   /* the majors follow what is laid on you until a skill is chosen by hand */
   let laid = 'sword', majors = majorsFor(laid), touched = false;
-  /* the light the arrows move, as on the title's menu: over one of the three things, one of the ten skills, Begin or
+  /* the light the arrows move, as on the title's menu: over one of the three things, one of the skills, Begin or
      Back. Enter takes what is lit, and it begins on Begin, so Enter alone still begins. `from` is the column it came down from */
   const COLS = { laid: Object.keys(LAID).map((k) => 'laid:' + k), skill: ids.map((k) => 'skill:' + k), foot: ['begin', 'back'] };
   let lit = 'begin', from = 'skill';
