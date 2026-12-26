@@ -6,11 +6,16 @@
 
    What is solid of the walls is the hall's (`ironhaven-vault-solid.js`); what is solid here is the half columns. No words and no names. */
 import { T, wayY } from './ironhaven-vault-plan.js';
+import { VAULT } from './ironhaven-outside-vault.js';
+import { TIDE } from './ironhaven.js';
 import { G } from '../game/ctx.js';
 import { K, Carver, salmon } from './ironhaven-vault-nacre.js';
 import { lights } from './ironhaven-vault-lamplight.js';
 
-const PI = Math.PI, W = T.way, L = W.line, hw = W.hw, SIDE = W.high - hw, ROUND = hw * PI / 2, ALL = SIDE + ROUND, TOP = L[0][0], FOOT = -T.R + 0.2, LAKE = L[0][1] - 1;
+const PI = Math.PI, W = T.way, L = W.line, hw = W.hw, SIDE = W.high - hw, ROUND = hw * PI / 2, ALL = SIDE + ROUND, TOP = L[0][0], FOOT = -T.R + 0.2;
+/* the lake's height outside, in the vault's own metres: the door's sill is `VAULT.sill` out there and the stair's head in here, and they are one stone.
+   The lake rises and falls 2.4 m; this is its highest, which it reaches at noon and at midnight, and the line is drawn there and nowhere else */
+export const LAKE = L[0][1] - (VAULT.sill - (TIDE.mean + TIDE.half));
 const RIBS = [-150.6, -143.6, -136.8, -130, -123, -116.4, -109.6, -102.4, -95.2, -84, -76.6, -68.4], EYE = { z: -113, r: 1.7 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* a place on the inside of the way: `s` metres up its side from the floor, over the springing and on to the crown; `o` out from it */
@@ -59,9 +64,11 @@ function build(k) {
     for (const z of RIBS) if (z < HALF + 1) rib(C, Z, z);
     /* the lake's line: it has a light of its own, and runs over the crown where the way goes under it */
     const [z0, , z1] = CROSS;
-    for (const e of [-1, 1]) for (const [d, w] of [[0, 0.055], [-0.26, 0.018], [-0.46, 0.01]]) C.of(K.LAKE).lay(110, 1, (u, v) => { const z = z0 + (z1 - z0) * (1 - (1 - u) ** 2), s = clamp(mark(z) + d + 0.035 * Math.sin(z * 2.6 + d * 9) * Math.min(1, u * 8) * clamp((1 - u) * 6, 0, 1) + (v * 2 - 1) * w, 0, ALL); return inside(e, s, z, 0.045); }, (u, v) => [1, d, v]);
-    /* herons, in what is over it */
-    for (const [e, z, h, f, stoop] of [[1, -154.6, 1.75, 1, 0], [-1, -153.3, 1.6, 1, 0.34], [1, -147.6, 1.45, 1, 0.3], [-1, -147.0, 1.6, -1, 0]]) { const yy = Math.max(LAKE + 0.25, wayY(z) + 0.35); heron(C, e, z, yy, h, f, stoop); reeds(C, e, z - f * 1.15, yy, 7, 2.1); reeds(C, e, z + f * 1.3, yy, 4, 1.5); }
+    /* `d` under the lake's height. It is laid by its height and not along the wall, so that it is level to the millimetre from end to end; the two under it are thin and faint */
+    const OFF = 0.045, level = (e, u, d, w) => { const y = LAKE - d + w, rr = hw - OFF, q = L[1][0] + (L[1][1] - (LAKE - d - SIDE - rr)) * (z1 - z0) / W.high, a0 = L[1][0] + (L[1][1] - LAKE + d) * (z1 - z0) / W.high, z = a0 + (q - a0) * (1 - (1 - u) ** 2), h = clamp(y - wayY(z) - SIDE, -99, rr); return [e * (h <= 0 ? rr : Math.sqrt(Math.max(0, rr * rr - h * h))), Math.min(y, wayY(z) + SIDE + rr), z]; };
+    for (const e of [-1, 1]) for (const [d, w] of [[0, 0.05], [0.3, 0.014], [0.55, 0.008]]) C.of(K.LAKE).lay(120, 1, (u, v) => level(e, u, d, (v * 2 - 1) * w), (u, v) => [1, -d, v]);
+    /* over it, two herons and no more: one tall by the door, one lower down, stooping to the line with its feet in it */
+    heron(C, 1, -154.2, y + 0.12, 2.9, 1, 0); reeds(C, 1, -155.9, y + 0.12, 5, 3.6); heron(C, -1, -147.4, LAKE, 2.5, 1, 0.3); reeds(C, -1, -149.3, LAKE, 5, 3.0);
     /* the shut end of it: a round of pale stone, two leaves of bronze with the waves across them */
     C.of(K.PALE, 1).lay(18, 2, (u, v) => { const g = u * PI, x = -Math.cos(g) * hw; return [x, y + (SIDE + Math.sin(g) * hw) * v, TOP]; }); C.of(K.PALE).lay(16, 1, (u, v) => { const g = u * PI, r = 1.7 + 0.42 * v; return [-Math.cos(g) * r, y + 3.6 + Math.sin(g) * r, TOP + 0.2]; }); C.lay(16, 1, (u, v) => { const g = u * PI; return [-Math.cos(g) * 1.7, y + 3.6 + Math.sin(g) * 1.7, TOP + 0.2 * v]; });
     for (const s of [-1, 1]) { C.of(K.PALE).box(s * 1.91, y + 1.8, TOP + 0.1, 0.21, 1.8, 0.1); C.of(K.BRONZE).lay(8, 1, (u, v) => { const x = s * (0.02 + 1.68 * u); return [x, y + v * (3.6 + Math.sqrt(Math.max(0, 1.7 ** 2 - x * x))), TOP + 0.09]; }); for (const h of [0.9, 2.6]) { C.of(K.WAVE).quad([s * 0.1, y + h, TOP + 0.11], [s * 1.66, y + h, TOP + 0.11], [s * 1.66, y + h + 0.42, TOP + 0.11], [s * 0.1, y + h + 0.42, TOP + 0.11], 1, 1, 1, 1, [0, 0, 4, 1]); } C.of(K.BRONZE).box(s * 0.22, y + 1.75, TOP + 0.16, 0.05, 0.24, 0.07); }
