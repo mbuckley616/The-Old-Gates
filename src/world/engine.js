@@ -1,5 +1,5 @@
 /* global THREE */
-// The old war engine (Session 3606; backlog 1.14, "a land worth leaving the road for"): in the flat wood north of the west
+// The old war engine (Session 3608; backlog 1.14, "a land worth leaving the road for"): in the flat wood north of the west
 // road, between the village and the pass, where nothing to find or fight stood within 150 m. A great stone-thrower of some
 // war nobody in the vale remembers was dragged here, cocked and never loosed: its throwing arm is still wound down to the
 // ground at its tail by a windlass whose rope has held, and its counterweight, a timber box of stones, still hangs high
@@ -54,7 +54,7 @@ const WOOD = [0x6f604c, 0x645644, 0x786954, 0x5a4d3d], GREY = [0x7f7668, 0x8a817
 const ROPE = 0x6a5a40, LEATHER = 0x4a3527, MOSS = [0x4f5e2c, 0x56662f, 0x485627], SHOT = [0x8a857a, 0x7d786e, 0x948e82], FILL = [0x7a756b, 0x6c675e, 0x847e72, 0x5f5b53];
 
 export function buildEngine(scene, P = P0) {
-  const Z = Zones.vale, H = Land.heightAt, R = rng('engine'), M = new Mesher(3606);
+  const Z = Zones.vale, H = Land.heightAt, R = rng('engine'), M = new Mesher(3608);
   const { base, th, tail, end } = engineArm(P), c = Math.cos(th), s = Math.sin(th);
   const W = (u, v) => engineAt(u, v, P), world = (u, v, y) => { const [x, z] = W(u, v); return [x, y, z]; };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1);
