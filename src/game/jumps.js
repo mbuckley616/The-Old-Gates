@@ -64,6 +64,7 @@ import { OAK, oakAt } from '../world/oldoak.js';   /* the old oak (Session 3560)
 import { CHAPEL, chapelAt } from '../world/chapel.js';   /* the chapel in the wood (Session 3581), on a line of its own */
 import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine (Session 3608), on a line of its own */
 import { COLUMNS, columnsAt } from '../world/columns.js';   /* the basalt columns (Session 3631), on a line of its own */
+import { TOWER, towerAt } from '../world/roundtower.js';   /* the round tower (Session 3637), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -707,6 +708,11 @@ export const JUMPS = {
     at: facing(...columnsAt(COLUMNS.from.u, COLUMNS.from.v), ...columnsAt(9, 0)), setup() { seasoned(); } },
   'columns-top': { name: 'The basalt columns, on the crown', what: 'On the crown of the basalt columns, ten metres up, the chest in front of you and a ring of taller columns round it. Look out over the dale, then glide down.', hour: 10,
     at: facing(...columnsAt(2.1, 0.5), ...columnsAt(0, 0)), setup() { seasoned(); } },
+  /* the round tower (Session 3637; world/roundtower.js): in the meadow below its door; and on its last landing by the chest */
+  roundtower: { name: 'The round tower', what: 'A new place at the foot of the wooded hill on the vale’s south edge: a tall round bell tower of pale stone standing alone, its cap fallen in the grass beside it and its top broken. Its door is high in the wall; climb the fallen stones under it. Inside, the floors are gone and only one tread in four of the stair is left in the wall: hop from tread to tread round and up the inside, resting on the landing under each window, to the breach at the top where a chest waits. A fall inside is a long one.', hour: 10,
+    at: facing(...towerAt(TOWER.from.a, TOWER.from.r), TOWER.x, TOWER.z), setup() { seasoned(); } },
+  'roundtower-top': { name: 'The round tower, at the breach', what: 'On the last landing of the round tower, twenty metres up, the chest beside you and the breach in the wall open over the meadow. Look down the inside of the tower, then glide out: you have the glide here (hold jump in the air).', hour: 10,
+    at: facing(...towerAt(TOWER.a0 + 0.2, 1.9), ...towerAt(TOWER.a0, 6)), setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
