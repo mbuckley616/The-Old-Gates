@@ -38,6 +38,7 @@ import { SITES } from '../world/layout.js';
 import { REGIONS, regionOf } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
 import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
+import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
 import { REST as WAKE, fadeTo, restNow, spotOf, addSpot, showZone } from './play.js';
 import { RestMenu } from '../ui/restmenu.js';
 import { clamp, lerp, smooth } from '../core/util.js';
@@ -48,7 +49,7 @@ const V3 = THREE.Vector3, _m = new V3(), _c = new V3(), _a = new V3(), _mv = [0,
    The names are plain drafts, his to change */
 export const POINTS = {
   crypt: { region: 'vale', zone: 'vale', kind: 'shrine', name: 'The Wayshrine by the Crypt', travel: true, seat: 1.55, back: true, at: () => SITES.shrine },
-  inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, cost: 5, at: () => G.built.chamber.bed },
+  inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, get cost() { return paid('vale-room') ? 0 : 5; } /* nothing while its week is paid (game/lodging.js; Session 3603) */, at: () => G.built.chamber.bed },
   camp: { region: 'vale', zone: 'vale', kind: 'fire', name: 'The Crown’s Fire', travel: false, seat: 1.75, back: false, at: () => ({ x: SITES.camp.x + 6, z: SITES.camp.z + 2.2 }) },
 };
 /* A place gives a rest point from its own module (Session 3487; world/wayshrines.js is the first): `addPoint(id, row)`,
@@ -182,7 +183,7 @@ const chamberOf = (id) => { const q = POINTS[id]; if (!q || q.kind !== 'bed') re
 /* the way into a bed, at its side: its price if it has one (the vale inn's is Nessa's) */
 function bedSpot(id) {
   const q = POINTS[id], c = chamberOf(id); if (!c || spotOf(id + ':bed')) return;
-  addSpot({ id: id + ':bed', zone: q.zone, x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, when: q.lapsed ? () => !q.lapsed() : undefined, label: q.cost ? 'Sleep (' + q.cost + ' gold)' : 'Sleep', act: () => { if (!q.cost || pay(q.cost)) G.emit('rest', id); else { G.emit('note', 'The bed is ' + q.cost + ' gold.'); say('deny'); } } });
+  addSpot({ id: id + ':bed', zone: q.zone, x: c.side.x, z: c.side.z, y: c.side.y, r: 1.5, label: '', when() { this.label = q.cost ? 'Sleep (' + q.cost + ' gold)' : 'Sleep'; return !(q.lapsed && q.lapsed()); }, act: () => { if (!q.cost || pay(q.cost)) G.emit('rest', id); else { G.emit('note', 'The bed is ' + q.cost + ' gold.'); say('deny'); } } });
 }
 let ready = false;
 function bedOf(id) {

@@ -1,6 +1,7 @@
 // The story's part of the game: what is asked of you, what people say, what they sell, and what your choices change.
 import { G, say } from './ctx.js';
 import { S, flag, setFlag, give, take, count, earn, pay, note, gain, mark, skill, perk, weaponSkill, recalc, wearing, ITEMS } from './state.js';
+import { paid } from './lodging.js';   /* the inn's room by the week (Session 3603), on a line of its own */
 import { job as liftJob, carry as liftCarry, paid as liftPaid } from './liftjob.js';   /* Redmouth's rope and the lift (Session 3524) */
 
 /* what the first line of the journal says was laid on you (backlog 1.1). The sword's is the slice's; the bow's and the
@@ -143,7 +144,7 @@ T.oswin = { root: () => 'hub', nodes: {
   bless: ['Go carefully, and come back the way you went. That is all any blessing has ever meant.', [bye], () => { const p = G.player; p.stam = p.stamMax; }],
 } };
 T.sera = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Whatever you did in there, the night watch is paying for it. Three of them at the bridge before dawn. Move along.' : flag('sealed') ? 'Quiet night. First in a year. I don’t trust it, but I’ll take it.' : 'State your business. No — I heard. The crypt hill. I’ll be watching you until I’m sure, and I’m not quick to be sure.'), [['What are you watching for?', 'watch'], bye]], watch: ['The uncleared, by night. Wolves, by day, since something started driving them down out of the Greywood. And strangers. Keep to the road and we’ll not quarrel.', [bye]] } };
-T.nessa = { root: () => 'hub', nodes: { hub: ['The Hammer and Sheaf. A bed’s five, the stew’s in the price, and the fire’s free to look at.', [['A bed for the night. (5 gold)', 'bed', () => S.c.gold >= 5], ['A bed for the night. (5 gold)', 'poor', () => S.c.gold < 5], ['What do people say?', 'say'], bye]],
+T.nessa = { root: () => 'hub', nodes: { hub: ['The Hammer and Sheaf. A bed’s five, the stew’s in the price, and the fire’s free to look at.', [['A bed for the night. (5 gold)', 'bed', () => S.c.gold >= 5 && !paid('vale-room')], ['A bed for the night. (5 gold)', 'poor', () => S.c.gold < 5 && !paid('vale-room')], /* (nobody is sold a night in the room they have paid the week for: Session 3603) */ ['What do people say?', 'say'], bye]],
   bed: ['Up the stair, on the left. Mind the third step.', [], () => { pay(5); G.emit('rest', 'inn'); }], poor: ['Five, I said. I’m not the oratory.', [bye]],
   say: [() => (flag('torn') ? 'They say the sky’s wrong. They say it loudly, and then they look at the door and say it quietly.' : 'That Tom’s wheat is coming up grey by the old crypt. That the Crown’s man at the north door hasn’t slept since midsummer. That somebody walked down off the crypt hill — but you’d know about that.'), [bye]] } };
 T.tom = { root: () => (q('grey_wheat') === 0 ? 'ask' : q('grey_wheat') === 10 ? 'wait' : q('grey_wheat') === 20 ? 'done' : 'after'), nodes: {
