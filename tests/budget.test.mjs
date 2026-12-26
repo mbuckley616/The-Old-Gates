@@ -1,7 +1,9 @@
 // The budgets a count can hold (docs/backlog.md, section 8): draw calls and triangles in the busiest view, and the size of
 // the first load. Frames a second cannot be judged here, where the browser draws without a graphics card: index.html?perf measures them on
 // a real one (src/perf.js). The views and the counting are the readout's own.
+import fs from 'node:fs'; import zlib from 'node:zlib';
 import { open, suite } from './lib/kit.mjs';
+import { reached } from '../tools/preload.mjs';
 
 const t = suite('budget'), game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
@@ -25,6 +27,34 @@ try {
   t.check(`a first load under ${r.budget.loadMB} MB`, l.full > 100000 && l.full < r.budget.loadMB * 1e6, `${(l.full / 1e6).toFixed(2)} MB in ${l.files} files`);
   t.check('the report gives the three verdicts', /draw calls: \d+ at most, in ".+"\. Met\./.test(r.text) && /triangles \(proposed\): [\d,]+ at most, in ".+"\. Met\./.test(r.text) && /A first load under \d+ MB: [\d.]+ MB\. Met\./.test(r.text), r.text.split('\n').slice(-3).join(' | '));
   t.check('nothing was thrown', r.errs.length === 0, r.errs.join(' | ').slice(0, 400));
+
+  /* What one waits for before the first picture (Session 3669): the modules the start names, three.js and the styles, counted
+     from the code and packed as the site packs them. It was 2.6 MB in 278 files that day, and 3.4 in 386 the day before. Past
+     this line, the thing to do is to see what the newest work brought into the start (node tools/start.mjs measures it in
+     seconds) and to fetch it when it is wanted, as world/far.js does; the line is not there to be moved */
+  const START = { mb: 3.2, files: 340 }, START_PACK = (f) => zlib.gzipSync(fs.readFileSync(new URL('../' + f, import.meta.url))).length;
+  const mods = reached(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), rest = ['index.html', 'vendor/three.r170.min.js', ...[...html.matchAll(/rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1])];
+  const sent = [...mods, ...rest].reduce((n, f) => n + START_PACK(f), 0) / 1e6, n = mods.length + rest.length;
+  t.check(`a start is under ${START.mb} MB sent and ${START.files} files`, sent < START.mb && n < START.files, `${sent.toFixed(2)} MB in ${n} files`);
+  const city = mods.filter((f) => /\/(ironhaven-(all|parts|rooms|heath|kingsway|vault-parts)|embers|embers-pieces|aldredstatue)\.js$/.test(f));
+  t.check('the start does not wait for Ironhaven’s pieces, rooms and dungeons', !city.length, city.join(' ') + (city.length ? ': something outside them imports them; world/far.js says how to ask' : ''));
+
+  /* as it is played, where this suite's own browser would have waited for the city: it comes by itself after the first frame */
+  await page.goto(game.url + '?far=late'); await game.title();
+  const near = await page.evaluate(() => { G.noDraw = true; return G.jumps.length; });
+  await page.waitForFunction((k) => G.jumps.length > k, near, { timeout: 60000 });
+  const far = await page.evaluate(() => { G.testing = true; const ok = G.jump('ironhaven-kingsway'); G.run(5, 1 / 30); return { ok, zone: G.zone, errs: G.errs }; });
+  t.check('Ironhaven’s files come by themselves once the title is up', far.ok && far.zone === 'ironhaven' && !far.errs.length, `${near} jump-ins, then all; ${far.errs.join(' | ').slice(0, 300)}`);
+  /* and refused: the vale is played without them, and one who asks for the city is told, and not left in the dark */
+  await page.route('**/ironhaven-all.js', (q) => q.abort()); await page.goto(game.url + '?far=late'); await game.title();
+  const none = await page.evaluate(async () => {
+    G.noDraw = true; G.testing = true; const told = () => !!document.getElementById('lost'); G.jump('forge'); G.run(30, 1 / 30); const out = { zone: G.zone, before: told() };
+    G.jump('ironhaven-kingsway'); for (let i = 0; i < 100 && !told(); i++) await new Promise((r) => setTimeout(r, 100)); return { ...out, after: told(), again: !!document.querySelector('#lost button') };
+  });
+  t.check('a part that never arrives: the rest is played, and whoever asks for it is told', none.zone === 'vale' && !none.before && none.after && none.again, JSON.stringify(none));
+  await page.unroute('**/ironhaven-all.js'); await page.route('**/src/core/util.js', (q) => q.abort()); await page.goto(game.url);
+  const dead = await page.waitForSelector('#lost button', { timeout: 30000 }).then(() => true, () => false);
+  t.check('a start that cannot be made says so, with a way to try again', dead);
 } catch (e) {
   t.fail(e);
 } finally {

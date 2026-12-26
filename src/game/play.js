@@ -7,6 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
+import { whenFar } from '../world/far.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -291,12 +292,15 @@ export function leaveCrypt() {
     fadeTo(0, 2.8, () => { tint.setRGB(0, 0, 0); G.control = true; busy = false; });
   });
 }
+/* the dark before another place, and no lighter until Ironhaven's files are here: the place may be one of theirs, or the
+   point one wakes at (world/far.js; Session 3669). They are in a second or two after the start, so this is seldom a wait */
+export const darkFar = (secs, fn) => fadeTo(1, secs, () => whenFar(fn));
 /* Out of one region and into its neighbour, on foot (world/regions.js, `wayAt`): the screen goes dark as you reach
    the edge, the neighbour is loaded, and you stand as far inside it as the way sets, facing as you faced, with the
    neighbour's name over you. Whoever was after you is left behind (a foe whose zone is not yours gives up) */
 export function travel(w) {
   if (busy) return; busy = true; G.control = false;
-  fadeTo(1, 0.7, () => {
+  darkFar(0.7, () => {
     const p = G.player, [x, z] = landing(w, p.pos.x, p.pos.z), yaw = p.yaw;
     showZone(w.to); place(p, x, z, yaw); if (G.ride) G.ride.crossed(w.to); /* mounted, and still mounted (Session 3578) */ spawnFoes();
     G.hud.lastPlace = ''; Save.write();
@@ -308,7 +312,7 @@ export function travel(w) {
    the place's `name`, whether it is a gate's door going in (`gate`), and what is done once you stand there (`then`) */
 export function enterZone(name, to) {
   if (busy) return; busy = true; G.control = false; say('door', G.player.pos);
-  fadeTo(1, 0.6, () => {
+  darkFar(0.6, () => {
     const p = G.player; showZone(name);
     if (to) place(p, to.x, to.z, to.yaw, to.y); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
     G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
@@ -344,7 +348,7 @@ export const spotOf = (id) => spots.find((s) => s.id === id) || null;
 export const addSpot = (s) => { spots.push(s); return s; };
 export function respawn() {
   if (busy) return; busy = true;
-  fadeTo(1, 0.6, () => {
+  darkFar(0.6, () => {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */

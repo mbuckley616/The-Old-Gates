@@ -52,7 +52,7 @@ async function visit(ctx, id, on, again) {
   let wire = 0, asked = 0, kept = 0; const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
   cdp.on('Network.requestServedFromCache', () => { kept++; }); cdp.on('Network.responseReceived', () => { asked++; }); cdp.on('Network.loadingFinished', (e) => { wire += e.encodedDataLength; });
   await page.addInitScript(watch);
-  await page.goto(url + (id ? `?jump=${id}` : '') + '#' + (again || ''), { waitUntil: 'commit' });
+  await page.goto(url + `?far=late${id ? `&jump=${id}` : ''}` + '#' + (again || ''), { waitUntil: 'commit' });
   await page.waitForFunction(() => window.__start, null, { timeout: 240000, polling: 50 });
   const r = await page.evaluate(() => {
     const js = performance.getEntriesByType('resource'), upTo = js.filter((e) => e.responseEnd <= __start.t), before = js.filter((e) => e.startTime < G.bootAt && /\.js$/.test(e.name));
@@ -81,7 +81,7 @@ for (const id of links) {
   if (opt('profile')) {
     const b = await launch(), ctx = b; await visit(ctx, id, false);
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page); await page.addInitScript(watch); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
-    await page.goto(url + (id ? `?jump=${id}` : ''), { waitUntil: 'commit' }); await page.waitForFunction(() => window.__start, null, { timeout: 240000, polling: 50 });
+    await page.goto(url + `?far=late${id ? `&jump=${id}` : ''}`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.__start, null, { timeout: 240000, polling: 50 });
     const { profile: P } = await cdp.send('Profiler.stop'), at = new Map(P.nodes.map((n) => [n.id, n])), up = new Map(), self = new Map();
     for (const n of P.nodes) for (const c of n.children || []) up.set(c, n.id);
     P.samples.forEach((x, i) => self.set(x, (self.get(x) || 0) + P.timeDeltas[i] / 1000));

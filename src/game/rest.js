@@ -39,7 +39,7 @@ import { REGIONS, regionOf } from '../world/regions.js'; import { mapOf } from '
 import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
-import { REST as WAKE, fadeTo, restNow, spotOf, addSpot, showZone } from './play.js';
+import { REST as WAKE, fadeTo, darkFar, restNow, spotOf, addSpot, showZone } from './play.js';
 import { RestMenu } from '../ui/restmenu.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 
@@ -267,7 +267,7 @@ function travelTo(id) {
   if (G.enemyNear()) { G.emit('note', 'Not with enemies near.'); say('deny'); return false; }
   if (q.cost && !pay(q.cost)) { G.emit('note', 'A bed there is ' + q.cost + ' gold.'); say('deny'); return false; }
   const hrs = travelHours(distTo(id)); st.phase = 'away'; RestMenu.hide();
-  fadeTo(1, 0.6, () => {
+  darkFar(0.6, () => {
     const p = G.player; if (!st.on || p.dead) { fadeTo(0, 0.6); return; }
     st.on = false; if (p.mode === 'rest') p.mode = 'move'; p.restK = 0;
     G.sky.hour = (G.sky.hour + hrs) % 24;   /* the day turns by itself when the hour passes midnight (Play.update) */
