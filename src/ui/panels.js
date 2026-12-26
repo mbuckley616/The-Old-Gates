@@ -38,6 +38,7 @@ const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
    Worn list gains three places, labelled Head, Hands and Legs") */
+const WARDS = { hush: 'crouched, you are heard half as far', fall: 'a fall hurts half as much', well: 'a drink gives back a quarter of your magicka' };
 const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['shield', 'Off hand'], ['body', 'Armour'], ['charm', 'Charm'], ['hands', 'Hands'], ['cloak', 'Cloak'], ['legs', 'Legs']];
 const GROUPS = [['weapon', 'Weapons'], ['shield', 'Shields & Torches'], ['body', 'Armour'], ['charm', 'Charms'], ['potion', 'Potions & Food'], ['herb', 'Herbs'], ['book', 'Books'], ['quest', 'Quest'], ['misc', 'Other']];
 const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch', body: 'Armour', head: 'Armour', hands: 'Armour', legs: 'Armour', charm: 'Charm', potion: 'Draught', flask: 'Refills when you rest', food: 'Food', herb: 'Herb', book: 'Book', quest: 'Quest item', misc: 'Sundry' };
@@ -174,6 +175,8 @@ function stats(id) {
     out.push(['On you', one(it.armor * armourK(lv)) + ' (' + SKILLS.armour.name + ' ' + lv + ')']);
     /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
     if (it.heavy) out.push(['Rolling costs', '+' + Math.round(HEAVY * 100) + '% stamina']);
+    /* a cloak that holds a charge: what it does while warm, and how much is left (Session 3640) */
+    if (it.charge) out.push(['While warm', WARDS[it.ward] || ''], [it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
   } else if (it.type === 'charm') {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }

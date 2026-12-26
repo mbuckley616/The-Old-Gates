@@ -8,6 +8,7 @@ import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK } from './anim.js';
 import { cloakFor } from './cloaks.js';
+import { WARD, spendWard } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -219,7 +220,7 @@ export class Player extends Actor {
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
     if (soft) { if (sp > FALL_FREE) { if (!G.schools) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
-    else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
+    else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT * (spendWard('fall') ? WARD.fall : 1) /* (a warm Featherfall Cape; Session 3640) */; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
   pickTarget() {
@@ -602,6 +603,8 @@ export class Player extends Actor {
       this.airAcc = (this.airAcc || 0) + dt * 26; const B = this.rig.bones;
       while (this.airAcc >= 1) { this.airAcc -= 1; for (const h of [B.handL, B.handR]) { _air.setFromMatrixPosition(h.matrixWorld); G.fx.soft.emit(_air.x, _air.y, _air.z, this.vel.x * 0.25, this.vel.y * 0.25 + 0.2, this.vel.z * 0.25, 0.45, 0.035, 0.86, 0.9, 0.95, 0.11, 0, 1.2, 0.1); } }
     }
+    /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
+    if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */

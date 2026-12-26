@@ -50,7 +50,7 @@ export const ITEMS = {
   iron_greaves: { name: 'Iron Greaves', type: 'legs', heavy: true, armor: 0.06, value: 120, look: { greaves: 0x50545a, greavesTrim: 0x666b72 }, desc: 'A plate from instep to knee and a cop over it. You will hear yourself coming.' },
   /* cloaks (Session 3640; his answer on #3144, 26 Dec 2026): a slot of their own, put on and taken off like any piece.
      A cloak adds a little armour to whatever else is worn and replaces nothing; how each is cut, painted and hangs is
-     its row of CLOAKS (actors/cloaks.js), named by `look.cloak`. Three hold a charge (`full`, `ward`: below). The
+     its row of CLOAKS (actors/cloaks.js), named by `look.cloak`. Three hold a charge and do one small thing while warm (`charge`, `ward`; `wardOn`, below). The
      names and the lines are plain drafts, and what each stops and is worth are first guesses */
   blue_cloak: { name: 'Blue Wool Cloak', type: 'cloak', armor: 0.02, value: 30, look: { cloak: 'blue' }, desc: 'Folded small and left with the dead. Good wool, and nobody had worn it.' },
   sack_cape: { name: 'Sackcloth Cape', type: 'cloak', armor: 0.01, value: 6, look: { cloak: 'sack' }, desc: 'A grain sack, opened down one seam. It keeps the rain off your shoulders and nothing else.' },
@@ -59,9 +59,9 @@ export const ITEMS = {
   check_cloak: { name: 'Drover’s Check Cloak', type: 'cloak', armor: 0.02, value: 55, look: { cloak: 'check' }, desc: 'The green check the road’s drovers wear. Cut round, so the hem stays out of the mud.' },
   fur_cloak: { name: 'Wolf-collar Cloak', type: 'cloak', armor: 0.04, value: 150, look: { cloak: 'fur' }, desc: 'Grey wool to the ankle and a wolf’s pelt across the shoulders. Heavy, and warm in any weather.' },
   crimson_cloak: { name: 'Crimson Cloak', type: 'cloak', armor: 0.02, value: 190, look: { cloak: 'crimson' }, desc: 'Fine cloth, split up the back for riding, with a pale ring worked on it as broad as a shield.' },
-  moth_cloak: { name: 'Moth-grey Cloak', type: 'cloak', armor: 0.01, value: 240, full: 60, ward: 'hush', look: { cloak: 'moth' }, desc: 'Fine grey cloth, its hem gone to threads. While it is warm, your steps are hard to hear.' },
-  feather_cloak: { name: 'Featherfall Cape', type: 'cloak', armor: 0.01, value: 220, full: 12, ward: 'fall', look: { cloak: 'feather' }, desc: 'A short pale cape with a woven band. While it is warm, a fall hurts you less.' },
-  ember_cloak: { name: 'Ember-hemmed Cloak', type: 'cloak', armor: 0.02, value: 260, full: 20, ward: 'well', look: { cloak: 'ember' }, desc: 'Black wool with a red hem that is warm to the hand. While it is warm, a drink from the flask gives back some magicka.' },
+  moth_cloak: { name: 'Moth-grey Cloak', type: 'cloak', armor: 0.01, value: 240, charge: { full: 60, row: 'Its warmth', feed: 'Feed the cloak', spent: 'The Moth-grey Cloak has gone cold.' }, ward: 'hush', look: { cloak: 'moth' }, desc: 'Fine grey cloth, its hem gone to threads. While it is warm, your steps are hard to hear.' },
+  feather_cloak: { name: 'Featherfall Cape', type: 'cloak', armor: 0.01, value: 220, charge: { full: 12, row: 'Its warmth', feed: 'Feed the cape', spent: 'The Featherfall Cape has gone cold.' }, ward: 'fall', look: { cloak: 'feather' }, desc: 'A short pale cape with a woven band. While it is warm, a fall hurts you less.' },
+  ember_cloak: { name: 'Ember-hemmed Cloak', type: 'cloak', armor: 0.02, value: 260, charge: { full: 20, row: 'Its warmth', feed: 'Feed the cloak', spent: 'The Ember-hemmed Cloak has gone cold.' }, ward: 'well', look: { cloak: 'ember' }, desc: 'Black wool with a red hem that is warm to the hand. While it is warm, a drink from the flask gives back some magicka.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
   /* ---- the better gear (Session 3591): what lies above the first of each kind, for every way to fight. Names and lines are
@@ -374,7 +374,19 @@ export function feed(id, n) {
 }
 export function rekindle() { for (const [id] of [...S.c.inv]) feed(id); }
 // what an ember would feed: the thing in the hand if it holds a charge, or else the first such thing carried
-export const fedBy = () => { const w = S.c.equip.weapon; return fullOf(w) ? w : (S.c.inv.find((q) => fullOf(q[0])) || [null])[0]; };
+export const fedBy = () => {
+  /* (since cloaks hold a charge too, Session 3640: the hand, then the cloak worn, then the pack; the first of them that is not full, or the first if all are) */
+  const all = [S.c.equip.weapon, S.c.equip.cloak, ...S.c.inv.map((q) => q[0])].filter((id) => fullOf(id));
+  return all.find((id) => blowsLeft(id) < fullOf(id)) || all[0] || null;
+};
+/* What a warm cloak does (Session 3640; his word of 26 Dec 2026, "the possibility of being enchanted"): the cloak that is
+   on, if it is warm and its `ward` is the one asked for, or null. Three wards, each small: 'hush' (a crouched step and a
+   roll are heard half as far; a charge for every WARD.hush metres crept), 'fall' (a fall hurts WARD.fall of what it
+   would; a charge for each fall softened), 'well' (a drink from the flask gives back WARD.well of your magicka; a
+   charge a drink). `spendWard` takes the charge, through `cool`. First guesses, all of them */
+export const WARD = { hush: 3, quiet: 0.5, fall: 0.5, well: 0.25 };
+export const wardOn = (k) => { const id = S.c.equip.cloak, it = ITEMS[id]; return it && it.ward === k && blowsLeft(id) > 0 ? id : null; };
+export function spendWard(k, n = 1) { const id = wardOn(k); return id ? cool(id, n) : false; }
 
 export const WORN = ['body', 'head', 'hands', 'legs', 'cloak'];
 export const wearing = () => WORN.map((s) => ITEMS[S.c.equip[s]]).filter(Boolean);
@@ -463,6 +475,7 @@ export function recalc(look) {
   p.power = (w ? dmgOf(c.equip.weapon) : FIST) * harmK(skill(weaponSkill())) * attrK(c.attrs, w);
   /* a warm thing in the hand: how much of its harm is the word's, and how warm it is, 0 to 1 (for whoever draws it) */
   p.wordPart = w ? wordPart(c.equip.weapon) : 0; p.warmth = w ? warmth(c.equip.weapon) : 0;
+  p.quiet = wardOn('hush') ? WARD.quiet : 1;   /* how far a crouched step of yours is heard, of the whole (actors/foes.js; Session 3640) */
   p.postK = (w && w.post || 1);
   p.hand = handOf(w); p.casts = w && w.casts || {};   /* how a better staff or wand casts (ITEMS) */
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
