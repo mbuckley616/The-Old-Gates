@@ -39,6 +39,7 @@ export function figureBones(sh = 1) {
   for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= sh;
   const hs = (x, y, z) => [HP[0] + (x - HP[0]) * HS, HP[1] + (y - HP[1]) * HS, HP[2] + (z - HP[2]) * HS];
   defs.push(['jaw', 'head', ...hs(...JAW)], ['lids', 'head', ...hs(0, EYE.y, EYE.z)], ['eyeR', 'head', ...hs(EYE.x, EYE.y, EYE.z)], ['eyeL', 'head', ...hs(-EYE.x, EYE.y, EYE.z)]);
+  defs.push(['brow', 'head', ...hs(0, 1.7, EYE.z)]);   /* both brows on one bone: it rises, sinks and tips (actors/gaze.js; Session 3629) */
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const X = sx * (ax + PALMX), Y = 0.895;
     defs.push(['finA' + S, 'hand' + S, X, Y + fy(MCP, 0), 0], ['finB' + S, 'finA' + S, X, Y + fy(PIP, 0), 0], ['finC' + S, 'finB' + S, X, Y + fy(DIP, 0), 0],
@@ -357,7 +358,7 @@ function head(M, s, Q) {
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
       const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6984 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0026 + lift * 0.45) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
-      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 1 } };
+      return { p: [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t - 0.0006], c: mul(mixc(hair, skin, 0.12), 0.8), w: { head: 0.55 * u, brow: 1 - 0.55 * u } };   /* (the inner end moves whole and the temple's end less than half: a brow that sinks draws its inner ends down) */
     }, { inside: HEADC });
     /* the nostrils: two dark hollows under the tip, seen from the front and from below */
     if (fine) for (const sx of [1, -1]) M.grid(4, 3, (i, j) => {
