@@ -17,7 +17,7 @@ export const U = {
   uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
-  uHigh: { value: 0 },
+  uHigh: { value: 0 }, uNear: { value: 0 },   // how near the lens a body is seen through (NEAR below): 0, and none is
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
@@ -90,13 +90,21 @@ vec4 wp_ = vec4(transformed, 1.0);
 vWPos = (modelMatrix * wp_).xyz;
 `;
 
+/* A body close against the lens is seen through (Session 3665): while the camera has no room (uNear metres, set by `Cam` in
+   actors/player.js; 0 anywhere else, and then nothing is asked), what of a body, its clothes or what it carries lies nearer than
+   that is drawn in a fine weave, thinner the nearer, so you look through your own shoulders and see where your feet stand.
+   It is in these materials from the start, so nothing is compiled when it first happens */
+const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', 'cloak-yoke', 'script', 'thing']);
+const NEAR_HEAD = 'uniform float uNear;\n', NEAR_CUT = /* glsl */`
+if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.16, 1.0, smoothstep(uNear * 0.45, uNear, nd_))) discard; }
+`;
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
 //   fpars/fcolor/fnormal/flight/ffinal: fragment declarations; albedo; normal; after lighting (outgoingLight); last
 export function patch(mat, o = {}) {
   const key = 'og' + (o.key || keyN++);
-  mat.customProgramCacheKey = () => key;
+  mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key);
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
     for (const k in GLOOM_U) sh.uniforms[k] = GLOOM_U[k];
@@ -108,9 +116,9 @@ export function patch(mat, o = {}) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vmain || ''))
       .replace('#include <project_vertex>', WPOS + '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (o.fpars || ''))
+      .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fcolor || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? NEAR_CUT : '') + (o.fcolor || ''))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
       .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */

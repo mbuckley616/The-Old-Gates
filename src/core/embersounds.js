@@ -34,6 +34,12 @@ export function emberSounds(def, { tone, hiss, trem, filt }) {
     for (let i = 0; i < 9; i++) hiss(v, t + 0.2 + Math.random() * 1.8, { f: 1800 + Math.random() * 2400, q: 4, dur: 0.03, vol: 0.22 });
   });
   def('hearth_catch', 0.8, 0.15, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 380 * p, to: 1050 * p, q: 0.7, dur: 0.66, a: 0.45, vol: 0.5 }); for (let i = 0; i < 7; i++) hiss(v, t + Math.random() * 0.6, { f: 1700 + Math.random() * 2600, q: 4, dur: 0.03, vol: 0.26 }); });   /* a hearth beginning to take, once every half second, louder each time */
+  def('stone_push', 1.3, 0.12, (v, t, p) => {   /* a shove at a great door: stone and iron grinding for as long as it gives, a groan in the hinge, and the thud of it stopping */
+    hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 210 * p * j(), to: 340 * p, q: 0.8, dur: 0.62, a: 0.1, hump: 1, vol: 1.1, dest: trem(v, t, 0.65, 23, 0.7, filt(v, 'highpass', 40, 0.5)) });
+    hiss(v, t + 0.02, { buf: 'pink', f: 760 * p * j(), to: 1050 * p, q: 1.6, dur: 0.55, a: 0.1, hump: 1, vol: 0.32, dest: trem(v, t, 0.6, 31, 0.9, filt(v, 'highpass', 300, 0.5)) });
+    tone(v, t + 0.06, { type: 'sawtooth', f: 88 * p * j(), to: 71 * p, dur: 0.5, a: 0.12, hump: 1, vol: 0.1, dest: filt(v, 'bandpass', 330, 3) });
+    hiss(v, t + 0.55, { buf: 'brown', ft: 'lowpass', f: 150, to: 60, q: 0.6, dur: 0.3, a: 0.006, vol: 0.9 });
+  });
   def('torch_gutter', 1.4, 0.05, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 620 * p, to: 360 * p, q: 0.7, dur: 1.3, a: 0.08, vol: 0.5, dest: trem(v, t, 1.35, 13, 0.9, filt(v, 'lowpass', 1400, 0.5)) }); });
   def('hearth_out', 2.6, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1300 * p, to: 170 * p, q: 0.5, dur: 1.5, a: 0.02, vol: 0.9 }); hiss(v, t + 0.1, { ft: 'highpass', f: 3200, dur: 1.8, a: 0.1, vol: 0.1 }); });   /* a hearth put out: its breath let go, and the coals ticking as they cool */
   def('torch_out', 0.9, 0.1, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 240 * p, q: 0.6, dur: 0.22, a: 0.01, vol: 0.7 }); hiss(v, t + 0.12, { ft: 'highpass', f: 3000, dur: 0.6, a: 0.05, vol: 0.08 }); });

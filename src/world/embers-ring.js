@@ -13,6 +13,7 @@ import { RoomMesher, headAt, SURF, DAY, light as bake } from './ironhaven-rooms-
 import { ID, RISE, ROOMSOF } from './embers.js';
 import { INK, frame, arch, binding, boulder, hearth, ready } from './embers-fire.js';
 import { flames } from './ironhaven-rooms-furnace-fire.js';
+import { Heave } from './embers-push.js';
 import { gloomVolume } from '../render/gloom.js';
 import { G, say } from '../game/ctx.js';
 import { S, count, flag, give, setFlag } from '../game/state.js';
@@ -158,7 +159,7 @@ function build(g, zone, kit) {
     /* the grille over its head: a floor to whoever is over it and a lid to whoever is under, until it has been pushed up */
     const B = new RoomMesher(3660, 0); B.ink(INK.iron, SURF.plain, 0.1); for (let i = 0; i < 9; i++) B.box(0.14 + i * 0.24, -0.03, 0, 0.028, 0.028, 1.1); B.ink(INK.rust, SURF.plain, 0.1); for (const z of [-0.99, -0.35, 0.35, 0.99]) B.box(1.1, -0.035, z, 1.16, 0.035, 0.05);
     const lid = B.mesh(ID + ':lid'); lid.geometry.setAttribute('aLamp', new THREE.BufferAttribute(new Float32Array(lid.geometry.attributes.position.count * 2).fill(0.5), 2)); lid.material = kit.stone(ROOMSOF.last); lid.matrixAutoUpdate = true; lid.position.set(-1.1, 0, mz); g.add(lid); build.lid = { m: lid, k: 0, y: zone.floor(0, mz, 1.1, hz, 0, 0), box: zone.box(-0.1, mz, 1.0, hz, 0, -4, -0.12) };
-    out.spots.push({ id: 'embers:grille', x: 1.5, z: mz, y: stairY(1.5), r: 1.7, door: true, label: 'Push up the grille', when: () => !flag('embers:grille') && G.player.pos.y < -1, act() { setFlag('embers:grille'); say('gate', G.player.pos, 0.6); G.cam?.shake(0.2); G.emit('save'); } });
+    out.spots.push({ id: 'embers:grille', x: 1.5, z: mz, y: stairY(1.5), r: 1.7, door: true, label: 'Hold to push up the grille', when: () => !flag('embers:grille') && !lift.on && G.player.pos.y < -1, act: (q, play) => lift.begin(play) });
   }
   return out;
 }
@@ -168,6 +169,15 @@ function build(g, zone, kit) {
 const down = () => !!G.player && G.player.pos.y < -21 && G.player.pos.x < 92 && G.player.pos.z > -24;
 gloomVolume({ zone: ID, get x() { return down() ? 45 : 1e5; }, z: 0, hx: 47, hz: 24.5, top: -13.4, dark: 0.965, mouth: [R8.day.x, R8.day.z], ramp: [2, 15] });
 
+/* the grille over the last step: put up with both hands and the back, a step climbed for each shove, till it goes over by itself */
+const LIFT = 0.55, under = (k) => 1.25 - k;
+const lift = new Heave({
+  take: 2.4, label: 'Hold to push up the grille', at: (k) => [under(k), (R10.z0 + R10.z1) / 2, PI / 2],
+  hands(P, k, e) { const x = under(k), y = Math.min(2.0, (x + 0.85) * Math.tan(LIFT * k) - stairY(x) - 0.04); P.rw = P.lw = 1; P.rh.set(0.24, y, -0.25); P.lh.set(-0.24, y, -0.25); P.rd.set(0, 0.2, -1); P.lean = 0.06 + 0.1 * e; P.crouch = 0.16 * (1 - e); P.head = 0.35; },
+  view: { pos: new THREE.Vector3(3.0, 1.75, 1.7), at: new THREE.Vector3(0.3, -0.25, 4.1), fov: 52 },   /* (behind you there is only the stair) */
+  shove() { say('stone_push', G.player.pos, 0.7); G.cam?.shake(0.05); },
+  done() { setFlag('embers:grille'); say('gate', G.player.pos, 0.6); G.cam?.shake(0.2); G.emit('save'); },
+});
 let fresh = false, won = 0; G.on('foes', (add) => { if (add) return; fresh = true; won = 0; lastLit = -99; seenT = -1; });
 export const RING = {
   id: 'ring', floor, roof, build, rooms, opens: ['ring', 'grille'],
@@ -178,11 +188,11 @@ export const RING = {
     for (const id of IDS) if (!lit(id)) since[id] = null; else since[id] ??= G.t;
     if (f && !f.dead) for (const q of G.foes) if (q.dead && q.ember && !q.ember.still && q.ember.at > 0 && q.ember.at < RISE.lie && IDS.includes(q.ember.room.id)) q.ember.at -= dt * (1 - RISE.lie / (RISE.lie + LIE));
     /* made again with the giant whole: its hearths are cold, as they were found */
-    if (fresh) { fresh = false; if (f && !f.dead) for (const id of IDS) if (lit(id)) K0.douse(ROOMSOF[id]); }
+    if (fresh) { fresh = false; lift.stop(); lift.k = 0; if (f && !f.dead) for (const id of IDS) if (lit(id)) K0.douse(ROOMSOF[id]); }
     if (f && f.dead) { won += dt; IDS.forEach((id, i) => { if (won > 2.4 + i * 0.7 && !lit(id)) K0.light(ROOMSOF[id]); }); }
     const go = (q, on, sp) => { q.k = clamp(q.k + (on ? dt : -dt * 9) / sp, 0, 1); q.box.dead = on && q.k > 0.35; return q.k * q.k * (3 - 2 * q.k); };
     { const q = build.bar, on = beaten() && (!f || won > 5.4), was = q.k, u = go(q, on, 3.2); if (on && was === 0) say('giant_drag', q.m.position, 1); q.m.position.y = Y - 3.75 * u; q.m.visible = q.k < 1; }
-    { const q = build.lid, on = !!flag('embers:grille'), u = go(q, on, 1.1); q.m.rotation.z = u * 1.95; q.y.y = on ? -99 : 0; }
+    { const q = build.lid, on = !!flag('embers:grille'); lift.tick(p, dt); const u = go(q, on, 1.1), a = LIFT * lift.k; q.m.rotation.z = a + (1.95 - a) * u; q.y.y = on ? -99 : 0; if (!on) { q.box.x = under(lift.k) - 0.45 - 1.0; } }
     /* ash that comes down in the light, and nothing of the light itself */
     if (p.pos.y < -20 && p.pos.x > 40 && Math.random() < dt * 16) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 3.6; G.fx.soft.emit(R8.day.x + Math.cos(a) * r, Y + 3 + Math.random() * 12, Math.sin(a) * r, (Math.random() - 0.5) * 0.3, -0.7, (Math.random() - 0.5) * 0.3, 5, 0.035, 0.6 * k, 0.63 * k, 0.68 * k, 0.6, 0, 0.1, 0); }
   },
