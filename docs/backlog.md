@@ -300,7 +300,7 @@ learnt there is reused by every later region.
   set into plain steel gives it an effect that then needs feeding (a reading of his "equipped with gate fragments").
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing. The Vault is water's great gate (1A), built as a realm; the last carving on its lowest floor is what
-  brings Varek to the Ashfeld (7A), for every character. On paper, with five questions for him: `docs/regions/ironhaven-dungeons.md` (Session 3600).
+  brings Varek to the Ashfeld (7A), for every character. On paper, his five questions answered: `docs/regions/ironhaven-dungeons.md` (Session 3600). *The first piece of each is in: the Crypt's first rooms and its fire (Sessions 3618, 3624; jumps `ironhaven-embers`, `ironhaven-embers-ash`) and the Vault's hall and moving water in plain stone (Sessions 3619, 3630; jumps `ironhaven-vault`, `ironhaven-vault-well`, `ironhaven-vault-bridge`). The next pieces wait until he has played these.*
 - **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases.
 - **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say.
 - **5.9 The first of the Makers' tools.** [systems] Old page: `unique-artifacts.md`.
@@ -371,7 +371,7 @@ one thing in the game that cannot be undone, and the game adds no warning of its
 ### Open
 **C4. The people's look.** The old game ended on realistic bodies from MakeHuman (a 13 MB pack) after Michael turned down the
 toy kit: "totally the wrong direction". This game's people are built in code and weigh almost nothing. This is a call for the
-eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames.
+eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind a link, with what each costs in load and frames. *Answered in part, 25 Dec 2026: his B, the more realistic body made in code, no pack (`actors/figure.js`). Head, clothes, eyes, brows and three towns are done and switched off (Sessions 3609 to 3629; jumps `people-new`, `people-eyes`); his eye on the faces is what the switch waits for.*
 
 ~~**C9. Who the three companions are** (for 4.8).~~ Answered, 18 Dec 2026: his A, "Three who are owed" (Halfpay, Brother Oswin, Nadira; `docs/story/the-companions.md`, recorded 21 Dec). Names and lines are drafts; two things on that page still need his leave.
 

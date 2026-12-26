@@ -302,6 +302,23 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   An enemy too big or too strange for the ordinary tests of a blow answers for itself: `swept`, `within`, `shove`, `eye`
   and `aimAt` on the enemy, asked for in `combat.js`, `shots.js` and `main.js`. `world/chapelkeep.js` is who holds the
   chapel in the wood. The Furnace House and the Lake Gate are rooms like the ten before them.
+- **Built on 25 and 26 Dec 2026, rounds nine and ten** (Sessions 3596 to 3632, helper sessions; Sessions 3606 and 3632 tell
+  them and list each with its jump-ins). **The new people:** `actors/figure.js` is the body and head, `figure-wear.js` what it
+  wears (by the keys `rig.js` and `gear.js` read), `figure-piece.js` a worn thing off the body, `gaze.js` what a person looks
+  at (eyes, lids, brows, a turn of the head; a sound that turns heads is a row of its `LOUD`), ticked by `People.faces(dt)`.
+  `EVERYONE` in `actors/people.js` is the one switch that puts them on everybody: it is false until he passes the faces;
+  until then they are seen at `people-new`, `people-eyes`, and at a jump-in with `&people=on`. When he passes them, set it, and
+  take out `figure-3543.js` and its hook. **Things:** `actors/things.js` (`THINGS`, one row an item) is what every item
+  looks like by itself; an item with no row fails `smoke` by name. `ui/figure.js` draws it large, `ui/thumbs.js` small in a list.
+  **Voices:** `core/chatter.js` turns who is there into a room's sound (its head has the rule of how loud), `game/voices.js`
+  says who is talking; a new room needs nothing but its people, and its manner in `PLACE` if it is not like the rest.
+  **Two dungeons begun**, each one zone made of pieces, with its plan and the numbers its pieces share in
+  `docs/regions/ironhaven-dungeons.md`: the Crypt of Embers (`world/embers.js`, whose head is the contract; its list
+  `embers-pieces.js`; `game/embers.js` its rule: the dead rise again until the room's hearth burns, and a hearth can be put
+  out) and the Vault of the Tide (`world/ironhaven-rooms-vault.js` and `ironhaven-vault-*.js`; the contract is the head of
+  `ironhaven-vault-parts.js`; a zone's `tide` is water that moves and carries a body). No further piece of either until he has
+  played its first. **Diving** is a test on its links only (`game/diving.js`; the world's flag `dive`): without it no body
+  goes under, and nothing is saved there. A prompt is given only for what stands on your own floor (Session 3620).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
