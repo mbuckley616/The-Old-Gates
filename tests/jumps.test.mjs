@@ -853,6 +853,7 @@ try {
     'barrow:bound',
     'chapel:bound',
     'climb:bound',
+    'columns:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-niche:plain',

@@ -32,6 +32,7 @@ import * as Swallow from './sinkhole.js';   /* the swallow hole in the south mea
 import { oakPaint } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
 import { chapelPaint } from './chapel.js';   /* the chapel in the wood south of the bay (Session 3581), on a line of its own */
 import { enginePaint } from './engine.js';   /* the old war engine in the wood north of the west road (Session 3608), on a line of its own */
+import { columnsPaint } from './columns.js';   /* the basalt columns south of the crypt hill (Session 3631), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
 import * as Pass from './pass.js';
@@ -452,6 +453,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   oakPaint(g, { X, Z, stroke, disc });   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): no other tree or strewn rock under its crown, a deer's trail past it */
   chapelPaint(g, { X, Z, stroke, disc });   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): no tree or strewn rock in its churchyard, a path worn to its door */
   enginePaint(g, { X, Z, stroke, disc });   /* the old war engine north of the west road (world/engine.js; Session 3608): no tree or strewn rock in its clearing, the cart's old way in grown to a trail */
+  columnsPaint(g, { X, Z, stroke, disc });   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): no tree or strewn rock in its clearing, no grass through its pavement */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
