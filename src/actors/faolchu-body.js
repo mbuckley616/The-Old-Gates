@@ -295,7 +295,10 @@ if (uUnmake > 0.0 && hole_ < uUnmake * 1.05 - 0.02) discard;`,
   float wave = exp(-pow((vRest.z - uWave) * 3.2, 2.0));
   vec3 red = vec3(1.0, 0.085, 0.018), hot = vec3(1.0, 0.62, 0.34);
   float in_ = vBurn < 1.01 ? vBurn : 0.0, sc_ = vBurn > 1.5 && vBurn < 2.5 ? 1.0 : 0.0, ey_ = vBurn > 2.5 ? 1.0 : 0.0;
-  outgoingLight += mix(red, hot, uWhite * 0.8) * in_ * in_ * (uSeam * (0.35 + 1.3 * crawl) + wave * 1.6);
+  /* burning, it is not one pale thing: white where it is hottest, and that runs; orange about it; red out at the lips */
+  float run_ = texture2D(noiseTex, vec2(vRest.z * 0.8 - uTime * 0.35, vRest.x * 1.1)).g, core_ = smoothstep(0.42, 0.72, run_) * smoothstep(0.55, 1.0, in_) * uWhite;
+  vec3 fire_ = mix(mix(red, vec3(1.0, 0.2, 0.035), uWhite * in_), vec3(1.5, 0.95, 0.5), core_);
+  outgoingLight += fire_ * in_ * in_ * (uSeam * (0.35 + 1.3 * crawl) * (1.0 - 0.35 * uWhite) + wave * 1.6);
   outgoingLight += mix(red, vec3(1.0, 0.86, 0.72), uWhite) * sc_ * (uScript * (0.4 + 1.2 * crawl) + wave * 0.5);
   outgoingLight += vec3(0.62, 0.4, 0.2) * ey_ * 0.55;
   if (uUnmake > 0.0) { float e_ = 1.0 - smoothstep(0.0, 0.07, hole_ - uUnmake * 1.05 + 0.02); outgoingLight += mix(red, hot, 0.5) * e_ * 1.4; } }`,

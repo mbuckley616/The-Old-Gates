@@ -179,6 +179,12 @@ export function attachFaolchu(f, T) {
   f.within = (x, y, z, pad) => touches(f, _c.set(x, y, z), pad);
   /* on its feet it is long: whoever walks into its side is stopped by its side. In the air it is over you */
   f.shove = (o) => { if (f.dead || o === f || !f.grounded || Math.abs(o.pos.y - f.pos.y) > 1.6 || (o.fa && o.fa.from === f && o.fa.born < 1)) return; const b = f.fa.up || f.anim.p.rear > 0.5 ? [-0.2, 0.25] : [-0.95, 1.25], dx = o.pos.x - f.pos.x, dz = o.pos.z - f.pos.z, al = clamp(dx * f.fx + dz * f.fz, b[0], b[1]), ex = dx - f.fx * al, ez = dz - f.fz * al, l = Math.hypot(ex, ez), min = 0.5 + o.radius * 0.9; if (l >= min) return; const nx = l > 1e-3 ? ex / l : -f.fz, nz = l > 1e-3 ? ez / l : f.fx; o.pos.x += nx * (min - l); o.pos.z += nz * (min - l); };
+  /* where the blow in hand is told from: the arm that is coming, or both, or the jaws. Gold is what can be turned, red what cannot */
+  f.tell = (a, dt) => { const p = a.def.pose, c = a.def.pose in { rake: 1, storm: 1, snatch: 1, jaws: 1, grasp: 1 } && !a.def.rend ? [1.3, 0.8, 0.25] : [1.5, 0.22, 0.08], n = Math.max(1, Math.round(dt * 150)); if (p === 'pounce') return;
+    const at = p === 'rake' ? [a.def.side] : p === 'grasp' ? [f.fa.arm] : p === 'hammer' || p === 'clap' || p === 'sweep' ? [0, 1] : p === 'storm' ? [(a.k || 0) % 2] : [2];
+    for (const i of at) { if (i === 2) f.anim.jaws(_a); else f.anim.claws(i, _a); for (let j = 0; j < n; j++) G.fx.glow.emit(_a.x + (Math.random() - 0.5) * 0.24, _a.y + (Math.random() - 0.5) * 0.24, _a.z + (Math.random() - 0.5) * 0.24, 0, 0, 0, 0.1, 0.11, c[0], c[1], c[2], 1); } };
+  /* the view of one who has marked it: over their head and down upon its back while it is on its feet, so the seam is seen; further off, and lower, when it stands */
+  f.eye = (cam, p, dt) => { const d = p.dist(f), up = f.fa.up || f.anim.p.rear > 0.5, air = !!f.air; if (d > 0.9) cam.yaw = dampAngle(cam.yaw, Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)), 5.5 * sat((d - 0.9) / 1.6), dt); cam.pitch = damp(cam.pitch, f.dead ? 0.24 : up ? 0.1 : air ? 0.2 : 0.3, 3, dt); cam.eyeFar = damp(cam.eyeFar || 0, up ? 1.9 : 1.2, 2.5, dt); };
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { if (down(f)) { f.flash = 1; f.anim.flinch(kx, kz, def.big ? 1.6 : 0.9); if (!G.noDraw) embers(f, 5, 2); return; } if (f.ai !== 'fight') rouse(f); hurt(from, def, kx, kz); };
   /* an arm turned, or the jaws of it standing: all of it comes down, and the seam with it */
   const parried = f.onParried.bind(f); f.onParried = (by) => { const a = f.act; if (f.fa.phase > 1 && a && a.def.pose !== 'snatch') { f.openT = G.t + 0.9; f.riposted = false; gape(f, FA.topple, 'turned'); f.vel.x = -f.fx * 1.5; f.vel.z = -f.fz * 1.5; } else parried(by); };
@@ -197,7 +203,7 @@ const STIR = [[-14.5, -9.5], [-7, -10.5], [1.5, -11.5], [4.5, -9], [-2, -10.5], 
 function calm(f) { const e = f.fa; clearTorn(f); Object.assign(e, { phase: 1, up: false, woke: false, lt: 6, gape: null, guardT: 0, did: {}, count: 0, peel: -9 }); e.q.length = e.fire.length = 0; f.armor = FA.armor; f.iframe = false; f.anim.unmake = 0; f.anim.placed = false; if (G.boss === f) G.boss = null; }
 function rouse(f) {
   const e = f.fa; f.ai = 'fight'; f.aiT = 0; f.woke = true; f.cool = 0.9; if (e.woke) return; e.woke = true; G.boss = f;
-  if (e.late > 1) { f.hp = Math.min(f.hp, Math.round(f.hpMax * (e.late === 3 ? FA.burn : FA.tear))); if (e.late === 3) e.phase = 2; f.cool = 1.2; }
+  if (e.late > 1) { f.hp = Math.min(f.hp, Math.floor(f.hpMax * (e.late === 3 ? FA.burn : FA.tear))); if (e.late === 3) e.phase = 2; f.cool = 1.2; }
 }
 function stir(f, dt, tg, d) {
   const e = f.fa; if (!tg || G.control === false) { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); return; }
@@ -275,7 +281,7 @@ function act(f, dt, tg, d) {
       /* whoever backed off before it is where its head is as it lands */
       if (u > 0.02 && !a.snapped) { const [l, b] = bearing(f, tg); a.snapped = !a.hit.has(tg) && l < 4 && Math.abs(b) < 0.6 ? a.t : -1; if (a.snapped > 0) say('fa_gape', f.pos, 0.9); }
       if (a.snapped > 0 && t0 - a.snapped < 0.42 && a.t - a.snapped >= 0.42) { say('fa_snap', f.pos, 1); f.vel.x = f.fx * 4; f.vel.z = f.fz * 4; blow(f, a, HIT.snap, (o) => { const [l, b] = bearing(f, o); return l < 3.4 && Math.abs(b) < 0.6; }); }
-      if (u > df.after + (a.snapped > 0 ? 0.35 : 0)) { if (df.chain) { e.leaps--; if (e.leaps > 0 && !a.hit.has(tg)) { begin(f, 'chain'); say('fa_wave', f.pos, 1); return; } e.leaps = 0; return spent(f, a.hit.size); } return over(f); } }
+      if (u > df.after + (a.snapped > 0 ? 0.35 : 0)) { if (df.chain) { e.leaps--; if (e.leaps > 0 && !a.hit.has(tg)) { begin(f, 'chain'); say('fa_wave', f.pos, 1); return; } e.leaps = 0; return spent(f, a.hit.size); } e.peel = G.t + 0.8; return over(f); } }
     return;
   }
   if (p === 'feint') { still(); face(1.5); if (a.t >= df.dur) { f.act = null; f.cool = e.lied ? 0.15 : 0.8; f.fa.strafe *= -1; } return; }
@@ -356,15 +362,15 @@ function pose(f, an, s, q, dt) {
   else if (f.mode === 'hurt') { q.nx = 0.3; q.hx = 0.3; q.crouch = 0.15; q.twist = 0.3; q.jaw = 0.8; an.K = 16; }
   else if (p === 'pounce') {
     const w = a.up ? 0 : u(0.04, df.at * 0.6), land = a.down ? smooth(0.55, 0, t - a.down) : 0, sn = a.snapped > 0 ? t - a.snapped : -1;
-    if (!a.up) an.wave = lerp(1.35, -1.75, sat((t - 0.12) / (df.at - 0.14)));
-    q.crouch = 0.46 * w + 0.34 * land; q.pitch = 0.07 * w - 0.08 * land; q.nx = -0.12 * w - 0.2 * land; q.hx = 0.1 * w; q.arch = 0.25 * w; q.tail = 0.3 * w; q.jaw = 0.3 * w + 0.4 * land; an.K = a.up ? 18 : 11; seam += 0.6 * w;
+    if (!a.up) { const k = sat((t - 0.08) / (df.at - 0.1)); an.wave = lerp(1.35, -1.75, k); if (!G.noDraw && G.fx && k > 0) { const L = ['hips', 'loin', 'mid', 'chest', 'neck'], v = k * 3.99, i = Math.floor(v); an.bone(L[i], _a, 0, 0.42, 0); an.bone(L[i + 1], _b, 0, 0.42, 0); _a.lerp(_b, v - i); for (let j = 0; j < 5; j++) G.fx.glow.emit(_a.x + (Math.random() - 0.5) * 0.3, _a.y + Math.random() * 0.2, _a.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 1.4, (Math.random() - 0.5) * 0.6, 0.34, 0.2, 1.9, 0.3, 0.07, 1, 0, 1, -0.3); } }
+    q.crouch = 0.4 * w + 0.34 * land; q.front = -0.16 * w; q.pitch = -0.1 * w - 0.08 * land; q.nx = -0.12 * w - 0.2 * land; q.hx = 0.1 * w; q.arch = 0.25 * w; q.tail = 0.3 * w; q.jaw = 0.3 * w + 0.4 * land; an.K = a.up ? 18 : 11; seam += 0.6 * w;
     if (sn >= 0 && sn < 0.75) { const c = smooth(0, 0.28, sn) * (1 - smooth(0.36, 0.42, sn)), g = smooth(0.34, 0.42, sn) * (1 - smooth(0.5, 0.75, sn)); q.nx = 0.4 * c - 0.15 * g; q.hx = 0.3 * c; q.jaw = c * 1.1; an.K = 26; }
   } else if (p === 'feint') { /* everything of the leap but the light */ const w = Math.sin(Math.PI * sat(t / df.dur)); q.crouch = 0.42 * w; q.nx = -0.1 * w; q.tail = 0.3 * w; q.jaw = 0.3; an.K = 14; seam *= 0.4; }
   else if (p === 'snatch') { if (a.run !== null) { q.jaw = 0.35; q.nx = -0.2; seam += 0.2; } else { const h = df.at, w = u(0.02, h * 0.55) * (1 - u(h - 0.12, h)), g = u(h - 0.12, h) * (1 - u(h + 0.12, h + 0.5)); q.crouch = 0.16 * w; q.nx = 0.42 * w - 0.2 * g; q.hx = 0.32 * w + 0.1 * g; q.hz = 0.5 * w * e.strafe; q.jaw = 1.15 * u(0.02, h * 0.6) * (1 - u(h - 0.02, h + 0.04)); q.front = 0.1 * w - 0.1 * g; an.K = 24; } }
   else if (p === 'sweep') { /* both arms up off its back as high as they go, and round */ const h = df.at, w = u(0.06, 0.55), g = u(h - 0.16, h + 0.1), r = u(h + 0.5, df.dur - 0.2); q.crouch = 0.3 * w * (1 - r); q.arch = 0.4 * w * (1 - g); q.jaw = 0.9 * w * (1 - r); q.nx = 0.1; q.shake = w * (1 - g); q.twist = -0.5 * w * (1 - g) + 0.9 * g * (1 - r); an.K = 20; seam += 0.9 * w * (1 - r); tear += 0.05 * w;
     const sp = 2.6 * g; for (const i of [0, 1]) { const an0 = 0.3 + sp; R(i, w * (1 - r), lerp(1.15, 2.15 * Math.cos(an0 - 0.6), g), lerp(3.7, 0.55, g), lerp(0.1, 2.0 * Math.sin(an0 - 0.6), g), 1, lerp(0, 0.6, g)); } }
-  else if (p === 'rake') { const i = df.side, sd = i ? -1 : 1, h = df.at, w = u(0.02, h * 0.55), g = u(h - 0.12, df.land), r = u(df.land + 0.1, df.dur - 0.1); q.rear = 1; q.twist = sd * (-0.65 * w * (1 - g) + 0.75 * g * (1 - r)); q.lean = sd * 0.1 * w * (1 - r); q.front = -0.22 * g * (1 - r); q.nx = -0.35; q.jaw = 0.45 * w; an.K = 20;
-    const ang = lerp(2.0, -0.75, g); R(i, 1, lerp(lerp(1.15, 2.1, w), 2.35 * Math.sin(ang), g), lerp(lerp(1.75, 2.75, w), 1.15, smooth(0, 0.6, g)), lerp(lerp(0.95, -0.75, w), 0.35 + 2.15 * Math.cos(ang), g), 0.95, 0.75 * w); R(1 - i, 1, 1.1, 1.9, 0.6, 0.5, 0.3); seam += 0.5 * w * (1 - g); }
+  else if (p === 'rake') { const i = df.side, sd = i ? -1 : 1, h = df.at, w = u(0.02, h * 0.55), g = u(h - 0.12, df.land), r = u(df.land + 0.1, df.dur - 0.1); q.rear = 1; q.twist = sd * (-0.28 * w * (1 - g) + 0.7 * g * (1 - r)); q.lean = sd * 0.14 * w * (1 - r); q.front = -0.22 * g * (1 - r); q.nx = -0.35; q.hz = sd * 0.35 * w * (1 - g); q.jaw = 0.45 * w; an.K = 20;
+    const ang = lerp(2.0, -0.75, g); R(i, 1, lerp(lerp(1.15, 2.3, w), 2.35 * Math.sin(ang), g), lerp(lerp(1.75, 3.7, w), 1.15, smooth(0, 0.6, g)), lerp(lerp(0.95, 0.05, w), 0.35 + 2.15 * Math.cos(ang), g), 0.95, 0.75 * w); R(1 - i, 1, 1.1, 1.9, 0.6, 0.5, 0.3); seam += 0.5 * w * (1 - g); }
   else if (p === 'hammer') { const h = df.at, w = u(0.04, h * 0.6), g = u(h - 0.17, h), r = u(df.stuck - 0.3, df.stuck + 0.25), hold = (1 - g); q.rear = 1; q.front = 0.16 * w * hold - 0.42 * g * (1 - r); q.pitch = 0.14 * w * hold - 0.2 * g * (1 - r); q.nx = -0.15 * w - 0.2 * g; q.jaw = w * hold + 0.4 * g; q.crouch = 0.3 * g * (1 - r); an.K = g > 0 && r < 0.5 ? 30 : 12; seam += 0.8 * w * (1 - r); tear += 0.07 * g * (1 - r); const jerk = g * (1 - r) * Math.sin(T * 13) * 0.05;
     for (const i of [0, 1]) R(i, 1, lerp(lerp(1.15, 0.65, w), 0.42, g) + jerk, lerp(lerp(1.7, 4.7, w), 0.12, g * (1 - r)), lerp(lerp(0.9, -0.25, w), 2.05, g * (1 - r)), lerp(0.9, 0.5, g), lerp(0.2, 0.8, w)); }
   else if (p === 'clap') { const h = df.at, w = u(0.04, h * 0.55), g = u(h - 0.13, h), r = u(h + 0.12, df.dur - 0.1); q.rear = 1; q.front = 0.1 * w * (1 - g) - 0.2 * g * (1 - r); q.nx = -0.3; q.jaw = 0.7 * w * (1 - r); an.K = 20; seam += 0.5 * w * (1 - g); for (const i of [0, 1]) R(i, 1, lerp(lerp(1.15, 2.45, w), 0.16, g * (1 - r)), lerp(1.75, 1.3 + 0.7 * w * (1 - g), w), lerp(lerp(0.95, 0.35, w), 2.0, g), 1, 0.5); }
@@ -381,5 +387,5 @@ function pose(f, an, s, q, dt) {
 }
 
 /* for whoever measures it, and the links: put back as it was before it came */
-export const Faolchu = { FA, HIT, stirred: (f) => f.fa.lt };
+export const Faolchu = { FA, HIT, start, extrude, gape };
 export function faolchuFlags(from) { setFlag('faolchu'); if (from) setFlag(from); for (let i = 0; i < FARMSTEAD.foes.length; i++) S.w.dead[FARMSTEAD.id + ':' + i] = true; }
