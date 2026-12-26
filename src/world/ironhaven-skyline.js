@@ -31,10 +31,10 @@ export const SKYLINE = {
   jumps({ facing, leaper, S }) {
     const setup = () => { leaper(200); S.c.glide = true; }, east = onMerlon(3), yawTo = (p, x, z) => facing(p[0], p[1], x, z)[2];
     return {
-      'ironhaven-greens': { name: 'Ironhaven: the greens under the wall', what: 'A clear morning on the grass between the old town’s last houses and the city wall, on its east side: a few fruit trees, kitchen gardens behind a low wall, a wash house, and the town’s washing out on its lines. On the other side of the town is a rope maker’s long shed and a yard for pigs. Nobody is there yet.', hour: 10, zone: 'ironhaven',
+      'ironhaven-greens': { name: 'Ironhaven: the greens under the wall', what: 'A clear morning on the grass between the old town’s last houses and the city wall, on its east side: a few fruit trees, kitchen gardens behind a low wall, a wash house, and the town’s washing out on its lines. On the other side of the town is a rope maker’s long shed and a yard for pigs.', hour: 10, zone: 'ironhaven',
         say: 'Walk through the gardens to the washing. Does it look like a place where people live?',
         at: facing(191.6, -131.5, 210, -172), setup },
-      'ironhaven-ropewalk': { name: 'Ironhaven: the rope walk', what: 'A clear morning at the foot of the rope maker’s shed, 58 m long, lying along the inside of the city wall on the west side of the old town: yarn stretched the whole length of it, finished rope in coils, bales of hemp, and a yard for pigs beyond. Nobody is there yet.', hour: 10, zone: 'ironhaven',
+      'ironhaven-ropewalk': { name: 'Ironhaven: the rope walk', what: 'A clear morning at the foot of the rope maker’s shed, 58 m long, lying along the inside of the city wall on the west side of the old town: yarn stretched the whole length of it, finished rope in coils, bales of hemp, and a yard for pigs beyond.', hour: 10, zone: 'ironhaven',
         say: 'The rope maker’s shed. Walk up it; the pigs’ yard is past its far end, on the right.',
         at: facing(-193.4, -123.5, -206, -152), setup },
       'ironhaven-kit-far': { name: 'Ironhaven: the roofs from the Keep', what: 'A clear morning on the battlements of the keep’s yard, sixty metres up, looking over the roofs of the old town’s east half. From here its houses are drawn the cheap way: plain walls and a roof each, with their windows painted on. Glide toward them and each group of houses changes to its full finish as you come within about seventy metres. Do you see it change?', hour: 9.5, zone: 'ironhaven',
