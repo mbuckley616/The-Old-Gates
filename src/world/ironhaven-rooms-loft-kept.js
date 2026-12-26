@@ -7,7 +7,8 @@
 import { G } from '../game/ctx.js';
 import { ITEMS, WORN, shapeOf, pieceOf } from '../game/state.js';
 import { kept } from '../game/lodging.js';
-import { heldItem, wornPiece } from '../actors/rig.js';
+import { heldItem } from '../actors/rig.js';
+import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (Session 3611) */
 
 const worth = (it) => (it.dmg || 0) * 4 + (it.armor || 0) * 1000 + (it.block || 0) * 100 + (it.value || 0) * 0.01;
 const best = (ids, n) => ids.sort((a, b) => worth(ITEMS[b]) - worth(ITEMS[a]) || (a < b ? -1 : 1)).slice(0, n);
