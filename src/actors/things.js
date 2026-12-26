@@ -246,7 +246,7 @@ function shirt(M, o) {
 
 // ---------------------------------------------------------------- the things
 export const THINGS = {
-  // ---- what is worn, each as it would lie on a counter (the kettle hat and the deerhide hood are still a body's own piece)
+  // ---- what is worn, each as it would lie on a counter (a worn thing with no row here is shown as a piece off a body)
   travel_clothes: { size: 0.8, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
     const cloth = { jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.24 * noise(x * 7, y * 5, z * 7) + 0.06 * Math.sin(x * 60) * Math.sin(y * 60)) };
     const { lie } = shirt(M, { hem: -0.44, flare: 0.09, arm: 0.5, neck: 0.11, hex: 0x5d6a50, sleeve: 0xb9ac8c, crease: 0.07, cuff: 0x4a5440, cloth, belt: 0x4a3018, buckle: 0x8d8468, trim: 0x46503c });
@@ -303,6 +303,32 @@ export const THINGS = {
       /* mail at the neck */
       M.ink(0x8f959c, { metal: 1, jit: 0.25, crease: 0.2 }).sheet((u, v) => { const a = mix(0.72, TAU - 0.72, u), i = Math.round(u * 64) + Math.round(v * 14); return [Math.sin(a) * (0.35 + 0.03 * v + (i % 2 ? 0.006 : 0)), -0.13 - 0.25 * v, Math.cos(a) * (0.35 + 0.03 * v + (i % 2 ? 0.006 : 0))]; }, 64, 14);
     });
+  } },
+  /* an iron bowl with a brim: raised in two halves on a comb, the brim turned down all round and riveted on */
+  kettle_hat: { size: 0.4, up: 0.3, draw(M) {
+    const st = { gloss: 0.6, tint: (c, x, y, z) => c.multiplyScalar(0.86 + 0.24 * noise(x * 9, y * 9, z * 9)) }, bowl = [[0.3, -0.06], [0.3, 0.03], [0.288, 0.12], [0.25, 0.21], [0.18, 0.28], [0.09, 0.32], [0.001, 0.33]];
+    M.put([0, -0.05, 0], null, [0.94, 1, 1.08], () => {
+      M.metal(0x6d727a, st).lathe(bowl, 40); M.ink(0x15130f).lathe([[0.285, -0.07], [0.27, 0.08], [0.17, 0.2], [0.001, 0.25]], 26);
+      M.metal(0x6d727a, st).lathe([[0.296, -0.035], [0.34, -0.048], [0.42, -0.085], [0.485, -0.135], [0.492, -0.146], [0.483, -0.15], [0.41, -0.105], [0.33, -0.07], [0.285, -0.062]], 44);
+      M.metal(0x858b94, { gloss: 0.6 }).tube([...bowl.slice(1).map(([a, y]) => [0, y + 0.006, a + 0.004]), ...bowl.slice(1, -1).reverse().map(([a, y]) => [0, y + 0.006, -a - 0.004])], 0.016, { seg: 8 });
+      M.metal(0x565b63).lathe([[0.302, -0.035], [0.31, -0.03], [0.311, 0.028], [0.302, 0.033]], 40); M.metal(0x9aa0a8); for (let i = 0; i < 14; i++) { const a = (i + 0.5) / 14 * TAU; M.ball(0.0125, [Math.sin(a) * 0.312, 0, Math.cos(a) * 0.312], { seg: 6 }); }
+      M.ink(0x3a2616, { gloss: 0.2 }); for (const s of [-1, 1]) M.tube([[s * 0.27, -0.08, 0.02], [s * 0.255, -0.2, 0.03], [s * 0.18, -0.32, 0.05], [s * 0.05, -0.375, 0.07]], 0.02, { seg: 8, flat: 0.4 }); M.metal(0x9a8458).box(0.055, 0.05, 0.02, [0, -0.38, 0.075], 0.006);
+    });
+  } },
+  /* a hide hood standing as if a head were in it: one skin from the edge round the face back over the crown, and a cowl with a buttoned throat */
+  deerhide_hood: { size: 0.45, up: 0.12, yaw: 0.35, sway: 0.7, draw(M) {
+    const st = { jit: 0.06, tint: (c, x, y, z) => c.multiplyScalar(0.82 + 0.3 * noise(x * 9, y * 9, z * 9)) };
+    const cut = [[0.24, 0.17, 0.215, 0.13], [0.17, 0.215, 0.26, 0.14], [0.06, 0.25, 0.285, 0.15], [-0.06, 0.25, 0.28, 0.155], [-0.17, 0.215, 0.235, 0.16], [-0.25, 0.14, 0.15, 0.165], [-0.285, 0.05, 0.055, 0.17], [-0.29, 0.001, 0.001, 0.17]];
+    const at = (u, v, more = 0) => { const [z, x, h, y] = along(cut, v), a = (u === 1 ? 0 : u) * TAU, n = Math.cos(a), up = Math.max(0, n); return [Math.sin(a) * (x + more) * (1 - 0.2 * up * up), y + n * (h + more) * (n > 0 ? 1.12 : 1), z - 0.05 * Math.max(0, -n) + 0.03 * up * (1 - v)]; };
+    M.ink(0x465039, st).sheet((u, v) => at(u, v), 40, 28); M.ink(0x14160f).sheet((u, v) => { const p = at(u, v * 0.84, -0.022), k = 1 - ease(0.85, 1, v); return [p[0] * k, mix(0.15, p[1], k), p[2] - 0.004]; }, 30, 20);
+    /* the cowl, from the throat out over the shoulders, its hem in soft folds */
+    const cowl = (u, v, m = 0) => { const a = (u === 1 ? 0 : u) * TAU, k = ease(0, 1, v), f = 0.018 * v * Math.sin(a * 7 + 1); return [Math.sin(a) * (mix(0.205, 0.44, k) + f + m), mix(0.0, -0.36, Math.pow(v, 1.3)) - 0.02 * Math.cos(a * 2) * v, Math.cos(a) * (mix(0.2, 0.3, k) + f + m) - 0.01]; };
+    M.ink(0x465039, st).sheet((u, v) => cowl(u, v), 56, 16); M.ink(0x1c1f17).sheet((u, v) => { const p = cowl(u, 1); return [p[0] * (0.97 - 0.97 * v), p[1] + 0.04 * v, p[2] * (0.97 - 0.97 * v)]; }, 40, 2);
+    M.ink(0x8f7048, { jit: 0.08 }).tube(Array.from({ length: 28 }, (_, i) => at(i / 28, 0.005, 0.004)), 0.022, { shut: 1, seg: 8, n: 72 }).tube(Array.from({ length: 56 }, (_, i) => cowl(i / 56, 1, 0.002)), 0.017, { shut: 1, seg: 6, n: 112 });
+    /* stitched along both, laced at the throat */
+    M.ink(0xb89a6c); for (let i = 0; i < 26; i++) { const p = at(i / 26, 0.09, 0.004), q = at(i / 26 + 0.018, 0.09, 0.004); M.tube([p, q], 0.0045, { seg: 4, n: 2 }); } for (let i = 0; i < 40; i++) M.tube([cowl(i / 40, 0.89, 0.005), cowl(i / 40 + 0.012, 0.89, 0.005)], 0.0045, { seg: 4, n: 2 });
+    M.ink(0x3a2a1a); for (let i = 0; i < 3; i++) { const v = 0.24 + i * 0.17; for (const s of [-1, 1]) M.tube([cowl(1 + s * -0.022 - (s > 0 ? 0 : 1), v, 0.012), cowl(1 - s * -0.022 - (s > 0 ? 1 : 0), v + 0.1, 0.012)], 0.0065, { seg: 5, n: 3 }); }
+    M.tube([cowl(0.022, 0.24, 0.012), cowl(0.05, 0.42, 0.025), cowl(0.04, 0.62, 0.02)], 0.0065, { seg: 5 });
   } },
   hide_gauntlets: { size: 0.4, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x6a5036, dark: 0x3a2b1c, mouth: 0.195, strap: 0x33241a }); } },
   iron_gauntlets: { size: 0.4, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: 0x565b62, plate: 0x656b73, steel: 1, mouth: 0.19, strap: 0x2a1d13, studs: 0x7d848d }); } },

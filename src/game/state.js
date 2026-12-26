@@ -5,9 +5,9 @@ import { handOf } from './moves.js';
 import { PER_LEVEL, ORDER, blank, placed, attrK, gives, spendOf } from './attrs.js';
 
 export const ITEMS = {
-  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rusty', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
-  iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'sword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
-  steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
+  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rustsword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
+  steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', hand: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
   iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'mace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
@@ -23,8 +23,8 @@ export const ITEMS = {
   old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
   /* what is laid on one who wakes with a bow (his "as picked" of 10 Dec): the hunting bow's stave gone dry, as the rusty
      sword is to Bram's iron, so that his bow is something to buy. The 12 and the 6 are first guesses */
-  worn_bow: { name: 'Worn Bow', type: 'weapon', mesh: 'wornbow', hand: 'bow', skill: 'bow', dmg: 12, value: 6, desc: 'Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch.' },
-  hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'bow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
+  worn_bow: { name: 'Worn Bow', type: 'weapon', mesh: 'oldbow', hand: 'bow', skill: 'bow', dmg: 12, value: 6, desc: 'Ash, dry and grey, the wax long gone out of it. It bends, and grudges you every inch.' },
+  hunting_bow: { name: 'Hunting Bow', type: 'weapon', mesh: 'huntbow', hand: 'bow', skill: 'bow', dmg: 15, value: 55, desc: 'Ash, waxed and plain. It was made for deer, and has no opinion on what else it is pointed at.' },
   arrow: { name: 'Arrow', type: 'ammo', value: 1, desc: 'An ash shaft, a goose feather, a leaf of iron. Most can be had back from where they land.' },
   arrows: { name: 'Sheaf of Arrows', type: 'misc', value: 9, opens: ['arrow', 10], desc: 'Ten, tied with twine.' },
   // the off hand holds a shield or a torch, never a second weapon (three-ways-to-fight.md; his #399: it stays in the hand).
