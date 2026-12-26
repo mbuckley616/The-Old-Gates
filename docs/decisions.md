@@ -6,6 +6,37 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Seventeen cards in one sitting (local, 2026-12-26, on the control room, 06:37 to 06:57 UTC)
+Each is a thing already in the game, shown with a link. **Michael** approved these as they are: rooms to rent in the two small
+towns, at 25 and 30 gold a week (3603); the save page and the five levels of difficulty (3598); the rented room in Ironhaven,
+at 60 (3599); iron and steel for every weapon (3591); climbing inside the capital's main gate (3585); the farm animals (3586);
+the shorter loading (3587); the ruined chapel's enemies, asked whether one sneak attack ends its night fight too easily (3590);
+the old house's stairs (3582); Sneak as a skill (3605, the systems builder's); and two bosses, each asked with a home for it:
+- **The horse of ice** (3592): "Good fight? And where should it live? I'd make it the boss of the flooded dungeon under
+  Ironhaven's lake." Approved.
+- **The stone giant** (3593): "How does the climb feel? And where should it live? I'd make it the boss of the old crypt outside
+  Ironhaven." Approved.
+
+And five with a note:
+- **A horse of your own** (3578): "Holding E should show the player hold a hand to their mouth, indicating the whistle." Session
+  3620. (Its question, whether 1,200 gold is the right price, he did not speak to.)
+- **People in the capital's buildings** (3579): "Looks great! Ideally we add idle chatter / background crowd noise that is
+  proportionate to the amount of people in a room." Session 3621.
+- **The ironworks** (3584): "Looks great! I feel like the sound effects in here could be louder - this is an industrial site,
+  should sound a bit more intense / machinery should probably be a bit louder." Session 3621.
+- **The village by the clock** (3588): "A bit buggy in Inns. I am prompted to press E after walking in the Inn to talk to
+  Corwin or Nessa, but they are upstairs." Session 3620.
+- **Market day and the journal** (3594): "Looks good! But realized that all items in shop menus/inventory do not show up as
+  images. I think every item needs to be shown when it's selected, like weapons are now." Session 3622.
+
+### The new faces, second look; and clicking with a heavy weapon (local, 2026-12-26, on the control room)
+- **The new faces** (3609, jump `people-new`). **Michael:** *Not right.* "The chins and the eyes are throwing me off a bit,
+  otherwise these look half decent. Eyes look dead - if there's anything we can do to make them more life-like/alert, that would
+  be great. Either having them move/shift to focus on other things, or just be more awake. Right now, eyes look like everyone is
+  on anti depressants. Also for the chins, a lot of them look like Hapsburg chins." The chin and the eyes' shape are Session
+  3616's; what eyes look at is Session 3617's. Nobody in the game changes body until he has passed the face.
+- **Just clicking loses, with any weapon** (3596, jump `chief-heavy`): approved, no note.
+
 ### Swimming under water, the flooded dungeon's length, and the Warden (local, 2026-12-26, on the control room)
 #3095, "Should you be able to swim underwater?" **Michael:** B, "Yes, with a breath that runs out". "Would like to see a
 swimming test, this might be a dimension of the game we don’t want to stress about, but considering we’re maybe going to add
@@ -14,8 +45,13 @@ enhanced by adding certain magic spells." Taken as: a test on links of its own f
 water (Session 3614); what the whole game gets of it is decided once he has swum.
 #3097, "The flooded dungeon: how long?" **Michael:** A, "About an hour": one giant hall and the rooms around it.
 #3105, "Warden: should clicking stop working?" **Michael:** A, "Fix him too". Built in Session 3613.
-Still open of the two dungeons on paper (`docs/regions/`): who moves the water (#3093), what is in it (#3094), and whether the
-crypt's dead get up again (#3096).
+#3093, "The flooded dungeon: who moves the water?" **Michael:** A, "You do, by hitting a bell": the hall empties or fills in
+ninety seconds.
+#3094, "The flooded dungeon: how scary is the water?" **Michael:** A, "Yes, and it comes for you": a pale shape far below; stay
+in too long and it comes up; it is the boss.
+#3096, "The old crypt: enemies that get back up?" **Michael:** A, "Yes, and one room has no fireplace": there you have to run.
+So both dungeons of `docs/regions/ironhaven-dungeons.md` are his. Begun the same night with the first piece of each: the
+crypt's first rooms and its fire (Session 3618), the vault's moving water (Session 3619).
 
 ### The schools' powers, after he played them (local, 2026-12-25, in chat)
 **Michael**, on all six, of Session 3601's links; his notes in short, and the words that decide:

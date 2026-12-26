@@ -136,14 +136,17 @@ function openChest(c) {
   const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
   Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
+const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
   const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
+  /* one is spoken to on the floor they are on (his note of 26 Dec 2026: "I am prompted to press E after walking in the Inn to
+     talk to Corwin or Nessa, but they are upstairs"; Session 3620) */
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) {
-    const abed = asleep(f); if (abed) { for (const s of abed) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
-    test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+    const abed = asleep(f); if (abed) { for (const s of abed) if (Math.abs(p.pos.y - s.y) < STOREY) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
+    if (Math.abs(p.pos.y - f.pos.y) < STOREY) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   }
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }

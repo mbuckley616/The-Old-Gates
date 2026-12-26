@@ -293,7 +293,7 @@ export class HumanAnim {
     const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
     const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
-    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06;
+    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
     /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
@@ -534,6 +534,7 @@ export class HumanAnim {
     // and a swimmer's: laid out along the top of the water, the head clear of it
     this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt); this.rig.swim = this.sw;
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
+    this.epole = damp(this.epole || 0, P.out, 12, dt); if (Math.abs(this.epole) < 0.001) this.epole = 0;   /* `P.out`: a pose that lifts an elbow out to its side, the right for more than nothing, the left for less (game/ride.js, the whistle; Session 3620) */
     if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
     if (mode === 'under' || this.ud > 0.001) { this.ud = damp(this.ud || 0, mode === 'under' ? 1 : 0, 7, dt); pitch += this.udPitch * this.ud; this.rig.deep = this.ud; }   /* and one under it, whichever way the body lies (Session 3614) */
 
@@ -692,6 +693,7 @@ export class HumanAnim {
       /* a swimmer's crawl carries the elbow high and out, over the water as the arm comes over and above the hand as it
          pulls, where a man standing bends it down and back */
       if (this.cpole > 0.001) _pole.lerp(_y.set(0.7 * sd, 0.66, 0.05), this.cpole);
+      if (this.epole * sd > 0) _pole.lerp(_y.set(0.95 * sd, -0.5, 0.2), Math.abs(this.epole));
       /* seated with the forearms across the knees, the elbow is out over its own knee, the crook of it on the knee's top */
       if (this.spole > 0.001) _pole.lerp(_y.set(SIT.pole[0] * sd, SIT.pole[1], SIT.pole[2]), this.spole);
       _pole.applyQuaternion(_qr);
