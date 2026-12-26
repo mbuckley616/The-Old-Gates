@@ -6,6 +6,42 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Wind gate, and where light's gate goes (writers, session 10, 2026-12-24; card `decisions/writers-10`)
+Asked by the writers' room (`docs/story/sessions/010-minutes.md`): the big gate in the starting valley is now wind's, so
+where does the gate of light and the dead go? A, over the sea (the room's pick): on the far island; the valley keeps its
+dead waiting, and at the end you carry Bram there. B, under the crypt you woke in. C, the dead stay in the wind gate. In
+every option the first dungeon is the small gate on the road north, and the big gate's boss guards its barred door until
+Ironhaven lets you in.
+**Michael:** A, "Over the sea" (a tap on the control room, 24 Dec 2026, 21:04 UTC; no note).
+Taken as: `docs/story/the-wind-gate.md` is approved, and with it what the card said every option held. Its names and lines
+stay drafts. The powers stay as he answered on 8 Dec. The story bible's own text is his to change and is not touched.
+
+### Ten cards and two notes (local, 2026-12-26, 19:23 to 20:00 UTC)
+**Michael,** on the first piece of the Crypt of Embers (3641), not right: "The dark hall with no fire is annoying without a way
+to stop the skeletons from spawning. I think there should be one fire at the end of the hall. Also, the door you have to push
+to access the boss room is hidden behind the wall. Visually you cannot tell it is there at all. Also, pressing E to push it open
+has no animation, so you cannot tell if you're doing anything or not." *In hand:* Session 3659.
+**Michael,** on riding through a town (3645), not right: "I don't know if I like the swerve. Also, I feel like the acceleration
+and as well as the agility for each horse needs to be raised. They should be able to turn and move fairly fluidly, similar to
+regular movement on foot, especially while walking or trotting. They feel very stiff at the moment. Also, the very gradual
+transition from walk to gallop takes too long." *Built:* Session 3661.
+**Michael,** on the round tower and the theatre (3653), not right: "Something I noticed in the tower climb - in tight spaces, the
+camera gets a bit wonky, as you can't see the player at all. Jumping and climbing can feel like a guess in these situations.
+Also, when I climbed to the top, the archer just stared at me, so as far as it being worth it, idk. But we should still have the
+climb, and the archer at the top is a good threat during the fight on the ground.
+For the Theater, the undead being there feels like more of a nighttime thing honestly. I don't mind them sitting, but during the
+day feels odd. Also, the very top of the seating area has those crenelations / railings, but they are see-through from behind the
+theatre, which looks odd." *In hand:* Sessions 3665 (the camera) and 3666 (the rest).
+**Michael,** a note: "You should be able to glide in place - if you are not holding forward, but are holding glide, you should
+gently float downward." *Built:* Session 3664.
+**Michael,** a note: "Healing Draughts as a droppable or buyable item feels off somehow now. Since its free to replenish them at a
+wayshrine, I'm not sure they have a lot of value. i'd like an analysis and some thoughts proposed on what to do about this. Do we
+allow a dropped healing draught to just replenish an empty draught spot immediately? Does it keep any added effects or does it
+come in as standard? Just some thoughts, but think we need to reevaluate regardless." *Asked back:* DECISION #3181.
+**Michael:** yes, with no note, to the undead's new bodies and sounds (3643), diving's second pass (3648), the Vault of the Tide's
+first piece done again (3649), the Duelist's answer to a bow (3650), what one's feet do to the ground (3654) and Ironhaven's
+house fronts (3657).
+
 ### A bug from chat, and four cards (local, 2026-12-26, 18:59 to 19:17 UTC)
 **Michael,** in chat, with a picture of the lane east of the King's Way: "Dropping this here to file as a bug - I see this in
 Ironhaven streets where the fronts of buildings can be seen through at certain angles". *Built:* Session 3657.

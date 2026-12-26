@@ -487,14 +487,22 @@ try {
   t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
 
   /* the Vault of the Tide (Session 3649): its two pieces as written, the drain's as long as the drain; and its round wall's recesses,
-     each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out */
+     each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out.
+     And the ledge half way up its well (Session 3655): stepped off onto as the water passes, it is dry while the water goes on */
   const vault = await page.evaluate(async () => {
     const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
     G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
     for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
-    return { faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 32) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 30.75, 110); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(45, 1 / 30); G.hold('forward', false); G.run(150, 1 / 30); }
+    const ledge = Math.abs(p.pos.y - T.niche.y) < 0.1 && !p.wet && G.Zones['iron-vault'].tide.top(-13.5, 105.5) > 36;
+    /* the last pool, below the hall (Session 3656): with the great bell struck it goes to a hand of water; one who is on its floor when
+       the water comes back is lifted out of it and set down by the quay unhurt, with the ride on or without it */
+    const V = await import('/src/world/ironhaven-vault-tide.js'), Q = await import('/src/world/ironhaven-vault-deep.js'), deep = { low: Q.deepY() };
+    G.jump('ironhaven-vault-home'); G.run(5, 1 / 30); G.S.w.flags.vault_deep = true; deep.low = +(Q.deepY() - T.deep.y).toFixed(2); deep.on = +(p.pos.y - T.deep.y).toFixed(1); const k = G.player; k.hp = k.hpMax;
+    const spot = (await import('/src/game/play.js')).spotOf('vault:carving'); G.run(200, 1 / 30); spot.act(); let under = 0; for (let i = 0; i < 82 * 30; i++) { G.step(1 / 30); if (k.waterY - k.pos.y > 2.4) under++; } deep.read = !!G.S.w.flags.vault_carving; deep.under = under; deep.up = k.pos.y > 56 && Math.hypot(k.pos.x, k.pos.z + 58) < 16; deep.hurt = Math.round(k.hpMax - k.hp); deep.in = V.isIn();
+    return { deep, ledge, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
   });
-  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back', !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under; and one who swims off the ride at the ledge in its well is left dry there as the water goes on up', vault.ledge && vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
@@ -585,12 +593,15 @@ try {
     const I = G.Input, p = G.player, off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); G.jump('glide'); G.run(45, 1 / 30);
     I.sim('forward', true); G.run(75, 1 / 60); I.sim('jump', true); G.run(60, 1 / 60);
     const y0 = p.yaw; I.sim('right', true); G.run(60, 1 / 60); const y1 = p.yaw; G.run(60, 1 / 60); const y2 = p.yaw, cam = off(p.yaw, G.cam.yaw);
-    I.sim('right', false); G.run(60, 1 / 60); const y3 = p.yaw; G.run(30, 1 / 60);
-    const out = { gliding: p.gliding, first: y0 - y1, second: y1 - y2, cam, carried: y2 - y3, after: off(p.yaw, y3) };
+    I.sim('right', false); G.run(60, 1 / 60); const y3 = p.yaw; G.run(30, 1 / 60); const after = off(p.yaw, y3), up = p.gliding; p.pos.y += 40;
+    /* with no way asked for a glider stands in the air and sinks as gently, and flies again when one is (his note of 26 Dec 2026; Session 3664) */
+    const pace = () => +Math.hypot(p.vel.x, p.vel.z).toFixed(2); I.sim('forward', false); G.run(170, 1 / 60); const a = p.pos.clone(); G.run(60, 1 / 60); const still = [p.gliding, +(a.y - p.pos.y).toFixed(2), +Math.hypot(p.pos.x - a.x, p.pos.z - a.z).toFixed(2)]; I.sim('forward', true); G.run(70, 1 / 60); still.push(pace());
+    const out = { gliding: up && p.gliding, still, first: y0 - y1, second: y1 - y2, cam, carried: y2 - y3, after };
     I.sim('jump', false); I.sim('forward', false); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
-  t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go', bank.gliding && bank.first > 0.8 && bank.second > 1.1
-    && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02, JSON.stringify(bank));
+  t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go; with no way asked for it stands in the air, sinking as gently, and flies on when one is', bank.gliding && bank.first > 0.8 && bank.second > 1.1
+    && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02
+    && bank.still[0] && Math.abs(bank.still[1] - 1.5) < 0.1 && bank.still[2] < 0.3 && bank.still[3] > 9, JSON.stringify(bank));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
   // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
@@ -1585,8 +1596,8 @@ try {
     out.kept = St.S.w.dead['mimic:den'] === true; Fo.spawnFoes(); before(f.lair || Mi.hauntOf('den').at()); G.run(90, dt); out.gone = !G.foes.some((x) => x.id === 'mimic:den') && !G.prompt;
     out.chests = G.chests.length === n; out.errs = G.errs.length - errs; G.noDraw = was; return out;
   });
-  t.check('a mimic in the world: one or two of the four places hold one, by the world’s number; in the jump’s world it is in the wolves’ den, five metres from you as the den’s own chest is; it is offered as a chest and harms nobody who only stands by it; opened it wakes; beaten it throws what it held where it can be picked up, the world remembers it and it does not come back; and the game’s chests are as many as before',
-    lairs.roll && lairs.places === 4 && lairs.world === 'den' && lairs.level && lairs.both === '5,5' && lairs.asleep && lairs.offer === 'lair:Open the chest' && lairs.woke && lairs.lying && lairs.left === 0 && lairs.kept && lairs.gone && lairs.chests && lairs.errs === 0, JSON.stringify(lairs));
+  t.check('a mimic in the world: one or two of its places hold one, by the world’s number; in the jump’s world it is in the wolves’ den, five metres from you as the den’s own chest is; it is offered as a chest and harms nobody who only stands by it; opened it wakes; beaten it throws what it held where it can be picked up, the world remembers it and it does not come back; and the game’s chests are as many as before',
+    lairs.roll && lairs.places >= 4 && lairs.world === 'den' && lairs.level && lairs.both === '5,5' && lairs.asleep && lairs.offer === 'lair:Open the chest' && lairs.woke && lairs.lying && lairs.left === 0 && lairs.kept && lairs.gone && lairs.chests && lairs.errs === 0, JSON.stringify(lairs));
   /* the cave behind that fall (Session 3387): a pocket under the land (a pit with a `top`), so the rules it leans on are
      checked from both sides: one in the pool swims in through the mouth and walks to the chest, and is held by the
      cave's walls and roof; one on the shelf thirty metres over it stands on the land as before */
@@ -1720,17 +1731,17 @@ try {
     const p = G.player, dt = 1 / 60, was = G.noDraw, L = G.Lifts.list[0], out = {}; G.noDraw = true;
     const fly = (dx, turn) => {
       G.jump('lift'); G.run(10, dt); if (dx) G.go(p.pos.x + dx, p.pos.z, 0); G.run(10, dt); const y0 = p.pos.y;
-      G.hold('forward', true); G.run(96, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true); G.hold('forward', false);
-      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) G.hold('left', true); G.run(1, dt); }
-      for (const a of ['jump', 'left']) G.hold(a, false);
+      G.hold('forward', true); G.run(96, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true);
+      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) { G.hold('left', turn !== 'still'); G.hold('forward', false); } if (p.grounded) G.hold('forward', false); G.run(1, dt); }
+      for (const a of ['jump', 'left', 'forward']) G.hold(a, false);
       return Math.round(p.pos.y - y0);
     };
-    out.zone = (G.jump('lift'), G.zone); out.turned = fly(0, true); out.spent = Math.round(p.mpMax - p.mp); out.beside = fly(L.r + 30, false);
+    out.zone = (G.jump('lift'), G.zone); out.turned = fly(0, true); out.spent = Math.round(p.mpMax - p.mp); out.beside = fly(L.r + 30, false); out.still = fly(0, 'still'); /* and one who stops in it goes up where they are (Session 3664) */
     G.jump('lift'); G.go(L.x, L.z, 0); G.run(20, dt); const y0 = p.pos.y; G.tap('jump'); let top = 0; for (let i = 0; i < 80; i++) { G.run(1, dt); top = Math.max(top, p.pos.y - y0); } out.jumped = +top.toFixed(1);
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('rising air carries up a glider who turns in it, at a glide’s own cost, and nobody else: a glide beside it sinks and a jump in it is a jump',
-    lift.zone === 'deepwood' && lift.turned > 25 /* 35 m in these eight seconds in a column 18 m across its radius (Session 3365); it was over 45 in one of 24 */ && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
+    lift.zone === 'deepwood' && lift.turned > 25 /* 35 m in these eight seconds in a column 18 m across its radius (Session 3365); it was over 45 in one of 24 */ && lift.spent > 30 && lift.spent < 50 && lift.beside < 2 && lift.still > 25 && lift.jumped > 0.8 && lift.jumped < 1.6 && lift.errs === 0, JSON.stringify(lift));
 
   /* where the rising air stands and what it takes you to (Session 3395; world/updraft.js). Each route is flown from its
      jump-in on the pool a character with the powers has: run at the column, jump, glide, hold a turn at its middle,

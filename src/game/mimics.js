@@ -44,6 +44,8 @@ export const HAUNTS = [
   { id: 'den', zone: 'vale', region: 'vale', why: 'wolves keep nothing', at: () => { const L = denLine(), q = L.reduce((a, b) => (b.w > a.w ? b : a)), k = q.w - 1.9; return { x: q.x - q.tz * k, z: q.z + q.tx * k, yaw: Math.atan2(-q.tz, q.tx) }; } },
   /* the boars' hollow, in the chamber's north side as you come round the bend, short of the old boar and his chest */
   { id: 'hollow', zone: 'vale', region: 'vale', why: 'the first thing seen round the bend', at: () => ({ x: HOLLOW.x + 12.6, z: HOLLOW.z - 15.4 - 3.6, yaw: Math.PI }) },
+  /* the Vault of the Tide's hall of pillars, in the far corner by a lamp: the hall already has its chest, by the other lamp (Session 3655) */
+  { id: 'vault-pillars', zone: 'iron-vault', region: 'ironhaven', own: true /* its slab is its room's to draw */, why: 'a hall that already had its chest', at: () => ({ x: 17.4, z: 110.6, yaw: 0 }) },
 ];
 export const hauntOf = (id) => HAUNTS.find((h) => h.id === id) || null;
 
@@ -88,7 +90,7 @@ const dressed = {};
 function dress(region) {
   if (dressed[region] || typeof THREE === 'undefined') return; dressed[region] = true;
   const by = {};
-  for (const h of HAUNTS) if (h.region === region) (by[h.zone] = by[h.zone] || []).push(h);
+  for (const h of HAUNTS) if (h.region === region && !h.own) (by[h.zone] = by[h.zone] || []).push(h);
   for (const zone in by) {
     const group = zone === 'gate' ? G.hall && G.hall.group : G.builtOf && G.builtOf[zone] && G.builtOf[zone].group; if (!group) { dressed[region] = false; continue; }
     const M = new Mesher(3435), Z = Zones[zone];
