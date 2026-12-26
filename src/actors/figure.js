@@ -33,9 +33,9 @@ const MCP = { y: -0.089, dy: 0.006 }, PIP = { y: -0.1225, dy: 0.015 }, DIP = { y
 const fy = (J, z) => J.y + J.dy * ((z + 0.03) / FZ);
 /* The head's size and place on the body (Session 3647; his note of 26 Dec 2026: "their heads look a bit undersized in
    proportion to their frames"). It is made about `HP` and set down `HS` times that size about `HQ`. Measured before:
-   8.1 heads to the body's height and shoulders 3.6 head widths across (a woman's 3.2), where a real adult is 7.5 and
+   8.4 heads to the body's height and shoulders 3.6 head widths across (a woman's 3.2), where a real adult is 7.5 and
    just under 3, and the old body was 6.2 and 2.8. Now the head is 12% larger and 15 mm lower, and the shoulders 6%
-   narrower (`SHW`): 7.3 heads, and 3.0 widths (a woman's 2.7). The neck is shorter by what the head came down */
+   narrower (`SHW`, at the end of `shape`): 7.6 heads, and 3.1 widths (a woman's 2.7). The neck is shorter by what the head came down */
 const HS = 1.064, HP = [0, 1.56, -0.005], HQ = [0, 1.545, -0.005];
 export const SHW = 0.94;
 const THUMB = { at: [-0.002, -0.032, -0.03], dir: [-0.3, -0.7, -0.62] };
@@ -700,7 +700,7 @@ const KIT = { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, curve, wTorso
 function shape(spec, Q) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   if (s.woman) { s.shoulders *= 0.9; s.bulk *= 0.94; }   /* a woman's build: narrower through the shoulder, lighter in the limb; the waist, hip and breast are the trunk's (below) */
-  const k = s.bulk, sh = s.shoulders * SHW, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || 1), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg, wo = s.woman ? 1 : 0;
+  const k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || 1), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg, wo = s.woman ? 1 : 0;
   const coat = C(s.surcoat || s.armour || s.tunic), sleeve = C(s.sleeve || s.tunic), trous = C(s.trousers), boots = C(s.greaves || s.boots), leather = C(s.leather), trim = C(s.trim), skin = C(s.skin);
   const metal = !!s.metal, far = Q.seg <= 6, dressC0 = typeof s.dress === 'number' ? C(s.dress) : coat;
 
@@ -904,6 +904,11 @@ function shape(spec, Q) {
     for (let n = 0; n < 5; n++) { const y = 1.4 - n * 0.055, z = trunk(y, 0, -1)[2] - 0.003; M.box([0, y, z], [0.017, 0.0035, 0.002], mul(coat, 0.5), wTorso(y), 0); }
   }
   M.tag = 'body'; W.body(); M.tag = null;
+  /* the shoulders, drawn in (`SHW`): the bones stay where rig.js has them, since a person's own skeleton is what moves
+     this body (people.js's `misfit`), so it is the surface that comes in, most at the shoulder's height and not at all
+     by the elbow, the neck or the middle of the chest. What is worn is in the same mesh and comes with it */
+  const pull = ax * (1 - SHW);
+  for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
   return { M, s, defs, ax };
 }
 
