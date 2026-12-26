@@ -8,7 +8,8 @@ import { PIECES } from './core/battle-scores.js';
 import { WOOD } from './core/wood-scores.js';   /* the Deepwood's three (Session 3494) */
 import { TOWNS } from './core/town-scores.js';   /* Hearthwick's four (Session 3523) */
 import { IRON } from './core/iron-scores.js';   /* Ironhaven's three (Session 3570) */
-const WALKED = { ...WOOD, ...TOWNS, ...IRON };
+import { VAULT } from './core/vault-scores.js';   /* the Vault of the Tide's two (Session 3649) */
+const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT };
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
@@ -71,6 +72,8 @@ export function open() {
   for (const [id, P] of Object.entries(TOWNS)) box.append(row(id, P.name, P.where, 'town'));
   box.append(h('h2', null, 'Ironhaven, the city (new)'), h('p', 'mp-what', 'Three pieces that share four notes: F, down to C, up to D, up to G. They are the wood’s four turned upside down. On the ridge a far horn plays them alone, and the whole orchestra has them at 0:48 and again at 1:52. By day they begin a tune at a walk. By night the tune stops one note short, and a bell plays the note that is missing. Each ends in half a minute of quiet before it begins again.'));
   for (const [id, P] of Object.entries(IRON)) box.append(row(id, P.name, P.where, id === 'iron-seen' ? 'wood' : 'town'));
+  box.append(h('h2', null, 'The Vault of the Tide (new)'), h('p', 'mp-what', 'Two pieces for the drowned hall. The first plays while its water is still: a few low notes, one reed, long gaps. The second plays only while the water drains, begins in the same mood, and is at its largest as the floor comes clear, about a minute in. Press Play on the first, wait a little, then on the second.'));
+  for (const [id, P] of Object.entries(VAULT)) box.append(row(id, P.name, P.where, 'town'));
   box.append(h('h2', null, 'The rest of the game'));
   for (const [id, name, what] of OTHERS) box.append(row(id, name, what, false));
   const foot = h('div', 'mp-btns'), home = h('a', 'mp-b', 'To the game'); home.href = location.pathname; foot.append(home); box.append(foot);

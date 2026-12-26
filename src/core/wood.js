@@ -20,6 +20,7 @@
 
 import { WOOD as WOODS, WOOD_KEYS as WOOD_ONLY, rowsOf, plays } from './wood-scores.js';
 import { TOWNS } from './town-scores.js';
+import { VAULT } from './vault-scores.js';   /* the Vault of the Tide's two (Session 3649) */
 import { IRON } from './iron-scores.js';   /* Ironhaven's three (Session 3570; game/ironmusic.js chooses): the same conductor, and nothing new asked of it */
 //
 // Hearthwick's four (town-scores.js; Session 3523) are played by the same conductor, with three things a town's
@@ -30,13 +31,18 @@ import { IRON } from './iron-scores.js';   /* Ironhaven's three (Session 3570; g
 //   twin   another piece that is the same players at the same moment (the evening's tune from the street, and from
 //          inside the inn). One begun while its twin plays is begun where the twin is, to the note, and the two
 //          change places in TWIN seconds: walking in at the door the tune does not start again, it comes nearer.
-const WOOD = { ...WOODS, ...TOWNS, ...IRON }, WOOD_KEYS = Object.keys(WOOD);
+const WOOD = { ...WOODS, ...TOWNS, ...IRON, ...VAULT }, WOOD_KEYS = Object.keys(WOOD);
 import { stage, hallOn, record, sound, release, sweep } from './orchestra.js';
 
 /* LEVEL: set by the meter (tools/music.mjs) so that the three sit where the vale's own music does; nobody has heard it */
 const LOOK = 0.25, WAIT = 2.5, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2, TWIN = 0.45, ROOM = { secs: 0.5, wet: 0.22 };   /* ROOM.secs is audio.js's own room's */
 const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb'];
 let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, snug = null, wanted = null, night = 0;
+//   clock  it is laid against a clock that is not its own (the Vault's water going; Session 3649): `Wood.clock(id, fn)`, where `fn` is how
+//          many seconds in it should be, or null for its own time. It is begun there, with whatever should already be sounding, is
+//          put right whenever the two part (a pause, a death, a save taken up), and is played once: at its end it is over.
+const clocks = {}, DRIFT = 0.35;
+const told = (k) => { const s = WOOD[k].clock && clocks[k] ? clocks[k]() : null; return Number.isFinite(s) ? s : null; };
 const st = {};
 for (const k of WOOD_KEYS) st[k] = { S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 };
 
@@ -68,6 +74,11 @@ function begin(k, when) {
     s.t0 = tw.t0; s.lap = tw.lap; const b = (when - s.t0) * P.bpm / 60; s.at = 0; while (s.at < rows.length && rows[s.at][0] < b - 1e-6) s.at++;
     s.on = true; s.pending = -1; s.offAt = -1; s.begun++; return;
   }
+  if (P.clock) {
+    const at = (told(k) || 0) * P.bpm / 60; s.t0 = when - at * 60 / P.bpm; s.at = 0;
+    for (; s.at < rows.length && rows[s.at][0] < at - 0.02; s.at++) { const [b0, ins, midis, len, vel, o] = rows[s.at], left = b0 + len - at; if (left > 1 && HELD.includes(ins)) for (const m of midis) sound(s.S, ins, when, m, left * 60 / P.bpm, vel, o || undefined); }
+    s.on = true; s.pending = -1; s.offAt = -1; s.begun++; return;
+  }
   let from = 0;
   if (s.pos >= 0) { const m = P.marks.find((b) => b >= s.pos - 1e-6); if (m === undefined) s.lap++; else from = m; }
   s.t0 = when - from * 60 / P.bpm; s.at = 0; while (s.at < rows.length && rows[s.at][0] < from - 1e-6) s.at++;
@@ -81,6 +92,7 @@ export const Wood = {
   /* which time round a piece is on, set for tools/music.mjs, which renders each of them */
   round(id, lap) { if (st[id]) st[id].lap = lap; },
   has(id) { return !!WOOD[id]; },
+  clock(id, fn) { clocks[id] = fn; },
   get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
   /* what is playing, for a check that has no ears and for the page that lists the music */
   state() {
@@ -115,6 +127,10 @@ export const Wood = {
       if (!s.on) continue;
       if (s.offAt >= 0 && now >= s.offAt) { halt(k, now, 0.3); continue; }
       const b = 60 / P.bpm, rows = rowsOf(P);
+      if (P.clock) {
+        const c = told(k); if (c !== null && Math.abs(now - s.t0 - c) > DRIFT) { s.t0 = now - c; s.at = 0; while (s.at < rows.length && rows[s.at][0] * b < c) s.at++; }
+        if (now - s.t0 >= P.beats * b + 0.6) { s.on = false; s.offAt = -1; continue; }   /* over: what still rings is let ring */
+      }
       for (let guard = 0; guard < 3; guard++) {
         const until = (now + LOOK - s.t0) / b;
         for (; s.at < rows.length && rows[s.at][0] < until; s.at++) {
@@ -122,7 +138,7 @@ export const Wood = {
           if (t < now - 0.02 || !plays(P, o, s.lap, night)) continue;            /* the frame loop slept: what was missed is not played late */
           for (const m of midis) sound(s.S, ins, t, m, len * b * (HELD.includes(ins) ? 0.97 : 1), vel, o || undefined);
         }
-        if (until < P.beats) break;
+        if (until < P.beats || P.clock) break;
         s.t0 += P.beats * b; s.at = 0; s.lap++;
       }
       sweep(s.S);

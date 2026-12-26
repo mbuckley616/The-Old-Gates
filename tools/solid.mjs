@@ -152,6 +152,15 @@ export const THINGS = {
   'vault-pillars': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: 8, z: 94, r: 17, under: 12 },
   'vault-well': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 105.5, r: 8, under: 12 },
   'vault-ledge': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 112, r: 8, under: 35, top: 12 },
+  /* its round wall, foot to roof, at eight places round it (Session 3649) */
+  'vault-wall-e': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: 62, z: 8, r: 12, under: 24 },
+  'vault-wall-se': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: 45, z: 45, r: 12, under: 24 },
+  'vault-wall-sw': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: -46, z: 44, r: 12, under: 24 },
+  'vault-wall-w': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: -64, z: 4, r: 12, under: 24 },
+  'vault-wall-e-top': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: 62, z: 8, r: 12, under: 79, top: 26 },
+  'vault-wall-w-mid': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: -64, z: 4, r: 12, under: 54, top: 30 },
+  'vault-wall-w-top': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: -64, z: 4, r: 12, under: 79, top: 26 },
+  'vault-wall-nw-top': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: -50, z: -41, r: 12, under: 79, top: 26 },
   'vault-gallery': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 88, r: 14, under: 65, top: 14 },
   lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
   /* the country round Ironhaven (Session 3571) */
