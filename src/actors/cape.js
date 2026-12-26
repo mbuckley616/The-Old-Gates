@@ -44,7 +44,7 @@ export class Cape {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n * 3), 3));
     }
     /* `o.map`: a picture laid over the cloth's own columns (a cloak's pattern, drawn in code: actors/cloaks.js), under the point colours */
-    this.mesh = new THREE.Mesh(g, o.map ? lambert({ vertexColors: true, side: THREE.DoubleSide, map: o.map }, { key: 'cape-map' }) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
+    this.mesh = new THREE.Mesh(g, o.map ? lambert({ vertexColors: true, side: THREE.DoubleSide, map: o.map, alphaTest: o.cutout ? 0.5 : 0 }, { key: o.cutout ? 'cape-cut' : 'cape-map' }) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
