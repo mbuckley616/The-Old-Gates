@@ -432,10 +432,15 @@ function inn(M, zone, out) {
   /* the snug's door: the inn's own boards, ledged, on a hinge at the south side of the way through (world/lodgings.js swings it) */
   { const D = new Mesher(3603), lw = PO[1] - PO[0] - 0.06, lh = DH - 0.05; D.lit = { x: 1, y: 1.3, z: 0.5, r: 3, base: 0.4 };
     for (let i = 0; i < 5; i++) D.ink(C.door[0], SURF.wood, 0.1).box(0, lh / 2, lw * (i + 0.5) / 5, 0.03, lh / 2, lw / 10 - 0.005, 0, 0.88);
+    D.ink(0x2a120e, SURF.wood, 0.02).box(0, lh / 2, lw / 2, 0.012, lh / 2 - 0.01, lw / 2 - 0.01);   /* (behind the joints of the boards, or the day shows through them) */
     D.ink(C.woodD, SURF.wood); for (const y of [0.35, lh / 2, lh - 0.35]) D.box(0.04, y, lw / 2, 0.015, 0.06, lw / 2 - 0.03); D.ink(C.iron); for (const y of [0.35, lh - 0.35]) D.box(-0.036, y, lw * 0.32, 0.008, 0.03, lw * 0.32);
     for (const s of [-1, 1]) D.box(s * 0.05, 1.0, lw - 0.12, 0.012, 0.09, 0.035).box(s * 0.085, 1.02, lw - 0.15, 0.012, 0.012, 0.06);
+    /* its frame: posts and a head on both faces of the partition, and a stop on the common room's side for it to shut against */
+    M.ink(C.woodD, SURF.wood); for (const x of [PX[0] - 0.02, PX[1] + 0.02]) { for (const [z, o] of [[PO[0], -1], [PO[1], 1]]) M.box(x, DH / 2 + 0.04, z + o * 0.07, 0.03, DH / 2 + 0.04, 0.08); M.box(x, DH + 0.07, (PO[0] + PO[1]) / 2, 0.03, 0.08, (PO[1] - PO[0]) / 2 + 0.15); }
+    { const sx = (PX[0] + PX[1]) / 2 - 0.065; for (const [z, o] of [[PO[0], 1], [PO[1], -1]]) M.box(sx, DH / 2, z + o * 0.03, 0.025, DH / 2, 0.04); M.box(sx, DH - 0.05, (PO[0] + PO[1]) / 2, 0.025, 0.06, (PO[1] - PO[0]) / 2); }
     out.spots.push(...lodge(M.group, zone, { id: 'wick-room', zone: 'deepwood', at: [h.x, F, h.z, h.yaw], y: 0, kind: 'bound', chest: [5.55, 4.72, 0], pegs: { lay: [[PX[1] + 0.13, 1.75, 2.6], [PX[1] + 0.13, 1.45, 2.6], [PX[1] + 0.13, 1.15, 2.6]], wall: PX[1], face: 1 },
       paper: [PX[0], 1.5, -2.35, Math.PI / 2], bed: [7.3, 3.4], door: { x: (PX[0] + PX[1]) / 2, z0: PO[0], z1: PO[1], h: DH, in: 1, room: [PX[1], -iz, ix, iz], leaf: D.mesh('door:wick-room') } })); }
+  B(5.55, 4.72, 0.52, 0.36, -1, 0.68);   /* (the chest) */
   /* its table, under the front window: a candle, a plate and a stool */
   M.ink(C.wood, SURF.wood).box(6.1, 0.74, -4.7, 0.62, 0.03, 0.34).box(5.6, 0.37, -4.7, 0.04, 0.37, 0.28).box(6.6, 0.37, -4.7, 0.04, 0.37, 0.28); B(6.1, -4.7, 0.64, 0.36, -1, 0.78); M.ink(0xe8dcc0, 0, 0).drum(6.45, 0.77, -4.75, 0.025, 0.025, 0.16, 5, true); M.ink(0xffb060, SURF.ember, 0).box(6.45, 0.98, -4.75, 0.018, 0.035, 0.018, 0, 1); M.ink(0x8a7a60, SURF.plain, 0.05).drum(5.95, 0.77, -4.65, 0.11, 0.13, 0.015, 10, true); stool(6.1, -4.0);
   M.ink(C.iron).box(6.2, CE - 0.5, 0.6, 0.012, 0.3, 0.012); M.ink(0xffb060, SURF.ember, 0).box(6.2, CE - 0.9, 0.6, 0.06, 0.12, 0.06, 0, 1);
