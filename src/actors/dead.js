@@ -370,7 +370,7 @@ const KIT = {
       coat(B, v, far, { hung: true, top: 1.505, hem: 0.8, off: 0.03, salt: 7, rag: 0.42, rents: 4, rent: 0.5, tear: { a: -35, y: 1.3, r: 0.1 }, col: cloth(0x6a1c16, v.seed + 7) });
       helm(B, v, far, { profile: [[1.845, 0.006], [1.83, 0.034], [1.806, 0.058], [1.776, 0.076], [1.745, 0.085], [1.722, 0.087], [1.714, 0.089]], col: rusty(STEEL, RUST, v.seed), trim: 0x6a5226, bands: true, nasal: true, dent: 0.005 });
       pauldron(B, v, far, -1, rusty(0x55555c, RUST, v.seed + 3), { k: 1.3 }); pauldron(B, v, far, 1, rusty(0x55555c, RUST, v.seed + 4), { k: 1.2, slip: 0.02 });
-      shield(B, v, far, { gone: 30, bite: 0.7, board: 0x8a7a64, paint: 0x8a2a20, rim: 0x6a6a70 });
+      if (v.shield) shield(B, v, far, { gone: 30, bite: 0.7, board: 0x8a7a64, paint: 0x8a2a20, rim: 0x6a6a70 });
       strap(B, v, far, 0x2a1c12, { off: 0.04, buckle: 0x6a5226 });
       guard(B, v, far, 'shinR', 0.093, 0.44, 0.14, 0.042, rusty(STEEL, RUST, v.seed + 5)); guard(B, v, far, 'shinL', -0.093, 0.44, 0.14, 0.042, rusty(STEEL, RUST, v.seed + 6));
     },
@@ -392,7 +392,7 @@ const KIT = {
       coat(B, v, far, { hung: true, top: 1.535, hem: 0.92, off: 0.016, rag: 0.1, rents: 2, rent: 0.25, tear: { a: 30, y: 1.2, r: 0.1 }, col: mail(0x4e5450, v.seed), fold: 0.005 });
       coat(B, v, far, { hung: true, top: 1.535, hem: 0.5, off: 0.046, salt: 9, arc: [70, 300], nu: 18, rag: 0.36, rents: 2, rent: 0.5, swell: 0.07, col: cloth(0x2c3440, v.seed + 9) });
       helm(B, v, far, { profile: [[1.832, 0.008], [1.82, 0.04], [1.796, 0.067], [1.764, 0.082], [1.735, 0.087], [1.712, 0.088, 0.012], [1.69, 0.09, 0.03]], col: rusty(BRONZE, VERD, v.seed + 2), trim: 0x6a5a2a, cheeks: [1], crest: true, drop: 0.035, dent: 0.004 });
-      pauldron(B, v, far, 1, rusty(BRONZE, VERD, v.seed + 3), { k: 1.25, slip: 0.03 }); shield(B, v, far, { gone: 190, bite: 1.5, r: 0.31, board: 0x7e7260, paint: 0x3a5a4a, rim: 0x74744e });
+      pauldron(B, v, far, 1, rusty(BRONZE, VERD, v.seed + 3), { k: 1.25, slip: 0.03 }); if (v.shield) shield(B, v, far, { gone: 190, bite: 1.5, r: 0.31, board: 0x7e7260, paint: 0x3a5a4a, rim: 0x74744e });
       ring(B, BRONZE, ['armL', 1], (a) => [-0.2 + 0.026 * Math.cos(a), 1.3 + 0.004 * Math.sin(a), 0.026 * Math.sin(a)]);
       coat(B, v, far, { top: 1.04, hem: 0.72, off: 0.026, salt: 11, rag: 0.3, rents: 3, rent: 0.3, col: cloth(0x3a2a22, v.seed + 11) });
     },
@@ -504,15 +504,15 @@ function stand(B, st) {
   }
 }
 
-function shapeDead(fam, n, far) {
-  const B = new Builder(DEAD_BONES), v = { ...BASE[fam][n], fam, n, seed: 1000 + FAMILIES.indexOf(fam) * 100 + n * 17 };
+function shapeDead(fam, n, far, shield) {
+  const B = new Builder(DEAD_BONES), v = { ...BASE[fam][n], fam, n, shield, seed: 1000 + FAMILIES.indexOf(fam) * 100 + n * 17 };
   skull(B, v, far); jaw(B, v, far); spine(B, v, far); ribs(B, v, far); girdle(B, v, far); limbs(B, v, far); if (!far) skin(B, v); flesh(B, v, far); sinew(B, v, far);
   KIT[fam][n](B, v, far);
   if (v.st) stand(B, v.st);
   return B.geometry();
 }
 const GEO = new Map();
-export function deadGeometry(fam, n, far) { const k = fam + n + (far ? 'f' : 'n'); let g = GEO.get(k); if (!g) { g = shapeDead(fam, n, far); GEO.set(k, g); } return g; }
+export function deadGeometry(fam, n, far, shield = false) { const k = fam + n + (far ? 'f' : 'n') + (shield ? 's' : ''); let g = GEO.get(k); if (!g) { g = shapeDead(fam, n, far, shield); GEO.set(k, g); } return g; }
 
 /* one material a body, as every body has (it flashes when struck), all on one program. A point marked as ember gives
    the material's own light and takes none: the sockets, a crack, a hem that still burns. `uEmber` is HDR and goes
@@ -531,23 +531,43 @@ export function deadMaterial() {
 
 /* which of the twelve a row is. The family is the place's; the one of four comes of the id, from a stream of its own */
 const BURNT = /^embers:/, GRAVE = /^(crypt|barrow|torn|heath|rath|vault|chapel)[a-z-]*:/;
+const famOf = (o, id) => o.family || (o.dead && o.dead.fam) || (BURNT.test(id) || o.zone === 'iron-embers' ? 'burnt' : GRAVE.test(id) || o.zone === 'crypt' ? 'grave' : 'gate');
+/* Which way a row fights (actors/deadways.js; Session 3643): 'wall', a shield soldier, for about one in four of the
+   gates' soldiers; 'rise', one that rises once, for about one in four of the graves' dead; nothing for the rest and for
+   all the burnt. By the row's id, so a place is the same each visit: those of one place are numbered in a row, a
+   stream keyed by the place says which of each four it is, and so a place of eight has two and never five. By hand
+   where chance is poor: of the three a new character wakes among, the first two are plain and the last (`crypt:2`) is
+   the first that rises, met when a blade is already in the hand. A row's own `way` (a jump-in's) is taken as given */
+export const WAY_EACH = 4;
+export function deadWay(o = {}) {
+  if (o.way !== undefined) return o.way || null;
+  const id = String(o.id || ''), fam = famOf(o, id); if (fam === 'burnt' || /^dead(show|fight):/.test(id)) return null;   /* (the showing floor's rows say their own) */
+  const first = /^crypt:(\d+)$/.exec(id); if (first) return +first[1] === 2 ? 'rise' : null;
+  const m = /^(.*?)(\d+)$/.exec(id), r = rng('deadway:' + (m ? m[1] : id)), at = Math.floor(r() * WAY_EACH) % WAY_EACH;
+  if ((at + (m ? +m[2] : 0)) % WAY_EACH) return null;
+  return fam === 'gate' ? 'wall' : 'rise';
+}
 export function deadOf(o = {}) {
-  if (o.dead) return o.dead;
-  const id = String(o.id || ''), fam = o.family || (BURNT.test(id) || o.zone === 'iron-embers' ? 'burnt' : GRAVE.test(id) || o.zone === 'crypt' ? 'grave' : 'gate');
+  const way = deadWay(o), shield = way === 'wall';
+  if (o.dead) return { ...o.dead, shield };
+  const id = String(o.id || ''), fam = famOf(o, id);
   /* the three a new character wakes among are a first enemy: plain to read, and not alike */
   const first = /^crypt:(\d+)$/.exec(id); if (first) return { fam: 'grave', n: [1, 0, 3][+first[1] % 3] };
   /* those of one place are numbered in a row (`hall:3`, `embers:ash:1`): the place's stream says where its four begin, and
      the number steps through them, so two who stand together are never the same one */
-  const m = /^(.*?)(\d+)$/.exec(id), r = rng('dead:' + (m ? m[1] : id)); return { fam, n: (Math.floor(r() * EACH) + (m ? +m[2] : 0)) % EACH };
+  const m = /^(.*?)(\d+)$/.exec(id), r = rng('dead:' + (m ? m[1] : id)); let n = (Math.floor(r() * EACH) + (m ? +m[2] : 0)) % EACH;
+  /* a shield soldier is one of the two that bear a shield; and nobody else is drawn with one (`buildDead`) */
+  if (shield && n % 2) n -= 1;
+  return { fam, n, shield };
 }
 
 /* a body: what rig.js's buildHuman hands back, and a far body on the same bones */
 export function buildDead(which = {}, o = {}) {
   const fam = KIT[which.fam] ? which.fam : 'gate', n = (which.n | 0) % EACH;
-  const skel = makeSkeleton(DEAD_BONES), mat = deadMaterial(), mesh = new THREE.SkinnedMesh(deadGeometry(fam, n, false), mat);
+  const skel = makeSkeleton(DEAD_BONES), mat = deadMaterial(), shield = !!which.shield && fam === 'gate' && (n === 0 || n === 2), mesh = new THREE.SkinnedMesh(deadGeometry(fam, n, false, shield), mat);
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
-  const far = new THREE.SkinnedMesh(deadGeometry(fam, n, true), mat); far.bind(mesh.skeleton, mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.frustumCulled = false; far.visible = false;
+  const far = new THREE.SkinnedMesh(deadGeometry(fam, n, true, shield), mat); far.bind(mesh.skeleton, mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.frustumCulled = false; far.visible = false;
   const root = new THREE.Group(); root.add(mesh, far);
   const bones = {}; for (const d of HUMAN_BONES) bones[d[0]] = skel.bones[d[0]];
   return { root, mesh, farMesh: far, bones, more: { jaw: skel.bones.jaw }, list: skel.list.filter((b) => bones[b.name]), rest: skel.rest, defs: DEAD_BONES, spec: { skull: true, hairStyle: 'bald', dead: { fam, n } }, dead: { fam, n },
@@ -558,6 +578,7 @@ export function buildDead(which = {}, o = {}) {
    Laid over the animator's pose after it is made, on the head, the neck, the jaw, the left arm and the feet only: the
    sword arm and the trunk are the fight's, and nothing here moves a blade. None of it is read by anything. */
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+export const WALLPOSE = { arm: [0.34, 0, 0.1], fore: [0.1, 0, 0] };
 export function deadLife(foe, o = {}) {
   const rig = foe.rig, b = rig.bones, jawB = rig.more.jaw, r = rng('deadlife:' + foe.id), ph = r() * 20, side = r() < 0.5 ? 1 : -1, lolls = 0.5 + r() * 0.5, drag = r() < 0.6 ? (r() < 0.5 ? 'R' : 'L') : null;
   const S = { t: ph, jaw: 0.5, up: 0, woke: 0, far: false };
@@ -582,7 +603,11 @@ export function deadLife(foe, o = {}) {
     const want = down ? 0.08 : fight ? 0.95 : 0.42 + 0.16 * Math.sin(t * 1.7) + 0.2 * jerk + 0.25 * sat(moving / 2.4) * Math.abs(Math.sin(t * 5.2));
     S.jaw += (want - S.jaw) * Math.min(1, dt * (fight ? 14 : 5)); jawB.quaternion.setFromEuler(_e.set(-0.5 * S.jaw, 0, side * 0.06 * S.jaw));
     /* the arm with no sword in it hangs dead and swings behind the body's turn */
-    if (!fight && !down) { add(b.armL, 0.1 * Math.sin(t * 0.9), 0, -0.07 * lolls); add(b.foreL, -0.12 - 0.08 * Math.sin(t * 0.9 + 0.6), 0, 0); add(b.handL, 0.25, 0, 0.2 * side); }
+    /* a shield soldier carries the shield before it, its face over the rim: the arm that bears it is set, not left to the
+       animator's guard (which is a hand's, and turns boards on a forearm edge-on); it comes down as a blow begins */
+    if (foe.wall) { S.sh = (S.sh || 0) + ((foe.block && !down ? 1 : 0) - (S.sh || 0)) * Math.min(1, dt * 9); const k = S.sh;
+      if (k > 0.01) { _q.setFromEuler(_e.set(WALLPOSE.arm[0], WALLPOSE.arm[1], WALLPOSE.arm[2])); b.armL.quaternion.slerp(_q, k); _q.setFromEuler(_e.set(WALLPOSE.fore[0], WALLPOSE.fore[1], WALLPOSE.fore[2])); b.foreL.quaternion.slerp(_q, k); add(b.neck, 0.2 * k, 0, 0); add(b.spine, 0.1 * k, 0, 0); } }
+    else if (!fight && !down) { add(b.armL, 0.1 * Math.sin(t * 0.9), 0, -0.07 * lolls); add(b.foreL, -0.12 - 0.08 * Math.sin(t * 0.9 + 0.6), 0, 0); add(b.handL, 0.25, 0, 0.2 * side); }
     /* one foot is dragged: turned in, its toe down */
     if (drag && !down && !fight) { add(b['foot' + drag], 0.16 * sat(moving / 1.5), (drag === 'R' ? -1 : 1) * 0.34, 0); add(b['toe' + drag], 0.3 * sat(moving / 1.5), 0, 0); }
   };
@@ -631,7 +656,10 @@ export function deadBlade(o = {}) {
 export const DEAD_SHOW = { x: -190, z: 150.9, yaw: Math.PI / 2, from: 7 };
 export function deadRows() {
   const S = DEAD_SHOW, fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw), rows = [];
-  if (flag('dead-show')) FAMILIES.forEach((fam, f) => { for (let n = 0; n < EACH; n++) rows.push({ id: `deadshow:${fam}:${n}`, kind: 'dead', dead: { fam, n }, stands: true, sight: 0, x: S.x - fx * f * 2.6 + rx * (n - 1.5) * 1.7, z: S.z - fz * f * 2.6 + rz * (n - 1.5) * 1.7, yaw: S.yaw }); });
+  if (flag('dead-show')) FAMILIES.forEach((fam, f) => { for (let n = 0; n < EACH; n++) rows.push({ id: `deadshow:${fam}:${n}`, kind: 'dead', dead: { fam, n }, way: fam === 'gate' && n % 2 === 0 ? 'wall' : null /* the two who bear shields use them */, stands: true, sight: 0, x: S.x - fx * f * 2.6 + rx * (n - 1.5) * 1.7, z: S.z - fz * f * 2.6 + rz * (n - 1.5) * 1.7, yaw: S.yaw }); });
   if (flag('dead-fight')) FAMILIES.forEach((fam, f) => rows.push({ id: `deadfight:${fam}`, kind: 'dead', dead: { fam, n: [0, 3, 2][f] }, x: S.x + rx * (f - 1) * 1.8, z: S.z + rz * (f - 1) * 1.8, yaw: S.yaw }));
+  /* one of each way alone, a few steps ahead (`dead-shield`, `dead-rise`) */
+  if (flag('dead-shield')) rows.push({ id: 'deadway:wall', kind: 'dead', dead: { fam: 'gate', n: 0 }, way: 'wall', x: S.x, z: S.z, yaw: S.yaw });
+  if (flag('dead-rise')) rows.push({ id: 'deadway:rise', kind: 'dead', dead: { fam: 'grave', n: 1 }, way: 'rise', x: S.x, z: S.z, yaw: S.yaw });
   return rows;
 }

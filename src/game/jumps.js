@@ -762,6 +762,11 @@ export const JUMPS = {
     at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
   'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
     at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
+  /* the two ways the dead fight (Session 3643; actors/deadways.js), one of each alone */
+  'dead-shield': { name: 'The dead: a shield soldier', what: 'The west road on a clear morning, with a sword and a shield, and a bow and arrows in your pack. One of the gates’ soldiers kneels on the road eight metres ahead, and comes on behind its shield. A plain blow from the front is turned. Run round it, turn its own blow aside, or hold a heavy blow to break its guard; an arrow shot at the shield stays in it.', hour: 8.5,
+    at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
+  'dead-rise': { name: 'The dead: one that rises', what: 'The west road on a clear morning, with a sword and a shield. One of the graves’ dead kneels on the road eight metres ahead. Beaten, it falls apart into a heap of bones, stirs and rattles, and after about four seconds draws together and stands again with half its health, once. Strike the heap and it is ended.', hour: 8.5,
+    at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-rise'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
      until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
      Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */

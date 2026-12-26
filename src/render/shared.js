@@ -121,7 +121,7 @@ export const lambert = (opts, o) => patch(new THREE.MeshLambertMaterial(opts), o
 
 // A rim of sky light on the edge facing away from the eye: lifts figures and props off the ground behind them.
 export const RIM = /* glsl */`
-{ vec3 Vr = normalize(vViewPosition); float rim_ = pow(1.0 - max(dot(normal, Vr), 0.0), 3.0);
+{ vec3 Vr = normalize(vViewPosition); float rim_ = pow(max(1.0 - max(dot(normal, Vr), 0.0), 0.0), 3.0);
   float up_ = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * 0.5 + 0.5;
   outgoingLight += uSkyColor * rim_ * RIM_K * (0.3 + 0.7 * up_) * (1.0 - gloomAt(vWPos, up_ * 2.0 - 1.0)); }
 `;

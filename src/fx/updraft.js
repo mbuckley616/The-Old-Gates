@@ -47,7 +47,7 @@ void main(){
     if (position.z < 0.5) {
       P = streak(s, h); float h2; Q = streak(s + 0.03, h2);
       float hn = h / uCol.w;
-      a = smoothstep(0.0, 0.22, s) * pow(1.0 - s, 1.2) * smoothstep(0.0, 6.0, h) * (1.0 - smoothstep(uCol.w - 22.0, uCol.w, h)) * mix(1.0, 0.4, smoothstep(0.1, 0.8, hn)) * aB.w;
+      a = smoothstep(0.0, 0.22, s) * pow(max(1.0 - s, 0.0), 1.2) * smoothstep(0.0, 6.0, h) * (1.0 - smoothstep(uCol.w - 22.0, uCol.w, h)) * mix(1.0, 0.4, smoothstep(0.1, 0.8, hn)) * aB.w;
     } else {
       P = wisp(s); Q = wisp(s + 0.03);
       float beat = 0.5 + 0.5 * sin(uTime * 0.31 + aA.z * 40.0);
