@@ -38,7 +38,7 @@ import './leviathan-sounds.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3();
 export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
-  hp: 1300, sail: 56, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
+  hp: 1400, sail: 62, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
   round: { x: 0, z: -176, r: 14, y: [5.2, 7.4], v: 8, arc: [0.7, 1.2] }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
   dive: { from: 17, tell: 1.0, v: 17, acc: 44, track: 6, lock: 4, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -6.6, tell: 0.85, swing: 0.34, v: 4.4, reach: 5.2 },
   gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.7, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.3, hits: 3 }, shrug: { tell: 0.75, r: 3.1 },
@@ -47,7 +47,7 @@ export const LV = {
 const DIVE = { name: 'lv_dive', dmg: 1.9, post: 3, big: true, parry: false, stop: 0.12 }, TAIL = { name: 'lv_tail', dmg: 1.35, post: 2.2, big: true, parry: false, stop: 0.09 }, GUST = { name: 'lv_gust', dmg: 0.75, post: 1, unblockable: true, parry: false, stop: 0.04 }, SHRUG = { name: 'lv_shrug', dmg: 1.1, post: 2, big: true, unblockable: true, parry: false, stop: 0.08 }, RISE = { name: 'lv_rise', dmg: 0.8, post: 2, big: true, unblockable: true, parry: false, stop: 0.06 };
 const OVER = { fling: 6, up: 4.2, lie: 0.5, rise: 0.8 }, AWAY = { fling: 5, up: 3.8, lie: 0.4, rise: 0.75 };
 /* its row in KINDS (actors/foes.js) */
-export const LEVIATHAN = { hp: LV.hp, power: 24, posture: 1e9, armor: 0.7, poise: 1, radius: 0.5, height: 2, mass: 60, walk: 4, run: 8, fight: 6, turn: 3, sight: 60, leash: 200, keep: 4, gap: [1, 2], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'lv_end', bloodless: true, metal: false, name: 'The Sky Leviathan', unique: true, loot: [['ember', 1, 5]], gold: [0, 0], think: null };
+export const LEVIATHAN = { hp: LV.hp, power: 28, posture: 1e9, armor: 0.7, poise: 1, radius: 0.5, height: 2, mass: 60, walk: 4, run: 8, fight: 6, turn: 3, sight: 60, leash: 200, keep: 4, gap: [1, 2], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'lv_end', bloodless: true, metal: false, name: 'The Sky Leviathan', unique: true, loot: [['ember', 1, 5]], gold: [0, 0], think: null };
 export const LEVIATHAN_ROW = { id: 'leviathan:0', kind: 'leviathan', zone: 'gate', x: 0, z: -176, y: 0, yaw: 0 };
 
 // ---- where it may go
@@ -121,7 +121,6 @@ function ride(f, tg, dt) {
 const pace = (e, v, dt, a = 12) => { e.v += clamp(v - e.v, -a * dt, a * dt); };
 
 // ---- what its blows do to you
-const swell = [];
 /* the way a body is thrown, turned if it would go over the rail; and it is held inside while it is in the air (`keep`) */
 function flung(f, o, kx, kz, T) { const x = o.pos.x + kx * 5, z = o.pos.z + kz * 5; if (!inside(x, z, 1.5)) { const cx = 0 - o.pos.x, cz = -184 - o.pos.z, l = Math.hypot(cx, cz) || 1; kx = kx * 0.35 + cx / l; kz = kz * 0.35 + cz / l; const m = Math.hypot(kx, kz) || 1; kx /= m; kz /= m; } throwDown(o, f, kx, kz, T); f.lv.held = o; }
 function hits(f, o, def, x, y, z, fx, fz, T) { const a = { n: ++f.swingN, charge: 1 }, r = strike(f, o, def, a, _d.set(x, y, z).clone(), fx, fz); if (r === 'hit' && !o.dead && T) { const kx = o.pos.x - fx, kz = o.pos.z - fz, l = Math.hypot(kx, kz) || 1; flung(f, o, kx / l, kz / l, T); } return r; }
@@ -307,12 +306,12 @@ export function attachLeviathan(f) {
      swung about as it goes over */
   f.eye = (cam, p, dt) => {
     const q = body.p[3]; _c.copy(q).lerp(f.aimAt, open(f) ? 0.8 : 0.35); if (!e.look || e.look.distanceTo(_c) > 14) e.look = _c.clone(); else e.look.lerp(_c, 1 - Math.exp(-9 * dt)); const dx = e.look.x - p.pos.x, dz = e.look.z - p.pos.z, d = Math.hypot(dx, dz);
-    if (d > 1) cam.yaw = dampAngle(cam.yaw, Math.atan2(-dx, -dz), 4.6 * sat((d - 1) / 3), dt); const want = open(f) ? 0.2 : clamp(0.2 - Math.atan2(e.look.y - p.pos.y - 1.2, d + 5) * 0.75, -0.3, 0.22); cam.pitch = damp(cam.pitch, want, 3, dt); cam.eyeFar = damp(cam.eyeFar || 0, open(f) ? 1.6 : 2.6, 2.5, dt);
+    if (d > 1) { const go = angDelta(cam.yaw, dampAngle(cam.yaw, Math.atan2(-dx, -dz), 4.6 * sat((d - 1) / 3), dt)); cam.yaw += clamp(go, -3.4 * dt, 3.4 * dt); } const want = open(f) ? 0.2 : clamp(0.2 - Math.atan2(e.look.y - p.pos.y - 1.2, d + 5) * 0.75, -0.3, 0.22); cam.pitch = damp(cam.pitch, want, 3, dt); cam.eyeFar = damp(cam.eyeFar || 0, open(f) ? 1.6 : 2.6, 2.5, dt);
   };
   const hurt = f.onHurt.bind(f); let last = f.hp; f.onHurt = (from, def, kx, kz) => {
     const lost = Math.max(0, last - f.hp), m = f.mode, k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; hurt(from, def, kx, kz); f.act = null; f.mode = m === 'hurt' ? 'move' : m; f.vel.set(0, 0, 0); f.post = 0; body.u.hit.value.set(e.hx, e.hy, e.hz); last = f.hp;
     if (f.ai !== 'fight') f.aggro(true);
-    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; say('lv_tear', body.sailMid[i], 1); G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; G.emit('leviathan', 'sail', i); } else say('lv_web', body.sailMid[i], 1); } else if (k === 'open') say('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
+    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; say('lv_tear', body.sailMid[i], 1); G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; } else say('lv_web', body.sailMid[i], 1); } else if (k === 'open') say('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
     if (!def.shot && !open(f) && e.state !== 'rise' && !e.shrugT && ++e.inPass >= LV.glide.hits) { e.shrugT = G.t; say('lv_coil', body.p[4], 1); }
   };
   const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; tick(dt, s); };
