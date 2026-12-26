@@ -79,7 +79,8 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
     const s = this.sun.shadow;
-    s.mapSize.set(2048, 2048); s.bias = -0.0005; s.normalBias = 0.06; s.radius = 2.2;
+    s.mapSize.set(2048, 2048); s.bias = -0.00012; s.normalBias = 0.03;   /* five centimetres down the light's way, not twenty: a shadow began that far from what threw it (Session 3654) */
+    s.radius = 2.2;
     this.range = 62;
     Object.assign(s.camera, { left: -this.range, right: this.range, top: this.range, bottom: -this.range, near: 1, far: 420 });
     s.camera.updateProjectionMatrix();
