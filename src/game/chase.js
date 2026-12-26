@@ -14,21 +14,29 @@
      through the rooms over the gate; with you well back it crosses under the gate to the far stair.
    - WHAT WAS MENDED is `PROPS`: a roofer's ladder or a builder's stage where the roofs as built leave a step no
      plain jump climbs. They stand only while the chase does.
-   - LOST: farther behind than `LOSE.far` for `LOSE.secs` and it is gone, and the chase begins again. So does a death.
-   - CAUGHT: a blow that reaches it, or running into it, brings it down: on its knees, hood up. There it ends. */
+   - TO SEE BY (his session's note: "nobody can run what they cannot see"): this night's moon stands high in the
+     north, behind you as you run, and is full (`MOON`; the sky's own two hooks, nobody else's night is changed); the
+     figure's lantern throws a real pool of light on the roof round it; and a lantern on a pole stands at each place
+     one can go wrong. No light follows you.
+   - FALLEN: off the roofs, and you are back on the last firm one in a second or two, behind a fade.
+   - LOST: farther behind than `LOSE.far` and it waits, in sight, its lantern held up; `LOSE.secs` of that and the
+     chase ends without a word and begins again. So does a death.
+   - CAUGHT: a blow that reaches it, or running into it, ends it: bent over and out of breath, a hand on the
+     parapet if there is one, the lantern set down, hood up. No words anywhere. */
 import { G } from './ctx.js';
 import { Zones } from '../world/collide.js';
 import { lambert } from '../render/shared.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
+import { GLOWS } from '../world/cavedark.js';   /* lights that are not fires: game/play.js gives the nearest three a real light */
 import { ROUTE as WHOLE, FORKS, PROPS, STAND } from './chase-route.js';
-/* the written run begins where its body was set down, on your roof: the runner's begins over the plank, on the next roof's edge */
-const FROM = WHOLE.slice(Math.max(0, WHOLE.findIndex((r) => r[2] > -280.3)));
-/* where it waits: on the verge of the next roof, clear of the stack at its ridge, and its first strides from there */
-const ROUTE = [0, 1, 2, 3, 4, 5].map((k) => { const a = STAND.it, b = FROM[6], t = k / 6; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0]; }).concat(FROM.slice(6));
+/* the written run begins where its body was set down, on your roof: the runner's begins over the plank, where it waits */
+const ROUTE = [[STAND.it[0], STAND.it[1], STAND.it[2], 0]].concat(WHOLE.slice(Math.max(0, WHOLE.findIndex((r) => r[2] > STAND.it[2] + 0.4))));
 
 export const PACE = { close: 9, far: 34, fast: 1.12, slow: 0.62, least: 0.3, head: 1.6 };
-export const LOSE = { far: 60, secs: 10 };
+export const LOSE = { far: 40, secs: 20 };
+export const FALL = { drop: 6, near: 26, back: 0.35 };   /* this far under the run where it passes you, and you have fallen */
+export const MOON = { at: [0.3, 0.62, -0.72], k: 2.6 };   /* this night's moon: high in the north, and full */
 export const CATCH = { reach: 1.5, blow: 2.6 };
 export const FORK = { close: 14 };   /* nearer than this when it comes to a fork, and it takes the other way */
 
@@ -38,7 +46,7 @@ const AT = {}; for (const f of FORKS) { let bd = 1e9; ROUTE.forEach((r, i) => { 
 /* ---------------- what was mended: ladders and stages, standing only while the chase does ---------------- */
 const WOOD = 0x6b5138, POLE = 0x4a3a2a;
 function buildProps(zone) {
-  const root = new THREE.Group(); root.name = 'chase:props'; const solid = [];
+  const root = new THREE.Group(); root.name = 'chase:props'; const solid = [], glows = [];
   const wood = lambert({ color: WOOD }), pole = lambert({ color: POLE });
   const box = (m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; return b; };
   for (const p of PROPS) {
@@ -50,6 +58,11 @@ function buildProps(zone) {
       if (p.plank) g.add(box(wood, w, 0.06, len, 0, 0, 0));
       else { g.add(box(pole, 0.09, 0.1, len, -w / 2 + 0.05, 0, 0), box(pole, 0.09, 0.1, len, w / 2 - 0.05, 0, 0)); for (let s = -len / 2 + 0.2; s < len / 2; s += 0.34) g.add(box(wood, w - 0.1, 0.05, 0.09, 0, 0.01, s)); g.add(box(wood, w * 0.5, 0.03, len, 0, -0.03, 0)); }
       root.add(g);
+    } else if (p.t === 'lamp') {
+      /* a lantern on a pole: it shows the way, and is one of the lights the nearest three of which are real */
+      const [x, y, z] = p.at, g = new THREE.Group(); g.position.set(x, y, z); g.add(box(pole, 0.07, 2.1, 0.07, 0, 1.05, 0), box(pole, 0.5, 0.05, 0.05, 0.22, 2.08, 0), box(pole, 0.13, 0.03, 0.13, 0.44, 1.98, 0), box(pole, 0.13, 0.03, 0.13, 0.44, 1.76, 0));
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.8, 1.6, 0.5), fog: false })); fl.position.set(0.44, 1.87, 0); g.add(fl); root.add(g);
+      const row = { zone: 'ironhaven', x: x + 0.44, y: y + 1.5, z, glow: true, dark: 1, r: 0.62, reach: 15, color: [1.0, 0.62, 0.26] }; GLOWS.push(row); glows.push(row);
     } else if (p.t === 'deck') {
       /* a builder's stage: boards on poles, down to the ground or to `foot` */
       const [x, y, z] = p.at, hx = p.hx, hz = p.hz, yaw = p.yaw || 0, foot = p.foot ?? zone.ground(x, z);
@@ -61,7 +74,7 @@ function buildProps(zone) {
     }
   }
   G.scene.add(root);
-  return { root, remove() { G.scene.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const f of solid) zone.remove(f); const a = zone.floors; for (let i = a.length - 1; i >= 0; i--) if (solid.includes(a[i])) a.splice(i, 1); } };
+  return { root, remove() { G.scene.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const q of glows) { const i = GLOWS.indexOf(q); if (i >= 0) GLOWS.splice(i, 1); } for (const f of solid) zone.remove(f); const a = zone.floors; for (let i = a.length - 1; i >= 0; i--) if (solid.includes(a[i])) a.splice(i, 1); } };
 }
 
 /* ---------------- the runner: a body that goes where the written run went ---------------- */
@@ -84,7 +97,8 @@ function makeRunner() {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: new THREE.Color(2.4, 1.35, 0.45), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.scale.setScalar(0.8);
   lamp.add(glow, halo, cage); cage.position.y = 0.11; cage.scale.set(0.5, 0.5, 0.5); lamp.position.set(0, -0.2, 0); rig.bones.handL.add(lamp);   /* carried low in the left hand, so it swings as it runs and is seen from before and behind */
   G.scene.add(rig.root);
-  return { rig, anim, lamp, halo, s: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, look: null, gesture: null, fall: null, reach: 0, sneak: false } };
+  const light = { zone: 'ironhaven', x: 0, y: 0, z: 0, glow: true, dark: 1, r: 0.7, reach: 16, color: [1.0, 0.62, 0.26] }; GLOWS.push(light);
+  return { rig, anim, lamp, halo, light, s: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, look: null, gesture: null, fall: null, reach: 0, sneak: false } };
 }
 
 const P = {}, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -93,17 +107,24 @@ export const Chase = {
   /* the props alone, for a check that tries the route before anything runs it */
   mend(on = true) { if (this.props) { this.props.remove(); this.props = null; } if (on) this.props = buildProps(Zones.ironhaven); return this.props; },
   begin(again) {
-    this.end(); this.mend(true); this.on = true; this.patrolWas = !!G.patrolOff; G.patrolOff = true; this.again = again || null; G.chase = this; this.R = ROUTE; this.took = null;
-    this.phase = 'wait'; this.u = 0; this.t = 0; this.far = 0; this.rate = 0; this.stride = 0; this.seen = 0; this.time = 0;
-    this.runner = makeRunner(); this.yaw = STAND.yaw || 0; this.tick = { update: (dt) => this.update(dt) }; G.actors.push(this.tick); this.pose(0, 0);
+    this.end(); this.on = true; this.live = false; this.patrolWas = !!G.patrolOff; G.patrolOff = true; this.again = again || null; G.chase = this; this.phase = 'wait';
+    this.tick = { update: (dt) => this.update(dt) }; G.actors.push(this.tick); if (G.zone === 'ironhaven' && G.jumped === ID) this.start();
+  },
+  /* once the city is the place you stand in (a link opened from anywhere else loads it first): the props, the moon, the figure */
+  start() {
+    this.live = true; this.mend(true); this.R = ROUTE; this.took = null;
+    this.phase = 'wait'; this.u = 0; this.t = 0; this.far = 0; this.rate = 0; this.stride = 0; this.seen = 0; this.time = 0; this.firm = []; this.firmT = 0; this.backT = 0; this.held = 0; this.wall = 0; this.falls = 0; this.down = null;
+    if (G.sky) { G.sky.moonAt = new THREE.Vector3(...MOON.at).normalize(); G.sky.moon = MOON.k; }
+    this.runner = makeRunner(); this.yaw = STAND.yaw || 0; this.pose(0, 0);
   },
   end() {
     this.mend(false); if (this.tick) { const i = G.actors.indexOf(this.tick); if (i >= 0) G.actors.splice(i, 1); this.tick = null; }
-    if (this.runner) { G.scene.remove(this.runner.rig.root); this.runner = null; }
+    if (this.runner) { const r = this.runner, i = GLOWS.indexOf(r.light); if (i >= 0) GLOWS.splice(i, 1); G.scene.remove(r.rig.root); if (r.lamp.parent) r.lamp.parent.remove(r.lamp); this.runner = null; }
+    if (this.on && G.sky) { G.sky.moonAt = null; G.sky.moon = 1; }
     if (G.music === MUSIC) G.music = null; if (this.on) { G.patrolOff = this.patrolWas; if (G.ironfolk) G.ironfolk.on = true; } this.on = false; this.phase = 'off'; if (G.chase === this) G.chase = null;
   },
   /* how fast the run is played back, by how far behind you are */
-  pace(d) { return PACE.fast + (PACE.slow - PACE.fast) * smooth(PACE.close, PACE.far, d); },
+  pace(d) { return (PACE.fast + (PACE.slow - PACE.fast) * smooth(PACE.close, PACE.far, d)) * (1 - smooth(PACE.far, LOSE.far, d)); },
   /* the body put where the run is, and animated as what it was doing there */
   pose(dt, rate) {
     const r = this.runner, s = r.s, R = this.R; at(R, this.u, P);
@@ -115,7 +136,8 @@ export const Chase = {
     return P;
   },
   update(dt) {
-    if (!this.on || !this.runner) return;
+    if (!this.on) return;
+    if (!this.live) { if (G.zone === 'ironhaven' && G.jumped === ID) this.start(); else if (G.jumped && G.jumped !== ID) this.end(); return; }
     if (G.jumped !== ID || G.zone !== 'ironhaven') { this.end(); return; }   /* the jump-in was left: nothing of it stays */
     if (G.ironfolk && G.ironfolk.on) G.ironfolk.on = false;   /* the streets are empty (the townsfolk arrive a moment after the city does) */
     const p = G.player, r = this.runner, s = r.s, R = this.R; this.t += dt;
@@ -123,9 +145,9 @@ export const Chase = {
     this.behind = d3;
     if (this.phase === 'wait') {
       /* on the roof's edge, looking at you: it goes when you come for it, or soon enough anyway */
-      this.yaw = Math.atan2(-dx, -dz); this.pose(dt, 0); s.look = V.set(p.pos.x, p.pos.y + 1.55, p.pos.z); s.vx = s.vz = 0;
+      this.yaw = Math.atan2(-dx, -dz); this.pose(dt, 0); s.look = V.set(p.pos.x, p.pos.y + 1.55, p.pos.z); s.vx = s.vz = 0; s.gesture = HELD_UP;
       const moved = Math.hypot(p.pos.x - STAND.you[0], p.pos.z - STAND.you[1]);
-      if (this.t > STAND.wait || (this.t > 1.2 && moved > 1.5)) { this.phase = 'run'; this.t = 0; G.music = MUSIC; G.emit('chase', 'run'); }
+      if (this.t > STAND.wait || (this.t > 0.4 && moved > 1.5)) { this.phase = 'run'; this.t = 0; G.music = MUSIC; G.emit('chase', 'run'); }
     } else if (this.phase === 'run') {
       this.time += dt;
       /* the fork: which way down the row's end, by where you are when it gets there */
@@ -133,51 +155,79 @@ export const Chase = {
       let rate = this.pace(d3); const slip = SLIPS.find((q) => this.u >= q[0] && this.u < q[0] + q[1]);
       if (slip) { rate *= 0.5; if (this.slipped !== slip) { this.slipped = slip; if (G.sound) { G.sound.play('gg_stone', { at: r.rig.root.position, vol: 0.22, pitch: 1.9 }); G.sound.play('step_stone', { at: r.rig.root.position, vol: 0.5, pitch: 1.6 }); } } }
       if (P.m === 2) rate = Math.min(rate, 0.9);   /* a pull up is not hurried */
+      if (P.m !== 0) rate = Math.max(rate, PACE.slow);   /* nobody waits in the air */
+      this.held = Math.max(0, this.held - dt); if (this.held > 0 && P.m === 0) rate = 0;   /* (while you are set back on a roof) */
+      const waits = rate < 0.05;
       this.rate = rate; this.u = Math.min((this.R.length - 1) / 10, this.u + dt * rate);
       const was = P.m; this.pose(dt, rate);
+      if (waits) { let q = Math.atan2(-dx, -dz) - this.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); this.yaw += q * Math.min(1, dt * 5); s.yaw = this.yaw; r.rig.root.rotation.y = this.yaw; s.vx = s.vz = 0; s.gesture = HELD_UP; }   /* far behind: it waits, turned to you, the lantern held up */
       /* it looks back now and then, more often when you are close */
       this.seen -= dt; const lookFor = d3 < 16 ? 0.9 : 0.5; if (this.seen < -2.6) this.seen = lookFor;
-      s.look = this.seen > 0 && P.m === 0 ? V.set(p.pos.x, p.pos.y + 1.5, p.pos.z) : null;
+      s.look = (this.seen > 0 || waits) && P.m === 0 ? V.set(p.pos.x, p.pos.y + 1.5, p.pos.z) : null;
       /* its feet, heard: slate under them on the roofs, stone in the street */
       if (P.m === 0) { this.stride += Math.hypot(s.vx, s.vz) * dt; if (this.stride > 1.25) { this.stride = 0; if (G.sound) G.sound.play('step_stone', { at: r.rig.root.position, vol: 0.34, pitch: s.y > 228 ? 1.45 : 1 }); } }
       else if (was === 0 && P.m === 1 && G.sound) G.sound.play('jump', { at: r.rig.root.position, vol: 0.3 });
       if (this.u >= (this.R.length - 1) / 10 - 0.01) { this.phase = 'bay'; this.t = 0; }
-      /* lost: too far behind for too long, and it is gone */
-      this.far = d3 > LOSE.far ? this.far + dt : 0;
-      if (this.far > LOSE.secs) { this.phase = 'lost'; this.t = 0; G.emit('chase', 'lost'); G.emit('banner', 'Lost', 'It is gone over the wall. Again.'); }
+      /* lost: it has waited long enough, and the try ends without a word */
+      this.far = waits && !this.held ? this.far + dt : 0;
+      if (this.far > LOSE.secs) { this.phase = 'lost'; this.t = 0; G.emit('chase', 'lost'); if (this.fade) this.fade(1, 0.9); }
       else if (this.caught(p, d, dy)) return;
+      this.fallen(p, dt);
     } else if (this.phase === 'bay') {
       /* nowhere left to run: it turns to face you */
       this.yaw += Math.atan2(Math.sin(Math.atan2(-dx, -dz) - this.yaw), Math.cos(Math.atan2(-dx, -dz) - this.yaw)) * Math.min(1, dt * 6); this.pose(dt, 0); s.vx = s.vz = 0; s.yaw = this.yaw; r.rig.root.rotation.y = this.yaw;
-      s.look = V.set(p.pos.x, p.pos.y + 1.5, p.pos.z); this.time += dt; this.caught(p, d, dy);
+      s.look = V.set(p.pos.x, p.pos.y + 1.5, p.pos.z); this.time += dt; if (!this.caught(p, d, dy)) this.fallen(p, dt);
     } else if (this.phase === 'caught') {
-      /* brought down: a stagger, then on its knees with its hands up, hood still on */
-      s.vx = s.vz = s.vy = 0; s.look = null; s.mode = this.t < 0.45 ? 'stagger' : 'move'; s.u = Math.min(1, this.t / 0.45); s.sneak = this.t >= 0.45; s.gesture = this.t >= 0.45 ? 'pray' : null;
+      /* run down: a stagger, then bent over and out of breath, a hand on the parapet where there is one, the lantern set down */
+      s.vx = s.vz = s.vy = 0; s.look = null; s.sneak = false; s.mode = this.t < 0.45 ? 'stagger' : 'move'; s.u = Math.min(1, this.t / 0.45); s.gesture = this.t >= 0.45 && !(this.wall && this.step > 0) ? (this.wall ? SPENT_WALL : SPENT) : null;
+      if (this.wall && this.step > 0 && this.t >= 0.3) { const m = Math.min(this.step, dt * 2.2); this.step -= m; s.x -= Math.sin(this.wall) * m; s.z -= Math.cos(this.wall) * m; r.rig.root.position.set(s.x, s.y, s.z); s.vx = -Math.sin(this.wall) * 2.2; s.vz = -Math.cos(this.wall) * 2.2; }   /* a step or two to the parapet */
+      if (this.wall && this.t >= 0.3) { let q = this.wall - this.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); this.yaw += q * Math.min(1, dt * 5); s.yaw = this.yaw; r.rig.root.rotation.y = this.yaw; }
+      if (this.t >= 0.7 && !this.down && !(this.wall && this.step > 0)) { const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), lx = -0.55, lz = -0.1; this.down = true; r.lamp.parent.remove(r.lamp); r.lamp.position.set(s.x + lx * c + lz * sn, s.y + 0.2, s.z - lx * sn + lz * c); r.lamp.rotation.set(0, 0, 0); G.scene.add(r.lamp); }
       if (this.t > 1.4 && G.music === MUSIC) G.music = null;
     } else if (this.phase === 'lost') {
-      r.rig.root.visible = false; if (this.t > 1.6 && this.again) { const again = this.again; this.again = null; again(); return; }
+      if (this.t > 0.9) r.rig.root.visible = false; if (this.t > 1.3 && this.again) { const again = this.again; this.again = null; again(); return; }
     }
-    /* the lantern's glow keeps a size on the screen: a point of light at sixty metres, a small flame near */
-    r.halo.material.opacity = 0.75 + 0.2 * Math.sin(G.t * 9.3) * Math.sin(G.t * 3.1); r.halo.scale.setScalar(Math.max(0.75, G.camera.position.distanceTo(r.rig.root.position) * 0.034));
     r.anim.update(dt, s);
+    /* the lantern's glow: a point of light kept at a size on the screen from far off, a small flame near; and the
+       pool of light it throws goes where it goes */
+    r.lamp.getWorldPosition(V); r.light.x = V.x; r.light.y = V.y - 0.35; r.light.z = V.z;
+    const cd = G.camera.position.distanceTo(V), nearK = smooth(5, 12, cd);
+    r.halo.material.opacity = (0.45 + 0.3 * nearK) + 0.15 * Math.sin(G.t * 9.3) * Math.sin(G.t * 3.1); r.halo.scale.setScalar(0.24 + (Math.max(0.75, cd * 0.034) - 0.24) * nearK);
+  },
+  /* off the roofs: back on the last firm one, behind a fade. Where the written run passes nearest you says how high you should be */
+  fallen(p, dt) {
+    if (this.backT > 0) { this.backT -= dt; if (p.vel.y < -4) p.vel.y = -4;   /* (nobody lands hard behind the fade) */ if (this.backT <= 0) { const f = this.firm[0]; if (f) { p.pos.set(f[0], f[1] + 0.05, f[2]); p.vel.set(0, 0, 0); p.yaw = f[3]; p.grounded = true; if (G.cam) G.cam.yaw = f[3]; } this.firm.length = Math.min(1, this.firm.length); if (this.fade) this.fade(0, 0.5); } return; }
+    if (p.dead) return;
+    const R = this.R, i1 = Math.min(R.length - 1, Math.ceil(this.u * 10) + 20); let best = 1e9, by = 0;
+    for (let i = 0; i <= i1; i += 2) { const q = R[i], e = (q[0] - p.pos.x) ** 2 + (q[2] - p.pos.z) ** 2; if (e < best) { best = e; by = q[1]; } }
+    best = Math.sqrt(best);
+    if (best < FALL.near && p.pos.y < by - FALL.drop) { this.falls++; this.backT = FALL.back; this.held = 2.2; if (this.fade) this.fade(1, FALL.back * 0.9); return; }
+    this.firmT -= dt; if (p.grounded && best < 4 && Math.abs(p.pos.y - by) < 2.5 && this.firmT <= 0) { this.firmT = 0.4; this.firm.push([p.pos.x, p.pos.y, p.pos.z, p.yaw]); if (this.firm.length > 3) this.firm.shift(); }
   },
   caught(p, d, dy) {
     const hit = p.act && p.hitting && p.hitting() && d < CATCH.blow && Math.abs(dy) < 1.8, ran = d < CATCH.reach && Math.abs(dy) < 1.4;
     if (!hit && !ran) return false;
     this.phase = 'caught'; this.t = 0; this.where = this.u; if (G.sound) G.sound.play(hit ? 'hit_dull' : 'tackle', { at: this.runner.rig.root.position, vol: 0.7 });
-    G.emit('chase', 'caught'); G.emit('banner', 'Caught', 'In ' + Math.round(this.time) + ' seconds. That is the end of this try.');
+    /* a parapet within reach of where it stands: it turns to it and leans on it */
+    { const s = this.runner.s, Z = Zones.ironhaven; this.wall = 0; this.step = 0;
+      for (const far of [0.6, 0.9, 1.2, 1.5, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8, 4.2]) { for (let k = 0; k < 16 && !this.wall; k++) { const a = this.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.39, h = Z.groundAt(s.x - Math.sin(a) * far, s.z - Math.cos(a) * far, s.y + 1.6) - s.y; if (h > 0.7 && h < 1.4 && Z.clearAt(s.x - Math.sin(a) * (far - 0.6), s.z - Math.cos(a) * (far - 0.6), s.y + 0.3, 1.3, null, 0.42)) { this.wall = a || 1e-6; this.step = Math.max(0, far - 0.6); }   /* (and room to stand at it: not at the flag's pole) */ } if (this.wall) break; } }
+    G.emit('chase', 'caught');
     return true;
   },
 };
 const MUSIC = 'skirmish', ID = 'ironhaven-chase';
+/* three things it does with its hands that no gesture had: the lantern held up to be seen; bent over, hands on its knees; and one hand on a parapet */
+const HELD_UP = (P) => { P.lw = 1; P.lh.set(-0.34, 1.86, -0.16); };
+const SPENT = (P, t) => { const b = Math.sin(t * 5.2) * 0.035; P.lean += 0.5 + b; P.crouch += 0.1 - b * 0.5; P.head = -0.25; P.rw = 1; P.lw = 1; P.rh.set(0.2, 0.6 - b, -0.3); P.lh.set(-0.2, 0.6 - b, -0.3); };
+const SPENT_WALL = (P, t) => { const b = Math.sin(t * 5.2) * 0.035; P.lean += 0.5 + b; P.crouch += 0.07; P.head = -0.34; P.rw = 1; P.lw = 1; P.rh.set(0.24, 1.04, -0.62); P.rd.set(0, 1, -0.1); P.lh.set(-0.2, 0.62 - b, -0.26); };
 /* where it loses time: a loose tile under its foot, [seconds into the run, how long] */
 export const SLIPS = [[9.5, 0.7], [22.5, 0.7], [31, 0.6]];
 G.chaseKit = { Chase, ROUTE, FORKS, PROPS, STAND, at };
 
 /* the jump-in (game/jumps.js spreads it in): past midnight, clear, on the roofs at the head of the King's Way */
-export const chaseJumps = ({ again, findDay, S }) => ({
-  [ID]: { name: 'Ironhaven: a chase over the roofs', what: 'Past midnight on the roofs at the top of the King’s Way, the streets empty and the moon up. A hooded figure with a lantern at its belt stands on the next roof’s edge, looks at you, and runs: over a plank, down the long row of roofs, down a builder’s stage to the street, and up onto the city wall. Run it down. A blow or running into it brings it down, and there this try ends. Fall far behind for ten seconds and it is gone, and you begin again. You have no powers here: sprint and the plain jump are enough.', hour: 0.7, zone: 'ironhaven',
-    say: 'Run it down. Sprint, and jump the gaps.',
-    at: [STAND.you[0], STAND.you[1], Math.atan2(-(ROUTE[0][0] - STAND.you[0]), -(ROUTE[0][2] - STAND.you[1])) + 0.22], y: STAND.y,
-    setup() { S.w.day = findDay('clear', 0.7); S.c.glide = false; }, open() { Chase.begin(again); } },
+export const chaseJumps = ({ again, findDay, S, fade }) => ({
+  [ID]: { name: 'Ironhaven: a chase over the roofs', what: 'Past midnight on the roofs at the top of the King’s Way, the streets empty and a full moon behind you. A hooded figure holds up a lantern at the far end of a plank, looks at you, and runs: down the long row of roofs, down a builder’s stage to the street, and up onto the city wall. Run it down. A blow or running into it ends the try. Fall off a roof and you are set back on it. Fall far behind and it waits for you; twenty seconds of that and the try begins again. You have no powers here. Nothing is saved.', hour: 0.7, zone: 'ironhaven',
+    say: 'Run it down: straight over the plank. Sprint, and jump the gaps.',
+    at: [STAND.you[0], STAND.you[1], Math.atan2(-(ROUTE[0][0] - STAND.you[0]), -(ROUTE[0][2] - STAND.you[1]))], y: STAND.y, pitch: 0.38,   /* looked down on a little, so that the plank is seen over your own head */
+    setup() { S.w.day = findDay('clear', 0.7); S.c.glide = false; }, open() { Chase.fade = fade || null; Chase.begin(again); } },
 });

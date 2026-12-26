@@ -1,6 +1,6 @@
 // The chase over Ironhaven's roofs, proved and written down (src/game/chase.js; Session 3652).
 //
-//   node tools/chase.mjs            five chases, each followed by a body with no powers at all that is a little
+//   node tools/chase.mjs            the first four seconds twice (forward only; with a jump), then five chases, each followed by a body with no powers at all that is a little
 //                                   worse than the one before (it stands still more often): which way the runner
 //                                   took, whether it was caught, how long it took and how far ahead it got
 //   node tools/chase.mjs --record   runs the route and its second way once each with that body and writes the rows
@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { open } from '../tests/lib/kit.mjs';
 
 const WAY = [
-  [-25.53, -291.45], [-18.5, -291.45], [-11.5, -291.5], [-11.6, -287.9], [-13.5, -279.8], [-13.6, -277.3],
+  [-11.6, -292.4], [-11.6, -287.6, "n", 0.5], [-11.6, -280.0, "n", 0.5], [-11.9, -278.2, "n", 0.6], [-13.6, -275.4],
   [-13.65, -269.6], [-13.2, -260.57], [-13.9, -251.82], [-13.7, -242.97], [-13.55, -234.72], [-13.05, -227.32],
   [-13.25, -220.13], [-13, -212.9], [-13.45, -205.25], [-13.6, -197.32], [-13.15, -188.8], [-13.45, -181.1],
   [-13.6, -173.5], [-13.7, -164.6], [-13.55, -156.22], [-13.7, -147.85], [-13.1, -138.88], [-13.15, -130.8],
@@ -22,7 +22,7 @@ const WAY = [
   [-18.6, -102.7], [-25, -102.7], [-31, -102.2], [-22, -99.5], [-8.8, -99.2], [12, -98.5],
   [30, -93], [46.6, -89.2], [45.6, -86.8, "n", 0.6], [40, -86.4, "n", 0.6], [34, -86.05, "n", 0.6], [29, -85.75, "n", 0.6],
   [26.3, -85.3, "n", 0.6], [24.2, -84.4, null, 0.6], [24, -82, null, 0.7], [36, -83, "n"], [44.2, -84, "n"], [46.4, -85, "n", 0.6],
-  [48.8, -86.7, "n", 0.6], [53, -87, "n", 0.6], [58.6, -87.3, "n", 0.6], [60.4, -86.2, "n", 0.6], [63.5, -84.8, "n"],
+  [48.8, -86.7, "n", 0.6], [53, -87, "n", 0.6], [58.6, -87.3, "n", 0.6], [60.4, -86.2, "n", 0.6], [63.5, -84.8, "n"], [61.3, -81.6, "n", 0.4],
 ];
 /* the second way, from the stage's last deck: the gate's west stair and through the rooms over the gate */
 const WEST = [
@@ -30,7 +30,7 @@ const WEST = [
   [-34, -86.05, "n", 0.6], [-29, -85.75, "n", 0.6], [-26.3, -85.3, "n", 0.6], [-24.2, -84.4, null, 0.6], [-24.0, -82.0, null, 0.7], [-21.5, -81.4, "n", 0.6],
   [-14, -80.9, "n", 0.8], [-6.5, -80.4, "n", 0.6], [0, -80.2, "n", 0.8], [6.5, -80.4, "n", 0.6], [14, -80.9, "n", 0.8], [21.5, -81.4, "n", 0.6],
   [24, -82, "n", 0.8], [36, -83.0, "n"], [44.2, -84.0, "n"], [46.4, -85.0, "n", 0.6], [48.8, -86.7, "n", 0.6], [53, -87.0, "n", 0.6],
-  [58.6, -87.3, "n", 0.6], [60.4, -86.2, "n", 0.6], [63.5, -84.8, "n"],
+  [58.6, -87.3, "n", 0.6], [60.4, -86.2, "n", 0.6], [63.5, -84.8, "n"], [61.3, -81.6, "n", 0.4],
 ];
 const FILE = new URL('../src/game/chase-route.js', import.meta.url);
 
@@ -79,6 +79,13 @@ if (process.argv.includes('--record')) {
   { const i = s.indexOf('export const ROUTE'); s = s.slice(0, i) + 'export const ROUTE = [\n' + rows(a.rec, '  ') + '\n];\n'; }
   fs.writeFileSync(FILE, s); console.log('written: the route ' + a.rec.length + ' rows (' + a.t + ' s), the second way ' + b.rec.length + ' rows (' + b.t + ' s)');
 } else {
+  /* the first four seconds, for one who only holds forward and sprint with their eyes on the lantern, and one who jumps at the roof's edge */
+  for (const [what, jumpAt] of [['forward and sprint only', 0], ['and a jump at the edge', -288.6]]) {
+    const r = await page.evaluate((jumpAt) => { G.jump('ironhaven-chase'); G.run(30, 1 / 60); const C = G.chase, p = G.player, hp0 = p.hp; let jumped = false; p.canLeap = false; G.hold('forward', true); G.hold('sprint', true);
+      for (let i = 0; i < 240; i++) { const s = C.runner.s; G.cam.yaw = Math.atan2(-(s.x - p.pos.x), -(s.z - p.pos.z)); if (jumpAt && !jumped && p.pos.z > jumpAt) { G.tap('jump'); jumped = true; } G.run(1, 1 / 60); }
+      G.hold('forward', false); G.hold('sprint', false); return { falls: C.falls, hurt: Math.round(hp0 - p.hp), on: p.grounded && p.pos.y > 250, behind: Math.round(C.behind) }; }, jumpAt);
+    console.log('first four seconds, ' + what + ': ' + (r.on && !r.falls ? 'on the roofs' : 'FELL') + ', ' + r.behind + ' m behind it, hurt ' + r.hurt);
+  }
   console.log('try  way   caught  secs  nearest  farthest  hurt');
   for (let k = 0; k < 5; k++) {
     const r = await page.evaluate(({ WAY, WEST, k }) => { G.jump('ironhaven-chase'); G.run(30, 1 / 60); const B = window.Bot, C = G.chase, p = G.player, hp0 = p.hp;

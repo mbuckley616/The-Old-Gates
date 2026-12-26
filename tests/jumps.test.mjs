@@ -1274,7 +1274,9 @@ try {
      when the jump-in is left */
   const chase = await page.evaluate(() => {
     G.noDraw = true; G.jump('ironhaven-chase'); G.run(30, 1 / 60); const C = G.chase, Z = G.Zones.ironhaven, K = G.chaseKit, out = { wait: C && C.phase, floors: Z.floors.length };
-    G.run(60 * 7, 1 / 60); out.run = C.phase; out.moved = +Math.hypot(C.runner.s.x - K.STAND.it[0], C.runner.s.z - K.STAND.it[2]).toFixed(1); out.music = G.music;
+    /* (one who only holds forward and sprint, eyes on the lantern, is still on the roofs four seconds on: the plank lies on that line) */
+    { const p = G.player; p.canLeap = false; G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 240; i++) { G.cam.yaw = Math.atan2(-(C.runner.s.x - p.pos.x), -(C.runner.s.z - p.pos.z)); G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); out.first = [C.falls, p.grounded && p.pos.y > 250, Math.round(C.behind) < 25].join(); }
+    G.run(60 * 3, 1 / 60); out.run = C.phase; out.moved = +Math.hypot(C.runner.s.x - K.STAND.it[0], C.runner.s.z - K.STAND.it[2]).toFixed(1); out.music = G.music;
     /* (on its feet means a floor at its height under it, or within half a metre: a stride is written as the foot leaves a step's edge) */
     const on = (r) => [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([a, b]) => Math.abs(Z.groundAt(r[0] + a, r[2] + b, r[1] + 0.6) - r[1]) <= 0.4);
     let air = 0, n = 0; for (const R of [K.ROUTE, ...K.FORKS.map((f) => f.rows)]) for (const r of R) if (r[3] === 0) { n++; if (!on(r)) air++; }
@@ -1282,7 +1284,7 @@ try {
     G.jump('ironhaven-kit'); G.run(10, 1 / 60); out.left = [!!G.chase, Z.floors.length < out.floors, !!G.scene.getObjectByName('chase:props'), G.music || null].join();
     out.errs = G.errs.length; return out;
   });
-  t.check(`the chase over Ironhaven’s roofs: the figure waits, then runs; every stride of its written run is on a roof, a prop or a stair; nothing stays when the link is left — ${JSON.stringify(chase)}`, chase.wait === 'wait' && chase.run === 'run' && chase.moved > 8 && chase.n > 500 && chase.air === 0 && chase.left === 'false,true,false,' && !chase.errs);
+  t.check(`the chase over Ironhaven’s roofs: the figure waits, then runs; holding forward and sprint alone crosses the plank; every stride of its written run is on a roof, a prop or a stair; nothing stays when the link is left — ${JSON.stringify(chase)}`, chase.wait === 'wait' && chase.first === '0,true,true' && chase.run === 'run' && chase.moved > 8 && chase.n > 500 && chase.air === 0 && chase.left === 'false,true,false,' && !chase.errs);
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
