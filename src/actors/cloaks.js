@@ -16,7 +16,7 @@ import { lambert, mergeGeos } from '../render/shared.js';
 const hx = (h) => new THREE.Color(h), mixc = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
 const frac = (v) => v - Math.floor(v), hash = (n) => frac(Math.sin(n * 127.1 + 31.7) * 43758.5453);
 const grain = (x, y, k = 1) => 1 + k * (hash(Math.round(x * 90) * 7 + Math.round(y * 90) * 13) - 0.5);
-const WOOL = { fall: 1, keep: 0, blow: 1, stiff: 0 }, HIDE = { fall: 1.35, keep: 0.05, blow: 0.25, stiff: 0.9 }, FINE = { fall: 0.8, keep: -0.008, blow: 1.3, stiff: 0 }, SACK = { fall: 1.1, keep: 0.03, blow: 0.6, stiff: 0.35 }, FUR = { fall: 1.3, keep: 0.035, blow: 0.4, stiff: 0.5 };
+const WOOL = { fall: 1, keep: 0, blow: 1, stiff: 0 }, HIDE = { fall: 1.35, keep: 0.05, blow: 0.25, stiff: 0.9 }, FINE = { fall: 0.86, keep: -0.008, blow: 1.0, stiff: 0 }, SACK = { fall: 1.1, keep: 0.03, blow: 0.6, stiff: 0.35 }, FUR = { fall: 1.3, keep: 0.035, blow: 0.4, stiff: 0.5 };
 export const CUT = {
   straight: () => 1,
   round: (u) => 1 - 0.3 * Math.pow(Math.abs(u * 2 - 1), 2.2),
@@ -63,7 +63,7 @@ function collar(rig, hex) {
 /* the cloak a body's look asks for, or null for a body that wears none */
 export function cloakFor(rig, spec) {
   const k = cloakOf(spec); if (!k) return null;
-  const cut = CUT[k.hem] || CUT.straight, cape = new Cape(rig, { length: k.len, width: k.wide || 0.19, cut, cloth: k.cloth, paint: (u, v, x, y, last) => k.paint(x, y, u, v, last) });
+  const cut = CUT[k.hem] || CUT.straight, cape = new Cape(rig, { length: k.len, width: k.wide || 0.205, cut, cloth: k.cloth, paint: (u, v, x, y, last) => k.paint(x, y, u, v, last) });
   if (k.collar) cape.collar = collar(rig, k.collar);
   cape.kind = spec.cloak; return cape;
 }

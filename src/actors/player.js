@@ -8,6 +8,7 @@ import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK } from './anim.js';
 import { cloakFor } from './cloaks.js';
+const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -595,6 +596,12 @@ export class Player extends Actor {
        this update, the cloak was pinned where the standing shoulders had been and hung in the air over a seated back
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
+    /* the glide is a power and needs no cloak (his word of 26 Dec 2026: "I don't think the cloak is what you glide on").
+       With none on, or one too short to hold out, the air itself shows off the hands: a thin pale thread from each, quiet */
+    if (this.gliding && (!this.cape || this.cape.reach <= 0.75) && G.fx && !G.noDraw) {
+      this.airAcc = (this.airAcc || 0) + dt * 26; const B = this.rig.bones;
+      while (this.airAcc >= 1) { this.airAcc -= 1; for (const h of [B.handL, B.handR]) { _air.setFromMatrixPosition(h.matrixWorld); G.fx.soft.emit(_air.x, _air.y, _air.z, this.vel.x * 0.25, this.vel.y * 0.25 + 0.2, this.vel.z * 0.25, 0.45, 0.035, 0.86, 0.9, 0.95, 0.11, 0, 1.2, 0.1); } }
+    }
     if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
