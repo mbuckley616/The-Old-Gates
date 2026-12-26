@@ -79,7 +79,7 @@ const SWORD = 0.29, SHAKE = 35;
 function steady(f) {
   const hurt = f.onHurt.bind(f);
   f.onHurt = (from, def, kx, kz) => {
-    const p = f.parked, set = p.P.steady && def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && (!def.hold || G.t - p.shook < p.P.steady);
+    const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && (def.hold ? G.t - p.shook < p.P.steady : p.P.keeps < 1);
     hurt(from, set ? { ...def, big: false } : def, kx, kz); if (def.hold && !def.shot && !open(f)) p.shook = G.t;   /* each one keeps its feet set for as long again: it is stopped by the next only when they have been let alone */
   };
 }
