@@ -33,6 +33,7 @@ import { rng, dampAngle } from '../core/util.js';
 import { G, say } from '../game/ctx.js';
 import { S, learn } from '../game/state.js';
 import { buildHuman } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 
 export const ROAD = {
@@ -80,7 +81,7 @@ const HOBS = [
 class Watchers {
   constructor(scene) {
     this.list = HOBS.map((o, i) => {
-      const [x, z] = ROAD.folk[i], rig = buildHuman(o.look), anim = new HumanAnim(rig, { scale: o.scale, r: rng('walk:oldroad:' + i) });
+      const [x, z] = ROAD.folk[i], rig = person(o.look), anim = new HumanAnim(rig, { scale: o.scale, r: rng('walk:oldroad:' + i) });
       rig.root.visible = false; scene.add(rig.root);
       return { o, x, z, y: null, rig, anim, yaw: 0, st: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 } };
     });

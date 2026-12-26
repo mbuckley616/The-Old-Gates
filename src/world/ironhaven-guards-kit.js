@@ -8,6 +8,7 @@
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { Cape } from '../actors/cape.js';
 import { lambert, RIM } from '../render/shared.js';
@@ -100,7 +101,7 @@ export function hang(w, dt, d, moving) {
 }
 /* one body: made the first time it is wanted, so that the region's load does not pay for it */
 export function body(w, group) {
-  w.rig = buildHuman(w.look); w.anim = new HumanAnim(w.rig, { scale: w.scale, r: rng('walk:guard:' + w.id) });
+  w.rig = person(w.look); w.anim = new HumanAnim(w.rig, { scale: w.scale, r: rng('walk:guard:' + w.id) });
   w.rig.mesh.frustumCulled = true; w.rig.root.visible = false; group.add(w.rig.root); cloak(w, group);
 }
 

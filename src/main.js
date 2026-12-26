@@ -26,7 +26,7 @@ import { Shelter } from './world/shelter.js'; import './world/shelter-places.js'
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
-import { wirePeople } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
+import { wirePeople, People } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
 import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
@@ -215,6 +215,7 @@ async function boot() {
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
+    People.update(dt, camera);   /* who wears the new body, near and far; nothing while its switch is off (actors/people.js; Session 3610) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
     if (run) Haunt.update(G.sky.hour, spawnFoes);   /* the shrine's Wraiths, by the hour (world/shrine.js) */
     if (G.zone === 'deepwood') Garrison.update(run ? dt : 0, G.sky.hour, p);
