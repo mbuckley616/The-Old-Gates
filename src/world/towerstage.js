@@ -18,7 +18,7 @@ import { WORN, place } from './valefour.js';
 /* the tower's three: `bow`, how far round from the breach's middle he stands and how far
    out from the tower's: on the broken wall's own lip, for from a step inside it the lip hid the meadow from him; `foot`, the
    two below as a bearing (from the door's) and a distance; `sight`, how far he sees, and how far they do */
-export const LOOKOUT = { bow: [0.12, 2.75], foot: [[-0.5, 8, 'sword'], [0.62, 9.5, 'axe']], sight: [18, 11] };
+export const LOOKOUT = { bow: [0.12, 2.75], hp: 64, foot: [[-0.5, 8, 'sword'], [0.62, 9.5, 'axe']], sight: [18, 11] };
 /* the theatre's five: each a bearing about the round floor's middle (0 is up the slope, minus is north) and a row, from 0;
    the first carries what one who leads does. `hp`, `power`: between the ring fort's dead (23, 10) and the gate's (62, 11).
    `sight`: from the middle of the tiers to the stage and a step beyond it */
@@ -32,7 +32,7 @@ band('theatre', { zone: 'vale', at: [THEATRE.x, THEATRE.z], far: 48, horn: null,
 const seat = ([th, k]) => { const r = THEATRE.r0 + (k + 0.5) * THEATRE.row; return theatreAt(Math.cos(th) * r, Math.sin(th) * r); };
 export function stageFoes() {
   const T = [], A = LOOKOUT, top = towerBase() + towerTreads().at(-1).y;
-  { const [x, z] = towerAt(TOWER.a0 + A.bow[0], A.bow[1]); T.push({ id: 'roundtower:0', kind: 'archer', x, z, y: Zones.vale.groundAt(x, z, top + 0.6), yaw: Math.atan2(-Math.cos(TOWER.a0), -Math.sin(TOWER.a0)), sight: A.sight[0], stay: true, post: true, band: 'roundtower' }); }
+  { const [x, z] = towerAt(TOWER.a0 + A.bow[0], A.bow[1]); T.push({ id: 'roundtower:0', kind: 'archer', x, z, y: Zones.vale.groundAt(x, z, top + 0.6), yaw: Math.atan2(-Math.cos(TOWER.a0), -Math.sin(TOWER.a0)), sight: A.sight[0], hp: A.hp, stay: true, post: true, band: 'roundtower' }); }
   A.foot.forEach(([a, r, weapon], i) => { const [x, z] = towerAt(TOWER.a0 + a, r); T.push({ id: 'roundtower:' + (i + 1), kind: 'bandit', x, z, yaw: Math.atan2(-(x - TOWER.x), -(z - TOWER.z)), shield: !i, weapon, sight: A.sight[1], lead: !i, stay: true, band: 'roundtower' }); });
   const F = theatreBase(), [sx, sz] = theatreAt(...HOUSE.stage);
   HOUSE.seats.forEach((q, i) => { const [x, z] = seat(q); T.push({ id: 'theatre:' + i, kind: 'dead', family: 'grave', x, z, y: F + rowTop(q[1]), yaw: Math.atan2(-(sx - x), -(sz - z)), hp: HOUSE.hp, power: HOUSE.power, glow: WORN.glow, sight: HOUSE.sight, lead: !i, stay: true, band: 'theatre' }); });
