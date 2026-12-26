@@ -360,17 +360,31 @@ function sculpt() {
      edge and a thickness; in the cut the ball, blank as marble eyes are; the upper lid lower over it than a living one */
   for (const s of [1, -1]) {
     const ex = s * 0.0318, ez = -0.0695;
-    E([ex, 1.6842, ez], [0.0158, 0.0142, 0.0168], null, 0.007);
-    cutE([ex + s * 0.0005, 1.6834, ez - 0.0185], [0.0148, 0.0054, 0.0125], [0, 0, s * 0.05], 0.0022);
-    E([ex, 1.684, ez], [0.0128, 0.0128, 0.0128], null, 0.0015);
+    E([ex, 1.685, ez - 0.0008], [0.016, 0.0148, 0.0176], null, 0.007);
+    cutE([ex + s * 0.0005, 1.6832, ez - 0.0185], [0.0146, 0.005, 0.0125], [0, 0, s * 0.05], 0.0016);
+    E([ex, 1.684, ez], [0.0124, 0.0124, 0.0124], null, 0.001);
+    /* the upper lid's edge is a roll that hangs a little over the ball, and above it the lid's crease */
+    P.chain([[ex - s * 0.0128, 1.6852, ez - 0.0118], [ex - s * 0.006, 1.6886, ez - 0.0164], [ex + s * 0.001, 1.6892, ez - 0.0172], [ex + s * 0.008, 1.6878, ez - 0.0158], [ex + s * 0.0138, 1.6846, ez - 0.0108]], [0.0012, 0.002, 0.0022, 0.002, 0.0012], 0.0022, 2);
+    for (const [a, b] of [[-0.011, -0.002], [-0.002, 0.008], [0.008, 0.014]]) { const q = (u) => [ex + s * u, 1.6945 - 28 * (u - 0.001) * (u - 0.001), ez - 0.0166 + 22 * u * u]; cutC(q(a), q(b), 0.0011, 0.0011, 0.002); }
   }
-  /* the mouth: shut and full. The upper lip with its bow, the lower fuller and shorter, the line between them cut
-     fine and deepest at its corners */
-  E(low([0, 1.6222, -0.0948]), [0.0212, 0.0048, 0.0058], null, 0.005); E(low([0, 1.621, -0.0972]), [0.006, 0.004, 0.0042], null, 0.004);
-  E(low([0, 1.6126, -0.0928]), [0.0172, 0.0056, 0.0056], null, 0.009);
-  cutE(low([0, 1.6176, -0.1022]), [0.023, 0.0009, 0.0034], null, 0.0012);   /* the lips meet: a line, not a gap */
-  cutC([0, 1.639, -0.1042], low([0, 1.629, -0.1048]), 0.0024, 0.0028, 0.004);
-  for (const s of [1, -1]) cutE(low([s * 0.0232, 1.6172, -0.091]), [0.003, 0.0022, 0.0032], null, 0.0035);
+  /* the mouth, as the antique ones are: both lips lie on the round of the teeth, so they go back as they go out;
+     the upper in a bow, fullest at its middle with the dip under the nose over it; each tapers to a corner, and the
+     corners sink into the cheek and are the deepest of the face there; the parting is one line; the lower lip shorter
+     and fuller, with a soft hollow under it for its shadow */
+  const LINE = 1.6176, faceZ = (x, y) => { slice(y); return K2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / (K1 * (1 - K5 * 0.8)), K4)), 1 / K4) - faceRelief(x, y); };
+  { const up = [], ur = [], dn = [], dr = [], WU = 0.0235, WL = 0.0195, n = 12;
+    for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, f = Math.pow(1 - u * u, 0.62);
+      { const x = u * WU, r = 0.0007 + 0.004 * f * (1 - 0.16 * gs(x, 0.0034) + 0.1 * gs(Math.abs(x) - 0.007, 0.004)), y = LINE + 0.0004 + r * 0.88 + 0.0007 * gs(Math.abs(x) - 0.0075, 0.004) - 0.0014 * (1 - f);
+        up.push(low([x, y, faceZ(x, y) + r - 0.0003 - 0.003 * f])); ur.push(r); }
+      { const x = u * WL, r = 0.0007 + 0.0048 * f, y = LINE - 0.0004 - r * 0.9 - 0.0008 * (1 - f);
+        dn.push(low([x, y, faceZ(x, y) + r - 0.0003 - 0.0024 * f])); dr.push(r); } }
+    P.chain(up, ur, 0.0022, 2); P.chain(dn, dr, 0.0024, 2);
+    E(low([0, LINE + 0.0022, faceZ(0, LINE + 0.002) + 0.0012]), [0.0042, 0.0026, 0.003], null, 0.003);   /* the bead at the middle of the upper lip */
+    /* the parting is where the two meet, and nothing is cut for it: a cut that fine came out as a row of teeth */
+    cutC([0, 1.639, -0.1042], low([0, 1.628, faceZ(0, 1.628) - 0.0012]), 0.0024, 0.003, 0.004);
+    for (const s of [1, -1]) cutE(low([s * (WU + 0.001), LINE - 0.0002, faceZ(WU + 0.001, LINE) + 0.0002]), [0.003, 0.0026, 0.003], null, 0.006);
+    cutE(low([0, 1.6035, faceZ(0, 1.6035) - 0.0012]), [0.013, 0.0032, 0.003], null, 0.006);   /* the hollow over the chin */
+  }
   /* the ears, of which the hair leaves the lobe and a little more */
   for (const s of [1, -1]) { E([s * 0.0735, 1.668, 0.008], [0.007, 0.026, 0.015], [0, s * 0.3, s * -0.1], 0.006); cutE([s * 0.08, 1.672, 0.004], [0.004, 0.014, 0.0075], null, 0.004); }
 
@@ -387,7 +401,7 @@ function sculpt() {
   const rise = (s, a0, y0, a1, y1, up, R0, ph) => { const pts = [], rad = [], n = 8;
     for (let i = 0; i <= n; i++) { const t = i / n; pts.push(onHair(Math.min(1.7935, lerp(y0, y1, t) + up * Math.sin(Math.PI * Math.pow(t, 0.7)) + 0.004 * Math.sin(t * 9 + ph)), s * lerp(a0, a1, Math.pow(t, 1.1)), 0.004 + 0.007 * Math.sin(Math.PI * t))); rad.push(lerp(0.0075, R0, sm(0, 0.3, t)) * (1 - 0.6 * sm(0.7, 1, t))); }
     P.chain(pts, rad, 0.006, 2); };
-  for (const s of [1, -1]) { rise(s, 3, 1.757, 58, 1.728, 0.02, 0.0135, s); rise(s, 4, 1.781, 44, 1.754, 0.012, 0.0125, s + 2); }
+  for (const s of [1, -1]) { rise(s, 3, 1.757, 58, 1.728, 0.02, 0.0135, s); rise(s, 4, 1.781, 44, 1.754, 0.012, 0.0125, s + 2); rise(s, 1, 1.749, 36, 1.741, 0.011, 0.0115, s + 4); }
   const FALL = [[6, 50, 1.742, 0.006], [26, 46, 1.722, 0.005], [47, 40, 1.684, 0.004], [69, 34, 1.642, 0.003], [91, 28, 1.612, 0.004], [113, 24, 1.602, 0.004], [136, 20, 1.6, 0.002], [160, 14, 1.6, 0]];
   for (const s of [1, -1]) FALL.forEach((b, i) => lock(s, b[0] + (R() - 0.5) * 5, b[1], b[2], 0.0148 + 0.0016 * R(), R() * 6.3, b[3]));
   /* the mass behind: where its middle runs, and how thick it is there */
@@ -410,11 +424,12 @@ function sculpt() {
 
 // ---- the stone
 const BOXES = () => {
-  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m), ey = V().set(0, 1.686 + DY, -0.08).applyMatrix4(m), mo = V().set(0, 1.6285 + DY, -0.1).applyMatrix4(m), hc = V().set(0, 1.7 + DY, 0.004).applyMatrix4(m);
+  const m = headMatrix(), c = V().set(0, 1.71, -0.07).applyMatrix4(m), eyR = V().set(0.0318, 1.686 + DY, -0.08).applyMatrix4(m), eyL = V().set(-0.0318, 1.686 + DY, -0.08).applyMatrix4(m), mo = V().set(0, 1.6285 + DY, -0.1).applyMatrix4(m), hc = V().set(0, 1.7 + DY, 0.004).applyMatrix4(m);
   return [
-    { name: 'eyes', lo: [ey.x - 0.06, ey.y - 0.021, ey.z - 0.032], hi: [ey.x + 0.06, ey.y + 0.021, ey.z + 0.03], h: 0.0023 },
+    { name: 'eyeR', lo: [eyR.x - 0.023, eyR.y - 0.019, eyR.z - 0.03], hi: [eyR.x + 0.023, eyR.y + 0.021, eyR.z + 0.028], h: 0.002 },
+    { name: 'eyeL', lo: [eyL.x - 0.023, eyL.y - 0.019, eyL.z - 0.03], hi: [eyL.x + 0.023, eyL.y + 0.021, eyL.z + 0.028], h: 0.002 },
     { name: 'mouth', lo: [mo.x - 0.034, mo.y - 0.05, mo.z - 0.03], hi: [mo.x + 0.034, mo.y + 0.027, mo.z + 0.026], h: 0.0028 },
-    { name: 'face', lo: [c.x - 0.092, c.y - 0.104, c.z - 0.07], hi: [c.x + 0.092, c.y + 0.085, c.z + 0.06], h: 0.003 },
+    { name: 'face', lo: [c.x - 0.092, c.y - 0.104, c.z - 0.07], hi: [c.x + 0.092, c.y + 0.112, c.z + 0.06], h: 0.003 },
     { name: 'fist', lo: [GRIP.x - 0.085, 2.0, GRIP.z - 0.08], hi: [GRIP.x + 0.075, 2.175, GRIP.z + 0.08], h: 0.0046 },
     { name: 'hand', lo: [-0.5, 0.83, -0.27], hi: [-0.335, 0.985, -0.085], h: 0.0046 },
     { name: 'hair', lo: [hc.x - 0.118, hc.y - 0.12, hc.z - 0.125], hi: [hc.x + 0.118, hc.y + 0.14, hc.z + 0.13], h: 0.0096 },
@@ -480,7 +495,7 @@ function circlet(F, scale, pos, nor, col, idx) {
 /* how far a part runs on under its finer neighbour, in its own cells: a cut's last cells are thrown away or drawn out
    to the stone, and at 0.6 of a cell the coarse part ended short of the fine one and the sky showed between them */
 const OVER = 1.7;
-export const CUT = { eyes: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.7, body: 2 };
+export const CUT = { eyeR: 1, eyeL: 1, mouth: 1, face: 1.5, fist: 2.4, hand: 1.25, hair: 1, head: 1.8, body: 2.1 };
 /* The figure as a geometry: position, normal, colour (how open each corner is to the sky, as a grey), and `aMat`,
    nought but on the circlet: the statue's file adds the sword. `detail` 1 is the carved figure; 0 is a plain one for far off */
 export function buildFigure(o = {}) { const k = carving(o); for (const _ of k.work); delete BEGUN[k.key]; return k.geo; }
