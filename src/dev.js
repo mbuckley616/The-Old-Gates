@@ -41,9 +41,9 @@ G.go = (x, z, yaw) => { const p = G.player; p.pos.set(x, G.Zones[G.zone].open ? 
 // straight into a new game, past the title and the lines on black
 G.quick = (name = 'Wanderer') => { G.manual = true; G.testing = true; const b = document.querySelector('.pn-begin'); if (b && G.Panels && G.Panels.current === 'title') b.click(); else G.emit('newGame', name); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); return G.errs; };
 // a plain fighter for testing a foe: closes, strikes, rolls away from what it sees coming. Returns what happened.
-G.bot = (id, secs = 60, skill = 0.7) => {
+G.bot = (id, secs = 60, skill = 0.7, seed0 = 7 /* a fight measured many times is given a seed each time (Session 3643) */) => {
   const p = G.player, f = G.foes.find((x) => x.id === id), out = { hits: 0, rolls: 0, t: 0 }; if (!f) return 'no foe';
-  let hp0 = p.hp, cool = 0, seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let hp0 = p.hp, cool = 0, seed = seed0; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const drew = G.noDraw; G.noDraw = true;   /* (left as it was found: the fight used to end with drawing on, and every step of the smoke suite after its fight in the hall was then a frame; Session 3500) */
   for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
     const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));

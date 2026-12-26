@@ -3,14 +3,24 @@
 import { U } from './shared.js';
 
 const FS_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const DOWN = /* glsl */`
+/* A pixel that is no number (Session 3651; Michael, 26 Dec 2026: "black boxes with glowing white outlines that appear over
+   many objects in the game"). One sum gone wrong in one shader (a power of something a hair under nought, where
+   antialiasing reads past a triangle's edge) leaves one pixel that is not a number or is without end. Alone nobody would
+   see it; the bloom's chain made each into a black square sixty pixels wide, with a white glow where a card turns it into
+   the brightest thing there is. So neither the bloom nor the picture takes one: `broken` reads the bits themselves,
+   which no compiler may reason away as it may a comparison of a number with itself */
+const BROKEN = /* glsl */`
+bool broken(vec3 c){ uvec3 b = floatBitsToUint(c) & uvec3(0x7fffffffu); return max(b.x, max(b.y, b.z)) > 0x45000000u; }   /* over 2048, without end or no number: their bits stand in that order, and nothing true here is brighter than a few dozen */
+vec3 whole(vec3 c){ return broken(c) ? vec3(0.0) : max(c, 0.0); }
+`;
+const DOWN = /* glsl */`${BROKEN}
 uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uThreshold; varying vec2 vUv;
 void main(){
-  vec3 c = texture2D(tSrc, vUv).rgb * 0.5;
-  c += texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb * 0.125;
-  c += texture2D(tSrc, vUv + uTexel * vec2( 1.0, -1.0)).rgb * 0.125;
-  c += texture2D(tSrc, vUv + uTexel * vec2(-1.0,  1.0)).rgb * 0.125;
-  c += texture2D(tSrc, vUv + uTexel * vec2( 1.0,  1.0)).rgb * 0.125;
+  vec3 c = whole(texture2D(tSrc, vUv).rgb) * 0.5;
+  c += whole(texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb) * 0.125;
+  c += whole(texture2D(tSrc, vUv + uTexel * vec2( 1.0, -1.0)).rgb) * 0.125;
+  c += whole(texture2D(tSrc, vUv + uTexel * vec2(-1.0,  1.0)).rgb) * 0.125;
+  c += whole(texture2D(tSrc, vUv + uTexel * vec2( 1.0,  1.0)).rgb) * 0.125;
   if (uThreshold > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uThreshold * 0.6, uThreshold * 1.6, l); c = min(c, vec3(24.0)); }
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -22,7 +32,7 @@ void main(){
   c = c * 0.125 + texture2D(tSrc, vUv).rgb * 0.5;
   gl_FragColor = vec4(mix(texture2D(tAdd, vUv).rgb, c, uMix), 1.0);
 }`;
-const FINAL = /* glsl */`
+const FINAL = /* glsl */`${BROKEN}
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uExposure; uniform float uBloom; uniform float uCorrupt; uniform float uTime;
 uniform float uFade; uniform vec3 uFadeTo; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
 uniform sampler2D tDepth; uniform mat4 uInvVP; uniform float uHush; uniform vec4 uHushA; uniform vec4 uHushB; uniform vec3 uHushK;
@@ -35,7 +45,12 @@ vec3 filmic(vec3 x){ // ACES, Narkowicz's fit
 }
 void main(){
   vec3 c = texture2D(tScene, vUv).rgb;
-  c += texture2D(tBloom, vUv).rgb * uBloom;
+  if (broken(c)) {   /* what stands beside it is put in its place */
+    vec2 t = 2.0 / vec2(textureSize(tScene, 0)); c = vec3(0.0); float n = 0.0;
+    for (int i = 0; i < 12; i++) { vec2 o = (i < 4 ? 1.0 : i < 8 ? 3.0 : 7.0) * t * (i % 2 == 0 ? vec2(i % 4 == 0 ? 1.0 : -1.0, 0.0) : vec2(0.0, i % 4 == 1 ? 1.0 : -1.0)); vec3 q = texture2D(tScene, vUv + o).rgb; if (!broken(q)) { c += q; n += 1.0; } }
+    c /= max(n, 1.0);
+  }
+  c = max(c, 0.0) + whole(texture2D(tBloom, vUv).rgb) * uBloom;
   c *= uExposure;
   // the world fallen away (Post.hush): everything dark and grey but what stands in the two lit places. Where a point
   // of the picture is in the world is read back from its depth; the sky is nowhere
