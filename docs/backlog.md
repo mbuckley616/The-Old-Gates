@@ -318,7 +318,8 @@ Michael's P1 A. It comes before the sea because the ship is got at its harbour. 
 
 ### Stage 7 — The sea and your ship
 Michael's C3: the sea as before, "but maybe less intense". Read here as: free sailing, and everything on the water few and
-made by hand. The reading is put to him as a drawn chart before anything is built.
+made by hand. The reading is drawn as a chart, a voyage and the ship in `docs/regions/the-sea.md` (Session 3689): build nothing here
+until he has answered its three questions.
 - **7.1 The sea as a region.** [systems] [places] Open water wider than any land region, the three islands on its horizon,
   wind, swell and weather, landfall at a harbour. Old pages: `sailing.md`, `the-sea-that-pushes-back.md`.
 - **7.2 A ship of your own.** [systems] [bodies] Won or bought at Portclare. The helm in your hands; a cabin with your bed

@@ -377,7 +377,7 @@ function tick(f, dt, dead) {
   }
   /* rings on their way out: one with feet on the floor as the ring reaches them is struck; a jump or a roll is not */
   for (let i = e.waves.length - 1; i >= 0; i--) {
-    const w = e.waves[i], df = MOVES.ring, was = w.r; w.r += df.v * dt; const k = 1 - sat((w.r - df.max + 3) / 3);
+    const w = e.waves[i], df = MOVES.ring, was = w.r, max = w.max || df.max; w.r += (w.v || df.v) * dt; const k = 1 - sat((w.r - max + 3) / 3);
     w.g.visible = here; w.hoop.scale.set(w.r, 1, w.r); w.cards.scale.set(w.r, 1, w.r); w.cards.material.uniforms.uK.value = k; w.cards.material.uniforms.uHot.value = hot; w.hoop.material.color.setRGB(FIRE[0] * 0.5 * k, FIRE[1] * 0.5 * k, FIRE[2] * 0.5 * k);
     if (!dead) for (const o of targets(f)) {
       if (o.dead || o.zone !== f.zone || w.hit.has(o)) continue;
@@ -385,7 +385,7 @@ function tick(f, dt, dead) {
       if (!o.grounded && o.pos.y - w.y > 0.35) continue; /* over it */
       const how = strike(f, o, WAVE, { n: w.n, charge: 1 }, o.centre(new V3()), w.x, w.z); if (how !== 'dodge') w.hit.add(o);
     }
-    if (w.r >= df.max) { dropWave(w); e.waves.splice(i, 1); }
+    if (w.r >= max) { dropWave(w); e.waves.splice(i, 1); }
   }
   /* fires */
   for (let i = e.fires.length - 1; i >= 0; i--) {
@@ -658,6 +658,7 @@ function wave(f) {
   say('fe_burst', f.pos, 0.8); G.cam?.shake(0.4); G.fx?.ring(f.pos.x, y, f.pos.z, 2.2, 0xff8a30, 0.4);
 }
 EMBER.think = mind;
+export { layFire, wave, tick, clearFires };   /* the fire a small one leaves is this one's (actors/gate-wisps.js; Session 3680) */
 
 /* its body and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
 /* what is thrown at it goes through its fire first. While the flame burns whole, part of an arrow's harm and more of a

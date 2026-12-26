@@ -32,7 +32,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { bodyFor } from '../actors/people.js';   /* the page shows the body the player has (Session 3536) */
 import { cloakFor } from '../actors/cloaks.js';
 import { damp } from '../core/util.js';
-import { ITEMS, shapeOf, pieceOf } from '../game/state.js';
+import { ITEMS, shapeOf, pieceOf, count } from '../game/state.js';
 import { THINGS, hasThing, thing } from '../actors/things.js';
 
 // once round in a little over twelve seconds; the eye's lens; the room left round the figure; how thick a limb is round
@@ -143,7 +143,7 @@ export function makeFigure() {
     }
     if (hasHand !== handKey && hasHand !== '') PAGE.glance = want.weapon ? 'handR' : want.off ? 'handL' : null;
     if (hasHand !== handKey) { anim.hold(want.weapon ? heldItem(want.weapon) : null, want.off ? heldItem(want.off) : null); hasHand = handKey; }
-    stand();
+    stand(); anim.arrows = count('arrow');   /* what its weapon is carried in comes with it (actors/scabbard.js) */
     for (let i = 0; i < 30; i++) { anim.update(1 / 30, st); if (cape) { cape.floor = st.y; cape.update(1 / 30, t += 1 / 30); } }
     dist = 0;
   }
@@ -162,7 +162,7 @@ export function makeFigure() {
     let top = st.y + 1.9, foot = st.y, n = 0;
     const see = (v) => { top = Math.max(top, v.y); foot = Math.min(foot, v.y); PTS[n++] = v.x - st.x; PTS[n++] = v.z - st.z; };
     for (const k in rig.bones) see(_v.setFromMatrixPosition(rig.bones[k].matrixWorld));
-    for (const m of [anim.item, anim.shield, anim.torch]) {
+    for (const m of [anim.item, anim.case, anim.shield, anim.torch]) {
       if (!m || !m.visible) continue;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       m.updateWorldMatrix(true, false); _b.copy(m.geometry.boundingBox);
@@ -191,7 +191,7 @@ export function makeFigure() {
     tick(dt) {
       if (!want || !G.player || !G.renderer) return;
       if (hasBody !== bodyKey || hasHand !== handKey) build();
-      stand(); t += dt; ang += dt * TURN;
+      stand(); t += dt; ang += dt * TURN; anim.arrows = count('arrow');
       anim.update(dt, st); if (cape) { cape.floor = st.y; cape.update(dt, t); }
       if (rig.tick) rig.tick(dt, PAGE);   /* the new figure's eyes: out of the page at you, about, and at what was just put on (actors/gaze.js; Session 3617). The old body has no tick */
       if (G.noDraw || S0.busy || !S0.size()) return;

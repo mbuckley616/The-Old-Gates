@@ -40,6 +40,9 @@ export function furnaceSounds(def, { tone, hiss, trem, filt }) {
     hiss(v, t, { buf: 'pink', f: 900 * p, to: 1900 * p, q: 0.7, dur: 1.4, a: 0.06, vol: 0.5 });
     for (let i = 0; i < 9; i++) { const at = t + 0.1 + i * 0.13 + Math.random() * 0.08, f = 260 + Math.random() * 380; tone(v, at, { f: f * p, to: f * 1.7 * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.12 * (1 - i / 11) }); }
   });
+  /* a boot on glowing iron, and iron spitting at one who comes near it (world/hotground.js; Session 3685) */
+  def('hot_foot', 0.8, 0.2, (v, t, p) => { hiss(v, t, { f: 3600 * p, to: 5400 * p, q: 0.5, dur: 0.55, a: 0.008, vol: 0.6 }); hiss(v, t, { buf: 'pink', f: 1200 * p, to: 2100 * p, q: 0.7, dur: 0.4, a: 0.02, vol: 0.4 }); });
+  def('hot_near', 0.7, 0.35, (v, t, p) => { hiss(v, t, { f: 4200 * p, q: 0.7, dur: 0.5, a: 0.12, hump: 1, vol: 0.2 }); for (let i = 0; i < 4; i++) hiss(v, t + 0.05 + i * 0.1 + Math.random() * 0.06, { f: 3000 + Math.random() * 2600, q: 2, dur: 0.03, a: 0.002, vol: 0.28 }); });
   def('works_chain', 1.1, 0.12, (v, t, p) => { for (let i = 0; i < 12; i++) { const at = t + i * 0.078 + Math.random() * 0.02, k = 0.6 + Math.random() * 0.4; tone(v, at, { type: 'triangle', f: (760 + Math.random() * 420) * p, dur: 0.07, a: 0.001, vol: 0.1 * k }); hiss(v, at, { f: (2100 + Math.random() * 1500) * p, q: 2.4, dur: 0.035, a: 0.001, vol: 0.5 * k }); } });
   def('works_beat', 1.2, 0.12, (v, t, p) => { tone(v, t, { f: 88 * p, to: 46, dur: 0.42, a: 0.008, vol: 0.95 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, to: 110, q: 0.5, dur: 0.32, a: 0.008, vol: 0.9 }); for (const [f, l] of [[318, 0.085], [527, 0.035]]) tone(v, t, { f: f * p, dur: 0.6, vol: l, a: 0.01 }); });
   def('smith_blow', 1.3, 0.22, (v, t, p) => {
