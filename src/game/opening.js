@@ -17,6 +17,9 @@
 // black bowl over it. What is seen through the glass is the vale itself, drawn as it always is.
 import { G, say } from './ctx.js';
 import { S, LAID, LOOKS, majorsFor, give, take, equip, setLook } from './state.js';
+import { CHALLENGE, setChallenge, stepOf } from './challenge.js';   /* the last row of the look's page (Session 3598), on a line of its own */
+/* the rows of that page: the look's, and how hard the fights are. What a row stands at, by its key */
+const CHOICES = [...LOOKS, ['challenge', 'Challenge', CHALLENGE.map((c) => [c.id, c.name])]], chosen = (k) => (k === 'challenge' ? CHALLENGE[stepOf(S.w)].id : S.c.look[k]);
 import { Zones } from '../world/collide.js';
 import { Input } from '../core/input.js';
 import { heldItem } from '../actors/rig.js';
@@ -173,7 +176,7 @@ function page() {
   const card = el('div', 'op-card', root), cardName = el('h3', '', card), cardDoes = el('p', 'op-does', card), cardMeans = el('p', 'op-means', card);
   /* the look (his A of 16 Dec 2026): a row for each thing that can be chosen, beside the body it is chosen on. A colour is
      shown as itself, and anything else by its word between two arrows. All of it can be clicked */
-  const look = el('div', 'op-look', root), rows = LOOKS.map(([k, label, list], r) => {
+  const look = el('div', 'op-look', root), rows = CHOICES.map(([k, label, list], r) => {
     const row = el('div', 'op-row', look), pick = (i) => { if (st.stage === 'look' && !G.paused) { st.row = r; Opening.choose(k, list[i][0]); } }, step = (d) => { if (st.stage === 'look' && !G.paused) { st.row = r; Opening.step(d); } };
     el('span', 'op-key', row, label);
     const val = el('div', 'op-val', row), colours = !list[0][1], prev = el('button', 'op-arrow', val, '‹');
@@ -182,6 +185,7 @@ function page() {
     prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); row.addEventListener('mouseenter', () => { if (st.stage === 'look') st.row = r; });
     return { row, dots, word, k, list };
   });
+  const told = el('div', 'op-told', look);
   const done = el('button', 'op-done', look); done.addEventListener('click', () => { if (st.stage === 'look' && !G.paused) looked(); });
   const turnTip = el('div', 'op-turn', look);
   /* held and drawn across the picture, the mouse turns the view round you */
@@ -191,7 +195,7 @@ function page() {
   field.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (st.stage === 'name') named(field.value); } else if (e.code === 'Tab') e.preventDefault(); });
   addEventListener('keydown', (e) => {
     if (st.on && st.stage === 'look' && !G.paused) {
-      const c = e.code, n = LOOKS.length;
+      const c = e.code, n = CHOICES.length;
       if (c === 'ArrowUp' || c === 'KeyW') st.row = (st.row + n - 1) % n;
       else if (c === 'ArrowDown' || c === 'KeyS') st.row = (st.row + 1) % n;
       else if (c === 'ArrowLeft' || c === 'KeyA') Opening.step(-1);
@@ -207,7 +211,7 @@ function page() {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') st.lit = (st.lit + 1) % WANTS.length;
     else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'Space') wanted(st.lit);
   });
-  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, done, turnTip, card, cardName, cardDoes, cardMeans });
+  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, told, done, turnTip, card, cardName, cardDoes, cardMeans });
 }
 const speak = (line) => { st.full = line || ''; st.typed = 0; page().says.textContent = ''; page().says.classList.toggle('on', !!line); };
 /* several things said one after another: each arrives as speech does, stands for as long as it takes to read (SAID)
@@ -262,7 +266,7 @@ function wanted(i) {
 /* off the glass, or past it: the one who was asked becomes a new game's character, as the sheet's would */
 function finish() {
   /* stepping off is waking on the slab; skipping skips the crypt too, and wakes on the hill with what its chest holds */
-  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, look: { ...S.c.look }, wake: st.skipped ? 'past' : 'crypt' };
+  const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, look: { ...S.c.look }, challenge: stepOf(S.w), wake: st.skipped ? 'past' : 'crypt' };
   Opening.stop(); startNew(make);
 }
 
@@ -305,8 +309,8 @@ export const Opening = {
   get said() { return st.on ? st.full.slice(0, Math.floor(st.typed)) : ''; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
-  choose(key, id) { if (st.stage !== 'look' || !setLook(key, id)) return false; say('ui_tick'); return true; },
-  step(d) { const [k, , list] = LOOKS[st.row], i = list.findIndex((q) => q[0] === S.c.look[k]); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
+  choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : setLook(key, id))) return false; say('ui_tick'); return true; },
+  step(d) { const [k, , list] = CHOICES[st.row], i = list.findIndex((q) => q[0] === chosen(k)); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
   looked() { looked(); },
   /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */
   start() { startScene([GLASS.x, GLASS.z + 1.5, 0], GLASS.hour, () => this.begin()); },
@@ -374,19 +378,20 @@ export const Opening = {
       if (st.t >= 2.6) { fadeTo(0, 3.2); u.look.classList.add('on'); G.mouseFree = true; Input.release(); go('look'); }
     } else if (st.stage === 'look') {
       /* a pad's cross or stick walks the rows and changes one, its right stick turns the view, and A is done with it */
-      const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0, n = LOOKS.length;
+      const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0, n = CHOICES.length;
       if (!G.paused) {
         if (ly !== st.navWas) { st.navWas = ly; if (ly) st.row = (st.row + (ly > 0 ? 1 : n - 1)) % n; }
         if (lx !== st.navXWas) { st.navXWas = lx; if (lx) this.step(lx); }
         st.turn -= Input.padLook[0] * 2.6 * real;
       }
       /* the body is seen whole while its build is chosen, and from the chest up for the rest */
-      const c = G.cam, whole = LOOKS[st.row][0] === 'build';
+      const c = G.cam, whole = CHOICES[st.row][0] === 'build', hard = CHOICES[st.row][0] === 'challenge';
       c.yaw = damp(c.yaw, Math.PI + st.turn, 9, real); c.pitch = FACE.pitch; c.want = FACE.arm; c.narrow = damp(c.narrow || 0, whole ? 0 : FACE.narrow, 5, real);
       u.rows.forEach((o, r) => {
-        const i = o.list.findIndex((q) => q[0] === S.c.look[o.k]); o.row.classList.toggle('lit', r === st.row);
+        const i = o.list.findIndex((q) => q[0] === chosen(o.k)); o.row.classList.toggle('lit', r === st.row);
         if (o.dots) o.dots.forEach((b, j) => b.classList.toggle('on', j === i)); else if (o.word.textContent !== o.list[i][1]) o.word.textContent = o.list[i][1];
       });
+      const told = hard ? CHALLENGE[stepOf(S.w)].line + ' It can be changed at any time from the pause.' : ''; if (u.told.textContent !== told) u.told.textContent = told;
       const dk = Input.pad ? 'A' : 'Enter', tip = Input.pad ? 'Right stick to turn' : 'Hold the mouse and drag to turn';
       if (u.doneKey !== dk) { u.doneKey = dk; u.done.innerHTML = key(dk) + 'Done'; u.turnTip.textContent = tip; }
       if (!G.paused && Input.navTake) looked();
