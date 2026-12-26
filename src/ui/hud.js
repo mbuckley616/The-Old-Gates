@@ -211,7 +211,8 @@ export const HUD = {
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }
     else this.bt -= dt;
     // ---- prompt
-    const use = G.Input.pad ? 'X' : 'E', pr = G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== use + pr) { this._pr = use + pr; this.prompt.innerHTML = pr ? '<b>' + use + '</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
+    const hd = G.held && G.t - G.held.t < 0.12 && !G.paused ? G.held : null; /* a key being held to something: its prompt stays, and fills (world/embers-push.js; Session 3659) */ this.prompt.classList.toggle('held', !!hd); if (hd) this.prompt.style.setProperty('--held', (100 * hd.k).toFixed(1) + '%');
+    const use = G.Input.pad ? 'X' : 'E', pr = hd ? hd.label : G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== use + pr) { this._pr = use + pr; this.prompt.innerHTML = pr ? '<b>' + use + '</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
     // ---- talk: the words arrive as speech does
     /* (while something told is being shown in the world, the words and the answers wait for it: Talk.view.until) */
     const held = Talk.id && Talk.view && Talk.view.until > G.t; if (Talk.id) { this.talk.classList.toggle('held', !!held); if (!held && Talk.view && Talk.view.name !== this.tName.textContent) { txt(this.tName, Talk.view.name); txt(this.tTitle, Talk.view.title || ''); } }

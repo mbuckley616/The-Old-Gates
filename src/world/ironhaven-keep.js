@@ -115,7 +115,7 @@ function stair(M, Z, fine) {
     const n = 19, run = (S.foot - S.a) / n, rise = (S.y1 - SQ) / n;
     mass(); wedgeZ(M, -S.half, S.half, S.a, S.foot, lo, lo, S.y1 - 0.1, SQ - 0.1, 2);
     tread(n, (i) => bx(M, -S.half + 0.7, S.half - 0.7, SQ + (i + 1) * rise - 0.5, SQ + (i + 1) * rise, S.foot - (i + 1) * run, S.foot - i * run, 0.75, 2));
-    Z && Z.floor(0, (S.a + S.foot) / 2, S.half, (S.foot - S.a) / 2, 0, (lx, lz) => SQ + (S.y1 - SQ) * (0.5 - lz / (S.foot - S.a)));
+    Z && Z.floor(0, (S.a + S.foot) / 2, S.half, (S.foot - S.a) / 2, 0, (lx, lz) => Math.min(S.y1, SQ + rise / 2 + (S.y1 - SQ) * (0.5 - lz / (S.foot - S.a))));   /* (half a step over the slope's foot, here and on the flights after it: the middle of each tread as it is drawn, where it ran along their backs and the feet were a step deep; Session 3668) */
     under(Z, -S.half, S.half, S.foot, S.a, SQ, S.y1, 'z', lo, 8);
     for (const s of [-1, 1]) {
       rail(M, Z, fine, Math.min(s * S.half, s * (S.half - 0.7)), Math.max(s * S.half, s * (S.half - 0.7)), S.a, S.foot, S.y1, SQ, 'z');
@@ -137,7 +137,7 @@ function stair(M, Z, fine) {
       const yL = s > 0 ? S.y1 : S.y2, yR = s > 0 ? S.y2 : S.y1, rise = (S.y2 - S.y1) / n;
       mass(); wedgeX(M, x0, x1, S.b, S.a, lo, lo, yL - 0.1, yR - 0.1, 2);
       tread(n, (i) => { const u = xa + s * i * run, v = xa + s * (i + 1) * run; bx(M, Math.min(u, v), Math.max(u, v), S.y1 + (i + 1) * rise - 0.5, S.y1 + (i + 1) * rise, S.b, S.a + 0.7, 0.75, 2); });
-      Z && Z.floor((xa + xb) / 2, (S.a + S.b) / 2, L / 2, (S.a - S.b) / 2, 0, (lx) => (S.y1 + S.y2) / 2 + (S.y2 - S.y1) * (s * lx / L));
+      Z && Z.floor((xa + xb) / 2, (S.a + S.b) / 2, L / 2, (S.a - S.b) / 2, 0, (lx) => Math.min(S.y2, (S.y1 + S.y2 + rise) / 2 + (S.y2 - S.y1) * (s * lx / L)));
       under(Z, xa, xb, S.b, S.a, S.y1, S.y2, 'x', lo, 16);
       rail(M, Z, fine, x0, x1, S.a, S.a + 0.7, yL, yR, 'x');
       /* buttresses on its south face, each to the parapet's foot */
@@ -156,7 +156,7 @@ function stair(M, Z, fine) {
         sb(Z, xc - 2.8, xc + 2.8, S.c, S.b, head - 5.4, head); under(Z, s * ax1, s * ax0, S.c, S.b, hLo, hHi, 'x', head - 0.2, 4);
       }
       tread(n, (i) => { const u = xb - s * i * run, v = xb - s * (i + 1) * run; bx(M, Math.min(u, v), Math.max(u, v), S.y2 + (i + 1) * rise - 0.5, S.y2 + (i + 1) * rise, S.c + 0.7, S.b - 1, 0.75, 2); });
-      Z && Z.floor((xa + xb) / 2, (S.b + S.c) / 2, L / 2, (S.b - S.c) / 2, 0, (lx) => (S.y2 + TOP) / 2 - (TOP - S.y2) * (s * lx / L));
+      Z && Z.floor((xa + xb) / 2, (S.b + S.c) / 2, L / 2, (S.b - S.c) / 2, 0, (lx) => Math.min(TOP, (S.y2 + TOP + rise) / 2 - (TOP - S.y2) * (s * lx / L)));
       rail(M, Z, fine, x0, x1, S.b - 1, S.b, yL, yR, 'x'); rail(M, Z, fine, x0, x1, S.c, S.c + 0.7, yL, yR, 'x');
       rail(M, Z, fine, x0, x1, S.b, S.b + 0.7, s > 0 ? S.y1 : S.y2, s > 0 ? S.y2 : S.y1, 'x');   /* and the lower arm's inner side: under the arches is a drop to the rock */
     }
@@ -253,7 +253,7 @@ function curtain(M, Z, fine) {
     const x0 = s > 0 ? 20.5 : -23.5, x1 = x0 + 3, za = -435, zb = -424, n = 18, run = (zb - za) / n, rise = (walk - TOP) / n;
     M.ink(DARK2, SURF.slab, 0.1); wedgeZ(M, x0, x1, za, zb, TOP - 0.5, TOP - 0.5, TOP - 0.1, walk - 0.1, 2); bx(M, x0, x1, TOP - 0.5, walk, zb - 0.1, zb + 2.6, 0.8, 2);
     if (fine) for (let i = 0; i < n; i++) { M.ink(i % 2 ? DARK : DARK2, SURF.slab, 0.06); bx(M, x0, x1, TOP + (i + 1) * rise - 0.45, TOP + (i + 1) * rise, za + i * run, za + (i + 1) * run, 0.75, 2); }
-    Z && Z.floor((x0 + x1) / 2, (za + zb) / 2, 1.5, (zb - za) / 2, 0, (lx, lz) => TOP + (walk - TOP) * (0.5 + lz / (zb - za)));
+    Z && Z.floor((x0 + x1) / 2, (za + zb) / 2, 1.5, (zb - za) / 2, 0, (lx, lz) => Math.min(walk, TOP + rise / 2 + (walk - TOP) * (0.5 + lz / (zb - za))));
     fl(Z, x0, x1, zb - 0.1, zb + 2.6, walk); under(Z, x0, x1, za, zb, TOP, walk, 'z', TOP - 1, 8); sb(Z, x0, x1, zb - 0.1, zb + 2.6, TOP - 1, walk - 0.5);
   }
 }
@@ -432,6 +432,9 @@ function build(g, zone) {
   const lod = () => { const cam = G.camera; if (!cam) return; const n = Math.hypot(cam.position.x - C.x, cam.position.z - C.z) < NEAR; near.visible = n; far.visible = !n; flame.visible = U.uNight.value > 0.08; };
   grp.updateMatrixWorld = function (force) { lod(); THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   far.visible = false; g.add(grp);
+  /* behind the lower arm, under the west arches, are three pockets of rock with no way out: one who hops the inner rail, or comes down the crag, stood there for good (Session 3668) */
+  G.emit('built', 'ironhaven', { spots: [-16, -24, -32].map((x, i) => ({ id: 'stair:pocket:' + i, zone: 'ironhaven', x, z: STAIR.b - 2.4, y: 248.6, r: 3.4, label: 'Climb out onto the stair', door: true,
+    act: (q, play) => play.enterZone('ironhaven', { x, z: (STAIR.a + STAIR.b) / 2, yaw: -Math.PI / 2, y: STAIR.y1 + (STAIR.y2 - STAIR.y1) * (-x - STAIR.mid) / (STAIR.out - STAIR.mid) + 0.5, name: 'The Long Stair' }) })) });
   return { count, near, far, flame };
 }
 

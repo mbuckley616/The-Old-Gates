@@ -306,26 +306,29 @@ try {
   t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
 
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
-     its arm is short and the body is held back from the picture; out on the floor it is drawn again. What holds it back
-     gives every material back after the frame, so nothing of another's goes unseen with it. And low under the landing,
+     there is no arm to speak of, and the eye goes up and looks down over you: the body is always drawn (Session 3665; until
+     then it was held back from the picture), and only within a metre and more of the lens is it seen through. Aiming, and in
+     a fight, the eye stays on its arm. And low under the landing,
      looking up, the camera stays under the boards (it stood upstairs, 2.95 m over the floor, until this session).
      Beside the post by the inn's fire, where the critic stopped on 15 Dec, the arm comes to rest: there it ran from
      0.5 to 1.96 m twice a second and the body blinked with it (Session 3243) */
   const near = await page.evaluate(async () => {
     const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
     G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, noDraw = G.noDraw, out = {};
-    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return G.cam.arm.toFixed(1) + (p.hidden ? ' held back' : ' drawn'); };
+    const D = () => G.cam.pos.distanceTo(G.cam.piv);
+    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn') + (G.cam.tk > 0.9 ? ' from over you' : ''); };
     const whole = () => { let n = 0, bad = 0; p.rig.root.traverse((o) => { if (o.isMesh || o.isLine) { n++; if (!o.material.colorWrite || !o.material.depthWrite) bad++; } }); return n > 1 && bad === 0; };
     out.wall = stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
+    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); p.combatT = -99;
     stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
     out.floor = stand(-0.9, -1.5, Math.PI / 2);
     p.pos.set(-60.6, y, 176.9); p.vel.set(0, 0, 0); G.cam.yaw = 2.84; G.cam.pitch = 0.16; G.cam.init = false; G.run(120, 1 / 60);
-    let lo = 9, hi = 0, flips = 0, was = p.hidden; for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); lo = Math.min(lo, G.cam.arm); hi = Math.max(hi, G.cam.arm); if (p.hidden !== was) { flips++; was = p.hidden; } }
+    let lo = 9, hi = 0, flips = 0, was = p.hidden; for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); lo = Math.min(lo, D()); hi = Math.max(hi, D()); if (p.hidden !== was) { flips++; was = p.hidden; } }
     out.post = { moved: +(hi - lo).toFixed(2), flips, arm: +hi.toFixed(2) }; out.errs = G.errs.length;
     return out;
   });
-  t.check('with a wall at your back the camera comes in and your body is held back from the picture, and out on the floor it is drawn again; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
-    /^0\.[5-9] held back$/.test(near.wall) && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
+  t.check('with a wall at your back the camera goes up and looks down over you, and in a fight comes in and sees through you, and out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
+    /^(1\.[5-9]|2\.\d) drawn from over you$/.test(near.wall) && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
 
   /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
      the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
@@ -719,12 +722,15 @@ try {
     const { theatreAt, theatreBase } = await import('/src/world/theatre.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), n = (fs, ai) => fs.filter((f) => f.ai === ai).length; G.noDraw = true;
     const put = (u, v, y) => { G.go(...theatreAt(u, v), 0); p().pos.y = theatreBase() + y; G.run(60, 1 / 30); };
     G.jump('roundtower'); G.noDraw = true; G.run(150, 1 / 30); let fs = of('roundtower'); const a = fs.find((f) => f.posted); out.tower = [fs.length, n(fs, 'idle')].join(); out.up = +(a.pos.y - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    /* come up on in his breach he does not stand and look (Session 3666): he has begun a blow at arm's length, and a knife is out */
+    { const { TOWER, towerAt } = await import('/src/world/roundtower.js'); G.jump('roundtower-archer'); G.noDraw = true; G.run(60, 1 / 30); const b = of('roundtower')[0]; out.under = b.ai; const [x, z] = towerAt(TOWER.a0 + 0.1, 0.6); p().pos.set(x, b.pos.y, z); const hp = p().hp; G.run(120, 1 / 30); out.answer = [p().hp < hp, b.corner.st].join(); }
+    G.jump('theatre-day'); G.noDraw = true; G.run(30, 1 / 30); out.day = of('theatre').length;
     G.jump('theatre'); G.noDraw = true; G.run(150, 1 / 30); fs = of('theatre'); out.house = [fs.length, n(fs, 'idle')].join();
     if (!p().sneak) G.tap('sneak'); put(1.5, -9, 0.5); out.crept = [p().sneak, n(of('theatre'), 'idle')].join(); G.tap('sneak'); put(-3.5, 0, 1.1); out.seen = n(of('theatre'), 'fight') > 0; out.errs = G.errs.length;
     G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
-  t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing',
-    keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
+  t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing; they are not there by day; and the archer, come up on, shoots once and draws a knife',
+    keep4.day === 0 && keep4.under === 'idle' && keep4.answer === 'true,blade' && keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
 
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
@@ -1402,6 +1408,25 @@ try {
   t.check('enemies in groups: the passage’s two dead are one group and the floor’s two and their Wraith another, and the keeper is of none; the pair’s jump-in stands fourteen metres from them; rouse one and both are in the fight four seconds on while the two on the next landing stand idle; and in twenty seconds no two of the pair begin a blow within the turn’s 0.7 s of each other',
     gang.groups === 'hall:0+hall:1,ddw,none,0' && gang.stands >= 12 && gang.stands <= 17 && gang.came === '2,idle,idle' && gang.turns && gang.errs === 0, JSON.stringify(gang));
 
+  /* the Wind gate's own guard (Session 3667): on its two links none of the dead and no Wraith is in the hall; a creeper is let
+     by a sleeper that a runner wakes, one at a time; a wisp's gust lifts one who stands and is held by a guard; and off the
+     links nothing of it is left: no wisp, no wind over the player, its stones put away */
+  const wind = await page.evaluate(() => {
+    const was = G.noDraw, out = {}, p = G.player, hall = () => G.foes.filter((f) => f.zone === 'gate'), sleeper = () => hall().find((f) => f.id === 'gate:garg:0'); G.noDraw = true;
+    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-46, -58, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
+    out.crept = by('creep'); out.ran = by('run'); out.awake = hall().filter((f) => f.type === 'gargoyle' && f.ai === 'fight').length; out.dead = hall().filter((f) => f.type === 'dead' || f.type === 'wraith').length;
+    const gust = (guard) => {
+      G.jump('wisp'); G.run(30, 1 / 60); G.go(20, -105.2, Math.PI / 2); p.pos.y = 12; p.twist = G.t + 99; const f = hall().find((x) => x.id === 'gate:wisp:one'); f.w.last = 'pull'; f.aggro(); let up = 0;
+      for (let i = 0; i < 900 && f.w.state !== 'gust'; i++) { if (f.w.state === 'hover') f.w.last = 'pull'; if (guard && f.w.state === 'tell') { G.cam.yaw = p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.hold('block', true); } G.run(1, 1 / 60); }
+      for (let i = 0; i < 30; i++) { G.run(1, 1 / 60); up = Math.max(up, p.pos.y - 12); } G.hold('block', false); p.twist = 0; return [+(up > 0.5), f.w.state];
+    };
+    out.open = gust(false); out.guard = gust(true);
+    G.jump('gate-ledge'); G.run(3, 1 / 60); out.left = hall().filter((f) => f.type === 'wisp' || f.type === 'gargoyle').length; out.air = !!G.Zones.gate.air; out.stones = G.scene.getObjectByName('gate:keepers').visible; out.hall = hall().filter((f) => f.type === 'dead').length > 0;
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
+    wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
+
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
      under a closed roof, in a frame opened up for the shade and greener; a trunk stops a walker from four sides; and
@@ -1893,6 +1918,17 @@ try {
     f.hp = 0; f.onDie(G.player, 1, 0); G.run(600); out.all = lit() === 4; out.kept = G.S.w.dead['embers:giant'] === true; G.jump('ironhaven-embers-oldest'); G.run(5); out.gone = !G.foes.some((q) => q.id === 'embers:giant' && !q.dead); G.noDraw = was; return out;
   });
   t.check('the giant of the ring is struck only by firelight, puts out the fire it strikes beside, and stays beaten', Object.values(hall).every((v) => v === true), JSON.stringify(hall));
+
+  /* the way to it (Session 3659): the long dark's far door is solid until it is pushed, stays where it is let go, opens, and is
+     open still when the place is made again; and the hall's one fire lays its dead */
+  const push = await page.evaluate(async () => {
+    const { Embers } = await import('/src/game/embers.js'), { ROOMSOF } = await import('/src/world/embers.js'), was = G.noDraw, out = {}, key = (a, on) => G.Input.sim(a, on); G.noDraw = true;
+    const come = () => { G.run(10); G.control = true; for (const f of G.foes) if (f.ember) { f.pos.x = 97; f.pos.z = -31; f.sight = 0; } G.go(94.4, -2.6, Math.PI * 0.75); G.player.pos.y = -34; G.cam.yaw = Math.PI * 0.75; }, on = (secs) => { key('forward', true); G.run(secs * 60); key('forward', false); };
+    G.jump('ironhaven-embers-dark'); come(); on(2); out.solid = G.player.pos.x > 93; key('interact', true); G.run(100); key('interact', false); const k = G.held ? G.held.k : 0; G.run(120); key('interact', true); G.run(3); out.kept = k > 0.1 && k < 0.9 && G.held.k >= k; out.hands = !!G.player.pose;
+    G.run(420); key('interact', false); G.run(80); out.open = G.S.w.flags['embers:door'] === true && !G.player.pose; G.emit('foes'); G.run(3); on(2); out.through = G.player.pos.x < 92.5;
+    Embers.light(ROOMSOF.dark); G.run(400); const f = G.foes.find((q) => q.id === 'embers:dark:2'); f.hp = 0; f.onDie(G.player, 1, 0); G.run(700); out.laid = f.dead; G.noDraw = was; return out;
+  });
+  t.check('the long dark’s door is solid, is pushed with a held key, stays where it is let go and opens for good; its fire lays its dead', Object.values(push).every((v) => v === true), JSON.stringify(push));
 
   /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
      chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */

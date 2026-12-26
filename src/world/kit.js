@@ -86,6 +86,7 @@ export class Mesher {
     const a2 = P(-hx, -drop, -hz), b2 = P(hx, -drop, -hz), d2 = P(-hx, -drop, hz), e2 = P(hx, -drop, hz);
     const keep = this.col.clone(); if (endHex !== undefined) this.col.set(endHex);
     this.tri(a, d, r0, 0.8, 0.8, 1); this.tri(e, b, r1, 0.8, 0.8, 1);
+    if (Mesher.shut) { this.quad(b2, a2, a, b, 0.7, 0.7, 0.7, 0.7); this.quad(d2, e2, e, d, 0.7, 0.7, 0.7, 0.7); this.quad(a2, b2, e2, d2, 0.6, 0.6, 0.6, 0.6); this.col.copy(keep); return this; }   /* the eaves' edges and the underside the right way out. They have looked inward since the kit was made, so a roof's edge is seen through from under it; the city sets `shut` while it is built (world/ironhaven.js), and nowhere else has been gone over yet (Session 3668) */
     this.quad(a2, b2, b, a, 0.7, 0.7, 0.7, 0.7); this.quad(e2, d2, d, e, 0.7, 0.7, 0.7, 0.7); if (!hole) this.quad(d2, e2, b2, a2, 0.6, 0.6, 0.6, 0.6);
     else { const [ix, iz] = hole, U = (x0, x1, z0, z1) => this.quad(P(x0, -drop, z1), P(x1, -drop, z1), P(x1, -drop, z0), P(x0, -drop, z0), 0.6, 0.6, 0.6, 0.6);
       U(-hx, hx, -hz, -iz); U(-hx, hx, iz, hz); U(-hx, -ix, -iz, iz); U(ix, hx, -iz, iz); }
