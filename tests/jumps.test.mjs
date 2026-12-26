@@ -640,14 +640,16 @@ try {
     hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
     const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
     hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
-    hold('forward'); G.run(150, H); hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
+    hold(); G.run(90, H); const hangs = () => { const it = p.anim.item; return it.parent === p.rig.bones.hips ? new THREE.Vector3(0, 0, -1).applyQuaternion(it.quaternion).z : NaN; }, z0 = hangs();
+    hold('forward'); G.run(150, H); out.sword = z0 > 0.3 && hangs() < z0 - 0.15;   /* the blade at the hip hangs, and in flight lies back along the leg (Session 3686) */
+    hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
     const T = G.built.stack; p.pos.set(T.x + T.r + 9, T.top - 12, T.z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = -Math.PI / 2; p.mp = p.mpMax; hold(); G.run(60, H); hold('back'); G.run(170, H);
     const in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()); return !!G.Zones.vale.blocked(v.x, v.y, v.z); };
     out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
     G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
-  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, and a wall behind stops it', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
-    && drift.brake && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+    && drift.brake && drift.sword && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
   // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
