@@ -41,7 +41,7 @@ export class Cape {
        ... around the cape while swimming in freestyle"): now the lift eases off as a point nears the top, as a float's does; and
        the rows by the shoulders are borne up less, or with the shoulders under water they were lifted past their own pins
        and stood up behind the head in a fold */
-    const sw = this.rig.swim || 0, back = Math.max(sp, sw), keep = 0.975 - 0.045 * sw;
+    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     /* the cloth steps evenly through each frame: as many steps as 90 a second asks for, each an equal share of it, the
@@ -77,7 +77,7 @@ export class Cape {
         const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * h * h; p[a + 1] += vy + (-13 * (1 - sp * 1.2) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * h * h;
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W * 3; i++) p[i] = pp[i] + (pc[i] - pp[i]) * f;

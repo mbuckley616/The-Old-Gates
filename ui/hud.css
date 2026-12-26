@@ -11,6 +11,9 @@
 .bar.st .fill{background:linear-gradient(var(--st-hi),var(--st) 55%,#1f4a16)}
 .bar.mp .fill{background:linear-gradient(var(--mp-hi),var(--mp) 55%,#16336a)}
 .bar.low .fill{animation:pulse .9s infinite}
+/* breath, under water only: the diving test's links alone (game/diving.js; Session 3614) */
+.bar.br{height:9px;width:200px}
+.bar.br .fill{background:linear-gradient(#e9f7f4,#8fd0c8 55%,#2f6b6a);transition:none}
 .bar.hp.venom .fill{background:linear-gradient(#b6d86a,#5f8f2a 55%,#2c4a12)}
 .bar.hp.venom{box-shadow:0 0 0 1px #6f9a34,0 0 0 2px #000,0 0 9px rgba(120,190,60,.55)}
 .slip{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:9px;pointer-events:none}.slip.on{display:flex}

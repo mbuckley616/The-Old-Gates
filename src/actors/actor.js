@@ -55,6 +55,7 @@ export function ceilAt(z, x, zz, lo, hi) {
     else if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) c = it.y0; }
     else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) c = it.y0;
   }
+  if (z.rock) c = Math.min(c, z.rock.ceil(x, zz, lo, hi));   /* (world/searock.js; Session 3614) */
   return c <= hi ? c : Infinity;
 }
 const FALL = { x: 0, z: 0 };
