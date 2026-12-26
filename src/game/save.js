@@ -87,10 +87,23 @@ const STEPS = {
       if (plain(c.equip) && !('cloak' in c.equip)) { c.equip.cloak = 'blue_cloak'; if (Array.isArray(c.inv) && !c.inv.some((q) => Array.isArray(q) && q[0] === 'blue_cloak')) c.inv.push(['blue_cloak', 1]); }
       return c;
     },
+    /* 9 to 10 (Session 3673; his A on #3181): a Healing Draught is a pickup and never carried, so those in the pack are
+       their price in gold, 18 each. (The numbers are written out: a step never follows a table that may change) */
+    (c) => {
+      if (Array.isArray(c.inv)) { let n = 0; c.inv = c.inv.filter((q) => !(Array.isArray(q) && q[0] === 'draught' && (n += Math.max(0, +q[1] || 0), true))); if (n) c.gold = (+c.gold || 0) + 18 * n; }
+      return c;
+    },
   ],
   w: [(w) => w,
     /* 1 to 2 (Session 3495): and a tonic lying on the ground is yarrow lying there */
     (w) => { if (Array.isArray(w.drops)) for (const d of w.drops) if (d && d.id === 'tonic') d.id = 'yarrow'; return w; },
+    /* 2 to 3 (Session 3673): and those kept in a rented room's chest are gold as well. The purse is the character's row and a
+       step sees one row, so what they come to is written down here (`owed`) and paid as the two are put together
+       (`settle`). One lying on the ground stays, and is the pickup */
+    (w) => {
+      let n = 0; if (plain(w.stores)) for (const id in w.stores) if (Array.isArray(w.stores[id])) w.stores[id] = w.stores[id].filter((q) => !(Array.isArray(q) && q[0] === 'draught' && (n += Math.max(0, +q[1] || 0), true)));
+      if (n) w.owed = (+w.owed || 0) + 18 * n; return w;
+    },
   ],
 };
 const WHY = {
@@ -126,6 +139,8 @@ function mend(c) {
   if (Array.isArray(c.inv)) c.inv = c.inv.filter((q) => Array.isArray(q) && ITEMS[q[0]] && q[1] > 0);
   if (plain(c.equip) && Array.isArray(c.inv)) for (const s in c.equip) if (c.equip[s] && !c.inv.some((q) => q[0] === c.equip[s])) c.equip[s] = null;
 }
+// what a step of the world's owes the character's purse: paid as the pair is read, and gone from the world with it
+function settle(c, w) { if (w.owed > 0) c.gold = (+c.gold || 0) + w.owed; delete w.owed; }
 // what lies in a pair of rows, read but not taken up: `state` is 'ok' (with both rows, in this build's shape), 'none', or a
 // reason from WHY (with whatever of the two could be made out, for a name to show). Nothing is written.
 function open(sc, sw) {
@@ -135,7 +150,7 @@ function open(sc, sw) {
   if (!rc || !rw) return bad('damaged');
   const c = lift(rc, STEPS.c); if (typeof c === 'string') return bad(c);
   const w = lift(rw, STEPS.w); if (typeof w === 'string') return bad(w);
-  mend(c);
+  mend(c); settle(c, w);
   return { state: 'ok', c, w };
 }
 const raw = (who, slot) => [get(key(who, slot, 'c')), get(key(who, slot, 'w'))];
