@@ -2,6 +2,7 @@
 // A cloak: a small sheet of points hung from the shoulders, pulled by its own weight and the wind, kept off the body.
 import { lambert, U } from '../render/shared.js';
 
+export const mappedCloth = (map, cutout) => lambert({ vertexColors: true, side: THREE.DoubleSide, map, alphaTest: cutout ? 0.5 : 0 }, { key: cutout ? 'cape-cut' : 'cape-map' });
 const V3 = THREE.Vector3;
 const _pa = new V3(), _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
 const W = 6, H = 8;
@@ -44,7 +45,7 @@ export class Cape {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n * 3), 3));
     }
     /* `o.map`: a picture laid over the cloth's own columns (a cloak's pattern, drawn in code: actors/cloaks.js), under the point colours */
-    this.mesh = new THREE.Mesh(g, o.map ? lambert({ vertexColors: true, side: THREE.DoubleSide, map: o.map, alphaTest: o.cutout ? 0.5 : 0 }, { key: o.cutout ? 'cape-cut' : 'cape-map' }) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
+    this.mesh = new THREE.Mesh(g, o.map ? mappedCloth(o.map, o.cutout) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
     // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)

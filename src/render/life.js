@@ -165,6 +165,14 @@ export const VALE_LIFE = {
 Land.VALE.life = () => VALE_LIFE;
 export const lifeOf = (id) => { const d = REGIONS[id], t = d && d.life; return typeof t === 'function' ? t() : t || null; };
 
+const hareMaterial = () => lambert({ vertexColors: true }, { key: 'hare' });
+const fishMaterial = () => lambert({ vertexColors: true, transparent: true, depthWrite: false }, {
+  key: 'fish', vpars: 'attribute float aLv; varying float vLv;', fpars: 'varying float vLv;',   /* the water's top where each holds: a river may lie at a height (Session 3493) */
+  vmain: 'vLv = aLv; transformed.x += sin(uTime * 9.0 + instanceMatrix[3].x * 3.1) * 0.05 * smoothstep(0.0, 0.27, position.z);',
+  // under the water a fish is a shadow the colour of the water, dimmer the deeper it holds
+  ffinal: `{ float d_ = clamp(vLv - vWPos.y, 0.0, 1.5); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.01, 0.05, 0.055) * (uSkyColor + uSunColor * 0.2), smoothstep(0.0, 0.9, d_) * 0.8); gl_FragColor.a = mix(1.0, 0.42, smoothstep(0.0, 0.9, d_)); }`,
+});
+export const lifeMaterials = () => [hareMaterial(), fishMaterial()];   /* (render/primer.js) */
 export class Life {
   constructor(scene, T = VALE_LIFE, region = 'vale') {
     this.T = T; this.region = region; const open = T.open;
@@ -189,7 +197,7 @@ export class Life {
       }
     }
     this.graze();
-    this.hareMesh = new THREE.InstancedMesh(hareGeo(), lambert({ vertexColors: true }, { key: 'hare' }), Math.max(1, this.hares.length));
+    this.hareMesh = new THREE.InstancedMesh(hareGeo(), hareMaterial(), Math.max(1, this.hares.length));
     this.hareMesh.castShadow = true; this.hareMesh.frustumCulled = false; this.hareMesh.name = 'hares';
     this.hares.forEach((h, i) => { this.hareMesh.setColorAt(i, _c.setScalar(R.range(0.82, 1.1))); this.pose(h, i); });
     scene.add(this.hareMesh);
@@ -205,12 +213,7 @@ export class Life {
       lvs.push(lv);
       this.fish.push({ lv, x, z, bx: x, bz: z, tx: tx / l, tz: tz / l, deep: Math.min(F.range(0.3, 0.75), lv - Land.heightAt(x, z) - 0.12) /* never under the bed: a river that is a wade (Session 3493) */, ph: F.range(0, 6.283), dart: 0, dx: 0, leap: null, size: F.range(0.8, 1.35) });
     }
-    const fm = lambert({ vertexColors: true, transparent: true, depthWrite: false }, {
-      key: 'fish', vpars: 'attribute float aLv; varying float vLv;', fpars: 'varying float vLv;',   /* the water's top where each holds: a river may lie at a height (Session 3493) */
-      vmain: 'vLv = aLv; transformed.x += sin(uTime * 9.0 + instanceMatrix[3].x * 3.1) * 0.05 * smoothstep(0.0, 0.27, position.z);',
-      // under the water a fish is a shadow the colour of the water, dimmer the deeper it holds
-      ffinal: `{ float d_ = clamp(vLv - vWPos.y, 0.0, 1.5); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.01, 0.05, 0.055) * (uSkyColor + uSunColor * 0.2), smoothstep(0.0, 0.9, d_) * 0.8); gl_FragColor.a = mix(1.0, 0.42, smoothstep(0.0, 0.9, d_)); }`,
-    });
+    const fm = fishMaterial();
     this.fishMesh = new THREE.InstancedMesh(fishGeo(), fm, Math.max(1, this.fish.length));
     this.fishMesh.geometry.setAttribute('aLv', new THREE.InstancedBufferAttribute(new Float32Array(lvs.length ? lvs : [0]), 1));
     this.fishMesh.frustumCulled = false; this.fishMesh.renderOrder = 6; this.fishMesh.name = 'fish';
@@ -388,7 +391,7 @@ export class Life {
 /* Every region's life, each made the first time its region is the one loaded and kept; only the loaded region's is
    stepped and drawn (Session 3493). `G.life` is this */
 export class Lives {
-  constructor(scene) { this.scene = scene; this.of = {}; this.use(G.region || 'vale'); }
+  constructor(scene, first) { this.scene = scene; this.of = {}; this.use(first || G.region || 'vale'); }
   /* the region that is loaded now: its life made if it has a table and none is made yet, and what its hares crop
      written into the land again (another region's load has made the masks anew) */
   use(id) {

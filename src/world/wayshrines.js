@@ -61,7 +61,7 @@ function light(w, lit) {
 /* every shrine's rest point, of both regions, given once as the vale is built: one who rested in the Deepwood and fell
    in the vale wakes at a shrine whose region has not been built since the page loaded */
 let given = false;
-function give() {
+export function give() {   /* (called by main.js too, for a start that does not make the vale: Session 3669) */
   if (given) return; given = true; giveBeds();
   for (const w of allShrines()) addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: true, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
 }
