@@ -1053,7 +1053,7 @@ const AMB = {
   gale:  { level: 0.17, wet: 0.45, build: (root) => buildGale(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
   /* Ironhaven's furnace, quays, beacon and wall, one bed (core/ironsounds.js; Session 3568). A first guess, not yet heard by anyone: every part of it under the wind on an open hill */
   iron:  { level: 0.1, wet: 0.1, build: (root) => buildIron(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
-  /* the Furnace House from within (core/furnacesounds.js; Session 3584). A first guess, not yet heard by anyone: at the furnace's mouth over the river on its bank */
+  /* the Furnace House from within (core/furnacesounds.js; Session 3584). Twice what it was (Session 3621; his note: "an industrial site, should sound a bit more intense"): by the meter 5 dB more of it on the floor and 9 at the hammer's blow */
   furnace: { level: 0.2, wet: 0.3, build: (root) => buildFurnace(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
