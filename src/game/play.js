@@ -136,14 +136,17 @@ function openChest(c) {
   const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
   Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
+const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
   const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
+  /* one is spoken to on the floor they are on (his note of 26 Dec 2026: "I am prompted to press E after walking in the Inn to
+     talk to Corwin or Nessa, but they are upstairs"; Session 3620) */
   if (!fight) for (const f of G.folk) if (f.zone === G.zone) {
-    const abed = asleep(f); if (abed) { for (const s of abed) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
-    test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
+    const abed = asleep(f); if (abed) { for (const s of abed) if (Math.abs(p.pos.y - s.y) < STOREY) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
+    if (Math.abs(p.pos.y - f.pos.y) < STOREY) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   }
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
   for (const s of spots) { if (s.zone !== G.zone || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
@@ -577,7 +580,8 @@ export const Play = {
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, (G.schools && G.schools.hue) || cw.color, clamp(act.held / (0.5 * (p.casts.gather || 1)), 0, 1));
     if (wardM) { wardM.visible = up || (!!cw && wardK > 0); if (wardM.visible) { wardM.position.set(p.pos.x + p.fx * 0.74, p.pos.y + 1.12, p.pos.z + p.fz * 0.74); wardM.rotation.y = p.yaw; wardM.scale.setScalar(1 + wardK * 0.35); wardM.material.opacity = (up ? 0.3 + 0.06 * Math.sin(G.t * 9) : 0) + wardK * 0.7; } }
     {
-      const fires = G.fx.fires, i = fires.indexOf(brand), lit = !p.dead && p.anim.flame(_a);
+      const fires = G.fx.fires, i = fires.indexOf(brand), tq = G.torch && G.torch.zone === G.zone ? G.torch : null /* a torch that the air can put out (game/embers.js; Session 3618) */, lit = !p.dead && !(tq && tq.out) && p.anim.flame(_a);
+      brand.dim = tq ? tq.k : 1; brand.r = 0.4 * (0.5 + 0.5 * brand.dim); brand.vx = tq ? tq.lx : 0; brand.vz = tq ? tq.lz : 0; if (brandL && tq) brandL.intensity = 27.6 * brand.dim;
       if (lit) { brand.x = _a.x; brand.y = _a.y; brand.z = _a.z; brand.zone = p.zone; if (i < 0) { fires.push(brand); lightT = 0; } offWalls(p, _a.x - p.pos.x, _a.z - p.pos.z, 0.8, 1.2); brand.lx = _b.x; brand.lz = _b.z; if (brandL) brandL.position.set(_b.x, _a.y + 0.45, _b.z); }
       else if (i >= 0) { fires.splice(i, 1); brandL = null; lightT = 0; }
     }
@@ -616,7 +620,7 @@ export const Play = {
         for (const f of G.fx.fires) { if (f.zone !== G.zone || f.baked) continue; /* `baked`: its light is in the city's table (render/lamplight.js; Session 3567) */ const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         for (const f of GLOWS) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }   /* a cave's light that is no fire (world/cavedark.js; Session 3488) */
         near.sort((a, b) => a[0] - b[0]);
-        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1); l.distance = f.reach || 24; }
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1) * (f.dim ?? 1); l.distance = f.reach || 24; }
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }
@@ -635,7 +639,7 @@ export const Play = {
     if (mixT <= 0 && G.sound && G.sound.ready) {
       mixT = 0.5; const vale = G.zone === 'vale', out = isOpen(G.zone), night = behind ? G.sky.night : U.uNight.value, air = behind ? behind.air : 0, at = behind ? behind.at : p.pos;
       G.sound.hour(G.sky ? G.sky.hour : S.w.hour, night);
-      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out || behind ? (fighting(30) ? 'combat' : Land.region().music ? Land.region().music(at.x, at.z) /* a region with music of its own, by where you stand in it (the Deepwood's three: game/woodmusic.js; Session 3494) */ : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
+      G.sound.music(G.music && !p.dead ? G.music /* a scene's own (fx/hush.js), which no fight's music is laid over */ : warMood(p.dead || (behind && behind.row && behind.row.silent) /* a room with no music at all (Session 3618) */ ? 'none' : G.opening ? 'glass' : G.zone === 'crypt' ? (fighting(30) ? 'combat' : 'none') : vale ? (fighting(30) ? 'combat' : Math.hypot(p.pos.x + 40, p.pos.z - 150) < 100 ? 'village' : 'vale') : out || behind ? (fighting(30) ? 'combat' : Land.region().music ? Land.region().music(at.x, at.z) /* a region with music of its own, by where you stand in it (the Deepwood's three: game/woodmusic.js; Session 3494) */ : 'vale') : G.boss ? 'boss' : 'gate'));   /* a fight is given one of five written pieces by what is in it (game/war.js; Session 3450) */
       let fire = 0;
       for (const f of G.fx.fires) if (f.zone === G.zone) {
         if (f.room === undefined) f.room = f.torch || f.zone !== 'vale' ? null : roomAt(f.x, f.z);
