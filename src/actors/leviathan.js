@@ -40,7 +40,7 @@ export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
   hp: 1400, sail: 62, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
   round: { x: 0, z: -176, r: 14, y: [5.2, 7.4], v: 8, arc: [0.7, 1.2] }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
-  dive: { from: 17, tell: 1.0, v: 17, acc: 44, track: 6, lock: 4, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -6.6, tell: 0.85, swing: 0.34, v: 4.4, reach: 5.2 },
+  dive: { from: 17, tell: 1.0, v: 17, acc: 44, track: 6, lock: 4, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -6.0, tell: 1.0, swing: 0.34, v: 4.4, reach: 5.2 },
   gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.7, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.3, hits: 3 }, shrug: { tell: 0.75, r: 3.1 },
   call: { sing: 1.7, secs: 9, push: 2.3, every: 26 }, rise: { tell: 1.15, r: 3.3 }, gone: 11 /* seconds with nobody on its ground, and it lets you go */,
 };
