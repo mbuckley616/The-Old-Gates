@@ -519,16 +519,21 @@ try {
     const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
     G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
     for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
-    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 32) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 30.75, 110); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(45, 1 / 30); G.hold('forward', false); G.run(150, 1 / 30); }
-    const ledge = Math.abs(p.pos.y - T.niche.y) < 0.1 && !p.wet && G.Zones['iron-vault'].tide.top(-13.5, 105.5) > 36;
+    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 26) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 24.75, 105.5); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(100, 1 / 30); G.hold('forward', false); G.run(170, 1 / 30); }
+    /* …for its flood door has shut (Session 3678). The valve lets the room fill, the door swings, and one is borne up; the ebb empties it; and
+       at the next flood it stands open again, and shuts before one who only rides by */
+    const F = await import('/src/world/ironhaven-vault-flooddoor.js'), spotBy = (await import('/src/game/play.js')).spotOf, W0 = await import('/src/world/ironhaven-vault-tide.js'), top = () => G.Zones['iron-vault'].tide.top(-13.5, 105.5), door = {};
+    const ledge = Math.abs(p.pos.y - T.niche.y) < 1 && !p.wet && top() > 33 && F.doorState().k === 1 && F.doorState().inside;
+    { const run = (s) => { G.run(s * 30, 1 / 30); }, v = spotBy('vault:flood-valve'), w = spotBy('vault:flood-wheel'), still = (into) => { G.S.w.tide = { in: into, at: -1e9 }; }; door.valve = v.when() && !w.when(); v.act(); run(40); door.up = p.pos.y > 50 && p.hp === p.hpMax && !F.doorState().inside; W0.ringTide(); run(70); door.dry = F.doorState().k === 0 && !F.doorState().flood; p.pos.set(-13.5, 30, 115); p.vel.set(0, 0, 0); W0.ringTide(); run(70); door.kept = F.doorState().k === 1 && !p.wet;
+      still(false); run(1); door.wheel = w.when() && !v.when() && F.doorState().k === 1; w.act(); run(6); door.open = F.doorState().k === 0; }
     /* the last pool, below the hall (Session 3656): with the great bell struck it goes to a hand of water; one who is on its floor when
        the water comes back is lifted out of it and set down by the quay unhurt, with the ride on or without it */
     const V = await import('/src/world/ironhaven-vault-tide.js'), Q = await import('/src/world/ironhaven-vault-deep.js'), deep = { low: Q.deepY() };
     G.jump('ironhaven-vault-home'); G.run(5, 1 / 30); G.S.w.flags.vault_deep = true; deep.low = +(Q.deepY() - T.deep.y).toFixed(2); deep.on = +(p.pos.y - T.deep.y).toFixed(1); const k = G.player; k.hp = k.hpMax;
     const spot = (await import('/src/game/play.js')).spotOf('vault:carving'); G.run(200, 1 / 30); spot.act(); let under = 0; for (let i = 0; i < 82 * 30; i++) { G.step(1 / 30); if (k.waterY - k.pos.y > 2.4) under++; } deep.read = !!G.S.w.flags.vault_carving; deep.under = under; deep.up = k.pos.y > 56 && Math.hypot(k.pos.x, k.pos.z + 58) < 16; deep.hurt = Math.round(k.hpMax - k.hp); deep.in = V.isIn();
-    return { deep, ledge, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+    return { deep, ledge, door, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
   });
-  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under; and one who swims off the ride at the ledge in its well is left dry there as the water goes on up', vault.ledge && vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under; and one who swims off the ride at the ledge in its well is left dry there behind its flood door as the water goes on up, let out by the valve into the water and by the wheel without it', vault.ledge && Object.keys(vault.door).length === 6 && Object.values(vault.door).every(Boolean) && vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
@@ -628,6 +633,23 @@ try {
   t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go; with no way asked for it stands in the air, sinking as gently, and flies on when one is', bank.gliding && bank.first > 0.8 && bank.second > 1.1
     && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02
     && bank.still[0] && Math.abs(bank.still[1] - 1.5) < 0.1 && bank.still[2] < 0.3 && bank.still[3] > 9, JSON.stringify(bank));
+  /* his note of 26 Dec 2026 on it (Session 3677): back or a side alone carries a floating glider that way, slower than flight, facing
+     where it did; the chest goes ahead and the feet are left behind; back at full speed brakes first; a wall behind stops it whole */
+  const drift = await page.evaluate(() => {
+    const p = G.player, H = 1 / 60, hold = (...k) => ['forward', 'back', 'left', 'right'].forEach((x) => G.hold(x, k.includes(x))), out = {}; G.jump('glide'); G.run(45, 1 / 30);
+    const at = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()).sub(p.pos), s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [v.x * c - v.z * s, -v.x * s - v.z * c]; };
+    const vel = () => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.vel.x * c - p.vel.z * s, -p.vel.x * s - p.vel.z * c]; };
+    hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
+    const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
+    hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
+    hold('forward'); G.run(150, H); hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
+    const T = G.built.stack; p.pos.set(T.x + T.r + 9, T.top - 12, T.z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = -Math.PI / 2; p.mp = p.mpMax; hold(); G.run(60, H); hold('back'); G.run(170, H);
+    const in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()); return !!G.Zones.vale.blocked(v.x, v.y, v.z); };
+    out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
+    G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
+  });
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, and a wall behind stops it', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+    && drift.brake && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
   // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
@@ -1797,7 +1819,7 @@ try {
     const fly = (dx, turn) => {
       G.jump('lift'); G.run(10, dt); if (dx) G.go(p.pos.x + dx, p.pos.z, 0); G.run(10, dt); const y0 = p.pos.y;
       G.hold('forward', true); G.run(96, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true);
-      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) { G.hold('left', turn !== 'still'); G.hold('forward', false); } if (p.grounded) G.hold('forward', false); G.run(1, dt); }
+      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) { G.hold('left', turn !== 'still'); G.hold('forward', turn !== 'still'); } if (p.grounded) G.hold('forward', false); G.run(1, dt); }
       for (const a of ['jump', 'left', 'forward']) G.hold(a, false);
       return Math.round(p.pos.y - y0);
     };
@@ -1820,7 +1842,7 @@ try {
       let turning = false, left = false;
       G.cam.yaw = p.yaw = yawTo(col.x, col.z); G.hold('forward', true);
       for (let i = 0; i < 600 && far(col) > near && p.wet < 0.3; i++) { G.cam.yaw = yawTo(col.x, col.z); G.run(1, dt); }
-      G.tap('jump'); G.run(14, dt); G.hold('jump', true); G.hold('forward', false);
+      G.tap('jump'); G.run(14, dt); G.hold('jump', true);   /* a turn is forward held with a side since Session 3677: a side alone is a drift */
       for (let i = 0; i < 4200 && !p.grounded && p.mp > 0; i++) { if (!turning && far(col) < 4) { turning = true; G.hold('left', true); } if (p.pos.y >= leave) { left = true; break; } G.run(1, dt); }
       G.hold('left', false); if (!left) { up(); return false; }
       G.hold('forward', true);

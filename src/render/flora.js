@@ -268,32 +268,35 @@ const GC = 15, cellKey = (i, j) => (i + 512) * 1024 + j + 512;
    this share), when the light comes down in flecks and the wood would be brighter than open ground. It is laid on before the film's curve (render/post.js),
    so a gap of sky or a sunlit ride seen from under the trees is bright and not burnt */
 const SHADE = { cast: [0.04, 0, 0.14], open: 0.6, high: [0.5, 0.85, 0.1], reach: 45, full: 3.2, rate: 1.6, night: 0.6 };
+/* a tree's three materials, near and far, a great tree's with `great` (and render/primer.js asks for one of each; Session 3669) */
+export const trunkMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); if (great) m.defines = { GREAT: 1 }; return m; };
+export const farMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); if (great) m.defines = { GREAT: 1 }; return m; };
+export const rockMaterial = () => lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
+export function leafMaterial(map, great) {
+  const m = lambert({ map, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true }, {
+    key: 'leaf', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT,
+    fnormal: '#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif\n normal = normalize(normal + (viewMatrix * vec4(uSunDir, 0.0)).xyz * 0.5);',
+  });
+  m.defines = great ? { LEAF: 1, GREAT: 1 } : { LEAF: 1 }; return m;
+}
 export class Flora {
   constructor(scene, quality = 1) {
     this.group = new THREE.Group(); this.group.name = 'flora'; scene.add(this.group);
     this.hiR = 150 * Math.sqrt(quality);
     const tex = { broad: leafTexture('broad'), small: leafTexture('small'), needle: leafTexture('needle') };
-    const trunkMat = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND });
-    const loMat = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT });
+    const trunkMat = trunkMaterial(), loMat = farMaterial();
     /* a great tree's three are the same three, swaying as a great tree does; its leaf is the oak's, laid to repeat */
-    const greatTrunk = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND }); greatTrunk.defines = { GREAT: 1 };
-    const greatLo = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); greatLo.defines = { GREAT: 1 };
+    const greatTrunk = trunkMaterial(true), greatLo = farMaterial(true);
     tex.great = tex.broad.clone(); tex.great.wrapS = tex.great.wrapT = THREE.RepeatWrapping; tex.great.needsUpdate = true;
     /* a great crown's shadow is cut from a thinner leaf than it is drawn with: a roof of them closed the ground off
        from the sun altogether, and the wood was too dark to fight in; so the light comes down in flecks */
     const sparse = leafTexture('sparse'); sparse.wrapS = sparse.wrapT = THREE.RepeatWrapping;
     const greatDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sparse, alphaTest: 0.45, side: THREE.DoubleSide });
     const leafMats = {};
-    for (const k in tex) {
-      const m = lambert({ map: tex[k], alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true }, {
-        key: 'leaf', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT,
-        fnormal: '#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif\n normal = normalize(normal + (viewMatrix * vec4(uSunDir, 0.0)).xyz * 0.5);',
-      });
-      m.defines = k === 'great' ? { LEAF: 1, GREAT: 1 } : { LEAF: 1 }; leafMats[k] = m;
-    }
+    for (const k in tex) leafMats[k] = leafMaterial(tex[k], k === 'great');
     const r = rng('flora-shapes');
     const shapes = { oak: [makeOak(r), makeOak(r), makeOak(r)], birch: [makeBirch(r), makeBirch(r)], pine: [makePine(r), makePine(r)], bush: [makeBush(r), makeBush(r)] };
-    const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
+    const rockGeos = [makeRock(r), makeRock(r), makeRock(r)], rockMat = rockMaterial();
     /* the great trees' four, off a stream of their own so that every other shape is what it was */
     { const gr = rng('great-shapes'), kit = { tube, cardGeo, puffCards, blobGeo }; shapes.great = [makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit), makeGreat(gr, kit)]; }
     this.made = { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo, greatDepth, rockGeos, rockMat };
