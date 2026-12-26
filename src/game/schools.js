@@ -1,5 +1,5 @@
 /* global THREE */
-// The six schools' powers, a first version to be played (Session 3595). Michael, 25 Dec 2026, of the set laid out with them in
+// The six schools' powers, a first version to be played (Session 3601). Michael, 25 Dec 2026, of the set laid out with them in
 // chat: "I also would really want to see playtests of all of the magical spells/abilities we defined above. I want to
 // test these and see if they're really what I'd want." So every one of them is here, rough, behind test links
 // (`?jump=schools` and its fellows, game/jumps.js), and nothing of it is in the ordinary game: `S.c.schools` is set by
@@ -8,7 +8,7 @@
 // Each school gives three things: a power on the weapon in your hand, a way of moving, and one big act.
 //   What is decided (25 Dec 2026): "Let's go with stamina for basics, magicka for magic", with weaker darts and a slower
 //   recovery for a staff or a wand; and "yes, no recharge" for a plain staff or wand.
-//   And from his playing it (Session 3596): no wait on the big acts, "Magica cost is enough"; every strong blow, a sprint's and
+//   And from his playing it (Session 3602): no wait on the big acts, "Magica cost is enough"; every strong blow, a sprint's and
 //   a jump's among them, carries its school; each act may be cast on the move.
 //   What is a first guess: everything else in this file, every number and every draft word.
 //
@@ -59,7 +59,7 @@ const UNDEAD = new Set(['dead', 'wraith']);
 const LIFT_HANG = 0.95;
 
 const CAST = { ...MOVES.cast, fire: undefined }, MOVING = new Set(Object.values(HANDS).map((h) => MOVES[h.moving]).filter((d) => d && !d.shot));
-/* the blows that go across you; every other comes down before you or goes straight ahead (each was measured as it is swung, Session 3596) */
+/* the blows that go across you; every other comes down before you or goes straight ahead (each was measured as it is swung, Session 3602) */
 const ACROSS = new Set(['light1', 'light2', 'heavy', 'mow', 'mowback', 'reap', 'slit', 'hack', 'cleave', 'clout', 'swat']);
 const right = (p, out) => out.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
 const of = (f) => f.sch || (f.sch = { chill: 0, chillT: -9, ice: 0, after: 0, burn: 0, burnT: 0, flung: -9, blind: 0, know: -9, daze: 0, dazedAt: -9, hold: null });
@@ -72,7 +72,7 @@ const waterTop = (z, x, zz) => (z.open ? waterAt(x, zz) : -1e9);
 const topAt = (z, x, zz, y) => Math.max(z.groundAt(x, zz, y), waterTop(z, x, zz));
 
 export const Schools = {
-  basics: BASICS, sel: 'tine', lit: null, free: false, own: false, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
+  basics: BASICS, sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
   init(scene, ui) { G.schoolsOf = this; Stone.init(this); Looks.init(scene); Field.init(this, ui);
     /* a perfect parry with light on the weapon blinds those who stand near. It asks no magicka: the risk is its price (his "does this parry ability cost magic? Should it?") */
     G.on('parry', (tgt) => { if (!G.schools || tgt !== G.player || this.lit !== 'solas') return; const p = tgt;
@@ -90,7 +90,7 @@ export const Schools = {
     if (p) { if (this.pw) this.ended(p); p.missile = false; p.borne = false; p.icy = false; p.pose = null; this.poseT = 0; this.unrink(); }
     Looks.clear();
   },
-  leave() { this.clear(); this.lit = null; this.sel = 'tine'; this.free = false; this.own = false; },
+  leave() { this.clear(); this.lit = null; this.sel = 'tine'; this.free = false; this.own = true; },
 
   /* ---- every body's step, in place of the plain loop in main.js */
   step(dt) {
@@ -107,7 +107,8 @@ export const Schools = {
      school has a key of its own for its way. His note of 25 Dec 2026: "it doesn't make a lot of sense to have one school of
      magic each basically have their own keys, while all others have to be selected separately … something feels off here".
      So there is a second way to try (`own`, a key on the test links): the school that is lit changes the run, the jump
-     and the dodge you already have, and no school has a key to itself */
+     and the dodge you already have, and no school has a key to itself. He played both: "the separate setup you mapped to L is
+     better" (25 Dec 2026), so the links open on it, and L goes back to the run, the leap and the glide all at once */
   ways(p) { const c = S.c, l = this.lit; p.canSwift = !p.icy && (this.own ? l === 'gaoth' : !!c.swift && l !== 'cloch'); p.canGlide = this.own ? l === 'gaoth' : !!c.glide; p.canLeap = this.own ? l === 'cloch' : !!c.leap; },
   /* asked every frame, whether or not any of this is on (game/play.js): the looks, the keys, and the end of it */
   update(dt, real) {
@@ -390,6 +391,7 @@ export const Schools = {
     const I = Input, id = this.sel, zone = Zones[p.zone];
     if (this.own && this.lit && this.ownWay(p, id, wx, wz, has, zone)) return true;
     if (id === 'cloch' && Stone.shove(p)) return true;
+    if (this.own && I.pressed('power')) { G.emit('note', this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
     if (I.pressed('power')) {
       if (id === 'tine') { if (p.grounded) { G.emit('note', 'Fire’s flight begins in the air: jump or glide, then hold V.'); say('deny'); return true; } if (this.free || p.mp >= TINE.fly.start) { this.fly(p); return true; } G.emit('nomp'); say('deny'); return true; }
       if (id === 'uisce') { if (p.icy) this.icy(false); else if (this.free || p.mp > 4) this.icy(true); else G.emit('nomp'); return true; }

@@ -16,6 +16,7 @@ import { IRONHAVEN, PLAN } from './ironhaven.js';   /* the third region, as land
 import './ironhaven-parts.js';   /* the city's pieces register themselves with the region before it is first built */
 import { ironMusic } from '../game/ironmusic.js';   /* Ironhaven's music by where you stand and the hour (Session 3570) */
 import { smooth } from '../core/util.js';
+import { inSpareTime } from '../core/idle.js';
 import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN };
@@ -110,13 +111,22 @@ export function raise(id) {
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = id; G.fx[k].push(f); }
   G.builtOf[id] = out; G.emit('built', id, out);
 }
-/* Load a region in place of the one that is loaded: a second or two with nothing drawn, so behind a fade
+/* Load a region in place of the one that is loaded: seconds the first time it is and a part of one after (its land and what
+   grew on it are kept: world/land.js, `use`), with nothing drawn, so behind a fade
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
-  if (G.region) G.emit('leave', G.region);   /* the land that is loaded is about to go: the map inks its sheet of it while it can (ui/mapink.js; Session 3492) */
   const t0 = performance.now();
   G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); G.water.region(def); root(id); raise(id);
-  G.emit('region', id);
+  G.emit('region', id); landAhead();
   return (G.regionMs = performance.now() - t0);
+}
+/* The land of the regions you may go to next, its backdrop and what it has that is long in the making (`early`), worked out in the time a frame leaves over (core/idle.js; Session 3587): the
+   one a save waits in while the title is up (`first`), then those a way opens on, then the rest, which a rest point reaches.
+   Not while the machine is being measured (perf.js) */
+const MEASURED = new URLSearchParams(location.search).has('perf');
+export function landAhead(first) {
+  if (MEASURED) return;
+  const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region);
+  inSpareTime([G.terrain.windowsAhead(), ...[...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), ...(d.ways || []).map((w) => Land.fields(REGIONS[w.to])) /* its backdrop asks its neighbours' land for its height: Ironhaven's lake was a quarter of a second in one piece, asked for cold */, G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; })]);
 }

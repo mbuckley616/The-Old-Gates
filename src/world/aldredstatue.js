@@ -43,7 +43,7 @@ import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { lambert, RIM } from '../render/shared.js';
-import { buildFigure, GRIP } from './aldredfigure.js';
+import { buildFigure, figureAhead, GRIP } from './aldredfigure.js';
 
 /* where it stands on its jump-in, how high its court lies, and which way he faces: south and a little east, so that
    the morning is on him and one who looks at him looks north, where the hills are low and he stands against the sky */
@@ -339,6 +339,8 @@ function buildCourt(court) {
     for (let i = 0; i < 7; i++) { const a = i * 0.9, l = 0.2 + R() * 0.14, tx = jx + Math.cos(a) * 0.1, tz = jz + Math.sin(a) * 0.1; M.ink(0x4e6a2c, SURF.plain, 0.1).box((jx + tx) / 2, 0.84 + l / 2, (jz + tz) / 2, 0.006, l / 2, 0.006); M.ink(BLOOM[i % BLOOM.length], SURF.plain, 0.12).drum(tx, 0.84 + l, tz, 0.03, 0.045, 0.03, 6); } }
   return M.mesh('aldred-court');
 }
+/* his two figures, begun in spare time (world/regions.js, `landAhead`; Session 3587) */
+export const statueAhead = [1, 0].map((detail) => () => figureAhead({ scale: FIG.scale, detail }));
 const COURT = { half: 7, steps: 3, rise: 0.25, tread: 0.6 }, WALK = { hw: 2.1, len: 12 };
 
 /* The statue, built at a place. See the head of the file */

@@ -351,7 +351,7 @@ def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 5
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
-schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3596) */
+schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
@@ -1097,7 +1097,7 @@ const CHARGE = { lo: 110, hi: 392, air: [900, 3600], beat: [4, 9] };   // the hu
 const HELD = {
   charge: { level: 0.095, wet: 0.4, fade: 0.07, build: buildCharge, tone: toneCharge },
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
-  skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3596) */
+  skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
   cloak:  { level: 0.1, wet: 0.35, fade: 0.4, build: buildCloak, tone: () => {} },
 };
 const HELD_KEYS = Object.keys(HELD);

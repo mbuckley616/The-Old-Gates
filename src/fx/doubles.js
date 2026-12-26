@@ -1,5 +1,5 @@
 /* global THREE */
-// Shadow's doubles (Session 3596). Michael, 25 Dec 2026, of the first try: "the weapon attack effect is cool, but I feel
+// Shadow's doubles (Session 3602). Michael, 25 Dec 2026, of the first try: "the weapon attack effect is cool, but I feel
 // like the shadow disappears to quickly or is interrupted very easily". There was one double, made when a blow landed and
 // thrown away by the next. Now each blow leaves its own: it stands where you stood, strikes the whole of the blow again
 // a moment later whatever you have done since, holds the end of it, and comes apart. Up to six at once.

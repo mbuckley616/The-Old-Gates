@@ -84,6 +84,7 @@ export const ITEMS = {
   keeper_coal: { name: 'The Keeper’s Coal', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'charge', alchemy: 'fire' }, desc: 'It burned behind the keeper’s ribs, and it has not gone out. An ember is a spark beside it.' },
   troll_shard: { name: 'Troll’s Back-shard', type: 'misc', value: 320, rare: 3, trophy: true, use: { crafting: 'whetstone', alchemy: 'mending' }, desc: 'A blade of grey stone that grew down its back, with the moss still on it. The moss is still growing.' },
   warm_cinder: { name: 'Unquenched Cinder', type: 'misc', value: 180, rare: 2, trophy: true, use: { alchemy: 'heat', crafting: 'fire' }, desc: 'Black stone from between its ribs. It is warm in the hand, and stays so in the rain.' },
+  unmelting_ice: { name: 'Unmelting Ice', type: 'misc', value: 190, rare: 2, trophy: true, use: { alchemy: 'cold', crafting: 'ice' }, desc: 'Clear to the middle, where there is a small light. It is wet in the hand, and gets no smaller.' },   /* the creature of ice (Session 3592): a plain draft */
   light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 160, rare: 2, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
   stone_heart: { name: 'Stone Heart', type: 'misc', value: 120, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
   bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
@@ -199,7 +200,7 @@ const fresh = (make = {}) => {
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
-      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -485,5 +486,6 @@ export function foresee(spend) {
 
 // ---- the journal: dated, in the hand of whoever is keeping it
 export function note(text, quest) { S.c.journal.push({ day: S.w.day, hour: S.w.hour, text, quest: quest || null }); G.emit('journal'); }
-export const dayName = (d) => ['Luan', 'Máirt', 'Céadaoin', 'Déardaoin', 'Aoine', 'Satharn', 'Domhnach'][(d - 1) % 7];
-export const dateLine = (d, h) => `${dayName(d)}, day ${d} — ${h < 5 ? 'before dawn' : h < 11 ? 'morning' : h < 14 ? 'midday' : h < 18 ? 'afternoon' : h < 21 ? 'evening' : 'night'}`;
+/* a first meeting or a first finding, dated: `kind` is 'people' or 'places' (game/journal.js; Session 3594) */
+export function seen(kind, id, hours) { S.c.seen[kind][id] = Math.round(hours * 100) / 100; G.emit('journal'); }
+export { dayName, dateLine } from './calendar.js';   /* the date in words (Session 3594) */

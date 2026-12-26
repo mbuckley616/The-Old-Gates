@@ -1,4 +1,4 @@
-// How a body skates (Session 3596; the schools' ice, on its test links alone: game/schools.js). Michael, 25 Dec 2026:
+// How a body skates (Session 3602; the schools' ice, on its test links alone: game/schools.js). Michael, 25 Dec 2026:
 // "Legs look really strange while doing this though, we should make it more like an actual ice skating motion." They were
 // a walker's, held still. A stride is a glide on one bent leg, straight under the body, while the other pushes out to the
 // side and behind till it is long, comes off the ice, and is drawn in again under the hips to take the weight in its turn.

@@ -1,5 +1,5 @@
 /* global THREE */
-// The pieces the schools' powers are drawn with (Session 3596): flame that is thrown and lingers, streaks of moving air,
+// The pieces the schools' powers are drawn with (Session 3602): flame that is thrown and lingers, streaks of moving air,
 // a crescent of wind that goes the way a blow went, and teeth of ice or rock that come up out of the ground. Each is one
 // draw call however much of it there is, and is out of the scene until it is used. What uses them is fx/schoolfx.js, and
 // the rules are game/schools.js: nothing here decides anything.

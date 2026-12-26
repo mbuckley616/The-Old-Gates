@@ -9,7 +9,7 @@ import { ROADS, FIELDS, heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng } from '../core/util.js';
-import { porchOf, hop, settle, giveWay, Slip, wet } from './folk-day.js';   /* the ten's days (Session 3588) */
+import { porchOf, hop, settle, giveWay, Slip, wet } from './folk-day.js'; import { FAIR, TRADERS, fair } from '../world/market.js';   /* market day (Session 3594) */   /* the ten's days (Session 3588) */
 
 const _a = new THREE.Vector3();
 // where in a swing of the smith's hammer it lands (the pose's `up` falls from 0.6 to 0.72: anim.js)
@@ -110,7 +110,7 @@ function porch(where) {
     const q = FIELDS[w.field], c = Math.cos(q.rot), sn = Math.sin(q.rot), L = (lx, lz) => ({ x: q.x + lx * c + lz * sn, z: q.z - lx * sn + lz * c }), gx = -q.hx * 0.08;
     return { way: [...(w.via || []), L(gx, -q.hz - 2.5), L(gx, -q.hz + 2.5), L(w.at[0], w.at[1])], yaw: w.yaw };
   }
-  return { way: [w], yaw: w.yaw };
+  return { way: [...(w.via || []), w], yaw: w.yaw };
 }
 function route(from, to, home) {   /* `home`: what `post` is, one's own spot */
   const at = (w) => (w === 'post' ? { way: [...(home.via || []), home], yaw: home.yaw } : porch(w)), A = at(from), B = at(to);
@@ -147,12 +147,13 @@ export class Townsfolk extends Actor {
        (the critic's note of 19 Dec: two field hands wore their hoes in the inn all evening; Session 3317) */
     this.slot = TOWN.slice(0, i).filter((t) => t.tool).length; this.leant = null;
     /* each leg of the day: [leaves at, the way]. The first leaves from where the last left for */
-    const D = o.day; this.legs = D.map((d, k) => ({ at: d[0], to: d[1], gesture: d[2] || null, r: route(D[(k + D.length - 1) % D.length][1], d[1]) }));
+    const legs = (D) => D.map((d, k) => ({ at: d[0], to: d[1], gesture: d[2] || null, r: route(D[(k + D.length - 1) % D.length][1], d[1]) }));
+    this.legs = legs(o.day); const M = o.fair || FAIR.town[i]; this.fair = M ? legs(M) : null;   /* and of market day, for those who have one (world/market.js; Session 3594) */
     this.inside = false; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   /* where the hour puts them: the leg they are on, how far along it, and whether that is indoors */
   place(hour) {
-    const L = this.legs; let k = L.length - 1; for (let j = 0; j < L.length; j++) if (L[j].at <= hour) k = j;
+    const L = this.fair && fair() ? this.fair : this.legs; let k = L.length - 1; for (let j = 0; j < L.length; j++) if (L[j].at <= hour) k = j;
     const g = L[k], secs = ((hour - g.at + 24) % 24) * 100, m = secs * (this.old ? PACE_OLD : PACE), r = g.r;
     const indoors = (r.inAt !== null && m >= r.inAt) || (r.outAt !== null && m < r.outAt);
     if (m >= r.total) { const q = r.way[r.way.length - 1]; return { x: q.x, z: q.z, yaw: r.yaw, there: true, hide: r.hide, gesture: g.gesture, leg: g, indoors }; }
@@ -169,21 +170,21 @@ export class Townsfolk extends Actor {
     const due = this.place(h), mine = this.slip && due.there && due.leg.to === this.slip.of, dry = this.slip && (mine || this.slip.m > 0) ? this.slip.go(mine && wet(fresh), fresh, dt) : null;
     this.lag = dry && !mine ? (this.lag || 0) + dt : Math.max(0, (this.lag || 0) - dt * 0.25);
     if (dry) q = { ...q, x: dry.x, z: dry.z, yaw: dry.yaw ?? q.yaw, there: dry.there, hide: false, gesture: dry.there ? 'arms' : null, indoors: false, ux: 0, uz: 0 };
-    const was = { x: pos.x, z: pos.z }; if (!q.hide && this.zone === G.zone) giveWay(this, q.x, q.z, pos.y, q.ux || 0, q.uz || 0, dt, !q.there && !dry); else this.ox = this.oz = 0;   /* round whoever is in the way */
+    this.at = q; const was = { x: pos.x, z: pos.z }; if (!q.hide && this.zone === G.zone) giveWay(this, q.x, q.z, pos.y, q.ux || 0, q.uz || 0, dt, !q.there && !dry); else this.ox = this.oz = 0;   /* round whoever is in the way */
     pos.x = q.x + this.ox; pos.z = q.z + this.oz;
     const moved = Math.hypot(pos.x - was.x, pos.z - was.z), jumped = moved > 3;
     const d = this.dist(p), near = this.zone === G.zone && !q.hide && d < 130;
     this.rig.root.visible = near; this.inside = q.hide; this.leave(q.indoors ? q.leg.r.room : null);
     if (!near) { this.yaw = q.yaw; return; }
     const z = Zones.vale; pos.y = z.groundAt(pos.x, pos.z, heightAt(pos.x, pos.z) + 1.2);
-    let look = null, gesture = q.there ? q.gesture : null, vx = 0, vz = 0;
+    let look = null, gesture = q.there ? q.gesture : this.o.wheel || null, vx = 0, vz = 0;
     /* the walk's speed is the way's (a step of the clock larger than a stride is a jump, not a run) */
     if (!q.there && dt > 0 && !jumped) { const v = moved / dt; if (v > 0.05 && v < 3) { vx = (pos.x - was.x) / dt; vz = (pos.z - was.z) / dt; } }
     /* a hoe is taken off the back before it is worked (the body draws a tool only with nothing else in hand: anim.js) */
     const tool = gesture === 'hoe'; if (tool && this.anim.draw < 1) gesture = null;
     this.yaw = jumped ? q.yaw : dampAngle(this.yaw, q.yaw, q.there ? 3 : 8, dt);
     /* a nod in passing: within a few metres they look at you, and stop their work to do it when you are right by them */
-    if (d < 5 && !p.dead) { look = p.headPos(_a); if (q.there && d < 2.6 && gesture !== 'pray') gesture = null; }
+    if (d < 5 && !p.dead) { look = p.headPos(_a); if (q.there && d < 2.6 && gesture !== 'pray' && !gesture?.keep) gesture = null; }
     /* a door they are going through is held open for them, as it opens for you (world/build.js) */
     if (!q.there) for (const o of G.built.doors) if (o.y == null && Math.hypot(o.x - pos.x, o.z - pos.z) < 2.4) o.pass = 0.4;
     if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
@@ -212,7 +213,7 @@ Townsfolk.prototype.leave = function (room) {
 export function spawnFolk() {
   for (const id in FOLK) { const f = new Folk(id, FOLK[id]); G.folk.push(f); G.actors.push(f); }
   /* the townsfolk are not among `G.folk`: they have no lines yet, so nobody offers to talk to them */
-  G.town = TOWN.map((o, i) => new Townsfolk(i, o)); G.actors.push(...G.town);
+  G.town = [...TOWN, ...TRADERS].map((o, i) => new Townsfolk(i, o)); G.actors.push(...G.town);
   settle(route);
 }
 export { yawTo };

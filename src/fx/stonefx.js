@@ -1,5 +1,5 @@
 /* global THREE */
-// How stone looks on the one who holds it (Session 3596). Michael, 25 Dec 2026: "It's almost like the player's arm needs
+// How stone looks on the one who holds it (Session 3602). Michael, 25 Dec 2026: "It's almost like the player's arm needs
 // to be made of stone or something. But idk how that meshes with an armor system". So it is not the arm that changes:
 // plates of rock come up and lie over whatever is worn there, both arms from the shoulder to the fist, and fall away when
 // stone is put out. The slab a guard raises, the slab when it is thrown, and the boulders that hang by you are here too.

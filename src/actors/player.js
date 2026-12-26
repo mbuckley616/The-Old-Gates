@@ -382,7 +382,7 @@ export class Player extends Actor {
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       /* a leap that comes where the great jump is not to be had goes out (STILLS), and is a fall from there, a soft one */
       if (this.leaping && !this.grounded && !this.stilled && stillAt(this.zone, this.pos.x, this.pos.z)) { this.stilled = true; G.sound?.play('still'); G.emit('stilled', this); }
-      const fly = this.leaping && !this.grounded && !this.stilled, acc = this.grounded ? lerp(13, SWIFT.grip, sw) : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
+      const fly = this.leaping && !this.grounded && !this.stilled, acc = this.grounded ? lerp(13, SWIFT.grip, sw) * (this.slick || 1) /* ice underfoot (actors/ice.js; Session 3592) */ : fly ? LEAP.steer : 2.5; if (fly) sp = LEAP.air; /* a leap is steered in the air */
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
@@ -562,7 +562,7 @@ export class Player extends Actor {
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
-    s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3596) */
+    s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
     this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */

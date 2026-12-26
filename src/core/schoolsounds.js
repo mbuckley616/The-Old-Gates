@@ -1,4 +1,4 @@
-// What the schools' powers are heard to do, on their test links alone (game/schools.js; Session 3596). Michael, 25 Dec
+// What the schools' powers are heard to do, on their test links alone (game/schools.js; Session 3602). Michael, 25 Dec
 // 2026: water wants "more ice crackling sound effects / sliding or carving on the ice sounds while moving", and wind
 // "more gusts of wind visually to highlight this, and some sound effects". Synthesised as every sound of the game's is:
 // `def` and the primitives are the audio's own, handed in (core/audio.js). Every level is a first guess.

@@ -1,4 +1,4 @@
-// The practice field for the schools' powers, and the panel that says what is on which key (Session 3595): there on the
+// The practice field for the schools' powers, and the panel that says what is on which key (Session 3601): there on the
 // powers' own test links and nowhere else. Its foes come back when they are called, magicka can be made endless, and the
 // weapon in the hand is changed with a key, so that every power can be tried with every weapon in a minute. Every word
 // here is a plain draft for a test and is not for the game.
@@ -27,6 +27,7 @@ const CSS = `.schools{position:absolute;right:22px;bottom:22px;width:332px;paddi
 .schools p{margin:0 0 3px;display:flex;gap:8px}.schools p i{flex:0 0 54px;font-style:normal;color:#c8a765}.schools p em{font-style:normal;color:#e98e5c}.schools .foot{margin-top:7px;padding-top:6px;border-top:1px solid #3a2f22;font-size:12.5px;color:#a89e86}`;
 
 export const Field = {
+  own: (id) => OWN[id], keyOf: (id) => KEYS.indexOf(id) + 1,
   at: 0, seen: '',
   init(schools, ui) {
     this.S = schools; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -41,14 +42,14 @@ export const Field = {
     return [at('shield', 'bandit', 599, 571, { shield: true, weapon: 'sword' }), at('a', 'bandit', 603.5, 570), at('b', 'bandit', 596, 567.5), at('c', 'bandit', 607, 566), at('bow', 'archer', 601, 562),
       at('w0', 'wolf', 566, 601), at('w1', 'wolf', 563, 606), at('w2', 'wolf', 560, 599), at('w3', 'wolf', 566, 609),
       at('bear', 'bear', 636, 584),
-      /* three of the dead, off to the right: light does them more harm than anybody (Session 3596) */
+      /* three of the dead, off to the right: light does them more harm than anybody (Session 3602) */
       at('d0', 'dead', 627, 604), at('d1', 'dead', 631, 599), at('d2', 'dead', 632, 607)];
   },
   keys(I) {
     const p = G.player, c = this.S;
     if (I.pressed('tryWeapon') && (p.mode === 'move' || p.mode === 'attack') && !p.icy) { p.act = null; if (p.mode === 'attack') p.mode = 'move'; this.at = (this.at + 1) % WEAPONS.length; equip(WEAPONS[this.at][0]); p.armed = true; p.combatT = G.t; }
     if (I.pressed('tryMagicka')) { c.free = !c.free; say('ui_tick'); }
-    if (I.pressed('tryMoves')) { c.own = !c.own; if (p.icy) c.icy(false); say('ui_tick'); G.emit('note', c.own ? 'Movement B: the lit school changes your sprint, jump and dodge' : 'Movement A: as you played it first'); }
+    if (I.pressed('tryMoves')) { c.own = !c.own; if (p.icy) c.icy(false); say('ui_tick'); G.emit('note', c.own ? 'Movement: the lit school changes your sprint, jump and dodge' : 'Movement: the wind’s sprint, the great jump and the glide, all at once. V is the lit school’s own'); }
     if (I.pressed('tryFoes')) { c.clear(); spawnFoes(); p.hp = p.hpMax; p.mp = p.mpMax; p.stam = p.stamMax; p.flasks = p.flaskMax; say('ui_tick'); G.emit('note', 'Enemies back, health and magicka full'); }
     if (I.pressed('tryHour')) { const h = G.sky.hour > 6 && G.sky.hour < 19 ? 22.5 : 10.5; G.sky.hour = h; S.w.hour = h; say('ui_tick'); }
   },
@@ -58,6 +59,6 @@ export const Field = {
     const line = (k, t) => '<p><i>' + k + '</i><span>' + t + '</span></p>';
     this.e.innerHTML = '<div class="row">' + KEYS.map((k, i) => '<b class="' + (k === c.sel ? 'sel ' : '') + (k === c.lit ? 'lit' : '') + '"><u>' + (i + 1) + '</u>' + NAME[k] + '</b>').join('') + '</div>'
       + line('Weapon', c.lit ? d[kind] : '<em>Out. Press ' + (KEYS.indexOf(c.sel) + 1) + ' to light it</em>') + (d.also ? line(...d.also) : '') + line(c.own ? 'Moving' : 'V', c.own ? OWN[c.sel] : d.move) + line('F', d.big + (dark && c.sel === 'scath' ? ' <em>(on)</em>' : rocks && c.sel === 'cloch' ? ' <em>(' + rocks + ' left)</em>' : ''))
-      + '<div class="foot">Z weapon: ' + WEAPONS[this.at][1] + ' · N enemies back · G ' + (night ? 'day' : 'night') + '<br>B endless magicka: ' + (c.free ? '<em>on</em>' : 'off') + '<br>L movement: ' + (c.own ? '<em>B</em>, the lit school changes sprint, jump and dodge' : 'A, sprint, jump and glide always there') + '</div>';
+      + '<div class="foot">Z weapon: ' + WEAPONS[this.at][1] + ' · N enemies back · G ' + (night ? 'day' : 'night') + '<br>B endless magicka: ' + (c.free ? '<em>on</em>' : 'off') + '<br>L movement: ' + (c.own ? 'the lit school changes sprint, jump and dodge' : '<em>sprint, jump and glide all at once</em>, V for the rest') + '</div>';
   },
 };

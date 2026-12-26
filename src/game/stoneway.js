@@ -1,5 +1,5 @@
 /* global THREE */
-// Stone, a second try (Session 3596). Michael, 25 Dec 2026: "I think we need to revisit this one … having it be on the
+// Stone, a second try (Session 3602). Michael, 25 Dec 2026: "I think we need to revisit this one … having it be on the
 // weapon doesn't feel quite right. It's almost like the player's arm needs to be made of stone … I almost feel like we need
 // to do more with power/stability/defense. The player should feel immovable or tanky with this magic. Maybe sprinting
 // allows them to truck enemies / knock them down ragdolled? I'm also thinking of Earthbending".

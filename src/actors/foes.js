@@ -18,6 +18,7 @@ import { fightRows } from './people.js';   /* the new figure's test fight (Sessi
 import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
+import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, whole in files of its own (Session 3592) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
@@ -365,6 +366,8 @@ const KINDS = {
   /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
      (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
   ember: EMBER,
+  /* the creature of ice (Session 3592; a draft name): all of it is in actors/ice.js. Made only where the jump-in `ice` sets its flag */
+  ice: ICE,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
   mimic: MIMIC,
@@ -444,6 +447,8 @@ export class Foe extends Actor {
       attachSentinel(this, T);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
+    } else if (o.kind === 'ice') {
+      attachIce(this, T);
     } else if (o.kind === 'mimic') {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
@@ -869,6 +874,8 @@ function table() {
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
   if (flag('ember')) T.push(emberRow());
+  /* the creature of ice, the same way (Session 3592; actors/ice.js lays the floor) */
+  if (flag('ice')) T.push(iceRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());
   /* and in the world: the one or two of the caves' and the nave's suspect places that hold one in this telling (game/mimics.js; Session 3435) */

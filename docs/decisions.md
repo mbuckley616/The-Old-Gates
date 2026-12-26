@@ -7,7 +7,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 ## Answered
 
 ### The schools' powers, after he played them (local, 2026-12-25, in chat)
-**Michael**, on all six, of Session 3595's links; his notes in short, and the words that decide:
+**Michael**, on all six, of Session 3601's links; his notes in short, and the words that decide:
 - Everything: "I don't like the cooldowns on the F spells. Magica cost is enough, we don't need cooldowns." And of a school on a
   weapon: "sprint and jump attack apply the magic weapon effect."
 - Fire: "Lashes should follow the direction of the attack, and travel from there", "travel outward a bit, and then slowly fade,
@@ -20,10 +20,16 @@ Questions the agents need Michael to answer, and his answers. An agent that need
   very narrow" and "a toggle (on/off), and while on, it drains magica".
 - Light: "Pane of glass/light is awesome"; the dome without "the grid-looking aspect".
 Taken as: fire's flight and crash, the wave, the whirlwind and the pane stay as they are; the rest rebuilt to his notes, Session
-3596, on the same links. No waits on the big acts, decided. Whether the parry's flash costs magicka, and light's harm to the
+3602, on the same links. No waits on the big acts, decided. Whether the parry's flash costs magicka, and light's harm to the
 dead, he asked rather than answered: built as free, and as 1.8 times.
-**Open with him:** which layout of movement (his "something feels off here, maybe"; A and B on the L key); stone's second try;
-whether small gates teach the weapon's power and great ones the rest.
+**Michael**, once the second round was in his hands: "Put them live. I also think that the separate setup you mapped to L is
+better. I want to keep experimenting with the right flow between all of these, because I think the superjump, superspeed, and
+glide all together work very well." And: "Maybe you can 'equip' unlocked magic abilities to certain actions? Like for sprint, I
+want the Water, but for Jump, I want the Stone, and for flying, I want the fire. Idk. We can figure that out later. Maybe we
+keep the 1-6 hotkeys." (25 Dec 2026, in chat.) Taken as: the test links go to the live site; they open on the setup where the
+lit school changes the sprint, the jump and the dodge, and L goes to the run, the leap and the glide all at once, which he
+wants kept to feel. A power chosen for each action is an idea to come back to, not a spec (`docs/backlog.md`, C11).
+**Open with him:** that idea; stone's second try; whether small gates teach the weapon's power and great ones the rest.
 ### What a staff and a wand run on, and the schools' powers to be played (local, 2026-12-25, in chat)
 **The question.** With the sprint, the great jump and the glide all drawing on magicka, one who fights with a staff arrives
 at a fight unable to attack or guard, and one with a sword does not. Asked beside it: whether a staff or a wand should also
@@ -33,10 +39,10 @@ slower recovery even if they're using a staff or wand." And on recharging: "yes,
 Taken as: a staff's or a wand's dart and its ward cost stamina, as a swing and a block do; held casts, a school's effect on
 any weapon, the ways of moving and the big acts cost magicka; darts do less harm, and magicka comes back slower with one in
 hand. This replaces the magicka half of his 7 Dec answer ("Staff should run on magicka alone, no charge"); its "no charge"
-stands. Built behind the powers' test links, Session 3595, and not yet in the game: the numbers are first guesses.
+stands. Built behind the powers' test links, Session 3601, and not yet in the game: the numbers are first guesses.
 **Michael**, of the powers laid out for the six schools: "I also would really want to see playtests of all of the magical
 spells/abilities we defined above. I want to test these and see if they're really what I'd want." (25 Dec 2026, in chat.)
-Taken as: rough versions of all of them to be judged by play, and none of them approved. Session 3595, `?jump=schools`.
+Taken as: rough versions of all of them to be judged by play, and none of them approved. Session 3601, `?jump=schools`.
 ### Round seven's last five cards (local, 2026-12-25; the control room)
 The Outlaw Chief and the bear against one who only clicks (Session 3576); the great hall of Ironhaven's castle (3572); its
 library and chapel (3573), "Are these rich enough to be the pattern for the city's other great buildings?"; the country
