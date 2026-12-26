@@ -48,10 +48,12 @@
    'pier'; V4 'deep' and `pale`, with `last`; V5 'dead'. */
 
 import { DEEPS } from './ironhaven-vault-deep.js';
+import { WAY } from './ironhaven-vault-way.js';
 import { WELL } from './ironhaven-vault-well.js';
 
 export const PIECES = [
   DEEPS,
+  WAY,
   WELL,
 ];
 export const gone = (part) => PIECES.some((p) => p.replaces && p.replaces.includes(part));

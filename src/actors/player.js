@@ -342,7 +342,7 @@ export class Player extends Actor {
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
-    if (!this.gliding) this.glideTurn = 0;
+    if (!this.gliding) { this.glideTurn = 0; this.hover = damp(this.hover || 0, 0, 6, dt); }
     /* food mends slowly (game/state.js, `useItem`; docs/design/healing.md): what it gave at once it gives over ten seconds
        of the game's own time, and health lost by any road since the last step stops what is left of it */
     /* what a changed drink leaves running (game/brew.js; Session 3458): its time, in the game's own seconds */
@@ -405,14 +405,19 @@ export class Player extends Actor {
         // it is off the middle, forward does not bring the body round to the view: that was what ended a bank made
         // with the mouse after a moment (his second note of 9 Dec). About the middle the stick forgets what little it
         // holds, so the middle is always where the view is.
-        const quick = I.down('sprint'), gsp = GLIDE.speed * (quick ? GLIDE.fast : 1);
+        // With no way asked for it goes nowhere (his note of 26 Dec 2026: "You should be able to glide in place"; Session
+        // 3664): what way it has dies away over a second or so, it stands upright on the air and sinks as gently as it
+        // did, the view is free, and the body comes round to it slowly, so that forward then is the way you look.
+        const quick = I.down('sprint') && has, gsp = has ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
         this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
         const side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) : 0;
+        this.hover = damp(this.hover || 0, has ? 0 : 1, has ? 5 : 2.6, dt); if (!has) this.glideAim = 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
         if (!aim) this.glideAim = damp(this.glideAim, 0, 3, dt);
         this.glideTurn = damp(this.glideTurn, clamp(aim - side, -1, 1) * GLIDE.bank, 5, dt); this.yaw += this.glideTurn * dt;
         if (has && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
-        this.vel.x = damp(this.vel.x, this.fx * gsp, 2.4, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, 2.4, dt);
+        if (!has) this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * 2, -GLIDE.turn * 0.7 * dt, GLIDE.turn * 0.7 * dt);
+        { const k = has ? 2.4 : 1.7; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
       } else {
         if (this.icy && G.schools) G.schools.skate(this, dt, wx, wz, has, sprint);
         else { this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt); }
@@ -563,7 +568,7 @@ export class Player extends Actor {
     if (this.deadAir && (!this.dead || this.grounded || this.wet > 0.3 || this.deadT > 8)) this.deadAir = false;
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
-    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0;
+    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0; s.hover = this.hover || 0;
     if (G.diving && (this.mode === 'dive' || this.breach)) G.diving.pose(this, s, dt);
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
@@ -609,7 +614,7 @@ export class Player extends Actor {
     /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
-    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 : 0, 5, dt);
+    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.5 * (this.hover || 0) /* upright on the air it hangs from hand to hand (Session 3664) */ : 0, 5, dt);
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
@@ -645,6 +650,7 @@ export class Player extends Actor {
 export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
+const _mv = [0, 0];
 export class Cam {
   constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.init = false; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
@@ -652,10 +658,10 @@ export class Cam {
   update(dt, p) {
     const I = Input; this.t += dt;
     if (G.control && !G.paused) {
-      /* a glider's mouse is a stick: what it turns the view by is kept as a lean to that side, up to a full one, and the
+      /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
       let turn = -I.lookX * 0.0024 * I.sens;
-      if (p.gliding) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
+      if (p.gliding && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
       this.yaw += turn - I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
