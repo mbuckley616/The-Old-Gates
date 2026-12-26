@@ -28,6 +28,7 @@ import { GREY_AT } from '../world/greywatch.js';   /* Greywatch, the fort (Sessi
 import { THORN } from '../world/thorngate.js';
 import { meet, hourAt, topAt } from '../world/patrol.js';   /* the Crown's patrols (Session 3516), on a line of its own */
 import { BRIDGE as DROICHEAD_BRIDGE } from '../world/droichead.js';   /* (Session 3516) on a line of its own */   /* Thorngate (Session 3482), on a line of its own */
+import { lodger } from '../world/lodgings.js';   /* what the two rooms to rent are tried with (Session 3603), on a line of its own */
 import { bedRoom } from '../world/beds.js';   /* the towns' beds (Session 3502), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
@@ -463,9 +464,13 @@ export const JUMPS = {
   /* Thorngate (Session 3482; world/thorngate.js): on the road fifty metres south of its gate, and in its yard after dark */
   thorngate: { name: 'Thorngate', what: 'The Deepwood road where it goes into the old wood, a clear morning. Ahead is a small walled post of the Crown’s: a stone wall across the road with its gate standing open, and over the gate a thornbush nobody has cut in years. Inside: a guardroom with a fire and a bed, a barracks with six beds and three made up, a shop with its shutter down, an empty stable, a notice board with nothing on it, and steps up to a platform on the wall with an unlit beacon. Four soldiers stand about and nod. North of the gate the great trees begin at once; a faint path leaves the road there, going west.', hour: 8.1, zone: 'deepwood',
     at: facing(THORN.road[0], THORN.road[1], THORN.gx, THORN.zn), setup() { blooded(); } },
-  /* the bed at Hearthwick's inn as a rest (Session 3502; world/beds.js): beside it in the snug, with gold for it */
-  'hearthwick-bed': { name: 'A bed at Hearthwick’s inn', what: 'In the snug at the west end of Hearthwick’s inn, at dusk, beside the first of its two beds, with 40 gold. Press E (5 gold, as at the vale’s inn): you lie down in it, healed, the flask full, with the rest menu on the left. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; Travel lists the one at the pass’s foot and Thorngate’s bed.', hour: 18.4, zone: 'deepwood',
+  /* the bed at Hearthwick's inn as a rest (Session 3502; world/beds.js): beside it in the common room (the snug is let by the week since Session 3603), with gold for it */
+  'hearthwick-bed': { name: 'A bed at Hearthwick’s inn', what: 'In the common room of Hearthwick’s inn, at dusk, beside the curtained bed under its front window, with 40 gold. Press E (5 gold, as at the vale’s inn): you lie down in it, healed, the flask full, with the rest menu on the left. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; Travel lists the one at the pass’s foot and Thorngate’s bed.', hour: 18.4, zone: 'deepwood',
     get at() { const c = bedRoom('hearthwick'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('hearthwick').side.y; }, setup() { blooded(); foundRest('shrine:passfoot'); foundRest('thorngate'); earn(40, true); } },
+  /* the snug, let by the week (Session 3603; world/lodgings.js): at the paper by its door */
+  'wick-rent': { name: 'A room to rent at Hearthwick', what: 'Inside Hearthwick’s inn in the morning, before the paper by the door of its small side room. You have 90 gold or more and a full pack. The door is locked. Rent the room for a week (30 gold) and it opens as you come to it: a bed, a fire, and a chest that keeps what you put in it. The bed for one night is behind you, under the front window.', hour: 9.5, zone: 'deepwood',
+    say: 'Read the paper on the wall. The door on your right opens once you have paid.',
+    at: [335.95, 374.35, Math.PI / 2], y: 43.46, setup() { blooded(); lodger(90); } },
   /* the guardroom's bed as a rest (Session 3502; world/beds.js): beside it, on the room's floor */
   'thorngate-bed': { name: 'A bed at Thorngate', what: 'Inside Thorngate’s guardroom on the Deepwood road, at dusk, beside its one bed with the hearth lit. Press E: you lie down in it, healed, the flask full, with the rest menu on the left. It costs nothing. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; one by the bridge is found already, so Travel lists it.', hour: 18.4, zone: 'deepwood',
     get at() { const c = bedRoom('thorngate'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('thorngate').side.y; }, setup() { blooded(); foundRest('shrine:droichead'); } },
@@ -783,6 +788,9 @@ export const JUMPS = {
     at: inside('inn', -0.9, -1.5, 5.9, 0.6), setup() { arrived(); } },
   'inn-chamber': { name: 'The room upstairs at the Hammer and Sheaf', what: 'At the foot of Nessa’s stair at night. Up the stair, on the left: the room you rent, with its bed and the chest at its foot. Its door swings in as you come to it.', hour: 21.5,
     at: inside('inn', -1.4, 3.55, 2.7, 3.55), setup() { arrived(); } },
+  'inn-rent': { name: 'A room to rent in Ashenmoor', what: 'On the upper landing of the Hammer and Sheaf in the morning, before the paper by the first door. You have 90 gold and a full pack. Rent the room for a week (25 gold), go in by the door on the left, and put things in the chest at the foot of the bed: they stay there, and the bed costs nothing while the week is paid.', hour: 9.5,
+    say: 'Read the paper on the wall, then go in and open the chest.',
+    get at() { const b = G.built.lodging.stand; return [b.x, b.z, b.yaw]; }, get y() { return G.built.lodging.stand.y; }, setup() { arrived(); lodger(78); } },
   'inn-cellar': { name: 'The cellar under the Hammer and Sheaf', what: 'At the head of the cellar stair inside Nessa’s door, at dusk. Down the stair: her casks along the back wall, the rack of bottles, the cheeses and hams, the barrels and sacks.', hour: 19,
     at: inside('inn', -2.0, -3.5, -6.0, -3.5), setup() { arrived(); } },
   'oratory-room': { name: 'Inside the oratory', what: 'Brother Oswin’s oratory by day: the pews either side of the aisle, the six old shrines in their niches down the walls and the Guest’s empty one by the altar, the coloured glass over the altar. Walk out of the door and back to see it swing.', hour: 10.5,

@@ -13,8 +13,8 @@ import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
 import { BED as IRON_BED } from './ironhaven-rooms-bed.js';
 import { BED as LOFT_BED } from './ironhaven-rooms-loft-bed.js';   /* the bed of the room to rent, over the inn's (Session 3599) */
-import { paid } from '../game/lodging.js';
-import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the two in its inn's snug, filled as the town is built */
+import { paid, LET } from '../game/lodging.js';
+import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the one in its inn's common room and the one in the snug, filled as the town is built */
 
 /* half a bed's length: how far its head's end lies from its middle */
 const HALF = 1.0;
@@ -25,16 +25,19 @@ export function lying(bed, head, top, side) {
 export const BEDS = [
   /* the guardroom's one bed, its head to the west, got out of on its south side: nobody asks a price for it (a first guess) */
   { id: 'thorngate', region: 'deepwood', name: 'The Guardroom at Thorngate', cost: 0, room: () => lying(THORN.rest.bed, [-1, 0], THORN.level + 0.62, [THORN.rest.bed[0] + 0.2, THORN.rest.bed[1] + 1.1, THORN.level]) },
-  /* the first of the two beds in the snug of Hearthwick's inn, its head to the west wall: the price the vale's inn asks.
+  /* the bed for one night at Hearthwick's inn: under the front window of its common room since the snug is let by the week
+     (Session 3603), its head to the west: the price the vale's inn asks.
      The town lists its beds as it is built; until the Deepwood has been built since the page loaded, the same place by
      its numbers (a death in the vale must know where it wakes) */
-  { id: 'hearthwick', region: 'deepwood', name: 'The Inn at Hearthwick', cost: 5, room: () => { const b = WICK_BEDS[0]; return b ? lying([b.x, b.z], [-1, 0], b.top, [b.stand[0], b.stand[1], b.y]) : lying([330.6, 367.6], [-1, 0], 44.09, [330.7, 368.6, 43.46]); } },
+  { id: 'hearthwick', region: 'deepwood', name: 'The Inn at Hearthwick', cost: 5, room: () => { const b = WICK_BEDS[0]; return b ? lying([b.x, b.z], [-1, 0], b.top, [b.stand[0], b.stand[1], b.y]) : lying([336.35, 376.5], [-1, 0], 44.09, [336.45, 375.5, 43.46]); } },
+  /* and the snug, by the week (world/lodgings.js; Session 3603). Not paid, one who last slept there wakes by the other bed */
+  { id: 'wick-room', region: 'deepwood', name: 'Your Room at Hearthwick', cost: 0, lapsed: () => { if (paid('wick-room')) return null; const s = bedRoom('hearthwick').side; return { zone: 'deepwood', x: s.x, y: s.y, z: s.z, yaw: 0 }; }, room: () => { const b = WICK_BEDS[1]; return b ? lying([b.x, b.z], [-1, 0], b.top, [b.stand[0], b.stand[1], b.y]) : lying([330.6, 367.6], [-1, 0], 44.09, [330.7, 368.6, 43.46]); } },
   /* the chamber over the carriage arch of the inn in Ironhaven's Low Town (Session 3569): a room behind a door, so its zone is
      the room's and the road to it is measured from the door (world/ironhaven-rooms.js). The capital's price, a first guess */
   { id: 'ironhaven', region: 'ironhaven', zone: 'iron-inn', door: true, name: 'The Inn in Low Town', cost: 12, room: () => lying([IRON_BED.x, IRON_BED.z], [-1, 0], IRON_BED.floor + IRON_BED.top, [IRON_BED.x + 0.35, IRON_BED.z + 1.35, IRON_BED.floor]) },
   /* the room you rent by the week, up under the inn's roof (world/ironhaven-rooms-loft.js; Session 3599): yours to sleep in and
      to travel to while you have paid, its price being the rent. Not paid, one who last slept there wakes in the inn's hall */
-  { id: 'iron-room', region: 'ironhaven', zone: 'iron-room', door: true, name: 'Your Room at the Inn', cost: 0, rested: 'home', lapsed: () => (paid('iron-room') ? null : { zone: 'iron-inn', x: 3.2, y: 0, z: 4.2, yaw: 0 }), room: () => lying([LOFT_BED.x, LOFT_BED.z], [0, -1], LOFT_BED.floor + LOFT_BED.top, [LOFT_BED.x + 1.35, LOFT_BED.z + 0.3, LOFT_BED.floor]) },
+  { id: 'iron-room', region: 'ironhaven', zone: 'iron-room', door: true, name: 'Your Room at the Inn', cost: 0, rested: LET['iron-room'].rested, lapsed: () => (paid('iron-room') ? null : { zone: 'iron-inn', x: 3.2, y: 0, z: 4.2, yaw: 0 }), room: () => lying([LOFT_BED.x, LOFT_BED.z], [0, -1], LOFT_BED.floor + LOFT_BED.top, [LOFT_BED.x + 1.35, LOFT_BED.z + 0.3, LOFT_BED.floor]) },
 ];
 export const bedRoom = (id) => { const b = BEDS.find((q) => q.id === id); return b ? b.room() : null; };
 

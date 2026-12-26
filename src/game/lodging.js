@@ -9,14 +9,25 @@
 // is locked and NOTHING IN THE CHEST IS TOUCHED: one more week opens the door on the same things.
 // THE CHEST has no limit. What you wear or hold stays on you, a quest's thing stays in your pack, and arrows stay with
 // the bow in your hand. Every change is one of the acts below (the co-op rules): `payRent`, `stow`, `fetch`.
-// A room let is one row of `LET`. Prices are first guesses; every word is a plain draft.
+// A room let is one row of `LET`: its price, what is said of it, and what a night in its bed leaves (`rested`, a row of
+// `RESTED`, game/state.js; none, and it is what any bed leaves). Two are not zones of their own (world/lodgings.js; Session
+// 3603): `vale-room` in Ashenmoor's inn and `wick-room` in Hearthwick's. Each room has its own chest and none knows of
+// another's (`elsewhere` says where else you have things). Prices are first guesses; every word is a plain draft.
 import { G } from './ctx.js';
 import { S, ITEMS, count, give, take, pay, roomFor, FULL_OF, clockHours } from './state.js';
 import { dayShort } from './calendar.js';
 
-/* `week` its price in gold; `most` how many weeks ahead may be paid for */
+/* `week` its price in gold; `most` how many weeks ahead may be paid for; `up` where it is, `has` what it is, `shut` what is
+   locked when the rent runs out. THE PRICES: a week is about 70 to 85 in the hundred of seven nights bought one at a time in the same inn
+   (12 a night in Ironhaven, 5 in the other two). In the vale a quest pays 40 to 90 and a poor chest about 11, so
+   Ashenmoor's 25 is three wolf pelts and a little: one quest is two weeks or three. Hearthwick's has a door of its own and a fire, so 30 */
 export const LET = {
-  'iron-room': { name: 'Your Room at the Inn', where: 'the inn in Low Town, Ironhaven', short: 'Room at the inn, Ironhaven', week: 60, most: 12 },
+  'iron-room': { name: 'Your Room at the Inn', where: 'the inn in Low Town, Ironhaven', short: 'Room at the inn, Ironhaven', week: 60, most: 12, rested: 'home', up: 'Upstairs.',
+    has: 'A bed, a fire, and a chest that keeps whatever you put in it. You can travel here from any wayshrine or inn you have found.', shut: 'the door is locked, and your things stay in the chest' },
+  'vale-room': { name: 'Your Room at the Hammer and Sheaf', where: 'the inn in Ashenmoor', short: 'Room at the inn, Ashenmoor', week: 25, most: 12, up: 'Up the stair, on the left.',
+    has: 'The bed costs you nothing while the week is paid, and the chest at its foot keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the chest is locked, and your things stay in it' },
+  'wick-room': { name: 'Your Room at the Inn', where: 'the inn at Hearthwick', short: 'Room at the inn, Hearthwick', week: 30, most: 12, up: 'Beside the common room.',
+    has: 'A door of your own, a bed, a fire, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' },
 };
 const WEEK = 7, NOON = 12, DAYLONG = 24;
 
@@ -51,6 +62,8 @@ const store = (id) => stores()[id] || (stores()[id] = []);
 /* what is in it, as this build knows it: a row whose thing it does not know is left lying where it is and not shown */
 export const kept = (id) => ((S.w.stores && S.w.stores[id]) || []).filter((q) => ITEMS[q[0]] && q[1] > 0);
 export const keptOf = (id, item) => { const e = kept(id).find((q) => q[0] === item); return e ? e[1] : 0; };
+/* the other rooms you have things in: a chest holds only what was put in that one, and its page says so once there is a second */
+export const elsewhere = (id) => Object.keys(LET).filter((k) => k !== id && kept(k).length).map((k) => LET[k].where);
 const onYou = (item) => Object.values(S.c.equip || {}).includes(item);
 /* how many of a thing may be put away now, and why no more may (or '') */
 export function spare(item) {

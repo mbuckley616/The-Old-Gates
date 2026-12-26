@@ -394,9 +394,13 @@ try {
     out.kept = D.stow(ID, 'hunting_bow', 99) === bows - 1 && D.stow(ID, 'arrow', 99) === 0 && D.stow(ID, 'strongbox', 1) === 0; s.c.equip.weapon = eq.weapon; out.put = D.stow(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === 0 && D.stow(ID, 'arrow', 4) === 4;
     const lies = JSON.stringify(D.kept(ID)); G.Save.write(); s.w.stores = {}; s.w.rents = {}; out.read = G.Save.read(); St.recalc(); out.same = JSON.stringify(D.kept(ID)) === lies && D.paid(ID);
     G.S.w.day += 40; out.lapsed = !D.paid(ID) && D.lapsed(ID) && JSON.stringify(D.kept(ID)) === lies; G.Save.write(); out.again = G.Save.read() && JSON.stringify(D.kept(ID)) === lies; out.opens = D.payRent(ID, 1) && D.paid(ID); out.back = D.fetch(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === pelts;
+    /* and two rooms at once are two chests and two rents (Session 3603): what goes into one is in that one, through a save, and one room's rent runs out without the other's */
+    { const A = 'vale-room', B = 'wick-room'; G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; St.earn(D.rentCost(A, 1) + D.rentCost(B, 3), true); const both = D.payRent(A, 1) && D.payRent(B, 3), n = St.count('wolf_pelt');
+      out.two = both && D.stow(A, 'wolf_pelt', 2) === 2 && D.stow(B, 'wolf_pelt', 3) === 3 && D.keptOf(A, 'wolf_pelt') === 2 && D.keptOf(B, 'wolf_pelt') === 3 && D.kept(ID).length === 0;
+      G.Save.write(); out.apart = G.Save.read() && D.fetch(A, 'wolf_pelt', 9) === 2 && D.keptOf(B, 'wolf_pelt') === 3 && D.fetch(A, 'wolf_pelt', 1) === 0; St.recalc(); G.S.w.day += 8; out.eachRent = D.lapsed(A) && D.paid(B) && !D.paid(ID); out.whole = D.fetch(B, 'wolf_pelt', 9) === 3 && St.count('wolf_pelt') === n; }
     G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; G.S.c.inv = JSON.parse(inv); G.S.c.equip = eq; G.S.c.gold = gold; St.recalc(); G.run(2, 1 / 30); G.noDraw = was; return out;
   });
-  t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, and what is worn, held or a quest’s stays with you', Object.values(room).every((v) => v === true), JSON.stringify(room));
+  t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, what is worn, held or a quest’s stays with you, and two rooms rented at once are two chests and two rents', Object.values(room).every((v) => v === true), JSON.stringify(room));
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
