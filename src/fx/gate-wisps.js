@@ -107,7 +107,7 @@ vec3 at(float s){ vec3 e = normalize(cross(uDir, vec3(0.0, 1.0, 0.0)) + vec3(1e-
   vec3 hang = h * (0.62 * uS + 0.1 * s) + vec3(0.0, -0.2 * uS - l * s, 0.0) - uV * s * s * 0.34 + vec3(sin(w + uT * 1.9 + s * 4.0), 0.0, cos(w * 1.3 + uT * 1.6 + s * 4.0)) * 0.12 * s;
   vec3 o = (e * cos(aA.x) + vec3(0.0, 1.0, 0.0) * sin(aA.x)); vec3 wide = o * (0.5 * uS + l * s * 0.95) + uDir * (0.55 * s * s) + e * 0.08 * sin(w + uT * 6.0 + s * 5.0) * s; return mix(hang, wide, uOpen); }
 void main(){ float s = position.x; vec3 p = at(s), q = at(s + 0.03) - p; vP = vec2(s, position.y); vS = aA.w; vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(q, 0.0)).xy; float l = length(d); d = l > 1e-5 ? d / l : vec2(0.0, -1.0); mv.xy += vec2(d.y, -d.x) * position.y * aA.z * (uS * 2.0) * (1.0 - 0.75 * s) ; gl_Position = projectionMatrix * mv; }`,
-    NOISE + 'uniform float uT, uSee; varying vec2 vP; varying float vS; void main(){ float n = fb(vec2(vP.y * 1.3 + vS * 50.0, vP.x * 6.0 - uT * 0.9)); float a = smoothstep(0.0, 0.2, 1.15 - abs(vP.y) * 0.9 - vP.x * 0.75 + (n - 0.62) * 1.1) * uSee * 0.96; if (a < 0.01) discard; gl_FragColor = vec4(vec3(0.005, 0.003, 0.01) * a, a); }', v)), 5);
+    NOISE + 'uniform float uT, uSee; varying vec2 vP; varying float vS; void main(){ float n = fb(vec2(vP.y * 1.3 + vS * 50.0, vP.x * 6.0 - uT * 0.9)); float a = smoothstep(0.0, 0.2, 1.15 - abs(vP.y) * 0.9 - vP.x * 0.75 + (n - 0.62) * 1.1) * smoothstep(0.0, 0.24, vP.x) * uSee * 0.96; if (a < 0.01) discard; gl_FragColor = vec4(vec3(0.005, 0.003, 0.01) * a, a); }', v)), 5);
   rags.u = v; return { ...body('shadow', disc, rags), disc, rags };
 }
 
