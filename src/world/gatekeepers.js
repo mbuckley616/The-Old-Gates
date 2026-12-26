@@ -22,11 +22,13 @@ const H = 1.5 /* a plinth's height */, E = -Math.PI / 2, W = Math.PI / 2, S = Ma
 /* what wakes one: walked near, run past, crept by; and a blow struck anywhere within `noise` */
 export const WAKE = { walk: 4.6, run: 11, creep: 1.1, noise: 14, tall: 6 };
 const HIT = { hp: 125, power: 11 };
+/* (none may stand on a rib of the walls, three metres wide and a metre and a half deep every twelve and a half: the first
+   stood half in one until Session 3679) */
 /* the sleepers: a plinth, and the ways it may fight over, [x0, x1, z0, z1] */
 const SLEEP = [
-  { id: 'gate:garg:0', x: -50.9, y: -16, z: -64.6, yaw: E, ways: [[-51.2, -44.8, -91, -57], [-44.8, -17, -63.2, -56.8]] },   /* the descent's first landing */
-  { id: 'gate:garg:1', x: 48.4, y: -31, z: -194.9, yaw: S, ways: [[44.8, 51.2, -195.2, -155], [23, 44.8, -195.2, -188.8]] },   /* the climb's first landing */
-  { id: 'gate:garg:2', x: -50.9, y: 26, z: -150.5, yaw: E, ways: [[-51.2, -23, -159.2, -146.8], [-51.2, -44.8, -187, -159.2]] },   /* the north-west tower */
+  { id: 'gate:garg:0', x: -47.4, y: -16, z: -57.1, yaw: N, ways: [[-50.3, -45.2, -91, -58.4], [-45.2, -17, -62.9, -58]] },   /* the descent's first landing */
+  { id: 'gate:garg:1', x: 48.4, y: -31, z: -194.9, yaw: S, ways: [[45.2, 50.3, -194.4, -155], [23, 45.2, -194.4, -189.2]] },   /* the climb's first landing */
+  { id: 'gate:garg:2', x: -50.9, y: 26, z: -157.6, yaw: E, ways: [[-50.3, -23.4, -158.9, -147.2], [-50.3, -45.2, -187, -158.9]] },   /* the north-west tower */
 ];
 /* and the ones that are only stone: on the same stairs, before and after them, at the height the stair has there */
 const STILL = [{ x: -26, z: -57.1, yaw: N }, { x: -50.9, z: -96.4, y: -30, yaw: E }, { x: 50.9, z: -151, y: -10, yaw: W }, { x: 50.9, z: -98.5, y: 12, yaw: W }, { x: -38, z: -158.9, y: 26, yaw: S }];
@@ -59,7 +61,8 @@ function courts() {
       keep(x, z, o) { let b = 1e9; for (const w of q.ways) { const cx = clamp(x, w[0], w[1]), cz = clamp(z, w[2], w[3]), d = Math.hypot(cx - x, cz - z); if (d < b) { b = d; o.x = cx; o.z = cz; } } return o; },
       low(f) { const t = targetOf(f); if (t && t.grounded) y = t.pos.y; return y; },
       lost: (f, t) => Math.abs(t.pos.y - q.y) > 24,
-      hold(p) { p.x = clamp(p.x, -51.1, 51.1); p.z = clamp(p.z, -195.1, -56.9); },
+      /* and circling, it eases further off the walls, where there is room for its wings (Session 3679) */
+      hold(p, dt) { p.x = clamp(p.x, -50.6, 50.6); p.z = clamp(p.z, -194.6, -57.4); if (dt) { const ix = clamp(p.x, -48.4, 48.4), iz = clamp(p.z, -192.4, -59.6), k = 5 * dt; p.x += clamp(ix - p.x, -k, k); p.z += clamp(iz - p.z, -k, k); } },
       wakes(f, t) {
         if (Math.abs(t.pos.y - q.y) > WAKE.tall || G.foes.some((e) => e !== f && e.type === 'gargoyle' && !e.dead && e.ai === 'fight')) return false;
         const d = Math.hypot(t.pos.x - q.x, t.pos.z - q.z), v = Math.hypot(t.vel.x, t.vel.z), hit = t.act && t.hitting && t.hitting() && t.act.hit && t.act.hit.size;
@@ -74,7 +77,7 @@ let group = null, solids = [], sift = 0;
 const groundOf = (q) => (q.y !== undefined ? q.y : Zones.gate.groundAt(q.x, q.z, 0));
 /* the gargoyle's own body in its sleeping pose, as plain stone: its skin worked out once and kept, so five cost one draw */
 function carvings(at) {
-  const rig = buildGargoyle(), f = { gg: { state: 'stone', st: 0 }, act: null, mode: 'move', grounded: true, vel: new THREE.Vector3(), pos: new THREE.Vector3() }, an = new GargAnim(rig, f, () => 0.4);
+  const rig = buildGargoyle(), f = { gg: { state: 'stone', st: 0 }, act: null, mode: 'move', grounded: true, vel: new THREE.Vector3(), pos: new THREE.Vector3(), room: 1 /* its tail curled in, off the wall behind it, as a sleeper's is */ }, an = new GargAnim(rig, f, () => 0.4);
   for (let i = 0; i < 60; i++) an.update(0.05, { x: 0, y: 0, z: 0, yaw: 0, look: null });
   const g = rig.mesh.geometry, P = g.attributes.position, v = new THREE.Vector3(), one = new Float32Array(P.count * 3); rig.root.updateMatrixWorld(true); rig.mesh.skeleton.update();
   for (let i = 0; i < P.count; i++) { rig.mesh.getVertexPosition(i, v); v.toArray(one, i * 3); }

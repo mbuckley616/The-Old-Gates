@@ -37,7 +37,7 @@ import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
 import { sated } from './clearing.js';
-import { Zones } from '../world/collide.js';
+import { Zones, CELL, insidePrism } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
@@ -324,14 +324,47 @@ const POSE = {
   stoop: { hipY: 0.15, hipP: -0.75, neck: 0.2, head: 0.1, jaw: -0.5, armU: 1.5, armL: 0.3, armOut: 0.25, thigh: 1.35, shin: -0.5, foot: 0.7, tailP: 0.9, open: 0.55, fwd: -0.7, flap: 0.5 },
   /* spent: on its hands, talons in the ground, wings half down */
   spent: { hipY: -0.5, hipP: -0.8, spine: -0.15, neck: 0.1, head: -0.2, jaw: -0.3, armU: 1.0, armL: 0.2, armOut: 0.3, thigh: 0.8, shin: -1.5, foot: 0.7, tailP: 0.3, open: 0.5, flap: 0.5, fwd: 0.2 },
-  stagger: { hipY: -0.55, hipP: -0.95, spine: -0.2, neck: -0.2, head: -0.45, jaw: -0.35, armU: 1.15, armL: 0.1, armOut: 0.5, thigh: 0.9, shin: -1.6, foot: 0.7, tailP: 0.4, tailS: -0.5, open: 0.4, flap: -0.5, fwd: 0.35 },
-  dead: { hipY: -0.74, hipP: -1.32, spine: -0.1, neck: -0.1, head: -0.2, jaw: -0.5, armU: 0.9, armL: 0.6, armOut: 0.9, thigh: 0.4, shin: -0.6, foot: 0.2, tailP: 1.25, tailS: 0.6, open: 0.62, flap: -0.12, fwd: 0.15 },
+  stagger: { hipY: -0.4, hipP: -0.8, spine: -0.2, neck: -0.2, head: -0.45, jaw: -0.35, armU: 1.15, armL: 0.1, armOut: 0.5, thigh: 0.9, shin: -1.6, foot: 0.7, tailP: 0.4, tailS: -0.5, open: 0.4, flap: -0.5, fwd: 0.35 },
+  dead: { hipY: -0.64, hipP: -1.3, spine: -0.1, neck: -0.1, head: -0.2, jaw: -0.5, armU: 0.9, armL: 0.6, armOut: 0.9, thigh: 0.1, shin: -0.3, foot: -0.2, tailP: 1.25, tailS: 0.6, open: 0.62, flap: -0.12, fwd: 0.15 },
 };
 const KEYS = Object.keys(REST);
+/* What it must not stand in (Session 3679; Michael, 26 Dec 2026: "the first one I fought was partially inside of a
+   wall"). Until then only the middle of it was held off a wall, and it is two metres from that to its horns, two and a
+   half to the end of its tail and more than four to a wing's. `walled`: whether a place is inside a wall as a body at
+   `feet` meets one: rock or a solid that stands more than a metre over its feet (a stair's next tread, a drum and its own seat are none). */
+function walled(Z, x, y, z, feet) {
+  const g = Z.ground(x, z); if (g > y && g > feet + 1) return true;
+  const a = Z.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
+  for (const it of a) {
+    if (it.dead || it.cam || y < it.y0 || y > it.y1 || it.y1 < feet + 1) continue; const dx = x - it.x, dz = z - it.z;
+    if (it.t === 2) { if (insidePrism(it, x, z)) return true; } else if (it.t === 0) { if (dx * dx + dz * dz < it.r * it.r) return true; }
+    else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) return true;
+  }
+  return false;
+}
+/* how far one may go from a place along a line before that, `max` at the most */
+function roomTo(Z, x, y, z, dx, dz, max, feet) { for (let t = 0.2; t < max; t += 0.2) if (walled(Z, x + dx * t, y, z + dz * t, feet)) return t - 0.2; return max; }
+/* the parts of it that are held out of a wall, each a bone, a place off it and how thick it is there. Wings and tail
+   are not among them: they are drawn in where there is no room (`GargAnim`), and may brush */
+const HELD = [['head', 0, 0.05, -0.3, 0.26], ['chest', 0, 0.1, 0, 0.4], ['hips', 0, 0, 0, 0.3], ['aLH', 0, -0.16, -0.26, 0.26], ['aRH', 0, -0.16, -0.26, 0.26], ['aLL', 0, 0, 0, 0.16], ['aRL', 0, 0, 0, 0.16], ['lLF', 0, -0.1, -0.25, 0.16], ['lRF', 0, -0.1, -0.25, 0.16], ['lLL', 0, 0, 0, 0.18], ['lRL', 0, 0, 0, 0.18]];
+/* it is stood off a wall by as much as any of those is in it, along the way the wall faces, so that it slides beside one and does not stick */
+function standOff(f) {
+  const Z = Zones[f.zone], p = f.pos, B = f.rig.bones, at = f.posed; if (!at) return; let ox = 0, oz = 0;
+  for (let k = 0; k < 2; k++) for (const [n, bx, by, bz, r] of HELD) {
+    _a.set(bx, by, bz).applyMatrix4(B[n].matrixWorld); const y = _a.y - at.y + p.y, x = _a.x - at.x, z = _a.z - at.z, l = Math.hypot(x, z) || 1e-4, dx = x / l, dz = z / l, need = l + r;
+    let t = 0; while (t < need && !walled(Z, p.x + ox + dx * t, y, p.z + oz + dz * t, p.y)) t += 0.08; if (t >= need || t === 0) continue;
+    const hx = p.x + ox + dx * t, hz = p.z + oz + dz * t; let nx = 0, nz = 0;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); if (!walled(Z, hx + c * 0.3, y, hz + s * 0.3, p.y)) { nx += c; nz += s; } }
+    const m = Math.hypot(nx, nz); if (m < 0.2) { nx = -dx; nz = -dz; } else { nx /= m; nz /= m; }
+    const u = Math.max(0, -(dx * nx + dz * nz)) * (need - t) + 0.02; ox += nx * u; oz += nz * u;
+  }
+  if (ox || oz) { const l = Math.hypot(ox, oz), k = Math.min(1, 1.2 / l); if (!walled(Z, p.x + ox * k, p.y + 1.1, p.z + oz * k, p.y)) { p.x += ox * k; p.z += oz * k; } }
+}
+
 export class GargAnim {
   constructor(rig, f, r = Math.random) {
     this.rig = rig; this.b = rig.bones; this.root = rig.root; this.f = f; this.t = r() * 9; this.wing = r() * TAU; this.beat = 0;
-    this.p = { ...REST, ...POSE.crouch }; this.q = { ...this.p }; this.fl = 0; this.flv = 0; this.bank = 0; this.lastYaw = null; this.stone = 1; this.lit = 0; this.tumble = 0;
+    this.p = { ...REST, ...POSE.crouch }; this.q = { ...this.p }; this.fl = 0; this.flv = 0; this.bank = 0; this.lastYaw = null; this.stone = 1; this.lit = 0; this.tumble = 0; this.room = { L: 1, R: 1, tail: 0, side: 1, to: 1, set: false }; this.up = { L: 0, R: 0, head: 0 }; this.lean = 0; this.tilt = 0;
     this.hipY = this.b.hips.position.y;
   }
   flinch(dx, dz, k = 1) { this.flv += 2.4 * k; }
@@ -388,34 +421,63 @@ export class GargAnim {
     this.tumble = st === 'ground' && !f.grounded && !f.dead ? this.tumble + dt * 7 : damp(this.tumble, 0, 12, dt);
     let pitch = 0; if (st === 'dive' && a && a.t >= a.def.tell) pitch = clamp(Math.atan2(f.vel.y, Math.hypot(f.vel.x, f.vel.z) || 1) * 0.45, -0.6, 0.3);
     q.pitch = damp(q.pitch, pitch, 10, dt);
-    this.root.position.set(s.x, s.y + (this.tumble ? 0.9 * sat(this.tumble) : 0), s.z); this.root.rotation.set(q.pitch + this.tumble, s.yaw + yawOff, this.bank);
+    this.root.position.set(s.x, s.y + (this.tumble ? 0.9 * sat(this.tumble) : 0), s.z); this.lie(st, s, s.yaw + yawOff, dt);
+    this.root.rotation.set(q.pitch + this.tumble + this.lean, s.yaw + yawOff, this.bank + this.tilt); const up = this.up;
     const breathe = Math.sin(T * 1.4) * 0.015 * (1 - this.stone);
     b.hips.position.y = this.hipY + q.hipY + breathe - this.fl * 0.05; b.hips.rotation.set(q.hipP - this.fl * 0.15, q.twist, 0);
     b.spine.rotation.set(q.spine, -q.twist * 0.4, 0); b.chest.rotation.set(q.chest - this.fl * 0.2, -q.twist * 0.4, 0);
     /* it watches its mark when it is not stone */
     let look = 0; if (s.look && this.stone < 0.5 && st !== 'dead') look = clamp(angDelta(s.yaw + yawOff, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -0.8, 0.8);
     this.look = damp(this.look || 0, look, 6, dt);
-    b.neck.rotation.set(q.neck, this.look * 0.5, 0); b.head.rotation.set(q.head, this.look * 0.5, 0); b.jaw.rotation.set(q.jaw - 0.2, 0, 0) /* it hangs open a little, always */;
-    const sw = q.tailS + Math.sin(T * 1.1) * 0.12 * (1 - this.stone);
+    b.neck.rotation.set(q.neck + up.head, this.look * 0.5, 0); b.head.rotation.set(q.head, this.look * 0.5, 0); b.jaw.rotation.set(q.jaw - 0.2, 0, 0) /* it hangs open a little, always */;
+    /* a wing and the tail are drawn in where a wall leaves no room for them: at once, and let out again slowly */
+    const rm = this.room; this.makeRoom(rm, s, s.yaw + yawOff, q, dt);
+    const sw = (1 - rm.tail) * q.tailS + rm.tail * rm.side * 2.6 + Math.sin(T * 1.1) * 0.12 * (1 - this.stone);
     b.t1.rotation.set(q.tailP, sw * 0.3, 0); b.t2.rotation.set(q.tailC, sw * 0.3, 0); b.t3.rotation.set(q.tailC, sw * 0.25, 0); b.t4.rotation.set(q.tailC, sw * 0.25, 0);
-    const fold = 1 - q.open;
     for (const [n, x] of [['L', 1], ['R', -1]]) {
-      b['a' + n + 'U'].rotation.set(q.armU, 0, x * q.armOut); b['a' + n + 'L'].rotation.set(q.armL, 0, 0);
+      const fold = 1 - Math.min(q.open, rm[n]);
+      b['a' + n + 'U'].rotation.set(q.armU + up[n], 0, x * q.armOut); b['a' + n + 'L'].rotation.set(q.armL, 0, 0);
       b['l' + n + 'U'].rotation.set(q.thigh, 0, x * 0.12 * sat(q.thigh)); b['l' + n + 'L'].rotation.set(q.shin, 0, 0); b['l' + n + 'F'].rotation.set(q.foot, 0, 0);
       /* shut, the arm of the wing stands up behind the shoulder, the forearm hangs from it, and the fingers lie
          together and trail; open, it beats about the body's length */
-      b['w' + n + 'A'].rotation.set(0, x * (-flap + q.fwd - fold * 0.35), x * fold * 0.72);
+      b['w' + n + 'A'].rotation.set(0, x * ((-flap + q.fwd) * (0.35 + 0.65 * rm[n]) - fold * 0.35), x * fold * 0.72);
       b['w' + n + 'B'].rotation.set(0, x * -flap * 0.45, -x * fold * 2.0);
       b['w' + n + 'C'].rotation.set(0, 0, -x * fold * 0.25);
       b['w' + n + '1'].rotation.set(-fold * 0.5, 0, x * (fold * 0.62 + q.fan)); b['w' + n + '2'].rotation.set(-fold * 0.6, 0, x * (fold * 1.3 + q.fan * 0.5)); b['w' + n + '3'].rotation.set(-fold * 0.7, 0, x * fold * 1.75);
     }
     /* the wing that never finished does not keep time with the others */
-    b.wX.rotation.set(-fold * 0.3 + Math.sin(T * 9.3) * 0.05 * (1 - this.stone), Math.sin(T * 5.1) * 0.12 * (1 - this.stone) + flap * 0.3, -fold * 0.4 + Math.sin(T * 13) * 0.04 * (1 - this.stone));
+    const fold = 1 - q.open; b.wX.rotation.set(-fold * 0.3 + Math.sin(T * 9.3) * 0.05 * (1 - this.stone), Math.sin(T * 5.1) * 0.12 * (1 - this.stone) + flap * 0.3, -fold * 0.4 + Math.sin(T * 13) * 0.04 * (1 - this.stone));
     /* stone is grey and dead; awake, the body darkens a little and the seams are lit, and lit harder under half */
     const u = this.rig.mesh.material.userData, tn = 1 - 0.16 * (1 - this.stone) + 0.14 * this.stone, pulse = 0.85 + 0.15 * Math.sin(T * (g.phase2 ? 7 : 3));
     u.tint.value.setRGB(tn * 0.97, tn, tn * 1.04);
     const lk = this.lit * pulse * (g.phase2 ? 1.9 : 1) * (f.mode === 'stagger' ? 0.4 : 1); this.rig.seams.material.color.setRGB(SEAM[0] * lk, SEAM[1] * lk, SEAM[2] * lk); this.rig.seams.visible = lk > 0.02;
-    this.root.updateMatrixWorld(true);
+    this.root.updateMatrixWorld(true); if (f.rig) (f.posed || (f.posed = new V3())).copy(this.root.position);
+  }
+  /* On a stair it lies along it: wholly when it is down or its footing is gone, a little when it stands. And whatever its
+     pose, a hand or a jaw that has gone through the floor is brought up onto it: fallen, its arms went a metre into it (Session 3679) */
+  lie(st, s, yaw, dt) {
+    const f = this.f, Z = f.zone && Zones[f.zone], up = this.up; let lean = 0, tilt = 0;
+    if (Z && f.grounded && (st === 'ground' || st === 'dead')) {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw), at = (x, z) => { const g = Z.groundAt(s.x + x, s.z + z, s.y + 0.9); return Math.abs(g - s.y) > 1 ? s.y : g; }, k = st === 'dead' || f.mode === 'stagger' || G.t < f.gg.spentT ? 1 : 0.4;
+      lean = Math.atan((at(fx * 0.9, fz * 0.9) - at(-fx * 0.9, -fz * 0.9)) / 1.8) * k; tilt = Math.atan((at(-fz * 0.7, fx * 0.7) - at(fz * 0.7, -fx * 0.7)) / 1.4) * k;
+      for (const [n, bone, y, z, m] of [['L', 'aLH', -0.2, -0.24, 1.6], ['R', 'aRH', -0.2, -0.24, 1.6], ['head', 'head', -0.12, -0.42, 0.9]]) {
+        _a.set(0, y, z).applyMatrix4(this.b[bone].matrixWorld); const d = Z.groundAt(_a.x, _a.z, s.y + 0.9), in_ = (d > s.y + 1 ? s.y : d) - _a.y; up[n] = clamp(up[n] + clamp(in_, -0.12, 0.35) * 14 * dt, 0, m);
+      }
+    } else for (const n in up) up[n] = damp(up[n], 0, 8, dt);
+    this.lean = damp(this.lean, lean, 10, dt); this.tilt = damp(this.tilt, tilt, 10, dt);
+  }
+  /* how open each wing may be, 0.1 to 1, and how far the tail is curled in, 0 to 1, and to which side (`f.room`: told, for a carving; world/gatekeepers.js) */
+  makeRoom(rm, s, yaw, q, dt) {
+    const f = this.f, Z = f.zone && Zones[f.zone]; let L = 1, R = 1, tail = f.room || 0;
+    if (Z) {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, y = s.y + 1.9, sw = clamp(q.fwd - q.flap, -0.9, 0.9), c = Math.cos(sw), n = Math.sin(sw), far = 4.4;
+      const wing = (sd) => { const ax = s.x + rx * sd * 0.2, az = s.z + rz * sd * 0.2; let m = far; for (const h of [0, 0.35, -0.35]) { const u = Math.cos(h) * c - Math.sin(h) * n, v = Math.sin(h) * c + Math.cos(h) * n; m = Math.min(m, roomTo(Z, ax, y, az, rx * sd * u + fx * v, rz * sd * u + fz * v, far, s.y)); } return clamp((m - 1.0) / 3.0, 0.1, 1); };
+      L = wing(1); R = wing(-1);   /* (its left bones are on +x) */
+      const back = Math.min(roomTo(Z, s.x, s.y + 0.6, s.z, -fx, -fz, 2.8, s.y), roomTo(Z, s.x, s.y + 1.6, s.z, -fx, -fz, 2.8, s.y)); tail = clamp((2.7 - back) / 1.0, 0, 1);
+      if (tail > 0.05) { const to = roomTo(Z, s.x, s.y + 0.6, s.z, rx - fx * 0.6, rz - fz * 0.6, 2.4, s.y) - roomTo(Z, s.x, s.y + 0.6, s.z, -rx - fx * 0.6, -rz - fz * 0.6, 2.4, s.y); if (rm.tail < 0.05) rm.side = rm.to = to >= 0 ? 1 : -1; else if (Math.abs(to) > 0.5) rm.to = Math.sign(to); rm.side = damp(rm.side, rm.to, 14, dt); }
+    }
+    if (!rm.set) { rm.set = true; rm.L = L; rm.R = R; rm.tail = tail; return; }
+    rm.L = damp(rm.L, L, L < rm.L ? 22 : 3, dt); rm.R = damp(rm.R, R, R < rm.R ? 22 : 3, dt); rm.tail = damp(rm.tail, tail, tail > rm.tail ? 16 : 3, dt);
   }
 }
 
@@ -944,11 +1006,12 @@ export function attachGargoyle(f, T) {
   const phys = Actor.prototype.physics.bind(f);
   f.physics = (dt) => {
     const g = f.gg, p = f.pos;
-    if (f.dead || g.state === 'ground') return phys(dt);
+    if (f.dead || g.state === 'ground') { phys(dt); standOff(f); return; }
     if (g.state === 'stone' || g.state === 'perch' || g.state === 'wake') { f.grounded = true; return; }
     p.x += f.vel.x * dt; p.y += f.vel.y * dt; p.z += f.vel.z * dt;
     /* never under the ground, and never out of the region */
-    if (COURTS[f.id] && COURTS[f.id].hold) COURTS[f.id].hold(p);
+    if (COURTS[f.id] && COURTS[f.id].hold) COURTS[f.id].hold(p, g.state === 'air' ? dt : 0);
+    standOff(f);
     const y = Zones[f.zone].groundAt(p.x, p.z, p.y + 2); if (p.y < y) p.y = y;
     p.x = clamp(p.x, -1000, 1000); p.z = clamp(p.z, -1000, 1000); f.wet = 0;
   };

@@ -1413,8 +1413,10 @@ try {
      links nothing of it is left: no wisp, no wind over the player, its stones put away */
   const wind = await page.evaluate(() => {
     const was = G.noDraw, out = {}, p = G.player, hall = () => G.foes.filter((f) => f.zone === 'gate'), sleeper = () => hall().find((f) => f.id === 'gate:garg:0'); G.noDraw = true;
-    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-46, -58, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
+    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-45.4, -60.5, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
     out.crept = by('creep'); out.ran = by('run'); out.awake = hall().filter((f) => f.type === 'gargoyle' && f.ai === 'fight').length; out.dead = hall().filter((f) => f.type === 'dead' || f.type === 'wraith').length;
+    /* and none of the three sleeps with its body in a wall (Session 3679: the first one's plinth stood half in a rib of the hall's wall) */
+    G.jump('gate-keepers'); G.run(3, 1 / 60); out.clear = hall().filter((f) => f.type === 'gargoyle').every((f) => { for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI; if (G.Zones.gate.blocked(f.pos.x + Math.cos(a) * 0.9, f.pos.y + 1, f.pos.z + Math.sin(a) * 0.9, 0)) return false; } return true; });
     const gust = (guard) => {
       G.jump('wisp'); G.run(30, 1 / 60); G.go(20, -105.2, Math.PI / 2); p.pos.y = 12; p.twist = G.t + 99; const f = hall().find((x) => x.id === 'gate:wisp:one'); f.w.last = 'pull'; f.aggro(); let up = 0;
       for (let i = 0; i < 900 && f.w.state !== 'gust'; i++) { if (f.w.state === 'hover') f.w.last = 'pull'; if (guard && f.w.state === 'tell') { G.cam.yaw = p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.hold('block', true); } G.run(1, 1 / 60); }
@@ -1424,8 +1426,8 @@ try {
     G.jump('gate-ledge'); G.run(3, 1 / 60); out.left = hall().filter((f) => f.type === 'wisp' || f.type === 'gargoyle').length; out.air = !!G.Zones.gate.air; out.stones = G.scene.getObjectByName('gate:keepers').visible; out.hall = hall().filter((f) => f.type === 'dead').length > 0;
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
-    wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
+  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake, and none asleep in a wall; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
+    wind.clear && wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
