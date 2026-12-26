@@ -114,11 +114,10 @@ try {
   // ---- the challenge (Michael's B on #208): the five steps, in the one place every blow goes through, and kept with the world
   const steps = await page.evaluate(async () => {
     const { strike } = await import('/src/game/combat.js'), C = await import('/src/game/challenge.js'), F = await import('/src/actors/foes.js'), o = [], p = G.player; F.spawnFoes(); const f = G.foes.find((q) => q.kind === 'wolf') || G.foes[0];
-    const sk = JSON.stringify(G.S.c.skills);
-    /* (a blow teaches the hand that makes it: the skills are put back before each, and one is struck first so that none is from hiding) */
-    const hit = (a, b) => { G.S.c.skills = JSON.parse(sk); b.hp = 1e6; b.post = 0; b.iframe = 0; b.block = false; b.mode = 'move'; strike(a, b, { dmg: 400, post: 0, shot: true, word: true }, { n: 1 }, b.pos.clone()); return 1e6 - b.hp; };
+    /* (a blow teaches the hand that makes it, so each is made at the same strength; one is struck first so that none is from hiding) */
+    const strong = p.power, hit = (a, b) => { a.power = 1; b.hp = 1e6; b.post = 0; b.iframe = 0; b.block = false; b.mode = 'move'; strike(a, b, { dmg: 400, post: 0, shot: true, word: true }, { n: 1 }, b.pos.clone()); return 1e6 - b.hp; };
     hit(p, f); for (let n = 0; n < 5; n++) { C.setChallenge(n); o.push([hit(p, f), hit(f, p)]); }
-    G.Save.write(); const kept = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).challenge; C.setChallenge(2); p.hp = p.hpMax;
+    G.Save.write(); const kept = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).challenge; C.setChallenge(2); p.hp = p.hpMax; p.power = strong;
     return { yours: o.map((q) => +(q[0] / o[2][0]).toFixed(2)), theirs: o.map((q) => +(q[1] / o[2][1]).toFixed(2)), kept };
   });
   t.check('the challenge’s five steps change what a blow takes, yours and theirs, by his numbers, and the step is kept with the world', steps.yours.join() === '2,1.5,1,0.75,0.5' && steps.theirs.join() === '0.5,0.75,1,1.5,2' && steps.kept === 4, JSON.stringify(steps));
