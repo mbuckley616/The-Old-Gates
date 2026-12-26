@@ -492,9 +492,14 @@ try {
     const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
     G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
     for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
-    return { faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+    /* the last pool, below the hall (Session 3656): with the great bell struck it goes to a hand of water; one who is on its floor when
+       the water comes back is lifted out of it and set down by the quay unhurt, with the ride on or without it */
+    const V = await import('/src/world/ironhaven-vault-tide.js'), Q = await import('/src/world/ironhaven-vault-deep.js'), deep = { low: Q.deepY() };
+    G.jump('ironhaven-vault-home'); G.run(5, 1 / 30); G.S.w.flags.vault_deep = true; deep.low = +(Q.deepY() - T.deep.y).toFixed(2); deep.on = +(p.pos.y - T.deep.y).toFixed(1); const k = G.player; k.hp = k.hpMax;
+    const spot = (await import('/src/game/play.js')).spotOf('vault:carving'); G.run(200, 1 / 30); spot.act(); let under = 0; for (let i = 0; i < 82 * 30; i++) { G.step(1 / 30); if (k.waterY - k.pos.y > 2.4) under++; } deep.read = !!G.S.w.flags.vault_carving; deep.under = under; deep.up = k.pos.y > 56 && Math.hypot(k.pos.x, k.pos.z + 58) < 16; deep.hurt = Math.round(k.hpMax - k.hp); deep.in = V.isIn();
+    return { deep, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
   });
-  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back', !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under', vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
