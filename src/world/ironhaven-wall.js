@@ -535,7 +535,7 @@ function gate(K, g, D) {
   /* the portcullis, in its slot in the outer wall: iron bars shod with points; down, or drawn up with its teeth showing */
   if (g.terrace) {   /* the Lake Gate's is wound from the room over it, so it is a mesh of its own (`lakePort`) */
     K.ink(SLIT, SURF.plain, 0.02).face([-h, deck + 0.03, zf - 0.72], [h, deck + 0.03, zf - 0.72], [h, deck + 0.03, zf - 0.5], [-h, deck + 0.03, zf - 0.5], [0, 1, 0]);
-    lakeDoors(K, g);
+    lakeDoors(K, g); K.at(g.at.x, g.y, g.at.z, g.yaw);   /* back to the gate's own ground: its two standing fires, drawn next, hung in the air by the west tower's top (Session 3668) */
   } else if (g.port) {
     const zp = zf - 0.55, down = g.port === 'down', yb = down ? 0.3 : cr - Math.min(2.6, cr * 0.3), topAt = (x) => sp + rise * Math.sqrt(Math.max(0, 1 - x * x / (h * h)));
     const nb = Math.round(h * 2 / 0.62), step = h * 2 / nb;
