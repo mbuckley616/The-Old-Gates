@@ -99,7 +99,7 @@ export class Cape {
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
     const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
     /* one that sits on the shoulders is kept off the arms too: the shoulder, the middle of the upper arm, the elbow */
-    let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(18)); let n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
+    let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(24)); let n = 18; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['hand' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y - 0.05 * sc; AR[n++] = _w.z; } n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
          and the water's and the air's slowing is by the time, not by the step */
@@ -136,7 +136,7 @@ export class Cape {
             if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
           }
           const cut = 0.085 * w * sc;
-          if (AR && off > 0.01) for (let s = 0; s < 18; s += 3) this.push(a, AR[s], AR[s + 1], AR[s + 2], (s % 9 === 0 ? 0.1 : 0.078) * sc * off);
+          if (AR && off > 0.01) for (let s = 0; s < 24; s += 3) this.push(a, AR[s], AR[s + 1], AR[s + 2], (s >= 18 ? 0.13 : s % 9 === 0 ? 0.1 : 0.078) * sc * off);   /* (and the hands, with what they hold: a lowered sword hangs outside the cloth) */
           if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
           if (lie > 0) {
             /* its place lying: as far down the spine from its own pin as its row is, on the ground */
