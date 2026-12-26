@@ -117,10 +117,14 @@ try {
     /* (a blow teaches the hand that makes it, so each is made at the same strength; one is struck first so that none is from hiding) */
     const strong = p.power, hit = (a, b) => { a.power = 1; b.hp = 1e6; b.post = 0; b.iframe = 0; b.block = false; b.mode = 'move'; strike(a, b, { dmg: 400, post: 0, shot: true, word: true }, { n: 1 }, b.pos.clone()); return 1e6 - b.hp; };
     hit(p, f); for (let n = 0; n < 5; n++) { C.setChallenge(n); o.push([hit(p, f), hit(f, p)]); }
-    G.Save.write(); const kept = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).challenge; C.setChallenge(2); p.hp = p.hpMax; p.power = strong;
-    return { yours: o.map((q) => +(q[0] / o[2][0]).toFixed(2)), theirs: o.map((q) => +(q[1] / o[2][1]).toFixed(2)), kept };
+    G.Save.write(); const kept = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).challenge; p.hp = p.hpMax; p.power = strong;
+    /* and the two harms with no blow in them: venom in the blood, an enemy's; and what a lit school leaves on one, yours */
+    const { Venom } = await import('/src/game/venom.js'), { Schools } = await import('/src/game/schools.js'), lone = [];
+    for (let n = 0; n < 5; n++) { C.setChallenge(n); G.S.c.poison = 9; p.hp = 90; G.control = true; Venom.update(1); f.hp = 1e6; Schools.sear(f, 20); lone.push([+(90 - p.hp).toFixed(2), 1e6 - f.hp].join(':')); }
+    G.S.c.poison = 0; C.setChallenge(2); p.hp = p.hpMax;
+    return { yours: o.map((q) => +(q[0] / o[2][0]).toFixed(2)), theirs: o.map((q) => +(q[1] / o[2][1]).toFixed(2)), kept, lone: lone.join() };
   });
-  t.check('the challenge’s five steps change what a blow takes, yours and theirs, by his numbers, and the step is kept with the world', steps.yours.join() === '2,1.5,1,0.75,0.5' && steps.theirs.join() === '0.5,0.75,1,1.5,2' && steps.kept === 4, JSON.stringify(steps));
+  t.check('the challenge’s five steps change what a blow takes, yours and theirs, by his numbers, and venom and a school’s burn with it, and the step is kept with the world', steps.yours.join() === '2,1.5,1,0.75,0.5' && steps.theirs.join() === '0.5,0.75,1,1.5,2' && steps.kept === 4 && steps.lone === '1:40,1.5:30,2:20,3:15,4:10', JSON.stringify(steps));
 
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
   const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };
