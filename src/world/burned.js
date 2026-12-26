@@ -26,7 +26,7 @@ import { clamp, rng, smooth } from '../core/util.js';
 
 const Z = Zones.vale, PI = Math.PI, BASE = 0.42;
 /* the round of it: the scorch's middle and half sides, the smoke's, and the clear ground in the square, kept free of everything */
-export const BURN = { x: -58, z: 160, rx: 112, rz: 88 }, SQUARE = { x: -40.5, z: 154.5, r: 11.5 };
+export const BURN = { x: -58, z: 160, rx: 112, rz: 88 }, SQUARE = { x: -41, z: 152, r: 13.7 };
 const INK = { char: 0x17130f, coal: 0x0c0a09, ash: 0x6d6a66, ashD: 0x3c3936, stone: 0x5b574f, iron: 0x241f1c, wood: 0x4a3626, raw: 0x7a5a3a, plaster: 0x8d8472 };
 const MORNING = 7.4;
 export const inVillage = (x, z) => Math.hypot((x + 62) / 100, (z - 160) / 82) < 1;
