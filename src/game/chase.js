@@ -10,7 +10,8 @@
    - PACE. The runner plays that run back faster or slower by how far behind you are (`PACE`): a little faster than
      a sprint when you are close, slower when you are far, so that it is in sight at nearly every moment. It never
      leaves the line and never jumps along it.
-   - TWO WAYS at the places in `FORKS`: the runner takes the one you are not standing on.
+   - TWO WAYS at the foot of the stage (`FORKS`): with you close behind it takes the gate's near stair and goes
+     through the rooms over the gate; with you well back it crosses under the gate to the far stair.
    - WHAT WAS MENDED is `PROPS`: a roofer's ladder or a builder's stage where the roofs as built leave a step no
      plain jump climbs. They stand only while the chase does.
    - LOST: farther behind than `LOSE.far` for `LOSE.secs` and it is gone, and the chase begins again. So does a death.
@@ -29,6 +30,10 @@ const ROUTE = [0, 1, 2, 3, 4, 5].map((k) => { const a = STAND.it, b = FROM[6], t
 export const PACE = { close: 9, far: 34, fast: 1.12, slow: 0.62, least: 0.3, head: 1.6 };
 export const LOSE = { far: 60, secs: 10 };
 export const CATCH = { reach: 1.5, blow: 2.6 };
+export const FORK = { close: 14 };   /* nearer than this when it comes to a fork, and it takes the other way */
+
+/* where each fork leaves the run: the row of it nearest the fork's own first */
+const AT = {}; for (const f of FORKS) { let bd = 1e9; ROUTE.forEach((r, i) => { const e = Math.hypot(r[0] - f.rows[0][0], r[1] - f.rows[0][1], r[2] - f.rows[0][2]); if (e < bd) { bd = e; AT[f.id] = i; } }); }
 
 /* ---------------- what was mended: ladders and stages, standing only while the chase does ---------------- */
 const WOOD = 0x6b5138, POLE = 0x4a3a2a;
@@ -124,7 +129,7 @@ export const Chase = {
     } else if (this.phase === 'run') {
       this.time += dt;
       /* the fork: which way down the row's end, by where you are when it gets there */
-      for (const f of FORKS) if (!this.took && this.R === ROUTE && this.u * 10 >= f.at - 1 && f.when(p.pos, s)) { this.took = f.id; this.R = ROUTE.slice(0, f.at).concat(f.rows); }
+      for (const f of FORKS) if (!this.took && this.u * 10 >= AT[f.id]) { this.took = d3 < FORK.close ? f.id : 'main'; if (this.took === f.id) this.R = ROUTE.slice(0, AT[f.id]).concat(f.rows); }
       let rate = this.pace(d3); const slip = SLIPS.find((q) => this.u >= q[0] && this.u < q[0] + q[1]);
       if (slip) { rate *= 0.5; if (this.slipped !== slip) { this.slipped = slip; if (G.sound) { G.sound.play('gg_stone', { at: r.rig.root.position, vol: 0.22, pitch: 1.9 }); G.sound.play('step_stone', { at: r.rig.root.position, vol: 0.5, pitch: 1.6 }); } } }
       if (P.m === 2) rate = Math.min(rate, 0.9);   /* a pull up is not hurried */
