@@ -13,6 +13,7 @@
 // theatre's (`theatreFoes`) read off the hour, so nothing of it is saved. Every place and number is a first guess.
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
+import { flag, setFlag } from '../game/state.js';
 import { Mesher, SURF } from './kit.js';
 import { mergeGeos } from '../render/shared.js';
 import { Keep } from './chapelkeep.js';
@@ -96,6 +97,14 @@ export function dressStage(scene, out) {
     for (let i = 0; i < 9; i++) { const u = R.range(-0.07, 0.07), v = R.range(-0.07, 0.07), h = R.range(0.6, 0.72); M.ink(0x9b8258, SURF.wood, 0.06).box(u, h / 2 + 0.05, v, 0.007, h / 2, 0.007, 0, 1); M.ink(i % 3 ? 0xb9b1a0 : 0x7d3a2c, SURF.cloth, 0.06).box(u, h - 0.02, v, 0.022, 0.06, 0.003, i, 1).box(u, h - 0.02, v, 0.003, 0.06, 0.022, i, 1); } }
   M.m.identity(); const mesh = M.mesh('towerstage'); scene.add(mesh); return mesh;
 }
+
+/* His bow is the climb's: the first time he falls, however he does, it is left lying on the landing by where he stood (over and
+   above what any archer carries, which falls with him), and it lies there until somebody comes up for it. Once in a world */
+G.on('death', (f) => {
+  if (f.id !== 'roundtower:0' || flag('towerbow')) return;
+  setFlag('towerbow'); const b = f.corner && f.corner.bow, [x, z] = b ? [b.position.x, b.position.z] : towerAt(TOWER.a0 + LOOKOUT.bow[0], 1.6), y = towerBase() + towerTreads().at(-1).y; if (b) b.visible = false;
+  G.emit('spill', 'roundtower:bow', { x, y, z, zone: 'vale', loot: [['hunting_bow', 1]], wait: 0.4 });
+});
 
 /* the way about the theatre for one with stone between it and its mark (world/valefour.js, `via`): the round floor, the
    step, the stage, and the tiers in five lines up from the floor */
