@@ -21,6 +21,7 @@ export class Cape {
        hem), `o.paint(u, v, x, y)` the colour at a place on it (u across, v down, 0 to 1; x and y in metres), and
        `o.cloth` how it moves: `fall` its weight, `keep` what it carries on, `blow` what the wind does to it, `stiff`
        how little it folds. Without them it is the sheet of points itself, as every cloak was */
+    this.folds = o.folds || 0; this.foldD = o.foldD || 0.014;
     this.pins = o.pins || null; this.flare = o.flare || 0; if (this.pins) { let d = 0; for (let i = 1; i < W; i++) d += Math.hypot(this.pins[i].p[0] - this.pins[i - 1].p[0], this.pins[i].p[1] - this.pins[i - 1].p[1], this.pins[i].p[2] - this.pins[i - 1].p[2]); this.across = d / (W - 1); }
     const cl = o.cloth || {}; this.fall = cl.fall === undefined ? 1 : cl.fall; this.keepK = cl.keep || 0; this.blow = cl.blow === undefined ? 1 : cl.blow; this.stiff = cl.stiff || 0; this.reach = Math.min(1, this.len / 0.7);
     if (o.paint || o.cut) {
@@ -28,10 +29,13 @@ export class Cape {
       for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) {
         const k = b * RW + a, u = a / (RW - 1), L = o.cut ? Math.min(1, Math.max(0.05, o.cut(u))) : 1, v = b / (RH - 1) * L, sh = 0.82 + 0.18 * Math.abs(u * 2 - 1);
         map[k * 2] = u * (W - 1); map[k * 2 + 1] = v * (H - 1);
-        const got = o.paint ? o.paint(u, v, (u - 0.5) * 2 * this.wide, v * this.len, b === RH - 1) : (b === RH - 1 ? trim : col); if (typeof got === 'number') c.set(got); else c.copy(got);
-        rc[k * 3] = c.r * sh; rc[k * 3 + 1] = c.g * sh; rc[k * 3 + 2] = c.b * sh;
-        if (b < RH - 1 && a < RW - 1) ri.push(k, k + RW, k + 1, k + 1, k + RW, k + RW + 1);
+        if (b < RH - 1 && a < RW - 1 && !(o.slit && a === (RW >> 1) && b / (RH - 1) >= o.slit)) ri.push(k, k + RW, k + 1, k + 1, k + RW, k + RW + 1);   /* (`o.slit`: open up the middle from that far down) */
       }
+      /* its colours, which can be laid again (a cloak whose hem shows its charge: `repaint`) */
+      this.repaint = () => { for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) { const k = b * RW + a, u = a / (RW - 1), v = map[k * 2 + 1] / (H - 1), sh = 0.82 + 0.18 * Math.abs(u * 2 - 1);
+        const got = o.paint ? o.paint(u, v, (u - 0.5) * 2 * this.wide, v * this.len, b === RH - 1) : (b === RH - 1 ? trim : col); if (typeof got === 'number') c.set(got); else c.copy(got);
+        rc[k * 3] = c.r * sh; rc[k * 3 + 1] = c.g * sh; rc[k * 3 + 2] = c.b * sh; } const at = this.mesh && this.mesh.geometry.attributes.color; if (at) at.needsUpdate = true; };
+      this.repaint();
       this.rp = rp; this.map = map; this.rn = n;
       g.setAttribute('position', new THREE.BufferAttribute(rp, 3)); g.setAttribute('color', new THREE.BufferAttribute(rc, 3)); g.setIndex(ri);
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -66,7 +70,7 @@ export class Cape {
        ... around the cape while swimming in freestyle"): now the lift eases off as a point nears the top, as a float's does; and
        the rows by the shoulders are borne up less, or with the shoulders under water they were lifted past their own pins
        and stood up behind the head in a fold */
-    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp - this.keepK, FALL = this.fall, BLOW = this.blow;
+    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp - this.keepK, FALL = this.fall, BLOW0 = this.blow;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     /* the cloth steps evenly through each frame: as many steps as 90 a second asks for, each an equal share of it, the
@@ -103,7 +107,7 @@ export class Cape {
       for (let k = W; k < this.n; k++) {
         const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
-        const fl = Math.sin(t * 5 + k * 1.3) * 0.5;
+        const fl = Math.sin(t * 5 + k * 1.3) * 0.5; const BLOW = this.pins ? BLOW0 * Math.pow((k / W | 0) / (H - 1), 2) : BLOW0;   /* (a cloak on the shoulders lifts at its hem; it does not go sideways from the neck) */
         p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sp * 1.2) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
       }
       for (let it = 0; it < 3; it++) {
@@ -175,6 +179,8 @@ export class Cape {
       /* across, a curve through four columns (the cloth goes round a body, and six flat panels showed); down, straight between two rows */
       const t2 = fx * fx, t3 = t2 * fx, c0 = -0.5 * t3 + t2 - 0.5 * fx, c1 = 1.5 * t3 - 2.5 * t2 + 1, c2 = -1.5 * t3 + 2 * t2 + 0.5 * fx, c3 = 0.5 * t3 - 0.5 * t2, i0 = Math.max(0, i - 1), i3 = Math.min(W - 1, i + 2);
       for (let e = 0; e < 3; e++) { const A = j * W * 3 + e, B = A + W * 3, top = p[A + i0 * 3] * c0 + p[A + i * 3] * c1 + p[A + (i + 1) * 3] * c2 + p[A + i3 * 3] * c3, low = p[B + i0 * 3] * c0 + p[B + i * 3] * c1 + p[B + (i + 1) * 3] * c2 + p[B + i3 * 3] * c3; r[k * 3 + e] = top + (low - top) * fy; }
+      /* folds that are there in shape (`o.folds`): the cloth pushed out and in along its own face, more toward the hem */
+      if (this.folds) { const a = (j * W + i) * 3, b = a + 3, c = a + W * 3, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], dx = p[c] - p[a], dy = p[c + 1] - p[a + 1], dz = p[c + 2] - p[a + 2]; let nx = ay * dz - az * dy, ny = az * dx - ax * dz, nz = ax * dy - ay * dx; const l = Math.hypot(nx, ny, nz) || 1, v = y / (H - 1), d = this.foldD * Math.min(1, v * 1.6) * Math.cos(x / (W - 1) * Math.PI * 2 * this.folds + 0.6) / l; r[k * 3] += nx * d; r[k * 3 + 1] += ny * d; r[k * 3 + 2] += nz * d; }
     }
   }
   unfold(a, b, least, k) {
