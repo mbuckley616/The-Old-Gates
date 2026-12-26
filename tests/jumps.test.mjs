@@ -487,14 +487,17 @@ try {
   t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
 
   /* the Vault of the Tide (Session 3649): its two pieces as written, the drain's as long as the drain; and its round wall's recesses,
-     each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out */
+     each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out.
+     And the ledge half way up its well (Session 3655): stepped off onto as the water passes, it is dry while the water goes on */
   const vault = await page.evaluate(async () => {
     const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
     G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
     for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
-    return { faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 32) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 30.75, 110); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(45, 1 / 30); G.hold('forward', false); G.run(150, 1 / 30); }
+    const ledge = Math.abs(p.pos.y - T.niche.y) < 0.1 && !p.wet && G.Zones['iron-vault'].tide.top(-13.5, 105.5) > 36;
+    return { faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, ledge, plates: P.plates().length };
   });
-  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back', !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; and one who swims off the ride at the ledge in its well is left dry there as the water goes on up', !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n && vault.ledge, JSON.stringify(vault));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means

@@ -66,9 +66,10 @@ export function nacreMaterial() {
       if (kind == 11.0) { float t = fract(vBand.x + vBand.y), px = fwidth(vBand.x + vBand.y), g = smoothstep(0.0, 0.34, abs(t - 0.5)); m *= 0.45 + 0.75 * g; float fil = smoothstep(0.05 + px, 0.05, min(t, 1.0 - t)); m = mix(m, shell * 0.9, fil * 0.85); wakes = fil * 0.6; }
       if (kind == 13.0) { m = shell * 0.8; wakes = 0.7; }
       /* the low rooms keep an old line where water has stood: weed-brown under it, a crust of lime at it, and the dark clean over it */
-      if (wp.y < 13.2 && wp.z > 66.0 && kind != 7.0 && kind != 9.0 && !well) { float e = wp.y - 8.9 - (n2 - 0.5) * 0.5 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.2, 0.15, e), run = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.03)).r); m *= mix(vec3(1.0), vec3(0.66, 0.74, 0.60), lo * (0.35 + 0.5 * run) * (1.0 - step(0.6, up) * 0.5)); m = mix(m, vec3(0.52, 0.56, 0.48), 0.62 * smoothstep(0.26, 0.05, abs(e)) * (0.45 + 0.55 * n3) * (1.0 - step(0.6, up))); }
-      diffuseColor.rgb *= m; float over = wp.y - uTide;
+      if (wp.y < 13.2 && wp.z > 66.0 && kind != 7.0 && kind != 9.0 && !well) { if (nn.y < 0.5) vGloss *= 0.25; float e = wp.y - 8.9 - (n2 - 0.5) * 0.5 - (n1 - 0.5) * 0.5, lo = 1.0 - smoothstep(-0.2, 0.15, e), run = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.03)).r); m *= mix(vec3(1.0), vec3(0.66, 0.74, 0.60), lo * (0.35 + 0.5 * run) * (1.0 - step(0.6, up) * 0.5)); m = mix(m, vec3(0.52, 0.56, 0.48), 0.62 * smoothstep(0.26, 0.05, abs(e)) * (0.45 + 0.55 * n3) * (1.0 - step(0.6, up))); }
+      diffuseColor.rgb *= m; float over = wp.y - uTide; if (wp.y > 29.9 && wp.y < 36.1 && wp.z > 110.3 && abs(wp.x + 13.5) < 2.55 && length(wp.xz - vec2(-13.5, 105.5)) > 5.49) over = 40.0;   /* (no water comes into the ledge's room) */
       ${WETTED}
+      if (wp.y < 13.2 && wp.z > 66.0 && !well) vWetK *= nn.y > 0.5 ? 0.5 : 0.16;   /* seen aslant, wet stone shines; in so dark a hall that shine was brighter than all else in it */
       /* and what wakes as the water comes up to it: brightest a man's height over the water, seen some nine metres on; and in the bell's own ring */
       float w0 = exp(-pow((over - 2.2) / 3.6, 2.0)) + 0.5 * exp(-pow((over + 1.5) / 3.0, 2.0)), ring = exp(-pow((wp.y - uPulse.x) / 2.6, 2.0)) * uPulse.y; vOwn += shell * vec3(0.34, 0.92, 0.80) * wakes * (0.72 * w0 * uWake + 1.25 * ring * step(length(wp.xz - vec2(-13.5, 105.5)), 6.2));
     }`,
@@ -121,10 +122,10 @@ export class Carver {
 /* A SALMON, let into a wall and standing a little out of it. `map(u, v, o)`: the place u metres along the wall, v up it, o out from it. It is
    `long`, swims `way` (0 along, a quarter turn straight up), bent by `bend` */
 const PI = Math.PI;
-export function salmon(C, map, x, y, long, way, bend = 0.06, light = 1) {
+export function salmon(C, map, x, y, long, way, bend = 0.06, light = 1, fine = false) {
   const c = Math.cos(way), s = Math.sin(way), sw = (t) => bend * Math.sin(t * 4.2 + 0.4), P = (a, b, o) => { const u = (a - 0.5) * long, v = (b + sw(a)) * long, e = c < 0 ? -v : v; return map(x + u * c - e * s, y + u * s + e * c, o * long); };
   const half = (t) => 0.021 + 0.09 * Math.pow(Math.sin(PI * Math.pow(t * 0.95 + 0.03, 1.22)), 0.8), body = (t, v, k = 1) => P(0.13 + 0.87 * t, half(t) * v, 0.018 + 0.075 * k * Math.sqrt(Math.max(0, 1 - v * v)) * Math.pow(Math.sin(PI * (t * 0.9 + 0.08)), 0.6));
-  C.of(K.NACRE).lay(11, 5, (t, v) => body(t, v * 2 - 1), (t, v) => [light * (0.75 + 0.25 * Math.sin(PI * v)) * (t > 0.86 ? 0.8 : 1), t > 0.84 ? -1 : t * 26, v * 9]);
+  C.of(K.NACRE).lay(fine ? 11 : 8, fine ? 6 : 4, (t, v) => body(t, v * 2 - 1), (t, v) => [light * (0.75 + 0.25 * Math.sin(PI * v)) * (t > 0.86 ? 0.8 : 1), t > 0.84 ? -1 : t * 26, v * 9]);
   const f = (a, b, d, q = light) => C.tri(a, b, d, q, [-1, 0, -1, 0.6, -1, 1]); const root = P(0.14, 0, 0.03); f(root, P(-0.015, 0.105, 0.012), P(0.05, 0.012, 0.02)); f(root, P(-0.015, -0.105, 0.012), P(0.05, -0.012, 0.02));
   f(P(0.62, 0.1, 0.02), P(0.46, 0.098, 0.02), P(0.47, 0.158, 0.012)); f(P(0.3, 0.062, 0.015), P(0.24, 0.048, 0.015), P(0.225, 0.08, 0.01)); f(P(0.4, -0.082, 0.02), P(0.31, -0.06, 0.02), P(0.29, -0.118, 0.012)); f(P(0.8, -0.045, 0.085), P(0.72, -0.065, 0.08), P(0.65, -0.118, 0.03), light * 0.85);
   { const e = [], r = 0.016; for (let i = 0; i < 6; i++) e.push(P(0.925 + r * Math.cos(i / 6 * 2 * PI), 0.022 + r * Math.sin(i / 6 * 2 * PI), 0.062)); C.of(K.BRONZE).quad(e[0], e[1], e[2], e[3], 0.35).quad(e[3], e[4], e[5], e[0], 0.35); }   /* its eye */

@@ -37,7 +37,7 @@ const weed = (C, R, p, n, long) => { C.of(K.WEED); const [x, y, z, nx, nz] = p, 
 function column(C, Z, x, z, i, R) {
   const r = P.r, scales = i % 2, f = fell(x, z); C.of(K.PALE).box(x, FLOOR + 0.25, z, r + 0.25, 0.25, r + 0.25, 0, 0.85);
   Z.box(x, z, r + 0.25, r + 0.25, 0, -50, FLOOR + 0.5); Z.floor(x, z, r + 0.25, r + 0.25, 0, FLOOR + 0.5);
-  C.of(K.BRONZE).turned(x, z, FLOOR + 0.5, [[r + 0.16, 0, 0.75], [r + 0.2, 0.09], [r + 0.14, 0.2], [r, 0.26]], 16);
+  C.of(K.BRONZE).turned(x, z, FLOOR + 0.5, [[r + 0.16, 0, 0.75], [r + 0.2, 0.09], [r + 0.14, 0.2], [r, 0.26]], 14);
   if (f) {   /* a stump, broken off slantwise; what stands on it stands on its level middle */
     const lip = Array.from({ length: 15 }, () => (R() - 0.35) * 0.3); lip[14] = lip[0]; const X = (u, h) => [x + r * Math.sin(u * 2 * PI), h, z - r * Math.cos(u * 2 * PI)], top = FLOOR + 0.5 + f.stump;
     C.of(scales ? K.SCALES : K.TWIST).lay(14, 2, (u, v) => X(u, FLOOR + 0.74 + (top + lip[Math.round(u * 14)] - FLOOR - 0.74) * v), (u, v) => [1, u * (scales ? 12 : 7), v * (scales ? 5 : 1) * f.stump / 1.9], true); C.of(K.PALE); for (let q = 0; q < 14; q++) C.tri(X(q / 14, top + lip[q]), X((q + 1) / 14, top + lip[q + 1]), [x, top - 0.02, z], 0.75);
@@ -45,10 +45,10 @@ function column(C, Z, x, z, i, R) {
     C.of(K.PALE).lay(9, 1, (u, v) => { const a = u * 2 * PI, k = v ? 0.05 : r * (0.75 + 0.25 * Math.sin(u * 23)); return [x + k * Math.sin(a), TOP - 0.03 - v * 0.12, z - k * Math.cos(a)]; }, () => [0.5, 0, 0]);   /* where it broke from the roof */
     return;
   }
-  C.of(scales ? K.SCALES : K.TWIST).turned(x, z, FLOOR + 0.74, [[r, 0], [r * 0.985, 2.2], [r * 0.95, 4.4], [r * 0.9, 6.4]], 16, scales ? 12 : 7, scales ? 17 : 2.4);
-  const y = FLOOR + 7.14; C.of(K.BRONZE).turned(x, z, y, [[r * 0.9, 0], [r * 0.98, 0.05], [r * 0.98, 0.15], [r * 0.9, 0.2]], 16);
-  C.of(K.PALE).lay(24, 3, (u, v) => { const a = u * 2 * PI, e = r * 0.9 + (0.62 + 0.09 * Math.cos(u * 2 * PI * 12)) * v * v; return [x + e * Math.sin(a), y + 0.2 + 1.2 * v, z - e * Math.cos(a)]; }, (u, v) => [0.72 + 0.28 * v, 0, 0], true);   /* its head, opened like a shell */
-  C.box(x, TOP - 0.13, z, r + 0.66, 0.13, r + 0.66, 0, 0.8, true); Z.circle(x, z, r, -50, 200);
+  C.of(scales ? K.SCALES : K.TWIST).turned(x, z, FLOOR + 0.74, [[r, 0], [r * 0.985, 2.2], [r * 0.95, 4.4], [r * 0.9, 6.4]], 14, scales ? 12 : 7, scales ? 17 : 2.4);
+  const y = FLOOR + 7.14; C.of(K.BRONZE).turned(x, z, y, [[r * 0.9, 0], [r * 0.98, 0.05], [r * 0.98, 0.15], [r * 0.9, 0.2]], 14);
+  C.of(K.PALE).lay(18, 2, (u, v) => { const a = u * 2 * PI, e = r * 0.9 + (0.27 + 0.05 * Math.cos(u * 2 * PI * 9)) * v * v; return [x + e * Math.sin(a), y + 0.2 + 1.2 * v, z - e * Math.cos(a)]; }, (u, v) => [0.72 + 0.28 * v, 0, 0], true);   /* its head, opened like a shell */
+  C.box(x, TOP - 0.13, z, r + 0.25, 0.13, r + 0.25, 0, 0.8, true); Z.circle(x, z, r, -50, 200);
   if (R() < 0.6) { const a = R() * 2 * PI; weed(C, R, [x + r * 0.93 * Math.sin(a), FLOOR + 4.9 + R() * 0.5, z - r * 0.93 * Math.cos(a), Math.sin(a), -Math.cos(a)], 4, 2.2); }
 }
 /* a shaft on its side. Round as it is, one may stand along its top: solid to its shoulders, and a floor over them that is as round as it */
