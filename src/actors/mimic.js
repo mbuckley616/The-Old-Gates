@@ -60,8 +60,10 @@ import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
    `secs` of that, counted on the game's clock and run off at `cools` a second when it stops, and its next choice of a
    blow is the one that clears them off it (`BURST`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when it chooses a blow close in, no
-   sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12 };
+   sooner than `rare` seconds after the last. First guesses.
+   Of PRESSED (Session 3596) it has only what a held blow may do: what a quick one does to its footing is its own
+   rule already (`MM.keeps`), and a price on trading blows (`trade` over 1) cost careful players more than clicking ones */
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12, knock: 0.6, keeps: 1, earned: 1, missed: 1.4, steady: 5, trade: 1 };
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const ASLEEP = 'gate:asleep';   /* the zone of one that is still a chest: no zone at all, so nothing finds it */
@@ -596,7 +598,7 @@ const soft = (f) => f.mode === 'stagger' || G.t < f.openT || G.t < f.mm.reelT ||
 export function attachMimic(f, T, o, targetOf) {
   const wild = !!o.wild;
   f.mm = { slot: o.chest ?? 1, wild, zone: wild ? o.zone : 'gate', kind: wild ? kindOf(o.id) : 'bound', asleep: true, p2: false, hold: null, reelT: -9, stuckT: -9, hopT: 0, hopU: -1, spitT: -9, crushT: -9, chain: 0, twice: false, last: null, knocks: 0, knockT: -9, landed: 0, postWas: 0, spits: [], strafe: T() < 0.5 ? 1 : -1, strafeT: 0, targetOf };
-  f.rig = buildMimic(f.mm.kind); f.anim = new MimicAnim(f.rig, f, T); f.heavies = false;
+  f.rig = buildMimic(f.mm.kind); f.anim = new MimicAnim(f.rig, f, T); f.heavies = false; f.wide = () => soft(f);   /* open to a blow: PRESSED, actors/clearing.js (Session 3596) */
   if (wild) lairUp(f, o); else { dropCellar(); cellar = buildCellar(f.mm.slot); } f.zone = ASLEEP;
   const update = f.update.bind(f); f.update = (dt) => { if (wild) tickWild(f, dt); else tick(f, dt); f.armor = soft(f) ? 0 : MM.shut; f.mm.postWas = f.post; update(dt); };
   /* a blow that lands on it while it holds someone breaks the hold */

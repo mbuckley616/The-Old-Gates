@@ -8,7 +8,7 @@
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
-import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
@@ -20,7 +20,7 @@ import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core
    blow is the one that clears them off it (`CRASH`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when the bear chooses a blow close in,
    no sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 14, chance: 0.14, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.4 };
+export const PARKED = { within: 2.2, swung: 1.6, secs: 1.2, cools: 0.5, again: 4, rare: 14, chance: 0.14, knocks: 2, knock: 1.3, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.7 };
 
 // ---- the body. After OG-084's Crag Bear and OG-142's two (the one that holds its ground, the alpha): two metres at
 // the hump on all fours and three and a half from nose to rump, over three metres reared. The wolf's bone names, so
@@ -509,7 +509,7 @@ const start = (f, mv, tg) => (tg && !tg.dead ? f.begin(mv, tg, f.dist(tg)) : f.s
 const MIND = {
   aggro(f, tg) { if (f.act || f.mode !== 'move' || G.t - (f.roarT ?? -99) < 25) return; f.roarT = G.t; start(f, ROAR, tg); },
   tick(f, dt, tg, d) {
-    f.turn = BEAR.turn; if (!f.dmgMod) f.dmgMod = () => traded(f, PARKED); if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
+    f.turn = BEAR.turn; if (f.ai === 'fight') parking(f, tg, d, dt, PARKED);
     /* its wind (Session 3442): `FAST.secs` of running flat out and it is blown for `FAST.rest`, and runs slower than a
        sprint until it has its breath; standing, striking or walking gives the wind back */
     const sp = Math.hypot(f.vel.x, f.vel.z);

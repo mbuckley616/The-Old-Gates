@@ -31,6 +31,7 @@
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { Cape } from './cape.js';
+import { pressed, answered, sated } from './clearing.js';
 import { rng, angDelta } from '../core/util.js';
 import { S } from '../game/state.js';
 import { LOOT } from '../game/loot.js';
@@ -105,6 +106,8 @@ const CLOAK = { color: 0x6a1a17, trim: 0x2a0b0a, length: 1.2, width: 0.26 };
    `leash`: it has no post to keep, and a fight that drifts across the meadow is not one it walks away from to mend */
 export const DUELIST = {
   hp: 220, power: 13, posture: 80, armor: 0.16, poise: 1, scale: 1.12, height: 2.0, radius: 0.38, mass: 1.2, walk: 1.5, run: 5.8, fight: 2.6, hurry: 5.8, turn: 9, sight: 12, leash: 300, keep: 1.3, gap: [1, 1],
+  /* against one who only clicks (PRESSED, actors/clearing.js; Session 3596): it had none of this, and every heavy blow stopped it */
+  parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2 },
   moves: [CUT, BACK, CHOP, THRUST, ANSWER, MOW, MOWBACK, CROWN, DRIVE], gold: [28, 40], loot: [['draught', 1]], idle: 'stand', name: 'Duelist', mind,
 };
 /* the row that makes the one on the jump-in `duelist` (actors/foes.js, `table`): the first of them, as it was */
@@ -301,8 +304,8 @@ function mind(e, targetOf, o) {
       if (R('slip').chance(Math.min(0.8, SLIPS[m.phase][pa.def.hold ? 1 : 0] * slipK))) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
     }
     /* and its own turn */
-    if (m.wait > 0) return;
-    const runs = RUN[m.phase], reach = d - tg.radius;
+    if (m.wait > 0 && !(pressed(e, e.k.parked) && !spent)) return;   /* struck again and again, it waits no longer (PRESSED, actors/clearing.js; Session 3596) */
+    answered(e); const runs = RUN[m.phase], reach = d - tg.radius;
     if (reach <= CUT.range) m.seq = weighted(R('run'), runs.near).slice();
     else if (reach <= (two ? DRIVE : THRUST).range && d >= THRUST.minRange) m.seq = weighted(R('far'), runs.far).slice();
   };
@@ -317,6 +320,7 @@ function mind(e, targetOf, o) {
     if (e.mode === 'hurt') { e.mt = TURNED; e.openT = e.reelT = G.t + TURNED; }
   };
   /* a blow that lands while it stands open or beaten down does not bring it back to itself any sooner */
+  e.wide = () => G.t < m.spentT && !sated(e);   /* spent after a run, it is open to a blow (actors/clearing.js) */
   e.onHurt = (from, def, kx, kz) => { const left = e.mode === 'hurt' ? e.mt : 0; hurt(from, def, kx, kz); if (e.mode === 'hurt') e.mt = Math.max(e.mt, left); };
   const update = e.update.bind(e), pose = e.pose.bind(e), reset = e.reset.bind(e), dispose = e.dispose.bind(e);
   e.update = (dt) => { think(dt); update(dt); cape.mesh.visible = e.rig.root.visible; };

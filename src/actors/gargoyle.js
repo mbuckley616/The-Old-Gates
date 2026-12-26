@@ -36,6 +36,7 @@ import { G, say } from '../game/ctx.js';
 import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { strike, blast, targets } from '../game/combat.js';
+import { sated } from './clearing.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
@@ -78,7 +79,7 @@ export const MOVES = {
 
 /* its row in KINDS (actors/foes.js): half the keeper's health. A plain blow does not move it (`poise`); its footing
    does break. `armor` is its hide between openings: spent or staggered it has none (`think`). Made only where the jump-in `gargoyle` sets its flag */
-export const GARGOYLE = { hp: 240, power: 16, posture: 150, armor: 0.4, radius: 0.85, height: 2.3, mass: 3.2, poise: 1, walk: 1.4, run: 4, fight: 2.8, turn: 4.5, sight: 9, leash: 60, keep: 3, gap: [0.4, 0.8], moves: [], staggerDur: 2.6, idle: 'stand', voice: 'gg_wake', dies: 'gg_die', bloodless: true, metal: true, tellAt: 'hand', name: 'Gargoyle', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
+export const GARGOYLE = { hp: 240, power: 16, posture: 150, armor: 0.4, radius: 0.85, height: 2.3, mass: 3.2, poise: 1, walk: 1.4, run: 4, fight: 2.8, turn: 4.5, sight: 9, leash: 60, keep: 3, gap: [0.4, 0.8], moves: [], staggerDur: 2.6, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knock: 0.6, keeps: 0.7, earned: 1, missed: 1.4, steady: 5, trade: 2.1 }, idle: 'stand', voice: 'gg_wake', dies: 'gg_die', bloodless: true, metal: true, tellAt: 'hand', name: 'Gargoyle', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
 export const gargoyleRow = () => ({ id: 'gargoyle:0', kind: 'gargoyle', x: GARG_AT.x, z: GARG_AT.z - 6, yaw: Math.PI });
 
 // ---- the body. Built standing, wings spread in the plane of its back; a metre is a metre
@@ -777,7 +778,7 @@ const wantsPerch = (f) => { const g = f.gg; return f.hp < f.hpMax * GG.half && G
 function think(f, dt, tg, d) {
   const g = f.gg, Z = Zones[f.zone], p = f.pos; g.st += dt;
   /* its hide: stone asleep, stone mending, cracked open while it is spent or its footing is gone, and hard otherwise */
-  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || G.t < g.spentT) ? 0 : GARGOYLE.armor;
+  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? 0 : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
@@ -932,6 +933,7 @@ attachGargoyle = function (f, T) { held(f, () => attachOne(f, T)); if (COURTS[f.
 export function attachGargoyle(f, T) {
   if (!court) court = buildCourt(); court.show(true);
   f.gg = { state: 'stone', st: 0, n: 0, dir: T() < 0.5 ? 1 : -1, ang: 0, airT: 0, phase2: false, pair: false, perch: null, perchT: 0, perchCd: -9, knock: 0, seen: null, dropT: -9, spentT: -9, leaveT: 0, blows: 0, last: null, wasDrop: false, pullTo: null };
+  f.wide = () => G.t < f.gg.spentT && !sated(f);   /* spent, its hide is off and it is open (actors/clearing.js; Session 3596) */
   f.rig = buildGargoyle(); f.anim = new GargAnim(f.rig, f, T); f.heavies = false; f.armor = GG.asleep;
   seat(f, f.pos); f.yaw = f.home.yaw;
   /* a flyer keeps its own height: the land's rule is for a body on the ground, or one that is falling */

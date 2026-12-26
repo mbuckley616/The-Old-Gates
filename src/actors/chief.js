@@ -51,7 +51,7 @@ import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { rng, angDelta } from '../core/util.js';
-import { parking, clearingDue, cleared, clearBlow, pressed, answered, traded } from './clearing.js';
+import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 
 const slow = (keys, wind, extra) => keys.map((q) => { const c = q.slice(); c[0] = q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra; return c; });
 const NEVER = [9, 9], TWO = { two: true, grip: MOVES.mow.grip };
@@ -70,7 +70,8 @@ export const THROWN = { fling: 8, up: 5, lie: 0.9, rise: 1.25 };
 const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.45, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.5, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.85, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0, 0, 0.03]], dur: 1.85, hit: NEVER, noHit: true, lunge: [0.04, 0.44, -2.6], slip: true, at: 0.5, voice: 1 };
 
 /* PARKED ON (actors/clearing.js): within 2.2 m of him with a blow by hand landed in the last 1.6 s, for 1.5 s (it was 2).
-   PRESSED (Session 3576, there): on the third quick swing he waits no longer for his next run of blows. Two considered
+   PRESSED (Session 3576, there): on the third quick swing (a greatsword's second: Session 3596) he waits
+   no longer for his next run of blows. Two considered
    ones do not hurry him */
 export const PARKED = { within: 2.2, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 16, chance: 0.12, knocks: 3, knock: 0.6, keeps: 0.4, earned: 2.5, missed: 2.4, steady: 5, trade: 1.7 };
 /* `call`: the share of his health at which he calls, once. `men`: how many answer. `rate`: his pace after it.
@@ -309,7 +310,7 @@ function clearArms(an, R, S, T, pole, C, qr, dt) {
 /* called once as the body is made (`o`: his row): what `think` keeps, his pelt and his axe's lit edge */
 function mind(f, targetOf, o) {
   f.cm = { seq: [], busy: false, wait: 1, n: 0, called: false, men: 0, men0: 0, owed: 0, oweAt: 0, drank: -1, muster: (o && o.muster) || null, armor: f.armor, poise: f.poise, sight: f.sight };
-  f.edge = EDGE; f.dmgMod = () => traded(f, PARKED);
+  f.edge = EDGE;
   const cape = f.cape = new Cape(f.rig, PELT); cape.mesh.visible = false; G.scene.add(cape.mesh);
   const worn = dress(f, cape);
   f.anim.clear = clearArms; f.anim.owner = f;

@@ -26,62 +26,113 @@
 //
 // PRESSED (Session 3576; Michael of another fight, 25 Dec 2026: "I still can just swing at it and beat it without really
 // trying other than spam clicking"). The clearing blow alone did not turn one who only clicks: it came once or twice in
-// a fight, and the fight was won in the seconds the enemy stood waiting between its own blows. An enemy whose `PARKED`
-// has `knocks` (the bear and the Outlaw Chief) therefore also has these:
-//   - it counts the blows by hand it takes, each within `knock` seconds of the last. At `knocks` of them it has done
-//     waiting and begins its next blow (`pressed`); every blow is still told in full;
-//   - a light blow shakes its footing by only `keeps` of what it did;
-//   - a heavy blow stops what it is doing once, and not again for `steady` seconds;
-//   - a blow it lands on one who went on striking it through the wind-up does `trade` times its damage.
+// a fight, and the fight was won in the seconds the enemy stood waiting between its own blows. An enemy whose row has
+// `trade` therefore also has these, whatever is in the hand that strikes it (Session 3596: it was measured with a sword
+// alone, and an axe, a mace or a greatsword walked through it. It asked whether a blow was light by a mark that only a
+// sword's and a dagger's have, and counted blows by a number where a slow weapon lands half as many in the time):
+//   - it counts the blows by hand it takes, each within `knock` seconds of the last and as much longer as that weapon is
+//     slow, a slow blow for as many of a sword's as would have gone into its time (`beat`). At `knocks` of them it has
+//     done waiting and begins its next blow (`pressed`); every blow is still told in full. A row with no `knocks` is
+//     never hurried, and keeps the rest;
+//   - a quick blow, and the big one that ends a run of them, shakes its footing by `keeps` of what it did, and none by
+//     more than `SHAKE` for each second it took: weight is not a way to do in one swing what is not earned in three;
+//     A held blow on a held blow, or a shot at arm's length, never keeps more than 0.4 (`far: false`: a kind that has
+//     its own say on what a shot does to its footing);
+//   - a held blow stops what it is doing once, or beats its guard down once (`braced`), and not again until it has been
+//     let alone for `steady` seconds;
+//   - a blow it lands on one who went on striking through the wind-up does `trade` times its damage: two quick blows
+//     landed since it began, or one slow one; or caught in the middle of a swing they began when its own was there to be
+//     seen. That last is what a slow weapon gives it: a greatsword's swing is all there is time for, and whoever begins
+//     one under a raised axe is planted there when it falls. The slower the swing, the more it is worth (`WEIGHT`).
 // None of these, nor the count of being stood on, holds while it is OPEN: for `missed` seconds after a blow of its own
-// that got nobody (rolled, stepped out of, guarded), after a parry, and while it is staggered. Then a light blow shakes
-// it by `earned` instead. So the way in is to make it miss: that earns what clicking used to.
+// that got nobody (rolled, stepped out of, guarded), after a parry, while it is staggered, and while its own fight has
+// left it spent (`wide`), unless the blow it is spent from landed (`sated`). Then a light blow shakes it by `earned`
+// instead and a heavy weapon's by its whole weight. So the way in is to make it miss: that earns what clicking used to,
+// and a heavy weapon earns the most by it. A shot loosed at arm's length (`within`) is a blow by hand to all of this.
+// A kind may have the rule by its row alone: `parked` in KINDS (actors/foes.js) is all the sentinel and the gargoyle
+// have. The Warden has none of this: he is as he was.
 // Co-op rules: the blow goes through `strike`, whoever it lands on (`targets`); the one roll is seeded by the enemy's
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
+import { MOVES } from '../game/moves.js';
 import { take, fling, canTake } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, act: null, fed: false, P: null });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, ate: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
-G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && !(def.shot || def.spell || def.word)) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.openT = -9; } });
-/* it is open: what is landed on it now is earned */
-const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger';
+G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && (!(def.shot || def.spell || def.word) || (tgt.parked.P && att.dist(tgt) - att.radius - tgt.radius <= tgt.parked.P.within))) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.ate = G.t; att.parked.openT = -9; } });
+/* it is open: what is landed on it now is earned. `wide`, where an enemy has it, says when its own fight leaves it so
+   (the stalker blown, the mimic's mouth hanging): but not (`sated`, which each asks) when the blow it is spent
+   from got its mark. Whoever stood and
+   took a leap in the face to swing at what comes after has not made it miss (`sated`; Session 3596) */
+export const sated = (f) => !!f.parked && G.t - f.parked.ate < 1.6;
+const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
+/* How long a blow takes in the hand: from its landing to the landing of the one after it, thrown with no pause between.
+   A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
+   a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */
+const beat = (def) => { const nx = def.hold ? def : MOVES[def.next] || def; return def.hit ? Math.max(0.2, (def.chain || 0.3) - def.hit[0] + (nx.hit ? nx.hit[0] : def.hit[0])) : SWORD; };
+const SWORD = 0.29, SHAKE = 35;
 /* a heavy blow stops what it is doing once; for `steady` seconds after that it has its feet set, and another shakes it
-   no more than a light one does, unless it is open. Heavy blows clicked one after another held it still to its death */
+   no more than a light one does, unless it is open. Heavy blows clicked one after another held it still to its death.
+   And the big last blow of a run of quick ones does not stop it at all, unless it is open */
 function steady(f) {
   const hurt = f.onHurt.bind(f);
   f.onHurt = (from, def, kx, kz) => {
-    const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && G.t - p.shook < p.P.steady;
-    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (f.mode === 'hurt' && def.big && !set && !open(f)) p.shook = G.t;
+    const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && (def.hold ? G.t - p.shook < p.P.steady : p.P.keeps < 1);
+    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (def.hold && !def.shot && !open(f)) p.shook = G.t;   /* each one keeps its feet set for as long again: it is stopped by the next only when they have been let alone */
   };
 }
 /* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
 function knock(f, att, def) {
-  const p = f.parked, P = p.P; if (!P || !P.knocks) return;
-  const free = open(f), set = def.big && !def.crit && G.t - p.shook < P.steady;
-  if ((def.light || set) && f.mode !== 'stagger') f.post = Math.max(0, f.post + def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1) * ((!free ? P.keeps : def.light ? P.earned : 1) - 1));
+  const p = f.parked, P = p.P; if (!P || !P.trade) return;
+  const free = open(f), quick = !def.hold && !def.crit, set = def.hold && !def.crit && G.t - p.shook < P.steady;
+  const shot = def.shot || def.spell || def.word;
+  if (!def.crit && f.mode !== 'stagger' && !(shot && P.far === false)) {
+    /* what it did (game/combat.js has just added it), and what it should have: earned, a light blow does more and a
+       heavy weapon's all of its own weight; not earned, `keeps` of it, and never more by the second than SHAKE of that */
+    const did = def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1);
+    const due = free ? did * (def.light ? P.earned : 1) : (set || shot ? Math.min(P.keeps, 0.4) : quick ? P.keeps : 1) * (def.hold || P.keeps < 1 ? Math.min(did, SHAKE * beat(def)) : did);
+    if (due !== did) f.post = Math.max(0, f.post - did + due);
+  }
   if (free) return;
-  p.knocks = (G.t < p.till ? p.knocks : 0) + (def.big ? 1.5 : 1); p.till = G.t + (def.big ? Math.max(P.knock, 1.5) : P.knock);   /* a heavy blow is slower to come, and counts for more */
+  /* a slow blow counts for as many quick ones as would have gone into its time */
+  p.knocks = (G.t < p.till ? p.knocks : 0) + Math.max(1, beat(def) / SWORD); p.till = G.t + (def.hold ? Math.max(P.knock, 1.5) : P.knock + Math.max(0, beat(def) - SWORD));
+}
+/* the same of a blow its guard has met (game/combat.js asks, `n` being all that blow's weight): one with weight
+   (more than a sword's plain cut has, 13) beats a guard down, and not another until it has been let alone */
+function braced(f, def, n) {
+  const p = f.parked, P = p.P; if (def.crit || n <= 14 || open(f)) return n;
+  const set = G.t - p.shook < P.steady; p.shook = G.t;
+  return set ? 13 : n;
 }
 /* its blows by hand have come often enough that it waits no longer */
 export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knocks && G.t < p.till; };
 /* its blow lands on one who struck it while it was being told, and never left off: a trade is worth `trade` times the
-   blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did */
-export const traded = (f, P) => { const p = park(f); return p.knocks >= 2 && G.t < p.till ? P.trade : 1; };
+   blow to it (`dmgMod`, game/combat.js). One who had stopped to look pays what they always did. "Never left off" is
+   two quick blows landed on it since it began, or one slow one (`knock`); or to be caught in the middle of a swing that
+   was begun `SEEN` seconds or more after its own was there to be seen: with a slow weapon that swing is all there is
+   time for, and it had landed nothing yet to be counted by. One begun before the enemy moved is nobody's fault,
+   but for a held blow gathered while its feet are still set against the last */
+const SEEN = 0.25, WEIGHT = 0.25;
+function traded(f, tgt, a) {
+  const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def, shot = !!(d && (d.shot || d.spell || d.word));
+  if (open(f) || P.trade === 1 || (P.shots && !shot) || (shot && f.dist(tgt) - f.radius - tgt.radius > P.within + 1)) return 1;   /* a shot from further off is no trade; `shots`: a kind no blade can stand on asks this only of those who shoot at arm’s length */
+  const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && (a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN || (d.hold && G.t - p.shook < P.steady)));
+  return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
+}
 /* it has begun its answer: the count starts again */
-export function answered(f) { park(f).knocks = 0; }
+export function answered(f) { const p = park(f); p.knocks = 0; p.answers = true; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
-  const p = park(f), a = f.act; if (P.knocks && !p.P) steady(f); p.P = P;
+  const p = park(f), a = f.act; if (P.trade && !p.P) { steady(f); f.braced = (def, n) => braced(f, def, n); if (!f.dmgMod) f.dmgMod = (tgt, def, b) => traded(f, tgt, b); } p.P = P;
   /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
-  if (P.knocks) {
-    if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
-    if (a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? a.def.hit[1]) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
+  if (P.trade) {
+    if (a !== p.act) { p.act = a; if (a && !p.answers) p.knocks = 0; /* what counts against a trade is what lands after this (a mind that says `answered` keeps its own count) */ p.fed = false; p.shut = false; }
+    if (P.missed && a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? (a.def.hit ? a.def.hit[1] : 1e9)) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
   }
   const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung && !(P.knocks && open(f));
   p.t = on ? Math.min(p.t + dt, P.secs + 1) : Math.max(0, p.t - dt * P.cools);

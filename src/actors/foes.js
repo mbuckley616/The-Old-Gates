@@ -42,6 +42,7 @@ import { AQUEDUCT, aqueductAt } from '../world/aqueduct.js';
 import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's garden, on a line of its own (Session 3504) */
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
+import { parking, pressed } from './clearing.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
@@ -609,6 +610,7 @@ export class Foe extends Actor {
     }
     const tg = targetOf(this), d = tg ? this.dist(tg) : 1e9, k = this.k;
     this.cool -= dt; this.aiT += dt; this.block = false;
+    if (k.parked && this.ai === 'fight') { parking(this, tg, d, dt, k.parked); if (pressed(this, k.parked)) this.cool = Math.min(this.cool, 0); }   /* a kind whose row alone gives it the rule against one who only clicks (actors/clearing.js; Session 3596) */
     if (k.think && k.think(this, dt, tg, d)) { /* a kind with a mind of its own has done its thinking (actors/sentinel.js) */ }
     else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
