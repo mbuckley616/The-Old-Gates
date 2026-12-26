@@ -7,6 +7,7 @@
 // right turn them; Enter goes over to the right page, where up and down turn it and Enter shows the thing on the map, and
 // left comes back. 1 to 4 open a chapter from anywhere, / goes to the search. Anything not taken here is the book's:
 // with the light in a list, left and right turn to the book's other leaves as they always have, and Esc closes it.
+import { rentsDue } from '../game/lodging.js';
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { S } from '../game/state.js';
@@ -136,6 +137,8 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     // the page across from it
     clear(page); act = null; heading('Today');
     add(page, h('p', 'pn-jtoday', dateFull(t.day)), h('p', 'pn-meta', cap(hourLine(G.sky ? G.sky.hour : S.w.hour)) + (t.feast ? '. The day of ' + t.feast.name + '.' : '.')));
+    if (rentsDue().length) add(page, h('div', 'pn-gh', 'Rent'));
+    for (const r of rentsDue()) add(page, due(r.name, 'paid until ' + r.end, inDays(r.days)));   /* a room you rent (game/lodging.js; Session 3599) */
     add(page, h('div', 'pn-gh', 'Markets'));
     for (const q of MARKETS) { const u = untilMarket(q.id, t.day), hr = G.sky ? G.sky.hour : S.w.hour; add(page, due(q.name, 'every ' + DAYS[q.weekday] + ', ' + clock(q.from) + ' until dusk', marketOn(q.id, t.day, hr) ? 'now' : u === 0 && hr >= q.to ? inDays(WEEK) : inDays(u))); }
     add(page, h('div', 'pn-gh', 'Feasts'));

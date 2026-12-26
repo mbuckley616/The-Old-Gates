@@ -214,7 +214,7 @@ const fresh = (make = {}) => {
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */ },
+    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */ },
   };
 };
 export const S = fresh();
@@ -232,13 +232,13 @@ export function foundRest(id) { const f = S.c.found || (S.c.found = {}); if (f[i
 /* What a rest leaves you, for a while: skills grow faster by `gain`, for `hours`. A bed is the proper rest; a seat by a
    shrine or a fire is the lesser. First guesses, both rows (his word of 23 Dec 2026: "Beds should give better temporary
    bonuses if used, as it's more of a proper rest"). `until` is in hours of the world's own clock */
-export const RESTED = { bed: { name: 'Well rested', gain: 0.10, hours: 24 }, seat: { name: 'Rested', gain: 0.04, hours: 12 } };
+export const RESTED = { bed: { name: 'Well rested', gain: 0.10, hours: 24 }, seat: { name: 'Rested', gain: 0.04, hours: 12 }, home: { name: 'Rested at home', gain: 0.15, hours: 36 } /* the bed of a room you rent: a little better than one bought for the night (Session 3599) */ };
 export const clockHours = () => (S.w.day || 1) * 24 + (S.w.hour || 0);
 export const rested = () => { const r = S.c.rested; return r && RESTED[r.k] && r.until > clockHours() ? r : null; };
 /* a rest of kind `k` taken now: a bed's always takes the place of what was there; a seat's never cuts a bed's short */
 export function setRested(k) {
   const R = RESTED[k], was = rested(); if (!R) return false;
-  if (k === 'seat' && was && was.k === 'bed') return false;
+  if (was && RESTED[was.k].gain > R.gain && was.until > clockHours() + (k === 'seat' ? 0 : R.hours)) return false;   /* (a lesser rest never cuts a better one short; Session 3599) */
   S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
 }
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
