@@ -91,7 +91,7 @@ async function plan() {
   y = key(944, y + 56, [[7, 'The palace', 'the only dry way from one half to the other: a public road runs through it'], [8, 'The Great Court', '100 m square, before the palace door'], [9, 'The great church', 'two spires, 80 m over the river'], [10, 'The arch', 'where the road comes in; there is no gate and no wall'], [11, 'The mages’ court', 'a round court and a gilt ring of stars']], 46);
   for (const [j, l] of wrap('The bluff between the high city (36 m) and the quays (3 m) is the city’s own cliff: stairs in six places, and any roof edge for whoever can glide.', 54).entries()) T(930, y + 14 + j * 19, l, { s: 17, c: 'it' });
   y += 100; T(930, y, 'Where the powers go and the stairs do not', { s: 23, c: 'sc' });
-  for (const t of ['Glide: from the palace roof to any quay, or out to sea; from the church to the basins.', 'Great jump: quay to bluff top anywhere, 33 m; street to roof; the piers of the palace.', 'Magic sprint: the Avenue in fifteen seconds; the length of the palace roof before the guards turn round.', 'Swimming: under every arch, up every canal, into the market from below.']) for (const [j, l] of wrap(t, 58).entries()) { y += j ? 19 : 28; T(930, y, l, { s: 17, c: 'it' }); }
+  for (const t of ['Glide: from the palace roof to any quay, or out to sea; from the church to the basins.', 'Great jump: quay to bluff top anywhere, 33 m; street to roof; the piers of the palace.', 'Magic sprint: along the palace roof, in lengths, before the guards turn round.', 'Swimming: under every arch, up every canal, into the market from below.']) for (const [j, l] of wrap(t, 58).entries()) { y += j ? 19 : 28; T(930, y, l, { s: 17, c: 'it' }); }
 }
 
 /* ---------------- the two cities from the side ---------------- */
