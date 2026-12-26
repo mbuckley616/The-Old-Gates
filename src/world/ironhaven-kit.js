@@ -135,7 +135,7 @@ export function layDistrict(def) {
     h.plot = p; p.h = h; h.id = def.id + ':' + p.street + ':' + p.seg + (p.side < 0 ? 'l' : 'r') + ':' + p.i; return h;
   });
   for (const h of houses) {
-    const p = h.plot, cover = (o) => { const oh = o.h, zf = h.zf - (o.set - p.set); return { top: oh.F + oh.E - h.F, z0: zf - o.d, z1: zf + oh.j }; };
+    const p = h.plot, cover = (o) => { const oh = o.h, zf = h.zf - (o.set - p.set); return { top: oh.F + oh.E - h.F, z0: zf - o.d, z1: zf + oh.j, zg: zf, yj: oh.j ? oh.F + oh.sy[1] - h.F : -1e9 }; };
     const L = p.side < 0 ? p.prev : p.next, R = p.side < 0 ? p.next : p.prev; if (L) h.pl = cover(L); if (R) h.pr = cover(R);
   }
   return standAlone(houses, def.id, def.block);
