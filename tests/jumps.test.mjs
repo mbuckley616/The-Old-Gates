@@ -1965,6 +1965,21 @@ try {
   });
   t.check('every chest has a metre and a half of clear floor before it', cramped.n > 40 && Object.keys(cramped.low).length === 0, JSON.stringify(cramped));
 
+  /* glowing metal burns the foot on it (world/hotground.js; Session 3685): it hops one off onto cool ground, burns one who
+     stays and never the last fifth, an enemy the same, and it kills nobody */
+  const heat = await page.evaluate(async () => {
+    const H = await import('/src/world/hotground.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    const on = (Z, o) => !!H.hotAt(Z, o.pos.x, o.pos.y, o.pos.z), set = (o, x, y, z) => { o.pos.set(x, y, z); o.vel.set(0, 0, 0); o.grounded = true; o.hp = o.hpMax; };
+    for (const [id, x, z, y] of [['ironhaven-hammers', -165, -253, 239.11], ['ironhaven-furnace', 0, -15, -0.4]]) {
+      G.jump(id); G.run(20, 1 / 60); const p = G.player, Z = G.Zones[G.zone], r = (out[id] = {}); set(p, x, y, z); r.was = on(Z, p); G.run(60, 1 / 60); r.off = !on(Z, p) && p.grounded && p.hp === p.hpMax;
+      const clear = Z.clearAt; Z.clearAt = () => false; G.run(200, 1 / 60); set(p, x, y, z); G.run(120, 1 / 60); r.lost = p.hpMax - p.hp; p.hp = p.hpMax * 0.25; G.run(600, 1 / 60); r.left = +(p.hp / p.hpMax).toFixed(3); r.alive = !p.dead;
+      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(1200, 1 / 60); r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
+      Z.clearAt = clear;
+    }
+    G.noDraw = was; return out;
+  });
+  t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {

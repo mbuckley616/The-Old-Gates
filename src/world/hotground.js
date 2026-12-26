@@ -45,7 +45,7 @@ function puff(o, n) {
   const F = G.fx, p = o.pos; if (!F) return; F.burst({ x: p.x, y: p.y + 0.1, z: p.z }, [1.6, 0.7, 0.16], n, 2.2, 0.06);
   for (let i = 0; i < n; i++) F.soft.emit(p.x + R(0.4), p.y + 0.08, p.z + R(0.4), R(0.7), 0.8 + Math.random() * 0.8, R(0.7), 0.7 + Math.random() * 0.5, 0.16, 0.8, 0.8, 0.82, 0.3, 0, 1.2, 0.9);
 }
-let on = new Map(), nearT = 0;
+let on = new Map(), nearT = 0, last = null;
 function foot(o, zone, dt, mine) {
   let s = on.get(o); const p = o.pos;
   /* the hop holds its pace over the way until the feet are down */
@@ -65,7 +65,7 @@ function foot(o, zone, dt, mine) {
 }
 export const HotGround = {
   update(dt) {
-    const zone = Zones[G.zone], p = G.player; if (!(dt > 0) || !p) return; if (!zone || !zone.hot) { if (on.size) on = new Map(); return; }
+    const zone = Zones[G.zone], p = G.player; if (!(dt > 0) || !p) return; if (zone !== last) { last = zone; on = new Map(); } if (!zone || !zone.hot) return;
     foot(p, zone, dt, true); if (G.ally) foot(G.ally, zone, dt, false); for (const f of G.foes) if (f.zone === G.zone) foot(f, zone, dt, false);
     /* seen and heard before it is felt: sparks off what is near, and it spits as a foot comes to it */
     if (G.fx) for (const q of zone.hot) { if (Math.abs(q.x - p.pos.x) > 14 || Math.abs(q.z - p.pos.z) > 14 || Math.random() > dt * (0.5 + 1.6 * Math.min(3, q.hx * q.hz * 4))) continue; const a = R(2 * q.hx), b = R(2 * q.hz), y = typeof q.y === 'function' ? q.y(a, b) : q.y + (q.over || 0); G.fx.glow.emit(q.x + a * q.c + b * q.s, y + 0.06, q.z - a * q.s + b * q.c, R(0.3), 0.5 + Math.random() * 0.7, R(0.3), 0.8 + Math.random() * 0.6, 0.035, 1.3, 0.5, 0.1, 0.9, 0, 0.4, 0); }
