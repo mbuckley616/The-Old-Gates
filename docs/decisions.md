@@ -22,8 +22,13 @@ enhanced by adding certain magic spells." Taken as: a test on links of its own f
 water (Session 3614); what the whole game gets of it is decided once he has swum.
 #3097, "The flooded dungeon: how long?" **Michael:** A, "About an hour": one giant hall and the rooms around it.
 #3105, "Warden: should clicking stop working?" **Michael:** A, "Fix him too". Built in Session 3613.
-Still open of the two dungeons on paper (`docs/regions/`): who moves the water (#3093), what is in it (#3094), and whether the
-crypt's dead get up again (#3096).
+#3093, "The flooded dungeon: who moves the water?" **Michael:** A, "You do, by hitting a bell": the hall empties or fills in
+ninety seconds.
+#3094, "The flooded dungeon: how scary is the water?" **Michael:** A, "Yes, and it comes for you": a pale shape far below; stay
+in too long and it comes up; it is the boss.
+#3096, "The old crypt: enemies that get back up?" **Michael:** A, "Yes, and one room has no fireplace": there you have to run.
+So both dungeons of `docs/regions/ironhaven-dungeons.md` are his. Begun the same night with the first piece of each: the
+crypt's first rooms and its fire (Session 3618), the vault's moving water (Session 3619).
 
 ### The schools' powers, after he played them (local, 2026-12-25, in chat)
 **Michael**, on all six, of Session 3601's links; his notes in short, and the words that decide:
