@@ -70,7 +70,7 @@ function tick(p, real, room) {
   if (mv && !into && L < 4.6 && !gulped) { gulped = true; say('vault_gulp', { x: T.pools[0].x, y: 4, z: T.pools[0].z }, 1); } if (into) gulped = false;
   was = L;
   /* seen from under a roof the water has reached: the dark of it, closer */
-  const sunk = p.wet > 1 && L - p.waterY > 0.6; room.light.fogD = sunk ? 0.09 : room.light.fogD;
+  const sunk = p.wet > 1 && G.Zones[ID].tide.top(p.pos.x, p.pos.z) - p.waterY > 0.6;   /* (the last pool has a top of its own: Session 3656) */ room.light.fogD = sunk ? 0.09 : room.light.fogD;
 }
 const near = (p, L) => clamp(1 - Math.max(0, p.pos.y - L) / 34, 0, 1);
 function heard(p, L, mv, into, pace, real) {

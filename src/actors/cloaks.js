@@ -40,7 +40,7 @@ export const CLOAKS = {
   /* a heavy grey cloak to the ankle with a wolf's fur on the shoulders */
   fur: { len: 1.22, wide: 0.22, hem: 'round', cloth: FUR, cowl: 0x5d5a55, collar: 0x9d968a, paint: (x, y, u, v) => mixc(hx(0x6a6763), hx(0x3c3a38), v * 0.9).multiplyScalar(grain(x * 0.4, y * 0.4, 0.1)) },
   /* fine crimson cloth, split up the back, with one great pale ring on it */
-  crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.62, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
+  crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.8, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
   moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v, last, w) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar((0.92 + 0.16 * hash(Math.round(u * 18))) * (v > 0.8 ? 1 + 0.5 * w : 1)) },
   /* pale and short, to the hip, round, a woven band above the hem */
@@ -48,6 +48,43 @@ export const CLOAKS = {
   /* black wool split up the back, a border all round it that is dull ember red, and a very little brighter, while it holds a charge, and a dead grey-red when it is cold (the other two show theirs as quietly) */
   ember: { len: 0.86, hem: 'split', cloth: WOOL, cowl: 0x1d1a1a, paint: (x, y, u, v, last, w) => (last || v > 0.9 || Math.abs(u - 0.5) > 0.44 ? mixc(hx(0x4a3431), hx(0x8e3115), w).multiplyScalar(1 + 0.12 * w) : hx(0x1d1a1a)) },
 };
+const PICS = {}, _white = new THREE.Color();
+/* ---- a cloak's pattern: a picture drawn in code with the canvas's own fills and paths (smooth edges), 512 by 768, one a
+   kind and made the first time somebody wears it (and, for the three that show a charge, one for each of five steps of
+   warmth). 2 MB each on the card with its smaller copies, so 20 MB if all ten kinds are on screen at once. His note on
+   the first build, 26 Dec 2026: "the emblems/patterns on the back of some of the capes look blurry": they were coloured
+   point by point on 19 by 29, then on 128 by 192.
+   `g` is the canvas; u runs across (0 to 1) and v down (0 at the yoke, 1 at the hem). The cloth is narrower at the top
+   than at the hem, so a shape that must look true (a ring) is laid out in metres through `X`, which undoes that. */
+const PW = 512, PH = 768, TOP = 0.62;
+const css = (h, m = 1) => { const c = new THREE.Color(h); if (m !== 1) c.multiplyScalar(m); return c.getStyle(); };
+const mixCss = (a, b, t, m = 1) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).multiplyScalar(m).getStyle();
+const ART = {
+  blue: (g, T) => { T.fill(0x34485c); T.band(1 - 0.1 / T.len, 1, 0x2a3a4a); },
+  sack: (g, T) => { T.fill(0x8a7a58); g.globalAlpha = 0.2; g.fillStyle = css(0x4a3f2a); for (let y = 0; y < PH; y += 7) g.fillRect(0, y, PW, 2); g.globalAlpha = 0.12; for (let x = 0; x < PW; x += 7) g.fillRect(x, 0, 2, PH); g.globalAlpha = 1; T.grain = 0.3; },
+  hide: (g, T) => { T.fill(0x3c2d1e); T.band(0.93, 1, 0x6a5236); g.fillStyle = css(0x1e160e); g.fillRect(PW / 2 - 5, 0, 10, PH); T.grain = 0.14; },
+  striped: (g, T) => { T.fill(0xa39274); for (const [a, b] of [[0.5, 0.56], [0.64, 0.78], [0.86, 0.9]]) T.band(a, b, 0x6d4f38); T.grain = 0.05; },
+  check: (g, T) => { T.fill(0x8c9272); const cw = PW / 8, chh = 0.13 / T.len * PH; g.fillStyle = css(0x3f5a40); for (let x = 0; x < PW; x += cw) g.fillRect(x, 0, cw / 2, PH); g.fillStyle = css(0x3f5a40); for (let y = 0; y < PH; y += chh) g.fillRect(0, y, PW, chh / 2); g.fillStyle = css(0x23331f); for (let x = 0; x < PW; x += cw) for (let y = 0; y < PH; y += chh) g.fillRect(x, y, cw / 2, chh / 2); T.grain = 0.04; },
+  fur: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, css(0x6a6763)); gr.addColorStop(1, mixCss(0x6a6763, 0x3c3a38, 0.9)); g.fillStyle = gr; g.fillRect(0, 0, PW, PH); T.grain = 0.1; },
+  crimson: (g, T) => { T.fill(0x8a1c1c); T.band(0.93, 1, 0xb89a4a); g.fillStyle = css(0xd9c489); g.beginPath(); for (const [r, dir] of [[0.125, 1], [0.075, -1]]) { for (let n = 0; n <= 72; n++) { const a = dir * n / 72 * Math.PI * 2, y = 0.3 + Math.sin(a) * r, x = T.X(Math.cos(a) * r, y / T.len); n ? g.lineTo(x, y / T.len * PH) : g.moveTo(x, y / T.len * PH); } g.closePath(); } g.fill('evenodd'); },
+  moth: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); for (let n = 0; n <= 8; n++) gr.addColorStop(n / 8, mixCss(0x77756f, 0x2e2d2b, Math.pow(n / 8, 1.6))); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
+    for (let n = 0; n < 18; n++) { const s = hash(n) - 0.5; g.globalAlpha = Math.abs(s) * 0.3; g.fillStyle = s > 0 ? '#fff' : '#000'; g.fillRect(n * PW / 18, 0, PW / 18 + 1, PH); } g.globalAlpha = 1;
+    if (T.w > 0) { const hm = g.createLinearGradient(0, PH * 0.78, 0, PH); hm.addColorStop(0, 'rgba(210,205,225,0)'); hm.addColorStop(1, 'rgba(210,205,225,' + (0.3 * T.w).toFixed(3) + ')'); g.fillStyle = hm; g.fillRect(0, PH * 0.78, PW, PH * 0.22); } },
+  feather: (g, T) => { T.fill(0xd6cfbb); const a = mixCss(0x5c5f63, 0x35506e, T.w), b = mixCss(0x8a8273, 0xc4923f, T.w), y0 = 0.7 * PH, hh = 0.07 * PH, cw = PW / 9;
+    for (let r = 0; r < 2; r++) for (let n = -1; n < 19; n++) { g.fillStyle = (n + 40) % 2 ? b : a; g.fillRect((n - r) * cw / 2 + r * cw / 4, y0 + r * hh, cw / 2 + 0.5, hh + 0.5); } g.fillStyle = css(0x6f6a58); g.fillRect(0, y0 - 3, PW, 3); g.fillRect(0, y0 + 2 * hh, PW, 3); },
+  ember: (g, T) => { T.fill(0x1d1a1a); const c = mixCss(0x4a3431, 0x8e3115, T.w, 1 + 0.12 * T.w); g.fillStyle = c; g.fillRect(0, 0, PW * 0.06, PH); g.fillRect(PW * 0.94, 0, PW * 0.06, PH); g.fillRect(0, PH * 0.9, PW, PH * 0.1);
+    g.beginPath(); g.moveTo(PW / 2, PH * 0.44); g.lineTo(PW / 2 + 22, PH); g.lineTo(PW / 2 - 22, PH); g.closePath(); g.fill(); },
+};
+function picture(kind, k, w) {
+  const key = kind + ':' + w; if (PICS[key]) return PICS[key];
+  const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const g = cv.getContext('2d', { willReadFrequently: true }), F = k.flare || 1.75;
+  const T = { len: k.len, w, grain: 0, fill: (h) => { g.fillStyle = css(h); g.fillRect(0, 0, PW, PH); }, band: (a, b, h) => { g.fillStyle = css(h); g.fillRect(0, a * PH, PW, (b - a) * PH); }, X: (x, v) => (0.5 + x / (TOP * (1 + (F - 1) * v))) * PW };
+  (ART[kind] || ((g2, T2) => T2.fill(k.cowl || 0x555555)))(g, T);
+  if (T.grain) { const im = g.getImageData(0, 0, PW, PH), d = im.data; for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const s = Math.sin((x >> 1) * 127.1 + (y >> 1) * 311.7) * 43758.5453, m = 1 + T.grain * ((s - Math.floor(s)) - 0.5), o = (y * PW + x) * 4; d[o] *= m; d[o + 1] *= m; d[o + 2] *= m; } g.putImageData(im, 0, 0); }
+  /* a split hem is cut out of the picture: open from half way down, closing to a point at its top */
+  if (k.hem === 'split') { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(PW / 2, PH * 0.5); g.lineTo(PW / 2 + 13, PH); g.lineTo(PW / 2 - 13, PH); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 16; return (PICS[key] = tx);
+}
 export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOAKS[spec.cloak]) || null;
 /* ---- the yoke (his word through the parent session, 26 Dec 2026: "they hang between the shoulder blades like a towel on
    a line ... A cloak goes over the shoulders and widens as it falls"). The part of a cloak that lies on the body is a
@@ -103,10 +140,11 @@ export function cloakFor(rig, spec) {
   const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
   /* six columns of cloth, from behind the left shoulder round the back to behind the right, each hung just under the yoke's edge */
   for (let i = 0; i < 6; i++) { const a = A0 + (A1 - A0) * i / 5, p = at(a, 0.96); p[1] -= 0.004; pins.push({ p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }); }
-  const heat = { w: 1 };
-  const paint = (u, v, x, y, last) => { const c = k.paint(x * 1.5, y, u, v, last, heat.w); return (c.isColor ? c.clone() : hx(c)).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
-  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, pins, slit: k.hem === 'split' ? 0.5 : 0, folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
+  const heat = { w: 1 }, kind = spec.cloak;
+  const pic = (w) => picture(kind, k, w);
+  const paint = (u, v, x, y, last) => { return _white.setRGB(1, 1, 1).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
+  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, map: pic(1), pins, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
   /* the yoke is the colour the cloth has at its top, there, and the front the same */
   cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false, 1); return c.isColor ? c.clone() : hx(c); });
-  cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 8) / 8; if (w !== heat.w) { heat.w = w; cape.repaint(); } }; return cape;
+  cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 4) / 4; if (w !== heat.w) { heat.w = w; cape.mesh.material.map = pic(w); } }; return cape;
 }

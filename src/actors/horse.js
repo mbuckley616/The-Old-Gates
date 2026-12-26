@@ -358,7 +358,7 @@ export class HorseAnim {
     const k = 1 - Math.exp(-6 * dt); for (let i = 0; i < 4; i++) { let d = g.off[i] - this.off[i]; d -= Math.round(d); this.off[i] = (this.off[i] + d * k + 1) % 1; }
     this.duty = damp(this.duty, g.duty, 6, dt); this.liftK = damp(this.liftK, g.lift, 6, dt);
     this.go = damp(this.go, moving ? 1 : 0, moving ? 9 : 5, dt); this.run = damp(this.run, name === 'trot' ? 1 : 0, 5, dt); this.cant = damp(this.cant, name === 'canter' || name === 'gallop' ? 1 : 0, 5, dt); this.gal = damp(this.gal, name === 'gallop' ? 1 : 0, 4, dt); this.swing = damp(this.swing, g.swing || SWING, 5, dt);
-    const hz = v > 0.12 ? Math.max(g.hz(v), v * this.duty / (2 * this.swing * REACH)) : 0.9; if (moving) this.phase = (this.phase + dt * hz) % 1;
+    const hz = v > 0.12 ? Math.max(g.hz(v), v * this.duty / (2 * this.swing * REACH), v < 3 ? 0.7 + turn * 0.35 : 0) : 0.9 + turn * 0.35; if (moving) this.phase = (this.phase + dt * hz) % 1;
     /* how far a leg swings: what its foot must cover while it is down, so the ground goes by under a planted hoof */
     const A = clamp(v > 0.12 ? v * this.duty / (2 * hz * REACH) : 0.07 + turn * 0.03, 0, this.swing) * this.go;
     // ---- the ground under it, fore and aft
@@ -369,7 +369,7 @@ export class HorseAnim {
     // ---- the head: grazing, watching, wary
     const still = !moving, wantG = s.graze && still ? 1 : 0; this.gz = damp(this.gz, wantG, wantG ? 1.8 : 3.4, dt);
     this.alert = damp(this.alert, s.alert || s.shy ? 1 : 0, 5, dt); this.pin = damp(this.pin, s.shy ? 1 : 0, 8, dt);
-    let ly = 0; if (s.look && this.gz < 0.4) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -1.7, 1.7); else if (still && !wantG) ly = Math.sin(t * 0.23 + this.earT[0]) * 0.35 * (1 - this.rest * 0.6);
+    let ly = 0; if (s.look && this.gz < 0.4) ly = clamp(angDelta(s.yaw, Math.atan2(-(s.look.x - s.x), -(s.look.z - s.z))), -1.7, 1.7); else if (moving && !s.look) ly = clamp((s.turn || 0) * 0.17, -0.5, 0.5); /* it looks the way it is turning (Session 3661) */ else if (still && !wantG) ly = Math.sin(t * 0.23 + this.earT[0]) * 0.35 * (1 - this.rest * 0.6);
     this.hy = damp(this.hy, ly, 3.2, dt);
     const G0 = this.gz, hk = 1 - G0, P2 = this.phase * TAU;
     /* cropping: the muzzle works at the grass and tears, and the head comes a hand up between bites */

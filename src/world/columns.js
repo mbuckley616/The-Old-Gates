@@ -22,7 +22,7 @@ import { rng } from '../core/util.js';
 export const COLUMNS = {
   id: 'columns', reach: 2,
   x: 252, z: 690, yaw: 2.62,   /* the stair begins on the stand's uphill side, west-north-west, so that the turn it climbs in rises as the grass falls away under it, to the east */
-  step: 1.3, r: 0.72, rim: 10.4, edge: 13.6,
+  step: 1.3, r: 0.70, rim: 10.4, edge: 13.6,
   pitch: 3.0, rise: 4.75, foot: 0.7, turns: 2,
   gaps: [[0.355, 0.375], [0.73, 0.755]],
   from: { u: 19, v: 4 },
@@ -55,6 +55,13 @@ export function columnsList(P = P0) {
     if (s >= 1) { out.push({ u, v, h: P.foot + P.turns * P.rise + (jit - 0.5) * 0.24, s: 1, tw, k, crown: true }); continue; }
     let h = P.foot + s * P.turns * P.rise + (jit - 0.5) * 0.3;
     if (P.gaps.some(([g0, g1]) => s >= g0 && s < g1)) h = Math.max(0.6, h * (0.22 + k * 0.12));   /* broken off low */
+    else {   /* across a turn, `o` from its outer edge (−0.5) to its inner (0.5): some of the outermost columns stand lower
+                and some of the innermost higher, so the face each turn shows the one below is a ragged run of uprights,
+                never a wall with a level top; the middle of the turn, where one walks, is left as it was (Session 3660) */
+      const o = (P.rim - d) / P.pitch - w - n;
+      if (o < -0.22 && tw > 0.35) h -= 0.25 + k * 0.7;
+      else if (o > 0.25 && k > 0.5 && s > 0.04 && n < P.turns - 1) h += 0.3 + tw * 0.9;   /* not on the last turn, whose inner edge is the crown's */
+    }
     out.push({ u, v, h, s, tw, k });
   }
   /* the crown: about the chest, which stands on the middle column, a ring of taller columns, open on the side its front
@@ -73,22 +80,41 @@ export function columnsPaint(g, { X, Z, disc }, P = P0) {
   g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.beginPath(); g.arc(X(P.x), Z(P.z), Math.abs(X(P.x + P.rim + 1) - X(P.x)), 0, Math.PI * 2); g.fill(); g.filter = 'none';
 }
 
-const BASALT = [0x77726b, 0x7f7972, 0x6f6a64, 0x857e76, 0x7a746d], TOPS = [0x8a8378, 0x928a7e, 0x817a70], LICHEN = [0x8a8a5e, 0x9a9468, 0x7d8456], MOSS = [0x4f5e2c, 0x56662f, 0x485627];
+const BASALT = [0x77726b, 0x7f7972, 0x6f6a64, 0x857e76, 0x7a746d, 0x7d7064, 0x6c6c6a], SEAM = 0x2e2b28, TOPS = [0x8a8378, 0x928a7e, 0x817a70], LICHEN = [0x8a8a5e, 0x9a9468, 0x7d8456], MOSS = [0x4f5e2c, 0x56662f, 0x485627];
 
 export function buildColumns(scene, P = P0) {
   const Z = Zones.vale, H = Land.heightAt, R = rng('columns'), M = new Mesher(3631), base = columnsBase(P);
   const list = columnsList(P), yaw0 = P.yaw;   /* a column's flat sides face its neighbours: a drum's corners lie at its turn and every 60° after, and the grid's neighbours at 30° between them */
   const apo = P.step / 2 + 0.01, half = P.step / Math.sqrt(3) / 2 + 0.01;   /* a floor of three boxes that covers the step's whole hexagon, cracks and all */
-  /* one column, its foot sunk in the turf and its top at `top`: drums of a metre and a half or so, each a hair narrower or
-     wider than the last so their joints show, and a top that is paler, weathered, sometimes with lichen */
-  const column = (x, z, foot, top, c) => {
-    const tw = yaw0 + (c.tw - 0.5) * 0.12; let y = foot, n = Math.max(1, Math.round((top - foot) / 1.6));
-    for (let i = 0; i < n; i++) {
-      const y1 = i === n - 1 ? top : foot + (top - foot) * (i + 1) / n, r = P.r * (1 - 0.035 * ((i + (c.k > 0.5 ? 1 : 0)) % 2));
-      M.ink(R.pick(BASALT), SURF.block, 0.1).at(x, 0, z, tw).drum(0, y, 0, r, r, y1 - y, 6, i === n - 1, i === 0 ? 0.7 : 0.92); y = y1;
+  /* one side of a column: two half-faces that bow out a little to the middle, its two edges darker, so that from any side
+     each column is its own upright with a dark crack down either edge, and a wall of them never reads as one flat face
+     (Session 3660: from the ground, the stand read as stacked square blocks) */
+  const EDGE = 0.68, BOW = 0.018;
+  const prism = (y0, r0, r1, h, kf) => {
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * Math.PI * 2, a1 = ((i + 1) / 6) * Math.PI * 2, am = (a0 + a1) / 2, rb = Math.cos(Math.PI / 6) + BOW;
+      const A = [Math.cos(a0) * r0, y0, Math.sin(a0) * r0], B = [Math.cos(a1) * r0, y0, Math.sin(a1) * r0];
+      const C = [Math.cos(a1) * r1, y0 + h, Math.sin(a1) * r1], D = [Math.cos(a0) * r1, y0 + h, Math.sin(a0) * r1];
+      const F = [Math.cos(am) * r0 * rb, y0, Math.sin(am) * r0 * rb], T = [Math.cos(am) * r1 * rb, y0 + h, Math.sin(am) * r1 * rb];
+      M.quad(F, A, D, T, kf, kf * EDGE, EDGE, 1); M.quad(B, F, T, C, kf * EDGE, kf, 1, EDGE);
     }
-    M.ink(c.k < 0.3 ? R.pick(LICHEN) : R.pick(TOPS), SURF.block, 0.12).at(x, 0, z, tw).drum(0, top, 0, P.r - 0.02, P.r * 0.8, 0.04, 6, true, 1);
-    if (c.k > 0.82 && top - foot > 1.4) M.ink(R.pick(MOSS), SURF.block, 0.12).at(x, 0, z, tw + 0.4).drum(0, top - 0.25, 0, P.r + 0.02, P.r + 0.02, 0.3, 6, false, 1);
+  };
+  /* one column, its foot sunk in the turf and its top at `top`: long drums split at heights of its own (so no joint lines
+     up with a neighbour's, as courses of masonry would), each a hair narrower or wider than the last with a dark seam
+     where they meet, and a top that is paler, weathered, sometimes with lichen */
+  const column = (x, z, foot, top, c) => {
+    const tw = yaw0 + (c.tw - 0.5) * 0.12, len = top - foot, J = rng('columns:j:' + Math.round(x * 10) + ':' + Math.round(z * 10));
+    const cuts = []; for (let y = foot + J.range(0.6, 2.6); y < top - 0.7; y += J.range(1.8, 3.6)) cuts.push(y);
+    M.at(x, 0, z, tw); let y = foot;
+    const ink = R.pick(BASALT);
+    [...cuts, top].forEach((y1, i) => {
+      const r = P.r * (1 - 0.03 * ((i + (c.k > 0.5 ? 1 : 0)) % 2));
+      M.ink(ink, SURF.block, 0.08); prism(y, r, r, y1 - y, i === 0 ? 0.62 : 0.86);
+      if (y1 < top) { M.ink(SEAM, SURF.block, 0.05); prism(y1 - 0.04, r * 0.97, r * 0.97, 0.08, 1); }
+      y = y1;
+    });
+    if (len > 0) M.ink(c.k < 0.3 ? R.pick(LICHEN) : R.pick(TOPS), SURF.block, 0.12).drum(0, top, 0, P.r - 0.02, P.r * 0.8, 0.04, 6, true, 1);
+    if (c.k > 0.82 && len > 1.4) M.ink(R.pick(MOSS), SURF.block, 0.12).at(x, 0, z, tw + 0.4).drum(0, top - 0.25, 0, P.r + 0.02, P.r + 0.02, 0.3, 6, false, 1);
   };
   let chest = null, hi = 0;
   for (const c of list) {
