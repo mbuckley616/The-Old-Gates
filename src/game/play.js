@@ -381,7 +381,7 @@ function apply() {
   if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);
   else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake || G.rooms[p.zone].stand : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
   spawnFoes(); syncProps();
-  G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.lastPlace = '';
+  G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.quiet = false; G.hud.lastPlace = '';
 }
 /* the opening's second line, by what was laid on you. The sword's is the slice's; the bow's and the staff's he passed
    as written on 10 Dec */
@@ -465,6 +465,8 @@ export function startJump(j, setup) {
   newGame(j.make); Save.clear(); S.w.hour = j.hour ?? 12; setup(); S.w.zone = j.zone || S.w.zone || 'vale';
   apply();
   const p = G.player; p.revive(j.at[0], j.at[1], j.at[2] || 0); place(p, j.at[0], j.at[1], j.at[2] || 0);
+  if (j.pitch) G.cam.pitch = j.pitch;   /* looked down on from higher: a parapet hides what is below from the usual height */
+  G.hud.quiet = !j.quest; G.hud.trackDirty = true;
   if (j.y !== undefined) p.pos.y = j.y;   /* a jump-in under the land (a cave): its own height, since `place` stands you on the land over it */
   fade.v = 1; fadeTo(0, 1.4); G.control = true; G.cinematic = false; Input.capture();
   after(0.9, () => G.emit('banner', j.name, j.say || 'A jump-in. Your own save is not touched.'));
