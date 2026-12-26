@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Two new ways for the dead to fight, and the stone giant's second part (local, 2026-12-26, #3148 and a card, 17:02 UTC)
+Asked: shield soldiers in the gates that must be got round, parried or broken with a heavy blow, and dead of the graves that
+rise once at half health unless struck while down (A both; B, C one of them; D neither), about one in four of each.
+**Michael:** A, "Both ideas below" (a tap). *In hand:* Session 3643. The Crypt of Embers keeps its own rule.
+Asked: may the stone giant's fix go in once its tests pass (it stayed asleep after one hid from it in shadow's dark)?
+**Michael:** A, "Yes, put it in" (a tap). *Done from it:* #3151, held since 25 Dec for his word.
+
 ### Cloaks, and what one starts with on their back (local, 2026-12-26, #3144, his note on the card, 16:18 UTC)
 Asked: none until you learn to glide (A), a ragged one (B), or the blue one as it was (C).
 **Michael:** "I don’t think the cloak is what you glide on. It just looks cool. It should offer some basic armor qualities and
