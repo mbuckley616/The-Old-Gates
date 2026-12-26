@@ -220,8 +220,9 @@ LEVIATHAN.think = mind;
 function grit(e, n) { if (!G.fx || G.noDraw) return; for (n = Math.floor(n + Math.random()); n > 0; n--) { const q = e.body.p[Math.floor(Math.random() * 12)]; if (q.y < 2) G.fx.soft.emit(q.x + (Math.random() - 0.5) * 2, 0.15, q.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 4, 1 + Math.random() * 2, (Math.random() - 0.5) * 4, 1.1, 0.25, 0.5, 0.5, 0.52, 0.55, 1.5, 2, 1.1); } }
 
 // ---- how it is drawn: `anim`, as every body in the game has one
+const ARCH = [-0.3, 0.14, 0.42, 0.4, 0.22, 0.06];
 class Swim {
-  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.shake = 0; this.lit = 0.5; this.amp = 1; this.still = 0; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
+  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.shake = 0; this.lit = 0.5; this.amp = 1; this.arch = 1; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
   flinch() { this.shake = 1; }
   head(o) { return o.copy(this.f.lv.body.head); }
   hand(s, o) { return o.copy(this.f.lv.body.heart); }
@@ -229,18 +230,21 @@ class Swim {
     const f = this.f, e = f.lv, B = e.body, t = G.t, dead = f.dead, down = open(f) || (dead && e.landed), P = e.pass, st = dead ? 'dead' : e.state;
     /* the chain: where the head has been, with a slow wave down it that grows to the tail; and the tail's own lash */
     this.amp = damp(this.amp, down ? 0.12 : st === 'dive' && e.did ? 0.25 : st === 'gust' ? 0.7 : 1, 3, dt); this.shake = Math.max(0, this.shake - dt * 5); this.wt = (this.wt || 0) + dt * (0.9 + e.v * 0.24);
+    this.arch = damp(this.arch, down ? 0.25 : st === 'dive' && e.did ? 0.3 : (st === 'dive' || st === 'gust') && !e.did ? 1.25 : 1, 5, dt);
     const rise = st === 'rise' && !e.did ? sat(e.t / LV.rise.tell) : 0;
     for (let j = 0; j < NODES; j++) {
       const q = behind(e, j * STEP, B.p[j]), k = j / (NODES - 1); if (j === 0) _c.copy(e.dir); else { _c.subVectors(B.p[j - 1], q); if (_c.lengthSq() > 1e-8) _c.normalize(); } const lx = -_c.z, lz = _c.x, w = this.amp * (0.1 + 0.75 * k * k) * Math.sin(this.wt * 2.2 - j * 0.42) + this.shake * 0.1 * Math.sin(t * 60 + j);
       let b = 0; if (e.bend && P && j > 7) { const m = (j - 7) / 13; b = e.bend * LV.tail.reach * m * m * (1.5 - 0.5 * m); } if (b) { q.x += -P.dz * b; q.z += P.dx * b; q.y = lerp(q.y, 1.5, Math.min(1, Math.abs(e.bend) * 1.4) * sat((j - 7) / 4) * (P.D < 0 ? 1 : 0)); }
       q.x += lx * w; q.z += lz * w; q.y += this.amp * 0.22 * k * Math.sin(this.wt * 1.3 - j * 0.3) + rise * 0.12 * Math.sin(t * 34 + j * 1.7);
+      /* the neck arches: up from the shoulders, over, and down to a head carried low */
+      if (j < 6) q.y += ARCH[j] * this.arch;
       if (down) q.y = Math.max(q.y, 0.1 + thick(j * STEP) * 0.8); if (dead) q.y -= f.sink || 0;
     }
     /* it leans into its turns */
     _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; this.bank = damp(this.bank, bank, 3, dt);
     /* the skull looks where you are, as far as its neck lets it */
     const tg = !dead && f.ai === 'fight' && !down ? G.player : null; let tu = 0, no = down ? 0.05 : 0; if (tg) { const yaw = Math.atan2(-e.dir.x, -e.dir.z), dx = tg.pos.x - e.head.x, dz = tg.pos.z - e.head.z; tu = clamp(angDelta(yaw, Math.atan2(-dx, -dz)), -0.55, 0.55); no = clamp(Math.atan2(tg.pos.y + 1.4 - e.head.y, Math.hypot(dx, dz)), -0.5, 0.3); if (st === 'dive' && e.did) { tu *= 0.2; no *= 0.3; } } this.turn = damp(this.turn, tu, 4, dt); this.nod = damp(this.nod, no, 4, dt);
-    const tell = (st === 'dive' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); this.gape = damp(this.gape, dead ? 0.42 : st === 'dive' ? 0.55 : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.1 + 0.04 * Math.sin(t * 1.3), 6, dt);
+    const tell = (st === 'dive' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); this.gape = damp(this.gape, dead ? 0.42 : st === 'dive' ? 0.55 : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), 6, dt);
     /* the sails */
     for (let i = 0; i < SAILS; i++) {
       const sd = i < 3 ? 1 : -1, r = i % 3, near = P && P.side && Math.sign(P.side) === -sd; let fl = 0.34 + 0.3 * Math.sin(this.wt * 1.7 - r * 0.7), fo = 0, k = 4; const come = P && P.D < 8 && ['glide', 'tail', 'gust', 'dive'].includes(st) && !(st === 'dive' && P.D > -1) && !(st === 'gust' && e.t < 3);
@@ -251,7 +255,7 @@ class Swim {
       e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
     }
     const L = dead ? 0 : down ? 1.5 + 0.35 * Math.sin(t * 6) : tell || e.shrugT ? 1.35 : rise ? 1 + rise : f.ai === 'fight' ? 0.6 : 0.45; this.lit = damp(this.lit, L, dead ? 0.8 : 5, dt); B.u.lit.value = this.lit;
-    const p = this.pose; p.turn = this.turn; p.nod = this.nod; p.gape = this.gape; p.t = t; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = Math.max(dead ? 0 : -40, B.p[4].y - 1.1); f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt);
+    const p = this.pose; p.turn = this.turn; p.nod = this.nod + this.arch * 0.5; p.gape = this.gape; p.t = t; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = Math.max(dead ? 0 : -40, B.p[4].y - 1.1); f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt);
     if (!G.noDraw && G.fx) this.air(dt);
   }
   /* what is seen of the wind it makes */

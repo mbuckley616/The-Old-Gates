@@ -52,45 +52,49 @@ class Cut {
 const onSpine = (x, y, z) => { const j = clamp(z / STEP, 0, NODES - 1.001), a = Math.floor(j); return [a, a + 1, j - a]; };
 const onSail = (i) => { const r = RIG[i % 3], q = rootOf(i); return (x, y, z) => { const d = Math.hypot(x - q.x, z - q.z) / r.len; return [JB.sail(i, 0), JB.sail(i, 1), smooth(0.3, 0.72, d)]; }; };
 const one = (j) => () => [j, j, 0];
-const PALE = [0.5, 0.465, 0.4], BONE = [0.37, 0.33, 0.27], DARK = [0.2, 0.17, 0.14], OLD = [0.25, 0.215, 0.175];
+const mixc = (a, b, k) => [0, 1, 2].map((i) => lerp(a[i], b[i], k));
+const PALE = [0.5, 0.45, 0.37], BONE = [0.37, 0.33, 0.27], DARK = [0.2, 0.17, 0.14], OLD = [0.25, 0.215, 0.175];
 const tone = (R, c, k = 0.12) => { const m = 1 + (R() - 0.5) * 2 * k; return [c[0] * m, c[1] * m, c[2] * m]; };
 
-/* the skull: a skin laid round a line from the crown to the beak, pressed in where the eye sits. `z` runs back */
-const HEAD = { back: 0.55, nose: -2.35, eye: new V3(0.5, 0.2, -1.0), eyeR: 0.43 };
+/* the skull: short and deep, a domed brow that runs back in one curve into the neck, a blunt snout, a heavy cheek; a skin
+   laid round a line from the nape to the snout, pressed in where the eye is sunk. `z` runs back */
+const HEAD = { back: 0.6, nose: -1.55, eye: new V3(0.5, 0.1, -0.74), eyeR: 0.29 }, HINGE = new V3(0, -0.44, -0.24);
 const prof = (t, P) => { for (let i = 1; i < P.length; i++) if (t <= P[i][0]) return lerp(P[i - 1][1], P[i][1], smooth(P[i - 1][0], P[i][0], t)); return P[P.length - 1][1]; };
-/* t: 0 the back of it, 1 the end of the beak */
-const wide = (t) => prof(t, [[0, 0.42], [0.2, 0.62], [0.45, 0.68], [0.66, 0.57], [0.85, 0.42], [0.95, 0.27], [1, 0.03]]), top = (t) => prof(t, [[0, 0.52], [0.22, 0.8], [0.46, 0.8], [0.7, 0.56], [0.88, 0.3], [0.96, 0.12], [1, -0.12]]), low = (t) => prof(t, [[0, -0.42], [0.25, -0.4], [0.5, -0.32], [0.8, -0.24], [1, -0.26]]);
+/* t: 0 the back of it, 1 the end of the snout */
+const wide = (t) => prof(t, [[0, 0.5], [0.25, 0.7], [0.45, 0.74], [0.66, 0.6], [0.84, 0.46], [0.95, 0.34], [1, 0.01]]), top = (t) => prof(t, [[0, 0.6], [0.2, 0.78], [0.4, 0.82], [0.62, 0.66], [0.82, 0.4], [0.94, 0.2], [1, -0.08]]), low = (t) => prof(t, [[0, -0.5], [0.28, -0.6], [0.44, -0.5], [0.58, -0.34], [0.85, -0.27], [0.96, -0.24], [1, -0.1]]);
+const tOf = (z) => (HEAD.back - z) / (HEAD.back - HEAD.nose);
 function skull(C, R) {
-  const B = one(JB.skull), e = HEAD.eye;
-  C.grid(64, 56, (u, v) => {
-    const t = u, z = lerp(HEAD.back, HEAD.nose, t), a = v * TAU, w = wide(t), T = top(t), L = low(t), s = Math.sin(a), c = Math.cos(a), mid = (T + L) / 2, h = (T - L) / 2;
+  const B = one(JB.skull), J = one(JB.jaw), e = HEAD.eye;
+  C.grid(72, 64, (u, v) => {
+    const t = 1 - Math.pow(1 - u, 1.35), z = lerp(HEAD.back, HEAD.nose, t), a = v * TAU, w = wide(t), T = top(t), L = low(t), s = Math.sin(a), c = Math.cos(a), mid = (T + L) / 2, h = (T - L) / 2;
     let x = Math.sign(s) * Math.pow(Math.abs(s), 0.86) * w, y = mid + c * h; const ax = Math.abs(x), sg = Math.sign(x) || 1;
-    /* plates and seams: long ridges running to the beak, a keel down the middle of the brow */
-    const ridge = Math.sin(a * 9 + Math.sin(z * 2.3) * 1.2 + z * 1.4) * 0.018 * Math.min(1, (1 - t) * 5) * Math.min(1, t * 7); x += s * ridge; y += c * ridge;
-    y += Math.exp(-(x * x) / 0.006) * 0.05 * (c > 0 ? 1 : 0) * Math.sin(Math.min(1, t * 1.2) * Math.PI);
-    /* the socket */
-    const dy = y - e.y, dz = z - e.z, d = Math.hypot(dy * 1.12, dz), k = d / HEAD.eyeR; let col = PALE, g = 0;
-    if (ax > 0.12) { const pit = 1 - smooth(0.82, 1.08, k), rim = Math.exp(-(((k - 1.22) / 0.16) ** 2)); x -= sg * pit * 0.3; x += sg * rim * 0.085; y += rim * 0.05 * (dy > 0 ? 1 : 0.2); col = pit > 0.4 ? [0.05, 0.045, 0.05] : [PALE[0] + rim * 0.08, PALE[1] + rim * 0.075, PALE[2] + rim * 0.07]; g = pit * 0.25; }
-    /* the nostril's slit, and a hollow in the cheek behind the eye */
-    const nd = Math.hypot((z + 1.95) * 2.4, (y - 0.02) * 6); if (nd < 1) { x *= 0.86; col = DARK; }
-    const cd = Math.hypot((z + 0.18) * 1.7, (y + 0.02) * 3.0); if (cd < 1) { x *= 1 - 0.2 * (1 - cd); g = 0.55 * (1 - cd); col = OLD; }
+    /* seams that run to the snout, a low keel down the brow */
+    const ridge = Math.sin(a * 11 + Math.sin(z * 2.9) * 1.5 + z * 1.6) * 0.02 * Math.min(1, (1 - t) * 6) * Math.min(1, t * 6); x += s * ridge; y += c * ridge;
+    y += Math.exp(-(x * x) / 0.008) * 0.05 * (c > 0 ? 1 : 0) * Math.sin(Math.min(1, t * 1.1) * Math.PI);
+    /* the socket: deep, its rim thick, thickest above */
+    const dy = y - e.y, dz = z - e.z, k = Math.hypot(dy * 1.12, dz) / HEAD.eyeR; let col = BONE, g = 0;
+    if (ax > 0.12) { const pit = 1 - smooth(0.9, 1.3, k), rim = Math.exp(-(((k - 1.55) / 0.26) ** 2)); x -= sg * pit * 0.34; x += sg * rim * (dy > 0 ? 0.13 : 0.07); y += rim * (dy > 0 ? 0.03 : -0.01); col = pit > 0.35 ? [0.025, 0.022, 0.024] : mixc(BONE, PALE, 0.35 + rim * 0.65); }
+    const nd = Math.hypot((z + 1.3) * 4.2, (y + 0.0) * 9); if (nd < 1 && ax > 0.1) { x *= 0.84; col = DARK; }
     return { x, y, z, c: col, g };
   }, B, 0, true);
-  /* brow bones, swept back past the crown into long horns: the line of the whole head */
+  const knob = (o, r, col, b) => C.grid(9, 12, (u, v) => { const a = v * TAU, q = u * Math.PI, m = r * (1 + 0.1 * Math.sin(a * 3 + q * 4)); return { x: o.x + Math.cos(q) * m * 0.75, y: o.y + Math.sin(q) * Math.cos(a) * m, z: o.z + Math.sin(q) * Math.sin(a) * m * 1.15, c: col }; }, b, 0, true);
   for (const s of [1, -1]) {
     const P = (l) => l.map((q) => new V3(q[0] * s, q[1], q[2]));
-    C.rod(P([[0.34, 0.5, -1.65], [0.6, 0.66, -1.3], [0.72, 0.72, -0.9], [0.66, 0.66, -0.4], [0.62, 0.78, 0.3], [0.66, 1.0, 1.1], [0.78, 1.22, 1.9]]), [0.03, 0.075, 0.1, 0.1, 0.09, 0.06, 0.012], 8, PALE, B);
-    C.rod(P([[0.22, 0.6, -0.6], [0.3, 0.85, 0.1], [0.3, 1.15, 0.85], [0.34, 1.32, 1.5]]), [0.07, 0.075, 0.05, 0.01], 7, BONE, B);
-    C.rod(P([[0.5, -0.2, -1.3], [0.66, -0.16, -0.6], [0.7, -0.12, 0.0], [0.74, 0.02, 0.75], [0.84, 0.02, 1.4]]), [0.04, 0.07, 0.08, 0.05, 0.01], 7, BONE, B);
-    /* teeth: small, blunt, set back from the beak */
-    for (let i = 0; i < 9; i++) { const t = 0.5 + i * 0.05, z = lerp(HEAD.back, HEAD.nose, t), x = wide(t) * 0.82; C.rod(P([[x, low(t) + 0.06, z], [x * 0.98, low(t) - 0.02 - 0.03 * R(), z + 0.02], [x * 0.94, low(t) - 0.06 - 0.05 * R(), z + 0.05]]), [0.03, 0.022, 0.004], 5, PALE, B); }
+    /* the brow, heavy over the eye, going back into the first of the spines; two more spines from the crown; the cheek's arch down to the hinge */
+    C.rod(P([[0.22, 0.2, -1.36], [0.46, 0.4, -1.1], [0.68, 0.47, -0.78], [0.74, 0.4, -0.4], [0.7, 0.46, 0.05], [0.72, 0.64, 0.6], [0.84, 0.74, 1.15], [1.02, 0.66, 1.62]]), [0.02, 0.085, 0.13, 0.13, 0.115, 0.085, 0.045, 0.004], 9, PALE, B);
+    C.rod(P([[0.3, 0.72, -0.35], [0.38, 0.86, 0.15], [0.42, 1.06, 0.65], [0.5, 1.14, 1.15], [0.58, 1.06, 1.5]]), [0.05, 0.09, 0.065, 0.032, 0.004], 8, BONE, B);
+    C.rod(P([[0.36, -0.16, -1.3], [0.56, -0.2, -0.98], [0.7, -0.26, -0.62], [0.76, -0.34, -0.3], [0.74, -0.3, 0.1], [0.78, -0.16, 0.55], [0.92, -0.14, 0.98], [1.06, -0.26, 1.24]]), [0.02, 0.07, 0.095, 0.12, 0.1, 0.065, 0.03, 0.004], 9, BONE, B);
+    knob(new V3(0.66 * s, HINGE.y, HINGE.z), 0.17, PALE, B); knob(new V3(0.6 * s, HINGE.y - 0.04, HINGE.z - 0.04), 0.17, OLD, J);
+    for (let i = 0; i < 7; i++) { const z = -0.72 - i * 0.105, t = tOf(z), x = wide(t) * 0.8; C.rod(P([[x, low(t) + 0.06, z], [x * 0.98, low(t) - 0.03, z + 0.015], [x * 0.95, low(t) - 0.075 - 0.04 * R(), z + 0.045]]), [0.03, 0.022, 0.003], 5, PALE, B); }
     /* the eye */
-    const cx = (e.x - 0.17) * s; C.grid(18, 26, (u, v) => { const a = v * TAU, b = u * Math.PI, r = HEAD.eyeR * 0.93; return { x: cx + s * Math.cos(b) * r, y: e.y + Math.sin(b) * Math.cos(a) * r, z: e.z + Math.sin(b) * Math.sin(a) * r * s, c: [0.02, 0.03, 0.06], g: 0 }; }, B, 2, true);
+    const cx = (e.x - 0.2) * s; C.grid(18, 26, (u, v) => { const a = v * TAU, b = u * Math.PI, r = HEAD.eyeR * 0.98; return { x: cx + s * Math.cos(b) * r, y: e.y + Math.sin(b) * Math.cos(a) * r, z: e.z + Math.sin(b) * Math.sin(a) * r * s, c: [0.02, 0.03, 0.06], g: 0 }; }, B, 2, true);
+    /* the under jaw's edge, from the hinge to the chin, its few teeth, and a barb under it */
+    C.rod(P([[0.6, -0.44, -0.24], [0.6, -0.5, -0.55], [0.5, -0.45, -0.9], [0.36, -0.4, -1.2], [0.08, -0.4, -1.42]]), [0.11, 0.1, 0.075, 0.06, 0.05], 8, PALE, J);
+    for (let i = 0; i < 5; i++) { const z = -0.86 - i * 0.11, x = wide(tOf(z)) * 0.72 * s; C.rod([new V3(x, -0.42, z), new V3(x * 0.98, -0.34, z), new V3(x * 0.95, -0.28 + 0.03 * R(), z + 0.03)], [0.024, 0.017, 0.003], 5, PALE, J); }
+    C.rod(P([[0.3, -0.52, -1.0], [0.34, -0.72, -0.85], [0.42, -0.86, -0.55], [0.5, -0.84, -0.3]]), [0.05, 0.036, 0.018, 0.003], 6, BONE, J);
   }
-  /* the under jaw: a slung bow of bone, open behind */
-  const J = one(JB.jaw);
-  C.grid(34, 22, (u, v) => { const z = lerp(-0.25, -2.14, u), t = (HEAD.back - z) / (HEAD.back - HEAD.nose), a = (v - 0.5) * 2, w = wide(t) * 0.9, lift = Math.pow(Math.abs(a), 3), y = -0.32 - 0.16 * Math.sin(u * 2.6 + 0.35) * (1 - lift) - 0.03 * Math.sin(u * 40) * lift; return { x: a * w, y, z, c: Math.abs(a) > 0.85 ? PALE : OLD, g: 0.2 * (1 - lift) }; }, J, 1);
-  for (const s of [1, -1]) { C.rod([[0.52, -0.2, 0.1], [0.6, -0.36, -0.4], [0.56, -0.38, -1.0], [0.46, -0.36, -1.5], [0.15, -0.34, -2.14]].map((q) => new V3(q[0] * s, q[1], q[2])), [0.05, 0.08, 0.075, 0.06, 0.04], 7, BONE, J); for (let i = 0; i < 7; i++) { const u = 0.3 + i * 0.1, z = lerp(-0.25, -2.14, u), x = wide((HEAD.back - z) / (HEAD.back - HEAD.nose)) * 0.8 * s; C.rod([new V3(x, -0.33, z), new V3(x * 0.98, -0.25, z), new V3(x * 0.95, -0.19 + 0.03 * R(), z + 0.03)], [0.024, 0.017, 0.003], 5, PALE, J); } }
+  /* the under jaw itself: two thirds of what is over it, closed all round and rounded at both ends */
+  C.grid(26, 26, (u, v) => { const z = lerp(-0.12, -1.45, u), a = v * TAU, end = Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.8)))), w = wide(tOf(z)) * 0.84 * end, h = lerp(0.2, 0.1, u) * end; return { x: Math.sin(a) * w, y: -0.5 + 0.08 * u + Math.cos(a) * h * (Math.cos(a) > 0 ? 0.6 : 1) + 0.012 * Math.sin(a * 9 + z * 6), z, c: Math.cos(a) > 0.3 ? DARK : BONE, g: 0 }; }, J, 0, true);
 }
 function trunk(C, R) {
   const B = onSpine, P = (a, z, k = 1, o = new V3()) => { const r = thick(z) * k; return o.set(Math.sin(a) * r, Math.cos(a) * r * 1.06, z); };
@@ -107,14 +111,16 @@ function trunk(C, R) {
   }
   /* the weave over them: long strands that wander round the cage from the neck to the tail, as OG-088's bone is woven */
   for (let i = 0; i < 26; i++) { const a0 = (R() - 0.5) * 4.6, tw = (R() - 0.5) * 1.5, z0 = -0.2 + R() * 3.2, z1 = z0 + 3 + R() * 6.5, q = [], w = [], n = 26, f = R() * 6; for (let k = 0; k <= n; k++) { const u = k / n, z = Math.min(z0 + (z1 - z0) * u, LONG); q.push(P(a0 + tw * u + 0.16 * Math.sin(u * 9 + f), z, 1.045 + 0.02 * Math.sin(u * 14 + f))); w.push((0.026 + 0.028 * (i % 3 === 0 ? 1 : 0.3)) * Math.sin(Math.min(1, u * 4 + 0.15) * 1.57) * (1 - u * 0.75)); } C.rod(q, w, 5, tone(R, i % 3 ? OLD : BONE), B, 0, 0.7); }
-  /* plates of the neck and shoulders, lapped back like a fish's gill covers */
-  for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const z = 0.15 + i * 0.42, n0 = 0.35 + i * 0.05; C.grid(9, 8, (u, v) => { const a = (n0 + v * (1.25 - i * 0.1)) * s, zz = z + u * (0.85 - 0.45 * Math.abs(v - 0.45)), q = P(a, zz, 1.05 + 0.13 * u + 0.015 * Math.sin(v * 22)); return { x: q.x, y: q.y, z: zz, c: u > 0.85 ? PALE : BONE, g: 0.15 }; }, B, 1); }
+  /* the neck: great round bones, each lapped by the one before it, broader toward the shoulders */
+  for (let i = 0; i < 8; i++) { const z = 0.12 + i * 0.27, L = 0.46, c = mixc(BONE, PALE, 0.2 + 0.25 * R()); C.grid(9, 34, (u, v) => { const a = v * TAU, zz = z + (u - 0.12) * L, under = sat(-Math.cos(a) * 1.4), r = thick(z) * (0.8 + 0.3 * Math.sin(Math.min(1, u * 1.15 + 0.1) * 2.6)) * (1 - 0.14 * under) * (1 + 0.035 * Math.sin(a * 7 + i * 2)); return { x: Math.sin(a) * r, y: Math.cos(a) * r * 1.06, z: zz, c: u > 0.88 ? OLD : c, g: 0 }; }, B, 0, true); }
+  /* and inside the ribs something dark and sinewy, that is not flesh: what light there is comes out between its cords */
+  C.grid(64, 30, (u, v) => { const z = lerp(1.7, 11.5, u), a = v * TAU + 0.5 * Math.sin(z * 0.9), r = thick(z) * (0.8 + 0.07 * Math.sin(a * 6 + z * 2.2) + 0.04 * Math.sin(a * 11 - z * 3.1)); return { x: Math.sin(a) * r, y: Math.cos(a) * r, z, c: [0.045, 0.038, 0.036], g: 0 }; }, B, 9, true);
   /* two long bare limbs hanging from the breast, that only trail: fins that have lost their web */
-  for (const s of [1, -1]) for (const [z, L, a] of [[2.5, 3.4, 2.25], [3.1, 2.7, 2.5], [6.3, 2.4, 2.2]]) { const o = P(a * s, z), q = [], w = []; for (let k = 0; k <= 10; k++) { const u = k / 10; q.push(new V3(o.x + s * 0.35 * Math.sin(u * 2.4), o.y - L * 0.52 * Math.sin(u * 1.5), o.z + L * u * (0.45 + 0.6 * u))); w.push(0.085 * (1 - u) ** 0.7 * (1 + 0.5 * Math.exp(-(((u - 0.36) / 0.05) ** 2)))); } C.rod(q, w, 6, BONE, B); }
+  for (const s of [1, -1]) for (const [z, L, a] of [[2.5, 3.4, 2.25], [3.1, 2.7, 2.5], [6.3, 2.4, 2.2]]) { const o = P(a * s, z), q = [], w = []; for (let k = 0; k <= 10; k++) { const u = k / 10; const h = sat((u - 0.8) / 0.2) ** 2; q.push(new V3(o.x + s * (0.35 * Math.sin(u * 2.4) - 0.12 * h), o.y - L * 0.55 * Math.sin(u * 2.0) - 0.3 * h, o.z + L * u * (0.45 + 0.6 * u) - 0.16 * h)); w.push(0.1 * (1 - u) ** 0.85 * (1 + 0.5 * Math.exp(-(((u - 0.36) / 0.05) ** 2)))); } C.rod(q, w, 6, BONE, B); }
 }
 function spars(C, R) {
   for (let i = 0; i < SAILS; i++) {
-    const B = onSail(i), L = RIG[i % 3].len, run = (v, u0, u1, r0, over, col) => { const q = [], w = [], n = 14; for (let k = 0; k <= n; k++) { const u = lerp(u0, u1, k / n) * (1 + over * (k / n)); q.push(sailPt(i, u, v)); w.push(r0 * Math.pow(1 - k / n, 0.62) * (1 + 0.35 * Math.exp(-(((k / n - 0.46) / 0.05) ** 2))) + 0.006); } C.rod(q, w, 7, col, B, 3 + i); };
+    const B = onSail(i), L = RIG[i % 3].len, run = (v, u0, u1, r0, over, col) => { const q = [], w = [], n = 20; for (let k = 0; k <= n; k++) { const u = lerp(u0, u1, k / n) * (1 + over * (k / n)); const o = sailPt(i, u, v), h = v === 0 || v === 1 ? sat((u - 0.93) / 0.22) ** 2 : 0; o.y -= h * 0.5; o.z += h * 0.42; o.x -= side(i) * h * 0.2; q.push(o); w.push(r0 * Math.pow(1 - k / n, 0.75) * (1 + 0.35 * Math.exp(-(((k / n - 0.46) / 0.05) ** 2))) + 0.003); } C.rod(q, w, 7, col, B, 3 + i); };
     run(0, 0, 1, 0.12 + L * 0.008, 0.16, PALE); run(0.34, 0.03, 0.92, 0.06, 0.12, BONE); run(0.67, 0.03, 0.95, 0.055, 0.12, BONE); run(1, 0.02, 1, 0.075, 0.14, BONE);
     const q = rootOf(i); C.rod([new V3(q.x * 0.35, q.y + 0.35, q.z - 0.3), new V3(q.x * 0.8, q.y + 0.2, q.z - 0.1), new V3(q.x * 1.08, q.y, q.z), new V3(q.x * 1.1, q.y - 0.25, q.z + 0.35)], [0.07, 0.17, 0.2, 0.05], 8, tone(R, PALE), one(JB.sail(i, 0)));
   }
@@ -143,21 +149,27 @@ function mats() {
       float nearK = smoothstep(0.9, 2.6, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       float n1 = texture2D(noiseTex, vRest.zy * 0.35 + vRest.x * 0.2).r, n2 = texture2D(noiseTex, vec2(vRest.z * 0.5, vRest.y * 2.6 + vRest.x * 2.1)).g, n3 = texture2D(noiseTex, vRest.zx * 2.4 + vRest.y).b;
       vec3 c = diffuseColor.rgb * uTint * (0.6 + 0.6 * n1) * (0.62 + 0.76 * n2) * (0.8 + 0.4 * n3);
-      c = mix(c, c * vec3(0.24, 0.21, 0.21), smoothstep(0.46, 0.86, n2 + 0.4 * (n3 - 0.5)) * 0.8); c *= 0.62 + 0.38 * smoothstep(-0.7, 0.5, vRN.y);   /* cracks and stains */
+      c = mix(c, c * vec3(0.24, 0.21, 0.21), smoothstep(0.46, 0.86, n2 + 0.4 * (n3 - 0.5)) * 0.8); 
+      /* bone catches the light along its upper side and is dark beneath */
+      vec3 Nv = gl_FrontFacing ? vRN : -vRN; c *= 0.26 + 0.86 * smoothstep(-0.55, 0.8, Nv.y);
+      if (vInfo.x > 8.5) { float cord = texture2D(noiseTex, vec2(vRest.z * 0.28 + 0.15 * vRest.y, atan(vRest.x, vRest.y) * 0.55 + vRest.z * 0.07)).r; c = diffuseColor.rgb * (0.35 + 1.1 * cord); }
       if (vInfo.x > 1.5 && vInfo.x < 2.5) c = vec3(0.004, 0.008, 0.02);
       diffuseColor.rgb = c; }`,
     flight: /* glsl */`{
       vec3 Vd = normalize(vViewPosition); float br = 0.8 + 0.4 * texture2D(noiseTex, vRest.xz * 0.2 + uTime * 0.07).r;
       if (vInfo.x > 1.5 && vInfo.x < 2.5) {   /* the eye: near black, blue in its depth, a wet light on it */
-        vec3 q = vec3(sign(vRest.x) * (vRest.x) - 0.33, vRest.y - 0.2, vRest.z + 1.0) / 0.4; float r = length(q.yz);
-        float iris = smoothstep(0.86, 0.6, r) * smoothstep(0.24, 0.42, r), ray = 0.6 + 0.4 * sin(atan(q.y, q.z) * 23.0 + 3.0 * n0(q));
+        vec3 q = vec3(abs(vRest.x) - 0.3, vRest.y - 0.1, vRest.z + 0.74) / 0.284; float r = length(q.yz);
+        float iris = smoothstep(0.66, 0.6, r) * smoothstep(0.5, 0.57, r), ray = 0.85 + 0.15 * sin(atan(q.y, q.z) * 23.0 + 3.0 * n0(q));
         outgoingLight = vec3(0.0002, 0.0004, 0.0012) + vec3(0.0016, 0.008, 0.04) * iris * ray * (0.6 + uLit) + vec3(0.0002, 0.0006, 0.002) * smoothstep(0.95, 0.4, r);
         vec3 h = normalize(vec3(0.0, 0.75, 0.0) + vec3(0.0, 0.0, 0.7)); float sp = pow(max(dot(normalize(normal), h), 0.0), 60.0), rim = pow(max(1.0 - abs(dot(normalize(normal), Vd)), 0.0), 3.0);
-        outgoingLight += vec3(0.75, 0.85, 1.0) * sp * 0.5 + vec3(0.012, 0.022, 0.04) * rim;
+        outgoingLight += vec3(0.75, 0.85, 1.0) * sp * 0.5 + vec3(0.004, 0.008, 0.016) * rim;
       } else {
         /* lit from inside: whatever of it looks inward, about the breast; and the seams it leaks from */
-        float ax = 0.0; vec3 N = normalize(vRN); if (vInfo.x < 0.5 && vRest.z > 0.2 && vRest.z < 11.0) { vec2 rd = normalize(vRest.xy + 1e-4); ax = max(-dot(gl_FrontFacing ? N.xy : -N.xy, rd), 0.0) * exp(-pow(abs(vRest.z - 3.2) / 3.4, 2.0)); }
-        float leak = smoothstep(0.7, 0.8, texture2D(noiseTex, vec2(vRest.z * 0.22 + 0.3, vRest.y * 0.6 + vRest.x * 0.5)).a) * 0.35 + vInfo.y;
+        float ax = 0.0; vec3 N = normalize(vRN); if (vInfo.x < 0.5 && vRest.z > 0.2 && vRest.z < 11.0) { vec2 rd = normalize(vRest.xy + 1e-4); ax = max(-dot(gl_FrontFacing ? N.xy : -N.xy, rd), 0.0) * exp(-pow(abs(vRest.z - 3.2) / 3.4, 2.0)) * smoothstep(1.35, 1.05, length(vRest.xy)) * smoothstep(1.2, 1.8, vRest.z); }
+        float leak = smoothstep(0.7, 0.8, texture2D(noiseTex, vec2(vRest.z * 0.22 + 0.3, vRest.y * 0.6 + vRest.x * 0.5)).a) * (vRest.z > 0.9 ? 0.2 : 0.0) + vInfo.y;
+        /* thin seams it shows through, on the skull and the neck too */
+        vec4 sa = texture2D(noiseTex, vec2(vRest.z * 0.31 + 0.4, vRest.y * 0.37 + abs(vRest.x) * 0.29)); leak += (1.0 - smoothstep(0.0, 0.016, abs(sa.r - 0.5))) * smoothstep(0.5, 0.6, sa.g) * (vInfo.x < 0.5 && vRest.z > -1.15 ? 0.6 : 0.0);
+        if (vInfo.x > 8.5) { float cr = texture2D(noiseTex, vec2(vRest.z * 0.2, atan(vRest.x, vRest.y) * 0.4 + vRest.z * 0.1)).r; float ck = (1.0 - smoothstep(0.0, 0.03 + 0.05 * uLit, abs(cr - 0.5))); ax = ck * ck * exp(-pow(abs(vRest.z - 3.2) / 3.4, 2.0)) * 0.95; leak = 0.0; }
         outgoingLight += vec3(0.1, 0.42, 1.05) * (ax * 0.75 + leak * 0.5) * uLit * br;
         if (vInfo.x > 2.5) { int k = int(vInfo.x - 2.5); float s = 0.0; for (int j = 0; j < 6; j++) if (j == k) s = uSore[j]; outgoingLight += vec3(0.12, 0.4, 0.9) * s * 0.5 * br; }
       }
@@ -195,7 +207,7 @@ export class Body {
   constructor() {
     shape = shape || build(); const { bone, web } = mats(), list = [], inv = [];
     const rest = (x, y, z) => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; list.push(b); inv.push(new M4().makeTranslation(-x, -y, -z)); };
-    for (let i = 0; i < NODES; i++) rest(0, 0, i * STEP); rest(0, 0, 0.2); rest(0, -0.2, 0.05);
+    for (let i = 0; i < NODES; i++) rest(0, 0, i * STEP); rest(0, 0, 0.2); rest(0, HINGE.y, HINGE.z);
     this.root0 = []; this.mid0 = []; for (let i = 0; i < SAILS; i++) { const a = rootOf(i), b = sailPt(i, 0.5, 0.12); this.root0.push(a); this.mid0.push(b); rest(a.x, a.y, a.z); rest(b.x, b.y, b.z); }
     this.bones = list; this.skeleton = new THREE.Skeleton(list, inv); const own = (g) => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o; };
     this.mesh = new THREE.SkinnedMesh(own(shape.bone), bone); this.web = new THREE.SkinnedMesh(own(shape.web), web); for (const m of [this.mesh, this.web]) { m.bind(this.skeleton, new M4()); m.frustumCulled = false; m.receiveShadow = true; } this.mesh.castShadow = true; this.web.renderOrder = 4;
@@ -211,8 +223,8 @@ export class Body {
     const P = this.p, A = this.at;
     for (let j = 0; j < NODES; j++) { const a = P[Math.max(0, j - 1)], b = P[Math.min(NODES - 1, j + 1)]; this.dir[j].subVectors(a, b); if (this.dir[j].lengthSq() < 1e-8) this.dir[j].set(0, 0, -1); else this.dir[j].normalize(); basis(A[j], P[j], this.dir[j], s.roll(j)); }
     /* the skull on the first of them, turned by itself */
-    _m.copy(A[0]).multiply(_n.makeTranslation(0, 0, 0.2)).multiply(_r.makeRotationFromEuler(_e.set(s.nod || 0, s.turn || 0, 0, 'YXZ'))).scale(_a.set(1.16, 1.16, 1.16)); A[JB.skull].copy(_m);
-    A[JB.jaw].copy(_m).multiply(_n.makeTranslation(0, -0.2, -0.15)).multiply(_r.makeRotationX(-(s.gape || 0)));
+    _m.copy(A[0]).multiply(_n.makeTranslation(0, 0, 0.2)).multiply(_r.makeRotationFromEuler(_e.set(s.nod || 0, s.turn || 0, 0, 'YXZ'))).scale(_a.set(1.28, 1.28, 1.28)); A[JB.skull].copy(_m);
+    A[JB.jaw].copy(_m).multiply(_n.makeTranslation(0, HINGE.y, HINGE.z - 0.2)).multiply(_r.makeRotationX(-(s.gape || 0)));
     for (let i = 0; i < SAILS; i++) {
       const o = this.root0[i], m = this.mid0[i], sd = side(i), z = o.z / STEP, j = Math.floor(z), f = s.flap[i], b = s.fold[i], l = s.lag[i];
       _m.copy(A[j]).multiply(_n.makeTranslation(o.x, o.y, o.z - j * STEP)).multiply(_r.makeRotationFromEuler(_e.set(0, -sd * b, sd * f, 'ZYX'))); A[JB.sail(i, 0)].copy(_m);
@@ -220,7 +232,7 @@ export class Body {
       const T = this.tri[i], Q = this.rest4[i]; T[0].setFromMatrixPosition(_m); for (let k = 1; k < 4; k++) T[k].copy(Q[k]).sub(m).applyMatrix4(A[JB.sail(i, 1)]); this.sailMid[i].copy(T[0]).multiplyScalar(0.22).addScaledVector(T[1], 0.38).addScaledVector(T[2], 0.14).addScaledVector(T[3], 0.26);
     }
     for (let i = 0; i < A.length; i++) this.bones[i].matrixWorld.copy(A[i]);
-    this.head.set(0, 0.1, -1.0).applyMatrix4(A[JB.skull]); this.nose.set(0, -0.1, -2.3).applyMatrix4(A[JB.skull]); this.heart.copy(P[5]);
+    this.head.set(0, 0.05, -0.8).applyMatrix4(A[JB.skull]); this.nose.set(0, -0.1, -1.65).applyMatrix4(A[JB.skull]); this.heart.copy(P[5]);
     const L = this.lamps.geometry, lp = L.attributes.position.array, lc = L.attributes.aCol.array, ls = L.attributes.aSize.array, lit = this.u.lit.value;
     for (let k = 0; k < LAMPS; k++) { const j = 1.6 + k * 1.35, a = Math.floor(j), q = _a.lerpVectors(P[a], P[a + 1], j - a), h = k === 2 ? 1 : 0, w = 0.75 + 0.25 * Math.sin(s.t * 2.1 + k * 1.7); lp[k * 3] = q.x; lp[k * 3 + 1] = q.y - 0.08; lp[k * 3 + 2] = q.z; const e = lit * w * (h ? 0.62 : 0.2) * (1 - k * 0.07); lc[k * 4] = 0.16 * e; lc[k * 4 + 1] = 0.52 * e; lc[k * 4 + 2] = 1.15 * e; lc[k * 4 + 3] = 1; ls[k] = thick(j * STEP) * (h ? 3.0 : 2.3); }
     for (const k in L.attributes) L.attributes[k].needsUpdate = true;
