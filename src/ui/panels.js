@@ -5,7 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
@@ -181,7 +181,6 @@ function stats(id) {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
   } else {
-    if (it.pours) out.push(['Pours back', it.pours === 1 ? 'one drink of the flask' : it.pours + ' drinks of the flask'], ['Carried', count(id) + ' of ' + it.carry + ' at most']);
     if (it.into) out.push(['Goes into', it.into]);
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
@@ -236,7 +235,7 @@ function invSpread() {
     /* whether it is on is asked of the place it is worn in, which for a torch is the shield's (state.js, SLOT): asked of its
        own kind, a torch in the hand was never on, and its button said Equip and put it away */
     if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
-    else if (it.type === 'potion' || it.type === 'food') { if (it.pours || it.heal || it.stam) out.push([it.pours ? 'Pour into the flask' : it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]); }
+    else if (it.type === 'potion' || it.type === 'food') { if (it.heal || it.stam) out.push([it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]); }
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
     /* an ember names what it would feed, and the button is dead while that thing is full; with nothing to feed there is none */
     else if (it.feeds) { const t = fedBy(); if (t) out.push([ITEMS[t].charge.feed, warmth(t) < 1 ? () => useItem(id) : null]); }
@@ -266,7 +265,7 @@ function invSpread() {
     for (const s of stats(sel)) add(dStats, statRow(s));
     acts = actionsFor(sel);
     acts.forEach(([label, fn], i) => { const b = btn('pn-btn' + (i || !fn ? '' : ' pn-hot'), label, fn); b.disabled = !fn; add(dActs, b); });
-    /* why it cannot be used, said before it is tried: a draught with the flask full or an enemy near, food on one unhurt */
+    /* why it cannot be used, said before it is tried: food on one unhurt */
     const why = cannot(sel); if (why) { dTell.textContent = why; dTell.classList.add('is-why'); const b = dActs.firstChild; if (b) b.classList.add('is-off'); }
   }
   function choose(id, sound) {
@@ -569,8 +568,7 @@ BUILD.shop = () => {
   function deal() {
     if (!sel) return;
     if (side === 'buy') {
-      if (roomFor(sel) <= 0) { say('deny'); again(det.buy.act, 'is-flash'); }
-      else if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
+      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
     } else {
       const p = price(sel, true);
       if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
@@ -597,9 +595,7 @@ BUILD.shop = () => {
       const p = sd === 'buy' ? cost(sel) : price(sel, true);
       c.name.textContent = it.name; c.stat.textContent = statLine(sel); c.desc.textContent = it.desc || '';
       c.act.textContent = (sd === 'buy' ? 'Buy' : 'Sell') + ' — ' + p + ' gold';
-      c.act.classList.toggle('is-off', sd === 'buy' && (p > S.c.gold || roomFor(sel) <= 0));
-      /* a thing the pack is full of is not sold: the button says so in place of its price */
-      if (sd === 'buy' && roomFor(sel) <= 0) c.act.textContent = FULL_OF(sel);
+      c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
     }
   }
   const lit = () => { mark(box.buy, side === 'buy' ? sel : null); mark(box.sell, side === 'sell' ? sel : null); };
