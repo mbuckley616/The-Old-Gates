@@ -15,7 +15,7 @@
 //   the pounce   from 4.5 to 10.5 m. Told by the quills standing up and rattling, the forequarters going down, and red
 //                at the jaw: 0.9 s. It leaves the ground on a line set as it leaves and lands 2 m past you. No guard
 //                stops it, nothing turns it and no blow breaks it off; a roll through it or a run to the side is out
-//                of it, and where it lands it stands blown (`WIND` seconds) with its quills down and its back to
+//                of it, and where it lands it stands blown (`WIND` seconds; hardly at all if it landed on you) with its quills down and its back to
 //                you: the fight's one long opening.
 //   the feint    the same crouch with the quills DOWN and a hiss in place of the rattle: a hop of a stride and a
 //                spring back. Nothing to answer; one who rolls at it has spent the roll.
@@ -46,7 +46,9 @@ import { parking, sated, parkedOn, clearingDue, cleared, clearBlow } from './cle
    at `cools` a second): one who cuts at it both times it stands blown has parked on it, and as it gets its wind the
    second time it coils and sweeps them off their feet (`COIL`, below), not again within `again` seconds. And so that
    it is learned before it is needed, it comes unasked on a seeded roll of `chance` when it answers one who has come
-   in close, no sooner than `rare` seconds after the last. First guesses */
+   in close, no sooner than `rare` seconds after the last. First guesses.
+   Of PRESSED (Session 3596) it has only the price of a trade, and that it is not left open by a leap that landed: its
+   footing is light and breaks as it did (`keeps`, `steady`), since a blow in close is what a careful player has */
 export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 1, earned: 1, missed: 0, steady: 0, trade: 1.4 };
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
@@ -279,7 +281,9 @@ const RAKE2 = { name: 'rake', pose: 'rake', side: -1, dur: 1.05, hit: [0.36, 0.4
 const LASH = { name: 'lash', pose: 'lash', dur: 1.3, hit: [0.64, 0.84], dmg: 1.1, post: 1.6, sfx: 'swing_heavy', wind: 'stalker_hiss', stop: 0.07, tell: 0.64, range: 2.8, reach: 2.5, arc: 3.2, big: true, armor: true };
 const POUNCE = { name: 'pounce', pose: 'pounce', dur: 1.48, hit: [0.9, 1.36], dmg: 2.0, post: 2.4, lunge: [0.9, 1.36, 10.4], past: 2, hop: 4.6, sfx: 'stalker_shriek', wind: 'stalker_rattle', stop: 0.1, tell: 0.9, range: 10.5, minRange: 4.5, reach: 1.25, arc: 0.75, big: true, heavy: true, unblockable: true, parry: false, armor: true };
 const FEINT = { name: 'feint', pose: 'feint', noHit: true, dur: 0.72, lunge: [0.5, 0.64, 1.5], hop: 2.4, wind: 'stalker_hiss' };
-/* blown where a pounce lands, for this long, at first and under half its health; under `RAGE.at` of its health it
+/* blown where a pounce lands, for this long, at first and under half its health (that was 0.75 s, and whoever had got
+   out of the leap could not walk back to it in the time: it was hit, on the whole, by those it had landed on; one whose
+   leap has landed is blown for 0.45 of it; Session 3596); under `RAGE.at` of its health it
    stops circling, and its blows are thrown at `RAGE.rate` of their pace; a spring back, its pace and its length */
 export const WIND = [1.05, 1.25], RAGE = { at: 0.5, rate: 1.25, turn: 0.9 }, SPRING = { speed: 9.5, secs: 0.46, hop: 3.4 };
 /* how far off it circles, how near a mark may come before it gives ground, and how near before it answers */

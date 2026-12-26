@@ -60,7 +60,9 @@ import { parking, clearingDue, cleared, clearBlow } from './clearing.js';
    `secs` of that, counted on the game's clock and run off at `cools` a second when it stops, and its next choice of a
    blow is the one that clears them off it (`BURST`, below), not again within `again` seconds. And so that it is
    learned before it is needed, it comes unasked on a seeded roll of `chance` when it chooses a blow close in, no
-   sooner than `rare` seconds after the last. First guesses */
+   sooner than `rare` seconds after the last. First guesses.
+   Of PRESSED (Session 3596) it has what a held blow may do and the price of a trade: what a quick one does to its
+   footing is its own rule already (`MM.keeps`) */
 export const PARKED = { within: 2.0, swung: 1.6, secs: 1.5, cools: 0.5, again: 5.5, rare: 14, chance: 0.12, knock: 0.6, keeps: 1, earned: 1, missed: 1.4, steady: 5, trade: 1.4 };
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
