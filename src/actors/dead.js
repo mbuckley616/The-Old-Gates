@@ -360,7 +360,7 @@ function hair(B, v, far, c, n = 9) {
 }
 
 /* ---- the twelve --------------------------------------------------------------------------------------------------- */
-const STEEL = 0x4a4a50, RUST = 0x5c3a22, BRONZE = 0x5a5230, VERD = 0x3e5a4a, LINEN = 0x8c8266, WOOL = 0x4a3a2e, CHAR = 0x161210, ASH = 0x8a8078, GOLD = 0x9a7a30;
+const STEEL = 0x4a4a50, RUST = 0x5c3a22, BRONZE = 0x5a5230, VERD = 0x3e5a4a, LINEN = 0x8c8266, WOOL = 0x4a3a2e, CHAR = 0x161210, ASH = 0xb4aca4, GOLD = 0x9a7a30;
 const KIT = {
   gate: [
     /* the man-at-arms (docs/art, OG-011): a banded nasal helm, mail from the shoulders to the thigh, a red surcoat over
@@ -413,8 +413,8 @@ const KIT = {
     },
     /* the buried chief's man: bareheaded, skin and lank hair still on him, a torc and arm rings, a belted tunic in rags */
     (B, v, far) => {
-      coat(B, v, far, { hung: true, top: 1.535, hem: 0.74, off: 0.018, rag: 0.3, rents: 4, rent: 0.4, tear: { a: -20, y: 1.33, r: 0.12 }, col: cloth(0x4e4030, v.seed) });
-      hair(B, v, far, 0x6c6454);
+      coat(B, v, far, { hung: true, top: 1.535, hem: 0.74, off: 0.018, rag: 0.3, rents: 4, rent: 0.4, tear: { a: -20, y: 1.33, r: 0.12 }, col: cloth(0x8a7448, v.seed) });
+      hair(B, v, far, 0x8c8470);
       if (far) return;
       ring(B, GOLD, ['neck', 0.5, 'chest', 0.5], (a) => [0.056 * Math.sin(a), 1.51 + 0.012 * Math.cos(a), 0.004 - 0.056 * Math.cos(a)], { r: 0.0075, part: 0.86, from: 0.45, n: 14 });
       for (const [x, y, b] of [[0.2, 1.3, 'armR'], [-0.2, 1.33, 'armL'], [-0.2, 1.02, 'foreL']]) ring(B, GOLD, [b, 1], (a) => [x + 0.034 * Math.cos(a), y + 0.005 * Math.sin(a), 0.034 * Math.sin(a)], { r: 0.0055 });
@@ -429,8 +429,8 @@ const KIT = {
     },
     /* the barrow lord's kin: a bronze circlet, a heavy cloak pinned at one shoulder and hanging to the calf, a long tunic, beads */
     (B, v, far) => {
-      coat(B, v, far, { hung: true, top: 1.535, hem: 0.5, off: 0.018, rag: 0.3, rents: 3, rent: 0.45, tear: { a: 25, y: 1.25, r: 0.09 }, col: cloth(0x3c3a44, v.seed) });
-      coat(B, v, far, { hung: true, top: 1.535, hem: 0.36, off: 0.046, salt: 5, arc: [-60, 215], nu: 20, rag: 0.36, rents: 2, rent: 0.5, swell: 0.08, col: cloth(0x5a2a24, v.seed + 5) });
+      coat(B, v, far, { hung: true, top: 1.535, hem: 0.5, off: 0.018, rag: 0.3, rents: 3, rent: 0.45, tear: { a: 25, y: 1.25, r: 0.09 }, col: cloth(0x5c5a68, v.seed) });
+      coat(B, v, far, { hung: true, top: 1.535, hem: 0.36, off: 0.046, salt: 5, arc: [-60, 215], nu: 20, rag: 0.36, rents: 2, rent: 0.5, swell: 0.08, col: cloth(0x7a322a, v.seed + 5) });
       hair(B, v, far, 0x8a8474, 6);
       if (far) return;
       ring(B, BRONZE, ['head', 1], (a) => skullP(a, 1.738 + 0.012 * gs(a, 0.3) + 0.012 * gs(a - Math.PI * 2, 0.3), 0.004), { r: 0.007, n: 18 });
@@ -443,7 +443,7 @@ const KIT = {
     (B, v, far) => {
       B.ellipsoid([0.012, 1.335, 0.0], [0.04, 0.05, 0.034], 0x120a06, ['chest', 1], { ws: far ? 5 : 7, hs: far ? 3 : 5 });
       if (!far) { const n = B.pos.length / 3; B.ellipsoid([0.012, 1.335, -0.004], [0.026, 0.034, 0.022], 0x120a06, ['chest', 1], { ws: 6, hs: 4 }); for (let i = n; i < B.pos.length / 3; i++) { B.col[i * 3] = 0.03; B.col[i * 3 + 1] = 0.012; B.col[i * 3 + 2] = -0.55; } }
-      coat(B, v, far, { top: 1.06, hem: 0.84, off: 0.014, rag: 0.3, rents: 3, rent: 0.2, glowHem: 0.5, col: cloth(0x241c18, v.seed, 0x0a0806) });
+      coat(B, v, far, { top: 1.06, hem: 0.84, off: 0.014, rag: 0.3, rents: 3, rent: 0.2, glowHem: 0.5, col: cloth(0x3c322c, v.seed, 0x0a0806) });
     },
     /* the one the armour cooked: a helm fused to the skull, half a breastplate run and buckled, one great shoulder plate */
     (B, v, far) => {
@@ -451,18 +451,18 @@ const KIT = {
       helm(B, v, far, { profile: [[1.838, 0.006], [1.824, 0.034], [1.8, 0.058], [1.772, 0.075], [1.742, 0.084], [1.72, 0.085], [1.706, 0.083]], col: rusty(0x34303a, 0x4c2818, v.seed + 1), trim: 0x1c1a1a, bands: true, nasal: true, dent: 0.011, tilt: -0.08 });
       pauldron(B, v, far, 1, rusty(0x36323a, 0x4a2a1c, v.seed + 2), { k: 1.35, slip: 0.045 });
       coat(B, v, far, { hung: true, top: 1.535, hem: 1.28, off: 0.022, salt: 8, arc: [150, 330], nu: 14, rag: 0.12, col: mail(0x2c2a2e, v.seed + 8), fold: 0.004 });
-      coat(B, v, far, { top: 1.1, hem: 0.74, off: 0.016, salt: 4, rag: 0.34, rents: 3, rent: 0.3, glowHem: 0.45, col: cloth(0x241c18, v.seed + 4, 0x0a0806) });
+      coat(B, v, far, { top: 1.1, hem: 0.74, off: 0.016, salt: 4, rag: 0.34, rents: 3, rent: 0.3, glowHem: 0.45, col: cloth(0x3c322c, v.seed + 4, 0x0a0806) });
     },
     /* the cowled: charred skin still on the skull, a hood and a long robe whose strips still burn at their ends */
     (B, v, far) => {
-      coat(B, v, far, { hung: true, top: 1.535, hem: 0.4, off: 0.024, rag: 0.4, rents: 4, rent: 0.6, swell: 0.02, tear: [{ a: 0, y: 1.3, r: 0.13 }], glowHem: 0.6, col: cloth(0x2a211c, v.seed, 0x080605) });
-      hood(B, v, far, { off: 0.009, col: cloth(0x261e1a, v.seed + 2, 0x080605), face: 0.45, brow: 1.74, chin: 1.5, tear: { a: 150, y: 1.74, r: 0.06 }, wide: 0.07, fall: 1.38 });
+      coat(B, v, far, { hung: true, top: 1.535, hem: 0.4, off: 0.024, rag: 0.4, rents: 4, rent: 0.6, swell: 0.02, tear: [{ a: 0, y: 1.3, r: 0.13 }], glowHem: 0.6, col: cloth(0x40352e, v.seed, 0x080605) });
+      hood(B, v, far, { off: 0.009, col: cloth(0x3c322c, v.seed + 2, 0x080605), face: 0.45, brow: 1.74, chin: 1.5, tear: { a: 150, y: 1.74, r: 0.06 }, wide: 0.07, fall: 1.38 });
     },
     /* the one the fire took an arm from: the left forearm gone at the elbow, a rag of mail fused to one side, a strap */
     (B, v, far) => {
       coat(B, v, far, { hung: true, top: 1.535, hem: 0.98, off: 0.016, arc: [10, 200], nu: 16, rag: 0.16, rents: 2, rent: 0.3, col: mail(0x2e2c30, v.seed), fold: 0.004 });
       strap(B, v, far, 0x100c0a, { off: 0.026 });
-      coat(B, v, far, { top: 1.06, hem: 0.6, off: 0.016, salt: 6, rag: 0.4, rents: 3, rent: 0.35, glowHem: 0.55, col: cloth(0x241c18, v.seed + 6, 0x0a0806) });
+      coat(B, v, far, { top: 1.06, hem: 0.6, off: 0.016, salt: 6, rag: 0.4, rents: 3, rent: 0.35, glowHem: 0.55, col: cloth(0x3c322c, v.seed + 6, 0x0a0806) });
     },
   ],
 };
@@ -471,22 +471,22 @@ const KIT = {
    right, - the left), tilt and nod (the head thrown to a side, hung forward; radians), knee (one turned in) */
 const BASE = {
   gate: [
-    { bone: 0xa8a48e, pit: 0x0c0a0a, skin: 0x4a4034, eyes: 0.75, gaps: 0.25, lost: [9, 15], broken: [6], cracks: [[-40, 1.77, 5]], st: { stoop: 0.07, drop: -0.02, tilt: 0.0, nod: 0.12 } },
-    { bone: 0xb0aa92, pit: 0x0c0a0a, skin: 0x50442f, eyes: 0.75, gaps: 0.4, lost: [3, 17, 19], broken: [], cracks: [], st: { stoop: 0.02, drop: 0.045, tilt: -0.2, nod: 0.0, knee: 1 } },
-    { bone: 0x9c9a86, pit: 0x0c0a0a, skin: 0, eyes: 0.75, gaps: 0.3, lost: [12, 18], broken: [5, 14], cracks: [], st: { stoop: 0.12, drop: 0.02, tilt: 0.08, nod: 0.25 } },
-    { bone: 0xb4ac90, pit: 0x0c0a0a, skin: 0x544632, hide: 0x5e4c36, eyes: 0.75, gaps: 0.5, lost: [16], broken: [1, 11], cracks: [], st: { stoop: 0.04, drop: -0.05, tilt: 0.24, nod: 0.05, knee: -1 } },
+    { bone: 0xc2bea8, pit: 0x0c0a0a, skin: 0x4a4034, eyes: 0.75, gaps: 0.25, lost: [9, 15], broken: [6], cracks: [[-40, 1.77, 5]], st: { stoop: 0.07, drop: -0.02, tilt: 0.0, nod: 0.12 } },
+    { bone: 0xc8c2aa, pit: 0x0c0a0a, skin: 0x50442f, eyes: 0.75, gaps: 0.4, lost: [3, 17, 19], broken: [], cracks: [], st: { stoop: 0.02, drop: 0.045, tilt: -0.2, nod: 0.0, knee: 1 } },
+    { bone: 0xb8b6a0, pit: 0x0c0a0a, skin: 0, eyes: 0.75, gaps: 0.3, lost: [12, 18], broken: [5, 14], cracks: [], st: { stoop: 0.12, drop: 0.02, tilt: 0.08, nod: 0.25 } },
+    { bone: 0xccc4a8, pit: 0x0c0a0a, skin: 0x544632, hide: 0x7e6a50, eyes: 0.75, gaps: 0.5, lost: [16], broken: [1, 11], cracks: [], st: { stoop: 0.04, drop: -0.05, tilt: 0.24, nod: 0.05, knee: -1 } },
   ],
   grave: [
-    { bone: 0x9a8c6a, pit: 0x0e0b08, skin: 0x4c3e2a, eyes: 0.7, gaps: 0.3, lost: [], broken: [], cracks: [], st: { stoop: 0.1, drop: 0, tilt: 0.0, nod: 0.3 } },
-    { bone: 0xa29270, pit: 0x0e0b08, skin: 0x54432c, hide: 0x65503a, cheeks: [1], eyes: 0.7, gaps: 0.45, lost: [14, 19], broken: [7], cracks: [], st: { stoop: 0.03, drop: 0.04, tilt: -0.26, nod: 0.0 } },
-    { bone: 0x7e7052, pit: 0x0c0a07, skin: 0, eyes: 0.7, gaps: 0.6, lost: [2, 11, 13, 16], broken: [4, 9], cracks: [[-70, 1.76, 4]], stump: 'L', st: { stoop: 0.14, drop: -0.06, tilt: 0.15, nod: 0.2, knee: 1 } },
-    { bone: 0xa69a7c, pit: 0x0e0b08, skin: 0x4a3c2a, eyes: 0.7, gaps: 0.2, lost: [18], broken: [], cracks: [], st: { stoop: 0.0, drop: 0.015, tilt: 0.06, nod: -0.06 } },
+    { bone: 0xc4b894, pit: 0x0e0b08, skin: 0x4c3e2a, eyes: 0.7, gaps: 0.3, lost: [], broken: [], cracks: [], st: { stoop: 0.1, drop: 0, tilt: 0.0, nod: 0.3 } },
+    { bone: 0xccbe98, pit: 0x0e0b08, skin: 0x54432c, hide: 0x86705a, cheeks: [1], eyes: 0.7, gaps: 0.45, lost: [14, 19], broken: [7], cracks: [], st: { stoop: 0.03, drop: 0.04, tilt: -0.26, nod: 0.0 } },
+    { bone: 0xa89a76, pit: 0x0c0a07, skin: 0, eyes: 0.7, gaps: 0.6, lost: [2, 11, 13, 16], broken: [4, 9], cracks: [[-70, 1.76, 4]], stump: 'L', st: { stoop: 0.14, drop: -0.06, tilt: 0.15, nod: 0.2, knee: 1 } },
+    { bone: 0xcec4a4, pit: 0x0e0b08, skin: 0x4a3c2a, eyes: 0.7, gaps: 0.2, lost: [18], broken: [], cracks: [], st: { stoop: 0.0, drop: 0.015, tilt: 0.06, nod: -0.06 } },
   ],
   burnt: [
-    { bone: 0x443c36, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.4, lost: [5, 16], broken: [8, 13], cracks: [[-30, 1.775, 6], [70, 1.76, 5], [170, 1.77, 5]], glowing: 0.75, ribGlow: 0.4, limbGlow: 0.5, st: { stoop: 0.05, drop: 0.03, tilt: 0.18, nod: 0.1 } },
-    { bone: 0x403832, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.3, lost: [19], broken: [], cracks: [], glowing: 0.7, ribGlow: 0.3, limbGlow: 0.45, st: { stoop: 0.09, drop: 0.05, tilt: -0.1, nod: 0.2 } },
-    { bone: 0x483e36, pit: 0x050403, skin: 0x100c0a, hide: 0x2e2420, eyes: 1, gaps: 0.5, lost: [], broken: [], cracks: [[20, 1.77, 4]], glowing: 0.7, ribGlow: 0, limbGlow: 0.4, st: { stoop: 0.15, drop: 0, tilt: 0.0, nod: 0.34 } },
-    { bone: 0x3e3630, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.5, lost: [2, 7, 12], broken: [10, 15], cracks: [[-60, 1.77, 6], [110, 1.765, 5]], glowing: 0.8, ribGlow: 0.45, limbGlow: 0.55, stump: 'L', st: { stoop: 0.03, drop: -0.06, tilt: -0.24, nod: 0.0, knee: -1 } },
+    { bone: 0x6c625a, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.4, lost: [5, 16], broken: [8, 13], cracks: [[-30, 1.775, 6], [70, 1.76, 5], [170, 1.77, 5]], glowing: 0.75, ribGlow: 0.4, limbGlow: 0.5, st: { stoop: 0.05, drop: 0.03, tilt: 0.18, nod: 0.1 } },
+    { bone: 0x665c54, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.3, lost: [19], broken: [], cracks: [], glowing: 0.7, ribGlow: 0.3, limbGlow: 0.45, st: { stoop: 0.09, drop: 0.05, tilt: -0.1, nod: 0.2 } },
+    { bone: 0x70645a, pit: 0x050403, skin: 0x100c0a, hide: 0x4a3c34, eyes: 1, gaps: 0.5, lost: [], broken: [], cracks: [[20, 1.77, 4]], glowing: 0.7, ribGlow: 0, limbGlow: 0.4, st: { stoop: 0.15, drop: 0, tilt: 0.0, nod: 0.34 } },
+    { bone: 0x645a52, pit: 0x050403, skin: 0, eyes: 1, gaps: 0.5, lost: [2, 7, 12], broken: [10, 15], cracks: [[-60, 1.77, 6], [110, 1.765, 5]], glowing: 0.8, ribGlow: 0.45, limbGlow: 0.55, stump: 'L', st: { stoop: 0.03, drop: -0.06, tilt: -0.24, nod: 0.0, knee: -1 } },
   ],
 };
 /* the stance, laid into the standing shape. Everything is nothing at the hands and the feet, which are where the bones
