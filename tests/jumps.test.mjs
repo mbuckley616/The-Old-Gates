@@ -1178,10 +1178,11 @@ try {
     const P = G.people.People, out = {}; G.run(200, 1 / 30);
     const own = P.all.filter((e) => e.o.over && e.fig), e = own[0];
     out.own = own.length; out.more = !!e && e.fig.far.geometry.attributes.position.count > G.people.buildFigure(e.look, { level: 'far' }).mesh.geometry.attributes.position.count;
+    out.women = P.all.filter((q) => q.look.woman && q.fig).length; out.misfit = P.misfit;   /* (a woman's narrower shoulders are no misfit) */
     out.one = !!e && e.rig.root.children.filter((m) => m.isSkinnedMesh && m.visible && m.layers.test(G.cam.c.layers)).length === 1;
     G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); G.noDraw = was; out.errs = G.errs.length; return out;
   }, townDrew);
-  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each; off on the next link', towns.own >= 1 && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
+  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
