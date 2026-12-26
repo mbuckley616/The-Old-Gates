@@ -911,6 +911,7 @@ try {
     'quarry:bound',
     'rath:bound',
     'roof:bound',
+    'roundtower:bound',
     'ruin:reliquary',
     'shrine:bound',
     'sinkhole:bound',
