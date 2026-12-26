@@ -252,7 +252,7 @@ function hungCloak(kind) {
   return { size: Math.max(0.5, L * 0.62), up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
     const W = (v) => mix(0.11, 0.24, Math.pow(v, 0.6)), at = (u, v) => { const e = u * 2 - 1, y = v * cut(u) * L; return [e * W(v), L / 2 - y, 0.03 * Math.sin(e * 7.5) * v + 0.02 * (1 - e * e)]; };
     const stuff = { jit: 0.02, gloss: kind === 'hide' ? 0.3 : 0, tint: (c, x, y) => { const v = Math.min(1, Math.max(0, (L / 2 - y) / L)), u = Math.min(1, Math.max(0, x / W(v) / 2 + 0.5)); c.copy(k.paint((u - 0.5) * 0.38, v * L, u, v, v > 0.985)).multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, 0)); } };
-    M.ink(0xffffff, stuff).sheet(at, 26, 34);
+    M.ink(0xffffff, stuff).sheet(at, 18, 26);
     M.ink(0x2a2018, { jit: 0.03 }).sheet((u, v) => { const p = at(u, 0.02 * v); p[2] -= 0.012; return p; }, 8, 1);
     if (k.collar) { M.ink(k.collar, { jit: 0.3 }); for (let i = 0; i < 7; i++) { const e = i / 6 * 2 - 1; M.ball(0.05, [e * 0.11, L / 2 - 0.01 - 0.03 * e * e, 0.03], { k: [1.2, 0.8, 1], seg: 7 }); } }
     M.metal(0x8d8468).ball(0.016, [0, L / 2 + 0.012, 0.03], { seg: 8 });
