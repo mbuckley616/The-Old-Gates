@@ -62,7 +62,7 @@ function buildDeck() {
    hides the old mesh; switched off again it takes them away. The far body is made when a person is first seen within
    `REACH`; the near one when they first come within `NEAR` (in spare time where there is any, core/idle.js, and on
    the spot when it has been wanted for a third of a second), and it is let go when they have been well away for a
-   while. People of one look share one geometry. Whoever fights (`o.who`, an actor with a mind) is near wherever they
+   while; one who has not been seen at all for `GONE` seconds (another region's, a room's) wears nothing of it. People of one look share one geometry. Whoever fights (`o.who`, an actor with a mind) is near wherever they
    stand. Nothing may lean on a body being finished: until it is, the old one is drawn.
 
    WHO IS NEVER CHANGED: a look with anything of `NEVER` (what is no longer a person: rig.js's hollow, reach, claws,
@@ -70,7 +70,7 @@ function buildDeck() {
    CHANGED YET: a look that wears what actors/figure.js does not draw (`NOT_YET`). A name leaves that list when the
    figure draws it. And a look whose bones do not rest where the figure's do is left alone and counted (`misfit`). */
 export const EVERYONE = false;
-export const NEAR = 30, MARGIN = 2.5, REACH = 110, FIRST = 60, AWAY = 46, KEEP = 6;
+export const NEAR = 30, MARGIN = 2.5, REACH = 110, FIRST = 60, AWAY = 46, KEEP = 6, GONE = 25;
 export const NEVER = ['hollow', 'reach', 'claws', 'gaunt', 'skull', 'float', 'tatters'];
 export const NOT_YET = ['hood', 'apron', 'mantle', 'dress', 'span', 'coat'];
 let forced = null; try { const q = new URLSearchParams(location.search).get('people'); if (q === 'on') forced = true; if (q === 'off') forced = false; } catch (e) { /* no page: a test */ }
@@ -100,7 +100,7 @@ export function person(look = {}, o = {}) {
   const rig = buildHuman(look);
   if (o.old || !fits(rig.spec)) { const why = o.old ? 'old' : NEVER.concat(NOT_YET).filter((k) => rig.spec[k]).concat(rig.spec.skirt === 'long' ? ['long'] : []).join('+'); People.kept[why] = (People.kept[why] || 0) + 1; return rig; }
   People.made++;
-  ALL.push({ rig, look, o, key: null, fig: null, near: null, isNear: false, seen: false, gone: 0, away: 0, misfit: false });
+  ALL.push({ rig, look, o, key: null, fig: null, near: null, isNear: false, seen: false, gone: 0, away: 0, hid: 0, misfit: false });
   return rig;
 }
 /* a body's owner is done with it: what it wore of the new figure goes with it */
@@ -157,7 +157,8 @@ export const People = {
     for (let i = 0; i < ALL.length; i++) {
       const e = ALL[i]; if (e.misfit) continue;
       const root = e.rig.root, see = shown(root);
-      if (!see) { e.seen = false; if (e.near && (e.away += dt) > KEEP) dropNear(e); continue; }
+      if (!see) { e.seen = false; if (e.fig && (e.hid += dt) > KEEP) { if (e.near) dropNear(e); if (e.hid > GONE) strip(e); } continue; }
+      e.hid = 0;
       root.getWorldPosition(_w); const d = _w.distanceTo(_c), who = e.o.who, fights = !!who && !who.dead && who.ai !== undefined && who.ai !== 'idle' && who.ai !== 'home';
       const first = !e.seen; e.seen = true;
       if (!e.fig) {
