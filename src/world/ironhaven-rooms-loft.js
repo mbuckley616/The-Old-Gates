@@ -34,7 +34,7 @@ const ZC = R.z - (R.collar - R.eaves) / R.slope;   /* how far from the ridge the
 const CHEST = [BED.x, F, BED.z + BED.hz + 0.46], DOOR_IN = { x: -3.75, z: -4.2, y: 4.8 };
 const NORTH = [-13.1, -9.7, -6.3].map((x) => [x - 0.62, x + 0.62, 9.25, 11]), SOUTH = [[-13.82, -12.58, 9.25, 11]], BAY = [-9.3, -4.75, 9.15, 11.1];
 const stepY = (x) => (x >= LAND ? R.low : Math.min(F, R.low + RI * Math.ceil((LAND - x) / GO - 1e-6)));
-const SHOW = { lay: [[R.x0 + 0.16, F + 2.3, -1.15], [R.x0 + 0.16, F + 1.98, -1.15], [R.x0 + 0.16, F + 1.66, -1.15], [R.x0 + 0.16, F + 1.34, -1.15]], stand: [[R.x0 + 0.2, F + 1.62, 0.15], [R.x0 + 0.2, F + 1.62, 0.55]], shields: [[R.x0 + 0.2, F + 1.85, 1.35], [R.x0 + 0.2, F + 1.05, 1.35]], post: [R.x0 + 0.62, F + 0.1, 2.6] };
+const SHOW = { lay: [[R.x0 + 0.16, F + 2.3, -1.15], [R.x0 + 0.16, F + 1.98, -1.15], [R.x0 + 0.16, F + 1.66, -1.15], [R.x0 + 0.16, F + 1.34, -1.15]], stand: [[R.x0 + 0.2, F + 1.62, 0.15], [R.x0 + 0.2, F + 1.62, 0.55]], shields: [[R.x0 + 0.2, F + 1.85, 1.35], [R.x0 + 0.2, F + 1.05, 1.35]], post: [R.x0 + 0.62, F + 0.1, 2.6], gloves: [R.x0 + 0.13, F + 0.55, 3.4] };
 
 let lid = null, heap = null, hung = null, view = null, open = 0, want = 0, fresh = true, asked = false;
 
@@ -152,6 +152,7 @@ function walls(K) {
   /* west: the boards the pegs are in, a pair to each thing that is laid across them, hooks for two shields, and the post */
   K.ink(W.oak3, SURF.wood, 0.05); for (const z of [-0.6, -1.7]) K.b(-z - 0.07, -z + 0.07, F + 1.1, F + 2.5, 0, 0.05); K.b(-0.85, 0.08, F + 2.42, F + 2.52, 0, 0.05); K.b(-1.6, -1.1, F + 2.2, F + 2.3, 0, 0.05); K.b(-1.6, -1.1, F + 1.4, F + 1.5, 0, 0.05);
   M.ink(W.brass, SURF.plain, 0.02); for (const q of SHOW.lay) for (const z of [-0.6, -1.7]) K.b(-z - 0.015, -z + 0.015, q[1] - 0.07, q[1] - 0.04, 0.05, 0.2); for (const q of SHOW.stand) K.b(-q[2] - 0.05, -q[2] + 0.05, F + 2.44, F + 2.46, 0.05, 0.16); for (const q of SHOW.shields) K.b(-1.37, -1.33, q[1] + 0.38, q[1] + 0.4, 0.05, 0.14);
+  { const z = -SHOW.gloves[2]; K.ink(W.oak3, SURF.wood, 0.05); K.b(z - 0.24, z + 0.24, F + 1.68, F + 1.77, 0, 0.05); M.ink(W.brass, SURF.plain, 0.02); for (const e of [-0.09, 0.09]) K.b(z + e - 0.012, z + e + 0.012, F + 1.63, F + 1.66, 0.05, 0.19); }
   { const [px, , pz] = SHOW.post; K.at(px, F, pz); M.ink(W.oak, SURF.wood, 0.05).drum(0, 0, 0, 0.26, 0.22, 0.08, 10); K.b(-0.035, 0.035, 0.08, 1.62, -0.035, 0.035); K.b(-0.03, 0.03, 1.36, 1.42, -0.2, 0.2); M.ink(W.oak3, SURF.wood, 0.03).drum(0, 1.62, 0, 0.05, 0.085, 0.07, 9).drum(0, 1.69, 0, 0.085, 0.05, 0.1, 9); K.round(0, 0, 0.24, 0, 1.75); }
   /* a hanging over by the washstand, a picture by the bed */
   K.at(R.x0, 0, 0, Math.PI / 2); K.banner(-4.35, F + 3.0, 0.08, 0.62, 1.75, W.blue); K.picture(3.55, F + 1.75, 0, 0.62, 0.44, [0x20303a, 0x3f5a62, 0x86907c, 0xc8a870]);
