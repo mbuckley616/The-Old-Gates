@@ -352,7 +352,7 @@ FAOLCHU.think = mind;
 function pose(f, an, s, q, dt) {
   const e = f.fa, a = f.act, df = a && a.def, t = a ? a.t : 0, p = df && df.pose, u = (x, y) => smooth(x, y, t), n = e.phase, T = an.t, tg = G.player;
   /* the light it has when nothing is asked of it, by thirds; it breathes */
-  let seam = [0.2, 0.5, 0.85][n - 1] + 0.06 * Math.sin(T * 1.6), tear = [0.03, 0.1, 0.14][n - 1], script = [0.035, 0.12, 0.62][n - 1] * (n === 3 ? 0.85 + 0.15 * Math.sin(T * 9) : 1), white = n === 3 ? 1 : 0; an.wave = -9;
+  let seam = [0.2, 0.5, 0.85][n - 1] + 0.06 * Math.sin(T * 1.6), tear = [0.03, 0.1, 0.14][n - 1], script = [0.006, 0.09, 0.6][n - 1] * (n === 3 ? 0.85 + 0.15 * Math.sin(T * 9) : 1), white = n === 3 ? 1 : 0; an.wave = -9;
   const R = (i, on, x, y, z, open, palm, roll) => an.reach(i, on, x * (i ? -1 : 1), y, z, open, palm, roll), up = e.up && !s.dead;
   if (up) { q.rear = 1; q.nx = -0.32; q.hx = 0.25; q.front = -0.1; an.K = 7; const w = Math.sin(T * 1.3) * 0.12; R(0, 1, 1.15, 1.75 + w, 0.95, 0.75, 0.2); R(1, 1, 1.2, 1.6 - w, 0.9, 0.7, 0.2); }
   if (s.mode === 'dead') { /* it goes down on its forelegs, the arms reaching for something, and then there is less and less to go down */

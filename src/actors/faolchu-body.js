@@ -154,14 +154,14 @@ function shape(lesser) {
   B.tw = null; const meat = [], leg = (c, k) => shade(mix(C.skin, C.fur, 0.35 + 0.35 * k), c);
   for (const [n, s] of [['0', 1], ['1', -1]]) {
     const X = [1, 0, 0], fU = 'f' + LR[n] + 'U', fL = 'f' + LR[n] + 'L', fP = 'f' + LR[n] + 'P', hU = 'h' + LR[n] + 'U', hL = 'h' + LR[n] + 'L', hM = 'h' + LR[n] + 'M', hP = 'h' + LR[n] + 'P', x = (v) => v * s;
-    meat.push([B.limb([{ p: [x(0.31), 1.98, -0.62], ra: 0.09, rb: 0.16, c: leg(1, 0.6), w: ['chest', 1] }, { p: [x(0.4), 1.75, -0.78], ra: 0.15, rb: 0.25, c: leg(1.1, 0.8), w: ['chest', 0.8, fU, 0.2] }, { p: [x(0.41), 1.45, -0.92], ra: 0.17, rb: 0.24, c: leg(1.1, 0.8), w: ['chest', 0.35, fU, 0.65] }, { p: [x(0.42), 1.2, -0.79], ra: 0.145, rb: 0.2, c: leg(1, 0.6), w: [fU, 1] }, { p: [x(0.41), 0.99, -0.64], ra: 0.1, rb: 0.135, c: leg(0.9, 0.4), w: [fU, 0.5, fL, 0.5] },
-      { p: [x(0.4), 0.84, -0.645], ra: 0.09, rb: 0.105, c: leg(0.9, 0.4), w: [fL, 1] }, { p: [x(0.4), 0.56, -0.71], ra: 0.062, rb: 0.075, c: leg(0.75, 0.2), w: [fL, 1] }, { p: [x(0.4), 0.3, -0.765], ra: 0.06, rb: 0.062, c: leg(0.7, 0.1), w: [fL, 0.8, fP, 0.2] }, { p: [x(0.4), 0.21, -0.79], ra: 0.064, rb: 0.064, c: leg(0.7, 0.1), w: [fP, 1] }, { p: [x(0.4), 0.09, -0.84], ra: 0.07, rb: 0.07, c: leg(0.7, 0.1), w: [fP, 1] }], X, { seg: 10 }), 0.78]);
+    meat.push([B.limb([{ p: [x(0.31), 1.98, -0.62], ra: 0.09, rb: 0.16, c: leg(1, 0.6), w: ['chest', 1] }, { p: [x(0.4), 1.75, -0.78], ra: 0.15, rb: 0.25, c: leg(1.1, 0.8), w: ['chest', 0.8, fU, 0.2] }, { p: [x(0.41), 1.45, -0.92], ra: 0.17, rb: 0.24, c: leg(1.1, 0.8), w: ['chest', 0.35, fU, 0.65] }, { p: [x(0.42), 1.2, -0.79], ra: 0.145, rb: 0.2, c: leg(1, 0.6), w: [fU, 1] }, { p: [x(0.41), 0.99, -0.64], ra: 0.122, rb: 0.16, c: leg(0.9, 0.4), w: [fU, 0.5, fL, 0.5] },
+      { p: [x(0.4), 0.84, -0.645], ra: 0.12, rb: 0.142, c: leg(0.9, 0.4), w: [fL, 1] }, { p: [x(0.4), 0.56, -0.71], ra: 0.088, rb: 0.106, c: leg(0.75, 0.2), w: [fL, 1] }, { p: [x(0.4), 0.3, -0.765], ra: 0.088, rb: 0.092, c: leg(0.7, 0.1), w: [fL, 0.8, fP, 0.2] }, { p: [x(0.4), 0.21, -0.79], ra: 0.09, rb: 0.088, c: leg(0.7, 0.1), w: [fP, 1] }, { p: [x(0.4), 0.09, -0.84], ra: 0.102, rb: 0.092, c: leg(0.7, 0.1), w: [fP, 1] }], X, { seg: 10 }), 0.78]);
     meat.push([B.limb([{ p: [x(0.08), 1.84, 0.84], ra: 0.05, rb: 0.08, c: leg(1, 0.6), w: ['hips', 1] }, { p: [x(0.18), 1.74, 0.86], ra: 0.12, rb: 0.2, c: leg(1, 0.6), w: ['hips', 1] }, { p: [x(0.27), 1.6, 0.9], ra: 0.16, rb: 0.3, c: leg(1.1, 0.8), w: ['hips', 0.6, hU, 0.4] }, { p: [x(0.31), 1.33, 0.78], ra: 0.15, rb: 0.27, c: leg(1.1, 0.8), w: [hU, 1] }, { p: [x(0.32), 1.08, 0.56], ra: 0.105, rb: 0.17, c: leg(1, 0.6), w: [hU, 0.5, hL, 0.5] },
-      { p: [x(0.32), 0.95, 0.64], ra: 0.09, rb: 0.14, c: leg(0.95, 0.5), w: [hL, 1] }, { p: [x(0.32), 0.75, 0.89], ra: 0.06, rb: 0.08, c: leg(0.8, 0.3), w: [hL, 1] }, { p: [x(0.32), 0.58, 1.12], ra: 0.05, rb: 0.07, c: leg(0.7, 0.1), w: [hL, 0.5, hM, 0.5] }, { p: [x(0.32), 0.34, 1.07], ra: 0.047, rb: 0.055, c: leg(0.7, 0.1), w: [hM, 1] }, { p: [x(0.32), 0.12, 0.985], ra: 0.06, rb: 0.065, c: leg(0.7, 0.1), w: [hM, 0.4, hP, 0.6] }], X, { seg: 10 }), 1]);
-    /* the paws: four long toes, each a knuckle and a claw */
-    for (const [b, cx, cz, big] of [[fP, 0.4, -0.86, 1.12], [hP, 0.32, 0.94, 1]]) {
+      { p: [x(0.32), 0.95, 0.64], ra: 0.09, rb: 0.14, c: leg(0.95, 0.5), w: [hL, 1] }, { p: [x(0.32), 0.75, 0.89], ra: 0.06, rb: 0.08, c: leg(0.8, 0.3), w: [hL, 1] }, { p: [x(0.32), 0.58, 1.12], ra: 0.062, rb: 0.084, c: leg(0.7, 0.1), w: [hL, 0.5, hM, 0.5] }, { p: [x(0.32), 0.34, 1.07], ra: 0.06, rb: 0.07, c: leg(0.7, 0.1), w: [hM, 1] }, { p: [x(0.32), 0.12, 0.985], ra: 0.072, rb: 0.076, c: leg(0.7, 0.1), w: [hM, 0.4, hP, 0.6] }], X, { seg: 10 }), 1]);
+    /* the paws: four long toes, each a knuckle and a claw, spread as a foot spreads under a weight (the forefeet carry most of it) */
+    for (const [b, cx, cz, big] of [[fP, 0.4, -0.86, 1.5], [hP, 0.32, 0.94, 1.2]]) {
       B.limb([{ p: [x(cx), 0.13, cz + 0.05], ra: 0.075 * big, rb: 0.065, c: leg(0.7, 0.1), w: [b, 1] }, { p: [x(cx), 0.075, cz - 0.05], ra: 0.105 * big, rb: 0.065, c: leg(0.75, 0.15), w: [b, 1] }, { p: [x(cx), 0.05, cz - 0.13], ra: 0.1 * big, rb: 0.045, c: leg(0.7, 0.1), w: [b, 1] }], X, { seg: 8 });
-      for (let k = 0; k < 4; k++) { const f = (k - 1.5) / 1.5, tx = x(cx) + f * 0.085 * big, l = 0.19 - Math.abs(f) * 0.045, dx = f * 0.05; B.limb([{ p: [tx, 0.06, cz - 0.06], ra: 0.036, rb: 0.04, c: leg(0.75, 0.2), w: [b, 1] }, { p: [tx + dx * 0.5, 0.085, cz - 0.06 - l * 0.55], ra: 0.038, rb: 0.042, c: leg(0.9, 0.4), w: [b, 1] }, { p: [tx + dx, 0.035, cz - 0.06 - l], ra: 0.026, rb: 0.026, c: leg(0.7, 0.1), w: [b, 1] }], X, { seg: 6 }); B.spike([tx + dx, 0.045, cz - 0.05 - l], norm([f * 0.2, 0.05, -1]), 0.13, 0.017, C.claw, 0x5b5042, [b, 1], [0, -0.055, 0]); }
+      for (let k = 0; k < 4; k++) { const f = (k - 1.5) / 1.5, tx = x(cx) + f * 0.082 * big, th = 0.62 + 0.38 * big, l = (0.19 - Math.abs(f) * 0.045) * th, dx = f * 0.085 * big; B.limb([{ p: [tx, 0.06, cz - 0.06], ra: 0.036 * th, rb: 0.04 * th, c: leg(0.75, 0.2), w: [b, 1] }, { p: [tx + dx * 0.5, 0.085, cz - 0.06 - l * 0.55], ra: 0.04 * th, rb: 0.044 * th, c: leg(0.9, 0.4), w: [b, 1] }, { p: [tx + dx, 0.035, cz - 0.06 - l], ra: 0.028 * th, rb: 0.028 * th, c: leg(0.7, 0.1), w: [b, 1] }], X, { seg: 6 }); B.spike([tx + dx, 0.045, cz - 0.05 - l], norm([f * 0.38, 0.05, -1]), 0.13 * th, 0.018 * th, C.claw, 0x5b5042, [b, 1], [0, -0.055, 0]); }
     }
   }
   /* the tail: thin, held low, more bone than brush */
@@ -170,11 +170,13 @@ function shape(lesser) {
   head(B, R, lesser);
 
   /* the script: a stem along the flank and strokes across it, as the old letters are cut, and none of them finished. Two
-     lines a side, burnt into bare hide */
+     lines a side. Each stroke is a furrow in the hide, dark until it is lit, with a dull seam at the bottom of it; the coat is
+     parted along them and falls back over their ends */
   const LINES = [[0.34, 0.5, -0.98], [-0.18, 0.12, -0.92]];
   const onHide = (z, th, s, lift = 0.008) => { const a = s > 0 ? th : Math.PI - th, p = hull(z, a), n = hullN(z, a); return [add(p, n, lift), n]; };
-  const stroke = (z0, t0, z1, t1, s, wid, burn) => { const N = 4, rows = [], back = [];
-    for (let i = 0; i <= N; i++) { const k = i / N, z = lerp(z0, z1, k), th = lerp(t0, t1, k), [p, n] = onHide(z, th, s), [q] = onHide(lerp(z0, z1, k + 0.05), lerp(t0, t1, k + 0.05), s), d = norm(sub(q, p)), a = norm(cross(d, n)), w = wid * (0.35 + 0.65 * Math.sin(Math.PI * (0.12 + 0.8 * k))); B.g = burn; rows.push([B.v(add(p, a, w), C.scar, trunkW(z), n), B.v(add(p, a, -w), C.scar, trunkW(z), n)]); back.push(n); }
+  const stroke = (...o) => { cut(...o.slice(0, 5), o[5] * 2.5, 0, C.char, 0.005); cut(...o, 0x1f0e0b, 0.009); };
+  const cut = (z0, t0, z1, t1, s, wid, burn, col, lift) => { const N = 4, rows = [], back = [];
+    for (let i = 0; i <= N; i++) { const k = i / N, z = lerp(z0, z1, k), th = lerp(t0, t1, k), [p, n] = onHide(z, th, s, lift), [q] = onHide(lerp(z0, z1, k + 0.05), lerp(t0, t1, k + 0.05), s), d = norm(sub(q, p)), a = norm(cross(d, n)), w = wid * (0.35 + 0.65 * Math.sin(Math.PI * (0.12 + 0.8 * k))); B.g = burn; rows.push([B.v(add(p, a, w), col, trunkW(z), n), B.v(add(p, a, -w), col, trunkW(z), n)]); back.push(n); }
     for (let i = 0; i < N; i++) { B.tri(rows[i][0], rows[i][1], rows[i + 1][0], back[i]); B.tri(rows[i][1], rows[i + 1][1], rows[i + 1][0], back[i]); } B.g = 0; };
   for (const s of [1, -1]) LINES.forEach(([th, a, b], li) => {
     const at = (z) => th + 0.06 * Math.sin(z * 4 + li * 2 + s) + (z < -0.6 ? (z + 0.6) * -0.25 : 0);
@@ -183,14 +185,14 @@ function shape(lesser) {
       for (let i = 0; i < n && z > b + 0.03; i++) { const h = (0.1 + R() * 0.05) * (R() < 0.18 ? 0.45 : 1) * (1.0 / (0.6 + prof(z)[1])), up = way !== 1 ? h : -0.02, dn = way !== 0 ? h : -0.02; stroke(z + slant, at(z) + up * (way === 3 ? 1.5 : 1), z - slant, at(z) - dn * (way === 3 ? 1.5 : 1), s, 0.0085, 2); if (R() < 0.12) stroke(z, at(z) + h, z - 0.07, at(z) + h * 0.3, s, 0.007, 2); z -= 0.036 + R() * 0.012; }
       z -= 0.06 + R() * 0.07; }
   });
-  const bare = (p, th0) => { const th = Math.abs(p[0]) < 1e-3 ? 1.5 : Math.asin(clamp(Math.sin(th0), -1, 1)); return LINES.some(([l, a, b]) => p[2] < a + 0.05 && p[2] > b - 0.05 && Math.abs(th - l) < 0.17); };
+  const bare = (p, th0) => { const th = Math.abs(p[0]) < 1e-3 ? 1.5 : Math.asin(clamp(Math.sin(th0), -1, 1)); return LINES.some(([l, a, b]) => p[2] < a + 0.05 && p[2] > b - 0.05 && Math.abs(th - l) < 0.12); };
 
   // ---- the coat
   const N = lesser ? 900 : 3300, coatC = (p, th) => { const up = sat((Math.sin(th) + 0.5) / 1.4); return [shade(mix(C.root, C.fur, 0.3 * R()), 0.9), shade(mix(C.fur, C.ash, 0.06 + 0.3 * up * tone(p) + 0.4 * up * R() * R()), 0.82 + 0.3 * R())]; };
   B.tw = tearAt;
   for (let k = 0; k < N; k++) {
     const z = 1.32 - 3.25 * Math.pow(R(), 0.92), th = Math.PI / 2 + (R() < 0.5 ? 1 : -1) * (0.05 + R() * 2.95), p = hull(z, th), s = Math.sin(th), n = hullN(z, th), mane = smooth(-0.55, -1.2, z) * smooth(-2.0, -1.7, z);
-    if (bare(p, th)) { if (R() < 0.94) continue; }
+    if (bare(p, th)) { if (R() < 0.9) continue; }
     /* mange: the ribs and the waist show through; the mane, the breast and the ridge are thick */
     const thin = smooth(0.7, 0.3, z) * smooth(-0.95, -0.5, z) * smooth(0.75, 0.4, s) * smooth(-0.95, -0.5, s); if (R() < thin * 0.62) continue;
     const near = Math.abs(p[0]) < 0.1 && s > 0 ? seamAt(z) : 0, belly = smooth(-0.6, -0.95, s) * smooth(-0.2, -0.6, z);
@@ -204,7 +206,7 @@ function shape(lesser) {
   const blend = (a, b, t) => { const o = {}; for (const [w, k] of [[a, 1 - t], [b, t]]) for (let i = 0; i < w.length; i += 2) o[w[i]] = (o[w[i]] || 0) + w[i + 1] * k + 1e-4; return Object.entries(o).flat(); };
   const legLocks = (n, s, rows, m) => { for (let k = 0; k < m; k++) { let t = R() * (rows.length - 1), i = Math.floor(t); t -= i; const a = rows[i], b = rows[i + 1], th = R() * TAU, c = Math.cos(th), sn = Math.sin(th), p = [0, 1, 2].map((j) => lerp(a[j], b[j], t)), r = lerp(a[3], b[3], t), r2 = lerp(a[4], b[4], t); p[0] = p[0] * s + c * r; p[2] += sn * r2; const nn = norm([c, 0, sn]), back = sn > 0.4 ? 1 : 0, [c0, c1] = coatC(p, 0.4); if (c * s < -0.85 && i < 2) continue; B.lock(p, nn, lay(nn, [c * 0.15, -1, 0.35 + 0.3 * back], 0.08 + 0.08 * back), (0.1 + R() * 0.08) * lerp(a[5], b[5], t) * (1 + back * 0.5), 0.017 + 0.02 * lerp(a[5], b[5], t) * R(), c0, c1, blend(a[6], b[6], t)); } };
   for (const [n, s] of [['0', 1], ['1', -1]]) {
-    legLocks(n, s, [[0.33, 1.95, -0.64, 0.1, 0.17, 1.5, ['chest', 1]], [0.41, 1.72, -0.79, 0.15, 0.25, 1.5, ['chest', 0.7, 'f' + LR[n] + 'U', 0.3]], [0.415, 1.45, -0.92, 0.175, 0.245, 1.4, ['f' + LR[n] + 'U', 1]], [0.42, 1.14, -0.76, 0.13, 0.18, 1.2, ['f' + LR[n] + 'U', 0.7, 'f' + LR[n] + 'L', 0.3]], [0.4, 0.9, -0.65, 0.09, 0.11, 1, ['f' + LR[n] + 'L', 1]], [0.4, 0.3, -0.77, 0.056, 0.062, 0.55, ['f' + LR[n] + 'L', 1]]], lesser ? 120 : 380);
+    legLocks(n, s, [[0.33, 1.95, -0.64, 0.1, 0.17, 1.5, ['chest', 1]], [0.41, 1.72, -0.79, 0.15, 0.25, 1.5, ['chest', 0.7, 'f' + LR[n] + 'U', 0.3]], [0.415, 1.45, -0.92, 0.175, 0.245, 1.4, ['f' + LR[n] + 'U', 1]], [0.42, 1.14, -0.76, 0.14, 0.19, 1.2, ['f' + LR[n] + 'U', 0.7, 'f' + LR[n] + 'L', 0.3]], [0.4, 0.9, -0.65, 0.12, 0.145, 1.05, ['f' + LR[n] + 'L', 1]], [0.4, 0.3, -0.77, 0.084, 0.088, 0.6, ['f' + LR[n] + 'L', 1]]], lesser ? 120 : 380);
     legLocks(n, s, [[0.1, 1.84, 0.84, 0.07, 0.12, 1.5, ['hips', 1]], [0.19, 1.73, 0.86, 0.14, 0.23, 1.5, ['hips', 1]], [0.27, 1.6, 0.9, 0.17, 0.305, 1.4, ['hips', 0.6, 'h' + LR[n] + 'U', 0.4]], [0.31, 1.33, 0.78, 0.158, 0.28, 1.4, ['h' + LR[n] + 'U', 1]], [0.32, 1.25, 0.72, 0.135, 0.23, 1.2, ['h' + LR[n] + 'U', 1]], [0.32, 1.0, 0.6, 0.095, 0.15, 1, ['h' + LR[n] + 'U', 0.3, 'h' + LR[n] + 'L', 0.7]], [0.32, 0.66, 1.0, 0.05, 0.07, 0.6, ['h' + LR[n] + 'L', 1]]], lesser ? 100 : 330);
   }
   /* and on the meat of the shoulder and the thigh, from the very skin of it */
@@ -299,7 +301,7 @@ if (uUnmake > 0.0 && hole_ < uUnmake * 1.05 - 0.02) discard;`,
   float run_ = texture2D(noiseTex, vec2(vRest.z * 0.8 - uTime * 0.35, vRest.x * 1.1)).g, core_ = smoothstep(0.42, 0.72, run_) * smoothstep(0.55, 1.0, in_) * uWhite;
   vec3 fire_ = mix(mix(red, vec3(1.0, 0.2, 0.035), uWhite * in_), vec3(1.5, 0.95, 0.5), core_);
   outgoingLight += fire_ * in_ * in_ * (uSeam * (0.35 + 1.3 * crawl) * (1.0 - 0.35 * uWhite) + wave * 1.6);
-  outgoingLight += mix(red, vec3(1.0, 0.86, 0.72), uWhite) * sc_ * (uScript * (0.4 + 1.2 * crawl) + wave * 0.5);
+  outgoingLight += mix(red, mix(vec3(1.0, 0.36, 0.1), vec3(1.0, 0.84, 0.62), smoothstep(0.38, 0.66, run_)), uWhite) * sc_ * (uScript * mix(0.4 + 1.2 * crawl, 0.35 + 1.5 * run_, uWhite) + wave * 0.5);
   outgoingLight += vec3(0.62, 0.4, 0.2) * ey_ * 0.55;
   if (uUnmake > 0.0) { float e_ = 1.0 - smoothstep(0.0, 0.07, hole_ - uUnmake * 1.05 + 0.02); outgoingLight += mix(red, hot, 0.5) * e_ * 1.4; } }`,
   });
