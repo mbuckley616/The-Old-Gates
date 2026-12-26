@@ -1320,7 +1320,7 @@ function farm(scene) {
   const W = (lx, lz) => [s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw)];
   let q = W(-0.5, 2.2); crate(M, q[0], q[1], 0.45, s.yaw + 0.2); q = W(0.5, 2.3); crate(M, q[0], q[1], 0.36, s.yaw - 0.4); q = W(-1.6, 2.0); barrel(M, q[0], q[1]); q = W(1.6, 2.6); lampPost(M, q[0], q[1]);
   M.at(s.x, y, s.z, s.yaw).ink(0x7a5a2a, SURF.cloth).cloth([-1.6, 2.5, 0.9], [1.6, 2.5, 0.9], [1.6, 2.0, 2.9], [-1.6, 2.0, 2.9], 0.2); M.ink(C.woodD, SURF.wood).box(-1.55, 1.0, 2.9, 0.04, 1.0, 0.04).box(1.55, 1.0, 2.9, 0.04, 1.0, 0.04);
-  fence(M, 92, 252, 92, 262); fence(M, 92, 262, 104, 266);
+  fence(M, 92, 252, 92, 262); fence(M, 92, 262, 102.4, 265.5);   /* it ends against the oak there, which grew up through its last post */
   scene.add(M.mesh('farm'));
 }
 
