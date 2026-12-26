@@ -30,11 +30,11 @@ export const WAYS = [
 export const THINGS = [
   { n: 1, id: 'light', x: 620, z: -5250, name: 'The dark lighthouse', sub: 'climb it and light it, and it burns every night after. A bed in it' },
   { n: 2, id: 'perch', x: 2950, z: -3650, name: 'The ship on the rock', sub: 'a whole ship, forty metres up a pillar of stone. Only the great jump reaches her deck' },
-  { n: 3, id: 'town', x: 1080, z: -3980, name: 'The drowned town', sub: 'roofs under your keel and one church tower dry. Anchor and dive' },
+  { n: 3, id: 'town', x: 1080, z: -3980, name: 'The drowned town', sub: 'roofs under your keel, one church tower dry. Climb it; dive, if diving stays' },
   { n: 4, id: 'rings', x: 620, z: -7250, name: 'The five rings', sub: 'stone rings on five sheer rocks, in a line. Glide through all five' },
-  { n: 5, id: 'fog', x: -1050, z: -4750, name: 'The fog that stays', sub: 'eleven ships moored side by side inside it, nobody aboard. Cross them deck to deck' },
+  { n: 5, id: 'fog', x: -1050, z: -4750, name: 'The fog that stays', sub: 'eleven ships moored side by side in it, nobody aboard. Walk them deck to deck' },
   { n: 6, id: 'back', x: 4250, z: -4350, name: 'The island that breathes', sub: 'never twice in one place. When it dives, only the magic sprint gets you off' },
-  { n: 7, id: 'ice', x: -950, z: -8250, name: 'The blue ice', sub: 'a drifting mountain of ice with a hall in it, and something in the hall' },
+  { n: 7, id: 'ice', x: -950, z: -8250, name: 'The blue ice', sub: 'a drifting mountain of ice. Walk into its hall. There is something in the hall' },
 ];
 export const len = (P) => P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
 export const at = (P, d) => { for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d <= l || i === P.length - 1) { const t = Math.min(1, d / l); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]; } d -= l; } };
