@@ -515,7 +515,7 @@ function helm(B, s, H) {
 
 // Things held: built once per kind, cloned per holder. Each lies along -Z from the grip at its origin.
 const _held = {};
-const metal = () => lambert({ vertexColors: true }, { key: 'metal', fpars: '#define RIM_K 1.6', flight: RIM });
+export const metal = () => lambert({ vertexColors: true }, { key: 'metal', fpars: '#define RIM_K 1.6', flight: RIM });
 // An arrow is wood, iron and feather, and takes almost none of the sky's light on its edges: with a blade's share a
 // thing this thin was all edge, and bright white from end to end (his note of 9 Dec, Session 3186). `ARROW` is the
 // one kind there is yet: the kinds and tiers to come are told apart by these four colours, the vanes' first.

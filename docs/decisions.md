@@ -6,13 +6,34 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
-### The new people, the dark hall and floating (local, 2026-12-26, 21:01 to 21:09 UTC; the control room)
+### Everyone in the new look, and a camera that stays put (local, 2026-12-26, 21:58 to 22:04 UTC; the control room)
+**Should I switch everyone over now?** (Session 3676: men's longer, deeper jaws and the rounder smile.)
+**Michael:** Yes (a tap, no note). *Built:* Session 3674.
+**Is the fight at the top of the round tower worth the climb?** (Session 3666.)
+**Michael:** "Everything looks right - leaving a note here though that I don't know if I like the new camera angle auto adjust for
+the climb. It's affected other areas of the game and it feels somewhat annoying now." The archer and the theatre stand as they
+are. *In hand:* Session 3684 takes out every turn and tilt the view made by itself (3665 and 3672); what stays is the body
+drawn see-through near the lens.
+**Is one drink back from a group about right?** (Session 3673, the red flask on the ground; 22:03.)
+**Michael:** Yes (a tap, no note).
+**Should the glowing metal in Ironhaven's ironworks burn you?** (Session 3675; 22:04.)
+**Michael:** Yes (a tap, no note). *In hand:* Session 3685.
+
+### The new people, floating, the wisps and the well (local, 2026-12-26, 21:01 to 21:40 UTC; the control room)
 **Should everyone in the game get the new look?** (Sessions 3646, 3647 and 3658.)
 **Michael:** Not yet. "We're almost there - I think the chins / jaws are too short. I think for women they're almost right, but the jaws look really shallow/small for the men. Also, smiling is off a bit for the 'pleased' expression. the top lip bends too much in the middle (I think that's what's off?)" *Done:* Session 3676, and asked again.
 **Floating in place, is it what you meant?** (Session 3664.)
 **Michael:** "Yes, better, but maybe a bit of arm movement, akin to wading water, would help sell it a bit more. Also - I am now wondering if we should be able to glide directionally / strafe glide. For example, If I am gliding in place, and then hold S to go backwards, the top half should lean back and lead the movement, and the legs should be trailing the movement. Same idea with left or right side strafe. Basically, make gliding a bit less stiff." *In hand:* Session 3677.
 **The dark hall of the Crypt of Embers, is it right now?** (Session 3659.)
 **Michael:** Yes (a tap, no note).
+**Is being blown off the bridge fair and fun, or just annoying?** (Session 3667: the Wind gate's wisps and gargoyles, on test links; 21:17.)
+**Michael:** "Wisps are a great addition, and maybe we have one per element for each gate type? Gargoyles are solid, but the first one I fought was partially inside of a wall." *In hand:* Session 3679 for the wall, 3680 for a wisp to each of the other five kinds of gate, on test links.
+**The ride up the well in the flooded dungeon, is it the big moment it should be?** (Session 3655; 21:20.)
+**Michael:** "It's pretty cool - the side room that has the chest doesn't make sense though - how would that not fill with water?" *In hand:* Session 3678, a flood door the water itself swings shut.
+**The last carving in the flooded dungeon; the camera in tight places.** (Sessions 3663 and 3665; 21:12 to 21:17.)
+**Michael:** Yes to both (taps, no notes).
+**The cloaks' patterns; the stair under the lake; the fight at the bottom of the flooded dungeon; horses that go the way you push; Ironhaven's faults.** (Sessions 3640, 3662, 3656, 3661 and 3668; 21:27 to 21:40.)
+**Michael:** Yes to all five (taps, no notes). With 3656 passed as it is, the bow stays as strong there as it was.
 
 ### The Healing Draught, the Wind gate's boss and the chase (local, 2026-12-26, 20:48 to 20:52 UTC; the control room)
 **What should a Healing Draught be?** (DECISION #3181; `docs/devlog/3664.md` has what was counted.) A, a pickup that refills one

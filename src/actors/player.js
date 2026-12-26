@@ -132,8 +132,10 @@ export function stillAt(zone, x, z) { for (const s of STILLS) if (s.zone === zon
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
 /* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
    while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
-   and it sinks no faster. First guesses, both */
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5 };
+   and it sinks no faster. First guesses, both. `drift` is the pace a floating body is carried backwards or to a side
+   (his note of 26 Dec 2026; Session 3677), gathered at up to `push` metres a second a second, and at `brake` while there
+   is still a flight's way to lose */
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -357,7 +359,7 @@ export class Player extends Actor {
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
     this.gliding = this.canGlide && ctl && !this.grounded && this.mode === 'move' && I.down('jump') && !this.glideOut && this.wet < 0.1
       && (this.gliding || (this.vel.y <= 0 && this.airT > 0.18 && this.mp > GLIDE.start));
-    if (!this.gliding) { this.glideTurn = 0; this.hover = damp(this.hover || 0, 0, 6, dt); }
+    if (!this.gliding) { this.glideTurn = 0; this.onward = this.coasting = false; this.driftR = this.driftF = 0; this.hover = damp(this.hover || 0, 0, 6, dt); }
     /* food mends slowly (game/state.js, `useItem`; docs/design/healing.md): what it gave at once it gives over ten seconds
        of the game's own time, and health lost by any road since the last step stops what is left of it */
     /* what a changed drink leaves running (game/brew.js; Session 3458): its time, in the game's own seconds */
@@ -412,9 +414,9 @@ export class Player extends Actor {
       if (this.gliding) {
         // borne forward the way the body lies. It runs on magicka as a sprint runs on stamina, and it never climbs (the
         // fall is held in Actor.physics). Left and right bank it: the stick's side is a rate of turn, eased in and out
-        // as a bank is and kept for as long as the stick is held, and the camera comes round with it (Cam.update). It
-        // was a heading to turn to, so a held key turned the body a quarter round and then flew straight. Forward or
-        // back alone still brings it round to where the stick points, at a glider's rate and no faster.
+        // as a bank is and kept for as long as the stick is held with forward, and the camera comes round with it (Cam.update). It
+        // was a heading to turn to, so a held key turned the body a quarter round and then flew straight. Forward
+        // alone still brings it round to where the stick points, at a glider's rate and no faster.
         // The mouse is a stick as well (`glideAim`, kept by Cam.update): the view pushed to one side is a bank to that
         // side, held for as long as the view is left there, and brought back to the middle it is straight flight. While
         // it is off the middle, forward does not bring the body round to the view: that was what ended a bank made
@@ -423,16 +425,28 @@ export class Player extends Actor {
         // With no way asked for it goes nowhere (his note of 26 Dec 2026: "You should be able to glide in place"; Session
         // 3664): what way it has dies away over a second or so, it stands upright on the air and sinks as gently as it
         // did, the view is free, and the body comes round to it slowly, so that forward then is the way you look.
-        const quick = I.down('sprint') && has, gsp = has ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
+        // Back, left or right without forward is a drift (his note of 26 Dec 2026: "glide directionally / strafe glide";
+        // Session 3677): the body goes that way at `GLIDE.drift` and goes on facing the way you look. What decides is
+        // whether forward is held (`onward`), never the pace. From full flight nothing snaps: back brakes first, and a
+        // side alone goes on being the bank it was for as long as there is a flight's way on, less of it as that dies,
+        // and is the drift to that side by the time it has.
+        const onward = this.onward = has && mv[1] > (this.onward ? 0.25 : 0.4) * Math.hypot(mv[0], mv[1]), adrift = has && !onward;
+        const quick = I.down('sprint') && onward, gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
         this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
-        const side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) : 0;
-        this.hover = damp(this.hover || 0, has ? 0 : 1, has ? 5 : 2.6, dt); if (!has) this.glideAim = 0;
+        const way = smooth(6, 10, this.vel.x * this.fx + this.vel.z * this.fz), side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) * (onward ? 1 : way) : 0;
+        this.hover = damp(this.hover || 0, onward ? 0 : 1, onward ? 5 : 2.6, dt); if (!onward) this.glideAim = 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
         if (!aim) this.glideAim = damp(this.glideAim, 0, 3, dt);
         this.glideTurn = damp(this.glideTurn, clamp(aim - side, -1, 1) * GLIDE.bank, 5, dt); this.yaw += this.glideTurn * dt;
-        if (has && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
-        if (!has) this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * 2, -GLIDE.turn * 0.7 * dt, GLIDE.turn * 0.7 * dt);
-        { const k = has ? 2.4 : 1.7; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
+        if (onward && !side && !aim) this.yaw += clamp(angDelta(this.yaw, wantYaw), -GLIDE.turn * dt, GLIDE.turn * dt);
+        if (!onward) { const q = adrift ? 1 : 0.7; this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * (adrift ? 3 : 2), -GLIDE.turn * q * dt, GLIDE.turn * q * dt); }
+        if (onward) this.coasting = true; else if (adrift) this.coasting = false;
+        if (adrift) {
+          const gx = wx * GLIDE.drift - this.vel.x, gz = wz * GLIDE.drift - this.vel.z, d = Math.hypot(gx, gz), most = lerp(GLIDE.push, GLIDE.brake, smooth(5.5, 8, Math.hypot(this.vel.x, this.vel.z)));
+          if (d > 1e-5) { const k = Math.min(d * (1 - Math.exp(-5 * dt)), most * dt) / d; this.vel.x += gx * k; this.vel.z += gz * k; }
+        } else { const k = onward ? 2.4 : this.coasting ? 1.7 : 3.4; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
+        /* which way the body is asked to lean, in its own space (right, and forward), for actors/anim.js */
+        const cs3 = Math.cos(this.yaw), sn3 = Math.sin(this.yaw); this.driftR = adrift ? wx * cs3 - wz * sn3 : 0; this.driftF = adrift ? -wx * sn3 - wz * cs3 : 0;
       } else {
         if (this.icy && G.schools) G.schools.skate(this, dt, wx, wz, has, sprint);
         else { this.vel.x = damp(this.vel.x, wx * sp, acc, dt); this.vel.z = damp(this.vel.z, wz * sp, acc, dt); }
@@ -567,9 +581,12 @@ export class Player extends Actor {
     this.drawing = !!shot; this.aiming = !!shot && !!shot.def.drawn;
     this.aimPitch = !shot ? 0 : at ? Math.atan2((at.aimAt ? at.centre(_a).y : at.pos.y + at.height * 0.6) - this.pos.y - 1.43, Math.max(this.dist(at), 0.5)) : clamp(0.03 - G.cam.pitch, -0.7, 0.9);
     /* a body going up onto a ledge is carried there: nothing falls and nothing is pushed while it is */
+    const px0 = this.pos.x, pz0 = this.pos.z;
     /* nothing lands for a moment on one who has just got up (TAKEN.grace) */
     if (G.t < this.upT) this.iframe = true;
     if (this.mode !== 'mantle' && this.mode !== 'rest' && this.mode !== 'ride' && !(this.down && this.down.phase === 'held') && !this.borne && this.mode !== 'dive' && !this.drowned) this.physics(dt);
+    /* how fast the body has truly gone, whatever it was pushed at: a drift that a wall has stopped leans little (Session 3677) */
+    if (this.gliding && dt > 0) this.gone = damp(this.gone || 0, Math.min(Math.hypot(this.pos.x - px0, this.pos.z - pz0) / dt, 30), 8, dt); else this.gone = 0;
     if (this.drowned) G.diving.settle(this, dt);
     this.tickBody(dt);
     if (this.post > 0 && G.t - this.postT > 1.5) this.post = Math.max(0, this.post - 25 * dt);
@@ -583,7 +600,7 @@ export class Player extends Actor {
     if (this.deadAir && (!this.dead || this.grounded || this.wet > 0.3 || this.deadT > 8)) this.deadAir = false;
     const hung = this.dead && this.deadAir; if (hung) { const a = this.airPin; a.pin.x = this.pos.x; a.pin.y = this.pos.y + 0.95; a.pin.z = this.pos.z; }
     const rise = riseOf(this); s.limp = hung ? this.airPin : this.dead ? null : limpOf(this); s.rise = rise;
-    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0; s.hover = this.hover || 0;
+    s.mode = hung ? 'air' : this.dead ? 'dead' : rise >= 0 && rise < 0.5 ? 'stagger' : this.mode === 'roll' && !hop ? 'roll' : this.mode === 'stagger' ? 'stagger' : this.mode === 'mantle' || (!this.grounded && this.airT > 0.09) ? (this.gliding || this.missile ? 'glide' : 'air') : 'move'; s.missile = this.missile; s.dive = this.dive || 0; s.hover = this.hover || 0; s.driftR = this.gliding ? this.driftR : 0; s.driftF = this.gliding ? this.driftF : 0; s.gone = this.gone || 0; s.gazeYaw = this.gliding ? angDelta(this.yaw, G.cam.yaw) : 0; s.gazePitch = this.gliding ? 0.12 - G.cam.pitch : 0;
     if (G.diving && (this.mode === 'dive' || this.breach)) G.diving.pose(this, s, dt);
     const man = this.mode === 'mantle';
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
@@ -629,7 +646,8 @@ export class Player extends Actor {
     /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
-    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.5 * (this.hover || 0) /* upright on the air it hangs from hand to hand (Session 3664) */ : 0, 5, dt);
+    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.75 * (this.hover || 0) /* upright on the air it hangs from the shoulders and trails (Session 3677) */ : 0, 5, dt);
+    this.cape.held = 1 - (this.gliding ? this.hover || 0 : 0); this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt);   /* and the hands, which scull, let go of its hem */
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
@@ -676,7 +694,7 @@ export class Cam {
       /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
       let turn = -I.lookX * 0.0024 * I.sens;
-      if (p.gliding && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
+      if (p.gliding && p.onward && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
       this.yaw += turn - I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }

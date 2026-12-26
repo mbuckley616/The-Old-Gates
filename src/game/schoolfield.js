@@ -5,6 +5,8 @@
 import { G, say } from './ctx.js';
 import { S, equip } from './state.js';
 import { spawnFoes } from '../actors/foes.js';
+import { MixPage } from '../ui/mixpage.js';
+import { ACTIONS } from './mixed.js';   /* a power for each action (Session 3682), on a line of its own */
 
 /* level grass on the vale's south shore: nothing stands on it for thirty metres round, and the bay is sixty metres north */
 export const FIELD_AT = [600, 604, 0], HILL_AT = [2, 522, -0.79];
@@ -34,11 +36,13 @@ export const Field = {
     const e = this.e = document.createElement('div'); e.className = 'schools'; (document.querySelector('.hud') || ui || document.body).appendChild(e);
   },
   show(on) { this.e.classList.toggle('on', on); this.seen = ''; },
-  begin() { const b = S.c.schoolsBegin || {}; this.at = Math.max(0, WEAPONS.findIndex((w) => w[0] === S.c.equip.weapon)); if (b.school) this.S.pick(b.school); },
+  begin() { this.begun = S.c.schoolsBegin; this.S.mix.begin(this.begun); const b = S.c.schoolsBegin || {}; this.at = Math.max(0, WEAPONS.findIndex((w) => w[0] === S.c.equip.weapon)); if (b.school) this.S.pick(b.school); },
   /* the foes of the field: outlaws with a shield and a bow among them ahead, wolves to the left, the bear far off to the right.
      None is roused by you where you start, and none leaves its thing behind for good */
   rows() {
     const at = (id, kind, x, z, o) => ({ id: 'schools:' + id, kind, x, z, yaw: Math.PI, ...o });
+    /* where the course stands on the field (world/mixcourse.js) the outlaws are off to its left, with their backs to it */
+    if (S.c.schoolsBegin && S.c.schoolsBegin.mix) return [at('shield', 'bandit', 552, 592, { shield: true, weapon: 'sword', yaw: Math.PI / 2 }), at('a', 'bandit', 549, 596, { yaw: Math.PI / 2 }), at('b', 'bandit', 548, 588, { yaw: Math.PI / 2 }), at('bow', 'archer', 543, 592, { yaw: Math.PI / 2 })];
     return [at('shield', 'bandit', 599, 571, { shield: true, weapon: 'sword' }), at('a', 'bandit', 603.5, 570), at('b', 'bandit', 596, 567.5), at('c', 'bandit', 607, 566), at('bow', 'archer', 601, 562),
       at('w0', 'wolf', 566, 601), at('w1', 'wolf', 563, 606), at('w2', 'wolf', 560, 599), at('w3', 'wolf', 566, 609),
       at('bear', 'bear', 636, 584),
@@ -49,16 +53,18 @@ export const Field = {
     const p = G.player, c = this.S;
     if (I.pressed('tryWeapon') && (p.mode === 'move' || p.mode === 'attack') && !p.icy) { p.act = null; if (p.mode === 'attack') p.mode = 'move'; this.at = (this.at + 1) % WEAPONS.length; equip(WEAPONS[this.at][0]); p.armed = true; p.combatT = G.t; }
     if (I.pressed('tryMagicka')) { c.free = !c.free; say('ui_tick'); }
-    if (I.pressed('tryMoves')) { c.own = !c.own; if (p.icy) c.icy(false); say('ui_tick'); G.emit('note', c.own ? 'Movement: the lit school changes your sprint, jump and dodge' : 'Movement: the wind’s sprint, the great jump and the glide, all at once. V is the lit school’s own'); }
-    if (I.pressed('tryFoes')) { c.clear(); spawnFoes(); p.hp = p.hpMax; p.mp = p.mpMax; p.stam = p.stamMax; p.flasks = p.flaskMax; say('ui_tick'); G.emit('note', 'Enemies back, health and magicka full'); }
+    const M = c.mix; if (M.page && I.pressed('tryPage')) MixPage.open();
+    if (M.page && I.pressed('tryMoves')) { M.change(() => { M.on = !M.on; }); say('ui_tick'); G.emit('note', M.on ? 'Movement: each action has the power you chose for it' : 'Movement: the lit school changes everything at once'); }
+    else if (I.pressed('tryMoves')) { c.own = !c.own; if (p.icy) c.icy(false); say('ui_tick'); G.emit('note', c.own ? 'Movement: the lit school changes your sprint, jump and dodge' : 'Movement: the wind’s sprint, the great jump and the glide, all at once. V is the lit school’s own'); }
+    if (I.pressed('tryFoes')) { c.clear(); if (M.page) M.restart(); spawnFoes(); p.hp = p.hpMax; p.mp = p.mpMax; p.stam = p.stamMax; p.flasks = p.flaskMax; say('ui_tick'); G.emit('note', M.page ? 'Back at the start, everything full' : 'Enemies back, health and magicka full'); }
     if (I.pressed('tryHour')) { const h = G.sky.hour > 6 && G.sky.hour < 19 ? 22.5 : 10.5; G.sky.hour = h; S.w.hour = h; say('ui_tick'); }
   },
   update(c, real) {
     const hand = G.player.hand.name, kind = hand === 'bow' || hand === 'staff' || hand === 'wand' ? hand : 'blade', d = DOES[c.sel], dark = c.dark, rocks = c.stoneway.boulders.length, night = !(G.sky.hour > 6 && G.sky.hour < 19);
-    const key = [c.sel, c.lit, kind, this.at, dark, rocks, c.own, c.free, night].join(); if (key === this.seen) return; this.seen = key;
+    const key = [c.sel, c.lit, kind, this.at, dark, rocks, c.own, c.free, night, c.mix.on, c.mix.page, c.mix.page && ACTIONS.map((a) => c.mix.set[a])].join(); if (key === this.seen) return; this.seen = key;
     const line = (k, t) => '<p><i>' + k + '</i><span>' + t + '</span></p>';
     this.e.innerHTML = '<div class="row">' + KEYS.map((k, i) => '<b class="' + (k === c.sel ? 'sel ' : '') + (k === c.lit ? 'lit' : '') + '"><u>' + (i + 1) + '</u>' + NAME[k] + '</b>').join('') + '</div>'
-      + line('Weapon', c.lit ? d[kind] : '<em>Out. Press ' + (KEYS.indexOf(c.sel) + 1) + ' to light it</em>') + (d.also ? line(...d.also) : '') + line(c.own ? 'Moving' : 'V', c.own ? OWN[c.sel] : d.move) + line('F', d.big + (dark && c.sel === 'scath' ? ' <em>(on)</em>' : rocks && c.sel === 'cloch' ? ' <em>(' + rocks + ' left)</em>' : ''))
-      + '<div class="foot">Z weapon: ' + WEAPONS[this.at][1] + ' · N enemies back · G ' + (night ? 'day' : 'night') + '<br>B endless magicka: ' + (c.free ? '<em>on</em>' : 'off') + '<br>L movement: ' + (c.own ? 'the lit school changes sprint, jump and dodge' : '<em>sprint, jump and glide all at once</em>, V for the rest') + '</div>';
+      + line('Weapon', c.lit ? d[kind] : '<em>Out. Press ' + (KEYS.indexOf(c.sel) + 1) + ' to light it</em>') + (d.also ? line(...d.also) : '') + (c.mix.on ? line('P', 'Choose a power for each action') : line(c.own ? 'Moving' : 'V', c.own ? OWN[c.sel] : d.move)) + line('F', d.big + (dark && c.sel === 'scath' ? ' <em>(on)</em>' : rocks && c.sel === 'cloch' ? ' <em>(' + rocks + ' left)</em>' : ''))
+      + '<div class="foot">Z weapon: ' + WEAPONS[this.at][1] + ' · N ' + (c.mix.page ? 'back to the start' : 'enemies back') + ' · G ' + (night ? 'day' : 'night') + '<br>B endless magicka: ' + (c.free ? '<em>on</em>' : 'off') + '<br>L movement: ' + (c.mix.page ? (c.mix.on ? '<em>a power for each action</em>' : 'the lit school changes everything') + '<br>Hold 1 to 6: every action to that school' : c.own ? 'the lit school changes sprint, jump and dodge' : '<em>sprint, jump and glide all at once</em>, V for the rest') + '</div>';
   },
 };

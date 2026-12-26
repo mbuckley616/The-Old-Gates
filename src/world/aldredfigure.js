@@ -507,6 +507,12 @@ export function buildFigure(o = {}) { const k = carving(o); for (const _ of k.wo
    (Session 3587; ironhaven-kingsway.js asks for it). `buildFigure` finishes what is begun */
 export function* figureAhead(o) { const k = carving(o); while (BEGUN[k.key] === k && !k.geo && !k.work.next().done) yield; }
 const BEGUN = {};
+/* one carved elsewhere (world/aldredworker.js; Session 3669), unless it has been begun here: `buildFigure` hands it over as its own */
+export function figureMade({ scale, detail, at, index }) {
+  const key = [scale, detail, false].join(); if (BEGUN[key]) return;
+  const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, new THREE.BufferAttribute(at[k][0], at[k][1])); g.setIndex(new THREE.BufferAttribute(index, 1));
+  BEGUN[key] = { key, geo: g, work: [] };
+}
 const carving = ({ scale = 3, detail = 1, fine = false } = {}) => { const key = [scale, detail, fine].join(); let k = BEGUN[key]; if (!k) { k = BEGUN[key] = { key, geo: null, work: null }; k.work = carve({ scale, detail, fine }, k); } return k; };
 function* carve({ scale, detail, fine }, out) {
   const prims = sculpt(); yield; const F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);

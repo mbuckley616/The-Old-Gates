@@ -59,6 +59,6 @@ G.on('foes', (add) => { if (!add) syncMoody(); });
 
 /* the link's row for game/jumps.js: `ready` is that file's own way of making a character who has begun */
 export const moodsJump = (ready) => ({
-  name: 'The new bodies: faces that show what they feel', what: 'A clear morning by the west road, on a floor of boards, with the new bodies switched on for this link only. Ten people stand in a row six metres ahead with a word over each: calm, noticing, pleased, amused, wary, angry, afraid, sad, in pain, tired. Each is calm until you come within a few steps of them, then takes the look they are named for and holds it until you walk on. Bodies only: nobody speaks.',
+  name: 'The new bodies: faces that show what they feel', what: 'A clear morning by the west road, on a floor of boards. Ten people stand in a row six metres ahead with a word over each: calm, noticing, pleased, amused, wary, angry, afraid, sad, in pain, tired. Each is calm until you come within a few steps of them, then takes the look they are named for and holds it until you walk on. Bodies only: nobody speaks.',
   hour: 8.5, at: [SHOW.x - Math.sin(SHOW.yaw) * 6, SHOW.z - Math.cos(SHOW.yaw) * 6, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { ready(); setFlag('people-all'); setFlag(FLAG); }, open() { G.cam.pitch = -0.06; },
 });
