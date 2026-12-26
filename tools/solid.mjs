@@ -141,6 +141,18 @@ export const THINGS = {
   'hall-arch': { jump: 'gate-secret-top', thick: 3, x: 19.5, z: -61, r: 7, under: 60, top: 12 },
   'hall-sill': { jump: 'gate-secret-top', thick: 3, x: 36.5, z: -58, r: 9, under: 58, top: 12 },
   'hall-secret': { jump: 'gate-secret-top', thick: 3, x: 38.5, z: -47, r: 10, under: 54, top: 8 },
+  /* the Vault of the Tide (Session 3630); `drain`: with its water let out, or a body let fall floats on it and is called a body on air */
+  'vault-quay': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: 0, z: -58, r: 14, under: 72, top: 24 },
+  'vault-landing': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: -6, z: -58, r: 13, under: 80, top: 24 },
+  'vault-bridge': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: 0, z: 14, r: 13, under: 86, top: 20 },
+  'vault-giant': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: 0, z: -17, r: 17, under: 72 },
+  'vault-hands': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: 0, z: -17, r: 17, under: 86, top: 28 },
+  'vault-steps': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: -7, z: 54, r: 14, under: 72, top: 30 },
+  'vault-floor': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: -5, z: 39, r: 16, under: 20 },
+  'vault-pillars': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: 8, z: 94, r: 17, under: 12 },
+  'vault-well': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 105.5, r: 8, under: 12 },
+  'vault-ledge': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 112, r: 8, under: 35, top: 12 },
+  'vault-gallery': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 88, r: 14, under: 65, top: 14 },
   lair: { jump: 'troll-lair', mod: 'world/lair.js', key: 'LAIR', dx: -20, r: 36 },   /* the troll's spur, from its forecourt to the mountain behind it (Session 3443) */
   /* the country round Ironhaven (Session 3571) */
   'ih-eyrie': { jump: 'ironhaven-eyrie', mod: 'world/ironhaven-heath-reach.js', key: 'EYRIE', r: 15 },
@@ -159,7 +171,7 @@ export const THINGS = {
 async function probe(T) {
   const { Actor } = await import('./src/actors/actor.js'), Land = G.Land, out = { notes: [] };
   G.noDraw = true; if (G.hud) G.hud.drawMini = () => {};
-  if (T.jump) { if (!G.jump(T.jump)) return { err: 'no jump-in called ' + T.jump }; G.run(40, 1 / 30); }
+  if (T.jump) { if (!G.jump(T.jump)) return { err: 'no jump-in called ' + T.jump }; G.run(40, 1 / 30); if (T.drain) { G.S.w.tide = { in: false, at: -1e9 }; G.run(4, 1 / 30); } }
   let cx = T.x, cz = T.z;
   if (T.fwd !== undefined) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
   if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; if (typeof o === 'function') { o = o(...(T.args || [])); if (Array.isArray(o)) o = { x: o[0], z: o[1] }; } cx = o.x + (T.dx || 0) + (T.s ? o.ax * T.s : 0); cz = o.z + (T.dz || 0) + (T.s ? o.az * T.s : 0); }

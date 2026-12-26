@@ -14,6 +14,8 @@ export function vaultSounds(def, { tone, hiss }) {
   /* struck while the water moves: a hand laid on the bronze */
   def('vault_dull', 0.5, 0.2, (v, t, p) => { tone(v, t, { f: 146 * p, to: 128, dur: 0.24, a: 0.002, vol: 0.5 }); tone(v, t, { f: 311 * p, dur: 0.1, a: 0.002, vol: 0.2 }); hiss(v, t, { f: 900, q: 0.9, dur: 0.05, a: 0.001, vol: 0.3 }); });
   def('vault_drip', 1.2, 0.8, (v, t, p) => { const f = rnd(700, 1500) * p; tone(v, t, { f, to: f * 1.7, dur: 0.05, a: 0.003, vol: 0.16 }); tone(v, t + 0.07, { f: f * 0.7, to: f, dur: 0.05, a: 0.003, vol: 0.05 }); });
+  /* what still runs, heard in the mouth of the passage: small water in a long stone room */
+  def('vault_run', 3, 0.7, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 620, q: 1.1, dur: 2.8, a: 1.1, hump: 1, vol: 0.34 }); for (let i = 0; i < 9; i++) { const f = rnd(380, 980) * p; tone(v, t + 0.2 + rnd(0, 2.2), { f, to: f * rnd(1.2, 1.7), dur: 0.09, a: 0.012, vol: rnd(0.03, 0.1) }); } });
   /* the last of it down a drain */
   def('vault_gulp', 2.4, 0.5, (v, t, p) => { for (let i = 0; i < 9; i++) { const f = rnd(60, 150) * p; tone(v, t + i * 0.2 + rnd(0, 0.12), { f, to: f * 1.8, dur: 0.16, a: 0.02, vol: 0.34 * (1 - i / 12) }); } hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 500, to: 120, q: 0.6, dur: 2, a: 0.1, vol: 0.7 }); });
   def('vault_plunge', 2, 0.5, (v, t, p) => { hiss(v, t, { f: 1400 * p, to: 420, q: 0.5, dur: 0.2, a: 0.002, vol: 1 }); tone(v, t, { f: 92 * p, to: 34, dur: 0.5, a: 0.003, vol: 0.8 }); hiss(v, t + 0.08, { buf: 'pink', ft: 'lowpass', f: 1800, to: 300, q: 0.5, dur: 1.4, a: 0.05, vol: 0.7 }); });
