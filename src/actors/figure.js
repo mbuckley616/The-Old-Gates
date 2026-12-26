@@ -345,7 +345,7 @@ function head(M, s, Q) {
     eyes(M, s, Q, skin);
     ears(M, s, Q, skin, s.hairStyle === 'long' && !s.helm && !s.hood);
   }
-  if (s.beard) beard(M, s, Q, phiOf, nu, YS, jm);
+  if (s.beard) beard(M, s, Q, phiOf, nu, YS, jm, P);
   hairOn(M, s, Q);
 }
 
@@ -399,7 +399,7 @@ function ears(M, s, Q, skin, hid) {
   }
 }
 
-function beard(M, s, Q, phiOf, nu, YS, jm) {
+function beard(M, s, Q, phiOf, nu, YS, jm, P) {
   /* a coat of hair on the face's own corners, and thinned to nothing at its edges: at the cheek, round the lips and under
      the jaw it grows out of the skin (the skin's colour, and no thickness), so close to it has no edge like a mask's */
   const col = C(s.beard === 1 || s.beard === true ? s.hair : s.beard), skin = C(s.skin), full = !!s.beardFull, T = full ? 0.0105 : 0.0034;
@@ -412,9 +412,9 @@ function beard(M, s, Q, phiOf, nu, YS, jm) {
     return m;
   };
   const rows = YS.map((y, j) => j).filter((j) => YS[j] < 1.684), cols = Array.from({ length: nu }, (_, i) => i);
-  const M0 = rows.map((j) => cols.map((i) => { const phi = phiOf(i, YS[j]), p = headAt(YS[j], phi); return cover(p[0], YS[j], phi); }));
+  const M0 = rows.map((j) => cols.map((i) => cover(P[j * nu + i][0], YS[j], phiOf(i, YS[j]))));   /* (the face's own points, made once) */
   M.grid(nu, rows.length, (i, jj) => {
-    const j = rows[jj], y = YS[j], phi = phiOf(i, y), p = skinAt(y, phi), m = M0[jj][i], n = outOf(p);
+    const j = rows[jj], y = YS[j], p = P[j * nu + i], m = M0[jj][i], n = outOf(p);
     const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = 0.0005 + T * m * lump, drop = full ? 0.017 * m * sm(1.605, 1.568, y) * sm(0.062, 0.03, Math.abs(p[0])) : 0;
     const q = [p[0] + n[0] * t, p[1] + Math.min(0, n[1]) * t - drop, p[2] + n[2] * t - drop * 0.25];
     return { p: q, c: mixc(mul(skin, 0.9), mul(col, 0.8 + 0.3 * lump), Math.pow(Math.min(1, m * 1.25), 0.7)), w: wHead(p[0], y, p[2], j === jm ? -1 : j === jm + 1 ? 1 : 0) };

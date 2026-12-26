@@ -18,7 +18,6 @@ import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
-import { buildFigure as buildWas } from './figure-3543.js';   /* the body as Session 3543 left it, kept for the row's comparison (Session 3609) */
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -253,11 +252,14 @@ export function showRows() {
 }
 
 /* asked whenever the world's enemies are made (a new game, a jump-in, a rest), as Varek and the statue are */
+/* the body as Session 3543 left it, kept for the row's comparison (Session 3609): fetched only when the row is made, so the ordinary game never loads it */
+let buildWas = null, wasAsked = false;
 export function syncPeople() {
   const p = G.player, want = figureLevel();
   if (p && p.rig && (p.rig.level || null) !== want) p.rebuild();
   const show = !!flag('people-new');
   if (!show && G.shown) { for (const a of G.shown) { a.dispose(); const i = G.actors.indexOf(a); if (i >= 0) G.actors.splice(i, 1); } G.shown = null; G.peopleDeck.dispose(); G.peopleDeck = null; }
+  if (show && !G.shown && !buildWas) { if (!wasAsked) { wasAsked = true; import('./figure-3543.js').then((m) => { buildWas = m.buildFigure; syncPeople(); }); } return null; }
   if (show && !G.shown) { G.peopleDeck = buildDeck(); const look = { ...p.plain }; G.shown = showRows().map((o) => new Shown(o, look)); G.actors.push(...G.shown); }
   return G.shown || null;
 }
