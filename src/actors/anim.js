@@ -7,6 +7,7 @@ import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
 import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
+import { underPose } from './underwater-pose.js';   /* (Session 3614) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _d = new V3(), _e = new V3(), _u = new V3(), _l = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _mid = new V3();
@@ -471,6 +472,7 @@ export class HumanAnim {
       else { sampleMove(SWIM_LEG, c, this.f0, _fd, this.out); this.f1.copy(this.f0); this.f1.x = -this.f1.x; }
       P.lean = 0; P.crouch = 0; P.head = cr ? 0.62 : 0.75 + 0.25 * lift; P.twist = 0; snap = cr ? 18 : 14;
       this.pole = cr ? 1 : 0;
+    } else if (mode === 'under') { hipsY = underPose(this, s, P); fw = 1; snap = 11;   /* under the water (actors/underwater-pose.js; Session 3614) */
     } else if (mode === 'air' && s.gesture === 'mantle') {
       /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The
          hands are on the edge and stay there in the world while the body goes up past them. Caught with the chest at
@@ -533,6 +535,7 @@ export class HumanAnim {
     this.sw = damp(this.sw || 0, mode === 'swim' ? 1 : 0, 5, dt); this.rig.swim = this.sw;
     this.cpole = damp(this.cpole || 0, mode === 'swim' && this.pole ? 1 : 0, 6, dt);
     if (this.sw > 0.001) { pitch += (this.swPitch || -1.18) * this.sw; hipsY = lerp(hipsY, (mode === 'swim' ? hipsY : 1.1) + Math.sin(this.t * 2.1) * 0.015, this.sw); }
+    if (mode === 'under' || this.ud > 0.001) { this.ud = damp(this.ud || 0, mode === 'under' ? 1 : 0, 7, dt); pitch += this.udPitch * this.ud; this.rig.deep = this.ud; }   /* and one under it, whichever way the body lies (Session 3614) */
 
     /* at rest (game/rest.js; Session 3459): `s.rest` is { kind, k, h }, `k` how far down into it the body is (0 on its
        feet, 1 settled) and `h` how high what it rests on stands over where the body is. Seated ('sit'): on the ground,
@@ -630,6 +633,7 @@ export class HumanAnim {
     /* and a swimmer's crawl rolls the body about its length with the arms */
     this.swRoll = damp(this.swRoll || 0, mode === 'swim' ? this.swRollTo || 0 : 0, 9, dt);
     if (Math.abs(this.swRoll) > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), this.swRoll * this.sw));
+    if (this.ud > 0.001 && this.udRoll) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), this.udRoll * this.ud));
     b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
     b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
     // the head keeps level, and turns to what it is looking at
