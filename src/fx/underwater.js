@@ -34,7 +34,7 @@ void main(){
     float deep = -w.y; vec3 n = normalize(cross(dFdx(w), dFdy(w))); if (dot(n, d) > 0.0) n = -n;
     c *= mix(vec3(1.0), exp(-deep * vec3(0.085, 0.012, 0.018)), trans);          /* the red goes first */
     float up = smoothstep(0.12, 0.75, n.y), f = net(w.xz + uSun.xz / max(uSun.y, 0.3) * deep, uTime);
-    c *= 1.0 + trans * up * uDay * smoothstep(0.1, 0.9, deep) * exp(-deep * 0.03) * (f * 2.6 - 0.42);
+    c *= 1.0 + trans * up * uDay * smoothstep(0.1, 0.9, deep) * exp(-deep * 0.03) * (min(f, 0.62) * 2.3 - 0.4);
   }
   /* shafts: the same net, wide and soft, seen edge on in the water between */
   if (uOpen > 0.01) {

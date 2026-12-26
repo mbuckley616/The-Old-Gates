@@ -97,7 +97,7 @@ export function buildSite() {
     }
   }
   /* the day that finds its way in over the pocket and the hollow: cracks in the roof, too narrow for a hand */
-  const D = new Mesher(36141), crack = (x, z, len, yaw, k) => { for (let i = 0; i < 9; i++) { const u = (i / 8 - 0.5) * len, q = Math.sin(i * 2.4) * 0.14, wx = AT.x + x + Math.cos(yaw) * u + Math.sin(yaw) * q, wz = AT.z + z - Math.sin(yaw) * u + Math.cos(yaw) * q, y = ROCK.ceil(wx, wz, 0.4, 12); if (y > 12) continue; D.at(wx, y - 0.02, wz, yaw + R.range(-0.3, 0.3)); D.ink(0xffffff, 0, 0); D.col.setRGB(0.75 * k, 0.9 * k, k); D.box(0, 0, 0, len / 15, 0.05, 0.035 + 0.05 * (1 - Math.abs(u) * 2 / len), 0, 1); } };
+  const D = new Mesher(36141), crack = (x, z, len, yaw, k) => { for (let i = 0; i < 9; i++) { const u = (i / 8 - 0.5) * len, q = Math.sin(i * 2.4) * 0.14, wx = AT.x + x + Math.cos(yaw) * u + Math.sin(yaw) * q, wz = AT.z + z - Math.sin(yaw) * u + Math.cos(yaw) * q, y = ROCK.ceil(wx, wz, 0.4, 12); if (y > 12 || y < 2) continue; D.at(wx, y - 0.02, wz, yaw + R.range(-0.3, 0.3)); D.ink(0xffffff, 0, 0); D.col.setRGB(0.75 * k, 0.9 * k, k); D.box(0, 0, 0, len / 15, 0.05, 0.035 + 0.05 * (1 - Math.abs(u) * 2 / len), 0, 1); } };
   crack(POCKET.bx, POCKET.bz, 2.4, 0.5, 1); crack(HOLLOW.x + 1.5, -0.6, 5.5, 0.9, 1.25); crack(HOLLOW.x - 1.8, 1.4, 2.4, 2.2, 1); crack(HOLLOW.x + 3.2, 2, 2.6, 0.2, 1);
   const day = new THREE.MeshBasicMaterial({ vertexColors: true }); const cracks = D.mesh('dive:day'); cracks.material = day; cracks.castShadow = false; group.add(cracks);
   /* and where it falls: a faint shaft from the hollow's crack down to its water and its sand */

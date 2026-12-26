@@ -56,7 +56,7 @@ try {
     for (const id of G.jumps) {
       const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
       out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
-        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ });
+        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ || p.mode === 'dive' /* or under water (dive-deep; Session 3614) */ });
     }
     return out;
   });
@@ -1072,6 +1072,17 @@ try {
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
     horse.zone === 'deepwood' && horse.level && horse.n === 3 && horse.coats === 'chestnut,dapple grey,bay' && horse.seen === 3 && horse.row0 === 0 && horse.foes === 0 && horse.tris < 8000 && horse.out === 0 && horse.went >= 1 && horse.fence && horse.gate && horse.shy && horse.push > 0.6 && horse.beats === '4,2,3'
     && horse.row === 9 && horse.rowCoats && horse.rowLevel && horse.rowNear >= 4 && horse.rowNear <= 12 && horse.errs === 0, JSON.stringify(horse));
+  /* diving, on its three links only (Session 3614; game/diving.js) */
+  const dive = await page.evaluate(async () => {
+    const was = G.noDraw, p = G.player, out = {}; G.noDraw = true; const cap = () => [!!G.diving, !!G.Zones.vale.rock, G.chests.some((c) => String(c.def.id).startsWith('dive:'))].join();
+    G.jump('dive'); G.run(30, 1 / 30); out.there = cap(); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); out.afloat = p.afloat; G.tap('walk'); G.run(120, 1 / 60); out.under = p.mode + (p.pos.y < -2) + (G.diving.breath < 28.5); out.save = !!G.Save.cannot() && G.Save.write() === false;
+    G.diving.breath = 0; const hp = p.hp; G.run(120, 1 / 60); out.drown = Math.round(hp - p.hp); G.hold('jump', true); for (let i = 0; i < 600 && p.mode === 'dive'; i++) G.run(1, 1 / 60); G.hold('jump', false); G.run(150, 1 / 60); out.air = p.mode + (G.diving.breath === 30) + !p.dead;
+    G.jump('dive-magic'); G.run(30, 1 / 30); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); G.tap('walk'); G.run(60, 1 / 60); const b = G.diving.breath, m = p.mp; G.hold('sprint', true); G.run(50, 1 / 60); out.thrown = p.vel.length() > 11 && b - G.diving.breath < 0.05 && m - p.mp > 12; G.hold('sprint', false);
+    G.jump('hamlet'); G.run(30, 1 / 30); out.gone = cap(); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); G.tap('walk'); G.tap('sneak'); G.run(60, 1 / 60); out.plain = p.mode + (p.pos.y === -1.25);
+    G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('diving, on its three links only: C puts you under, breath runs, and no save is made there; with none left health goes slowly, and the top gives it all back; the power throws you and uses magicka and no breath; on any other link there is no rock, no chest and no diving, and the sea holds you up as it did',
+    dive.there === 'true,true,true' && dive.afloat && dive.under === 'divetruetrue' && dive.save && dive.drown >= 9 && dive.drown <= 13 && dive.air === 'movetruetrue' && dive.thrown && dive.gone === 'false,false,false' && dive.plain === 'movetrue' && dive.errs === 0, JSON.stringify(dive));
   { const r = horse.ride;
     t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet; forward held goes up to a canter by itself, the jump is a metre and a half, getting down on a slope moves the body by no jump and leaves it upright and square, and three horses stand on `ride-pick` whose five numbers all differ, each named in its prompt',
       r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh
