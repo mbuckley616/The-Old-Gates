@@ -419,7 +419,7 @@ function tickMarks(f, dt) {
       m.fillM.color.setRGB(PALE[0] * (0.015 + 0.06 * u) * fl, PALE[1] * (0.015 + 0.06 * u) * fl, PALE[2] * (0.015 + 0.06 * u) * fl);
       m.edge.color.setRGB(LIGHT[0] * (0.45 + 0.8 * u), LIGHT[1] * (0.45 + 0.8 * u), LIGHT[2] * (0.45 + 0.8 * u));
       if (m.t >= m.fuse) {
-        m.done = true; m.t = 0; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
+        m.done = true; m.t = 0; m.g.visible = f.zone === G.zone; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
         say('sn_flare', m.g.position, m.nova ? 1 : 0.85); const near = G.player ? Math.hypot(G.player.pos.x - m.x, G.player.pos.z - m.z) : 99; if (near < 14) G.cam?.shake(0.3 * (1 - near / 14));
         /* the flare of one whose footing went while it gathered comes to nothing */
         if (!f.dead && !(m.nova && f.mode === 'stagger')) for (const o of targets(f)) { if (o.dead || o.zone !== f.zone || !inMark(m, o)) continue; strike(f, o, m.nova ? SEAR : BURN, { n: m.n, charge: 1 }, _a.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), m.line ? o.pos.x + Math.sin(m.yaw) : m.x, m.line ? o.pos.z + Math.cos(m.yaw) : m.z); }
