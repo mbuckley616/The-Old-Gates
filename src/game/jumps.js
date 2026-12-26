@@ -337,6 +337,10 @@ export const JUMPS = {
   greatsword: { name: 'The bridge, with a greatsword', what: 'The same bank and the same two wolves, with Bram’s iron greatsword in both hands. The slowest blows and the longest, each of them wide; no shield beside it.', hour: 11,
     say: 'A greatsword takes both hands. Tap for its three wide blows; hold to wind it far round.',
     at: WOLVES, setup() { blooded(); carry('iron_greatsword'); } },
+  /* the rags a new character wakes in, with the first pieces to put on over them (Session 3635; his note of 26 Dec 2026) */
+  rags: { name: 'In rags, with the first armour in your pack', what: 'On the road by the village in what a new character wakes in: a worn shirt, a cord for a belt, bare arms, torn trousers, bound feet. In the pack are the leather jerkin, cap, gloves and greaves, and the first iron hat, gauntlets and greaves. Put each on by itself and look at yourself from behind: each should change your outline, and each is heard as it goes on, by what it is made of.', hour: 10.5,
+    say: 'You are in what you woke in. The first leather and iron are in your pack: put each on and look.',
+    at: GEAR_AT, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves']) give(id, 1, true); } },
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },

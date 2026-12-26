@@ -240,18 +240,22 @@ function shirt(M, o) {
   /* bands: about the neck, round the hem, down the front, and a belt */
   const F = at(false, true), B = at(true), lie = (u, v, m) => { const p = F(u, v); p[2] += m; return p; };
   if (o.trim) { M.ink(o.trim, o.trimStuff || o.cloth); M.sheet((u, v) => { const p = lie(mix(0.275, 0.725, u), 1 - v * 0.05, 0.01); return p; }, 24, 2); M.sheet((u, v) => { const p = F(u, v * 0.045); p[2] += 0.009; p[0] *= 1.015; return p; }, 40, 1).sheet((u, v) => { const p = B(u, v * 0.045); p[2] -= 0.009; p[0] *= 1.015; return p; }, 24, 1); }
-  if (o.belt) { const y = o.beltAt === undefined ? 0.02 : o.beltAt, vb = (y - 0.022 - o.hem) / (0.42 - o.hem), dv = 0.05 / (0.42 - o.hem); M.ink(o.belt, { gloss: 0.25, jit: 0.03 }).sheet((u, v) => { const p = F(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] + 0.014]; }, 40, 2).sheet((u, v) => { const p = B(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] - 0.014]; }, 24, 1); M.metal(o.buckle || GILT).box(0.075, 0.075, 0.018, [0, y, 0.158], 0.006); M.ink(o.belt).box(0.04, 0.04, 0.022, [0, y, 0.158], 0.004); M.ink(o.belt, { gloss: 0.25 }).sheet((u, v) => [0.045 + 0.03 * v + (u - 0.5) * 0.042, y - 0.18 * v, 0.158 + 0.02 * Math.sin(v * 3)], 2, 6); }
+  if (o.belt) { const y = o.beltAt === undefined ? 0.02 : o.beltAt, vb = (y - 0.022 - o.hem) / (0.42 - o.hem), dv = 0.05 / (0.42 - o.hem); M.ink(o.belt, { gloss: 0.25, jit: 0.03 }).sheet((u, v) => { const p = F(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] + 0.014]; }, 40, 2).sheet((u, v) => { const p = B(u, vb); return [p[0] * 1.03, y - 0.024 + v * 0.05, p[2] - 0.014]; }, 24, 1); if (o.cord) return { lie, F };   /* (a cord has no buckle; Session 3635) */ M.metal(o.buckle || GILT).box(0.075, 0.075, 0.018, [0, y, 0.158], 0.006); M.ink(o.belt).box(0.04, 0.04, 0.022, [0, y, 0.158], 0.004); M.ink(o.belt, { gloss: 0.25 }).sheet((u, v) => [0.045 + 0.03 * v + (u - 0.5) * 0.042, y - 0.18 * v, 0.158 + 0.02 * Math.sin(v * 3)], 2, 6); }
   return { lie, F };
 }
 
 // ---------------------------------------------------------------- the things
 export const THINGS = {
   // ---- what is worn, each as it would lie on a counter (a worn thing with no row here is shown as a piece off a body)
+  /* (rags since Session 3635: an undyed shirt with short torn sleeves, a cord round it, a patch on the breast and one on the skirt, the hem frayed) */
   travel_clothes: { size: 0.8, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
-    const cloth = { jit: 0.04, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.24 * noise(x * 7, y * 5, z * 7) + 0.06 * Math.sin(x * 60) * Math.sin(y * 60)) };
-    const { lie } = shirt(M, { hem: -0.44, flare: 0.09, arm: 0.5, neck: 0.11, hex: 0x5d6a50, sleeve: 0xb9ac8c, crease: 0.07, cuff: 0x4a5440, cloth, belt: 0x4a3018, buckle: 0x8d8468, trim: 0x46503c });
-    /* a slit at the neck, laced */
-    M.ink(0xc4b795, { jit: 0.05 }).sheet((u, v) => { const y = mix(1, 0.8, v), k = (1 - v) * 0.05; return lie(0.5 + (u - 0.5) * 2 * k, y, 0.012); }, 4, 6); M.ink(0x3a2a1a); for (let i = 0; i < 3; i++) { const v = 0.965 - i * 0.05, k = 0.05 - i * 0.011; M.tube([lie(0.5 - k, v, 0.02), lie(0.5 + k, v - 0.03, 0.02)], 0.006, { seg: 5 }).tube([lie(0.5 + k, v, 0.02), lie(0.5 - k, v - 0.03, 0.02)], 0.006, { seg: 5 }); }
+    const cloth = { jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.8 + 0.28 * noise(x * 7, y * 5, z * 7) + 0.07 * Math.sin(x * 60) * Math.sin(y * 60)) };
+    const { lie } = shirt(M, { hem: -0.44, flare: 0.09, arm: 0.24, wrist: 0.088, neck: 0.11, hex: 0x9a8d74, sleeve: 0x93866e, crease: 0.07, cloth, belt: 0x86714c, cord: true, trim: 0x7d725d });
+    /* a slit at the neck; the patches; the cord's ends; threads hanging from the hem */
+    M.ink(0x6b624f, { jit: 0.05 }).sheet((u, v) => { const y = mix(1, 0.82, v), k = (1 - v) * 0.04; return lie(0.5 + (u - 0.5) * 2 * k, y, 0.012); }, 4, 6);
+    M.ink(0x6f6654, cloth).sheet((u, v) => lie(mix(0.6, 0.76, u) + 0.02 * v, mix(0.7, 0.8, v), 0.012), 4, 4).sheet((u, v) => lie(mix(0.26, 0.42, u) - 0.015 * v, mix(0.16, 0.28, v), 0.012), 4, 4);
+    M.ink(0x86714c, { jit: 0.04 }); for (const [u, l] of [[0.6, 0.11], [0.635, 0.075]]) M.tube([lie(u, 0.5, 0.03), lie(u + 0.01, 0.5 - l, 0.03)], 0.008, { seg: 5 });
+    M.ink(0x7d725d, cloth); for (let i = 0; i < 11; i++) { const u = 0.06 + i * 0.086 + 0.02 * Math.sin(i * 2.3), l = 0.018 + ((i * 5) % 4) * 0.012; M.sheet((a, v) => { const q = lie(u + (a - 0.5) * 0.03, 0.0, 0.006); q[1] -= v * l * 0.44 * 2; return q; }, 1, 1); }
   } },
   leather_jerkin: { size: 0.75, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
     const cloth = { gloss: 0.3, jit: 0.03, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 8, y * 8, z * 8)) };

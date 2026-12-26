@@ -755,6 +755,25 @@ def('equip', 0.3, 0.06, (v, t, p) => {
   tone(v, t + 0.08, { f: 150, to: 100, dur: 0.07, vol: 0.25 });
   ring(v, t + 0.08, 1720 * p, [1, 1.52], 0.12, 0.05);
 });
+/* a thing put on or taken off, by what it is made of (Session 3635; his note of 26 Dec 2026: the first piece "should look
+   and feel noticeable"): cloth is a rustle and no more, leather creaks and its buckle ticks, iron rings as it settles */
+def('equip_cloth', 0.3, 0.06, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 1400 * p, q: 0.6, dur: 0.16, a: 0.05, hump: 1, vol: 0.7 });
+  hiss(v, t + 0.13, { buf: 'pink', f: 900 * p, q: 0.7, dur: 0.12, a: 0.04, hump: 1, vol: 0.5 });
+});
+def('equip_leather', 0.3, 0.06, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 520 * p, q: 1.4, dur: 0.2, a: 0.05, hump: 1, vol: 1 });
+  tone(v, t + 0.02, { type: 'sawtooth', f: 92 * p, to: 138 * p, dur: 0.16, a: 0.03, vol: 0.09 });
+  tone(v, t + 0.2, { f: 170, to: 95, dur: 0.07, vol: 0.32 });
+  ring(v, t + 0.23, 2150 * p, [1, 1.52], 0.1, 0.05);
+});
+def('equip_iron', 0.3, 0.06, (v, t, p) => {
+  hiss(v, t, { f: 3200 * p, q: 1.2, dur: 0.14, a: 0.01, hump: 1, vol: 0.3 });
+  ring(v, t, 1480 * p, [1, 1.47, 2.09, 2.9], 0.32, 0.1);
+  ring(v, t + 0.07, 1960 * p, [1, 1.51, 2.3], 0.26, 0.07);
+  tone(v, t + 0.11, { f: 190, to: 80, dur: 0.1, vol: 0.4 });
+  ring(v, t + 0.17, 2620 * p, [1, 1.6], 0.2, 0.05);
+});
 def('potion', 0.6, 0.1, (v, t, p) => {
   tone(v, t, { f: 520 * p, to: 190, dur: 0.035, vol: 0.2 });
   [300, 380, 470].forEach((f, i) => tone(v, t + 0.09 + i * 0.085, { f: f * p * j(), to: f * 2 * p, dur: 0.075, a: 0.012, vol: 0.14 }));

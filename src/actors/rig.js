@@ -166,6 +166,12 @@ function humanShape(spec = {}) {
   const RE = s.reach || 1, ry = (y) => (y < 1.435 ? 1.435 - (1.435 - y) * RE : y);
   for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) { d[2] *= sh * span; d[3] = ry(d[3]); }
   const A = s.armour ? s.armour : s.tunic, T = s.surcoat || A, sleeve = s.sleeve || s.tunic;
+  /* rags (Session 3635; his note of 26 Dec 2026, "the default clothing looks too much like armor"): what a new character
+     wakes in, and what shows wherever nothing is worn. Each part is the rags' own only until a piece is worn over it: the
+     shirt (a frayed hem, a cord for a belt, a patch) until there is `armour`, the bare forearm until a bracer or a
+     gauntlet, the torn trouser, bare ankle and bound foot until greaves. Only the player's look has it (HERO, player.js) */
+  const ragBody = !!s.rags && !s.armour && !s.surcoat, ragArm = !!s.rags && !s.bracer && !s.gauntlet, ragLeg = !!s.rags && !s.greaves;
+  const shade = (c, f) => (Math.min(255, Math.round(((c >> 16) & 255) * f)) << 16) | (Math.min(255, Math.round(((c >> 8) & 255) * f)) << 8) | Math.min(255, Math.round((c & 255) * f));
 
   // torso and neck
   B.tube([
@@ -245,15 +251,15 @@ function humanShape(spec = {}) {
   B.xf = null;
 
   // arms
-  const cuff = s.bracer || sleeve, hand = s.gauntlet || s.glove || s.skin;
+  const cuff = ragArm ? s.skin : s.bracer || sleeve, hand = s.gauntlet || s.glove || s.skin, fk = ragArm ? 0.88 : 1 /* (a bare forearm is thinner than a sleeved one) */;
   const armR = [
     { p: [ax - 0.005, 1.475, 0], ru: 0.04 * k, rv: 0.045 * k, w: ['chest', 0.5, 'armR', 0.5], c: sleeve },
     { p: [ax, 1.44, 0], ru: 0.062 * k, rv: 0.064 * k, w: ['armR', 0.8, 'chest', 0.2], c: sleeve },
     { p: [ax, 1.34, 0], ru: 0.053 * k, rv: 0.055 * k, w: ['armR', 1], c: sleeve },
     { p: [ax, 1.22, 0], ru: 0.046 * k, rv: 0.048 * k, w: ['armR', 1], c: sleeve },
     { p: [ax, 1.155, 0.004], ru: 0.043 * k, rv: 0.045 * k, w: ['armR', 0.5, 'foreR', 0.5], c: sleeve },
-    { p: [ax, 1.09, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: cuff },
-    { p: [ax, 0.97, 0], ru: 0.037 * k, rv: 0.039 * k, w: ['foreR', 1], c: cuff },
+    { p: [ax, 1.09, 0], ru: 0.047 * k * fk, rv: 0.049 * k * fk, w: ['foreR', 1], c: cuff },
+    { p: [ax, 0.97, 0], ru: 0.037 * k * fk, rv: 0.039 * k * fk, w: ['foreR', 1], c: cuff },
     { p: [ax, 0.925, 0], ru: 0.033 * k, rv: 0.034 * k, w: ['foreR', 0.6, 'handR', 0.4], c: cuff },
     { p: [ax, 0.905, 0], ru: 0.027, rv: 0.031, w: ['foreR', 0.4, 'handR', 0.6], c: hand },
     { p: [ax, 0.86, -0.004], ru: 0.02, rv: 0.044, w: ['handR', 1], c: hand },
@@ -266,11 +272,12 @@ function humanShape(spec = {}) {
      in the gauntlet's colour, on the body and where the pair is shown alone (his A of 15 Dec 2026, "Cover the hand") */
   const armT = (i) => (i < 8 ? 'body' : s.gauntlet ? 'hands' : null);
   B.xf = (x, y, z) => [ax + (x - ax) * AK, ry(y), z * AK]; B.tube(armR, { seg: 8, t: armT }); claws(ax);
-  /* a gauntlet's cuff flares over the wrist, a hand's width long */
+  /* a gauntlet's cuff flares over the wrist, a hand's width long (`cuffK`: wider still, for a pair that must show from behind) */
+  const CK = s.cuffK || 1;
   const cuffR = s.gauntlet && [
     { p: [ax, 1.0, 0], ru: 0.047 * k, rv: 0.049 * k, w: ['foreR', 1], c: s.gauntlet },
-    { p: [ax, 0.95, 0], ru: 0.054 * k, rv: 0.056 * k, w: ['foreR', 0.8, 'handR', 0.2], c: s.gauntlet },
-    { p: [ax, 0.925, 0], ru: 0.057 * k, rv: 0.059 * k, w: ['foreR', 0.6, 'handR', 0.4], c: s.gauntlet },
+    { p: [ax, 0.95, 0], ru: 0.054 * k * CK, rv: 0.056 * k * CK, w: ['foreR', 0.8, 'handR', 0.2], c: s.gauntlet },
+    { p: [ax, 0.925, 0], ru: 0.057 * k * CK, rv: 0.059 * k * CK, w: ['foreR', 0.6, 'handR', 0.4], c: s.gauntlet },
     { p: [ax, 0.918, 0], ru: 0.04 * k, rv: 0.042 * k, w: ['foreR', 0.5, 'handR', 0.5], c: s.gauntlet },
   ];
   B.tag = 'hands';
@@ -288,16 +295,17 @@ function humanShape(spec = {}) {
   B.ellipsoid([-ax + 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], hand, ['handL', 1], { ws: 5, hs: 4 });
   B.tag = 'body';
   if (s.coat) gearCoat(B, s, k, sh);
-  if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
+  const PK = s.pauldronK || 1;   /* (a shoulder piece that much bigger: the player's first, which must change the outline; Session 3635) */
+  if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx + 0.012 * (PK - 1) * sx, 1.452 + 0.02 * (PK - 1), 0], [0.082 * k * PK, 0.05 * PK, 0.086 * k * PK], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
   B.tag = null;
 
   // legs and boots
   if (!s.float) {
   const lx = 0.095, bootTop = s.bootTop || 0.42;
-  const L = (y) => (y <= bootTop ? s.boots : s.trousers);
+  const L = (y) => (ragLeg ? s.trousers : y <= bootTop ? s.boots : s.trousers);
   /* under greaves the ankle and the foot are the greaves', in their colour, on the body and where the pair is shown alone
      (his note of 15 Dec 2026 on the gauntlet's hand: "Yes, same for Boots as well with feet.") */
-  const shoe = s.greaves || s.boots, legT = (i) => (s.greaves && i >= 8 ? 'legs' : null);
+  const shoe = s.greaves || s.boots, legT = (i) => (s.greaves && i >= 8 ? 'legs' : null);   /* (never both: in rags with no greaves the leg has a ring more, and nothing is marked) */
   const legR = [
     { p: [lx, 0.955, 0], ru: 0.086 * k, rv: 0.092 * k, w: ['hips', 0.5, 'thighR', 0.5], c: s.trousers },
     { p: [lx, 0.86, 0], ru: 0.084 * k, rv: 0.09 * k, w: ['thighR', 0.85, 'hips', 0.15], c: s.trousers },
@@ -305,9 +313,17 @@ function humanShape(spec = {}) {
     { p: [lx, 0.56, 0], ru: 0.058 * k, rv: 0.063 * k, w: ['thighR', 0.75, 'shinR', 0.25], c: s.trousers },
     { p: [lx, 0.51, -0.004], ru: 0.056 * k, rv: 0.06 * k, w: ['thighR', 0.5, 'shinR', 0.5], c: s.trousers },
     { p: [lx, 0.45, 0.004], ru: 0.057 * k, rv: 0.063 * k, w: ['shinR', 0.85, 'thighR', 0.15], c: L(0.45) },
-    { p: [lx, bootTop, 0.006], ru: 0.062 * k, rv: 0.067 * k, w: ['shinR', 1], c: s.boots },
-    { p: [lx, 0.3, 0.004], ru: 0.05 * k, rv: 0.053 * k, w: ['shinR', 1], c: s.boots },
-    { p: [lx, 0.14, 0], ru: 0.041, rv: 0.044, w: ['shinR', 0.8, 'footR', 0.2], c: shoe },
+    /* (in rags the trouser ends torn under the knee, the shin and the ankle are bare, and the foot is bound in cloth) */
+    ...(ragLeg ? [
+      { p: [lx, 0.37, 0.006], ru: 0.064 * k, rv: 0.068 * k, w: ['shinR', 1], c: s.trousers },
+      { p: [lx, 0.36, 0.006], ru: 0.046 * k, rv: 0.05 * k, w: ['shinR', 1], c: s.skin },
+      { p: [lx, 0.2, 0.002], ru: 0.036, rv: 0.04, w: ['shinR', 1], c: s.skin },
+      { p: [lx, 0.16, 0], ru: 0.042, rv: 0.045, w: ['shinR', 0.8, 'footR', 0.2], c: shoe },
+    ] : [
+      { p: [lx, bootTop, 0.006], ru: 0.062 * k, rv: 0.067 * k, w: ['shinR', 1], c: s.boots },
+      { p: [lx, 0.3, 0.004], ru: 0.05 * k, rv: 0.053 * k, w: ['shinR', 1], c: s.boots },
+      { p: [lx, 0.14, 0], ru: 0.041, rv: 0.044, w: ['shinR', 0.8, 'footR', 0.2], c: shoe },
+    ]),
     { p: [lx, 0.07, 0], ru: 0.04, rv: 0.046, w: ['shinR', 0.3, 'footR', 0.7], c: shoe },
   ];
   const LK = 1.15 * (s.limb || 1);
@@ -351,14 +367,20 @@ function humanShape(spec = {}) {
     { p: [0, 0.74, 0], ru: 0.198 * k, rv: 0.15 * k, w: side(0.35, 0.65), c: A },
     { p: [0, 0.66, 0], ru: 0.2 * k, rv: 0.152 * k, w: side(0.3, 0.7), c: A, capC: 0x18130f },
   ], { seg: 14, cap: 'end' });
+  const FL = s.skirtK || 1;   /* (a skirt that much fuller at the hem: boiled leather stands off the leg) */
   if (s.skirt === 'tunic') {
     B.tube([
       { p: [0, 1.08, 0], ru: 0.15 * k, rv: 0.108 * k, w: ['hips', 0.5, 'spine', 0.5], c: T },
       { p: [0, 1.02, 0], ru: 0.168 * k, rv: 0.122 * k, w: ['hips', 1], c: T },
       { p: [0, 0.9, 0], ru: 0.188 * k, rv: 0.14 * k, w: side(0.7, 0.3), c: T },
-      { p: [0, 0.74, 0], ru: 0.21 * k, rv: 0.158 * k, w: side(0.35, 0.65), c: T },
-      { p: [0, 0.725, 0], ru: 0.2 * k, rv: 0.15 * k, w: side(0.35, 0.65), c: s.trim, capC: 0x18130f },
+      { p: [0, 0.74, 0], ru: 0.21 * k * FL, rv: 0.158 * k * FL, w: side(0.35, 0.65), c: T },
+      { p: [0, 0.725, 0], ru: 0.2 * k * FL, rv: 0.15 * k * FL, w: side(0.35, 0.65), c: ragBody ? shade(T, 0.72) : s.trim, capC: 0x18130f },
     ], { seg: 14, cap: 'end' });
+    /* a frayed hem: threads and a torn corner hanging from it, and a patch sewn on the skirt's front */
+    if (ragBody) {
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.2, c = Math.cos(a), sn = Math.sin(a), len = 0.016 + ((i * 5) % 4) * 0.014; B.box([c * 0.203 * k, 0.726 - len / 2, sn * 0.153 * k], [0.02, len / 2, 0.004], shade(T, i % 3 ? 0.8 : 0.66), side(0.35, 0.65)(c), -a + Math.PI / 2); }
+      B.box([0.075 * k, 0.86, -0.148 * k], [0.04, 0.045, 0.005], s.patch || shade(T, 0.74), side(0.6, 0.4)(1), 0.12);
+    }
   } else if (s.skirt === 'long') {
     const sideS = (c) => (Math.abs(c) < 0.3 ? ['shinR', 0.5, 'shinL', 0.5] : c > 0 ? ['shinR', 0.7, 'thighR', 0.3] : ['shinL', 0.7, 'thighL', 0.3]);
     B.tube([
@@ -397,11 +419,22 @@ function humanShape(spec = {}) {
   }
   B.tag = null;
   if (s.apron) B.box([0, 0.86, -0.125 * k], [0.1, 0.2, 0.012], s.apron, ['hips', 0.6, 'thighR', 0.2, 'thighL', 0.2]);
+  if (ragBody) {
+    /* a cord for a belt, knotted at the side, its two ends hanging */
+    const cord = s.cord || 0x86714c;
+    B.tube([
+      { p: [0, 1.05, 0], ru: 0.163 * k, rv: 0.12 * k, w: ['hips', 0.7, 'spine', 0.3], c: cord },
+      { p: [0, 1.028, 0], ru: 0.172 * k, rv: 0.127 * k, w: ['hips', 1], c: shade(cord, 0.8) },
+    ], { seg: 14, cap: false });
+    B.box([0.07 * k, 1.036, -0.122 * k], [0.016, 0.016, 0.01], cord, ['hips', 1]);
+    B.box([0.062 * k, 0.975, -0.132 * k], [0.007, 0.05, 0.005], cord, ['hips', 1], 0.1); B.box([0.084 * k, 0.99, -0.13 * k], [0.007, 0.036, 0.005], shade(cord, 0.85), ['hips', 1], -0.14);
+  } else {
   B.tube([
     { p: [0, 1.062, 0], ru: 0.158 * k, rv: 0.116 * k, w: ['hips', 0.6, 'spine', 0.4], c: s.leather },
     { p: [0, 1.012, 0], ru: 0.176 * k, rv: 0.13 * k, w: ['hips', 1], c: s.leather },
   ], { seg: 14, cap: false });
   B.box([0, 1.036, -0.126 * k], [0.026, 0.024, 0.008], s.trim, ['hips', 1]);
+  }
   }
   return { B, s, defs, HS, ax };
 }
