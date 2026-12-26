@@ -8,7 +8,7 @@
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { S, ITEMS, count } from '../game/state.js';
-import { LET, paid, daysLine, endLine, weeksOpen, rentCost, wouldEnd, payRent, kept, keptOf, stow, fetch, spare, held, full } from '../game/lodging.js';
+import { LET, paid, daysLine, endLine, weeksOpen, rentCost, wouldEnd, payRent, kept, keptOf, stow, fetch, spare, held, full, elsewhere } from '../game/lodging.js';
 
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const weeksOf = (n) => (n === 1 ? 'One week' : n + ' weeks');
@@ -16,15 +16,15 @@ const weeksOf = (n) => (n === 1 ? 'One week' : n + ' weeks');
 export function rentLeaf(h, close) {
   const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
   const el = h('div', 'pn-view pn-horse pn-rent'), page = h('div', 'pn-page pn-horsepage'), title = h('div', 'pn-h'), where = h('div', 'pn-meta'), comes = h('p', 'pn-rentcomes'), now = h('p', 'pn-rentnow');
-  const pick = h('div', 'pn-rentpick'), less = h('button', 'pn-btn', '‹'), more = h('button', 'pn-btn', '›'), n = h('b'), end = h('span', 'pn-rentend'), purse = h('p', 'pn-horsegold'), tell = h('p', 'pn-tell pn-horsetell');
+  const pick = h('div', 'pn-rentpick'), less = h('button', 'pn-btn', '‹'), more = h('button', 'pn-btn', '›'), n = h('b'), end = h('span', 'pn-rentend'), purse = h('p', 'pn-horsegold'), tell = h('p', 'pn-tell pn-horsetell'), foot = h('p', 'pn-foot');
   const acts = h('div', 'pn-potacts'), out = h('button', 'pn-btn'), go = h('button', 'pn-btn pn-horsebuy'); for (const b of [less, more, out, go]) b.type = 'button'; less.title = 'A week less'; more.title = 'A week more';
-  add(el, add(page, title, where, h('div', 'pn-rule'), comes, now, h('div', 'pn-rule'), add(pick, less, add(h('div'), n, end), more), purse, tell, add(acts, out, go), h('p', 'pn-foot', 'When the rent runs out the door is locked, and your things stay in the chest until you pay again.')));
+  add(el, add(page, title, where, h('div', 'pn-rule'), comes, now, h('div', 'pn-rule'), add(pick, less, add(h('div'), n, end), more), purse, tell, add(acts, out, go), foot));
   let id = null, weeks = 1, after = null;
   const can = () => weeksOpen(id) >= weeks && S.c.gold >= rentCost(id, weeks);
   function draw() {
     if (!LET[id]) return; const L = LET[id], open = weeksOpen(id), pad = Input.pad, yours = paid(id); weeks = Math.max(1, Math.min(weeks, open || 1));
-    title.textContent = L.name.replace(/^Your Room/, yours ? 'Your Room' : 'A Room'); where.textContent = 'Upstairs. ' + L.week + ' gold a week, paid ahead';
-    comes.textContent = 'A bed, a fire, and a chest that keeps whatever you put in it. You can travel here from any wayshrine or inn you have found.';
+    title.textContent = L.name.replace(/^Your Room/, yours ? 'Your Room' : 'A Room'); where.textContent = L.up + ' ' + L.week + ' gold a week, paid ahead';
+    comes.textContent = L.has; foot.textContent = 'When the rent runs out ' + L.shut + ' until you pay again.';
     now.textContent = yours ? 'It is yours until ' + endLine(id) + '.' : 'Nobody has it now.'; now.classList.toggle('is-yours', yours);
     n.textContent = weeksOf(weeks); end.textContent = 'until noon on ' + wouldEnd(id, weeks); pick.classList.toggle('is-shut', !open);
     less.classList.toggle('is-off', weeks <= 1); more.classList.toggle('is-off', weeks >= open);
@@ -47,7 +47,7 @@ export function rentLeaf(h, close) {
 /* `T` is what the panels lend it: GROUPS and groupOf (the pack's own kinds and their order), statLine */
 export function chestLeaf(h, close, T) {
   const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
-  const el = h('div', 'pn-view pn-bookwrap pn-shop pn-store'), rentLine = h('span', 'pn-meta'), box = {}, tot = {}, card = {}, lists = { pack: [], chest: [] };
+  const el = h('div', 'pn-view pn-bookwrap pn-shop pn-store'), rentLine = h('span', 'pn-meta'), other = h('span', 'pn-meta'), box = {}, tot = {}, card = {}, lists = { pack: [], chest: [] };
   let id = null, side = 'pack', sel = null, at = 0, said = '';
   const n = (sd, k) => (sd === 'pack' ? count(k) : keptOf(id, k)), can = (sd, k) => (sd === 'pack' ? spare(k) : full(k) ? 0 : keptOf(id, k)), why = (sd, k) => (sd === 'pack' ? held(k) : full(k));
   const btn = (cls, text, fn) => { const b = h('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
@@ -66,7 +66,7 @@ export function chestLeaf(h, close, T) {
     return p;
   }
   const L = page('pack', 'Your Pack'), R = page('chest', 'The Chest'), foot = h('p', 'pn-foot'), seal = btn('pn-seal', '✕', close); seal.title = 'Leave';
-  add(L, foot); add(R, add(h('div', 'pn-purse'), h('span'), btn('pn-btn', 'Leave', close)));
+  add(L, foot); add(R, add(h('div', 'pn-purse'), other, btn('pn-btn', 'Leave', close)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
 
   const sorted = (ids) => ids.sort((a, b) => T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[a])) - T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[b])) || ITEMS[a].name.localeCompare(ITEMS[b].name));
@@ -88,7 +88,7 @@ export function chestLeaf(h, close, T) {
     lists.pack = sorted(S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k])); lists.chest = sorted(kept(id).map((q) => q[0]));
     /* what was lit has all gone over: the light goes to what stood after it, and never to the other page: one more press of the same key would put it all back */
     if (!lists[side].includes(sel)) { const nextOnes = old.slice(old.indexOf(sel) + 1).concat(old.slice(0, Math.max(0, old.indexOf(sel))).reverse()); sel = nextOnes.find((k) => lists[side].includes(k) && can(side, k) > 0) /* (never onto what will not go while something will) */ || nextOnes.find((k) => lists[side].includes(k)) || lists[side][Math.min(at, lists[side].length - 1)] || null; }
-    at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); rentLine.textContent = ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
+    at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); { const w = elsewhere(id); other.textContent = w.length ? 'What is here is only here. You also have things in ' + w.join(' and ') + '.' : ''; } rentLine.textContent = ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
   }
   function lit() {
     const pad = Input.pad;
