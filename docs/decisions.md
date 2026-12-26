@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Healing Draught, the Wind gate's boss and the chase (local, 2026-12-26, 20:48 to 20:52 UTC; the control room)
+**What should a Healing Draught be?** (DECISION #3181; `docs/devlog/3664.md` has what was counted.) A, a pickup that refills one
+drink at once, even in a fight, never bought or carried; B, a rare full refill; C, out of the game; D, as it is.
+**Michael:** A (a tap, no note). *In hand:* Session 3673.
+**Who is the boss of the Wind gate?** (DECISION #3184.) A, the Sky Leviathan; B, the Dusk Eagle; C, both.
+**Michael:** A (a tap, no note). It comes first as a fight on a link. *In hand:* Session 3671.
+**Michael,** on the rooftop chase (3652; jump `ironhaven-chase`): approved (a tap, no note).
+
 ### The Wind gate, and where light's gate goes (writers, session 10, 2026-12-24; card `decisions/writers-10`)
 Asked by the writers' room (`docs/story/sessions/010-minutes.md`): the big gate in the starting valley is now wind's, so
 where does the gate of light and the dead go? A, over the sea (the room's pick): on the far island; the valley keeps its
