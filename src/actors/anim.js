@@ -77,13 +77,16 @@ const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 
    pull and the bringing round. QUICK is how long it takes when a guard, a knock or a leap cannot wait; a blow takes
    it out inside its own wind-up. None of it is a rule of play: the weapon is drawn, for every rule, the moment it is
    asked for, as it was. First guesses, all */
-const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84], THREAD = [0.72, 0.88];
+const DRAW = 0.5, SHEATH = 0.7, QUICK = 0.12, REACH = 0.42, GRIP = [0.3, 0.44], TURN = [0.44, 0.9], SLUNG = [0.3, 0.84], THREAD = [0.76, 0.85];
 /* How a two-hander lies on the back, on the chest's own axes (x to the right hand, y up, z out behind): the blade down
    and across from the right shoulder, and the flat of it to the back, so the cross lies along the shoulders. (His note
    of 10 Dec: "The blade is not flat against the back, its at an angle". The lie had been made from the blade's line
    alone, which left the flat wherever the shortest turn put it: a third of the way round, the cross standing out
    behind.) GREAT_BACK is where the grip rides and the way the point goes; a cloak is held under it (actors/cape.js) */
 export const GREAT_BACK = { at: [0.2, 0.26, 0.16], dir: [-0.5, -0.86, 0.045] };
+/* and its hanger alone, with the weapon out: OFF farther from the back, on a cloak that has let itself out by as much (`cut`: how far the body gives way under it; actors/cape.js) (Session 3688) */
+const OFF = 0.035;
+export const STRAP_BACK = { at: [GREAT_BACK.at[0], GREAT_BACK.at[1], GREAT_BACK.at[2] + OFF], dir: GREAT_BACK.dir, cut: 0.05 };
 const GREAT_LIE = (() => {
   const z = new V3(...GREAT_BACK.dir).normalize().negate(), out = new V3(0, 0, 1), x = out.addScaledVector(z, -out.dot(z)).normalize();
   return new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new V3().crossVectors(z, x), z));
@@ -166,6 +169,7 @@ export class HumanAnim {
     const C = this.case, u = C.userData, q = u.carrier === 'quiver', bone = q ? this._quiver() : this._stow(this.item), e = G.camera && G.camera.position;
     C.visible = !this.bound && !(e && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 > CASE.far ** 2); if (q && this.arrows !== undefined) fill(C, this.arrows - (this.item.userData.nocked && this.item.userData.nocked.visible ? 1 : 0));   /* (its owner says how many; one on the string is not in the quiver) */
     if (C.parent !== bone) return false;
+    if (u.great && this.inHand) _cp.z += OFF * this.turn;
     C.position.copy(_cp); C.quaternion.copy(_cq);
     const free = q ? 1 : this.inHand ? smooth(TURN[0], 1, this.turn) : 1 - smooth(0, GRIP[0], this.draw);
     (this.hangC || (this.hangC = new Hang())).step(this, dt, s, C, bone, _cp, _cq, free * (1 - (this.spole || 0))); return !q;

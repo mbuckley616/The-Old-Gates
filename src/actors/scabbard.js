@@ -125,7 +125,7 @@ const cut = (kind, how, g, len, n) => { const k = how === 'quiver' ? kind + ':' 
 /* the carrier for a held thing, or nothing */
 export function carrierFor(item) {
   const how = carriedIn(item); if (!how) return null; const u = item.userData, n = how === 'quiver' ? CASE.some : 0;
-  if (!mat) mat = lambert({ vertexColors: true }, { key: 'scabbard', fpars: '#define RIM_K 0.5', flight: RIM });
+  if (!mat) mat = lambert({ vertexColors: true }, { key: 'scabbard', fpars: '#define RIM_K 0.12', flight: RIM });
   const m = new THREE.Mesh(cut(u.kind, how, item.geometry, u.len || 0.8, n), mat); m.castShadow = true;
   m.userData = { carrier: how, of: u.kind, great: !!u.great, side: how === 'quiver' ? 1 : -1, len: how === 'quiver' ? 0.5 : u.len || 0.8, n, mouth: how === 'scabbard' ? neck(item.geometry, u.len || 0.8) : 0 };
   return m;
