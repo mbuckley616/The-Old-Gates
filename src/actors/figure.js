@@ -458,7 +458,7 @@ function hairOn(M, s, Q) {
       const a = P[Math.max(0, k - 1)].c, b = P[Math.min(st - 1, k + 1)].c, n = P[k].n, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       let sd = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]]; const sl = Math.hypot(...sd) || 1; sd = sd.map((x) => x / sl);
       const w = wid * W[k] * 0.5, th = Math.min(0.0022, wid * 0.09) * (k === st - 1 || !k ? 0.3 : 1), e = [[w, 0], [0, th], [-w, 0], [0, -th * 0.4]][ii];
-      return { p: [P[k].c[0] + sd[0] * e[0] + n[0] * e[1], P[k].c[1] + sd[1] * e[0] + n[1] * e[1], P[k].c[2] + sd[2] * e[0] + n[2] * e[1]], c: shade(l * (ii === 1 ? 0.95 : 0.78) * (k ? 1 : 0.85), 1), w: { head: 1 } };
+      return { p: [P[k].c[0] + sd[0] * e[0] + n[0] * e[1], P[k].c[1] + sd[1] * e[0] + n[1] * e[1], P[k].c[2] + sd[2] * e[0] + n[2] * e[1]], c: shade(l * (ii === 1 ? 0.95 : 0.87) * (k ? 1 : 0.9), 1), w: { head: 1 } };
     }, { wrap: true, inside: mid });
   };
   const ring = (a0, a1, n, f) => { for (let i = 0; i < n; i++) f(lerp(a0, a1, n > 1 ? i / (n - 1) : 0.5), i); };

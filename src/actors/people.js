@@ -17,6 +17,7 @@ import { rng } from '../core/util.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
+import { buildFigure as buildWas } from './figure-3543.js';   /* the body as Session 3543 left it, kept for the row's comparison (Session 3609) */
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -72,7 +73,7 @@ class Shown extends Actor {
     super({ id: 'shown:' + o.i, team: 'folk', name: '', x: o.x, z: o.z, yaw: o.yaw, hp: 999 });
     this.o = o; this.home = { x: o.x, z: o.z, yaw: o.yaw }; this.t = 0; this.shown = true;
     const spec = { ...look, ...(o.spec || {}) };
-    this.rig = o.level === 'old' ? buildHuman(spec) : buildFigure(spec, { level: o.level, far: true, r: rng('face:' + o.label) });
+    this.rig = o.level === 'old' ? buildHuman(spec) : (o.level === 'was' ? buildWas : buildFigure)(spec, { level: o.level === 'was' ? 'B' : o.level, far: true, r: rng('face:' + (o.face || o.label)) });
     this.anim = new HumanAnim(this.rig, { r: rng('shown:' + o.i) });
     const armed = o.does === 'guard' || o.does === 'swing';
     this.anim.hold(armed ? heldItem('sword') : null, o.does === 'guard' ? heldItem('shield') : null);
@@ -114,10 +115,10 @@ class Shown extends Actor {
 /* the rows, in the showroom's own space: x along the row, z back from the road; turned by SHOW.yaw into the world */
 export function showRows() {
   const R = RECOMMENDED, rows = [
-    { level: 'old', does: 'idle', label: 'As it is now', x: 3.6, z: 0 }, { level: 'A', does: 'idle', label: 'Level A', x: 1.2, z: 0 },
-    { level: 'B', does: 'idle', label: 'Level B', x: -1.2, z: 0 }, { level: 'C', does: 'idle', label: 'Level C', x: -3.6, z: 0 },
+    { level: 'old', does: 'idle', label: 'As it is now', x: 2.4, z: 0 }, { level: 'was', does: 'idle', label: 'Level B, before', face: 'Level B', x: 0, z: 0 },
+    { level: 'B', does: 'idle', label: 'Level B, now', face: 'Level B', x: -2.4, z: 0 },
     { level: R, does: 'walk', label: 'Walking', x: 3, z: 5.6, spec: bodyOf({ skin: 'tan', hair: 'short', tint: 'auburn', build: 'broad' }) }, { level: R, does: 'guard', label: 'On guard', x: 2.4, z: 3.6, spec: { ...bodyOf({ skin: 'brown', hair: 'tail', tint: 'black', beard: 'short' }), ...ITEMS.kettle_hat.look, ...ITEMS.hide_gauntlets.look, ...ITEMS.leather_greaves.look } }, { level: R, does: 'swing', label: 'Mid-swing', x: 0, z: 3.6, spec: bodyOf({ skin: 'pale', hair: 'short', tint: 'straw', build: 'slight' }) },
-    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6, spec: bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }) }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { ...bodyOf({ skin: 'dark', hair: 'bun', tint: 'black' }), glove: undefined } }, { level: 'old', does: 'walk', label: 'Walking, as now', x: 3, z: 6.3, lag: 2.2 },
+    { level: R, does: 'sit', label: 'Seated', x: -2.4, z: 3.6, spec: { ...bodyOf({ skin: 'olive', hair: 'long', tint: 'black' }), woman: true, skirt: 'long', dress: 0x5a3f52 } }, { level: R, does: 'speak', label: 'Speaking', x: -4.8, z: 3.6, spec: { ...bodyOf({ skin: 'dark', hair: 'bun', tint: 'black' }), glove: undefined, woman: true } }, { level: 'old', does: 'walk', label: 'Walking, as now', x: 3, z: 6.3, lag: 2.2 },
   ];
   /* (a body faces (-sin yaw, -cos yaw): the row's own +z is behind it) */
   return rows.map((r, i) => { const q = W(r.x, r.z); return { ...r, i, x: q[0], z: q[1], yaw: SHOW.yaw }; });
