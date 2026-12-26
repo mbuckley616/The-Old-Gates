@@ -80,7 +80,7 @@ export function open() {
   root.append(box); document.body.appendChild(root); mark();
   const drew = G.noDraw; G.noDraw = true; G.musicPage = { play, stop, close() { stop(); if (G.sound) G.sound.demo(null); G.noDraw = drew; root.remove(); clearInterval(tick); } };
   /* what is sounding, said plainly: the part of a battle piece, and whether its players are the recorded ones yet */
-  const PART = { wait: 'fetching the orchestra…', intro: 'opening', body: 'playing', end: 'ending' };
+  const PART = { wait: 'fetching the orchestra…', held: 'held', intro: 'opening', body: 'playing', end: 'ending' };
   const tick = setInterval(() => {
     const s = G.sound, b = s && s.battle ? s.battle() : null;
     if (playing && PIECES[playing]) {

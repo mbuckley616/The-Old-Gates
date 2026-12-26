@@ -88,6 +88,11 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   const felt = att.team !== 'ally' && tgt.team !== 'ally';
   let kx = tgt.pos.x - fromX, kz = tgt.pos.z - fromZ; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
   if (tgt.iframe) { G.emit('dodged', tgt, att, def); return 'dodge'; }
+  /* one that is not to be struck now, by any hand or from any side: a Duelist in its bow (`meets`, actors/duelist.js; Session 3650) */
+  if (tgt.meets && tgt.meets(att, def)) {
+    G.fx?.spark(pt, 'parry', 22); say('parry', pt); if (felt) { G.hitstop = Math.max(G.hitstop, 0.1); G.cam?.shake(0.3); }
+    if (!(def.shot || def.spell || def.word)) att.onParried(tgt); G.emit('parry', tgt, att); return 'parry';
+  }
   const R = rng('h:' + att.id + ':' + tgt.id + ':' + a.n);
   const crit = !!def.crit || tgt.mode === 'stagger', hid = !!att.sneak && !!tgt.knows && !tgt.knows(att), keen = crit || hid;
   let dmg = att.power * def.dmg * (a.charge || 1) * R.range(0.93, 1.07) * (crit ? (def.crit ? 1 : 1.6) : 1) * (hid ? (def.shot || def.spell || def.word ? HIDDEN.shot : HIDDEN.hand) : 1);

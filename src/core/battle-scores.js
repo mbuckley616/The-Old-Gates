@@ -107,6 +107,12 @@ const DU_H = 'a2!:1 e3 e3 a2! e3 a3', DU_S = 'a2!:.5 a2 e3 a2 e3 a3', DU_G = [0,
 const duel = {
   name: 'The Duel', where: 'The Duelist on the road: one skilled enemy and nobody else.', key: 'A minor', bpm: 126, bar: 3, cut: 3, gain: 1.5,
   intro: { beats: 6, staves: [['harp', 0.75, DU_H], ['vc', 0.35, 'a2:6', { solo: true }]] },
+  /* the bow (Session 3650): the same bass at a quarter of the pace, no pulse at all, a harp note let ring and the violin
+     on one long note that leans on the E and does not come home. It goes round until the bow is over */
+  held: { beats: 24, staves: [
+    ['vc', 0.5, 'a2:12 g2:6 e2', { solo: true }], ['vcs', 0.3, 'a2+e3:12 g2+d3:6 e2+b2'],
+    ['harp', 0.6, 'a2:6 e3:3 a3 g2:6 e2:3 g#3'], ['vn', 0.36, '-:6 e5:6 d5:6 b4', { solo: true, a: 0.5 }],
+  ] },
   body: { beats: 48, staves: [
     ['harp', 0.75, rep(by(DU_G, (s) => tr(DU_H, s)), 2)],
     ['vcs', 0.5, rep('a2:3 a2 g2 g2 f2 f2 e2 e2', 2)],
@@ -211,7 +217,8 @@ export function rowsOf(part) {
    A check's question, and the renderer's (tools/music.mjs) */
 export function faults() {
   const bad = [], RANGE = { vn: [52, 88], vc: [33, 68], hn: [43, 65], tb: [38, 56], vns: [56, 82], vcs: [33, 67], tp: [36, 52], bd: [0, 127], roll: [43, 53], choir: [45, 76], harp: [36, 84], bell: [50, 80] };
-  for (const [id, P] of Object.entries(PIECES)) for (const part of ['intro', 'body', 'lift', 'end']) {
+  for (const [id, P] of Object.entries(PIECES)) for (const part of ['intro', 'held', 'body', 'lift', 'end']) {
+    if (!P[part]) continue;
     const staves = part === 'lift' ? P.lift : P[part].staves, beats = part === 'lift' ? P.body.beats : P[part].beats;
     if (part === 'body' && beats % P.bar) bad.push(`${id} body: ${beats} beats is not a whole number of bars`);
     staves.forEach(([ins, , words], i) => {
