@@ -85,8 +85,8 @@ function tiles(M, y0, hx, hz, rise, ink, hole) {
   /* and the gables' tile from within */
   M.ink(C.tileEnd, SURF.wood, 0.1).tri([-hx, y0, -hz], [-hx, y0 + rise, 0], [-hx, y0, hz], 0.6, 0.6, 0.6).tri([hx, y0, hz], [hx, y0 + rise, 0], [hx, y0, -hz], 0.6, 0.6, 0.6);
   M.ink(C.tileEnd, SURF.thatch, 0.1).tri(a, d, r0, 0.8, 0.8, 1).tri(e, b, r1, 0.8, 0.8, 1);
-  M.quad(lo(a), lo(b), b, a, 0.7, 0.7, 0.7, 0.7).quad(lo(e), lo(d), d, e, 0.7, 0.7, 0.7, 0.7);
-  M.ink(0x4a3320, SURF.wood, 0.1); const U4 = (x0, x1, z0, z1) => M.quad([x0, y0 - drop, z1], [x1, y0 - drop, z1], [x1, y0 - drop, z0], [x0, y0 - drop, z0], 0.6, 0.6, 0.6, 0.6);
+  M.quad(lo(b), lo(a), a, b, 0.7, 0.7, 0.7, 0.7).quad(lo(d), lo(e), e, d, 0.7, 0.7, 0.7, 0.7);
+  M.ink(0x4a3320, SURF.wood, 0.1); const U4 = (x0, x1, z0, z1) => M.quad([x0, y0 - drop, z0], [x1, y0 - drop, z0], [x1, y0 - drop, z1], [x0, y0 - drop, z1], 0.6, 0.6, 0.6, 0.6);
   if (!hole) U4(-hx, hx, -hz, hz); else { const [ix, iz] = hole; U4(-hx, hx, -hz, -iz); U4(-hx, hx, iz, hz); U4(-hx, -ix, -iz, iz); U4(ix, hx, -iz, iz); }
 }
 
@@ -502,7 +502,7 @@ function stable(M, zone, out) {
     M.quad([bx - 0.42, sH * 0.72, d + 0.6], [bx + 0.42, sH * 0.72, d + 0.6], [bx + 0.42, sH * 0.72 + 0.5, d + 0.02], [bx - 0.42, sH * 0.72 + 0.5, d + 0.02], 0.9, 0.9, 1, 1);
     { const q = P(bx, d + 0.3); zone.box(q[0], q[1], 0.42, 0.3, h.yaw, F - under, F + sH * 0.72 + 0.3); } }
   for (let i = 0; i < N; i++) { const sx = x0 + (i + 0.5) * SW; M.ink(0x0c0a08, 0, 0.02).box(sx, 2.3, d + 0.012, 0.09, 0.32, 0.012, 0, 1); M.ink(C.stoneD, SURF.stone).box(sx, 2.68, d + 0.03, 0.2, 0.05, 0.03).box(sx, 1.93, d + 0.03, 0.2, 0.04, 0.04); }
-  M.ink(C.board, SURF.wood, 0.08).gable(-w, sH, 0, d, d * 0.95, 0, -1).gable(w, sH, 0, d, d * 0.95, 0, 1);
+  M.ink(C.board, SURF.wood, 0.08).gable(-w, sH, 0, d, d * 0.95, 0, -1).gable(w, sH, 0, d, d * 0.95, 0, 1); { const was = M.seed; M.gable(-w + 0.04, sH, 0, d, d * 0.95, 0, 1).gable(w - 0.04, sH, 0, d, d * 0.95, 0, -1); M.seed = was; }   /* and from within: the sky stood in both ends of the loft (Session 3670) */
   /* a loft door in the north gable, with its hoist beam */
   M.ink(C.woodD, SURF.wood).box(w + 0.03, sH + 0.95, 0, 0.04, 0.75, 0.6).box(w + 0.6, sH + 2.0, 0, 0.7, 0.07, 0.07); M.ink(C.iron).box(w + 1.15, sH + 1.6, 0, 0.012, 0.35, 0.012);
   // the front: ten oak posts on stone pads, a beam over them, braces
@@ -749,7 +749,7 @@ function graveyard(M, zone) {
   for (const [tx, tz, yw] of [[x - 5.6, z - 4.6, 0.1], [x + 5.4, z + 4.4, -0.2]]) { const ty = heightAt(tx, tz); M.at(tx, ty, tz, yw).ink(0x9a968a, SURF.block, 0.08).box(0, 0.3, 0, 0.5, 0.36, 0.95, 0, 0.8); M.ink(0xa8a394, SURF.slab, 0.06).box(0, 0.7, 0, 0.6, 0.05, 1.05, 0, 1); zone.box(tx, tz, 0.6, 1.05, yw, ty - 1, ty + 0.76); zone.floor(tx, tz, 0.6, 1.05, yw, ty + 0.76, true); }
   /* the yew, old and dark, in the south-west corner */
   { const tx = x - hx + 2.6, tz = z + hz - 2.6, ty = heightAt(tx, tz); M.at(tx, ty, tz).ink(0x3e2c20, SURF.wood, 0.12).drum(0, -0.3, 0, 0.55, 0.36, 2.6, 8, false);
-    for (const [ox, oy, oz, r, hgt] of [[0, 1.6, 0, 3.0, 2.6], [0.5, 3.0, 0.3, 2.3, 2.6], [-0.3, 4.3, -0.2, 1.5, 2.4], [1.6, 1.9, -1.0, 1.5, 1.8], [-1.5, 2.2, 1.0, 1.6, 1.9]]) M.ink(R.pick([0x1f3318, 0x24391b, 0x1a2c15]), SURF.plain, 0.25).drum(ox, oy, oz, r, r * 0.15, hgt, 8, true, 0.6);
+    for (const [ox, oy, oz, r, hgt] of [[0, 1.6, 0, 3.0, 2.6], [0.5, 3.0, 0.3, 2.3, 2.6], [-0.3, 4.3, -0.2, 1.5, 2.4], [1.6, 1.9, -1.0, 1.5, 1.8], [-1.5, 2.2, 1.0, 1.6, 1.9]]) M.ink(R.pick([0x1f3318, 0x24391b, 0x1a2c15]), SURF.plain, 0.25).drum(ox, oy, oz, r, r * 0.15, hgt, 8, true, 0.6, true);
     zone.circle(tx, tz, 0.55, ty - 1, ty + 6.5); }
   /* a bench by the gate, facing the stones */
   bench(M, zone, x + 6.6, z - hz + 1.3, 0);

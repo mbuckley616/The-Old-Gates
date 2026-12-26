@@ -30,7 +30,7 @@ export class Fit {
   b(x0, x1, y0, y1, z0, z1, foot, skip) { this.d(x0, x1, y0, y1, z0, z1, foot, skip); return this.s(x0, x1, y0, y1, z0, z1); }
   /* a round thing: solid as a circle, stood on to its rim */
   round(x, z, r, y0, y1) { const w = this.W(x, 0, z), o = this.o; this.zone.circle(w[0], w[2], r, o[1] + y0, o[1] + y1); this.zone.floor(w[0], w[2], r, r, 0, o[1] + y1).in = (lx, lz) => lx * lx + lz * lz <= r * r; return this; }
-  drum(x, y, z, r0, r1, h, n = 10, cap = true, foot = 0.85) { this.M.drum(x, y, z, r0, r1, h, n, cap, foot); return this; }
+  drum(x, y, z, r0, r1, h, n = 10, cap = true, foot = 0.85, sole = false) { this.M.drum(x, y, z, r0, r1, h, n, cap, foot, sole); return this; }
   /* a bar from a to b, w thick: a rope, a rod, a spear's shaft */
   bar(a, b, w) {
     const V = (p) => new THREE.Vector3(...p), A = V(a), B = V(b), dir = B.clone().sub(A).normalize(), u = new THREE.Vector3(0, 1, 0); if (Math.abs(dir.y) > 0.9) u.set(1, 0, 0);
@@ -84,7 +84,7 @@ export class Fit {
   candle(x, y, z, h = 0.16, lit = true) { this.ink(C.wax, SURF.plain, 0.03).drum(x, y, z, 0.025, 0.022, h, 6); if (lit) this.ink(C.flame, SURF.window, 0).drum(x, y + h, z, 0.016, 0, 0.055, 5, false, 1); return this; }
   stick(x, y, z, h = 0.16) { this.ink(C.brass, SURF.plain, 0.05).drum(x, y, z, 0.07, 0.06, 0.02, 8).drum(x, y + 0.02, z, 0.018, 0.018, 0.08, 6, false).drum(x, y + 0.1, z, 0.035, 0.04, 0.02, 8); return this.candle(x, y + 0.12, z, h); }
   /* a lantern of iron and glass, its top at y */
-  lantern(x, y, z, s = 1) { this.ink(C.iron, SURF.plain, 0.03).drum(x, y - 0.12 * s, z, 0.17 * s, 0.03 * s, 0.12 * s, 6).drum(x, y - 0.46 * s, z, 0.13 * s, 0.14 * s, 0.04 * s, 6); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = Math.cos(a) * 0.12 * s, q = Math.sin(a) * 0.12 * s; this.d(x + c - 0.01, x + c + 0.01, y - 0.42 * s, y - 0.12 * s, z + q - 0.01, z + q + 0.01, 1, 3); } this.ink(C.lamp, SURF.window, 0).drum(x, y - 0.42 * s, z, 0.09 * s, 0.1 * s, 0.28 * s, 6); return this; }
+  lantern(x, y, z, s = 1) { this.ink(C.iron, SURF.plain, 0.03).drum(x, y - 0.12 * s, z, 0.17 * s, 0.03 * s, 0.12 * s, 6, true, 0.85, true).drum(x, y - 0.46 * s, z, 0.13 * s, 0.14 * s, 0.04 * s, 6, true, 0.85, true); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = Math.cos(a) * 0.12 * s, q = Math.sin(a) * 0.12 * s; this.d(x + c - 0.01, x + c + 0.01, y - 0.42 * s, y - 0.12 * s, z + q - 0.01, z + q + 0.01, 1, 3); } this.ink(C.lamp, SURF.window, 0).drum(x, y - 0.42 * s, z, 0.09 * s, 0.1 * s, 0.28 * s, 6); return this; }
   hung(x, y, z, top, s = 1) { this.ink(C.iron, SURF.plain, 0.02).d(x - 0.012, x + 0.012, y, top, z - 0.012, z + 0.012, 1, 3); return this.lantern(x, y, z, s); }
   bench(L = 2.2) { this.ink(C.walnut2, SURF.wood, 0.08).d(-L / 2, L / 2, 0.4, 0.46, -0.2, 0.2); for (const e of [-1, 1]) this.d(e * (L / 2 - 0.2) - 0.05, e * (L / 2 - 0.2) + 0.05, 0, 0.4, -0.17, 0.17); this.ink(C.walnut, SURF.wood, 0.08).d(-L / 2 + 0.25, L / 2 - 0.25, 0.14, 0.2, -0.03, 0.03); return this.s(-L / 2, L / 2, 0, 0.46, -0.2, 0.2); }
   chair(x = 0, z = 0, back = 1) { /* its back at z + back */

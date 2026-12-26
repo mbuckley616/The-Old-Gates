@@ -37,7 +37,7 @@ export function beam(M, a, b, w, h, o = {}) {
 export function rod(M, a, b, r) {
   const u = norm(sub(b, a)); let s = cross([0, 1, 0], u); s = Math.hypot(s[0], s[1], s[2]) < 1e-4 ? [1, 0, 0] : norm(s); const v = cross(u, s);
   const k = [0, 1, 2].map((i) => { const t = i * 2.0944; return add(mul(s, Math.cos(t) * r), mul(v, Math.sin(t) * r)); });
-  for (let i = 0; i < 3; i++) { const p = k[i], q = k[(i + 1) % 3]; M.quad(add(a, q), add(a, p), add(b, p), add(b, q)); }
+  for (let i = 0; i < 3; i++) { const p = k[i], q = k[(i + 1) % 3]; M.quad(add(a, p), add(a, q), add(b, q), add(b, p)); }
   return M;
 }
 /* a ring of corners about a middle: `n` of them, `rx` by `rz`, each in or out and round by a little, by `R` (a seeded
