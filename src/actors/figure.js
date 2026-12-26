@@ -800,7 +800,7 @@ export function buildFigure(spec = {}, o = {}) {
 /* What no animation asks for. tick(dt, s): s.look, a point in the world its owner wants looked at (or nothing); s.eye,
    where the one looking at the figure stands (for the far body); and what actors/gaze.js reads of `s`, at its head */
 function life(rig, r) {
-  const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25 }, GZ = rig.gz = makeGaze(rig, r);
+  const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25 }, GZ = rig.gz = makeGaze(rig, r, LID);
   const PIPA = new THREE.Vector3(0, MCP.dy, FZ).normalize(), PIPB = new THREE.Vector3(0, PIP.dy, FZ).normalize(), PIPC = new THREE.Vector3(0, DIP.dy, FZ).normalize();
   const d = new THREE.Vector3(...THUMB.dir).normalize(), tAxis = { R: new THREE.Vector3(-0.92, -0.3, -0.25).normalize().cross(d).normalize().negate(), L: null };
   tAxis.L = tAxis.R.clone(); tAxis.L.y *= -1; tAxis.L.z *= -1;

@@ -108,6 +108,7 @@ export function makeFigure() {
   sg.setAttribute('color', new THREE.BufferAttribute(sc, 4)); sg.rotateX(-Math.PI / 2);
   const shade = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); scene.add(shade);
   const st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, fall: 0, gesture: null, look: null, aim: null };
+  const PAGE = { page: true, eye: cam.position, glance: null };
   let want = null, bodyKey = '', handKey = '', hasBody = '', hasHand = '', rig = null, anim = null, cape = null;
   let ang = 0.5, t = 0, dist = 0, mid = 0, cx = 0, cz = 0, rad = 0;
 
@@ -120,11 +121,13 @@ export function makeFigure() {
      is given a second to settle before it is seen, so that it is not seen being built */
   function build() {
     if (hasBody !== bodyKey) {
+      if (rig) PAGE.glance = 'body';
       drop();
       rig = bodyFor(want.spec); anim = new HumanAnim(rig);
       cape = new Cape(rig, { color: want.spec.cloak || 0x34485c, trim: want.spec.cloakTrim || 0x2a3a4a });
       scene.add(rig.root, cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
     }
+    if (hasHand !== handKey && hasHand !== '') PAGE.glance = want.weapon ? 'handR' : want.off ? 'handL' : null;
     if (hasHand !== handKey) { anim.hold(want.weapon ? heldItem(want.weapon) : null, want.off ? heldItem(want.off) : null); hasHand = handKey; }
     stand();
     for (let i = 0; i < 30; i++) { anim.update(1 / 30, st); cape.floor = st.y; cape.update(1 / 30, t += 1 / 30); }
@@ -176,6 +179,7 @@ export function makeFigure() {
       if (hasBody !== bodyKey || hasHand !== handKey) build();
       stand(); t += dt; ang += dt * TURN;
       anim.update(dt, st); cape.floor = st.y; cape.update(dt, t);
+      if (rig.tick) rig.tick(dt, PAGE);   /* the new figure's eyes: out of the page at you, about, and at what was just put on (actors/gaze.js; Session 3617). The old body has no tick */
       if (G.noDraw || S0.busy || !S0.size()) return;
       frame(dt); S0.draw();
     },

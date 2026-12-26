@@ -21,7 +21,8 @@
 //   s.thing  an object of the scene its owner says it is watching (a bird)
 //   s.role   'guard' for one who keeps watch
 //   s.far    past FACE metres from the eye: the head turns and the eyes are left
-//   s.page   the inventory's figure: it looks out of the page
+//   s.page   the inventory's figure: it looks out of the page at s.eye (the page's own camera), about, and once at
+//            what was just put on (s.glance)
 // Nothing here decides an outcome of play, and every roll is a stream of the body's own (never Math.random's, never a
 // seeded stream of the game's). Past FACE (12 m) only heads turn; past HEAD (30 m) nobody is ticked at all.
 import { G } from '../game/ctx.js';
@@ -36,7 +37,9 @@ export const TUNE = {
   headLate: [0.07, 0.2], headRate: 9,
   neck: 1.2,           /* the head's turn from the chest, the animation's and this file's together */
   you: 7.5, stop: 3.6, pass: 7, pair: 2.4, noise: 18,
-  awake: 0.09,         /* how far the upper lid is lifted from where it was drawn: it lay half way down the iris, which reads as drowsy */
+  awake: 0,            /* a lift of the upper lid from where it is drawn. It was 0.09 while the lid was drawn half way down the iris; Session 3616 drew it at 23 degrees, clear of the pupil, and this went to nothing */
+  lidUp: 0.105,        /* the lid lifts with a look up past this (about six degrees), and comes down with a look down by `lidDown` of the angle */
+  lidDown: 0.75,
   crowd: 0.34,         /* of those you are near, how many may look at you at once (and never fewer than two may) */
 };
 
@@ -52,9 +55,10 @@ const qeq = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
 /* a turn about y and then a nod about x, written straight into a quaternion */
 function yawPitch(q, y, p) { const sy = Math.sin(y * 0.5), cy = Math.cos(y * 0.5), sp = Math.sin(p * 0.5), cp = Math.cos(p * 0.5); q.x = cy * sp; q.y = sy * cp; q.z = -sy * sp; q.w = cy * cp; return q; }
 
-export function makeGaze(rig, r) {
+export function makeGaze(rig, r, lid = { up: 23, lo: 27 }) {
   const m = rig.more, e = m.eyeR.position;
   const g = {
+    shut: -(lid.up + lid.lo) * Math.PI / 180,   /* a full blink: the upper lid's edge down on the lower's (figure.js's LID) */
     rig, rs: ((r() * 4294967295) >>> 0) || 88675123, t: r() * 5, listed: false, at: -9,
     ex: Math.abs(e.x), ey: e.y, ez: e.z,
     /* the interest: its kind, and what is looked at: a bone (and how far over it), a point, or a way from the head's own front */
@@ -136,8 +140,8 @@ function thinkFolk(g, s) {
   const was = g.kind === 'away' ? g.back : g.kind;
   /* spoken to: steadily at your face, and away now and then */
   if (G.talking && TALK && TALK.id && o && TALK.npc === o && pOk) {
-    if (was === 'speak' && g.kind !== 'away' && t > g.breakAt) { g.breakAt = t + span(g, 3.2, 7); return away(g, span(g, 0.35, 0.9)); }
-    if (was !== 'speak') { g.breakAt = t + span(g, 2.5, 5); g.wide = 1; }
+    if (was === 'speak' && g.kind !== 'away' && t > g.breakAt) { const secs = span(g, 0.9, 2.2); g.breakAt = t + secs + span(g, 2, 4.5); return away(g, secs); }   /* (about two thirds of a talk is spent on your face) */
+    if (was !== 'speak') { g.breakAt = t + span(g, 2, 4.5); g.wide = 1; }
     toActor(g, 'speak', p); g.next = t + 0.3; return;
   }
   /* a noise */
@@ -152,11 +156,11 @@ function thinkFolk(g, s) {
   if (seenNow) {
     const stopped = pd < TUNE.stop && CENSUS.still > 0.8, first = !g.seen; g.seen = true;
     if (was === 'you' && g.kind === 'you' && t < g.until) { g.next = Math.min(g.until, t + 0.4); return; }
-    if (was === 'you' && g.kind === 'you') { /* the look is over: away for a moment, then (if you are still here) back */ g.youAt = t + (wish || stopped ? span(g, 0.5, 1.3) : span(g, 2.6, 6.5)); if (wish || stopped) return away(g, g.youAt - t); }
+    if (was === 'you' && g.kind === 'you') { /* the look is over: to something else, and (if you are still here) back in a while. One you only stand by looks at you a third of the time, not more */ g.youAt = t + (wish || stopped ? span(g, 3, 6.5) : span(g, 2.6, 6.5)); }
     else if ((first || t >= g.youAt) && (wish || stopped || CENSUS.onYou < Math.max(2, Math.ceil(CENSUS.near * TUNE.crowd)))) {
       if (first && !g.saw) { g.saw = 1; g.youAt = t + span(g, 0.08, pd < TUNE.stop ? 0.3 : 0.7); g.next = g.youAt; return; }   /* (not all in the same instant) */
       const fresh = first || g.saw; g.saw = 0; toActor(g, 'you', p); CENSUS.onYou++; if (fresh || rnd(g) < 0.3) g.wide = 1;
-      g.until = t + (wish ? span(g, 2.2, 5) : stopped ? span(g, 2.2, 4.6) : span(g, 0.8, 1.7)); g.next = Math.min(g.until, t + 0.4); return;
+      g.until = t + (wish || stopped ? span(g, 1.2, 2.8) : span(g, 0.8, 1.7)); g.next = Math.min(g.until, t + 0.4); return;
     }
   } else if (pd > TUNE.you + 2) { g.seen = false; g.saw = 0; }
   /* something its owner says it is watching (s.thing, an object of the scene): most of the time, and away */
@@ -191,7 +195,7 @@ function thinkGuard(g, s) {
   const f = CENSUS.fight; if (f && Math.hypot(f.pos.x - g.px, f.pos.z - g.pz) < 25) { toActor(g, 'fight', f); g.next = t + 0.4; return; }
   if (p && !p.dead && p.rig && (s.look || (pd < 9 && before(g, p.pos.x, p.pos.z, 1.6)))) {
     if (g.kind === 'you' && t < g.until) { g.next = Math.min(g.until, t + 0.4); return; }
-    if (g.kind !== 'you' && t >= g.youAt) { toActor(g, 'you', p); g.until = t + (pd < 3.5 ? span(g, 2.5, 5) : span(g, 1.2, 2.6)); g.youAt = g.until + (pd < 3.5 ? span(g, 0.8, 1.6) : span(g, 2.5, 5)); g.next = Math.min(g.until, t + 0.4); return; }
+    if (g.kind !== 'you' && t >= g.youAt) { toActor(g, 'you', p); g.until = t + (pd < 3.5 ? span(g, 1.5, 3) : span(g, 1.2, 2.4)); g.youAt = g.until + span(g, 2.5, 5); g.next = Math.min(g.until, t + 0.4); return; }
   }
   if (g.sweep > 0.85) g.sweepD = -1; else if (g.sweep < -0.85) g.sweepD = 1;
   g.sweep += g.sweepD * span(g, 0.3, 0.5); toWay(g, 'sweep', g.sweep, span(g, -0.1, 0.02)); g.until = t + span(g, 1, 1.9); g.next = g.until;
@@ -234,8 +238,10 @@ function thinkYou(g, s) {
 /* the inventory's figure: out of the page at you, and away */
 function thinkPage(g, s) {
   const t = g.t;
-  if (g.kind === 'away' && t < g.until) { g.next = g.until; return; }
-  if (g.kind === 'you' && t > g.breakAt) { g.breakAt = t + span(g, 3, 6.5); return away(g, span(g, 0.5, 1.2)); }
+  /* a thing just put on (s.glance: a bone's name, or 'body'): one look at it */
+  if (s.glance) { const b = g.rig.bones[s.glance]; if (b) toBone(g, 'put', b, -0.05, false); else toWay(g, 'put', 0, -0.32); s.glance = null; g.until = t + span(g, 0.8, 1.3); g.next = g.until; return; }
+  if ((g.kind === 'away' || g.kind === 'put' || g.kind === 'place') && t < g.until) { g.next = g.until; return; }
+  if (g.kind === 'you' && t > g.breakAt) { g.breakAt = t + span(g, 3, 6.5); if (rnd(g) < 0.5) return away(g, span(g, 0.6, 1.4)); toWay(g, 'place', span(g, -0.5, 0.5), span(g, -0.15, 0.08)); g.until = t + span(g, 1.2, 2.6); g.next = g.until; return; }
   if (g.kind !== 'you') { g.kind = 'you'; drop(g); g.jump = true; if (!g.breakAt || g.breakAt < t) g.breakAt = t + span(g, 2.5, 5); }
   g.next = t + 0.3;
 }
@@ -264,10 +270,10 @@ function think(g, s) {
 export function gazeTick(g, dt, s) {
   const rig = g.rig, m = rig.more, b = rig.bones;
   /* the dead: shut, and still */
-  if (rig.shut) { if (g.lid !== -0.8) { g.lid = -0.8; m.lids.quaternion.set(Math.sin(-0.4), 0, 0, Math.cos(-0.4)); } return; }
+  if (rig.shut) { if (g.lid !== g.shut) { g.lid = g.shut; m.lids.quaternion.set(Math.sin(g.shut * 0.5), 0, 0, Math.cos(g.shut * 0.5)); } return; }
   if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
-  g.t += dt; g.at = G.t; if (!g.listed) { g.listed = true; AUTO.push(g); }
-  if (g.t >= g.next) think(g, s);
+  g.t += dt; g.at = G.t; if (!g.listed && !s.page) { g.listed = true; AUTO.push(g); }   /* (the page's figure stands in a scene of its own: nobody sees it) */
+  if (dt > 0 && g.t >= g.next) think(g, s);   /* (not on the tick of no time a body is made with: nobody owns it yet) */
   const far = !!s.far, n = b.neck, h = b.head, mine = G.player && G.player.rig === rig;
   /* what the animation left in the neck, the head and the chest this frame (or last, if it did not run) */
   if (!qeq(n.quaternion, g.wN)) g.bN.copy(n.quaternion);
@@ -277,7 +283,7 @@ export function gazeTick(g, dt, s) {
 
   /* the thing itself, as a point of the world */
   let has = false, held = g.held, face = g.face;
-  if (g.role === 'page') { if (g.kind === 'you' && s.eye) { _t.copy(s.eye); has = true; } }
+  if (g.role === 'page' && g.kind === 'you') { if (s.eye) { _t.copy(s.eye); has = true; } }
   else if (mine && s.look) { _t.copy(s.look); _t.y += 0.1; has = true; face = true; held = true; }
   else if (g.kind === 'view') { const c = G.cam && G.cam.c; if (c) { c.getWorldDirection(_v); const e = h.matrixWorld.elements; _t.set(e[12] + _v.x * 14, e[13] + 0.1 + _v.y * 14, e[14] + _v.z * 14); has = true; } }
   else if (g.bone) { const e = g.bone.matrixWorld.elements; _t.set(e[12], e[13] + g.up, e[14]); has = true; }
@@ -371,7 +377,7 @@ export function gazeTick(g, dt, s) {
   }
   if (g.wide > 0) g.wide = Math.max(0, g.wide - dt * 2);
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
-  const open = TUNE.awake + (g.gy > 0 ? 0.75 : 0.95) * g.gy + 0.075 * Math.min(1, g.wide * 2) - 0.085 * g.narrow, lid = open + (-0.8 - open) * clamp(bl, 0, 1);
+  const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow, lid = open + (g.shut - open) * clamp(bl, 0, 1);
   g.bl = bl;
   if (lid !== g.lid) { g.lid = lid; m.lids.quaternion.set(Math.sin(lid * 0.5), 0, 0, Math.cos(lid * 0.5)); }
 }

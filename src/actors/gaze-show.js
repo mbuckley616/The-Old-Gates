@@ -70,7 +70,12 @@ class Eyed extends Actor {
     this.gs = { owner: this, role: does === 'guard' ? 'guard' : null, look: null, thing: does === 'bird' ? bird.g : null, far: false, eye: null };
     this.sign = label(name); this.sign.position.y = 2.16; this.rig.root.add(this.sign); G.scene.add(this.rig.root);
   }
+  /* the link opens on people already at what they do and looking at things: three seconds of it, the first time you are by */
   update(dt) {
+    const E = G.eyed; if (E && !E.warm && this.zone === G.zone && this.dist(G.player) < 40) { E.warm = true; for (let k = 0; k < 90; k++) for (const o of E.list) o.step(1 / 30); }
+    this.step(dt);
+  }
+  step(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 160;
     this.rig.root.visible = near; if (!near) return;
     this.t += dt; this.vel.set(0, 0, 0); if (this.gs.thing && G.eyed) G.eyed.bird.update(G.t);
