@@ -80,7 +80,7 @@ export function wearing(M, s, Q, K, body) {
   /* is the body's outside at this angle the arm, and not the trunk? */
   const armAt = (a, y) => { const L = lineAt(y), dx = Math.sin(a), dz = -Math.cos(a); let b = 0; for (let i = 1; i < L.parts.length; i++) b = Math.max(b, reach(L.parts[i], dx, dz)); return b > reach(L.parts[0], dx, dz); };
   /* whose bones cloth on the shoulder follows: the chest's, and out on the arm the sleeve's own */
-  const onArm = (p, base, f = 1) => { const l = Math.hypot(p[0] - O[0], p[2] - O[1]) || 1, t = f * sm(0.6, 0.93, Math.abs(p[0] - O[0]) / l);   /* (shared round the shoulder, so that an edge slides when the arm is raised and does not tear) */ return t > 0.01 ? wmix(base, wArm(p[0] > 0 ? 'R' : 'L', p[1]), t) : base; };
+  const onArm = (p, base, f = 1) => { const l = Math.hypot(p[0] - O[0], p[2] - O[1]) || 1, t = f * sm(0.84, 0.95, Math.abs(p[0] - O[0]) / l);   /* (shared round the shoulder, so that an edge slides when the arm is raised and does not tear) */ return t > 0.01 ? wmix(base, wArm(p[0] > 0 ? 'R' : 'L', p[1]), t) : base; };
   let later = null;
 
   // ---- the trunk's own cloth: what figure.js's coat is made of, corner by corner
