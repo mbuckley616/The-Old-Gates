@@ -103,7 +103,7 @@ const RETORT = { name: 'du_retort', keys: slow(L1, 0.12, 0.56), dur: 1.35, hit: 
    stays up for the next; `late`: a blow of its own nearer to landing than this is not broken off; `held`: the chance it
    gives ground before a held blow that follows a held blow; `off`: how long a swing it was ready for leaves its owner
    without a hand to use: its answer lands 0.49 s after, so there are two tenths and more to roll or guard in */
-export const READ = { keep: 2, from: 2, up: 1.0, late: 0.22, held: 0.8, off: 0.3 };
+export const READ = { keep: 2, from: 2, up: 0.7, late: 0.22, held: 0.8, off: 0.3 };
 
 /* What it chooses from, close in, by its stance: each a run of blows and the chance of it. `far`: from beyond a cut */
 const RUNS = {
@@ -339,6 +339,7 @@ function mind(e, targetOf, o) {
       m.seen = pa.n;
       if (R('slip').chance(pa.def.hold && m.run >= READ.from ? READ.held : Math.min(0.8, SLIPS[m.phase][pa.def.hold ? 1 : 0] * slipK))) { m.seq = two ? [SLIP2, DRIVE] : [SLIP, THRUST]; return; }
     }
+    if (G.t < m.upT && m.run >= READ.from) return;   /* its blade is up for the blow it expects, and it waits for it */
     /* and its own turn */
     if (m.wait > 0 && !(pressed(e, e.k.parked) && !spent)) return;   /* struck again and again, it waits no longer (PRESSED, actors/clearing.js; Session 3596) */
     answered(e); const runs = RUN[m.phase], reach = d - tg.radius;
