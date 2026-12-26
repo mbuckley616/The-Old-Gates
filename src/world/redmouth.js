@@ -102,7 +102,7 @@ function tube(M, a, b, r0, r1 = r0, seg = 6, cap = true) {
   let u = Math.abs(e[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; const v0 = cross(e, u), vl = Math.hypot(...v0), v = v0.map((q) => q / vl); u = cross(v, e);
   const ring = (p, r, i) => { const th = (i / seg) * Math.PI * 2, c = Math.cos(th) * r, s = Math.sin(th) * r; return [p[0] + u[0] * c + v[0] * s, p[1] + u[1] * c + v[1] * s, p[2] + u[2] * c + v[2] * s]; };
   for (let i = 0; i < seg; i++) {
-    M.quad(ring(a, r0, i + 1), ring(a, r0, i), ring(b, r1, i), ring(b, r1, i + 1));
+    M.quad(ring(a, r0, i), ring(a, r0, i + 1), ring(b, r1, i + 1), ring(b, r1, i));
     if (cap) { M.tri(ring(b, r1, i), ring(b, r1, i + 1), b); M.tri(ring(a, r0, i + 1), ring(a, r0, i), a, 0.7, 0.7, 0.7); }
   }
   return M;

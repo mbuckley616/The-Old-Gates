@@ -56,6 +56,7 @@ import { Patrol } from './world/patrol.js';   /* the Crown's patrol on each regi
 import { Crown, wireCrown } from './actors/crown.js';   /* the Crown's soldiers as a side that fights (Session 3515), on a line of its own */
 import { Garrison } from './world/thorngate.js';   /* Thorngate's four (Session 3482), on a line of its own */
 import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449), on a line of its own */
+import { HotGround } from './world/hotground.js';   /* glowing metal underfoot (Session 3685) */
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
 import { Feet } from './render/feet.js';
@@ -241,6 +242,7 @@ async function boot() {
     if (run) Ride.after(dt);   /* people out of a ridden horse's way, after all of them have moved (game/makeway.js; Session 3661) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */
+    if (run) HotGround.update(dt);   /* glowing metal underfoot (world/hotground.js; Session 3685) */
     Horses.update(run ? dt : 0, run ? p : null, camera);   /* the horses, where they are kept (actors/horse.js; Session 3485) */
     Circle.update(dt, G.t, run ? p : null, G.sky.night || 0);   /* the Standing Stones: the middle stone's gift, the night's cold light and quiet, the day's shafts (world/circle.js; Session 3483) */
     Nests.update(dt, run ? p : null);   /* the nests' strands, which hold the feet (world/nests.js; Session 3449) */

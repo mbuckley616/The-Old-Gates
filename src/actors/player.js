@@ -6,10 +6,10 @@ import { Input } from '../core/input.js';
 import { Actor, yawTo, HEAD } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
-import { HumanAnim, GREAT_BACK } from './anim.js';
+import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
 import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
-import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
+import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -34,21 +34,6 @@ const CLOSE = { arm: [1.6, 1.0], far: 1.3, aim: 0.4 };
 /* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
    to its place aside at `rate` (Session 3408) */
 const SHY = { gap: 0.4, rate: 14 };
-/* A tight place (Session 3665; his note, 26 Dec 2026, of the round tower's stair: "in tight spaces, the camera gets a bit
-   wonky, as you can't see the player at all"). Where there is under `in` metres behind you for `wait` seconds, the eye
-   leaves the arm for a place of its own: up, and round to where there is room, looking down over you at the ground before
-   your feet. Of the places about you (up to the pitch `top`, `side` to either hand) it takes the one with most of `need`
-   metres clear for the least going (`cost`: a radian up; round, by the square; a metre short; a radian from where it is
-   already), if that is `gain` metres better than what there was, asked every `every` seconds. It goes there straight, at `come`, and not round you: a shaft or a room
-   bulges outward, so the straight way between two places in it is clear where the way round is in the wall. What comes
-   between is let by for `blink` seconds before the eye comes in past it. Once there is `out` behind you for `rest`
-   seconds it goes back to the arm, at `go`. `lead`, `low`: how far before you it looks and how far under your eyes;
-   `wide`: how much the lens opens;
-   `turn`: how fast the look follows, and `nod`: how fast it may tip up or down.
-   What the hand has set is never changed, and the hand turns what is looked at; and it all goes as one looks up,
-   from `eyes[1]` to `eyes[0]`, so the hand can look where it likes. None of it in a fight, aiming, on a horse, in water,
-   on the wind, or in a view shown from elsewhere */
-export const TIGHT = { step: 1.6, way: 0.6, blind: 1.2, back: 0.4, toward: 0.7, in: 1.9, out: 2.7, need: 2.5, gain: 0.35, top: 1.15, up: 0.17, side: 0.9, round: 0.3, cost: [0.55, 0.8, 1.6, 0.35], wait: 0.2, rest: 1.2, every: 0.07, come: 6, go: 2.6, turn: 16, nod: 3.5, blink: 0.2, eyes: [-0.35, 0.02], lead: 1.0, low: 0.35, wide: 6 };
 /* A fall, and the roll that saves it (Session 3248; the plan's 2.7, "falls that hurt and a roll that saves"). Landing
    faster than FALL_FREE m/s, a drop of six metres, costs FALL_HURT of health for each metre a second over it: that
    much was built. The roll: ask for it as you come down, the dodge pressed in the last ROLL_SAVE seconds before your
@@ -397,7 +382,7 @@ export class Player extends Actor {
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
-      let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.mire) sp *= this.mire;   /* ground that holds the feet: a nest's strands (world/nests.js; Session 3449) */
+      let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.chill > G.t && this.chill < G.t + 9) sp *= 0.55; /* gone over by a water wisp (actors/gate-wisps.js; Session 3680, its test link alone) */ if (this.mire) sp *= this.mire;   /* ground that holds the feet: a nest's strands (world/nests.js; Session 3449) */
       if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
       /* the wind's run (SWIFT): gathered with the feet down, kept through a jump, paid in magicka for as long as it is run on */
       const windy = this.canSwift && ctl && I.down('sprint') && has && !this.block && !this.swiftOut && this.wet < 0.45 && (sprint || (!this.grounded && this.swift > 0 && !this.gliding && !this.leaping)) && (this.swift > 0 || this.mp > SWIFT.start);
@@ -616,7 +601,7 @@ export class Player extends Actor {
     if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
-    this.anim.update(dt, s);
+    this.anim.arrows = count3688('arrow'); this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
@@ -651,8 +636,8 @@ export class Player extends Actor {
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
-    { const sw = this.anim.item, on = sw && !sw.userData.great && !this.armed && this.anim.draw < 0.5 && sw.parent === this.rig.bones.hips; if (on) { const B = this.cape.bl3640 || (this.cape.bl3640 = new Float32Array(12)); for (let n = 0; n < 4; n++) { _v3640.set(0, 0, -0.06 - n * 0.2); sw.localToWorld(_v3640); B[n * 3] = _v3640.x; B[n * 3 + 1] = _v3640.y; B[n * 3 + 2] = _v3640.z; } this.cape.blade = B; } else this.cape.blade = null; }
-    const it = this.anim.item; this.cape.under = it && it.userData.great && this.anim.draw < 0.5 ? GREAT_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
+    { const sw = this.anim.case || this.anim.item, on = sw && sw.parent === this.rig.bones.hips; /* (its scabbard hangs there with it in the hand too, and a bow's quiver; Session 3688) */ if (on) { const B = this.cape.bl3640 || (this.cape.bl3640 = new Float32Array(12)); for (let n = 0; n < 4; n++) { _v3640.set(0, 0, -0.06 - n * 0.2); sw.localToWorld(_v3640); B[n * 3] = _v3640.x; B[n * 3 + 1] = _v3640.y; B[n * 3 + 2] = _v3640.z; } this.cape.blade = B; } else this.cape.blade = null; }
+    const it = this.anim.item; this.cape.under = it && it.userData.great && (this.anim.case || this.anim.draw < 0.5) ? this.anim.draw < 0.5 ? GREAT_BACK : STRAP_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
@@ -684,8 +669,11 @@ export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
 const _mv = [0, 0];
+/* The view is the player's hand's. Want of room never turns it, tilts it or sends it round you: an eye that went up and over you by itself was built and taken out again (Sessions 3665, 3672 and 3684; his note,
+   26 Dec 2026: "It's affected other areas of the game and it feels somewhat annoying now"). With no room behind you the
+   arm is short and you are seen through (CLOSE), and that is all */
 export class Cam {
-  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.eye = new V3(); this.look = new V3(); this.land = new V3(); this.landed = false; this.off = 0; this.init = false; }
+  constructor(camera) { this.c = camera; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.want = 4.2; this.arm = 4.2; this.piv = new V3(); this.trauma = 0; this.fov = 58; this.t = 0; this.cut = null; this.cutK = 0; this.pos = new V3(); this.at = new V3(); this.init = false; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
   snap(p) { this.init = false; this.yaw = p.yaw; }
   update(dt, p) {
@@ -713,10 +701,9 @@ export class Cam {
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
-    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; this.tk = this.cramp = 0; this.go = null; }
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
-    this.tight(dt, p, !!(t || this.cut || rd || bv));
-    const tk = this.tk, cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
+    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
@@ -731,11 +718,11 @@ export class Cam {
     if (free < this.arm) this.arm = free;
     else { let next = damp(this.arm, Math.min(free, want), 5, dt); if (next - this.arm > 0.004 && freeAt(next) < next) { next = (this.arm + next) / 2; if (freeAt(next) < next) next = this.arm; } this.arm = next; }
     const side = sideOf(this.arm), ox = this.piv.x + rx * side, oz = this.piv.z + rz * side;
-    this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm); if (tk > 0) this.pos.lerp(this.eye, tk);   /* (TIGHT) */
+    this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
     /* too near to draw the body whole (CLOSE); a view that is being shown from elsewhere (`cut`) always has it. (`close`: one
        under the water held in by rock hides it still, for that frame: game/diving.js) */
     if (this.close) { p.unseen(false); this.close = false; }
-    U.uNear.value = this.near = this.cut ? 0 : CLOSE.far * smooth(CLOSE.arm[0], CLOSE.arm[1], (tk > 0 ? this.pos.distanceTo(this.piv) : this.arm) + CLOSE.aim * this.aimK);
+    U.uNear.value = this.near = this.cut ? 0 : CLOSE.far * smooth(CLOSE.arm[0], CLOSE.arm[1], this.arm + CLOSE.aim * this.aimK);
     /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
@@ -754,10 +741,9 @@ export class Cam {
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
-    if (tk > 0) this.over(dt, tk, p);   /* (TIGHT) */
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0) + TIGHT.wide * tk;
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;
@@ -775,72 +761,6 @@ export class Cam {
     this.fov = damp(this.fov, fov, 5, dt);
     if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); }
     c.updateMatrixWorld();
-  }
-  /* the eye's own place when there is no room behind (TIGHT): `eye`, where it is; `go`, the pitch and the bearing it makes
-     for; `tk`, 0 to 1, how much of the view is that and not the arm's. In the open it asks the arm's length and nothing more */
-  tight(dt, p, held) {
-    const T = TIGHT; if (!this.tk && !this.cramp && (held || this.arm > T.in)) return;
-    const zone = Zones[p.zone], q = this.piv, at = (a, w, far) => Math.min(far, zone.ray(q.x, q.y, q.z, Math.sin(w) * Math.cos(a), Math.sin(a), Math.cos(w) * Math.cos(a), far + 0.35, 0.3) - 0.3);
-    if (held || p.aiming || p.gliding || p.leaping || p.missile || p.down || p.dead || p.mode === 'dive' || p.mode === 'swim' || p.wet > 0.5 || p.inCombat()) { this.go = null; this.cramp = 0; }
-    else {
-      const most = Math.min(T.out, this.want), room = at(this.pitch, this.yaw, most);
-      if (room < Math.min(T.in, most - 0.2)) this.cramp = Math.min(T.wait, Math.max(0, this.cramp) + dt * (room < 1 ? 2 : 1));
-      else if (room >= most - 0.02) { this.cramp = Math.max(-T.rest, Math.min(0, this.cramp) - dt); if (this.cramp <= -T.rest) { this.go = null; this.cramp = 0; } }
-      this.askT = (this.askT || 0) - dt;
-      if ((this.go || this.cramp >= T.wait) && this.askT <= 0) {
-        this.askT = T.every; const [cu, cr, cs, ck] = T.cost, g = this.go; let low = g ? 1e9 : cs * (T.need - room - T.gain), best = null;
-        const ask = (a, w) => {
-          const o = angDelta(this.yaw, w), c0 = cu * Math.max(0, a - this.pitch) + cr * o * o + (g ? ck * (Math.abs(angDelta(g[1], w)) + Math.abs(a - g[0])) : 0); if (c0 >= low) return;
-          const far = at(a, w, T.need), c1 = c0 + cs * Math.max(0, T.need - far); if (c1 >= low) return;
-          const c = c1 + this.lost(zone, p, a, w, Math.max(0.5, far)); if (c < low) { low = c; best = [a, w]; }
-        };
-        if (g) ask(g[0], g[1]);   /* where it stands already is asked first, and is left only for what is plainly better */
-        for (let a = Math.max(this.pitch, 0.1); a <= T.top + 0.01; a += T.up) for (let o = -T.side; o <= T.side + 0.01; o += T.round) ask(a, this.yaw + o);
-        if (best && !g && !this.tk) { this.eye.copy(this.pos); this.look.subVectors(this.at, this.pos).normalize(); this.off = 0; }
-        this.go = best || g;
-      }
-    }
-    if (this.go) this.lands(dt, p, zone);
-    const k = this.go ? smooth(T.eyes[0], T.eyes[1], this.pitch) : 0; this.tk = damp(this.tk, k, p.aiming || held ? 9 : k > 0 ? T.come : T.go, dt);
-    if (k === 0 && this.tk < 0.002) { this.tk = 0; this.landed = false; return; }
-    if (this.go) {
-      const [a, w] = this.go, far = Math.max(0.5, at(a, w, T.need)), e = this.eye;
-      e.x = damp(e.x, q.x + Math.sin(w) * Math.cos(a) * far, T.come, dt); e.y = damp(e.y, q.y + Math.sin(a) * far, T.come, dt); e.z = damp(e.z, q.z + Math.cos(w) * Math.cos(a) * far, T.come, dt);
-      /* never in stone; and what has come between it and you is waited for a moment, and then it comes in */
-      _a.subVectors(e, q); const l = _a.length() || 1e-3; _a.divideScalar(l); const clear = zone.ray(q.x, q.y, q.z, _a.x, _a.y, _a.z, l + 0.2, 0.2) - 0.2;
-      this.off = clear < l - 0.05 ? this.off + dt : 0;
-      if (clear < l - 0.05) { if (zone.blocked(e.x, e.y, e.z, 0.2)) e.copy(q).addScaledVector(_a, Math.max(0.5, clear)); else if (this.off > T.blink) e.copy(q).addScaledVector(_a, damp(l, Math.max(0.5, clear), 14, dt)); }
-    }
-  }
-  /* where your feet come down next, eased: in the air along your fall, on the ground a stride on, the way you push */
-  lands(dt, p, zone) {
-    const T = TIGHT, v = Math.hypot(p.vel.x, p.vel.z), air = !p.grounded && v > 1, push = !air && G.control && Input.move(_mv);
-    const w = this.yaw + clamp(air ? angDelta(this.yaw, Math.atan2(-p.vel.x, -p.vel.z)) : push ? Math.atan2(-_mv[0], _mv[1]) : 0, -T.way, T.way);
-    let d = T.step, y = p.pos.y; const X = (d) => p.pos.x - Math.sin(w) * d, Z = (d) => p.pos.z - Math.cos(w) * d;
-    if (air) { for (let t = 0.08; t < 1.3; t += 0.08) { d = v * t; y = p.pos.y + p.vel.y * t - GRAV / 2 * t * t; const g = zone.groundAt(X(d), Z(d), y + 0.4); if (g >= y) { y = g; break; } } }
-    else y = zone.groundAt(X(d), Z(d), p.pos.y + 0.5);   /* an upper floor answers only one within 0.6 m over it */
-    y = clamp(y, p.pos.y - 2, p.pos.y + 1.2); const L = this.land, k = this.landed ? 10 : 1e9; this.landed = true;
-    L.x = damp(L.x, X(d) - p.pos.x, k, dt); L.y = damp(L.y, y - p.pos.y, k, dt); L.z = damp(L.z, Z(d) - p.pos.z, k, dt);
-  }
-  /* what a place for the eye costs if that spot cannot be seen from it: behind stone, or behind your own back */
-  lost(zone, p, a, w, far) {
-    const T = TIGHT; if (!this.landed || !(T.blind || T.back)) return 0; const q = this.piv, L = this.land;
-    const ex = q.x + Math.sin(w) * Math.cos(a) * far, ey = q.y + Math.sin(a) * far, ez = q.z + Math.cos(w) * Math.cos(a) * far;
-    const x = p.pos.x + L.x - ex, y = p.pos.y + L.y + 0.06 - ey, z = p.pos.z + L.z - ez, d = Math.hypot(x, y, z) || 1e-3; let c = 0;
-    if (T.blind && zone.ray(ex, ey, ez, x / d, y / d, z / d, d, 0.25) < d - 0.22) c += T.blind;
-    if (T.back) for (let h = 0.3; h < 1.7; h += 0.35) { const bx = p.pos.x - ex, by = p.pos.y + h - ey, bz = p.pos.z - ez, t = clamp((bx * x + by * y + bz * z) / (d * d), 0, 0.97); if (Math.hypot(bx - x * t, by - y * t, bz - z * t) < 0.27) { c += T.back; break; } }
-    return c;
-  }
-  /* what the eye in a tight place looks at: the ground a step before you. It is
-     eased a little, for the eye may pass close over your head on its way from one side to the other */
-  over(dt, tk, p) {
-    const T = TIGHT, d = this.look;
-    _a.set(this.piv.x - Math.sin(this.yaw) * T.lead, this.piv.y - T.low, this.piv.z - Math.cos(this.yaw) * T.lead).sub(this.pos).normalize();
-    if (T.toward && this.landed) { const L = this.land; _b.set(p.pos.x + L.x, p.pos.y + L.y, p.pos.z + L.z).sub(this.pos).normalize(); _c.set(this.piv.x, this.piv.y - 0.2, this.piv.z).sub(this.pos).normalize(); _b.add(_c).normalize(); _a.lerp(_b, T.toward).normalize(); }
-    _b.subVectors(this.at, this.pos).normalize(); _b.lerp(_a, tk).normalize();
-    const was = Math.asin(clamp(d.y, -1, 1)); d.lerp(_b, 1 - Math.exp(-T.turn * dt)).normalize();
-    const up = clamp(Math.asin(clamp(d.y, -1, 1)), was - T.nod * dt, was + T.nod * dt), l = Math.cos(up) / Math.max(1e-4, Math.hypot(d.x, d.z)); d.set(d.x * l, Math.sin(up), d.z * l);
-    this.at.copy(this.pos).addScaledVector(d, 2);
   }
   frame(pos, at, fov, ease) { this.cut = { pos: pos.clone(), at: at.clone(), fov, ease }; this.cutK = 0; }
   /* the view given back: at once, or over `secs` from where it was being shown from (Session 3292) */

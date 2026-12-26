@@ -254,9 +254,9 @@ export const PLAN = {
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
 function build(g, zone) {
-  const made = {}; Mesher.shut = true;   /* its roofs have undersides (world/kit.js) */
+  const made = {};
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
-  Mesher.shut = false; layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
+  layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
   /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
   for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;

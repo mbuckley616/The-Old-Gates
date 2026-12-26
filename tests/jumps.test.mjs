@@ -26,6 +26,7 @@ try {
   /* (and until the sound has arrived: main.js asks for it without waiting, and since the glass's piano, Session 3284, it comes later
      than the game does. A check that read it at once was flaky: the critic, 17 Dec 2026) */
   await page.waitForFunction(() => window.G && G.step && G.started && G.sound, null, { timeout: 120000 });
+  const wispsBefore = await page.evaluate(() => performance.getEntriesByType('resource').some((e) => /gate-wisps/.test(e.name)));   /* asked before every jump-in is run, two of which fetch it (Session 3680) */
   const w = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((x) => x.id === 'warden');
@@ -266,6 +267,37 @@ try {
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
 
+  /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
+     each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
+  {
+    const come = async (id) => { await page.evaluate((id) => { G.jump(id); G.noDraw = true; }, id); await page.waitForFunction(() => G.foes.some((f) => f.id === 'wisps:light'), null, { timeout: 30000 }); };
+    await come('wisps');
+    const o = await page.evaluate(async () => {
+      const { stats, Veil } = await import('/src/actors/gate-wisps.js'), was = G.noDraw, e0 = G.errs.length, p = G.player, W = (k) => G.foes.find((f) => f.id === 'wisps:' + k), out = {}; G.noDraw = true; G.run(60, 1 / 60);
+      const five = ['fire', 'water', 'stone', 'shadow', 'light'].map(W); out.five = five.filter(Boolean).length; out.asleep = five.every((f) => f.ai === 'idle');
+      const off = five.map((f) => f.update), only = (f) => five.forEach((x, i) => { x.update = x === f ? off[i] : () => {}; });
+      const begin = (f, st, d = 5) => { only(f); G.go(f.home.x, f.home.z + d, 0); p.hp = p.hpMax; p.target = null; f.pos.x = f.home.x; f.pos.z = f.home.z; f.ai = 'fight'; Object.assign(f.w, { state: st, st: 0, cool: 9 }); };
+      let f = W('fire'); begin(f, 'about', 6); G.run(120, 1 / 60); out.burns = f.em.fires.length; begin(f, 'swell'); G.run(150, 1 / 60); out.ring = stats.ring;
+      f = W('water'); begin(f, 'gather', 9); G.run(30, 1 / 60); f.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.light = f.w.state; f.onHurt(p, { dmg: 1, post: 1, big: true }, 0, -1); out.strong = f.w.state; f.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.broke = f.dead;
+      f = W('stone'); begin(f, 'wind', 7); G.run(30, 1 / 60); out.shell = f.armor; for (let i = 0; i < 480 && f.w.state !== 'bare'; i++) G.run(1, 1 / 60); G.run(6, 1 / 60); out.bare = f.w.state === 'bare' && f.armor === 0; out.thrown = f.w.stones.every((s) => s.at !== 'round');
+      f = W('shadow'); begin(f, 'breath', 4); G.run(40, 1 / 60); out.seen = f.w.state; const lamps = () => G.fx.fires.filter((q) => !q.torch && Math.hypot(q.x - f.home.x, q.z - f.home.z) < 6).length; out.lamps = lamps();
+      const h0 = stats.cloak; begin(f, 'breath', 4); G.cam.yaw = p.yaw = Math.PI; for (let i = 0; i < 120 && f.w.state !== 'away'; i++) { G.cam.yaw = Math.PI; G.run(1, 1 / 60); } out.behind = stats.cloak - h0; f.onDie(p, 0, 1); G.run(5, 1 / 60); out.relit = lamps();
+      f = W('light'); begin(f, 'draw', 7); for (let i = 0; i < 100; i++) { G.cam.yaw = Math.PI; G.run(1, 1 / 60); } out.away = Veil.white > G.t; begin(f, 'draw', 7); for (let i = 0; i < 100; i++) { G.cam.yaw = 0; G.run(1, 1 / 60); } out.white = Veil.white > G.t; G.run(150, 1 / 60); out.clears = Veil.white < G.t && !p.dead;
+      out.errs = G.errs.slice(e0); G.noDraw = was; return out;
+    });
+    await come('wisps-dead');
+    const d = await page.evaluate(() => {
+      const was = G.noDraw, p = G.player, l = G.foes.find((f) => f.id === 'wisps:light'), a = G.foes.find((f) => f.id === 'wisps:dead:0'), b = G.foes.find((f) => f.id === 'wisps:dead:1'), out = {}; G.noDraw = true; b.update = () => {}; l.aggro(); a.hp = 0; a.onDie(p, 0, -1); G.go(a.pos.x - 3, a.pos.z + 5, 0);
+      for (let i = 0; i < 600 && a.dead; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } out.up = !a.dead && a.hp > 0 && a.hp < a.hpMax; a.hp = 0; a.onDie(p, 0, -1); for (let i = 0; i < 600 && l.w.state !== 'raise'; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } l.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.stopped = l.w.state === 'spent' && a.dead;
+      G.jump('bridge'); G.run(10, 1 / 30); out.gone = !G.foes.some((f) => f.id.startsWith('wisps:')); G.noDraw = was; return out;
+    });
+    t.check(`the five gate wisps are made on their two links and fetched by nothing else (${o.five} made, fetched before ${wispsBefore}, errors ${o.errs.join(' | ') || 'none'})`, !wispsBefore && o.five === 5 && o.asleep && d.gone && !o.errs.length);
+    t.check(`the fire one burns the ground behind it (${o.burns}) and spits its ring; the water one is frozen by a strong blow alone (${o.light}, ${o.strong}) and then breaks`, o.burns > 0 && o.ring === 1 && o.light === 'gather' && o.strong === 'ice' && o.broke);
+    t.check(`the stone one is bare when its stones are thrown (armour ${o.shell} before)`, o.shell > 0.5 && o.bare && o.thrown);
+    t.check(`the shadow one shrinks from a look (${o.seen}) and strikes a turned back (${o.behind}); the lamps it puts out are lit again when it dies (${o.lamps}, ${o.relit})`, o.seen === 'shy' && o.behind === 1 && o.lamps < 4 && o.relit === 4);
+    t.check(`the light one whitens the view of one who looks at it and not of one who looks away, and it clears; it gets the dead up (${d.up}), and a blow stops that (${d.stopped})`, !o.away && o.white && o.clears && d.up && d.stopped);
+  }
+
   /* the Sky Leviathan (actors/leviathan.js; Session 3671): made on its jump-ins and nowhere else; a sail struck is lost by
      itself, two of them gone bring it down onto the apron with what it is laid open, and it gets up; the air about the
      apron and the hall's wind are its own, and gone with it */
@@ -327,9 +359,9 @@ try {
   t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
 
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
-     there is no arm to speak of, and the eye goes up and looks down over you: the body is always drawn (Session 3665; until
-     then it was held back from the picture), and only within a metre and more of the lens is it seen through. Aiming, and in
-     a fight, the eye stays on its arm. And low under the landing,
+     there is no arm to speak of: the body is drawn all the same, and seen through near the lens (Session 3665; until then it
+     was held back from the picture), and the view is the hand's alone, in a fight and out of one: the heading and the pitch it set,
+     from the arm's own place, with nothing turned or tilted by the wall (Session 3684). And low under the landing,
      looking up, the camera stays under the boards (it stood upstairs, 2.95 m over the floor, until this session).
      Beside the post by the inn's fire, where the critic stopped on 15 Dec, the arm comes to rest: there it ran from
      0.5 to 1.96 m twice a second and the body blinked with it (Session 3243) */
@@ -337,10 +369,12 @@ try {
     const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
     G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, noDraw = G.noDraw, out = {};
     const D = () => G.cam.pos.distanceTo(G.cam.piv);
-    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn') + (G.cam.tk > 0.9 ? ' from over you' : ''); };
+    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn'); };
     const whole = () => { let n = 0, bad = 0; p.rig.root.traverse((o) => { if (o.isMesh || o.isLine) { n++; if (!o.material.colorWrite || !o.material.depthWrite) bad++; } }); return n > 1 && bad === 0; };
-    out.wall = stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
-    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); p.combatT = -99;
+    /* how far the picture's own heading and pitch are from the hand's, in radians, over a second of standing at the wall and turning there */
+    const V = new THREE.Vector3(), off = () => { let m = 0; for (let i = 0; i < 60; i++) { G.cam.yaw += 0.01; const yaw = G.cam.yaw, pitch = G.cam.pitch = 0.2 + i * 0.008; G.run(1, 1 / 60); G.cam.c.getWorldDirection(V); m = Math.max(m, Math.abs(Math.asin(V.y) + pitch), Math.abs(Math.sin(Math.atan2(-V.x, -V.z) - yaw)), Math.abs(G.cam.yaw - yaw), Math.abs(G.cam.pitch - pitch)); } return +m.toFixed(3); };
+    out.wall = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); out.hand = off(); stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
+    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); p.combatT = -99;
     stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
     out.floor = stand(-0.9, -1.5, Math.PI / 2);
     p.pos.set(-60.6, y, 176.9); p.vel.set(0, 0, 0); G.cam.yaw = 2.84; G.cam.pitch = 0.16; G.cam.init = false; G.run(120, 1 / 60);
@@ -348,8 +382,8 @@ try {
     out.post = { moved: +(hi - lo).toFixed(2), flips, arm: +hi.toFixed(2) }; out.errs = G.errs.length;
     return out;
   });
-  t.check('with a wall at your back the camera goes up and looks down over you, and in a fight comes in and sees through you, and out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
-    /^(1\.[5-9]|2\.\d) drawn from over you$/.test(near.wall) && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
+  t.check('with a wall at your back the camera comes in and sees through you, in a fight and out of one, and looks exactly where the hand has it; out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
+    /^0\.[5-9] drawn$/.test(near.wall) && near.hand < 0.06 && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
 
   /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
      the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
@@ -640,14 +674,16 @@ try {
     hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
     const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
     hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
-    hold('forward'); G.run(150, H); hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
+    hold(); G.run(90, H); const hangs = () => { const it = p.anim.item; return it.parent === p.rig.bones.hips ? new THREE.Vector3(0, 0, -1).applyQuaternion(it.quaternion).z : NaN; }, z0 = hangs();
+    hold('forward'); G.run(150, H); out.sword = z0 > 0.3 && hangs() < z0 - 0.15;   /* the blade at the hip hangs, and in flight lies back along the leg (Session 3686) */
+    hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
     const T = G.built.stack; p.pos.set(T.x + T.r + 9, T.top - 12, T.z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = -Math.PI / 2; p.mp = p.mpMax; hold(); G.run(60, H); hold('back'); G.run(170, H);
     const in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()); return !!G.Zones.vale.blocked(v.x, v.y, v.z); };
     out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
     G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
-  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, and a wall behind stops it', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
-    && drift.brake && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+    && drift.brake && drift.sword && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
   // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
@@ -1456,8 +1492,10 @@ try {
      links nothing of it is left: no wisp, no wind over the player, its stones put away */
   const wind = await page.evaluate(() => {
     const was = G.noDraw, out = {}, p = G.player, hall = () => G.foes.filter((f) => f.zone === 'gate'), sleeper = () => hall().find((f) => f.id === 'gate:garg:0'); G.noDraw = true;
-    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-46, -58, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
+    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-45.4, -60.5, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
     out.crept = by('creep'); out.ran = by('run'); out.awake = hall().filter((f) => f.type === 'gargoyle' && f.ai === 'fight').length; out.dead = hall().filter((f) => f.type === 'dead' || f.type === 'wraith').length;
+    /* and none of the three sleeps with its body in a wall (Session 3679: the first one's plinth stood half in a rib of the hall's wall) */
+    G.jump('gate-keepers'); G.run(3, 1 / 60); out.clear = hall().filter((f) => f.type === 'gargoyle').every((f) => { for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI; if (G.Zones.gate.blocked(f.pos.x + Math.cos(a) * 0.9, f.pos.y + 1, f.pos.z + Math.sin(a) * 0.9, 0)) return false; } return true; });
     const gust = (guard) => {
       G.jump('wisp'); G.run(30, 1 / 60); G.go(20, -105.2, Math.PI / 2); p.pos.y = 12; p.twist = G.t + 99; const f = hall().find((x) => x.id === 'gate:wisp:one'); f.w.last = 'pull'; f.aggro(); let up = 0;
       for (let i = 0; i < 900 && f.w.state !== 'gust'; i++) { if (f.w.state === 'hover') f.w.last = 'pull'; if (guard && f.w.state === 'tell') { G.cam.yaw = p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.hold('block', true); } G.run(1, 1 / 60); }
@@ -1467,8 +1505,8 @@ try {
     G.jump('gate-ledge'); G.run(3, 1 / 60); out.left = hall().filter((f) => f.type === 'wisp' || f.type === 'gargoyle').length; out.air = !!G.Zones.gate.air; out.stones = G.scene.getObjectByName('gate:keepers').visible; out.hall = hall().filter((f) => f.type === 'dead').length > 0;
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
-    wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
+  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake, and none asleep in a wall; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
+    wind.clear && wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
@@ -1981,6 +2019,21 @@ try {
     G.noDraw = was; return { n, low };
   });
   t.check('every chest has a metre and a half of clear floor before it', cramped.n > 40 && Object.keys(cramped.low).length === 0, JSON.stringify(cramped));
+
+  /* glowing metal burns the foot on it (world/hotground.js; Session 3685): it hops one off onto cool ground, burns one who
+     stays and never the last fifth, an enemy the same, and it kills nobody */
+  const heat = await page.evaluate(async () => {
+    const H = await import('/src/world/hotground.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    const on = (Z, o) => !!H.hotAt(Z, o.pos.x, o.pos.y, o.pos.z), set = (o, x, y, z) => { o.pos.set(x, y, z); o.vel.set(0, 0, 0); o.grounded = true; o.hp = o.hpMax; };
+    for (const [id, x, z, y] of [['ironhaven-hammers', -165, -253, 239.11], ['ironhaven-furnace', 0, -15, -0.4]]) {
+      G.jump(id); G.run(20, 1 / 60); const p = G.player, Z = G.Zones[G.zone], r = (out[id] = {}); set(p, x, y, z); r.was = on(Z, p); G.run(60, 1 / 60); r.off = !on(Z, p) && p.grounded && p.hp === p.hpMax;
+      const clear = Z.clearAt; Z.clearAt = () => false; G.run(200, 1 / 60); set(p, x, y, z); G.run(120, 1 / 60); r.lost = p.hpMax - p.hp; p.hp = p.hpMax * 0.25; G.run(600, 1 / 60); r.left = +(p.hp / p.hpMax).toFixed(3); r.alive = !p.dead;
+      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(1200, 1 / 60); r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
+      Z.clearAt = clear;
+    }
+    G.noDraw = was; return out;
+  });
+  t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
