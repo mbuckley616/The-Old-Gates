@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The new people, the dark hall and floating (local, 2026-12-26, 21:01 to 21:09 UTC; the control room)
+**Should everyone in the game get the new look?** (Sessions 3646, 3647 and 3658.)
+**Michael:** Not yet. "We're almost there - I think the chins / jaws are too short. I think for women they're almost right, but the jaws look really shallow/small for the men. Also, smiling is off a bit for the 'pleased' expression. the top lip bends too much in the middle (I think that's what's off?)" *Done:* Session 3676, and asked again.
+**Floating in place, is it what you meant?** (Session 3664.)
+**Michael:** "Yes, better, but maybe a bit of arm movement, akin to wading water, would help sell it a bit more. Also - I am now wondering if we should be able to glide directionally / strafe glide. For example, If I am gliding in place, and then hold S to go backwards, the top half should lean back and lead the movement, and the legs should be trailing the movement. Same idea with left or right side strafe. Basically, make gliding a bit less stiff." *In hand:* Session 3677.
+**The dark hall of the Crypt of Embers, is it right now?** (Session 3659.)
+**Michael:** Yes (a tap, no note).
+
 ### The Healing Draught, the Wind gate's boss and the chase (local, 2026-12-26, 20:48 to 20:52 UTC; the control room)
 **What should a Healing Draught be?** (DECISION #3181; `docs/devlog/3664.md` has what was counted.) A, a pickup that refills one
 drink at once, even in a fight, never bought or carried; B, a rare full refill; C, out of the game; D, as it is.

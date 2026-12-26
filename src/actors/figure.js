@@ -46,9 +46,9 @@ export function figureBones(sh = 1) {
   const hs = (x, y, z) => [HQ[0] + (x - HP[0]) * HS, HQ[1] + (y - HP[1]) * HS, HQ[2] + (z - HP[2]) * HS];
   defs.push(['jaw', 'head', ...hs(...JAW)], ['lids', 'head', ...hs(0, EYE.y, EYE.z)], ['eyeR', 'head', ...hs(EYE.x, EYE.y, EYE.z)], ['eyeL', 'head', ...hs(-EYE.x, EYE.y, EYE.z)]);
   defs.push(['brow', 'head', ...hs(0, 1.7, EYE.z)]);   /* both brows on one bone: it rises, sinks and tips (actors/gaze.js; Session 3629) */
-  /* what an expression moves (actors/mood.js; Session 3646): a corner of the mouth each side, the upper lip, the lower lids
+  /* what an expression moves (actors/mood.js; Session 3646): a corner of the mouth each side, the upper lip, the lower and a second pair of corners (these three on the jaw; Session 3676), the lower lids
      (both on one hinge through the eyes, as the upper are), and a brow each side under `brow`, which tips about its outer third */
-  defs.push(['cornR', 'head', ...hs(0.025, 1.617, -0.088)], ['cornL', 'head', ...hs(-0.025, 1.617, -0.088)], ['lipU', 'head', ...hs(0, 1.623, -0.096)], ['under', 'head', ...hs(0, EYE.y, EYE.z)],
+  defs.push(['cornR', 'head', ...hs(0.025, 1.617, -0.088)], ['cornL', 'head', ...hs(-0.025, 1.617, -0.088)], ['lipU', 'head', ...hs(0, 1.623, -0.096)], ['lipL', 'jaw', ...hs(0, 1.608, -0.096)], ['cornRj', 'jaw', ...hs(0.025, 1.617, -0.088)], ['cornLj', 'jaw', ...hs(-0.025, 1.617, -0.088)], ['under', 'head', ...hs(0, EYE.y, EYE.z)],
     ['browR', 'brow', ...hs(0.045, 1.7, EYE.z)], ['browL', 'brow', ...hs(-0.045, 1.7, EYE.z)]);
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const X = sx * (ax + PALMX), Y = 0.895;
@@ -202,8 +202,8 @@ const MOUTH = 1.615, MW = 0.025, LIPU = 0.0062, LIPL = 0.009;
 /* three faces on the one skull: how wide the jaw and chin, how long and broad the nose, how heavy the brow, how much
    cheekbone, how full the lips. A look picks one (`faceOf`), so a town is not all brothers; and a woman's is each of
    them made lighter (WOMAN) */
-const FACES = [{ jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1, lip: 1 }, { jaw: 1.04, chin: 1.15, nose: 0.92, noseW: 1.18, brow: 1.3, cheek: 0.8, lip: 0.9 }, { jaw: 0.97, chin: 0.84, nose: 1.1, noseW: 0.9, brow: 0.85, cheek: 1.4, lip: 1.08 }];
-const WOMAN = { jaw: 0.94, chin: 0.72, nose: 0.8, noseW: 0.84, brow: 0.3, cheek: 1.12, lip: 1.4 };
+const FACES = [{ deep: 1, jaw: 1, chin: 1, nose: 1, noseW: 1, brow: 1, cheek: 1, lip: 1 }, { deep: 1.1, jaw: 1.04, chin: 1.15, nose: 0.92, noseW: 1.18, brow: 1.3, cheek: 0.8, lip: 0.9 }, { deep: 1.05, jaw: 0.97, chin: 0.84, nose: 1.1, noseW: 0.9, brow: 0.85, cheek: 1.4, lip: 1.08 }];
+const WOMAN = { deep: 0.3, jaw: 0.94, chin: 0.72, nose: 0.8, noseW: 0.84, brow: 0.3, cheek: 1.12, lip: 1.4 };
 let FV = { ...FACES[0], soft: 0, bend: 0, hump: 0, browLow: 0, skew: 0, chinOut: 1, earR: 0, earL: 0, pock: 0, scar: 0, weather: 0, neck: 1, fine: 0, eye: 1 };
 const STYLES = ['short', 'long', 'tail', 'bun', 'bald'];
 const lookNo = (s) => Math.abs(((s.skin >> 3) * 7 + (s.hair >> 2) * 13 + Math.round((s.bulk || 1) * 100) * 31 + STYLES.indexOf(s.hairStyle) * 17 + (s.beard ? 5 : 0)) | 0);
@@ -220,12 +220,12 @@ const NONE = { bend: 0, hump: 0, browLow: 0, skew: 0, chinOut: 1, earR: 0, earL:
    clear edge. The first mark of anyone under the middle is one of `SHAPE`, and strong from the start, so that each has
    one thing they would be described by: a big nose, a heavy jaw, a low brow, ears that stand out) */
 const SHAPE = ['bend', 'hump', 'heavy', 'weak', 'lowbrow', 'ear', 'broad'];
-const IDEAL = { jaw: 0.98, chin: 0.94, nose: 0.96, noseW: 0.84, brow: 0.74, cheek: 1.25, lip: 1.1 };
+const IDEAL = { deep: 1, jaw: 0.98, chin: 0.94, nose: 0.96, noseW: 0.84, brow: 0.74, cheek: 1.25, lip: 1.1 };
 const MARKS_OF = {
   bend: (f, k, r) => { f.bend = (r() < 0.5 ? -1 : 1) * k; f.hump = Math.max(f.hump, 0.5 * k); },                  /* a nose broken once, and set crooked */
   hump: (f, k) => { f.hump = Math.max(f.hump, k); f.nose *= 1 + 0.26 * k; f.noseW *= 1 + 0.3 * k; },              /* a big nose with a hump to its bridge */
-  heavy: (f, k) => { f.jaw *= 1 + 0.15 * k; f.chin *= 1 + 0.45 * k; f.chinOut = 1 + 1.3 * k; f.neck *= 1 + 0.18 * k; },   /* a heavy jaw on a bull neck */
-  weak: (f, k) => { f.jaw *= 1 - 0.1 * k; f.chin *= 1 - 0.36 * k; f.chinOut = 1 - 1.7 * k; f.neck *= 1 - 0.12 * k; },   /* a weak chin on a thin neck */
+  heavy: (f, k) => { f.deep *= 1 + 0.25 * k; f.jaw *= 1 + 0.15 * k; f.chin *= 1 + 0.45 * k; f.chinOut = 1 + 1.3 * k; f.neck *= 1 + 0.18 * k; },   /* a heavy jaw on a bull neck */
+  weak: (f, k) => { f.deep *= 1 - 0.5 * k; f.jaw *= 1 - 0.1 * k; f.chin *= 1 - 0.36 * k; f.chinOut = 1 - 1.7 * k; f.neck *= 1 - 0.12 * k; },   /* a weak chin on a thin neck */
   lowbrow: (f, k) => { f.browLow = k; f.brow *= 1 + 1.2 * k; },                                                   /* a low, heavy brow */
   skew: (f, k, r) => { f.skew = (r() < 0.5 ? -1 : 1) * k; },                                                       /* one eye's brow and cheek lower than the other's */
   broad: (f, k) => { f.jaw *= 1 + 0.11 * k; f.cheek *= 1 - 0.3 * k; f.chin *= 1 + 0.15 * k; f.noseW *= 1 + 0.12 * k; },   /* a broad, flat face */
@@ -347,7 +347,18 @@ function jawW(x, y, z, row) {
 export const LID = { up: 23, lo: 27, half: 66, iris: 29.5 };
 const LOW = { y: 1.638, k: 0.87, top: 1.654 };
 /* (eased in from a little over the nose's foot: begun sharp at it, the turn was a level crease from the nose's wing to the ear) */
-const lowY = (y, z) => (y < LOW.top ? y + sm(LOW.top, LOW.y - 0.02, y) * (LOW.y - y) * (1 - lerp(1, LOW.k, sm(0.03, -0.02, z))) : y);
+/* And the jaw is drawn down again, a man's by `deep` 1 and a woman's by under a third of that (Session 3676; Michael, 26 Dec
+   2026: "the chins / jaws are too short. I think for women they're almost right, but the jaws look really shallow/small
+   for the men"). The slices' lower edge climbs in one straight ramp from the chin to behind the ear, which is a jaw with
+   no corner. `JAWED` draws it down by where it stands: the chin a little, under the lips alone, so the mouth and all over
+   it keep their place; and the corner under the ear by twice that, so the edge runs nearly level to it and then turns up */
+const JAWED = { chin: 0.0065, corner: 0.0125, at: 0.012 };
+const edgeY = (z) => CHIN + Math.min(0.065, Math.max(0, z + 0.07)) * 0.5;
+function jawed(y, z) {
+  const top = lerp(1.606, 1.652, sm(-0.078, -0.03, z)), u = clamp01((top - y) / (top - edgeY(z))); if (!u) return 0;
+  return FV.deep * lerp(JAWED.chin, JAWED.corner, sm(-0.055, JAWED.at, z)) * sm(0.05, 0.02, z) * Math.pow(u, 1.25);
+}
+const lowY = (y, z) => (y < LOW.top ? y + sm(LOW.top, LOW.y - 0.02, y) * (LOW.y - y) * (1 - lerp(1, LOW.k, sm(0.03, -0.02, z))) - jawed(y, z) : y);
 /* for a check's measures */
 export const HEAD = { at: (y, phi, plain) => headAt(y, phi, plain), phiAt: (x, y) => phiAt(x, y), EYE, MOUTH, MW, CHIN, GONION, HS, HP, HQ, LOW, lowY, LID };
 /* how far a corner of the face follows a corner of the mouth, and the upper lip (Session 3646). It asks only where the
@@ -357,10 +368,14 @@ export const HEAD = { at: (y, phi, plain) => headAt(y, phi, plain), phiAt: (x, y
 function faceW(x, y, z, row) {
   const j = jawW(x, y, z, row); if (z > -0.02) return j > 0.004 ? { head: 1 - j, jaw: j } : { head: 1 };
   const ax = Math.abs(x), yy = row ? MOUTH : y, front = sm(-0.02, -0.058, z), dx = ax - MW, dy = yy - MOUTH;
-  const c = 0.95 * front * (dx < 0 ? gs(dx, 0.0115) : gs(dx, 0.02)) * (dy > 0 ? gs(dy, 0.026) * sm(1.676, 1.662, yy) : gs(dy, 0.02)) * (1 - sm(0.026, 0.014, ax) * sm(1.626, 1.636, yy));
+  const c = 0.95 * front * (dx < 0 ? sm(0, MW, ax) /* (level at the middle: it was a bell about the corner, and the two sides met there in a point; Session 3676) */ : gs(dx, 0.02)) * (dy > 0 ? gs(dy, 0.026) * sm(1.676, 1.662, yy) : gs(dy, 0.02)) * (1 - sm(0.026, 0.014, ax) * sm(1.626, 1.636, yy));
   const up = (row ? row > 0 : y > MOUTH) ? front * gs(ax, 0.017) * (row ? 1 : sm(MOUTH, MOUTH + 0.002, y) * sm(1.648, 1.63, y)) * (1 - c) : 0;
-  const jw = j * (1 - c), w = { head: Math.max(0, 1 - c - up - jw) };
-  if (jw > 0.004) w.jaw = jw; if (c > 0.004) w[x >= 0 ? 'cornR' : 'cornL'] = c; if (up > 0.004) w.lipU = up;
+  /* the middle of the lower lip is on a bone of its own that hangs from the jaw, so a smile lifts both lips together; and
+     what follows a corner under the mouth's line follows the jaw as well, as far as it would with no corner there, or an
+     open mouth is a triangle hung by its corners */
+  const k = x >= 0 ? 'cornR' : 'cornL', j1 = j * (1 - c), lo = (row ? row < 0 : y < MOUTH) ? j1 * front * gs(ax, 0.017) * (row ? 1 : sm(1.59, 1.607, y)) : 0, jw = j1 - lo, cj = c * j, ch = c - cj;
+  const w = { head: Math.max(0, 1 - c - up - j1) };
+  if (jw > 0.004) w.jaw = jw; if (lo > 0.004) w.lipL = lo; if (ch > 0.004) w[k] = ch; if (cj > 0.004) w[k + 'j'] = cj; if (up > 0.004) w.lipU = up;
   return w;
 }
 const wHead = faceW;
@@ -540,8 +555,9 @@ function beard(M, s, Q, phiOf, nu, YS, jm, P) {
   const D = Math.PI / 180, A0 = 77.5, A1 = 94, Y0 = LINE - 0.003, Y1 = 1.71, nr = 12, nc = 5;
   for (const sx of [1, -1]) M.grid(nc, nr, (i, j) => {
     const v = j / (nr - 1), y = lerp(Y0, Y1, v), tuft = 0.7 * noise(y * 260, sx * 3.1, i * 1.7), u = i / (nc - 1);
-    /* it is a little narrower as it comes down, and its two edges are not ruled: small tufts */
-    const a = lerp(A0 + 1.5 * (1 - v) + (i === 0 ? tuft : 0), A1, u), p = skinAt(y, sx * a * D), n = outOf(p), edge = i === 0;
+    /* its fore edge swings forward as it comes down and lies over the end of the beard's own upper edge, so the two are
+       one growth and not a strap over a beard (Session 3676); and it is not ruled: small tufts */
+    const a = lerp(A0 - 15 * Math.pow(1 - v, 1.7) + (i === 0 ? tuft : 0), A1, u), p = skinAt(y, sx * a * D), n = outOf(p), edge = i === 0;
     const lump = 1 + 0.3 * noise(p[0] * 9, y * 9, p[2] * 9), t = edge ? 0.0004 : 0.0022 + (full ? 0.0016 : 0.0004) * sm(1.66, Y0, y);
     return { p: [p[0] + n[0] * t, p[1], p[2] + n[2] * t], c: mul(col, (0.8 + 0.3 * lump) * (edge ? 0.92 : 1)), w: wHead(p[0], y, p[2], 0) };
   }, { inside: HEADC });
@@ -694,7 +710,9 @@ export function skullAt(y, phi, t = 0, hk = 1) {
   const yy = Math.min(1.8, Math.max(1.5635, y)), p = HEAD.at(yy, phi, true), n = outOf(p), q = [p[0] + n[0] * t, p[1] + n[1] * t + (y - yy), p[2] + n[2] * t];
   return q.map((x, a) => HEAD.HQ[a] + (x - HEAD.HP[a]) * HEAD.HS * hk);
 }
-const KIT = { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, curve, wTorso, wArm, wLeg, wSkirt, skullAt, HP: HQ /* what is worn grows a head about where it now stands */ };
+/* how far forward the nose stands at height y, on the face last made (which is the one being dressed) */
+const noseAt = (y, t = 0, hk = 1) => { const z = HEAD.at(y, 0)[2] - t; return [0, HEAD.HQ[1] + (y - HEAD.HP[1]) * HEAD.HS * hk, HEAD.HQ[2] + (z - HEAD.HP[2]) * HEAD.HS * hk]; };
+const KIT = { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, curve, wTorso, wArm, wLeg, wSkirt, skullAt, noseAt, HP: HQ /* what is worn grows a head about where it now stands */ };
 
 // ---- the whole figure
 function shape(spec, Q) {
