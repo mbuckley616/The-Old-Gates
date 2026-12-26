@@ -18,6 +18,7 @@ import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
+import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
 import { Zones } from '../world/collide.js';
@@ -88,6 +89,7 @@ export function bodyFor(look) {
   return L ? buildFigure({ ...look, cowl: look.cloak || 0x34485c }, { level: L, r: rng('face:you') }) : buildHuman(look);
 }
 
+const FACES = [], ownerOf = (rig) => { for (const a of G.actors) if (a.rig === rig) return a; for (const a of G.folk) if (a.rig === rig) return a; return null; };
 const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6), _w = new THREE.Vector3(), _c = new THREE.Vector3();
 const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
@@ -187,6 +189,7 @@ export const People = {
   count() { let old = 0, far = 0, near = 0; for (const e of ALL) if (!e.fig) old++; else if (e.isNear) near++; else far++; let gf = 0, gn = 0; for (const g of GEO.values()) { if (g.far) gf++; if (g.near) gn++; } return { people: ALL.length, old, far, near, geos: { far: gf, near: gn }, misfit: People.misfit }; },
   update(dt, cam) {
     const on = peopleOn();
+    FACES.length = 0;
     if (!on) { if (worn) for (const e of ALL) strip(e); if (ALL.length && Math.abs(G.t - sweepAt) > 1.5) this.sweep(); return; }
     frame++; cam.getWorldPosition(_c);
     const t0 = performance.now(); let spent = 0, direct = 0;
@@ -212,9 +215,23 @@ export const People = {
       } else if (!want && e.isNear) showFar(e);
       else if (!want && d < NEAR + 10) ahead(e);   /* (coming: its near body is begun before it is wanted) */
       if (e.near) { if (d > AWAY && !fights) { if ((e.away += dt) > KEEP) dropNear(e); } else e.away = 0; }
-      if (e.isNear) { f.F.shut = !!(who && who.dead); f.F.tick(dt, {}); }
+      if (e.isNear) { e.d = d; FACES.push(e); }   /* (ticked by `faces`, when everyone's animation has run) */
     }
     if (Math.abs(G.t - sweepAt) > 1.5) this.sweep();
+  },
+  /* The near bodies' eyes, lids, jaws and fingers, and what each is looking at (actors/gaze.js; Session 3617). Called
+     once a frame AFTER everything that animates a person (main.js), because the look adds to the head's turn and an
+     animation that ran later would take it off again. Whose body it is is found once, by the body */
+  faces(dt) {
+    for (let i = 0; i < FACES.length; i++) {
+      const e = FACES[i], f = e.fig; if (!f || !e.isNear) continue;
+      if (e.own === undefined || (e.own === null && e.tries < 3 && G.t > e.tryAt)) { e.own = e.o.who || ownerOf(e.rig); e.tries = (e.tries || 0) + 1; e.tryAt = G.t + 1.5; }
+      const s = e.gs || (e.gs = { owner: null, far: false, look: null }), own = e.own;
+      s.owner = own; s.far = e.d > FACE; s.look = own && own.st && own.st.look ? own.st.look : null;
+      f.F.shut = !!(own && own.dead);
+      f.F.tick(dt, s);
+    }
+    FACES.length = 0;
   },
   /* whoever's body is in no scene any more (an enemy made again at a rest, a room left) is forgotten */
   sweep() { sweepAt = G.t; for (let i = ALL.length - 1; i >= 0; i--) { const e = ALL[i]; if (e.rig.root.parent) { e.gone = 0; continue; } if (++e.gone > 1) { strip(e); ALL.splice(i, 1); } } },

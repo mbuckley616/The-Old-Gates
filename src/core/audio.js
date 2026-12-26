@@ -26,6 +26,7 @@ import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
 import { ironSounds, buildIron } from './ironsounds.js';   /* Ironhaven at work (Session 3568) */
 import { emberSounds, buildEmbers, buildShutwind } from './embersounds.js';   /* the Crypt of Embers (Session 3618) */
 import { furnaceSounds, buildFurnace } from './furnacesounds.js';   /* inside the Furnace House (Session 3584) */
+import { Chatter, tableSounds } from './chatter.js';   /* the voices of whoever is about (Session 3621) */
 import { buildGale } from './gale.js';   /* the wind in the Old Gate's hall (Session 3490) */
 
 const MAX_VOICES = 24;
@@ -35,6 +36,7 @@ const TRIM = { sfx: 0.9, music: 0.85, ambience: 0.7 };   // a bus's gain when it
 const BUS_KEYS = ['sfx', 'music', 'ambience'];
 const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'rock', 'tomb', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
+let talk = null;   /* the voices' own way out (core/chatter.js) */
 let ducked = 0;   /* how far the open air's beds are held under (Sound.duck) */
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
@@ -354,6 +356,7 @@ def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
+tableSounds(def, { tone, hiss, filt });   /* cups, plates, pages and dice (core/chatter.js; Session 3621) */
 emberSounds(def, { tone, hiss, trem, filt });   /* the Crypt of Embers: ash, its dead, its fires (core/embersounds.js; Session 3618) */
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
 diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
@@ -1050,13 +1053,13 @@ const AMB = {
   gate:  { level: 0.055, wet: 0.5, build: buildGate },
   /* the Old Gate's hall, inside (core/gale.js; Session 3490). A first guess, not yet heard by anyone: on the floor a little under the wind on an open hill */
   gale:  { level: 0.17, wet: 0.45, build: (root) => buildGale(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) },
-  /* Ironhaven's furnace, market, quays, beacon and wall, one bed (core/ironsounds.js; Session 3568). A first guess, not yet heard by anyone: every part of it under the wind on an open hill */
+  /* Ironhaven's furnace, quays, beacon and wall, one bed (core/ironsounds.js; Session 3568). A first guess, not yet heard by anyone: every part of it under the wind on an open hill */
   iron:  { level: 0.1, wet: 0.1, build: (root) => buildIron(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
   /* the Crypt of Embers (core/embersounds.js; Session 3618): a hearth, and the wind in a way that is shut. First guesses, heard by nobody yet */
   embers: { level: 0.24, wet: 0.35, build: (root) => buildEmbers(root, { biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
   shutwind: { level: 0.16, wet: 0.5, build: (root) => buildShutwind(root, { biq, gainTo, loopSrc, lfo, NOISE }) },
-  /* the Furnace House from within (core/furnacesounds.js; Session 3584). A first guess, not yet heard by anyone: at the furnace's mouth over the river on its bank */
-  furnace: { level: 0.2, wet: 0.3, build: (root) => buildFurnace(root, { biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
+  /* the Furnace House from within (core/furnacesounds.js; Session 3584). Twice what it was (Session 3621; his note: "an industrial site, should sound a bit more intense"): by the meter 5 dB more of it on the floor and 9 at the hammer's blow */
+  furnace: { level: 0.2, wet: 0.3, build: (root) => buildFurnace(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle: crackleBuf }) },
   /* a first guess, not yet heard by anyone: a downpour a little over the river on its bank and well under the falls */
   rain:  { level: 0.11, wet: 0.08, build: buildRain },
   /* the same rain on the roof you stand under (core/roofrain.js; Session 3519). A first guess, not yet heard by anyone: a little under the open air's rain, and it is not of the open air, so no wall muffles it */
@@ -1506,6 +1509,8 @@ function buildGraph() {
   const answer = ctx.createConvolver(); answer.buffer = impulse(ROOM.secs); answer.connect(gainTo(1, master)); roomIn = gainTo(0, answer); bus.sfx.in.connect(roomIn);
   /* under rock (UNDER): the place's own answer to every effect, and the way in for the one bed of the open air it keeps */
   rockConv = ctx.createConvolver(); rockConv.connect(gainTo(1, master)); rockIn = gainTo(0, rockConv); bus.sfx.in.connect(rockIn); rockKey = '';
+  /* the voices of whoever is about (core/chatter.js; Session 3621): the effects' volume, and answered by the room only as much as they ask to be */
+  { const g = vol.sfx * TRIM.sfx; talk = { in: gainTo(g, master), room: gainTo(g, answer), rev: gainTo(g, reverb) }; Chatter.join(ctx, { out: talk.in, room: talk.room, hall: talk.rev }); }
   keptG = gainTo(0, bus.ambience.in); keptIn = biq('lowpass', KEPT.tone, KEPT.q, keptG); keptFrom = null;
   for (const k of AMB_KEYS) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
   for (const k of HELD_KEYS) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
@@ -1516,6 +1521,7 @@ function applyVolume() {
   const now = ctx.currentTime;
   master.gain.setTargetAtTime(vol.master, now, 0.04);
   for (const k of BUS_KEYS) { const g = vol[k] * TRIM[k] * (k === 'ambience' ? 1 - ducked : 1); bus[k].in.gain.setTargetAtTime(g, now, 0.04); bus[k].rev.gain.setTargetAtTime(g, now, 0.04); }
+  if (talk) for (const k of ['in', 'room', 'rev']) talk[k].gain.setTargetAtTime(vol.sfx * TRIM.sfx * (1 - ducked), now, 0.04);
 }
 
 export const Sound = {
@@ -1580,6 +1586,11 @@ export const Sound = {
     try { for (at = 0; at < steps; at++) M.tick(m, at * M.step, at); } finally { tap = null; Object.assign(HOUR, was); }
     return out;
   },
+
+  /* Who is about and talking, and how the place is: game/voices.js says, core/chatter.js makes them heard (Session 3621).
+     Cheap to call every frame. `chatting` is what is made of it, for a check that has no ears */
+  chat(rows, o) { safe(() => Chatter.set(rows, o)); },
+  chatting() { return Chatter.state(); },
 
   // Where the player's ears are, and which way they face: forward is (−sin yaw, −cos yaw) in x, z.
   listener(x, y, z, yaw) { ear.x = num(x, ear.x); ear.y = num(y, ear.y); ear.z = num(z, ear.z); ear.yaw = num(yaw, ear.yaw); },
@@ -1670,7 +1681,7 @@ export const Sound = {
     safe(() => {
       if (!live()) return;
       const now = ctx.currentTime;
-      prune(now); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now); Battle.pump(now); Wood.pump(now);
+      prune(now); Chatter.tick(now, ear); tickAmbience(clamp(num(dt, 0.016), 0, 0.25), now); tickHeld(clamp(num(dt, 0.016), 0, 0.25), now); tickMusic(now); Battle.pump(now); Wood.pump(now);
     });
   },
 };

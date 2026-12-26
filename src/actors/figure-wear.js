@@ -167,9 +167,11 @@ export function wearing(M, s, Q, K, body) {
       const ac = C(s.apron), top = 1.05, end = long ? 0.5 : 0.66, ns = skirt.ns, m = Math.max(1, Math.round((0.62 / (Math.PI * 2)) * ns)), nu = 2 * m + 1;
       /* (its points are the skirt's own, row for row and fold for fold, a centimetre further out and on the same
          bones: laid between them it was left behind where a knee lifted the skirt, and the skirt came through) */
-      const rows = [top].concat(skirt.ys.filter((y) => y < top - 0.01 && y > end + 0.01), [end]), nv = rows.length;
+      /* (and its hem is one of the skirt's own rows: ending between two, its last span bent where the skirt's did not, and
+         the gown came through it at a lifted knee; Session 3626) */
+      const hemY = skirt.ys.reduce((b, y) => (Math.abs(y - end) < Math.abs(b - end) ? y : b), skirt.ys[0]), rows = [top].concat(skirt.ys.filter((y) => y < top - 0.01 && y > hemY - 0.001)), nv = rows.length;
       M.grid(nu, nv, (i, j) => {
-        const u = (i - m) / m, v = j / (nv - 1), y = rows[j], a = ((i - m) / ns) * Math.PI * 2, q = skirt.at(y, a), p = skirt.at(y, a, 0.075 + 0.02 * v), fold = Math.sin(u * 5 + v * 2);
+        const u = (i - m) / m, v = j / (nv - 1), y = rows[j], a = ((i - m) / ns) * Math.PI * 2, q = skirt.at(y, a), p = skirt.at(y, a, 0.085 + 0.03 * v), fold = Math.sin(u * 5 + v * 2);
         return { p, c: mul(worn(ac, p, 0.06), (j === 0 ? 0.8 : 0.93 + 0.07 * fold) * (i === 0 || i === nu - 1 || j === nv - 1 ? 0.84 : 1)), w: skirt.w(q[0], Math.max(y, skirt.hem), q[2]) };
       }, { inside: [0, 0.85, 0.05] });
     }

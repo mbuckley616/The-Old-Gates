@@ -26,6 +26,7 @@ import { dressFour } from './valefour.js';   /* what the enemies of the four new
 import { buildOak } from './oldoak.js';   /* the old oak in the south-west wood (Session 3560), on a line of its own */
 import { buildChapel } from './chapel.js';   /* the chapel in the wood south of the bay (Session 3581), on a line of its own */
 import { buildEngine } from './engine.js';   /* the old war engine in the wood north of the west road (Session 3608), on a line of its own */
+import { buildColumns } from './columns.js';   /* the basalt columns in the dale south of the crypt hill (Session 3631), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2080,6 +2081,7 @@ export function buildVale(scene) {
   out.chapel = buildChapel(g); out.chests.push(out.chapel.chest);   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): its chest on the belfry's floor, after the oak's, for the same reason */
   dressChapel(g, out);   /* its graves dug open and the robbers' cart (world/chapelkeep.js; Session 3590) */
   out.engine = buildEngine(g); out.chests.push(out.engine.chest);   /* the old war engine in the wood north of the west road (world/engine.js; Session 3608): its chest in the counterweight's box, after the chapel's, for the same reason */
+  out.columns = buildColumns(g); out.chests.push(out.columns.chest);   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): its chest on the crown, after the engine's, for the same reason */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
 }

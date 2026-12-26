@@ -5,7 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
+import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
@@ -15,7 +15,8 @@ import { inkOf } from './mapink.js';   /* a region's map, drawn from its definit
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
 import { JUMPS } from '../game/jumps.js';
 import { Save } from '../game/save.js';
-import { makeFigure, makeThing } from './figure.js';
+import { makeFigure, makeThing, seenAs } from './figure.js';
+import { Thumbs } from './thumbs.js';   /* the lists' small pictures (Session 3622), on a line of its own */
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
 import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pages: its rent and its chest (Session 3599), on a line of its own */
@@ -194,18 +195,24 @@ function statRow([label, val, d, unit, m]) {
 const statLine = (id) => stats(id).filter((s) => s[0] !== 'Worth').map(([l, v, d, u]) => l + ' ' + v + (d ? ' (' + sgn(d, u) + ')' : '')).join(' · ');
 
 // ---------------------------------------------------------------- the pack
+const FADE = 0.25;
 function invSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), list = h('div', 'pn-scroll pn-list');
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
-  const wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure();
+  const wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
+  let alone = false, since = 9;   /* whether the thing by itself is on the stand, and how long since that changed */
   let order = [], sel = null, at = 0, acts = [];
 
   /* you, in what you wear and with the chosen thing on you or in your hand, though it is not yet worn (his C of
-     14 Dec 2026; ui/figure.js). A thing with no shape of its own shows you as you are. A chosen weapon is out and in
-     the hand; with anything else chosen yours rides where it rides. A thing for the off hand is shown there even when
+     14 Dec 2026; ui/figure.js). A thing that has no place on you to be seen (a draught, a letter, a charm at the throat,
+     the flask) stands there by itself instead, turning (his word of 25 Dec 2026, "every item needs to be shown when
+     it's selected"; Session 3622). A chosen weapon is out and in
+     the hand; with anything else worn chosen yours rides where it rides. A thing for the off hand is shown there even when
      what you hold takes both hands, and the weapon is left out of the figure so that it can be */
   function dress() {
     const p = G.player, it = ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
+    const seen = slot && slot !== 'charm' ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
+    withEl.classList.toggle('is-alone', alone); if (seen) { stand.show(seen); return; }
     if (slot && slot !== 'charm') { q[slot] = sel; if (slot === 'shield' && handOf(ITEMS[q.weapon]).two) q.weapon = null; }
     figure.show(dressed(q, p.base), slot === 'weapon');
   }
@@ -268,14 +275,14 @@ function invSpread() {
   function draw() {
     clear(list); order = [];
     /* the flask heads the pack: a row of its own that is no thing carried (state.js, FLASK) */
-    if (G.player) { const p = G.player, r = h('div', 'pn-row pn-flask'); r.dataset.id = FLASK.id; add(list, h('div', 'pn-gh', 'Flask'), add(r, h('span', 'pn-mk', ''), nameCell(FLASK.name, p.flasks + ' / ' + p.flaskMax), h('span', 'pn-val', '—'))); order.push(FLASK.id); }
+    if (G.player) { const p = G.player, r = h('div', 'pn-row pn-flask'); r.dataset.id = FLASK.id; add(list, h('div', 'pn-gh', 'Flask'), add(r, h('span', 'pn-mk', ''), Thumbs.pic(h, FLASK.id), nameCell(FLASK.name, p.flasks + ' / ' + p.flaskMax), h('span', 'pn-val', '—'))); order.push(FLASK.id); }
     for (const [type, label] of GROUPS) {
       const ids = S.c.inv.map((q) => q[0]).filter((id) => ITEMS[id] && groupOf(ITEMS[id]) === type).sort(byName);
       if (!ids.length) continue;
       add(list, h('div', 'pn-gh', label));
       for (const id of ids) {
         const it = ITEMS[id], n = count(id), r = h('div', 'pn-row'); r.dataset.id = id;
-        add(list, add(r, h('span', 'pn-mk', worn(id) ? '❦' : ''), nameCell(it.name, n > 1 ? '×' + n : ''), h('span', 'pn-val', it.value ? String(it.value) : '—')));
+        add(list, add(r, h('span', 'pn-mk', worn(id) ? '❦' : ''), Thumbs.pic(h, id, G.player && G.player.base), nameCell(it.name, n > 1 ? '×' + n : ''), h('span', 'pn-val', it.value ? String(it.value) : '—')));
         order.push(id);
       }
     }
@@ -296,12 +303,13 @@ function invSpread() {
     add(wornEl, add(row, h('b', null, label), v)); slots[slot] = [row, v];
   }
   add(L, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Pack'), h('span', 'pn-colh', 'worth')), rule(), list, h('p', 'pn-foot', 'Enter, or a second click, uses, wears or reads what is chosen.'));
-  add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(h('div', 'pn-with'), add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl,
+  add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(withEl, add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, stand.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl,
     add(h('div', 'pn-purse'), h('b', null, 'Purse'), add(h('span', 'pn-gold'), ico('coin'), gold)));
   add(el, L, R);
   return {
-    el, draw, figure,
-    tick(dt) { figure.tick(dt); },
+    el, draw, figure, stand,
+    /* the one that has gone is turned a moment longer, while it fades (ui/panels.css, .pn-with), and then is still */
+    tick(dt) { since += dt; if (!alone || since < FADE) figure.tick(dt); if (alone || since < FADE) stand.tick(dt); else if (stand.state.on) stand.rest(); Thumbs.tick(); },
     key(e) {
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
         if (order.length) { choose(order[Math.min(order.length - 1, Math.max(0, order.indexOf(sel) + (e.code === 'ArrowDown' ? 1 : -1)))], true); intoView(list, sel); }
@@ -536,7 +544,7 @@ BUILD.book = () => {
     draw() { if (spreads[cur]) spreads[cur].draw(); },
     tick(dt) { const s = spreads[cur]; if (s && s.tick) s.tick(dt); },
     /* the pack's figure, and letting its body go when the pack is not the open page */
-    figure: spreads.inventory.figure,
+    figure: spreads.inventory.figure, stand: spreads.inventory.stand,
     get mapPage() { return spreads.map.page; },
     get journal() { return spreads.journal; },
     key(e) {
@@ -572,10 +580,10 @@ BUILD.shop = () => {
   }
   /* the chosen thing by itself, turning (his C of 14 Dec 2026, the shop's half; ui/figure.js): one of them, on whichever
      card holds the chosen thing, above its button. What the hand holds is its own shape; what is worn is taken off a body
-     of yours that wears it. Anything else has no shape and its card is as it was */
+     of yours that wears it; anything else has a shape of its own (actors/things.js; Session 3622) */
   const det = { buy: card(), sell: card() }, thing = makeThing();
   function detail() {
-    const shape = shapeOf(ITEMS[sel]) || pieceOf(ITEMS[sel], G.player && G.player.base);
+    const shape = sel ? seenAs(sel, G.player && G.player.base) : null;
     if (!shape) thing.el.remove();
     thing.show(shape);
     for (const sd of ['buy', 'sell']) {
@@ -602,7 +610,7 @@ BUILD.shop = () => {
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : 'You carry nothing to sell.'));
     for (const k of ids) {
       const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')); r.dataset.id = k;
-      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : ''), h('span', 'pn-val', String(p))));
+      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : ''), h('span', 'pn-val', String(p))));
     }
   }
   function draw() {
@@ -628,7 +636,7 @@ BUILD.shop = () => {
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
   return {
     el, draw, thing,
-    tick(dt) { thing.tick(dt); },
+    tick(dt) { thing.tick(dt); Thumbs.tick(); },
     show(arg) { id = arg; side = 'buy'; sel = null; at = 0; draw(); box.buy.scrollTop = 0; box.sell.scrollTop = 0; },
     key(e) {
       const here = lists[side];
@@ -999,9 +1007,13 @@ export const Panels = {
   get current() { return cur; },
   get figure() { return V.book ? V.book.figure.state : null; },
   get thing() { return V.shop ? V.shop.thing.state : null; },
-  /* for a check: the pack's figure ('figure') or the shop's thing ('thing') drawn once by itself, whatever G.noDraw
+  /* the pack's stand, and a rented chest's: the thing by itself there (Session 3622) */
+  get stand() { return V.book ? V.book.stand.state : null; },
+  get stored() { return V.store ? V.store.thing.state : null; },
+  thumbs: Thumbs,
+  /* for a check: the pack's figure ('figure') or its stand ('stand'), the shop's thing ('thing') or the chest's ('stored') drawn once by itself, whatever G.noDraw
      says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
-  picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : V.book && V.book.figure; return f ? f.picture() : Promise.resolve(false); },
+  picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : which === 'stored' ? V.store && V.store.thing : V.book && (which === 'stand' ? V.book.stand : V.book.figure); return f ? f.picture() : Promise.resolve(false); },
   get journal() { return V.book ? V.book.journal : null; },
   get lock() { return V.lock ? V.lock.state : null; },
   get register() { return V.register || null; },
@@ -1038,14 +1050,17 @@ export const Panels = {
       else if (G.started && isTab(cur)) { for (const t of TABS) if (Input.pressed(t)) { if (t === cur) closePanel(); else openPanel(t); break; } }
       if (cur === 'map' || cur === 'inventory') V.book.tick(dt);
       if (cur === 'shop') V.shop.tick(dt);
+      if (cur === 'store') V.store.tick(dt);   /* (it was never called: the chest's X on a pad did nothing until Session 3622) */
       if (cur === 'pause') V.pause.tick(dt);
       if (cur === 'lock') V.lock.tick(dt);
     } else if (mayOpen()) {
       if (esc && G.rest && G.rest.on) { /* Esc is one step out of a rest's leaf, which answers the key itself (game/rest.js) */ } else if (esc) openPanel('pause');
       else if (!G.opening) for (const t of TABS) if (Input.pressed(t)) { openPanel(t); break; }   /* no book on the glass: there is nothing in it yet */
     }
-    if (cur !== 'inventory' && V.book) V.book.figure.rest();
+    if (cur !== 'inventory' && V.book) { V.book.figure.rest(); V.book.stand.rest(); }
     if (cur !== 'shop' && V.shop) V.shop.thing.rest();
+    if (cur !== 'store' && V.store) V.store.thing.rest();
+    if (cur !== 'inventory' && cur !== 'shop' && cur !== 'store') Thumbs.rest();
     if (open || cur) Input.eatPad();
   },
 };
