@@ -7,7 +7,7 @@ import { lerp, smooth, gauss, fbm, ridged, spline, sat } from '../../src/core/ut
 /* where it lies: Ironhaven's Route Royale leaves that region's east edge at its own (1024, -150). Here that is
    (-984, -300), 40 m inside this square: the strip two neighbours share */
 export const ORIGIN = [980, -2188], IRON = [2008, 150];   /* a place here, [x, z], is [x + 2008, z + 150] in Ironhaven's measure */
-export const H = { down: 184, quay: 3, high: 36, mages: 66, church: 52, deck: 36, spire: 132, needle: 48, headland: 62 };
+export const H = { down: 190, quay: 3, high: 36, mages: 66, church: 52, deck: 36, spire: 132, needle: 48, headland: 62 };
 
 /* ---- the coast: x of the shore at z, north to south ---- */
 const COAST = [[-1400, 640], [-1024, 700], [-960, 742], [-890, 770], [-820, 706], [-740, 672], [-660, 660], [-500, 662], [-400, 650], [-320, 630], [-165, 612], [-10, 640], [90, 662], [270, 664], [310, 700], [370, 806], [470, 826], [560, 790], [604, 716], [628, 612], [648, 500], [690, 446], [760, 446], [800, 500], [824, 610], [880, 668], [960, 650], [1024, 604], [1400, 560]];
@@ -35,7 +35,7 @@ export const lipX = (z) => -636 + 34 * Math.sin(z * 0.0051 + 0.6) + fbm(z * 0.01
 export const FACE = 196;
 
 /* ---- the roads; the zigzag has its heights, [x, z, y] ---- */
-export const ZIG = [[-690, -318, 183], [-634, -340, 181], [-600, -610, 139], [-574, -622, 135], [-548, -350, 97], [-520, -340, 93], [-462, -596, 54], [-420, -610, 48], [-330, -545, 36]];
+export const ZIG = [[-690, -318, 189], [-634, -340, 186], [-600, -610, 143], [-574, -622, 139], [-548, -350, 97], [-520, -340, 93], [-462, -596, 54], [-420, -610, 48], [-330, -545, 36]];
 export const ROADS = {
   royale: [[-1024, -300], [-900, -296], [-780, -316], [-690, -318]],
   plain: [[-330, -545], [-220, -470], [-80, -424], [60, -410], [112, -410]],

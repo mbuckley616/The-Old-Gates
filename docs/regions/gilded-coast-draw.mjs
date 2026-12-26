@@ -9,7 +9,7 @@ import { root } from '../../tools/serve.mjs';
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 /* eye and mark: [x, z, metres over the ground there (or over the sea)] */
 const VIEWS = {
-  road: { eye: [-641, -372, 9], at: [440, -190, -8], fov: 44, hour: 16.6 },
+  road: { eye: [-631.5, -372, 3.6], at: [400, -215, -60], fov: 40, hour: 15.9, who: [-624.3, -372.8] },
   sea: { eye: [1000, -30, 7], at: [430, -165, 46], fov: 52, hour: 8.0 },
   court: { eye: [180, -414, 6], at: [430, -330, 24], fov: 58, hour: 16.4 },
   river: { eye: [120, -150, 5], at: [430, -165, 50], fov: 62, hour: 17 },
@@ -47,12 +47,31 @@ try {
     return { ms, join, ...made };
   }, +arg('q', 2));
   console.log(JSON.stringify(made));
-  for (const id of only.length ? only : ['road']) {
+  /* the two cities from the side, at one scale: the built one from its lake, this one from up its river. Straight on,
+     nothing nearer looking larger; cut off in front of the first house and behind the last. PNG with nothing behind */
+  if (only.includes('side')) for (const [zone, o] of [['ironhaven', { c: [0, -64], dir: [0, -1], half: 262, far: 470, base: 215 }], ['coast', { c: [60, -196], dir: [1, 0], half: 512, far: 624, base: 0 }]]) {
+    const r = await page.evaluate(async ([zone, o]) => {
+      const Pl = await import('/src/game/play.js'), S = await import('/src/render/shared.js'); Pl.showZone(zone); G.t = 20; G.sky.hour = zone === 'coast' ? 16 : 11; G.go(o.c[0] + o.dir[0] * 200, o.c[1] + o.dir[1] * 200); G.noDraw = true; G.run(60, 1 / 60); G.player.rig.root.visible = false; if (G.player.cape) G.player.cape.mesh.visible = false; if (G.ironfolk) G.ironfolk.on = false;
+      const k = 1.6 * 2, w = Math.round(o.half * 2 * k), h = Math.round(190 * k), cam = new THREE.OrthographicCamera(-o.half, o.half, 165, -25, 0.1, o.far); cam.position.set(o.c[0], o.base, o.c[1]); cam.lookAt(o.c[0] + o.dir[0], o.base, o.c[1] + o.dir[1]); cam.updateMatrixWorld();
+      G.noDraw = false; G.step(1e-4); G.noDraw = true;
+      const R = G.renderer, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); S.U.uFogDensity.value = 0; S.U.uAir.value.x = 0;
+      const hid = []; for (const m of [G.sky.dome, G.grass.group, G.water.mesh]) if (m && m.visible) { m.visible = false; hid.push(m); }
+      G.scene.traverse((o) => { if (o.visible && (o.isPoints || o.isSprite || (o.material && !Array.isArray(o.material) && o.material.transparent))) { o.visible = false; hid.push(o); } });
+      const bg = G.scene.background; G.scene.background = null; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(G.scene, cam);
+      const buf = new Uint16Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, buf); R.setRenderTarget(null); G.scene.background = bg; for (const m of hid) m.visible = true;
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h), f = THREE.DataUtils.fromHalfFloat;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = ((h - 1 - j) * w + i) * 4, b = (j * w + i) * 4; for (let q = 0; q < 3; q++) { const v = f(buf[a + q]) * 0.85, t = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); im.data[b + q] = 255 * Math.pow(Math.min(1, Math.max(0, t)), 1 / 2.2); } im.data[b + 3] = Math.min(1, f(buf[a + 3])) * 255; }
+      x.putImageData(im, 0, 0); return c.toDataURL('image/webp', 0.9);
+    }, [zone, o]);
+    fs.writeFileSync(path.resolve(root, arg('out', 'tests/tmp'), `gilded-coast-side-${zone}.webp`), Buffer.from(r.split(',')[1], 'base64')); console.log('side', zone);
+  }
+  if (only.includes('side')) await page.evaluate(async () => { (await import('/src/game/play.js')).showZone('coast'); });
+  for (const id of only.length ? only.filter((k) => k !== 'side') : ['road']) {
     const v = VIEWS[id] || JSON.parse(id), name = VIEWS[id] ? id : 'try';
     const r = await page.evaluate((v) => {
-      const y = (a) => Math.max(G.Land.heightAt(a[0], a[1]), 0) + a[2], pos = new THREE.Vector3(v.eye[0], y(v.eye), v.eye[1]), at = new THREE.Vector3(v.at[0], v.at[2] < 0 ? 0 : y([v.at[0], v.at[1], 0]) * 0 + v.at[2], v.at[1]);
-      G.t = 20; G.sky.hour = v.hour; G.go(v.eye[0], v.eye[1]); G.player.rig.root.visible = false; if (G.player.cape) G.player.cape.mesh.visible = false;
-      G.cam.frame(pos, at, v.fov, 0.01); G.cam.cutK = 1; G.cam.fov = v.fov; G.cam.trauma = 0; G.noDraw = true; G.run(120, 1 / 60); G.sky.hour = v.hour; G.noDraw = false; G.step(1e-4); G.noDraw = true;
+      const y = (a) => Math.max(G.Land.heightAt(a[0], a[1]), 0) + a[2], pos = new THREE.Vector3(v.eye[0], y(v.eye), v.eye[1]), at = new THREE.Vector3(v.at[0], v.at[2], v.at[1]), w = v.who || v.eye;
+      G.t = 20; G.sky.hour = v.hour; G.go(w[0], w[1], Math.atan2(-(v.at[0] - w[0]), -(v.at[1] - w[1]))); G.player.rig.root.visible = !!v.who; if (G.player.cape) G.player.cape.mesh.visible = !!v.who;
+      G.cam.frame(pos, at, v.fov, 0.01); G.cam.cutK = 1; G.cam.fov = v.fov; G.cam.trauma = 0; G.noDraw = true; G.run(120, 1 / 60); G.sky.hour = v.hour; { G.scene.traverse((o) => { if (o.isPoints) o.visible = false; }); } G.noDraw = false; G.step(1e-4); G.noDraw = true;
       const i = G.renderer.info.render; return { url: G.renderer.domElement.toDataURL('image/jpeg', 0.93), calls: i.calls, tris: i.triangles, y: pos.y, errs: G.errs };
     }, v);
     fs.writeFileSync(path.resolve(root, arg('out', 'tests/tmp'), `gilded-coast-${name}.jpg`), Buffer.from(r.url.split(',')[1], 'base64'));
