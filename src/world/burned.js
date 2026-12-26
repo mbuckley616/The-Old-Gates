@@ -68,14 +68,14 @@ function split(a, b, c, out, MAX = 0.5) {
   if (m === ab) { const q = half(a, b); split(a, q, c, out, MAX); split(q, b, c, out, MAX); } else if (m === bc) { const q = half(b, c); split(a, b, q, out, MAX); split(a, q, c, out, MAX); } else { const q = half(c, a); split(a, b, q, out, MAX); split(q, b, c, out, MAX); }
 }
 /* `each(mid, surf, inner, n)`: null to take it away, or [how black 0 to 1, its new surface, how thick a back it is given] */
-function carve(C, src, v0, v1, each, stays = null) {
+function carve(C, src, v0, v1, each, stays = null, whole = false) {   /* `whole`: it stands, so its rooms and its small parts are left as they are and its walls cut only as fine as soot needs */
   const P = src.position.array, N = src.normal.array, K = src.color.array, S = src.aSurf.array, bits = [], edges = new Map();
   const key = (a, b) => { const f = (q) => Math.round(q[0] * 200) + ',' + Math.round(q[1] * 200) + ',' + Math.round(q[2] * 200), x = f(a), y = f(b); return x < y ? x + '|' + y : y + '|' + x; };
   for (let i = v0; i < v1; i += 3) {
     const V = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2], K[k * 3], K[k * 3 + 1], K[k * 3 + 2]], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], s0 = S[i * 2], inner = s0 > 15.5, s = Math.round(inner ? s0 - 16 : s0);
-    bits.length = 0; split(V(i), V(i + 1), V(i + 2), bits);
+    bits.length = 0; if (whole && (inner || (s !== SURF.plaster && s !== SURF.stone && s !== SURF.thatch))) bits.push([V(i), V(i + 1), V(i + 2)]); else split(V(i), V(i + 1), V(i + 2), bits, whole ? 0.95 : s === SURF.plaster ? 0.55 : 0.75);
     /* `stays(q, surf)`: whether a point is under the ragged line: a face it crosses is cut finer, or a break is a row of saw's teeth */
-    if (stays && !inner && bits.length) for (let j = bits.length - 1; j >= 0; j--) { const [a, b, c] = bits[j], k = stays(a, s) + stays(b, s) + stays(c, s); if (k > 0 && k < 3) { bits.splice(j, 1); split(a, b, c, bits, 0.15); } }
+    if (stays && !inner && bits.length) for (let j = bits.length - 1; j >= 0; j--) { const [a, b, c] = bits[j], k = stays(a, s) + stays(b, s) + stays(c, s); if (k > 0 && k < 3) { bits.splice(j, 1); split(a, b, c, bits, 0.17); } }
     for (const [a, b, c] of bits) {
       const m = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], r = each(m, s, inner, n, a, b, c); if (!r) continue;
       const [soot, surf, thick] = r, gain = r[4] || 1, tone = (p) => { const q = gain === 1 ? p : [p[0], p[1], p[2], p[3] * gain, p[4] * gain, p[5] * gain]; const k = clamp(typeof soot === 'function' ? soot(q) : soot, 0, 1), g = (q[3] + q[4] + q[5]) / 3; return [q[0], q[1], q[2], (q[3] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.93 * k) + 0.004, (q[4] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.94 * k) + 0.0035, (q[5] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.945 * k) + 0.003]; };
@@ -101,10 +101,10 @@ function house(C, M, E, h, src, R) {
     carve(C, src, part[0][0], part[1][0], (m, s, inner, n) => {
       const [x, z] = F.to(m[0], m[2]); if (s === SURF.cloth && !inner) return null; if (s === SURF.ember && !(inner || st.home)) return null;
       const over = m[1] > eaves - 0.35, gone = (x2, z2) => over && st.roof(x2, z2);
-      if (s === SURF.thatch && Math.abs(x) < w + 0.8 && Math.abs(z) < d + 0.9 && over) { if (gone(x, z)) return null; let e = 0; for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [1.3, 0], [-1.3, 0]]) if (gone(x + a, z + b)) e += 0.3; return [mild * clamp(0.25 + 0.4 * noise(m[0], m[2]) + e, 0, 0.98), s, inner ? 0 : 0.16]; }
+      if (s === SURF.thatch && Math.abs(x) < w + 0.8 && Math.abs(z) < d + 0.9 && over) { if (gone(x, z)) return null; let e = 0; for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [1.3, 0], [-1.3, 0]]) if (gone(x + a, z + b)) e += 0.3; return [mild * clamp(0.25 + 0.4 * noise(m[0], m[2]) + e, 0, 0.98), s, inner || (!e && m[1] > eaves + 0.5) ? 0 : 0.16]; }
       if (s === SURF.window) return st.home ? [0, s] : [0.9, SURF.plain];
       return inner ? [0, s, 0, true] : [sootAt, s];
-    }, (q, s) => { if (s !== SURF.thatch) return 1; const [x, z] = F.to(q[0], q[2]); return q[1] > eaves - 0.35 && st.roof(x, z) ? 0 : 1; });
+    }, (q, s) => { if (s !== SURF.thatch) return 1; const [x, z] = F.to(q[0], q[2]); return q[1] > eaves - 0.35 && st.roof(x, z) ? 0 : 1; }, true);
     if (h.id !== 'edna') { M.at(h.x, eaves - 0.05, h.z, h.yaw).ink(INK.coal, SURF.wood, 0.2).box(0, 0, 0, w - 0.05, 0.03, d - 0.05); }
     if (h.id !== 'c6') rafters(M, E, h, gy, w, d, eaves, [-1, 1], st, R, (x, z) => st.roof(x, z));
     return;
@@ -254,7 +254,7 @@ function oratory(C, M, R) {
     if (inner) return [0, s, 0, true]; if (s === SURF.ember || s === SURF.window || s === SURF.pane) return [0, s];
     const [x, z] = F.to(m[0], m[2]), y = m[1] - gy; if (Math.abs(x) > w + 1 || Math.abs(z) > d + 1) return [0.25 * noise(m[0], m[2]), s];
     return [(q) => { const [a, b] = F.to(q[0], q[2]), t = q[1] - gy, nn = noise(q[0] * 0.7 + t * 0.4, q[2] * 0.7), door = b < -d + 0.6 ? Math.max(0, 1 - Math.abs(a) / 1.5) * smooth(1.6, 3.0, t) : 0, side = Math.abs(a) > w - 0.6 ? smooth(1.4, 3.6, t) * smooth(0.35, 0.75, nn) : 0, roof = t > 3.6 ? 0.2 + 0.5 * nn : 0; return clamp(0.12 + door * 0.85 + side * 0.8 + roof, 0, 0.92); }, s];
-  });
+  }, null, true);
   for (let i = 0; i < 46; i++) { const s = R.range(0, 1) < 0.5 ? -1 : 1, q = F.out(s * (h.w / 2 + R.range(0.7, 1.9)), R.range(-h.d / 2, h.d / 2)), y = H(q[0], q[1]); M.at(q[0], y, q[1], R.range(0, 6)).ink(R.pick([0x4c4e55, 0x3a3b41, 0x2a2a2e]), SURF.plain, 0.15).box(0, 0.02, 0, R.range(0.09, 0.17), 0.012, R.range(0.08, 0.13)); }
 }
 
