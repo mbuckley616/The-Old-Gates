@@ -35,8 +35,8 @@ void main(){
   vec3 V = normalize(cameraPosition - vW); float up = V.y; vec3 N = normalize(vec3(-rp.x, 1.0, -rp.y)); if (up < 0.0) N = -N;
   float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); vec3 R = reflect(-V, N);
   /* what it mirrors: the pale roof, and the eye in it */
-  vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); float pit = smoothstep(66.0, 74.0, length(vW.xz)) * step(0.0, vW.z); sky *= 1.0 - 0.8 * pit; if (R.y > 0.02 && pit < 0.01) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.55, 0.95, 0.82) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
-  vec3 body = vec3(0.0016, 0.0072, 0.0078) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.004, 0.017, 0.015) * rr * uEye.w; body *= 1.0 - 0.7 * pit;
+  vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); float pit = smoothstep(66.0, 74.0, length(vW.xz)) * step(0.0, vW.z); sky *= 1.0 - 0.8 * pit; if (R.y > 0.02 && pit < 0.01) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.5, 0.85, 0.96) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
+  vec3 body = vec3(0.0014, 0.0062, 0.0088) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.0036, 0.0145, 0.0175) * rr * uEye.w; body *= 1.0 - 0.7 * pit;
   vec3 col = mix(body, sky, fres); float al = mix(0.93, 0.99, fres);
   /* the pale thing: how near the sight, bent at the water's top, passes to it, and how much water lies between */
   if (uPale.w > 0.001 && up > 0.0) {
@@ -90,5 +90,5 @@ export function buildPane() {
   const g = new THREE.CircleGeometry(T.eye.r + 0.05, 48); g.rotateX(Math.PI / 2); g.translate(T.eye.x, T.eye.pane, T.eye.z);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, ...VAULT_U }, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${HEAD}\nuniform sampler2D noiseTex; uniform vec4 uEye; varying vec3 vW; void main(){ vec2 q = vW.xz; float a = texture2D(noiseTex, q * 0.04 + uTime * 0.012).r, b = texture2D(noiseTex, q * 0.09 - uTime * 0.017).g; float c = pow(1.0 - abs(a - b), 9.0); gl_FragColor = vec4(vec3(0.004, 0.014, 0.017) + (vec3(0.3, 0.72, 0.6) + vec3(0.6, 0.75, 0.6) * c) * uEye.w * 1.5, 1.0); }` })); m.name = 'vault:pane'; return m;
+    fragmentShader: `${HEAD}\nuniform sampler2D noiseTex; uniform vec4 uEye; varying vec3 vW; void main(){ vec2 q = vW.xz; float a = texture2D(noiseTex, q * 0.04 + uTime * 0.012).r, b = texture2D(noiseTex, q * 0.09 - uTime * 0.017).g; float c = pow(1.0 - abs(a - b), 9.0); gl_FragColor = vec4(vec3(0.004, 0.014, 0.017) + (vec3(0.28, 0.62, 0.74) + vec3(0.56, 0.72, 0.76) * c) * uEye.w * 1.5, 1.0); }` })); m.name = 'vault:pane'; return m;
 }

@@ -9,7 +9,8 @@
                                        Their names: 'way' (the stair under the lake), 'wall' (the hall's round wall and its arches),
                                        'dome' (roof and eye), 'floor' (paving, pools), 'deep' (the last pool), 'quay', 'rim' (the rim stair),
                                        'twins' (the two double stairs), 'pier' (the far landing), 'bridge', 'giant', 'pillars' (the pillar
-                                       hall and its passage), 'well' (and its ledge), 'gallery', 'gates', 'lamps', 'dead' (the enemies)
+                                       hall and its passage), 'well' (and its ledge), 'gallery', 'gates', 'lamps', 'dark' (the well's and
+                                       the pillar hall's gloom), 'dead' (the enemies)
        build(k) { … },                 called once, as the hall is first entered. `k` is what it is handed (below). What it returns is what
                                        a region's build returns, each optional: `chests`, `spots`, `fires`, `glows`, `lamps`, `smokes`
        bells: [{ id, x, y, z, hang, r, pitch, mesh, solid }],   a bell with the id of one of the three takes its place (the same

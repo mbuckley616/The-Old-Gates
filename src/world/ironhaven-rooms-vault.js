@@ -82,10 +82,10 @@ const FOES = [
 const wading = (hold) => { S.w.tide = { in: hold, at: -1e9 }; };
 export const VAULTROOM = {
   id: ID, name: 'The Vault of the Tide', within: 'Within the Vault of the Tide',
-  get door() { return { x: VAULT.x, z: VAULT.z - 15.6, y: VAULT.sill, yaw: 0 }; }, get spot() { return { x: VAULT.x, z: VAULT.z - 15.4, r: 2.4 }; }, enter: 'Go in: the Vault of the Tide', exit: 'Go out to the lake', street: 'The Vault’s door',
+  get door() { return { x: VAULT.x, z: VAULT.z - 15.6, y: VAULT.sill, yaw: 0 }; }, get spot() { return { x: VAULT.x, z: VAULT.z - 15.2, r: 3.2 }; }, enter: 'Go in: the Vault of the Tide', exit: 'Go out to the lake', street: 'The Vault’s door',
   stand: [0, -154.6, Math.PI, 106], leave: { x: 0, z: -156, r: 1.8 }, wake: T.wake, air: 0, step: (x, z, y) => (G.Zones[ID].tide.top(x, z) > y + 0.05 ? 'step_water' : 'step_stone'),
   zone: wireZone, build, tick, roof: PLAN.roof,
-  light: { day: { amb: [0.42, 0.56, 0.52], ambI: 0.95, gnd: [0.1, 0.16, 0.16], fog: [0.026, 0.05, 0.048], fogD: 0.0042, key: [0.6, 0.95, 0.8], keyI: 0.9, dir: [0.12, 0.98, 0.06], rim: [0.03, 0.05, 0.046], fill: 0.2 }, night: { amb: [0.3, 0.4, 0.42], ambI: 0.6, gnd: [0.07, 0.11, 0.12], fog: [0.009, 0.017, 0.019], fogD: 0.0048, key: [0.3, 0.5, 0.55], keyI: 0.28, dir: [0.12, 0.98, 0.06], rim: [0.02, 0.034, 0.034], fill: 0.24 } },
+  light: { day: { amb: [0.4, 0.53, 0.58], ambI: 0.95, gnd: [0.09, 0.145, 0.175], fog: [0.022, 0.044, 0.056], fogD: 0.0042, key: [0.58, 0.86, 0.95], keyI: 0.9, dir: [0.12, 0.98, 0.06], rim: [0.03, 0.05, 0.046], fill: 0.2 }, night: { amb: [0.3, 0.4, 0.42], ambI: 0.6, gnd: [0.07, 0.11, 0.12], fog: [0.009, 0.017, 0.019], fogD: 0.0048, key: [0.3, 0.5, 0.55], keyI: 0.28, dir: [0.12, 0.98, 0.06], rim: [0.02, 0.034, 0.034], fill: 0.24 } },
   plan: [[-4, -157, 4, -64], [-46, -46, 46, 46], [T.pillars.x0, T.pillars.z0, T.pillars.x1, T.pillars.z1], [T.gallery.x0, 64, T.gallery.x1, T.gallery.z1], [T.well.x - 5, T.well.z - 5, T.well.x + 5, T.well.z + 5]],
   get foes() { return [...(gone('dead') ? [] : FOES.map(([n, x, z, yaw, y]) => ({ id: 'vault:' + n, kind: 'dead', x, z, y: y || T.FLOOR, yaw, sinks: true, stay: true }))), ...PIECES.flatMap((p) => p.foes || [])].map((f) => ({ zone: ID, ...f })); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {})), {
