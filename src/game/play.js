@@ -593,7 +593,7 @@ export const Play = {
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
-    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : null /* what moving water carries (Session 3619) */;
+    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : Zones[G.zone].air ? Zones[G.zone].air(p, dt) : null /* what moving water carries (Session 3619), and the Wind gate's wisps (3667, on its test links alone) */;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */

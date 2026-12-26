@@ -27,6 +27,7 @@ import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, who
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
+import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
 import { MOVES } from '../game/moves.js';
@@ -392,6 +393,8 @@ const KINDS = {
   /* the gargoyle (Session 3410): the first flyer. Its row, its body, its court and its mind (`think`, as the Clearing
      Light's) are actors/gargoyle.js. Made only where the jump-in `gargoyle` sets its flag */
   gargoyle: GARGOYLE,
+  /* the wisp of the Wind gate (Session 3667): its row, its body and its mind (`think`) are actors/wisp.js. Made only where a test link sets its flag */
+  wisp: WISP,
   /* the giant spider of the Deepwood's nests (Session 3449): its row, its body and its mind (`think`) are actors/spider.js */
   spider: SPIDER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
@@ -473,6 +476,8 @@ export class Foe extends Actor {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
       attachGargoyle(this, T);
+    } else if (o.kind === 'wisp') {
+      attachWisp(this, T, o);
     } else if (o.kind === 'spider') {
       attachSpider(this, T, o);
     } else if (o.kind === 'goat') {
@@ -977,7 +982,7 @@ export function spawnFoes(add) {
     for (const f of G.foes) { f.release(); f.dispose(); const i = G.actors.indexOf(f); if (i >= 0) G.actors.splice(i, 1); }
     G.foes.length = 0; tokens.clear(); G.boss = null;
   }
-  for (const o of gangs(table(), G.region, (o) => !!KINDS[o.kind].prey) /* those who stand together answer for each other (actors/band.js; Session 3529) */) {
+  for (const o of gangs(keep(table()), G.region, (o) => !!KINDS[o.kind].prey) /* those who stand together answer for each other (actors/band.js; Session 3529) */) {
     if (S.w.dead[o.id] || (add && G.foes.some((f) => f.id === o.id))) continue;
     const f = new Foe(o); G.foes.push(f); G.actors.push(f);
   }
