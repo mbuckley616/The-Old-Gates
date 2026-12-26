@@ -737,6 +737,11 @@ export const JUMPS = {
   'people-eyes': eyesJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
+  /* the dead made over (Session 3636; actors/dead.js): all twelve to walk among, and three to fight */
+  'dead-show': { name: 'The dead: all twelve', what: 'The west road on a clear morning. Twelve of the dead stand in three rows a few steps ahead: the soldiers of the gates in front, those of the graves behind them, the burnt ones of the Crypt of Embers at the back. They do not see you: walk among them and look. Strike one and it fights.', hour: 8.5,
+    at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
+  'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
+    at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
      until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
      Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */
