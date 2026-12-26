@@ -2,11 +2,11 @@
    not fight for the same place on the screen, and a body stood on the land: feet sank 4 to 12 cm into every square, yard
    and lane that had no floor of its own. This reads the paving as it is drawn, once, after all of it is built, and hands
    the zone one wide floor that answers with the drawn top under a foot.
-   It answers only for what lies on the land, from a hair under it to `UP` over it: a step, a kerb, a setted street. What
+   It answers only for what lies on the land, from a hair under it to `UP` over it: a step, a kerb, a baulk of timber, a setted street. What
    stands higher (a stair, a quay, a landing) has floors of its own, laid by the piece that draws it. */
 import * as Land from './land.js';
 
-const UP = 0.3, DOWN = 0.03, C = 2;   /* the squares it is looked up by: m */
+const UP = 0.46, DOWN = 0.03, C = 2;   /* the squares it is looked up by: m */
 const PAVED = /^ironhaven:(kingsway|lowtown:(paving|inn|hall)|hammers:yard|garrison:paving|close:paving|barracks|garrison|chapel|guild|causeway|wall|greens|keep|stair|beacon)$/;
 
 export function layFooting(g, zone) {

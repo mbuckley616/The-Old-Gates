@@ -230,6 +230,17 @@ export function roofY(h, lx, lz) { return h.E + prof(h, h.roof === 'front' ? h.w
 /* how high the roof stands `t` metres in from its eaves */
 function prof(h, t) { return h.roof === 'mansard' ? (t < h.r1 ? h.m1 * t / h.r1 : h.m1 + (h.rise - h.m1) * (t - h.r1) / (h.hs - h.r1)) : h.rise * t / h.hs; }
 
+/* the underside of what a roof carries out past its end wall (Session 3668): a strip from the wall at `u0` out to the
+   edge at `u1`, along the roof's own line `P` ([across, y], from eave to eave), in the boards of the eaves. A roof is one
+   sheet, and from the street close under it the sheet was looked at from behind and was not there. `along` is the way
+   the strip stands out: 'x' for a ridge along the street, 'z' for a gable to it */
+function verge(B, u0, u1, P, along) {
+  if (Math.abs(u1 - u0) < 0.05) return;
+  for (let i = 0; i + 1 < P.length; i++) { const [p, yp] = P[i], [q, yq] = P[i + 1];
+    if (along === 'x' ? (u1 > u0) === (q > p) : (u1 > u0) !== (q > p)) { if (along === 'x') B.quad(u0, yp, p, u1, yp, p, u1, yq, q, u0, yq, q, 0.55, 0.55); else B.quad(p, yp, u0, p, yp, u1, q, yq, u1, q, yq, u0, 0.55, 0.55); }
+    else if (along === 'x') B.quad(u1, yp, p, u0, yp, p, u0, yq, q, u1, yq, q, 0.55, 0.55); else B.quad(p, yp, u1, p, yp, u0, q, yq, u0, q, yq, u1, 0.55, 0.55); }
+}
+
 /* ---------------- the roof's faces, near and far alike ---------------- */
 function roofFaces(B, h, near) {
   const { w, E, rise, zc, dz, ov, roof } = h, a = w / 2, z0 = zc - dz, z1 = zc + dz, y1 = E + rise, gl = h.pl ? 0.02 : 0.22, gr = h.pr ? 0.02 : 0.22;
@@ -238,15 +249,20 @@ function roofFaces(B, h, near) {
     const dy = ov * rise / dz;
     B.quad(-a - gl, E - dy, z1 + ov, a + gr, E - dy, z1 + ov, a + gr, y1, zc, -a - gl, y1, zc, 0.86, 1);
     B.quad(a + gr, E - dy, z0 - ov, -a - gl, E - dy, z0 - ov, -a - gl, y1, zc, a + gr, y1, zc, 0.86, 1);
-    if (near) { B.ink(h.cRoof, 0, 0.03); B.F(-a - gl, a + gr, E - dy - 0.1, E - dy, z1 + ov, 0.7, 0.7); B.K(-a - gl, a + gr, E - dy - 0.1, E - dy, z0 - ov, 0.7, 0.7); B.ink(h.cWood, SURF.wood); B.quad(-a, E - dy - 0.1, z1, a, E - dy - 0.1, z1, a + gr, E - dy - 0.1, z1 + ov, -a - gl, E - dy - 0.1, z1 + ov, 0.5, 0.6); B.quad(a, E - dy - 0.1, z0, -a, E - dy - 0.1, z0, -a - gl, E - dy - 0.1, z0 - ov, a + gr, E - dy - 0.1, z0 - ov, 0.5, 0.6); }
+    if (near) { B.ink(h.cRoof, 0, 0.03); B.F(-a - gl, a + gr, E - dy - 0.1, E - dy, z1 + ov, 0.7, 0.7); B.K(-a - gl, a + gr, E - dy - 0.1, E - dy, z0 - ov, 0.7, 0.7); B.ink(h.cWood, SURF.wood); B.quad(-a - gl, E - dy - 0.1, z1, a + gr, E - dy - 0.1, z1, a + gr, E - dy - 0.1, z1 + ov, -a - gl, E - dy - 0.1, z1 + ov, 0.5, 0.6); B.quad(a + gr, E - dy - 0.1, z0, -a - gl, E - dy - 0.1, z0, -a - gl, E - dy - 0.1, z0 - ov, a + gr, E - dy - 0.1, z0 - ov, 0.5, 0.6);
+      const P = [[z0, E], [zc, y1], [z1, E]]; verge(B, a, a + gr, P, 'x'); verge(B, -a, -a - gl, P, 'x');
+      for (const [z, e] of [[z1, z1 + ov], [z0, z0 - ov]]) for (const [x, s] of [[a + gr, gr > 0.1 ? 1 : 0], [-a - gl, gl > 0.1 ? -1 : 0]]) if (s) { /* the eaves' box is shut at its ends, and to the wall behind them */ if ((s > 0) === (e > z)) B.quad(x, E - dy - 0.1, e, x, E - dy - 0.1, z, x, E, z, x, E - dy, e, 0.6, 0.6); else B.quad(x, E - dy - 0.1, z, x, E - dy - 0.1, e, x, E - dy, e, x, E, z, 0.6, 0.6); const w0 = s > 0 ? a : x, w1 = s > 0 ? x : -a; if (e > z) B.K(w0, w1, E - dy - 0.1, E, z, 0.55, 0.55); else B.F(w0, w1, E - dy - 0.1, E, z, 0.55, 0.55); } }
   } else if (roof === 'mansard') {
     const ym = E + h.m1, zi = dz - h.r1;
     B.quad(-a - gl, E, z1 + 0.12, a + gr, E, z1 + 0.12, a + gr, ym, zc + zi, -a - gl, ym, zc + zi, 0.84, 1); B.quad(a + gr, E, z0 - 0.12, -a - gl, E, z0 - 0.12, -a - gl, ym, zc - zi, a + gr, ym, zc - zi, 0.84, 1);
     B.quad(-a - gl, ym, zc + zi, a + gr, ym, zc + zi, a + gr, y1, zc, -a - gl, y1, zc, 0.95, 1); B.quad(a + gr, ym, zc - zi, -a - gl, ym, zc - zi, -a - gl, y1, zc, a + gr, y1, zc, 0.95, 1);
+    if (near) { B.ink(h.cWood, SURF.wood); B.U(-a - gl, a + gr, z1, z1 + 0.12, E, 0.55); B.U(-a - gl, a + gr, z0 - 0.12, z0, E, 0.55); const P = [[z0 - 0.12, E], [zc - zi, ym], [zc, y1], [zc + zi, ym], [z1 + 0.12, E]]; verge(B, a, a + gr, P, 'x'); verge(B, -a, -a - gl, P, 'x'); }
   } else if (roof === 'front') {
     const ol = h.pl ? 0.03 : ov, or = h.pr ? 0.03 : ov, dl = ol * rise / a, dr = or * rise / a, zF = z1 + (h.crow ? -0.1 : ov * 0.8), zK = z0 - 0.15;
     B.quad(-a - ol, E - dl, zK, -a - ol, E - dl, zF, 0, y1, zF, 0, y1, zK, 0.86, 1); B.quad(a + or, E - dr, zF, a + or, E - dr, zK, 0, y1, zK, 0, y1, zF, 0.86, 1);
-    if (near) { B.ink(h.cWood, SURF.wood); B.quad(-a - ol, E - dl - 0.1, zF, -a, E - dl - 0.1, zF, -a, E - dl - 0.1, zK, -a - ol, E - dl - 0.1, zK, 0.5, 0.6); B.quad(a, E - dr - 0.1, zF, a + or, E - dr - 0.1, zF, a + or, E - dr - 0.1, zK, a, E - dr - 0.1, zK, 0.5, 0.6); }
+    if (near) { B.ink(h.cWood, SURF.wood); B.quad(-a - ol, E - dl - 0.1, zF, -a, E - dl - 0.1, zF, -a, E - dl - 0.1, zK, -a - ol, E - dl - 0.1, zK, 0.5, 0.6); B.quad(a, E - dr - 0.1, zF, a + or, E - dr - 0.1, zF, a + or, E - dr - 0.1, zK, a, E - dr - 0.1, zK, 0.5, 0.6);
+      const P = [[-a - ol, E - dl], [0, y1], [a + or, E - dr]]; verge(B, z1, zF, P, 'z'); verge(B, z0, zK, P, 'z');
+      for (const [x, e, dd] of [[-a, -a - ol, dl], [a, a + or, dr]]) if (Math.abs(e - x) > 0.05) { const l = Math.min(x, e), m = Math.max(x, e), yl = l === e ? E - dd : E, ym = m === e ? E - dd : E; B.quad(l, E - dd - 0.1, zF, m, E - dd - 0.1, zF, m, ym, zF, l, yl, zF, 0.6, 0.6); B.quad(m, E - dd - 0.1, zK, l, E - dd - 0.1, zK, l, yl, zK, m, ym, zK, 0.6, 0.6); if (e < x) B.L(zK, zF, E - dd - 0.1, E - dd, e, 0.6, 0.6); else B.R(zK, zF, E - dd - 0.1, E - dd, e, 0.6, 0.6); } }
   } else {
     const b = dz, hh = h.hs, rx = a - hh, rz = b - hh, o = ov, dy = o * rise / hh;
     B.quad(-a - o, E - dy, zc + b + o, a + o, E - dy, zc + b + o, rx, y1, zc + rz, -rx, y1, zc + rz, 0.86, 1); B.quad(a + o, E - dy, zc - b - o, -a - o, E - dy, zc - b - o, -rx, y1, zc - rz, rx, y1, zc - rz, 0.86, 1);
@@ -474,6 +490,8 @@ function dormer(B, h, x) {
   B.ink(h.pale ? h.L.trim : h.cPaint, SURF.wood, 0.02).F(x - 0.025, x + 0.025, yb + 0.22, yt - 0.12, z1 + 0.04);
   B.ink(h.cRoof, h.L.roofSurf, 0.1); const o = 0.14, zf = z1 + 0.16;
   B.quad(x - hw - o, yt - 0.1, zf, x, yr + 0.02, zf, x, yr + 0.02, zr, x - hw - o, yt - 0.1, ze, 0.9, 1); B.quad(x, yr + 0.02, zf, x + hw + o, yt - 0.1, zf, x + hw + o, yt - 0.1, ze, x, yr + 0.02, zr, 0.9, 1);
+  B.ink(h.cWood, SURF.wood); const P = [[x - hw - o, yt - 0.1], [x, yr + 0.02], [x + hw + o, yt - 0.1]]; verge(B, z1, zf, P, 'z');   /* and under its little roof: before its gable, and past its cheeks */
+  for (const s of [-1, 1]) { const u = x + s * hw, v = x + s * (hw + o), yu = yt - 0.1 + (yr - yt + 0.12) * o / (hw + o); if (s < 0) B.quad(v, yt - 0.1, ze, u, yu, ze, u, yu, z1, v, yt - 0.1, z1, 0.55, 0.55); else B.quad(u, yu, ze, v, yt - 0.1, ze, v, yt - 0.1, z1, u, yu, z1, 0.55, 0.55); }
 }
 
 /* ---------------- the far house ----------------
