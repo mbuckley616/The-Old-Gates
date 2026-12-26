@@ -346,6 +346,17 @@ try {
     G.S.c.horse = null; G.S.w.horse = null; G.S.c.gold = had; G.run(2, 1 / 30); G.noDraw = was; return out;
   });
   t.check('a horse is bought once and for its price, and after a save is read again it is still yours and stands where you left it', horse.fresh && horse.poor && horse.bought && horse.there && horse.went && horse.gone && horse.read && horse.mine && horse.off >= 0 && horse.off < 0.5 && horse.stands, JSON.stringify(horse));
+  /* a rented room's chest (Session 3599): what is put away is the world's, and is there after a save is read again and after the rent has run out; one more payment opens the door; and nothing worn, held or a quest's goes in */
+  const room = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), D = await import('/src/game/lodging.js'), s = G.S, ID = 'iron-room', was = G.noDraw, day = s.w.day, inv = JSON.stringify(s.c.inv), eq = { ...s.c.equip }, gold = s.c.gold; G.noDraw = true; const out = {};
+    s.c.gold = 0; out.poor = !D.payRent(ID, 1) && !D.paid(ID); St.earn(D.rentCost(ID, 3), true); out.paid = D.payRent(ID, 2) && D.paid(ID) && s.c.gold === D.rentCost(ID, 1);
+    for (const [k, n] of [['wolf_pelt', 7], ['hunting_bow', 1], ['arrow', 9], ['strongbox', 1]]) St.give(k, n, true); const pelts = St.count('wolf_pelt'), bows = St.count('hunting_bow'); s.c.equip.weapon = 'hunting_bow';
+    out.kept = D.stow(ID, 'hunting_bow', 99) === bows - 1 && D.stow(ID, 'arrow', 99) === 0 && D.stow(ID, 'strongbox', 1) === 0; s.c.equip.weapon = eq.weapon; out.put = D.stow(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === 0 && D.stow(ID, 'arrow', 4) === 4;
+    const lies = JSON.stringify(D.kept(ID)); G.Save.write(); s.w.stores = {}; s.w.rents = {}; out.read = G.Save.read(); St.recalc(); out.same = JSON.stringify(D.kept(ID)) === lies && D.paid(ID);
+    G.S.w.day += 40; out.lapsed = !D.paid(ID) && D.lapsed(ID) && JSON.stringify(D.kept(ID)) === lies; G.Save.write(); out.again = G.Save.read() && JSON.stringify(D.kept(ID)) === lies; out.opens = D.payRent(ID, 1) && D.paid(ID); out.back = D.fetch(ID, 'wolf_pelt', Infinity) === pelts && St.count('wolf_pelt') === pelts;
+    G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; G.S.c.inv = JSON.parse(inv); G.S.c.equip = eq; G.S.c.gold = gold; St.recalc(); G.run(2, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, and what is worn, held or a quest’s stays with you', Object.values(room).every((v) => v === true), JSON.stringify(room));
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded

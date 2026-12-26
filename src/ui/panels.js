@@ -18,6 +18,7 @@ import { Save } from '../game/save.js';
 import { makeFigure, makeThing } from './figure.js';
 import { TAKES } from '../game/combat.js';
 import { lockLeaf } from './lock.js';
+import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pages: its rent and its chest (Session 3599), on a line of its own */
 import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
 import { journalSpread } from './journal.js';   /* the journal's four chapters (Session 3594), on a line of its own */
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
@@ -25,7 +26,7 @@ import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -887,6 +888,8 @@ BUILD.ending = () => {
 /* the lock's own game (ui/lock.js): opened with { id, tier, picks, snap(), done(opened, broke) } */
 BUILD.lock = () => lockLeaf(h, closePanel);
 BUILD.horse = () => horseLeaf(h, closePanel);
+BUILD.rent = () => rentLeaf(h, closePanel);   /* opened with { id, paid() } (game/lodging.js; Session 3599) */
+BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn });
 BUILD.potions = () => potionsLeaf(h, closePanel);
 
 // ---------------------------------------------------------------- opening and closing

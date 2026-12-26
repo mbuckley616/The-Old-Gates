@@ -12,6 +12,8 @@ import { G } from '../game/ctx.js';
 import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
 import { BED as IRON_BED } from './ironhaven-rooms-bed.js';
+import { BED as LOFT_BED } from './ironhaven-rooms-loft-bed.js';   /* the bed of the room to rent, over the inn's (Session 3599) */
+import { paid } from '../game/lodging.js';
 import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the two in its inn's snug, filled as the town is built */
 
 /* half a bed's length: how far its head's end lies from its middle */
@@ -30,6 +32,9 @@ export const BEDS = [
   /* the chamber over the carriage arch of the inn in Ironhaven's Low Town (Session 3569): a room behind a door, so its zone is
      the room's and the road to it is measured from the door (world/ironhaven-rooms.js). The capital's price, a first guess */
   { id: 'ironhaven', region: 'ironhaven', zone: 'iron-inn', door: true, name: 'The Inn in Low Town', cost: 12, room: () => lying([IRON_BED.x, IRON_BED.z], [-1, 0], IRON_BED.floor + IRON_BED.top, [IRON_BED.x + 0.35, IRON_BED.z + 1.35, IRON_BED.floor]) },
+  /* the room you rent by the week, up under the inn's roof (world/ironhaven-rooms-loft.js; Session 3599): yours to sleep in and
+     to travel to while you have paid, its price being the rent. Not paid, one who last slept there wakes in the inn's hall */
+  { id: 'iron-room', region: 'ironhaven', zone: 'iron-room', door: true, name: 'Your Room at the Inn', cost: 0, rested: 'home', lapsed: () => (paid('iron-room') ? null : { zone: 'iron-inn', x: 3.2, y: 0, z: 4.2, yaw: 0 }), room: () => lying([LOFT_BED.x, LOFT_BED.z], [0, -1], LOFT_BED.floor + LOFT_BED.top, [LOFT_BED.x + 1.35, LOFT_BED.z + 0.3, LOFT_BED.floor]) },
 ];
 export const bedRoom = (id) => { const b = BEDS.find((q) => q.id === id); return b ? b.room() : null; };
 
@@ -39,6 +44,6 @@ export function giveBeds() {
   if (given) return; given = true;
   for (const b of BEDS) {
     const c = b.room(), s = c.side;
-    addPoint(b.id, { region: b.region, zone: b.zone || b.region, kind: 'bed', name: b.name, travel: true, cost: b.cost || 0, at: () => (b.door ? G.rooms[b.zone].at : b.room().bed) /* a bed in a room behind a door is where that door is */, bed: () => b.room(), wake: [s.x, s.z, Math.atan2(-(c.bed.x - s.x), -(c.bed.z - s.z))] });
+    addPoint(b.id, { region: b.region, zone: b.zone || b.region, kind: 'bed', name: b.name, travel: true, cost: b.cost || 0, rested: b.rested, lapsed: b.lapsed, at: () => (b.door ? G.rooms[b.zone].at : b.room().bed) /* a bed in a room behind a door is where that door is */, bed: () => b.room(), wake: [s.x, s.z, Math.atan2(-(c.bed.x - s.x), -(c.bed.z - s.z))] });
   }
 }

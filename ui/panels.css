@@ -490,3 +490,19 @@
 .pn-rest-horse .st,.pn-key .pn-k-horse .st{fill:var(--rubric)}
 .pn-key .pn-k-horse svg{display:block;width:100%;height:100%;overflow:visible}
 .pn-key .pn-k-shrine,.pn-key .pn-k-bed,.pn-key .pn-k-horse{width:1.05em;height:1.15em;margin:0 auto}
+
+/* ───────── a rented room: its rent and its chest (ui/lodging.js; Session 3599) ───────── */
+.pn-rentcomes{margin:8px 0 6px;font-size:1em;line-height:1.35}
+.pn-rentnow{margin:0 0 6px;font:italic 1.02em/1.3 var(--fell);color:var(--ink-soft)}.pn-rentnow.is-yours{color:var(--rubric)}
+.pn-rentpick{display:flex;align-items:center;justify-content:center;gap:1.1em;margin:12px 0 6px;text-align:center}
+.pn-rentpick>div{min-width:15em}.pn-rentpick b{display:block;font:1.35em/1.15 var(--display);font-weight:400;color:var(--ink)}
+.pn-rentpick .pn-btn{min-width:2.4em;font-size:1.15em}.pn-rentpick.is-shut{opacity:.45}
+.pn-rentend{font:italic .95em var(--fell);color:var(--ink-soft)}
+.pn-storego{display:flex;gap:.35em;align-items:center;min-height:1.35em}
+.pn-storeone{min-width:1.9em;padding:.02em .5em .1em;font:.92em/1.25 var(--display);color:var(--ink-soft);background:rgba(120,80,30,.08);border:1px solid rgba(90,65,40,.4);border-radius:2px;cursor:pointer}
+.pn-storeone:hover{color:#f3e4bd;background:var(--rubric);border-color:var(--rubric)}
+.pn-storecard{height:8.4em;grid-template-rows:auto minmax(0,1fr) auto}
+.pn-storecard .pn-desc{grid-column:1/3;-webkit-line-clamp:2}
+.pn-storecard .is-why{color:var(--rubric)}
+.pn-storeacts{grid-column:1/3;display:flex;justify-content:flex-end;gap:.6em}
+.pn-store .pn-none{margin:.6em .3em}
