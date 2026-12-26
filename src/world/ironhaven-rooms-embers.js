@@ -2,7 +2,7 @@
    `embers.js` (the rule for a later piece, and every number), `embers-pieces.js` (the list) and each piece's own module;
    what its fire and its dead do is game/embers.js. A later piece has nothing to change here */
 import { Zones, roomZone } from './collide.js';
-import { ID, E, ROCK, PIECES, ROOMSOF, ground, roof, stone, shutGroup, roomAt } from './embers.js';
+import { ID, E, ROCK, PIECES, ROOMSOF, ground, roof, stone, shutGroup, isShut, hold, roomAt } from './embers.js';
 import './embers-pieces.js';
 import { heightAt } from './land.js';
 import { gloomVolume } from '../render/gloom.js';
@@ -18,8 +18,8 @@ gloomVolume({ zone: ID, x: -6.4, z: 0, hx: 16.4, hz: 9, top: 14, dark: 0.95, mou
 gloomVolume({ zone: ID, x: 25.5, z: 0, hx: 15.5, hz: 9, top: 14, dark: dark(ROOMSOF.ash, 0.965, 0.8), mouth: [-200, 0], ramp: [0, 1] });
 
 function build(g, zone) {
-  const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup };
-  for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) g.add(shutGroup(s.id)); }
+  const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a) };
+  for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } }
   out.spots.push(...Embers.spots()); Embers.raise(g); return out;
 }
 export const EMBERS = {

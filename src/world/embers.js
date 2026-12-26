@@ -11,13 +11,15 @@
                                                             `always` one that always burns; none: a room that cannot be lit
                  dead: [{ x, z, yaw, heap }] }],            its dead, who stand up again while it is cold. `heap`: one that lies
                                                             as ash and gets up as you come within so many metres
-       floor(x, z) => y or null,                            its ground; null is rock. Its walls need no collider
-       roof(x, z) => y,                                     its ceiling, asked only where it has a floor
+       floor(x, z, pad) => y or null,                       its ground, null outside it; with `pad` as though its walls stood that
+                                                            much further back (the camera behind one with their back to a wall)
+       roof(x, z, pad) => y,                                its ceiling, asked only where it has a floor. Its walls are drawn by
+                                                            it and made solid by `kit.hold(x0, z0, x1, z1, inx, inz)`, a line each
        draughts: [{ x, z, hx, hz, to: [dx, dz] }],          where a torch gutters if you run, and which way the flame leans
        drips: [{ x, z, r }],                                where water falls: a torch gutters there at any pace
        opens: ['chimney'],                                  the ways shut by the pieces before it that it takes away (`shut`)
-       shut: [{ id, holds(x, z) }],                         a way it leaves shut: rock wherever `holds`; what is drawn for it
-                                                            goes into the group `shutGroup(id)`, which is hidden once it opens
+       shut: [{ id, hold(kit) }],                           a way it leaves shut: `hold` makes it solid; what is drawn for it goes
+                                                            into the group `shutGroup(id)`. Neither is there once it is opened
        step(x, z) => a sound's name or null, plan: [[x0, z0, x1, z1]], jumps(kit), heard(p) => { bed: 0..1 },
        build(g, zone, kit) => what a room's build returns (spots, fires, glows, chests), tick(p, dt) }
    `kit.stone(room)` is the stone of a room: its baked light (`light`, ironhaven-rooms-light.js, with the lamps the room has
@@ -62,12 +64,16 @@ export function gather(list) {
 }
 export const isShut = (id) => !opened.has(id);
 export const shutGroup = (id) => { const g = shutG[id] || (shutG[id] = new THREE.Group()); g.name = ID + ':shut:' + id; g.visible = isShut(id); return g; };
-/* the ground: the lowest thing any piece says, and rock where none does or where a way is shut */
-export function ground(x, z) {
-  for (const p of PIECES) for (const s of p.shut || []) if (isShut(s.id) && s.holds(x, z)) return ROCK;
-  for (const p of PIECES) { const y = p.floor(x, z); if (y !== null) return y; } return ROCK;
+/* the ground, and rock where no piece has any. Asked within the walls first, then up to PAD behind them, so that where two
+   places meet the one you are in is the one that answers */
+const PAD = 0.9, at = (x, z, fn) => { for (const pad of [0, PAD]) for (const p of PIECES) { const y = p.floor(x, z, pad); if (y !== null) return fn(p, y, pad); } return null; };
+export const ground = (x, z) => at(x, z, (p, y) => y) ?? ROCK;
+export const roof = (x, z) => at(x, z, (p, y, pad) => p.roof(x, z, pad)) ?? 12;
+/* a wall that is solid: its face on a line, its stone on the side away from (inx, inz) */
+export function hold(zone, x0, z0, x1, z1, inx, inz) {
+  const l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l, nz = (x1 - x0) / l, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, s = (inx - mx) * nx + (inz - mz) * nz > 0 ? -1 : 1;
+  zone.box(mx + nx * s * 0.4, mz + nz * s * 0.4, l / 2, 0.4, Math.atan2(-(z1 - z0), x1 - x0), -30, 30);
 }
-export function roof(x, z) { for (const p of PIECES) if (p.floor(x, z) !== null) return p.roof(x, z); return 12; }
 export const roomAt = (x, z) => { for (const k in ROOMSOF) { const b = ROOMSOF[k].box; if (x >= b[0] && x < b[1] && z >= b[2] && z < b[3]) return ROOMSOF[k]; } return null; };
 export const flagOf = (r) => 'hearth:embers:' + r.id;
 export const deadId = (r, i) => `embers:${r.id}:${i}`;

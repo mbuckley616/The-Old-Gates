@@ -24,22 +24,17 @@ export function ashAt(x, z) {
   const at = A.hearth, clear = 1 - 0.75 * g2(x, z, at.x - 0.9, at.z, 1.7, 1.7);
   return Math.max(0.012, (0.13 + 0.09 * n * clear + e * e * (0.16 + 0.24 * n) * (x > A.taper ? 0.4 : 1)) * inK + 1.35 * g2(x, z, A.chapel, 6.1, 2.1, 1.35));
 }
-function floor(x, z) {
-  const az = Math.abs(z);
-  if (x < D.x) return null;
-  if (x < S.x1) return az <= S.hz ? stairY(x) : null;
-  if (x < F.hx) return rho(x, z) <= 1 ? 0 : null;
-  if (x < L.x1) return az <= L.hz ? 0 : null;
-  if (x < A.x1) return az <= half(x) ? Math.max(0, ashAt(x, z) - A.ankle) : null;
-  return x <= E.shut.x1 && az <= E.shut.hz ? 0 : null;
+/* which of its places somewhere is in (`pad`: how far behind their walls still counts) */
+function where(x, z, pad) {
+  const az = Math.abs(z), ax = Math.abs(x);
+  if (x >= D.x - pad && x < S.x1 && az <= S.hz + pad) return 'stair';
+  if (Math.max(ax - F.hx, az - F.hz, (ax + az - F.hx - F.hz + F.cut) / Math.SQRT2) <= pad) return 'last';
+  if (x >= L.x0 && x < L.x1 && az <= L.hz + pad) return 'link';
+  if (x >= A.x0 - pad && x < A.x1 + pad && az <= half(Math.min(x, A.x1)) + pad && (x < A.x1 || az > L.hz)) return 'ash';
+  return x >= A.x1 && x <= E.shut.x1 && az <= E.shut.hz + pad ? 'on' : null;
 }
-function roof(x, z) {
-  if (x < S.x1) return stairY(x) + headAt(WAY, z);
-  if (x < F.hx) return dome(rho(x, z));
-  if (x < L.x1) return headAt(LINK, z);
-  if (x < A.x1) return vault(x, z);
-  return headAt(LINK, z);
-}
+function floor(x, z, pad = 0) { const w = where(x, z, pad); return !w ? null : w === 'stair' ? stairY(x) : w === 'ash' ? Math.max(0, ashAt(x, z) - A.ankle) : 0; }
+function roof(x, z, pad = 0) { const w = where(x, z, pad); return w === 'stair' ? stairY(x) + headAt(WAY, z) : w === 'last' ? dome(rho(x, z)) : w === 'ash' ? vault(Math.min(x, A.x1), z) : headAt(LINK, z); }
 /* ---------------- drawing ---------------- */
 const INK = { wall: 0x77736c, deep: 0x5e5b57, trim: 0x8f897d, floor: 0x6d6963, mono: 0x7f7a72, ash: 0x8d8a86, ash2: 0x787572, dark: 0x0b0b0d, iron: 0x26272b, rust: 0x4a3526, cloth: 0x8e8774, bone: 0xb0a68c };
 /* a frame against a wall: u along it, y up, v out of it into the room; faces turned to the side they are told */
@@ -105,6 +100,8 @@ const put = (M, name, room, lk, kit) => { const a = light(M, lk), m = M.mesh(nam
 
 function build(g, zone, kit) {
   const out = { fires: [], glows: [], spots: [] }, last = ROOMSOF.last, ash = ROOMSOF.ash;
+  /* its walls, solid */
+  kit.hold(D.x, -S.hz, D.x, S.hz, 0, 0); for (const s of [-1, 1]) for (const [x0, z0, x1, z1, ix] of [[D.x, S.hz, S.x1, S.hz, -14], [-F.hx, S.hz, -F.hx, 3.5, 0], [-F.hx, 3.5, -4, F.hz, 0], [-4, F.hz, 4, F.hz, 0], [4, F.hz, F.hx, 3.5, 0], [F.hx, 3.5, F.hx, L.hz, 0], [L.x0, L.hz, L.x1, L.hz, 8], [A.x0, L.hz, A.x0, A.hz, 20], [A.x0, A.hz, A.taper, A.hz, 20], [A.taper, A.hz, A.x1, A.end, 20], [A.x1, A.end, A.x1, L.hz, 20], [A.x1, L.hz, E.shut.x1, L.hz, 37]]) kit.hold(x0, s * z0, x1, s * z1, ix, 0);
   /* ================ [1] the iron door and the stair, and [2] the last fire: one stone, always lit ================ */
   {
     const M = new RoomMesher(3618, 0.95), I = frame(M, [0, 0], [1, 0], [0, 1]), Q = I.Q;
@@ -130,7 +127,7 @@ function build(g, zone, kit) {
     /* [2]: the floor, with the grille's mouth left in it */
     const gr = F.grille, hw = (z) => (Math.abs(z) < F.hz - F.cut ? F.hx : F.hx - (Math.abs(z) - F.hz + F.cut)); const cuts = [-6, -5.2, -4.35, -3.5, -2.4, -1.2, 0, 1.2, 2.2, gr.z0, 3.5, 4.35, gr.z1, 6];
     for (let i = 0; i + 1 < cuts.length; i++) { const a = cuts[i], b = cuts[i + 1], ha = hw(a), hb = hw(b), row = (l0, l1, r0, r1) => { const m = Math.max(1, Math.round((r0 - l0) / 1.5)); for (let k = 0; k < m; k++) { const f = (p, q, t) => p + (q - p) * t; M.ink(M.rnd() < 0.25 ? INK.deep : INK.floor, SURF.block, 0.16); const c = f(l0, r0, k / m), d = f(l0, r0, (k + 1) / m), e = f(l1, r1, (k + 1) / m), h = f(l1, r1, k / m), j = 0.012; Q([c + j, 0, a + j], [d - j, 0, a + j], [e - j, 0, b - j], [h + j, 0, b - j], [0, 1, 0]); } }; if (a >= gr.z0 && b <= gr.z1) { row(-ha, -hb, -gr.hx, -gr.hx); row(gr.hx, gr.hx, ha, hb); } else row(-ha, -hb, ha, hb); }
-    M.ink(INK.dark, SURF.plain, 0); Q([-6.5, -0.05, -6], [6.5, -0.05, -6], [6.5, -0.05, gr.z0], [-6.5, -0.05, gr.z0], [0, 1, 0]);
+    M.ink(INK.dark, SURF.plain, 0); for (const [a, b, c, d] of [[-6.5, 6.5, -6, gr.z0], [-6.5, -gr.hx, gr.z0, gr.z1], [gr.hx, 6.5, gr.z0, gr.z1], [-6.5, 6.5, gr.z1, 6]]) Q([a, -0.05, c], [b, -0.05, c], [b, -0.05, d], [a, -0.05, d], [0, 1, 0]);   /* what is seen in the joints */
     /* under the grille: the head of a straight stair, going away down under the stair you came by */
     { M.ink(INK.deep, SURF.stone, 0.1); const y = -3.4; Q([-1.1, 0, gr.z0], [1.1, 0, gr.z0], [1.1, y, gr.z0], [-1.1, y, gr.z0], [0, 0, 1], 0.8, 0.8, 0.2, 0.2); Q([-1.1, 0, gr.z1], [1.1, 0, gr.z1], [1.1, y, gr.z1], [-1.1, y, gr.z1], [0, 0, -1], 0.8, 0.8, 0.2, 0.2); Q([1.1, 0, gr.z0], [1.1, 0, gr.z1], [1.1, y, gr.z1], [1.1, y, gr.z0], [-1, 0, 0], 0.8, 0.8, 0.2, 0.2);
       Q([-1.1, 0, gr.z0], [-1.1, 0, gr.z1], [-1.1, -1.2, gr.z1], [-1.1, -1.2, gr.z0], [1, 0, 0], 0.8, 0.8, 0.5, 0.5); M.ink(INK.dark, SURF.plain, 0); Q([-1.1, -1.2, gr.z0], [-1.1, -1.2, gr.z1], [-1.1, y, gr.z1], [-1.1, y, gr.z0], [1, 0, 0]);
@@ -230,7 +227,7 @@ export const FIRE = {
     { id: 'ash', box: [A.x0, E.shut.x1, -6.6, 6.6], hearth: { ...A.hearth }, dead: A.dead },
   ],
   draughts: [A.draught],
-  shut: [{ id: 'chimney', holds: (x, z) => x > E.shut.x0 - 0.25 * Math.abs(z) && Math.abs(z) < A.end + 0.4 }],
+  shut: [{ id: 'chimney', hold: (kit) => kit.hold(E.shut.x0, -A.end, E.shut.x0, A.end, 20, 0) }],
   step: (x) => (x > A.x0 + 0.8 && x < A.x1 ? 'step_ash' : null),
   plan: [[D.x, -S.hz, S.x1, S.hz], [-F.hx, -F.hz + 1.2, F.hx, F.hz - 1.2], [-4, -F.hz, 4, F.hz], [L.x0, -L.hz, L.x1, L.hz], [A.x0, -A.hz, 33, A.hz], [33, -4.2, A.x1, 4.2]],
   /* the day at the door dims with the hour */
