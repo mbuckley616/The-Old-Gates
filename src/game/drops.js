@@ -42,7 +42,7 @@ export const TIER = [
   { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
 ];
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
-const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword'];
+const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */];
 
 // ---- what each looks like
 const protos = {}, V3 = THREE.Vector3, _box = new THREE.Box3(), _v = new V3(), _c = new V3();
@@ -98,6 +98,8 @@ const SHAPES = {
   seed(M) { M.ink(0xfff0b8, SURF.ember, 0).drum(0, 0, 0, 0.05, 0, 0.07, 6, false); for (let i = 0; i < 6; i++) { const a = i * 1.047; M.ink(0xe6dcc2, SURF.plain, 0.04).box(Math.cos(a) * 0.085, 0, Math.sin(a) * 0.085, 0.008, 0.1, 0.012, -a).box(Math.cos(a) * 0.05, 0.11, Math.sin(a) * 0.05, 0.04, 0.008, 0.012, -a).box(Math.cos(a) * 0.05, -0.11, Math.sin(a) * 0.05, 0.04, 0.008, 0.012, -a); } M.m.copy(flip); M.ink(0xfff0b8, SURF.ember, 0).drum(0, 0, 0, 0.05, 0, 0.07, 6, false); },
   /* the gargoyle's heart: a fist of grey stone, a pale seam round it */
   heart(M) { M.ink(0x8a8a86, SURF.stone, 0.1).drum(0, -0.13, 0, 0.04, 0.11, 0.1, 7, false).drum(0, -0.03, 0, 0.11, 0.12, 0.05, 7, false).drum(-0.045, 0.02, 0, 0.07, 0.03, 0.07, 6, true).drum(0.05, 0.02, 0, 0.065, 0.03, 0.06, 6, true); M.ink(0xcfe6ff, SURF.ember, 0).box(0, -0.03, 0, 0.114, 0.006, 0.114, 0.3); M.m.copy(flip); M.ink(0x6a6a66, SURF.stone, 0.08).drum(0, 0.13, 0, 0.04, 0.04, 0.001, 7, true); },
+  /* the stone giant's: a chip of an arch in three pieces that do not touch, a blue light where they should (Session 3593) */
+  hanging(M) { M.ink(0x8b877c, SURF.stone, 0.1).box(-0.02, -0.1, 0, 0.1, 0.045, 0.075, 0.1).box(0.03, 0.02, 0.01, 0.085, 0.04, 0.07, 0.4).box(-0.02, 0.13, 0, 0.065, 0.035, 0.05, -0.3); M.ink(0xa8d0ff, SURF.ember, 0).box(0.005, -0.04, 0, 0.05, 0.008, 0.035, 0.2).box(0.005, 0.078, 0, 0.04, 0.008, 0.03, 0); },
   /* the bear's pelt: a great roll of black fur, tied, a paw's claws hanging from one end */
   pelt(M) { M.ink(0x2a2019, SURF.plain, 0.14).log(0, 0, 0, 0.105, 0.2, 10); M.ink(0x9a8468, SURF.plain, 0.05).log(0, 0, 0, 0.07, 0.207, 8); M.ink(0x5a4630, SURF.plain, 0.03).log(-0.1, 0, 0, 0.11, 0.012, 10).log(0.1, 0, 0, 0.11, 0.012, 10); M.ink(0x2a2019, SURF.plain, 0.1).box(0.2, -0.09, 0.04, 0.035, 0.05, 0.05); for (let i = 0; i < 4; i++) M.ink(0xe6dcc2, SURF.plain, 0.03).box(0.2, -0.15, 0.005 + i * 0.024, 0.008, 0.022, 0.006); },
   /* the duelist's clasp: a silver ring stood on edge, a small blade across it */
@@ -108,10 +110,10 @@ const SHAPES = {
   quills(M) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.03, z = (i % 2) * 0.03 - 0.015, top = 0.2 - Math.abs(i - 2) * 0.03; M.ink(0x2a2420, SURF.plain, 0.04).drum(x, -0.2, z, 0.012, 0.014, 0.12, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, -0.08, z, 0.014, 0.012, 0.1, 5, false); M.ink(0x2a2420, SURF.plain, 0.04).drum(x, 0.02, z, 0.012, 0.009, 0.08, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, 0.1, z, 0.009, 0, top - 0.1 + 0.06, 5, false); } M.ink(0x6a4a2c, SURF.plain, 0.04).drum(0, -0.1, 0, 0.085, 0.085, 0.022, 8, false); },
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
-const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
+const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', hanging_stone: 'hanging', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
   draught: 'flask', yarrow: 'yarrow', bluecap: 'bluecap', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
-const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11 };
+const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11 };
 const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };
 function small(kind) {
   if (!protos[kind]) { const M = new Mesher(31); M.at(0, 0, 0); SHAPES[kind](M); const m = M.mesh('drop-' + kind); m.castShadow = false; m.receiveShadow = false; protos[kind] = m; }
@@ -127,7 +129,7 @@ function shape(d) {
   if (d.id === 'gold') return [small(d.n >= DROP.coins[0] ? 'coin20' : d.n >= DROP.coins[1] ? 'coin5' : 'coin'), d.n >= DROP.coins[0] ? 0.16 : d.n >= DROP.coins[1] ? 0.12 : 0.085, false];
   const it = ITEMS[d.id], held = shapeOf(it), piece = !held && G.player ? pieceOf(it, G.player.base) : null;
   if (d.id === 'arrow') { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = heldItem('arrow'); a.rotation.set(Math.PI / 2, 0, (i - 1) * 0.16); a.position.x = (i - 1) * 0.05; g.add(a); } return [...fitted(g, 0.8), false]; }
-  if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
+  if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : held === 'steelshield' ? 0 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
   if (piece) { const m = wornPiece(piece.spec, piece.slot); if (m) return [...fitted(m, 0.55), true]; }
   const kind = BY_ID[d.id] || BY_TYPE[it && it.type] || 'pouch';
   return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'yarrow' || kind === 'herb' ? 0.15 : 0.1), false];

@@ -31,6 +31,7 @@ import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands h
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
+import { Schools } from './game/schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Save } from './game/save.js';
 import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
@@ -63,6 +64,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
   'vec2 e_ = abs( shadowCoord.xy * 2.0 - 1.0 ); float fd_ = smoothstep( 0.78, 1.0, max( e_.x, e_.y ) ); return mix( 1.0, mix( shadow, 1.0, fd_ ), shadowIntensity );');
 
 function apart(a, b) {
+  if (a.shove) { a.shove(b); return; }   /* one many times a body's size keeps others out of itself, part by part (actors/colossus.js; Session 3593) */
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = (a.radius + b.radius) * 0.92, d2 = dx * dx + dz * dz;
   if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1.6) return;
   const d = Math.sqrt(d2), k = min - d, nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, wb = a.mass / (a.mass + b.mass);
@@ -112,7 +114,7 @@ async function boot() {
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   wirePeople();   /* the new figure's row of bodies, on its test link alone (Session 3536) */
   HUD.init(ui); G.hud = HUD; Level.init(ui);
-  Play.init();
+  Play.init(); Schools.init(scene, ui);
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
   G.on('glass', () => Opening.start());
   /* another region has been loaded (world/regions.js): its life is made if it has none yet, and what its hares have cropped is written into its land again */
@@ -185,7 +187,7 @@ async function boot() {
     const p = G.player;
     if (run) {
       Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
-      for (const a of G.actors) a.update(dt);
+      if (!G.schools) for (const a of G.actors) a.update(dt); else G.schools.step(dt);   /* (a body that is chilled, frozen or thrown is stepped by what holds it: game/schools.js) */
       for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
       // the living do not share ground: foes shoulder each other and you apart (a roll slips through)
       const F = G.foes;

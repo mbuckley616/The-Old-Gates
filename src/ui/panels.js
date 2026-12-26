@@ -7,7 +7,7 @@ import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, roomFor, FULL_OF, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, shapeOf, pieceOf, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
-import { handOf } from '../game/moves.js';
+import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
 import { REGIONS, regionOf } from '../world/regions.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';
@@ -155,6 +155,8 @@ function stats(id) {
     /* what it leaves the other hand free for: a thing of both hands leaves a shield slung */
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
+    /* what a better staff or wand does otherwise than the old, in place of more harm (state.js, `casts`; Session 3591) */
+    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['Casting costs', off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);

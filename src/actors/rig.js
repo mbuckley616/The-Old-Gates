@@ -2,6 +2,7 @@
 // Bodies built in code: a skeleton, and one skinned mesh made of ringed tubes with weights blended across the joints.
 // A figure faces -Z, its right hand is at +X, and it stands 1.8 tall before its root is scaled.
 import { lambert, RIM, mergeGeos } from '../render/shared.js';
+import { gearHeld, gearHood, gearHand, gearLeg, gearCoat } from './gear.js';   /* the better gear's own shapes (Session 3591) */
 
 export const HUMAN_BONES = [
   ['hips', null, 0, 0.98, 0], ['spine', 'hips', 0, 1.1, 0], ['chest', 'spine', 0, 1.27, 0], ['neck', 'chest', 0, 1.5, 0], ['head', 'neck', 0, 1.58, 0],
@@ -274,16 +275,19 @@ function humanShape(spec = {}) {
   ];
   B.tag = 'hands';
   if (cuffR) B.tube(cuffR, { seg: 8, cap: false });
+  if (s.gauntlet) gearHand(B, s, ax, 'R', k);
   B.tag = null;
   B.xf = (x, y, z) => [-ax + (x + ax) * AK, ry(y), z * AK]; B.tube(mirror(armR, 'R', 'L'), { seg: 8, t: armT }); claws(-ax);
   B.tag = 'hands';
   if (cuffR) B.tube(mirror(cuffR, 'R', 'L'), { seg: 8, cap: false });
+  if (s.gauntlet) gearHand(B, s, -ax, 'L', k);
   B.tag = null;
   B.xf = null;
   B.tag = s.gauntlet ? 'hands' : null;
   B.ellipsoid([ax - 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], hand, ['handR', 1], { ws: 5, hs: 4 });
   B.ellipsoid([-ax + 0.012, ry(0.862), -0.046], [0.013, 0.03, 0.013], hand, ['handL', 1], { ws: 5, hs: 4 });
   B.tag = 'body';
+  if (s.coat) gearCoat(B, s, k, sh);
   if (s.pauldron && !s.mantle) for (const sx of [1, -1]) B.ellipsoid([ax * sx + 0.002 * sx, 1.452, 0], [0.082 * k, 0.05, 0.086 * k], s.pauldron, [sx > 0 ? 'armR' : 'armL', 0.5, 'chest', 0.5], { ws: 8, hs: 5, keep: (x, y) => y > 1.42 });
   B.tag = null;
 
@@ -318,11 +322,11 @@ function humanShape(spec = {}) {
   const knee = (x, side) => B.ellipsoid([x, 0.525, -0.034 * k], [0.064 * k, 0.058, 0.05 * k], s.greavesTrim || s.greaves, ['thigh' + side, 0.5, 'shin' + side, 0.5], { ws: 8, hs: 5 });
   B.xf = (x, y, z) => [lx + (x - lx) * LK, y, z * LK]; B.tube(legR, { seg: 8, t: legT });
   B.tag = 'legs';
-  if (grR) { B.tube(grR, { seg: 8, cap: false }); knee(lx, 'R'); }
+  if (grR) { B.tube(grR, { seg: 8, cap: false }); if (!s.bootFold) knee(lx, 'R'); gearLeg(B, s, lx, 'R', k); }
   B.tag = null;
   B.xf = (x, y, z) => [-lx + (x + lx) * LK, y, z * LK]; B.tube(mirror(legR, 'R', 'L'), { seg: 8, t: legT });
   B.tag = 'legs';
-  if (grR) { B.tube(mirror(grR, 'R', 'L'), { seg: 8, cap: false }); knee(-lx, 'L'); }
+  if (grR) { B.tube(mirror(grR, 'R', 'L'), { seg: 8, cap: false }); if (!s.bootFold) knee(-lx, 'L'); gearLeg(B, s, -lx, 'L', k); }
   B.tag = null;
   B.xf = (x, y, z) => [x * 1.0 + Math.sign(x) * 0.004, y, z * 1.12];
   const footR = [
@@ -447,6 +451,7 @@ export function wornPiece(spec, slot) {
 // colour and helmTrim its band's.
 function helm(B, s, H) {
   const c = s.helmC || 0x5a4028, t = s.helmTrim || c, z0 = 0.012, hd = s.hood ? 1.06 : 1;
+  if (s.helm === 'hood') return gearHood(B, s, H, s.shoulders);
   const ring = (y, ru, rv, col, w = H) => ({ p: [0, y, z0], ru: ru * hd, rv: rv * hd, w, c: col });
   if (s.helm === 'cap') {
     /* to the brow all round, its rim level, and a tongue of the same leather down over the nose. It came down over the
@@ -640,6 +645,7 @@ function makeHeld(kind) {
     len = 0.5;
     parts.push(boxg(0.03, 0.03, 0.5, 0, 0, -0.2, 0x4a3320), boxg(0.06, 0.06, 0.1, 0, 0, -0.48, 0x2a1a10), boxg(0.045, 0.045, 0.03, 0, 0, -0.41, 0x6a5a3c));
   }
+  const own = gearHeld(kind); if (own) { parts.push(own.geo); len = own.len; extra = own.extra; }   /* the better gear (actors/gear.js) */
   const pos = [], colr = [];
   for (const p of parts) { pos.push(...p.attributes.position.array); colr.push(...p.attributes.color.array); }
   const g = new THREE.BufferGeometry();

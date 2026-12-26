@@ -387,6 +387,13 @@ eye: once 0.1 and 0.2 are in, both stand side by side in the vale's light behind
 
 ~~**C9. Who the three companions are** (for 4.8).~~ Answered, 18 Dec 2026: his A, "Three who are owed" (Halfpay, Brother Oswin, Nadira; `docs/story/the-companions.md`, recorded 21 Dec). Names and lines are drafts; two things on that page still need his leave.
 
+**C11. A power on each action.** His idea, 25 Dec 2026: "Maybe you can 'equip' unlocked magic abilities to certain actions? Like for
+sprint, I want the Water, but for Jump, I want the Stone, and for flying, I want the fire. Idk. We can figure that out later.
+Maybe we keep the 1-6 hotkeys." The six schools' powers are prototypes behind `?jump=schools` (Sessions 3601 and 3602), where the
+lit school changes the sprint, the jump and the dodge ("better", the same day), and L gives the wind's run, the great jump and the
+glide all at once, which "work very well". To be drawn as a page and put to him before it is built: which actions take a power,
+what the number keys then do, and whether every school has something for each action.
+
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).
 
