@@ -49,21 +49,61 @@ export const CLOAKS = {
   ember: { len: 0.86, hem: 'split', cloth: WOOL, cowl: 0x1d1a1a, paint: (x, y, u, v, last) => (last || v > 0.9 || Math.abs(u - 0.5) > 0.44 ? hx(0xc4541c) : hx(0x1d1a1a)) },
 };
 export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOAKS[spec.cloak]) || null;
-/* a fur collar: lumps of it laid along the shoulders behind the neck, on the chest's bone */
-function collar(rig, hex) {
-  const geos = [], c = new THREE.Color(hex);
-  for (let i = 0; i < 9; i++) {
-    const u = i / 8 * 2 - 1, g = new THREE.SphereGeometry(0.078 - 0.014 * Math.abs(u), 7, 5); g.scale(1.15, 0.7, 1.05); g.translate(u * 0.235, 0.212 - 0.075 * u * u, 0.11 - 0.1 * u * u);
-    const sh = 0.75 + 0.4 * hash(i + 5), n = g.attributes.position.count, col = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const d = sh * (0.85 + 0.3 * hash(i * 31 + k)); col[k * 3] = c.r * d; col[k * 3 + 1] = c.g * d; col[k * 3 + 2] = c.b * d; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g);
+/* ---- the yoke (his word through the parent session, 26 Dec 2026: "they hang between the shoulder blades like a towel on
+   a line ... A cloak goes over the shoulders and widens as it falls"). The part of a cloak that lies on the body is a
+   drawn piece, not cloth: a mantle from the neck out over both shoulder caps and a hand down the upper arm, round to a
+   fastening at the throat, skinned to the chest and the upper arms so it goes with an arm that is raised. The cloth
+   hangs from under its back edge (`pins`), from behind one shoulder round to behind the other, and widens as it falls
+   (`flare`). All of it in the body's rest space: x across, y up, the back +z. */
+const NECK = [0, 1.5, 0.012], RIN = 0.074;
+function yokeShape(spec) {
+  const pk = spec.pauldron && !spec.mantle ? (spec.pauldronK || 1) : 0, bulk = (spec.bulk || 1);
+  const RX = (pk ? 0.2 + 0.09 * bulk * pk + 0.03 : 0.302) + (spec.metal ? 0.008 : 0), RB = 0.168, RF = 0.142, hump = pk ? 0.04 + 0.04 * pk : 0.036;
+  /* a point of it: a round the neck from the front (0) by the left side to the back (PI) and on, t from the neck (0) to its edge (1) */
+  const at = (a, t) => {
+    const s = Math.sin(a), c = -Math.cos(a), side = s * s, R = Math.hypot(RX * s, (c > 0 ? RB : RF) * c), r = RIN + (R - RIN) * t;
+    const drop = (0.1 + 0.1 * side) * Math.pow(t, 1.5 + 2 * side) + (c < 0 ? 0.02 * t * (1 - side) : 0), lift = hump * side * Math.sin(Math.min(1, t * 1.25) * Math.PI) ;
+    return [NECK[0] + s * r, NECK[1] + 0.012 - drop + lift, NECK[2] + c * r];
+  };
+  /* how much of a point is the upper arm's: none by the neck, three quarters at the shoulder's point */
+  const armW = (x) => { const k = Math.min(1, Math.max(0, (Math.abs(x) - 0.14) / 0.12)); return 0.75 * k * k * (3 - 2 * k); };
+  return { at, armW, RX };
+}
+/* what holds it shut at the throat, by the cloak: a round pin, a cord, two toggles or a knot of its own cloth */
+const CLASP = { blue: 'pin', sack: 'knot', hide: 'toggles', striped: 'cord', check: 'pin', fur: 'toggles', crimson: 'pin', moth: 'cord', feather: 'cord', ember: 'pin' };
+function yoke(rig, spec, k, colourAt) {
+  const { at, armW } = yokeShape(spec), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = rig.mesh.skeleton, B = (n) => sk.bones.indexOf(rig.bones[n]);
+  const bc = B('chest'), bl = B('armL'), br = B('armR'), c = new THREE.Color();
+  const put = (p, hex, w) => { pos.push(p[0], p[1], p[2]); c.set(hex); col.push(c.r, c.g, c.b); const wa = w === undefined ? armW(p[0]) : w; si.push(bc, p[0] < 0 ? bl : br, 0, 0); sw.push(1 - wa, wa, 0, 0); return pos.length / 3 - 1; };
+  for (let j = 0; j <= NT; j++) for (let i = 0; i <= NA; i++) {
+    const a = i / NA * Math.PI * 2, t = j / NT, p = at(a, t), shade = (0.86 + 0.14 * Math.cos(a * 9 + 1) * t) * (j === NT ? 0.8 : 1) * (0.9 + 0.1 * t);
+    c.copy(colourAt(a, t)).multiplyScalar(shade); put(p, c.getHex());
+    if (j < NT && i < NA) { const q = j * (NA + 1) + i; idx.push(q, q + NA + 1, q + 1, q + 1, q + NA + 1, q + NA + 2); }
   }
-  const m = new THREE.Mesh(mergeGeos(geos), lambert({ vertexColors: true, flatShading: true }, { key: 'cape' })); m.castShadow = true; for (const g of geos) g.dispose();
-  rig.bones.chest.add(m); return m;
+  /* small solid things on it, of the chest's: boxes turned a little, each a few triangles */
+  const box = (p, h, hex, turn = 0) => { const cs = Math.cos(turn), sn = Math.sin(turn), v = []; for (const z of [-1, 1]) for (const y of [-1, 1]) for (const x of [-1, 1]) { const X = x * h[0] * cs - y * h[1] * sn, Y = x * h[0] * sn + y * h[1] * cs; v.push(put([p[0] + X, p[1] + Y, p[2] + z * h[2]], hex, 0)); }
+    for (const f of [[0, 2, 1, 1, 2, 3], [4, 5, 6, 5, 7, 6], [0, 1, 4, 1, 5, 4], [2, 6, 3, 3, 6, 7], [0, 4, 2, 2, 4, 6], [1, 3, 5, 3, 7, 5]]) idx.push(...f.map((q) => v[q])); };
+  const f0 = at(0, 1), kind = CLASP[spec.cloak] || 'pin', metal = 0xb09a5a;
+  if (kind === 'pin') { box([0, f0[1] + 0.012, f0[2] - 0.012], [0.026, 0.026, 0.008], metal, Math.PI / 4); box([0, f0[1] + 0.012, f0[2] - 0.02], [0.034, 0.005, 0.004], 0x6d6040, 0.5); }
+  else if (kind === 'toggles') { for (const y of [0.03, -0.012]) { box([0, f0[1] + y, f0[2] - 0.012], [0.03, 0.008, 0.008], 0x2a1d12); box([0, f0[1] + y, f0[2] - 0.018], [0.007, 0.016, 0.007], 0xc9b48a); } }
+  else if (kind === 'cord') { box([0, f0[1] + 0.015, f0[2] - 0.012], [0.014, 0.012, 0.008], 0x9a8556); for (const s of [-1, 1]) box([s * 0.014, f0[1] - 0.045, f0[2] - 0.012], [0.005, 0.05, 0.005], 0x9a8556, s * 0.16); }
+  else { box([0, f0[1] + 0.012, f0[2] - 0.014], [0.03, 0.022, 0.014], colourAt(0, 1).getHex(), 0.3); for (const s of [-1, 1]) box([s * 0.026, f0[1] - 0.03, f0[2] - 0.012], [0.012, 0.03, 0.006], colourAt(0, 0.6).getHex(), s * 0.3); }
+  /* a fur collar: lumps of it along the shoulders and round behind the neck */
+  if (k.collar) for (let i = 0; i < 13; i++) { const a = (0.2 + 1.6 * i / 12) * Math.PI, p = at(a, 0.62), r = 0.045 + 0.018 * hash(i + 2), sh = 0.72 + 0.4 * hash(i + 5); c.set(k.collar).multiplyScalar(sh); box([p[0], p[1] + 0.022, p[2]], [r * 1.25, r * 0.62, r], c.getHex(), hash(i) * 1.2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.SkinnedMesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cloak-yoke' })); m.bind(sk, rig.mesh.bindMatrix); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.name = 'cloak-yoke';
+  (rig.mesh.parent || rig.root).add(m); return m;
 }
 /* the cloak a body's look asks for, or null for a body that wears none */
 export function cloakFor(rig, spec) {
   const k = cloakOf(spec); if (!k) return null;
-  const cut = CUT[k.hem] || CUT.straight, cape = new Cape(rig, { length: k.len, width: k.wide || 0.205, cut, cloth: k.cloth, paint: (u, v, x, y, last) => k.paint(x, y, u, v, last) });
-  if (k.collar) cape.collar = collar(rig, k.collar);
+  const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
+  /* six columns of cloth, from behind the left shoulder round the back to behind the right, each hung just under the yoke's edge */
+  for (let i = 0; i < 6; i++) { const a = A0 + (A1 - A0) * i / 5, p = at(a, 0.9); p[1] -= 0.012; pins.push({ p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }); }
+  const paint = (u, v, x, y, last) => { const c = k.paint(x * 1.5, y, u, v, last); return (c.isColor ? c.clone() : hx(c)).multiplyScalar(1 - 0.34 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
+  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, pins, flare: ((k.flare || 1.75) - 1) / 7 });
+  /* the yoke is the colour the cloth has at its top, there, and the front the same */
+  cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false); return c.isColor ? c.clone() : hx(c); });
   cape.kind = spec.cloak; return cape;
 }
