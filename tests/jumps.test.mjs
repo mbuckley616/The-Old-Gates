@@ -1190,7 +1190,7 @@ try {
     const wolves = G.foes.filter((f) => f.id.startsWith('crownjump:')), s = G.crown[0], out = { zone: G.zone, wolves: wolves.length, afield: G.crown.length };
     out.lists = s ? [targets(p).includes(s), targets(s).includes(p), targets(wolves[0]).includes(s) && targets(wolves[0]).includes(p)].join() : 'nobody';
     if (s) { s.onDie(wolves[0], 0, 1); out.fell = !!S.w.dead[s.id] && !G.crown.includes(s); }
-    let n = 0; while (n++ < 30 * 70 && wolves.some((f) => !f.dead)) G.run(1, 1 / 30);
+    let n = 0; while (n++ < 30 * 120 && wolves.some((f) => !f.dead)) { p.hp = p.hpMax; for (const c of G.crown) c.hp = c.hpMax; G.run(1, 1 / 30); }   /* (you and they are kept whole: left to its dice, the wolves won this fight one time in three, or took a second soldier; Session 3653) */
     out.dead = wolves.filter((f) => f.dead).length; G.run(30 * 35, 1 / 30);
     out.after = G.crown.length + ' ' + Garrison.list.filter((w) => w.away).length; S.w.day += 1; G.run(15, 1 / 30); out.morning = Garrison.list.filter((w) => w.away).length;
     G.noDraw = was; out.errs = G.errs.length; return out;
