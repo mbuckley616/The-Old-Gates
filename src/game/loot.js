@@ -31,6 +31,14 @@ export const LOOT = {
      that the Deepwood's chests hold something for every weapon, a shield, and a piece of steel and of hide, and
      Ironhaven's all of that but an axe and a greatsword. A row added or a weight changed moves most of them: count again what each region holds */
   gear: [0, 0.4, 1, 1],
+  /* a cloak (Session 3640): one chest in five that is not beside a road holds one, by a roll of its own that is made
+     after every other and from a stream of its own, so that no chest's older fill moved when cloaks came. Which, by tier */
+  cloak: 0.2,
+  cloaks: {
+    1: [['check_cloak', 3], ['striped_cloak', 2], ['hide_cloak', 2], ['sack_cape', 1]],
+    2: [['fur_cloak', 3], ['check_cloak', 2], ['hide_cloak', 2], ['feather_cloak', 1]],
+    3: [['crimson_cloak', 3], ['fur_cloak', 2], ['moth_cloak', 2], ['feather_cloak', 2], ['ember_cloak', 1]],
+  },
   pools: {
     1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1], ['old_staff', 1], ['old_wand', 1]],
     2: [['iron_staff', 2], ['yew_bow', 2], ['iron_gauntlets', 2], ['iron_shield', 2], ['iron_greaves', 2], ['kettle_hat', 2], ['leather_jerkin', 2], ['iron_axe', 2], ['iron_mace', 2], ['iron_greatsword', 1], ['iron_sword', 2], ['iron_wand', 2]],
@@ -54,6 +62,7 @@ export function fillChest(d, locked) {
   if (R.chance(LOOT.gear[reach])) loot.push([weighed(R, LOOT.pools[(d.reach || 0) >= 3 ? Math.min(3, t + 1) : t]), 1]);
   let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (d.small) n = Math.max(1, n - 1);
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
+  { const C = rng('loot:cloak:' + d.id); if (reach >= 1 && C.chance(LOOT.cloak)) loot.push([weighed(C, LOOT.cloaks[t]), 1]); }
   return { loot, gold };
 }
 /* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
