@@ -111,21 +111,21 @@ export const pressed = (f, P) => { const p = park(f); return p.knocks >= P.knock
    two quick blows landed on it since it began, or one slow one (`knock`); or to be caught in the middle of a swing that
    was begun `SEEN` seconds or more after its own was there to be seen: with a slow weapon that swing is all there is
    time for, and it had landed nothing yet to be counted by. One begun before the enemy moved is nobody's fault */
-const SEEN = 0.2, WEIGHT = 0.15;
+const SEEN = 0.3, WEIGHT = 0.15;
 function traded(f, tgt, a) {
   const p = park(f), P = p.P, w = tgt && tgt.act, d = w && w.def; if (open(f)) return 1;
   const mid = !!(d && a && a.t !== undefined && (d.hit || d.loose) && w.t < (d.chain || d.dur) && a.t / (a.rate || 1) - w.t - (w.held || 0) >= SEEN);
   return mid || (p.knocks >= 1.9 && G.t < p.till) ? P.trade * (mid ? 1 + WEIGHT * (beat(d) / SWORD - 1) : 1) : 1;   /* and the more weight is in that swing, the worse it is to be caught in it */
 }
 /* it has begun its answer: the count starts again */
-export function answered(f) { park(f).knocks = 0; }
+export function answered(f) { const p = park(f); p.knocks = 0; p.answers = true; }
 
 /* each frame it is in the fight (its mind calls this): the count kept. `d` is the distance between their middles */
 export function parking(f, tg, d, dt, P) {
   const p = park(f), a = f.act; if (P.trade && !p.P) { steady(f); f.braced = (def, n) => braced(f, def, n); if (!f.dmgMod) f.dmgMod = (tgt, def, b) => traded(f, tgt, b); } p.P = P;
   /* a blow of its own is over (or past the moment it could land) and got nobody: it is open */
   if (P.trade) {
-    if (a !== p.act) { p.act = a; p.fed = false; p.shut = false; }
+    if (a !== p.act) { p.act = a; if (a && !p.answers) p.knocks = 0; /* what counts against a trade is what lands after this (a mind that says `answered` keeps its own count) */ p.fed = false; p.shut = false; }
     if (P.missed && a && !a.def.slip && !p.shut && !p.fed && a.t > (a.def.land ?? (a.def.hit ? a.def.hit[1] : 1e9)) + 0.06) { p.shut = true; if (!(tg && tg.down)) { p.openT = G.t + P.missed; p.knocks = 0; } }
   }
   const on = !!tg && !tg.dead && !tg.down && d - tg.radius - f.radius <= P.within && G.t - p.struck <= P.swung && !(P.knocks && open(f));

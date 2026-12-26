@@ -31,7 +31,7 @@
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { Cape } from './cape.js';
-import { pressed, sated } from './clearing.js';
+import { pressed, answered, sated } from './clearing.js';
 import { rng, angDelta } from '../core/util.js';
 import { S } from '../game/state.js';
 import { LOOT } from '../game/loot.js';
@@ -305,7 +305,7 @@ function mind(e, targetOf, o) {
     }
     /* and its own turn */
     if (m.wait > 0 && !(pressed(e, e.k.parked) && !spent)) return;   /* struck again and again, it waits no longer (PRESSED, actors/clearing.js; Session 3596) */
-    const runs = RUN[m.phase], reach = d - tg.radius;
+    answered(e); const runs = RUN[m.phase], reach = d - tg.radius;
     if (reach <= CUT.range) m.seq = weighted(R('run'), runs.near).slice();
     else if (reach <= (two ? DRIVE : THRUST).range && d >= THRUST.minRange) m.seq = weighted(R('far'), runs.far).slice();
   };
