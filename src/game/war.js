@@ -17,7 +17,7 @@
 import { G } from './ctx.js';
 
 export const WAR = {
-  dread: ['warden', 'sentinel', 'ember'], duel: ['duelist'], beast: ['bear', 'troll', 'stalker', 'gargoyle', 'mimic'],
+  dread: ['warden', 'sentinel', 'colossus', 'ember'], duel: ['duelist'], beast: ['bear', 'troll', 'stalker', 'gargoyle', 'mimic'],
   halls: ['gate', 'gate2'], many: 4, near: 30, lift: 0.3, hold: 1.5,
   rank: { skirmish: 1, duel: 2, beast: 3, battle: 4, dread: 5 },
 };

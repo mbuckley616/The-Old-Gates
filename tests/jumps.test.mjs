@@ -244,6 +244,24 @@ try {
   });
   t.check('each unique creature (nine of them, and whatever has come since) has a thing of its own to leave, and a bear leaves its pelt every time', own.rows && own.made && own.n >= 9 && own.kinds === own.n && own.lay === '1,2' && own.got === 2 && !own.left && !own.errs, JSON.stringify(own));
 
+  /* the stone giant (actors/colossus.js; Session 3593): made on its jump-ins and nowhere else; its fist in the ground is a
+     way up to its back that a run and nothing more takes, with its light in a sword's reach there; a blow on the light
+     tells as one on its stone does not; it throws off whoever stays, onto its floor; and nothing of it is left after */
+  const gnt = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'colossus'), e0 = G.errs.length, Z = G.Zones.vale, n0 = Z.floors.length, was = G.noDraw;
+    G.jump('colossus'); G.noDraw = true; G.run(20, 1 / 30); const f = G.foes.find((x) => x.id === 'colossus:0'), p = G.player, out = { none, made: !!f }; if (!f) { G.noDraw = was; return out; }
+    p.hp = p.hpMax = 9999; f.aggro(); for (let i = 0; i < 400 && (!f.co.awake || f.act); i++) G.step(1 / 60); out.woke = f.co.awake;
+    const y = f.pos.y, put = (x, z) => { G.go(x, z, 0); p.pos.y = y; p.vel.set(0, 0, 0); }; for (const k of ['stamp', 'sweep', 'throw', 'scatter', 'fist']) f.co.cd[k] = k === 'fist' ? 0 : 1e9;
+    put(f.pos.x, f.pos.z + 5.6); for (let i = 0; i < 400 && !f.act; i++) G.step(1 / 60); const a = f.act; out.move = a && a.def.name;
+    while (f.act === a && a.t < 1.2) G.step(1 / 60); put(a.to.x + (a.to.x - f.pos.x) * 0.5, a.to.z + (a.to.z - f.pos.z) * 0.5); while (f.act === a && !f.co.way) G.step(1 / 60);
+    let top = 0, near = 9; G.hold('sprint', true); G.hold('forward', true);
+    while (f.act === a && f.co.way && near > 1.3) { const w = f.co.way.arm, lx = (p.pos.x - w.x) * w.c - (p.pos.z - w.z) * w.s, c = f.anim.core, up = p.pos.y - y > 3, tx = Math.min(w.hx - 0.3, lx + 2), x = up ? c.x : w.x + tx * w.c, z = up ? c.z : w.z - tx * w.s; G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.step(1 / 60); top = Math.max(top, p.pos.y - y); if (up) near = Math.hypot(c.x - p.pos.x, c.z - p.pos.z); }
+    G.hold('sprint', false); G.hold('forward', false); out.top = +top.toFixed(1); out.near = near <= 1.3; const h0 = f.hp; G.tap('attack'); for (let i = 0; i < 40; i++) G.step(1 / 60); out.light = Math.round(h0 - f.hp);
+    while (f.act === a) G.step(1 / 60); for (let i = 0; i < 150; i++) G.step(1 / 60); out.down = p.pos.y - y < 0.3 && p.pos.y - y > -0.05; f.within(f.rig.by.fist.pos.x, f.rig.by.fist.pos.y, f.rig.by.fist.pos.z); out.stone = f.armor;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = Z.floors.length - n0; out.gone = !G.foes.some((x) => x.type === 'colossus'); out.errs = G.errs.length - e0; return out;
+  });
+  t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
+
   /* the fire elemental (actors/ember.js; Session 3412): made on its jump-in and nowhere else; before one who only stands
      it lays fire on its floor and the fire burns; and when the fight is left none of that fire is anywhere, nor in the save */
   const emb = await page.evaluate(() => {
