@@ -203,10 +203,10 @@ bold; the rest is its owner's to move. E0's rule is the head of `src/world/ember
 | Stair down to floor 2 | built: east on z -51, x 67 to 95, a landing to x 99.4, and a passage south at x 97.2, z -49 to -34 | -18 to -34 | E1 |
 | 7 The long dark | built: x 91.4 to 99.4, z -34 to 2 | -34 | E1 |
 | **The door from 7 to 8** | **x 90.4 to 91.4, middle z 0, 2.6 wide, 2.9 to the spring and 3.9 to the crown** | **-34** | built: two leaves that are pushed for 5 s, and shut behind whoever goes through. E2 lists `opens: ['ring']`, and the push then lets you in instead of taking you back to the last fire |
-| 8 The ring of stones | round, **middle (67.4, 0), 23 to the wall**; you come in at its east side and see the grate's daylight 40 m off at its west | -34 | E2 |
-| The ring's roof | **-14 at its highest**; E2 leaves a round hole 5 across from the middle under the grate, at (50.4, 0) | | E2 |
-| 9 The oldest stone | x 30 to 43, z -1 to 9; its door from the ring on z 4.15 | -34 | E2 |
-| 10 The straight stair | z 3.1 to 5.2, from x 29.9 up west to x -1.1, 34 up in 31 along; tried with a plain slope, and it walks | -34 to 0 | E2 opens `grille`, and draws the whole stair |
+| 8 The ring of stones | built (3644): round, **middle (67.4, 0), 23 to the wall**; you come in at its east side and see the grate's daylight 40 m off at its west; hearths 9.6 east or west and 9.6 north or south of the middle | -34 | E2 |
+| The ring's roof | built: **-14 at its highest**, a dome from 7.5 over the floor; the hole under the grate is 4 from its middle, (50.4, 0) | | E2 |
+| 9 The oldest stone | built: x 30 to 43, z 6.5 to 16.5; its door from the ring on z 11.5, by a passage x 43 to 47.8; the stair's foot at its north-east corner, x 41.3 to 43 | -34 | E2 |
+| 10 The straight stair | built: z 3.1 to 5.2, from x 41.3 up west to x -1.1 in three flights, with landings at -21 (x 24 to 25.7) and -8 (x 6.9 to 8.6) | -34 to 0 | E2 opens `grille`, pushed up from under, once |
 
 - The ring's four hearths are four rooms of E2's, a quarter of the ring each, every one with a `reach` of about 8 so that its
   light stays in its own quarter. The giant asks `kit.lit(room)` and puts one out with `kit.douse(room)`.
