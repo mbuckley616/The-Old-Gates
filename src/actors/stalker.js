@@ -47,7 +47,7 @@ import { parking, sated, parkedOn, clearingDue, cleared, clearBlow } from './cle
    second time it coils and sweeps them off their feet (`COIL`, below), not again within `again` seconds. And so that
    it is learned before it is needed, it comes unasked on a seeded roll of `chance` when it answers one who has come
    in close, no sooner than `rare` seconds after the last. First guesses */
-export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 0.4, earned: 1, missed: 0, steady: 5, trade: 1.4 };
+export const PARKED = { within: 2.0, swung: 1.6, secs: 1.2, cools: 0.12, again: 4, rare: 14, chance: 0.12, knock: 0.9, keeps: 1, earned: 1, missed: 0, steady: 0, trade: 1.4 };
 
 /* where it is shown, on its jump-in alone: open grass in the vale's south-west, the most level 50 m there is that is
    137 m or more from every pack's round, site and house and 260 m from a road; `from` is where you stand, from it.
@@ -281,7 +281,7 @@ const POUNCE = { name: 'pounce', pose: 'pounce', dur: 1.48, hit: [0.9, 1.36], dm
 const FEINT = { name: 'feint', pose: 'feint', noHit: true, dur: 0.72, lunge: [0.5, 0.64, 1.5], hop: 2.4, wind: 'stalker_hiss' };
 /* blown where a pounce lands, for this long, at first and under half its health; under `RAGE.at` of its health it
    stops circling, and its blows are thrown at `RAGE.rate` of their pace; a spring back, its pace and its length */
-export const WIND = [1.05, 0.75], RAGE = { at: 0.5, rate: 1.25, turn: 0.9 }, SPRING = { speed: 9.5, secs: 0.46, hop: 3.4 };
+export const WIND = [1.05, 1.25], RAGE = { at: 0.5, rate: 1.25, turn: 0.9 }, SPRING = { speed: 9.5, secs: 0.46, hop: 3.4 };
 /* how far off it circles, how near a mark may come before it gives ground, and how near before it answers */
 const RING = 8.2, SHY = 5.6, CLOSE = 3.3;
 /* its quills standing, a blow has to find its way through them: this much of any blow's harm is lost while they are
