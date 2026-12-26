@@ -50,6 +50,8 @@ export function stoneMaterial() {
       /* the day through the eye lies in a round on what is under it, wider the further it has come */
       float dd = length(wp.xz - uEye.xy), rr = uEye.z + (90.0 - wp.y) * 0.09, pool = 1.0 - smoothstep(rr * 0.55, rr * 1.25, dd); float face = 0.35 + 0.65 * max(nn.y, 0.0);
       outgoingLight += diffuseColor.rgb * vec3(0.62, 0.95, 0.82) * pool * face * uEye.w * 1.5 * step(0.5, 90.5 - wp.y);
+      /* and a lesser round over the pillar hall, in line with the passage, that never quite goes out: what is seen from the hall */
+      float bd = length(wp.xz - vec2(${T.beacon.x.toFixed(2)}, ${T.beacon.z.toFixed(2)})); outgoingLight += diffuseColor.rgb * vec3(0.7, 1.05, 1.02) * exp(-bd * bd / 15.0) * step(wp.y, 13.05) * step(3.0, wp.y) * step(70.0, wp.z) * (0.4 + 0.6 * max(nn.y, 0.0)) * max(uEye.w, 0.4) * 2.6;
       /* the well has a round of the lake in its own roof: little of it comes down to the foot, and more the nearer you are carried */
       float wr = length(wp.xz - vec2(${T.well.x.toFixed(2)}, ${T.well.z.toFixed(2)})), shaft = (1.0 - smoothstep(5.75, 6.3, wr)) * step(wp.y, 68.1), wd = (68.0 - wp.y) / 15.0; outgoingLight += diffuseColor.rgb * vec3(0.5, 0.85, 0.92) * shaft * uEye.w * (0.07 + 1.25 / (1.0 + wd * wd * 2.2)) * (0.6 + 0.4 * max(nn.y, 0.0));
       /* and the wet line: where the water stood a moment ago, or stands now, the wall shines a hand's breadth or two over it */
@@ -163,7 +165,7 @@ export const PARTS = {
   quay(k) {
     const M = mesher(6), Q = T.quay; slab(M, Q.x0, Q.x1, -R, Q.z, Q.y);
     for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 57, 11]]) { const arcs = 3, w = (Q.x1 - Q.x0) / arcs; for (let i = 0; i < arcs; i++) face(M, Q.x1 - i * w, Q.z, Q.x1 - (i + 1) * w, Q.z, y0, y1, { c: w / 2, hw: 2.3, spring: y0 + h - 2.3, deep: 1.6 }); }
-    M.ink(PALE, 0, 0.05); for (const y of [23, 41, 57]) M.box(0, y + (y === 57 ? 1.5 : 1), Q.z + 0.15, 10.2, y === 57 ? 1.5 : 1, 0.3); face(M, Q.x1, -62.5, Q.x1, Q.z, 4, 60); face(M, Q.x0, Q.z, Q.x0, -62.5, 4, 60);
+    M.ink(PALE, 0, 0.05); for (const y of [23, 41, 57]) M.box(0, y + (y === 57 ? 1.5 : 1), Q.z + 0.15, 10.2, y === 57 ? 1.5 : 1, 0.3); for (const [y0, y1] of [[23, 25], [41, 43], [57, Q.y - 0.05]]) k.zone.box(0, Q.z + 0.15, 10.2, 0.3, 0, y0, y1); face(M, Q.x1, -62.5, Q.x1, Q.z, 4, 60); face(M, Q.x0, Q.z, Q.x0, -62.5, 4, 60);
     M.ink(PALE, 0, 0.05); M.box(0, Q.y + 0.06, Q.z - 0.3, 10, 0.06, 0.3); cut(M, 'quay', k);
   },
   rim(k) {
@@ -197,7 +199,7 @@ export const PARTS = {
   pier(k) {
     const M = mesher(9), P = T.pier, S = P.steps; slab(M, P.x0, P.x1, P.z, R, P.y);
     for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const [y0, y1, h] of [[4, 23, 16], [25, 41, 13], [43, 60, 13]]) { const w = x1 - x0, n = Math.max(1, Math.round(w / 6)); for (let i = 0; i < n; i++) face(M, x0 + w * i / n, P.z, x0 + w * (i + 1) / n, P.z, y0, y1, { c: w / n / 2, hw: Math.min(2.1, w / n / 2 - 0.6), spring: y0 + h - 2.1, deep: 1.4 }); }
-    M.ink(PALE, 0, 0.05); for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const y of [24, 42]) M.box((x0 + x1) / 2, y, P.z - 0.12, (x1 - x0) / 2, 1, 0.25);
+    M.ink(PALE, 0, 0.05); for (const [x0, x1] of [[P.x0, S[0]], [S[1], P.x1]]) for (const y of [24, 42]) { M.box((x0 + x1) / 2, y, P.z - 0.12, (x1 - x0) / 2, 1, 0.25); k.zone.box((x0 + x1) / 2, P.z - 0.12, (x1 - x0) / 2, 0.25, 0, y - 1, y + 1); }
     face(M, P.x1, P.z, P.x1, R, 4, 60); flight(M, S[0], S[1], P.z - S[2], P.z, S[3], P.y, 13); face(M, S[0], P.z - S[2], S[1], P.z - S[2], 4, S[3]);
     /* its two cheeks, as high as the steps */
     for (const [x, f] of [[S[0], 1], [S[1], 0]]) { M.ink(PALE, 1, 0.05); const A = [x, 4, P.z], B = [x, 4, P.z - S[2]], C = [x, S[3], P.z - S[2]], D = [x, P.y, P.z]; if (f) M.quad(A, B, C, D, 0.8, 0.8, 1, 1); else M.quad(B, A, D, C, 0.8, 0.8, 1, 1); }
@@ -230,7 +232,7 @@ export const PARTS = {
     /* the shoulders, stepped down to each side as shoulders are, and the collar of the robe */
     M.ink(PALE, 1, 0.05); box(0.1, 58.9, 60.6, 0, 4.2, 9.2, true); box(0, 60.6, 61.7, 0, 3.4, 6.2, true); M.ink(PALE2, 0, 0.05); box(0.1, 61.7, 62.5, 0, 2.5, 3, true);
     /* the head, in a hood: the hood behind and to each side, the face set back in it, brow, eyes, nose, cheeks, mouth and chin */
-    M.ink(PALE, 1, 0.05); box(-0.5, 62.5, g.head, 0, 2.6, 2.7, true); M.ink(PALE, 0, 0.05); for (const q of [-1, 1]) { put(1.7, 66.1, q * 2.75, 1.5, 3.2, 0.42); put(1.6, 69.1, q * 1.9, 1.7, 0.45, 1.25); } put(1.9, 69.7, 0, 1.9, 0.42, 1.5);
+    M.ink(PALE, 1, 0.05); box(-0.5, 62.5, g.head, 0, 2.6, 2.7, true); { const [a, b] = X(2, 0); Z.box(a, b, 1.6, 3.1, W, 62.5, 69.9); }   /* its face, and the hood to each side of it, as solid as they look */ M.ink(PALE, 0, 0.05); for (const q of [-1, 1]) { put(1.7, 66.1, q * 2.75, 1.5, 3.2, 0.42); put(1.6, 69.1, q * 1.9, 1.7, 0.45, 1.25); } put(1.9, 69.7, 0, 1.9, 0.42, 1.5);
     M.ink(PALE2, 0, 0.04); put(2.1, 68.3, 0, 0.75, 0.75, 1.95); put(2.55, 67.65, 0, 0.75, 0.3, 1.9);   /* forehead and brow */
     put(2.75, 66.35, 0, 0.62, 1.15, 0.34); put(3.05, 65.5, 0, 0.55, 0.3, 0.46);                          /* nose */
     for (const q of [-1, 1]) { put(2.05, 65.4, q * 1.35, 0.72, 0.85, 0.62); put(2.1, 66.62, q * 1.05, 0.42, 0.2, 0.5); }   /* cheeks, and the lids of its eyes, looking down */

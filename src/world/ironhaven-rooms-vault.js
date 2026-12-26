@@ -22,21 +22,22 @@ import * as TIDE from './ironhaven-vault-tide.js';
 import { ID, wireZone, level, since, isIn, moving } from './ironhaven-vault-tide.js';
 import { PIECES, gone } from './ironhaven-vault-parts.js';
 import { PARTS, lintels, troughs, mesher, meshOf, stoneMaterial, VAULT_U } from './ironhaven-vault-stone.js';
-import { buildSheet, buildFalls, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
+import { buildSheet, buildFalls, buildRuns, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
 import { buildBells, buildGates, buildLamps, moveThings, ring, blow, shot, bells } from './ironhaven-vault-things.js';
 import { palely, resetPale } from './ironhaven-vault-pale.js';
 import { gloomVolume } from '../render/gloom.js';
 import { clamp, damp } from '../core/util.js';
+import { Input } from '../core/input.js';
 
-let sheet = null, was = T.IN, dripT = 0, sprayT = 0, gulped = true;
+let sheet = null, was = T.IN, dripT = 0, runT = 0, sprayT = 0, gulped = true;
 const noPale = () => PIECES.some((p) => p.pale === false);
 
 function build(g, zone) {
   const k = { T, plan: PLAN, tide: { ...TIDE, ring }, group: g, zone, mesher, mesh: (M, name, o) => { const m = meshOf(M, name, o); if (m) g.add(m); return m; }, stone: (m) => { m.material = stoneMaterial(); return m; } };
   for (const id in PARTS) if (!gone(id)) PARTS[id](k);
   lintels(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
-  sheet = buildSheet(); g.add(sheet, buildFalls(), buildPane());
-  zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.3 : -1.0);
+  sheet = buildSheet(); g.add(sheet, buildFalls(), buildRuns(), buildPane());
+  zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.2 : -1.0);
   zone.struck = blow; zone.shot = shot;
   /* dark by the place: the well to within a few metres of its top, and the hall of pillars, deeper as one goes in */
   if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: () => 0.82 - 0.5 * clamp((G.player.pos.y - 10) / 46, 0, 1), mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); }
@@ -65,11 +66,24 @@ function tick(p, real, room) {
 const near = (p, L) => clamp(1 - Math.max(0, p.pos.y - L) / 34, 0, 1);
 function heard(p, L, mv, into, pace, real) {
   if (!G.sound || !G.sound.hold) return; const inside = p.pos.z > -90 ? 1 : clamp((p.pos.z + 157) / 67, 0, 1); if (mv) G.sound.hold('tide', (0.25 + 0.75 * pace) * inside, near(p, L));
+  /* the passage is heard from the floor when the hall is empty */
+  runT -= real; if (L < T.FLOOR + 0.3 && runT <= 0) { runT = 1.7; if (p.pos.y < 20 && p.pos.z < T.pass.z1 + 8) say('vault_run', { x: 11.3, y: T.FLOOR + 1, z: clamp(p.pos.z + 6, T.R - 1, T.pass.z1) }, 0.9); }
+  lift(p, L, mv && into, real);
   /* a bell hums to one who comes by it while the water is still */
   if (!mv) { let n = 0; for (const b of bells) n = Math.max(n, clamp(1 - (Math.hypot(b.at.x - p.pos.x, b.at.z - p.pos.z) - 1.5) / 9, 0, 1) * (Math.abs(b.at.y - p.pos.y) < 6 ? 1 : 0)); if (n > 0) G.sound.hold('bellhum', n * n, 1); }
   /* the falls that never stop */
   let d = 1e9; for (const s of spouts) if (!s.kind) d = Math.min(d, Math.hypot(s.x - p.pos.x, s.z - p.pos.z)); G.sound.hold('fallwater', 0.5 * inside / (1 + (d / 26) ** 2) + 0.05 * inside, clamp(1 - d / 40, 0, 1));
   dripT -= real; if (dripT <= 0) { dripT = !into ? 0.25 + Math.random() * (mv ? 0.5 : 1.2) : 2.5 + Math.random() * 4; const a = Math.random() * 6.28, r = 4 + Math.random() * 18; say('vault_drip', { x: p.pos.x + Math.sin(a) * r, y: p.pos.y + 2, z: p.pos.z + Math.cos(a) * r }, 0.25 + Math.random() * 0.4); }
+}
+/* THE VIEW LIFTS as the well begins to carry you, for its light is overhead: slowly, over some eight seconds, and is given back at the top. Any
+   hand on it, by mouse or stick, and it is yours for the rest of that ride (Session 3630) */
+let own = 0, seen = 0;   /* 0 no ride, 1 the view is ours, 2 the player's */
+function lift(p, L, rising, dt) {
+  const W = T.well, I = Input, inside = Math.hypot(p.pos.x - W.x, p.pos.z - W.z) < W.r && p.wet > 0.9 && !p.dead && !p.target, C = G.cam;
+  if (!rising || !inside) { if (own === 1 && inside === false) own = 2; if (!rising) own = 0; if (own !== 1) return; }
+  if (!own) { own = 1; seen = 0; } if (I.lookX || I.lookY || Math.abs(I.padLook[0]) + Math.abs(I.padLook[1]) > 0.05 || C.cut) own = 2;
+  if (own !== 1 || !G.control) return; seen += dt;
+  if (L < W.top - 17) C.pitch = damp(C.pitch, -0.92, 0.5 * clamp(seen / 3, 0, 1), dt); else C.pitch = damp(C.pitch, 0.06, 0.55, dt);
 }
 /* white where a fall meets the water, where you can see it */
 function spray(p, L, mv, into, pace, dt) {
