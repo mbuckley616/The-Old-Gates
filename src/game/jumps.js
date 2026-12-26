@@ -88,6 +88,7 @@ import { PRICE } from './horses.js';   /* what a horse costs (Session 3578), on 
 import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517), on a line of its own */
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
+import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -698,6 +699,7 @@ export const JUMPS = {
      them; the second is a fight in the new body. `?level=A`, `B` or `C` after either picks what you wear there */
   'people-new': { name: 'A more realistic figure: the row', what: 'A clear morning by the west road, on a floor of boards laid on the meadow so that no grass hides a boot. You are the new figure, at the level recommended (B). Seven metres ahead four bodies stand in a row with a name over each: the body everyone has now, then the new one at three levels of detail, A, B and C. Behind them more of level B are on guard with a shield, held in the middle of a swing, seated, speaking, and walking up and down beside one of the old bodies doing the same. Walk up to their faces and round their backs; they watch you. Your pack holds armour to try on. Add &level=A or &level=C to the link to wear another level yourself. Nothing else in the game has changed its body.', hour: 8.5,
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
+  'people-clothes': clothesJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as

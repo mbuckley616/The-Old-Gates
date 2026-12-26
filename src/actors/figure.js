@@ -467,7 +467,7 @@ function shape(spec, Q) {
   const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
   const k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || 1), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg;
   const coat = C(s.surcoat || s.armour || s.tunic), sleeve = C(s.sleeve || s.tunic), trous = C(s.trousers), boots = C(s.greaves || s.boots), leather = C(s.leather), trim = C(s.trim), skin = C(s.skin);
-  const metal = !!s.metal;
+  const metal = !!s.metal, far = Q.seg <= 6;
 
   /* the trunk, in its coat: the hips, a waist, the chest, and the slope of the shoulders up to the neck */
   const TK = curve([[0.86, 0.118, 0.088, 0.1, 0.004, 2.3], [0.92, 0.148, 0.1, 0.112, 0.006, 2.4], [0.97, 0.156, 0.104, 0.112, 0.006, 2.4], [1.03, 0.146, 0.099, 0.1, 0.004, 2.4], [1.09, 0.134, 0.093, 0.088, 0.002, 2.3],
@@ -501,7 +501,7 @@ function shape(spec, Q) {
     }, { wrap: true, keep: () => true, inside: [0, 1.494, 0.012] });
   }
   /* a cloak's cowl: a roll of its cloth round the neck, lying lower on the breast */
-  if (s.cowl !== undefined && s.cowl !== null && Q.extras >= 1) {
+  if (s.cowl !== undefined && s.cowl !== null && Q.extras >= 1 && !(s.hood || s.helm === 'hood') /* a hood has its own, figure-wear.js */) {
     const cc = C(s.cowl), nr = 7, cw = { chest: 0.8, neck: 0.2 };
     M.grid(seg + 6, nr, (i, j) => {
       const a = (i / (seg + 6)) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a), b = (j / nr) * Math.PI * 2, front = Math.max(0, -sn);
@@ -547,7 +547,7 @@ function shape(spec, Q) {
     W.arm(S, sx, arm);
     if (s.pauldron !== undefined && !s.mantle) {
       /* a cap of hide over the point of the shoulder, and a second plate under it */
-      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = { ['arm' + S]: 0.5, chest: 0.5 }, np = Math.max(8, seg - 2);
+      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = { ['arm' + S]: 0.5, chest: 0.5 }, np = Math.max(far ? 6 : 8, seg - 2);
       const plate = (r, a0, a1, drop, tint) => M.grid(np, 6, (i, j) => {
         const a = (i / np) * Math.PI * 2, b = lerp(a0, a1, Math.min(j, 4) / 4) * Math.PI / 180, rr = j === 5 ? 0.9 : 1;
         const ox = r[0] * k * Math.sin(b) * Math.cos(a) * rr;
@@ -580,9 +580,9 @@ function shape(spec, Q) {
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);
       if (!lo) M.loft(by, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, (j < 5 ? bo[j] : 0.007) + 0.04 * wr(y)); return { p, c: mul(worn(boots, p, 0.08), (j < 2 ? 1.12 : j === 3 ? 0.5 : 1) * (1 - 2.5 * Math.abs(wr(y)))), w: wLeg(S, Math.min(y, bt)) }; });
       if (grv) {
-        const gy = [0.49, 0.485, 0.42, 0.3, 0.17, 0.125, 0.12], go = [0.008, 0.018, 0.017, 0.015, 0.014, 0.013, 0.008];
+        const gy = lo ? [0.49, 0.485, 0.3, 0.125, 0.12] : [0.49, 0.485, 0.42, 0.3, 0.17, 0.125, 0.12], go = lo ? [0.008, 0.018, 0.015, 0.013, 0.008] : [0.008, 0.018, 0.017, 0.015, 0.014, 0.013, 0.008];
         M.loft(gy, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, go[j] * (sn < 0.5 ? 1 : 0.75)); return { p, c: worn(grv, p, 0.04), w: wLeg(S, y) }; });
-        if (!s.bootFold) M.grid(8, 5, (i, j) => { const a = (i / 8) * Math.PI * 2, b = (j / 4) * 1.5; return { p: [sx * (lx + 0.058 * k * Math.sin(b) * Math.cos(a)), 0.522 + 0.056 * Math.sin(b) * Math.sin(a), -0.03 * k - 0.048 * Math.cos(b)], c: grt, w: { ['thigh' + S]: 0.5, ['shin' + S]: 0.5 } }; }, { wrap: true, capA: true, inside: [sx * lx, 0.522, 0] });
+        if (!s.bootFold && !lo) M.grid(8, 5, (i, j) => { const a = (i / 8) * Math.PI * 2, b = (j / 4) * 1.5; return { p: [sx * (lx + 0.058 * k * Math.sin(b) * Math.cos(a)), 0.522 + 0.056 * Math.sin(b) * Math.sin(a), -0.03 * k - 0.048 * Math.cos(b)], c: grt, w: { ['thigh' + S]: 0.5, ['shin' + S]: 0.5 } }; }, { wrap: true, capA: true, inside: [sx * lx, 0.522, 0] });
       }
       W.leg(S, sx, leg);
       /* the foot */
