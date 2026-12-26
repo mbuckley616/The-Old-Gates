@@ -680,6 +680,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   them cleanly. Land such a chain as one pull request: the last branch, which holds the rest, takes main in once.
 - `--parse` reads grammar, not names: a variable left behind when its line was taken out parses, and stops the region as
   it loads. After removing a thing, search for its name, and draw the place once.
+- A jump-in's `at` is worked out as `game/jumps.js` is imported, before any land is baked: one that asks `Land.heightAt` there
+  stops the game at its boot (Session 3606). Write a place's numbers out in its table, and ask the land in `setup()` or `open()`.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
