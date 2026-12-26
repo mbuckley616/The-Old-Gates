@@ -13,6 +13,7 @@
 import { G } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth } from '../core/util.js';
 import { dressed } from './ironhaven-folk-body.js';
@@ -111,7 +112,7 @@ export class RoomFolk {
   }
   /* a body is made the first time it is wanted, and given back when its owner goes out */
   make(c) {
-    if (c.rig) return; let h; if (c.o.guard) { const g = guardLook(c.id); c.rig = buildHuman(g.look); h = g.scale; } else if (c.o.soldier) { const s = soldier(c.id); c.rig = s.rig; h = s.h; } else { const d = dressed(c.id, c.look); c.rig = d.rig; h = d.look.h; }
+    if (c.rig) return; let h; if (c.o.guard) { const g = guardLook(c.id); c.rig = person(g.look); h = g.scale; } else if (c.o.soldier) { const s = soldier(c.id); c.rig = s.rig; h = s.h; } else { const d = dressed(c.id, c.look); c.rig = d.rig; h = d.look.h; }
     c.sc = h; c.rig.mesh.frustumCulled = true; c.anim = new HumanAnim(c.rig, { scale: h, r: rng('iron:room:breath:' + c.id) }); this.root.add(c.rig.root);
     if (c.o.guard) c.anim.hold(halberd(), crownShield()); else if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null); else if (c.day.some(([, , p]) => typeof p === 'string' && this.spots[p].does === 'drill')) { c.blade = heldItem('sword'); c.anim.hold(c.blade, null); }
     const want = new Set(c.o.carry ? [c.o.carry] : []); for (const [, , p] of c.day) for (const id of typeof p === 'string' ? [p] : p.filter((q) => typeof q === 'string')) for (const k of NEEDS[this.spots[id].does] || []) want.add(k);

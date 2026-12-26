@@ -22,6 +22,7 @@
 import { G } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { LOOKS } from '../actors/folk.js';
 import { Zones } from './collide.js';
@@ -189,7 +190,7 @@ class Walker {
     /* what the interact scan and the talk ask of one who can be talked to (game/play.js) */
     this.pos = new THREE.Vector3(); this.talkId = 'patrol'; this.name = 'A soldier of the Crown'; this.title = R.title || 'On patrol'; this.says = R.says || null; this.out = true;
     const T = rng('walk:patrol:' + region + ':' + i); this.look = M.look || { ...LOOKS.guard, ...(i ? { skin: 0xb88660, hair: 0x4a3420, beard: 0x4a3420 } : {}) };
-    this.rig = buildHuman(this.look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T }); this.rig.root.visible = false; G.scene.add(this.rig.root);
+    this.rig = person(this.look); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T }); this.rig.root.visible = false; G.scene.add(this.rig.root);
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 }; this.fire = { x: 0, y: 0, z: 0, r: 0.4, zone: R.zone, torch: true };
     this.hands = (P) => { const k = (G.t - this.nodT) / 0.9; if (k > 0 && k < 1) P.head = (P.head || 0) - 0.4 * Math.sin(k * Math.PI); };
   }

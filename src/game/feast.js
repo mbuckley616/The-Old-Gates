@@ -35,6 +35,7 @@ import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { buildHuman } from '../actors/rig.js';
+import { person as body } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
 import { LOOKS } from '../actors/folk.js';
 import { Input } from '../core/input.js';
@@ -170,9 +171,9 @@ function build() {
   /* lying flat (the table), or held up in the stick and turned to `yaw` (where you wake) */
   sheet.lay = (x, y, z, yaw, up) => { sheet.position.set(x, y, z); sheet.rotation.set(0, yaw, 0); stick.visible = up; stick.position.set(0, 0.31, 0); leaf.material.color.setHex(up ? 0xe4dab8 : 0x8a8068); if (up) { leaf.position.set(0, 0.72, 0.02); leaf.rotation.set(-0.25, 0, 0.06); leaf.scale.setScalar(1.5); } else { leaf.position.set(0, 0, 0); leaf.rotation.set(-Math.PI / 2, 0, 0.3); leaf.scale.setScalar(1); } sheet.visible = true; };
   /* the people */
-  const guests = GUESTS.map(([k, x, s, sc], i) => { const o = person(buildHuman(LOOKS[k] || LOOKS.tom), sc, 'feast:' + k); const [wx, wz] = W(x, s * A.seat); Object.assign(o.st, { x: wx, y: top, z: wz, yaw: s < 0 ? Math.PI : 0 }); o.sat = 1; o.eat = eats(R(), 0.11 + R() * 0.07, 0.98 - SEAT.hip / sc, sc); o.glance = 3 + i * 2.3; o.side = s; o.k = k; o.x0 = wx; o.dx = 0; o.want = 0; o.idle = rests(0.98 - SEAT.hip / sc, sc); return o; });
+  const guests = GUESTS.map(([k, x, s, sc], i) => { const o = person(body(LOOKS[k] || LOOKS.tom), sc, 'feast:' + k); const [wx, wz] = W(x, s * A.seat); Object.assign(o.st, { x: wx, y: top, z: wz, yaw: s < 0 ? Math.PI : 0 }); o.sat = 1; o.eat = eats(R(), 0.11 + R() * 0.07, 0.98 - SEAT.hip / sc, sc); o.glance = 3 + i * 2.3; o.side = s; o.k = k; o.x0 = wx; o.dx = 0; o.want = 0; o.idle = rests(0.98 - SEAT.hip / sc, sc); return o; });
   /* the dancers he walks out through (draft A): two pairs, turning, at the terrace's open end */
-  const dancers = DANCERS.map(([k, pair, half, sc], i) => { const o = person(buildHuman(typeof k === 'string' ? LOOKS[k] : k), sc, 'feast:dance:' + i); o.pair = pair; o.half = half; o.st.y = top; return o; });
+  const dancers = DANCERS.map(([k, pair, half, sc], i) => { const o = person(body(typeof k === 'string' ? LOOKS[k] : k), sc, 'feast:dance:' + i); o.pair = pair; o.half = half; o.st.y = top; return o; });
   /* (he is made when his body has been asked for: `Feast.start`) */
   return (stage = { g, mesh, top, lamps, fires, sheet, guests, dancers, friend: guests.find((o) => o.k === 'tom'), varek: null, W, floor: null, air: null });
 }
