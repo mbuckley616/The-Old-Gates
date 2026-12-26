@@ -35,6 +35,7 @@ export const EMBERS = {
   step: (x, z) => { for (const p of PIECES) { const s = p.step && p.step(x, z); if (s) return s; } return 'step_stone'; },
   plan: PIECES.flatMap((p) => p.plan || []),
   heard: (p) => { const o = Embers.heard(p); for (const q of PIECES) if (q.heard) for (const [k, v] of Object.entries(q.heard(p))) o[k] = Math.max(o[k] || 0, v); return o; },
+  outside: (g, zone) => { for (const q of PIECES) if (q.outside) q.outside(g, zone); },
   foes: () => Embers.rows(),
   tick(p, dt, room) { under(p, roof); Embers.tick(p, dt, room, roomAt(p.pos.x, p.pos.z, p.pos.y)); for (const q of PIECES) if (q.tick) q.tick(p, dt); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {}))),
