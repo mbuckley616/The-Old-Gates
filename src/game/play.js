@@ -533,7 +533,7 @@ export const Play = {
     G.on('hit', (att, tgt, dmg, def) => { if (att === p && !def.word && !def.shot && !def.spell) cool(S.c.equip.weapon); });
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
 
-    G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(); if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
+    G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(G.talkOut || 0); /* (eased back from the view on the speaker: game/talkview.js; Session 3658) */ G.talkOut = 0; if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
     G.on('panel', (name) => { G.panelOpen = !!name; if (!name) for (const a of ['attack', 'dodge', 'jump', 'heavy', 'interact', 'flask', 'spell']) Input.clear(a); });
     // these arrive mid-sentence; let the speaker finish before the world answers
     const later = (fn) => Promise.resolve().then(fn);
