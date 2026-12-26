@@ -555,6 +555,20 @@ export const THINGS = {
     spar([0, -0.42, 0], [0.03, 0.2, -0.04], 0.92, 0.185, 1); spar([0.14, -0.4, 0.05], [0.12, 0.5, -0.42], 0.62, 0.115, 2); spar([-0.15, -0.4, 0.03], [0.08, 1.1, 0.4], 0.68, 0.12, 3); spar([0.02, -0.4, 0.15], [0.5, 0.2, 0.06], 0.45, 0.1, 4); spar([-0.03, -0.4, -0.15], [-0.45, 0.8, 0.1], 0.55, 0.11, 5); spar([0.2, -0.42, -0.08], [-0.2, 0.1, -0.75], 0.36, 0.08, 6); spar([-0.2, -0.43, 0.08], [0.3, 0.1, 0.85], 0.33, 0.075, 7);
     M.ink(0xcfe9f6, { gloss: 0.9, crease: 0.3, jit: 0.1, glow: 0.12 }).rock(0.27, [0, -0.43, 0], { k: [1.15, 0.36, 1], cuts: 16 }); M.ink(0xbfe4f7, { gloss: 1, glow: 0.2, jit: 0 }); for (const [x, z] of [[0.22, 0.16], [-0.26, 0.12]]) M.ball(0.028, [x, -0.53, z], { k: [1, 1.35, 1], seg: 10 });
   } },
+  /* the Faolchú's Mark (Session 3681): a disc of blackened bone, thick at one edge and never quite round, bored for a cord
+     of sinew. Its face is cut as a word is cut, a stem and the strokes across it, and none of them where they should be */
+  faolchu_mark: { size: 0.11, up: 0.12, yaw: 0.3, sway: 0.7, draw(M) {
+    const line = [], N = 40; for (let i = 0; i < N; i++) { const a = i / N * TAU, r = 0.36 * (1 + 0.045 * Math.sin(a * 2 + 0.6) + 0.02 * Math.sin(a * 5 + 1.1) - 0.09 * bump(turn(a - 5.6), 0.13)); line.push([Math.cos(a) * r, Math.sin(a) * r - 0.1]); }
+    const bore = Array.from({ length: 12 }, (_, i) => [Math.cos(-i / 12 * TAU) * 0.035, 0.17 + Math.sin(-i / 12 * TAU) * 0.035]);
+    M.ink(0x2a231f, { gloss: 0.35, jit: 0.08, crease: 0.5, tint: (c, x, y, z) => { blend(c, 0x0f0c0b, 0.6 * ease(0.1, 0.5, noise(x * 5, y * 5, z * 5))); blend(c, 0x8a7a62, 0.55 * ease(0.3, 0.36, Math.hypot(x, y + 0.1))); if (Math.abs(noise(x * 13, y * 13, 4)) < 0.05) blend(c, 0x060505, 0.7); } }).plate(line, 0.085, [0, 0, 0], 0.02, [bore]);
+    /* the carving: cut pale, and here and there still red at the bottom of the cut */
+    const cut = (pts, r) => { M.ink(0xc9b996, { jit: 0.05, tint: (c, x, y) => { const g = ease(0.25, 0.6, noise(x * 6 + 3, y * 6, 1)); blend(c, 0xb03418, g); return 0.35 * g; } }).stroke(pts.map(([x, y]) => [x, y - 0.1, 0.0445]), r); };
+    cut([[-0.02, -0.29], [0.0, -0.1], [-0.015, 0.06], [0.015, 0.2]], 0.011); for (const [x0, y0, x1, y1] of [[0, 0.12, 0.17, 0.16], [0, 0.07, 0.19, 0.1], [0, -0.02, -0.17, 0.05], [0, -0.07, -0.2, -0.02], [0, -0.12, -0.13, -0.09], [-0.13, -0.17, 0.12, -0.12], [-0.02, -0.22, 0.16, -0.24]]) cut([[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2 + 0.008], [x1, y1]], 0.0095);
+    cut([[0.19, 0.03], [0.25, -0.05], [0.2, -0.13]], 0.008); cut([[-0.22, 0.13], [-0.14, 0.2]], 0.008);
+    const sinew = { gloss: 0.3, jit: 0.1, tint: (c, x, y, z) => blend(c, 0x5a3d28, 0.6 * ease(-0.2, 0.5, noise(x * 18, y * 18, z * 18))) };
+    M.ink(0xa98a63, sinew).tube([[0, 0.07, 0.055], [0.03, 0.16, 0.07], [0.12, 0.34, 0.02], [0.2, 0.46, -0.03], [0.08, 0.56, -0.04], [-0.1, 0.52, 0.0], [-0.17, 0.38, 0.03], [-0.05, 0.17, -0.02], [0, 0.07, -0.055]], 0.015, { n: 60, seg: 7 });
+    M.ink(0x94744f, sinew).ball(0.036, [0.02, 0.2, 0.05], { lump: 0.2, k: [1, 0.8, 0.9], seg: 9 });
+  } },
   /* what hung in the cage of ribs: a seed of white-gold light, its husk split open in four and a thread of light round it */
   light_seed: { size: 0.16, up: 0.2, draw(M) {
     M.ink(0xfff2c4, { glow: 1, jit: 0, tint: (c, x, y, z) => { blend(c, 0xffffff, ease(0.2, 0.02, Math.hypot(x, y * 0.6))); blend(c, 0xf5b942, 0.75 * ease(0.1, 0.36, Math.abs(y - 0.03))); blend(c, 0xf0a828, 0.5 * bump(Math.sin(Math.atan2(x, z) * 4), 0.16)); } }).lathe([[0.001, -0.33], [0.07, -0.26], [0.14, -0.14], [0.17, 0], [0.155, 0.13], [0.1, 0.27], [0.04, 0.38], [0.001, 0.43]], 28);
