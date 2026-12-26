@@ -29,6 +29,7 @@ import { Input } from '../core/input.js';
 import { Zones, CELL } from '../world/collide.js';
 import * as Land from '../world/land.js';
 import { buildSite, within } from '../world/divesite.js';
+import { AT } from '../world/searock.js';
 import { Under } from '../fx/underwater.js';
 import { clamp, damp, lerp, angDelta, sat } from '../core/util.js';
 
@@ -92,6 +93,8 @@ export const Diving = {
       if (afloat && p.mode === 'move' && ctl && (Input.pressed('walk') || Input.pressed('sneak')) && this.room(p)) this.enter(p, -2.6);
     }
   },
+  /* a save made afloat in the pocket or the hollow is taken up there, not on the rock over it */
+  wake(p) { const w = S.w; if (Zones[p.zone].rock && w.y < 0 && w.y > -1.6 && Zones[p.zone].rock.at(w.x, 0, w.z) > 0.4) p.pos.set(w.x, Math.max(-1.25, Zones[p.zone].groundAt(w.x, w.z, w.y + 0.3)), w.z); },
   room(p) { const z = Zones[p.zone]; return !!z.open && p.waterY === 0 && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < -2.1; },
   enter(p, vy) {
     p.mode = 'dive'; p.act = null; p.block = false; p.target = null; p.sneak = false; p.armed = false; p.grounded = false; p.gliding = false; p.wet = 0; p.airT = 0; p.drowned = false; p.vel.y = vy;
@@ -101,7 +104,7 @@ export const Diving = {
   /* fallen in from a height (actors/player.js, onLand): under by how fast you fell */
   plunge(p, sp) {
     if (sp < DIVE.fall || !this.room(p)) return false;
-    this.enter(p, -Math.min(sp, 24)); this.plunging = 1; this.drift = true; this.pitch = -1.25; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
+    this.enter(p, -Math.min(sp - 1.6, 22)); this.plunging = 1; this.drift = true; this.pitch = -1.25; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
   },
   surface(p) {
     const spent = this.breath / DIVE.breath, sp = p.vel.y; p.mode = 'move'; p.pos.y = -1.25; p.vel.y = 0; p.grounded = true; p.wet = 1.25; p.airT = 0; this.spear = 0;
@@ -143,7 +146,7 @@ export const Diving = {
       const sp0 = v.x * H.x + v.y * H.y + v.z * H.z, k = Math.exp(-(D.drag + (Math.abs(sp0) > 5 ? 1.4 : 0)) * dt), ks = Math.exp(-(go > 0.1 ? D.side : D.drag * 1.25) * dt), n = sp0 * k + drive * dt;
       const sx = v.x - H.x * sp0, sy = v.y - H.y * sp0, sz = v.z - H.z * sp0; v.x = H.x * n + sx * ks; v.y = H.y * n + sy * ks; v.z = H.z * n + sz * ks;
       if (this.plunging > 0) { v.y *= Math.exp(-(D.sink - D.drag) * dt); this.plunging = Math.max(0, this.plunging - dt / 1.1); if (v.y > -0.7) this.plunging = 0; }
-      if (up !== down) { const to = up ? D.rise : -D.rise; if (up ? v.y < to : v.y > to) v.y = damp(v.y, to, 1.9, dt); } else if (this.drift && !this.plunging) v.y = damp(v.y, 1.1, 0.9, dt);
+      if (up !== down) { const to = up ? D.rise : -D.rise; if (up ? v.y < to : v.y > to) v.y = damp(v.y, to, 1.9, dt); } else if (this.drift && !this.plunging) v.y = damp(v.y, 1.9, 1.1, dt);
     }
     /* moved a quarter of a metre at a time, so that nothing thin is ever gone through */
     const sp = v.length(), n = Math.max(1, Math.ceil(sp * dt / 0.22)), c = _c.set(p.pos.x, p.pos.y + D.mid, p.pos.z); let hit = false;
@@ -180,6 +183,13 @@ export const Diving = {
     const under = this.under, y = cam.pos.y, to = under ? Math.min(y, -0.32) : Math.max(y, Land.waterAt(cam.pos.x, cam.pos.z) + 0.2);
     if (under !== this.wasUnder && this.camY !== null) this.off = clamp(this.camY - to, -3, 3); this.wasUnder = under;
     this.off *= Math.exp(-11 * dt); if (Math.abs(this.off) < 0.05) this.off = 0; cam.pos.y = to + this.off; if (this.off && Math.abs(cam.pos.y) < 0.12 && Math.sign(this.off) === (under ? 1 : -1)) { cam.pos.y = under ? -0.32 : 0.2; this.off = 0; }
+    /* and never in the rock: the arm starts from beside the head, and in a narrow way that is in the wall. From the body, which is
+       always clear of it, the eye goes only as far as the rock lets it */
+    const rock = Zones[p.zone].rock; if (rock && Math.hypot(cam.pos.x - AT.x, cam.pos.z - AT.z) < 40) {
+      const x = p.pos.x, y0 = p.pos.y + (under ? DIVE.mid : 1.45), z = p.pos.z, dx = cam.pos.x - x, dy = cam.pos.y - y0, dz = cam.pos.z - z, l = Math.hypot(dx, dy, dz), n = Math.ceil(l / 0.12); let k = 1;
+      for (let i = 1; i <= n; i++) if (rock.at(x + dx * i / n, y0 + dy * i / n, z + dz * i / n) < 0.2) { k = Math.max(0.05, (i - 1.5) / n); break; }
+      if (k < 1) { cam.pos.set(x + dx * k, y0 + dy * k, z + dz * k); if (l * k < 0.8) { p.unseen(true); cam.close = true; } }
+    }
     this.camY = cam.pos.y; return true;
   },
 

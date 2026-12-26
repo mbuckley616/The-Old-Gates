@@ -692,7 +692,7 @@ export class Cam {
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1, oz - sz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
+    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;

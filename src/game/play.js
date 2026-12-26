@@ -382,6 +382,7 @@ function apply() {
   Save.stand(null);
   if (floorAt(p.zone, S.w.x, S.w.z, S.w.y) !== null) place(p, S.w.x, S.w.z, S.w.yaw || 0, S.w.y);
   else if (p.zone === 'gate') place(p, 0, -7, 0); else if (S.w.x === null || S.w.x === undefined || (p.zone === 'crypt' && Zones.crypt.ground(S.w.x, S.w.z) >= Zones.crypt.solid) || (G.rooms && G.rooms[p.zone] && Zones[p.zone].ground(S.w.x, S.w.z) >= Zones[p.zone].solid)) place(p, ...(G.rooms && G.rooms[p.zone] ? G.rooms[p.zone].wake || G.rooms[p.zone].stand : p.zone === 'crypt' ? CRYPT.wake : p.zone === 'vale' ? [Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0] : [Land.region().places.arrive.x, Land.region().places.arrive.z, Math.PI / 2])); else place(p, S.w.x, S.w.z, S.w.yaw || 0);
+  if (G.diving) G.diving.wake(p);
   spawnFoes(); syncProps();
   G.started = true; G.paused = false; busy = false; askedDeath = false; G.hud.trackDirty = true; G.hud.quiet = false; G.hud.lastPlace = '';
 }

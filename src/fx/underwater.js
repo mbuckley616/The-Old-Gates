@@ -95,8 +95,10 @@ export const Under = {
   /* the eye goes under, and comes out */
   set(on) {
     if (on === this.on) return; this.on = on; this.all.visible = on; if (G.fx) G.fx.soft.mesh.visible = !on;   /* (spray is not seen from under it) */ const r = G.renderer, cam = G.camera;
-    if (on) { this.kept = { far: cam.far, sky: G.sky.dome ? G.sky.dome.visible : true, col: r.getClearColor(new THREE.Color()).clone(), a: r.getClearAlpha(), water: G.water.mesh.visible }; cam.far = SEE; if (G.sky.dome) G.sky.dome.visible = false; G.water.mesh.visible = false; }
-    else { const k = this.kept; cam.far = k.far; if (G.sky.dome) G.sky.dome.visible = k.sky; r.setClearColor(k.col, k.a); G.water.mesh.visible = G.zone === 'vale' || k.water; this.eyeIn = 0; }
+    if (on) { this.kept = { far: cam.far, col: r.getClearColor(new THREE.Color()).clone(), a: r.getClearAlpha() }; cam.far = SEE; } else { cam.far = this.kept.far; r.setClearColor(this.kept.col, this.kept.a); this.eyeIn = 0; }
+    /* what stands over the water is not drawn from under it: the sky, the sea's own sheet, and a million triangles of grass and trees.
+       (In another place than the vale these are that place's to show or not, and are left as it has set them) */
+    if (on || G.zone === 'vale') { G.sky.dome.visible = G.water.mesh.visible = G.grass.group.visible = G.flora.group.visible = !on; }
     cam.updateProjectionMatrix();
   },
   off() { if (!this.built) return; this.set(false); if (G.water.mesh.material === this.poolMat) G.water.mesh.material = G.water.mat; this.bs.fill(0); },
