@@ -36,7 +36,7 @@ export function marbleMaterial() {
       float broad = vein(q, vec3(0.31, 0.52, 0.22), 0.62, 0.3) * smoothstep(0.3, 0.75, cloud + 0.2), fine = vein(q + w2 * 2.2, vec3(-0.42, 0.66, 0.35), 1.25, 0.07) * smoothstep(0.35, 0.6, n1 + 0.1), hair = vein(q * 1.7, vec3(0.7, 0.3, -0.5), 1.5, 0.045) * smoothstep(0.45, 0.7, 1.0 - cloud);
       vec3 pale = mix(vec3(0.70, 0.71, 0.66), vec3(0.88, 0.87, 0.80), cloud); pale = mix(pale, vec3(0.42, 0.50, 0.48), broad * 0.55); pale = mix(pale, vec3(0.17, 0.25, 0.25), fine * 0.8); pale = mix(pale, vec3(0.52, 0.42, 0.22), hair * 0.7);
       vec3 sea = mix(vec3(0.035, 0.105, 0.095), vec3(0.10, 0.235, 0.20), cloud); sea = mix(sea, vec3(0.36, 0.52, 0.45), broad * 0.35); sea = mix(sea, vec3(0.78, 0.84, 0.76), fine * 0.75); sea = mix(sea, vec3(0.66, 0.50, 0.20), hair * 0.8);
-      vec3 gold = mix(vec3(0.50, 0.35, 0.12), vec3(0.86, 0.66, 0.28), n2), m = kind == 2.0 ? mix(pale, sea, uDraft) : pale; vGilt = kind == 4.0 ? 1.0 : 0.0; vGloss = 1.0;
+      vec3 gold = mix(vec3(0.30, 0.20, 0.08), vec3(0.56, 0.39, 0.17), n2 * 0.7 + n3 * 0.4), m = kind == 2.0 ? mix(pale, sea, uDraft) : pale; vGilt = kind == 4.0 ? 1.0 : 0.0; vGloss = 1.0;
       if (kind == 1.0) {   /* the bridge: slabs of it, close laid */
         vec2 s = up > 0.6 ? wp.xz / vec2(2.5, 3.0) : uv / vec2(3.0, 1.8), f = fract(s); float px = max(fwidth(s.x), fwidth(s.y)), w = max(0.008, px * 0.8), k = clamp(0.012 / w, 0.2, 1.0), j = smoothstep(0.0, w, f.x) * smoothstep(1.0, 1.0 - w, f.x) * smoothstep(0.0, w, f.y) * smoothstep(1.0, 1.0 - w, f.y); m *= mix(1.0 - 0.5 * k, 1.0, j) * (0.92 + 0.12 * texture2D(noiseTex, floor(s) * 0.0731 + 0.37).a);
       }
@@ -47,11 +47,11 @@ export function marbleMaterial() {
         float dia = abs(fract(u * 2.0) - 0.5) * 0.5 + abs(v - 0.8); float dm = smoothstep(0.1 + px, 0.1 - px, dia);
         m = mix(bed, inlay, clamp(wave + foot, 0.0, 1.0)); m = mix(m, gold, clamp(dm + bead, 0.0, 1.0)); vGilt = clamp(dm + bead, 0.0, 1.0); m *= 0.82 + 0.18 * smoothstep(0.0, 0.12, abs(curl - 0.5) + (1.0 - step(r, 0.42)));
       }
-      if (kind == 4.0) { float worn = smoothstep(0.56, 0.74, n1 * 0.6 + n3 * 0.45); m = mix(gold, pale, worn * 0.85); vGilt = 1.0 - worn; }   /* gilt, and rubbed through to the marble in places */
+      if (kind == 4.0) { float worn = smoothstep(0.56, 0.74, 0.5 + w1.y * 0.7 + w2.x * 0.9); m = mix(gold, pale, worn * 0.85); vGilt = 1.0 - worn; }   /* gilt, and rubbed through to the marble in places */
       if (kind == 5.0) { m = vec3(0.03, 0.05, 0.05); vGloss = 0.2; }
       /* what the lake has done to it: to the line where it stands, and no further: green and brown, most at the foot, in runs down the folds, a crust of lime at the line itself */
       float edge = wp.y - 58.0 - (n2 - 0.5) * 0.7, stain = 1.0 - smoothstep(-0.25, 0.2, edge), runs = smoothstep(0.35, 0.8, texture2D(noiseTex, vec2(uv.x * 0.55, wp.y * 0.02)).r), foot = 1.0 - smoothstep(4.0, 34.0, wp.y);
-      vec3 weed = mix(vec3(0.50, 0.58, 0.44), vec3(0.20, 0.30, 0.22), clamp(foot * 0.8 + runs * 0.35, 0.0, 1.0)); m *= mix(vec3(1.0), weed + 0.22, stain * (0.35 + 0.4 * runs + 0.25 * foot)); vGilt *= 1.0 - stain * (0.35 + 0.4 * runs); m = mix(m, vec3(0.80, 0.82, 0.72), 0.75 * smoothstep(0.42, 0.08, abs(edge)) * (0.5 + 0.5 * n3)); vGloss *= 1.0 - 0.6 * stain;
+      vec3 weed = mix(vec3(0.50, 0.58, 0.44), vec3(0.20, 0.30, 0.22), clamp(foot * 0.8 + runs * 0.35, 0.0, 1.0)); m *= mix(vec3(1.0), weed + 0.22, stain * (0.1 + 0.55 * runs * (0.45 + 0.55 * foot) + 0.3 * foot)); vGilt *= 1.0 - stain * (0.35 + 0.4 * runs); m = mix(m, vec3(0.80, 0.82, 0.72), 0.75 * smoothstep(0.42, 0.08, abs(edge)) * (0.5 + 0.5 * n3)); vGloss *= 1.0 - 0.6 * stain;
       diffuseColor.rgb *= m; float over = wp.y - uTide;
       ` + WETTED + `}`,
     flight: `{` + LIGHTED + /* glsl */`
@@ -71,7 +71,7 @@ class Sheets {
     const o = this.p.length / 3, P = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(at(i / nu, j / nv)); const get = (i, j) => P[j * (nu + 1) + i], a = [0, 0, 0], b = [0, 0, 0];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const i0 = i ? i - 1 : round ? nu - 1 : 0, i1 = i < nu ? i + 1 : round ? 1 : nu, U0 = get(i0, j), U1 = get(i1, j), V0 = get(i, Math.max(0, j - 1)), V1 = get(i, Math.min(nv, j + 1)), q = get(i, j);
-      for (let k = 0; k < 3; k++) { a[k] = U1[k] - U0[k]; b[k] = V1[k] - V0[k]; } let x = (a[1] * b[2] - a[2] * b[1]) * out, y = (a[2] * b[0] - a[0] * b[2]) * out, z = (a[0] * b[1] - a[1] * b[0]) * out; const l = Math.hypot(x, y, z) || 1; if (l < 1e-9) { x = 0; y = 1; z = 0; }
+      for (let k = 0; k < 3; k++) { a[k] = U1[k] - U0[k]; b[k] = V1[k] - V0[k]; } let x = (a[1] * b[2] - a[2] * b[1]) * out, y = (a[2] * b[0] - a[0] * b[2]) * out, z = (a[0] * b[1] - a[1] * b[0]) * out; const h = Math.hypot(x, y, z), l = h < 1e-9 ? 1 : h; if (h < 1e-9) { const e = this.n.length - 3 * (nu + 1); if (j) { x = this.n[e]; y = this.n[e + 1]; z = this.n[e + 2]; } else { x = 0; y = 1; z = 0; } }   /* (a tip, where the sheet closes to a point, has the way of the ring under it) */
       const w = as(i / nu, j / nv); this.p.push(q[0], q[1], q[2]); this.n.push(x / l, y / l, z / l); this.c.push(w[1], w[1], w[1]); this.s.push(w[0], 0); this.b.push(w[2] || 0, w[3] || 0);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = o + j * (nu + 1) + i, B = A + 1, C = B + nu + 1, D = A + nu + 1; if (out > 0) this.i.push(A, B, C, A, C, D); else this.i.push(A, C, B, A, D, C); }
@@ -87,7 +87,7 @@ class Sheets {
 /* the outline of the robe at a height: a rounded oblong, in folds that are deep at the foot and gone at the belt. `a` from its face round */
 const g = T.giant, oblong = (a, hx, hz, e = 3) => { const c = Math.cos(a), s = Math.sin(a), r = 1 / Math.pow(Math.pow(Math.abs(c) / hx, e) + Math.pow(Math.abs(s) / hz, e), 1 / e); return [c * r, s * r]; };
 const half = (y) => { const f = sm(0, 1, clamp((y - FLOOR) / 40, 0, 1)) * 0.35 + clamp((y - FLOOR) / 40, 0, 1) * 0.65; return [mix(g.half[0], g.waist[0], f), mix(g.half[1], g.waist[1], f)]; };
-const foldAt = (a, y) => { const k = 1 - sm(30, 46, y), t = a * 15 + Math.sin(a * 3 + 1.3) * 1.1 + y * 0.012 * Math.sin(a * 2); return -(0.12 + 0.5 * k) * Math.pow(0.5 - 0.5 * Math.cos(t), 1.6) - 0.16 * k * (0.5 - 0.5 * Math.cos(a * 41 + Math.sin(a * 5) * 2)); };
+const foldAt = (a, y) => { const k = 1 - sm(30, 46, y) + 0.5 * sm(47, 50, y), t = a * 15 + Math.sin(a * 3 + 1.3) * 1.1 + y * 0.012 * Math.sin(a * 2); return -(0.12 + 0.5 * k) * Math.pow(0.5 - 0.5 * Math.cos(t), 1.6) - 0.16 * k * (0.5 - 0.5 * Math.cos(a * 41 + Math.sin(a * 5) * 2)); };
 const robe = (a, y, more = 0, folds = 1) => { const [hx, hz] = half(y), [x, z] = oblong(a, hx, hz), l = Math.hypot(x, z), k = (l + foldAt(a, y) * folds + more) / l; return [x * k, y, z * k]; };
 
 export function giant(k) {
@@ -102,21 +102,27 @@ export function giant(k) {
   for (const q of [-1, 1]) S.lay(4, 22, (u, v) => { const y = mix(45, q > 0 ? 17 : 21, v), w = (u - 0.5) * 1.5, r = robe(Math.atan2(q * 1.1 + w, 6), y, 0, 0.2); return [r[0] + 0.32 + 0.1 * Math.cos((u - 0.5) * PI), y, q * 1.1 + w]; }, (u, v) => v > 0.86 ? [BAND, 1, u * 2, (v - 0.86) / 0.14] : [u < 0.2 || u > 0.8 ? GILT : MARBLE, 1]);
   /* the mantle: three capes one over another, each with a gilt edge, and its top a step one may stand on */
   const cape = (cx, b, t, hx, hz, folds) => {
-    const lip = (a) => 0.16 * Math.sin(a * folds) ** 2, P = (u, y, m) => { const a = u * TAU, [x, z] = oblong(a, hx, hz, 2.7), l = Math.hypot(x, z), r = (l - lip(a) * 1.6 * (1 - sm(b, t, y) * 0.6) + m) / l; return [cx + x * r, y - lip(a) * 1.4 * (1 - sm(b, t, y)), z * r]; };
-    S.lay(96, 5, (u, v) => P(u, mix(b + 0.34, t - 0.12, v), -0.1 * v), (u) => [ROBE, shade(lip(u * TAU) * 3)], { round: true, out: -1 }); S.lay(96, 2, (u, v) => P(u, mix(b, b + 0.34, v), 0.1 * Math.sin(v * PI) + 0.03), () => [GILT, 1], { round: true, out: -1 });
-    S.lay(96, 3, (u, v) => { const q = P(u, t, -0.1); q[0] = mix(q[0], cx, v); q[2] = mix(q[2], 0, v); q[1] = t - 0.12 * (1 - Math.min(1, v * 6)); return q; }, () => [ROBE, 0.95], { round: true, out: -1 }); S.lay(96, 1, (u, v) => { const q = P(u, b, 0.03); if (v) { q[0] = mix(q[0], cx, 0.5); q[2] *= 0.5; } return q; }, () => [ROBE, 0.4], { round: true });
+    const n = 144, lip = (a) => 0.13 * Math.sin(a * folds / 2) ** 2, P = (u, y, m) => { const a = u * TAU, [x, z] = oblong(a, hx, hz, 2.7), l = Math.hypot(x, z), r = (l - lip(a) * 1.6 * (1 - sm(b, t, y) * 0.6) + m) / l; return [cx + x * r, y - lip(a) * 0.7 * (1 - sm(b, t, y)), z * r]; };
+    S.lay(n, 5, (u, v) => P(u, mix(b + 0.34, t - 0.12, v), -0.1 * v), (u) => [ROBE, shade(lip(u * TAU) * 3)], { round: true, out: -1 }); S.lay(n, 2, (u, v) => P(u, mix(b, b + 0.34, v), 0.1 * Math.sin(v * PI) + 0.03), () => [GILT, 1], { round: true, out: -1 });
+    S.lay(n, 3, (u, v) => { const q = P(u, t, -0.1); q[0] = mix(q[0], cx, v); q[2] = mix(q[2], 0, v); q[1] = t - 0.12 * (1 - Math.min(1, v * 6)); return q; }, () => [ROBE, 0.95], { round: true, out: -1 }); S.lay(n, 1, (u, v) => { const q = P(u, b, 0.03); if (v) { q[0] = mix(q[0], cx, 0.5); q[2] *= 0.5; } return q; }, () => [ROBE, 0.4], { round: true });
   };
-  cape(0.1, 58.75, 60.6, 4.7, 9.5, 24); cape(0, 60.1, 61.7, 3.9, 6.7, 17); cape(0.1, 61.3, 62.5, 3.1, 3.7, 10);
+  cape(0.1, 58.75, 60.6, 4.7, 9.5, 32); cape(0, 60.1, 61.7, 3.9, 6.7, 24); cape(0.1, 61.3, 62.5, 3.1, 3.7, 14);
   /* its head: a neck, a face carved on a rounded oblong, and a hood that stands off from it, open before, gilt at its edge */
   const bump = (v, m, w) => Math.exp(-(((v - m) / w) ** 2)), hy = 66, face = (a, y) => {
-    const v = (y - 62.3) / 7.7, ov = Math.sqrt(Math.max(0, 1 - ((y - hy) / 4.15) ** 2)), jaw = mix(0.72, 1, sm(62.4, 65.4, y)); let r = 0; const z = Math.sin(a) * 2.15, f = Math.cos(a) > 0 ? sm(0.15, 0.6, Math.cos(a)) : 0, az = Math.abs(z);
+    const v = (y - 62.3) / 7.7, ov = Math.pow(Math.max(0, 1 - Math.abs((y - hy) / (y > hy ? 4.15 : 3.3)) ** 2.5), 0.45), jaw = mix(0.8, 1, sm(62.6, 65.2, y)); let r = 0; const z = Math.sin(a) * 2.15, f = Math.cos(a) > 0 ? sm(0.15, 0.6, Math.cos(a)) : 0, az = Math.abs(z);
     r += 0.2 * bump(y, 67.75, 0.34) * bump(az, 0.85, 0.75);                                                               /* the brows */
-    r -= 0.42 * bump(y, 66.98, 0.42) * bump(az, 0.92, 0.5); r += 0.3 * bump(y, 66.92, 0.27) * bump(az, 0.92, 0.42);       /* the eyes, lowered, in their sockets */
+    r -= 0.42 * bump(y, 66.98, 0.42) * bump(az, 0.92, 0.5); r += 0.34 * bump(y, 66.95, 0.27) * bump(az, 0.92, 0.42) - 0.16 * bump(y, 66.72 + 0.1 * (az - 0.92) ** 2, 0.055) * bump(az, 0.92, 0.42);       /* the eyes, lowered, in their sockets */
     r += (0.18 + 0.62 * sm(67.6, 65.6, y)) * bump(az, 0, 0.27 + 0.13 * sm(66.4, 65.5, y)) * sm(65.1, 65.42, y) * sm(68.3, 67.2, y); r += 0.2 * bump(y, 65.55, 0.2) * bump(az, 0.34, 0.17);   /* the nose, and its wings */
     r += 0.17 * bump(y, 65.7, 0.6) * bump(az, 1.25, 0.45); r -= 0.13 * bump(y, 64.7, 0.5) * bump(az, 1.2, 0.35);         /* cheekbones */
     r += 0.22 * bump(y, 64.62, 0.15) * bump(az, 0, 0.62) + 0.24 * bump(y, 64.22, 0.16) * bump(az, 0, 0.5) - 0.17 * bump(y, 64.42, 0.07) * bump(az, 0, 0.75); r += 0.3 * bump(y, 63.35, 0.42) * bump(az, 0, 0.6) - 0.12 * bump(y, 63.88, 0.16) * bump(az, 0, 0.6);   /* lips and chin */
     const [x, zz] = oblong(a, 2.35, 2.05, 2.3); return [0.35 + x * ov * jaw + r * f, y, zz * ov * jaw, v]; };
-  S.lay(76, 76, (u, v) => face((u - 0.5) * PI * 1.25, mix(62.0, 70.05, v)).slice(0, 3), (u, v) => { const y = mix(62.0, 70.05, v), z = Math.abs(Math.sin((u - 0.5) * PI * 1.25) * 2.15); return [MARBLE, 1 - 0.4 * bump(y, 67.3, 0.2) * bump(z, 0.92, 0.5) - 0.35 * bump(y, 64.42, 0.06) * bump(z, 0, 0.6) - 0.3 * bump(y, 65.2, 0.12) * bump(z, 0, 0.4)]; }, { out: -1 });
+  S.lay(76, 76, (u, v) => face((u - 0.5) * PI * 1.25, mix(62.72, 70.1, v)).slice(0, 3), (u, v) => { const y = mix(62.72, 70.1, v), z = Math.abs(Math.sin((u - 0.5) * PI * 1.25) * 2.15); return [MARBLE, 1 - 0.4 * bump(y, 67.3, 0.2) * bump(z, 0.92, 0.5) - 0.6 * bump(y, 66.72, 0.07) * bump(z, 0.92, 0.42) - 0.45 * bump(y, 64.42, 0.06) * bump(z, 0, 0.6) - 0.3 * bump(y, 65.2, 0.12) * bump(z, 0, 0.4)]; }, { out: -1 });
+  S.lay(28, 6, (u, v) => { const a = u * TAU; return [0.15 + 0.35 * v + (1.5 - 0.2 * Math.sin(v * PI)) * Math.cos(a), mix(62.3, 64.6, v), (1.45 - 0.2 * Math.sin(v * PI)) * Math.sin(a)]; }, (u, v) => [MARBLE, 1 - 0.55 * v], { round: true, out: -1 });
+  /* a gilt round over its brow, and one stone in it */
+  S.lay(60, 6, (u, v) => { const q = face((u - 0.5) * PI * 1.1, 68.75), a = v * TAU, l = Math.hypot(q[0], q[2]) || 1, m = (l + 0.07 + 0.09 * Math.cos(a)) / l; return [q[0] * m, 68.75 + 0.2 * Math.sin(a), q[2] * m]; }, () => [GILT, 1]);
+  S.lay(14, 8, (u, v) => { const a = u * TAU, h = v * PI / 2, q = face(0, 68.75)[0]; return [q + 0.1 + 0.22 * Math.sin(h), 68.75 + 0.36 * Math.cos(h) * Math.sin(a), 0.28 * Math.cos(h) * Math.cos(a)]; }, () => [ROBE, 1], { round: true });
+  /* and a round of bronze on its breast, where the mantle is pinned */
+  S.lay(40, 5, (u, v) => { const a = u * TAU, d = (1 - v) * 1.5, y = 53.6 + d * Math.sin(a), z = d * Math.cos(a), x = robe(Math.atan2(z, 5), y, 0, 0)[0]; return [x + 0.12 + 0.3 * Math.sin(Math.min(1, v * 1.6) * PI / 2), y, z]; }, (u, v) => v < 0.25 ? [GILT, 1] : [BAND, 1, u * 8, clamp((v - 0.2) / 0.8, 0, 1)], { round: true });
   const hood = (u, y, m) => { const open = mix(0.86, 0.62, sm(63, 70, y)), a = mix(open, TAU - open, u), v = clamp((y - 62.4) / 8.6, 0, 1), k = Math.pow(Math.max(0, 1 - Math.pow(clamp((v - 0.45) / 0.55, 0, 1), 2.4)), 0.5), [x, z] = oblong(a, 2.75, 2.95 + 0.35 * (1 - v), 2.4), l = Math.hypot(x, z) || 1, f = 0.12 * Math.sin(a * 11 + y * 0.5) * (1 - k * 0.4) + m; return [(k * x * (l + f)) / l + 0.2 - 0.25 * v, y, (k * z * (l + f)) / l]; };
   S.lay(56, 24, (u, v) => hood(u, mix(62.4, 70.98, v), 0), (u, v) => [ROBE, u < 0.02 || u > 0.98 ? 0.8 : 1], { out: -1 }); S.lay(56, 24, (u, v) => hood(u, mix(62.4, 70.8, v), -0.32), () => [ROBE, 0.3]);
   for (const e of [0, 1]) S.lay(6, 40, (u, v) => { const p = hood(e, mix(62.4, 70.95, v), 0), a = u * TAU; return [p[0] + 0.24 * Math.cos(a), p[1], p[2] + (e ? 1 : -1) * 0.06 + 0.22 * Math.sin(a)]; }, () => [GILT, 1], { round: true, out: -1 });
