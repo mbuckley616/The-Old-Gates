@@ -18,7 +18,7 @@ import { G } from '../game/ctx.js';
 void stone;
 
 const PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const C = { x: 50.4, z: 0, r: 6, in: 3.8, foot: -14, spring: 6.4, top: 9, mouth: 2.4, shelf: { y: 5, in: 3.5, a0: 15, a1: 105 }, niche: { y: -10, w: 2.2, h: 2.3, deep: 2.6 }, hearth: { x: 50.4, z: 4.75, y: 5.95, foot: 5, r: 0.5 } };
+export const C = { x: 50.4, z: 0, r: 6, in: 3.8, foot: -14, spring: 6.4, top: 9, mouth: 3, shelf: { y: 5, in: 3.5, a0: 15, a1: 105 }, niche: { y: -10, w: 2.2, h: 2.3, deep: 2.6 }, hearth: { x: 50.4, z: 4.75, y: 5.95, foot: 5, r: 0.5 } };
 export const B = { x: 50.4, x0: 45.4, x1: 55.4, z0: -20, z1: -28, y: -9, spring: 3.6, rise: 3.2, deck: 3.3, edge: -25.8, step: [45.4, 46.7, -20.7], hearth: { x: 50.4, z: -23.4, y: -8, r: 0.5 } };
 const ROUND = { hz: 1.3, h: 2.9, rise: 1.0 }, STAIR = { hz: 2, h: 2.9, rise: 0.95 };
 const IN = way({ o: [39.4, 0], ax: [1, 0], len: C.x - C.r - 39.4, y0: 0, y1: 0, ...ROUND }), NECK = way({ o: [C.x, -6], ax: [0, -1], len: 1, y0: 0, y1: 0, ...ROUND });
@@ -37,7 +37,7 @@ function floor(x, z, pad = 0) {
   if (bay(x, z, pad)) return x < B.step[1] && z < B.step[2] && z > B.edge - 0.05 ? step(x, z) : B.y;
   return F2.within(x, z, pad) ? F2.floor(x, z) : null;
 }
-const corbel = (r) => (r < C.mouth ? 9.2 : C.spring + (C.top - C.spring) * Math.min(1, (C.r - Math.min(C.r, r)) / (C.r - C.mouth)));
+const corbel = (r) => (r < C.mouth ? 90 /* open sky */ : C.spring + (C.top - C.spring) * Math.min(1, (C.r - Math.min(C.r, r)) / (C.r - C.mouth)));
 function roof(x, z) {
   if (IN.within(x, z, 1)) return IN.roof(x, z); if (inNiche(x, z)) return C.niche.y + C.niche.h; if (rho(x, z) <= C.r + 0.9 && z > -6) return corbel(rho(x, z));
   if (NECK.within(x, z, 1)) return NECK.roof(x, z); if (z > B.z0) return F1.roof(x, z); if (z >= B.z1) return bayRoof(x); return F2.roof(x, z);
@@ -67,7 +67,8 @@ function build(g, zone, kit) {
     }
     for (const a of [135, 315]) { const t = a * PI / 180, b = P(C.in, t, 0), c = P(C.r, t, 0), n = a === 135 ? [1, 0, 1] : [1, 0, 1]; M.ink(INK.wall, SURF.ruin, 0.12); Q([b[0], C.foot, b[2]], [c[0], C.foot, c[2]], c, b, n, 0.5, 0.5, 0.95, 0.95); }
     for (const a of [15, 105]) { const t = a * PI / 180, y = C.shelf.y, b = P(C.shelf.in, t, y), c = P(C.r, t, y); M.ink(INK.trim, SURF.block, 0.1); Q([b[0], y - 0.45, b[2]], [c[0], y - 0.45, c[2]], c, b, a === 15 ? [1, 0, -4] : [-4, 0, 1]); }
-    { const f = zone.floor(C.x, C.z, C.r, C.r, 0, C.shelf.y); f.in = (lx, lz) => onShelf(C.x + lx, C.z + lz); }
+    /* (a floor a side, each no larger than its stone: a floor stops a head by its whole box, whatever outline it holds inside) */
+    for (const i of [1, 2, 3]) { const s = side(i), r = (C.shelf.in + C.r) / 2, hx = (C.r - C.shelf.in) / 2, x = C.x + s[0] * r, z = C.z + s[1] * r, f = zone.floor(x, z, hx, w12 / 2, -i * PI / 6, C.shelf.y); f.in = (lx, lz) => Math.abs(lz) <= (r + lx) * Math.tan(PI / 12) + 0.02; }
     /* the foot: a sill, and the grate. What is under it is the ring's (E2): until then, black */
     { const y = C.foot; M.ink(INK.floor, SURF.block, 0.14); for (let i = 0; i < 12; i++) { if (i >= 5 && i <= 10) continue; const a0 = (i - 0.5) * PI / 6, a1 = (i + 0.5) * PI / 6; Q(P(C.in, a0, y), P(C.in, a1, y), P(C.r, a1, y), P(C.r, a0, y), [0, 1, 0], 0.7, 0.7, 0.9, 0.9); }
       M.ink(INK.iron, SURF.plain, 0.12); for (let k = -7; k <= 7; k++) { const u = k * 0.5, h = Math.sqrt(Math.max(0, 3.95 ** 2 - u * u)); M.box(C.x + u, y - 0.05, C.z, 0.045, 0.06, h); if (k % 3 === 0) M.box(C.x, y - 0.06, C.z + u, h, 0.05, 0.06); } }
@@ -82,7 +83,7 @@ function build(g, zone, kit) {
     const m = M.mesh(ID + ':chimney'); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = kit.stone(R4); m.castShadow = false; m.receiveShadow = true; g.add(m);
     /* the coin of day, with the mouth's old bars across it; and the black under the grate */
     const sky = new THREE.Mesh(new THREE.CircleGeometry(C.mouth + 0.3, 24), build.sky = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })); sky.rotation.x = PI / 2; sky.position.set(C.x, C.top + 0.5, C.z); sky.name = ID + ':coin'; g.add(sky);
-    const N = new RoomMesher(3642, 0); N.ink(INK.dark, SURF.plain, 0); for (const u of [-1.9, -1.35, -0.8, -0.25]) N.box(C.x + u, C.top + 0.3, C.z, 0.05, 0.05, Math.sqrt(C.mouth ** 2 - u * u)); g.add(N.mesh(ID + ':bars'));
+    const N = new RoomMesher(3642, 0); N.ink(INK.dark, SURF.plain, 0); for (const u of [-2.5, -1.95, -1.4, -0.85, -0.3]) N.box(C.x + u, C.top + 0.3, C.z, 0.05, 0.05, Math.sqrt(C.mouth ** 2 - u * u)); g.add(N.mesh(ID + ':bars'));
     const under = new THREE.Mesh(new THREE.CircleGeometry(4.6, 20), new THREE.MeshBasicMaterial({ color: 0x010101 })); under.rotation.x = -PI / 2; under.position.set(C.x, C.foot - 0.6, C.z); under.name = ID + ':under'; kit.shutGroup('ring').add(under);
     build.day = { x: C.x, y: 6.5, z: C.z, r: 0.5, reach: 15, color: [0.7, 0.8, 1], dark: 1 }; out.glows.push(build.day);
     const fl = flames([[H.x, H.y - 0.02, H.z, 0.75, 1.2, 1], [H.x + 0.18, H.y - 0.02, H.z + 0.12, 0.5, 0.8, 0.9], [H.x - 0.18, H.y - 0.02, H.z - 0.1, 0.5, 0.9, 0.9]], ID + ':chimney:flames'); fl.visible = false; R4.flames = fl; g.add(fl);
@@ -133,12 +134,13 @@ export const CHIMNEY = {
     /* a leap that goes up through the mouth goes out by it */
     if (p.pos.y > 6.4 && p.vel.y > 2 && !p.dead && rho(p.pos.x, p.pos.z) < C.mouth && G.control) import('../game/play.js').then((m) => m.enterZone('ironhaven', MOUTH.rim()));
   },
-  jumps: ({ seasoned }) => {
-    const row = (name, what, say, at, y, setup) => ({ name: 'The Crypt of Embers: ' + name, what, hour: 11.5, zone: ID, say, at, y, setup: () => { seasoned(); ready(setup); } });
+  jumps: ({ seasoned, S }) => {
+    const wings = () => { S.c.leap = S.c.glide = true; S.c.bonus.mp = 160; };   /* the great jump and the glide, which only a jump-in gives so far */
+    const row = (name, what, say, at, y, setup) => ({ name: 'The Crypt of Embers: ' + name, what, hour: 11.5, zone: ID, say, at, y, setup: () => { seasoned(); ready(setup); wings(); } });
     return {
       'ironhaven-embers-chimney': row('the chimney', 'The ash hall is lit and won, and the fall of rock at its far end is gone. Through it is an old chimney, open to the sky, with a ledge round one side and a long drop to an iron grate. The wind in it puts your torch out if you run. Its fire is on a shelf high over you: a great jump reaches it, and so do the rungs from the chimney’s mouth outside on the heath.', 'The way on is open. In the chimney, walk, or the wind takes your torch.', [33.6, 0.2, -PI / 2], 0, ['ash']),
       'ironhaven-embers-stair': row('the long stair', 'At the top of a long stair going down. Two of the dead are on it, and one stands on a gallery over the landing and throws fire. The landing’s own hearth stands in the open between them. Until it burns they all get up again.', 'Light the fire on the landing. One of them throws from above it.', [50.4, -7.6, 0], 0, ['ash']),
-      'ironhaven-embers-mouth': { name: 'The Crypt of Embers: the chimney’s mouth', what: 'On the heath east of the road by day, in front of an old round stack of stone, seventy metres west of the crypt’s door. Broken steps go up it. It is the top of the crypt’s chimney: rungs go down inside to a fire nobody can reach from below without a great jump. Light it, and smoke stands over the heath.', hour: 15.5, zone: 'ironhaven', say: 'Climb the broken side of the stack and look in.', at: [MOUTH.x + 11, MOUTH.z + 4.5, 1.2], setup() { seasoned(); ready(['ash']); } },
+      'ironhaven-embers-mouth': { name: 'The Crypt of Embers: the chimney’s mouth', what: 'On the heath east of the road by day, in front of an old round stack of stone, seventy metres west of the crypt’s door. Broken steps go up it. It is the top of the crypt’s chimney: rungs go down inside to a fire nobody can reach from below without a great jump. Light it, and smoke stands over the heath.', hour: 15.5, zone: 'ironhaven', say: 'Climb the broken side of the stack and look in.', at: [MOUTH.x + 11, MOUTH.z + 4.5, 1.2], setup() { seasoned(); ready(['ash']); wings(); } },
     };
   },
 };

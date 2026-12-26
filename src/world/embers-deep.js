@@ -33,7 +33,11 @@ const FALLS = []; { let row = 0; for (let z = W6.z1 + 0.9; z < W6.z0 - 0.5; z +=
 function build(g, zone, kit) {
   const out = { fires: [], glows: [], spots: [] }, wet = ROOMSOF.wet, drip = ROOMSOF.drip, dark = ROOMSOF.dark, y = W6.y; build.kit = kit;
   /* ================ [6] the dripping room: two halves, a hearth's stone each ================ */
-  const flags = (M, Q, a, b) => { const st = 0.7; for (let x = a; x < b - 1e-6; x += st) for (let z = W6.z1; z < W6.z0 - 1e-6; z += st) { const x1 = Math.min(b, x + st), z1 = Math.min(W6.z0, z + st), d = toDry((x + x1) / 2, (z + z1) / 2) < 1.05, q = (X, Z) => [X, bed(X, Z), Z]; M.ink(d ? 0x8f897d : 0x3f3f41, d ? SURF.block : SURF.slab, d ? 0.16 : 0.1); Q(q(x, z), q(x1, z), q(x1, z1), q(x, z1), [0, 1, 0]); } };
+  const flags = (M, Q, a, b) => {
+    const nx = Math.round((b - a) / 1.2), st = 14 / 12, yb = y - W6.low; for (let i = 0; i < nx; i++) for (let k = 0; k < 12; k++) { const x = a + (b - a) * i / nx, x1 = a + (b - a) * (i + 1) / nx, z = W6.z1 + k * st; M.ink((i * 3 + k * 5) % 7 < 3 ? 0x57585b : 0x4b4c50, SURF.slab, 0.1); Q([x, yb, z], [x1, yb, z], [x1, yb, z + st], [x, yb, z + st], [0, 1, 0]); }
+    /* the dry way: worn flags in twos, laid along it, a hand over the water */
+    const D = W6.dry; for (let i = 0; i + 1 < D.length; i++) { const [ax, az] = D[i], dx = D[i + 1][0] - ax, dz = D[i + 1][1] - az, l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / 1.02)), yaw = Math.atan2(-dz, dx); for (let k = 0; k < n; k++) for (const u of [-0.55, 0.55]) { const t = (k + 0.5) / n, x = ax + dx * t - dz / l * u, z = az + dz * t + dx / l * u; if (x < a || x > b || z > W6.z0 - 0.3 || x > W6.x1 - 0.4) continue; const h = 0.11 + 0.012 * M.rnd(); M.ink(k % 3 ? 0x979184 : 0x858075, SURF.plaster, 0.18).box(x, yb + h - 0.03, z, l / n / 2 - 0.03, h - 0.035, 0.5, yaw + (M.rnd() - 0.5) * 0.12, 0.7); } }
+  };
   const zz = []; for (let i = 0; i <= 16; i++) zz.push(mid - Math.cos(i / 16 * PI) * 7);
   for (const [room, seed, a, b] of [[wet, 3644, W6.x0, W6.seam], [drip, 3645, W6.seam, W6.x1]]) {
     const M = new RoomMesher(seed, 1.15), Q = frame(M, [0, 0], [1, 0], [0, 1]).Q; flags(M, Q, a, b);
@@ -52,7 +56,7 @@ function build(g, zone, kit) {
   }
   const lo = y - 3, hi = y + 9, H = (x0, z0, x1, z1) => kit.hold(x0, z0, x1, z1, 56, mid, lo, hi); H(W6.x0, W6.z0, W6.x0, W6.z1); H(W6.x0, W6.z1, W6.x1, W6.z1); H(W6.x0, W6.z0, 48.4, W6.z0); H(52.4, W6.z0, W6.x1, W6.z0); H(W6.x1, W6.z0, W6.x1, -49); H(W6.x1, -53, W6.x1, W6.z1);
   /* the water that stands on the low ground, and the lines of it that fall */
-  { const w = new THREE.Mesh(new THREE.PlaneGeometry(W6.x1 - W6.x0, 14), new THREE.MeshLambertMaterial({ color: 0x0c1013, transparent: true, opacity: 0.62 })); w.rotation.x = -PI / 2; w.position.set((W6.x0 + W6.x1) / 2, y - 0.05, mid); w.name = ID + ':water'; w.renderOrder = 1; g.add(w);
+  { const w = new THREE.Mesh(new THREE.PlaneGeometry(W6.x1 - W6.x0, 14), new THREE.MeshLambertMaterial({ color: 0x10161b, transparent: true, opacity: 0.42 })); w.rotation.x = -PI / 2; w.position.set((W6.x0 + W6.x1) / 2, y - 0.05, mid); w.name = ID + ':water'; w.renderOrder = 1; g.add(w);
     const P = [], A = [], I = []; FALLS.forEach(([x, z], i) => { const t = vault6(z); for (const [ox, oz, sp] of [[0, 0, 0], [0.42, 0.3, 1], [-0.36, 0.38, 2]]) { const n = P.length / 3, q = i * 1.7 + sp * 0.61; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + ox, v ? t : y - 0.05, z + oz); A.push(u, v, q); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); } });
     const G0 = new THREE.BufferGeometry(); G0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G0.setAttribute('aF', new THREE.Float32BufferAttribute(A, 3)); G0.setIndex(I); G0.computeBoundingSphere();
     const f = new THREE.Mesh(G0, build.rain = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uB: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: new THREE.Vector4(0, 0, 0, 0) } },
