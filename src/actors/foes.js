@@ -62,6 +62,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {
 export const MARK = { yours: 3, his: 6, draw: 4, keep: 2.5 };
 export const targetOf = (e) => {
   if (e.team === 'ally') return e.markOf();
+  if (G.schools && G.schools.unseen(e)) return null;   /* shadow's dark (game/schools.js; its test links alone) */
   const p = G.player, a = G.ally;
   if (!p || p.dead || p.zone !== e.zone) return null;
   if (G.crown && G.crown.length) { const c = G.crownMark(e, p, a); if (c !== undefined) return c; }   /* a soldier of the Crown afield near it (actors/crown.js; Session 3515), on a line of its own */
@@ -489,6 +490,7 @@ export class Foe extends Actor {
   token() { if (tokens.has(this)) return true; if (this.crowded()) return false; if (!this.boss && tokens.size && G.t - tokens.at < TURN) return false; tokens.add(this); tokens.at = G.t; return true; }
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
+    if (G.schools && G.schools.unseen(this)) return;   /* nothing rouses one that has lost you in shadow's dark (game/schools.js; its test links alone) */
     this.notice = 0; this.heardAt = null;
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
@@ -885,6 +887,7 @@ function table() {
   T.push(...mimicRows('vale'));
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   /* the jump `flask` (Session 3447): one wolf thirty metres from the wayshrine, which has not seen you */
+  if (flag('school_field')) T.push(...G.schoolsOf.rows());   /* the schools' practice field, on its test links alone (game/schoolfield.js) */
   if (flag('flask_wolf')) T.push({ id: 'flask:0', kind: 'wolf', x: FLASK_WOLF[0], z: FLASK_WOLF[1], yaw: 0 });
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */

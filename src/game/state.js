@@ -430,6 +430,8 @@ export function recalc(look) {
   p.canLeap = !!c.leap;
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
+  /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
+  G.schools = c.schools && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools ? G.schools.basics : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
