@@ -14,12 +14,13 @@ const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _r = new V3(), _f = new V3(), _d = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), _pt = new V3(), _q = new QT(), _i = new QT(), _m = new THREE.Matrix4();
 /* `w` how quick the swing is and `z` how soon it settles (two thirds of a second); `air` the air's pull at a metre a second and `start` that of a
    change of pace, both beside a weight of 1; `hip` and `back` how far a pull of 1 moves each, and `most` how far each may go, as the
-   slope of the thing; `stride` how a run shakes it; `far` where it is no longer worked out, metres from the player. First guesses */
-export const HANG = { w: 10, z: 0.55, air: 0.055, start: 0.045, hip: 0.5, back: 0.17, most: [0.62, 0.17], stride: 0.42, far: [10, 12.5], leg: 0.1 };
+   slope of the thing; `stride` how a run shakes it; `far` where it is no longer worked out, metres from the player. `saddle`: which way a blade at the hip points
+   on a horse, out over its flank and back; it had gone down through the horse. First guesses */
+export const HANG = { w: 10, z: 0.55, air: 0.055, start: 0.045, hip: 0.5, back: 0.17, most: [0.62, 0.17], stride: 0.42, far: [10, 12.5], leg: 0.1, saddle: [-0.5, -0.34, 0.8] };
 const RATE = 8;
 
 export class Hang {
-  constructor() { this.on = false; this.p = new V3(); this.v = new V3(); this.lv = new V3(); this.o = new V3(); this.ov = new V3(); }
+  constructor() { this.on = false; this.p = new V3(); this.v = new V3(); this.lv = new V3(); this.o = new V3(); this.ov = new V3(); this.sad = 0; }
   // it: the weapon, set where it rides on `bone`; cp, cq its place and lie there; k how free it is, 0 once a hand is on it
   step(an, dt, s, it, bone, cp, cq, k) {
     const P = G.player, near = P && P.anim !== an ? 1 - smooth(HANG.far[0], HANG.far[1], Math.hypot(s.x - P.pos.x, s.z - P.pos.z)) : 1;
@@ -45,8 +46,10 @@ export class Hang {
     /* it goes out from the body and never in: at the hip not toward the thigh nor ahead of it, on the back not into the back */
     const stop = (n, lo) => { if (this.o[n] < lo) { this.o[n] = lo; if (this.ov[n] < 0) this.ov[n] = 0; } };
     if (hip) { if (this.o.x > 0) { this.o.x = 0; if (this.ov.x > 0) this.ov.x = 0; } stop('z', Math.min(0, 0.05 - _r.z)); } else stop('z', 0);
-    _d.copy(_r).addScaledVector(this.o, near * k).normalize();
-    if (hip) this.clear(an, u.len || 0.8, cp, near);
+    this.sad += ((hip && P && P.anim === an && P.mode === 'ride' ? 1 : 0) - this.sad) * (1 - Math.exp(-6 * h));
+    _d.copy(_r); if (this.sad > 0.001) _d.lerp(_a.set(...HANG.saddle).normalize(), this.sad);
+    _d.addScaledVector(this.o, near * k).normalize();
+    if (hip && this.sad < 0.5) this.clear(an, u.len || 0.8, cp, near);
     it.quaternion.copy(_q.setFromUnitVectors(_r, _d)).multiply(cq);
     /* a thing across the back is held at the shoulder, not by its middle */
     if (!hip && !u.great) { _a.set(0, u.bow ? 0.45 : 0, u.bow ? 0 : -0.45).applyQuaternion(cq); _b.copy(cp).add(_a); _a.negate().applyQuaternion(_q); it.position.copy(_b).add(_a); }
