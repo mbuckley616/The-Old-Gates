@@ -6,6 +6,7 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { glowMesher, glowMesh } from './glow.js';   /* the North Door's cuts, in the gate's own light (Session 3514) */
 import { buildHamlet } from './hamlet.js';
+import { lodge } from './lodgings.js';   /* the inn's chamber let by the week (Session 3603), on a line of its own */
 import { buildAqueduct } from './aqueduct.js';
 import { buildFarmstead } from './farmstead.js';
 import { buildHarbour } from './harbour.js';
@@ -929,12 +930,11 @@ function innRoom(M, c) {
     M.ink(0x7e2e22, SURF.cloth, 0.06).box(bx, by + 0.215, bz + 0.18, bw - 0.02, 0.025, bl - 0.32); M.ink(0x7e2e22, SURF.cloth, 0.06).box(bx - bw + 0.02, by + 0.08, bz + 0.18, 0.012, 0.14, bl - 0.32).box(bx + bw - 0.02, by + 0.08, bz + 0.18, 0.012, 0.14, bl - 0.32);
     M.ink(0xc09a4a, SURF.cloth).box(bx, by + 0.242, bz + 0.62, bw - 0.01, 0.004, 0.05).box(bx, by + 0.242, bz - 0.2, bw - 0.01, 0.004, 0.05);
     B(bx, bz, bw + 0.06, bl + 0.02, U - 0.25, U + 0.65);
-    // the chest at its foot: planks, a lid, three iron bands over it, a hasp and a ring at each end
+    // the chest at its foot
     const cx = bx, cz = bz + bl + 0.42, cw = 0.46, cd = 0.27, ch = 0.25;
-    M.ink(0x5a3e26, SURF.wood, 0.08).box(cx, U + ch, cz, cw, ch, cd); M.ink(0x4e3520, SURF.wood, 0.06).box(cx, U + 2 * ch + 0.03, cz, cw + 0.02, 0.03, cd + 0.02);
-    for (let i = 0; i < 3; i++) M.ink(R.pick([0x5e4128, 0x553a22, 0x634529]), SURF.wood, 0.05).box(cx, U + 0.08 + i * 0.17, cz + cd + 0.002, cw - 0.01, 0.075, 0.004); /* its front in three planks */
-    M.ink(0x2a2a2e, 0, 0.04); for (const k of [-0.32, 0, 0.32]) M.box(cx + k, U + ch + 0.03, cz, 0.025, ch + 0.035, cd + 0.012).box(cx + k, U + 2 * ch + 0.065, cz, 0.025, 0.006, cd + 0.03);
-    M.box(cx, U + 2 * ch - 0.06, cz + cd + 0.02, 0.04, 0.08, 0.01).drum(cx, U + 2 * ch - 0.17, cz + cd + 0.035, 0.035, 0.035, 0.02, 8); M.ink(0x2a2a2e).log(cx - cw - 0.02, U + 0.36, cz, 0.05, 0.008, 8, Math.PI / 2).log(cx + cw + 0.02, U + 0.36, cz, 0.05, 0.008, 8, Math.PI / 2);
+    /* (the chest itself is world/lodgings.js's since Session 3603: hollow, and kept by the week. The three rolls its front's planks
+       took are still taken, so nothing raised after it has changed) */
+    for (let i = 0; i < 3; i++) R.pick([0x5e4128, 0x553a22, 0x634529]);
     B(cx, cz, cw + 0.03, cd + 0.03, U - 0.25, U + 0.6);
     // a stool by the bed's head with a candle on it; a rug beside the bed
     M.ink(C.wood, SURF.wood).drum(-4.55, U + 0.42, -3.72, 0.17, 0.17, 0.05, 8); M.ink(C.woodD, SURF.wood); for (let i = 0; i < 3; i++) { const a = i * 2.09; M.box(-4.55 + Math.cos(a) * 0.1, U + 0.21, -3.72 + Math.sin(a) * 0.1, 0.022, 0.21, 0.022); }
@@ -969,6 +969,9 @@ function innRoom(M, c) {
     out.doors.push({ id: 'inn:chamber', mesh: leaf, yaw: h.yaw, x: mid[0], z: mid[1], y: gy + U, dir: -1, open: 0 });
     const W = (x, z, y) => { const q = P(x, z); return { x: q[0], y: gy + y, z: q[1] }; };
     out.chamber = { bed: W(bx, bz, by + 0.25), chest: W(cx, cz, U + 2 * ch), door: W(-4.2, pz, U), head: W(bx, bz - bl, by + 0.25), side: W(bx + bw + 0.6, bz + 0.1, U) /* its head's end, and where one who gets out of it stands (game/rest.js; Session 3459) */ };
+    /* let by the week (world/lodgings.js; Session 3603): the chest its front to the door, pegs on the partition over the bed's foot, and the paper on the landing by the door */
+    out.lodging = { id: 'vale-room', zone: 'vale', at: [h.x, gy, h.z, h.yaw], y: U, kind: 'bound', chest: [cx, cz, Math.PI], pegs: { lay: [[ex - 0.13, U + 1.65, -1.75], [ex - 0.13, U + 1.35, -1.75]], wall: ex, face: -1 }, paper: [-3.1, U + 1.45, pz + 0.07, Math.PI], door: null };
+    { const q = P(-3.1, pz + 0.85); out.lodging.stand = { x: q[0], z: q[1], y: gy + U, yaw: h.yaw }; }   /* where one reads it: the jump `inn-rent` */
   }
   M.ink(C.wood, SURF.wood).box(-ix + 0.55, U + 0.25, iz - 0.4, 0.4, 0.25, 0.26); M.ink(C.iron).box(-ix + 0.55, U + 0.51, iz - 0.4, 0.41, 0.015, 0.27);
   B(-ix + 0.55, iz - 0.4, 0.42, 0.28, U - 0.1, U + 0.55);
@@ -1068,6 +1071,7 @@ function village(scene) {
   const M = new Mesher(11), R = rng('ashenmoor');
   for (const h of HOUSES) if (h.kind !== 'barn' && h.id !== 'farm' && !h.at) house(M, h, R);   /* `at`: one raised where it stands (the hamlet's) */
   for (const o of out.doors) scene.add(o.mesh);
+  out.spots.push(...lodge(scene, Z, out.lodging));   /* the inn's chamber, by the week (Session 3603) */
   // the well
   let s = SITES.well, y = H(s.x, s.z);
   M.at(s.x, y, s.z).ink(C.stone, SURF.stone, 0.12).drum(0, -0.5, 0, 1.15, 1.1, 1.35, 12, false); M.ink(0x15181c).drum(0, 0.78, 0, 0.82, 0.82, 0.02, 12, true); M.ink(C.stoneD, SURF.stone).drum(0, 0.8, 0, 1.18, 1.12, 0.08, 12, false);

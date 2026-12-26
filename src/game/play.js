@@ -34,6 +34,7 @@ import { FARMSTEAD } from '../world/farmstead.js';
 import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
+import { Lodgings } from '../world/lodgings.js';   /* the lids and the door of the rooms let by the week (Session 3603), on a line of its own */
 import { GLOWS } from '../world/cavedark.js';   /* a cave's lights that are not fires (Session 3488) */
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -574,7 +575,7 @@ export const Play = {
     }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
-    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick();
+    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick(); Lodgings.tick(p, dt);
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }

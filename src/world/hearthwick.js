@@ -22,6 +22,7 @@ import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
+import { lodge } from './lodgings.js';   /* the snug, let by the week (Session 3603), on a line of its own */
 import { U, HEAD, FOG } from '../render/shared.js';
 import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet, block } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
@@ -352,7 +353,7 @@ function inn(M, zone, out) {
   lantern(M, out, FD[0] - 0.45, 1.95, -d - 0.22, true); lantern(M, out, -w - 0.22, 1.95, YD[1] + 0.45, true);
   // ---- within: lit in pools by the hearth and the lanterns, at any hour
   const hearth = wp(HX, 0.9, iz - 0.9);
-  const LIT = M.lit = { ...hearth, r: 4.6, base: 0.22, also: [[-5.8, -2.6, 2.2, 3.0], [-0.8, 0.9, 2.2, 3.0], [1.0, -3.6, 2.2, 2.2], [6.2, 0.6, 2.1, 2.6], [-7.6, 1.0, 2.0, 1.8]].map(([lx, lz, y, r]) => ({ ...wp(lx, y, lz), r, base: 0.22 })) };
+  const LIT = M.lit = { ...hearth, r: 4.6, base: 0.22, also: [[-5.8, -2.6, 2.2, 3.0], [-0.8, 0.9, 2.2, 3.0], [1.0, -3.6, 2.2, 2.2], [6.2, 0.6, 2.1, 2.6], [-7.6, 1.0, 2.0, 1.8], [7.7, 0, 0.8, 2.4], [6.3, -4.4, 1.2, 1.4]].map(([lx, lz, y, r]) => ({ ...wp(lx, y, lz), r, base: 0.22 })) };
   /* the lining, in pieces of a metre and a half so the pools of light fall on the walls too */
   const cut = (a, b) => { const n = Math.max(1, Math.round((b - a) / 1.5)), o = []; for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]); return o; };
   const zS = (x0, x1, y0, y1, z, s) => { for (const [a, b] of cut(x0, x1)) for (const [p, q] of cut(y0, y1)) zF(M, a, b, p, q, z, s, 1); };
@@ -397,7 +398,6 @@ function inn(M, zone, out) {
   const seat = (lx, lz, hx) => { M.ink(C.wood, SURF.wood).box(lx, 0.44, lz, hx, 0.035, 0.17); M.ink(C.woodD, SURF.wood).box(lx - hx + 0.2, 0.2, lz, 0.04, 0.22, 0.14).box(lx + hx - 0.2, 0.2, lz, 0.04, 0.22, 0.14); B(lx, lz, hx, 0.17, -1, 0.48); };
   const mug = (lx, lz) => M.ink(0x6a5a44, SURF.wood, 0.1).drum(lx, 0.82, lz, 0.05, 0.045, 0.12, 6, true);
   table(-5.8, -3.2, 2.1, 0.42); seat(-5.8, -4.0, 1.9); seat(-5.8, -2.4, 1.9); for (const [a, b] of [[-7.2, -3.3], [-6.1, -3.05], [-4.6, -3.3], [-5.3, -3.1]]) mug(a, b); M.ink(0xa87a40, 0, 0.1).box(-6.6, 0.87, -3.2, 0.16, 0.06, 0.1, 0.4);
-  table(1.3, -3.9, 0.6, 0.55); stool(0.3, -3.9); stool(1.3, -2.95); mug(1.2, -3.8); mug(1.5, -4.05);
   /* a round table in the middle of the room */
   M.ink(C.wood, SURF.wood).drum(-0.8, 0.74, 1.6, 0.62, 0.62, 0.05, 12, true); M.ink(C.woodD, SURF.wood).drum(-0.8, 0, 1.6, 0.16, 0.08, 0.74, 6, false); { const q = P(-0.8, 1.6); zone.circle(q[0], q[1], 0.62, F - 1, F + 0.8); } mug(-0.9, 1.5); mug(-0.55, 1.8); stool(-1.75, 1.5); stool(-0.6, 2.6); stool(-0.5, 0.65);
   // the bar: a counter down the partition, three casks racked behind it, a shelf of mugs
@@ -412,7 +412,7 @@ function inn(M, zone, out) {
   M.ink(0x3a2a1a, SURF.wood).box(-ix + 0.5, CE - 0.03, 4.3, 0.46, 0.03, 0.75); B(-ix + 0.48, 3.65, 0.48, 1.4, -1, CE);
   // lanterns hung from the joists
   for (const [lx, lz] of [[-5.8, -2.6], [-0.8, 0.9], [1.0, -3.6]]) { M.ink(C.iron).box(lx, CE - 0.42, lz, 0.012, 0.22, 0.012).box(lx, CE - 0.62, lz, 0.09, 0.02, 0.09).box(lx, CE - 0.92, lz, 0.08, 0.02, 0.08); M.ink(0xffb060, SURF.ember, 0).box(lx, CE - 0.77, lz, 0.065, 0.13, 0.065, 0, 1); }
-  // the snug: two beds for travellers, a chest, a table with a candle, a rug
+  // a bed for the night, under the front window with a curtain to it (Session 3603: the snug it stood in is let by the week); and the snug: a bed, a fire, a chest, a table with a candle, a rug
   M.ink(0x7a3328, SURF.cloth, 0.08).box(5.6, 0.02, 0.3, 1.3, 0.008, 0.9);
   const bed = (lx, lz, s) => {   /* its head to the west wall; `s` the side one stands at */
     M.ink(C.woodD, SURF.wood).box(lx, 0.25, lz, 1.05, 0.25, 0.55).box(lx + 1.07, 0.6, lz, 0.05, 0.6, 0.58).box(lx - 1.07, 0.4, lz, 0.05, 0.4, 0.58);
@@ -420,9 +420,24 @@ function inn(M, zone, out) {
     B(lx, lz, 1.1, 0.58, -1, 0.7);
     const at = wp(lx, 0, lz), by = wp(lx - 0.1, 0, lz + s * 1.0); BEDS.push({ id: 'wick-inn:' + BEDS.length, x: at.x, y: F, z: at.z, yaw: h.yaw + Math.PI / 2, top: F + 0.63, stand: [by.x, by.z], zone: 'deepwood' });
   };
-  bed(7.4, 4.4, -1); bed(7.4, -4.4, 1);
-  M.ink(0x5a4028, SURF.wood).box(4.6, 0.3, 4.5, 0.5, 0.3, 0.32); M.ink(C.iron).box(4.6, 0.42, 4.17, 0.5, 0.03, 0.01); B(4.6, 4.5, 0.5, 0.32, -1, 0.6);
-  M.ink(C.wood, SURF.wood).box(8.0, 0.6, 0.4, 0.4, 0.03, 0.5).box(8.0, 0.3, 0.4, 0.05, 0.3, 0.05); B(8.0, 0.4, 0.4, 0.5, -1, 0.64); M.ink(0xe8dcc0, 0, 0).drum(8.0, 0.63, 0.3, 0.025, 0.025, 0.16, 5, true); M.ink(0xffb060, SURF.ember, 0).box(8.0, 0.84, 0.3, 0.018, 0.035, 0.018, 0, 1);
+  bed(1.65, -4.45, 1); bed(7.4, 4.4, -1);
+  /* the traveller's bed: a rail on two posts along its open side, its curtain drawn back to both ends, and a stool */
+  M.ink(C.woodD, SURF.wood); for (const x of [0.5, 2.8]) { M.box(x, 1.1, -3.84, 0.05, 1.1, 0.05).box(x, 2.12, -4.45, 0.04, 0.04, 0.62); B(x, -3.84, 0.06, 0.06, -1, 2.2); } M.box(1.65, 2.16, -3.84, 1.2, 0.04, 0.04);
+  for (const [x, s] of [[0.58, 1], [2.72, -1]]) for (let i = 0; i < 5; i++) M.ink(i % 2 ? 0x6e2c22 : 0x5c231b, SURF.cloth, 0.05).box(x + s * i * 0.065, 1.2, -3.84 + (i % 2) * 0.035, 0.036, 0.92, 0.02);
+  stool(0.2, -4.2);
+  /* the snug's hearth, on the back of the west stack: jambs and a lintel of stone, a breast to the ceiling, a small fire */
+  { const x = ix - 0.32; M.ink(C.stone, SURF.stone, 0.1).box(x, 0.55, -0.72, 0.32, 0.55, 0.22).box(x, 0.55, 0.72, 0.32, 0.55, 0.22).box(x, 1.28, 0, 0.32, 0.2, 0.94).box(x + 0.08, 2.18, 0, 0.24, 0.72, 0.72).box(x - 0.1, 0.05, 0, 0.5, 0.05, 0.9);
+    M.ink(C.timber, SURF.wood).box(x - 0.08, 1.52, 0, 0.32, 0.05, 1.02); M.ink(0x15110e, 0, 0.02).box(ix - 0.04, 0.6, 0, 0.03, 0.5, 0.5, 0, 1); M.ink(0x2a1c12, SURF.wood).log(x + 0.02, 0.2, 0, 0.07, 0.34, 6, Math.PI / 2).log(x + 0.08, 0.27, 0.05, 0.06, 0.3, 6, Math.PI / 2 + 0.4); M.ink(0xff7020, SURF.ember, 0).box(x + 0.04, 0.14, 0, 0.16, 0.04, 0.32, 0, 1);
+    mug(x - 0.2, -0.6); { const q = wp(x + 0.02, 0.3, 0); out.fires.push({ x: q.x, y: q.y, z: q.z, r: 0.5 }); } B(x, 0, 0.34, 0.96, -1, CE); B(x - 0.1, 0, 0.5, 0.9, -1, 0.1); }
+  /* the snug's door: the inn's own boards, ledged, on a hinge at the south side of the way through (world/lodgings.js swings it) */
+  { const D = new Mesher(3603), lw = PO[1] - PO[0] - 0.06, lh = DH - 0.05; D.lit = { x: 1, y: 1.3, z: 0.5, r: 3, base: 0.4 };
+    for (let i = 0; i < 5; i++) D.ink(C.door[0], SURF.wood, 0.1).box(0, lh / 2, lw * (i + 0.5) / 5, 0.03, lh / 2, lw / 10 - 0.005, 0, 0.88);
+    D.ink(C.woodD, SURF.wood); for (const y of [0.35, lh / 2, lh - 0.35]) D.box(0.04, y, lw / 2, 0.015, 0.06, lw / 2 - 0.03); D.ink(C.iron); for (const y of [0.35, lh - 0.35]) D.box(-0.036, y, lw * 0.32, 0.008, 0.03, lw * 0.32);
+    for (const s of [-1, 1]) D.box(s * 0.05, 1.0, lw - 0.12, 0.012, 0.09, 0.035).box(s * 0.085, 1.02, lw - 0.15, 0.012, 0.012, 0.06);
+    out.spots.push(...lodge(M.group, zone, { id: 'wick-room', zone: 'deepwood', at: [h.x, F, h.z, h.yaw], y: 0, kind: 'bound', chest: [5.55, 4.72, 0], pegs: { lay: [[PX[1] + 0.13, 1.75, 2.6], [PX[1] + 0.13, 1.45, 2.6], [PX[1] + 0.13, 1.15, 2.6]], wall: PX[1], face: 1 },
+      paper: [PX[0], 1.5, -2.35, Math.PI / 2], bed: [7.3, 3.4], door: { x: (PX[0] + PX[1]) / 2, z0: PO[0], z1: PO[1], h: DH, in: 1, room: [PX[1], -iz, ix, iz], leaf: D.mesh('door:wick-room') } })); }
+  /* its table, under the front window: a candle, a plate and a stool */
+  M.ink(C.wood, SURF.wood).box(6.1, 0.74, -4.7, 0.62, 0.03, 0.34).box(5.6, 0.37, -4.7, 0.04, 0.37, 0.28).box(6.6, 0.37, -4.7, 0.04, 0.37, 0.28); B(6.1, -4.7, 0.64, 0.36, -1, 0.78); M.ink(0xe8dcc0, 0, 0).drum(6.45, 0.77, -4.75, 0.025, 0.025, 0.16, 5, true); M.ink(0xffb060, SURF.ember, 0).box(6.45, 0.98, -4.75, 0.018, 0.035, 0.018, 0, 1); M.ink(0x8a7a60, SURF.plain, 0.05).drum(5.95, 0.77, -4.65, 0.11, 0.13, 0.015, 10, true); stool(6.1, -4.0);
   M.ink(C.iron).box(6.2, CE - 0.5, 0.6, 0.012, 0.3, 0.012); M.ink(0xffb060, SURF.ember, 0).box(6.2, CE - 0.9, 0.6, 0.06, 0.12, 0.06, 0, 1);
   M.lit = null;
   // ---- solid as drawn: the walls round their doorways, the floor above as a ceiling, the roof to stand on
@@ -805,7 +820,7 @@ let ROAD = [], LANDRAW = null;
 /* how each pad is walled, where it is not as the rest */
 const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, noRail: true }, millyard: { inset: 0.8 } };
 function build(g, zone, water) {
-  const M = new Mesher(34800), out = { smokes: [], fires: [], lamps: [], plumes: [], spots: [], chests: [] };
+  const M = new Mesher(34800); M.group = g;   /* (what the inn hangs a door and a chest on: world/lodgings.js) */ const out = { smokes: [], fires: [], lamps: [], plumes: [], spots: [], chests: [] };
   STALLS.length = 0; BEDS.length = 0;
   raise(M, zone, plan(LANDRAW, WALLS));
   /* each quay is one level deck: a kerb course along the water, open at the footbridge, and a threshold course where it meets the road */
