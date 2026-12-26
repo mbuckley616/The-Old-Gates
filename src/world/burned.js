@@ -19,6 +19,7 @@ import { heightAt as H } from './land.js';
 import { Mesher, SURF, kitMaterial } from './kit.js';
 import { HOUSES, SITES, ORATORY, RAZED } from './layout.js';
 import { PITCHES } from './market.js';
+import { roofOver } from './shelter.js';
 import { U } from '../render/shared.js';
 import { Air } from '../fx/burnedair.js';
 import { clamp, rng, smooth } from '../core/util.js';
@@ -60,18 +61,20 @@ class Cut {
     g.computeBoundingSphere(); const m = new THREE.Mesh(g, kitMaterial()); m.name = name; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.p = this.n = this.c = this.s = null; return m;
   }
 }
-const MAX = 0.5, dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
-function split(a, b, c, out) {
+const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+function split(a, b, c, out, MAX = 0.5) {
   const ab = dist2(a, b), bc = dist2(b, c), ca = dist2(c, a), m = Math.max(ab, bc, ca); if (m <= MAX * MAX) { out.push([a, b, c]); return; }
-  if (m === ab) { const q = half(a, b); split(a, q, c, out); split(q, b, c, out); } else if (m === bc) { const q = half(b, c); split(a, b, q, out); split(a, q, c, out); } else { const q = half(c, a); split(a, b, q, out); split(q, b, c, out); }
+  if (m === ab) { const q = half(a, b); split(a, q, c, out, MAX); split(q, b, c, out, MAX); } else if (m === bc) { const q = half(b, c); split(a, b, q, out, MAX); split(a, q, c, out, MAX); } else { const q = half(c, a); split(a, b, q, out, MAX); split(q, b, c, out, MAX); }
 }
 /* `each(mid, surf, inner, n)`: null to take it away, or [how black 0 to 1, its new surface, how thick a back it is given] */
-function carve(C, src, v0, v1, each) {
+function carve(C, src, v0, v1, each, stays = null) {
   const P = src.position.array, N = src.normal.array, K = src.color.array, S = src.aSurf.array, bits = [], edges = new Map();
   const key = (a, b) => { const f = (q) => Math.round(q[0] * 200) + ',' + Math.round(q[1] * 200) + ',' + Math.round(q[2] * 200), x = f(a), y = f(b); return x < y ? x + '|' + y : y + '|' + x; };
   for (let i = v0; i < v1; i += 3) {
     const V = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2], K[k * 3], K[k * 3 + 1], K[k * 3 + 2]], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], s0 = S[i * 2], inner = s0 > 15.5, s = Math.round(inner ? s0 - 16 : s0);
     bits.length = 0; split(V(i), V(i + 1), V(i + 2), bits);
+    /* `stays(q, surf)`: whether a point is under the ragged line: a face it crosses is cut finer, or a break is a row of saw's teeth */
+    if (stays && !inner && bits.length) for (let j = bits.length - 1; j >= 0; j--) { const [a, b, c] = bits[j], k = stays(a, s) + stays(b, s) + stays(c, s); if (k > 0 && k < 3) { bits.splice(j, 1); split(a, b, c, bits, 0.15); } }
     for (const [a, b, c] of bits) {
       const m = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], r = each(m, s, inner, n, a, b, c); if (!r) continue;
       const [soot, surf, thick] = r, tone = (q) => { const k = clamp(typeof soot === 'function' ? soot(q) : soot, 0, 1), g = (q[3] + q[4] + q[5]) / 3; return [q[0], q[1], q[2], (q[3] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.93 * k) + 0.004, (q[4] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.94 * k) + 0.0035, (q[5] * (1 - k * 0.6) + g * k * 0.6) * (1 - 0.945 * k) + 0.003]; };
@@ -91,6 +94,7 @@ function house(C, M, E, h, src, R) {
   const st = STATE[h.id], part = G.builtOf.vale.parts[h.id], F = frameOf(h), gy = H(h.x, h.z), w = h.w / 2, d = h.d / 2, dx = doorX(h), tall = h.kind === 'inn' ? 5.1 : 2.5, fl = gy + BASE, eaves = fl + tall, L = [0, 0];
   const top = (x, z) => fl + Math.max(0, st.top(x, z, w, d, dx) + rag(x, z, st.seed)), foot = (x, z) => Math.abs(x) < w + 0.2 && Math.abs(z) < d + 0.2, chim = (x, z) => x > w - 1.15 && Math.abs(z - d * 0.15) < 0.75;
   const stain = (q) => { const [x, z] = F.to(q[0], q[2]), y = q[1] - fl; return { x, z, y, n: noise(q[0] * 0.8 + q[1] * 0.5, q[2] * 0.8 - q[1] * 0.7) }; };
+  M.at(h.x, fl - 0.05, h.z, h.yaw).ink(st.stands ? INK.stone : INK.ashD, SURF.stone).box(0, 0, 0, w + 0.095, 0.036, d + 0.095);   /* the plinth's ledge, which the village's own mesh leaves open */
   if (st.stands) {   /* smoke has been at it: black over its doors and windows and under its eaves, its thatch gone at one end */
     const mild = st.mild || 1, sootAt = (q) => { const s = stain(q), up = smooth(0.7, tall + 0.4, s.y), near = Math.max(0, 1 - Math.abs(s.x - dx) / 1.3) * smooth(1.2, 2.3, s.y) * (s.z < 0 ? 1 : 0.3); return mild * clamp(0.14 + up * (0.25 + 0.75 * s.n) + near * 0.7, 0, 0.94); };
     carve(C, src, part[0][0], part[1][0], (m, s, inner, n) => {
@@ -99,7 +103,7 @@ function house(C, M, E, h, src, R) {
       if (s === SURF.thatch && Math.abs(x) < w + 0.8 && Math.abs(z) < d + 0.9 && over) { if (gone(x, z)) return null; let e = 0; for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [1.3, 0], [-1.3, 0]]) if (gone(x + a, z + b)) e += 0.3; return [mild * clamp(0.25 + 0.4 * noise(m[0], m[2]) + e, 0, 0.98), s, inner ? 0 : 0.16]; }
       if (s === SURF.window) return st.home ? [0, s] : [0.9, SURF.plain];
       return inner ? [0, s, 0, true] : [sootAt, s];
-    });
+    }, (q, s) => { if (s !== SURF.thatch) return 1; const [x, z] = F.to(q[0], q[2]); return q[1] > eaves - 0.35 && st.roof(x, z) ? 0 : 1; });
     if (h.id !== 'edna') { M.at(h.x, eaves - 0.05, h.z, h.yaw).ink(INK.coal, SURF.wood, 0.2).box(0, 0, 0, w - 0.05, 0.03, d - 0.05); }
     if (h.id !== 'c6') rafters(M, E, h, gy, w, d, eaves, [-1, 1], st, R, (x, z) => st.roof(x, z));
     return;
@@ -122,7 +126,7 @@ function house(C, M, E, h, src, R) {
     if (h.id === 'forge') { const k = Math.hypot(m[0] - SITES.anvil.x, m[2] - SITES.anvil.z); if (k < 0.9) return [0.35, s]; if (y > 1.3 && s !== SURF.stone && !(x < 0 && y < 1.75)) return null; return [s === SURF.stone ? 0.45 : 0.9, s]; }
     if (h.id === 'inn' && y > 1.6) return x > dx - 1.75 && y < 2.8 ? null : [0.85, s];
     if (y > -0.3 + 1.1 * noise(m[0] * 0.7, m[2] * 0.7) + 0.35) return null; return [0.86, s];
-  });
+  }, (q, s) => { if (s !== SURF.plaster && s !== SURF.wood) return 1; const [x, z] = F.to(q[0], q[2]); if (st.door && z < -d + 0.12 && foot(x, z) && Math.abs(x - dx) < 0.54 && q[1] < fl + 2) return 0; return !foot(x, z) || q[1] < top(clamp(x, -w, w), clamp(z, -d, d)) ? 1 : 0; });
   /* its solids: the walls as high as they stand, its chimney, and its floor to walk on */
   Z.floor(h.x, h.z, w + 0.1, d + 0.1, h.yaw, fl);
   const run = (n, at, hx, hz) => { for (let i = 0; i < n; i++) { const [x, z] = at((i + 0.5) / n), t = top(x, z), open = z < -d + 0.35 && Math.abs(x - dx) < 0.62; if (t - fl > 0.45 && !open) { const q = F.out(x, z); Z.box(q[0], q[1], hx(n), hz(n), h.yaw, gy - 1, Math.min(t, eaves + 3)); } } };
@@ -131,7 +135,7 @@ function house(C, M, E, h, src, R) {
   { const q = F.out(w - 0.55, d * 0.15); Z.box(q[0], q[1], 0.45, 0.45, h.yaw, gy - 1, fl + Math.min(st.chim, tall + 3)); }
   if (st.rafters) rafters(M, E, h, gy, w, d, eaves, st.rafters, st, R, null);
   /* the floor under what came down on it: ash in drifts, and beams across one another */
-  for (let i = 0; i < 26; i++) { const x = R.range(-w + 0.5, w - 0.5), z = R.range(-d + 0.5, d - 0.5), r = R.range(0.35, 0.95), q = F.out(x, z); M.at(q[0], fl - 0.05, q[1], R.range(0, 6)).ink(R.pick([INK.ashD, INK.char, INK.ash, INK.coal]), SURF.plain, 0.25).drum(0, 0, 0, r, r * 0.35, R.range(0.12, 0.3), 7, true, 0.6); }
+  for (let i = 0; i < 26; i++) { const r = R.range(0.35, 0.95), x = R.range(-w + 0.3 + r, w - 0.3 - r), z = R.range(-d + 0.3 + r, d - 0.3 - r), q = F.out(x, z); M.at(q[0], fl - 0.05, q[1], R.range(0, 6)).ink(R.pick([INK.ashD, INK.char, INK.ash, INK.coal]), SURF.plain, 0.25).drum(0, 0, 0, r, r * 0.35, R.range(0.12, 0.3), 7, true, 0.6); }
   for (let i = 0; i < st.fallen; i++) {
     const x = R.range(-w + 1, w - 1), z = R.range(-d + 0.9, d - 0.9), l = R.range(1.0, Math.min(2.3, d - 0.4)), up = R.range(0.1, 0.42), q = F.out(x, z), yaw = R.range(0, PI);
     const a = [-l, 0.14, 0], b = [l, 0.14 + (i % 3 ? 0 : up * 2.4), 0]; M.at(q[0], fl, q[1], yaw); beam(M, a, b, 0.085, INK.char); E.on(M.m, a, b, 0.09, R, st.embers);
@@ -287,7 +291,7 @@ export const Burned = {
   update(dt, camera) {
     const want = G.zone === 'vale' && !!flag('burned'); if (want !== on) set(want); if (!on) return;
     const c = camera.position, k = smooth(190, 70, Math.hypot((c.x - BURN.x) * 0.85, c.z - BURN.z)), p = G.player;
-    made.air.update(dt, camera, k); this.light(k); G.still = Math.max(k, 0);
+    made.air.update(dt, camera, roofOver('vale', c.x, c.y, c.z) ? 0 : k); this.light(k); G.still = Math.max(k, 0);
     /* a beam settles, now and again */
     settleT -= dt; if (settleT <= 0 && k > 0.5) { settleT = 11 + 17 * noise(G.t, 4); const f = SMOKES[Math.floor(noise(G.t, 9) * 5) % 5]; say('burned_settle', { x: f.x, y: f.y, z: f.z }, 0.9); }
     void p;
