@@ -196,7 +196,7 @@ export const LOFT = {
   doors: () => [
     { id: ID + ':in', zone: 'iron-inn', ...DOOR_IN, r: 1.45, door: true, label: '', when() { this.label = paid(ID) ? 'Go up to your room (' + daysLine(ID) + ')' : lapsed(ID) ? 'Locked. The rent has run out' : 'Locked. This room is to rent'; return true; },
       act: (q, play) => { if (paid(ID)) { fresh = true; play.enterZone(ID, { ...inIt }); } else { say('deny'); G.Panels.open('rent', { id: ID }); } } },
-    { id: ID + ':board', zone: 'iron-inn', x: -3.35, z: -3.4, y: 0, r: 1.35, label: '', when() { this.label = paid(ID) ? 'Your room upstairs: ' + daysLine(ID) : lapsed(ID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: ID }) },
+    { id: ID + ':board', zone: 'iron-inn', x: -3.55, z: -4.85, y: 0, r: 1.5, label: '', when() { this.label = paid(ID) ? 'Your room upstairs: ' + daysLine(ID) : lapsed(ID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: ID }) },
     { id: ID + ':out', zone: ID, x: inIt.x, z: inIt.z, y: R.low, r: 1.4, label: 'Go out to the gallery', door: true, act: (q, play) => play.enterZone('iron-inn', { x: DOOR_IN.x + 0.35, z: DOOR_IN.z, yaw: -Math.PI / 2, y: DOOR_IN.y, name: 'The Inn in Low Town' }) },
   ],
   tick(p, dt) {
@@ -205,7 +205,7 @@ export const LOFT = {
   },
   jumps: () => ({
     'ironhaven-room': { name: 'Ironhaven: a room of your own', what: 'the room you rent at the top of the inn, in the morning, paid for two weeks. The chest is before you with a few things in it, your pack is full, and the window over the bed looks out on the city', hour: 8.4, zone: ID, say: 'Your room at the inn. The chest is yours to fill.', at: [CHEST[0] + 0.35, CHEST[2] + 1.35, 0.15], y: F, setup() { ready(true); } },
-    'ironhaven-room-rent': { name: 'Ironhaven: a room to rent', what: 'at the desk inside the inn, with 400 gold and no room yet. The paper on the board rents you one; its door is up the stair, at the end of the gallery', hour: 17.2, zone: 'iron-inn', say: 'Read the board, then go up the stair.', at: [-2.5, -3.5, Math.PI / 2], y: 0, setup() { ready(false); } },
+    'ironhaven-room-rent': { name: 'Ironhaven: a room to rent', what: 'at the desk inside the inn, with 400 gold and no room yet. The paper on the board rents you one; its door is up the stair, at the end of the gallery', hour: 17.2, zone: 'iron-inn', say: 'Read the board, then go up the stair.', at: [-2.45, -4.7, Math.PI / 2 - 0.1], y: 0, setup() { ready(false); } },
   }),
 };
 /* the two jump-ins' saves, made with the game's own named changes */
