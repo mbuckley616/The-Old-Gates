@@ -18,10 +18,13 @@ import { lambert, mergeGeos, paint } from '../render/shared.js';
 
 const FLAG = 'faces-range';
 export const STEPS = 7, SEED = { man: 3, woman: 5 };
-const MAN = () => ({ ...bodyOf({ skin: 'tan', hair: 'short', tint: 'black' }), tunic: 0x4a5a48, sleeve: 0x8a8672 });
-const WOMAN = () => ({ ...bodyOf({ skin: 'tan', hair: 'bun', tint: 'brown' }), woman: true, tunic: 0x5a4660, sleeve: 0x8a8672 });
+/* seven different people of each, not one face moved along: a skin, a hair, its colour, a beard and a build each */
+const MEN = [['olive', 'bald', 'dark', 'none', 'broad'], ['fair', 'short', 'grey', 'short', 'middling'], ['tan', 'tail', 'brown', 'none', 'slight'], ['pale', 'short', 'red', 'full', 'middling'], ['brown', 'short', 'black', 'none', 'broad'], ['fair', 'long', 'straw', 'short', 'middling'], ['tan', 'short', 'dark', 'none', 'middling']];
+const WOMEN = [['fair', 'bun', 'grey', 'none', 'broad'], ['tan', 'tail', 'dark', 'none', 'middling'], ['pale', 'long', 'red', 'none', 'slight'], ['olive', 'bun', 'black', 'none', 'middling'], ['fair', 'tail', 'straw', 'none', 'middling'], ['brown', 'long', 'black', 'none', 'slight'], ['tan', 'long', 'auburn', 'none', 'middling']];
+const CLOTH = [0x4a5a48, 0x5a4660, 0x6a4630, 0x3c6054, 0x7c3a32, 0x3a4a5a, 0x80602c];
+const body = (woman, i) => { const [skin, hair, tint, beard, build] = (woman ? WOMEN : MEN)[i]; return { ...bodyOf({ skin, hair, tint, beard, build }), ...(woman ? { woman: true, skirt: 'long', dress: CLOTH[(i + 3) % 7] } : null), tunic: CLOTH[(i + (woman ? 3 : 0)) % 7], sleeve: 0x8a8672 }; };
 /* one of the scale: the look of the i-th of seven (0 the plainest) */
-export const rangeLook = (woman, i) => ({ ...(woman ? WOMAN() : MAN()), fair: i / (STEPS - 1), faceSeed: (woman ? SEED.woman : SEED.man) + i * 7 });
+export const rangeLook = (woman, i) => ({ ...body(woman, i), fair: i / (STEPS - 1), faceSeed: (woman ? SEED.woman : SEED.man) + i * 7 });
 /* in the row's own space (x along the row, z back from the road): [the words over it, x, z, its look] */
 export const ROW = () => {
   const rows = [['Plainest man', 1.5, 0, rangeLook(false, 0)], ['Fairest man', 0.5, 0, rangeLook(false, STEPS - 1)], ['Fairest woman', -0.5, 0, rangeLook(true, STEPS - 1)], ['Plainest woman', -1.5, 0, rangeLook(true, 0)]];
