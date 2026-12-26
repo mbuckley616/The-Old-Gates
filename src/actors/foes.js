@@ -23,6 +23,7 @@ import { gangs } from './band.js';   /* groups (Session 3529), on a line of its 
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { COLOSSUS, attachColossus, colossusRow } from './colossus.js';   /* the stone giant, whole in files of its own (Session 3593) */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
+import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from './faolchu.js';   /* the Faolchú, whole in files of its own (Session 3681) */
 import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, whole in files of its own (Session 3592) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
@@ -388,6 +389,7 @@ const KINDS = {
   colossus: COLOSSUS,
   ember: EMBER,
   /* the creature of ice (Session 3592; a draft name): all of it is in actors/ice.js. Made only where the jump-in `ice` sets its flag */
+  faolchu: FAOLCHU, 'faolchu-torn': TORN,
   ice: ICE,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
@@ -487,6 +489,10 @@ export class Foe extends Actor {
       attachColossus(this, T, o);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
+    } else if (o.kind === 'faolchu') {
+      attachFaolchu(this, T);
+    } else if (o.kind === 'faolchu-torn') {
+      attachTorn(this, T);
     } else if (o.kind === 'ice') {
       attachIce(this, T);
     } else if (o.kind === 'mimic') {
@@ -950,6 +956,7 @@ function table() {
   if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));
   if (flag('ember')) T.push(emberRow());
   /* the creature of ice, the same way (Session 3592; actors/ice.js lays the floor) */
+  if (flag('faolchu')) T.push(faolchuRow());
   if (flag('ice')) T.push(iceRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());

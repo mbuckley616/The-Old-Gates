@@ -378,7 +378,7 @@ export class Player extends Actor {
     if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
     if (this.mode === 'move') {
       /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
-      this.block = ctl && I.down('block') && this.grounded && !(this.ward && !this.basics && this.mp < 1);
+      this.block = ctl && I.down('block') && this.grounded && !(this.ward && !this.basics && this.mp < 1) && !(this.guardOff > G.t);   /* `guardOff`: until when it is held aside by another's hand (actors/faolchu.js; Session 3681) */
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
