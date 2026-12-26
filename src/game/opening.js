@@ -68,7 +68,7 @@ export const WANTS = [
 const SAID = { base: 0.9, per: 0.035, pause: 1.4 }, RISE = { secs: 1.5, gap: 0.22, motes: 34 };
 /* the four things, from west to east: [what is laid, the mesh, the word for it, how it is turned to stand: a quarter
    turn that puts its point down (-1) or up (1), or as it is made (0)] */
-const THINGS = [['sword', 'rusty', 'the sword', -1], ['bow', 'wornbow', 'the bow', 0], ['staff', 'staff', 'the staff', 1], ['wand', 'wand', 'the wand', 1]];
+const THINGS = [['sword', 'rustsword', 'the sword', -1], ['bow', 'oldbow', 'the bow', 0], ['staff', 'staff', 'the staff', 1], ['wand', 'wand', 'the wand', 1]];
 /* What each is raised on (Michael, 17 Dec 2026: "raise the weapons onto marble pedestals of some sort in the glass
    intro, and separate them a bit more"; Session 3285): a stand of pale marble, on an arc about where you first stand,
    so that each faces you. `arc` is the arc's radius and `step` the angle from one to the next (2.4 m apart; they lay

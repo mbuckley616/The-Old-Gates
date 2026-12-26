@@ -43,7 +43,7 @@ export const TIER = [
   { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
 ];
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
-const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */];
+const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */, 'rustsword', 'ironsword', 'steelsword' /* Session 3627 */];
 
 // ---- what each looks like
 const protos = {}, V3 = THREE.Vector3, _box = new THREE.Box3(), _v = new V3(), _c = new V3();
