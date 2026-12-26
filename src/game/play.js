@@ -107,7 +107,7 @@ function buildProps() {
   const addHerb = (h) => { const mesh = plant(h); mesh.visible = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false, zone: h.zone || 'vale', kind: h.kind || 'moonwort' }); };
   const take = (id, out) => { for (const h of out.herbs || []) addHerb({ ...h, zone: h.zone || id }); for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
   if (G.built) vale();
-  G.on('built', (id, out) => (id === 'vale' ? vale() : take(id, out))); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
+  G.on('built', (id, out) => (out === G.built ? vale() /* (the vale itself; a place of its own that is put up later says 'vale' too: actors/gargoyle.js) */ : take(id, out))); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
 }
 function syncProps() {

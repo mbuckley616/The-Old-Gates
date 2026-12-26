@@ -17,6 +17,7 @@ import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
 import { REGIONS, root, regionOf, isNear, landAhead } from './world/regions.js';
+import { give as giveRests } from './world/wayshrines.js';
 import { FAR, comeFar, farAhead } from './world/far.js';   /* Ironhaven's files, after the start (Session 3669) */
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
@@ -110,7 +111,7 @@ async function boot() {
   G.flora = new Flora(scene, 1);
   const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
   if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
-  else G.region = null;   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
+  else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
   G.life = new Lives(scene, first);   /* every region's, by its own table (Session 3493) */

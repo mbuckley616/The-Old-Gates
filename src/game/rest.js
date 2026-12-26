@@ -49,7 +49,7 @@ const V3 = THREE.Vector3, _m = new V3(), _c = new V3(), _a = new V3(), _mv = [0,
    The names are plain drafts, his to change */
 export const POINTS = {
   crypt: { region: 'vale', zone: 'vale', kind: 'shrine', name: 'The Wayshrine by the Crypt', travel: true, seat: 1.55, back: true, at: () => SITES.shrine },
-  inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, get cost() { return paid('vale-room') ? 0 : 5; } /* nothing while its week is paid (game/lodging.js; Session 3603) */, at: () => G.built.chamber.bed },
+  inn: { region: 'vale', zone: 'vale', kind: 'bed', name: 'The Hammer and Sheaf', travel: true, get cost() { return paid('vale-room') ? 0 : 5; } /* nothing while its week is paid (game/lodging.js; Session 3603) */, at: () => (G.built ? G.built.chamber.bed : { x: -58.02, z: 171.55 }) /* the bed by its numbers, where a start was made elsewhere and the vale is not yet built (Session 3669) */ },
   camp: { region: 'vale', zone: 'vale', kind: 'fire', name: 'The Crown’s Fire', travel: false, seat: 1.75, back: false, at: () => ({ x: SITES.camp.x + 6, z: SITES.camp.z + 2.2 }) },
 };
 /* A place gives a rest point from its own module (Session 3487; world/wayshrines.js is the first): `addPoint(id, row)`,
@@ -310,6 +310,7 @@ export const Rest = {
     /* the bed you rent has a way into it of its own, at the bed: the price Nessa asks */
     for (const id in POINTS) bedSpot(id); ready = true;   /* every bed's, the towns' too (Session 3502) */
     G.on('found', syncLights);
+    G.on('built', (id, out) => { if (out === G.built) syncLights(); });   /* the vale, made after a start elsewhere (main.js; Session 3669) */
     G.on('panel', (name) => { if (!st.on) return; if (name) RestMenu.hide(); else { Input.release(); draw(); } });
     G.on('hit', (att, tgt) => { if (st.on && tgt === G.player) end(true); });
     G.on('skills', () => draw(true)); G.on('inv', () => draw(true));
