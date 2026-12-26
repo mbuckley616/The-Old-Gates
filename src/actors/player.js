@@ -66,7 +66,7 @@ function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite 
    noticeable"). An undyed shirt with a frayed hem and a cord for a belt, bare forearms, torn trousers, bound feet: no
    shoulder pieces, no bracers, no gold hem, no leather. `leather` and `trim` are the belt and its buckle once a coat is
    worn over the shirt. `rags` is read by both bodies (actors/rig.js, actors/figure.js and figure-wear.js) */
-export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x9a8d74, sleeve: 0x93866e, trousers: 0x5e5546, boots: 0x80735c, bootTop: 0.16, leather: 0x3a2a1a, trim: 0x9a7a3a, patch: 0x6f6654, skirt: 'tunic', rags: true };
+export const HERO = { skin: 0xc79a76, hair: 0x2a1c14, hairStyle: 'short', tunic: 0x9a8d74, sleeve: 0x93866e, trousers: 0x5e5546, boots: 0x80735c, leather: 0x3a2a1a, trim: 0x9a7a3a, patch: 0x6f6654, skirt: 'tunic', rags: true };
 
 // The glide, a prototype (Session 3156, Michael's 5A): metres a second forward and down, how fast it turns, magicka a
 // second, and the least magicka it will begin on. Spent, a glider falls like anyone (his 2B): a landing over 17 a

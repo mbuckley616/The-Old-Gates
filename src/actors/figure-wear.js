@@ -156,9 +156,12 @@ export function wearing(M, s, Q, K, body) {
         M.loft([0.78, 0.672, 0.655], ns, (y, c, sn, j, i) => { const t = U(y), q = sect(c, sn, t[1] * k, t[2] * k, t[3] * k, 2.3), p = [q[0], y + (j === 2 && mail ? (i % 2 ? 0.014 : -0.006) : 0), 0.004 + q[1]]; return { p, c: mul(worn(armour, p, 0.03), mail ? 0.84 + 0.26 * ((i + j) % 2) : 0.9), w: wTunic(p[0], y) }; });
         M.loft([0.655, 0.7], ns, (y, c, sn, j) => { const t = U(y), f = j ? 0.8 : 0.96, q = sect(c, sn, t[1] * k * f, t[2] * k * f, t[3] * k * f, 2.3); return { p: [q[0], y, 0.004 + q[1]], c: dark, w: wTunic(q[0], y) }; });
       }
+      /* in rags (Session 3635) the hem is the shirt's own cloth, frayed and uneven, with a patch sewn on the skirt's front;
+         `skirtK` is a skirt that much fuller at the hem (boiled leather stands off the leg) */
+      const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || 1, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
       skirt = hang({
-        K: Kc, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, inside: [0.04], sub: s.coat ? 1 : 2,
-        col: (y, fold, p) => (y < hemTop ? mul(edge, 0.9 + 0.1 * fold) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
+        K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
+        col: (y, fold, p) => (y < hemTop ? (rag ? mul(worn(coat, p, 0.1), 0.66 + 0.1 * fold) : mul(edge, 0.9 + 0.1 * fold)) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
       });
     }
     if (s.apron && skirt) {
@@ -293,7 +296,7 @@ export function wearing(M, s, Q, K, body) {
     M.tag = 'body';
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
-    if (B && s.bracer === undefined && !s.gauntlet) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
+    if (B && s.bracer === undefined && !s.gauntlet && !s.rags) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
   };
 
   // ---- the legs: a steel greave's keel, wing and lips; a soft boot's turned top and straps
