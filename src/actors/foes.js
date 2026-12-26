@@ -7,7 +7,8 @@ import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
-import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';   /* the dead's own bodies, by place (Session 3636) */
+import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
+import { deadWays, WALL } from './deadways.js';   /* the shield soldier and the one that rises (Session 3643) */   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { buildBear, BearAnim, BEAR } from './bear.js';
@@ -485,7 +486,7 @@ export class Foe extends Actor {
       if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
-      if (o.kind === 'dead') deadLife(this, o);
+      if (o.kind === 'dead') { deadLife(this, o); deadWays(this, o); }
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
@@ -718,7 +719,7 @@ export class Foe extends Actor {
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
            second after the string is let go, which is longer than the arrow is in the air */
         if (tg.drawing) { this.wary = G.t; if (d > HURRY.far) this.hurryT = G.t; }
-        this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34));
+        this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34) || (!!this.wall && d < WALL.near) /* a shield soldier's is up all the way in (actors/deadways.js) */);
       }
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }

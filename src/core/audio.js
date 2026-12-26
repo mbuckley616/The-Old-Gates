@@ -25,6 +25,7 @@ import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
 import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
 import { ironSounds, buildIron } from './ironsounds.js';   /* Ironhaven at work (Session 3568) */
+import { deadSounds } from './deadsounds.js';   /* the shield soldier and the one that rises (Session 3643) */
 import { emberSounds, buildEmbers, buildShutwind } from './embersounds.js';   /* the Crypt of Embers (Session 3618) */
 import { furnaceSounds, buildFurnace } from './furnacesounds.js';   /* inside the Furnace House (Session 3584) */
 import { Chatter, tableSounds } from './chatter.js';   /* the voices of whoever is about (Session 3621) */
@@ -358,6 +359,7 @@ def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 5
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
 tableSounds(def, { tone, hiss, filt });   /* cups, plates, pages and dice (core/chatter.js; Session 3621) */
+deadSounds(def, { tone, hiss });   /* a blade turned on old boards; bones falling, stirring, rising (core/deadsounds.js; Session 3643) */
 emberSounds(def, { tone, hiss, trem, filt });   /* the Crypt of Embers: ash, its dead, its fires (core/embersounds.js; Session 3618) */
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
 diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
