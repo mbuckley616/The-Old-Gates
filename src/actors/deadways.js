@@ -64,6 +64,8 @@ function riser(f) {
   const dust = (n, up) => { if (!G.fx || !G.fx.soft) return; for (let k = 0; k < n; k++) G.fx.soft.emit(f.pos.x + (Math.random() - 0.5) * 0.9, f.pos.y + 0.1 + Math.random() * 0.3, f.pos.z + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.6, up * (0.3 + Math.random() * 0.6), (Math.random() - 0.5) * 0.6, 0.9 + Math.random(), 0.26, 0.5, 0.47, 0.4, 0.35, 0.25, 1.1, 0.3); };
   const stand = () => { R.down = false; R.rose = true; R.t = 0; f.hp = Math.max(1, Math.ceil(f.hpMax * RISE.hp)); f.mode = 'move'; f.mt = 0; f.post = 0; f.act = null; f.cool = 0.9; f.vel.set(0, 0, 0); for (const bone of f.rig.list) bone.position.copy(R.rest[bone.name]); f.anim.lastMode = null; };
   f.onDie = (from, kx, kz) => {
+    /* the blow that felled it is still going through it: the heap cannot be ended until it is down */
+    if (R.down && R.t < RISE.fall) { f.hp = 1; return; }
     if (R.rose || R.down || f.riser !== R) { if (R.down) { R.ended = true; R.burst = 0; say('bones_fall', f.pos); dust(16, 1.6); } R.down = false; return proto.onDie.call(f, from, kx, kz); }
     /* the first time: it comes apart, and is not dead */
     R.down = true; R.t = 0; R.said = 0; R.heap = R.heap || heapOf(f); R.from = {}; for (const bone of f.rig.list) R.from[bone.name] = bone.quaternion.clone(); R.hip0 = b.hips.position.y;
