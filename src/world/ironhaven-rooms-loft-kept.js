@@ -26,7 +26,7 @@ export class Kept {
   }
   put(k, at, how) {
     const kind = shapeOf(ITEMS[k]), m = kind && heldItem(kind); if (!m) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const sz = g.boundingBox.getSize(new THREE.Vector3());
-    if (how === 'face') m.rotation.y = -Math.PI / 2; else if (how === 'stand' && sz.z > sz.y) m.rotation.set(Math.PI / 2, 0, 0);
+    if (how === 'face') m.rotation.y = sz.x < sz.z ? Math.PI : Math.PI / 2; /* its face to the room */ else if (how === 'stand' && sz.z > sz.y) m.rotation.set(Math.PI / 2, 0, 0);
     /* its middle to the peg, whatever its own origin (a hilt) is */
     g.boundingBox.getCenter(_v).applyEuler(m.rotation); m.position.set(at[0], at[1], at[2]).sub(_v); this.add(m);
   }

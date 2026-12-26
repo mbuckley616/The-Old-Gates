@@ -86,8 +86,8 @@ export function chestLeaf(h, close, T) {
   function draw() {
     if (!LET[id]) return; const old = lists[side];
     lists.pack = sorted(S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k])); lists.chest = sorted(kept(id).map((q) => q[0]));
-    /* what was lit has all gone over: the light goes to what stood after it, and to the other page only if this one is bare */
-    if (!lists[side].includes(sel)) { const nextOnes = old.slice(old.indexOf(sel) + 1).concat(old.slice(0, Math.max(0, old.indexOf(sel))).reverse()); sel = nextOnes.find((k) => lists[side].includes(k)) || lists[side][Math.min(at, lists[side].length - 1)] || null; if (!sel) { const o = side === 'pack' ? 'chest' : 'pack'; if (lists[o].length) { side = o; sel = lists[o][0]; } } }
+    /* what was lit has all gone over: the light goes to what stood after it, and never to the other page: one more press of the same key would put it all back */
+    if (!lists[side].includes(sel)) { const nextOnes = old.slice(old.indexOf(sel) + 1).concat(old.slice(0, Math.max(0, old.indexOf(sel))).reverse()); sel = nextOnes.find((k) => lists[side].includes(k) && can(side, k) > 0) /* (never onto what will not go while something will) */ || nextOnes.find((k) => lists[side].includes(k)) || lists[side][Math.min(at, lists[side].length - 1)] || null; }
     at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); rentLine.textContent = ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
   }
   function lit() {
@@ -104,7 +104,7 @@ export function chestLeaf(h, close, T) {
   const see = () => { const r = box[side].querySelector('.pn-row.is-sel'); if (r) r.scrollIntoView({ block: 'nearest' }); if (at === 0) box[side].scrollTop = 0; };
   return {
     el, draw,
-    show(arg) { id = (arg && arg.id) || id; side = 'pack'; sel = null; at = 0; said = ''; lists.pack = []; lists.chest = []; draw(); box.pack.scrollTop = box.chest.scrollTop = 0; },
+    show(arg) { id = (arg && arg.id) || id; side = 'pack'; sel = null; at = 0; said = ''; lists.pack = []; lists.chest = []; if (!S.c.inv.length) side = 'chest'; draw(); box.pack.scrollTop = box.chest.scrollTop = 0; },
     tick() { if (Input.navUse && sel) { move(side, sel, true); see(); } },
     key(e) {
       const l = lists[side];

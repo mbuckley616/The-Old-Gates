@@ -23,7 +23,7 @@ export class View {
     this.mat = new THREE.ShaderMaterial({ uniforms: { tView: { value: null }, uHave: { value: 0 }, uSky: { value: DAY.col } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       /* past the picture's edge it goes on as its edge is; and before there is one it is the sky's light, as in any pane */
-      fragmentShader: 'uniform sampler2D tView; uniform float uHave; uniform vec3 uSky; varying vec2 vUv; void main() { vec2 q = (vUv - 0.5) * 1.6 + 0.5; gl_FragColor = vec4(uHave > 0.5 ? min(texture2D(tView, clamp(q, 0.002, 0.998)).rgb, vec3(6.0)) : uSky, 1.0); }' });
+      fragmentShader: 'uniform sampler2D tView; uniform float uHave; uniform vec3 uSky; varying vec2 vUv; void main() { vec2 q = (vUv - 0.5) * 1.6 + 0.5; gl_FragColor = vec4(uHave > 0.5 ? min(texture2D(tView, clamp(q, 0.002, 0.998)).rgb * 1.3, vec3(6.0)) : uSky, 1.0); }' });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, TALL * 1.6), this.mat); this.mesh.name = 'iron-room:view'; this.mesh.position.set(eye[0], eye[1], eye[2] - FAR); this.mesh.castShadow = this.mesh.receiveShadow = false; g.add(this.mesh);
   }
   /* each frame one is in the room; `fresh` as one comes in */
