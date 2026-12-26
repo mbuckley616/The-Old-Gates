@@ -38,7 +38,7 @@ export const E = {
   link: { x0: 6.5, x1: 10, hz: 1.3, h: 2.9, rise: 1.0 },
   /* [3] the ash hall: a long vault that narrows behind its hearth */
   ash: { x0: 10, x1: 36, hz: 6, taper: 32, end: 2.6, spring: 2.7, rise: 2.3, piers: [14.5, 20, 25.5, 31], hearth: { x: 30.6, z: 0, y: 1.0, r: 0.72 }, ankle: 0.13, chapel: 22.75,
-    dead: [{ x: 16.2, z: -0.5, yaw: Math.PI / 2 }, { x: 24.4, z: -2.7, yaw: Math.PI / 2 }, { x: 26.2, z: 2.3, yaw: Math.PI / 2, heap: 8.5 }],
+    dead: [{ x: 18, z: -0.6, yaw: Math.PI / 2 }, { x: 24.4, z: -2.7, yaw: Math.PI / 2 }, { x: 26.2, z: 2.3, yaw: Math.PI / 2, heap: 8.5 }],
     draught: { x: 22, z: 4.1, hx: 5.4, hz: 1.9, to: [0.35, 1] } },
   /* its dead: as strong as the ones that stand round its court by night */
   dead: { hp: undefined, power: undefined },
