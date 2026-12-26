@@ -397,7 +397,7 @@ function begin(f, mv, tg, d) {
   return a;
 }
 /* blown, it is open (PRESSED, actors/clearing.js; Session 3596) */
-function blown() { return !!this.sk && this.sk.mode === 'winded' && !this.act; }
+function blown() { return !!this.sk && this.sk.mode === 'winded' && !this.act && !sated(this); }
 /* the coil's one moment: the sweep, at everyone about it (actors/clearing.js) */
 function coiling(f, a) {
   const d = a.def; if (a.did || a.t < d.hit[0]) return; a.did = true;
