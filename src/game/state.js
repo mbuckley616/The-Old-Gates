@@ -145,6 +145,9 @@ export const SKILLS = {
   hand: { name: 'Hand-to-hand', desc: 'Raised by landing blows with an empty hand. Each level adds to the harm a fist does.', perks: [] },
   athletics: { name: 'Athletics', desc: 'Raised by running hard, and by long roads.', perks: [[25, 'Deep Lungs', 'Fifteen more stamina.'], [50, 'Long Stride', 'You run a little faster.'], [75, 'Recover', 'Stamina returns a fifth faster.'], [100, 'Tireless', 'Thirty more stamina.']] },
   acrobatics: { name: 'Acrobatics', desc: 'Raised by jumping, and by rolling through blows that would have landed.', perks: [[25, 'Light Feet', 'Rolling costs a quarter less stamina.'], [50, 'Slip', 'You are untouchable a little longer in a roll.'], [75, 'Second Wind', 'Slipping a blow gives back a little stamina.'], [100, 'Smoke', 'Rolling costs half.']] },
+  /* his A of 16 Dec 2026 (card `sneak-skill`), the name and the line his to the letter, and no perks yet (Session 3605).
+     What it does is `HIDE`, below; what raises it is `CREEP` (actors/foes.js) and a blow from hiding (game/quests.js) */
+  sneak: { name: 'Sneak', desc: 'Raised by moving unseen close to those who would know you, and by a blow from hiding. Each level shortens how far you are seen crouched.', perks: [] },
   armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear. Each level adds to what it stops on you.', perks: [] },
   arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   /* the eleventh (Session 3461; his word of 24 Dec 2026: "alchemy level thresholds should allow you to combine more and
@@ -153,6 +156,11 @@ export const SKILLS = {
   speech: { name: 'Speech', desc: 'Raised by trading, and by talking people round.', perks: [[25, 'Fair Dealing', 'Prices are a tenth kinder.'], [50, 'Plain Talk', 'People believe you more readily.'], [75, 'Known Face', 'Prices are a fifth kinder.'], [100, 'Silver', 'Merchants pay what a thing is worth.']] },
 };
 for (const k in SKILLS) SKILLS[k].id = k;
+/* How far a crouched body is seen, by Sneak: as far as it always was at a minor's beginning (10), and `best` of that at
+   100, in a straight line between. On top of the light, the cover and the kind (SNEAK, actors/foes.js), and for nobody
+   who stands. A first guess */
+export const HIDE = { from: 10, best: 0.5 };
+export const hideK = (lv) => 1 - (1 - HIDE.best) * Math.min(1, Math.max(0, (lv - HIDE.from) / (100 - HIDE.from)));
 export const need = (lv) => 4 + lv * 0.8;
 // a level costs ten marks, and half the level more (Michael's B on #342); the first five cost 5, 6, 7, 8 and 9 (his answer on
 // #2059). A mark is one rise in a major or a minor, and a quest finished pays some (mark(), below; what it pays: quests.js)
@@ -452,6 +460,7 @@ export function recalc(look) {
   p.parryBonus = perk('guard', 50) ? 0.06 : 0;
   p.rollCost = 17 * (perk('acrobatics', 100) ? 0.5 : perk('acrobatics', 25) ? 0.75 : 1) * (1 + HEAVY * at.heavyK * on.filter((it) => it.heavy).length);
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
+  p.hideK = hideK(skill('sneak'));   /* how far one crouched is seen, by Sneak */
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
   p.regenK = perk('athletics', 75) ? 1.2 : 1;
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);

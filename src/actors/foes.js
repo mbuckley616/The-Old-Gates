@@ -301,6 +301,13 @@ const HURRY = { far: 6, secs: 3 };
    the fight, as if it had seen one who stood. The eye on the page (ui/hud.js) is shut while no foe's notice is over
    `stir`, half open while one's is, and open when one fights. First guesses, all of them */
 export const SNEAK = { sight: 0.5, dark: 0.6, fire: 9, cone: 0.1, body: 0.8, hear: 1, still: 0.8, roll: 5, quick: 0.5, slow: 2, heard: 0.8, lose: 3, look: 0.25, seek: 0.55, stir: 0.04 };
+/* Practice in Sneak (its line, his of 16 Dec 2026: "Raised by moving unseen close to those who would know you"). Close is
+   as near as a crouched body is seen by day with no skill at all; one who would know you is one with a clear line to you
+   if you stood; unseen is neither seen nor heard by it. The metres gone so are told four times a second (`crept`), and
+   one foe teaches `most` of them until it is put back, so that nobody learns it going round one kneeling dead man */
+export const CREEP = { most: 12 };
+/* how far this mark is seen crouched, by its Sneak (`HIDE`, game/state.js); 1 for one who has no such skill */
+export const hides = (tg) => (tg && tg.hideK) || 1;
 /* what the eye on the page shows of a body: 0 nothing knows of it, 1 something is looking for it, 2 it is seen */
 export function watched(a) {
   let w = 0;
@@ -424,7 +431,7 @@ export class Foe extends Actor {
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
     this.ai = 'idle'; this.aiT = T() * 3; this.cool = 0; this.strafe = T() < 0.5 ? 1 : -1; this.strafeT = 0; this.hpShown = -99; this.gone = false; this.deadT = 0; this.sink = 0; this.seeT = 0; this.sees = false; this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; this.lost = null; this.off = false;
-    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.arrows = 0;
+    this.bloodless = !!k.bloodless; this.metal = !!k.metal; this.staggerDur = k.staggerDur; this.unique = !!((k.unique && !o.route) || o.unique); /* one of a pack is back when its pack is */ this.boss = !!k.boss; this.shielded = !!k.shield || !!o.shield; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.crept = 0; this.arrows = 0;
     this.goal = null; this.goalT = T() * 5; this.last = null; this.rate = 1; this.woke = false; this.clear = true;
     /* one of a pack that roams (world/layout.js, `PACKS`): its home is its place in the pack, wherever the hour has the pack */
     this.route = o.route || null; this.slot = o.slot || null; this.phase = o.phase || 0; this.lead = !!o.lead; this.stay = !!o.stay; this.band = o.band || null /* one of a band, which answers for its own (actors/band.js; Session 3510) */; this.posted = !!o.post /* one who shoots from a post keeps its feet there through a fight too (the windmill's stage; Session 3504) */; this.pace = 0;
@@ -644,9 +651,9 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
         if (this.spied || this.hears) {
-          const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight))) : 0;
+          const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight * hides(tg)))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
           this.heardAt = this.heardAt || { x: 0, z: 0 }; this.heardAt.x = tg.pos.x; this.heardAt.z = tg.pos.z;
           if (this.notice >= SNEAK.look) this.woke = true;
@@ -761,8 +768,14 @@ export class Foe extends Actor {
   knows(a) { if (this.ai !== 'fight' && this.ai !== 'flee') return false; const t = targetOf(this); return t === a || (!!t && (t === G.ally || t.team === 'ally' /* a soldier of the Crown (actors/crown.js) */)); }
   /* is a crouched mark in this one's sight: near enough for the light it stands in, before it, and its chest in a clear line */
   spots(tg, d, cone = (this.fx * (tg.pos.x - this.pos.x) + this.fz * (tg.pos.z - this.pos.z)) / (d || 1)) {
-    return d < this.sight * SNEAK.sight * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone
+    return d < this.sight * SNEAK.sight * hides(tg) * (SNEAK.dark + (1 - SNEAK.dark) * lightAt(tg)) && cone > SNEAK.cone
       && Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + SNEAK.body, tg.pos.z);
+  }
+  /* a quarter second of one crouched and moving close by this one, and not noticed by it (CREEP) */
+  creep(tg, d) {
+    const m = Math.min(Math.hypot(tg.vel.x, tg.vel.z) * 0.25, CREEP.most - this.crept);
+    if (m < 0.1 || this.spied || this.hears || d >= this.sight * SNEAK.sight || !Zones[this.zone].sight(this.pos.x, this.pos.y + this.height * 0.8, this.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z)) return;
+    this.crept += m; G.emit('crept', tg, m, this);
   }
   /* one that has half noticed something: it turns to where it last had it, and with more of it walks there. With
      nothing more to go on it forgets, and goes home as one that had drawn off does */
@@ -792,7 +805,7 @@ export class Foe extends Actor {
     if (tg && Math.hypot(tg.pos.x - o.x, tg.pos.z - o.z) < BALK.left && Math.abs(tg.pos.y - o.y) < 1.5) return true;
     this.lost = null; return false;
   }
-  reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
+  reset() { if (this.mind) this.mind.reset(); this.unbalk(); this.lost = null; this.off = false; this.release(); this.arrows = 0; this.lastHeavy = false; this.wary = -9; this.hurryT = -9; this.notice = 0; this.heardAt = null; this.spied = false; this.hears = false; this.spyT = 0; this.crept = 0; this.ai = 'idle'; this.act = null; this.mode = 'move'; this.hp = this.hpMax; this.post = 0; this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY), this.home.z); this.yaw = this.home.yaw; this.vel.set(0, 0, 0); this.woke = false; this.rate = 1; this.hate = null; this.mark = null; if (G.boss === this) G.boss = null; if (this.anim.started !== undefined) this.anim.started = false; }
 }
 
 /* What keeps the two places that had nothing to fight (backlog 1.14, owed to this lane since Sessions 3417 and 3440;

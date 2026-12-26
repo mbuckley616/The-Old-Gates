@@ -1374,6 +1374,7 @@ Michael: **A**, "All as picked" (locks: the words, and what is locked first, car
 Michael: **A**, "Yes, with that name and line" (a jump-in to see the dead hurry, card `decisions/nave-bow-jump`). The option's note: "The nave, with a bow", the nearest of the Uncleared roused.
 
 Michael: **A**, "An eleventh skill, "Sneak"" (is Sneak a skill in the book, card `decisions/sneak-skill`). The option's note: With that line; no perks yet. Lines that count the skills come to you first.
+*Done from it:* Session 3605 (the systems builder). It is the twelfth, not the eleventh: Alchemy came between.
 
 Michael: **A**, "Every foe that fights by hand" (who hurries at one who shoots from beyond their blows, card `decisions/who-hurries`). The option's note: The chief and his band with the dead.
 *Done from it:* Session 3329 (the systems builder).

@@ -215,7 +215,7 @@ export function begin(o = {}) {
   const tot = (k) => { let s = c.skills[k][1]; for (let l = 0; l < lv(k); l++) s += need(l); return s; };
   const base = Object.fromEntries(ids.map((k) => [k, tot(k)]));
   const best = () => { const k = ids.reduce((a, b) => (lv(b) > lv(a) ? b : a)); return SKILLS[k].name + ' ' + lv(k); };
-  const SHORT = { blade: 'Blade', blunt: 'Blunt', bow: 'Bow', guard: 'Guard', hand: 'Hand', athletics: 'Athl', acrobatics: 'Acro', armour: 'Arm', arcana: 'Arc', speech: 'Spch', alchemy: 'Alch' };
+  const SHORT = { blade: 'Blade', blunt: 'Blunt', bow: 'Bow', guard: 'Guard', hand: 'Hand', athletics: 'Athl', acrobatics: 'Acro', armour: 'Arm', arcana: 'Arc', sneak: 'Snk', speech: 'Spch', alchemy: 'Alch' };
   const cells = (label, list) => label.padEnd(25) + list.map((s) => String(s).padStart(String(s).length > 6 ? 8 : 7)).join('');
   const head = () => (way.laid ? `the ${way.who} stands off ${way.off} m, looses the held shot beyond ${way.near} m and the quick one inside it, giving ground as far as ${way.room} m; inside ${way.close} m it puts ${opt.strikes} into an opening, and means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`
     : `the fighter swings ${opt.strikes > 20 ? 'without pause' : opt.strikes + ' to an opening'}, means to roll through ${opt.roll * 10} blows in ten and guard ${opt.guard * 10}; it sprints ${opt.sprint * 100}% of the road${opt.seed === 7 ? '' : ' (seed ' + opt.seed + ')'}\n`)

@@ -76,6 +76,11 @@ const STEPS = {
       if (Array.isArray(c.inv)) { let n = 0; c.inv = c.inv.filter((q) => !(Array.isArray(q) && q[0] === 'tonic' && (n += +q[1] || 0, true))); if (n > 0) { const y = c.inv.find((q) => Array.isArray(q) && q[0] === 'yarrow'); if (y) y[1] = (+y[1] || 0) + n; else c.inv.push(['yarrow', n]); } }
       return c;
     },
+    /* 7 to 8 (Session 3605): Sneak is a skill of the book, a minor at a minor's beginning for every character made before it */
+    (c) => {
+      if (plain(c.skills) && !('sneak' in c.skills)) { c.skills.sneak = [10, 0]; if (Array.isArray(c.minors) && !(Array.isArray(c.majors) && c.majors.includes('sneak')) && !c.minors.includes('sneak')) c.minors.push('sneak'); }
+      return c;
+    },
   ],
   w: [(w) => w,
     /* 1 to 2 (Session 3495): and a tonic lying on the ground is yarrow lying there */
