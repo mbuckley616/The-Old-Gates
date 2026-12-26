@@ -1216,9 +1216,9 @@ try {
     out.women = P.all.filter((q) => q.look.woman && q.fig).length; out.misfit = P.misfit;   /* (a woman's narrower shoulders are no misfit) */
     out.far = G.ironfolk.farNew === true && G.ironfolk.people.filter((c) => c.inkNew).length;   /* (the far figures take the new body's colours while it is on; Session 3626) */
     out.one = !!e && e.rig.root.children.filter((m) => m.isSkinnedMesh && m.visible && m.layers.test(G.cam.c.layers)).length === 1;
-    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); out.farOff = G.ironfolk.farNew; G.noDraw = was; out.errs = G.errs.length; return out;
+    G.jump('ironhaven-square'); G.run(10, 1 / 30); out.after = [P.on, P.count().far + P.count().near].join(); out.farOff = G.ironfolk.farNew; out.all = G.people.EVERYONE; G.noDraw = was; out.errs = G.errs.length; return out;
   }, townDrew);
-  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.far >= 1 && towns.farOff === false && towns.women >= 1 && !towns.misfit && towns.more && towns.one && towns.after === 'false,0' && !towns.errs, JSON.stringify(towns));
+  t.check('Ironhaven’s townsfolk wear the new body on `people-town` with their own hats and aprons laid into it, one mesh drawn each, women among them; off on the next link', towns.own >= 1 && towns.far >= 1 && /* (off on the next link, unless the switch for everyone is thrown; Session 3623) */ (towns.all ? towns.farOff === true && /^true,[1-9]/.test(towns.after) : towns.farOff === false && towns.after === 'false,0') && towns.women >= 1 && !towns.misfit && towns.more && towns.one && !towns.errs, JSON.stringify(towns));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It
