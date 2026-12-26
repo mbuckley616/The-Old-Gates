@@ -48,11 +48,12 @@ import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's g
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
 import { parking, pressed } from './clearing.js';
+import { cornered, struck, footing } from './cornered.js';   /* an archer at arm's length (Session 3666), on a line of its own */
 import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine and the basalt columns, on a line of its own (Session 3634) */
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { stageFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
+import { stageFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
@@ -349,9 +350,9 @@ const KINDS = {
   duelist: DUELIST,
   /* the Outlaw Chief of Greywatch (Session 3511): his row, his blows and his mind (`think`) are actors/chief.js */
   chieftain: CHIEFTAIN,
-  // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. It has
-  // no answer up close, which is the way to kill it
-  archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw Archer' },
+  // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. Run down, or
+  // come up on at its post, it has one hurried shot and then a knife (`cornered`, actors/cornered.js; Session 3666), and is the lesser for it: up close is still the way to kill it
+  archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw Archer', think: cornered, hurt: struck },
   /* the Greywood's boar (backlog 1.11; Michael's B on #2634, 11 Dec: "The boar is fine"). Its body is the places
      builder's, and its name a stand-in of theirs. Its fight is its own since Session 3225: the hook and the charge
      above, a grunt and a squeal (core/audio.js), and numbers between a wolf's and the Old Wolf's: more to cut
@@ -435,7 +436,7 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.sinks = !!o.sinks; this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
+    this.sinks = !!o.sinks; this.row = o; this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = o.sight ?? k.sight; /* (a row may say how far its own sees: world/chapelkeep.js) */ this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
@@ -730,6 +731,7 @@ export class Foe extends Actor {
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
     if (k.beast) k.beast.tick(this, dt, tg, d);
+    if (this.corner) footing(this, dt);   /* one who keeps a post does not step off it (actors/cornered.js; Session 3666) */
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);
     const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }
@@ -961,7 +963,7 @@ function table() {
   T.push(...fourFoes());
   /* and after them the war engine's outlaws and the columns' wolves (Session 3634) */
   T.push(...engineFoes(), ...columnFoes());
-  /* and after them the round tower's outlaws and the old theatre's audience (world/towerstage.js; Session 3653) */
+  /* and after them the round tower's outlaws (world/towerstage.js; Session 3653) */
   T.push(...stageFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
@@ -971,6 +973,8 @@ function table() {
   /* and after them, so that nobody's place in the table moves: the barrow's Uncleared, and by night its two Wraiths
      (world/barrow.js; Session 3389) */
   T.push(...barrowFoes(G.sky ? G.sky.hour : S.w.hour || 0));
+  /* and after them, so that nobody's place in the table moves: by night, the old theatre's audience (world/towerstage.js; Session 3666) */
+  T.push(...theatreFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and last, so that nobody's place in the table moves on the day one falls or another comes: the bears on their rounds
      in the vale's two far woods (world/wild.js; Session 3434) */
   T.push(...wildRows('vale', G.sky ? G.sky.hour : S.w.hour || 0));
