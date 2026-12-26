@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The new faces, second look; and clicking with a heavy weapon (local, 2026-12-26, on the control room)
+- **The new faces** (3609, jump `people-new`). **Michael:** *Not right.* "The chins and the eyes are throwing me off a bit,
+  otherwise these look half decent. Eyes look dead - if there's anything we can do to make them more life-like/alert, that would
+  be great. Either having them move/shift to focus on other things, or just be more awake. Right now, eyes look like everyone is
+  on anti depressants. Also for the chins, a lot of them look like Hapsburg chins." The chin and the eyes' shape are Session
+  3616's; what eyes look at is Session 3617's. Nobody in the game changes body until he has passed the face.
+- **Just clicking loses, with any weapon** (3596, jump `chief-heavy`): approved, no note.
+
 ### Swimming under water, the flooded dungeon's length, and the Warden (local, 2026-12-26, on the control room)
 #3095, "Should you be able to swim underwater?" **Michael:** B, "Yes, with a breath that runs out". "Would like to see a
 swimming test, this might be a dimension of the game we don’t want to stress about, but considering we’re maybe going to add
