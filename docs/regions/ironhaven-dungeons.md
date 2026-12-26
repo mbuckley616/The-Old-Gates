@@ -196,13 +196,13 @@ bold; the rest is its owner's to move. E0's rule is the head of `src/world/ember
 | | Where | Floor y | Whose |
 |---|---|---|---|
 | Way on from the ash hall | the fall of rock at x 35 to 39.4, z 0, 2.6 wide; on to x 44.4 | 0 | E1 opens `chimney` |
-| 4 The chimney | round, **middle (50.4, 0), 6 from it to the wall**; ledge at 0; mouth at y 8, about 3 m over the heath at (453.8, 640) | 0 | E1 |
+| 4 The chimney | built (3641): round, **middle (50.4, 0), 6 from it to the wall**; ledge at 0 round its west and north; its hearth on a shelf at 5, south-east; mouth at y 9, 3 from its middle, in the top of a stack 4.2 high on the heath at (453.8, 640) | 0 | E1 |
 | **The grate** | the chimney's foot, 5 from its middle at most; bars that hold you, seen through | **-14** | E1: its bars, its floor and the shaft over it |
-| 5 The long stair | north from the chimney, x 48.4 to 52.4, z -6 to -32 | 0 to -20 | E1 |
-| 6 The dripping room | x 40 to 61, z -32 to -46 | -20 | E1 |
-| Stair down to floor 2 | east, x 61 to 83, z -41 to -37, and a landing to x 99 | -20 to -34 | E1 |
-| 7 The long dark | x 91.4 to 99.4, z -34 to 2 | -34 | E1 |
-| **The door from 7 to 8** | **x 90.4 to 91.4, middle z 0, 2.6 wide, 2.9 to the spring and 3.9 to the crown** | **-34** | E1: the door and what shuts it, listed as `shut: 'ring'`; E2 opens it |
+| 5 The long stair | built: north from the chimney at x 48.4 to 52.4: 9 down over z -7 to -20, a landing x 45.4 to 55.4, z -20 to -28 at -9 with a gallery 3.3 over it, 9 more over z -28 to -41 | 0 to -18 | E1 |
+| 6 The dripping room | built: x 46 to 67, z -41 to -55 | -18 | E1 |
+| Stair down to floor 2 | built: east on z -51, x 67 to 95, a landing to x 99.4, and a passage south at x 97.2, z -49 to -34 | -18 to -34 | E1 |
+| 7 The long dark | built: x 91.4 to 99.4, z -34 to 2 | -34 | E1 |
+| **The door from 7 to 8** | **x 90.4 to 91.4, middle z 0, 2.6 wide, 2.9 to the spring and 3.9 to the crown** | **-34** | built: two leaves that are pushed for 5 s, and shut behind whoever goes through. E2 lists `opens: ['ring']`, and the push then lets you in instead of taking you back to the last fire |
 | 8 The ring of stones | round, **middle (67.4, 0), 23 to the wall**; you come in at its east side and see the grate's daylight 40 m off at its west | -34 | E2 |
 | The ring's roof | **-14 at its highest**; E2 leaves a round hole 5 across from the middle under the grate, at (50.4, 0) | | E2 |
 | 9 The oldest stone | x 30 to 43, z -1 to 9; its door from the ring on z 4.15 | -34 | E2 |
@@ -212,7 +212,10 @@ bold; the rest is its owner's to move. E0's rule is the head of `src/world/ember
   light stays in its own quarter. The giant asks `kit.lit(room)` and puts one out with `kit.douse(room)`.
 - A room that lies over or under another gives its height as `tall`, or the game may take you to be in the wrong one.
 - E1 is played without E2 by leaving `ring` shut; E2 without E1 by a jump-in that stands you inside that door.
-- Not settled: whether 34 up in 31 is too steep a stair to look right. If it is, room 9 moves and nothing of E1's does.
+- The last stair (Session 3641, arithmetic and nothing built): 34 up in 31 along is too steep. Keep its line, z 3.1 to 5.2, and its
+  head under the grille, and begin it at x 42 instead of 29.9: 34 up in 43. It then runs along the north side of room 9, which
+  moves about 7.5 m south to z 6.5 to 16.5 and gives onto the stair's foot at its north-east corner. The ring's door to room 9
+  moves with it to z 11.5 or so, where the ring's wall is at x 47.5. The grille and all of E1 stay where they are.
 
 **Left out:** lava, forges, a fire boss; a new item; what lighting the hearths does to the binding, or to the grey wheat.
 
