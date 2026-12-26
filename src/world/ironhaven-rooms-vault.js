@@ -25,6 +25,7 @@ import { PARTS, lintels, mesher, meshOf, stoneMaterial, VAULT_U } from './ironha
 import { buildSheet, buildFalls, buildPane, WATER_U, spouts } from './ironhaven-vault-water.js';
 import { buildBells, buildGates, buildLamps, moveThings, ring, blow, shot, bells } from './ironhaven-vault-things.js';
 import { palely, resetPale } from './ironhaven-vault-pale.js';
+import { gloomVolume } from '../render/gloom.js';
 import { clamp, damp } from '../core/util.js';
 
 let sheet = null, was = T.IN, dripT = 0, sprayT = 0, gulped = true;
@@ -36,6 +37,8 @@ function build(g, zone) {
   lintels(zone); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
   sheet = buildSheet(); g.add(sheet, buildFalls(), buildPane());
   zone.struck = blow; zone.shot = shot;
+  /* dark by the place: the well to within a few metres of its top, and the hall of pillars, deeper as one goes in */
+  if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: 0.93, mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); }
   for (const p of PIECES) if (p.build) { const o = p.build(k) || {}; for (const q in out) if (o[q]) out[q].push(...o[q]); }
   was = level(); return out;
 }
@@ -82,7 +85,7 @@ export const VAULTROOM = {
   get door() { return { x: VAULT.x, z: VAULT.z - 15.6, y: VAULT.sill, yaw: 0 }; }, get spot() { return { x: VAULT.x, z: VAULT.z - 15.4, r: 2.4 }; }, enter: 'Go in: the Vault of the Tide', exit: 'Go out to the lake', street: 'The Vault’s door',
   stand: [0, -154.6, Math.PI, 106], leave: { x: 0, z: -156, r: 1.8 }, wake: T.wake, air: 0, step: (x, z, y) => (G.Zones[ID].tide.top(x, z) > y + 0.05 ? 'step_water' : 'step_stone'),
   zone: wireZone, build, tick, roof: PLAN.roof,
-  light: { day: { amb: [0.42, 0.56, 0.52], ambI: 0.95, gnd: [0.1, 0.16, 0.16], fog: [0.026, 0.05, 0.048], fogD: 0.0042, key: [0.6, 0.95, 0.8], keyI: 0.9, dir: [0.12, 0.98, 0.06], rim: [0.1, 0.16, 0.15], fill: 0.3 }, night: { amb: [0.3, 0.4, 0.42], ambI: 0.6, gnd: [0.07, 0.11, 0.12], fog: [0.009, 0.017, 0.019], fogD: 0.0048, key: [0.3, 0.5, 0.55], keyI: 0.28, dir: [0.12, 0.98, 0.06], rim: [0.06, 0.1, 0.1], fill: 0.4 } },
+  light: { day: { amb: [0.42, 0.56, 0.52], ambI: 0.95, gnd: [0.1, 0.16, 0.16], fog: [0.026, 0.05, 0.048], fogD: 0.0042, key: [0.6, 0.95, 0.8], keyI: 0.9, dir: [0.12, 0.98, 0.06], rim: [0.03, 0.05, 0.046], fill: 0.2 }, night: { amb: [0.3, 0.4, 0.42], ambI: 0.6, gnd: [0.07, 0.11, 0.12], fog: [0.009, 0.017, 0.019], fogD: 0.0048, key: [0.3, 0.5, 0.55], keyI: 0.28, dir: [0.12, 0.98, 0.06], rim: [0.02, 0.034, 0.034], fill: 0.24 } },
   plan: [[-4, -157, 4, -64], [-46, -46, 46, 46], [T.pillars.x0, T.pillars.z0, T.pillars.x1, T.pillars.z1], [T.gallery.x0, 64, T.gallery.x1, T.gallery.z1], [T.well.x - 5, T.well.z - 5, T.well.x + 5, T.well.z + 5]],
   get foes() { return [...(gone('dead') ? [] : FOES.map(([n, x, z, yaw, y]) => ({ id: 'vault:' + n, kind: 'dead', x, z, y: y || T.FLOOR, yaw, sinks: true, stay: true }))), ...PIECES.flatMap((p) => p.foes || [])].map((f) => ({ zone: ID, ...f })); },
   jumps: (kit) => Object.assign({}, ...PIECES.map((p) => (p.jumps ? p.jumps(kit) : {})), {

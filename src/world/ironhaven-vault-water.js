@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 export const WATER_U = { uPale: { value: new THREE.Vector4(0, -40, 0, 0) }, uPaleB: { value: new THREE.Vector4(0, -40, 0, 1) }, uWhirl: { value: T.drains.map(([x, z, r]) => new THREE.Vector4(x, z, r, 0)) } };
 const VERT = /* glsl */`
 uniform float uTide; uniform vec4 uWhirl[3]; uniform float uTime; attribute float own; varying vec3 vW; varying float vOwn;
-void main(){ vec3 p = position; p.y = own > 0.0 ? own : uTide; vOwn = own;
+void main(){ vec3 p = position; p.y = own > 0.0 ? (uTide > own + 0.02 ? -99.0 : own) : uTide; vOwn = own;
   if (own <= 0.0) for (int i = 0; i < 3; i++) { float d = length(p.xz - uWhirl[i].xy) / uWhirl[i].z, k = uWhirl[i].w; p.y += k < 0.0 ? k * 2.6 * exp(-d * d * 2.2) : k * (0.75 + 0.2 * sin(uTime * 3.1 + float(i))) * exp(-d * d * 1.2); }
   vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
 const FRAG = /* glsl */`
@@ -35,14 +35,14 @@ void main(){
   vec3 V = normalize(cameraPosition - vW); float up = V.y; vec3 N = normalize(vec3(-rp.x, 1.0, -rp.y)); if (up < 0.0) N = -N;
   float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); vec3 R = reflect(-V, N);
   /* what it mirrors: the pale roof, and the eye in it */
-  vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); if (R.y > 0.02) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.55, 0.95, 0.82) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
-  vec3 body = vec3(0.0016, 0.0072, 0.0078) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.004, 0.017, 0.015) * rr * uEye.w;
+  vec3 sky = vec3(0.05, 0.075, 0.07) * (0.25 + uEye.w); float pit = smoothstep(66.0, 74.0, length(vW.xz)) * step(0.0, vW.z); sky *= 1.0 - 0.8 * pit; if (R.y > 0.02 && pit < 0.01) { vec2 e = vW.xz + R.xz * (91.0 - vW.y) / R.y; sky += vec3(0.55, 0.95, 0.82) * uEye.w * 1.6 * (1.0 - smoothstep(9.0, 14.0, length(e - uEye.xy))); }
+  vec3 body = vec3(0.0016, 0.0072, 0.0078) * (0.4 + uEye.w); float rr = 1.0 - smoothstep(8.0, 40.0, rl); body += vec3(0.004, 0.017, 0.015) * rr * uEye.w; body *= 1.0 - 0.7 * pit;
   vec3 col = mix(body, sky, fres); float al = mix(0.93, 0.99, fres);
   /* the pale thing: how near the sight, bent at the water's top, passes to it, and how much water lies between */
   if (uPale.w > 0.001 && up > 0.0) {
     vec3 D = refract(-V, N, 0.75), A = uPale.xyz - vW, B = uPaleB.xyz - vW; float best = 0.0;
-    for (int i = 0; i < 5; i++) { vec3 P = mix(A, B, float(i) / 4.0); float s = max(dot(P, D), 0.0), m = length(P - D * s), w = 0.9 + s * 0.06, thick = uPaleB.w * (1.0 - 0.16 * float(i)); best = max(best, exp(-m * m / (thick * thick * w * w)) * exp(-s * 0.052) + 0.22 * exp(-m * m / (30.0 * w)) * exp(-s * 0.045)); }
-    vec3 lit = vec3(0.5, 0.86, 0.82) * best * uPale.w; col += lit; al = min(1.0, al + best * 0.3);
+    for (int i = 0; i < 9; i++) { vec3 P = mix(A, B, float(i) / 8.0); float s = max(dot(P, D), 0.0), m = length(P - D * s), w = 0.9 + s * 0.06, thick = uPaleB.w * (1.0 - 0.075 * float(i)); best = max(best, 0.62 * exp(-m * m / (thick * thick * w * w * 1.7)) * exp(-s * 0.052) + 0.2 * exp(-m * m / (30.0 * w)) * exp(-s * 0.045)); }
+    best *= 0.55 + 0.9 * texture2D(noiseTex, xz * 0.06 + uTime * vec2(0.013, -0.009)).g;   /* murk over it: never clearly seen */ vec3 lit = vec3(0.42, 0.8, 0.76) * best * uPale.w; col += lit; al = min(1.0, al + best * 0.3);
   }
   /* along the walls it frets white while it moves */
   float edge = vOwn > 0.0 ? 9.0 : abs(65.0 - length(xz)); foam += mv * smoothstep(2.6, 0.0, edge) * smoothstep(0.35, 0.75, texture2D(noiseTex, xz * 0.2 + uTime * 0.05).g); { float f1 = texture2D(noiseTex, xz * 0.05 - uTime * 0.02).r, f2 = texture2D(noiseTex, xz * 0.21 + uTime * 0.03).g; foam += mv * 0.34 * smoothstep(0.5, 1.0, f1) * smoothstep(0.03, 0.0, abs(f1 * 0.5 + f2 * 0.5 - 0.55) - 0.02); }
