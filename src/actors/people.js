@@ -18,6 +18,7 @@ import { alsoInSpareTime } from '../core/idle.js';
 import { Actor } from './actor.js';
 import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
 import { buildFigure, LEVELS } from './figure.js';
+import { cloakOf } from './cloaks.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
 import { MOVES } from '../game/moves.js';
@@ -86,7 +87,8 @@ export function figureLevel() {
 /* the player's body, and the inventory's figure of it: the new figure whole, at its level, or the game's own */
 export function bodyFor(look) {
   const L = figureLevel();
-  return L ? buildFigure({ ...look, cowl: look.cloak || 0x34485c }, { level: L, r: rng('face:you') }) : buildHuman(look);
+  const k = cloakOf(look);   /* the roll of cloth at the neck is the cloak's, and is not there with none on (Session 3640) */
+  return L ? buildFigure(k ? { ...look, cowl: k.cowl } : look, { level: L, r: rng('face:you') }) : buildHuman(look);
 }
 
 const FACES = [], ownerOf = (rig) => { for (const a of G.actors) if (a.rig === rig) return a; for (const a of G.folk) if (a.rig === rig) return a; return null; };
