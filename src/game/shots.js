@@ -70,7 +70,7 @@ export const Shots = {
              until the body falls */
           if (how === 'dodge') continue;
           fell(s, o);
-          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else if (how === 'block' && o.catches && o.catches(s)) { /* it stays in the shield (actors/deadways.js; Session 3643) */ } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
         if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { fell(s, null); if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }

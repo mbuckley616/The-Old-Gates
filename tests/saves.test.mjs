@@ -360,7 +360,20 @@ try {
     const ok = G.Save.read(), s = G.S;
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });
-  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v === '8,2' && herb.wrote, JSON.stringify(herb));
+  t.check('a save that holds Stamina Tonics has yarrow in their place, one for one, in the pack and lying on the ground', herb.ok && herb.inv === 'yarrow:5' && herb.drop === 'yarrow' && herb.v.split(',').every((n, i) => +n >= [7, 2][i]) /* (not the newest shape's own number: every later step broke that; Session 3640) */ && herb.wrote, JSON.stringify(herb));
+  /* a cloak is a thing worn (Session 3640; the character's step 8 to 9): a character saved before it wore the blue cloak
+     as part of the body, and now carries it, worn, and has it on the back; a new character has none, and nothing on the back */
+  const cloak = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'); G.Save.write(); const key = G.Save.newest().key, c = JSON.parse(localStorage.getItem(key + '.c'));
+    c.v = 8; c.inv = c.inv.filter((q) => q[0] !== 'blue_cloak'); delete c.equip.cloak; localStorage.setItem(key + '.c', JSON.stringify(c));
+    const ok = G.Save.read(), s = G.S; St.recalc(true) /* (as a load does: game/play.js) */; G.run(3, 1 / 30);
+    const old = [ok, s.c.equip.cloak, s.c.inv.filter((q) => q[0] === 'blue_cloak').map((q) => q[1]).join(), !!G.player.cape, G.player.cape && G.player.cape.kind, G.Save.version.c >= 9].join();
+    St.equip('blue_cloak'); G.run(2, 1 / 30); const off = [s.c.equip.cloak, !!G.player.cape].join(); St.equip('blue_cloak'); G.run(2, 1 / 30); const on = [s.c.equip.cloak, !!G.player.cape].join();
+    St.newGame({}); St.recalc(true); G.run(3, 1 / 30); const fresh = [G.S.c.equip.cloak, G.S.c.inv.some((q) => q[0] === 'blue_cloak'), !!G.player.cape].join();
+    G.Save.read(); St.recalc(true); G.run(2, 1 / 30);
+    return { old, off, on, fresh, errs: G.errs.length };
+  });
+  t.check('a character saved before cloaks were things keeps the blue cloak, in the pack and worn; it comes off and goes on; a new character has none', cloak.old === 'true,blue_cloak,1,true,blue,true' && cloak.off === ',false' && cloak.on === 'blue_cloak,true' && cloak.fresh === ',false,false' && cloak.errs === 0, JSON.stringify(cloak));
   /* A zone keeps its floors by place (Session 3580; `Floors`, world/collide.js): what it answers is what looking through
      every one of them does, a floor that is moved is found where it went and nowhere else, and one taken out is gone */
   const laid = await page.evaluate(() => {

@@ -17,7 +17,7 @@ const matter = () => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uGone, uT;\n' + NOISE).replace('#include <opaque_fragment>', `#include <opaque_fragment>
-      vec3 nn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rim = pow(1.0 - abs(dot(nn, normalize(cameraPosition - vWp))), 2.2); float n = fb(vec2(vWp.x + vWp.z, vWp.y) * 5.0 + vec2(0.0, -uT * 0.5));
+      vec3 nn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rim = pow(max(1.0 - abs(dot(nn, normalize(cameraPosition - vWp))), 0.0), 2.2); float n = fb(vec2(vWp.x + vWp.z, vWp.y) * 5.0 + vec2(0.0, -uT * 0.5));
       float cut = uGone * 1.05 - 0.02; if (n < cut) discard; float edge = 1.0 - smoothstep(cut, cut + 0.09, n); gl_FragColor.rgb = vec3(0.012, 0.004, 0.03) + vec3(0.16, 0.05, 0.42) * rim * 0.8 + vec3(0.75, 0.22, 1.7) * edge * step(0.001, uGone);`);
   };
   m.customProgramCacheKey = () => 'sch:double'; m.userData.u = u; return m;

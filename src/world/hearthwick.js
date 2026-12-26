@@ -801,7 +801,7 @@ void main(){
   float n = texture2D(noiseTex, vec2(vUV.x * 0.22 + vSeed, vUV.y * 0.8 - uTime * 0.03)).r;
   float n2 = texture2D(noiseTex, vec2(vUV.x * 0.5 + vSeed * 3.1, vUV.y * 2.1 - uTime * 0.07)).g;
   float edge = 1.0 - smoothstep(0.25, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.7);
-  float a = edge * smoothstep(0.0, 0.04, vUV.y) * pow(1.0 - vUV.y, 2.0) * (0.4 + 0.6 * n);
+  float a = edge * smoothstep(0.0, 0.04, vUV.y) * pow(max(1.0 - vUV.y, 0.0), 2.0) * (0.4 + 0.6 * n);
   a *= mix(0.26, 0.36, vDark) * mix(1.0, 0.45, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW));
   if (a < 0.004) discard;
   vec3 lit = min(0.25 * uSunColor + 1.2 * uSkyColor + 0.03, vec3(1.25));

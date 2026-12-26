@@ -30,7 +30,7 @@ import { buildHuman, heldItem } from '../actors/rig.js';
 import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (the old body's piece, or the new figure's when that is what you wear; Session 3611) */
 import { HumanAnim } from '../actors/anim.js';
 import { bodyFor } from '../actors/people.js';   /* the page shows the body the player has (Session 3536) */
-import { Cape } from '../actors/cape.js';
+import { cloakFor } from '../actors/cloaks.js';
 import { damp } from '../core/util.js';
 import { ITEMS, shapeOf, pieceOf } from '../game/state.js';
 import { THINGS, hasThing, thing } from '../actors/things.js';
@@ -128,7 +128,7 @@ export function makeFigure() {
 
   function drop() {
     if (!rig) return;
-    anim.hold(null, null); scene.remove(rig.root, cape.mesh); rig.mesh.geometry.dispose(); rig.mesh.material.dispose(); rig.mesh.skeleton.dispose(); cape.mesh.geometry.dispose();
+    anim.hold(null, null); scene.remove(rig.root); if (cape) cape.dispose(); rig.mesh.geometry.dispose(); rig.mesh.material.dispose(); rig.mesh.skeleton.dispose();
     rig = anim = cape = null; hasBody = hasHand = '';
   }
   /* the body is made again only when what is worn changes; a change of what is held is a change of hands. Either way it
@@ -138,13 +138,13 @@ export function makeFigure() {
       if (rig) PAGE.glance = 'body';
       drop();
       rig = bodyFor(want.spec); anim = new HumanAnim(rig);
-      cape = new Cape(rig, { color: want.spec.cloak || 0x34485c, trim: want.spec.cloakTrim || 0x2a3a4a });
-      scene.add(rig.root, cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
+      cape = cloakFor(rig, want.spec);   /* (null with none worn; Session 3640) */
+      scene.add(rig.root); if (cape) scene.add(cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
     }
     if (hasHand !== handKey && hasHand !== '') PAGE.glance = want.weapon ? 'handR' : want.off ? 'handL' : null;
     if (hasHand !== handKey) { anim.hold(want.weapon ? heldItem(want.weapon) : null, want.off ? heldItem(want.off) : null); hasHand = handKey; }
     stand();
-    for (let i = 0; i < 30; i++) { anim.update(1 / 30, st); cape.floor = st.y; cape.update(1 / 30, t += 1 / 30); }
+    for (let i = 0; i < 30; i++) { anim.update(1 / 30, st); if (cape) { cape.floor = st.y; cape.update(1 / 30, t += 1 / 30); } }
     dist = 0;
   }
   // where it stands: on the ground under you, so its feet find what yours do
@@ -192,7 +192,7 @@ export function makeFigure() {
       if (!want || !G.player || !G.renderer) return;
       if (hasBody !== bodyKey || hasHand !== handKey) build();
       stand(); t += dt; ang += dt * TURN;
-      anim.update(dt, st); cape.floor = st.y; cape.update(dt, t);
+      anim.update(dt, st); if (cape) { cape.floor = st.y; cape.update(dt, t); }
       if (rig.tick) rig.tick(dt, PAGE);   /* the new figure's eyes: out of the page at you, about, and at what was just put on (actors/gaze.js; Session 3617). The old body has no tick */
       if (G.noDraw || S0.busy || !S0.size()) return;
       frame(dt); S0.draw();
