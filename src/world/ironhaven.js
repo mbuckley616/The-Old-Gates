@@ -15,6 +15,7 @@ import { lerp, smooth, gauss, fbm, ridged, spline, pathNear } from '../core/util
 import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
 import { mapMark, mapOf } from './mapmarks.js';
+import { layFooting } from './ironhaven-footing.js';
 
 /* ---------------- where it lies ----------------
    Measured, as the paper asked ("to be measured when the land is made"). The Deepwood's road leaves its north edge at
@@ -254,6 +255,7 @@ export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
 function build(g, zone) {
   const made = {};
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
+  layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
   /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
   for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;
