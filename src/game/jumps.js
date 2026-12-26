@@ -242,7 +242,7 @@ export const JUMPS = {
   'crypt-hall': { name: 'The crypt’s long hall', what: 'Room 4 of the crypt: the one room made for a fight, with a low wall across it, and an unlit side passage on the right with something at its end. One of the dead gets up beyond the wall and walks round it to you, slow and weak; when it is down, two more come down the far stair together. Lines at the foot of the screen name the buttons as you need them.', zone: 'crypt', at: CRYPT.hall, make: UNDER, setup() {} },
   'crypt-hall-bow': { name: 'The crypt’s long hall, with a bow', what: 'The same fight with the bow laid on you: the first of the dead has to walk round the low wall, so your first shots are free.', zone: 'crypt', make: { laid: 'bow', majors: majorsFor('bow'), wake: 'crypt' }, at: CRYPT.hall, setup() {} },
   'crypt-door': { name: 'The crypt’s door', what: 'Room 5 of the crypt: the last stair, and the door with the day round its edges. Push it, and you are on the hill.', zone: 'crypt', at: CRYPT.last, make: UNDER, setup() { for (let i = 0; i < 3; i++) S.w.dead['crypt:' + i] = true; } },
-  crypt: { name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
+  crypt: { quest: true, name: 'The crypt door at dawn', what: 'A new character on the crypt hill, the vale below in first light.', hour: 6.4,
     at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   /* the rest (Session 3459; game/rest.js): before the wayshrine by the crypt in the evening, not yet lit, with the inn and the Crown's fire found already so that Travel has somewhere to go; and beside the bed of the room at the inn. `at` is read when asked for: the bed is where the inn was built */
   rest: { name: 'Resting at a wayshrine', what: 'Evening, two steps from the wayshrine by the crypt, which is dark. Press E: it lights, you sit down against it and lean back, and a menu stands on the left. You are healed and the flask is full without choosing it. Pass time turns the sky to the hour you pick; Travel takes you to the inn’s bed; Leave stands you up.', hour: 18.6,
@@ -264,7 +264,7 @@ export const JUMPS = {
     get at() { const w = WAYSHRINES.vale.find((q) => q.id === 'shrine:mill'); return facing(w.x - 75, w.z - 130, w.x, w.z); }, setup() { arrived(); foundRest('crypt'); foundRest('shrine:mill'); } },
   /* the broken walk on the crypt hill's east brow (Session 3392; world/cryptclimb.js): at the foot of its first block,
      facing along it, as a new character with nothing but the jump and the pull */
-  'crypt-climb': { name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
+  'crypt-climb': { quest: true, name: 'The broken walk on the crypt hill', what: 'East of the crypt, the ruin of an old wall-walk in the crypt’s stone. Jump onto the first block, pull up the next, walk up the fallen column, pull up, jump the gap, and two more pulls put you on the tower’s stub: a chest, and Ashenmoor below. Step off the far side and roll as you land: it is the short way down to the road.', hour: 9,
     at: facing(...climbWorld(...CLIMB.foot), ...climbWorld(CLIMB.steps.a[0], CLIMB.steps.a[1])), setup() { upTo('out_of_dark', 10); } },
   /* what lies on the ground (Session 3294; his note of 17 Dec 2026): every shape a thing has there, by how prized it is,
      to be seen at once and walked into. The chest by the crypt's door is behind you, to open */
@@ -297,14 +297,14 @@ export const JUMPS = {
     say: 'The best a chest holds today. Glide off the rock to leave.',
     at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
-  'crypt-bow': { name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
+  'crypt-bow': { quest: true, name: 'The crypt door, a bow laid on you', what: 'A new character as the sheet makes one with the bow: the worn bow in the hand, twenty arrows, and Bow among the majors in Blade’s place. Bram’s hunting bow is the better one, and is his to sell.', hour: 6.4,
     make: { laid: 'bow', majors: majorsFor('bow') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
-  'crypt-staff': { name: 'The crypt door, a staff laid on you', what: 'A new character as the sheet makes one with the old staff: the staff in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
+  'crypt-staff': { quest: true, name: 'The crypt door, a staff laid on you', what: 'A new character as the sheet makes one with the old staff: the staff in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
     make: { laid: 'staff', majors: majorsFor('staff') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
   /* the wand's (his "Yes, as written" of 15 Dec 2026): the name and the line are his */
-  'crypt-wand': { name: 'The crypt door, a wand laid on you', what: 'A new character as the sheet makes one with the wand: the old wand in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
+  'crypt-wand': { quest: true, name: 'The crypt door, a wand laid on you', what: 'A new character as the sheet makes one with the wand: the old wand in the hand, its word Solas, and Arcana among the majors in Blade’s place.', hour: 6.4,
     make: { laid: 'wand', majors: majorsFor('wand') }, at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); } },
-  forge: { name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
+  forge: { quest: true, name: 'Bram’s forge', what: 'Before the smith, who has work to offer. The first talk and the first shop. Take the work (“Five. Done.”) and he puts his forge hammer in your pack, and says why.', hour: 9.5,
     at: before('bram'), setup() { arrived(); } },
   bridge: { name: 'The bridge over An Dearg', what: 'Over the bridge on the road north, and two wolves on the road ahead.', hour: 11,
     at: WOLVES, setup() { blooded(); } },
@@ -332,7 +332,7 @@ export const JUMPS = {
   'nave-mace': { name: 'The nave, with a mace', what: 'Inside the North Door with Bram’s iron mace in your hand, and his sword and an old staff in the pack. The Uncleared care what you hit them with: half from an edge or a point, half again as much from weight and the word. A blow they care little for is a small grey number and a dull knock; one they care for is pale gold.', zone: 'gate',
     say: 'The Uncleared care what you hit them with. The mace is in your hand; the sword and the staff are in your pack.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); give('old_staff', 1, true); carry('iron_mace', 'torch'); S.c.skills.blunt = [22, 0]; S.c.skills.arcana = [22, 0]; } },
-  'nave-hammer': { name: 'The nave, with Bram’s hammer', what: 'Inside the North Door as a new character stands when Bram has sent them: his forge hammer in your hand, the rusty sword in the pack, and his five still to put down. The Uncleared take half from the sword’s edge and half again as much from the hammer’s weight.', zone: 'gate',
+  'nave-hammer': { quest: true, name: 'The nave, with Bram’s hammer', what: 'Inside the North Door as a new character stands when Bram has sent them: his forge hammer in your hand, the rusty sword in the pack, and his five still to put down. The Uncleared take half from the sword’s edge and half again as much from the hammer’s weight.', zone: 'gate',
     say: 'Bram’s hammer is in your hand and the rusty sword is in your pack. The Uncleared care which you use.',
     at: [0, -9, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); setFlag('been_inside'); carry('smith_hammer'); } },
   /* the gate's two Wraiths (1.11, Session 3238): the four Uncleared nearest the door already put down, so the first
@@ -391,7 +391,7 @@ export const JUMPS = {
     at: facing(...barrowAt(1.2, -BARROW.r - 10), ...barrowAt(0, -BARROW.face)), setup() { seasoned(); } },
   'barrow-night': { name: 'The barrow, by night', what: 'The same place an hour before midnight. Two Wraiths hang over the grass outside the mound, the nearer about fifteen metres ahead and to the right. They are gone at dawn and back the next night; the two inside are there at any hour.', hour: 23,
     at: facing(...barrowAt(-4, -BARROW.r - 22), ...barrowAt(0, -BARROW.face)), setup() { seasoned(); } },
-  greywood: { name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
+  greywood: { quest: true, name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
     at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
   /* one who fights beside you (actors/ally.js; backlog 4.8; his yes of 21 Dec 2026): the Greywood's pack as the jump
      above has it, five to fight at once, with a stand-in soldier at your shoulder. A test of how it feels */
@@ -654,7 +654,7 @@ export const JUMPS = {
     at: facing(...swallowAt(SWALLOW.from.a, SWALLOW.from.r), SWALLOW.x, SWALLOW.z), setup() { seasoned(); } },
   'sinkhole-floor': { name: 'The swallow hole, its floor', what: 'On the floor of the swallow hole by the ash, fourteen metres down, the sky a round of light overhead. The ash is to your right and the chest at the wall’s foot past it; the shelves you would climb out by are along the wall ahead, the lowest two metres up. The wolves that were down here are dead already.', hour: 10,
     say: 'Climb out by the shelves along the wall ahead. The chest is on your right.',
-    at: facing(...swallowAt(SWALLOW.low.a, SWALLOW.low.r), ...swallowAt(SWALLOW.shelf.a0 + SWALLOW.shelf.arc * 5, SWALLOW.rF - 3)), setup() { seasoned(); for (let i = 0; i < PIT.n; i++) S.w.dead['sinkhole:' + i] = true; } },
+    at: facing(SWALLOW.x, SWALLOW.z, ...swallowAt(SWALLOW.shelf.a0 + SWALLOW.shelf.arc * 5, SWALLOW.rF - 3)), setup() { seasoned(); for (let i = 0; i < PIT.n; i++) S.w.dead['sinkhole:' + i] = true; } },
   /* the old oak (Session 3560; world/oldoak.js): in the ferns at its foot, the fallen limb ahead; and in its bowl, looking out through the widest gap (Session 3595) */
   oldoak: { name: 'The old oak', what: 'A new place in the deep wood of the vale’s south-west corner: the oldest tree in the vale, an oak seven metres through and twice as tall as the wood round it, alone in a clearing of its own making. One of its great limbs came down long ago and leans against the trunk ahead of you: walk up it to the stub it tore from, then jump from one shelf fungus to the next round the trunk. Half way up is a broken limb you can walk out along. Then on, and up into the bowl thirteen metres up where its limbs spring. A chest is there. Glide off over the wood. Three boars sleep under it: crouch and go by, or strike each from hiding where it lies. Wake one and the others get up after it.', hour: 10,
     say: 'Walk up the fallen limb, then jump from shelf to shelf round the trunk. Boars sleep below.',
@@ -691,7 +691,7 @@ export const JUMPS = {
     at: [GARG_AT.x, GARG_AT.z + 24, 0], setup() { blooded(); carry('round_shield'); setFlag('gargoyle'); setFlag('gods-quiet'); } },
   /* Aldred's statue (Session 3526; world/aldredstatue.js): in a court of its own on a quiet rise in the vale's south-west,
      put up for this jump alone until Ironhaven is built to hold it. You stand fifteen metres before it, looking up */
-  'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, which is not built, and stands nowhere in the game but here.', hour: 8.5,
+  'aldred-statue': { name: 'A statue of Aldred', what: 'A marble statue in a small paved court, fifteen metres ahead and about fourteen metres tall with its plinth: a young man twice life size, bare-chested and long-haired, a sword thrust up in his right hand, his left held open. The plinth carries his name and a carved panel on each face: a healer at a sickbed, a man going down a great stair into the dark, a hand raised over three children, and three wolves turning away. Flowers and candle stubs lie on its steps. Walk round it and climb its steps. It is meant for the city of Ironhaven, and stands nowhere in the game but here.', hour: 8.5,
     at: [STATUE_AT.x - Math.sin(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.z - Math.cos(STATUE_AT.yaw) * STATUE_AT.from, STATUE_AT.yaw + Math.PI], y: STATUE_AT.y, setup() { blooded(); setFlag('aldred-statue'); }, open() { G.cam.pitch = -0.2; } },
   /* the new figure (Session 3536; actors/figure.js, actors/people.js): the player rebuilt, on these two links alone. The
      first stands the old body and three levels of the new in a row by the road, with five more doing things behind
@@ -718,7 +718,7 @@ export const JUMPS = {
   'varek-art': { name: 'Varek, as the concept art has him', what: 'The same as `varek`, kept because its link was handed out: since Michael chose this body (23 Dec 2026) there is one Varek, and both links show him. Tall, bald and gaunt, in a torn black robe, hanging just off the ground. He says nothing yet and cannot be hit.', hour: 16.6,
     say: 'Walk round him. He says nothing yet, and nothing here can hurt you.',
     at: [VAREK_AT.x - VAREK_AT.off, VAREK_AT.z, -Math.PI / 2], setup() { seasoned(); setFlag('varek-art'); } },
-  watchtower: { name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
+  watchtower: { quest: true, name: 'The old watchtower', what: 'Three outlaws, an archer and their chief, and Corwin’s strongbox. A Small Matter.', hour: 16.5,
     at: TOWER_AT, setup() { seasoned(); met('corwin'); upTo('strongbox', 10); } },
   /* the hilltop shrine (1.14; Session 3381; world/shrine.js): on the grass south of its stair, the whole of it before you,
      on the first morning, which is clear; and the same place after dark, when its two Wraiths are out */
@@ -843,15 +843,15 @@ export const JUMPS = {
     at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
-  door: { name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
+  door: { quest: true, name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   /* the cave troll (Session 3400; actors/troll.js): a boss in the open, shown and fought here alone until Michael has
      seen it. Armed as the bridge arms you; it does not see you until you come three metres nearer */
   troll: { name: 'A cave troll', what: 'A cave troll on bare high ground in the far west of the vale, twenty-five metres ahead: four metres tall, slow, and every blow told from a long way off. Jump its low sweep or roll under it; step out from under the fists it brings down, and strike while one is stuck in the ground; jump the ring its stamp sends out; turn aside from the boulder it throws; do not stand inside its arms: caught, you are driven into the ground and thrown. Below half its health it tears a slab of stone out of the ground. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
     at: facing(SITES.troll.x + 25, SITES.troll.z, SITES.troll.x, SITES.troll.z), setup() { blooded(); setFlag('troll'); } },
-  warden: { name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
+  warden: { quest: true, name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
-  ring: { name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
+  ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
   'gate-ledge': { name: 'The Old Gate: the first sight', what: 'Where the passage from the North Door comes out: a ledge high in the wall of one vast hall, the two dead of the passage put down. The floor is 46 metres below and the roof 66 above. The old straight way is a broken viaduct ahead. The way now is the stair on the left, down to the floor; then across it, and up the far walls to the bridges. The ring is at the far end, small.', zone: 'gate',
@@ -1014,8 +1014,8 @@ export const JUMPS = {
   'gate2-boss': { name: 'The lesser gate: the last door', what: 'The bottom of the dungeon under the Greenmeadow, rested, with the gargoyle and the guardian beaten and the short way back to the entrance unbarred. Through the lit doorway ahead is an eight-sided forge, and in it a fire elemental: a skeleton of black stone three metres tall, wrapped in flame. What it throws, and the line and the ring it sends along the floor, leave fire that stays: keep off it. Close in, guard or roll its slow slam, strike, and step away before it flares. Behind it, a slab shuts the vault until it is beaten. You have Bram’s sword and a shield.', hour: 9, zone: 'gate2',
     say: 'Go through the lit doorway ahead. Keep off the fire it leaves on the floor.',
     at: GATE2.at.boss, setup() { seasoned(); setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); S.w.dead[GATE2.ids.gargoyle] = S.w.dead[GATE2.ids.guardian] = true; } },
-  deepwood: { name: 'The Deepwood road, empty', what: 'The second area as bare land, to try the game holding more than one: the farmland, the scarp, the upland and the wood, with the road painted on it. Nothing of the place is built and nobody lives here yet: a waystone, a chest and two wolves down the road are stand-ins. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
-    say: 'The second area, as bare land. Hold jump to leap, hold it in the air to glide.',
+  deepwood: { name: 'The Deepwood road', what: 'The road of the second area just inside the pass from the vale, a clear morning: farmland, a waystone and a chest beside the road. Follow it for the road town, the river and its bridge, and the old wood beyond. You have the great jump and the glide to look round by.', hour: 10.5, zone: 'deepwood',
+    say: 'The Deepwood’s road. Hold jump to leap, hold it in the air to glide.',
     at: [800, 382, Math.PI / 2], setup() { leaper(200); S.c.glide = true; } },
   /* Ironhaven (Session 3530, its land; the city whole since 3555): the third region, reached only from here */
   ironhaven: { name: 'Ironhaven, from the Brow', what: 'A clear morning on the ridge where the road from the Deepwood first shows the whole city: the lake below, the long causeway over it, the wall and its towers, the roofs climbing behind to the rock with the lord’s keep on it, and the red mountains beyond. The road goes down to the causeway and in by the great gate, about a minute and a half at a sprint. About a hundred people go about their day in the city, and some of its doors open; nobody has anything to say or sell yet. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
@@ -1104,7 +1104,7 @@ export const JUMPS = {
   'brook-head': { name: 'Where the Deepwood brook rises', what: 'The upland of the Deepwood road, a little south of An Dearg, below where the brook that falls off the scarp rises: water out of a spring in a hollow of the slope, stones round it. Downstream, south, it runs to the scarp’s lip and over.', hour: 10.5, zone: 'deepwood',
     say: 'The brook’s spring. Hold jump to leap, hold it in the air to glide.',
     at: [245, -235, 0.39], setup() { leaper(200); S.c.glide = true; } },
-  pass: { name: 'The pass out of the vale', what: 'The vale’s west road near the top of its pass, a defile between rock walls. Walk on west between the two standing stones at the crest: the screen goes dark for a moment and you come out on the Deepwood road, which is bare land so far. Turn round and walk back east and you are in the vale again.', hour: 10.5,
+  pass: { name: 'The pass out of the vale', what: 'The vale’s west road near the top of its pass, a defile between rock walls. Walk on west between the two standing stones at the crest: the screen goes dark for a moment and you come out on the Deepwood road. Turn round and walk back east and you are in the vale again.', hour: 10.5,
     say: 'Walk on west, out of the vale. Turn round to come back.',
     at: [-984, 31, Math.PI / 2], setup() { blooded(); } },
 };
@@ -1112,6 +1112,8 @@ export const JUMPS = {
 Object.assign(JUMPS, saveJumps(JUMPS, { after }));
 for (const k in JUMPS) JUMPS[k].id = k;
 
+// `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
+// tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
 // A jump is set up, not lived: its banners, notes and sounds are held back, the world does not answer the ring yet,
 // and nothing is saved until it stands.
 function quietly(fn) {
