@@ -47,9 +47,11 @@
    WHO WANTS WHAT: V1 replaces 'way', 'wall', 'dome', 'quay', 'rim', 'twins'; V2 'giant', 'bridge'; V3 'pillars', 'well', 'gallery',
    'pier'; V4 'deep' and `pale`, with `last`; V5 'dead'. */
 
+import { DEEPS } from './ironhaven-vault-deep.js';
 import { WELL } from './ironhaven-vault-well.js';
 
 export const PIECES = [
+  DEEPS,
   WELL,
 ];
 export const gone = (part) => PIECES.some((p) => p.replaces && p.replaces.includes(part));

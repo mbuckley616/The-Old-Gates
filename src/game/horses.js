@@ -11,14 +11,14 @@ import { underAt } from '../world/under.js';
 import { shelterAt } from '../world/shelter.js';
 
 /* A horse's five numbers (Session 3533). `speed`: its gallop, metres a second (its canter is a share of it);
-   `accel`: how fast it comes up to a pace asked for (a rate: 1.4 is two thirds of the way in a second); `stamina`:
+   `accel`: how fast it comes up to a pace asked for, metres a second each second (Session 3661); `stamina`:
    seconds of gallop in a full wind; `agility`: how tightly it turns and how short it stops, as a factor on both (1 is
    the plain horse); `jump`: metres it rises. `name` is a draft, descriptive and nobody's. The plain bay is the middle
    and the test horse of `ride` and `ride-wood`. */
 export const HORSES = {
-  plain: { name: 'Plain bay', coat: 'bay', speed: 13.5, accel: 1.4, stamina: 18, agility: 1, jump: 1.5 },
-  quick: { name: 'Quick grey', coat: 'grey', speed: 15.8, accel: 2.2, stamina: 10, agility: 1.4, jump: 1.25 },
-  steady: { name: 'Steady black', coat: 'black', speed: 11.6, accel: 0.95, stamina: 32, agility: 0.72, jump: 1.8 },
+  plain: { name: 'Plain bay', coat: 'bay', speed: 13.5, accel: 9.5, stamina: 18, agility: 1, jump: 1.5 },
+  quick: { name: 'Quick grey', coat: 'grey', speed: 15.8, accel: 13, stamina: 10, agility: 1.2, jump: 1.25 },
+  steady: { name: 'Steady black', coat: 'black', speed: 11.6, accel: 7, stamina: 32, agility: 0.85, jump: 1.8 },
 };
 /* what Hearthwick's stable asks, in gold: the one price for each of the three, so that what is chosen is how it rides
    and never which is the better buy (docs/devlog/3578.md has the measure it was set by) */
