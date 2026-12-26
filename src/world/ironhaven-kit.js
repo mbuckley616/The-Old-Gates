@@ -227,7 +227,7 @@ export const KIT = {
   jumps(kit) {
     const setup = () => { kit.leaper(200); kit.S.c.glide = true; };
     return {
-      'ironhaven-kit': { name: 'Ironhaven: its two kinds of house', what: 'A clear morning at the foot of the lane behind the King’s Way, where the city’s two kinds of house stand face to face. On your left are the backs of the Crown’s pale houses with their red tile; on your right the old town: dark stone, steep slate roofs, upper floors that stand out over the street, shutters, iron lamps and signs. Nobody lives here and no door opens. You can leap onto the roofs and walk them.', hour: 9.5, zone: 'ironhaven',
+      'ironhaven-kit': { name: 'Ironhaven: its two kinds of house', what: 'A clear morning at the foot of the lane behind the King’s Way, where the city’s two kinds of house stand face to face. On your left are the backs of the Crown’s pale houses with their red tile; on your right the old town: dark stone, steep slate roofs, upper floors that stand out over the street, shutters, iron lamps and signs. You can leap onto the roofs and walk them.', hour: 9.5, zone: 'ironhaven',
         say: 'The Crown’s houses on the left, the old town’s on the right. Jump onto a roof.',
         at: kit.facing(28.5, -104, 28, -190), setup },
     };

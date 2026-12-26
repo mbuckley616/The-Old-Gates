@@ -280,6 +280,6 @@ export const INN = {
   build,
   jumps: () => ({
     'ironhaven-inn': { name: 'Ironhaven: the inn', what: 'inside the great inn in Low Town, at dusk; its room to rent is up the stair', hour: 18.2, zone: 'iron-inn', say: 'The inn in Low Town.', at: [1.0, 1.2, -Math.PI / 2], y: 0, setup() {} },
-    'ironhaven-inn-door': { name: 'Ironhaven: the inn’s door', what: 'on the street before the inn’s door, to go in and come out', hour: 17.5, zone: 'ironhaven', say: 'The door is up the steps.', at: [60.2, -96, 0], setup() {} },
+    'ironhaven-inn-door': { name: 'Ironhaven: the inn’s door', what: 'on the street before the inn’s door, to go in and come out', hour: 18, zone: 'ironhaven', say: 'The door is up the steps.', at: [60.2, -96, 0], setup() {} },
   }),
 };

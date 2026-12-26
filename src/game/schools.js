@@ -70,7 +70,9 @@ const human = (f) => typeof f.anim.hold === 'function';
 const flat = (f, x, z) => Math.hypot(f.pos.x - x, f.pos.z - z);
 const waterTop = (z, x, zz) => (z.open ? waterAt(x, zz) : -1e9);
 /* the top of what is under a point: the ground, or the water over it */
-const topAt = (z, x, zz, y) => Math.max(z.groundAt(x, zz, y), waterTop(z, x, zz));
+/* asked at each step down from `y`: an upper storey answers only to feet within 0.6 m of it (world/collide.js, `high`), and
+   asked once from a metre up it said nothing: a crash upstairs went through the boards and out under the wall (Session 3604) */
+const topAt = (z, x, zz, y) => { let g = waterTop(z, x, zz); for (let k = 0; k < 5; k++) g = Math.max(g, z.groundAt(x, zz, y - k * 0.6)); return g; };
 
 export const Schools = {
   basics: BASICS, sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
