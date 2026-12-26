@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Cloaks, and what one starts with on their back (local, 2026-12-26, #3144, his note on the card, 16:18 UTC)
+Asked: none until you learn to glide (A), a ragged one (B), or the blue one as it was (C).
+**Michael:** "I don’t think the cloak is what you glide on. It just looks cool. It should offer some basic armor qualities and
+also have the possibility of being enchanted. But there should be different patterns, textures, lengths, etc of cloaks in the
+game, and you should be able to equip / unequip them." *In hand:* Session 3640. Read as: a slot of its own; the glide is a power
+and needs no cloak; an older character keeps the blue one, worn; a new one starts with none, so that the first armour shows,
+and finds the blue one early.
+
+### The dead, the first rooms of the Crypt of Embers, and a picture for every item (local, 2026-12-26, his verdicts on three cards, 16:22 UTC)
+**Michael:** yes to each (`3636-dead`, `3618-crypt`, `3622-items`), no note. *In hand:* the crypt's next four rooms (Session
+3641); the new swords and bows for enemies, guards and townsfolk (Session 3642); and a question about how the dead fight.
+
 ### The dead, and what one starts in (local, 2026-12-26, two notes on the control room, 07:08 and 07:09 UTC)
 **Michael:** "I think the default clothing looks too much like armor. Equipping some of the early armor doesn’t feel like it
 changes much, at least to the silhouette of the character. I think we should start with more plain rags, potentially. Getting
