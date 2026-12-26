@@ -745,9 +745,10 @@ function M2(group, cx, cz, lx, y, lz, c) { const m = new Mesher(77); m.at(cx, 0,
 function breakPillar(P) { P.dead = true; P.whole.visible = false; P.fallen.visible = true; P.col.dead = true; _a.set(P.x, P.top - 1.2, P.z); G.fx?.dust(_a, 26); G.fx?.spark(_a, 'dust', 30); say('boss_slam', _a, 0.9); G.cam?.shake(0.4); }
 
 // ---- its mind
-const ground = (f, x, z) => Zones[f.zone].groundAt(x, z, 1e9);
+/* (`low`: over a stair with a drop beside it, height is counted from the stair and not from the floor under the drop; world/gatekeepers.js, Session 3667) */
+const ground = (f, x, z) => { if (court && court.low) { const y = court.low(f), g = Zones[f.zone].groundAt(x, z, y + 2.5); return g > y + 4 ? y : Math.max(g, y); } return Zones[f.zone].groundAt(x, z, 1e9); };
 /* a point no further than r from the middle plinth */
-function within(f, x, z, r, out) { const dx = x - f.home.x, dz = z - f.home.z, l = Math.hypot(dx, dz), k = l > r ? r / l : 1; out.x = f.home.x + dx * k; out.z = f.home.z + dz * k; return out; }
+function within(f, x, z, r, out) { if (court && court.keep) return court.keep(x, z, out) /* a court that is a stair: a place on it */; const dx = x - f.home.x, dz = z - f.home.z, l = Math.hypot(dx, dz), k = l > r ? r / l : 1; out.x = f.home.x + dx * k; out.z = f.home.z + dz * k; return out; }
 /* on the wing toward a point: its pace, and its heading turned to the way it goes */
 function wing(f, x, y, z, sp, dt, k = 3) {
   const p = f.pos, dx = x - p.x, dy = y - p.y, dz = z - p.z, l = Math.hypot(dx, dy, dz) || 1, v = Math.min(sp, l * 2.5);
@@ -756,9 +757,9 @@ function wing(f, x, y, z, sp, dt, k = 3) {
   return l;
 }
 /* where it sleeps: on the gate's shoulder (`SEAT`), off the middle of the fight, which is still its `home` */
-const seat = (f, out) => out.set(f.home.x + SEAT.x, (court ? court.top : GARG_AT.y) + SEAT.y, f.home.z + SEAT.z);
+const seat = (f, out) => (court && court.seat ? out.set(court.seat.x, court.seat.y, court.seat.z) : out.set(f.home.x + SEAT.x, (court ? court.top : GARG_AT.y) + SEAT.y, f.home.z + SEAT.z));
 /* its footing gone while it is still on the gate: it comes down before the wall, never inside it */
-const offSeat = (f) => { const q = seat(f, _b); if (Math.hypot(f.pos.x - q.x, f.pos.z - q.z) < 1.2 && f.pos.y > q.y - 1.5) f.pos.z += 1.7; };
+const offSeat = (f) => { const q = seat(f, _b); if (Math.hypot(f.pos.x - q.x, f.pos.z - q.z) < 1.2 && f.pos.y > q.y - 1.5) { if (court && court.seat) { f.pos.x += court.seat.out[0]; f.pos.z += court.seat.out[1]; } else f.pos.z += 1.7; } };
 const roll = (f) => rng('gg:' + f.id + ':' + (++f.gg.n) + ':' + S.w.day);
 const still = (f, dt, k = 9) => { f.vel.x = damp(f.vel.x, 0, k, dt); f.vel.y = damp(f.vel.y, 0, k, dt); f.vel.z = damp(f.vel.z, 0, k, dt); };
 const begin = (f, mv) => { const a = f.startMove(mv); a.rate = 1; a.did = false; return a; };
@@ -783,13 +784,13 @@ function think(f, dt, tg, d) {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
     /* (on the shrine's own jump-in it sleeps through a visit, and wakes only to a blow: Session 3454) */
-    if (f.ai !== 'fight' && !flag('gods-quiet') && tg && Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) < GG.wake && Math.abs(tg.pos.y - (p.y - SEAT.y + 1.5)) < 4) f.aggro();
+    if (f.ai !== 'fight' && !flag('gods-quiet') && tg && (court && court.wakes ? court.wakes(f, tg) : Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) < GG.wake && Math.abs(tg.pos.y - (p.y - SEAT.y + 1.5)) < 4)) f.aggro();
     if (f.ai === 'fight') { g.state = 'wake'; g.st = 0; if (!G.boss) G.boss = f; G.fx?.dust(_a.set(p.x, p.y + 1, p.z), 18); }
     return true;
   }
   if (g.state === 'ground' && (f.mode === 'hurt' || f.mode === 'stagger' || !f.grounded)) { if (!f.grounded && f.mode !== 'stagger') still(f, dt, 2); return f.mode === 'move'; /* the fight's own rule has a struck body */ }
   /* its mark is gone, or has left the hill: home, and stone again */
-  if (g.state !== 'home' && (!tg || Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) > GG.leash)) { g.state = 'home'; f.grounded = false; f.act = null; if (G.boss === f) G.boss = null; }
+  if (g.state !== 'home' && (!tg || Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) > GG.leash || (court && court.lost && court.lost(f, tg)))) { g.state = 'home'; f.grounded = false; f.act = null; if (G.boss === f) G.boss = null; }
   if (g.state === 'home') { const q = seat(f, _a); const l = wing(f, q.x, Math.hypot(p.x - q.x, p.z - q.z) > 1.5 ? q.y + 3 : q.y, q.z, 10, dt); if (l < 0.3) f.reset(); return true; }
   if (!G.boss) G.boss = f;
   if (!g.phase2 && f.hp < f.hpMax * GG.half) { g.phase2 = true; say('gg_shriek', p, 1); G.cam?.shake(0.3); G.fx?.burst(f.anim.head(_a), SEAM, 40, 6, 0.1); }
@@ -924,10 +925,13 @@ export const COURTS = {};
 /* and the six gods as one mesh, for such a court: each of `places` is [x, y, z, yaw, kind (0 to 5, as `god`'s), the
    plinth's height, half its breadth] (Session 3437) */
 export function godsMesh(places) { const SB = new Builder([['b', null, 0, 0, 0]]); for (const q of places) god(SB, ...q); const g = SB.geometry(); weather(g, 7); return new THREE.Mesh(g, bodyMaterial()); }
-function held(f, fn) { const c = COURTS[f.id]; if (!c) return fn(); const was = court, w = GG.wake; court = c; if (c.wake) GG.wake = c.wake; try { return fn(); } finally { court = was; GG.wake = w; } }
+/* (`gg`: numbers of `GG` a court has its own of, put back after; `seat`, `keep`, `low`, `wakes`, `hold`: a court that is a stair in a wall, world/gatekeepers.js; Session 3667) */
+function held(f, fn) { const c = COURTS[f.id]; if (!c) return fn(); const was = court, own = c.gg || (c.wake ? { wake: c.wake } : null), w = {}; court = c; if (own) for (const k in own) { w[k] = GG[k]; GG[k] = own[k]; } try { return fn(); } finally { court = was; for (const k in w) GG[k] = w[k]; } }
 GARGOYLE.think = (f, dt, tg, d) => held(f, () => think(f, dt, tg, d));
 const attachOne = attachGargoyle;
-attachGargoyle = function (f, T) { held(f, () => attachOne(f, T)); if (COURTS[f.id]) for (const k of ['reset', 'dispose']) { const fn = f[k]; f[k] = () => held(f, fn); } };
+attachGargoyle = function (f, T) { held(f, () => attachOne(f, T)); if (COURTS[f.id]) { for (const k of ['reset', 'dispose']) { const fn = f[k]; f[k] = () => held(f, fn); }
+  /* one with a seat of its own falls from that seat; and struck in its sleep by a heavy blow it falls off it, its footing gone */
+  if (COURTS[f.id].seat) { for (const k of ['onStagger', 'onDie']) { const fn = f[k]; f[k] = (...a) => held(f, () => fn(...a)); } const hurt = f.onHurt; f.onHurt = (from, def, ...a) => { const slept = f.gg.state === 'stone'; hurt(from, def, ...a); if (slept && !f.dead && (def.heavy || def.big || def.drawn || def.burst)) { f.aggro(); f.onStagger(f.staggerDur); } }; } } };
 
 /* its body and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
 export function attachGargoyle(f, T) {
@@ -944,6 +948,7 @@ export function attachGargoyle(f, T) {
     if (g.state === 'stone' || g.state === 'perch' || g.state === 'wake') { f.grounded = true; return; }
     p.x += f.vel.x * dt; p.y += f.vel.y * dt; p.z += f.vel.z * dt;
     /* never under the ground, and never out of the region */
+    if (COURTS[f.id] && COURTS[f.id].hold) COURTS[f.id].hold(p);
     const y = Zones[f.zone].groundAt(p.x, p.z, p.y + 2); if (p.y < y) p.y = y;
     p.x = clamp(p.x, -1000, 1000); p.z = clamp(p.z, -1000, 1000); f.wet = 0;
   };
