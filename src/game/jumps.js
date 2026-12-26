@@ -1172,7 +1172,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...burnedJumps(),   /* the burned village (Session 3687): written in game/burnedjumps.js */
+  ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
   'wood-map': { name: 'A map for the Deepwood', what: 'The second area, at the top of the road up the scarp, on a clear morning. The book opens by itself at the map: the map is now of the area you are in, with its wood, its river, its road and its names, and an arrow where you stand. Up and down (or a click on a name above the map) turn to the vale’s map and back. Close the book and the small round map shows the same land.', hour: 10.5, zone: 'deepwood',

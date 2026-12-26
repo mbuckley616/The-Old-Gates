@@ -23,11 +23,12 @@
 // Co-op rules: it asks `targetOf` and `targets`; what it chooses comes off a stream keyed by its id and its count of blows;
 // everything is on the game's clock; every tell is over 400 ms.
 import { G, say } from '../game/ctx.js';
-import { S, setFlag } from '../game/state.js';
+import { S, setFlag, flag } from '../game/state.js';
 import { strike, targets } from '../game/combat.js';
 import { parking, clearingDue, cleared, clearBlow, pressed, answered, isOpen } from './clearing.js';
 import { buildFaolchu, FaolchuAnim } from './faolchu-body.js';
 import { farmAt, FARMSTEAD } from '../world/farmstead.js';
+import { SQUARE } from './faolchu-square.js';   /* its other place, the burned village (Session 3690) */
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, lerp, rng, TAU } from '../core/util.js';
 import './faolchu-sounds.js';
@@ -152,14 +153,17 @@ function gout(f, tx, tz) { const p = f.anim.back(_a), T = FIRE.up, y = ground(f,
 function burning(f, dt) {
   const L = f.fa.fire; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; s.t += dt; s.vy -= FIRE.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     if (!G.noDraw && G.fx) { const r = () => (Math.random() - 0.5); for (let k = 0; k < 3; k++) G.fx.glow.emit(s.x + r() * 0.2, s.y + r() * 0.2, s.z + r() * 0.2, s.vx * 0.15 + r(), s.vy * 0.15 + r(), s.vz * 0.15 + r(), 0.3 + Math.random() * 0.25, 0.42, 1.6, 0.42, 0.1, 0.8, 0, 1, -0.5); if (Math.random() < 0.5) G.fx.soft.emit(s.x, s.y, s.z, r() * 0.4, 0.5, r() * 0.4, 0.9, 0.3, 0.1, 0.09, 0.09, 0.35, 0, 0.8, 0.5); }
-    if (s.t < FIRE.up) continue; L.splice(i, 1); _c.set(s.x, s.y1 + 0.2, s.z); say('fa_burst', _c, 0.9);
+    /* on its way down it is stopped by what stands there, and whoever is behind that is not reached (`shelter`) */
+    const low = f.fa.place.shelter && s.vy < 0 && s.y < s.y1 + 4 && Zones[f.zone].blocked(s.x, s.y, s.z, 0.05); if (low && s.y > s.y1 + 0.3) s.y1 = s.y; else if (s.t < FIRE.up) continue; L.splice(i, 1); _c.set(s.x, s.y1 + 0.2, s.z); say('fa_burst', _c, 0.9);
     if (G.fx && !G.noDraw) { G.fx.burst(_c, [1, 0.3, 0.08], 22, 5, 0.13); for (let k = 0; k < 9; k++) { const an = Math.random() * TAU, v = 1 + Math.random() * 2; G.fx.glow.emit(s.x, s.y1 + 0.2, s.z, Math.cos(an) * v, 1 + Math.random() * 1.6, Math.sin(an) * v, 0.45, 0.7, 1.4, 0.36, 0.08, 0.6, 0, 2, 0.8); } G.fx.dust(_c, 5); }
-    const a = { n: s.n, charge: 1 }; for (const o of alive(f)) if (Math.hypot(o.pos.x - s.x, o.pos.z - s.z) < FIRE.r + o.radius * 0.6 && Math.abs(o.pos.y - s.y1) < 1.6) strike(f, o, HIT.fire, a, o.centre(new V3()), s.x, s.z);
+    const a = { n: s.n, charge: 1 }; for (const o of alive(f)) if (Math.hypot(o.pos.x - s.x, o.pos.z - s.z) < FIRE.r + o.radius * 0.6 && Math.abs(o.pos.y - s.y1) < 1.6 && !(f.fa.place.shelter && hid(f, s, o))) strike(f, o, HIT.fire, a, o.centre(new V3()), s.x, s.z);
   }
 }
+/* one who has something solid, knee high or more, between them and where it burst */
+const hid = (f, s, o) => { const Z = Zones[f.zone]; for (let k = 0.15; k < 0.86; k += 0.1) if (Z.blocked(lerp(s.x, o.pos.x, k), o.pos.y + 0.7, lerp(s.z, o.pos.z, k), 0.02)) return true; return false; };
 const embers = (f, n, r = 1) => { if (!G.fx) return; for (let i = 0; i < n; i++) { f.anim.bone(['hips', 'loin', 'mid', 'chest', 'neck'][Math.floor(Math.random() * 5)], _a, (Math.random() - 0.5) * 0.7, (Math.random() - 0.3) * 0.7, (Math.random() - 0.5) * 0.5); G.fx.glow.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * r, 0.5 + Math.random() * 1.4, (Math.random() - 0.5) * r, 0.7 + Math.random() * 0.9, 0.07, 1.3, 0.26, 0.06, 0.9, -0.3, 0.6, 0); } };
 /* what is on the air of a farm that was burnt: ash, about whoever is looking */
-function ash(f, dt) { const e = f.fa; if (G.noDraw || !G.fx || !G.cam) return; e.ash += dt * 26; const p = G.cam.pos || G.player.pos; while (e.ash > 1) { e.ash--; const a = Math.random() * TAU, d = 2 + Math.random() * 13, k = 0.42 + Math.random() * 0.25; G.fx.soft.emit(p.x + Math.cos(a) * d, p.y + 0.5 + Math.random() * 4.5, p.z + Math.sin(a) * d, 0.35 + Math.random() * 0.5, -0.32 - Math.random() * 0.25, 0.1 + Math.random() * 0.3, 5, 0.035 + Math.random() * 0.04, k, k * 0.97, k * 0.94, 0.75, 0, 0, 0); } }
+function ash(f, dt) { const e = f.fa; if (!e.place.ash || G.noDraw || !G.fx || !G.cam) return; e.ash += dt * 26; const p = G.cam.pos || G.player.pos; while (e.ash > 1) { e.ash--; const a = Math.random() * TAU, d = 2 + Math.random() * 13, k = 0.42 + Math.random() * 0.25; G.fx.soft.emit(p.x + Math.cos(a) * d, p.y + 0.5 + Math.random() * 4.5, p.z + Math.sin(a) * d, 0.35 + Math.random() * 0.5, -0.32 - Math.random() * 0.25, 0.1 + Math.random() * 0.3, 5, 0.035 + Math.random() * 0.04, k, k * 0.97, k * 0.94, 0.75, 0, 0, 0); } }
 
 /* ---- its body, for whoever strikes at it, shoots at it or walks into it */
 const LIMBS = [['hips', 0, 0, 0.2, 0.44], ['mid', 0, 0.05, 0.1, 0.62], ['chest', 0, -0.1, -0.4, 0.74], ['neck', 0, 0, -0.15, 0.42], ['head', 0, 0.02, -0.35, 0.3]];
@@ -171,7 +175,7 @@ let heard = false;
 export function attachFaolchu(f, T) {
   if (!heard) { heard = true; G.on('blocked', (tgt, att) => { if (att && att.fa && att.act && att.act.id === 'grasp') caught(att, tgt); }); G.on('hit', (att, tgt) => { if (att && att.fa && att.fa.torn) att.fa.fed = G.t; }); }
   const late = S.w.flags && (S.w.flags.faolchu_fire ? 3 : S.w.flags.faolchu_arms ? 2 : 1);
-  f.fa = { late: late || 1, phase: 1, up: false, woke: false, lt: 0, spoke: false, did: {}, q: [], gape: null, gapeT: -9, guardT: 0, fed: -9, torn: [], fire: [], ash: 0, strafe: 1, peel: -9, stuck: 0, last: '', count: 0, breath: 3 };
+  f.fa = { place: placeNow(), show: 0, late: late || 1, phase: 1, up: false, woke: false, lt: 0, spoke: false, did: {}, q: [], gape: null, gapeT: -9, guardT: 0, fed: -9, torn: [], fire: [], ash: 0, strafe: 1, peel: -9, stuck: 0, last: '', count: 0, breath: 3 };
   f.rig = buildFaolchu(); f.anim = new FaolchuAnim(f.rig, 1, T); f.anim.pose = (an, s, q, dt) => pose(f, an, s, q, dt); f.heavies = false;
   f.anim.onStep = (k, v) => { say('fa_step', f.pos, f.fa.up ? 0.9 : clamp(0.25 + v * 0.07, 0.25, 0.8)); if (f.fa.up || v > 6) { const d = f.dist(G.player); if (d < 9) G.cam?.shake(0.05 * (1 - d / 9)); if (!G.noDraw) G.fx?.dust(k.at, 2); } };
   f.wide = () => down(f) || (!!f.act && f.act.id === 'hammer' && f.act.t > f.act.def.at + 0.1 && f.act.t < f.act.def.stuck);
@@ -190,17 +194,20 @@ export function attachFaolchu(f, T) {
   const parried = f.onParried.bind(f); f.onParried = (by) => { const a = f.act; if (f.fa.phase > 1 && a && a.def.pose !== 'snatch') { f.openT = G.t + 0.9; f.riposted = false; gape(f, FA.topple, 'turned'); f.vel.x = -f.fx * 1.5; f.vel.z = -f.fz * 1.5; } else parried(by); };
   const stag = f.onStagger.bind(f); f.onStagger = (dur) => { stag(dur); gape(f, FA.topple, 'broken'); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.fa; e.fire.length = 0; e.gape = null; e.up = false; f.act = null; for (const n of e.torn) { cords(n, 0); if (!n.dead) { n.iframe = false; n.fa.born = 1; n.hp = 0; n.onDie(from, 0, 0); } } line('end'); die(from, kx, kz); f.vel.set(0, 0, 0); G.hitstop = 0.35; G.cam?.shake(0.6); };
-  const upd = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { ash(f, dt); burning(f, dt); if (s.mode === 'dead') { f.anim.unmake = smooth(1.1, 4.6, s.u) * 1.0; if (s.u > 4.8) f.gone = true; if (!G.noDraw && s.u > 0.3) embers(f, s.u < 4 ? 7 : 2, 1.6); } upd(dt, s); };
+  const upd = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { ash(f, dt); burning(f, dt); { const k = f.rig.mesh.material.userData.dark; k.value = damp(k.value, f.fa.place.stir && !f.fa.woke && !f.dead ? 1 : 0, 1.6, dt); } if (s.mode === 'dead') { f.anim.unmake = smooth(1.1, 4.6, s.u) * 1.0; if (s.u > 4.8) f.gone = true; if (!G.noDraw && s.u > 0.3) embers(f, s.u < 4 ? 7 : 2, 1.6); } upd(dt, s); };
   const reset = f.reset.bind(f); f.reset = () => { calm(f); reset(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { clearTorn(f); if (G.boss === f) G.boss = null; dispose(); };
 }
-export function faolchuRow() { const [x, z] = farmAt(...STIR[0]); return { id: 'faolchu:0', kind: 'faolchu', x, z, yaw: FARMSTEAD.yaw + Math.PI }; }
+/* where it is met: in the burned village, where the world's flags say that too, or at the farm */
+const FARM = { ash: true, row() { const [x, z] = farmAt(...STIR[0]); return { id: 'faolchu:0', kind: 'faolchu', x, z, yaw: FARMSTEAD.yaw + Math.PI }; } };
+const placeNow = () => (flag('burned') ? SQUARE : FARM);
+export const faolchuRow = () => placeNow().row();
 export const tornKind = 'faolchu-torn';
 
 /* ---- before it comes: it goes about behind the house, and what is seen of it is a back over a broken wall. The places are
    the farm's own frame (world/farmstead.js), each with the second it is reached; then over the house and into the yard */
 const STIR = [[-14.5, -9.5], [-7, -10.5], [1.5, -11.5], [4.5, -9], [-2, -10.5], [-9.5, -9]], STIR_AT = [0, 2.6, 4.8, 6.0, 7.6, 9.3];
-function calm(f) { const e = f.fa; clearTorn(f); Object.assign(e, { phase: 1, up: false, woke: false, lt: 6, gape: null, guardT: 0, did: {}, count: 0, peel: -9 }); e.q.length = e.fire.length = 0; f.armor = FA.armor; f.iframe = false; f.anim.unmake = 0; f.anim.placed = false; if (G.boss === f) G.boss = null; }
+function calm(f) { const e = f.fa; clearTorn(f); Object.assign(e, { phase: 1, up: false, woke: false, lt: 6, gape: null, guardT: 0, did: {}, count: 0, peel: -9, out: null, show: 0 }); e.q.length = e.fire.length = 0; f.armor = FA.armor; f.iframe = false; f.anim.unmake = 0; f.anim.placed = false; if (G.boss === f) G.boss = null; }
 function rouse(f) {
   const e = f.fa; f.ai = 'fight'; f.aiT = 0; f.woke = true; f.cool = 0.9; if (e.woke) return; e.woke = true; G.boss = f;
   if (e.late > 1) { f.hp = Math.min(f.hp, Math.floor(f.hpMax * (e.late === 3 ? FA.burn : FA.tear))); if (e.late === 3) e.phase = 2; f.cool = 1.2; }
@@ -208,6 +215,7 @@ function rouse(f) {
 function stir(f, dt, tg, d) {
   const e = f.fa; if (!tg || G.control === false) { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); return; }
   if (f.air) return aloft(f, dt);
+  if (e.place.stir) return e.place.stir(f, dt, tg, d, { rouse, leap, line });
   if (d > 46) { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); return; }   /* (it waits for one who has gone) */
   e.lt += dt; const quick = e.late > 1, t = quick ? e.lt + 7 : e.lt;
   if (!e.spoke && t > 1.6 && !quick) { e.spoke = true; line('stir'); say('fa_growl', f.pos, 0.7); }
@@ -358,6 +366,7 @@ function pose(f, an, s, q, dt) {
   if (s.mode === 'dead') { /* it goes down on its forelegs, the arms reaching for something, and then there is less and less to go down */
     const k = smooth(0, 0.9, s.u), l = smooth(1.2, 3.5, s.u); q.crouch = 0.62 * k; q.front = -0.18 * k; q.nx = -0.5 * k + 0.75 * l; q.hx = 0.5 * l; q.jaw = 0.5 + 0.5 * Math.sin(T * 5) * (1 - l); q.shake = 1 - l; q.arch = 0.3 * k; an.K = 6; R(0, k * (1 - 0.3 * l), 1.0, 0.5 + 1.3 * l, 1.4, 0.9, 0.6); R(1, k * (1 - 0.3 * l), 1.2, 0.35, 1.1, 0.8, 0.8);
     an.seam = damp(an.seam, 1.5, 3, dt); an.white = damp(an.white, 1, 2, dt); an.script = damp(an.script, 1.0, 2, dt); an.tear = damp(an.tear, 0.34, 1.6, dt); return; }
+  if (e.show > 0) { /* seen across the smoke: the head comes round, and the arms go up off its back */ const k = e.show; q.ny = 0.7 * k; q.nx = 0.25 * k; q.jaw = 0.35 * k; q.front = 0.08 * k; an.K = 6; R(0, k, 1.35, 3.5, 0.5, 0.9, 0.1); R(1, k, 1.15, 3.2, -0.5, 0.9, 0.1); }
   if (f.air || (p === 'pounce' && a.up && !a.down)) { const k = f.air ? sat(f.air.t / f.air.T) : 1; q.fly = 1; q.reach = 1 - smooth(0.45, 0.9, k) * 0.4; q.pitch = lerp(0.28, -0.3, k); q.jaw = 0.9; q.nx = 0.15; q.tail = 0.6; an.K = 26; seam *= 1.7; }
   else if (down(f)) { const r = G.t - e.gapeT, end = smooth(0.35, 0, f.mt), k = smooth(0, 0.25, r) * (1 - end), b = Math.sin(T * 5.5);
     q.crouch = 0.42 * k + 0.03 * b; q.front = -0.2 * k; q.nx = -0.45 * k; q.hx = -0.15 * k; q.arch = 0.22 * k; q.jaw = 0.5 + 0.12 * b; q.lean = (e.gape === 'spent' ? 0.05 : 0.14) * k; an.K = 12; R(0, k, 1.15, 0.12, 0.7, 0.85, 0.9); R(1, k, 1.3, 0.12, 0.25, 0.85, 0.9); tear = lerp(tear, 0.27, k); seam = lerp(seam, 1.25 + 0.25 * b, k); if (!G.noDraw && Math.random() < 0.5) embers(f, 1, 0.6); }

@@ -13,7 +13,7 @@
    faces cut small, those over a ragged line taken away (`TOPS`, how high each wall still stands), the rest charred. So a door, a
    window and a timber are where they were for whoever has lived there. */
 import { G, say } from '../game/ctx.js';
-import { flag } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 import { Zones } from './collide.js';
 import { heightAt as H } from './land.js';
 import { Mesher, SURF, kitMaterial } from './kit.js';
@@ -296,13 +296,19 @@ function set(want) {
   U.uBurn.value.set(BURN.x, BURN.z, 1 / BURN.rx, 1 / BURN.rz); U.uBurnK.value = want ? 1 : 0; U.uSmoke.value.set(-48, 162, 88, want ? 0.02 : 0); U.uSmokeB.value.set(8.0, -0.022, -0.01, 1.35);
   if (G.flora) G.flora.lastX = 1e9;
 }
+/* and after: with the Faolchú down (actors/faolchu-square.js; Session 3690) the smoke thins, the sun comes through it and one bird is
+   heard. It is read off the world (who is dead), so it holds over a save */
+const ended = () => !!(flag('faolchu') && S.w.dead['faolchu:0']);
 export const Burned = {
+  over: 0, birdT: 9,   /* how far the morning has cleared, and when the bird is next heard */
   k: 0,   /* how near the village the eye is, 0 to 1 */
   get on() { return on; },
   /* a spot of the village's that is not there to use: all of them, but the oratory's own */
   off: (s) => inVillage(s.x, s.z) && Math.hypot(s.x - ORATORY.x, s.z - ORATORY.z) > 8,
   update(dt, camera) {
-    const want = G.zone === 'vale' && !!flag('burned'); if (want !== on) set(want); if (!on) return;
+    const want = G.zone === 'vale' && !!flag('burned'); if (want !== on) { set(want); this.over = want && ended() ? 1 : 0; this.birdT = 9; } if (!on) return;
+    if (ended()) { this.over = Math.min(1, this.over + dt / 24); if ((this.birdT -= dt) <= 0) { this.birdT = 15 + 14 * noise(G.t, 21); say('burned_bird', { x: ORATORY.x + 9, y: H(ORATORY.x, ORATORY.z) + 9, z: ORATORY.z - 14 }, 1); } } else this.over = 0;
+    U.uSmoke.value.w = 0.02 * (1 - 0.72 * smooth(0, 1, this.over));
     if (G.sky.hour > MORNING && G.sky.hour < 17) G.sky.hour = MORNING;   /* it is always that morning: black ground has nothing to show under a high sun */
     const c = camera.position, k = smooth(190, 70, Math.hypot((c.x - BURN.x) * 0.85, c.z - BURN.z));
     made.air.update(dt, camera, roofOver('vale', c.x, c.y, c.z) ? 0 : k); this.light(k); this.k = k;
@@ -310,13 +316,13 @@ export const Burned = {
     settleT -= dt; if (settleT <= 0 && k > 0.5) { settleT = 11 + 17 * noise(G.t, 4); const f = SMOKES[Math.floor(noise(G.t, 9) * 5) % 5]; say('burned_settle', { x: f.x, y: f.y, z: f.z }, 0.9); }
   },
   /* the light in it: a brown sun, and less sky. It is by where you look from, so the rest of the vale keeps its own morning */
-  light(k) {
-    if (k <= 0) return; const s = G.sky, m = s.mat.uniforms, day = 1 - (s.night || 0), q = k * day, mix = (c, r, g, b, a) => { c.r += (r - c.r) * a; c.g += (g - c.g) * a; c.b += (b - c.b) * a; };
+  light(k0) {
+    if (k0 <= 0) return; const clear = smooth(0, 1, this.over), k = k0 * (1 - 0.3 * clear), s = G.sky, m = s.mat.uniforms, day = 1 - (s.night || 0), q = k * day, mix = (c, r, g, b, a) => { c.r += (r - c.r) * a; c.g += (g - c.g) * a; c.b += (b - c.b) * a; };
     const L = (c) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15; let l;
     l = L(m.uZenith.value); mix(m.uZenith.value, l * 1.18, l * 0.98, l * 0.78, 0.78 * k); l = L(m.uHorizon.value); mix(m.uHorizon.value, l * 1.0, l * 0.79, l * 0.56, 0.8 * k); mix(m.uGlow.value, 0.95, 0.4, 0.13, 0.55 * q);
     l = L(m.uCloudLit.value); mix(m.uCloudLit.value, l * 0.95, l * 0.75, l * 0.54, 0.7 * k); l = L(m.uCloudDark.value); mix(m.uCloudDark.value, l * 0.75, l * 0.62, l * 0.5, 0.7 * k); m.uSunDisc.value *= 1 - 0.72 * q;
-    s.sun.color.multiply(TMP.setRGB(1, 1 - 0.3 * q, 1 - 0.56 * q)); s.sun.intensity *= 1 - 0.34 * q; s.hemi.intensity *= 1 - 0.2 * q; l = L(s.hemi.color); mix(s.hemi.color, l * 1.05, l * 0.97, l * 0.85, 0.7 * k);
-    l = L(U.uFogColor.value); mix(U.uFogColor.value, l * 0.98, l * 0.76, l * 0.54, 0.9 * k); mix(U.uFogSun.value, 0.8, 0.42, 0.17, 0.5 * q); U.uFogDensity.value *= 1 + 4.2 * k; U.uSunColor.value.copy(s.sun.color).multiplyScalar(s.sun.intensity);
+    s.sun.color.multiply(TMP.setRGB(1, 1 - 0.3 * q, 1 - 0.56 * q)); s.sun.intensity *= 1 - 0.34 * q * (1 - clear) + 0.12 * clear * day; s.hemi.intensity *= 1 - 0.2 * q; l = L(s.hemi.color); mix(s.hemi.color, l * 1.05, l * 0.97, l * 0.85, 0.7 * k);
+    l = L(U.uFogColor.value); mix(U.uFogColor.value, l * 0.98, l * 0.76, l * 0.54, 0.9 * k); mix(U.uFogSun.value, 0.8, 0.42, 0.17, 0.5 * q); U.uFogDensity.value *= 1 + 4.2 * k * (1 - 0.6 * clear); U.uSunColor.value.copy(s.sun.color).multiplyScalar(s.sun.intensity);
   },
 };
 const TMP = new THREE.Color();
