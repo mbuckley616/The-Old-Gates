@@ -7,6 +7,8 @@ import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
 import { World } from '../world/collide.js';
 import { Ragdoll } from './ragdoll.js';
 import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a web is rigid, not limp (Session 3463), on a line of its own */
+import { Air } from './glide-pose.js';   /* how loose a glider's body is (Session 3677) */
+import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -174,11 +176,12 @@ export class HumanAnim {
   }
   /* after the arms are solved: where the weapon rides is found afresh for the hand to reach next frame, and while it is
      passing between there and the fist it is set between the two, so nothing of it jumps */
-  _carry(bow) {
+  _carry(bow, dt, s) {
     const it = this.item, root = this.root, hb = bow ? this.b.handL : this.b.handR, u = it.userData, sc = this.scale;
     const bone = this._stow(it);
     /* where it rides can move with the body (a crouch swings a hip blade back): kept up to date while it rides there */
-    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); }
+    if (!this.inHand) { it.position.copy(_cp); it.quaternion.copy(_cq); (this.hang || (this.hang = new Hang())).step(this, dt, s, it, bone, _cp, _cq, (1 - smooth(0, GRIP[0], this.draw)) * (1 - (this.spole || 0))); }
+    else if (this.hang) this.hang.on = false;
     bone.matrixWorld.decompose(_p, _q, _s); _cq.premultiply(_q); _cp.applyMatrix4(bone.matrixWorld);
     /* where the hand takes hold of it: by its grip, but a slung bow by its stave where that stands over the left
        shoulder, and the grip comes to the hand as the bow is lifted */
@@ -413,7 +416,7 @@ export class HumanAnim {
       // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way. Nothing
       // of it is held dead still (his note of 9 Dec): the legs and the arms drift a little on the air, each at a slow
       // pace of its own, and in a bank the inside knee is drawn up and the inside elbow bent
-      const T = this.t, a = clamp(-this.yawRate * 0.5, -0.75, 0.75), kr = Math.max(0, a) / 0.6, kl = Math.max(0, -a) / 0.6;
+      const T = this.t, a = this.air ? this.air.roll : 0, kr = Math.max(0, a) / 0.6, kl = Math.max(0, -a) / 0.6;
       fw = 1; this.fspace = 1;
       this.f0.set(0.11 + a * 0.07 + Math.sin(T * 1.1) * 0.014, -0.84 + kr * 0.09 + Math.sin(T * 0.9 + 0.7) * 0.02, 0.04 + Math.sin(T * 1.7) * 0.04 - kr * 0.05);
       this.f1.set(-0.11 + a * 0.07 + Math.sin(T * 1.3 + 2) * 0.014, -0.8 + kl * 0.09 + Math.sin(T * 0.8 + 2.6) * 0.02, -0.05 - Math.sin(T * 1.7 + 0.5) * 0.04 - kl * 0.05);
@@ -422,8 +425,8 @@ export class HumanAnim {
       /* standing on the air, going nowhere (Session 3664): upright under the cloak, which the arms hold wide and a little up, the
          legs hanging loose under it and swinging a hair, one knee a little bent, the head level */
       const V = s.hover || 0; if (V > 0.001) {
-        P.ab = lerp(P.ab, 1.62 + Math.sin(T * 1.2) * 0.05, V); P.aR = lerp(P.aR, 0.1 + Math.sin(T * 1.1) * 0.05, V); P.aL = lerp(P.aL, 0.1 + Math.sin(T * 1.0 + 1.9) * 0.05, V); P.eR = lerp(P.eR, 0.24, V); P.eL = lerp(P.eL, 0.24, V); P.head = lerp(P.head, 0.12, V);
-        this.f0.set(lerp(this.f0.x, 0.1 + Math.sin(T * 0.9) * 0.015, V), lerp(this.f0.y, -0.8 + Math.sin(T * 1.1) * 0.015, V), lerp(this.f0.z, -0.05 + Math.sin(T * 1.25) * 0.05, V)); this.f1.set(lerp(this.f1.x, -0.1 + Math.sin(T * 1.0 + 2) * 0.015, V), lerp(this.f1.y, -0.72, V), lerp(this.f1.z, 0.1 + Math.sin(T * 1.25 + 2.4) * 0.05, V));
+        P.head = lerp(P.head, 0.05, V);   /* the arms and the legs are actors/glide-pose.js's: the arms scull */
+        this.f0.set(lerp(this.f0.x, 0.1 + Math.sin(T * 0.9) * 0.02, V), lerp(this.f0.y, -0.8 + Math.sin(T * 1.1) * 0.025, V), lerp(this.f0.z, -0.05 + Math.sin(T * 1.25) * 0.08, V)); this.f1.set(lerp(this.f1.x, -0.1 + Math.sin(T * 1.0 + 2) * 0.02, V), lerp(this.f1.y, -0.7 + Math.sin(T * 1.25 + 3.4) * 0.03, V), lerp(this.f1.z, 0.1 + Math.sin(T * 1.25 + 2.4) * 0.08, V));
       }
       /* a missile's flight (game/schools.js; its test links alone): the arms laid back along the body and the legs together */
       if (s.missile) { P.ab = 0.16; P.aR = P.aL = -0.12; P.eR = P.eL = 0.06; this.f0.set(0.06, -0.88, 0.02); this.f1.set(-0.06, -0.88, -0.02); snap = 16; }
@@ -494,7 +497,9 @@ export class HumanAnim {
 
     // the glide's lie is eased, so the body tips into it and stands out of it
     this.gl = damp(this.gl || 0, mode === 'glide' ? 1 : 0, 6, dt);
-    if (this.gl > 0.001) { const V = s.hover || 0; pitch -= ((1.36 + Math.sin(this.t * 0.9) * 0.03) * (1 - 0.93 * V) + (s.missile ? s.dive : 0)) * this.gl; hipsY = lerp(hipsY, lerp(0.62, 0.95, V) + Math.sin(this.t * 1.2 + 0.5) * 0.015, this.gl); }
+    if (this.gl > 0.001) { const V = s.hover || 0; pitch -= ((1.36 + Math.sin(this.t * 0.9) * 0.03) * (1 - 0.93 * V) + (s.missile ? s.dive : 0)) * this.gl; hipsY = lerp(hipsY, lerp(0.62, 0.95, V) + (Math.sin(this.t * 1.2 + 0.5) * 0.015 * (1 - V) + (this.air ? this.air.rise * V : 0)), this.gl); }
+    /* the lean into a drift, and what trails behind it (actors/glide-pose.js; Session 3677) */
+    const air = this.gl > 0.001 ? this.air || (this.air = new Air(this)) : this.air = null; if (air) air.step(this, dt, s, mode === 'glide', -pitch);
     // how far on the water and how far under it, for the cloak (actors/cape.js)
     this.sw = damp(this.sw || 0, mode === 'swim' ? s.tread ? 0.35 : 1 : 0, 5, dt); this.rig.swim = this.sw; this.ud = damp(this.ud || 0, mode === 'under' ? 1 : 0, 7, dt); this.rig.deep = this.ud > 0.001 ? this.ud : 0;
     this.epole = damp(this.epole || 0, P.out, 12, dt); if (Math.abs(this.epole) < 0.001) this.epole = 0;   /* `P.out`: a pose that lifts an elbow out to its side, the right for more than nothing, the left for less (game/ride.js, the whistle; Session 3620) */
@@ -590,10 +595,11 @@ export class HumanAnim {
     b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4, 'YXZ'));
     /* a glider banks about its own length, a wing dipping into the turn, and the trunk curves into it a little; level, it
        rocks a hair from side to side */
-    const roll = gl > 0.001 ? (clamp(-this.yawRate * 0.5, -0.75, 0.75) + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl : 0;
+    const roll = air ? (air.roll + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl * (1 - (s.hover || 0)) /* upright, its own length is no way to bank */ : 0;
     if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
     b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
     b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
+    if (air) air.trunk(this, gl);
     // the head keeps level, and turns to what it is looking at
     let ly = 0, lp = 0;
     if (s.look && mode !== 'dead') {
@@ -601,10 +607,11 @@ export class HumanAnim {
       ly = clamp(angDelta(s.yaw, Math.atan2(-dx, -dz)), -1.15, 1.15); lp = clamp(Math.atan2(dy, dh), -0.5, 0.5);
     }
     /* a glider looks into its turn */
-    if (gl > 0.001) ly = clamp(ly + clamp(this.yawRate * 0.3, -0.45, 0.45) * gl, -1.15, 1.15);
+    if (gl > 0.001) { const V = s.hover || 0; ly = clamp(ly + clamp(this.yawRate * 0.3, -0.45, 0.45) * gl * (1 - V), -1.15, 1.15); if (!s.look && s.gazeYaw !== undefined) { ly = lerp(ly, clamp(s.gazeYaw, -1.1, 1.1), gl * V); lp = lerp(lp, clamp(s.gazePitch, -0.45, 0.35), gl * V); } }
     this.hyaw = damp(this.hyaw || 0, ly, 7, dt); this.hpitch = damp(this.hpitch || 0, lp, 7, dt);
     b.neck.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.7 + this.hpitch * 0.4 + C.head * 0.5, this.hyaw * 0.4 - C.twist * 0.4, 0, 'YXZ'));
     b.head.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.5 + this.hpitch * 0.6 + C.head * 0.5, this.hyaw * 0.6 - C.twist * 0.35, -bank * 0.4, 'YXZ'));
+    if (air) air.head(this, gl);
     root.updateMatrixWorld(true);
     _p.setFromMatrixPosition(b.armR.matrixWorld).add(_t.setFromMatrixPosition(b.armL.matrixWorld)).multiplyScalar(0.5); root.worldToLocal(_p);
     this.shd.set(0, _p.y - SHOULDER_Y, _p.z - SHOULDER_Z);
@@ -632,7 +639,7 @@ export class HumanAnim {
       shin.quaternion.copy(_qa).invert().multiply(_qb);
       _qf.setFromEuler(_E.set(f.pitch, f.yaw + (sk8 && this.toes ? this.toes[i] * this.fw : 0), 0, 'YXZ'));
       if (this.fw > 0.001 && !sk8) _qf.slerp(_qb, this.fw * 0.85);
-      foot.quaternion.copy(_qb).invert().multiply(_qf);
+      foot.quaternion.copy(_qb).invert().multiply(_qf); if (air) air.foot(foot, i, gl);
     }
     // ---- arms
     _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
@@ -642,7 +649,7 @@ export class HumanAnim {
       const sweep = gl > 0.001 ? (R ? -roll * (roll > 0 ? 0.22 : 0.1) : roll * (roll < 0 ? 0.22 : 0.1)) + Math.sin(this.t * 1.9 + (R ? 0 : 2.4)) * 0.04 * gl : 0;
       arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * (C.ab + sweep), 'XYZ'));
       fore.quaternion.setFromEuler(_E.set(R ? C.eR : C.eL, 0, 0, 'XYZ'));
-      hand.quaternion.identity();
+      hand.quaternion.identity(); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);
       if (w < 0.002) continue;
       _hip.setFromMatrixPosition(arm.matrixWorld);
       _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
@@ -671,7 +678,7 @@ export class HumanAnim {
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
     if (bow && this.inHand) this._bow(dt, s);
-    if (this.item) this._carry(bow);
+    if (this.item) this._carry(bow, dt, s);
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
     if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
 

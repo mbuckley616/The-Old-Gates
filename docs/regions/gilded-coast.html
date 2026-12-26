@@ -1,0 +1,117 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../../ui.css">
+<style>
+html,body{margin:0;background:#e0c994}
+#w{position:relative;width:1700px}
+canvas,svg{position:absolute;left:0;top:0;display:block}
+text{font-family:'IM Fell English',serif;fill:#2e1c0c}
+.sc{font-family:'IM Fell English SC',serif}
+.it{font-style:italic}
+.h{paint-order:stroke;stroke:#efe2b8;stroke-width:5px;stroke-linejoin:round}
+</style>
+<body><div id="w"><canvas id="c"></canvas><svg id="s" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script type="module">
+/* The Gilded Coast on paper, drawn (Session 3683; backlog 6.1). Three pictures from one set of numbers
+   (gilded-coast-land.mjs), so they agree: ?p=map (the region), ?p=plan (the capital from above), ?p=side (the capital's
+   side view and Ironhaven's, at one scale). The plan and the side view lay their labels over pictures that
+   `node docs/regions/gilded-coast-draw.mjs plan side` draws first into tests/tmp. Open it through `node tools/serve.mjs`. */
+import * as L from './gilded-coast-land.mjs';
+const P = new URLSearchParams(location.search).get('p') || 'map', c = document.getElementById('c'), svg = document.getElementById('s'), g = c.getContext('2d');
+let out = ''; const add = (t) => { out += t; };
+const T = (x, y, t, o = {}) => add(`<text x="${x}" y="${y}" font-size="${o.s || 20}" class="${o.c || ''}" text-anchor="${o.a || 'start'}" ${o.f ? `style="fill:${o.f}"` : ''} ${o.r ? `transform="rotate(${o.r} ${x} ${y})"` : ''} ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${t}</text>`);
+const dot = (x, y, n) => { add(`<circle cx="${x}" cy="${y}" r="13" fill="#7c1f14" stroke="#2e1c0c" stroke-width="1.4"/>`); T(x, y + 5.5, n, { s: 16, a: 'middle', f: '#f6e8c6' }); };
+const wrap = (t, n) => { const R = ['']; for (const w of t.split(' ')) { if ((R[R.length - 1] + ' ' + w).length > n) R.push(w); else R[R.length - 1] += (R[R.length - 1] ? ' ' : '') + w; } return R; };
+const paper = (W, H) => { c.width = W; c.height = H; svg.setAttribute('width', W); svg.setAttribute('height', H); document.getElementById('w').style.cssText = `width:${W}px;height:${H}px`; const r = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.72); r.addColorStop(0, '#ecdcae'); r.addColorStop(1, '#d6b877'); g.fillStyle = r; g.fillRect(0, 0, W, H); };
+const key = (x, y, rows, n = 38, gap = 7) => { for (const [k, name, sub] of rows) { dot(x, y - 6, k); T(x + 22, y, name, { s: 20 }); for (const l of wrap(sub, n)) { y += 17; T(x + 22, y, l, { s: 15.5, c: 'it', f: '#5a4024' }); } y += 21 + gap; } return y; };
+const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('draw it first: ' + u)); i.src = u; });
+
+/* ---------------- the region ---------------- */
+function map() {
+  paper(1700, 1500); const X0 = 70, Y0 = 130, S = 1180, k = S / 2048, px = (x) => X0 + (x + 1024) * k, pz = (z) => Y0 + (z + 1024) * k, n = 590, hts = new Float32Array((n + 2) * (n + 2));
+  for (let j = 0; j < n + 2; j++) for (let i = 0; i < n + 2; i++) hts[j * (n + 2) + i] = L.raw(-1024 + (i + 0.5) * 2048 / n, -1024 + (j + 0.5) * 2048 / n);
+  const t = document.createElement('canvas'); t.width = t.height = n; const q = t.getContext('2d'), im = q.createImageData(n, n), mix = (a, b, v) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, v)));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 2) + i, y = hts[a], e = hts[a + 1], s = hts[a + n + 2]; let col;
+    if (y < 0) { col = mix([176, 204, 206], [124, 166, 184], -y / 9); if (e >= 0 || s >= 0) col = [70, 96, 108]; }
+    else { col = mix([226, 217, 166], [206, 194, 138], y / 60); col = mix(col, [203, 178, 124], (y - 60) / 130); if (y < 2) col = [236, 222, 178]; const sh = ((y - e) + (y - s)) / (2 * 2048 / n); col = col.map((v) => v * Math.max(0.55, Math.min(1.14, 1 - sh * 0.42)));
+      const b = Math.floor(y / 20); if (y > 12 && (Math.floor(e / 20) !== b || Math.floor(s / 20) !== b)) col = col.map((v) => v * 0.8); if (e < 0 || s < 0) col = [80, 66, 44]; }
+    const o = (j * n + i) * 4; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = 255; }
+  q.putImageData(im, 0, 0); g.drawImage(t, X0, Y0, S, S);
+  const line = (R, w, col, d = '') => add(`<polyline points="${R.map((p) => px(p[0]).toFixed(1) + ',' + pz(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${d ? `stroke-dasharray="${d}"` : ''}/>`);
+  const poly = (R, f, st = 'none', w = 1) => add(`<polygon points="${R.map((p) => px(p[0]).toFixed(1) + ',' + pz(p[1]).toFixed(1)).join(' ')}" fill="${f}" stroke="${st}" stroke-width="${w}"/>`);
+  const rect = (x, z, hx, hz, f, st = '#2e1c0c') => add(`<rect x="${px(x - hx).toFixed(1)}" y="${pz(z - hz).toFixed(1)}" width="${(hx * 2 * k).toFixed(1)}" height="${(hz * 2 * k).toFixed(1)}" fill="${f}" stroke="${st}" stroke-width="0.8"/>`);
+  for (const F of L.FIELDS) { poly(F, '#e3c25c', '#8a6a2a', 0.8); } for (const V of L.VINES) { poly(V, '#a9b36a', '#5d6a34', 0.8); const zs = V.map((p) => p[1]), a = Math.min(...zs), b = Math.max(...zs), xs = V.map((p) => p[0]); for (let z = a + 10; z < b; z += 13) { let u = null, v = null; for (let x = Math.min(...xs); x < Math.max(...xs); x += 4) if (L.inPoly(x, z, V)) { u ??= x; v = x; } if (u !== null) line([[u, z], [v, z]], 1, '#5d6a34'); } }
+  /* trees */
+  let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 5200; i++) { const x = rnd() * 2048 - 1024, z = rnd() * 2048 - 1024; if (rnd() > L.forest(x, z) * 0.75 || L.raw(x, z) < 1.5) continue; const r = 3 + rnd() * 2.2; add(`<circle cx="${px(x).toFixed(1)}" cy="${pz(z).toFixed(1)}" r="${r.toFixed(1)}" fill="${['#8d9a5a', '#7d8c4e', '#98a262'][i % 3]}" stroke="#4d5a2c" stroke-width="0.8"/>`); }
+  for (const id in L.ROADS) { const w = id === 'royale' || id === 'plain' ? 6 : 3.6; line(L.ROADS[id], w + 2, '#5c3e1c'); line(L.ROADS[id], w, '#f2e4b6'); } line(L.ZIG, 8, '#5c3e1c'); line(L.ZIG, 6, '#f2e4b6'); line(L.ROADS.royale, 6, '#f2e4b6'); line(L.ROADS.plain, 6, '#f2e4b6');
+  /* the towns */
+  poly(L.NORTH, 'rgba(238,226,190,.95)', '#6a4a26', 1.4); poly(L.SOUTH, 'rgba(238,226,190,.95)', '#6a4a26', 1.4); poly(L.PORT, 'rgba(228,214,176,.95)', '#2e1c0c', 4);
+  const roofs = (R, sx, sz, w, d, no) => { for (let z = -700; z < 860; z += sz) for (let x = 100; x < 680; x += sx) if (L.polyD(x, z, R) < -9 && !no(x, z)) rect(x, z, w * (0.75 + rnd() * 0.3), d, '#b5573a', 'none'); };
+  roofs(L.NORTH, 17, 19, 6.6, 5, (x, z) => (x > 368 && z > -468) || Math.abs(z + 410) < 15 || L.riverD(x, z) < 44 || Math.hypot(x - L.MAGES.x, z - L.MAGES.z) < 40 || (z < -470 && rnd() < 0.35));
+  roofs(L.SOUTH, 15, 16, 5.6, 4.6, (x, z) => L.riverD(x, z) < 46 || Math.hypot(x - L.CHURCH.x, z - L.CHURCH.z) < 42 || (x > 474 && x < 520) || (x > 474 && L.CANALS.some((C) => L.seg(x, z, C) < 17)));
+  roofs(L.PORT, 15, 17, 5.6, 5, (x, z) => L.inland(x, z) < 26);
+  for (const C of L.CANALS) line(C, 9, '#9fc0c6'); for (let i = 0; i < 7; i++) { const e = 186 - ((i + 0.5) / 7) * 160, R = []; for (let z = -456; z < -286; z += 12) R.push([L.coastX(z) - e, z]); line(R, 5, '#8fa05a'); }
+  line([[122, -410], [384, -410]], 9, '#f6ecc8'); rect(L.COURT.x, L.COURT.z, 50, 50, '#f6ecc8'); rect(430, -165, 15, 190, '#7c1f14'); for (const z of [-315, -165, -15]) rect(430, z, 23, 25, '#7c1f14'); rect(L.CHURCH.x, L.CHURCH.z, 34, 11, '#4a2c16'); rect(380, L.CHURCH.z, 9, 24, '#4a2c16'); add(`<circle cx="${px(L.MAGES.x)}" cy="${pz(L.MAGES.z)}" r="18" fill="#f6ecc8" stroke="#7c1f14" stroke-width="4"/>`);
+  rect(306, 650, 17, 18, '#2e1c0c'); line([[548, 642], [600, 660], [612, 690]], 5, '#2e1c0c'); line([[490, 804], [580, 800], [614, 746]], 5, '#2e1c0c');
+  for (const [x, z, m] of L.HAMLETS) for (let i = 0; i < m + 3; i++) rect(x - m * 6 + i * 13, z + (i % 2) * 18 - 5 + i, 5.6, 4.6, '#b5573a', 'none');
+  for (const [x, z] of L.MILLS) { const a = px(x), b = pz(z); add(`<path d="M${a - 4} ${b + 6}L${a - 2.5} ${b - 4}H${a + 2.5}L${a + 4} ${b + 6}Z" fill="#f6ecc8" stroke="#2e1c0c"/><path d="M${a - 8} ${b - 12}L${a + 8} ${b + 4}M${a + 8} ${b - 12}L${a - 8} ${b + 4}" stroke="#2e1c0c" stroke-width="1.6"/>`); }
+  for (const z of [-146, -122, -94, -60, -28, -8]) rect(-140, z, 7, 5, '#4a2c16', 'none'); line([[-500, 330], [-440, 210], [-360, 12]], 2.4, '#7c1f14', '2 6');
+  for (const [x, z] of [[-596, -78], [-500, -74]]) line([[x, z - 20], [x, z + 20]], 6, '#ffffff');
+  line([[-650, -330], [430, -165]], 1.4, '#7c1f14', '1 6');
+  const lab = (x, z, t, o = {}) => T(px(x), pz(z), t, { s: 20, c: 'h', ...o }), num = (x, z, i) => dot(px(x), pz(z), i);
+  T(px(-840), pz(330), 'THE HIGH DOWN', { s: 27, c: 'sc h', ls: 5, a: 'middle', f: '#6b4f2a', r: -84 }); T(px(-690), pz(640), 'the great scarp', { s: 21, c: 'it h', a: 'middle', f: '#6b4f2a', r: -84 });
+  T(px(-40), pz(-805), 'THE NORTH DOWNS', { s: 24, c: 'sc h', ls: 4, a: 'middle', f: '#6b4f2a' }); T(px(-60), pz(180), 'THE PLAIN', { s: 25, c: 'sc h', ls: 6, a: 'middle', f: '#6b4f2a' }); T(px(-150), pz(860), 'the oak wood', { s: 21, c: 'it h', a: 'middle', f: '#4d5a2c' });
+  T(px(860), pz(-250), 'THE SEA', { s: 28, c: 'sc', ls: 6, a: 'middle', f: '#3c6074' }); T(px(130), pz(-160), 'the river', { s: 19, c: 'it', a: 'middle', f: '#2f5468', r: -3 });
+  T(px(500), pz(-712), 'COEUR DE VIE', { s: 34, c: 'sc h', ls: 2, a: 'middle' }); T(px(690), pz(710), 'Portclare', { s: 27, c: 'sc h' });
+  num(-985, -300, 1); lab(-950, -330, 'La Route Royale'); num(-664, -352, 2); lab(-700, -372, 'The lip', { a: 'end' }); num(690, -400, 3); num(480, -165, 4); lab(510, -156, 'The palace'); num(660, 705, 5);
+  num(-640, -30, 6); lab(-610, 0, 'The falls'); num(-180, -40, 7); lab(-195, 34, 'The broken bridge', { a: 'middle' }); num(-22, -140, 8); lab(-20, -195, 'The isle', { a: 'middle' }); num(-548, 392, 9); lab(-520, 420, 'The quarry'); num(-400, 712, 10); lab(-370, 742, 'The hollow tower');
+  num(846, -800, 11); lab(846, -838, 'The needle', { a: 'middle' }); num(690, -884, 12); lab(660, -905, 'The headland arch', { a: 'end' }); num(676, 452, 13); lab(700, 420, 'The wreck');
+  for (const [x, z, t] of [[-880, -470, '190 m'], [-905, 40, '166 m'], [-250, -420, '40 m'], [250, -640, '66 m'], [270, -300, '36 m'], [290, 160, '52 m'], [530, 300, '3 m'], [500, -870, '62 m'], [900, -760, '48 m']]) lab(x, z, t, { s: 15, c: 'it h', f: '#6b4f2a', a: 'middle' });
+  add(`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#3a2815" stroke-width="2.5"/>`);
+  { const x = X0 + 60, y = Y0 + S - 62; add(`<circle cx="${x}" cy="${y}" r="30" fill="#efe2b8" stroke="#3a2815" stroke-width="1.5"/><path d="M${x} ${y - 42}L${x + 8} ${y}L${x} ${y + 8}L${x - 8} ${y}Z" fill="#7c1f14" stroke="#2e1c0c"/>`); T(x, y - 46, 'N', { a: 'middle', c: 'h' }); }
+  { const x = X0 + S - 270, y = Y0 + S - 38; for (let i = 0; i < 4; i++) add(`<rect x="${x + i * 100 * k}" y="${y}" width="${100 * k}" height="7" fill="${i % 2 ? '#f6ecc8' : '#2e1c0c'}" stroke="#2e1c0c"/>`); T(x, y + 24, '0', { s: 16, c: 'h' }); T(x + 400 * k, y + 24, '400 m', { s: 16, a: 'end', c: 'h' }); }
+  T(1300, 108, 'The Gilded Coast', { s: 38, c: 'sc' }); T(1300, 138, 'on paper: backlog 6.1. Nothing is built.', { s: 18, c: 'it' });
+  const y = key(1312, 180, [[1, 'La Route Royale', 'the road in from Ironhaven, 190 m up; shut until the commission'], [2, 'The lip', 'the whole coast at once, from above, 1.1 km from the palace'], [3, 'Coeur de Vie', 'the capital, in two halves with no wall'], [4, 'The palace', 'nine arches over 300 m of river; ships sail under it'], [5, 'Portclare', 'the walled harbour; your ship lies here'],
+    [6, 'The falls', 'two leaps, 165 m in all'], [7, 'The broken bridge', 'piers to leap, or fifty seconds’ swim'], [8, 'The isle', 'the lesser gate; its realm waits for Act II'], [9, 'The quarry', 'the capital’s stone, and a drained barge tunnel: only the magic sprint outruns the water'], [10, 'The hollow tower', 'its stairs have fallen: only the great jump'], [11, 'The needle', 'a rock 48 m high in the sea: only the glide'], [12, 'The headland arch', 'the Weavers’, seen from everywhere'], [13, 'The wreck', 'on the sands, and lived in']]);
+  T(1300, y + 4, 'Red dots: the first sight of the palace, and', { s: 15.5, c: 'it', f: '#5a4024' }); T(1300, y + 22, 'the barge tunnel. A line for each 20 m of height.', { s: 15.5, c: 'it', f: '#5a4024' });
+  T(1300, 1150, 'How the regions lie', { s: 20, c: 'sc' }); const u = 0.05, ox = 1470, oy = 1396; for (const [nm, x, z, f] of [['the vale', 0, 0, '#d6cb92'], ['the Deepwood', -2008, -330, '#b9bf85'], ['Ironhaven', -1028, -2338, '#d8c9a6'], ['this coast', ...L.ORIGIN, '#e3c25c']]) { add(`<rect x="${ox + (x - 1024) * u}" y="${oy + (z - 1024) * u}" width="${2048 * u}" height="${2048 * u}" fill="${f}" stroke="#3a2815"/>`); T(ox + x * u, oy + z * u + 5, nm, { s: 15, a: 'middle', c: 'it' }); }
+  T(70, 1474, 'Drawn in Session 3683 for Michael’s yes. 2 km square; north is up; every place, size and height a first guess. In the canon: La Route Royale, Coeur de Vie, Portclare. Every other name is a plain draft.', { s: 16.5, c: 'it' });
+}
+
+/* ---------------- the capital from above ---------------- */
+async function plan() {
+  paper(1500, 1420); const k = 1.2, X0 = 60, Y0 = 110, px = (x) => X0 + (x - 60) * k, pz = (z) => Y0 + (z + 720) * k, i = await load('../../tests/tmp/gilded-coast-above.webp'); g.drawImage(i, X0, Y0, 700 * k, 1050 * k);
+  add(`<rect x="${X0}" y="${Y0}" width="${700 * k}" height="${1050 * k}" fill="none" stroke="#3a2815" stroke-width="2.5"/>`);
+  T(60, 76, 'Coeur de Vie from above', { s: 38, c: 'sc' }); T(560, 76, 'the drawing model, north up', { s: 18, c: 'it' });
+  for (const [x, z, n] of [[240, -410, 1], [545, -400, 2], [330, -560, 3], [398, -312, 4], [330, 62, 5], [585, 174, 6], [464, -165, 7], [430, -402, 8], [408, 134, 9], [112, -376, 10], [330, -616, 11]]) dot(px(x), pz(z), n);
+  { const x = X0 + 24, y = Y0 + 1050 * k - 40; add(`<rect x="${x}" y="${y}" width="${100 * k}" height="7" fill="#2e1c0c"/>`); T(x, y + 26, '100 m', { s: 17, c: 'h' }); }
+  T(930, 140, 'Six districts, and what is under your feet', { s: 23, c: 'sc' });
+  let y = key(944, 182, [[1, 'The Avenue', '36 m up, level, 26 m wide and 260 m long: somewhere to run'], [2, 'The garden terraces', 'seven broad steps from the court to the sea, water falling down the middle: somewhere to leap down'], [3, 'The mages’ hill', 'curved lanes under garden walls, climbing to 66 m: somewhere to wander'], [4, 'The floating market', 'rafts and planks under the palace, 1 m over the river: the floor moves'], [5, 'The old town', 'steep, narrow, crooked, all stairs, round the great church at 52 m: roofs close enough to leap'], [6, 'The basins', 'warehouses on three canals at 3 m: boats and footbridges']], 46);
+  T(930, y + 14, 'What stands out', { s: 23, c: 'sc' });
+  y = key(944, y + 56, [[7, 'The palace', 'the only dry way from one half to the other: a public road runs through it'], [8, 'The Great Court', '100 m square, before the palace door'], [9, 'The great church', 'two spires, 80 m over the river'], [10, 'The arch', 'where the road comes in; there is no gate and no wall'], [11, 'The mages’ court', 'a round court and a gilt ring of stars']], 46);
+  for (const [j, l] of wrap('The bluff between the high city (36 m) and the quays (3 m) is the city’s own cliff: stairs in six places, and any roof edge for whoever can glide.', 54).entries()) T(930, y + 14 + j * 19, l, { s: 17, c: 'it' });
+  y += 100; T(930, y, 'Where the powers go and the stairs do not', { s: 23, c: 'sc' });
+  for (const t of ['Glide: from the palace roof to any quay, or out to sea; from the church to the basins.', 'Great jump: quay to bluff top anywhere, 33 m; street to roof; the piers of the palace.', 'Magic sprint: along the palace roof, in lengths, before the guards turn round.', 'Swimming: under every arch, up every canal, into the market from below.']) for (const [j, l] of wrap(t, 58).entries()) { y += j ? 19 : 28; T(930, y, l, { s: 17, c: 'it' }); }
+}
+
+/* ---------------- the two cities from the side ---------------- */
+async function side() {
+  paper(1800, 1130); const k = 1.65, a = await load('../../tests/tmp/gilded-coast-side-ironhaven.webp'), b = await load('../../tests/tmp/gilded-coast-side-coast.webp'), W = 1024 * k, X0 = (1800 - W) / 2;
+  const row = (img, half, x0, base, prof, water) => { const h = 190 * k; g.drawImage(img, x0, base - 165 * k, half * 2 * k, h);
+    for (let i = 0; i < half * 2 * k; i++) { const y = prof(-half + i / k); g.fillStyle = '#8b6c40'; g.fillRect(x0 + i, base - y * k, 1.2, y * k + 40); g.fillStyle = '#4a3417'; g.fillRect(x0 + i, base - y * k, 1.2, 2); if (water && y < 0) { g.fillStyle = '#7fa9b6'; g.fillRect(x0 + i, base, 1.2, -y * k); } } };
+  const bi = 440, bc = 960, xi = 900 - 262 * k;
+  row(a, 262, xi, bi, (u) => 0.5, false); row(b, 512, X0, bc, (u) => L.raw(60, u - 196), true);
+  const lead = (x, y0, y1, t, o = {}) => { add(`<path d="M${x} ${y0}V${y1}" stroke="#7c1f14" stroke-width="1.3" stroke-dasharray="3 3"/>`); T(x, y0 - 7, t, { s: 18, a: 'middle', c: 'h', ...o }); };
+  T(70, 66, 'The two cities at one scale', { s: 38, c: 'sc' }); T(620, 66, 'both from the side the road first shows them. Ironhaven as it is built; the capital as it is proposed.', { s: 18, c: 'it' });
+  T(70, 180, 'Ironhaven', { s: 32, c: 'sc' }); for (const [i, l] of ['dark stone, iron, one crag;', 'a wall all round;', '500 m from end to end;', 'you look up at it'].entries()) T(70, 210 + i * 22, l, { s: 18, c: 'it' });
+  T(70, 575, 'Coeur de Vie', { s: 32, c: 'sc' }); T(300, 575, 'pale stone, red tile and gilt; no wall; 900 m from end to end, with a river through it; you look down on it', { s: 18, c: 'it' });
+  const zx = (z) => X0 + (z + 708) * k, hy = (h) => bc - h * k;
+  for (const [x0, base, hs] of [[xi + 524 * k + 26, bi, [0, 50, 100]], [X0 - 16, bc, [0, 50, 100]]]) { add(`<path d="M${x0} ${base}V${base - 135 * k}" stroke="#3a2815" stroke-width="1.5"/>`); for (const h of hs) { add(`<path d="M${x0 - 5} ${base - h * k}h10" stroke="#3a2815" stroke-width="1.5"/>`); T(x0 - 9, base - h * k + 5, h, { s: 14, a: 'end' }); } }
+  lead(xi + (262 + 17) * k, bi - 138 * k, bi - 126 * k, 'the Keep’s beacon, 121 m');
+  lead(zx(-165), hy(148), hy(133), 'the palace’s lantern, 132 m'); lead(zx(-616), hy(148), hy(128), 'the mages’ court'); lead(zx(134), hy(148), hy(134), 'the great church'); lead(zx(-410), hy(100), hy(76), 'the arch on the road');
+  const y = bc + 66; T(zx(-616), y, 'the mages’ hill', { a: 'middle', s: 18 }); T(zx(-410), y, 'the Avenue', { a: 'middle', s: 18 }); T(zx(-165), y, 'the river: 300 m of water under nine arches', { a: 'middle', s: 18 }); T(zx(134), y, 'the old town', { a: 'middle', s: 18 });
+  add(`<rect x="${X0}" y="${y + 26}" width="${100 * k}" height="7" fill="#2e1c0c"/><rect x="${X0 + 100 * k}" y="${y + 26}" width="${100 * k}" height="7" fill="#f6ecc8" stroke="#2e1c0c"/>`); T(X0 + 200 * k + 10, y + 34, '200 m', { s: 16 });
+  T(X0 + W, y + 36, 'Drawn in the game’s own renderer in Session 3683. The land is cut 60 m before the first houses. Every height a first guess.', { s: 16, c: 'it', a: 'end' });
+}
+await ({ map, plan, side }[P])(); svg.innerHTML = out; await document.fonts.ready; window.DONE = true;
+</script>

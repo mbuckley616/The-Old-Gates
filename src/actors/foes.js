@@ -28,6 +28,7 @@ import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, who
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
+import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from './leviathan.js';   /* the Wind gate's keeper, on its test links alone (Session 3671), on a line of its own */
 import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
@@ -353,7 +354,7 @@ const KINDS = {
   chieftain: CHIEFTAIN,
   // one who shoots: `ranged` is where it likes to stand and how near a blade may come before it gives ground. Run down, or
   // come up on at its post, it has one hurried shot and then a knife (`cornered`, actors/cornered.js; Session 3666), and is the lesser for it: up close is still the way to kill it
-  archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2]], idle: 'wander', name: 'Outlaw Archer', think: cornered, hurt: struck },
+  archer: { hp: 40, power: 9, posture: 35, armor: 0.06, walk: 1.5, run: 4.3, fight: 2.2, turn: 7, sight: 26, leash: 46, keep: 2.6, gap: [1.2, 2.2], moves: ['f_shoot'], ranged: { ring: 15, shy: 6 }, gold: [4, 14], loot: [['arrow', 1, 5], ['bread', 0.3], ['lockpick', 0.2], ['draught', 0.12]], idle: 'wander', name: 'Outlaw Archer', think: cornered, hurt: struck },
   /* the Greywood's boar (backlog 1.11; Michael's B on #2634, 11 Dec: "The boar is fine"). Its body is the places
      builder's, and its name a stand-in of theirs. Its fight is its own since Session 3225: the hook and the charge
      above, a grunt and a squeal (core/audio.js), and numbers between a wolf's and the Old Wolf's: more to cut
@@ -398,6 +399,8 @@ const KINDS = {
   gargoyle: GARGOYLE,
   /* the wisp of the Wind gate (Session 3667): its row, its body and its mind (`think`) are actors/wisp.js. Made only where a test link sets its flag */
   wisp: WISP,
+  /* the Sky Leviathan (Session 3671): its row, body and mind are actors/leviathan.js. Made only where a test link sets its flag */
+  leviathan: LEVIATHAN,
   /* the giant spider of the Deepwood's nests (Session 3449): its row, its body and its mind (`think`) are actors/spider.js */
   spider: SPIDER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
@@ -418,8 +421,20 @@ const KINDS = {
 export const SPOILS = {
   1: { gold: [10, 18], loot: [['draught', 0.5]] },
   2: { gold: [20, 36], loot: [['draught', 1], ['arrow', 1, 6]] },
-  3: { gold: [34, 56], loot: [['draught', 1], ['draught', 0.6], ['arrow', 1, 8]] },
+  3: { gold: [34, 56], loot: [['draught', 1], ['yarrow', 0.6], ['arrow', 1, 8]] },
 };
+/* A Healing Draught is a pickup that fills an empty drink in the middle of a fight (his A on #3181, 26 Dec 2026; Session
+   3673), so who falls beside whom decides how likely one is. A kind's own chance (`draught` in its `loot`) is what one
+   met alone leaves. Of those who fight together each that falls adds `more` to the next one's, and the count begins
+   again when one has been left: four at once give one back at about the third. `near`, `within`: metres and seconds that
+   make it the same fight. Beasts carry none; the unique fights leave what their rows say, once, beaten. First guesses */
+export const REFILL = { more: 0.25, near: 26, within: 60 };
+export function draughtChance(f, p) {
+  if (p >= 1 || f.unique) return p; let last = -1e9, n = 0; const by = [];
+  for (const o of G.foes) if (o !== f && o.dead && o.zone === f.zone && o.fellT !== undefined && G.t - o.fellT < REFILL.within && f.dist(o) < REFILL.near) { by.push(o); if (o.gave) last = Math.max(last, o.fellT); }
+  for (const o of by) if (o.fellT > last) n++;
+  return Math.min(1, p + REFILL.more * n);
+}
 function spoils(f, R, loot) {
   const k = f.k, tier = Math.min(3, f.tier);
   if (!(k.gold && k.gold[1])) {
@@ -427,7 +442,7 @@ function spoils(f, R, loot) {
     if (tier > 1 && k.loot && k.loot[0]) loot.push([k.loot[0][0], tier - 1]);
     return 0;
   }
-  const sp = SPOILS[tier]; for (const [id, p, n] of sp.loot) if (R.chance(p)) loot.push([id, n || 1]);
+  const sp = SPOILS[tier]; for (const [id, p, n] of sp.loot) if (R.chance(p) && !(id === 'draught' && loot.some((q) => q[0] === id)) /* (one from one body) */) loot.push([id, n || 1]);
   return R.int(sp.gold[0], sp.gold[1]);
 }
 /* how far a place is from the eye, or 1e9 where it lies behind it: what is drawn only for show is done loosely there (actors/cape.js, `Shroud`) */
@@ -485,6 +500,8 @@ export class Foe extends Actor {
       attachGargoyle(this, T);
     } else if (o.kind === 'wisp') {
       attachWisp(this, T, o);
+    } else if (o.kind === 'leviathan') {
+      attachLeviathan(this);
     } else if (o.kind === 'spider') {
       attachSpider(this, T, o);
     } else if (o.kind === 'goat') {
@@ -545,8 +562,9 @@ export class Foe extends Actor {
     /* what it carried falls round it and lies there (game/drops.js; his note of 17 Dec 2026): the same rolls as ever, off
        the same stream, but nothing goes to your pack until you walk to it */
     const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
-    for (const [id, p, n] of k.loot || []) if (R.chance(p)) loot.push([id, n || 1]);
+    for (const [id, p, n] of k.loot || []) if (R.chance(id === 'draught' ? draughtChance(this, p) : p)) loot.push([id, n || 1]);
     const more = this.lead ? spoils(this, R, loot) : 0;
+    this.fellT = G.t; this.gave = loot.some((q) => q[0] === 'draught');
     if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
     if (this.unique) S.w.dead[this.id] = true;
@@ -886,7 +904,7 @@ export function engineFoes() {
 }
 export function columnFoes() { return COLUMN_FOES.map(([u, v, t], i) => { const [x, z] = columnsAt(u, v), [ox, oz] = columnsAt(u * 2, v * 2); return { id: 'columns:' + i, kind: 'wolf', x, z, yaw: Math.atan2(-(ox - x), -(oz - z)) + t, sight: COLUMN_SIGHT, lead: !i, stay: true }; }); }
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
-export const FLASK_WOLF = [SITES.shrine.x - 27.7, SITES.shrine.z - 11.5];
+export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]) => [SITES.shrine.x + x, SITES.shrine.z + z]);
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
@@ -931,6 +949,7 @@ function table() {
   /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
      stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
      lit script of the end wall, where it was lost */
+  if (flag('leviathan')) T.push({ ...LEVIATHAN_ROW });
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
   if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));
@@ -945,7 +964,7 @@ function table() {
   /* the bear, shown on its jump-in alone until it is placed (1.14; Session 3356) */
   /* the jump `flask` (Session 3447): one wolf thirty metres from the wayshrine, which has not seen you */
   if (flag('school_field')) T.push(...G.schoolsOf.rows());   /* the schools' practice field, on its test links alone (game/schoolfield.js) */
-  if (flag('flask_wolf')) T.push({ id: 'flask:0', kind: 'wolf', x: FLASK_WOLF[0], z: FLASK_WOLF[1], yaw: 0 });
+  if (flag('flask_men')) FLASK_MEN.forEach(([x, z], i) => T.push({ id: 'flask:' + [3, 4, 12][i] /* (ids whose rolls leave one Healing Draught between the three, whoever falls first; `draughtChance`) */, kind: 'bandit', x, z, yaw: -Math.PI / 2, hp: 24, stay: true }));
   if (flag('bear')) T.push({ id: 'bear:0', kind: 'bear', x: SITES.bear.x, z: SITES.bear.z, yaw: SITES.bear.yaw });
   /* the quilled stalker, on its jump-in alone (Session 3406) */
   if (flag('stalker')) T.push({ id: 'stalker:0', kind: 'stalker', x: STALKER_AT.x, z: STALKER_AT.z, yaw: STALKER_AT.yaw });

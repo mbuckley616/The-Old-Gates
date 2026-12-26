@@ -576,6 +576,14 @@ export const THINGS = {
     M.metal(0xc79a44).ball(0.055, [0, -0.45, 0], { seg: 12, k: [1, 0.8, 1] });
     M.ink(0xffe7a0, { glow: 0.95, jit: 0 }); for (const [t, r] of [[0.35, 0.42], [-0.5, 0.36]]) M.put([0, 0.1, 0], [t, 0, t * 0.6], 1, () => M.tube(Array.from({ length: 16 }, (_, k) => { const b = k / 16 * TAU; return [Math.sin(b) * r, 0, Math.cos(b) * r]; }), 0.0055, { shut: true, n: 48, seg: 5 }).ball(0.02, [r, 0, 0], { seg: 8 }));
   } },
+  /* the Sky Leviathan's (Session 3671): a pale spine, swollen at its joint, with a rag of see-through web along it, and the cold light still in the break */
+  sail_rib: { size: 0.3, up: 0.16, yaw: 0.35, draw(M) {
+    const bone = { crease: 0.3, jit: 0.06, gloss: 0.2, tint: (c, x, y, z) => { blend(c, 0x8f7f66, 0.6 * sat(noise(x * 9, y * 3, z * 9) + 0.1)); blend(c, 0xf0e9d8, 0.4 * sat(noise(x * 5, y * 11, z * 5))); } }, at = (t) => [-0.3 + 0.62 * t, -0.42 + 0.92 * t - 0.12 * t * t, 0.07 * Math.sin(t * 2.6)];
+    M.ink(0xd8cdb4, bone).tube(Array.from({ length: 12 }, (_, i) => at(i / 11)), (t) => 0.056 * Math.pow(1 - t, 0.6) + 0.028 * bump(t - 0.44, 0.05) + 0.005, { seg: 12, n: 46 }); M.ball(0.075, at(0), { seg: 16, lump: 0.16, k: [1.1, 0.8, 1] });
+    M.ink(0x8fd0ff, { glow: 0.8, jit: 0 }).ball(0.036, [-0.335, -0.468, 0.0], { seg: 10, k: [1, 0.6, 1] });
+    M.ink(0x9fc4d6, { gloss: 0.5, jit: 0.05, tint: (c, x, y) => { blend(c, 0xe6f4fa, 0.7 * ease(0.2, 0.05, Math.abs(((x - y) * 9) % 1 - 0.5))); } }).sheet((u, v) => { const p = at(0.16 + 0.7 * u), w = (0.34 * Math.sin(Math.min(1, u * 1.6 + 0.25) * 1.57) * (1 - 0.55 * u) + 0.05 * Math.sin(u * 31) + 0.03 * Math.sin(u * 13)) * v; return [p[0] + w * 0.82, p[1] - w * 0.6, p[2] + 0.03 * Math.sin(u * 9 + v * 3)]; }, 30, 7);
+    M.ink(0xcbbfa6, bone).tube([at(0.3), [0.09, -0.27, 0.05], [0.26, -0.36, 0.03]], (t) => 0.016 * (1 - t) + 0.004, { seg: 7 });
+  } },
   /* a chip of dressed stone from an arch, carved on its face, standing in the air over its own crumbs */
   hanging_stone: { size: 0.24, up: 0.2, yaw: 0.45, draw(M) {
     const stone = { crease: 0.35, jit: 0.09, tint: (c, x, y, z) => { blend(c, 0x6e695e, 0.6 * sat(noise(x * 8, y * 8, z * 8) + 0.1)); blend(c, 0xc9c2b0, 0.4 * sat(noise(x * 3, y * 3 + 5, z * 3))); } };

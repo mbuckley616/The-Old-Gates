@@ -98,38 +98,42 @@ try {
   t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.row && lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'
     && lvl.placed === '1 1 2 10 1.02 true' && lvl.struck === 'false 2 true false' && lvl.rose && lvl.free && lvl.bow && lvl.most === '1.2 1.28 1.3 1.3' && lvl.refused && lvl.drink && lvl.will === '1.06 1.3 1.3' && !lvl.errs, JSON.stringify(lvl));
 
-  /* healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447), on its jump-in:
-     the flask is the pack's first row; a draught pours one drink back and gives no health, and says why when it will
-     not (the flask full, an enemy near: a rest's own rule); the pack takes three and a fourth stays lying, a shop sells
-     no fourth; food gives nothing while the pack is open, its whole over ten seconds after, and a blow ends it */
+  /* healing (docs/design/healing.md; Session 3447) and the pickup that refills the flask (his A on #3181; Session 3673), on
+     their jump-in: the flask is the pack's first row; a Healing Draught touched fills one empty drink with nothing in the
+     pack, in a fight too, and with the flask full it stays lying; the three outlaws leave one between them whoever falls
+     first; one met alone keeps its kind's own chance, and nobody sells one. Food gives nothing while the pack is open, its
+     whole over ten seconds after, and a blow ends it */
   const heal = await page.evaluate(async () => {
-    const St = await import('/src/game/state.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
+    const St = await import('/src/game/state.js'), { SHOPS } = await import('/src/game/quests.js'), { draughtChance } = await import('/src/actors/foes.js'), o = {}, notes = [], was = G.noDraw; G.on('note', (n) => notes.push(n));
     G.jump('flask'); G.noDraw = true; G.run(60, 1 / 30);
-    const p = G.player, wolf = G.foes.find((f) => f.id === 'flask:0'), hp0 = p.hp;
-    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), St.count('boar_meat'), G.S.w.drops.filter((q) => q.id === 'draught').length, wolf && wolf.ai !== 'fight' && Math.abs(wolf.dist(p) - 30) < 4].join(' ');
+    const p = G.player, men = G.foes.filter((f) => f.id.startsWith('flask:')), lies = () => G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.k + 'x' + q.n), hp0 = p.hp;
+    o.start = [p.hp < p.hpMax * 0.5, p.flaskMax - p.flasks, St.count('draught'), lies().join(), men.length, men.every((f) => f.ai !== 'fight' && f.dist(p) > 18)].join(' ');
     const row = (id) => { const r = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === id).pop(); if (r) r.click(); G.run(3, 1 / 60); return [...document.querySelectorAll('.pn-stats > *')].filter((e) => e.offsetParent).map((e) => e.textContent).join('|'); };
-    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); return document.querySelector('.pn-tell').textContent; };
-    G.Panels.open('inventory'); G.run(4, 1 / 60);
-    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask'); o.draught = row('draught');
-    press(); press(); o.poured = [p.flasks === p.flaskMax, St.count('draught'), p.hp === hp0].join(' '); o.full = press() + ' ' + St.count('draught');
+    const press = () => { const b = [...document.querySelectorAll('.pn-acts button')].filter((e) => e.offsetParent)[0]; if (b) b.click(); G.run(3, 1 / 60); };
+    St.give('boar_meat', 1, true); G.Panels.open('inventory'); G.run(4, 1 / 60);
+    o.first = [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent)[0].dataset.id; o.flask = row('flask');
     row('boar_meat'); press(); G.run(120, 1 / 60); o.shut = [St.count('boar_meat'), p.hp === hp0, !!p.mend].join(' ');
     G.Panels.close(); G.run(300, 1 / 60); o.half = Math.round(p.hp - hp0) + ' ' + document.querySelector('.bar.hp').classList.contains('mending'); G.run(330, 1 / 60); o.whole = Math.round(p.hp - hp0) + ' ' + !p.mend;
     St.give('boar_meat', 1, true); p.hp = 40; St.useItem('boar_meat'); G.run(60, 1 / 60); const h1 = p.hp; p.hp -= 5; G.run(120, 1 / 60); o.blow = [h1 > 42, p.hp === h1 - 5, !p.mend, notes.includes('The mending stops.')].join(' ');
-    /* three carried again: the fourth is walked onto, and stays; with room for one of two lying, one is taken */
-    p.flasks = 1; St.give('draught', 2, true); const lying = G.S.w.drops.find((q) => q.k === 'jump:flask'); G.go(lying.x, lying.z, 0); G.run(120, 1 / 30);
-    o.fourth = [St.count('draught'), G.S.w.drops.some((q) => q.k === 'jump:flask'), notes.filter((n) => n === 'You can carry only three Healing Draughts.').length].join(' ');
-    St.earn(100, true); G.Panels.open('shop', 'mira'); G.run(4, 1 / 60); [...document.querySelectorAll('.pn-row')].filter((e) => e.offsetParent && e.dataset.id === 'draught')[0].click(); G.run(3, 1 / 60);
-    const buy = [...document.querySelectorAll('.pn-card .pn-btn')].filter((e) => e.offsetParent)[0], gold = G.S.c.gold; buy.click(); G.run(3, 1 / 60); o.shop = [buy.textContent, St.count('draught'), G.S.c.gold - gold].join(' | '); G.Panels.close(); G.run(4, 1 / 60);
-    St.take('draught', 1); St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(150, 1 / 30);
-    o.part = St.count('draught') + ' ' + G.S.w.drops.filter((q) => q.id === 'draught').map((q) => q.n).join();
-    /* the wolf has you: the draught says a rest's words, and pours nothing */
-    wolf.pos.x = p.pos.x + 12; wolf.pos.z = p.pos.z; wolf.ai = 'fight'; wolf.cool = 9; o.near = [St.cannot('draught'), St.useItem('draught'), p.flasks, St.count('draught')].join(' | ');
+    /* walked onto with a man fighting you: one drink of the flask, its measure marked on the screen, and nothing in the pack */
+    const lying = (k) => G.S.w.drops.find((q) => q.k === k), onto = (d, n = 45) => { G.go(d.x, d.z, 0); G.run(n, 1 / 30); }, m = men[0]; m.ai = 'fight'; m.cool = 99; const hp1 = p.hp; onto(lying('jump:flask'), 26);
+    o.fills = [G.enemyNear(), p.flasks, p.hp <= hp1, !!lying('jump:flask'), St.count('draught'), document.querySelectorAll('.flasks i.poured').length].join(' ');
+    /* the three fall, each way round: one is left between them, and it fills the last empty drink */
+    const { spawnFoes } = await import('/src/actors/foes.js'); o.group = [];
+    for (const way of [[2, 0, 1], [1, 2, 0], [0, 1, 2]]) { spawnFoes(); for (const q of [...G.S.w.drops]) if (q.k.startsWith('foe:')) G.Drops.forget(q.k); const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const i of way) { T[i].hp = 0; T[i].onDie(p, 0, 0); G.run(4, 1 / 30); } o.group.push(lies().filter((k) => k.startsWith('foe:')).length); }
+    { const T = G.foes.filter((f) => f.id.startsWith('flask:')); for (const f of T) f.gave = false; const c = draughtChance(T[0], 0.12); for (const f of T) f.fellT = undefined; o.odds = [draughtChance(T[0], 0.12) === 0.12, +c.toFixed(2)].join(); }
+    G.run(70, 1 / 30); onto(G.S.w.drops.find((q) => q.id === 'draught' && q.k.startsWith('foe:'))); o.last = p.flasks + ' ' + lies().join();
+    /* full: the third stays, and says so once; a drink spent, it fills that one. Two in one row fill what is empty and leave the rest */
+    onto(lying('jump:flask-full')); G.run(60, 1 / 30); o.full = [p.flasks, !!lying('jump:flask-full'), notes.filter((n) => n === 'Your flask is full.').length].join(' ');
+    p.flasks--; G.run(45, 1 / 30); o.spent = [p.flasks, !!lying('jump:flask-full')].join(' ');
+    p.flasks--; St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(60, 1 / 30); o.part = [p.flasks, lies().join(), St.count('draught')].join(' ');
+    const sells = () => SHOPS.mira.join(), q0 = G.S.c.quests.moonwort; o.shops = [Object.values(SHOPS).every((l) => l.length > 2 && !l.includes('draught')), sells().includes('moonwort')]; G.S.c.quests.moonwort = { s: 100, n: 0 }; o.shops.push(sells().includes('moonwort')); if (q0) G.S.c.quests.moonwort = q0; else delete G.S.c.quests.moonwort; o.shops = o.shops.join();
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
-  t.check('healing: the flask heads the pack with its drinks and what one gives; a draught pours a drink back and heals nothing, not into a full flask and not with an enemy near; three are carried, a fourth lies and a shop sells none; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
-    heal.start === 'true 2 3 1 1 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Its drinks arePlain|Drunk withR' && heal.draught.startsWith('Pours backone drink of the flask|Carried3 of 3 at most')
-    && heal.poured === 'true 1 true' && heal.full === 'The flask is full. 1' && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true'
-    && heal.fourth === '3 true 1' && heal.shop === 'You can carry only three Healing Draughts. | 3 | 0' && heal.part === '3 1,1' && heal.near === 'Not with enemies near. | false | 1 | 3' && heal.errs === 0, JSON.stringify(heal));
+  t.check('healing: the flask heads the pack with its drinks and what one gives; a Healing Draught touched fills one empty drink in the middle of a fight and is never carried, stays lying by a full flask and is sold by nobody; three outlaws leave one between them whoever falls first; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
+    heal.start === 'true 2 0 jump:flaskx1,jump:flask-fullx1 3 true' && heal.first === 'flask' && heal.flask === 'Drinks1 of 3|A drink restores55 health|Its drinks arePlain|Drunk withR'
+    && heal.shut === '0 true true' && heal.half === '13 true' && heal.whole === '26 true' && heal.blow === 'true true true true' && heal.fills === 'true 2 true false 0 1' && heal.group.join() === '1,1,1' && heal.odds === 'true,0.62'
+    && heal.last === '3 jump:flask-fullx1' && heal.full === '3 true 1' && heal.spent === '3 false' && heal.part === '3 jump:twox1 0' && heal.shops === 'true,false,true' && heal.errs === 0, JSON.stringify(heal));
 
   /* healing's second step (game/brew.js, ui/potions.js; Sessions 3458 and 3461), on its two jump-ins: the flask's row
      opens the page at a rest; an effect chosen there is in the drinks you carry at once and its ingredients are used
@@ -262,6 +266,23 @@ try {
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
 
+  /* the Sky Leviathan (actors/leviathan.js; Session 3671): made on its jump-ins and nowhere else; a sail struck is lost by
+     itself, two of them gone bring it down onto the apron with what it is laid open, and it gets up; the air about the
+     apron and the hall's wind are its own, and gone with it */
+  const lev = await page.evaluate(async () => {
+    const { strike } = await import('/src/game/combat.js');
+    const mine = () => G.Lifts.list.filter((l) => l.id.startsWith('leviathan')).length, e0 = G.errs.length, was = G.noDraw;
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type === 'leviathan') && !mine(); G.jump('leviathan-foot'); G.noDraw = true; G.run(5, 1 / 30);
+    const f = G.foes.find((x) => x.id === 'leviathan:0'), p = G.player, out = { none, made: !!f }; if (!f) { G.noDraw = was; return out; }
+    const e = f.lv, till = (fn, n) => { for (let i = 0; i < n && !fn(); i++) G.step(1 / 60); return fn(); }, V = THREE.Vector3; p.hp = p.hpMax = 9999; out.woke = till(() => f.ai === 'fight' && e.state === 'round', 300); out.lifts = mine();
+    /* a blade drawn through the middle of a sail, as a blow is */
+    let n = 0; const cut = (at) => { const o = new V(); if (!f.swept(p, at.clone().add(new V(0, 0.4, 0)), at.clone().add(new V(0, -0.4, 0)), at, at, o)) return; const a = { n: ++n, charge: 1 }; strike(p, f, { dmg: 1, post: 1 }, a, o); };
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 24 && e.sail[k] > 0; i++) { e.inPass = 0; cut(e.body.sailMid[k]); G.step(1 / 60); } out.sails = e.sail.filter((h) => h > 0).length;
+    out.down = till(() => e.state === 'down', 900); G.run(10, 1 / 60); const q = e.body.head; out.lies = q.y < 2 && Math.abs(q.x) < 15 && q.z > -196 && q.z < -172; const h0 = f.hp; cut(q); out.open = f.armor; out.hurt = Math.round(h0 - f.hp);
+    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
+  });
+  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, and nothing of its wind is left behind', lev.none && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
+
   /* an enemy's blow drawn on the ground before it lands (his note, 26 Dec 2026; Session 3633; `groundMarks`, game/ctx.js):
      off for one who has never touched the settings, seen when it is turned on, and the blow falls either way */
   const seen = await page.evaluate(() => {
@@ -321,9 +342,9 @@ try {
   t.check('the creature of ice is made on its jump-ins alone, breaks, takes its second shape, and leaves nothing behind', ice.none && ice.made && ice.bow && ice.broke > 0 && ice.gone && ice.slid && ice.man && !ice.saved && ice.let_go && ice.left === 0 && ice.floor && ice.off && !ice.errs, JSON.stringify(ice));
 
   /* the camera with a wall at your back (Session 3235): in the inn, a step from the front wall and looking down the room,
-     there is no arm to speak of, and the eye goes up and looks down over you: the body is always drawn (Session 3665; until
-     then it was held back from the picture), and only within a metre and more of the lens is it seen through. Aiming, and in
-     a fight, the eye stays on its arm. And low under the landing,
+     there is no arm to speak of: the body is drawn all the same, and seen through near the lens (Session 3665; until then it
+     was held back from the picture), and the view is the hand's alone, in a fight and out of one: the heading and the pitch it set,
+     from the arm's own place, with nothing turned or tilted by the wall (Session 3684). And low under the landing,
      looking up, the camera stays under the boards (it stood upstairs, 2.95 m over the floor, until this session).
      Beside the post by the inn's fire, where the critic stopped on 15 Dec, the arm comes to rest: there it ran from
      0.5 to 1.96 m twice a second and the body blinked with it (Session 3243) */
@@ -331,10 +352,12 @@ try {
     const L = await import('/src/world/layout.js'), h = L.HOUSES.find((q) => q.id === 'inn'), c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c];
     G.jump('inn-room'); G.run(30, 1 / 60); const p = G.player, y = p.pos.y, noDraw = G.noDraw, out = {};
     const D = () => G.cam.pos.distanceTo(G.cam.piv);
-    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn') + (G.cam.tk > 0.9 ? ' from over you' : ''); };
+    const stand = (lx, lz, yaw, pitch = 0.2) => { const w = W(lx, lz); p.pos.set(w[0], y, w[1]); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = yaw + h.yaw; G.cam.init = false; for (let i = 0; i < 90; i++) { G.cam.pitch = pitch; G.run(1, 1 / 60); } return D().toFixed(1) + (p.hidden ? ' held back' : ' drawn'); };
     const whole = () => { let n = 0, bad = 0; p.rig.root.traverse((o) => { if (o.isMesh || o.isLine) { n++; if (!o.material.colorWrite || !o.material.depthWrite) bad++; } }); return n > 1 && bad === 0; };
-    out.wall = stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
-    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); p.combatT = -99;
+    /* how far the picture's own heading and pitch are from the hand's, in radians, over a second of standing at the wall and turning there */
+    const V = new THREE.Vector3(), off = () => { let m = 0; for (let i = 0; i < 60; i++) { G.cam.yaw += 0.01; const yaw = G.cam.yaw, pitch = G.cam.pitch = 0.2 + i * 0.008; G.run(1, 1 / 60); G.cam.c.getWorldDirection(V); m = Math.max(m, Math.abs(Math.asin(V.y) + pitch), Math.abs(Math.sin(Math.atan2(-V.x, -V.z) - yaw)), Math.abs(G.cam.yaw - yaw), Math.abs(G.cam.pitch - pitch)); } return +m.toFixed(3); };
+    out.wall = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); out.hand = off(); stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
+    p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); p.combatT = -99;
     stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
     out.floor = stand(-0.9, -1.5, Math.PI / 2);
     p.pos.set(-60.6, y, 176.9); p.vel.set(0, 0, 0); G.cam.yaw = 2.84; G.cam.pitch = 0.16; G.cam.init = false; G.run(120, 1 / 60);
@@ -342,8 +365,8 @@ try {
     out.post = { moved: +(hi - lo).toFixed(2), flips, arm: +hi.toFixed(2) }; out.errs = G.errs.length;
     return out;
   });
-  t.check('with a wall at your back the camera goes up and looks down over you, and in a fight comes in and sees through you, and out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
-    /^(1\.[5-9]|2\.\d) drawn from over you$/.test(near.wall) && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
+  t.check('with a wall at your back the camera comes in and sees through you, in a fight and out of one, and looks exactly where the hand has it; out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
+    /^0\.[5-9] drawn$/.test(near.wall) && near.hand < 0.06 && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
 
   /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
      the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
@@ -511,16 +534,21 @@ try {
     const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
     G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
     for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
-    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 32) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 30.75, 110); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(45, 1 / 30); G.hold('forward', false); G.run(150, 1 / 30); }
-    const ledge = Math.abs(p.pos.y - T.niche.y) < 0.1 && !p.wet && G.Zones['iron-vault'].tide.top(-13.5, 105.5) > 36;
+    { const day = G.sky.dayLength || 2400; let s = 0; while (P.curve(s, true) < 26) s += 0.1; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(-13.5, 24.75, 105.5); G.S.w.tide = { in: true, at: (G.S.w.day || 0) * day + G.sky.hour / 24 * day - s }; G.cam.yaw = p.yaw = Math.PI; G.hold('forward', true); G.run(100, 1 / 30); G.hold('forward', false); G.run(170, 1 / 30); }
+    /* …for its flood door has shut (Session 3678). The valve lets the room fill, the door swings, and one is borne up; the ebb empties it; and
+       at the next flood it stands open again, and shuts before one who only rides by */
+    const F = await import('/src/world/ironhaven-vault-flooddoor.js'), spotBy = (await import('/src/game/play.js')).spotOf, W0 = await import('/src/world/ironhaven-vault-tide.js'), top = () => G.Zones['iron-vault'].tide.top(-13.5, 105.5), door = {};
+    const ledge = Math.abs(p.pos.y - T.niche.y) < 1 && !p.wet && top() > 33 && F.doorState().k === 1 && F.doorState().inside;
+    { const run = (s) => { G.run(s * 30, 1 / 30); }, v = spotBy('vault:flood-valve'), w = spotBy('vault:flood-wheel'), still = (into) => { G.S.w.tide = { in: into, at: -1e9 }; }; door.valve = v.when() && !w.when(); v.act(); run(40); door.up = p.pos.y > 50 && p.hp === p.hpMax && !F.doorState().inside; W0.ringTide(); run(70); door.dry = F.doorState().k === 0 && !F.doorState().flood; p.pos.set(-13.5, 30, 115); p.vel.set(0, 0, 0); W0.ringTide(); run(70); door.kept = F.doorState().k === 1 && !p.wet;
+      still(false); run(1); door.wheel = w.when() && !v.when() && F.doorState().k === 1; w.act(); run(6); door.open = F.doorState().k === 0; }
     /* the last pool, below the hall (Session 3656): with the great bell struck it goes to a hand of water; one who is on its floor when
        the water comes back is lifted out of it and set down by the quay unhurt, with the ride on or without it */
     const V = await import('/src/world/ironhaven-vault-tide.js'), Q = await import('/src/world/ironhaven-vault-deep.js'), deep = { low: Q.deepY() };
     G.jump('ironhaven-vault-home'); G.run(5, 1 / 30); G.S.w.flags.vault_deep = true; deep.low = +(Q.deepY() - T.deep.y).toFixed(2); deep.on = +(p.pos.y - T.deep.y).toFixed(1); const k = G.player; k.hp = k.hpMax;
     const spot = (await import('/src/game/play.js')).spotOf('vault:carving'); G.run(200, 1 / 30); spot.act(); let under = 0; for (let i = 0; i < 82 * 30; i++) { G.step(1 / 30); if (k.waterY - k.pos.y > 2.4) under++; } deep.read = !!G.S.w.flags.vault_carving; deep.under = under; deep.up = k.pos.y > 56 && Math.hypot(k.pos.x, k.pos.z + 58) < 16; deep.hurt = Math.round(k.hpMax - k.hp); deep.in = V.isIn();
-    return { deep, ledge, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+    return { deep, ledge, door, faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
   });
-  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under; and one who swims off the ride at the ledge in its well is left dry there as the water goes on up', vault.ledge && vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back; its last pool goes to a hand of water, and the carving read there, the tide lifts one from its floor to the quay unhurt and never under; and one who swims off the ride at the ledge in its well is left dry there behind its flood door as the water goes on up, let out by the valve into the water and by the wheel without it', vault.ledge && Object.keys(vault.door).length === 6 && Object.values(vault.door).every(Boolean) && vault.deep.low < 0.3 && vault.deep.read && vault.deep.up && vault.deep.under === 0 && vault.deep.hurt === 0 && vault.deep.in && !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
 
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
@@ -620,6 +648,25 @@ try {
   t.check('a glider banks for as long as left or right is held, the camera coming round with it, and flies straight on letting go; with no way asked for it stands in the air, sinking as gently, and flies on when one is', bank.gliding && bank.first > 0.8 && bank.second > 1.1
     && bank.cam < 0.1 && bank.carried > 0 && bank.carried < 0.4 && bank.after < 0.02
     && bank.still[0] && Math.abs(bank.still[1] - 1.5) < 0.1 && bank.still[2] < 0.3 && bank.still[3] > 9, JSON.stringify(bank));
+  /* his note of 26 Dec 2026 on it (Session 3677): back or a side alone carries a floating glider that way, slower than flight, facing
+     where it did; the chest goes ahead and the feet are left behind; back at full speed brakes first; a wall behind stops it whole */
+  const drift = await page.evaluate(() => {
+    const p = G.player, H = 1 / 60, hold = (...k) => ['forward', 'back', 'left', 'right'].forEach((x) => G.hold(x, k.includes(x))), out = {}; G.jump('glide'); G.run(45, 1 / 30);
+    const at = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()).sub(p.pos), s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [v.x * c - v.z * s, -v.x * s - v.z * c]; };
+    const vel = () => { const s = Math.sin(p.yaw), c = Math.cos(p.yaw); return [p.vel.x * c - p.vel.z * s, -p.vel.x * s - p.vel.z * c]; };
+    hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
+    const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
+    hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
+    hold(); G.run(90, H); const hangs = () => { const it = p.anim.item; return it.parent === p.rig.bones.hips ? new THREE.Vector3(0, 0, -1).applyQuaternion(it.quaternion).z : NaN; }, z0 = hangs();
+    hold('forward'); G.run(150, H); out.sword = z0 > 0.3 && hangs() < z0 - 0.15;   /* the blade at the hip hangs, and in flight lies back along the leg (Session 3686) */
+    hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
+    const T = G.built.stack; p.pos.set(T.x + T.r + 9, T.top - 12, T.z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = -Math.PI / 2; p.mp = p.mpMax; hold(); G.run(60, H); hold('back'); G.run(170, H);
+    const in_ = (b) => { const v = p.rig.bones[b].getWorldPosition(new THREE.Vector3()); return !!G.Zones.vale.blocked(v.x, v.y, v.z); };
+    out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
+    G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
+  });
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+    && drift.brake && drift.sword && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
   // on #2759, 20 Dec; the jump-in where it killed is gone, Session 3328)
@@ -912,7 +959,7 @@ try {
     out.hill = [G.zone, Math.round(p.pos.x), Math.round(p.pos.z), G.control, !!G.S.w.flags.crypt_left, G.sky.dome.visible, G.crypt.group.visible].join();
     /* what is in it (Session 3276): the chest's gifts, the box's torch and the box nothing points at; and the one line at
        the foot of the screen, which is there when a thing is wanted and gone when it is done */
-    const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|draught/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
+    const { equip } = await import('/src/game/state.js'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), has = () => G.S.c.inv.filter((q) => /cap|bread|torch|yarrow/.test(q[0])).map((q) => q.join('')).join() + ' ' + G.S.c.gold;
     const open = (x, y, z) => { p.pos.set(x, y, z); G.run(70, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(12, 1 / 30); return l; };
     G.jump('crypt-slab'); G.run(340, 1 / 30); out.lines = [T()]; for (let i = 0; i < 20; i++) { G.cam.yaw += 0.08; G.run(1, 1 / 30); } out.lines.push(T());
     /* what a chest holds is thrown out and lies there (Session 3294; his note of 17 Dec 2026): none of it is yours until you
@@ -985,7 +1032,7 @@ try {
     'wreck:bound',
   ].join(',');
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
-    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,draught1 24'
+    cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,yarrow2 24'
     && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
     && cr.kinds === KINDS, JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
@@ -1428,8 +1475,10 @@ try {
      links nothing of it is left: no wisp, no wind over the player, its stones put away */
   const wind = await page.evaluate(() => {
     const was = G.noDraw, out = {}, p = G.player, hall = () => G.foes.filter((f) => f.zone === 'gate'), sleeper = () => hall().find((f) => f.id === 'gate:garg:0'); G.noDraw = true;
-    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-46, -58, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
+    const by = (how) => { G.jump('gate-keepers'); G.run(3, 1 / 60); G.go(-45.4, -60.5, 0); p.pos.y = -16; p.sneak = how === 'creep'; G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', how === 'run'); for (let i = 0; i < 600 && p.pos.z > -74; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } G.hold('forward', false); G.hold('sprint', false); return sleeper().gg.state === 'stone' && p.pos.z <= -74; };
     out.crept = by('creep'); out.ran = by('run'); out.awake = hall().filter((f) => f.type === 'gargoyle' && f.ai === 'fight').length; out.dead = hall().filter((f) => f.type === 'dead' || f.type === 'wraith').length;
+    /* and none of the three sleeps with its body in a wall (Session 3679: the first one's plinth stood half in a rib of the hall's wall) */
+    G.jump('gate-keepers'); G.run(3, 1 / 60); out.clear = hall().filter((f) => f.type === 'gargoyle').every((f) => { for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI; if (G.Zones.gate.blocked(f.pos.x + Math.cos(a) * 0.9, f.pos.y + 1, f.pos.z + Math.sin(a) * 0.9, 0)) return false; } return true; });
     const gust = (guard) => {
       G.jump('wisp'); G.run(30, 1 / 60); G.go(20, -105.2, Math.PI / 2); p.pos.y = 12; p.twist = G.t + 99; const f = hall().find((x) => x.id === 'gate:wisp:one'); f.w.last = 'pull'; f.aggro(); let up = 0;
       for (let i = 0; i < 900 && f.w.state !== 'gust'; i++) { if (f.w.state === 'hover') f.w.last = 'pull'; if (guard && f.w.state === 'tell') { G.cam.yaw = p.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.hold('block', true); } G.run(1, 1 / 60); }
@@ -1439,8 +1488,8 @@ try {
     G.jump('gate-ledge'); G.run(3, 1 / 60); out.left = hall().filter((f) => f.type === 'wisp' || f.type === 'gargoyle').length; out.air = !!G.Zones.gate.air; out.stones = G.scene.getObjectByName('gate:keepers').visible; out.hall = hall().filter((f) => f.type === 'dead').length > 0;
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
-    wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
+  t.check('the Wind gate’s own guard, on its links alone: no dead there; a sleeping gargoyle lets a creeper by and wakes to a runner, the only one awake, and none asleep in a wall; a wisp’s gust throws one who stands and is spent on a guard; and the ordinary hall has none of it',
+    wind.clear && wind.crept && !wind.ran && wind.awake === 1 && wind.dead === 0 && wind.open[0] === 1 && wind.guard[0] === 0 && ['sink', 'spent'].includes(wind.guard[1]) && wind.left === 0 && !wind.air && !wind.stones && wind.hall && wind.errs === 0, JSON.stringify(wind));
 
   /* the Deepwood's great trees (Session 3426; world/greatwood.js, render/greattree.js): there are many, each thirty to
      forty-five metres tall and a metre and a half to three through; the jump-in stands level at the end of its ride
@@ -1763,7 +1812,7 @@ try {
   });
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
-    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,draught1 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */
@@ -1789,7 +1838,7 @@ try {
     const fly = (dx, turn) => {
       G.jump('lift'); G.run(10, dt); if (dx) G.go(p.pos.x + dx, p.pos.z, 0); G.run(10, dt); const y0 = p.pos.y;
       G.hold('forward', true); G.run(96, dt); G.tap('jump'); G.run(14, dt); G.hold('jump', true);
-      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) { G.hold('left', turn !== 'still'); G.hold('forward', false); } if (p.grounded) G.hold('forward', false); G.run(1, dt); }
+      for (let i = 0; i < 480; i++) { if (turn && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 4) { G.hold('left', turn !== 'still'); G.hold('forward', turn !== 'still'); } if (p.grounded) G.hold('forward', false); G.run(1, dt); }
       for (const a of ['jump', 'left', 'forward']) G.hold(a, false);
       return Math.round(p.pos.y - y0);
     };
@@ -1812,7 +1861,7 @@ try {
       let turning = false, left = false;
       G.cam.yaw = p.yaw = yawTo(col.x, col.z); G.hold('forward', true);
       for (let i = 0; i < 600 && far(col) > near && p.wet < 0.3; i++) { G.cam.yaw = yawTo(col.x, col.z); G.run(1, dt); }
-      G.tap('jump'); G.run(14, dt); G.hold('jump', true); G.hold('forward', false);
+      G.tap('jump'); G.run(14, dt); G.hold('jump', true);   /* a turn is forward held with a side since Session 3677: a side alone is a drift */
       for (let i = 0; i < 4200 && !p.grounded && p.mp > 0; i++) { if (!turning && far(col) < 4) { turning = true; G.hold('left', true); } if (p.pos.y >= leave) { left = true; break; } G.run(1, dt); }
       G.hold('left', false); if (!left) { up(); return false; }
       G.hold('forward', true);

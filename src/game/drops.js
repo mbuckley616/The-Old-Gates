@@ -5,6 +5,10 @@
 // itself any more. It is thrown out onto the ground (`Drops.spill`), lies there turning, and is yours when you come
 // near: within PULL it comes to you, and at REACH it is taken, by the game's own `give` and `earn`.
 //
+// A Healing Draught is the one thing here that is never yours to carry (his A on #3181, 26 Dec 2026; Session 3673): touched,
+// it fills one empty drink of the flask there and then, in a fight or out of one, with whatever the flask holds (`refill`,
+// state.js). With no drink empty it is not drawn to you and stays lying. It has a red light of its own (DRAUGHT).
+//
 // What lies is the world's, and is kept with it: a row of `S.w.drops` each, written the moment it is thrown (so a chest
 // opened and a game left at once loses nothing) by the named changes `drop` and `lift` (state.js). A row is
 // { k, id, n, x, y, z, zone, day }: `k` is of place and index (`chest:<id>:<i>`, `foe:<id>:<day>:<i>`), `id` an item's or
@@ -15,7 +19,7 @@
 // and the rest are small things of their own: a coin, a flask, a loaf, a pouch ...), and how prized it is by its light
 // (TIER, by `rarity` in state.js): a ring on the ground under it in that colour, and over the two best a beam.
 import { G, say } from './ctx.js';
-import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, FULL_OF, rarity, shapeOf, pieceOf } from './state.js';
+import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, refill, rarity, shapeOf, pieceOf } from './state.js';
 import { Zones } from '../world/collide.js';
 import { heldItem } from '../actors/rig.js';
 import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (Session 3611) */
@@ -43,6 +47,11 @@ export const TIER = [
   { name: 'rare', c: [0.22, 0.5, 1.3], ring: 1, beam: 1.5 },
   { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
 ];
+/* a Healing Draught's: a soft red, wider than the rest and with a low beam, to be found by a glance in a fight. `pull`: it comes
+   from a little further off than other things do; `big`: how much larger than a pack's flask it lies; `lift`: how much higher it hangs, over long grass; `glow`: the soft light round it, metres across. Its
+   lights are laid over what is behind them and not added to it: red added to green grass is orange */
+const DRAUGHT = { c: [0.95, 0.05, 0.05], ring: 1, beam: 1.7, bright: 0.9, wide: 1.9, big: 1.7, glow: 1.25, lift: 0.3, pull: 2.4 };
+const drinks = (id) => !!(ITEMS[id] && ITEMS[id].refills);
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
 const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */, 'rustsword', 'ironsword', 'steelsword' /* Session 3627 */];
 
@@ -102,6 +111,8 @@ const SHAPES = {
   heart(M) { M.ink(0x8a8a86, SURF.stone, 0.1).drum(0, -0.13, 0, 0.04, 0.11, 0.1, 7, false).drum(0, -0.03, 0, 0.11, 0.12, 0.05, 7, false).drum(-0.045, 0.02, 0, 0.07, 0.03, 0.07, 6, true).drum(0.05, 0.02, 0, 0.065, 0.03, 0.06, 6, true); M.ink(0xcfe6ff, SURF.ember, 0).box(0, -0.03, 0, 0.114, 0.006, 0.114, 0.3); M.m.copy(flip); M.ink(0x6a6a66, SURF.stone, 0.08).drum(0, 0.13, 0, 0.04, 0.04, 0.001, 7, true); },
   /* the stone giant's: a chip of an arch in three pieces that do not touch, a blue light where they should (Session 3593) */
   hanging(M) { M.ink(0x8b877c, SURF.stone, 0.1).box(-0.02, -0.1, 0, 0.1, 0.045, 0.075, 0.1).box(0.03, 0.02, 0.01, 0.085, 0.04, 0.07, 0.4).box(-0.02, 0.13, 0, 0.065, 0.035, 0.05, -0.3); M.ink(0xa8d0ff, SURF.ember, 0).box(0.005, -0.04, 0, 0.05, 0.008, 0.035, 0.2).box(0.005, 0.078, 0, 0.04, 0.008, 0.03, 0); },
+  /* the Sky Leviathan's: a pale spine with a rag of web on it (Session 3671) */
+  spine(M) { M.ink(0xd8cdb4, SURF.plain, 0.05).drum(0, -0.2, 0, 0.034, 0.024, 0.16, 6, true).drum(0, -0.04, 0, 0.03, 0.018, 0.14, 6, false).drum(0, 0.1, 0, 0.018, 0.002, 0.13, 6, false); M.ink(0xa9cfe0, SURF.plain, 0.05).box(0.05, -0.05, 0, 0.045, 0.09, 0.004, 0).box(0.035, 0.08, 0, 0.03, 0.05, 0.004, 0); M.ink(0x8fd0ff, SURF.ember, 0).box(0, -0.205, 0, 0.02, 0.008, 0.02, 0.4); },
   /* the bear's pelt: a great roll of black fur, tied, a paw's claws hanging from one end */
   pelt(M) { M.ink(0x2a2019, SURF.plain, 0.14).log(0, 0, 0, 0.105, 0.2, 10); M.ink(0x9a8468, SURF.plain, 0.05).log(0, 0, 0, 0.07, 0.207, 8); M.ink(0x5a4630, SURF.plain, 0.03).log(-0.1, 0, 0, 0.11, 0.012, 10).log(0.1, 0, 0, 0.11, 0.012, 10); M.ink(0x2a2019, SURF.plain, 0.1).box(0.2, -0.09, 0.04, 0.035, 0.05, 0.05); for (let i = 0; i < 4; i++) M.ink(0xe6dcc2, SURF.plain, 0.03).box(0.2, -0.15, 0.005 + i * 0.024, 0.008, 0.022, 0.006); },
   /* the duelist's clasp: a silver ring stood on edge, a small blade across it */
@@ -114,10 +125,10 @@ const SHAPES = {
   quills(M) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.03, z = (i % 2) * 0.03 - 0.015, top = 0.2 - Math.abs(i - 2) * 0.03; M.ink(0x2a2420, SURF.plain, 0.04).drum(x, -0.2, z, 0.012, 0.014, 0.12, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, -0.08, z, 0.014, 0.012, 0.1, 5, false); M.ink(0x2a2420, SURF.plain, 0.04).drum(x, 0.02, z, 0.012, 0.009, 0.08, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, 0.1, z, 0.009, 0, top - 0.1 + 0.06, 5, false); } M.ink(0x6a4a2c, SURF.plain, 0.04).drum(0, -0.1, 0, 0.085, 0.085, 0.022, 8, false); },
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
-const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', faolchu_mark: 'mark', hanging_stone: 'hanging', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
+const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', faolchu_mark: 'mark', hanging_stone: 'hanging', sail_rib: 'spine', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
   draught: 'flask', yarrow: 'yarrow', bluecap: 'bluecap', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
-const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11, mark: 0.14 };
+const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, spine: 0.21, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11, mark: 0.14 };
 const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };
 function small(kind) {
   if (!protos[kind]) { const M = new Mesher(31); M.at(0, 0, 0); SHAPES[kind](M); const m = M.mesh('drop-' + kind); m.castShadow = false; m.receiveShadow = false; protos[kind] = m; }
@@ -140,10 +151,10 @@ function shape(d) {
   return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'yarrow' || kind === 'herb' ? 0.15 : 0.1), false];
 }
 /* the lights: one ring's shape and one beam's for all of them, and stuff by colour */
-let ringG = null, beamG = null, beamT = null; const mats = {};
-function light(c, k, tex) {
-  const key = c.join() + k + (tex ? 'b' : ''); if (mats[key]) return mats[key];
-  return (mats[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(c[0] * k, c[1] * k, c[2] * k), map: tex || null, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+let ringG = null, beamG = null, beamT = null, haloT = null; const mats = {};
+function light(c, k, tex, over) {
+  const key = c.join() + k + (tex ? 'b' : '') + (over ? 'o' : ''); if (mats[key]) return mats[key];
+  return (mats[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(c[0] * k, c[1] * k, c[2] * k), map: tex || null, transparent: true, blending: over ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 }
 function lights(g, tier) {
   if (!ringG) {
@@ -152,21 +163,28 @@ function lights(g, tier) {
     x.fillStyle = up; x.fillRect(0, 0, 32, 128); x.globalCompositeOperation = 'destination-in'; const across = x.createLinearGradient(0, 0, 32, 0); across.addColorStop(0, 'rgba(0,0,0,0)'); across.addColorStop(0.5, 'rgba(0,0,0,1)'); across.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = across; x.fillRect(0, 0, 32, 128);
     beamT = new THREE.CanvasTexture(cv); beamG = new THREE.PlaneGeometry(0.3, 1); beamG.translate(0, 0.5, 0);
   }
-  const ring = new THREE.Mesh(ringG, light(tier.c, tier.ring)); ring.renderOrder = 4; g.add(ring);
+  const ring = new THREE.Mesh(ringG, light(tier.c, tier.ring, null, tier.glow)); ring.renderOrder = 4; g.add(ring);
   let beam = null;
-  if (tier.beam) { beam = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(beamG, light(tier.c, 0.55, beamT)); q.rotation.y = a; q.scale.y = tier.beam; q.renderOrder = 4; beam.add(q); } g.add(beam); }
-  return [ring, beam];
+  if (tier.beam) { beam = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(beamG, light(tier.c, tier.bright || 0.55, beamT, tier.glow)); q.rotation.y = a; q.scale.y = tier.beam; q.renderOrder = 4; beam.add(q); } g.add(beam); }
+  let halo = null;
+  if (tier.glow) {
+    if (!haloT) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(0.4, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); haloT = new THREE.CanvasTexture(cv); }
+    const k = 'halo' + tier.c.join(); if (!mats[k]) mats[k] = new THREE.SpriteMaterial({ map: haloT, color: new THREE.Color().setRGB(tier.c[0], tier.c[1], tier.c[2]), transparent: true, opacity: 0.75, depthWrite: false, fog: false });
+    halo = new THREE.Sprite(mats[k]); halo.renderOrder = 4; g.add(halo);
+  }
+  return [ring, beam, halo];
 }
 
 // ---- the things themselves
 const live = []; let goldSum = 0, goldT = 0;
 /* a unique creature's own thing is not swept off the ground with the rest of what bodies dropped (Session 3433) */
 const kept = (d) => !!(ITEMS[d.id] && ITEMS[d.id].trophy);
-const tierOf = (d) => (d.id === 'gold' ? COIN : TIER[rarity(d.id)] || TIER[0]);
+const tierOf = (d) => (d.id === 'gold' ? COIN : drinks(d.id) ? DRAUGHT : TIER[rarity(d.id)] || TIER[0]);
 function make(d, from, wait) {
-  const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam] = lights(g, tier);
+  const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam, halo] = lights(g, tier);
+  if (tier.big) m.scale.multiplyScalar(tier.big);
   spin.add(m); g.add(spin); g.position.set(d.x, d.y, d.z); G.scene.add(g);
-  const e = { d, g, spin, m, own, ring, beam, tier, half, from: from || null, t: from ? -wait : DROP.fly + DROP.hop[0] + DROP.rest, pull: 0, arc: 1, x: d.x, y: d.y, z: d.z, ph: (d.x * 7.3 + d.z * 3.1) % 6.283 };
+  const e = { d, g, spin, m, own, ring, beam, halo, tier, half: half * (tier.big || 1) + (tier.lift || 0), from: from || null, t: from ? -wait : DROP.fly + DROP.hop[0] + DROP.rest, pull: 0, arc: 1, x: d.x, y: d.y, z: d.z, ph: (d.x * 7.3 + d.z * 3.1) % 6.283 };
   place(e, 0); g.visible = false; live.push(e); return e;
 }
 function unmake(e) { G.scene.remove(e.g); if (e.own) e.m.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); }
@@ -181,7 +199,8 @@ function place(e, dt) {
   e.spin.position.set(x - d.x, y - d.y, z - d.z); e.spin.scale.setScalar(k * (1 - 0.45 * e.pull));
   /* its light stays on the ground where it will lie, and comes up as it lands */
   const lit = e.from ? Math.min(1, Math.max(0, (e.t - T * 0.6) / (T * 0.5))) : 1, s = (1 + Math.sin(G.t * 3 + e.ph) * 0.08) * lit * (1 - e.pull);
-  e.ring.position.y = 0.04; e.ring.scale.setScalar(Math.max(0.001, s)); if (e.beam) { e.beam.position.y = 0.04; e.beam.scale.set(lit * (1 - e.pull), Math.max(0.001, lit * (1 - e.pull)), lit * (1 - e.pull)); }
+  if (e.halo) { e.halo.position.copy(e.spin.position); e.halo.scale.setScalar(Math.max(0.001, e.tier.glow * (e.from ? Math.min(1, Math.max(0, e.t / T)) : 1) * (1 + Math.sin(G.t * 3 + e.ph) * 0.12) * (1 - 0.6 * e.pull))); }
+  e.ring.position.y = 0.04; e.ring.scale.setScalar(Math.max(0.001, s * (e.tier.wide || 1))); if (e.beam) { e.beam.position.y = 0.04; e.beam.scale.set(lit * (1 - e.pull), Math.max(0.001, lit * (1 - e.pull)), lit * (1 - e.pull)); }
 }
 /* gold is thrown as coins: as few as make it up, and never more than `most` (the smallest are put together until it is) */
 function coins(n) {
@@ -196,7 +215,7 @@ export const Drops = {
      way a chest faces (without one it goes every way), `o.up` how far over the ground it starts, `o.wait` seconds
      before the first shows. Every one of them is the world's from this moment */
   spill(key, x, y, z, zone, o = {}) {
-    const things = [...(o.loot || []).filter((q) => ITEMS[q[0]] && q[1] > 0).map(([id, n]) => [id, n]), ...coins(o.gold || 0).map((v) => ['gold', v])];
+    const things = [...(o.loot || []).filter((q) => ITEMS[q[0]] && q[1] > 0).flatMap(([id, n]) => (drinks(id) ? Array.from({ length: n }, () => [id, 1]) : [[id, n]])), ...coins(o.gold || 0).map((v) => ['gold', v])];
     if (!things.length || !Zones[zone]) return [];   /* (nor from a body that stands in no zone: a mimic still asleep; Session 3433) */
     while (S.w.drops.some((q) => q.k === key + ':0')) key += '+';
     const R = rng('spill:' + key), zn = Zones[zone], chest = o.yaw !== undefined, out = [];
@@ -229,11 +248,15 @@ export const Drops = {
   },
   /* taken: into the pack or the purse by the game's own changes, with its light let go as sparks */
   take(e) {
-    /* a thing the pack holds only so many of (a Healing Draught: three; Session 3447) is taken as far as there is room,
-       and what is over stays lying where it fell, a row of the world still */
-    const room = e.d.id === 'gold' ? Infinity : roomFor(e.d.id);
-    if (room < e.d.n) { if (room > 0) { give(e.d.id, room); lessen(e.d.k, room); G.emit('save'); } e.pull = 0; e.x = e.d.x; e.z = e.d.z; return false; }
+    /* a Healing Draught fills as many empty drinks as it is and there are; what is over stays lying where it fell, a row of the world still */
+    const heals = drinks(e.d.id);
+    if (heals) {
+      _v.set(e.x, e.y, e.z); const k = refill(e.d.n);
+      if (k) { say('flask_fill', _v); G.fx.burst(_v, e.tier.c, 16, 2, 0.06); G.emit('note', k > 1 ? k + ' drinks refilled' : 'One drink refilled', 'gain'); }
+      if (k < e.d.n) { if (k) { lessen(e.d.k, k); G.emit('save'); } e.pull = 0; e.x = e.d.x; e.z = e.d.z; return false; }
+    }
     const d = lift(e.d.k), i = live.indexOf(e); if (i >= 0) live.splice(i, 1); unmake(e); if (!d) return;
+    if (heals) { G.emit('save'); return; }
     _v.set(e.x, e.y, e.z); G.fx.burst(_v, e.tier.c, 10, 1.6, 0.05);
     if (d.id === 'gold') { earn(d.n, true); say('coin', _v); goldSum += d.n; goldT = 0.4; } else give(d.id, d.n);
     G.emit('save');
@@ -255,10 +278,10 @@ export const Drops = {
       /* landed and settled, it comes to one who is near, and is theirs when it reaches them */
       if (can && e.t >= DROP.fly + DROP.hop[0] + DROP.rest) {
         const py = p.pos.y + 0.9;
-        /* one there is no room for does not come: it lies, and says why once each time you walk up to it */
-        const none = d.id !== 'gold' && roomFor(d.id) <= 0;
-        if (none) { e.pull = 0; if (far < DROP.pull && !e.told) { e.told = true; G.emit('note', FULL_OF(d.id)); } else if (far > DROP.pull * 2) e.told = false; }
-        else if (!e.pull) { if (far < DROP.pull && Math.abs(d.y - p.pos.y) < 2.2) { e.pull = 0.001; e.y = d.y + DROP.hover + e.half; } }
+        /* a Healing Draught with no drink to fill does not come: it lies, and says why once each time you walk up to it out of a fight */
+        const reach = e.tier.pull || DROP.pull, none = d.id !== 'gold' && roomFor(d.id) <= 0;
+        if (none) { e.pull = 0; if (far < DROP.pull && !e.told && !(G.enemyNear && G.enemyNear())) { e.told = true; G.emit('note', 'Your flask is full.'); } else if (far > DROP.pull * 2) e.told = false; }
+        else if (!e.pull) { if (far < reach && Math.abs(d.y - p.pos.y) < 2.2) { e.pull = 0.001; e.y = d.y + DROP.hover + e.half; } }
         if (e.pull) {
           e.pull = Math.min(1, e.pull + dt * 2.6);
           const dx = p.pos.x - e.x, dy = py - e.y, dz = p.pos.z - e.z, l = Math.hypot(dx, dy, dz) || 1e-4, step = Math.min(l, (DROP.speed[0] + (DROP.speed[1] - DROP.speed[0]) * e.pull) * dt);
