@@ -5,8 +5,8 @@
 // THE SHIELD SOLDIER uses the guard the outlaws' shields and the Duelist already have (`shielded`, `block`, the guard
 // branch of `strike`): nothing new decides a blow. What is its own: the shield is up all the way in, not only while it
 // waits its turn (`wall`, one line of actors/foes.js); it turns slowly (`WALL.turn`), so one who runs round it gets
-// behind the shield; a heavy blow beats the guard down at once (`braced`) and it stands open for 2.2 s, as any guard
-// broken does; a plain blow turned checks the one who swung; and an arrow turned stays in the shield (`catches`,
+// behind the shield; a heavy blow beats the guard down at once (`braced`) and it stands open, as any guard
+// broken does (2.6 s now, whatever is done to it: `broke`); a plain blow turned checks the one who swung; and an arrow turned stays in the shield (`catches`,
 // game/shots.js). It lowers the shield to strike, as every shield does: `block` is off while it has a blow in hand.
 //
 // THE ONE THAT RISES: beaten the first time it does not die. It falls apart where it stood (its own bones, let go of
@@ -17,13 +17,15 @@
 import { G, say } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { deadWay } from './dead.js';
+import { Zones } from '../world/collide.js';
+import { waterAt } from '../world/land.js';
 
 /* the shield: `turn` in the units of a kind's own (the plain dead turn at 4.5); `near` how far off it is already up;
    `give` how much of a plain blow's weight reaches its balance; `check` how hard the one who swung is thrown back */
 export const WALL = { turn: 2.4, near: 16, give: 1, open: 2.6, check: 3.2, keep: 5 };   /* `open`: how long it stands open, its guard broken */
 /* the riser, in seconds from the fall: the bones are down by `fall`, begin to stir at `stir`, draw together from `up`
    and it stands, and can be struck as a standing thing again, at `stand`. `hp`: how much of its health it rises with */
-export const RISE = { fall: 0.5, safe: 1.2, stir: 2.2, up: 3.9, stand: 4.9, hp: 0.5 };   /* `safe`: until it lies still a blow passes through it, unheard */
+export const RISE = { fall: 0.5, safe: 1.2, stir: 2.2, up: 3.9, stand: 4.9, hp: 0.5, throw: 2.2, drag: 4 };   /* `safe`: until it lies still a blow passes through it, unheard */
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 
@@ -71,7 +73,7 @@ function riser(f) {
     if (R.rose || R.down || f.riser !== R) { if (R.down) { R.ended = true; R.burst = 0; say('bones_fall', f.pos); dust(16, 1.6); } R.down = false; return proto.onDie.call(f, from, kx, kz); }
     /* the first time: it comes apart, and is not dead */
     R.down = true; R.t = 0; R.said = 0; R.heap = R.heap || heapOf(f); R.from = {}; for (const bone of f.rig.list) R.from[bone.name] = bone.quaternion.clone(); R.hip0 = b.hips.position.y;
-    f.release(); f.hp = 1; f.act = null; f.block = false; f.mode = 'stagger'; f.mt = 99; f.post = 0; f.vel.x = kx * 1.6; f.vel.z = kz * 1.6; f.hpShown = G.t; f.iframe = true;
+    f.release(); f.hp = 1; f.act = null; f.block = false; f.mode = 'stagger'; f.mt = 99; f.post = 0; R.v0 = RISE.throw * RISE.drag * 1.09 /* (stepped, and stopped at a crawl, it falls a tenth short) */; f.vel.x = kx * R.v0; f.vel.z = kz * R.v0; R.went = 0; f.hpShown = G.t; f.iframe = true;
     say('bones_fall', f.pos); dust(20, 1);
   };
   f.update = (dt) => {
@@ -83,7 +85,14 @@ function riser(f) {
        by one who looked and struck and not by the tail of the blows that felled it */
     f.iframe = R.t + dt < RISE.safe;
     f.rig.root.visible = true; R.t += dt; f.mode = 'stagger'; f.mt = 99; f.block = false; f.act = null; f.hpShown = G.t;
-    f.vel.x *= Math.max(0, 1 - 6 * dt); f.vel.z *= Math.max(0, 1 - 6 * dt); f.physics(dt); f.tickBody(dt);
+    /* thrown back along the blow that felled it, `throw` metres: the bones tumble and the heap's place goes with them, so
+       that one who stands and swings is swinging at nothing and must walk to it. Short of a drop or of water they stop */
+    { const v = Math.hypot(f.vel.x, f.vel.z);
+      if (v > 0.2) { const z = Zones[f.zone], ax = f.pos.x + f.vel.x / v * 0.6, az = f.pos.z + f.vel.z / v * 0.6, g = z.groundAt(ax, az, f.pos.y + 0.6);
+        if (g < f.pos.y - 0.7 || (z.open && waterAt(ax, az) > g + 0.15)) { f.vel.x = 0; f.vel.z = 0; }
+        else { R.went += v * dt; f.yaw += v * 0.9 * dt; } }
+      const k = Math.max(0, 1 - RISE.drag * dt); f.vel.x *= k; f.vel.z *= k; R.sp = Math.hypot(f.vel.x, f.vel.z) / R.v0; }
+    f.physics(dt); f.tickBody(dt);
     /* it stirs: heard twice and more before it draws together, each rattle quicker on the last */
     if (R.t >= RISE.stir && R.t < RISE.up) { const n = 1 + Math.floor((R.t - RISE.stir) / 0.75); if (n > R.said) { R.said = n; say('bones_rattle', f.pos, 0.7 + 0.15 * n); dust(3, 0.6); } }
     if (R.t >= RISE.up && R.said < 99) { R.said = 99; say('bones_rise', f.pos); dust(10, 1.2); }
@@ -97,6 +106,7 @@ function riser(f) {
     }
     if (!R.down) return proto.pose.call(f, dt, tg);
     const H = R.heap, t = R.t;
+    f.rig.root.position.set(f.pos.x, f.pos.y, f.pos.z); f.rig.root.rotation.y = f.yaw;   /* the figure goes where the heap is thrown (the animator, which moves it, is not asked while it lies) */
     if (t >= RISE.up) {
       /* drawn together: the kind's own kneeling pose is what it gathers to, and it stands out of that as it always did */
       const k = Math.min(1, (t - RISE.up) / (RISE.stand - RISE.up)), e = k * k * (3 - 2 * k);
@@ -113,7 +123,7 @@ function riser(f) {
       if (stir > 0) { const a = 0.05 + 0.16 * stir, w = G.t * (17 + 9 * stir) + n.length * 2.3; _q.setFromEuler(_e.set(a * Math.sin(w), a * Math.sin(w * 1.3 + 1), a * Math.sin(w * 0.8 + 2))); bone.quaternion.multiply(_q); }
       bone.position.copy(R.rest[n]); if (H.p[n]) bone.position.addScaledVector(H.p[n], e * (1 - 0.3 * stir));
     }
-    b.hips.position.y = R.hip0 + (H.hipY - R.hip0) * e + (stir > 0 ? 0.02 * stir * Math.abs(Math.sin(G.t * 21)) : 0);
+    b.hips.position.y = R.hip0 + (H.hipY - R.hip0) * e + 0.2 * (R.sp || 0) * Math.abs(Math.sin(R.went * 4.2)) /* it bounces as it tumbles */ + (stir > 0 ? 0.02 * stir * Math.abs(Math.sin(G.t * 21)) : 0);
     if (R.jaw) R.jaw.quaternion.setFromEuler(_e.set(-0.5 * (stir > 0 ? 0.5 + 0.5 * Math.sin(G.t * 23) : 1), 0, 0));
   };
 }

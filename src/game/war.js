@@ -12,6 +12,9 @@
 // from five to two keeps the battle's. It lifts (the piece's `lift`) while what is left of the enemies in the fight
 // is under `lift` of their health together, or you are under it of yours. And it is held `hold` seconds after the
 // last enemy has turned away, so that one who loses you behind a rock and finds you again does not end the piece.
+// A Duelist's fight begins with its bow (actors/duelist.js; Session 3650, Michael, 26 Dec 2026: "the music that plays needs
+// to kick into the faster tempo after the bow is complete"): while it looks at you and bows, the duel's slow part is held
+// (`held`, core/battle-scores.js), and the fast part begins on the frame the bow is over, or is struck.
 // The old music, made as it goes (audio.js, tickCombat), is still there: Settings, Battle music, Old.
 
 import { G } from './ctx.js';
@@ -31,12 +34,16 @@ export function pieceFor(kinds, zone, boss) {
   return 'skirmish';
 }
 
+/* a Duelist is at its bow, and nobody else is fighting: what is held for it */
+const bowing = () => { let n = false; for (const f of G.foes) if (!f.dead && f.zone === G.zone && f.ai === 'fight') { if (!f.bowing) return false; n = true; } return n; };
+/* the music is asked for twice a second (game/play.js); the end of a bow is told, and does not wait for that */
+G.on('bowed', () => { if (G.sound && G.sound.heldBack) G.sound.heldBack(bowing()); });
 const state = { piece: null, lift: false, lastT: -9 };
 /* what the music should be now, given what the old rule (game/play.js) would ask for: its answer where nobody is
    fighting, where you are dead or on the glass, or where the setting says the old music */
 export function warMood(old) {
   const p = G.player, set = G.settings && G.settings.battle === 'old';
-  if (set || !p || p.dead || old === 'glass' || old === 'title') { state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return old; }
+  if (set || !p || p.dead || old === 'glass' || old === 'title') { state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return set && old !== 'glass' && old !== 'title' && bowing() ? 'none' : old; }
   const boss = G.boss && !G.boss.dead && G.boss.zone === G.zone ? G.boss : null;
   const inIt = G.foes.filter((f) => !f.dead && f.zone === G.zone && ((f.ai === 'fight' && f.dist(p) < WAR.near) || f === boss));
   if (!inIt.length) {
@@ -46,6 +53,7 @@ export function warMood(old) {
   }
   let piece = pieceFor(inIt.map((f) => f.kind), G.zone, boss ? boss.kind : null);
   if (state.piece && WAR.rank[piece] < WAR.rank[state.piece]) piece = state.piece;
+  if (G.sound && G.sound.heldBack) G.sound.heldBack(bowing());
   let hp = 0, max = 0; for (const f of inIt) { hp += Math.max(0, f.hp); max += f.hpMax; }
   state.piece = piece; state.lastT = G.t; state.lift = hp < max * WAR.lift || p.hp < p.hpMax * WAR.lift;
   if (G.sound && G.sound.lift) G.sound.lift(state.lift);
