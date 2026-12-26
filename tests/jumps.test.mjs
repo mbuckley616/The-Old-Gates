@@ -1030,8 +1030,13 @@ try {
     const got = S.w.drops.filter((d) => d.k.startsWith('foe:' + f.id + ':')); o.left = [got.some((d) => d.id === 'gold'), got.some((d) => d.id === 'draught'), got.filter((d) => d.id !== 'gold' && d.id !== 'draught' && d.id !== 'duelist_clasp').length, got.some((d) => d.id === 'duelist_clasp')].join();
     o.dead = S.w.dead['duel:wayside:' + day] === true; spawnFoes(); o.back = all().length;
     S.w.day = D.duelDay('wayside', () => true, day + 1); spawnFoes(); o.later = all().some((q) => q.id === 'duel:wayside:' + S.w.day);
+    /* its bow (Session 3650): begun within two seconds of its seeing you, harmless, and whatever strikes it then, from behind and unblockable as well, is turned and answered; once a fight */
+    const { strike } = await import('/src/game/combat.js'), C = new THREE.Vector3(), e = () => G.foes.find((q) => q.id === 'duelist:0'); G.jump('duelist'); G.noDraw = true; G.run(30, 1 / 60);
+    let q = e(), n = 0; const close = () => { G.go(q.pos.x + q.fx * 2.5, q.pos.z + q.fz * 2.5); n = 0; while (!q.bowing && n++ < 90) G.step(1 / 60); }; close(); const h0 = G.player.hp; n = 0; while (q.bowing && n++ < 400) G.step(1 / 60); o.bow = [n > 180 && n < 260, G.player.hp === h0].join(); G.run(60, 1 / 60); o.once = !q.bowing;
+    q.reset(); G.run(2, 1 / 60); close(); G.player.pos.set(q.pos.x - q.fx * 1.6, q.pos.y, q.pos.z - q.fz * 1.6); const h1 = q.hp; o.turned = [q.bowing, strike(G.player, q, { dmg: 9, post: 9, crit: true, unblockable: true }, { n: 1, charge: 1 }, q.centre(C)), q.hp === h1, q.bowing].join(); n = 0; while (!(q.act && q.act.def.name === 'du_retort') && n++ < 120) G.step(1 / 60); o.answers = n < 120;
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
+  t.check('a Duelist bows before it fights, once and harmless, and a blow struck at it then is turned from any side and answered (Session 3650)', duel.bow === 'true,true' && duel.once && duel.turned === 'true,parry,true,false' && duel.answers, JSON.stringify(duel));
   t.check('the Duelists: eight places, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught, one piece of gear and its clasp (Session 3433), is not back that day, and another waits on a later one',
     duel.places === 8 && duel.sight === 0 && duel.n > 1500 && duel.n < 3000 && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1,true' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
 
