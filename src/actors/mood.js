@@ -56,10 +56,10 @@ export function makeMood(rig, r) {
     rig, name: 'calm', hold: null, temper: 'calm', until: 0, t: 0, rate: 10, v, to, live: false, wrote: false, bob: 0, side: r() < 0.5 ? 1 : -1,
     /* no two faces rest alike: a mouth a little up or down at its corners, brows a little high or low, a head carried a little to one side */
     rest: { cu: (r() - 0.5) * 0.0024, bu: (r() - 0.5) * 0.002, bi: (r() - 0.5) * 0.07, lid: (r() - 0.5) * 0.05, hr: (r() - 0.5) * 0.06, hp: (r() - 0.5) * 0.05 },
-    cR: m.cornR || null, cL: m.cornL || null, lipU: m.lipU || null, under: m.under || null, bR: m.browR || null, bL: m.browL || null,
+    cR: m.cornR || null, cL: m.cornL || null, lipU: m.lipU || null, lipL: m.lipL || null, jR: m.cornRj || null, jL: m.cornLj || null, under: m.under || null, bR: m.browR || null, bL: m.browL || null,
     armR: b.armR, armL: b.armL, p0: null,
   };
-  if (M.cR) M.p0 = { cR: M.cR.position.clone(), cL: M.cL.position.clone(), lu: M.lipU.position.clone(), aR: b.armR.position.y, aL: b.armL.position.y };
+  if (M.cR) M.p0 = { cR: M.cR.position.clone(), cL: M.cL.position.clone(), lu: M.lipU.position.clone(), ll: M.lipL.position.clone(), jR: M.jR.position.clone(), jL: M.jL.position.clone(), aR: b.armR.position.y, aL: b.armL.position.y };
   aim(M, 'calm');
   for (const k of KEYS) v[k] = to[k];
   return M;
@@ -97,13 +97,17 @@ export function moodTick(M, dt, far) {
   if (left < 1e-4) { for (const key of KEYS) v[key] = to[key]; M.live = false; }
   if (!M.p0) return;
   const p = M.p0, sh = v.sh, sa = v.sa; M.armR.position.y = p.aR + sh + sa + M.bob; M.armL.position.y = p.aL + sh - sa + M.bob;
-  if (far) { if (M.wrote) { M.wrote = false; M.cR.position.copy(p.cR); M.cL.position.copy(p.cL); M.lipU.position.copy(p.lu); M.under.quaternion.set(0, 0, 0, 1); M.bR.quaternion.set(0, 0, 0, 1); M.bL.quaternion.set(0, 0, 0, 1); } M.live = true; return; }
+  if (far) { if (M.wrote) { M.wrote = false; M.cR.position.copy(p.cR); M.cL.position.copy(p.cL); M.lipU.position.copy(p.lu); M.lipL.position.copy(p.ll); M.jR.position.copy(p.jR); M.jL.position.copy(p.jL); M.under.quaternion.set(0, 0, 0, 1); M.bR.quaternion.set(0, 0, 0, 1); M.bL.quaternion.set(0, 0, 0, 1); } M.live = true; return; }
   M.wrote = true;
   const a = v.asym * M.side, uR = v.cu * (1 + a), uL = v.cu * (1 - a);
   /* a corner drawn out goes back round the face as well as across it, and one drawn up comes a little forward on the cheek */
   M.cR.position.set(p.cR.x + v.co, p.cR.y + uR, p.cR.z + v.co * 0.55 - Math.max(0, uR) * 0.3);
   M.cL.position.set(p.cL.x - v.co, p.cL.y + uL, p.cL.z + v.co * 0.55 - Math.max(0, uL) * 0.3);
-  M.lipU.position.set(p.lu.x, p.lu.y + v.lu, p.lu.z - v.lu * 0.25);
+  M.jR.position.copy(p.jR).add(M.cR.position).sub(p.cR); M.jL.position.copy(p.jL).add(M.cL.position).sub(p.cL);   /* (the same two, as the jaw carries them) */
+  /* the middle of both lips goes part of the way with the corners, so a smile is one curve and not two sides hung from a
+     point (Session 3676; his note of 26 Dec 2026: "the top lip bends too much in the middle") */
+  const mid = v.cu * (v.cu > 0 ? 0.45 : 0.15), back = Math.max(0, v.cu) * 0.12;
+  M.lipU.position.set(p.lu.x, p.lu.y + v.lu + mid, p.lu.z - v.lu * 0.25 + back); M.lipL.position.set(p.ll.x, p.ll.y + mid, p.ll.z + back);
   M.under.quaternion.set(Math.sin(v.un * 0.5), 0, 0, Math.cos(v.un * 0.5));
   M.bR.quaternion.set(0, 0, Math.sin(-v.bi * 0.5), Math.cos(v.bi * 0.5)); M.bL.quaternion.set(0, 0, Math.sin(v.bi * 0.5), Math.cos(v.bi * 0.5));
 }

@@ -49,7 +49,7 @@ export const HUD = {
     const v = el('div', 'vitals', h);
     this.bars = {};
     for (const k of ['hp', 'st', 'mp']) { const b = el('div', 'bar ' + k, v); const ghost = el('i', 'ghost', b), mend = k === 'hp' ? el('i', 'mend', b) : null, fill = el('i', 'fill', b); this.bars[k] = { b, ghost, mend, fill, g: 1 }; }
-    this.flasks = el('div', 'flasks', v); this.boost = el('div', 'boost', v); this.arrows = el('div', 'arrows', v);
+    this.flasks = el('div', 'flasks', v); G.on('refilled', (n) => { this._pour = [n, ((this._pour || [])[1] || 0) + 1]; this._pourT = G.t; }); this.boost = el('div', 'boost', v); this.arrows = el('div', 'arrows', v);
     /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
        on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
     this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
@@ -184,7 +184,8 @@ export const HUD = {
     { const bs = Object.values(p.boosts || {}), b = bs[0], s = bs.map((q) => q.tag + ' · ' + Math.ceil(q.left) + 's').join('   '); txt(this.boost, s); const c = 'boost' + (b ? ' on ' + (bs.length > 1 ? 'both' : b.what) : ''); if (this._bc !== c) { this._bc = c; this.boost.className = c; }
       const t = 'flasks' + (tintOf() ? ' ' + tintOf() : ''); if (this._ft !== t) { this._ft = t; this.flasks.className = t; } }
     { const m = p.mend, to = m ? clamp((p.hp + m.left) / p.hpMax, 0, 1) : 0; set(B.hp.mend, 'width', (to * 100).toFixed(1) + '%'); B.hp.b.classList.toggle('mending', !!m); }
-    const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax; if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' : ''}"></i>`).join(''); }
+    if (this._pour && G.t - this._pourT > 1) this._pour = [0, this._pour[1]];   /* (one filling, one pulse) */
+    const fk = G.Input.pad ? 'Y' : 'R', fl = fk + p.flasks + '/' + p.flaskMax + '/' + (this._pour || ''); if (this._fl !== fl) { this._fl = fl; this.flasks.innerHTML = '<b>' + fk + '</b>' + Array.from({ length: p.flaskMax }, (_, i) => `<i class="${i < p.flasks ? 'full' + (this._pour && i >= p.flasks - this._pour[0] ? ' poured' : '') : ''}"></i>`).join(''); }
     /* with a bow in the hand, what is in the quiver; and the mark a held draw is aimed by, when no foe is locked */
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     { const w = S.c.equip && S.c.equip.weapon, has = !!(w && ITEMS[w] && ITEMS[w].charge), k = has ? Math.round(clamp(p.warmth || 0, 0, 1) * 1000) : -1;
