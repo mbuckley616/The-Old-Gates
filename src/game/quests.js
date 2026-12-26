@@ -63,7 +63,7 @@ export const SPELLS = {
 };
 export const SHOPS = {
   bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_axe', 'iron_sword', 'iron_dagger', 'hunting_bow', 'arrows', 'iron_shield', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
-  barnaby: ['round_shield', 'torch', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'lockpick', 'bread', 'apple'], mira: ['draught', 'yarrow', 'bluecap', 'ash_charm'], corwin: ['crown_mail', 'crown_helm', 'draught', 'tonic'],
+  barnaby: ['round_shield', 'torch', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'sack_cape', 'striped_cloak', 'hide_cloak' /* (cloaks; Session 3640) */, 'lockpick', 'bread', 'apple'], mira: ['draught', 'yarrow', 'bluecap', 'ash_charm'], corwin: ['crown_mail', 'crown_helm', 'crimson_cloak', 'draught', 'tonic'],
 };
 
 // ---- what the choices do
@@ -214,7 +214,7 @@ export const Talk = {
   /* a conversation that is not in the table: a tree handed in whole (a writers' draft on a jump-in: story/draft.js; Session 3431) */
   play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.go(t.root()); G.emit('talkOpen', this); },
   go(nid) {
-    const n = this.t.nodes[nid]; if (!n) return this.close();
+    const n = this.t.nodes[nid]; if (!n) return this.close(); this.nid = nid;   /* (which node this is: actors/mood-wire.js, for the speaker's face) */
     /* what is told and not said (a node's fourth part): what somebody does, or what you see. The panel draws it in
        italics over the words, and nobody speaks it. What the node does as it is come to may answer with a number: the
        seconds the telling is given before the words and the answers follow, while what it tells is shown in the

@@ -25,6 +25,7 @@ import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
 import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
 import { ironSounds, buildIron } from './ironsounds.js';   /* Ironhaven at work (Session 3568) */
+import { deadSounds } from './deadsounds.js';   /* the shield soldier and the one that rises (Session 3643) */
 import { emberSounds, buildEmbers, buildShutwind } from './embersounds.js';   /* the Crypt of Embers (Session 3618) */
 import { furnaceSounds, buildFurnace } from './furnacesounds.js';   /* inside the Furnace House (Session 3584) */
 import { Chatter, tableSounds } from './chatter.js';   /* the voices of whoever is about (Session 3621) */
@@ -358,6 +359,7 @@ def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 5
 lifeSounds(def, { tone, hiss, trem, filt });
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
 tableSounds(def, { tone, hiss, filt });   /* cups, plates, pages and dice (core/chatter.js; Session 3621) */
+deadSounds(def, { tone, hiss });   /* a blade turned on old boards; bones falling, stirring, rising (core/deadsounds.js; Session 3643) */
 emberSounds(def, { tone, hiss, trem, filt });   /* the Crypt of Embers: ash, its dead, its fires (core/embersounds.js; Session 3618) */
 furnaceSounds(def, { tone, hiss, trem, filt });   /* its great bellows and iron poured (core/furnacesounds.js; Session 3584) */
 diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test links (core/divesounds.js; Session 3614) */
@@ -1680,6 +1682,7 @@ export const Sound = {
   /* the battle music's lift: the fight is nearly won or nearly lost (game/war.js). And what is playing of it, for a
      check that has no ears: { piece, part, lap, lift, ending, recorded } */
   lift(on) { if (demo === null) Battle.lift(on); },
+  heldBack(on) { if (demo === null) Battle.hold(on); },   /* a piece's slow part, kept up until it is let go (core/battle.js; a Duelist's bow) */
   battle() { return Battle.state(); },
   wood() { return Wood.state(); },   /* the same of the Deepwood's music: { want, night, recorded, pieces } */
   /* The listening page's (index.html?music; musicpage.js): play this mood or this battle piece whatever the game asks

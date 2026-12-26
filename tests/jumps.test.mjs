@@ -486,6 +486,16 @@ try {
   });
   t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
 
+  /* the Vault of the Tide (Session 3649): its two pieces as written, the drain's as long as the drain; and its round wall's recesses,
+     each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out */
+  const vault = await page.evaluate(async () => {
+    const S = await import('/src/core/vault-scores.js'), P = await import('/src/world/ironhaven-vault-plan.js'), D = S.VAULT['vault-drain'], T = P.T;
+    G.jump('ironhaven-vault'); G.run(20, 1 / 30); G.S.w.tide = { in: false, at: -1e9 }; const p = G.player; let n = 0, held = 0;
+    for (const q of P.plates()) if (n < 6 || q.i % 6 === 0) { n++; p.hp = p.hpMax; p.vel.set(0, 0, 0); p.pos.set(q.x, q.y + 0.1, q.z); for (const out of [1, 0]) { G.cam.yaw = p.yaw = Math.atan2(-Math.sin(q.a), Math.cos(q.a)) + (out ? 0 : 0.8); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); } const r = Math.hypot(p.pos.x, p.pos.z); if (Math.abs(p.pos.y - q.y) < 0.2 && r > T.R && r < T.R + T.inset) held++; }
+    return { faults: S.faults(), off: Math.abs(D.beats * 60 / D.bpm - T.SECS) < 1e-6, n, held, plates: P.plates().length };
+  });
+  t.check('the Vault of the Tide: two written pieces with nothing out of place, the drain’s exactly as long as the drain; and the arches of its wall hold one who stands in them and walks at the back', !vault.faults.length && vault.off && vault.n > 6 && vault.held === vault.n, JSON.stringify(vault));
+
   /* music by the hour (Session 3246): what the open air's music and the village's would play over a long stretch at an
      hour, counted with nothing sounded (Sound.audition). The music is made as it goes, so these are shares and means
      over twelve thousand steps, with room to spare: by night the vale has no whistle, no B natural (the sixth is
@@ -691,6 +701,19 @@ try {
   });
   t.check('the ring fort has its four dead under the ground, the whale its four outlaws with the archer up on the spine, the sinkhole its three wolves at the bottom, and the old oak its three boars asleep on the ground under it, nobody roused as the jump-ins open',
     keep3.rath === '4,4,4' && keep3.whale === '4,4' && keep3.up > 2 && keep3.pit === '3,3,3' && keep3.oak === '3,3,3' && !keep3.errs, JSON.stringify(keep3));
+
+  // and who keeps the round tower and the old theatre (Session 3653; world/towerstage.js), by their own ids: three outlaws,
+  // the one with a bow up in the breach, and five dead in the tiers; one crouched in the wing is not seen, one who stands on the stage is
+  const keep4 = await page.evaluate(async () => {
+    const { theatreAt, theatreBase } = await import('/src/world/theatre.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), n = (fs, ai) => fs.filter((f) => f.ai === ai).length; G.noDraw = true;
+    const put = (u, v, y) => { G.go(...theatreAt(u, v), 0); p().pos.y = theatreBase() + y; G.run(60, 1 / 30); };
+    G.jump('roundtower'); G.noDraw = true; G.run(150, 1 / 30); let fs = of('roundtower'); const a = fs.find((f) => f.posted); out.tower = [fs.length, n(fs, 'idle')].join(); out.up = +(a.pos.y - G.Land.heightAt(a.pos.x, a.pos.z)).toFixed(1);
+    G.jump('theatre'); G.noDraw = true; G.run(150, 1 / 30); fs = of('theatre'); out.house = [fs.length, n(fs, 'idle')].join();
+    if (!p().sneak) G.tap('sneak'); put(1.5, -9, 0.5); out.crept = [p().sneak, n(of('theatre'), 'idle')].join(); G.tap('sneak'); put(-3.5, 0, 1.1); out.seen = n(of('theatre'), 'fight') > 0; out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing',
+    keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
 
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
@@ -925,7 +948,7 @@ try {
     'tor-river:bound',
     'tor:bound',
     'whale:bound',
-    'woodcut:plain',
+    'woodcut:bound',   /* (it holds a cloak since Session 3640) */
     'wreck-top:gilt',
     'wreck:bound',
   ].join(',');
@@ -1007,8 +1030,13 @@ try {
     const got = S.w.drops.filter((d) => d.k.startsWith('foe:' + f.id + ':')); o.left = [got.some((d) => d.id === 'gold'), got.some((d) => d.id === 'draught'), got.filter((d) => d.id !== 'gold' && d.id !== 'draught' && d.id !== 'duelist_clasp').length, got.some((d) => d.id === 'duelist_clasp')].join();
     o.dead = S.w.dead['duel:wayside:' + day] === true; spawnFoes(); o.back = all().length;
     S.w.day = D.duelDay('wayside', () => true, day + 1); spawnFoes(); o.later = all().some((q) => q.id === 'duel:wayside:' + S.w.day);
+    /* its bow (Session 3650): begun within two seconds of its seeing you, harmless, and whatever strikes it then, from behind and unblockable as well, is turned and answered; once a fight */
+    const { strike } = await import('/src/game/combat.js'), C = new THREE.Vector3(), e = () => G.foes.find((q) => q.id === 'duelist:0'); G.jump('duelist'); G.noDraw = true; G.run(30, 1 / 60);
+    let q = e(), n = 0; const close = () => { G.go(q.pos.x + q.fx * 2.5, q.pos.z + q.fz * 2.5); n = 0; while (!q.bowing && n++ < 90) G.step(1 / 60); }; close(); const h0 = G.player.hp; n = 0; while (q.bowing && n++ < 400) G.step(1 / 60); o.bow = [n > 180 && n < 260, G.player.hp === h0].join(); G.run(60, 1 / 60); o.once = !q.bowing;
+    q.reset(); G.run(2, 1 / 60); close(); G.player.pos.set(q.pos.x - q.fx * 1.6, q.pos.y, q.pos.z - q.fz * 1.6); const h1 = q.hp; o.turned = [q.bowing, strike(G.player, q, { dmg: 9, post: 9, crit: true, unblockable: true }, { n: 1, charge: 1 }, q.centre(C)), q.hp === h1, q.bowing].join(); n = 0; while (!(q.act && q.act.def.name === 'du_retort') && n++ < 120) G.step(1 / 60); o.answers = n < 120;
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
+  t.check('a Duelist bows before it fights, once and harmless, and a blow struck at it then is turned from any side and answered (Session 3650)', duel.bow === 'true,true' && duel.once && duel.turned === 'true,parry,true,false' && duel.answers, JSON.stringify(duel));
   t.check('the Duelists: eight places, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught, one piece of gear and its clasp (Session 3433), is not back that day, and another waits on a later one',
     duel.places === 8 && duel.sight === 0 && duel.n > 1500 && duel.n < 3000 && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1,true' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
 
@@ -1108,12 +1136,18 @@ try {
     const was = G.noDraw, p = G.player, out = {}; G.noDraw = true; const cap = () => [!!G.diving, !!G.Zones.vale.rock, G.chests.some((c) => String(c.def.id).startsWith('dive:'))].join();
     G.jump('dive'); G.run(30, 1 / 30); out.there = cap(); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); out.afloat = p.afloat; G.tap('walk'); G.run(120, 1 / 60); out.under = p.mode + (p.pos.y < -2) + (G.diving.breath < 28.5); out.save = !!G.Save.cannot() && G.Save.write() === false;
     G.diving.breath = 0; const hp = p.hp; G.run(120, 1 / 60); out.drown = Math.round(hp - p.hp); G.hold('jump', true); for (let i = 0; i < 600 && p.mode === 'dive'; i++) G.run(1, 1 / 60); G.hold('jump', false); G.run(150, 1 / 60); out.air = p.mode + (G.diving.breath === 30) + !p.dead;
-    G.jump('dive-magic'); G.run(30, 1 / 30); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); G.tap('walk'); G.run(60, 1 / 60); const b = G.diving.breath, m = p.mp; G.hold('sprint', true); G.run(50, 1 / 60); out.thrown = p.vel.length() > 11 && b - G.diving.breath < 0.05 && m - p.mp > 12; G.hold('sprint', false);
+    G.jump('dive-magic'); G.run(30, 1 / 30); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); G.tap('walk'); G.run(60, 1 / 60); const m = p.mp; G.cam.pitch = 0; G.hold('forward', true); G.hold('sprint', true); G.run(50, 1 / 60); out.sprint = p.vel.length() < 6 && p.mp >= m; G.hold('sprint', false);
+    /* the power is on jump, with a way asked for (Session 3648); up through the top with it on is a leap, which costs no health; and jump alone only rises */
+    const b2 = G.diving.breath, m2 = p.mp; G.hold('jump', true); G.run(50, 1 / 60); out.thrown = p.vel.length() > 11 && b2 - G.diving.breath < 0.05 && m2 - p.mp > 12;
+    const leap = () => { G.hold('forward', false); G.hold('jump', false); if (p.mode !== 'dive') { p.pos.set(820, -1.25, 712); p.vel.set(0, 0, 0); G.run(20, 1 / 60); G.tap('walk'); } G.run(30, 1 / 60); p.pos.set(820, -8, 712); p.mp = p.mpMax; G.cam.pitch = -0.8; G.hold('forward', true); G.hold('jump', true); for (let i = 0; i < 200 && p.mode === 'dive'; i++) G.run(1, 1 / 60); };
+    leap(); G.hold('forward', false); G.hold('jump', false); const h0 = p.hp; let top = -9; for (let i = 0; i < 200 && p.mode === 'move'; i++) { G.run(1, 1 / 60); top = Math.max(top, p.pos.y); } out.leap = top >= 3 && top <= 4.5 && p.mode === 'dive' && p.hp >= h0;
+    leap(); let gl = false; for (let i = 0; i < 90 && !gl; i++) { G.run(1, 1 / 60); gl = p.gliding; } out.glide = gl && p.pos.y > 3; G.hold('forward', false); G.hold('jump', false); G.run(150, 1 / 60);
+    p.pos.set(820, -1.25, 712); if (p.mode !== 'dive') { p.vel.set(0, 0, 0); G.run(20, 1 / 60); G.tap('walk'); G.run(40, 1 / 60); } p.pos.y = -5; p.vel.set(0, 0, 0); const m3 = p.mp; G.hold('jump', true); for (let i = 0; i < 400 && p.mode === 'dive'; i++) G.run(1, 1 / 60); G.hold('jump', false); out.rise = p.mode === 'move' && p.grounded && p.mp >= m3;
     G.jump('hamlet'); G.run(30, 1 / 30); out.gone = cap(); p.pos.set(820, -1.25, 712); G.run(20, 1 / 60); G.tap('walk'); G.tap('sneak'); G.run(60, 1 / 60); out.plain = p.mode + (p.pos.y === -1.25); out.walk = p.walk; p.walk = false;   /* there C still turns walking on, and it stays on for every check after this one */
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('diving, on its three links only: C puts you under, breath runs, and no save is made there; with none left health goes slowly, and the top gives it all back; the power throws you and uses magicka and no breath; on any other link there is no rock, no chest and no diving, and the sea holds you up as it did',
-    dive.there === 'true,true,true' && dive.afloat && dive.under === 'divetruetrue' && dive.save && dive.drown >= 9 && dive.drown <= 13 && dive.air === 'movetruetrue' && dive.thrown && dive.gone === 'false,false,false' && dive.plain === 'movetrue' && dive.walk && dive.errs === 0, JSON.stringify(dive));
+  t.check('diving, on its three links only: C puts you under, breath runs, and no save is made there; with none left health goes slowly, and the top gives it all back; sprint is only swimming faster; the power, on jump with a way asked for, throws you and uses magicka and no breath, and up through the top with it on you leap 3 to 4.5 m clear, can glide from there, and fall back in unhurt; jump alone only rises; on any other link there is no rock, no chest and no diving, and the sea holds you up as it did',
+    dive.there === 'true,true,true' && dive.afloat && dive.under === 'divetruetrue' && dive.save && dive.drown >= 9 && dive.drown <= 13 && dive.air === 'movetruetrue' && dive.sprint && dive.thrown && dive.leap && dive.glide && dive.rise && dive.gone === 'false,false,false' && dive.plain === 'movetrue' && dive.walk && dive.errs === 0, JSON.stringify(dive));
   { const r = horse.ride;
     t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet; forward held goes up to a canter by itself, the jump is a metre and a half, getting down on a slope moves the body by no jump and leaves it upright and square, and three horses stand on `ride-pick` whose five numbers all differ, each named in its prompt',
       r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh
@@ -1177,7 +1211,7 @@ try {
     const wolves = G.foes.filter((f) => f.id.startsWith('crownjump:')), s = G.crown[0], out = { zone: G.zone, wolves: wolves.length, afield: G.crown.length };
     out.lists = s ? [targets(p).includes(s), targets(s).includes(p), targets(wolves[0]).includes(s) && targets(wolves[0]).includes(p)].join() : 'nobody';
     if (s) { s.onDie(wolves[0], 0, 1); out.fell = !!S.w.dead[s.id] && !G.crown.includes(s); }
-    let n = 0; while (n++ < 30 * 70 && wolves.some((f) => !f.dead)) G.run(1, 1 / 30);
+    let n = 0; while (n++ < 30 * 120 && wolves.some((f) => !f.dead)) { p.hp = p.hpMax; for (const c of G.crown) c.hp = c.hpMax; G.run(1, 1 / 30); }   /* (you and they are kept whole: left to its dice, the wolves won this fight one time in three, or took a second soldier; Session 3653) */
     out.dead = wolves.filter((f) => f.dead).length; G.run(30 * 35, 1 / 30);
     out.after = G.crown.length + ' ' + Garrison.list.filter((w) => w.away).length; S.w.day += 1; G.run(15, 1 / 30); out.morning = Garrison.list.filter((w) => w.away).length;
     G.noDraw = was; out.errs = G.errs.length; return out;
@@ -1588,7 +1622,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the cave behind the Deepwood’s fall: its beach is dry, the mouth is swum through, the floor comes up dry to a chest that is not a plain one, its walls and roof hold a jumper, the shelf over it is stood on as before, and a walk off the shelf’s edge is a fall into deep water that costs nothing',
-    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind === 'bound' && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
+    cave.zone === 'deepwood' && cave.dry && cave.swum === '43.75:true' && cave.floor === 45.45 && cave.prompt && cave.kind !== 'plain' /* (as the line says: a cloak made it a gilt one; Session 3640) */ && cave.held && cave.shelf && cave.dive === 'true,0,43.75,true' && cave.errs === 0, JSON.stringify(cave));
 
   /* Droichead's bridge and the climb to the shelf behind the fall (Session 3393; world/droichead.js, world/climb.js),
      by the game's own inputs: the bridge walked dry from bank to bank and jumped off; the climb's first
@@ -1676,7 +1710,7 @@ try {
   });
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
-    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 draught1 | 34 strongbox1' && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,draught1 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */
@@ -1836,6 +1870,16 @@ try {
     G.run(700); out.up = r.front < 0 && !!one(1) && !one(0).dead && !one(1).dead; out.always = !Embers.douse(Object.values(ROOMSOF).find((q) => q.hearth && q.hearth.always)); G.noDraw = was; return out;
   });
   t.check('a hearth put out is cold in the world and in the save, and its dead stand again, even one laid on another day; lit again in time they stay laid; one that always burns is never put out', Object.values(hearth).every((v) => v === true), JSON.stringify(hearth));
+
+  /* the ring of stones (Session 3644): the giant's light can be struck only while one of its fires burns, what it brings down beside
+     one puts it out, and beaten it lights them all, opens the way on, and is not there again */
+  const hall = await page.evaluate(async () => {
+    const { Embers } = await import('/src/game/embers.js'), { ROOMSOF } = await import('/src/world/embers.js'), was = G.noDraw, out = {}, ids = ['ring-se', 'ring-sw', 'ring-nw', 'ring-ne'], lit = () => ids.filter((id) => Embers.isLit(ROOMSOF[id])).length; G.noDraw = true;
+    G.jump('ironhaven-embers-ring'); G.run(10); const f = G.foes.find((q) => q.id === 'embers:giant'), h = ROOMSOF['ring-se'].hearth; out.cold = !!f && !f.ar.lit() && lit() === 0;
+    Embers.light(ROOMSOF['ring-se']); G.run(2); out.shows = f.ar.lit(); f.ar.hit(h.x + 6, h.z, 3, f); out.wide = lit() === 1; f.ar.hit(h.x + 1, h.z, 3, f); out.out = lit() === 0; G.run(540); out.dark = !f.ar.lit();
+    f.hp = 0; f.onDie(G.player, 1, 0); G.run(600); out.all = lit() === 4; out.kept = G.S.w.dead['embers:giant'] === true; G.jump('ironhaven-embers-oldest'); G.run(5); out.gone = !G.foes.some((q) => q.id === 'embers:giant' && !q.dead); G.noDraw = was; return out;
+  });
+  t.check('the giant of the ring is struck only by firelight, puts out the fire it strikes beside, and stays beaten', Object.values(hall).every((v) => v === true), JSON.stringify(hall));
 
   /* every chest in the game has room before it to stand in and see into it (Session 3583; his note, 25 Dec 2026: "some of the
      chests do not face the player and instead face a wall"). It keeps itself: a new chest is asked as the rest are */

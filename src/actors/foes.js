@@ -7,7 +7,8 @@ import { Actor } from './actor.js';
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
-import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';   /* the dead's own bodies, by place (Session 3636) */
+import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
+import { deadWays, WALL } from './deadways.js';   /* the shield soldier and the one that rises (Session 3643) */   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
 import { buildBear, BearAnim, BEAR } from './bear.js';
@@ -50,6 +51,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
+import { stageFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
@@ -485,7 +487,7 @@ export class Foe extends Actor {
       if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
-      if (o.kind === 'dead') deadLife(this, o);
+      if (o.kind === 'dead') { deadLife(this, o); deadWays(this, o); }
     }
     if (o.kind === 'wraith') this.shroud = new Shroud(this.rig, { glow: 0x0b0c0f });
     /* a kind with a mind of its own (actors/duelist.js) is handed the body once, here, and the one way a foe finds its mark */
@@ -658,7 +660,7 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) * (tg.quiet || 1) /* (a warm cloak of hush: game/state.js, `wardOn`; Session 3640) */ /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
         if (this.spied || this.hears) {
           const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight * hides(tg)))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
@@ -712,13 +714,13 @@ export class Foe extends Actor {
           else if (Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
         }
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
-        if (this.posted && rg) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
+        if (this.posted && rg && !(this.homeY !== undefined && this.pos.y < this.homeY - 2) /* one knocked down off it has no post to keep (Session 3653) */) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
         for (const o of G.foes) { if (o === this || o.dead || o.zone !== this.zone) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz), rr = this.radius + o.radius + 0.5; if (od < rr && od > 0.01) { vx += ox / od * (rr - od) * 5; vz += oz / od * (rr - od) * 5; } }
         this.vel.x = damp(this.vel.x, vx, 7, dt); this.vel.z = damp(this.vel.z, vz, 7, dt);
         /* a shield is raised while waiting a turn up close, and all the way in against a drawn bow: it stays up most of a
            second after the string is let go, which is longer than the arrow is in the air */
         if (tg.drawing) { this.wary = G.t; if (d > HURRY.far) this.hurryT = G.t; }
-        this.block = this.shielded && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34));
+        this.block = this.shielded && !(this.broke > G.t) /* a shield soldier's guard, broken, stays down a while */ && off < 0.6 && ((wait && d < 5.5) || (G.t - this.wary < 0.8 && d < 34) || (!!this.wall && d < WALL.near) /* a shield soldier's is up all the way in (actors/deadways.js) */);
       }
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
@@ -954,6 +956,8 @@ function table() {
   T.push(...fourFoes());
   /* and after them the war engine's outlaws and the columns' wolves (Session 3634) */
   T.push(...engineFoes(), ...columnFoes());
+  /* and after them the round tower's outlaws and the old theatre's audience (world/towerstage.js; Session 3653) */
+  T.push(...stageFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by

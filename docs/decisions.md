@@ -6,6 +6,31 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Four cards of looks and two notes (local, 2026-12-26, 17:27 to 17:36 UTC)
+**Michael,** a note: "There are black boxes with glowing white outlines that appear over many objects in the game - usually
+chimneys or fires, as well as the new Wayshrines. There are a ton that appear above ironhaven as well." *Done:* Session 3651.
+**Michael,** a note: "It would be cool to have quests set in Ironhaven. Running across rooftops as well as through the empty city
+streets at night is a very cool vibe, and I could see some sort of monster appearing that we have to slay, or chasing a bandit
+or suspicious figure across rooftops or something would be fun." *To come:* a chase to try, without a word said in it; who runs,
+and why, is the writers' room's to bring him.
+**Michael,** on diving (3614): "This feels pretty decent - I think the swimming animations could be a bit smoother / more fluid
+(same feedback for above water as below water). The water power is cool - I wonder if it would be better mapped to Space though,
+as sprint is just meant to be swimming faster? Also, I think if you're using the power to rise to the surface and you break
+through the surface while using it, it should thrust you maybe 10-15 feet in the air, like a dolphin jump. From there, you could
+glide or use other magic." *In hand:* Session 3648.
+**Michael,** on the first piece of the Vault of the Tide (3619): "The minute and a half is a biiit too long, but not bad. Can we
+make sure there is collision on the side walls? There was a point where I thought I could climb onto one of the indented archways
+on the wall, but i just phased through it. Also - the structure in the middle that is holding the bridge should be made out of a
+different material. Stone feels very boring and simple - it should be marble or something more ornate / unique. Also, the music
+here is the slowed ironhaven theme it sounds like. It feels too uplifting for this - it should be more uncertain & cautious. Also,
+when the bell is rung and the water is draining, a specific song playing for that moment would be cool. It should go from cautious
+and atmospheric to grand and awe-inspiring, but not clearly uplifting." *In hand:* Session 3649.
+**Michael,** on the enemies' arms (3642): "Looks good, but a note on the duelists. They should do a deep bow a second or two after
+detecting you. If you hit them during this bow, it should be an automatic parry and retaliation from them. Also, the music that
+plays needs to kick into the faster tempo after the bow is complete. They should also be able to dodge or block some attacks from
+the player." *In hand:* Session 3650.
+**Michael:** yes, with no note, to the voices of a room and a street (3621).
+
 ### Six cards of looks (local and systems, 2026-12-26, 17:04 to 17:17 UTC)
 **Michael,** on the whistle and the prompts by floor (3620): "All looks good, but i don't like that we force the horse to slow
 down when in towns. That will discourage players from using them." *Built:* Session 3645.

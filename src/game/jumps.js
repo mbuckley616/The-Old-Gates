@@ -96,6 +96,7 @@ import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517),
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
 import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things (Session 3617), on a line of its own */
+import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldredstatue.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
@@ -215,6 +216,7 @@ const LOOT_ROWS = [
 ];
 /* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
    and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
+const CLOAK_IDS = ['blue_cloak', 'sack_cape', 'hide_cloak', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak', 'moth_cloak', 'feather_cloak', 'ember_cloak'];
 const GEAR_AT = facing(152, -78, 168, -36);
 const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
 const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];
@@ -344,7 +346,12 @@ export const JUMPS = {
   /* the rags a new character wakes in, with the first pieces to put on over them (Session 3635; his note of 26 Dec 2026) */
   rags: { name: 'In rags, with the first armour in your pack', what: 'On the road by the village in what a new character wakes in: a worn shirt, a cord for a belt, bare arms, torn trousers, bound feet. In the pack are the leather jerkin, cap, gloves and greaves, and the first iron hat, gauntlets and greaves. Put each on by itself and look at yourself from behind: each should change your outline, and each is heard as it goes on, by what it is made of.', hour: 10.5,
     say: 'You are in what you woke in. The first leather and iron are in your pack: put each on and look.',
-    at: GEAR_AT, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves']) give(id, 1, true); } },
+    at: GEAR_AT, bare: true, setup() { blooded(); for (const id of ['leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'kettle_hat', 'iron_gauntlets', 'iron_greaves', 'blue_cloak']) give(id, 1, true); } },
+  /* every cloak there is, in the pack, with none on (Session 3640; his answer on #3144) */
+  cloaks: { name: 'Ten cloaks in your pack', what: 'On the road by the village in rags with nothing on your back, and ten cloaks in the pack: put each on and look at yourself from behind. They differ in length, in the cut of the hem, in pattern and in how the cloth moves. Three are enchanted and say what they do while warm; three embers are in the pack to feed them. The glide works with or without one.', hour: 10.5,
+    say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
+    at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
+
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
     at: [0, -9, 0], setup() { blooded(); met('captain'); setFlag('been_inside'); carry('torch'); } },
@@ -446,15 +453,15 @@ export const JUMPS = {
     say: 'Press E at the horse to get up. Hold W to go faster, S for a slower pace, Shift to gallop.',
     at: RIDE_ROAD, setup() { blooded(); setFlag('ride', 'road'); } },
   /* under the water (Session 3614; game/diving.js): a test, on these three links alone. The rock, the ship and what is in them are there on no other */
-  dive: { name: 'Diving: the sunken ship', what: 'A shelf of a rock far out in the vale’s sea, a clear morning. A ship lies on the bottom, sixteen metres under you. Jump in, swim out and press C to dive (on a pad, up on the cross). You swim where you look; hold Space to rise and C to sink. Go in by the hole in the ship’s side and out by her stern, and follow the small green lights along the bottom to a hole in the rock. Your breath is the pale bar: it lasts half a minute. Come up for air whenever you like.', hour: 10.5,
+  dive: { name: 'Diving: the sunken ship', what: 'A shelf of a rock far out in the vale’s sea, a clear morning. A ship lies on the bottom, sixteen metres under you. Jump in, swim out and press C to dive (on a pad, up on the cross). You swim where you look; hold Space to rise, C to sink and Shift to swim faster. Go in by the hole in the ship’s side and out by her stern, and follow the small green lights along the bottom to a hole in the rock. Your breath is the pale bar: it lasts half a minute. Come up for air whenever you like.', hour: 10.5,
     say: 'Jump in ahead. Press C to dive, then swim where you look. Hold Space to come up.',
     at: [DIVE_STAND.x, DIVE_STAND.z, DIVE_STAND.yaw], setup() { blooded(); setFlag('dive', 'water'); } },
   'dive-deep': { name: 'Diving: the way through the rock', what: 'The same water, already under it, with a full breath, before the hole in the rock’s foot. The way through is longer than one breath. Half way along it a shaft goes up to a pocket of air: look for the bubbles and the pale light over you. Past it the way goes on and comes up inside the rock, in a cave with a beach and a chest, where there is no other way in.', hour: 10.5,
     say: 'Swim in and follow the green lights. There is air half way: go up where the bubbles rise.',
     at: [DIVE_MOUTH.x, DIVE_MOUTH.z, DIVE_MOUTH.yaw], setup() { blooded(); setFlag('dive', 'water'); }, open() { startUnder(DIVE_MOUTH); } },
-  'dive-magic': { name: 'Diving: the water’s power', what: 'The same shelf over the same ship, with a power that belongs to no school yet: under water, hold Shift and magicka throws you straight ahead like a spear. While it flows you use no breath.', hour: 10.5,
-    say: 'Jump in ahead and press C to dive. Under water, hold Shift to be thrown forward.',
-    at: [DIVE_STAND.x, DIVE_STAND.z, DIVE_STAND.yaw], setup() { blooded(); S.c.bonus.mp = 80; setFlag('dive', 'magic'); } },
+  'dive-magic': { name: 'Diving: the water’s power', what: 'The same shelf over the same ship, with a power that belongs to no school yet: under water, swim and hold Space, and magicka throws you where you look, like a spear. While it flows you use no breath. Shift is only swimming faster, and Space with no way pressed still just raises you. Come up through the top with the power on and you are thrown clear of the water, like a dolphin: from there hold Space to glide, or use the wand in your hand.', hour: 10.5,
+    say: 'Jump in and press C to dive. Swim and hold Space for the power. Look up and burst out of the water with it, then hold Space to glide.',
+    at: [DIVE_STAND.x, DIVE_STAND.z, DIVE_STAND.yaw], setup() { blooded(); carry('old_wand'); S.c.bonus.mp = 80; S.c.glide = true; setFlag('dive', 'magic'); } },
   /* a horse of your own (Session 3578; game/ride.js, world/wickstable.js): in the stable with the price of one; your own
      beside you on the Deepwood's road, the way to the vale a short ride off; and one in the vale left down the road */
   'horse-buy': { name: 'Buy a horse', what: 'Before the stable in Hearthwick, the forest town, a clear morning, with the price of one horse and no more. Three stalls have a horse for sale: a grey ahead, a bay to its right, a black at the far left. Walk to a stall door and press E: the page sets the three side by side. Buy one and it is led out into the yard, saddled. It is yours for good on this save.', hour: 9.2, zone: 'deepwood',
@@ -719,15 +726,15 @@ export const JUMPS = {
   'columns-top': { name: 'The basalt columns, on the crown', what: 'On the crown of the basalt columns, ten metres up, the chest in front of you and a ring of taller columns round it. Look out over the dale, then glide down.', hour: 10,
     at: facing(...columnsAt(2.1, 0.5), ...columnsAt(0, 0)), setup() { seasoned(); } },
   /* the round tower (Session 3637; world/roundtower.js): in the meadow below its door; and on its last landing by the chest */
-  roundtower: { name: 'The round tower', what: 'A new place at the foot of the wooded hill on the vale’s south edge: a tall round bell tower of pale stone standing alone, its cap fallen in the grass beside it and its top broken. Its door is high in the wall; climb the fallen stones under it. Inside, the floors are gone and only one tread in four of the stair is left in the wall: hop from tread to tread round and up the inside, resting on the landing under each window, to the breach at the top where a chest waits. A fall inside is a long one.', hour: 10,
+  roundtower: { name: 'The round tower', what: 'A new place at the foot of the wooded hill on the vale’s south edge: a tall round bell tower of pale stone standing alone, its cap fallen in the grass beside it and its top broken. Its door is high in the wall; climb the fallen stones under it. Inside, the floors are gone and only one tread in four of the stair is left in the wall: hop from tread to tread round and up the inside, resting on the landing under each window, to the breach at the top where a chest waits. A fall inside is a long one. Three outlaws keep it: two at its foot, and one with a bow up in the breach, who has the whole meadow under him and cannot see you close under the wall.', hour: 10,
     at: facing(...towerAt(TOWER.from.a, TOWER.from.r), TOWER.x, TOWER.z), setup() { seasoned(); } },
   'roundtower-top': { name: 'The round tower, at the breach', what: 'On the last landing of the round tower, twenty metres up, the chest beside you and the breach in the wall open over the meadow. Look down the inside of the tower, then glide out: you have the glide here (hold jump in the air).', hour: 10,
-    at: facing(...towerAt(TOWER.a0 + 0.2, 1.9), ...towerAt(TOWER.a0, 6)), setup() { seasoned(); S.c.glide = true; } },
+    at: facing(...towerAt(TOWER.a0 + 0.2, 1.9), ...towerAt(TOWER.a0, 6)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 3; i++) S.w.dead['roundtower:' + i] = true; } },
   /* the old theatre (Session 3639; world/theatre.js): in the meadow before its stage wall; and on the wall's tallest pier by the chest */
-  theatre: { name: 'The old theatre', what: 'A new place at the edge of the wood south of the pasture: an open-air theatre of an older age, its stone tiers climbing the slope behind a tall stage wall with three arched doors. Climb the fallen stones to the middle door and step through onto the stage. The way up: walk up the north tiers, cross the passage over the north entrance onto the wall’s broken top, and follow it south, jumping the fallen stretch, to the chest on the tallest piece, nine metres over the stage.', hour: 10,
+  theatre: { name: 'The old theatre', what: 'A new place at the edge of the wood south of the pasture: an open-air theatre of an older age, its stone tiers climbing the slope behind a tall stage wall with three arched doors. Climb the fallen stones to the middle door and step through onto the stage. The way up: walk up the north tiers, cross the passage over the north entrance onto the wall’s broken top, and follow it south, jumping the fallen stretch, to the chest on the tallest piece, nine metres over the stage. Five of the dead kneel in the tiers, watching the stage. Walk out on it and they come down to you; or crouch, go in at the north end, and come up on them from the side.', hour: 10,
     at: facing(...theatreAt(THEATRE.from.u, THEATRE.from.v), ...theatreAt(THEATRE.wall.uw, 0)), setup() { seasoned(); } },
   'theatre-top': { name: 'The old theatre, on the stage wall', what: 'On the tallest piece of the old theatre’s stage wall, nine metres over the stage, the chest in front of you, the tiers below on one side and the meadow on the other. Glide down: you have the glide here (hold jump in the air).', hour: 10,
-    at: facing(...theatreAt(-6.7, 4.0), ...theatreAt(-6.7, 6.7)), setup() { seasoned(); S.c.glide = true; } },
+    at: facing(...theatreAt(-6.7, 4.0), ...theatreAt(-6.7, 6.7)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 5; i++) S.w.dead['theatre:' + i] = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -756,6 +763,7 @@ export const JUMPS = {
     at: [SHOW.x - Math.sin(SHOW.yaw) * SHOW.from, SHOW.z - Math.cos(SHOW.yaw) * SHOW.from, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { blooded(); for (const id of ['round_shield', 'leather_jerkin', 'crown_mail', 'leather_cap', 'kettle_hat', 'crown_helm', 'hide_gauntlets', 'iron_gauntlets', 'leather_greaves', 'iron_greaves']) give(id, 1, true); setFlag('people-new'); }, open() { G.cam.pitch = -0.08; } },
   'people-clothes': clothesJump(blooded),
   'people-eyes': eyesJump(blooded),
+  'faces-moods': moodsJump(blooded),
   'people-new-fight': { name: 'A more realistic figure: a fight', what: 'The west road on a clear morning. You are the new figure with a sword and a shield, and two outlaws (in the bodies everyone has now) stand on the road twelve metres ahead. Fight them: watch your own back, arms and legs as you swing, block and roll, and how you lie if they kill you.', hour: 8.5,
     at: [FIGHT.x - Math.sin(FIGHT.yaw) * FIGHT.from, FIGHT.z - Math.cos(FIGHT.yaw) * FIGHT.from - 0.9, FIGHT.yaw + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('people-new-fight'); } },
   /* the dead made over (Session 3636; actors/dead.js): all twelve to walk among, and three to fight */
@@ -763,6 +771,11 @@ export const JUMPS = {
     at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
   'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
     at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
+  /* the two ways the dead fight (Session 3643; actors/deadways.js), one of each alone */
+  'dead-shield': { name: 'The dead: a shield soldier', what: 'The west road on a clear morning, with a sword and a shield, and a bow and arrows in your pack. One of the gates’ soldiers kneels on the road eight metres ahead, and comes on behind its shield. A plain blow from the front is turned. Run round it, turn its own blow aside, or hold a heavy blow to break its guard; an arrow shot at the shield stays in it.', hour: 8.5,
+    at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
+  'dead-rise': { name: 'The dead: one that rises', what: 'The west road on a clear morning, with a sword and a shield. One of the graves’ dead kneels on the road eight metres ahead. Beaten, it falls apart into a heap of bones, stirs and rattles, and after about four seconds draws together and stands again with half its health, once. Strike the heap and it is ended.', hour: 8.5,
+    at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-rise'); } },
   /* everyone in the new body (Session 3610; actors/people.js): the world's flag `people-all`, on these four links alone
      until its switch is thrown. The player at level B; everyone else B within thirty metres and the light body beyond.
      Whoever wears what the new figure cannot draw yet (a hood, a dress, an apron, a short cape) keeps the old body */
@@ -776,8 +789,8 @@ export const JUMPS = {
     at: meet('vale', 1, 8, 17), setup() { blooded(); carry('round_shield'); setFlag('people-all'); setFlag('people-soldiers'); } },
   /* the duelist (Session 3401; actors/duelist.js): on the west meadow, fifteen metres before it, the first morning. Armed as
      `bridge` arms you; the shield, a bow and a staff are in the pack, to fight it each way */
-  duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
-    say: 'It turns plain blows aside. Parry it, break its guard with a held blow, or strike after its own. A shield, a bow and a staff are in your pack.',
+  duelist: { name: 'A Duelist', what: 'A tall figure in a dark coat and a red cloak, a longsword in hand, fifteen metres ahead on open grass. It waits until you come near or strike it. Then it stops, looks at you for a second or two and bows, while the music holds its breath; strike it as it bows and it turns the blow aside and answers, and the fight, and the fast music, begin. It reads you: the same quick blow a third time running meets its blade. It holds a guard that turns a plain blow aside and answers it: turn its blows as they land (a shield is in your pack), break the guard with a held blow, or hit it after its own. It feints, it steps back out of a swing and thrusts, and it will not let you drink close by. Under half its health it takes the sword in both hands and stops guarding. Since Session 3423 others like it wait now and then about the vale and the Deepwood (the jump “A Duelist by the road”); this is the first, alone, to learn the fight on.', hour: 8.5,
+    say: 'Go nearer and it will bow to you before it fights. It turns plain blows aside: parry it, break its guard with a held blow, or strike after its own has missed. A shield, a bow and a staff are in your pack.',
     at: [DUEL.x + DUEL.off, DUEL.z, Math.PI / 2], setup() { blooded(); give('round_shield', 1, true); give('hunting_bow', 1, true); give('arrow', 40, true); give('old_staff', 1, true); S.c.skills.bow = [22, 0]; S.c.skills.arcana = [22, 0]; setFlag('duelist'); } },
   /* a Duelist met in the world (Session 3423): the first clear morning on which the day's roll has one wait south of the
      west road, from the road, forty metres off. Armed as the jump above arms you */
@@ -1204,7 +1217,9 @@ export function runJump(id) {
   // from here to the next page load this telling keeps rows of its own
   Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
-  startJump(j, () => quietly(() => { j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
+  /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
+     but one that wakes there, or one whose row says `bare` */
+  startJump(j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
   G.jumped = id;
   return true;
 }
