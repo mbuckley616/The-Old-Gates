@@ -171,7 +171,9 @@ export function buildTower(scene, P = P0) {
     /* drawn: its top, its underside and its edges (the edge in the wall is hidden) */
     M.ink(R.pick(STONE), SURF.block, 0.1); M.m.identity();
     const top = pts.map(([x, z]) => [x, y, z]), bot = pts.map(([x, z]) => [x, y - slab, z]), n = pts.length;
-    for (let k = 1; k < n - 1; k++) { M.tri(top[0], top[k + 1], top[k], 1, 1, 1); M.tri(bot[0], bot[k], bot[k + 1], 0.55, 0.55, 0.55); }
+    for (let k = 1; k < n - 1; k++) M.tri(top[0], top[k + 1], top[k], 1, 1, 1);
+    M.ink(0x9aa3b8, SURF.stone, 0.08); for (let k = 1; k < n - 1; k++) M.tri(bot[0], bot[k], bot[k + 1], 0.9, 0.9, 0.9);   /* its underside, grey stone: blued, as the light from under is the grass's and turned a grey slab olive */
+    M.ink(R.pick(STONE), SURF.block, 0.1);
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; if (k < (t.land ? 4 : 2)) continue; M.quad(bot[k], top[k], top[k2], bot[k2], 0.7, 0.85, 0.85, 0.7); }
     if (t.last) { const [x, z] = towerAt(t.a + 0.55, 1.75, P); chest = { id: P.id, x, z, yaw: Math.atan2(-(P.x - x), -(P.z - z)), reach: P.reach }; }
   }
