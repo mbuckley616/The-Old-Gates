@@ -2,9 +2,10 @@
 /* Ironhaven's townsfolk, their bodies (Session 3566): what each trade looks like, what is worn over the game's own figure
    (hats, caps, shawls, long aprons: made on the same bones and laid into the same mesh, so that a person dressed is still one
    draw), what is carried, and the far figure that stands for all of them beyond forty metres or so.
-   People are `buildHuman` (actors/rig.js) and nothing else: when everyone's body is changed there, these change with it.
+   People are `person` (actors/people.js) and nothing else: when everyone's body is changed there, these change with it.
    The dress is the north's: grey, brown, rust, undyed wool. The Crown's crimson is on nobody here */
-import { buildHuman, Builder, HUMAN_BONES } from '../actors/rig.js';
+import { Builder, HUMAN_BONES } from '../actors/rig.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
 import { lambert, RIM } from '../render/shared.js';
 import { rng } from '../core/util.js';
 
@@ -74,8 +75,10 @@ function worn(L, w, HS) {
 }
 /* the figure with its things on it, one skinned mesh still */
 export function dressed(id, name) {
-  const q = lookOf(id, name), rig = buildHuman(q.L), g = rig.mesh.geometry;
-  if (Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl')) {
+  const q = lookOf(id, name), own = Object.keys(q.w).some((k) => k !== 'hood' && k !== 'shawl');
+  /* (on the new body the same things are made again for its smaller head, and laid into it there: actors/people.js) */
+  const rig = person(q.L, own ? { id: 'iron:' + id, over: (hs) => worn(rig.spec, q.w, hs).geometry() } : {}), g = rig.mesh.geometry;
+  if (own) {
     const e = worn(rig.spec, q.w, rig.spec.headScale || 1.14).geometry(), n = g.attributes.position.count, out = new THREE.BufferGeometry();
     for (const k of ['position', 'color', 'normal', 'skinWeight', 'skinIndex']) { const a = g.attributes[k], b = e.attributes[k], T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize)); }
     const ai = g.index.array, bi = e.index.array, I = new Uint16Array(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));
