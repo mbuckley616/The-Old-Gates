@@ -996,15 +996,15 @@ export const JUMPS = {
     say: 'Rest at the wayshrine (E) and choose Level up. Place four points, then Confirm.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, SITES.shrine.x, SITES.shrine.z), setup() { blooded(); give('hunting_bow', 1, true); give('arrow', 30, true); give('old_staff', 1, true); S.c.marks = levelCost(S.c.level) + levelCost(S.c.level + 1); } },
   /* the flask, and the pickup that refills it (his A on #3181; Session 3673): at the wayshrine, hurt, one drink left of
-     three. One Healing Draught lies four metres ahead (two drinks), three weak outlaws stand past it, whose rolls are such
+     three. One Healing Draught lies five metres ahead (two drinks), three weak outlaws stand past it, whose rolls are such
      that they leave one between them (three), and one more lies beside their ground, for a full flask to leave lying.
      `open` runs after the body is made whole for the jump, and takes the health and the drinks */
-  flask: { name: 'The flask, and what refills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. A Healing Draught, the red flask with the red light, lies on the grass four metres ahead: walk over it and one empty drink is filled at once. Three weak outlaws stand twenty-five metres on; beat them and one of them drops another, which fills the last empty drink, even while the others are still fighting. A third red flask lies behind them: with your flask full it stays on the ground. Take a drink and it fills that one. R drinks.', hour: 9.5,
+  flask: { name: 'The flask, and what refills it', what: 'By the wayshrine on the crypt hill, hurt, with one drink left of three. A Healing Draught, the red flask with the red light, lies on the grass five metres ahead: walk over it and one empty drink is filled at once. Three weak outlaws stand twenty-five metres on; beat them and one of them drops another, which fills the last empty drink, even while the others are still fighting. A third red flask lies behind them: with your flask full it stays on the ground. Take a drink and it fills that one. R drinks.', hour: 9.5,
     say: 'Walk over the red flask ahead. Then fight the three outlaws: one drops another.',
     at: facing(SITES.shrine.x - 1.7, SITES.shrine.z + 1.6, FLASK_MEN[0][0], FLASK_MEN[0][1]),
     setup() {
       blooded(); setFlag('flask_men');
-      for (const [k, dx, dz] of [['jump:flask', -5.4, 0], ['jump:flask-full', -31, -7]]) { const x = SITES.shrine.x + dx, z = SITES.shrine.z + dz; drop({ k, id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day }); }
+      for (const [k, dx, dz] of [['jump:flask', -6.9, 0.6], ['jump:flask-full', -31, -7]]) { const x = SITES.shrine.x + dx, z = SITES.shrine.z + dz; drop({ k, id: 'draught', n: 1, x, y: +heightAt(x, z).toFixed(2), z, zone: 'vale', day: S.w.day }); }
     },
     open() { const p = G.player; p.flasks = Math.max(0, p.flaskMax - 2); p.hp = Math.round(p.hpMax * 0.45); } },
   /* the flask's page and its first four effects (game/brew.js, ui/potions.js; Session 3458): at the wayshrine, one drink

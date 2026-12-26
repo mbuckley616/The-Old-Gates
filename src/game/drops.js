@@ -48,8 +48,9 @@ export const TIER = [
   { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
 ];
 /* a Healing Draught's: a soft red, wider than the rest and with a low beam, to be found by a glance in a fight. `pull`: it comes
-   from a little further off than other things do; `big`: how much larger than a pack's flask it lies */
-const DRAUGHT = { c: [1.25, 0.16, 0.1], ring: 1, beam: 1.25, wide: 1.7, big: 1.55, pull: 2.4 };
+   from a little further off than other things do; `big`: how much larger than a pack's flask it lies; `lift`: how much higher it hangs, over long grass; `glow`: the soft light round it, metres across. Its
+   lights are laid over what is behind them and not added to it: red added to green grass is orange */
+const DRAUGHT = { c: [0.95, 0.05, 0.05], ring: 1, beam: 1.7, bright: 0.9, wide: 1.9, big: 1.7, glow: 1.25, lift: 0.3, pull: 2.4 };
 const drinks = (id) => !!(ITEMS[id] && ITEMS[id].refills);
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
 const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */, 'rustsword', 'ironsword', 'steelsword' /* Session 3627 */];
@@ -146,10 +147,10 @@ function shape(d) {
   return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'yarrow' || kind === 'herb' ? 0.15 : 0.1), false];
 }
 /* the lights: one ring's shape and one beam's for all of them, and stuff by colour */
-let ringG = null, beamG = null, beamT = null; const mats = {};
-function light(c, k, tex) {
-  const key = c.join() + k + (tex ? 'b' : ''); if (mats[key]) return mats[key];
-  return (mats[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(c[0] * k, c[1] * k, c[2] * k), map: tex || null, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+let ringG = null, beamG = null, beamT = null, haloT = null; const mats = {};
+function light(c, k, tex, over) {
+  const key = c.join() + k + (tex ? 'b' : '') + (over ? 'o' : ''); if (mats[key]) return mats[key];
+  return (mats[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(c[0] * k, c[1] * k, c[2] * k), map: tex || null, transparent: true, blending: over ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 }
 function lights(g, tier) {
   if (!ringG) {
@@ -158,10 +159,16 @@ function lights(g, tier) {
     x.fillStyle = up; x.fillRect(0, 0, 32, 128); x.globalCompositeOperation = 'destination-in'; const across = x.createLinearGradient(0, 0, 32, 0); across.addColorStop(0, 'rgba(0,0,0,0)'); across.addColorStop(0.5, 'rgba(0,0,0,1)'); across.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = across; x.fillRect(0, 0, 32, 128);
     beamT = new THREE.CanvasTexture(cv); beamG = new THREE.PlaneGeometry(0.3, 1); beamG.translate(0, 0.5, 0);
   }
-  const ring = new THREE.Mesh(ringG, light(tier.c, tier.ring)); ring.renderOrder = 4; g.add(ring);
+  const ring = new THREE.Mesh(ringG, light(tier.c, tier.ring, null, tier.glow)); ring.renderOrder = 4; g.add(ring);
   let beam = null;
-  if (tier.beam) { beam = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(beamG, light(tier.c, 0.55, beamT)); q.rotation.y = a; q.scale.y = tier.beam; q.renderOrder = 4; beam.add(q); } g.add(beam); }
-  return [ring, beam];
+  if (tier.beam) { beam = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(beamG, light(tier.c, tier.bright || 0.55, beamT, tier.glow)); q.rotation.y = a; q.scale.y = tier.beam; q.renderOrder = 4; beam.add(q); } g.add(beam); }
+  let halo = null;
+  if (tier.glow) {
+    if (!haloT) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(0.4, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); haloT = new THREE.CanvasTexture(cv); }
+    const k = 'halo' + tier.c.join(); if (!mats[k]) mats[k] = new THREE.SpriteMaterial({ map: haloT, color: new THREE.Color().setRGB(tier.c[0], tier.c[1], tier.c[2]), transparent: true, opacity: 0.75, depthWrite: false, fog: false });
+    halo = new THREE.Sprite(mats[k]); halo.renderOrder = 4; g.add(halo);
+  }
+  return [ring, beam, halo];
 }
 
 // ---- the things themselves
@@ -170,10 +177,10 @@ const live = []; let goldSum = 0, goldT = 0;
 const kept = (d) => !!(ITEMS[d.id] && ITEMS[d.id].trophy);
 const tierOf = (d) => (d.id === 'gold' ? COIN : drinks(d.id) ? DRAUGHT : TIER[rarity(d.id)] || TIER[0]);
 function make(d, from, wait) {
-  const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam] = lights(g, tier);
+  const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam, halo] = lights(g, tier);
   if (tier.big) m.scale.multiplyScalar(tier.big);
   spin.add(m); g.add(spin); g.position.set(d.x, d.y, d.z); G.scene.add(g);
-  const e = { d, g, spin, m, own, ring, beam, tier, half: half * (tier.big || 1), from: from || null, t: from ? -wait : DROP.fly + DROP.hop[0] + DROP.rest, pull: 0, arc: 1, x: d.x, y: d.y, z: d.z, ph: (d.x * 7.3 + d.z * 3.1) % 6.283 };
+  const e = { d, g, spin, m, own, ring, beam, halo, tier, half: half * (tier.big || 1) + (tier.lift || 0), from: from || null, t: from ? -wait : DROP.fly + DROP.hop[0] + DROP.rest, pull: 0, arc: 1, x: d.x, y: d.y, z: d.z, ph: (d.x * 7.3 + d.z * 3.1) % 6.283 };
   place(e, 0); g.visible = false; live.push(e); return e;
 }
 function unmake(e) { G.scene.remove(e.g); if (e.own) e.m.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); }
@@ -188,6 +195,7 @@ function place(e, dt) {
   e.spin.position.set(x - d.x, y - d.y, z - d.z); e.spin.scale.setScalar(k * (1 - 0.45 * e.pull));
   /* its light stays on the ground where it will lie, and comes up as it lands */
   const lit = e.from ? Math.min(1, Math.max(0, (e.t - T * 0.6) / (T * 0.5))) : 1, s = (1 + Math.sin(G.t * 3 + e.ph) * 0.08) * lit * (1 - e.pull);
+  if (e.halo) { e.halo.position.copy(e.spin.position); e.halo.scale.setScalar(Math.max(0.001, e.tier.glow * (e.from ? Math.min(1, Math.max(0, e.t / T)) : 1) * (1 + Math.sin(G.t * 3 + e.ph) * 0.12) * (1 - 0.6 * e.pull))); }
   e.ring.position.y = 0.04; e.ring.scale.setScalar(Math.max(0.001, s * (e.tier.wide || 1))); if (e.beam) { e.beam.position.y = 0.04; e.beam.scale.set(lit * (1 - e.pull), Math.max(0.001, lit * (1 - e.pull)), lit * (1 - e.pull)); }
 }
 /* gold is thrown as coins: as few as make it up, and never more than `most` (the smallest are put together until it is) */

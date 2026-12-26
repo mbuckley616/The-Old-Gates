@@ -419,7 +419,7 @@ export const SPOILS = {
    met alone leaves. Of those who fight together each that falls adds `more` to the next one's, and the count begins
    again when one has been left: four at once give one back at about the third. `near`, `within`: metres and seconds that
    make it the same fight. Beasts carry none; the unique fights leave what their rows say, once, beaten. First guesses */
-export const REFILL = { more: 0.2, near: 26, within: 60 };
+export const REFILL = { more: 0.25, near: 26, within: 60 };
 export function draughtChance(f, p) {
   if (p >= 1 || f.unique) return p; let last = -1e9, n = 0; const by = [];
   for (const o of G.foes) if (o !== f && o.dead && o.zone === f.zone && o.fellT !== undefined && G.t - o.fellT < REFILL.within && f.dist(o) < REFILL.near) { by.push(o); if (o.gave) last = Math.max(last, o.fellT); }
