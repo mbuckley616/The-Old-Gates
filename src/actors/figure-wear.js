@@ -106,7 +106,7 @@ export function wearing(M, s, Q, K, body) {
   const hang = (o) => {
     const SK = curve(o.K), ns = Q.skirt, nf = Q.folds ? o.nf || 7 : 0, hem = o.K[o.K.length - 1][0], sub = Q.folds ? (o.sub === undefined ? 2 : o.sub) : far ? 0 : 1;
     const wave = (a) => (nf ? Math.sin(a * nf + 0.6 * Math.sin(a * 2)) : 0);
-    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)), q = sect(Math.cos(th), Math.sin(th), t[1] * k * f, t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
+    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)), /* (a woman's gown is taken in at the side where her hand hangs, or the hand at rest is inside the cloth: her arm hangs nearer than a man's; Session 3623) */ q = sect(Math.cos(th), Math.sin(th), t[1] * k * f * (o.shut ? 1 - wo * 0.14 * gs(y - 0.82, 0.08) : 1), t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
     let ys = SK.span(sub); if (o.band) ys = ys.concat([hem + o.band]).sort((a, b) => b - a);
     M.loft(ys, ns, (y, c, sn, j, i) => {
       const a = (i / ns) * Math.PI * 2, drop = j === ys.length - 1 && nf && o.ragged ? o.ragged * Math.sin(a * nf * 0.5 + 1) : 0, p = at(y, a); p[1] += drop;
