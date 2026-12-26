@@ -3,10 +3,9 @@
 //   ONE-OFFS (`ironSounds`): the great hammer near and far, a smith at an anvil, bellows, the hours' bell and the deeper
 //     one at dusk, gulls, a rope, a timber's groan, a crane's pawl, an ore tub on its rails and tipped, the drill
 //     ground's caller and its wooden swords;
-//   ONE BED (`buildIron`), five sounds in it, each let up and down by itself (`tuneIron`):
+//   ONE BED (`buildIron`), four sounds in it, each let up and down by itself (`tuneIron`):
 //     forge    the furnace: a low roar and, over it, the bellows' slow breath;
-//     crowd    the market at work: sixteen voices with no words, each a throat's buzz through a mouth that keeps
-//              changing shape, at the pace of talk;
+//     (the market's voices were the fifth, a fixed crowd: they are its people's own now, core/chatter.js; Session 3621)
 //     lap      small water against stone: single laps, no two alike, and a bubble now and then;
 //     flame    a great open fire in the wind: the beacon's;
 //     high     wind over a wall's edge: a thin band that wanders. The weight of the wind is the open air's own bed.
@@ -86,25 +85,6 @@ export function ironSounds(def, { tone, hiss, trem, filt }) {
 }
 
 /* ---------------- the bed's own buffers ---------------- */
-/* voices with no words: each a buzz at its own pitch through two bands that move to a new vowel at every syllable; a
-   phrase of syllables, a breath, another. Eight of them on a slow sample rate, five and a half seconds, folded so the
-   loop has no seam; the bed plays it twice at two speeds, which makes sixteen and hides the loop */
-function babble(ctx) {
-  const sr = 16000, n = Math.floor(sr * 5.5), fold = Math.floor(sr * 0.3), raw = new Float32Array(n + fold), V = [[300, 870], [390, 1990], [530, 1840], [660, 1720], [730, 1090], [570, 840], [440, 1020], [490, 1350]];
-  for (let s = 0; s < 8; s++) {
-    const f0 = s % 2 ? rnd(165, 235) : rnd(92, 140), k = 0.35 + 0.65 * Math.random(); let ph = 0, at = 0, a1 = 0, a2 = 0, b1 = 0, b2 = 0, lp = 0, f = V[0], pitch = f0, left = Math.floor(rnd(0, 0.8) * sr), len = 1, on = false, words = 0;
-    for (at = 0; at < raw.length; at++) {
-      if (left-- <= 0) { if (words-- > 0) { on = true; f = V[Math.floor(Math.random() * V.length)]; pitch = f0 * rnd(0.88, 1.18); len = left = Math.floor(rnd(0.11, 0.26) * sr); } else { on = false; words = Math.floor(rnd(4, 13)); len = left = Math.floor(rnd(0.25, 1.3) * sr); } }
-      const u = 1 - left / len, e = on ? Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.7 : 0;
-      ph += (pitch * (1 + 0.06 * (0.5 - u))) / sr; if (ph > 1) ph -= 1;
-      lp += 0.32 * ((ph < 0.12 ? 1 - ph / 0.06 : -0.02) + (Math.random() - 0.5) * 0.25 - lp);
-      const x = lp * e, w1 = 2 * Math.cos(2 * Math.PI * f[0] / sr) * 0.965, w2 = 2 * Math.cos(2 * Math.PI * f[1] / sr) * 0.95;
-      const y1 = x + w1 * a1 - 0.931 * a2, y2 = x + w2 * b1 - 0.9025 * b2; a2 = a1; a1 = y1; b2 = b1; b1 = y2;
-      raw[at] += (y1 * 0.055 + y2 * 0.045) * k;
-    }
-  }
-  return folded(ctx, raw, n, fold, sr, 0.5);
-}
 /* small water on stone: a lap is a breath of noise whose top closes as it falls back, and one in four leaves a bubble */
 function laps(ctx) {
   const sr = 22050, n = Math.floor(sr * 7.3), fold = Math.floor(sr * 0.6), raw = new Float32Array(n + fold);
@@ -125,9 +105,9 @@ function folded(ctx, raw, n, fold, sr, peak) {
 
 /* ---------------- the bed ---------------- */
 /* each part's level at 1, against the others */
-export const PART = { forge: 0.8, crowd: 1.2, lap: 1, flame: 1, high: 1 };
+export const PART = { forge: 0.8, lap: 1, flame: 1, high: 1 };
 const KEYS = Object.keys(PART);
-let N = null, B = null, want = { forge: 0, crowd: 0, lap: 0, flame: 0, high: 0 };
+let N = null, B = null, want = { forge: 0, lap: 0, flame: 0, high: 0 };
 export function buildIron(root, k) {
   const { ctx, biq, gainTo, loopSrc, lfo, NOISE, crackle } = k, out = [], g = {};
   if (!B || B.ctx !== ctx) B = { ctx };
@@ -145,20 +125,19 @@ export function buildIron(root, k) {
   tuneIron(want, true);
   return out;
 }
-/* the two with buffers of their own are made the first time they are wanted, one at a time (each a few hundredths of a second) */
+/* the one with a buffer of its own is made the first time it is wanted (a few hundredths of a second) */
 function grow(key) {
   const { ctx, g, k, out, made } = N; if (made[key]) return true;
-  if (!B[key]) { B[key] = key === 'crowd' ? babble(ctx) : laps(ctx); }
+  if (!B[key]) { B[key] = laps(ctx); }
   made[key] = true; const { loopSrc, biq, gainTo, lfo } = k;
-  if (key === 'crowd') { const f = biq('lowpass', 2300, 0.4, g.crowd), a = gainTo(0.8, f); out.push(loopSrc(B.crowd, a, 1), loopSrc(B.crowd, gainTo(0.7, f), 0.86), lfo(0.13, 0.15, a.gain)); }
-  else { const a = gainTo(1, g.lap); out.push(loopSrc(B.lap, a, 1), loopSrc(B.lap, biq('lowpass', 900, 0.5, gainTo(0.9, g.lap)), 0.71), lfo(0.17, 0.2, a.gain)); }
+  const a = gainTo(1, g.lap); out.push(loopSrc(B.lap, a, 1), loopSrc(B.lap, biq('lowpass', 900, 0.5, gainTo(0.9, g.lap)), 0.71), lfo(0.17, 0.2, a.gain));
   return true;
 }
-/* { forge, crowd, lap, flame, high }, each 0 to 1: how much of each is heard where you stand */
+/* { forge, lap, flame, high }, each 0 to 1: how much of each is heard where you stand */
 export function tuneIron(o, now) {
   want = { ...want, ...o };
   if (!N) return;
-  try { const t = N.ctx.currentTime; for (const key of KEYS) { if ((key === 'crowd' || key === 'lap') && want[key] > 0.01 && !grow(key)) continue; N.g[key].gain.setTargetAtTime(want[key] * PART[key], t, now ? 0.05 : 0.4); } } catch (e) { /* a bed that has been taken down */ }
+  try { const t = N.ctx.currentTime; for (const key of KEYS) { if (key === 'lap' && want[key] > 0.01 && !grow(key)) continue; N.g[key].gain.setTargetAtTime(want[key] * PART[key], t, now ? 0.05 : 0.4); } } catch (e) { /* a bed that has been taken down */ }
 }
 /* what the bed was last told, for a check that has no ears */
 export const ironLevels = () => ({ ...want, built: !!N, made: N ? Object.keys(N.made) : [] });

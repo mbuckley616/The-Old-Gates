@@ -15,7 +15,9 @@ import { frame, roll } from './ironhaven-garrison-kit.js';
 import { FURNACE } from './ironhaven-hammers.js';
 import { GLOWS } from './cavedark.js';
 import { G } from '../game/ctx.js';
+import { clamp } from '../core/util.js';
 import { RoomMesher, under, wall, finish, surface, hour, glass, Motes, SURF } from './ironhaven-rooms-light.js';
+import { tuneFurnace } from '../core/furnacesounds.js';
 import { Hot, flames, Burn, BLOW, RUN, STILL, BRICK } from './ironhaven-rooms-furnace-fire.js';
 import { works, WHEEL, BEL, ROCK, HAM, CRANE, SKIP, mouldAt } from './ironhaven-rooms-furnace-works.js';
 
@@ -197,7 +199,7 @@ export const FURNACE_ROOM = {
   stand: [DX, -3.6, -0.55], leave: { x: DX, z: -2.4, r: 1.6 }, sun: true, air: 0.12, build, roof: (x, z) => roofAt(z) - 0.02,
   light: { day: { amb: [0.62, 0.62, 0.62], ambI: 0.6, gnd: [0.34, 0.22, 0.14], fog: [0.07, 0.05, 0.036], fogD: 0.0075, keyI: 0.3, sunI: 10, fill: 0.25 }, night: { amb: [0.5, 0.36, 0.28], ambI: 0.5, gnd: [0.32, 0.17, 0.08], fog: [0.042, 0.02, 0.009], fogD: 0.0085, keyI: 0.2, fill: 0.3 } },
   step: (x, z, y) => (y > LOFT - 0.2 && y < LOFT + 0.3 && x > 14 ? 'step_wood' : 'step_stone'), plan: [[-ix, ZN, ix, ZS]],
-  heard: (p) => { const near = (x, y, z, r) => Math.max(0, 1 - Math.hypot(p.pos.x - x, p.pos.y - y, p.pos.z - z) / r); return { furnace: 0.35 + 0.65 * near(0, 3, -7, 24) }; },
+  heard: (p) => { const near = (x, y, z, r) => Math.max(0, 1 - Math.hypot(p.pos.x - x, p.pos.y - y, p.pos.z - z) / r); const up = clamp((p.pos.y - 3) / 8, 0, 1); /* the gallery is quieter, and another thing to hear: hot air, and the works a weight below (Session 3621) */ tuneFurnace({ roar: (0.28 + 0.72 * near(0, 3, -7, 22) ** 1.4) * (1 - 0.45 * up), trough: near(17.6, 1.5, -12.5, 20) ** 1.2 * (1 - 0.3 * up), works: 0.8 - 0.4 * up, draught: up * (0.55 + 0.45 * near(0, 13, -7, 16)) }); return { furnace: 1 }; },
   tick(p, dt, room) { under(p, this.roof); if (room.out) room.out.tick(p, dt); },
   jumps: () => ({
     'ironhaven-furnace': { name: 'Ironhaven: inside the Furnace House', what: 'Inside the city’s great works, mid-morning, out on the floor: the furnace, its iron running out over the sand, the bellows that a waterwheel drives, a hammer that falls by itself and a crane that carries iron to the moulds. A stair on the west wall goes up to the gallery. Running iron burns: jump it, or cross by the plate. There is a chest, for one who rides the bellows.', hour: 10.4, zone: ID, say: 'The Furnace House.', at: [-8.6, -17.2, -2.42], y: 0, setup() {} },
