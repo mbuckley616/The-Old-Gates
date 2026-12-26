@@ -320,7 +320,10 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `embers-pieces.js`; `game/embers.js` its rule: the dead rise again until the room's hearth burns, and a hearth can be put
   out) and the Vault of the Tide (`world/ironhaven-rooms-vault.js` and `ironhaven-vault-*.js`; the contract is the head of
   `ironhaven-vault-parts.js`; a zone's `tide` is water that moves and carries a body). No further piece of either until he has
-  played its first. **Diving** is a test on its links only (`game/diving.js`; the world's flag `dive`): without it no body
+  played its first. **The dead** have bodies of their own, `actors/dead.js` (Session 3636): three families by place (the gates' soldiers,
+  the graves', the burnt), four of each. A row's own `family` (`'gate'`, `'grave'`, `'burnt'`) says which, or else how its id
+  begins (`deadOf`), and one with neither is a gate's soldier: a new place of graves writes it on its rows.
+  **Diving** is a test on its links only (`game/diving.js`; the world's flag `dive`): without it no body
   goes under, and nothing is saved there. A prompt is given only for what stands on your own floor (Session 3620).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
