@@ -1156,18 +1156,18 @@ try {
   t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are a dozen steps off, come up, stop and face you without a jolt and without moving you; one line of talk is theirs, they hold while it is open and walk on after; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 10 && patrol.off < 25 && patrol.secs < 15 && patrol.near < 3.3 && patrol.moved < 0.2 && patrol.fast <= 3.5 && patrol.turn <= 3.3 && patrol.faced && patrol.prompt === 'Talk to the soldier' && typeof patrol.says === 'string' && patrol.says.length > 10 && patrol.answers === 1 && patrol.held && patrol.on && patrol.lines === 10 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
-     and its three outlaws wear the new one, each on its own nineteen bones, and they are of a size to the number; the
+     and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the
      next link that is not one of its four leaves nobody in it */
   const bodies = await page.evaluate(() => {
     const P = G.people.People, was = G.noDraw, worn = () => { let k = 0; G.scene.traverse((o) => { if (o.userData.person) k++; }); return k; }, out = {}; G.noDraw = true;
     G.jump('band'); G.run(10, 1 / 30); out.off = [P.on, worn(), G.player.rig.level || null, P.count().far + P.count().near].join();
     G.jump('people-fight'); G.run(20, 1 / 30); const three = G.foes.filter((f) => /^peoplethree:/.test(f.id)), e = three.map((f) => P.all.find((q) => q.rig === f.rig));
-    out.on = [P.on, G.player.rig.level, three.length, e.filter((q) => q && q.fig && q.isNear && !q.rig.mesh.visible && q.near.skeleton.bones[4] === q.rig.bones.head).length].join();
-    out.size = three.map((f) => [f.radius, f.height, f.scale].join('/')).join(' '); out.misfit = P.misfit;
+    out.on = [P.on, G.player.rig.level, three.length, e.filter((q) => q && q.fig && q.isNear && !q.rig.mesh.layers.test(G.cam.c.layers) && q.near.skeleton.bones[4] === q.rig.bones.head).length, three.filter((f) => { let ok = false, n = f.anim.item; for (; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) ok = true; } return ok; }).length].join();
+    out.misfit = P.misfit;
     G.jump('band'); G.run(10, 1 / 30); out.after = [P.on, worn(), G.player.rig.level || null, P.count().far + P.count().near].join();
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', bodies.off === 'false,0,,0' && bodies.on === 'true,B,3,3' && bodies.after === 'false,0,,0' && !bodies.errs, JSON.stringify(bodies));
+  t.check('the new bodies are on their own links alone: off before, you and three outlaws in them on `people-fight`, each on the bones it had, and off after', bodies.off === 'false,0,,0' && bodies.on === 'true,B,3,3,3' && bodies.after === 'false,0,,0' && !bodies.errs, JSON.stringify(bodies));
 
   /* Greywatch, the fort (Session 3481; world/greywatch.js): its three jump-ins stand where they say, its own ten keep
      it and its own two chests are in it, and the tower is climbed to its roof with jumps and pulls and no power. It

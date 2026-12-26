@@ -89,6 +89,7 @@ export function bodyFor(look) {
 }
 
 const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6), _w = new THREE.Vector3(), _c = new THREE.Vector3();
+const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
 const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = o.cowl ? 'cowl' + o.cowl : ''; for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
 const specOf = (e) => (e.o.cowl ? { ...e.look, cowl: e.o.cowl } : e.look);
@@ -118,7 +119,7 @@ function dress(e) {
   const sk = new THREE.Skeleton(bones, F.mesh.skeleton.boneInverses), mat = rig.mesh.material;
   F.mesh.material.dispose();
   const far = new THREE.SkinnedMesh(g.far, mat); far.bind(sk, F.mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.boundingSphere = SPHERE; far.frustumCulled = rig.mesh.frustumCulled; far.userData.person = 'far';
-  rig.root.add(far); rig.mesh.visible = false;
+  rig.root.add(far); rig.mesh.layers.set(HIDDEN);   /* (not `visible`: the bones hang under the old mesh, and what is held hangs on the bones) */
   F.bones = rig.bones; F.root = rig.root; F.rest = rig.rest;
   e.fig = { F, sk, far, added }; e.isNear = false; worn++;
   return true;
@@ -137,7 +138,7 @@ function strip(e) {
   if (!e.fig) return; dropNear(e); const f = e.fig, g = geoOf(e.key);
   f.far.parent?.remove(f.far); for (const b of f.added) b.parent?.remove(b); f.sk.dispose();
   if (--g.farN <= 0) { if (g.far) g.far.dispose(); GEO.delete(e.key); }
-  e.rig.mesh.visible = true; e.fig = null; e.isNear = false; e.seen = false; worn--;
+  e.rig.mesh.layers.set(0); e.fig = null; e.isNear = false; e.seen = false; worn--;
 }
 const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) return true; } return false; };
 /* a near body asked for ahead, in spare time: a job that may be dropped, and is then made when it is needed */
