@@ -1,16 +1,32 @@
-// The save, in two rows: who you are (og2.save.c) and the world you did it in (og2.save.w). They are written
-// together and read together, but neither needs the other's shape, so one could travel without the other.
+// The saves (backlog 3.8; Session 3598; Michael's B on DECISION #199). The player has several characters and several saves of
+// each. A save is two rows: who you are (`...c`) and the world you did it in (`...w`). They are written together and read
+// together, but neither needs the other's shape, so one could travel without the other.
+//
+// WHERE A SAVE IS. The rows are the register: there is no list of them to fall out of step, or for two open windows to
+// write over each other. A row's key is `og2.save[.<who>][.<slot>].<c|w>`.
+//   who    a character: nothing for the first (so the one save there was before Session 3598 is the first character's, where
+//          it always lay), `kept` for what a new game used to set aside, and `k...` for every one begun since.
+//   slot   nothing for the one the game writes by itself, `s...` for one the player made, and `back` for where you were
+//          when you last loaded another (`keep`), so that loading costs nobody anything.
+// WHO: 8 characters. MADE: 8 saves each, and the game's two. Measured in Session 3598: a save is 1,600 characters at the
+// start and 35,000 with one of everything carried, every quest done and a journal of 120 entries. Eighty like the second
+// would be 2.8 million; Chrome and Firefox give a site 5 million, Safari half that, and a store that is full loses nothing
+// and says so. Their pictures are elsewhere (game/picture.js).
+//
+// NOTHING IS LOST BUT BY THE PLAYER'S OWN PRESS. A write that fails puts back what was there and says why (`trouble`). A
+// character open in two windows becomes two characters (`write`). A save this build cannot read stays where it is, with the reason.
 //
 // Each row carries the number of its own shape, `v`. A build that changes what a row holds adds a step to STEPS, and a
-// step that has landed is never edited: someone's save has already been through it. A save this build cannot read is
-// never destroyed. It stays where it is, the title says why in plain words, and a new game sets it aside.
+// step that has landed is never edited: someone's save has already been through it.
 import { G } from './ctx.js';
 import { S, ITEMS, newGame } from './state.js';
 import { QUESTS } from './quests.js';
-import { dayShort } from './calendar.js';   /* (Session 3594) */
+import { Picture } from './picture.js';
 
-let P = 'og2.save';
-const key = (row, aside) => P + (aside ? '.kept.' : '.') + row;
+const OWN = 'og2.save';
+let P = OWN;
+export const WHO = 8, MADE = 8;
+const key = (who, slot, row) => [P, who, slot, row].filter(Boolean).join('.');
 const plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function merge(into, from) { for (const k in from) { if (plain(from[k]) && plain(into[k])) merge(into[k], from[k]); else into[k] = from[k]; } }
 
@@ -67,11 +83,18 @@ const STEPS = {
   ],
 };
 const WHY = {
-  damaged: 'The telling kept here is damaged, and cannot be read.',
-  half: 'Half of the telling kept here is missing, and the rest cannot be taken up alone.',
-  newer: 'The telling kept here was saved by a newer build of the game than this one. Reload the page to fetch that build.',
-  carry: 'The telling kept here was saved by an older build, and could not be brought forward to this one.',
-  broke: 'The telling kept here could not be taken up: this build stumbled on it.',
+  damaged: 'This save is damaged and cannot be read.',
+  half: 'Half of this save is missing, and the rest cannot be read alone.',
+  newer: 'This save was made by a newer build of the game than this one. Reload the page to fetch that build.',
+  carry: 'This save is from an older build and could not be brought up to this one.',
+  broke: 'The game stumbled on this save and could not open it.',
+};
+const TROUBLE = {
+  full: 'Not saved: this browser has no room left for the game. Your last save is still there. Delete an old one to make room.',
+  shut: 'Not saved: this browser will not let the game keep anything (a private window?).',
+  who: 'Not saved: there is no room for another character. Delete one from Load.',
+  made: 'You have eight saves of this character. Save over one, or delete one.',
+  other: 'This character is being played in another window, so this one goes on as a character of its own.',
 };
 
 const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -92,71 +115,164 @@ function mend(c) {
   if (Array.isArray(c.inv)) c.inv = c.inv.filter((q) => Array.isArray(q) && ITEMS[q[0]] && q[1] > 0);
   if (plain(c.equip) && Array.isArray(c.inv)) for (const s in c.equip) if (c.equip[s] && !c.inv.some((q) => q[0] === c.equip[s])) c.equip[s] = null;
 }
-// what lies in a pair of rows, read but not taken up: `state` is 'none', 'ok' (with both rows, in this build's shape)
-// or a reason from WHY. Nothing is written.
-function look(aside) {
-  const sc = get(key('c', aside)), sw = get(key('w', aside));
+// what lies in a pair of rows, read but not taken up: `state` is 'ok' (with both rows, in this build's shape), 'none', or a
+// reason from WHY (with whatever of the two could be made out, for a name to show). Nothing is written.
+function open(sc, sw) {
   if (sc === null && sw === null) return { state: 'none' };
-  if (sc === null || sw === null) return { state: 'half' };
-  let c, w;
-  try { c = JSON.parse(sc); w = JSON.parse(sw); } catch (e) { return { state: 'damaged' }; }
-  if (!plain(c) || !plain(w)) return { state: 'damaged' };
-  c = lift(c, STEPS.c); if (typeof c === 'string') return { state: c };
-  w = lift(w, STEPS.w); if (typeof w === 'string') return { state: w };
+  const part = (t) => { try { const o = JSON.parse(t); return plain(o) ? o : null; } catch (e) { return null; } }, rc = sc === null ? null : part(sc), rw = sw === null ? null : part(sw), bad = (state) => ({ state, rc, rw });
+  if (sc === null || sw === null) return bad('half');
+  if (!rc || !rw) return bad('damaged');
+  const c = lift(rc, STEPS.c); if (typeof c === 'string') return bad(c);
+  const w = lift(rw, STEPS.w); if (typeof w === 'string') return bad(w);
   mend(c);
   return { state: 'ok', c, w };
 }
-const whose = (r) => (r.state === 'ok' ? `${String(r.c.name || 'Wanderer').slice(0, 18)}, ${dayShort(r.w.day)}` : '');
+const raw = (who, slot) => [get(key(who, slot, 'c')), get(key(who, slot, 'w'))];
+const look = (who, slot) => open(...raw(who, slot));
+
+// ---- the register: read off the rows themselves
+const IS_WHO = /^k[0-9a-z]+$/, IS_SLOT = /^(back|s[0-9a-z]+)$/;
+/* every pair of rows there is under this prefix, as [who, slot] */
+function pairs() {
+  const at = new Map(); let ks = []; try { ks = Object.keys(localStorage); } catch (e) { /* no store */ }
+  for (const k of ks) {
+    if (!k.startsWith(P + '.')) continue; const q = k.slice(P.length + 1).split('.'), row = q.pop(); if (row !== 'c' && row !== 'w') continue;
+    const who = q.length && IS_WHO.test(q[0]) ? q.shift() : '', slot = q.length && IS_SLOT.test(q[0]) ? q.shift() : ''; if (!q.length) at.set(who + '.' + slot, [who, slot]);
+  }
+  return [...at.values()];
+}
+const num = (v) => (Number.isFinite(v) ? v : 0);
+/* one save as a page shows it. `ref` ({ who, slot }) is how it is asked for */
+function entry([who, slot]) {
+  const r = look(who, slot), c = r.c || r.rc || {}, w = r.w || r.rw || {};
+  return { ref: { who, slot }, key: key(who, slot), kind: slot === '' ? 'auto' : slot === 'back' ? 'back' : 'made', state: r.state, why: WHY[r.state] || '', name: typeof c.name === 'string' && c.name ? c.name.slice(0, 18) : '', level: num(c.level) || 1, gold: num(c.gold),
+    day: num(w.day) || 1, hour: num(w.hour), zone: typeof w.zone === 'string' ? w.zone : 'vale', x: num(w.x), z: num(w.z), at: num(w.wrote) };
+}
+/* newest first; of two written at one time (or before saves kept the time), the game's own, and the first character's, before the rest */
+const newer = (a, b) => b.at - a.at || (a.ref.slot === '' ? 0 : 1) - (b.ref.slot === '' ? 0 : 1) || (a.ref.who < b.ref.who ? -1 : a.ref.who > b.ref.who ? 1 : 0);
+const all = () => pairs().map(entry).sort(newer);
+/* an id nobody has: by the clock and by chance, so that two windows open at once never choose the same */
+const id = (letter) => letter + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+/* a place for a new character: the first's if it stands empty. Null when there are as many as there may be */
+function room() { const o = new Set(pairs().map((q) => q[0])); return o.size >= WHO ? null : o.has('') ? id('k') : ''; }
 
 /* where the player last stood on something, for a save made off the ground: told each frame by the flow (game/play.js),
    forgotten when a telling begins. `NEAR`: how far from it a save in the air may still be and be kept there, in metres;
    `WET`: how deep in water counts as swimming. Not saved: it is how the next save is made, no more */
 let stood = null;
 const NEAR = 60, WET = 0.6;
+/* who is being played (null: nobody yet, or a new one with no place), the world's row as this window last wrote or read it,
+   whether what is played has been deleted, and whether the player has been told of a write that failed */
+let live = null, seen = null, gone = false, told = false;
+
+/* both rows or neither: what was there is put back when the second will not go in */
+function commit(who, slot, c, w) {
+  const kc = key(who, slot, 'c'), kw = key(who, slot, 'w'), was = raw(who, slot);
+  try { put(kc, c); put(kw, w); return ''; } catch (e) {
+    for (const [k, v] of [[kc, was[0]], [kw, was[1]]]) try { put(k, v); } catch (e2) { /* no more can be done */ }
+    /* (a browser that lets nothing be kept refuses the smallest thing too) */
+    try { localStorage.setItem(P + '.try', '1'); localStorage.removeItem(P + '.try'); return 'full'; } catch (e2) { return pairs().length ? 'full' : 'shut'; }
+  }
+}
+/* the game as it stands, as the two rows' text */
+function compose() {
+  const p = G.player;
+  S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
+  if (G.ride) G.ride.keep();   /* your horse, where it stands (game/ride.js; Session 3578) */
+  let at = G.rest && G.rest.stand ? G.rest.stand : p.pos, y = at.y;   /* one who is resting is kept where they would stand (game/rest.js) */
+  /* The height is kept with the place (Session 3497), so a load stands you on the floor you stood on and not on
+     whatever is highest or lowest there. One in the air, on a climb or on a face is kept where they last stood
+     (`stood`, below), if that is near; with nowhere known, no height is kept and the load is the old one. One who
+     swims is kept where they are: the water bears them up again */
+  if (at === p.pos && !((p.grounded && !p.steep && p.mode !== 'mantle') || p.wet > WET)) {
+    if (stood && stood.zone === G.zone && Math.hypot(stood.x - p.pos.x, stood.z - p.pos.z) < NEAR) { at = stood; y = stood.y; } else y = null;
+  }
+  S.w.zone = G.zone; S.w.x = at.x; S.w.z = at.z; S.w.y = Number.isFinite(y) ? y : null; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w;
+  /* (the time only goes forward: two saves in one thousandth of a second are still one after the other) */
+  S.w.wrote = Math.max(Date.now(), num(S.w.wrote) + 1);
+  return [JSON.stringify(S.c), JSON.stringify(S.w)];
+}
+/* A save this build cannot read, lying where the game writes by itself, is moved among that character's own before it could
+   be written over: it goes only by the player's press */
+function spare(who, slot) { const [c, w] = raw(who, slot), st = open(c, w).state; if (st === 'ok' || st === 'none') return true; const to = id('s'); try { for (const [r, v] of [['c', c], ['w', w]]) if (v !== null) put(key(who, to, r), v); } catch (e) { for (const r of ['c', 'w']) put(key(who, to, r), null); return false; } for (const r of ['c', 'w']) put(key(who, slot, r), null); return true; }
+const fail = (why) => { Save.trouble = TROUBLE[why] || ''; if (!told) { told = true; G.emit('note', Save.trouble); } return false; };
+
 export const Save = {
   stand(p) { if (!p) { stood = null; return; } if (p.grounded && !p.steep && !p.dead && p.mode !== 'rest' && p.mode !== 'mantle' && !(p.wet > WET)) { if (!stood) stood = {}; stood.zone = G.zone; stood.x = p.pos.x; stood.y = p.pos.y; stood.z = p.pos.z; } },
   version: { c: STEPS.c.length, w: STEPS.w.length },
-  // why the last read failed, in words for the title
-  why: '',
-  // a jump-in keeps rows of its own (game/jumps.js): after this, nothing reads or writes the player's
-  rows(prefix) { P = prefix; },
-  // what the title needs to know before anything is taken up: whether the save can be continued, why not if not, and
-  // whose telling was set aside, if one was and this build can read it
-  look() { const r = look(false), k = look(true); return { state: r.state, why: WHY[r.state] || '', aside: whose(k) }; },
-  has() { return look(false).state === 'ok'; },
-  /* the zone a save would wake you in, or null: its region's land is begun while the title is up (world/regions.js, `landAhead`) */
-  zone() { const r = look(false); return r.state === 'ok' ? r.w.zone || null : null; },
-  write() {
-    /* (nobody is saved on the glass: the one standing there is not yet anyone, and the rows may hold a telling of the player's; game/opening.js) */
-    const p = G.player; if (!G.started || !p || p.dead || G.opening) return false;
-    S.c.hp = p.hp; S.c.flasks = p.flasks; S.c.mp = p.mp; S.c.v = Save.version.c;
-    if (G.ride) G.ride.keep();   /* your horse, where it stands (game/ride.js; Session 3578) */
-    let at = G.rest && G.rest.stand ? G.rest.stand : p.pos, y = at.y;   /* one who is resting is kept where they would stand (game/rest.js) */
-    /* The height is kept with the place (Session 3497), so a load stands you on the floor you stood on and not on
-       whatever is highest or lowest there. One in the air, on a climb or on a face is kept where they last stood
-       (`stood`, below), if that is near; with nowhere known, no height is kept and the load is the old one. One who
-       swims is kept where they are: the water bears them up again */
-    if (at === p.pos && !((p.grounded && !p.steep && p.mode !== 'mantle') || p.wet > WET)) {
-      if (stood && stood.zone === G.zone && Math.hypot(stood.x - p.pos.x, stood.z - p.pos.z) < NEAR) { at = stood; y = stood.y; } else y = null;
-    }
-    S.w.zone = G.zone; S.w.x = at.x; S.w.z = at.z; S.w.y = Number.isFinite(y) ? y : null; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w;
-    try { put(key('c'), JSON.stringify(S.c)); put(key('w'), JSON.stringify(S.w)); return true; } catch (e) { return false; }
+  // why the last read failed, and why the last write did, in words
+  why: '', trouble: '',
+  /* A jump-in keeps rows of its own (game/jumps.js), as the measuring fighter does: after this nothing reads or writes the
+     player's. What an earlier one left under that name is cleared; the player's own is never cleared this way */
+  rows(prefix) { P = prefix; live = seen = null; gone = told = false; if (P === OWN) return; for (const [who, slot] of pairs()) for (const r of ['c', 'w']) put(key(who, slot, r), null); Picture.wipe(P); },
+  // who is being played, or null
+  get live() { return live; },
+  /* the characters, the one last played first, each with its saves, newest first */
+  register() {
+    const by = new Map(); for (const e of all()) { const q = by.get(e.ref.who) || { who: e.ref.who, saves: [] }; q.saves.push(e); by.set(e.ref.who, q); }
+    return [...by.values()].map((q) => { const top = q.saves.find((e) => e.state === 'ok') || q.saves[0]; return { ...q, name: top.name || 'No name', level: top.level, at: top.at, top, live: q.who === live }; });
   },
-  read() {
-    const r = look(false);
+  newest() { return all().find((e) => e.state === 'ok') || null; },
+  /* what the title needs to know before anything is taken up: the newest save that can be continued, how many characters
+     there are, and one that cannot be read, if there is one */
+  look() { const a = all(), top = a.find((e) => e.state === 'ok') || null, bad = a.find((e) => e.state !== 'ok') || null; return { state: top ? 'ok' : bad ? bad.state : 'none', top, bad, who: new Set(a.map((e) => e.ref.who)).size }; },
+  has() { return !!this.newest(); },
+  /* is there a place for one more character */
+  room() { return room() !== null; },
+  /* the zone a save would wake you in, or null: its region's land is begun while the title is up (world/regions.js, `landAhead`) */
+  zone() { const e = this.newest(); return e ? e.zone : null; },
+  /* may this moment be saved? '' if so, or why not. (Nobody is saved on the glass: the one standing there is not yet
+     anyone; game/opening.js) */
+  cannot() { const p = G.player; return !G.started || !p || G.opening || gone ? 'There is nobody to save yet.' : p.dead || p.dying ? 'The dead cannot be saved.' : ''; },
+  /* the save the game writes by itself, over the one before it */
+  write() {
+    const p = G.player; if (!G.started || !p || p.dead || G.opening || gone) return false;
+    if (live === null && (live = room()) === null) return fail('who');
+    /* Another window has written this character since we last did: neither is written over. This one is a character of its
+       own from here on. (One that has been deleted in another window, while it is played in this, is written again) */
+    const now = get(key(live, '', 'w'));
+    if (now !== null && now !== seen) { const to = room(); if (to === null) return fail('who'); live = to; G.emit('note', TROUBLE.other); }
+    const [c, w] = compose(), bad = commit(live, '', c, w); if (bad) return fail(bad);
+    seen = w; told = false; Save.trouble = ''; Picture.want(key(live, ''), S.w.wrote); return true;
+  },
+  /* a save the player asks for: a new one, or over one of theirs (`slot`). Gives the save's `ref`, or null and `trouble` */
+  make(slot) {
+    const no = this.cannot(); if (no) { Save.trouble = no; return null; }
+    if (live === null && !this.write()) return null;
+    if (!slot && pairs().filter(([who, s]) => who === live && s[0] === 's').length >= MADE) { Save.trouble = TROUBLE.made; return null; }
+    const to = slot || id('s'), [c, w] = compose(), bad = commit(live, to, c, w); if (bad) { Save.trouble = TROUBLE[bad]; return null; }
+    Save.trouble = ''; Picture.give(key(live, to), S.w.wrote); return { who: live, slot: to };
+  },
+  /* Before another save is taken up: what would otherwise be written over is kept as that character's `back`. That is the
+     game being played, as it stands; and the save the game last wrote of the character being loaded, when that is newer
+     than the one chosen. Gives what `read` is handed (the chosen rows' text, for it may be `back` that is chosen), or null
+     when there is no room to keep it: asked again with `anyway`, it goes on without */
+  keep(ref, anyway) {
+    const took = { ...ref, raw: raw(ref.who, ref.slot) }, r = open(...took.raw); if (r.state !== 'ok') { Save.trouble = WHY[r.state] || ''; return null; }
+    let bad = '', mine = false;
+    if (live !== null && !this.cannot()) { const [c, w] = compose(); bad = spare(live, 'back') ? commit(live, 'back', c, w) : 'full'; mine = !bad; if (mine) Picture.give(key(live, 'back'), S.w.wrote); }
+    if (ref.slot !== '' && !(mine && ref.who === live)) {
+      const own = raw(ref.who, ''), o = open(...own); if (o.state === 'ok' && num(o.w.wrote) > num(r.w.wrote)) { const b = spare(ref.who, 'back') ? commit(ref.who, 'back', ...own) : 'full'; if (b) bad = b; else Picture.copy(key(ref.who, ''), key(ref.who, 'back'), o.w.wrote); }
+    }
+    if (bad && !anyway) { Save.trouble = 'There is no room to keep where you are now. Press again to load all the same.'; return null; }
+    Save.trouble = ''; return took;
+  },
+  /* A save taken up into the game's state: the one `keep` gave, or with nothing the one being played, or else the newest */
+  read(took) {
+    const at = took || (live !== null ? { who: live, slot: '' } : (this.newest() || all()[0] || { ref: { who: '', slot: '' } }).ref), r = open(...(at.raw || raw(at.who, at.slot)));
     if (r.state !== 'ok') { Save.why = WHY[r.state] || ''; return false; }
-    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); return true;
+    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
   },
   // the save was read, and broke this build as it was stood up (game/play.js): it stays in its rows, and the title says so
-  stumbled() { Save.why = WHY.broke; },
-  // a new game begins: whatever lay in the rows is set aside, readable or not, in place of what was set aside before
-  setAside() {
-    const c = get(key('c')), w = get(key('w')); if (c === null && w === null) return;
-    try { put(key('c', true), c); put(key('w', true), w); put(key('c'), null); put(key('w'), null); } catch (e) { /* no room: it stays where it was, and the first save writes over it */ }
-  },
-  // the telling set aside and the one in use change places
-  swap() {
-    try { for (const r of ['c', 'w']) { const a = get(key(r)), b = get(key(r, true)); put(key(r), b); put(key(r, true), a); } return true; } catch (e) { return false; }
-  },
-  clear() { try { put(key('c'), null); put(key('w'), null); } catch (e) { /* no store */ } },
+  stumbled() { Save.why = WHY.broke; live = seen = null; },
+  // a new game begins: a character of its own, beside whoever there is. Nothing is written until the first save
+  begin() { live = room(); seen = null; gone = told = false; },
+  // a jump-in's own rows made empty as it begins (never the player's)
+  clear() { if (P === OWN) { this.begin(); return; } live = ''; seen = null; gone = told = false; for (const r of ['c', 'w']) try { put(key('', '', r), null); } catch (e) { /* no store */ } },
+  /* deleted, by the player's own press (ui/register.js asks twice): one save, or a character with every save of theirs.
+     When it is the one being played, nothing more is written of it (`gone`): the page goes back to the title */
+  drop(ref) { for (const r of ['c', 'w']) try { put(key(ref.who, ref.slot, r), null); } catch (e) { return false; } Picture.forget(key(ref.who, ref.slot)); return true; },
+  dropWho(who) { if (who === live && G.started) gone = true; for (const [w, slot] of pairs()) if (w === who) this.drop({ who: w, slot }); return true; },
+  /* a save laid down whole: for a jump-in that shows the register, on its own rows and never the player's */
+  lay(who, slot, c, w) { if (P === OWN) return null; c.v = this.version.c; w.v = this.version.w; if (commit(who, slot, JSON.stringify(c), JSON.stringify(w))) return null; return entry([who, slot]); },
 };

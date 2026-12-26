@@ -22,11 +22,15 @@ import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pag
 import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
 import { journalSpread } from './journal.js';   /* the journal's four chapters (Session 3594), on a line of its own */
 import { potionsLeaf } from './potions.js';   /* the page "Modify potions" (Session 3458), on a line of its own */
+import { dayShort } from '../game/calendar.js';
+import { registerLeaf } from './register.js';   /* the register of saves (Session 3598), on a line of its own */
+import { challengeLeaf } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
+import { Picture } from '../game/picture.js';
 import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
-const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store'];
+const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new' };
 const settings = { ...DEF };
@@ -72,7 +76,7 @@ const ICON = {
   coin: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="4.8"/><path d="M12 9.5v5"/>',
 };
 
-let root = null, floor = null, cur = null, bookRet = null, setRet = null, dirty = false, autoAt = -1e9, deathAt = 0, leftAt = 0;
+let root = null, floor = null, cur = null, bookRet = null, setRet = null, regRet = null, dirty = false, autoAt = -1e9, deathAt = 0, leftAt = 0;
 const V = {}, BUILD = {};
 
 // ---------------------------------------------------------------- small tools
@@ -666,16 +670,19 @@ BUILD.read = () => {
 // ---------------------------------------------------------------- the pause, and the controls behind it
 BUILD.pause = () => {
   const el = sheet('pn-pause'), said = h('p', 'pn-said'), ctl = h('div', 'pn-ctl'), dl = h('dl', 'pn-controls');
-  let inSub = false, quitting = false, listed = null;
+  let inSub = false, quitting = false, lost = false, listed = null;
   /* the rows are written again only when what was last used has changed */
   const list = () => { if (listed === Input.pad) return; listed = Input.pad; el.classList.toggle('is-pad', listed); dl.textContent = ''; for (const [k, v] of listed ? PAD_CONTROLS : CONTROLS) add(dl, h('dt', null, k), h('dd', null, v)); };
   const sub = (on) => { inSub = on; if (on) list(); main.hidden = on; said.hidden = on; ctl.hidden = !on; el.classList.toggle('is-wide', on); };
   const items = menu(
     btn('pn-link', 'Resume', closePanel),
     btn('pn-link', 'Settings', () => openPanel('settings')),
+    btn('pn-link', 'Challenge', () => openPanel('challenge')),
     btn('pn-link', 'Controls', () => { sub(true); say('ui_page'); }),
-    btn('pn-link', 'Save', () => { G.emit('save', true); said.textContent = 'Saved.'; again(said, 'is-go'); say('ui_tick'); }),
-    btn('pn-link', 'Quit to title', () => { if (quitting) return; quitting = true; G.emit('save', true); said.textContent = 'Saved.'; again(said, 'is-go'); setTimeout(() => location.reload(), 250); }),
+    btn('pn-link', 'Save', () => openPanel('register', 'save')),
+    btn('pn-link', 'Load', () => openPanel('register', 'load')),
+    /* it saves before it goes, and waits for the picture. A save that will not be written is said so, and a second press goes without it */
+    btn('pn-link', 'Quit to title', () => { if (quitting) return; const no = Save.cannot(), ok = !no && Save.write(); if (!ok && !no && !lost) { lost = true; said.classList.remove('is-go'); said.classList.add('is-stay'); said.textContent = Save.trouble + ' Press again to quit without saving.'; say('deny'); return; } quitting = true; if (ok) { said.classList.remove('is-stay'); said.textContent = 'Saved.'; again(said, 'is-go'); } Promise.all([Picture.settled(), new Promise((r) => setTimeout(r, 250))]).then(() => location.reload()); }),
   );
   const main = add(h('div', 'pn-menu'), ...items);
   list();
@@ -683,7 +690,8 @@ BUILD.pause = () => {
   add(el, h('div', 'pn-title1', 'The Old Gates'), orn('❦'), main, said, ctl, h('p', 'pn-build', buildTag()));
   return {
     el,
-    show() { sub(false); said.textContent = ''; said.classList.remove('is-go'); light(items, items[0]); },
+    /* (come back to from one of its own pages, the light is where it was) */
+    show(from) { sub(false); lost = false; said.textContent = ''; said.classList.remove('is-go', 'is-stay'); light(items, items.find((b) => b.textContent === from) || items[0]); },
     back() { if (!inSub) return false; sub(false); say('ui_tick'); return true; },
     key(e) { if (!inSub) return menuKey(e, items); if (isEnter(e) && !e.repeat) { sub(false); say('ui_tick'); return true; } return false; },
     tick() { if (inSub) list(); },
@@ -763,26 +771,26 @@ const CREDITS = { name: 'Credits', text: [
 BUILD.title = () => {
   const el = h('div', 'pn-view pn-title'), lost = h('p', 'pn-tlost');
   const cont = btn('pn-link', 'Continue', () => leave('continue'));
-  // a new game sets the telling before it aside (game/save.js): taking that one up puts the one in use in its place
-  const kept = btn('pn-link pn-kept', '', () => { if (Save.swap()) leave('continue'); });
+  // every character and every save (ui/register.js). A new game is a character of its own and touches no other
+  const kept = btn('pn-link pn-kept', 'Load', () => openPanel('register', 'load'));
   /* a new game begins on the glass (game/opening.js; his A of 16 Dec 2026: "straight to the glass", the sheet retired).
      The sheet (BUILD.make, below) is no longer led to from here. It is still built with the title, so that its Begin is
      there for whatever begins a game on the hill without the glass (G.quick in dev.js, and the suites through it) */
-  const fresh = btn('pn-link', 'New Game', () => leave('glass'));
+  const fresh = btn('pn-link', 'New Game', () => { if (Save.room()) { leave('glass'); return; } lost.textContent = 'You have eight characters, which is as many as there is room for. Delete one from Load to begin another.'; lost.hidden = false; say('deny'); });
   view('make');
   const sets = btn('pn-link', 'Settings', () => openPanel('settings'));
   const creds = btn('pn-link', 'Credits', () => openPanel('book', CREDITS));
-  const items = menu(cont, kept, fresh, sets, creds);
-  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, kept, fresh, sets, creds), lost),
+  const items = menu(cont, fresh, kept, sets, creds);
+  add(el, add(h('div', 'pn-tbox'), h('h1', null, 'The Old Gates'), orn('✦'), add(h('nav', 'pn-tmenu'), cont, fresh, kept, sets, creds), lost),
     h('p', 'pn-tfoot', buildTag()));
   return {
     el,
     // a save that cannot be continued is never passed over in silence: the reason stands under the menu, and it is not lost
     show(why) {
-      const k = Save.look(), said = why === 'lost' ? Save.why || 'That telling could not be read.' : k.why;
-      lost.textContent = said + (!said || k.state === 'none' ? '' : k.aside ? ' Begin a new game and it is set aside, in place of the one set aside before.' : ' Begin a new game and it is set aside, not destroyed.');
-      lost.hidden = !said; cont.hidden = !!said || k.state !== 'ok';
-      kept.hidden = !k.aside; kept.textContent = 'Take up the one set aside (' + k.aside + ')';
+      const k = Save.look(), said = why === 'lost' ? Save.why || 'That save could not be read.' : k.bad ? (k.bad.name ? k.bad.name + ': ' : '') + k.bad.why : '';
+      lost.textContent = said + (said ? ' It has not been deleted: it is in Load.' : '');
+      lost.hidden = !said; cont.hidden = why === 'lost' || !k.top; kept.hidden = !k.who;
+      cont.dataset.who = k.top ? k.top.name + ', ' + dayShort(k.top.day) : '';   /* (drawn under the word by ui/register.css) */
       light(items, cont.hidden ? fresh : cont);
     },
     back() {},
@@ -891,11 +899,14 @@ BUILD.horse = () => horseLeaf(h, closePanel);
 BUILD.rent = () => rentLeaf(h, closePanel);   /* opened with { id, paid() } (game/lodging.js; Session 3599) */
 BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn });
 BUILD.potions = () => potionsLeaf(h, closePanel);
+BUILD.challenge = () => challengeLeaf(h, goBack);
+/* (the one being played has been deleted: the page is loaded again, which is the title) */
+BUILD.register = () => registerLeaf(h, { back: goBack, load: (took) => leave('continue', took), title: () => setTimeout(() => location.reload(), 600) });
 
 // ---------------------------------------------------------------- opening and closing
 const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? 'read' : name);
 function view(k) { if (!V[k]) { V[k] = BUILD[k](); V[k].el.hidden = true; floor.appendChild(V[k].el); } return V[k]; }
-function hideAll() { for (const k in V) V[k].el.hidden = true; root.className = 'pn'; root.removeAttribute('data-panel'); cur = null; }
+function hideAll() { if (cur === 'register') V.register.left(); for (const k in V) V[k].el.hidden = true; root.className = 'pn'; root.removeAttribute('data-panel'); cur = null; }
 
 function openPanel(name, arg) {
   if (!root || !(isTab(name) || LEAVES.includes(name))) return;
@@ -904,12 +915,14 @@ function openPanel(name, arg) {
   const prev = cur, k = leafOf(name);
   if (name === 'book') bookRet = isTab(prev) || prev === 'title' ? prev : prev === 'book' ? bookRet : null;
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
+  if (name === 'register' && prev !== 'register') regRet = prev === 'pause' || prev === 'title' ? prev : null;
   if (name === 'death') deathAt = performance.now();
   const v = view(k);
   if (prev === 'lock' && name !== 'lock' && V.lock) V.lock.leave();
+  if (prev === 'register' && name !== 'register') V.register.left();
   for (const o in V) V[o].el.hidden = o !== k;
   cur = name;
-  root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') || (name === 'book' && bookRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
+  root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') || (name === 'register' && regRet === 'title') || (name === 'book' && bookRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
   root.setAttribute('data-panel', name);
   v.show(isTab(name) ? name : arg);
   G.paused = true; Input.release();
@@ -918,7 +931,7 @@ function openPanel(name, arg) {
 }
 function closePanel() {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
-  if (cur === 'settings' && setRet === 'title') { openPanel('title'); return; }
+  if (cur === 'settings' && setRet === 'title' || cur === 'register' && regRet === 'title') { openPanel('title'); return; }
   if (cur === 'book' && bookRet === 'title') { openPanel('title'); return; }
   const was = cur; hideAll(); aim = null;
   G.paused = false; if (!G.mouseFree) Input.capture(); say('ui_close'); G.emit('panel', null);
@@ -927,7 +940,9 @@ function closePanel() {
 // Esc, and every Back and Close: one step out of wherever this is
 function goBack() {
   if (!cur || cur === 'death') return;
-  if (cur === 'settings') { if (setRet) openPanel(setRet); else closePanel(); return; }
+  if (cur === 'settings') { if (setRet) openPanel(setRet, 'Settings'); else closePanel(); return; }
+  if (cur === 'register') { if (regRet) openPanel(regRet, regRet === 'pause' ? 'Save' : undefined); else closePanel(); return; }
+  if (cur === 'challenge') { openPanel('pause', 'Challenge'); return; }
   if (cur === 'book') { if (bookRet) openPanel(bookRet); else closePanel(); return; }
   if (cur === 'title') { V.title.back(); return; }
   if (cur === 'make') { openPanel('title'); return; }
@@ -989,6 +1004,7 @@ export const Panels = {
   picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : V.book && V.book.figure; return f ? f.picture() : Promise.resolve(false); },
   get journal() { return V.book ? V.book.journal : null; },
   get lock() { return V.lock ? V.lock.state : null; },
+  get register() { return V.register || null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;

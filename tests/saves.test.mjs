@@ -1,19 +1,24 @@
 // A save keeps: both rows carry the number of their shape, a save from an older build is taken up, and a save this build
-// cannot read is explained on the title and set aside, never destroyed.
+// cannot read is explained on the title and stays where it is. A new game is a character of its own beside whoever there is
+// (Session 3598): yesterday's one save is the first character's, two characters are kept apart, and a write that fails leaves
+// what was there.
 import { open, suite } from './lib/kit.mjs';
 
 const t = suite('saves'), game = await open(), page = game.page;
 /* a slow runner takes over Playwright's 30 s to load the game again (Session 3336: jumps' `goto` and smoke's `reload`, red on two runs in a day and green on the re-run) */
 page.setDefaultNavigationTimeout(120000);
 const ROWS = ['og2.save.c', 'og2.save.w', 'og2.save.kept.c', 'og2.save.kept.w'];
-const plant = (rows) => page.evaluate(([keys, r]) => { keys.forEach((k, i) => { if (r[i] === null || r[i] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, r[i]); }); }, [ROWS, rows]);
+const plant = (rows) => page.evaluate(([keys, r]) => { for (const k of Object.keys(localStorage)) if (k.startsWith('og2.save')) localStorage.removeItem(k); keys.forEach((k, i) => { if (r[i] === null || r[i] === undefined) localStorage.removeItem(k); else localStorage.setItem(k, r[i]); }); }, [ROWS, rows]);
 const stored = () => page.evaluate((keys) => keys.map((k) => localStorage.getItem(k)), ROWS);
+// every row of the player's there is, and the rows of the one character that is not the first
+const all = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('og2.save')).map((k) => [k, localStorage.getItem(k)])));
+const other = async () => { const o = await all(), c = Object.keys(o).filter((k) => /^og2\.save\.k(?!ept\.)[0-9a-z]+\.c$/.test(k)); return c.length === 1 ? [o[c[0]], o[c[0].replace(/c$/, 'w')]] : [null, null, c.length]; };
 // the title as it stands over whatever lies in the rows
 const title = () => page.evaluate(() => {
   G.Panels.open('title');
   const lost = document.querySelector('.pn-title:not(.pn-jumps) .pn-tlost'), kept = document.querySelector('.pn-kept');
   const cont = [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue');
-  return { said: lost.hidden ? '' : lost.textContent, cont: !cont.hidden, kept: kept.hidden ? '' : kept.textContent };
+  return { said: lost.hidden ? '' : lost.textContent, cont: !cont.hidden, kept: kept.hidden ? '' : kept.textContent, who: cont.hidden ? '' : cont.dataset.who };
 });
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // The first reload leaves a page still drawing its first frames, and on a runner's software GL it has taken 21 to over 30 s
@@ -26,7 +31,7 @@ try {
   // ---- saves this build cannot read: each is explained, none is offered, none is touched
   const NEWER = ['{"v":99,"name":"From Tomorrow"}', '{"v":99,"day":4}', null, null];
   await plant(NEWER); const newer = await title();
-  t.check('a save from a newer build is not offered, and the title says why', !newer.cont && /newer build/.test(newer.said) && /set aside/.test(newer.said) && same(await stored(), NEWER), JSON.stringify(newer));
+  t.check('a save from a newer build is not offered, and the title says why', !newer.cont && /newer build/.test(newer.said) && /not been deleted/.test(newer.said) && newer.kept === 'Load' && same(await stored(), NEWER), JSON.stringify(newer));
 
   const DAMAGED = ['{"name":"Half a wor', '{"day":2}', null, null];
   await plant(DAMAGED); const damaged = await title();
@@ -37,17 +42,17 @@ try {
   await plant([null, null, null, null]); const none = await title();
   t.check('with no save the title says nothing and offers none', !none.cont && !none.said && !none.kept, JSON.stringify(none));
 
-  // ---- a new game over a save that could not be read sets it aside, byte for byte
+  // ---- a new game beside a save that could not be read leaves it where it is, byte for byte
   await plant(NEWER);
   const begun = await page.evaluate(() => { G.Panels.open('title'); G.noDraw = true; document.querySelector('.pn-field').value = 'Second'; G.quick(); const s = G.Land.PLACES.spawn; G.go(s.x + 5, s.z - 16, 0); G.run(10, 1 / 30); const ok = G.Save.write(); return { ok, started: G.started, name: G.S.c.name, at: [Math.round(G.player.pos.x), Math.round(G.player.pos.z)] }; });
-  const after = await stored(), c1 = JSON.parse(after[0] || '{}'), w1 = JSON.parse(after[1] || '{}');
-  t.check('a new game sets the unread save aside, untouched', begun.started && begun.ok && after[2] === NEWER[0] && after[3] === NEWER[1], JSON.stringify(after.map((s) => (s || '').slice(0, 40))));
+  const after = await stored(), mine = await other(), c1 = JSON.parse(mine[0] || '{}'), w1 = JSON.parse(mine[1] || '{}');
+  t.check('a new game is a character of its own, and the unread save is untouched', begun.started && begun.ok && same(after, NEWER) && !!mine[0], JSON.stringify([...after, ...mine].map((s) => String(s || '').slice(0, 40))));
   t.check('a save carries the number of its shape in both rows', v.c >= 1 && v.w >= 1 && c1.v === v.c && w1.v === v.w && c1.name === 'Second', JSON.stringify({ v, c: c1.v, w: w1.v }));
 
   // ---- a save from an older build: the slice's rows had no number, held six skills (Evasion among them) and counted five
   // gains to a level (before Session 3165), and may name things this build no longer knows
   const oc = { ...c1, name: 'First', gold: 77 }, ow = { ...w1, day: 3 };
-  delete oc.v; delete ow.v;
+  delete oc.v; delete ow.v; delete ow.wrote; delete ow.challenge;   /* (and none before Session 3598 kept when it was written, or a challenge) */
   oc.skills = { blade: [22, 3], guard: [17, 0], evasion: [31, 5.5], athletics: [16, 1], arcana: [12, 0], speech: [15, 0] }; oc.ups = 3; delete oc.marks; delete oc.majors; delete oc.minors;
   oc.inv = [...oc.inv, ['relic_of_a_gone_build', 1]]; oc.equip = { ...oc.equip, charm: 'relic_of_a_gone_build' }; oc.quests = { ...oc.quests, a_gone_quest: { s: 10, n: 0 } };
   /* its journal, as every build before Session 3594 kept it: a day's number, an hour and the words */
@@ -61,7 +66,7 @@ try {
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'Continue').click(); G.run(60, 1 / 30);
     const c = G.S.c, p = G.player;
     const out = { started: G.started, name: c.name, gold: c.gold, day: G.S.w.day, at: [Math.round(p.pos.x), Math.round(p.pos.z)], relic: c.inv.some((q) => q[0] === 'relic_of_a_gone_build'), charm: c.equip.charm, quest: 'a_gone_quest' in c.quests, sword: c.equip.weapon, errs: G.errs.slice(),
-      skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid, grab: G.hud.grab.textContent, body: c.equip.body, bare: !c.equip.head && !c.equip.hands && !c.equip.legs, roll: p.rollCost };
+      step: G.S.w.challenge, live: G.Save.live, skills: JSON.parse(JSON.stringify(c.skills)), marks: c.marks, ups: 'ups' in c, majors: c.majors.length, minors: c.minors.length, laid: c.laid, grab: G.hud.grab.textContent, body: c.equip.body, bare: !c.equip.head && !c.equip.hands && !c.equip.legs, roll: p.rollCost };
     G.Panels.open('journal'); G.run(4, 1 / 30); G.Panels.close(); G.run(4, 1 / 30); out.wrote = G.Save.write(); out.errs2 = G.errs.slice(); return out;
   });
   const dated = await page.evaluate(async () => {
@@ -70,22 +75,56 @@ try {
   });
   t.check('a day has one date for good, and an old save’s entries stand under theirs', dated.back && dated.days.join('; ') === 'Hearthday, the 1st of Reaping, in the 27th year of the Peace; Guestday, the 28th of Reaping, in the 27th year of the Peace; Hearthday, the 1st of Leaffall, in the 27th year of the Peace; Guestday, the 28th of Highsun, in the 28th year of the Peace; Hearthday, the 1st of Reaping, in the 28th year of the Peace' && dated.old.join(' | ') === 'Beastday: The third. | Stoneday: The second. | Hearthday: The first old entry.' && dated.bram, JSON.stringify(dated));
   const lifted = (await stored()).slice(0, 2).map((s) => JSON.parse(s).v);
-  t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
+  t.check('a save from an older build is offered and taken up where it was left, in what it wore and with nothing on head, hands or legs', old.cont && !old.said && old.who === 'First, Beastday 3 Reaping' && took.live === '' && took.step === 2 && took.started && took.name === 'First' && took.gold === 77 && took.day === 3 && Math.abs(took.at[0] - begun.at[0]) < 3 && Math.abs(took.at[1] - begun.at[1]) < 3 && took.sword === 'rusty_sword' && took.laid === 'sword' && took.grab === 'Click to take up the sword' && took.body === 'travel_clothes' && took.bare && took.roll === 12.75, JSON.stringify(took));
   const k = took.skills || {};
   t.check('its six skills are carried into the book’s list, Evasion into Acrobatics', k.acrobatics && k.acrobatics[0] === 31 && k.acrobatics[1] === 5.5 && !('evasion' in k) && k.blade[0] === 22 && k.blade[1] === 3 && k.arcana[0] === 12
     && ['blunt', 'bow', 'hand', 'armour', 'alchemy'].every((id) => k[id] && k[id][0] === 10) && Object.keys(k).length === 11 /* Alchemy is the eleventh: Session 3461 */ && took.marks === 6 && !took.ups && took.majors === 5 && took.minors === 6, JSON.stringify({ skills: took.skills, marks: took.marks }));
   t.check('what this build no longer knows is left out, and the save is written in the new shape', !took.relic && took.charm === null && !took.quest && took.wrote && lifted[0] === v.c && lifted[1] === v.w && took.errs2.length === 0, JSON.stringify({ lifted, errs: took.errs2 }));
 
-  // ---- a new game over a save that reads: that one is set aside too, and the title offers it again
+  // ---- two characters: a new game writes its own rows and none of the first's; the register shows both; each comes back as it was
   const FIRST = (await stored()).slice(0, 2);
   const second = await page.evaluate(() => { G.emit('newGame', 'Second'); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(120, 1 / 30); return { ok: G.Save.write(), name: G.S.c.name }; });
-  const two = await stored();
+  const two = await stored(), hers = await other();
+  await page.evaluate(([c, w]) => { localStorage.setItem('og2.save.kept.c', c); localStorage.setItem('og2.save.kept.w', w); }, [FIRST[0].replace('"name":"First"', '"name":"Aside"'), FIRST[1]]);
   await reload();
   const both = await title();
-  const back = await page.evaluate(() => { G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); G.run(60, 1 / 30); return { started: G.started, name: G.S.c.name, gold: G.S.c.gold }; });
-  const swapped = await stored();
-  t.check('a new game sets a good save aside, and the title offers both', second.ok && second.name === 'Second' && same(two.slice(2), FIRST) && both.cont && /First, Beastday 3 Reaping/.test(both.kept), JSON.stringify(both));
-  t.check('the one set aside is taken up, and the other takes its place', back.started && back.name === 'First' && back.gold === 77 && same(swapped.slice(2), two.slice(0, 2)) && same(swapped.slice(0, 2), FIRST), JSON.stringify(back));
+  const back = await page.evaluate(() => {
+    G.manual = true; G.testing = true; G.noDraw = true; document.querySelector('.pn-kept').click(); const R = G.Panels.register, o = { open: G.Panels.current, who: [...document.querySelectorAll('.pn-rgman b')].map((e) => e.textContent).join(), first: R.state.name };
+    [...document.querySelectorAll('.pn-rgman')].find((e) => e.textContent.startsWith('First')).click(); R.press('load'); G.run(60, 1 / 30);
+    return { ...o, started: G.started, name: G.S.c.name, gold: G.S.c.gold, live: G.Save.live, errs: G.errs.length };
+  });
+  t.check('a new game leaves the first character’s rows as they were, and what a new game once set aside is one more character on the page of saves', second.ok && second.name === 'Second' && same(two.slice(0, 2), FIRST) && !!hers[0] && both.cont && both.who.startsWith('Second, ') && back.open === 'register' && back.first === 'Second' && back.who === 'Second,First,Aside', JSON.stringify({ both, back }));
+  t.check('the first is taken up from it whole, and the second’s rows are as they were', back.started && back.name === 'First' && back.gold === 77 && back.live === '' && same((await other()).slice(0, 2), hers.slice(0, 2)) && !back.errs, JSON.stringify(back));
+
+  // ---- a write that fails (the storage full; nothing allowed at all) says so, and leaves what was there; and a second window
+  const failed = await page.evaluate(() => {
+    const set = Storage.prototype.setItem, rows = () => JSON.stringify(Object.keys(localStorage).filter((k) => k.startsWith('og2.save')).sort().map((k) => [k, localStorage.getItem(k)])), said = [], o = {};
+    G.on('note', (s) => said.push(s)); G.Save.write(); const was = rows(); G.S.c.gold = 78;
+    /* the world's row is the second of the two and will not go in: the first is put back */
+    Storage.prototype.setItem = function (k, v) { if (/\.w$/.test(k) && v.length > 100) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    o.full = [G.Save.write(), G.Save.make(''), rows() === was, /no room/.test(G.Save.trouble), said.filter((s) => /no room/.test(s)).length].join();
+    Storage.prototype.setItem = () => { throw new DOMException('no', 'SecurityError'); }; o.shut = [G.Save.write(), rows() === was].join();
+    Storage.prototype.setItem = set; o.after = [G.Save.write(), JSON.parse(localStorage.getItem('og2.save.c')).gold].join();
+    /* and where another window has written the same character since, neither is written over */
+    const w = JSON.parse(localStorage.getItem('og2.save.w')); w.day = 9; localStorage.setItem('og2.save.w', JSON.stringify(w)); o.two = [G.Save.write(), JSON.parse(localStorage.getItem('og2.save.w')).day, G.Save.live !== '', /another window/.test(said[said.length - 1])].join();
+    return o;
+  });
+  t.check('a save that cannot be written says why, once, and leaves the last one whole, both rows of it; the next that can be is; and two windows on one character write over neither', failed.full === 'false,,true,true,1' && failed.shut === 'false,true' && failed.after === 'true,78' && failed.two === 'true,9,true,true', JSON.stringify(failed));
+
+  // ---- the challenge (Michael's B on #208): the five steps, in the one place every blow goes through, and kept with the world
+  const steps = await page.evaluate(async () => {
+    const { strike } = await import('/src/game/combat.js'), C = await import('/src/game/challenge.js'), F = await import('/src/actors/foes.js'), o = [], p = G.player; F.spawnFoes(); const f = G.foes.find((q) => q.kind === 'wolf') || G.foes[0];
+    /* (a blow teaches the hand that makes it, so each is made at the same strength; one is struck first so that none is from hiding) */
+    const strong = p.power, hit = (a, b) => { a.power = 1; b.hp = 1e6; b.post = 0; b.iframe = 0; b.block = false; b.mode = 'move'; strike(a, b, { dmg: 400, post: 0, shot: true, word: true }, { n: 1 }, b.pos.clone()); return 1e6 - b.hp; };
+    hit(p, f); for (let n = 0; n < 5; n++) { C.setChallenge(n); o.push([hit(p, f), hit(f, p)]); }
+    G.Save.write(); const kept = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).challenge; p.hp = p.hpMax; p.power = strong;
+    /* and the two harms with no blow in them: venom in the blood, an enemy's; and what a lit school leaves on one, yours */
+    const { Venom } = await import('/src/game/venom.js'), { Schools } = await import('/src/game/schools.js'), lone = [];
+    for (let n = 0; n < 5; n++) { C.setChallenge(n); G.S.c.poison = 9; p.hp = 90; G.control = true; Venom.update(1); f.hp = 1e6; Schools.sear(f, 20); lone.push([+(90 - p.hp).toFixed(2), 1e6 - f.hp].join(':')); }
+    G.S.c.poison = 0; C.setChallenge(2); p.hp = p.hpMax;
+    return { yours: o.map((q) => +(q[0] / o[2][0]).toFixed(2)), theirs: o.map((q) => +(q[1] / o[2][1]).toFixed(2)), kept, lone: lone.join() };
+  });
+  t.check('the challenge’s five steps change what a blow takes, yours and theirs, by his numbers, and venom and a school’s burn with it, and the step is kept with the world', steps.yours.join() === '2,1.5,1,0.75,0.5' && steps.theirs.join() === '0.5,0.75,1,1.5,2' && steps.kept === 4 && steps.lone === '1:40,1.5:30,2:20,3:15,4:10', JSON.stringify(steps));
 
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
   const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };
@@ -101,10 +140,11 @@ try {
   });
   t.check('a save that breaks the build as it loads is said to, and is left where it was', broke.panel === 'title' && !broke.started && /stumbled/.test(broke.said) && broke.errs.length === 1 && /stood up/.test(broke.errs[0]) && same(await stored(), BROKEN), JSON.stringify(broke).slice(0, 300));
   const anew = await page.evaluate(() => { G.errs.length = 0; G.quick(); return { started: G.started, hp: G.player.hp, errs: G.errs.slice() }; });
-  t.check('and a new game still begins after it', anew.started && anew.hp === 100 && anew.errs.length === 0 && same((await stored()).slice(2), BROKEN.slice(0, 2)), JSON.stringify(anew));
+  t.check('and a new game still begins after it', anew.started && anew.hp === 100 && anew.errs.length === 0 && same(await stored(), BROKEN), JSON.stringify(anew));
 
   // ---- the character you make (backlog 1.1): what the sheet chose is what wakes, and what comes back from a save
   const who = () => { const c = G.S.c; return { name: c.name, laid: c.laid, majors: c.majors.join(), minors: c.minors.join(), weapon: c.equip.weapon, arcana: c.skills.arcana[0], speech: c.skills.speech[0], staff: c.inv.some((q) => q[0] === 'old_staff'), sword: c.inv.some((q) => q[0] === 'rusty_sword'), grab: G.hud.grab.textContent, head: c.equip.head, legs: c.equip.legs, hands: c.equip.hands || null, stops: +G.player.armor.toFixed(4), roll: +G.player.rollCost.toFixed(2), helm: G.player.look.helm, greaves: !!G.player.look.greaves }; };
+  await plant([null, null, null, null]);   /* (the rows empty: the one made is the first character) */
   const made = await page.evaluate(async (who) => {
     /* what the bow's choice lays on you, read from a character made so and then left: the sheet makes the staff's below */
     const St = await import('/src/game/state.js'); St.newGame({ laid: 'bow', majors: St.majorsFor('bow') });
@@ -166,18 +206,18 @@ try {
     && again.started && ['name', 'laid', 'majors', 'minors', 'weapon', 'arcana', 'speech', 'staff', 'sword', 'grab', 'head', 'legs', 'hands', 'stops', 'roll', 'helm', 'greaves'].every((k) => again[k] === made[k]), JSON.stringify({ made, again }));
 
   /* New Game is the glass (Session 3280; his A of 16 Dec 2026). The telling in the rows is not touched while the glass
-     hangs, and is set aside, not destroyed, when the one made there wakes: on the hill, for one who skipped */
+     hangs, and is there beside it, untouched, when the one made there wakes: on the hill, for one who skipped */
   await reload(); await title();
   const glass = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; const rows = () => [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')].join('#'), was = rows(), p = G.player;
     [...document.querySelectorAll('.pn-link')].find((x) => x.textContent === 'New Game').click(); G.run(120, 1 / 30);
     const out = { on: [G.Panels.current, G.started, !!G.opening, G.opening && G.opening.stage, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon].join(), wrote: G.Save.write(), kept: rows() === was };
     G.hold('lock', true); G.run(60, 1 / 30); G.hold('lock', false); /* (the line on black stands seven seconds now, Session 3372) */ G.run(360, 1 / 30);
-    out.woke = [!!G.opening, G.zone, G.control, G.S.c.name, G.S.c.equip.weapon, G.Save.write(), rows() !== was, localStorage.getItem('og2.save.kept.c') === was.split('#')[0]].join(); out.errs = G.errs.length;
+    out.woke = [!!G.opening, G.zone, G.control, G.S.c.name, G.S.c.equip.weapon, G.Save.write(), rows() === was, G.Save.register().length].join(); out.errs = G.errs.length;
     return out;
   });
-  t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill and the old telling is set aside',
-    glass.on === ',true,true,look,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,true' && glass.errs === 0, JSON.stringify(glass));
+  t.check('New Game begins on the glass with nothing in the hand, and the telling in the rows is untouched while it hangs; skipped, the one made there wakes on the hill, and the old telling is untouched beside it',
+    glass.on === ',true,true,look,true,' && !glass.wrote && glass.kept && glass.woke === 'false,vale,true,Wanderer,rusty_sword,true,true,2' && glass.errs === 0, JSON.stringify(glass));
 
   /* One region is loaded at a time (backlog 4.1; Session 3331), and the way between two is walked (Session 3332): west
      out of the vale by its road's pass, and back, standing after it where you stood before it (Session 3333). The save's world row says which you stand in, and the telling is
@@ -196,7 +236,7 @@ try {
     G.go(600, 934, Math.PI); G.hold('forward', true); G.run(300, 1 / 30); G.hold('forward', false); out.edge = [p.pos.z > 960, p.pos.z < 990, !!p.blow].join();
     G.go(700, 393, 1); G.run(30, 1 / 30);
     out.there = [G.region, G.zone, p.grounded, Math.abs(p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z)) < 0.2, G.built.group.visible, G.terrain.group.visible, G.foes.length > 0 && G.foes.every((f) => f.zone === 'deepwood' || f.zone === 'gate2' /* the lesser gate, the Deepwood's own room (Session 3437) */), G.builtOf.deepwood.group.visible, G.chests.filter((c) => c.zone === 'deepwood' && c.group.visible).length === G.builtOf.deepwood.chests.filter((d) => !d.zone).length /* every chest the region itself built, and no other: the count keeps itself when a place adds one (Session 3483) */, eval(LAND) !== out.vale].join();
-    out.foes = G.foes.length; out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem('og2.save.w')).zone; out.errs = G.errs.length;
+    out.foes = G.foes.length; out.wrote = G.Save.write(); out.row = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).zone; out.errs = G.errs.length;
     return out;
   }, LAND);
   await reload(); await title();
@@ -224,7 +264,7 @@ try {
     G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
     key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
     o.after = eval(LAND); key('ArrowDown'); o.back = q('.pn-mapsp .pn-h').textContent + ',' + q('.pn-you').hidden;
-    G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem('og2.save.c')).been.join(); o.errs = G.errs.length;
+    G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).been.join(); o.errs = G.errs.length;
     return o;
   }, LAND);
   t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
@@ -239,7 +279,7 @@ try {
     return { seated: G.rest.on && G.rest.id === 'crypt', heads: m.rows.filter((r) => r.head).map((r) => r.label).join(), wood: m.rows.findIndex((r) => r.id === 'to:hearthwick') > m.rows.findIndex((r) => r.id === 'in:deepwood'), pins: m.rows.filter((r) => r.pin).map((r) => r.id).join(), hour: G.sky.hour + G.S.w.day * 24, went: G.rest.travelTo('hearthwick') };
   });
   const there = await page.evaluate(async () => {
-    const B = await import('/src/world/beds.js'); G.run(120, 1 / 30); const p = G.player, w = JSON.parse(localStorage.getItem('og2.save.w')), side = B.bedRoom('hearthwick').side;
+    const B = await import('/src/world/beds.js'); G.run(120, 1 / 30); const p = G.player, w = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')), side = B.bedRoom('hearthwick').side;
     return { region: G.region, abed: G.rest.on && G.rest.id === 'hearthwick' && p.restKind === 'lie', hours: +(G.sky.hour + G.S.w.day * 24).toFixed(2), row: w.zone, kept: Math.abs(w.y - side.y) < 0.05 && Math.hypot(w.x - side.x, w.z - side.z) < 0.3, side: +side.y.toFixed(2), errs: G.errs.length };
   });
   await reload(); await title();
@@ -250,7 +290,7 @@ try {
     G.emit('rest', 'hearthwick'); return out;
   });
   await page.evaluate(() => { G.run(120, 1 / 30); window.wentHome = G.rest.on && G.rest.travelTo('crypt'); });
-  const homeAgain = await page.evaluate(() => { G.run(120, 1 / 30); const o = { went: window.wentHome, region: G.region, seated: G.rest.on && G.rest.id === 'crypt' && G.player.restKind === 'sit', row: JSON.parse(localStorage.getItem('og2.save.w')).zone, errs: G.errs.length }; G.rest.leave(); G.run(60, 1 / 30); return o; });
+  const homeAgain = await page.evaluate(() => { G.run(120, 1 / 30); const o = { went: window.wentHome, region: G.region, seated: G.rest.on && G.rest.id === 'crypt' && G.player.restKind === 'sit', row: JSON.parse(localStorage.getItem(G.Save.newest().key + '.w')).zone, errs: G.errs.length }; G.rest.leave(); G.run(60, 1 / 30); return o; });
   t.check('travel is between every rest point found, in whatever region, listed under each region’s name with the two ways out pinned: from the vale’s wayshrine to a bed found in the Deepwood takes hours, not an instant; the save made on arriving is taken up in the Deepwood on the bed’s own floor, standing; each map marks the points found and no other; and the way back seats you in the vale',
     far.seated && far.heads === 'The Vale,The Deepwood Road' && far.wood && far.pins === 'back,leave' && far.went && there.region === 'deepwood' && there.abed && there.hours - far.hour > 1 && there.hours - far.hour < 4 && there.row === 'deepwood' && there.kept && there.errs === 0
     && taken.region === 'deepwood' && taken.zone === 'deepwood' && Math.abs(taken.y - there.side) < 0.05 && taken.grounded && taken.afoot && taken.wood === 'hearthwick' && taken.vale === 'crypt,inn' && taken.unfound
@@ -291,32 +331,32 @@ try {
      Magicka, and 20 magicka had from somewhere else */
   const pts = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), p = G.player; G.Save.write();
-    const c = JSON.parse(localStorage.getItem('og2.save.c'));
+    const c = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c'));
     c.v = 4; delete c.attrs; delete c.points; c.level = 6; c.pending = 1; c.bonus = { hp: 20, stam: 10, mp: 28 };
     /* the bars that save had, by the rule it was made under */
     const s0 = G.S.c; s0.attrs = { vig: 0, end: 0, might: 0, fin: 0, will: 0 }; s0.bonus = { ...c.bonus }; St.recalc(); const had = [p.hpMax, p.stamMax, p.mpMax].join();
-    localStorage.setItem('og2.save.c', JSON.stringify(c));
+    localStorage.setItem(G.Save.newest().key + '.c', JSON.stringify(c));
     const ok = G.Save.read(); St.recalc(); const s = G.S.c;
-    return { ok, had, has: [p.hpMax, p.stamMax, p.mpMax].join(), attrs: [s.attrs.vig, s.attrs.end, s.attrs.might, s.attrs.fin, s.attrs.will].join(), points: s.points, pending: 'pending' in s, bonus: [s.bonus.hp, s.bonus.stam, s.bonus.mp].join(), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
+    return { ok, had, has: [p.hpMax, p.stamMax, p.mpMax].join(), attrs: [s.attrs.vig, s.attrs.end, s.attrs.might, s.attrs.fin, s.attrs.will].join(), points: s.points, pending: 'pending' in s, bonus: [s.bonus.hp, s.bonus.stam, s.bonus.mp].join(), wrote: G.Save.write() && JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).v === G.Save.version.c };
   });
   t.check('a save from before the five attributes keeps every bar it had, its choices are the matching points, and a point more is owed for each level', pts.ok && pts.has === pts.had && pts.attrs === '2,1,0,0,1' && pts.points === 6 && !pts.pending && pts.bonus === '0,2,20' && pts.wrote, JSON.stringify(pts));
   /* the flask of several effects and Alchemy (Session 3461; the character's step 5 to 6): what the flask was set to
      and held, one id each, become lists, 'plain' being none; and a character made before Alchemy has it as a minor */
   const alch = await page.evaluate(async () => {
-    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c'));
+    G.Save.write(); const c = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c'));
     c.v = 5; c.brew = 'mp_fast'; c.brewed = 'plain'; delete c.skills.alchemy; c.minors = c.minors.filter((k) => k !== 'alchemy');
-    localStorage.setItem('og2.save.c', JSON.stringify(c));
+    localStorage.setItem(G.Save.newest().key + '.c', JSON.stringify(c));
     const ok = G.Save.read(), s = G.S.c;
-    return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem('og2.save.c')).v === G.Save.version.c };
+    return { ok, brew: JSON.stringify(s.brew), brewed: JSON.stringify(s.brewed), skill: (s.skills.alchemy || []).join(), minor: s.minors.includes('alchemy') && !s.majors.includes('alchemy'), wrote: G.Save.write() && JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).v === G.Save.version.c };
   });
   t.check('a save from before the flask took several effects keeps what its flask was set to, as a list, and has Alchemy as a minor skill', alch.ok && alch.brew === '["mp_fast"]' && alch.brewed === '[]' && alch.skill === '10,0' && alch.minor && alch.wrote, JSON.stringify(alch));
   /* the Stamina Tonic became yarrow, a herb (Session 3495; the character's step 6 to 7 and the world's 1 to 2): tonics
      carried are yarrow one for one, beside any yarrow already held, and one lying on the ground is yarrow lying there */
   const herb = await page.evaluate(async () => {
-    G.Save.write(); const c = JSON.parse(localStorage.getItem('og2.save.c')), w = JSON.parse(localStorage.getItem('og2.save.w'));
+    G.Save.write(); const c = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')), w = JSON.parse(localStorage.getItem(G.Save.newest().key + '.w'));
     c.v = 6; c.inv = c.inv.filter((q) => q[0] !== 'yarrow' && q[0] !== 'tonic'); c.inv.push(['tonic', 3], ['yarrow', 2]);
     w.v = 1; w.drops = [...(w.drops || []), { k: 'test:tonic:0', id: 'tonic', n: 1, x: w.x + 30, z: w.z, y: 0, zone: w.zone, day: w.day }];
-    localStorage.setItem('og2.save.c', JSON.stringify(c)); localStorage.setItem('og2.save.w', JSON.stringify(w));
+    localStorage.setItem(G.Save.newest().key + '.c', JSON.stringify(c)); localStorage.setItem(G.Save.newest().key + '.w', JSON.stringify(w));
     const ok = G.Save.read(), s = G.S;
     return { ok, inv: s.c.inv.filter((q) => q[0] === 'yarrow' || q[0] === 'tonic').map((q) => q.join(':')).join(), drop: (s.w.drops.find((d) => d.k === 'test:tonic:0') || {}).id, v: [G.Save.version.c, G.Save.version.w].join(), wrote: G.Save.write() };
   });

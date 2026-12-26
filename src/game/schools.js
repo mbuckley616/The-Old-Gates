@@ -21,6 +21,7 @@ import { S, ITEMS } from './state.js';
 import { Input } from '../core/input.js';
 import { MOVES, HANDS } from './moves.js';
 import { strike, HIDDEN } from './combat.js';
+import { yours } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
 import { Shots } from './shots.js';
 import { LIFTS } from './lifts.js';
 import { Zones } from '../world/collide.js';
@@ -177,7 +178,7 @@ export const Schools = {
   },
   /* harm with no blow in it: a burn, a fall, a wall */
   sear(f, dmg, kx = 0, kz = 0) {
-    if (f.dead) return; dmg = Math.max(1, Math.round(dmg)); f.hp -= dmg; f.hpShown = G.t; f.centre(_a); _a.y += 0.5; G.fx?.number(_a, dmg, 'hit dull');
+    if (f.dead) return; dmg = Math.max(1, Math.round(dmg * yours())); f.hp -= dmg; f.hpShown = G.t; f.centre(_a); _a.y += 0.5; G.fx?.number(_a, dmg, 'hit dull');
     if (f.hp <= 0) f.onDie(G.player, kx, kz); else if (f.ai !== 'fight' && !this.dark) f.aggro(true);
   },
   burn(f, secs = 0) { const q = of(f); q.burn = Math.max(q.burn, G.t + (secs || TINE.burn)); if (q.chill && !q.ice) q.chill = Math.max(0, q.chill - 0.3); },

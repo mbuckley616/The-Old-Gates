@@ -33,6 +33,7 @@ import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
 import { Schools } from './game/schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Save } from './game/save.js';
+import { Picture } from './game/picture.js';   /* the picture a save keeps (Session 3598), on a line of its own */
 import { S } from './game/state.js';
 import { asked, JUMPS, runJump } from './game/jumps.js';
 import { Opening } from './game/opening.js';
@@ -83,7 +84,7 @@ async function boot() {
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 12000);
-  Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save });
+  Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save, Picture });
 
   G.landMs = Land.buildLand();
   buildSharedTextures();
@@ -240,6 +241,7 @@ async function boot() {
     Level.update(real);   /* the level's leaf, which lies over a game that goes on (ui/levelup.js) */
     renderer.info.reset();
     if (!G.noDraw) { if (G.zone !== readied) { readied = G.zone; G.post.ready(scene, camera); } G.post.render(scene, camera); }
+    Picture.frame();   /* while the last pass still holds the frame (game/picture.js; Session 3598) */
     Input.end();
   };
   const loop = (now) => {
