@@ -12,6 +12,7 @@
 //   cowl    the colour of the roll of cloth at the neck on the new body (actors/figure.js)
 import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
+export const yokeMaterial = () => lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cloak-yoke' });
 
 const hx = (h) => new THREE.Color(h), mixc = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
 const frac = (v) => v - Math.floor(v), hash = (n) => frac(Math.sin(n * 127.1 + 31.7) * 43758.5453);
@@ -131,7 +132,7 @@ function yoke(rig, spec, k, colourAt) {
         if (i < NS) { const A = first + i * NR + q, Bq = first + i * NR + (q + 1) % NR; idx.push(A, A + NR, Bq, Bq, A + NR, Bq + NR); } } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.SkinnedMesh(g, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cloak-yoke' })); m.bind(sk, rig.mesh.bindMatrix); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.name = 'cloak-yoke';
+  const m = new THREE.SkinnedMesh(g, yokeMaterial()); m.bind(sk, rig.mesh.bindMatrix); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.name = 'cloak-yoke';
   (rig.mesh.parent || rig.root).add(m); return m;
 }
 /* the cloak a body's look asks for, or null for a body that wears none */

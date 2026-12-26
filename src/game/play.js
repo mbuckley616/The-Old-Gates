@@ -91,19 +91,23 @@ function addChest(d) {
   chests.push({ def: d, zone: d.zone, group: g, lid, open: false, k: 0 });
 }
 function buildProps() {
+  /* the vale's own, now, or when the vale is first made if the game began elsewhere (main.js; Session 3669) */
+  const vale = () => {
   const defs = [...G.built.chests.map((c) => ({ ...c, zone: 'vale' })), ...G.crypt.chests.map((c) => ({ ...c, zone: 'crypt' })), { id: 'nave', zone: 'gate', x: -51, z: -62, yaw: -Math.PI / 2, reach: 1 } /* on the descent's first landing since Session 3446 */, ...GATE_CHESTS /* the rooms off the nave (world/oldgate.js; Session 3446) */];
   for (const d of defs) addChest(d);
+  for (const h of G.built.herbs) addHerb(h);
+  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' }); spots.push(...Market.spots);
+  for (const s of G.hall.spots) spots.push(s);
+  for (const s of G.crypt.spots) spots.push(s);
+  };
   G.chests = chests;                                    // for the console and a check
   /* and what a region that is loaded later has (world/regions.js, `raise`): its chests stand on its own land, so they
      are made then and not here (Session 3334) */
   const addHerb = (h) => { const mesh = plant(h); mesh.visible = false; G.scene.add(mesh); herbs.push({ def: h, mesh, taken: false, zone: h.zone || 'vale', kind: h.kind || 'moonwort' }); };
   const take = (id, out) => { for (const h of out.herbs || []) addHerb({ ...h, zone: h.zone || id }); for (const c of out.chests || []) addChest({ ...c, zone: c.zone || id }); for (const s of out.spots || []) spots.push({ ...s, zone: s.zone || id }); };   /* (one that names a room of the region's is that room's: world/gate2.js; Session 3437) */
-  G.on('built', take); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
+  if (G.built) vale();
+  G.on('built', (id, out) => (id === 'vale' ? vale() : take(id, out))); for (const id in G.builtOf) if (id !== 'vale') take(id, G.builtOf[id]);
   /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
-  for (const h of G.built.herbs) addHerb(h);
-  for (const s of G.built.spots) spots.push({ ...s, zone: 'vale' }); spots.push(...Market.spots);
-  for (const s of G.hall.spots) spots.push(s);
-  for (const s of G.crypt.spots) spots.push(s);
 }
 function syncProps() {
   for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
@@ -217,7 +221,7 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
-  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt';
+  G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; if (G.hall) { G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt'; }
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
   G.sky.setInterior(out ? null : G.rooms && G.rooms[name] ? G.rooms[name].light : name === 'crypt' ? G.crypt.light : G.hall.light);
   syncProps();

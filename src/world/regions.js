@@ -105,6 +105,7 @@ export function farHeight(x, z) {
    hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
 export function raise(id) {
+  if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
   const out = def.build(g, Zones[id]) || {}; out.group = g; G.scene.add(g);
@@ -117,7 +118,8 @@ export function raise(id) {
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
   const t0 = performance.now();
-  G.region = id; Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); G.water.region(def); root(id); raise(id);
+  const made = G.region === null && Land.region() === def;   /* the start's own: its ground, its trees and its rocks were cut from this land a moment ago (main.js; Session 3669) */
+  G.region = id; if (!made) { Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); } G.water.region(def); root(id); raise(id);
   G.emit('region', id); landAhead();
   return (G.regionMs = performance.now() - t0);
 }

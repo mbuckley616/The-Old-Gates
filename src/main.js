@@ -8,6 +8,7 @@ import { Grass } from './render/grass.js';
 import { Water } from './render/water.js';
 import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
+import { prime } from './render/primer.js';   /* the shaders of a start, asked for before anything else (Session 3669) */
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
 import { CaveDark } from './world/cavedark.js';   /* the eyes of what stands in a dark cave (Session 3488) */
@@ -15,7 +16,7 @@ import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
-import { root, regionOf, landAhead } from './world/regions.js';
+import { REGIONS, root, regionOf, landAhead } from './world/regions.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
@@ -90,24 +91,26 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 12000);
   Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save, Picture });
 
-  G.landMs = Land.buildLand();
+  /* The land the start is made on: the vale, which the title looks out over, or the region a jump-in opens in. A link to the
+     Deepwood used to make the whole vale first and put it away unseen, three seconds of the wait; it is made now when
+     somebody goes there (`raiseVale`; Session 3669) */
+  const link = asked && JUMPS[asked] ? asked : Perf.wanted === 'run' ? Perf.spots[0].jump : null, first = link ? regionOf(JUMPS[link].zone || 'vale') : 'vale';
+  G.sky = new Sky(scene); G.post = new Post(renderer); const primeGround = prime(G, REGIONS[first], !!link);   /* the card works on the shaders while the land is made here */
+  G.landMs = Land.use(REGIONS[first]); primeGround();
   buildSharedTextures();
-  G.sky = new Sky(scene);
   G.terrain = new Terrain(scene);
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  root('vale');   /* the vale's trees and rocks, solid (world/regions.js) */
-  G.built = G.builtOf.vale = buildVale(scene);   /* a region's own is made when it is first loaded (world/regions.js, `raise`) */
-  G.hall = buildHall(scene);
-  G.crypt = buildCrypt(scene);
-  G.post = new Post(renderer);
+  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
+  if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
+  else G.region = null;   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
-  G.life = new Lives(scene);   /* every region's, by its own table (Session 3493) */
+  G.life = new Lives(scene, first);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
-  for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale';
-  G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps;
+  if (G.built) { G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps; }
+  else G.raiseVale = () => { G.raiseVale = null; makeVale(); G.fx.smokes.push(...G.built.smokes); G.fx.fires.push(...G.built.fires, ...G.hall.fires, ...G.crypt.fires); G.fx.lamps.push(...G.built.lamps); spawnFolk(); G.emit('built', 'vale', G.built); };
 
   Input.init(canvas);
   /* (G.mouseFree: something on screen is being clicked with the game going on under it; the look on the glass, game/opening.js) */
@@ -115,7 +118,7 @@ async function boot() {
   G.cam = new Cam(camera);
   G.player = new Player(Land.PLACES.spawn.x, Land.PLACES.spawn.z);
   G.actors.push(G.player);
-  spawnFolk(); wireAlly();
+  if (G.built) spawnFolk(); wireAlly();
   wireCrown();   /* the Crown's posts and who stands in for their soldiers in a fight (actors/crown.js) */
   wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   pieceSwitch(() => !!figureLevel());
@@ -171,12 +174,11 @@ async function boot() {
   }).catch((e) => console.error('audio', e));
 
   // the title: the vale from the crypt hill, the door on the far wall
-  const tp = new THREE.Vector3(36, Land.heightAt(36, 512) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
+  const tp = new THREE.Vector3(36, (link ? 60 : Land.heightAt(36, 512)) + 16, 512), ta = new THREE.Vector3(52, 46, -430);
   G.cam.frame(tp, ta, 46, 0.01); G.cam.cutK = 1;
   fadeTo(0, 2.4);
   // the address may ask for one moment of the game, or for the list of them (game/jumps.js), or for the numbers (perf.js)
-  if (asked && JUMPS[asked]) runJump(asked);
-  else if (Perf.wanted === 'run') runJump(Perf.spots[0].jump);
+  if (link) runJump(link);
   else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
   else if (!continueGame()) startNew('Wanderer');
   if (new URLSearchParams(location.search).has('music')) import('./musicpage.js').then((m) => m.open());   /* index.html?music: every piece of music, to listen to (Session 3450) */
