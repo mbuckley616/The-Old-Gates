@@ -28,6 +28,7 @@
 import { G } from '../game/ctx.js';
 import { makeMood, moodTick, moodPull, setMood, baseMood, feel, MOODS, MOOD_NAMES, TUNE as MOODTUNE } from './mood.js';
 import { temperOf } from './mood-wire.js';
+import { talkViewTick } from '../game/talkview.js';   /* the view on the one spoken to, moved once a frame after the heads have (Session 3658) */
 
 export const FACE = 12, HEAD = 30;
 /* how far an eye turns in its socket (radians): outward and inward the same, less up than down */
@@ -295,6 +296,7 @@ export function gazeTick(g, dt, s) {
   /* the dead: shut, and still */
   if (rig.shut) { if (g.lid !== g.shut) { g.lid = g.shut; m.lids.quaternion.set(Math.sin(g.shut * 0.5), 0, 0, Math.cos(g.shut * 0.5)); } return; }
   if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
+  talkViewTick(dt);
   g.t += dt; g.at = G.t; if (!g.listed && !s.page) { g.listed = true; AUTO.push(g); }   /* (the page's figure stands in a scene of its own: nobody sees it) */
   if (dt > 0 && g.t >= g.next) think(g, s);   /* (not on the tick of no time a body is made with: nobody owns it yet) */
   const far = !!s.far, n = b.neck, h = b.head, mine = G.player && G.player.rig === rig;
