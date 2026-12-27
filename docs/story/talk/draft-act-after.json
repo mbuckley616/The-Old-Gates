@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 116,
  "build": "",
- "at": "2026-12-27T21:00:00.000Z",
+ "at": "2026-12-27T19:39:08.000Z",
  "src": "docs/story/talk/draft-act-after.json",
  "starts": [
   {
@@ -40,7 +40,7 @@
   "sit": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Sit, if you can. I can’t stand, so I won’t."
     }
    ],
@@ -121,7 +121,7 @@
   "cameback": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You came back. Good."
     }
    ],
@@ -202,7 +202,7 @@
   "tea": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I won’t offer tea. There isn’t any. Sit anyway."
     }
    ],
@@ -283,7 +283,7 @@
   "ask": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Two things. My legs won’t carry me that far and I need to know. Go to the forge — Bram went out there, I watched him fall. Then walk to the oratory. Brother Oswin was inside when it started. The door is stone and heavy and I think he’s alive in there, but I can’t walk that far to check. See to both of them and come back to me. Then I’ll tell you what I’ve been holding."
     }
    ],
@@ -308,7 +308,7 @@
   "ask1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Thank you. Bram first or Oswin first — either way. Just come back."
     }
    ],
@@ -326,7 +326,7 @@
   "ask2": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Something I showed you once, that matches something that has been carved onto my west wall. That is the whole answer. You’ll see the rest when you’ve checked on the others. Go. Please."
     }
    ],
@@ -344,7 +344,7 @@
   "bram": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I know. I felt it when you walked in. You don’t have to say the rest — not yet. Later.\n\nI was watching through the window when it happened. I saw enough. Thank you for going to him."
     }
    ],
@@ -362,7 +362,7 @@
   "bram1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Brother Oswin. He stayed inside the oratory when it started — I heard him barring the door. The door is stone and heavy; I believe he is alive in there. I cannot walk that far. Please — go and see."
     }
    ],
@@ -380,7 +380,7 @@
   "oswin": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Thank God. Truly. I’ve been sitting here trying not to imagine the worst of it for him. That’s one piece of news I needed and couldn’t get for myself."
     }
    ],
@@ -398,7 +398,7 @@
   "oswin1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Bram. He went out into the yard of the forge when they came. I watched him go. I watched him fall. Please — please walk to the forge and tell me what you see. I need to know for certain."
     }
    ],
@@ -416,7 +416,7 @@
   "both": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Thank you for going. Bram — no, you don’t have to say it. I watched it from the window. Someone going to him was what I needed. I’ll grieve him. Later. Right now this is what I need you to do. Under that floorboard. No — the one next to the hearth. Yes. Bring it up. That’s the one."
     }
    ],
@@ -434,7 +434,7 @@
   "thirty": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Thirty years. I made this when I was a younger woman than you probably think, and I couldn’t read what was on the floor then and I still can’t. But last summer — last summer someone carved something on the outside of my cottage that matches this. Not the same. Mirrored. Inverted. Like someone who could read it, rewriting it.\n\nTake this to Thurstan in Ironhaven. Tell him Edna sent it and tell him the mark on my west wall is dated — I haven’t scrubbed it. He’ll know what that means."
     }
    ],
@@ -473,7 +473,7 @@
   "never": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "No. I told you I’d read four tongues and seen a ring. I should have told you I’d stopped sleeping with my back to that wall."
     }
    ],
@@ -498,7 +498,7 @@
   "first": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "The gate first. That door burned, and then we did.\n\nI went into it once, and came out, and said nothing. You go in and come out and tell somebody."
     }
    ],
@@ -516,7 +516,7 @@
   "name": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Good. And — one thing more. Thurstan has been sitting on a name. He’ll share it with you when he sees what I’ve sent. Don’t press him for it on the road. Wait till you’re in his office with the door shut. That’s a scholar’s conversation, not a market one. Go now."
     }
    ],
@@ -536,7 +536,7 @@
   "gone": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "You’re still here, and it’s still in your bag. I can see the corner of it."
     }
    ],
@@ -561,7 +561,7 @@
   "what": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You tell me what you saw on the way in and I’ll tell you which of them were ours. Bram went out at the forge. He went out the way he was going to. Corwin got the children into his wagon and drove them east — I don’t know how far they got before nightfall. Mira and Barnaby and Tom and Nessa went together up the Ironhaven road. Sera fought. I watched her fight. I didn’t see her after."
     }
    ],
@@ -593,7 +593,7 @@
   "whodid": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "I have a guess and Thurstan has the name. I’ll keep mine to myself tonight. What came to Ashenmoor were the kind of things that come out of the old gates. More than I’d ever seen. They didn’t come to fight. They came to erase."
     }
    ],
@@ -618,7 +618,7 @@
   "worse": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Oh, I was. I walked out of the cottage with my hip broken and sat down against the garden wall and counted the ones I could hear screaming. When I’d counted everyone I knew, I pulled myself back inside and I watched the rest through the window. My hip will mend. The counting won’t."
     }
    ],
@@ -643,7 +643,7 @@
   "leave": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I told them to go and I told myself I’d follow. I haven’t, yet. My knees were giving before this and they’re giving more now. And I wanted to see the village once more in daylight, whatever state it was in. That’s the honest answer. Everything else is pride."
     }
    ],
@@ -661,7 +661,7 @@
   "gate": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Still there. Ronan’s still in front of it. What was holding things in is what broke. If you go in, be careful. I won’t be patching you up this time."
     }
    ],
@@ -679,7 +679,7 @@
   "ringm": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind."
     }
    ],
@@ -704,7 +704,7 @@
   "ringt": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "The marks are changed. Don’t tell me they aren’t; I can see the sky from here.\n\nYou took from it. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how."
     }
    ],
@@ -729,7 +729,7 @@
   "noticed": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Something did. I felt it in my teeth from here."
     }
    ],
@@ -747,7 +747,7 @@
   "knocked": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "You knocked, and I got up. I don’t know why I could do it for you."
     }
    ],
@@ -807,7 +807,7 @@
   "held": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Come in. The door held. It’s the one thing that did."
     }
    ],
@@ -867,7 +867,7 @@
   "up": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You should sit. I got as far as the bar, that once. I won’t get up again. I’m sorry."
     }
    ],
@@ -927,7 +927,7 @@
   "edna": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Edna. Edna is alive then. I didn’t know — I heard her cry out near the end and then nothing, and I thought — tell her I’m sorry I wasn’t the one who went out. Tell her that. And tell her I’m alive, and I will come see her when I can walk that far."
     }
    ],
@@ -952,7 +952,7 @@
   "edna1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "She knows me. She knows what I am. She’s a better judge of men than the men she judges."
     }
    ],
@@ -970,7 +970,7 @@
   "made": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I’m alive. That’s as much as I can honestly claim today.\n\nEdna — have you seen Edna? I haven’t heard anything from her cottage. I’ve been sitting here imagining and unable to walk that far to know."
     }
    ],
@@ -988,7 +988,7 @@
   "made1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Thank you. Tell her I’m alive. Tell her I will come to her when I can walk the distance. And tell her I’m sorry I wasn’t the one who went out."
     }
    ],
@@ -1006,7 +1006,7 @@
   "owhat": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Someone pounded on the door. I know who — I recognized the voice. One of the Glenn children, the middle one. I didn’t open it. I heard her for a while and then I didn’t. That was perhaps an hour in. I stopped counting after that. There were other voices. I didn’t know all of them."
     }
    ],
@@ -1038,7 +1038,7 @@
   "owhat1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I know. I know that. I am a grown man who did not open a door when a child was dying behind it, and I know with my whole intellect that opening the door would have meant both of us dying in the next minute. I know that. It does not help."
     }
    ],
@@ -1056,7 +1056,7 @@
   "owhat2": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "It does. Someone needs to remember the names and someone needs to say the last words over what can be found. I will do both of those things. Tomorrow. Today I cannot."
     }
    ],
@@ -1074,7 +1074,7 @@
   "fight": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I am not a fighting man. I haven’t been since I was seventeen and I went to the capital and saw what a fighting man actually was, and came home and asked the old priest here to teach me something else. I would have died in the first minute. I would have saved no one. All of that is true. All of that can be true and the shame can still be the shape it is."
     }
    ],
@@ -1099,7 +1099,7 @@
   "fight1": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I know. I’ll get to knowing it. Give me time."
     }
    ],
@@ -1117,7 +1117,7 @@
   "stay": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I’ll walk to Ironhaven when my legs work. Not tonight. There’s work here first — the people I can find, I will say the words over. I don’t want company for it. It isn’t a brave thing I’m doing. It’s the only thing I know how to do, and it still has to be done."
     }
    ],
@@ -1135,7 +1135,7 @@
   "ogate": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever he did, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Thurstan I said so. He’ll understand what I mean."
     }
    ],

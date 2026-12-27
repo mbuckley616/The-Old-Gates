@@ -131,12 +131,41 @@ const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', '
 const NEAR_HEAD = 'uniform float uNear;\n', NEAR_CUT = /* glsl */`
 if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.3, 1.0, smoothstep(uNear * 0.8, uNear, nd_))) discard; }
 `;
+/* Both sides of every face (Session 3784; Michael, 27 Dec 2026: "a LOT of instances of meshes being invisible from one side").
+   A face used to be drawn from its front alone, so whatever was not closed all round (an awning, a roof's underside, the back of
+   a wall) was seen through from behind. Now what `lambert` makes is drawn from both sides unless its maker names a side, its
+   light falling on the side that is looked at. What this keeps as it was:
+   - of two faces back to back in one plane, as cloths were made, the one that faces the eye is seen: a back is drawn a
+     two-thousandth of its distance further off, or the two would flicker in one another;
+   - a shadow is cast by the faces it always was (`shadowSide`), and one that falls on a back is asked for on the side looked at;
+   - what is closed on every side says so (kit.js, `box`), and its backs are thrown away before they are drawn: nobody sees them, and
+     a view that has no room and stands inside a post is not shown the inside of the post;
+   - where the view itself has gone through a wall or a banner, by a step, and the player is on its other side, that one face is
+     let through as it always was: a face's own plane, asked at its corners, so nothing is worked out for a pixel */
+const BOTH = /* glsl */`
+#ifdef DOUBLE_SIDED
+{ vec3 face_ = normalize(transformedNormal); float back_ = dot(face_, mvPosition.xyz);
+  if (back_ > 0.0) gl_Position.z -= projectionMatrix[3][2] * 0.0005;
+#ifdef USE_SKINNING
+  if (back_ > 0.2 * length(mvPosition.xyz))
+#else
+  if (back_ > 0.0 && back_ < 0.7 && dot(face_, (viewMatrix * vec4(uPlayer + vec3(0.0, 1.2, 0.0), 1.0)).xyz - mvPosition.xyz) > 0.0) gl_Position.z = gl_Position.w * 2.0;
+  if (back_ > 0.0)
+#endif
+    transformedNormal = -transformedNormal; }
+#endif
+`;
+/* `&sides=one` on a link draws them from the front alone, as it was before Session 3784, to feel on a graphics card what the backs cost. To turn it down for good: `ONE = true` */
+const ONE = new URLSearchParams(location.search).get('sides') === 'one';
+export const bothSides = (mat) => { if (ONE) return mat; mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; mat.forceSinglePass = true; return mat; };
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
+//   vlast: after the place on the screen is worked out
 //   fpars/fcolor/fnormal/flight/ffinal: fragment declarations; albedo; normal; after lighting (outgoingLight); last
 export function patch(mat, o = {}) {
-  const key = 'og' + (o.key || keyN++);
+  const both = mat.side === THREE.DoubleSide && mat.shadowSide === THREE.BackSide, key = 'og' + (o.key || keyN++) + (both ? ':2' : '');
+  const turned = (t) => (both && t ? t.replace(/normalize\(vWN\)(?! \* \(gl_FrontFacing)/g, '(gl_FrontFacing ? normalize(vWN) : -normalize(vWN))') : t || '');   /* what a surface is drawn by is the side looked at */
   mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key);
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
@@ -147,18 +176,18 @@ export function patch(mat, o = {}) {
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + (o.vpars || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vnormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vmain || ''))
-      .replace('#include <project_vertex>', WPOS + '#include <project_vertex>');
+      .replace('#include <project_vertex>', WPOS + '#include <project_vertex>\n' + (o.vlast || '') + (both ? '\n#define TIED\n' + BOTH : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? NEAR_CUT : '') + (o.fcolor || ''))
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
-      .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
-      .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
+      .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
+      .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
   };
   return mat;
 }
-export const lambert = (opts, o) => patch(new THREE.MeshLambertMaterial(opts), o);
+export const lambert = (opts, o) => { const m = new THREE.MeshLambertMaterial(opts); return patch(opts.side === undefined && !opts.transparent ? bothSides(m) : m, o); };
 
 // A rim of sky light on the edge facing away from the eye: lifts figures and props off the ground behind them.
 export const RIM = /* glsl */`

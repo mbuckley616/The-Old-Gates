@@ -82,6 +82,8 @@ function words(K) {
     if ((m = /^S\.w\.sigil === '(seal|tear)'$/.exec(a))) return m[1] === 'seal' ? 'after you locked the ring' : 'after you broke the ring';
     if ((m = /^S\.c\.quests\.(\w+)\.n$/.exec(a))) return 'once you have made a start on it';
     if ((m = /^patrol\('(\w+)'\)$/.exec(a)) && PATROL[m[1]]) return PATROL[m[1]];   /* a patrol soldier's line (PATROL_WHEN, src/game/quests.js; Session 3532) */
+    if (/^!G\.selling \|\| G\.selling\(id\)$/.test(a)) return 'at their own counter';   /* not of an evening at the inn (actors/folk-day.js; Session 3588) */
+    if (a === '!paid(\'vale-room\')') return 'while you do not rent a room there';
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
     unknown.add('when: ' + a); return 'in some cases';
   };
