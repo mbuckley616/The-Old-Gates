@@ -29,6 +29,10 @@ import { IRON } from './iron-scores.js';   /* Ironhaven's three (Session 3570; g
 //   tone   it is heard from outside: nothing much above `tone` Hz of it, as through a door and a wall
 //   room   it is played in a room: none of it goes to the hall, a little to a short close echo instead
 //   coast  it wants the harpsichord, the squeezebox or the harp of the Gilded Coast (Session 3733), fetched likewise
+//   big    it wants the whole orchestra: trumpets, tuba, basses, violas, drums and cymbals (Session 3794), fetched likewise, and waited
+//          for longer. `fetch('big')` asks for them ahead of time
+//   back   the beat it goes back to when it comes round, and where it begins: what stands before that is an opening,
+//          heard only when it is cued. `cue(id)`: the piece goes to its first beat, on the next beat if it is playing
 //   twin   another piece that is the same players at the same moment (the evening's tune from the street, and from
 //          inside the inn). One begun while its twin plays is begun where the twin is, to the note, and the two
 //          change places in TWIN seconds: walking in at the door the tune does not start again, it comes nearer.
@@ -36,22 +40,22 @@ const WOOD = { ...WOODS, ...TOWNS, ...IRON, ...VAULT }, WOOD_KEYS = Object.keys(
 import { stage, hallOn, record, sound, release, sweep } from './orchestra.js';
 
 /* LEVEL: set by the meter (tools/music.mjs) so that the three sit where the vale's own music does; nobody has heard it */
-const LOOK = 0.25, WAIT = 2.5, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2, TWIN = 0.45, ROOM = { secs: 0.5, wet: 0.22 };   /* ROOM.secs is audio.js's own room's */
-const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb', 'sq'];
-let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, coast = null, snug = null, wanted = null, night = 0;
+const LOOK = 0.25, WAIT = 2.5, WAIT_BIG = 9, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2, TWIN = 0.45, ROOM = { secs: 0.5, wet: 0.22 };   /* ROOM.secs is audio.js's own room's */
+const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb', 'sq', 'tr', 'tu', 'cb', 'va'];
+let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, coast = null, big = null, snug = null, wanted = null, night = 0;
 //   clock  it is laid against a clock that is not its own (the Vault's water going; Session 3649): `Wood.clock(id, fn)`, where `fn` is how
 //          many seconds in it should be, or null for its own time. It is begun there, with whatever should already be sounding, is
 //          put right whenever the two part (a pause, a death, a save taken up), and is played once: at its end it is over.
 const clocks = {}, DRIFT = 0.35;
 const told = (k) => { const s = WOOD[k].clock && clocks[k] ? clocks[k]() : null; return Number.isFinite(s) ? s : null; };
 const st = {};
-const still = () => ({ S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 });
+const still = () => ({ S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0, cue: false });
 for (const k of WOOD_KEYS) st[k] = still();
 
 function build() {
   top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); door = hallOn(ctx, top);
-  WOOD_KEYS.forEach(wire);
 }
+/* a piece's own stage, made the first time it is wanted: all of them at once was a third of a second in one frame (Session 3794) */
 function wire(k) {
     const s = st[k], P = WOOD[k]; s.g = ctx.createGain(); s.send = ctx.createGain(); s.g.gain.value = 0; s.send.gain.value = 0;
     let dry = top, wet = P.room ? room() : door;
@@ -83,25 +87,28 @@ function begin(k, when) {
     s.on = true; s.pending = -1; s.offAt = -1; s.begun++; return;
   }
   let from = 0;
-  if (s.pos >= 0) { const m = P.marks.find((b) => b >= s.pos - 1e-6); if (m === undefined) s.lap++; else from = m; }
+  if (s.cue) { s.cue = false; s.lap = 0; } else if (P.back && s.pos < 0) from = P.back;
+  else if (s.pos >= 0) { const m = P.marks.find((b) => b >= s.pos - 1e-6); if (m === undefined) { s.lap++; from = P.back || 0; } else from = m; }
   s.t0 = when - from * 60 / P.bpm; s.at = 0; while (s.at < rows.length && rows[s.at][0] < from - 1e-6) s.at++;
   s.on = true; s.pending = -1; s.offAt = -1; s.begun++;
 }
 function halt(k, now, secs) { const s = st[k], P = WOOD[k]; if (s.on) { s.pos = ((now - s.t0) * P.bpm / 60) % P.beats; release(s.S, now, secs); } s.on = false; s.pending = -1; s.offAt = -1; }
 
 export const Wood = {
-  join(c, dest) { ctx = c; out = dest; top = door = rec = winds = town = coast = snug = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1 }); },
+  join(c, dest) { ctx = c; out = dest; top = door = rec = winds = town = coast = big = snug = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1, cue: false }); },
   hour(n) { night = Number.isFinite(n) ? n : 0; },
   /* which time round a piece is on, set for tools/music.mjs, which renders each of them */
   round(id, lap) { if (st[id]) st[id].lap = lap; },
   has(id) { return !!WOOD[id]; },
   /* more pieces, in the scores' own form, from files that come after the start (world/coast-parts.js, `scores`; Session 3697) */
-  add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); if (top) wire(k); } },
+  add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); } },
+  cue(id) { if (st[id]) st[id].cue = true; },
+  fetch(set) { if (!ctx) return; if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (set === 'coast' && !coast) coast = record(ctx, 'coast'); if (set === 'big' && !big) big = record(ctx, 'big'); },
   clock(id, fn) { clocks[id] = fn; },
   get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
   /* what is playing, for a check that has no ears and for the page that lists the music */
   state() {
-    const o = { want: wanted, night, recorded: !!(rec && rec.ready && winds && winds.ready && (!town || town.ready) && (!coast || coast.ready)), failed: !!((rec && rec.failed) || (winds && winds.failed) || (town && town.failed) || (coast && coast.failed)), bytes: (rec ? rec.bytes : 0) + (winds ? winds.bytes : 0) + (town ? town.bytes : 0) + (coast ? coast.bytes : 0), asked: !!winds, town: !!town, pieces: {} };
+    const o = { want: wanted, night, recorded: !!(rec && rec.ready && winds && winds.ready && (!town || town.ready) && (!coast || coast.ready) && (!big || big.ready)), failed: !!((rec && rec.failed) || (winds && winds.failed) || (town && town.failed) || (coast && coast.failed) || (big && big.failed)), bytes: (rec ? rec.bytes : 0) + (winds ? winds.bytes : 0) + (town ? town.bytes : 0) + (coast ? coast.bytes : 0) + (big ? big.bytes : 0), asked: !!winds, town: !!town, pieces: {} };
     for (const k of WOOD_KEYS) { const s = st[k], P = WOOD[k]; o.pieces[k] = { on: s.on, waiting: s.pending >= 0, lap: s.lap, beat: s.on && ctx ? +(((ctx.currentTime - s.t0) * P.bpm / 60) % P.beats).toFixed(2) : -1, level: s.g ? +s.g.gain.value.toFixed(3) : 0, begun: s.begun }; }
     return o;
   },
@@ -112,8 +119,8 @@ export const Wood = {
     if (cut) { for (const k of WOOD_KEYS) if (st[k].g) { halt(k, now, 0.1); fade(st[k], 0, now, 0.03); } wanted = null; }
     if (id === wanted) return;
     wanted = id;
-    if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (WOOD[id].town && !town) town = record(ctx, 'town'); if (WOOD[id].coast && !coast) coast = record(ctx, 'coast'); }
-    if (!top) return;
+    if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (WOOD[id].town && !town) town = record(ctx, 'town'); if (WOOD[id].coast && !coast) coast = record(ctx, 'coast'); if (WOOD[id].big && !big) big = record(ctx, 'big'); }
+    if (!top) return; if (id && !st[id].g) wire(id);
     for (const k of WOOD_KEYS) {
       const s = st[k];
       if (k === id) { fade(s, WOOD[k].gain || 1, now, twinOn(k) ? TWIN : IN); s.offAt = -1; if (!s.on && s.pending < 0) s.pending = now; }
@@ -125,13 +132,16 @@ export const Wood = {
     for (const k of WOOD_KEYS) {
       const s = st[k], P = WOOD[k];
       if (s.pending >= 0 && !s.on) {
-        const ready = (rec.ready || rec.failed) && (winds.ready || winds.failed) && (!P.town || !town || town.ready || town.failed) && (!P.coast || !coast || coast.ready || coast.failed);
-        if (!(ready || now - s.pending > WAIT)) continue;
+        const ready = (rec.ready || rec.failed) && (winds.ready || winds.failed) && (!P.town || !town || town.ready || town.failed) && (!P.coast || !coast || coast.ready || coast.failed) && (!P.big || !big || big.ready || big.failed);
+        if (!(ready || now - s.pending > (P.big ? WAIT_BIG : WAIT))) continue;
         begin(k, now + 0.08);
       }
       if (!s.on) continue;
       if (s.offAt >= 0 && now >= s.offAt) { halt(k, now, 0.3); continue; }
       const b = 60 / P.bpm, rows = rowsOf(P);
+      if (s.cue) {   /* what is held gives way over a second and a half, under the opening's first notes */
+        const at = s.t0 + Math.ceil((now + 0.08 - s.t0) / b) * b; release(s.S, now + 0.05, 1.5); s.t0 = at; s.at = 0; s.lap = 0; s.cue = false;
+      }
       if (P.clock) {
         const c = told(k); if (c !== null && Math.abs(now - s.t0 - c) > DRIFT) { s.t0 = now - c; s.at = 0; while (s.at < rows.length && rows[s.at][0] * b < c) s.at++; }
         if (now - s.t0 >= P.beats * b + 0.6) { s.on = false; s.offAt = -1; continue; }   /* over: what still rings is let ring */
@@ -144,7 +154,7 @@ export const Wood = {
           for (const m of midis) sound(s.S, ins, t, m, len * b * (HELD.includes(ins) ? 0.97 : 1), vel, o || undefined);
         }
         if (until < P.beats || P.clock) break;
-        s.t0 += P.beats * b; s.at = 0; s.lap++;
+        const back = P.back || 0; s.t0 += (P.beats - back) * b; s.at = 0; while (s.at < rows.length && rows[s.at][0] < back - 1e-6) s.at++; s.lap++;
       }
       sweep(s.S);
     }

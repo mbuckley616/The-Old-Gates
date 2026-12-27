@@ -8,6 +8,7 @@ const port = (a, b) => [PORT.x + PORT.d[0] * a + PORT.n[0] * b, PORT.z + PORT.d[
 const WATCH = [
   post('arch', 'palace', 36, [['n', 97.6, -416.6, W, 1, 't'], ['s', 97.6, -403.4, W, 1, 't']]),
   post('court', 'palace', 36, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['' + i, X0, GATE_Z, N, 1, 1]), { drill: true, at: [X0, GATE_Z - 33] }),
+  post('fountain', 'palace', 36, [['a', X0 + 15.5, -424.5, -2.35, 1, 't'], ['b', X0 - 27.5, -399.5, W, 1, 't']]),   /* (one by the water, one at the Avenue's mouth; Session 3797) */
   post('gate', 'palace', 36, [['w', X0 - 6.1, GATE_Z - 1.6, N, 1, 't'], ['e', X0 + 6.1, GATE_Z - 1.6, N, 1, 't']]),
   post('south', 'palace', 36, [['w', X0 - 6.4, 24.8, S, 1, 't'], ['e', X0 + 6.4, 24.8, S, 1, 't']]),
   post('stair', 'palace', 36, [['w', X0 - 6.5, -474, S, 1, 't'], ['e', X0 + 6.5, -474, S, 1, 't']]),
