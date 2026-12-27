@@ -1,5 +1,9 @@
 # How healing should work: the flask, potions, or both
 
+**No longer how it works.** What was built is the flask, which a rest fills, with drinks that do more than heal
+(`game/brew.js`), and the Healing Draught as a pickup that refills one drink where it lies and is never carried, sold or
+in a chest (`refill`, `game/state.js`). This page is kept for its reasons.
+
 *A local helper session, 23 Dec 2026 (Session 3429). This game's own design page, as `three-ways-to-fight.md` is. It
 answers Michael's note on the critic's question (#2831) and ends in one choice for him. Nothing here is built, and
 every number proposed is a first guess to be set by play. The numbers under "Today" are measured.*

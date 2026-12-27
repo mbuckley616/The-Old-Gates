@@ -340,6 +340,7 @@ ${HOLE}
      face (Session 3316's note, his of 18 Dec: "the whole cliffside does not feel organic"). Where the surface itself is far
      steeper than the normal read says, it is the surface's slope that counts, near, where the grid is full */
   vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
+  if (vWN.y > 1.0005) nFlat = nrmW;   /* the strip hung under a square's edge (chunkGeo) is no cliff: drawn as rock, a pixel here and there of it was a dotted line across the grass from high up (Session 3770) */
 #ifdef SCARP   /* and from as far as the city: a brink's turf ran down the drop in green panels where the land is drawn coarsely */
   float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(1800.0, 1400.0, length(vWPos - cameraPosition));
 #else
@@ -450,7 +451,7 @@ function chunkGeo(cx, cz, lod) {
     const k = gj * GN + gi;
     if (drop && (gi === 0 || gj === 0 || gi === GN - 1 || gj === GN - 1)) drop = 110;
     pos[p] = gi * Land.RES - Land.HALF; pos[p + 1] = H[k] - drop; pos[p + 2] = gj * Land.RES - Land.HALF;
-    nor[p] = 0; nor[p + 1] = 1; nor[p + 2] = 0; p += 3;
+    nor[p] = 0; nor[p + 1] = drop && drop < 110 ? 9 : 1; nor[p + 2] = 0; p += 3;   /* 9 tells the shader it is a hung strip's foot; at the region's own rim it is a face to be seen */
   };
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) put(i0 + i * step, j0 + j * step, 0);
   const drop = step * Land.RES * 1.6 + 1;
