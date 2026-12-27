@@ -182,7 +182,7 @@ function kneeling(rows) {
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
    same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
    3799; the entry has the figures). Of its health, and of its strength */
-const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.76, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.85, 0.75] };
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.85, 0.75] };
 function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
 G.on('foes', ease);
 function tick(dt) {
