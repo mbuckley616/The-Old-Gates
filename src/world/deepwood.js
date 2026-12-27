@@ -38,6 +38,7 @@ import { buildNests } from './nests.js';   /* the spiders' nests among the great
 import { buildWayshrines } from './wayshrines.js';   /* the Deepwood's wayshrines (Session 3487), on a line of its own */
 import { buildLair, lairLand, lairBare, FOES as LAIR_FOES } from './lair.js';   /* the troll's lair at the western mountains' foot (Session 3436) */
 import { greywatch } from './greywatch.js';   /* Greywatch, the fort between Droichead and Thorngate (Session 3481), on a line of its own */
+import { G } from '../game/ctx.js';   /* whether the way north is open (Session 3700), on a line of its own */
 import { herbRows } from './herbs.js';   /* yarrow by the waystone (Session 3495) */
 
 const DEARG = [[-1024, -250], [-860, -300], [-700, -290], [-520, -200], [-330, -170], [-150, -200], [-40, -200], [90, -260], [260, -350], [450, -390], [640, -420], [820, -455], [1024, -470]];
@@ -507,7 +508,7 @@ const PACKS = [
 export const DEEPWOOD = {
   /* the pass (Session 3332): out of the east edge onto the vale's west road */
   origin: ORIGIN, ways: [{ id: 'pass', to: 'vale', edge: 'e', at: 360, half: 100 },
-    { id: 'grise', to: 'ironhaven', edge: 'n', at: 660, half: 100, shut: true }],   /* north to Ironhaven, beyond La Porte Grise: joined and shut (world/ironhaven.js; Session 3530) */
+    { id: 'grise', to: 'ironhaven', edge: 'n', at: 660, half: 100, get shut() { return !(G.act && G.act.road()); } }],   /* north to Ironhaven, beyond La Porte Grise: joined and shut (world/ironhaven.js; Session 3530) */
   /* the plan's tiers (backlog 4.4): 2 on the road and the farmland, 3 in the close wood north of An Dearg. And the names
      of its places, as the vale's: [x, z, within, the name], the map's own and only of what is there to stand at */
   life: () => WOODLIFE,   /* what lives in it: the table render/life.js reads (world/woodlife.js; Session 3493) */

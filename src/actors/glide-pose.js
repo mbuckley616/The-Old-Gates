@@ -13,10 +13,10 @@ import { clamp, lerp, smooth, angDelta } from '../core/util.js';
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const _q = new QT(), _ax = new V3(), _m = new THREE.Matrix4(), _E = new THREE.Euler();
 /* `lean` the chest's lean at a full drift, in radians (39 degrees), `still` the part of it one leans who is not moving yet or is
-   held by a wall; `hips` and `legs` the parts of it those take; `trail` how far ahead of the body's turning the legs are
+   held by a wall, `deep` how much more of it there is at a drift's sprint, and `far` how much farther the legs are left then; `hips` and `legs` the parts of it those take; `trail` how far ahead of the body's turning the legs are
    left, in seconds of it; `stroke` one sweep of the arms out and back, in seconds; `rise` how far the body goes up and down
    with it, in metres either way. First guesses, by eye */
-export const LOOSE = { lean: 0.68, still: 0.42, hips: 0.66, legs: 1, trail: 5, stroke: 3.1, rise: 0.05 };
+export const LOOSE = { lean: 0.68, still: 0.42, deep: 0.42, far: 0.3, hips: 0.66, legs: 1, trail: 5, stroke: 3.1, rise: 0.05 };
 
 // a spring: s is [where, how fast]; w how quick, z how soon it settles (under 1 it swings past)
 function spring(s, to, w, z, h) { s[1] += ((to - s[0]) * w * w - 2 * z * w * s[1]) * h; s[0] += s[1] * h; return s[0]; }
@@ -32,11 +32,11 @@ export class Air {
   }
   // lie: how far forward the glide has the whole body laid, in radians
   step(an, dt, s, on, lie) {
-    const h = clamp(dt || 0, 0, 0.05), V = s.hover || 0, loose = s.missile ? 0 : 1, go = on ? LOOSE.lean * lerp(LOOSE.still, 1, clamp((s.gone || 0) / 5, 0, 1)) * smooth(0, 0.6, V) * loose : 0;
+    const h = clamp(dt || 0, 0, 0.05), V = s.hover || 0, loose = s.missile ? 0 : 1, fast = clamp(((s.gone || 0) - 5.7) / 3, 0, 1) * smooth(0.5, 0.95, V), go = on ? LOOSE.lean * lerp(LOOSE.still, 1, clamp((s.gone || 0) / 5, 0, 1)) * (1 + LOOSE.deep * fast) * smooth(0, 0.6, V) * loose : 0;
     const to = [(s.driftR || 0) * go, (s.driftF || 0) * go];
     for (let i = 0; i < 2; i++) {
       spring(this.chest[i], to[i], 6.5, 0.8, h); spring(this.hips[i], this.chest[i][0] * LOOSE.hips, 7, 0.75, h);
-      spring(this.legs[i], this.chest[i][0] * LOOSE.legs + (i ? lie : 0), 5.2, 0.5, h);
+      spring(this.legs[i], this.chest[i][0] * LOOSE.legs * (1 + LOOSE.far * fast) + (i ? lie : 0), 5.2, 0.5, h);
     }
     /* the bank follows the turning, and the legs the bank */
     this.roll = clamp(spring(this.rolls, clamp(-an.yawRate * 0.5, -0.75, 0.75), 7, 0.7, h), -0.9, 0.9);
@@ -44,10 +44,11 @@ export class Air {
     this.yaw += angDelta(this.yaw, s.yaw) * (1 - Math.exp(-LOOSE.trail * h)); this.lag = clamp(angDelta(this.yaw, s.yaw), -0.6, 0.6) * loose;
     /* the stroke: never quite the same twice, and the left arm a little behind the right, by more and less */
     const T = an.t; this.ph += h * 6.283 / LOOSE.stroke * (1 + 0.12 * Math.sin(T * 0.37)); this.off = 0.65 + 0.3 * Math.sin(T * 0.23);
+    this.quick = clamp(((s.gone || 0) - 11.5) / 6, 0, 1) * (1 - V); this.t = T; this.own = !s.missile;   /* how much of a flight's sprint it is */
     this.rise = (Math.sin(this.ph - 1.1) + 0.2 * Math.sin(this.ph * 2 + 0.4)) * LOOSE.rise;
     this.lies = clamp(lie / 1.36, 0, 1); if (!on) return;
     /* the feet, asked for in the hips' own space: turned off the hips' line to the legs' own, and left behind in a turn */
-    const r = clamp(this.legs[0][0] - this.hips[0][0], -0.65, 0.65) * loose, f = clamp(this.legs[1][0] - this.hips[1][0] - lie, -0.7, 0.75) * loose;
+    const r = clamp(this.legs[0][0] - this.hips[0][0], -0.9, 0.9) * loose, f = clamp(this.legs[1][0] - this.hips[1][0] - lie, -0.95, 0.95) * loose;
     const d = Math.min(1, Math.hypot(this.chest[0][0], this.chest[1][0]) / LOOSE.lean) * V, sw = -this.lag * 0.7 * (1 - V), k = 1 - Math.exp(-11 * h);
     for (let i = 0; i < 2; i++) {
       const t = i ? an.f1 : an.f0, x = t.x, y = t.y;
@@ -75,6 +76,15 @@ export class Air {
      air it is going into. In a drift the sweep is less and the arms are for balance: the one on the far side opens wide
      and up, the near one is kept out from under the body, and both are left a little behind the way it goes */
   arm(arm, fore, hand, i, gl, V) {
+    /* in flight: open, and steering. Out from the shoulders and drawn a little back, the elbows soft, the palms on the air; into a
+       turn the inside arm drops and draws in and the outside one reaches; at the sprint both are swept back along the way.
+       (They had been held straight out to carry the cloak's hem, which nobody holds now: his note of 27 Dec 2026) */
+    if (this.own && gl * (1 - V) > 0.002) {
+      const s = i ? -1 : 1, T = this.t || 0, q = this.quick || 0, in_ = clamp(this.roll * s / 0.6, 0, 1), o = clamp(-this.roll * s / 0.6, 0, 1), d = Math.sin(T * (i ? 1.1 : 1.3) + i * 2.4) * 0.06, g = gl * (1 - V);
+      arm.quaternion.slerp(_q.setFromEuler(_E.set(-0.1 - 0.1 * q + d + 0.16 * o - 0.12 * in_, 0, s * (1.12 - 0.5 * q + 0.16 * o - 0.3 * in_ + d * 0.6), 'XYZ')), g);
+      fore.quaternion.slerp(_q.setFromEuler(_E.set(0.42 - 0.2 * q - 0.16 * o + 0.3 * in_ + d, -s * 0.35, 0, 'XYZ')), g);
+      hand.quaternion.slerp(_q.setFromEuler(_E.set(-0.22 - 0.1 * d, -s * 0.3, 0, 'XYZ')), g);
+    }
     const k = gl * V; if (k < 0.002) return;
     const sd = i ? -1 : 1, p = this.ph - (i ? this.off : 0), r = this.chest[0][0] / LOOSE.lean, f = this.chest[1][0] / LOOSE.lean, d = Math.min(1, Math.hypot(r, f)), amp = 1 - 0.5 * d;
     const far = clamp(-r * sd, 0, 1), near = clamp(r * sd, 0, 1);

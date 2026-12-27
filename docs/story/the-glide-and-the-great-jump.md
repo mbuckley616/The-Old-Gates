@@ -16,6 +16,10 @@ reminder that this magic doesn't make them invulnerable)." So: three stones, in 
 glide. The table's three rows are his new answer; *Who is there*, the footprints and where the first two stones
 stand were written for two stones in the other order and are the room's to fit again (*Still open*).
 
+**Made the rule for all six gates, 27 Dec 2026** (his yes, in chat: "you still have to earn the skills"): a gate gives its element, and
+each move is earned at a place of its own. The great jump's stone is the tall tower's (his tap on #2816), the glide's the old sky
+road's; the sprint's place, and the guild's part in finding such places, are the writers' room's next question.
+
 ## In one sentence
 > A gate lights you, and three old stones teach you: the ring in the vale's dungeon leaves its light in your feet,
 > and after that one carving gives the magic sprint, a second the great jump, and a third, at the top of a tall
