@@ -766,6 +766,14 @@ export const THINGS = {
   } },
 
   // ---- what a quest wants
+  /* a smith's tongs, older than Bram: two long reins crossed at the rivet, the jaws a little open, the grips worn bright */
+  brams_tongs: { size: 0.6, up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
+    for (const s of [-1, 1]) {
+      const z = s * 0.018; M.metal(s > 0 ? 0x565960 : 0x4c4f55, { jit: 0.08 }).tube([[s * 0.13, -0.46, z], [s * 0.115, -0.26, z], [s * 0.06, -0.04, z], [0, 0.17, z], [-s * 0.075, 0.27, z], [-s * 0.085, 0.36, z], [-s * 0.03, 0.46, z]], (t) => (t > 0.86 ? 0.026 : 0.019 + 0.012 * bump(t - 0.62, 0.16)), { seg: 10, n: 40 });
+      M.metal(0x9a968c, { jit: 0.03 }).tube([[s * 0.13, -0.465, z], [s * 0.125, -0.36, z], [s * 0.115, -0.26, z]], (t) => 0.0225 + 0.003 * Math.sin(t * PI), { seg: 10, n: 14 });
+    }
+    M.metal(0x8d8a82, { jit: 0.03 }).put([0, 0.17, 0], [PI / 2, 0, 0], 1, () => M.lathe([[0.001, -0.052], [0.026, -0.05], [0.036, -0.036], [0.036, 0.036], [0.026, 0.05], [0.001, 0.052]], 18));
+  } },
   /* a small heavy box of dark oak strapped in iron, a great lock on its face */
   strongbox: { size: 0.4, up: 0.32, yaw: 0.45, draw(M) {
     const oak = { jit: 0.08, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.24 * Math.sin(y * 62 + 5 * noise(x * 3, y * 9, z * 3))) }; M.ink(0x5b3a22, oak).box(0.88, 0.4, 0.56, [0, -0.12, 0], 0.012); M.ink(0x66432a, oak).box(0.9, 0.17, 0.58, [0, 0.18, 0], 0.03); M.metal(0x2f3238, { jit: 0.05 }).box(0.91, 0.022, 0.59, [0, 0.088, 0], 0.005);
@@ -813,7 +821,7 @@ export const THINGS = {
   } },
 
   // ---- books
-  /* Aldwyn's draft on the deep carvings (Session 3700): a tall thin book in oxblood, a ring of three broken arcs on it, loose leaves in it */
+  /* Thurstan's draft on the deep carvings (Session 3700): a tall thin book in oxblood, a ring of three broken arcs on it, loose leaves in it */
   of_binding_stones: { size: 0.28, up: 0.14, yaw: 0.45, draw(M) {
     const d = 0.13, w = 0.62, h = 0.92, Z = d / 2 + 0.013; book(M, w, h, d, 0x5a1c1e, { worn: 0x8a4a44, bands: 3, gloss: 0.25 });
     M.ink(0xc9b98e, { jit: 0.05 }); for (const [y, r] of [[0.3, 0.06], [0.1, -0.05], [-0.22, 0.04]]) M.put([w / 2 + 0.01, y, 0], [0, 0, r], 1, () => M.box(0.1, 0.13, 0.008, [0, 0, 0], 0.002));

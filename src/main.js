@@ -237,6 +237,7 @@ async function boot() {
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
     Shelter.update(camera); if (LATE.here && LATE.all.Sail.cross) G.crossing.light(dt);   /* the mist off a coast, and one country's light giving way to another's (game/crossing.js; Session 3789: its test links alone) */
     if (LATE.here) LATE.all.Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
+    if (G.act) G.act.sky();   /* the great gate stirring dims the day (world/act-stir.js; Session 3799) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone) && G.zone !== 'sea') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
@@ -265,6 +266,7 @@ async function boot() {
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
+    if (G.Spire) G.Spire.update(run ? dt : 0);   /* the drowned dead round the spire in Ironhaven’s lake (world/ironhaven-spire-dead.js; Session 3809) */
     if (G.Coast) G.Coast.update(run ? dt : 0);   /* the Gilded Coast's pieces, each its own `tick` (world/coast-parts.js; Session 3697) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */

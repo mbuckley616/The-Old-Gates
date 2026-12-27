@@ -728,6 +728,15 @@ def('horn', 3.6, 0.8, (v, t, p) => {
     hiss(v, t + at, { buf: 'pink', f: 700, q: 1.2, dur: dur + 0.2, a: 0.1, hump: 1, vol: 0.25 });
   }
 });
+/* the great gate stirring (world/act-stir.js; Session 3799): one low note over a whole valley, that comes up out of the ground, stands and goes
+   down again. Its fifth and its octave come in after it, a little out of tune with one another, so that it beats */
+def('gate_note', 11, 0.9, (v, t, p) => {
+  const lp = filt(v, 'lowpass', 420, 0.8);
+  tone(v, t, { f: 49 * p, dur: 9.5, a: 1.6, hump: 1, vol: 0.85 }); tone(v, t, { f: 49.4 * p, dur: 9.2, a: 1.9, hump: 1, vol: 0.6 });
+  tone(v, t + 0.5, { type: 'sawtooth', f: 73.5 * p, dur: 8.2, a: 2.2, hump: 1, vol: 0.22, dest: lp }); tone(v, t + 0.9, { type: 'sawtooth', f: 98.3 * p, dur: 7.4, a: 2.4, hump: 1, vol: 0.2, dest: lp });
+  tone(v, t + 1.6, { type: 'triangle', f: 196.6 * p, dur: 5.6, a: 2, hump: 1, vol: 0.07 }); tone(v, t + 1.9, { type: 'triangle', f: 294.2 * p, dur: 5, a: 2, hump: 1, vol: 0.04 });
+  hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 110, q: 0.6, dur: 8.5, a: 1.4, hump: 1, vol: 1.1 });
+}, true);
 def('boss_slam', 1.4, 0.5, (v, t, p) => {
   tone(v, t, { f: 96 * p, to: 28, dur: 0.75, vol: 0.8 });
   hiss(v, t, { ft: 'lowpass', f: 1600, to: 120, q: 0.6, dur: 0.5, vol: 1 });
