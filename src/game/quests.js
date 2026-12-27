@@ -75,11 +75,11 @@ export function chooseSigil(how) {
   if (how === 'seal') {
     S.w.corrupt = 0; S.c.spell = 'slan'; setFlag('sealed'); setFlag('torn', false);
     note(first ? 'I set my hand to the ring and drew the long strokes short again, and opened the circle that had been closed — I do not know how I knew to. The warmth went out of the stone. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: slán.' : 'I went back and mended what I had opened. The word I took is gone and another has come in its place. The sky will take a day to forgive me, I think. I do not know about the other thing.', 'strange_markings');
-    G.emit('banner', 'The ring is mended', 'You have learned Slán (F)'); say('sigil_seal');
+    G.emit('banner', 'The ring is mended', 'You have learned Slán (' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')'); say('sigil_seal');
   } else {
     S.w.corrupt = 3; S.c.spell = 'caor'; setFlag('torn'); setFlag('sealed', false);
     note('I set my hand to the ring and took what it held. It came up my arm like heat from a forge door, and the marks ran like wax behind it. The light outside will be different now; I knew that before I saw it. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: caor.', 'strange_markings');
-    G.emit('banner', 'The ring is opened', 'You have learned Caor (F)'); say('sigil_tear');
+    G.emit('banner', 'The ring is opened', 'You have learned Caor (' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')'); say('sigil_tear');
   }
   if (first) { S.c.bonus.mp += how === 'tear' ? 20 : 0; gain('arcana', 30); setStage('strange_markings', 30); }
   recalc(); G.emit('sigil', how); G.emit('save');

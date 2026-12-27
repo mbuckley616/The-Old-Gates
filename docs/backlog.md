@@ -26,8 +26,8 @@ fourth's files come after the first frame.
 - **On test links only:** the first act as one road from waking to its end, the six schools' powers, a companion, a ship to steer and four to board,
   diving, a chase over roofs, the Wind gate's own guard and its boss, some great fights with no home yet.
 - **Not in it, that the old game had:** theft and the law; guilds; a house.
-- **Not yet true of it:** nobody has tried a real gamepad; Hearthwick's and Ironhaven's people have no lines; frames a second
-  in the second and third regions have not been measured on his machines.
+- **Not yet true of it:** the people of Hearthwick, Ironhaven and the Coast have no lines; frames a second outside the vale have not
+  been measured on his machine (`?perf=short` does it in a minute; Session 3777).
 
 ## 2. What we are making
 
