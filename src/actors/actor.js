@@ -56,6 +56,7 @@ export function ceilAt(z, x, zz, lo, hi) {
     else if (Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz) c = it.y0;
   }
   if (z.rock) c = Math.min(c, z.rock.ceil(x, zz, lo, hi));   /* (world/searock.js; Session 3614) */
+  if (z.decks) for (const d of z.decks) c = Math.min(c, d.ceil(x, zz, lo, hi));   /* (world/deck.js; Session 3698) */
   return c <= hi ? c : Infinity;
 }
 /* What a landing costs, one rule for you and for what fights you (his A on #3163, 26 Dec 2026: "Yes, the same as for you";
@@ -125,7 +126,7 @@ export class Actor {
     const bx = p.x, bz = p.z;
     z.resolve(p, this.radius, p.y, this.height);
     if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
-    p.x = clamp(p.x, -1016, 1016); p.z = clamp(p.z, -1016, 1016);
+    const E = z.wide || 1016; p.x = clamp(p.x, -E, E); p.z = clamp(p.z, -E, E);   /* `wide`: the sea open past the region's square, on the ship's test links alone (game/sail.js; Session 3698) */
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
        last stood clear: its ground there would be the rock's top, forty metres up */
     if (z.solid !== undefined) { if (z.ground(p.x, p.z) >= z.solid) { if (this.clearAt && this.clearAt.zone === z) { p.x = this.clearAt.x; p.z = this.clearAt.z; } } else { const c = this.clearAt || (this.clearAt = {}); c.x = p.x; c.z = p.z; c.zone = z; } }

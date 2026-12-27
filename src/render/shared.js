@@ -78,8 +78,10 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float amt = 1.0 - exp(-c * dist * f);
   // a floor of haze that does not thin with height: less of it in mist, which lies low (render/weather.js)
   amt = max(amt, 1.0 - exp(-dist * uFogDensity * uFogFlat));
+  float sea = uAirGlow.y > 0.0 ? uAirGlow.y * smoothstep(1500.0, 6000.0, dist) * exp(-max(wpos.y, 0.0) / 90.0) : 0.0; amt = max(amt, sea);   /* a sea's horizon, softened (a region's haze; Session 3697) */
   float s = pow(max(dot(V, uSunDir), 0.0), 5.0);
   vec3 haze = mix(uFogColor, uFogSun, s * 0.7);
+  if (sea > 0.0) haze *= mix(vec3(1.0), vec3(1.13, 1.08, 1.04), sea);   /* up to the sky's own colour where they meet: the haze is a little of the zenith's */
   if (uAir.x > 0.0) col = standingAir(col, wpos, V, dist, haze);
   if (uSmoke.w > 0.0) col = lowSmoke(col, wpos, V, dist);
   return mix(col, haze, clamp(amt, 0.0, 1.0));
@@ -195,7 +197,7 @@ export function landTextures() {
   const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
   U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); }
-  { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } }
+  { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } U.uAirGlow.value.y = Land.region().haze || 0; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     hd[k] = toH(H[k]);

@@ -44,16 +44,18 @@ let ctx = null, out = null, top = null, door = null, rec = null, winds = null, t
 const clocks = {}, DRIFT = 0.35;
 const told = (k) => { const s = WOOD[k].clock && clocks[k] ? clocks[k]() : null; return Number.isFinite(s) ? s : null; };
 const st = {};
-for (const k of WOOD_KEYS) st[k] = { S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 };
+const still = () => ({ S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0 });
+for (const k of WOOD_KEYS) st[k] = still();
 
 function build() {
   top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); door = hallOn(ctx, top);
-  for (const k of WOOD_KEYS) {
+  WOOD_KEYS.forEach(wire);
+}
+function wire(k) {
     const s = st[k], P = WOOD[k]; s.g = ctx.createGain(); s.send = ctx.createGain(); s.g.gain.value = 0; s.send.gain.value = 0;
     let dry = top, wet = P.room ? room() : door;
     if (P.tone) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = P.tone; f.Q.value = 0.5; f.connect(top); dry = f; const w = ctx.createBiquadFilter(); w.type = 'lowpass'; w.frequency.value = P.tone; w.Q.value = 0.5; w.connect(door); wet = w; }
     s.g.connect(dry); s.send.connect(wet); s.S = stage(ctx, s.g, k, s.send);
-  }
 }
 /* a small room's answer: half a second of it, dull, and quiet. Made once, the first time a piece in a room is built */
 function room() {
@@ -92,6 +94,8 @@ export const Wood = {
   /* which time round a piece is on, set for tools/music.mjs, which renders each of them */
   round(id, lap) { if (st[id]) st[id].lap = lap; },
   has(id) { return !!WOOD[id]; },
+  /* more pieces, in the scores' own form, from files that come after the start (world/coast-parts.js, `scores`; Session 3697) */
+  add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); if (top) wire(k); } },
   clock(id, fn) { clocks[id] = fn; },
   get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
   /* what is playing, for a check that has no ears and for the page that lists the music */

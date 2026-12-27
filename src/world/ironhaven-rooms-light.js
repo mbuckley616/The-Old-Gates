@@ -15,7 +15,7 @@ import { Mesher, kitMaterial, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
 import { corners } from '../core/corners.js';
 import { U } from '../render/shared.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), mid3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export class RoomMesher extends Mesher {
