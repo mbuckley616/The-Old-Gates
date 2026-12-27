@@ -35,7 +35,9 @@ and text moves into them only at his word.
   missing husband home, and it brings a gargoyle. **Approved (his B, in his own version, 26 Dec 2026);** names and lines are drafts.
 - [the-lantern-on-the-roofs.md](the-lantern-on-the-roofs.md): the room's own pick for that chase. **Turned down;** kept as the record.
 - [the-sitters.md](the-sitters.md): where you earn the magic sprint and water's three moves, and what the mages' guild is.
-  **A proposal (session 12, 27 Dec 2026); with him.**
+  **Approved (his A, 27 Dec 2026),** with his note that the hares are mounts, as horses are; names and lines are drafts.
+- [the-sitters-lines.md](the-sitters-lines.md): **every line of it** (Session 3812): Hodge and his hare, Orla, Wen, Bartle and the register, the journal
+  and the words on the screen. The same talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`). All new, for him to mend.
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
@@ -45,4 +47,5 @@ and text moves into them only at his word.
   as a tree (22 Dec 2026, his evening; with him). Session 9: the hamlet on the bay (23 Dec 2026;
   his A that night). Session 10: the Wind gate, and where light goes (24 Dec 2026; his A that
   day). Session 11: who runs over the roofs of Ironhaven (26 Dec 2026; his B that
-  day). Session 12: where you earn the moves, and the mages' guild (27 Dec 2026; with him).
+  day). Session 12: where you earn the moves, and the mages' guild (27 Dec 2026; his A that
+  day).

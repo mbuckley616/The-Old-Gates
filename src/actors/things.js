@@ -454,6 +454,112 @@ export const THINGS = {
     });
   } },
 
+  // ---- what the towns' stalls sell (Session 3798)
+  /* thick in the skin, pitted, its button and one stiff leaf */
+  orange: { size: 0.09, up: 0.3, draw(M) {
+    M.ink(0xe8821c, { gloss: 0.45, jit: 0.02, tint: (c, x, y, z) => { blend(c, 0xc4600e, 0.6 * sat(noise(x * 30, y * 30, z * 30))); blend(c, 0xf2a83a, 0.5 * ease(-0.1, 0.4, noise(x * 3, y * 3, z * 3))); blend(c, 0x9a9a3a, 0.7 * bump(Math.hypot(x, z), 0.07) * (y > 0 ? 1 : 0)); } }).ball(0.44, [0, 0, 0], { seg: 44, lump: 0.012, fine: 16, k: [1, 0.95, 1], wob: (e, p) => { const h = Math.hypot(p[0], p[2]); e[1] -= Math.sign(p[1]) * 0.04 * bump(h, 0.16); } });
+    M.ink(0x6d7a34, { jit: 0.1 }).ball(0.045, [0, 0.39, 0], { seg: 8, k: [1, 0.5, 1] }); M.ink(0x2f5f2c, { gloss: 0.5 }); leaf(M, [0.02, 0.4, 0.01], 0.9, 0.5, 0.42, 0.11, 0.35, { vein: 0x8fae5a });
+  } },
+  /* three with their tops on, white below and purple at the shoulder, earth in the root hairs */
+  turnips: { size: 0.3, up: 0.25, draw(M) {
+    for (const [x, z, a, k] of [[-0.26, 0.04, 0.35, 0.94], [0.27, 0.02, -0.38, 0.88], [0.0, 0.2, 0.02, 1]]) M.put([x, -0.18, z], [0.12, 0, a], k, () => {
+      M.ink(0xece5cf, { gloss: 0.25, jit: 0.04, tint: (c, x1, y, z1) => { blend(c, 0x8a3a72, ease(0.0, 0.14, y + 0.05 * noise(x1 * 8, 1, z1 * 8))); blend(c, 0x7a6244, 0.5 * ease(0.35, 0.7, noise(x1 * 9, y * 9, z1 * 9)) * ease(0.05, -0.15, y)); } }).lathe([[0.001, -0.42], [0.012, -0.34], [0.03, -0.26], [0.11, -0.18], [0.21, -0.08], [0.25, 0.03], [0.22, 0.13], [0.12, 0.19], [0.05, 0.2]], 26);
+      for (let i = 0; i < 6; i++) { const b = i * TAU / 6 + k * 9, h = 0.34 + 0.1 * M.R(), tip = [Math.sin(b) * 0.09, 0.2 + h * 0.5, Math.cos(b) * 0.09]; M.ink(0xa9b87a, { jit: 0.1 }).tube([[Math.sin(b) * 0.03, 0.17, Math.cos(b) * 0.03], tip], 0.013, { seg: 5, n: 3 }); M.ink([0x4f8038, 0x5f9142, 0x44702f][i % 3], { gloss: 0.1 }); leaf(M, tip, b, 1.2, h, 0.085, 0.55, { vein: 0xb4c88a }); }
+    });
+  } },
+  /* a bream: deep in the body and silver, darker along the back, its fins and the fork of its tail */
+  fish: { size: 0.34, up: 0.12, yaw: 0.2, sway: 0.9, draw(M) {
+    const H = (u) => 0.215 * Math.pow(Math.sin(PI * Math.pow(mix(0.006, 0.93, u), 0.8)), 0.8) + 0.02 * sat(u * 12);
+    M.put([0.06, 0, 0], [0, 0, 0.08], 1, () => {
+      M.ink(0xc3ccd2, { gloss: 0.75, jit: 0.02, tint: (c, x, y) => { blend(c, 0x3c5866, 0.9 * ease(0.03, 0.17, y)); blend(c, 0xf1efe6, 0.8 * ease(-0.05, -0.16, y)); blend(c, 0x6d8088, 0.45 * ease(0.3, 0.9, Math.sin(x * 78 + Math.floor(y * 26) * PI) * Math.sin(y * 82))); blend(c, 0xd8a83c, 0.8 * bump(x + 0.35, 0.03) * bump(y - 0.03, 0.09)); blend(c, 0x4c5a60, 0.8 * bump(x + 0.27 - y * y * 2, 0.012) * ease(0.17, 0.12, Math.abs(y))); } }).sheet((u, v) => { const a = (u === 1 ? 0 : u) * TAU, h = H(v), w = h * 0.4, x = -0.5 + v * 0.8; return [x, Math.cos(a) * h * (v < 0.02 ? 0.4 : 1) + 0.02 * Math.sin(v * PI), Math.sin(a) * w * (v < 0.02 ? 0.4 : 1)]; }, 30, 40);
+      for (const s of [1, -1]) M.ink(0xe8c64a, { gloss: 0.8 }).ball(0.034, [-0.38, 0.05, s * 0.062], { seg: 12, k: [1, 1, 0.45] }).ink(0x101214, { gloss: 1 }).ball(0.02, [-0.381, 0.05, s * 0.073], { seg: 10, k: [1, 1, 0.5] });
+      M.ink(0x39474e, { gloss: 0.4 }); for (const s of [1, -1]) M.tube([[-0.497, -0.012, 0.0], [-0.47, -0.03, s * 0.026], [-0.43, -0.045, s * 0.048]], 0.006, { seg: 5, n: 8 });
+      const fin = (line, z, t) => M.ink(0x7f949c, { gloss: 0.5, jit: 0.05, tint: (c, x, y) => blend(c, 0x4a5d66, 0.6 * ease(0, 0.6, Math.sin(x * 130 + y * 30))) }).plate(line, t || 0.014, [0, 0, z || 0], 0.003);
+      fin([[0.27, 0.02], [0.4, 0.2], [0.5, 0.25], [0.44, 0.04], [0.43, 0], [0.44, -0.04], [0.5, -0.25], [0.4, -0.2], [0.27, -0.02]]); fin([[-0.26, 0.18], [-0.18, 0.29], [-0.06, 0.28], [0.08, 0.22], [0.2, 0.13], [0.16, 0.08], [-0.05, 0.16]]); fin([[0.02, -0.17], [0.05, -0.27], [0.13, -0.22], [0.2, -0.12], [0.15, -0.08]]); fin([[-0.22, -0.18], [-0.2, -0.29], [-0.1, -0.21], [-0.12, -0.17]]);
+      for (const s of [1, -1]) M.put([-0.22, -0.03, s * 0.075], [0, s * -0.35, -0.5], 1, () => fin([[0, 0.03], [0.17, 0.05], [0.2, 0.0], [0.14, -0.045], [0, -0.02]], 0, 0.008));
+    });
+  } },
+  /* round, brown and raised, its edge pinched all round, a hole in the lid with a pastry leaf each side */
+  pie: { size: 0.2, up: 0.6, draw(M) {
+    const crust = (c, x, y, z) => { blend(c, 0x8a4a1c, 0.7 * sat(noise(x * 7, y * 7, z * 7) + 0.1)); blend(c, 0xe9bb6c, 0.5 * sat(noise(x * 4 + 7, y * 4, z * 4))); };
+    M.ink(0xc8863c, { gloss: 0.3, jit: 0.03, tint: crust }).lathe([[0.001, -0.22], [0.36, -0.22], [0.39, -0.2], [0.43, -0.02], [0.45, 0.02]], 44); M.lathe([[0.45, 0.02], [0.42, 0.06], [0.35, 0.08], [0.22, 0.15], [0.07, 0.175], [0.055, 0.12], [0.001, 0.115]], 44, (a, y, r) => r * (1 + (r < 0.4 ? 0.012 * noise(a * 3, y * 9, 1) : 0)));
+    M.tube(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * TAU, r = 0.445 + 0.022 * Math.cos(i * PI); return [Math.sin(a) * r, 0.045 + 0.018 * Math.cos(i * PI), Math.cos(a) * r]; }), 0.034, { shut: true, n: 144, seg: 8 }); M.ink(0x3a160c, { gloss: 0.8 }).ball(0.06, [0, 0.125, 0], { seg: 12, k: [1, 0.3, 1] });
+    M.ink(0xdaa04e, { gloss: 0.3 }); for (const a of [0.7, 2.8, 4.9]) leaf(M, [Math.sin(a) * 0.09, 0.185, Math.cos(a) * 0.09], a, 0.05, 0.22, 0.06, 0.32, { vein: 0x7a4218 });
+  } },
+  /* a round-bellied flask of dark glass, straw plaited over the lower half, a rag of a cork */
+  wine: { size: 0.3, up: 0.15, draw(M) {
+    M.ink(0x1f3a22, { gloss: 0.95, jit: 0.02, tint: (c, x, y) => blend(c, 0x3a0d18, 0.8 * ease(0.16, 0.05, y)) }).lathe([[0.001, -0.46], [0.18, -0.46], [0.27, -0.36], [0.3, -0.2], [0.27, -0.03], [0.17, 0.1], [0.085, 0.19], [0.06, 0.28], [0.055, 0.4], [0.072, 0.41], [0.072, 0.44], [0.05, 0.445]], 30);
+    M.ink(CORK, { jit: 0.1 }).lathe([[0.045, 0.42], [0.048, 0.5], [0.001, 0.505]], 12); const R0 = (y) => (y < -0.36 ? mix(0.2, 0.275, (y + 0.46) / 0.1) : 0.3 - 0.9 * (y + 0.2) * (y + 0.2)) + 0.014;
+    for (let i = 0; i < 9; i++) { const y = -0.45 + i * 0.045; M.ink([0xd6b56a, 0xc29c4e, 0xe0c47e][i % 3], { jit: 0.12 }).tube(Array.from({ length: 24 }, (_, k) => { const a = k / 24 * TAU, r = R0(y) + 0.009 * (((k + i) % 2) * 2 - 1); return [Math.sin(a) * r, y, Math.cos(a) * r]; }), 0.021, { shut: true, n: 72, seg: 6, flat: 1.1 }); }
+    M.ink(0xb48c42, { jit: 0.1 }).tube([[0.25, -0.1, 0.0], [0.31, 0.08, 0], [0.2, 0.28, 0], [0.065, 0.33, 0]], 0.016, { seg: 6 }).tube(Array.from({ length: 12 }, (_, k) => { const a = k / 12 * TAU; return [Math.sin(a) * 0.065, 0.33, Math.cos(a) * 0.065]; }), 0.014, { shut: true, n: 30, seg: 6 });
+  } },
+  /* a bunch, red and yellow and white, its stems tied with string */
+  flowers: { size: 0.4, up: 0.35, draw(M) {
+    const F = [[0, 0.33, 0.04, 0], [0.2, 0.26, 0.07, 1], [-0.2, 0.27, 0.04, 1], [0.08, 0.2, 0.24, 2], [-0.13, 0.17, 0.22, 0], [0.13, 0.36, -0.15, 2], [-0.12, 0.38, -0.13, 0], [0.3, 0.12, -0.08, 0], [-0.31, 0.13, -0.05, 2], [0.24, 0.1, 0.2, 0], [0.02, 0.06, 0.32, 1], [-0.27, 0.05, 0.18, 1]];
+    for (const [i, [x, y, z, k]] of F.entries()) {
+      M.ink(0x5a7f38, { jit: 0.08 }).tube([[-x * 0.35, -0.5 + 0.03 * (i % 3), -z * 0.35], [x * 0.08, -0.15, z * 0.08], [x, y, z]], 0.011, { seg: 5, n: 10 }); const d = V(x * 1.5, 0.35 + y * 0.4, z * 1.5 + 0.12).normalize(), t = V(0, 1, 0).cross(d); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize(); const b = V().crossVectors(d, t), P = k === 1 ? 14 : 9, r = [0.115, 0.1, 0.09][k];
+      for (let ring = 0; ring < 2; ring++) for (let j = 0; j < P; j++) { const a = (j + ring * 0.5) / P * TAU, c = Math.cos(a), s = Math.sin(a), w = r * (k === 1 ? 0.24 : 0.42), l = r * (1 - ring * 0.32), up = 0.02 + ring * 0.03; M.ink([[0xc4202e, 0xa5141f], [0xf0b81e, 0xe09a10], [0xf4efe2, 0xe2d6c8]][k][ring], { jit: 0.08, gloss: 0.08 }).sheet((u, v) => { const e = (u * 2 - 1) * w * Math.sin(PI * mix(0.12, 0.85, v)), f = v * l, h = up * v + 0.015 * ring - 0.03 * v * v + Math.abs(u - 0.5) * 0.02; return [x + t.x * (c * f - s * e) + b.x * (s * f + c * e) + d.x * h, y + t.y * (c * f - s * e) + b.y * (s * f + c * e) + d.y * h, z + t.z * (c * f - s * e) + b.z * (s * f + c * e) + d.z * h]; }, 2, 4); }
+      M.ink([0x2c1410, 0x7a4312, 0xe8b52c][k], { jit: 0.15 }).ball(r * 0.27, [x + d.x * 0.03, y + d.y * 0.03, z + d.z * 0.03], { seg: 9 });
+    }
+    M.ink(0x4c7a34, { gloss: 0.1 }); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; leaf(M, [Math.sin(a) * 0.04, -0.12, Math.cos(a) * 0.04], a, 0.75, 0.38, 0.05, 0.35, { vein: 0x9fbc70 }); } tie(M, -0.19, 0.075, 4, 0xd8c090, 0.012);
+  } },
+  /* a small sack with its neck rolled down, heaped with it */
+  spice: { size: 0.16, up: 0.5, draw(M) {
+    M.ink(0xcbb188, { jit: 0.06, tint: (c, x, y, z) => blend(c, 0x8a6f48, 0.5 * ease(0.2, 0.9, Math.sin(Math.atan2(x, z) * 60) * Math.sin(y * 110))) }).lathe([[0.001, -0.4], [0.3, -0.4], [0.38, -0.32], [0.4, -0.15], [0.35, 0.02], [0.31, 0.1]], 40, (a, y, r) => r * (1 + 0.03 * Math.sin(a * 5 + y * 6) + 0.02 * noise(a * 4, y * 8, 1))); M.ink(0xd8c29c, { jit: 0.06 }).tube(Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU; return [Math.sin(a) * 0.32, 0.1 + 0.016 * Math.sin(a * 5), Math.cos(a) * 0.32]; }), 0.05, { shut: true, n: 60, seg: 8 });
+    M.ink(0xb23a16, { jit: 0.12, tint: (c, x, y, z) => { blend(c, 0xd8661e, 0.8 * ease(-0.2, 0.6, noise(x * 12, y * 12, z * 12))); blend(c, 0x7c200c, 0.6 * ease(0.3, 0.8, noise(x * 31, y * 31, z * 31))); } }).lathe([[0.305, 0.09], [0.24, 0.17], [0.13, 0.27], [0.04, 0.33], [0.001, 0.335]], 30, (a, y, r) => r * (1 + 0.05 * noise(a * 5, y * 14, 3)));
+  } },
+  /* a brown glazed jug, narrow in the neck, stopped with a wooden plug and dribbled down one side */
+  lamp_oil: { size: 0.26, up: 0.2, yaw: -0.5, draw(M) {
+    M.ink(0x8a5426, { gloss: 0.7, jit: 0.03, tint: (c, x, y, z) => { const a = Math.atan2(x, z); blend(c, 0xc9a368, ease(-0.17, -0.2, y + 0.02 * Math.sin(a * 7))); blend(c, 0x4c2a10, 0.6 * sat(noise(x * 6, y * 4, z * 6))); blend(c, 0xe0b23c, 0.85 * bump(turn(a - 0.35 - 0.1 * Math.sin(y * 9)), 0.07) * ease(-0.12, 0.1, y)); } }).lathe([[0.001, -0.46], [0.2, -0.46], [0.235, -0.42], [0.27, -0.2], [0.26, 0.02], [0.19, 0.16], [0.09, 0.24], [0.075, 0.33], [0.1, 0.36], [0.1, 0.4], [0.07, 0.41]], 32);
+    M.ink(0x7a4a20, { gloss: 0.7 }).tube([[0.0, 0.32, -0.08], [0, 0.37, -0.25], [0, 0.2, -0.33], [0, 0.02, -0.26]], (t) => 0.03 + 0.012 * t, { seg: 9, n: 18, flat: 0.7 }); M.ink(0xb08a56, { jit: 0.1 }).lathe([[0.062, 0.39], [0.058, 0.48], [0.075, 0.485], [0.07, 0.52], [0.001, 0.525]], 14);
+  } },
+  /* six of them, uneven, a string round their middle */
+  candles: { size: 0.24, up: 0.25, yaw: 0.3, draw(M) {
+    M.put([0, 0, 0], [0, 0, -0.5], 1, () => {
+      const at = [[0, 0]]; for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + 0.3; at.push([Math.sin(a) * 0.115, Math.cos(a) * 0.115]); }
+      for (const [i, [x, z]] of at.entries()) { const t = 0.36 + 0.03 * ((i * 7) % 3); M.put([x, 0.02 * ((i * 5) % 3), z], null, 1, () => { M.ink(0xe9dcb6, { gloss: 0.4, jit: 0.02, tint: (c, p, y) => blend(c, 0xcdb67e, 0.6 * ease(-0.2, -0.45, y)) }).lathe([[0.001, -0.46], [0.058, -0.46], [0.063, -0.43], [0.056, 0.1], [0.047, t - 0.03], [0.02, t], [0.001, t + 0.004]], 16, (a, y, r) => r * (1 + 0.04 * Math.sin(a * 3 + y * 5 + i))); M.ink(0x5a4c38).tube([[0, t - 0.01, 0], [0.006, t + 0.04, 0], [0.02, t + 0.075, 0.004]], 0.007, { seg: 5, n: 6 }); }); }
+      tie(M, -0.05, 0.178, 3, 0x9a4a34, 0.013);
+    });
+  } },
+  /* ten paces of it, wound long and gathered at the waist with its own end */
+  rope: { size: 0.45, up: 0.1, yaw: 0.25, draw(M) {
+    const lay = () => M.ink(0xb89a62, { jit: 0.05, tint: (c, x, y, z, u, v) => { const e = Math.sin((u * 3 + v * 34) * TAU); blend(c, 0x54401f, 0.85 * ease(0.4, 1, e)); blend(c, 0xe6d2a0, 0.45 * ease(0, -1, e)); } });
+    for (let i = 0; i < 7; i++) { const w = 0.1 + 0.03 * i, h = 0.44 - 0.015 * ((i * 3) % 5), z = (i % 2 ? -1 : 1) * (0.02 + 0.024 * Math.floor((i + 1) / 2)); lay().tube([[0.02 + 0.012 * i, 0, z], [w, h * 0.55, z * 1.5], [w * 0.55, h * 0.97, z], [-w * 0.55, h * 0.97, z], [-w, h * 0.55, z * 1.5], [-0.02 - 0.012 * i, 0, z], [-w, -h * 0.55, z * 1.5], [-w * 0.55, -h * 0.97, z], [w * 0.55, -h * 0.97, z], [w, -h * 0.55, z * 1.5]], 0.027, { shut: true, n: 80, seg: 8 }); }
+    for (let i = 0; i < 5; i++) lay().tube(Array.from({ length: 14 }, (_, k) => { const a = k / 14 * TAU; return [Math.sin(a) * 0.135, -0.11 + i * 0.053 + 0.012 * Math.sin(a), Math.cos(a) * 0.125]; }), 0.028, { shut: true, n: 34, seg: 8 }); lay().tube([[0.1, 0.1, 0.12], [0.2, 0.06, 0.16], [0.24, -0.1, 0.15], [0.21, -0.24, 0.17]], 0.026, { n: 24, seg: 8 });
+  } },
+  /* blue, folded over and over with one corner turned back */
+  cloth: { size: 0.5, up: 0.5, yaw: 0.4, draw(M) {
+    const weave = (c, x, y, z) => { blend(c, 0x1f3550, 0.35 * ease(0.1, 0.9, Math.sin(x * 150) * Math.sin(z * 150))); blend(c, 0x5d7ea0, 0.4 * sat(noise(x * 3, y * 9, z * 3))); };
+    for (let i = 0; i < 6; i++) { const y = -0.2 + i * 0.07, w = 0.46 - 0.006 * ((i * 5) % 4), d = 0.31 - 0.006 * ((i * 3) % 4); M.ink(0x35587e, { jit: 0.03, tint: weave }).put([0.004 * ((i * 7) % 5), y, 0], [0, 0.015 * (((i * 3) % 5) - 2), 0], 1, () => M.sheet((u, v) => { const a = (u === 1 ? 0 : u) * TAU, c = Math.cos(a), s = Math.sin(a), e = v * 2 - 1, p = 0.034 * (1 + 0.1 * noise(e * 3, i, a)); return [e * w, s * p + 0.008 * Math.sin(e * 5 + i), c < 0 ? -d + c * p : d * 1 + c * p]; }, 20, 18)); for (const e of [1, -1]) M.box(0.004, 0.058, d * 1.98, [e * w, y, 0], 0.001); }
+    M.ink(0x46698f, { tint: weave }).sheet((u, v) => { const x = 0.45 - u * 0.36 * (1 - v * 0.75), z = 0.32 - v * 0.34; return [x - 0.02 * v, 0.19 + 0.05 * Math.sin(v * PI) * (1 - u) + 0.006, z]; }, 10, 10); M.ink(0xe0cf9a, { jit: 0.05 }); for (const z of [-0.2, 0.2]) M.box(0.012, 0.44, 0.022, [-0.47, -0.02, z], 0.003);
+  } },
+  /* willow, woven round and round its ribs, a hoop of a handle over it */
+  basket: { size: 0.45, up: 0.4, draw(M) {
+    const R0 = (y) => 0.3 + 0.13 * ease(-0.42, 0.06, y); M.ink(0x7d5c30, { jit: 0.1 }).lathe([[0.001, -0.42], [0.3, -0.42]], 24);
+    for (let i = 0; i < 12; i++) { const y = -0.41 + i * 0.041; M.ink([0xb98f4e, 0xa67b3c, 0xc9a262][(i * 5) % 3], { jit: 0.12 }).tube(Array.from({ length: 36 }, (_, k) => { const a = k / 36 * TAU, r = R0(y) + 0.017 * (((k + i) % 2) * 2 - 1); return [Math.sin(a) * r, y, Math.cos(a) * r]; }), 0.021, { shut: true, n: 108, seg: 6 }); } M.ink(0x8a6432, { jit: 0.08 }); for (let k = 0; k < 18; k++) { const a = (k + 0.5) / 18 * TAU; M.tube([-0.42, -0.2, 0.09].map((y) => [Math.sin(a) * R0(y), y, Math.cos(a) * R0(y)]), 0.014, { seg: 5, n: 6 }); }
+    for (const k of [0, 1]) M.ink(k ? 0xb98f4e : 0x9a7238, { jit: 0.1 }).tube(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, q = a * 10 + k * PI; return [Math.sin(a) * (0.435 + 0.016 * Math.cos(q)), 0.09 + 0.02 * Math.sin(q), Math.cos(a) * (0.435 + 0.016 * Math.cos(q))]; }), 0.022, { shut: true, n: 160, seg: 6 });
+    for (const k of [0, 1, 2]) M.ink([0xa67b3c, 0xc29a58, 0x8f6a34][k], { jit: 0.08 }).tube(Array.from({ length: 21 }, (_, i) => { const t = i / 20, a = t * PI, q = t * 34 + k * 2.09; return [-Math.cos(a) * 0.43 + 0.012 * Math.cos(q) * Math.cos(a), 0.02 + Math.sin(a) * 0.5 + 0.012 * Math.cos(q) * Math.sin(a), 0.016 * Math.sin(q)]; }), 0.017, { n: 90, seg: 6 });
+  } },
+  /* red clay off the wheel, two small ears, a blue band with a wave in it */
+  clay_pot: { size: 0.3, up: 0.3, draw(M) {
+    M.ink(0xb0623a, { gloss: 0.12, jit: 0.03, tint: (c, x, y, z) => { const a = Math.atan2(x, z); blend(c, 0x7c3e22, 0.4 * sat(noise(x * 4, y * 14, z * 4))); blend(c, 0x2c5a78, ease(0.075, 0.065, Math.abs(y - 0.04))); blend(c, 0xe8dcc0, bump(y - 0.04 - 0.03 * Math.sin(a * 9), 0.012)); blend(c, 0xe8dcc0, bump(Math.abs(y - 0.04) - 0.082, 0.007)); } }).lathe([[0.001, -0.42], [0.18, -0.42], ...Array.from({ length: 67 }, (_, i) => { const y = -0.4 + i * 0.0105; return [0.22 + 0.155 * Math.pow(Math.sin(PI * ease(-0.72, 0.34, y)), 1.5), y]; }), [0.235, 0.35], [0.29, 0.385], [0.29, 0.41], [0.25, 0.41], [0.2, 0.34]], 60); M.ink(0x3a1c10).lathe([[0.2, 0.34], [0.19, 0.26], [0.001, 0.2]], 30);
+    M.ink(0xa85c36, { gloss: 0.12 }); for (const s of [1, -1]) M.tube([[s * 0.23, 0.3, 0], [s * 0.38, 0.32, 0], [s * 0.42, 0.21, 0], [s * 0.36, 0.11, 0], [s * 0.27, 0.08, 0]], 0.028, { seg: 9, n: 18 });
+  } },
+  /* a walnut case with a round of brass and a white face, its hands at ten to two, a ring to lift it by */
+  clock: { size: 0.24, up: 0.12, draw(M) {
+    M.ink(0x5a3218, { gloss: 0.5, jit: 0.03, tint: (c, x, y, z) => blend(c, 0x32190a, 0.7 * ease(0.1, 0.8, noise(x * 3, y * 22, z * 3))) }).box(0.66, 0.08, 0.34, [0, -0.43, 0], 0.02).box(0.56, 0.6, 0.27, [0, -0.1, 0], 0.012).box(0.64, 0.05, 0.33, [0, 0.21, 0], 0.016); M.plate([[-0.28, 0.23], [0.28, 0.23], [0.2, 0.34], [0.09, 0.4], [-0.09, 0.4], [-0.2, 0.34]], 0.24, [0, 0, 0], 0.012);
+    M.metal(0xd6a640); for (const x of [-0.27, 0.27]) for (const z of [-0.12, 0.12]) M.ball(0.036, [x, -0.485, z], { seg: 10 }); M.put([0, -0.1, 0.137], [PI / 2, 0, 0], 1, () => M.lathe([[0.215, 0], [0.245, 0.0], [0.25, 0.025], [0.225, 0.045], [0.2, 0.02]], 44)); M.tube([[-0.07, 0.4, 0], [-0.075, 0.49, 0], [0, 0.53, 0], [0.075, 0.49, 0], [0.07, 0.4, 0]], 0.014, { seg: 7, n: 24 });
+    M.ink(0xf0e8d2, { gloss: 0.5, jit: 0.01 }).put([0, -0.1, 0.15], [PI / 2, 0, 0], 1, () => M.lathe([[0.215, 0], [0.12, 0.004], [0.001, 0.005]], 40)); M.ink(0x1b1512); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, r0 = i % 3 ? 0.17 : 0.15; M.put([Math.sin(a) * (r0 + 0.192) / 2, -0.1 + Math.cos(a) * (r0 + 0.192) / 2, 0.158], [0, 0, -a], 1, () => M.box(i % 3 ? 0.009 : 0.016, 0.192 - r0, 0.004, [0, 0, 0], 0.001)); }
+    for (const [a, l, w] of [[-1.05, 0.105, 0.02], [1.02, 0.155, 0.013]]) M.put([0, -0.1, 0.166], [0, 0, -a], 1, () => M.box(w, l, 0.004, [0, l / 2 - 0.02, 0], 0.001)); M.metal(0xd6a640).ball(0.018, [0, -0.1, 0.168], { seg: 10, k: [1, 1, 0.6] });
+  } },
+  /* a yellow finch on its perch, under a dome of wire with a ring at the top */
+  caged_bird: { size: 0.4, up: 0.15, draw(M) {
+    const W = 0.0085, wire = () => M.metal(0x9a7a3a); M.ink(0x6a4524, { gloss: 0.2, jit: 0.06 }).lathe([[0.001, -0.47], [0.33, -0.47], [0.34, -0.44], [0.34, -0.38], [0.32, -0.37], [0.001, -0.37]], 36); wire(); for (let k = 0; k < 20; k++) { const a = k / 20 * TAU; M.tube([[0.31, -0.38], [0.315, -0.1], [0.31, 0.1], [0.27, 0.23], [0.16, 0.35], [0.02, 0.4]].map(([r, y]) => [Math.sin(a) * r, y, Math.cos(a) * r]), W, { seg: 5, n: 18 }); }
+    for (const [r, y] of [[0.315, -0.18], [0.312, 0.08]]) M.tube(Array.from({ length: 20 }, (_, k) => { const a = k / 20 * TAU; return [Math.sin(a) * r, y, Math.cos(a) * r]; }), 0.012, { shut: true, n: 50, seg: 6 }); M.ball(0.04, [0, 0.405, 0], { seg: 12 }).tube(Array.from({ length: 12 }, (_, k) => { const a = k / 12 * TAU; return [Math.sin(a) * 0.05, 0.485 + Math.cos(a) * 0.05, 0]; }), 0.012, { shut: true, n: 30, seg: 6 }); M.ink(0x8a6432).tube([[-0.31, -0.16, 0], [0.31, -0.16, 0]], 0.014, { seg: 7, n: 4 });
+    M.put([0.02, -0.02, 0], [0, 0, 0.55], 1, () => { M.ink(0xf0c21e, { gloss: 0.1, jit: 0.05, tint: (c, x, y) => { blend(c, 0xf7e27a, 0.6 * ease(-0.02, -0.09, y)); blend(c, 0xc9921a, 0.6 * ease(0.03, 0.09, y)); } }).ball(0.115, [0, 0, 0], { seg: 22, k: [1.35, 0.95, 0.9] }).ball(0.077, [0.135, 0.075, 0], { seg: 18 }); M.ink(0x5f5a24, { jit: 0.1 }); for (const s of [1, -1]) M.ball(0.09, [-0.05, 0.015, s * 0.072], { seg: 14, k: [1.35, 0.6, 0.35] }); M.plate([[-0.12, 0.03], [-0.34, 0.03], [-0.35, -0.02], [-0.12, -0.03]], 0.05, [0, 0, 0], 0.006); });
+    M.ink(0xe8a070, { gloss: 0.3 }).put([0.17, 0.115, 0], [0, 0, -PI / 2], 1, () => M.lathe([[0.024, 0], [0.014, 0.03], [0.001, 0.055]], 10)); M.ink(0x120e0c, { gloss: 1 }); for (const s of [1, -1]) M.ball(0.012, [0.125, 0.13, s * 0.066], { seg: 8 }); M.ink(0xc07850); for (const s of [1, -1]) M.tube([[0.0, -0.1, s * 0.03], [0.01, -0.15, s * 0.035]], 0.008, { seg: 5, n: 3 });
+  } },
+
   // ---- hides
   /* soft and tan, laid open, with a fawn's pale spots down the back */
   deer_hide: { size: 1.1, up: 0.05, sway: 0.75, draw(M) { const S = []; for (let i = 0; i < 42; i++) S.push([(M.R() - 0.5) * 0.5, (M.R() - 0.5) * 0.66, 0.011 + M.R() * 0.007]); hide(M, { hex: 0xa3754a, back: 0xe0c7a0, leg: 0.27, neck: 0.16, tail: 0.1, tint: (c, x, y) => { blend(c, 0x7a4a26, 0.75 * bump(x, 0.07)); blend(c, 0xe9d5b2, ease(0.3, 0.44, Math.abs(x) + 0.1 * noise(y * 6, x * 6, 2)) * 0.85); for (const [a, b, r] of S) if (Math.abs(a) > 0.05 && Math.hypot(x - a, y - b) < r * 1.7) blend(c, 0xf0e2c6, 0.9); }, hair: 1500, long: 0.024 }); } },

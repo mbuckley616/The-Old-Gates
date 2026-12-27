@@ -62,6 +62,7 @@ import { Feet } from './render/feet.js';
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
+G.on('far', () => { import('./world/hearthwick-sellers.js').catch((e) => console.warn('sellers', e)); });   /* whoever stands behind goods sells them (Session 3798); the two cities' tables come with their files */
 import { Perf } from './perf.js';
 
 // shadows fade out toward the edge of the sun's box instead of ending on a line

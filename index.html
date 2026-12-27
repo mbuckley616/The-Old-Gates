@@ -77,7 +77,9 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="modulepreload" href="src/actors/arms.js">
 <link rel="modulepreload" href="src/actors/band.js">
 <link rel="modulepreload" href="src/actors/bear.js">
+<link rel="modulepreload" href="src/actors/bodies.js">
 <link rel="modulepreload" href="src/actors/bound.js">
+<link rel="modulepreload" href="src/actors/builder.js">
 <link rel="modulepreload" href="src/actors/cape.js">
 <link rel="modulepreload" href="src/actors/chief.js">
 <link rel="modulepreload" href="src/actors/clearing.js">
@@ -93,6 +95,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="modulepreload" href="src/actors/farmstock.js">
 <link rel="modulepreload" href="src/actors/figure-child.js">
 <link rel="modulepreload" href="src/actors/figure-piece.js">
+<link rel="modulepreload" href="src/actors/figure-shape.js">
 <link rel="modulepreload" href="src/actors/figure-wear.js">
 <link rel="modulepreload" href="src/actors/figure.js">
 <link rel="modulepreload" href="src/actors/foes.js">
@@ -370,6 +373,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/game/chase-route.js">
 <link rel="later" href="src/game/chase.js">
 <link rel="later" href="src/game/embers.js">
+<link rel="later" href="src/game/sellers.js">
 <link rel="later" href="src/render/perched.js">
 <link rel="later" href="src/world/aldredfigure.js">
 <link rel="later" href="src/world/aldredstatue.js">
@@ -521,6 +525,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/coast-scarp-falls.js">
 <link rel="later" href="src/world/coast-scarp-road.js">
 <link rel="later" href="src/world/coast-scarp.js">
+<link rel="later" href="src/world/coast-sellers.js">
 <link rel="later" href="src/world/coast-ships-climb.js">
 <link rel="later" href="src/world/coast-ships-go.js">
 <link rel="later" href="src/world/coast-ships-hull.js">
@@ -535,6 +540,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/coast-ways.js">
 <link rel="later" href="src/world/coast-wreck-body.js">
 <link rel="later" href="src/world/coast-wreck-crab.js">
+<link rel="later" href="src/world/coast-wreck-deck.js">
 <link rel="later" href="src/world/coast-wreck-sands.js">
 <link rel="later" href="src/world/coast-wreck-sounds.js">
 <link rel="later" href="src/world/coast-wreck.js">
@@ -554,6 +560,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/ironhaven-causeway.js">
 <link rel="later" href="src/world/ironhaven-farms-kit.js">
 <link rel="later" href="src/world/ironhaven-farms.js">
+<link rel="later" href="src/world/ironhaven-folk-plan.js">
 <link rel="later" href="src/world/ironhaven-folk.js">
 <link rel="later" href="src/world/ironhaven-garrison-barracks.js">
 <link rel="later" href="src/world/ironhaven-garrison-bridge.js">
@@ -630,6 +637,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/ironhaven-rooms-supplies.js">
 <link rel="later" href="src/world/ironhaven-rooms-vault.js">
 <link rel="later" href="src/world/ironhaven-rooms.js">
+<link rel="later" href="src/world/ironhaven-sellers.js">
 <link rel="later" href="src/world/ironhaven-skyline.js">
 <link rel="later" href="src/world/ironhaven-treads.js">
 <link rel="later" href="src/world/ironhaven-trees.js">
@@ -684,7 +692,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3100</span>
+<span id="build" hidden>build s3105</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

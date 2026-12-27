@@ -3,7 +3,7 @@
    its first picture, whatever a link opened. They are one import, `ironhaven-all.js`, that nothing else names: it is asked for as soon
    as the title or a link's own place is up, and `FAR` says whether it has come.
    - Nothing else may import a piece, a room or a dungeon by `import … from`: one line that does brings all of them back into
-     the start (the `budget` suite fails on it by name).
+     the start (the `start` suite fails on it by name).
    - Whoever must have it asks `whenFar(fn)`: `fn` runs at once if it is here, or when it comes, and the caller has the screen
      dark till then, as it has while a region is made. That is every way there is into another place (game/play.js, game/rest.js,
      `runJump`), so nobody who writes a piece need think of it.
