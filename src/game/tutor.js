@@ -6,6 +6,7 @@
 import { G } from './ctx.js';
 import { S, ITEMS, count, flag } from './state.js';
 import { Input } from '../core/input.js';
+import { handOf } from './moves.js';
 
 const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, yaw: 0, x: 0, z: 0 }, done = new Set();
 /* the fight (the long hall): who is coming, and what the left button is called with this in the hand */
@@ -35,7 +36,7 @@ const LINES = [
   /* the grille (Session 3785): shown to one who has come to it without what opens it, and gone with the lid of the chest */
   { id: 'grille', key: '', pad: '', say: 'The way on is locked. Look in the chest', when: (p) => p.pos.z < -34.2 && p.pos.z > -37.3, done: () => !!flag('crypt_grille') || !!S.w.taken['chest:crypt-gifts'] },
   { id: 'cap', key: 'I', pad: 'View', say: 'Open your pack and put the cap on', when: () => count('leather_cap') > 0 && !S.c.equip.head, done: () => !!S.c.equip.head },
-  { id: 'torch', key: 'I', pad: 'View', say: 'It is dark ahead. A torch goes in your other hand', when: (p) => count('torch') > 0 && S.c.equip.shield !== 'torch' && p.pos.z < -35.5 && p.pos.z > -42, done: (p) => S.c.equip.shield === 'torch' || p.pos.z < -43 },
+  { id: 'torch', key: 'I', pad: 'View', say: 'It is dark ahead. A torch goes in your other hand', when: (p) => count('torch') > 0 && !handOf(ITEMS[S.c.equip.weapon]).two /* (a bow and a staff take both hands, and the torch is put away: it was asked of them to no end; Session 3775) */ && S.c.equip.shield !== 'torch' && p.pos.z < -35.5 && p.pos.z > -42, done: (p) => S.c.equip.shield === 'torch' || p.pos.z < -43 },
 ];
 
 export const Tutor = {

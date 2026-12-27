@@ -12,6 +12,7 @@ import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines
 import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { startJump, wakeInCrypt, LOCKS, continueGame } from './play.js';
 import { Save } from './save.js';
+import { withOf, makeWith, rearm } from './actwith.js';   /* the first act with a bow, a staff or a wand (Session 3775), on a line of its own */
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE, GATE_FOES, GATE_MATES } from '../world/oldgate.js';
 import { WIND_AT } from '../world/gatewind.js';   /* the Old Gate's wind (Session 3490) */
@@ -1340,16 +1341,17 @@ export function runJump(id) {
   /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
      opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.
      From the console or a check it always begins */
+  const w = withOf(id), lives = j.lives && (w ? j.lives + '-' + w /* (never with a stop: a row's name is read by its stops, game/save.js) */ : j.lives);   /* `&with=staff` on a link of the act's (game/actwith.js; Session 3775) */
   if (j.lives) {
-    Save.rows('og2.' + j.lives, true); const fresh = query.has('fresh'), e = !fresh && id === asked && !G.started && Save.newest();
+    Save.rows('og2.' + lives, true); const fresh = query.has('fresh'), e = !fresh && id === asked && !G.started && Save.newest();
     if (e) { if (!FAR.here && !isNear(e.zone)) { chaseFade(1, 0.2); whenFar(() => runJump(id)); return true; } G.jumped = id; if (continueGame()) { G.hud.quiet = false; G.cinematic = false; return true; } }
     if (fresh) { query.delete('fresh'); history.replaceState(null, '', location.pathname + '?' + query); }
-    Save.rows('og2.' + j.lives);
+    Save.rows('og2.' + lives);
   } else Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  startJump(j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
+  startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
   G.jumped = id;
   return true;
 }
