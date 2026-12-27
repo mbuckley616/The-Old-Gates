@@ -1,6 +1,7 @@
 /* What stands in the old town's squares (Session 3721): a well under a tiled roof, the fig tree and its bench, a spout in the
    low square, pots by the steps, and the stalls before the church. Solid as drawn, all in one mesh */
 import * as Land from './land.js';
+import { nearFar } from './ironhaven-outside-kit.js';
 import { polyD, SOUTH } from './coast-plan.js';
 import { Mesher, SURF as S } from './kit.js';
 import { SQUARES as Q, LANES, spare } from './coast-oldtown-plan.js';
@@ -8,8 +9,9 @@ import { SQUARES as Q, LANES, spare } from './coast-oldtown-plan.js';
 const C = { stone: 0xd9c8a2, dark: 0xb39f7a, wood: 0x6b4a2e, tile: 0xb4623c, leaf: 0x57733a, leaf2: 0x6d8a44, water: 0x5f8f98, pot: 0xb8683f, iron: 0x33312f, cloths: [0xa8462f, 0xe3d2a4, 0x4f7385, 0xc08a3a], flowers: [0xc23f3a, 0xe0a23c, 0xd96a86] };
 const hash = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
+/* global THREE */
 export function things(g, zone, D) {
-  const m = new Mesher(3721), y = (x, z) => Land.heightAt(x, z) + 0.07, lit = [], took = [];
+  const m = new Mesher(3721), small = new Mesher(37212), y = (x, z) => Land.heightAt(x, z) + 0.07, lit = [], took = [];
   const box = (x, yy, z, hx, hy, hz, yaw = 0, floor = false) => { m.at(x, yy, z, yaw).box(0, 0, 0, hx, hy, hz); zone.box(x, z, hx, hz, yaw, yy - hy, yy + hy); if (floor) zone.floor(x, z, hx, hz, yaw, yy + hy); };
   const drum = (x, yy, z, r0, r1, h, n = 10, hard = true) => { m.at(x, yy, z).drum(0, 0, 0, r0, r1, h, n); if (hard) zone.circle(x, z, Math.max(r0, r1), yy, yy + h); };
   const tree = (x, z, r, h, seed) => { const b = y(x, z); m.ink(C.wood, S.wood, 0.1); drum(x, b - 0.3, z, 0.42, 0.26, h * 0.62, 7); for (let i = 0; i < 4; i++) { const a = i * 1.57 + hash(seed + i); m.at(x, 0, z); m.quad([0.12 * Math.cos(a + 1.5), b + h * 0.42, 0.12 * Math.sin(a + 1.5)], [-0.12 * Math.cos(a + 1.5), b + h * 0.42, -0.12 * Math.sin(a + 1.5)], [Math.cos(a) * r * 0.6, b + h * 0.78, Math.sin(a) * r * 0.6], [Math.cos(a) * r * 0.6, b + h * 0.8, Math.sin(a) * r * 0.6]); }
@@ -36,7 +38,7 @@ export function things(g, zone, D) {
         const o0 = row * W; if ([0.15, l / 2, l - 0.15].some((a) => !free(...P(a, o0 + 0.6)) || !free(...P(a, o0 + W)))) { if (skip) continue; break; } let hi = -1e9, lo = 1e9; for (let o = 0; o <= W; o += W / 3) for (let a = 0; a <= 1; a += 0.25) { const h = Land.heightAt(...P(a * l, o0 + o)); hi = Math.max(hi, h); lo = Math.min(lo, h); } if (skip ? hi - lo < 1 : row && hi < was + 0.25) { if (skip) continue; break; } if (skip) was = -1e9;
         const [cx, cz] = P(l / 2, o0 + W / 2), yaw = Math.atan2(-nz, nx), top = Math.max(was, hi) + 0.12, hy = (top - lo + 1) / 2; was = top; m.ink(0xc2ab82, S.stone, 0.09); box(cx, top - hy, cz, W / 2, hy, l / 2 + 0.05, yaw, true); m.ink(C.stone, S.slab, 0.04).at(cx, top + 0.08, cz, yaw).box(-W / 2 + 0.16, 0, 0, 0.2, 0.12, l / 2 + 0.05); m.ink(0x6f7a48, S.plain, 0.12).box(0.12, -0.05, 0, W / 2 - 0.14, 0.09, l / 2);
         q++; if (row === 1 + (k % 2) && k % 3 === 0) { const [x, z] = P(l * 0.5, o0 + 1.3); tree(x, z, 1.6, 3.6, q); continue; }
-        for (let i = 0; i < 3; i++) { const [x, z] = P(l * (0.2 + 0.3 * i), o0 + 1.2 + 0.4 * hash(q + i * 5)), r = 0.34 + 0.34 * hash(q * 2 + i); if (hash(q * 5 + i) < 0.25) continue; m.ink([C.leaf, C.leaf2, 0x7d8c55, 0x4c6a3a][(q + i) % 4], S.plain, 0.16).at(x, top, z, q + i).drum(0, 0, 0, r * 0.8, r, r * 0.8, 7, false, 0.7).drum(0, r * 0.8, 0, r, r * 0.3, r * 0.7, 7); if ((q + i) % 3 === 0) { m.ink(C.flowers[q % 3], S.plain, 0.1); for (let f = 0; f < 6; f++) m.box(Math.cos(f) * r * 0.75, r * (1 + 0.4 * hash(q + f)), Math.sin(f) * r * 0.75, 0.07, 0.07, 0.07); } }
+        for (let i = 0; i < 3; i++) { const [x, z] = P(l * (0.2 + 0.3 * i), o0 + 1.2 + 0.4 * hash(q + i * 5)), r = 0.34 + 0.34 * hash(q * 2 + i); if (hash(q * 5 + i) < 0.25) continue; small.ink([C.leaf, C.leaf2, 0x7d8c55, 0x4c6a3a][(q + i) % 4], S.plain, 0.16).at(x, top, z, q + i).drum(0, 0, 0, r * 0.8, r, r * 0.8, 7, false, 0.7).drum(0, r * 0.8, 0, r, r * 0.3, r * 0.7, 7); if ((q + i) % 3 === 0) { small.ink(C.flowers[q % 3], S.plain, 0.1); for (let f = 0; f < 6; f++) small.box(Math.cos(f) * r * 0.75, r * (1 + 0.4 * hash(q + f)), Math.sin(f) * r * 0.75, 0.07, 0.07, 0.07); } }
         if (row === 1 && k % 3 === 1) { const [ax, az] = P(0.3, o0 + 1.9), [bx, bz] = P(l - 0.3, o0 + 1.9), ry = Math.atan2(-uz, ux); m.ink(C.wood, S.wood); drum(ax, top, az, 0.07, 0.05, 2.3, 5); drum(bx, top, bz, 0.07, 0.05, 2.3, 5); for (let i = 0; i < 4; i++) { const f = (i + 0.5) / 4, d = 0.7 + 0.5 * hash(q + i); m.ink([0xe8e0cc, 0xa9bcc0, 0xe0c9a2, 0xc58f7a][(i + k) % 4], S.plain, 0.03).at(ax + (bx - ax) * f, top + 2.2 - d / 2, az + (bz - az) * f, ry).box(0, 0, 0, 0.34, d / 2, 0.015); } m.ink(C.dark).at((ax + bx) / 2, top + 2.21, (az + bz) / 2, ry).box(0, 0, 0, l / 2 - 0.3, 0.015, 0.015); }
       } };
     for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { const t0 = 0.03 + k * 0.105, p = at(t0), v = at(t0 + 0.105), dx = v[0] - p[0], dz = v[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz * s, nz = ux * s, P = (a, o) => [p[0] + ux * a + nx * (L.wide / 2 + 0.75 + o), p[1] + uz * a + nz * (L.wide / 2 + 0.75 + o)];
@@ -49,5 +51,5 @@ export function things(g, zone, D) {
   for (let i = 0, n = 0; i < 700 && n < 64; i++) { const x = 236 + hash(i * 3.1 + 1) * 236, z = 30 + hash(i * 7.7 + 2) * 236; if (!spare(x, z, 2) || (z < 66 && x > 388) || ![[0, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6], [1.9, 1.9], [-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9]].every(([a, b]) => D.roofAt(x + a, z + b) < 0) || Land.slopeAt(x, z) > 0.8 || polyD(x, z, SOUTH) > -4) continue; if (took.some(([a, b]) => Math.hypot(a - x, b - z) < 6)) continue; took.push([x, z]); n++;
     const b = Land.heightAt(x, z), h = hash(i + 40); if (h < 0.22) { m.ink(C.wood, S.wood); drum(x, b - 0.4, z, 0.2, 0.16, 1.4, 5); m.ink(0x3f5a34, S.plain, 0.12).at(x, b + 0.8, z).drum(0, 0, 0, 0.7, 1.05, 1.6, 7, false, 0.7, true).drum(0, 1.6, 0, 1.05, 0.08, 7 + h * 8, 7); continue; }
     m.ink(C.wood, S.wood, 0.1); drum(x, b - 0.4, z, 0.2, 0.13, 2, 5); for (let k = 0; k < 3; k++) { const a = k * 2.1 + i, w = 1.2 + h * 0.7; m.ink(k ? C.leaf : 0x7d8c55, S.plain, 0.16).at(x + Math.cos(a) * 0.8, b + 1.9 + k * 0.45, z + Math.sin(a) * 0.8, a).drum(0, -0.4, 0, w * 0.55, w, 0.8, 6, false, 0.72, true).drum(0, 0.4, 0, w, w * 0.4, 0.9, 6); } }
-  const mesh = m.mesh('coast:oldtown:things'); g.add(mesh); return { lit };
+  g.add(m.mesh('coast:oldtown:things')); nearFar(g, 'coast:oldtown:plants', [396, 44, 82], small.mesh('coast:oldtown:plants'), new THREE.Object3D(), 110); return { lit };
 }
