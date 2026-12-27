@@ -86,4 +86,4 @@ function dial(m) {
 }
 
 /* all three: hands back what is to be planted about them, and their water as one mesh */
-export function buildFinds(m) { const W = new WaterWork(), out = { lav: [], ivy: [] }; garden(m, W, out); fountain(m, W, out); dial(m); out.water = W.mesh('coast:hill:water'); return out; }
+export function* buildFinds(m) { const W = new WaterWork(), out = { lav: [], ivy: [] }; garden(m, W, out); yield; fountain(m, W, out); yield; dial(m); yield; out.water = W.mesh('coast:hill:water'); return out; }

@@ -9,7 +9,7 @@
    after it (world/far.js), and nothing in the start may import one.
    The road in is shut on both sides until Ironhaven's story opens it (his A on #3205) */
 import { G } from '../game/ctx.js';
-import { rng, lerp, smooth, spline, fbm, clamp, drain } from '../core/util.js';
+import { rng, lerp, smooth, spline, fbm, clamp } from '../core/util.js';
 import * as Land from './land.js';
 import * as P from './coast-plan.js';
 import { IRONHAVEN } from './ironhaven.js';
@@ -75,11 +75,11 @@ function* paint(g, { X, Z, stroke, disc, cut }) {
   fill([[-575, -1016], [1016, -1016], [1016, 1016], [-575, 1016]], '#000040', 0);
   { const R = rng('coast:meadows'); for (let i = 0; i < 150; i++) { if (!(i % 25)) yield; const x = i < 120 ? R.range(-560, 640) : R.range(-520, -300), z = R.range(-880, 860), r = R.range(16, 52), k = R.range(0.45, 0.9), a = R() * 3.14, hay = R() < 0.62, Q = Array.from({ length: 14 }, (_, j) => { const t = j / 14 * 6.2832, q = r * R.range(0.8, 1.15), u = Math.cos(t) * q, v = Math.sin(t) * q * k; return [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]; }); fill(Q, hay ? '#000078' : '#000018', hay ? 3 : 7); } }
   /* (the plain draws its own fields: Session 3724) */
-  if (!live('paint').some((p) => p.id === 'plain')) for (const F of P.FIELDS) fill(soft(F), '#0000ff'); for (const V of P.VINES) fill(V, '#500000');
+  yield; if (!live('paint').some((p) => p.id === 'plain')) for (const F of P.FIELDS) fill(soft(F), '#0000ff'); for (const V of P.VINES) fill(V, '#500000');
   /* the strand between the city and the harbour town */
-  { g.save(); g.beginPath(); g.rect(X(420), Z(300), X(920) - X(420), Z(620) - Z(300)); P.PORT.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.clip('evenodd'); g.lineCap = 'butt'; stroke(pts(P.SHORE.filter((p) => p[1] > 285 && p[1] < 635).map(([x, z]) => [x - 20, z])), 100, '#a00000', 0); g.restore(); g.lineCap = 'round'; }
-  for (const k in P.ROADS) { const big = k === 'royale' || k === 'plain'; stroke(ROADS[k], big ? 8 : 5, '#700000', 2); stroke(ROADS[k], big ? 5 : 2.6, '#900000', 0.8); }
-  stroke(pts(P.ZIG), 8, '#700000', 1.5); stroke(pts(P.ZIG), 5, '#900000', 0.8);
+  yield; { g.save(); g.beginPath(); g.rect(X(420), Z(300), X(920) - X(420), Z(620) - Z(300)); P.PORT.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.clip('evenodd'); g.lineCap = 'butt'; stroke(pts(P.SHORE.filter((p) => p[1] > 285 && p[1] < 635).map(([x, z]) => [x - 20, z])), 100, '#a00000', 0); g.restore(); g.lineCap = 'round'; }
+  yield; for (const k in P.ROADS) { const big = k === 'royale' || k === 'plain'; stroke(ROADS[k], big ? 8 : 5, '#700000', 2); stroke(ROADS[k], big ? 5 : 2.6, '#900000', 0.8); }
+  yield; stroke(pts(P.ZIG), 8, '#700000', 1.5); stroke(pts(P.ZIG), 5, '#900000', 0.8);
   /* the city: all of it paved but the gardens and the hill, whose streets alone are */
   yield; const stone = '#00b800', G0 = P.GARDENS;
   g.save(); g.beginPath(); g.rect(X(-10), Z(-474), X(480) - X(-10), Z(-240) - Z(-474)); g.rect(X(480), Z(-474), X(700) - X(480), Z(G0.z0) - Z(-474)); g.rect(X(480), Z(G0.z1), X(700) - X(480), 22); g.clip(); fill(P.NORTH, stone, 0); g.restore();
@@ -115,7 +115,8 @@ function upper(x, z, y) {
    the pieces in order, each in a group of its own; what one returns is what the game must know of it (the head of
    coast-parts.js). `finish` is the list's: the grey stand-ins, the footing, the shrines, the rooms' doors */
 let finish = null; export const setFinish = (f) => { finish = f; };
-const build = (g, zone) => drain(steps(g, zone));
+/* (all at once, the shaders of each piece are asked for as it stands: render/post.js, `soon`) */
+function build(g, zone) { const w = steps(g, zone); for (;;) { const r = w.next(); if (r.done) return r.value; if (r.value && r.value.isObject3D && r.value.name !== 'coast:grey') G.post.soon(r.value, G.camera, G.scene); } }
 /* the same, a piece at a time (world/regions.js, `raiseAhead`; Session 3789) */
 function* steps(g, zone) {
   const made = {}, out = { made };

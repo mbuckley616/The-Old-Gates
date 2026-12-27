@@ -105,7 +105,7 @@ import { FOLK } from './coast-folk.js';
 import { GUARDS } from './coast-guards.js';
 import { SOUNDS } from './coast-sounds.js';
 import { SKYLINE } from './coast-skyline.js';
-import { LAMPS } from './coast-lamps.js';
+import { LAMPS, lightUp } from './coast-lamps.js';
 import { DANGER } from './coast-danger.js';   /* the camps, the packs and the finds (Session 3755) */
 
 export const COAST_PARTS = [KIT, PALACE, AVENUE, GARDENS, HILL, OLDTOWN, BASINS, RIVER, PORTCLARE, SHIPS, SCARP, PLAIN, ISLE,
@@ -140,7 +140,7 @@ setFinish(function* (g, zone, made) {
   const out = { spots: [], took, ms: { grey: Math.round(t1 - t0), footing: Math.round(performance.now() - t1) } };
   yield; if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'coast', 60).spots);
   for (const r of rooms) if (r.outside) { yield; r.outside(g, zone); }
-  out.spots.push(...rooms.flatMap(doors));
+  out.spots.push(...rooms.flatMap(doors)); yield* lightUp({ made });
   return out;
 });
 

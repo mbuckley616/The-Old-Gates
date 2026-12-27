@@ -64,10 +64,10 @@ export const BASINS = {
   names: [[580, 130, 112, 'The Basins']],
   *build(g, zone) {
     const add = (M, name, far) => { const m = M.mesh('coast:basins:' + name); if (far) near(g, m, ...far); else g.add(m); return m; };
-    const M = new Build(3722, zone), D = new Build(3723, zone); quays(M, D); yield; bluff(M, D); vault(M); yield; add(M, 'stone'); add(D, 'stair'); yield;
-    const B = new Build(3724, zone); bridges(B); add(B, 'bridges'); yield;
+    const M = new Build(3722, zone), D = new Build(3723, zone); yield; quays(M, D); yield; bluff(M, D); vault(M); yield; add(M, 'stone'); add(D, 'stair'); yield;
+    const B = new Build(3724, zone); bridges(B); yield; add(B, 'bridges'); yield;
     const H = yield* houses(g, zone), lit = [...H.lit];
-    const F = new Build(3725, zone); yield; moored(F); yield; add(F, 'boats', [585, 3, 136, 420]); sailing(g); yield;
+    const F = new Build(3725, zone); yield; moored(F); yield; add(F, 'boats', [585, 3, 136, 420]); yield; sailing(g); yield;
     const L = new Build(3726, zone); OUT = life(L, H.all); lit.push(...OUT.lit); yield; hoard(L, lit); add(L, 'life', [585, 3, 150, 330]);
     yield; dark(); murk(g); yield* streets(g, zone); yield; glints(g, OUT.lit);
     shelter({ id: 'coast:basins:shed', zone: 'coast', kind: 'wood', x: SHED.x, z: SHED.z, yaw: 0, hx: SHED.hx + 0.4, hz: SHED.hz + 0.5, top: TOP + SHED.h, rise: 1.7, open: true });

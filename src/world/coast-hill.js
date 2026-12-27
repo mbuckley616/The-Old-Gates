@@ -54,9 +54,9 @@ function paint(T) {
 }
 function* build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), root = new THREE.Object3D(), fine = new THREE.Group(); root.name = 'coast:hill'; fine.name = 'coast:hill:fine';
-  buildWalls(m); yield; yield* buildLanes(g, zone); yield; buildStair(m); yield; const court = buildCourt(m, root); yield; const D = yield* houses(g, zone); yield; const V = villas(g, zone); yield; const F = buildFinds(m); yield; const trees = plant(root, fine, zone, { lav: F.lav, ivy: F.ivy, roofAt: (x, z) => (kept(x, z) ? 9 : Math.max(D.roofAt(x, z), V.roofAt(x, z))) }); root.add(F.water);
+  buildWalls(m); yield; yield* buildLanes(g, zone); yield; buildStair(m); yield; const court = buildCourt(m, root); yield; const D = yield* houses(g, zone); yield; const V = villas(g, zone); yield; const F = yield* buildFinds(m); yield; const trees = yield* plant(root, fine, zone, { lav: F.lav, ivy: F.ivy, roofAt: (x, z) => (kept(x, z) ? 9 : Math.max(D.roofAt(x, z), V.roofAt(x, z))) }); root.add(F.water);
   for (let i = 10; i < RIDE.length - 6; i += 16) { const q = RIDE[i], s = i < LEG.a[1] ? -1 : i < LEG.b[1] ? 1 : -1, x = q.x - q.tz * s * 4.7, z = q.z + q.tx * s * 4.7; if (Math.abs(x - H.STAIR.x) > 8 && !kept(x, z)) m.lantern(x, q.y, z); }
-  yield; const q = m.meshes('coast:hill'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; fine.add(q.d); root.add(q.f); q.f.castShadow = q.f.visible = false; root.add(fine); g.add(root);
+  yield; const q = yield* m.meshes('coast:hill'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; fine.add(q.d); root.add(q.f); q.f.castShadow = q.f.visible = false; root.add(fine); g.add(root);
   /* fine within 95 m of it, plain beyond */
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(150 - p.x, 0, p.x - 600), Math.max(-670 - p.z, 0, p.z + 480), Math.max(0, p.y - 130)), on = d < (is ? 105 : 95); if (on !== is) { is = on; fine.visible = on; q.f.visible = !on; } };
   root.userData = { ms: Math.round(performance.now() - t0), houses: [D.houses.length, V.houses.length], trees };

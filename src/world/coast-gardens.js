@@ -246,7 +246,7 @@ function* build(g, zone) {
   for (let x = 482; x < 636; x += 2) { const a = rideY(x) + 0.05, b = rideY(x + 2) + 0.05; m.p.ink(C.gravel, SURF.plain, 0.02).quad([x, a, Z.ride0], [x, a, Z.ride1], [x + 2, b, Z.ride1], [x + 2, b, Z.ride0]); }
   yield; yield* walls(m); yield; grotto(m, out); waters(m); crossings(m); yield; yield* terraces(m, near); yield; landing(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.1 }); }
-  yield; const q = m.meshes('coast:gardens'); yield; for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
+  yield; const q = yield* m.meshes('coast:gardens'); yield; for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
   const water = m.water.mesh('coast:gardens:water'); root.add(water);
   const at = [[650.6, AX + 20.6], [656.4, AX + 27.4]];
   /* the two boats ride the swell, each by itself */

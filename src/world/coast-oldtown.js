@@ -26,7 +26,7 @@ const Q = SQUARES, sq = Object.values(Q), plot = (q) => (q.poly ? { poly: q.poly
 
 function* build(g, zone) {
   const near = new Holy(true, zone), far = new Holy(false, null); church(near); yield; church(far); yield;
-  nearFar(g, 'coast:oldtown:church', [AT.x, AT.y + 25, AT.z], near.mesh('coast:oldtown:church:near'), far.mesh('coast:oldtown:church:far'), 170);
+  const fine = near.mesh('coast:oldtown:church:near'); yield; nearFar(g, 'coast:oldtown:church', [AT.x, AT.y + 25, AT.z], fine, far.mesh('coast:oldtown:church:far'), 170);
   yield; const D = yield* town(g, zone, { id: 'oldtown', look: 'old', ok: (x, z) => x > BOX[0] + 1 && x < 476 && z < BOX[3] - 1 && polyD(x, z, SOUTH) < -1.5 && riverD(x, z) > 44 && !BROW.some(([a, b], i) => i && Math.abs((x - BROW[i - 1][0]) * (b - BROW[i - 1][1]) - (z - BROW[i - 1][1]) * (a - BROW[i - 1][0])) / Math.hypot(a - BROW[i - 1][0], b - BROW[i - 1][1]) < 6.5 && x > BROW[i - 1][0] - 2 && x < a + 2),
     keep: [[320, 420, 109, 160], [393, 467, 3, 63], ...sq.map(plot)], open: (x, z) => sq.some((q) => outside(q, x, z) < 0),
     streets: LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.5, storeys: L.id === 'round' || L.id === 'terrace' ? [2, 3] : [2, 4], width: [5, 7.4], depth: [6.8, 9.2], gap: 0.07, shops: ['cart', 'west'].includes(L.id) ? 0.4 : 0.16, roofs: { side: 0.45, front: 0.36, hip: 0.13, flat: 0.06 } })) });
