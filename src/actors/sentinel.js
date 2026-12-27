@@ -49,7 +49,7 @@ const LIGHT = [2.9, 2.3, 1.05], PALE = [3.2, 3.0, 2.3];
 
 /* its row in KINDS (actors/foes.js). Two thirds of the keeper's health and none of its mail; it is hard to come at
    instead. `sight` is short of the jump-in's twenty metres, so that it is looked at before it wakes */
-export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knock: 0.6, keeps: 0.5, earned: 1, missed: 0.8, steady: 0, trade: 1.8, far: false } /* `keeps` was 1 and the trade asked of shooters only: one who walked up and then clicked won every time (Session 3780) */, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
+export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knock: 0.6, keeps: 0.5, earned: 1, missed: 0.8, steady: 0, trade: 1.8, far: false } /* `keeps` was 1 and the trade asked of shooters only: one who walked up and then clicked won every time (Session 3791) */, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
 
 /* where it stands and when it does what. `ring` to `far`: where it likes its mark; inside `shy` it gives ground.
    `arena`: how far from its post it will go by any means. `close`: a mark this near is blinked away from; `press`:
@@ -586,7 +586,7 @@ export function attachSentinel(f, T) {
      blow by hand stops what it is doing: an arrow or a dart is felt and no more, unless it is a heavy one (twenty
      darts a minute held it helpless otherwise). Reaching it is what is paid for: the first `held` blows since its last
      blink stop it, and after those only while it hangs open. Without that end to it, quick blows clicked one after another
-     stunned it afresh each time from its blink's spending to its death, and it never answered (Session 3780) */
+     stunned it afresh each time from its blink's spending to its death, and it never answered (Session 3791) */
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { const far = !!(def.shot || def.spell || def.word); f.sn.pressed += far && !def.big ? SEN.pressFar : 1; f.poise = far || (f.sn.pressed > SEN.held && G.t >= f.sn.slackT) ? 1 : 0; hurt(from, def, kx, kz); f.poise = 0; };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { clearMarks(f); die(from, kx, kz); };
   const reset = f.reset.bind(f); f.reset = () => { calm(f); reset(); };

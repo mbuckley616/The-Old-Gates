@@ -854,14 +854,14 @@ try {
     const { MINEHEAD: M, mineAt, mineY } = await import('/src/world/minehead.js'), { BOULDERS: B, bouldersAt, topOf } = await import('/src/world/boulders.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), near = () => of('mine').filter((f) => Math.hypot(f.pos.x - M.x, f.pos.z - M.z) < 30).length; G.noDraw = true;
     G.jump('minehead'); G.noDraw = true; G.run(600, 1 / 30); out.out = [of('mine').length, near()].join();
     G.jump('minehead-home'); G.noDraw = true; G.run(10, 1 / 30); { /* on up to the deck, where they do not see one */ const [mx, mz] = mineAt(-2.4, 0.6); p().pos.set(mx, mineY() + 11.05, mz); } G.run(1350, 1 / 30); out.home = [near(), of('mine').filter((f) => f.ai === 'idle').length, p().hp === p().hpMax].join();
-    G.jump('boulders'); G.noDraw = true; G.run(30, 1 / 30); let least = 99, close = 99; const [x, z] = bouldersAt(...B.way[0].at); for (let i = 0; i < 480; i++) { G.run(8, 1 / 30); const w = of('boulders'); least = Math.min(least, ...w.map((f) => Math.hypot(f.pos.x - x, f.pos.z - z))); w.forEach((f, n) => w.slice(n + 1).forEach((o) => { close = Math.min(close, f.dist(o)); })); } out.by = least < 9; out.apart = close > 1.7 || close; /* a wolf is that long: none walks through another (his note, 27 Dec 2026; Session 3781) */
+    G.jump('boulders'); G.noDraw = true; G.run(30, 1 / 30); let least = 99, close = 99; const [x, z] = bouldersAt(...B.way[0].at); for (let i = 0; i < 480; i++) { G.run(8, 1 / 30); const w = of('boulders'); least = Math.min(least, ...w.map((f) => Math.hypot(f.pos.x - x, f.pos.z - z))); w.forEach((f, n) => w.slice(n + 1).forEach((o) => { close = Math.min(close, f.dist(o)); })); } out.by = least < 9; out.apart = close > 1.7 || close; /* a wolf is that long: none walks through another (his note, 27 Dec 2026; Session 3792) */
     const b = B.way[2], [bx, bz] = bouldersAt(...b.at); { const w = of('boulders')[0]; p().pos.set(w.pos.x + 9, G.Land.heightAt(w.pos.x + 9, w.pos.z) + 0.05, w.pos.z); w.aggro(); } G.run(20, 1 / 30); out.up = of('boulders').some((f) => f.ai === 'fight'); p().pos.set(bx, topOf(b) + 0.05, bz); G.run(420, 1 / 30); out.left = of('boulders').map((f) => f.ai).join(); out.errs = G.errs.length;
     G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
   t.check('the old mine’s three outlaws are out until somebody is up on its works, then walk home without having seen them; the rockfall’s four wolves pass the way up, none through another, and let go of one who is up on a block',
     field.out === '3,0' && field.home === '3,3,true' && field.by && field.apart === true && field.up && field.left === 'idle,idle,idle,idle' && !field.errs, JSON.stringify(field));
 
-  // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3780)
+  // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
   const clicks = await page.evaluate(() => {
     const was = G.noDraw, out = []; G.noDraw = true;
     for (const id of ['warden', 'sentinel']) for (const up of [false, true]) {

@@ -70,7 +70,7 @@ export function mineFoes() {
 
 /* the rockfall's four, in its own frame. They go as a loose pack, no two alike (his note, 27 Dec 2026: "They're all walking
    in a straight line / are phasing into one another. They should spread out a bit more, and move more organically";
-   Session 3781). `line`: the way the pack's middle goes, up and back; `pace`; `rest` seconds at each end. `keep`: each
+   Session 3792). `line`: the way the pack's middle goes, up and back; `pace`; `rest` seconds at each end. `keep`: each
    one's own place about that middle: metres on along the line, metres to its side, and how many seconds after the first
    it sets off. Whoever is furthest along goes first and, coming back, last: so nobody has to come through the others at a turn, as
    all four did in the file they went in. `drift`: how far each strays from its place, forward or back and to either
