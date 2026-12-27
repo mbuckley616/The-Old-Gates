@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The first act's new order, and the Herald's name (local, 2026-12-27, 19:06 and 19:07 UTC; taps)
+**The nine steps, and where the act ends** (issue #3328; `docs/story/act-one-order.md`): A, this order, ending after the Wind gate, so that the water dungeon opens the
+second act (recommended); B, this order with the water dungeon kept in; C, not quite. **Michael:** A. *In hand:* the building, Session 3799; the words, Session 3801, for his Dialog tab.
+**A new name for Aldwyn** (issue #3329): A, Ambrose (recommended); B, Thurstan; C, Silas; D, Matthias. **Michael:** B, Thurstan. *In hand:* Session 3799, wherever a player can read it.
+His own two books (`lore_canon.md`, `quest_writing.md`) still say Aldwyn until he asks for them to be changed.
+**Four new powers for jump and dodge** (`looks/3699-powers`, 19:03 UTC). **Michael:** yes, no note.
+
+### The mine's owners, and the wolves by the rockfall (systems, 2026-12-27, 18:17 and 18:18 UTC; taps on their cards)
+**Did you notice them coming, and is being caught up there fun?** (`looks/3742-mine`: the old mine's three outlaws.) **Michael:** yes, no note.
+*So:* the mine stands as it is.
+**Is waiting for them to pass fun, and is it clear that the rocks are safe?** (`looks/3743-wolves`.) **Michael:** Not right. "They're all
+walking in a straight line / are phasing into one another. They should spread out a bit more, and move  more organically." *Done:* Session 3792.
 ### What he passed and sent back on the evening of 27 Dec (local; taps between 18:29 and 18:58 UTC)
 **Passed, no note:** the cliff road and the falls (`3702`), the palace gardens (`3705`), the broken bridge and its island (`3706`), the children (`3707`), the loose cloak
 and the sprint every way in a glide (`3711`), the capital's four quarters (`3719`), the farms and Portclare (`3724`).
