@@ -20,10 +20,11 @@ import { KIT } from '../core/audio.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
 import { Y, F, GATES, DINE, WASH, HOPPER } from './coast-fountain-plan.js';
 import { SEATS, GATE } from './coast-fountain-build.js';
+import { Turning } from './coast-fountain-turn.js';
 import { earnStone, hasMove } from '../game/earned.js';
 
 const ID = 'coast:fountain:', on = (k) => !!flag(ID + k), all = () => on('a') && on('b') && on('c'), REST = Y + F.steps[2][1], MID = REST + F.thick / 2;
-export const RIDE = { wait: 1.5, up: 2.1, over: 1.15, high: 48.3, most: 7 }, TURN = 2.8, WIND = 1.5;
+export const RIDE = { wait: 1.5, up: 2.1, over: 1.15, high: 48.3, most: 7 }, WIND = 1.5;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 /* ---------------- sounds: worked out in code, first guesses ---------------- */
@@ -32,7 +33,8 @@ def('ftn_wheel', 1.7, 0.2, (v, t, p) => { for (let i = 0; i < 9; i++) { tone(v, 
 def('ftn_rush', 2.6, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 700 * p, to: 1500 * p, q: 0.6, dur: 2.4, a: 0.5, hump: 1, vol: 0.5 }); });
 def('ftn_knock', 0.8, 0.45, (v, t, p) => { tone(v, t, { f: 140 * p * j(), to: 84 * p, dur: 0.3, a: 0.002, vol: 0.6 }); tone(v, t, { type: 'triangle', f: 520 * p * j(), to: 430 * p, dur: 0.16, a: 0.001, vol: 0.2 }); });
 def('ftn_groan', 2.2, 0.4, (v, t, p) => { tone(v, t, { type: 'sawtooth', f: 58 * p, to: 82 * p, dur: 1.9, a: 0.4, hump: 1, vol: 0.16 }); tone(v, t + 0.1, { type: 'triangle', f: 171 * p, to: 133 * p, dur: 1.6, a: 0.3, hump: 1, vol: 0.12 }); });
-def('ftn_stone', 2.6, 0.3, (v, t, p) => { for (let i = 0; i < 12; i++) hiss(v, t + i * 0.17 * j(), { buf: 'pink', f: 380 * p * j(), q: 1.4, dur: 0.2, a: 0.04, hump: 1, vol: 0.5 }); tone(v, t + 2.3, { f: 96 * p, to: 44 * p, dur: 0.5, a: 0.002, vol: 0.9 }); });
+def('ftn_heave', 1.2, 0.3, (v, t, p) => { for (let i = 0; i < 7; i++) hiss(v, t + i * 0.12 * j(), { buf: 'pink', f: 330 * p * j(), q: 1.4, dur: 0.2, a: 0.05, hump: 1, vol: 0.5 }); tone(v, t + 0.1, { type: 'triangle', f: 62 * p, to: 88 * p, dur: 0.9, a: 0.25, hump: 1, vol: 0.3 }); });
+def('ftn_slam', 1.8, 0.2, (v, t, p) => { tone(v, t, { f: 104 * p, to: 34 * p, dur: 0.8, a: 0.001, vol: 1.1 }); tone(v, t, { type: 'triangle', f: 310 * p, to: 140 * p, dur: 0.16, a: 0.001, vol: 0.4 }); hiss(v, t, { buf: 'pink', f: 900 * p, to: 240 * p, q: 0.6, dur: 0.6, a: 0.001, vol: 0.9 }); for (let i = 0; i < 6; i++) hiss(v, t + 0.15 + Math.random() * 0.8, { f: 2600 * j(), q: 5, dur: 0.05, vol: 0.12 }); });
 def('ftn_run', 2.4, 0.4, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1250 * p * j(), q: 0.5, dur: 2.3, a: 0.7, hump: 1, vol: 0.3 }); for (let i = 0; i < 9; i++) tone(v, t + Math.random() * 2, { f: 620 * p * (0.7 + Math.random() * 0.9), to: 980 * p, dur: 0.05, a: 0.004, hump: 1, vol: 0.025 }); });
 def('ftn_drip', 2.0, 0.4, (v, t, p) => { for (let i = 0; i < 7; i++) tone(v, t + Math.random() * 1.8, { f: 900 * p * (0.7 + Math.random() * 0.7), to: 1500 * p, dur: 0.045, a: 0.003, hump: 1, vol: 0.05 }); hiss(v, t, { buf: 'pink', f: 2100 * p, q: 0.7, dur: 1.9, a: 0.6, hump: 1, vol: 0.06 }); });
 def('ftn_spoon', 0.9, 0.25, (v, t, p) => { for (const [a, k] of [[0, 1], [0.17, 0.6], [0.27, 0.35], [0.33, 0.2]]) for (const f of [2950, 4730, 7100]) tone(v, t + a, { f: f * p * j(), dur: 0.2 * k + 0.05, a: 0.001, vol: 0.1 * k }); });
@@ -116,12 +118,13 @@ export const Ride = {
 /* ---------------- all of it, by the step ---------------- */
 export class Fountain {
   constructor(g, zone, water, line) {
-    this.water = water; this.line = line; this.gates = works(g); this.stone = stoneOf(g); this.top = zone.prism(Array.from({ length: 16 }, (_, i) => [F.x + Math.cos(i / 16 * TAU) * (F.stone - 0.02), F.z + Math.sin(i / 16 * TAU) * (F.stone - 0.02)]), 0, 0, REST + F.thick); this.folk = Ride.folk = new People(g, zone); this.hold = null; this.fresh = true; this.snd = 0;
+    this.water = water; this.line = line; this.gates = works(g); this.stone = stoneOf(g); this.top = zone.prism(Array.from({ length: 16 }, (_, i) => [F.x + Math.cos(i / 16 * TAU) * (F.stone - 0.02), F.z + Math.sin(i / 16 * TAU) * (F.stone - 0.02)]), 0, 0, REST + F.thick); this.folk = Ride.folk = new People(g, zone); this.hold = null; this.turning = new Turning(F, REST, (n, v, k) => play(n === 'step' ? 'step_stone' : n, F.x, REST, F.z, v, k), (w) => this.told(w)); this.fresh = true; this.snd = 0;
     const L = new Mesher(38140); L.at(0, 0, 0).ink(0x6b4f34, S.wood, 0.1); for (let i = 0; i < 5; i++) L.box(0, 1.25, 0.12 + i * 0.235, 0.04, 1.22, 0.112); L.ink(0x3a3d3f, S.plain, 0.04); for (const y of [0.5, 2.0]) L.box(0, y, 0.6, 0.05, 0.05, 0.58); this.leaf = new THREE.Group(); this.leaf.add(L.mesh(ID + 'leaf')); this.leaf.children[0].matrixAutoUpdate = false; this.leaf.position.set(GATE.x, Y, GATE.z - GATE.hz); g.add(this.leaf); this.bar = zone.box(GATE.x, GATE.z, 0.08, GATE.hz, 0, Y - 0.2, Y + GATE.h); this.swing = 0;
     const sp = new Mesher(38141); sp.at(0, 0, 0).ink(0xd8d8d4, S.plain, 0).box(0, 0, 0.05, 0.007, 0.004, 0.07).drum(0, -0.004, -0.045, 0.022, 0.025, 0.007, 8); this.spoon = sp.mesh(ID + 'spoon'); this.spoon.matrixAutoUpdate = true; this.spoon.visible = false; g.add(this.spoon);
     for (const q of this.gates) addSpot({ id: ID + 'gate:' + q.id, zone: 'coast', x: q.x, z: q.z, y: q.y, r: 1.9, label: q.label, when: () => !on(q.id) && !this.hold, act: () => this.wind(q) });
     addSpot({ id: ID + 'stone', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Look at the round stone', when: () => !on('turned') && !all() && !this.hold, act: () => { G.emit('note', 'It lies face down. Something is cut on the underside.'); say('deny'); } });
-    addSpot({ id: ID + 'turn', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Put your back to the stone', when: () => !on('turned') && all() && this.stone.up > 0.9 && !this.hold, act: () => this.turn() });
+    addSpot({ id: ID + 'turn', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Lift the stone', when: () => !on('turned') && all() && this.stone.up > 0.9 && !this.hold && !this.turning.busy, act: () => this.turning.begin(G.player) });
+    addSpot({ id: ID + 'heave', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Heave', when: () => this.turning.phase === 'wait', act: () => { setFlag(ID + 'turned'); this.turning.heave(); } });
     /* what it gives is water's jump (game/earned.js); had already, there is still the ride */
     const lies = () => on('turned') && this.stone.k >= 1 && !this.hold && !Ride.on, y = REST + F.thick, had = () => hasMove('uisce', 'jump');
     earnStone({ id: 'stone:fountain', zone: 'coast', x: F.x, z: F.z, y, r: 2.7, move: 'uisce:jump', bare: true, parent: g, off: () => !lies() || had(), when: all, then: () => Ride.begin(G.player) });
@@ -132,9 +135,13 @@ export class Fountain {
   grip(secs, pose, x, z, tx, tz) { const p = G.player; this.hold = { t: 0, secs, pose, x, z }; p.pose = pose; p.vel.x = p.vel.z = 0; p.yaw = Math.atan2(-(tx - p.pos.x), -(tz - p.pos.z)); }
   loose() { const p = G.player; if (this.hold && p.pose === this.hold.pose) p.pose = null; this.hold = null; }
   wind(q) { const p = G.player; setFlag(ID + q.id); G.emit('save'); play('ftn_wheel', q.x, q.y + 1, q.z, 1); const pose = (P) => { const a = (this.hold ? this.hold.t : 0) * 4.4; P.rw = P.lw = 1; P.rh.set(0.16 + Math.cos(a) * 0.12, 1.12, -0.42 + Math.sin(a) * 0.12); P.lh.set(-0.16 - Math.cos(a) * 0.12, 1.12, -0.42 - Math.sin(a) * 0.12); P.rd.set(0, -0.2, -1); P.lean = 0.14; P.twist = Math.sin(a) * 0.1; }; this.grip(WIND, pose, p.pos.x, p.pos.z, q.x, q.z); this.rushT = G.t + 0.9; this.rushAt = q; }
-  turn() { const p = G.player; setFlag(ID + 'turned'); play('ftn_stone', F.x, MID, F.z, 1.4); const a = Math.atan2(p.pos.z - F.z, p.pos.x - F.x), r = F.stone + 0.36, x = F.x + Math.cos(a) * r, z = F.z + Math.sin(a) * r; this.stone.axis = _v.set(Math.sin(a), 0, -Math.cos(a)).clone(); const pose = (P) => { const u = this.hold ? this.hold.t : 0, e = smooth(0.1, 0.5, u) * (1 - smooth(2.2, 2.7, u)); P.rw = P.lw = 1; P.rh.set(0.24, 0.98 + 0.2 * Math.sin(u * 0.8), 0.22 * e - 0.1); P.lh.set(-0.24, 0.98 + 0.2 * Math.sin(u * 0.8), 0.22 * e - 0.1); P.rd.set(0, -0.4, 0.8); P.crouch = 0.5 * e; P.lean = -0.18 * e; P.head = -0.1; }; this.grip(TURN, pose, x, z, F.x + Math.cos(a) * 9, F.z + Math.sin(a) * 9); }
+  /* what the stone has just done */
+  told(w) {
+    if (w === 'over') return; const big = w === 'down'; play('ftn_slam', F.x, REST, F.z, big ? 1.8 : 0.7, big ? 1 : 1.5); G.cam.shake(big ? 0.55 : 0.12); if (!G.fx) return;
+    const n = big ? 70 : 14; for (let i = 0; i < n; i++) { const c = Math.random() * TAU, r = F.stone * (0.9 + Math.random() * 0.15), v = (big ? 3.4 : 1.4) * (0.4 + Math.random() * 0.6), wet = i % 2; G.fx.soft.emit(F.x + Math.cos(c) * r, REST + 0.06, F.z + Math.sin(c) * r, Math.cos(c) * v, big ? Math.random() * 1.6 : 0.5, Math.sin(c) * v, big ? 0.9 : 0.5, wet ? 0.08 : 0.2, wet ? 0.75 : 0.6, wet ? 0.85 : 0.57, wet ? 0.9 : 0.5, 0.5, wet ? 9 : 1.5, 0.6, 0.5); }
+  }
   tick(dt, p, hour) {
-    const d = Math.hypot(p.pos.x - F.x, p.pos.z - F.z); if (G.zone !== 'coast') { this.loose(); Ride.end(p); return; } if (d > 160 && !this.fresh) { this.loose(); if (Ride.on) Ride.end(p); return; } const first = this.fresh; this.fresh = false;
+    const d = Math.hypot(p.pos.x - F.x, p.pos.z - F.z); const V = this.turning; if (G.zone !== 'coast' || d > 160) V.loose(p); if (G.zone !== 'coast') { this.loose(); Ride.end(p); return; } if (d > 160 && !this.fresh) { this.loose(); if (Ride.on) Ride.end(p); return; } const first = this.fresh; this.fresh = false;
     /* whoever holds the wheel */
     const h = this.hold; if (h) { h.t += dt; if (h.t >= h.secs || p.dead || p.mode !== 'move' || p.act) this.loose(); else { p.vel.x = damp(p.vel.x, clamp((h.x - p.pos.x) * 6, -2, 2), 25, dt); p.vel.z = damp(p.vel.z, clamp((h.z - p.pos.z) * 6, -2, 2), 25, dt); } }
     /* the gates, and the water as far as it is let */
@@ -142,8 +149,11 @@ export class Fountain {
     const W = this.water, g = this.gates, s = first ? -1 : dt, A = g[0].k > 0.5, B = A && W.a.k > 0.97 && g[1].k > 0.5, D = B && W.b.k > 0.97 && g[2].k > 0.5, all3 = first ? all() : D && W.c.k > 0.97; W.a.set(first ? on('a') : A, s, 4); W.b.set(first ? on('a') && on('b') : B, s, 4); W.c.set(first ? all() : D, s, 1.6); const runs = on('runs'); W.run.set(runs, s, 1.4); this.line.visible = !runs;
     if (this.rushT && G.t > this.rushT) { this.rushT = 0; const q = this.rushAt; if (q.id === 'a' || (q.id === 'b' && on('a')) || (q.id === 'c' && all())) play('ftn_rush', q.x, q.y, q.z, 0.9); }
     /* the stone: it lifts a hand and stops, and works there, knocking; then it goes over */
-    const T = this.stone, turned = on('turned'), press = all3 && !turned; T.up = first ? (press ? 1 : 0) : clamp(T.up + (press ? dt / 2.4 : -dt), 0, 1); T.k = first ? (turned ? 1 : 0) : turned ? Math.min(1, T.k + dt / TURN) : 0;
-    const e = smooth(0.08, 0.92, T.k), a = e * Math.PI; T.o.position.y = MID + 0.1 * smooth(0.6, 1, T.up) + (press && T.up >= 1 ? 0.02 * Math.max(0, Math.sin(G.t * 9) * Math.sin(G.t * 1.7)) : 0) + Math.sin(a) * F.stone * 0.92; { const y = REST + F.thick + (T.k > 0 && T.k < 1 ? 0 : 0.1 * smooth(0.6, 1, T.up)); for (const f of this.top) if (f.y !== y) f.y = y; } if (!T.axis) T.axis = new THREE.Vector3(1, 0, 0); T.o.quaternion.setFromAxisAngle(T.axis, a); T.lit.visible = T.k > 0.25;
+    const T = this.stone, turned = on('turned'), press = all3 && !turned; T.up = first ? (press ? 1 : 0) : clamp(T.up + (press ? dt / 2.4 : -dt), 0, 1); V.tick(dt, p); if (first) V.th = 0; T.k = V.busy ? V.th / Math.PI : turned ? 1 : 0;
+    const over = V.busy, a = T.k * Math.PI; if (V.axis) T.axis = V.axis; if (!T.axis) T.axis = new THREE.Vector3(1, 0, 0);
+    T.o.position.y = over ? V.y(a) : MID + 0.1 * smooth(0.6, 1, T.up) * (turned ? 0 : 1) + (press && T.up >= 1 ? 0.02 * Math.max(0, Math.sin(G.t * 9) * Math.sin(G.t * 1.7)) : 0); T.o.quaternion.setFromAxisAngle(T.axis, a); T.lit.visible = T.k > 0.25;
+    /* one stands on it, but not while it goes over, nor until one is clear of it */
+    { const y = REST + F.thick + (turned ? 0 : 0.1 * smooth(0.6, 1, T.up)), off = over || this.top[0].dead && d < F.stone + 0.25 && p.pos.y < y - 0.05 && G.t - (this.fell || 0) < 4; if (over) this.fell = G.t; for (const f of this.top) { if (f.y !== y) f.y = y; f.dead = off; } }
     if (press && d < 60 && G.t > (this.knockT || 0)) { this.knockT = G.t + 0.35 + Math.random() * 1.5; const u = Math.random(); play('ftn_knock', F.x + (HOPPER.x - F.x) * u, Y, F.z + (HOPPER.z - F.z) * u, 0.8, 0.8 + Math.random() * 0.5); if (Math.random() < 0.3) play('ftn_groan', F.x, Y, F.z, 0.8, 0.9 + Math.random() * 0.2); if (d < 7) G.cam.shake(0.04); }
     if (press && T.up > 0.6 && d < 45 && G.fx && Math.random() < dt * 26) { const c = Math.random() * TAU, r = F.stone; G.fx.soft.emit(F.x + Math.cos(c) * r, REST + 0.07, F.z + Math.sin(c) * r, Math.cos(c) * 1.6, 0.5 + Math.random(), Math.sin(c) * 1.6, 0.4, 0.07, 0.75, 0.85, 0.9, 0.5, 9, 0.6, 0.5); }
     /* what is heard: the drip of a channel that runs, over your head, and the fountain when it does */
