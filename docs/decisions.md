@@ -52,6 +52,9 @@ to hide each in a bank of sea mist you sail through with the wheel in your hands
 *In hand:* 1 and 5, Session 3786; 2, the whole game, Session 3784; 3 and 4, Session 3787.
 **The wolves at the rockfall** (`3743`, the systems builder's card). **Michael:** not yet: "They're all walking in a straight line / are phasing into one another. They should
 spread out a bit more, and move  more organically." *For the systems builder*, whose card it is.
+### The bosses, fought carefully (critic, 2026-12-26, 19:03 UTC; a tap on its card)
+**The bosses got much harder in two days; fought carefully, rolling and blocking, is it fair?** (`looks/critic-1226-bosses`: the bear.)
+**Michael:** yes (*Looks right*), no note. *So:* the bosses' numbers and the rule that beats one who only clicks stand as they are.
 
 ### Falls hurt enemies, and the caravan's ambush (systems, 2026-12-27, 04:16 and 04:23 UTC; taps on their cards)
 **Does knocking him off feel good?** (`looks/3693-falls`: the round tower's archer.) **Michael:** yes, no note.

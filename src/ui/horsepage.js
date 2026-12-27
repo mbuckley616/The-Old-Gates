@@ -32,7 +32,7 @@ export function horseLeaf(h, close) {
       for (const k of IDS) { const c = h('div', 'pn-horsecell' + (k === at ? ' is-sel' : '')), i = h('i'), u = h('u'); i.style.width = bar(k, f) + '%'; c.addEventListener('click', () => turn(k)); add(grid, add(c, add(u, i), h('span', null, word(k, f)))); }
     }
     purse.textContent = ''; add(purse, h('span', null, 'Price: ' + PRICE + ' gold, whichever you choose'), h('span', can() ? null : 'is-lack', 'You have ' + S.c.gold));
-    if (!can()) { tell.textContent = 'You need ' + (PRICE - S.c.gold) + ' more gold.'; tell.classList.add('is-why'); } else { tell.textContent = 'The other two are not for sale once you have bought one.'; tell.classList.remove('is-why'); }
+    if (S.c.horse) { tell.textContent = 'You have a horse already.'; tell.classList.add('is-why'); } else if (!can()) { tell.textContent = 'You need ' + (PRICE - S.c.gold) + ' more gold.'; tell.classList.add('is-why'); } else { tell.textContent = 'The other two are not for sale once you have bought one.'; tell.classList.remove('is-why'); }
     go.textContent = 'Buy the ' + HORSES[at].name + (pad ? ' (A)' : ' (Enter)'); go.classList.toggle('is-off', !can()); go.classList.toggle('pn-hot', can());
     out.textContent = 'Leave' + (pad ? ' (B)' : ' (Esc)'); out.classList.toggle('pn-hot', !can());
     foot.textContent = 'It waits where you leave it, and the map shows where. Hold ' + (pad ? 'X' : 'E') + ' with nothing in reach to whistle, and it comes to you.';
@@ -41,7 +41,7 @@ export function horseLeaf(h, close) {
   function deal() { if (!can() || !buy) { say('deny'); draw(); return; } const k = at, f = buy; buy = null; close(); f(k); }
   go.addEventListener('click', deal); out.addEventListener('click', () => close());
   return {
-    el, draw,
+    el, draw, words: draw,
     show(arg) { at = arg && HORSES[arg.key] ? arg.key : IDS[0]; buy = (arg && arg.buy) || null; draw(); },
     key(e) {
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { const i = IDS.indexOf(at) + (e.code === 'ArrowRight' ? 1 : -1); if (IDS[i]) turn(IDS[i]); return true; }

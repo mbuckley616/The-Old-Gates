@@ -4,7 +4,7 @@
 .lv[hidden]{display:none}
 .lv::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,5,2,.62) 0,rgba(8,5,2,.34) 34%,rgba(8,5,2,0) 56%)}
 .lv-leaf{position:relative;pointer-events:auto;box-sizing:border-box;width:min(27em,40vw);max-height:94vh;overflow:auto;margin-left:max(1.2em,3.2vw);padding:1.25em 1.5em 1.1em;
-  font-size:clamp(12px,1.9vh,17px);border-radius:3px;
+  font-size:clamp(12px,1.9vh,calc(17px*var(--z)));border-radius:3px;
   background:radial-gradient(ellipse at 40% 30%,rgba(255,250,230,.34) 0,transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(110,60,15,.2) 92%,rgba(80,40,8,.36) 100%),linear-gradient(180deg,var(--paper-hi),var(--paper) 55%,var(--paper-lo));
   box-shadow:0 1.2em 2.6em rgba(0,0,0,.62),0 0 0 1px var(--paper-edge),inset 0 0 0 3px rgba(224,201,148,.7),inset 0 0 0 4px rgba(122,78,30,.35);
   animation:lv-in .3s cubic-bezier(.2,.7,.2,1) both}
@@ -28,12 +28,12 @@
 .lv-gets{min-height:5.6em;margin:0}
 .lv-get{display:flex;justify-content:space-between;gap:1em;font-size:.95em;padding:.1em 0;border-bottom:1px dotted rgba(90,65,40,.3)}
 .lv-get b{font-weight:400;color:var(--rubric);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
-.lv-none{font:italic .95em/1.3 var(--fell);color:var(--ink-faint)}
+.lv-none{font:italic .95em/1.3 var(--fell);color:var(--ink-small)}
 .lv-final{font:italic .9em/1.25 var(--fell);color:var(--ink-soft);margin:.6em 0 .55em}
 .lv-acts{display:flex;gap:.6em}
 .lv-btn{font:1.05em/1 var(--display);letter-spacing:.03em;padding:.5em 1.15em .54em;border:1.5px solid var(--ink-soft);border-radius:2px;color:var(--ink);background:rgba(120,80,30,.08);cursor:pointer}
 .lv-btn.is-hot{color:var(--rubric);border-color:var(--rubric);background:rgba(122,31,16,.1)}
 .lv-btn:hover,.lv-btn.is-lit{box-shadow:0 0 0 2px rgba(122,31,16,.35)}
 .lv-btn:disabled{color:var(--ink-faint);border-color:var(--ink-faint);background:none;opacity:.75;cursor:default;box-shadow:none}
-.lv-keys{font:.8em/1.3 var(--body);color:var(--ink-faint);margin-top:.6em}
+.lv-keys{font:.86em/1.3 var(--body);color:var(--ink-small);margin-top:.6em}
 @media (max-width:720px){.lv-leaf{width:min(27em,58vw)}}

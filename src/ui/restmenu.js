@@ -9,11 +9,13 @@ import { G, say } from '../game/ctx.js';
 import { RESTED } from '../game/state.js';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-let root = null, box = null, title = null, sub = null, lines = null, list = null, pins = null, foot = null, badge = null, model = null, lit = 0, shown = false, cb = {};
+let root = null, box = null, title = null, sub = null, lines = null, list = null, pins = null, foot = null, badge = null, model = null, lit = 0, shown = false, says = false, cb = {};
 const usable = () => (model ? model.rows.map((r, i) => (r.off || r.head ? -1 : i)).filter((i) => i >= 0) : []);
 /* every row's button, of the list and of what is pinned under it */
 const buttons = () => [...list.children, ...pins.children];
 function light(i, quiet) { if (i === lit) return; lit = i; for (const b of buttons()) { const on = +b.dataset.i === lit; b.classList.toggle('is-on', on); if (on && b.parentNode === list && list.scrollHeight > list.clientHeight + 1) { const t = b.offsetTop - list.offsetTop, hd = b.previousElementSibling && b.previousElementSibling.classList.contains('rm-head') ? b.previousElementSibling.offsetHeight : 0; if (t - hd < list.scrollTop) list.scrollTop = t - hd; else if (t + b.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = t + b.offsetHeight - list.clientHeight; } } if (!quiet) say('ui_tick', null, 0.4); }
+/* a list with more below or above than is seen carries the mark the book's lists do (`folds`, ui/panels.js) */
+function fold() { const top = list.scrollTop, on = list.classList.contains('long'); list.classList.toggle('is-below', on && list.scrollHeight - top - list.clientHeight > 3); list.classList.toggle('is-above', on && top > 3); }
 function onKey(e) {
   if (!shown || G.panelOpen || G.paused || e.ctrlKey || e.metaKey || e.altKey) return;
   const c = e.code; let used = true;
@@ -29,7 +31,7 @@ export const RestMenu = {
   init(parent, calls) {
     if (root) return; cb = calls || {};
     root = el('div', 'rm', parent || document.body); box = el('div', 'rm-leaf', root);
-    title = el('div', 'rm-title', box); sub = el('div', 'rm-sub', box); el('div', 'rm-rule', box); lines = el('div', 'rm-lines', box); list = el('div', 'rm-list', box); pins = el('div', 'rm-pins', box); foot = el('div', 'rm-foot', box);
+    title = el('div', 'rm-title', box); sub = el('div', 'rm-sub', box); el('div', 'rm-rule', box); lines = el('div', 'rm-lines', box); list = el('div', 'rm-list pn-list', box); list.addEventListener('scroll', fold); pins = el('div', 'rm-pins', box); foot = el('div', 'rm-foot', box);
     addEventListener('keydown', onKey, true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   },
@@ -51,11 +53,17 @@ export const RestMenu = {
       b.addEventListener('click', () => { if (!r.off) { light(i, true); RestMenu.take(); } b.blur(); });
     });
     list.classList.toggle('long', m.rows.length > 9); list.scrollTop = top;
-    const ok = usable(), at = was ? m.rows.findIndex((r) => r.id === was && !r.off) : -1; lit = -1; light(at >= 0 ? at : ok.length ? ok[0] : -1, true);
-    const pad = G.Input && G.Input.pad;
-    foot.textContent = pad ? (m.hint === 'hour' ? '◂ ▸ the hour · ' : '') + 'A take · B back' : (m.hint === 'hour' ? '← → the hour · ' : '') + '↑ ↓ choose · Enter take · Esc back · or click';
+    const ok = usable(), to = was || m.at, at = to ? m.rows.findIndex((r) => r.id === to && !r.off) : -1; lit = -1; light(at >= 0 ? at : ok.length ? ok[0] : -1, true);
+    RestMenu.words();
     if (!shown) { shown = true; root.classList.add('on'); }
+    fold();
   },
+  /* the foot names the keys or a pad's buttons, whichever was used last: written again when that changes (game/rest.js asks) */
+  words() {
+    const m = model, pad = !!(G.Input && G.Input.pad); if (!m) return; says = pad;
+    foot.textContent = pad ? (m.hint === 'hour' ? '◂ ▸ the hour · ' : '') + 'A take · B back' : (m.hint === 'hour' ? '← → the hour · ' : '') + '↑ ↓ choose · Enter take · Esc back · or click';
+  },
+  get says() { return says; },
   hide() { if (!root || !shown) return; shown = false; root.classList.remove('on'); },
   step(d) { const ok = usable(); if (!shown || !ok.length) return; const at = ok.indexOf(lit); light(ok[((at < 0 ? (d > 0 ? -1 : 0) : at) + d + ok.length) % ok.length]); },
   turn(d) { const r = shown && model && model.rows[lit]; if (r && r.turn) { say('ui_tick', null, 0.4); r.turn(d); } },

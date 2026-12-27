@@ -39,7 +39,7 @@ export function rentLeaf(h, close) {
   function deal() { if (!can() || !payRent(id, weeks)) { say('deny'); draw(); return; } const f = after; close(); G.emit('note', 'The room is yours until ' + endLine(id) + '.'); if (f) f(); }
   less.addEventListener('click', () => turn(-1)); more.addEventListener('click', () => turn(1)); go.addEventListener('click', deal); out.addEventListener('click', () => close());
   return {
-    el, draw,
+    el, draw, words: draw,
     show(arg) { id = (arg && arg.id) || id; after = (arg && arg.paid) || null; weeks = 1; draw(); },
     key(e) { if (e.code === 'ArrowLeft' || e.code === 'ArrowDown') { turn(-1); return true; } if (e.code === 'ArrowRight' || e.code === 'ArrowUp') { turn(1); return true; } if (isEnter(e) && !e.repeat) { deal(); return true; } return false; },
     get state() { return { id, weeks, can: can(), price: LET[id] ? rentCost(id, weeks) : 0, now: now.textContent, tell: tell.textContent, end: end.textContent }; },
@@ -106,7 +106,7 @@ export function chestLeaf(h, close, T) {
   }
   const see = () => { const r = box[side].querySelector('.pn-row.is-sel'); if (r) r.scrollIntoView({ block: 'nearest' }); if (at === 0) box[side].scrollTop = 0; };
   return {
-    el, draw, thing,
+    el, draw, words: draw, thing,
     show(arg) { id = (arg && arg.id) || id; side = 'pack'; sel = null; at = 0; said = ''; lists.pack = []; lists.chest = []; if (!S.c.inv.length) side = 'chest'; draw(); box.pack.scrollTop = box.chest.scrollTop = 0; },
     tick(dt) { thing.tick(dt); Thumbs.tick(); if (Input.navUse && sel) { move(side, sel, true); see(); } },
     key(e) {
