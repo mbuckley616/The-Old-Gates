@@ -85,7 +85,7 @@ function stair(M, zone) {
      lay right over the last one, and a climber met its underside (his note, 27 Dec 2026) */
   [[(-SW + 1.9) / 2, U0 + T / 2, (SW + 1.9) / 2, T / 2], [0.65, (U0 + T + U1) / 2, 1.25, (U1 - U0 - T) / 2]].forEach(([w, u, hw, hu], i) => { M.tone(3 + i).box(w, TOP - 0.3, u, hw, 0.3, hu); floor(zone, F, w, u, hw, hu, TOP); solid(zone, F, w, u, hw, hu, TOP - 0.6, TOP - 0.36); });
   /* and four steps down through the doorway to the wall's top over the slot, so that one walks the whole way up and across */
-  [[44.29, -6.33, 0.17], [43.98, -5.99, 0.17], [43.67, -5.65, 0.17], [43.36, -5.24, 0.24]].forEach(([v, u, hu], i) => { M.tone(5 + i).box(0.65, (v + 42.6) / 2, u, 1.2, (v - 42.6) / 2, hu); floor(zone, F, 0.65, u, 1.2, hu, v); solid(zone, F, 0.65, u, 1.2, hu, 42.5, v - 0.05); });
+  [[44.29, -6.33, 0.17], [43.98, -5.99, 0.17], [43.67, -5.65, 0.17], [43.36, -5.24, 0.24]].forEach(([v, u, hu], i) => { M.tone(5 + i).box(0.65, (v + 42.6) / 2, u, 1.2, (v - 42.6) / 2, hu); floor(zone, F, 0.65, u, 1.2, hu, v); solid(zone, F, 0.65, u, 1.2, hu, 42.5, v - 0.36); });   /* (the solid well under the tread: the treads are shorter than a body is thick, and the one after next would stop it) */
   /* the sill and the head of the break in its wall, and the south tower's rubble, which lies to within a man's height of its lowest side */
   floor(zone, F, 0, -OUT + WALL / 2, 1.25, WALL / 2 + 0.1, DOOR); const v = 28.4, um = -(U0 + U1) / 2; M.tone(1).box(0, v - 0.4, um, SW, 0.4, (U1 - U0) / 2); solid(zone, F, 0, um, SW, (U1 - U0) / 2, -4, v - 0.05); floor(zone, F, 0, um, SW, (U1 - U0) / 2, v);
 }
