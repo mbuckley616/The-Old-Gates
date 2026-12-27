@@ -202,6 +202,6 @@ export const FINEHOUSE = {
   tick(p, dt) { const o = !!S.w.flags['picked:' + LOCK.id]; if (door.leaf && o !== door.open) { door.open = o; door.solid.dead = o; door.k = o ? 1 : 0; swing(); }   /* another world's save, or a new game */
     if (door.leaf && door.open && door.k < 1) { door.k = Math.min(1, door.k + dt / 0.9); swing(); } },
   jumps: () => ({
-    'ironhaven-finehouse': { name: 'Ironhaven: a fine house', what: 'inside a rich house on the King’s Way: the hall, the dining room, the rooms upstairs, and a locked study', hour: 16.5, zone: 'iron-finehouse', say: 'A fine house on the King’s Way. The study, up one floor, is locked.', at: [ST.x, ST.z, HOUSE.yaw], y: 0, setup() { give('lockpick', 5); } },
+    'ironhaven-finehouse': { name: 'Ironhaven: a fine house', what: 'inside a rich house on the King’s Way: the hall, the dining room, the rooms upstairs, and a locked study', hour: 16.5, zone: 'iron-finehouse', say: 'A fine house on the King’s Way. The study, up one floor, is locked.', at: [turn(2.75, 0, 1.2).x, turn(2.75, 0, 1.2).z, HOUSE.yaw], y: 0, setup() { give('lockpick', 5); } },
   }),
 };

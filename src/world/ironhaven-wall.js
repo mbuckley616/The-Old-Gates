@@ -38,6 +38,7 @@ const TALL = PLAN.wallTall, CITY = { x: 0, y: 240, z: -300 }, NEAR = 540;
 /* the wall's cross-section: half its thickness, half the walk, the two parapets' heights, a merlon's top, a bay */
 const W = { half: 2.6, walk: 2.0, sill: 1.0, inner: 0.9, merlon: 2.1, bay: 2.4, plinth: 0.5 };
 const TOWER = { r: 5.6, tall: PLAN.towerTall, ring: 2.0, door: 1.3, head: 3.0, room: 4.6, crown: 0.7 };
+const TUCK = 0.7;   /* how much further than its last bay a stretch's faces run, inside the tower it meets */
 const STAIR = { wide: 2.2, slope: 0.7, riser: 0.25, hung: 1.7, reach: 6.0 };
 /* the ground the wall is built to: the city's own, level about each gate (south of z = -95 for the Lake Gate, from
    -286 to -380 for the West and Royal Gates, north of -480 for the Mine Gate) */
@@ -326,10 +327,13 @@ function span(K, L, D) {
   const his = [];
   if (!D) {
     /* far: the two faces and the top in runs of four bays, and each merlon as three faces */
-    for (let j = 0; j < n; j += 4) { const x0 = bx(j), x1 = bx(Math.min(n, j + 4)), yb = foot(x0, x1); K.stone(STONE[0]); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1); strip(x0, x1, abs(-W.half, yb), top(-W.half, W.inner), IN, 0.8, 1); K.ink(PAVE, SURF.slab, 0.06); strip(x0, x1, top(-W.half, W.inner), top(W.half, W.sill), UP); }
+    for (let j = 0; j < n; j += 4) { const x0 = j ? bx(j) : xa - TUCK, x1 = j + 4 < n ? bx(j + 4) : xb + TUCK, yb = foot(x0, x1); K.stone(STONE[0]); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1); strip(x0, x1, abs(-W.half, yb), top(-W.half, W.inner), IN, 0.8, 1); K.ink(PAVE, SURF.slab, 0.06); strip(x0, x1, top(-W.half, W.inner), top(W.half, W.sill), UP); }
     K.stone(STONE[2]);
     for (let j = 0; j < n; j++) { const m0 = bx(j) + bl * 0.2, m1 = bx(j + 1) - bl * 0.22; strip(m0, m1, top(W.half, W.sill), top(W.half, W.merlon), OUT); strip(m0, m1, top(W.walk, W.sill), top(W.walk, W.merlon), IN); strip(m0, m1, top(W.walk, W.merlon), top(W.half, W.merlon), UP); }
-  } else for (let j = 0; j < n; j++) {
+  } else {
+    /* the two faces carried on into the tower at each end: a tower is a drum of flat sides, and where a face stopped the daylight came between them */
+    for (const [x0, x1] of [[xa - TUCK, xa], [xb, xb + TUCK]]) { const yb = foot(x0, x1); K.stone(STONE[0]); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1); strip(x0, x1, abs(-W.half, yb), top(-W.half, W.inner), IN, 0.8, 1); }
+    for (let j = 0; j < n; j++) {
     const x0 = bx(j), x1 = bx(j + 1), yb = foot(x0, x1), gap = open(j), cx = (x0 + x1) / 2, hx = bl / 2 + 0.02;
     const g0 = (x) => gnd(x, 3.3);
     K.stone(); strip(x0, x1, abs(W.half, yb), top(W.half, W.sill), OUT, 0.8, 1);
@@ -352,6 +356,7 @@ function span(K, L, D) {
     if (!gap) K.box(cx, -(W.walk + W.half) / 2, hx, (W.half - W.walk) / 2, lo - 0.3, hi + W.inner);
     K.box((m0 + m1) / 2, (W.walk + W.half) / 2, (m1 - m0) / 2, (W.half - W.walk) / 2, lo + W.sill - 0.1, hi + W.merlon);
     his[j] = hi;
+    }
   }
   K.floor(len / 2, 0, len / 2, W.walk, (x, lat) => Yv(x, lat));
   /* the parapets' tops hold whoever comes down on them: a merlon's top, the sill between two, the inner wall's coping */
@@ -610,7 +615,7 @@ export const WALL = {
         at: facing(44, -82.8, -10, -80), setup },
       'ironhaven-westgate': { name: 'Ironhaven: the West Gate', what: 'A clear afternoon on the old road outside the city’s west gate, facing it: the working gate, lower than the great one, its oak doors open under a timber gallery, the wall running away on both sides. Walk through; a stair inside on the right goes up onto the wall. You have the great jump and the glide.', hour: 15.5, zone: 'ironhaven',
         say: 'The old town’s gate. Walk through; the stair up is inside on the right.',
-        at: facing(-282, -297, -240, -300), setup },
+        at: facing(-282, -287, -240, -299), setup },
     };
   },
 };
