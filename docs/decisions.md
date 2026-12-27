@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Gilded Coast's first sight, and the ship at sea (local, 2026-12-27, 07:33 and 07:35 UTC; taps on their cards)
+**The coast** (`looks/3697-coast`: its land, its size, the view from the cliff, with grey stand-ins for what is to be built).
+**Michael:** yes, no note. *So:* its size and shape stand, and the quarters of the capital, Portclare and the plain are being built on it
+(Sessions 3719 to 3725).
+**The ship** (`looks/3698-ship`: steered in the vale's bay). **Michael:** yes, no note. *So:* her speed stays at 14 metres a second in an ordinary
+wind, and the chart's minutes with it. The sea's three questions were put to him then: how long a crossing is (#3250), one
+ship or several (#3251), and whether she can be lost (#3252).
+
 ### How powers are got, the mages' guild, and wind before water (local, 2026-12-27, about 07:08 to 07:18 UTC; in chat)
 **The question.** The local session had asked what power the Vault of the Tide should hand over. **Michael:** "I thought we were landing
 on something with the Gates themselves granting the power of that magic, but that you had to unlock the actual abilities elsewhere,
