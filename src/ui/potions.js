@@ -53,13 +53,13 @@ export function potionsLeaf(h, close) {
     holds.classList.toggle('is-done', !!done);
     uses.textContent = same() ? '' : cost ? 'Confirming uses ' + cost + '.' : 'Confirming uses nothing.';
     go.classList.toggle('is-off', !!w); go.classList.toggle('pn-hot', !w); go.classList.toggle('is-sel', at === CONFIRM); go.title = w || '';
-    go.textContent = 'Confirm (C)';
+    const pad = !!(G.Input && G.Input.pad); go.textContent = pad ? 'Confirm' : 'Confirm (C)';
     out.textContent = (same() ? 'Done' : 'Back') + ' (' + (G.Input && G.Input.pad ? 'B' : 'Esc') + ')'; out.classList.toggle('pn-hot', same()); out.title = same() ? 'Close this page' : 'Close this page and leave the flask as it was';
     if (w && !tell.textContent && !done && !same()) { tell.textContent = w; tell.classList.add('is-why'); }
-    foot.textContent = 'Enter or a click ticks · C confirms · Esc closes; unconfirmed ticks are dropped. Each later rest refills it the same way and uses the same again. Alchemy ' + lv + ' (rises as you brew, drink and pick herbs): a drink heals ' + Math.round((healK() - 1) * 100) + '% more, ' + Math.round(HEAL * 100) + '% at 100.';
+    foot.textContent = (pad ? 'A ticks, or confirms on Confirm · B closes' : 'Enter or a click ticks · C confirms · Esc closes') + '; unconfirmed ticks are dropped. Each later rest refills it the same way and uses the same again. Alchemy ' + lv + ' (rises as you brew, drink and pick herbs): a drink heals ' + Math.round((healK() - 1) * 100) + '% more, ' + Math.round(HEAL * 100) + '% at 100.';
   }
   return {
-    el, draw,
+    el, draw, words: draw,
     show() { ticks = held().slice(); done = ''; at = Math.max(0, ids.findIndex((id) => ticks.includes(id))); tell.textContent = ''; tell.classList.remove('is-why'); draw(); },
     key(e) {
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { at = Math.min(CONFIRM, Math.max(0, at + (e.code === 'ArrowDown' ? 1 : -1))); say('ui_tick'); draw(); return true; }

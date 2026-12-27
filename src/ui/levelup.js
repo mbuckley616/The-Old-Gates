@@ -42,12 +42,12 @@ function build(el) {
     add(leaf, add(r, add(h('div', 'lv-name'), h('b', null, a.name), h('span', null, a.what)), minus, now, h('span', 'lv-arrow', '›'), then, plus));
     rows[k] = { r, minus, plus, now, then };
   });
-  const ok = h('button', 'lv-btn is-hot', 'Confirm'), back = h('button', 'lv-btn', 'Back'); ok.type = back.type = 'button';
+  const ok = h('button', 'lv-btn is-hot', 'Confirm'), back = h('button', 'lv-btn', 'Back'), keys = h('p', 'lv-keys'); ok.type = back.type = 'button';
   ok.addEventListener('click', confirm); back.addEventListener('click', () => shut('back'));
   add(leaf, h('div', 'lv-h2', 'What this changes'), gets, h('p', 'lv-final', 'Once confirmed, a point stays where you put it.'), add(h('div', 'lv-acts'), ok, back),
-    h('p', 'lv-keys', 'Up and down choose. Left and right take back and place. Enter confirms, Esc goes back.'));
+    keys);
   add(root, leaf); (el || document.body).appendChild(root);
-  ui = { leaf, head, sub, gets, rows, ok, back };
+  ui = { leaf, head, sub, gets, rows, ok, back, keys };
   addEventListener('keydown', onKey);
 }
 
@@ -65,6 +65,7 @@ function changes() {
   return out;
 }
 
+let keysFor = '', openAt = -1;
 function draw() {
   if (!ui) return;
   const c = S.c, n = left(), put = placed(spend);
@@ -77,6 +78,7 @@ function draw() {
     o.minus.disabled = spend[k] <= 0; o.plus.disabled = n <= 0;
   });
   ui.ok.disabled = put <= 0; ui.ok.classList.toggle('is-lit', row === CONFIRM); ui.back.classList.toggle('is-lit', row === BACK);
+  ui.keys.textContent = 'Up and down choose. Left and right take back and place. ' + (keysFor = Input.pad ? 'A on Confirm confirms, B goes back.' : 'Enter on Confirm confirms, Esc goes back.');
   ui.gets.innerHTML = '';
   const ch = put ? changes() : [];
   if (!ch.length) add(ui.gets, h('p', 'lv-none', put ? 'Nothing you would feel yet.' : 'Place a point to see what it would change.'));
@@ -118,6 +120,7 @@ function key(code, repeat) {
 }
 const padLean = () => (Input.navY > 0 ? 'ArrowDown' : Input.navY < 0 ? 'ArrowUp' : Input.navX > 0 ? 'ArrowRight' : Input.navX < 0 ? 'ArrowLeft' : '');
 function pad(dt) {
+  if (G.frame === openAt) return;   /* the A that opened this leaf is not also a point placed on it (Session 3776) */
   const d = padLean();
   if (padWait) { padWait = d !== ''; padDir = ''; }
   else if (d !== padDir) { padDir = d; padT = PAD.first; if (d) key(d, false); }
@@ -183,7 +186,7 @@ export const Level = {
     const p = G.player;
     if (!root || open || !p || p.dead || !G.started || G.talking || G.cinematic || G.opening || G.paused) return false;
     if (!((S.c.points | 0) > 0)) { G.emit('note', 'You have no points to place.'); say('deny'); return false; }
-    open = true; who = S.c; G.levelling = true; linger = 0; spend = blank(); row = 0; hpWas = p.hp; padWait = true; padDir = '';
+    open = true; openAt = G.frame; who = S.c; G.levelling = true; linger = 0; spend = blank(); row = 0; hpWas = p.hp; padWait = true; padDir = '';
     /* from a rest's menu the body is already seated in the right half of a view the rest holds: that leaf steps aside
        for this one, and nothing else is taken */
     seated = !!(G.rest && G.rest.on);
@@ -208,7 +211,7 @@ export const Level = {
     hpWas = p.hp; G.control = false;
     if (Input.pressed('pause')) { shut('back'); return; }
     /* (a pad's A and B are the jump and the roll: what pressed a button here must not reach the body as the leaf shuts) */
-    pad(dt); Input.eatPad(); if (!open) return;
+    pad(dt); Input.eatPad(); if (!open) return; if (!keysFor.startsWith(Input.pad ? 'A' : 'E')) draw();   /* (the hand has changed from the keys to a pad, or back) */
     if (!seated) view(false);
   },
 };
