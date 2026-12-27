@@ -61,6 +61,7 @@ import { HotGround } from './world/hotground.js';   /* glowing metal underfoot (
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
 import { Feet } from './render/feet.js';
+import { Sail } from './game/sail.js';   /* a ship to steer, on its test links (Session 3698), on a line of its own */
 import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
@@ -206,6 +207,7 @@ async function boot() {
     G.dt = dt; G.t += dt; U.uTime.value = G.t;
     const p = G.player;
     if (run) {
+      Sail.update(dt);   /* a ship, and all who are aboard her carried with her, before any of them is stepped (game/sail.js; Session 3698: its test links alone) */
       Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
       if (!G.schools) for (const a of G.actors) a.update(dt); else G.schools.step(dt);   /* (a body that is chilled, frozen or thrown is stepped by what holds it: game/schools.js) */
       for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
@@ -233,7 +235,7 @@ async function boot() {
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
-    tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
+    tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(Sail.on ? 0 /* at anchor, out of the ship's way */ : G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
     People.update(dt, camera);   /* who wears the new body, near and far; nothing while its switch is off (actors/people.js; Session 3610) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
@@ -258,6 +260,7 @@ async function boot() {
     if (G.zone === 'vale') G.builtOf.vale.oldroad.update(G.t, run ? dt : 0, p, run, G.fx, G.sky.hour);   /* the old road's slabs and the two who watch it (world/oldroad.js) */
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
+    if (G.Coast) G.Coast.update(run ? dt : 0);   /* the Gilded Coast's pieces, each its own `tick` (world/coast-parts.js; Session 3697) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */
     if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */

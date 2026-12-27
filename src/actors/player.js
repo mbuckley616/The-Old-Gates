@@ -709,7 +709,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const want = (this.want + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? (rd.far || 0) /* a ship's wheel (game/sail.js; Session 3698) */ + 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which

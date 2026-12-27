@@ -16,6 +16,7 @@
 import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
+import { shipSounds, buildHull, toneHull } from './shipsounds.js';   /* (Session 3698) */
 import { schoolSounds } from './schoolsounds.js';
 import { burnedSounds } from './burnedsounds.js';   /* the burned village (Session 3687) */
 import { vaultSounds, buildTide, toneTide, buildHum } from './vaultsounds.js';   /* the Vault of the Tide (Session 3619) */
@@ -367,6 +368,7 @@ diveSounds(def, { tone, hiss, trem, filt });   /* under the water, on its test l
 schoolSounds(def, { tone, hiss, trem, filt });   /* the schools' powers, on their test links (core/schoolsounds.js; Session 3602) */
 burnedSounds(def, { tone, hiss });
 vaultSounds(def, { tone, hiss, trem, filt });   /* its bells and its water (core/vaultsounds.js; Session 3619) */
+shipSounds(def, { tone, hiss, trem, filt });   /* a ship's timbers, canvas and wheel, on her test links (core/shipsounds.js; Session 3698) */
 rideSounds(def, { tone, hiss, trem, filt });   /* a ridden horse's hooves, its whinny and the whistle (core/ridesounds.js; Session 3517) */   /* what a region's small life is heard to do (core/lifesounds.js; Session 3493) */
 /* a goat's call (actors/goat.js; Session 3452): a flat reedy note that wavers and falls, through the nose */
 def('goat_bleat', 0.6, 0.12, (v, t, p) => { const am = trem(v, t, 0.55, 11 * j(), 0.55, filt(v, 'bandpass', 1150 * j(), 1.3)); tone(v, t, { type: 'sawtooth', f: 430 * p, to: 350 * p, dur: 0.5, a: 0.03, hump: 1, vol: 0.5, dest: am }); tone(v, t, { type: 'square', f: 862 * p, to: 700 * p, dur: 0.45, a: 0.04, hump: 1, vol: 0.12, dest: am }); });
@@ -1146,6 +1148,7 @@ const HELD = {
   fallwater: { level: 0.16, wet: 0.35, fade: 0.6, build: buildVaultTide, tone: toneTide },
   bellhum: { level: 0.05, wet: 0.5, fade: 0.9, build: (root, L) => buildHum(root, L, { gainTo, tones: (list, to) => list.map(([f, k]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(k, to)); o.start(); return o; }) }), tone: () => {} },   /* (Session 3619) */
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
+  hull:   { level: 0.2, wet: 0.08, fade: 0.4, build: (root, L) => buildHull(root, L, { biq, gainTo, loopSrc, lfo, NOISE }), tone: toneHull },   /* the water along a ship's side, on her test links (Session 3698) */
   skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
   deep:   { level: 0.2, wet: 0.1, fade: 0.25, build: buildDeep, tone: toneDeep },   /* under water, and the power that throws you through it: the diving test's links alone (Session 3614) */
   spear:  { level: 0.17, wet: 0.2, fade: 0.1, build: buildSpear, tone: () => {} },

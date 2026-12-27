@@ -34,6 +34,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
+import { isNear } from '../world/regions.js';
 import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
@@ -44,6 +45,7 @@ import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stone
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
+import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
 import { fadeTo as chaseFade } from './play.js';   /* a chase over Ironhaven's roofs, to try (Session 3652), on a line of its own */
@@ -1184,6 +1186,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
+  ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
@@ -1272,10 +1275,11 @@ G.on('far', (all) => {
   const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
   put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
   put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  put('pass', true, all.coastJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Gilded Coast's, its pieces' own (world/coast-parts.js; Session 3697) */
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
 /* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
-export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || j.zone === 'ironhaven'); };
+export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).

@@ -10,7 +10,7 @@
 import { U } from '../render/shared.js';
 import { kitMaterial } from './kit.js';
 import { corners } from '../core/corners.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 
 /* set each frame (`light`, below): the fires with their flicker, how far the candles are lit, the day as a colour */
 export const LIT = { uFire: { value: 1 }, uCandle: { value: 0 }, uDay: { value: new THREE.Vector3(1, 1, 1) }, uSunIn: { value: 0 }, uBeam: { value: new THREE.Vector3(0, -1, 0) }, uNightOut: { value: 0 } };
