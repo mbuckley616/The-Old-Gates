@@ -132,6 +132,9 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
+/* the giant hare's two (Session 3808): the south field, looking west over its wall, and she stands across your way six metres on; with a horse behind her on the second */
+const HARE_AT = [-172, 262, Math.PI / 2];
+for (const [k, h] of [['hare', []], ['hare-horse', [[-178.5, 265.4, 0.35, 'plain']]]]) { RIDE_AT[k] = [[-178.5, 260.2, 0.35, 'hare'], ...h]; RIDE_AT[k].zone = 'vale'; }
 /* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
 const TOWN_RIDE = [0, -106, 0];   /* the foot of Ironhaven's main street (Session 3645) */
 const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
@@ -531,6 +534,10 @@ export const JUMPS = {
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
+  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound. Her wind is short.', hour: 10,
+    say: 'Climb on and ride west: a wall, a taller wall, a brook, a hill.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare'); } },
+  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, turns shorter and leaps far higher; the horse can gallop for twice as long, and passes her on any long road.', hour: 10,
+    say: 'Ride one, then the other.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare-horse'); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Twenty metres ahead a bank of piled rock before a mound, bones on the trodden earth, and under the capstone and a fringe of roots a low way in. The big dark wolf and a grey one are asleep in the first chamber; the third is out. Walk in and they have you; crouch and keep to the left wall and you may pass them to the second chamber and its chest. It is dark in there: a torch is in your pack.', hour: 8.1, zone: 'deepwood',
     at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },   /* (Session 3522) the den has an inside (world/woodden.js): it stood thirty metres off, before a mouth that was not gone into */
   'wood-den-night': { name: 'The wolves’ den by night', what: 'The same den in the dead of night. The big wolf and one grey are away hunting; one sleeps at home. The clever time to rob it: crouch, keep to the left wall of the first chamber, and the chest is behind what they dragged into the second. A torch is in your pack.', hour: 23.5, zone: 'deepwood',
