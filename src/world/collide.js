@@ -108,6 +108,7 @@ export class Zone {
     for (const p of this.pitsBy(x, z)) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
     for (let k = 0; k < 2; k++) for (const f of this.floorsBy(x, z, k)) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
+      if (typeof f.y !== 'function' && !(f.y > g && f.y <= feet + 0.65)) continue;   /* a level one that is under what is found, or out of reach overhead: whatever its outline (Session 3771) */
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
