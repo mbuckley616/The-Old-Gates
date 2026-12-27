@@ -6,6 +6,8 @@
    each is comes off the hour. `G.coastfolk` is the crowd; `G.coastfolk.on = false` puts them all away, for a check or a clock */
 import { G } from '../game/ctx.js';
 import { lambert, mergeGeos, RIM } from '../render/shared.js';
+import { heightAt } from './land.js';
+import { REAP } from './coast-folk-plan.js';
 
 /* the old men's bench at Portclare, where there was nothing to sit on */
 function bench(g, zone) {
@@ -14,11 +16,18 @@ function bench(g, zone) {
   const m = new THREE.Mesh(mergeGeos(G3), lambert({ color: 0x8a7a5e }, { key: 'coast:folk:bench', fpars: '#define RIM_K 0.2', flight: RIM })); m.name = 'coast:folk:bench'; m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); zone.box(x, z, 0.2, 1.2, 0, y - 0.2, y + 0.47); zone.floor(x, z, 0.2, 1.2, 0, y + 0.47);
 }
 
+/* what the reapers have cut: sheaves stood up in threes in rows behind them, along the track */
+function sheaves(g) {
+  const L = []; let n = 0; const cone = (x, y, z, r0, r1, h, lean, turn) => { const c = new THREE.CylinderGeometry(r1, r0, h, 7, 1, true).toNonIndexed(); c.deleteAttribute('uv'); c.translate(0, h / 2, 0); c.rotateX(lean); c.rotateY(turn); c.translate(x, y, z); L.push(c); };
+  for (let row = 0; row < 3; row++) for (let u = 0; u < 7; u++) { const [x, z] = REAP.at(u * 3.3 - 1.6 + (row % 2) * 1.5, -2.7 - row * 1.8 - u * 0.12), y = heightAt(x, z) - 0.05; for (let i = 0; i < 3; i++) { const a = i * 2.094 + n++, sx = x + Math.sin(a) * 0.26, sz = z + Math.cos(a) * 0.26; cone(sx, y, sz, 0.21, 0.09, 0.6, -0.3, a); cone(sx - Math.sin(a) * 0.18, y + 0.56, sz - Math.cos(a) * 0.18, 0.09, 0.24, 0.42, -0.1, a); } }
+  const G3 = mergeGeos(L); G3.computeVertexNormals(); const m = new THREE.Mesh(G3, lambert({ color: 0xc9a452, side: THREE.DoubleSide }, { key: 'coast:folk:sheaves', fpars: '#define RIM_K 0.2', flight: RIM })); m.name = 'coast:folk:sheaves'; m.castShadow = m.receiveShadow = true; g.add(m);
+}
+
 export const FOLK = {
   id: 'folk', order: 22, replaces: [],
   build(g, zone) {
-    bench(g, zone); const made = { crowd: null, ready: null };
-    made.ready = Promise.resolve().then(() => import('./coast-folk-crowd.js')).then((m) => { made.crowd = G.coastfolk = new m.Coastfolk(G.builtOf.coast, zone); G.actors.push(made.crowd); }).catch((e) => { console.error('coast folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
+    bench(g, zone); sheaves(g); const made = { crowd: null, ready: null };
+    made.ready = Promise.resolve().then(() => import('./coast-folk-crowd.js')).then((m) => { made.crowd = G.coastfolk = new m.Coastfolk(G.builtOf.coast, zone); G.actors.push(made.crowd); if (G.CoastAir) G.CoastAir.people = (x, y, z) => made.crowd.heard(x, y, z); }).catch((e) => { console.error('coast folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return made;
   },
   jumps({ facing, leaper, S }) {
