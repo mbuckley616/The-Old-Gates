@@ -1,14 +1,14 @@
 /* The basins' houses (Session 3722): which rows the house kit lays along the quays and the streets, and the row that stands
    in the third canal with its feet in the water. The kit itself is coast-kit.js, and frozen */
 import { rng } from '../core/util.js';
-import { lay, house, raise } from './coast-kit.js';
+import { laySteps, house, raise } from './coast-kit.js';
 import { shoreD, LANE, WATER, Q } from './coast-basins-plan.js';
 
 const LANES = [540, 580, 624], P = WATER.pool;
-export function houses(g, zone) {
+export function* houses(g, zone) {
   const open = (x, z) => Object.keys(WATER).some((k) => { if (k === 'vault') return false; const w = WATER[k]; return x > w[0] - 6.5 && x < w[1] + 6.5 && z > w[2] - 6.5 && z < w[3] + 6.5; }) || shoreD(x, z) < 11 || LANES.some((l) => Math.abs(x - l) < LANE) || x < 524;
   const quay = (z, sides, o = {}) => ({ pts: [[525, z], [658, z]], wide: 7, sides, depth: [8.5, 9.1], ...o });
-  const D = lay(g, zone, {
+  const D = yield* laySteps(g, zone, {
     id: 'basins', look: 'basins', ground: () => Q, open, /* four rows to a block, so each no deeper than its share */
     ok: (x, z) => x > 524 && x < 653 && z > 10 && z < 262 && shoreD(x, z) > 7.4,
     keep: [...LANES.map((l) => [l - LANE, l + LANE, 6, 288]), [P[0] - 4.6, P[1] + 4.6, 141, P[3] + 5]],

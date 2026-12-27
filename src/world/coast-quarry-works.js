@@ -8,11 +8,13 @@ import { lambert, mergeGeos } from '../render/shared.js';
 import { buildGargs } from './coast-quarry-garg.js';
 import * as Land from './land.js';
 import { WHITE } from './coast-quarry-pit.js';
+import { pair } from './coast-quarry-door.js';
 import { F, POOL, SLIPWAY, DOOR, MOUTH, top, inPool } from './coast-quarry-plan.js';
 
 export const GIANT = { x: -527, z: 394, y: F.y }, DECK = { x: -527, z: 379.4, y: F.y + 21 };
 const WOOD = 0x6d5a42, DARK = 0x4c3e2e, IRON = 0x3a3733, ROPE = 0x8c7a58;
 const G0 = GIANT;
+export const Mouth = { is: null, set: null };
 /* a beam between two points, square, `r` half thick */
 export function beam(M, a, b, r, hex = WOOD, surf = SURF.wood) {
   M.ink(hex, surf, 0.1); const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, n = d.map((v) => v / l), k = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
@@ -98,14 +100,16 @@ function stack(M, zone, R, [x, z, y, yaw, n, h]) { const s = Math.sin(yaw), c = 
 export function arch(M, zone, { x, z, y, w, h, s = 1, wings = 0, tall = 0 }) {
   const T = 1.1, sp = h - w; M.at(x, y, z); const D = (v) => v * s;
   for (const e of [-1, 1]) for (let i = 0, yy = 0; yy < sp - 0.01; i++) { const q = Math.min(sp - yy, 0.9); M.ink(WHITE[(i + (e > 0 ? 2 : 0)) % 6], SURF.stone, 0.05).box(e * (w + T / 2 - (i % 2) * 0.12), yy + q / 2, D(0.25), T / 2 + (i % 2) * 0.12, q / 2, 0.75); yy += q; }
-  const n = 9; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, r1 = w + T, p = (t, r, d) => [Math.cos(t) * r, sp + Math.sin(t) * r, D(d)], f = 1, bk = -0.5, face = (q) => (s > 0 ? M.quad(...q) : M.quad(q[3], q[2], q[1], q[0])); M.ink(WHITE[i % 6], SURF.stone, 0.06); face([p(b, w, f), p(a, w, f), p(a, r1, f), p(b, r1, f)]); face([p(a, w, f), p(b, w, f), p(b, w, bk), p(a, w, bk)]); face([p(b, r1, f), p(a, r1, f), p(a, r1, bk), p(b, r1, bk)]); }
+  const n = 9; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, r1 = w + T, p = (t, r, d) => [Math.cos(t) * r, sp + Math.sin(t) * r, D(d)], f = 1, bk = -1.7, face = (q) => (s > 0 ? M.quad(...q) : M.quad(q[3], q[2], q[1], q[0])); M.ink(WHITE[i % 6], SURF.stone, 0.06); face([p(b, w, f), p(a, w, f), p(a, r1, f), p(b, r1, f)]); face([p(a, w, f), p(b, w, f), p(b, w, bk), p(a, w, bk)]); face([p(b, r1, f), p(a, r1, f), p(a, r1, bk), p(b, r1, bk)]); }
   M.ink(0x0b0c0c, SURF.plain, 0).box(0, h / 2, D(-1.6), w + 0.02, h / 2 + 0.02, 0.05, 0, 1);
   for (const e of [-1, 1]) { M.ink(0x3a3630, SURF.stone, 0.05).box(e * (w + 0.1), h / 2, D(-0.9), 0.1, h / 2, 0.7, 0, 0.8); }
-  /* two gates of planks, one off its hinge */
-  M.ink(DARK, SURF.wood, 0.1); for (let i = 0; i < 6; i++) M.box(-w + 0.25 + i * 0.42, sp * 0.52, D(-1.2), 0.19, sp * 0.52, 0.06); M.ink(IRON, SURF.plain, 0.05); for (const v of [0.25, 0.8]) M.box(-w + 1.3, sp * v, D(-1.11), 1.3, 0.09, 0.03);
-  zone.box(x - w + 1.3, z - 1.2 * s, 1.3, 0.1, 0, y - 1, y + sp * 1.04); zone.box(x, z - 1.7 * s, w, 0.1, 0, y - 1, y + h);   /* the half gate, and the dark behind it */
+  /* the two leaves of the door, both of them, and the dark behind it. `gate(M, zone)` hangs them, for a door that is to stand both ways */
+  zone.box(x, z - 1.3 * s, w, 0.1, 0, y - 1, y + h); const hang = (N, open) => pair(N, zone, { x, y: y + 0.02, z: z + 0.72 * s, s, w: w - 0.13, sp }, open);
   M.at(0, 0, 0); if (wings) { for (const e of [-1, 1]) { stone(M, null, x + e * (w + T + wings / 2), y - 0.6, z - 0.45 * s, wings / 2, (tall + 0.6) / 2, 0.55); zone.box(x + e * (w + T + wings / 2), z - 0.45 * s, wings / 2, 0.55, 0, y - 1, y + tall); } M.ink(WHITE[3], SURF.stone, 0.05).box(x, y + tall + 0.25, z - 0.4 * s, w + T + wings + 0.2, 0.28, 0.8); M.ink(WHITE[4], SURF.stone, 0.05).box(x, y + (h + tall) / 2 + 0.2, z - 0.55 * s, w + T, (tall - h) / 2 + 0.2, 0.45); }
-  for (const e of [-1, 1]) zone.box(x + e * (w + T / 2), z + 0.25 * s, T / 2, 0.75, 0, y - 1, y + h); if (wings) zone.box(x, z - 1.2 * s, w, 0.4, 0, y - 1, y + tall);
+  for (const e of [-1, 1]) zone.box(x + e * (w + T / 2), z + 0.25 * s, T / 2, 0.75, 0, y - 1, y + h); if (wings) { zone.box(x, z - 1.2 * s, w, 0.4, 0, y - 1, y + tall);
+    /* the wall over the arch, filled down to its ring: one saw the sky past its shoulders */
+    M.at(x, y, z); M.ink(WHITE[3], SURF.stone, 0.05); for (const e of [-1, 1]) for (let i = 0; i < 5; i++) { const p = (k) => [e * Math.cos(k * Math.PI / 10) * (w + T - 0.02), sp + Math.sin(k * Math.PI / 10) * (w + T - 0.02), D(0.1)], up = (q) => [q[0], tall, q[2]], A = p(i), B = p(i + 1), c = [B, A, up(A), up(B)]; if (e * s < 0) c.reverse(); M.quad(...c); } M.at(0, 0, 0); }
+  return hang;
 }
 
 /* the pool's water: clear, blue-green over white stone, deeper in the look the flatter one looks through it, with the sky on it */
@@ -137,7 +141,7 @@ export function buildWorks(g, zone) {
   giant(M, Q, R, true); giant(L, null, R, false); scaffold(M, zone); L.at(0, 0, 0); for (const c of CRANES) { crane(M, zone, c); const s = Math.sin(c.yaw), k = Math.cos(c.yaw); beam(L, [c.x, c.y, c.z], [c.x, c.y + c.h, c.z], 0.3); beam(L, [c.x, c.y + 1.5, c.z], [c.x + c.len * k, c.y + c.h + 1.6, c.z - c.len * s], 0.24); }
   for (const x of [S.x0, S.x1]) for (const z of [S.z0, S.z1]) beam(L, [x, F.y, z], [x, F.y + 24, z], 0.2); for (let i = 1; i < 4; i++) L.ink(WOOD, SURF.wood).box(-527, F.y + 7 * i, 380.5, 10, 0.12, 3);
   for (const s of SLEDGES) sledge(M, zone, s); for (const s of STACKS) stack(M, zone, R, s);
-  arch(M, zone, { x: DOOR.x, z: DOOR.z, y: F.y - 0.1, w: DOOR.w - 0.9, h: DOOR.h - 0.1, s: 1 }); L.ink(0x0b0c0c).box(DOOR.x, F.y + 3, DOOR.z + 0.1, 2.3, 3, 0.1); pool(g, M, zone, R);
+  const quay = arch(M, zone, { x: DOOR.x, z: DOOR.z, y: F.y - 0.1, w: DOOR.w - 0.9, h: DOOR.h - 0.1, s: 1 }); quay(M, [1.68, 0.3]); L.ink(0x0b0c0c).box(DOOR.x, F.y + 3, DOOR.z + 0.1, 2.3, 3, 0.1); pool(g, M, zone, R);
   /* the floor, in the lifts it was taken out in: the land under it is kept a little lower */
   for (const [a, b, c, d] of [[F.x0, -487, POOL.z1, F.z1], [F.x0, POOL.x0, F.z0, POOL.z1], [POOL.x0, -487, F.z0, POOL.z0], [POOL.x1, -487, POOL.z0, POOL.z1]]) { for (let z = c; z < d - 0.01;) { const l = Math.min(d - z, 4 + R() * 5); for (let x = a; x < b - 0.01;) { const w = Math.min(b - x, 5 + R() * 7), t = WHITE[0]; for (const m of [M, L]) m.ink(t, SURF.stone, 0.02).quad([x, F.y, z + l], [x + w, F.y, z + l], [x + w, F.y, z], [x, F.y, z]); x += w; } if (b > -500) { const e = 1.5 + R() * 6; M.quad([b, F.y + 0.03, z + l], [b + e, F.y + 0.03, z + l], [b + e, F.y + 0.03, z], [b, F.y + 0.03, z]); } z += l; } zone.floor((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0, F.y); }
   /* the giant is solid: its foot, its body in three, the block behind */
@@ -152,5 +156,8 @@ export function buildWorks(g, zone) {
   for (let i = 0; i < 150; i++) { const px = lerp(F.x0 + 3, -470, R()), pz = lerp(F.z0 + 12, F.z1 - 2, R()), s = 0.1 + R() * R() * 0.4; if (inPool(px, pz)) continue; Q.ink(WHITE[i % 6], SURF.stone, 0.12).at(px, (px < -487 ? F.y : Land.heightAt(px, pz)) + s * 0.3, pz, R() * 3).box(0, 0, 0, s, s * 0.6, s * 0.8, 0, 0.8); }
   const a = new THREE.Group(); a.add(stoneMesh(M, 'coast:quarry:works')); const q = stoneMesh(Q, 'coast:quarry:chips'); q.castShadow = false; a.add(q); nearFar(g, 'coast:quarry:lod', [-527, 60, 392], a, stoneMesh(L, 'coast:quarry:works-far'), 170);
   /* the river's end, seen by itself */
-  const B = new Mesher(37273); arch(B, zone, { x: MOUTH.x, z: MOUTH.z, y: MOUTH.y, w: 2.5, h: MOUTH.h, s: -1, wings: 3, tall: 7.4 }); const m = stoneMesh(B, 'coast:quarry:mouth'); g.add(m);
+  const B = new Mesher(37273); const hang = arch(B, zone, { x: MOUTH.x, z: MOUTH.z, y: MOUTH.y, w: 2.5, h: MOUTH.h, s: -1, wings: 3, tall: 7.4 }); const m = stoneMesh(B, 'coast:quarry:mouth'); g.add(m);
+  /* its door, shut until somebody has lifted the bar within, and standing open from then on */
+  const [shut, open] = [[0, 0], [0.3, 1.68]].map((o, i) => { const N = new Mesher(37274 + i), solids = hang(N, o), q = stoneMesh(N, 'coast:quarry:mouth-door' + i); g.add(q); return { q, solids }; });
+  Mouth.set = (is) => { if (Mouth.is === is) return; Mouth.is = is; for (const [d, on] of [[shut, !is], [open, is]]) { d.q.visible = on; for (const b of d.solids) b.dead = !on; } }; Mouth.set(false);
 }

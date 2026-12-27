@@ -7,7 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
-import { whenFar } from '../world/far.js';
+import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -37,7 +37,6 @@ import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { Lodgings } from '../world/lodgings.js';   /* the lids and the door of the rooms let by the week (Session 3603), on a line of its own */
-import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614), on a line of its own */
 import { GLOWS } from '../world/cavedark.js';   /* a cave's lights that are not fires (Session 3488) */
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -155,7 +154,9 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
     const abed = asleep(f); if (abed) { for (const s of abed) if (Math.abs(p.pos.y - s.y) < STOREY) test(s.x, s.z, s.r, { type: 'asleep', npc: f, label: abedLabel(f) }); continue; }   /* one in bed, at their door (actors/folk-day.js; Session 3588) */
     if (Math.abs(p.pos.y - f.pos.y) < STOREY) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   }
+  if (!fight && G.askway) for (const q of G.askway.talkers(p)) test(q.x, q.z, q.r, { type: 'talk', npc: q.npc, label: q.label });   /* a town's guards and innkeepers, who tell the way (game/askway.js; Session 3787) */
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
+  if (!fight && G.sellers) G.sellers.near(p, test);   /* whoever is at their goods (game/sellers.js; Session 3798) */
   for (const s of spots) { if (s.zone !== G.zone || (G.burned && !s.ruin && G.burned.off(s)) /* the village is burned (world/burned.js; Session 3687) */ || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
@@ -167,7 +168,7 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
 }
 function use(it) {
   const p = G.player;
-  if (it.type === 'talk') startTalk(it.npc.talkId, it.npc);
+  if (it.type === 'talk') startTalk(G.askway ? G.askway.talkOf(it.npc) : it.npc.talkId, it.npc);
   else if (it.type === 'asleep') knock(it.npc);
   else if (it.type === 'chest') { if (lockOf(it.c.def)) pickLock(it.c); else openChest(it.c);
   } else if (it.type === 'lair') { it.l.open();
@@ -385,7 +386,7 @@ function apply() {
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
-  Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
+  if (LATE.here) LATE.all.Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
   Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
@@ -552,8 +553,10 @@ export const Play = {
     G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
-    G.on('newGame', (make) => startNew(make));
-    G.on('continue', (took) => (took ? takeUp(took) : continueGame()));
+    /* (no game begins before what a start does without has come: game/late.js; Session 3800) */
+    G.on('newGame', (make) => whenLate(() => startNew(make)));
+    G.on('glass', () => whenLate((all) => all.Opening.start()));
+    G.on('continue', (took) => whenLate(() => (took ? takeUp(took) : continueGame())));
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });
     /* your own death is a fall and a break in the music (backlog 1.9): it stops where it is, and is not asked for

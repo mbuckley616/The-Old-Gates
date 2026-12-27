@@ -13,7 +13,7 @@ import { houses } from './coast-basins-houses.js';
 import { moored, sailing } from './coast-basins-boats.js';
 import { life, hoard, CHEST, WALK, SHED, STEAM } from './coast-basins-life.js';
 import { tick } from './coast-basins-tick.js';
-import { pave } from './coast-paving.js';
+import { paveSteps } from './coast-paving.js';
 import { STREETS } from './coast-plan.js';
 import { gloomVolume } from '../render/gloom.js';
 import { under } from './under.js';
@@ -45,8 +45,8 @@ function murk(g) {
   const m = new THREE.Mesh(G0, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.MultiplyBlending })); m.name = 'coast:basins:murk'; m.renderOrder = 5.5; g.add(m);
 }
 /* the streets, in setts: the plan's four, then the ways between and round the houses. The quays' own flags are the walls' */
-function streets(g, zone) {
-  pave(g, zone, { id: 'basins', kind: 'sett', within: [480, 700, -30, 290], ways: [{ pts: [[524.2, 246.5], [488, 246.5]], wide: 7.9 }, ...STREETS.basins,
+function* streets(g, zone) {
+  yield* paveSteps(g, zone, { id: 'basins', kind: 'sett', within: [480, 700, -30, 290], ways: [{ pts: [[524.2, 246.5], [488, 246.5]], wide: 7.9 }, ...STREETS.basins,
     { poly: [[493.2, -1.2], [510, -1.2], [540, 4.8], [570, 11.8], [600, 18.8], [628, 25.4], [637, 28.4], [643.6, 39], [648.2, 50], [493.2, 50]] }, { box: [493.2, 500, 50, 222.2] },
     { poly: [[524, 74], [651.6, 74], [654.6, 92], [655.6, 124], [524, 124]] }, { poly: [[524, 148], [655.6, 148], [656.4, 198], [524, 198]] }, { poly: [[493.2, 222], [656.5, 222], [657.4, 256.6], [493.2, 257.6]] }],
     cut: [{ box: [582, 622, 146, 170] }, { box: [571.9, 588.1, 184.9, 199] }] });
@@ -62,14 +62,14 @@ export const BASINS = {
   /* the shipyard's trodden ground, to the wall that shuts it off (coast-basins-life.js, `yardLitter`) */
   paint(T) { const Q = [[500, 260], [522, 257.5], [575, 257], [630, 257.5], [655, 256], [656, 287], [496, 287]]; T.grass(Q); T.fill(Q, '#a83c00', 1.5); T.grass([[496, 287.4], [656, 287.4], [656, 290], [496, 290]]); },
   names: [[580, 130, 112, 'The Basins']],
-  build(g, zone) {
+  *build(g, zone) {
     const add = (M, name, far) => { const m = M.mesh('coast:basins:' + name); if (far) near(g, m, ...far); else g.add(m); return m; };
-    const M = new Build(3722, zone), D = new Build(3723, zone); quays(M, D); bluff(M, D); vault(M); add(M, 'stone'); add(D, 'stair');
-    const B = new Build(3724, zone); bridges(B); add(B, 'bridges');
-    const H = houses(g, zone), lit = [...H.lit];
-    const F = new Build(3725, zone); moored(F); add(F, 'boats', [585, 3, 136, 420]); sailing(g);
-    const L = new Build(3726, zone); OUT = life(L, H.all); lit.push(...OUT.lit); hoard(L, lit); add(L, 'life', [585, 3, 150, 330]);
-    dark(); murk(g); streets(g, zone); glints(g, OUT.lit);
+    const M = new Build(3722, zone), D = new Build(3723, zone); yield; quays(M, D); yield; bluff(M, D); vault(M); yield; add(M, 'stone'); add(D, 'stair'); yield;
+    const B = new Build(3724, zone); bridges(B); yield; add(B, 'bridges'); yield;
+    const H = yield* houses(g, zone), lit = [...H.lit];
+    const F = new Build(3725, zone); yield; moored(F); yield; add(F, 'boats', [585, 3, 136, 420]); yield; sailing(g); yield;
+    const L = new Build(3726, zone); OUT = life(L, H.all); lit.push(...OUT.lit); yield; hoard(L, lit); add(L, 'life', [585, 3, 150, 330]);
+    yield; dark(); murk(g); yield* streets(g, zone); yield; glints(g, OUT.lit);
     shelter({ id: 'coast:basins:shed', zone: 'coast', kind: 'wood', x: SHED.x, z: SHED.z, yaw: 0, hx: SHED.hx + 0.4, hz: SHED.hz + 0.5, top: TOP + SHED.h, rise: 1.7, open: true });
     { const w = new THREE.Mesh(new THREE.PlaneGeometry(V.x1 - V.x0, V.z1 - V.lz - 0.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050e12, transparent: true, opacity: 0.86, depthWrite: false })); w.name = 'coast:basins:dark'; w.renderOrder = 5; w.position.set(0, 0, 0); w.geometry.translate(V.mx, 0.07, (V.lz + V.z1 - 0.4) / 2); near(g, w, V.mx, 1, 200, 70); }   /* no day reaches the water in there */
     return { lit, smokes: [{ x: SHED.x + 3.5, y: TOP + 5.9, z: SHED.z - 2.75, k: 0.8 }, { x: STEAM.x - 4.6, y: TOP + 1.3, z: STEAM.z, k: 0.5 }], chests: [{ ...CHEST, up: V.ledge - TOP }], fires: [{ x: 581.2, y: 1.66, z: 191.2, glow: true, dark: 1, r: 0.2, reach: 8, color: [1, 0.6, 0.26] }] };

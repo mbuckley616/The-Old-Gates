@@ -250,7 +250,7 @@ export const DOORS = [...new Set(PEOPLE.map((q) => q[0]))];
 
 /* ---------------- those who keep to one spot ----------------
    `stay`: { x, z, yaw } in the region or, with `raft`, on one of the market's rafts in its own frame; `seat` how high they sit;
-   `at` the hours, [from, to]; `nap`: away for the siesta */
+   `at` the hours, [from, to]; `nap`: away for the siesta. `more.sells`: the shop they keep (coast-sellers.js; Session 3798), which goes where they go */
 /* where one sits with their back to a house wall under each arcade */
 const WALL = [-422.95, -397.05], stay = (look, does, at, spot, more) => PEOPLE.push(['-', look, [], { stay: { at, does, ...spot }, ...(more || {}) }]);
 export const KEEPERS = ['stall1', 'stall2', 'stall3', 'stall4', 'stall5', 'stall6'], BUYERS = ['maid2', 'man1', 'woman1', 'merchant1', 'woman2', 'sailor2', 'fishwife1', 'lady2', 'woman3', 'man2'];
@@ -258,7 +258,7 @@ export const KEEPERS = ['stall1', 'stall2', 'stall3', 'stall4', 'stall5', 'stall
    every third one more who only looks on */
 for (let n = 0; n < 23; n++) {
   if (n === 10) continue; const r = Math.floor(n / 7), i = n % 7, way = n > 20 ? -1 : r === 1 ? 1 : r === 2 ? -1 : i % 2 ? 1 : -1, hz = n > 20 ? 5.4 : r ? 4 : 3.5, z = -way * hz * 0.36, to = way > 0 ? S : N, fro = way > 0 ? N : S, x = (n % 3 - 1) * 0.7, raft = 'raft-' + n, B = (k) => BUYERS[(n * 3 + k) % 10], half = way > 0 ? 1 : -1;
-  stay(KEEPERS[(n * 5) % 6], n % 4 === 3 ? 'arms' : 'sell', [6.4 + (n % 5) * 0.2, 18.6 + (n % 4) * 0.3], n % 9 === 3 ? { raft, x: n === 3 ? 0.25 : -0.35, z: z - way * 0.86, yaw: to } /* (a cask stands behind these three) */ : { raft, x, z: z - way * 0.98, yaw: to });
+  stay(KEEPERS[(n * 5) % 6], n % 4 === 3 ? 'arms' : 'sell', [6.4 + (n % 5) * 0.2, 18.6 + (n % 4) * 0.3], n % 9 === 3 ? { raft, x: n === 3 ? 0.25 : -0.35, z: z - way * 0.86, yaw: to } /* (a cask stands behind these three) */ : { raft, x, z: z - way * 0.98, yaw: to }, { sells: 'raft' });
   stay(B(0), 'sell', [7.4 + (n % 3) * 0.5, 17.4 + (n % 5) * 0.3], { nap: true, raft, x: x + 0.3, z: z + way * 0.95, yaw: fro }, n % 2 ? { carry: 'basket' } : {});
   stay(B(4), n % 2 ? 'look' : 'sell', [8 + (n % 4) * 0.3, 16.8 + (n % 3) * 0.3], { nap: true, raft, x: x - 0.62, z: z + way * 1.02, yaw: fro - 0.25 * half }, n % 3 ? {} : { carry: 'basket' });
   if (n % 3 !== 2) stay(B(7), 'look', [8.4 + (n % 5) * 0.2, 16.4], { nap: true, raft, x: x + (n % 2 ? 1.15 : -0.1), z: z + way * 1.85, yaw: fro + 0.3 * half }, n % 2 ? { carry: 'jar' } : { carry: 'basket' });
@@ -276,9 +276,9 @@ for (const [i, [x, s]] of [[166, 1], [199, 1], [213, -1], [257, 1], [290, 1], [3
 for (const [i, [x, z, yaw, look]] of [[-3.45, -0.6, E, 'sailor1'], [-1.55, -0.5, W, 'man2'], [-3.45, 0.5, E, 'docker1'], [1.55, 0.2, E, 'merchant1'], [3.45, 0.3, W, 'woman2'], [3.45, -0.7, W, 'sailor3']].entries()) stay(look, 'meal', i < 3 ? [7, 21] : [11, 22], { raft: 'raft-10', x, z, yaw, seat: 0.48 });
 stay('boatman1', 'bench', [6, 19], { raft: 'boat-0', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('boatman2', 'doze', [10, 17], { raft: 'boat-3', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('docker2', 'lift', [6.5, 16.5], { raft: 'barge-0', x: 0, z: 3.9, yaw: E });
 /* the kiosks' keepers, inside their counters */
-for (const [i, [x, s]] of [[173.5, -1], [236.5, 1], [290.5, -1], [353.5, 1]].entries()) stay(KEEPERS[(i * 2 + 1) % 6], 'sell', [7, 20.5], { x, z: -410 + s * 8.45, yaw: s < 0 ? S : N, y: Y });
+for (const [i, [x, s]] of [[173.5, -1], [236.5, 1], [290.5, -1], [353.5, 1]].entries()) stay(KEEPERS[(i * 2 + 1) % 6], 'sell', [7, 20.5], { x, z: -410 + s * 8.45, yaw: s < 0 ? S : N, y: Y }, { sells: ['coast-flowers', 'coast-fruit', 'coast-lengths', 'coast-buns'][i] });
 /* the stalls before the church, and three on the seat round the fig tree */
-for (const [i, [x, z, a]] of [[304.6, 122, 1.45], [304.4, 128.4, 1.6], [305.6, 147, 1.62], [308, 153.6, 2.1]].entries()) { const nx = Math.sin(a), nz = Math.cos(a); stay(KEEPERS[(i * 3 + 2) % 6], i % 2 ? 'arms' : 'sell', [6.8 + i * 0.2, 18.2], { x: x - nx * 1.05, z: z - nz * 1.05, yaw: a + PI }); if (i !== 1) stay(BUYERS[(i * 3 + 2) % 10], 'sell', [8, 17 - i * 0.4], { x: x + nx * 1.15, z: z + nz * 1.15, yaw: a }, { carry: 'basket' }); }
+for (const [i, [x, z, a]] of [[304.6, 122, 1.45], [304.4, 128.4, 1.6], [305.6, 147, 1.62], [308, 153.6, 2.1]].entries()) { const nx = Math.sin(a), nz = Math.cos(a); stay(KEEPERS[(i * 3 + 2) % 6], i % 2 ? 'arms' : 'sell', [6.8 + i * 0.2, 18.2], { x: x - nx * 1.05, z: z - nz * 1.05, yaw: a + PI }, { sells: 'coast-garden' }); if (i !== 1) stay(BUYERS[(i * 3 + 2) % 10], 'sell', [8, 17 - i * 0.4], { x: x + nx * 1.15, z: z + nz * 1.15, yaw: a }, { carry: 'basket' }); }
 for (const [i, a] of [2.2, 2.75, 4.4].entries()) stay(['old3', 'old2', 'woman4'][i], ['bench', 'doze', 'bench'][i], [7.8 + i * 0.4, 20 - i * 0.5], { x: 446 + Math.cos(a) * 1.8, z: 200 + Math.sin(a) * 1.8, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), y: 38.47, seat: 0.44 }, i < 2 ? { old: true } : {});
 /* the mages' hill (Session 3720): students sitting on the great stair, more in the round court, two scholars on the top street, a sweeper, and
    an old mage who feeds the doves (`DOVES`: where the crumbs fall; coast-folk-crowd.js has the birds) */
@@ -308,7 +308,7 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   const slab = (n, o, more) => { const [x, z, t] = BENCHES[n], k = n === 2 || n === 3 ? E : n === 4 ? E : t + PI; return { x: x + o * Math.cos(t), z: z - o * Math.sin(t), yaw: k, y: COURT, seat: 0.49, ...more }; };
   const at = (n, u, v, turn = 0) => { const [x, z, t] = STALLS[n]; return { x: x + u * Math.cos(t) + v * Math.sin(t), z: z - u * Math.sin(t) + v * Math.cos(t), yaw: v > 0 ? t + turn : t + PI + turn }; };
   /* behind the stalls, and before them */
-  for (const [n, look, does, u] of [[0, 'old4', 'arms', 0.9], [1, 'hand5', 'sell', 0.1], [2, 'woman4', 'sell', -0.3], [3, 'hand3', 'arms', -0.5]]) stay(look, does, [6.7 + n * 0.2, 18.2 + n * 0.2], at(n, u, -0.95 - (n === 0 ? 0.3 : 0)));
+  for (const [n, look, does, u] of [[0, 'old4', 'arms', 0.9], [1, 'hand5', 'sell', 0.1], [2, 'woman4', 'sell', -0.3], [3, 'hand3', 'arms', -0.5]]) stay(look, does, [6.7 + n * 0.2, 18.2 + n * 0.2], at(n, u, -0.95 - (n === 0 ? 0.3 : 0)), { sells: ['south-pots', 'south-roots', 'south-clothes', 'south-baskets'][n] });
   stay('maid2', 'look', [8.6, 12.4], at(0, -0.4, 1.7), { carry: 'basket' }); stay('woman3', 'sell', [8.1, 17.6], { nap: true, ...at(1, 0.25, 1.5) }, { carry: 'basket' }); stay('hand2', 'look', [9.2, 16.8], { nap: true, ...at(1, -0.75, 1.55, 0.3) });
   stay('mother2', 'sell', [8.8, 17.2], { nap: true, ...at(2, 0.1, 1.75) }); stay('girl2', 'look', [8.8, 17.2], { nap: true, ...at(2, 0.85, 1.8, -0.3) }, { child: true }); stay('washer3', 'look', [15.4, 18], at(3, 0.2, 1.7), { carry: 'basket' });
   /* bowls: one looks where his lies, two wait with their arms folded, one has an opinion */
@@ -321,4 +321,4 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   stay('hand1', 'arms', [6.4, 18.8], { x: TROUGH.x + 2.1, z: TROUGH.z - 1.9, yaw: W }); stay('watergirl2', 'fill', [7, 11.6], { x: TROUGH.x - 1.7, z: TROUGH.z + 1.05, yaw: N }, { carry: 'jar' }); stay('woman1', 'talk', [7.2, 11.4], { x: TROUGH.x - 0.7, z: TROUGH.z + 1.25, yaw: W });
 }
 /* the Great Court's own fruit seller, inside the counter (Session 3797). The last of the table, so that nobody else's number moves */
-stay('stall3', 'sell', [7, 21.4], { x: 410.5, z: -430.85, yaw: S, y: Y });
+stay('stall3', 'sell', [7, 21.4], { x: 410.5, z: -430.85, yaw: S, y: Y }, { sells: 'coast-fruit' });

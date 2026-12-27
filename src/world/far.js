@@ -11,13 +11,15 @@
      jump-ins, the readout, a script's browser), waits for it first: `farFirst`.
    - What is to be done once it is here is a listener of 'far' (`G.on('far', (all) => …)`), handed the module */
 import { G } from '../game/ctx.js';
+import { comeLate } from '../game/late.js';
 
 export const FAR = { here: false, all: null, tries: 0 };
 let coming = null;
 export function comeFar() {
   if (!coming) {
-    FAR.tries++; if (window.fetchLater) window.fetchLater();   /* (all the files side by side: index.html) */
-    coming = Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */, import('../game/crossing.js').then(() => ({})) /* and the sea's, which hangs itself on G (Session 3789) */]).then((each) => { const all = Object.assign({}, ...each); FAR.all = all; FAR.here = true; G.emit('far', all); }, (e) => { coming = null; throw e; });
+    FAR.tries++; if (window.fetchLater) window.fetchLater('later');   /* (all the files side by side: index.html) */
+    coming = comeLate() /* what every game needs, first: the jump-ins hear 'far' (Session 3800) */.then(() => Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */, import('../game/crossing.js').then(() => ({})) /* and the sea's, which hangs itself on G (Session 3789) */,
+      import('../game/askway.js').then(() => ({})) /* and the way to a place, asked of a guard or an innkeeper (Session 3787) */])).then((each) => { const all = Object.assign({}, ...each); FAR.all = all; FAR.here = true; G.emit('far', all); }, (e) => { coming = null; throw e; });
   }
   return coming;
 }

@@ -12,7 +12,7 @@
 /* global THREE */
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
-import { LAMP_U, burn, lampLay, lampTable } from '../render/lamplight.js';
+import { LAMP_U, burn, lampLay, lampSteps } from '../render/lamplight.js';
 import { CELL } from './collide.js';
 import { lake } from './ironhaven-lamps-lake.js';
 import * as P from './coast-plan.js';
@@ -87,13 +87,16 @@ function sparks(rows) {
 }
 
 let made = null;
+let lie = null;
+/* the last thing of all, when every other piece stands (coast-parts.js, `setFinish`), and in steps (Session 3802) */
+export function* lightUp(out) { if (lie && !made) yield* lie(out); }
 function build(g, zone) {
-  G.on('built', (id, out) => {
-    if (id !== 'coast' || made || !out || !out.made) return; const t0 = performance.now(), L = lampRows(out.made), W = windowRows(g.parent, L.rows), wet = [], rows = [...L.rows, ...W.rows];
-    const table = lampTable(rows, solidIn(zone), false, LAY); made = { ...table, rows, lamps: L.rows.length, windows: W.rows.length, houses: W.houses, lit: W.lit };
+  lie = function* (out) {
+    const t0 = performance.now(), L = lampRows(out.made); yield; const W = windowRows(g.parent, L.rows), wet = [], rows = [...L.rows, ...W.rows];
+    yield; const table = yield* lampSteps(rows, solidIn(zone), false, LAY); yield; made = { ...table, rows, lamps: L.rows.length, windows: W.rows.length, houses: W.houses, lit: W.lit };
     for (const l of [...L.rows, ...L.far]) if (!l.wash) { const d = Math.min(P.riverD(l.x, l.z), P.inland(l.x, l.z)); if (l.y < 26 && d < 60 && !wet.some((o) => Math.abs(o.x - l.x) + Math.abs(o.z - l.z) < 7)) { let n = -1; for (const o of L.rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; wet.push({ x: l.x, y: l.y, z: l.z, k: 0.66 / (1 + Math.max(0, n) * 0.4) * (1 - 0.5 * Math.max(0, d) / 60), w: l.big ? 1.4 : 0.8, red: 0, t: l.t >= 2 ? l.t - 2 : l.t }); } }
-    made.water = lake(wet, null, 0, 2.2); made.water.name = 'coast:lamps:water'; made.sparks = sparks([...L.rows.filter((l) => !l.wash), ...L.far]); g.add(made.water, made.sparks); made.wet = wet.length; made.ms = Math.round(performance.now() - t0); LAMPS.made = made;
-  });
+    yield; made.water = lake(wet, null, 0, 2.2); made.water.name = 'coast:lamps:water'; made.sparks = sparks([...L.rows.filter((l) => !l.wash), ...L.far]); g.add(made.water, made.sparks); made.wet = wet.length; made.ms = Math.round(performance.now() - t0); LAMPS.made = made;
+  };
   const o = new THREE.Object3D(); o.name = 'coast:lamps:watch'; o.updateMatrixWorld = () => {
     const here = !!made && G.region === 'coast' && G.zone === 'coast', n = here ? U.uNight.value : 0, h = G.sky ? G.sky.hour : 12;
     burn('coast', made && made.map, here, n > 0.02 ? 1 - 0.3 * U.uRain.value : 0, n, share(h), late(h)); if (made) made.water.visible = made.sparks.visible = n > 0.05;

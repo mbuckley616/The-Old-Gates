@@ -4,7 +4,7 @@
    is moved with what is drawn. Then the stone thrown across the lanes: arches, a room over an alley, buttresses between
    two walls */
 import * as Land from './land.js';
-import { lay, raise } from './coast-kit.js';
+import { laySteps, raise } from './coast-kit.js';
 import { Mesher, SURF as S } from './kit.js';
 import { lerp, smooth } from '../core/util.js';
 import { LANES, SQUARES, outside } from './coast-oldtown-plan.js';
@@ -29,10 +29,10 @@ function jetty(h, r) {
   h.top = h.E + h.rise; for (const s of h.stacks) { s.z += h.zc - was.zc; s.y0 += Math.min(0, h.rise - was.rise); s.y1 += Math.max(0, h.rise - was.rise); } h.jetty = true; return true;
 }
 
-export function town(g, zone, def) {
-  const plain = lay(new THREE.Group(), null, def), H = plain.houses; plain.dispose();
+export function* town(g, zone, def) {
+  const plain = yield* laySteps(new THREE.Group(), null, def), H = plain.houses; plain.dispose();
   H.forEach((h, i) => { const r = hash(h.seed % 9973, 3); if (r < 0.34) jetty(h, hash(i, 9)); if (hash(h.seed % 7919, 5) < 0.045) h.cWall = HUES[i % 4]; });
-  const D = raise(g, zone, H, def.id); bend(D.far.geometry); const add = D.near.add; D.near.add = function (...m) { for (const o of m) if (o.geometry) bend(o.geometry); return add.apply(this, m); };
+  yield; const D = raise(g, zone, H, def.id); yield; bend(D.far.geometry); const add = D.near.add; D.near.add = function (...m) { for (const o of m) if (o.geometry) bend(o.geometry); return add.apply(this, m); };
   for (const b of D.blocks) if (b.mesh) bend(b.mesh.geometry);
   /* the ground on the roofs, and the boxes over head height, moved the same */
   for (const f of D.handles.floors) { const y = f.y, has = f.in, q = [0, 0, 0], find = (lx, lz) => { let v = y(lx, lz); if (!(v > -Infinity)) return v; const p = askew(f.x + lx, v, f.z + lz), w = y(lx - p[0], lz - p[2]); q[1] = p[1]; if (w > -Infinity) v = w; return v + q[1]; }; let a = NaN, b = NaN, v = 0; f.y = (lx, lz) => { if (lx !== a || lz !== b) { a = lx; b = lz; v = find(lx, lz); } return v; }; f.in = has; }

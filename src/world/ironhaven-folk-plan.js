@@ -52,6 +52,9 @@ export const DECKS = [[-165, 165, -72, -28, 219.2], [-127.2, -116.8, -466, -463.
 const roll = (i, k) => { let h = Math.imul(i * 7919 + k * 104729 + 35466, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 export const STALLS = [[-115.5, -1], [-121.5, 1], [-134.5, -1], [-140.2, 1]].flatMap(([z, look], r) => [-104, -97, -90, -62, -55, -48].map((x, k) => { const i = r * 6 + k; return { x: x + (roll(i, 5) - 0.5) * 1.3, z: z + (roll(i, 6) - 0.5) * 0.7, look, free: roll(i, 3) < 0.5 ? 1 : -1 }; }));
 
+/* what the stall of a number has on it: 0 fruit, 1 loaves, 2 cloth, 3 pots, 4 sacks (world/ironhaven-sellers.js; Session 3798) */
+export const stallKind = (i) => Math.floor(roll(i, 2) * 5);
+
 /* ---------------- the places ----------------
    { x, z, to: [x, z] looked at there, or `yaw`; via: the points between it and the nearest way, from the place outward; hide: gone indoors; clear: so many metres of `via` from it are kept to as they are drawn, bent round nothing (a stair with a parapet) } */
 const S = Math.PI, N = 0;   /* a body faces (-sin yaw, -cos yaw) */
