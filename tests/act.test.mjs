@@ -11,7 +11,12 @@ try {
   await game.title();
   /* the jump-in's save made the game's own, so that a death here is the game's dying and not the jump begun again */
   await page.goto(game.url + '?jump=act-wake'); await page.waitForFunction(() => window.G && G.step && G.started && G.jumped === 'act-wake', null, { timeout: 120000 });
-  await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(60, 1 / 30); (await import('./src/game/save.js')).Save.write(); for (const k of ['c', 'w']) localStorage.setItem('og2.save.' + k, localStorage.getItem('og2.jump.' + k)); });
+  /* the link is played over hours (Session 3761): a death on it wakes you where you are and keeps what you have, and the link opened again goes on */
+  const kept = await at('link: a death', async () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(60, 1 / 30); const g = G.S.c.gold; (await import('./src/game/state.js')).earn(7, true); G.player.onDie(null, 0, 1); G.run(105, 1 / 30); document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30); const o = [G.player.dead, G.zone, G.S.c.gold - g]; (await import('./src/game/save.js')).Save.write(); return [...o, g]; });
+  await page.goto(game.url + '?jump=act-wake'); await page.waitForFunction(() => window.G && G.step && G.started && G.jumped === 'act-wake', null, { timeout: 120000 });
+  const on = await at('link: again', () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(30, 1 / 30); const o = [G.S.c.gold, G.zone, G.S.w.flags.act, localStorage.getItem('og2.save.c')]; G.jump('act-new'); G.run(30, 1 / 30); return [...o, G.S.c.gold, G.zone]; });
+  t.check('the act’s own link is played on: a death keeps what you had, the link opened again goes on from its save, and `act-new` begins over', !kept[0] && kept[1] === 'crypt' && kept[2] === 7 && on[0] === kept[3] + 7 && on[1] === 'crypt' && on[2] && on[3] === null && on[4] === kept[3] && on[5] === 'crypt', JSON.stringify([kept, on]));
+  await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(60, 1 / 30); (await import('./src/game/save.js')).Save.write(); for (const k of ['c', 'w']) localStorage.setItem('og2.save.' + k, localStorage.getItem('og2.act.wake.' + k)); });
   await page.goto(game.url); await game.title();
   await page.evaluate(async (full) => {
     G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; [...document.querySelectorAll('.pn-title .pn-link')].find((b) => b.textContent === 'Continue').click();
