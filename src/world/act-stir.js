@@ -129,11 +129,11 @@ export const Stir = {
 let iron = null, marks = null, spots = false;
 /* a smith's tongs, lying open on the barn's floor: two long reins that cross at the rivet, and the short jaws past it */
 function lay() {
-  const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z) + 0.035, W = 1.15;
-  const rod = (u, v, a, l, w, h, up = 0) => { const c = Math.cos(W), s = Math.sin(W); M.box(x + c * u + s * v, y + up, z - s * u + c * v, l, h, w, W + a, 0.95); };
-  for (const s of [-1, 1]) { const h = s * 0.012; M.ink(s > 0 ? 0x4d4f55 : 0x5a5752, SURF.plain, 0.1); rod(-0.2, s * 0.045, s * 0.17, 0.25, 0.013, 0.012, h); M.ink(0x7d7a74, SURF.plain, 0.06); rod(-0.41, s * 0.085, s * 0.12, 0.055, 0.014, 0.013, h);   /* the grips, worn bright */
-    M.ink(0x46484e, SURF.plain, 0.1); rod(0.1, -s * 0.03, s * -0.3, 0.06, 0.018, 0.015, h); rod(0.2, -s * 0.03, s * 0.12, 0.06, 0.02, 0.016, h); }
-  M.ink(0x8a867c, SURF.plain, 0).drum(x, y + 0.02, z, 0.022, 0.018, 0.02, 8, true);
+  const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z) + 0.045, W = 1.15, K = 1.45 /* (a forge's long pair, and big enough to be seen from the door) */;
+  const rod = (u, v, a, l, w, h, up = 0) => { const c = Math.cos(W), s = Math.sin(W); M.box(x + (c * u + s * v) * K, y + up * K, z - (s * u - c * v) * K, l * K, h * K, w * K, W + a, 0.95); };
+  for (const s of [-1, 1]) { const h = s * 0.012; M.ink(s > 0 ? 0x8d9098 : 0x9a968e, SURF.plain, 0.1); rod(-0.2, s * 0.045, s * 0.17, 0.25, 0.013, 0.012, h); M.ink(0xc6c2b8, SURF.plain, 0.06); rod(-0.41, s * 0.085, s * 0.12, 0.055, 0.014, 0.013, h);   /* the grips, worn bright */
+    M.ink(0x7f828a, SURF.plain, 0.1); rod(0.1, -s * 0.03, s * -0.3, 0.06, 0.018, 0.015, h); rod(0.2, -s * 0.03, s * 0.12, 0.06, 0.02, 0.016, h); }
+  M.ink(0xd0ccc0, SURF.plain, 0).drum(x, y + 0.03, z, 0.032, 0.026, 0.03, 8, true);
   const m = M.mesh('act:tongs'); G.scene.add(m); return { m, x, z };
 }
 /* the marks: a ring of signs, each an upright stroke with two or three across it, cut through the dirt and the flags alike to white stone, a line round
