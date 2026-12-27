@@ -165,7 +165,7 @@ const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVa
 export const TALKS = {
   thurstan: { root: () => { const h = at('home'), c = at('crypt'); return h >= 100 ? 'rest' : h === 50 ? 'shut' : h >= 45 ? 'notyet' : h >= 10 ? 'home' : c === 20 ? 'back' : c >= 10 ? 'wait' : c >= 5 ? 'believe' : 'hello'; }, nodes: HERALD },
   brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? 'q5ra' : 'hello'), nodes: {
-    hello: [() => W.brynn + (at('order') < 5 ? '\n\nI’ve no orders for you. When I have, you won’t need to ask.' : ''), [['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
+    hello: [() => W.brynn() + (at('order') < 5 ? '\n\nI’ve no orders for you. When I have, you won’t need to ask.' : ''), [['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
     q5: [W.q5, vault], q5a: leaf(W.q5a), q5b: leaf(W.q5b), q5c: leaf(W.q5c),
     q5r: [W.q5r, [['What comes next?', 'q5ra', null, Steps.vaultTold], ['My thanks, Captain.', 'q5rb', null, Steps.vaultTold]]], q5ra: leaf(W.q5ra), q5rb: leaf(W.q5rb),
   } },

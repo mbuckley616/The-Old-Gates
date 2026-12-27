@@ -36,6 +36,7 @@ export const SPOTS = [
   { jump: 'ironhaven-night', name: 'The King’s Way by night' },   /* the one view that pays for the city's table of lamps (render/lamplight.js; Session 3567) */
   { jump: 'ironhaven-furnace', name: 'Inside the Furnace House' },   /* its fire, its works and its eight ironworkers (Session 3584) */
   { jump: 'ironhaven-hall', name: 'Inside the Keep’s great hall' },   /* the largest of the city's rooms: one mesh, some 0.47 M triangles from anywhere in it (Session 3572) */
+  { jump: 'spire-stone', name: 'Ironhaven’s lake from the drowned spire' },   /* the city, the lake and all the drowned at once (Session 3809) */
   { jump: 'ironhaven-vault-bridge', name: 'Ironhaven’s Vault of the Tide' },   /* the whole of the drowned hall, its water in (Session 3619) */
   { jump: 'ironhaven-trestle', name: 'Ironhaven from the ore trestle' },   /* over the roofs, near and far finish at once (Session 3555) */
   { jump: 'hearthwick', name: 'Hearthwick from its road' },   /* the town down its street from the east end: about 2.8 M triangles at High (Session 3480) */
