@@ -123,7 +123,7 @@ export function buildLight(M, Z) {
   block(270, 292, outer(L.half) - 0.12, outer(L.half) + 1.6, L.half - 0.4, L.half);
   /* ---- 2: half a floor, and the beam that leans across what is gone of it */
   { const from = (a) => (a < 200 ? 3.6 : a < 220 ? 2.1 : a >= 370 ? 3.2 : a >= 350 ? 1.6 : 0.4), ri = inner(L.half) + 0.1; for (let a = 190; a < 380; a += 10) block(a, a + 10, from(a), ri, L.half - 0.32, L.half, { ghost: 'draw' });
-    boards((x, z) => { const r = Math.hypot(x, z); let a = (Math.atan2(z, x) / D + 360) % 360; if (a < 20) a += 360; return r < ri && a >= 190 && a < 380 && r > from(a); }, ri, L.half, 0.09, [OAK2, 0x65503a, 0x574431]); for (const a of [200, 235, 270, 305, 340, 368]) { const [x, z] = at(a, (from(a) + ri) / 2); M.ink(OAK, SURF.wood).box(x, L.half - 0.21, z, (ri - from(a)) / 2 - 0.1, 0.11, 0.1, -a * D); } }
+    boards((x, z) => { const r = Math.hypot(x, z); let a = (Math.atan2(z, x) / D + 360) % 360; if (a < 20) a += 360; return r < ri + 0.4 && a >= 190 && a < 380 && r > from(a); }, ri + 0.5, L.half, 0.09, [OAK2, 0x65503a, 0x574431]); for (const a of [200, 235, 270, 305, 340, 368]) { const [x, z] = at(a, (from(a) + ri) / 2); M.ink(OAK, SURF.wood).box(x, L.half - 0.21, z, (ri - from(a)) / 2 - 0.1, 0.11, 0.1, -a * D); } }
   block(100, 120, inner(L.ledge) - 1.05, inner(L.ledge) + 0.1, L.ledge - 0.35, L.ledge);
   { const [ax, az] = at(14, 4.5), [bx, bz] = at(108, 4.75), dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), up = L.ledge - L.half, yaw = Math.atan2(-dz, dx), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, yaw, Math.atan2(up, l), 'YXZ')).setPosition((ax + bx) / 2, (L.half + L.ledge) / 2 - 0.2, (az + bz) / 2); M.ink(OAK2, SURF.wood, 0.1); M.m.copy(m); M.box(0, 0, 0, Math.hypot(l, up) / 2 + 0.25, 0.2, 0.32); M.m.identity(); Z.floor((ax + bx) / 2, (az + bz) / 2, l / 2 + 0.1, 0.38, yaw, (x) => L.half + clamp((x + l / 2) / l, 0, 1) * up); }
   for (const [a, r, s] of [[300, 4.6, 0.42], [308, 4.9, 0.36], [345, 4.7, 0.45]]) { const [x, z] = at(a, r); M.ink(OAK2, SURF.wood, 0.1).drum(x, L.half, z, s * 0.86, s * 0.86, s * 2.2, 9); M.ink(IRON).drum(x, L.half + s * 0.5, z, s * 0.9, s * 0.9, 0.07, 9); Z.circle(x, z, s * 0.86, L.half - 0.1, L.half + s * 2.2 - 0.2); Z.floor(x, z, s * 0.6, s * 0.6, 0, L.half + s * 2.2); }
@@ -135,7 +135,7 @@ export function buildLight(M, Z) {
   for (const [a, y] of STONES) block(a - 4.6, a + 4.6, outer(y) - 0.1, outer(y) + 1, y - 0.4, y);
 
   /* ---- 4: the keeper's room */
-  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ghost: 'draw' }); boards((x, z) => Math.hypot(x, z) < inner(f) + 0.05, inner(f) + 0.1, f, 0.1, [0x6d553a, 0x755c40, 0x654e35]); for (const u of [-4, -2, 0, 2, 4]) { const w = Math.sqrt(inner(f) ** 2 - u * u); M.ink(OAK, SURF.wood).box(0, f - 0.25, u, w, 0.15, 0.13); }
+  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ghost: 'draw' }); boards((x, z) => Math.hypot(x, z) < inner(f) + 0.5, inner(f) + 0.55, f, 0.1, [0x6d553a, 0x755c40, 0x654e35]); for (const u of [-4, -2, 0, 2, 4]) { const w = Math.sqrt(inner(f) ** 2 - u * u); M.ink(OAK, SURF.wood).box(0, f - 0.25, u, w, 0.15, 0.13); }
   room(M, Z, R, f);
   for (let i = 1; i < 14; i++) { const a = 60 + 14 * i, y = f + (L.out - f) * i / 14; block(a - 7, a + 7, inner(y) - 1.15, inner(y) + 0.1, y - 0.28, y); }
   block(247, 274, inner(L.out) - 1.5, inner(L.out) + 0.1, L.out - 0.35, L.out);
