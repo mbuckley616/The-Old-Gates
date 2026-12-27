@@ -7,18 +7,19 @@ import { U, HEAD } from '../render/shared.js';
 import { tideAt } from './ironhaven.js';
 
 /* rows: { x, y, z, k: how bright, w: how wide, red: 0 a lamp to 1 a fire, t: when it is lit } */
-export function lake(rows, hour) {
+/* `level`: another water's height, where it is not this lake's; `most`: how wide a streak may grow with distance, where lamps are many and seen from far (Session 3735) */
+export function lake(rows, hour, level = null, most = 99) {
   const P = [], A = [], B = [], I = [];
   rows.forEach((l) => { const b = P.length / 3; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(l.x, l.y, l.z); A.push(u, v, l.w, l.k); B.push(l.red, l.t); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 2)); g.setIndex(I);
-  const own = { uLake: { value: 215 }, uNight: U.uNight, noiseTex: U.noiseTex }; for (const k of ['uTime', 'uSunDir', 'uSunColor', 'uSkyColor', 'uWind', 'uCorrupt', 'uPlayer', 'uLift', 'uWet', 'uRain', 'uCloud', 'uHigh', 'uRust', 'uHeath', 'uTown', 'uFogDensity']) own[k] = U[k];
+  const own = { uLake: { value: 215 }, uMost: { value: most }, uNight: U.uNight, noiseTex: U.noiseTex }; for (const k of ['uTime', 'uSunDir', 'uSunColor', 'uSkyColor', 'uWind', 'uCorrupt', 'uPlayer', 'uLift', 'uWet', 'uRain', 'uCloud', 'uHigh', 'uRust', 'uHeath', 'uTown', 'uFogDensity']) own[k] = U[k];
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: own, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    vertexShader: /* glsl */`uniform float uLake, uNight; attribute vec4 aA; attribute vec2 aB; varying vec2 vAt; varying vec3 vW; varying vec4 vK;
+    vertexShader: /* glsl */`uniform float uLake, uNight, uMost; attribute vec4 aA; attribute vec2 aB; varying vec2 vAt; varying vec3 vW; varying vec4 vK;
       void main() {
         vec2 to = cameraPosition.xz - position.xz; float D = max(length(to), 0.1), h = position.y - uLake, H = max(cameraPosition.y - uLake, 0.3); vec2 dir = to / D, side = vec2(-dir.y, dir.x);
         float s = D * h / (h + H), e = D - s;                               /* where the mirror of it lies, and how far that is from the eye */
-        float run = clamp(e * 0.38, 1.0, 60.0), wide = aA.z * (0.5 + e * 0.011);   /* the ripples draw it out toward the eye more the lower one looks */
+        float run = clamp(e * 0.38, 1.0, 60.0), wide = aA.z * min(0.5 + e * 0.011, uMost);   /* the ripples draw it out toward the eye more the lower one looks */
         vec2 q = position.xz + dir * (s + aA.y * run) + side * aA.x * wide;
         vW = vec3(q.x, uLake + 0.1, q.y); vAt = aA.xy; float lit = aB.y < 0.0 ? smoothstep(0.0, 0.5, uNight) : smoothstep(aB.y, aB.y + 0.035, uNight);
         vK = vec4(aA.w * lit, aB.x, e, H / max(e, 0.1)); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
@@ -35,6 +36,6 @@ export function lake(rows, hour) {
       }`,
   }));
   m.name = 'ironhaven:lamps:lake'; m.frustumCulled = false; m.renderOrder = 6; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false;
-  m.onBeforeRender = () => { own.uLake.value = tideAt(hour()); };
+  m.onBeforeRender = () => { own.uLake.value = level === null ? tideAt(hour()) : level; };
   return m;
 }

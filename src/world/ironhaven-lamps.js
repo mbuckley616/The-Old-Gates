@@ -13,7 +13,7 @@
    light come on together. They go out at dawn in the other order. */
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
-import { LAMP_U, lampTable } from '../render/lamplight.js';
+import { burn, lampTable } from '../render/lamplight.js';
 import { SURF } from './kit.js';
 import { CELL } from './collide.js';
 import { PLAN, cityY, lakeD } from './ironhaven.js';
@@ -111,9 +111,9 @@ function build(g, zone) {
   G.on('built', (id, out) => { if (id !== 'ironhaven') return; if (!G.builtOf.ironhaven) make(false); else if (out === G.builtOf.ironhaven) make(true); });
   const o = new THREE.Object3D(); o.name = 'ironhaven:lamps:watch'; let was = -1;
   o.updateMatrixWorld = () => {
-    const n = G.region === 'ironhaven' && G.zone === 'ironhaven' && made ? U.uNight.value : 0, on = LAMP_U.uLampOn.value;
+    const n = G.region === 'ironhaven' && G.zone === 'ironhaven' && made ? U.uNight.value : 0;
     if (S.lake) S.lake.visible = n > 0.05;
-    on.set(n > 0.02 ? 1 - 0.3 * U.uRain.value : 0, n, 0, 0);
+    burn('ironhaven', made && made.map, !!made && G.region === 'ironhaven' && G.zone === 'ironhaven', n > 0.02 ? 1 - 0.3 * U.uRain.value : 0, n);
     if (n !== was) { was = n; for (const l of lamps) { const k = Math.min(1, Math.max(0, (n - l.t) / 0.035)); l.of.lit = k * k * (3 - 2 * k); } }
   };
   g.add(o); return S;

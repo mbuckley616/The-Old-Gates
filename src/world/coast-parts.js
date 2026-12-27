@@ -13,6 +13,8 @@
                       [[x, y, z, r, g, b, reach], …], lamps and windows for piece 26 to turn into light that falls on things
      land             [{ box: [x0, x1, z0, z1], y: (x, z, h) => h }]: ground it needs otherwise. `h` is what is there; hand it
                       back unchanged at the box's edge. Asked half a million times: no loops in it. At load only
+     water(x, z, y)   the level of water of its own, or -1e9 where it has none: that at once outside its own box, being asked for
+                      every body in every step. The highest answer is the water there. It draws it itself (coast-quarry-works.js)
      clear            [{ box } | { x, z, r } | { poly }]: where no tree or rock may stand
      holes            rows of a region's `holes` (world/sinkhole.js): land not drawn, for a shaft or a cellar
      paint(T)         its ground's paint: `T.bare([{ box } | { pts, wide } | { poly }])` paving, `T.grass(poly)` grass where the
