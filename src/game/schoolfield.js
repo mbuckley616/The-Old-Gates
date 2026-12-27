@@ -42,7 +42,8 @@ export const Field = {
   rows() {
     const at = (id, kind, x, z, o) => ({ id: 'schools:' + id, kind, x, z, yaw: Math.PI, ...o });
     /* where the course stands on the field (world/mixcourse.js) the outlaws are off to its left, with their backs to it */
-    if (S.c.schoolsBegin && S.c.schoolsBegin.mix) return [at('shield', 'bandit', 552, 592, { shield: true, weapon: 'sword', yaw: Math.PI / 2 }), at('a', 'bandit', 549, 596, { yaw: Math.PI / 2 }), at('b', 'bandit', 548, 588, { yaw: Math.PI / 2 }), at('bow', 'archer', 543, 592, { yaw: Math.PI / 2 })];
+    if (S.c.schoolsBegin && S.c.schoolsBegin.mix) return [at('shield', 'bandit', 552, 592, { shield: true, weapon: 'sword', yaw: Math.PI / 2 }), at('a', 'bandit', 549, 596, { yaw: Math.PI / 2 }), at('b', 'bandit', 548, 588, { yaw: Math.PI / 2 }), at('bow', 'archer', 543, 592, { yaw: Math.PI / 2 }),
+      at('d0', 'dead', 638, 598, { yaw: -Math.PI / 2 }), at('d1', 'dead', 641, 593, { yaw: -Math.PI / 2 })];   /* and two of the dead off to its right, for light's jump (Session 3699) */
     return [at('shield', 'bandit', 599, 571, { shield: true, weapon: 'sword' }), at('a', 'bandit', 603.5, 570), at('b', 'bandit', 596, 567.5), at('c', 'bandit', 607, 566), at('bow', 'archer', 601, 562),
       at('w0', 'wolf', 566, 601), at('w1', 'wolf', 563, 606), at('w2', 'wolf', 560, 599), at('w3', 'wolf', 566, 609),
       at('bear', 'bear', 636, 584),
