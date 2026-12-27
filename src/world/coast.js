@@ -33,9 +33,9 @@ function raw(x, z) {
   for (const l of LAID) if (x >= l.box[0] && x <= l.box[1] && z >= l.box[2] && z <= l.box[3]) h = l.y(x, z, h);
   return h;
 }
-let LAID = [];
+let LAID = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
 /* once, when the pieces have come (coast-parts.js), before the land is baked */
-export function settle() { LAID = all('land'); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
+export function settle() { LAID = all('land'); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
 
 /* ---------------- what grows ---------------- */
 const inClear = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);
@@ -84,8 +84,9 @@ function rivers() {
   for (let x = -20; x <= 23; x += 2) pool.push({ x: L.x + x, z: L.z, y: L.y, half: x > 11 ? 9 - (x - 11) * 0.25 : 18 });
   return [{ line, half: U.half, speed: 1.5, shallow: 0x6a8478, deep: 0x16302c }, { line: pool, half: 24, speed: 0.8, shallow: 0x7d9a92, deep: 0x1c3a38 }];
 }
-/* the level where the upper river or the ledge's pool lies; the sea's (0) everywhere else */
-function water(x, z, y) {
+/* the level where the upper river or the ledge's pool lies, or a piece's own water; the sea's (0) everywhere else */
+function water(x, z, y) { let h = upper(x, z, y); for (let i = 0; i < WET.length; i++) h = Math.max(h, WET[i](x, z, y)); return h; }
+function upper(x, z, y) {
   if (x > -500 || x < -800 || z < -110 || z > -20) return -1e9;
   if (x < U.to && upD(x, z) < P.upHalf(x) + 1.5) return y < 130 ? -1e9 : U.river;   /* (the room in the rock is under it) */
   return Math.hypot(x - L.x, (z - L.z) * 0.92) < L.r || (x > L.x && x < P.FALLS.edge && Math.abs(z - L.z) < 8) ? L.y : -1e9;
