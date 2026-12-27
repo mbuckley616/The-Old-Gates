@@ -21,6 +21,12 @@ export function look(M, a, b, c, d, nx, ny, nz, ka = 1, kb = 1) {
   return s >= 0 ? M.quad(a, b, c, d, ka, ka, kb, kb) : M.quad(b, a, d, c, ka, ka, kb, kb);
 }
 
+/* the kit's own stone with its great courses halved: a terrace wall is seen from arm's length, and at the kit's size a stone
+   is as big as a door. The rest of the material is the kit's, word for word */
+let ashlar = null;
+function ashlarMaterial() {
+  if (ashlar) return ashlar; const k = kitMaterial(), a = k.clone(); a.onBeforeCompile = (sh, rr) => { k.onBeforeCompile(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('vec2(2.6, 1.3)', 'vec2(1.24, 0.62)'); }; a.customProgramCacheKey = () => k.customProgramCacheKey() + ':gardens'; return (ashlar = a);
+}
 /* clipped green: leaves too small to draw, as a grain of light and dark that also turns the light */
 let green = null;
 export function greenMaterial() {
@@ -87,5 +93,5 @@ export class Mason {
     this.zone.box(x, z, 0.2, 0.2, 0, y - 0.3, y + 0.4); this.zone.circle(x, z, 0.09, y, y + h + 0.5); this.lamps.push({ x, y: y + h + 0.1, z }); return this;
   }
   lamps = [];
-  meshes(name) { const m = {}; for (const [k, n] of [['s', 'stone'], ['t', 'stair'], ['p', 'paving'], ['v', 'green'], ['d', 'fine'], ['f', 'far']]) { m[k] = this[k].mesh(name + ':' + n); m[k].material = k === 'v' ? greenMaterial() : kitMaterial(); } return m; }
+  meshes(name) { const m = {}; for (const [k, n] of [['s', 'stone'], ['t', 'stair'], ['p', 'paving'], ['v', 'green'], ['d', 'fine'], ['f', 'far']]) { m[k] = this[k].mesh(name + ':' + n); m[k].material = k === 'v' ? greenMaterial() : k === 's' ? ashlarMaterial() : kitMaterial(); } return m; }
 }

@@ -141,7 +141,7 @@ function catchPool(m, x0, x1, half, y, white = 0.9) { m.low(x1 - 0.45, x1, y - 0
 function rim(m, x, z, R, y, half, h = 0.3) { const n = half ? 14 : 28, s = m.s.ink(C.light, SURF.plain, 0.05), t0 = half ? -Math.PI / 2 : 0, dt = (half ? Math.PI : 2 * Math.PI) / n; for (let i = 0; i < n; i++) { const a = t0 + i * dt, b = a + dt, q = (t, r, yy) => [x + Math.cos(t) * r, yy, z + Math.sin(t) * r], c = (a + b) / 2, nx = Math.cos(c), nz = Math.sin(c); look(s, q(a, R, y + h), q(b, R, y + h), q(b, R + 0.5, y + h), q(a, R + 0.5, y + h), 0, 1, 0); look(s, q(a, R + 0.5, y - 0.3), q(b, R + 0.5, y - 0.3), q(b, R + 0.5, y + h), q(a, R + 0.5, y + h), nx, 0, nz, 0.8, 1); look(s, q(a, R, y - 0.1), q(b, R, y - 0.1), q(b, R, y + h), q(a, R, y + h), -nx, 0, -nz, 0.6, 0.9); look(m.p.ink(C.wet, SURF.stone, 0.05), q(a, 0, y + 0.09), q(a, R, y + 0.09), q(b, R, y + 0.09), q(b, 0.01, y + 0.09), 0, 1, 0); }
   const f = m.zone.floor(x, z, R + 0.5, R + 0.5, 0, y + h); f.in = (lx, lz) => { const r = Math.hypot(lx, lz); return r >= R && r <= R + 0.5 && (!half || lx >= 0); }; }
 function waters(m) {
-  const w = m.water, { s, zone } = m, fall = (x, half, y1, y0, thrown, warm, great) => { w.fall(x, AX, half, y1, y0, thrown, warm); FALLS.push([x + thrown, y0, AX, great]); };
+  const w = m.water, { s, zone } = m, fall = (x, half, y1, y0, thrown, warm, great) => { w.fall(x, AX, half, y1, y0, thrown, warm); w.mist(x + thrown, AX, half, y0, 1.3); FALLS.push([x + thrown, y0, AX, great]); };
   /* 1: the fountain, two bowls on a stem */
   { const x = 490, y = L[0], R = 4.2; rim(m, x, AX, R, y, false, 0.45); w.round(x, AX, R, y + 0.36, 0.7, false, 0.35); s.ink(C.light, SURF.plain, 0.04); lathe(s, x, y, AX, [[0.9, 0], [0.9, 0.3], [0.45, 0.45], [0.35, 1.2], [0.6, 1.5], [1.75, 1.95], [1.8, 2.08], [1.5, 2.02], [0.3, 1.95], [0.22, 2.9], [0.8, 3.25], [0.82, 3.35], [0.6, 3.3], [0.12, 3.25]], 18); lathe(s.ink(C.gilt, SURF.plain, 0.03), x, y + 3.25, AX, [[0.12, 0], [0.2, 0.25], [0.08, 0.5], [0, 0.95]], 8); zone.circle(x, AX, 0.9, y - 1, y + 1.4); zone.circle(x, AX, 1.7, y + 1.5, y + 2.05); zone.circle(x, AX, 0.8, y + 2.0, y + 3.4); zone.floor(x, AX, 1.2, 1.2, 0, y + 2.02, true);
     w.round(x, AX, 1.7, y + 2.05, 0.8); w.skirt(x, AX, 0.82, 1.15, y + 3.34, y + 2.05); w.skirt(x, AX, 1.8, 2.3, y + 2.07, y + 0.36, 26); FALLS.push([x, y + 1, AX, 0.35]); channel(m, 494.55, X[1], 1.3, y); fall(X[1], 1.35, y + 0.2, L[1] + 0.24, 1.3, 0.8, 0.6); }
@@ -153,7 +153,7 @@ function waters(m) {
     /* two crossings, flat slabs on low arches */
     for (const q of SIDES) { const z = AX + q * 7; m.s.ink(C.light, SURF.slab, 0.04).box(534, y + 0.04, z, 4.6, 0.13, 1.2); zone.floor(534, z, 4.6, 1.2, 0, y + 0.17); for (const e of SIDES) m.s.box(534, y + 0.24, z + e * 1.12, 4.6, 0.09, 0.1); }
     m.pave(538, X[3], AX - 7.2, AX + 7.2, y + UP + 0.012, C.wet, SURF.stone); w.flat(538, X[3] + 0.05, AX - 7, AX + 7, y + UP + 0.05, 1.1, 0, 0.05, 0.25, 0.3); for (const q of SIDES) m.low(540.6, X[3] + 0.27, y - 0.3, y + 0.26, Math.min(AX + q * 7, AX + q * 7.4), Math.max(AX + q * 7, AX + q * 7.4));
-    w.fall(X[3] + 0.2, AX, 7, y + UP + 0.05, L[3] + 0.24, 2.3, 0.9); FALLS.push([X[3] + 2.4, L[3], AX, 1]);
+    w.fall(X[3] + 0.2, AX, 7, y + UP + 0.05, L[3] + 0.24, 2.3, 0.9); w.mist(X[3] + 2.5, AX, 6.6, L[3] + 0.24, 2.3); FALLS.push([X[3] + 2.4, L[3], AX, 1]);
     /* candles afloat on it, each on a saucer: lit by the hour, as every lamp is */
     for (let i = 0; i < 26; i++) { const x = P.x0 + 0.9 + (i * 0.618 % 1) * 6.2, z = P.z0 + 1.5 + i * 2.6; if (Math.abs(Math.abs(z - AX) - 7) < 1.8) continue; lathe(m.d.ink(0x3f6a38, SURF.plain, 0.1), x, y - 0.11, z, [[0.2, 0], [0.42, 0.03], [0.05, 0.04]], 8); m.d.ink(0xffd9a0, SURF.window, 0.02).drum(x, y - 0.07, z, 0.1, 0.13, 0.17, 6); } }
   /* 4: the fall's own pool, with a dry ledge kept behind the water */
@@ -189,7 +189,11 @@ const lawn = (m, x0, x1, z0, z1, y) => m.pave(x0, x1, Math.min(z0, z1), Math.max
 function bed(m, x0, x1, za, zb, y, bloom, rows) {
   const z0 = Math.min(za, zb), z1 = Math.max(za, zb), h = y + 0.34, w = 0.2, V = (a, b, c) => new THREE.Vector3(a, b, c); lawn(m, x0, x1, z0, z1, y);
   for (const z of [z0, z1]) m.hedge(x0 - w, x1 + w, y, h, z - w, z + w); for (const x of [x0, x1]) m.hedge(x - w, x + w, y, h, z0 + w, z1 - w);
-  for (let i = 0; i < rows; i++) { const c = x0 + (x1 - x0) * (i + 1) / (rows + 1); for (let z = z0 + 1.6; z < z1 - 1.2; z += 1.5) { bloom.push({ c: V(c, y + 0.22, z), r: V(0.62, 0.26, 0.8), dense: 60 }); lathe(m.v.ink([0x7a3a3c, 0xa8696a, 0xb09a80, 0x47602c][Math.abs(Math.round(z + c)) % 4], 0, 0.15), c, y + 0.05, z, [[0.7, 0], [0.55, 0.16], [0, 0.26]], 7, 0.6); } m.pave(c - 0.7, c + 0.7, z0 + 0.8, z1 - 0.8, y + 0.075, 0x4a3a28); }
+  /* flowers in blocks, each of one colour, thick enough to be seen from a ship: `rows` blocks across, and three along */
+  const N = 3, dx = (x1 - x0 - 1.4) / rows, dz = (z1 - z0 - 1.4) / N; for (let i = 0; i < rows; i++) for (let j = 0; j < N; j++) {
+    const a = x0 + 0.7 + i * dx + 0.35, b = a + dx - 0.7, c = z0 + 0.7 + j * dz + 0.35, d = c + dz - 0.7, hex = [0x84343a, 0xb8a27c, 0x564c78, 0xa0666c][(i * 2 + j + rows) % 4];
+    m.v.ink(hex, 0, 0.1).box((a + b) / 2, y + 0.13, (c + d) / 2, (b - a) / 2, 0.13, (d - c) / 2, 0, 0.55, 2); m.v.ink(C.box, 0, 0.1).box((a + b) / 2, y + 0.08, (c + d) / 2, (b - a) / 2 + 0.16, 0.08, (d - c) / 2 + 0.16, 0, 0.6, 2);
+    const n = Math.max(1, Math.round((b - a) / 1.3)), k = Math.max(1, Math.round((d - c) / 1.3)); for (let u = 0; u < n; u++) for (let v = 0; v < k; v++) { bloom.push({ c: V(a + (u + 0.5) * (b - a) / n, y + 0.26, c + (v + 0.5) * (d - c) / k), r: V(0.6, 0.18, 0.6), dense: 26 }); lathe(m.v.ink(hex, 0, 0.3), a + (u + 0.5) * (b - a) / n, y + 0.24, c + (v + 0.5) * (d - c) / k, [[0.6, 0], [0.4, 0.12], [0, 0.17]], 7, 0.75); } }
 }
 /* the little temple at the heart of the south maze: open all round, and a chest on the flat of its roof */
 function temple(m) {

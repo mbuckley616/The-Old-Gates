@@ -19,6 +19,11 @@ vec2 rip(vec2 p){ vec3 a = texture2D(noiseTex, p * 0.09 + uTime * vec2(0.012, 0.
 void main(){
   vec3 V = normalize(cameraPosition - vW); float dist = length(cameraPosition - vW);
   vec3 lit = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28, warm = vec3(1.0, 0.5, 0.17) * uNight;
+  if (vHow.x > 2.5) {   // the mist where a fall lands: thickest at its foot, drifting, gone at its edges
+    float a = texture2D(noiseTex, vec2(vUv.x * 0.16 + uTime * 0.02, vUv.y * 0.22 - uTime * 0.05)).r, b = texture2D(noiseTex, vec2(vUv.x * 0.37 - uTime * 0.03, vUv.y * 0.5 - uTime * 0.09)).g;
+    float al = smoothstep(0.35, 0.85, a * 0.6 + b * 0.5) * pow(max(1.0 - vUv.y, 0.0), 1.6) * smoothstep(0.0, 0.9, vHow.y) * smoothstep(0.0, 0.12, vUv.y + 0.03) * smoothstep(0.6, 2.5, dist) * 0.75;
+    gl_FragColor = vec4(applyFog(vec3(0.9, 0.94, 0.95) * lit + warm * 0.25, vW) * al, al); return;
+  }
   if (vHow.x > 1.5) {   // lantern light: a pool with a soft edge, added to what it lies on
     float r = length(vUv); float g = max(1.0 - r, 0.0); g = g * g * (0.8 + 0.2 * texture2D(noiseTex, vW.xz * 0.7).g);
     gl_FragColor = vec4(warm * g * 0.34 * exp(-dist * 0.0012), 0.0); return;
@@ -29,6 +34,11 @@ void main(){
     float f = smoothstep(0.3, 0.78, a * 0.45 + b * 0.4 + c * 0.25 + vHow.y * 0.28);
     float rag = smoothstep(0.0, 0.05 + 0.1 * b, vUv.y) * smoothstep(1.0, 0.95 - 0.1 * a, vUv.y);
     float al = rag * mix(0.34, 0.9, f);
+    if (vHow.x > 1.1) {   // the wide one: thin at its ends, and parted in three tongues that open as it drops
+      float t = clamp(y / 5.5, 0.0, 1.0), wob = (texture2D(noiseTex, vec2(0.7, q * 0.22 - uTime * 0.09)).g - 0.5) * 0.7, gap = 0.04 + 0.5 * t;
+      float part = min(smoothstep(gap * 0.5, gap * 0.5 + 0.55, abs(vUv.x + 2.9 + wob)), smoothstep(gap * 0.38, gap * 0.38 + 0.5, abs(vUv.x - 2.1 - wob * 0.8)));
+      al *= mix(1.0, 0.12 + 0.88 * part, smoothstep(0.02, 0.3, t)) * mix(0.3, 1.0, smoothstep(0.0, 0.16, min(vUv.y, 1.0 - vUv.y)));
+    }
     vec3 col = mix(vec3(0.16, 0.31, 0.31), vec3(0.93, 0.97, 0.98), f) * lit;
     vec3 L = -V; col += uSunColor * pow(max(dot(L, uSunDir), 0.0), 6.0) * 0.35 * f;          // the low sun through it
     col += warm * vHow.z * (0.35 + 0.65 * (1.0 - f)) * 1.1;
@@ -71,8 +81,13 @@ export class WaterWork {
   }
   /* a sheet over a lip at x, z `half` either side of `cz`, thrown east as it drops from y1 to y0 */
   fall(x, cz, half, y1, y0, thrown = 1, warm = 0) {
-    const n = 7, m = Math.max(1, Math.round(half / 1.5)), H = y1 - y0, at = (i, j) => { const t = i / n, w = -half + 2 * half * j / m; return [x + thrown * t, y1 - H * t * t, cz + w * (1 - 0.05 * t), [1, 0.15 + 0.85 * t * t, warm * (0.35 + 0.65 * t)], [H * t * t, 0], [w, j / m]]; };
+    const what = half > 5 ? 1.25 : 1;
+    const n = 7, m = Math.max(1, Math.round(half / 1.5)), H = y1 - y0, at = (i, j) => { const t = i / n, w = -half + 2 * half * j / m; return [x + thrown * t, y1 - H * t * t, cz + w * (1 - 0.05 * t), [what, 0.15 + 0.85 * t * t, warm * (0.35 + 0.65 * t)], [H * t * t, 0], [w, j / m]]; };
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) this.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)); return this;
+  }
+  /* mist at a fall's foot: two upright sheets across it, its height `h` */
+  mist(x, cz, half, y, h) {
+    for (const [o, k] of [[-0.25, 1], [0.7, 0.7]]) { const n = 4, W = half + 0.7, q = (j, t) => { const w = -W + 2 * W * j / n; return [x + o + t * 0.35, y + h * k * t, cz + w, [3, j === 0 || j === n ? 0 : 1, 0], [0, 0], [w + o * 5, t]]; }; for (let j = 0; j < n; j++) this.quad(q(j, 0), q(j + 1, 0), q(j + 1, 1), q(j, 1)); } return this;
   }
   /* the skirt that falls all round a fountain's bowl */
   skirt(x, z, r0, r1, y1, y0, seg = 18) { for (let i = 0; i < seg; i++) for (let k = 0; k < 3; k++) { const q = (s, t) => { const a = s / seg * Math.PI * 2, r = r0 + (r1 - r0) * t; return [x + Math.cos(a) * r, y1 - (y1 - y0) * t * t, z + Math.sin(a) * r, [1, 0.25 + 0.5 * t, 0.3], [(y1 - y0) * t * t, 0], [s * r0 * 6.28 / seg, 0.5]]; }; this.quad(q(i, k / 3), q(i + 1, k / 3), q(i + 1, (k + 1) / 3), q(i, (k + 1) / 3)); } return this; }
