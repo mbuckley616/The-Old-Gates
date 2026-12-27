@@ -42,6 +42,13 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
   float deep = 2.6 + 2.0 * texture2D(noiseTex, P.xz * 0.0023 + 0.41).g;
   float b = P.y / deep + texture2D(noiseTex, P.xz * 0.011).r * 3.6 + texture2D(noiseTex, P.xz * 0.047).b * 0.55
     + texture2D(noiseTex, vec2((P.x + P.z) * 0.0041, 0.37)).g * 3.0;
+#ifdef SCARP
+  /* a cliff five times the vale's (the Gilded Coast's; Session 3702): a depth that changes along the wall, counted up from
+     the sea, leans every course by the time it is a hundred metres up, and the whole face was one even zigzag. Here a
+     course keeps its depth, is level but for a slow dip, and is thick in places and gone in others */
+  b = P.y / 6.4 + texture2D(noiseTex, P.xz * 0.0031).r * 2.4 + texture2D(noiseTex, P.xz * 0.019 + 0.2).b * 0.3;
+  b += 0.42 * sin(b * 1.37) + 0.16 * sin(b * 3.31 + 1.3);
+#endif
   // and they are not evenly spaced: a slow wave on the count makes some courses thin and some twice as deep
   b += 0.22 * sin(b * 2.327) + 0.06 * sin(b * 5.71 + 1.3);
   float f = fract(b), course = floor(b);
@@ -51,10 +58,16 @@ Face cliffFace(vec3 P, inout vec3 N, float sl){
   // at once: where every course faded, tens of metres of face had no ledge, no overhang and few joints, and close to it
   // read as one pale smooth slab (the critic, 21 Dec: the scarp falls' gorge; Session 3361)
   float run = 0.3 + 0.7 * smoothstep(0.4, 0.64, nA.r);
+#ifdef SCARP
+  float big = smoothstep(0.44, 0.62, faceTex(P, 0.0052, wz, vec2(course * 0.39, 0.17)).g); run = smoothstep(0.4, 0.66, nA.r * 0.55 + big * 0.5);
+#endif
   // each course has its own shelf and its own overhang, and the overhang is broken: a deep shadow for a few metres, then
   // a shallow one, then none
   float h1 = texture2D(noiseTex, vec2(course * 0.291, 0.13)).b, h2 = texture2D(noiseTex, vec2(course * 0.117, 0.83)).a;
   float sw = 0.1 + 0.22 * h1, uw = 0.06 + 0.16 * h2;
+#ifdef SCARP
+  sw *= 0.3 + 1.1 * big; uw *= 0.35 + 1.5 * big;
+#endif
   vec4 nB = faceTex(P, 0.07, wz, vec2(course * 0.37, -P.y * 0.07));
   float brk = smoothstep(0.3, 0.7, nB.g) * (0.45 + 0.55 * nB.r);
   F.shelf = smoothstep(1.0 - sw, 1.0 - sw * 0.35, f) * steep * run;
@@ -327,7 +340,11 @@ ${HOLE}
      face (Session 3316's note, his of 18 Dec: "the whole cliffside does not feel organic"). Where the surface itself is far
      steeper than the normal read says, it is the surface's slope that counts, near, where the grid is full */
   vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
+#ifdef SCARP   /* and from as far as the city: a brink's turf ran down the drop in green panels where the land is drawn coarsely */
+  float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(1800.0, 1400.0, length(vWPos - cameraPosition));
+#else
   float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(230.0, 150.0, length(vWPos - cameraPosition));
+#endif
   /* what the ground is (rock, earth, grass, a path) goes by the surface; the light leans only part way to it, or each
      triangle of the grid would show as a hard facet */
   vec3 nKind = kindN(nrmW, nFlat, sheer, vWPos);
@@ -387,10 +404,11 @@ if (pud > 0.0) {
 export function material(far, def, win) {
   const cut = far ? '' : holes(def.holes);
   const m = lambert({ side: THREE.DoubleSide }, {
-    key: win ? 'terrainWin' : far ? 'terrainFar' : cut ? 'terrain:' + def.id : 'terrain',
+    key: win ? 'terrainWin' : far ? 'terrainFar' : cut || def.scarp ? 'terrain:' + def.id : 'terrain',
     vpars: 'varying vec3 vWN;\n#ifdef WIN\nattribute float worn; varying float vWorn;\n#endif', vnormal: 'vWN = normal;\n#ifdef WIN\nvWorn = worn;\n#endif',
     fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT, uniforms: SHELTER_U,
   });
+  if (!far && def.scarp) m.defines = { SCARP: 1 };   /* its courses are a great cliff's (`cliffFace`) */
   if (far) m.defines = win ? { FAR: 1, WIN: 1 } : { FAR: 1 };
   return m;
 }

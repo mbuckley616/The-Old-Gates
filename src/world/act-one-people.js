@@ -20,6 +20,7 @@ import { HOUSES, ORATORY } from './layout.js';
 import { buildChest, HINGE } from './chests.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
+import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
 const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();
 /* the archivist: the old game's colours for him; and a captain in the Crown's kit, bareheaded. Nobody's faces */
