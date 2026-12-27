@@ -89,7 +89,9 @@
    ---- what to know ----
      A house's paving, street furniture, lamps' light and people are the quarter's. The floor of a house is set by the
      highest ground at its front, with a stone foot down to the lowest and steps at its door (seven at most): grade a street
-     so that it does not fall more than a metre and a half along one front, or its houses stand on tall feet. Lit windows,
+     so that it does not fall more than a metre and a half along one front, or its houses stand on tall feet. The steps at a door
+     are solid from the side as well as underfoot, each a little under its tread; the lowest, to about 0.35 m, are only a floor,
+     so that one steps up onto a flight from beside it (Session 3748). Lit windows,
      and the shutters that close at dusk, are drawn by the hour and cost nothing. Nothing outside this region may import this
      file (world/far.js) */
 import { layQuarter, standing, watchQuarters } from './coast-kit-quarter.js';
