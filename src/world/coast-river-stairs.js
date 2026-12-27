@@ -19,7 +19,7 @@ export function flight(B, axis, a, b, ya, yb, w0, w1, { base = null, rail = [], 
   const P = axis === 'x' ? (u, y, v) => [u, y, v] : (u, y, v) => [v, y, u], along = axis === 'x' ? [1, 0, 0] : [0, 0, 1], over = axis === 'x' ? [0, 0, 1] : [1, 0, 0], n = max(2, round(abs(yb - ya) / (B.fine ? 0.19 : 1.3))), dir = Math.sign(b - a), rise = Math.sign(yb - ya), up = rise * dir;
   const lo = min(a, b), hi = max(a, b), Y = (u) => ya + ((yb - ya) * (u - a)) / (b - a), under = base === null ? (u) => Y(u) - 1.0 : () => base;
   for (const i of G4(n)) { const u0 = a + ((b - a) * i) / n, u1 = a + ((b - a) * (i + 1)) / n, y0 = ya + ((yb - ya) * i) / n, y1 = ya + ((yb - ya) * (i + 1)) / n, y = (y0 + y1) / 2 + abs(y1 - y0) / 2, foot = rise > 0 ? u0 : u1; B.ink(i % 2 ? hex : C.pale, S.plain, 0.03); B.qn(P(u0, y, w0), P(u1, y, w0), P(u1, y, w1), P(u0, y, w1), UP); B.qn(P(foot, y, w0), P(foot, y, w1), P(foot, y - abs(y1 - y0), w1), P(foot, y - abs(y1 - y0), w0), along.map((q) => -q * up), 0.86); }
-  for (const s of [0, 1]) { const v = s ? w1 : w0, k = B.k; B.ink(side, surf === undefined ? S.slab : surf, 0.03); const m = base === null ? 1 : 4; for (const j of G4(m)) { const u0 = lo + ((hi - lo) * j) / m, u1 = lo + ((hi - lo) * (j + 1)) / m; B.qn(P(u0, under(u0), v), P(u1, under(u1), v), P(u1, Y(u1) + 0.1, v), P(u0, Y(u0) + 0.1, v), over.map((q) => q * (s ? 1 : -1)), k * 0.94); } }
+  for (const s of [0, 1]) { const v = s ? w1 : w0, k = B.k; B.ink(side, surf === undefined ? S.slab : surf, 0.03); const m = base === null ? 1 : 4; for (const j of G4(m)) { const u0 = lo + ((hi - lo) * j) / m - 0.03, u1 = lo + ((hi - lo) * (j + 1)) / m + 0.03; B.qn(P(u0, under(u0), v), P(u1, under(u1), v), P(u1, Y(u1) + 0.1, v), P(u0, Y(u0) + 0.1, v), over.map((q) => q * (s ? 1 : -1)), k * 0.94); } }
   if (base === null) { B.ink(side, S.plain, 0.03); B.qn(P(lo, Y(lo) - 1, w0), P(hi, Y(hi) - 1, w0), P(hi, Y(hi) - 1, w1), P(lo, Y(lo) - 1, w1), [0, -1, 0], 0.7); }
   /* its solid: a slope through the middle of the treads, and what is under it in steps */
   const F = (u0, u1, v0, v1, y) => (axis === 'x' ? B.floor(u0, u1, v0, v1, y) : B.floor(v0, v1, u0, u1, typeof y === 'function' ? (x, z) => y(z) : y)), H = (u0, u1, y0, y1, v0, v1) => (axis === 'x' ? B.hard(u0, u1, y0, y1, v0, v1) : B.hard(v0, v1, y0, y1, u0, u1));
@@ -63,7 +63,7 @@ function grand(B) {
 }
 /* ---- the fishermen's: two lanes against the face, in short unequal flights ---- */
 function crooked(B) {
-  const base = 2.8, o = { base, hex: OLD, side: 0xb3a080, surf: S.ruin, low: true };
+  const base = 2.8, o = { base, hex: OLD, side: 0xcfbd98, surf: S.ruin, low: true };
   /* the front lane, going east: [x, y] where each landing begins and ends */
   const front = [[-14.4, -13, Q], [-9, -7.4, 6.6], [-2.6, 1.2, 11.4], [6, 7.4, 15.2], [11, 14, 18.2]], back = [[14, 11, 18.2], [6.6, 5, 21.8], [0.6, -3.2, 25.2], [-7.6, -9, 28.8], [-12.6, -14.4, 32], [-18.4, -20, T]];
   const lane = (L, z0, z1, rail) => L.forEach(([a, b, y], i) => { const x0 = min(a, b), x1 = max(a, b); if (i || rail) pad(B, x0, x1, z0, z1, y, { ...o, rails: i === 2 && z0 > 2 ? '' : 's' }); if (i + 1 < L.length) flight(B, 'x', b, L[i + 1][0], y, L[i + 1][2], z0, z1, { ...o, rail: [rail] }); });

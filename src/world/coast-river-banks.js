@@ -5,6 +5,7 @@
 import { SURF as S } from './kit.js';
 import * as L from './coast-plan.js';
 import { C, G4, Pal, OX, OZ } from './coast-palace-draw.js';
+import { pave } from './coast-paving.js';
 import { near } from './coast-river-raft.js';
 import { STAIRS, WELL, Q, T, flight, net, ivy } from './coast-river-stairs.js';
 
@@ -21,8 +22,8 @@ const into = (F, x, z) => { const c = cos(F.yaw), s = sin(F.yaw), dx = x - F.x, 
 const SIDE = 394, RISE = [[-14, 3.4], [-9, 5], [-6, 8], [-2, 15], [2, 24], [6, 32], [10, 36], [15, 36]];   /* where the palace's own rock comes down to the south quay, walled off beside it */
 let well = null;
 export function ground(x, z, h) {
-  const dir = z < -165 ? -1 : 1, d = L.riverD(x, z); if (d > -8 && d < 4.5) return min(h, 2.9 - 7 * smooth(4.4, 2.2, d));   /* the quay's own wall stands here, over the water */
-  const w = dir < 0 ? smooth(112, 119, x) : smooth(228, 235, x); if (w <= 0) return h; if (d < 29 || d > 52) return h;
+  const dir = z < -165 ? -1 : 1, d = L.riverD(x, z); if (d > -8 && d < 9) return min(h, 2.95 - 0.8 * smooth(9, 5, d) - 6 * smooth(4.6, 2.2, d));   /* the quay's own wall stands here, over the water. It sinks away gently first: a body is held by land that climbs steep within 0.6 m under its floor */
+  const w = dir < 0 ? smooth(112, 119, x) : smooth(228, 235, x); if (w <= 0) return h; if (d > 52 || d < 20 && dir < 0) return h;
   if (dir < 0 && x > 176 && x < 208) { if (!well) well = chord(...STAIRS.rock.x, -1); const q = into(well, x, z); if (abs(q[0]) < 8.6 && q[1] > WELL.z0 - 2.2) return 2.9; }
   if (dir > 0 && x > SIDE + 0.5) return h; if (d < 33) return min(h, 3); if (d > 46) return h; const y = L.H.quay + 32.4 * smooth(35, 39, d) + 0.6 * smooth(41, 46, d); return h + (y - h) * w;
 }
@@ -35,12 +36,18 @@ export class Bank extends Pal {
 }
 
 /* the quay: its paving, the wall it ends in, and the walk at the bluff's foot */
-export function paving(B) {
-  B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q; B.ink(C.pave, S.slab, 0.03); for (const i of G4(n)) { const a = X(i), b = X(i + 1), e = (x) => (x > 400 ? 26 : dir > 0 && x > 393 ? 20 : WALL + 0.4); B.qn([a, y, zAt(a, dir, 1.4)], [b, y, zAt(b, dir, 1.4)], [b, y, zAt(b, dir, e(b))], [a, y, zAt(a, dir, e(a))], UP); } }
+export function paving(B, g, zone) {   /* along the edge, over ground that falls away, a strip of slabs of its own; behind it the city's paving (coast-paving.js), wet by the water */
+  const ways = []; B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 404]]) {
+    const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q, D = 9.4, far = (x) => (x > 400 ? 26 : dir > 0 && x > 394.4 ? D : WALL + 0.4); B.ink(C.pave, S.slab, 0.03);
+    for (const i of G4(n)) { const a = X(i), b = X(i + 1); B.qn([a, y, zAt(a, dir, 1.4)], [b, y, zAt(b, dir, 1.4)], [b, y, zAt(b, dir, D)], [a, y, zAt(a, dir, D)], UP); }
+    /* in lengths of 40 m or so: each a strip along the bank, and all of them one mesh */
+    const E = dir > 0 ? 394 : x1, m = Math.ceil((E - x0) / 8), P = (i) => x0 + ((E - x0) * i) / m, poly = []; for (const i of G4(m + 1)) poly.push([P(i), zAt(P(i), dir, D - 0.1)]); for (const i of G4(m + 1)) { const x = P(m - i); poly.push([x, zAt(x, dir, far(x))]); } ways.push({ poly, kind: 'slab', wet: (x, z) => 0.7 * smooth(26, 8, L.riverD(x, z)) });
+  }
+  pave(g, zone, { id: 'river:quay', up: Q - 3, ways });
 }
 export function quays(B) {
-  for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;
-    B.wall(C.dark); B.fq(W, -h, h, -5, 0.5, 0, 0.55, 0.7); B.fq(W, -h, h, 0.5, 2.7, 0, 0.75, 1); B.dress(); B.out(W, -h - 0.1, h + 0.1, 2.7, 3.24, 0.16, -1.1, false); B.hard(-h, h, -6, 3.2, -1.1, 0); B.floor(-h, h, -5, -1, Q); B.floor(-h - 0.1, h + 0.1, -1.1, 0.16, 3.24);
+  for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 404]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;
+    B.wall(C.dark); B.fq(W, -h, h, -5, 0.5, 0, 0.55, 0.7); B.fq(W, -h, h, 0.5, 2.7, 0, 0.75, 1); B.dress(); B.out(W, -h - 0.1, h + 0.1, 2.7, 3.24, 0.16, -1.1, false); B.hard(-h, h, -6, 3.2, -1.1, 0); B.floor(-h, h, -9.5, -1, Q); B.floor(-h - 0.1, h + 0.1, -1.1, 0.16, 3.24);
     if (!B.fine) continue; for (const t of [-0.5, 0.5]) { B.ink(C.iron).M.drum(t * h * 1.5, 3.2, -0.6, 0.16, 0.13, 0.5, 8, false).drum(t * h * 1.5, 3.7, -0.6, 0.13, 0.24, 0.16, 8, true); B.post(t * h * 1.5, -0.6, 0.22, 3.2, 3.9); }   /* bollards */
     for (const t of [-0.8, -0.27, 0.27, 0.8]) ringAt(B, t * h, 1.7, 0.02); B.ink(0x57402a, S.wood, 0.1); for (const t of [-0.65, 0, 0.65]) B.bx(t * h - 0.14, t * h + 0.14, -1, 2.9, 0, 0.22, 'nb'); } }
   /* steps down into the water, alongside: whoever fell in walks out */
@@ -98,4 +105,11 @@ export function gangway(B, x, to) {
   const z0 = zAt(x, -1, 0.6), L0 = to - z0; B.place(x, z0, 0); const n = 14; for (const i of G4(n)) { const t0 = i / n, t1 = (i + 0.94) / n, y = (t) => 3.2 - 2.5 * t; B.ink([0x8a6540, 0x7a5636, 0x94704a][i % 3], S.wood, 0.1); B.qn([-1.1, y(t0), t0 * L0], [1.1, y(t0), t0 * L0], [1.1, y(t1), t1 * L0], [-1.1, y(t1), t1 * L0], UP); B.qn([-1.1, y(t0) - 0.08, t0 * L0], [1.1, y(t0) - 0.08, t0 * L0], [1.1, y(t1) - 0.08, t1 * L0], [-1.1, y(t1) - 0.08, t1 * L0], [0, -1, 0], 0.6); }
   B.floor(-1.15, 1.15, -0.3, L0, (_, z) => 3.24 - 2.5 * sat(z / L0)); for (const s of [-1, 1]) for (const t of [0.05, 0.5, 0.96]) { const y = 3.2 - 2.5 * t; B.ink(0x5a4229, S.wood, 0.1); B.M.drum(s * 1.2, -4, t * L0, 0.13, 0.11, y + 5.1, 6, true); B.post(s * 1.25, t * L0, 0.14, -4, y + 1.1); }
   B.ink(0xb59b6b, S.cloth); for (const s of [-1, 1]) for (const [a, b] of [[0.05, 0.5], [0.5, 0.96]]) { const P = (t, e) => [s * 1.2, 3.2 - 2.5 * t + 0.95 + e, t * L0]; for (const q of [-1, 1]) B.qn(P(a, -0.03), P(b, -0.03), P(b, 0.03), P(a, 0.03), [q, 0, 0]); }
+}
+/* the way on under the palace: its last pier stands out past the quay on either bank, so a gallery of planks goes round it on posts */
+export function gallery(B, dir) {
+  B.place(0, 0, 0); const q = (d) => -165 + dir * d, lay = (x0, x1, a, b) => { const z0 = min(a, b), z1 = max(a, b), X = x1 - x0 > z1 - z0, L = X ? x1 - x0 : z1 - z0, n = round(L / 0.55), y = 3.22; for (const i of G4(n)) { const u = i / n, v = (i + 0.95) / n; B.ink([0x8a6540, 0x7a5636, 0x94704a, 0x6d4c30][(i * 7) % 4], S.wood, 0.1); if (X) B.bx(x0 + u * L, x0 + v * L, y - 0.08, y, z0, z1, ''); else B.bx(x0, x1, y - 0.08, y, z0 + u * L, z0 + v * L, ''); } B.ink(0x5a4229, S.wood, 0.06); if (X) for (const z of [z0 + 0.2, z1 - 0.2]) B.bx(x0, x1, y - 0.38, y - 0.08, z - 0.1, z + 0.1); else for (const x of [x0 + 0.2, x1 - 0.2]) B.bx(x - 0.1, x + 0.1, y - 0.38, y - 0.08, z0, z1); if (B.real) { B.real.floor((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y); } };
+  const out = q(143.7), wall = q(146.4), W = 400.8, E = 459.2; lay(W - 0.05, E + 0.05, wall, out); lay(W - 3, W, zAt(W - 1.5, dir, 1.4), out); lay(E, E + 3, zAt(E + 1.5, dir, dir > 0 ? 7 : 1.4), out);
+  for (let x = W; x <= E + 0.1; x += 5.84) { const z = out - dir * -0.12; B.ink(0x5a4229, S.wood, 0.1); B.M.drum(x, -4, z, 0.14, 0.12, 8.3, 6, true); if (B.real) B.real.circle(x, z, 0.15, -4, 4.3); if (B.fine && x < E - 1) { B.ink(0xb59b6b, S.cloth); for (const e of [0.45, 0.95]) for (const s of [-1, 1]) B.qn([x, 3.2 + e - 0.03, z], [x + 5.84, 3.2 + e - 0.03, z], [x + 5.84, 3.2 + e + 0.03, z], [x, 3.2 + e + 0.03, z], [0, 0, s]); } }
+  for (const x of [W + 9, 430, E - 9]) { B.ink(C.iron).bx(x - 0.04, x + 0.04, 6.3, 6.4, min(wall, wall - dir * 0.9), max(wall, wall - dir * 0.9)); B.F = { x: 0, z: 0, yaw: 0 }; B.lamp(x, 5.7, wall - dir * 0.7, 0.4, 1.1); }
 }
