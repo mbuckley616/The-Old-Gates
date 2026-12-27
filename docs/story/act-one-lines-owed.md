@@ -108,6 +108,47 @@ The order they must fit: Bram's five and Edna's ring in the **Deepwood's small g
     - *Now:* "The Dungeon of Shadows"
     - *Must be true:* it is the Wind gate.
 
+## Lines that are wrong once the act is played through
+
+Found by playing it from waking to Aldwyn's desk (Sessions 3761 and 3762). None is changed. *Perhaps* is a plain draft of ours, to take, mend or throw out.
+
+26. **Edna, after the fire, greeting you when you come back to her.**
+    - *Now:* "You came back. Good. Iron sword — clean-forged, my own hammer on it. Keep it sharp."
+    - *Wrong because:* that is a smith talking. Bram made the sword.
+    - *Perhaps:* "You came back. Good."
+27. **Edna and her rubbing, before the fire.** She gives it to you to take down to the ring, and it leaves your pack as you bring her account to Corwin.
+    - *Now:* "Take the rubbing — I know it by heart." After that nobody speaks of it, until the fire: "Bring it up. That's the one. Thirty years."
+    - *Wrong because:* she has it under a floorboard and was never seen to take it back.
+    - *Perhaps, as she sends you to Corwin:* "Four pages. The rubbing stays with me."
+28. **Bram, asked what An Bealach Mór is.**
+    - *Now:* "The great road. North through the pass to Ironhaven."
+    - *Wrong because:* the way there is west into the Deepwood, and north from there.
+    - *Perhaps:* "The great road. West through the wood, and north to Ironhaven."
+29. **Your journal, when Corwin sends you to Aldwyn.**
+    - *Now:* "The road north is long."
+    - *Wrong because:* it sets off west. The line under the quest's name now says west, then north.
+    - *Perhaps:* "The road is long."
+30. **The last page of your journal.** Not changed: this is only a proposal.
+    - *Now:* "Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. The academies must let
+      me in. The carriage-masters have routes I can take. And Aldwyn has told Captain Brynn to expect me back when I'm ready. Not tonight. Rest tonight. Act Two begins at the gatehouse."
+    - *Not true yet because:* Aldwyn says the names in only one of two answers, and nothing waits at the gatehouse.
+    - *Perhaps:* leave out the names for one who was not told them; leave out "And Aldwyn has told Captain Brynn to expect me back when I'm ready" and "Act Two begins at the gatehouse"; and close
+      with "This is as far as the road goes, for now."
+
+## Words on the screen that are ours
+
+These say where to go or what has happened. Nobody speaks them. Change any you like.
+
+- Bram's errand: "Put down five of the uncleared in the Lesser Gate, west in the Deepwood"
+- Edna's: "Reach the ring of marks at the bottom of the Lesser Gate, in the Deepwood"
+- Corwin's: "Take the road to Ironhaven: west into the Deepwood, then north"
+- The climb, before you are let in: "Show the sealed paper to Captain Ronan at the North Door, above Ashenmoor. It is your leave to go in"
+- The climb, once you are in: "Climb the Wind Gate to the ring of marks at its end"
+- When you first come to the village: "Speak with Bram at the forge"
+- The hall's ring, once touched: "The gate's light is yours. Three stones out in the world have woken."
+- The Crypt of Embers, the first time its dead stand up: "They rise again until the fire in this room is lit."
+- When the act is done: "The First Act. It ends here, for now. The land is still yours to walk"
+
 ## Small cuts already made
 
 Nothing is needed here unless you mind one.
