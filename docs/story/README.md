@@ -31,8 +31,11 @@ and text moves into them only at his word.
 - [the-wind-gate.md](the-wind-gate.md): what moves now that the vale's gate is wind's: light's gate over the sea,
   a small gate of light first, the Warden on the door. **Approved (his A, "Over the sea", 24 Dec 2026);** names and
   lines are drafts.
-- [the-lantern-on-the-roofs.md](the-lantern-on-the-roofs.md): a quest in Ironhaven by night: a man with a lantern runs
-  over the roofs, and what is following him. **A proposal (session 11, 26 Dec 2026); with him.**
+- [the-fire-on-the-tower.md](the-fire-on-the-tower.md): the rooftop chase in Ironhaven by night: a woman lights a fire to guide her
+  missing husband home, and it brings a gargoyle. **Approved (his B, in his own version, 26 Dec 2026);** names and lines are drafts.
+- [the-lantern-on-the-roofs.md](the-lantern-on-the-roofs.md): the room's own pick for that chase. **Turned down;** kept as the record.
+- [the-sitters.md](the-sitters.md): where you earn the magic sprint and water's three moves, and what the mages' guild is.
+  **A proposal (session 12, 27 Dec 2026); with him.**
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
@@ -41,4 +44,5 @@ and text moves into them only at his word.
   his A that day). Session 7: what hangs in the air (22 Dec 2026; his A, 23 Dec). Session 8: the first time Varek speaks with you face to face, the room's first conversation written
   as a tree (22 Dec 2026, his evening; with him). Session 9: the hamlet on the bay (23 Dec 2026;
   his A that night). Session 10: the Wind gate, and where light goes (24 Dec 2026; his A that
-  day). Session 11: who runs over the roofs of Ironhaven (26 Dec 2026; with him).
+  day). Session 11: who runs over the roofs of Ironhaven (26 Dec 2026; his B that
+  day). Session 12: where you earn the moves, and the mages' guild (27 Dec 2026; with him).

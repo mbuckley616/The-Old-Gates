@@ -6,7 +6,7 @@
 // From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
 // The budgets are section 8 of docs/backlog.md: change both together. tests/budget.test.mjs holds the ones a count can judge.
 import { G } from './game/ctx.js';
-import { runJump } from './game/jumps.js';
+import { LATE } from './game/late.js';
 import { REGIONS } from './world/regions.js';
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -103,7 +103,7 @@ const setQ = (q) => G.setQuality(q);
 // a view is a jump-in, and where one faces the wrong way for it, turned (the pass's looks west, out of the vale)
 const loads = [];
 const stand = (s) => {
-  const was = G.region, t0 = performance.now(); runJump(s.jump);
+  const was = G.region, t0 = performance.now(); LATE.all.runJump(s.jump);
   if (G.region !== was) loads.push({ from: was, to: G.region, ms: performance.now() - t0 });
   if (s.yaw !== undefined) { G.player.yaw = s.yaw; G.cam.yaw = s.yaw; }
 };
