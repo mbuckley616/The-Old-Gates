@@ -67,7 +67,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine (
 import { COLUMNS, columnsAt } from '../world/columns.js';   /* the basalt columns (Session 3631), on a line of its own */
 import { TOWER, towerAt, towerTreads, towerBase } from '../world/roundtower.js';   /* the round tower (Session 3637), on a line of its own */
 import { THEATRE, theatreAt } from '../world/theatre.js';   /* the old theatre (Session 3639), on a line of its own */
-import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3690), on a line of its own */
+import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3692), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -747,7 +747,7 @@ export const JUMPS = {
     at: facing(...theatreAt(-3.2, 2.5), ...theatreAt(8, 1)), setup() { seasoned(); } },
   'theatre-top': { name: 'The old theatre, on the stage wall', what: 'On the tallest piece of the old theatre’s stage wall, nine metres over the stage, the chest in front of you, the tiers below on one side and the meadow on the other. Glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...theatreAt(-6.7, 4.0), ...theatreAt(-6.7, 6.7)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 5; i++) S.w.dead['theatre:' + i] = true; } },
-  /* the broken caravan (Session 3690; world/caravan.js): on the west road's edge over its camp; and on the wool by the chest */
+  /* the broken caravan (Session 3692; world/caravan.js): on the west road's edge over its camp; and on the wool by the chest */
   caravan: { name: 'The broken caravan', what: 'A new place on a shelf of grass below the west road’s last stretch: a merchants’ train that camped here for the night, its wagons drawn round a fire, and was set on and left. A covered house wagon with arrows in its side, a cart thrown over on its side, a tall wain still loaded with wool, a fourth wagon burnt to its frame. The way up is a run of short hops: the crate by the cart, the cart’s upturned side, the stacked crates, the house wagon’s roof, and over a gap the top of the wool, where the chest is.', hour: 10,
     at: facing(...caravanAt(...CARAVAN.from), ...caravanAt(-1, -2)), setup() { seasoned(); } },
   'caravan-top': { name: 'The broken caravan, on the wool', what: 'On top of the wool wain’s load, four metres up, the chest in front of you and the house wagon’s roof across the gap behind you. Jump back over, or glide down: you have the glide here (hold jump in the air).', hour: 10,

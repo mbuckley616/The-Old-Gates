@@ -30,7 +30,7 @@ import { buildEngine } from './engine.js';   /* the old war engine in the wood n
 import { buildColumns } from './columns.js';   /* the basalt columns in the dale south of the crypt hill (Session 3631), on a line of its own */
 import { buildTower } from './roundtower.js';   /* the round tower at the foot of the south wood (Session 3637), on a line of its own */
 import { buildTheatre } from './theatre.js';   /* the old theatre at the wood's edge south of the pasture (Session 3639), on a line of its own */
-import { buildCaravan } from './caravan.js';   /* the broken caravan below the west road (Session 3690), on a line of its own */
+import { buildCaravan } from './caravan.js';   /* the broken caravan below the west road (Session 3692), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2088,7 +2088,7 @@ export function buildVale(scene) {
   out.columns = buildColumns(g); out.chests.push(out.columns.chest);   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): its chest on the crown, after the engine's, for the same reason */
   out.roundtower = buildTower(g); out.chests.push(out.roundtower.chest);   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): its chest on the last landing, after the columns', for the same reason */
   out.theatre = buildTheatre(g); out.chests.push(out.theatre.chest);   /* the old theatre at the wood's edge south of the pasture (world/theatre.js; Session 3639): its chest on the stage wall's tallest pier, after the tower's, for the same reason */
-  out.caravan = buildCaravan(g); out.chests.push(out.caravan.chest);   /* the broken caravan on the shelf below the west road (world/caravan.js; Session 3690): its chest on the wool wain's load, after the theatre's, for the same reason */
+  out.caravan = buildCaravan(g); out.chests.push(out.caravan.chest);   /* the broken caravan on the shelf below the west road (world/caravan.js; Session 3692): its chest on the wool wain's load, after the theatre's, for the same reason */
   dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;

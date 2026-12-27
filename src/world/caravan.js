@@ -1,5 +1,5 @@
 /* global THREE */
-// The broken caravan (Session 3690; backlog 1.14, "a land worth leaving the road for"): on a level shelf of grass 25 m
+// The broken caravan (Session 3692; backlog 1.14, "a land worth leaving the road for"): on a level shelf of grass 25 m
 // below the west road's last stretch, where nothing to find or fight stood within 160 m. A merchants' train that pulled
 // off the road to camp for the night, its wagons drawn round a fire as such trains camp, and was set on and left: a
 // covered house wagon with a wooden roof, a cart thrown over on its side with its upper wheel lying flat over it, a tall
@@ -62,7 +62,7 @@ const WOOD = [0x6b5a44, 0x735f47, 0x64533f, 0x7a654b], DARKWOOD = 0x3f342a, PAIN
   CHAR = [0x1d1a17, 0x272320, 0x14120f], ASH = 0x5d5a55, STONE = [0x8a857c, 0x7d786f, 0x958f84], SACK = [0xa08d68, 0x9a8460];
 
 export function buildCaravan(scene, P = P0) {
-  const Z = Zones.vale, H = Land.heightAt, R = rng('caravan'), M = new Mesher(3690);
+  const Z = Zones.vale, H = Land.heightAt, R = rng('caravan'), M = new Mesher(3692);
   /* place the mesher at a thing's own frame, its feet on the ground at its middle (or at `y` over that) */
   const put = (at, y = 0) => { const [x, z] = caravanAt(at[0], at[1], P); return M.at(x, groundOf(at, P) + y, z, at[2]); };
   const out = { tops: [] };   /* (`tops`: each thing stood on along the way up, in order, with its height: for a check) */
