@@ -40,11 +40,20 @@ function riverAt(x, z) {
 /* Both are sums over a long line, asked a million times as the land is made: each is kept on a grid of 4 m where it matters
    (`begin`, a row at a time; world/land.js, `fields`) and asked for itself anywhere else. West of the shore's grid
    nothing asks for more than "a long way" */
-const grid = (x0, x1, z0, z1, cell = 4) => ({ x0, z0, x1, z1, cell, nx: Math.round((x1 - x0) / cell) + 1, nz: Math.round((z1 - z0) / cell) + 1, d: null });
-const SG = grid(128, 1064, -1120, 1120), RG = grid(-672, 1064, -580, 280);
-function* rows(G, fn) { if (G.d) return; const D = new Float32Array(G.nx * G.nz); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.d = D; }
-export function* begin() { yield* rows(SG, inlandAt); yield* rows(RG, riverAt); }
-const read = (G, x, z) => { if (!G.d) for (const _ of begin()); const fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, D = G.d; return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + G.nx] * (1 - u) + D[k + G.nx + 1] * u) * v; };
+const grid = (fn, x0, x1, z0, z1, cell = 4) => ({ x0, z0, x1, z1, cell, nx: Math.round((x1 - x0) / cell) + 1, nz: Math.round((z1 - z0) / cell) + 1, d: null, fn, whole: false });
+const SG = grid(inlandAt, 128, 1064, -1120, 1120), RG = grid(riverAt, -672, 1064, -580, 280);
+/* (a corner nobody has asked for yet is NaN, and is worked out as it is asked: Ironhaven's backdrop asks for a few hundred of them,
+   and made the whole of both, a quarter of a second; Session 3759) */
+const empty = (G) => (G.d = new Float32Array(G.nx * G.nz).fill(NaN));
+function* rows(G) { if (G.whole) return; const D = G.d || empty(G); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = G.fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.whole = true; }
+export function* begin() { yield* rows(SG); yield* rows(RG); }
+const corner = (G, D, k) => { if (D[k] !== D[k]) { const j = Math.floor(k / G.nx); D[k] = G.fn(G.x0 + (k - j * G.nx) * G.cell, G.z0 + j * G.cell); } };
+const read = (G, x, z) => {
+  const D = G.d || empty(G), fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, l = k + G.nx;
+  const h = (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[l] * (1 - u) + D[l + 1] * u) * v; if (h === h) return h;
+  corner(G, D, k); corner(G, D, k + 1); corner(G, D, l); corner(G, D, l + 1);
+  return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[l] * (1 - u) + D[l + 1] * u) * v;
+};
 const within = (G, x, z) => x >= G.x0 && x <= G.x1 && z >= G.z0 && z <= G.z1;
 /* metres inland of the shore, under 0 in the sea */
 export const inland = (x, z) => (within(SG, x, z) ? read(SG, x, z) : x < SG.x0 ? 320 + SG.x0 - x : inlandAt(x, z));
@@ -216,7 +225,7 @@ export function own(x, z) {
     else { const w = polyD(x, z, PORT); if (w < 40) h = lerp(Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1), h, smooth(2, 40, w)); }
     if (e < 2 && z > -700 && z < 300) h = Math.min(h, lerp(-5, H.quay, smooth(-1, 2, e)));
   }
-  for (const [sx, sz, r, y] of STACKS) { const q = Math.hypot(x - sx, z - sz); if (q < r + 14) h = Math.max(h, q < r + 3 ? y - 2.5 * smooth(r - 5, r + 2, q) + fbm(x * 0.2, z * 0.2, 2, 917) : lerp(6, -9, smooth(r + 3, r + 12, q))); }
+  if (x > 740 && z < -670) for (const [sx, sz, r, y] of STACKS) { const q = Math.hypot(x - sx, z - sz); if (q < r + 14) h = Math.max(h, q < r + 3 ? y - 2.5 * smooth(r - 5, r + 2, q) + fbm(x * 0.2, z * 0.2, 2, 917) : lerp(6, -9, smooth(r + 3, r + 12, q))); }
   return h;
 }
 /* fields: wheat (gold in the game's paint) and vines */

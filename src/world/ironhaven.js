@@ -90,21 +90,31 @@ const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length 
 const SIDES = new Map(), sidesOf = (pts) => { let S = SIDES.get(pts); if (!S) { S = { last: 0, box: pts.map((a, i) => { const q = pts[(i + 1) % pts.length]; return [Math.min(a[0], q[0]), Math.max(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[1], q[1])]; }) }; SIDES.set(pts, S); } return S; };
 const ringDist = (x, z, pts) => { const S = sidesOf(pts), n = pts.length, from = S.last; let b = 1e18; for (let k = 0; k < n; k++) { const i = (from + k) % n, B = S.box[i], ox = B[0] - x > 0 ? B[0] - x : x - B[1] > 0 ? x - B[1] : 0, oz = B[2] - z > 0 ? B[2] - z : z - B[3] > 0 ? z - B[3] : 0; if (ox * ox + oz * oz > b * 1.000001 + 1e-9) continue; const a = pts[i], q = pts[(i + 1) % n], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; const e2 = ex * ex + ez * ez; if (e2 < b) { b = e2; S.last = i; } } return Math.sqrt(b); };
 const signed = (x, z, pts) => (inPoly(x, z, pts) ? -1 : 1) * ringDist(x, z, pts);
-const LF = { x0: -880, z0: -340, cell: 4, nx: 0, nz: 0, d: null, far: 280 };
-/* (a row at a time, for the region's `begin`: a quarter of a second in one piece; Session 3587. The grid is `LF.d` when it is whole) */
+const LF = { x0: -880, z0: -340, cell: 4, nx: 0, nz: 0, d: null, whole: false, far: 280 };
+/* (A place of it nobody has asked for yet is NaN. A neighbour asks for a few thousand, for its backdrop or for the strip the two
+   share, and each corner is worked out as it is asked: the whole was a quarter of a second of the Deepwood's start and of the
+   Coast's; Session 3759) */
+const lakeGrid = () => { LF.nx = Math.round((1040 - LF.x0) / LF.cell) + 1; LF.nz = Math.round((620 - LF.z0) / LF.cell) + 1; return (LF.d = new Float32Array(LF.nx * LF.nz).fill(NaN)); };
+const corner = (D, k) => { const j = Math.floor(k / LF.nx); return (D[k] = signed(LF.x0 + (k - j * LF.nx) * LF.cell, LF.z0 + j * LF.cell, SHORELINE)); };
+/* (the whole, a row at a time, for the region's `begin`; Session 3587. Which side of the shore a point is on: where the shore
+   crosses a row is worked out once for the row) */
 function* lakeRows() {
-  if (LF.d) return; LF.nx = Math.round((1040 - LF.x0) / LF.cell) + 1; LF.nz = Math.round((620 - LF.z0) / LF.cell) + 1; const D = new Float32Array(LF.nx * LF.nz);
-  for (let j = 0; j < LF.nz; j++) { for (let i = 0, o = j * LF.nx; i < LF.nx; i++, o++) D[o] = signed(LF.x0 + i * LF.cell, LF.z0 + j * LF.cell, SHORELINE); yield; }
-  LF.d = D;
+  if (LF.whole) return; const D = LF.d || lakeGrid(), P = SHORELINE, n = P.length, at = [];
+  for (let j = 0; j < LF.nz; j++) {
+    const z = LF.z0 + j * LF.cell; at.length = 0;
+    for (let i = 0, k = n - 1; i < n; k = i++) { const xi = P[i][0], zi = P[i][1], xj = P[k][0], zj = P[k][1]; if ((zi > z) !== (zj > z)) at.push((xj - xi) * (z - zi) / (zj - zi) + xi); }
+    for (let i = 0, o = j * LF.nx; i < LF.nx; i++, o++) { const x = LF.x0 + i * LF.cell; let c = false; for (let q = 0; q < at.length; q++) if (x < at[q]) c = !c; D[o] = (c ? -1 : 1) * ringDist(x, z, P); }
+    yield;
+  }
+  LF.whole = true;
 }
-function lakeField() { for (const _ of lakeRows()); }
 export function lakeD(x, z) {
-  if (x < LF.x0 || z < LF.z0 || x > 1036 || z > 616) return LF.far;   /* before the grid is made: the Deepwood's backdrop asks only of the south edge, and never pays for it */
-  if (!LF.d) lakeField();
-  const fx = (x - LF.x0) / LF.cell, fz = (z - LF.z0) / LF.cell;
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * LF.nx + i, D = LF.d;
-  const d = (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + LF.nx] * (1 - u) + D[k + LF.nx + 1] * u) * v;
-  return d;
+  if (x < LF.x0 || z < LF.z0 || x > 1036 || z > 616) return LF.far;
+  const D = LF.d || lakeGrid(), fx = (x - LF.x0) / LF.cell, fz = (z - LF.z0) / LF.cell;
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * LF.nx + i;
+  let a = D[k], b = D[k + 1], c = D[k + LF.nx], d = D[k + LF.nx + 1];
+  if (!(a + b + c + d === a + b + c + d)) { if (a !== a) { corner(D, k); a = D[k]; } if (b !== b) { corner(D, k + 1); b = D[k + 1]; } if (c !== c) { corner(D, k + LF.nx); c = D[k + LF.nx]; } if (d !== d) { corner(D, k + LF.nx + 1); d = D[k + LF.nx + 1]; } }
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
 /* the shore's own shape: a beach of 8 cm a metre for 25 m either side of middle water (so the tide's 2.4 m walks its
    edge 30 m and the highest water stands 15 m up it), then meadow rising gently behind and the bed going down to

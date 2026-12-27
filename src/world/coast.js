@@ -30,7 +30,7 @@ function raw(x, z) {
   j *= smooth(1000, 860, z);
   if (j >= 1) return IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true);
   let h = P.own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
-  for (const l of LAID) if (x >= l.box[0] && x <= l.box[1] && z >= l.box[2] && z <= l.box[3]) h = l.y(x, z, h);
+  for (let i = 0; i < LAID.length; i++) { const l = LAID[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
   return h;
 }
 let LAID = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
