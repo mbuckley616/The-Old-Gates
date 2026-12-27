@@ -47,7 +47,7 @@ function waterStair(D, M, p, q, x, s = 1, w = 1.75) {
 const e = (z) => { for (let i = SHORE.length - 1; i > 0; i--) { const a = SHORE[i - 1], b = SHORE[i]; if (a[0] > 640 && z >= a[1] && z <= b[1]) return lerp(a[0], b[0], (z - a[1]) / (b[1] - a[1])); } return 664; };   /* the sea wall's x at z */
 export const FACES = (() => { const { c1, c2, c3, cross: k, pool: b } = W; return {
   c1n: [[504, 54], [e(54), 54]], c1s: [[e(70), 70], [520, 70]], c2n: [[520, 128], [e(128), 128]], c2sa: [[b[0], 144], [520, 144]], c2sb: [[e(144), 144], [b[1], 144]], c3n: [[520, 202], [e(202), 202]], c3s: [[e(218), 218], [504, 218]],
-  xw: [[504, 218], [504, 54]], xe1: [[520, 70], [520, 128]], xe2: [[520, 144], [520, 202]], pw: [[b[0], 144], [b[0], 166]], pe: [[b[1], 166], [b[1], 144]], ps: [[b[1], 166], [b[0], 166]] }; })();
+  xw: [[504, 218], [504, 54]], xe1: [[520, 70], [520, 128]], xe2: [[520, 144], [520, 202]], pw: [[b[0], 166], [b[0], 144]], pe: [[b[1], 144], [b[1], 166]], ps: [[b[1], 166], [b[0], 166]] }; })();
 /* where a stair goes down: the wall, how far along it, which way; and the rungs */
 const STAIRS = [['c1n', 48, 1], ['c1s', 62, 1], ['c2n', 27, 1], ['c2sa', 6, 1], ['c3n', 20, 1], ['c3s', 26, 1], ['xw', 62, 1], ['xe2', 12, 1], ['c1s', 12, 1], ['c2n', 112, 1], ['c3n', 118, 1]];
 const LADDERS = [['c1n', 20], ['c1n', 92], ['c1n', 128], ['c1s', 40], ['c1s', 100], ['c2n', 66], ['c2n', 90], ['c2sa', 40], ['c2sb', 14], ['c2sb', 36], ['c3n', 92], ['c3n', 45], ['c3s', 60], ['c3s', 100], ['c3s', 142], ['xw', 20], ['xw', 100], ['xw', 142], ['xe1', 34], ['pw', 11], ['pe', 11]];
@@ -74,7 +74,7 @@ export function quays(M, D) {
    Two terraces, 12 and 22 m up, held by pale walls; store vaults with shut doors in the foot of the lower one; one stair, quay
    to terrace to terrace, and from the upper one the way out onto the ramp of the street down from the old town */
 function retaining(M, R, x, z0, z1, y0, y1, o = {}) {
-  const l = along(M, [x, z1], [x, z0]), n = Math.max(1, Math.round(l / 10)), bay = l / n, top = y1 + 0.06; if (o.deep === undefined) o.deep = 2.4;
+  const l = along(M, [x, z1], [x, z0]), n = Math.max(1, Math.round(l / 10)), bay = l / n, top = y1 + 0.06; if (o.deep === undefined) o.deep = 3.2;
   for (let i = 0; i < n; i++) {
     const a = i * bay, c = a + bay / 2, tone = pick(R, [C.stone, 0xd8c7a2, 0xcdba92, 0xdccda8]), arch = o.arch && !(o.not && o.not(M.W(c, 0)[1]));
     M.ink(tone, S.stone, 0.05); const F = (xa, xb, ya, yb) => M.quad([xa, ya, 0], [xb, ya, 0], [xb, yb, 0], [xa, yb, 0], 0.86 + 0.14 * smooth(y0, y0 + 2, ya), 0.86 + 0.14 * smooth(y0, y0 + 2, ya), 1, 1);
@@ -104,11 +104,11 @@ export const CLIMB = { a: { x: 494.05, z0: 104, run: 15.2 }, b: { x: 488.05, z0:
 export function bluff(M, D) {
   const R = rng('coast:basins:bluff'), { low: a, high: b, top: c } = T, south = T.ramp[0], after = T.ramp[1], A = CLIMB.a, B = CLIMB.b;
   retaining(M, R, a.x, T.z0, south, N.Q, a.y, { arch: 4.4, tall: 2.5, not: (z) => z > A.z0 - 2 && z < A.z0 + A.run + 3 || z < 3, open: [[A.z0 + A.run - 0.6, A.z0 + A.run + 2.2]] }); retaining(M, R, a.x, after, T.z1, N.Q, a.y, { arch: 4.4, tall: 2.5 });
-  retaining(M, R, b.x, T.bastion + 0.6, south, a.y, b.y, { open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y);
-  retaining(M, R, c.x, T.bastion + 0.6, south, b.y, c.y, { deep: 1.2 }); retaining(M, R, c.x, after, T.z1, b.y, c.y, { deep: 1.2 });
+  retaining(M, R, b.x, T.bastion, south, a.y, b.y, { open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y);
+  retaining(M, R, c.x, T.bastion, south, b.y, c.y, { deep: 2 }); retaining(M, R, c.x, after, T.z1, b.y, c.y, { deep: 2 });
   /* the bastion, looking up the river's mouth at the palace: its north wall, and the wall at its back */
-  quayless(M, R, [482, T.z0], [a.x, T.z0], N.Q, a.y); for (const [z0, z1, y] of [[-10, -2, 14], [-2, 14, 18.4], [14, 21, 20], [21, T.bastion + 0.6, 26]]) retaining(M, R, c.x, z0, z1, z0 < -2 ? N.Q : a.y, y, { deep: 1.2 });
-  quayless(M, R, [c.x, T.bastion + 0.6], [b.x, T.bastion + 0.6], a.y, b.y); quayless(M, R, [a.x, T.z1], [482, T.z1], N.Q, a.y, true);
+  quayless(M, R, [482, T.z0], [a.x, T.z0], N.Q, a.y); for (const [z0, z1, y] of [[-10, -2, 14], [-2, 14, 18.4], [14, 21, 20], [21, T.bastion, 26]]) retaining(M, R, c.x, z0, z1, z0 < -2 ? N.Q : a.y, y, { deep: 2 });
+  quayless(M, R, [c.x, T.bastion], [b.x, T.bastion], a.y, b.y); quayless(M, R, [a.x, T.z1], [482, T.z1], N.Q, a.y, true);
   /* the ramp's two sides, from where it stands over the ground beside it down to the quay */
   for (const s of [-1, 1]) {
     const z = s < 0 ? south : after, seg = 4; for (let x = 487; x < 523; x += seg) {

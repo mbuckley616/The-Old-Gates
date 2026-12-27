@@ -7,13 +7,13 @@ import { shoreD, LANE, WATER, Q } from './coast-basins-plan.js';
 const LANES = [540, 580, 624], P = WATER.pool;
 export function houses(g, zone) {
   const open = (x, z) => Object.keys(WATER).some((k) => { if (k === 'vault') return false; const w = WATER[k]; return x > w[0] - 6.5 && x < w[1] + 6.5 && z > w[2] - 6.5 && z < w[3] + 6.5; }) || shoreD(x, z) < 11 || LANES.some((l) => Math.abs(x - l) < LANE) || x < 524;
-  const quay = (z, sides, o = {}) => ({ pts: [[525, z], [658, z]], wide: 7, sides, ...o });
+  const quay = (z, sides, o = {}) => ({ pts: [[525, z], [658, z]], wide: 7, sides, depth: [8.5, 9.1], ...o });
   const D = lay(g, zone, {
-    id: 'basins', look: 'basins', ground: () => Q, open,
+    id: 'basins', look: 'basins', ground: () => Q, open, /* four rows to a block, so each no deeper than its share */
     ok: (x, z) => x > 524 && x < 653 && z > 10 && z < 262 && shoreD(x, z) > 7.4,
     keep: [...LANES.map((l) => [l - LANE, l + LANE, 6, 288]), [P[0] - 4.6, P[1] + 4.6, 141, P[3] + 5]],
-    streets: [quay(50.4, 'left', { set: [0, 0.3] }), quay(73.6, 'right', { set: [0, 0.3] }), quay(124.4, 'left', { arcade: true }), quay(147.6, 'right', { set: [0, 0.3] }), quay(198.6, 'left', { wide: 6.4, depth: [8.4, 9.6] }),
-      quay(25, 'both', { look: 'port', depth: [7.5, 9.5], stores: 0.25 }), quay(99, 'both', { stores: 0.4, storeys: [2, 4], wash: 0.3 }), quay(173, 'both', { stores: 0.35, storeys: [2, 4], wash: 0.3 }), quay(247, 'left', { stores: 0.5, depth: [8, 10] })],
+    streets: [quay(50.4, 'left', { set: [0, 0.3] }), quay(73.6, 'right', { set: [0, 0.3] }), quay(124.4, 'left', { arcade: true }), quay(147.6, 'right', { set: [0, 0.3] }), quay(198.6, 'left', { wide: 6.4, depth: [8.4, 9] }),
+      quay(25, 'both', { look: 'port', stores: 0.25 }), quay(99, 'both', { stores: 0.4, storeys: [2, 4], wash: 0.3 }), quay(173, 'both', { stores: 0.35, storeys: [2, 4], wash: 0.3 }), quay(247, 'left', { stores: 0.5, depth: [8, 10] })],
   });
   /* the row in the water: painted houses, each door on a sill over the canal */
   const R = rng('coast:basins:wet'), S = [], runs = [[525.4, 536.4], [543.6, 576.6], [583.4, 620.6], [627.4, 652]]; let n = 0;

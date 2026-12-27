@@ -14,7 +14,7 @@ export const MID = { c1: 62, c2: 136, c3: 210, cross: 512 };
 export const SHORE = [[482, -11], [510, -9], [540, -3], [570, 4], [600, 11], [630, 18], [643, 22], [651, 36], [656, 54], [659, 70], [662, 92], [663, 128], [663, 144], [664, 202], [664, 218], [665, 250], [665, 286]];
 export const WALK = 6;                                       // the sea walk's stone, inland of that edge
 /* the terraces under the old town: the wall's face, the ground it holds, x where its level ends */
-export const TERRACE = { low: { x: 493, y: 12, x0: 488 }, high: { x: 487, y: 22, x0: 482 }, top: { x: 481, y: 32.6 }, z0: -2, z1: 285, bastion: 26, ramp: [238.4, 254.6] };
+export const TERRACE = { low: { x: 493, y: 12, x0: 488 }, high: { x: 487, y: 22, x0: 482 }, top: { x: 482.1, y: 32.6 }, z0: -2, z1: 286, bastion: 26, ramp: [238, 256] };
 export const RAMP = { z: 246.5, half: 8, x0: 480, x1: 524 };
 
 /* metres outside a box, under 0 inside it */
@@ -32,7 +32,7 @@ export function ground(x, z, h) {
   if (x <= 480.01 || z <= -13.9 || z >= 289.9) return h;
   let y = Q; const T = TERRACE, r = Math.abs(z - RAMP.z);
   if (r <= RAMP.half) y = Math.max(Q, rampY(x));
-  else if (x < 493 && z > T.z0 && z < T.z1) y = z > T.bastion && x < 487 ? T.high.y : T.low.y;
+  else if (x < 491 && z > T.z0 && z < T.z1 - 1) y = z > T.bastion && x < 485 ? T.high.y : T.low.y;   /* (each step stands two metres behind the face that holds it: the land leans that far) */
   let w = 9; for (const k in WATER) { const d = boxD(x, z, WATER[k]); if (d < w) w = d; }
   if (w < 2) y = lerp(BED, y, smooth(0, 1.9, w));
   const s = x > 640 || z < 40 ? shoreD(x, z) : 9; if (s < 3.2) y = Math.min(h, w <= 0 ? BED : -5);
