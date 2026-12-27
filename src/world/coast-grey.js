@@ -180,7 +180,7 @@ export const GREY = {
   palace: { of: 'palace', draw: palace }, arch: { of: 'avenue', draw: arch }, court: { of: 'avenue', draw: court, paving: true }, gardens: { of: 'gardens', draw: gardens }, mages: { of: 'hill', draw: mages }, 'hill-trees': { of: 'hill', draw: hillTrees }, church: { of: 'oldtown', draw: church },
   canals: { of: 'basins', draw: canals }, 'canal-boats': { of: 'basins', draw: many([[640, 100, 1.5, 0.7, true], [645, 172, 1.5, 0.8, true], ...Array.from({ length: 9 }, (_, i) => [540 + (i % 5) * 26, [62, 136, 210][i % 3], 0, 0.34, true])]) },
   banks: { of: 'river', draw: banks }, market: { of: 'river', draw: market }, port: { of: 'portclare', draw: port },
-  ship: { of: 'ships', draw: many([[456, 716, P / 2, 1.05, true]]) }, ships: { of: 'ships', draw: many([[500, 726, 2.4, 0.7], [556, 716, 3.0, 0.75], [330, -140, 0.35, 0.8, true], [560, -165, P, 1], [720, -150, 2.9, 1.15], [880, -40, 2.7, 1.2], [210, -170, 0.2, 0.6], [820, -420, 0.4, 1]]) },
+  ship: { of: 'portclare', draw: many([[456, 716, P / 2, 1.05, true]]) }, ships: { of: 'ships', draw: many([[500, 726, 2.4, 0.7], [556, 716, 3.0, 0.75], [330, -140, 0.35, 0.8, true], [560, -165, P, 1], [720, -150, 2.9, 1.15], [880, -40, 2.7, 1.2], [210, -170, 0.2, 0.6], [820, -420, 0.4, 1]]) },
   gatehouse: { of: 'scarp', draw: gatehouse }, falls: { of: 'scarp', draw: falls }, poplars: { of: 'plain', draw: poplars }, vines: { of: 'plain', draw: vines }, mills: { of: 'plain', draw: mills },
   broken: { of: 'isle', draw: broken }, isle: { of: 'isle', draw: isle }, tower: { of: 'oakwood', draw: tower }, headland: { of: 'headland', draw: headland }, wreck: { of: 'wreck', draw: wreck },
 };
