@@ -6,6 +6,53 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### How powers are got, the mages' guild, and wind before water (local, 2026-12-27, about 07:08 to 07:18 UTC; in chat)
+**The question.** The local session had asked what power the Vault of the Tide should hand over. **Michael:** "I thought we were landing
+on something with the Gates themselves granting the power of that magic, but that you had to unlock the actual abilities elsewhere,
+through various challenges or as part of quests? Like climbing that massive tower, or getting to that giant sky bridge? I'm open to
+new ideas on how best to manage this, but unsure now." He was right: it is his A of 21 Dec 2026 ("after the dungeon, two stones"). Put to
+him as one rule for all six gates: *the gate gives you its element (your weapon can use it at once, and that element's stones wake
+around the world); each move is earned at a place of its own; each place suits its move.*
+**Michael:** "Yeah I think that rule is good - you still have to earn the skills. Maybe the mages' guild can assist with identifying those
+or something? Also, I feel like the wind gate should be completed before the water one. Idk how we have it in the quest order, but
+that feels right to me."
+*Read as:* the rule holds for every gate. The guild points at the places and is never the only way to them (his word of 18 Oct 2026:
+"one path but it should also be an option to unlock them yourself"). The act's order is changed, and with it his A on #3233 of the same
+hour: Aldwyn gives leave for the big gate after the Crypt of Embers, so that the Wind gate is done, with the village still standing,
+before Captain Brynn sends you to the Vault. *In hand:* the order, Session 3710; the places and the guild, the writers' room
+(`docs/team/writers-room.md`).
+
+### Leave for the big gate, the Leviathan, the scabbard, and a question of his (local, 2026-12-27, 06:54 to 07:01 UTC; the control room and chat)
+**When does the big gate open to you?** (Issue #3233.) A, when Aldwyn sends you home: the seal he gives then is your leave
+(recommended); B, at the very end of the act; C, after Ironhaven's first dungeon.
+**Michael:** A (a tap, no note). *In hand:* Session 3710, on the act's test links.
+**Is the Sky Leviathan the boss you want for the Wind gate?** (Session 3671.)
+**Michael:** Not right. "It should move a good bit faster and travel further around the area. Also, if it knocks you off or if you get
+blown out of the way / off the platform, it should pursue you. I saved myself from dying when I got knocked off, but I had to restart
+the fight once I got back to the top. Also, if it's being hit by ranged attacks a good bit, it should prioritize diving at you." *In
+hand:* Session 3709.
+**Does the two-handed scabbard look right now?** (Session 3696.)
+**Michael:** Yes (a tap, no note).
+**Michael** asks, in chat: "are we thinking of the Vault of the Tides as a gate? Or just as a dungeon? What is its function?" *Told him:*
+it is water's great gate by his 1A of 7 Dec 2026, its last carving draws Varek (7A), and it teaches nothing yet; what it should
+give is put to him in chat.
+**Michael,** a few minutes later, in chat: "We need to make the exterior look like an actual great gate. It should have the code-esque
+etchings in it. That also should be more present throughout the vault of the tides. Maybe it's that the gate is actually deeper in the
+vault? Not sure... The design and feel of the vault is cool, but it strays a bit from the whole 'Old Gate' notion a bit, IMO..." *In
+hand:* Session 3712 draws it two ways (the gate as the outside; the gate at the bottom) for him to pick, before anything is rebuilt.
+
+### Children's faces, and the glide (local, 2026-12-27, 06:38 to 06:44 UTC; the control room)
+**Does the busy square still run smoothly with everyone in the new look?** (Session 3674.)
+**Michael:** Not right. "Everything looks fine and runs smoothly - but children's faces look too adult. They need to be more round and
+soft." *In hand:* Session 3707, the children alone.
+**Does gliding feel loose enough now?** (Session 3677.)
+**Michael:** Not right. "I'd like to still be able to 'sprint' in each direction, but otherwise this is great! Let's fix the cape/cloak
+on the forward glide though. We previously had decided to anchor it to the arms, but that was before it became a removable item. It
+just needs to flap around semi realistically like it does in all other directions now." So the cloak is no longer the wing: his
+earlier choice is withdrawn. *In hand:* Session 3701.
+**Is the wait to open a link short enough? Does the flood door make sense?** (Sessions 3669 and 3678.)
+**Michael:** Yes to both (taps, no notes).
+
 ### The Gilded Coast, the sea, and the end of the first act (local, 2026-12-27, 03:45 to 04:25 UTC; the control room)
 **What should you never forget about this city?** (DECISION #3203; `docs/regions/gilded-coast.md`.) A, the palace is the bridge:
 ships sail under it and you walk through it to cross town; B, the palace on a hill; C, hanging gardens.
