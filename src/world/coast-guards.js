@@ -154,6 +154,7 @@ export const Guards = {
   talkers() { return []; },
 };
 function build(g) {
+  import('./coast-roomfolk.js').catch((e) => { console.error('coast room folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });   /* who is in the rooms (Session 3749) */
   Guards.men = WATCH.flatMap((p) => p.men.map((r) => new Sentry(p, r, g))); Guards.far = new Distant(40, g);
   for (const p of WATCH) {
     const men = Guards.men.filter((m) => m.post === p), n = men.length, list = men.map((m) => { const st = { id: m.short, look: m.look, scale: m.scale, weapon: 'sword', shield: false, hp: PATROL.hp, power: PATROL.power,
@@ -165,6 +166,9 @@ function build(g) {
 export const GUARDS = { id: 'guards', order: 23, replaces: [], build,
   jumps: (kit) => ({
     'coast-guard': { name: 'The Gilded Coast: the changing of the guard', what: 'in the Great Court, before the palace’s gate, as the guard is about to change: an officer, a drummer and eight men, in about a minute. You are on the steps of the fountain', hour: 11.95, zone: 'coast', say: 'Wait. It begins at noon.', at: kit.facing(430, -398.7, 430, -387), y: 36.4, setup() { kit.glider(200); } },
+    /* two of the rooms at the hour their people make them (`coast-roomfolk.js`; Session 3749) */
+    'coast-inn-evening': { name: 'The Gilded Coast: the sailors’ inn, full', what: 'inside the inn on the canals at eight in the evening: a game of cards under the windows, men at supper, a girl with a tray, an old sailor at the bar. All the rooms on the Coast now have people in them at the hours they are used. They nod and let you by, and none of them speaks', hour: 20, zone: 'coast-inn', say: 'Walk among the tables.', at: [0.93, -3.35, Math.PI], y: 0, setup() {} },
+    'coast-fort-night': { name: 'Portclare: the last man in the fort', what: 'inside the old fort above the harbour, late at night. It had a garrison once. There is one old man left, in his chair, with one candle', hour: 23, zone: 'coast-fort', say: 'Go in quietly.', at: [0, 4.6, 0], y: 0, setup() {} },
     'coast-watch': { name: 'The Gilded Coast: the quays’ guard', what: 'on the river’s quay below the city, in the evening, by two of the men who keep it', hour: 18.4, zone: 'coast', say: 'Walk past them.', at: kit.facing(359, -309, 354.6, -315.5), y: 3.2, setup() { kit.glider(200); } },
   }),
 };
