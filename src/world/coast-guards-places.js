@@ -7,7 +7,7 @@ const post = (id, kind, y, men, o) => ({ id, kind, y, men, ...o });
 const port = (a, b) => [PORT.x + PORT.d[0] * a + PORT.n[0] * b, PORT.z + PORT.d[1] * a + PORT.n[1] * b], out = Math.atan2(PORT.d[0], PORT.d[1]);
 const WATCH = [
   post('arch', 'palace', 36, [['n', 97.6, -416.6, W, 1, 't'], ['s', 97.6, -403.4, W, 1, 't']]),
-  post('court', 'palace', 36, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['' + i, X0, GATE_Z, N, 1, 1]), { drill: true, at: [X0, GATE_Z - 28] }),
+  post('court', 'palace', 36, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ['' + i, X0, GATE_Z, N, 1, 1]), { drill: true, at: [X0, GATE_Z - 33] }),
   post('gate', 'palace', 36, [['w', X0 - 6.1, GATE_Z - 1.6, N, 1, 't'], ['e', X0 + 6.1, GATE_Z - 1.6, N, 1, 't']]),
   post('south', 'palace', 36, [['w', X0 - 6.4, 24.8, S, 1, 't'], ['e', X0 + 6.4, 24.8, S, 1, 't']]),
   post('stair', 'palace', 36, [['w', X0 - 6.5, -474, S, 1, 't'], ['e', X0 + 6.5, -474, S, 1, 't']]),

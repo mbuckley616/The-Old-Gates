@@ -19,7 +19,7 @@ import { Zones } from './collide.js';
 import { addRound, Patrol, PATROL } from './patrol.js';
 import { zPost } from './coast-guards-places.js';
 import { guardLook, body, deck, bearing, items, sling, COURT, Distant, SEEN, FAR, SPARK } from './coast-guards-kit.js';
-import { dampAngle, angDelta, smooth, lerp } from '../core/util.js';
+import { damp, dampAngle, angDelta, smooth, lerp } from '../core/util.js';
 
 const { WATCH, X0, GATE_Z } = zPost, PI = Math.PI;   /* a body faces (-sin yaw, -cos yaw): 0 is north */
 export const SHIFT = { day: 6.4, night: 19 };
@@ -29,7 +29,7 @@ const isDay = (h) => h >= SHIFT.day && h < SHIFT.night;
    All of it is one sum of the seconds since the hour struck. `V`, how fast they march; `BEAT`, seconds to a step (actors/anim.js walks at
    that by itself at that speed), and to a stroke of the drum. Two ranks of two, 1.2 m apart, the officer and the drummer 2 m before them */
 export const HOURS = [9, 12, 15, 18];
-const V = 1.65, BEAT = (0.92 - 0.047 * V) / 2, R0 = GATE_Z - 29, GAP = 1.2, LEAD = 2, POST = 4.4, STAND = 3.2, FILE = 0.6, DOOR_Z = -334.5, DOOR_X = 8.7;
+const V = 1.65, BEAT = (0.92 - 0.047 * V) / 2, R0 = GATE_Z - 34, GAP = 1.2, LEAD = 2, POST = 4.4, STAND = 3.2, FILE = 0.6, DOOR_Z = -334.5, DOOR_X = 8.7;
 const rank = (r) => R0 + GAP * r, W1 = DOOR_X - FILE;
 const H = (W1 + DOOR_Z - (R0 - LEAD)) / V;                   /* they halt, all at once */
 const T_DOWN = H + 0.5, T_UP = H + 1.1, T_LOW = H + 3.8, T_OUT = H + 4.4, T_IN = T_OUT + (STAND - FILE) / 1.5, T_ABOUT = H + 5.2, T_LEAD = H + 5.8;
@@ -84,6 +84,12 @@ class Sentry {
   hide() { if (this.rig) this.rig.root.visible = false; this.near = false; this.douse(); }
   /* a fighting body stands in for him while there is something to fight, dressed as he is */
   show(on, sol, st) { this.away = !on; if (!on && st.sol && st.sol !== this.sol) { this.sol = st.sol; arm(st.sol, this); } if (on) this.sol = null; }
+  /* one who marches and finds you in his way goes round you, on whichever side leaves his fellow room; the officer looks at you as he comes */
+  round(dt, p) {
+    const fx = -Math.sin(this.home), fz = -Math.cos(this.home), ex = p.pos.x - this.x, ez = p.pos.z - this.z, a = ex * fx + ez * fz, o = -ex * fz + ez * fx, out = Math.sign((this.x - X0) * -fz) || 1, r = o * out;   /* a, ahead; r, how far you are to his outer side */
+    let want = 0; this.meets = false; if (this.march && Math.abs(p.pos.y - this.y) < 2.5 && !p.dead) { this.meets = a > -0.5 && a < 6 && Math.abs(o) < 2.2; if (a > -0.9 && a < 2.6 && Math.abs(r) < 0.95) want = out * (r > 0.35 ? r - 0.95 : r + 0.95); }
+    this.aside = dt > 0 ? damp(this.aside || 0, want, 4.5, dt) : this.aside || 0; if (Math.abs(this.aside) > 0.002) { this.x += -fz * this.aside; this.z += fx * this.aside; }
+  }
   floor() { return Zones.coast.groundAt(this.x, this.z, (this.post.y ?? 36) + 1); }
   update(dt, hour, p, leapt, far) {
     let vx = 0, vz = 0;
@@ -92,6 +98,7 @@ class Sentry {
       if (dt > 0) { const e = drill(i, hour + 0.0002, _r); if (e) { vx = (e.x - q.x) / 0.02; vz = (e.z - q.z) / 0.02; } }
       this.x = q.x; this.z = q.z; this.home = q.yaw; this.present = q.present; this.carry = q.carry; this.beat = q.beat; this.march = q.march; this.y = this.floor();
     } else if (this.y === null) this.y = this.floor();
+    if (this.post.drill) this.round(dt, p);
     this.pos.set(this.x, this.y, this.z);
     const dx = p.pos.x - this.x, dz = p.pos.z - this.z, d = Math.hypot(dx, dz);
     if (!this.post.drill) { const due = isDay(hour) ? this.day : this.night; if (this.on !== due && (this.on === null || leapt || d > 75)) this.on = due; }
@@ -107,7 +114,7 @@ class Sentry {
     const off = angDelta(this.home, Math.atan2(-dx, -dz)), want = close ? this.home + Math.max(-0.7, Math.min(0.7, off)) : this.home;
     this.yaw = dt > 0 && !leapt ? dampAngle(this.yaw, want, busy ? 11 : 2.6, dt) : want;
     if (d < 0.75 && d > 1e-3 && level && p.mode !== 'roll') { const k = (0.75 - d) / d; _v.set(p.pos.x + dx * k, p.pos.y, p.pos.z + dz * k); if (!Zones.coast.resolve(_v, 0.3, p.pos.y, 1.8)) { p.pos.x = _v.x; p.pos.z = _v.z; } }   /* a body is not walked through */
-    const s = this.st; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.gesture = bearing(this); s.look = d < 9 && level && !busy && Math.abs(off) < 2.2 && !(this.idle && !close && !(this.watch > 0.1)) ? p.headPos(_v) : null;
+    const s = this.st; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.gesture = bearing(this); s.look = this.kind === 'officer' && this.meets && d > 0.4 ? p.headPos(_v) : d < 9 && level && !busy && Math.abs(off) < 2.2 && !(this.idle && !close && !(this.watch > 0.1)) ? p.headPos(_v) : null;
     if (this.march) this.anim.phase = ((since(hour)[1] - dt) / (2 * BEAT) + 10) % 1;   /* all in step, and the drum with them */
     this.rig.root.visible = true; this.anim.update(dt, s);
     const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_v)) { this.fire.x = _v.x; this.fire.y = _v.y; this.fire.z = _v.z; if (d > SPARK) far.spark(_v); if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
@@ -157,7 +164,7 @@ function build(g) {
 }
 export const GUARDS = { id: 'guards', order: 23, replaces: [], build,
   jumps: (kit) => ({
-    'coast-guard': { name: 'The Gilded Coast: the changing of the guard', what: 'in the Great Court, before the palace’s gate, as the guard is about to change: an officer, a drummer and eight men, in about a minute. You are on the steps of the fountain', hour: 11.95, zone: 'coast', say: 'Wait. It begins at noon.', at: kit.facing(430, -398.7, 430, -382), y: 36.4, setup() { kit.glider(200); } },
+    'coast-guard': { name: 'The Gilded Coast: the changing of the guard', what: 'in the Great Court, before the palace’s gate, as the guard is about to change: an officer, a drummer and eight men, in about a minute. You are on the steps of the fountain', hour: 11.95, zone: 'coast', say: 'Wait. It begins at noon.', at: kit.facing(430, -398.7, 430, -387), y: 36.4, setup() { kit.glider(200); } },
     'coast-watch': { name: 'The Gilded Coast: the quays’ guard', what: 'on the river’s quay below the city, in the evening, by two of the men who keep it', hour: 18.4, zone: 'coast', say: 'Walk past them.', at: kit.facing(359, -309, 354.6, -315.5), y: 3.2, setup() { kit.glider(200); } },
   }),
 };
