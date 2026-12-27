@@ -109,7 +109,7 @@ export class HumanAnim {
     this.phase = r(); this.t = r() * 20; this.feet = [mkFoot(1), mkFoot(-1)];
     this.cur = mkPose(); this.tgt = mkPose(); this.pitch = 0; this.hipsY = HIPY; this.fw = 0; this.f0 = new V3(); this.f1 = new V3(); this.fspace = 0;
     this.flx = 0; this.flz = 0; this.flvx = 0; this.flvz = 0; this.hy = 0; this.hp = 0; this.yawRate = 0; this.lastYaw = null; this.acc = 0; this.lastV = 0;
-    this.item = null; this.shield = null; this.torch = null; this.inHand = true; this.started = false; this.onStep = null;
+    this.item = null; this.shield = null; this.torch = null; this.inHand = true; this.started = false; this.wasX = this.wasZ = 0; this.onStep = null;
     /* draw: how far out the weapon is, 0 where it rides and 1 in the hand. grip and turn: how far its place and its lie
        have passed from where it rides to the fist. hilt, hdir, hout, goff: where its grip is as it rides, the way it
        lies, which way it is drawn, and where the fist's middle is from the wrist, all in the body's own space */
@@ -336,6 +336,11 @@ export class HumanAnim {
     if (this.lastYaw === null) this.lastYaw = s.yaw;
     if (dt > 0) { this.yawRate = damp(this.yawRate, angDelta(this.lastYaw, s.yaw) / dt, 10, dt); this.acc = damp(this.acc, (vf - this.lastV) / dt, 8, dt); }
     this.lastYaw = s.yaw; this.lastV = vf;
+    /* a body set down somewhere else between one step and the next (the shadow's step, a lift, a tunnel's end) stands on its feet there. Left
+       where they were planted, they were stepped after it one at a time, and the legs trailed folded behind it for 0.4 s (Session 3815).
+       Nothing goes at twenty-five metres a second of itself */
+    if (this.started && Math.hypot(s.x - this.wasX, s.z - this.wasZ) > 0.5 + 25 * dt) { this.started = false; for (const f of this.feet) { f.sw = -1; f.lift = 0; } }
+    this.wasX = s.x; this.wasZ = s.z;
     if (!this.started) { this.started = true; for (const f of this.feet) { f.pos.set(s.x + cy * 0.1 * sc * f.side, s.y, s.z - sy * 0.1 * sc * f.side); f.yaw = s.yaw; } }
 
     // ---- what the body is asked to do
