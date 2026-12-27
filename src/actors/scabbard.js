@@ -47,6 +47,13 @@ class Cut {
     const T = sec(R[0]), F = sec(R[R.length - 1]);
     for (let i = 1; i < n - 1; i++) { if (top !== undefined) this.tri(T[0], T[i + 1], T[i], top); if (foot !== undefined) this.tri(F[0], F[i], F[i + 1], foot); }
   }
+  /* a sleeve whose upper edge is open: two lips, and `dark` between them */
+  slit(R, hex, top, foot, dark) {
+    const sec = ([z, u, d, t]) => [[t * 0.62, u, z], [t, u * 0.55, z], [t, d * 0.62, z], [t * 0.55, d, z], [-t * 0.55, d, z], [-t, d * 0.62, z], [-t, u * 0.55, z], [-t * 0.62, u, z]], n = 8;
+    for (let j = 1; j < R.length; j++) { const A = sec(R[j - 1]), B = sec(R[j]); for (let i = 0; i < n; i++) { const k = (i + 1) % n, h = i === n - 1 ? dark : hex; this.tri(A[i], A[k], B[i], h); this.tri(A[k], B[k], B[i], h); } }
+    const T = sec(R[0]), F = sec(R[R.length - 1]);
+    for (let i = 1; i < n - 1; i++) { this.tri(T[0], T[i + 1], T[i], top); this.tri(F[0], F[i], F[i + 1], foot); }
+  }
   /* three sides of a square round a haft, open to the outside (`s`: which way out is along X), so a head can leave by it */
   hook(z0, z1, u, d, t, s, hex) { const w = 0.007, i = -s; this.box(Math.min(i * t, i * (t + w)), Math.max(i * t, i * (t + w)), d - w, u + w, z1, z0, hex); for (const [a, b] of [[u, u + w], [d - w, d]]) this.box(-t - 0.002, t + 0.002, a, b, z1, z0, hex); }
   done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
@@ -63,6 +70,11 @@ function reach(g, za, zb) {
 }
 /* where a blade comes out of its hilt: under the last thing too thick or too broad to be blade */
 function neck(g, len) { let z = -0.08; const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > -len * 0.4 && (Math.abs(p.getX(i)) > 0.0105 || Math.abs(p.getY(i)) > 0.05)) z = Math.min(z, p.getZ(i)); return z - 0.012; }
+
+/* where the case of a two-hander begins: close under the cross. Lugs on the blade itself (the steel one's) stand out of it as the cross does */
+function gorge(g) { let z = -0.08; const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > -0.24 && Math.abs(p.getY(i)) < 0.1 && Math.abs(p.getX(i)) > 0.0105) z = Math.min(z, p.getZ(i)); return z - 0.01; }
+/* where along such a case its strap is made fast, parts of its length from the mouth */
+const SLING = [0.1, 0.32];
 
 function blade(g, len, z0, wall, n) {
   const R = []; let u = 0.006, d = -0.006, t = 0.002; const foot = -len - 0.012;
@@ -86,16 +98,27 @@ function make(kind, how, g, len, n) {
     band(M, R, z0 - 0.05, z0 - 0.056, 0.002, line); if (len > 0.6) band(M, R, z0 - L * 0.32, z0 - L * 0.32 - 0.016, 0.003, line);
     const s = Math.min(0.11, L * 0.2); M.sleeve([wide(at(R, foot + s), 0.002), wide(at(R, foot + s * 0.4), 0.0025), wide(at(R, foot), 0.0015), [foot - 0.012, 0.005, -0.005, 0.005]], metal, metal, metal);
     tongue(M, -0.012, z0 - 0.09, R[0][3] + 0.003, hide, metal);
-  } else if (how === 'hanger' || how === 'back') {
-    /* out from the back is +X: the strap is under the weapon, and the throat is open away from the back */
-    const edged = how === 'hanger', z0 = edged ? neck(g, len) - 0.03 : -0.16, end = edged ? -len - 0.01 : -len * 0.66, q = reach(g, z0, z0 - 0.06), x = -Math.max(0.012, q[2]) - 0.007;
+  } else if (how === 'hanger') {
+    /* a whole scabbard, from the cross to past the point, but for its lower edge (+Y, down and to the right as it lies): that is
+       two lips with the dark between them, since a blade as long as its bearer cannot be pulled up out of a closed one. It is
+       turned on its strap as the hand pulls, that edge comes out from the back, and the blade leaves by it (anim.js, `_slip`) */
+    const z0 = gorge(g), foot = -len - 0.014, N = 6, R = [];
+    for (let i = 0; i <= N; i++) { const z = z0 + (foot - z0) * i / N, up = z0 + (foot - z0) * Math.max(0, i - 0.5) / N, q = reach(g, up, Math.max(foot + 0.02, z0 + (foot - z0) * Math.min(N, i + 0.5) / N)); R.push([z, Math.min(0.046, Math.max(q[0], 0.012)) + 0.006, -Math.min(0.046, Math.max(-q[1], 0.012)) - 0.006, Math.max(0.006, Math.min(q[2], 0.011)) + 0.0045]); }
+    M.slit(R, hide, HOLE, metal, HOLE);
+    const ring = (a, b, k, hex) => M.sleeve([wide(at(R, a), k), wide(at(R, b), k)], hex, hex, hex), L = z0 - foot;
+    ring(z0 + 0.003, z0 - 0.055, 0.0035, metal); M.sleeve([wide(at(R, z0 + 0.0035), -0.001), wide(at(R, z0 + 0.0035), -0.001)], HOLE, HOLE); ring(z0 - 0.066, z0 - 0.074, 0.003, line);
+    /* two bands the strap is made fast to, each with a stud, and the shoe */
+    for (const k of SLING) { const z = z0 - L * k, r = at(R, z); ring(z + 0.024, z - 0.024, 0.0035, line); ring(z + 0.012, z - 0.012, 0.0055, metal); M.box(r[3] + 0.002, r[3] + 0.0125, -0.009, 0.009, z - 0.009, z + 0.009, metal); }
+    ring(z0 - L * 0.74, z0 - L * 0.74 - 0.014, 0.003, line);
+    M.sleeve([wide(at(R, foot + 0.15), 0.003), wide(at(R, foot + 0.05), 0.004), wide(at(R, foot), 0.002), [foot - 0.016, 0.006, -0.006, 0.006]], metal, metal, metal);
+  } else if (how === 'back') {
+    /* out from the back is +X: the strap is under the haft, and a throat holds it at each end */
+    const z0 = -0.16, end = -len * 0.66, q = reach(g, z0, z0 - 0.06), x = -Math.max(0.012, q[2]) - 0.007;
     M.box(x - 0.007, x, -0.024, 0.024, end + 0.02, z0 + 0.05, hide); for (const y of [-0.021, 0.017]) M.box(x, x + 0.0015, y, y + 0.004, end + 0.1, z0 + 0.04, line);
     M.hook(z0, z0 - 0.055, q[0] + 0.004, q[1] - 0.004, -x, 1, hide); M.hook(z0 - 0.02, z0 - 0.034, q[0] + 0.0055, q[1] - 0.0055, -x + 0.001, 1, metal);
-    if (edged) {
-      const R = blade(g, len, -len * 0.79, 0.005, 3), foot = R[R.length - 1][0];
-      M.sleeve(R, hide, HOLE, metal); band(M, R, R[0][0] + 0.002, R[0][0] - 0.03, 0.0025, metal); M.sleeve([wide(at(R, R[0][0] + 0.0025), -0.002), wide(at(R, R[0][0] + 0.0025), -0.002)], HOLE, HOLE);
-      M.sleeve([wide(at(R, foot + 0.11), 0.002), wide(at(R, foot + 0.04), 0.0025), wide(at(R, foot), 0.0015), [foot - 0.014, 0.005, -0.005, 0.005]], metal, metal, metal);
-    } else { const b = reach(g, end + 0.09, end + 0.04); M.hook(end + 0.09, end + 0.04, b[0] + 0.004, b[1] - 0.004, -x, 1, hide); }
+    /* each buckled shut over the haft, which is let out of them as it is drawn */
+    for (const [z, h, r] of [[z0, 0.055, q], [end + 0.09, 0.05, reach(g, end + 0.09, end + 0.04)]]) { M.box(-x, 0.007 - x, r[1] - 0.003, r[0] + 0.003, z - h, z, hide); M.box(0.007 - x, 0.01 - x, r[1] + 0.004, r[0] - 0.004, z - h * 0.65, z - h * 0.35, metal); }
+    const b = reach(g, end + 0.09, end + 0.04); M.hook(end + 0.09, end + 0.04, b[0] + 0.004, b[1] - 0.004, -x, 1, hide);
   } else if (how === 'loop') {
     /* (its open side is away from the leg) */
     const z0 = -0.085, q = reach(g, z0, z0 - 0.045), t = q[2] + 0.004;
@@ -127,8 +150,54 @@ export function carrierFor(item) {
   const how = carriedIn(item); if (!how) return null; const u = item.userData, n = how === 'quiver' ? CASE.some : 0;
   if (!mat) mat = lambert({ vertexColors: true }, { key: 'scabbard', fpars: '#define RIM_K 0.12', flight: RIM });
   const m = new THREE.Mesh(cut(u.kind, how, item.geometry, u.len || 0.8, n), mat); m.castShadow = true;
-  m.userData = { carrier: how, of: u.kind, great: !!u.great, side: how === 'quiver' ? 1 : -1, len: how === 'quiver' ? 0.5 : u.len || 0.8, n, mouth: how === 'scabbard' ? neck(item.geometry, u.len || 0.8) : 0 };
+  m.userData = { carrier: how, of: u.kind, great: !!u.great, side: how === 'quiver' ? 1 : -1, len: how === 'quiver' ? 0.5 : u.len || 0.8, n, mouth: how === 'scabbard' ? neck(item.geometry, u.len || 0.8) : 0, slit: how === 'hanger' };
+  /* a blade's own edge, seen all but edge-on, came out in white dashes through the leather a finger's breadth in front of it: a thin face's depth runs past its own edge. It is held back by its slope */
+  if (how === 'scabbard' || how === 'hanger') { item.material.polygonOffset = true; item.material.polygonOffsetFactor = 1; item.material.polygonOffsetUnits = 0; }
+  if (u.great) { const z = how === 'hanger' ? gorge(item.geometry) : -0.18, L = (u.len || 0.8) + z; m.userData.sling = how === 'hanger' ? SLING.map((k) => z - L * k) : [z, -0.72]; m.userData.dress = DRESS[u.kind] || PLAIN; }
   return m;
 }
 /* as many arrows in a quiver as there are to show */
 export function fill(m, count) { const u = m.userData, n = Math.max(0, Math.min(CASE.arrows, count | 0)); if (u.n !== n) { u.n = n; m.geometry = cut(u.of, 'quiver', null, 0, n); } }
+
+/* The strap a two-hander's case hangs by (Session 3696): from the case's upper band over the right shoulder, down across the breast to
+   the left side, and round behind to its lower band. It is laid on the body it is worn by, and on the cloak's shoulders where there is a cloak: a ring
+   of points round the chest, each where a line from outside first meets the body or what it wears, asked once as the weapon is
+   first carried. Of the chest bone; two sides and no thickness to speak of. `at`, `dir`: where the case's grip lies on that bone and the way its point goes */
+const _i4 = new THREE.Matrix4(), V3 = THREE.Vector3, _v = new V3();
+export function strapFor(rig, collar, m, at0, dir0) {
+  const ch = rig.bones.chest, sk = rig.mesh && rig.mesh.skeleton, ci = sk ? sk.bones.indexOf(ch) : -1; if (ci < 0) return null;
+  const U = new V3(...LOOP_UP).normalize(), Z = new V3(0, 0, 1), W = new V3().crossVectors(U, Z).normalize(), C = new V3(...LOOP_AT), T = [], a = new V3(), dir = new V3(...dir0).normalize(), half = 0.021;
+  for (const mesh of [rig.mesh, collar]) {
+    if (!mesh) continue; const g = mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index, V = new Float32Array(p.count * 3), skip = new Uint8Array(p.count);
+    const arm = sk.bones.map((b) => /^(arm|fore|hand|finger|thumb|head|neck)/i.test(b.name)); _i4.multiplyMatrices(sk.boneInverses[ci], mesh.bindMatrix);
+    for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).applyMatrix4(_i4); V[i * 3] = a.x; V[i * 3 + 1] = a.y; V[i * 3 + 2] = a.z; if (mesh !== collar) { let w = 0; for (let j = 0; j < 4; j++) if (arm[si.getComponent(i, j)]) w += sw.getComponent(i, j); skip[i] = w > 0.6 ? 1 : 0; } }
+    const n = ix ? ix.count : p.count, side = (q) => (V[q * 3] - C.x) * W.x + (V[q * 3 + 1] - C.y) * W.y + (V[q * 3 + 2] - C.z) * W.z;
+    for (let i = 0; i < n; i += 3) { const q = ix ? [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)] : [i, i + 1, i + 2]; if (skip[q[0]] || skip[q[1]] || skip[q[2]]) continue; const s = q.map(side); if (Math.min(...s) > half || Math.max(...s) < -half) continue; T.push(q.map((k) => new V3(V[k * 3], V[k * 3 + 1], V[k * 3 + 2]))); }
+  }
+  if (!T.length) return null;
+  const ray = new THREE.Ray(), hit = new V3(), far = (th, off) => { const d = new V3().addScaledVector(U, Math.cos(th)).addScaledVector(Z, -Math.sin(th)); ray.origin.copy(C).addScaledVector(W, off).addScaledVector(d, 0.6); ray.direction.copy(d).negate(); let r = 0; for (const t of T) if (ray.intersectTriangle(t[0], t[1], t[2], false, hit)) r = Math.max(r, 0.6 - hit.distanceTo(ray.origin)); return r; };
+  /* round from behind the shoulder (a little back of the top) by the front to behind the left side; a point that finds nothing takes its neighbour's */
+  const N = 22, P = [], TH0 = -0.5, TH1 = 3.3; let last = 0.14; for (let i = 0; i <= N; i++) { const th = TH0 + (TH1 - TH0) * i / N, r = Math.max(far(th, 0), far(th, half), far(th, -half)); last = r > 0.05 && r < 0.34 ? r : last; P.push([th, last]); }
+  /* pulled taut: no point lies in a hollow between its neighbours */
+  for (let k = 0; k < 6; k++) for (let i = 1; i < N; i++) P[i][1] = Math.max(P[i][1], (P[i - 1][1] + P[i + 1][1]) / 2 * 1.012);
+  const out = [], on = (z, x) => new V3(...at0).addScaledVector(dir, -z).add(new V3(0, 0, x)), [z1, z2] = m.userData.sling;
+  const A = on(z1, -0.012), B = on(z2, -0.012); out.push([A, Z.clone()]);
+  for (const [th, r] of P) { const d = new V3().addScaledVector(U, Math.cos(th)).addScaledVector(Z, -Math.sin(th)); out.push([C.clone().addScaledVector(d, r + 0.007), d]); }
+  out.push([B, Z.clone()]);
+  const M = new Cut(), [hide, metal, line] = m.userData.dress, put = (i, w, o) => { const [p, n] = out[i], t = out[Math.min(out.length - 1, i + 1)][0].clone().sub(out[Math.max(0, i - 1)][0]).normalize(), s = new V3().crossVectors(n, t).normalize(); return p.clone().addScaledVector(s, w).addScaledVector(n, o).toArray(); };
+  for (let i = 1; i < out.length; i++) for (const [w0, w1, o, hex] of [[-half, half, 0, hide], [-half * 0.86, -half * 0.68, 0.0015, line], [half * 0.68, half * 0.86, 0.0015, line]]) { const a0 = put(i - 1, w0, o), b0 = put(i - 1, w1, o), a1 = put(i, w0, o), b1 = put(i, w1, o); M.tri(a0, a1, b0, hex); M.tri(b0, a1, b1, hex); if (hex === hide) { M.tri(a0, b0, a1, hex); M.tri(b0, b1, a1, hex); } }
+  /* a buckle on the breast */
+  { const i = 10, [p, n] = out[i], t = out[i + 1][0].clone().sub(out[i - 1][0]).normalize(), s = new V3().crossVectors(n, t).normalize(), q = (w, l, o) => p.clone().addScaledVector(s, w).addScaledVector(t, l).addScaledVector(n, o).toArray(), h = half + 0.006;
+    for (const [w0, w1, l0, l1] of [[-h, h, -0.02, -0.013], [-h, h, 0.013, 0.02], [-h, -h + 0.007, -0.013, 0.013], [h - 0.007, h, -0.013, 0.013], [-0.003, 0.003, -0.013, 0.013]]) { M.tri(q(w0, l0, 0.004), q(w0, l1, 0.004), q(w1, l0, 0.004), metal); M.tri(q(w1, l0, 0.004), q(w0, l1, 0.004), q(w1, l1, 0.004), metal); } }
+  const s = new THREE.Mesh(M.done(), mat); s.castShadow = true; s.name = 'strap'; s.frustumCulled = false;
+  /* its two ends are made fast to the case, and go where the case goes */
+  const p = s.geometry.attributes.position, ends = [0, out.length - 1].map((k, e) => { const r = [-half, half, -half * 0.86, -half * 0.68, half * 0.68, half * 0.86].flatMap((w) => [0, 0.0015].map((o) => put(k, w, o).map(Math.fround))), v = []; for (let i = 0; i < p.count; i++) if (r.some((q) => q[0] === p.getX(i) && q[1] === p.getY(i) && q[2] === p.getZ(i))) v.push(i, p.getX(i), p.getY(i), p.getZ(i)); return { z: m.userData.sling[e], at: out[k][0].clone(), v, d: new V3() }; });
+  s.userData.ends = ends; return s;
+}
+export function tie(s, c) {
+  const p = s.geometry.attributes.position; let moved = false;
+  for (const e of s.userData.ends) { _v.set(-0.012, 0, e.z).applyQuaternion(c.quaternion).add(c.position).sub(e.at); if (_v.distanceToSquared(e.d) < 1e-6) continue; e.d.copy(_v); moved = true; for (let i = 0; i < e.v.length; i += 4) p.setXYZ(e.v[i], e.v[i + 1] + _v.x, e.v[i + 2] + _v.y, e.v[i + 3] + _v.z); }
+  if (moved) p.needsUpdate = true;
+}
+/* the ring it lies in, on the chest: its middle, and the way up over the right shoulder */
+const LOOP_AT = [0.0, 0.02, 0], LOOP_UP = [0.62, 0.78, 0];
