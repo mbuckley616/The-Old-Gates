@@ -14,9 +14,9 @@
 import { G } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
 import { KIT } from '../core/audio.js';
-import { Input } from '../core/input.js';
 import { fadeTo } from '../game/play.js';
 import { Mesher, SURF } from './kit.js';
+import { Zone } from './collide.js';
 import { rng, lerp, clamp, smooth, TAU } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 import { stoneMesh } from './coast-quarry-stone.js';
@@ -27,7 +27,8 @@ import { DOOR, MOUTH, F } from './coast-quarry-plan.js';
 
 export const ID = 'coast-tunnel', OPEN = 'coast:tunnel:open';
 export const RUN = [[-18, -82], [-94, -158], [-170, -234]], SLIP = 8, LONG = 64, FLOOR = -4.4, FULL = -0.7, CROWN = -0.55, HW = 2.5, LW = 6, HIGH = 6.4;
-export const T = { drain: 2.4, back: 4.7, pace: 18.5, lose: 0.12, trickle: 5 };
+export const LOW = 2.3, ARCH = [11.5, 16.5, 21.5, 26.5, 32, 37.5, 42.5, 47.5, 52.5];
+export const T = { drain: 2.4, back: 4.2, pace: 18.5, lose: 0.12, trickle: 5 };
 /* a length by itself: when its wheel was turned (of `clock`) and from which end (1: the quarry's) */
 export const runs = RUN.map(() => ({ at: -1e9, dir: 1 })); let clock = 0;
 const lenOf = (z) => RUN.findIndex(([a, b]) => z <= a && z >= b), alongOf = (i, z) => RUN[i][0] - z;
@@ -46,6 +47,13 @@ const roofAt = (x, z) => (z > -4 ? ground(0, z) + 4.4 : z < -250 ? ground(0, z) 
 
 /* no great jump in here: there is no sky to jump into, and a head into this roof at a leap's speed kills */
 if (!STILLS.some((q) => q.id === ID)) STILLS.push({ id: ID, zone: ID, x: 0, z: -126, r: 160 });
+
+/* The view in a length stands lower than anywhere else, and stays there: under the arches' crowns, coming down to that along the slip. With only the
+   arches in its way it ducked at each of them, nine times in three seconds */
+function eyeRay(ox, oy, oz, dx, dy, dz, max, step) {
+  if (dy > 0.01) { let e = -99; for (let i = 0; i < RUN.length; i++) { const u = alongOf(i, oz); e = Math.max(e, Math.min(u, LONG - u)); } if (e > -7) max = lerp(max, Math.min(max, Math.max(0.9, (LOW - 1.8) / dy)), smooth(-7, SLIP - 0.5, e)); }
+  return Zone.prototype.ray.call(this, ox, oy, oz, dx, dy, dz, max, step);
+}
 
 /* ---- drawn ---- */
 const wheels = []; let water = [], foam = 0, taken = false;
@@ -69,6 +77,11 @@ function build(g, zone) {
     vault(HW, -2.2, CROWN, za, zb, 8); head(za, 1); head(zb, -1);
     /* the day at its two ends, as one sees it from within: the way to run */
     for (const [z, s] of [[a - 1.2, 1], [b + 1.2, -1]]) { const c = new THREE.CircleGeometry(2.6, 28); if (s > 0) c.rotateY(Math.PI); const m = new THREE.Mesh(c, rayMat(2)); m.position.set(0, -1.7, z); m.name = 'coast:tunnel:mouth'; g.add(m); const q = new THREE.CircleGeometry(1, 28); q.scale(2.5, 4.2, 1); q.rotateX(-Math.PI / 2 + s * Math.atan(FLOOR / -SLIP)); const n = new THREE.Mesh(q, rayMat(1)); n.position.set(0, FLOOR * 0.45 + 0.08, z + (s > 0 ? -2.4 : 2.4)); n.name = 'coast:tunnel:slip'; g.add(n); }
+    /* low arches, `LOW` over the floor: a runner goes under them and does not notice. One who comes gliding, or hopping from glide to glide, meets the stone and
+       drops into it */
+    for (const u of ARCH) { const z = a - u, h = FLOOR + LOW, n = 8, y = (x) => h - 0.22 * (x / HW) ** 2; for (let k = 0; k < n; k++) { const x0 = lerp(-HW, HW, k / n), x1 = lerp(-HW, HW, (k + 1) / n), tp = -1.1, t = k % 2 ? 0x9d998a : 0x8b8778; M.ink(t, SURF.stone, 0.05);
+        M.quad([x0, y(x0), z + 0.45], [x1, y(x1), z + 0.45], [x1, tp + 0.7, z + 0.45], [x0, tp + 0.7, z + 0.45]); M.quad([x1, y(x1), z - 0.45], [x0, y(x0), z - 0.45], [x0, tp + 0.7, z - 0.45], [x1, tp + 0.7, z - 0.45]); M.quad([x0, y(x0), z - 0.45], [x1, y(x1), z - 0.45], [x1, y(x1), z + 0.45], [x0, y(x0), z + 0.45], 0.7, 0.7, 0.7, 0.7); }
+      for (const e of [-1, 1]) M.ink(0x8b8778, SURF.stone, 0.05).box(e * (HW - 0.12), (FLOOR + h - 0.2) / 2, z, 0.14, (h - 0.2 - FLOOR) / 2, 0.45, 0, 0.8); zone.box(0, z, HW, 0.45, 0, h - 0.1, CROWN + 0.4); }
     /* a gutter down its middle, and what the barges left */
     M.ink(0x35352f, SURF.plain, 0.05).box(0, FLOOR + 0.012, (za + zb) / 2, 0.16, 0.012, (za - zb) / 2, 0, 1); for (let j = 0; j < 14; j++) { const s = 0.08 + R() * 0.16; M.ink(j % 3 ? WET : 0x4a4336, SURF.stone, 0.1).at((R() < 0.5 ? -1 : 1) * (1.5 + R() * 0.8), FLOOR + s * 0.4, lerp(za, zb, R()), R() * 3).box(0, 0, 0, s * 1.4, s, s); } M.at(0, 0, 0);
     for (let e = -1; e <= 1; e += 2) for (let z = za - 3; z > zb; z -= 6) { M.ink(0x3a3733, SURF.plain, 0.05).box(e * (HW - 0.05), -2.7, z, 0.06, 0.12, 0.12); }
@@ -109,7 +122,7 @@ function build(g, zone) {
 }
 const skies = []; let wm = null; const RAY = { uDay: { value: 1 } }, rays = [];
 function rayMat(flat) { return rays[flat] || (rays[flat] = new THREE.ShaderMaterial({ uniforms: RAY, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: flat > 1 ? THREE.FrontSide : THREE.DoubleSide, vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vU; varying float vH; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -m.xyz; vU = uv; vH = position.y; gl_Position = projectionMatrix * m; }',
-  fragmentShader: flat ? 'uniform float uDay; varying vec2 vU; void main(){ float d = length(vU - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.42, 0.47, 0.5) * uDay * ' + (flat > 1 ? '0.8' : '1.0') + ' * smoothstep(1.0, 0.45, d), 1.0); }' : 'uniform float uDay; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.13, 0.15, 0.16) * uDay * e * e * (0.35 + 0.65 * clamp(vH / 6.4, 0.0, 1.0)), 1.0); }' })); }
+  fragmentShader: flat ? 'uniform float uDay; varying vec2 vU; void main(){ float d = length(vU - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.28, 0.31, 0.33) * uDay * ' + (flat > 1 ? '0.8' : '1.0') + ' * smoothstep(1.0, 0.45, d), 1.0); }' : 'uniform float uDay; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.13, 0.15, 0.16) * uDay * e * e * (0.35 + 0.65 * clamp(vH / 6.4, 0.0, 1.0)), 1.0); }' })); }
 function waterMat() { return wm || (wm = lambert({ vertexColors: true, color: 0x1d2a28, transparent: true, opacity: 0.93 }, { key: 'coast-tunnel-water', fpars: 'uniform sampler2D noiseTex;', fcolor: `{ vec2 p = vWPos.xz; float a = texture2D(noiseTex, p * 0.09 + vec2(0.0, uTime * 0.03)).r, b = texture2D(noiseTex, p * 0.31 - vec2(uTime * 0.02, 0.0)).g; diffuseColor.rgb *= 0.7 + 0.6 * a; vec3 v = normalize(cameraPosition - vWPos); diffuseColor.rgb += vec3(0.10, 0.125, 0.13) * (pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0) + smoothstep(0.55, 0.7, a * 0.5 + b * 0.5)); }` })); }
 
 /* ---- heard ---- */
@@ -132,8 +145,6 @@ function tick(p, dt) {
     for (const s of skies) { const k = G.sky ? clamp(Math.sin((G.sky.hour - 6) / 12 * Math.PI) * 1.6, 0.03, 1) : 1; s.material.color.setRGB(1.5 * k, 1.7 * k, 1.9 * k); RAY.uDay.value = k; } }
   /* on the dry, what it cost comes back */
   const i = lenOf(p.pos.z); if (i < 0 && p.grounded && !p.dead && !(p.swift > 0) && p.mp < p.mpMax) p.mp = Math.min(p.mpMax, p.mp + T.trickle * dt);
-  /* the low roof has no air under it to lie on: a glide goes out there, or it would skim over the water and be through */
-  if (i >= 0 && !p.grounded && (p.gliding || Input.down('jump'))) { if (p.gliding && !p.glideOut) { heard('still'); G.emit('note', 'There is no air to glide on in here.'); } p.glideOut = true; }
   if (i >= 0 && !taken && !p.dead && roofed(p.pos.z) && level(i, alongOf(i, p.pos.z)) > p.pos.y + 0.75) carry(p, i);
 }
 /* the water has you: back to the landing you set out from, wet and a little worse for it */
@@ -147,7 +158,7 @@ const DOOR_OUT = { x: DOOR.x, z: DOOR.z + 2.2, y: F.y + 0.06, yaw: Math.PI };
 export const TUNNEL = {
   id: ID, name: 'The Barge Tunnel', within: 'Within the barge tunnel', enter: 'Go in: the barge tunnel', exit: 'Go out to the quarry', street: 'The White Quarry',
   door: DOOR_OUT, stand: [0, 10.6, 0, 8], leave: { x: 0, z: 11.6, r: 1.8 }, air: 0.05, step: (x, z, y) => (y < -0.4 ? 'step_water' : 'step_stone'),
-  zone(Z) { Z.ground = ground; Z.roof = roofAt; Z.water = (x, z) => { const i = lenOf(z); if (i < 0 || Math.abs(x) > HW + 0.3) return -99; const w = level(i, alongOf(i, z)); return w <= FLOOR ? -99 : w; }; },
+  zone(Z) { Z.ground = ground; Z.roof = roofAt; Z.ray = eyeRay; Z.water = (x, z) => { const i = lenOf(z); if (i < 0 || Math.abs(x) > HW + 0.3) return -99; const w = level(i, alongOf(i, z)); return w <= FLOOR ? -99 : w; }; },
   build, tick, light: { day: { amb: [0.5, 0.6, 0.66], ambI: 1.15, gnd: [0.16, 0.18, 0.17], fog: [0.018, 0.024, 0.027], fogD: 0.009, key: [0.8, 0.92, 1], keyI: 0.55, dir: [0.1, 0.98, 0.12], rim: [0.05, 0.06, 0.065], fill: 0.35 }, night: { amb: [0.4, 0.5, 0.6], ambI: 0.75, gnd: [0.1, 0.12, 0.13], fog: [0.008, 0.011, 0.015], fogD: 0.011, key: [0.5, 0.65, 0.9], keyI: 0.25, dir: [0.1, 0.98, 0.12], rim: [0.03, 0.04, 0.05], fill: 0.4 } },
   plan: [[-2.4, -4, 2.4, 13], [-LW, -26, LW, -4], [-HW, -74, HW, -26], [-LW, -102, LW, -74], [-HW, -150, HW, -102], [-LW, -178, LW, -150], [-HW, -226, HW, -178], [-LW, -250, LW, -226], [-2.4, -265, 2.4, -250]],
   doors() {
