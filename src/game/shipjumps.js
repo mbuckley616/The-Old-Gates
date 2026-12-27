@@ -14,7 +14,7 @@ Object.assign(START, {
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
   /* the fog that stays (Session 3817): coming to it under sail, and lying alongside the first of its ships (the middle of the numbers is the raft's) */
-  fog: { zone: 'sea', x: -1015, z: -4290, yaw: 0, v: 14, set: 2 }, alongside: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 }, newest: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 },
+  fog: { zone: 'sea', x: -1017.6, z: -4290, yaw: 0, v: 14, set: 2 }, alongside: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 }, newest: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 },
 });
 const seaJumps = ({ seasoned }) => {
   const row = (kind, made, o) => { const q = START[kind], sea = !Array.isArray(q), [x, z, yaw] = sea ? [...(q.on || [0, 0]), q.yaw] : q, b = SHIP.helm[2] + 0.74, go = sea ? q.v * 1.5 : 0;

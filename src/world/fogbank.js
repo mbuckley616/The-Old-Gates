@@ -27,7 +27,7 @@ import { clamp, damp, lerp, smooth } from '../core/util.js';
 const Q = THINGS.fog, V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), N = SHIPS.length;
 /* metres: how wide the bank is from its middle and how high; `thick`: how much of it there is to a metre (a hull is half gone at 15 of them and gone at 35).
    `light`: how many metres take two thirds off a lantern; `bell`: seconds between one stroke of your ship's and the next */
-export const BANK = { r: 230, h: 66, thick: 0.06, light: 34, bell: 7 };
+export const BANK = { r: 230, h: 66, thick: 0.052, light: 34, bell: 7 };
 /* a plank that goes: seconds from the crack, once you are off it, until it falls */
 const GOES = 0.9;
 /* the ropes that hold them to one another: [ship, x, y, z] in the raft's plan, twice */
