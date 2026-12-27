@@ -860,6 +860,18 @@ try {
   t.check('three outlaws wait behind the broken caravan’s wagons: none is in sight from the road or on the way down to it, and all three come when one climbs into view',
     amb.wait === 'idle,idle,idle' && amb.seen === 0 && amb.sprung === 3 && amb.top === 0 && !amb.errs, JSON.stringify(amb));
 
+  // the old mine head's outlaws come home when somebody climbs it, and have not seen them; the rockfall's wolves go by the way up and leave one on a block alone (Sessions 3738 and 3739; world/fieldkeep.js)
+  const field = await page.evaluate(async () => {
+    const { MINEHEAD: M } = await import('/src/world/minehead.js'), { BOULDERS: B, bouldersAt, topOf } = await import('/src/world/boulders.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), near = () => of('mine').filter((f) => Math.hypot(f.pos.x - M.x, f.pos.z - M.z) < 30).length; G.noDraw = true;
+    G.jump('minehead'); G.noDraw = true; G.run(600, 1 / 30); out.out = [of('mine').length, near()].join();
+    G.jump('minehead-home'); G.noDraw = true; G.run(1350, 1 / 30); out.home = [near(), of('mine').filter((f) => f.ai === 'idle').length, p().hp === p().hpMax].join();
+    G.jump('boulders'); G.noDraw = true; G.run(30, 1 / 30); let least = 99; const [x, z] = bouldersAt(...B.way[0].at); for (let i = 0; i < 120; i++) { G.run(30, 1 / 30); least = Math.min(least, ...of('boulders').map((f) => Math.hypot(f.pos.x - x, f.pos.z - z))); } out.by = least < 9;
+    const b = B.way[2], [bx, bz] = bouldersAt(...b.at); of('boulders')[0].aggro(); G.run(30, 1 / 30); out.up = of('boulders').some((f) => f.ai === 'fight'); p().pos.set(bx, topOf(b) + 0.05, bz); G.run(420, 1 / 30); out.left = of('boulders').map((f) => f.ai).join(); out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the old mine’s three outlaws are out until somebody is up on its works, then walk home without having seen them; the rockfall’s four wolves pass the way up, and let go of one who is up on a block',
+    field.out === '3,0' && field.home === '3,3,true' && field.by && field.up && field.left === 'idle,idle,idle,idle' && !field.errs, JSON.stringify(field));
+
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
     const { TOWER, towerAt } = await import('/src/world/roundtower.js'), { MOVES } = await import('/src/game/moves.js'), { strike } = await import('/src/game/combat.js'), was = G.noDraw, out = {}, of = (i) => G.foes.find((f) => f.id === 'roundtower:' + i), p = () => G.player; G.noDraw = true;
