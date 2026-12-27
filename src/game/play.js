@@ -195,7 +195,7 @@ export function startTalk(id, npc, at) {
   let side = 1; _a.set(p.pos.x - fx * 1.6 - fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 + fx * 1.15);
   if (zn.blocked(_a.x, _a.y, _a.z, 0.3)) { side = -1; _a.set(p.pos.x - fx * 1.6 + fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 - fx * 1.15); }
   G.cam.frame(_a, _b.set(to.x - fz * 0.25 * side, ty, to.z + fx * 0.25 * side), 38, 0.9);
-  G.cam.yaw = Math.atan2(-dx, -dz); G.cam.pitch = 0.12;
+  /* (the hand's own view, `yaw` and `pitch`, is left as it is: when the talk ends it is given back as it was; Session 3806) */
   Input.release(); Talk.open(id, npc);
 }
 

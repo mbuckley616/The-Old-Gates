@@ -119,7 +119,7 @@ export const HUD = {
     this.tOpts.innerHTML = ''; this.nOpts = view.options.length; this.lit = G.Input.usedPad && this.nOpts > 1 ? 0 : -1; this.shownAt = G.frame;
     view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); });
     /* six answers or more, all short, stand in two columns: the page keeps low, and the face over it (Session 3806) */
-    const two = this.nOpts > 5 && view.options.every((o) => o.length < 30); this.tOpts.classList.toggle('two', two); this.rows = two ? Math.ceil(this.nOpts / 2) : 0; this.tOpts.style.setProperty('--rows', this.rows || 1); this.tOpts.scrollTop = 0;
+    const two = this.nOpts > 5 && view.options.every((o) => o.length < 30); this.tOpts.classList.toggle('two', two); this.rows = two ? Math.ceil(this.nOpts / 2) : 0; this.tOpts.style.setProperty('--rows', this.rows || 1); this.tOpts.scrollTop = 0; this.talk.classList.toggle('long', this.full.length + view.options.join('').length + (view.tell || '').length > 420);
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');
   },
   // lines on black before the world: resolves when they have been read
@@ -156,7 +156,7 @@ export const HUD = {
      still takes an answer by itself (Session 3779) */
   lightTo(i) { this.lit = i; [...this.tOpts.children].forEach((b, j) => { b.classList.toggle('is-on', j === i); if (j === i) b.scrollIntoView({ block: 'nearest' }); }); say('ui_tick', null, 0.3); },
   /* across, from one column of answers to the other */
-  crossLight(d) { if (!this.rows) return; const i = this.lit < 0 ? 0 : this.lit + d * this.rows; if (i >= 0) this.lightTo(Math.min(i, this.nOpts - 1)); },
+  crossLight(d) { if (!this.rows) return; const i = this.lit < 0 ? 0 : this.lit + d * this.rows; if (i >= 0 && !(d > 0 && this.lit >= this.rows)) this.lightTo(Math.min(i, this.nOpts - 1)); },
   moveLight(d) { const n = this.nOpts; if (n > 1) this.lightTo(this.lit < 0 ? (d > 0 ? 0 : n - 1) : (this.lit + d + n) % n); },
   padTalk() {
     /* the press that began the talk, or took the answer before this one, is not also a press on what it brought */
