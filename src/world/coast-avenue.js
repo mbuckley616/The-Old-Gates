@@ -15,7 +15,6 @@ import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { H, NORTH, STREETS, MAGES, COURT, cityN, inPoly, riverD } from './coast-plan.js';
 import { lay } from './coast-kit.js';
-import { RIVER } from './coast-river.js';
 import { pave } from './coast-paving.js';
 import { C, lathe } from './coast-gardens-kit.js';
 import { WaterWork } from './coast-gardens-water.js';
@@ -25,13 +24,9 @@ import { limes, banner, sign, kiosk } from './coast-avenue-street.js';
 
 const Y = H.high, Z = -410, UP = 0.07, SIDES = [-1, 1], TREE = 8.6;
 export const FOUNT = { x: 430, z: Z, r: 8.5 };
-/* the bluff's edge, west to east: the walk above the river has a rail along it */
-const RIM = [[254, -331.4], [278, -338.9], [290, -342.3], [302, -344.7], [320, -346.6], [332, -346.9], [344, -348.7], [356, -350.7], [378, -353.4]];
-
-/* the river's quays (piece 8) lay a walk of their own along the bluff's top, 13 m wide, with its rail and its lamps. Until they stand
-   the edge is this piece's to rail; once they do it stops at the back of theirs. `brow` is that line: so far in from the water */
-const quays = () => !!RIVER.build;
-function brow() { const d = quays() ? 46.7 : 44.4, L = []; for (let x = 112; x <= 378; x += 7) { let a = -300, b = -366; for (let i = 0; i < 14; i++) { const z = (a + b) / 2; if (riverD(x, z) < d) a = z; else b = z; } L.push([x, b]); } return L; }
+/* the river's quays (piece 8) have a walk of their own along the bluff's top, 13 m wide, with its rail and its lamps. This piece's ground
+   stops at the back of it: `brow` is that line, so far in from the water */
+function brow() { const d = 46.7, L = []; for (let x = 112; x <= 378; x += 7) { let a = -300, b = -366; for (let i = 0; i < 14; i++) { const z = (a + b) / 2; if (riverD(x, z) < d) a = z; else b = z; } L.push([x, b]); } return L; }
 
 /* ---------------- the ground ----------------
    The land leaned away under the Court's south edge, and at its corner by the gardens it lay five metres down: a player fell
@@ -49,8 +44,7 @@ function walls(m) {
     for (const y of [5, 14, 23]) for (const c of L) { const M = m.s; M.ink(C.dark, SURF.slab, 0.05).box(c, y + 2.4, -351.98, 1.35, 2.4, 0.03); for (let k = 0; k < 10; k++) { const t0 = Math.PI * k / 10, t1 = Math.PI * (k + 1) / 10; M.tri([c, y + 4.8, -351.95], [c + Math.cos(t0) * 1.35, y + 4.8 + Math.sin(t0) * 1.35, -351.95], [c + Math.cos(t1) * 1.35, y + 4.8 + Math.sin(t1) * 1.35, -351.95]); const a = (t0 + t1) / 2; m.s.ink(C.light, SURF.plain, 0.04).box(c + Math.cos(a) * 1.55, y + 4.8 + Math.sin(a) * 1.55, -351.95, 0.26, 0.2, 0.12, -0, 0.9); m.s.ink(C.dark, SURF.slab, 0.05); } M.ink(C.light, SURF.plain, 0.04); for (const s of SIDES) M.box(c + s * 1.53, y + 2.4, -351.95, 0.17, 2.4, 0.12); M.box(c, y - 0.12, -351.8, 1.8, 0.12, 0.24); }
     m.band(x0, x1, -353.4, -352.2, 21.2, 0.35, 0.25);
   }
-  m.parapet(quays() ? 400 : 378.4, -353, 405, -353, Y + 0.02); m.parapet(455, -353, 479.9, -353, Y + 0.02);
-  if (quays()) return; for (let i = 1; i < RIM.length; i++) m.parapet(...RIM[i - 1], ...RIM[i], Y); m.urn(RIM[0][0], Y + 1.1, RIM[0][1], 1.2);
+  m.parapet(400, -353, 405, -353, Y + 0.02); m.parapet(455, -353, 479.9, -353, Y + 0.02);
 }
 
 /* ---------------- what is underfoot ----------------
@@ -112,7 +106,6 @@ function furnish(m, out, near) {
   /* two columns at the Avenue's mouth */
   for (const s of SIDES) { const x = 383.5, z = Z + s * 11.4; m.s.ink(C.stone, SURF.slab, 0.04); m.block(x - 1.3, x + 1.3, Y - 0.5, Y + 1.7, z - 1.3, z + 1.3, { foot: 0.8 }); m.band(x - 1.3, x + 1.3, z - 1.3, z + 1.3, Y + 1.6, 0.22, 0.15); m.column(x, Y + 1.8, z, 0.75, 12); lathe(m.s.ink(C.gilt, SURF.plain, 0.04), x, Y + 13.8, z, [[0.5, 0], [0.3, 0.3], [0.8, 0.9], [0.9, 1.4], [0.6, 2.0], [0.15, 2.4], [0, 3.2]], 12); m.zone.circle(x, z, 0.75, Y + 13.7, Y + 16.2); }
   for (let x = WAY + 1; x < 100; x += 3.4) for (const s of SIDES) { const z = Z + s * (half(x) + 0.3), y = Land.heightAt(x, z); lathe(m.s.ink(C.light, SURF.plain, 0.05), x, y - 0.2, z, [[0.26, 0], [0.24, 0.3], [0.19, 0.4], [0.17, 1.0], [0.23, 1.06], [0.2, 1.2], [0, 1.32]], 9); m.zone.circle(x, z, 0.22, y - 0.4, y + 1.05); }
-  if (!quays()) for (const x of [266, 296, 326, 350, 370]) { const i = RIM.findIndex((p) => p[0] > x), [a, b] = [RIM[i - 1], RIM[i]], z = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); m.lantern(x, Y, z - 1.2, 3.2); }
 }
 
 /* ---------------- the houses, and the doors that will open ---------------- */
