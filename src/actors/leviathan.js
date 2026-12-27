@@ -27,9 +27,9 @@
 // are (it hits one who flies straight or hangs still, and one who is turning is not there), and a ball that bursts under you and
 // sends the air up, to be ridden. It never strikes twice running before you have come down or been given that. One who has the
 // glide may be thrown over a rail (`over`) and has their hands back as they go; nobody else can be. The fight is over when you
-// are dead or have left the hall for eleven seconds, and for nothing else.
+// are dead or have been out of the hall for eleven seconds (`gone`: on your feet, past either of its doorways), and for nothing else.
 // Shot at, it comes: what it has lately taken from afar is counted (`sting`), and past a measure it screams, leaves what it was
-// about and dives at whoever did it, its mouth wide before you for as long as its warning lasts, and laid bare like its ribs.
+// about and dives at whoever did it, its mouth wide before you for as long as its warning lasts, and what goes into it is a telling blow, the best an archer has.
 // Six sails. A sail has its own health; two of them gone and it falls (`fall`) along the stone nearest you that will take it, and lies there with
 // its skull and the light in its ribs open, which is when it is really hurt. It rises quicker. After the third fall it has
 // no sail left, swims at your own height, and is brought down by whatever strikes it.
@@ -78,6 +78,8 @@ const onGround = (o) => (inside(o.pos.x, o.pos.z, -0.6) || (Math.abs(o.pos.x) < 
 const least = (x, z) => { const d = Math.min(x - GROUND.x0, GROUND.x1 - x, GROUND.z1 - z); return lerp(2.45, 1.25, smooth(0.9, 3.2, d)); };
 /* the hall, all of it: every stair, bridge and tower, its floor, and the ledge. Past the doors, or in one of the rooms off it, is out of it */
 const inHall = (o) => Math.abs(o.pos.x) < 52.5 && o.pos.z > -199 && o.pos.z < -56 && o.pos.y > -48;
+/* out of it: on your feet well inside the keeper's ground, or well up the passage. Its two doorways are not out, nor is anywhere in the air */
+const gone = (o) => !!o.grounded && !inHall(o) && (o.pos.z < -207 || (o.pos.z > -44 && o.pos.y < 30));
 const under = (x, y, z) => Zones.gate.groundAt(x, z, y + 0.4);
 const base = (o) => (o.grounded ? o.pos.y : under(o.pos.x, o.pos.y, o.pos.z));
 /* in the air, and not for a jump's length */
@@ -226,7 +228,7 @@ const gaping = (f) => { const e = f.lv, P = e.pass; return e.state === 'dive' &&
 const spent = (f) => f.lv.falls >= LV.falls || !sails(f.lv);   /* no sail left: it swims low */
 const busy = (e) => ['fall', 'down', 'rise'].includes(e.state);
 function choose(f, tg) {
-  const e = f.lv, R = roll(f, 'pick'); if (!tg || !inHall(tg)) return round(f, tg); if (aloft(tg)) return hunt(f);
+  const e = f.lv, R = roll(f, 'pick'); if (!tg || (!inHall(tg) && (gone(tg) || aloft(tg)))) return round(f, tg); if (!inHall(tg)) { e.stung = false; e.sting = 0; return spit(f, tg); } if (aloft(tg)) return hunt(f);
   const low = spent(f), home = onGround(tg), wide = home || broad(tg);
   if (e.stung) { e.stung = false; e.sting = 0; e.inPass = 0; if (comeIn(f, tg, 'dive', true)) { e.last = 'dive'; e.firstDive = true; say('lv_wrath', e.head, 1); return; } return spit(f, tg); }
   const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : R.pick(bag.filter((q) => q !== e.last));
@@ -300,7 +302,7 @@ export function mind(f, dt, tg) {
   if (f.ai !== 'fight') { if (e.state !== 'idle') { round(f); e.state = 'idle'; } pace(e, held(e, 9), dt); if (along(e, dt)) { round(f); e.state = 'idle'; } f.act = null; if (tg && inHall(tg) && e.t > 0.9) f.aggro(true); f.hp = Math.min(f.hpMax, f.hp + f.hpMax * 0.2 * dt); return true; }
   G.boss = f; wake(f); f.act = null; f.mode = open(f) ? 'stagger' : 'move'; f.mt = 1; keep(f); balls(f, dt);
   /* the fight is over when you are dead or out of its hall, and not before */
-  if (tg && !inHall(tg)) { e.away += dt; if (e.away > LV.gone) { f.reset(); return true; } } else e.away = 0;
+  if (tg && gone(tg)) { e.away += dt; if (e.away > LV.gone) { f.reset(); return true; } } else if (tg && inHall(tg)) e.away = 0;
   const q = quick(f), P = e.pass, air = !!tg && aloft(tg);
   if (e.state === 'idle') { say('lv_song', e.head, 1); e.rest = 0; e.laps = 2; round(f, tg); e.callT = G.t; }
   if (air && !e.al) { e.al = true; e.offT = G.t; e.airHit = false; e.airK = 'stoop'; e.nextAir = Math.max(e.nextAir, G.t + LV.air.wait); } else if (!air && e.al && (!tg || tg.grounded)) { e.al = false; e.landT = G.t; }
@@ -316,7 +318,7 @@ export function mind(f, dt, tg) {
   } else if (e.state === 'rush') { /* low over you at its full pace, and gone: it does nothing, but you feel it go by */
     pace(e, LV.rush.v, dt, 20); const D0 = P.D ?? 9; ride(f, tg, dt); if (D0 > 9 && P.D <= 9) say('lv_dive', e.head, 1); if (D0 > 0 && P.D <= 0 && tg && !air) { G.cam?.shake(0.45); if (tg.grounded && !tg.down) { tg.vel.x += P.dx * 3; tg.vel.z += P.dz * 3; } } if (P.D < P.end) after(f, tg);
   } else if (e.state === 'dive') {
-    const T = LV.dive.tell / q; if (!e.said) { e.said = true; say('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
+    const T = LV.dive.tell / (P.sting ? 1 : q) /* one who shot it is always given the same time, long enough to draw */; if (!e.said) { e.said = true; say('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
     if (e.t < T) pace(e, 0.9, dt, 34); else { if (!e.did) { e.did = true; say('lv_dive', e.head, 1); e.hit = new Set(); } pace(e, P.D > -2.5 ? LV.dive.v * q : P.D > -13 ? LV.dive.slow : 8, dt, P.D > -2.5 ? LV.dive.acc : 60); }
     ride(f, tg, dt); if (e.did && e.v > 9) for (const o of marks(f)) { if (e.hit.has(o)) continue; const h = e.body.nose; const d = Math.min(Math.hypot(o.pos.x - h.x, o.pos.z - h.z), Math.hypot(o.pos.x - e.head.x, o.pos.z - e.head.z)); if (d < LV.dive.r && o.pos.y < e.head.y + 0.9 && o.pos.y + o.height > e.head.y - 0.95) { e.hit.add(o); hits(f, o, DIVE, o.pos.x, o.pos.y + 1.1, o.pos.z, o.pos.x - P.dx * 2 - (o.pos.x - e.head.x) * 0.5, o.pos.z - P.dz * 2 - (o.pos.z - e.head.z) * 0.5, OVER, true); } }
     if (P.D < P.end) after(f, tg);
@@ -335,7 +337,7 @@ export function mind(f, dt, tg) {
     } else { e.blow = 0; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 5 ? 11 : P.D > -11 ? LV.glide.v : 14, dt, 18); }
     ride(f, tg, dt); if (P.D < P.end) { e.ox = undefined; e.blow = 0; after(f, tg); }
   } else if (e.state === 'glide') { pace(e, P.D > 4 ? 10 : P.D > -11 ? LV.glide.v * (0.85 + 0.15 * q) : 14, dt, 16); ride(f, tg, dt); if (P.D < P.end) after(f, tg); }
-  else if (e.state === 'aim') { const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, Math.min(held(e, LV.come.v), Math.sqrt(9 + 48 * left)), dt, 30); if (along(e, dt)) { if (tg && !air && inHall(tg) && tg.pos.distanceTo(e.head) < 26) { to(e, 'ball'); e.pass = null; } else choose(f, tg); } }
+  else if (e.state === 'aim') { const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, Math.min(held(e, LV.come.v), Math.sqrt(9 + 48 * left)), dt, 30); if (along(e, dt)) { if (tg && !air && !gone(tg) && tg.pos.distanceTo(e.head) < 26) { to(e, 'ball'); e.pass = null; } else choose(f, tg); } }
   else if (e.state === 'ball') { /* it hangs where it is, turning to you as a snake does, and lets go */
     const T = LV.ball.tell / q; if (!e.said) { e.said = true; say('lv_fill', e.head, 1); } if (tg) { const l = tg.pos.distanceTo(e.head) || 1; pace(e, 0.8, dt, 24); _a.set((tg.pos.x - e.head.x) / l, clamp((tg.pos.y + 1 - e.head.y) / l, -0.5, 0.5), (tg.pos.z - e.head.z) / l); const st = e.v * dt; if (clear(e.head.x + _a.x, e.head.y + _a.y, e.head.z + _a.z, 0.6)) moveTo(e, e.head.x + _a.x * st, e.head.y + _a.y * st, e.head.z + _a.z * st); e.dir.lerp(_a, 1 - Math.exp(-5 * dt)).normalize(); }
     if (e.t > T && !e.did) { e.did = true; if (tg) loose1(f, tg, air); } if (e.t > T + 0.45) { if (air) { e.nextAir = G.t + LV.air.gap; e.airHit = false; e.airK = 'stoop'; hunt(f); } else after(f, tg); }
@@ -460,7 +462,7 @@ export function attachLeviathan(f) {
   f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   Object.defineProperty(f, 'armor', { get: () => { const k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; return k === 'open' || k === 'gape' ? 0 : k[0] === 's' ? LV.web : spent(f) ? LV.low : LV.bone; }, set() {}, configurable: true });
   f.centre = (o) => o.copy(f.aimAt || body.heart); f.headPos = (o) => o.copy(body.head);
-  const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy = p.y; e.hz = p.z; };
+  const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy = p.y; e.hz = p.z; if (gaping(f)) f.mode = k === 'gape' ? 'stagger' : 'move'; /* into its open mouth is a telling blow, as into one that reels, and nowhere else on it is */ };
   f.within = (x, y, z, pad = 0) => { _e.set(x, y, z); const k = touch(f, _e, pad); if (k) felt(k, _e); return !!k; };
   /* a blade goes for a sail, or for what is laid bare, before the bone it meets on the way */
   f.swept = (att, b0, t0, b1, t1, o) => { let best = null; for (let s = 1; s <= 3 && (!best || best === 'bone'); s++) for (let k = 0; k <= 7; k++) { const u = s / 3, w = k / 7 * 1.12; _a.lerpVectors(b0, b1, u); _b.lerpVectors(t0, t1, u); _a.lerp(_b, w); const q = touch(f, _a, 0.14); if (q && (!best || q !== 'bone')) { best = q; o.copy(_a); if (q !== 'bone') break; } } if (best) felt(best, o); return !!best; };
