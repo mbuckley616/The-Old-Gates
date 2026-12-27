@@ -52,17 +52,21 @@ try {
   t.check('dying in a jump begins it again; the music breaks off at the death and is taken up when you rise; one death screen, which comes after the fall and whose button brings you back', dead.was && !dead.dead && dead.back && dead.hp && dead.zone === 'gate' && !dead.early && !dead.words && dead.screen === 'death' && !dead.after
     && /^(gate|boss|battle|dread)$/.test(dead.alive) && dead.broke === 'none!' && dead.lying === 'none!,none' && /^(gate|boss|battle|dread)$/.test(dead.risen), JSON.stringify(dead));
 
-  const all = await page.evaluate(async () => {
+  /* ten at a time, with a breath after each: all of them in one call left the browser no moment to let go of what the last one
+     had made, and the page climbed to 9.4 GB, near all a runner has (27 Dec 2026: *Target page, context or browser has been closed*; Session 3744) */
+  const all = [], every = await page.evaluate(() => G.jumps);
+  for (let at = 0; at < every.length; at += 10) all.push(...await page.evaluate(async (ids) => {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];
-    for (const id of G.jumps) {
+    for (const id of ids) {
       const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
       out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
         hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ || p.mode === 'dive' /* or under water (dive-deep; Session 3614) */ });
+      await new Promise((r) => setTimeout(r, 0));
     }
     return out;
-  });
+  }, every.slice(at, at + 10)));
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
-  t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
+  t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && all.length === every.length && bad.length === 0, JSON.stringify(bad));
 
   /* a moving deck carries who stands on it (world/deck.js; Session 3698): through a turn at full sail the player, given no
      key, stays on the plank they stood on; and with the flag gone nothing of the ship is left in the vale */
