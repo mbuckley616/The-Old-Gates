@@ -97,7 +97,7 @@ try {
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); G.run(4, 1 / 60);
     out.keys = half && Talk.id === 'bram' && H.tText.textContent === H.full && H.tOpts.classList.contains('show');
     /* and the keys' arrows move the light as the cross does: up from the first is the last, the farewell; Enter takes it, and one still held down from before does not (Session 3779) */
-    const kd = (code, repeat) => window.dispatchEvent(new KeyboardEvent('keydown', { code, repeat, bubbles: true })); H.lightTo(0); kd('ArrowUp', false); out.arrows = H.lit === H.nOpts - 1; kd('Enter', true); out.arrows = out.arrows && Talk.id === 'bram'; kd('Enter', false); out.arrows = out.arrows && Talk.id === null; Talk.close(); G.run(20, 1 / 30);
+    const kd = (code, repeat) => { for (const k of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(k, { code, repeat, bubbles: true })); }; H.lightTo(0); kd('ArrowUp', false); out.arrows = H.lit === H.nOpts - 1; kd('Enter', true); out.arrows = out.arrows && Talk.id === 'bram'; kd('Enter', false); out.arrows = out.arrows && Talk.id === null; Talk.close(); G.run(20, 1 / 30);
     /* Start is the pause; down and A open the settings; up lights a row and left changes it; a lean that is held steps again */
     tap(START); out.pause = G.Panels.current + ':' + lit(); tap(DOWN); out.down = lit(); tap(A); out.settings = G.Panels.current;
     const fx = S.sfx; tap(UP); out.row = (document.querySelector('.pn-set label.is-on') || {}).textContent; tap(LEFT, 2); out.less = +(fx - S.sfx).toFixed(2);
