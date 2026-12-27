@@ -21,7 +21,7 @@ import { People, peopleOn } from '../actors/people.js';
 
 export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _o = {}, _q = { x: 0, z: 0 }, _w = {};
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _o = {}, _q = { x: 0, z: 0 }, _w = {}, _s = { x: 0, z: 0 };
 const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
 /* ---------------- what the hands do ----------------
@@ -85,6 +85,7 @@ export class Townsfolk {
     this.at = {}; const outer = {};
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
+    this.clear();
     for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; }
     this.net = net(WAYS, outer);
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
@@ -92,6 +93,12 @@ export class Townsfolk {
     this.root = new THREE.Group(); this.root.name = plan.name; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
   }
+  /* Nobody stands in a thing (Session 3797). A place is a pair of numbers, and what is built round it is moved by others: a place found inside
+     something solid is moved out of it by up to half a metre as the crowd is made. `stuck` is who is left in one, asked for by the
+     suites; `node tools/inside.mjs` looks at everybody, every quarter of an hour, against what is drawn as well */
+  clear() { for (const id in this.at) { const a = this.at[id]; if (a.hide || a.seat || a.kneel || a.edge !== undefined || a.y !== undefined) continue; const v = this.out(a); if (v && v.d < 0.5) { if (a.yaw === undefined && !a.to) a.yaw = 0; a.x = v.x; a.z = v.z; } } }
+  out(a) { const y = this.stand(a.x, a.z, a), v = { x: a.x, z: a.z }; this.zone.resolve(v, 0.2, y + (a.seat || 0), 1.5); v.d = Math.hypot(v.x - a.x, v.z - a.z); return v.d > 0.02 ? v : null; }
+  stuck() { const L = []; for (const id in this.at) { const a = this.at[id]; if (a.hide || a.raft) continue; const v = this.out(a); if (v && v.d > 0.06) L.push(id + ' ' + a.x.toFixed(1) + ',' + a.z.toFixed(1) + ' by ' + v.d.toFixed(2)); } return L; }
   /* a day's hours are when they are looked for at each place, so they leave as long before it as the walk takes; and nobody leaves
      a place before they have been at it a while */
   times() {
@@ -214,7 +221,10 @@ export class Townsfolk {
      city. It has known its floors by their squares since Session 3580, and finding the ones to lend was by then the dearer: Session 3778) */
   lend(x, z, fn) { return fn(); }
   /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
-  stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of this.plan.DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
+  stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of this.plan.DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]);
+    const y = this.zone.groundAt(x, z, heightAt(x, z) + 1.4), v = _s; v.x = x; v.z = z; this.zone.resolve(v, 0.2, y, 1.5); if (Math.hypot(v.x - x, v.z - z) < 0.2) return y;
+    /* (inside something: a flight of steps stands higher over its land than that. The next floor up, if one can be stood on) */
+    for (const up of [1.4, 2.2, 3.2, 4.4, 5.6]) { const q = this.zone.groundAt(x, z, y + up); if (q <= y + 0.8) continue; v.x = x; v.z = z; this.zone.resolve(v, 0.2, q, 1.5); if (Math.hypot(v.x - x, v.z - z) < 0.2) return q; } return y; }
   footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
   heading(c) { if (c.feet && !c.feet.away && c.feet.rest > 0 && this.fights.length) return faceTo(c.gx, c.gz, this.fights[0].pos.x, this.fights[0].pos.z); if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
 

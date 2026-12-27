@@ -661,6 +661,10 @@ function trader(M, zone, out) {
   M.ink(C.iron).box(cx, 1.5, -d - 0.11, 0.05, 0.07, 0.015);
   M.ink(C.wood, SURF.wood).box(cx, 0.92, -d - 0.3, hw + 0.15, 0.04, 0.3); M.ink(C.woodD, SURF.wood); for (const s of [-1, 1]) M.quad([cx + s * hw, 0.4, -d - 0.02], [cx + s * hw, 0.9, -d - 0.55], [cx + s * hw, 0.9, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02]).quad([cx + s * hw, 0.9, -d - 0.55], [cx + s * hw, 0.4, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02], [cx + s * hw, 0.9, -d - 0.02]);
   { const q = P(cx, -d - 0.3); zone.box(q[0], q[1], hw + 0.15, 0.3, h.yaw, F + 0.5, F + 0.96); }
+  /* and on the shelf what he sells (hearthwick-sellers.js; Session 3798): a coil of rope, two bolts of cloth, arrows stood in a jar, a loaf or two */
+  { const y = 0.96, z = -d - 0.32; for (const k of [0, 1, 2]) M.ink([0xb59b6b, 0xa48a5c, 0xb59b6b][k], SURF.thatch, 0.06).drum(cx - 1.15, y + k * 0.075, z, 0.21 - k * 0.015, 0.21 - k * 0.015, 0.07, 10); M.ink(0x3f5a78, SURF.cloth, 0.05).box(cx - 0.45, y + 0.075, z, 0.3, 0.075, 0.16, 0.06).ink(0x7a3a34, SURF.cloth, 0.05).box(cx - 0.42, y + 0.215, z, 0.28, 0.065, 0.15, -0.08);
+    M.ink(0x8a5a36, SURF.plain, 0.05).drum(cx + 0.3, y, z, 0.1, 0.13, 0.28, 8, false); for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 0.025 + 0.025 * (i % 3), x1 = cx + 0.3 + Math.sin(a) * r, z1 = z + Math.cos(a) * r; M.ink(0xa98452, SURF.wood, 0.08).box(x1, y + 0.36, z1, 0.007, 0.33, 0.007).ink(i % 3 ? 0xe9e4d8 : 0xb23a2a, SURF.plain, 0.05).box(x1, y + 0.61, z1, 0.028, 0.07, 0.004).box(x1, y + 0.61, z1, 0.004, 0.07, 0.028); }
+    for (const [x1, k] of [[0.8, 1], [1.12, 0.9]]) M.ink(0xb0793c, SURF.plain, 0.08).drum(cx + x1, y, z, 0.13 * k, 0.15 * k, 0.05, 9, false).drum(cx + x1, y + 0.05, z, 0.15 * k, 0.05, 0.08, 9); }
   pent(M, [cx + hw + 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.35, -d - 1.15], [cx - hw - 0.4, 2.68, -d], [cx + hw + 0.4, 2.68, -d], C.tile[2]);
   /* the sign on its bracket: a pair of scales, gilt on dark green */
   M.ink(C.iron).box(-1.2, 3.4, -B.D - 0.5, 0.025, 0.025, 0.5); M.ink(0x243a2c, SURF.wood, 0.04).box(-1.2, 2.95, -B.D - 0.6, 0.03, 0.34, 0.36); M.ink(C.gilt, SURF.plain, 0.04);

@@ -1,0 +1,718 @@
+{
+ "name": "Hodge, who has lost his hare",
+ "title": "Draft, 27 Dec. The ring fort in the vale. The village has burned and you have been to the top of the Wind gate. A post rider sits by the old stone; his hare, as big as a horse, bolted in the fire with her saddle on.",
+ "kind": "draft",
+ "order": 120,
+ "build": "",
+ "at": "2026-12-27T22:00:00.000Z",
+ "src": "docs/story/talk/draft-sitter-hodge.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You put him off, or have not caught her",
+   "to": "still"
+  },
+  {
+   "when": "The stone woke for you before you caught her",
+   "to": "ahead"
+  },
+  {
+   "when": "You have caught her",
+   "to": "caught"
+  },
+  {
+   "when": "The stone has woken",
+   "to": "woke"
+  },
+  {
+   "when": "Any time after",
+   "to": "after"
+  },
+  {
+   "when": "After, if you told Orla: once",
+   "to": "fireout"
+  },
+  {
+   "when": "After, if you said nothing to Orla: once",
+   "to": "chair"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is sitting against the old stone with one boot on."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Did you pass a hare? Saddled. She’d have been going the other way."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "A hare the size of a horse?",
+     "to": "her",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "No.",
+     "to": "her",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "her": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s Dorcas. I’m Hodge. I ride her for the post, and for anybody who’ll pay. I cut her rope when the inn caught, and we left by different doors."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s on the saddle?",
+     "to": "bag",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why wait here?",
+     "to": "wait",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve bread, if you want it.",
+     "to": "bread",
+     "when": "you have a loaf, and have not given him one",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bag": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The post. There’s four in there for Ashenmoor. I know where three of them went."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why wait here?",
+     "to": "wait",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wait": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She comes past about once an hour. I whistle. She looks at me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why by the stone?",
+     "to": "stone",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve bread, if you want it.",
+     "to": "bread",
+     "when": "you have a loaf, and have not given him one",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "stone": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It wants company. The mages’ guild pays for her oats, so when I’m this way I sit with it. Nine years now. It’s a good one to lean on."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What does it do?",
+     "to": "does",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s on the saddle?",
+     "to": "bag",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "does": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I put that in a letter once, to their tower. I’d have been the one bringing the answer. I never brought one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s on the saddle?",
+     "to": "bag",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bread": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He eats most of it standing up. The crust goes in his pocket."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s hers."
+    }
+   ],
+   "does": [
+    "You give him a Barley Loaf"
+   ],
+   "opts": [
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Don’t run after her. Everybody runs after her. Shut the gates in the field walls; she can jump a gate, but she won’t with the bag on.\n\nThen get her in here, and I’ll stand in the gap."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "still": {
+   "say": [
+    {
+     "when": "New · you have only just begun, or put him off",
+     "text": "She’s still out there. You can hear the stirrups."
+    },
+    {
+     "when": "New · she has outrun you once",
+     "text": "That was her walking."
+    },
+    {
+     "when": "New · she has outrun you again",
+     "text": "She let you get that close so she could have a look at you."
+    },
+    {
+     "when": "New · you left a gate open",
+     "text": "There’s a gate open. She found it before I did."
+    },
+    {
+     "when": "New · you have been a long time at it",
+     "text": "Sit down a minute. She will, if you do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve bread, if you want it.",
+     "to": "bread",
+     "when": "you have a loaf, and have not given him one",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll catch her.",
+     "to": "go",
+     "when": "you put him off before",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "I’ll try again.",
+     "to": null,
+     "when": "you have begun",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ahead": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is looking at the place where you were. Then he points at Dorcas."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Whatever that was, do it again. That way."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll try again.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "caught": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He comes up slowly and puts his face against her neck."
+    },
+    {
+     "when": "you gave him bread",
+     "text": "He gives her the crust out of his pocket."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Look at you. Look at the state of you. No, not you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are the letters all there?",
+     "to": "letters",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She’s a fine animal.",
+     "to": "fine",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "letters": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He counts them twice."
+    }
+   ],
+   "say": [
+    {
+     "when": "New · the stone has not woken yet",
+     "text": "All there. She’s sat on one.\n\nPut your hand on the stone, if you like, while you get your breath. People do."
+    },
+    {
+     "when": "New · it has",
+     "text": "All there. She’s sat on one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You get your breath.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "fine": {
+   "say": [
+    {
+     "when": "New · the stone has not woken yet",
+     "text": "Don’t. She can hear you.\n\nPut your hand on the stone, if you like, while you get your breath. People do."
+    },
+    {
+     "when": "New · it has",
+     "text": "Don’t. She can hear you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You get your breath.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "woke": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He has stopped with a strap in his hand."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You were there. And then you were over there."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I ran.",
+     "to": "ran",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "The stone was warm.",
+     "to": "hand",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ran": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I ride a hare. I’ve seen running."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The stone was warm.",
+     "to": "hand",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hand": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He lays his palm on it, and then the back of his hand, as you would to a child’s forehead."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Cold. Well, it knows me; I’ve eaten my dinner off it for nine years.\n\nSo they do wake. I always tell people they do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m sorry.",
+     "to": "sorry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Are there others?",
+     "to": "mark",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sorry": {
+   "say": [
+    {
+     "when": "New",
+     "text": "What for? I’ll have this story in every inn from here to the Coast."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are there others?",
+     "to": "mark",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mark": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s one in the lake at Ironhaven, on top of a drowned spire. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling."
+    }
+   ],
+   "does": [
+    "The lake’s stone is marked on your map"
+   ],
+   "opts": [
+    {
+     "label": "Thirty years?",
+     "to": "post",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go and look.",
+     "to": "post",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "post": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Give her this. It’s from her daughter. I’ve taken her one every quarter, and I’ve never had one to bring back."
+    }
+   ],
+   "does": [
+    "You have the Letter for Orla",
+    "The Post Is Late ends"
+   ],
+   "opts": [
+    {
+     "label": "I’ll see she gets it.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Can I ride Dorcas?",
+     "to": "ride",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ride": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’d have to ask her. I still do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’s eating. I’m letting her. The post can be late."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Can I ride Dorcas?",
+     "to": "ride",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "fireout": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I took the oil out to Orla. Nobody there. I left it where the fire was. I didn’t know what else you do with it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "chair": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Orla’s written for a chair. A second one. On a hare."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
