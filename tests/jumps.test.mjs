@@ -77,6 +77,18 @@ try {
   t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.2 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
   t.check('two enemies aboard go through the change with her, each once, where they stood and as hurt as they were, and fight on in the Coast', sea.crew.join(' ') === '1,1,coast,true,true,true 1,1,coast,true,true,true' && sea.fight === 'true,true', JSON.stringify([sea.crew, sea.fight]));
 
+  /* the swell of the open sea (Session 3805): she rides it and nothing on her deck slides, a jump comes down on its plank, a swimmer is as high as the water is, the view is never
+     turned or tilted by it, and every other water is flat */
+  const swell = await page.evaluate(async () => {
+    const { Swell } = await import('/src/world/swell.js'), { waterAt } = await import('/src/world/land.js'); G.jump('sea-rough'); G.S.w.shipGuests = true; const s = G.sail, p = G.player, D = s.ship.deck, v = p.pos.clone(), at = () => p.pos.clone().applyMatrix4(D.inv), put = (x, y, z) => { D.world(x, y, z, v); p.pos.copy(v); p.vel.set(0, 0, 0); G.run(20, 1 / 30); };
+    G.run(10, 1 / 30); s.letGo(); put(1.6, 2.2, -2); let a = at(), lo = 9, hi = -9, lean = 0, off = 0; const see = [G.cam.yaw - s.yaw, G.cam.pitch], hp = p.hp;
+    for (let i = 0; i < 600; i++) { G.step(1 / 30); lo = Math.min(lo, s.y); hi = Math.max(hi, s.y); lean = Math.max(lean, Math.abs(s.pitch), Math.abs(s.roll)); if (p.deck !== D || !p.grounded) off++; }
+    const o = { slid: at().distanceTo(a), rise: hi - lo, lean, off, view: Math.abs(G.cam.yaw - s.yaw - see[0]) + Math.abs(G.cam.pitch - see[1]) }; a = at(); G.tap('jump'); G.run(45, 1 / 30); o.jump = at().distanceTo(a);
+    D.world(9, 0, 3.4, v); p.pos.copy(v); let wet = 0, tl = 9, th = -9; for (let i = 0; i < 300; i++) { G.step(1 / 30); if (i > 30) { wet = Math.max(wet, Math.abs(p.pos.y + 1.25 - Swell.at(p.pos.x, p.pos.z))); tl = Math.min(tl, p.pos.y); th = Math.max(th, p.pos.y); } }
+    o.wet = wet; o.bob = th - tl; o.hurt = hp - p.hp; G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; G.jump('ship-shore'); G.run(2, 1 / 30); o.flat = waterAt(600, 400) === 0 && Swell.k === 0 && !G.water.mesh.material.defines.ROUGH; G.S.w.flags.ship = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */
@@ -1487,11 +1499,13 @@ try {
         for (const o of t.places) { const a = o !== q && A.doorOf(o); if (a && !/^[A-Z].*\.$/.test(A.sentence(t, q, { ...a, within: false })) || a && /undefined|NaN/.test(A.sentence(t, q, { ...a, within: false }))) bad.push(t.id + ':' + o.id + '>' + q.id); }
       }
     }
-    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
-    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close();
+    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.cam.pitch = 0.3; G.run(5, 1 / 30); const had = [G.cam.yaw, G.cam.pitch]; G.tap('interact'); G.run(4, 1 / 30); out.first = Talk.view ? Talk.view.options.join('|') : ''; Talk.pick(0); G.run(40, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
+    /* who speaks is the picture: the head near the middle and wholly over the page (game/talkview.js; Session 3806) */
+    { const V = G.talkView.V, H = V.head.clone().project(G.camera), top = document.querySelector('.talk').getBoundingClientRect().top / innerHeight, half = 0.17 / (V.head.distanceTo(G.camera.position) * 2 * Math.tan(G.camera.fov * Math.PI / 360)); out.face = [H.x / 2 + 0.5, 0.5 - H.y / 2 + half, top].map((v) => +v.toFixed(2)); }
+    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close(); out.back = Math.abs(G.cam.yaw - had[0]) < 1e-6 && G.cam.pitch === had[1];
     const m = A.asked(); G.go(m.x, m.z + 3); G.run(5, 1 / 30); out.gone = S.c.asked === null && marks() === n0; G.noDraw = was; out.bad = bad.join(' '); out.errs = G.errs.length; return out;
   });
-  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate lists eight and an end; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.list === 9 && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
+  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate asks first and then lists eight and an end, his face near the middle and over the page, and the view is given back as it was; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.first === 'I’m looking for a place.|Nothing.' && ways.list === 9 && ways.face[0] > 0.4 && ways.face[0] < 0.6 && ways.face[1] < ways.face[2] && ways.back && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the

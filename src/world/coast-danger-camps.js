@@ -22,7 +22,7 @@ function cart(zone) {
   S.crate(4.4, 5.9, 0.42, 0.3); S.crate(5.4, 6.3, 0.36, 0.9); S.crate(4.5, 5.9, 0.28, 0.7, 0.84); S.sack(-6.6, 0.6); S.sack(-6.2, 0.1, 0.85); S.sack(3.9, 6.8);
   /* the King's own signpost, pulled up for firewood: half of it is burnt */
   { const P = S.put(-2.2, -0.9, 0.7); M.ink(WOOD[2], SURF.wood, 0.1); beam(M, P(-0.2, 0.09, -1.3), P(0.1, 0.09, 1.2), 0.15, 0.15); M.ink(0xcfc4a4, SURF.wood, 0.05); S.box(P, 0.5, 0.05, -0.7, 0.6, 0.03, 0.16, 0.1); M.ink(0x1e1a17, SURF.wood, 0.1); beam(M, P(0.1, 0.09, 1.2), P(0.12, 0.1, 1.6), 0.14, 0.14); }
-  S.chest(-3.6, 4.4, 0.2, { reach: 1, lock: 1 }); return S;
+  S.chest(-4.75, 4.6, 0.2, { reach: 1, lock: 1 }); return S;
 }
 /* a party from the capital had come out to eat on the grass. The cloth, the plate and the candlestick are as they left them */
 function picnic(zone) {
