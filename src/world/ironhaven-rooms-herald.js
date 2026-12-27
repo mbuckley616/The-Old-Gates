@@ -19,7 +19,7 @@ import { SURF } from './kit.js';
 import { Fit, Light, C } from './ironhaven-rooms-square-kit.js';
 import { gloomVolume } from '../render/gloom.js';
 import { under } from './under.js';
-import { DAY } from './ironhaven-rooms.js';   /* (that module imports this one: read only once the game is running) */
+import { DAY } from './roomkit.js';   /* (that module imports this one: read only once the game is running) */
 
 const ID = 'iron-herald', H1 = 6.4, U = 6.86, H2 = 15.4, X0 = -23.1, XG = -5.1, XU = -0.5, XP = 0.7, Z = 17.5, PZ = 8.2;
 const BAYS = [-15, -10, -5, 0, 5, 10, 15], BACK = [-15.67, -10.44, -5.22, 0, 5.22, 10.44, 15.67];

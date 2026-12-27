@@ -9,10 +9,11 @@ import * as Land from './land.js';
 const UP = 0.46, DOWN = 0.03, C = 2;   /* the squares it is looked up by: m */
 const PAVED = /^ironhaven:(kingsway|lowtown:(paving|inn|hall)|hammers:yard|garrison:paving|close:paving|barracks|garrison|chapel|guild|causeway|wall|greens|keep|stair|beacon)$/;
 
-export function layFooting(g, zone) {
+/* (`paved`: which meshes are paving, by name. The Gilded Coast hands its own: world/coast-parts.js) */
+export function layFooting(g, zone, paved = PAVED) {
   const T = [], bins = new Map(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   g.traverse((m) => {
-    if (!m.isMesh || !PAVED.test(m.name)) return;
+    if (!m.isMesh || !paved.test(m.name)) return;
     m.updateWorldMatrix(true, false);
     const A = m.geometry.attributes.position.array, I = m.geometry.index && m.geometry.index.array, n = I ? I.length : A.length / 3, e = m.matrixWorld.elements, q = new Float64Array(9);
     for (let i = 0; i < n; i += 3) {

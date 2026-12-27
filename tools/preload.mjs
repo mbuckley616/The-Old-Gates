@@ -16,7 +16,7 @@ const ROOTS = ['src/main.js', 'src/ui/panels.js', 'src/core/audio.js'];   /* mai
 /* What comes after the start, all at once in its turn (world/far.js; Session 3669): the same list for it, under a `rel` no
    browser knows, so that it waits. The short script under the list in index.html turns it on for a link that opens there, and
    world/far.js when the first frame is out */
-const LATER = ['src/world/ironhaven-all.js'];
+const LATER = ['src/world/ironhaven-all.js', 'src/world/coast-all.js'];
 const OPEN = '<!-- preload: made by tools/preload.mjs, never by hand -->', SHUT = '<!-- /preload -->';
 
 /* every module reached from ROOTS, by its path from the front page */

@@ -1,0 +1,25 @@
+// What a ship is heard to do (game/sail.js; Session 3698): the water along her side, her timbers working, canvas as it fills,
+// the wheel, and what she touches. Worked out in code as the game's sounds are; the primitives are the audio's own, handed in
+// (core/audio.js). Every level is a first guess that nobody has heard in the game.
+const j = () => 0.94 + Math.random() * 0.12;
+export function shipSounds(def, { tone, hiss, trem, filt }) {
+  /* a long timber working against another: a low note that sticks and slips */
+  def('ship_creak', 0.9, 0.16, (v, t, p) => { const am = trem(v, t, 0.8, 17 * j(), 0.8, filt(v, 'bandpass', 520 * p * j(), 2.2)); tone(v, t, { type: 'sawtooth', f: 118 * p * j(), to: 92 * p, dur: 0.7, a: 0.16, hump: 1, vol: 0.4, dest: am }); tone(v, t + 0.12, { type: 'triangle', f: 236 * p * j(), to: 262 * p, dur: 0.45, a: 0.12, hump: 1, vol: 0.12, dest: am }); });
+  /* canvas dropped, shaking, and then filled: a flutter and a soft heavy clap */
+  def('ship_canvas', 1.3, 0.1, (v, t, p) => { for (let i = 0; i < 6; i++) hiss(v, t + i * 0.11 * j(), { buf: 'pink', f: 480 * p * j(), q: 0.8, dur: 0.09, a: 0.015, hump: 1, vol: 0.28 }); hiss(v, t + 0.72, { buf: 'pink', ft: 'lowpass', f: 700 * p, to: 180, q: 0.6, dur: 0.34, a: 0.03, vol: 1 }); tone(v, t + 0.73, { f: 74 * p, to: 42, dur: 0.24, vol: 0.5 }); });
+  /* and gathered up again: rope through a block, and the cloth going quiet */
+  def('ship_furl', 1, 0.1, (v, t, p) => { for (let i = 0; i < 7; i++) hiss(v, t + i * 0.1, { f: 1500 * p * j(), q: 2.4, dur: 0.05, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 620 * p, to: 320, q: 0.7, dur: 0.8, a: 0.2, hump: 1, vol: 0.4 }); });
+  /* a spoke of the wheel passing: a wooden tick with the tiller's rope behind it */
+  def('ship_wheel', 0.13, 0.05, (v, t, p) => { hiss(v, t, { f: 1250 * p * j(), q: 4, dur: 0.03, vol: 0.4 }); tone(v, t, { type: 'triangle', f: 310 * p * j(), to: 240, dur: 0.05, vol: 0.2 }); });
+  /* her keel on sand: a long soft grind */
+  def('ship_ground', 1.4, 0.12, (v, t, p) => { hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420 * p, to: 150, q: 0.7, dur: 1.2, a: 0.1, hump: 1, vol: 1.3 }); hiss(v, t, { buf: 'pink', f: 900 * j(), to: 420, q: 0.9, dur: 0.9, a: 0.08, hump: 1, vol: 0.3 }); });
+  /* and on rock with way on: one deep knock, and everything aboard after it */
+  def('ship_rock', 1.5, 0.25, (v, t, p) => { tone(v, t, { f: 82 * p, to: 34, dur: 0.5, vol: 1 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900, to: 160, q: 0.6, dur: 0.35, vol: 1.2 }); for (const [a, f] of [[0.05, 700], [0.16, 430], [0.3, 560], [0.46, 380]]) { hiss(v, t + a, { f: f * j(), q: 3, dur: 0.06, vol: 0.5 }); tone(v, t + a, { type: 'triangle', f: f * 0.45 * j(), to: f * 0.3, dur: 0.09, vol: 0.25 }); } });
+}
+/* the water along her side, for as long as she has way on: `k`, 0 to 1, how much. The low rush of the hull, and the hiss of foam
+   over it that only speed opens */
+export function buildHull(root, L, { biq, gainTo, loopSrc, lfo, NOISE }) {
+  const body = biq('bandpass', 260, 0.5, gainTo(1.1, root)), top = gainTo(0.05, root), foam = biq('highpass', 1700, 0.4, top); L.body = body.frequency; L.top = top.gain;
+  return [loopSrc(NOISE.brown, body, 1), loopSrc(NOISE.pink, foam, 0.8), lfo(0.23, 0.22, root.gain), lfo(0.61, 0.1, root.gain), lfo(0.17, 60, body.frequency)];
+}
+export function toneHull(L, k, now) { L.body.setTargetAtTime(200 + 330 * k, now, 0.4); L.top.setTargetAtTime(0.03 + 0.34 * k * k, now, 0.4); }
