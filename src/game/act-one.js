@@ -11,7 +11,7 @@
 // stone seen or an enemy killed before you were sent is not lost. In the world's: the flags `act`, `burned`, `faolchu`, `act_bram`.
 import { G } from './ctx.js';
 import { S, flag, setFlag, give, take, count, earn, note, standHorse, ITEMS } from './state.js';
-import { QUESTS, stage, setStage } from './quests.js';
+import { QUESTS, stage, setStage, active } from './quests.js';
 import { MARKS } from '../world/layout.js';
 import { REGIONS, regionOf } from '../world/regions.js';
 import { kept } from './lodging.js';
@@ -32,12 +32,13 @@ const CUT = [
   /* and the two first errands, which go to the Deepwood's small gate and not in at the barred north door (Session 3710) */
   ['The door in the north wall. The Crown calls it the Dungeon of Shadows and keeps a camp at its foot, and things walk out of it by night all the same. The uncleared, we call them. I’ve asked the council thirty years to take that door seriously.\n\nSo. Go in. Put', 'Things walk by night. The uncleared, we call them.\n\nSo. Put'],
   ['\n\nNorth over the bridge, then under the cliff. You can’t miss it. Nobody ever has.', ''],
-  ['Put down five of the uncleared inside the north door', 'Put down five of the uncleared'],
+  ['Put down five of the uncleared inside the north door', 'Put down five of the uncleared in the Lesser Gate, west in the Deepwood'],
   [' inside the north door — the Dungeon of Shadows, by the Crown’s name for it', ''],
   [' The door is north over the bridge, under the cliff.', ''],
   ['In the deep of the north one, at the end of the nave, there', 'In the deep of one there'],
   ['The end of the nave. ', ''],
-  ['Reach the ring of marks at the end of the nave', 'Reach the ring of marks'],
+  ['Take the north road to Ironhaven', 'Take the road to Ironhaven: west into the Deepwood, then north'],
+  ['Reach the ring of marks at the end of the nave', 'Reach the ring of marks at the bottom of the Lesser Gate, in the Deepwood'],
   [' at the nave’s end', ''],
   [', and you came out of the north door yesterday', ''],
   /* and where Aldwyn sends you to Captain Brynn, who has nothing for you until the Wind gate is climbed (his word of 27 Dec 2026: it comes
@@ -51,7 +52,9 @@ export function told(text) { if (!acting() || typeof text !== 'string') return t
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
 
 /* ---- the three who are to be seen to, and the Mark: bits of the last quest's `n` */
-export const BIT = { bram: 1, oswin: 2, edna: 4, mark: 8 }, THREE = 7;
+export const BIT = { bram: 1, oswin: 2, edna: 4, mark: 8, name: 16 }, THREE = 7;
+/* the names Aldwyn gives to one who asks him that way: the last page is written by whether he did */
+let named = false;
 const rec = (q) => S.c.quests[q] || (S.c.quests[q] = { s: 0, n: 0 });
 export const has = (k) => !!(S.c.quests[SPINE.home] && S.c.quests[SPINE.home].n & BIT[k]);
 /* a stage moved on with its `n` kept (setStage empties it) */
@@ -68,7 +71,7 @@ Object.assign(QUESTS, {
     20: { obj: 'Return to Aldwyn', mark: 'act_aldwyn', log: 'The sigils at the Crypt are damaged. Not weathered — chipped, cracked, OVERWRITTEN. New strokes cut on top of the original work, fresh enough the dust hasn’t filled them. Aldwyn needs to see what I saw. Walking back to Ironhaven.' },
     100: { log: 'Months, not centuries. Aldwyn says someone is down there working — making the bindings fail faster. He’s bringing it to Lord Caldric tonight. Captain Brynn at the gatehouse will have orders for me by morning.' } } },
   /* the climb (Session 3710). It has no words of his yet: its name is the approved page's, its one line the name of the place, and it writes nothing down */
-  wind_gate: { name: 'The Wind Gate', story: true, stages: { 10: { obj: 'The North Door', mark: 'act_north' }, 100: {} } },
+  wind_gate: { name: 'The Wind Gate', story: true, stages: { 10: { get obj() { return barred() ? 'Show the sealed paper to Captain Ronan at the North Door, above Ashenmoor. It is your leave to go in' : 'Climb the Wind Gate to the ring of marks at its end'; }, mark: 'act_north' }, 100: {} } },
   caldric_order: { name: 'Lord Caldric’s Commission', story: true, stages: {
     5: { obj: 'Speak with Captain Brynn at the gatehouse', mark: 'act_brynn' },
     10: { obj: 'Clear the lower floor of the Vault of the Tide', mark: 'act_vault', get count() { return EIGHT; } },
@@ -85,7 +88,8 @@ Object.assign(QUESTS, {
     30: { get obj() { return left().map((q) => q[1]).join('. ') || 'Return to Edna for the rubbing'; }, mark: 'act_three', log: 'The thing in the square is dead. Wolf-shaped, near enough, but the proportions were wrong from the shoulders down — too much chest, the back arched like a horse rather than slung low like a wolf, and from the spine seam two arms grew where no arms should be. Almost human, knuckled and clawed. The seams along its back glowed red until I closed them.\n\nSomething is still on the body — bone, half-buried in the seam where the binding tried to close. I should look at that before I do anything else. Some of the buildings in the village are still standing. I should check for any survivors.' },
     40: { obj: 'Return to Edna for the rubbing', mark: 'act_edna' },
     50: { obj: 'Bring the rubbing to Aldwyn in Ironhaven', mark: 'act_aldwyn', log: 'Edna’s rubbing is in my bag. Thirty years old; the crease of long storage still in the paper. She made it when she was younger and she never knew what it said. Someone who CAN read it has been writing back to her cottage in the dark.\n\nShe wants this in Aldwyn’s hands. Says he’s been sitting on a name and will share it when he sees this. Says not to press him on the road — that’s a scholar’s conversation, not a market one.\n\nIronhaven, then. Aldwyn’s office. The door shut.' },
-    100: { log: 'Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Aldwyn has told Captain Brynn to expect me back when I’m ready.\n\nNot tonight. Rest tonight. Act Two begins at the gatehouse.' } } },
+    /* (his words, less what was not told: the names are in one of Aldwyn's two answers, and there is no second act yet to be sent to; its last line is ours. Session 3762) */
+    100: { log: () => 'Royal Mage Corps commission. Full ink, full seal. ' + (named ? 'I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. ' : '') + 'The academies must let me in. The carriage-masters have routes I can take.\n\nNot tonight. Rest tonight. This is as far as the road goes, for now.' } } },
 });
 const LOGS = {
   mark: 'I took it off the seam. A disc of blackened bone, strung on a sinew cord. There’s a carving on the face — the strokes look like writing, but the order is wrong, as if the hand that made it didn’t know what shape it was making.\n\nAldwyn will likely want to see this.',
@@ -134,13 +138,14 @@ export const Steps = {
   toCrypt() { const q = SPINE.crypt, was = rec(q).n; if (stage(q) >= 10) return; setStage(q, 10); if (was) setStage(q, 20); },
   /* the Wind gate next, and Captain Brynn's order after it; one who has climbed it already, by beating its Warden, has the order at once */
   cryptTold() { if (stage(SPINE.crypt) !== 20) return; const lit = flag(LIT); if (lit) on(SPINE.order, 5); setStage(SPINE.crypt, 100); earn(100); if (lit) return; if (barred()) give(PAPER); setStage(SPINE.wind, 10); },
-  windDone() { if (!flag(LIT) || stage(SPINE.crypt) < 100 || stage(SPINE.order) >= 5) return; setStage(SPINE.wind, 100); on(SPINE.order, 5); },
+  windDone() { if (!flag(LIT)) return; G.emit('note', 'The gate’s light is yours. Three stones out in the world have woken.'); if (stage(SPINE.crypt) < 100 || stage(SPINE.order) >= 5) return; setStage(SPINE.wind, 100); on(SPINE.order, 5); },
   toVault() { const q = SPINE.order, was = bits(rec(q).n); if (stage(q) >= 10) return; setStage(q, 10); rec(q).n = was; if (was >= EIGHT) setStage(q, 20); },
   vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); setStage(SPINE.stone, 5); },
   toTwenty() { if (stage(SPINE.stone) < 10) setStage(SPINE.stone, 10); },
   sentHome() { if (stage(SPINE.stone) !== 20) return; setStage(SPINE.stone, 100); give('aldwyn_seal'); earn(150); burn(); setStage(SPINE.home, 10); },
   rubbing() { if (stage(SPINE.home) >= 50 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); on(SPINE.home, 50); },
-  commission() { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); },
+  heard() { if (stage(SPINE.home) === 50) rec(SPINE.home).n |= BIT.name; },
+  commission() { if (stage(SPINE.home) !== 50) return; named = has('name'); take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); },
   hammer() { if (flag('act_bram')) return; setFlag('act_bram'); give('forge_hammer'); },
 };
 
@@ -187,6 +192,8 @@ G.act = {
   /* the Vault of the Tide's door does not open until its order can be had: what was fought in there before would be fought for nothing */
   shut: (room) => acting() && room === 'iron-vault' && early(),
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
+  /* what the tracker says when no quest does: whom to see first in the village, and that the act is over (Session 3762). Not a quest: nothing is kept or paid */
+  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && !active().length ? { name: 'The First Act', obj: 'It ends here, for now. The land is still yours to walk' } : null),
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
