@@ -42,11 +42,12 @@ export const QUESTS = {
 // what a finished quest pays toward the level (Michael's A on #2059): a step of the story three marks, any other quest two
 export const PAYS = { story: 3, other: 2 };
 export const stage = (q) => (S.c.quests[q] ? S.c.quests[q].s : 0);
+const told = (t) => (G.act ? G.act.told(t) : t);   /* three phrases that the joined first act cuts (game/act-one.js; Session 3700) */
 export function setStage(q, s) {
   const d = QUESTS[q], cur = S.c.quests[q] || (S.c.quests[q] = { s: 0, n: 0 });
-  if (cur.s >= s) return; const was = cur.s; cur.s = s; cur.n = 0;
+  if (cur.s >= s || (G.act && G.act.over(q))) return; const was = cur.s; cur.s = s; cur.n = 0;
   const st = d.stages[s] || {};
-  if (st.log) note(typeof st.log === 'function' ? st.log() : st.log, q);
+  if (st.log) note(told(typeof st.log === 'function' ? st.log() : st.log), q);
   if (s >= 100) { const n = d.story ? PAYS.story : PAYS.other; G.emit('banner', d.name, 'Completed · ' + n + ' toward your level'); say('quest'); mark(n); gain('speech', 3); }
   else if (!was) { G.emit('banner', d.name, 'Begun'); say('quest'); }
   else { G.emit('note', 'Journal: ' + d.name, 'quest'); say('ui_page'); }
@@ -209,7 +210,7 @@ export const TALK = T;
 export const Talk = {
   id: null, npc: null, view: null,
   open(id, npc) {
-    const t = T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null;
+    const t = (G.act && G.act.talk(id, npc)) /* the first act joined, on its test links alone (game/act-one.js; Session 3700) */ || T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null;
     this.go(t.root()); if (npc) S.c.met[id] = true;
     G.emit('talkOpen', this);
   },
@@ -224,7 +225,7 @@ export const Talk = {
        "it should be in the chat body, italicized, so it is clearly exposition" */
     const w = n[2] ? n[2]() : 0;
     const opts = (n[1] && n[1].length ? n[1] : [bye]).filter((o) => !o[2] || o[2]());
-    this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: typeof n[0] === 'function' ? n[0]() : n[0], tell: (typeof n[3] === 'function' ? n[3]() : n[3]) || '', until: typeof w === 'number' && w > 0 ? G.t + w : 0, options: opts.map((o) => o[0]) };
+    this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: told(typeof n[0] === 'function' ? n[0]() : n[0]), tell: (typeof n[3] === 'function' ? n[3]() : n[3]) || '', until: typeof w === 'number' && w > 0 ? G.t + w : 0, options: opts.map((o) => o[0]) };
     this.opts = opts; this.auto = !(n[1] && n[1].length);
     G.emit('talk', this.view);
   },
