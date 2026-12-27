@@ -89,7 +89,7 @@ export function* roughLand() {
   for (const s of ISLES) { if (s.H) continue; const H = new Float32Array(s.nx * s.nz); for (let j = 0; j < s.nz; j++) { for (let i = 0; i < s.nx; i++) H[j * s.nx + i] = landAt(s.x0 + i * s.cell, s.z0 + j * s.cell, s, R); yield; } s.H = H; }
 }
 export const Seas = {
-  open: false, things, rough,
+  open: false, region: SEA, things, rough,
   /* put on the list of regions, and built: by a link that sails, once */
   build() {
     if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.wide = 2e4;

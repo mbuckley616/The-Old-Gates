@@ -238,7 +238,7 @@ async function boot() {
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
-    Shelter.update(camera); if (Sail.on) G.crossing.light(dt);   /* the mist off a coast, and one country's light giving way to another's (game/crossing.js; Session 3789: its test links alone) */
+    Shelter.update(camera); if (Sail.cross) G.crossing.light(dt);   /* the mist off a coast, and one country's light giving way to another's (game/crossing.js; Session 3789: its test links alone) */
     Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone) && G.zone !== 'sea') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }

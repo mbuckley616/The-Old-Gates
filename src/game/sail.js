@@ -13,7 +13,6 @@ import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
-import { Crossing } from './crossing.js';   /* leaving one coast for another (Session 3789): its links alone */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
@@ -34,7 +33,7 @@ export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 480, 0], shor
 const ROUND = { x: 1290, z: 480, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
 
 export const Sail = {
-  zone: 'vale', panel: false, on: false, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null,
+  zone: 'vale', panel: false, on: false, get cross() { return !!G.crossing && G.crossing.on; }, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null,
   sync() {
     const want = G.started && (G.zone === 'vale' || (flag('sea') && (G.zone === 'sea' || G.zone === 'coast'))) && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
     this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
@@ -43,10 +42,10 @@ export const Sail = {
     if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [0, 0, st.yaw]; this.zone = this.ship.deck.zone = G.zone;
     Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 });
-    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; this.sway(0); this.place(true); this.draw(0); if (flag('sea')) Crossing.begin(this);
+    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; this.sway(0); this.place(true); this.draw(0); if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
   },
   end() {
-    if (Crossing.on) Crossing.end(); if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
+    if (this.cross) G.crossing.end(); if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
     this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
   own(x, z) { _b.set(x, this.y, z).applyMatrix4(this.ship.deck.inv); return [_b.x, _b.z]; },
@@ -67,7 +66,7 @@ export const Sail = {
   /* what she would be in at a place: null, or the way out of it. The land under her keel, whatever stands in the water, the boats, and what her
      masts would meet */
   touch(x, z, yaw) {
-    const c = Math.cos(yaw), s = Math.sin(yaw), Z = Zones[this.zone], decks = Z.decks, depth = this.zone === 'sea' ? Z.ground : heightAt, far = Crossing.on ? 1e9 : FAR; let n = 0, nx = 0, nz = 0, rock = false; const hit = (px, pz) => { const dx = x - px, dz = z - pz, l = Math.hypot(dx, dz) || 1; nx += dx / l; nz += dz / l; n++; };
+    const c = Math.cos(yaw), s = Math.sin(yaw), Z = Zones[this.zone], decks = Z.decks, depth = this.zone === 'sea' ? Z.ground : heightAt, far = this.cross ? 1e9 : FAR; let n = 0, nx = 0, nz = 0, rock = false; const hit = (px, pz) => { const dx = x - px, dz = z - pz, l = Math.hypot(dx, dz) || 1; nx += dx / l; nz += dz / l; n++; };
     Z.decks = decks && decks.length > 1 ? decks.filter((d) => d !== this.ship.deck) : null;
     for (const [lx, lz] of RING) {
       const px = x + lx * c + lz * s, pz = z - lx * s + lz * c;
@@ -116,7 +115,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set]; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (Crossing.on) Crossing.update(dt);
+    this.go(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
