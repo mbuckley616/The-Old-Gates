@@ -5,7 +5,7 @@
    THE CHURCH'S DOORS, shut until piece 19 opens them, in the region's x and z: the west ones (322.4, 134) and (322.4, 123 and
    145), y 52, look west over the parvis; the north and south ones (378, 113.5) and (378, 154.5), y 52 */
 import { polyD, riverD, SOUTH } from './coast-plan.js';
-import { lay } from './coast-kit.js';
+import { town, spans } from './coast-oldtown-crooked.js';
 import { pave } from './coast-paving.js';
 import { nearFar } from './ironhaven-outside-kit.js';
 import { shelter } from './shelter.js';
@@ -14,18 +14,20 @@ import { LANES, SQUARES, BOX, land, outside } from './coast-oldtown-plan.js';
 import { church, Holy, AT, LOFT } from './coast-oldtown-church.js';
 import { things } from './coast-oldtown-things.js';
 
+/* the ground behind the walk along the river's bluff (coast-river-banks.js), paved up to it */
+const BROW = [[229, 9], [282, 24], [301, 28.5], [320, 31], [370, 33], [393, 32.5]];
 const Q = SQUARES, sq = Object.values(Q), plot = (q) => (q.poly ? { poly: q.poly } : { x: q.x, z: q.z, r: q.r });
 
 function build(g, zone) {
   const near = new Holy(true, zone), far = new Holy(false, null); church(near); church(far);
   nearFar(g, 'coast:oldtown:church', [AT.x, AT.y + 25, AT.z], near.mesh('coast:oldtown:church:near'), far.mesh('coast:oldtown:church:far'), 170);
-  const D = lay(g, zone, { id: 'oldtown', look: 'old', ok: (x, z) => x > BOX[0] + 1 && x < 476 && z < BOX[3] - 1 && polyD(x, z, SOUTH) < -1.5 && riverD(x, z) > 44,
+  const D = town(g, zone, { id: 'oldtown', look: 'old', ok: (x, z) => x > BOX[0] + 1 && x < 476 && z < BOX[3] - 1 && polyD(x, z, SOUTH) < -1.5 && riverD(x, z) > 44,
     keep: [[320, 420, 109, 160], [393, 467, 3, 63], ...sq.map(plot)], open: (x, z) => sq.some((q) => outside(q, x, z) < 0),
     streets: LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.5, storeys: L.id === 'round' || L.id === 'terrace' ? [2, 3] : [2, 4], width: [5, 7.4], depth: [6.8, 9.2], gap: 0.07, shops: ['cart', 'west'].includes(L.id) ? 0.4 : 0.16, roofs: { side: 0.45, front: 0.36, hip: 0.13, flat: 0.06 } })) });
-  const m = pave(g, zone, { id: 'oldtown', kind: 'sett', within: BOX, steps: 0.3, ways: [...Object.values(Q).map((q) => ({ ...plot(q), kind: 'slab', turn: q.turn || 0 })), { box: [319, 419, 106.5, 161], kind: 'slab' }, ...LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.3, kind: L.kind, steps: L.ramp ? 9 : 0.3 }))] });
+  const m = pave(g, zone, { id: 'oldtown', kind: 'sett', within: BOX, steps: 0.3, ways: [...Object.values(Q).map((q) => ({ ...plot(q), kind: 'sett', turn: q.turn ?? 0.6 })), { box: [319, 419, 106.5, 161], kind: 'slab' }, ...LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.3, kind: L.kind, steps: L.ramp ? 9 : 0.3 })), { pts: BROW, wide: 11, steps: 9 }] });
   const roof = (id, x0, x1, z0, z1, floor, top, open) => shelter({ id: 'coast:oldtown:' + id, zone: 'coast', kind: 'stone', x: AT.x + (x0 + x1) / 2, z: AT.z + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, top, floor, open });
   roof('loft', -43, -33, -16, -6, AT.y + 27, LOFT + 11.5, true); roof('turret', -0.4, 5, -14.4, -8.6, AT.y - 1, AT.y + 30.7, false);
-  build.trouble = m.trouble; const T = things(g, zone, D);
+  build.trouble = m.trouble; const T = things(g, zone, D); build.spans = spans(g, zone, D);
   return { lit: [...T.lit], chests: [{ id: 'coast:oldtown:loft', x: AT.x - 41.4, z: AT.z - 14.4, y: LOFT, yaw: Math.PI / 4, reach: 3 }] };
 }
 /* the land's own paving taken up between the lanes: gardens and yards behind the houses, down to the bluff */

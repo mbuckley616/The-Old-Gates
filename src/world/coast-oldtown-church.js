@@ -3,8 +3,8 @@
    Its own frame: x along (west -, the doors; east +), y up from the sea, z across (north -), its middle (366, 134) in the
    region; nothing is turned. The ground is at 52. The aisles' walls are 12 m, the nave's 28, the towers 52, their points
    at 134.
-   THE WAY UP, for whoever finds it: a low door in the stair turret on the north side, in the corner behind the arm of the
-   cross; its flights come out on the walk behind the nave's parapet, at 80; along that to the north tower's little door,
+   THE WAY UP, for whoever finds it: a low door in the stair turret on the north side, in the corner behind the
+   transept; its flights come out on the walk behind the nave's parapet, at 80; along that to the north tower's little door,
    and by the flights inside it to the bell loft, at 93, open on four sides: a chest, the bells, and the whole city to glide over */
 import { Pal, C, OX, OZ, G4 } from './coast-palace-draw.js';
 import { SURF as S } from './kit.js';
@@ -104,7 +104,7 @@ function body(b) {
   b.wall(C.pave).bx(NX0, NX1, EAVE - 0.3, EAVE, -HW, HW, 'nsewb'); b.hard(NX0, NX1, B - 2, EAVE, -HW, HW); b.floor(NX0, NX1, -HW - 0.5, HW + 0.5, EAVE);
   for (let i = 0; i < 6; i++) { const w = (HW - 1.4) * (1 - (i + 1) / 6); b.hard(NX0, NX1, EAVE + i * 1.66, EAVE + i * 1.66 + 1.5, -w, w); }
   b.ink(C.lead).bx(NX0 + 0.5, NX1, B + 37.9, B + 38.3, -0.2, 0.2, 'b');
-  /* the arms of the cross */
+  /* the transept's two arms */
   for (const s of both) {
     const [x0, x1] = TX, F = b.face(s < 0 ? 'n' : 's', s * TZ), c = (x0 + x1) / 2, mid = B + 38, gable = (x) => EAVE + (mid - EAVE) * (1 - Math.abs(x - c) / ((x1 - x0) / 2));
     b.front(F, x0, x1, B - 1.5, B + 13, [lancet(c, 3, B + 0.1, B + 6.6, { kind: 'door', dep: 1, ring: 0.6, nosill: true })], WALL); b.front(F, x0, x1, B + 13, EAVE, [], WALL); rose(b, F, c, B + 19.6, 3.9); b.band(F, x0, x1, B + 12.2, 0.5, 0.3);
@@ -123,13 +123,15 @@ function body(b) {
   b.post(NX1, 0, HW, B - 2, EAVE); b.post(NX1, 0, AW * 0.97, B - 2, B + 12); for (let i = 1; i < 5; i++) b.post(NX1, 0, AW * 0.97 - i * 1.5, B + 12, B + 12 + i * 1.2); for (let i = 1; i < 5; i++) b.post(NX1, 0, HW - i * 1.6, EAVE, EAVE + i * 2.1);
   if (b.zone) { const f = (r0, y0, r1, y1) => { const q = b.zone.floor(OX + NX1, OZ, r0, r0, 0, (lx, lz) => y0 + (y1 - y0) * Math.max(0, Math.min(1, (r0 - Math.hypot(lx, lz)) / (r0 - r1)))); q.in = (lx, lz) => lx >= 0 && Math.hypot(lx, lz) <= r0; }; f(AW, B + 12, HW, B + 17); f(HW, EAVE, 0.1, B + 38); }
 }
+/* the faith's own sign, a plain gilt ring, on a short rod: it stands across x, to be seen from the west */
+function ring(b, x, y, r) { b.ink(C.gilt, S.plain, 0.02).bx(x - 0.07, x + 0.07, y - r - 1, y - r + 0.05, -0.07, 0.07); const n = b.fine ? 20 : 10, P = (i, q, d) => [x + d, y + Math.sin((i / n) * Math.PI * 2) * q, Math.cos((i / n) * Math.PI * 2) * q]; for (let i = 0; i < n; i++) { const j = i + 1; for (const f of both) b.qn(P(i, r - 0.13, f * 0.09), P(j, r - 0.13, f * 0.09), P(j, r + 0.13, f * 0.09), P(i, r + 0.13, f * 0.09), [f, 0, 0]); const a = ((i + 0.5) / n) * Math.PI * 2; for (const [q, k] of [[r + 0.13, 1], [r - 0.13, -1]]) b.qn(P(i, q, -0.09), P(j, q, -0.09), P(j, q, 0.09), P(i, q, 0.09), [0, Math.sin(a) * k, Math.cos(a) * k]); } }
 /* the west front between the towers */
 function west(b) {
   const x = TC - 2.4, z = TB - TW, F = b.face('w', x); b.front(F, -z, z, B - 1.5, B + 12, [lancet(0, 4.2, B + 0.1, B + 8.6, { kind: 'door', dep: 1.6, ring: 0.8, nosill: true })], WALL); b.front(F, -z, z, B + 12, EAVE + 3, [], WALL);
   if (b.fine) for (const d of [0.95, 1.7]) b.ring(F, lancet(0, 4.2 + d, B + 0.1, B + 8.6 + d * 0.86), 10, 0.3, 0.3 + d * 0.16);
   rose(b, F, 0, B + 19.6, 3.8); b.cornice(F, -z, z, B + 13, 0.9, 0.5, 0); b.cornice(F, -z, z, EAVE + 3, 1, 0.5, 0);
   if (b.fine) { const n = 7; for (let i = 0; i < n; i++) { const c = -z + (i + 0.5) * (2 * z / n); b.inset(F, lancet(c, 1.0, B + 9.9, B + 11.9, { kind: 'blind', dep: 0.01, ring: 0.14 }), 6, () => b.stone()); } }
-  b.stone(); b.shape(F, [[-z, EAVE + 3], [z, EAVE + 3], [0, EAVE + 12]]); b.dress().bx(x - 0.12, x + 0.35, EAVE + 11.6, EAVE + 14.6, -0.18, 0.18).bx(x - 0.12, x + 0.35, EAVE + 13.2, EAVE + 13.6, -0.95, 0.95); b.ink(C.tile, S.stone); b.qn([x, EAVE + 3, -z], [NAVE[0], EAVE + 3, -z], [NAVE[0], EAVE + 12, 0], [x, EAVE + 12, 0], [0, 1, -1]); b.qn([x, EAVE + 3, z], [NAVE[0], EAVE + 3, z], [NAVE[0], EAVE + 12, 0], [x, EAVE + 12, 0], [0, 1, 1]);
+  b.stone(); b.shape(F, [[-z, EAVE + 3], [z, EAVE + 3], [0, EAVE + 12]]); b.dress().bx(x - 0.12, x + 0.35, EAVE + 11.6, EAVE + 12.6, -0.3, 0.3); ring(b, x + 0.1, EAVE + 14, 1.05); b.ink(C.tile, S.stone); b.qn([x, EAVE + 3, -z], [NAVE[0], EAVE + 3, -z], [NAVE[0], EAVE + 12, 0], [x, EAVE + 12, 0], [0, 1, -1]); b.qn([x, EAVE + 3, z], [NAVE[0], EAVE + 3, z], [NAVE[0], EAVE + 12, 0], [x, EAVE + 12, 0], [0, 1, 1]);
   const E = b.face('e', NAVE[0]); b.stone(); b.fq(E, -z, z, EAVE, EAVE + 3); b.shape(E, [[-z, EAVE + 3], [z, EAVE + 3], [0, EAVE + 12]]);
   b.hard(x, NAVE[0], B - 2, EAVE + 3, -z, z); b.floor(x, NAVE[0], -z, z, (_, q) => EAVE + 3 + 9 * (1 - Math.abs(q) / z)); for (let i = 0; i < 4; i++) { const w = z * (1 - (i + 1) / 4.4); b.hard(x, NAVE[0], EAVE + 3 + i * 2.05, EAVE + 4.8 + i * 2.05, -w, w); }
   /* three broad steps before the doors */

@@ -14,9 +14,9 @@ export const SQUARES = {
 };
 /* the lanes, the first over the later. `ramp`: no steps in it, for carts */
 export const LANES = [
-  { id: 'stair', pts: [[405, 62], [398, 82], [382, 104]], wide: 6.5, kind: 'slab' },
+  { id: 'stair', pts: [[405, 62], [398, 82], [382, 104]], wide: 6.5, even: true },
   { id: 'cart', pts: [[290, 206], [326, 236], [372, 247], [430, 247], [480, 246.5]], wide: 6, ramp: true },
-  { id: 'west', pts: [[232, 32], [268, 46], [306, 62], [316, 88], [312, 116]], wide: 5 },
+  { id: 'west', pts: [[231, 13], [236, 31], [268, 46], [306, 62], [316, 88], [312, 116]], wide: 5 },
   { id: 'terrace', pts: [[312, 112], [342, 105], [382, 104], [426, 110]], wide: 5 },
   { id: 'round', pts: [[426, 110], [432, 138], [424, 166], [392, 175], [350, 172], [312, 156]], wide: 4.6 },
   { id: 'steps', pts: [[312, 154], [308, 180], [290, 206]], wide: 4.4 },
@@ -31,6 +31,7 @@ export const LANES = [
   { id: 'choir', pts: [[350, 172], [345, 190], [340, 208]], wide: 3.8 },
   { id: 'blind', pts: [[386, 198], [408, 205], [437, 201]], wide: 3.8 },
   { id: 'goat', pts: [[344, 66], [352, 86], [344, 105]], wide: 3.8 },
+  { id: 'quay', pts: [[344, 66], [339, 48], [342, 30]], wide: 4 },
   { id: 'back', pts: [[366, 222], [340, 208], [326, 236]], wide: 4 },
 ];
 
@@ -47,6 +48,7 @@ function profile(L, done) {
   const S = [0]; for (let i = 1; i < L.pts.length; i++) S.push(S[i - 1] + Math.hypot(L.pts[i][0] - L.pts[i - 1][0], L.pts[i][1] - L.pts[i - 1][1]));
   const n = Math.ceil(S[S.length - 1]), at = (s) => { let i = 0; while (i < S.length - 2 && s > S[i + 1]) i++; const t = (s - S[i]) / (S[i + 1] - S[i]); return [lerp(L.pts[i][0], L.pts[i + 1][0], t), lerp(L.pts[i][1], L.pts[i + 1][1], t)]; };
   const Q = Array.from({ length: n + 1 }, (_, i) => at((S[S.length - 1] * i) / n)), raw = Q.map(([x, z]) => P.cityY(x, z)), mean = (A, k) => A.map((_, i) => { let t = 0, m = 0; for (let j = Math.max(0, i - k); j <= Math.min(n, i + k); j++) { t += A[j]; m++; } return t / m; });
+  if (L.even) { const a = done(...Q[0]) ?? raw[0], b = done(...Q[n]) ?? raw[n]; for (let i = 0; i <= n; i++) raw[i] = lerp(a, b, clamp((i - 2) / (n - 5), 0, 1)); }   /* (one long climb at one pitch, for the grand stair) */
   let Y = L.ramp ? mean(raw, 2) : mean(raw, 5);
   if (!L.ramp) { const G = Y.map((_, i) => Math.abs(Y[Math.min(n, i + 6)] - Y[Math.max(0, i - 6)]) / (Math.min(n, i + 6) - Math.max(0, i - 6))), M = mean(G, 4); Y = Y.map((y, i) => { const p = clamp(M[i] / 0.58, 0.28, 1), u = (y - 36) / RISE, f = Math.floor(u); return 36 + RISE * (f + clamp((u - f - (1 - p) / 2) / p, 0, 1)); }); }
   /* where it meets what is laid already it is at that height, and comes to it over twelve metres */
