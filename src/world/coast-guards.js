@@ -135,6 +135,6 @@ function build(g) {
 export const GUARDS = { id: 'guards', order: 23, replaces: [], build,
   jumps: (kit) => ({
     'coast-guard': { name: 'The Gilded Coast: the changing of the guard', what: 'in the Great Court, before the palace’s gate, as the guard is about to change: eight men, less than a minute', hour: 11.93, zone: 'coast', say: 'Wait, and watch the gate.', at: kit.facing(418, -377, 430, -358), y: 36, setup() { kit.glider(200); } },
-    'coast-watch': { name: 'The Gilded Coast: the quays’ guard', what: 'on the river’s quay below the city, in the evening, by two of the men who keep it', hour: 18.4, zone: 'coast', say: 'Walk past them.', at: kit.facing(zPost.QUAY[0] - 2, zPost.QUAY[1] + 5, ...zPost.QUAY), y: 3.2, setup() { kit.glider(200); } },
+    'coast-watch': { name: 'The Gilded Coast: the quays’ guard', what: 'on the river’s quay below the city, in the evening, by two of the men who keep it', hour: 18.4, zone: 'coast', say: 'Walk past them.', at: kit.facing(359, -309, 354.6, -315.5), y: 3.2, setup() { kit.glider(200); } },
   }),
 };
