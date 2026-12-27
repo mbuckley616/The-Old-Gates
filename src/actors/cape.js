@@ -61,6 +61,8 @@ export class Cape {
     this.under = null; this.blade = null;
     // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
     this.bent = 0;
+    // 1 while one goes over in a roll: the cloth stays down the back, whichever way up the back is (Session 3815)
+    this.tuck = 0;
   }
   /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
      yoke's edge, carried by the chest and, toward the arm, by the upper arm as well */
@@ -177,6 +179,12 @@ export class Cape {
           /* nor does it stand up behind the head of one who stands: a hand's breadth over its own shoulder is as high as it flies (Session 3701) */
           if (this.pins && up > 0) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.09 * sc; if (over > 0) { const m = over * up * 0.5; p[a + 1] -= m; q[a + 1] -= m * 0.5; } }
           if (this.low > 0.02) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - (0.03 + 0.3 * flat * (k / W | 0) / (H - 1)) * sc; if (over > 0) p[a + 1] -= over * 0.6 * this.low; }
+          /* head over heels, the cloth is measured by the body and not by the world: none of it past the shoulders toward the head, nor
+             round before them. Left to its weight it fell over the head as the head went under (Session 3815) */
+          if (this.tuck > 0.02) {
+            const c = (k % W) * 3, over = (p[a] - pc[c]) * _y.x + (p[a + 1] - pc[c + 1]) * _y.y + (p[a + 2] - pc[c + 2]) * _y.z - 0.04 * sc; if (over > 0) { const m = over * this.tuck; p[a] -= _y.x * m; p[a + 1] -= _y.y * m; p[a + 2] -= _y.z * m; }
+            const fore = 0.06 * sc - ((p[a] - _c.x) * _n.x + (p[a + 1] - _c.y) * _n.y + (p[a + 2] - _c.z) * _n.z); if (fore > 0) { const m = fore * this.tuck * 0.5; p[a] += _n.x * m; p[a + 1] += _n.y * m; p[a + 2] += _n.z * m; }
+          }
           if (this.bent > 0.02) {
             /* behind the back, or, past the hips, behind the legs: whichever is the shorter way. Left to its weight it slid
                over the shoulders as they went down and hung before the breast when they came up again (Session 3650) */
