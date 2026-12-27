@@ -33,6 +33,8 @@ import { gone } from '../fx/schoolbits.js';
 import { Doubles } from '../fx/doubles.js';
 import { Stone, CLOCH } from './stoneway.js';
 import { Field } from './schoolfield.js';
+import { tickStones } from './earned.js';   /* the moves a character has earned (Session 3809) */
+import { MixPage } from '../ui/mixpage.js';
 import { Mixed } from './mixed.js';   /* a power chosen for each action, on the link `schools-mix` alone (Session 3682) */
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3();
@@ -77,7 +79,7 @@ const topAt = (z, x, zz, y) => { let g = waterTop(z, x, zz); for (let k = 0; k <
 
 export const Schools = {
   basics: BASICS, sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
-  mix: Mixed,
+  mix: Mixed, earned: false, who: null,
   init(scene, ui) { G.schoolsOf = this; Stone.init(this); Looks.init(scene); Field.init(this, ui); Mixed.init(this, ui);
     /* a perfect parry with light on the weapon blinds those who stand near. It asks no magicka: the risk is its price (his "does this parry ability cost magic? Should it?") */
     G.on('parry', (tgt) => { if (!G.schools || tgt !== G.player || this.lit !== 'solas') return; const p = tgt;
@@ -124,16 +126,28 @@ export const Schools = {
   get charges() { return this.mix.on ? this.mix.set.sprint === 'cloch' : this.lit === 'cloch'; },
   /* asked every frame, whether or not any of this is on (game/play.js): the looks, the keys, and the end of it */
   update(dt, real) {
-    if (!G.schools) { if (this.was) { this.was = false; this.leave(); Field.show(false); } return; }
-    if (this.was && Field.begun !== S.c.schoolsBegin && ((Field.begun && Field.begun.mix) || (S.c.schoolsBegin && S.c.schoolsBegin.mix))) this.was = false;   /* from one link to another, where either is the page's own */
-    if (!this.was) { this.was = true; this.leave(); Field.begin(); Field.show(true); }
+    tickStones();
+    if (!G.schools) { if (this.was) { this.was = this.earned = false; this.leave(); Field.show(false); } return; }
+    this.renew();
     const I = Input;
     if (G.control && !G.paused && !G.talking && !G.panelOpen) {
-      for (let i = 0; i < 6; i++) if (I.pressed('school' + (i + 1))) { if (this.mix.page) this.mix.pressed(ORDER[i]); else this.pick(ORDER[i]); }
-      if (I.pressed('schoolNext')) { this.lit = null; this.pick(ORDER[(ORDER.indexOf(this.sel) + 1) % 6]); }
-      Field.keys(I);
+      if (this.earned) { if (I.pressed('tryPage') || (I.pad && I.pressed('power'))) MixPage.open(); }
+      else {
+        for (let i = 0; i < 6; i++) if (I.pressed('school' + (i + 1))) { if (this.mix.page) this.mix.pressed(ORDER[i]); else this.pick(ORDER[i]); }
+        if (I.pressed('schoolNext')) { this.lit = null; this.pick(ORDER[(ORDER.indexOf(this.sel) + 1) % 6]); }
+        Field.keys(I);
+      }
     }
-    this.mix.frame(dt, real); Looks.update(this, dt); Field.update(this, real);
+    this.mix.frame(dt, real); Looks.update(this, dt); if (!this.earned) Field.update(this, real);
+  },
+  /* whose they are: a test link's, every one with its field and its panel; or a character's who has earned some (`earned`;
+     game/earned.js, Session 3809), and then those alone, each on its action. Begun again when that changes, or another character is taken up */
+  renew(again) {
+    if (!G.schools) return; const mine = !S.c.schools; if (this.was && (mine !== this.earned || (mine && this.who !== S.c))) this.was = false;
+    if (mine) { if (!this.was) { this.was = true; this.leave(); Field.show(false); this.earned = true; this.who = S.c; this.mix.begin(null, true); } else if (again) this.mix.taught(); return; }
+    this.earned = false;
+    if (this.was && Field.begun !== S.c.schoolsBegin && ((Field.begun && Field.begun.mix) || (S.c.schoolsBegin && S.c.schoolsBegin.mix))) this.was = false;   /* from one link to another, where either is the page's own */
+    if (!this.was) { this.was = true; this.leave(); Field.begin(); Field.show(true); }
   },
 
   tick(dt) {
@@ -407,6 +421,7 @@ export const Schools = {
   asked(p, dt, wx, wz, has) {
     const I = Input, id = this.sel, zone = Zones[p.zone];
     if (this.own && (this.mix.on || this.lit) && this.ownWay(p, wx, wz, has, zone)) return true;
+    if (this.earned) return false;   /* the moves alone: no big act, and F and V are what they were */
     if (id === 'cloch' && Stone.shove(p)) return true;
     if (this.own && I.pressed('power')) { G.emit('note', this.mix.on ? 'Each power is on the action you chose it for. P opens the page' : this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
     if (I.pressed('power')) {
@@ -462,7 +477,7 @@ export const Schools = {
   flying(p, w, dt, ctl) {
     const I = Input, F = TINE.fly, z = Zones[p.zone], cp = Math.cos(G.cam.pitch); _a.set(-Math.sin(G.cam.yaw) * cp, -Math.sin(G.cam.pitch), -Math.cos(G.cam.yaw) * cp);
     if (ctl && this.mix.page && this.mix.fromFlight(p)) return true;
-    if (ctl && I.pressed('spell') && (!this.mix.on || this.sel === 'tine') && (this.free || p.mp >= TINE.crash.least)) { I.clear('spell'); const at = this.spot(p, TINE.crash.air, new V3()); this.ended(p); this.crash(p, at); return true; }
+    if (ctl && !this.earned && I.pressed('spell') && (!this.mix.on || this.sel === 'tine') && (this.free || p.mp >= TINE.crash.least)) { I.clear('spell'); const at = this.spot(p, TINE.crash.air, new V3()); this.ended(p); this.crash(p, at); return true; }
     if (!this.free) { p.mp = Math.max(0, p.mp - (F.cost + F.climb * Math.max(0, w.dir.y)) * dt); p.mpT = G.t; }
     if (!ctl || !(I.down('power') || (this.own && I.down('jump'))) || p.mp <= F.keep) { this.ended(p); if (p.mp <= F.keep) G.emit('nomp'); return true; }   /* it goes out with enough left to open the glide on */
     const k = 1 - Math.exp(-6 * dt); w.dir.lerp(_a, k).normalize(); w.sp = damp(w.sp, F.speed + F.dive * Math.max(0, -w.dir.y), 2.6, dt);

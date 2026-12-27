@@ -52,6 +52,9 @@ export const DECKS = [[-165, 165, -72, -28, 219.2], [-127.2, -116.8, -466, -463.
 const roll = (i, k) => { let h = Math.imul(i * 7919 + k * 104729 + 35466, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 export const STALLS = [[-115.5, -1], [-121.5, 1], [-134.5, -1], [-140.2, 1]].flatMap(([z, look], r) => [-104, -97, -90, -62, -55, -48].map((x, k) => { const i = r * 6 + k; return { x: x + (roll(i, 5) - 0.5) * 1.3, z: z + (roll(i, 6) - 0.5) * 0.7, look, free: roll(i, 3) < 0.5 ? 1 : -1 }; }));
 
+/* what the stall of a number has on it: 0 fruit, 1 loaves, 2 cloth, 3 pots, 4 sacks (world/ironhaven-sellers.js; Session 3798) */
+export const stallKind = (i) => Math.floor(roll(i, 2) * 5);
+
 /* ---------------- the places ----------------
    { x, z, to: [x, z] looked at there, or `yaw`; via: the points between it and the nearest way, from the place outward; hide: gone indoors; clear: so many metres of `via` from it are kept to as they are drawn, bent round nothing (a stair with a parapet) } */
 const S = Math.PI, N = 0;   /* a body faces (-sin yaw, -cos yaw) */
@@ -78,7 +81,7 @@ export const PLACES = {
   'q-r': { x: 24, z: -58.6, yaw: S, via: [[24, -64]] }, 'q-s': { x: -52, z: -58.4, yaw: S, via: [[-52, -64]] }, 'q-t': { x: 54, z: -64.6, to: [55.2, -64.2] }, 'q-u': { x: 55.3, z: -64.2, to: [54, -64.6] }, 'q-v': { x: -43.4, z: -63.2, to: [-44.6, -62.8] }, 'q-w': { x: -44.7, z: -62.8, to: [-43.4, -63.2] }, 'q-x': { x: -136, z: -58.4, yaw: S, via: [[-136, -61]] }, 'q-y': { x: 128, z: -66.4, yaw: S, via: [[128, -70]] }, 'q-z': { x: 72, z: -60, yaw: S, via: [[72, -67]] },
   // the ironworks
   'arm-1': { x: -104.6, z: -312.45, yaw: S, via: [[-106.4, -312], [-106.4, -303]] }, 'arm-2': { x: -97.4, z: -312.45, yaw: S, via: [[-99.2, -312], [-99.2, -303]] }, 'arm-3': { x: -90.2, z: -312.45, yaw: S, via: [[-92, -312], [-92, -303]] },
-  'y-ore': { x: -164.8, z: -214.8, to: [-171, -213.6] }, 'y-coal': { x: -153.4, z: -212.2, to: [-148, -213], via: [[-157, -213]] }, 'y-hammer': { x: -176, z: -227.4, to: [-181, -225] }, 'y-talk': { x: -175, z: -226.2, to: [-176, -227.4] }, 'y-rest': { x: -156.4, z: -225.6, yaw: 1.2 }, 'y-pigs': { x: -170.2, z: -236.6, to: [-172, -239] }, 'y-pile': { x: -149, z: -233.6, to: [-150.4, -231.6] },
+  'y-ore': { x: -164.8, z: -214.8, to: [-171, -213.6] }, 'y-coal': { x: -151.1, z: -213.9, to: [-148, -213], via: [[-157, -213.9]] }, 'y-hammer': { x: -176, z: -227.4, to: [-181, -225] }, 'y-talk': { x: -175, z: -226.2, to: [-176, -227.4] }, 'y-rest': { x: -156.4, z: -225.6, yaw: 1.2 }, 'y-pigs': { x: -170.2, z: -236.6, to: [-172, -239] }, 'y-pile': { x: -149, z: -233.6, to: [-150.4, -231.6] },
   'smiths-a': { x: -128.6, z: -303.6, to: [-129.8, -303] }, 'smiths-b': { x: -129.9, z: -302.9, to: [-128.6, -303.6] }, 'anvil-a': { x: -98.6, z: -290.4, to: [-101, -287] },
   // the Close
   'gd-a': { x: -110.4, z: -434.6, to: [-107.4, -434.6] }, 'gd-b': { x: -118, z: -455.5, to: [-116, -452.6] }, 'close-a': { x: -128, z: -462.4, to: [-126.7, -463] }, 'close-b': { x: -126.7, z: -463.1, to: [-128, -462.4] }, 'graves2': { x: -149.6, z: -468.4, to: [-150.4, -470], via: [[-147, -466.8], [-140.4, -465]] }, 'graves': { x: -152, z: -466.6, to: [-153.6, -468.6], via: [[-147, -466.8], [-140.4, -465]] }, 'porch-a': { x: -150, z: -412.8, to: [-160, -416] },
@@ -91,7 +94,7 @@ export const PLACES = {
 };
 STALLS.forEach((s, i) => {
   const y = s.look > 0 ? S : N, x = s.x + s.free * 0.35, side = s.x + s.free * 2.95;
-  PLACES['keep' + i] = { x, z: s.z - s.look * 0.74, yaw: y, via: [[side, s.z - s.look * 0.74], [side, s.z - s.look * 2.3]] };
+  PLACES['keep' + i] = { x, z: s.z - s.look * 0.55 /* (between the counter and the shelf behind: at 0.74 the shelf went through their backs; Session 3797) */, yaw: y, via: [[side, s.z - s.look * 0.55], [side, s.z - s.look * 2.3]] };
   for (const [k, e] of [['a', -0.75], ['b', 0.75]]) PLACES['buy' + i + k] = { x: s.x + e, z: s.z + s.look * 1.82, yaw: y + S };   /* the customer's side of the counter */
 });
 /* the ways through the market pass behind the stalls: from a counter's front the nearest way is the aisle, and from its back the lane */

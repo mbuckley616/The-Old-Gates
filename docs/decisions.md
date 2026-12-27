@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Who the mages are, and where the moves are earned (writers, session 12; a tap with a note on `decisions/writers-12`, 27 Dec 2026, 21:12 UTC; recorded by a local session)
+**The question.** The magic sprint is earned by chasing a giant hare, skating at a tower in Ironhaven's lake, the water spout at a broken fountain, turning to water against a creature of
+ice; the mages' guild marks the places on your map. Who are they? A, they wait beside the stones (recommended); B, they buy the stones; C, they run the post.
+**Michael:** A. "Choosing A, but also dropping a small note that actually the Hares were meant to be mounts like Horses."
+*Made from it:* `docs/story/the-sitters.md` is approved. Sessions 3808 (the giant hare, ridden as a horse is, and the chase at the ring fort), 3809 (moves are earned; the drowned spire), 3810 (the
+fountain), 3811 (behind the great falls) and 3812 (the words).
+
+### Six things he looked at (27 Dec 2026, 21:17 to 21:31 UTC; taps on the control room)
+- **The great gate in Ironhaven's lake** (3788), **the longer crypt** (3785), **Edna's house after the fire** (3790) and **the wolves as a loose pack** (3792): **Michael:** yes, no note.
+- **Sailing from one coast to the next** (3789): **Michael:** "I think this works! I'd like to add waves while you're out in the open water though." *In hand:* Session 3805.
+- **Asking a guard the way** (3787): **Michael:** "Directions are fine, but may be because im testing on my laptop now, but the zoom in on their faces is odd. It puts them to the far left or
+right of the screen, and has the dialog box of choices take up the center of the screen. I also expected "I'm looking for..." or "Directions" as a choice, which then opened this longer list."
+*In hand:* Session 3806, for every talk and not the guards' alone.
+- **The dungeon boss harder to click down** (3791): **Michael:** "You can still do a lot of damage by just aimlessly walking at him and attacking. He needs some multi-attacks where he chains 2-3
+swings together that can really punish." *In hand:* Session 3807.
+
 ### The first act's new lines (local, 2026-12-27, 21:11 UTC; a tap on `decisions/3341`)
 **The question.** Every line of the first act is drafted in the new order (Session 3801; `docs/story/act-one-lines.md`, his old words beside every changed line). A, use them
 (recommended); B, wait for my changes; C, not the right voice.

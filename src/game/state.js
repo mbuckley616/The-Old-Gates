@@ -109,6 +109,23 @@ export const ITEMS = {
   bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magicka effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
+  /* what the towns' stalls have on them (Session 3798; game/sellers.js). The foods mend as bread does; the rest is for carrying home. All
+     their names and lines are drafts */
+  orange: { name: 'Coast Orange', type: 'food', heal: 8, value: 1, desc: 'Thick-skinned, and it smells of the tree.' },
+  turnips: { name: 'Turnips', type: 'food', heal: 5, value: 1, desc: 'Three, pulled this morning, with the earth still on.' },
+  fish: { name: 'Sea Bream', type: 'food', heal: 18, value: 4, desc: 'Silver, and stiff from the salt.' },
+  pie: { name: 'Meat Pie', type: 'food', heal: 20, value: 5, desc: 'Mutton, mostly. The crust is good.' },
+  wine: { name: 'Coast Wine', type: 'food', drink: true, heal: 10, value: 4, desc: 'Red, in a flask with straw round it.' },
+  flowers: { name: 'Bunch of Flowers', type: 'misc', value: 2, desc: 'Red and yellow, tied with string.' },
+  spice: { name: 'Bag of Spice', type: 'misc', value: 12, desc: 'Red as rust. It came a long way by ship.' },
+  lamp_oil: { name: 'Lamp Oil', type: 'misc', value: 3, desc: 'Clear yellow oil in a stopped jug.' },
+  candles: { name: 'Candles', type: 'misc', value: 2, desc: 'Half a dozen, tallow, tied at the middle.' },
+  rope: { name: 'Hank of Rope', type: 'misc', value: 6, desc: 'Ten paces of good hemp.' },
+  cloth: { name: 'Length of Cloth', type: 'misc', value: 10, desc: 'Blue wool, enough for a coat.' },
+  basket: { name: 'Basket', type: 'misc', value: 3, desc: 'Willow, with a handle that will take a load.' },
+  clay_pot: { name: 'Clay Pot', type: 'misc', value: 2, desc: 'Red clay with a blue band round it.' },
+  clock: { name: 'Small Clock', type: 'misc', value: 90, desc: 'Brass and walnut. It keeps good time.' },
+  caged_bird: { name: 'Caged Bird', type: 'misc', value: 15, desc: 'A yellow finch. It sings when it is light.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
   /* what a lock is opened with (ui/lock.js), one spent each time one snaps. Its name is his (16 Dec 2026); it has no line until he writes one */
   lockpick: { name: 'Lockpick', type: 'misc', value: 6 },
@@ -265,6 +282,8 @@ const fresh = (make = {}) => {
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
+      /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
+      moves: [], moveOn: {},
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
@@ -511,7 +530,8 @@ export function recalc(look) {
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
   /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
-  G.schools = c.schools && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools ? G.schools.basics : null;
+  /* (and it is there for one who has earned a move of theirs, for that move alone: game/earned.js; Session 3809) */
+  G.schools = (c.schools || (c.moves && c.moves.length)) && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools && c.schools ? G.schools.basics : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };

@@ -10,11 +10,12 @@ import { TOWNS } from './core/town-scores.js';   /* Hearthwick's four (Session 3
 import { IRON } from './core/iron-scores.js';   /* Ironhaven's three (Session 3570) */
 import { VAULT } from './core/vault-scores.js';   /* the Vault of the Tide's two (Session 3649) */
 import { COASTS } from './core/coast-scores.js';   /* the Gilded Coast's four, and what is heard there (Session 3733) */
+import { GRAND } from './core/coast-grand.js';   /* the capital's and the cliff's written again (Session 3794) */
 import { LISTEN, SILENT, join, tuneCoast } from './core/coastsounds.js';
 import { KIT } from './core/audio.js';
 import { cry } from './actors/leviathan-sounds.js';   /* the Sky Leviathan's own, each on a button (Session 3793) */
 import { Wood } from './core/wood.js';
-const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS };
+const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS, ...GRAND };
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
@@ -47,7 +48,7 @@ const CSS = `
 `;
 
 export function open() {
-  if (document.getElementById('music-page')) return; Wood.add(COASTS); join(KIT);
+  if (document.getElementById('music-page')) return; Wood.add(COASTS); Wood.add(GRAND); join(KIT);
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const style = h('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = h('div'), box = h('div', 'mp-in'), now = h('div', 'mp-now', 'Nothing is playing.'); root.id = 'music-page';
@@ -67,7 +68,7 @@ export function open() {
     }; go(); beat = setInterval(go, 60); mark();
   };
   let dark = false;   /* the Deepwood's pieces by night: a button on each */
-  const play = (id) => { const s = snd(); if (!s) return; hush(); lifted = false; playing = id; if (WALKED[id]) s.hour(dark ? 1 : 11, dark ? 1 : 0); s.demo(id); mark(); };
+  const play = (id) => { const s = snd(); if (!s) return; hush(); lifted = false; playing = id; if (WALKED[id]) s.hour(dark ? 1 : 11, dark ? 1 : 0); if (WALKED[id] && WALKED[id].back) Wood.cue(id); s.demo(id); mark(); };
   const stop = () => { hush(); const s = snd(); if (s) s.demo('none'); playing = null; lifted = false; mark(); };
   const row = (id, name, what, war) => {
     const el = h('div', 'mp-row'), btns = h('div', 'mp-btns'), bp = h('button', null, 'Play'), bs = h('button', null, 'Stop');
@@ -90,8 +91,12 @@ export function open() {
     for (const [name, label, d, then, wait] of VOICE) { const b = h('button', null, label); b.addEventListener('click', () => { const s = snd(); if (!s) return; s.listener(0, 0, 0, 0); const at = { x: 0, y: 2, z: -d }; if (name === 'lv_rumble') { const t0 = performance.now(), go = setInterval(() => { const u = (performance.now() - t0) / 6000; if (u >= 1) return clearInterval(go); s.hold('lv_rumble', 0.15 + 0.85 * Math.sin(Math.PI * Math.min(1, u * 0.6)) ** 2, Math.min(1, u * 1.2)); }, 50); return; } cry(name, at, 1, HERE); if (then) setTimeout(() => cry(then, at, 1, HERE), wait * 1000); }); btns.append(b); }
     box.append(h('h2', null, 'The Sky Leviathan: what you hear (new)'), h('p', 'mp-what', 'Remade lower, louder and heavier. Good speakers or headphones will show the most of it. Press Play on The Keeper above first to hear them over the fight’s music.'), el);
   }
-  box.append(h('h2', null, 'The Gilded Coast: its music (new)'), h('p', 'mp-what', 'Four pieces that share four notes: G, up to E, down to D, down to B. The harpsichord, the squeezebox and the harp are recordings of real ones.'));
-  for (const [id, P] of Object.entries(COASTS)) box.append(row(id, P.name, P.where, 'town'));
+  /* two of each to choose between, and the first ones beside them, until Michael has chosen */
+  const set = (title, what, ids) => { box.append(h('h2', null, title), h('p', 'mp-what', what)); for (const [id, name, where] of ids) { const P = WALKED[id]; box.append(row(id, name || P.name, where || P.where, 'town')); } };
+  set('The Gilded Coast: the capital by day (choose one)', 'Two new ones, bigger. The game plays the first until you choose.', [['coast-day-a', '1. Brass and drums'], ['coast-day-b', '2. Strings in three'], ['coast-day', 'The one before', 'Strings and a harpsichord: the one you found too prim.']]);
+  set('The Gilded Coast: the capital by night', 'The brass tune, dark, with a pulse under it.', [['coast-night-a', 'New'], ['coast-night', 'The one before']]);
+  set('The Gilded Coast: where the country opens (choose one)', 'Each opens for eight seconds, plays its tune once at full size, and settles after about a minute. In the game that happens as you walk up to the cliff’s edge, once a visit.', [['coast-lip-a', '1. Brass'], ['coast-lip-b', '2. Strings and harp'], ['coast-lip', 'The one before']]);
+  set('The Gilded Coast: the poor port', 'As it was.', [['coast-port']]);
   box.append(h('h2', null, 'The Gilded Coast: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));
   for (const [id, L] of Object.entries(LISTEN)) box.append(row(id, L[0], L[1], false));
   box.append(h('h2', null, 'The Deepwood (new)'), h('p', 'mp-what', 'Three pieces for walking the second region, one for each part of it. They share four notes: A, up to D, down to C, down to G. On the road they are the first bar of the tune; in the open wood a low clarinet plays them at half the pace; under the great trees one high voice plays them very slowly. Each is thinner by night.'));
