@@ -75,7 +75,7 @@ import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the brok
 import { BOULDERS, bouldersAt } from '../world/boulders.js';   /* the rockfall (Session 3695), on a line of its own */
 import { MINEHEAD, mineAt } from '../world/minehead.js';   /* the old mine head (Session 3713), on a line of its own */
 import { CRANNOG, crannogAt } from '../world/crannog.js';   /* the crannog (Session 3752), on a line of its own */
-import { BARN, barnAt, barnBase, loftY } from '../world/barn.js';   /* the old tithe barn (Session 3767), on a line of its own */
+import { BARN, barnAt, barnBase, loftY } from '../world/barn.js';   /* the old tithe barn (Session 3772), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -792,7 +792,7 @@ export const JUMPS = {
     at: facing(...crannogAt(...CRANNOG.from), ...crannogAt(0, 0)), setup() { seasoned(); } },
   'crannog-in': { name: 'The crannog, in the round house', what: 'Inside the round house on the island, by its cold hearth, the chest in front of you; light comes in at the door and through a hole in the thatch.', hour: 10,
     at: facing(...crannogAt(CRANNOG.chest[0] - 1.6, CRANNOG.chest[1]), ...crannogAt(...CRANNOG.chest)), y: CRANNOG.isle.top /* on the earth floor, not the thatch over it */, setup() { seasoned(); } },
-  /* the old tithe barn (Session 3767; world/barn.js): in the meadow by the wain, the porch before you; and on the loft by the chest */
+  /* the old tithe barn (Session 3772; world/barn.js): in the meadow by the wain, the porch before you; and on the loft by the chest */
   barn: { name: 'The old tithe barn', what: 'A new place in the west meadow, between the west road and the south-west wood: a great stone barn the vale’s harvest was once carried to. Its roof is gone from all but the north end, so its oak trusses stand bare against the sky, and a stretch of its east wall has fallen. A hay wain was left by the porch. The way up: the cask, the wain, the bales and the load of hay, onto the porch’s roof and up it to the barn’s wall; along the wall’s top, then walk a tie-beam across the open barn six metres up to the far wall, along that wall north (jump where its top has fallen), and out along the last beam onto the hay loft under the slates. The chest is there.', hour: 10,
     at: facing(...barnAt(...BARN.from), ...barnAt(0, 6)), setup() { seasoned(); S.c.glide = true; } },
   'barn-top': { name: 'The old tithe barn, on the loft', what: 'On the hay loft under the barn’s last slates, six metres over the floor, the chest in front of you; behind you the open bays and the bare trusses you came along. Glide off the wall’s top: you have the glide here (hold jump in the air).', hour: 10,

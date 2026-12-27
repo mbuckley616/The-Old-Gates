@@ -1,5 +1,5 @@
 /* global THREE */
-// The old tithe barn (Session 3767; backlog 1.14, "a land worth leaving the road for"): on the level ground of the west
+// The old tithe barn (Session 3772; backlog 1.14, "a land worth leaving the road for"): on the level ground of the west
 // meadow, between the west road and the south-west wood, where nothing to find or fight stood within 115 m. The vale's
 // fields were once worked from here, and the great barn their tenth was carried to still stands: its stone walls whole but
 // for a stretch of the east one fallen, both gables standing, the roof gone from four of its five bays so that the oak
