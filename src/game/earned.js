@@ -26,6 +26,8 @@ import { ACTIONS, HAS } from './mixed.js';
 import { addSpot } from './play.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
+import { mergeGeos } from '../render/shared.js';
+import { rng } from '../core/util.js';
 
 export const OLD = { swift: 'gaoth:sprint', leap: 'cloch:jump', glide: 'gaoth:air' };
 const OF = Object.fromEntries(Object.entries(OLD).map(([k, m]) => [m, k]));
@@ -62,10 +64,13 @@ const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms
 const stones = [], _a = new THREE.Vector3();
 /* the old upright slab: a foot, a leaf, and the marks on both faces, which are drawn only while it is awake */
 function slab(o, y) {
-  const g = new THREE.Group(), M = new Mesher(3809), E = new Mesher(3810); g.name = o.id; g.position.set(o.x, y, o.z); g.rotation.y = o.yaw || 0;
+  const g = new THREE.Group(), M = new Mesher(3809), E = [], R = rng('earned:' + o.id); g.name = o.id; g.position.set(o.x, y, o.z); g.rotation.y = o.yaw || 0;
   M.ink(0x6b6860, SURF.stone, 0.12).box(0, 0.1, 0, 0.95, 0.16, 0.7, 0, 0.8).ink(0x77736a, SURF.stone, 0.12).box(0, 1.15, 0, 0.55, 1.0, 0.24, 0, 0.75);
-  E.ink(0x77736a, SURF.script, 0); for (const s of [-1, 1]) E.box(0, 1.2, s * 0.245, 0.34, 0.72, 0.012, 0, 1);
-  const lit = E.mesh(o.id + ':lit'); lit.castShadow = false; lit.visible = false; g.add(M.mesh(o.id + ':stone'), lit); (o.parent || G.scene).add(g);
+  /* a stem and the strokes across it, its own for each stone. Cut as lines: the kit's own script (`SURF.script`) is laid by the world, in signs
+     a third of a metre across, and on a leaf this narrow, turned, it was a flat orange board */
+  const cut = (x, h, w, t, k, s) => { const q = new THREE.BoxGeometry(w, t, 0.014); q.rotateZ(k); q.translate(x, h, s * 0.242); E.push(q); };
+  for (const s of [-1, 1]) { cut(0, 1.2, 0.026, 1.5, 0, s); for (let h = 0.56; h < 1.86; h += 0.13) { const n = 1 + Math.floor(R() * 4), side = Math.floor(R() * 4); for (let i = 0; i < n && h < 1.88; i++, h += 0.062) { const w = side === 2 ? 0.44 : 0.24; cut(side === 0 ? -0.13 : side === 1 ? 0.13 : 0, h, w, 0.024, side === 3 ? 0.55 : 0, s); } } }
+  const lit = new THREE.Mesh(mergeGeos(E), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.25, 0.62, 0.14) })); lit.name = o.id + ':lit'; lit.castShadow = false; lit.visible = false; g.add(M.mesh(o.id + ':stone'), lit); (o.parent || G.scene).add(g);
   Zones[o.zone].box(o.x, o.z, 0.95, 0.7, o.yaw || 0, y - 1, y + 0.26); Zones[o.zone].box(o.x, o.z, 0.55, 0.26, o.yaw || 0, y - 1, y + 2.15);
   return { g, lit };
 }
