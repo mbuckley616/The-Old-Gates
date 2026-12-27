@@ -18,7 +18,7 @@ function planks(B, hx, hz, top, seed) {
   /* fenders of rope along its edges */
   B.ink(0xb59b6b, S.cloth, 0.08); for (const s of [-1, 1]) { B.bx(-hx * 0.9, hx * 0.9, top - 0.3, top - 0.14, s * hz - 0.07, s * hz + 0.07); B.bx(s * hx - 0.07, s * hx + 0.07, top - 0.3, top - 0.14, -hz * 0.9, hz * 0.9); }
 }
-function awning(B, x0, x1, z0, z1, y, h, hue, way) {   /* a striped cloth on four poles, lower at the front (`way`: 1 front to +z, -1 to -z) */
+export function awning(B, x0, x1, z0, z1, y, h, hue, way) {   /* a striped cloth on four poles, lower at the front (`way`: 1 front to +z, -1 to -z) */
   const hF = h - 0.55, zf = way > 0 ? z1 : z0, zb = way > 0 ? z0 : z1; B.ink(0x6b4a2c, S.wood, 0.08); for (const e of [0, 1]) for (const [z, t, i] of [[zf - way * 0.72, hF + 0.16, 0.42], [zb + way * 0.1, h, 0.1]]) { const x = e ? x1 - i : x0 + i; /* the front pair stand in the counter's own corners: apart from it, one was wedged between */ B.M.drum(x, y, z, 0.06, 0.05, t, 5, false); B.post(x, z, 0.09, y, y + t); }
   const n = Math.max(4, Math.round((x1 - x0) / 0.62)), up = [0, 1, 0], P = (i, z, t) => [x0 - 0.15 + ((x1 - x0 + 0.3) * i) / n, y + t, z];
   for (const i of G4(n)) { B.ink(i % 2 ? LINEN : hue, S.cloth, 0.04); const m = (hF + h) / 2 - 0.12, zm = (zf + zb) / 2, f = zf + way * 0.25; B.qn(P(i, f, hF), P(i + 1, f, hF), P(i + 1, zm, m), P(i, zm, m), up); B.qn(P(i, zm, m), P(i + 1, zm, m), P(i + 1, zb, h), P(i, zb, h), up); B.qn(P(i, f, hF), P(i + 1, f, hF), P(i + 1, zm, m), P(i, zm, m), [0, -1, 0], 0.62); B.qn(P(i, zm, m), P(i + 1, zm, m), P(i + 1, zb, h), P(i, zb, h), [0, -1, 0], 0.62);
@@ -26,23 +26,23 @@ function awning(B, x0, x1, z0, z1, y, h, hue, way) {   /* a striped cloth on fou
   B.floor(x0, x1, Math.min(z0, z1), Math.max(z0, z1), y + (hF + h) / 2);
 }
 const box = (B, x, y, z, a, h, b, hex, surf = S.wood) => { B.ink(hex, surf, 0.08).bx(x - a, x + a, y, y + h, z - b, z + b, 'b'); };
-function table(B, x0, x1, z0, z1, y, cloth) {
+export function table(B, x0, x1, z0, z1, y, cloth) {
   B.ink(WOOD[1], S.wood, 0.08).bx(x0, x1, y + 0.8, y + 0.88, z0, z1); for (const x of [x0 + 0.12, x1 - 0.12]) for (const z of [z0 + 0.1, z1 - 0.1]) B.bx(x - 0.05, x + 0.05, y, y + 0.8, z - 0.05, z + 0.05, 'tb');
   if (cloth) { B.ink(cloth, S.cloth, 0.04).bx(x0 - 0.03, x1 + 0.03, y + 0.3, y + 0.9, z0 - 0.03, z1 + 0.03, 'b'); } B.hard(x0, x1, y, y + 0.88, z0, z1); B.floor(x0, x1, z0, z1, y + 0.88);
 }
-function crate(B, x, y, z, a, b, fill, n, solid = true) {   /* an open crate, and what is heaped in it */
+export function crate(B, x, y, z, a, b, fill, n, solid = true) {   /* an open crate, and what is heaped in it */
   B.ink(WOOD[2], S.wood, 0.1); for (const s of [-1, 1]) { B.bx(x - a, x + a, y, y + 0.3, z + s * b - 0.03, z + s * b + 0.03, 'b'); B.bx(x + s * a - 0.03, x + s * a + 0.03, y, y + 0.3, z - b, z + b, 'b'); }
   B.fy = y + 0.2; if (B.fine) for (const i of G4(n)) fill(x + (roll(x * 7 + i * 3.1) - 0.5) * a * 1.5, y + 0.12 + roll(i * 1.7 + z) * 0.14, z + (roll(z * 5 + i * 2.3) - 0.5) * b * 1.5, i, x, z); if (solid) { B.hard(x - a, x + a, y, y + 0.3, z - b, z + b); }
 }
 /* fish laid side by side in their crate, heads one way */
-const fish = (B) => (x, y, z, i, cx, cz) => { const m = i % 5, r = Math.floor(i / 5), X = cx - 0.32 + m * 0.16, Z = cz - 0.2 + (r % 2) * 0.4, Y = cz * 0 + y * 0 + B.fy + (r > 1 ? 0.06 : 0) + (m % 2) * 0.02, w = 0.075, l = 0.19, up = [0, 1, 0]; B.ink([0x8499a6, 0x9fb0b8, 0xb99a86][(m + r) % 3], S.plain, 0.1); const P = (u, v, h) => [X + u, Y + h, Z + v]; for (const s of [-1, 1]) B.qn(P(0, -l, 0.03), P(s * w, -l * 0.3, 0), P(s * w * 0.7, l * 0.5, 0), P(0, l * 0.8, 0.05), [s * 0.5, 1, 0]), B.qn(P(0, -l, 0.03), P(s * w, -l * 0.3, 0), P(0, l * 0.8, 0.05), P(0, 0, 0.09), [s * 0.4, 1, 0], 1.15); B.qn(P(0, l * 0.7, 0.04), P(0.07, l * 1.25, 0.04), P(-0.07, l * 1.25, 0.04), null, up); };
-const fruit = (B, hexes) => (x, y, z, i) => { B.ink(hexes[i % hexes.length], S.plain, 0.1); B.M.drum(x, y, z, 0.05, 0.1, 0.08, 6, false).drum(x, y + 0.08, z, 0.1, 0.04, 0.08, 6, true); };
-function pot(B, x, y, z, k, hex) { let v = y; B.ink(hex, S.plain, 0.08); for (const [a, b, h] of [[0.16, 0.3, 0.26], [0.3, 0.3, 0.16], [0.3, 0.14, 0.24], [0.14, 0.2, 0.1]]) { B.M.drum(x, v, z, a * k, b * k, h * k, 8, false, 1); v += h * k; } }
-const barrel = (B, x, y, z, solid = true) => { B.ink(WOOD[0], S.wood, 0.1); B.M.drum(x, y, z, 0.3, 0.37, 0.42, 9, false).drum(x, y + 0.42, z, 0.37, 0.3, 0.42, 9, true); B.ink(C.iron); B.M.drum(x, y + 0.12, z, 0.34, 0.35, 0.06, 9, false).drum(x, y + 0.66, z, 0.35, 0.34, 0.06, 9, false); if (solid) { B.post(x, z, 0.36, y, y + 0.84); B.floor(x - 0.26, x + 0.26, z - 0.26, z + 0.26, y + 0.84); } };
-const basket = (B, x, y, z, fill) => { B.ink(0xb08d55, S.thatch, 0.08); B.M.drum(x, y, z, 0.24, 0.33, 0.34, 9, false, 0.9, true); if (B.fine && fill) for (const i of G4(6)) (B.fy = y + 0.26, fill(x + (roll(i + x) - 0.5) * 0.36, y + 0.24, z + (roll(i * 2 + z) - 0.5) * 0.36, i, x + 0.12, z)); };
+export const fish = (B) => (x, y, z, i, cx, cz) => { const m = i % 5, r = Math.floor(i / 5), X = cx - 0.32 + m * 0.16, Z = cz - 0.2 + (r % 2) * 0.4, Y = cz * 0 + y * 0 + B.fy + (r > 1 ? 0.06 : 0) + (m % 2) * 0.02, w = 0.075, l = 0.19, up = [0, 1, 0]; B.ink([0x8499a6, 0x9fb0b8, 0xb99a86][(m + r) % 3], S.plain, 0.1); const P = (u, v, h) => [X + u, Y + h, Z + v]; for (const s of [-1, 1]) B.qn(P(0, -l, 0.03), P(s * w, -l * 0.3, 0), P(s * w * 0.7, l * 0.5, 0), P(0, l * 0.8, 0.05), [s * 0.5, 1, 0]), B.qn(P(0, -l, 0.03), P(s * w, -l * 0.3, 0), P(0, l * 0.8, 0.05), P(0, 0, 0.09), [s * 0.4, 1, 0], 1.15); B.qn(P(0, l * 0.7, 0.04), P(0.07, l * 1.25, 0.04), P(-0.07, l * 1.25, 0.04), null, up); };
+export const fruit = (B, hexes) => (x, y, z, i) => { B.ink(hexes[i % hexes.length], S.plain, 0.1); B.M.drum(x, y, z, 0.05, 0.1, 0.08, 6, false).drum(x, y + 0.08, z, 0.1, 0.04, 0.08, 6, true); };
+export function pot(B, x, y, z, k, hex) { let v = y; B.ink(hex, S.plain, 0.08); for (const [a, b, h] of [[0.16, 0.3, 0.26], [0.3, 0.3, 0.16], [0.3, 0.14, 0.24], [0.14, 0.2, 0.1]]) { B.M.drum(x, v, z, a * k, b * k, h * k, 8, false, 1); v += h * k; } }
+export const barrel = (B, x, y, z, solid = true) => { B.ink(WOOD[0], S.wood, 0.1); B.M.drum(x, y, z, 0.3, 0.37, 0.42, 9, false).drum(x, y + 0.42, z, 0.37, 0.3, 0.42, 9, true); B.ink(C.iron); B.M.drum(x, y + 0.12, z, 0.34, 0.35, 0.06, 9, false).drum(x, y + 0.66, z, 0.35, 0.34, 0.06, 9, false); if (solid) { B.post(x, z, 0.36, y, y + 0.84); B.floor(x - 0.26, x + 0.26, z - 0.26, z + 0.26, y + 0.84); } };
+export const basket = (B, x, y, z, fill) => { B.ink(0xb08d55, S.thatch, 0.08); B.M.drum(x, y, z, 0.24, 0.33, 0.34, 9, false, 0.9, true); if (B.fine && fill) for (const i of G4(6)) (B.fy = y + 0.26, fill(x + (roll(i + x) - 0.5) * 0.36, y + 0.24, z + (roll(i * 2 + z) - 0.5) * 0.36, i, x + 0.12, z)); };
 
 /* the wares: what lies on the counter between x0 and x1 at z, and on the planks beside it */
-const WARES = {
+export const WARES = {
   fish(B, x0, x1, z, y, q) { const n = Math.round((x1 - x0) / 1.05); for (const i of G4(n)) crate(B, x0 + (i + 0.5) * ((x1 - x0) / n), y + 0.9, z, 0.44, 0.42, fish(B), 20, false); barrel(B, x0 - 0.1, y, z + q * 1.35); B.ink(0x6b4a2c, S.wood).bx(x0, x1, y + 2.05, y + 2.1, z - q * 0.7 - 0.03, z - q * 0.7 + 0.03); if (B.fine) for (const i of G4(7)) { const x = x0 + 0.3 + i * ((x1 - x0 - 0.6) / 6); B.ink(0xb0a48e, S.plain, 0.15); B.M.drum(x, y + 1.5, z - q * 0.7, 0.02, 0.09, 0.3, 5, false).drum(x, y + 1.8, z - q * 0.7, 0.09, 0.02, 0.24, 5, false); } },
   cloth(B, x0, x1, z, y, q, seed) { for (const i of G4(9)) { const x = x0 + 0.3 + (i % 5) * ((x1 - x0 - 0.6) / 4.4); B.ink(HUES[(i + seed) % 6], S.cloth, 0.06).bx(x - 0.26, x + 0.26, y + 0.9 + (i > 4 ? 0.2 : 0), y + 1.09 + (i > 4 ? 0.2 : 0), z - 0.42, z + 0.42, 'b'); } for (const i of G4(4)) { const x = x0 + 0.5 + i * ((x1 - x0 - 1) / 3), a = 0.38; B.ink(HUES[(i * 2 + seed + 1) % 6], S.cloth, 0.05); for (const s of [1, -1]) B.qn([x - a, y + 2.2, z - q * 0.8], [x + a, y + 2.2, z - q * 0.8], [x + a, y + 1.0 + roll(i) * 0.3, z - q * 0.8 + 0.1], [x - a, y + 1.0 + roll(i) * 0.3, z - q * 0.8 + 0.1], [0, 0, s]); } B.ink(0x6b4a2c, S.wood).bx(x0, x1, y + 2.18, y + 2.23, z - q * 0.8 - 0.03, z - q * 0.8 + 0.03); },
   pots(B, x0, x1, z, y, q, seed) { for (const i of G4(6)) pot(B, x0 + 0.35 + i * ((x1 - x0 - 0.7) / 5), y + 0.9, z + (i % 2 ? 0.16 : -0.14), 0.55 + roll(i + seed) * 0.35, [0xb0643a, 0xc7a06a, 0x4f7f8a, 0x8c4a2c][i % 4]); for (const i of G4(5)) { const x = x0 + i * 0.72, k = 1 + roll(i * 3 + seed) * 0.4; pot(B, x, y, z + q * 1.25, k, [0xb0643a, 0x9d5a34, 0xc08a58][i % 3]); B.post(x, z + q * 1.25, 0.27 * k, y, y + 0.7 * k); } },
@@ -105,7 +105,7 @@ export function market(g, zone) {
   /* round the ends of the pier between the arches */
   add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft('pots', 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft('fruit', 22, -1));
   /* barges and boats tied about it: these sink most under a foot */
-  for (const [k, x, z, yaw] of [[0, 385.6, -282, 0.08], [1, 472.6, -277, -0.1]]) { const F = { x, z, yaw, hx: 1.9, hz: 6.2, top: 0.5, soft: 0.13 }; add('barge-' + k, F, barge(k)); }
+  for (const [k, x, z, yaw] of [[0, 385.6, -282, 0.08], [1, 472.6, -277, Math.PI - 0.1]]) { const F = { x, z, yaw, hx: 1.9, hz: 6.2, top: 0.5, soft: 0.13 }; add('barge-' + k, F, barge(k)); }
   for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -263.6, 1.45], [4, 441.5, -263.4, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));
   return { lit, fires };
 }

@@ -5,6 +5,7 @@
 import { SURF as S } from './kit.js';
 import * as L from './coast-plan.js';
 import { C, G4, Pal, OX, OZ } from './coast-palace-draw.js';
+import { awning, hull, table, crate, basket, barrel, pot, fish, fruit, WARES, HUES } from './coast-river-market.js';
 import { pave } from './coast-paving.js';
 import { near } from './coast-river-raft.js';
 import { STAIRS, WELL, Q, T, flight, net, ivy } from './coast-river-stairs.js';
@@ -24,7 +25,7 @@ let well = null;
 export function ground(x, z, h) {
   const dir = z < -165 ? -1 : 1, d = L.riverD(x, z); if (d > -8 && d < 9) return min(h, 2.95 - 0.8 * smooth(9, 5, d) - 6 * smooth(4.6, 2.2, d));   /* the quay's own wall stands here, over the water. It sinks away gently first: a body is held by land that climbs steep within 0.6 m under its floor */
   const w = dir < 0 ? smooth(112, 119, x) : smooth(228, 235, x); if (w <= 0) return h; if (d > 52 || d < 20 && dir < 0) return h;
-  if (dir < 0 && x > 176 && x < 208) { if (!well) well = chord(...STAIRS.rock.x, -1); const q = into(well, x, z); if (abs(q[0]) < 8.6 && q[1] > WELL.z0 - 2.2) return 2.9; }
+  if (dir < 0 && x > 176 && x < 208) { if (!well) well = chord(...STAIRS.rock.x, -1); const q = into(well, x, z); if (abs(q[0]) < 8.6 && q[1] > WELL.z0 - 6) return 2.9; }
   if (dir > 0 && x > SIDE + 0.5) return h; if (d < 33) return min(h, 3); if (d > 46) return h; const y = L.H.quay + 32.4 * smooth(35, 39, d) + 0.6 * smooth(41, 46, d); return h + (y - h) * w;
 }
 
@@ -67,7 +68,7 @@ export function bluff(B) {
     let a = -h; for (const [g0, g1] of [...(st ? st.gap : []), [h, h]]) { if (g0 - a > 0.6) B.rail([a, T, 0], [g0, T, 0], 1.05, { bay: 3.4 }); a = g1; }
     B.dress(); B.k = 1; B.out(W, -h, h, T - 0.7, T, 0.45, 0, false);
     const strip = (x0, x1, z0, z1) => { B.wall(C.pave); B.qn([x0, T + 0.03, z0], [x1, T + 0.03, z0], [x1, T + 0.03, z1], [x0, T + 0.03, z1], UP); B.floor(x0, x1, z0, z1, T + 0.03); };
-    if (isRock) { const { x0, x1, z0, z1 } = WELL; strip(-h, x0, -18.5, 0); strip(x1, h, -18.5, 0); strip(x0, x1, -18.5, z0); strip(x0, x1, z1, 0); } else strip(-h, h, -13.4, 0);
+    if (isRock) { const { x0, x1, z0, z1 } = WELL; strip(-h, x0, -21, 0); strip(x1, h, -21, 0); strip(x0, x1, -21, z0); strip(x0, x1, z1, 0); } else strip(-h, h, -13.4, 0);
     if (B.fine && !st) { const n = max(1, round(h / 6)); for (const j of G4(n)) { const x = -h + ((j + 0.5) * 2 * h) / n; B.lamp(x, T + 2.9, -1.2, 0, 1.0); B.ink(C.iron).bx(x - 0.06, x + 0.06, T, T + 2.5, -1.26, -1.14); B.post(x, -1.2, 0.12, T, T + 2.8); } }
   } }
 }
@@ -88,7 +89,7 @@ function dressed(B, W, h, seed) {
 }
 
 /* what stands on the quays: cranes, nets drying, casks and bales */
-export function gear(B, x, d, dir, draw) { const F = chord(x - 4, x + 4, dir, d); B.place(F.x, F.z, F.yaw); draw(B); }
+export function gear(B, x, d, dir, draw, turn = 0) { const F = chord(x - 4, x + 4, dir, d); B.place(F.x, F.z, F.yaw + turn); draw(B); }
 export function crane(B) {   /* its own +z is the water: a post, a great wheel to walk in, and an arm out over the edge */
   B.wall(C.stone).bx(-1.9, 1.9, 2.9, Q + 1, -3, 1.2, 'b', true); B.ink(C.wood, S.wood, 0.1); const y = Q + 1; B.bx(-0.28, 0.28, y, y + 7, -0.9, -0.34, 'b'); B.hard(-0.28, 0.28, y, y + 7, -0.9, -0.34);
   const beam = (a, b, w) => { const l = hypot(b[1] - a[1], b[2] - a[2]), ny = -(b[2] - a[2]) / l * w, nz = (b[1] - a[1]) / l * w; for (const s of [-1, 1]) B.qn([s * w, a[1] - ny, a[2] - nz], [s * w, b[1] - ny, b[2] - nz], [s * w, b[1] + ny, b[2] + nz], [s * w, a[1] + ny, a[2] + nz], [s, 0, 0]); for (const s of [-1, 1]) B.qn([-w, a[1] + s * ny, a[2] + s * nz], [w, a[1] + s * ny, a[2] + s * nz], [w, b[1] + s * ny, b[2] + s * nz], [-w, b[1] + s * ny, b[2] + s * nz], [0, s * ny, s * nz]); };
@@ -112,4 +113,40 @@ export function gallery(B, dir) {
   const out = q(143.7), wall = q(146.4), W = 400.8, E = 459.2; lay(W - 0.05, E + 0.05, wall, out); lay(W - 3, W, zAt(W - 1.5, dir, 1.4), out); lay(E, E + 3, zAt(E + 1.5, dir, dir > 0 ? 7 : 1.4), out);
   for (let x = W; x <= E + 0.1; x += 5.84) { const z = out - dir * -0.12; B.ink(0x5a4229, S.wood, 0.1); B.M.drum(x, -4, z, 0.14, 0.12, 8.3, 6, true); if (B.real) B.real.circle(x, z, 0.15, -4, 4.3); if (B.fine && x < E - 1) { B.ink(0xb59b6b, S.cloth); for (const e of [0.45, 0.95]) for (const s of [-1, 1]) B.qn([x, 3.2 + e - 0.03, z], [x + 5.84, 3.2 + e - 0.03, z], [x + 5.84, 3.2 + e + 0.03, z], [x, 3.2 + e + 0.03, z], [0, 0, s]); } }
   for (const x of [W + 9, 430, E - 9]) { B.ink(C.iron).bx(x - 0.04, x + 0.04, 6.3, 6.4, min(wall, wall - dir * 0.9), max(wall, wall - dir * 0.9)); B.F = { x: 0, z: 0, yaw: 0 }; B.lamp(x, 5.7, wall - dir * 0.7, 0.4, 1.1); }
+}
+
+/* ---- what goes on along the quay: a few places thick with it, and open stone between them. Each in a frame whose +z is the river ---- */
+/* a cat, asleep or sitting */
+export function cat(B, x, y, z, hex, up = false) { if (!B.fine) return; B.ink(hex, S.plain, 0.06); if (up) { B.M.drum(x, y, z, 0.13, 0.08, 0.3, 7, true).drum(x, y + 0.28, z + 0.04, 0.09, 0.07, 0.13, 7, true); for (const s of [-1, 1]) B.qn([x + s * 0.02, y + 0.4, z + 0.04], [x + s * 0.09, y + 0.39, z + 0.04], [x + s * 0.07, y + 0.49, z + 0.04], null, [0, 0, 1]), B.qn([x + s * 0.02, y + 0.4, z + 0.03], [x + s * 0.09, y + 0.39, z + 0.03], [x + s * 0.07, y + 0.49, z + 0.03], null, [0, 0, -1]); B.bx(x + 0.08, x + 0.36, y, y + 0.05, z - 0.12, z - 0.06, 'b'); } else { B.M.drum(x, y, z, 0.24, 0.17, 0.15, 9, true).drum(x + 0.17, y + 0.05, z + 0.1, 0.08, 0.06, 0.12, 7, true); B.bx(x - 0.2, x + 0.14, y, y + 0.05, z + 0.18, z + 0.24, 'b'); } }
+/* a boat hauled up on two baulks, keel to the sky, half of her tarred; the pot stands on its fire beside her */
+export function tarring(B, y = Q) {
+  const N = 9, hz = 3.1, hx = 1.05, W = (t) => hx * Math.pow(max(0, 1 - Math.pow(abs(t), 2.6)), 0.7), R = (i) => { const t = -1 + (2 * i) / N, w = W(t); return [[-w, y + 0.55 - 0.12 * t * t, t * hz], [-w * 0.8, y + 1.0, t * hz * 0.98], [-0.06, y + 1.28 - 0.1 * t * t, t * hz * 0.95], [0.06, y + 1.28 - 0.1 * t * t, t * hz * 0.95], [w * 0.8, y + 1.0, t * hz * 0.98], [w, y + 0.55 - 0.12 * t * t, t * hz]]; };
+  for (const i of G4(N)) { const a = R(i), b = R(i + 1); for (const k of G4(5)) { B.ink(i < 5 ? 0x2b2622 : 0x8a6540, i < 5 ? S.plain : S.wood, 0.08); B.qn(a[k], b[k], b[k + 1], a[k + 1], [[-1, 0.3, 0], [-0.4, 1, 0], [0, 1, 0], [0.4, 1, 0], [1, 0.3, 0]][k]); } B.ink(0x3a2b1e, S.wood); B.qn(a[0], b[0], b[5], a[5], [0, -1, 0], 0.5); }
+  B.ink(0x5a4229, S.wood, 0.1); for (const z of [-1.5, 1.5]) B.bx(-1.3, 1.3, y, y + 0.5, z - 0.14, z + 0.14, 'b', true); B.hard(-0.95, 0.95, y, y + 1.05, -2.6, 2.6); B.floor(-0.8, 0.8, -2.6, 2.6, y + 1.15);
+  B.ink(0x55504a, S.stone, 0.1); for (const i of G4(6)) { const a = i * 1.047; B.bx(2.6 + cos(a) * 0.42 - 0.12, 2.6 + cos(a) * 0.42 + 0.12, y, y + 0.2, 0.4 + sin(a) * 0.42 - 0.12, 0.4 + sin(a) * 0.42 + 0.12, 'b'); } B.ink(C.iron); for (const i of G4(3)) { const a = i * 2.09; B.bx(2.6 + cos(a) * 0.3 - 0.03, 2.6 + cos(a) * 0.3 + 0.03, y, y + 0.5, 0.4 + sin(a) * 0.3 - 0.03, 0.4 + sin(a) * 0.3 + 0.03); } B.M.drum(2.6, y + 0.4, 0.4, 0.26, 0.4, 0.4, 9, true); B.ink(0x14110f); B.M.drum(2.6, y + 0.72, 0.4, 0.34, 0.34, 0.1, 9, true); B.post(2.6, 0.4, 0.5, y, y + 0.85);
+  barrel(B, 3.5, y, -0.7); basket(B, 2.2, y, -1.6, null); B.ink(C.wood, S.wood); B.bx(1.5, 1.56, y, y + 1.5, 1.9, 1.96);
+}
+/* a boat up on trestles, right way up and half painted, and the pots she is being painted from */
+export function painted(B, hex = 0x2f5f78) { const y = Q; B.ink(0x5a4229, S.wood, 0.1); for (const z of [-1.6, 1.6]) { B.bx(-1.2, 1.2, y + 0.42, y + 0.55, z - 0.1, z + 0.1); for (const x of [-1, 1]) B.bx(x - 0.07, x + 0.07, y, y + 0.42, z - 0.1, z + 0.1, 'tb'); } hull(B, 1.0, 3.0, y + 0.9, hex, null); B.hard(-0.9, 0.9, y, y + 1.3, -2.7, 2.7); B.floor(-0.7, 0.7, -2.6, 2.6, y + 1.3); pot(B, 1.7, y, 0.8, 0.45, hex); pot(B, 2.0, y, 0.3, 0.45, 0xd9c69a); crate(B, -2.0, y, 0.6, 0.45, 0.4, fruit(B, [0x7d5a3a]), 6); }
+/* the chandler's: a stall of rope and lamps against the wall, with all that will not go on its counter about it */
+export function chandler(B, seed, kind = 'rope') {
+  const y = Q; table(B, -2.4, 2.4, -0.5, 0.5, y, 0); WARES[kind](B, -2.4, 2.4, 0, y, -1, seed); awning(B, -2.8, 2.8, -1.9, 1.15, y, 3.0, HUES[seed % 6], 1); B.lamp(2.1, y + 2.0, 0.6, 0.3, 0.8);
+  barrel(B, 3.6, y, -0.3); barrel(B, 4.3, y, 0.4); crate(B, -3.8, y, 0.2, 0.5, 0.45, fruit(B, [0x7d8f35]), 12); basket(B, -3.7, y, 1.2, fish(B)); basket(B, -4.5, y, 0.7, null); pot(B, 3.4, y, 0.9, 0.9, 0xb0643a); cat(B, 4.3, y + 0.86, 0.4, 0xc98b4b);
+  if (!B.fine) return; B.ink([0x9a2c24, 0xb59b6b][seed % 2], S.cloth, 0.06); for (const i of G4(3)) { B.M.drum(-5.6, y + i * 0.13, -0.5, 0.42 - i * 0.04, 0.42 - i * 0.04, 0.12, 11, true); }
+}
+/* nets on lines between tall poles, three deep, and the baskets of what came up in them */
+export function drying(B) {
+  const y = Q; for (const [j, z] of [-2.2, 0, 2.2].entries()) { B.ink(C.wood, S.wood, 0.1); const o = j % 2 ? 0.8 : 0; for (const x of [-3.6 + o, 3.2 + o]) { B.M.drum(x, y, z, 0.1, 0.07, 3.2, 6, true); B.post(x, z, 0.13, y, y + 3.2); } B.ink(0xb59b6b, S.cloth); for (const s of [-1, 1]) B.qn([-3.6 + o, y + 3.0, z], [3.2 + o, y + 3.0, z], [3.2 + o, y + 3.05, z], [-3.6 + o, y + 3.05, z], [0, 0, s]); net(B, [-3.4 + o, y + 3.0, z + 0.05], [-0.4 + o, y + 2.9, z + 0.05], 2.2); net(B, [0.1 + o, y + 2.9, z - 0.05], [3.0 + o, y + 3.0, z - 0.05], 1.9); }
+  for (const [x, z] of [[4.9, 0.6], [5.6, -0.1], [5.1, -1.0]]) basket(B, x, y, z, fish(B)); crate(B, 5.2, y, 2.0, 0.5, 0.45, fish(B), 20); cat(B, 4.6, y, 1.4, 0x3a3633, true);
+}
+/* by a cellar's shut doors: a bench, casks chalked and waiting, a broom, a cat in the warm of the wall */
+export function cellar(B, seed) {
+  const y = Q; B.ink(C.wood, S.wood, 0.1).bx(-1.2, 1.2, y + 0.42, y + 0.5, -0.25, 0.25); for (const x of [-1, 1]) B.bx(x - 0.07, x + 0.07, y, y + 0.42, -0.2, 0.2, 'tb'); B.hard(-1.2, 1.2, y, y + 0.5, -0.25, 0.25); B.floor(-1.2, 1.2, -0.25, 0.25, y + 0.5); cat(B, seed % 2 ? -0.6 : 0.5, y + 0.5, 0, [0xc98b4b, 0xd9d2c4, 0x3a3633][seed % 3]);
+  for (const [x, z] of [[2.2, 0], [3.0, 0.1], [2.6, 0.75]]) barrel(B, x, y, z); pot(B, -2.0, y, 0.1, 1.1, 0x9d5a34); pot(B, -2.7, y, 0.3, 0.8, 0xc7a06a); B.post(-2.0, 0.1, 0.32, y, y + 0.75); crate(B, -3.8, y, 0.1, 0.5, 0.45, fruit(B, [0x5a2f4c, 0x7d8f35]), 14);
+}
+/* a net-maker's stage on piles, out past the last raft: a leap from the bow of the barge moored there */
+export const STAGE = { x: 473.0, z: -265.7, y: 1.05 };
+export function stage(B) {
+  const y = STAGE.y, h = 1.45; B.place(STAGE.x, STAGE.z, 0); for (const i of G4(6)) { B.ink([0x8a6540, 0x7a5636, 0x6d4c30][i % 3], S.wood, 0.1).bx(-h + i * (h / 3) + 0.015, -h + (i + 1) * (h / 3) - 0.015, y - 0.1, y, -h, h, ''); } B.hard(-h, h, y - 0.4, y - 0.05, -h, h); B.floor(-h, h, -h, h, y); B.ink(0x4d3825, S.wood); for (const z of [-1.1, 1.1]) B.bx(-h, h, y - 0.35, y - 0.1, z - 0.1, z + 0.1);
+  for (const [x, z, t] of [[-h, h, 3.4], [h, h, 3.4], [h, -h, 3.4], [-h, -h, 0.5]]) { B.ink(0x5a4229, S.wood, 0.1); B.M.drum(x, -4, z, 0.16, 0.13, y + 4 + t, 7, true); B.post(x, z, 0.17, -4, y + t); } net(B, [-h, y + 3.2, h], [h, y + 3.2, h], 2.3); net(B, [h, y + 3.2, h], [h, y + 3.2, -h], 2.1); if (B.fine) { B.lamp(h - 0.1, y + 2.2, h - 0.35, 0.8, 0.7); basket(B, -0.9, y, 1.0, fish(B)); }
 }

@@ -11,8 +11,8 @@
 import { nearFar } from './ironhaven-outside-kit.js';
 import { GLOWS } from './cavedark.js';
 import { shelter } from './shelter.js';
-import { Bank, chord, zAt, ground, paving, quays, bluff, side, gallery, gear, crane, nets, goods, gangway } from './coast-river-banks.js';
-import { STAIRS } from './coast-river-stairs.js';
+import { Bank, chord, zAt, ground, paving, quays, bluff, side, gallery, gear, crane, nets, goods, gangway, tarring, painted, chandler, drying, cellar, stage, STAGE } from './coast-river-banks.js';
+import { STAIRS, CELL } from './coast-river-stairs.js';
 import { market, strung, plain } from './coast-river-market.js';
 import { tick } from './coast-river-raft.js';
 
@@ -21,12 +21,25 @@ function build(g, zone) {
   const P = new Bank(true, zone); paving(P, g, zone); g.add(P.mesh('coast:river:paving'));
   pair('banks', [270, 18, -165], 330, (B) => { quays(B); bluff(B); side(B); gallery(B, -1); gallery(B, 1); });
   for (const [id, s] of Object.entries(STAIRS)) { const F = chord(...s.x, s.dir); pair('stair-' + id, [F.x, 18, F.z], 130, (B) => { B.place(F.x, F.z, F.yaw); s.draw(B); }); }
-  pair('gear', [270, 5, -165], 260, (B) => { for (const [x, dir] of [[226, -1], [306, -1], [328, 1]]) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [376, 12, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
+  pair('gear', [270, 5, -165], 260, (B) => { for (const [x, dir] of [[226, -1], [306, -1], [328, 1]]) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [376, 12, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); 
+    /* thick here and bare there: by the tar pot, at the two chandlers', among the nets, at a few of the cellars' doors */
+    const P = Math.PI, tar = (q) => tarring(q), sell = (seed, kind) => (q) => chandler(q, seed, kind), door = (n) => (q) => cellar(q, n), paint = (hex) => (q) => painted(q, hex);
+    for (const [x, d, dir, f, turn] of [[213, 19, -1, tar], [204, 22, -1, paint(0x9a2c24), 0.5], [219, 27, -1, drying], [213, 31.5, -1, door(0)],
+      [294, 29.5, -1, sell(2, 'rope')], [283, 29.5, -1, sell(4, 'pots')], [289, 19.5, -1, sell(0, 'fish'), P], [300, 20, -1, (q) => goods(q, 5)], [308, 31, -1, door(1)],
+      [382, 25, -1, drying], [388, 32, -1, door(2)],
+      [312, 21, 1, tar], [303, 23, 1, paint(0x3d6a5a), -0.4], [309, 12, 1, drying], [320, 31, 1, door(3)],
+      [373, 29, 1, sell(1, 'cloth')], [363, 29, 1, sell(3, 'fruit')], [368, 18.5, 1, sell(5, 'spice'), P], [387, 20, 1, drying]]) gear(B, x, d, dir, f, turn || 0);
+    stage(B); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
   pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
   const m = market(g, zone); lit.push(...m.lit); 
   /* until the city's lamps are lit for all (piece 26), the three lamps nearest to you throw their own light, as a cave's do */
   for (const [x, y, z] of lit) if (y < 13 && Math.abs(z + 165) > 90) GLOWS.push({ zone: 'coast', id: 'coast:river:lamp', x, y: y - 0.7, z, r: 0.6, glow: true, color: [1, 0.6, 0.27] });
-  return { lit, fires: m.fires };
+  
+  const W = chord(...STAIRS.rock.x, -1), c = Math.cos(W.yaw), s = Math.sin(W.yaw), u = (CELL.x0 + CELL.x1) / 2, v = CELL.z0 + 0.7, tar = [[213, 19, -1], [312, 21, 1]].map(([x, d, dir]) => { const F = chord(x - 4, x + 4, dir, d), k = Math.cos(F.yaw), n = Math.sin(F.yaw); return { x: F.x + 2.6 * k + 0.4 * n, y: 3.25, z: F.z - 2.6 * n + 0.4 * k, r: 0.3, zone: 'coast' }; });
+  const cx = W.x + u * c + v * s, cz = W.z - u * s + v * c;
+  return { lit, fires: [...m.fires, ...tar], chests: [
+    { id: 'coast:river:cell', x: cx, z: cz, up: CELL.y - zone.groundAt(cx, cz, 1e9) /* a chest is stood on the topmost floor, the walk's */, yaw: W.yaw + Math.PI, reach: 2 },   /* behind the ivy, half way up the shaft */
+    { id: 'coast:river:stage', x: STAGE.x + 0.6, y: STAGE.y, z: STAGE.z + 0.7, yaw: Math.PI / 4, reach: 1 }] };   /* a leap past the last raft */
 }
 
 export const RIVER = {
