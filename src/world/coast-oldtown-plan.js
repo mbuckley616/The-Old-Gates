@@ -21,13 +21,16 @@ export const LANES = [
   { id: 'round', pts: [[426, 110], [432, 138], [424, 166], [392, 175], [350, 172], [312, 156]], wide: 4.6 },
   { id: 'steps', pts: [[312, 154], [308, 180], [290, 206]], wide: 4.4 },
   { id: 'south', pts: [[376, 174], [386, 198], [366, 222], [372, 247]], wide: 4.4 },
-  { id: 'brow', pts: [[306, 62], [344, 66], [370, 58], [402, 72]], wide: 4.4 },
-  { id: 'east', pts: [[402, 72], [438, 80], [466, 74], [468, 134], [462, 196], [468, 246]], wide: 4.8 },
+  { id: 'brow', pts: [[306, 62], [344, 66], [372, 60], [398, 64]], wide: 4.4 },
+  { id: 'east', pts: [[410, 65], [438, 77], [466, 74], [468, 134], [462, 196], [468, 246]], wide: 4.8 },
   { id: 'crook', pts: [[430, 134], [450, 122], [468, 134]], wide: 4.2 },
   { id: 'fig', pts: [[424, 166], [444, 176], [446, 200], [424, 226], [430, 247]], wide: 4.2 },
   { id: 'foot', pts: [[258, 42], [256, 84], [272, 118], [266, 152], [284, 182], [290, 206]], wide: 4.2 },
   { id: 'cats', pts: [[256, 84], [284, 94], [316, 88]], wide: 3.8 },
   { id: 'pilgrims', pts: [[266, 152], [284, 142], [302, 138]], wide: 5 },
+  { id: 'choir', pts: [[350, 172], [345, 190], [340, 208]], wide: 3.8 },
+  { id: 'blind', pts: [[386, 198], [408, 205], [437, 201]], wide: 3.8 },
+  { id: 'goat', pts: [[344, 66], [352, 86], [344, 105]], wide: 3.8 },
   { id: 'back', pts: [[366, 222], [340, 208], [326, 236]], wide: 4 },
 ];
 
@@ -35,6 +38,9 @@ const near = (pts, x, z) => { let b = 1e9, at = 0, s = 0; for (let i = 0; i < pt
 const inPoly = (Q, x, z) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /* how far outside a square a place is: under 0 within */
 export const outside = (q, x, z) => (q.r ? Math.hypot(x - q.x, z - q.z) - q.r : (inPoly(q.poly, x, z) ? -1 : 1) * near([...q.poly, q.poly[0]], x, z)[0]);
+
+/* whether a place is off every lane, square and the church by `k` metres */
+export const spare = (x, z, k) => (x < 318 - k || x > 420 + k || z < 107 - k || z > 161 + k) && Object.values(SQUARES).every((q) => outside(q, x, z) > k) && LANES.every((L) => near(L.pts, x, z)[0] > L.wide / 2 + k);
 
 /* a lane's height along itself, a metre at a time */
 function profile(L, done) {

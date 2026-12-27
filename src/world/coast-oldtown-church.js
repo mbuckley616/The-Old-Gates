@@ -55,9 +55,9 @@ function rose(b, F, c, y, r) {
 function tower(b, s) {
   const zc = s * TB, x0 = TC - TW, x1 = TC + TW, z0 = zc - TW, z1 = zc + TW, way = s < 0, T = 0.9, faces = [['w', x0, z0, z1, zc], ['e', x1, z0, z1, zc], ['n', z0, x0, x1, TC], ['s', z1, x0, x1, TC]];
   /* the solid foot, to the walk's height */
-  for (const [side, at, a0, a1, c] of faces) { const F = b.face(side, at), out = side === 'w' || side === (s < 0 ? 'n' : 's'), H = [];
-    if (side === 'w') H.push(lancet(c, 2.5, B + 0.1, B + 6.2, { kind: 'door', dep: 0.9, ring: 0.5, nosill: true })); if (out) H.push(lancet(c, 2.2, B + 9.4, B + 16.4)); 
-    b.front(F, a0, a1, B - 1.5, B + 18, H, WALL); b.front(F, a0, a1, B + 18, EAVE, out ? [lancet(c - 1.7, 1.5, B + 19.4, B + 26), lancet(c + 1.7, 1.5, B + 19.4, B + 26)] : [], WALL); b.band(F, a0 - 0.2, a1 + 0.2, B + 7.7, 0.45, 0.25); b.cornice(F, a0, a1, B + 18.2, 0.9, 0.55); }
+  for (const [side, at, a0, a1, c] of faces) { const F = b.face(side, at), out = side === 'w' || side === (s < 0 ? 'n' : 's'), H = [], H2 = [];
+    if (side === 'w') H.push(lancet(c, 2.5, B + 0.1, B + 6.2, { kind: 'door', dep: 0.9, ring: 0.5, nosill: true })); if (out) H2.push(lancet(c, 2.2, B + 9.4, B + 16.4));
+    b.front(F, a0, a1, B - 1.5, B + 7.7, H, WALL); b.front(F, a0, a1, B + 7.7, B + 18, H2, WALL); b.front(F, a0, a1, B + 18, EAVE, out ? [lancet(c - 1.7, 1.5, B + 19.4, B + 26), lancet(c + 1.7, 1.5, B + 19.4, B + 26)] : [], WALL); b.band(F, a0 - 0.2, a1 + 0.2, B + 7.7, 0.45, 0.25); b.cornice(F, a0, a1, B + 18.2, 0.9, 0.55); }
   b.hard(x0, x1, B - 2, EAVE, z0, z1); b.floor(x0, x1, z0, z1, EAVE);
   /* the hollow stage and the loft over it, walls only */
   const loft = (c) => [lancet(c - 2, 2.1, LOFT + 1.1, LOFT + 8.6, { kind: 'open', dep: T, ring: 0.24 }), lancet(c + 2, 2.1, LOFT + 1.1, LOFT + 8.6, { kind: 'open', dep: T, ring: 0.24 })];
@@ -137,8 +137,8 @@ function west(b) {
 }
 /* the stair turret in the corner of the north arm: walls with slits, a low door at its foot, flights to the walk */
 function turret(b) {
-  const x0 = TX[0] - 6, x1 = TX[0], z1 = -HW, z0 = z1 - 6.4, T = 0.6, slit = (c, o = 0) => G4(3).map((i) => lancet(c, 0.55, B + 6 + i * 8 + o, B + 8.2 + i * 8 + o, { kind: 'open', ring: 0.16 }));
-  b.screen('z', z0, z0 + T, x0, x1, B - 1.5, EAVE + 3, [lancet(x0 + 1.75, 1.15, B, B + 2.4, { kind: 'open' }), ...slit(x0 + 3.6)].sort((p, q) => p.c - q.c), WALL); b.screen('x', x0, x0 + T, z0 + T, z1, B + 0, EAVE + 3, slit(z0 + 3.4, 3), WALL); 
+  const x0 = TX[0] - 6, x1 = TX[0], z1 = -HW, z0 = z1 - 6.4, T = 0.6, Y = [B - 1.5, B + 4.5, B + 12, B + 20, EAVE + 3], slit = (c, y) => lancet(c, 0.55, y, y + 2.2, { kind: 'open', ring: 0.16 });
+  for (let i = 0; i < 4; i++) { b.screen('z', z0, z0 + T, x0, x1, Y[i], Y[i + 1], i ? [slit(x0 + 3.6, Y[i] + 1.6)] : [lancet(x0 + 1.75, 1.15, B, B + 2.4, { kind: 'open' })], WALL); b.screen('x', x0, x0 + T, z0 + T, z1, Y[i], Y[i + 1], i ? [slit(z0 + 3.4, Y[i] + 3.4)] : [], WALL); }
   b.hard(x0 + T, x1, B - 2, B, z0 + T, z1); b.floor(x0 + T, x1, z0 + T, z1, B + 0.03); b.wall(C.pave).bx(x0, x1, B - 0.4, B + 0.03, z0, z1, 'b');
   b.stairs(x0 + T, x1, z0 + T, z1, 1.55, 0, 14, B + 0.03, EAVE);
   /* out at the top, onto the walk: the south side is the nave's own wall, whose parapet stops here */
