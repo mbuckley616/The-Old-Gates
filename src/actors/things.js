@@ -675,6 +675,7 @@ export const THINGS = {
     M.ink(0xc33a34, { gloss: 0.7, jit: 0.02 }); const Z = 0.052, P = (L) => M.stroke(L.map(([x, y]) => [x, y + 0.06, Z]), 0.013); P(Array.from({ length: 31 }, (_, i) => [Math.sin(i / 30 * TAU) * 0.19, Math.cos(i / 30 * TAU) * 0.19])); P([[-0.07, -0.11], [-0.07, 0.07], [0.07, 0.07], [0.07, -0.11]]); P([[-0.07, 0.07], [0, 0.14], [0.07, 0.07]]); P([[0, -0.11], [0, 0.0]]);
   } },
   /* a sheet folded in three and tied with a crimson cord, two seals hung from its foot, one red and one blue */
+  get sealed_paper() { return this.mage_commission; },   /* (Session 3710) */
   mage_commission: { size: 0.3, up: 0.08, sway: 0.7, draw(M) {
     const z = (y) => 0.035 * Math.cos(y * 9.5); M.ink(0xefe4c6, { jit: 0.02, tint: (c, x, y) => blend(c, 0xb39a68, 0.6 * ease(0.8, 1, Math.max(Math.abs(x) / 0.36, Math.abs(y) / 0.45)) + 0.4 * bump(Math.abs(y) - 0.165, 0.008)) }).sheet((u, v) => { const y = (v - 0.5) * 0.9; return [(u - 0.5) * 0.72, y, z(y)]; }, 8, 40).ink(0xd9caa2).sheet((u, v) => { const y = (v - 0.5) * 0.9; return [(0.5 - u) * 0.72, y, z(y) - 0.008]; }, 8, 40);
     M.ink(0x8f1d20, { jit: 0.05 }); M.stroke([[-0.24, 0.36, z(0.36) + 0.006], [0.24, 0.36, z(0.36) + 0.006]], 0.014); writing(M, -0.28, 0.28, 0.27, 0.058, 7, (x, y) => z(y) + 0.004, 0x33261c); M.ink(0x8a6a2a, { metal: 1, gloss: 0.5 }).stroke([[-0.33, 0.42, z(0.42) + 0.004], [0.33, 0.42, z(0.42) + 0.004], [0.33, -0.42, z(0.42) + 0.004], [-0.33, -0.42, z(0.42) + 0.004], [-0.33, 0.42, z(0.42) + 0.004]], 0.006);

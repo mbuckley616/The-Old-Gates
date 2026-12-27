@@ -1,48 +1,97 @@
 # The first act, joined end to end
 
-Session 3700, 27 Dec 2026. How Q3's end to Q7's end runs in the new game, **on test links only** (the world's flag `act`; the
+Sessions 3700 and 3710, 27 Dec 2026. How the first act runs in the new game from waking to its last talk, **on test links only** (the world's flag `act`; the
 ordinary game's quests, shut road and unburned village do not change). Every word shown is Michael's. *QW* is
 [`quest_writing.md`](../quest_writing.md); *OG* is the old game's own code (`legacy-final`, `js/20-quests.js` and `22-dialogue.js`),
 which QW names as the working version of Aldwyn's speeches and Oswin's burned talk, and which has not been polished since.
 
 ## The whole act, from waking, in the shape he has approved
 
-His A of 24 Dec ([`the-wind-gate.md`](the-wind-gate.md)) moved the first gate to the Deepwood and barred the big one. This is the
-act with that done. What is **joined** plays on the links now; **built** stands in the game but not in this order.
+His A of 24 Dec ([`the-wind-gate.md`](the-wind-gate.md)) moved the first gate to the Deepwood and barred the big one. When the big one opens was
+asked twice on 27 Dec, and **the second answer stands**:
+
+> #3233: **A, when Aldwyn sends you home.**
+> An hour later, in chat: *"I feel like the wind gate should be completed before the water one. Idk how we have it in the quest order, but that feels right to me."*
+
+So Aldwyn gives you leave after the Crypt of Embers, and the climb comes before the Vault. All of it plays on the links now.
 
 | | Step | Where it is |
 |---|---|---|
-| 1 | Wake in the crypt; down to the village | built |
-| 2 | The big gate is barred, the Warden on its door | missing: he is the boss inside, and the door is open (his word: until the road is built) |
-| 3 | *First Blood*: Bram's five dead | written and built, in the big gate |
-| 4 | *Strange Markings*: Edna's ring, broken or locked | written and built, in the big gate |
-| 5 | The Deepwood's small gate, where 3 and 4 go | the dungeon is built (`gate2`); no ring in it, no name |
-| 6 | *The Merchant Knows*: Corwin, then the road | joined |
-| 7 | Aldwyn; the Crypt of Embers | joined |
-| 8 | Captain Brynn; the Vault of the Tide; twenty more | joined |
-| 9 | The village burns; the wolf; Edna, Bram, Oswin | joined |
-| 10 | Aldwyn's desk: the commission | joined |
-| ? | Leave for the big gate, carried back to the Warden, who steps aside or is fought | missing: no words, and its place in the act is the question below |
-| ? | The Wind gate climbed; its powers after it | the hall is built, its guards on test links (`gate-keepers`), the powers built |
+| 1 | Wake in the crypt; down to the village | as in the ordinary game |
+| 2 | *First Blood*: Bram's five dead | the Deepwood's small gate, which holds exactly five |
+| 3 | *Strange Markings*: Edna's ring, broken or locked | the floor of the small gate's last room, behind its fire elemental |
+| 4 | The big gate is barred, its Warden before it | the head of the vale, from the start; found whenever you walk up there |
+| 5 | *The Merchant Knows*: Corwin, then the road | the north road |
+| 6 | Aldwyn; the Crypt of Embers; Aldwyn again, **who gives you leave**: a sealed paper | Ironhaven |
+| 7 | Home, **the village standing**; the paper shown to the Warden; the Wind gate climbed; the Sky Leviathan; the gate's light, and the stones it wakes | the head of the vale |
+| 8 | Captain Brynn's order; the Vault of the Tide; twenty more | Ironhaven |
+| 9 | Aldwyn's seal, and home: the village burned; the wolf; Edna, Bram, Oswin | the vale |
+| 10 | Aldwyn's desk: the commission | Ironhaven |
+
+**The journey in the middle.** On foot it is the 5.4 km of road each way, about 16 minutes at an estimate. By the rests it is two menus: from the inn in Low Town, or the
+wayshrine by the Crypt, to the Wayshrine below the North Door, which is 101 m from it, and back. The game's clock moves about four hours each way. One who never found that one has the inn's bed at Ashenmoor (if they slept there) or any other
+wayshrine of the vale; from the inn the gate is 645 m by road. One who has found none at all walks home, and can light one there for the way back.
+
+**What a second visit home does to the fire.** It is a gain: you see the village once more, whole, shortly before it burns. A room rented, a thing put in its chest, an errand taken, the inn as your last bed
+and a horse left in the street on that visit were all tried, and each is dealt with at the fire as below. The market is held as on any other week.
+
+**The Vault before its time.** Its door does not open until Brynn's order can be had. The other way (in, but nothing counts) would let somebody
+fight eight hard fights for nothing. The door says nothing, so a word for it is owed.
+
+## The barred gate (Session 3710)
+
+**Who the Warden is: Captain Ronan (my pick, and his to undo).** The approved page says the Warden is "the Crown's man" on the door. The
+game already has one: Ronan's title is *Crown Warden of the North Door*, the village notice says entry is "by leave of the Warden of the
+camp", and he already says nobody goes in but by his leave. So he stands at the door and not at his fire, and nobody new was made.
+
+| You | He | The words, all there already |
+|---|---|---|
+| come to him or try the door | turns you away | "The Crown holds this door. Nobody goes in but by my leave, and I don't give it." (**cut**: "— Bram sent you? Then go in. It's your funeral and his conscience.") |
+| show him Aldwyn's paper (the answer is the thing's own name) | keeps it and steps aside; the bars go up and the leaves back into the wall | **none.** Owed |
+| strike him three times in eight seconds | fights you, with the old Warden's health and blows, in a man's body. Fall, and he is back at his post | **none.** Owed: a warning, and what he says as he begins |
+| beat him | is not killed. He stands aside, and the Warden's Brand lies there | **none.** Owed |
+| speak to him after | | "The Crown holds this door." Owed |
+
+He can be fought from the first morning, by one who is good enough. The gate and its powers then come early; Aldwyn has no paper for you later, and Brynn's order follows the Crypt at once.
+His answers about the nave and its keeper, the May-I-rest answer (his fire is asked at the fire) and his lines for a broken or a
+mended ring are not used: they are about the old inside. His fire needs you to have spoken to him, as before.
+
+**Which powers you have, and when.** By the rule he said yes to on 27 Dec: a gate gives its *element* and wakes that element's stones in the world; each *move* is earned at a place
+of its own.
+
+| Stage | The word from the ring (F) | Sprint | Great jump | Glide |
+|---|---|---|---|---|
+| Waking, to the small gate's ring | no | no | no | no |
+| After that ring, through the Crypt of Embers and up the climb | yes: *slán* mended, *caor* taken | no | no | no |
+| The Leviathan beaten and the hall's ring touched | yes | no: **the stones wake** | no | no |
+| The stone before the great door (**a stand-in**) | yes | **yes** | | |
+| The stone on the tall ruin's roof | yes | | **yes** | |
+| The milestone on the old road over the bay, for one who has the other two | yes | yes | yes | **yes** |
+
+All of the Vault, the fire and the wolf can be played with all three. The three stones may be left for later: nothing after them needs a power, and nor does the climb.
+*The sprint's stone* stands before the great door because its real place has never been chosen (open since 21 Dec). *The great jump's* was on the tall ruin already, doing nothing.
+*The milestone* was built, and still asks for the other two first. *Lighting your weapon* with the gate's wind is not here: that is a prototype on links of its own (`?jump=schools`).
+
+**What hung on the hall's ring and the old Warden, and hangs where now**
+
+| | Ordinary game | On these links |
+|---|---|---|
+| Bram's five | any dead, so the hall's | any dead, so the small gate's |
+| Edna's errand moves on | the Warden's death | the fire elemental's death |
+| Mend or take; the word; the changed sky; what everybody says of it | the hall's ring | the small gate's ring |
+| The dead let out by a broken ring | on the road before the north door | nobody: that door is shut. What a broken small gate lets out is open |
+| The hall's own ring | the choice | the light, which wakes the stones and opens Brynn's order |
+| Who is in the hall | the dead, two wraiths, the Warden | sleeping gargoyles, wisps, the Sky Leviathan |
 
 **Where his old quests and this shape disagree**
-- **Bram's five "inside the north door", "in the Shadows".** *Either* both early quests go to the small gate, in one trip (**my pick**:
+- **Bram's five "inside the north door", "in the Shadows".** *Either* both early quests go to the small gate, in one trip (**built so**:
   one place, and it has dead in it; but a first errand is then a kilometre and more from home). *Or* Bram's five are in the vale, at the barrow, and only
   Edna's ring is in the small gate.
 - **Edna's ring "at the nave's end", and its keeper.** *Either* the ring is cut in the small gate's last room, behind the fire
-  elemental, and Edna went down there at twenty-two (**my pick**: a change of place, not of story). *Or* her marks stay in the big gate, seen
+  elemental, and Edna went down there at twenty-two (**built so**: a change of place, not of story). *Or* her marks stay in the big gate, seen
   only late, which leaves her quest with nothing to do early.
 - **"The three sites: Shadows, Embers, Tide" (Aldwyn).** *Either* "Shadows" becomes the small gate's name, once it has one (**my pick**: one word in
   each place). *Or* the line stands, and Shadows is the big gate you have not yet been let into.
-
-**The question for him: when do you get leave to enter the big gate at home?**
-- **A. When Aldwyn sends you home (my pick).** He already gives you a seal then and does not say what it is for. That is your leave. You come home to
-  the fire with it, and go up to the gate when you are ready. No extra trip.
-- **B. At the very end,** with the commission. Simple, but it means going all the way home once more after the story's last talk.
-- **C. After the first dungeon in Ironhaven.** You come home while the village still stands and get your powers early. It means a whole extra trip there and
-  back in the middle.
-
-*In the code:* `barred()` in `game/act-one.js` answers no for now, and `LEAVE` keeps the errand's id free.
 
 ## The walks, and where a player would be bored
 Walking is 4.3 m a second and running 6.9 while the breath lasts. Lengths are of the roads; the times, at 5.5, are estimates.
@@ -96,7 +145,7 @@ whose last rest it was wakes at the crypt hill. *Your horse*, if it stood in the
 market* is not held. *Open errands* of the village (Tom's wolf, Corwin's box, Mira's moonwort) leave the list, unpaid and with no
 word said; what was gathered stays in the pack, and Corwin's box can then be put in a chest or sold.
 
-**Out of order.** Home before Q6 ends: the ordinary village. The stone looked at, or the eight killed, before being sent: it counts
+**Out of order.** Home before Q6 ends: the ordinary village. The gate climbed before Aldwyn is told of the Crypt: Brynn's order is there at once. The stone looked at, or the eight killed, before being sent: it counts
 the moment you are sent (and there is always a twentieth enemy: the Vault's come back at each rest). A talk left half way
 begins again. The three places may be seen before the Mark is picked up, but not before the wolf is dead.
 
@@ -106,13 +155,23 @@ begins again. The three places may be seen before the Mark is picked up, but not
 
 | The words | Why not | The smallest mend |
 |---|---|---|
+| "The door in the north wall. The Crown calls it the Dungeon of Shadows and keeps a camp at its foot, and things walk out of it by night all the same… I've asked the council thirty years to take that door seriously. So. Go in." (Bram) | his five are not there | **cut** to "Things walk by night. The uncleared, we call them. So. Put five of them down…" |
+| "North over the bridge, then under the cliff. You can't miss it. Nobody ever has." (Bram) | the way is west, into the Deepwood | **cut.** Nobody now says where to go; only the compass does. **Owed: one line of Bram's** |
+| "inside the north door", "the Dungeon of Shadows, by the Crown's name for it", "The door is north over the bridge, under the cliff" (Q1's objective and journal) | the same | **cut** |
+| "In the deep of the north one, at the end of the nave, there is a ring" (Edna); "The end of the nave" (twice) | it is in the small gate, which has no nave | **cut** to "In the deep of one there is a ring" |
+| "at the end of the nave", "at the nave's end" (Q2's objective and journal) | the same | **cut** |
+| "and you came out of the north door yesterday" (Mira, the ring broken) | you did not | **cut** |
+| "Speak with Captain Brynn at the gatehouse. She'll have orders for you by morning." and "Go to Captain Brynn at the gatehouse." (Aldwyn, Q4's end); "Captain Brynn at the gatehouse will have orders for me by morning" (its journal) | she has none until the climb is done | **cut** until then. Asked again after the climb, he says it whole |
+| "Aldwyn's report reached Lord Caldric an hour after you did" (Brynn, Q5) | days have passed | **cut** "an hour after you did" |
+| "Shadows, Embers, Tide" as the order of the three | the order is now the small gate, Embers, the Wind gate, Tide | **stands** |
+| "all three of the doors in this country" (Edna); "Still there. Still open." (Edna, of the gate, after the fire) | true of the small gate, not of the barred one | **stands** |
+| The banner "The Dungeon of Shadows", as you first go in at the north door | it is the Wind gate now, and has no name of its own | **stands** |
 | **The rubbing has already left Edna.** "Four pages, and the rubbing inside" (Q2's end, this game); then "She kept this. Thirty years" (Q7) | it goes north with her account, so she cannot hand it to you later | **cut** "and the rubbing" in three places: her line, the journal, the account's description. She keeps it |
 | "go to the second floor", "reach the second floor" (Aldwyn, Q3, Q4) | the Crypt is one descent; "the lower floor" is true | **cut**; the other branch already says "Reach the lower floor" |
 | "Find the sigils. … Touch nothing" against the old "touch sigil" | | looking is enough, as the dungeon's page settled |
 | "a goblin's axe" (Bram, twice) | no goblins in this game | **cut** to "an axe" |
 | "Twenty targets first", "Act One … I hand you Act Two" (Aldwyn, Q6); "Act Two begins at the gatehouse" (twice, Q7) | they name the game's own chapters aloud | **stands**; I would cut the sentences |
 | "Shadows, Embers, Tide … one binding" (Q6) | since 24 Dec the vale's gate is wind's, barred, and six great gates are six powers | **stands**: which three is his |
-| Kill counts: "five down in the Shadows" is this game's Q1 | since 24 Dec the first ring is to be the Deepwood's | not touched here |
 | "He pointed me at…", Q1 and Q2's old journal | this game has its own, his | not used |
 | "Heavy cuirass" (Q5) | no such item | the Crown's mail, which is what a sworn man wears |
 | "by morning", "before the week is out", "deploys tomorrow" | nothing waits for a day | **stands**; Brynn has the order at once |
@@ -129,6 +188,11 @@ begins again. The three places may be seen before the Mark is picked up, but not
 | The Mark "around your neck" (Aldwyn's other opening) | here it is a thing in the pack, not worn | only "in your bag" is used |
 
 ## Missing altogether, and left silent
+- **Aldwyn giving you leave**, and why he can. You find a "Sealed Paper" in the pack; it has no description.
+- Everything the Warden would say to the paper, before a fight, after one, and once you may pass (the table above).
+- The climb as a quest: it is in the list as *The Wind Gate*, its one line is the place's name, *The North Door*, and it writes nothing in the journal. Nor does anybody speak of it after.
+- A word at the Vault's shut door.
+- A line at the Leviathan's end and at the hall's ring. The three stones use the milestone's three plain drafts.
 - A line for Aldwyn and for Brynn while a task is unfinished: they say the brief again. Between the wolf and the rubbing Aldwyn has
   nothing to say and cannot be asked; Brynn the same, once you are past the order.
 - “Her name belongs to her mother to speak first.” (QW) has no moment that calls for it, and is not used.
@@ -143,5 +207,5 @@ begins again. The three places may be seen before the Mark is picked up, but not
 - Lord Caldric is only spoken of. His first scene (QW, the safehouse) comes after this.
 
 ## The links
-`act-one` (from Corwin, the whole of it), then one at each quest's start: `act-road`, `act-herald`, `act-embers`, `act-brynn`,
+`act-wake` (the whole act, from the crypt) and `act-one` (from Corwin). The gates: `act-warden`, `act-ring`, `act-leave`, `act-light`, `act-run`, `act-stone`. Then one at each later quest's start: `act-road`, `act-herald`, `act-embers`, `act-brynn`,
 `act-binding`, `act-home`, `act-survivors`, `act-last`. `node tests/run.mjs act` walks it once.

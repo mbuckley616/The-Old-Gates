@@ -79,6 +79,11 @@ export class Pal {
 
   /* a face with openings in it. holes: { c, w, y0, y1, rise (0: square-headed; left out: half round), kind: 'win' | 'open' |
      'blind' | 'door', dep }. A window is a pane at the back of its depth, and far off a painted one */
+  /* the glass of one window: rooms run to about three windows, and a room is dark, lit, or lit low. By day all are alike */
+  pane(o, along, y) {
+    const r = Math.sin(Math.round(o) * 12.9 + Math.floor((along + 400) / 8.2) * 78.2 + Math.round(y / 3) * 37.7) * 43758.5, q = r - Math.floor(r);
+    if (q < 0.5) this.ink(0x36424c, S.plain, 0.06); else this.ink(C.glass, q < 0.66 ? 5 : q < 0.85 ? 5.2 : 5.38, 0.06); return this;
+  }
   front(F, a0, a1, y0, y1, holes = [], o = {}) {
     const hs = [...holes].sort((p, q) => p.c - q.c), n = o.seg || (this.fine ? 10 : 5), foot = o.foot || 1, cut = (h) => this.fine || h.kind === 'open'; let a = a0; const hex = o.hex, surf = o.surf !== undefined ? o.surf : typeof y0 === 'number' && (y0 >= 44 || o.smooth) ? S.plain : S.slab   /* cut in great blocks at the foot, smooth above */, ink = () => this.ink(hex === undefined ? C.stone : hex, surf, 0.02), k0 = this.k * foot, k1 = this.k;
     ink();
@@ -96,7 +101,7 @@ export class Pal {
     const l = h.c - h.w / 2, r = h.c + h.w / 2, dep = h.dep === undefined ? 0.5 : h.dep, y0l = val(h.y0, l), y0r = val(h.y0, r), rise = h.rise === undefined ? h.w / 2 : h.rise, sp = h.y1 - rise, P = F.P, A = F.along, kind = h.kind || 'win', p = rise ? this.curve(h, n) : [[l, h.y1], [r, h.y1]];
     if (!this.fine && kind !== 'open') {   /* painted: a pale surround and a dark pane */
       if (kind === 'blind') return; this.dress(); this.shape(F, [[l - 0.35, y0l - 0.25], [r + 0.35, y0l - 0.25], [r + 0.35, sp], ...(rise ? this.curve({ ...h, w: h.w + 0.7, rise: rise + 0.35, y1: h.y1 + 0.35 }, 4).slice(1, -1).reverse() : []), [l - 0.35, rise ? sp : h.y1]].map((q) => (rise ? q : [q[0], q[1] === sp ? h.y1 + 0.3 : q[1] === h.y1 ? h.y1 + 0.3 : q[1]])), 0.06);
-      this.ink(kind === 'door' ? C.wood : C.glass, kind === 'door' ? S.wood : S.window, 0.05); this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...(rise ? this.curve(h, 4).slice(1, -1).reverse() : []), [l, sp]], 0.12); return;
+      if (kind === 'door') this.ink(C.wood, S.wood, 0.05); else this.pane(F.o, h.c, y0l); this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...(rise ? this.curve(h, 4).slice(1, -1).reverse() : []), [l, sp]], 0.12); return;
     }
     if (kind === 'open' && !dep) return;
     ink(); const k = this.k * 0.86;
@@ -106,7 +111,7 @@ export class Pal {
     if (kind === 'open') { if (h.ring) this.ring(F, h, n, h.ring); return; }
     const d = -dep; if (kind === 'blind') { this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...p.slice(1, -1).reverse(), [l, sp]], d, k); return; }
     if (kind === 'door') { this.ink(C.wood, S.wood, 0.08); this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...p.slice(1, -1).reverse(), [l, sp]], d); this.ink(C.iron); this.out(F, h.c - 0.03, h.c + 0.03, y0l, h.y1 - 0.05, d + 0.03, d); for (const t of [0.16, 0.5, 0.8]) { const y = y0l + (sp - y0l) * t; this.out(F, l + 0.08, r - 0.08, y, y + 0.13, d + 0.04, d, false); } this.ink(C.gilt); for (const s of [-1, 1]) this.out(F, h.c + s * 0.3 - 0.07, h.c + s * 0.3 + 0.07, y0l + 1.05, y0l + 1.25, d + 0.12, d); }
-    else { this.ink(C.glass, S.window, 0.12); this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...p.slice(1, -1).reverse(), [l, sp]], d); this.ink(0xcfc6b0); const bars = h.w > 1.6 ? 2 : 1; for (let i = 1; i <= bars; i++) { const x = l + (h.w * i) / (bars + 1); this.fq(F, x - 0.05, x + 0.05, y0l, sp + rise * 0.86, d + 0.06); } const m = Math.max(1, Math.round((sp - y0l) / 1.5)); for (let i = 1; i <= m; i++) { const y = y0l + ((sp - y0l) * i) / m; this.fq(F, l, r, y - 0.05, y + 0.05, d + 0.07); } }
+    else { this.pane(F.o, h.c, y0l); this.shape(F, [[l, y0l], [r, y0r], [r, sp], ...p.slice(1, -1).reverse(), [l, sp]], d); this.ink(0xcfc6b0); const bars = h.w > 1.6 ? 2 : 1; for (let i = 1; i <= bars; i++) { const x = l + (h.w * i) / (bars + 1); this.fq(F, x - 0.05, x + 0.05, y0l, sp + rise * 0.86, d + 0.06); } const m = Math.max(1, Math.round((sp - y0l) / 1.5)); for (let i = 1; i <= m; i++) { const y = y0l + ((sp - y0l) * i) / m; this.fq(F, l, r, y - 0.05, y + 0.05, d + 0.07); } }
     if (h.bare) return; this.ring(F, h, n, h.ring || 0.28);
     this.dress(); if (kind !== 'door') this.out(F, l - 0.45, r + 0.45, y0l - 0.3, y0l, 0.34);
     if (h.hood) { const y = h.y1 + 0.5; this.out(F, l - 0.55, r + 0.55, y, y + 0.28, 0.5); if (h.hood > 1) { const t = [P(l - 0.55, y + 0.28, 0.4), P(r + 0.55, y + 0.28, 0.4), P(h.c, y + 1.15, 0.4)], b = [P(l - 0.55, y + 0.28, 0), P(r + 0.55, y + 0.28, 0), P(h.c, y + 1.15, 0)]; this.qn(t[0], t[1], t[2], null, F.n); this.qn(t[0], t[2], b[2], b[0], [-A[0], 1, -A[2]]); this.qn(t[1], t[2], b[2], b[1], [A[0], 1, A[2]]); } }
@@ -179,7 +184,7 @@ export class Pal {
     if (o.corbel) { this.M.drum(x, y0 - o.corbel, z, r * 0.12, r, o.corbel, n, false, 0.7); if (this.zone) for (const t of [0.35, 0.7]) this.post(x, z, r * t, y0 - o.corbel * (1 - t + 0.2), y0); }
     this.M.drum(x, y0, z, r, r * (o.taper || 1), y1 - y0, n, true, o.foot || 0.9); this.post(x, z, r, y0, y1);
     this.dress(); for (const y of o.rings || []) this.M.drum(x, y, z, r + 0.3, r + 0.38, 0.55, n, true, 0.9, this.fine);
-    if (this.fine) for (const [y, h, w] of o.wins || []) for (const a of o.at || [0, PI / 2, PI, -PI / 2]) { const ca = Math.cos(a), sa = Math.sin(a), R = r * Math.cos(PI / n) + 0.02, P = (u, v, d) => [x + ca * (R + d) - sa * u, v, z + sa * (R + d) + ca * u], nn = [ca, 0, sa]; this.dress(); this.qn(P(-w / 2 - 0.22, y - 0.22, 0.1), P(w / 2 + 0.22, y - 0.22, 0.1), P(w / 2 + 0.22, y + h + 0.25, 0.1), P(-w / 2 - 0.22, y + h + 0.25, 0.1), nn); this.ink(C.glass, S.window, 0.1); this.qn(P(-w / 2, y, 0.14), P(w / 2, y, 0.14), P(w / 2, y + h, 0.14), P(-w / 2, y + h, 0.14), nn); }
+    if (this.fine) for (const [y, h, w] of o.wins || []) for (const a of o.at || [0, PI / 2, PI, -PI / 2]) { const ca = Math.cos(a), sa = Math.sin(a), R = r * Math.cos(PI / n) + 0.02, P = (u, v, d) => [x + ca * (R + d) - sa * u, v, z + sa * (R + d) + ca * u], nn = [ca, 0, sa]; this.dress(); this.qn(P(-w / 2 - 0.22, y - 0.22, 0.1), P(w / 2 + 0.22, y - 0.22, 0.1), P(w / 2 + 0.22, y + h + 0.25, 0.1), P(-w / 2 - 0.22, y + h + 0.25, 0.1), nn); this.pane(x + ca * 3, z + sa * 3, y); this.qn(P(-w / 2, y, 0.14), P(w / 2, y, 0.14), P(w / 2, y + h, 0.14), P(-w / 2, y + h, 0.14), nn); }
     if (o.cone) this.cone(x, z, r + (o.eave || 0.55), y1, o.cone, n, o.tile);
     return this;
   }
