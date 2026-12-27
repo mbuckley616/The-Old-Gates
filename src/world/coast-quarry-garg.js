@@ -13,8 +13,8 @@ export const TOP = { x: -603.4, z: 446 };
 const SLEEP = [
   { id: 'coast:quarry:garg:0', x: -497, z: 402, y: F.y, yaw: E, hp: 180, way: [-511, -487, 373, 424], up: 9 },
   { id: 'coast:quarry:garg:1', x: -546, z: 388, y: F.y, yaw: E, hp: 190, way: [-548.5, -540, 372, 425], up: 9 },
-  { id: 'coast:quarry:garg:2', x: -603.6, z: 434.6, y: top(4), yaw: E, hp: 150, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
-  { id: 'coast:quarry:garg:3', x: -603.6, z: 457, y: top(4), yaw: E, hp: 150, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
+  { id: 'coast:quarry:garg:2', x: -603.6, z: 434.6, y: top(4), yaw: E, hp: 115, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
+  { id: 'coast:quarry:garg:3', x: -603.6, z: 457, y: top(4), yaw: E, hp: 115, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
 ];
 const STILL = [{ x: -489, z: 415.5, y: F.y, yaw: E }, { x: -535, z: 417.5, y: F.y, yaw: SO }, { x: -524, z: 434.6, y: top(0), yaw: NO }, { x: -593, z: 371, y: top(3) - 14, yaw: E, off: true }].filter((q) => !q.off);
 const PAIR = new Set(SLEEP.filter((q) => q.pair).map((q) => q.id)), WAKE = { walk: 4.4, run: 9, creep: 1.1, noise: 12 };
@@ -36,7 +36,7 @@ for (const q of SLEEP) {
     },
   };
 }
-export const GARGS = SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp, power: 13 }));
+export const GARGS = SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp, power: q.pair ? 10 : 13 }));
 
 /* the ones that are only stone: a sleeper's own body in its pose, worked out once and laid down as many times as are wanted */
 function carved(at) {

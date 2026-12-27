@@ -68,7 +68,7 @@ function ramp(r, zone, R, M, L, Q) {
   zone.box(c[0], c[2], hx, hz, 0, r.y[0] - 1, r.y[1] - 0.05); zone.floor(c[0], c[2], hx, hz, 0, r.y[1]);
   const mu = (r.a + r.b) / 2, hl = Math.abs(r.b - r.a) / 2, m = P(mu, cv, 0), t = (u) => (u - r.a) / (r.b - r.a);
   zone.floor(m[0], m[2], r.ax === 'z' ? hx : hl, r.ax === 'z' ? hl : hz, 0, r.ax === 'z' ? (lx, lz) => hy(t(mu + lz)) : (lx) => hy(t(mu + lx)));
-  for (let i = 0; i < 14; i++) { const t0 = i / 14, y = hy(t0) - 0.12, u = at(t0 + 0.5 / 14), w = (y - r.y[0]) * 0.1, p = P(u, cv + sg * w, 0), hv = Math.abs(lip - face) / 2 + w; if (y > r.y[0] + 0.3) zone.box(p[0], p[2], r.ax === 'z' ? hv : hl / 14, r.ax === 'z' ? hl / 14 : hv, 0, r.y[0] - 1, y); }
+  for (let i = 0; i < 14; i++) for (let l = 0; l < 3; l++) { const y = hy(i / 14) - 0.12, h = y - r.y[0], u = at((i + 0.5) / 14), w = h * 0.2 * (1 - (l + 0.6) / 3), p = P(u, cv + sg * w / 2, 0), hv = Math.abs(lip - face) / 2 + w / 2; if (h > 0.3) zone.box(p[0], p[2], r.ax === 'z' ? hv : hl / 14, r.ax === 'z' ? hl / 14 : hv, 0, r.y[0] + (l ? h * l / 3 : -1), r.y[0] + h * (l + 1) / 3); }
   /* loose stones along its foot and its edge, too small to stop anyone */
   for (let i = 0; i < 46; i++) { const f = R(), y = hy(f) - r.y[0], v = R(), p = P(at(f), lip + sg * (y * 0.2 * v + 0.06), r.y[0] + y * (1 - v)), s = 0.12 + R() * 0.3; Q.ink(WHITE[i % 6], SURF.stone, 0.12); Q.at(p[0], p[1], p[2], R() * 3).box(0, 0, 0, s, s * 0.7, s * 0.8, 0, 0.8); } Q.at(0, 0, 0);
 }
