@@ -27,8 +27,8 @@ export const BARGE = new Round([[60, -104], [0, -88], [-70, -96], [-110, -107], 
 /* how far down her mast is by where she is: down by the bridge, up again past it */
 const BRIDGE = -140, foldAt = (x) => 1 - sat((Math.abs(x - BRIDGE) - 20) / 34);
 /* the black sail goes up and down out there, slowly */
-const FAR = new Round([[2150, -500], [2000, -100], [2050, 500], [2250, 100]], { times: 1 });
-const HOLD = { id: 'coast:ships:hold', x: 0.2, y: 0.5, z: 4.1 };
+const FAR = new Round([[1560, -420], [1440, -80], [1500, 420], [1660, 60]], { times: 1 });
+const HOLD = { id: 'coast:ships:hold', x: 1.15, y: 0.5, z: 4.1 };
 export const MADE = {};
 
 /* the gangway from the south pier up to the trader's rail, and what holds her; the fishing boat's two ropes */

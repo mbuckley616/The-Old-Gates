@@ -7,6 +7,7 @@
      aft                how much narrower her stern is than her middle, 0 to 1
      keel               how deep she lies
      side(t)            the top of her side, t from -1 at the stem to 1 at the stern
+     base(t)            the same without its castles: what the planks below follow
      decks              [[t0, t1, y], …] bow to stern; `rake` how far her stem leans out over the water
      hold               { z0, z1, y, hatch: [z0, z1, half its width] }: open under the deck between z0 and z1
      masts              [{ z, h, top, r, yards: [{ y, w }] }]: `top` the height of the step round it one climbs to
@@ -69,7 +70,7 @@ export function solidHull(H, b) {
   if (hold) {
     b.prism(H.ring(T0, 1), -s.keel - 1, hold.y - 0.01); for (const [a, c] of cut) b.prism(H.ring(a, c, 8), hold.y - 0.5, low);
     /* her sides about the hold, and its floor in strips */
-    const n = 10, a = hold.z0 / L, c = hold.z1 / L; for (let i = 0; i < n; i++) { const t0 = lerp(a, c, i / n), t1 = lerp(a, c, (i + 1) / n), h = Math.min(H.half(t0), H.half(t1)); for (const e of [-1, 1]) b.box(e * (h - 0.25 + 0.4), (t0 + t1) / 2 * L, 0.4, (t1 - t0) / 2 * L + 0.02, 0, hold.y - 0.5, low); b.floor(0, (t0 + t1) / 2 * L, h, (t1 - t0) / 2 * L + 0.02, 0, hold.y); }
+    const n = 10, a = hold.z0 / L, c = hold.z1 / L; for (let i = 0; i < n; i++) { const t0 = lerp(a, c, i / n), t1 = lerp(a, c, (i + 1) / n), h = Math.min(H.half(t0), H.half(t1)); for (const e of [-1, 1]) b.box(e * (h - 0.05), (t0 + t1) / 2 * L, 0.2, (t1 - t0) / 2 * L + 0.02, 0, hold.y - 0.5, low); b.floor(0, (t0 + t1) / 2 * L, h, (t1 - t0) / 2 * L + 0.02, 0, hold.y); }
   } else b.prism(H.ring(T0, 1), -s.keel - 1, low);
   for (const [t0, t1, y] of D) if (y > low) b.prism(H.ring(Math.max(T0, t0), t1, 8), low - 0.05, y);
   /* planks in strips as wide as she is there, but for the hatch */
@@ -83,16 +84,16 @@ export function solidHull(H, b) {
   const M = 24; for (let i = 0; i < M; i++) for (const e of [-1, 1]) {
     const t0 = -0.985 + i * 1.98 / M, t1 = t0 + 1.98 / M, a = [e * H.half(t0), t0 * L], c = [e * H.half(t1), t1 * L], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), nx = e * dz / l, nz = -e * dx / l, yaw = Math.atan2(-dz, dx), y = Math.min(H.side(t0), H.side(t1)), mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, dk = Math.min(H.deckAt(t0), H.deckAt(t1));
     const gate = (s.gates || []).some(([sd, z0, z1]) => sd === e && mz > z0 && mz < z1);
-    if (!gate && y > dk + 0.1) b.box(mx + nx * RAIL / 2, mz + nz * RAIL / 2, l / 2 + 0.05, RAIL / 2, yaw, dk - 0.4, y).soft = true; b.floor(mx, mz, l / 2 + 0.03, 0.14, yaw, (H.side(t0) + H.side(t1)) / 2, true);
+    if (!gate && y > dk + 0.1) b.box(mx + nx * RAIL / 2, mz + nz * RAIL / 2, l / 2 + 0.05, RAIL / 2, yaw, s.low ? 0.66 : dk - 0.4, y).soft = true; b.floor(mx, mz, l / 2 + 0.03, 0.14, yaw, (H.side(t0) + H.side(t1)) / 2, true);
   }
-  const ds = H.deckAt(1), df = H.deckAt(-1); b.box(0, L + RAIL / 2, H.half(1), RAIL / 2, 0, ds, H.side(1)).soft = true; b.floor(0, L, H.half(1), 0.14, 0, H.side(1), true); b.box(0, -L - 0.2, Math.max(0.5, H.half(-0.985)), 0.5, 0, df - 0.4, H.side(-0.98)).soft = true;
+  const ds = H.deckAt(1), df = H.deckAt(-1); b.box(0, L + RAIL / 2, H.half(1), RAIL / 2, 0, s.low ? 0.66 : ds, H.side(1)).soft = true; b.floor(0, L, H.half(1), 0.14, 0, H.side(1), true); b.box(0, -L - 0.2, Math.max(0.5, H.half(-0.985)), 0.5, 0, s.low ? 0.66 : df - 0.4, H.side(-0.98)).soft = true;
   for (const m of s.masts) { if (m.folds) continue; b.circle(0, m.z, m.r || 0.3, low - 0.5, m.h).soft = true; if (hold && m.z > hold.z0 && m.z < hold.z1) b.circle(0, m.z, 0.3, hold.y - 0.5, low).soft = true; if (m.top) b.floor(0, m.z, 0.85, 0.85, 0, m.top, true); b.floor(0, m.z, 0.3, 0.3, 0, m.h, true); for (const q of m.yards || []) b.floor(0, m.z - 0.42, q.w, 0.24, 0, q.y + 0.12, true); }
 }
 
 /* ---- what is drawn of any of them ---- */
 export function drawHull(m, H) {
   const { s, L } = H, fine = m.fine, n = fine ? 30 : 10, V = s.section || [[1, 1], [0.99, 0.8], [1, 0.62], [0.95, 0.47], [0.68, 0.13], [0.05, 0]];
-  const pt = (t, j, e, inn = 0) => { const b = Math.max(0, H.half(t) - inn), y = lerp(H.keel(t), H.side(t), V[j][1]), lean = t < -0.8 ? -(s.rake || 0) * ((-t - 0.8) / 0.2) * V[j][1] : t > 0.85 ? (s.over || 0) * ((t - 0.85) / 0.15) * V[j][1] : 0; return [e * b * V[j][0], y, t * L + lean]; };
+  const pt = (t, j, e, inn = 0) => { const b = Math.max(0, H.half(t) - inn), y = j ? lerp(H.keel(t), s.base ? s.base(t) : H.side(t), V[j][1]) : H.side(t), lean = t < -0.8 ? -(s.rake || 0) * ((-t - 0.8) / 0.2) * V[j][1] : t > 0.85 ? (s.over || 0) * ((t - 0.85) / 0.15) * V[j][1] : 0; return [e * b * V[j][0], y, t * L + lean]; };
   for (let i = 0; i < n; i++) {
     const a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n, mid = (a + b) / 2;
     for (const e of [-1, 1]) {

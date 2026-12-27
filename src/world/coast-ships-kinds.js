@@ -24,12 +24,12 @@ const wheel = (m, b, y, z) => { m.ink(0x33261b, WD).box(0, y + 0.45, z, 0.1, 0.4
 
 /* ---------------- the trader ---------------- */
 const T = new Shape({ len: 26, beam: 9.4, fine: 3.4, full: 0.52, aft: 0.3, tuck: 2.4, keel: 2.6, rake: 0.9, over: 0.5,
-  side: (t) => 4.1 + 0.35 * t * t + 1.05 * step(-t, 0.6, 0.05) + 2.1 * step(t, 0.4, 0.04) + (t < 0 ? 0.6 * Math.pow(-t, 4) : 0.3 * t * t),
+  side: (t) => 4.1 + 0.35 * t * t + 1.05 * step(-t, 0.6, 0.05) + 2.1 * step(t, 0.4, 0.04) + (t < 0 ? 0.6 * Math.pow(-t, 4) : 0.3 * t * t), base: (t) => 4.1 + 1.1 * t * t,
   decks: [[-1, -0.6, 4.4], [-0.6, 0.4, 3.2], [0.4, 1, 5.2]], hold: { z0: -7.2, z1: 4.8, y: 0.5, hatch: [-4.6, -0.4, 1.2] },
   masts: [{ z: -9.0, h: 18, top: 11.6, r: 0.3, yards: [{ y: 8.6, w: 5.0 }, { y: 13.7, w: 3.6 }] }, { z: 1.7, h: 22.5, top: 14, r: 0.36, yards: [{ y: 10.2, w: 6.4 }, { y: 16.3, w: 4.5 }] }],
   section: [[0.94, 1], [0.99, 0.78], [1.03, 0.56], [1.0, 0.42], [0.74, 0.14], [0.05, 0]],
-  ink: [0xd9c99b, 0x3f6672, 0x8d6136, 0x2a211a, 0x2a211a], cap: 0x33424a, trim: 0xc9a24c, deck: 0xac8d5e, inside: 0x7a5c3a, face: 0x9b7244, lines: [[1, 0.1, 0xc9a24c], [2, 0.16, 0x4a3420], [3, 0.12, 0x4a3420]] });
-const CREAM = 0xe6dbbd, BLUE = 0x4d7f95;
+  ink: [0xcdbf97, 0x466370, 0x8d6136, 0x2a211a, 0x2a211a], cap: 0x33424a, trim: 0xa88a4c, deck: 0xac8d5e, inside: 0x7a5c3a, face: 0x9b7244, lines: [[1, 0.1, 0x9c8150], [2, 0.16, 0x4a3420], [3, 0.12, 0x4a3420]] });
+const CREAM = 0xe6dbbd, BLUE = 0x55788a;
 const cream = (u) => (Math.abs(u - 0.5) < 0.13 ? BLUE : CREAM);
 export const trader = () => make('trader', T, { near: 170, draw(m, H, b) {
   const W = 3.2, Q = 5.2, F = 4.4, lines = [];
@@ -70,7 +70,7 @@ export const trader = () => make('trader', T, { near: 170, draw(m, H, b) {
 
 /* ---------------- the Crown's patrol ---------------- */
 const P = new Shape({ len: 35, beam: 6.4, fine: 2.0, full: 0.9, aft: 0.36, keel: 1.9, rake: 1.6, over: 1.0,
-  side: (t) => 2.85 + 0.25 * t * t + 0.75 * step(-t, 0.66, 0.05) + 1.5 * step(t, 0.54, 0.04) + (t < 0 ? 0.7 * Math.pow(-t, 4) : 0.5 * t * t),
+  side: (t) => 2.85 + 0.25 * t * t + 0.75 * step(-t, 0.66, 0.05) + 1.5 * step(t, 0.54, 0.04) + (t < 0 ? 0.7 * Math.pow(-t, 4) : 0.5 * t * t), base: (t) => 2.85 + 0.9 * t * t,
   decks: [[-1, -0.66, 2.6], [-0.66, 0.54, 1.9], [0.54, 1, 3.3]],
   masts: [{ z: -7.6, h: 20.5, top: 12.6, r: 0.29, yards: [{ y: 8.8, w: 5.3 }, { y: 14.8, w: 3.9 }] }, { z: 2.4, h: 24.5, top: 15, r: 0.33, yards: [{ y: 10.4, w: 6.2 }, { y: 17.2, w: 4.6 }] }, { z: 12.6, h: 14.5, r: 0.22 }],
   ink: [0x8c1d19, 0x2a2320, 0x35291f, 0x1c1815, 0x1c1815], cap: 0x1f1a17, trim: 0xb8892f, deck: 0x9d8058, inside: 0x6b241c, face: 0x4a2a1e, lines: [[1, 0.09, 0xb8892f], [2, 0.1, 0x1f1a17]] });
@@ -99,8 +99,8 @@ export const patrol = () => make('patrol', P, { near: 240, draw(m, H, b) {
   const N = [0, 0, -1]; for (const [z, y, w, foot, fw, b] of [[-7.6, 14.8, 3.9, 9.1, 5.1, 1.3], [2.4, 17.2, 4.6, 10.7, 6.0, 1.5]]) c.sail([-w * 0.96, y - 0.1, z - 0.55], [w * 0.96, y - 0.1, z - 0.55], [fw * 0.96, foot, z - 0.55], [-fw * 0.96, foot, z - 0.55], b, N, red, 0.16);
   for (const [z, y, w] of [[-7.6, 8.95, 5.1], [2.4, 10.55, 6.0]]) c.furl([-w, y, z - 0.65], [w, y, z - 0.65], 0.24, RED);
   /* the lateen, and a jib */
-  const tri = (A, B, D, b, hex, n = c.fine ? 6 : 3) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const G = (u, v) => A.map((q, k) => lerp(lerp(q, B[k], u), D[k], v) + (k === 0 ? b * Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 1.1)) : 0)), u0 = i / n, u1 = (i + 1) / n, v0 = j / n, v1 = (j + 1) / n; c.ink(v0 < 0.01 || v1 > 0.99 ? RED2 : hex, CL, 0.05).q(G(u0, v0), G(u1, v0), G(u1, v1), G(u0, v1), [1, 0, 0]); } };
-  tri([0, 13.9, 17.1], [0, 6.5, 8.3], [0, 6.0, 17.6], 0.9, RED); tri([0, 18.6, -8.0], [0, 7.6, -H.L - 7.0], [0.9, 5.2, -11.8], 0.7, GOLD);
+  const tri = (A, B, D, b, hex, n = c.fine ? 6 : 3) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const G = (u, v) => A.map((q, k) => lerp(lerp(q, B[k], u), D[k], v) + (k === 0 ? b * Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 1.1)) : 0)), u0 = i / n, u1 = (i + 1) / n, v0 = j / n, v1 = (j + 1) / n; c.ink(v1 > 0.8 || u0 < 0.01 ? GOLD : hex, CL, 0.05).q(G(u0, v0), G(u1, v0), G(u1, v1), G(u0, v1), [1, 0, 0]); } };
+  tri([0, 13.9, 17.1], [0, 6.5, 8.3], [0, 6.0, 17.6], 0.9, RED); tri([0, 18.6, -8.0], [0, 7.6, -H.L - 7.0], [0.9, 5.2, -11.8], 0.7, RED);
   pennant(c, 24.6, 2.4, 8, RED, 0.5); pennant(c, 20.6, -7.6, 4, GOLD, 0.35);
 } });
 
