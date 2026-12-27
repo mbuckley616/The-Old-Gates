@@ -15,7 +15,7 @@ export const LINES = 5, GAP = 2.7, LOAD = 80;   /* the trader's: how many men, t
 const IN = [[9.4, 1.6], [9.0, 0.55], [4.6, 0.55], [3.3, 0.5], [1.9, 0.3], [1.86, -5.0], [1.2, -5.7], [0, -5.7], [0, -4.6], [0, -0.75]];
 const back = (P) => P.slice().reverse();
 const drop = [[-1.5, 2.7], [1.45, 2.6], [-1.55, 1.7], [1.5, 1.55], [-1.5, 0.5]];
-const carrier = (i) => { const p = drop[i], via = [[p[0] * 0.6, 0.35]]; return { look: ['docker1', 'docker2', 'sailor3', 'porter1', 'porter2'][i], at: [6.8, 18.2], round: [
+const carrier = (i) => { const p = drop[i], via = [[p[0] * 0.6, 0.35]]; return { look: ['docker2', 'docker1', 'porter1', 'sailor3', 'porter2'][i], at: [6.8, 18.2], round: [
   ['stay', 0.2 + i * GAP, 'arms', [10.6 + 0.1 * (i % 2), 2.0 + i * 0.85, 2.79], N + 0.4], ['walk', [[10.1, 1.9]], 1.1], ['stay', 1.6, 'heave', [10.1, 1.9], W * 0.2], ['walk', [...IN, ...via, p], 1.12, 'sack'], ['stay', 1.6, 'heave', p, p[0] > 0 ? E : W], ['wait', 42 + (LINES - 1 - i) * GAP], ['walk', [...via, ...back(IN), [10.0, 1.4], [10.6 + 0.1 * (i % 2), 2.0 + i * 0.85]], 1.3], ['wait', LOAD]] }; };
 
 /* the Crown's hands: one goes up the main rigging on one side while the other is at the deck, and they change about */

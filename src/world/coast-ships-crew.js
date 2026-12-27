@@ -101,8 +101,8 @@ export class Shipfolk {
   }
   mind(c, dt, p) {
     /* you, in her space */
-    const S = c.crew.S, l = S.deck.local(p.pos, _l), ex = l.x - c.x, ez = l.z - c.z, d = Math.hypot(ex, ez), level = Math.abs(l.y - c.y) < 1.5 && !p.dead; let tx = 0, tz = 0; c.wait = false;
-    if (c.scared > 0) c.scared -= dt; else if (this.drew && level && d < 6 && !c.climb && c.o.lie === undefined) { c.scared = 1.6; const e = d || 1; c.sx = -ex / e * 0.35; c.sz = -ez / e * 0.35; }
+    const S = c.crew.S, l = S.deck.local(p.pos, _l), lies = c.o.lie !== undefined, ex = l.x - c.x, ez = l.z - c.z - (lies ? clamp(l.z - c.z, -0.75, 0.75) : 0), d = Math.hypot(ex, ez), level = Math.abs(l.y - c.y) < 1.5 && !p.dead; let tx = 0, tz = 0; c.wait = false;
+    if (c.scared > 0) c.scared -= dt; else if (this.drew && level && d < 6 && !c.climb && !lies) { c.scared = 1.6; const e = d || 1; c.sx = -ex / e * 0.35; c.sz = -ez / e * 0.35; }
     if (c.scared > 0 && c.seg.stay) { tx = c.sx || 0; tz = c.sz || 0; }
     if (c.climb) c.wait = Climb.on === c.climb.climb && Climb.ship === S;
     else if (!c.seg.stay) {
@@ -112,9 +112,9 @@ export class Shipfolk {
     }
     c.waited = c.wait ? (c.waited || 0) + dt : Math.max(0, (c.waited || 0) - dt * 2);
     if (c.wait) c.late += dt; else if (c.late > 0) c.late = Math.max(0, c.late - dt * 0.12);
-    /* up against them: you both give, one who lies or climbs does not */
-    c.ox = damp(c.ox, tx, c.scared > 0 ? 7 : 1.6, dt); c.oz = damp(c.oz, tz, c.scared > 0 ? 7 : 1.6, dt); const min = c.o.lie !== undefined ? 0 : 0.64;
-    if (level && d < min && !c.climb && Climb.on === null) { const k = (min - d) / (d || 1), mine = c.o.watch ? 0 : 0.65; c.ox -= ex * k * mine; c.oz -= ez * k * mine; S.deck.world(l.x + ex * k * (1 - mine), l.y, l.z + ez * k * (1 - mine), _v); p.pos.x = _v.x; p.pos.z = _v.z; }
+    /* up against them: you both give; one who lies, or has hold of the rigging, does not */
+    c.ox = damp(c.ox, tx, c.scared > 0 ? 7 : 1.6, dt); c.oz = damp(c.oz, tz, c.scared > 0 ? 7 : 1.6, dt); const min = lies ? 0.55 : 0.64, fixed = lies || c.o.watch || c.climb;
+    if (level && d < min && !(c.climb && c.climb.way === 1) && Climb.on === null) { const k = (min - d) / (d || 1), mine = fixed ? 0 : 0.65; c.ox -= ex * k * mine; c.oz -= ez * k * mine; S.deck.world(l.x + ex * k * (1 - mine), l.y, l.z + ez * k * (1 - mine), _v); p.pos.x = _v.x; p.pos.z = _v.z; }
     if (Math.abs(c.ox) + Math.abs(c.oz) > 0.003) { const m = Math.hypot(c.ox, c.oz); if (m > 1) { c.ox /= m; c.oz /= m; } const q = _v.set(c.gx + c.ox, c.gy, c.gz + c.oz); S.deck.body.resolve(q, 0.27, c.gy, 1.6); if (Math.hypot(q.x - c.gx, q.z - c.gz) < 1.4) { c.ox = q.x - c.gx; c.oz = q.z - c.gz; } } else c.ox = c.oz = 0;
   }
   update(dt) {
