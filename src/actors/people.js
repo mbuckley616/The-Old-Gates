@@ -215,12 +215,12 @@ export const People = {
       if (!see) { e.seen = false; if (e.fig && (e.hid += dt) > KEEP) { if (e.near) dropNear(e); if (e.mid) dropMid(e); if (e.hid > GONE) strip(e); } continue; }
       e.hid = 0;
       placeOf(root); const d = _w.distanceTo(_c), who = e.o.who, fights = !!who && !who.dead && who.ai !== undefined && who.ai !== 'idle' && who.ai !== 'home';
-      const first = !e.seen, now = first && hush; e.seen = true;   /* (seen for the first time, and behind the fade: now, whatever it costs) */
+      const first = !e.seen, now = hush; e.seen = true;   /* (behind the fade: now, whatever it costs) */
       if (!e.fig) {
         if (d > REACH && !fights) continue;
         /* one who comes into sight close by is dressed there and then, in the far body, which is small; further off, as they come */
-        if (!(first && d < FIRST) && spent > 4) continue;
-        if (!dress(e, d, first && d < FIRST)) continue; spent = performance.now() - t0;
+        if (!((first || hush) && d < FIRST) && spent > 4) continue;
+        if (!dress(e, d, (first || hush) && d < FIRST)) continue; spent = performance.now() - t0;
       }
       const f = e.fig; f.far.frustumCulled = e.rig.mesh.frustumCulled; if (e.near) e.near.frustumCulled = f.far.frustumCulled; if (e.mid) e.mid.frustumCulled = f.far.frustumCulled;
       const most = fights || e.rig.detail === undefined ? 2 : e.rig.detail, close = d < (e.isNear || e.isMid ? NEAR + MARGIN : NEAR - MARGIN), want = most === 2 && (fights || close);
