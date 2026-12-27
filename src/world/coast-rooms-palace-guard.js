@@ -43,7 +43,7 @@ function build(g, zone) {
   { const x0 = 16.9, x1 = 19.5, z = R.z0 + 1.55, y = 2.6; S.put(0, 0, 0, 0); S.ink(K.iron, P, 0.05); for (const i of G4(13)) { const x = x0 + (x1 - x0) * i / 12; if (x > 17.9 && x < 18.95) continue; S.bx(x - 0.014, x + 0.014, 0, Math.min(y, (x - 11.6) / 8 * R.deck - 0.5), z - 0.014, z + 0.014); } S.bx(x0, 17.9, 1.2, 1.25, z - 0.02, z + 0.02).bx(18.95, x1, 1.2, 1.25, z - 0.02, z + 0.02); S.Z.box((x0 + 17.9) / 2, z, (17.9 - x0) / 2, 0.04, 0, 0, y); S.Z.box((18.95 + x1) / 2, z, (x1 - 18.95) / 2, 0.04, 0, 0, y); for (const i of G4(8)) S.bx(x0 - 0.014, x0 + 0.014, 0, 2.4, R.z0 + 0.1 + i * 0.2, R.z0 + 0.128 + i * 0.2); S.Z.box(x0, R.z0 + 0.8, 0.04, 0.8, 0, 0, 2.4);
     S.put(17.9, 0, z, -1.15); for (const i of G4(6)) S.ink(K.iron, P).bx(i * 0.2 - 0.014, i * 0.2 + 0.014, 0.05, 2.3, -0.014, 0.014); for (const q of [0.1, 1.2, 2.25]) S.bx(0, 1.02, q, q + 0.05, -0.02, 0.02); S.solid(0.5, 0, 0.5, 0.04, 0, 2.3, true); S.put(0, 0, 0, 0); S.ink(K.wood, W, 0.1).bx(17.0, 17.5, 0, 0.42, R.z0 + 0.1, R.z0 + 0.6, true).bx(19.0, 19.4, 0, 0.5, R.z0 + 0.15, R.z0 + 0.6, true); S.put(17.25, 0.42, R.z0 + 0.35, 0); T.scroll(S, 0, 0, 0, 0.4); S.put(0, 0, 0, 0); }
   const out = S.finish(g, ID, { up: 36, ways: WAYS }); sail = out.sail;
-  return { shell: out.shell, fires: S.fires, chests: [{ id: 'coast:rooms-palace:guardroom', x: 18.3, z: R.z0 + 0.5, y: 0, yaw: 0, tier: 3, reach: 2 }] };
+  return { shell: out.shell, fires: S.fires, chests: [{ id: 'coast:rooms-palace:guardroom', x: 18.3, z: R.z0 + 0.5, y: 0, yaw: 0, tier: 3, reach: 2, get up() { return -zone.groundAt(18.3, R.z0 + 0.5, 1e9); } }] };   /* a chest is stood on the highest floor over its place, which here is the stair: `up` takes it back down */
 }
 let sail = null;
 const WAYS = [{ from: [300, 500], to: [420, -500], secs: 300, at: 0.45, sail: 0xc98b2b }, { from: [700, -600], to: [600, 700], secs: 480, at: 0.6, sail: 0x9a1f22 }];
@@ -56,7 +56,7 @@ const D = { x: 436.6, z: -334.5, y: 36, yaw: PI / 2 };
 export const GUARDROOM = {
   id: ID, name: 'The Guardroom', within: 'Within the palace', door: D, stand: [10.2, 0, -PI / 2, 0], build, outside, sun: true, air: 0.4, step: (x, z) => (z < R.z0 + 2 && x > 19.6 ? 'step_wood' : 'step_stone'), roof: () => R.top - 0.5,
   plan: [[R.x0, R.z0, R.x1, R.z1]], light: { day: { amb: [0.66, 0.62, 0.56], ambI: 1.0, gnd: [0.34, 0.27, 0.19], fog: [0.08, 0.07, 0.055], fogD: 0.004, key: [1.0, 0.92, 0.8], keyI: 0.4, dir: [0.5, 0.8, 0.2], fill: 0.4 }, night: { amb: [0.52, 0.4, 0.3], ambI: 0.6, gnd: [0.24, 0.15, 0.08], fog: [0.024, 0.016, 0.01], fogD: 0.006, key: [1.0, 0.7, 0.4], keyI: 0.35, dir: [0.15, 0.95, 0.2], fill: 0.45 } },
-  tick() { light(G.t, 36, 1); if (sail) sail(G.t); },
+  tick() { light(G.t, 36, 1, 0.14); if (sail) sail(G.t); },
   doors() {
     const go = (zone, x, z, y, yaw, name) => (q, play) => play.enterZone(zone, { x, z, y, yaw, name });
     return [

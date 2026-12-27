@@ -10,19 +10,21 @@ import { DAY } from './roomkit.js';
 import { bake, LIT, light as hallLight } from './ironhaven-rooms-hall-light.js';
 
 /* set for the room one is in: how far its floor's zero lies over the water */
-const SEA = { uUp: { value: 44 }, uNet: { value: 1 } };
-export function light(t, up = 44, net = 1) { SEA.uUp.value = up; SEA.uNet.value = net; return hallLight(t); }
+const SEA = { uUp: { value: 44 }, uNet: { value: 1 }, uBounce: { value: new THREE.Vector3() } };
+/* `up`: that height; `net`: how much of the sea's light its ceiling has; `bounce`: the day thrown back off its own floor and walls, warm as
+   the stone is, which is what the wall round a bright window is lit by */
+export function light(t, up = 44, net = 1, bounce = 0.13) { SEA.uUp.value = up; SEA.uNet.value = net; SEA.uBounce.value.set(bounce, bounce * 0.88, bounce * 0.68); return hallLight(t); }
 
 const NET = 'float netAt(vec2 p, float t) { float a = texture2D(noiseTex, p * 0.052 + vec2(t * 0.0075, t * 0.004)).r, b = texture2D(noiseTex, p * 0.071 + vec2(-t * 0.006, t * 0.0083) + 0.37).r; float w = 1.0 - abs(a - b) * 5.5; return pow(max(w, 0.0), 3.0); }';
 let mat = null;
 function palaceMaterial() {
   if (mat) return mat; const kit = kitMaterial(); mat = kit.clone(); mat.customProgramCacheKey = () => 'og:palacerooms';
   mat.onBeforeCompile = (sh, r) => {
-    kit.onBeforeCompile(sh, r); Object.assign(sh.uniforms, { uFire: LIT.uFire, uCandle: LIT.uCandle, uDay: LIT.uDay, uSunIn: LIT.uSunIn, uNet: SEA.uNet, uClock: U.uTime });
+    kit.onBeforeCompile(sh, r); Object.assign(sh.uniforms, { uFire: LIT.uFire, uCandle: LIT.uCandle, uDay: LIT.uDay, uSunIn: LIT.uSunIn, uNet: SEA.uNet, uBounce: SEA.uBounce, uClock: U.uTime });
     sh.vertexShader = 'attribute vec3 aBake; varying vec3 vBake;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake;');
-    sh.fragmentShader = `uniform float uFire, uCandle, uSunIn, uNet, uClock; uniform vec3 uDay; varying vec3 vBake;
+    sh.fragmentShader = `uniform float uFire, uCandle, uSunIn, uNet, uClock; uniform vec3 uDay, uBounce; varying vec3 vBake;
 ` + sh.fragmentShader.replace('void main() {', NET + '\nvoid main() {').replace('#include <opaque_fragment>', `
-      vec3 palace = vec3(1.0, 0.47, 0.17) * vBake.x * uFire + vec3(1.0, 0.66, 0.34) * vBake.y * uCandle + uDay * vBake.z;
+      vec3 palace = vec3(1.0, 0.47, 0.17) * vBake.x * uFire + vec3(1.0, 0.66, 0.34) * vBake.y * uCandle + uDay * (vBake.z * vec3(0.5, 0.475, 0.415) + uBounce);
       { float down = smoothstep(0.1, 0.75, -normalize(vWN).y); if (down > 0.0) palace += uDay * vec3(1.0, 1.0, 0.92) * down * vBake.z * uNet * (0.25 + 2.6 * uSunIn * netAt(vWPos.xz + vWPos.y * 0.6, uClock)); }
       outgoingLight += diffuseColor.rgb * palace;
       #include <opaque_fragment>`);

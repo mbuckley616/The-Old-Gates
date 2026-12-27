@@ -20,7 +20,7 @@ const vault = (x) => H.spring + H.rise * Math.sqrt(Math.max(0, 1 - (x / H.n) ** 
 
 function hall(S) {
   S.put(0, 0, 0, 0); S.part('shell', 37301);
-  const win = (day) => WIN.map((c) => ({ c, hw: 1.05, y0: F, hs: 5.65, rise: 1.0, n: 8, win: true, pane: 1.15, up: 0.6, day, reach: 24, sill: false, key: true })), E = win(1.7), W = win(1.7), way = { c: 0, hw: 1.9, y0: F, hs: 4.6, rise: 1.9, n: 10, deep: 1.5, sill: false, ring: 0.45, trim: K.gilt, key: true };
+  const win = (day) => WIN.map((c) => ({ c, hw: 1.35, y0: F, hs: 5.4, rise: 1.25, n: 8, win: true, pane: 0.8, up: 0.6, day, reach: 19, sill: false, key: true })), E = win(1.7), W = win(1.7), way = { c: 0, hw: 1.9, y0: F, hs: 4.6, rise: 1.9, n: 10, deep: 1.5, sill: false, ring: 0.45, trim: K.gilt, key: true };
   S.side('x', H.x, -1, H.z0, H.z1, F, H.aisle, E, { thick: 1.7 }); S.side('x', -H.x, 1, H.z0, H.z1, F, H.aisle, W, { thick: 1.7 });
   const top = (x) => (Math.abs(x) < H.n ? vault(x) : H.aisle); S.side('z', H.z0, 1, -H.x, H.x, F, top, [way], { thick: 1.4 });
   const shell = { c: 0, hw: APSE.r, y0: F, hs: APSE.y - F, rise: APSE.r, n: 16, sill: false, ring: 0.55, trim: K.gilt, deep: 0.02 }; S.side('z', H.z1, -1, -H.x, H.x, F, top, [shell], { thick: 0.4 });
@@ -41,7 +41,8 @@ function apse(S) {
   S.ink(K.gilt, P, 0.04); for (const i of G4(n)) { const p = (k, y) => [X(k, 0.985), y, Z(k, 0.985)]; S.q(p(i, APSE.y - 0.16), p(i + 1, APSE.y - 0.16), p(i + 1, APSE.y + 0.16), p(i, APSE.y + 0.16), [0, APSE.y, APSE.z]); }
   /* its ribs run out of one point low at the back, as a scallop's do */
   const hub = [0, APSE.y + 0.15, APSE.z + R * 0.96], rib = 15, seg = 7, at = (a, t, d) => { const e = [Math.cos(a) * -R, Math.sin(a) * R], x = e[0] * t, y = hub[1] + e[1] * t, r2 = Math.max(0, R * R - x * x - (y - hub[1]) ** 2), z = APSE.z + Math.sqrt(r2) * 0.96; const l = R; return [x * (1 - d / l), y - (y - hub[1]) * d / l, z - d * Math.sqrt(r2) / l]; };
-  for (const i of G4(rib)) for (const j of G4(seg)) { const a = PI * i / rib, b = PI * (i + 1) / rib, m = (a + b) / 2, t = j / seg, u = (j + 1) / seg, dt = 0.42 * t * (1.1 - t * 0.4), du = 0.42 * u * (1.1 - u * 0.4), to = [0, APSE.y + 0.5, APSE.z - 6]; S.ink(K.gilt2, P, 0.05); S.q(at(a, t, 0), at(m, t, dt), at(m, u, du), at(a, u, 0), to); S.ink(K.gilt, P, 0.05); S.q(at(m, t, dt), at(b, t, 0), at(b, u, 0), at(m, u, du), to); }
+  for (const i of G4(rib)) for (const j of G4(seg)) { const a = PI * i / rib, b = PI * (i + 1) / rib, m = (a + b) / 2, t = j / seg, u = (j + 1) / seg, dt = 0.42 * t * (1.1 - t * 0.4), du = 0.42 * u * (1.1 - u * 0.4), to = [0, APSE.y + 0.5, APSE.z - 6]; S.ink(K.gilt2, P, 0.05); if (j) S.q(at(a, t, 0), at(m, t, dt), at(m, u, du), at(a, u, 0), to); else S.t(hub, at(m, u, du), at(a, u, 0), to); S.ink(K.gilt, P, 0.05); if (j) S.q(at(m, t, dt), at(b, t, 0), at(b, u, 0), at(m, u, du), to); else S.t(hub, at(b, u, 0), at(m, u, du), to); }
+  S.ink(K.gilt, P, 0.04); for (const i of G4(20)) { const p = (k, r) => [-Math.cos(PI * k / 20) * r, hub[1] + Math.sin(PI * k / 20) * r, APSE.z + 0.03]; S.q(p(i, R * 0.9), p(i + 1, R * 0.9), p(i + 1, R + 0.1), p(i, R + 0.1), [0, hub[1], 0]); }
   S.ink(K.gilt, P, 0.04).d(0, hub[1] - 0.42, hub[2] - 0.14, 0.12, 0.5, 0.42, 12, false, 1).d(0, hub[1], hub[2] - 0.14, 0.5, 0.1, 0.42, 12, true, 1);
   S.floorAt(-R, R, APSE.z - 0.1, APSE.z + R, DAIS.y); S.tiles(-R, R, APSE.z, APSE.z + R, DAIS.y, 0.8, K.pale, K.sea2, K.gilt2, 0);
 }
@@ -78,9 +79,9 @@ function ante(S) {
   S.put(-3.3, F + 4.6, 22, 0).crown(1.1, C - F - 4.9, 7, 14); for (const x of [-9, 5]) { S.put(x, F, A.z1 - 0.32, PI); S.ink(K.white, P, 0.03).bx(-0.95, 0.95, 0.36, 0.42, -0.26, 0.26); for (const q of [-0.7, 0.7]) S.bx(q - 0.1, q + 0.1, 0, 0.36, -0.2, 0.2); S.ink(K.crimson, SURF.cloth, 0.04).bx(-0.9, 0.9, 0.42, 0.49, -0.24, 0.24); S.solid(0, 0, 0.95, 0.26, 0, 0.48).shade(0.95, 0.26, 0.4, 0.2); } S.put(0, 0, 0, 0);
 }
 function build(g, zone) {
-  const S = new House(zone, 3730); S.part('stair', 37300); greatStair(S, 1, K.crimson, { west: [{ c: 24, hw: 1.25, y0: F, hs: 3.1, rise: 1.25, n: 8, deep: 0.02, sill: false, ring: 0.34, trim: K.gilt, key: true }] });
+  const S = new House(zone, 3730); S.part('stair', 37300); greatStair(S, 1, K.crimson, { hang: (x, y, z, yaw) => { for (const e of [-2.7, 0, 2.7]) banner(S, x + e, y + 2.4, z, yaw, 0.95, 3.4, e ? K.crimson : K.deep); }, west: [{ c: 24, hw: 1.25, y0: F, hs: 3.1, rise: 1.25, n: 8, deep: 0.02, sill: false, ring: 0.34, trim: K.gilt, key: true }] });
   hall(S); ante(S); apse(S);
-  S.part('floor', 37304); S.floorAt(-H.x, H.x, H.z0, H.z1, F); S.tiles(-8.9, 8.9, H.z0, DAIS.z, F, 1.26, K.pale, K.sea, K.deep, 0.5); for (const s of [-1, 1]) S.tiles(Math.min(s * 8.9, s * H.x), Math.max(s * 8.9, s * H.x), H.z0, H.z1, F, 1.05, K.pale, 0xcfa184, K.deep, 0.35); S.star(0, F + 0.01, 32.2, 3.1, 16, K.deep, K.sea2, K.white); S.star(0, F + 0.01, 66.4, 2.6, 16, K.crimson, K.terra, K.white); S.ink(K.white, P, 0.05); for (const s of [-1, 1]) for (const c of WIN) S.level(Math.min(s * H.x, s * (H.x + 1.15)), Math.max(s * H.x, s * (H.x + 1.15)), c - 1.05, c + 1.05, F, 1, 1.1);
+  S.part('floor', 37304); S.floorAt(-H.x, H.x, H.z0, H.z1, F); S.tiles(-8.9, 8.9, H.z0, DAIS.z, F, 1.26, K.pale, K.sea, K.deep, 0.5); for (const s of [-1, 1]) S.tiles(Math.min(s * 8.9, s * H.x), Math.max(s * 8.9, s * H.x), H.z0, H.z1, F, 1.05, K.pale, 0xcfa184, K.deep, 0.35); S.star(0, F + 0.01, 32.2, 3.1, 16, K.deep, K.sea2, K.white); S.star(0, F + 0.01, 66.4, 2.6, 16, K.crimson, K.terra, K.white); S.ink(K.white, P, 0.05); for (const s of [-1, 1]) for (const c of WIN) S.level(Math.min(s * H.x, s * (H.x + 0.8)), Math.max(s * H.x, s * (H.x + 0.8)), c - 1.35, c + 1.35, F, 1, 1.4);
   /* the dais */
   const D = DAIS, r = (D.y - F) / D.n; for (const i of G4(D.n)) { const y = F + r * (i + 1), a = D.z + i * 0.36, b = i === D.n - 1 ? H.z1 : a + 0.4; S.ink(K.white, P, 0.03); const n = 14; for (const j of G4(n)) S.bx(-D.x + 2 * D.x * j / n, -D.x + 2 * D.x * (j + 1) / n, y - r, y, a, Math.min(b, a + 0.42)); S.ink(K.gilt, P, 0.04).bx(-D.x, D.x, y - 0.035, y + 0.002, a - 0.02, a + 0.02); S.floorAt(-D.x, D.x, a, H.z1, y); for (const e of [-1, 1]) S.ink(K.white, P, 0.03).bx(Math.min(e * D.x, e * (D.x - 0.05)), Math.max(e * D.x, e * (D.x - 0.05)), F, y, a, H.z1); }
   S.solid(0, (D.z + 1.6 + H.z1) / 2, D.x, (H.z1 - D.z - 1.6) / 2, F, D.y - 0.03, true); S.tiles(-D.x, D.x, D.z + 1.86, H.z1, D.y, 1.0, K.pale, K.sea2, K.gilt2, 0.3);
@@ -106,5 +107,5 @@ export const GREAT = {
   build, sun: true, air: 0.16, step: () => 'step_stone',
   roof: (x, z) => (z < 17.8 || (x > 8 && z < 26.9) ? L.ceil - 0.3 : z < H.z0 ? (z > A.z1 ? F + 6.4 : x > A.x1 ? F + 4.2 : F + 7) : z > H.z1 ? F + 9 : Math.abs(x) < H.n ? vault(x) - 0.25 : H.aisle - 0.3),
   plan: [[L.x0, L.a, L.x1, L.b], [A.x0, A.z0, L.x0, A.z1], [-H.x, H.z0, H.x, H.z1], [-APSE.r, H.z1, APSE.r, H.z1 + APSE.r]], light: { day: PALACE_DAY, night: PALACE_NIGHT },
-  tick() { light(G.t, 44, 2.4); if (sail) sail(G.t); },
+  tick() { light(G.t, 44, 2.6); if (sail) sail(G.t); },
 };

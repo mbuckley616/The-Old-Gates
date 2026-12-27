@@ -77,9 +77,9 @@ const GIFTS = {
 function build(g, zone) {
   const S = new House(zone, 3729), pics = [];
   const way = { c: 9.4, hw: 1.15, y0: F, hs: 3.1, rise: 1.15, n: 8, deep: 1.3, sill: false, ring: 0.34, trim: K.white, key: true };
-  S.part('stair', 37291); const door = greatStair(S, -1, K.deep, { end: [way], thick: 1.3 }); S.floorAt(8.2, 10.6, Z1, -26.2, F); S.tiles(8.25, 10.55, Z1, -26.2, F, 0.65, K.pale, K.sea, K.deep, 0);
+  S.part('stair', 37291); const door = greatStair(S, -1, K.deep, { end: [way], thick: 1.3, hang: (x, y, z, yaw) => framed(S, pics, x, y, z, yaw, 2.9, 2.1, 2, 0.3) }); S.floorAt(8.2, 10.6, Z1, -26.2, F); S.tiles(8.25, 10.55, Z1, -26.2, F, 0.65, K.pale, K.sea, K.deep, 0);
   /* the walls: the sea's side all windows, the land's side for the pictures */
-  S.part('shell', 37292); const holes = WIN.map((c) => ({ c, hw: 1.05, y0: F, hs: 5.65, rise: 1.0, n: 8, win: true, pane: 1.15, up: 0.6, day: 1.5, reach: 15, sill: false, key: true }));
+  S.part('shell', 37292); const holes = WIN.map((c) => ({ c, hw: 1.35, y0: F, hs: 5.4, rise: 1.25, n: 8, win: true, pane: 0.95, up: 0.6, day: 1.5, reach: 15, sill: false, key: true }));
   const nook = { c: -77.2, hw: 0.62, y0: F, hs: 2.3, rise: 0, n: 1, deep: 0.6, sill: false, ring: 0 };
   S.side('x', X1, -1, Z0, Z1, F, GAL.spring, holes, { hex: K.pale, thick: 1.7 }); S.side('x', X0, 1, Z0, Z1, F, GAL.spring, [nook], { hex: 0x8fb0a6, thick: 0.6 });
   const lune = (x) => GAL.spring + GAL.rise * Math.sqrt(Math.max(0, 1 - ((x - XM) / HW) ** 2)); S.side('z', Z1, -1, X0, X1, F, lune, [{ ...way, deep: 0.01 }], { hex: K.pale }); S.side('z', Z0, 1, X0, X1, F, lune, [], { hex: K.pale });
@@ -89,7 +89,7 @@ function build(g, zone) {
   for (const i of G4(13)) { const z = Math.max(Z0 + 0.35, Math.min(Z1 - 0.35, -(27.5 + i * STEP))); for (const [x, f] of [[X0, 1], [X1, -1]]) { const p = (a, b, y0, y1, hex, w) => { S.ink(hex, P, 0.03); S.bx(Math.min(x + f * a, x + f * b), Math.max(x + f * a, x + f * b), y0, y1, z - w, z + w, false, 1); }; if (f > 0 && Math.abs(z - nook.c) < 1.2) continue; p(0, 0.16, F, F + 0.5, K.white, 0.4); for (const k of G4(4)) p(0, 0.1, F + 0.5 + k * 1.33, F + 0.5 + (k + 1) * 1.33, K.white, 0.31); p(0, 0.17, F + 5.82, F + 6.1, K.gilt, 0.4); } }
   S.ink(K.white, P, 0.03); for (const i of G4(36)) { const a = Z0 + (Z1 - Z0) * i / 36, b = Z0 + (Z1 - Z0) * (i + 1) / 36; if (b > nook.c - 0.62 && a < nook.c + 0.62) continue; S.bx(X0, X0 + 0.05, F, F + 0.95, a, b, false, 0.9).bx(X0, X0 + 0.11, F + 0.95, F + 1.03, a, b, false, 1); }
   /* the floor: pale and terracotta, a sea-green border, a star at each end and one in the middle; the bays of the windows */
-  S.part('floor', 37293); S.floorAt(X0, X1, Z0, Z1, F); S.tiles(X0, X1, Z0, Z1, F, 0.84, K.pale, 0xcfa184, K.deep, 0.42); for (const z of [-31.6, -54, -76.4]) S.star(XM, F + 0.008, z, 1.75, 8, K.deep, K.sea2, K.white); S.ink(K.white, P, 0.05); for (const h of holes) S.level(X1, X1 + 1.15, h.c - 1.05, h.c + 1.05, F, 1, 1.1);
+  S.part('floor', 37293); S.floorAt(X0, X1, Z0, Z1, F); S.tiles(X0, X1, Z0, Z1, F, 0.84, K.pale, 0xcfa184, K.deep, 0.42); for (const z of [-31.6, -54, -76.4]) S.star(XM, F + 0.008, z, 1.75, 8, K.deep, K.sea2, K.white); S.ink(K.white, P, 0.05); for (const h of holes) S.level(X1, X1 + 0.95, h.c - 1.35, h.c + 1.35, F, 1, 1.1);
   /* the pictures: tall ones and wide, hung in two rows where there is room */
   S.part('things', 37294, 0.4); const W = (i) => WIN[i], hang = (z, y, hw, hh, i) => framed(S, pics, X0 + 0.02, F + y, z, PI / 2, hw, hh, i);
   hang(W(0), 3.2, 1.45, 1.1, 1); hang(W(1), 3.2, 1.5, 1.15, 0); hang(W(2), 2.5, 0.95, 0.7, 6); hang(W(2), 4.55, 0.95, 0.72, 4); hang((W(3) + W(4)) / 2 + STEP / 2, 3.2, 1.45, 1.1, 5); hang(W(4), 3.2, 1.5, 1.15, 2); hang(W(5), 2.5, 0.95, 0.72, 4); hang(W(5), 4.55, 0.95, 0.7, 7); hang(W(6), 3.2, 1.5, 1.15, 3); hang(W(7), 3.2, 1.45, 1.1, 7); hang(W(8), 2.5, 0.95, 0.7, 1); hang(W(8), 4.55, 0.95, 0.72, 0); hang(W(9), 3.2, 1.5, 1.12, 2); hang(W(10), 3.2, 1.4, 1.05, 6);
@@ -110,7 +110,7 @@ function build(g, zone) {
 let sail = null;
 /* the ships go under the great arch (the middle of the palace, z 0) and out past these windows; and others go by further out */
 export const WAYS = [{ from: [10, 0], to: [560, -330], secs: 170, at: 0.12, sail: 0x9a1f22 }, { from: [620, 60], to: [10, -2], secs: 210, at: 0.55, sail: 0x2c4f8c }, { from: [330, 700], to: [420, -900], secs: 420, at: 0.52, sail: 0xc98b2b }, { from: [900, -900], to: [760, 800], secs: 600, at: 0.3 }, { from: [120, -150], to: [260, 90], secs: 240, at: 0.2, big: 0.45 }, { from: [60, -60], yaw: 0.7, boat: true, secs: 9 }, { from: [74, -48], yaw: 1.9, boat: true, secs: 9 }];
-export const PALACE_DAY = { amb: [0.72, 0.74, 0.74], ambI: 1.15, gnd: [0.5, 0.45, 0.38], fog: [0.2, 0.22, 0.22], fogD: 0.0012, key: [1.0, 0.95, 0.86], keyI: 0.35, dir: [0.7, 0.6, 0.2], sunI: 3.2, fill: 0.35 };
+export const PALACE_DAY = { amb: [0.76, 0.72, 0.64], ambI: 0.55, gnd: [0.5, 0.43, 0.33], fog: [0.2, 0.22, 0.22], fogD: 0.0012, key: [1.0, 0.95, 0.86], keyI: 0.35, dir: [0.7, 0.6, 0.2], sunI: 4.4, fill: 0.35 };
 export const PALACE_NIGHT = { amb: [0.5, 0.42, 0.36], ambI: 0.5, gnd: [0.26, 0.18, 0.11], fog: [0.02, 0.016, 0.014], fogD: 0.003, key: [1.0, 0.76, 0.48], keyI: 0.32, dir: [0.2, 0.95, 0.15], fill: 0.4 };
 const L = STAIR, inS = (x, z) => x > L.x0 - 1.5 && z > -26.9;
 export const GALLERY = {
