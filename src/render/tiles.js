@@ -32,7 +32,7 @@ export class Growth {
 export class Tiles {
   constructor({ name, geo, cells, S, mat, reach, n = 4, pad = 1.5, tall = 1.5, growth, near = null }) {
     this.S = S; this.n = n; this.s = S / n; this.reach = reach; this.pad = pad; this.tall = tall; this.growth = growth; this.near = near;
-    this.group = new THREE.Group(); this.group.name = name; this.tiles = []; this.group.isLOD = this.group.autoUpdate = true; this.group.update = (cam) => this.look(cam);
+    this.group = new THREE.Object3D(); /* (never a Group: three does not ask one whether it is an LOD) */ this.group.name = name; this.tiles = []; this.group.isLOD = this.group.autoUpdate = true; this.group.update = (cam) => this.look(cam);
     const count = cells.length / 4, of = new Uint8Array(count), N = new Uint32Array(n * n), at = (v) => Math.min(n - 1, Math.floor(v / this.s));
     for (let k = 0; k < count; k++) N[of[k] = at(cells[k * 4 + 1]) * n + at(cells[k * 4])]++;
     const from = new Uint32Array(n * n); for (let t = 1; t < n * n; t++) from[t] = from[t - 1] + N[t - 1]; const next = from.slice(), D = new Float32Array(cells.length);
