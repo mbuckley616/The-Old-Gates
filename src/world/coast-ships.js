@@ -16,6 +16,7 @@ import { trader, patrol, fisher, barge, raider } from './coast-ships-kinds.js';
 import { Round, moor, hook, FLEET } from './coast-ships-go.js';
 import { Climb } from './coast-ships-climb.js';
 import { Pen, WD } from './coast-ships-hull.js';
+import { lay } from './coast-ships-things.js';
 
 const PI = Math.PI;
 export const BERTH = { trader: { x: 474, z: 748.05, yaw: -PI / 2 }, fisher: { x: 509.9, z: 671.6, yaw: PI + 0.226 }, off: { x: 752, z: 72, yaw: 0.9 } };
@@ -48,10 +49,12 @@ export const SHIPS = {
     const T = moor(trader(), BERTH.trader, 0.5), F = moor(fisher('smack', { hull: 0x2f8a87, top: 0xe8e0c8, cap: 0xb4432c, sail: 0xc39a6a, nets: true }), BERTH.fisher), A = moor(fisher('smack-2', { hull: 0x35608f, top: 0xe8e0c8, cap: 0xd9b45a, sail: 0xc8803e, band: 0xe6dbbd, set: true, anchor: true }), BERTH.off, 1.3), P = moor(patrol(), { round: PATROL }, 0.8), B = moor(barge(), { round: BARGE }, 0.6), K = moor(raider(), { round: FAR });
     B.foldAt = foldAt; T.chest = HOLD; Object.assign(MADE, { trader: T, fisher: F, off: A, patrol: P, barge: B, raider: K });
     for (const S of FLEET) { S.first = true; g.add(S.root); if (S.wake) { S.wake.group.visible = false; g.add(S.wake.group); } }
-    ashore(g, zone, T, F); const c = T.deck.world(HOLD.x, HOLD.y, HOLD.z);
+    ashore(g, zone, T, F); const things = lay(MADE, zone), c = T.deck.world(HOLD.x, HOLD.y, HOLD.z);
     shelter({ id: 'coast:ships:hold', zone: 'coast', x: BERTH.trader.x - 1.2, z: BERTH.trader.z, hx: 6, hz: 4.2, top: 3.1, kind: 'wood' });
     const lamp = (S, x, y, z, r = 9) => { const v = S.deck.world(x, y, z); return [v.x, v.y, v.z, 1, 0.62, 0.28, r]; };
     MADE.ms = Math.round(performance.now() - t0);
+    /* their people, after the region is made: a person is an actor (coast-folk.js) */
+    Promise.resolve().then(() => import('./coast-ships-crew.js')).then((m) => { G.shipfolk = new m.Shipfolk(MADE, things); G.actors.push(G.shipfolk); }).catch((e) => { console.error('coast ships', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return { chests: [{ id: HOLD.id, x: c.x, z: c.z, yaw: BERTH.trader.yaw, up: HOLD.y - 3.2, reach: 2 }], lit: [lamp(T, 0, 2.6, 0.55, 8), lamp(T, -3.6, 8, 5.9), lamp(T, 3.6, 8, 5.9), lamp(F, 0, 2.2, 6, 6)] };
   },
   views: [{ jump: 'coast-ships', name: 'The ships in Portclare’s harbour' }],
