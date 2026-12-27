@@ -25,7 +25,7 @@ export const HILL = {
     talk: { half: 12, room: 0.45, hall: 0.12, vol: 1.1, floors: 1, table: 1 },
     places: {
       spit: [10.35, 88.85, N, 'crank', { y: K }], oven: [-0.75, 91.9, W, 'tongs', { y: K }], oven2: [-0.75, 94.3, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
-      up: [16.6, 97.8, E, 'heave', { y: K, gives: 1 }], down: [11.6, 95.4, S, 'heave', { y: K, takes: 1 }], sweep: [0.8, 98.6, E, 'sweep', { y: K }], sink: [1.6, 100.1, S, 'wipe', { y: K, T: 0.95 }], sit0: [7.47, 98.4, N, 'eat', { y: K, h: 0.46, T: 0.76 }], sit1: [9.4, 98.55, N, 'talk', { y: K, h: 0.46, T: 0.76 }],
+      up: [16.6, 97.8, E, 'heave', { y: K, gives: 1 }], down: [11.6, 95.4, S, 'heave', { y: K, takes: 1 }], sweep: [0.8, 98.6, E, 'sweep', { y: K }], sink: [1.6, 100.1, S, 'wipe', { y: K, T: 0.95 }], sit0: [7.47, 98.4, N, 'eat', { y: K, h: 0.46, T: 0.76 }], sit1: [9.62, 98.5, N, 'talk', { y: K, h: 0.46, T: 0.76 }],
     },
     people: [
       ['cook', [[5, 13.8, ['spit', 44, 'pot', 16]], [16, 22, ['spit', 44, 'pot', 16]]]], ['baker1', [[3, 14, ['oven', 18, 'knead', 30, 'oven2', 14]]]], ['cook2', [[6, 14, ['cut', 40, 'pot', 14]], [16.4, 21, ['cut', 40, 'pot', 14]]]], ['maid2', [[7, 13.6, 'cut2'], [16.8, 20.6, 'cut2']]],

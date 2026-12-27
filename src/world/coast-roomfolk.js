@@ -62,7 +62,7 @@ function holds(c) {
   if (!c.rig) return; for (const k in THINGS) {
     const on = c.doing === k && c.settled > 0.5; let m = c.mine && c.mine[k]; if (!on) { if (m) m.visible = false; continue; }
     if (!m) { m = (c.mine || (c.mine = {}))[k] = new THREE.Mesh(GEO[k] || (GEO[k] = THINGS[k]()), MAT || (MAT = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'coast:roomfolk', fpars: '#define RIM_K 0.3', flight: RIM }))); c.rig.root.add(m); }
-    m.visible = true; (k === 'cards' ? c.rig.bones.handL : c.rig.bones.handR).getWorldPosition(_a); c.rig.root.worldToLocal(_a); if (k === 'cards') { m.position.set(_a.x + 0.03, _a.y + 0.02, _a.z - 0.05); m.rotation.set(0.5, 0, 0); } else { m.position.set(_a.x - 0.02, _a.y - 0.05, _a.z - 0.06); m.rotation.set(-0.2, 0.9, 0); }
+    m.visible = true; (k === 'cards' ? c.rig.bones.handL : c.rig.bones.handR).getWorldPosition(_a); c.rig.root.worldToLocal(_a); if (k === 'cards') { m.position.set(_a.x + 0.03, _a.y + 0.02, _a.z - 0.05); m.rotation.set(0.5, 0, 0); m.scale.setScalar(1.35); } else { m.position.set(_a.x - 0.02, _a.y - 0.05, _a.z - 0.06); m.rotation.set(-0.2, 0.9, 0); }
   }
 }
 
