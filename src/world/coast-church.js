@@ -10,7 +10,8 @@
 import { plane, face, head, vault, pillar, shaft, coloured, skies, stained, sunTick, NAVE, CHOIR, PORCH, AISLE, ARM, APSE, Y, WIN, TAU, lerp, HUE, Round } from './coast-church-kit.js';
 import { metal } from './coast-mages-rooms-kit.js';
 import { stubs } from './coast-mages-kept.js';
-import { finish, hour, SURF, DAY } from './ironhaven-rooms-light.js';
+import { Mesher } from './kit.js';
+import { finish, hour, SURF } from './ironhaven-rooms-light.js';
 
 const PI = Math.PI, BAY = (NAVE.x1 - NAVE.x0) / NAVE.n, line = (k) => NAVE.x0 + BAY * k, UP = 0.51, STEPS = 19.7, both = [-1, 1], RED = 0x7a2a26, GOLD = 0xb58d4c, DIM = 0x9d9584, OAK = 0x6e5034;
 const corner = (i, r) => { const a = (i - 3) * PI / 6; return [APSE.x + Math.cos(a) * r, Math.sin(a) * r]; };
@@ -150,10 +151,19 @@ export const PLACES = [
   { id: 'church:porch', x: -29, z: 2.8, y: 0, yaw: PI / 2, what: 'inside the great door, with alms or with a broom' },
 ];
 /* the second pair: the little door, and the foot of the turret's stair */
-const T = { x: 366.75, z: 121.2, y: 52.03 }, MORE = [
+const T = { x: 367.5, z: 124.1, y: 52.03 }, MORE = [
   { id: 'coast-church:stair', zone: 'coast-church', x: DOOR.x, z: DOOR.z + 0.7, y: 0, r: 1.3, label: 'Go through: the stair to the roof', door: true, act: (q, play) => play.enterZone('coast', { x: T.x, z: T.z, yaw: 0, y: T.y, name: 'The turret’s stair' }) },
   { id: 'coast-church:foot', zone: 'coast', x: T.x, z: T.z, y: T.y, r: 1.2, label: 'Go in: the great church', door: true, act: (q, play) => play.enterZone('coast-church', { x: DOOR.x, z: DOOR.z + 1.1, yaw: PI, y: 0, name: 'The Great Church' }) },
 ];
+/* the turret's own two sides against the church: its outside is drawn to be seen from the street, and from the stair one looked through it
+   into the town. A wall to the south with the little door in it, and one to the east, as high as the aisle's roof hides */
+export function turretWalls(g, zone) {
+  const M = new Mesher(3731), x0 = 365, x1 = 370.97, z0 = 119, z1 = 125.36, y0 = 52, y1 = 70, d = { a: T.x - 0.58, b: T.x + 0.58, h: 2.45 }, S = (hex, surf, j = 0.03) => M.ink(hex, surf, j), south = (a, b, ya, yb, z = z1) => M.quad([b, ya, z], [a, ya, z], [a, yb, z], [b, yb, z]);
+  S(0xdfd0ae, SURF.slab); south(x0, d.a, y0, y1); south(d.b, x1, y0, y1); south(d.a, d.b, y0 + d.h, y1); M.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]);
+  S(0xd8c9a9, SURF.plain); for (const x of [d.a - 0.09, d.b + 0.09]) M.box(x, y0 + d.h / 2, z1, 0.1, d.h / 2, 0.07, 0, 1); M.box(T.x, y0 + d.h + 0.1, z1, 0.78, 0.11, 0.08, 0, 1);
+  for (let i = 0; i < 4; i++) { S(OAK, SURF.wood, 0.1); M.box(d.a + (i + 0.5) * 0.29, y0 + d.h / 2, z1 + 0.02, 0.146, d.h / 2, 0.02, 0, 0.85); } S(0x23211f, SURF.plain); for (const y of [0.45, 1.75]) M.box(T.x, y0 + y, z1 - 0.01, 0.55, 0.05, 0.02, 0, 1); S(GOLD, SURF.plain); M.box(T.x - 0.4, y0 + 1.05, z1 - 0.03, 0.05, 0.05, 0.03, 0, 1);
+  const m = M.mesh('coast-church:turret'); g.add(m); zone.box((x0 + x1) / 2, z1 + 0.3, (x1 - x0) / 2, 0.3, 0, y0 - 1, y1); zone.box(x1 + 0.3, (z0 + z1) / 2, 0.3, (z1 - z0) / 2, 0, y0 - 1, y1); return m;
+}
 const inside = (x, z) => { const a = Math.abs(z); return x < NAVE.x0 && a > PORCH.hw ? Y.aisle - 0.3 : x > NAVE.x0 && x < NAVE.x1 && a > NAVE.hw ? (a < 10 ? Y.walkTop : Y.aisle - 0.3) : x > CHOIR.x0 && (x < APSE.x ? a > NAVE.hw : Math.hypot(x - APSE.x, z) > 7.5) ? Y.aisle - 0.3 : Y.apex - 0.5; };
 /* a full great jump reaches 24 m and the vault stops a head at 25.5: the last of the way takes the speed off it, so that nobody is hurt
    for leaping as high as they can in the highest room on the coast (the tower's hatch has the same; coast-mages-tower.js) */

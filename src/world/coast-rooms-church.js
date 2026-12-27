@@ -4,7 +4,7 @@
    the round hall, the library and the tower's works. The great church
    is coast-church.js, its outside coast-oldtown-church.js */
 import { learn } from '../game/state.js';
-import { CHURCHROOM } from './coast-church.js';
+import { CHURCHROOM, turretWalls } from './coast-church.js';
 import { HALLROOM } from './coast-mages-hall.js';
 import { LIBROOM } from './coast-mages-library.js';
 import { TOWERROOM } from './coast-mages-tower.js';
@@ -16,7 +16,7 @@ const at = (id, out = 1.15, up = 0.28) => { const d = DOORS.find((q) => q.id ===
 HALLROOM.door = at('hall'); LIBROOM.door = at('library'); TOWERROOM.door = at('tower');
 const day = (name, what, zone, at, y, hour, say, more) => ({ name, what, hour, zone, say, at, y, setup() {}, ...more });
 export const ROOMS_CHURCH = {
-  id: 'rooms-church', order: 19, replaces: [], build: () => ({ spots: [...TOWERROOM.more, ...CHURCHROOM.more] }), tick: heard, rooms: [HALLROOM, LIBROOM, TOWERROOM, CHURCHROOM],
+  id: 'rooms-church', order: 19, replaces: [], build: (g, zone) => { turretWalls(g, zone); return { spots: [...TOWERROOM.more, ...CHURCHROOM.more] }; }, tick: heard, rooms: [HALLROOM, LIBROOM, TOWERROOM, CHURCHROOM],
   jumps: () => ({
     'coast-church': day('The Gilded Coast: the great church', 'Inside the great church late in the morning, just within the doors, looking up the nave. The colours on the floor are the windows: they cross the church with the sun. Behind the altar are six chapels, and by a bare niche on the left a low door leads up to the roof and the bells.', 'coast-church', [-36.4, 0.95, -Math.PI / 2 - 0.02], 0, 11, 'The great church.', { pitch: -0.06 }),
     'coast-church-walk': day('The Gilded Coast: the church’s high walk', 'Inside the great church with the great jump, at the west end of the nave, before the pews. Behind the small arches half way up the wall on the left runs a walk, and at this end of it is a chest: leap straight up and push toward the wall.', 'coast-church', [-23.05, -6.5, 0], 0, 11, 'Leap to the walk.', { pitch: -0.45, setup() { learn('leap'); } }),
