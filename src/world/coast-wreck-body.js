@@ -35,6 +35,9 @@ export const HIP = [[2.0, -0.3, -2.7], [2.45, -0.2, -1.6], [2.65, -0.1, -0.5], [
 /* the tail at rest, before it is bent: how thick it is at each of its joints, 1.55 m apart */
 export const TAIL = { step: 1.55, r: [1.75, 1.85, 1.8, 1.55, 1.2, 0.8, 0.35] };
 
+/* the crab's back, from behind its neck (0) to its brow (1), seven metres: half its width, and its height; it is stood on too (coast-wreck-deck.js) */
+export const BACK = { wide: [[0, 1.9], [0.3, 2.5], [0.62, 2.35], [0.85, 1.75], [1, 0.75]], top: [[0, 1.3], [0.3, 1.75], [0.55, 1.6], [0.8, 1.15], [1, 0.35]] };
+
 // ---- the mesh
 const SHELL = 0, WOOD = 1, FLESH = 2, EYE = 3, HOLE = 4, ROPE = 5, STONE = 6, SAND = 7;
 class Cut {
@@ -135,7 +138,7 @@ const ball = (C, x, y, z, r, col, B, k, sy = 1) => C.grid(10, 14, (u, v) => { co
 
 function crab(C, R) {
   /* the carapace: a broad shield from the back of its neck to its brow, ridged, with a groove across it; cream beneath */
-  const B = J.body, wide = (t) => along([[0, 1.9, 0], [0.3, 2.5, 0], [0.62, 2.35, 0], [0.85, 1.75, 0], [1, 0.75, 0]], t, 1), top = (t) => along([[0, 1.3, 0], [0.3, 1.75, 0], [0.55, 1.6, 0], [0.8, 1.15, 0], [1, 0.35, 0]], t, 1);
+  const B = J.body, wide = (t) => along(BACK.wide, t, 1), top = (t) => along(BACK.top, t, 1);
   C.grid(26, 34, (u, v) => { const a = v * TAU, s = Math.sin(a), c = Math.cos(a), z = 2.2 - u * 7.0, w = wide(u), h = c > 0 ? top(u) : 1.15 - 0.55 * u, groove = 0.13 * Math.exp(-(((u - 0.46 + 0.1 * Math.abs(s)) / 0.035) ** 2)) * (c > 0 ? 1 : 0), lump = 1 + 0.03 * Math.sin(a * 9 + u * 14) * (c > 0 ? 1 : 0.3) + 0.05 * Math.sin(u * 17) * Math.max(0, c); let col = mixc(CREAM, RUST, smooth(-0.35, 0.12, c)); col = mixc(col, DEEP, 0.7 * smooth(0.55, 1, c) + groove * 3); return { x: s * w * lump, y: c * h * lump - groove, z, c: col }; }, B, SHELL, true);
   for (let i = 0; i < 46; i++) { const u = 0.1 + R() * 0.85, a = (R() - 0.5) * 2.5, w = wide(u), h = top(u), p = new V3(Math.sin(a) * w, Math.cos(a) * h, 2.2 - u * 7), l = 0.12 + 0.34 * R() * (0.4 + Math.abs(a) * 0.6), d = new V3(Math.sin(a), Math.cos(a), -0.7).normalize(); C.rod([p, p.clone().addScaledVector(d, l)], [l * 0.45, 0.01], 6, (t) => mixc(RUST, TIP, t), B, SHELL); }
   for (let i = 0; i < 40; i++) { const u = 0.05 + R() * 0.6, a = (R() - 0.5) * 2, w = wide(u), h = top(u), p = new V3(Math.sin(a) * w, Math.cos(a) * h, 2.2 - u * 7), r = 0.06 + R() * 0.14; C.rod([p, p.clone().add(new V3(Math.sin(a) * r, Math.cos(a) * r, 0))], [r, r * 0.5], 7, mul(CHALK, 0.6 + R() * 0.4), B, STONE); }
@@ -168,16 +171,18 @@ function tail(C, R) {
 
 // ---- what it is drawn with. `sand`: how much of the beach still lies on it; `beat`: the soft part flushing; `wet`: come out of the sea
 function material() {
-  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, within: { value: 0 }, sandY: { value: 0 } };
+  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, within: { value: 0 }, sandY: { value: 0 }, crack: { value: new Float32Array(LEGS) } };   /* `crack`: how near each leg is to giving, 0 to 1 */
   const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY, uWithin: u.within }, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
-    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY, uWithin; uniform vec3 uTint, uGlow, uHit;',
+    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY, uWithin: u.within, uCrack: u.crack }, vpars: 'attribute vec2 aInfo; varying float vLeg; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vLeg = skinIndex.x; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
+    fpars: 'uniform sampler2D noiseTex; varying float vLeg; uniform float uCrack[8]; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY, uWithin; uniform vec3 uTint, uGlow, uHit;',
     fcolor: /* glsl */`float hk = floor(vInfo.x + 0.5); float upN = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vWN2).y; float hn1, hn2;
       { /* what of it is this near the eye is let through, grain by grain: inside the ship or under a claw it would be the whole picture */
       bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && uWithin > 0.5 && distance(vWPos, cameraPosition) < 8.0) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       hn1 = texture2D(noiseTex, vRest.zy * 0.13 + vRest.x * 0.11).r; hn2 = texture2D(noiseTex, vRest.zx * 0.9 + vRest.y * 0.7).b;
       vec3 c = diffuseColor.rgb * uTint;
-      if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5); }
+      if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5);
+        if (vLeg > 8.5 && vLeg < 32.5) { /* a leg that is giving: its shell splits, wider with each blow, pale flesh in the split and a dark lip to it */
+          float ck = uCrack[int((vLeg - 8.99) / 3.0)]; if (ck > 0.01) { float a1 = abs(texture2D(noiseTex, vRest.zy * vec2(0.21, 0.33) + vRest.x * 0.17).r - 0.5), a2 = abs(texture2D(noiseTex, vRest.zx * vec2(0.37, 0.29) + 0.31).g - 0.5), cw = 0.012 + 0.075 * ck, cd = min(a1, a2 + 0.06 * (1.0 - ck)); c *= 1.0 - 0.75 * (1.0 - smoothstep(cw, cw * 1.9, cd)); c = mix(c, vec3(0.78, 0.56, 0.4), 1.0 - smoothstep(cw * 0.55, cw * 0.95, cd)); } } }
       else if (hk < 1.5) { float acr = abs(vRN.y) > 0.7 ? vRest.x : vRest.y, alo = vRest.z; if (vRest.y > 7.9 && vRest.z < 15.0) { alo = vRest.y; acr = vRest.x + vRest.z; } float gr = texture2D(noiseTex, vec2(alo * 0.12, acr * 1.9)).g, fine = texture2D(noiseTex, vec2(alo * 0.5, acr * 4.6)).r; c *= (0.6 + 0.65 * gr) * (0.72 + 0.56 * fine) * (0.8 + 0.4 * hn1); c = mix(c, vec3(dot(c, vec3(0.4))) * vec3(1.05, 1.0, 0.92), 0.3 * hn2); if (!gl_FrontFacing) c *= 0.72; }
       else if (hk < 2.5) { float ve = 1.0 - smoothstep(0.0, 0.05, abs(texture2D(noiseTex, vec2(vRest.z * 0.16, atan(vRest.x, vRest.y) * 0.22)).r - 0.5)); c = mix(c, vec3(0.34, 0.035, 0.05), ve * 0.55); c *= 0.8 + 0.35 * hn2; c = mix(c, vec3(0.62, 0.12, 0.09), 0.4 * uBeat); }
       else if (hk > 6.5) c *= 0.85 + 0.3 * hn2;
