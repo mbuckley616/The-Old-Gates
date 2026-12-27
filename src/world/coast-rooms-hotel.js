@@ -36,7 +36,7 @@ function hall(K) {
   round(K, 1.55, -2.75, 0.3, 0.62, null); K.ball(1.5, 0.665, -2.75, 0.042, 0xe08a34); M.ink(0xd07a1e, SURF.plain, 0.03); K.bend(Array.from({ length: 22 }, (_, i) => { const a = i * 0.55, r = 0.045 + 0.02 * Math.sin(i * 0.4); return [1.66 + Math.cos(a) * r, 0.63 + (i < 16 ? 0.004 : 0.004 - (i - 16) * 0.03) + 0.012 * (i % 2), -2.68 + Math.sin(a) * r + (i < 16 ? 0 : (i - 15) * 0.02 + 0.1)]; }), 0.016, 0.005);
   /* trees in tubs, a bench under the window, somebody's trunks by the door */
   orange(K, -2.75, 1.0, 2.0); orange(K, 2.7, -4.4, 1.7); orange(K, -4.65, -0.9, 2.1); K.settle(1.4, 2.12, Math.PI, 0.9, 1.05); K.rug(-2.2, -0.55, 1.5, 1.05, A.indigo, A.gilt);
-  round(K, -0.35, 0.0, 0.55, 0.78, null); K.jug(-0.35, 0.78, 0, A.dove); for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.13 + 0.05 * (i % 3); M.ink(0x55693f, SURF.plain, 0.05); K.beam([-0.35, 1.0, 0], [-0.35 + Math.cos(a) * r, 1.24 + 0.06 * (i % 3), Math.sin(a) * r], 0.01, 0.01); K.ball(-0.35 + Math.cos(a) * r, 1.27 + 0.06 * (i % 3), Math.sin(a) * r, 0.045, [0xc98a86, C.tile, 0xb04a44][i % 3], SURF.plain, 6); }
+  round(K, -0.35, 0.0, 0.55, 0.78, null); K.jug(-0.35, 0.78, 0, A.dove); for (let i = 0; i < 13; i++) { const q = i * 2.4, r = 0.1 + 0.07 * (i % 3), y = 1.0 + 0.07 * (i % 4), dx = Math.cos(q), dz = Math.sin(q), w = 0.035; M.ink([0x4f6b3a, 0x5f7f45, 0x43603a][i % 3], SURF.plain, 0.05); K.Q([-0.35, y - 0.03, 0], [-0.35 + dx * r * 0.6 - dz * w, y + 0.09, dz * r * 0.6 + dx * w], [-0.35 + dx * r * 1.35, y + 0.1, dz * r * 1.35], [-0.35 + dx * r * 0.6 + dz * w, y + 0.09, dz * r * 0.6 - dx * w], [0, 1, 0]); } for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.13 + 0.05 * (i % 3); M.ink(0x55693f, SURF.plain, 0.05); K.beam([-0.35, 1.0, 0], [-0.35 + Math.cos(a) * r, 1.24 + 0.06 * (i % 3), Math.sin(a) * r], 0.01, 0.01); K.ball(-0.35 + Math.cos(a) * r, 1.27 + 0.06 * (i % 3), Math.sin(a) * r, 0.045, [0xc98a86, C.tile, 0xb04a44][i % 3], SURF.plain, 6); }
   K.kist(-1.4, 2.05, 0.46, 0.26, 0.5, 0x5a3a28); K.kist(-1.42, 2.05, 0.34, 0.2, 0.32, A.green, 0.5); K.sub(-0.62, 0, 2.1, 0.3, () => { K.ink(0x6b4a2e, SURF.cloth, 0.04); K.b(-0.2, 0.2, 0, 0.3, -0.13, 0.13, 0.9); K.bend([[-0.1, 0.3, 0], [-0.07, 0.4, 0], [0.07, 0.4, 0], [0.1, 0.3, 0]], 0.02, 0.02); K.solid(-0.2, 0.2, 0, 0.3, -0.13, 0.13); });
   for (const x of [-1.2, 1.2]) { K.lantern(x, F1 - 1.0, 0.9, 0.7, 1.1); K.lamp(x, F1 - 1.0, 0.9, 1.1, 7); }
   /* pillars that carry the great floor's edge */
@@ -87,7 +87,7 @@ function letRoom(K, g, zone) {
 
 let tick = null;
 export const HOTEL = rowOf(H, {
-  id: 'coast-hotel', name: 'The Inn on the Avenue', within: 'Within the inn on the Avenue', y: H.F, stand: [-4.03, 1.75], leave: [-4.03, 2.0], light: LIGHT,
+  id: 'coast-hotel', name: 'The Inn on the Avenue', within: 'Within the inn on the Avenue', y: H.F, stand: [-1.45, 0.7], leave: [-4.03, 2.0], light: LIGHT,
   roof: () => F3 - 0.13, step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, G0)],
   build(g, zone) {
     const K = new Port(zone, H, 3735, 'sun'); K.paint = 0x5b7a80; K.sash = 0xb9b09a;

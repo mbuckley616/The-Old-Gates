@@ -65,7 +65,7 @@ function drying(K) {
 
 let tick = null;
 export const DRAPER = rowOf(H, {
-  id: 'coast-draper', name: 'The Draper’s', within: 'Within the draper’s on the Avenue', y: H.F, stand: [4.94, 2.9], leave: [4.94, 3.2], light: LIGHT,
+  id: 'coast-draper', name: 'The Draper’s', within: 'Within the draper’s on the Avenue', y: H.F, stand: [1.75, 2.9, 0.2], leave: [4.94, 3.2], light: LIGHT,
   roof: () => F3 - 0.13, step: 'step_wood', plan: [planOf(H, -hx, -hz, hx, G0)],
   build(g, zone) {
     const K = new Port(zone, H, 3736, 'sun'); K.paint = 0x6c8590; K.sash = 0xb9b09a;
