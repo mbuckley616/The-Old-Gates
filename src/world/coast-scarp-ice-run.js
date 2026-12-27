@@ -89,7 +89,7 @@ function drive(f, dt) {
     R.v = 0; R.yaw = turnTo(R.yaw, want, dt, 6); breathe(dt, 0.7); R.scrape -= dt; if (R.scrape <= 0) { R.scrape = 0.48; say('ice_scrape', at(), 0.9); frost(R.x - Math.sin(R.yaw) * 1.2, R.y, R.z, 5, 0.7); }
     if (R.t >= RUN.tell) { to('go'); say('horse_snort', at(), 1); say('ic_creak', at(), 1); R.stop = R.dir > 0 ? STOP : room && R.on ? RUN.half : FAR; R.v = 2; }
   } else if (R.st === 'go') {
-    const left = (R.stop - R.x) * R.dir, brake = R.dir > 0 && R.on && R.met !== 'past' ? 0.7 : RUN.brake; R.v = damp(R.v, left < brake ? Math.max(1.5, RUN.pace * left / brake) : RUN.pace, left < brake ? 14 : 3.6, dt);
+    const left = (R.stop - R.x) * R.dir, brake = R.dir > 0 && R.on && R.met !== 'past' ? 0.05 /* it does not slow for you: what is judged is when it reaches you, wherever in the chamber you stand */ : RUN.brake; R.v = damp(R.v, left < brake ? Math.max(1.5, RUN.pace * left / brake) : RUN.pace, left < brake ? 14 : 3.6, dt);
     /* in the chamber it bends to where you are: there is nowhere in it to stand aside */
     R.z = damp(R.z, R.dir > 0 && room && R.x > I.x1 - 6 ? I.z + clamp(pz - I.z, -1.1, 1.1) : I.z, 9, dt);
     if (R.dir > 0 && R.on && !R.flared && low) { const d = (px - R.x) - RUN.front; if (d > 0 && d < RUN.pace * RUN.flare) { R.flared = true; ICE_U.uGreen.value = 1.1; say('ice_stone', p.pos, 0.8); } }
@@ -187,6 +187,8 @@ export function buildIce(g, zone) {
   if (gone()) open(false);
 }
 
+/* gone from the Coast altogether (a rest's travel, a link, another save): this place's frame no longer runs, so what it holds of the player and the sound is let go here */
+G.on('region', () => { if (R.slick) { R.slick.slick = 0; R.slick = null; } if (R.hush > 0) { R.hush = -9; if (G.sound && G.sound.duck) G.sound.duck(0); } R.slid = null; R.say = null; R.wash = null; });
 /* every frame, whatever it is doing: the light, the drips, the wind once the way is open, the ice underfoot */
 export function tickIce(dt) {
   const p = G.player, L = R.place; if (!L || G.zone !== 'coast') { if (R.slick) { R.slick.slick = 0; R.slick = null; } return; }
