@@ -50,6 +50,9 @@ try {
   await page.goto(game.url + '?far=late'); await game.title();
   const near = await page.evaluate(() => { G.noDraw = true; return G.jumps.length; });
   await page.waitForFunction((k) => G.jumps.length > k, near, { timeout: 60000 });
+  /* the threads a start's land is worked out on (Session 3774): one that cannot load says nothing to anybody, and the start is only slower again */
+  const hands = await page.evaluate(() => Promise.all(['vale,0', 'coast,0'].map((q) => new Promise((done) => { const w = new Worker('src/world/landworker.js?' + q, { type: 'module' }), over = (r) => { w.terminate(); done(r); }; w.onmessage = ({ data }) => { if (data.key) over('ok'); }; w.onerror = (e) => { e.preventDefault(); over(`${q}: ${e.message || 'would not load'}`); }; setTimeout(() => over(q + ': no answer'), 45000); }))));
+  t.check('the threads that work out the vale’s land and the Coast’s can load it: a file the vale’s land imports may not touch the page as it is imported (world/landworker.js)', hands.every((r) => r === 'ok'), hands.join(' | '));
   const far = await page.evaluate(() => { G.testing = true; const ok = G.jump('ironhaven-kingsway'); G.run(5, 1 / 30); return { ok, zone: G.zone, errs: G.errs }; });
   t.check('Ironhaven’s files come by themselves once the title is up', far.ok && far.zone === 'ironhaven' && !far.errs.length, `${near} jump-ins, then all; ${far.errs.join(' | ').slice(0, 300)}`);
   /* and refused: the vale is played without them, and one who asks for the city is told, and not left in the dark */
