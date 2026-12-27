@@ -18,7 +18,7 @@ export const RUNS = [
   { t: [0, 1], pts: [TOWERS[0], TOWERS[1]] }, { t: [1, -1], pts: [TOWERS[1], [W[1][0], W[1][1]], [GATE.x, GATE.z]] }, { t: [-1, 2], pts: [[GATE.x, GATE.z], TOWERS[2]] },
   { t: [2, 3], pts: [TOWERS[2], TOWERS[3]] }, { t: [3, 4], pts: [TOWERS[3], TOWERS[4]] }, { t: [5, 6], pts: [TOWERS[5], TOWERS[6]] }, { t: [6, 7], pts: [TOWERS[6], TOWERS[7]] }, { t: [7, 0], pts: [TOWERS[7], TOWERS[0]] }];
 export const HIGH = 11, THICK = 2.4;
-export const BREACH = { x: 404, half: 3.5 }; // in the south wall: a leap wide
+export const BREACH = { x: 404, half: 2 }; // in the south wall: a leap wide
 /* the pool's edge: the quays' line from the north arm round to the south one, then out along the arms */
 export const EDGE = [[545.4, 644.6], [474, 664], [447, 702], [447, 770], [489.4, 801.1]];
 export const NORTH_ARM = [[548, 640], [592, 664], [602, 694]], SOUTH_ARM = [[490, 806], [560, 800], [596, 772], [602, 746]];
@@ -28,7 +28,7 @@ export const DRUMS = [{ x: 602, z: 692, from: -112, turn: -1, id: 'north' }, { x
 export const DRUM = { r: 8.4, wide: 2.2, top: 21, chain: 8.4, low: 2.1 };
 /* the town's ground: what lies inside its walls and its quays */
 export const TOWN = [[280, 800], [276, 640], [318, 604], [420, 600], [520, 616], [553, 634], [545.4, 644.6], [474, 664], [447, 702], [447, 770], [489.4, 801.1], [491, 813], [470, 836], [340, 842]];
-export const FORT = { x: 306, z: 650, half: 18, y: 11.4, high: 9.8, keep: { x: 306, z: 640.5, half: 7, top: 25 } };
+export const FORT = { x: 313, z: 656, half: 18, y: 11.4, high: 9.8, keep: { x: 313, z: 646.5, half: 7, top: 24.9 } };
 export const SHIP_AT = { x: 451.7, z: 716, yaw: Math.PI };   /* against the inner quay, her bow to the south */
 export const PIERS = [{ a: [447, 757], b: [492, 757], half: 3.6 }, { a: [512, 653.6], b: [519, 684], half: 3.6 }];
 
@@ -40,7 +40,7 @@ export const wallD = (x, z) => L.seg(x, z, LINE);
 /* the ground handed over: the pool is dredged for ships, the quays' ground made level behind them, and the fort's */
 export const LAND = [
   { box: [436, 612, 636, 812], y: (x, z, h) => { const d = poolD(x, z); if (d > 16) return h; if (L.polyD(x, z, TOWN) < 0.5) h = Math.max(h, lerp(2.6, h, smooth(11, 16, d))); return d < 4.2 ? Math.min(h, lerp(-6.6, h, smooth(0.6, 4.2, d))) : h; } },
-  { box: [280, 332, 624, 676], y: (x, z, h) => { const q = Math.max(Math.abs(x - FORT.x), Math.abs(z - FORT.z)) - FORT.half; return lerp(FORT.y, h, smooth(1.5, 7.5, q)); } }];
+  { box: [287, 339, 630, 682], y: (x, z, h) => { const q = Math.max(Math.abs(x - FORT.x), Math.abs(z - FORT.z)) - FORT.half; return lerp(FORT.y, h, smooth(1.5, 7.5, q)); } }];
 
 /* where the town has drawn in: plots with nothing on them but grass and the foot of a wall, [x0, x1, z0, z1], the chapel's
    green the first of them; and the strip under the walls */

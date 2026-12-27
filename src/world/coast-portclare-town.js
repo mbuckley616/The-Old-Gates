@@ -11,13 +11,13 @@ export const CHAPEL = { x: 378, z: 713, hx: 8.5, hz: 4.6 }, OFFICE = { x: 434.4,
 const P = L.STREETS.port;
 /* the doors piece 21 may open: what it is, and the place whose nearest house it is (or its own) */
 export const DOORS = [['inn', 'jug', 424, 676], ['sail loft', 'sail', 470, 646], ['shop', 'fish', 430, 712], ['shop', 'lamp', 384, 660], ['warehouse', 'crate', 432, 746], ['house', 'star', 362, 642], ['house', 'key', 404, 752], ['house', 'gull', 330, 736]];
-const LANES = [[[324, 690], [324, 822]], [[300, 767], [432, 768]], [[330, 819], [452, 818]], [[372, 690], [372, 648]], [[424, 640], [426, 670]], [[488, 634], [530, 630]]];
+export const LANES = [[[324, 690], [324, 822]], [[300, 767], [432, 768]], [[330, 819], [452, 818]], [[372, 690], [372, 648]], [[424, 640], [426, 670]], [[488, 634], [530, 630]]];
 let D = null;
 export const quarter = () => D;
 export function buildTown(g, zone) {
   D = lay(g, zone, { id: 'portclare', look: 'port', bounds: [282, 540, 606, 838], block: 60,
     ok: (x, z) => L.inPoly(x, z, TOWN) && wallD(x, z) > (z < 640 && x > 352 ? 7.6 : STRIP) && poolD(x, z) > 13.6 && heightAt(x, z) > 2.3,
-    keep: [[FORT.x - 24, FORT.x + 24, FORT.z - 24, FORT.z + 33], ...LOTS, [OFFICE.x - 7, OFFICE.x + 14, OFFICE.z - 7.5, OFFICE.z + 8], { poly: [[442, 606], [506, 616], [505, 626.5], [441, 617]] }],
+    keep: [[FORT.x - 24, FORT.x + 24, FORT.z - 24, FORT.z + 30], ...LOTS, [OFFICE.x - 7, OFFICE.x + 14, OFFICE.z - 7.5, OFFICE.z + 8], { poly: [[442, 606], [506, 616], [505, 626.5], [441, 617]] }],
     open: (x, z) => poolD(x, z) < 14 || Math.hypot(x - 352, z - 614) < 9,
     streets: [{ pts: MAIN, wide: 8.5, storeys: [2, 3], shops: 0.35, gap: 0.15 },
       { pts: APRON, wide: 14, sides: 'right', look: 'basins', stores: 0.45, storeys: [3, 4], width: [6.5, 9], depth: [8, 11], wash: 0, gap: 0.3 },

@@ -29,7 +29,7 @@ function strip(M, P, Q, y, sea = true) {
 const floorOn = (zone, P) => { const x0 = Math.min(...P.map((p) => p[0])), x1 = Math.max(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])), z1 = Math.max(...P.map((p) => p[1])), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, f = zone.floor(cx, cz, (x1 - x0) / 2, (z1 - z0) / 2, 0, 0), s = P.map((p, i) => { const q = P[(i + 1) % P.length]; return [p[0], p[1], q[0] - p[0], q[1] - p[1]]; }), w = Math.sign((P[1][0] - P[0][0]) * (P[2][1] - P[1][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[1][0])); f.in = (lx, lz) => s.every(([x, z, dx, dz]) => (dx * (cz + lz - z) - dz * (cx + lx - x)) * w >= -0.02 * Math.hypot(dx, dz)); return f; };
 
 /* steps down into the water against a face: from (x, z) on its edge, going `u` along it, standing `o` out from it */
-function steps(M, T, at, u, o, y) { const w = 1.0, x = at[0] + o[0] * w, z = at[1] + o[1] * w, run = 7.2, lo = -1.7, yaw = Math.atan2(u[1], -u[0]); T.ink(C.pale, S, 0.1); M.stair(T, x + u[0] * run, z + u[1] * run, yaw, run, w, lo, y, { from: DEEP }); M.ink(C.wall, B, 0.06).block(x - u[0] * 0.8, DEEP, y - 0.01, z - u[1] * 0.8, 0.82, w, yaw); return [x + u[0] * run, z + u[1] * run]; }
+function steps(M, T, at, u, o, y) { const w = 1.0, x = at[0] + o[0] * w, z = at[1] + o[1] * w, run = y > 3 ? 8.8 : 7.2, lo = -1.7, yaw = Math.atan2(u[1], -u[0]); T.ink(C.pale, S, 0.1); M.stair(T, x + u[0] * run, z + u[1] * run, yaw, run, w, lo, y, { from: DEEP }); M.ink(C.wall, B, 0.06).block(x - u[0] * 0.8, DEEP, y - 0.01, z - u[1] * 0.8, 0.82, w, yaw); return [x + u[0] * run, z + u[1] * run]; }
 
 /* a drum tower at the mouth, the stair round it, its top */
 const drumStair = (d) => { const a0 = d.from, mouth = d.id === 'north' ? 90 : -90, sweep = 168, all = 332; return (deg) => { const t = d.turn > 0 ? ((deg - a0) % 360 + 360) % 360 : ((a0 - deg) % 360 + 360) % 360; void mouth; return t > all ? null : t < 10 ? ARM.top + 0.12 : t < sweep - 12 ? lerp(ARM.top + 0.12, DRUM.chain, (t - 10) / (sweep - 22)) : t < sweep + 12 ? DRUM.chain : t < all - 12 ? lerp(DRUM.chain, DRUM.top, (t - sweep - 12) / (all - sweep - 24)) : DRUM.top; }; };
@@ -48,7 +48,7 @@ function drum(M, T, D, d) {
     prev = y; if (zone) { const g = (a + b) / 2, rr = (r + R) / 2; zone.box(x + Math.cos(g) * rr, z + Math.sin(g) * rr, DRUM.wide / 2, R * Math.sin(step / 2 * RAD), -g, lo, y - 0.3); }
   }
   { const e = (d.from + d.turn * 332) * RAD, y = top, q = (rr, h) => [x + Math.cos(e) * rr, h, z + Math.sin(e) * rr], A = q(r - 0.1, y - 1.05), E = q(R, y - 1.05), F = q(R, y), Q = q(r - 0.1, y); T.quad(A, E, F, Q); T.quad(E, A, Q, F); }
-  if (zone) { let y = 0; const f = zone.floor(x, z, R, R, 0, () => y); f.in = (lx, lz) => { const h = Math.hypot(lx, lz); if (h > R || h < r - 0.4) return false; const v = yAt(Math.atan2(lz, lx) / RAD); if (v === null) return false; y = v; return true; }; f.high = true; }
+  if (zone) { let y = 0; const f = zone.floor(x, z, R, R, 0, () => y); f.in = (lx, lz) => { const h = Math.hypot(lx, lz); if (h > R || h < r - 0.4) return false; const v = yAt(Math.atan2(lz, lx) / RAD); if (v === null) return false; y = v; return true; }; }
   /* the top: its teeth, left open where the stair comes up */
   const end = (d.from + d.turn * 324) * RAD, ring = (k) => [x + Math.cos(k / N * TAU) * (r - 0.3), z + Math.sin(k / N * TAU) * (r - 0.3)]; for (let k = 0; k < N; k++) { const g = (k + 0.5) / N * TAU, q = Math.abs(Math.atan2(Math.sin(g - end), Math.cos(g - end))); if (q < 0.3) continue; M.ink(C.wall, B, 0.05).parapet(ring(k), ring(k + 1), top, { pitch: 4 }); }
   /* where the chain goes in, its frame, and the ring it is made fast to */
@@ -63,12 +63,13 @@ function drum(M, T, D, d) {
 /* the chain between the towers: links as long as a man, sagging nearly to the water. A foot's breadth of it is walked */
 export const chainY = (t) => DRUM.chain - (DRUM.chain - DRUM.low) * (1 - (2 * t - 1) ** 2);
 function chain(D, zone) {
-  const [a, b] = [[DRUMS[0].x, DRUMS[0].z + DRUM.r - 0.4], [DRUMS[1].x, DRUMS[1].z - DRUM.r + 0.4]], l = b[1] - a[1], n = 27, x = a[0], r = 0.13;
+  const [a, b] = [[DRUMS[0].x, DRUMS[0].z + DRUM.r + DRUM.wide - 0.1], [DRUMS[1].x, DRUMS[1].z - DRUM.r - DRUM.wide + 0.1]], l = b[1] - a[1], n = 25, x = a[0], r = 0.13;
   for (let i = 0; i < n; i++) {
     const t0 = (i - 0.17) / n, t1 = (i + 1.17) / n, p = [x, chainY(Math.max(0, t0)), a[1] + l * t0], q = [x, chainY(Math.min(1, t1)), a[1] + l * t1], flat = i % 2 === 0, w = flat ? 0.42 : 0.3, o = flat ? [w, 0] : [0, w]; D.ink(i % 7 === 3 ? 0x5a3a26 : C.iron, 0, 0.12); const A = (v, s, dy = 0) => [v[0] + o[0] * s, v[1] - 0.14 + o[1] * s * (flat ? 0 : 1) + dy, v[2]];
     for (const s of [-1, 1]) D.bar(A(p, s), A(q, s), r); for (const v of [p, q]) D.bar(A(v, -1), A(v, 1), r);
   }
-  if (zone) { const f = zone.floor(x, (a[1] + b[1]) / 2, 0.52, l / 2, 0, (lx, lz) => chainY(Math.max(0, Math.min(1, lz / l + 0.5))) + 0.02, true); void f; }
+  for (const [z, s] of [[a[1], -1], [b[1], 1]]) for (const o of [0.3, 1.5]) { const z0 = z + s * o, z1 = z0 + s * 1.35, y = DRUM.chain + 0.12; for (const w of [-0.38, 0.38]) D.bar([x + w, y, z0], [x + w, y, z1], r); for (const q of [z0, z1]) D.bar([x - 0.38, y, q], [x + 0.38, y, q], r); }   /* the last of it, lying across the shelf to the tower */
+  if (zone) { const f = zone.floor(x, (a[1] + b[1]) / 2, 0.52, l / 2, 0, (lx, lz) => chainY(Math.max(0, Math.min(1, lz / l + 0.5))) + 0.02); void f; }
 }
 /* a plain merchant hull with bare masts, for the quays that are not empty: piece 10 has the real ones. [x, z, yaw, size] */
 const HULKS = [[505, 762.6, Math.PI / 2 + 0.03, 0.72], [523.6, 676, 0.24, 0.6]];
@@ -102,9 +103,9 @@ function layShip(g, zone, M, D) {
 export const theShip = () => ship;
 
 export const LAMPS = [];                      /* the quays' own lamps: [x, y, z], lit ones */
-export const STEPS = [];                      /* the foot of each flight into the water */
+export const STEPS = [], STEPS_TOP = [];      /* the foot of each flight into the water, and its head: [x, y, z] */
 export function buildHarbour(g, zone) {
-  LAMPS.length = STEPS.length = 0; const M = new Stone(3724, zone), D = new Stone(37241, zone), T = new Stone(37242, zone), F = new Stone(37243, zone), R = rng('coast:portclare:harbour');
+  LAMPS.length = STEPS.length = STEPS_TOP.length = 0; const M = new Stone(3724, zone), D = new Stone(37241, zone), T = new Stone(37242, zone), F = new Stone(37243, zone), R = rng('coast:portclare:harbour');
   strip(M, EDGE, off(EDGE, 6), () => QUAY, false);
   /* the edge's own long stones, some of them sunk or gone */
   { const O = off(EDGE, 0.45); for (let i = 1; i < O.length; i++) { const [ux, uz, l] = dirOf(O[i - 1], O[i]), n = Math.floor(l / 2.1), yaw = yawOf(O[i - 1], O[i]); for (let k = 0; k < n; k++) { if (R() < 0.12) continue; const t = (k + 0.5) / n; M.ink(C.coping, S, 0.16).box(O[i - 1][0] + ux * l * t, QUAY + R.range(-0.06, 0.02), O[i - 1][1] + uz * l * t, l / n / 2 - 0.03, 0.09, 0.42, yaw + R.range(-0.012, 0.012)); } } }
@@ -112,15 +113,16 @@ export function buildHarbour(g, zone) {
   for (const p of PIERS) { const [ux, uz] = dirOf(p.a, p.b), n = [-uz, ux], q = (v, s) => [v[0] + n[0] * s * p.half, v[1] + n[1] * s * p.half], a0 = [p.a[0] - ux * 0.5, p.a[1] - uz * 0.5]; strip(M, [q(a0, -1), q(p.b, -1)], [q(a0, 1), q(p.b, 1)], () => QUAY + 0.02); const V = (v, h) => [v[0], h, v[1]], e = q(p.b, -1), f = q(p.b, 1); M.ink(C.wall, B, 0.06).quad(V(f, DEEP), V(e, DEEP), V(e, QUAY), V(f, QUAY), 0.5, 0.5, 1, 1); M.quad(V(e, DEEP), V(f, DEEP), V(f, QUAY), V(e, QUAY), 0.5, 0.5, 1, 1); }
   /* the arms, their wall on the sea's side with the storms' gaps in it, and a round end under each bend */
   for (const [P, sg] of [[NORTH_ARM, 1], [SOUTH_ARM, -1]]) {
-    const inn = off(P, ARM.half * sg), out = off(P, -ARM.half * sg); strip(M, inn, out, armY);
+    const [bx, bz] = dirOf(P[0], P[1]), Q = [[P[0][0] - bx * 8, P[0][1] - bz * 8], ...P], inn = off(Q, ARM.half * sg), out = off(Q, -ARM.half * sg); strip(M, inn, out, armY);   /* begun 8 m back, under the quay: or the pool's cut lies open between the two */
     const W = off(P, -(ARM.half - 0.55) * sg); for (let i = 1; i < W.length; i++) { const [ux, uz, l] = dirOf(W[i - 1], W[i]), yaw = yawOf(W[i - 1], W[i]), n = Math.round(l / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = W[i - 1][0] + ux * l * t, z = W[i - 1][1] + uz * l * t; if (i === W.length - 1 && Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 1.6) continue; if (i === 1 && k < 2) continue; const h = R() < 0.13 ? R.range(0.25, 0.6) : R.range(1.35, 1.5); M.ink(C.wall, B, 0.08).block(x, armY(i === 1 ? t * 0.5 : 1) - 0.4, ARM.top + h, z, l / n / 2 + 0.01, 0.5, yaw, { high: true, skip: 2 }); } }
     /* stone tipped along its foot, for the sea to spend itself on */
     const Z = off(P, -(ARM.half + 2.2) * sg); for (let i = 1; i < Z.length; i++) { const l = dirOf(Z[i - 1], Z[i])[2]; for (let k = 0; k < l / 2.3; k++) { const p = along(Z[i - 1], Z[i], (k + R()) / (l / 2.3)), s = R.range(0.8, 1.6), x = p[0] + R.range(-1.4, 1.4), z = p[1] + R.range(-1.4, 1.4); if (Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 4.5) continue; M.ink(R() < 0.5 ? C.dark : C.wet, B, 0.15).block(x, -5, R.range(-0.4, 1.0), z, s, s * R.range(0.6, 0.9), R() * 3); } }
   }
   for (const d of DRUMS) drum(M, F, D, d); chain(D, zone);
   /* ways out of the water: four flights round the pool, one inside each arm */
-  for (const [P, i, t, sg, side] of [[EDGE, 0, 0.62, 1, 1], [EDGE, 1, 0.55, 1, 1], [EDGE, 2, 0.75, 1, 1], [EDGE, 3, 0.4, 1, 1], [off(NORTH_ARM, ARM.half), 0, 0.55, 1, 1], [off(SOUTH_ARM, -ARM.half), 0, 0.5, -1, -1]]) {
-    const [ux, uz] = dirOf(P[i], P[i + 1]), at = along(P[i], P[i + 1], t), out = [uz * side, -ux * side], o = off([P[i], P[i + 1]], -1 * side)[0], k = Math.sign((o[0] - P[i][0]) * out[0] + (o[1] - P[i][1]) * out[1]) || 1; void sg; STEPS.push(steps(M, T, at, [ux, uz], [out[0] * k, out[1] * k], P === EDGE ? QUAY : ARM.top));
+  for (const [P, i, t] of [[EDGE, 0, 0.62], [EDGE, 1, 0.55], [EDGE, 2, 0.55], [EDGE, 3, 0.4], [off(NORTH_ARM, ARM.half), 0, 0.55], [off(SOUTH_ARM, -ARM.half), 0, 0.5]]) {
+    const [ux, uz] = dirOf(P[i], P[i + 1]), at = along(P[i], P[i + 1], t), k = (530 - at[0]) * uz - (720 - at[1]) * ux > 0 ? 1 : -1, y = P === EDGE ? QUAY : ARM.top;   /* out over the water: to the side the pool's middle is on */
+    STEPS.push(steps(M, T, at, [ux, uz], [uz * k, -ux * k], y)); STEPS_TOP.push([at[0] - ux * 0.8, y, at[1] - uz * 0.8]);
   }
   layShip(g, zone, M, D); HULKS.forEach((h) => hulk(D, h, zone));
 

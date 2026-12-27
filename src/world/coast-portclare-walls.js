@@ -69,8 +69,8 @@ function gate(M, D, y) {
   for (const s of [-1, 1]) { const [x, z] = gateAt(-g.deep + 3.4, s * (g.way - 0.1)); D.ink(C.door, WD, 0.2).box(x, y0 + 1.7, z, 1.35, 1.8, 0.07, yaw); D.ink(C.iron, 0); for (const h of [0.5, 1.7, 2.9]) D.box(x, y0 + h, z, 1.3, 0.06, 0.09, yaw); }
   /* an anchor cut over the outer mouth: whose town it was */
   { const [x, z] = gateAt(-g.deep - 0.06, 0), Yt = head + 2.6, bx = (u, v, a, h) => D.box(x + g.n[0] * u, Yt + v, z + g.n[1] * u, 0.1, h, a, yaw); D.ink(C.coping, S, 0.05); bx(0, 0, 1.6, 1.7); D.ink(C.dark, S, 0.05); const w = 0.06, by = (u, v, a, h) => D.box(x + g.n[0] * u - g.d[0] * w, Yt + v, z + g.n[1] * u - g.d[1] * w, 0.1, h, a, yaw); by(0, 0, 0.13, 1.2); by(0, 0.75, 0.6, 0.12); by(0, -1.1, 0.95, 0.13); by(-0.9, -0.8, 0.13, 0.35); by(0.9, -0.8, 0.13, 0.35); by(0, 1.3, 0.28, 0.13); }
-  /* two drums before the outer mouth, tiled */
-  for (const s of [-1, 1]) { const [x, z] = gateAt(-g.deep, s * (g.half - 1.1)); M.ink(C.wall, B, 0.05).round(x, lo, y + 2.2, z, 2.7, 12, { batter: 1.12, floor: false, cap: false }); M.ink(C.coping, S, 0.05).round(x, y + 2.2, y + 2.6, z, 3, 12, { sole: true, high: true }); M.ink(C.tile, 0, 0.12).drum(x, y + 2.55, z, 3.15, 0, 3.8, 12, false, 0.8, true); if (M.zone) for (let k = 0; k < 5; k++) M.zone.circle(x, z, 3 * (1 - (k + 0.5) / 5), y + 2.6 + k * 0.76, y + 3.36 + k * 0.76); M.ink(C.black, 0, 0); for (const h of [-4, -0.4]) { const [p, q] = gateAt(-g.deep - 2.72, s * (g.half - 1.1)); M.box(p, y + h, q, 0.05, 0.7, 0.11, yaw); } }
+  /* two drums before the outer mouth, tiled: far enough out that the walk goes by behind the west one */
+  for (const s of [-1, 1]) { const [x, z] = gateAt(-g.deep - 2.4, s * (g.half - 1.1)); M.ink(C.wall, B, 0.05).round(x, lo, y + 2.2, z, 2.7, 12, { batter: 1.12, floor: false, cap: false }); M.ink(C.coping, S, 0.05).round(x, y + 2.2, y + 2.6, z, 3, 12, { sole: true, high: true }); M.ink(C.tile, 0, 0.12).drum(x, y + 2.55, z, 3.15, 0, 3.8, 12, false, 0.8, true); if (M.zone) for (let k = 0; k < 5; k++) M.zone.circle(x, z, 3 * (1 - (k + 0.5) / 5), y + 2.6 + k * 0.76, y + 3.36 + k * 0.76); M.ink(C.black, 0, 0); for (const h of [-4, -0.4]) { const [p, q] = gateAt(-g.deep - 5.12, s * (g.half - 1.1)); M.box(p, y + h, q, 0.05, 0.7, 0.11, yaw); } }
   /* the parapets of its top, left open where the walk comes in */
   const R = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => gateAt(a * (g.deep - 0.27), b * (g.half - 0.27)));
   for (let k = 0; k < 4; k++) M.ink(C.wall, B, 0.05).parapet(R[k], R[(k + 1) % 4], y, { pitch: 2.2, skip: (x, z) => Math.abs(z - (GATE.z + (x < GATE.x ? 0.035 * (GATE.x - x) : -0.052 * (x - GATE.x)))) < 3.5 && Math.abs(x - GATE.x) > 4.6 });
@@ -86,7 +86,7 @@ function breach(M, a, b, ya, yb) {
   return { x: c[0], z: c[1], y, g };
 }
 /* the ways up to the walk, against the wall's inner face: [run, how far along it the head is, which way it climbs, 1 with the run] */
-const STAIRS = [[2, 14, -1], [3, 40, 1], [5, 9, -1], [0, 60, 1], [7, 44, -1]];
+const STAIRS = [[2, 14, -1], [3, 40, 1], [5, 18.3, 1, 15], [0, 60, 1], [7, 41, -1]];
 
 export function buildWalls(g, zone) {
   Y = null; doors.forEach((d) => { d.length = 0; }); const y = walkY(), M = new Stone(3723, zone), D = new Stone(37231, zone), T = new Stone(37232, zone), made = [];
@@ -99,8 +99,8 @@ export function buildWalls(g, zone) {
     else if (i === 6) { made.push(breach(M, P[0], P[1], ys, ye)); } else made.push({ a: P[0], b: P[1], ya: ys, yb: ye, ...run(M, P[0], P[1], ys, ye) });
   });
   TOWERS.forEach((_, i) => tower(M, i)); gate(M, D, y.gate);
-  for (const [i, s, way] of STAIRS) {
-    const r = made[i], [x, z] = [r.a[0] + r.u[0] * s, r.a[1] + r.u[1] * s], top = lerp(r.ya, r.yb, s / r.l), inn = THICK + 1.15, run_ = 18.5, L = [2.2, 0.9], cx = x - r.o[0] * inn, cz = z - r.o[1] * inn, yaw = r.yaw + (way > 0 ? 0 : Math.PI), ux = Math.cos(yaw), uz = -Math.sin(yaw), fx = cx - ux * (run_ + L[1]), fz = cz - uz * (run_ + L[1]), gy = heightAt(fx, fz), lo = Math.min(gy, heightAt(cx, cz)) - 1.4;
+  for (const [i, s, way, run_ = 18.5] of STAIRS) {
+    const r = made[i], [x, z] = [r.a[0] + r.u[0] * s, r.a[1] + r.u[1] * s], top = lerp(r.ya, r.yb, s / r.l), inn = THICK + 1.15, L = [2.2, 0.9], cx = x - r.o[0] * inn, cz = z - r.o[1] * inn, yaw = r.yaw + (way > 0 ? 0 : Math.PI), ux = Math.cos(yaw), uz = -Math.sin(yaw), fx = cx - ux * (run_ + L[1]), fz = cz - uz * (run_ + L[1]), gy = heightAt(fx, fz), lo = Math.min(gy, heightAt(cx, cz)) - 1.4;
     M.ink(C.pale, B, 0.05).block(cx, lo, top - 0.01, cz, L[1] + 0.02, 1.15, yaw); T.ink(C.pale, S, 0.08); M.stair(T, fx, fz, yaw, run_, 1.15, gy, top, { from: lo });
     r.foot = [fx, fz]; STAIR_FEET.push([fx, fz, cx, cz, top]);
   }
