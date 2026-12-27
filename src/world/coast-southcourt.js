@@ -8,7 +8,7 @@ import { nearFar } from './ironhaven-outside-kit.js';
 import { Mesher, SURF as S } from './kit.js';
 import { Horses } from '../actors/horse.js';
 import { grow, limb } from './coast-trees.js';
-import { Y, PLANES, STALLS, TROUGH, BENCHES } from './coast-southcourt-plan.js';
+import { Y, PLANES, STALLS, TROUGH, BENCHES, STAND, LINE, BRAZIER, CORDS } from './coast-southcourt-plan.js';
 
 /* global THREE */
 const C = { stone: 0xd9c8a2, dark: 0xb39f7a, earth: 0x8a7350, wood: 0x6b4a2e, old: 0x8a7a62, pale: 0xa08a68, water: 0x4c7480, iron: 0x33312f, wicker: 0xb08c52, straw: 0xc4a864, clay: 0xb0643a, clay2: 0x96512f };
@@ -74,7 +74,27 @@ export function southCourt(g, zone) {
       m.ink(C.wicker, S.wood, 0.1); for (let i = 0; i < 9; i++) for (const v of [-0.22, 0.22]) M(0.15 + i * 0.08, 0.2, 0.62 + v).box(0, 0, 0, 0.008, 0.2, 0.008); for (const y of [0.02, 0.4]) M(0.47, y, 0.62).box(0, 0, 0, 0.36, 0.012, 0.23); for (const [i, u] of [0.32, 0.62].entries()) { f.ink([0xe0d6c0, 0x9a5a34][i], S.plain, 0.08); M(u, 0.06, 0.62, 1 + i, f).drum(0, 0.03, 0, 0.05, 0.11, 0.09, 7, false).drum(0, 0.12, 0, 0.11, 0.04, 0.09, 7); f.box(0, 0.22, -0.09, 0.03, 0.06, 0.03); f.ink(0xb03a2a, S.plain).box(0, 0.29, -0.09, 0.01, 0.02, 0.025); }
     }
   });
+  /* ---- what the day brings out (Session 3786; who and what moves: coast-court-life.js) ---- */
+  /* the stand: a counter on a barrow, a brazier let into it with a wide pan on, a pot beside, flat loaves in a stack, a patched awning */
+  { const { x, z } = STAND; m.ink(C.pale, S.wood, 0.1).at(x, b + 0.86, z).box(0, 0, 0, 1.15, 0.03, 0.4); m.ink(0x8c4a34, S.wood, 0.08).at(x, b + 0.58, z - 0.34).box(0, 0, 0, 1.1, 0.25, 0.03).box(0, 0, 0.68, 1.1, 0.25, 0.03); for (const u of [-1.09, 1.09]) m.at(x + u, b + 0.58, z).box(0, 0, 0, 0.03, 0.25, 0.34);
+    m.ink(C.old, S.wood, 0.08); for (const u of [-1, 1]) for (const v of [-0.3, 0.3]) m.at(x + u, b + 0.17, z + v).box(0, 0, 0, 0.035, 0.18, 0.035); zone.box(x, z, 1.15, 0.4, 0, b, b + 0.89); zone.floor(x, z, 1.15, 0.4, 0, b + 0.89);
+    m.ink(C.iron, S.plain, 0.03).at(x - 0.45, b + 0.88, z).drum(0, 0, 0, 0.36, 0.4, 0.07, 14, false).drum(0, 0.05, 0, 0.43, 0.46, 0.05, 14, false); f.ink(0xc08a3a, S.plain, 0.12).at(x - 0.45, b + 0.95, z).drum(0, 0, 0, 0.41, 0.41, 0.01, 14); for (let i = 0; i < 16; i++) { const a = hash(i) * 6.28, r = 0.34 * Math.sqrt(hash(i + 40)); f.ink([0xb4553e, 0x7f9a56, 0xe0c890, 0x8a4a2a][i % 4], S.plain, 0.1).at(x - 0.45 + Math.cos(a) * r, b + 0.97, z + Math.sin(a) * r, a).box(0, 0, 0, 0.035, 0.012, 0.022); }
+    m.ink(C.clay2, S.plain, 0.05).at(x + 0.35, b + 0.89, z + 0.08).drum(0, 0, 0, 0.14, 0.2, 0.16, 11, false).drum(0, 0.16, 0, 0.2, 0.15, 0.1, 11, false); for (let i = 0; i < 6; i++) f.ink([0xc99a5c, 0xb98648][i % 2], S.plain, 0.1).at(x + 0.85, b + 0.89 + i * 0.03, z + 0.02 * (i % 3)).drum(0, 0, 0, 0.15, 0.13, 0.03, 9);
+    m.ink(C.old, S.wood, 0.08); for (const u of [-1.2, 1.2]) for (const [v, h] of [[-0.75, 2.2], [0.85, 2.42]]) { m.at(x + u, b + h / 2, z + v).box(0, 0, 0, 0.035, h / 2, 0.035); zone.circle(x + u, z + v, 0.06, b, b + h); }
+    for (let i = 0; i < 6; i++) { const u = -1.32 + i * 0.44; m.ink(i % 2 ? 0xd8c8a0 : 0xa8503a, S.cloth, 0.05).at(x, b, z); const p = [[u, 2.2, -0.95], [u + 0.44, 2.2, -0.95], [u + 0.44, 2.48, 0.95], [u, 2.48, 0.95]]; m.quad(p[3], p[2], p[1], p[0], 0.95, 0.95, 1, 1); m.quad(p[0], p[1], p[2], p[3], 0.55, 0.55, 0.6, 0.6); m.quad([u, 2.02, -0.96], [u + 0.44, 2.02, -0.96], p[1], p[0], 0.8, 0.8, 0.95, 0.95); m.quad([u + 0.44, 2.02, -0.955], [u, 2.02, -0.955], p[0], p[1], 0.6, 0.6, 0.6, 0.6); }
+    m.ink(C.clay, S.plain, 0.06).at(x + 1.65, b, z + 0.3).drum(0, 0, 0, 0.16, 0.24, 0.3, 9, false).drum(0, 0.3, 0, 0.24, 0.12, 0.2, 9); }
+  /* the washing's line, and the basket it came in */
+  { const [ax, az] = LINE.a, [bx, bz] = LINE.b, N = 8, q = (t) => [ax + (bx - ax) * t, b + LINE.y - 0.1 * Math.sin(Math.PI * t), az + (bz - az) * t]; f.ink(0xb8a888, S.plain, 0); f.at(0, 0, 0); m.ink(0xa89a78, S.plain, 0).at(0, 0, 0); for (let i = 0; i < N; i++) limb(m, q(i / N), q((i + 1) / N), 0.012, 0.012);
+    m.ink(C.wicker, S.cloth, 0.1).at(ax + 1.1, b, az - 1.5).drum(0, 0, 0, 0.24, 0.32, 0.3, 11, false); }
+  /* a brazier on three legs, for the hours when there is nothing else */
+  { const { x, z } = BRAZIER; m.ink(C.iron, S.plain, 0.04).at(x, b, z).drum(0, 0.5, 0, 0.2, 0.34, 0.24, 11, false); for (let i = 0; i < 3; i++) { const a = i * 2.094; m.at(x + Math.cos(a) * 0.22, b + 0.27, z + Math.sin(a) * 0.22, -a).box(0, 0, 0, 0.02, 0.27, 0.02); } m.ink(0x2a2624, S.plain, 0.1).at(x, b, z).drum(0, 0.66, 0, 0.29, 0.29, 0.02, 11); for (let i = 0; i < 9; i++) { const a = hash(i + 7) * 6.28, r = 0.2 * Math.sqrt(hash(i + 60)); m.ink([0x9a3c1c, 0x7a2a14][i % 2], S.window, 0).at(x + Math.cos(a) * r, b + 0.7, z + Math.sin(a) * r, a).box(0, 0, 0, 0.045, 0.03, 0.035); } zone.circle(x, z, 0.34, b, b + 0.76); }
+  /* paper lanterns on their cords */
+  { const HUE = [0xc9785a, 0xd8b864, 0x8fb0b0, 0xd8cdb0]; let k = 0; for (const [A, B] of CORDS) {
+    const N = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 1.45), at = (t) => [A[0] + (B[0] - A[0]) * t, b + A[2] + (B[2] - A[2]) * t - 0.5 * Math.sin(Math.PI * t), A[1] + (B[1] - A[1]) * t]; m.ink(0x6a5c44, S.plain, 0).at(0, 0, 0); for (let i = 0; i < N; i++) limb(m, at(i / N), at((i + 1) / N), 0.01, 0.01);
+    for (let i = 1; i < N; i++) { const [x, y, z] = at(i / N); m.ink(HUE[k++ % 4], S.window, 0).at(x, y - 0.4, z).drum(0, 0, 0, 0.08, 0.14, 0.12, 8, false).drum(0, 0.12, 0, 0.14, 0.14, 0.08, 8, false).drum(0, 0.2, 0, 0.14, 0.08, 0.12, 8, false); m.ink(C.iron, S.plain).at(x, y - 0.07, z).box(0, 0, 0, 0.05, 0.012, 0.05); }
+    const c = at(0.5); lit.push([c[0], c[1] - 0.3, c[2], 1, 0.66, 0.34, 9]); } }
+  lit.push([BRAZIER.x, b + 0.95, BRAZIER.z, 1, 0.5, 0.2, 7]);
   g.add(m.mesh('coast:oldtown:court')); nearFar(g, 'coast:oldtown:court:fine', [434, 37, 47], f.mesh('coast:oldtown:court:fine'), new THREE.Object3D(), 75);
   const h = Horses.add({ id: 'coast:court:horse', zone: 'coast', keep: { box: [TROUGH.x + 0.6, TROUGH.z - 2.1, 0.9, 1.3, P] }, x: TROUGH.x + 0.6, z: TROUGH.z - 2.1, yaw: P, coat: 'bay', tack: false }); g.add(h.root);
-  return { lit };
+  return { lit, smokes: [{ x: STAND.x - 0.45, y: b + 1.25, z: STAND.z, k: 0.3, tall: 6, court: true }] };
 }

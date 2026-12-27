@@ -79,7 +79,7 @@ function read() {
 export const DEEPS = {
   id: 'deep', replaces: ['deep'], pale: false, last: deepY,
   build(k) {
-    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; basin(k); water(k); wire(k.zone); thaw = slain() ? 1 : 0; const [cx, cz] = spot(AT.carving, 20.6), [bx, bz] = spot(AT.chest + 0.03, 20.9);
+    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; basin(k); water(k); wire(k.zone); thaw = slain() ? 1 : 0; const [cx, cz] = spot(AT.carving, 20.6), [bx, bz] = spot(AT.chest + 0.022, 20.9);
     return {
       chests: [{ id: 'vault:deep', x: bx, z: bz, y: D.y, yaw: -AT.chest + Math.PI, tier: 3, reach: 3 }],
       spots: [{ id: 'vault:carving', x: cx, z: cz, y: D.y, r: 2.6, label: 'Look at the carving', when: () => slain() && thaw > 0.9 && bare() && !moving(), act: read }],
