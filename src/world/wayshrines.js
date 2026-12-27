@@ -41,9 +41,14 @@ export const WAYSHRINES = {
     { id: 'shrine:scarp', x: 60, z: -44, to: [-1, -0.2], name: 'The Wayshrine on the Scarp', stone: 0x74736c, cap: 0x5f5f59, lichen: 0.6, lean: [0.035, -0.02], turn: 0.35, ribbon: 0, gift: 'pebbles' },
     { id: 'shrine:droichead', x: -28, z: -120, to: [-1, 0.35], name: 'The Wayshrine by the Bridge', stone: 0x7f7c74, cap: 0x696761, lichen: 0.45, lean: [0, -0.02], turn: -0.15, ribbon: 0x8a3b2c, gift: 'bowl' },
   ],
+  /* the first act's way back from the Crypt (Session 3708): where the cart track leaves the last good grass for the grey fields, ahead of one
+     who comes out of the iron door and beside one who climbs out of the chimney. Built by the Crypt's own piece (world/ironhaven-outside.js) */
+  ironhaven: [
+    { id: 'shrine:embers', x: 433, z: 653, to: [0.45, -1], name: 'The Wayshrine by the Grey Fields', stone: 0x74736e, cap: 0x5a5a57, lichen: 0.35, lean: [0.02, 0.025], turn: -0.15, ribbon: 0, gift: 'sheaf' },
+  ],
 };
-/* each of the Deepwood's is a sign on its map and a square on the small one (world/mapmarks.js; Session 3492). The vale's sheet is left as it was */
-for (const s of WAYSHRINES.deepwood) mapMark('deepwood', '', s.x, s.z, 'shrine');
+/* each of the Deepwood's, and Ironhaven's one, is a sign on its region's map and a square on the small one (world/mapmarks.js; Session 3492). The vale's sheet is left as it was */
+for (const at of ['deepwood', 'ironhaven']) for (const s of WAYSHRINES[at]) mapMark(at, '', s.x, s.z, 'shrine');
 export const SHRINE = { seat: 1.55, wake: 2.3, r: 0.8, top: 3.4, reach: 2.6, ember: 2.64, tall: 4.7, rest: 'Rest at the wayshrine', dark: 'Light the wayshrine' };
 /* every one of them, with its region: [{ ...row, region }] */
 export const allShrines = () => Object.keys(WAYSHRINES).flatMap((region) => WAYSHRINES[region].map((w) => ({ ...w, region })));
@@ -58,7 +63,7 @@ function light(w, lit) {
   const lamps = G.fx && G.fx.lamps; if (lamps) { const i = lamps.indexOf(l.lamp); if (lit && i < 0) lamps.push(l.lamp); else if (!lit && i >= 0) lamps.splice(i, 1); }
   const sp = spotOf(w.id); if (sp) sp.label = lit ? SHRINE.rest : SHRINE.dark;
 }
-/* every shrine's rest point, of both regions, given once as the vale is built: one who rested in the Deepwood and fell
+/* every shrine's rest point, of every region, given once as the vale is built: one who rested in the Deepwood and fell
    in the vale wakes at a shrine whose region has not been built since the page loaded */
 let given = false;
 export function give() {   /* (called by main.js too, for a start that does not make the vale: Session 3669) */
@@ -365,7 +370,7 @@ export function raiseShrine(g, zone, w, region, n, mine = true, y0) {
 /* a region's shrines, built into `g` and made solid in `zone`: what it returns is the region's to hand on (`spots`) */
 export function buildWayshrines(g, zone, region) {
   give();
-  return raiseShrines(g, zone, WAYSHRINES[region] || [], region, region === 'vale' ? 0 : 20);
+  return raiseShrines(g, zone, WAYSHRINES[region] || [], region, region === 'vale' ? 0 : region === 'ironhaven' ? 40 : 20);
 }
 export function raiseShrines(g, zone, rows, region, n) {
   const spots = rows.map((w, i) => raiseShrine(g, zone, w, region, i + n));

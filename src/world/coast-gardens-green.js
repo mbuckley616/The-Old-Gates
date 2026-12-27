@@ -9,7 +9,10 @@ import { Mesher, SURF } from './kit.js';
 import { C, lathe, dome } from './coast-gardens-kit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const leaves = (puffs, seed, cols, size, tex = 'small') => { const m = new THREE.Mesh(crownGeo(puffs, rng(seed), cols, size), G.flora.made.leafMats[tex]); m.castShadow = m.receiveShadow = true; m.name = seed; return m; };
+/* the wind moves a leaf by the square of its height in its own mesh (`WIND`, render/flora.js), so a mesh of leaves stands
+   on the ground they grow from, `foot`: laid out from the sea's level, the top terrace’s flowers blew a metre and more off
+   their beds (Session 3732) */
+const leaves = (puffs, seed, cols, size, tex, foot) => { const m = new THREE.Mesh(crownGeo(puffs.map((p) => ({ ...p, c: p.c.clone().setY(p.c.y - foot) })), rng(seed), cols, size), G.flora.made.leafMats[tex]); m.position.y = foot; m.castShadow = m.receiveShadow = true; m.name = seed; return m; };
 
 /* ---------------- the first terrace: box and gravel ----------------
    one square of it: a hedge round it with a gap in the middle of each side, a cone at each corner, four curled hedges
@@ -27,14 +30,14 @@ export function parterre(m, x0, x1, z0, z1, y, bloom) {
     bloom.push({ c: V(px, y + 0.16, pz), r: V(R * 0.55, 0.16, R * 0.55), dense: 26 }); }
 }
 const PINKS = [[0.055, 0.12, 0.03], [0.07, 0.15, 0.035], [0.05, 0.11, 0.03], [0.72, 0.16, 0.2], [0.82, 0.38, 0.4], [0.85, 0.74, 0.62]];
-export const blooms = (puffs, name, size = 0.3) => leaves(puffs, name, PINKS, size);
+export const blooms = (puffs, name, size = 0.3) => leaves(puffs, name, PINKS, size, 'small', Math.max(...puffs.map((p) => p.c.y)));  /* low flowers on several terraces: they shiver, and none of them leans */
 
 /* ---------------- the second: orange trees in tubs ---------------- */
 export function orchard(m, at, y) {
   const M = new Mesher(37061); M.at(0, 0, 0); M.ink(0x4f6a58, SURF.wood, 0.06).box(0, 0.42, 0, 0.5, 0.34, 0.5, 0, 0.8); M.ink(C.light, SURF.plain, 0.04); for (const a of [-1, 1]) for (const b of [-1, 1]) { M.box(a * 0.5, 0.45, b * 0.5, 0.07, 0.45, 0.07); M.box(a * 0.5, 0.95, b * 0.5, 0.09, 0.07, 0.09); }
   M.ink(0x3a2c1e, SURF.plain, 0.1).box(0, 0.77, 0, 0.44, 0.02, 0.44); M.ink(0x6d5a44, SURF.wood, 0.05); lathe(M, 0, 0.76, 0, [[0.1, 0], [0.065, 0.3], [0.06, 1.75]], 6);
   const R = rng('coast:gardens:oranges'); M.ink(0xe8851c, SURF.plain, 0.2); for (let i = 0; i < 16; i++) { const a = R() * 6.28, e = R() * 1.45 - 0.5, c = Math.sqrt(Math.max(0, 1 - e * e)); lathe(M, Math.cos(a) * c * 0.87, 2.7 + e * 0.8, Math.sin(a) * c * 0.87, [[0, 0], [0.07, 0.06], [0, 0.13]], 5); }
-  const base = M.mesh('b'), crown = leaves([{ c: V(0, 2.75, 0), r: V(0.92, 0.9, 0.92), dense: 78 }], 'coast:gardens:orange', [[0.055, 0.125, 0.032], [0.07, 0.15, 0.035], [0.045, 0.105, 0.03], [0.09, 0.17, 0.04]], 0.36), out = [];
+  const base = M.mesh('b'), crown = leaves([{ c: V(0, 2.75, 0), r: V(0.92, 0.9, 0.92), dense: 78 }], 'coast:gardens:orange', [[0.055, 0.125, 0.032], [0.07, 0.15, 0.035], [0.045, 0.105, 0.03], [0.09, 0.17, 0.04]], 0.36, 'small', 0), out = [];
   for (const q of [base, crown]) { const I = new THREE.InstancedMesh(q.geometry, q.material, at.length), X = new THREE.Matrix4(); at.forEach(([x, z], i) => { X.makeRotationY(Math.floor(i * 2.7) * Math.PI / 2).setPosition(x, y, z); I.setMatrixAt(i, X); }); I.name = 'coast:gardens:orchard'; I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); out.push(I); }
   for (const [x, z] of at) { m.zone.box(x, z, 0.56, 0.56, 0, y - 0.5, y + 1.0); m.zone.floor(x, z, 0.5, 0.5, 0, y + 0.8, true); m.zone.circle(x, z, 0.1, y + 0.7, y + 2.2); m.zone.circle(x, z, 0.8, y + 2.0, y + 3.5);
     lathe(m.v.ink(C.yew, 0, 0.12), x, y + 2.75, z, [[0, -0.42], [0.62, -0.3], [0.68, 0.2], [0.4, 0.55], [0, 0.66]], 7, 0.5); }
@@ -67,7 +70,7 @@ export function roses(posts, x0, x1, z0, z1, y, top) {
   const R = rng('coast:gardens:roses'), P = [];
   for (let z = z0 + 0.8; z < z1; z += 1.55) for (const x of [x0 + 0.3, (x0 + x1) / 2, x1 - 0.3]) if (R() < 0.86) P.push({ c: V(x + (R() - 0.5) * 0.9, y + top + 0.12 + R() * 0.12, z + (R() - 0.5)), r: V(1.0 + R() * 0.35, 0.3 + R() * 0.16, 1.0), dense: 22 });
   for (const [x, z] of posts) { const n = R() < 0.75 ? 3 : 1; for (let i = 0; i < n; i++) P.push({ c: V(x, y + 0.5 + i * 0.95, z), r: V(0.36, 0.55, 0.36), dense: 44 }); }
-  return leaves(P, 'coast:gardens:roses', [[0.06, 0.13, 0.03], [0.08, 0.16, 0.04], [0.055, 0.115, 0.03], [0.09, 0.17, 0.045], [0.66, 0.12, 0.17], [0.84, 0.42, 0.44], [0.88, 0.8, 0.7]], 0.3);
+  return leaves(P, 'coast:gardens:roses', [[0.06, 0.13, 0.03], [0.08, 0.16, 0.04], [0.055, 0.115, 0.03], [0.09, 0.17, 0.045], [0.66, 0.12, 0.17], [0.84, 0.42, 0.44], [0.88, 0.8, 0.7]], 0.3, 'small', y);
 }
 
 /* ---------------- the sixth: cedars ----------------
@@ -82,5 +85,5 @@ export function cedars(m, at, y) {
     P.push({ c: top.clone().add(V(0, 0.2, 0)), r: V(1.7 * k, 0.6 * k, 1.7 * k), dense: 16 });
   }
   for (const p of P) lathe(m.v.ink(0x20381f, 0, 0.12), p.c.x, p.c.y, p.c.z, [[0, -p.r.y * 0.3], [p.r.x * 0.75, 0], [p.r.x * 0.5, p.r.y * 0.6], [0, p.r.y * 0.72]], 7, 0.55);
-  return leaves(P, 'coast:gardens:cedars', [[0.04, 0.095, 0.045], [0.05, 0.115, 0.05], [0.035, 0.08, 0.042], [0.065, 0.13, 0.05]], 0.36, 'needle');
+  return leaves(P, 'coast:gardens:cedars', [[0.04, 0.095, 0.045], [0.05, 0.115, 0.05], [0.035, 0.08, 0.042], [0.065, 0.13, 0.05]], 0.36, 'needle', y);
 }
