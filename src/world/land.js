@@ -40,6 +40,7 @@ import { bouldersPaint } from './boulders.js';   /* the rockfall under the west 
 import { minePaint } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { crannogPaint } from './crannog.js';   /* the crannog off the south-east shore (Session 3752), on a line of its own */
 import { barnPaint } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
+import { lodgePaint } from './huntlodge.js';   /* the old hunting lodge in the west wood (Session 3820), on a line of its own */
 import { theatrePaint } from './theatre.js';   /* the old theatre south of the pasture (Session 3639), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -474,6 +475,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   minePaint(g, { X, Z, stroke, disc });   /* the old mine head in the south wood (world/minehead.js; Session 3713): no tree or strewn rock in its clearing, bare earth round its works, a cart track grown to a trail */
   crannogPaint(g, { X, Z, stroke, disc });   /* the crannog off the south-east shore (world/crannog.js; Session 3752): no tree or strewn rock where its causeway comes ashore, a trail in through the wood */
   barnPaint(g, { X, Z, stroke, disc });   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): no tree or strewn rock in or round it or its stackyard, bare earth at its doors, a cart track out to the west road */
+  lodgePaint(g, { X, Z, stroke, disc });   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): no tree or strewn rock in its clearing or along the fallen oak, bare earth in the root's pit and at the door, a ride out through the wood */
   theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
