@@ -79,7 +79,7 @@ function build(g, zone) {
   /* ---------------- the light, and the water ---------------- */
   const mat = surface('mages-library'), gm = metal('mages-gilt'), Lk = { lamps, panes, occ: [], base: [0.06, 0.05] }, shell = finish(A.M, 'coast-mages-library:shell', Lk, mat), stair = finish(S.M, 'coast-mages-library:stair', Lk, mat), body = finish(B.M, 'coast-mages-library', Lk, mat), gold = finish(D.M, 'coast-mages-library:gilt', Lk, gm), gl = seaGlass(panes, 'coast-mages-library:glass'), dm = dr.done('coast-mages-library:drawn', Lk);
   for (const m of [shell, stair, body]) m.receiveShadow = true; stair.castShadow = body.castShadow = gold.castShadow = true; g.add(shell, stair, body, gold, gl, dm, mirror([shell, stair, gold, gl], PL.y, 'coast-mages-library:mirror'), still(PL.r + 0.01, PL.y, 'coast-mages-library:water'));
-  const e = OPEN + TAU - 0.33, c = P(e, 6.15, 0);   /* at the end of the gallery, its front to whoever comes along it; the stair goes under the last of the floor there, and a chest is solid a metre down */
+  const e = OPEN + TAU - 0.33, c = P(e, 6.28, 0);   /* at the end of the gallery, its front to whoever comes along it; the stair goes under the last of the floor there, and a chest is solid a metre down */
   return { shell, tick() { for (const m of [mat, gm, dm.material]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
     chests: [{ id: 'coast:mages:library', x: c[0], z: c[2], yaw: Math.atan2(-Math.sin(e), Math.cos(e)) + 0.1, reach: 2 }] };
 }
