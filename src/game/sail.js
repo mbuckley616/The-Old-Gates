@@ -13,14 +13,14 @@ import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
-import { buildShip, half, railY, outside, RING, SHIP } from '../world/ship.js';
+import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, HELM = [0, SHIP.quarter, SHIP.helm[2] + 0.74];
 /* metres a second at full sail with the wind behind, beside and against her; half sail is half of it. `gain` and `lose`: how
    quickly she comes to a pace and falls off it (a second's share of what is missing) */
-export const PACE = { behind: 16, beside: 14, against: 10, half: 0.5, gain: 0.3, lose: 0.2, wait: 0.5 };
+export const PACE = { behind: 16, beside: 14, against: 10, half: 0.5, gain: 0.3, lose: 0.2, wait: 1 };
 /* radians a second with the wheel hard over: lying still, at half sail, at full; `wheel`: the seconds from amidships to hard over, `back`: and
    to come back by itself; `answer`: how quickly her head follows. At 14 m/s that is a circle of 90 m across the radius, at 7 one of 33 */
 export const HELMS = { still: 0.075, half: 0.215, full: 0.155, wheel: 1.1, back: 1.4, answer: 1.0 };
@@ -33,7 +33,7 @@ export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 480, 0], shor
 const ROUND = { x: 1290, z: 480, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
 
 export const Sail = {
-  on: false, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, lash: null,
+  on: false, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null,
   sync() {
     const want = G.started && G.zone === 'vale' && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
     this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
@@ -109,12 +109,12 @@ export const Sail = {
     }
     if (this.lash !== null) want = this.lash;   /* the wheel made fast, for a check */
     /* with nobody aboard she takes her sails in and waits */
-    this.away = p.deck === d ? 0 : this.away + dt; const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
+    this.away = p.deck === d ? 0 : this.away + dt + (p.wet > 0.4 ? 1 : 0); const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set]; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.draw(dt); this.sounds(dt); this.guests();
+    this.go(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests();
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -133,8 +133,15 @@ export const Sail = {
     if (this.helm) return this.at >= 1 ? { type: 'ship', label: 'Let go of the wheel', go: () => this.letGo() } : null;
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
-    if (p.wet > 0.8 && Math.abs(l.z - SHIP.ladder) < 2.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
+    if (p.wet > 0.8 && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
     return null;
+  },
+  /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
+  reach(dt) {
+    const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8) || G.paused || !G.control) { this.push = 0; return; }
+    const l = this.ship.deck.local(p.pos, _a), s = Math.sign(l.x) || 1, w = Math.abs(l.x) - half(SHIP.ladder / L), mv = this.mv || (this.mv = [0, 0]); if (w > 1.3 || w < -0.5 || Math.abs(l.z - SHIP.ladder) > 3 || !Input.move(mv)) { this.push = 0; return; }
+    const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], into = -s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw));
+    this.push = into > 0.4 ? this.push + dt : 0; if (this.push > 0.33) { this.push = 0; this.climb(s); }
   },
   climb(s) {
     const p = G.player, d = this.ship.deck, t = SHIP.ladder / L, w = half(t); d.world(s * (w + 0.5), -1.2, SHIP.ladder, _a); d.world(s * (w - 0.8), railY(t) - 0.1, SHIP.ladder, _b);
@@ -146,11 +153,12 @@ export const Sail = {
     const s = this.ship, c = G.camera ? G.camera.position : null, near = !c || Math.hypot(c.x - this.x, c.z - this.z) < 1400; s.root.visible = near; if (!near) return;
     const [wx, wz] = this.wind(), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), lx = wx * cy - wz * sy, lz = wx * sy + wz * cy, waits = this.away > 0.9;
     /* the yards are braced so that the wind is across them; the canvas is fullest with it behind */
-    s.sails.update(dt, G.t, waits ? 0 : this.set, lerp(0.45, 1, (this.fair() + 1) / 2) * (0.94 + 0.06 * Math.sin(this.t * 0.7)), clamp(-lx * 0.62, -0.62, 0.62) * (lz > 0 ? 1 : 1), lx, lz); s.yards(s.sails.brace);
+    s.sails.update(dt, G.t, waits ? 0 : this.set, lerp(0.45, 1, (this.fair() + 1) / 2) * (0.94 + 0.06 * Math.sin(this.t * 0.7)), clamp(-lx * 0.4, -0.4, 0.4), lx, lz); s.yards(s.sails.brace);
     s.wheel.rotation.z = -this.wheel; s.root.updateMatrixWorld(true);
     this.wake.update(dt, this.x, this.z, this.yaw, this.x - this.fx * (L - 1), this.z - this.fz * (L - 1), this.v);
     /* spray off the bow */
     if (!G.noDraw && G.fx && this.v > 6) { this.spray = (this.spray || 0) + dt * (this.v - 5) * 2.4; while (this.spray >= 1) { this.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, bx = this.x + this.fx * (L - 1.2) + cy * e * 1.3, bz = this.z + this.fz * (L - 1.2) - sy * e * 1.3; G.fx.soft.emit(bx, 0.3, bz, this.fx * this.v * 0.55 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, this.fz * this.v * 0.55 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
+    { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); n = smooth(0.35, 0.75, (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1)); } THIN.value = n * smooth(0.3, 1, this.viewK); }
     this.show(this.helm);
   },
   sounds(dt) {

@@ -18,8 +18,9 @@ export class Wake {
     const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).map((v, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aFoam', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setIndex(idx); g.setDrawRange(0, 0);
     /* x across it (-1 to 1), y how old (0 to 1), z how fast she went by, w how far along she was */
     this.back = new THREE.Mesh(g, foam('ship:wake', /* glsl */`{ float a_ = abs(vFoam.x), old_ = clamp(vFoam.y, 0.0, 1.0); vec2 q_ = vWPos.xz; float n_ = texture2D(noiseTex, q_ * 0.09).r * 0.6 + texture2D(noiseTex, q_ * 0.31 + 0.4).g * 0.4, f_ = texture2D(noiseTex, q_ * 1.1).b;
-      float arm_ = smoothstep(0.66, 0.86, a_) * (1.0 - smoothstep(0.9, 1.0, a_)) * (1.0 - old_), mid_ = (1.0 - smoothstep(0.1, 0.62, a_)) * pow(max(1.0 - old_, 0.0), 2.6);
-      float k_ = arm_ * 0.75 + mid_ * 1.1; diffuseColor.a = clamp(smoothstep(0.72 - 0.62 * k_, 1.0 - 0.45 * k_, n_ + 0.22 * f_) * min(1.0, k_ * 1.6), 0.0, 1.0) * 0.85 * vFoam.z; if (diffuseColor.a < 0.01) discard; }`));
+      a_ += (n_ - 0.5) * 0.16 + (f_ - 0.5) * 0.1; float tail_ = 1.0 - smoothstep(0.35, 1.0, old_), w_ = 0.12 * tail_;
+      float arm_ = smoothstep(0.82 - w_, 0.82, a_) * (1.0 - smoothstep(0.84, 0.85 + w_, a_)) * tail_, mid_ = (1.0 - smoothstep(0.05, 0.6, a_)) * exp(-old_ * 3.4) * tail_;
+      float g_ = n_ * 0.6 + f_ * 0.5, k_ = arm_ * 0.62 + mid_ * 0.85; diffuseColor.a = smoothstep(0.86 - 0.62 * k_, 1.12 - 0.45 * k_, g_ + 0.12) * min(1.0, k_ * 1.8) * 0.85 * vFoam.z; if (diffuseColor.a < 0.01) discard; }`));
     this.back.frustumCulled = false; this.back.renderOrder = 6; this.back.name = 'ship:wake'; this.back.receiveShadow = false;
     /* her sides: a band from her planks out over the water, thrown up at the bow */
     const N = 40, P = [], F = [], I = [], M = [];
