@@ -163,7 +163,7 @@ export function makeKitMaterial() {
       else if (id < 3.5) { float st = texture2D(noiseTex, vec2(uv.x * 0.7 + wp.z * 0.5, wp.y * 0.09)).r; float lay = fract(wp.y * 1.35 + n1 * 0.6);
         diffuseColor.rgb *= (0.7 + 0.42 * st) * (0.86 + 0.16 * smoothstep(0.0, 0.3, lay)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.6, 0.45), smoothstep(0.62, 0.9, n1) * 0.4); }
       else if (id < 4.5) { float gr = abs(nn.y) > 0.6 ? texture2D(noiseTex, vec2(uv.x * 0.2, uv.y * 2.2)).g : texture2D(noiseTex, vec2(uv.x * 2.2, uv.y * 0.16)).g; diffuseColor.rgb *= 0.72 + 0.45 * gr; }
-      else if (id < 5.5) { kGlow = 1.0; kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * 2.2; diffuseColor.rgb *= 0.5; }
+      else if (id < 5.5) { kGlow = 1.0; kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * 2.2; if (id > 5.01) kEm *= mix(vec3(1.0), vec3(0.42, 0.24, 0.12), (id - 5.0) * 2.5); /* 5 to 5.4: how low and red the room's own light is (Session 3704); at 5 as it always was */ diffuseColor.rgb *= 0.5; }
       else if (id < 6.5) diffuseColor.rgb *= 0.88 + 0.2 * n2;
       else if (id < 7.5) {
         vec2 g = uv * vec2(2.6, 2.6); vec2 gc = floor(g), gf = fract(g); float r = texture2D(noiseTex, gc * 0.137).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g;
