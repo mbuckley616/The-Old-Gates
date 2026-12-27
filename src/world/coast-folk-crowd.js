@@ -6,14 +6,13 @@ import { G } from '../game/ctx.js';
 import { Townsfolk } from './ironhaven-folk-crowd.js';
 import { along } from './ironhaven-folk-ways.js';
 import { Patrol } from './patrol.js';
-import { thing } from './ironhaven-folk-body.js';
 import { WAYS, PLACES, PEOPLE, DOORS, DOVES } from './coast-folk-plan.js';
-import { lookName, PROPS, SEATED } from './coast-folk-body.js';
+import { lookName } from './coast-folk-body.js';
 import { FLEET } from './coast-river-raft.js';
 import { lambert, mergeGeos, RIM } from '../render/shared.js';
 import { rng } from '../core/util.js';
 
-const SEEN = 110, _a = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _w = {}, REST = { eased: true, total: 0, way: [[0, 0]] };
+const SEEN = 110, _a = new THREE.Vector3(), _d = new THREE.Vector3(), _w = {}, REST = { eased: true, total: 0, way: [[0, 0]] };
 const within = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
 /* every house the kit has laid in the region */
@@ -127,10 +126,7 @@ export class Coastfolk extends Townsfolk {
   spare(c) { const q = G.quality ?? 2; return q < 2 && !(c.stay && !c.stay.nap) && !c.o.lantern && !c.o.sway && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   update(dt) {
     const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.doves.update(dt, this.root.visible && G.sky.hour > 6.2 && G.sky.hour < 19.4);
-    /* What each may wear (`rig.detail`, actors/people.js). A body whole costs forty thousand triangles with its shadow, and the middle one eighteen:
-       the nearest few are whole, a few more the middle one, and the rest plain. One keeps what they have until another is clearly nearer */
-    const [whole, mid] = [[1, 3], [2, 4], [2, 5]][Q], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
-    for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; }
+    this.finery();
   }
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
      over other ground, and a stair, a bridge or the palace's road is not to be told from what lies under it by the land's height */
@@ -149,25 +145,5 @@ export class Coastfolk extends Townsfolk {
   ground(x, z, y) {
     const Z = this.zone, h = Z.groundAt(x, z, y); if (h > y - 0.45) return h; let k = h;
     for (let a = 0; a < 4; a++) k = Math.max(k, Z.groundAt(x + (a === 0 ? 0.3 : a === 1 ? -0.3 : 0), z + (a === 2 ? 0.3 : a === 3 ? -0.3 : 0), y)); return k;
-  }
-  seat(c) { if (!c.there || !c.spot) return null; return c.spot.kneel ? 0 : c.spot.edge !== undefined ? c.spot.edge : c.spot.seat !== undefined ? c.spot.seat : super.seat(c); }
-  rest(c) {
-    const S = c.spot; if (S.seat === undefined && S.edge === undefined && !S.kneel) return super.rest(c); const r = c.sat2 || (c.sat2 = { kind: 'sit', k: 1, h: 0, pose: null }), how = S.kneel ? SEATED.kneel : S.edge !== undefined ? SEATED.edge : SEATED.chair;
-    r.h = S.kneel ? 0 : S.edge !== undefined ? S.edge : S.seat; if (r.how !== how) { r.how = how; r.pose = (P, A, e, h, hy) => { const y = how(P, A, e, h, hy); c.dy = y - 0.98; return y; }; } return r;
-  }
-  make(c) {
-    super.make(c); c.props = []; const does = new Set(c.stay ? [c.stay.does] : c.day.map((d) => d[2]));
-    for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; c.rig.root.add(m); c.props.push({ k, m }); } return c;
-  }
-  body(c, dt, p, night) {
-    super.body(c, dt, p, night);
-    if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
-    for (const { k, m } of c.props) {
-      m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
-      if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
-      else { m.position.copy(r).add(l).multiplyScalar(0.5); if (k === 'read') m.rotation.set(-0.9, 0, 0); else { m.position.y += 0.02; m.rotation.set(-0.35, 0, 0); } }
-      /* a jar being filled is the one that is carried: it is not on the shoulder as well */
-      if (k === 'fill') for (const q of c.things) if (q.kind === 'jar') q.m.visible = false;
-    }
   }
 }

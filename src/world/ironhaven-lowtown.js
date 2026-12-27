@@ -20,6 +20,8 @@ import { paving } from './ironhaven-lowtown-paving.js';
 import { hall } from './ironhaven-lowtown-hall.js';
 import { inn } from './ironhaven-lowtown-inn.js';
 import { props } from './ironhaven-lowtown-props.js';
+import { treeOf } from './ironhaven-lowtown-yards.js';
+import { crowns } from './ironhaven-trees.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
@@ -34,6 +36,7 @@ function build(g, zone) {
   const lamps = [];
   const P = paving(), H = hall(zone, lamps), I = inn(zone, lamps), T = props(zone, lamps, D);
   for (const m of [P, H.near, H.far, I.near, I.far, T.near, T.far]) g.add(m);
+  crowns(g, 'lowtown', T.yards.courts.filter((q) => q.what === 'tree').map(treeOf));
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }   /* a halo round each lantern once it is dark (fx/fx.js) */
   /* which finish of the things that are not houses is drawn: asked with the houses' own switch, by where the player stands */
   const cx = (BOX[0] + BOX[1]) / 2, cz = (BOX[2] + BOX[3]) / 2, hx = (BOX[1] - BOX[0]) / 2, hz = (BOX[3] - BOX[2]) / 2;
