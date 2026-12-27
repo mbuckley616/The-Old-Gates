@@ -13,6 +13,7 @@ import { under } from './under.js';
 import { gloomVolume } from '../render/gloom.js';
 import { GLOWS } from './cavedark.js';
 import { U, lambert } from '../render/shared.js';
+import { ICE } from './coast-scarp-ice.js';
 
 const F = P.FALLS, UPW = P.UP;
 /* one fall toward +x: from [x0, y0], leaving at `v0` metres a second and dropping free to `y1`, `w` wide at the lip */
@@ -86,8 +87,12 @@ export function buildRoom(g, zone) {
   const M = new Mesher(3702), R = rng('coast-falls-room'), cx = (Q.x0 + Q.x1) / 2, hx = (Q.x1 - Q.x0) / 2, y = Q.y, WALL = 0x8d8472, ROCK = 0x6d675b;
   M.at(0, 0, 0, 0);
   M.ink(0x7f7868, SURF.slab, 0.06).box((Q.x0 + FRONT) / 2 + 0.2, y - 0.3, Q.z, (FRONT - Q.x0) / 2 + 0.4, 0.3, Q.hz + 0.2);
-  M.ink(WALL, SURF.stone, 0.05).box(Q.x0 - 0.5, y + 2.6, Q.z, 0.5, 2.7, Q.hz + 0.5, 0, 0.7);
-  for (const s of [-1, 1]) M.box(cx, y + Q.wall / 2, Q.z + s * (Q.hz + 0.5), hx + 0.4, Q.wall / 2 + 0.05, 0.5, 0, 0.7);
+  /* the back wall, and the low door in it: the way on into the rock (coast-scarp-ice.js; Session 3811) */
+  const D = ICE.door, zl = Q.z - Q.hz - 0.5, zr = Q.z + Q.hz + 0.5; M.ink(WALL, SURF.stone, 0.05);
+  for (const [a, b] of [[zl, D.z - D.hw], [D.z + D.hw, zr]]) M.box(Q.x0 - 0.5, y + 2.6, (a + b) / 2, 0.5, 2.7, (b - a) / 2, 0, 0.7);
+  M.box(Q.x0 - 0.5, y + (D.h + 5.3) / 2, D.z, 0.5, (5.3 - D.h) / 2, D.hw, 0, 0.7);
+  M.ink(0xa49a84, SURF.block, 0.06).box(Q.x0 - 0.42, y + D.h + 0.16, D.z, 0.52, 0.2, D.hw + 0.34); for (const s of [-1, 1]) M.box(Q.x0 - 0.42, y + D.h / 2, D.z + s * (D.hw + 0.13), 0.5, D.h / 2, 0.16);
+  M.ink(WALL, SURF.stone, 0.05); for (const s of [-1, 1]) M.box(cx, y + Q.wall / 2, Q.z + s * (Q.hz + 0.5), hx + 0.4, Q.wall / 2 + 0.05, 0.5, 0, 0.7);
   /* the vault, seen from under, and three ribs across it */
   const N = 12, vault = (k, r = 0) => { const a = Math.PI * k / N; return [y + Q.wall + Math.sin(a) * (Q.rise - r), Q.z - Math.cos(a) * (Q.hz - r)]; };
   for (let i = 0; i < 4; i++) for (let k = 0; k < N; k++) { const a = vault(k), b = vault(k + 1), xa = Q.x0 + hx * 2 * i / 4, xb = Q.x0 + hx * 2 * (i + 1) / 4; M.ink(WALL, SURF.stone, 0.08); M.quad([xa, a[0], a[1]], [xb, a[0], a[1]], [xb, b[0], b[1]], [xa, b[0], b[1]], 0.6, 0.9, 0.85, 0.5); }
@@ -101,12 +106,12 @@ export function buildRoom(g, zone) {
     for (const s of [-1, 1]) M.box((xa + xb) / 2, (sp + top) / 2, Q.z + s * (a + (Q.hz + 0.4 - a) / 2), (xa - xb) / 2, (top - sp) / 2, (Q.hz + 0.4 - a) / 2); }
   { const x = FRONT + 0.05, S = 11; M.ink(0xb3a88f, SURF.block, 0.08); for (let k = 0; k < S; k++) { const g2 = 0.03, t = (n) => Math.PI * n / S, pt = (n, rr) => [x, y + Q.spring + Math.sin(t(n)) * rr, Q.z + Math.cos(t(n)) * rr], a = pt(k + g2, Q.arch), b = pt(k + g2, Q.arch + 0.55), c = pt(k + 1 - g2, Q.arch + 0.55), d = pt(k + 1 - g2, Q.arch); M.quad(a, d, c, b); }
     M.ink(0xa49a84, SURF.slab, 0.06).box(FRONT - 0.5, y + Q.wall + Q.rise + 0.3, Q.z, 0.75, 0.16, Q.hz + 0.65); for (const s of [-1, 1]) M.box(FRONT - 0.3, y + 1.2, Q.z + s * (Q.hz + 0.1), 0.6, 1.5, 0.5); }
-  /* what is in it: a stone bench that faces the water, a table worn hollow, a cold hearth, wood stacked dry, jars */
-  M.ink(0x9b917c, SURF.block, 0.08).box(-586.4, y + 0.24, Q.z - 2.7, 0.3, 0.24, 1.3).box(-586.4, y + 0.52, Q.z - 2.7, 0.38, 0.06, 1.45);
+  /* what is in it: a stone bench against the wall, a table worn hollow, a cold hearth, wood stacked dry, jars */
+  M.ink(0x9b917c, SURF.block, 0.08).box(-582.9, y + 0.24, Q.z - 4.1, 1.2, 0.24, 0.3).box(-582.9, y + 0.52, Q.z - 4.1, 1.35, 0.06, 0.38);
   M.box(-583.6, y + 0.36, Q.z + 2.9, 0.7, 0.36, 0.34).box(-583.6, y + 0.77, Q.z + 2.9, 1.05, 0.07, 0.6);
   M.ink(0x4a443c, SURF.block, 0.15); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; M.at(-583.2 + Math.cos(a) * 0.55, y + 0.08, Q.z - 0.4 + Math.sin(a) * 0.55, a); M.box(0, 0, 0, 0.14, 0.13, 0.2); } M.at(0, 0, 0, 0); M.ink(0x2a2622, SURF.plain, 0.1).drum(-583.2, y, Q.z - 0.4, 0.48, 0.4, 0.05, 9);
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) { M.at(-588.2, y + 0.11 + r * 0.19, Q.z + 1.9 + i * 0.22 + r * 0.11, R.range(-0.04, 0.04)); M.ink(0x6a5239, SURF.wood, 0.2).box(0, 0, 0, 0.55, 0.095, 0.1); } M.at(0, 0, 0, 0);
-  for (const [x, z, r, h, c] of [[-588.1, -2.6, 0.2, 0.5, 0x9a5f3c], [-587.7, -3.5, 0.16, 0.38, 0x8a5434], [-588.3, -3.6, 0.22, 0.56, 0xa56a45]]) M.ink(c, SURF.plain, 0.06).drum(x, y, Q.z + z, r * 0.6, r, h * 0.6, 10).drum(x, y + h * 0.6, Q.z + z, r, r * 0.45, h * 0.4, 10);
+  for (const [x, z, r, h, c] of [[-588.6, 3.9, 0.2, 0.5, 0x9a5f3c], [-587.2, 4.15, 0.16, 0.38, 0x8a5434], [-586.7, 4.0, 0.22, 0.56, 0xa56a45]]) M.ink(c, SURF.plain, 0.06).drum(x, y, Q.z + z, r * 0.6, r, h * 0.6, 10).drum(x, y + h * 0.6, Q.z + z, r, r * 0.45, h * 0.4, 10);
   /* loose rock at the arch's foot, on the shelf */
   for (let i = 0; i < 22; i++) { const s = R() < 0.5 ? -1 : 1, x = R.range(-577.4, -571), z = F.z + s * R.range(3.6, 24), r = R.range(0.12, 0.55), h = Land.heightAt(x, z); if (h > F.ledge + 1 || h < F.ledge - 0.6) continue; M.at(x, h - r * 0.2, z, R.range(0, 6.28)); M.ink(ROCK, SURF.block, 0.18).drum(0, 0, 0, r, r * 0.7, r * 0.8, 6); if (r > 0.42) zone.circle(x, z, r * 0.9, h - 1, h + r * 0.6); }
   M.at(0, 0, 0, 0); g.add(M.mesh('coast:scarp:room'));
@@ -114,13 +119,13 @@ export function buildRoom(g, zone) {
   const under0 = y - 1.6, hz = Q.hz, xf = FRONT;
   zone.pit((Q.x0 + xf) / 2, Q.z, (xf - Q.x0) / 2, Q.arch, 0, under0).top = Q.top; for (const s of [-1, 1]) zone.pit(cx, Q.z + s * (Q.arch + hz) / 2, hx, (hz - Q.arch) / 2 + 0.05, 0, under0).top = Q.top;
   zone.floor((Q.x0 + xf) / 2, Q.z, (xf - Q.x0) / 2 + 0.4, hz + 0.2, 0, (lx, lz) => ((Q.x0 + xf) / 2 + lx > FRONT - 0.1 && Math.abs(lz) > Q.arch ? -1e9 : y));
-  zone.box(Q.x0 - 0.6, Q.z, 0.6, hz + 1.2, 0, under0, Q.top + 4); for (const s of [-1, 1]) { zone.box(cx, Q.z + s * (hz + 0.6), hx + 0.6, 0.6, 0, under0, Q.top + 4); zone.box((Q.x1 + FRONT) / 2, Q.z + s * (Q.arch + (hz + 0.4 - Q.arch) / 2), (FRONT - Q.x1) / 2, (hz + 0.4 - Q.arch) / 2, 0, under0, Q.top + 4); }
+  for (const [a, b] of [[Q.z - hz - 1.2, D.z - D.hw], [D.z + D.hw, Q.z + hz + 1.2]]) zone.box(Q.x0 - 0.5, (a + b) / 2, 0.5, (b - a) / 2, 0, under0, Q.top + 4); zone.box(Q.x0 - 0.5, D.z, 0.5, D.hw, 0, y + D.h, Q.top + 4); for (const s of [-1, 1]) { zone.box(cx, Q.z + s * (hz + 0.6), hx + 0.6, 0.6, 0, under0, Q.top + 4); zone.box((Q.x1 + FRONT) / 2, Q.z + s * (Q.arch + (hz + 0.4 - Q.arch) / 2), (FRONT - Q.x1) / 2, (hz + 0.4 - Q.arch) / 2, 0, under0, Q.top + 4); }
   zone.box(cx, Q.z, hx + 0.6, hz + 1.2, 0, y + Q.wall + Q.rise, Q.top + 4); for (const s of [-1, 1]) zone.box(cx, Q.z + s * (hz - 0.5), hx, 0.5, 0, y + Q.wall + 0.6, Q.top + 4);
   zone.box((Q.x1 + FRONT) / 2, Q.z, (FRONT - Q.x1) / 2, Q.arch, 0, y + Q.spring + Q.arch * 0.92, Q.top + 4);
-  zone.box(-586.4, Q.z - 2.7, 0.38, 1.45, 0, y, y + 0.58); zone.box(-583.6, Q.z + 2.9, 1.05, 0.6, 0, y, y + 0.84); zone.box(-588.2, Q.z + 2.45, 0.6, 0.7, 0, y, y + 0.75);
+  zone.box(-582.9, Q.z - 4.1, 1.35, 0.38, 0, y, y + 0.58); zone.box(-583.6, Q.z + 2.9, 1.05, 0.6, 0, y, y + 0.84); zone.box(-588.2, Q.z + 2.45, 0.6, 0.7, 0, y, y + 0.75);
   /* its dark, and the green day that comes in through the water */
   const deep = () => 0.62 + 0.38 * U.uNight.value;
-  gloomVolume({ zone, x: (Q.x0 + Q.x1) / 2, z: Q.z, hx: hx + 0.2, hz: hz + 0.2, top: Q.top, dark: deep, mouth: [Q.x1 + 0.6, Q.z], ramp: [0.4, 11] });
-  GLOWS.push({ zone, x: Q.x1 - 1.6, y: y + 1.6, z: Q.z, glow: true, dark: 1, reach: 16, get r() { const t = U.uTime.value; return 0.6 + 0.08 * Math.sin(t * 2.3) * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 5.1); }, get color() { const k = 1 - U.uNight.value; return [0.62 * k, 0.95 * k, 0.9 * k]; } });
+  gloomVolume({ zone: zone.name, x: (Q.x0 + Q.x1) / 2, z: Q.z, hx: hx + 0.2, hz: hz + 0.2, top: Q.top, dark: deep, mouth: [Q.x1 + 0.6, Q.z], ramp: [0.4, 11] });
+  GLOWS.push({ zone: zone.name, x: Q.x1 - 1.6, y: y + 1.6, z: Q.z, glow: true, dark: 1, reach: 16, get r() { const t = U.uTime.value; return 0.6 + 0.08 * Math.sin(t * 2.3) * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 5.1); }, get color() { const k = 1 - U.uNight.value; return [0.62 * k, 0.95 * k, 0.9 * k]; } });
   return { chests: [{ id: 'coast:scarp:falls', zone: 'coast', x: Q.x0 + 1.1, z: Q.z - 0.1, yaw: -Math.PI / 2, up: y - Land.heightAt(Q.x0 + 1.1, Q.z - 0.1), reach: 2 }] };
 }

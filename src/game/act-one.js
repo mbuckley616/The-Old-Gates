@@ -89,7 +89,8 @@ const OURS = {
     100: { log: LOG.told } },
   merchant_knows: {
     10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: LOG.account },
-    20: { obj: 'Take the road to Ironhaven: west into the Deepwood, then north', mark: 'act_aldwyn', log: LOG.road },
+    /* (what it says to do is what is left to do: it went on sending one west who stood in Thurstan's office; Session 3799) */
+    20: { get obj() { const r = regionOf(G.zone); return r === 'ironhaven' ? 'Speak with Thurstan at the Royal Herald’s Office' : r === 'deepwood' ? 'Take the north road through the Deepwood to Ironhaven' : 'Take the road to Ironhaven: west into the Deepwood, then north'; }, mark: 'act_aldwyn', log: LOG.road },
     100: { log: LOG.believed } },
 };
 for (const q in OURS) { const was = QUESTS[q].stages; Object.defineProperty(QUESTS[q], 'stages', { enumerable: true, get: () => (acting() ? OURS[q] : was) }); }
