@@ -26,6 +26,11 @@ function needle(g, zone) {
   const M = new Mesher(3714), R = rng('coast:headland:needle');
   /* one stone, not a quilt: at this size the tint a rock's faces differ by reads as squares, so they differ by their light alone */
   M.ink = (hex, surf) => Mesher.prototype.ink.call(M, hex, surf, 0.035); const c = rock(M, zone, N, -13.5, GREYS, 1.6); delete M.ink;
+  /* its faces turned most of the way to the round of it, and the stone laid in level beds: flat faces in rows lit as a chessboard */
+  for (let i = 0; i < M.p.length; i += 3) {
+    if (M.n[i + 1] > 0.7) continue; const y = M.p[i + 1], dx = M.p[i] - c.x, dz = M.p[i + 2] - c.z, d = Math.hypot(dx, dz) || 1, q = [M.n[i] * 0.14 + dx / d * 0.86, M.n[i + 1] * 0.5, M.n[i + 2] * 0.14 + dz / d * 0.86], l = Math.hypot(...q) || 1;
+    M.n[i] = q[0] / l; M.n[i + 1] = q[1] / l; M.n[i + 2] = q[2] / l; const bed = 0.62 + 0.1 * Math.sin(y * 0.55 + Math.sin(y * 0.21) * 2 + dx * 0.05); for (let k = 0; k < 3; k++) M.c[i + k] *= bed;
+  }
   /* thrift and long grass on its head, and blocks awash at its foot */
   for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = c.r * Math.sqrt(R()) * 0.93, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; M.at(x, c.top, z, R() * 3).ink(i % 3 ? [0x7d8a4a, 0x6c7d40, 0x8a9152][i % 3] : 0xcf90a6, SURF.cloth, 0.2); const h = i % 3 ? R.range(0.25, 0.6) : R.range(0.16, 0.26), w = i % 3 ? 0.1 : 0.16; for (const t of [0, 1.57]) { const dx = Math.cos(t) * w, dz = Math.sin(t) * w; M.tri([-dx, 0, -dz], [dx, 0, dz], [0.08, h, 0], 0.6, 0.6, 1.1).tri([dx, 0, dz], [-dx, 0, -dz], [0.08, h, 0], 0.6, 0.6, 1.1); } }
   for (let i = 0; i < 8; i++) { const a = i * 0.8 + R.range(-0.2, 0.2), r = N.foot + R.range(5.5, 9), s = R.range(1.1, 2.4), x = N.x + Math.cos(a) * r, z = N.z + Math.sin(a) * r, yaw = R.range(0, 3), t = R.range(0.2, 1.3), hx = s * R.range(1, 1.4); M.at(x, 0, z, yaw).ink(GREYS[i % 5], SURF.plaster, 0.2).box(0, t - 4, 0, hx, 4, s, 0, 0.5); zone.box(x, z, hx, s, yaw, -8, t - 0.02); zone.floor(x, z, hx, s, yaw, t); }
