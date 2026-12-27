@@ -54,7 +54,7 @@ export function setStage(q, s) {
   G.emit('quest', q, s); G.emit('save');
 }
 export const active = () => Object.keys(S.c.quests).filter((q) => S.c.quests[q].s > 0 && S.c.quests[q].s < 100 && QUESTS[q].stages[S.c.quests[q].s]);
-export const objective = (q) => { const st = QUESTS[q].stages[stage(q)]; if (!st) return ''; return told(st.obj) + (st.count ? ` (${Math.min(S.c.quests[q].n, st.count)}/${st.count})` : ''); };
+export const objective = (q) => { const st = QUESTS[q].stages[stage(q)]; if (!st || !st.obj) return ''; return told(st.obj) + (st.count ? ` (${Math.min(S.c.quests[q].n, st.count)}/${st.count})` : ''); };
 
 export const SPELLS = {
   /* most of a pool (three-ways-to-fight.md): with a staff in the hand magicka is back in seconds, and a mending at 20

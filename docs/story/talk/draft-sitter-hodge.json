@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 120,
  "build": "",
- "at": "2026-12-27T22:00:00.000Z",
+ "at": "2026-12-27T23:50:00.000Z",
  "src": "docs/story/talk/draft-sitter-hodge.json",
  "starts": [
   {
@@ -584,11 +584,11 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s one in the lake at Ironhaven, on top of a drowned spire. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling."
+     "text": "There’s one out at sea, on top of a drowned church. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling."
     }
    ],
    "does": [
-    "The lake’s stone is marked on your map"
+    "Orla’s stone is marked on your map"
    ],
    "opts": [
     {
@@ -611,7 +611,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Give her this. It’s from her daughter. I’ve taken her one every quarter, and I’ve never had one to bring back."
+     "text": "Give her this. It’s from her daughter. I put one on the herring boat every quarter, and there’s never been one to bring back."
     }
    ],
    "does": [
@@ -682,7 +682,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I took the oil out to Orla. Nobody there. I left it where the fire was. I didn’t know what else you do with it."
+     "text": "The herring boat took Orla’s oil out. Nobody there. They left it where the fire was. They didn’t know what else you do with it."
     }
    ],
    "does": [],

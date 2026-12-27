@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 123,
  "build": "",
- "at": "2026-12-27T22:00:00.000Z",
+ "at": "2026-12-27T23:50:00.000Z",
  "src": "docs/story/talk/draft-sitter-bartle.json",
  "starts": [
   {
@@ -178,7 +178,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -217,7 +217,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -256,7 +256,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -288,7 +288,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -312,7 +312,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s Orla, on the lake shore. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—"
+     "text": "There’s Orla, out at sea. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—"
     }
    ],
    "does": [],
@@ -425,7 +425,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -464,7 +464,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
@@ -642,7 +642,7 @@
     {
      "label": "Is there anything you need?",
      "to": "need",
-     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "when": "you have not taken his things to Orla, and she is still out there",
      "does": [],
      "act": false
     },
