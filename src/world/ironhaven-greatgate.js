@@ -60,13 +60,14 @@ const wayOnly = (level, name) => without(level, (x, y, z) => z < 68.9 && x < 474
 /* A. The rings go down into the lake at both ends, a hill of the country's red rock behind them */
 function gateInLake(group, zone) {
   const F = frame(LAKE.x, LAKE.z, ...LAKE.n), W0 = LAKE.water, foot = LAKE.foot;
-  const o = { cy: W0 + 9, glyph: 0.62, power: 1.15, seed: 37121,
+  const o = { cy: W0 + 9, glyph: 0.62, power: 1.15, seed: 37121, fade: [1, 0.85, 0.7, 0.55, 0.42],
     rings: [[13, 18.4, 3, 9, -0.75, PI + 0.75], [21.4, 28, 6.5, 10, -0.6, PI + 0.6], [31.4, 39, 11, 12, -0.42, PI + 0.42, [[2.33, 2.6]]], [43, 51.6, 17, 14, -0.34, PI + 0.34], [56, 66, 25, 18, -0.27, PI + 0.27, [[0.92, 1.14], [2.05, 2.11]]]],
     slabs: [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 + 87, -1], [8.6, 12.6, 1.6, 14, foot, W0 + 60, 1], [8.0, 12.2, 1.6, 14, foot, W0 + 69, -1]],
     slit: { hw: 1.7, y0: LAKE.sill, y1: W0 + 29, deep: 14, shaft: true }, sign: { y: W0 + 37, r: 4.6 } };
   const { S, W, solid } = greatGate(F, o);
-  S.ink(0x6a5a50, 1); const top = (u) => (Math.abs(u) < 64 ? o.cy + Math.sqrt(66 * 66 - Math.min(u * u, 4200)) : foot);
-  hill(S, F, { hu: 76, d0: 27, d1: 92, top: W0 + 70, foot: foot - 6, roof: (u, d) => (d < 46 ? top(u) - 4 - Math.max(0, 40 - d) * 0.5 : 1e9) });
+  /* a hill the gate was cut out of: over it, and round both its ends with a shoulder that comes forward to the water */
+  S.ink(0x9c8877, 1); const top = (u) => (Math.abs(u) < 64 ? o.cy + Math.sqrt(66 * 66 - Math.min(u * u, 4200)) : foot), ease = (v) => { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); };
+  hill(S, F, { hu: 104, d0: 4, d1: 100, top: W0 + 82, foot: foot - 6, brow: (u, d) => (Math.abs(u) > 60 ? 0.12 + 0.88 * ease((d - 4) / 46) : 1), roof: (u, d) => (Math.abs(u) > 67 ? 1e9 : d < 26 ? foot - 6 : d < 46 ? top(u) - 4 - Math.max(0, 40 - d) * 0.5 : 1e9) });
   /* the court before the slit: half rounds of steps, five of them down to the old way, and more that go on down under the water */
   const steps = [[7.4, 216.6]]; for (let i = 0; i < 4; i++) steps.push([8.5 + i * 1.1, 216.16 - i * 0.44]); steps.push([15.5, VAULT.way]); for (let i = 0; i < 5; i++) steps.push([17 + i * 1.6, 213.75 - i * 0.7]);
   const D = (a, r, y) => F(Math.cos(a) * r, y, -Math.sin(a) * r + 2); S.ink(0x8f9287);
@@ -77,19 +78,19 @@ function gateInLake(group, zone) {
   { const at = (s, r, d) => { const a = PI - s / 27; return F(Math.cos(a) * (27 + r), 215.05 - d, 2 - Math.sin(a) * (27 + r)); }; S.ink(0x8a8d82);
     S.sweep(at, 0.1 * 27, 3.04 * 27, 3.4, [[-1.6, 7, 0.5], [-1.6, 0.3, 0.7], [-1.3, 0], [1.3, 0], [1.6, 0.3], [1.6, 7, 0.8]], { jit: 0.3, fine: 2, skip: (s) => { const a = s / 27; return (a > 0.98 && a < 1.32) || (a > 2.2 && a < 2.36); }, each(i, a, b, jr, jd) { W.lane = 80; W.strip((s, w) => at(s, w * 0.72 + jr, jd - 0.04), a, b, 0.72, 0.5, 1.5, { step: 1.5 }); } }); }
   /* boulders at the rings' feet */
-  const R = rng('greatgate:lake'), M = new Mesher(3712); for (const [u, d, r, h] of [[-66, 22, 7, 9], [-72, 34, 9, 17], [-50, 6, 4, 3.4], [58, 10, 6, 5], [70, 30, 9, 12], [-33, 4, 3, 2.4], [38, 1, 3.4, 2.2], [66, 18, 5, 6]]) { const p = F(u, 0, d); M.ink(0x6a5b53, SURF.plaster, 0.2); mass(M, R, outline(R, p[0], p[2], r, r * 0.86, 9, 0.12), foot - 1, W0 + h, { bands: 3, wet: 216.4, foot: 1, rough: 0.5, cap: 0x59602f }); zone.circle(p[0], p[2], r, -1e9, W0 + h - 0.4); zone.floor(p[0], p[2], r * 0.7, r * 0.7, 0, W0 + h); }
+  const R = rng('greatgate:lake'), M = new Mesher(3712); for (const [u, d, r, h] of [[-50, 8, 4, 2.4], [54, 9, 5, 3], [-33, 4, 3, 1.4], [38, 1, 3.4, 1.6]]) { const p = F(u, 0, d); M.ink(0x9c8877, SURF.plaster, 0.2); mass(M, R, outline(R, p[0], p[2], r, r * 0.86, 9, 0.12), foot - 1, W0 + h, { bands: 3, wet: 216.4, foot: 1, rough: 0.5, cap: 0x59602f }); zone.circle(p[0], p[2], r, -1e9, W0 + h - 0.4); zone.floor(p[0], p[2], r * 0.7, r * 0.7, 0, W0 + h); }
   const stone = S.mesh('greatgate:a', gateStone('lake')), light = breathe(W.mesh('greatgate:a:script', 'lake', 1)); group.add(stone, light, M.mesh('greatgate:a:rock'), wayOnly(lake.old.levels[0].object, 'greatgate:a:way')); tell('a:outside', stone, light);
   /* what of it is solid: every slab, and every block of the rings, as an upright box of its own height; the hill in rounds */
   for (const [u, y, d, hu, hy, hd] of solid) { const p = F(u, 0, d); zone.box(p[0], p[2], hu, hd, F.yaw, y - hy, y + hy); }
-  for (const [u, d, r, y] of [[0, 52, 24, 270], [-34, 50, 20, 250], [34, 50, 20, 250], [0, 74, 18, 245], [-52, 46, 14, 230], [52, 46, 14, 230]]) { const p = F(u, 0, d); zone.circle(p[0], p[2], r, -1e9, y); }
+  for (const [u, d, r, y] of [[0, 52, 24, 270], [-34, 50, 20, 250], [34, 50, 20, 250], [0, 74, 18, 245], [-52, 46, 14, 230], [52, 46, 14, 230], [-84, 46, 18, 250], [84, 46, 18, 250], [-80, 22, 12, 226], [80, 22, 12, 226]]) { const p = F(u, 0, d); zone.circle(p[0], p[2], r, -1e9, y); }
   { const c = F(0, 0, 2 - 12), f = zone.floor(c[0], c[2], 26, 13, F.yaw, (x, z) => { const r = Math.hypot(x, z - 13 + 0), s = steps.find((q) => r <= q[0]); return s ? s[1] : -50; }); void f; const p = F(0, 0, 9); zone.floor(p[0], p[2], 1.8, 8, F.yaw, LAKE.sill); }
 }
 /* B. Its outside mended: the block the door is in is old pale stonework, and some of its stones are another place's: long curved
    blocks with a sunk channel, still faintly lit, built in by whoever found them handy */
 function mended(group, zone) {
   const V = VAULT, zf = V.face, half = 9.5, old = lake.old.levels[0].object, inBlock = (x, y, z) => x > 459.8 && x < 480.2 && z > 70.6 && z < 94 && y > 214.6 && y < 236;
-  const keep = without(old, (x, y, z) => !inBlock(x, y, z) || z < 69, 'greatgate:b:rock'); group.add(keep);
-  const M = new Mesher(37122), S = new Stone(37123), W = new Script(), F = frame(470, zf, 0, -1), n = 4, da = 0.65, dd = 0.6, a0 = 5.4, spring = 6.6, sill = V.sill, y0 = 203.5, stone = [0x9c9a8b, 0x918f81, 0xa29f90];
+  const keep = without(old, (x, y, z, s) => !inBlock(x, y, z) || z < 69 || (z > 84 && Math.floor(s) === SURF.plaster), 'greatgate:b:rock'); group.add(keep);
+  const M = new Mesher(37122), S = new Stone(37123), W = new Script(), F = frame(470, zf, 0, -1), n = 4, da = 0.65, dd = 0.6, a0 = 5.4, spring = 6.6, sill = V.sill, y0 = 203.5, stone = [0xb9b5a4, 0xaeaa99, 0xc0bcab];
   const box = (u, y, d, hu, hy, hd, ink = 0, surf = SURF.ruin) => { const p = F(u, y, d); M.ink(stone[ink], surf, 0.12).box(p[0], p[1], p[2], hu, hy, hd, 0, 0.8); };
   M.surfAt = (v, s) => (s >= 14 && s < 16 ? s + 0.88 * clamp((219 - v.y) / 4, 0, 1) * (s < 15 ? 1 : 0.5) : s);
   /* its courses no longer meet: each lift of the wall was built by other hands, and stands a little in or out of the one under it */
@@ -97,6 +98,9 @@ function mended(group, zone) {
   const headY = sill + spring + a0;
   for (const [a, b, out, ink] of lifts) for (const s of [-1, 1]) { const w = half + out, in0 = b <= headY + 0.5 || a < headY ? a0 + 1.5 : 0; box(s * (w + in0) / 2, (a + b) / 2, 7, (w - in0) / 2, (b - a) / 2, 8.6, ink); }
   box(0, (headY + 234.4) / 2 + 0.7, 8, a0 + 1.6, (234.4 - headY) / 2 - 0.7, 7.9, 0);
+  /* the stone between the arch and the wall's own courses */
+  for (let i = 0; i < 12; i++) { const t0 = PI * i / 12, t1 = PI * (i + 1) / 12, e = (t) => F(Math.cos(t) * a0, sill + spring + Math.sin(t) * a0, 0), v = (t) => F(Math.cos(t) * (a0 + 1.7), Math.min(235, sill + spring + Math.max(Math.sin(t) * 20, 0)), 0); M.ink(stone[0], SURF.ruin, 0.06); M.quad(v(t1), v(t0), e(t0), e(t1)); M.quad(v(t0), v(t1), e(t1), e(t0)); }
+  for (const s of [-1, 1]) box(s * (a0 + 0.8), (y0 + sill + spring) / 2, 1.3, 0.8, (sill + spring - y0) / 2, 1.3, 0); box(0, (headY + 234) / 2 + 0.1, 5, a0 + 1.7, (234 - headY) / 2 - 0.1, 4.95, 0);
   /* the head of the wall, broken: some of its top course stands and some is gone */
   const R = rng('greatgate:mended'); for (let i = 0; i < 9; i++) { const u = -8 + i * 2, h = [1.6, 0.9, 0.3, 0, 0, 0.7, 1.9, 2.6, 1.4][i]; if (h) box(u, 233.6 + h / 2, 3 + R() * 1.5, 0.98, h / 2 + 0.3, 3, i % 3, SURF.block); }
   /* four orders of arches and the bronze leaves, as they were, in the pale stone */
@@ -105,12 +109,12 @@ function mended(group, zone) {
   { const p = F(0, 0, 1.2); M.ink(stone[1], SURF.block, 0.1).box(p[0], sill - 0.2, p[2], a0, 0.2, 1.3, 0, 0.9); }
   /* the gate's own stones: `c`: where the middle of the ring they were cut for would be, and how far round it they come from */
   const piece = (u, y, turn, len, d0, str, R0 = 27) => { const w = 2.2, c = Math.cos(turn), s = Math.sin(turn), at = (q, r, d) => { const a = (q - len / 2) / R0, x = Math.sin(a) * (R0 + r), v = Math.cos(a) * (R0 + r) - R0; return F(u + x * c - v * s, y + x * s + v * c, d0 + d); };
-    S.ink(0xb0b3a6); S.sweep(at, 0, len, 3.4, [[-w / 2, 3, 0.6], [-w / 2, 0.15, 0.7], [-w / 2 + 0.2, 0], [-0.62, 0], [-0.55, 0.28, 0.6], [0.55, 0.28, 0.7], [0.62, 0, 0.7], [w / 2 - 0.2, 0], [w / 2, 0.15], [w / 2, 3, 0.9]], { jit: 0.12, fine: 2 });
+    S.ink(0xd0ccba); S.sweep(at, 0, len, 3.4, [[-w / 2, 3, 0.6], [-w / 2, 0.15, 0.7], [-w / 2 + 0.2, 0], [-0.62, 0], [-0.55, 0.28, 0.6], [0.55, 0.28, 0.7], [0.62, 0, 0.7], [w / 2 - 0.2, 0], [w / 2, 0.15], [w / 2, 3, 0.9]], { jit: 0.12, fine: 2 });
     W.strip((q, k) => at(q, k * 0.5, 0.24), 0, len, 0.5, 0.42, str, { step: 1 }); for (const e of [-0.84, 0.84]) W.strip((q, k) => at(q, e + k * 0.035, -0.03), 0, len, 0.035, 0, str * 0.8, { step: 1 }); };
   /* one over the door for a lintel, cut for a far greater round than the door's; a jamb; a corner; one laid on its side low in the wall; one upside down */
   piece(-0.6, 230.6, 0.05, 15.5, -0.75, 0.8, 34); piece(-8.4, 221.2, PI / 2 + 0.06, 9.4, -0.95, 0.6); piece(8.3, 224.6, -PI / 2 + 0.03, 7, -0.7, 0.45); piece(8.2, 217.4, 0.02, 4.4, -0.9, 0.7); piece(-7.8, 228.4, PI + 0.1, 5, -0.55, 0.35);
   /* and one that was never lifted: it lies in the shallows by the way, half of it dry when the lake is low */
-  { const Q = frame(459, 66, 0.35, -1), at = (q, r, d) => { const a = (q - 5) / 20, x = Math.sin(a) * (20 + r), v = Math.cos(a) * (20 + r) - 20; return Q(x, 215.5 - d + x * 0.17, -v); }; S.ink(0xa0a396); S.sweep(at, 0, 11, 3.6, [[-1.3, 6, 0.5], [-1.3, 0.2, 0.7], [-1.1, 0], [1.1, 0], [1.3, 0.2], [1.3, 6, 0.8]], { jit: 0.2, fine: 2 }); W.strip((q, k) => at(q, k * 0.62, -0.05), 0, 11, 0.62, 0.45, 0.9, { step: 1 }); }
+  { const Q = frame(459, 66, 0.35, -1), at = (q, r, d) => { const a = (q - 5) / 20, x = Math.sin(a) * (20 + r), v = Math.cos(a) * (20 + r) - 20; return Q(x, 215.5 - d + x * 0.17, -v); }; S.ink(0xc6c2b0); S.sweep(at, 0, 11, 3.6, [[-1.3, 6, 0.5], [-1.3, 0.2, 0.7], [-1.1, 0], [1.1, 0], [1.3, 0.2], [1.3, 6, 0.8]], { jit: 0.2, fine: 2 }); W.strip((q, k) => at(q, k * 0.62, -0.05), 0, 11, 0.62, 0.45, 0.9, { step: 1 }); }
   const st = S.mesh('greatgate:b:stones', gateStone('lake')), li = breathe(W.mesh('greatgate:b:script', 'lake', 1)); group.add(M.mesh('greatgate:b:wall'), st, li); tell('b:outside', st, li);
 }
 
@@ -143,17 +147,17 @@ function writeHall(k, w) {
   /* the giant: round the robe at five heights and down it in lines, laid on it by how far out the marble comes there */
   if (A.giant) { const m = k.group.getObjectByName('vault:giant'); if (m) { const W = new Script(), p = m.geometry.attributes.position, NA = 48, NY = 56, out = new Float32Array(NA * NY), gx = T.giant.x, gz = T.giant.z;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i) + m.position.x - gx, y = p.getY(i) + m.position.y, z = p.getZ(i) + m.position.z - gz, r = Math.hypot(x, z), j = Math.floor(y - 4), a = Math.floor((Math.atan2(x, -z) / TAU + 1) % 1 * NA); if (j >= 0 && j < NY && r < 13) out[j * NA + a] = Math.max(out[j * NA + a], r); }
-    const R = (a, y) => { const f = ((a / TAU) % 1 + 1) % 1 * NA, i = Math.floor(f), u = f - i, g = (j) => { const c = Math.max(0, Math.min(NY - 1, j)), v = out[c * NA + i % NA] || 8, q = out[c * NA + (i + 1) % NA] || v; return v + (q - v) * u; }, j = Math.floor(y - 4); return Math.max(g(j), g(j + 1), g(j - 1)) + 0.12; }, on = (a, y) => { const r = R(a, y); return [gx + Math.sin(a) * r, y, gz - Math.cos(a) * r]; };
-    for (const y of [16, 30, 44]) W.lane3((s, q) => on(s / 8, y + q * 0.5), 0, TAU * 8, 0.5, 0.5, A.giant, { step: 1.1 }); for (let i = 0; i < 10; i++) { const a = (i + 0.3) / 10 * TAU; W.lane3((s, q) => on(a + q * 0.035, 52 - s), 0, 46, 0.28, 0.42, A.giant, { step: 2 }); } done('giant', W); } }
-  if (A.bridge) { const W = new Script(), B = T.bridge; for (const e of [-1, 1]) W.lane3((s, q) => [e * (B.hw + 0.32), B.y - 0.75 + q * 0.36, B.z0 + s], 0, B.z1 - B.z0, 0.36, 0.36, A.bridge, { step: 4 }); /* the quay's edge, and the coping under the first bell */ W.lane3((s, q) => [-10 + s, T.quay.y + 0.04, T.quay.z - 0.9 + q * 0.3], 0, 20, 0.3, 0.3, A.bridge, { step: 2 }); done('bridge', W); }
+    const R = (a, y) => { const f = ((a / TAU) % 1 + 1) % 1 * NA, i = Math.floor(f), u = f - i, g = (j) => { const c = Math.max(0, Math.min(NY - 1, j)), v = out[c * NA + i % NA] || 8, q = out[c * NA + (i + 1) % NA] || v; return v + (q - v) * u; }, j = Math.floor(y - 4); let v = 0; for (let q = -4; q <= 4; q++) v += Math.max(g(j + q), g(j + q + 1), g(j + q - 1)) / 9; return v + 0.2; }, on = (a, y) => { const r = R(a, y); return [gx + Math.sin(a) * r, y, gz - Math.cos(a) * r]; };
+    for (let i = 0; i < 10; i++) { const a = (i + 0.3) / 10 * TAU; W.lane3((s, q) => on(a + q * 0.035, 52 - s), 0, 46, 0.28, 0.42, A.giant, { step: 2 }); } done('giant', W); } }
+  if (A.bridge) { const W = new Script(), B = T.bridge; for (const e of [-1, 1]) W.lane3((s, q) => [e * (B.hw + 0.32), B.y - 0.75 + q * 0.36, B.z0 + s], 0, B.z1 - B.z0, 0.36, 0.36, A.bridge, { step: 4 }); /* the quay's edge, and the coping under the first bell */ W.lane3((s, q) => [-10 + s, T.quay.y + 0.04, T.quay.z - 0.9 + q * 0.17], 0, 20, 0.17, 0.17, A.bridge, { step: 2 }); done('bridge', W); }
   /* the pillars: a collar round each, and a line up two sides */
   { const W = new Script(), Q = T.pillars, r = Q.r + 0.09; for (const x of Q.xs) for (const z of Q.zs) { W.lane3((s, q) => [x + Math.sin(s / r) * r, T.FLOOR + 2.6 + q * 0.32, z - Math.cos(s / r) * r], 0, TAU * r, 0.32, 0.32, A.pillars, { step: 0.4 }); for (const a of dense ? [0, PI] : [PI]) W.lane3((s, q) => [x + Math.sin(a + q * 0.2) * r, T.FLOOR + 0.6 + s, z - Math.cos(a + q * 0.2) * r], 0, 6, 0.2, 0.3, A.pillars, { step: 3 }); }
     for (const [x, e] of [[T.pass.x0, 1], [T.pass.x1, -1]]) W.lane3((s, q) => [x + e * 0.12, T.FLOOR + 1.7 + q * 0.3, 66 + s], 0, 10, 0.3, 0.3, A.pillars); done('pillars', W); }
   /* the well: eight lines from its foot to the lake's round, and a course of the writing at every storey */
   { const W = new Script(), Q = T.well, r = Q.r - 0.13, P = (a, y) => [Q.x + r * Math.sin(a), y, Q.z - r * Math.cos(a)], holes = [[PI / 2, 0.62, 0, 13.6], [PI, 0.62, 29, 37], [0, 0.72, 55, 67.6]], free = (a, y) => !holes.some(([c, h, lo, hi]) => Math.abs(((a - c + PI) % TAU + TAU) % TAU - PI) < h && y > lo && y < hi);
     const cut = (at, ok, s0, s1, hw, size, str) => { let from = null; const d = 0.7, n = Math.ceil((s1 - s0) / d); for (let i = 0; i <= n + 1; i++) { const s = Math.min(s1, s0 + i * d), g = i <= n && ok(s); if (g && from === null) from = s; if (!g && from !== null) { const e = Math.min(s1, s0 + (i - 1) * d); if (e - from > 0.8) W.lane3(at, from, e, hw, size, str, { step: 0.7 }); from = null; } } };
-    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU, hw = i % 2 ? 0.42 : 0.24; cut((s, q) => P(a + q * hw / r, s), (s) => free(a, s), Q.low + 0.5, Q.top - 0.4, hw, 0.38, A.well); }
-    for (const y of [9.4, 17.6, 24.8, 33.4, 41, 47.8, 54.2, 61.4]) cut((s, q) => P(s / r, y + q * 0.46), (s) => free(s / r, y), 0, TAU * r, 0.46, 0.44, A.well * 1.1);
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU, hw = i % 2 ? 0.42 : 0.24; cut((s, q) => P(a + q * hw / r, s), (s) => free(a, s), Q.low + 0.5, Q.top - 0.4, hw, 0.3, A.well); }
+    for (const y of [9.4, 17.6, 24.8, 33.4, 41, 47.8, 54.2, 61.4]) cut((s, q) => P(s / r, y + q * 0.46), (s) => free(s / r, y), 0, TAU * r, 0.4, 0.34, A.well * 1.1);
     done('well', W); }
   if (A.gallery) { const W = new Script(), Q = T.gallery; for (const [x, e] of [[Q.x0, 1], [Q.x1, -1]]) W.lane3((s, q) => [x + e * 0.12, Q.y + 2.3 + q * 0.3, 67 + s], 0, 24, 0.3, 0.3, A.gallery); done('gallery', W); }
   /* the lowest floor: rounds and spokes about its middle; in A, rings on the wall about the last carving */
@@ -166,7 +170,7 @@ function writeHall(k, w) {
    pit as deep as it is, and the carving is at the gate's foot, where its slit would be */
 function gateBelow(k) {
   const D = T.deep, F = frame(45.6, D.y >= 0 ? 0 : PIT.z, -1, 0), B = D.y, group = k.group, Z = k.zone, was = {}, extra = [];
-  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, seed: 37125, wide: true,
+  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, lit: 1.9, seed: 37125, wide: true,
     rings: [[5.6, 8.4, 1.4, 5, -0.75, PI + 0.75], [9.8, 13.2, 3, 6, -0.6, PI + 0.6], [14.8, 18.6, 5, 7, -0.4, PI + 0.4], [20.6, 25.4, 7.4, 8, -0.3, PI + 0.3, [[2.2, 2.34]]]],
     slabs: [[0.95, 4.6, 0, 9, B - 1, B + 63, 1], [0.95, 4.3, 0, 9, B - 1, B + 55, -1], [4.8, 7.2, 1, 8, B - 1, B + 38, 1], [4.6, 6.9, 1, 8, B - 1, B + 43, -1]],
     slit: { hw: 0.95, y0: B, y1: B + 21, deep: 8, shaft: true }, sign: { y: B + 26, r: 3 } };
@@ -176,8 +180,8 @@ function gateBelow(k) {
   S.ink(0x8a9089); const flat = (x0, x1, za, zb, y) => S.quad([x0, y, za], [x1, y, za], [x1, y, zb], [x0, y, zb], [x0, za], [x1, za], [x1, zb], [x0, zb], 0.8); flat(39, xE, z0, z1, B - 0.02);
   S.ink(0x6f7a75); for (const z of [z0, z1]) { for (let x = 39; x < xE; x += 5) S.quad([x, B, z], [Math.min(xE, x + 5), B, z], [Math.min(xE, x + 5), T.FLOOR, z], [x, T.FLOOR, z], [x, B], [x + 5, B], [x + 5, T.FLOOR], [x, T.FLOOR], 0.85); }
   S.ink(0x394242, 2); S.quad([xE, B, z0], [xE, B, z1], [xE, T.FLOOR, z1], [xE, T.FLOOR, z0], [z0, B], [z1, B], [z1, 4], [z0, 4], 0.7);
-  S.ink(0x9aa198); for (const [z, s] of [[z0, -1], [z1, 1]]) S.block(plain, 38.6, 60, T.FLOOR - 0.1, T.FLOOR + 0.85, z + s * 0.05, z + s * 0.65);
-  for (const s of [-1, 1]) for (const [y, hw] of [[B + 3, 0.5], [B + 9, 0.4], [B + 15, 0.5]]) W.lane3((q, r) => [40 + q, y + r * hw, PIT.z + s * (hz - 0.07)], 0, 18, hw, 0.42, 1.0);
+  S.ink(0x9aa198); for (const [z, s] of [[z0, -1], [z1, 1]]) S.block(plain, 38.6, 62, T.FLOOR - 0.6, T.FLOOR + 0.85, z - s * 0.2, z + s * 1.4);
+  for (const z of [z0, z1]) { const e = z < PIT.z ? -1 : 1; S.ink(0xb2af9f).block(plain, 37.6, 41.4, B, T.FLOOR + 1.6, z - 1.1, z + 1.1); W.lane3((q, r) => [39.5 + r * 0.5, B + 0.6 + q, z - e * 1.14], 0, T.FLOOR - B, 0.5, 0.42, 1.0); W.lane3((q, r) => [37.56, B + 0.6 + q, z + r * 0.5], 0, T.FLOOR - B, 0.5, 0.42, 1.0); }
   const stone = S.mesh('greatgate:b:gate', gateStone('hall')), light = W.mesh('greatgate:b:gate-script', 'hall', 1); group.add(stone, light); extra.push(stone, light); tell('b:gate', stone, light);
   /* what stood where it stands: the pool's east wall and the hall's floor over the pit */
   const cut = (name, keep) => { const m = group.getObjectByName(name); if (!m) return; const n = without(m, keep, name + ':b'); n.onBeforeRender = m.onBeforeRender; group.add(n); extra.push(n); was[name] = m; };
@@ -204,11 +208,11 @@ export const GREATGATE = {
     const on = (w, into) => () => { seasoned(); leaper(200); S.c.glide = true; S.w.flags['vault_gate_' + w] = true; if (into !== undefined) S.w.tide = { in: into, at: -1e9 }; }, out = (w, into) => () => { on(w, into)(); S.w.flags.vault_deep = true; S.w.dead['vault:ice'] = true; };
     const D = T.deep, wake = { open: wear };
     return {
-      'vault-gate-a': { name: 'Draft A: the gate is in the lake', what: 'a draft of two, to choose between: the rock in Ironhaven’s lake is water’s great gate, rings of carved stone going down into the water with its writing alight on them. You stand on the old paved way at low water. Walk to the slit and go in (E): the writing runs all through the Vault', hour: 7, zone: 'ironhaven', say: 'Walk up to it, and go in.', at: facing(457, 14, LAKE.x, LAKE.z), setup: on('a'), ...wake },
+      'vault-gate-a': { name: 'Draft A: the gate is in the lake', what: 'a draft of two, to choose between: the rock in Ironhaven’s lake is water’s great gate, rings of carved stone going down into the water with its writing alight on them. You stand on the old paved way at low water. Walk to the slit and go in (E): the writing runs all through the Vault', hour: 17, zone: 'ironhaven', say: 'Walk up to it, and go in.', at: facing(457, 14, LAKE.x, LAKE.z), setup: on('a'), ...wake },
       'vault-gate-a-night': { name: 'Draft A: from the city’s bridge, by night', what: 'the same gate from the causeway into Ironhaven, half a kilometre off over the water, after dark', hour: 22.5, zone: 'ironhaven', say: 'Look east, over the water.', at: facing(3.6, 100, LAKE.x, LAKE.z), y: 218.7, setup: on('a'), ...wake },
       'vault-gate-a-hall': { name: 'Draft A: the hall', what: 'the first bell, in draft A. Strike it: the light runs out from it along every line of the writing as the water goes', hour: 12, zone: 'iron-vault', say: 'Strike the bell.', at: [2.4, -58.6, -2.35], y: 60, setup: on('a', true) },
       'vault-gate-b': { name: 'Draft B: the gate is at the bottom', what: 'a draft of two, to choose between: at the bottom of the last pool, the water gone. A great gate stands in the rock before you, up through the floor over your head, and the last carving is at its foot. The Vault was built over it', hour: 12, zone: 'iron-vault', say: 'Walk up to it, and look up.', at: [D.x - 14, D.z, -PI / 2], y: D.y, setup: out('b', false) },
-      'vault-gate-b-outside': { name: 'Draft B: the outside', what: 'the Vault’s outside in draft B: old mended stonework, with a few stones of some greater thing built into it, still faintly lit', hour: 7, zone: 'ironhaven', say: 'Look at the stones round the door.', at: facing(465, 44, 470, 76), setup: on('b'), ...wake },
+      'vault-gate-b-outside': { name: 'Draft B: the outside', what: 'the Vault’s outside in draft B: old mended stonework, with a few stones of some greater thing built into it, still faintly lit', hour: 17, zone: 'ironhaven', say: 'Look at the stones round the door.', at: facing(465, 44, 470, 76), setup: on('b'), ...wake },
       'vault-gate-b-hall': { name: 'Draft B: the hall', what: 'the first bell, in draft B. Strike it: as the water goes, the head of something stands up out of it', hour: 12, zone: 'iron-vault', say: 'Strike the bell, and watch the far side.', at: [2.4, -58.6, -2.35], y: 60, setup: on('b', true) },
     };
   },

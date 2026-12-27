@@ -20,9 +20,9 @@ export const frame = (x, z, nx, nz) => { const l = Math.hypot(nx, nz), a = nx / 
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export class Stone {
-  constructor(seed = 3712) { this.p = []; this.n = []; this.c = []; this.u = []; this.s = seed >>> 0; this.col = [1, 1, 1]; this.k = 0; }
+  constructor(seed = 3712, lit = 1) { this.lit = lit; this.p = []; this.n = []; this.c = []; this.u = []; this.s = seed >>> 0; this.col = [1, 1, 1]; this.k = 0; }
   rnd() { this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0; return this.s / 4294967296; }
-  ink(hex, kind = 0) { const c = new THREE.Color(hex); this.col = [c.r, c.g, c.b]; this.k = kind; return this; }
+  ink(hex, kind = 0) { const c = new THREE.Color(hex); this.col = [c.r * this.lit, c.g * this.lit, c.b * this.lit]; this.k = kind; return this; }
   tri(a, b, c, ua, ub, uc, k = 1) {
     const e = sub(b, a), f = sub(c, a), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-6) return;
     for (const [q, w] of [[a, ua], [b, ub], [c, uc]]) { this.p.push(q[0], q[1], q[2]); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.c.push(this.col[0] * k, this.col[1] * k, this.col[2] * k); this.u.push(w[0], w[1], this.k); }
@@ -66,10 +66,10 @@ const FACE = /* glsl */`
         float lich = smoothstep(0.66, 0.8, n2 + 0.2 * n3 - 0.06); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.24, 1.1) + 0.03, lich * 0.45);
         MOSS
       } else if (vU.z < 1.5) {
-        float bed = texture2D(noiseTex, vec2((wp.x - wp.z) * 0.006, wp.y * 0.09)).g; diffuseColor.rgb *= (0.62 + 0.62 * bed) * (0.82 + 0.3 * texture2D(noiseTex, vec2(wp.x + wp.y, wp.z) * 0.09).b);
-        float gr = smoothstep(0.62, 0.86, nn.y + 0.25 * (texture2D(noiseTex, wp.xz * 0.05).r - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.115, 0.036) * (0.75 + 0.6 * texture2D(noiseTex, wp.xz * 0.21).g), gr);
+        float bed = texture2D(noiseTex, vec2((wp.x - wp.z) * 0.006, wp.y * 0.09)).g; diffuseColor.rgb *= (0.7 + 0.6 * bed) * (0.82 + 0.3 * texture2D(noiseTex, vec2(wp.x + wp.y, wp.z) * 0.09).b);
+        float gr = smoothstep(0.42, 0.62, nn.y + 0.25 * (texture2D(noiseTex, wp.xz * 0.05).r - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.115, 0.036) * (0.75 + 0.6 * texture2D(noiseTex, wp.xz * 0.21).g), gr);
       } else diffuseColor.rgb *= 0.8 + 0.4 * n2;`;
-const MOSS = `float moss = max(smoothstep(0.35, 0.8, nn.y) * smoothstep(0.3, 0.55, n2 + 0.2 * n1), smoothstep(0.62, 0.8, texture2D(noiseTex, wp.xy * 0.03 + wp.z * 0.021).r + 0.12 * n3) * smoothstep(0.35, 0.6, n2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.145, 0.045) * (0.7 + 0.6 * n3), moss * 0.78);`;
+const MOSS = `float moss = max(smoothstep(0.35, 0.8, nn.y) * smoothstep(0.22, 0.48, n2 + 0.2 * n1), smoothstep(0.62, 0.8, texture2D(noiseTex, wp.xy * 0.03 + wp.z * 0.021).r + 0.12 * n3) * smoothstep(0.35, 0.6, n2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.145, 0.045) * (0.7 + 0.6 * n3), moss * 0.78);`;
 const made = {};
 export function gateStone(where) {
   if (made[where]) return made[where]; const hall = where === 'hall';
@@ -124,8 +124,8 @@ void main(){
     float cellK = smoothstep(0.18 - e, 0.18 + e, gf.x) * smoothstep(0.82 + e, 0.82 - e, gf.x) * smoothstep(0.1 - e, 0.1 + e, gf.y) * smoothstep(0.9 + e, 0.9 - e, gf.y);
     float glyph = min(step(0.5, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + (1.0 - smoothstep(0.07, 0.07 + e, abs(gf.x - 0.5))) * step(0.4, r2), 1.0) * cellK;
     /* a row is written in lengths, with gaps, as a line of working is */
-    float len = floor(g.y / 7.0), word = step(0.36, texture2D(noiseTex, vec2(gc.x * 0.173, len * 0.0917) + 0.2).a + 0.12 * step(fract(g.y / 7.0), 0.4));
-    k = mix(glyph, 0.36, smoothstep(0.35, 0.9, fw)) * mix(0.1, 1.0, word); a = 0.42 * smoothstep(1.0, 0.9, abs(vR.y) / vR.z);
+    float len = floor(g.y / 7.0), word = step(0.47, texture2D(noiseTex, vec2(gc.x * 0.173, len * 0.0917) + 0.2).a + 0.1 * step(fract(g.y / 7.0), 0.4));
+    k = mix(glyph, 0.36, smoothstep(0.35, 0.9, fw)) * mix(0.05, 1.0, word); a = 0.3 * smoothstep(1.0, 0.9, abs(vR.y) / vR.z);
     float ph = fract(q.y / 26.0 - uTime * (0.16 + 0.12 * fract(gc.x * 0.37)) + fract(gc.x * 0.618)); run = smoothstep(0.0, 0.02, ph) * smoothstep(0.3, 0.0, ph);
   } else {
     float w = fwidth(vR.y) / vR.z; k = min(1.0, 1.4 / (1.0 + w)); float ph = fract(vR.x / 40.0 - uTime * 0.22 + lane * 0.618); run = smoothstep(0.0, 0.02, ph) * smoothstep(0.24, 0.0, ph); k *= 0.75;
@@ -136,6 +136,7 @@ void main(){
   vec3 V = cameraPosition - vW; float dist = length(V); float through = V.y > deep ? dist * max(deep, 0.0) / max(V.y, 0.01) : dist; float seen = exp(-max(through, 0.0) * ${hall ? '0.026' : '0.05'}); 
   float slant = mix(0.35, 1.0, smoothstep(0.02, 0.3, abs(V.y) / dist));
   str *= mix(1.0, ${hall ? '1.9' : '1.7'} * seen * (cameraPosition.y > uTide ? slant : 1.0), sunk); a *= 1.0 - sunk;
+  ${hall ? '' : 'str *= mix(0.85, 1.0, uNight);   /* by day the sun is on the stone, and the writing is quieter than it is */'}
   /* the wet line: where the water stands on it, it flares */
   str *= 1.0 + 1.4 * exp(-pow(deep / 0.35, 2.0));
   vec3 col = mix(uCol, uCol * vec3(1.25, 1.04, 1.02) + 0.05, clamp(run + bell * 0.4, 0.0, 1.0)) * k * str; col = applyFog(col, vW) - applyFog(vec3(0.0), vW);
