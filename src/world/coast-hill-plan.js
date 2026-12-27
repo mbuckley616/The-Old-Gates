@@ -66,6 +66,9 @@ export const WALLS = RAW;
 /* the bastion the court stands on: how high the ground is at its foot, by the way round (0 is east, a quarter is south) */
 export function footOf(a) { const c = Math.cos(a), s = Math.sin(a), open = smooth(0.42, 0.72, c), low = s > 0 ? lerp(53, 54.5, sat(s)) : lerp(53, 60, sat(-s)); return lerp(low, TOP, open); }
 
+/* the wall fountain in the elbow of the west turn (coast-hill-finds.js): its wall’s face, and the level ground before it */
+export const FOUNT = { x: 174, z: -522, y: 45 };
+
 /* ---------------- the ground ---------------- */
 export const BOX = [112, 668, -676, -470];
 const NX = (BOX[1] - BOX[0]) / 2 + 1, NZ = (BOX[3] - BOX[2]) / 2 + 1; let G2 = null, HELD = null;
@@ -80,6 +83,7 @@ function pin(x, z) {
   for (const w of WALLS) if (!off(x, z, w.box, 8)) for (let i = 1; i < w.pts.length; i++) { const a = w.pts[i - 1], b = w.pts[i]; if (Math.min(a.x, b.x) > x + 8 || Math.max(a.x, b.x) < x - 8 || Math.min(a.z, b.z) > z + 8 || Math.max(a.z, b.z) < z - 8) continue; const q = seg(x, z, a, b); if (q.out > 0.6) continue; const y = lerp(a.y, b.y, q.t), f = lerp(a.f, b.f, q.t); if (y - f < 0.5) continue; if (q.o >= -3 && q.o <= 2.1) lo = lo === null ? f : Math.min(lo, f); else if (q.o > 2.1 && q.o < 5.2) hi = y; }
   if (lo !== null) return lo; if (hi !== null) return hi;
   if (x >= FRONT.x0 - 1 && x <= FRONT.x1 + 1) for (let k = 0; k < 3; k++) if (z < FRONT.z[k] - 2 && z > FRONT.z[k + 1]) return FRONT.y[k];
+  if (x > 168.6 && x < 177 && Math.abs(z - FOUNT.z) < 4.2) return FOUNT.y;
   { const dx = x - M.x, dz = z - M.z, r = Math.hypot(dx, dz), f = footOf(Math.atan2(dz, dx)); if (r < 41.6) return TOP; if (r < 48.5) return f > 65.9 ? TOP : f; }
   let y = null, b = 1e9; for (const L of LANES) if (!off(x, z, L.box, L.half + 2)) { const n = near(L, x, z); if (n.d < L.half + 1.6 && n.d < b) { b = n.d; y = n.y; } } if (y !== null) return y;
   for (const [L, i0, i1, l, r] of PLOTS) if (!off(x, z, L.box, 24)) { const n = near(L, x, z, i0, i1); if (n.d === Math.abs(n.side) && n.side >= l && n.side <= r && n.d < b) { b = n.d; y = n.y; } }
