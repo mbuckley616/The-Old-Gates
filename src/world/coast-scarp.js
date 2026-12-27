@@ -10,9 +10,9 @@ import { buildFalls, buildRoom, roomHoles } from './coast-scarp-falls.js';
 /* the turf where everyone who comes this way walks out to look: a track off the road, and the edge itself worn thin */
 const EDGE = P.PLAN.lip;
 function paint(T) {
-  T.stroke(T.pts([[-714, -338], [-696, -342], [-672, -346], [EDGE.x - 2, EDGE.z]]), 3.4, '#5a0000', 1.6);
+  T.stroke(T.pts([[-714, -338], [-696, -342], [-672, -346], [EDGE.x - 2, EDGE.z]]), 3.4, '#b00000', 1.8);
   { const W = []; for (let z = P.LEDGE.from[1]; z <= P.LEDGE.to[1]; z += 8) W.push([P.ledgeAt(z)[0], z]); W.push([-572, -76], [-573, -50]); T.stroke(T.pts(W), 2.2, '#600000', 0.8); }   /* the path to the falls */
-  for (const [x, z, r, c] of [[-3, 0, 8, '#4a0000'], [-2, 9, 6, '#400000'], [-3, -10, 6, '#400000']]) T.disc(EDGE.x + x, EDGE.z + z, r, c, 2.5);
+  for (const [x, z, r, c] of [[-3, 0, 7, '#820000'], [-2, 9, 5, '#5c0000'], [-3, -10, 5, '#5c0000'], [-1, 17, 3, '#600000']]) T.disc(EDGE.x + x, EDGE.z + z, r, c, 2.5);
 }
 
 const NOTE = { stone: 0xb3a684, cap: 0x9a8d6d };

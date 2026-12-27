@@ -11,13 +11,15 @@ import { nearFar } from './ironhaven-outside-kit.js';
 const C = { light: 0xdccaa4, stone: 0xc9b58e, dark: 0xa08d6c, tile: 0xb0593a, tile2: 0x9c4e33, wood: 0x5c4230, iron: 0x2e2c2a, sett: [0xb0a183, 0xa4957a, 0xbaab8c], cope: 0xd8c8a4 };
 export const HALF = 2.9, GATE = P.PLAN.gate;
 /* the road's middle every 2.5 m from the gatehouse down, its turns rounded; `t`: along it, one long */
-const LINE = (() => {
+export const LINE = (() => {
   const Z = P.ZIG.map((p) => [p[0], p[1]]), out = [];
   for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 2.5)); for (let k = i === 1 ? 0 : 1; k <= n; k++) out.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); }
-  for (let r = 0; r < 3; r++) { const Q = out.map((p) => p.slice()); for (let i = 1; i < out.length - 1; i++) for (const c of [0, 1]) out[i][c] = (Q[i - 1][c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; }
+  for (let r = 0; r < 9; r++) { const Q = out.map((p) => p.slice()); for (let i = 1; i < out.length - 1; i++) for (const c of [0, 1]) out[i][c] = (Q[i - 1][c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; }
   return out.map((p, i) => { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { x: p[0], z: p[1], tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l }; });
 })();
 const FIRST = LINE.reduce((b, q, i) => (Math.hypot(q.x - GATE.x, q.z - GATE.z) < Math.hypot(LINE[b].x - GATE.x, LINE[b].z - GATE.z) ? i : b), 0) - 3;
+/* a face that looks up, whichever way round it was handed (the inside of a hairpin folds over) */
+const up = (M, a, b, c, d) => ((b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]) > 0 ? M.quad(a, b, c, d) : M.quad(a, d, c, b));
 /* how far a place is from the road, leaving out the stretch about `i` */
 const clear = (x, z, i) => { let m = 1e9; for (let k = FIRST; k < LINE.length; k++) if (Math.abs(k - i) > 3) m = Math.min(m, Math.hypot(x - LINE[k].x, z - LINE[k].z)); return m; };
 
@@ -29,7 +31,7 @@ export function buildRoad(g, zone) {
     const a = LINE[i], b = LINE[i + 1], drain = i % 18 === 4, D = [-HALF, -2.3, 0, 2.3, HALF];
     for (let k = 0; k < 4; k++) {
       const edge = k === 0 || k === 3; pave.ink(drain ? C.dark : edge ? C.cope : R.pick(C.sett), edge || drain ? SURF.slab : SURF.stone, 0.1);
-      const p = across(a, D[k]), q = across(a, D[k + 1]), r = across(b, D[k + 1]), s = across(b, D[k]); pave.quad(p, s, r, q);
+      const p = across(a, D[k]), q = across(a, D[k + 1]), r = across(b, D[k + 1]), s = across(b, D[k]); up(pave, p, q, r, s);
     }
   }
   const road = pave.mesh('coast:scarp:paving'); g.add(road);

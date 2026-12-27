@@ -70,7 +70,7 @@ const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { con
    shade; and a rising edge hides the country until the last dozen metres. Keep the edge and the drop as they are */
 export const SHOULDER = { z: -345, half: 48, out: 14, face: 116, foot: 189.3, rise: 4.6, from: -46, level: -7 };
 const shoulder = (z) => smooth(SHOULDER.half + 42, SHOULDER.half, Math.abs(z - SHOULDER.z));
-const shoulderY = (s) => SHOULDER.foot + SHOULDER.rise * smooth(SHOULDER.from - 8, SHOULDER.level, s);
+const shoulderY = (s) => SHOULDER.foot + SHOULDER.rise * smooth(SHOULDER.from - 8, SHOULDER.level, s) + 0.55 * smooth(-9, 0, s);   /* and tips up to the sun in its last strides */
 
 /* ---- the great scarp: the lip's x at z; its face is FACE wide, lip to foot ---- */
 const lipAt = (z) => -636 + 34 * Math.sin(z * 0.0051 + 0.6) + fbm(z * 0.011, 4.4, 3, 921) * 26 + SHOULDER.out * shoulder(z);
