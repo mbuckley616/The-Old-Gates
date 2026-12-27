@@ -45,12 +45,12 @@ function houses(g, zone) {
 }
 /* the hill is grass but for its lanes, the Court’s north side and what stands about the top */
 function paint(T) {
-  T.grass([[104, -477], [494, -477], [648, -477], [648, -690], [104, -690]]);
+  T.grass([[104, -470], [366, -470], [372, -477], [494, -477], [648, -477], [648, -690], [104, -690]]);
   for (const L of H.LANES) T.stroke(T.pts(L.map((q) => [q.x, q.z])), L.half * 2 + 0.6, '#00c800', 0.4);
   for (const w of H.WALLS) if (w.walk) T.stroke(T.pts(w.pts.map((q) => [q.x + q.nx * 2.4, q.z + q.nz * 2.4])), 4.6, '#00c800', 0.4);   /* and the way along each wall’s top */
   { const c = Math.cos(GARDEN.yaw), k = Math.sin(GARDEN.yaw), e = (b) => [GARDEN.x + b * k, GARDEN.z + b * c]; T.stroke(T.pts([e(-5.6), e(6.2)]), 11.6, '#00c800', 0.4); }
   T.stroke(T.pts([[H.FOUNT.x - 4.6, H.FOUNT.z], [H.FOUNT.x + 0.4, H.FOUNT.z]]), 6.4, '#00c800', 0.4); T.disc(DIAL.x, DIAL.z, 5.6, '#00c800', 0.4); T.stroke(T.pts([[478, DIAL.z], [488, DIAL.z]]), 7.6, '#00c800', 0.4);
-  T.disc(H.M.x, H.M.z, 40, '#00c000', 0.5); T.bare([{ box: [386, 490, -490, -474] }]);
+  T.disc(H.M.x, H.M.z, 40, '#00c000', 0.5); T.bare([{ box: [373, 490, -490, -474] }]);
 }
 function build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), root = new THREE.Object3D(), fine = new THREE.Group(); root.name = 'coast:hill'; fine.name = 'coast:hill:fine';
