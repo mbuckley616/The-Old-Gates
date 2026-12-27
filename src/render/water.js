@@ -18,7 +18,7 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
 const FRAG = /* glsl */`
 ${HEAD}
 ${FOG}
-uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon;
+uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uAway; uniform float uBank; uniform float uNight;
 varying vec3 vW;
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
@@ -59,7 +59,10 @@ void main(){
   vec3 V = normalize(cameraPosition - vW);
   float fres = 0.025 + 0.975 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
-  vec3 sky = mix(uHorizon, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.45));
+  /* in a region with a light of its own the low sky away from the sun has its own colour (render/sky.js, away): the water gives back that one, and meets it
+     at the horizon, or an evening's sea to the east was a mauve slab with a hard edge under a blue sky (Session 3758) */
+  vec3 low = mix(uHorizon, mix(uAway, uHorizon, smoothstep(-0.75, 0.75, dot(normalize(-V.xz + 1e-5), normalize(uSunDir.xz + 1e-5)))), uBank);
+  vec3 sky = mix(low, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.45));
   vec3 lit = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28;
 #ifdef RIVER
   vec3 body = mix(vShallow, vDeep, 1.0 - exp(-depth * 2.2)) * lit;
@@ -93,12 +96,13 @@ void main(){
 #endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);
   float alpha = clamp(0.3 + depth * 1.1 + fres + foam * 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(applyFog(col, vW), alpha);
+  col = applyFog(col, vW); if (uBank > 0.0) col = mix(col, mix(low * vec3(0.8, 0.9, 1.0), low, smoothstep(2500.0, 8000.0, dist)), uBank * (1.0 - uNight) * 0.95 * smoothstep(700.0, 5000.0, dist));
+  gl_FragColor = vec4(col, alpha);
 }`;
 
 export class Water {
   constructor(scene, sky) {
-    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon };
+    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank };
     for (const k in U) u[k] = U[k];
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     const g = new THREE.PlaneGeometry(16000, 16000, 1, 1); g.rotateX(-Math.PI / 2);

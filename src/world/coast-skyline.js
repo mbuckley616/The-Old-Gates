@@ -110,7 +110,7 @@ function light() {
   shadeU.uR.value.copy(s._r); shadeU.uUp.value.copy(s._u); shadeU.uAt.value.copy(s.sun.target.position); shadeU.uBox.value = s.sun.castShadow ? s.range : 0;   /* the sun's own shadows are drawn inside this square, and these from its edge */
   shadeU.uDark.value = 0.6 * smooth(0, 0.09, sunward.y) * (1 - (G.weather && G.weather.now ? sat(G.weather.now.cloud + G.weather.now.mist) : 0));
   smokeU.uC.value.copy(U.uFogColor.value).lerp(U.uSunColor.value, 0.12).multiplyScalar(1.05); smokeU.uK.value = 0.45;
-  isleF.value.copy(U.uFogColor.value).multiplyScalar(1.04); isleC.value.copy(U.uFogColor.value).multiply(BLUE);
+  isleF.value.copy(U.uFogColor.value).lerp(s.mat.uniforms.uAway.value, 0.85 * s.mat.uniforms.uBank.value).multiplyScalar(1.04); isleC.value.copy(U.uFogColor.value).multiply(BLUE);
 }
 const BLUE = new THREE.Color(0.3, 0.42, 0.6);
 
