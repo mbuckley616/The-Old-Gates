@@ -24,12 +24,14 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (x, a = 0, b = 1) => Mat
    `off`: pieces broken off an end, [ring, which end, how far, how long] in degrees; `open`: how far the rings stand apart awake, a ring; `rock`: how they
    move awake, degrees and how often; `run`: how the light goes: + outward, − inward; `flow`: the stripe's length and pace; `ink`: the stone, dark and pale; `worn`: how round */
 export const KIN = {
-  wind: { light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.036, rock: [1.1, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
-    rings: [[0.115, 0.26, 40, 146, 0.44, 9], [0.262, 0.43, 57, 128, 0.4, -7], [0.432, 0.615, 64, 121, 0.36, 5], [0.617, 0.81, 70, 113, 0.32, -4], [0.812, 1, 66, 106, 0.28, 6]],
-    off: [[4, 1, 5, 7], [4, 1, 16, 3.5], [3, 0, 4, 6], [3, 1, 5, 4], [4, 0, 6, 3], [2, 1, 6, 5]] },
+  wind: { light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
+    spine: [[-0.175, -0.012, -0.36, 1.02, 0.62, 0], [0.012, 0.165, -0.36, 0.74, 0.6, 0.015], [0.016, 0.16, 0.8, 0.98, 0.56, -0.05]],
+    rings: [[0.24, 0.37, -26, 52, 0.4, -9], [0.39, 0.54, -8, 60, 0.38, 8], [0.56, 0.72, 14, 66, 0.35, -7], [0.74, 0.9, 32, 70, 0.32, 6], [0.92, 1.1, 46, 73, 0.29, -5]],
+    off: [[4, 0, 5, 6], [4, 0, 15, 3], [3, 0, 6, 5], [2, 0, 7, 5], [1, 0, 9, 5]], far: [[0.39, 0.54, 128, 158, 0.36, 10], [0.74, 0.9, 112, 126, 0.3, -8]] },
   water: { light: GLOW.water, ink: [0x6f7a74, 0xa3aa9e], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
-    rings: [[0.13, 0.29, 60, 236, 0.5, 6], [0.292, 0.47, 34, 214, 0.48, 9], [0.472, 0.66, 14, 196, 0.46, 12], [0.662, 0.83, 4, 172, 0.42, 14]],
-    off: [[3, 0, 5, 7], [3, 0, 18, 4], [2, 0, 6, 5], [1, 0, 8, 5]] },
+    spine: [[-0.15, -0.012, -0.36, 0.33, 0.62, 0.05], [0.012, 0.15, -0.36, 0.46, 0.62, 0.02]],
+    rings: [[0.21, 0.35, -34, 206, 0.52, 6], [0.37, 0.54, 4, 198, 0.52, 8], [0.56, 0.76, 34, 193, 0.5, 10], [0.79, 1.06, 58, 190, 0.48, 11]],
+    off: [[3, 0, 4, 6], [3, 0, 13, 3.5], [3, 0, 21, 2], [2, 0, 6, 6], [2, 0, 17, 3], [1, 0, 9, 7]], far: [] },
 };
 export const kinOf = (magic) => KIN[magic] || KIN.wind;
 /* how far the rings reach from the socket, and how high the socket is, metres */
@@ -37,7 +39,7 @@ export const FORMS = { great: { r: 5.3, up: 1.45 }, small: { r: 2.7, up: 1.3 }, 
 
 /* ---- the shape: corners, with their own measure (`aU`: metres along a ring, metres across it, what the surface is; `aV`: how far out, 0 to 1, and which ring) */
 const hash = (a, b, c) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1442695041); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
-class Cut {
+export class Cut {
   constructor(R) { this.R = R; this.p = []; this.n = []; this.u = []; this.v = []; }
   tri(a, b, c, k, n) { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...m); if (l < 1e-7) return; m = m.map((q) => q / l);
     [a, b, c].forEach((q, i) => { this.p.push(q[0], q[1], q[2]); const w = n ? n[i] : m; this.n.push(w[0], w[1], w[2]); this.u.push(q[3] || 0, q[4] || 0, k); this.v.push(Math.hypot(q[0], q[1]) / this.R, this.ring || 0); }); }
@@ -47,13 +49,13 @@ class Cut {
     const W = r1 - r0, c = Math.min(o.worn || 0.05, W * 0.2, d * 0.3), m = c + W * 0.09, sunk = Math.min(0.055, d * 0.16), nr = Math.max(3, Math.round(W / 0.2)), h = d / 2, jag = o.jag ?? 0.32;
     const tear = (r, z, e) => (jag ? (hash(Math.floor(r * 3.1 + 40), Math.floor(z * 4.3 + 40), seed + e * 17) - 0.5) * jag * 1.5 + (hash(Math.floor(r * 9), Math.floor(z * 9 + 90), seed + e * 31) - 0.5) * jag * 0.45 : 0) / Math.max(r, 0.3);
     /* the section, round from the inner edge over the front (−z), the outer edge and the back: [r, z, what the stretch up to it is] */
-    const L = [[r0, -h + c, 0], [r0 + c, -h, 0], [r0 + m, -h, 0], [r0 + m, -h + sunk, 0]]; for (let i = 1; i <= nr; i++) L.push([r0 + m + (W - 2 * m) * i / nr, -h + sunk, 1]); L.push([r1 - m, -h, 0], [r1 - c, -h, 0], [r1, -h + c, 0], [r1, h - c, 3], [r1 - c, h, 0], [r1 - m, h, 0], [r1 - m, h - sunk, 0]);
+    const L = [[r0, -h + c, 0], [r0 + c, -h, 0], [r0 + m, -h, 0], [r0 + m, -h + sunk, 0, 1]]; for (let i = 1; i <= nr; i++) L.push([r0 + m + (W - 2 * m) * i / nr, -h + sunk, 1]); L.push([r1 - m, -h, 0], [r1 - c, -h, 0], [r1, -h + c, 0], [r1, h - c, 3], [r1 - c, h, 0], [r1 - m, h, 0], [r1 - m, h - sunk, 0, 1]);
     for (let i = nr - 1; i >= 0; i--) L.push([r0 + m + (W - 2 * m) * i / nr, h - sunk, 1]); L.push([r0 + m, h, 0], [r0 + c, h, 0], [r0, h - c, 0], [r0, -h + c, 3]);
-    const rm = (r0 + r1) / 2, n = Math.max(2, Math.round((a1 - a0) * rm / 0.3)), at = (q, u) => { const a = mix(a0 - tear(q[0], q[1], 0), a1 + tear(q[0], q[1], 1), u); return [Math.cos(a) * q[0], Math.sin(a) * q[0], q[1], a * rm, q[0] - rm, a]; };
-    for (let j = 1; j < L.length; j++) { const A = L[j - 1], B = L[j], dr = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dr, dz) || 1, nr_ = dz / l, nz = -dr / l, N = (a) => [-Math.cos(a) * nr_ * -1, Math.sin(a) * nr_, nz].map((q, i) => (i < 2 ? q : q));
+    const rm = (r0 + r1) / 2, wide = W - 2 * m, rows = Math.max(1, Math.round(wide / (o.sign || 0.23))), n = Math.max(!o.straight && a1 - a0 > 6 ? 30 : 2, Math.round((a1 - a0) * (o.straight ? 1 : (r0 + r1) / 2) / (o.straight ? 1.2 : 0.3))), st = o.straight, T = (r, z, e) => tear(r, z, e) * (st ? Math.max(r, 0.3) : 1), at = (q, u) => { const a = mix(a0 - T(q[0], q[1], 0), a1 + T(q[0], q[1], 1), u); return [st ? q[0] : Math.cos(a) * q[0], st ? a : Math.sin(a) * q[0], q[1], st ? a : a * rm, q[2] === 1 || q[3] ? (q[0] - r0 - m) / wide * rows * (o.sign || 0.23) : q[0] - rm, a]; };
+    for (let j = 1; j < L.length; j++) { const A = L[j - 1], B = L[j], dr = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dr, dz) || 1, nr_ = dz / l, nz = -dr / l, N = (a) => (st ? [nr_, 0, nz] : [Math.cos(a) * nr_, Math.sin(a) * nr_, nz]);
       for (let i = 0; i < n; i++) { const p = at(A, i / n), q = at(B, i / n), r = at(B, (i + 1) / n), s = at(A, (i + 1) / n), g = (w) => { const v = N(w[5]); return [v[0], v[1], v[2]]; }; this.quad(p, q, r, s, B[2], [g(p), g(q), g(r), g(s)]); } }
     /* the ends: the break itself, finer than the faces, darker in its hollows */
-    for (const e of [0, 1]) { const zs = [-h, -h / 2, 0, h / 2, h], k = nr + 2, P = []; for (let i = 0; i <= k; i++) { const r = r0 + W * i / k; P.push(zs.map((z) => { const zz = clamp(z, -h + (i === 0 || i === k ? c : 0), h - (i === 0 || i === k ? c : 0)), edge = i === 0 || i === k || Math.abs(z) === h, t = tear(r, zz, e) - (edge ? 0 : (hash(i, z * 40, seed + e) - 0.3) * jag * 0.35 / Math.max(r, 0.3)), a = e ? a1 + t : a0 - t; return [Math.cos(a) * r, Math.sin(a) * r, zz, r * 1.3, zz * 1.3]; })); }
+    for (const e of [0, 1]) { const zs = [-h, -h / 2, 0, h / 2, h], k = nr + 2, P = []; for (let i = 0; i <= k; i++) { const r = r0 + W * i / k; P.push(zs.map((z) => { const zz = clamp(z, -h + (i === 0 || i === k ? c : 0), h - (i === 0 || i === k ? c : 0)), edge = i === 0 || i === k || Math.abs(z) === h, t = T(r, zz, e) - (edge ? 0 : (hash(i, z * 40, seed + e) - 0.3) * jag * 0.35 / (st ? 1 : Math.max(r, 0.3))), a = e ? a1 + t : a0 - t; return [st ? r : Math.cos(a) * r, st ? a : Math.sin(a) * r, zz, r * 1.3, zz * 1.3]; })); }
       for (let i = 0; i < k; i++) for (let z = 0; z < 4; z++) e ? this.quad(P[i][z], P[i][z + 1], P[i + 1][z + 1], P[i + 1][z], 2) : this.quad(P[i][z], P[i + 1][z], P[i + 1][z + 1], P[i][z + 1], 2); }
     return this;
   }
@@ -98,10 +100,10 @@ const LIGHT = /* glsl */`{
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + vV.y * 1.7, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
   float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.1 + 0.95 * sleep + lit * (0.5 + 0.7 * run), awake = 0.85 + 1.5 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
-  float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * night + uSt.z * (1.6 + 2.6 * run);
+  float asleep = 0.1 + 0.95 * sleep + lit * (0.5 + 0.7 * run), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
+  float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 0.7, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
-  if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.055 * (0.3 + uSt.x + uSt.z));
+  if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
   else if (vU.z > 2.5) { float gap = mix(0.12 * lit, 0.75, uSt.x) * (1.0 - 0.6 * uSt.w) + uSt.z * 1.6; outgoingLight += c * gap * night * (0.35 + 0.4 * run); }
 }`;
 const col = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
@@ -116,17 +118,19 @@ export function stoneOf(K, o) {
 /* ---- one of them, built. `o`: earnStone's own (game/earned.js). Its middle, its socket, is the group's own origin raised by `up` */
 export function buildOldStone(o) {
   const K = kinOf(o.magic), F = FORMS[o.form || 'great'], flat = o.form === 'flat', r = o.size || F.r, up = F.up, g = new THREE.Group(), yaw = o.yaw || 0, y = o.y; g.name = o.id;
-  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const mat = stoneOf(K, { size: flat ? 0.13 : r > 4 ? 0.23 : 0.155, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
+  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const sign = flat ? 0.13 : r > 4 ? 0.23 : 0.155, mat = stoneOf(K, { size: sign, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
   if (flat) turn.rotation.x = -PI / 2;
   K.rings.forEach((q, i) => {
-    const C = new Cut(r); C.ring = i + 1; const seed = K.seed * 100 + i * 7, o2 = { worn: K.worn * Math.min(1, r / 4) }, d = (flat ? F.thick : q[4] * r / 5.3 * 1.25);
-    if (flat) C.arc(q[0] * r, q[1] * r - 0.02, 0, TAU, o.thick || F.thick, seed, { jag: 0, worn: 0.03 });
+    const C = new Cut(r); C.ring = i + 1; const seed = K.seed * 100 + i * 7, o2 = { worn: K.worn * Math.min(1, r / 4), sign }, d = (flat ? F.thick : q[4] * r / 5.3 * 1.25);
+    if (flat) C.arc(q[0] * r, q[1] * r - 0.02, 0, TAU, o.thick || F.thick, seed, { jag: 0, worn: 0.03, sign });
     else { C.arc(q[0] * r, q[1] * r, q[2] * D, q[3] * D, d, seed, { ...o2, jag: 0.34 * r / 5.3 + 0.1 }); for (const [n, e, gap, len] of K.off) if (n === i) { const s = e ? 1 : -1, a = (e ? q[3] : q[2]) + s * gap, b = a + s * len, k = 0.62 + 0.3 * hash(n, gap, 5), m = (q[0] + q[1]) / 2, w = (q[1] - q[0]) / 2 * k; C.arc((m - w) * r, (m + w) * r, Math.min(a, b) * D, Math.max(a, b) * D, d * 0.8, seed + gap, { ...o2, jag: 0.4 * r / 5.3 }); } }
+    if (!flat && i < K.far.length) { const w = K.far[i]; C.arc(w[0] * r, w[1] * r, w[2] * D, w[3] * D, w[4] * r / 5.3 * 1.25, seed + 3, { ...o2, jag: 0.4 * r / 5.3 }); }
     const m = C.mesh(o.id + ':ring' + i, mat), mid = ((q[2] + q[3]) / 2) * D; turn.add(m); list.push({ m, q, i, dir: flat ? [0, 0] : [Math.cos(mid), Math.sin(mid)], slip: q[5] * D });
   });
-  /* the socket, and what is left of the stem it stood on */
-  { const C = new Cut(r), k = K.rings[0][0] * r * 0.96, d = flat ? o.thick || F.thick : 0.5 * Math.min(1, r / 4) + 0.1; C.ring = 0; C.arc(k * 0.42, k, 0, TAU, d, 1, { jag: 0, worn: 0.03 }); C.arc(0.001, k * 0.36, 0, TAU, d * 0.8, 1, { jag: 0, worn: 0.02 }); const m = C.mesh(o.id + ':socket', mat); turn.add(m);
-    if (!flat) { const B = new Cut(r), s = Math.min(1, r / 4); B.block(0, (up - k) / 2 - 0.35, 0, k * 0.72, (up - k) / 2 + 0.33, d * 0.46, 0, 0.02, 3); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, w = (0.75 + 0.55 * hash(i, 3, K.seed)) * s; B.block(Math.cos(a) * w * 1.25, 0.02 * s, Math.sin(a) * w * 0.8, (0.2 + 0.2 * hash(i, 1, 4)) * s, (0.13 + 0.14 * hash(i, 2, 4)) * s, (0.18 + 0.12 * hash(i, 5, 4)) * s, a * 1.7, (hash(i, 6, 4) - 0.5) * 0.7, i + 20); } const f = B.mesh(o.id + ':foot', mat); g.add(f); } }
+  /* the socket, and the spine it is cut in: slabs split from top to bottom, with a line of light down the split */
+  { const C = new Cut(r), k = flat ? K.rings[0][0] * r * 0.9 : 0.42 * Math.min(1, 0.45 + r / 9), d = flat ? o.thick || F.thick : 0.68 * r / 5.3 * 1.25 + 0.16; C.ring = 0; C.arc(k * 0.46, k, 0, TAU, d, 1, { jag: 0, worn: 0.03, sign: sign * 0.8 }); C.arc(0.001, k * 0.36, 0, TAU, d * 0.92, 1, { jag: 0, worn: 0.02 }); const m = C.mesh(o.id + ':socket', mat); turn.add(m);
+    if (!flat) { const B = new Cut(r), s = Math.min(1, r / 4); K.spine.forEach(([x0, x1, y0, y1, th, lean], i) => { const C = new Cut(r); C.ring = 7 + i; C.arc(x0 * r, x1 * r, y0 * r, y1 * r, th * r / 5.3 * 1.25, 40 + i, { straight: true, worn: K.worn, sign, jag: 0.8 * r / 5.3 }); const m = C.mesh(o.id + ':spine' + i, mat); m.rotation.z = lean; turn.add(m); });
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, w = (0.95 + 0.6 * hash(i, 3, K.seed)) * s; B.block(Math.cos(a) * w * 1.4, 0.02 * s, Math.sin(a) * w * 0.9, (0.2 + 0.2 * hash(i, 1, 4)) * s, (0.13 + 0.14 * hash(i, 2, 4)) * s, (0.18 + 0.12 * hash(i, 5, 4)) * s, a * 1.7, (hash(i, 6, 4) - 0.5) * 0.7, i + 20); } const f = B.mesh(o.id + ':foot', mat); g.add(f); } }
   (o.parent || G.scene).add(g); if (!flat && o.zone) solids(o, K, r, up, yaw, y);
   const u = mat.userData.u.uSt.value, st = { k: 0, m: 0 };
   return { g, turn, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
@@ -141,6 +145,6 @@ export function buildOldStone(o) {
 }
 /* what stops a body: the foot, and each ring where it comes down to where one walks, in uprights */
 function solids(o, K, r, up, yaw, y) {
-  const Z = Zones[o.zone], put = (lx, y0, y1, w, d) => Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1); put(0, y - 1, y + up + K.rings[0][0] * r, K.rings[0][0] * r, 0.3);
-  for (const q of K.rings) { const w = 0.28, d = q[4] * r / 5.3 * 0.62; for (let x = -r; x <= r; x += w * 2) { let lo = 1e9, hi = -1e9; for (let a = q[2]; a <= q[3]; a += 2) for (const k of [q[0], q[1]]) { const X = Math.cos(a * D) * k * r, Y = Math.sin(a * D) * k * r + up; if (Math.abs(X - x) < w) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); } } if (hi > 0.1 && lo < hi) put(x, y + Math.max(lo, -1), y + hi + 0.1, w, d); } }
+  const Z = Zones[o.zone], put = (lx, y0, y1, w, d) => Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1); for (const w of K.spine) put((w[0] + w[1]) / 2 * r, Math.max(y - 1, y + up + w[2] * r), y + up + w[3] * r, (w[1] - w[0]) / 2 * r, w[4] * r / 5.3 * 0.62);
+  for (const q of [...K.rings, ...K.far]) { const w = 0.28, d = q[4] * r / 5.3 * 0.62; for (let x = -r; x <= r; x += w * 2) { let lo = 1e9, hi = -1e9; for (let a = q[2]; a <= q[3]; a += 2) for (const k of [q[0], q[1]]) { const X = Math.cos(a * D) * k * r, Y = Math.sin(a * D) * k * r + up; if (Math.abs(X - x) < w) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); } } if (hi > 0.1 && lo < hi) put(x, y + Math.max(lo, -1), y + hi + 0.1, w, d); } }
 }
