@@ -62,7 +62,7 @@ export function tickPerched(dt, camera, p, zone, open) {
     if (far > f.far) { if (f.fowl) f.fowl.mesh.visible = false; if (f.up_) { f.up_ = false; for (const b of f.birds) { b.mode = 'sit'; b.x = b.hx; b.y = b.hy; b.z = b.hz; b.yaw = b.hyaw; b.spread = b.vx = b.vy = b.vz = 0; } } continue; }
     if (!f.fowl) { f.fowl = new Fowl(G.scene, pigeonGeo(f.look), f.birds.length, 'perched:' + f.id); f.fowl.mesh.castShadow = true; }
     const who = p && !p.dead ? p.pos : null, near = f.near * (p && p.sneak ? 0.5 : 1); let scare = null, best = 1e9;
-    if (who) for (const b of f.birds) { if (b.mode === 'up') continue; const d = Math.hypot(b.x - who.x, (b.y - who.y) * 0.8, b.z - who.z); if (d < near && d < best) { best = d; scare = b; } }
+    if (who) for (const b of f.birds) { if (b.mode === 'up') continue; const on = b.mode === 'sit' /* one on its way down minds who is by its perch, not who it passes */, d = Math.hypot((on ? b.x : b.hx) - who.x, ((on ? b.y : b.hy) - who.y) * 0.8, (on ? b.z : b.hz) - who.z); if (d < near && d < best) { best = d; scare = b; } }
     if (scare) {
       /* the one that saw it goes, and all that sit go with it: the farther off, the later */
       let loud = 0; for (const b of f.birds) if (b.mode !== 'up') { const d = Math.hypot(b.x - scare.x, b.y - scare.y, b.z - scare.z); if (b.mode === 'sit') { send(f, b, d / 26 + f.R.range(0, 0.3)); b.cry = loud++ < 5; } else if (b === scare) send(f, b, 0); }
@@ -83,6 +83,8 @@ export function tickPerched(dt, camera, p, zone, open) {
         const d = Math.hypot(b.hx - b.x, b.hz - b.z), dy = b.hy - b.y;
         if (d < 0.35 && Math.abs(dy) < 0.35) { b.mode = 'sit'; b.x = b.hx; b.z = b.hz; b.y = b.hy; b.roll = 0; b.vx = b.vy = b.vz = 0; b.tx = b.x; b.tz = b.z; sit(f, b, dt, t); continue; }
         fly(f, b, dt, b.hx, b.hy + clamp(d * 0.35, 0, 5), b.hz, lerp(2.2, f.v * 0.8, smooth(1, 14, d)), t);
+        /* the last few metres it is drawn in, so that none goes round and round its own perch */
+        if (d < 4 && Math.abs(dy) < 4) { b.x = damp(b.x, b.hx, 1.9, dt); b.y = damp(b.y, b.hy, 1.9, dt); b.z = damp(b.z, b.hz, 1.9, dt); }
       }
     }
     f.fowl.done(true);
