@@ -1056,6 +1056,7 @@ try {
     'chapel:bound',
     'climb:bound',
     'columns:bound',
+    'crannog:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-niche:plain',
