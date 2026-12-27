@@ -20,10 +20,16 @@ export function quarryStone() {
         c = mix(c * (0.86 + 0.28 * bed), c, lie); c = mix(c, c * vec3(1.05, 0.93, 0.74), smoothstep(0.52, 0.7, bed) * 0.55 * (1.0 - lie)); c *= 1.0 - (1.0 - lie) * smoothstep(0.62, 0.7, thin) * 0.13;
         /* what the rain has brought down it, from the lips */
         float run = texture2D(noiseTex, vec2(u * 0.13, wp.y * 0.006)).r, run2 = texture2D(noiseTex, vec2(u * 0.41, wp.y * 0.012 + 0.3)).g; c = mix(c, c * vec3(0.66, 0.66, 0.62), (1.0 - lie) * smoothstep(0.5, 0.85, run * 0.75 + run2 * 0.25) * 0.5);
-        /* the saw: fine level scores, only near to */
-        float s = sin((wp.y + n2 * 0.05) * 34.0) * 0.5 + 0.5; c *= 1.0 - (1.0 - lie) * (1.0 - far) * smoothstep(0.75, 1.0, s) * 0.1 * smoothstep(0.35, 0.6, n1);
+        /* a face: old cream and grey in great patches, with here and there a white scar where a piece has come away since */
+        float up = 1.0 - lie, age = texture2D(noiseTex, vec2(u * 0.0085 + 0.2, wp.y * 0.013)).r; c = mix(c, c * mix(vec3(1.03, 0.97, 0.85), vec3(0.79, 0.8, 0.79), smoothstep(0.4, 0.64, age)), up * 0.85);
+        float out_ = step(30.0, wp.y), sc = texture2D(noiseTex, vec2(floor(u * 0.9 + wp.y * 0.35) * 0.021, floor(wp.y * 0.55) * 0.037 + 0.6)).g * 0.45 + texture2D(noiseTex, vec2(u * 0.024, wp.y * 0.03)).r * 0.55; c = mix(c, c * 1.17 + 0.03, out_ * up * smoothstep(0.62, 0.7, sc) * 0.8);
+        /* the drill: long upright half-round grooves, side by side, each patch of them its own height */
+        float gx = u / 0.62, gi = floor(gx), gp = abs(fract(gx) - 0.5) * 2.0, zn = texture2D(noiseTex, vec2(gi * 0.0131, floor(wp.y / 14.0 - 0.2857) * 0.37)).r, bench = fract((wp.y - 46.0) / 14.0), hang = fract(sin(gi * 12.9898) * 43758.5453);
+        float gr = out_ * up * smoothstep(0.47, 0.53, zn) * step(0.1 + hang * 0.28, bench), gw = clamp(fwidth(gx) * 1.6, 0.0, 1.0); c *= 1.0 - gr * (1.0 - gw) * (smoothstep(0.3, 0.12, gp) * 0.3 - smoothstep(0.3, 0.4, gp) * smoothstep(0.5, 0.4, gp) * 0.1); c *= 1.0 - gr * gw * 0.05;
+        /* and the picks, between them: short slant strokes in rows */
+        float px = u * 2.3 + wp.y * 1.55, py = wp.y * 1.7, pk = fract(px + floor(py) * 0.37), pw = clamp(fwidth(px) * 1.5, 0.0, 1.0); c *= 1.0 - up * (1.0 - gr) * (1.0 - pw) * smoothstep(0.42, 0.56, n1) * smoothstep(0.16, 0.04, abs(pk - 0.5)) * smoothstep(0.02, 0.2, fract(py)) * smoothstep(0.95, 0.7, fract(py)) * 0.2;
         /* underfoot: dust, and grit in the hollows */
-        c = mix(c, c * mix(vec3(0.9, 0.885, 0.85), vec3(1.0), smoothstep(0.25, 0.75, n2 * 0.6 + n1 * 0.4)), lie);
+        float n4 = texture2D(noiseTex, wp.xz * 0.043).g; c = mix(c, c * mix(vec3(0.7, 0.68, 0.63), vec3(0.93, 0.925, 0.9), smoothstep(0.34, 0.66, n4 * 0.6 + n2 * 0.4)) * (1.0 - 0.16 * smoothstep(0.55, 0.7, n3) * (1.0 - far)), lie);
       } else if (id == 4.0) { float g = texture2D(noiseTex, vec2((u + wp.x * 0.3) * 0.5, (wp.y + wp.z) * 3.1)).r; c *= 0.72 + 0.42 * g + 0.16 * n3; }
       else c *= 0.9 + 0.2 * n2;
       diffuseColor.rgb = c;

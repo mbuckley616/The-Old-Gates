@@ -19,21 +19,19 @@ export function buildPit(g, zone) {
     const y1 = top(k), y0 = y1 - STEP;
     arms(k).forEach((w, i) => {
       const put = (u, y, v, hu, hy, hv, m, foot = 0.95) => (w.ax === 'z' ? m.box(w.at + w.s * v, y, u, hv, hy, hu, 0, foot) : m.box(u, y, w.at + w.s * v, hu, hy, hv, 0, foot)), len = w.b - w.a;
-      /* the face: courses of three heights, in lifts as wide as a saw was long, no two standing quite alike */
-      const cs = [0, 4.6 + R() * 0.8, 9.2 + R() * 0.8, STEP];
-      for (let c = 0; c < 3; c++) { let u = w.a; while (u < w.b - 0.01) {
-        const l = Math.min(w.b - u, 5 + R() * 6), door = k === 0 && i === 1 && c < 2 && u < DOOR.x + DOOR.w + 1 && u + l > DOOR.x - DOOR.w - 1;
-        const off = c === 2 ? 0 : (R() - 0.35) * 0.34, y = y0 + (cs[c] + cs[c + 1]) / 2, hy = (cs[c + 1] - cs[c]) / 2, tone = R() < 0.12 ? OLD : WHITE[Math.floor(R() * 6)];
-        const bit = (a, b) => { if (b - a > 0.05) both(tone, SURF.stone, 0.05, (m) => put((a + b) / 2, y, 1.5 + off, (b - a) / 2, hy, 1.5, m)); };
-        if (door) { bit(u, Math.min(u + l, DOOR.x - DOOR.w)); bit(Math.max(u, DOOR.x + DOOR.w), u + l); if (c === 1) both(tone, SURF.stone, 0.05, (m) => { const a = Math.max(u, DOOR.x - DOOR.w), b = Math.min(u + l, DOOR.x + DOOR.w), yb = y0 + DOOR.h; put((a + b) / 2, (yb + y0 + cs[2]) / 2, 1.5, (b - a) / 2, (y0 + cs[2] - yb) / 2, 1.5, m); }); } else bit(u, u + l);
-        /* the wedges' slots in a row down it, and the saw's long scores across */
-        if (R() < 0.42 && !door) { Q.ink(0x8f8672, SURF.plain, 0.04); const n = Math.floor(l / 0.9); for (let j = 1; j < n; j++) put(u + j * l / n, y + hy - 0.8, off - 0.012, 0.05, 0.62, 0.02, Q, 1); }
-        else if (!door) { Q.ink(0xa99f8a, SURF.plain, 0.04); for (let j = 0; j < 3; j++) put(u + l / 2, y - hy * 0.6 + j * hy * 0.55, off - 0.008, l * (0.3 + R() * 0.17), 0.022, 0.02, Q, 1); }
+      /* the face: great plain bays the whole bench high, one standing a hand before the next. Its drill grooves, picks' marks, beds
+         and scars are its material's (coast-quarry-stone.js), so nothing on it is a joint */
+      for (let u = w.a; u < w.b - 0.01;) {
+        let l = 15 + R() * 17; if (w.b - u - l < 9) l = w.b - u; const off = (R() - 0.35) * 0.5, door = k === 0 && i === 1;
+        const bit = (a, b, ya = y0, yb = y1) => { if (b - a > 0.05) both(WHITE[0], SURF.stone, 0.012, (m) => put((a + b) / 2, (ya + yb) / 2, 1.5 + off, (b - a) / 2, (yb - ya) / 2, 1.5, m, 0.86)); };
+        if (door && u < DOOR.x + DOOR.w && u + l > DOOR.x - DOOR.w) { const a = Math.max(u, DOOR.x - DOOR.w), b = Math.min(u + l, DOOR.x + DOOR.w); bit(u, a); bit(b, u + l); bit(a, b, y0 + DOOR.h); } else bit(u, u + l);
         u += l;
-      } }
+      }
+      /* what has come off it, lying in a drift along its foot */
+      if (k < N) for (let u = w.a + 1; u < w.b - 4; u += 7) { if (busy(k, w, u + 3, 6) || (k === 0 && i === 1)) continue; drift(M, Q, R, (a, v, y) => (w.ax === 'z' ? [w.at - w.s * v, y0 + y, a] : [a, y0 + y, w.at - w.s * v]), u, 7); }
       /* its top, in the same lifts */
-      for (let u = w.a - (i ? 0 : WIDE); u < w.b + (i ? 0 : WIDE) - 0.01;) { const e = w.b + (i ? 0 : WIDE), l = Math.min(e - u, 4 + R() * 5); let v = 0; while (v < WIDE - 0.01) { const q = Math.min(WIDE - v, 3 + R() * 3.5), t = WHITE[Math.floor(R() * 6)];
-        both(t, SURF.stone, 0.05, (m) => { const P = (a, b) => (w.ax === 'z' ? [w.at + w.s * b, y1, a] : [a, y1, w.at + w.s * b]), a = P(u, v), b = P(u + l, v), c = P(u + l, v + q), d = P(u, v + q), dk = v + q > WIDE - 0.1 ? 0.74 : 1, up = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]); if (up > 0) m.quad(a, b, c, d, 1, 1, dk, dk); else m.quad(d, c, b, a, dk, dk, 1, 1); }); v += q; } u += l; }
+      for (let u = w.a - (i ? 0 : WIDE); u < w.b + (i ? 0 : WIDE) - 0.01;) { const e = w.b + (i ? 0 : WIDE), l = Math.min(e - u, 4 + R() * 5); let v = 0; while (v < WIDE - 0.01) { const q = Math.min(WIDE - v, 3 + R() * 3.5), t = WHITE[0];
+        both(t, SURF.stone, 0.02, (m) => { const P = (a, b) => (w.ax === 'z' ? [w.at + w.s * b, y1, a] : [a, y1, w.at + w.s * b]), a = P(u, v), b = P(u + l, v), c = P(u + l, v + q), d = P(u, v + q), dk = v + q > WIDE - 0.1 ? 0.74 : 1, up = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]); if (up > 0) m.quad(a, b, c, d, 1, 1, dk, dk); else m.quad(d, c, b, a, dk, dk, 1, 1); }); v += q; } u += l; }
       /* solid: the face, and the ledge */
       const y9 = y1 - 0.05, mid = (a, b, d0, d1, yb = y9, ya = y0 - 1.2) => (w.ax === 'z' ? zone.box(w.at + w.s * (d0 + d1) / 2, (a + b) / 2, (d1 - d0) / 2, (b - a) / 2, 0, ya, yb) : zone.box((a + b) / 2, w.at + w.s * (d0 + d1) / 2, (b - a) / 2, (d1 - d0) / 2, 0, ya, yb));
       if (k === 0 && i === 1) { mid(w.a, DOOR.x - DOOR.w, 0, 4); mid(DOOR.x + DOOR.w, w.b, 0, 4); mid(DOOR.x - DOOR.w, DOOR.x + DOOR.w, 0, 4, y9, y0 + DOOR.h); mid(DOOR.x - DOOR.w, DOOR.x + DOOR.w, 2.6, 4); } else mid(w.a, w.b, 0, 4);
@@ -49,6 +47,12 @@ export function buildPit(g, zone) {
   const a = new THREE.Group(), b = stoneMesh(L, 'coast:quarry:far'); a.add(stoneMesh(M, 'coast:quarry:pit')); const q = stoneMesh(Q, 'coast:quarry:marks'); q.castShadow = false; a.add(q);
   nearFar(g, 'coast:quarry', [-530, 70, 392], a, b, 170);
 }
+/* a drift of chips and dust: a low skirt, high against the face and run out to nothing, with pieces on it. `P(along, out, up)` */
+function drift(M, Q, R, P, u, len) {
+  const n = 5, hs = [], ws = []; for (let i = 0; i <= n; i++) { const e = Math.sin(i / n * Math.PI); hs.push(0.05 + e * (0.35 + R() * 0.4)); ws.push(0.2 + e * (1.4 + R() * 1.6)); }
+  for (let i = 0; i < n; i++) { const a = u + len * i / n, b = u + len * (i + 1) / n, q = [P(a, 0, hs[i]), P(b, 0, hs[i + 1]), P(b, ws[i + 1], 0.02), P(a, ws[i], 0.02)], e = [0, 1, 2].map((j) => q[1][j] - q[0][j]), f = [0, 1, 2].map((j) => q[3][j] - q[0][j]); M.ink(0xbdb39c, SURF.plain, 0.05); if (e[2] * f[0] - e[0] * f[2] > 0) M.quad(...q); else M.quad(q[3], q[2], q[1], q[0]); }
+  for (let i = 0; i < 14; i++) { const v = R() * R() * 3.2, s = 0.07 + R() * R() * 0.4, p = P(u + R() * len, v, 0.02 + Math.max(0, 0.3 - v * 0.2) + s * 0.2); Q.ink(WHITE[i % 6], SURF.stone, 0.1).at(p[0], p[1], p[2], R() * 3).box(0, 0, 0, s, s * 0.6, s * 0.8, 0, 0.8); } Q.at(0, 0, 0);
+}
 /* is a ramp in the way there */
 function busy(k, w, u, r) { const q = RAMPS[k]; return q.ax === w.ax && Math.abs(q.c[0] - w.at) < 1 && u > Math.min(q.a, q.b) - r && u < Math.max(q.a, q.b) + r + 5; }
 
@@ -59,7 +63,7 @@ function ramp(r, zone, R, M, L, Q) {
     const t0 = i / cnt, t1 = (i + 1) / cnt, y0 = hy(t0), y1 = hy(t1), w0 = (y0 - r.y[0]) * 0.2, w1 = (y1 - r.y[0]) * 0.2, tone = i % 3 ? 0xcfc6b0 : 0xc2b8a1;
     const q = (a, b, c, d, out) => { const e = [0, 1, 2].map((j) => b[j] - a[j]), f = [0, 1, 2].map((j) => d[j] - a[j]), nx = e[1] * f[2] - e[2] * f[1], ny = e[2] * f[0] - e[0] * f[2], nz = e[0] * f[1] - e[1] * f[0]; if (nx * out[0] + ny * out[1] + nz * out[2] > 0) m.quad(a, b, c, d); else m.quad(d, c, b, a); }, o = P(0, sg, 0);
     m.ink(tone, SURF.stone, 0.08); q(P(at(t0), face, y0), P(at(t1), face, y1), P(at(t1), lip, y1), P(at(t0), lip, y0), [0, 1, 0]);
-    m.ink(0xb4aa94, SURF.stone, 0.1); q(P(at(t0), lip, y0), P(at(t1), lip, y1), P(at(t1), lip + sg * w1 * rough, r.y[0] - 0.3), P(at(t0), lip + sg * w0 * rough, r.y[0] - 0.3), o);
+    m.ink(0xb4aa94, SURF.plain, 0.1); q(P(at(t0), lip, y0), P(at(t1), lip, y1), P(at(t1), lip + sg * w1 * rough, r.y[0] - 0.3), P(at(t0), lip + sg * w0 * rough, r.y[0] - 0.3), o);
   } };
   lay(M, n, 1); lay(L, 3, 1);
   /* its head, out past the last of the slope, level with the ledge */

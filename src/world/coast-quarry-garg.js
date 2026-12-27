@@ -1,6 +1,6 @@
 /* The quarry's gargoyles (Session 3727): cut here and never sent, some of them only stone. Four of these wake. The two on the floor
-   wake one at a time, where there is room to learn them; the two by the chest on the highest ledge wake together, and it is
-   ten metres wide. The body and the fight are actors/gargoyle.js, each in a court of its own (`COURTS`) */
+   wake one at a time, where there is room to learn them; of the two by the chest on the highest ledge
+   the second wakes when the first is at half its health. The body and the fight are actors/gargoyle.js, each in a court of its own (`COURTS`) */
 import { G } from '../game/ctx.js';
 import { COURTS, GargAnim, buildGargoyle } from '../actors/gargoyle.js';
 import { targetOf } from '../actors/foes.js';
@@ -13,8 +13,8 @@ export const TOP = { x: -603.4, z: 446 };
 const SLEEP = [
   { id: 'coast:quarry:garg:0', x: -497, z: 402, y: F.y, yaw: E, hp: 180, way: [-511, -487, 373, 424], up: 9 },
   { id: 'coast:quarry:garg:1', x: -546, z: 388, y: F.y, yaw: E, hp: 190, way: [-548.5, -540, 372, 425], up: 9 },
-  { id: 'coast:quarry:garg:2', x: -603.6, z: 434.6, y: top(4), yaw: E, hp: 115, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
-  { id: 'coast:quarry:garg:3', x: -603.6, z: 457, y: top(4), yaw: E, hp: 115, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
+  { id: 'coast:quarry:garg:2', x: -603.6, z: 434.6, y: top(4), yaw: E, hp: 135, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
+  { id: 'coast:quarry:garg:3', x: -603.6, z: 457, y: top(4), yaw: E, hp: 135, way: [-604.6, -597.4, 402, 468], up: 7, pair: true },
 ];
 const STILL = [{ x: -489, z: 415.5, y: F.y, yaw: E }, { x: -535, z: 417.5, y: F.y, yaw: SO }, { x: -524, z: 434.6, y: top(0), yaw: NO }, { x: -593, z: 371, y: top(3) - 14, yaw: E, off: true }].filter((q) => !q.off);
 const PAIR = new Set(SLEEP.filter((q) => q.pair).map((q) => q.id)), WAKE = { walk: 4.4, run: 9, creep: 1.1, noise: 12 };
@@ -30,13 +30,13 @@ for (const q of SLEEP) {
     hold(p) { p.x = clamp(p.x, w[0] - (q.pair ? 0 : 6), w[1] + (q.pair ? 9 : 6)); p.z = clamp(p.z, w[2] - 4, w[3] + (q.pair ? 4 : 2)); },
     wakes(f, t) {
       if (t.pos.y - q.y > 5 || q.y - t.pos.y > 3) return false; const awake = G.foes.some((e) => e !== f && String(e.id).startsWith('coast:quarry:garg') && !e.dead && e.ai === 'fight');
-      if (q.pair) return awake ? G.foes.some((e) => e !== f && PAIR.has(e.id) && e.ai === 'fight') : Math.hypot(t.pos.x - TOP.x, t.pos.z - TOP.z) < 3.2 || Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < 2.6; if (awake) return false;
+      if (q.pair) return awake ? G.foes.some((e) => e !== f && PAIR.has(e.id) && !e.dead && e.ai === 'fight' && e.hp <= e.hpMax * 0.5) : Math.hypot(t.pos.x - TOP.x, t.pos.z - TOP.z) < 3.2 || Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < 2.6; if (awake) return false;
       const d = Math.hypot(t.pos.x - q.x, t.pos.z - q.z), v = Math.hypot(t.vel.x, t.vel.z), hit = t.act && t.hitting && t.hitting() && t.act.hit && t.act.hit.size;
       return d < (hit ? WAKE.noise : t.sneak ? WAKE.creep : v > 6.3 ? WAKE.run : WAKE.walk);
     },
   };
 }
-export const GARGS = SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp, power: q.pair ? 10 : 13 }));
+export const GARGS = SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp, power: q.pair ? 12 : 13 }));
 
 /* the ones that are only stone: a sleeper's own body in its pose, worked out once and laid down as many times as are wanted */
 function carved(at) {

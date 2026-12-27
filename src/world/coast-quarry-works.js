@@ -3,12 +3,12 @@
 import { Mesher, SURF } from './kit.js';
 import { stoneMesh } from './coast-quarry-stone.js';
 import { nearFar } from './ironhaven-outside-kit.js';
-import { rng, lerp, TAU } from '../core/util.js';
-import { lambert } from '../render/shared.js';
+import { rng, lerp, clamp, TAU } from '../core/util.js';
+import { lambert, mergeGeos } from '../render/shared.js';
 import { buildGargs } from './coast-quarry-garg.js';
 import * as Land from './land.js';
 import { WHITE } from './coast-quarry-pit.js';
-import { F, POOL, DOOR, MOUTH, top } from './coast-quarry-plan.js';
+import { F, POOL, SLIPWAY, DOOR, MOUTH, top, inPool } from './coast-quarry-plan.js';
 
 export const GIANT = { x: -527, z: 394, y: F.y }, DECK = { x: -527, z: 379.4, y: F.y + 21 };
 const WOOD = 0x6d5a42, DARK = 0x4c3e2e, IRON = 0x3a3733, ROPE = 0x8c7a58;
@@ -68,8 +68,10 @@ function scaffold(M, zone) {
       const A = [Math.min(xa, xb), lo ? ya : yb, z0], B = [Math.max(xa, xb), lo ? yb : ya, z0], C = [B[0], B[1], z1], D = [A[0], A[1], z1]; M.quad(D, C, B, A); const dn = (p) => [p[0], p[1] - 0.14, p[2]]; M.quad(dn(A), dn(B), dn(C), dn(D), 0.6, 0.6, 0.6, 0.6); M.quad(A, B, dn(B), dn(A), 0.8, 0.8, 0.8, 0.8); M.quad(C, D, dn(D), dn(C), 0.8, 0.8, 0.8, 0.8); if (i % 4 === 0) M.box(xa, ya + 0.03, (z0 + z1) / 2, 0.05, 0.035, (z1 - z0) / 2, 0, 1); }
     const hl = Math.abs(b - a) / 2; zone.floor((a + b) / 2, (z0 + z1) / 2, hl, (z1 - z0) / 2, 0, (lx) => y0 + h * ((a + b) / 2 + lx - a) / (b - a)); };
   fly(-534, -520.4, 377.6, 380.4, y); deck(-520.4, -516.8, 377.6, 383.3, y + 7); fly(-520.4, -534, 380.6, 383.3, y + 7); deck(-537.2, -534, 377.6, 383.3, y + 14); fly(-534, -520.4, 377.6, 380.4, y + 14); deck(-520.4, -516.8, 377.6, 383.3, y + 21); deck(-534, -520.4, 380.7, 384.4, y + 21);
+  /* the loading plank, out over the pool */
+  for (let i = 0; i < 3; i++) M.ink(i % 2 ? WOOD : 0x7a6649, SURF.wood, 0.12).box(-519.2 + i * 0.56, y + 20.93, 375, 0.26, 0.07, 2.9, 0, 0.9); beam(M, [-518.6, y + 18.6, 377.4], [-518.6, y + 20.8, 373.4], 0.09, DARK); zone.floor(-518.6, 375, 0.84, 2.9, 0, y + 21);
   /* rails where a fall is far */
-  for (const [a, b] of [[[-520.4, y + 21, 377.5], [-516.8, y + 21, 377.5]], [[-516.7, y + 21, 377.5], [-516.7, y + 21, 383.3]], [[-537.3, y + 14, 377.5], [-537.3, y + 14, 383.3]], [[-516.7, y + 7, 377.5], [-516.7, y + 7, 383.3]]]) { for (const h of [0.55, 1.05]) beam(M, [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.05); zone.wall(a[0], a[2], b[0], b[2], 0.1, a[1] - 0.1, a[1] + 1.1); }
+  for (const [a, b] of [[[-516.7, y + 21, 377.5], [-516.7, y + 21, 383.3]], [[-537.3, y + 14, 377.5], [-537.3, y + 14, 383.3]], [[-516.7, y + 7, 377.5], [-516.7, y + 7, 383.3]]]) { for (const h of [0.55, 1.05]) beam(M, [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.05); zone.wall(a[0], a[2], b[0], b[2], 0.1, a[1] - 0.1, a[1] + 1.1); }
 }
 /* a crane: a mast stepped in a stone, a long arm, a wheel men walked in, and a block still on the rope */
 export const CRANES = [{ x: -546, z: 366, y: F.y, yaw: 0.5, h: 15, len: 11, hang: 7 }, { x: -561, z: 426, y: top(0), yaw: -0.9, h: 11, len: 9, hang: 5 }, { x: -548, z: 331.4, y: top(1), yaw: 2.6, h: 10, len: 9, hang: 9.5 }];
@@ -105,16 +107,28 @@ export function arch(M, zone, { x, z, y, w, h, s = 1, wings = 0, tall = 0 }) {
   for (const e of [-1, 1]) zone.box(x + e * (w + T / 2), z + 0.25 * s, T / 2, 0.75, 0, y - 1, y + h); if (wings) zone.box(x, z - 1.2 * s, w, 0.4, 0, y - 1, y + tall);
 }
 
-function pool(g, M, zone) {
-  const { x0, x1, z0, z1, y } = POOL, geo = new THREE.PlaneGeometry(x1 - x0, z1 - F.z0, 12, 6); geo.rotateX(-Math.PI / 2); geo.translate((x0 + x1) / 2, y, (F.z0 + z1) / 2);
-  const w = new THREE.Mesh(geo, lambert({ color: 0x33453f, transparent: true, opacity: 0.93, depthWrite: false }, { key: 'coast-quarry-pool', fpars: 'uniform sampler2D noiseTex;', fcolor: `{ vec2 p = vWPos.xz * 0.12; float a = texture2D(noiseTex, p + uTime * 0.006).r, b = texture2D(noiseTex, p * 2.3 - uTime * 0.009).g; vec3 v = normalize(cameraPosition - vWPos); float f = pow(1.0 - max(v.y, 0.0), 3.0); diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.4 * a), vec3(0.62, 0.68, 0.7), f * 0.75 + smoothstep(0.62, 0.78, a * 0.6 + b * 0.5) * 0.12); }` })); w.name = 'coast:quarry:pool'; w.receiveShadow = true; g.add(w);
+/* the pool's water: clear, blue-green over white stone, deeper in the look the flatter one looks through it, with the sky on it */
+let wmat = null;
+function water() { return wmat || (wmat = lambert({ color: 0x2fa7a2, transparent: true, opacity: 1, depthWrite: false }, { key: 'coast-quarry-water', fpars: 'uniform sampler2D noiseTex;', fcolor: `{ vec2 p = vWPos.xz; float a = texture2D(noiseTex, p * 0.07 + uTime * 0.007).r, b = texture2D(noiseTex, p * 0.23 - uTime * 0.011).g; vec3 v = normalize(cameraPosition - vWPos); float down = clamp(v.y + (a - b) * 0.12, 0.03, 1.0), f = 0.03 + 0.97 * pow(1.0 - down, 4.0); diffuseColor.rgb = mix(diffuseColor.rgb * (0.85 + 0.3 * a), uSkyColor * 1.05 + 0.12, f); diffuseColor.a = clamp(mix(0.34 + 0.26 * (1.0 - down), 0.95, f), 0.0, 1.0); }` })); }
+function puddle(g, x, z, r, R) { const s = new THREE.Shape(), n = 14; for (let i = 0; i < n; i++) { const t = i / n * TAU, q = r * (0.65 + R() * 0.35); i ? s.lineTo(Math.cos(t) * q * 1.5, Math.sin(t) * q) : s.moveTo(q * 1.5, 0); } const geo = new THREE.ShapeGeometry(s); geo.rotateX(-Math.PI / 2); geo.translate(x, F.y + 0.035, z); return geo; }
+function pool(g, M, zone, R) {
+  const { x0, x1, z0, z1, y, bed } = POOL, w0 = new THREE.PlaneGeometry(x1 - x0, z1 - z0); w0.rotateX(-Math.PI / 2); w0.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
+  const w = new THREE.Mesh(mergeGeos([w0.toNonIndexed(), ...[[-513, 398, 2.6], [-503, 387, 1.6], [-541, 412, 2.4], [-491, 392, 2]].map((q) => puddle(g, ...q, R).toNonIndexed())]), water()); w.name = 'coast:quarry:pool'; w.receiveShadow = true; g.add(w);
+  /* its sides, cut like everything here, and its bed; paler toward the top, blue-green below. Solid behind each */
+  const lay = (a, b, c, d, k0, k1) => { M.ink(0xcfe0d2, SURF.stone, 0.02); M.quad(a, b, c, d, k0, k0, k1, k1); }, Y = F.y;
+  for (const [a, b] of [[bed, y - 2.6], [y - 2.6, y]]) { M.at(0, 0, 0); const k0 = a === bed ? 0.62 : 0.8, k1 = a === bed ? 0.8 : 0.95; lay([x0, a, z0], [x1, a, z0], [x1, b, z0], [x0, b, z0], k0, k1); lay([x1, a, z1], [x0, a, z1], [x0, b, z1], [x1, b, z1], k0, k1); lay([x0, a, z1], [x0, a, z0], [x0, b, z0], [x0, b, z1], k0, k1); lay([x1, a, z0], [x1, a, z1], [x1, b, z1], [x1, b, z0], k0, k1); }
+  M.ink(0x9c9a88, SURF.stone, 0.02); M.quad([x0, y, z0], [x1, y, z0], [x1, Y, z0], [x0, Y, z0]); M.quad([x1, y, z1], [x0, y, z1], [x0, Y, z1], [x1, Y, z1]); M.quad([x0, y, z1], [x0, y, z0], [x0, Y, z0], [x0, Y, z1]); M.quad([x1, y, z0], [x1, y, z1], [x1, Y, z1], [x1, Y, z0]);
+  M.ink(0xc4ddd2, SURF.stone, 0.02); M.quad([x0, bed, z1], [x1, bed, z1], [x1, bed, z0], [x0, bed, z0], 0.7, 0.7, 0.7, 0.7);
+  for (let i = 0; i < 16; i++) { const px = lerp(x0 + 2, SLIPWAY.x0 - 1, R()), pz = lerp(z0 + 1, z1 - 1, R()), q = 0.4 + R() * 0.8; M.ink(0xb5cfc4, SURF.stone, 0.05).at(px, bed + q * 0.4, pz, R() * 3).box(0, 0, 0, q, q * 0.5, q * 0.8, 0, 0.7); } M.at(0, 0, 0);
+  for (const [a, b, c, d] of [[x0 - 3, x0, z0 - 3, z1 + 3], [x1, x1 + 3, z0 - 3, z1 + 3], [x0, x1, z0 - 3.4, z0], [x0, x1, z1, z1 + 3]]) zone.box((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0, bed - 1, Y - 0.05);
+  /* the slip: broad steps up out of the water */
+  { const q = SLIPWAY, n = 14; for (let i = 0; i < n; i++) { const a = lerp(q.x0, q.x1, i / n), b = lerp(q.x0, q.x1, (i + 1) / n), h = lerp(q.y0, Y, (i + 1) / n); M.ink(h < y ? 0xcfe0d2 : 0xddd6c5, SURF.stone, 0.03).box((a + b) / 2, (h + bed) / 2, (q.z0 + q.z1) / 2, (b - a) / 2, (h - bed) / 2, (q.z1 - q.z0) / 2, 0, 0.75); }
+    zone.floor((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, (q.x1 - q.x0) / 2, (q.z1 - q.z0) / 2, 0, (lx) => lerp(q.y0, Y, clamp((lx + (q.x1 - q.x0) / 2) / (q.x1 - q.x0), 0, 1)) + 0.1); }
   /* the barge that never left, down by its head */
-  const bx = -499.6, bz = 361, yaw = 0.35; M.at(bx, y - 0.25, bz, yaw); const W = 1.5, L = 4.4, H = 1.05, tip = 0.35, P = (u, v, h) => [u * W * (Math.abs(v) > 0.8 ? 0.72 : 1), h + v * tip, v * L], vs = [-1, -0.8, 0, 0.8, 1]; M.ink(DARK, SURF.wood, 0.14);
+  const bx = -500.5, bz = 371.8, yaw = 1.25; M.at(bx, y - 0.25, bz, yaw); const W = 1.5, L = 4.4, H = 1.05, tip = 0.35, P = (u, v, h) => [u * W * (Math.abs(v) > 0.8 ? 0.72 : 1), h + v * tip, v * L], vs = [-1, -0.8, 0, 0.8, 1]; M.ink(DARK, SURF.wood, 0.14);
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const a = P(s * 0.86, vs[i], 0), b = P(s * 0.86, vs[i + 1], 0), c = P(s, vs[i + 1], H), d = P(s, vs[i], H); s > 0 ? M.quad(b, a, d, c) : M.quad(a, b, c, d); s > 0 ? M.quad(a, b, c, d, 0.6, 0.6, 0.6, 0.6) : M.quad(b, a, d, c, 0.6, 0.6, 0.6, 0.6); beam(M, d, c, 0.08, WOOD); }
   for (const v of [-1, 1]) { const a = P(-1, v, 0), b = P(1, v, 0), c = P(1, v, H), d = P(-1, v, H); M.ink(DARK, SURF.wood, 0.14); v > 0 ? M.quad(a, b, c, d) : M.quad(b, a, d, c); v > 0 ? M.quad(b, a, d, c, 0.6, 0.6, 0.6, 0.6) : M.quad(a, b, c, d, 0.6, 0.6, 0.6, 0.6); beam(M, d, c, 0.09, WOOD); } for (let i = 0; i < 6; i++) { M.ink(WOOD, SURF.wood, 0.14).box(0, 0.3 + (i - 2.5) * 0.28 * tip, (i - 2.5) * 1.35, W * 0.8, 0.05, 0.6); }
   M.at(0, 0, 0); zone.box(bx, bz, W, L, yaw, y - 1.5, y + 0.8); zone.floor(bx, bz, W * 0.8, L * 0.9, yaw, y + 0.35);
-  /* flat stones laid through the shallows to the door */
-  for (let i = 0; i < 5; i++) stone(M, null, DOOR.x + (i % 2 ? 0.25 : -0.2), y - 0.5, F.z0 + 1.6 + i * 2.1, 1.15, 0.32, 0.85, (i * 0.7) % 0.3 - 0.1, WHITE[i]); zone.floor(DOOR.x, F.z0 + 5.8, 1.5, 5.4, 0, y + 0.14);
 }
 
 export function buildWorks(g, zone) {
@@ -122,15 +136,19 @@ export function buildWorks(g, zone) {
   giant(M, Q, R, true); giant(L, null, R, false); scaffold(M, zone); L.at(0, 0, 0); for (const c of CRANES) { crane(M, zone, c); const s = Math.sin(c.yaw), k = Math.cos(c.yaw); beam(L, [c.x, c.y, c.z], [c.x, c.y + c.h, c.z], 0.3); beam(L, [c.x, c.y + 1.5, c.z], [c.x + c.len * k, c.y + c.h + 1.6, c.z - c.len * s], 0.24); }
   for (const x of [S.x0, S.x1]) for (const z of [S.z0, S.z1]) beam(L, [x, F.y, z], [x, F.y + 24, z], 0.2); for (let i = 1; i < 4; i++) L.ink(WOOD, SURF.wood).box(-527, F.y + 7 * i, 380.5, 10, 0.12, 3);
   for (const s of SLEDGES) sledge(M, zone, s); for (const s of STACKS) stack(M, zone, R, s);
-  arch(M, zone, { x: DOOR.x, z: DOOR.z, y: F.y - 0.4, w: DOOR.w - 0.9, h: DOOR.h + 0.2, s: 1 }); L.ink(0x0b0c0c).box(DOOR.x, F.y + 3, DOOR.z + 0.1, 2.3, 3, 0.1); pool(g, M, zone);
+  arch(M, zone, { x: DOOR.x, z: DOOR.z, y: F.y - 0.1, w: DOOR.w - 0.9, h: DOOR.h - 0.1, s: 1 }); L.ink(0x0b0c0c).box(DOOR.x, F.y + 3, DOOR.z + 0.1, 2.3, 3, 0.1); pool(g, M, zone, R);
   /* the floor, in the lifts it was taken out in: the land under it is kept a little lower */
-  for (const [a, b, c, d] of [[F.x0, -487, POOL.z1 + 1, F.z1], [F.x0, POOL.x0 - 1, F.z0, POOL.z1 + 1]]) { for (let z = c; z < d - 0.01;) { const l = Math.min(d - z, 4 + R() * 5); for (let x = a; x < b - 0.01;) { const w = Math.min(b - x, 5 + R() * 7), t = WHITE[Math.floor(R() * 6)]; for (const m of [M, L]) m.ink(t, SURF.stone, 0.05).quad([x, F.y, z + l], [x + w, F.y, z + l], [x + w, F.y, z], [x, F.y, z]); x += w; } if (b > -500) { const e = 1.5 + R() * 6; M.quad([b, F.y + 0.03, z + l], [b + e, F.y + 0.03, z + l], [b + e, F.y + 0.03, z], [b, F.y + 0.03, z]); } z += l; } zone.floor((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0, F.y); }
+  for (const [a, b, c, d] of [[F.x0, -487, POOL.z1, F.z1], [F.x0, POOL.x0, F.z0, POOL.z1], [POOL.x0, -487, F.z0, POOL.z0], [POOL.x1, -487, POOL.z0, POOL.z1]]) { for (let z = c; z < d - 0.01;) { const l = Math.min(d - z, 4 + R() * 5); for (let x = a; x < b - 0.01;) { const w = Math.min(b - x, 5 + R() * 7), t = WHITE[0]; for (const m of [M, L]) m.ink(t, SURF.stone, 0.02).quad([x, F.y, z + l], [x + w, F.y, z + l], [x + w, F.y, z], [x, F.y, z]); x += w; } if (b > -500) { const e = 1.5 + R() * 6; M.quad([b, F.y + 0.03, z + l], [b + e, F.y + 0.03, z + l], [b + e, F.y + 0.03, z], [b, F.y + 0.03, z]); } z += l; } zone.floor((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0, F.y); }
   /* the giant is solid: its foot, its body in three, the block behind */
   const { x, y, z } = G0; zone.box(x, z, 8.6, 9.6, 0, y - 1, y + 12); zone.floor(x, z, 8.25, 9.25, 0, y + 12); zone.box(x + 0.6, z - 0.6, 6.4, 7.1, 0, y + 12, y + 15); zone.box(x + 0.4, z - 0.6, 5.6, 6.5, 0, y + 15, y + 18.6); zone.box(x + 0.2, z - 0.4, 4.7, 6, 0, y + 18.6, y + 22); zone.box(x + 3.6, z - 4.6, 3.2, 3.6, 0, y + 17.6, y + 22); zone.circle(x + 0.6, z - 6.8, 1.8, y + 20, y + 27); zone.box(x + 6.8, z - 0.5, 0.95, 1, 0, y + 12, y + 27.1); zone.box(x, z, 3.9, 5.9, 0, y + 21, y + 27.4); zone.box(x + 0.6, z, 2.7, 2.5, 0, y + 27, y + 35);
   for (const b of [[-1.6, 22.4, 5.3, 6.4, 4.1, 12], [-2.2, 28.8, 5.6, 5.8, 3.6, 22], [-3.4, 34.2, 5.2, 4.4, 3.2, 28.6]]) { zone.box(x + b[0], z + b[2], b[3], b[4], 0, y + b[5], y + b[1] - 0.04); zone.floor(x + b[0], z + b[2], b[3], b[4], 0, y + b[1]); }
   buildGargs(g, zone, M);
+  /* the sledges' tracks, two worn grooves from the stacks to the foot of the ramp and out to the road */
+  for (const line of [[[-509, 420], [-512, 413], [-509, 406], [-500, 399], [-496, 390], [-487.5, 379]], [[-538, 419], [-541, 408], [-549, 420], [-551, 421]], [[-512, 413], [-524, 411], [-538, 415], [-549, 422]]]) { const c = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(p[0], 0, p[1]))).getPoints(line.length * 6); for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; Q.at(0, 0, 0).ink(0x877c66, SURF.plain, 0.05); for (const o of [-0.75, 0.75]) { const P = (p, v) => [p.x + nx * (o + v), F.y + 0.025, p.z + nz * (o + v)]; Q.quad(P(a, -0.12), P(a, 0.12), P(b, 0.12), P(b, -0.12)); } } }
+  /* the mason's numbers, cut in the stacked blocks: strokes, and a bar for five */
+  for (const [x, z, y, yaw, n, h] of STACKS) for (let i = 0; i < n - h + 1; i++) { const s = Math.sin(yaw), c = Math.cos(yaw), u = (i - (n - 1) / 2) * 2.5 + 0.1, k = 1 + Math.floor(R() * 7), v = 0.93; for (const f of [-1, 1]) { Q.at(x + u * c + v * f * s, y + 0.75, z - u * s + v * f * c, yaw).ink(0x7d745f, SURF.plain, 0.03); const m = k >= 5 ? k - 4 : k; for (let j = 0; j < m; j++) Q.box(-0.3 + j * 0.17, 0, 0, 0.025, 0.2, 0.012, 0, 1); if (k >= 5) { Q.box(-0.52, 0, 0, 0.025, 0.2, 0.012, 0, 1); Q.box(-0.6, 0.2, 0, 0.1, 0.022, 0.012, 0, 1); } } } Q.at(0, 0, 0);
   /* loose waste about the floor, underfoot */
-  for (let i = 0; i < 150; i++) { const px = lerp(F.x0 + 3, -470, R()), pz = lerp(F.z0 + 12, F.z1 - 2, R()), s = 0.1 + R() * R() * 0.4; Q.ink(WHITE[i % 6], SURF.stone, 0.12).at(px, Land.heightAt(px, pz) + s * 0.3, pz, R() * 3).box(0, 0, 0, s, s * 0.6, s * 0.8, 0, 0.8); }
+  for (let i = 0; i < 150; i++) { const px = lerp(F.x0 + 3, -470, R()), pz = lerp(F.z0 + 12, F.z1 - 2, R()), s = 0.1 + R() * R() * 0.4; if (inPool(px, pz)) continue; Q.ink(WHITE[i % 6], SURF.stone, 0.12).at(px, (px < -487 ? F.y : Land.heightAt(px, pz)) + s * 0.3, pz, R() * 3).box(0, 0, 0, s, s * 0.6, s * 0.8, 0, 0.8); }
   const a = new THREE.Group(); a.add(stoneMesh(M, 'coast:quarry:works')); const q = stoneMesh(Q, 'coast:quarry:chips'); q.castShadow = false; a.add(q); nearFar(g, 'coast:quarry:lod', [-527, 60, 392], a, stoneMesh(L, 'coast:quarry:works-far'), 170);
   /* the river's end, seen by itself */
   const B = new Mesher(37273); arch(B, zone, { x: MOUTH.x, z: MOUTH.z, y: MOUTH.y, w: 2.5, h: MOUTH.h, s: -1, wings: 3, tall: 7.4 }); const m = stoneMesh(B, 'coast:quarry:mouth'); g.add(m);
