@@ -20,7 +20,7 @@ export const PORT = {
   /* the rope walk: a hundred paces of it, and three to work it */
   'coast-rope-walk': {
     talk: { half: 14, room: 0.15, hall: 0.1, vol: 0.8 },
-    places: { wheel: [-25.7, -0.45, W, 'crank'], near: [-20, 0.95, N, 'tally'], mid: [-8, 0.95, N, 'tally'], far: [3, 0.95, N, 'tally'], tar: [6.2, 0.7, S, 'stir'], hemp: [9.5, 0.9, E, 'sweep'], rest: [-22.5, 1.4, N, 'stand'] },
+    places: { wheel: [-25.7, -0.45, E, 'crank'], near: [-20, 0.95, N, 'tally'], mid: [-8, 0.95, N, 'tally'], far: [3, 0.95, N, 'tally'], tar: [6.2, 0.7, S, 'stir'], hemp: [9.5, 0.9, E, 'sweep'], rest: [-22.5, 1.4, N, 'stand'] },
     people: [
       ['gaffer1', [[7, 13.4, ['wheel', 52, 'rest', 12]], [16.6, 19, ['wheel', 52, 'rest', 12]]], { old: 1 }], ['gammer1', [[7.2, 13.2, ['near', 14, 'mid', 14, 'far', 14, 'mid', 9]], [16.8, 18.8, ['near', 14, 'mid', 14, 'far', 14, 'mid', 9]]], { old: 1 }], ['scullion', [[7.4, 13, ['tar', 34, 'hemp', 15]], [16.9, 18.6, ['tar', 34, 'hemp', 15]]]],
     ],
@@ -28,7 +28,7 @@ export const PORT = {
   /* the chain has not been raised in forty years, and he oils it */
   'coast-chain-tower': {
     talk: QUIET,
-    places: { bars: [2.4, -1.25, S, 'wipe', { T: 1.0 }], drum: [0, -1.35, S, 'wipe', { T: 1.0 }], sweep: [-2.8, 2.6, E, 'sweep'], door: [0.9, -4.2, S, 'stand'] },
+    places: { bars: [2.4, -0.85, S, 'wipe', { T: 1.0 }], drum: [0, -0.74, S, 'wipe', { T: 1.0 }], sweep: [-2.8, 2.6, E, 'sweep'], door: [0.9, -4.2, S, 'stand'] },
     people: [['gaffer3', [[6.5, 13.4, ['bars', 26, 'drum', 31, 'sweep', 17]], [16.5, 20, ['bars', 26, 'drum', 31, 'door', 24]], [20, 6.5, 'door']], { old: 1 }]],
   },
   'coast-sail-loft': {
@@ -58,12 +58,12 @@ export const PORT = {
   /* the harbour master, for a harbour with four boats in it. At two he is asleep */
   'coast-harbour-office': {
     talk: QUIET,
-    places: { counter: [2.45, 1.6, W, 'write', { T: 1.02 }], records: [3.0, -1.4, E, 'shelve', { reach: 1.5 }], chair: [3.35, 1.6, W, 'doze', { h: 0.5, on: 'deep' }], bench: [-3.8, 3.2, E, 'lap', { h: 0.46 }], ask: [0.7, 1.9, E, 'stand'] },
+    places: { counter: [2.45, 1.6, W, 'write', { T: 1.02 }], records: [4.42, 0.2, E, 'shelve', { reach: 1.5 }], chair: [3.35, 1.6, W, 'doze', { h: 0.5, on: 'deep' }], bench: [-3.8, 3.2, E, 'lap', { h: 0.46 }], ask: [0.7, 1.9, E, 'stand'] },
     people: [['clerk1', [[8, 13, ['counter', 48, 'records', 18]], [13, 16.6, 'chair'], [16.6, 19, ['counter', 48, 'chair', 60]]]], ['oldsailor1', [[10, 10.8, 'ask'], [10.8, 18, 'bench']], { old: 1 }]],
   },
   'coast-chandler': {
     talk: QUIET,
-    places: { counter: [-1.75, 0, E, 'wipe', { T: 1.02 }], shelf: [-3.2, -0.9, W, 'shelve', { reach: 1.6 }], lamps: [0.8, -1.6, N, 'taper', { reach: 1.75 }], lamps2: [1.4, 1.5, S, 'taper', { reach: 1.75 }] },
+    places: { counter: [-1.75, 0, E, 'wipe', { T: 1.02 }], shelf: [-3.2, -0.9, W, 'shelve', { reach: 1.6 }], lamps: [0.8, -1.6, N, 'taper', { reach: 1.75 }], lamps2: [1.0, 0.95, S, 'taper', { reach: 1.75 }] },
     people: [['gammer3', [[8, 13.4, ['counter', 40, 'shelf', 22]], [16.5, 18, ['counter', 40, 'shelf', 22]], [18, 21, ['lamps', 16, 'lamps2', 16, 'counter', 44]]], { old: 1 }]],
   },
   'coast-fishshop': {

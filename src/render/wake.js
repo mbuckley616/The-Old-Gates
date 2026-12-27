@@ -3,13 +3,14 @@
 // streak that dies away between two arms that spread. It is laid flat over the sea and drawn after it. Two meshes; while
 // she lies still there is only the thin line the sea makes along her planks.
 import { lambert, U } from './shared.js';
+import { SWELL, SWELL_U } from '../world/swell.js';
 import { clamp, lerp } from '../core/util.js';
 
 /* `every`: metres between one mark of the trail and the next, `most` how many are kept, `life` the seconds one lasts; `spread`: how
    fast the arms part. First guesses */
 export const WAKE = { every: 2.6, most: 84, life: 15, wide: 2.6, spread: 1.25 };
 const CR = [-1, -0.84, -0.5, 0, 0.5, 0.84, 1];
-const foam = (key, body) => { const m = lambert({ color: 0xe8f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key, vpars: 'attribute vec4 aFoam; varying vec4 vFoam;', vmain: 'vFoam = aFoam;', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex;', fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: body }); return m; };
+const foam = (key, body) => { const m = lambert({ color: 0xe8f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key, uniforms: SWELL_U, vpars: SWELL + 'attribute vec4 aFoam; varying vec4 vFoam;', vmain: 'vFoam = aFoam; transformed.y += swellAt((modelMatrix * vec4(transformed, 1.0)).xz);' /* it lies on the swell (Session 3805) */, fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex;', fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: body }); return m; };
 
 export class Wake {
   constructor(half, len) {
@@ -27,7 +28,7 @@ export class Wake {
     for (const s of [-1, 1]) { const o = P.length / 3; for (let i = 0; i <= N; i++) { const t = lerp(-1.0, 1.02, i / N), b = half(clamp(t, -1, 1)) * 0.93, up = Math.exp(-Math.pow((t + 0.9) / 0.16, 2)), w = lerp(0.5, 1.5, clamp((t + 1) * 0.9, 0, 1)); for (let j = 0; j < 3; j++) { P.push(s * (b - 0.05 + w * j / 2), 0.07 + (j === 0 ? 0.62 : j === 1 ? 0.4 : 0) * up, t * len / 2 + j * 0.25); F.push(j / 2, t, 1, 0); M.push(0, 1, 0); if (i < N && j < 2) { const a = o + i * 3 + j; I.push(a, a + 1, a + 3, a + 3, a + 1, a + 4); } } } }
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); h.setAttribute('aFoam', new THREE.Float32BufferAttribute(F, 4)); h.setIndex(I);
     this.u = { uWay: { value: 0 }, uRun: { value: 0 } };
-    const m = lambert({ color: 0xeef4f5, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'ship:side', uniforms: this.u, vpars: 'attribute vec4 aFoam; varying vec4 vFoam; uniform float uWay;', vmain: 'vFoam = aFoam; transformed.y = 0.07 + (transformed.y - 0.07) * uWay;', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex; uniform float uWay; uniform float uRun;',
+    const m = lambert({ color: 0xeef4f5, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'ship:side', uniforms: { ...this.u, ...SWELL_U }, vpars: SWELL + 'attribute vec4 aFoam; varying vec4 vFoam; uniform float uWay;', vmain: 'vFoam = aFoam; transformed.y = 0.07 + (transformed.y - 0.07) * uWay; transformed.y += swellAt((modelMatrix * vec4(transformed, 1.0)).xz);', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex; uniform float uWay; uniform float uRun;',
       fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: /* glsl */`{ vec2 q_ = vec2(vFoam.x * 0.9, vFoam.y * 14.0 - uRun); float n_ = texture2D(noiseTex, q_ * vec2(0.35, 0.085)).r * 0.6 + texture2D(noiseTex, q_ * vec2(0.9, 0.31)).g * 0.4; float bow_ = exp(-pow((vFoam.y + 0.9) / 0.22, 2.0)), k_ = (1.0 - vFoam.x) * (0.62 + 0.6 * bow_) * uWay; diffuseColor.a = clamp(smoothstep(0.8 - 0.7 * k_, 1.02 - 0.5 * k_, n_ + 0.2) * min(1.0, k_ * 2.0), 0.0, 1.0) * 0.9; if (diffuseColor.a < 0.01) discard; }` });
     this.side = new THREE.Mesh(h, m); this.side.renderOrder = 6; this.side.name = 'ship:side'; this.group.add(this.back, this.side);
   }

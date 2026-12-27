@@ -12,6 +12,8 @@ export const ISLES = [
 ];
 for (const s of ISLES) { const X = s.pts.map((p) => p[0]), Z = s.pts.map((p) => p[1]), m = 260; s.x0 = Math.floor((Math.min(...X) - m) / s.cell) * s.cell; s.z0 = Math.floor((Math.min(...Z) - m) / s.cell) * s.cell; s.nx = Math.ceil((Math.max(...X) + m - s.x0) / s.cell) + 1; s.nz = Math.ceil((Math.max(...Z) + m - s.z0) / s.cell) + 1; }
 
+/* each coast a ship can come in to, and how far out its mist lies: metres from the middle of its square, to every side */
+export const GATES = { vale: 1300, coast: 1250 };
 /* the harbours one can make for: where a ship lies off each, which way she faces there, the island, and the region it is in once that is built
    (`region`; the others are grey, in the sea itself). `say`: what it is called at the wheel */
 export const HARBOURS = {

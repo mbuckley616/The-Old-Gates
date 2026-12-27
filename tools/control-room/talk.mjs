@@ -198,12 +198,12 @@ for (const id in K.talk) {
     ['two streets away', 'Follow [the main road] south, then right into [the west road], and it’s on your left.', 'North along [the King’s Way], then left into [Hammer Lane], and it’s on your right.', 'Go east on [the Avenue], then right into [the street], and it’s at the end of it.'],
     ['with no street to follow', 'West of here, [behind the inn], [a minute’s walk].', 'West from here, [in the Close], [two minutes’ walk].', 'It lies west of here, [down by the water], [a minute’s walk].'],
   ];
-  const opt = (label, to, when = '') => ({ label, to, when, does: [] }), ask = by('Where are you going?', 'Where do you want?', 'What are you looking for?');
+  const opt = (label, to, when = '') => ({ label, to, when, does: [] }), ask = by('Where are you going?', 'Where do you want?', 'Where do you want to go?');
   const list = (leave) => ({ say: ask, does: [], opts: [{ ...opt('[A place in this town: the inn, the smithy, the market …]', 'told'), does: ['The place is marked on your compass and your map'] }, leave] });
   const told = (back) => ({ say: how.flatMap(([where, ...t]) => t.map((text, i) => ({ when: `${where}, ${TOWNS[i]}`, text }))), does: [], opts: [opt('Where else?', back), opt('Thank you.', null)] });
   const put = (id, more) => { const d = docs['talk/' + id]; if (!d) return; for (const n of Object.values(d.nodes)) { lines -= n.say.length; choices -= n.opts.length; } Object.assign(d.nodes, more); for (const n of Object.values(d.nodes)) { lines += n.say.length; choices += n.opts.length; } };
-  put('way', { hub: list(opt('Nothing.', null)), list: list(opt('Nothing.', null)), told: told('list') });
-  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, { ...opt('A room by the week. ([60] gold)', null, 'where the inn has one'), does: ['Opens the page for renting the room'] }, opt('Can you tell me the way?', 'list'), opt('Nothing.', null)];
+  put('way', { hub: { say: by('Do you need something?', 'What is it?', 'Can I help you?'), does: [], opts: [opt('I’m looking for a place.', 'list'), opt('Nothing.', null)] }, list: list(opt('Nothing.', null)), told: told('list') });
+  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, { ...opt('A room by the week. ([60] gold)', null, 'where the inn has one'), does: ['Opens the page for renting the room'] }, opt('I’m looking for a place.', 'list'), opt('Nothing.', null)];
   put('innkeeper', { hub: { say: by('Come in out of the road. What do you need?', 'Evening or morning, there’s a bed here. What do you need?', 'Welcome. What can I do for you?'), does: [], opts: inn },
     poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(2) }, list: list(opt('Something else.', 'hub')), told: told('list') });
   for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
