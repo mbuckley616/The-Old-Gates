@@ -96,11 +96,12 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Eule
 const smallMat = () => lambert({ color: 0xffffff }, { key: 'ice:small', vpars: 'varying float vHi;', vmain: 'vHi = position.y;', fpars: 'varying float vHi;', fcolor: 'diffuseColor.rgb = mix(vec3(0.16, 0.46, 0.58), vec3(0.78, 0.86, 0.90), smoothstep(-0.12, 0.3, vHi));' });
 /* what somebody left at the end of the niche, before the thing in the wall: a row of small bowls, frozen over, one a little less than the one before; and in the last of them heather, in flower, with no frost on it */
 function offerings() {
-  const M = new Mesher(3819), y = floorOf(NICHE.x, -44), CLAY = 0x6b4630, FROST = 0xc9d8e0;
-  for (let i = 0; i < 9; i++) { const x = NICHE.x - 1.5 + (i % 5) * 0.75 + (i > 4 ? 0.3 : 0), z = -44.9 + (i > 4 ? 0.8 : 0) + Math.sin(i * 2.7) * 0.08, last = i === 8, r = 0.17 + 0.02 * Math.sin(i * 3.1); M.ink(CLAY, SURF.stone, 0.1); M.drum(x, y, z, r * 0.6, r, 0.14, 10); M.ink(last ? 0x2a1c14 : FROST, SURF.stone, 0.04); M.drum(x, y + 0.1, z, r * 0.86, r * 0.8, last ? 0.02 : 0.07, 10);
+  const M = new Mesher(3819), CLAY = 0x6b4630, FROST = 0xc9d8e0;
+  for (let i = 0; i < 9; i++) { const x = NICHE.x - 0.95 + (i % 5) * 0.5 + (i > 4 ? 0.25 : 0), z = -43.7 + (i > 4 ? 0.65 : 0) + Math.sin(i * 2.7) * 0.08, y = iceAt(x, z), last = i === 8, r = 0.17 + 0.02 * Math.sin(i * 3.1); M.ink(CLAY, SURF.stone, 0.1); M.drum(x, y, z, r * 0.6, r, 0.14, 10); M.ink(last ? 0x2a1c14 : FROST, SURF.stone, 0.04); M.drum(x, y + 0.1, z, r * 0.86, r * 0.8, last ? 0.02 : 0.07, 10);
     if (last) for (let k = 0; k < 16; k++) { const a = k * 2.4, l = 0.24 + 0.12 * Math.abs(Math.sin(k * 5)), dx = Math.cos(a) * 0.12, dz = Math.sin(a) * 0.12; M.ink(0x3c4a26, SURF.plain, 0.1); M.box(x + dx * 0.5, y + 0.1 + l / 2, z + dz * 0.5, 0.008, l / 2, 0.008, a); M.ink(0x9a4f8e, SURF.plain, 0.12); for (let e = 0; e < 4; e++) M.box(x + dx * (0.6 + e * 0.14), y + 0.1 + l * (0.6 + e * 0.13), z + dz * (0.6 + e * 0.14), 0.022, 0.024, 0.022, a + e); } }
   /* and a low stool, turned to the wall */
-  M.ink(0x5a4632, SURF.wood, 0.12); M.box(NICHE.x + 0.1, y + 0.42, -42.6, 0.27, 0.035, 0.19, 0.12); for (const [a, b] of [[-0.2, -0.12], [0.2, -0.12], [-0.2, 0.12], [0.2, 0.12]]) M.box(NICHE.x + 0.1 + a, y + 0.2, -42.6 + b, 0.03, 0.2, 0.03, 0.12);
+  const y = iceAt(NICHE.x, -41.4);
+  M.ink(0x5a4632, SURF.wood, 0.12); M.box(NICHE.x + 0.1, y + 0.42, -41.4, 0.27, 0.035, 0.19, 0.12); for (const [a, b] of [[-0.2, -0.12], [0.2, -0.12], [-0.2, 0.12], [0.2, 0.12]]) M.box(NICHE.x + 0.1 + a, y + 0.2, -41.4 + b, 0.03, 0.2, 0.03, 0.12);
   const m = M.mesh('ice:offerings'); m.castShadow = false; return m;
 }
 under({ id: 'sea-ice', zone: 'sea', kind: 'hall', size: 60, box: [-60, 60, -60, 60], at(X, y, Z) { if (!Ice.pinned || !Ice.done) return null; const [x, z] = into(X, Z); return within(x, y, z) ? { k: smooth(48, 24, z), keep: 'sea', kept: 0.15 } : null; } });
