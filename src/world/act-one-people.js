@@ -1,0 +1,109 @@
+/* global THREE */
+// Who and what stands in the world for the first act's joined half (Session 3700; game/act-one.js is its rule, and its words are
+// game/act-one-talk.js): Aldwyn in the Herald's Office, Captain Brynn at the Lake Gate, the oldest stone to be looked at, and in the
+// burned village Edna let up to, Brother Oswin to be spoken to, Bram where he fell, and the chest of the room you rented. Made the
+// first time the act is on, and never otherwise: an ordinary game has none of it. Imports no piece of Ironhaven (world/far.js): each
+// is stood by numbers read off the rooms, given here with what they were read off.
+import { G, say } from '../game/ctx.js';
+import { S, flag } from '../game/state.js';
+import { stage } from '../game/quests.js';
+import { acting, has, saw, looked, markAt, wireAct, kept, Steps, SPINE } from '../game/act-one.js';
+import { talkFor, speaks } from '../game/act-one-talk.js';
+import { POINTS } from '../game/rest.js';
+import { addSpot } from '../game/play.js';
+import { Folk, LOOKS } from '../actors/folk.js';
+import { HumanAnim } from '../actors/anim.js';
+import { person } from '../actors/people.js';
+import { heldItem } from '../actors/rig.js';
+import { REST } from './ironhaven-roomfolk-poses.js';
+import { HOUSES, ORATORY } from './layout.js';
+import { buildChest, HINGE } from './chests.js';
+import { Zones } from './collide.js';
+import { heightAt } from './land.js';
+
+const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();
+/* the archivist: the old game's colours for him; and a captain in the Crown's kit, bareheaded. Nobody's faces */
+LOOKS.act_aldwyn = { fair: 0.45, skin: 0xd8c0a8, hair: 0xc8c4bc, hairStyle: 'short', beard: 0xc8c4bc, tunic: 0x7a1e22, dress: 0x7a1e22, sleeve: 0x5e171b, trousers: 0x2a2226, boots: 0x241a14, leather: 0x3a2a1c, trim: 0xb08a2e, skirt: 'long', bulk: 0.95 };
+LOOKS.act_brynn = { ...LOOKS.captain, beard: undefined, hair: 0x6a4a2e, skin: 0xc8a080, hairStyle: 'tail', bulk: 0.98, shoulders: 1, fair: 0.55 };
+
+/* the reading room over the public hall: its hearth, at the north end (world/ironhaven-rooms-herald.js); its stair's foot */
+const AT = { aldwyn: { room: 'iron-herald', x: -7.6, y: 6.86, z: -13.2, yaw: PI, stair: { x: -7.7, z: 15.8 } }, brynn: { room: 'iron-lakegate', x: -10.6, y: 0, z: -8.0, yaw: Math.atan2(-4.6, 2) },
+  stone: { room: 'iron-embers', x: 34.6, y: -33.82, z: 11.5 }, bram: { x: -21.2, z: 131.2, yaw: 2.2 } };
+/* the street doors, in the city's metres */
+const DOOR = { herald: [-50.5, -333.5], embers: [525.7, 640] };
+
+let folk = null, body = null, box = null, spots = false;
+const house = (id, x, z) => { const h = id === 'oratory' ? ORATORY : HOUSES.find((q) => q.id === id), c = Math.cos(h.yaw), s = Math.sin(h.yaw); return { x: h.x + x * c + z * s, z: h.z - x * s + z * c, yaw: h.yaw }; };
+const named = (id) => G.folk.find((f) => f.id === id);
+const ruined = () => acting() && flag('burned'), clear = () => ruined() && !!S.w.dead['faolchu:0'];
+
+function stand(id, name, title, at) { const f = new Folk(id, { x: at.x, z: at.z, yaw: at.yaw, name, title }); f.zone = at.room; f.pos.y = at.y; f.act = true; G.folk.push(f); G.actors.push(f); return f; }
+/* one who does not get up: on a chair (`h` its height) or on the ground, turned as they sit, looking at you when you are near */
+function seat(f, x, z, y, yaw, h) {
+  const rest = { kind: 'sit', k: 1, h: h || 0, pose: h ? (P, A, e, hh, hy) => REST.chair(P, A, e, hh, hy) : null, feet: 0 };
+  f.sits = (dt, d) => {
+    const s = f.st, p = G.player; f.rig.root.visible = d < 130; if (d >= 130) return; f.pos.set(x, y, z); f.vel.set(0, 0, 0); f.yaw = yaw;
+    const you = d < 6 && !p.dead; s.x = x; s.y = y; s.z = z; s.yaw = yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = null; s.look = you ? p.headPos(_h) : null; s.rest = rest; f.anim.update(dt, s);
+  };
+}
+
+/* Bram, where he went out: his hammer in one hand until you take it, and the axe that is in the other */
+function fallen() {
+  const rig = person(LOOKS.bram), root = rig.root, anim = new HumanAnim(rig, { scale: 1.03 }), g = AT.bram, axe = heldItem('axe'); root.scale.setScalar(1.03); G.scene.add(root); root.name = 'act:bram';
+  anim.hold(heldItem('hammer'), null); if (anim._place) anim._place(false); rig.bones.handL.add(axe); axe.position.set(0, -0.075, -0.005);
+  return { rig, root, anim, axe, s: { x: g.x, y: heightAt(g.x, g.z), z: g.z, yaw: g.yaw, vx: 0.25, vz: 0.5, vy: 0, mode: 'move', u: 0, zone: 'vale', armed: true, block: false, action: null, gesture: null, look: null }, t: 0 };
+}
+/* the chest that stood in your room, whole, on the ground floor of the ruin with what fell round it */
+function strong() {
+  const at = house('inn', 1.4, 0.6), root = new THREE.Group(), [b, lid] = buildChest('plain'); lid.position.set(...HINGE); root.add(b, lid); G.scene.add(root); root.name = 'act:chest';
+  const y = Zones.vale.groundAt(at.x, at.z, heightAt(at.x, at.z) + 1.2); root.position.set(at.x, y, at.z); root.rotation.y = at.yaw; root.updateMatrixWorld(true); const solid = Zones.vale.box(at.x, at.z, 0.5, 0.32, at.yaw, y - 0.5, y + 0.6);
+  return { root, lid, solid, x: at.x, z: at.z, open: 0, want: 0 };
+}
+G.on('panel', (n) => { if (box && n !== 'store') box.want = 0; });
+
+function spotsOnce() {
+  if (spots) return; spots = true; const S1 = AT.stone, B = AT.bram, c = house('inn', 1.4, -0.35);
+  addSpot({ id: 'act:stone', zone: S1.room, x: S1.x, z: S1.z, y: S1.y, r: 1.9, label: 'Look at the sigils', when: () => acting() && stage(SPINE.crypt) < 20 && !(S.c.quests[SPINE.crypt] && S.c.quests[SPINE.crypt].n), act: () => { say('ui_page'); looked(); } });
+  addSpot({ id: 'act:bram', zone: 'vale', x: B.x, z: B.z, r: 2.2, ruin: true, label: '', when() { this.label = has('bram') ? 'Loot' : 'See to Bram'; return clear() && stage(SPINE.home) >= 30 && (!has('bram') || !flag('act_bram')); },
+    act: () => { if (!has('bram')) { G.emit('note', 'He’s gone. An axe is still in his hand. The forge behind him is a ruin.'); saw('bram'); } else Steps.hammer(); } });
+  addSpot({ id: 'act:chest', zone: 'vale', x: c.x, z: c.z, r: 1.5, ruin: true, label: 'Open your chest', when: () => ruined() && kept('vale-room').length > 0, act: () => { box.want = 1; say('chest', G.player.pos); G.Panels.open('store', { id: 'vale-room' }); } });
+}
+
+/* the marks the compass and the maps point at: a room's by its street door (game/act-one.js, `toward`) */
+const nearest = () => { const L = { bram: AT.bram, oswin: ORATORY, edna: HOUSES.find((h) => h.id === 'edna') }; let b = L.edna, bd = 1e9; const p = G.player && G.player.pos; for (const k in L) if (!has(k)) { const d = p && G.zone === 'vale' ? Math.hypot(L[k].x - p.x, L[k].z - p.z) : 0; if (d < bd) { bd = d; b = L[k]; } } return b; };
+const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
+const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
+markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));
+markAt('act_brynn', city('iron-lakegate', -400, 40), 'iron-lakegate', () => AT.brynn);
+markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => AT.stone);
+const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === 'iron-vault') { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
+markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
+markAt('act_edna', { x: -80, z: 145.4 });
+markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
+
+/* the inn's bed is not slept in, travelled to or woken by once it has burned: one who last rested there wakes on the crypt's hill */
+POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, y: heightAt(15.6, 550.6), z: 550.6, yaw: 0.5 } : null);
+
+let was = null;
+function tick(dt) {
+  if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; } return; }
+  spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Aldwyn', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
+  folk.aldwyn.zone = AT.aldwyn.room; folk.brynn.zone = AT.brynn.room; folk.aldwyn.mute = !speaks('act_aldwyn'); folk.brynn.mute = !speaks('act_brynn');
+  if (G.zone !== 'vale' || !G.burned) { was = null; if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } for (const id of ['edna', 'oswin']) { const f = named(id); if (f && f.sits) { f.sits = null; f.st.rest = null; } } return; }
+  /* the ruin: its two living come to be spoken to when what hunts it is dead */
+  const free = clear(); if (was !== free) {
+    was = free; G.burned.letIn(free); const e = named('edna'), o = named('oswin');
+    if (o) { const q = house('oratory', 1.5, 2.6); o.mute = !free; seat(o, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(ORATORY.x, ORATORY.z) + 1), ORATORY.yaw, 0); }
+    if (e) { const q = house('edna', -1.35, -1.13); e.day = null; e.zone = free ? 'vale' : ''; e.mute = !free; if (free) seat(e, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(-80, 141) + 1), q.yaw + PI, 0.45); }
+  }
+  const p = G.player.pos;
+  if (!body && Math.hypot(p.x - AT.bram.x, p.z - AT.bram.z) < 150) body = fallen();
+  if (body) {
+    const b = body; b.root.visible = true; if (b.anim.item) b.anim.item.visible = !flag('act_bram');
+    if (b.t < 9) { const n = b.t === 0 ? 240 : 1; for (let i = 0; i < n && b.t < 9; i++) { b.t += 1 / 30; b.s.mode = b.t < 0.1 ? 'move' : 'dead'; b.s.u = Math.max(0, b.t - 0.1); b.anim.update(1 / 30, b.s); } }   /* fallen long before you come: it settles before it is drawn */
+  }
+  if (!box && kept('vale-room').length) box = strong();
+  if (box) { const on = kept('vale-room').length > 0 || box.want > 0; box.root.visible = true; box.solid.dead = false; if (!on) box.want = 0; const k = box.open; box.open += (box.want - box.open) * (1 - Math.exp(-9 * dt)); if (box.open !== k) box.lid.rotation.x = 1.75 * box.open; }
+}
+wireAct({ talk: talkFor, tick });
+export { AT };

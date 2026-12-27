@@ -284,7 +284,7 @@ export const IRONHAVEN = {
      regions name each other, so each draws the other's land beyond its edge, and nobody is taken through
      (world/regions.js, `shut`): the wind at the edge blows there as anywhere. La Route Royale and the north road are
      no ways at all: nothing lies beyond them yet */
-  origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, shut: true }],
+  origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, get shut() { return !(G.act && G.act.road()); } }],
   id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
   /* what a piece can have made before the city is built: generators, a millisecond to a step (world/regions.js, `landAhead`; Session 3587) */
   begin: lakeRows,   /* what its `raw` works out the first time it is asked (world/land.js, `fields`) */

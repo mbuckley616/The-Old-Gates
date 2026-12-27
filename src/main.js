@@ -27,6 +27,7 @@ import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
 import { Burned } from './world/burned.js';   /* the village burned, where the world's flag says so (Session 3687), on a line of its own */
+import './world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700), on a line of its own */
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
