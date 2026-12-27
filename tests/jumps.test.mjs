@@ -89,6 +89,19 @@ try {
   });
   t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
 
+  /* the dark lighthouse (Session 3814): climbed from its quay to its lamp by somebody with no power, on foot and by jumps, unhurt; lit by hand, for good; and leapt from into the sea */
+  const light = await page.evaluate(async () => {
+    const { WAY, outer } = await import('/src/world/lighthouse.js'), D = Math.PI / 180; G.jump('sea-light-foot'); G.run(5, 1 / 30); const p = G.player, o = { stuck: [], hurt: 0 }; p.pos.set(24.7, 2.05, 24.7); p.vel.set(0, 0, 0); G.run(5, 1 / 60);
+    for (const [a, r, y, leap] of WAY) { const R = r || outer(y) + 0.75, x = Math.cos(a * D) * R, z = Math.sin(a * D) * R, sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
+      for (let i = 0; i < 480 && !ok; i++) { const dx = x - p.pos.x, dz = z - p.pos.z; if (Math.hypot(dx, dz) < 0.45 && (!y || Math.abs(p.pos.y - y) < 0.6) && p.grounded) { ok = true; break; } G.cam.yaw = Math.atan2(-dx, -dz); if (leap && !up && p.grounded && Math.hypot(p.pos.x - sx, p.pos.z - sz) > 0.35) { G.tap('jump'); up = true; } G.step(1 / 60); }
+      G.hold('forward', false); if (!ok) { o.stuck.push(a + ':' + p.pos.toArray().map((v) => v.toFixed(1))); break; } }
+    o.high = p.pos.y; o.hurt = p.hpMax - p.hp; const hp = p.hp;
+    G.cam.yaw = Math.atan2(-Math.cos(160 * D), -Math.sin(160 * D)); G.hold('forward', true); G.run(200, 1 / 60); G.hold('forward', false); o.leap = p.pos.y < 1.5 && p.hp === hp && !p.dead;
+    p.pos.set(0, 36.55, 2.1); p.vel.set(0, 0, 0); G.run(60, 1 / 60); o.dark = !G.light.lit; o.ask = G.prompt && G.prompt.label; G.tap('interact'); G.run(180, 1 / 60); o.lit = !!G.S.w.flags['lit:light'] && G.control && G.light.k > 0; G.run(60, 1 / 60); o.once = !(G.prompt && G.prompt.label === 'Light the lamp');
+    G.sail.x += 500; G.crossing.home(); o.ship = Math.hypot(G.sail.x, G.sail.z); for (const f of ['ship', 'sea', 'lit:light']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the lighthouse at sea is climbed from its quay to its lamp on foot and by jumps, unhurt; the lamp is lit once by hand and for good; the leap from the top is into deep water; and the ship is brought to whoever wakes there', !light.stuck.length && light.high > 36 && light.hurt <= 0 && light.leap && light.dark && light.ask === 'Light the lamp' && light.lit && light.once && light.ship < 60, JSON.stringify(light));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */

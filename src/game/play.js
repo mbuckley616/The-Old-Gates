@@ -358,6 +358,7 @@ export function respawn() {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt wakes at its wayshrine, or beside the slab again if they have not rested there yet (docs/story/the-crypt.md; Session 3785) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
+    if (/^sea-/.test(S.w.restAt || '') && !(G.crossing && G.crossing.on)) S.w.restAt = null;   /* a bed at sea with no ship at sea is not to be had again: the crypt's door instead (Session 3814) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? (S.w.restAt === FIRST.id && REST[FIRST.id]) || CRYPT.wake : REST[S.w.restAt] || REST.crypt;
     /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;

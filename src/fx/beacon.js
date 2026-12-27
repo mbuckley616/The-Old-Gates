@@ -10,7 +10,7 @@ import { clamp, lerp, smooth } from '../core/util.js';
 
 /* a turn in `turn` seconds; `long`: metres a beam is drawn for; how wide it is at the lamp and at its end */
 export const BEAM = { turn: 14, long: 1100, near: 0.9, wide: 46, dip: 0.012 };
-const TAU = Math.PI * 2, GOLD = [1.0, 0.72, 0.4];
+const TAU = Math.PI * 2;
 
 const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, uThick: { value: 0 }, uTime: U.uTime, noiseTex: U.noiseTex },
   vertexShader: 'varying float vL; varying vec3 vN; varying vec3 vP; void main(){ vL = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -26,14 +26,14 @@ export class Beacon {
     const g = new THREE.CylinderGeometry(BEAM.wide, BEAM.near, BEAM.long, 28, 1, true); g.translate(0, BEAM.long / 2, 0); g.rotateZ(-Math.PI / 2 - BEAM.dip);   /* along +x, dipped to the sea */
     this.mat = beamMat(); this.arm = new THREE.Group(); this.arm.position.y = y; for (const e of [0, Math.PI]) { const m = new THREE.Mesh(g, this.mat); m.rotation.y = e; m.frustumCulled = false; m.renderOrder = 8; m.name = 'light:beam'; this.arm.add(m); } this.group.add(this.arm);
     const p = this.g = new THREE.BufferGeometry(), n = far + 1; p.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); p.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); this.points = new THREE.Points(p, pointMat()); this.points.frustumCulled = false; this.points.renderOrder = 9; this.points.name = 'light:points'; this.group.add(this.points);
-    const f = new THREE.SphereGeometry(0.42, 14, 10); f.scale(1, 1.75, 1); this.flame = new THREE.Mesh(f, new THREE.MeshBasicMaterial({ color: 0xffffff })); this.flame.position.y = y; this.flame.name = 'light:flame'; this.group.add(this.flame);
+    this.flame = flame(); this.flame.position.y = y - 0.72; this.flame.name = 'light:flame'; this.flame.renderOrder = 9; /* after the sea, which is drawn over what writes no depth */ this.group.add(this.flame);
     this.group.add((this.surf = surf(shore)));
   }
   /* `x`, `z`: the lamp in the loaded numbers; `eye`: the camera; `thick`: rain and mist, 0 to 1; `ships`: [x, y, z, how lit] from the lamp */
   update(dt, t, x, z, eye, night, thick, ships, height) {
     this.group.position.set(x, 0, z); const k = this.k, on = k > 0; this.a = (this.a + dt * TAU / BEAM.turn * this.slow) % TAU; this.arm.rotation.y = -this.a; this.arm.visible = on && night * k > 0.02;
     this.mat.uniforms.uK.value = k * night * lerp(0.34, 0.6, thick); this.mat.uniforms.uThick.value = thick;
-    this.flame.visible = on; if (on) { const q = 0.92 + 0.08 * Math.sin(t * 11) * Math.sin(t * 7.3), s = Math.sqrt(k) * q; this.flame.scale.set(s, s * (1.03 + 0.05 * Math.sin(t * 9)), s); this.flame.material.color.setRGB(3.4 * GOLD[0], 3.4 * GOLD[1] * 0.92, 3.4 * GOLD[2] * 0.62); }
+    this.flame.visible = on; if (on) { const s = Math.sqrt(k); this.flame.scale.set(s, s, s); }
     LAMP_U.uLamp.value.set(x, z, Math.cos(this.a), Math.sin(this.a)); LAMP_U.uLampK.value = k * night;
     const P = this.g.attributes.position, A = this.g.attributes.aLit, dx = eye.x - x, dz = eye.z - z, d = Math.hypot(dx, dz) || 1, c = Math.abs(dx * Math.cos(this.a) + dz * Math.sin(this.a)) / d, flash = Math.pow(c, 260), veil = Math.exp(-d / lerp(9000, 1500, thick));
     P.setXYZ(0, 0, this.y, 0); const px = (height || 720) / 720; this.points.material.uniforms.uPx.value = px;
@@ -42,6 +42,13 @@ export class Beacon {
   }
 }
 
+/* the fire in the bowl: five tongues, the tallest in the middle, that lick and lean as they burn; white low down, gold and then orange at the tips */
+function flame() {
+  const P = [], F = [], M = [], I = [], N = 12, S = 14; [[0, 0, 0.95, 2.1], [0.42, 0.1, 0.6, 1.3], [-0.3, 0.34, 0.62, 1.45], [-0.24, -0.38, 0.58, 1.2], [0.2, -0.36, 0.55, 1.4]].forEach(([x, z, w, h], n) => { const o = P.length / 3; for (let j = 0; j <= N; j++) { const v = j / N, r = w * 0.5 * Math.pow(1 - v, 0.75) * (0.62 + 1.5 * v * (1 - v) * 1.4); for (let i = 0; i <= S; i++) { const a = i / S * TAU; P.push(x + Math.cos(a) * r, v * h, z + Math.sin(a) * r); F.push(v, n); M.push(Math.cos(a), 0.3, Math.sin(a)); if (j < N && i < S) { const q = o + j * (S + 1) + i; I.push(q, q + S + 1, q + 1, q + 1, q + S + 1, q + S + 2); } } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(F, 2)); g.setIndex(I);
+  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime }, vertexShader: 'attribute vec2 aF; uniform float uTime; varying float vV; varying float vS; void main(){ vec3 p = position; float v = aF.x, t = uTime * (5.0 + aF.y * 0.7) + aF.y * 2.1; p.y *= 0.88 + 0.16 * sin(t * 1.3) + 0.07 * sin(t * 2.9); p.x += v * v * (0.17 * sin(t - v * 4.0) + 0.07 * sin(t * 2.3 - v * 7.0)); p.z += v * v * (0.17 * cos(t * 0.8 - v * 4.0) + 0.06 * sin(t * 2.7 - v * 6.0)); vV = v; vec3 w = (modelMatrix * vec4(p, 1.0)).xyz; vS = abs(dot(normalize(normal), normalize(cameraPosition - w))); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'varying float vV; varying float vS; void main(){ vec3 c = mix(vec3(1.5, 0.95, 0.42), vec3(1.1, 0.34, 0.06), smoothstep(0.15, 0.85, vV)); gl_FragColor = vec4(c * pow(max(vS, 0.0), 1.5) * (1.0 - smoothstep(0.6, 1.0, vV)) * smoothstep(0.0, 0.08, vV + 0.03), 1.0); }' }));
+}
 /* the sea breaking on the rock: a skirt round its shore that lies on the swell, white where a wave comes in and lace as it runs out */
 function surf(rings) {
   const P = [], W = [], I = []; rings.forEach((shore, e) => { const n = shore.length, o = P.length / 3, k = e ? 0.5 : 1, R = [-2.6, 0, 3, 8, 16]; shore.forEach(([x, z, c, s], i) => { R.forEach((r, j) => { P.push(x + c * r * k, 0, z + s * r * k); W.push(j / (R.length - 1), c * 0.8 + s * 0.6); const a = o + i * R.length + j, b = o + ((i + 1) % n) * R.length + j; if (j < R.length - 1) I.push(a, b, a + 1, b, b + 1, a + 1); }); }); });
