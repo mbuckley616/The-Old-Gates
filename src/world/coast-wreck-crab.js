@@ -76,7 +76,7 @@ const AXIS = HULL.axis, FOOT = [[6.2, -6.4], [7.9, -2.9], [8.3, 1.2], [7.2, 5.0]
 /* how a claw is held: [x, y over the sand, z] of its tip before it, [turned in, tipped up] the way it points, how far open */
 const HOLD = {
   rest: { R: [-1.0, 2.9, -9.3], Rd: [0.55, -0.3], Rg: 0.12, L: [-2.4, 2.4, -7.4], Ld: [-0.5, -0.35], Lg: 0.15 },
-  sleep: { R: [-2.9, 0.75, 2.5], Rd: [1.57, -0.04], Rg: 0.02, L: [-1.5, 1.0, 5.0], Ld: [-0.9, 0], Lg: 0.05 },
+  sleep: { R: [-2.0, 0.75, 5.2], Rd: [1.57, -0.04], Rg: 0.02, L: [-1.5, 1.0, 7.6], Ld: [-0.9, 0], Lg: 0.05 },
   sweepW: { R: [10.6, 1.6, -4.6], Rd: [-1.15, -0.12], Rg: 0.35, L: [-3.0, 3.4, -6.4], Ld: [-0.6, 0.1], Lg: 0.3 },
   slamW: { R: [1.4, 13.4, -4.6], Rd: [0.1, 1.15], Rg: 0.3, L: [-3.4, 3.6, -6.2], Ld: [-0.5, 0.2], Lg: 0.4 },
   snapW: { R: [1.9, 4.4, -6.7], Rd: [0.0, -0.1], Rg: 0.95, L: [-3.2, 2.4, -6.0], Ld: [-0.7, -0.2], Lg: 0.2 },
@@ -91,7 +91,7 @@ const copyHold = (h) => { const o = {}; for (const k of VEC) o[k] = h[k].slice()
 
 class Stance {
   constructor(f) {
-    this.f = f; this.body = f.wk.body; this.t = 0; this.T = copyHold(HOLD.sleep); this.P = copyHold(HOLD.sleep); this.pin = { p: new V3(), d: new V3(0, 0, -1), k: 0 }; this.lift = -2.2; this.inn = 1; this.bp = 0; this.br = 0; this.by = 0; this.bob = 0; this.fl = [0, 0, 0, 0]; this.sag = 0; this.sagS = 1; this.shake = 0; this.bowV = null; this.sand = 1;
+    this.f = f; this.body = f.wk.body; this.t = 0; this.see = [new V3(), new V3()]; this.T = copyHold(HOLD.sleep); this.P = copyHold(HOLD.sleep); this.pin = { p: new V3(), d: new V3(0, 0, -1), k: 0 }; this.lift = -2.2; this.inn = 1; this.bp = 0; this.br = 0; this.by = 0; this.bob = 0; this.fl = [0, 0, 0, 0]; this.sag = 0; this.sagS = 1; this.shake = 0; this.bowV = null; this.sand = 1;
     this.feet = Array.from({ length: LEGS }, (_, i) => ({ i, s: i < 4 ? 1 : -1, k: i % 4, x: 0, y: 0, z: 0, fx: 0, fz: 0, tx: 0, tz: 0, t: 1, up: 0, out: 0, sunk: 0, hurt: 0, set: false })); this.hinge = new V3(); this.hip = new V3(); this.wrist = [new V3(), new V3()]; this.tipAt = [new V3(), new V3()]; this.was = [new V3(), new V3(), new V3(), new V3()]; this.knee = Array.from({ length: LEGS }, () => new V3()); this.ankle = Array.from({ length: LEGS }, () => new V3()); this.soft = Array.from({ length: SOFT }, () => new V3()); this.face = new V3(); this.sm = null;
   }
   flinch(dx, dz, k = 1) { this.fl[2] += dz * 0.5 * k; this.fl[3] -= dx * 0.5 * k; }
@@ -140,7 +140,7 @@ class Stance {
     this.drag = damp(this.drag ?? drag, drag, 8, dt); const hy = e.hy;
     _m.makeRotationFromEuler(_e.set((this.drag + (e.air ? -0.12 : 0)) * tail, hy, roll + (awake ? 0 : 0.07) + this.br * 0.6 + jit(4) * 0.3, 'YXZ')).setPosition(H); A[J.hull].copy(_m).multiply(_n.makeTranslation(0, -AXIS, 0)); this.bow(dt, e, A);
     /* the crab in the tear of it, which leans with it, and turns further */
-    _m.makeRotationFromEuler(_e.set(this.bp + F[0] + (tail - 1) * 0, f.yaw + this.by, roll + this.br + F[1], 'YXZ')).setPosition(H); const Bm = A[J.body].copy(_m).multiply(_n.makeTranslation(e.side * 1.7 * tip * tip, -0.3, this.inn * 8.6)); this.face.set(0, 0.35, -4.6).applyMatrix4(Bm); this.hip.set(0, -0.3, -1).applyMatrix4(Bm);
+    _m.makeRotationFromEuler(_e.set(this.bp + F[0] + (tail - 1) * 0, f.yaw + this.by, roll + this.br + F[1], 'YXZ')).setPosition(H); const Bm = A[J.body].copy(_m).multiply(_n.makeTranslation(e.side * 1.7 * tip * tip, -0.3, this.inn * 10.6)); this.face.set(0, 0.35, -4.6).applyMatrix4(Bm); this.hip.set(0, -0.3, -1).applyMatrix4(Bm);
     this.eyes(dt, Bm, A, awake && !dead); this.legs(dt, Bm, A, awake, dead); this.claws(Bm, A, pin); this.tail(dt, A, tip, dead); this.hatches(A, tip);
     this.body.set(); this.body.root.visible = f.rig.root.visible;
   }
@@ -150,8 +150,12 @@ class Stance {
     /* it drops on its keel, and heels over */
     _a.set(0, AXIS, 18).applyMatrix4(q.m); const y = lerp(_a.y, q.y + 2.35, u * u); _m.makeRotationFromEuler(_e.set(lerp(q.p0, 0.1, u), q.yaw, 0.42 * q.s * smooth(0.3, 1, u), 'YXZ')).setPosition(_a.x, y, _a.z); B.copy(_m).multiply(_n.makeTranslation(0, -AXIS, -18));
   }
+  /* each eye follows you on its own stalk, a little late, and one before the other: the right is quick, the left comes after */
   eyes(dt, Bm, A, look) {
-    const p = G.player; for (const s of [1, -1]) { _a.set(s * 0.62, 0.72, -4.05).applyMatrix4(Bm); _b.set(s * 1.15, 1.75, -4.75 + 0.12 * Math.sin(this.t * 1.9 + s)).applyMatrix4(Bm); if (look && p) { _c.copy(p.pos).sub(_a).normalize(); _b.addScaledVector(_c, 0.45); } else _b.lerp(_c.set(s * 0.7, 0.8, -5.3).applyMatrix4(Bm), 0.8); lay(A[s > 0 ? J.eyeR : J.eyeL], _a, _b, UP, 1.05); }
+    const p = G.player; for (const s of [1, -1]) {
+      _a.set(s * 0.62, 0.72, -4.05).applyMatrix4(Bm); const w = this.see[s > 0 ? 0 : 1], k = s > 0 ? 5.5 : 2.4; if (look && p) _c.set(p.pos.x, p.pos.y + 1.2, p.pos.z).sub(_a).normalize(); else _c.set(0, 0, -1).transformDirection(Bm);
+      if (!w.lengthSq()) w.copy(_c); w.x = damp(w.x, _c.x, k, dt); w.y = damp(w.y, _c.y, k, dt); w.z = damp(w.z, _c.z, k, dt);
+      _b.set(s * 1.15, 1.75, -4.75 + 0.12 * Math.sin(this.t * 1.9 + s)).applyMatrix4(Bm); if (look && p) _b.addScaledVector(w, 0.95); else _b.lerp(_c.set(s * 0.7, 0.8, -5.3).applyMatrix4(Bm), 0.8); lay(A[s > 0 ? J.eyeR : J.eyeL], _a, _b, UP, 1.05); }
   }
   legs(dt, Bm, A, awake, dead) {
     const f = this.f, e = f.wk, k = e.mv ? e.mv.k : null, over = e.tip > 0.25 || dead, fly = !!e.air, sp = Math.hypot(f.vel.x, f.vel.z) + Math.abs(e.turnV || 0) * 6, T = clamp(0.42 - sp * 0.018, 0.17, 0.42); let air = 0; for (const q of this.feet) if (q.t < 1) air++;
@@ -163,7 +167,7 @@ class Stance {
       if (!q.set) { q.x = _a.x; q.z = _a.z; q.set = true; q.t = 1; }
       if (over || fly || q.out < 0.05) {
         /* nothing under them: they beat at the air, or, once it is dead, draw in */
-        if (over) { const w = this.t * (4.2 + j * 0.3) + i * 1.9, c = dead ? smooth(0.6, 3, f.deadT) : 0; _b.set(s * lerp(5.4 + Math.sin(w) * 1.2, 2.3, c), lerp(-3.6 + 1.6 * Math.cos(w), -2.6, c), lerp(-6.4 + j * 1.35 + Math.sin(w * 0.7) * 1.2, -4.4 + j * 0.9, c)); } else if (fly) _b.set(s * 4.4, -4.2, R[1] * 0.7 - 0.8); else _b.set(s * 1.5, -1.4, 0.4 + j * 0.3);
+        if (over) { const w = this.t * (4.2 + j * 0.3) + i * 1.9, c = dead ? smooth(0.6, 3, f.deadT) : 0; _b.set(s * lerp(5.4 + Math.sin(w) * 1.2, 2.3, c), lerp(-3.6 + 1.6 * Math.cos(w), -2.6, c), lerp(-6.4 + j * 1.35 + Math.sin(w * 0.7) * 1.2, -4.4 + j * 0.9, c)); } else if (fly) _b.set(s * 4.4, -4.2, R[1] * 0.7 - 0.8); else _b.set(s * 1.6, -0.6, 3.6 + j * 0.35);
         _b.applyMatrix4(Bm); const g = heightAt(_b.x, _b.z) + 0.05; if (over && _b.y < g) _b.y = g; q.gx = damp(q.gx ?? _b.x, _b.x, 9, dt); q.gy = damp(q.gy ?? _b.y, _b.y, 9, dt); q.gz = damp(q.gz ?? _b.z, _b.z, 9, dt); q.x = q.gx; q.z = q.gz; q.y = q.gy; q.t = 1; q.sunk = 0;
       } else {
         const g0 = heightAt(q.x, q.z);
@@ -186,7 +190,7 @@ class Stance {
     const P = this.P, dir = (d, base, o) => { const a = base + d[0], c = Math.cos(d[1]); return o.set(-Math.sin(a) * c, Math.sin(d[1]), -Math.cos(a) * c); }, e = this.f.wk, asleep = 1 - Math.min(1, 1.4 * (1 - this.inn));
     for (const [i, key, dk, gk] of [[0, 'R', 'Rd', 'Rg'], [1, 'L', 'Ld', 'Lg']]) {
       const L = CLAW[i], s = i ? -1 : 1, tp = this.tipAt[i], wr = this.wrist[i]; this.was[i * 2].copy(wr); this.was[i * 2 + 1].copy(tp); this.world(P[key][0], P[key][1], P[key][2], tp); dir(P[dk], this.f.yaw, _d); this.pin.k = i ? this.pin.k : pin; if (!i && pin > 0) { tp.lerp(this.pin.p, pin); _d.lerp(this.pin.d, pin).normalize(); }
-      wr.copy(tp).addScaledVector(_d, -L[2]); const gy = heightAt(wr.x, wr.z) + (i ? 0.45 : 0.9); if (!asleep && wr.y < gy) wr.y = gy; _a.set(s * Math.abs(SHOULDER[i][0]), SHOULDER[i][1], SHOULDER[i][2]).applyMatrix4(Bm); _u.set(s * 0.9, 0.75, 0.25).transformDirection(Bm); const el = elbow(_a, wr, L[0], L[1], _u, _b); lay(A[J.claw(i, 0)], _a, el, UP); lay(A[J.claw(i, 1)], el, wr, UP); _c.copy(wr).addScaledVector(_d, L[2]); tp.copy(_c); lay(A[J.claw(i, 2)], wr, _c, UP);
+      wr.copy(tp).addScaledVector(_d, -L[2]); const gy = heightAt(wr.x, wr.z) + (i ? 0.45 : 0.9); if (!asleep && wr.y < gy) wr.y = gy; _a.set(s * Math.abs(SHOULDER[i][0]), SHOULDER[i][1], SHOULDER[i][2]).applyMatrix4(Bm); _u.set(s * lerp(0.9, 0.1, asleep), 0.75, 0.25).transformDirection(Bm); const el = elbow(_a, wr, L[0], L[1], _u, _b); lay(A[J.claw(i, 0)], _a, el, UP); lay(A[J.claw(i, 1)], el, wr, UP); _c.copy(wr).addScaledVector(_d, L[2]); tp.copy(_c); lay(A[J.claw(i, 2)], wr, _c, UP);
       const sc = i ? 0.66 : SCALE; A[J.claw(i, 3)].copy(A[J.claw(i, 2)]).multiply(_n.makeTranslation(0, 0.3 * sc, -L[2] * 0.5)).multiply(_m.makeRotationX(P[gk])); void e;
     }
   }
@@ -253,7 +257,7 @@ function trail(f, dt) { const e = f.wk; if (e.tip) return; const v = Math.hypot(
 
 export function mind(f, dt, tg, d) {
   const e = f.wk; f.mode = 'move'; f.act = null; f.block = false; if (e.awake) f.ai = 'fight';
-  if (!e.awake) { f.vel.set(0, 0, 0); if (e.mv && e.mv.k === 'wake') { wake(f, dt); return true; } f.ai = 'idle'; if (tg && !tg.dead && (e.lit || stirs(f, tg))) { f.aggro(true); f.ai = 'fight'; rouse(f); } return true; }
+  if (!e.awake) { if (G.player && G.player.target === f && !e.mv) G.player.target = null; /* until it stirs it is a wreck, and nothing marks it as more */ f.vel.set(0, 0, 0); if (e.mv && e.mv.k === 'wake') { wake(f, dt); return true; } f.ai = 'idle'; if (tg && !tg.dead && (e.lit || stirs(f, tg))) { f.aggro(true); f.ai = 'fight'; rouse(f); } return true; }
   if (!tg || Math.hypot(tg.pos.x - AT.x, tg.pos.z - AT.z) > 105) { f.vel.set(0, 0, 0); if (!tg || G.t - (e.lostT || (e.lostT = G.t)) > 3) f.reset(); return true; } e.lostT = 0;
   if (!G.boss) G.boss = f; e.cool -= dt; spot(f, tg); for (const o of targets(f)) if (o.down && !o.dead && f.dist0(o) < 20) f.shove(o);
   if (G.t - e.footT > CRAB.ease) e.foot.fill(0);
@@ -317,8 +321,8 @@ function act(f, dt, tg) {
   if (k !== 'rush' && k !== 'leap') still();
   if (k === 'sweep') { if (t < df.at - df.lock) turnTo(f, want, 1.1, dt); if (e.half) dur = df.dur2; if (at(df.at)) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); } if (e.half && at(df.back[0])) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); m.n = ++f.swingN; } if ((t > df.at && t0 < df.end + 0.03) || (e.half && t > df.back[0] && t0 < df.back[1] + 0.03)) { claw(f, 0, SWEEP, KNOCK, m, 1.25); const p = an.tipAt[0]; Sands.spray(p.x, p.z, 3, 0.8, soft(p.x, p.z)); const M = Sands.met(an.wrist[0], p); if (M && t < df.end + 0.03) { stick(f, M); return; } } }
   else if (k === 'slam') {
-    if (t < df.at - df.lock) { turnTo(f, want, 1.2, dt); aimAt(f, tg, m, df); } mark(f, m.x, m.z, df.r, sat(t / df.at)); if (t < df.at + 0.02) { an.pin.p.set(m.x, heightAt(m.x, m.z) + 0.75, m.z); _a.set(m.x - f.pos.x, 0, m.z - f.pos.z).normalize(); an.pin.d.set(_a.x, -0.42, _a.z).normalize(); }
-    if (at(df.at)) { mark(f, null); const M = Sands.caught(f.pos, m.x, m.z, 1.5); if (M) { stick(f, M); return; } boom(f, m.x, m.z, df.r + 0.6, 0.8); for (const o of foes(f)) { if (Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) { land(f, o, SLAM, KNOCK, m.n, m.x, m.z); m.hits.add(o); } } claw(f, 0, SLAM, KNOCK, m, 0.9); }
+    if (t < df.at - df.lock) { turnTo(f, want, 1.2, dt); aimAt(f, tg, m, df); } mark(f, m.x, m.z, df.r, sat(t / df.at)); { const h = smooth(0.15, df.at * 0.6, t), fall = smooth(df.at - 0.35, df.at, t); shadow(f, m.x, m.z, lerp(df.r * 1.55, df.r, fall), 0.5 * h + 0.35 * fall); } if (at(df.at - 0.42)) say('wk_down', an.tipAt[0], 1); if (t < df.at + 0.02) { an.pin.p.set(m.x, heightAt(m.x, m.z) + 0.75, m.z); _a.set(m.x - f.pos.x, 0, m.z - f.pos.z).normalize(); an.pin.d.set(_a.x, -0.42, _a.z).normalize(); }
+    if (at(df.at)) { mark(f, null); shadow(f, null); const M = Sands.caught(f.pos, m.x, m.z, 1.5); if (M) { stick(f, M); return; } boom(f, m.x, m.z, df.r + 0.6, 0.8); for (const o of foes(f)) { if (Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) { land(f, o, SLAM, KNOCK, m.n, m.x, m.z); m.hits.add(o); } } claw(f, 0, SLAM, KNOCK, m, 0.9); }
   }
   else if (k === 'snap') {
     if (t < df.at - df.lock) { turnTo(f, want, 1.3, dt); aimAt(f, tg, m, { near: 9, far: df.far }); } if (!m.said && t > df.at - df.lock) { m.said = true; say('wk_creak', an.tipAt[0], 1); }
@@ -336,7 +340,7 @@ function act(f, dt, tg) {
   else if (k === 'squat') { if (t > df.at - 0.5 && t < df.at) Sands.pour(f, dt, 0.3); if (at(df.at)) { const h = _c.set(Math.sin(e.hy) * 3, 0, Math.cos(e.hy) * 3); boom(f, f.pos.x + h.x, f.pos.z + h.z, 6, 1); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; Sands.spray(f.pos.x + Math.cos(a) * 6, f.pos.z + Math.sin(a) * 6, 4, 1.4); } for (const o of foes(f)) if (under(f, o)) land(f, o, SQUAT, KNOCK, m.n, f.pos.x + h.x, f.pos.z + h.z); } if (t > df.at) for (const o of foes(f)) f.shove(o); }
   else if (k === 'leap') {
     const l = df.at + df.air; if (t < df.at) { still(); turnTo(f, want, 1.4, dt); m.x0 = f.pos.x; m.z0 = f.pos.z; let dx = tg.pos.x + tg.vel.x * 0.5 - f.pos.x, dz = tg.pos.z + tg.vel.z * 0.5 - f.pos.z; const r = Math.hypot(dx, dz) || 1, q = Math.min(r, df.far) / r; m.x = f.pos.x + dx * q; m.z = f.pos.z + dz * q; const hx = m.x - AT.x, hz = m.z - AT.z, h = Math.hypot(hx, hz); if (h > CRAB.room + 6) { m.x = AT.x + hx / h * (CRAB.room + 6); m.z = AT.z + hz / h * (CRAB.room + 6); } }
-    if (at(df.at)) { say('wk_leap', f.pos, 1); boom(f, f.pos.x, f.pos.z, 5, 0.4); m.n = ++f.swingN; } if (t >= df.at && t0 < l) { const u = sat((t - df.at) / df.air), px = lerp(m.x0, m.x, smooth(0, 1, u)), pz = lerp(m.z0, m.z, smooth(0, 1, u)); f.vel.x = (px - f.pos.x) / Math.max(dt, 1e-3); f.vel.z = (pz - f.pos.z) / Math.max(dt, 1e-3); e.air = 5.6 * 4 * u * (1 - u); mark(f, m.x, m.z, df.r, 0.4 + 0.6 * u); shade(f, m, u); }
+    if (at(df.at)) { say('wk_leap', f.pos, 1); boom(f, f.pos.x, f.pos.z, 5, 0.4); m.n = ++f.swingN; } if (t >= df.at && t0 < l) { const u = sat((t - df.at) / df.air), px = lerp(m.x0, m.x, smooth(0, 1, u)), pz = lerp(m.z0, m.z, smooth(0, 1, u)); f.vel.x = (px - f.pos.x) / Math.max(dt, 1e-3); f.vel.z = (pz - f.pos.z) / Math.max(dt, 1e-3); e.air = 5.6 * 4 * u * (1 - u); mark(f, m.x, m.z, df.r, 0.4 + 0.6 * u); shadow(f, m.x, m.z, lerp(8.5, 6.2, u), 0.25 + 0.5 * u); }
     if (at(l)) { e.air = 0; mark(f, null); f.vel.set(0, 0, 0); for (const q of an.feet) { const R = FOOT[q.k]; an.world(q.s * R[0], 0, R[1], _a); q.x = _a.x; q.z = _a.z; q.t = 1; q.hurt = 0; } e.deep = G.t + df.stay - l; boom(f, f.pos.x, f.pos.z, 7, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; Sands.spray(f.pos.x + Math.cos(a) * 5.5, f.pos.z + Math.sin(a) * 5.5, 5, 1.6); } for (const o of foes(f)) if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) land(f, o, LEAP, KNOCK, m.n, f.pos.x, f.pos.z); Sands.ram(f, 3.6); }
     if (t > l) still();
   }
@@ -357,7 +361,17 @@ function jet(f, m, dt) {
   for (const o of foes(f)) { if (m.hits.has(o)) continue; const ox = o.pos.x - p.x, oz = o.pos.z - p.z, r = Math.hypot(ox, oz); if (r > df.far || r < 0.5 || o.pos.y > f.pos.y + 3.4) continue; if (Math.abs(angDelta(yaw, Math.atan2(-ox, -oz))) * r > df.wide * r * 0.6 + 0.85) continue; if (!Zones[f.zone].sight(p.x, y1 + 1.4, p.z, o.pos.x, o.pos.y + 1, o.pos.z)) continue; if (land(f, o, JET, LIGHT, m.n, p.x, p.z) !== 'dodge') m.hits.add(o); }
 }
 /* the dark under it as it comes down */
-function shade(f, m, u) { if (G.noDraw || !G.fx) return; const n = 4; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = Math.random() * MOVES.leap.r * 0.9; G.fx.soft.emit(m.x + Math.cos(a) * r, heightAt(m.x, m.z) + 0.1, m.z + Math.sin(a) * r, 0, 0.1, 0, 0.35, 0.9 + u, 0.1, 0.08, 0.06, 0.25 * u, 0, 1, 0); } }
+/* the shadow of what is about to come down, on the sand under it: small and dark as it nears, wide and faint while it is high.
+   It is a thing of the world and no mark, so it is there whatever the settings say; it lies along the ground as it goes */
+const RINGS = 5, ROUND = 28;
+function shadow(f, x, z, r, k) {
+  const e = f.wk; let M = e.shade; if (x === null) { if (M) M.visible = false; return; }
+  if (!M) { const g = new THREE.BufferGeometry(), n = 1 + RINGS * ROUND, a = new Float32Array(n * 4), ix = []; for (let q = 0; q < n; q++) a[q * 4 + 3] = q ? 1 - smooth(0.35, 1, Math.ceil(q / ROUND) / RINGS) : 1; for (let q = 0; q < ROUND; q++) { const w = (q + 1) % ROUND; ix.push(0, 1 + w, 1 + q); for (let h = 0; h < RINGS - 1; h++) { const c = 1 + h * ROUND; ix.push(c + q, c + w, c + ROUND + q, c + w, c + ROUND + w, c + ROUND + q); } }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(a, 4)); g.setIndex(ix);
+    M = e.shade = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); M.frustumCulled = false; M.name = 'coast:wreck:shade'; f.rig.root.add(M); }
+  const P = M.geometry.attributes.position; for (let q = 0; q < P.count; q++) { const h = q ? Math.ceil(q / ROUND) / RINGS * r : 0, a = q ? (q - 1) % ROUND / ROUND * TAU : 0, X = x + Math.cos(a) * h, Z = z + Math.sin(a) * h; P.setXYZ(q, X, heightAt(X, Z) + 0.05, Z); }
+  P.needsUpdate = true; M.material.opacity = k; M.visible = true;
+}
 /* on its side */
 function tipped(f, m, t0, t, dt) {
   const e = f.wk, an = f.anim, at = (x) => t0 < x && t >= x, D = MOVES.tip, end = m.open, warn = [end - 3.6, end - 1.5];
@@ -430,11 +444,11 @@ export function attach(f) {
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
     if (k[0] === 'l' && k !== 'limb') { const i = +k.slice(3), w = def.word || def.shot || def.spell ? 1 : def.big || def.heavy ? 1.8 : 1; e.foot[i] += w; e.footT = G.t; f.anim.feet[i].hurt = 0.5; Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); let s = 0; for (let n = i < 4 ? 0 : 4, z = n + 4; n < z; n++) s += e.foot[n]; if (s >= e.need && !e.tip && (!e.mv || !['tip', 'right', 'rend'].includes(e.mv.k))) { e.air = 0; say('wk_snapleg', _a, 1); G.hitstop = Math.max(G.hitstop, 0.12); G.cam?.shake(0.5); over(f, i < 4 ? 1 : -1); } }
   };
-  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
+  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; if (e.shade && (!e.mv || (e.mv.k === 'slam' ? e.mv.t >= MOVES.slam.at : e.mv.k !== 'leap' || !e.air))) shadow(f, null); if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { if (part() === 'shell' && last > 0) { f.hp = last; return; } mark(f, null); noDeck(f); e.air = 0; e.mv = null; e.sea = null; if (!e.laid) { e.side = e.side || 1; e.tip = Math.max(e.tip, 0.02); } e.dieT = 0; f.vel.set(0, 0, 0); if (G.boss === f) G.boss = null; die(from, kx, kz); G.cam?.shake(0.8); };
   /* its end, upright, is to go over first */
   const base = f.anim.update; f.anim.update = (dt, s) => { if (f.dead && e.tip < 1) { e.tip = Math.min(1, e.tip + dt / 0.9 * (0.4 + e.tip)); if (e.tip >= 1) { e.hy = f.yaw; base(dt, s); say('wk_crash', f.pos, 1); G.cam?.shake(0.8); Sands.lay(body.at[J.hull], e.side, e.hy, e.half); e.laid = true; e.lies = { x: f.pos.x, z: f.pos.z, yaw: e.hy }; for (const q of foes(f)) out(f, q); return; } } base(dt, s); };
-  const reset = f.reset.bind(f); f.reset = () => { mark(f, null); noDeck(f); if (G.boss === f) G.boss = null; Sands.restore(); const keep = { body }; reset(); Object.assign(e, fresh(), keep); home(); const a = f.anim; Object.assign(a, { lift: -2.2, inn: 1, bp: 0, br: 0, by: 0, sag: 0, sand: 1, sm: null, drag: undefined }); a.T = copyHold(HOLD.sleep); for (const q of a.feet) { q.set = false; q.out = 0; q.sunk = 0; q.hurt = 0; q.thud = false; } Sands.asleep(); last = f.hp; if (o && o.down) down(); };
+  const reset = f.reset.bind(f); f.reset = () => { mark(f, null); noDeck(f); if (G.boss === f) G.boss = null; Sands.restore(); const keep = { body, shade: e.shade }; reset(); Object.assign(e, fresh(), keep); home(); const a = f.anim; Object.assign(a, { lift: -2.2, inn: 1, bp: 0, br: 0, by: 0, sag: 0, sand: 1, sm: null, drag: undefined }); a.T = copyHold(HOLD.sleep); for (const q of a.feet) { q.set = false; q.out = 0; q.sunk = 0; q.hurt = 0; q.thud = false; } Sands.asleep(); last = f.hp; if (o && o.down) down(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { mark(f, null); noDeck(f); if (G.boss === f) G.boss = null; const dead = f.dead && e.laid; if (dead) Sands.keep(body); else { Sands.restore(); Sands.asleep(); Sands.still(true); } dispose(); f.anim.dispose(); };
 }
 /* is one within the planks of it as it lies */

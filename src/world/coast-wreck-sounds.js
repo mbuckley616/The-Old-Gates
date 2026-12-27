@@ -24,6 +24,8 @@ def('wk_drag', 1.4, 0.3, (v, t, p) => { sand(v, t, 1.2, 0.7, 1500); creak(v, t +
 def('wk_lift', 1.4, 0.3, (v, t, p) => { creak(v, t, 1.1, 90 * p, 210 * p, 0.4); sand(v, t + 0.2, 0.9, 0.3); });
 def('wk_open', 1.3, 0.3, (v, t, p) => { creak(v, t, 0.9, 140 * p, 330 * p, 0.5); voice(v, t + 0.1, p * 1.4, 0.9, 50, 70, 0.3); });
 def('wk_shoot', 0.5, 0.1, (v, t, p) => { hiss(v, t, { f: 500 * p, to: 1900 * p, q: 1, dur: 0.24, a: 0.04, vol: 0.9 }); });
+/* the claw on its way down: air, and it rises until it lands */
+def('wk_down', 0.7, 0.1, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 260 * p, to: 1250 * p, q: 1.1, dur: 0.44, a: 0.34, vol: 1.0 }); creak(v, t, 0.3, 260 * p, 150 * p, 0.35); });
 def('wk_sweep', 0.9, 0.1, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 380 * p, to: 900 * p, q: 0.8, dur: 0.6, a: 0.2, hump: 1, vol: 1.0 }); sand(v, t, 0.7, 0.5, 1700); });
 def('wk_shut', 0.7, 0.08, (v, t, p) => { crack(v, t, p * 0.8, 0.9); thud(v, t, p * 1.7, 0.6, 0.3); });
 def('wk_bite', 1.0, 0.2, (v, t, p) => { crack(v, t, p * 0.7, 1); thud(v, t, p * 1.5, 0.7, 0.4); creak(v, t + 0.08, 0.7, 240 * p, 120 * p, 0.6); });

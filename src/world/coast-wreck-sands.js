@@ -24,6 +24,16 @@ export const TIDE = 13;   /* how far up from the sea the sand is always wet */
 /* is the sand soft here: a leg that is set down goes in to the shin */
 export function soft(x, z) { for (const P of POOLS) if (Math.abs(x - P[0]) < 11 && Math.abs(z - P[1]) < 11 && poolK(P, x, z) < 0.96) return true; const e = inland(x, z); return e < TIDE - 1 && e > -14; }
 
+/* the sand the wind has filled the tear of the ship with, as it does any wreck's: it hides what is in there, and runs out as that gets up */
+let heap = null, heapK = 1;
+function drift(g) {
+  const n = 14, m = 12, p = [], c = [], ix = [], R = rng('wreck:drift'), y0 = heightAt(AT.x, AT.z), k = Math.cos(AT.yaw), s = Math.sin(AT.yaw);
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, z = lerp(-2.4, 5, j / m), x = u * (z < 0 ? 4.9 : half(z) * 0.97), top = 3.35 + 0.3 * Math.sin(u * 2.1 + 0.6) + 0.12 * Math.sin(u * 7), h = top * smooth(-2.4, 2.7, z + 0.5 * Math.sin(u * 3)) * (1 - smooth(0.6, -0.4, z) * Math.pow(Math.abs(u), 3)), v = 0.88 + 0.2 * R(); p.push(x, h + (heightAt(AT.x + x * k + z * s, AT.z - x * s + z * k) - y0) * (z < 1 ? 1 : 0) - (j ? 0 : 0.15), z); c.push(0.56 * v, 0.41 * v, 0.235 * v); }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+  const G3 = new THREE.BufferGeometry(); G3.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G3.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G3.setIndex(ix); G3.computeVertexNormals();
+  heap = new THREE.Mesh(G3, lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'wreck-drift' })); heap.name = 'coast:wreck:drift'; heap.receiveShadow = true; heap.position.set(AT.x, y0, AT.z); heap.rotation.y = AT.yaw; g.add(heap);
+}
+
 let zone = null, items = [], floors = [], stillB = null, sleeping = false;
 const box = (...a) => { const b = zone.box(...a); items.push(b); return b; }, floor = (...a) => { const f = zone.floor(...a); floors.push(f); return f; };
 function lift() { for (const b of items) zone.remove(b); for (const f of floors) { const i = zone.floors.indexOf(f); if (i >= 0) zone.floors.splice(i, 1); } items = []; floors = []; }
@@ -38,7 +48,7 @@ export const Sands = {
   asleep() {
     if (sleeping || !zone) return; lift(); sleeping = true; const y = heightAt(AT.x, AT.z) - 2.2, c = Math.cos(AT.yaw), s = Math.sin(AT.yaw), at = (x, z) => [AT.x + x * c + z * s, AT.z - x * s + z * c];
     for (let z = 0; z < 23; z += 1.5) { const w = Math.max(half(z), half(z + 1.5)) * 0.99, [x1, z1] = at(0, z + 0.75), top = deckY(z) + y; if (w < 0.2) continue; box(x1, z1, w, 0.78, AT.yaw, y - 2, top - 0.12); floor(x1, z1, w * 0.96, 0.78, AT.yaw, (lx, lz) => y + deckY(z + 0.75 + lz) + 0.05 + lx * 0.07, true); for (const k of [1, -1]) { const [a, b] = at(k * w * 0.96, z + 0.75); box(a, b, 0.12, 0.78, AT.yaw, top - 0.2, top + 0.85); } }
-    const [x2, z2] = at(-0.2, 2.4); box(x2, z2, 3.6, 0.95, AT.yaw, y, y + 4.9); for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
+    const [x2, z2] = at(-0.2, 2.4); box(x2, z2, 3.9, 0.95, AT.yaw, y, y + 4.9); { const [a, b] = at(0, 0.55); box(a, b, 4, 0.9, AT.yaw, y, y + 3.6); } for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
   },
   rise() { lift(); sleeping = false; },
   /* on its side: the planks it lies on, the deck a wall with two doors in it, a gangway up to each and sand inside to go down by */
@@ -67,7 +77,7 @@ export const Sands = {
   met(a, b) { for (const m of this.masts) if (!m.down) for (let i = 1; i <= 4; i++) if (Math.hypot(lerp(a.x, b.x, i / 4) - m.x, lerp(a.z, b.z, i / 4) - m.z) < 1.15) return m; return null; },
   restore() { for (const m of this.masts) { m.down = false; m.lean = 0; m.fallT = 0; m.solid.dead = false; m.drawn(); } if (bowBox) { for (const b of bowBox) zone.remove(b); bowBox = null; } lift(); sleeping = false; },
   bow(x, z, hy) { const c = Math.cos(hy), n = Math.sin(hy), g = heightAt(x, z); bowBox = []; for (let q = -3; q < 5; q += 1.6) { const w = half(18 + q + 0.8) * 0.8; if (w > 0.3) bowBox.push(zone.box(x + (q + 0.8) * n, z + (q + 0.8) * c, w, 0.8, hy, g - 2, g + 4.6)); } },
-  tick(dt) { for (const m of this.masts) if (m.lean || m.down) { if (m.down) { if (m.fallT >= 1.4) continue; m.fallT += dt; } m.drawn(); if (m.down && m.fallT >= 1.4) { const x = m.x + Math.sin(m.fallTo) * m.h * 0.5, z = m.z + Math.cos(m.fallTo) * m.h * 0.5; for (let i = 0; i < 6; i++) this.spray(x + (Math.random() - 0.5) * 5, z + (Math.random() - 0.5) * 5, 4, 1); say('wk_slam', _a.set(x, 1, z), 0.6); } } },
+  tick(dt) { if (heap) { heapK = sleeping ? 1 : Math.max(0, heapK - dt / 1.3); heap.visible = heapK > 0.01; heap.scale.y = Math.max(0.01, heapK * heapK * (3 - 2 * heapK)); } for (const m of this.masts) if (m.lean || m.down) { if (m.down) { if (m.fallT >= 1.4) continue; m.fallT += dt; } m.drawn(); if (m.down && m.fallT >= 1.4) { const x = m.x + Math.sin(m.fallTo) * m.h * 0.5, z = m.z + Math.cos(m.fallTo) * m.h * 0.5; for (let i = 0; i < 6; i++) this.spray(x + (Math.random() - 0.5) * 5, z + (Math.random() - 0.5) * 5, 4, 1); say('wk_slam', _a.set(x, 1, z), 0.6); } } },
   /* what flies */
   spray(x, z, n, up, wet = false) { const S = fx(); if (!S) return; const y = Math.max(heightAt(x, z), 0) + 0.05, w = wet || soft(x, z), c = w ? [0.24, 0.2, 0.14] : [0.52, 0.43, 0.3]; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * 2.2 * up; S.emit(x + Math.cos(a) * 0.4, y, z + Math.sin(a) * 0.4, Math.cos(a) * v, (1.5 + Math.random() * 3.2) * up, Math.sin(a) * v, 0.7 + Math.random() * 0.6, 0.16 + Math.random() * 0.24, c[0], c[1], c[2], 0.6, w ? 9 : 5, 0.8, w ? 0.3 : 1.1); } },
   pour(f, dt, k) { const S = fx(); if (!S) return; const M = f.wk.body.at[J.hull]; for (let i = Math.floor(dt * 260 * k + Math.random()); i > 0; i--) { const z = Math.random() * 20, s = Math.random() < 0.5 ? 1 : -1; _a.set(s * half(z) * (0.9 + Math.random() * 0.12), lerp(3, deckY(z) + 0.8, Math.random()), z).applyMatrix4(M); S.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * 0.8, -0.5, (Math.random() - 0.5) * 0.8, 1.1, 0.13 + Math.random() * 0.2, 0.55, 0.45, 0.31, 0.65, 7, 0.4, 0.7); } },
@@ -99,7 +109,7 @@ function mastMesh(m, i) {
   if (i === 0) { limb(M, 0.55, m.h - 1.2, -0.9, 0.62, m.h - 6.6, 1.9, 0.15, WOOD, 0.1); M.cloth([0.62, m.h - 3.2, 0.12], [0.62, m.h - 5.9, 1.5], [0.7, m.h - 6.9, 0.7], [0.72, m.h - 5.4, -0.1], 0.5); }
   for (const [a, l] of i === 1 ? [[0.4, 5.2], [3.4, 3.1]] : [[1.9, 4.1]]) { limb(M, Math.cos(a) * m.r, m.h - 0.7, Math.sin(a) * m.r, Math.cos(a) * (m.r + 0.12), m.h - 0.7 - l, Math.sin(a) * (m.r + 0.12), 0.035, 0x6b5a3e); M.ink(DARKW, SURF.wood).box(Math.cos(a) * (m.r + 0.12), m.h - 0.75 - l, Math.sin(a) * (m.r + 0.12), 0.09, 0.14, 0.12); } return M.mesh('coast:wreck:mast' + i);
 }
-export function buildSands(g, z) {
+export function buildSands(g, z) { drift(g);
   zone = z; const M = new Mesher(3715), R = rng('wreck:sands'), Y = (x, zz) => heightAt(x, zz); g.add(wetMesh());
   Sands.masts = MASTS.map((d, i) => { const m = { ...d, lean: 0, down: false, fallT: 0, y: Y(d.x, d.z) }, mesh = mastMesh(m, i); mesh.matrixAutoUpdate = true; mesh.castShadow = true; g.add(mesh); m.solid = z.circle(m.x, m.z, m.r + 0.08, m.y - 2, m.y + m.h); const q = new THREE.Quaternion(), ax = new V3();
     m.drawn = () => { const u = sat(m.fallT / 1.4), fall = m.down ? u * u * 1.5 : 0, set = (to, a) => { ax.set(Math.cos(to), 0, -Math.sin(to)); q.setFromAxisAngle(ax, a); mesh.quaternion.premultiply(q); }; mesh.quaternion.identity(); set(d.to, d.tilt * (1 - u)); if (m.lean && !m.down) set(m.to, m.lean); if (m.down) set(m.fallTo, fall); mesh.position.set(m.x, m.y - 0.5 + (m.down ? 1.0 * (1 - u * 0.5) : 0), m.z); }; m.drawn();

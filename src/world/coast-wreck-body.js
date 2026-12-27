@@ -174,7 +174,7 @@ function material() {
     fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY; uniform vec3 uTint, uGlow, uHit;',
     fcolor: /* glsl */`float hk = floor(vInfo.x + 0.5); float upN = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vWN2).y; float hn1, hn2;
       { /* what of it is this near the eye is let through, grain by grain: inside the ship or under a claw it would be the whole picture */
-      float nearK = smoothstep(0.7, 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
+      bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && !gl_FrontFacing) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       hn1 = texture2D(noiseTex, vRest.zy * 0.13 + vRest.x * 0.11).r; hn2 = texture2D(noiseTex, vRest.zx * 0.9 + vRest.y * 0.7).b;
       vec3 c = diffuseColor.rgb * uTint;
       if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5); }
@@ -187,6 +187,10 @@ function material() {
     flight: /* glsl */`{ vec3 Vd = normalize(vViewPosition), Nn = normalize(normal); float fr = pow(max(1.0 - abs(dot(Nn, Vd)), 0.0), 3.0);
       float gl = hk < 0.5 ? 0.5 : hk < 1.5 ? 0.05 : hk < 2.5 ? 0.8 : hk < 3.5 ? 2.2 : 0.0; vec3 hv = normalize((viewMatrix * vec4(normalize(vec3(0.35, 0.8, 0.3)), 0.0)).xyz + Vd);
       outgoingLight += uSkyColor * gl * (pow(max(dot(Nn, hv), 0.0), hk > 2.5 ? 90.0 : 26.0) * (0.35 + 1.1 * hn2) * 0.75 + fr * 0.16) * (1.0 - 0.75 * uSand) * (1.0 - gloomAt(vWPos, upN));
+      if (hk > 2.5 && hk < 3.5) { /* a wet eye: dark amber with a darker place in it that is always toward whoever looks, and the sky and the beach lying on it */
+        float f0 = max(dot(Nn, Vd), 0.0); vec3 up3 = inverseTransformDirection(reflect(-Vd, Nn), viewMatrix); float sk = smoothstep(-0.04, 0.10, up3.y);
+        outgoingLight = mix(vec3(0.020, 0.008, 0.004), vec3(0.002), smoothstep(0.72, 0.95, f0)) * (0.5 + 0.5 * uSkyColor); outgoingLight += mix(vec3(0.17, 0.13, 0.085), uSkyColor * (0.55 + 0.45 * up3.y), sk) * (0.045 + 0.5 * pow(max(1.0 - f0, 0.0), 3.5)) * (1.0 - 0.8 * uSand);
+        outgoingLight += uSunColor * 1.6 * smoothstep(0.984, 0.995, dot(up3, uSunDir)) * (1.0 - 0.9 * uSand); }
       if (hk > 1.5 && hk < 2.5) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.2, 0.15) * (0.16 + 0.3 * uBeat);
       vec3 hd = vWPos - uHit; outgoingLight = mix(outgoingLight, vec3(1.25, 1.1, 0.9), uFlash * exp(-dot(hd, hd) * 1.6)) + uGlow; }`,
   });
