@@ -60,7 +60,7 @@ const wayOnly = (level, name) => without(level, (x, y, z) => z < 68.9 && x < 474
 /* A. The rings go down into the lake at both ends, a hill of the country's red rock behind them */
 function gateInLake(group, zone) {
   const F = frame(LAKE.x, LAKE.z, ...LAKE.n), W0 = LAKE.water, foot = LAKE.foot;
-  const o = { cy: W0 + 9, glyph: 0.62, power: 1.15, seed: 37121, fade: [1, 0.85, 0.7, 0.55, 0.42],
+  const o = { cy: W0 + 9, glyph: 0.62, power: 1.15, seed: 37121, fade: [1.25, 0.9, 0.55, 0.03, 0.26],
     rings: [[13, 18.4, 3, 9, -0.75, PI + 0.75], [21.4, 28, 6.5, 10, -0.6, PI + 0.6], [31.4, 39, 11, 12, -0.42, PI + 0.42, [[2.33, 2.6]]], [43, 51.6, 17, 14, -0.34, PI + 0.34], [56, 66, 25, 18, -0.27, PI + 0.27, [[0.92, 1.14], [2.05, 2.11]]]],
     slabs: [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 + 87, -1], [8.6, 12.6, 1.6, 14, foot, W0 + 60, 1], [8.0, 12.2, 1.6, 14, foot, W0 + 69, -1]],
     slit: { hw: 1.7, y0: LAKE.sill, y1: W0 + 29, deep: 14, shaft: true }, sign: { y: W0 + 37, r: 4.6 } };
@@ -120,10 +120,11 @@ function mended(group, zone) {
 
 /* ------------------------------------------------------------------ within */
 const hall = { k: null, a: null, b: null, on: null };
+/* a ring of each gate has gone dead, and the light is strongest at the slit: nobody has opened it for an age */
 /* how strong the writing is and how thick it lies, room by room: A has it everywhere, thicker further down; in B it is found */
 const MUCH = {
   a: { way: 0.7, top: 0.55, mid: 0.7, low: 0.85, floor: 0.85, giant: 0.7, bridge: 0.7, pillars: 0.8, gallery: 0.7, well: 1.0, deep: 1.05 },
-  b: { way: 0, top: 0, mid: 0.35, low: 0.7, floor: 0.8, giant: 0, bridge: 0, pillars: 0.6, gallery: 0.2, well: 0.85, deep: 1.1 },
+  b: { way: 0, top: 0, mid: 0.16, low: 0.38, floor: 0.9, giant: 0, bridge: 0, pillars: 0.6, gallery: 0.2, well: 0.85, deep: 1.1 },
 };
 const inPit = (x, z) => x > PIT.x0 && x < PIT.x1 && Math.abs(z - PIT.z) < PIT.hz;
 const PIT = { x0: 38, x1: 64, z: 25, hz: 17.5 };
@@ -170,7 +171,7 @@ function writeHall(k, w) {
    pit as deep as it is, and the carving is at the gate's foot, where its slit would be */
 function gateBelow(k) {
   const D = T.deep, F = frame(45.6, D.y >= 0 ? 0 : PIT.z, -1, 0), B = D.y, group = k.group, Z = k.zone, was = {}, extra = [];
-  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, lit: 1.9, side: 1.5, seed: 37125, wide: true,
+  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, lit: 1.9, side: 1.5, fade: [1.2, 0.8, 0.45, 0.04], seed: 37125, wide: true,
     rings: [[5.6, 8.4, 1.4, 5, -0.75, PI + 0.75], [9.8, 13.2, 3, 6, -0.6, PI + 0.6], [14.8, 18.6, 5, 7, -0.4, PI + 0.4], [20.6, 25.4, 7.4, 8, -0.3, PI + 0.3, [[2.2, 2.34]]]],
     slabs: [[0.95, 4.6, 0, 9, B - 1, B + 63, 1], [0.95, 4.3, 0, 9, B - 1, B + 55, -1], [4.8, 7.2, 1, 8, B - 1, B + 38, 1], [4.6, 6.9, 1, 8, B - 1, B + 43, -1]],
     slit: { hw: 0.95, y0: B, y1: B + 21, deep: 8, shaft: true }, sign: { y: B + 26, r: 3 } };

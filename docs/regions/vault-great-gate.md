@@ -9,8 +9,8 @@ the vault? Not sure..." So both are drawn (Session 3712), rough, on test links o
 ## A. The gate is in the lake
 - The rock you see from the city is the gate: five rings of pale carved stone, one inside the next, 132 m across, cut into a
   hill and going down into the water at both ends. Two tall split slabs stand before them, with a dark slit between.
-- The writing burns sea-green up the slabs and round every ring, faint by day and strong by night. It goes on down under the
-  water, where you see it shine.
+- The writing burns sea-green, strongest at the slit and fainter outward, by night more than by day. One ring has gone dead:
+  nobody has opened this for an age. It goes on down under the water, where you see it shine.
 - The lake's own tide (2.4 m, twice a day) covers and bares the lowest steps and a broken ring that lies round the door.
 - You walk the old paved way to it and go in at the slit. Everything inside is what is behind the gate.
 - **Its size.** The rings' top is 75 m over the water and the tallest slab 101 m. The city's beacon is 125 m, so the city
@@ -23,6 +23,8 @@ the vault? Not sure..." So both are drawn (Session 3712), rough, on test links o
 ## B. The gate is at the bottom
 - Outside is old mended stonework. A few of its stones are curved and carved, and still faintly lit: somebody built with
   pieces of something greater.
+- **From the city:** a small pale building on the same rock, with a faint green glint after dark. So B alone does not answer
+  his first sentence. It would want signs of its own over the water, such as a broken ring standing out of the lake.
 - Inside there is no writing at first. It begins on the hall's walls, thickens on the floor, and all of it leads to the last pool.
 - There the gate stands whole, burning, 63 m tall, up through the hall's floor. The last carving is at its foot.
 - From the first quay, with the water in, its lines are a faint shape far down. With the water out its head stands over the floor.
@@ -54,14 +56,25 @@ goes out from it along every line in the hall. It is carved lines that glow, wit
 Each place is one draw, and each gate two. Inside, A adds 9 draws and about 22,000 triangles, and B adds 8 and about 28,000. The hall
 today is 65 to 97 draws and at most 259,000 triangles, so neither is dear.
 
-## My pick: A
-His first sentence is about the outside, and only A answers it: a stranger on the quay sees a gate. It is also the cheaper, and
-it leaves the boss, the ride home and the last room as they are. B's last room is the better room, but nobody
-sees a gate until the end.
+## C. Both: A outside, B at the bottom
+Not drawn as a third. A's great face in the lake, the writing thin at first and thicker on the way down, and at the bottom the gate that
+opens. It can be had honestly: neither half is in the other's way, since A changes only the outside and B's gate only the
+last room. **Six sessions.** What it needs from the story is one sentence: the face in the lake is how one comes in, and the
+one below is what was shut.
 
-**If a mix:** A outside, with B's way of beginning the writing thin and thickening it on the way down.
+## What it does to the rooms he likes
+In A and C's outside, nothing in the hall moves; the walls gain lines. In B and C the last pool loses its round east wall, and
+the gate stands in one's sight across the hall. Every other room keeps its shape in all three.
 
-## The pictures (`docs/look/night/`)
+What waits at the bottom gives water's element, for the weapon and for water's stones, and no move (his word, 27 Dec). It can be
+had at the last carving in A, or at the gate's foot in B and C.
+
+## My pick: C, begun with A
+His first sentence is about the outside, and only A answers it: a stranger on the quay sees a gate. It is also the cheaper
+half and touches no fight. B's last room is the better end, though, and he had the thought himself. So build A, let him walk it, and
+then build the gate below. If only one is to be built, A.
+
+## The pictures (`docs/look/night/`; the card's is `3712-card`)
 | View | A | B |
 |---|---|---|
 | From the city's quay | `3712-a-quay` | `3712-b-quay` |
