@@ -56,12 +56,14 @@ export const UPPER = [[-760, -52], [-690, -66], [-590, -78]];
 export const UP = { river: 165.2, half: 17, from: -782, to: -589, ledge: { x: -536, z: -74, r: 18, y: 82.9 } };
 const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = Math.min(b, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); } return b; };
 
-/* the bare shoulder, where the country opens (Session 3697; `gilded-coast-road.jpg` is the view he said yes to). The road
-   bends north here behind a low brow; whoever goes on over the brow comes out on a grass edge with nothing in front of them
-   and a face that falls straight at first and eases to its foot, so the ground below is seen from the edge itself.
-   `at(z)`: how much of a point is the shoulder's, 0 to 1. Piece 11: keep the brow, the edge and the drop as they are */
-export const SHOULDER = { z: -345, half: 48, out: 14, face: 116, brow: 4.6, back: 24 };
+/* the bare shoulder, where the country opens (Sessions 3697 and 3702; `gilded-coast-road.jpg` is the view he said yes to). The
+   road bends north behind it; whoever goes straight on walks up ground that rises to a level step of worn turf at the edge, with nothing
+   in front of them and a face that falls straight at first and eases to its foot. It rises, and does not crest and dip,
+   for two reasons: the late sun is low behind whoever stands there, and grass that fell toward the edge lay in its own
+   shade; and a rising edge hides the country until the last dozen metres. Keep the edge and the drop as they are */
+export const SHOULDER = { z: -345, half: 48, out: 14, face: 116, foot: 189.3, rise: 4.6, from: -46, level: -7 };
 const shoulder = (z) => smooth(SHOULDER.half + 42, SHOULDER.half, Math.abs(z - SHOULDER.z));
+const shoulderY = (s) => SHOULDER.foot + SHOULDER.rise * smooth(SHOULDER.from - 8, SHOULDER.level, s);
 
 /* ---- the great scarp: the lip's x at z; its face is FACE wide, lip to foot ---- */
 const lipAt = (z) => -636 + 34 * Math.sin(z * 0.0051 + 0.6) + fbm(z * 0.011, 4.4, 3, 921) * 26 + SHOULDER.out * shoulder(z);
@@ -137,9 +139,9 @@ export function own(x, z) {
     const down = H.down + fbm(x * 0.0026, z * 0.0026, 4, 905) * 8 + fbm(x * 0.012, z * 0.012, 2, 907) * 1.4 - 9 * smooth(-60, -400, s) * 0.5;
     const rib = (ridged(x * 0.012, z * 0.02, 3, 909) - 0.5) * 34 + fbm(x * 0.05, z * 0.05, 2, 910) * 7, t = sat((FACE - s + rib * smooth(FACE + 40, FACE - 30, s) * smooth(-8, 40, s)) / FACE);
     h = lerp(h, down, lerp(smooth(0, 1, t), steps(t, 3, 0.45), 0.55));
-    const w = shoulder(z); if (w > 0) { const u = sat((s + 1) / SHOULDER.face + (ridged(x * 0.03, z * 0.04, 2, 911) - 0.5) * 0.09 * smooth(4, 20, s)), foot = h0; h = lerp(h, lerp(foot, down, Math.pow(1 - u, 2.1)), w); }
+    const w = shoulder(z); if (w > 0) { const u = sat(s / SHOULDER.face + (ridged(x * 0.03, z * 0.04, 2, 911) - 0.5) * 0.09 * smooth(4, 20, s)), foot = h0; h = lerp(h, lerp(foot, shoulderY(s), Math.pow(1 - u, 2.1)), w); }
   }
-  { const w = shoulder(z); if (w > 0 && s < 4 && s > -110) h += w * SHOULDER.brow * (s < -SHOULDER.back ? smooth(-78, -SHOULDER.back, s) : smooth(0, -SHOULDER.back, s)); }   /* the brow: up to it, and down to the edge */
+  { const w = shoulder(z) * smooth(-62, SHOULDER.from, s); if (w > 0 && s < 0) h = lerp(h, shoulderY(s), w); }
   // the quarry: steps cut into the scarp's face
   { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
   { const q = x < -400 && x > -560 && z > 240 && z < 400 ? seg(x, z, [[-420, 260], [-470, 330], [-505, 376]]) : 99; if (q < 16) h = Math.min(h, lerp(QUARRY.floor + 1, h, smooth(5, 16, q))); }   /* the bank road's way in */
@@ -212,5 +214,5 @@ export const PLAN = {
   palace: { x: 430, z: -165, z0: -355, z1: 25, deck: H.deck, wide: 34, road: 12, spire: H.spire, arch: { span: 40, clear: 13 } },
   church: { ...CHURCH, y: H.church }, mages: { ...MAGES, y: H.mages },
   gate: { x: -688, z: -420, yaw: 2.55 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, gate: 341 /* the x of its north gate, in the wall at z 603 */, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
-  quay: H.quay, lip: { x: +(lipX(-345) - 3).toFixed(1), z: -345 } /* where the country opens */,
+  quay: H.quay, lip: { x: +(lipX(-345) - 2.5).toFixed(1), z: -345 } /* where the country opens */,
 };
