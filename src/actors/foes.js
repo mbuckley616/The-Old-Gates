@@ -422,7 +422,7 @@ export const KINDS = {
   /* the cave troll (Session 3400): its body, its blows and its mind are its own, in actors/troll.js. Made only where
      the jump-in `troll` sets its flag */
   troll: TROLL,
-  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, parked: { within: 3.6, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 1.2, keeps: 1, earned: 1, missed: 1.5, steady: 5, trade: 1.5, shot: 2.2 } /* (against one who only clicks: Michael's A on #3105; Session 3613) */, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
+  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, parked: { within: 3.6, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 1.2, keeps: 0.5, earned: 1, missed: 1.5, steady: 5, trade: 1.8, shot: 2.2 } /* (against one who only clicks: Michael's A on #3105; Session 3613. `keeps` 1 to 0.5 and `trade` 1.5 to 1.8 in Session 3791: one who stopped at arm's length before clicking broke his footing and won every time) */, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
 /* What the one that leads a roaming pack carries besides its kind's own, by the tier of the place it roams (backlog
@@ -824,7 +824,7 @@ export class Foe extends Actor {
     }
     if (k.idle === 'wander' && !this.stay /* one set on a post stands at it (Session 3402) */ && !this.asleep /* nor does one asleep in its den walk (Session 3522) */) {
       this.goalT -= dt;
-      if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * 6; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
+      if (this.goalT <= 0) { const T = this.turns; this.goalT = 3 + T() * 7; const a = T() * TAU, r = T() * (this.row.strays || 6) /* how far one wanders from its place, where its row says (Session 3792) */; this.goal = T() < 0.6 ? { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r } : null; }
       if (this.goal && this.steer(this.goal.x, this.goal.z, k.walk, dt) < 0.6) this.goal = null;
       if (!this.goal) { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); }
     } else { this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.home.yaw, 3, dt); }
