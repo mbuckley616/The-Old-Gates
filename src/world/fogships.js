@@ -48,7 +48,7 @@ export const SHIPS = [
       M.ink(0x6b563a, SURF.wood); spar(M, TRUNK[0], TRUNK[1], 0.4, 0.38, 10); spar(M, TRUNK[1], TRUNK[2], 0.38, 0.22, 10); M.ink(0x9a8662, SURF.wood); for (let i = 0; i < 6; i++) { const a = i * 1.05, p = TRUNK[1]; spar(M, [p[0] + 0.5, p[1] + Math.cos(a) * 0.22, p[2] + Math.sin(a) * 0.22], [p[0] - 0.5 - h.R() * 0.4, p[1] + 0.1 + Math.cos(a) * 0.42, p[2] + Math.sin(a) * 0.42], 0.09, 0.01, 4); }
       M.ink(0x3a342a, SURF.plain); for (const k of [0.2, 0.45, 0.7, 0.9]) { const p = TRUNK[1].map((v, i) => lerp(v, TRUNK[2][i], k)), q = TRUNK[1].map((v, i) => lerp(v, TRUNK[2][i], k + 0.012)), r = lerp(0.38, 0.22, k) + 0.02; spar(M, p, q, r, r, 10); }
       M.ink(OLD, SURF.cloth); for (let i = 0; i < 6; i++) { const p = TRUNK[1].map((v, j) => lerp(v, TRUNK[2][j], 0.3 + i * 0.11)); line(M, [p[0], p[1] - 0.2, p[2]], [p[0] + 0.3, p[1] - 1.1 - h.R() * 0.9, p[2] + (h.R() - 0.5)], 0.02); }
-      for (const [a, c, r0, r1] of [[TRUNK[0], TRUNK[1], 0.4, 0.4], [TRUNK[1], TRUNK[2], 0.4, 0.24]]) { const dx = c[0] - a[0], l = Math.abs(dx) / 2; D.body.floor((a[0] + c[0]) / 2, a[2], l + 0.05, 0.42, 0, (x) => lerp(a[1] + r0, c[1] + r1, Math.min(1, Math.max(0, (x * Math.sign(dx) + l) / (2 * l)))) - 0.04, true); }
+      for (const [a, c, r0, r1] of [[TRUNK[0], TRUNK[1], 0.4, 0.4], [TRUNK[1], TRUNK[2], 0.4, 0.24]]) { const dx = c[0] - a[0], l = Math.abs(dx) / 2; D.body.floor((a[0] + c[0]) / 2, a[2], l + 0.05, 0.55, 0, (x) => lerp(a[1] + r0, c[1] + r1, Math.min(1, Math.max(0, (x * Math.sign(dx) + l) / (2 * l)))) - 0.04, r1 < 0.3); /* (the near length is stepped onto from her deck) */ }
       /* rails at the breaks of her decks, a shut door, the windows of her stern */
       for (const [z, y, a, c] of [[-8.25, 4.6, -3.5, 1.8], [4.5, 4.9, -1.9, 3.7], [9.9, 6.7, -3.3, 1.6]]) { M.ink(h.C.cap, SURF.wood); beam(M, [a, y + 0.8, z], [c, y + 0.8, z], 0.07, 0.05); for (let x = a; x <= c + 0.01; x += 0.45) M.drum(x, y, z, 0.05, 0.04, 0.8, 5, false); D.body.box((a + c) / 2, z, (c - a) / 2, 0.08, 0, y, y + 0.85).soft = true; }
       M.ink(0x2b2118, SURF.wood).box(0.6, 4.05, 4.42, 0.5, 0.82, 0.05); M.ink(h.C.band, SURF.wood).box(0, 5.4, 15.06, 2.7, 0.08, 0.06).box(0, 3.5, 15.06, 2.8, 0.08, 0.06); for (let i = -2; i <= 2; i++) { M.ink(0x9b8a62, SURF.wood).box(i * 1.05, 4.45, 15.08, 0.36, 0.6, 0.05); M.ink(0x1f2326, SURF.plain, 0).box(i * 1.05, 4.45, 15.12, 0.28, 0.5, 0.03); }
@@ -90,7 +90,7 @@ export const SHIPS = [
   { id: 'junk', n: 7, x: -14.5, z: -26, yaw: Math.PI, heavy: 1.8, nets: [[1, 0], [-1, 0.05]],   /* blunt at both ends, high behind, an eye on her bow, her sails ribbed with cane: one has come down across the 8th */
     s: { L: 24, B: 7.5, fore: [4.5, 0.42], aft: 0.8, decks: [[-1, -0.58, 3.05], [-0.58, 0.22, 2.2], [0.22, 1, 4.6]], rail: 0.72, curl: [0.8, 1.0, 3], keel: 1.5, n: 7, band: [6], weed: 0.55, gaps: [[1, -1, -0.8]], ink: { hull: 0x6e4a33, dark: 0x4a3324, wet: 0x30362a, band: 0x8a4030, deck: 0x86705a, cap: 0x3a281c, castle: 0x74452f, inside: 0x5b4230 } },
     fit(M, D, h, row) {
-      h.stairs(-2.0, 0.6, -4.9, -7.0, 2.2, 3.05); h.stairs(2.2, 0.6, 0.1, 2.95, 2.2, 4.6);
+      h.stairs(-2.0, 0.6, -4.9, -7.0, 2.2, 3.05); h.stairs(2.2, 0.6, -0.2, 2.6, 2.2, 4.6);
       for (const e of [-1, 1]) { const p = h.P(-0.86, 1.9, e), y = 1.95, z = -10.35; M.ink(0xcfc6ae, SURF.plain, 0.04); const n = 12, at = (a, r, o) => [p[0] + e * (0.09 + o), y + Math.sin(a) * r, z + Math.cos(a) * r]; for (const [r, ink, o] of [[0.42, 0xcfc6ae, 0], [0.24, 0x241c18, 0.03]]) { M.ink(ink, SURF.plain, 0.03); for (let k = 0; k < n; k++) M.tri(at(k / n * 6.283, r, o), at((k + 1) / n * 6.283, r, o), at(0, 0, o + 0.02)); } }
       h.mast(0, -6.4, 3.05, 12.6, 0.22); h.mast(0, 1.7, 2.2, 17.6, 0.3); h.mast(-0.6, 10, 4.6, 11.5, 0.16);
       const sail = (x0, x1, y0, y1, z, n, lean, gone) => { for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n, X = (q, s) => lerp(x0, x1, s) * (1 - q * 0.25) + lean * q, y = (q) => lerp(y0, y1, q); if (!gone.includes(i)) { M.ink(i % 2 ? 0x8f5638 : 0x9b6242, SURF.cloth, 0.1); const m = gone.includes(i + 20) ? 0.45 : 1; M.quad([X(f, 0), y(f), z], [X(f, m), y(f), z + 0.05], [X(g, m), y(g), z + 0.05], [X(g, 0), y(g), z]); } M.ink(0x5a4a30, SURF.wood); spar(M, [X(f, 0), y(f), z - 0.05], [X(f, 1), y(f), z - 0.05], 0.05, 0.05, 5); } };
@@ -123,7 +123,7 @@ export const SHIPS = [
   { id: 'great', n: 10, x: 19.8, z: -12, yaw: Math.PI, heavy: 2.6, nets: [[-1, 0.2], [1, 0.3]],   /* black and white, three masts: the last word in size, sixty years ago */
     s: { L: 30, B: 8.6, fore: [3, 0.55], aft: 0.75, decks: [[-1, -0.64, 7.1], [-0.64, 1, 6]], rail: 0.85, curl: [0.6, 0.5, 4], keel: 2.4, tumble: 0.1, n: 9, band: [6], rake: 1, weed: 0.5, gaps: [[1, -0.6, -0.42], [1, 0.8, 0.94]], ink: { hull: 0x2e2f30, dark: 0x4b3f31, wet: 0x4a5243, band: 0xa49c86, deck: 0x8f8068, cap: 0x2a2520, castle: 0x34332f, inside: 0x7a3d30 } },
     fit(M, D, h, row) {
-      h.stairs(-2.2, 0.6, -7.2, -9.7, 6, 7.1);
+      h.stairs(-2.2, 0.6, -7.2, -9.55, 6, 7.1);
       [[-7.9, 6, 23.5], [0.6, 6, 26.5], [8.6, 6, 19.5]].forEach(([z, y, top], i) => { h.mast(0, z, y, top, 0.34, i === 1); h.shrouds(0, z, top * 0.8, y, 1); const k = [0.35, -0.2, 0.15][i], w = 5.4 - i * 0.5; for (const [f, g] of [[0.46, 1], [0.72, 0.7]]) { const Y = lerp(y, top, f), a = [-w * g, Y - k * 1.6 * g, z - 0.4], c = [w * g, Y + k * 1.6 * g, z - 0.4]; M.ink(0x3a3128, SURF.wood); spar(M, a, c, 0.15, 0.13); h.rags([a[0] * 0.95, a[1] - 0.1, a[2]], [c[0] * 0.95, c[1] - 0.1, c[2]], 3.6 * g + 0.6, 0x9a9382, 0.7); } });
       for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const t = -0.56 + i * 0.155, p = h.P(t, 4.6, e); M.ink(0x231f1b, SURF.wood).box(p[0], 4.5, t * 15, 0.05, 0.34, 0.4); M.ink(0x7a3d30, SURF.wood).box(p[0] + e * 0.1, 5.02, t * 15, 0.13, 0.05, 0.44); }
       h.block(0.4, 4.8, 1.5, 1.9, 6, 1.75, 0x5b4c3a); M.ink(0x2a2520, SURF.wood).box(0.4, 7.82, 4.8, 1.75, 0.07, 2.15); h.block(0.2, -3.2, 1.2, 1.3, 6, 0.45); h.block(-2.1, 0.8, 0.7, 1.9, 6, 0.8, 0x6d6250); h.cask(2.9, -1.2, 6).coil(2.4, -4.4, 6.02);
@@ -163,5 +163,5 @@ export const LINKS = [
   { id: 'rotten', kind: 'plank', a: ['lugger', -10.4, 1.27, 13.2], b: ['twin', -18.2, 1.47, 13.2], w: 0.36, rotten: true },
   { id: 'bridge', kind: 'rope', a: ['twin', -21.6, 1.47, -1.9], b: ['junk', -16.7, 3.08, -15.6], w: 0.42, sag: 0.75 },
   { id: 'breach', kind: 'plank', a: ['hulk', -2.2, 0.76, -34.6], b: ['lighter', 3.7, 1.0, -34.6], w: 0.36 },
-  { id: 'sling', kind: 'net', a: ['lighter', 7.9, 1.0, -25], b: ['great', 16.7, 6.03, -25], w: 1.0, sag: 0.35 },
+  { id: 'sling', kind: 'net', a: ['lighter', 7.9, 1.0, -25], b: ['great', 16.5, 6.22, -25], w: 1.0, sag: 0.35 },
 ];
