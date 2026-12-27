@@ -140,6 +140,8 @@ function mount(x, z) {
   const dw = along(WFOOT, z) - x + fbm(z * 0.006, x * 0.003, 2, 319) * 16 - smooth(520, 880, z) * 460;
   return Math.max(dn, dw);
 }
+/* the most `mount` could be, whatever its noise says */
+const mountMost = (x, z) => Math.max(along(NFOOT, x) - z + 16, along(WFOOT, z) - x + 16 - smooth(520, 880, z) * 460) + 1e-6;
 /* a cut through them along a line of [x, z, floor]: a floor `half` either side of it and walls too steep to walk */
 function defile(h, x, z, line, half, bowl) {
   let best = 1e9, y = 0;
@@ -168,13 +170,15 @@ function own(x, z) {
      vale's hills, world/deepwood.js), so the heath's last 160 m rise to their foot */
   if (z > 860 && x > -60) h += smooth(-60, 240, x) * smooth(860, 1040, z) * 34 + smooth(-40, 70, x) * smooth(1010, 1500, z) * (70 + ridged(x * 0.003 + 7, z * 0.003, 5, 331) * 380);
   // the Ferrous Mountains
-  const m = mount(x, z);
+  const m = mountMost(x, z) <= -70 ? -999 : mount(x, z);   /* (its noise is asked only where they could begin; Session 3759) */
   if (m > -70) {
     h += 22 * smooth(-70, FACE.foot, m);
+    if (m + 15 > FACE.foot) {
     const rib = fbm(x * 0.03, z * 0.03, 2, 321) * 9 + (ridged(x * 0.021, z * 0.021, 2, 323) - 0.5) * 12;
     const face = smooth(FACE.foot, FACE.foot + FACE.wide, m + rib), tall = FACE.tall + fbm(x * 0.009, z * 0.009, 2, 325) * 22;
     h += face * tall + face * (1 - face) * 4 * fbm(x * 0.07, z * 0.07, 3, 327) * 7;
-    h += smooth(45, 420, m) * (40 + ridged(x * 0.0031 + 3, z * 0.0031, 5, 329) * 300) + smooth(300, 900, m) * ridged(x * 0.0019, z * 0.0019 + 5, 4, 330) * 150 + smooth(900, 2600, m) * 240;
+    }
+    if (m > 45) h += smooth(45, 420, m) * (40 + ridged(x * 0.0031 + 3, z * 0.0031, 5, 329) * 300) + smooth(300, 900, m) * ridged(x * 0.0019, z * 0.0019 + 5, 4, 330) * 150 + smooth(900, 2600, m) * 240;
     if (x > -620 && x < 20 && z < -470) { h = defile(h, x, z, NORTH, 9); if (z > -900) h = defile(h, x, z, MINE, 6, 26); }
   }
   // the Tidewater's bowl

@@ -175,9 +175,10 @@ export function ledgeAt(z) { const P = WAY || (WAY = ledgeWay()), [, z0] = LEDGE
 /* ---------------- the height ----------------
    this region's own land; world/coast.js blends it into Ironhaven's at the west edge */
 export function own(x, z) {
-  const e = inland(x, z), lip = lipX(z), s = x - lip;
+  const e = inland(x, z), lip = lipX(z), s = x - lip, cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
+  const sea = e <= 0 && cliff === 0 && s >= FACE + 60;   /* its bed is how far out it is, and no more: no noise is asked for it (Session 3759) */
   // the plain: 42 m at the scarp's foot, 16 by the sea, rolling
-  let h = s < -8 ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
+  let h = s < -8 || sea ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
   h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
   h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
   h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
@@ -197,11 +198,10 @@ export function own(x, z) {
   // the zigzag, benched into the face
   if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
   // the shore: cliffs in the north and far south, sand between the city and the port
-  const cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
   if (e < 260) {
     const beach = e > 0 ? Math.min(h, 0.35 + e * 0.012 + Math.max(0, e - 60) * 0.07) : e * 0.045;
-    const edge = e + fbm(x * 0.03, z * 0.03, 3, 915) * 9, bluff = lerp(-7 - 6 * smooth(0, -120, e), h, smooth(-3, 9, edge));
-    h = lerp(beach, bluff, cliff);
+    if (cliff > 0) { const edge = e + fbm(x * 0.03, z * 0.03, 3, 915) * 9, bluff = lerp(-7 - 6 * smooth(0, -120, e), h, smooth(-3, 9, edge)); h = lerp(beach, bluff, cliff); }
+    else h = beach;
   }
   // the river's valley
   const d = riverD(x, z);

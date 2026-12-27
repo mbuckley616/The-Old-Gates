@@ -122,6 +122,8 @@ export const waterAt = (x, z, y) => (R.water ? Math.max(WATER, R.water(x, z, y))
 
 // The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
 export function rawHeight(x, z) { return R.raw(x, z); }
+/* (Noise lies between -1 and 1, so where a term is nothing whatever its noise says, the noise is not asked: every such line below
+   begins with the farthest it could reach. The same land to the bit in half the sums; Session 3759) */
 function valeRaw(x, z) {
   let h = 11 + fbm(x * 0.0023, z * 0.0023, 4, 11) * 15 + fbm(x * 0.0063 + 50, z * 0.0063, 3, 31) * 11 + fbm(x * 0.014, z * 0.014, 3, 23) * 2.8 + fbm(x * 0.05, z * 0.05, 2, 29) * 0.6;
   h = smax(h, 1.7, 4);
@@ -131,19 +133,19 @@ function valeRaw(x, z) {
   h += gauss(Math.hypot(x - 540, z + 130), 62) * 15;
 
   // southern hills behind the start, and the western range with the road's pass through it
-  const sz = z + fbm(x * 0.004, 1.7, 2, 3) * 60;
-  const south = smooth(700, 1050, sz);
+  const south = z + 60 <= 700 ? 0 : smooth(700, 1050, z + fbm(x * 0.004, 1.7, 2, 3) * 60);
   if (south > 0) h += south * (24 + ridged(x * 0.003 + 5, z * 0.003, 5, 44) * 190);
-  const wx = x + fbm(z * 0.004, 7.7, 2, 6) * 60;
-  const west = smooth(-640, -1000, wx) * (1 - 0.8 * gauss(z - 44, 80));
+  const west = x - 60 >= -640 ? 0 : smooth(-640, -1000, x + fbm(z * 0.004, 7.7, 2, 6) * 60) * (1 - 0.8 * gauss(z - 44, 80));
   if (west > 0) h += west * (30 + ridged(x * 0.003 + 9, z * 0.003, 5, 42) * 260);
 
   // the lake, and the sea it opens to in the south-east
-  const ld = Math.hypot(x - 540, (z - 370) * 1.15) + fbm(x * 0.01, z * 0.01, 2, 8) * 46;
-  h = lerp(h, 0.7, smooth(330, 250, ld) * 0.85);
-  h = lerp(h, -9, smooth(246, 150, ld));
-  const sea = smooth(640, 940, x) * smooth(-120, 160, z + fbm(x * 0.003, 2.2, 2, 12) * 90);
-  h = lerp(h, -22, sea);
+  let ld = Math.hypot(x - 540, (z - 370) * 1.15);
+  if (ld - 46 < 330) {
+    ld += fbm(x * 0.01, z * 0.01, 2, 8) * 46;
+    h = lerp(h, 0.7, smooth(330, 250, ld) * 0.85);
+    h = lerp(h, -9, smooth(246, 150, ld));
+  }
+  if (x > 640 && z + 90 > -120) h = lerp(h, -22, smooth(640, 940, x) * smooth(-120, 160, z + fbm(x * 0.003, 2.2, 2, 12) * 90));
 
   // the river: a floodplain, then the channel
   let wet = 0;
@@ -169,7 +171,7 @@ function valeRaw(x, z) {
 
   // the northern wall: a cliff the gate is cut into, and the mountains behind it
   const calm = smooth(70, 230, Math.abs(x - 60));
-  const nz = z + fbm(x * 0.0045, 3.3, 2, 5) * 46 * calm;
+  const nz = z - 46 >= -330 ? 0 : z + fbm(x * 0.0045, 3.3, 2, 5) * 46 * calm;
   let mont = smooth(-440, -1010, nz);
   h += smooth(-330, -420, nz) * 9 * (1 - pad) * (1 - wet);
   if (nz < -415) {
