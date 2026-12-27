@@ -8,12 +8,13 @@
    use key. What a player standing on a yard meets under the palace is air: the arch is 41.5 m clear and her highest mast 24.5 */
 import { G } from '../game/ctx.js';
 import { Sail } from '../game/sail.js';
+import { Save } from '../game/save.js';
 import { Input } from '../core/input.js';
 import { Wake } from '../render/wake.js';
-import { clamp, lerp, sat, smooth } from '../core/util.js';
+import { clamp, lerp, sat } from '../core/util.js';
 import { Climb } from './coast-ships-climb.js';
 
-const TAU = Math.PI * 2, _a = new THREE.Vector3(), mv = [0, 0];
+const _a = new THREE.Vector3(), mv = [0, 0];
 /* a closed line through points, walked by the metre */
 export class Round {
   /* `pts`: [x, z]; `times`: rounds in a day; `rest`: how much of a round she lies still, at the first point; `ease`: how much of what is
@@ -47,7 +48,10 @@ function update(dt) {
   if (!here() || !(dt > 0)) return; const p = G.player, c = G.camera ? G.camera.position : p.pos;
   if (p.boarding && p.mode !== 'mantle') { const S = FLEET.find((s) => s.deck === p.boarding); if (S) { p.boarding = null; p.deck = S.deck; p.deckK = 1; } }
   for (const S of FLEET) {
-    const was = S.v, d = Math.hypot(S.x - c.x, S.z - c.z); set(S, dt, !!S.first); S.first = false; S.show(d); void was;
+    const d = Math.hypot(S.x - c.x, S.z - c.z);
+    /* the hour leapt with somebody aboard (a night passed, a link): she is a mile off at once, and so are they */
+    const x = S.x, z = S.z, with_ = S.deck && p.deck === S.deck && S.deck.out(...own(S, p.pos)) < 1; set(S, dt, !!S.first); S.first = false; if (with_ && Math.hypot(S.x - x, S.z - z) > 12) { S.deck.take(p, 1); S.deck.at3(G.cam.piv, 1); G.cam.yaw += S.deck.turn; S.deck.d.identity(); S.deck.turn = 0; S.v = 0; S.deck.was.copy(S.deck.inv); }
+    S.show(d);
     if (!S.deck) continue; if (S.fold) S.fold(S.foldAt(S.x, S.z));
     const q = Math.hypot(S.x - p.pos.x, S.z - p.pos.z); if (q < S.H.L + 40) {
       S.deck.step(dt); if (Climb.on && Climb.ship === S && p.deck !== S.deck) { G.cam.yaw += S.deck.turn; if (G.cam.init) S.deck.at3(G.cam.piv, 1); }
@@ -79,10 +83,12 @@ function low(p, dt) {
 function prompt() { const p = G.player; if (!here() || !G.started || G.talking || !Climb.free(p) || (p.combatT !== undefined && G.t - p.combatT < 2)) return null; const q = Climb.find(FLEET, p, p.wet > 0.6 ? 2 : 1.15); return q ? { type: 'ship', label: Climb.label(q), go: () => Climb.take(q) } : null; }
 
 /* called through, once: the ships before the bodies, their ways up beside the wheel, planks underfoot heard as wood */
+/* a game taken up again at another hour: every ship is where that hour has her before anybody is set down on one */
+const settle = () => { for (const S of FLEET) { set(S, 0, true); S.first = true; } };
 let hooked = false;
 export function hook() {
-  if (hooked) return; hooked = true; const up = Sail.update, ask = Sail.prompt, was = G.surfaceAt;
+  if (hooked) return; hooked = true; const up = Sail.update, ask = Sail.prompt, was = G.surfaceAt, stand = Save.stand;
   Sail.update = function (dt) { up.call(this, dt); update(dt); }; Sail.prompt = function () { return ask.call(this) || prompt(); };
+  Save.stand = function (...a) { if (!a[0]) settle(); return stand.apply(this, a); };
   G.surfaceAt = (x, z) => { const p = G.player, d = p && p.deck; return d && p.zone === 'coast' && Math.abs(x - p.pos.x) + Math.abs(z - p.pos.z) < 2 && FLEET.some((S) => S.deck === d) ? 'step_wood' : was(x, z); };
 }
-export { smooth, TAU };

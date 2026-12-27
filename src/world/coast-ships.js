@@ -45,7 +45,7 @@ export const SHIPS = {
   id: 'ships', order: 10, replaces: ['ship', 'ships'],
   build(g, zone) {
     hook(); FLEET.length = 0; const t0 = performance.now();
-    const T = moor(trader(), BERTH.trader, 0.5), F = moor(fisher('fisher', { hull: 0x2f8a87, top: 0xe8e0c8, cap: 0xb4432c, sail: 0xc39a6a, nets: true }), BERTH.fisher), A = moor(fisher('fisher-2', { hull: 0x35608f, top: 0xe8e0c8, cap: 0xd9b45a, sail: 0xc8803e, band: 0xe6dbbd, set: true, anchor: true }), BERTH.off, 1.3), P = moor(patrol(), { round: PATROL }, 0.8), B = moor(barge(), { round: BARGE }, 0.6), K = moor(raider(), { round: FAR });
+    const T = moor(trader(), BERTH.trader, 0.5), F = moor(fisher('smack', { hull: 0x2f8a87, top: 0xe8e0c8, cap: 0xb4432c, sail: 0xc39a6a, nets: true }), BERTH.fisher), A = moor(fisher('smack-2', { hull: 0x35608f, top: 0xe8e0c8, cap: 0xd9b45a, sail: 0xc8803e, band: 0xe6dbbd, set: true, anchor: true }), BERTH.off, 1.3), P = moor(patrol(), { round: PATROL }, 0.8), B = moor(barge(), { round: BARGE }, 0.6), K = moor(raider(), { round: FAR });
     B.foldAt = foldAt; T.chest = HOLD; Object.assign(MADE, { trader: T, fisher: F, off: A, patrol: P, barge: B, raider: K });
     for (const S of FLEET) { S.first = true; g.add(S.root); if (S.wake) { S.wake.group.visible = false; g.add(S.wake.group); } }
     ashore(g, zone, T, F); const c = T.deck.world(HOLD.x, HOLD.y, HOLD.z);
@@ -65,5 +65,4 @@ export const SHIPS = {
     };
   },
 };
-void Climb;
 G.ships = { FLEET, MADE, Climb };
