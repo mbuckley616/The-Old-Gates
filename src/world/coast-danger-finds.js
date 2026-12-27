@@ -6,6 +6,7 @@
      the stack    a rock in the sea off the headland, where somebody else's glide ended: the glide's
      the drowned  a graveyard of sailors, their mast for a cross
    Every number is a first guess */
+import { perch } from '../render/perched.js';
 import { Site, WOOD, DARK, IRON, CHALK, beam, hex, SURF, PALE, LICHEN } from './coast-danger-kit.js';
 import { DEN, GRAVES, BEACON, CORN, STACK, cleft, stackR } from './coast-danger-plan.js';
 import { heightAt } from './land.js';
@@ -32,8 +33,8 @@ function cove(zone) {
 }
 function corn(zone) {
   const S = new Site('corn', CORN, zone, 37555), M = S.M; S.wagon(0, 0, 0, 1, 0x8c8064, 0.32); S.cask(2.6, 2.6, 1, 0.8); S.crate(-2.4, 1.6, 0.4, 0.5); S.sack(2.8, 0.4); S.sack(3.3, 0.9, 0.8); S.sack(1.9, 3.6, 0.9);
-  /* one rook too bold to leave with the rest sits on a hoop: drawn, and still */
-  { const P = S.put(-0.62, -0.2, 0.9, 2.28); M.ink(0x15151a, SURF.plain, 0.05); hex(M, [P(-0.06, -0.02, -0.16), P(0.06, -0.02, -0.16), P(0.05, 0.12, -0.14), P(-0.05, 0.12, -0.14), P(-0.05, -0.1, 0.2), P(0.05, -0.1, 0.2), P(0.04, -0.05, 0.22), P(-0.04, -0.05, 0.22)]); S.box(P, 0, 0.16, -0.17, 0.045, 0.05, 0.055); beam(M, P(0, 0.15, -0.22), P(0, 0.13, -0.33), 0.022, 0.03); }
+  /* rooks at the spilt corn: one on the hoop, the rest on the ground about the sacks (render/perched.js; Session 3795) */
+  { const P = S.put(-0.62, -0.2, 0.9, 2.28), q = P(0, -0.1, 0); perch({ region: 'coast', id: 'coast:corn:rooks', kind: 'rook', at: [[q[0], q[1], q[2], P.yaw], ...[[3.6, 1.6, 0.4], [2.4, -0.9, 2.1], [4.3, 0.2, 4.0], [0.9, 3.9, 5.2], [3.2, 3.0, 1.2]].map(([u, w, t]) => { const g = S.put(u, w, t); return [g.x, g.y, g.z, g.yaw, 0.9]; })] }); }
   S.chest(-1.9, -2.3, 0.3, { reach: 1 }); return S;
 }
 function den(zone) {

@@ -7,10 +7,10 @@ import { G } from '../game/ctx.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { rng, lerp } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
-import { polyD, seg } from './coast-plan.js';
+import { polyD, seg, ZIG } from './coast-plan.js';
 import { region } from './land.js';
 import { JUMPS } from '../game/jumps.js';
-import { BOUNDS, TREES, VINES, kept } from './coast-plain-plan.js';
+import { BOUNDS, TREES, VINES, kept, roadD } from './coast-plain-plan.js';
 
 /* ---------------- a ridge of leaves, laid along a line ----------------
    `half` wide at its foot, `tall` at its top; each point its own by the roll, so no two metres are cut alike */
@@ -90,7 +90,9 @@ export function plant(g, zone, more = []) {
   /* the woods (`t.length` over five) keep off whoever lives here, wherever a jump-in stands and whatever another piece has cleared, by asking: nothing needs a line here (Session 3758) */
   { const D = region(), off = [...(D.foes || []).map((f) => [f.x, f.z, 6]), ...Object.values(JUMPS).filter((j) => j.zone === 'coast' && j.at).map((j) => [j.at[0], j.at[1], 7])], ways = (D.packs || []).flatMap((p) => p.route.map((a, i) => [a, p.route[(i + 1) % p.route.length]]));
     for (let i = TREES.length; i--;) { const t = TREES[i]; if (t.length > 5 && (off.some(([x, z, r]) => Math.hypot(t[0] - x, t[1] - z) < r) || ways.some((w) => seg(t[0], t[1], w) < 5) || Land.heightAt(t[0], t[1]) < 1.5 || D.flora.swept(t[0], t[1]))) TREES.splice(i, 1); } }
-  const ALL = [...TREES, ...more]; let pi = 0; for (const t of ALL) t[5] = t[2] === 'poplar' ? ['poplar', 'p1', 'p2'][pi++ % 3] : t[2];
+  /* and whoever plants a tree or a bush on the plain, none stands on a road: asked here, where they all come through (four stood on the cliff road's paving until Session 3795; a hedge's own trees keep off its tracks already) */
+  const offWay = (t) => seg(t[0], t[1], ZIG) > 5.2 && roadD(t[0], t[1]) > 0.6;
+  const ALL = [...TREES, ...more].filter(offWay); let pi = 0; for (const t of ALL) t[5] = t[2] === 'poplar' ? ['poplar', 'p1', 'p2'][pi++ % 3] : t[2];
   for (const kind of ['oak', 'ash', 'apple', 'poplar', 'p1', 'p2', 'bush']) {
     const pl = kind === 'poplar' || kind[0] === 'p', bush = kind === 'bush', list = ALL.filter((t) => t[5] === kind), shapes = F.shapes[of[kind]], sh = shapes[kind === 'apple' ? 1 : 0], k = { list, wide: !pl && !bush, n: list.length, m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3) };
     list.forEach(([x, z, , s, turn, , gold], i) => { const y = Land.heightAt(x, z) - 0.12, tall = pl; q.setFromAxisAngle(up, tall ? turn * 0.16 - 0.5 : turn); if (tall) q.premultiply(q2.setFromAxisAngle(ax, R.range(-0.035, 0.035))); m4.compose(new THREE.Vector3(x, y, z), q, tall ? new THREE.Vector3(s * R.range(0.84, 1.2), s * R.range(0.9, 1.18), s * R.range(0.84, 1.2)) : new THREE.Vector3(s, s * R.range(0.92, 1.08), s)); m4.toArray(k.m, i * 16); k.c.set(gold ? GOLD[i % 3] : R.pick(COLS[pl ? 'poplar' : kind]), i * 3); if (!bush) zone.circle(x, z, tall ? 0.42 : Math.max(0.2, sh.rad * s), y - 1, y + 9); });

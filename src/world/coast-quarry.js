@@ -2,11 +2,11 @@
    hold: the head of world/coast-parts.js. Its ground (x; z): -620 to -330; 20 to 490. The numbers are coast-quarry-plan.js, the
    cut stone coast-quarry-pit.js, the giant, the cranes and the pool coast-quarry-works.js. Names are drafts */
 import { G } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 import { mapMark } from './mapmarks.js';
 import { buildPit } from './coast-quarry-pit.js';
-import { buildWorks, DECK } from './coast-quarry-works.js';
-import { TUNNEL } from './coast-quarry-tunnel.js';
+import { buildWorks, DECK, Mouth } from './coast-quarry-works.js';
+import { TUNNEL, OPEN } from './coast-quarry-tunnel.js';
 import { GARGS, TOP, sifting } from './coast-quarry-garg.js';
 import { mimicRows } from '../game/mimics.js';
 import { BOX, BANK, MOUTH, DOOR, POOL, land, bank, wet, inPool, top } from './coast-quarry-plan.js';
@@ -20,13 +20,13 @@ export const QUARRY = {
   clear: [{ box: [-620, -440, 292, 490] }, { x: MOUTH.x, z: MOUTH.z, r: 16 }],
   names: [[-522, 392, 72, 'The White Quarry']],
   paint(T) { T.bare([{ box: [-620, -468, 296, 488] }, { pts: [[-470, 330], [-466, 352], [-474, 372], [-490, 379]], wide: 9 }, { poly: Array.from({ length: 14 }, (_, i) => [-464 + Math.cos(i * TAU / 14) * 22, 410 + Math.sin(i * TAU / 14) * 40]) }, { box: [MOUTH.x - 5, MOUTH.x + 5, 20, MOUTH.z + 2] }]); },
-  build(g, zone) {
-    buildPit(g, zone); buildWorks(g, zone);
+  *build(g, zone) {
+    yield* buildPit(g, zone); yield; buildWorks(g, zone);
     return { chests: [{ id: 'coast:quarry:shoulder', x: DECK.x - 5.6, z: 382.6, y: DECK.y, yaw: Math.PI, reach: 2 }, { id: 'coast:quarry:top', x: TOP.x, z: TOP.z, y: top(4), yaw: -Math.PI / 2, reach: 3 }] };
   },
   rooms: [TUNNEL],
   foes: () => [...GARGS, ...mimicRows('coast')],
-  tick(dt, p) { if (G.zone === 'coast' && Math.hypot(p.pos.x + 530, p.pos.z - 392) < 130) { sifting(dt); plunge(p); } },
+  tick(dt, p) { if (G.zone === 'coast') Mouth.set(!!flag(OPEN)); if (G.zone === 'coast' && Math.hypot(p.pos.x + 530, p.pos.z - 392) < 130) { sifting(dt); plunge(p); } },
   views: [{ jump: 'coast-quarry', name: 'The white quarry' }],
   jumps({ facing, seasoned }) {
     const swift = () => { seasoned(); S.c.swift = true; S.c.bonus.mp = 20; };

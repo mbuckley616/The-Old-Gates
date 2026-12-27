@@ -148,14 +148,14 @@ export const PARTS = {
   },
   floor(k) {
     /* paving in rings, with the pools and the last pool cut out of it */
-    const M = mesher(4), D = T.deep, N = 24, S = 2 * R / 60, hole = (x, z) => Math.hypot(x - D.x, z - D.z) < D.r || T.pools.some((q) => Math.hypot(x - q.x, z - q.z) < q.r);
+    const M = mesher(4), D = T.deep, N = 24, S = 2 * R / 60, Q_ = T.heart, hole = (x, z) => Math.hypot(x - D.x, z - D.z) < D.r || (x > 40 && x < Q_.x1 && z > Q_.z0 && z < Q_.z1) /* where the great gate stands (Session 3788) */ || T.pools.some((q) => Math.hypot(x - q.x, z - q.z) < q.r);
     M.ink(PALE2, 1, 0.05); for (let i = -2; i < 62; i++) for (let j = -2; j < 62; j++) {   /* (past the wall’s line, into its arches) */
       const x0 = -R + i * S, z0 = -R + j * S, C = [[x0, z0 + S], [x0 + S, z0 + S], [x0 + S, z0], [x0, z0]], out = C.filter(([x, z]) => Math.hypot(x, z) > R + S).length; if (out > 3) continue; const h = C.filter(([x, z]) => hole(x, z)).length; if (h === 4) continue;
       if (h) { for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const s = S / 4, x = x0 + a * s, z = z0 + b * s; if (!hole(x + s / 2, z + s / 2)) M.quad([x, FLOOR, z + s], [x + s, FLOOR, z + s], [x + s, FLOOR, z], [x, FLOOR, z]); } } else M.quad(...C.map(([x, z]) => [x, FLOOR, z]));
     }
     /* a kerb hides the stepped edge */
-    const kerb = (cx, cz, r, w) => { M.ink(PALE, 0, 0.05); const n = Math.round(r * 3); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, c = (g, q, y) => [cx + q * Math.sin(g), y, cz - q * Math.cos(g)]; M.quad(c(a, r + w, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), c(b, r - 0.35, FLOOR + 0.03), c(b, r + w, FLOOR + 0.03)); M.quad(c(a, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), 0.7, 0.7, 1, 1); } };
-    kerb(D.x, D.z, D.r + 0.35, 0.9);
+    const kerb = (cx, cz, r, w, gap) => { M.ink(PALE, 0, 0.05); const n = Math.round(r * 3); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, c = (g, q, y) => [cx + q * Math.sin(g), y, cz - q * Math.cos(g)]; if (gap && a > gap.a0 && b < gap.a1) continue; M.quad(c(a, r + w, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), c(b, r - 0.35, FLOOR + 0.03), c(b, r + w, FLOOR + 0.03)); M.quad(c(a, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR - 0.6), c(b, r - 0.35, FLOOR + 0.03), c(a, r - 0.35, FLOOR + 0.03), 0.7, 0.7, 1, 1); } };
+    kerb(D.x, D.z, D.r + 0.35, 0.9, Q_);
     for (const q of T.pools) { kerb(q.x, q.z, q.r, 0.7); M.ink(DARK, 1, 0.05); const l = q.lip || 1.6, sy = q.shelf || q.y; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, c = (g, r, y) => [q.x + r * Math.sin(g), y, q.z - r * Math.cos(g)]; if (q.shelf && Math.cos((a + b) / 2) < 0) { M.quad(c(a, q.r, FLOOR), c(a, q.r, q.y), c(b, q.r, q.y), c(b, q.r, FLOOR)); M.quad(c(a, q.r, q.y), [q.x, q.y, q.z], [q.x, q.y, q.z], c(b, q.r, q.y)); continue; } M.quad(c(a, q.r, FLOOR), c(a, q.r - l, sy), c(b, q.r - l, sy), c(b, q.r, FLOOR)); if (q.shelf) M.quad(c(a, q.r - l, sy), c(a, q.r - l, q.y), c(b, q.r - l, q.y), c(b, q.r - l, sy)); M.tri(c(a, q.r - l, q.y), [q.x, q.y, q.z], c(b, q.r - l, q.y)); } M.ink(DEEP, 0, 0.05); for (let i = -2; i <= 2; i++) { M.box(q.x + i * 0.55, q.y + 0.03, q.z, 0.09, 0.05, 1.4); M.box(q.x, q.y + 0.03, q.z + i * 0.55, 1.4, 0.05, 0.09); } }
     cut(M, 'floor', k);
   },

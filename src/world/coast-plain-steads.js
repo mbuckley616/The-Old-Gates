@@ -10,7 +10,7 @@ import { rng, smooth } from '../core/util.js';
 import { flag, setFlag } from '../game/state.js';
 import { fillChest } from '../game/loot.js';
 import { Drops } from '../game/drops.js';
-import { lay } from './coast-kit.js';
+import { laySteps } from './coast-kit.js';
 import { shelter } from './shelter.js';
 import { cone } from './coast-plain-mills.js';
 import { AT, STRIPS, CROP, kept, roadD } from './coast-plain-plan.js';
@@ -26,7 +26,7 @@ const STREETS = [
   { pts: [[154, 726], [180, 733], [206, 740]], wide: 12, storeys: [1, 2], width: [8, 12], depth: [7, 9], gap: 1, set: [0, 0.45] },
 ];
 const KEEP = [{ x: AT.thresh.x, z: AT.thresh.z, r: 10 }, { x: AT.pond.x, z: AT.pond.z, r: 13 }, { x: AT.press.x, z: AT.press.z, r: 11 }, { x: AT.dove.x, z: AT.dove.z, r: 6 }, { x: AT.well.x, z: AT.well.z, r: 9 }];
-export const houses = (g, zone) => lay(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS, ok: (x, z) => roadD(x, z) > 0.9 });
+export const houses = (g, zone) => laySteps(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS, ok: (x, z) => roadD(x, z) > 0.9 });
 /* the pond's hollow */
 export const HOLLOW = { box: [AT.pond.x - 13, AT.pond.x + 13, AT.pond.z - 13, AT.pond.z + 13], y: (x, z, h) => h - 1.05 * smooth(AT.pond.r + 1.6, AT.pond.r - 4.5, Math.hypot(x - AT.pond.x, z - AT.pond.z)) };
 export const POND_Y = -0.42;
@@ -137,7 +137,7 @@ function harvest(M, zone) {
 }
 const YARDS = [
   ['cart', -154, -507, 0.4, 'sacks'], ['trough', -199, -511, 0.2], ['casks', -222, -506, 1], ['hay', -146, -501, 0, 2], ['hay', -142.5, -504.5, 0, 2], ['oven', -186, -514.5, 0.15],
-  ['cart', -38, -563, 2.2, 'hay'], ['bench', -41.5, -583, 0.6], ['trough', 3, -582.5, -0.5], ['casks', 25, -570, 0], ['hay', -26, -604, 0, 2],
+  ['cart', -38, -563, 2.2, 'hay'], ['bench', -41.5, -583, 0.6], ['trough', 3, -582.5, -0.5], ['casks', 25, -570, 0], ['hay', -29.9, -601.9, 0, 2],
   ['cart', 126, 441, 1.4, 'sacks'], ['bench', 105, 439, 1.8], ['bench', 114.6, 441, -1.1], ['oven', 92, 431, 1.2], ['trough', 116, 430.6, 0.2], ['casks', 82, 433, 0.4],
   ['cart', -199, 283, 1.2, 'casks'], ['casks', -179.5, 270, 0.3], ['casks', -196, 275.5, 1.3], ['trough', -160, 300.4, 0.1], ['bench', -180, 288.6, 0.2],
   ['cart', 170, 751, 0.9, 'hay'], ['bench', 191, 746.6, -0.6], ['trough', 163, 731.4, 0.25], ['oven', 209, 748, -0.5], ['hay', 176, 756, 0, 2],

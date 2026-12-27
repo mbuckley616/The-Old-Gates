@@ -127,14 +127,26 @@ export class Post {
   /* the shaders of what has just been built, asked for while the next is being built: the card works on them beside the game, and
      the first frame that shows them all has them ready (Session 3771). One that is never asked for here is asked for by `ready` */
   soon(group, camera, scene) { const was = this.r.getRenderTarget(); this.r.setRenderTarget(this.rt); this.r.compile({ traverse: (fn) => group.traverseVisible(fn), traverseVisible() {} }, camera, scene); this.r.setRenderTarget(was); }
-  /* a group not shown yet drawn once, by itself, into one pixel of the picture that the next frame draws over: its shapes and its colours go to the card and its
-     shaders are finished with now, and not in the frame it is first seen in (game/crossing.js; Session 3789). `group`: standing in the scene or in nothing */
-  warm(group, camera, scene) {
+  /* a group not shown yet drawn once, into one pixel of the picture that the next frame draws over: its shapes and its colours go to the card and its
+     shaders are finished with now, and not in the frame it is first seen in (game/crossing.js; Session 3789). In steps (Session 3802): its shaders are asked
+     for, a few to a step; 'wait' while the card makes them, which it does beside the game where it can; then what is in it, one thing to a step ('first': with a shader not drawn with before).
+     `group`: standing in the scene or in nothing */
+  *warm(group, camera, scene) {
     if (!this.high) { this.high = camera.clone(); this.high.position.set(0, 2600, 1); this.high.lookAt(0, 0, 0); this.high.updateMatrixWorld(); } camera = this.high;   /* from far over the region's middle, whole in the one pixel */
-    const r = this.r, rt = this.rt, had = r.getRenderTarget(), hid = [], cull = [], out = !scene.children.includes(group) /* (a piece of a region not in the scene yet is lent to it, and keeps its own parent) */, seen = group.visible, sh = r.shadowMap.autoUpdate, v = rt.viewport.clone();
-    for (const o of scene.children) if (o !== group && !o.isLight && o.visible) { hid.push(o); o.visible = false; } if (out) scene.children.push(group); group.visible = true; group.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o); } });
-    r.shadowMap.autoUpdate = false; rt.viewport.set(0, 0, 1, 1); rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; r.setRenderTarget(rt); r.render(scene, camera);
-    rt.viewport.copy(v); rt.scissor.copy(v); rt.scissorTest = false; r.shadowMap.autoUpdate = sh; for (const o of cull) o.frustumCulled = true; group.visible = seen; if (out) scene.children.splice(scene.children.indexOf(group), 1); for (const o of hid) o.visible = true; r.setRenderTarget(had);
+    const r = this.r, list = [], mats = new Set(), first = new Set(); group.updateMatrixWorld();
+    group.traverseVisible((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; list.push(o); const M = [].concat(o.material); if (M.some((m) => !mats.has(m))) first.add(o); M.forEach((m) => mats.add(m)); });
+    const into = (fn) => { const had = r.getRenderTarget(); r.setRenderTarget(this.rt); try { fn(); } finally { r.setRenderTarget(had); } };
+    for (const o of first) { into(() => r.compile({ traverse: (fn) => fn(o), traverseVisible() {} }, camera, scene)); yield 'shader'; }
+    const made = () => { for (const m of mats) { const q = r.properties.get(m).currentProgram; if (q && !q.isReady()) return false; } return true; };
+    for (let i = 0; i < 300 && !made(); i++) yield 'wait';
+    for (const o of list) { this.one(o, camera, scene); yield first.has(o) ? 'first' : 'drawn'; }
+  }
+  /* one thing drawn by itself into that pixel, with its scene's lights and nothing else of it */
+  one(o, camera, scene) {
+    const r = this.r, rt = this.rt, had = r.getRenderTarget(), none = [], sh = r.shadowMap.autoUpdate, v = rt.viewport.clone(), cull = o.frustumCulled, kids = scene.children, own = o.children;
+    scene.children = [...kids.filter((q) => q.isLight), o]; o.children = none; o.frustumCulled = false; r.shadowMap.autoUpdate = false;
+    rt.viewport.set(0, 0, 1, 1); rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; r.setRenderTarget(rt);
+    try { r.render(scene, camera); } finally { rt.viewport.copy(v); rt.scissor.copy(v); rt.scissorTest = false; r.shadowMap.autoUpdate = sh; o.frustumCulled = cull; o.children = own; scene.children = kids; r.setRenderTarget(had); }
   }
   ready(scene, camera) {
     this.r.setRenderTarget(this.rt);

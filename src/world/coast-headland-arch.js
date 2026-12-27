@@ -81,8 +81,11 @@ function stair(M, zone) {
   });
   /* the floor it starts from; the ledge it ends on, half across the shaft */
   M.tone(2).box(0, DOOR - 0.3, (U0 + U1) / 2, SW, 0.3, (U1 - U0) / 2); floor(zone, F, 0, (U0 + U1) / 2, SW, (U1 - U0) / 2, DOOR); solid(zone, F, 0, (U0 + U1) / 2, SW, (U1 - U0) / 2, -4, DOOR - 0.05);
-  const w0 = -SW + T, w1 = 0.9; M.tone(3).box((w0 + w1) / 2, TOP - 0.3, U1 - 1.2, (w1 - w0) / 2, 0.3, 1.2); floor(zone, F, (w0 + w1) / 2, U1 - 1.2, (w1 - w0) / 2, 1.2, TOP); solid(zone, F, (w0 + w1) / 2, U1 - 1.2, (w1 - w0) / 2, 1.2, TOP - 0.6, TOP - 0.36);
-  M.tone(4).box(-SW + T / 2, TOP - 0.3, (U0 + U1) / 2, T / 2, 0.3, (U1 - U0) / 2); floor(zone, F, -SW + T / 2, (U0 + U1) / 2, T / 2, (U1 - U0) / 2, TOP);
+  /* the ledge runs along the sea wall and then across to the way over. It keeps clear of the last two flights: until Session 3795 a slab of it
+     lay right over the last one, and a climber met its underside (his note, 27 Dec 2026) */
+  [[(-SW + 1.9) / 2, U0 + T / 2, (SW + 1.9) / 2, T / 2], [0.65, (U0 + T + U1) / 2, 1.25, (U1 - U0 - T) / 2]].forEach(([w, u, hw, hu], i) => { M.tone(3 + i).box(w, TOP - 0.3, u, hw, 0.3, hu); floor(zone, F, w, u, hw, hu, TOP); solid(zone, F, w, u, hw, hu, TOP - 0.6, TOP - 0.36); });
+  /* and four steps down through the doorway to the wall's top over the slot, so that one walks the whole way up and across */
+  [[44.29, -6.33, 0.17], [43.98, -5.99, 0.17], [43.67, -5.65, 0.17], [43.36, -5.24, 0.24]].forEach(([v, u, hu], i) => { M.tone(5 + i).box(0.65, (v + 42.6) / 2, u, 1.2, (v - 42.6) / 2, hu); floor(zone, F, 0.65, u, 1.2, hu, v); solid(zone, F, 0.65, u, 1.2, hu, 42.5, v - 0.36); });   /* (the solid well under the tread: the treads are shorter than a body is thick, and the one after next would stop it) */
   /* the sill and the head of the break in its wall, and the south tower's rubble, which lies to within a man's height of its lowest side */
   floor(zone, F, 0, -OUT + WALL / 2, 1.25, WALL / 2 + 0.1, DOOR); const v = 28.4, um = -(U0 + U1) / 2; M.tone(1).box(0, v - 0.4, um, SW, 0.4, (U1 - U0) / 2); solid(zone, F, 0, um, SW, (U1 - U0) / 2, -4, v - 0.05); floor(zone, F, 0, um, SW, (U1 - U0) / 2, v);
 }
@@ -143,16 +146,16 @@ function growth(M) {
   ivy(-DEEP, 48.6, -11.4, true, -1, 4, 17); ivy(-DEEP, 40, 11.4, true, -1, 4, 14); ivy(DEEP, 44, -11.6, true, 1, 3.4, 16); ivy(DEEP, 34, 10.7, true, 1, 4.4, 19); ivy(DEEP, 47, -10.6, true, 1, 4.2, 24); ivy(0, 43, -OUT, false, -1, 5, 5); ivy(1, 29, OUT, false, 1, 6, 7); ivy(-HEAD.d + 0.3, 42.6, -2.2, true, -1, 4, 5); ivy(DEEP - 2, 22, -IN, false, 1, 3, 12); ivy(-3, 26, IN, false, -1, 4, 15);
 }
 
-export function buildArch(g, zone) {
+export function* buildArch(g, zone) {
   /* the four that stand off are set by the ground each stands on */
   /* and a fallen one lies in the lowest ground under its corners, so that none hangs off the slope */
   LOOSE.forEach((b, i) => { if (i < 3 || b[4] > 5) return; const c = Math.cos(b[6]), q = Math.sin(b[6]); let lo = 1e9; for (const e of [-1, 1]) for (const f of [-1, 1]) { const [x, z] = world(F, b[0] + e * b[3] * c + f * b[5] * q, b[2] - e * b[3] * q + f * b[5] * c); lo = Math.min(lo, heightAt(x, z)); } b[1] = lo - F.y + b[4] * 0.62; });
   for (const b of LOOSE) if (b[4] > 5) { const [x, z] = world(F, b[0], b[2]); b[1] = heightAt(x, z) - F.y + b[4] - 1.6; }
   const parts = [...tower(-1), ...tower(1), over(), ...RIBS.map(rib)], near = new Great(3714, true, F), far = new Great(3714, false, F), steps = new Great(3715, true, F), sign = new Great(3716, true, F); sign.surfAt = null;
-  for (const M of [near, far]) { for (const p of parts) p.draw(M); head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
-  for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
-  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); growth(near); bands(sign); near.home();
-  const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
+  yield; for (const M of [near, far]) { for (const p of parts) { p.draw(M); yield; } head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
+  yield; for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
+  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); yield; growth(near); bands(sign); near.home();
+  yield; const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
   g.add(steps.mesh('coast:headland:steps')); const s = sign.mesh('coast:headland:signs'); s.material = writing(); g.add(s);
 }
 /* how lit its signs are at an hour: nothing by day or in the dead of night, up at dusk and before sunrise */
