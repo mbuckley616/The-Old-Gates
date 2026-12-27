@@ -1,0 +1,40 @@
+/* The old fort's tower at Portclare, from within (Session 3730): a hall for sixty men with one chair in it, their beds over it, and in
+   the corner the strong room, whose lock still holds.
+   Front (+z) is the yard. The hall's floor at 0, the barrack's at 5.3 */
+import { SURF, W, P, room, inside, G, say } from './coast-rooms-port-kit.js';
+import { S, count, take, give, setFlag } from '../game/state.js';
+
+const ID = 'coast-fort', H = 5.5, F = 5.3, TOP = 9.2, SX = -1.9, SZ = -1.7, DX = -3.6, FLAG = 'picked:coast:rooms-port:strong', st = { k: 0, leaf: null, box: null, zone: null };
+const open = () => !!S.w.flags[FLAG], WELL = [4.35, H, -2.6, 4.3];
+function bed(K, x, z, yaw, full) { K.on(x, F, z, yaw); K.ink(P.grey2, SURF.wood, 0.1); for (const e of [-1, 1]) { K.b(e * 0.42 - 0.04, e * 0.42 + 0.04, 0, 0.62, -0.95, -0.87); K.b(e * 0.42 - 0.04, e * 0.42 + 0.04, 0, 0.45, 0.87, 0.95); K.b(e * 0.42 - 0.03, e * 0.42 + 0.03, 0.26, 0.38, -0.9, 0.9); } K.b(-0.42, 0.42, 0.3, 0.6, -0.95, -0.9); K.ink(P.grey, SURF.wood, 0.1); for (let i = 0; i < 6; i++) if (full || (i * 7 + Math.round(z * 3)) % 3) K.b(-0.4, 0.4, 0.33, 0.36, -0.8 + i * 0.3, -0.62 + i * 0.3); if (full) { K.M.ink(0x9b8c60, SURF.thatch, 0.1); K.b(-0.38, 0.38, 0.36, 0.5, -0.88, 0.86, 0.9); if (full > 1) { K.M.ink(P.blue, SURF.cloth, 0.05); K.b(-0.42, 0.42, 0.48, 0.54, -0.2, 0.88); } } K.top(-0.44, 0.44, full ? 0.5 : 0.38, -0.95, 0.95); }
+function build(K, g, zone) {
+  K.pools([[0, 2, 3.4, 5], [1.6, 2.6, -3.4, 4], [-3.6, 1.7, -3.6, 1.8], [0, F + 2, 2, 5], [-2, F + 2, -3, 4]], 0.45); st.zone = zone;
+  const sl = (a) => [a - 0.17, a + 0.17, 1.9, 3.7, 'slit'], up = (a) => [a - 0.2, a + 0.2, F + 1.1, F + 2.5, 'slit'];
+  K.shellOf(() => { K.walls({ x0: -H, x1: H, z0: -H, z1: H, y1: F - 0.2, th: 0.8, ink: P.stone, surf: SURF.stone, win: { s: [sl(-3.6), sl(3.2)], w: [sl(1.8), sl(4)], n: [sl(4.4)] }, damp: 1.4 }); K.walls({ x0: -H, x1: H, z0: -H, z1: H, y0: F - 0.2, y1: TOP, th: 0.8, ink: P.stone, surf: SURF.stone, win: { s: [up(-3.6), up(0), up(3.2)], w: [up(-3.4), up(0), up(3.4)], n: [up(-2.8), up(2.8)], e: [up(-3.6)] }, damp: 0 }); K.over(-H, H, -H, H, TOP, { along: 'x', gap: 1.6, d: 0.34, w: 0.28 }); });
+  K.flags(-H, H, -H, H, 0); K.side('s', H).way(0, 2.6, 0.85, P.green);
+  const [a, b, c, d] = WELL; for (const [x0, x1, z0, z1] of [[-H, a, -H, H], [a, b, -H, c], [a, b, d, H]]) { K.deckBoards(x0, x1, z0, z1, F, 'z', 0.3); K.over(x0, x1, z0, z1, F - 0.06, { along: 'x', gap: 1.4, d: 0.3, w: 0.24 }); K.on(0, 0, 0).deck(x0, x1, z0, z1, F, 0.35); }
+  K.on(0, 0, 0).flight(a, b, d, c, 0, F, 21, { ink: P.grey3, riser: P.grey2, string: P.grey2 }); K.rail([a - 0.05, F, c + 0.1], [a - 0.05, F, d], { gap: 0.6, ink: P.grey3, cap: P.grey2 }); K.rail([a - 0.05, F, d + 0.04], [b - 0.05, F, d + 0.04], { gap: 0.6, ink: P.grey3, cap: P.grey2 });
+  /* the strong room: walls as thick as the tower's, one low door shut with iron */
+  K.on(0, 0, SZ); K.M.ink(P.stone2, SURF.stone, 0); K.wall(-H, SX, 0, F - 0.3, 0, 1, [[DX - 0.55, DX + 0.55, 0, 2.05, true]], 0.45); K.solid(-H, DX - 0.55, 0, F, -0.45, 0); K.solid(DX + 0.55, SX, 0, F, -0.45, 0); K.solid(DX - 0.56, DX + 0.56, 2.05, F, -0.45, 0); K.side('w', SX); K.M.ink(P.stone2, SURF.stone, 0); K.wall(-SZ - 0.02, H, 0, F - 0.3, 0, 1, [], 0.45); K.solid(-SZ, H, 0, F, -0.45, 0);
+  K.on(DX, 0, SZ); K.ink(P.stone, SURF.slab, 0.05); for (const e of [-1, 1]) K.b(e * 0.55, e * 0.75, 0, 2.05, 0, 0.08); K.b(-0.75, 0.75, 2.05, 2.3, 0, 0.09);
+  st.leaf = K.part(g, ID + ':strong', DX - 0.53, 0.02, SZ - 0.1, 0, (Q) => { Q.on(0, 0, 0).planks(0, 1.06, 0, 2, 0, W.oak2, 0.2, 0.07); Q.M.ink(W.iron2, SURF.plain, 0.05); for (const y of [0.3, 0.85, 1.4, 1.8]) { Q.b(0, 1.06, y - 0.05, y + 0.05, -0.012, 0.085); for (let i = 0; i < 6; i++) Q.M.box(0.1 + i * 0.17, y, 0.09, 0.02, 0.02, 0.012); } Q.b(0.82, 1.0, 1.0, 1.24, 0.06, 0.1); });
+  { const q = K.pt(DX, SZ - 0.07); st.box = [q[0], q[1], 0.56, 0.08, K.turn, 0, 2.05]; st.it = null; } st.k = open() ? 1 : 0; if (!open()) st.it = zone.box(...st.box);
+  K.side('n', -H).shelves(-5.2, -2.2, 0, 0.45, [0.45, 1.0, 1.55], 0.5, (x, y, z, i) => { if (i % 4 === 1) { K.M.ink(P.grey, SURF.wood, 0.1).box(x, y + 0.09, z, 0.15, 0.09, 0.12); K.M.ink(W.iron2, SURF.plain, 0.03).box(x, y + 0.09, z + 0.125, 0.03, 0.04, 0.008); } else if (i % 7 === 3) K.book(x, y, z, 0.3, W.leather); }); K.solid(-5.2, -2.2, 0, 2, 0, 0.45); K.on(-2.75, 0, -2.75).kist(0, 0, 0.42, 0.26, 0.4, W.oak3); 
+  /* the hall: a hearth nobody has lit, a table for thirty and the chair at the end of it, racks with nothing in them */
+  K.on(0, 0, -H).chimney(1.5, 1.6, 0.6, F - 0.3, 1.0, 1.7, 0, { fire: false }); K.M.ink(W.coal, SURF.plain, 0.1).drum(1.5, 0.05, 0.25, 0.5, 0.2, 0.08, 9);
+  K.on(-0.3, 0, 1.2, Math.PI / 2).table(0, 0, 2.6, 0.5, 0.8); K.bench(-0.4, 0.95, 2.0); K.candle(1.7, 0.8, 0.1, 0.12); K.mug(1.95, 0.8, -0.2); K.plate(2.0, 0.8, 0.12, 1); K.on(-0.3, 0, -1.9).chair(0, 0, 0, { arms: true, ink: P.blue }); K.on(-1.7, 0, 3.9, 0.3).bench(0, 0, 1.1);
+  for (const [s, f, u] of [['w', -H, -3.2], ['e', H, -4.35]]) { K.side(s, f); K.ink(P.grey2, SURF.wood, 0.06); const m = s === 'w' ? u : u + 0.35, w = s === 'w' ? 1.6 : 0.75; for (const y of [0.55, 1.5]) { K.b(m - w, m + w, y - 0.05, y + 0.05, 0.1, 0.3); K.b(m - w, m + w, y - 0.05, y + 0.05, 0, 0.05); } for (const e of [-1, 1]) K.b(m + e * w - 0.05, m + e * w + 0.05, 0, 1.7, 0, 0.35); K.solid(m - w, m + w, 0, 1.6, 0, 0.35); if (s === 'w') { K.spear(m - 0.7, 0.34, 0.12, 2.1, 0); K.spear(m + 0.9, 0.34, 0.12, 2.1, 0); } }
+  K.side('s', H); for (const x of [-2.2, 2.2]) K.banner(x, 4.4, 0.05, 0.5, 1.7, 0x4b5558, null); K.on(3.2, 0, -4.4).barrel(0, 0, 0.36, 1); K.barrel(0.05, 0.85, 0.33, 0.9);
+  /* over it: ten beds. Two have straw, one a blanket */
+  for (let i = 0; i < 5; i++) { bed(K, -4.4, -3.9 + i * 1.95, Math.PI / 2, i === 1 ? 1 : 0); if (i < 4) bed(K, 1.9, -4.0 + i * 2.05, -Math.PI / 2, i === 2 ? 2 : 0); } K.on(-1.2, F, 3.6).table(0, 0, 0.7, 0.4, 0.75); K.stool(0.1, 0.8, 0.45); K.candle(0.3, 0.75, 0, 0.1); K.mug(-0.2, 0.75, 0.1); K.on(1.2, F, 4.7).kist(0, 0, 0.45, 0.25); K.boots(-0.75, 0, 0, 0.3); K.on(0, 0, 0);
+  K.lamp(0.2, 3.3, 1.2, 1.2, 9); K.lamp(-1.2, F + 2.4, 0.6, 1.1, 9); K.lamp(-3.6, 2.5, -3.7, 2, 4);
+  return { chests: [K.chest('strong', -4.6, -3.9, 0, -Math.PI / 2 + Math.PI, { reach: 2 })], spots: [K.spot('strong', DX, SZ + 0.6, 0, { r: 1.2, label: 'Pick the lock of the strong room', when: () => !open(), act() { G.Panels.open('lock', { id: 'door:coast:rooms-port:strong', tier: 2, picks: count('lockpick'), snap() { take('lockpick'); }, done(ok) { if (ok) { setFlag(FLAG); say('iron_pawl', at()); } G.emit('save'); } }); } })] };
+}
+const at = () => ({ x: G.player.pos.x, y: G.player.pos.y + 1, z: G.player.pos.z });
+function tick(p, dt) { const w = open() ? 1 : 0; if (w && st.it) { st.zone.remove(st.it); st.it = null; } if (!w && !st.it && st.zone) { st.it = st.zone.box(...st.box); st.k = 0; } if (st.k < w) { if (st.k === 0) say('timber_groan', at()); st.k = Math.min(1, st.k + dt / 1.2); } if (st.leaf) st.leaf.rotation.y = 1.75 * st.k * st.k * (3 - 2 * st.k); }
+export const KEEP = room(0, {
+  id: ID, name: 'The Old Fort', within: 'Within the tower of the old fort', seed: 37304, door: { x: 313, z: 655.2, y: 11.4, yaw: Math.PI }, stand: [0, 4.6, 0, 0], sun: true, air: 0.35,
+  roof: () => TOP - 0.3, step: (x, z, y) => (y > 0.1 ? 'step_wood' : 'step_stone'), plan: [[-H, -H, H, H]], build, tick,
+  keep: [{ id: 'chair', x: -0.3, z: -1.9, yaw: Math.PI, does: 'sit' }, { id: 'door', x: 1.4, z: 4.4, yaw: 0.4, does: 'stand' }, { id: 'bed', x: 1.2, z: 1.6, y: F, yaw: 0, does: 'stand' }],
+  jumps: () => ({ 'coast-fort-hall': { name: 'Portclare: inside the old fort', what: 'in the hall of the fort’s tower, in the evening. It was built for sixty soldiers and has one chair. The door in the far left corner is locked: you have six lockpicks', hour: 17.6, zone: ID, say: 'The strong room is in the far left corner. Pick its lock.', at: inside(KEEP, 1.4, 3.6, 0.35), y: 0, setup() { give('lockpick', 6, true); } } }),
+});
