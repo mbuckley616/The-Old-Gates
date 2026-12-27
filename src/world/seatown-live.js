@@ -29,7 +29,7 @@ const RAISE = 0.8;
 const SEEN = /* glsl */`if (vWPos.y < 0.0) {
   vec3 up_ = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float face_ = dot(normal, up_), n_ = texture2D(noiseTex, vWPos.xz * 0.037 + vWPos.y * 0.011).r, n2_ = texture2D(noiseTex, vWPos.xz * 0.31 + vWPos.y * 0.07).g;
   float grown = smoothstep(0.1, 0.85, face_) * smoothstep(0.32, 0.72, n_ + (n2_ - 0.5) * 0.5) * GROWN; float l_ = dot(gl_FragColor.rgb, vec3(0.35, 0.5, 0.15));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, l_ * vec3(0.62, 0.72, 0.36), grown * 0.72);
+  if (vWPos.y < AIRY || length(vWPos.xz - AIRXZ) > 4.4) gl_FragColor.rgb = mix(gl_FragColor.rgb, l_ * vec3(0.62, 0.72, 0.36), grown * 0.72);   /* (but not in the dry room) */
   if (cameraPosition.y > 0.0) {
     float deep = -vWPos.y; vec3 V_ = normalize(vec3(cameraPosition.x, cameraPosition.y, cameraPosition.z) - vec3(vWPos.x, vWPos.y * RAISE, vWPos.z)); float path = deep / sqrt(1.0 - (1.0 - V_.y * V_.y) / 1.77);
     vec2 g_ = vWPos.xz + uSunDir.xz / max(uSunDir.y, 0.35) * deep * 0.7; float a_ = texture2D(noiseTex, g_ * 0.031 + uTime * vec2(0.0062, 0.0041)).r, b_ = texture2D(noiseTex, g_ * 0.037 - uTime * vec2(0.0049, 0.0067)).g, net_ = clamp(1.0 - abs(a_ - b_) * 6.0, 0.0, 1.0);
@@ -40,12 +40,15 @@ const SEEN = /* glsl */`if (vWPos.y < 0.0) {
   }
 }
 `;
+const PIN = { value: 0 };
 export function sunk(mat, grown = 1) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => key + ':sunk' + grown; mat.onBeforeCompile = (sh, r) => {
     was.call(mat, sh, r); const f = sh.fragmentShader; sh.uniforms.uNight_ = U.uNight; if (!sh.uniforms.noiseTex) sh.uniforms.noiseTex = U.noiseTex;
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif (cameraPosition.y > 0.0) { vec4 w_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n w_ = instanceMatrix * w_;\n#endif\n float y_ = (modelMatrix * w_).y; if (y_ < 0.0) { mvPosition.xyz += viewMatrix[1].xyz * (y_ * (' + (RAISE - 1).toFixed(3) + ')); gl_Position = projectionMatrix * mvPosition; } }\n');
-    sh.fragmentShader = f.replace('#include <common>', '#include <common>\nuniform float uNight_;\n' + (/uniform sampler2D noiseTex/.test(f) ? '' : 'uniform sampler2D noiseTex;\n')).replace('gl_FragColor.rgb = mix(applyFog(', SEEN.replace('GROWN', grown.toFixed(2)).replace('RAISE', RAISE.toFixed(3)) + 'gl_FragColor.rgb = mix(applyFog(');
+    /* the two houses one goes in to are dark within their walls as they are drawn (render/gloom.js knows no box that is turned: what it is told of them is a round, for whoever is in them) */
+    const box = (q, ha, hb, top, k) => `{ vec2 d = p.xz - vec2(${q[0].toFixed(2)}, ${q[1].toFixed(2)}); if (abs(dot(d, vec2(0.6, 0.8))) < ${ha.toFixed(2)} && abs(dot(d, vec2(-0.8, 0.6))) < ${hb.toFixed(2)} && p.y < ${top.toFixed(2)}) return ${k.toFixed(2)}; }`;
+    const C = at(72.5, 12); sh.uniforms.uPin = PIN; sh.fragmentShader = f.replace('void main() {', `uniform float uPin; float dark_(vec3 p, float up_) { if (uPin < 0.5) return 0.0; ${box([AIR.x, AIR.z], 3.3, 3.5, AIR.level + 3.1, 0.86)} ${box(C, 3.6, 4.2, bedAt(...C) + 7, 0.7)} return 0.0; }\n#define gloomAt dark_\nvoid main() {`).replace('#include <common>', '#include <common>\nuniform float uNight_;\n' + (/uniform sampler2D noiseTex/.test(f) ? '' : 'uniform sampler2D noiseTex;\n')).replace('gl_FragColor.rgb = mix(applyFog(', SEEN.replace('GROWN', grown.toFixed(2)).replace('AIRY', (AIR.level - 0.2).toFixed(2)).replace('AIRXZ', `vec2(${AIR.x.toFixed(2)}, ${AIR.z.toFixed(2)})`).replace('RAISE', RAISE.toFixed(3)) + 'gl_FragColor.rgb = mix(applyFog(');
   };
   return mat;
 }
@@ -54,7 +57,8 @@ export function sunk(mat, grown = 1) {
 function weed() {
   const P = [], C = [], S = [], I = [], R = rng('sea:town:weed'), INK = [[0.13, 0.135, 0.035], [0.17, 0.125, 0.035], [0.1, 0.14, 0.05], [0.2, 0.155, 0.05]];
   const strand = (x, y, z, tall, wide, yaw, col, ph) => { const n = Math.max(3, Math.min(8, Math.round(tall / 0.7))), c = Math.cos(yaw) * wide, s = Math.sin(yaw) * wide, b = P.length / 3, k = Math.pow(tall, 0.62); for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)) * (i % 2 ? 1 : 0.72), sh = 0.6 + 0.8 * u; for (const q of [-1, 1]) { P.push(x + c * w * q, y + tall * u, z + s * w * q); C.push(col[0] * sh, col[1] * sh, col[2] * sh); S.push(u * k, ph); } if (i) { const o = b + i * 2; I.push(o - 2, o - 1, o, o - 1, o + 1, o); } } };
-  const clump = (x, y, z, n, tall, r) => { const col = R.pick(INK), ph = x * 0.12 + z * 0.09, most = TOP - 0.35 - y; if (most < 0.6) return; for (let i = 0; i < n; i++) { const a = R() * 6.28, q = R() * r; strand(x + Math.cos(a) * q, y - 0.1, z + Math.sin(a) * q, Math.min(most, tall * R.range(0.55, 1.1)), R.range(0.1, 0.22), R() * 3.14, col, ph + R() * 0.7); } };
+  const inside = (x, z) => [[60, -10.5, 4.4, 4.6], [72.5, 12, 4.7, 5.3], [43, 20, 6, 5]].some(([u, v, a, b]) => Math.abs(x * DX + z * DZ - u) < a && Math.abs(z * DX - x * DZ - v) < b);
+  const clump = (x, y, z, n, tall, r) => { if (inside(x, z)) return; const col = R.pick(INK), ph = x * 0.12 + z * 0.09, most = TOP - 0.35 - y; if (most < 0.6) return; for (let i = 0; i < n; i++) { const a = R() * 6.28, q = R() * r; strand(x + Math.cos(a) * q, y - 0.1, z + Math.sin(a) * q, Math.min(most, tall * R.range(0.55, 1.1)), R.range(0.1, 0.22), R() * 3.14, col, ph + R() * 0.7); } };
   for (const [x, z, eave, , ha, hb] of roofsAt()) for (let i = 0; i < 2; i++) { const a = R() < 0.5 ? -1 : 1, b = R() < 0.5 ? -1 : 1, c = Math.cos(YAW), s = Math.sin(YAW), la = a * (ha + 0.5), lb = b * (hb + 0.7) * R.range(0.4, 1.1), X = x + la * c + lb * s, Z = z - la * s + lb * c; clump(X, bedAt(X, Z), Z, R.int ? 6 : 6, R.range(2.5, 7), 0.8); if (R() < 0.4) clump(x, eave, z, 3, 1.4, ha * 0.5); }
   for (let i = 0; i < 120; i++) { const u = R.range(-45, 100), v = R.range(-55, 55); if (Math.abs(v) < 4 && u > 24 && u < 84) continue; if (u > 28 && u < 53 && Math.abs(v) < 14) continue; const [x, z] = at(u, v), y = bedAt(x, z); if (y === null || y < -22) continue; clump(x, y, z, 5, R.range(1.2, 6.5), 1); }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const [x, z] = at(i * 1.9 - 4, s * 5.2); clump(x, FOOT, z, 5, 5.5, 0.6); }
@@ -94,7 +98,7 @@ const SHEET = /* glsl */`uniform sampler2D noiseTex; uniform float uTime; unifor
 void main(){ vec2 a = texture2D(noiseTex, vW.xz * 0.16 + uTime * vec2(0.02, 0.013)).rg, b = texture2D(noiseTex, vW.xz * 0.43 - uTime * vec2(0.017, 0.024)).gb; vec2 g = (a - 0.5) * 0.4 + (b - 0.5) * 0.3; vec3 N = normalize(vec3(g.x, 1.6, g.y)), V = normalize(cameraPosition - vW); if (V.y < 0.0) N = -N; float f = 0.04 + 0.96 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0); vec3 R = reflect(-V, N);
   float day = 1.0 - 0.9 * uNight; vec3 c = vec3(0.012, 0.075, 0.075) * day + vec3(0.62, 0.36, 0.15) * f * 0.5 + vec3(1.0, 0.62, 0.28) * pow(max(dot(R, normalize(vec3(-0.5, 0.75, 0.4))), 0.0), 30.0) * 0.5; gl_FragColor = vec4(c, V.y > 0.0 ? 0.72 + 0.2 * f : 0.5); }`;
 /* she lies along the porch: her middle, down the slide and across it; the porch's two rings, and how far off a ship may be tied up from */
-const BERTH = [-11.3, 0], RINGS = [-2.7, 2.7], REACH = 46;
+const BERTH = [-10.7, 0], RINGS = [-2.7, 2.7], REACH = 46;
 const gulls = () => { const o = []; for (const [a, b, h] of [[-3.6, -3.6, 4.72], [3.6, -3.6, 3.52], [3.65, 3.65, 1.82], [3.9, -2.4, 0.7], [-3.9, 2, 0.8], [-1.9, -3.9, 0.8], [1.1, -3.9, 0.8], [-3.7, 1.1, 5.95], [-3.7, -0.9, 6.05]]) { const [x, z] = at(a, b); o.push([x, TOPS + h, z, a * 1.7 + b]); } return o; };
 
 export const Town = {
@@ -110,18 +114,18 @@ export const Town = {
     { const M = new Mesher(5); M.ink(0xffb35a); const c = Math.cos(YAW), sn = Math.sin(YAW); SPOTS.chinks.forEach(([x, y, z], i) => { const side = i < 3, w = side ? [0.035, 0.55, 0.02] : [0.02, 0.55, 0.035]; M.box(x, y, z, ...w, YAW); M.box(x, y + 0.6, z, side ? 0.5 : 0.02, 0.025, side ? 0.02 : 0.5, YAW); }); const [x, y, z] = SPOTS.candle; M.box(x, y, z, 0.014, 0.045, 0.014, 0.7); const l = this.lamp = M.mesh('sea:town:lamp'); l.material = sunk(lambert({ vertexColors: true }, { key: 'town:lamp', flight: 'outgoingLight = vColor * (1.7 + 0.25 * sin(uTime * 7.0) * sin(uTime * 3.1));' }), 0); l.castShadow = false; g.add(l); }
     { const [x, z, hx, hz] = SPOTS.well, p = new THREE.PlaneGeometry(hx * 2, hz * 2); p.rotateX(-Math.PI / 2); const m = this.sheet = new THREE.Mesh(p, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: SHEET, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { noiseTex: U.noiseTex, uTime: U.uTime, uNight: U.uNight } })); m.position.set(x, AIR.level, z); m.rotation.y = YAW; m.renderOrder = 4; m.name = 'sea:town:sheet'; g.add(m); }
     /* rings that go out over the flat water */
-    this.waves = Array.from({ length: 9 }, () => { const r = new THREE.RingGeometry(0.955, 1, 72); r.rotateX(-Math.PI / 2); const m = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = 7; m.name = 'sea:town:ring'; m.userData = { at: 9, last: 1 }; g.add(m); return m; });
+    this.waves = Array.from({ length: 9 }, () => { const r = new THREE.RingGeometry(0.972, 1, 72); r.rotateX(-Math.PI / 2); const m = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = 7; m.name = 'sea:town:ring'; m.userData = { at: 9, last: 1 }; g.add(m); return m; });
     /* and the rope */
     this.ropes = RINGS.map(() => { const p = new THREE.BufferGeometry(); p.setAttribute('position', new THREE.BufferAttribute(new Float32Array(13 * 4 * 3), 3)); p.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(13 * 4 * 3).fill(0.577), 3)); const I = []; for (let i = 0; i < 12; i++) for (const o of [0, 2]) { const a = i * 4 + o; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } p.setIndex(I); const m = new THREE.Mesh(p, lambert({ color: 0x9c8558, side: THREE.DoubleSide }, { key: 'town:rope' })); m.frustumCulled = false; m.visible = false; m.castShadow = true; m.name = 'sea:town:rope'; g.add(m); return m; });
 
-    const n = Zones.sea.n, spot = SPOTS.chest.at, [rx, rz] = at(-2.3, -1.9), [px, pz] = at(-5.5, 0), here = () => this.pinned;
-    G.emit('built', 'sea', { chests: [{ id: 'sea-town', zone: 'sea', x: rx, z: rz, y: RING, yaw: YAW + Math.PI * 0.75, small: true, reach: 1 }, { id: 'sea-town-deep', zone: 'sea', x: spot[0], z: spot[2], y: spot[1], yaw: SPOTS.chest.yaw, reach: 3 }],
+    const n = Zones.sea.n, spot = SPOTS.chest.at, [rx, rz] = at(2.4, 1.1), [px, pz] = at(-5.5, 0), here = () => this.pinned;
+    G.emit('built', 'sea', { chests: [{ id: 'sea-town', zone: 'sea', x: rx, z: rz, y: RING, yaw: Math.atan2(DX, DZ), small: true, reach: 1 }, { id: 'sea-town-deep', zone: 'sea', x: spot[0], z: spot[2], y: spot[1], yaw: SPOTS.chest.yaw, reach: 3 }],
       spots: [{ id: 'sea:town:bell', x: 0, z: 0, y: TOPS, r: 2.5, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: 0.9, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push({ x: 0, z: 0, r: 4, town: true });   /* the room at the tower's foot: out of the water onto its floor */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
     this.glow = { zone: 'sea', x: SPOTS.candle[0], y: SPOTS.candle[1] + 0.25, z: SPOTS.candle[2], glow: true, dark: 1, r: 0.5, reach: 9, color: [1, 0.62, 0.28] };
-    const off = () => (this.pinned ? 0.86 : 0), T = (x, z) => ({ zone: 'sea', x, z, mouth: [1e4, 1e4], ramp: [0, 1] }); gloomVolume({ ...T(AIR.x, AIR.z), hx: 2.7, hz: 2.7, top: AIR.level + 3, dark: off }); { const [x, z] = at(72.5, 12); gloomVolume({ ...T(x, z), hx: 3, hz: 3, top: bedAt(x, z) + 6.9, dark: () => off() * 0.8 }); }
+    const off = () => (this.pinned ? 0.86 : 0), T = (x, z) => ({ zone: 'sea', x, z, mouth: [1e4, 1e4], ramp: [0, 1] }); gloomVolume({ ...T(AIR.x, AIR.z), hx: 3.3, hz: 3.3, round: true, top: AIR.level + 3, dark: off }); { const [x, z] = at(72.5, 12); gloomVolume({ ...T(x, z), hx: 3.6, hz: 3.6, round: true, top: bedAt(x, z) + 6.9, dark: () => off() * 0.8 }); }
     const [ux, uz] = [MIDDLE.x, MIDDLE.z]; under({ id: 'sea:town:water', zone: 'sea', kind: 'water', size: 10, box: [ux - 1e3, ux + 1e3, uz - 1e3, uz + 1e3], at: () => (G.diving && G.diving.under ? { k: 1 } : null) });
     under({ id: 'sea:town:air', zone: 'sea', kind: 'chamber', size: 6, box: [AIR.x - 5, AIR.x + 5, AIR.z - 5, AIR.z + 5], at: (x, y, z) => (this.level(x, z, y) !== null ? { k: 1 } : null) });
     this.pin(false, true);
@@ -131,7 +135,7 @@ export const Town = {
     if (!this.pinned || y === undefined || y < AIR.level - 1.9 || y > AIR.level + 2.95) return null; const dx = x - AIR.x, dz = z - AIR.z, c = Math.cos(AIR.yaw), s = Math.sin(AIR.yaw); return Math.abs(dx * c - dz * s) < AIR.ha + 0.4 && Math.abs(dx * s + dz * c) < AIR.hb + 0.4 ? AIR.level : null;
   },
   pin(on, now) {
-    if (on === this.pinned && !now) return; this.pinned = on; for (const b of this.boxes) b.dead = !on; for (const c of this.chests) c.group.visible = on && G.zone === 'sea'; if (!on) this.tied = false; this.hull(on);
+    if (on === this.pinned && !now) return; this.pinned = on; for (const b of this.boxes) b.dead = !on; for (const c of this.chests) c.group.visible = on && G.zone === 'sea'; if (!on) this.tied = false; this.hull(on); PIN.value = on ? 1 : 0;
     for (const q of Zones.sea.landings || []) if (q.town) q.r = on ? 4 : 0;
     const r = (id, x, z, hx, hz, top, floor) => shelter({ id: 'sea:town:' + id, zone: 'sea', kind: 'stone', x, z, yaw: YAW, hx: on ? hx : 0, hz: on ? hz : 0, top, floor }); r('tower', 0, 0, 4, 4, TOPS - 0.5, -1); r('air', AIR.x, AIR.z, 3.4, 3.6, AIR.level + 3, AIR.level - 5);
     const i = GLOWS.indexOf(this.glow); if (on && i < 0) GLOWS.push(this.glow); else if (!on && i >= 0) GLOWS.splice(i, 1);

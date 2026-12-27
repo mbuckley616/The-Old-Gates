@@ -4,8 +4,8 @@ import { startUnder } from './diving.js';
 
 const X = 1080, Z = -3980, DX = 0.6, DZ = 0.8, at = (u, v) => [u * DX - v * DZ, u * DZ + v * DX];   /* the tower, in the world; down the slide and across it (world/seatown.js) */
 const put = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DZ, -DX), v: 0, set: 0, ...o }; }, sail = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X + x, z: Z + z, yaw: Math.atan2(DX, DZ), v: 9, set: 1, ...o }; };
-export const TOWN_START = { town: sail(190, 13), townnight: sail(150, 13), towntop: put(-11.3, 0), townsquare: put(-11.3, 0), townair: put(-11.3, 0) };
-const TOP = at(1.6, -2.2), TOPYAW = Math.atan2(-DX, -DZ), SQ = at(33, 9), WELL = at(40.5, 0);
+export const TOWN_START = { town: sail(190, 13), townnight: sail(150, 13), towntop: put(-10.7, 0), townsquare: put(-10.7, 0), townair: put(-10.7, 0) };
+const TOP = at(2.6, -1.1), LOOK = at(38, 5), TOPYAW = Math.atan2(-LOOK[0], -LOOK[1]), SQ = at(31.5, 3.6), WELL = at(40.5, 0);
 const made = ['redmouth', 'portclare', 'aurenne'], tied = () => { G.seatown.moor(); G.seatown.tie = 1; };
 export const townRows = (row) => ({
   'sea-town': row('town', made, { dive: true, name: 'The drowned town: sailing over it', hour: 11.6, what: 'A test: your ship under half sail in flat calm, and a church tower standing out of the sea ahead. Look over the side: a whole town lies under you in clear water. Go gently past the tower, take the sails in with back, and jump over to the steps on its far side. An iron ring there ties the ship up. The way to the top needs no magic. To dive, press C while swimming', say: 'Look down over the side as she goes. Back takes the sails in.' }),

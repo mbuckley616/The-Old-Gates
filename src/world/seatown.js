@@ -23,6 +23,7 @@ const C = at(MID, 0), CELL = 1.6, N = Math.round(HALF * 2 / CELL), OUT = 4.2, IN
 export const MIDDLE = { x: C[0], z: C[1] };
 
 /* ---------------- the ground ---------------- */
+const PADS = [[60, -10.5, 4.6], [72.5, 12, 5.2], [43, 20, 6]];
 const BREAKS = [[12.2, 2.5], [54.4, 3], [81.5, 5]];   /* where it broke, and how far down the next piece went */
 const STREETS = [[[27, 0], [79, 0], 2.6], [[40, -44], [40, 40], 2.2], [[66, -34], [66, 36], 2], [[-6, 0], [-6, 1], 5], [[-6, -4], [-22, -10], 1.7], [[-6, 4], [-10, 22], 1.7], [[77, -36], [77, 36], 3.2]];
 const SQUARE = [30, 51, -12.5, 12.5];
@@ -31,6 +32,7 @@ function height(x, z) {
   const [u, v] = back(x, z), r = Math.hypot(u - MID, v), w = fbm(v * 0.07 + 2, u * 0.02, 3, 41) * 4.4; let h = FOOT;
   BREAKS.forEach(([at0, down], i) => { h -= down * smooth(-0.9, 1.3, u + (i < 2 ? w : 0) - at0); });
   const inner = u > SQUARE[0] - 2 && u < SQUARE[1] + 1 && Math.abs(v) < 14 ? 0.15 : 1; h += fbm(x * 0.09, z * 0.09, 3, 43) * 1.1 * inner;
+  for (const [a, b, q] of PADS) h = lerp(a < 54 ? FOOT - 2.55 : FOOT - 5.55, h, smooth(q, q + 2.5, Math.max(Math.abs(u - a), Math.abs(v - b))));   /* level under a floor one goes in to */
   h -= 0.45 * Math.exp(-(((u - 13) / 3) ** 2));   /* the crack along the first break's foot */
   return lerp(h, -24, smooth(70, 112, r + fbm(x * 0.03, z * 0.03, 3, 47) * 16));
 }
@@ -45,11 +47,11 @@ function ground(M) {
   const q = grid(), V = (i, j) => [C[0] - HALF + i * CELL, q[j * (N + 1) + i], C[1] - HALF + j * CELL];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); if (Math.hypot(a[0] - C[0], a[2] - C[1]) > HALF - 2) continue;
-    const [u, v] = back(a[0] + CELL / 2, a[2] + CELL / 2), way = (u > SQUARE[0] && u < SQUARE[1] && v > SQUARE[2] && v < SQUARE[3]) || STREETS.some((s) => segD(u, v, s) < s[2]);
+    const [u, v] = back(a[0] + CELL / 2, a[2] + CELL / 2), sq = Math.max(SQUARE[0] - u, u - SQUARE[1], SQUARE[2] - v, v - SQUARE[3]), off = Math.min(sq, ...STREETS.map((s) => segD(u, v, s) - s[2])), way = (u > SQUARE[0] && u < SQUARE[1] && v > SQUARE[2] && v < SQUARE[3]) || STREETS.some((s) => segD(u, v, s) < s[2]);
     for (const t of [[a, c, b], [b, c, d]]) {
       const [p, r, s] = t, ux = r[0] - p[0], uy = r[1] - p[1], uz = r[2] - p[2], vx = s[0] - p[0], vy = s[1] - p[1], vz = s[2] - p[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      const paved = way && ny > 0.9, r_ = smooth(0.72, 0.9, ny);
-      for (const e of t) { const g = smooth(0, 0.3, fbm(e[0] * 0.06, e[2] * 0.06, 3, 51)), silt = smooth(0.05, 0.32, fbm(e[0] * 0.05 + 7, e[2] * 0.05, 3, 53)), col = [0, 1, 2].map((k) => { let o = lerp(SAND[k], GROWTH[k], g); if (paved) o = lerp(PAVE[k], o, silt * 0.8); return lerp(ROCK[k], o, r_); }); M.corner(e[0], e[1], e[2], nx, ny, nz, col[0], col[1], col[2], paved ? SURF.stone : SURF.plain, 0); }
+      const paved = way && ny > 0.9, r_ = smooth(0.72, 0.9, ny), by = smooth(6, 0, off);
+      for (const e of t) { const g = smooth(0, 0.3, fbm(e[0] * 0.06, e[2] * 0.06, 3, 51)), silt = smooth(0.05, 0.32, fbm(e[0] * 0.05 + 7, e[2] * 0.05, 3, 53)), col = [0, 1, 2].map((k) => { let o = lerp(lerp(SAND[k], PAVE[k] * 0.86, by), lerp(GROWTH[k], PAVE[k] * 0.7, by), g); if (paved) o = lerp(PAVE[k], o, silt * 0.8); return lerp(ROCK[k], o, r_); }); M.corner(e[0], e[1], e[2], nx, ny, nz, col[0], col[1], col[2], paved ? SURF.stone : SURF.plain, 0); }
     }
   }
   /* and the sea's own floor a long way out round it, or the eye goes under the edge of what is drawn: water seen aslant is seen through a long way */
@@ -66,6 +68,7 @@ class Put {
   /* `solid`: false, nothing touches it; `stand`: its top is a floor */
   box(a, h, b, ha, hh, hb, ink, surf = SURF.plain, o = {}) {
     const M = this.M; if (o.draw !== false) { M.m.copy(this.mat); M.ink(ink, surf, o.jit === undefined ? 0.1 : o.jit).box(a, h, b, ha, hh, hb, o.yaw || 0, 0.8, o.skip || 0); M.m.identity(); }
+    if (o.hollow) { const [x, z] = this.w(a, b, h + hh); this.Z.floor(x, z, ha, hb, this.yaw, this.y + h + hh); return; }   /* a step too narrow to have a side */
     if (o.solid === false) return; const n = this.lean ? Math.max(1, Math.ceil(hh / 1.3)) : 1; for (let i = 0; i < n; i++) { const lo = h - hh + 2 * hh * i / n, hi = lo + 2 * hh / n, [x, z] = this.w(a, b, (lo + hi) / 2); this.Z.box(x, z, ha, hb, this.yaw + (o.yaw || 0), this.y + lo, this.y + hi); }
     if (o.stand) { const [x, z] = this.w(a, b, h + hh); this.Z.floor(x, z, ha, hb, this.yaw + (o.yaw || 0), this.y + h + hh); }
   }
@@ -122,12 +125,16 @@ function church(up, low, Z, R) {
   /* its corners, stepped; a band at each storey; the green line where the sea has been */
   for (const a of [-1, 1]) for (const b of [-1, 1]) { B.box(a * OUT, (FOOT - 1.5) / 2, b * OUT, 0.55, (1.5 - FOOT) / 2, 0.55, 0xa1967f, SURF.block); A.box(a * OUT, 1.9, b * OUT, 0.42, 1.9, 0.42, 0xa1967f, SURF.block); A.box(a * OUT, 7.2, b * OUT, 0.24, 3.6, 0.24, 0xa1967f, SURF.block, { solid: false }); }
   for (const y of [8.3, 14.9]) for (const s of [-1, 1]) { A.box(0, y, s * (OUT + 0.08), OUT + 0.2, 0.16, 0.1, 0xc0b59e, SURF.block, { solid: false }); A.box(s * (OUT + 0.08), y, 0, 0.1, 0.16, OUT + 0.2, 0xc0b59e, SURF.block, { solid: false }); }
-  for (const s of [-1, 1]) { A.box(0, 0.12, s * (OUT + 0.02), OUT + 0.04, 0.3, 0.05, 0x3c4a2c, SURF.plain, { solid: false }); if (s > 0) A.box(s * (OUT + 0.02), 0.12, 0, 0.05, 0.3, OUT + 0.04, 0x3c4a2c, SURF.plain, { solid: false }); }
+  for (const s of [-1, 1]) { A.box(0, 0.12, s * (OUT + 0.02), OUT + 0.04, 0.17, 0.05, 0x4a5636, SURF.plain, { solid: false }); if (s > 0) A.box(s * (OUT + 0.02), 0.12, 0, 0.05, 0.17, OUT + 0.04, 0x4a5636, SURF.plain, { solid: false }); }
   B.box(0, FOOT - 0.4, 0, IN, 0.4, IN, 0x8d8473, SURF.slab, { stand: true });
+
+  /* what one stands on in its three doorways: the wall's own top */
+  for (const [a, b, hb, y] of [[-1, 0, 1, LAND], [-1, 1.3, 0.7, RING], [1, -1.2, 0.7, 5.4]]) { const [x, z] = A.w(a * off, b); Z.floor(x, z, T + 0.05, hb, YAW, y); }
 
   /* ---- the porch: its roof is a landing now, with steps up to it out of the water, and rings in the wall */
   B.box(-OUT - 1.1, (FOOT - 1) / 2, 0, 1.1, (1 - FOOT) / 2, 3.6, 0xa89d87, SURF.stone); A.box(-OUT - 1.1, LAND / 2, 0, 1.1, LAND / 2, 3.6, 0xa89d87, SURF.stone, { stand: true }); A.box(-OUT - 1.1, LAND - 0.08, 0, 1.2, 0.09, 3.7, 0xbab09a, SURF.slab, { solid: false });
-  [0.45, 0, -0.45, -0.9].forEach((y, i) => { const b = 3.6 + 0.4 + i * 0.8; if (y > 0) A.box(-OUT - 1.1, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 1.1, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
+  [0.6, 0.3, 0, -0.3, -0.6, -0.9].forEach((y, i) => { const b = 3.6 + 0.4 + i * 0.7; if (y > 0) A.box(-OUT - 1.1, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 1.1, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
+  A.box(-OUT - 1.75, LAND + 0.36, -2.6, 0.38, 0.36, 0.42, STONE[2], SURF.block, { stand: true });   /* a stone to step up to a ship's side by */
   for (const b of [-2.7, 2.7]) { A.box(-OUT - 0.06, 1.75, b, 0.05, 0.12, 0.12, IRON, SURF.plain, { solid: false }); A.draw((M) => { M.ink(IRON); for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; M.box(-OUT - 0.16, 1.55 + Math.cos(t) * 0.2, b + Math.sin(t) * 0.2, 0.035, 0.05, 0.05); } }); }
 
   /* ---- inside: a strip of floor, and past its edge the sea, in a room */
@@ -147,7 +154,7 @@ function church(up, low, Z, R) {
   for (const [a, b, l] of [[-0.6, -0.3, 4.6], [0.7, 0.5, 3.2], [0.1, -1.2, 5]]) { const [x, z] = A.w(a, b); up.ink(0xb39f74, SURF.cloth, 0.05).drum(x, TOPS - 0.5 - l, z, 0.035, 0.035, l, 5); up.ink(0x8d3b2c, SURF.cloth).drum(x, TOPS - 0.4 - l, z, 0.07, 0.07, 0.7, 6); }
   /* the beam that fell across it, and the ledge it leans on */
   { const y0 = RING, y1 = 12, a0 = -2.3, a1 = 2.1, b = -IN + 0.75, l = a1 - a0, [x, z] = A.w((a0 + a1) / 2, b); A.draw((M) => { M.ink(OAK2, SURF.wood, 0.1); const e = (a, y, d) => [[a, y - 0.32, b - d], [a, y - 0.32, b + d], [a, y, b + d], [a, y, b - d]], p = e(a0 - 0.2, y0 - 0.02, 0.32), q = e(a1 + 0.2, y1, 0.32); for (let i = 0; i < 4; i++) M.quad(p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]); M.quad(p[0], p[1], p[2], p[3]); M.quad(q[3], q[2], q[1], q[0]); }); Z.floor(x, z, l / 2 + 0.15, 0.4, YAW, (k) => y0 + clamp((k + l / 2) / l, 0, 1) * (y1 - y0)); }
-  tread(IN - 0.55, -IN + 0.7, 12, 0.55, 0.7); for (let i = 0; i < 7; i++) tread(IN - 0.55, -IN + 1.7 + i * 0.6, 12 + 0.36 * (i + 1), 0.55, 0.32); tread(IN - 0.55, IN - 0.55, 14.88, 0.55, 0.55); for (let i = 0; i < 2; i++) tread(IN - 1.4 - i * 0.6, IN - 0.55, 14.88 + 0.36 * (i + 1), 0.32, 0.55);
+  tread(IN - 0.55, -IN + 0.7, 12, 0.55, 0.7); for (let i = 0; i < 9; i++) tread(IN - 0.55, -1.58 + i * 0.433, 12 + 0.32 * (i + 1), 0.55, 0.23); tread(IN - 0.55, IN - 0.55, 14.88, 0.55, 0.55); for (let i = 0; i < 2; i++) tread(IN - 1.4 - i * 0.6, IN - 0.55, 14.88 + 0.24 * (i + 1), 0.32, 0.55);
 
   /* ---- the top: a stone floor with the stair's hole in it, four piers, and what is left of the arches between them. The spire went with the rest */
   const top = (a0, a1, b0, b1) => A.box((a0 + a1) / 2, TOPS - 0.2, (b0 + b1) / 2, (a1 - a0) / 2, 0.2, (b1 - b0) / 2, 0xaaa08b, SURF.slab, { stand: true, jit: 0.04 }); top(-IN, IN, -IN, 0.4); top(-IN, 0.9, 0.4, IN);
@@ -186,7 +193,7 @@ function airHouse(M, Z, R) {
   for (const [a, b, side] of [[-1.3, hb, 1], [1.5, hb, 1], [0.2, -hb, 0], [ha, -0.6, 3], [-ha, 1, 2]]) { const S = side < 2, q = side % 2 ? 1 : -1; if (S) { P.box(a, f + 1.35, b + q * 0.06, 0.62, 0.66, 0.05, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + s * 0.27, f + 1.35, b + q * 0.12, 0.24, 0.55, 0.04, 0x4c6a62, SURF.wood, { solid: false }); } else { P.box(a + q * 0.06, f + 1.35, b, 0.05, 0.66, 0.62, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + q * 0.12, f + 1.35, b + s * 0.27, 0.04, 0.55, 0.24, 0x4c6a62, SURF.wood, { solid: false }); } }
   /* the floor of the dry room, but for the stair's well, and its steps going down into the water */
   const fl = (a0, a1, b0, b1) => P.box((a0 + a1) / 2, f - 0.17, (b0 + b1) / 2, (a1 - a0) / 2, 0.17, (b1 - b0) / 2, 0x7d6446, SURF.wood, { stand: true }); fl(-2.9, 0.2, -3.1, 3.1); fl(0.2, 2.9, -0.2, 3.1); fl(2.7, 2.9, -3.1, -0.2);
-  [0.32, 0.72, 1.12, 1.55].forEach((d, i) => P.box(0.42 + i * 0.4, f - d - 0.12, -2.35, 0.2, 0.12, 0.72, OAK2, SURF.wood, { stand: true })); for (let i = 0; i < 6; i++) P.box(2.3, 0.4 + i * 0.5, -2.7 + i * 0.05, 0.5, 0.07, 0.3, OAK2, SURF.wood, { solid: false });
+  [0.31, 0.62, 0.93, 1.24, 1.55].forEach((d, i) => P.box(i ? 0.57 + i * 0.34 : 0.47, f - d - 0.12, -2.2, i ? 0.18 : 0.28, 0.12, 0.88, OAK2, SURF.wood, { hollow: true })   /* the top one is as wide as a body, which the floor's edge would else hold off it */); for (let i = 0; i < 6; i++) P.box(2.3, 0.4 + i * 0.5, -2.7 + i * 0.05, 0.5, 0.07, 0.3, OAK2, SURF.wood, { solid: false });
   /* its ceiling, tight as a boat's bottom, and the roof over it: every tile there */
   P.box(0, h + 0.1, 0, ha, 0.14, hb, 0x5d4c37, SURF.wood); ends(P, ha, hb, h, 2.7, wall); roof(P, R, ha, hb, h, 2.7, SLATE[1], 0); P.box(-2.3, h + 2, 0.6, 0.42, 1.2, 0.42, STONE[0], SURF.stone);
   /* somebody's room: a table with a loaf cut into, one stool, a bed made, a pair of boots by the well, dry */
@@ -245,6 +252,6 @@ export function buildTown(M, Z) {
   SPOTS.low = low; return 160;
 }
 /* the way up for a check, down the slide and across: [u, v, height, by a jump] */
-export const WAY = [[-5.3, 0, 0.9], [-2.6, 0, 0.9], [-2.6, 2.5, 0.9], [2.65, 2.65, 3.6], [2.65, -1.2, 5.4], [4.7, -1.2, 5.4], [4.75, -4.7, 5.4], [1.5, -4.7, 5.4], [-0.9, -4.7, 5.7, 1], [-2.5, -4.7, 6.7, 1], [-4.1, -4.7, 7.7, 1], [-4.7, -3, 8.7, 1], [-4.7, 1.2, 9, 1], [-2.5, 1.2, 9], [-2.6, -2.45, 9], [2.6, -2.45, 12], [2.65, 2.65, 14.88], [1.3, 2.65, 15.6], [-1.2, 2.4, 15.6]];
+export const WAY = [[-5.3, 0, 0.9], [-2.6, 0, 0.9], [-2.55, 2.65, 0.9], [2.65, 2.65, 3.6], [2.65, -1.2, 5.4], [4.7, -1.2, 5.4], [4.75, -4.7, 5.4], [1.5, -4.7, 5.4], [-0.9, -4.7, 5.7, 1], [-2.5, -4.7, 6.7, 1], [-4.1, -4.7, 7.7, 1], [-4.7, -3, 8.7, 1], [-4.7, 1.2, 9, 1], [-2.5, 1.2, 9], [-2.6, -2.45, 9], [2.6, -2.45, 12], [2.65, 2.65, 14.88], [1.3, 2.65, 15.6], [-1.2, 2.4, 15.6]];
 /* where there might be weed: tops and corners of houses, for the live half */
 export const roofsAt = () => HOUSES.map(([u, v, ha, hb, h, rise]) => { const y = Math.min(lowest(u, v, Math.min(ha, hb)) - 0.15, TOP - 0.75 - h - rise); return [...at(u, v), y + h, y + h + rise, ha, hb]; });
