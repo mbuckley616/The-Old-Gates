@@ -7,7 +7,7 @@
    A house's own frame: x along its front, z out of its door, y up from its ground floor. Its front looks along
    (sin yaw, cos yaw). A FACE is drawn in a frame of its own (`Pen.frame`): x along it, z out of it; so the street side, a
    side that turns a corner and the back are drawn by the same lines (`wall`) */
-import { M, SHADE } from './coast-kit-mat.js';
+import { M, SHADE, sleeps } from './coast-kit-mat.js';
 import { stream } from './ironhaven-kit-house.js';
 import * as B from './coast-kit-bits.js';
 
@@ -159,7 +159,7 @@ function wall(P, h, f, W, nb, walls, trim, zAt, r, only = -1) {
       const up = front && h.stair && k === 1 && i === h.stair.i, onto = front && h.balc.some((b) => b.k === k && Math.abs(cx - b.x) < b.hw), tall = noble || onto || up, lit = !!(face.lit & h.bit(i, k)), arch = (k === 0 && h.arch0 && full) || (h.look === 'hill' && k === 0 && full);
       const u = attic ? ww * 0.8 : up ? 0.95 : ww, sill = sy[k] + (tall ? 0.1 : attic ? 0.75 : k ? (great ? 0.7 : 0.85) : 1.1), head = Math.min(y1 - (noble ? 0.95 : arch ? 0.45 + u / 2 : attic ? 0.6 : 0.5), sill + (tall ? 2.6 : attic ? 1.1 : great ? 2.1 : h.look === 'hill' ? 1.75 : 1.4));
       fill(cx - u / 2); walls(k); if (sill > y0) P.F(cx - u / 2, cx + u / 2, y0, sill, z, ks, 1);
-      B.opening(P, h, { cx, u, sill, head, y1, z, lit, arch, full, tall, up, attic, noble, k, sh: face.sh[k * nb + i] || 0, who: (h.seed >>> (i + k)) & 7, plain: back && !full }, walls, trim); x = cx + u / 2;
+      B.opening(P, h, { cx, u, sill, head, y1, z, lit, arch, full, tall, up, attic, noble, k, sh: face.sh[k * nb + i] || 0, sleep: sleeps(face.lit, i + 5 * Math.min(k, 3)), who: (h.seed >>> (i + k)) & 7, plain: back && !full }, walls, trim); x = cx + u / 2;
       if (h.pots && k > 0 && !tall && full && ((h.seed >>> (i * 3 + k)) & 3) === 1) B.pots(P, cx, sill, z, u);
     }
     fill(a);
@@ -197,7 +197,7 @@ function dressing(P, h, walls, trim, r) {
 function shop(P, h, z, y1, fill, jump, walls, trim) {
   const a = h.w / 2, dx = -a + (h.di + 0.5) * h.bw, s0 = h.sx0, s1 = h.sx1, top = h.stop, ris = 0.72, zi = z - 0.24, door = () => { fill(dx - h.dw / 2); B.door(P, h, dx, z, y1, walls, trim); jump(dx + h.dw / 2); };
   if (h.di === 0) door(); fill(s0); walls(0); P.F(s0, s1, h.A ? h.lo : 0, ris, z, 0.86, 0.95).F(s0, s1, top, y1, z); P.ink(h.cGround, M.plain, 0.02).L(zi, z, ris, top, s1, 0.5, 0.6).R(zi, z, ris, top, s0, 0.5, 0.6).U(s0, s1, zi, z, top, 0.45); P.ink(h.cDoor, M.wood).box(s0, s1, ris - 0.07, ris, zi, z + 0.14, F_ | T_ | L_ | R_, 0.9);
-  P.ink([0.1, 0.125, 0.15], M.window, 0).F(s0, s1, ris, top, zi); const np = Math.max(2, Math.round((s1 - s0) / 0.7)); P.ink(h.cDoor, M.wood, 0.03); for (let i = 0; i <= np; i++) { const x = s0 + (s1 - s0) * i / np; P.F(x - 0.03, x + 0.03, ris, top, zi + 0.03); } P.F(s0, s1, top - 0.65, top - 0.59, zi + 0.03); P.box(s0 - 0.12, s1 + 0.12, top, top + 0.42, z, z + 0.08, F_ | U_ | L_ | R_ | T_, 0.9);
+  P.flag = 32 + 70 + (h.seed >>> 7) % 90; /* a shop shuts when it is late */ P.ink([0.1, 0.125, 0.15], M.window, 0).F(s0, s1, ris, top, zi); P.flag = 0; const np = Math.max(2, Math.round((s1 - s0) / 0.7)); P.ink(h.cDoor, M.wood, 0.03); for (let i = 0; i <= np; i++) { const x = s0 + (s1 - s0) * i / np; P.F(x - 0.03, x + 0.03, ris, top, zi + 0.03); } P.F(s0, s1, top - 0.65, top - 0.59, zi + 0.03); P.box(s0 - 0.12, s1 + 0.12, top, top + 0.42, z, z + 0.08, F_ | U_ | L_ | R_ | T_, 0.9);
   B.wares(P, h, s0, s1, ris, z); jump(s1); if (h.di > 0) door();
 }
 
