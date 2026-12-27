@@ -14,10 +14,11 @@
 import { G } from '../game/ctx.js';
 import { flag, bodyOf, ITEMS } from '../game/state.js';
 import { rng } from '../core/util.js';
-import { alsoInSpareTime } from '../core/idle.js';
+import { Bodies } from './bodies.js';   /* the shapes of bodies, cut on a thread beside the game (Session 3778) */
 import { Actor } from './actor.js';
-import { buildHuman, heldItem, HUMAN_BONES } from './rig.js';
+import { buildHuman, heldItem } from './rig.js';
 import { buildFigure, LEVELS, fairOf } from './figure.js';
+import { HAT, HAT_DY, sunk } from './figure-shape.js'; export { HAT, HAT_DY };
 import { cloakOf } from './cloaks.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
@@ -62,9 +63,10 @@ function buildDeck() {
    With it on, `People.update` (once a frame, main.js) dresses each person who can be seen in the new figure's meshes,
    bound to those same nineteen bones (and twenty-two of the figure's own, hung under them: jaw, lids, eyes, brows, lips, the mouth's corners, fingers), and
    hides the old mesh; switched off again it takes them away. The far body is made when a person is first seen within
-   `REACH`; the near one when they first come within `NEAR` (in spare time where there is any, core/idle.js, and on
-   the spot when it has been wanted for a third of a second), and it is let go when they have been well away for a
-   while; one who has not been seen at all for `GONE` seconds (another region's, a room's) wears nothing of it. People of one look share one geometry. Whoever fights (`o.who`, an actor with a mind) is near wherever they
+   `REACH`; the near one when they first come within `NEAR`, and it is let go when they have been well away for a
+   while. Every shape is cut on a thread beside the game (actors/bodies.js; Session 3778) and put on when it has come, a
+   few hundredths of a second later, one of the finer ones a frame: until then they wear what they had on. On the spot it
+   is cut only behind a dark screen, for one who stands before you out of nowhere, and for one who has waited `LATE` frames; one who has not been seen at all for `GONE` seconds (another region's, a room's) wears nothing of it. People of one look share one geometry. Whoever fights (`o.who`, an actor with a mind) is near wherever they
    stand. Nothing may lean on a body being finished: until it is, the old one is drawn.
 
    WHO IS NEVER CHANGED: a look with anything of `NEVER` (what is no longer a person: rig.js's hollow, reach, claws,
@@ -97,146 +99,145 @@ const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
 const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
 const specOf = (e) => ({ ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also, fair: fairOf(e.look) /* everyone but you has a place on the scale of faces: their own, or one off their look (Session 3647) */ });   /* (`o.also`: what the new body alone is told of a look) */
-function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: null, farN: 0, near: null, nearN: 0, job: null, idle: 0, wanted: -1 }); return g; }
+/* the shapes made for one look: `far`, `mid` and `near`, each { geo, n (how many wear it), q (what is asked of the thread) } */
+const LV = { far: 'far', mid: 'A', near: RECOMMENDED }, LATE = 90;
+const SOON = 2000;  /* and at the least this many milliseconds: a check steps the game faster than a thread can answer */
+const slot = () => ({ geo: null, n: 0, q: {}, since: -1, from: 0, asked: 0 });
+function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: slot(), mid: slot(), near: slot() }); return g; }
+/* behind the fade, where a second's work is a second's wait and not a stutter */
+const dark = () => !!G.post && G.post.final.uniforms.uFade.value > 0.9;
+let laying = 0;   /* how many shapes have been put on this frame: one, but behind the fade (each is made ready for the card as it is first drawn) */
+/* a look's shape at one of the three, if it is there: asked for if it is not, by how far off its person is. `now`: cut here and at once */
+function shaped(e, L, d, now) {
+  const g = geoOf(e.key)[L]; if (g.geo) return g.geo; const spec = e.spec || (e.spec = specOf(e));
+  if (g.since < 0 || frame - g.asked > 40) { g.since = frame; g.from = performance.now(); } g.asked = frame;
+  if (!now && !g.q.geo) { if (Bodies.dead || g.q.bad ? frame - g.since > 20 && !laying : frame - g.since > LATE && !laying && performance.now() - g.from > SOON) now = true; }
+  if (now) Bodies.cutNow(g.q, spec, LV[L], own(e)); else if (!Bodies.ask(g.q, spec, LV[L], d, own(e)) || laying) return null;
+  laying++; g.geo = g.q.geo; g.q = {}; g.since = -1; People.built[L]++; return g.geo;
+}
+/* one fewer wears it: the last to take it off lets it go */
+function let1(g, L) { const s = g[L]; if (--s.n <= 0) { s.n = 0; if (s.geo) s.geo.dispose(); s.geo = null; s.q = {}; } }
 /* What a person wears that is their module's own (Session 3612): `o.over(HS)` hands back a geometry made on rig.js's
    nineteen bones (a hat, a kerchief, a long apron: world/ironhaven-folk-body.js), with what sits on the head made for a
    head `HS` times the size the hat was drawn for. It is laid into the new body's own geometry, near and far, as it is
    laid into the old one's, so a person dressed is still one draw; such a geometry is that person's alone (`o.id`).
    The figure's first nineteen bones are rig.js's in rig.js's order, so the hat's weights mean the same on both */
-/* (Session 3647: the figure's head is 12% larger and stands lower, so a hat is made 12% larger and `HAT_DY` lower: it
-   sits on the head as it sat) */
-export const HAT = 0.98 * 1.12, HAT_DY = -0.0165;
-function sunk(g) { const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'); for (let i = 0; i < P.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w > 0) P.setY(i, P.getY(i) + HAT_DY * w); } return g; }
-const hollow = (u) => ({ ...u, c: [u.c[0], u.c[1] + HAT_DY, u.c[2]] });
-function laid(g, e) {
-  const n = g.attributes.position.count, out = new THREE.BufferGeometry();
-  for (const k in g.attributes) { const a = g.attributes[k], b = e.attributes[k]; if (!b) throw new Error('what is worn has no ' + k); const T = new a.array.constructor(a.array.length + b.array.length); T.set(a.array); T.set(b.array, a.array.length); out.setAttribute(k, new THREE.BufferAttribute(T, a.itemSize, a.normalized)); }
-  const ai = g.index.array, bi = e.index.array, I = new (n + e.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(ai.length + bi.length); I.set(ai); for (let i = 0; i < bi.length; i++) I[ai.length + i] = bi[i] + n; out.setIndex(new THREE.BufferAttribute(I, 1));
-  g.dispose(); e.dispose(); return out;
+/* (how it is laid in, and the hair drawn in under a hat by `o.under(HS)`, the hat's hollow: actors/figure-shape.js) */
+function own(e) {
+  if (!e.o.over) return null; if (e.dress) return e.dress; const g = sunk(e.o.over(HAT)), at = {}; for (const k in g.attributes) at[k] = g.attributes[k].array;
+  return (e.dress = { over: { at, index: g.index.array }, under: e.o.under ? e.o.under(HAT) : null });
 }
-/* Hair under a hat (Session 3612): the figure's hair stands off the skull further than rig.js's, and came through a cap in
-   flecks. `o.under(HS)` hands back the hollow of the hat, `{ c, r }`, an ellipsoid whose middle is at the brim; whatever
-   of the head stands above the brim and outside it is drawn in onto it. What hangs below the brim is left as it grew */
-function tuck(g, u) {
-  const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hd = HUMAN_BONES.findIndex((b) => b[0] === 'head'), c = u.c, r = u.r;
-  for (let i = 0; i < P.count; i++) {
-    let X = P.getX(i), y = P.getY(i), Z = P.getZ(i); if (u.from && y > 1.5) [X, y, Z] = u.from([X, y, Z]); if (u.all ? u.skip(X, y, Z) : y <= c[1]) continue;
-    let w = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === hd) w += W.getComponent(i, k); if (w < 0.9) continue;
-    const dx = (X - c[0]) / r[0], dy = (y - c[1]) / r[1], dz = (Z - c[2]) / r[2], d = Math.hypot(dx, dy, dz);
-    if (d > 1) { const q = [c[0] + dx / d * r[0], c[1] + dy / d * r[1], c[2] + dz / d * r[2]]; P.setXYZ(i, ...(u.to ? u.to(q) : q)); }
-  }
-  return g;
-}
-const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, hollow(e.o.under(HAT))) : g, sunk(e.o.over(HAT))) : g);
-/* the near body's geometry for a look, made once whoever asks */
-function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = withOver(e, f.mesh.geometry); People.built.near++; } g.job = null; return g.near; }
-
 /* The middle body (level A, under half the near one's triangles and its shadow's; Session 3736), for a crowd. Whoever has many people about
    says of each, as `rig.detail`, the finest body they may wear: 0 the far one, 1 this, 2 or nothing said the near one. One who fights
-   wears the near one whatever is said. It has no moving face and no fingers, so it is for those a few metres off */
-function showMid(e) {
-  if (!e.mid) { const f = buildFigure(specOf(e), { level: 'A' }); f.mesh.material.dispose(); const m = new THREE.SkinnedMesh(withOver(e, f.mesh.geometry), e.rig.mesh.material); m.bind(e.fig.sk, e.fig.F.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'mid'; e.rig.root.add(m); e.mid = m; }
-  if (e.near) e.near.visible = false; e.fig.far.visible = false; e.mid.visible = true; e.isNear = false; e.isMid = true; e.fig.F.tick(1, {});
+   wears the near one whatever is said. It has no moving face and no fingers, so it is for those a few metres off. `rig.soon` is the finest they may be about to
+   wear, which is then cut before it is wanted (Session 3778) */
+function showMid(e, d, now) {
+  if (!e.mid) { const geo = shaped(e, 'mid', d, now); if (!geo) return false; const m = new THREE.SkinnedMesh(geo, e.rig.mesh.material); m.bind(e.fig.sk, e.fig.F.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'mid'; e.rig.root.add(m); e.mid = m; geoOf(e.key).mid.n++; }
+  if (e.near) e.near.visible = false; e.fig.far.visible = false; e.mid.visible = true; e.isNear = false; e.isMid = true; e.fig.F.tick(1, {}); return true;
 }
-function dropMid(e) { if (!e.mid) return; if (e.isMid) showFar(e); e.mid.parent?.remove(e.mid); e.mid.geometry.dispose(); e.mid = null; }
+function dropMid(e) { if (!e.mid) return; if (e.isMid) showFar(e); e.mid.parent?.remove(e.mid); e.mid = null; let1(geoOf(e.key), 'mid'); }
 
 export function person(look = {}, o = {}) {
   const rig = buildHuman(look);
   if (o.old || !fits(rig.spec)) { const why = o.old ? 'old' : NEVER.concat(NOT_YET).filter((k) => rig.spec[k]).concat(rig.spec.skirt === 'long' ? ['long'] : []).join('+'); People.kept[why] = (People.kept[why] || 0) + 1; return rig; }
-  People.made++;
-  ALL.push({ rig, look, o, key: null, fig: null, near: null, isNear: false, seen: false, gone: 0, away: 0, hid: 0, misfit: false });
+  People.made++; Bodies.begin();
+  ALL.push(rig.person = { rig, look, o, key: null, fig: null, near: null, isNear: false, seen: false, gone: 0, away: 0, hid: 0, misfit: false });
   return rig;
 }
 /* a body's owner is done with it: what it wore of the new figure goes with it */
 export function unperson(rig) { const i = ALL.findIndex((e) => e.rig === rig); if (i >= 0) { strip(ALL[i]); ALL.splice(i, 1); } }
 
 /* the far body, on this person's own bones */
-function dress(e) {
-  const rig = e.rig; e.key = e.key || keyOf(e.look, e.o);
-  const F = buildFigure(specOf(e), { level: 'far' }), g = geoOf(e.key);
+function dress(e, d, now) {
+  const rig = e.rig; e.key = e.key || keyOf(e.look, e.o); const geo = shaped(e, 'far', d, now); if (!geo) return false;
+  const g = geoOf(e.key), F = buildFigure(e.spec, { level: 'far', geo });
   /* (a woman's shoulders are narrower on the figure and its arms hang that much nearer, two centimetres: her arms' bones
      go in with them while she wears it, and back when she does not. Nothing else may differ) */
   let inX = 0;
   for (const n in rig.bones) {
     const a = rig.rest[n], b = F.rest[n];
     if (b && e.look.woman && /^(arm|fore|hand)[RL]$/.test(n) && Math.abs(a.y - b.y) + Math.abs(a.z - b.z) < 2e-3 && Math.abs(a.x - b.x) < 0.04) { if (n === 'armR') inX = b.x - a.x; continue; }
-    if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; F.mesh.geometry.dispose(); F.mesh.material.dispose(); return false; }
+    if (!b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 2e-3) { e.misfit = true; People.misfit++; if (!g.far.n) { g.far.n = 1; let1(g, 'far'); } F.mesh.material.dispose(); return false; }
   }
   e.inX = inX; rig.bones.armR.position.x += inX; rig.bones.armL.position.x -= inX;
-  if (g.far) F.mesh.geometry.dispose(); else g.far = withOver(e, F.mesh.geometry);
-  g.farN++; People.built.far++;
+  g.far.n++;
   /* the figure's twelve bones of its own are hung under this person's; its nineteen are let go */
   const added = [], bones = F.mesh.skeleton.bones.map((b) => { if (rig.bones[b.name]) return rig.bones[b.name]; if (rig.bones[b.parent.name]) { rig.bones[b.parent.name].add(b); added.push(b); } return b; });
   const sk = new THREE.Skeleton(bones, F.mesh.skeleton.boneInverses), mat = rig.mesh.material;
   F.mesh.material.dispose();
-  const far = new THREE.SkinnedMesh(g.far, mat); far.bind(sk, F.mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.boundingSphere = SPHERE; far.frustumCulled = rig.mesh.frustumCulled; far.userData.person = 'far';
+  const far = new THREE.SkinnedMesh(geo, mat); far.bind(sk, F.mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.boundingSphere = SPHERE; far.frustumCulled = rig.mesh.frustumCulled; far.userData.person = 'far';
   rig.root.add(far); rig.mesh.layers.set(HIDDEN);   /* (not `visible`: the bones hang under the old mesh, and what is held hangs on the bones) */
   F.bones = rig.bones; F.root = rig.root; F.rest = rig.rest;
   e.fig = { F, sk, far, added }; e.isNear = false; worn++;
   return true;
 }
-function showNear(e) {
-  const f = e.fig, g = geoOf(e.key);
-  if (!e.near) { const m = new THREE.SkinnedMesh(nearGeo(e), e.rig.mesh.material); m.bind(f.sk, f.F.mesh.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'near'; e.rig.root.add(m); e.near = m; g.nearN++; }
-  if (e.mid) e.mid.visible = false; e.isMid = false; e.near.visible = true; f.far.visible = false; e.isNear = true; f.F.tick(1, {});   /* (the fingers close at once on what is held) */
+function showNear(e, d, now) {
+  const f = e.fig;
+  if (!e.near) { const geo = shaped(e, 'near', d, now); if (!geo) return false; const m = new THREE.SkinnedMesh(geo, e.rig.mesh.material); m.bind(f.sk, f.F.mesh.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'near'; e.rig.root.add(m); e.near = m; geoOf(e.key).near.n++; }
+  if (e.mid) e.mid.visible = false; e.isMid = false; e.near.visible = true; f.far.visible = false; e.isNear = true; f.F.tick(1, {});   /* (the fingers close at once on what is held) */ return true;
 }
 function showFar(e) { if (e.near) e.near.visible = false; if (e.mid) e.mid.visible = false; e.isMid = false; e.fig.far.visible = true; e.isNear = false; }
 function dropNear(e) {
-  if (!e.near) return; const g = geoOf(e.key); if (e.isNear) showFar(e);
-  e.near.parent?.remove(e.near); e.near = null; if (--g.nearN <= 0 && g.near) { g.near.dispose(); g.near = null; g.nearN = 0; }
+  if (!e.near) return; if (e.isNear) showFar(e);
+  e.near.parent?.remove(e.near); e.near = null; let1(geoOf(e.key), 'near');
 }
 function strip(e) {
   if (!e.fig) return; dropMid(e); dropNear(e); const f = e.fig, g = geoOf(e.key);
   f.far.parent?.remove(f.far); for (const b of f.added) b.parent?.remove(b); f.sk.dispose();
-  if (--g.farN <= 0) { if (g.far) g.far.dispose(); GEO.delete(e.key); }
+  if (g.far.n <= 1) { for (const L in g) { g[L].n = 0; let1(g, L); } GEO.delete(e.key); } else g.far.n--;
   if (e.inX) { e.rig.bones.armR.position.x -= e.inX; e.rig.bones.armL.position.x += e.inX; e.inX = 0; }
-  e.rig.mesh.layers.set(0); e.fig = null; e.isNear = false; e.seen = false; worn--;
+  e.rig.mesh.layers.set(0); e.fig = null; e.dress = null; e.isNear = false; e.seen = false; worn--;
 }
 const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible) return false; if (n.isScene) return true; } return false; };
-/* a near body asked for ahead, in spare time: a job that may be dropped, and is then made when it is needed */
-function ahead(e) { const g = geoOf(e.key); if (g.near || g.job) return; g.job = (function* () { yield; if (!g.near && GEO.get(e.key) === g && e.fig) nearGeo(e); })(); alsoInSpareTime(g.job); }
+/* where a body stands, into `_w`: most hang in the scene itself or in a group of it that was never moved, and then it is their own place (a walk up
+   the tree for each of a city's people, each frame, was a tenth of what the crowd cost; Session 3778) */
+function placeOf(o) { const p = o.parent; if (p.isScene || (p.parent && p.parent.isScene && p.position.x === 0 && p.position.y === 0 && p.position.z === 0 && p.quaternion.w === 1 && p.scale.x === 1)) _w.copy(o.position); else o.getWorldPosition(_w); }
 
 export const People = {
-  misfit: 0, built: { far: 0, near: 0 }, made: 0, kept: {},   /* (`kept`: who stayed in the old body since the page loaded, by what they wear) */
+  misfit: 0, built: { far: 0, mid: 0, near: 0 }, made: 0, kept: {},   /* (`kept`: who stayed in the old body since the page loaded, by what they wear) */
   get on() { return peopleOn(); }, get all() { return ALL; },
   force(v) { forced = v === undefined ? null : v; },
   /* how many are in the old body, the far one and the near one, of those the switch can change; and of the shared geometries */
-  count() { let old = 0, far = 0, near = 0; for (const e of ALL) if (!e.fig) old++; else if (e.isNear) near++; else far++; let gf = 0, gn = 0; for (const g of GEO.values()) { if (g.far) gf++; if (g.near) gn++; } return { people: ALL.length, old, far, near, geos: { far: gf, near: gn }, misfit: People.misfit }; },
+  count() { let old = 0, far = 0, near = 0; for (const e of ALL) if (!e.fig) old++; else if (e.isNear) near++; else far++; let gf = 0, gn = 0; for (const g of GEO.values()) { if (g.far.geo) gf++; if (g.near.geo) gn++; } return { people: ALL.length, old, far, near, geos: { far: gf, near: gn }, misfit: People.misfit }; },
+  dark,   /* (whoever makes many people at once makes them all behind the fade, and one a frame in front of it) */
+  /* One who is about to be shown, by whoever keeps them out of sight until then (a crowd's body, for which a small figure stands): asked
+     each frame, it says when they are dressed, so that nobody is ever seen changing (Session 3778) */
+  get laid() { return laying > 0; }, took() { laying++; },   /* (a person made by a crowd counts as one of the frame's too) */
+  ready(rig, d) { const e = rig.person; if (!e || e.misfit || !peopleOn()) return true; e.hid = 0; if (!e.fig) dress(e, d, dark()); return !!e.fig || e.misfit; },
   update(dt, cam) {
     const on = peopleOn();
     FACES.length = 0;
     if (!on) { if (worn) for (const e of ALL) strip(e); if (ALL.length && Math.abs(G.t - sweepAt) > 1.5) this.sweep(); return; }
     frame++; cam.getWorldPosition(_c);
-    const t0 = performance.now(); let spent = 0, direct = 0;
+    const t0 = performance.now(), hush = dark(); let spent = 0;
     for (let i = 0; i < ALL.length; i++) {
       const e = ALL[i]; if (e.misfit) continue;
       const root = e.rig.root, see = shown(root);
       if (!see) { e.seen = false; if (e.fig && (e.hid += dt) > KEEP) { if (e.near) dropNear(e); if (e.mid) dropMid(e); if (e.hid > GONE) strip(e); } continue; }
       e.hid = 0;
-      root.getWorldPosition(_w); const d = _w.distanceTo(_c), who = e.o.who, fights = !!who && !who.dead && who.ai !== undefined && who.ai !== 'idle' && who.ai !== 'home';
-      const first = !e.seen; e.seen = true;
+      placeOf(root); const d = _w.distanceTo(_c), who = e.o.who, fights = !!who && !who.dead && who.ai !== undefined && who.ai !== 'idle' && who.ai !== 'home';
+      const first = !e.seen, now = hush; e.seen = true;   /* (behind the fade: now, whatever it costs) */
       if (!e.fig) {
         if (d > REACH && !fights) continue;
-        /* seen for the first time and close: now, whatever it costs (a region's load, behind its fade). Further off: a few a frame */
-        if (!(first && d < FIRST) && !fights && spent > 4) continue;
-        if (!dress(e)) continue; spent = performance.now() - t0;
+        /* one who comes into sight close by is dressed there and then, in the far body, which is small; further off, as they come */
+        if (!((first || hush) && d < FIRST) && spent > 4) continue;
+        if (!dress(e, d, (first || hush) && d < FIRST)) continue; spent = performance.now() - t0;
       }
       const f = e.fig; f.far.frustumCulled = e.rig.mesh.frustumCulled; if (e.near) e.near.frustumCulled = f.far.frustumCulled; if (e.mid) e.mid.frustumCulled = f.far.frustumCulled;
       const most = fights || e.rig.detail === undefined ? 2 : e.rig.detail, close = d < (e.isNear || e.isMid ? NEAR + MARGIN : NEAR - MARGIN), want = most === 2 && (fights || close);
-      if (most === 1 && close) {   /* (one made a frame: until theirs is, they wear what they had on) */
-        if (!e.isMid) { if (e.mid || first) showMid(e); else if (!direct) { direct = 1; showMid(e); } }
+      if (e.rig.soon > most) { if (e.rig.soon === 2) { if (!e.near) shaped(e, 'near', d + 20); } else if (!e.mid) shaped(e, 'mid', d + 20); }
+      if (most === 1 && d < NEAR + 10) {   /* (until theirs is made, they wear what they had on) */
+        if (!e.isMid) showMid(e, d, now);
         if (e.near && (e.away += dt) > KEEP) dropNear(e); if (e.isNear) { e.d = d; FACES.push(e); } continue;
       }
+      if (want && !e.isNear) showNear(e, d, now);
+      else if (!want && e.isNear) showFar(e);
+      else if (!want && most === 2 && d < NEAR + 10 && !e.near) shaped(e, 'near', d + 20);   /* (coming: its near body is begun before it is wanted) */
       if (e.isMid && !want) showFar(e);
-      if (want && !e.isNear) {
-        const g = geoOf(e.key);
-        if (g.near || first || fights || d < NEAR * 0.5) showNear(e);
-        else { if (g.wanted < 0) g.wanted = frame; ahead(e); if (frame - g.wanted > 20 && !direct) { direct = 1; g.wanted = -1; showNear(e); } }
-      } else if (!want && e.isNear) showFar(e);
-      else if (!want && most === 2 && d < NEAR + 10) ahead(e);   /* (coming: its near body is begun before it is wanted) */
       if (e.near) { if (d > AWAY && !fights) { if ((e.away += dt) > KEEP) dropNear(e); } else e.away = 0; }
       if (e.isNear) { e.d = d; FACES.push(e); }   /* (ticked by `faces`, when everyone's animation has run) */
     }
+    Bodies.send(); laying = 0;   /* (here and not as it begins: the crowd has asked before this, in the same frame) */
     if (Math.abs(G.t - sweepAt) > 1.5) this.sweep();
   },
   /* The near bodies' eyes, lids, jaws and fingers, and what each is looking at (actors/gaze.js; Session 3617). Called

@@ -17,7 +17,7 @@ import { hash2, strSeed, smooth, clamp } from '../core/util.js';
 
 const EVERY = 0.14, REACH = 48, COMPANY = 3.2, DRAWN = 8, OVERHEAR = 1.9;
 /* how much of a talker each thing makes of whoever is doing it, 0 to 1. What is not here is done in silence */
-const OVER = { talk: 1, chat: 1, sell: 0.9, dice: 0.9, drink: 0.75, eat: 0.7, meal: 0.7, look: 0.6, warm: 0.6, wipe: 0.55, serve: 0.55, arms: 0.55, game: 0.4, lap: 0.35, stand: 0.45, rail: 0.45, mend: 0.4, scrub: 0.45, lift: 0.35, oil: 0.35 };
+const OVER = { talk: 1, chat: 1, argue: 1.25, watch: 0.6, clap: 0.4, sell: 0.9, dice: 0.9, drink: 0.75, eat: 0.7, meal: 0.7, look: 0.6, warm: 0.6, wipe: 0.55, serve: 0.55, arms: 0.55, game: 0.4, lap: 0.35, stand: 0.45, rail: 0.45, mend: 0.4, scrub: 0.45, lift: 0.35, oil: 0.35 };
 /* and what one alone may hum over */
 const HUMS = new Set(['wipe', 'sweep', 'scrub', 'hoe', 'mend', 'stir', 'spin', 'hang', 'dip']);
 const TABLE = { eat: ['spoon_plate', 'spoon_plate', 'cup_down'], meal: ['spoon_plate'], drink: ['cup_down', 'cup_down', 'cups_meet'], talk: ['cup_down'], dice: ['dice_roll'] }, READS = new Set(['read', 'copy', 'shelve', 'rung', 'lap']);

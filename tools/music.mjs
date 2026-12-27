@@ -7,6 +7,8 @@
 //                                           and the old battle music; a table of levels, and a .wav of each
 //   node tools/music.mjs --only=duel,dread  some of them
 //   node tools/music.mjs --coded            on the stand-in orchestra, as if the recorded notes never came
+//   node tools/music.mjs --only=coast-day-a --staves=17,18    only those staves of a Gilded Coast piece (`--but=17,18`: all the others), to
+//                                           measure a tune against what is under it (Session 3794)
 //   node tools/music.mjs --out=tests/out/music   where the .wav files go (tests/out is not committed)
 //
 // Not a suite: it checks nothing and never runs in CI. What it prints for each: the peak (dBFS; over −1 is too near
@@ -55,7 +57,12 @@ for (const [id, P] of Object.entries(WOOD)) {
 { /* the Gilded Coast's four (Session 3733): `--only=coast-day,coast-day-2,coast-day-3,coast-night,coast-port,coast-lip`; `coast-walk` is the lip, the open air, the city, dusk, a fight, the port and a death */
   const { COASTS } = await import('../src/core/coast-scores.js');
   for (const [id, P] of Object.entries(COASTS)) for (let n = 0; n < P.cycle; n++) { const lap = P.beats * 60 / P.bpm; runs.push({ id: id + (n ? '-' + (n + 1) : ''), lap: n, secs: lap + 14, script: [[0, 'music', id]], seams: { 'comes round': 0.2 + lap }, fight: [1, lap + 1] }); }
-  runs.push({ id: 'coast-walk', secs: 112, script: [[0, 'music', 'coast-lip'], [22, 'music', 'vale'], [34, 'music', 'coast-day'], [56, 'music', 'coast-night'], [74, 'music', 'skirmish'], [84, 'music', 'coast-port'], [106, 'music', 'none', true]], seams: { 'into the city': 34, 'dusk': 56, 'a fight': 74, 'the port': 84, 'a death': 106 }, fight: [1, 105] });
+  { /* the capital's and the cliff's written again (Session 3794): `--only=coast-day-a,coast-day-a-2,coast-day-b,coast-night-a,coast-lip-a,coast-lip-b`; a cliff's is cued, as at the edge. `coast-edge` is the quiet, the edge at 14 s, a fight in the middle of it, and the quiet again */
+    const { GRAND } = await import('../src/core/coast-grand.js');
+    for (const [id, P] of Object.entries(GRAND)) for (let n = 0; n < P.cycle; n++) { const b = 60 / P.bpm, lap = P.beats * b; runs.push({ id: id + (n ? '-' + (n + 1) : ''), lap: n, secs: lap + (P.back ? 24 : 14), script: [...(P.back ? [[0, 'cue', id]] : []), [0, 'music', id]], seams: { 'comes round': 0.2 + lap, ...(P.back ? { settles: 0.2 + P.back * b } : {}) }, fight: [1, P.back ? P.back * b : lap] }); }
+    runs.push({ id: 'coast-edge', secs: 96, script: [[0, 'music', 'coast-lip-a'], [14, 'cue', 'coast-lip-a'], [44, 'music', 'skirmish'], [56, 'music', 'coast-lip-a']], seams: { 'the edge': 14, 'a fight': 44, 'back': 57 }, fight: [1, 95] });
+  }
+  runs.push({ id: 'coast-walk', secs: 112, script: [[0, 'music', 'coast-lip'], [22, 'music', 'vale'], [34, 'music', 'coast-day-a'], [56, 'music', 'coast-night-a'], [74, 'music', 'skirmish'], [84, 'music', 'coast-port'], [106, 'music', 'none', true]], seams: { 'into the city': 34, 'dusk': 56, 'a fight': 74, 'the port': 84, 'a death': 106 }, fight: [1, 105] });
 }
 runs.push({ id: 'wood-walk', secs: 110, script: [[0, 'music', 'wood-road'], [24, 'music', 'wood-open'], [50, 'music', 'wood-deep'], [72, 'music', 'skirmish'], [84, 'music', 'wood-deep'], [100, 'music', 'none', true]], seams: { 'road to wood': 24, 'wood to deep': 50, 'a fight': 72, 'back': 90, 'death': 100 }, fight: [1, 100] });
 runs.push({ id: 'ref-vale', secs: 40, script: [[0, 'music', 'vale']], seams: {}, fight: [4, 40] });
@@ -66,6 +73,7 @@ const server = await serve(0), base = `http://127.0.0.1:${server.address().port}
 const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120).toFixed(1).padStart(6);
 console.log((coded ? 'the stand-in orchestra' : 'the recorded orchestra') + '\n' + 'piece'.padEnd(16) + '  peak  level loudest   bass    mid    top   L/R   seams (largest step, dB; the run of the fight’s is the first)');
 for (const run of runs) {
+  run.staves = arg('staves', ''); run.but = arg('but', '');
   if (only && !only.includes(run.id)) continue;
   const page = await browser.newPage(); page.on('pageerror', (e) => console.log('  page error:', e.message)); page.on('console', (m) => { if (m.type() === 'warning' || m.type() === 'error') console.log('  ' + m.text()); });
   await page.goto(base + '/ui.css');
@@ -75,11 +83,11 @@ for (const run of runs) {
     globalThis.AudioContext = function () { return off; };
     if (coded) { const f = globalThis.fetch; globalThis.fetch = (u, ...a) => (String(u).includes('/sounds/orchestra/') ? Promise.reject(new Error('not served')) : f(u, ...a)); }
     const { Sound } = await import('/src/core/audio.js'), O = await import('/src/core/orchestra.js');
-    await O.record(off).done; await O.record(off, 'winds').done; if (/^coast/.test(run.id)) { const C = await import('/src/core/coast-scores.js'), W = await import('/src/core/wood.js'); W.Wood.add(C.COASTS); await O.record(off, 'coast').done; }
+    await O.record(off).done; await O.record(off, 'winds').done; if (/^coast/.test(run.id)) { const C = await import('/src/core/coast-scores.js'), W = await import('/src/core/wood.js'); W.Wood.add(C.COASTS); const G = (await import('/src/core/coast-grand.js')).GRAND; if (run.staves || run.but) { const l = String(run.staves || run.but).split(',').map(Number); for (const P of Object.values(G)) P.staves = P.staves.filter((_, i) => l.includes(i) === !!run.staves); } W.Wood.add(G); await O.record(off, 'coast').done; await O.record(off, 'big').done; var cue = W.Wood.cue; }
     Sound.init(); Sound.setVolume({ master: 0.8, music: 0.6, sfx: 0.9, ambience: 0.8 }); Sound.hour(...(run.hour || [11, 0])); if (run.lap) { const W = await import('/src/core/wood.js'); W.Wood.round(run.script[0][2], run.lap); }
     let last = null, since = 9, at = 0; const states = [];
     const tick = (t) => {
-      for (; at < run.script.length && run.script[at][0] <= t + 1e-6; at++) { const [, m, a, cut] = run.script[at]; if (m === 'music') { last = a; since = 9; if (cut) { Sound.music(a, true); last = null; } } else Sound[m](a); }
+      for (; at < run.script.length && run.script[at][0] <= t + 1e-6; at++) { const [, m, a, cut] = run.script[at]; if (m === 'music') { last = a; since = 9; if (cut) { Sound.music(a, true); last = null; } } else if (m === 'cue') cue(a); else Sound[m](a); }
       if ((since += step) >= 0.5 && last) { since = 0; Sound.music(last); }
       Sound.update(step); const b = Sound.battle(), w = Sound.wood(); const s = (b.piece || '-') + ':' + (b.part || '-') + (b.lift && b.part === 'body' ? '+' : '') + (/^(wood|wick|iron|vault|coast)/.test(run.id) ? ' [' + Object.entries(w.pieces).filter(([, p]) => p.on || p.waiting).map(([k, p]) => k.slice(5) + (p.waiting ? '?' : '') + '@' + Math.floor(p.beat) + '/' + p.lap).join(' ') + ']' : ''); if (!states.length || states[states.length - 1][1] !== s) states.push([+t.toFixed(2), s]);
     };
@@ -108,7 +116,7 @@ for (const run of runs) {
   let run0 = 0; for (let i = a + 1; i < z; i++) run0 = Math.max(run0, Math.abs(L[i] - L[i - 1]));
   console.log(run.id.padEnd(16) + db(peak) + db(rms) + db(Math.sqrt(loud)) + ' ' + db(Math.sqrt(lo / N)) + db(Math.sqrt(mid / N)) + db(Math.sqrt(hi / N)) + ' ' + (10 * Math.log10(sl / sr2)).toFixed(1).padStart(5) + '   ' + db(run0) + ' |' + Object.entries(run.seams).map(([k, t]) => ` ${k}${db(stepAt(t))}`).join(','));
   if (arg('time', false)) { const w = 3 * sr, o = []; for (let i = 0; i + w <= n; i += w) { let e = 0; for (let j = i; j < i + w; j++) e += ((L[j] + R[j]) / 2) ** 2; o.push(db(Math.sqrt(e / w)).trim()); } console.log('  every 3 s: ' + o.join(' ')); }
-  if (run.id === 'vault-walk' || run.id === 'coast-walk' || run.id === 'wood-walk' || run.id === 'wick-walk' || run.id === 'iron-walk') console.log('  ' + res.states.filter(([, s], i, a) => !i || s.replace(/@\d+/g, '') !== a[i - 1][1].replace(/@\d+/g, '')).map(([t, s]) => `${t}s ${s}`).join('  →  '));
+  if (run.id === 'vault-walk' || run.id === 'coast-walk' || run.id === 'coast-edge' || run.id === 'wood-walk' || run.id === 'wick-walk' || run.id === 'iron-walk') console.log('  ' + res.states.filter(([, s], i, a) => !i || s.replace(/@\d+/g, '') !== a[i - 1][1].replace(/@\d+/g, '')).map(([t, s]) => `${t}s ${s}`).join('  →  '));
   if (PIECES[run.id]) console.log('  ' + res.states.map(([t, s]) => `${t}s ${s}`).join('  →  ') + (res.recorded ? '' : '  (stand-in)'));
 }
 await browser.close(); server.close();

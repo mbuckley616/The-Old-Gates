@@ -31,6 +31,15 @@ for the fifteen woodwind notes (`python3 tools/orchestra.py <folder> sounds/orch
 | `hc38` … `hc78` (6) | a harpsichord, plucked | VCSL: Harpsichord, French/Sustains |
 | `hp45` … `hp76` (5) | a concert harp, plucked | VCSL: Concert Harp, middling loud |
 | `sq47` … `sq76` (6) | a button accordion, held | FreePats: Button Accordion HN |
+| `tr60` … `tr81` (6) | a trumpet, held | Brass/Trumpet/sus, loud |
+| `tu34`, `tu39`, `tu46` | a tuba, held | Brass/Tuba/sus, loud |
+| `hh74` | the horn's top, held | Brass/F Horn/sus |
+| `cb30` … `cb45` (4) | a double bass, bowed and held | Strings/Solo Contrabass/SusVib, loud |
+| `va48` … `va69` (4) | a section of violas, bowed and held | Strings/Viola Section/susvib, loud |
+| `cp36` … `cp64` (5) | the cellos, plucked | Strings/Cello Section/pizzT |
+| `sna` … `snd` | a marching snare, two strokes loud and two soft | VSCO 1 Percussion/drums/snare/drum3_marching |
+| `gda`, `gdb`, `gdc` | a great drum struck with a mallet | VSCO 1 Percussion/drums/other/ethnic/giant/mallet |
+| `crash`, `swell` | cymbals clashed; a cymbal rolled till it is loud | VSCO 1 Percussion/varMetal/Cymbals |
 | `taba`, `tabb` | a tenor drum struck once, two takes: the town's small drum | Percussion/Tenor Drum (lower) |
 
 The number in a name is the note's MIDI number as measured (the library's own names run an octave under it). The game
@@ -57,3 +66,8 @@ Gilded Coast's music is wanted and never before. They come from two other librar
 
 `python3 tools/orchestra.py <folder> sounds/orchestra coast` makes those alone. The music they play was written for this
 game (`src/core/coast-scores.js`, Session 3733).
+
+The trumpets, the tuba, the basses, the violas, the drums and the cymbals are a fifth set (thirty-two files, 481 KB; Session 3794), from the
+VSCO 2 Community Edition again, on the same terms: asked for when the Gilded Coast is entered, or the first time its music is wanted, and never before.
+`python3 tools/orchestra.py <folder> sounds/orchestra big` makes those alone. The music they play was written for this game
+(`src/core/coast-grand.js`).

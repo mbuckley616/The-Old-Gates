@@ -136,16 +136,19 @@ function listed(back) {
   const a = G.player && standing(), t = a && townHere(); if (!t) return [];
   return placesFrom(t, a).map(({ p }) => [p.label, back, null, () => { N = wayTo(t, p, a); askFor(t.id, p.id); point(Talk.npc, N); }]);
 }
-const ask = () => (w.voice === 1 ? 'Where do you want?' : w.voice === 2 ? 'What are you looking for?' : 'Where are you going?');
+const ask = () => (w.voice === 1 ? 'Where do you want?' : w.voice === 2 ? 'Where do you want to go?' : 'Where are you going?');
+/* the answer that asks for the list, the same wherever it is given (his word, 27 Dec 2026: he looked for it before the long list; Session 3806) */
+const LOOKING = 'I’m looking for a place.';
+const greet = () => (w.voice === 1 ? 'What is it?' : w.voice === 2 ? 'Can I help you?' : 'Do you need something?');
 /* one node that lists the places and one that tells the way. `leave`: what is left to say when no place is wanted */
 const ways = (list, leave) => ({
   get [list]() { return [ask, [...listed('told'), leave]]; },
   told: [told, [['Where else?', list], ['Thank you.', null]]],
 });
-/* a soldier with a line of his own that is true of where he stands says it first, as he does on the road */
-const own = () => { const n = Talk.npc; return n && n.talkId === 'patrol' && speaks(n) && (!n.says || n.says.some((k) => PATROL_WHEN[k] && PATROL_WHEN[k](n))) ? TALK.patrol.nodes.hub[0]() + '\n\n' : ''; };
+/* a soldier with a line of his own that is true of where he stands greets you with it, as he does on the road */
+const own = () => { const n = Talk.npc; return n && n.talkId === 'patrol' && speaks(n) && (!n.says || n.says.some((k) => PATROL_WHEN[k] && PATROL_WHEN[k](n))) ? TALK.patrol.nodes.hub[0]() : ''; };
 TALK.way = { name: 'A guard', title: 'On watch', root: () => 'hub', nodes: {
-  get hub() { return [() => own() + ask(), [...listed('told'), ['Nothing.', null]]]; },
+  hub: [() => own() || greet(), [[LOOKING, 'list'], ['Nothing.', null]]],
   told: [told, [['Where else?', 'list'], ['Thank you.', null]]],
   get list() { return [ask, [...listed('told'), ['Nothing.', null]]]; },
 } };
@@ -163,15 +166,15 @@ const rooms = () => {
 };
 const rentPage = (id) => Promise.resolve().then(() => { Talk.close(); if (G.Panels) G.Panels.open('rent', { id }); });   /* as a shop's page is opened (game/play.js): once the talk has closed */
 TALK.innkeeper = { name: 'The innkeeper', title: 'At the desk', root: () => 'hub', nodes: {
-  get hub() { return [() => (w.voice === 1 ? 'Evening or morning, there’s a bed here. What do you need?' : w.voice === 2 ? 'Welcome. What can I do for you?' : 'Come in out of the road. What do you need?'), [...rooms(), ['Can you tell me the way?', 'list'], ['Nothing.', null]]]; },
-  poor: [() => `It’s ${night()} gold for the night. Come back when you have it.`, [['Can you tell me the way?', 'list'], ['Nothing.', null]]],
+  get hub() { return [() => (w.voice === 1 ? 'Evening or morning, there’s a bed here. What do you need?' : w.voice === 2 ? 'Welcome. What can I do for you?' : 'Come in out of the road. What do you need?'), [...rooms(), [LOOKING, 'list'], ['Nothing.', null]]]; },
+  poor: [() => `It’s ${night()} gold for the night. Come back when you have it.`, [[LOOKING, 'list'], ['Nothing.', null]]],
   get list() { return [ask, [...listed('told'), ['Something else.', 'hub']]]; },
   told: [told, [['Where else?', 'list'], ['Thank you.', null]]],
 } };
 
 /* those who have talk of their own: one more answer before they are bidden farewell, and what is under it */
 function lend(id, hub, more = []) {
-  const T = TALK[id], o = T.nodes[hub][1]; o.splice(o.length - 1, 0, ...more, ['Can you tell me the way?', 'list', () => !!townHere()]);
+  const T = TALK[id], o = T.nodes[hub][1]; o.splice(o.length - 1, 0, ...more, [LOOKING, 'list', () => !!townHere()]);
   Object.defineProperties(T.nodes, Object.getOwnPropertyDescriptors(ways('list', ['Something else.', hub])));
 }
 lend('sera', 'hub');

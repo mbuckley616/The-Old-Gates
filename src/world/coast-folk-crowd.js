@@ -11,6 +11,7 @@ import { lookName } from './coast-folk-body.js';
 import { FLEET } from './coast-river-raft.js';
 import { perch } from '../render/perched.js';
 import { rng } from '../core/util.js';
+import { Court } from './coast-court-life.js';
 
 const SEEN = 110, _a = new THREE.Vector3(), _d = new THREE.Vector3(), _w = {}, REST = { eased: true, total: 0, way: [[0, 0]] };
 const within = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
@@ -59,7 +60,7 @@ function doors() {
 }
 /* fewer whole bodies at once than Ironhaven's thirty: the Avenue's own view is already nine tenths of what a region may draw */
 /* (`aside`: how far the later of two at one spot stands from it. Many here go by twos, and the second stands 0.72 m to the side) */
-const PLAN = { aside: [1.5, -1.5, 3, -3], most: [8, 12, 16], pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -214, -116, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
+const PLAN = { aside: [1.5, -1.5, 3, -3], most: [12, 26, 48], pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -236, -94, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
 
 /* the doves at the old mage's feet: they walk about pecking, go up from whoever comes too near and come back to the crumbs
    (render/perched.js, one rule for every bird that sits; until Session 3795 they only ran) */
@@ -71,15 +72,17 @@ export class Coastfolk extends Townsfolk {
     /* the small figures of those far off: only the ones before the camera, and none past 240 m, where one is two pixels tall */
     const F = this.far, put = F.put; F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(_d); const dx = x - c.x, dz = z - c.z; if (dx * _d.x + dz * _d.z > -6 && dx * dx + dz * dz < 57600) put.call(F, x, y, z, ...r); };
     for (const c of this.people) {
-      const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y;
+      const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y; else if (s.edge !== undefined && !s.raft) spot.y = zone.groundAt(s.x, s.z, 1e9);   /* (on a step: the flight's own tread, not the land under it) */
       if (s.raft) { s.deck = FLEET.find((f) => f.id === s.raft); if (!s.deck) throw new Error('no raft ' + s.raft); }
-      this.at[id] = spot; c.leg = { from: id, to: id, does: s.does, r: REST }; this.stayers.push(c);
+      if (s.raft) spot.raft = s.raft; this.at[id] = spot; c.leg = { from: id, to: id, does: s.does, r: REST }; this.stayers.push(c);
     }
-    this.doves = null;
+    this.clear(); this.doves = null; this.court = new Court(this);
   }
   way(c, g) { if (g.r) return g.r; const r = super.way(c, g); if (!r.lost) round(r, this.flights || (this.flights = flights()), this.at[g.from], this.at[g.to]); return r; }
   /* as Ironhaven's, but nobody but the watchman and his like sets out before it is light, however far they have to go */
   times() {
+    /* (a day's hours are when they are to be there, home too. One who `stays` is where they were until that hour, and home when the walk is done) */
+    for (const c of this.people) if (c.o.stays && !c.put) { c.put = true; for (const g of c.legs) if (g.to.startsWith('home')) g.due += this.way(c, g).total / c.pace / 100; }
     for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern || c.o.sway ? -9 : 5.1 + (c.i % 12) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was, g.from.startsWith('in:') ? 14.9 + (c.i % 9) * 0.05 : -9); was = g.at + t + (c.o.child ? 0.06 : 0.2); } c.over = was - 24 - L[0].at; }
   }
   /* one on a raft, on the water's edge or in a seat starts where they are: there is nowhere behind them to hop to */
@@ -92,8 +95,8 @@ export class Coastfolk extends Townsfolk {
   }
   place(c, hour) {
     if (this.spare(c)) return null;
-    if (c.rough && c.d < 180) { c.rough = false; c.fresh = true; }
-    const s = c.stay; if (!s) { const q = super.place(c, hour); /* past midnight whoever is still on a long way home is in, unless you are there to see them vanish */ if (q && !c.o.lantern && !c.o.sway) { if (within(hour, [0.4, 5])) c.abed = c.abed || this.leap || !(c.d < SEEN); else c.abed = false; if (c.abed) q.hide = true; } if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
+    if (c.rough && c.d < 180 && (!this.found || this.leap)) { this.found = true; c.rough = false; c.fresh = true; }   /* (their way is gone over for its floors: one of them a frame; Session 3778) */
+    const s = c.stay; if (!s) { const q = super.place(c, hour); /* past midnight whoever is still on a long way home is in, unless you are there to see them vanish */ if (q && !c.o.lantern && !c.o.sway) { if (within(hour, [0.4, 5])) c.abed = c.abed || this.leap || !(c.d < SEEN); else c.abed = false; if (c.abed) q.hide = true; } if (q) this.court.lead(c, q, G.t, this.dt); if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
     const want = within(hour, s.at) && !(s.nap && within(hour, [13, 15])), q = c.slot || (c.slot = { k: 0, raw: 0, dx: 0, dz: 0, m: 99, left: 0, r: REST, there: true }), S = c.place;
     if (c.in === null || this.leap || !(c.d < SEEN)) c.in = want;
     if (s.deck) { const D = s.deck.deck; D.world(s.x, s.deck.top, s.z, _a); S.x = _a.x; S.y = _a.y; S.z = _a.z; S.yaw = s.deck.yaw + s.yaw; }
@@ -108,8 +111,8 @@ export class Coastfolk extends Townsfolk {
      and one who goes with another goes or stays with them */
   spare(c) { const q = G.quality ?? 2; return q < 2 && !(c.stay && !c.stay.nap) && !c.o.lantern && !c.o.sway && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   update(dt) {
-    const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); if (!this.doves) this.doves = doves(this.root, this.zone);
-    this.finery();
+    this.dt = dt; this.found = false; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); if (!this.doves) this.doves = doves(this.root, this.zone);
+    this.court.update(dt, this.root.visible, h, this.leap); this.finery();
   }
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
      over other ground, and a stair, a bridge or the palace's road is not to be told from what lies under it by the land's height */

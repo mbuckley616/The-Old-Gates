@@ -5,12 +5,22 @@
    and so leaves out whatever of the ribbon lies over ground. A river's ripples run down it with its flow, and its
    colour is its own (An Dearg's peat-brown, rust in the shallows: the canon's) */
 import { U, HEAD, FOG } from './shared.js';
+import { SWELL, SWELL_U, WAVES } from '../world/swell.js';
 
 const VERT = /* glsl */`varying vec3 vW;
+#ifdef ROUGH
+${SWELL}
+attribute float cell;
+#endif
 #ifdef RIVER
 attribute vec2 flow; attribute vec3 shallow; attribute vec3 deep; varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
-void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0);
+#ifdef ROUGH
+  /* the open sea (Session 3805): lifted to where the swell is. A wave shorter than the net can carry, far off, is left to the light on it */
+  if (uSwell.x > 0.0) for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float l = 6.2832 / length(q.xy); w.y += q.w * (exp(sin(dot(q.xy, w.xz) - q.z) - 1.0) - 0.46576) * 2.31481 * (1.0 - smoothstep(l * 0.12, l * 0.28, cell)); }
+#endif
+  vW = w.xyz;
 #ifdef RIVER
   vFlow = flow; vShallow = shallow; vDeep = deep;
 #endif
@@ -20,6 +30,10 @@ ${HEAD}
 ${FOG}
 uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uAway; uniform float uBank; uniform float uNight; uniform vec2 uSea;
 varying vec3 vW;
+#ifdef ROUGH
+${SWELL}
+uniform vec4 uHull;
+#endif
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
@@ -32,8 +46,16 @@ vec2 ripple(vec2 xz){
 void main(){
   vec2 xz = vW.xz, huv = landUV(xz);
   vec2 at = xz + uSea;   /* where it is in the world: a ship at sea is kept near the middle of the numbers, and the ripples stay where they were (game/crossing.js; Session 3789) */
+#ifdef ROUGH
+  /* none of it inside the ship: a crest at her side stands higher than her deck does over her keel */
+  { vec2 q = xz - uHull.xy; vec2 o = vec2(q.x * uHull.z - q.y * uHull.w, q.x * uHull.w + q.y * uHull.z); float t = o.y / 14.0; if (abs(t) < 0.97) { float b = t < 0.0 ? pow(1.0 - pow(-t, 2.6), 0.72) : 1.0 - 0.3 * t * t; if (abs(o.x) < b * 3.27 - 0.2) discard; } }
+#endif
   float inb = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);
+#ifdef ROUGH
+  float ground = -24.0;
+#else
   float ground = mix(-24.0, texture2D(heightTex, huv).r, inb) - vW.y;   // under the surface drawn, the sea's or a river's
+#endif
   if (ground > 0.06) discard;
   float depth = max(-ground, 0.0);
 #ifdef RIVER
@@ -42,7 +64,12 @@ void main(){
   vec2 o0 = vFlow * ph0 * 4.0, o1 = vFlow * ph1 * 4.0;
   vec2 dn = mix(ripple(xz - o0), ripple(xz - o1 + 17.0), wb) * 0.6;
 #else
+#ifdef ROUGH
+  /* the wide drift of the bay's ripples would hide the waves: only the small ones ride on them */
+  vec2 dn = (texture2D(noiseTex, at * 0.127 - uTime * vec2(0.02, 0.008)).gb - 0.5) * 0.4 + (texture2D(noiseTex, at * 0.41 + uTime * vec2(-0.03, 0.025)).rb - 0.5) * 0.45; dn = mix(ripple(at) * 0.7, dn, min(1.0, uSwell.x * 2.0));
+#else
   vec2 dn = ripple(at) * 0.7;   // a little calmer: the full turn swung the sky's white across the bay in blotches (Session 3531)
+#endif
 #endif
   float dist = length(vW - cameraPosition);
   // rain (render/weather.js): rings spreading where drops land, near the eye only
@@ -57,6 +84,15 @@ void main(){
     }
   }
   vec3 N = normalize(vec3(dn.x, 2.2 + dist * 0.01, dn.y));
+#ifdef ROUGH
+  /* the swell's own slope, from the waves themselves and not from the net they are drawn on; top, how near a point is to being a crest upon a crest */
+  float top = 0.0, high = 0.0, face = 0.0;
+  if (uSwell.x > 0.0) {
+    vec2 sl = vec2(0.0); float set = 0.25 + 1.5 * smoothstep(0.3, 0.72, texture2D(noiseTex, at * 0.0043 + uTime * vec2(0.0012, 0.0009)).g);   /* the short ones run in sets, or they are corduroy to the horizon */
+    for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float a = dot(q.xy, xz) - q.z, e = exp(sin(a) - 1.0), see = 1.0 - smoothstep(0.12, 0.42, fwidth(dot(q.xy, xz)) / 6.2832); sl += q.xy * (q.w * 2.31481 * e * cos(a)) * see * (i > 1 ? set : 1.0); float c = (e - 0.46576) * 2.31481; top += c * (i == 0 ? 0.42 : i == 1 ? 0.3 : i == 2 ? 0.34 : i == 3 ? 0.26 : 0.16) * mix(0.35, 1.0, see); high += c * q.w; }
+    sl *= 1.5; face = -dot(sl, normalize(cameraPosition.xz - xz + 1e-4));   /* (over 0: a slope that looks at the eye) */ N = normalize(vec3(N.x / N.y * (1.0 + 0.5 * uSwell.y) - sl.x, 1.0, N.z / N.y * (1.0 + 0.5 * uSwell.y) - sl.y));
+  }
+#endif
   vec3 V = normalize(cameraPosition - vW);
   float fres = 0.025 + 0.975 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
@@ -72,6 +108,10 @@ void main(){
      24 Dec 2026: "really fake and almost frutiger-aero style"; Session 3531): a greyer green in the shallows, a deep
      blue-green, and the deep reached sooner, so a river or the bay is not a band of cyan */
   vec3 body = mix(vec3(0.085, 0.235, 0.215), vec3(0.016, 0.06, 0.085), 1.0 - exp(-depth * 0.7)) * lit;
+#endif
+#ifdef ROUGH
+  /* thin at the top, a crest lets the light through, greener; a trough is darker */
+  body = mix(body, vec3(0.045, 0.16, 0.15) * lit, clamp(high * 0.2 + face * 0.6, 0.0, 0.6) * uSwell.x) * (1.0 + clamp(high * 0.14, -0.35, 0.3));
 #endif
   // under cloud the water loses its blue and goes the grey-green of the sky over it (render/weather.js)
   body = mix(body, vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.85, 1.0, 0.98), uCloud * 0.55) * (1.0 - uCloud * 0.3);
@@ -95,6 +135,16 @@ void main(){
 #ifdef RIVER
   foam *= smoothstep(0.35, 0.75, fn) * 0.6;   // a broken scum at the edge, not a line
 #endif
+#ifdef ROUGH
+  /* white on the crests, where the short waves stand on the long ones: more of it in a wind. A solid lip, broken, and lace behind it */
+  if (uSwell.x > 0.0) {
+    vec2 run = vec2(dot(at, vec2(-0.6, 0.8)), dot(at, vec2(0.8, 0.6)));   /* along the crests, and across them the way the wind goes */
+    float big = texture2D(noiseTex, run * vec2(0.008, 0.016) + uTime * vec2(0.0, -0.008)).r, mid = texture2D(noiseTex, run * vec2(0.022, 0.11) + uTime * vec2(0.004, -0.05)).g, fine = texture2D(noiseTex, at * 0.37 + uTime * vec2(0.03, 0.02)).b;
+    float s = top + (big - 0.5) * 0.7 + (mid - 0.5) * 1.1, from = mix(1.2, 0.84, uSwell.y), near = 1.0 - smoothstep(60.0, 420.0, dist);
+    float lip = smoothstep(from, from + 0.3, s) * mix(0.75, smoothstep(0.25, 0.6, fine + 0.25 * mid), near), lace = smoothstep(from - 0.45, from + 0.2, s) * smoothstep(0.5, 0.72, fine) * near * 0.45;
+    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15);
+  }
+#endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);
   float alpha = clamp(0.3 + depth * 1.1 + fres + foam * 0.5, 0.0, 1.0);
   col = applyFog(col, vW); if (uBank > 0.0) col = mix(col, mix(low * vec3(0.8, 0.9, 1.0), low, smoothstep(2500.0, 8000.0, dist)), uBank * (1.0 - uNight) * 0.95 * smoothstep(700.0, 5000.0, dist));
@@ -112,6 +162,21 @@ export class Water {
     scene.add(this.mesh);
     this.u = u; this.rivers = null;
   }
+  /* the open sea's own sheet, that has waves on it (Session 3805; world/swell.js): made when a ship puts to sea, with its shader, so nothing is made on the way. A net of
+     rings about the eye, each a twentieth further out than the last, to the horizon */
+  rough(post, camera, scene) {
+    if (this.sea) return; const P = [0, 0, 0], C = [0.8], I = [], A = 150; let r = 0, n = 0;
+    while (r < 8000) { const s = Math.max(0.8, r * 0.05); r += s; for (let i = 0; i < A; i++) { const a = (i + (n & 1) * 0.5) / A * Math.PI * 2; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); C.push(s); } n++; }
+    for (let i = 0; i < A; i++) I.push(0, 1 + (i + 1) % A, 1 + i);
+    for (let j = 1; j < n; j++) for (let i = 0; i < A; i++) { const a = 1 + (j - 1) * A, b = a + A, k = (i + 1) % A, odd = !(j & 1); /* (the ring within begins half a step round, or this one does) */ if (odd) I.push(a + i, a + k, b + k, a + i, b + k, b + i); else I.push(a + i, a + k, b + i, a + k, b + k, b + i); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1 }, transparent: true, depthWrite: false });
+    this.sea = { g, m, flat: this.mesh.geometry }; const o = new THREE.Mesh(g, m); for (const _ of post.warm(o, camera, scene));
+  }
+  /* the sheet is that one, or the flat one every other place has */
+  swell(on) { const s = this.sea; if (!s) return; this.mesh.geometry = on ? s.g : s.flat; this.mesh.material = on ? s.m : this.mat; }
+  /* where the ship is in it */
+  hull(s) { this.sea.m.uniforms.uHull.value.set(s.x, s.z, Math.cos(s.yaw), Math.sin(s.yaw)); }
   /* the rivers of the region that is loaded, from its definition's `rivers()`: each a line of points at their level
      ({x, z, y, and `half` where it differs}), how far either side of its middle the ribbon reaches, its flow in metres
      a second and its colours (`shallow`, `deep`; each river its own, carried on the vertices).

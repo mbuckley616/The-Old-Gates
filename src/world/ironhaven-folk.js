@@ -7,6 +7,7 @@
    hour. `G.ironfolk` is the crowd; `G.ironfolk.on = false` puts them all away, for a check or a clock */
 import { G } from '../game/ctx.js';
 import { findDay } from '../render/weather.js';
+import './ironhaven-sellers.js';   /* what the stalls and shops sell (Session 3798) */
 
 export const FOLK = {
   id: 'folk', order: 13,
