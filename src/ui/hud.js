@@ -97,7 +97,12 @@ export const HUD = {
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
-      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0; if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.endWriting(); return; }
+      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown';
+        /* the arrows move the light over the answers and Enter takes the lit one, as the pad's cross and A do (Session 3779). A key held down is one press: the one that began the talk, took an answer or ended the writing-out never also takes what it brought */
+        if (e.repeat && !up && !dn) { if (n) e.preventDefault(); return; }
+        if (up || dn) { e.preventDefault(); this.moveLight(dn ? 1 : -1); return; }
+        if (n < 0 && e.code.endsWith('Enter') && this.typed >= this.full.length) { e.preventDefault(); if (this.lit < 0) this.lightTo(0); else { this.pickAt = performance.now(); Talk.pick(this.lit); } return; }
+        if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.endWriting(); return; }
       if (e.code === 'KeyH' && G.started) { this.hintT = this.hintT > 0 ? 0 : 20; }
     });
     this.trackDirty = true; this.hintT = 0; this.pt = 0; this.typed = 0; this.full = ''; this.placeT = 0; this.lastPlace = '';
@@ -144,19 +149,21 @@ export const HUD = {
   endWriting() { this.typed = this.full.length; this.tText.textContent = this.full; this.tOpts.classList.add('show'); },
   /* The pad where someone is speaking, and over the opening lines. A or X is what E is: it ends the writing-out, or takes
      the one answer. With more answers than one the pad's cross or its stick moves a light among them and A takes the lit
-     one; the light shows only to one who has used a pad. (The keys are as they were: a number takes an answer) */
+     one; the light shows at once only to one who has used a pad. The keys' arrows and Enter do the same, and a number
+     still takes an answer by itself (Session 3779) */
+  lightTo(i) { this.lit = i; [...this.tOpts.children].forEach((b, j) => b.classList.toggle('is-on', j === i)); say('ui_tick', null, 0.3); },
+  moveLight(d) { const n = this.nOpts; if (n > 1) this.lightTo(this.lit < 0 ? (d > 0 ? 0 : n - 1) : (this.lit + d + n) % n); },
   padTalk() {
     /* the press that began the talk, or took the answer before this one, is not also a press on what it brought */
     const I = G.Input, n = this.nOpts, d = I.navY, took = (I.navTake || I.navUse) && G.frame !== this.shownAt;
     if (this.introPad) { if (took) { this.introPad(); I.eatPad(); } return; }
     if (!Talk.id || !this.talk.classList.contains('on')) { this.navWas = d; return; }
-    const lightTo = (i) => { this.lit = i; [...this.tOpts.children].forEach((b, j) => b.classList.toggle('is-on', j === i)); say('ui_tick', null, 0.3); };
-    if (d !== this.navWas) { this.navWas = d; if (d && n > 1) lightTo(this.lit < 0 ? (d > 0 ? 0 : n - 1) : (this.lit + d + n) % n); }
+    if (d !== this.navWas) { this.navWas = d; if (d) this.moveLight(d); }
     if (!took) return;
     I.eatPad();
     if (n === 1) { this.pickAt = performance.now(); Talk.pick(0); }
     else if (this.typed < this.full.length) this.endWriting();
-    else if (this.lit < 0) lightTo(0);
+    else if (this.lit < 0) this.lightTo(0);
     else { this.pickAt = performance.now(); Talk.pick(this.lit); }
   },
   placeName(name) { if (name === this.lastPlace) return; this.lastPlace = name; if (!name) return; txt(this.place, name); this.placeT = 4.5; },
