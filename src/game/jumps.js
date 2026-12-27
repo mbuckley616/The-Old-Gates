@@ -824,8 +824,8 @@ export const JUMPS = {
      everyone (Session 3674). The player at level B; everyone else B within thirty metres and the light body beyond */
   'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue. Everyone here is in the new body: the townsfolk in their hats, hoods, dresses and aprons, and the watch.', hour: 11, zone: 'ironhaven',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, 0], setup() { blooded(); setFlag('people-all'); } },
-  'people-children': { name: 'The children of Ironhaven', what: 'Late morning in the King’s Square in Ironhaven, before two children who stand looking at the statue: a girl of nine and a boy of ten. A small boy of seven is across the square with his father. Children have heads, faces and bodies of their own.', hour: 11, zone: 'ironhaven',
-    at: facing(-10.9, -354.2, -13.3, -351.6), setup() { blooded(); setFlag('people-all'); } },   /* (Session 3707) */
+  'people-children': { name: 'The children of Ironhaven', what: 'Late morning in the King’s Square in Ironhaven, before two children who stand looking at the statue: a girl of nine and a boy of ten. A small boy of seven is across the square with his father. Children have heads, faces and bodies of their own.', hour: 10.8, zone: 'ironhaven',
+    at: facing(-10.6, -353.8, -11.9, -350.9), setup() { blooded(); setFlag('people-all'); } },   /* (Session 3707) */
   'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square. Everyone is in the new body: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it).', hour: 15,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); setFlag('people-all'); } },
   'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,

@@ -458,7 +458,7 @@ function head(M, s, Q) {
   }
   if (Q.face >= 1) {
     /* brows: a strip of the hair's colour on the ridge, thick by the nose and thin at the temple; a woman's finer and arched */
-    const kid = FV.kid, bh = kid ? 0.0046 * kid.f.brow : (s.woman ? 0.0036 : 0.0056) * (1 - 0.18 * FV.fine), lift = (s.woman ? 0.0022 : 0) + 0.0016 * FV.fine;
+    const kid = FV.kid, bh = kid ? 0.0046 * kid.f.brow : (s.woman ? 0.0036 : 0.0056) * (1 - 0.18 * FV.fine), lift = (kid ? 0.0026 : s.woman ? 0.0022 : 0) + 0.0016 * FV.fine;
     for (const sx of [1, -1]) M.grid(fine ? 7 : 4, 3, (i, j) => {
       const u = i / (fine ? 6 : 3), x = lerp(0.0095, 0.055, u), yc = 1.6984 + lift + (0.0042 + lift) * Math.sin(u * 2.3) - (0.0026 + lift * 0.45) * u * u, hh = bh * (1 - 0.6 * u) * (u < 0.08 ? 0.7 : 1);
       const y = yc + (1 - j) * hh, p = headAt(y, phiAt(x, y) * sx), n = outOf(p), t = j === 1 ? 0.0019 : 0.0003;
@@ -621,13 +621,13 @@ function hairOn(M, s, Q) {
       const step = len / (st - 1), fall = 0.004 / (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 0.004);
       y = Math.max(1.6, y - step * Math.cos(ang) * fall); phi += (step * Math.sin(ang)) / r; ang += curl / (st - 1);
     }
-    const W = [0.4, 1, 0.74, 0.1], l = 0.3 + 0.7 * rnd(i, 3), mid = P[1].c.map((x, a) => (x + P[2].c[a]) / 2 - P[1].n[a] * 0.004);
-    M.grid(4, st, (ii, k) => {
+    const mild = !!FV.kid && !tight, W = mild ? [0.6, 1, 0.86, 0.26] : [0.4, 1, 0.74, 0.1], l = 0.3 + 0.7 * rnd(i, 3), mid = P[1].c.map((x, a) => (x + P[2].c[a]) / 2 - P[1].n[a] * 0.004);
+    M.grid(mild ? 3 : 4, st, (ii, k) => {
       const a = P[Math.max(0, k - 1)].c, b = P[Math.min(st - 1, k + 1)].c, n = P[k].n, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       let sd = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]]; const sl = Math.hypot(...sd) || 1; sd = sd.map((x) => x / sl);
-      const w = wid * W[k] * 0.5, th = Math.min(0.0022, wid * 0.09) * (k === st - 1 || !k ? 0.3 : 1), e = [[w, 0], [0, th], [-w, 0], [0, -th * 0.4]][ii];
+      const w = wid * W[k] * 0.5, th = Math.min(0.0022, wid * 0.09) * (k === st - 1 || !k ? 0.3 : 1), e = (mild ? [[w, -0.0036], [0, th], [-w, -0.0036]] : [[w, 0], [0, th], [-w, 0], [0, -th * 0.4]])[ii];   /* (a child's lies close, its edges in the hair or on the brow) */
       return { p: [P[k].c[0] + sd[0] * e[0] + n[0] * e[1], P[k].c[1] + sd[1] * e[0] + n[1] * e[1], P[k].c[2] + sd[2] * e[0] + n[2] * e[1]], c: shade(l * (ii === 1 ? 0.95 : 0.87) * (k ? 1 : 0.9), 1), w: { head: 1 } };
-    }, { wrap: true, inside: mid });
+    }, { wrap: !mild, inside: mid });
   };
   const ring = (a0, a1, n, f) => { for (let i = 0; i < n; i++) f(lerp(a0, a1, n > 1 ? i / (n - 1) : 0.5), i); };
   if (Q.face >= 1 && !helm) {
@@ -880,7 +880,7 @@ function shape(spec, Q) {
     for (const [S, sx] of [['R', 1], ['L', -1]]) {
       M.tag = null;
       const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
-      if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : 0.002); return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
+      if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : s.child && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
       /* the boot's leg */
       const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = [0.008, 0.016, 0.015, 0.007, 0.007];
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);

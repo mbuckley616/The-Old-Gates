@@ -85,7 +85,7 @@ export function wearing(M, s, Q, K, body) {
   let later = null;
 
   // ---- the trunk's own cloth: what figure.js's coat is made of, corner by corner
-  const W = { long, hidesLegs: long && !far };
+  const W = { long, hidesLegs: long && !far && !s.child };
   W.trunk = (p, col, y, i, n) => {
     if (y < 1.0 || far) return { p, c: col };
     const flute = i % 2 ? 1 : -1, side = i === Math.round(n / 4) || i === Math.round((3 * n) / 4);
@@ -143,11 +143,11 @@ export function wearing(M, s, Q, K, body) {
     if (long) {
       /* a dress or a robe: close on the hips and the thigh, so that it lies on the lap of one who sits, and full
          from the knee to the ankle */
-      const dc = C(s.dress || s.surcoat || s.armour || s.tunic);
+      const dc = C(s.dress || s.surcoat || s.armour || s.tunic), up = (y) => (s.child && y < 0.76 ? 0.76 - (0.76 - y) * 0.68 : y);   /* (a girl's comes to the calf, and her stockings show; Session 3707) */
       skirt = hang({
-        K: [[1.06, 0.142, 0.098, 0.096], [0.99, 0.168, 0.118, 0.122], [0.9, 0.19, 0.131, 0.138], [0.76, 0.202, 0.134, 0.146], [0.6, 0.212, 0.14, 0.154], [0.45, 0.23, 0.156, 0.172], [0.3, 0.25, 0.178, 0.194], [0.17, 0.27, 0.2, 0.216], [0.15, 0.272, 0.202, 0.218]],
+        K: [[1.06, 0.142, 0.098, 0.096], [0.99, 0.168, 0.118, 0.122], [0.9, 0.19, 0.131, 0.138], [0.76, 0.202, 0.134, 0.146], [0.6, 0.212, 0.14, 0.154], [0.45, 0.23, 0.156, 0.172], [0.3, 0.25, 0.178, 0.194], [0.17, 0.27, 0.2, 0.216], [0.15, 0.272, 0.202, 0.218]].map((r) => [up(r[0]), r[1], r[2], r[3]]),
         nf: 9, sub: 1, amp: (y) => lerp(0.02, 0.085, sm(0.95, 0.2, y)), w: wLong, ragged: 0.006, inside: [0.1, 0.24], shut: true,
-        col: (y, fold, p) => (y < 0.172 ? mul(trim, 0.9 + 0.1 * fold) : mul(worn(dc, p, 0.09), 0.86 + 0.24 * fold - 0.05 * sm(0.5, 0.2, y))),
+        col: (y, fold, p) => (y < up(0.172) ? mul(trim, 0.9 + 0.1 * fold) : mul(worn(dc, p, 0.09), 0.86 + 0.24 * fold - 0.05 * sm(0.5, 0.2, y))),
       });
     } else if (s.skirt === 'tunic') {
       const Kc = s.coat ? TUNIC.slice(0, 4).concat([[0.72, 0.211, 0.153, 0.16], [0.63, 0.218, 0.158, 0.167], [0.6, 0.22, 0.16, 0.169], [0.568, 0.221, 0.161, 0.17]]) : s.child ? TUNIC.slice(0, 4).concat([[0.72, 0.21, 0.152, 0.159], [0.635, 0.217, 0.157, 0.165], [0.62, 0.218, 0.158, 0.166]]) /* (a child's smock comes to the knee) */ : TUNIC, edge = s.coat ? C(s.coat) : trim, hemTop = s.coat ? 0.6 : s.child ? 0.64 : 0.75;
