@@ -85,6 +85,7 @@ import { PALACE } from './coast-palace.js';
 import { AVENUE } from './coast-avenue.js';
 import { GARDENS } from './coast-gardens.js';
 import { HILL } from './coast-hill.js';
+import { FOUNTAIN } from './coast-fountain.js';   /* the square at the hill's foot, where water's jump is earned (Session 3810) */
 import { OLDTOWN } from './coast-oldtown.js';
 import { BASINS } from './coast-basins.js';
 import { RIVER } from './coast-river.js';
@@ -108,7 +109,7 @@ import { SKYLINE } from './coast-skyline.js';
 import { LAMPS, lightUp } from './coast-lamps.js';
 import { DANGER } from './coast-danger.js';   /* the camps, the packs and the finds (Session 3755) */
 
-export const COAST_PARTS = [KIT, PALACE, AVENUE, GARDENS, HILL, OLDTOWN, BASINS, RIVER, PORTCLARE, SHIPS, SCARP, PLAIN, ISLE,
+export const COAST_PARTS = [KIT, PALACE, AVENUE, GARDENS, HILL, FOUNTAIN, OLDTOWN, BASINS, RIVER, PORTCLARE, SHIPS, SCARP, PLAIN, ISLE,
   QUARRY, OAKWOOD, HEADLAND, WRECK, ROOMS_PALACE, ROOMS_CHURCH, ROOMS_CITY, ROOMS_PORT, FOLK, GUARDS, SOUNDS, SKYLINE, LAMPS, DANGER];
 COAST_PARTS.forEach(part);
 const all = (k) => COAST_PARTS.flatMap((p) => p[k] || []), have = (k) => COAST_PARTS.filter((p) => p[k]);
