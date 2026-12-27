@@ -48,7 +48,7 @@ function paint(T) {
 }
 function build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), root = new THREE.Object3D(), fine = new THREE.Group(); root.name = 'coast:hill'; fine.name = 'coast:hill:fine';
-  buildWalls(m); buildLanes(m); buildStair(m); const court = buildCourt(m, root), D = houses(g, zone), V = villas(g, zone), trees = plant(root, fine, zone, { roofAt: (x, z) => Math.max(D.roofAt(x, z), V.roofAt(x, z)) });
+  buildWalls(m); buildLanes(g, zone); buildStair(m); const court = buildCourt(m, root), D = houses(g, zone), V = villas(g, zone), trees = plant(root, fine, zone, { roofAt: (x, z) => Math.max(D.roofAt(x, z), V.roofAt(x, z)) });
   for (let i = 10; i < RIDE.length - 6; i += 16) { const q = RIDE[i], s = i < LEG.a[1] ? -1 : i < LEG.b[1] ? 1 : -1, x = q.x - q.tz * s * 4.7, z = q.z + q.tx * s * 4.7; if (Math.abs(x - H.STAIR.x) > 8) m.lantern(x, q.y, z); }
   const q = m.meshes('coast:hill'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; fine.add(q.d); root.add(q.f); q.f.castShadow = q.f.visible = false; root.add(fine); g.add(root);
   /* fine within 95 m of it, plain beyond */
@@ -66,7 +66,7 @@ export const HILL = {
   views: [{ jump: 'coast-hill', name: 'The mages’ hill, from the Court' }],
   jumps: (kit) => ({
     'coast-hill': { name: 'The Gilded Coast: the mages’ hill', what: 'at the foot of the great stair, late in the afternoon. The stair goes straight up over three hanging terraces; the lane to its left winds up between the villas. At the top is the mages’ round court', hour: 16.2, zone: 'coast', say: 'Climb the stair, then go on to the tower with the gold ring.', at: kit.facing(430, -462, 430, -520), pitch: -0.16, setup: powers(kit) },
-    'coast-mages': { name: 'The Gilded Coast: the mages’ court', what: 'in the mages’ round court as the light goes. A stair winds up the outside of the tower to a gallery over the whole city, and something is left on the very top for whoever can leap to it', hour: 18.1, zone: 'coast', say: 'Climb the outside of the tower.', at: kit.facing(356, -606, 330, -616), pitch: -0.3, setup: powers(kit) },
+    'coast-mages': { name: 'The Gilded Coast: the mages’ court', what: 'in the mages’ round court as the light goes. A stair winds up the outside of the tower to a gallery over the whole city, and something is left on the very top for whoever can leap to it', hour: 18.1, zone: 'coast', say: 'Climb the outside of the tower.', at: kit.facing(350, -607.5, 330, -616), pitch: -0.3, setup: powers(kit) },
     'coast-mages-tower': { name: 'The Gilded Coast: the top of the mages’ tower', what: 'on the gallery of the mages’ tower at dusk, forty metres over their court, with the gold ring lit above you', hour: 18.2, zone: 'coast', say: 'Look over the city, then glide down to it.', at: kit.facing(GALLERY.at[0], GALLERY.at[2], GALLERY.at[0] + 20, GALLERY.at[2] + 60), y: GALLERY.y + 0.1, setup: powers(kit) },
   }),
 };

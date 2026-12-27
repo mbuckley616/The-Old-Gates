@@ -5,6 +5,8 @@
 import * as H from './coast-hill-plan.js';
 import { SURF } from './kit.js';
 import { C, look, lathe } from './coast-gardens-kit.js';
+import { pave } from './coast-paving.js';
+import { STREETS } from './coast-plan.js';
 const UP = 0.06, BACK = 4.9;                                 /* the slab’s height over the land, and how far it covers behind a face */
 
 /* a box between two points of the ground, `t` thick, its foot and head following them: drawn as four faces */
@@ -51,11 +53,10 @@ export function buildWalls(m) {
     if (X - gap - L > 0.2) parapet(m, [[L, y(L), z], [X - gap, y(X - gap), z]]); if (R - X - gap > 0.2) parapet(m, [[X + gap, y(X + gap), z], [R, y(R), z]]); }
 }
 
-/* the lanes: gravel, with a band of setts down the middle of the ride */
-export function buildLanes(m) {
-  const ribbon = (L, o0, o1, up, hex, surf, i0 = 0, i1 = L.length - 1) => { m.p.ink(hex, surf, 0.04); for (let i = i0 + 1; i <= i1; i++) { const a = L[i - 1], b = L[i], P = (q, o) => [q.x - q.tz * o, q.y + up, q.z + q.tx * o]; look(m.p, P(a, o0), P(b, o0), P(b, o1), P(a, o1), 0, 1, 0); } };
-  for (const L of [H.RIDE, H.CROWN, H.SHORE]) { const h = L.half, e = L === H.RIDE ? L.length - 2 : L.length - 1; for (const s of [-1, 1]) { ribbon(L, s * 1.5, s * (h - 0.3), 0.05, C.gravel, SURF.plain, 0, e); ribbon(L, s * (h - 0.3), s * h, 0.1, C.light, SURF.plain, 0, e); } ribbon(L, -1.5, 1.5, 0.06, C.flag, SURF.slab, 0, e); }
-  for (const L of [H.DOWN, H.UPPATH]) ribbon(L, -1.1, 1.1, 0.05, C.gravel, SURF.plain);
+/* the lanes, and this side of the Court’s street with the yard at the stair’s foot: the city’s own paving (coast-paving.js) */
+export function buildLanes(g, zone) {
+  const way = (L, n = 3) => ({ pts: H.line(L, 0, L.length - 1, n), wide: L.half * 2 });
+  pave(g, zone, { id: 'hill:lanes', kind: 'gravel', within: [112, 668, -676, -470], cut: [{ x: H.M.x, z: H.M.z, r: 44.3 }], ways: [{ ...STREETS.avenue[2], kind: 'slab' }, { box: [407, 453, -488.4, -476], kind: 'slab' }, way(H.RIDE), way(H.CROWN), way(H.SHORE), { ...way(H.DOWN, 2), wide: 2.4 }, { ...way(H.UPPATH, 2), wide: 2.4 }] });
 }
 
 /* the great stair: four flights between solid cheeks, and at the second landing two seats that look back at the fountain */
