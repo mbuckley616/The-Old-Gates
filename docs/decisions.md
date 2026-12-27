@@ -6,6 +6,18 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Children's faces, and the glide (local, 2026-12-27, 06:38 to 06:44 UTC; the control room)
+**Does the busy square still run smoothly with everyone in the new look?** (Session 3674.)
+**Michael:** Not right. "Everything looks fine and runs smoothly - but children's faces look too adult. They need to be more round and
+soft." *In hand:* Session 3707, the children alone.
+**Does gliding feel loose enough now?** (Session 3677.)
+**Michael:** Not right. "I'd like to still be able to 'sprint' in each direction, but otherwise this is great! Let's fix the cape/cloak
+on the forward glide though. We previously had decided to anchor it to the arms, but that was before it became a removable item. It
+just needs to flap around semi realistically like it does in all other directions now." So the cloak is no longer the wing: his
+earlier choice is withdrawn. *In hand:* Session 3701.
+**Is the wait to open a link short enough? Does the flood door make sense?** (Sessions 3669 and 3678.)
+**Michael:** Yes to both (taps, no notes).
+
 ### The Gilded Coast, the sea, and the end of the first act (local, 2026-12-27, 03:45 to 04:25 UTC; the control room)
 **What should you never forget about this city?** (DECISION #3203; `docs/regions/gilded-coast.md`.) A, the palace is the bridge:
 ships sail under it and you walk through it to cross town; B, the palace on a hill; C, hanging gardens.
