@@ -3,7 +3,8 @@
    and on, two domed houses in the ring, and the tower with the golden ring in the middle. A stair winds up the tower’s
    outside to the gallery; the head, where the ring stands, is reached by a leap and nothing else. The rings turn, very slowly,
    and by dusk they have a light of their own.
-   THE DOORS TO ROOMS (piece 19), all shut now: `DOORS` below, each with its place and the way it faces */
+   THE DOORS TO ROOMS (piece 19, coast-rooms-church.js): `DOORS` below, each with its place and the way it faces, and the one off
+   the gallery, `TOWER.door` */
 import { G } from '../game/ctx.js';
 import * as H from './coast-hill-plan.js';
 import { SURF } from './kit.js';
@@ -27,6 +28,10 @@ export const DOORS = [...HOUSES.map((h) => ({ id: h.name, x: X + Math.cos(h.a) *
 const R = { shaft: 8.2, in: 8.3, out: 10.5, gal: 12.2, head: 7 };
 /* the winding stair, which ends at the south: looking over the city */
 const ST = { y0: TOP + UP, y1: TOP + 38, end: Math.PI / 2, slope: 0.53 }; ST.turn = (ST.y1 - ST.y0) / (ST.slope * 9.4); ST.start = ST.end - ST.turn;
+/* the tower's windows: [the angle, the middle's height over the court], where the stair does not cross them; and the door off the
+   gallery into the room at the top (piece 19, coast-mages-tower.js) */
+const crossed = (a, h) => { let q = a - ST.start; while (q > 0) q -= TAU; q += TAU; for (; q <= ST.turn; q += TAU) if (Math.abs(q * 9.4 * ST.slope - h) < 3.4 || Math.abs(q * 9.4 * ST.slope - h + 0.5) < 3.2) return true; return false; };
+export const TOWER = { x: X, z: Z, y: TOP + UP, gallery: ST.y1 + 0.02, wins: [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [7, 19, 29.4].map((h) => [(i + 0.5) / 8 * TAU, h])).filter(([a, h]) => !crossed(a, h)), door: 5 / 16 * TAU };
 export const GALLERY = { y: ST.y1, at: at(ST.end + 0.35, 10.4, ST.y1) }, HEAD = { y: TOP + 42.6 }, RING = { y: TOP + 53.4, r: 9.2 };
 
 function bastion(m) {
@@ -65,7 +70,7 @@ function rotunda(m, h) {
   const { s, zone } = m, [x, , z] = at(h.a, RC, 0), r = h.r, y0 = TOP + UP, y1 = TOP + 11, face = h.a + Math.PI;
   lathe(s.ink(C.stone, SURF.slab, 0.04), x, y0 - 0.2, z, [[r + 0.35, 0], [r + 0.35, 1], [r, 1.05], [r, 10.2]], 32, 0.8); lathe(s.ink(C.light, SURF.plain, 0.04), x, y1 - 1, z, [[r, 0], [r + 0.3, 0.1], [r + 0.3, 0.6], [r + 0.75, 0.95], [r + 0.75, 1.2], [r - 0.1, 1.25]], 32);
   lathe(s.ink(TILE, SURF.plain, 0.1), x, y1, z, dome(r - 0.05, 6, 0.2, 8).slice(0, 8), 32, 0.8); lathe(s.ink(C.light, SURF.plain, 0.04), x, y1 + 5.9, z, [[1.9, 0], [1.9, 0.4], [1.3, 0.5], [1.3, 2.3], [1.7, 2.5], [1.7, 2.7]], 12); lathe(s.ink(GILT, SURF.plain, 0.03), x, y1 + 8.6, z, [...dome(1.5, 1.3, 0, 4), [0.12, 1.3], [0.05, 2.5], [0, 2.6]], 10);
-  for (let i = 0; i < 12; i++) { const a = face + (i + 0.5) / 12 * TAU, p = [x + Math.cos(a) * r, z + Math.sin(a) * r]; s.ink(C.light, SURF.plain, 0.04).box(p[0], y0 + 5, p[1], 0.32, 5.1, 0.2, yawOf(a)); if (i === 11 || i === 0) continue; const w = face + i / 12 * TAU, q = (o) => [x + Math.cos(w) * o, z + Math.sin(w) * o], u = q(r + 0.02), v = q(r + 0.04); s.ink(C.light, SURF.plain, 0.03).box(u[0], y0 + 5.2, u[1], 0.95, 2.7, 0.12, yawOf(w)); s.ink(0x2b3440, SURF.window, 0.02).box(v[0], y0 + 5.2, v[1], 0.68, 2.4, 0.14, yawOf(w)); }
+  for (let i = 0; i < 12; i++) { const a = face + (i + 0.5) / 12 * TAU, p = [x + Math.cos(a) * r, z + Math.sin(a) * r]; s.ink(C.light, SURF.plain, 0.04).box(p[0], y0 + 5, p[1], 0.32, 5.1, 0.2, yawOf(a)); if (i === 0) continue; const w = face + i / 12 * TAU, q = (o) => [x + Math.cos(w) * o, z + Math.sin(w) * o], u = q(r + 0.02), v = q(r + 0.04); s.ink(C.light, SURF.plain, 0.03).box(u[0], y0 + 5.2, u[1], 0.95, 2.7, 0.12, yawOf(w)); s.ink(0x2b3440, SURF.window, 0.02).box(v[0], y0 + 5.2, v[1], 0.68, 2.4, 0.14, yawOf(w)); }
   const d = (o) => [x + Math.cos(face) * o, z + Math.sin(face) * o], q = d(r + 0.1), y = yawOf(face), p = d(r + 0.18); s.ink(C.light, SURF.plain, 0.04).box(q[0], y0 + 2.3, q[1], 1.75, 2.45, 0.3, y).box(q[0], y0 + 4.95, q[1], 2.1, 0.2, 0.5, y); s.ink(0x4a5f6b, SURF.wood, 0.05).box(p[0], y0 + 1.9, p[1], 1.15, 1.95, 0.28, y); s.ink(GILT, SURF.plain, 0.02).box(...[d(r + 0.48)].flatMap((e) => [e[0], y0 + 1.9, e[1]]), 0.05, 0.22, 0.03, y);
   const st = d(r + 1.1); s.ink(C.light, SURF.plain, 0.04).box(st[0], y0 + 0.1, st[1], 2.3, 0.12, 0.8, y); zone.floor(st[0], st[1], 2.3, 0.8, y, y0 + 0.22); zone.box(q[0], q[1], 1.75, 0.45, y, TOP - 1, y0 + 5.1);
   zone.circle(x, z, r + 0.1, TOP - 14, y1 + 0.2); for (let i = 0; i < 8; i++) { const f = zone.floor(x, z, r * 0.924 + 0.5, (r + 0.5) * 0.383, i * Math.PI / 8, (lx, lz) => { const k = Math.min(1, Math.hypot(lx, lz) / (r - 0.05)); return y1 + 0.2 + Math.sqrt(1 - k * k) * 6; }); f.high = false; } zone.circle(x, z, 1.6, y1 + 4, y1 + 9.8);
@@ -75,7 +80,7 @@ function tower(m) {
   lathe(s.ink(C.stone, SURF.slab, 0.04), X, y0 - 0.2, Z, [[R.shaft, 0], [R.shaft, g - y0 + 0.2]], 40, 0.82); zone.circle(X, Z, R.shaft, TOP - 2, g - 0.1);
   s.ink(C.light, SURF.plain, 0.04); for (const y of [TOP + 13.5, TOP + 26]) skirt(s, R.shaft + 0.1, y, y + 0.7, 0, TAU, 40); s.ink(C.light, SURF.carved, 0.03); skirt(s, R.shaft + 0.08, TOP + 32.4, TOP + 34.6, 0, TAU, 40);
   /* windows, where the stair does not cross them */
-  for (let i = 0; i < 8; i++) for (const h of [7, 19, 29.4]) { const a = (i + 0.5) / 8 * TAU, w = [0].some(() => { let q = a - ST.start; while (q > 0) q -= TAU; q += TAU; for (; q <= ST.turn; q += TAU) if (Math.abs(q * 9.4 * ST.slope - h) < 3.4 || Math.abs(q * 9.4 * ST.slope - h + 0.5) < 3.2) return true; return false; }); if (w) continue; const p = at(a, R.shaft, 0), v = at(a, R.shaft + 0.06, 0); s.ink(C.light, SURF.plain, 0.03).box(p[0], TOP + h, p[2], 0.75, 1.9, 0.16, yawOf(a)); s.ink(0x2b3440, SURF.window, 0.02).box(v[0], TOP + h, v[2], 0.48, 1.6, 0.16, yawOf(a)); }
+  for (const [a, h] of TOWER.wins) { const p = at(a, R.shaft, 0), v = at(a, R.shaft + 0.06, 0); s.ink(C.light, SURF.plain, 0.03).box(p[0], TOP + h, p[2], 0.75, 1.9, 0.16, yawOf(a)); s.ink(0x2b3440, SURF.window, 0.02).box(v[0], TOP + h, v[2], 0.48, 1.6, 0.16, yawOf(a)); }
   { const p = at(0, R.shaft, 0), v = at(0, R.shaft + 0.1, 0); s.ink(C.light, SURF.plain, 0.03).box(p[0], TOP + 2, p[2], 1.5, 2.1, 0.25, yawOf(0)); s.ink(0x4a5f6b, SURF.wood, 0.05).box(v[0], TOP + 1.7, v[2], 1.0, 1.7, 0.24, yawOf(0)); }
   /* the stair round it: a tread every 17 cm, a cheek outside, and brackets under */
   const n = Math.round((g - y0) / 0.17), da = ST.turn / n, dy = (g - y0) / n; for (let i = 0; i < n; i++) { const a = ST.start + i * da, b = a + da, y = y0 + (i + 1) * dy, lo = y - 0.75; const T = m.t.ink(C.flag, SURF.plain, 0.08); look(T, at(a, R.in - 0.15, y), at(b, R.in - 0.15, y), at(b, R.out, y), at(a, R.out, y), 0, 1, 0); look(T, at(a, R.in - 0.15, y - dy), at(a, R.out, y - dy), at(a, R.out, y), at(a, R.in - 0.15, y), Math.sin(a), 0, -Math.cos(a), 0.72, 0.9);
@@ -90,6 +95,7 @@ function tower(m) {
     if (over) { const u = at(a, R.out + 0.4, g + 0.02), v = at(b, R.out + 0.4, g + 0.02); bar(s, u, v, 0.2, 0, 0.9); zone.wall(u[0], u[2], v[0], v[2], 0.24, g - 0.3, g + 0.92); } if (i % 2 === 0 && !over) { const w = at(a, 10.2, 0); s.ink(C.stone, SURF.plain, 0.04).box(w[0], g - 0.95, w[2], 0.2, 0.55, 1.9, yawOf(a), 0.6); } }
   /* the lantern over it, and the head the ring stands on */
   lathe(s.ink(C.light, SURF.plain, 0.04), X, g, Z, [[R.head - 0.6, 0], [R.head - 0.6, 3.4], [R.head + 0.2, 3.9], [R.head + 0.5, 4.4], [R.head + 0.5, 4.6], [0, 4.61]], 32, 0.85); zone.circle(X, Z, R.head - 0.5, g - 1, HEAD.y - 0.7); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const p = at(a, R.head - 0.56, 0); s.ink(0x2b3440, SURF.window, 0.02).box(p[0], g + 1.8, p[2], 0.8, 1.35, 0.1, yawOf(a)); zone.floor(X, Z, R.head + 0.4, (R.head + 0.4) * 0.4, i * Math.PI / 8, HEAD.y + 0.01); } zone.circle(X, Z, R.head + 0.4, HEAD.y - 0.7, HEAD.y - 0.05);
+  { const a = TOWER.door, p = at(a, R.head - 0.58, 0), v = at(a, R.head - 0.5, 0); s.ink(C.light, SURF.plain, 0.03).box(p[0], g + 1.42, p[2], 0.86, 1.42, 0.16, yawOf(a)); s.ink(0x4a5f6b, SURF.wood, 0.05).box(v[0], g + 1.28, v[2], 0.64, 1.26, 0.14, yawOf(a)); s.ink(GILT, SURF.plain, 0.02).box(...[at(a, R.head - 0.34, 0)].flatMap((e) => [e[0], g + 1.2, e[2]]), 0.05, 0.14, 0.03, yawOf(a)); }
   s.ink(TILE, SURF.plain, 0.1); ring(s, 0, R.head - 0.5, HEAD.y + 0.02, 0, TAU, 24); lathe(s.ink(GILT, SURF.plain, 0.03), X, HEAD.y, Z, [[2.2, 0], [2.2, 0.3], [1.2, 0.7], [0.7, 1.6]], 12); zone.circle(X, Z, 1.4, HEAD.y - 0.5, HEAD.y + 1.6);
 }
 
