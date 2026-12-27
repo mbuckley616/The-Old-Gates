@@ -65,11 +65,11 @@ export class Deck {
   // ---- what its zone asks of it (world/collide.js, actors/actor.js), in the world's terms
   /* the ground at a point for feet at that height, or `g`. The planks may lean: which plank is under the point depends a
      little on how high the plank is, so it is asked twice */
-  ground(x, z, feet, g) {
+  ground(x, z, feet, g, drop = 0) {
     if (this.far(x, z)) return g;
     const top = feet > 1e5, e = this.m.elements; let y = top ? this.pos.y + this.low : feet, best = -1e9;
     for (let i = 0; i < 3; i++) {
-      const l = _l.set(x, y, z).applyMatrix4(this.inv), f = this.body.groundAt(l.x, l.z, top ? 1e9 : l.y + (feet - y)); if (f < -1e8) return g;
+      const l = _l.set(x, y, z).applyMatrix4(this.inv), f = this.body.groundAt(l.x, l.z, top ? 1e9 : l.y + (feet - y), drop); if (f < -1e8) return g;
       /* straight up or down from the point to the plank's own plane */
       const up = f - l.y; y += up / e[5]; best = y; if (Math.abs(up) < 0.1) break;
     }
