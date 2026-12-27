@@ -22,6 +22,7 @@ const STALLS = [
   { id: 'south-pots', name: 'Pots', title: south, look: 'pots', sells: ['clay_pot'], buys: ['clay_pot'] },
   { id: 'south-roots', name: 'Roots and Greens', title: south, look: 'roots and greens', sells: ['turnips', 'apple'], buys: TAKES.food },
   { id: 'south-clothes', name: 'Old Clothes', title: south, look: 'old clothes', sells: ['sack_cape', 'striped_cloak', 'hide_cloak', 'leather_cap', 'leather_jerkin', 'leather_greaves', 'hide_gauntlets'] },   /* takes anything */
+  { id: 'south-pan', name: 'Hot Food', title: south, look: 'hot food', sells: ['pie', 'bread', 'fish'], buys: TAKES.food },
   { id: 'south-baskets', name: 'Baskets', title: south, look: 'baskets', sells: ['basket'], buys: ['basket'] },
 ];
 const ROOMS = [
@@ -41,6 +42,6 @@ let stands = null, of = null;
 addSellers('coast', [...STALLS, ...ROOMS], (add) => {
   if (G.zone === 'coast') {
     const F = G.coastfolk; if (!F || !F.on) return; if (of !== F) { of = F; stands = F.people.filter((c) => c.o.sells); }
-    for (const c of stands) if (!c.hide && !(c.scared > 0)) add(c.o.sells === 'raft' ? 'raft-' + raftKind(+c.stay.raft.slice(5)) : c.o.sells, across(c), 2.9);
+    for (const c of stands) if (!c.hide && (c.stay || c.there) && !(c.scared > 0)) add(c.o.sells === 'raft' ? 'raft-' + raftKind(+c.stay.raft.slice(5)) : c.o.sells, across(c), 2.9);
   } else for (const r of ROOMS) { const s = atCounter(r); if (s) add(r.id, s, 3.3); }
 });

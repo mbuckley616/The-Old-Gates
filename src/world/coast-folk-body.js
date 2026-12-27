@@ -73,6 +73,7 @@ MORE.scythe = (B, w, bar) => { bar([0, 0.42, 0], [0, -0.92, 0], 0.017, 0x7a5a36)
 const hold = (at, set, hand, rot) => ({ at, set, hand, rot });
 for (const k of ['parasol', 'parasol2', 'parasol3']) CARRY[k] = hold([0.17, 1.16, -0.2], null, (P) => { P.rw = 1; P.rh.set(0.17, 1.12, -0.2); P.rd.set(0, 1, 0); }, [0.06, 0, -0.1]);
 CARRY.jar = hold([0.24, 1.56, 0.02], [0.45, 0.2, -0.2], (P) => { P.rw = 1; P.rh.set(0.33, 1.6, -0.05); P.rd.set(-0.3, 0.9, 0); });
+CARRY.tabor = { at: [0, 0, 0], hand() {} };
 CARRY.crook = hold([0.33, 0, -0.26], [0.33, 0, -0.26], (P) => { P.rw = 1; P.rh.set(0.33, 1.16, -0.25); P.rd.set(0, 0, -1); });
 
 /* ---------------- what they do ----------------
@@ -101,6 +102,37 @@ Object.assign(POSE, {
   play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
   sway(P, t) { P.lean = 0.1 + 0.1 * Math.sin(t * 0.7); P.twist = 0.18 * Math.sin(t * 0.9); P.head = -0.2 + 0.12 * Math.sin(t * 0.6); P.rw = 1; P.rh.set(0.32, 1.0 + 0.1 * Math.sin(t), -0.2); P.rd.set(0, 0, -1); },
 });
+/* the south court's (Session 3786). What is on there at this moment (the bar of the tune, where the bowl is, a cheer) is `G.coastfolk.court` (coast-court-life.js) */
+const court = () => (G.coastfolk && G.coastfolk.court) || null, two = (P, x, y, z) => { P.rw = P.lw = 1; P.rh.set(x, y, z); P.lh.set(-x, y, z); };
+Object.assign(POSE, {
+  /* a quarrel over a price: one has the floor, points, throws up both hands; the other shakes their head with their arms folded, and then it is their turn */
+  argue(P, t, c) {
+    const on = Math.sin(G.t * 0.7 + c.pair) * c.turn > 0; if (!on) { POSE.arms(P, t); P.head = -0.02; P.twist = 0.1 * Math.sin(t * 3.4); P.lean = -0.05; return; }
+    const u = (t * 0.42) % 1, up = smooth(0.55, 0.68, u) * (1 - smooth(0.9, 1, u)), jab = Math.max(0, Math.sin(t * 7)) * (1 - up); P.rw = 1; P.rh.set(0.16 + 0.24 * up, 1.22 + 0.32 * up, -0.42 - 0.13 * jab + 0.12 * up); P.rd.set(0, up, -1); P.lw = 1; P.lh.set(-0.24 - 0.16 * up, 1.06 + 0.46 * up, -0.2 - 0.1 * up); P.lean = 0.13 - 0.14 * up; P.twist = 0.1 * jab; P.head = 0.04;
+  },
+  /* hands together on the tune's beat, the knees giving a little with it */
+  clap(P, t, c) { const k = court() ? court().beat : (t * 1.86) % 1, w = 0.03 + 0.15 * Math.sin(Math.PI * k), soft = c.i % 4 === 1; two(P, w, (soft ? 1.12 : 1.26) + (c.i % 3) * 0.03, -0.32); P.rd.set(0, 0.8, -0.6); P.crouch = 0.05 * (1 - Math.sin(Math.PI * k)); P.twist = 0.07 * Math.sin(G.t * 1.17 + (c.i % 2) * 0.4); P.lean = 0.03; },
+  /* a pipe in the left hand and a stick in the right for the drum at the hip, and his foot going */
+  pipe(P, t) { const k = court() ? court().beat : (t * 1.86) % 1, hit = Math.exp(-7 * k); P.lw = P.rw = 1; P.lh.set(-0.045, 1.345 + 0.008 * Math.sin(t * 17), -0.265); P.rh.set(0.1, 1.05 + 0.13 * (1 - hit), -0.33); P.rd.set(-0.4, -0.5, -0.8); P.lean = 0.03 + 0.03 * Math.sin(G.t * 1.17); P.twist = 0.09 * Math.sin(G.t * 1.17); P.head = -0.05; P.crouch = 0.04 * hit; },
+  /* hand in hand with whoever is across from them */
+  dance(P, t, c) { const k = court() ? court().beat : (t * 1.86) % 1, h = Math.abs(Math.sin(Math.PI * k)); two(P, 0.27, 1.2 + 0.06 * h, -0.33); P.rd.set(0, 0.2, -1); P.crouch = 0.09 * (1 - h); P.twist = 0.1 * Math.sin(G.t * 1.17 + c.i); P.lean = -0.04; },
+  run(P, t, c) { const k = Math.sin(t * 9); P.rw = P.lw = 0.8; P.rh.set(0.24, 1.1 + 0.1 * k, -0.2 - 0.1 * k); P.lh.set(-0.24, 1.1 - 0.1 * k, -0.2 + 0.1 * k); if (c.spot && c.spot.n === 1) { P.rw = 1; P.rh.set(0.12, 1.24, -0.45); } P.lean = 0.16; },
+  /* over a wide pan: stirred round, and now and then a ladleful handed across */
+  ladle(P, t) { const u = (t / 7) % 1, k = smooth(0.6, 0.72, u) * (1 - smooth(0.86, 0.96, u)), a = t * 2.4; P.rw = P.lw = 1; P.rh.set(0.1 + 0.09 * Math.cos(a) * (1 - k) + 0.14 * k, 1.16 + 0.12 * k, -0.42 + 0.06 * Math.sin(a) * (1 - k) - 0.14 * k); P.rd.set(0, -0.5, -0.8); P.lh.set(-0.2, 1.05, -0.36); P.lean = 0.17; P.twist = -0.16 * k; P.head = -0.24 + 0.26 * k; },
+  warm(P, t, c) { const r = 0.02 * Math.sin(t * 8) * Math.max(0, Math.sin(t * 0.5 + c.i)); two(P, 0.13, 1.03 + r, -0.4); P.rd.set(-0.4, 0.6, -0.8); P.lean = 0.15; P.head = -0.16; },
+  /* at the strip: arms folded while it runs, a hand up when it lies well */
+  watch(P, t, c) { const q = court(), k = q && q.cheer > 0 ? Math.min(1, q.cheer * 2.5) : 0; if (k <= 0) { if (c.i % 3 === 1) { P.rw = P.lw = 0.9; P.rh.set(0.23, 1.0, 0.02); P.lh.set(-0.23, 1.0, 0.02); P.rd.set(-0.5, -0.4, 0.5); } else POSE.arms(P, t); P.head = -0.16; P.lean = 0.05; return; } const w = 0.06 * Math.sin(t * 13); P.rw = 1; P.rh.set(0.3, 1.2 + 0.52 * k + w, -0.12); P.rd.set(0, 1, 0); if (c.i % 2) { P.lw = 1; P.lh.set(-0.3, 1.2 + 0.5 * k - w, -0.12); } P.crouch = 0.06 * Math.abs(Math.sin(t * 6.5)); P.head = 0.08; },
+  /* the one who throws: he weighs it, swings, lets it go low, and stays bent watching it */
+  bowl(P, t) {
+    const u = court() ? court().bowl : 9, down = smooth(1.9, 2.7, u) * (1 - smooth(4.2, 5.2, u)), back = smooth(1.9, 2.4, u) * (1 - smooth(2.55, 2.85, u)), out = smooth(2.6, 2.95, u) * (1 - smooth(3.6, 4.6, u)), w = u < 1.9 ? 0.03 * Math.sin(t * 4) : 0;
+    P.rw = 1; P.rh.set(0.22, 1.1 + w - 0.42 * down + 0.3 * out, -0.3 + 0.62 * back - 0.24 * out); P.rd.set(0, -0.3, -1); P.lw = 1; P.lh.set(-0.2, 1.02 - 0.3 * down, -0.18); P.crouch = 0.42 * down; P.lean = 0.06 + 0.36 * down; P.head = 0.1 * down - 0.1;
+  },
+});
+for (const k of ['argue', 'clap', 'pipe', 'dance', 'run', 'ladle', 'warm', 'bowl']) BUSY.add(k); PAIRED.add('argue');
+MORE.pipe = (B, w, bar, drum) => { bar([0, 0.13, 0.09], [0, -0.17, -0.1], 0.013, 0x6b4a2c); };
+MORE.tabor = (B, w, bar, drum) => { drum(0.03, 0.8, 0.95, -0.27, 0.12, 0.12, 0x8a3a30, 14); drum(0.03, 0.95, 0.965, -0.27, 0.127, 0.127, 0xd8c9a0, 14); drum(0.03, 0.785, 0.8, -0.27, 0.127, 0.127, 0xb98a4a, 14); bar([0.1, 0.96, -0.24], [0.13, 1.36, -0.08], 0.008, 0x5c4028, 5); bar([-0.04, 0.96, -0.22], [-0.13, 1.36, -0.08], 0.008, 0x5c4028, 5); };
+MORE.ladle = (B, w, bar) => { bar([0, 0.12, 0.06], [0, -0.22, -0.13], 0.011, 0x7a5a36); B.ellipsoid([0, -0.24, -0.15], [0.05, 0.03, 0.05], 0x5a4426, w, { ws: 7, hs: 4 }); };
+Object.assign(PROPS, { pipe: 'pipe', ladle: 'ladle' });
 for (const k of ['bench', 'doze', 'meal', 'fish', 'fill', 'rail', 'wash', 'reap', 'feed']) BUSY.add(k);
 PAIRED.add('sell'); PAIRED.add('chat');
 /* what is in their hands only while they are at it: drawn from where the hands have come to */
