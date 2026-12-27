@@ -15,7 +15,7 @@ import { Mesher, SURF } from './kit.js';
 import { U, HEAD } from '../render/shared.js';
 import { coalbed } from './ironhaven-hammers-fire.js';
 import { faces } from './ironhaven-lowtown-draw.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 
 export const W = { oak: 0x4a3322, oak2: 0x3b281a, oak3: 0x5c4129, board: 0x6a4d31, board2: 0x5e432b, board3: 0x755738, dark: 0x1c140d, lime: 0x9c9078, lime2: 0x8a7f69, stone: 0x6b665d, stone2: 0x5a554d, dress: 0xa09a8e, brick: 0x5e3a2d, iron: 0x1d1e21, iron2: 0x33363b,
   brass: 0x9a7634, copper: 0x8a4a28, pewter: 0x74777a, gold: 0xb08c38, crimson: 0x5c1a17, blue: 0x243a5c, green: 0x2f4a36, cream: 0xcfc4a4, flame: 0xffc070, wax: 0xd8caa0, clay: 0x8a4f32, bottle: 0x27402c, bread: 0xa8763c, cheese: 0xc49a3e, leaf: 0x3c5226, straw: 0xb7a05a, leather: 0x4a2c1b, steel: 0x8d9298, coal: 0x161414 };

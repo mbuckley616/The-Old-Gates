@@ -35,6 +35,7 @@ const TOWNS = [
   ['vale', -40, 150, 88], ['vale', 290, 350, 62],
   ['deepwood', 335, 385, 72], ['deepwood', 496, -905, 46], ['deepwood', -170, -430, 26],
   ['ironhaven', 0, -300, 300],
+  ['coast', 400, -420, 330], ['coast', 440, 130, 240], ['coast', 430, 720, 160],
 ];
 export const inTown = (zone, x, z) => TOWNS.some((t) => t[0] === zone && Math.hypot(x - t[1], z - t[2]) < t[3]);
 
