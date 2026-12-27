@@ -18,7 +18,7 @@ import { Bodies } from './bodies.js';   /* the shapes of bodies, cut on a thread
 import { Actor } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { buildFigure, LEVELS, fairOf } from './figure.js';
-import { HAT, HAT_DY, sunk } from './figure-over.js'; export { HAT, HAT_DY };
+import { HAT, HAT_DY, sunk } from './figure-shape.js'; export { HAT, HAT_DY };
 import { cloakOf } from './cloaks.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
@@ -122,7 +122,7 @@ function let1(g, L) { const s = g[L]; if (--s.n <= 0) { s.n = 0; if (s.geo) s.ge
    head `HS` times the size the hat was drawn for. It is laid into the new body's own geometry, near and far, as it is
    laid into the old one's, so a person dressed is still one draw; such a geometry is that person's alone (`o.id`).
    The figure's first nineteen bones are rig.js's in rig.js's order, so the hat's weights mean the same on both */
-/* (how it is laid in, and the hair drawn in under a hat by `o.under(HS)`, the hat's hollow: actors/figure-over.js) */
+/* (how it is laid in, and the hair drawn in under a hat by `o.under(HS)`, the hat's hollow: actors/figure-shape.js) */
 function own(e) {
   if (!e.o.over) return null; if (e.dress) return e.dress; const g = sunk(e.o.over(HAT)), at = {}; for (const k in g.attributes) at[k] = g.attributes[k].array;
   return (e.dress = { over: { at, index: g.index.array }, under: e.o.under ? e.o.under(HAT) : null });

@@ -51,14 +51,14 @@ export function lookOf(id, name) {
   return { L, w, h, o };
 }
 
-/* the hollow of a hat, for the hair under it (actors/figure-over.js, `tuck`): its middle at the brim, in the hat's own numbers */
+/* the hollow of a hat, for the hair under it (actors/figure-shape.js, `tuck`): its middle at the brim, in the hat's own numbers */
 const CROWN = { cap: [[0.012, 1.735, 0.014], [0.086, 0.076, 0.103]], felt: [[0, 1.744, 0.012], [0.091, 0.096, 0.107]], straw: [[0, 1.748, 0.012], [0.094, 0.072, 0.109]] };   /* (inside the hat's flat faces, not its round) */
 function crown(w, big = 1, kid = null) {
   if (kid) { const u = crown(w, big), hug = !!(w.coif || w.kerchief); return u && ((hs) => ({ ...u(hs), HS: hs * big, kid, hug })); }
   const k = ['cap', 'felt', 'straw'].find((n) => w[n]);
   if (k) { const [c, r] = CROWN[k]; return (hs) => { const HS = hs * big; return ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) }); }; }
   if (!w.coif && !w.kerchief) return undefined;
-  /* a coif or a kerchief wraps the whole head (`wrap`, actors/figure-over.js) */
+  /* a coif or a kerchief wraps the whole head (`wrap`, actors/figure-shape.js) */
   return (hs) => { const HS = hs * big; return { c: [0, 1.548 + (1.71 - 1.56) * HS, 0.02 * HS], r: [0.092 * HS, 0.111 * HS, 0.113 * HS], HS, wrap: true }; };
 }
 

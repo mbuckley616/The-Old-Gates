@@ -5,7 +5,7 @@ import { footed } from '../render/feet.js';
 import { lambert, RIM, mergeGeos } from '../render/shared.js';
 import { gearHeld, gearHood, gearHand, gearLeg, gearCoat } from './gear.js';   /* the better gear's own shapes (Session 3591) */
 
-import { HUMAN_BONES } from './bones.js'; import { Builder } from './builder.js'; export { HUMAN_BONES, Builder };
+import { HUMAN_BONES, Builder } from './builder.js'; export { HUMAN_BONES, Builder };
 
 
 export function makeSkeleton(defs) {
