@@ -27,7 +27,7 @@ import { clamp, damp, lerp, smooth } from '../core/util.js';
 const Q = THINGS.fog, V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), N = SHIPS.length;
 /* metres: how wide the bank is from its middle and how high; `thick`: how much of it there is to a metre (a hull is half gone at 15 of them and gone at 35).
    `light`: how many metres take two thirds off a lantern; `bell`: seconds between one stroke of your ship's and the next */
-export const BANK = { r: 230, h: 52, thick: 0.05, light: 34, bell: 7 };
+export const BANK = { r: 230, h: 66, thick: 0.06, light: 34, bell: 7 };
 /* a plank that goes: seconds from the crack, once you are off it, until it falls */
 const GOES = 0.9;
 /* the ropes that hold them to one another: [ship, x, y, z] in the raft's plan, twice */
@@ -90,7 +90,7 @@ export const Fog = {
     const n = N + 1, g = this.pg = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     /* a small bright flame, and the fog lit round it. (No depth is written; the fog between is taken off it here, not in the shader) */
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 } },
-      vertexShader: 'attribute vec2 aLit; uniform float uPx; varying float vK; varying float vC; void main(){ vec4 q = viewMatrix * modelMatrix * vec4(position, 1.0); float d = max(-q.z, 0.3); vK = aLit.x; float s = clamp(aLit.y / d * uPx, 6.0 * uPx, 900.0); vC = clamp(0.055 * aLit.y / d * uPx, 1.6, 40.0) / s; q.z += min(0.35, d * 0.3); gl_Position = projectionMatrix * q; gl_PointSize = aLit.x > 0.0 ? s : 0.0; }',
+      vertexShader: 'attribute vec2 aLit; uniform float uPx; varying float vK; varying float vC; void main(){ vec4 q = viewMatrix * modelMatrix * vec4(position, 1.0); float d = max(-q.z, 0.3); vK = aLit.x; float s = clamp(aLit.y / d * uPx, 6.0 * uPx, 900.0); vC = clamp(0.055 * aLit.y / d * uPx, 1.6, 40.0) / s; q.xyz *= 1.0 - min(0.3, d * 0.3) / d; gl_Position = projectionMatrix * q; gl_PointSize = aLit.x > 0.0 ? s : 0.0; }',
       fragmentShader: 'varying float vK; varying float vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || vK <= 0.0) discard; float e = max(1.0 - r, 0.0), c = exp(-r * r / (vC * vC)) * 2.4 + e * e * e * 0.30 + e * e * 0.05; gl_FragColor = vec4(vec3(1.0, 0.66, 0.32) * c * vK, 1.0); }' })); this.points.frustumCulled = false; this.points.renderOrder = 9; this.points.name = 'sea:fog:lamps'; this.root.add(this.points);
     this.lamps = this.ships.map((s, i) => ({ s, v: new V3(...s.row.lamp), k: 0, glow: { zone: 'sea', x: 0, y: 0, z: 0, glow: true, r: 0.12, reach: 12, dark: 0.55, color: [1, 0.62, 0.3], phase: i } })); this.mine = { zone: 'sea', x: 0, y: 0, z: 0, glow: true, r: 0.12, reach: 13, color: [1, 0.66, 0.34] };
   },
@@ -150,7 +150,7 @@ export const Fog = {
   /* ---------------- the ways up out of the water ---------------- */
   /* the net at whose foot a body is: in the water, or on what lies alongside and is a good deal lower */
   net(p) {
-    const wet = p.wet > 0.6; let best = null, bd = 1e9; for (const s of this.ships) { if (s.d.far(p.pos.x, p.pos.z)) continue; const l = s.d.local(p.pos, _c); for (const u of s.row.ups) { const out = (l.x - u.x) * u.e, along = Math.abs(l.z - u.z); if (out < -0.5 || out > (wet ? 2 : 2.1) || along > 1.7 || (!wet && l.y > u.top - 1.2)) continue; const d = Math.abs(out) + along; if (d < bd) { bd = d; best = { s, u }; } } } return best;
+    const wet = p.wet > 0.6; let best = null, bd = 1e9; for (const s of this.ships) { if (s.d.far(p.pos.x, p.pos.z)) continue; const l = s.d.local(p.pos, _c); for (const u of s.row.ups) { const out = (l.x - u.x) * u.e, along = Math.abs(l.z - u.z); if (out < -0.5 || out > (wet ? 2 : 2.45) || along > 1.7 || (!wet && l.y > u.top - 1.2)) continue; const d = Math.abs(out) + along; if (d < bd) { bd = d; best = { s, u }; } } } return best;
   },
   prompt() {
     const p = G.player; if (!this.pinned || p.mode !== 'move' || p.down || p.act || p.dead || this.up) return null;
@@ -161,7 +161,7 @@ export const Fog = {
   /* pushing at one is asking for it, as it is at your own ship's rungs */
   reach(dt) {
     const p = G.player, mv = this.mv || (this.mv = [0, 0]); if (p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.6 || p.grounded) || G.paused || !G.control || !Input.move(mv)) { this.push = 0; return; } const n = this.net(p); if (!n) { this.push = 0; return; }
-    const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], a = n.s.row.yaw, into = -n.u.e * (wx * Math.cos(a) - wz * Math.sin(a)), l = n.s.d.local(p.pos, _c); this.push = into > 0.5 && Math.abs(l.z - n.u.z) < 1.15 && p.vel.x ** 2 + p.vel.z ** 2 < 6 ? this.push + dt : 0; if (this.push > (p.wet > 0.6 ? 0.33 : 0.45)) { this.push = 0; this.climb(n); }
+    const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], a = n.s.row.yaw, into = -n.u.e * (wx * Math.cos(a) - wz * Math.sin(a)), l = n.s.d.local(p.pos, _c), W = this.stood || (this.stood = [0, 0]), still = Math.hypot(p.pos.x - W[0], p.pos.z - W[1]) < 1.3 * dt; W[0] = p.pos.x; W[1] = p.pos.z; this.push = into > 0.5 && Math.abs(l.z - n.u.z) < 1.15 && (still || p.wet > 0.6) ? this.push + dt : 0;   /* (brought up against something: his speed says nothing of that) */ if (this.push > (p.wet > 0.6 ? 0.33 : 0.45)) { this.push = 0; this.climb(n); }
   },
   climb({ s, u }) { const p = G.player; this.up = { s, u, at: 0 }; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = s.row.yaw + u.e * Math.PI / 2; const w = s.d.world(u.x + u.e * 0.42, 0, u.z, _c), y = Math.max(p.pos.y, s.y - 1.1); if (p.wet > 0.4) say('step_water', p.pos, 0.8); this.pull(w.x, p.pos.y + 0.02 < y ? y : p.pos.y + 0.12, w.z, 0.4); },
   pull(x, y, z, secs) { const p = G.player; p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs }; },
@@ -185,7 +185,8 @@ export const Fog = {
   light(k, u) {
     if (!this.made) return; const g = U.uFogColor.value, l = g.r * 0.3 + g.g * 0.55 + g.b * 0.15, night = U.uNight.value, m = this.k, C = U.uMurkC.value, s = U.uSunColor.value;
     const warm = (1 - m) * (1 - night) * 0.1; C.setRGB(lerp(g.r, l, 0.62) * 1.1 + s.r * warm, lerp(g.g, l * 1.015, 0.62) * 1.1 + s.g * warm, lerp(g.b, l * 1.04, 0.62) * 1.1 + s.b * warm); C.r = Math.max(C.r, 0.016); C.g = Math.max(C.g, 0.021); C.b = Math.max(C.b, 0.029);
-    if (m <= 0) return; k.sun.intensity *= 1 - 0.86 * m; s.multiplyScalar(1 - 0.86 * m); u.uSunDisc.value *= 1 - m; u.uGlow.value.multiplyScalar(1 - m); U.uAirGlow.value.y *= 1 - m; k.hemi.intensity *= 1 + 0.35 * m;
+    if (m <= 0) return; for (const c of [u.uZenith, u.uHorizon, u.uAway, u.uCloudLit, u.uCloudDark]) c.value.lerp(C, m);   /* (what the water shows of the sky) */
+    k.sun.intensity *= 1 - 0.86 * m; s.multiplyScalar(1 - 0.86 * m); u.uSunDisc.value *= 1 - m; u.uGlow.value.multiplyScalar(1 - m); U.uAirGlow.value.y *= 1 - m; k.hemi.intensity *= 1 + 0.35 * m;
   },
 };
 /* your own ship's light: over her stern rail */

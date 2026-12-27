@@ -110,7 +110,7 @@ export const SHIPS = [
       /* the gap in her side: broken planks round it, and daylight */
       M.ink(0x8a8064, SURF.wood, 0.2); for (let i = 0; i < 9; i++) { const y = 0.95 + i * 0.22, e = i % 2, z = e ? -2.72 : -0.42, w = h.P(-0.12, y, 1); spar(M, [w[0], y, z], [w[0] + (h.R() - 0.5) * 0.3, y + (h.R() - 0.5) * 0.12, z + (e ? 1 : -1) * (0.2 + h.R() * 0.35)], 0.07, 0.01, 4); }
       h.cask(-1.9, 6.4, 0.72).cask(-2.5, 5.7, 0.72, 0.9).cask(-2.2, -4.9, 0.72).cask(1.9, 5.9, 0.72, 0.95); h.block(1.6, 1.6, 0.6, 0.5, 0.72, 0.8, 0x5f5840, 0.4); M.ink(0x45412f, SURF.wood); beam(M, [-0.4, 0.8, -8.3], [0.3, 0.8, 7.4], 0.2, 0.14);
-      h.mast(0, -3.4, 0.72, 7.4, 0.36, true); row.lamp = h.lamp(2.2, -3.75, 0.72, 1.7, 0);
+      h.mast(0, -3.4, 0.72, 7.4, 0.36, true); row.lamp = h.lamp(2.2, -3.75, 0.72, 1.7);
     } },
   { id: 'lighter', n: 9, x: 6, z: -30, yaw: 0, heavy: 1.3, nets: [[-1, 0.45], [1, -0.1]],   /* a flat working barge with a windlass and a derrick: somebody's work, left */
     s: { L: 18, B: 6.4, fore: [7, 0.4], aft: 0.88, decks: [[-1, 1, 0.96]], rail: 0.34, curl: [0.5, 0.3, 4], keel: 1.0, n: 5, weed: 0.5, gaps: [[-1, -0.62, -0.42], [1, 0.42, 0.72]], ink: { hull: 0x574c3c, dark: 0x3e3529, wet: 0x2d3326, band: 0x574c3c, deck: 0x7b6c55, cap: 0x352c20 } },
@@ -128,7 +128,7 @@ export const SHIPS = [
       for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const t = -0.56 + i * 0.155, p = h.P(t, 4.6, e); M.ink(0x231f1b, SURF.wood).box(p[0], 4.5, t * 15, 0.05, 0.34, 0.4); M.ink(0x7a3d30, SURF.wood).box(p[0] + e * 0.1, 5.02, t * 15, 0.13, 0.05, 0.44); }
       h.block(0.4, 4.8, 1.5, 1.9, 6, 1.75, 0x5b4c3a); M.ink(0x2a2520, SURF.wood).box(0.4, 7.82, 4.8, 1.75, 0.07, 2.15); h.block(0.2, -3.2, 1.2, 1.3, 6, 0.45); h.block(-2.1, 0.8, 0.7, 1.9, 6, 0.8, 0x6d6250); h.cask(2.9, -1.2, 6).coil(2.4, -4.4, 6.02);
       { M.ink(0x3a3128, SURF.wood); spar(M, [0, 7.4, -14.6], [0, 10.4, -20.5], 0.24, 0.1, 8); M.ink(OLD, SURF.cloth); line(M, [0, 10.2, -20.3], [0, 20, -7.9], 0.025); }
-      row.lamp = h.lamp(2.2, -10.6, 7.1, 1.6, 0);
+      row.lamp = h.lamp(2.2, -10.6, 7.1, 1.6);
     } },
   { id: 'cutter', n: 11, x: 5.6, z: -4.5, yaw: -Math.PI / 2, heavy: 1, nets: [],   /* the newest by far: this year's paint, this year's rope, her great boom swung out, and her lamp burning */
     s: { L: 20, B: 6.2, fore: [2.2, 0.7], aft: 0.72, decks: [[-1, 0.3, 1.75], [0.3, 1, 2.6]], rail: 0.55, curl: [0.75, 0.3, 3], keel: 1.9, n: 8, band: [6], rake: 0.8, weed: 0, frame: 1.2, plank: 0.3, ink: { hull: 0x27443c, dark: 0x5d4326, wet: 0x7d4a30, band: 0xc9a453, deck: 0xc4a673, cap: 0x7a5630, castle: 0xc9bfa2, inside: 0xc2b795 } },
@@ -150,6 +150,8 @@ export const YARD = [[3.6, 5.35, 3.9], [-9.9, 5.35, 3.9]];
 export const BOOM = [[0.25, 2.75, -2.6], [16.6, 10.0, -2.6]];
 /* one of them drawn and made solid */
 export function raise(row, M, D) {
+  /* a face that comes to a point at her stem has no first side to take its way of facing from, and shows as a black speck: it is begun from another corner */
+  const quad = M.quad; M.quad = function (a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, ...w) { const n = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], u = r[0] - p[0], v = r[1] - p[1], t = r[2] - p[2]; return Math.hypot(y * t - z * v, z * u - x * t, x * v - y * u); }; if (n(a, b, d) > 1e-5) return quad.call(this, a, b, c, d, ka, kb, kc, kd, ...w); return n(c, d, b) > 1e-5 ? quad.call(this, c, d, a, b, kc, kd, ka, kb) : this; };
   const H = [].concat(row.s).map((s) => hulk(M, D, { ...s, id: row.id, seed: row.n })), h = H[H.length - 1]; row.fit(M, D, h, row);
   /* the ways up her sides: where each is, and where one who has climbed it stands */
   row.ups = row.nets.map(([e, t]) => { const q = e < 0 ? H[0] : h, z = t * q.L, p = q.P(t, q.railY(t, e), e); q.net(e, t); return { e, z, x: p[0], in: p[0] - e * 0.75, top: Math.max(q.railY(t, e), row.deck || 0) + 0.02 }; });

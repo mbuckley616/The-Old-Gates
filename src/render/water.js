@@ -142,7 +142,7 @@ void main(){
     float big = texture2D(noiseTex, run * vec2(0.008, 0.016) + uTime * vec2(0.0, -0.008)).r, mid = texture2D(noiseTex, run * vec2(0.022, 0.11) + uTime * vec2(0.004, -0.05)).g, fine = texture2D(noiseTex, at * 0.37 + uTime * vec2(0.03, 0.02)).b;
     float s = top + (big - 0.5) * 0.7 + (mid - 0.5) * 1.1, from = mix(1.2, 0.84, uSwell.y), near = 1.0 - smoothstep(60.0, 420.0, dist);
     float lip = smoothstep(from, from + 0.3, s) * mix(0.75, smoothstep(0.25, 0.6, fine + 0.25 * mid), near), lace = smoothstep(from - 0.45, from + 0.2, s) * smoothstep(0.5, 0.72, fine) * near * 0.45;
-    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15);
+    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */);
   }
 #endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);

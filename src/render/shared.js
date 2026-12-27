@@ -64,7 +64,7 @@ vec4 murkOn(vec3 V, float dist, vec3 sun){
     rise = (n - heapAt(p + sun * 16.0)) * off;
   }
   t1 = min(t1, dist); float tau = uMurk.w * -(C * (t1 - t0) + B * (t1 * t1 - t0 * t0) + A * (t1 * t1 * t1 - t0 * t0 * t0) / 3.0);
-  float k = (1.0 - exp(-pow(max(tau, 0.0), 1.6))) * thin; vec3 c = uMurkC * mix(1.0, 0.86 + 0.24 * n + 1.1 * rise, off);
+  float k = (1.0 - exp(-pow(max(tau, 0.0), 1.6))) * thin; vec3 c = uMurkC * mix(1.0, 0.8 + 0.34 * n + 1.7 * rise, off);
   return vec4(c, clamp(k, 0.0, 1.0));
 }
 `;

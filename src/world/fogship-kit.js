@@ -93,7 +93,7 @@ export function hulk(M, D, s) {
     /* a boarding net down her side: the way up out of the water (`nets`, world/fogbank.js) */
     net(e, t, wide = 0.8, ink = OLD) { const z = t * L, top = railY(t, e) + 0.06, foot = -0.7, N = Math.round((top - foot) / 0.42), at = (u, y) => { const q = P(clamp((z + u) / L, -0.99, 0.99), y, e); return [q[0] + e * 0.09, y, z + u]; }; M.ink(ink, SURF.cloth, 0.1); for (let i = 0; i <= 4; i++) { const u = lerp(-wide, wide, i / 4); let p = at(u, top); for (let k = 1; k <= N; k++) { const q = at(u, lerp(top, foot, k / N)); line(M, p, q, 0.022); p = q; } } for (let k = 0; k <= N; k++) { const y = lerp(top, foot, k / N); line(M, at(-wide, y), at(wide, y - 0.03), 0.02); } line(M, [at(0, top)[0] - e * 0.5, top - 0.02, z - wide], at(-wide, top), 0.03); line(M, [at(0, top)[0] - e * 0.5, top - 0.02, z + wide], at(wide, top), 0.03); return h; },
     /* a lantern on a post, dark until it is lit. The flame's place is answered */
-    lamp(x, z, y, up = 1.75, arm = 0) { M.ink(C.dark, SURF.wood).box(x, y + up / 2 + 0.2, z, 0.055, up / 2 + 0.2, 0.055); b.circle(x, z, 0.1, y, y + up).soft = true; const X_ = x + arm, Y = y + up; if (arm) beam(M, [x, y + up + 0.38, z], [X_, y + up + 0.38, z], 0.03, 0.03); lantern(M, X_, Y, z); return [X_, Y + 0.02, z]; },
+    lamp(x, z, y, up = 1.75, arm = 0.3) { M.ink(C.dark, SURF.wood).box(x, y + up / 2 + 0.2, z, 0.055, up / 2 + 0.2, 0.055); b.circle(x, z, 0.1, y, y + up).soft = true; const X_ = x + arm, Y = y + up; if (arm) beam(M, [x, y + up + 0.38, z], [X_, y + up + 0.38, z], 0.03, 0.03); lantern(M, X_, Y, z); return [X_, Y + 0.02, z]; },
   };
   return h;
 }
