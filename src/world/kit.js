@@ -42,6 +42,12 @@ export class Mesher {
     let R = this._run; const i = this._at; if (i + ROW > R.length) R = this._more();
     R[i] = v.x; R[i + 1] = v.y; R[i + 2] = v.z; R[i + 3] = _n.x; R[i + 4] = _n.y; R[i + 5] = _n.z; R[i + 6] = _col.r * k; R[i + 7] = _col.g * k; R[i + 8] = _col.b * k; R[i + 9] = s; R[i + 10] = sway; this._at = i + ROW;
   }
+  /* one corner as it is given, neither placed by the mesher nor lit: for what works out its own (a turned thing, a limb). Three make a face */
+  corner(x, y, z, nx, ny, nz, r, g, b, surf = this.surf, sway = 0) {
+    const o = this._own; if (o) { o.p.push(x, y, z); o.n.push(nx, ny, nz); o.c.push(r, g, b); o.s.push(surf, sway); return; }
+    let R = this._run; const i = this._at; if (i + ROW > R.length) R = this._more();
+    R[i] = x; R[i + 1] = y; R[i + 2] = z; R[i + 3] = nx; R[i + 4] = ny; R[i + 5] = nz; R[i + 6] = r; R[i + 7] = g; R[i + 8] = b; R[i + 9] = surf; R[i + 10] = sway; this._at = i + ROW;
+  }
   _more() {
     const was = this._run; if (was === none) return (this._run = room());
     const R = new Float64Array(was.length * 2); R.set(was); giveBack(was); return (this._run = R);

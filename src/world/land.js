@@ -484,6 +484,7 @@ export function maskAt(x, z, ch) {
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
 export function forestAt(x, z) { return R.forest(x, z); }
+const TURN = FIELDS.flatMap((fd) => [Math.cos(-fd.rot), Math.sin(-fd.rot)]);
 /* (`h`, the ground's height there, is handed in by a neighbour that asks while its own land is the one loaded) */
 function valeForest(x, z, h = heightAt(x, z)) {
   if (h < 0.9 || h > 235) return 0;
@@ -501,8 +502,8 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - Quarry.bare(x, z);                                                     // the old quarry (Session 3506)
   f *= 1 - Rath.bare(x, z);                                                       // the ring fort (Session 3551)
   f *= 1 - Swallow.bare(x, z);                                                    // the swallow hole (Session 3559)
-  for (const fd of FIELDS) {
-    const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
+  if (f > 0) for (let i = 0; i < FIELDS.length; i++) {
+    const fd = FIELDS[i], c = TURN[i * 2], s = TURN[i * 2 + 1], dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
     f *= 1 - smooth(8, 0, Math.max(Math.abs(lx) - fd.hx, Math.abs(lz) - fd.hz));
   }
@@ -515,7 +516,7 @@ function maskBRow(j) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
-    const meadow = smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h - high);
+    const meadow = f === 1 || h <= 1.5 || h - high >= 140 ? 0 : smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h - high);
     maskB[k] = f * 255; maskB[k + 1] = meadow * 255; maskB[k + 2] = smooth(2.2, 0.4, h) * 255; maskB[k + 3] = 255;
   }
 }
