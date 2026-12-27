@@ -42,6 +42,8 @@ export const BASINS = {
   id: 'basins', order: 7, replaces: ['basin-houses', 'canals', 'canal-boats'],
   land: [{ box: BOX, y: ground }],
   clear: [{ box: [480, 700, -30, 290] }],
+  /* the shipyard's trodden ground, to the wall that shuts it off (coast-basins-life.js, `yardLitter`) */
+  paint(T) { const Q = [[500, 260], [522, 257.5], [575, 257], [630, 257.5], [655, 256], [656, 287], [496, 287]]; T.grass(Q); T.fill(Q, '#a83c00', 1.5); T.grass([[496, 287.4], [656, 287.4], [656, 290], [496, 290]]); },
   names: [[580, 130, 112, 'The Basins']],
   build(g, zone) {
     const add = (M, name, far) => { const m = M.mesh('coast:basins:' + name); if (far) near(g, m, ...far); else g.add(m); return m; };
@@ -62,7 +64,7 @@ export const BASINS = {
     return {
       'coast-basins': { name: 'The Gilded Coast: the canals', what: 'on a quay in the low part of the capital, by the sea, on a sunny morning. Its streets are water: swim them, walk the quays, leap to the roofs. The great jump and the glide are yours', hour: 10, zone: 'coast', say: 'The streets here are water. Swim, walk or take the roofs.', at: kit.facing(560, 52, 600, 64), y: 3.06, setup },
       'coast-basins-bluff': { name: 'The Gilded Coast: over the canals', what: 'on a terrace under the old town in the late afternoon, over the low quarter by the sea: its roofs, its bridges, its canals and boats all below you. For leaping and gliding down to', hour: 16.8, zone: 'coast', say: 'Leap, glide, and pick somewhere to land.', at: kit.facing(485.4, 137, 560, 130), y: 22.06, pitch: 0.16, setup },
-      'coast-basins-dusk': { name: 'The Gilded Coast: the canals at dusk', what: 'on an old wooden bridge over a canal as the lamps come on. A mooring rope below runs in under the quay, where nothing seems to be', hour: 19.6, zone: 'coast', say: 'Whose rope is that, down by the water?', at: kit.facing(580, 212.4, 582, 200), y: 3.68, pitch: 0.3, setup },
+      'coast-basins-dusk': { name: 'The Gilded Coast: the canals at dusk', what: 'on an old wooden bridge over a canal as the lamps come on. A mooring rope below runs in under the quay, where nothing seems to be', hour: 18.7, zone: 'coast', say: 'Whose rope is that, down by the water?', at: kit.facing(580, 212.4, 582, 200), y: 3.68, pitch: 0.3, setup },
     };
   },
 };

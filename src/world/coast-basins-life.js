@@ -92,6 +92,21 @@ function ropewalk(M) {
   M.ink(C.wood, S.wood).blk(K.hx - 2.8, 0.45, 0, 0.7, 0.2, 0.45); for (const u of [-9, 1, 10]) coil(M, u, 0, 1.7, 0.42);
 }
 
+/* what lies about the yard: small boats hauled out, a saw trestle with its log, planks set up to season, the pitch pot, and
+   the low wall that shuts it off from the strand's grass, open in two places */
+export const GATES = [[538, 541.4], [618, 624]];
+function yardLitter(M) {
+  const R = M.R, ashore = (x, z, yaw, o) => { M.at(x, TOP + 0.95, z, yaw); hull(M, { sheer: 0.35, deck: 0.3, ...o }, R); M.at(x, TOP, z, yaw).ink(C.wood2, S.wood, 0.08); for (const k of [-0.5, 0.5]) M.box(0, 0.12, k * o.len / 2, o.beam * 0.5, 0.12, 0.13); for (const k of [-0.25, 0.3]) for (const w of [-1, 1]) M.bar([w * o.beam * 0.62, 0, k * o.len], [w * o.beam * 0.42, 1.05, k * o.len], 0.06); };
+  ashore(533, 263, 0.35, { len: 6.4, beam: 1.9, band: 0x4f7488 }); ashore(541.5, 266.5, 0.2, { len: 7.4, beam: 2.1, band: 0xa8432f }); ashore(646, 268.5, 1.35, { len: 6.8, beam: 2, band: 0x5e7a4e });
+  /* the saw trestle: a log up on two frames, half cut into boards, dust under it */
+  M.at(565.5, TOP, 261.5, 0.25).ink(C.wood2, S.wood, 0.08); for (const u of [-1.7, 1.7]) { for (const w of [-1, 1]) M.bar([u, 0, w * 0.8], [u, 1.75, w * 0.2], 0.08); M.box(u, 1.62, 0, 0.09, 0.09, 0.55); } M.ink(0xa88a5e, S.wood, 0.1).log(0, 1.98, 0, 0.27, 2.9, 9); M.ink(C.iron).box(0.5, 1.7, 0, 0.02, 0.85, 0.09).box(0.5, 2.6, 0, 0.03, 0.03, 0.35); M.sol(0, 1.1, 0, 2.8, 1.12, 0.4); M.ink(0xd2b27c, S.thatch, 0.1).lump(0.4, 0.02, 0, 1.3, 0.16, 0.8, 9, 4, 0.1);
+  /* planks standing on edge against a rail, and lying crossed to dry */
+  for (const [x, z, yaw] of [[612, 259.8, 0.06], [571, 281.5, -0.05]]) { M.at(x, TOP, z, yaw); for (let r = 0; r < 6; r++) { M.ink(pick(R, [0xb09266, 0xa08258, 0xbc9e70]), S.wood, 0.1); for (let i = -2; i <= 2; i++) M.box(r % 2 ? 0 : i * 0.95, 0.09 + r * 0.17, r % 2 ? i * 0.42 : 0, r % 2 ? 2.3 : 0.09, 0.07, r % 2 ? 0.19 : 1.05); } M.sol(0, 0.52, 0, 2.3, 0.52, 1.05); }
+  /* the pitch pot on its stones */
+  M.at(590.5, TOP, 279.8); M.ink(0x7a746a, S.plain, 0.1); for (let i = 0; i < 6; i++) M.lump(Math.cos(i * 1.05) * 0.62, 0.1, Math.sin(i * 1.05) * 0.62, 0.24, 0.2, 0.2, 6, 4); M.ink(C.iron).drum(0, 0.28, 0, 0.36, 0.5, 0.55, 10, false); M.ink(0x15120f).drum(0, 0.6, 0, 0.44, 0.44, 0.06, 10, true); M.post(0, 0, 0, 0.6, 0.85, true); barrel(M, 1.5, 0, 0.3); barrel(M, 1.7, 0, -0.6, 0.9);
+  /* the wall */
+  let a = 495; for (const [b, c] of [...GATES, [655, 655]]) { const n = Math.round((b - a) / 5); for (let i = 0; i < n; i++) { const w = (b - a) / n, u = a + w * (i + 0.5), h = 0.43 + R() * 0.05; M.at(u, TOP, 287.2).ink(pick(R, [C.stone, 0xd0be96, 0xdccca6]), S.stone, 0.05).box(0, h - 0.1, 0, w / 2, h + 0.1, 0.24, 0, 0.88); M.ink(C.cope, S.slab, 0.05).box(0, h * 2 + 0.05, 0, w / 2 + 0.01, 0.06, 0.3); M.sol(0, h, 0, w / 2, h + 0.1, 0.27); } for (const x of c > b ? [b, c] : [b]) M.at(x, TOP, 287.2).ink(C.stone, S.plain, 0.05).blk(0, 0.7, 0, 0.32, 0.8, 0.32).ink(C.cope).box(0, 1.56, 0, 0.4, 0.09, 0.4); a = c; }
+}
 /* ---------------- everywhere ---------------- */
 export function life(M, houses) {
   const R = rng('coast:basins:life'), lit = []; M.R = R;
@@ -102,7 +117,7 @@ export function life(M, houses) {
   nets(M, 584, 201, P, 3.2); nets(M, 663, 206 - 12, P / 2, 5); nets(M, 502.2, 142, P / 2, 5); nets(M, 636, 24, 0.4, 5); nets(M, 640, 256, 0, 6); nets(M, 664 - 1.6, 246, P / 2, 5);
   baskets(M, 660.6, 200.5, 0.4, true); baskets(M, 503.4, 146.6, 1, true); handcart(M, 572, 98, 1.4); handcart(M, 610, 174, -1.7); handcart(M, 634, 262, 2.6); handcart(M, 508, 24, 1.1); anchor(M, 505, 44, 0.5); anchor(M, 655, 262, 1.9); anchor(M, 562, 24.6, 1.3);
   sheet(M, 510, 268, 0.12, 4.4, C.sail); sheet(M, 521, 274, 0.12, 4.4, 0xb8674a); sheet(M, 509, 279.5, 0.12, 4.4, 0xe0cfa4);
-  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); M.at(0, 0, 0);
+  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); yardLitter(M); M.at(0, 0, 0);
   /* washing over the terraces' arches and between the poles of the high one */
   for (const [z0, z1, x, y] of [[46, 56, 490.4, 15.2], [66, 77, 490.4, 15.2], [146, 158, 490.2, 15.2], [176, 187, 484.6, 25.2], [70, 82, 484.6, 25.2], [204, 214, 490.4, 15.2]]) { for (const z of [z0, z1]) M.at(x, y - 3.2, z).ink(C.grey, S.wood).cyl(0, 0, 0, 0.07, 0.05, 3.3, 6, true, false); washing(M, [x, y, z0], [x, y, z1], 0.45); }
   /* pots of green and benches on the terraces; a trellis with a vine over a table on the bastion */
