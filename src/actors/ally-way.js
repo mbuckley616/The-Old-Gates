@@ -82,11 +82,12 @@ export function bodies(zone, x, z, y, r, fn, not) {
   }
 }
 
-const RINGS = [8, 9.5, 6.5, 11, 5, 3.6, 2.4], TURNS = [0.35, -0.35, 0, 0.75, -0.75, 1.2, -1.2, 1.57, -1.57, 2.3, -2.3, 3.14], CLOSE = [2.4, 1.7, 3.4, 1.2, 5];
+const RINGS = [8, 9.5, 6.5, 11, 5, 3.6, 2.4], TURNS = [0.35, -0.35, 0, 0.75, -0.75, 1.2, -1.2, 1.57, -1.57, 2.3, -2.3, 3.14], CLOSE = [2.4, 1.7, 3.4, 1.2, 5, 0.8];
 /* could he stand there: dry, level, clear of everything and everybody, and with a way to you */
 function fits(Z, x, z, p, r, me) {
   const e = Z.wide || 1000; if (Math.abs(x) > e || Math.abs(z) > e || (Z.solid !== undefined && Z.ground(x, z) >= Z.solid)) return null;
-  const g = Z.groundAt(x, z, p.pos.y + 0.9); if (Math.abs(g - p.pos.y) > 1.8 || g < wetAt(Z, x, z, g) - 0.25) return null;
+  /* (asked twice: a raised floor answers only to feet within 0.6 m over it, and asked at 0.9 alone every place upstairs was the storey below; Session 3815) */
+  const g = Math.max(Z.groundAt(x, z, p.pos.y + 0.9), Z.groundAt(x, z, p.pos.y + 0.3)); if (Math.abs(g - p.pos.y) > 1.8 || g < wetAt(Z, x, z, g) - 0.25) return null;
   if (Z.land && Z.solid === undefined && steepAt(Z, x, z, g)) return null;
   if (Z.resolve(_v.set(x, g, z), r + 0.06, g, 1.8)) return null;
   for (let i = 0; i < 4; i++) if (Z.groundAt(x + Math.cos(i * TAU / 4) * 0.55, z + Math.sin(i * TAU / 4) * 0.55, g) < g - 0.8) return null;
