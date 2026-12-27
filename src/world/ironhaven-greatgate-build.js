@@ -55,11 +55,14 @@ export function greatGate(F, o) {
   }
   return { S, W, solid };
 }
-/* a mesh with some of its faces left out: `keep(x, y, z)` of a face's middle. The first is put by, never changed */
-export function without(mesh, keep, name) {
-  const g0 = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry, P = g0.attributes.position.array, n = P.length / 9, on = [], K = g0.attributes.aSurf && g0.attributes.aSurf.array, O = new THREE.Vector3();   /* a kit mesh is built in the world's own metres, whatever its place is set to */
-  for (let i = 0; i < n; i++) { const k = i * 9; if (keep((P[k] + P[k + 3] + P[k + 6]) / 3 + O.x, (P[k + 1] + P[k + 4] + P[k + 7]) / 3 + O.y, (P[k + 2] + P[k + 5] + P[k + 8]) / 3 + O.z, K ? K[i * 6] : 0)) on.push(i); }
-  const g = new THREE.BufferGeometry(); for (const id in g0.attributes) { const A = g0.attributes[id], s = A.itemSize * 3, out = new A.array.constructor(on.length * s); on.forEach((i, j) => out.set(A.array.subarray(i * s, i * s + s), j * s)); g.setAttribute(id, new THREE.BufferAttribute(out, A.itemSize, A.normalized)); }
-  g.computeBoundingSphere(); const m = new THREE.Mesh(g, mesh.material); m.name = name; m.position.copy(O); m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; return m;
+/* an upright band of a ring, made solid: in columns, each in as many lengths as the stone has there (a break in it is a break),
+   and a floor along whatever of it faces up. `out(a)`: is it broken away at an angle from the right. `low`: where its foot is */
+export function band(zone, F, cy, low, r0, r1, d0, deep, out, floor = true) {
+  const n = Math.ceil(r1 * 2 / 1.1), w = r1 * 2 / n, q = 0.4;
+  const spans = (u) => { const L = []; let a = null; if (Math.abs(u) >= r1) return L; for (let y = low; ; y += q) { const r = Math.hypot(u, y - cy), on = r > r0 && r < r1 && !(out && out(Math.atan2(y - cy, u))); if (on && a === null) a = y; if (!on && a !== null) { L.push([a - q / 2, y - q / 2]); a = null; } if (y > cy + r1) break; } return L; };
+  for (let k = 0; k < n; k++) { const u = -r1 + (k + 0.5) * w, p = F(u, 0, d0 + deep / 2); for (const [a, b] of spans(u)) if (b - a > 0.6) zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, a <= low ? -1e9 : a, b - 0.5); }
+  if (!floor) return;
+  const N = Math.ceil(r1 * 2 / 0.3), T = [new Float32Array(N + 1).fill(-1e9), new Float32Array(N + 1).fill(-1e9)]; for (let i = 0; i <= N; i++) { const u = -r1 + i * 2 * r1 / N, L = spans(u).reverse(); L.slice(0, 2).forEach(([, b], k) => { const y = cy + Math.sqrt(Math.max(0, r1 * r1 - u * u)); T[k][i] = k === 0 && b > y - 0.6 ? y : b; }); }
+  const p = F(0, 0, d0 + deep / 2); for (const t of T) if (t.some((y) => y > low + 2)) { const f = zone.floor(p[0], p[2], r1, deep / 2, F.yaw, (u) => { const g = (u + r1) / (2 * r1) * N, i = Math.max(0, Math.min(N - 1, Math.floor(g))), a = t[i], b = t[i + 1]; return Math.abs(a - b) > 3 ? (g - i < 0.5 ? a : b) : a + (b - a) * (g - i); }); f.in = (u) => t[Math.max(0, Math.min(N, Math.round((u + r1) / (2 * r1) * N)))] > low; }
 }
 export { gateStone, Stone, Script };

@@ -49,7 +49,7 @@
    'pier'; V4 'deep' and `pale`, with `last`; V5 'dead'. */
 
 import { DEEPS } from './ironhaven-vault-deep.js';
-import { GREATGATE } from './ironhaven-greatgate.js';   /* two drafts of where the gate is, on their test links alone (Session 3712) */
+import { GREATGATE } from './ironhaven-greatgate.js';   /* water's great gate: its writing through the hall, and the gate itself at the bottom (Session 3788) */
 import { WAY } from './ironhaven-vault-way.js';
 import { WELL } from './ironhaven-vault-well.js';
 
