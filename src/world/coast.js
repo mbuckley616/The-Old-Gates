@@ -9,7 +9,7 @@
    after it (world/far.js), and nothing in the start may import one.
    The road in is shut on both sides until Ironhaven's story opens it (his A on #3205) */
 import { G } from '../game/ctx.js';
-import { rng, lerp, smooth, spline, fbm, clamp } from '../core/util.js';
+import { rng, lerp, smooth, spline, fbm, clamp, drain } from '../core/util.js';
 import * as Land from './land.js';
 import * as P from './coast-plan.js';
 import { IRONHAVEN } from './ironhaven.js';
@@ -65,7 +65,7 @@ const townD = (x, z) => Math.min(P.polyD(x, z, P.NORTH), P.polyD(x, z, P.SOUTH),
 /* ---------------- the ground's paint ----------------
    red is bare earth and road, green is paving and stony ground (no grass), blue is a crop */
 const pts = (a) => a.map(([x, z]) => ({ x, z }));
-function paint(g, { X, Z, stroke, disc, cut }) {
+function* paint(g, { X, Z, stroke, disc, cut }) {
   const line = (Q) => { g.beginPath(); Q.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); };
   const fill = (Q, col, blur = 1.2) => { const xs = Q.map((p) => X(p[0])), zs = Q.map((p) => Z(p[1])); cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), blur * 4 + 4, () => { g.filter = blur ? `blur(${blur}px)` : 'none'; g.fillStyle = col; line(Q); g.fill(); g.filter = 'none'; }); };
   /* a field's edge wanders and its corners are round, as a plough leaves them */
@@ -73,7 +73,7 @@ function paint(g, { X, Z, stroke, disc, cut }) {
   /* the Coast's own grass, for all of it under the cliff: a crop's gold laid thin over the green, so that a meadow is
      sunlit and dry and not a wood's; paler where hay stands, and green again in the damp hollows (Session 3724) */
   fill([[-575, -1016], [1016, -1016], [1016, 1016], [-575, 1016]], '#000040', 0);
-  { const R = rng('coast:meadows'); for (let i = 0; i < 150; i++) { const x = i < 120 ? R.range(-560, 640) : R.range(-520, -300), z = R.range(-880, 860), r = R.range(16, 52), k = R.range(0.45, 0.9), a = R() * 3.14, hay = R() < 0.62, Q = Array.from({ length: 14 }, (_, j) => { const t = j / 14 * 6.2832, q = r * R.range(0.8, 1.15), u = Math.cos(t) * q, v = Math.sin(t) * q * k; return [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]; }); fill(Q, hay ? '#000078' : '#000018', hay ? 3 : 7); } }
+  { const R = rng('coast:meadows'); for (let i = 0; i < 150; i++) { if (!(i % 25)) yield; const x = i < 120 ? R.range(-560, 640) : R.range(-520, -300), z = R.range(-880, 860), r = R.range(16, 52), k = R.range(0.45, 0.9), a = R() * 3.14, hay = R() < 0.62, Q = Array.from({ length: 14 }, (_, j) => { const t = j / 14 * 6.2832, q = r * R.range(0.8, 1.15), u = Math.cos(t) * q, v = Math.sin(t) * q * k; return [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]; }); fill(Q, hay ? '#000078' : '#000018', hay ? 3 : 7); } }
   /* (the plain draws its own fields: Session 3724) */
   if (!live('paint').some((p) => p.id === 'plain')) for (const F of P.FIELDS) fill(soft(F), '#0000ff'); for (const V of P.VINES) fill(V, '#500000');
   /* the strand between the city and the harbour town */
@@ -81,18 +81,18 @@ function paint(g, { X, Z, stroke, disc, cut }) {
   for (const k in P.ROADS) { const big = k === 'royale' || k === 'plain'; stroke(ROADS[k], big ? 8 : 5, '#700000', 2); stroke(ROADS[k], big ? 5 : 2.6, '#900000', 0.8); }
   stroke(pts(P.ZIG), 8, '#700000', 1.5); stroke(pts(P.ZIG), 5, '#900000', 0.8);
   /* the city: all of it paved but the gardens and the hill, whose streets alone are */
-  const stone = '#00b800', G0 = P.GARDENS;
+  yield; const stone = '#00b800', G0 = P.GARDENS;
   g.save(); g.beginPath(); g.rect(X(-10), Z(-474), X(480) - X(-10), Z(-240) - Z(-474)); g.rect(X(480), Z(-474), X(700) - X(480), Z(G0.z0) - Z(-474)); g.rect(X(480), Z(G0.z1), X(700) - X(480), 22); g.clip(); fill(P.NORTH, stone, 0); g.restore();
   g.save(); line(P.NORTH); g.clip(); g.beginPath(); g.rect(X(100), Z(-690), X(700) - X(100), Z(-474) - Z(-690)); g.clip(); for (const s of P.STREETS.hill) stroke(pts(s.pts), s.wide + 5, stone, 0); g.restore(); disc(P.MAGES.x, P.MAGES.z, 42, stone, 1);
   fill(P.SOUTH, stone, 0); fill(P.PORT, stone, 0);
-  disc(P.QUARRY.x, P.QUARRY.z, 70, '#00b000', 5);
+  yield; disc(P.QUARRY.x, P.QUARRY.z, 70, '#00b000', 5);
   /* and what each piece paints for itself */
   const T = { g, X, Z, stroke, disc, cut, fill, pts,
     bare: (list, col = '#00c800') => { g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const s of list) { if (s.box) fill([[s.box[0], s.box[2]], [s.box[1], s.box[2]], [s.box[1], s.box[3]], [s.box[0], s.box[3]]], col, 0); else if (s.poly) fill(s.poly, col, 0); else stroke(pts(s.pts), s.wide, col, 0); } g.restore(); },
     crops: (Q) => fill(soft(Q), '#0000ff'), earth: (Q) => fill(Q, '#600000'),
     /* the grass brought back where the land's own paint had paved it: a square, a court or a street's end you make a garden of */
     grass: (Q) => { g.save(); g.globalCompositeOperation = 'source-over'; fill(Q, '#000000', 0); g.restore(); } };
-  for (const p of live('paint')) { g.save(); p.paint(T); g.restore(); }
+  for (const p of live('paint')) { g.save(); p.paint(T); g.restore(); yield; }
 }
 const ROADS = Object.fromEntries(Object.entries(P.ROADS).map(([k, v]) => [k, spline(v, 3)])); ROADS.scarp = spline(P.ZIG.map((p) => [p[0], p[1]]), 3);
 
@@ -115,11 +115,11 @@ function upper(x, z, y) {
    the pieces in order, each in a group of its own; what one returns is what the game must know of it (the head of
    coast-parts.js). `finish` is the list's: the grey stand-ins, the footing, the shrines, the rooms' doors */
 let finish = null; export const setFinish = (f) => { finish = f; };
-function build(g, zone) { const w = steps(g, zone); for (;;) { const r = w.next(); if (r.done) return r.value; } }
+const build = (g, zone) => drain(steps(g, zone));
 /* the same, a piece at a time (world/regions.js, `raiseAhead`; Session 3789) */
 function* steps(g, zone) {
   const made = {}, out = { made };
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); yield q; }
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); let w = p.build(q, zone); if (w && w.next) w = yield* w; made[p.id] = w || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); yield q; }
   if (finish) { const w = finish(g, zone, made); let r; while (!(r = w.next()).done) yield r.value; Object.assign(out, r.value); }
   BY = null;
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];

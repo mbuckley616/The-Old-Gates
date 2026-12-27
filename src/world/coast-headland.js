@@ -29,7 +29,7 @@ export const HEADLAND = {
   lifts: [AIR],
   names: [[RUIN.x, RUIN.z, 60, 'The Old Arch'], [N.x, N.z, 20, 'The Needle']],
   life: () => ({ flocks: [{ x: N.x, z: N.z, y: 60, r: 26, n: 9, kind: 1 }, { x: 738, z: -870, y: 74, r: 34, n: 6, kind: 1 }] }),
-  build(g, zone) { buildArch(g, zone); return { chests: [buildNeedle(g, zone, N, Land.region())] }; },
+  *build(g, zone) { yield* buildArch(g, zone); yield; return { chests: [yield* buildNeedle(g, zone, N, Land.region())] }; },
   tick(dt, p, hour) { LIT.value = 1.1 * litAt(hour); },
   views: [{ jump: 'coast-headland', name: 'The arch on the headland' }],
   jumps({ facing, glider }) {

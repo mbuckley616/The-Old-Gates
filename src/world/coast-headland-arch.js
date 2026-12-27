@@ -143,16 +143,16 @@ function growth(M) {
   ivy(-DEEP, 48.6, -11.4, true, -1, 4, 17); ivy(-DEEP, 40, 11.4, true, -1, 4, 14); ivy(DEEP, 44, -11.6, true, 1, 3.4, 16); ivy(DEEP, 34, 10.7, true, 1, 4.4, 19); ivy(DEEP, 47, -10.6, true, 1, 4.2, 24); ivy(0, 43, -OUT, false, -1, 5, 5); ivy(1, 29, OUT, false, 1, 6, 7); ivy(-HEAD.d + 0.3, 42.6, -2.2, true, -1, 4, 5); ivy(DEEP - 2, 22, -IN, false, 1, 3, 12); ivy(-3, 26, IN, false, -1, 4, 15);
 }
 
-export function buildArch(g, zone) {
+export function* buildArch(g, zone) {
   /* the four that stand off are set by the ground each stands on */
   /* and a fallen one lies in the lowest ground under its corners, so that none hangs off the slope */
   LOOSE.forEach((b, i) => { if (i < 3 || b[4] > 5) return; const c = Math.cos(b[6]), q = Math.sin(b[6]); let lo = 1e9; for (const e of [-1, 1]) for (const f of [-1, 1]) { const [x, z] = world(F, b[0] + e * b[3] * c + f * b[5] * q, b[2] - e * b[3] * q + f * b[5] * c); lo = Math.min(lo, heightAt(x, z)); } b[1] = lo - F.y + b[4] * 0.62; });
   for (const b of LOOSE) if (b[4] > 5) { const [x, z] = world(F, b[0], b[2]); b[1] = heightAt(x, z) - F.y + b[4] - 1.6; }
   const parts = [...tower(-1), ...tower(1), over(), ...RIBS.map(rib)], near = new Great(3714, true, F), far = new Great(3714, false, F), steps = new Great(3715, true, F), sign = new Great(3716, true, F); sign.surfAt = null;
-  for (const M of [near, far]) { for (const p of parts) p.draw(M); head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
-  for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
-  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); growth(near); bands(sign); near.home();
-  const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
+  yield; for (const M of [near, far]) { for (const p of parts) { p.draw(M); yield; } head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
+  yield; for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
+  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); yield; growth(near); bands(sign); near.home();
+  yield; const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
   g.add(steps.mesh('coast:headland:steps')); const s = sign.mesh('coast:headland:signs'); s.material = writing(); g.add(s);
 }
 /* how lit its signs are at an hour: nothing by day or in the dead of night, up at dusk and before sunrise */

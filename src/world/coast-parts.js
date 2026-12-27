@@ -74,8 +74,8 @@ import { COAST, part, settle, setFinish } from './coast.js';
 import { PLAN } from './coast-plan.js';
 import { Zones, isOpen } from './collide.js';
 import { Mesher, SURF } from './kit.js';
-import { layFooting } from './ironhaven-footing.js';
-import { setTreads } from './ironhaven-treads.js';
+import { footingSteps } from './ironhaven-footing.js';
+import { treadSteps } from './ironhaven-treads.js';
 import { giveShrine, raiseShrines } from './wayshrines.js';
 import { giveBed } from './beds.js';
 import { openRooms, doors } from './roomkit.js';
@@ -135,11 +135,11 @@ const PAVED = /^coast:[\w:-]*:paving$/, STAIR = /^coast:[\w:-]*:stair$/;
 setFinish(function* (g, zone, made) {
   const grey = new THREE.Group(), t0 = performance.now(); grey.name = 'coast:grey'; g.add(grey);
   const took = raiseGrey(grey, zone, all('replaces')), t1 = performance.now(); yield grey;
-  for (const id in made) if (made[id].floors.length) { setTreads(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR }); yield 'stairs'; }
-  layFooting(g, zone, PAVED); yield 'footing';
+  for (const id in made) if (made[id].floors.length) { yield* treadSteps(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR }); yield 'stairs'; }
+  yield* footingSteps(g, zone, PAVED); yield 'footing';
   const out = { spots: [], took, ms: { grey: Math.round(t1 - t0), footing: Math.round(performance.now() - t1) } };
-  if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'coast', 60).spots);
-  for (const r of rooms) if (r.outside) r.outside(g, zone);
+  yield; if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'coast', 60).spots);
+  for (const r of rooms) if (r.outside) { yield; r.outside(g, zone); }
   out.spots.push(...rooms.flatMap(doors));
   return out;
 });

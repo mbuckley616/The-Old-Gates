@@ -133,7 +133,7 @@ function* ahead(id) {
   if (!G.builtOf[id] || !Zones[id].rooted) {
     for (const _ of Land.ahead(def)) yield 'land';
     for (const _ of G.terrain.ahead(def)) yield 'land';
-    as(() => 0); yield 'masks'; { const g = new THREE.Group(); g.add(G.terrain.taste(def)); g.name = 'ground'; yield g; }
+    for (const _ of Land.masksAhead(def)) yield 'masks'; as(() => 0); yield 'masks'; { const g = new THREE.Group(); g.add(G.terrain.taste(def)); g.name = 'ground'; yield g; }
     as(() => { G.flora.grow(); root(id); }); G.flora.grow(); yield 'trees';
     if (!G.builtOf[id] && def.build) {
       if (!def.steps) { const g = new THREE.Group(); g.name = id + '-built'; as(() => stood(id, g, def.build(g, Zones[id]) || {})); g.visible = false; yield 'built'; }

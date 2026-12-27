@@ -6,7 +6,7 @@ import { SURF as S } from './kit.js';
 import * as L from './coast-plan.js';
 import { C, G4, Pal, OX, OZ } from './coast-palace-draw.js';
 import { awning, hull, table, crate, basket, barrel, pot, fish, fruit, WARES, HUES } from './coast-river-market.js';
-import { pave } from './coast-paving.js';
+import { paveSteps } from './coast-paving.js';
 import { near } from './coast-river-raft.js';
 import { STAIRS, WELL, Q, T, flight, net, ivy } from './coast-river-stairs.js';
 
@@ -39,7 +39,7 @@ export class Bank extends Pal {
 }
 
 /* the quay: its paving, the wall it ends in, and the walk at the bluff's foot */
-export function paving(B, g, zone) {   /* along the edge, over ground that falls away, a strip of slabs of its own; behind it the city's paving (coast-paving.js), wet by the water */
+export function* paving(B, g, zone) {   /* along the edge, over ground that falls away, a strip of slabs of its own; behind it the city's paving (coast-paving.js), wet by the water */
   /* it begins well under the coping: that is laid in lengths twice as long, and from 1.4 m the water showed between the two in the middle of a bend (Session 3763) */
   const ways = []; B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 404]]) {
     const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q, D = 9.4, far = (x) => (x > 400 ? 26 : dir > 0 && x > 394.4 ? D : WALL + 0.4); B.ink(C.pave, S.slab, 0.03);
@@ -47,7 +47,7 @@ export function paving(B, g, zone) {   /* along the edge, over ground that falls
     /* in lengths of 40 m or so: each a strip along the bank, and all of them one mesh */
     const E = dir > 0 ? 394 : x1, m = Math.ceil((E - x0) / 8), P = (i) => x0 + ((E - x0) * i) / m, poly = []; for (const i of G4(m + 1)) poly.push([P(i), zAt(P(i), dir, D - 0.1)]); for (const i of G4(m + 1)) { const x = P(m - i); poly.push([x, zAt(x, dir, far(x))]); } ways.push({ poly, kind: 'slab', wet: (x, z) => 0.7 * smooth(26, 8, L.riverD(x, z)) });
   }
-  pave(g, zone, { id: 'river:quay', up: Q - 3, ways });
+  yield; yield* paveSteps(g, zone, { id: 'river:quay', up: Q - 3, ways });
 }
 export function quays(B) {
   for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 404]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;

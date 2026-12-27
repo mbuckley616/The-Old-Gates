@@ -5,7 +5,7 @@
    have a file each; coast-portclare-stone.js is what they are built with. Names but Portclare's are drafts */
 import { S } from '../game/state.js';
 import { mapMark } from './mapmarks.js';
-import { pave } from './coast-paving.js';
+import { paveSteps } from './coast-paving.js';
 import { FORT, LAND, GATE, DRUMS, EDGE, TOWN, WAYS, APRON, gateAt, off } from './coast-portclare-plan.js';
 import { buildWalls } from './coast-portclare-walls.js';
 import { buildFort } from './coast-portclare-fort.js';
@@ -27,8 +27,8 @@ export const PORTCLARE = {
     const P = off(EDGE, 9.6); for (const [i, t, r] of [[0, 0.2, 2.2], [0, 0.5, 2.8], [0, 0.8, 2], [1, 0.4, 2], [2, 0.86, 2.4], [3, 0.35, 2.6], [3, 0.7, 3]]) { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, z = P[i][1] + (P[i + 1][1] - P[i][1]) * t; T.grass(Array.from({ length: 9 }, (_, k) => [x + Math.cos(k / 9 * 6.283) * r * (k % 2 ? 1.2 : 0.8), z + Math.sin(k / 9 * 6.283) * r * (k % 3 ? 1.1 : 0.7)])); }
   },
   life: () => ({ flocks: [{ x: 470, z: 700, y: 24, r: 34, n: 8, kind: 1 }, { x: 602, z: 720, y: 30, r: 22, n: 5, kind: 1 }] }),
-  build(g, zone) {
-    const w = buildWalls(g, zone), f = buildFort(g, zone), t = buildTown(g, zone); buildHarbour(g, zone); pave(g, zone, { id: 'portclare', kind: 'sett', within: [270, 620, 584, 845], ways: [ROAD, ...WAYS, { pts: off(EDGE, 9.4), wide: 8, kind: 'quay' }, ...YARDS] }); Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length, worn: t.worn });
+  *build(g, zone) {
+    const w = buildWalls(g, zone); yield; const f = buildFort(g, zone); yield; const t = yield* buildTown(g, zone); yield; buildHarbour(g, zone); yield; yield* paveSteps(g, zone, { id: 'portclare', kind: 'sett', within: [270, 620, 584, 845], ways: [ROAD, ...WAYS, { pts: off(EDGE, 9.4), wide: 8, kind: 'quay' }, ...YARDS] }); yield; Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length, worn: t.worn });
     /* fewer lamps than the capital's: one in four of the houses' own, and the quays' few */
     const lit = [...t.D.lit.filter((_, i) => i % 4 === 1), ...LAMPS.map(([x, y, z]) => [x, y, z, 1, 0.62, 0.28, 9]), ...t.lit, [DRUMS[1].x, 23, DRUMS[1].z, 1, 0.62, 0.28, 16]];
     return { lit, chests: [f.chest] };

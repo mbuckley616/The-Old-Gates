@@ -46,10 +46,10 @@ function pierced(m, axis, face, thick, a, b, y0, y1, holes) {
       const u0 = P(t0, 1, 0), u1 = P(t1, 1, 0), top = (p) => { const q = [...p]; q[1] = h.y1 + 0.01; return q; }; look(m.s.ink(C.stone, SURF.slab, 0.04), u0, u1, top(u1), top(u0), ...n); }
     for (const s of SIDES) for (const back of [0, 1]) { const w = r * 0.29, u = c + s * (r - w / 2), y = h.y1 - r * 0.29 / 2 - 0.02; if (!back) axis === 'x' ? m.zone.box(face - thick / 2, u, thick / 2, w / 2, 0, y - 0.3, h.y1) : m.zone.box(u, face - thick / 2, w / 2, thick / 2, 0, y - 0.3, h.y1); } }
 }
-function walls(m) {
+function* walls(m) {
   const { s, zone } = m;
   for (let k = 0; k < 6; k++) {
-    const x = X[k + 1], y1 = L[k], y0 = L[k + 1], holes = [];
+    yield; const x = X[k + 1], y1 = L[k], y0 = L[k + 1], holes = [];
     if (k === 2) { for (const o of [-4, 0, 4]) holes.push({ a: AX + o - 1.25, b: AX + o + 1.25, y0: y0 - 1, y1: y0 + 3.2, arch: true }); for (const z of [-373.5, -368.5, -363.5, -358.5]) holes.push({ a: z - 0.3, b: z + 0.3, y0: y0 + 1.2, y1: y0 + 2.6 }); }
     if (k === 4) for (const n of NICHE) holes.push({ a: AX + n.o - n.half, b: AX + n.o + n.half, y0: y0 - 1, y1: y0 + 3.4, arch: true });
     s.ink(C.stone, SURF.slab, 0.04); pierced(m, 'x', x, 1, Z.in0, Z.face, y0 - 1, y1 - 0.2, holes);
@@ -77,7 +77,7 @@ function walls(m) {
   }
   /* the river front: the terraces' south side, thirty-three metres high at the Court and none at the quay */
   for (let k = 0; k < 6; k++) {
-    const x0 = k ? X[k] : 480, x1 = X[k + 1], y = L[k], holes = k === 3 ? [] : k === 2 ? [{ a: 544.3, b: 546.7, y0: L[3], y1: L[3] + 2.7, arch: true }] : [];
+    yield; const x0 = k ? X[k] : 480, x1 = X[k + 1], y = L[k], holes = k === 3 ? [] : k === 2 ? [{ a: 544.3, b: 546.7, y0: L[3], y1: L[3] + 2.7, arch: true }] : [];
     s.ink(C.stone, SURF.slab, 0.04); pierced(m, 'z', Z.face, 1, x0, x1, 1.5, y - 0.2, holes);
     s.ink(C.light, SURF.plain, 0.05).box((x0 + x1) / 2, y - 0.07, Z.face - 0.45, (x1 - x0) / 2 + (k ? 0 : 0), 0.14, 0.72); m.pave(x0, x1 - 0.2, Z.face - 5, Z.face - 1.15, y + UP + 0.004, C.flag, SURF.slab); zone.floor((x0 + x1) / 2, Z.face - 2.36, (x1 - x0) / 2, 2.63, 0, y + UP + 0.004, k === 2); zone.pit((x0 + x1) / 2 - 0.2, Z.face - 1.3, (x1 - x0) / 2 - 0.2, 0.95, 0, y + UP).top = y + 3;
     m.rail(x0 + 0.45, Z.face - 0.3, x1 - 0.4, Z.face - 0.3, y + UP, { on: (i, n) => (i === n ? 'urn' : i % 2 ? null : 'ball') });
@@ -167,22 +167,22 @@ function waters(m) {
 function crossings(m) { for (const [x0, x1, k, w] of [[497.6, 500.9, 0, 2.1], [514.6, 516.8, 1, 2], [566.4, 568.4, 3, 2.3], [609, 611.2, 5, 1.9], [634, 636.4, 6, 2.3]]) m.low(x0, x1, L[k] + 0.25, L[k] + 0.38, AX - w, AX + w, C.flag, SURF.slab); }
 
 /* ---------------- the seven, each its own idea ---------------- */
-function terraces(m, near) {
+function* terraces(m, near) {
   const { s, zone } = m, bloom = [], g = (k, holes) => m.gravel(k ? X[k] + 0 : 480.05, X[k + 1] - 3.2, Z.in0 + (k ? 0 : -0.2), Z.face - 5, L[k] + 0.05, holes), turf = TURF.map((t) => [...t]);
   g(0, [[494.4, X[1], AX - 1.3, AX + 1.3]]); for (const o of SIDES) for (const [a, b] of [[8.5, 25.5], [29.5, 44.5]]) { const p = [AX + o * a, AX + o * b].sort((q, r) => q - r); parterre(m, 484, 496.6, p[0], p[1], L[0] + 0.05, bloom); }
   for (const o of SIDES) for (const [a, b] of [[8.5, 25.5], [29.5, 44.5]]) lawn(m, 484.2, 496.4, AX + o * a, AX + o * b, L[0]);
   for (const q of SIDES) { m.s.ink(C.stone, SURF.slab, 0.04); m.block(480.05, 481.65, L[0] - 1, L[0] + 2.6, AX + q * 7.2 - 0.8, AX + q * 7.2 + 0.8); s.ink(C.light, SURF.plain, 0.04).box(480.9, L[0] + 2.7, AX + q * 7.2, 0.98, 0.12, 0.98); m.urn(480.9, L[0] + 2.8, AX + q * 7.2, 1.5); }
-  g(1, [...turf, [X[1], 506.5, AX - 3.6, AX + 3.6], [506, X[2], AX - 1.3, AX + 1.3]]);
+  yield; g(1, [...turf, [X[1], 506.5, AX - 3.6, AX + 3.6], [506, X[2], AX - 1.3, AX + 1.3]]);
   { const at = []; for (const o of SIDES) for (const x of [509.5, 514.3, 519]) for (let i = 0; i < 8; i++) at.push([x, AX + o * (8.4 + i * 5.1)]); near.add(...orchard(m, at, L[1])); }
-  g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 2.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 38.6, 0.85, 4.2); }
+  yield; g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 2.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 38.6, 0.85, 4.2); }
   for (const o of SIDES) { bed(m, 529.4, 538.6, AX + o * 40.4, AX + o * 46.4, L[2], bloom, 1); }
   for (const o of SIDES) for (const [a, b] of [[19.6, 32], [34.4, 46]]) bed(m, 627.4, 637, AX + o * a, AX + o * b, L[6], bloom, 2);
-  g(3, [[X[3], 555, AX - 8.2, AX + 8.2], [555, X[4], AX - 1.6, AX + 1.6]]); for (const o of SIDES) maze(m, AX, o, L[3], 'coast:gardens:maze:' + o); temple(m);
+  yield; g(3, [[X[3], 555, AX - 8.2, AX + 8.2], [555, X[4], AX - 1.6, AX + 1.6]]); for (const o of SIDES) maze(m, AX, o, L[3], 'coast:gardens:maze:' + o); temple(m);
   { const [x, z] = heart(AX, -1), y = L[3]; m.block(x - 0.5, x + 0.5, y, y + 1.0, z - 0.5, z + 0.5); lathe(s.ink(C.light, SURF.plain, 0.04), x, y + 1, z, [[0.3, 0], [0.16, 0.2], [0.14, 0.7], [0.5, 1.05], [0.95, 1.2], [0.98, 1.3], [0.2, 1.22]], 14); zone.circle(x, z, 0.8, y + 1.9, y + 2.3); m.water.round(x, z, 0.9, y + 2.27, 0.05, false, 0, 14); for (const o of SIDES) m.bench(x, y + 0.05, z + o * 2.7, 0, -o); }
-  g(4, [...turf, [X[4], 578.5, AX - 3.4, AX + 3.4], [578, X[5], AX - 1.4, AX + 1.4]]); near.add(pergola(m));
+  yield; g(4, [...turf, [X[4], 578.5, AX - 3.4, AX + 3.4], [578, X[5], AX - 1.4, AX + 1.4]]); near.add(pergola(m));
   g(5, [...turf, [599, X[6], AX - 1.2, AX + 1.2]]);
-  near.add(cedars(m, [[606, AX - 27, 1.05], [612.5, AX - 42, 0.9], [604, AX + 26, 0.92], [613.5, AX + 21, 0.8], [608.5, AX + 42, 1.1]], L[5]));
-  near.add(blooms(bloom, 'coast:gardens:beds'));
+  yield; near.add(cedars(m, [[606, AX - 27, 1.05], [612.5, AX - 42, 0.9], [604, AX + 26, 0.92], [613.5, AX + 21, 0.8], [608.5, AX + 42, 1.1]], L[5]));
+  yield; near.add(blooms(bloom, 'coast:gardens:beds'));
 }
 /* a clipped lawn; and one with a low hedge about it and flowers down its middle */
 const lawn = (m, x0, x1, z0, z1, y) => m.pave(x0, x1, Math.min(z0, z1), Math.max(z0, z1), y + 0.064, 0x45582a, SURF.plain);
@@ -239,14 +239,14 @@ function landing(m) {
 const quayAt = (x) => QUAY.z0 + (QUAY.z1 - QUAY.z0) * (x - QUAY.x0) / (QUAY.x1 - QUAY.x0);
 
 /* ---------------- the piece ---------------- */
-function build(g, zone) {
+function* build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), out = { fires: [], chests: [], lamps: [] }; m.water = new WaterWork(); FALLS.length = 0;
   const near = new THREE.Group(), root = new THREE.Object3D(); root.name = 'coast:gardens'; near.name = 'coast:gardens:near';
   /* the ride's gravel lies on the land's own slope, so it is laid in short lengths */
   for (let x = 482; x < 636; x += 2) { const a = rideY(x) + 0.05, b = rideY(x + 2) + 0.05; m.p.ink(C.gravel, SURF.plain, 0.02).quad([x, a, Z.ride0], [x, a, Z.ride1], [x + 2, b, Z.ride1], [x + 2, b, Z.ride0]); }
-  walls(m); grotto(m, out); waters(m); crossings(m); terraces(m, near); landing(m);
+  yield; yield* walls(m); yield; grotto(m, out); waters(m); crossings(m); yield; yield* terraces(m, near); yield; landing(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.1 }); }
-  const q = m.meshes('coast:gardens'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
+  yield; const q = m.meshes('coast:gardens'); yield; for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
   const water = m.water.mesh('coast:gardens:water'); root.add(water);
   const at = [[650.6, AX + 20.6], [656.4, AX + 27.4]];
   /* the two boats ride the swell, each by itself */

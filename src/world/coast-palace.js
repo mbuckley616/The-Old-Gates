@@ -39,10 +39,10 @@ const PARTS = [
   ]; }),
 ];
 
-function build(g, zone) {
+function* build(g, zone) {
   const lit = [];
   for (const [id, c, dist, draw] of PARTS) {
-    const near = new Pal(true, zone), far = new Pal(false, null); draw(near); draw(far); lit.push(...near.lit);
+    const near = new Pal(true, zone), far = new Pal(false, null); yield; draw(near); yield; draw(far); yield; lit.push(...near.lit);
     nearFar(g, 'coast:palace:' + id, [OX + c[0], c[1], OZ + c[2]], near.mesh('coast:palace:' + id + ':near'), far.mesh('coast:palace:' + id + ':far'), dist);
   }
   plant(g, 'palace');

@@ -216,11 +216,11 @@ function growth(M, zone) {
   for (const [x, y, z, s, w, l] of [[-3, D, -146, 1, 4, 5], [3.4, Y[cT + 1], -64, -1, 3, 4], [2, Y[cD - 4], -32.5, -1, 5, 6], [-4, Y[cT + 6], -54, 1, 4, 8]]) ivy(X0 + x, y, z, s, false, w, l);
 }
 
-const paint = (M) => { wall(M); arches(M); beaks(M); LOOSE.forEach((b, i) => { M.tone(i * 7 + 2); M.block(...b); }); return M; };
-export function buildBridge(g, zone) {
-  const near = paint(new Old(3706, true)), far = paint(new Old(3706, false)); growth(near, zone);
+const paint = function* (M) { wall(M); yield; arches(M); yield; beaks(M); yield; LOOSE.forEach((b, i) => { M.tone(i * 7 + 2); M.block(...b); }); return M; };
+export function* buildBridge(g, zone) {
+  const near = yield* paint(new Old(3706, true)), far = yield* paint(new Old(3706, false)); yield; growth(near, zone); yield;
   nearFar(g, 'coast:isle:bridge', [X0, D / 2, -70], near.mesh('coast:isle:bridge:near'), far.mesh('coast:isle:bridge:far'), SPAN.far);
-  wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
+  yield; wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
 }
 
 /* ---- the ground at its north end: a green ramp up to the deck, as wide as the road and a little, its sides to be walked;

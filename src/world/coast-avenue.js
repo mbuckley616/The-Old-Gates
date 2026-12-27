@@ -14,8 +14,8 @@ import { SURF, kitMaterial } from './kit.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { H, NORTH, STREETS, MAGES, COURT, cityN, inPoly, riverD } from './coast-plan.js';
-import { lay } from './coast-kit.js';
-import { pave } from './coast-paving.js';
+import { laySteps } from './coast-kit.js';
+import { paveSteps } from './coast-paving.js';
 import { C, lathe } from './coast-gardens-kit.js';
 import { WaterWork } from './coast-gardens-water.js';
 import { Builder } from './coast-avenue-kit.js';
@@ -51,9 +51,9 @@ function walls(m) {
    the coast's own paving (world/coast-paving.js), one mesh; and over it, a finger thick, what is let into it: the lines along the
    Avenue's trees, the Court's border and its two ways, and the ring of coloured stones round the fountain */
 const PALE = 0xd8caa6, DARK = 0x9b8a6c, WAY = 72, half = (x) => (x > 98 ? 13.5 : lerp(6, 11, (x - WAY) / 26));   /* WAY: where the plain's road meets the paved way up to the arch */
-function ground(g, zone) {
+function* ground(g, zone) {
   const S = STREETS.avenue, strip = (s) => ({ box: [112, 380, Math.min(Z + s * 6.6, Z + s * 10.6), Math.max(Z + s * 6.6, Z + s * 10.6)], kind: 'sett' });
-  return pave(g, zone, { id: 'avenue', kind: 'slab', within: [WAY, 480, -470, -305], cut: [{ x: FOUNT.x, z: FOUNT.z, r: FOUNT.r + 0.2 }], ways: [
+  return yield* paveSteps(g, zone, { id: 'avenue', kind: 'slab', within: [WAY, 480, -470, -305], cut: [{ x: FOUNT.x, z: FOUNT.z, r: FOUNT.r + 0.2 }], ways: [
     strip(-1), strip(1), { box: [100, 113, Z - 13.5, Z + 13.5] }, S[0], { poly: [[WAY, Z - 6], [100, Z - 11.4], [100, Z + 11.4], [WAY, Z + 6]] }, { box: [380, 480, -464, -353.4] },
     { ...S[1], wide: 15, kind: 'sett' }, { box: [100, 380, -470, -449], kind: 'sett' }, { ...S[2] }, { poly: [...brow(), [380, -372], [112, -372]], kind: 'sett' }, { ...S[4], kind: 'sett' }, { box: [368, 380.1, -397, -353], kind: 'sett' }] });
 }
@@ -112,8 +112,8 @@ function furnish(m, out, near) {
 const big = { storeys: [4, 5], width: [8.5, 13], depth: [11, 14], gap: 0.02 };
 const KEEP = [[COURT.x - 50, COURT.x + 50, COURT.z - 52, COURT.z + 56], { x: MAGES.x, z: MAGES.z, r: 44 }, [398, 462, -372, -300], [421, 435, -505, -462], [100, 112.6, -430, -390]];
 const onCourt = (x, z) => x > 379 && x < 481 && z > -465 && z < -352;
-function houses(g, zone) {
-  return lay(g, zone, { id: 'avenue', look: 'avenue', ok: (x, z) => inPoly(x, z, NORTH) && riverD(x, z) > 40 && cityN(x, z) > 35.5, keep: KEEP, open: onCourt,
+function* houses(g, zone) {
+  return yield* laySteps(g, zone, { id: 'avenue', look: 'avenue', ok: (x, z) => inPoly(x, z, NORTH) && riverD(x, z) > 40 && cityN(x, z) > 35.5, keep: KEEP, open: onCourt,
     streets: STREETS.avenue.map((s, i) => ({ ...s, ...[{ ...big, shops: 0.85 }, { sides: 'right', storeys: [3, 4] }, { ...big, sides: 'left' }, { storeys: [3, 5], width: [8, 12] }, { sides: 'left', storeys: [3, 4] }][i] })) });
 }
 /* each by the place it is wanted: the nearest house of that side takes it */
@@ -136,11 +136,11 @@ let over = null;
 function laidOver() { if (over) return over; const k = kitMaterial(); over = k.clone(); over.onBeforeCompile = k.onBeforeCompile; over.customProgramCacheKey = k.customProgramCacheKey; over.polygonOffset = true; over.polygonOffsetFactor = -2; over.polygonOffsetUnits = -5; return over; }
 
 /* ---------------- the piece ---------------- */
-function build(g, zone) {
+function* build(g, zone) {
   const t0 = performance.now(), m = new Builder(zone), out = { chests: [], lamps: [] }; m.water = new WaterWork(); const root = new THREE.Object3D(), near = new THREE.Group(); root.name = 'coast:avenue'; near.name = 'coast:avenue:near';
-  const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); hang(m, D); dry(D); ground(g, zone); inlay(m);
+  const D = yield* houses(g, zone); yield; walls(m); arch(m); fountain(m); yield; furnish(m, out, near); doors(m, D); hang(m, D); dry(D); yield; yield* ground(g, zone); yield; inlay(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); }
-  const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; q.p.name = 'coast:avenue:inlay'; q.p.material = laidOver(); near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
+  yield; const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; q.p.name = 'coast:avenue:inlay'; q.p.material = laidOver(); near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(100 - p.x, 0, p.x - 480), Math.max(-470 - p.z, 0, p.z + 326), Math.max(0, p.y - 70)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:avenue:arch', x: A.x1 - 1.6, y: Y + A.top, z: Z + 7, yaw: Math.PI / 2, reach: 3 });
   out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 10]).concat(D.lit); root.userData.ms = Math.round(performance.now() - t0); return out;
