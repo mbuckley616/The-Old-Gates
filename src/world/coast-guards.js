@@ -13,6 +13,7 @@
    THE WALKING WATCH: rounds of world/patrol.js: a pair on the Avenue by day, one man by night with a lantern on the terrace over the
    canals, one on the palace's roofs. Every number a first guess */
 import { G } from '../game/ctx.js';
+import './coast-ways.js';   /* the places one may ask the way to (Session 3787), on a line of its own */
 import { heldItem } from '../actors/rig.js';
 import { Sound } from '../core/audio.js';
 import { Zones } from './collide.js';

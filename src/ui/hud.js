@@ -255,6 +255,7 @@ export const HUD = {
     }
     /* and whom the act would have you see before there is a quest (`row`, game/act-one.js; Session 3762) */
     const row = G.act && G.act.row(), m = row && MARKS[row.mark]; if (m && G.zone === 'vale') { for (const q of out) q.main = false; out.unshift({ x: m.x, z: m.z, main: true }); }
+    const way = G.askway && G.askway.askedHere(); if (way) { if (out.length > 3) out.length = 3; out.push({ x: way.x, z: way.z, main: false }); }   /* the place you asked the way to (game/askway.js; Session 3787) */
     return out;
   },
   drawMini(marks) {
