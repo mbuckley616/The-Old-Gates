@@ -64,6 +64,15 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* a moving deck carries who stands on it (world/deck.js; Session 3698): through a turn at full sail the player, given no
+     key, stays on the plank they stood on; and with the flag gone nothing of the ship is left in the vale */
+  const deck = await page.evaluate(() => {
+    G.jump('ship-deck'); G.S.w.shipGuests = true; const s = G.sail, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); s.lash = 1; G.run(60, 1 / 30);
+    const a = at(), yaw = s.yaw; G.run(300, 1 / 30); const b = at(), o = { slid: +Math.hypot(a.x - b.x, a.z - b.z).toFixed(3), v: +s.v.toFixed(1), turned: +Math.abs(s.yaw - yaw).toFixed(2), on: p.grounded };
+    G.S.w.flags.ship = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !s.ship.root.parent && !p.deck };
+  });
+  t.check('the test ship under way and turning carries the player on the plank they stand on, and leaves nothing behind when she goes', deck.on && deck.slid < 0.05 && deck.v > 8 && deck.turned > 0.8 && deck.gone, JSON.stringify(deck));
+
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
   const brink = await page.evaluate(() => {
