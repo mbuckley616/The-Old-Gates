@@ -26,7 +26,7 @@ const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
 /* ---------------- what the hands do ----------------
    In the body's own frame (actors/anim.js): `P.rh`, `P.lh` where a hand is, `P.rw`, `P.lw` how much it is asked for */
-const POSE = {
+export const POSE = {
   talk(P, t, c) { const on = Math.sin(G.t * 0.4 + c.pair) * c.turn > -0.25; if (!on) { if (c.i % 3) POSE.arms(P, t); else P.head = -0.06; return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
   arms(P) { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); },
   look(P, t) { const k = smooth(0.35, 0.9, Math.sin(t * 0.45)); P.rw = k; P.rh.set(0.2, 1.02, -0.2 - 0.26 * k); P.rd.set(0, -0.1, -1); P.lean = 0.06 + 0.12 * k; P.head = -0.22; },
@@ -40,7 +40,7 @@ const POSE = {
   start(P) { P.rw = P.lw = 1; P.rh.set(0.2, 1.3, -0.34); P.lh.set(-0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); P.lean = -0.12; P.crouch = 0.12; },
 };
 /* and what they carry, laid over it: the hand that holds, and where the thing hangs */
-const CARRY = {
+export const CARRY = {
   basket: { at: [0.33, 0.67, -0.13], set: [0.5, 0, -0.12], hand(P) { P.rw = 1; P.rh.set(0.16, 1.08, -0.29); P.rd.set(-0.6, 0.1, -0.8); } },
   sack: { at: [0.17, 1.27, 0.25], rot: [0.12, 0, 0.12], set: [0.55, 0.29, -0.1], hand(P) { P.rw = 1; P.rh.set(0.19, 1.46, -0.12); P.rd.set(0, 0.5, 0.85); P.lean += 0.12; } },
   yoke: { at: [0, 1.5, 0.075], hand(P) { P.rw = P.lw = 1; P.rh.set(0.5, 1.13, -0.04); P.lh.set(-0.5, 1.13, -0.04); P.rd.set(0, 1, -0.2); P.lean += 0.06; } },
@@ -48,23 +48,27 @@ const CARRY = {
   stick: { at: [0.31, 0, -0.26], hand(P) { P.rw = 1; P.rh.set(0.31, 0.9, -0.24); P.rd.set(0, 0, -1); P.lean += 0.07; } },
   lantern: { at: [-0.31, 1.0, -0.3], hand(P) { P.lw = 1; P.lh.set(-0.31, 1.03, -0.27); } },
 };
-const BUSY = new Set(['scrub', 'hoe', 'hammer', 'hang', 'lift', 'sit', 'pray']);
+export const BUSY = new Set(['scrub', 'hoe', 'hammer', 'hang', 'lift', 'sit', 'pray']), PAIRED = new Set(['talk']);   /* PAIRED: what takes two; one left alone at it folds their arms */
+
+/* Whose crowd it is (Session 3736): Ironhaven's, unless another region's piece hands over a plan of its own with the same fields
+   (world/coast-folk-crowd.js). `pre` begins every id and seeds every roll; `rounds`, the walking guards they give way to */
+const IRON = { pre: 'iron', where: 'ironhaven', name: 'ironhaven:folk', WAYS, PLACES, PEOPLE, DECKS, rounds: 'iron-way', guards: true, doors: (T, B) => T.findDoors({ l: B.lowtown.district, k: B.kingsway.district, h: B.hammers.district, g: B.garrison.districts[0], c: B.garrison.districts[1] }) };
 
 class Citizen {
-  constructor(i, [home, look, day, more = {}]) {
-    this.i = i; this.id = 'iron:' + i; this.home = home; this.name = look; this.o = more; this.day = day; this.R = rng('iron:walk:' + i);
-    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1); this.side = 0.35 + this.R() * 0.5;
+  constructor(i, [home, look, day, more = {}], pre) {
+    this.i = i; this.id = pre + ':' + i; this.home = home; this.name = look; this.o = more; this.day = day; this.R = rng(pre + ':walk:' + i);
+    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1) * (more.quick || 1); this.side = 0.35 + this.R() * 0.5;
     this.pos = new THREE.Vector3(); this.yaw = 0; this.late = 0; this.ox = 0; this.oz = 0; this.gone = 0; this.phase = this.R() * TAU; this.stride = 0; this.fresh = true; this.near = false; this.there = false; this.hide = true; this.scared = 0; this.calm = 0; this.nod = 0; this.pair = 0; this.turn = i % 2 ? 1 : -1; this.vx = 0; this.vz = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, gesture: null, look: null, rest: null, fall: 0 };
   }
 }
 
 export class Townsfolk {
-  constructor(B, zone) {
-    this.zone = zone; this.id = 'iron:folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
+  constructor(B, zone, plan = IRON) {
+    const { WAYS, PLACES, PEOPLE } = (this.plan = plan); this.zone = zone; this.id = plan.pre + ':folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
     this.pos = new THREE.Vector3(0, -999, 0); this.on = true; this.hour = -1; this.t = 0; this.frame = 0; this.shown = 0; this.bodies = 0;
-    this.doors = this.findDoors({ l: B.lowtown.district, k: B.kingsway.district, h: B.hammers.district, g: B.garrison.districts[0], c: B.garrison.districts[1] });
-    this.people = PEOPLE.map((row, i) => new Citizen(i, row)); for (const c of this.people) if (c.o.with) c.lead = this.people.find((q) => q !== c && q.home === c.o.with);
+    this.doors = plan.doors(this, B);
+    this.people = PEOPLE.map((row, i) => new Citizen(i, row, plan.pre)); for (const c of this.people) if (c.o.with) c.lead = this.people.find((q) => q !== c && q.home === c.o.with);
     this.at = {}; const outer = {};
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
@@ -72,7 +76,7 @@ export class Townsfolk {
     this.net = net(WAYS, outer);
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
     this.times(); this.spread();
-    this.root = new THREE.Group(); this.root.name = 'ironhaven:folk'; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
+    this.root = new THREE.Group(); this.root.name = plan.name; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
   }
   /* a day's hours are when they are looked for at each place, so they leave as long before it as the walk takes; and nobody leaves
@@ -86,7 +90,7 @@ export class Townsfolk {
     const shut = (x, z, own) => { for (const id in this.at) { const q = this.at[id]; if (id !== own && !q.hide && Math.hypot(q.x - x, q.z - z) < 0.7) return true; } const v = { x, z }; this.zone.resolve(v, CROWD.r, this.stand(x, z, this.at[own]), 1.6); return Math.hypot(v.x - x, v.z - z) > 0.05; };
     for (const id in by) { const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
       if (!L.some((o, j) => j < i && o.b > q.a - 0.05)) return; const A = this.at[id], y = A.yaw || 0, n = id + '+' + q.c.i;
-      for (const o of [0.85, -0.85, 1.7, -1.7]) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
+      for (const o of this.plan.aside || [0.85, -0.85, 1.7, -1.7]) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
     }); }
   }
   key(c, to) { return to === 'home' ? 'home:' + c.home : to; }
@@ -95,11 +99,12 @@ export class Townsfolk {
   /* every house's door as a place to go in at: the middle of its doorway, the step before it, and what its leaf is painted */
   findDoors(D) {
     const out = {};
-    for (const k in D) { if (!D[k] || !D[k].houses) continue; D[k].houses.forEach((h, i) => {
-      if (!h.stoop) return; const f = (lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs], s = h.stoop, a = f(s.x, h.zf - 0.95), b = f(s.x, h.zf), c = f(s.x, s.z1 + 0.55), m = f(s.x, h.zf - 0.17);
-      out[k + i] = { x: a[0], z: a[1], y: h.F, hide: true, via: [b, c], yaw: h.yaw, leaf: { x: m[0], z: m[1], y: h.F, yaw: h.yaw, w: h.dw, h: h.dh - (h.pale ? 0.5 : 0), paint: h.cPaint } };
-    }); }
+    for (const k in D) { if (!D[k] || !D[k].houses) continue; D[k].houses.forEach((h, i) => { if (h.stoop) out[k + i] = this.doorOf(h); }); }
     return out;
+  }
+  doorOf(h) {
+      const f = (lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs], s = h.stoop, a = f(s.x, h.zf - 0.95), b = f(s.x, h.zf), c = f(s.x, s.z1 + 0.55), m = f(s.x, h.zf - 0.17);
+      return { x: a[0], z: a[1], y: h.F, hide: true, via: [b, c], yaw: h.yaw, leaf: { x: m[0], z: m[1], y: h.F, yaw: h.yaw, w: h.dw, h: h.dh - (h.pale ? 0.5 : 0), paint: h.cPaint } };
   }
   makeAjar() {
     const g = new THREE.Group(), dark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x040302, fog: false })), leaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, side: THREE.DoubleSide }));
@@ -123,9 +128,9 @@ export class Townsfolk {
      hour's, as far as `safe`, and in at a door if they come to one. When it is over, or far enough off, they go back to their day at
      a quick walk: on to where they were going, and through each place they should have been at since, until the hour has them again */
   alarm(dt) {
-    const F = G.foes.filter((f) => !f.dead && !f.gone && f.ai === 'fight' && f.zone === 'ironhaven' && f.team !== 'crown'); this.fights = F;
+    const F = G.foes.filter((f) => !f.dead && !f.gone && f.ai === 'fight' && f.zone === this.plan.where && f.team !== 'crown'); this.fights = F;
     for (const c of this.people) {
-      if (c.lead || c.pos.y === 0) continue; let near = null, nd = c.feet && c.feet.away ? CROWD.safe : CROWD.flee;
+      if (c.lead || c.stay || c.pos.y === 0) continue; let near = null, nd = c.feet && c.feet.away ? CROWD.safe : CROWD.flee;
       if (!c.hide) for (const f of F) { const d = Math.hypot(f.pos.x - c.pos.x, f.pos.z - c.pos.z); if (d < nd) { nd = d; near = f; } }
       if (!near && !c.feet) continue; const L = c.legs, n = L.length;
       if (!c.feet) { const q = this.place(c, G.sky.hour); c.feet = { k: q.k, m: Math.min(q.m, q.r.total), back: false, away: true, t: 0 }; }
@@ -146,12 +151,12 @@ export class Townsfolk {
   }
 
   update(dt) {
-    const on = this.on && G.zone === 'ironhaven' && G.region === 'ironhaven'; this.root.visible = on;
+    const on = this.on && G.zone === this.plan.where && G.region === this.plan.where; this.root.visible = on;
     if (!on) { if (this.lamp) this.lamp.y = -999; for (const c of this.people) this.stow(c); this.hour = -1; return; }
     const hour = G.sky.hour, dh = this.hour < 0 ? 9 : Math.abs(((hour - this.hour + 36) % 24) - 12), jump = dh > 0.05; this.hour = hour; this.frame++; this.t += dt;
     const p = G.player, eye = G.cam && G.cam.cut ? G.cam.cut.pos : p.pos, P = this.people, zone = this.zone, night = G.sky.night || 0; this.lit = 0;
     this.watch(dt, p); if (jump) for (const c of P) c.feet = null; else this.alarm(dt);
-    this.others = G.actors.filter((a) => a !== this && a !== p && !a.dead && a.pos && a.zone === 'ironhaven' && a.rig && a.rig.root && a.rig.root.visible && Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) < 60);
+    this.others = G.actors.filter((a) => a !== this && a !== p && !a.dead && a.pos && a.zone === this.plan.where && a.rig && a.rig.root && a.rig.root.visible && Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) < 60);
     this.soldiers();
     /* where each is */
     for (const c of P) {
@@ -173,7 +178,7 @@ export class Townsfolk {
     let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
     if (want) { const g = want.leg, A = this.at[g.from]; const r = g.r, y = r.easing ? 0 : this.stand(r.way[0][0], r.way[0][1], A); for (let k = 0; k < 5; k++) { along(r, r.easing ? r.easing.m : 0, _w); if (this.lend(_w.x, _w.z, () => ease(r, zone, y, 0.3, 12))) break; } }
     /* what they are seen as */
-    const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
+    const most = (this.plan.most || CROWD.most)[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
     for (const c of row) { if (n >= most) break; if (!c.rig && !made) { this.make(c); made = 1; } if (c.d < (c.near ? CROWD.keep : CROWD.near) && c.rig) { c.want = true; n++; } }
     this.far.begin(); let shown = 0; const newOn = this.farNew = peopleOn();   /* (the far figure agrees with the near body it becomes) */
@@ -185,7 +190,7 @@ export class Townsfolk {
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y, z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, c.there && c.does === 'sit'); }
+      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y + (this.seat(c) || 0), z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, this.seat(c) !== null); }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
@@ -200,7 +205,7 @@ export class Townsfolk {
   }
   lend(x, z, fn) { const Z = this.zone, all = Z.floors, few = this.about(x, z); Z.floors = few; try { return fn(); } finally { Z.floors = all; } }
   /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
-  stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
+  stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of this.plan.DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]); return this.zone.groundAt(x, z, heightAt(x, z) + 1.4); }
   footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
   heading(c) { if (c.feet && !c.feet.away && c.feet.rest > 0 && this.fights.length) return faceTo(c.gx, c.gz, this.fights[0].pos.x, this.fights[0].pos.z); if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
 
@@ -208,8 +213,8 @@ export class Townsfolk {
   soldiers() {
     const S = this.crown || (this.crown = []), eye = G.player.pos; let n = 0;
     const add = (x, z, vx, vz) => { if (Math.abs(x - eye.x) > 70 || Math.abs(z - eye.z) > 70) return; const o = S[n] || (S[n] = {}); n++; o.x = x; o.z = z; o.vx = vx; o.vz = vz; };
-    for (const id in Patrol.pairs) if (id.startsWith('iron-way')) for (const w of Patrol.pairs[id]) if (w.out && !w.away && w.seen) add(w.x, w.z, w.dx * w.sp, w.dz * w.sp);
-    for (const m of Guards.men) if (m.on && !m.away) add(m.x, m.z, 0, 0); this.crownN = n;
+    for (const id in Patrol.pairs) if (id.startsWith(this.plan.rounds)) for (const w of Patrol.pairs[id]) if (w.out && !w.away && w.seen) add(w.x, w.z, w.dx * w.sp, w.dz * w.sp);
+    if (this.plan.guards) for (const m of Guards.men) if (m.on && !m.away) add(m.x, m.z, 0, 0); this.crownN = n;
   }
   /* a weapon drawn beside them, or a leap landing: those near start and step back from it, once, and are not troubled again
      until it has been put away a while */
@@ -261,21 +266,25 @@ export class Townsfolk {
   }
 
   make(c) {
-    const { rig } = dressed(c.id, c.name); c.rig = rig; rig.mesh.frustumCulled = true; c.anim = new HumanAnim(rig, { scale: c.look.h, r: rng('iron:breath:' + c.i) }); if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null);
+    const { rig } = dressed(c.id, c.name); c.rig = rig; rig.mesh.frustumCulled = true; c.anim = new HumanAnim(rig, { scale: c.look.h, r: rng(this.plan.pre + ':breath:' + c.i) }); if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null);
     /* their feet, near you: as yours sound, and quieter; no two within a tenth of a second */
     c.anim.onStep = (i, at) => { if (c.v < 0.4 || c.d > CROWD.heard || G.t - (this.stepT || 0) < 0.1 && G.t >= (this.stepT || 0)) return; this.stepT = G.t; this.steps = (this.steps || 0) + 1; say(G.surfaceAt ? G.surfaceAt(c.pos.x, c.pos.z) : 'step_stone', at, c.v > 1.8 ? 0.3 : 0.2); };
     c.things = []; for (const kind of [c.o.carry, c.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); rig.root.add(m); c.things.push({ kind, m, k }); }
     for (const [w, kind] of [['lift', 'box'], ['hang', 'cloth']]) if (c.day.some((d) => d[2] === w)) { const m = thing(kind); m.visible = false; rig.root.add(m); if (w === 'lift') c.box = m; else c.cloth = m; }
-    c.hands = (P, t) => { const g = c.hand; if (g) g(P, t, c); for (const q of c.things) if (q.held) q.k.hand(P); };
+    c.hands = (P, t) => { const g = c.hand; if (g) { g(P, t, c); if (c.dy) { P.rh.y += c.dy; P.lh.y += c.dy; } } for (const q of c.things) if (q.held) q.k.hand(P); };
     rig.root.visible = false; this.root.add(rig.root); return c;
   }
   stow(c) { c.near = false; if (c.rig && c.rig.root.visible) c.rig.root.visible = false; }
-  carryLamp(c) { if (!this.lamp) { this.lamp = { x: 0, y: -999, z: 0, zone: 'ironhaven', r: 6 }; G.fx.lamps.push(this.lamp); } if (this.lit && c.d > this.lit) return; this.lit = c.d; this.lamp.x = c.pos.x - Math.cos(c.yaw) * 0.31 - Math.sin(c.yaw) * 0.3; this.lamp.z = c.pos.z + Math.sin(c.yaw) * 0.31 - Math.cos(c.yaw) * 0.3; this.lamp.y = c.pos.y + 0.8; }
+  carryLamp(c) { if (!this.lamp) { this.lamp = { x: 0, y: -999, z: 0, zone: this.plan.where, r: 6 }; G.fx.lamps.push(this.lamp); } if (this.lit && c.d > this.lit) return; this.lit = c.d; this.lamp.x = c.pos.x - Math.cos(c.yaw) * 0.31 - Math.sin(c.yaw) * 0.3; this.lamp.z = c.pos.z + Math.sin(c.yaw) * 0.31 - Math.cos(c.yaw) * 0.3; this.lamp.y = c.pos.y + 0.8; }
+
+  /* how high the seat is that one is sitting on, or null for one on their feet; and how the body rests there */
+  seat(c) { return c.there && c.does === 'sit' ? 0 : null; }
+  rest(c) { return c.sat || (c.sat = { kind: 'sit', k: 1, h: 0 }); }
 
   body(c, dt, p, night) {
     const s = c.st, root = c.rig.root, first = !root.visible; root.visible = true; c.near = true;
-    let does = c.scared > 0 ? 'start' : c.does, sit = does === 'sit', look = null; const tool = does === 'hoe' || does === 'hammer', d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
-    if (does === 'talk') { const q = this.people.find((o) => o !== c && o.there && !o.hide && Math.abs(o.pos.x - c.pos.x) < 2.3 && Math.abs(o.pos.z - c.pos.z) < 2.3 && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 2.3); if (!q) does = 'arms'; else { c.pair = Math.min(c.i, q.i); c.turn = c.i < q.i ? 1 : -1; look = _v.set(q.pos.x, q.y + 1.5 * q.look.h, q.pos.z); } }
+    let does = c.scared > 0 ? 'start' : c.does, sit = c.scared <= 0 && this.seat(c) !== null, look = null; const tool = does === 'hoe' || does === 'hammer', d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
+    if (PAIRED.has(does)) { const q = this.people.find((o) => o !== c && o.there && !o.hide && Math.abs(o.pos.x - c.pos.x) < 2.3 && Math.abs(o.pos.z - c.pos.z) < 2.3 && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 2.3); if (!q) does = 'arms'; else { c.pair = Math.min(c.i, q.i); c.turn = c.i < q.i ? 1 : -1; look = _v.set(q.pos.x, q.y + 1.5 * q.look.h, q.pos.z); } }
     /* a nod in passing: they look round at you, and the head goes down and up once */
     const f = Math.abs(angDelta(c.yaw, faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z))); if (d < 4.5 && !p.dead && f < 1.9) { if (c.nod === 0) c.nod = 0.001; c.nod += dt; look = p.headPos(_v); const k = c.nod < 1.1 ? Math.sin(sat((c.nod - 0.45) / 0.65) * Math.PI) : 0; look.y -= k * d * 0.32; } else if (d > 9) c.nod = 0;
     if (c.scared > 0) look = p.headPos(_v);
@@ -285,7 +294,7 @@ export class Townsfolk {
     if (c.box) c.box.visible = does === 'lift'; if (c.cloth) { c.cloth.visible = does === 'hang'; if (c.cloth.visible) { const h = c.anim.cur; c.cloth.position.set(0, (h.rh.y + h.lh.y) / 2 - 0.22, h.rh.z - 0.05); } }
     if (!g && (c.hand || c.things.some((q) => q.held))) g = c.hands;
     const vx = first ? 0 : c.vx + c.sx, vz = first ? 0 : c.vz + c.sz, v = Math.hypot(vx, vz), k = v > 2.4 ? 2.4 / v : 1;
-    s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = vx * k; s.vz = vz * k; s.armed = tool; s.gesture = g; s.look = look; s.rest = sit ? (c.sat || (c.sat = { kind: 'sit', k: 1, h: 0 })) : null;
+    s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = vx * k; s.vz = vz * k; s.armed = tool; s.gesture = g; s.look = look; s.rest = sit ? this.rest(c) : null; if (!sit) c.dy = 0;
     c.anim.update(dt, s);
   }
 }

@@ -30,6 +30,8 @@ export const LET = {
     has: 'A door of your own, a bed, a fire, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' },
   'coast-inn-room': { name: 'Your Room on the Canals', where: 'the inn on the canals', short: 'Room at the inn on the canals', week: 60, most: 12, up: 'Up two stairs, at the front.',
     has: 'A door of your own, a bed, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' },   /* (world/coast-rooms-inn.js; Session 3734) */
+  'coast-hotel-room': { name: 'Your Room on the Avenue', where: 'the inn on the Avenue', short: 'Room at the inn on the Avenue', week: 140, most: 12, up: 'Up two stairs, at the front.',
+    has: 'A door of your own, a curtained bed over the Avenue, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' },   /* (world/coast-rooms-hotel.js; Session 3734) */
 };
 const WEEK = 7, NOON = 12, DAYLONG = 24;
 

@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Falls hurt enemies, and the caravan's ambush (systems, 2026-12-27, 04:16 and 04:23 UTC; taps on their cards)
+**Does knocking him off feel good?** (`looks/3693-falls`: the round tower's archer.) **Michael:** yes, no note.
+**Did the ambush surprise you, and was it fair?** (`looks/3694-ambush`: the broken caravan.) **Michael:** yes, no note.
+*So:* both stand with their numbers as they are.
+
 ### The Gilded Coast's first sight, and the ship at sea (local, 2026-12-27, 07:33 and 07:35 UTC; taps on their cards)
 **The coast** (`looks/3697-coast`: its land, its size, the view from the cliff, with grey stand-ins for what is to be built).
 **Michael:** yes, no note. *So:* its size and shape stand, and the quarters of the capital, Portclare and the plain are being built on it

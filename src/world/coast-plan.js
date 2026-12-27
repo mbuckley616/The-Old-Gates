@@ -30,9 +30,11 @@ function inlandAt(x, z) {
 /* ---- the river: [x, z, half its width]; at the sea's level from the pool under the falls to the mouth ---- */
 export const RIVER = [[-428, -66, 34], [-330, -34, 42], [-210, -52, 52], [-140, -78, 58], [-30, -138, 78], [90, -172, 84], [230, -172, 104], [330, -165, 138], [430, -165, 150], [540, -165, 158], [680, -165, 190]];
 const RP = spline(RIVER.map((p) => [p[0], p[1]]), 12).map((p) => ({ x: p.x, z: p.z, half: (() => { for (let i = 1; i < RIVER.length; i++) if (p.x <= RIVER[i][0]) return lerp(RIVER[i - 1][2], RIVER[i][2], (p.x - RIVER[i - 1][0]) / (RIVER[i][0] - RIVER[i - 1][0])); return 190; })() }));
-/* metres from the water's edge, under 0 in the river */
+/* metres from the water's edge, under 0 in the river. (Each piece's box, let out by the river's half there, says how near it can come:
+   one that cannot come nearer than the best so far is passed over, and the piece that was nearest last time is asked first; Session 3745) */
+const RB = RP.slice(1).map((q, i) => { const a = RP[i], m = Math.max(a.half, q.half) + 1e-6; return [Math.min(a.x, q.x) - m, Math.max(a.x, q.x) + m, Math.min(a.z, q.z) - m, Math.max(a.z, q.z) + m]; }); let last = 1;
 function riverAt(x, z) {
-  let b = 1e9; for (let i = 1; i < RP.length; i++) { const a = RP[i - 1], q = RP[i], dx = q.x - a.x, dz = q.z - a.z, t = sat(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a.x - t * dx, z - a.z - t * dz) - lerp(a.half, q.half, t); if (d < b) b = d; }
+  let b = 1e9; const n = RP.length - 1, from = last; for (let k = 0; k < n; k++) { const i = (from - 1 + k) % n + 1, B = RB[i - 1]; if (B[0] - x >= b || x - B[1] >= b || B[2] - z >= b || z - B[3] >= b) continue; const a = RP[i - 1], q = RP[i], dx = q.x - a.x, dz = q.z - a.z, t = sat(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a.x - t * dx, z - a.z - t * dz) - lerp(a.half, q.half, t); if (d < b) { b = d; last = i; } }
   return b;
 }
 /* Both are sums over a long line, asked a million times as the land is made: each is kept on a grid of 4 m where it matters
@@ -175,7 +177,7 @@ export function ledgeAt(z) { const P = WAY || (WAY = ledgeWay()), [, z0] = LEDGE
 export function own(x, z) {
   const e = inland(x, z), lip = lipX(z), s = x - lip;
   // the plain: 42 m at the scarp's foot, 16 by the sea, rolling
-  let h = lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
+  let h = s < -8 ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
   h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
   h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
   h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
@@ -223,10 +225,11 @@ export const VINES = [[[-420, -470], [-340, -480], [-330, -330], [-410, -320]], 
 export const HAMLETS = [[-190, -505, 6], [-10, -580, 5], [110, 420, 7], [-170, 290, 6], [180, 730, 5]], MILLS = [[-60, -650], [40, -690], [140, -730], [170, 470], [-230, 430]];
 /* where woods grow, 0 to 1 */
 export function forest(x, z) {
-  let f = smooth(-0.1, 0.35, fbm(x * 0.004, z * 0.004, 3, 931) + 0.25) * smooth(470, 610, z + fbm(x * 0.01, z * 0.01, 2, 933) * 60) * smooth(60, -80, x) * smooth(-440, -400, x);
-  f = Math.max(f, smooth(0.34, 0.5, fbm(x * 0.0085, z * 0.0085, 3, 935)) * 0.7 * smooth(-420, -300, x) * smooth(560, 420, x));
-  const s = x - lipX(z); f = Math.max(f, 0.35 * smooth(0.0, 0.3, fbm(x * 0.01, z * 0.01, 3, 937)) * smooth(20, 60, s) * smooth(FACE + 60, FACE, s));
-  if (s < 0) f = Math.max(f * 0, 0.4 * smooth(0.3, 0.5, fbm(x * 0.006, z * 0.006, 3, 939)) * smooth(-60, -140, s));
+  /* (a wood's noise is asked only where the rest of its line leaves something of it) */
+  let f = x >= 60 || x <= -440 ? 0 : smooth(-0.1, 0.35, fbm(x * 0.004, z * 0.004, 3, 931) + 0.25) * smooth(470, 610, z + fbm(x * 0.01, z * 0.01, 2, 933) * 60) * smooth(60, -80, x) * smooth(-440, -400, x);
+  if (x > -420 && x < 560) f = Math.max(f, smooth(0.34, 0.5, fbm(x * 0.0085, z * 0.0085, 3, 935)) * 0.7 * smooth(-420, -300, x) * smooth(560, 420, x));
+  const s = x - lipX(z); if (s > 20 && s < FACE + 60) f = Math.max(f, 0.35 * smooth(0.0, 0.3, fbm(x * 0.01, z * 0.01, 3, 937)) * smooth(20, 60, s) * smooth(FACE + 60, FACE, s));
+  if (s < 0) f = s >= -60 ? 0 : Math.max(f * 0, 0.4 * smooth(0.3, 0.5, fbm(x * 0.006, z * 0.006, 3, 939)) * smooth(-60, -140, s));
   if (f <= 0) return 0;
   f *= smooth(6, 30, riverD(x, z)) * smooth(20, 80, inland(x, z)) * smooth(20, 70, polyD(x, z, NORTH)) * smooth(20, 70, polyD(x, z, SOUTH)) * smooth(20, 60, polyD(x, z, PORT)) * smooth(95, 130, Math.hypot(x - QUARRY.x, z - QUARRY.z)) * smooth(24, 40, Math.hypot(x - TOWER.x, z - TOWER.z));
   for (const k in ROADS) if (f > 0) f *= smooth(7, 16, seg(x, z, ROADS[k])); if (f > 0) f *= smooth(8, 18, seg(x, z, ZIG));
