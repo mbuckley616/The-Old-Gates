@@ -68,7 +68,7 @@ const DINERS = SEATS.map(([s, o], i) => ({ look: ['gent5', 'lady2', 'lady6', 'ge
 const rimSeat = (a, more) => { const r = F.r - 0.18, x = F.x + Math.cos(a) * r, z = F.z + Math.sin(a) * r; return { x, y: Y, z, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), h: F.rim, after: true, ...more }; };
 const CROWD = [...DINERS, { look: 'washer1', x: 217.3, y: WASH.f0, z: -461.35, yaw: Math.PI, does: 'scrub', from: 6, to: 21 },
   rimSeat(0.42, { look: 'walkw3', does: 'chat', pair: 1, from: 8, to: 22 }), rimSeat(0.62, { look: 'walkm4', does: 'chat', pair: 1, turn: -1, from: 8, to: 22 }), rimSeat(2.75, { look: 'old1', does: 'bench', old: true, from: 7, to: 21 }), rimSeat(-1.0, { look: 'mother2', does: 'bench', from: 9, to: 20 }),
-  { look: 'girl2', x: 196.1, y: Y, z: -467.7, yaw: faces(196.1, -467.7, 201, -471), does: 'look', after: true, from: 9, to: 20 }, { look: 'boy3', x: 199.2, y: Y, z: -465.7, yaw: faces(199.2, -465.7, 201, -471), does: 'arms', after: true, from: 9, to: 20 }, { look: 'watergirl2', x: 206.35, y: Y, z: -472.3, yaw: faces(206.35, -472.3, 201, -471), does: 'fill', after: true, from: 7, to: 13 }];
+  { look: 'girl1', x: 196.1, y: Y, z: -467.7, yaw: faces(196.1, -467.7, 201, -471), does: 'look', after: true, from: 9, to: 20 }, { look: 'boy2', x: 199.2, y: Y, z: -465.7, yaw: faces(199.2, -465.7, 201, -471), does: 'arms', after: true, from: 9, to: 20 }, { look: 'watergirl2', x: 206.35, y: Y, z: -472.3, yaw: faces(206.35, -472.3, 201, -471), does: 'fill', after: true, from: 7, to: 13 }];
 class People {
   constructor(g, zone) { this.g = g; this.list = CROWD.map((o, i) => ({ o, i, c: { i, pair: o.pair || i, turn: o.turn || 1 }, rig: null, stare: 0 })); this.zone = zone; }
   make(q) { const { rig } = dressed(ID + 'folk:' + q.i, lookName(q.o.look)); q.rig = rig; q.anim = new HumanAnim(rig, { scale: 1, r: rng(ID + 'breath:' + q.i) }); q.yaw = q.o.yaw; rig.root.visible = false; this.g.add(rig.root); q.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, look: null, rest: null, gesture: null, fall: 0 }; }
@@ -124,8 +124,8 @@ export class Fountain {
     addSpot({ id: ID + 'turn', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Put your back to the stone', when: () => !on('turned') && all() && this.stone.up > 0.9 && !this.hold, act: () => this.turn() });
     /* what it gives is water's jump (game/earned.js); had already, there is still the ride */
     const lies = () => on('turned') && this.stone.k >= 1 && !this.hold && !Ride.on, y = REST + F.thick, had = () => hasMove('uisce', 'jump');
-    earnStone({ id: 'stone:fountain', zone: 'coast', x: F.x, z: F.z, y, r: 2.5, move: 'uisce:jump', bare: true, parent: g, off: () => !lies() || had(), when: all, then: () => Ride.begin(G.player) });
-    addSpot({ id: ID + 'again', zone: 'coast', x: F.x, z: F.z, y, r: 2.5, label: 'Touch the stone', when: () => lies() && had(), act: () => { say('heal', G.player.pos); Ride.begin(G.player); } });
+    earnStone({ id: 'stone:fountain', zone: 'coast', x: F.x, z: F.z, y, r: 2.7, move: 'uisce:jump', bare: true, parent: g, off: () => !lies() || had(), when: all, then: () => Ride.begin(G.player) });
+    addSpot({ id: ID + 'again', zone: 'coast', x: F.x, z: F.z, y, r: 2.7, label: 'Touch the stone', when: () => lies() && had(), act: () => { say('heal', G.player.pos); Ride.begin(G.player); } });
     addSpot({ id: ID + 'latch', zone: 'coast', x: GATE.x, z: GATE.z, y: Y, r: 1.9, label: 'Open the gate', when: () => !on('gate') && G.player.pos.x > 223.5, act: () => { if (G.player.pos.x > GATE.x) { G.emit('note', 'It is latched on the other side.'); say('deny'); } else { setFlag(ID + 'gate'); say('door', G.player.pos); } } });
   }
   /* one's hands on a thing for as long as it takes. It lets go by the clock, and at once if anything else has you */
