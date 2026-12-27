@@ -8,6 +8,7 @@
             the stair tower (338)       a square tower of open arches, red-roofed, with a bridge from its head */
 import { SURF as S } from './kit.js';
 import { C, G4 } from './coast-palace-draw.js';
+import { grow } from './coast-trees.js';
 
 export const Q = 3.1, T = 36;
 const { min, max, abs, round, ceil, PI, sin } = Math, UP = [0, 1, 0];
@@ -33,7 +34,7 @@ export function pad(B, x0, x1, z0, z1, y, { base = null, rails = '', hex = C.pav
   const o = low ? { solid: true, t: 0.22, bay: 40 } : { bay: 3.6 }, h = low ? 0.75 : 1.05; for (const r of rails) { const e = 0.16; if (r === 'w' || r === 'e') { const x = r === 'w' ? x0 + e : x1 - e; B.rail([x, y, z0], [x, y, z1], h, o); } else { const z = r === 'n' ? z0 + e : z1 - e; B.rail([x0, y, z], [x1, y, z], h, o); } }
 }
 /* a tree in a stone tub */
-export function tree(B, x, y, z, k = 1) { B.dress(C.pale).bx(x - 0.8, x + 0.8, y, y + 0.6, z - 0.8, z + 0.8, 'b', true); B.ink(C.wood, S.wood); B.M.drum(x, y + 0.5, z, 0.16 * k, 0.11 * k, 3.2 * k, 6, false); B.post(x, z, 0.2, y, y + 2.4 * k); for (const i of G4(B.fine ? 7 : 3)) { const a = i * 2.4 + x, r = i ? 0.95 * k : 0, q = (i ? 0.8 + ((i * 7) % 4) * 0.13 : 1.25) * k, v = y + (2.5 + (i ? ((i * 5) % 7) * 0.22 : 0.5)) * k; B.ink([0x55702f, 0x4a662c, 0x647f38][i % 3], 0, 0.2); B.M.drum(x + Math.cos(a) * r, v, z + sin(a) * r, q * 0.5, q, q * 0.55, 7, false, 0.72, true).drum(x + Math.cos(a) * r, v + q * 0.55, z + sin(a) * r, q, q * 0.45, q * 0.6, 7, true); } }
+export function tree(B, x, y, z, k = 1) { B.dress(C.pale).bx(x - 0.8, x + 0.8, y, y + 0.6, z - 0.8, z + 0.8, 'b', true); B.ink(0x4a3a28, S.plain, 0.1).bx(x - 0.68, x + 0.68, y + 0.6, y + 0.63, z - 0.68, z + 0.68, 'b'); B.post(x, z, 0.2, y, y + 2.4 * k); if (B.fine && B.real) { const [wx, wz] = B.out2(x, z); grow('bay', wx, y + 0.6, wz, k); } }
 /* what grows down a wall from a joint in it: leaves, each a small sheet a little off the stone. `z` its face, `w` wide, `h` long */
 export function ivy(B, x, y, z, w, h, seed = 1) { if (!B.fine) return; const n = round(8 + w * h * 4.4); for (const i of G4(n)) { const r = (k) => { const q = sin((i + 1) * 12.9 * k + seed * 7.7) * 43758.5; return q - Math.floor(q); }, t = Math.pow(r(1), 1.4), u = x + (r(2) - 0.5) * w * (1.1 - t * 0.75), v = y - t * h, a = 0.2 + r(3) * 0.2, w0 = (r(5) - 0.5) * 2.2, c = Math.cos(w0) * a, d = sin(w0) * a, zz = z + 0.05 + r(4) * 0.12; B.ink([0x4f6a2f, 0x5f7a36, 0x405a28][i % 3], 0, 0.25); B.qn([u + d, v - c, zz + 0.07], [u + c * 0.72 - d * 0.25, v + d * 0.72 + c * 0.25, zz], [u - d * 0.7, v + c * 0.7, zz + 0.02], [u - c * 0.72 - d * 0.25, v - d * 0.72 + c * 0.25, zz], [0, 0.25, 1]); } }
 const bench = (B, x, y, z, w = 1.1) => { B.wall(C.dress).bx(x - w, x + w, y + 0.34, y + 0.48, z - 0.28, z + 0.28); for (const s of [-1, 1]) B.bx(x + s * w * 0.7 - 0.14, x + s * w * 0.7 + 0.14, y, y + 0.34, z - 0.22, z + 0.22, 'tb'); B.hard(x - w, x + w, y, y + 0.46, z - 0.28, z + 0.28); B.floor(x - w, x + w, z - 0.28, z + 0.28, y + 0.48); };
