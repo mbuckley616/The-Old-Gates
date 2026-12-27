@@ -6,6 +6,33 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Gilded Coast, the sea, and the end of the first act (local, 2026-12-27, 03:45 to 04:25 UTC; the control room)
+**What should you never forget about this city?** (DECISION #3203; `docs/regions/gilded-coast.md`.) A, the palace is the bridge:
+ships sail under it and you walk through it to cross town; B, the palace on a hill; C, hanging gardens.
+**Michael:** A (a tap, no note).
+**How should it meet the sea?** (DECISION #3204.) A, open to it, no wall; B, a high sea wall with one great gate; C, gardens only.
+**Michael:** A (a tap, no note).
+**How do you first arrive?** (DECISION #3205.) A, on foot, at a cliff's edge; the road stays shut until Ironhaven's story opens it;
+B, by river boat.
+**Michael:** A (a tap, no note).
+**Which giant belongs to this coast?** (DECISION #3206.) A, a crab in a wrecked ship, climbed; B, a giant eagle; C, a huge eel.
+**Michael:** A (a tap, no note). *In hand:* Session 3697, the region's land and its list of pieces, which the rest is built on.
+**Should I build the ship to steer now?** (DECISION #3217; `docs/regions/the-sea.md`.) A, yes, on the first village's bay, on a test
+link; B, change the map first; C, later, after the capital.
+**Michael:** A (a tap, no note). *In hand:* Session 3698. The sea's own three questions are asked once he has steered her.
+**Is this how the first act should end?** (Session 3690: the Faolchú in the burned village's square.) **Does the burned village feel
+like losing the one you know?** (Session 3687.)
+**Michael:** Yes to both (taps, no notes). *In hand:* Session 3700 joins the act up from Corwin's letter to that fight and after it,
+in his own text, on a test link; the real road into Ironhaven stays shut until he has played it.
+**Should you choose a power for each action?** (Session 3682: water to sprint, stone to jump, fire to fly; the number keys light
+the weapon.)
+**Michael:** Yes (a tap, no note). It is the design of record for the powers. *In hand:* Session 3699 fills the empty boxes that matter.
+**Does drawing the sword look right now?** (Session 3688, scabbards, straps and quivers.)
+**Michael:** Not right. "Two handed scabbard looks like it’s covered over by the sword when sheathed" *In hand:* Session 3696.
+**The five wisps; the gargoyle out of the wall; the sway of a sheathed weapon; hot metal; the camera left to the hand.** (Sessions
+3680, 3679, 3686, 3685 and 3684.)
+**Michael:** Yes to all five (taps, no notes): none of the wisps is left out.
+
 ### Falls hurt enemies (systems, 2026-12-26, 19:30 UTC; the control room)
 **Should falls hurt enemies?** (DECISION #3163; Session 3653.) A, yes, the same as for you: short drops cost nothing, long ones can
 kill, and knocking someone off a ledge can win a fight; B, only outlaws and undead; C, no.
