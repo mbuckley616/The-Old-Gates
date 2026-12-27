@@ -5,7 +5,7 @@
    and so leaves out whatever of the ribbon lies over ground. A river's ripples run down it with its flow, and its
    colour is its own (An Dearg's peat-brown, rust in the shallows: the canon's) */
 import { U, HEAD, FOG } from './shared.js';
-import { SWELL, SWELL_U, WAVES } from '../world/swell.js';
+import { SWELL, SWELL_U, LAMP_U, WAVES } from '../world/swell.js';
 
 const VERT = /* glsl */`varying vec3 vW;
 #ifdef ROUGH
@@ -18,7 +18,7 @@ attribute vec2 flow; attribute vec3 shallow; attribute vec3 deep; varying vec2 v
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0);
 #ifdef ROUGH
   /* the open sea (Session 3805): lifted to where the swell is. A wave shorter than the net can carry, far off, is left to the light on it */
-  if (uSwell.x > 0.0) for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float l = 6.2832 / length(q.xy); w.y += q.w * (exp(sin(dot(q.xy, w.xz) - q.z) - 1.0) - 0.46576) * 2.31481 * (1.0 - smoothstep(l * 0.12, l * 0.28, cell)); }
+  if (uSwell.x > 0.0) { float lee = leeAt(w.xz); for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float l = 6.2832 / length(q.xy); w.y += lee * q.w * (exp(sin(dot(q.xy, w.xz) - q.z) - 1.0) - 0.46576) * 2.31481 * (1.0 - smoothstep(l * 0.12, l * 0.28, cell)); } }
 #endif
   vW = w.xyz;
 #ifdef RIVER
@@ -32,7 +32,7 @@ uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; u
 varying vec3 vW;
 #ifdef ROUGH
 ${SWELL}
-uniform vec4 uHull;
+uniform vec4 uHull; uniform vec4 uLamp; uniform float uLampK;
 #endif
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
@@ -86,11 +86,11 @@ void main(){
   vec3 N = normalize(vec3(dn.x, 2.2 + dist * 0.01, dn.y));
 #ifdef ROUGH
   /* the swell's own slope, from the waves themselves and not from the net they are drawn on; top, how near a point is to being a crest upon a crest */
-  float top = 0.0, high = 0.0, face = 0.0;
+  float top = 0.0, high = 0.0, face = 0.0, lee = leeAt(xz);
   if (uSwell.x > 0.0) {
     vec2 sl = vec2(0.0); float set = 0.25 + 1.5 * smoothstep(0.3, 0.72, texture2D(noiseTex, at * 0.0043 + uTime * vec2(0.0012, 0.0009)).g);   /* the short ones run in sets, or they are corduroy to the horizon */
     for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float a = dot(q.xy, xz) - q.z, e = exp(sin(a) - 1.0), see = 1.0 - smoothstep(0.12, 0.42, fwidth(dot(q.xy, xz)) / 6.2832); sl += q.xy * (q.w * 2.31481 * e * cos(a)) * see * (i > 1 ? set : 1.0); float c = (e - 0.46576) * 2.31481; top += c * (i == 0 ? 0.42 : i == 1 ? 0.3 : i == 2 ? 0.34 : i == 3 ? 0.26 : 0.16) * mix(0.35, 1.0, see); high += c * q.w; }
-    sl *= 1.5; face = -dot(sl, normalize(cameraPosition.xz - xz + 1e-4));   /* (over 0: a slope that looks at the eye) */ N = normalize(vec3(N.x / N.y * (1.0 + 0.5 * uSwell.y) - sl.x, 1.0, N.z / N.y * (1.0 + 0.5 * uSwell.y) - sl.y));
+    sl *= 1.5 * lee; top *= lee; high *= lee; face = -dot(sl, normalize(cameraPosition.xz - xz + 1e-4));   /* (over 0: a slope that looks at the eye) */ N = normalize(vec3(N.x / N.y * (1.0 + 0.5 * uSwell.y) - sl.x, 1.0, N.z / N.y * (1.0 + 0.5 * uSwell.y) - sl.y));
   }
 #endif
   vec3 V = normalize(cameraPosition - vW);
@@ -146,6 +146,14 @@ void main(){
   }
 #endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);
+#ifdef ROUGH
+  /* the lighthouse's light on it (Session 3814): the beam's own patch going over the waves, brighter on the faces that look back at the lamp; and the lamp in the water, broken by them */
+  if (uLampK > 0.0) {
+    vec2 q = xz - uLamp.xy; float l = max(length(q), 1.0), c = abs(dot(q, uLamp.zw)) / l; vec3 to = normalize(vec3(uLamp.x, 38.7, uLamp.y) - vW);
+    float beam = smoothstep(0.9965, 0.9998, c) * smoothstep(25.0, 90.0, l) * exp(-l / 900.0), glit = pow(max(dot(R, to), 0.0), 90.0) * exp(-l / 1500.0);
+    col += vec3(1.0, 0.72, 0.4) * uLampK * (beam * (0.05 + 0.32 * max(dot(N, to), 0.0) + 0.4 * foam) + glit * (0.5 + 2.2 * beam));
+  }
+#endif
   float alpha = clamp(0.3 + depth * 1.1 + fres + foam * 0.5, 0.0, 1.0);
   col = applyFog(col, vW); if (uBank > 0.0) col = mix(col, mix(low * vec3(0.8, 0.9, 1.0), low, smoothstep(2500.0, 8000.0, dist)), uBank * (1.0 - uNight) * 0.95 * smoothstep(700.0, 5000.0, dist));
   gl_FragColor = vec4(col, alpha);
@@ -170,7 +178,7 @@ export class Water {
     for (let i = 0; i < A; i++) I.push(0, 1 + (i + 1) % A, 1 + i);
     for (let j = 1; j < n; j++) for (let i = 0; i < A; i++) { const a = 1 + (j - 1) * A, b = a + A, k = (i + 1) % A, odd = !(j & 1); /* (the ring within begins half a step round, or this one does) */ if (odd) I.push(a + i, a + k, b + k, a + i, b + k, b + i); else I.push(a + i, a + k, b + i, a + k, b + k, b + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1 }, transparent: true, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1 }, transparent: true, depthWrite: false });
     this.sea = { g, m, flat: this.mesh.geometry }; const o = new THREE.Mesh(g, m); for (const _ of post.warm(o, camera, scene));
   }
   /* the sheet is that one, or the flat one every other place has */

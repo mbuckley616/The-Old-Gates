@@ -10,7 +10,7 @@
 //   Phases are kept in the world's numbers and handed on as they are at the middle of the loaded ones, so moving that middle moves no wave.
 import { G } from '../game/ctx.js';
 import { clamp, damp, lerp, smooth } from '../core/util.js';
-import { GATES, HARBOURS } from './seachart.js';
+import { GATES, HARBOURS, THINGS } from './seachart.js';
 
 /* the wind's way, and each wave: `L` metres from crest to crest, `a` its height over the middle in a fair wind, `turn` how far off the wind's way it runs,
    `chop`: a short one, which a wind raises sooner. `PACE`: how fast they go, as a share of the true sea's. First guesses */
@@ -24,9 +24,14 @@ for (const w of WAVES) { const q = TAU / w.L; w.x = Math.cos(WAY + w.turn) * q; 
 /* a crest's shape: e^(sin - 1), with its middle taken off and brought to one from top to middle, near enough: 1.24 up and 0.76 down */
 const MID = 0.46576, UP = 1 / 0.432;
 
-export const SWELL_U = { uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
-export const SWELL = /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell;
-float swellAt(vec2 p){ if (uSwell.x <= 0.0) return 0.0; float h = 0.0; for (int i = 0; i < ${N}; i++) { vec4 w = uWave[i]; h += w.w * (exp(sin(dot(w.xy, p) - w.z) - 1.0) - ${MID}) * ${UP.toFixed(5)}; } return h; }`;
+/* in the lee of the lighthouse's rock it is calmer, so that one can land (Session 3814): metres from its middle where that is whole and where it ends, and how much of the swell is taken off to windward and in the lee */
+export const LEE = { from: 40, to: 130, wind: 0.2, lee: 0.8 };
+/* the light it carries: where the lamp is and the way its beam lies; and how strong, 0 when it is dark or day (fx/beacon.js; drawn on the water by render/water.js) */
+export const LAMP_U = { uLamp: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampK: { value: 0 } };
+export const SWELL_U = { uLee: { value: new THREE.Vector2(1e6, 1e6) }, uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
+export const SWELL = /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell; uniform vec2 uLee;
+float leeAt(vec2 p){ vec2 d = p - uLee; float l = length(d); if (l > ${LEE.to.toFixed(1)}) return 1.0; return 1.0 - (1.0 - smoothstep(${LEE.from.toFixed(1)}, ${LEE.to.toFixed(1)}, l)) * mix(${LEE.wind}, ${LEE.lee}, smoothstep(-0.2, 0.6, dot(d, vec2(0.8, 0.6)) / max(l, 0.01))); }
+float swellAt(vec2 p){ if (uSwell.x <= 0.0) return 0.0; float h = 0.0; for (int i = 0; i < ${N}; i++) { vec4 w = uWave[i]; h += w.w * (exp(sin(dot(w.xy, p) - w.z) - 1.0) - ${MID}) * ${UP.toFixed(5)}; } return h * leeAt(p); }`;
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
 /* the wind at sea, 0 (a fair one) to 1 (stiff): it turns over some hours, and rain and cloud bring more of it */
@@ -39,6 +44,9 @@ export function openAt(x, z, regions) {
   return k;
 }
 
+const lee = { x: 1e6, z: 1e6 };
+const leeAt = (x, z) => { const dx = x - lee.x, dz = z - lee.z, l = Math.hypot(dx, dz); return l > LEE.to ? 1 : 1 - (1 - smooth(LEE.from, LEE.to, l)) * lerp(LEE.wind, LEE.lee, smooth(-0.2, 0.6, (dx * 0.8 + dz * 0.6) / Math.max(l, 0.01))); };
+
 export const Swell = {
   k: 0, blow: 0.3, force: null /* a wind of a link's own */, fresh: true,
   /* once a step, before the ship: where she is in the world, and where the loaded numbers begin */
@@ -49,9 +57,9 @@ export const Swell = {
   /* flat again: she is in a country's own water, or gone */
   still() { this.k = 0; SWELL_U.uSwell.value.set(0, 0); for (const w of WAVES) w.h = 0; this.fresh = true; },
   seat(o) {
-    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b);
+    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); lee.x = THINGS.light.x - o[0]; lee.z = THINGS.light.z - o[1]; SWELL_U.uLee.value.set(lee.x, lee.z);
     WAVES.forEach((w, i) => { w.h = w.a * (w.chop ? chop : long); let p = (w.w * G.t - w.x * o[0] - w.z * o[1]) % TAU; if (p < 0) p += TAU; w.p = p; SWELL_U.uWave.value[i].set(w.x, w.z, p, w.h); });
   },
   /* the sea's height at a place in the loaded numbers */
-  at(x, z) { if (Swell.k <= 0) return 0; let h = 0; for (let i = 0; i < N; i++) { const w = WAVES[i]; h += w.h * (Math.exp(Math.sin(w.x * x + w.z * z - w.p) - 1) - MID) * UP; } return h; },
+  at(x, z) { if (Swell.k <= 0) return 0; let h = 0; for (let i = 0; i < N; i++) { const w = WAVES[i]; h += w.h * (Math.exp(Math.sin(w.x * x + w.z * z - w.p) - 1) - MID) * UP; } return h * leeAt(x, z); },
 };

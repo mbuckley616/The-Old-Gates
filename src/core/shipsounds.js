@@ -17,6 +17,9 @@ export function shipSounds(def, { tone, hiss, trem, filt }) {
   def('ship_rock', 1.5, 0.25, (v, t, p) => { tone(v, t, { f: 82 * p, to: 34, dur: 0.5, vol: 1 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900, to: 160, q: 0.6, dur: 0.35, vol: 1.2 }); for (const [a, f] of [[0.05, 700], [0.16, 430], [0.3, 560], [0.46, 380]]) { hiss(v, t + a, { f: f * j(), q: 3, dur: 0.06, vol: 0.5 }); tone(v, t + a, { type: 'triangle', f: f * 0.45 * j(), to: f * 0.3, dur: 0.09, vol: 0.25 }); } });
   /* her bow come down into a wave: a deep soft blow, the water thrown up from it, and it falling back over a second */
   def('ship_slap', 1.7, 0.2, (v, t, p) => { tone(v, t, { f: 70 * p, to: 36, dur: 0.34, a: 0.02, vol: 0.6 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 620 * p, to: 170, q: 0.5, dur: 0.6, a: 0.03, vol: 1.2 }); hiss(v, t + 0.06, { buf: 'pink', ft: 'highpass', f: 900 * j(), to: 2100, q: 0.4, dur: 1.4, a: 0.16, hump: 1, vol: 0.5 }); });
+  /* the lighthouse's lamp taking fire (Session 3814): the oil catches with a soft blow and runs round the bowl; then the great hoops begin to turn, iron that has not moved for years */
+  def('light_catch', 4.5, 0.1, (v, t, p) => { tone(v, t, { f: 90 * p, to: 48, dur: 0.7, a: 0.03, vol: 0.7 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 300, to: 1100, q: 0.5, dur: 1.6, a: 0.25, hump: 1, vol: 1 }); hiss(v, t + 0.5, { buf: 'pink', ft: 'bandpass', f: 700, to: 420, q: 0.6, dur: 3.6, a: 0.8, hump: 1, vol: 0.45 }); });
+  def('light_turn', 4, 0.1, (v, t, p) => { const am = trem(v, t, 3.6, 7 * j(), 0.7, filt(v, 'bandpass', 300 * p, 3)); tone(v, t, { type: 'sawtooth', f: 62 * p, to: 74, dur: 3.4, a: 0.9, vol: 0.5 }, am); for (let i = 0; i < 5; i++) hiss(v, t + 0.5 + i * 0.62, { f: 900 * j(), q: 5, dur: 0.06, vol: 0.25 }); });
 }
 /* the water along her side, for as long as she has way on: `k`, 0 to 1, how much. The low rush of the hull, and the hiss of foam
    over it that only speed opens */
