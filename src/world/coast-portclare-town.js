@@ -1,28 +1,32 @@
 /* Portclare's town (Session 3723): its houses, laid by the house kit; the three buildings that are not houses (the chapel,
    the harbour office, the rope walk); and the pictures hung at the doors that will be opened one day (`DOORS`) */
+import { rng } from '../core/util.js';
 import { heightAt } from './land.js';
 import * as L from './coast-plan.js';
 import { lay } from './coast-kit.js';
 import { C, B, S, WD, Stone, door, pane, sign, yawOf } from './coast-portclare-stone.js';
-import { TOWN, MAIN, APRON, FORT, poolD, wallD } from './coast-portclare-plan.js';
+import { TOWN, MAIN, APRON, FORT, LOTS, STRIP, poolD, wallD } from './coast-portclare-plan.js';
 
 export const CHAPEL = { x: 378, z: 713, hx: 8.5, hz: 4.6 }, OFFICE = { x: 434.4, z: 777, h: 5.4 }, ROPE = { a: [446, 611.6], b: [502, 620.6], half: 3.3 };
 const P = L.STREETS.port;
 /* the doors piece 21 may open: what it is, and the place whose nearest house it is (or its own) */
 export const DOORS = [['inn', 'jug', 424, 676], ['sail loft', 'sail', 470, 646], ['shop', 'fish', 430, 712], ['shop', 'lamp', 384, 660], ['warehouse', 'crate', 432, 746], ['house', 'star', 362, 642], ['house', 'key', 404, 752], ['house', 'gull', 330, 736]];
+const LANES = [[[324, 690], [324, 822]], [[300, 767], [432, 768]], [[330, 819], [452, 818]], [[372, 690], [372, 648]], [[424, 640], [426, 670]], [[488, 634], [530, 630]]];
 let D = null;
 export const quarter = () => D;
 export function buildTown(g, zone) {
   D = lay(g, zone, { id: 'portclare', look: 'port', bounds: [282, 540, 606, 838], block: 60,
-    ok: (x, z) => L.inPoly(x, z, TOWN) && wallD(x, z) > 7.6 && poolD(x, z) > 13.6 && heightAt(x, z) > 2.3,
-    keep: [[FORT.x - 24, FORT.x + 24, FORT.z - 24, FORT.z + 33], [CHAPEL.x - 10, CHAPEL.x + 17, CHAPEL.z - 6.5, CHAPEL.z + 6.5], [OFFICE.x - 7, OFFICE.x + 14, OFFICE.z - 7.5, OFFICE.z + 8], { poly: [[442, 606], [506, 616], [505, 626.5], [441, 617]] }],
+    ok: (x, z) => L.inPoly(x, z, TOWN) && wallD(x, z) > (z < 640 && x > 352 ? 7.6 : STRIP) && poolD(x, z) > 13.6 && heightAt(x, z) > 2.3,
+    keep: [[FORT.x - 24, FORT.x + 24, FORT.z - 24, FORT.z + 33], ...LOTS, [OFFICE.x - 7, OFFICE.x + 14, OFFICE.z - 7.5, OFFICE.z + 8], { poly: [[442, 606], [506, 616], [505, 626.5], [441, 617]] }],
     open: (x, z) => poolD(x, z) < 14 || Math.hypot(x - 352, z - 614) < 9,
-    streets: [{ pts: MAIN, wide: 8.5, storeys: [2, 3], shops: 0.35 },
-      { pts: APRON, wide: 14, sides: 'right', look: 'basins', stores: 0.45, storeys: [3, 4], width: [6.5, 9], depth: [8, 11], wash: 0 },
-      ...P.map((s, i) => ({ ...s, wide: i === 4 ? 5.5 : 6 })),
-      { pts: [[300, 690], [300, 794]], wide: 5 }, { pts: [[324, 690], [324, 822]], wide: 5 }, { pts: [[300, 716], [350, 716]], wide: 4.6 }, { pts: [[300, 767], [432, 768]], wide: 5 }, { pts: [[376, 740], [374, 826]], wide: 4.6 }, { pts: [[330, 819], [452, 818]], wide: 5 }, { pts: [[417, 742], [418, 826]], wide: 4.6 }, { pts: [[372, 690], [372, 648]], wide: 4.6 }, { pts: [[424, 640], [426, 670]], wide: 5 }, { pts: [[368, 620], [440, 614]], wide: 5 }, { pts: [[488, 634], [530, 630]], wide: 5 }] });
+    streets: [{ pts: MAIN, wide: 8.5, storeys: [2, 3], shops: 0.35, gap: 0.15 },
+      { pts: APRON, wide: 14, sides: 'right', look: 'basins', stores: 0.45, storeys: [3, 4], width: [6.5, 9], depth: [8, 11], wash: 0, gap: 0.3 },
+      ...P.map((s, i) => ({ ...s, wide: i === 4 ? 5.5 : 6, gap: 0.45 })),
+      ...LANES.map((pts) => ({ pts, wide: 5, gap: 0.6 }))] });
   const M = new Stone(3725, zone), T = new Stone(37251, zone), lit = [];
   chapel(M, T); office(M, T, lit); rope(M, T);
+  /* what is left of the houses that stood on the empty plots: a course or two of their walls */
+  const R = rng(37252); M.ink(C.dark, B, 0.1); for (const [x0, x1, z0, z1] of LOTS.slice(1)) for (let x = x0 + 3; x < x1 - 5; x += 8.5) for (let z = z0 + 2.5; z < z1 - 6; z += 9.5) for (const [a, b, hx, hz] of [[3.4, 0, 3.4, 0.28], [0, 3.6, 0.28, 3.6], [6.8, 3, 0.28, 3]]) { if (R() < 0.25) continue; const y = heightAt(x + a, z + b); M.block(x + a, y - 1.2, y + R.range(0.2, 0.6), z + b, hx * R.range(0.6, 1), hz * R.range(0.6, 1), 0); }
   const doors = DOORS.map(([what, pic, x, z]) => { let b = null, d = 1e9; for (const h of D.houses) { const q = Math.hypot(h.x - x, h.z - z); if (q < d && !h.taken) { d = q; b = h; } } if (!b) return null; b.taken = what; const side = b.w / 2 - 0.45, y = b.F + Math.min(b.sy[1], 3.4) - 0.1, f = b.d / 2 + (b.zs[0] || 0); sign(T, b.x + side * b.cs + f * b.sn, y, b.z - side * b.sn + f * b.cs, b.yaw - Math.PI / 2, pic); return [what, b.id, Math.round(b.x), Math.round(b.z)]; });
   g.add(M.done('coast:portclare:town'), T.done('coast:portclare:town:things', true));
   return { D, doors, lit };

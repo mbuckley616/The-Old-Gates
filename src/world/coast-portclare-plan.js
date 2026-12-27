@@ -42,6 +42,11 @@ export const LAND = [
   { box: [436, 612, 636, 812], y: (x, z, h) => { const d = poolD(x, z); if (d > 16) return h; if (L.polyD(x, z, TOWN) < 0.5) h = Math.max(h, lerp(2.6, h, smooth(11, 16, d))); return d < 4.2 ? Math.min(h, lerp(-6.6, h, smooth(0.6, 4.2, d))) : h; } },
   { box: [280, 332, 624, 676], y: (x, z, h) => { const q = Math.max(Math.abs(x - FORT.x), Math.abs(z - FORT.z)) - FORT.half; return lerp(FORT.y, h, smooth(1.5, 7.5, q)); } }];
 
+/* where the town has drawn in: plots with nothing on them but grass and the foot of a wall, [x0, x1, z0, z1], the chapel's
+   green the first of them; and the strip under the walls */
+export const LOTS = [[357, 391, 694.5, 735.5], [304, 319, 746, 789], [403.5, 440, 774, 793.5], [357, 392, 745, 763], [402, 420.5, 641, 657]];
+export const STRIP = 15.5;
+
 /* ---- the streets: the straight one from the gate to the ship first, then the plan's own, then the quays' fronts ---- */
 const off = (P, d) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = (u, v) => { const l = Math.hypot(v[0] - u[0], v[1] - u[1]); return [(v[0] - u[0]) / l, (v[1] - u[1]) / l]; }, u = i ? t(a, p) : t(p, b), v = i < P.length - 1 ? t(p, b) : u, n = [-(u[1] + v[1]), u[0] + v[0]], l = Math.hypot(n[0], n[1]), k = d / (l * 0.5 * l * 0.5 || 1) * 0.5; return [p[0] + n[0] * k, p[1] + n[1] * k]; });
 export const MAIN = [gateAt(9, 0), gateAt(143, 0)];

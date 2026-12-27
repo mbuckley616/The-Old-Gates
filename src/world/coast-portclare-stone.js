@@ -5,7 +5,7 @@ import { Mesher, SURF, makeKitMaterial } from './kit.js';
 import { heightAt } from './land.js';
 import { lerp } from '../core/util.js';
 
-export const C = { wall: 0xb9ab8f, pale: 0xcbbd9f, dark: 0x8f8470, coping: 0xc6b99e, wet: 0x5d594d, tile: 0xa9532f, tile2: 0x8f4629, wood: 0x6e5a44, grey: 0x857a6b, iron: 0x2e2b28, rope: 0x8b7750, black: 0x17150f, door: 0x55655e, white: 0xcfc6b2, red: 0x8a3a2c, blue: 0x496a78, gold: 0xb48a3a };
+export const C = { wall: 0xb9ab8f, pale: 0xcbbd9f, quay: 0xaea48f, dark: 0x8f8470, coping: 0xc6b99e, wet: 0x5d594d, tile: 0xa9532f, tile2: 0x8f4629, wood: 0x6e5a44, grey: 0x857a6b, iron: 0x2e2b28, rope: 0x8b7750, black: 0x17150f, door: 0x55655e, white: 0xcfc6b2, red: 0x8a3a2c, blue: 0x496a78, gold: 0xb48a3a };
 export const B = SURF.block, S = SURF.slab, WD = SURF.wood;
 export const yawOf = (a, b) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
 export const dirOf = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };

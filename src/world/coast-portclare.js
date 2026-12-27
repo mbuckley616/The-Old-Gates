@@ -5,14 +5,14 @@
    have a file each; coast-portclare-stone.js is what they are built with. Names but Portclare's are drafts */
 import { S } from '../game/state.js';
 import { mapMark } from './mapmarks.js';
-import { FORT, LAND, GATE, SHIP_AT, DRUMS, MAIN, EDGE, off } from './coast-portclare-plan.js';
+import { FORT, LAND, GATE, SHIP_AT, DRUMS, MAIN, EDGE, LOTS, off } from './coast-portclare-plan.js';
 import { buildWalls } from './coast-portclare-walls.js';
 import { buildFort } from './coast-portclare-fort.js';
 import { buildHarbour, LAMPS } from './coast-portclare-harbour.js';
 import { buildTown } from './coast-portclare-town.js';
 
 mapMark('coast', 'The old fort', FORT.x, FORT.z, 'fort', { side: 'w', small: true, at: 'in the old fort at Portclare', near: 26 });
-mapMark('coast', 'The harbour mouth', 602, 720, 'harbour', { side: 'e', small: true, at: 'at the harbour mouth', near: 40 });
+mapMark('coast', 'The harbour mouth', 602, 720, 'town', { side: 'e', small: true, at: 'at the harbour mouth', near: 40 });
 /* what the last build made, for a check */
 export const MADE = {};
 export const PORTCLARE = {
@@ -20,7 +20,9 @@ export const PORTCLARE = {
   names: [[FORT.x, FORT.z, 24, 'The Old Fort'], [602, 720, 42, 'The Harbour Mouth']],
   /* grass where nobody walks now: the fort's yard and green, and patches behind the quays */
   paint(T) {
-    T.bare([{ pts: [[338, 590], [GATE.x, GATE.z]], wide: 7 }]); T.grass([[290, 634], [322, 634], [322, 666], [290, 666]]); T.grass([[286, 672], [303, 672], [303, 684], [286, 684]]); T.grass([[309, 672], [328, 672], [328, 684], [309, 684]]);
+    T.bare([{ pts: [[338, 584], [334, 588], [330, 592], [GATE.x, GATE.z]], wide: 10 }]); T.grass([[290, 634], [322, 634], [322, 666], [290, 666]]); T.grass([[286, 672], [303, 672], [303, 684], [286, 684]]); T.grass([[309, 672], [328, 672], [328, 684], [309, 684]]);
+    for (const [a, b, c, d] of LOTS) T.grass([[a, c], [b, c], [b, d], [a, d]]);
+    for (const [a, b, ...q] of [[[340, 843], [470, 837], [469, 826], [342, 832]], [[280, 800], [340, 843], [345, 832], [290, 794]], [[277, 692], [280, 800], [290, 797], [287, 692]]]) T.grass([a, b, ...q]);
     const P = off(EDGE, 9.6); for (const [i, t, r] of [[0, 0.2, 2.2], [0, 0.5, 2.8], [0, 0.8, 2], [1, 0.4, 2], [2, 0.86, 2.4], [3, 0.35, 2.6], [3, 0.7, 3]]) { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, z = P[i][1] + (P[i + 1][1] - P[i][1]) * t; T.grass(Array.from({ length: 9 }, (_, k) => [x + Math.cos(k / 9 * 6.283) * r * (k % 2 ? 1.2 : 0.8), z + Math.sin(k / 9 * 6.283) * r * (k % 3 ? 1.1 : 0.7)])); }
   },
   life: () => ({ flocks: [{ x: 470, z: 700, y: 24, r: 34, n: 8, kind: 1 }, { x: 602, z: 720, y: 30, r: 22, n: 5, kind: 1 }] }),
