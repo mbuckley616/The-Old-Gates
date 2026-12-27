@@ -55,7 +55,7 @@ function ground(g, zone) {
   const S = STREETS.avenue, strip = (s) => ({ box: [112, 380, Math.min(Z + s * 6.6, Z + s * 10.6), Math.max(Z + s * 6.6, Z + s * 10.6)], kind: 'sett' });
   return pave(g, zone, { id: 'avenue', kind: 'slab', within: [WAY, 480, -470, -320], cut: [{ x: FOUNT.x, z: FOUNT.z, r: FOUNT.r + 0.2 }], ways: [
     strip(-1), strip(1), { box: [100, 113, Z - 13.5, Z + 13.5] }, S[0], { poly: [[WAY, Z - 6], [100, Z - 11.4], [100, Z + 11.4], [WAY, Z + 6]] }, { box: [380, 480, -464, -353.4] },
-    { ...S[1], kind: 'sett' }, { ...S[2] }, { poly: [...RIM.map(([x, z]) => [x, z]), [378, -362.5], [230, -362.5], [230, -327]], kind: 'sett' }, { ...S[4], kind: 'sett' }] });
+    { ...S[1], wide: 15, kind: 'sett' }, { box: [100, 380, -470, -449], kind: 'sett' }, { ...S[2] }, { poly: [...RIM.map(([x, z]) => [x, z]), [378, -362.5], [230, -362.5], [230, -327]], kind: 'sett' }, { ...S[4], kind: 'sett' }] });
 }
 function inlay(m) {
   const P = (x0, x1, z0, z1, hex, surf = SURF.plain, y = Y + UP + 0.02) => m.pave(x0, x1, z0, z1, y, hex, surf);
