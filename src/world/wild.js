@@ -47,7 +47,7 @@ export const HUNT = { night: [19, 5.5], r: 70, leash: 100, sight: 45, find: 12, 
   ],
   /* the Gilded Coast's (Session 3755): one, under the great falls, on one bank of the river or the other, by a roll of its own */
   coast: [
-    { id: 'fallsnorth', x: -430, z: -146, route: [[-430, -146], [-466, -150], [-396, -140]], phase: 0.3, from: [-390, -122] },
+    { id: 'fallsnorth', x: -430, z: -146, route: [[-430, -146], [-466, -150], [-438, -126]], phase: 0.3, from: [-390, -122] },
     { id: 'fallssouth', x: -404, z: 26, route: [[-404, 26], [-436, 30], [-372, 24]], phase: 1.6, from: [-356, 20] },
   ] };
 

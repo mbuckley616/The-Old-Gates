@@ -4,11 +4,11 @@
    Who is where, all of kinds that exist. Tier 3 on the road and the plain, tier 4 off it (`tier`, world/coast.js):
      the carters' camp   on the High Down, south of the King's road and in sight of it: four with a wagon that is not theirs
      the picnic          under the city's south wall, between the city and Portclare: four at somebody else's cold supper
-     the poachers        in the high wood on the north downs: three, and the deer they came for
+     the poachers        in the one wood on the High Down, far south of the falls: three, and the deer they came for
      the cove            smugglers, at the foot of a cleft in the south cliffs: two by day, four once the lantern is lit
      the drowned         a graveyard of sailors on the cliff south of Portclare: four who did not stay in it
      the den             a heap of rocks on the High Down, a grey leader and two
-     packs               wolves on the downs and the High Down, boars in the corners nobody ploughs, outlaws who walk the down
+     packs               wolves on the downs and the High Down, boars in the corners nobody ploughs, outlaws who walk the north downs
      one alone           the Clearing Light before the old arch; the quilled stalker under the falls by night (world/wild.js);
                          a Duelist at one of three places on a day (actors/duelist.js) */
 import { smooth, sat, lerp } from '../core/util.js';
@@ -16,8 +16,8 @@ import { smooth, sat, lerp } from '../core/util.js';
 export const NIGHT = [20.5, 5];
 export const isDark = (h) => h >= NIGHT[0] || h < NIGHT[1];
 
-export const CART = { x: -905, z: -150, yaw: 0.35 }, PICNIC = { x: 262, z: 408, yaw: -0.5 }, POACH = { x: 262, z: -905, yaw: 0.2 };
-export const DEN = { x: -830, z: 560, yaw: 0 }, GRAVES = { x: 422, z: 940, yaw: 0.25 }, BEACON = { x: 402, z: -912, r: 3.5, tall: 9.6 };
+export const CART = { x: -905, z: -150, yaw: 0.35 }, PICNIC = { x: 262, z: 408, yaw: -0.5 }, POACH = { x: -850, z: 722, yaw: 0.2 };
+export const DEN = { x: -840, z: 400, yaw: 0 }, GRAVES = { x: 422, z: 940, yaw: 0.25 }, BEACON = { x: 402, z: -912, r: 3.5, tall: 9.6 };
 export const CORN = { x: -40, z: 96, yaw: 0.7 }, STACK = { x: 800, z: -960, y: 30 }, GUARD = { x: 666, z: -864 };
 
 /* ---------------- the cove ----------------
@@ -39,7 +39,7 @@ export const PACKS = [
   { id: 'cd-westdowns', who: ['alpha', 'wolf', 'wolf'], route: [[-380, -905], [-318, -862], [-400, -845]] },
   { id: 'cd-middowns', kind: 'wolf', n: 3, route: [[20, -885], [84, -925], [112, -862]] },
   { id: 'cd-northboars', kind: 'boar', n: 3, route: [[492, -905], [548, -928], [520, -890]] },
-  { id: 'cd-highdown', kind: 'wolf', n: 3, route: [[-868, 180], [-800, 244], [-900, 262]] },
-  { id: 'cd-footpads', who: ['bandit', 'archer', 'bandit'], route: [[-880, -470], [-840, -545], [-920, -560]] },
+  { id: 'cd-highdown', kind: 'wolf', n: 3, route: [[-868, 104], [-800, 168], [-900, 186]] },
+  { id: 'cd-footpads', who: ['bandit', 'archer', 'bandit'], route: [[212, -900], [282, -936], [298, -872]] },
   { id: 'cd-southboars', kind: 'boar', n: 3, route: [[128, 868], [186, 905], [116, 935]] },
 ];

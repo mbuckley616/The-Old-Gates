@@ -7,7 +7,7 @@
      the drowned  a graveyard of sailors, their mast for a cross
    Every number is a first guess */
 import { Site, WOOD, DARK, IRON, CHALK, beam, hex, SURF, GREY } from './coast-danger-kit.js';
-import { DEN, GRAVES, BEACON, CORN, STACK, COVE, cleft, cleftY } from './coast-danger-plan.js';
+import { DEN, GRAVES, BEACON, CORN, STACK, cleft } from './coast-danger-plan.js';
 import { heightAt } from './land.js';
 import { lump, stones } from './ironhaven-heath-kit.js';
 import { ring, mass, floorIn } from './ironhaven-outside-kit.js';
@@ -22,12 +22,12 @@ export const COVE_DARK = [{ id: 'coast:danger:cove:night:0', kind: 'bandit', x: 
 
 function cove(zone) {
   const o = { x: 637, z: 912, yaw: 0 }, S = new Site('cove', o, zone, 37554), M = S.M;
-  S.skiff(10.0, -5.6, 1.25, false, [0x2f3a44, 0x36424c, 0x2a333c]); S.lean(-2.6, -10.6, 3.0, 0x4d4a3c); for (const [u, w] of [[-4.6, 8.8], [-4.0, 9.5], [-3.3, 9.0], [-4.8, 10.0]]) S.cask(u, w, 0.8); S.cask(-2.2, 7.8, 0.8, 0.6); S.crate(-0.8, 10.6, 0.4, 0.2); S.crate(0.2, 11.1, 0.36, 0.8); S.crate(-0.75, 10.65, 0.27, 0.5, 0.8); S.sack(1.2, 10.4); S.sack(-5.6, 8.3); S.fire(-3.0, -5.6, false); S.log(-1.4, -4.6, 1.2, 0.8);
+  S.skiff(10.0, -5.6, 1.25, false, [0x2f3a44, 0x36424c, 0x2a333c]); S.lean(-2.6, -10.6, 3.0, 0x4d4a3c); for (const [u, w] of [[-4.6, 8.8], [-4.0, 9.5], [-3.3, 9.0], [-4.8, 10.0]]) S.cask(u, w, 0.8); S.cask(-2.2, 7.8, 0.8, 0.6); S.crate(-0.8, 10.6, 0.4, 0.2); S.crate(0.2, 11.1, 0.36, 0.8); S.crate(-0.75, 10.65, 0.27, 0.5, 0.8); S.sack(1.2, 10.4); S.sack(-5.6, 8.3); S.fire(-3.0, -5.6, true); S.log(-1.4, -4.6, 1.2, 0.8);
   /* the lantern, on an oar stood up in the shingle, where it shows to seaward and to nobody else */
   { const P = S.put(5.2, 1.2, 0.3); M.ink(WOOD[2], SURF.wood, 0.08); beam(M, P(0, -0.5, 0), P(0.12, 2.5, 0), 0.08, 0.08, { yaw: P.yaw }); beam(M, P(0.1, 2.4, 0), P(0.55, 2.45, 0), 0.05, 0.05); M.ink(IRON, SURF.plain, 0.05); S.box(P, 0.5, 2.36, 0, 0.13, 0.02, 0.13); S.box(P, 0.5, 2.02, 0, 0.13, 0.02, 0.13); for (const a of [-1, 1]) for (const b of [-1, 1]) S.box(P, 0.5 + a * 0.11, 2.19, b * 0.11, 0.013, 0.17, 0.013); M.ink(0xe8b060, SURF.window, 0); S.box(P, 0.5, 2.19, 0, 0.085, 0.14, 0.085); zone.circle(P.x, P.z, 0.12, P.y - 1, P.y + 2.4); const q = P(0.5, 2.19, 0); S.lamps.push({ x: q[0], y: q[1], z: q[2], zone: 'coast', size: 1.3 }); S.lit.push([q[0], q[1], q[2], 1, 0.62, 0.3, 13]); }
   /* fallen chalk at the walls' feet and down the cleft */
   for (const [u, w, r, h] of [[-8, -12.4, 1.5, 1.3], [-9.6, 12.2, 1.9, 1.7], [5.6, -14.4, 2.0, 1.6], [7.4, 14.2, 1.7, 2.0], [-10.6, -8.6, 1.1, 0.9]]) { const q = S.W(u, w); lump(M, zone, S.R, q[0], q[1], r, heightAt(q[0], q[1]) - 0.2, h, { ink: CHALK }); }
-  stones(M, S.R, 60, () => { const x = S.R.range(560, 652), z = cleft(x) + S.R.range(-1, 1) * (x > 628 ? 13 : 1.7); return [x, heightAt(x, z), z]; }, 0.08, 0.34, CHALK); void cleftY;
+  stones(M, S.R, 60, () => { const x = S.R.range(560, 652), z = cleft(x) + S.R.range(-1, 1) * (x > 628 ? 13 : 1.7); return [x, heightAt(x, z), z]; }, 0.08, 0.34, CHALK);
   S.chest(-4.4, -8.2, Math.PI + 0.5, { reach: 2 }); return S;
 }
 function corn(zone) {
@@ -40,20 +40,20 @@ function den(zone) {
   const S = new Site('den', DEN, zone, 37556), M = S.M, R = S.R; const y = heightAt(DEN.x, DEN.z);
   for (const [a, d, r, h] of [[0.75, 5.0, 2.3, 2.7], [1.45, 5.0, 2.6, 3.3], [2.2, 5.1, 2.7, 3.5], [2.95, 5.2, 2.7, 3.8], [3.7, 5.1, 2.7, 3.4], [4.45, 5.0, 2.6, 3.2], [5.3, 5.1, 2.3, 2.5], [1.9, 8.2, 2.0, 1.8], [4.2, 8.4, 2.3, 1.6]]) { const q = S.W(Math.sin(a) * d, -Math.cos(a) * d); lump(M, zone, R, q[0], q[1], r, heightAt(q[0], q[1]) - 0.2, h, { ink: GREY, lean: 0.05 }); }
   /* the capstone the rest leaned on when it fell */
-  { const P = S.put(0.2, 2.2, 0.15), c = [[-3.9, -2.0], [3.6, -2.4], [4.1, 2.4], [-3.4, 2.8]], lo = (i) => 2.75 + (i > 1 ? 0.35 : 0); M.ink(GREY[1], SURF.plaster, 0.12); hex(M, [...c.map(([a, b]) => [a, b])].length ? [P(c[0][0], lo(0), c[0][1]), P(c[1][0], lo(1), c[1][1]), P(c[1][0] * 0.94, 3.55, c[1][1] * 0.9), P(c[0][0] * 0.94, 3.45, c[0][1] * 0.9), P(c[3][0], lo(3), c[3][1]), P(c[2][0], lo(2), c[2][1]), P(c[2][0] * 0.94, 4.0, c[2][1] * 0.9), P(c[3][0] * 0.94, 3.95, c[3][1] * 0.9)] : [], 0.55); const q = P.F(0, 0.2); zone.box(q[0], q[1], 3.5, 2.2, P.yaw, y + 2.8, y + 3.4); const f = zone.floor(q[0], q[1], 3.5, 2.2, P.yaw, (a, b) => y + 3.75 + b * 0.1); f.high = true; }
+  { const P = S.put(0.2, 2.2, 0.15), c = [[-3.9, -2.0], [3.6, -2.4], [4.1, 2.4], [-3.4, 2.8]], lo = (i) => 2.75 + (i > 1 ? 0.35 : 0); M.ink(GREY[1], SURF.plaster, 0.12); hex(M, [P(c[0][0], lo(0), c[0][1]), P(c[1][0], lo(1), c[1][1]), P(c[1][0] * 0.94, 3.55, c[1][1] * 0.9), P(c[0][0] * 0.94, 3.45, c[0][1] * 0.9), P(c[3][0], lo(3), c[3][1]), P(c[2][0], lo(2), c[2][1]), P(c[2][0] * 0.94, 4.0, c[2][1] * 0.9), P(c[3][0] * 0.94, 3.95, c[3][1] * 0.9)], 0.55); const q = P.F(0, 0.2); zone.box(q[0], q[1], 3.5, 2.2, P.yaw, y + 2.8, y + 3.4); const f = zone.floor(q[0], q[1], 3.5, 2.2, P.yaw, (a, b) => y + 3.75 + b * 0.1); f.high = true; }
   M.ink(0xcfc6ae, SURF.plain, 0.1); for (let i = 0; i < 26; i++) { const a = R.range(-2.6, 2.6), b = R.range(-6.5, 1.4), q = S.put(a, b, R.range(0, 6)); M.log(q.x, q.y + 0.04, q.z, 0.035, R.range(0.1, 0.28), 5, q.yaw); }
   { const P = S.put(-1.5, 0.6, 0.6); M.ink(0x5a4632, SURF.cloth, 0.1); S.box(P, 0, 0.14, 0, 0.24, 0.16, 0.14); M.ink(0x6a2f2a, SURF.cloth, 0.1); S.box(P, 0.6, 0.04, 0.3, 0.5, 0.03, 0.3, 0.4); }   /* a pack, and what is left of a cloak */
   S.chest(0.5, 1.5, 0.1, { reach: 2, under: y }); return S;
 }
 function beacon(zone) {
-  const B = BEACON, S = new Site('beacon', { ...B, yaw: 0 }, zone, 37557), M = S.M, R = S.R, g = heightAt(B.x, B.z), top = g + B.tall, FLINT = [0x8f8a7e, 0x7d796f, 0xa39c8b];
-  const pts = ring(R, B.x, B.z, B.r, B.r, 16, 0.015); M.ink(FLINT[0], SURF.ruin, 0.14); mass(M, R, pts, g - 1.5, top - 0.25, { bands: 6, foot: 0.35, rough: 0.07, cap: 0x8a8475, capSurf: SURF.slab }); zone.prism(pts, g - 3, top - 0.7); floorIn(zone, pts, top - 0.25);
-  M.ink(0xb9b19c, SURF.block, 0.1); for (const y of [3.1, 6.3]) M.drum(B.x, g + y, B.z, B.r + 0.24, B.r + 0.22, 0.28, 16);
+  const B = BEACON, S = new Site('beacon', { ...B, yaw: 0 }, zone, 37557), M = S.M, R = S.R, g = heightAt(B.x, B.z), top = g + B.tall, FLINT = [0x8f8a7e, 0x7d796f, 0xa39c8b], face = (h) => B.r + 0.35 * (1 - (h + 1.5) / (B.tall + 1.25));   /* how far out its wall stands at a height: it leans in as it goes up */
+  const pts = ring(R, B.x, B.z, B.r, B.r, 16, 0.015); M.ink(FLINT[0], SURF.ruin, 0.14); mass(M, R, pts, g - 1.5, top - 0.25, { bands: 3, foot: 0.35, rough: 0.015, cap: 0x8a8475, capSurf: SURF.slab }); zone.prism(pts, g - 3, top - 0.7); floorIn(zone, pts, top - 0.25);
+  M.ink(0xb9b19c, SURF.block, 0.1); for (const y of [3.1, 6.3]) M.drum(B.x, g + y, B.z, face(y) + 0.13, face(y) + 0.1, 0.28, 16);
   /* the parapet, down on the seaward side; the basket, cold */
   for (let i = 0; i < 16; i++) { if (i === 0 || i === 1 || i === 15 || i === 7) continue; const a = (i + 0.5) / 16 * TAU, h = i % 2 ? 0.95 : 0.55, x = B.x + Math.cos(a) * (B.r - 0.28), z = B.z + Math.sin(a) * (B.r - 0.28); M.ink(R.pick(FLINT), SURF.block, 0.12).box(x, top - 0.25 + h / 2, z, 0.26, h / 2, 0.66, -a); zone.box(x, z, 0.26, 0.66, -a, top - 1, top - 0.25 + h); }
   { const y = top - 0.25, x = B.x + 0.7, z = B.z + 0.4, p = (a, r, h) => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r]; M.ink(IRON, SURF.plain, 0.08); beam(M, [x, y, z], [x, y + 1.5, z], 0.14, 0.14); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, b = a + TAU / 8; beam(M, p(a, 0.12, 1.4), p(a, 0.62, 2.3), 0.05, 0.05); beam(M, p(a, 0.62, 2.3), p(b, 0.62, 2.3), 0.05, 0.05); beam(M, p(a, 0.38, 1.86), p(b, 0.38, 1.86), 0.04, 0.04); } M.ink(0x1b1817, SURF.wood, 0.1).log(x, y + 1.7, z, 0.09, 0.32, 6, 0.4).log(x, y + 1.85, z, 0.08, 0.38, 6, 1.9); zone.circle(x, z, 0.4, y - 1, y + 2.3); }
   /* its stair went up the outside: four treads are left, then sockets */
-  for (let i = 0; i < 12; i++) { const a = 1.2 + i * 0.27, r = B.r + 0.55, x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, y = g + 0.35 + i * 0.4; if (i < 4) { M.ink(R.pick(FLINT), SURF.block, 0.1).box(x, (g - 0.6 + y) / 2, z, 0.6, (y - g + 0.6) / 2, 0.5, -a); zone.box(x, z, 0.6, 0.5, -a, g - 2, y); zone.floor(x, z, 0.6, 0.5, -a, y); } else { M.ink(0x2a2723, SURF.plain, 0.05).box(B.x + Math.cos(a) * (B.r + 0.02), y, B.z + Math.sin(a) * (B.r + 0.02), 0.09, 0.13, 0.2, -a); } }
+  for (let i = 0; i < 12; i++) { const a = 1.2 + i * 0.27, r = B.r + 0.55, x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, y = g + 0.35 + i * 0.4; if (i < 4) { M.ink(R.pick(FLINT), SURF.block, 0.1).box(x, (g - 0.6 + y) / 2, z, 0.6, (y - g + 0.6) / 2, 0.5, -a); zone.box(x, z, 0.6, 0.5, -a, g - 2, y); zone.floor(x, z, 0.6, 0.5, -a, y); } else { M.ink(0x2a2723, SURF.plain, 0.05).box(B.x + Math.cos(a) * (face(y - g) - 0.03), y, B.z + Math.sin(a) * (face(y - g) - 0.03), 0.07, 0.13, 0.2, -a); } }
   for (const [a, d, r, h] of [[2.6, 5.4, 1.1, 0.9], [3.1, 6.3, 0.8, 0.6], [2.2, 6.4, 0.7, 0.5], [0.1, 5.0, 1.0, 0.8]]) { const x = B.x + Math.cos(a) * d, z = B.z + Math.sin(a) * d; lump(M, zone, R, x, z, r, heightAt(x, z) - 0.15, h, { ink: FLINT }); }
   S.chest(-1.3, -0.9, 0.9, { reach: 3 }); return S;
 }
@@ -67,11 +67,10 @@ function stack(zone) {
 }
 function drowned(zone) {
   const S = new Site('drowned', GRAVES, zone, 37559), M = S.M, R = S.R;
-  { const P = S.put(0, 0); M.ink(0x6f6558, SURF.wood, 0.1); const q = P(0, 0, 0); M.drum(q[0], q[1] - 0.6, q[2], 0.24, 0.17, 6.4, 9); beam(M, P(-1.7, 4.5, 0.1), P(1.7, 4.7, -0.1), 0.17, 0.17); M.ink(0x8a7b58, SURF.thatch, 0.1); for (const y of [4.45, 4.6, 4.75]) M.drum(q[0], q[1] + y, q[2], 0.24, 0.24, 0.1, 9, false); beam(M, P(1.5, 4.65, 0), P(1.56, 2.9, 0.1), 0.05, 0.05); zone.circle(P.x, P.z, 0.26, P.y - 1, P.y + 5.6); S.crate(0, 0, 0.01); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = P.x + Math.cos(a) * 1.0, z = P.z + Math.sin(a) * 1.0; stones(M, R, 1, () => [x, heightAt(x, z), z], 0.24, 0.34, CHALK); } }
+  { const P = S.put(0, 0); M.ink(0x6f6558, SURF.wood, 0.1); const q = P(0, 0, 0); M.drum(q[0], q[1] - 0.6, q[2], 0.24, 0.17, 6.4, 9); beam(M, P(-1.7, 4.5, 0.1), P(1.7, 4.7, -0.1), 0.17, 0.17); M.ink(0x8a7b58, SURF.thatch, 0.1); for (const y of [4.45, 4.6, 4.75]) M.drum(q[0], q[1] + y, q[2], 0.24, 0.24, 0.1, 9, false); beam(M, P(1.5, 4.65, 0), P(1.56, 2.9, 0.1), 0.05, 0.05); zone.circle(P.x, P.z, 0.26, P.y - 1, P.y + 5.6); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = P.x + Math.cos(a) * 1.0, z = P.z + Math.sin(a) * 1.0; stones(M, R, 1, () => [x, heightAt(x, z), z], 0.24, 0.34, CHALK); } }
   let n = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { const u = (i - 2) * 3.2 + R.range(-0.4, 0.4), w = -5.4 + j * 3.6 + R.range(-0.3, 0.3); if (Math.abs(u) < 1.6 && Math.abs(w) < 2 || R.chance(0.12)) continue; const P = S.put(u, w, R.range(-0.16, 0.16)), l = R.range(-0.16, 0.16); M.ink(R.pick([0x8a8478, 0x77705f, 0x9a9282]), SURF.wood, 0.12);
     if (n++ % 3 === 0) { beam(M, P(-0.45, -0.3, 0), P(0.42 + l, 1.45, 0), 0.075, 0.05); beam(M, P(0.45, -0.3, 0.06), P(-0.42 + l, 1.45, 0.06), 0.075, 0.05); for (const e of [-1, 1]) beam(M, P(e * 0.36 + l, 1.3, 0.03), P(e * 0.5 + l, 1.75, 0.03), 0.17, 0.035); } else { beam(M, P(0, -0.3, 0), P(l, 1.15, 0), 0.24, 0.06); if (n % 2) beam(M, P(-0.32 + l * 0.8, 0.8, 0), P(0.32 + l * 0.8, 0.8, 0), 0.05, 0.15); }
-    { const c = P(0, 0, 0); zone.circle(c[0], c[2], 0.16, P.y - 1, P.y + 1.1); } M.ink(0x5a5038, SURF.thatch, 0.2); { const c = P(0, -0.16, 1.15); hex(M, [P(-0.4, -0.2, 0.25), P(0.4, -0.2, 0.25), P(0.24, 0.2, 0.45), P(-0.24, 0.2, 0.45), P(-0.4, -0.2, 2.1), P(0.4, -0.2, 2.1), P(0.24, 0.17, 1.9), P(-0.24, 0.17, 1.9)]); void c; } }
-  S.skiff(-9.4, 3.4, 0.5, true, [0x6c665c, 0x5f594f, 0x767064]); M.ink(DARK, SURF.wood, 0.1); S.chest(-7.0, 6.2, 0.5, { reach: 2 }); return S;
+    { const c = P(0, 0, 0); zone.circle(c[0], c[2], 0.16, P.y - 1, P.y + 1.1); } M.ink(0x5a5038, SURF.thatch, 0.2); { hex(M, [P(-0.4, -0.2, 0.25), P(0.4, -0.2, 0.25), P(0.24, 0.2, 0.45), P(-0.24, 0.2, 0.45), P(-0.4, -0.2, 2.1), P(0.4, -0.2, 2.1), P(0.24, 0.17, 1.9), P(-0.24, 0.17, 1.9)]); } }
+  S.skiff(-9.4, 3.4, 0.5, true, [0x6c665c, 0x5f594f, 0x767064]); S.chest(-7.0, 6.2, 0.5, { reach: 2 }); return S;
 }
 export const buildFinds = (g, zone, out) => [cove, corn, den, beacon, stack, drowned].forEach((f) => f(zone).out(g, out));
-export { COVE };

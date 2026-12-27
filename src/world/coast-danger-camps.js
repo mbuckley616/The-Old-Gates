@@ -1,7 +1,7 @@
 /* The three outlaws' camps of the Gilded Coast (Session 3755), each somebody's before it was theirs: a wagon that never came
    down the scarp road, a supper laid for people who ran, and a wood where the deer are the Crown's. A camp is a band
    (actors/band.js): touch one of it and the rest come. Every number is a first guess */
-import { Site, WOOD, DARK, IRON, beam, SURF } from './coast-danger-kit.js';
+import { Site, WOOD, DARK, beam, SURF } from './coast-danger-kit.js';
 import { CART, PICNIC, POACH } from './coast-danger-plan.js';
 import { TAU } from '../core/util.js';
 
@@ -10,7 +10,7 @@ const men = (at, id, list) => list.map(([kind, u, w, t, more], i) => { const c =
 export const CAMP_FOES = [
   ...men(CART, 'cart', [['bandit', -1.9, 1.7, 2.6, { shield: true, weapon: 'axe' }], ['bandit', 2.0, 0.6, 1.4], ['bandit', 5.4, -3.6, 0.2], ['archer', -6.4, -3.0, 0.5]]),
   ...men(PICNIC, 'picnic', [['bandit', -2.7, 0.3, -1.6], ['bandit', 1.0, 2.7, 0.2, { weapon: 'axe' }], ['bandit', 3.4, -2.2, 0.9, { shield: true }], ['archer', 6.2, 3.6, 0.4]]),
-  ...men(POACH, 'poach', [['bandit', 1.8, 1.2, 1.0, { weapon: 'axe' }], ['bandit', -3.6, -1.0, -0.6], ['archer', 5.2, 4.6, 0.3]]),
+  ...men(POACH, 'poach', [['bandit', 1.8, 1.2, 1.0, { weapon: 'axe' }], ['bandit', -3.6, -1.0, -0.6, { shield: true }], ['archer', 5.2, 4.6, 0.3]]),
 ];
 
 /* on the bare down there is no lee but what one brings: the wagon stands across the wind and they live behind it */
@@ -18,7 +18,7 @@ function cart(zone) {
   const S = new Site('cart', CART, zone, 37551), M = S.M; S.fire(0, 0, true); S.wagon(0.6, 4.6, 1.5, 2, 0x9a8d70);
   S.lean(-5.2, 2.6, 1.9, 0x6d5a45); S.roll(-1.9, 2.4, 0.4, 0x5a3a30); S.roll(3.0, 2.2, -0.5, 0x3f4a3c); S.log(-0.2, -1.9, 0.1); S.log(2.1, -0.9, 1.2, 0.7);
   /* what it was carrying: wine for the capital. One is broached and one is empty */
-  for (const [u, w] of [[5.0, 3.4], [5.7, 3.0], [5.2, 2.6]]) S.cask(u, w); S.cask(5.4, 1.4, 1, 0.5); S.cask(-3.4, -3.4, 1, 2.0); { const P = S.put(5.3, 3.0, 0, 0.86); void P; }
+  for (const [u, w] of [[5.0, 3.4], [5.7, 3.0], [5.2, 2.6]]) S.cask(u, w); S.cask(5.4, 1.4, 1, 0.5); S.cask(-3.4, -3.4, 1, 2.0);
   S.crate(4.4, 5.9, 0.42, 0.3); S.crate(5.4, 6.3, 0.36, 0.9); S.crate(4.5, 5.9, 0.28, 0.7, 0.84); S.sack(-6.6, 0.6); S.sack(-6.2, 0.1, 0.85); S.sack(3.9, 6.8);
   /* the King's own signpost, pulled up for firewood: half of it is burnt */
   { const P = S.put(-2.2, -0.9, 0.7); M.ink(WOOD[2], SURF.wood, 0.1); beam(M, P(-0.2, 0.09, -1.3), P(0.1, 0.09, 1.2), 0.15, 0.15); M.ink(0xcfc4a4, SURF.wood, 0.05); S.box(P, 0.5, 0.05, -0.7, 0.6, 0.03, 0.16, 0.1); M.ink(0x1e1a17, SURF.wood, 0.1); beam(M, P(0.1, 0.09, 1.2), P(0.12, 0.1, 1.6), 0.14, 0.14); }
@@ -47,7 +47,7 @@ function poach(zone) {
     const hart = (a, k, c) => { const D = (y, r, r2, h2) => { const q = P(a, y, 0); M.drum(q[0], q[1], q[2], r, r2, h2, 9, true, 0.8); }; M.ink(c, SURF.cloth, 0.1); D(2.0 * k - 0.35, 0.2, 0.14, 0.42); D(1.12 * k, 0.17, 0.21, 0.55 * k); D(0.92 * k, 0.09, 0.17, 0.24); beam(M, P(a, 1.0 * k, 0), P(a + 0.1, 0.62 * k, 0.12), 0.13, 0.16); beam(M, P(a + 0.1, 0.66 * k, 0.1), P(a + 0.12, 0.42 * k, 0.32), 0.1, 0.13); for (const e of [-1, 1]) { beam(M, P(a + e * 0.09, 1.95 * k, 0), P(a + e * 0.16, 2.6, 0), 0.06, 0.08); beam(M, P(a + e * 0.1, 1.15 * k, 0.05), P(a + e * 0.16, 0.55 * k, 0.22), 0.05, 0.05); } M.ink(0xd8ccb0, SURF.cloth, 0.05); beam(M, P(a, 1.75 * k, 0.17), P(a, 1.25 * k, 0.18), 0.12, 0.05); };
     hart(-0.7, 1, 0x7a5636); hart(0.75, 0.86, 0x86603c); }
   for (const [u, w, t, c] of [[-1.2, -5.2, 0.15, 0x9a7048], [1.6, -5.6, -0.2, 0x7e5a3a]]) { const P = S.put(u, w, t); M.ink(DARK, SURF.wood, 0.1); pole(P, -0.95, 0, 2.0); pole(P, 0.95, 0, 2.0); for (const y of [0.35, 1.9]) beam(M, P(-1.1, y, 0), P(1.1, y, 0), 0.08, 0.08); M.ink(c, SURF.cloth, 0.1); const o = [[-0.7, 0.5], [-0.35, 0.72], [0, 0.45], [0.35, 0.72], [0.7, 0.5], [0.55, 1.15], [0.75, 1.75], [0.25, 1.6], [0, 1.82], [-0.25, 1.6], [-0.75, 1.75], [-0.55, 1.15]].map(([a, y]) => P(a, y, 0)), m = P(0, 1.15, 0.02); for (let i = 0; i < 12; i++) { const a = o[i], b = o[(i + 1) % 12]; M.tri(a, b, m).tri(b, a, m); } zone.box(P.x, P.z, 1.0, 0.08, P.yaw, P.y - 1, P.y + 1.95); }
-  S.cask(-2.6, -2.6, 0.9); S.sack(3.6, 3.6); S.crate(3.4, 4.4, 0.36, 0.5); { const P = S.put(-2.0, -2.0); M.ink(IRON, SURF.plain, 0.05); void P; }
+  S.cask(-2.6, -2.6, 0.9); S.sack(3.6, 3.6); S.crate(3.4, 4.4, 0.36, 0.5);
   S.chest(-3.2, 6.0, 0.3, { reach: 1 }); return S;
 }
 export const buildCamps = (g, zone, out) => [cart, picnic, poach].forEach((f) => f(zone).out(g, out));
