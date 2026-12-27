@@ -126,6 +126,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="modulepreload" href="src/actors/things.js">
 <link rel="modulepreload" href="src/actors/troll.js">
 <link rel="modulepreload" href="src/actors/underwater-pose.js">
+<link rel="modulepreload" href="src/actors/wardenchain.js">
 <link rel="modulepreload" href="src/actors/wisp-sounds.js">
 <link rel="modulepreload" href="src/actors/wisp.js">
 <link rel="modulepreload" href="src/core/audio.js">
@@ -344,6 +345,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="late" href="src/game/diving.js">
 <link rel="late" href="src/game/earned.js">
 <link rel="late" href="src/game/feast.js">
+<link rel="late" href="src/game/harehunt.js">
 <link rel="late" href="src/game/hares.js">
 <link rel="late" href="src/game/jumps.js">
 <link rel="late" href="src/game/late-all.js">
@@ -371,6 +373,7 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="late" href="src/world/deck.js">
 <link rel="late" href="src/world/divesite.js">
 <link rel="late" href="src/world/harecourse.js">
+<link rel="late" href="src/world/harefort.js">
 <link rel="late" href="src/world/mixcourse.js">
 <link rel="late" href="src/world/quivers.js">
 <link rel="late" href="src/world/searock.js">
@@ -407,8 +410,14 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/coast-danger-kit.js">
 <link rel="later" href="src/world/coast-danger-plan.js">
 <link rel="later" href="src/world/coast-danger.js">
+<link rel="later" href="src/world/coast-folk-body.js">
 <link rel="later" href="src/world/coast-folk-plan.js">
 <link rel="later" href="src/world/coast-folk.js">
+<link rel="later" href="src/world/coast-fountain-build.js">
+<link rel="later" href="src/world/coast-fountain-plan.js">
+<link rel="later" href="src/world/coast-fountain-play.js">
+<link rel="later" href="src/world/coast-fountain-water.js">
+<link rel="later" href="src/world/coast-fountain.js">
 <link rel="later" href="src/world/coast-gardens-green.js">
 <link rel="later" href="src/world/coast-gardens-kit.js">
 <link rel="later" href="src/world/coast-gardens-plan.js">
@@ -532,6 +541,8 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/coast-rooms-shells.js">
 <link rel="later" href="src/world/coast-rooms-suite.js">
 <link rel="later" href="src/world/coast-scarp-falls.js">
+<link rel="later" href="src/world/coast-scarp-ice-run.js">
+<link rel="later" href="src/world/coast-scarp-ice.js">
 <link rel="later" href="src/world/coast-scarp-road.js">
 <link rel="later" href="src/world/coast-scarp.js">
 <link rel="later" href="src/world/coast-sellers.js">
@@ -569,7 +580,10 @@ if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](
 <link rel="later" href="src/world/ironhaven-causeway.js">
 <link rel="later" href="src/world/ironhaven-farms-kit.js">
 <link rel="later" href="src/world/ironhaven-farms.js">
+<link rel="later" href="src/world/ironhaven-folk-body.js">
+<link rel="later" href="src/world/ironhaven-folk-crowd.js">
 <link rel="later" href="src/world/ironhaven-folk-plan.js">
+<link rel="later" href="src/world/ironhaven-folk-ways.js">
 <link rel="later" href="src/world/ironhaven-folk.js">
 <link rel="later" href="src/world/ironhaven-garrison-barracks.js">
 <link rel="later" href="src/world/ironhaven-garrison-bridge.js">
@@ -703,7 +717,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3121</span>
+<span id="build" hidden>build s3123</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
