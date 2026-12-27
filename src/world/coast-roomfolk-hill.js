@@ -24,7 +24,7 @@ export const HILL = {
   'coast-kitchens': {
     talk: { half: 12, room: 0.45, hall: 0.12, vol: 1.1, floors: 1, table: 1 },
     places: {
-      spit: [10.35, 88.85, N, 'crank', { y: K }], oven: [-0.75, 91.9, W, 'tongs', { y: K }], oven2: [-0.75, 94.3, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
+      spit: [10.35, 88.6, N, 'crank', { y: K }], oven: [-1.9, 91.9, W, 'tongs', { y: K }], oven2: [-1.9, 94.4, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
       up: [16.6, 97.8, E, 'heave', { y: K, gives: 1 }], down: [11.6, 95.4, S, 'heave', { y: K, takes: 1 }], sweep: [0.8, 98.6, E, 'sweep', { y: K }], sink: [1.6, 100.1, S, 'wipe', { y: K, T: 0.95 }], sit0: [7.47, 98.4, N, 'eat', { y: K, h: 0.46, T: 0.76 }], sit1: [9.62, 98.5, N, 'talk', { y: K, h: 0.46, T: 0.76 }],
       dish: [9.6, 93.5, W, 'tray', { y: K }], out: [18.8, 100.4, S, 'tray', { y: K }], dish2: [5.4, 91.4, S, 'tray', { y: K }], range: [13.4, 88.5, N, 'tray', { y: K }],
     },
@@ -55,7 +55,7 @@ export const HILL = {
   },
   'coast-mages-library': {
     talk: { half: 7, room: 0.05, hall: 0.2, vol: 0.55, only: 'whisper', at: new Set(['read', 'lap', 'copy']), share: 0.25, near: 6, pages: 1 },
-    places: { table: [-4.0, 0.1, W, 'copy', { T: 0.86 }], s0: [2.3, -2.3, look(2.3, -2.3, 0, 0), 'lap', { h: 0.49 }], s1: [-2.3, -2.3, look(-2.3, -2.3, 0, 0), 'lap', { h: 0.49 }], s2: [-2.3, 2.3, look(-2.3, 2.3, 0, 0), 'lap', { h: 0.49 }], s3: [2.3, 2.3, look(2.3, 2.3, 0, 0), 'doze', { h: 0.49 }], shelf: [4.6, -3.2, look(4.6, -3.2, 7, -4.9), 'shelve', { reach: 1.7 }], shelf2: [0.6, 5.2, S, 'shelve', { reach: 1.6 }], shelf3: [-3.8, -3.9, look(-3.8, -3.9, -6, -6), 'shelve', { reach: 1.7 }] },
+    places: { table: [-4.0, 0.1, W, 'copy', { T: 0.86 }], s0: [2.3, -2.3, look(2.3, -2.3, 0, 0), 'lap', { h: 0.49 }], s1: [-2.3, -2.3, look(-2.3, -2.3, 0, 0), 'lap', { h: 0.49 }], s2: [-2.3, 2.3, look(-2.3, 2.3, 0, 0), 'lap', { h: 0.49 }], s3: [2.3, 2.3, look(2.3, 2.3, 0, 0), 'doze', { h: 0.49 }], shelf: [4.93, -3.43, look(4.6, -3.2, 7, -4.9), 'shelve', { reach: 1.7 }], shelf2: [0.6, 5.85, S, 'shelve', { reach: 1.6 }], shelf3: [-4.14, -4.23, look(-3.8, -3.9, -6, -6), 'shelve', { reach: 1.7 }] },
     people: [['mage2', [[8, 13.4, 'table'], [16.6, 23, 'table']]], ['mage3', [[8.6, 13.4, ['shelf', 24, 'shelf2', 26, 'shelf3', 24]], [17, 20.6, ['shelf', 24, 'shelf2', 26]]]], ['student3', [[9, 13, 's0'], [17.4, 24, 's0']]], ['student2', [[9.6, 12.8, 's1'], [20, 23.6, 's1']]], ['scholar1', [[10, 13, 's2'], [17, 21, 's2']]], ['mage1', [[13.4, 16.4, 's3']]]],
   },
   'coast-mages-tower': {

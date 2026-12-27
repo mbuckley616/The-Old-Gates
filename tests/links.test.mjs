@@ -38,6 +38,23 @@ try {
   const fell = all.filter((r) => r.fell && r.hurt > 0);
   t.check('not one of them drops the player from where it stood them to their hurt', fell.length === 0, JSON.stringify(fell.map((r) => [r.id, r.fell, r.hurt])));
 
+  /* The way out (Session 3786): the flooded cellar's stair could not be climbed, and this suite was green, because it stands a body at a door and
+     goes no further. Of every room it has opened, everywhere a body can come to from the door is somewhere it can come back from, a nook behind a
+     stair (a jump gets one out) allowed for. It is asked of the floors and walls (`tools/wayout.js`), and the cellar's stair is then walked, at low water,
+     at half tide and at high. The two dungeons and the biggest halls are left out for their size: that file's `survey` does them too */
+  const BIG = ['iron-embers', 'iron-vault', 'coast-church', 'coast-great-hall', 'coast-gallery', 'iron-keep', 'iron-supplies', 'coast-tunnel' /* (its water is a race against a wheel, and carries whoever loses it back) */], ways = []; await page.evaluate(() => G.jump('coast-warehouse'));
+  const rooms = await page.evaluate((big) => Object.keys(G.rooms).filter((id) => G.rooms[id].out && G.rooms[id].stand && !big.includes(id)), BIG), t0 = Date.now();
+  for (const id of rooms) ways.push(await page.evaluate(async (id) => {
+    const W = await import('/tools/wayout.js'), bad = [], wet = id === 'coast-warehouse', p = G.player; let cells = 0;
+    for (const h of wet ? [13, 16, 19] : [G.sky.hour]) {
+      G.sky.hour = h; if (wet) G.run(5, 1 / 30); const S = W.survey(id); cells = S.cells; if (!S.whole) bad.push('out through a wall'); for (const l of S.stuck) if (l.n > (l.wet ? 70 /* (what floats over a swimmer lets them out at its edge, and the survey does not know it) */ : 8)) bad.push({ h, stuck: l }); for (const l of S.leap) if (l.n > 150) bad.push({ h, leap: l });
+      if (wet) { const low = S.list.filter((n) => n.d < 20000 && n.y < -3).sort((a, b) => b.d - a.d)[0]; if (!low) { bad.push({ h, cellar: 'nothing in it can walk or swim to the door' }); continue; } const r = await W.walk(S, low, { keep: () => { G.sky.hour = h; p.hp = p.hpMax; } }); if (r.short) bad.push({ h, walked: r }); }
+    }
+    return { id, cells, bad };
+  }, id));
+  const shut = ways.filter((r) => r.bad.length); console.log(`  (the way out of ${ways.length} rooms: ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  t.check(`whatever one can walk, fall or swim into in ${ways.length} rooms, one can get out of, and the flooded cellar's stair is climbed at three states of the tide`, ways.length > 30 && ways.some((r) => r.id === 'coast-warehouse') && !shut.length, JSON.stringify(shut));
+
   const left = await page.evaluate(() => ({ c: localStorage.getItem('og2.save.c'), w: localStorage.getItem('og2.save.w'), errs: G.errs }));
   t.check('not one of them touched the player’s own save, and nothing was thrown', left.c === MINE[0] && left.w === MINE[1] && left.errs.length === 0, JSON.stringify(left).slice(0, 400));
 } catch (e) { t.fail(e); console.log(e && e.stack); } finally { await game.close(); }

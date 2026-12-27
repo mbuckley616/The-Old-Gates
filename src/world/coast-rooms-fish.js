@@ -74,7 +74,7 @@ function below(K) {
   /* what light falls through the hatch */
   /* on the ledge: jars, cork floats, a coil, the oars; across the water, on its shelf, the chest nobody mentions */
   for (let i = 0; i < 5; i++) K.amphora(-3.9 + i * 0.42, LEDGE, -3.55 + (i % 2) * 0.25, 0.85, [C.clay, 0x8f5a3c][i % 2]); K.sub(0, LEDGE, 0, 0, () => { K.fake(-2.2, 0, 3.1, 0.34, 5); K.pot(-3.3, 0, 3.4, 0.2); K.pot(-3.95, 0, 3.2, 1.2); K.barrel(-1.95, -0.6, 0.3, 0.84); K.oar([-3.3, 0.03, 2.5], [-2.0, 0.03, 0.9]); K.oar([-3.55, 0.03, 2.35], [-2.15, 0.03, 0.75]); for (const z of [1.6, -1.6]) { K.M.ink(W.iron2, SURF.plain, 0.03).drum(LX - 0.14, 0, z, 0.06, 0.05, 0.22, 8).drum(LX - 0.14, 0.22, z, 0.09, 0.07, 0.05, 8); K.round(LX - 0.14, z, 0.08, 0, 0.26); } K.lantern(-2.4, 1.35, -1.2, 0.3, 1); K.lamp(-2.4, 1.35, -1.2, 1.2, 7); });
-  K.crate(3.45, -3.6, 0.24, 0.22, 0.4, { y: SHELF.y }); K.float(3.5, SHELF.y + 0.5, -3.6, 0.1);
+  K.crate(3.42, -3.69, 0.24, 0.22, 0.4, { y: SHELF.y }); K.float(3.47, SHELF.y + 0.5, -3.69, 0.1);
 }
 /* the skiff on its water */
 function skiff(K, g) {
@@ -99,7 +99,7 @@ function water(g) {
 }
 
 let tick = null, boat = null, wave = null;
-const CHEST = spot(H, 3.95, -3.2), MOUTH = spot(H, (T.x0 + T.x1) / 2, T.end - 0.9), STEP = { x: H.x + spot(H, (T.x0 + T.x1) / 2, 0)[0], z: 202.95, y: 0.26 };
+const CHEST = spot(H, 3.88, -3.1), MOUTH = spot(H, (T.x0 + T.x1) / 2, T.end - 0.9), STEP = { x: H.x + spot(H, (T.x0 + T.x1) / 2, 0)[0], z: 202.95, y: 0.26 };
 export const FISH = rowOf(H, {
   id: 'coast-fish', name: 'The Fish Store', within: 'Within the fish store on the canals', stand: [0, 3.0], leave: [0, 3.3], light: { day: { ...LIGHT.day, ambI: 0.22 }, night: LIGHT.night },
   roof: () => F1 - 0.13, step: 'step_stone', plan: [planOf(H, -hx, -hz, hx, hz), planOf(H, T.x0, hz, T.x1, T.end)],

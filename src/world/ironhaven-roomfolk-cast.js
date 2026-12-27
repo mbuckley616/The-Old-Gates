@@ -59,7 +59,7 @@ const FURNACE = {
   places: {
     mouth: [-1.75, -8.0, -2.5, 'tongs'], lip: [1.8, -8.3, 2.5, 'tongs'], basin: [-5.4, -12.5, S, 'stir'], runner: [-3.2, -11.9, S, 'stir'],
     pigs: [-3.95, -15.6, E, 'heave', { gives: 1 }], stack: [-8.4, -22.9, N, 'heave', { takes: 1 }], sand: [-12.6, -10.2, W, 'sweep'], moulds: [-13.6, -15.9, W, 'stand'],
-    anvil: [9.0, -19.5, E, 'tongs'], hearth: [12.0, -24.1, N, 'tongs'], bars: [8.3, -22.0, W, 'stand'], blow: [11.4, -10.2, S, 'stand'], tub: [14.4, -24.7, N, 'heave', { gives: 1 }], coals: [12.6, -24.1, N, 'heave', { takes: 1 }],
+    anvil: [9.55, -19.5, E, 'tongs'], hearth: [12.0, -24.1, N, 'tongs'], bars: [8.3, -22.0, W, 'stand'], blow: [11.4, -10.2, S, 'stand'], tub: [14.4, -24.7, N, 'heave', { gives: 1 }], coals: [12.6, -24.1, N, 'heave', { takes: 1 }],
     bin: [3.05, -23.9, E, 'heave', { y: 12, gives: 1 }], bin2: [3.05, -21.9, E, 'heave', { y: 12, gives: 1 }], throat: [1.2, -7.3, S, 'heave', { y: 12, takes: 1 }], over: [-1.15, -14.6, W, 'rail', { y: 12, T: 1.05 }], end: [-8.35, -7.4, W, 'rail', { y: 12, T: 1.05 }],
   },
   people: [
@@ -97,7 +97,7 @@ const LIBRARY = {
   places: {
     ...rows('r', [[1.8, -14.0, E, 'read'], [3.82, -12.63, W, 'copy'], [-1.6, -12.57, W, 'read'], [-3.77, -11.07, E, 'read'], [3.72, -5.68, W, 'copy'], [1.8, -7.1, E, 'read']], { h: 0.45 }),
     ladder: [7.25, -10.6, E, 'rung', { y: 1.2, on: 'ladder', h: 0, by: [6.5, -10.6] }], ladder2: [7.25, -18.6, E, 'rung', { y: 0.9, on: 'ladder', h: 0, by: [6.5, -18.6] }],
-    shelf0: [7.15, -13.6, E, 'shelve', { reach: 1.6 }], shelf1: [-7.15, -9.2, W, 'shelve', { reach: 1.35 }], shelf2: [-7.15, -16.6, W, 'shelve', { reach: 1.7 }], shelf3: [7.0, -6.4, E, 'shelve', { reach: 1.5 }],
+    shelf0: [7.15, -13.6, E, 'shelve', { reach: 1.6 }], shelf1: [-7.15, -9.2, W, 'shelve', { reach: 1.35 }], shelf2: [-7.45, -16.6, W, 'shelve', { reach: 1.7 }], shelf3: [7.0, -6.4, E, 'shelve', { reach: 1.5 }],
     aloft: [7.1, -9, E, 'shelve', { y: 4.2, reach: 1.5 }], aloft2: [7.1, -14.4, E, 'shelve', { y: 4.2, reach: 1.4 }],
   },
   people: [
@@ -179,7 +179,7 @@ const BARRACKS = {
 const OLDHOUSE = {
   door: { x: 5.37, z: 2.7, yaw: W, w: 1.12, h: 2.3 },
   places: {
-    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.05, S, 'stir'], bench: [-4.35, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
+    frame: [-0.75, 0.41, N, 'dip'], vat: [-0.7, 1.4, S, 'stir'], bench: [-4.35, 0.4, W, 'mend', { h: 0.46 }], counter: [1.95, -0.4, W, 'stand'], shop: [0.5, -0.4, E, 'wipe', { T: 1.0 }],
     wheel: [-1.85, 1.35, 0.9, 'spin', { h: 0.45, y: 3.35 }], table0: [3.35, -0.1, E, 'eat', { h: 0.45, y: 3.35 }], table1: [4.05, 0.95, N, 'eat', { h: 0.45, y: 3.35 }], box: [1.57, 3.3, E, 'sleep', { h: 0.55, on: 'lie', y: 3.35, by: [1.6, 2.3] }], bed: [-3.67, 3.35, E, 'sleep', { h: 0.5, on: 'lie', y: 6.7, by: [-3.3, 1.2] }],
   },
   people: [
