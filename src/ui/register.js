@@ -81,7 +81,7 @@ export function registerLeaf(h, calls) {
     if (!took) { said = Save.trouble; armed = { id: 'load', t: performance.now(), full: true }; say('deny'); draw(); return; }
     calls.load(took);
   }
-  function drop(e) { if (!Save.drop(e.ref)) { said = 'It could not be deleted.'; draw(); return; } say('ui_close'); read(); if (!person()) who = book.length ? book[0].who : null; row = Math.min(row, Math.max(0, rowsOf().length - 1)); col = rowsOf().length ? 1 : 0; said = 'Deleted.'; draw(); }
+  function drop(e) { if (!Save.drop(e.ref)) { said = 'It could not be deleted.'; say('deny'); draw(); return; } say('ui_close'); read(); if (!person()) who = book.length ? book[0].who : null; row = Math.min(row, Math.max(0, rowsOf().length - 1)); col = rowsOf().length ? 1 : 0; said = 'Deleted.'; draw(); }
   function dropWho() {
     const p = person(), mine = p.live && G.started; Save.dropWho(p.who); say('ui_close'); if (mine) { said = 'Deleted.'; draw(); calls.title(); return; }
     read(); who = book.length ? book[0].who : null; row = 0; col = 0; said = p.name + ' is deleted.'; draw(); if (!book.length && !G.started) calls.back();
