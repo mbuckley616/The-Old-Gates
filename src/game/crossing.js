@@ -28,6 +28,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { Drops } from './drops.js';
 import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js';
 import { fadeTo, after, showZone } from './play.js';
+import { SeaDead } from '../world/sea-dead.js';   /* the drowned round a tower at sea (Session 3825) */
 
 const V3 = THREE.Vector3, _a = new V3();
 /* metres: from where the mist begins to where it is whole; how far from the line she must be before that mist can take her again.
@@ -94,7 +95,7 @@ export const Crossing = {
     if (!cfg.thick) want = 0; this.m = clamp(this.m + clamp(want - this.m, -dt / cfg.down, dt / cfg.up), 0, 1);
     if (this.m > 0.35) this.looked += dt; if (this.m > 0.9) this.white += dt;   /* how long it was all the player could see: for the check */
     if (this.how === 'squall') G.weather.force = this.m > 0.001 ? { rain: smooth(0.1, 0.8, this.m), cloud: smooth(0, 0.5, this.m), mist: 0, wet: this.m } : null;
-    Light.update(dt); Seas.update(G.t); this.reached(x, z); this.helm();
+    Light.update(dt); Seas.update(G.t); this.reached(x, z); this.helm(); SeaDead.update(dt);
   },
   /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814) */
   pin(x, z) {

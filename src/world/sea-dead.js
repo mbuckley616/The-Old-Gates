@@ -1,0 +1,147 @@
+/* global THREE */
+/* The drowned dead round a tower that stands out of the open sea (Session 3825). They were made for the spire in Ironhaven's lake (Session 3809);
+   Michael, 27 Dec 2026, having played that: "I kind of envisioned this being out on the ocean". Here they are on the swell, and any place may have them.
+   They are not enemies: nothing here is in `G.foes`, has health, or can be struck. They are what is in the water.
+
+   HOW A PLACE HAS THEM. Once, as it is made:
+     this.dead = SeaDead.lay({ id, at, n, ring, first, top, run, berth })
+       id      the place's own name: the world's flags are `<id>:quiet` (they are gone for good) and `<id>:up` (all are up already: for a link)
+       at      { x, z }: its middle in the WORLD's numbers. They come only while the loaded numbers begin there (game/crossing.js, `pin`)
+       n       how many of them; ring, [from, to] metres off the middle where they wait
+       first, top   heights over the sea: none for one who has been no higher than the first, all of them by nearly the second
+       run     metres off the middle where they let go, if you have gone home no other way
+       berth   { off, cast() }: as you near the top the ship's rope comes off (`cast`) and she drifts off that far, for a run home. Left out, she stays
+   It hands back { gathered(), woke(), up, mode, list }: `when` and `then` of a stone (game/earned.js). `Crossing.update` steps it: nothing to tick.
+
+   THE CLIMB. The first come up when you pass `first`, and more the higher you go, heads and hands out of the water, looking up. They cannot climb.
+   THE WATER. Go in among them and they come, a little faster than an easy stroke and slower than a hard one, and take hold (`HANDS`). Close under the
+   tower they never take the last fifth of you: a fall costs you the climb, not the game. Out in the open they can.
+   THE RUN, from the stone until you are aboard, or far enough. They break the water on either hand, just out of reach, and where you have just been: never in
+   front of you, never a wall. One who keeps on is not touched. One who slows is reached, and loses a little and most of their pace. They leave you a tenth.
+   And then they sink, and the world remembers it. Which comes up where is cosmetic, and rolled from a stream of its own (`R`). First guesses all */
+import { G, say } from '../game/ctx.js';
+import { flag, setFlag } from '../game/state.js';
+import { theirs } from '../game/challenge.js';
+import { hasMove } from '../game/earned.js';
+import { rng, clamp, dampAngle, lerp, smooth } from '../core/util.js';
+import { buildDead, FAR } from '../actors/dead.js';
+import { Zones } from './collide.js';
+import { REGIONS } from './regions.js';
+import { Swell } from './swell.js';
+
+export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { side: 0.13, near: 2.3, wide: 7, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 2.2 }, DRIFT = { from: 0.55, pace: 5.5 };
+const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), R = rng('sea:dead');
+const places = [];
+
+/* a ring on the water, and what is thrown up */
+function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z) + 0.05; for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * TAU, v = r * 1.5; s.emit(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.05, 0.8, 0.86, 0.88, 0.4, 0, 1.6, 0.06); } }
+function spray(x, z, n = 10, up = 3) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 0.4 + Math.random() * 1.2; s.emit(x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * v, up * (0.4 + Math.random() * 0.6), Math.sin(a) * v, 0.6 + Math.random() * 0.4, 0.09, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.1); } }
+const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));
+/* the look of one: treading water, its head thrown back at whoever is over it, its arms up out of it */
+function pose(b, dt, p, mad) {
+  const B = b.rig.bones, t = (b.ph += dt * (mad ? 1.9 : 1) * b.k), dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), y = b.y + 1.5, el = clamp(Math.atan2(p.y + 1.2 - y, Math.max(0.6, d)), -0.2, 1.25);
+  b.yaw = dampAngle(b.yaw, Math.atan2(-dx, -dz), 3.5, dt);
+  const high = clamp(0.55 + el * 0.4, 0.4, 1), reach = mad ? 0.5 : 0.24, a = Math.sin(t * 1.7), c = Math.sin(t * 1.3 + 2);
+  turn(B.hips, -0.12 + 0.05 * a, 0.12 * c, 0.05 * a); turn(B.spine, -0.1 * el + 0.06 * c, 0, 0.05 * c); turn(B.chest, 0.12 * el, 0.14 * a, 0);
+  turn(B.neck, 0.35 * el, 0, 0.1 * c); turn(B.head, 0.5 * el + 0.06 * a, 0.1 * c, 0.16 * Math.sin(t * 0.6)); turn(b.rig.more.jaw, -0.3 - 0.2 * Math.max(0, a), 0, 0);
+  /* the one arm and the other, never together: one claws higher as the other falls back */
+  for (const [s, k] of [['R', a], ['L', -a]]) { const sd = s === 'R' ? 1 : -1; turn(B['arm' + s], 1.35 + high * 1.25 + reach * k, 0, sd * (0.22 + 0.12 * c)); turn(B['fore' + s], 0.35 - 0.3 * k, 0, 0); turn(B['hand' + s], -0.35 - 0.3 * k, 0, 0); }
+  for (const s of ['R', 'L']) { turn(B['thigh' + s], 0.2 + 0.3 * (s === 'R' ? a : -a), 0, 0); turn(B['shin' + s], -0.5, 0, 0); }
+}
+function place(b, run, dt) {
+  const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; const y = Swell.at(b.x, b.z);
+  b.y = lerp(y - 3.3, y - 1.18 - b.low + (run ? 0.42 : 0) + 0.06 * Math.sin(b.ph * 1.1), smooth(0, 1, b.up)); r.position.set(b.x, b.y, b.z); r.rotation.y = b.yaw;
+  G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off < 30 && Math.random() < dt * 7) ring(b.x, b.z, 0.32, 5);   /* the water broken round it */
+  const far = off > FAR + (b.far ? -1.5 : 1.5); if (far !== b.far) { b.far = far; b.rig.farMesh.visible = far; b.rig.mesh.visible = !far; }
+}
+const surface = (b, x, z, wait, pace, stay) => { b.x = x; b.z = z; b.up = 0; b.want = 1; b.wait = wait; b.pace = pace; b.stay = stay; };
+
+class Drowned {
+  constructor(o) { this.o = { n: 26, ring: [11, 18], first: 5, top: 15, run: 380, ...o }; this.list = []; this.group = null; this.had = 0; this.rolled = 0; this.still(); }
+  get up() { let n = 0; for (const b of this.list) if (b.up > 0.6) n++; return n; }
+  get here() { if (G.zone !== 'sea' || !REGIONS.sea) return false; const o = REGIONS.sea.origin; return o[0] === this.o.at.x && o[1] === this.o.at.z; }
+  still() { for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; this.mode = 'still'; this.ran = this.side = this.cry = 0; this.cast = false; }
+  /* where each waits, round the foot: nowhere there is anything solid, nor a floor under the water it could be seen to stand on */
+  homeOf(i) {
+    const [r0, r1] = this.o.ring, Z = Zones.sea; let x = 0, z = 0;
+    for (let k = 0; k < 24; k++) { const a = i * 2.39996 + k * 0.31, r = lerp(r0, r1, ((i * 7 + k) % 11) / 10); x = Math.cos(a) * r; z = Math.sin(a) * r; if (!Z.blocked(x, -0.6, z, 0.7) && Z.groundAt(x, z, 0.5) < -1.6) break; } return [x, z];
+  }
+  make() {
+    if (!this.group) { this.group = new THREE.Group(); this.group.name = 'sea:dead:' + this.o.id; G.scene.add(this.group); }
+    const i = this.list.length, rig = buildDead({ fam: i % 3 === 2 ? 'grave' : 'gate', n: (i * 3 + (i >> 2)) % 4 }), h = this.homeOf(i); rig.mesh.castShadow = rig.farMesh.castShadow = false; rig.root.visible = false; this.group.add(rig.root);
+    rig.mesh.material.userData.tint.value.setRGB(0.78, 0.98, 0.93);   /* long in the sea */
+    this.list.push({ i, rig, x: h[0], z: h[1], home: h, y: 0, up: 0, want: 0, pace: 1, wait: 0, yaw: R() * TAU, ph: R() * 20, k: 0.7 + R() * 0.6, low: R() * 0.32, stay: 0, far: null });
+  }
+  quiet() { return !!flag(this.o.id + ':quiet'); }
+  gathered() { return this.quiet() || (this.peak >= 1 && this.up >= this.o.n * 0.7); }
+  woke() { this.mode = 'woken'; this.ran = 0; say('undead_groan', G.player.pos, 1); }
+  /* a hand on you: a little of your health, and never more than it may */
+  grip(p, share, leaves, b) {
+    const floor = p.hpMax * leaves, h = Math.min(p.hp - floor, p.hpMax * share * theirs()); this.had = G.t; spray(b.x, b.z, 12, 3.4); say('undead_groan', p.pos, 0.8); say('hurt', p.pos, 0.6); G.cam?.shake(0.3); if (h <= 0) return;
+    p.hp -= h; p.flash = 1; G.emit('playerHurt'); if (p.hp <= 0) p.onDie(null, 0, 0);
+  }
+  update(dt) {
+    const p = G.player, o = this.o; if (!(dt > 0) || !p) return; if (!this.here || p.dead && this.mode === 'still') { if (this.mode !== 'still') this.still(); return; }
+    const d = Math.hypot(p.pos.x, p.pos.z), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), owned = hasMove('uisce', 'sprint'), swims = p.wet > 0.7 && !p.icy, aboard = !!p.deck && p.deck.id === 'ship';
+    if (this.quiet()) { this.sink(dt, p); return; }
+    if (d < 16 && !aboard && high > o.first) this.peak = Math.max(this.peak, clamp((high - o.first) / (o.top * 0.86 - o.first), 0.05, 1)); if (flag(o.id + ':up') || (owned && d < 40 && !aboard)) this.peak = 1;
+    if (!owned && d > 60) this.peak = 0;
+    if (this.peak <= 0) { if (this.mode !== 'still') { this.sink(dt, p); if (!this.up) this.still(); } return; }
+    if (this.mode === 'still') this.mode = 'gather'; this.drift(dt, aboard);
+    const n = Math.max(2, Math.ceil(this.peak * o.n)); if (this.list.length < n) this.make();   /* (one a step: a body is a skeleton and a material) */
+    /* away over the water with what the stone gave */
+    if (this.mode !== 'run' && owned && !aboard && d > 7 && high < 14 && (p.icy || swims || !p.grounded)) { this.mode = 'run'; this.ran = 0; }
+    if (this.mode === 'run') { this.run(dt, p, d, aboard); return; }
+    const Z = Zones.sea;
+    for (const b of this.list) {
+      const w = b.i < n; if (w && !b.want) { b.want = 1; b.pace = 0.5 + R() * 0.3; b.wait = R() * 1.6; ring(b.x, b.z, 0.8); }
+      if (b.wait > 0) { b.wait -= dt; continue; } const was = b.up; b.up = clamp(b.up + dt * (b.want ? b.pace : -0.6), 0, 1); if (was < 0.35 && b.up >= 0.35) { spray(b.x, b.z, 8, 2.2); say('step_water', _v.set(b.x, 0, b.z), 0.5); }
+      /* swum among, they come; else each goes back to where it waits */
+      let gx = b.home[0], gz = b.home[1], v = 0.8; if (swims && d < 60) { const a = b.i * 2.39996; gx = p.pos.x + Math.cos(a) * 0.9; gz = p.pos.z + Math.sin(a) * 0.9; v = HANDS.swim * (0.8 + 0.2 * b.k); }
+      const ex = gx - b.x, ez = gz - b.z, e = Math.hypot(ex, ez); if (e > 0.15) { const m = Math.min(e, v * dt), nx = b.x + ex / e * m, nz = b.z + ez / e * m; if (!Z.blocked(nx, -0.3, nz, 0.35) && Z.groundAt(nx, nz, 0.3) < -1.4) { b.x = nx; b.z = nz; } }
+      if (swims && b.up > 0.6 && G.t - this.had > HANDS.every && Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < HANDS.reach) this.grip(p, HANDS.harm, d < HANDS.wall ? HANDS.near : 0, b);
+      pose(b, dt, p.pos, this.mode === 'woken' || swims); place(b, false, dt); if (Math.random() < dt * 0.12) ring(b.x, b.z, 0.5, 6);
+    }
+    this.cry -= dt; if (this.cry <= 0 && this.up) { this.cry = 2.2 + Math.random() * 5 / (0.4 + this.peak); const b = this.list[Math.floor(Math.random() * this.list.length)]; say('undead_groan', _v.set(b.x, 0, b.z), 0.55 * (0.5 + this.peak / 2)); }
+  }
+  /* it is over: they are left behind, and do not come again */
+  end(p) { setFlag(this.o.id + ':quiet'); setFlag(this.o.id + ':up', false); this.mode = 'over'; for (const b of this.list) { b.want = 0; b.wait = R() * 1.6; } say('undead_groan', p.pos, 0.7); G.emit('save'); }
+  run(dt, p, d, aboard) {
+    this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, Z = Zones.sea;
+    if (!p.grounded && d > 6) p.softFall = true;
+    if ((aboard && p.grounded) || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
+    const swims = p.wet > 0.7 && !p.icy; this.side -= dt; if (p.icy) p.mp = p.mpMax;
+    const clear = (x, z) => !Z.blocked(x, -0.3, z, 0.5);
+    for (const b of this.list) {
+      const ox = b.x - p.pos.x, oz = b.z - p.pos.z, along = ox * fx + oz * fz, off = Math.hypot(ox, oz);
+      if (low && b.wait <= 0 && (b.up < 0.05 || off > 30 || along < -8)) {   /* used again: at your side, or in your wake */
+        const put = (f, s) => [p.pos.x + fx * f - fz * s, p.pos.z + fz * f + fx * s];
+        if (b.i % 5 < 3) { if (sp > 5 && this.side <= 0) { this.side = RUN.side; const f = 5 + sp * 0.55 + R() * 8, r = R(), s = (R() < 0.5 ? -1 : 1) * lerp(RUN.near, RUN.wide, r * r), [x, z] = put(f, s); if (clear(x, z)) { surface(b, x, z, 0.12 + R() * 0.3, 5, 9); continue; } } }
+        else { const back = lerp(1.6, 3.6, clamp(sp / 12, 0, 1)) + R() * 4, [x, z] = put(-back, R.range(-1, 1) * (1.2 + back * 0.5)); if (clear(x, z)) { surface(b, x, z, R() * 0.3, 5.5, 0.8 + R() * 0.8); continue; } }
+      }
+      if (b.wait > 0) { b.wait -= dt; if (b.wait > 0) { b.up = 0; place(b, true, dt); continue; } spray(b.x, b.z, 18, 4.6); say('step_water', _v.set(b.x, 0, b.z), 0.6); }
+      if (b.want === 1 && b.up >= 1 && !swims && sp > 4) { b.stay -= dt; if (b.stay <= 0) b.want = 0; }
+      b.up = clamp(b.up + dt * (b.want ? b.pace : -2.4), 0, 1);
+      if ((swims || sp < 4) && low) { const m = Math.min(off, 3.4 * dt); if (off > 0.8) { b.x -= ox / off * m; b.z -= oz / off * m; } }
+      else if (b.stay < 2 && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
+      if (b.up > 0.55 && low && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      pose(b, dt, p.pos, true); place(b, true, dt);
+    }
+    this.cry -= dt; if (this.cry <= 0) { this.cry = 0.7 + Math.random() * 0.8; say('undead_groan', _v.set(p.pos.x - fx * 5, p.pos.y, p.pos.z - fz * 5), 0.75); }
+  }
+  /* the ship with nobody aboard goes off on the sea, straight out from the tower, and comes round to lie with her side to it */
+  drift(dt, aboard) {
+    const q = this.o.berth, s = G.crossing && G.crossing.on && G.crossing.sail; if (!q || !s || aboard || this.peak < DRIFT.from || s.v > 1) return; const d = Math.hypot(s.x, s.z); if (d > q.off || d < 1) return;
+    if (!this.cast) { this.cast = true; if (q.cast) q.cast(); } const v = Math.min(DRIFT.pace, 0.4 + (q.off - d) * 0.2) * dt, x = s.x + s.x / d * v, z = s.z + s.z / d * v; if (!s.touch(x, z, s.yaw)) { s.x = x; s.z = z; }
+    if (d > 60) { const w = Math.atan2(-s.x, -s.z) + Math.PI / 2; s.yaw += Math.max(-1, Math.min(1, Math.sin(w - s.yaw) * 3)) * 0.12 * dt; }
+  }
+  /* they go down, each in its own time, looking after you */
+  sink(dt, p) { for (const b of this.list) { if (b.up <= 0 && !b.rig.root.visible) continue; b.want = 0; if (b.wait > 0) b.wait -= dt; else { const was = b.up; b.up = Math.max(0, b.up - dt * 0.38); if (was > 0.3 && b.up <= 0.3) ring(b.x, b.z, 0.9); } pose(b, dt, p.pos, false); place(b, false, dt); } }
+}
+export const SeaDead = {
+  places,
+  lay(o) { const was = places.findIndex((q) => q.o.id === o.id), q = new Drowned(o); if (was >= 0) { places[was].still(); places[was] = q; } else places.push(q); return q; },
+  update(dt) { for (const q of places) q.update(dt); },
+};
+G.on('started', () => { for (const q of places) q.still(); });
+G.SeaDead = SeaDead;

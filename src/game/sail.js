@@ -138,7 +138,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set]; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
+    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -157,12 +157,12 @@ export const Sail = {
     if (this.helm) return this.at >= 1 ? { type: 'ship', label: 'Let go of the wheel', go: () => this.letGo() } : null;
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
-    if (p.wet > 0.8 && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
+    if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
     return null;
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   reach(dt) {
-    const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8) || G.paused || !G.control) { this.push = 0; return; }
+    const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
     const l = this.ship.deck.local(p.pos, _a), s = Math.sign(l.x) || 1, w = Math.abs(l.x) - half(SHIP.ladder / L), mv = this.mv || (this.mv = [0, 0]); if (w > 1.3 || w < -0.5 || Math.abs(l.z - SHIP.ladder) > 3 || !Input.move(mv)) { this.push = 0; return; }
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], into = -s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw));
     this.push = into > 0.4 ? this.push + dt : 0; if (this.push > 0.33) { this.push = 0; this.climb(s); }
@@ -170,6 +170,25 @@ export const Sail = {
   climb(s) {
     const p = G.player, d = this.ship.deck, t = SHIP.ladder / L, w = half(t); d.world(s * (w + 0.5), -1.2, SHIP.ladder, _a); d.world(s * (w - 0.8), railY(t) - 0.1, SHIP.ladder, _b);
     p.pos.x = _a.x; p.pos.z = _a.z; p.boarding = d; p.mode = 'mantle'; p.u = 0; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = this.yaw + s * Math.PI / 2; p.man = { x0: _a.x, y0: p.pos.y, z0: _a.z, x: _b.x, y: _b.y, z: _b.z, secs: 1.7 }; say('step_water', p.pos, 0.8);
+  },
+  /* One who skates at her side at speed goes over it (Session 3825): thrown up off the last of the ice, over the rail and down on her planks, wherever they
+     met her but at her very ends. Nothing is pressed: holding on at her is the asking. The height is worked out for the rail and the deck that are there, for
+     she and the sea both rise and fall; and it is flown toward the plank, not aimed once, so it comes down on it at any number of steps a second */
+  vault(dt) {
+    const p = G.player, d = this.ship.deck; let q = this.leap;
+    if (q) {
+      if (p.dead || p.down || p.mode !== 'move' || p.grounded || G.t > q.end + 1) { if (p.grounded && q.t > 0.1) say('step_wood', p.pos, 1); this.leap = null; return; }
+      q.t += dt; const left = Math.max(q.end - G.t, 0.08); d.world(q.x, q.y, q.z, _a); p.vel.x = clamp((_a.x - p.pos.x) / left, -16, 16); p.vel.z = clamp((_a.z - p.pos.z) / left, -16, 16); return;
+    }
+    if (!p.icy || !p.grounded || p.deck === d || p.mode !== 'move' || p.act || p.dead || !G.control || G.paused) return;
+    const v = Math.hypot(p.vel.x, p.vel.z), l = d.local(p.pos, _a), out = outside(l.x, l.z); if (v < 2 || out < 0.2 || out > clamp(v * 0.42, 1.6, 7)) return;
+    /* where her side will be met, going on as they are */
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), vx = p.vel.x * c - p.vel.z * n, vz = p.vel.x * n + p.vel.z * c, s = Math.sign(l.x) || 1; if (vx * -s < v * 0.35) return;
+    const z1 = l.z + vz / Math.abs(vx) * Math.max(0, Math.abs(l.x) - SHIP.beam / 2); if (Math.abs(z1) > L * 0.86) return;
+    const z = z1 > 1.6 && z1 < 6 ? 1.6 : z1 > -10.5 && z1 < -7 ? -7 : z1, t = z / L, x = s * Math.max(0.5, half(t) - 1.35), y = d.body.groundAt(x, z, 8); if (y < 1 || y > 6) return;
+    const run = Math.hypot(l.x - x, l.z - z), over = 1 - Math.abs(half(t) - Math.abs(x)) / Math.max(1.5, Math.abs(l.x - x)); let T = 0.7, vy = 0;
+    for (; T < 1.5; T += 0.05) { vy = (y - l.y + 12 * T * T) / T; const at = T * Math.min(over + 0.06, 1), to = T * Math.max(over - 0.08, 0); if (Math.min(l.y + vy * at - 12 * at * at, l.y + vy * to - 12 * to * to) > railY(t) + 0.3) break; }
+    if (run / T > 15) return; if (G.schools) G.schools.icy(false); this.leap = { x, y, z, t: 0, end: G.t + T }; p.vel.y = vy; p.grounded = false; p.airT = 0; p.leaping = true; p.leapK = 0.35; p.stilled = false; p.softFall = true; p.yaw = Math.atan2(-p.vel.x, -p.vel.z); say('jump', p.pos, 1); this.dash(p.pos.x, p.pos.z, 0.25);
   },
   climbed() { const p = G.player; if (p.boarding && p.mode !== 'mantle') { p.boarding = null; p.deck = this.ship.deck; p.deckK = 1; } },
 
