@@ -1036,7 +1036,7 @@ function house(M, h, R) {
     const cx = w - 0.55, ctop = top + rise + 1.0;
     const cb = h.room ? base + 2.4 : base; /* a room's chimney stands on its hearth's hood */
     M.ink(C.stone, SURF.stone, 0.12).box(cx, (ctop + cb) / 2, d * 0.15, 0.4, (ctop - cb) / 2, 0.4).box(cx, ctop + 0.05, d * 0.15, 0.47, 0.08, 0.47);
-    const s = loc(h, cx, d * 0.15); if (!h.shut) out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 2 : 1 });
+    const s = loc(h, cx, d * 0.15); if (!h.shut) out.smokes.push({ x: s[0], y: gy + ctop + 0.2, z: s[1], k: h.kind === 'forge' ? 1.6 : 1, dark: h.kind === 'forge' ? 0.7 : 0 });
   }
   if (!h.room) Z.box(h.x, h.z, w + 0.15, d + 0.15, h.yaw);
   /* a house you can walk into has a roof to its room: one who came down on its thatch fell through it onto the floor inside, and a great jump indoors went out through it (Session 3520). Its two slopes as they are drawn, for one at their height only */
