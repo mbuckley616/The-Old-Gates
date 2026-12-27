@@ -21,31 +21,53 @@ export const LM = { size: 256, cell: 4, x0: -272, z0: -568, nx: 136, nz: 236, co
 const map = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
 map.magFilter = map.minFilter = THREE.NearestFilter; map.needsUpdate = true;
 /* x: how strong all of it is, 0 for none; y: how dark it is (`uNight`), which lights them one by one */
-export const LAMP_U = { uLampMap: { value: map }, uLampOn: { value: new THREE.Vector4(0, 0, 0, 0) } };
-const f1 = (n) => n.toFixed(1), WIDE = (LM.size - LM.col), PER = WIDE / 2, WALLS = LM.maxLights / PER;   /* 60 lights a row, 17 rows; the walls' rows are under them */
+/* z, w: a city that goes to bed (Session 3735): what share of its lit windows are lit still, 0 where nobody asks; how late it is, 0 to 1 */
+/* a table's shape goes with its texture (`userData.lay`): Ironhaven's is `LM`, and a bigger city's is its own (`layOf`). Whoever puts a
+   map in `uLampMap` has set its shape with it */
+const layOf = (w, h, x0, z0, nx, nz, maxLights) => { const per = Math.floor((w - nx) / 2), rows = Math.ceil(maxLights / per), wide = Math.floor((w - nx) / 16); return { w, h, x0, z0, nx, nz, col: nx, per, walls: rows, wide, maxLights }; };
+const HOME = { ...layOf(LM.size, LM.size, LM.x0, LM.z0, LM.nx, LM.nz, LM.maxLights) }, BOX = { value: new THREE.Vector4() }, LAY = { value: new THREE.Vector4() }; let worn = null;
+export { layOf as lampLay };
+const wear = (m) => { const L = m.userData.lay || HOME; worn = m; BOX.value.set(L.x0, L.z0, L.nx, L.nz); LAY.value.set(L.col, L.per, L.walls, L.wide); }; wear(map);
+export const LAMP_U = { uLampMap: { get value() { return worn; }, set value(m) { wear(m); } }, uLampOn: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampBox: BOX, uLampLay: LAY };
+/* whose table is lit: each city's watch says every frame whether it is the one, and how; one that is not puts out only its own */
+let whose = null;
+export function burn(id, map, on, strong = 0, night = 0, share = 0, late = 0) {
+  if (on) { whose = id; if (worn !== map) LAMP_U.uLampMap.value = map; LAMP_U.uLampOn.value.set(strong, night, share, late); } else if (whose === id) { whose = null; LAMP_U.uLampOn.value.set(0, 0, 0, 0); }
+}
+const f1 = (n) => n.toFixed(1);
 export const LAMP_HEAD = /* glsl */`
-uniform highp sampler2D uLampMap; uniform vec4 uLampOn;
-ivec2 lampCell(vec3 p){ return ivec2(floor((p.xz - vec2(${f1(LM.x0)}, ${f1(LM.z0)})) / ${f1(LM.cell)})); }
-ivec2 lampAt(int i){ return ivec2(${LM.col} + (i % ${PER}) * 2, i / ${PER}); }
+uniform highp sampler2D uLampMap; uniform vec4 uLampOn, uLampBox, uLampLay;
+ivec2 lampCell(vec3 p){ return ivec2(floor((p.xz - uLampBox.xy) / ${f1(LM.cell)})); }
+ivec2 lampAt(int i){ int per = int(uLampLay.y); return ivec2(int(uLampLay.x) + (i % per) * 2, i / per); }
 /* lit when the dark has come as far as \`t\`; a window (t under 0) comes on as the kit's panes do */
-float lampLit(float t){ return t < 0.0 ? smoothstep(0.0, 0.5, uLampOn.y) : smoothstep(t, t + 0.035, uLampOn.y); }
+/* where people go to bed (\`uLampOn.z\` over 0), whether one who sleeps at \`s\` of the way through the night (0 never, 1 first) is up */
+float awake(vec3 p, float s){
+  if (uLampOn.z <= 0.0) return 1.0;
+  float of = p.z > 560.0 ? 0.012 : p.z > -30.0 ? (p.x < 480.0 ? 0.42 : 0.7) : p.z < -474.0 ? 0.75 : 1.0;   /* Portclare, the old town, the basins, the hill; the Avenue and the palace */
+  return clamp((of * (p.z > 560.0 ? 1.0 : uLampOn.z) - s) * 220.0 + 0.5, 0.0, 1.0);
+}
+float lampLit(vec3 p, float t){
+  if (t < 0.0) return smoothstep(0.0, 0.5, uLampOn.y) * (t < -1.0 ? awake(p, -1.0 - t) : 1.0);
+  if (t >= 2.0) { t -= 2.0; return smoothstep(t, t + 0.035, uLampOn.y) * (1.0 - smoothstep(t * 0.9, t * 0.9 + 0.05, uLampOn.w)); }   /* one that is put out when it is late */
+  return smoothstep(t, t + 0.035, uLampOn.y);
+}
 vec3 lampLight(vec3 p, vec3 n){
   ivec2 c = lampCell(p); vec3 sum = vec3(0.0);
-  if (c.x < 0 || c.y < 0 || c.x >= ${LM.nx} || c.y >= ${LM.nz}) return sum;
+  if (c.x < 0 || c.y < 0 || c.x >= int(uLampBox.z) || c.y >= int(uLampBox.w)) return sum;
   vec4 list = texelFetch(uLampMap, c, 0);
   for (int k = 0; k < ${LM.most}; k++) {
-    float two = list[k / 2]; int i = (k % 2 == 0 ? int(two) % 1024 : int(two) / 1024) - 1; if (i < 0) break;
+    float two = list[k / 2]; int i = (k % 2 == 0 ? int(two) % 4096 : int(two) / 4096) - 1; if (i < 0) break;
     ivec2 o = lampAt(i); vec4 a = texelFetch(uLampMap, o, 0); vec3 d = a.xyz - p; float d2 = dot(d, d), R = a.w; if (d2 >= R * R) continue;
     vec4 b = texelFetch(uLampMap, o + ivec2(1, 0), 0); float dist = sqrt(d2), nl = dot(n, d) / max(dist, 0.05);
-    float w = 1.0 - d2 / (R * R), e = b.x * w * w / (1.0 + d2 * 16.0 / (R * R)) * clamp((nl + 0.12) / 1.12, 0.0, 1.0) * lampLit(b.y); if (e <= 0.002) continue;
+    float w = 1.0 - d2 / (R * R), e = b.x * w * w / (1.0 + d2 * 16.0 / (R * R)) * clamp((nl + 0.12) / 1.12, 0.0, 1.0) * lampLit(a.xyz, b.y); if (e <= 0.002) continue;
     if (b.w > -9.0) e *= smoothstep(-0.05, 0.55, -(d.x * sin(b.w) + d.z * cos(b.w)) / max(dist, 0.05));   /* a window throws its light out, not back */
     float at = atan(-d.z, -d.x) / 6.2831853 + 0.5; int N = R > 30.0 ? ${LM.great} : ${LM.dirs};
     float q = at * float(N) - 0.5; int j0 = (int(floor(q)) + N) % N, j1 = (j0 + 1) % N; float fr = fract(q);
     if (R <= 30.0) {
-      ivec2 r = ivec2(${LM.col} + (i % 7) * 16, ${WALLS} + 9 + i / 7); vec4 t0 = texelFetch(uLampMap, r + ivec2(j0 / 4, 0), 0); float v1 = (j1 / 4 == j0 / 4 ? t0 : texelFetch(uLampMap, r + ivec2(j1 / 4, 0), 0))[j1 % 4], v = mix(t0[j0 % 4], v1, fr), flat_ = length(d.xz);
+      int wide = int(uLampLay.w); ivec2 r = ivec2(int(uLampLay.x) + (i % wide) * 16, int(uLampLay.z) + 9 + i / wide); vec4 t0 = texelFetch(uLampMap, r + ivec2(j0 / 4, 0), 0); float v1 = (j1 / 4 == j0 / 4 ? t0 : texelFetch(uLampMap, r + ivec2(j1 / 4, 0), 0))[j1 % 4], v = mix(t0[j0 % 4], v1, fr), flat_ = length(d.xz);
       if (v > 0.0) e *= 1.0 - smoothstep(0.45, 1.1, flat_ - 1.0 / v);
     } else if (fract(b.z) > 0.0) {
-      int g = int(fract(b.z) * 64.0 + 0.5) - 1; ivec2 r = ivec2(${LM.col}, ${WALLS} + g); vec4 t0 = texelFetch(uLampMap, r + ivec2(j0 / 4, 0), 0); float v1 = (j1 / 4 == j0 / 4 ? t0 : texelFetch(uLampMap, r + ivec2(j1 / 4, 0), 0))[j1 % 4], v = mix(t0[j0 % 4], v1, fr), flat_ = length(d.xz);
+      int g = int(fract(b.z) * 64.0 + 0.5) - 1; ivec2 r = ivec2(int(uLampLay.x), int(uLampLay.z) + g); vec4 t0 = texelFetch(uLampMap, r + ivec2(j0 / 4, 0), 0); float v1 = (j1 / 4 == j0 / 4 ? t0 : texelFetch(uLampMap, r + ivec2(j1 / 4, 0), 0))[j1 % 4], v = mix(t0[j0 % 4], v1, fr), flat_ = length(d.xz);
       if (v > 0.0) e *= 1.0 - smoothstep(0.6, 2.4, flat_ - 1.0 / v);
     }
     /* its warmth: 0 the red of a furnace, 40 a lamp's amber, 80 a pale cold light; and a fire's flicker */
@@ -58,12 +80,12 @@ vec3 lampLight(vec3 p, vec3 n){
 /* how far lit a pane is: as it always was, but a lamp's own panes come on with its light */
 float paneLit(vec3 p, float night){
   float was = smoothstep(0.0, 0.5, night); if (uLampOn.x <= 0.0 || uLampOn.y > 0.97) return was;
-  ivec2 c = lampCell(p); if (c.x < 0 || c.y < 0 || c.x >= ${LM.nx} || c.y >= ${LM.nz}) return was;
+  ivec2 c = lampCell(p); if (c.x < 0 || c.y < 0 || c.x >= int(uLampBox.z) || c.y >= int(uLampBox.w)) return was;
   vec4 list = texelFetch(uLampMap, c, 0);
   for (int k = 0; k < ${LM.most}; k++) {
-    float two = list[k / 2]; int i = (k % 2 == 0 ? int(two) % 1024 : int(two) / 1024) - 1; if (i < 0) break;
+    float two = list[k / 2]; int i = (k % 2 == 0 ? int(two) % 4096 : int(two) / 4096) - 1; if (i < 0) break;
     ivec2 o = lampAt(i); vec4 a = texelFetch(uLampMap, o, 0); if (abs(a.x - p.x) + abs(a.z - p.z) > 1.9 || abs(a.y - p.y) > 2.2) continue;
-    float t = texelFetch(uLampMap, o + ivec2(1, 0), 0).y; if (t >= 0.0) return lampLit(t);
+    float t = texelFetch(uLampMap, o + ivec2(1, 0), 0).y; if (t >= 0.0) return lampLit(a.xyz, t);
   }
   return was;
 }
@@ -90,11 +112,12 @@ function cast(it, x, z, dx, dz) {   /* how far along a ray from (x, z) it meets 
   return t1 < t0 || t1 < 0 ? Infinity : t0;
 }
 /* `own`: the table is made and handed back, and not put in the city's place: a room under the ground that has lights of its own (world/embers-light.js) */
-export function lampTable(rows, solid, own) {
-  const S = LM.size, D = new Float32Array(S * S * 4), cells = new Map(); rows = rows.slice(0, LM.maxLights); let great = 0;
+/* `lay`: a table of another shape than Ironhaven's (`lampLay`) */
+export function lampTable(rows, solid, own, lay = HOME) {
+  const S = lay.w, D = new Float32Array(S * lay.h * 4), cells = new Map(), PER = lay.per, WALLS = lay.walls, W7 = lay.wide; if (WALLS + 9 + Math.ceil(lay.maxLights / W7) > lay.h) throw new Error('lamps: the table is too small'); rows = rows.slice(0, lay.maxLights); let great = 0;
   const fan = (N) => { const w = new Float64Array(N * 2); for (let k = 0; k < N; k++) { const a = ((k + 0.5) / N - 0.5) * Math.PI * 2; w[k * 2] = Math.cos(a); w[k * 2 + 1] = Math.sin(a); } return w; }, FAN = [fan(LM.dirs), fan(LM.great)];
   rows.forEach((l, i) => {
-    const o = (Math.floor(i / PER) * S + LM.col + (i % PER) * 2) * 4, big = l.reach > 30, N = big ? LM.great : LM.dirs, wall = new Float32Array(N), ways = FAN[+big]; let g = 0;
+    const o = (Math.floor(i / PER) * S + lay.col + (i % PER) * 2) * 4, big = l.reach > 30, N = big ? LM.great : LM.dirs, wall = new Float32Array(N), ways = FAN[+big]; let g = 0;
     if (!l.open && (!big || great < 9)) {
       const list = solid(l.x, l.z, l.reach).filter((q) => q.y0 < l.eye && q.y1 > l.eye && !(q.t === 0 && q.r < 0.45) && !(cast(q, l.x, l.z, 1, 0) <= 0 && cast(q, l.x, l.z, -1, 0) <= 0));
       wall.fill(l.reach);
@@ -105,7 +128,7 @@ export function lampTable(rows, solid, own) {
       }
       for (let k = 0; k < N; k++) wall[k] = 1 / Math.max(wall[k], 0.05);
       if (big) g = ++great;
-      const at = big ? ((WALLS + g - 1) * S + LM.col) * 4 : ((WALLS + 9 + Math.floor(i / 7)) * S + LM.col + (i % 7) * 16) * 4; D.set(wall, at);
+      const at = big ? ((WALLS + g - 1) * S + lay.col) * 4 : ((WALLS + 9 + Math.floor(i / W7)) * S + lay.col + (i % W7) * 16) * 4; D.set(wall, at);
     }
     D[o] = l.x; D[o + 1] = l.y; D[o + 2] = l.z; D[o + 3] = l.reach; D[o + 4] = l.power; D[o + 5] = l.t; D[o + 6] = Math.round(l.warm * 10) + g / 64; /* a whole number, and which great light's walls are its own after the point */ D[o + 7] = l.face === undefined ? -10 : l.face;
     /* the squares it reaches and is not walled off from */
@@ -114,16 +137,16 @@ export function lampTable(rows, solid, own) {
       const at = Math.atan2(z0 + c / 2 - l.z, x0 + c / 2 - l.x); let h = 0; for (let q = 0; q < 4; q++) { let a = Math.atan2(z0 + (q >> 1) * c - l.z, x0 + (q & 1) * c - l.x) - at; a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2; h = Math.max(h, Math.abs(a)); }
       const mid = (at / (Math.PI * 2) + 0.5) * N, w = h / (Math.PI * 2) * N; for (let k = Math.floor(mid - w - 0.5), e = Math.ceil(mid + w + 0.5); k <= e; k++) if (d < 1 / wall[((k % N) + N) % N] + (big ? 2.4 : 1.1)) return true;
       return false; };
-    for (let j = Math.max(0, Math.floor((l.z - R - LM.z0) / c)); j <= Math.min(LM.nz - 1, Math.floor((l.z + R - LM.z0) / c)); j++) for (let m = Math.max(0, Math.floor((l.x - R - LM.x0) / c)); m <= Math.min(LM.nx - 1, Math.floor((l.x + R - LM.x0) / c)); m++) {
-      const x0 = LM.x0 + m * c, z0 = LM.z0 + j * c, ex = Math.max(x0 - l.x, 0, l.x - x0 - c), ez = Math.max(z0 - l.z, 0, l.z - z0 - c), d2 = ex * ex + ez * ez; if (d2 >= R * R) continue;
+    for (let j = Math.max(0, Math.floor((l.z - R - lay.z0) / c)); j <= Math.min(lay.nz - 1, Math.floor((l.z + R - lay.z0) / c)); j++) for (let m = Math.max(0, Math.floor((l.x - R - lay.x0) / c)); m <= Math.min(lay.nx - 1, Math.floor((l.x + R - lay.x0) / c)); m++) {
+      const x0 = lay.x0 + m * c, z0 = lay.z0 + j * c, ex = Math.max(x0 - l.x, 0, l.x - x0 - c), ez = Math.max(z0 - l.z, 0, l.z - z0 - c), d2 = ex * ex + ez * ez; if (d2 >= R * R) continue;
       if (l.face !== undefined && (x0 + c / 2 - l.x) * fx + (z0 + c / 2 - l.z) * fz < -c * 0.7) continue;   /* behind a window */
       if (!seen(x0, z0, d2)) continue;
-      const w = 1 - d2 / (R * R), k = j * LM.nx + m; let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push([l.power * w * w / (1 + d2 * 16 / (R * R)), i + 1]);
+      const w = 1 - d2 / (R * R), k = j * lay.nx + m; let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push([l.power * w * w / (1 + d2 * 16 / (R * R)), i + 1]);
     }
   });
   let over = 0, most = 0, lost = 0, sum = 0;
-  for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); sum += Math.min(a.length, LM.most); if (a.length > LM.most) { over++; lost = Math.max(lost, a[LM.most][0]); } const o = (Math.floor(k / LM.nx) * S + (k % LM.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 1024 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
-  const t = new THREE.DataTexture(D, S, S, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; if (own) return { map: t, power: (i) => (Math.floor(i / PER) * S + LM.col + (i % PER) * 2) * 4 + 4 };
-  LAMP_U.uLampMap.value.dispose(); LAMP_U.uLampMap.value = t;
-  return { lights: rows.length, squares: cells.size, most, over, lost, mean: sum / cells.size };
+  for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); sum += Math.min(a.length, LM.most); if (a.length > LM.most) { over++; lost = Math.max(lost, a[LM.most][0]); } const o = (Math.floor(k / lay.nx) * S + (k % lay.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 4096 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
+  const t = new THREE.DataTexture(D, S, lay.h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; t.userData.lay = lay; if (own) return { map: t, power: (i) => (Math.floor(i / PER) * S + lay.col + (i % PER) * 2) * 4 + 4 };
+  LAMP_U.uLampMap.value = t;
+  return { map: t, lights: rows.length, squares: cells.size, most, over, lost, mean: sum / cells.size };
 }
