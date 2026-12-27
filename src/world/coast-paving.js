@@ -31,6 +31,8 @@
      On the mesh handed back, `trouble` is [[x, z, what], ...]: where a flight could not be made good, because the ground lies
               across it or drops further than the street has room for. Put it right with your row's `land`, and lay again
      up       0.07: how far over the land it lies. A piece's street and a square at the same `up` never overlap in one call
+   Grass grows through it where the ground is not painted bare: the city's is, elsewhere give your row a `paint` with `T.bare`
+   of the same ways.
    Lay it in as few calls as you can: one mesh, one draw. An arcade's floor and a house's steps lie over it.
 
    ---- stair(g, zone, def) -> the mesh ----
@@ -45,8 +47,8 @@
    give each point its height, pts: [[x, z, y], ...]: it is then a slope between them, with walls down to the land (or to
    `foot`, a height) at its sides. Solid under it is the piece's (`zone.box`).
 
-   Costs: about 2,300 triangles for a street 100 m long and 27 wide, 1,500 for a lane of 100 m, 24 a step. One draw a call,
-   nothing by the frame */
+   Costs, on the city's own streets: the old town's seven lanes 27,000 triangles and its flights 6,000; the Avenue and its four
+   lanes 26,000; a flight about 25 to 45 a step. One draw a call, nothing by the frame */
 import { lambert } from '../render/shared.js';
 import * as Land from './land.js';
 
@@ -114,7 +116,9 @@ export function pave(g, zone, def) {
       if (X.length === 2 && F.f((X[0][0] + X[1][0]) / 2, (X[0][1] + X[1][1]) / 2) > -0.05) { const k = O.indexOf(X[0]), m = O.indexOf(X[1]); (k + 1) % O.length === m ? edge(X[0], X[1]) : edge(X[1], X[0]); } };
     /* on the land's own triangles, cut finer: so it lies level with what is under it everywhere */
     const x0 = Math.floor(B[0] / c), x1 = Math.ceil(B[1] / c), z0 = Math.floor(B[2] / c), z1 = Math.ceil(B[3] / c), nx = x1 - x0 + 1, V = new Float32Array(nx * (z1 - z0 + 1)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) V[(j - z0) * nx + i - x0] = at0(i * c, j * c);
-    for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const q = (a, b) => [(i + a) * c, (j + b) * c, V[(j + b - z0) * nx + i + a - x0]], a = q(0, 0), b = q(1, 0), d = q(0, 1), e = q(1, 1); if (a[2] > c * 1.5 && b[2] > c * 1.5 && d[2] > c * 1.5 && e[2] > c * 1.5) continue; tri([a, d, b]); tri([b, d, e]); }
+    for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const v = (a, b) => V[(j + b - z0) * nx + i + a - x0], hi = Math.max(v(0, 0), v(1, 0), v(0, 1), v(1, 1)), lo = Math.min(v(0, 0), v(1, 0), v(0, 1), v(1, 1)); if (lo > c * 1.5) continue;
+      /* and an edge cut finer again, so that a corner is a corner and a round is round */
+      const off = (s, t) => Math.abs(at0((i + s) * c, (j + t) * c) - lerp(lerp(v(0, 0), v(1, 0), s), lerp(v(0, 1), v(1, 1), s), t)) > 0.05, n = hi < -c * 0.72 || !(off(0.5, 0.5) || off(0.5, 0) || off(0, 0.5) || off(1, 0.5) || off(0.5, 1)) ? 1 : c * 2, e = c / n; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = (s, t) => { const x = i * c + (a + s) * e, z = j * c + (b + t) * e; return [x, z, n === 1 ? v(s, t) : at0(x, z)]; }, A = q(0, 0), B2 = q(1, 0), D = q(0, 1), E = q(1, 1); tri([A, D, B2]); tri([B2, D, E]); } }
     over.push(Object.assign(w, {}) && { F, w });
   }
   const m = G.mesh('coast:' + id + ':paving'); g.add(m); m.stairs = []; m.trouble = [];
@@ -142,7 +146,8 @@ function flight(S, zone, { pts, wide, rise = 0.17, kind = 'sett', wet, up = 0.07
       last = R; }
     /* the face of the step up into this tread, and of the one down out of it */
     const face = (s, y0, dir) => { const q = facing(W, clamp(s, 0, W.len)), nx = q.tx * dir, nz = q.tz * dir, V = (t, yy) => { const v = t * h; return S.v(q.x - q.tz * v, yy, q.z + q.tx * v, nx, 0, nz, v, yy, 9, 0, 6, damped(q.x, q.z), 0.72); }; for (let t = 0; t < 4; t++) { const dip = (l) => y - 0.022 * (1 - l * l), A = V(LAT[t], dip(LAT[t])), B = V(LAT[t + 1], dip(LAT[t + 1])), Cq = V(LAT[t + 1], y0), Dq = V(LAT[t], y0); if (dir < 0) { S.tri(A, Cq, B); S.tri(A, Dq, Cq); } else { S.tri(A, B, Cq); S.tri(A, Cq, Dq); } } };
-    if (fa) face(a - (before ? 0.03 : 0), before ? before[2] - 0.03 : y - (own ? 0 : 0.3), -1); if (fb) face(b + (after ? 0.03 : 0), after ? after[2] - 0.03 : y - (own ? 0 : 0.3), 1);
+    const low = (s) => (own ? side(at(W, clamp(s, 0, W.len)), y) : y - 0.3);
+    if (fa) face(a - (before ? 0.03 : 0), before ? before[2] - 0.03 : low(a), -1); if (fb) face(b + (after ? 0.03 : 0), after ? after[2] - 0.03 : low(b), 1);
   }
   void within;
   /* where the land under it is steeper than a body may walk (actors/actor.js, `WALK`), the land has no say: the flight alone is stood on */
