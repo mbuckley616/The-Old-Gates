@@ -699,7 +699,7 @@ export const THINGS = {
   } },
 
   // ---- books
-  /* Aldwyn's draft on the deep carvings (Session 3700): a tall thin book in oxblood, a ring of three broken arcs on it, loose leaves in it */
+  /* Thurstan's draft on the deep carvings (Session 3700): a tall thin book in oxblood, a ring of three broken arcs on it, loose leaves in it */
   of_binding_stones: { size: 0.28, up: 0.14, yaw: 0.45, draw(M) {
     const d = 0.13, w = 0.62, h = 0.92, Z = d / 2 + 0.013; book(M, w, h, d, 0x5a1c1e, { worn: 0x8a4a44, bands: 3, gloss: 0.25 });
     M.ink(0xc9b98e, { jit: 0.05 }); for (const [y, r] of [[0.3, 0.06], [0.1, -0.05], [-0.22, 0.04]]) M.put([w / 2 + 0.01, y, 0], [0, 0, r], 1, () => M.box(0.1, 0.13, 0.008, [0, 0, 0], 0.002));

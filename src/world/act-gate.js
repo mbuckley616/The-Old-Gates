@@ -1,10 +1,10 @@
 /* global THREE */
 // The big gate barred, and what follows from it (Session 3710; docs/story/the-wind-gate.md, approved 24 Dec 2026; and his
-// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from Aldwyn, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
+// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
 // game has none of it. In here:
 //   the door        shut leaves and three bars across the slit of the North Door, until there is leave (`barred`, game/act-one.js)
 //   the Warden      Captain Ronan, who already has the title (world/layout.js) and the words (game/quests.js, `T.captain`): he stands
-//                   before the door and not at his fire. Aldwyn's sealed paper shown him, he steps aside; or, struck three times, he fights,
+//                   before the door and not at his fire. Thurstan's sealed paper shown him, he steps aside; or, struck three times, he fights,
 //                   once, with the keeper's own fight (`KINDS.warden`) in a man's body. Beaten, he is not dead: he stands aside
 //   the first ring  in the Deepwood's small gate (world/gate2.js), cut level in the floor of its last room, behind that room's keeper.
 //                   What is done to it is what was done to the hall's (`chooseSigil`): the word, the light, Edna's errand
@@ -17,7 +17,7 @@
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag, learn, count, take } from '../game/state.js';
 import { stage, setStage } from '../game/quests.js';
-import { acting, barred, LEAVE, LIT, PAPER, Steps, markAt, wireAct } from '../game/act-one.js';
+import { acting, barred, LEAVE, LIT, PAPER, SPINE, Steps, markAt, wireAct } from '../game/act-one.js';
 import { addSpot, spotOf, startTalk } from '../game/play.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { LOOKS } from '../actors/folk.js';
@@ -132,7 +132,7 @@ function circle() {
 }
 const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, new V3(RING.x, RING.y + 0.4, RING.z)); };
 /* its keeper down is what the errand waited for, whenever that was */
-const errand = (fell) => { if (acting() && stage('strange_markings') === 10 && (fell === true || down(KEEPER))) setStage('strange_markings', 20); };
+const errand = (fell) => { if (acting() && stage(SPINE.ring) === 10 && (fell === true || down(KEEPER))) setStage(SPINE.ring, 20); };
 
 // ---- the hall's ring, and the two stones that are kept here
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
