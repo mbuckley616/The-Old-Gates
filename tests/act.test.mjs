@@ -37,8 +37,8 @@ try {
       /* one is gone up to and asked, by the prompt on screen, and the answers are picked by their words */
       talk(id, ...picks) {
         const f = G.folk.find((o) => o.id === id); if (!f || f.zone !== G.zone) return 'nobody: ' + id; const y = f.pos.y; W.put(f.pos.x - Math.sin(f.yaw) * 1.8, f.pos.z - Math.cos(f.yaw) * 1.8, y + 0.05, f.yaw + Math.PI); run(1); if (!G.prompt || G.prompt.npc !== f) return 'no prompt: ' + (G.prompt && G.prompt.label);
-        G.tap('interact'); if (!T.id) return 'no talk'; const out = [];
-        for (const w of picks) { const i = T.view.options.findIndex((o) => o.startsWith(w)); if (i < 0) return 'no answer “' + w + '” in ' + JSON.stringify(T.view.options); said.push(T.view.text); T.pick(i); out.push(i); if (T.view) said.push(T.view.text); }
+        G.tap('interact'); if (!T.id) return 'no talk'; const out = [], plain = () => { if (T.view && /=>|undefined|\[object/.test(T.view.text + T.view.options.join(' '))) throw new Error('the game’s own code in a line of ' + id + ': ' + T.view.text.slice(0, 90)); }; plain();
+        for (const w of picks) { const i = T.view.options.findIndex((o) => o.startsWith(w)); if (i < 0) return 'no answer “' + w + '” in ' + JSON.stringify(T.view.options); said.push(T.view.text); T.pick(i); out.push(i); if (T.view) said.push(T.view.text); plain(); }
         const left = T.view && T.view.options; if (T.id) T.close(); run(2); return left || [];
       },
       use(id) { const s = P.spotOf(id); if (!s) return 'no spot ' + id; W.put(s.x, s.z, s.y); run(1); if (!G.prompt || G.prompt.s !== s) return 'prompt: ' + (G.prompt && G.prompt.label); G.tap('interact'); run(2.5); return G.zone; },

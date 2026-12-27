@@ -376,7 +376,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   and a jump-in on one names where she will have carried you when the check looks (3726).
 - **The first act is one road** (Sessions 3700 and 3710): `game/act-one.js` from waking in the crypt to Aldwyn, and the `act` suite walks it with
   a death in each dungeon. The road into Ironhaven stays shut until he has played it. `actors/figure-child.js` is a child's own head and
-  build. The Sky Leviathan finds its way through the whole hall (`leviathan-nav.js`). **The rule of the gates** (his yes, 27 Dec 2026): a great
+  build. The Sky Leviathan finds its way through the whole hall (the foot of `leviathan.js`). **The rule of the gates** (his yes, 27 Dec 2026): a great
   gate gives the use of its element, and each move of it is earned at a place of its own; the wind's is done before the water's.
 - **Rules the Coast taught.** A room's id has its town in it where a region has two (`coast-port-inn`, Session 3746): two pieces each called a room `coast-inn`,
   each green alone, and main was red. `links` opens every jump-in and fails one that drops the player to their hurt; `jumps` tries what is in them. Two floors laid edge to edge
@@ -392,6 +392,16 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`render/flora.js`). Ironhaven's crowd and the Coast's are one engine, `ironhaven-folk-crowd.js`; the people who fill Ironhaven's streets are
   `ironhaven-folk-more.js` (Session 3768). A mesh's corner is added with `M.corner(x, y, z, nx, ny, nz, r, g, b)`: reaching into `M.p`, `n`, `c` or `s` still works
   and is four times slower from then on for that mesher (`world/kit.js`; Session 3759).
+- **The fourteenth round** (Sessions 3774 to 3804, 27 Dec 2026, on his notes of that day; Session 3813's entry tells it and lists the jump-ins). **What a start waits for is three
+  lists:** the start's own files, what any game needs (`src/game/late-all.js`, reached through `LATE.all`, never by `import … from` in a start's file; Session 3800) and what a region needs
+  (`world/far.js`). A module that matters only once a game is on, or on a test link, is one line of `late-all.js`; the `start` suite names the file that breaks this. **Threads:** the vale's
+  land and the Coast's are worked out in `world/landworker.js` and `sheet.js` (3774), people's shapes in `actors/bodyworker.js` (3778): a file one of them imports never touches the
+  page as it is imported, and a shape file imports only shape files. A piece of the Coast may build in steps (`*build`; 3802). **Every material is drawn from both sides** (`lambert`,
+  `render/shared.js`; 3784): one made by hand says `side: THREE.DoubleSide`, or `links` fails and names it; `&sides=one` on a link draws the old way. **Who sells** is a table a town
+  (`game/sellers.js`; `sells` on a crowd's row; 3798), and **the way**, told by guards and innkeepers, another (`game/askway.js`, `<town>-ways.js`; 3787). Birds that sit go up by one
+  rule (`render/perched.js`; 3795). `tools/wayout.js`, `inside.mjs` and `backs.mjs` find a room one cannot leave, a person standing in something, a face not drawn. The Vault's great gate
+  glows by `gatelight` (3788) and gives nothing yet; the crossing by sea is `game/crossing.js` (3789). **The moves are earned** (Session 3809): `earnStone` (`game/earned.js`, whose head is
+  how a place uses it) is a stone that gives one, and the page of powers offers what has been earned.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -785,6 +795,11 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   the id before you use it; in both cities a doubled one is an error now.
 - A fight that a scripted fighter loses ten times of ten may be a fair one: it swung and never drank or stepped back, and one that read the enemy's moves won ten of
   ten (Session 3762). Say which of the two was measured before a fight is called too hard.
+- One run of `automerge` hung in its checkout holds every merge behind it (one runs at a time and none is cancelled): an hour lost, 27 Dec 2026. After ten minutes it is a question for
+  Michael, not something to cancel unasked. And a helper's own *mark it ready* is often refused by its permissions: whoever runs the round marks ready.
+- Two branches that each pass a count can fail it together (338 of 340 files a start may wait for, twice): a count is measured on the trial of all that wait to land, not on each.
+- A page left drawing holds the next `page.goto` on GitHub's machines for a minute or more: `budget` was red on eight pull requests in a day for it (Session 3804). Stop the drawing, or close the
+  page, before a suite opens another.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

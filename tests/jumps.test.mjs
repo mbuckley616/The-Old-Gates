@@ -1373,6 +1373,12 @@ try {
       G.jump('ride-pick'); G.run(30, 1 / 30); const { HORSES } = await import('/src/game/ride.js'), F = ['speed', 'accel', 'stamina', 'agility', 'jump'];
       r.pick = R.all.length; r.rows = Object.keys(HORSES).length === 3 && F.every((f) => new Set(Object.values(HORSES).map((h) => h[f])).size === 3); r.level = !p.steep;
       const g = R.all[0]; G.go(g.pos.x + Math.cos(g.yaw) * -1.3, g.pos.z + Math.sin(g.yaw) * 1.3, g.yaw); G.run(20, 1 / 60); r.named = !!G.prompt && G.prompt.label; }
+    /* a giant hare, on her two links only (Session 3808; game/hares.js): up, over the field's wall and the old fold that is taller than a man; a jink; called over a wall; and put by with her fold when the link is left */
+    { const R = G.ride, Z = G.Zones.vale, r = out.hare = {}, up = () => { G.jump('hare'); G.run(30, 1 / 30); const m = R.mount; G.go(m.pos.x + 1.6, m.pos.z + 0.6, Math.PI / 2); G.run(20, 1 / 60); r.ask = G.prompt && G.prompt.label; R.up(); G.run(230, 1 / 60); return m; }; const m = up(); r.on = R.phase === 'on' && m.root.visible; r.fold = Z.blocked(-222, 13.6, 254);
+      m.pos.set(-212, 13.6, 254); m.yaw = G.cam.yaw = Math.PI / 2; m.v = 12; m.gear = 3; G.hold('forward', true); G.hold('sprint', true); G.run(2, 1 / 60); G.tap('jump'); G.run(75, 1 / 60); r.over = m.pos.x < -224 && m.grounded && m.v > 12;
+      const y0 = m.yaw; G.cam.yaw = m.yaw + 2; G.run(20, 1 / 60); r.jink = m.yaw - y0 > 1.8; G.run(20, 1 / 60); r.back = m.v > 14; G.hold('forward', false); G.hold('sprint', false); G.run(120, 1 / 60); R.askDown = true; G.run(120, 1 / 60); r.down = !R.phase && p.mode === 'move';
+      G.go(-180, 262, 0); m.pos.set(-200, 15, 262); m.v = 0; G.run(10, 1 / 60); R.whistle(); G.run(300, 1 / 60); r.came = +m.dist(p).toFixed(1);
+      G.jump('hare-horse'); G.run(30, 1 / 30); r.two = R.all.length; G.jump('hamlet'); G.run(30, 1 / 30); r.gone = !R.all.length && !Z.blocked(-222, 13.6, 254); }
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('a horse: three in the paddock in three coats and none an enemy; a minute alone and none is over the fence and some have moved; the fence stops a walker and the gate lets one in; a drawn weapon moves one off and a walker is put off its flank; a walk is four beats, a trot two, a canter three; the nine coats stand saddled at the rail on their own jump-in and not on the other; under 8,000 triangles each',
@@ -1395,6 +1401,8 @@ try {
   });
   t.check('diving, on its three links only: C puts you under, breath runs, and no save is made there; with none left health goes slowly, and the top gives it all back; sprint is only swimming faster; the power, on jump with a way asked for, throws you and uses magicka and no breath, and up through the top with it on you leap 3 to 4.5 m clear, can glide from there, and fall back in unhurt; jump alone only rises; on any other link there is no rock, no chest and no diving, and the sea holds you up as it did',
     dive.there === 'true,true,true' && dive.afloat && dive.under === 'divetruetrue' && dive.save && dive.drown >= 9 && dive.drown <= 13 && dive.air === 'movetruetrue' && dive.sprint && dive.thrown && dive.leap && dive.glide && dive.rise && dive.gone === 'false,false,false' && dive.plain === 'movetrue' && dive.walk && dive.errs === 0, JSON.stringify(dive));
+  { const r = horse.hare; t.check('a giant hare, on her two links only: up; over the old fold at a bound, which is taller than a man; asked a new way at speed she is round in a third of a second and away again; down; called, she comes over the field’s wall; beside a horse on the other; and she and the fold are gone from any other link',
+    r.ask === 'Mount' && r.on && r.fold && r.over && r.jink && r.back && r.down && r.came < 4 && r.two === 2 && r.gone, JSON.stringify(r)); }
   { const r = horse.ride;
     t.check('riding, on its two links only: no horse to get up on at the stable; on `ride` one stands by you that is in no list an enemy reads; up, and the paces are a walk, a trot and a canter; the gallop spends its wind; a blow at a gallop throws you and it runs on and stands; a whistle brings it; the rail stops it and a jump clears it; down again beside it; in the old wood it goes no faster than a walk; and a link begun again from the saddle leaves you on your feet; forward held goes up to a canter by itself, the jump is a metre and a half, getting down on a slope moves the body by no jump and leaves it upright and square, and three horses stand on `ride-pick` whose five numbers all differ, each named in its prompt',
       r.none && r.there && r.ask === 'Mount' && r.on && r.bar && r.pace.split(',').every((v, i) => Math.abs(v - [1.7, 4, 8.4][i]) < 0.9) && r.gallop > 12 && r.wind < 0.9 && r.thrown && r.ran >= 12 && r.ran <= 30 && r.up && r.came < 4 && r.again && r.stopped && r.cleared && r.down && r.wood && r.woodCap === 1 && r.woodV < 2.2 && r.fresh
@@ -2216,6 +2224,17 @@ try {
     G.noDraw = was; return out;
   });
   t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
+
+  /* the drowned spire (world/ironhaven-spire.js; Session 3809): its stone is cold until the dead have gathered, gives the skate once, and the
+     dead follow whoever leaves over the water until they are ashore, and then never come again */
+  const spire = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('spire-stone'); const { SPIRE, W } = await import('/src/world/ironhaven-spire.js'), p = G.player, stone = G.builtOf.ironhaven.spire.stone, D = G.Spire, has = () => (G.S.c.moves || []).includes('uisce:sprint');
+    D.still(); stone.touch(); out.cold = !has(); for (let i = 0; i < 60 && !D.gathered(); i++) G.run(10, 1 / 60); out.up = D.gathered(); stone.touch(); out.given = has();
+    const go = (x, z) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.run(2, 1 / 60); }, a = W(5, 26, 1.5), b = W(30, 13.6, 1.5), far = W(900, 0, 1.5); let t = 0; G.hold('forward', true); G.hold('sprint', true); G.run(40, 1 / 60);
+    while (t < 5 && Math.hypot(a[0] - p.pos.x, a[2] - p.pos.z) > 0.8) { go(a[0], a[2]); t += 1 / 30; } while (t < 9 && p.pos.y > b[1] - 3) { go(b[0], b[2]); t += 1 / 30; } while (t < 50 && !G.S.w.flags['spire:quiet'] && !p.dead) { go(far[0], far[2]); t += 1 / 30; if (D.mode === 'run') out.ran = true; }
+    G.hold('forward', false); G.hold('sprint', false); out.secs = Math.round(t); out.alive = !p.dead && p.hp >= p.hpMax * 0.1; out.dry = p.wet < 0.2; G.run(300, 1 / 60); out.gone = D.up === 0 && !!G.S.w.flags['spire:quiet']; G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('the drowned spire: the stone is cold until the dead have gathered, then gives the skate, and the run ends ashore with the dead gone for good', spire.cold && spire.up && spire.given && spire.ran && spire.alive && spire.dry && spire.gone && spire.secs > 15 && spire.secs < 45, JSON.stringify(spire));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));

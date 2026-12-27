@@ -9,6 +9,7 @@ import { Burned } from '../world/burned.js';   /* the village burned, where the 
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
+import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
@@ -19,9 +20,10 @@ import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of 
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
+import { hareSounds } from '../core/haresounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 
-for (const lay of [burnedSounds, diveSounds, schoolSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
