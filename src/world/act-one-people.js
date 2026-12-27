@@ -20,6 +20,7 @@ import { HOUSES, ORATORY } from './layout.js';
 import { buildChest, HINGE } from './chests.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
+import { Edna, BED, EDNA_DOOR } from './burned-edna.js';   /* her house as the fire left it (Session 3790) */
 import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
 const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();
@@ -40,13 +41,17 @@ const ruined = () => acting() && flag('burned'), clear = () => ruined() && !!S.w
 
 function stand(id, name, title, at) { const f = new Folk(id, { x: at.x, z: at.z, yaw: at.yaw, name, title }); f.zone = at.room; f.pos.y = at.y; f.apart = true; G.folk.push(f); G.actors.push(f); return f; }
 /* one who does not get up: on a chair (`h` its height) or on the ground, turned as they sit, looking at you when you are near */
-function seat(f, x, z, y, yaw, h) {
-  const rest = { kind: 'sit', k: 1, h: h || 0, pose: h ? (P, A, e, hh, hy) => REST.chair(P, A, e, hh, hy) : null, feet: 0 };
+function seat(f, x, z, y, yaw, h, pose) {
+  const rest = { kind: 'sit', k: 1, h: h || 0, pose: pose || h ? (P, A, e, hh, hy) => (pose || REST.chair)(P, A, e, hh, hy) : null, feet: 0 };
   f.sits = (dt, d) => {
     const s = f.st, p = G.player; f.rig.root.visible = d < 130; if (d >= 130) return; f.pos.set(x, y, z); f.vel.set(0, 0, 0); f.yaw = yaw;
     const you = d < 6 && !p.dead; s.x = x; s.y = y; s.z = z; s.yaw = yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = null; s.look = you ? p.headPos(_h) : null; s.rest = rest; f.anim.update(dt, s);
   };
 }
+
+/* Edna, who would not be moved: propped on a pallet with her back to the wall, one leg out and the other drawn up a little, a hand held to
+   the hip that is broken and the other in her lap (Session 3790) */
+const hurt = (P, A, e, h, hy) => { const b = Math.sin(A.t * 1.25), y = h + 0.11; A.f0.set(0.12, h + 0.07, -0.9); A.f1.set(-0.13, h + 0.06, -0.78); P.lean = -0.2 * e + 0.012 * b; P.crouch = 0; P.curl = 0.16 * e; P.head = 0.1 + 0.01 * b; P.rw = P.lw = e; P.rh.set(0.23, y + 0.09, -0.1); P.rd.set(-0.4, -0.5, -0.8); P.lh.set(-0.06, y + 0.17, -0.24); return hy + (y - hy) * e; };
 
 /* Bram, where he went out: his hammer in one hand until you take it, and the axe that is in the other */
 function fallen() {
@@ -65,6 +70,7 @@ G.on('panel', (n) => { if (box && n !== 'store') box.want = 0; });
 function spotsOnce() {
   if (spots) return; spots = true; const S1 = AT.stone, B = AT.bram, c = house('inn', 1.4, -0.35);
   addSpot({ id: 'act:stone', zone: S1.room, x: S1.x, z: S1.z, y: S1.y, r: 1.9, label: 'Look at the sigils', when: () => acting() && stage(SPINE.crypt) < 20 && !(S.c.quests[SPINE.crypt] && S.c.quests[SPINE.crypt].n), act: () => { say('ui_page'); looked(); } });
+  { const d = house('edna', EDNA_DOOR.x, EDNA_DOOR.z); addSpot({ id: 'act:edna-door', zone: 'vale', x: d.x, z: d.z, r: 1.8, ruin: true, label: 'Push the door', when: () => clear() && Edna.free && !Edna.k && Edna.t < 0, act: () => Edna.push() }); }
   addSpot({ id: 'act:bram', zone: 'vale', x: B.x, z: B.z, r: 2.2, ruin: true, label: '', when() { this.label = has('bram') ? 'Loot' : 'See to Bram'; return clear() && stage(SPINE.home) >= 30 && (!has('bram') || !flag('act_bram')); },
     act: () => { if (!has('bram')) { G.emit('note', 'He’s gone. An axe is still in his hand. The forge behind him is a ruin.'); saw('bram'); } else Steps.hammer(); } });
   addSpot({ id: 'act:chest', zone: 'vale', x: c.x, z: c.z, r: 1.5, ruin: true, label: 'Open your chest', when: () => ruined() && kept('vale-room').length > 0, act: () => { box.want = 1; say('chest', G.player.pos); G.Panels.open('store', { id: 'vale-room' }); } });
@@ -112,7 +118,7 @@ function tick(dt) {
   const free = clear(); if (was !== free) {
     was = free; G.burned.letIn(free); const e = named('edna'), o = named('oswin');
     if (o) { const q = house('oratory', 1.5, 2.6); o.mute = !free; seat(o, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(ORATORY.x, ORATORY.z) + 1), ORATORY.yaw, 0); }
-    if (e) { const q = house('edna', -1.35, -1.13); e.day = null; e.zone = free ? 'vale' : ''; e.mute = !free; if (free) seat(e, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(-80, 141) + 1), q.yaw + PI, 0.45); }
+    if (e) { const q = house('edna', BED.x, BED.z); e.day = null; e.zone = free ? 'vale' : ''; e.mute = !free; if (free) seat(e, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(-80, 141) + 0.6), q.yaw, 0.1, hurt); e.mood = free ? 'pain' : null; }
   }
   const p = G.player.pos;
   if (!body && Math.hypot(p.x - AT.bram.x, p.z - AT.bram.z) < 150) body = fallen();
