@@ -24,6 +24,7 @@
 //
 // What is not drawn here, and keeps its wearer on the old body: `hollow`, `gaunt`, `skull`, `claws`, `reach`, `float`
 // and `tatters`, which are no longer a person's (`wearable`, below).
+import { kidSize, kidSkirt } from './figure-child.js';
 const RAD = Math.PI / 180;
 
 /* can the new figure wear this look? No, for what is not a person */
@@ -41,7 +42,7 @@ export function wearing(M, s, Q, K, body) {
   const tunic = C(s.tunic), armour = s.armour !== undefined && s.armour !== null ? C(s.armour) : null, coat = C(s.surcoat || s.armour || s.tunic), trim = C(s.trim), leather = C(s.leather);
   const mail = !!s.metal, hide = armour && !mail, cloth = !armour || !!s.surcoat;
   const long = s.skirt === 'long' && !s.float, dark = [0.012, 0.01, 0.008];
-  const hk = (s.headScale || 1.14) / 1.14, skull = (y, phi, t = 0) => skullAt(y, phi, t, hk);
+  const hk = s.child ? kidSize(s.child) : (s.headScale || 1.14) / 1.14, skull = (y, phi, t = 0) => skullAt(y, phi, t, hk);
 
   // ---- what lies on the shoulders lies on the body as it is: the trunk's and the arms' own sections at a height,
   // and the line a cloth drawn taut round them takes (their hull). `drape(a, y, off, tight)` is the cloth's point at
@@ -84,7 +85,7 @@ export function wearing(M, s, Q, K, body) {
   let later = null;
 
   // ---- the trunk's own cloth: what figure.js's coat is made of, corner by corner
-  const W = { long, hidesLegs: long && !far };
+  const W = { long, hidesLegs: long && !far && !s.child };
   W.trunk = (p, col, y, i, n) => {
     if (y < 1.0 || far) return { p, c: col };
     const flute = i % 2 ? 1 : -1, side = i === Math.round(n / 4) || i === Math.round((3 * n) / 4);
@@ -106,7 +107,7 @@ export function wearing(M, s, Q, K, body) {
   const hang = (o) => {
     const SK = curve(o.K), ns = Q.skirt, nf = Q.folds ? o.nf || 7 : 0, hem = o.K[o.K.length - 1][0], sub = Q.folds ? (o.sub === undefined ? 2 : o.sub) : far ? 0 : 1;
     const wave = (a) => (nf ? Math.sin(a * nf + 0.6 * Math.sin(a * 2)) : 0);
-    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)), /* (a woman's gown is taken in at the side where her hand hangs, or the hand at rest is inside the cloth: her arm hangs nearer than a man's; Session 3623) */ q = sect(Math.cos(th), Math.sin(th), t[1] * k * f * (o.shut ? 1 - wo * 0.14 * gs(y - 0.82, 0.08) : 1), t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
+    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)) * (s.child ? kidSkirt(y) : 1), /* (a woman's gown is taken in at the side where her hand hangs, or the hand at rest is inside the cloth: her arm hangs nearer than a man's; Session 3623) */ q = sect(Math.cos(th), Math.sin(th), t[1] * k * f * (o.shut ? 1 - wo * 0.14 * gs(y - 0.82, 0.08) : 1), t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
     let ys = SK.span(sub); if (o.band) ys = ys.concat([hem + o.band]).sort((a, b) => b - a);
     M.loft(ys, ns, (y, c, sn, j, i) => {
       const a = (i / ns) * Math.PI * 2, drop = j === ys.length - 1 && nf && o.ragged ? o.ragged * Math.sin(a * nf * 0.5 + 1) : 0, p = at(y, a); p[1] += drop;
@@ -118,7 +119,7 @@ export function wearing(M, s, Q, K, body) {
        shut across its top. Without it the far half of a skirt thrown forward by a running leg was not there at all,
        and the hills showed through where its inside should be */
     if (o.shut && !far) {
-      const ly = ys.filter((y) => y < 0.64).reverse();
+      const ly = ys.filter((y) => y < (o.shut === true ? 0.64 : o.shut)).reverse();
       M.loft(ly, ns, (y, c, sn, j, i) => { const a = (i / ns) * Math.PI * 2, p = at(y, a, -0.014); if (!j && nf && o.ragged) p[1] += o.ragged * Math.sin(a * nf * 0.5 + 1); return { p, c: mul(o.col(Math.max(y, 0.18), 0, p), lerp(0.34, 0.16, j / (ly.length - 1))), w: o.w(p[0], y, p[2]) }; }, { capB: true, flip: true });
     } else
     if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y, p[2]) }; }, o.shut ? { capB: true, flip: true } /* (turned inward: it is what is seen INTO when the hem lifts, the far wall in shade) */ : {});
@@ -142,14 +143,14 @@ export function wearing(M, s, Q, K, body) {
     if (long) {
       /* a dress or a robe: close on the hips and the thigh, so that it lies on the lap of one who sits, and full
          from the knee to the ankle */
-      const dc = C(s.dress || s.surcoat || s.armour || s.tunic);
+      const dc = C(s.dress || s.surcoat || s.armour || s.tunic), up = (y) => (s.child && y < 0.76 ? 0.76 - (0.76 - y) * 0.68 : y);   /* (a girl's comes to the calf, and her stockings show; Session 3707) */
       skirt = hang({
-        K: [[1.06, 0.142, 0.098, 0.096], [0.99, 0.168, 0.118, 0.122], [0.9, 0.19, 0.131, 0.138], [0.76, 0.202, 0.134, 0.146], [0.6, 0.212, 0.14, 0.154], [0.45, 0.23, 0.156, 0.172], [0.3, 0.25, 0.178, 0.194], [0.17, 0.27, 0.2, 0.216], [0.15, 0.272, 0.202, 0.218]],
+        K: [[1.06, 0.142, 0.098, 0.096], [0.99, 0.168, 0.118, 0.122], [0.9, 0.19, 0.131, 0.138], [0.76, 0.202, 0.134, 0.146], [0.6, 0.212, 0.14, 0.154], [0.45, 0.23, 0.156, 0.172], [0.3, 0.25, 0.178, 0.194], [0.17, 0.27, 0.2, 0.216], [0.15, 0.272, 0.202, 0.218]].map((r) => [up(r[0]), r[1], r[2], r[3]]),
         nf: 9, sub: 1, amp: (y) => lerp(0.02, 0.085, sm(0.95, 0.2, y)), w: wLong, ragged: 0.006, inside: [0.1, 0.24], shut: true,
-        col: (y, fold, p) => (y < 0.172 ? mul(trim, 0.9 + 0.1 * fold) : mul(worn(dc, p, 0.09), 0.86 + 0.24 * fold - 0.05 * sm(0.5, 0.2, y))),
+        col: (y, fold, p) => (y < up(0.172) ? mul(trim, 0.9 + 0.1 * fold) : mul(worn(dc, p, 0.09), 0.86 + 0.24 * fold - 0.05 * sm(0.5, 0.2, y))),
       });
     } else if (s.skirt === 'tunic') {
-      const Kc = s.coat ? TUNIC.slice(0, 4).concat([[0.72, 0.211, 0.153, 0.16], [0.63, 0.218, 0.158, 0.167], [0.6, 0.22, 0.16, 0.169], [0.568, 0.221, 0.161, 0.17]]) : TUNIC, edge = s.coat ? C(s.coat) : trim, hemTop = s.coat ? 0.6 : 0.75;
+      const Kc = s.coat ? TUNIC.slice(0, 4).concat([[0.72, 0.211, 0.153, 0.16], [0.63, 0.218, 0.158, 0.167], [0.6, 0.22, 0.16, 0.169], [0.568, 0.221, 0.161, 0.17]]) : s.child ? TUNIC.slice(0, 4).concat([[0.72, 0.21, 0.152, 0.159], [0.635, 0.217, 0.157, 0.165], [0.62, 0.218, 0.158, 0.166]]) /* (a child's smock comes to the knee) */ : TUNIC, edge = s.coat ? C(s.coat) : trim, hemTop = s.coat ? 0.6 : s.child ? 0.64 : 0.75;
       /* under a surcoat the armour's own hem, a hand longer, cut in points if it is mail */
       if (s.surcoat && armour && !far) {
         const U = curve([[0.78, 0.196, 0.14, 0.147], [0.7, 0.2, 0.144, 0.151], [0.655, 0.201, 0.145, 0.152]]), ns = Q.skirt;
@@ -160,7 +161,7 @@ export function wearing(M, s, Q, K, body) {
          `skirtK` is a skirt that much fuller at the hem (boiled leather stands off the leg) */
       const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || 1, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
       skirt = hang({
-        K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
+        K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, shut: s.child ? 0.86 : undefined /* (a smock to the knee is seen into as he walks: lined like a gown; Session 3707) */, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
         col: (y, fold, p) => (y < hemTop ? (rag ? mul(worn(coat, p, 0.1), 0.66 + 0.1 * fold) : mul(edge, 0.9 + 0.1 * fold)) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
       });
     }
