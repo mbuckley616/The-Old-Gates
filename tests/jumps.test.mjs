@@ -2228,6 +2228,17 @@ try {
   });
   t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
 
+  /* the drowned spire (world/ironhaven-spire.js; Session 3809): its stone is cold until the dead have gathered, gives the skate once, and the
+     dead follow whoever leaves over the water until they are ashore, and then never come again */
+  const spire = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('spire-stone'); const { SPIRE, W } = await import('/src/world/ironhaven-spire.js'), p = G.player, stone = G.builtOf.ironhaven.spire.stone, D = G.Spire, has = () => (G.S.c.moves || []).includes('uisce:sprint');
+    D.still(); stone.touch(); out.cold = !has(); for (let i = 0; i < 60 && !D.gathered(); i++) G.run(10, 1 / 60); out.up = D.gathered(); stone.touch(); out.given = has();
+    const go = (x, z) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.run(2, 1 / 60); }, a = W(5, 26, 1.5), b = W(30, 13.6, 1.5), far = W(900, 0, 1.5); let t = 0; G.hold('forward', true); G.hold('sprint', true); G.run(40, 1 / 60);
+    while (t < 5 && Math.hypot(a[0] - p.pos.x, a[2] - p.pos.z) > 0.8) { go(a[0], a[2]); t += 1 / 30; } while (t < 9 && p.pos.y > b[1] - 3) { go(b[0], b[2]); t += 1 / 30; } while (t < 50 && !G.S.w.flags['spire:quiet'] && !p.dead) { go(far[0], far[2]); t += 1 / 30; if (D.mode === 'run') out.ran = true; }
+    G.hold('forward', false); G.hold('sprint', false); out.secs = Math.round(t); out.alive = !p.dead && p.hp >= p.hpMax * 0.1; out.dry = p.wet < 0.2; G.run(300, 1 / 60); out.gone = D.up === 0 && !!G.S.w.flags['spire:quiet']; G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('the drowned spire: the stone is cold until the dead have gathered, then gives the skate, and the run ends ashore with the dead gone for good', spire.cold && spire.up && spire.given && spire.ran && spire.alive && spire.dry && spire.gone && spire.secs > 15 && spire.secs < 45, JSON.stringify(spire));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {

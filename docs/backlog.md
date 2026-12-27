@@ -12,7 +12,7 @@ Lanes are in brackets: [places], [systems], [bodies], [interface], [quests], [QA
 
 ## 1. Where the game stands
 
-As of Session 3773 (27 Dec 2026). Four regions of two kilometres, joined by a pass and two roads, in third person; the third's and
+As of Session 3813 (27 Dec 2026). Four regions of two kilometres, joined by a pass and two roads, in third person; the third's and
 fourth's files come after the first frame.
 
 - **In it:** a look chosen on the glass and the crypt you climb out of. **The vale:** Ashenmoor with rooms, beds, a market and ten people
@@ -23,8 +23,8 @@ fourth's files come after the first frame.
   The road into Ironhaven stays shut until he has played the first act, and the one on to the Coast behind it. Three ways to fight, armour by piece, cloaks, sneaking, swimming, climbing,
   the great jump, the glide, the magic sprint, horses, alchemy in the flask, a rented room, locks. Skills raised by use, five
   attributes. Day, night, weather, a calendar. Several characters with several saves. The realistic people, on everybody.
-- **On test links only:** the first act as one road from waking to its end, the six schools' powers, a companion, a ship to steer and four to board,
-  diving, a chase over roofs, the Wind gate's own guard and its boss, some great fights with no home yet.
+- **On test links only:** the first act as one road from waking to its end, in his order and with his lines; the six schools' powers, a companion, a ship to steer, four to board and a
+  sea to cross, diving, a chase over roofs, the Wind gate's own guard and its boss, the water gate's light, some great fights with no home yet.
 - **Not in it, that the old game had:** theft and the law; guilds; a house.
 - **Not yet true of it:** the people of Hearthwick, Ironhaven and the Coast have no lines; frames a second outside the vale have not
   been measured on his machine (`?perf=short` does it in a minute; Session 3777).

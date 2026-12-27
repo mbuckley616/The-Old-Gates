@@ -106,6 +106,9 @@ it is offered and what it does, and takes his wording or a note.
   `draft-`) belongs to whoever wrote the draft, never to a builder: the words go into the file and the document, and
   the edit is set `done`. A draft is deleted from the database when its conversation is in the game or he has dropped
   it; its file stays as the record.
+- **The first act** (Session 3813, 27 Dec 2026) is spoken by trees of its own, `src/game/act-one-talk.js`, while it runs. `talk.mjs` begins the act and writes them as `talk/act-<who>`, order 60 on, each in
+  the order of the act's steps. Who begins with what, and what the act's rules mean in plain words, is `act-talk.mjs`: a session that changes a rule there changes its words, and the run prints any
+  rule it has none for. His wording for one of these lines goes into `act-one-talk.js`.
 - **Narration** (Session 3445, 23 Dec 2026). A node may carry `tell`, rows shaped as `say`'s (`when`, `text`): what the
   player is told in italics as the node is come to, drawn on the tab before the spoken words and changed as they are
   (`part: 'tell'`). A node with narration and nothing spoken is shown as narration alone.
