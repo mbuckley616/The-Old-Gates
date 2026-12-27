@@ -51,4 +51,9 @@ export const STRIP = 15.5;
 const off = (P, d) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = (u, v) => { const l = Math.hypot(v[0] - u[0], v[1] - u[1]); return [(v[0] - u[0]) / l, (v[1] - u[1]) / l]; }, u = i ? t(a, p) : t(p, b), v = i < P.length - 1 ? t(p, b) : u, n = [-(u[1] + v[1]), u[0] + v[0]], l = Math.hypot(n[0], n[1]), k = d / (l * 0.5 * l * 0.5 || 1) * 0.5; return [p[0] + n[0] * k, p[1] + n[1] * k]; });
 export const MAIN = [gateAt(9, 0), gateAt(143, 0)];
 export const APRON = off(EDGE, 7.2);
+/* every street, in the order it is laid and paved. The one from the gate is narrow, with houses close on both sides all the
+   way down, so that the ship stands at the end of it: her masts first, over the roofs */
+const P = L.STREETS.port;
+export const WAYS = [{ pts: MAIN, wide: 6.4 }, { pts: [[318, 689.5], [430, 686]], wide: 6 }, { pts: [[352, 690], [350, 830]], wide: 5.5 }, { pts: P[2].pts, wide: 6 }, { pts: P[3].pts, wide: 6 }, { pts: [[397, 664], [398, 830]], wide: 5 }, { pts: [[380, 640], [470, 636]], wide: 6 },
+  ...[[[324, 690], [324, 822]], [[300, 767], [432, 768]], [[330, 819], [452, 818]], [[424, 640], [426, 670]], [[488, 634], [530, 630]]].map((pts) => ({ pts, wide: 5 }))];
 export { off, lerp, sat };

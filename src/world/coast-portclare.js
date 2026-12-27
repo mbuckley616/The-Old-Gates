@@ -5,7 +5,8 @@
    have a file each; coast-portclare-stone.js is what they are built with. Names but Portclare's are drafts */
 import { S } from '../game/state.js';
 import { mapMark } from './mapmarks.js';
-import { FORT, LAND, GATE, SHIP_AT, DRUMS, MAIN, EDGE, LOTS, off } from './coast-portclare-plan.js';
+import { pave } from './coast-paving.js';
+import { FORT, LAND, GATE, DRUMS, EDGE, TOWN, WAYS, APRON, gateAt, off } from './coast-portclare-plan.js';
 import { buildWalls } from './coast-portclare-walls.js';
 import { buildFort } from './coast-portclare-fort.js';
 import { buildHarbour, LAMPS } from './coast-portclare-harbour.js';
@@ -13,21 +14,21 @@ import { buildTown } from './coast-portclare-town.js';
 
 mapMark('coast', 'The old fort', FORT.x, FORT.z, 'fort', { side: 'w', small: true, at: 'in the old fort at Portclare', near: 26 });
 mapMark('coast', 'The harbour mouth', 602, 720, 'town', { side: 'e', small: true, at: 'at the harbour mouth', near: 40 });
+/* what is paved besides the streets: the way in through the gate, and before the doors that stand back from one */
+const ROAD = { pts: [[338, 584], [334, 588], [330, 592], gateAt(-6, 0), gateAt(10, 0)], wide: 5.2 }, YARDS = [{ box: [308, 318, 675, 692] }, { box: [439, 446, 770, 785] }, { box: [386, 397, 709.5, 716.5] }];
 /* what the last build made, for a check */
 export const MADE = {};
 export const PORTCLARE = {
-  id: 'portclare', order: 9, replaces: ['port-houses', 'port'], land: LAND, clear: [{ box: [268, 560, 594, 846] }],
+  id: 'portclare', order: 9, replaces: ['port-houses', 'port', 'ship'], land: LAND, clear: [{ box: [268, 560, 594, 846] }],
   names: [[FORT.x, FORT.z, 24, 'The Old Fort'], [602, 720, 42, 'The Harbour Mouth']],
   /* grass where nobody walks now: the fort's yard and green, and patches behind the quays */
   paint(T) {
-    T.bare([{ pts: [[338, 584], [334, 588], [330, 592], [GATE.x, GATE.z]], wide: 10 }]); T.grass([[297, 640], [329, 640], [329, 672], [297, 672]]); T.grass([[291, 677], [310, 677], [310, 686], [291, 686]]); T.grass([[316, 677], [337, 677], [337, 686], [316, 686]]);
-    for (const [a, b, c, d] of LOTS) T.grass([[a, c], [b, c], [b, d], [a, d]]);
-    for (const [a, b, ...q] of [[[340, 843], [470, 837], [469, 826], [342, 832]], [[280, 800], [340, 843], [345, 832], [290, 794]], [[277, 692], [280, 800], [290, 797], [287, 692]]]) T.grass([a, b, ...q]);
+    T.grass(TOWN); T.bare([ROAD, ...WAYS, { pts: APRON, wide: 9.5 }, ...YARDS]);
     const P = off(EDGE, 9.6); for (const [i, t, r] of [[0, 0.2, 2.2], [0, 0.5, 2.8], [0, 0.8, 2], [1, 0.4, 2], [2, 0.86, 2.4], [3, 0.35, 2.6], [3, 0.7, 3]]) { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, z = P[i][1] + (P[i + 1][1] - P[i][1]) * t; T.grass(Array.from({ length: 9 }, (_, k) => [x + Math.cos(k / 9 * 6.283) * r * (k % 2 ? 1.2 : 0.8), z + Math.sin(k / 9 * 6.283) * r * (k % 3 ? 1.1 : 0.7)])); }
   },
   life: () => ({ flocks: [{ x: 470, z: 700, y: 24, r: 34, n: 8, kind: 1 }, { x: 602, z: 720, y: 30, r: 22, n: 5, kind: 1 }] }),
   build(g, zone) {
-    const w = buildWalls(g, zone), f = buildFort(g, zone), t = buildTown(g, zone); buildHarbour(g, zone); Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length });
+    const w = buildWalls(g, zone), f = buildFort(g, zone), t = buildTown(g, zone); buildHarbour(g, zone); pave(g, zone, { id: 'portclare', kind: 'sett', within: [270, 620, 584, 845], ways: [ROAD, ...WAYS, { pts: off(EDGE, 9.4), wide: 8, kind: 'quay' }, ...YARDS] }); Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length, worn: t.worn });
     /* fewer lamps than the capital's: one in four of the houses' own, and the quays' few */
     const lit = [...t.D.lit.filter((_, i) => i % 4 === 1), ...LAMPS.map(([x, y, z]) => [x, y, z, 1, 0.62, 0.28, 9]), ...t.lit, [DRUMS[1].x, 23, DRUMS[1].z, 1, 0.62, 0.28, 16]];
     return { lit, chests: [f.chest] };
@@ -42,4 +43,3 @@ export const PORTCLARE = {
     };
   },
 };
-void SHIP_AT; void MAIN;

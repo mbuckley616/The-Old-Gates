@@ -13,7 +13,7 @@ export const walkY = () => Y || (Y = Object.assign(TOWERS.map(([x, z]) => Math.r
 const doors = TOWERS.map(() => []);           // where each tower is entered from the walk: angles
 
 /* one straight length of wall from a to b, its walk at ya to yb. `outN`: the way out of the town */
-function run(M, a, b, ya, yb) {
+function run(M, a, b, ya, yb, more) {
   const [ux, uz, l] = dirOf(a, b), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sg = inPoly(mid[0] - uz * 6, mid[1] + ux * 6, TOWN) ? -1 : 1, o = [-uz * sg, ux * sg], yaw = yawOf(a, b), n = Math.max(1, Math.ceil(l / 6)), zone = M.zone;
   const P = (t, k, y) => [a[0] + ux * l * t + o[0] * k, y, a[1] + uz * l * t + o[1] * k], face = (p, q, r, s, k0, k1) => (sg > 0 ? M.quad(p, q, r, s, k0, k0, k1, k1) : M.quad(q, p, s, r, k0, k0, k1, k1));
   for (let i = 0; i < n; i++) {
@@ -27,7 +27,7 @@ function run(M, a, b, ya, yb) {
     M.ink(C.coping, S, 0.05).box(m[0] + o[0] * (THICK + 0.06), (y0 + y1) / 2 - 0.32, m[1] + o[1] * (THICK + 0.06), h, 0.12, 0.12, yaw);
   }
   if (zone) zone.floor(mid[0], mid[1], l / 2, THICK, yaw, (lx) => lerp(ya, yb, Math.max(0, Math.min(1, lx / l + 0.5))));
-  M.ink(C.wall, B, 0.05); const e = THICK - 0.27; M.parapet([a[0] + o[0] * e, a[1] + o[1] * e], [b[0] + o[0] * e, b[1] + o[1] * e], [ya, yb], { gone: 0.06 });
+  M.ink(C.wall, B, 0.05); const e = THICK - 0.27; M.parapet([a[0] + o[0] * e, a[1] + o[1] * e], [b[0] + o[0] * e, b[1] + o[1] * e], [ya, yb], { gone: 0.06, ...more });
   return { o, u: [ux, uz], l, yaw };
 }
 /* a tower the walk goes through: solid to the walk, a room open at its doors, and a floor over it */
@@ -49,7 +49,7 @@ function tower(M, i) {
   /* its ceiling, its top, and the teeth or the tiles over them */
   M.ink(C.dark, B, 0.05); for (let k = 0; k < N; k++) { const p = at(k / N * TAU, ri), q = at((k + 1) / N * TAU, ri); M.tri([p[0], top - 0.5, p[1]], [q[0], top - 0.5, q[1]], [x, top - 0.5, z], 0.45, 0.45, 0.45); }
   M.ink(C.pale, B, 0.05).round(x, top - 0.5, top + 0.35, z, TR + 0.4, N, { high: true, sole: true });
-  if (CAPPED.includes(i)) { M.ink(C.wall, B, 0.05).round(x, top + 0.35, top + 1.1, z, TR - 0.3, N, { floor: false, cap: false }); M.ink(C.tile, 0, 0.12).drum(x, top + 0.95, z, TR + 0.5, 0, 5.2, N, false, 0.8, true); M.ink(C.iron, 0).drum(x, top + 5.9, z, 0.07, 0.04, 1.5, 5); if (zone) for (let k = 0; k < 7; k++) zone.circle(x, z, (TR + 0.3) * (1 - (k + 0.5) / 7), top + 0.95 + k * 0.74, top + 0.95 + (k + 1) * 0.74); }
+  if (CAPPED.includes(i)) { M.ink(C.wall, B, 0.05).round(x, top + 0.35, top + 1.1, z, TR - 0.3, N, { floor: false, cap: false }); M.ink(C.tile, 0, 0.12).drum(x, top + 0.95, z, TR + 0.5, 0, 5.2, N, false, 0.8, true); M.ink(C.iron, 0).drum(x, top + 5.9, z, 0.07, 0.04, 1.5, 5); M.peak(x, z, TR + 0.5, top + 0.95, top + 6.15); }
   else for (let k = 0; k < N; k++) { const a = at(k / N * TAU, TR + 0.1), b = at((k + 1) / N * TAU, TR + 0.1); if (i === 7 && k > 8 && k < 13) continue; M.ink(C.wall, B, 0.05).parapet(a, b, top + 0.35, { pitch: 3 }); }
 }
 /* a point of the line a to b that is `r` from (cx, cz), going from b's side toward it */
@@ -70,7 +70,7 @@ function gate(M, D, y) {
   /* an anchor cut over the outer mouth: whose town it was */
   { const [x, z] = gateAt(-g.deep - 0.06, 0), Yt = head + 2.6, bx = (u, v, a, h) => D.box(x + g.n[0] * u, Yt + v, z + g.n[1] * u, 0.1, h, a, yaw); D.ink(C.coping, S, 0.05); bx(0, 0, 1.6, 1.7); D.ink(C.dark, S, 0.05); const w = 0.06, by = (u, v, a, h) => D.box(x + g.n[0] * u - g.d[0] * w, Yt + v, z + g.n[1] * u - g.d[1] * w, 0.1, h, a, yaw); by(0, 0, 0.13, 1.2); by(0, 0.75, 0.6, 0.12); by(0, -1.1, 0.95, 0.13); by(-0.9, -0.8, 0.13, 0.35); by(0.9, -0.8, 0.13, 0.35); by(0, 1.3, 0.28, 0.13); }
   /* two drums before the outer mouth, tiled: far enough out that the walk goes by behind the west one */
-  for (const s of [-1, 1]) { const [x, z] = gateAt(-g.deep - 2.4, s * (g.half - 1.1)); M.ink(C.wall, B, 0.05).round(x, lo, y + 2.2, z, 2.7, 12, { batter: 1.12, floor: false, cap: false }); M.ink(C.coping, S, 0.05).round(x, y + 2.2, y + 2.6, z, 3, 12, { sole: true, high: true }); M.ink(C.tile, 0, 0.12).drum(x, y + 2.55, z, 3.15, 0, 3.8, 12, false, 0.8, true); if (M.zone) for (let k = 0; k < 5; k++) M.zone.circle(x, z, 3 * (1 - (k + 0.5) / 5), y + 2.6 + k * 0.76, y + 3.36 + k * 0.76); M.ink(C.black, 0, 0); for (const h of [-4, -0.4]) { const [p, q] = gateAt(-g.deep - 5.12, s * (g.half - 1.1)); M.box(p, y + h, q, 0.05, 0.7, 0.11, yaw); } }
+  for (const s of [-1, 1]) { const [x, z] = gateAt(-g.deep - 2.4, s * (g.half - 1.1)); M.ink(C.wall, B, 0.05).round(x, lo, y + 2.2, z, 2.7, 12, { batter: 1.12, floor: false, cap: false }); M.ink(C.coping, S, 0.05).round(x, y + 2.2, y + 2.6, z, 3, 12, { sole: true, high: true }); M.ink(C.tile, 0, 0.12).drum(x, y + 2.55, z, 3.15, 0, 3.8, 12, false, 0.8, true); M.peak(x, z, 3.15, y + 2.55, y + 6.35); M.ink(C.black, 0, 0); for (const h of [-4, -0.4]) { const [p, q] = gateAt(-g.deep - 5.12, s * (g.half - 1.1)); M.box(p, y + h, q, 0.05, 0.7, 0.11, yaw); } }
   /* the parapets of its top, left open where the walk comes in */
   const R = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => gateAt(a * (g.deep - 0.27), b * (g.half - 0.27)));
   for (let k = 0; k < 4; k++) M.ink(C.wall, B, 0.05).parapet(R[k], R[(k + 1) % 4], y, { pitch: 2.2, skip: (x, z) => Math.abs(z - (GATE.z + (x < GATE.x ? 0.035 * (GATE.x - x) : -0.052 * (x - GATE.x)))) < 3.5 && Math.abs(x - GATE.x) > 4.6 });
@@ -79,10 +79,17 @@ function gate(M, D, y) {
 function breach(M, a, b, ya, yb) {
   const [ux, uz, l] = dirOf(a, b), t = (BREACH.x - a[0]) / (ux * l), c = [a[0] + ux * l * t, a[1] + uz * l * t], y = lerp(ya, yb, t), R = rng('coast:portclare:breach'), yaw = yawOf(a, b), g = heightAt(c[0], c[1]), sg = inPoly(c[0] - uz * 6, c[1] + ux * 6, TOWN) ? -1 : 1;
   const A = [c[0] - ux * BREACH.half, c[1] - uz * BREACH.half], D = [c[0] + ux * BREACH.half, c[1] + uz * BREACH.half], at = lerp(ya, yb, t - BREACH.half / l), bt = lerp(ya, yb, t + BREACH.half / l);
-  run(M, a, A, ya, at); run(M, D, b, bt, yb);
+  const near = { gone: 0.35, skip: (x, z) => Math.hypot(x - c[0], z - c[1]) < 11 }; run(M, a, A, ya, at, near); run(M, D, b, bt, yb, near);
   /* the ends, stepped down into the gap a course or two at a time */
   M.ink(C.dark, B, 0.08); for (const [p, s, yy] of [[A, 1, at], [D, -1, bt]]) for (let k = 0; k < 6; k++) { const out = R.range(0.35, 1.15) * (0.45 + k * 0.14), top = yy - 0.8 - k * (HIGH - 1) / 6, w = THICK * R.range(0.55, 0.98), q = [p[0] + ux * s * (out / 2 - 0.2), p[1] + uz * s * (out / 2 - 0.2)]; M.block(q[0], top - (HIGH - 1) / 6 - 0.2, top, q[1], out / 2 + 0.2, w, yaw, { high: true }); }
   for (let k = 0; k < 34; k++) { const u = R.range(-3.2, 3.2), v = R.range(-6.5, 6.5) * (k < 14 ? 0.5 : 1), s = R.range(0.45, 1.15) * (k < 14 ? 1.2 : 0.8), x = c[0] + ux * u - uz * v * sg, z = c[1] + uz * u + ux * v * sg, h = heightAt(x, z), top = h + (k < 14 ? R.range(0.5, 1.7) : R.range(0.2, 0.7)); M.ink(k % 3 ? C.wall : C.dark, B, 0.15).block(x, h - 0.6, top, z, s, s * R.range(0.5, 0.85), R() * 3.1); }
+  /* what tells of it from the gate and from the other side of the town: the frame that was put up to mend it, two poles higher
+     than any tower's floor, with what is left of its cloth; and on the walk each side a bar across, with room to go by */
+  const V = (u, v, h) => [c[0] + ux * u - uz * v * sg, h, c[1] + uz * u + ux * v * sg], out = V(0, 1, 0), O = (Math.hypot(out[0] - 380, out[2] - 720) > Math.hypot(c[0] - 380, c[1] - 720) ? 1 : -1) * (THICK + 1.5);
+  M.ink(C.grey, WD, 0.12); for (const u of [-4.6, -0.2, 4.6]) { const p = V(u, O, 0), top = y + (u ? 11 : 6); M.bar([p[0], g - 1, p[2]], [p[0], top, p[2]], 0.13); if (M.zone) M.zone.circle(p[0], p[2], 0.15, g - 1, top); } for (const h of [y - 6, y - 2.4, y + 1.6, y + 5, y + 9.6]) M.bar(V(-5.4, O, h), V(5.4, O, h + 0.25), 0.08); M.bar(V(-4.6, O, y - 6), V(4.6, O, y + 1.6), 0.06); M.bar(V(4.6, O, y + 1.6), V(-4.6, O, y + 5), 0.06);
+  M.ink(C.wood, WD, 0.2); for (const [u, w] of [[-2.9, 1.5], [2.4, 2]]) for (const s of [-0.28, 0.28]) M.bar(V(u - w, O + s, y - 2.24), V(u + w, O + s * 0.7, y - 2.2), 0.11);
+  for (const [u, w, h, l] of [[-2.7, 1.8, 9.7, 5.4], [-0.1, 0.7, 5.1, 2.4], [2.7, 1.8, 9.75, 7]]) { const n = 5; for (let k = 0; k < n; k++) { const a0 = u - w + 2 * w * k / n, a1 = u - w + 2 * w * (k + 1) / n, d0 = l * (0.55 + 0.45 * Math.abs(Math.sin(k * 2.3 + u))), d1 = l * (0.55 + 0.45 * Math.abs(Math.sin((k + 1) * 2.3 + u))), q = [V(a0, O + 0.1, y + h), V(a1, O + 0.1, y + h), V(a1, O + 0.45 + 0.1 * (k % 2), y + h - d1), V(a0, O + 0.45 + 0.1 * ((k + 1) % 2), y + h - d0)]; M.ink(k % 3 ? 0x8f3a2a : 0x7c3426, 6, 0.1).quad(q[0], q[1], q[2], q[3]); M.quad(q[3], q[2], q[1], q[0]); } }
+  for (const s of [-1, 1]) { const u = s * (BREACH.half + 6), yy = lerp(ya, yb, t + u / l), side = Math.sign(O); M.ink(C.wood, WD, 0.2); for (const v of [side * (THICK - 0.5), -side * 0.5]) { const p = V(u, v, 0); M.bar([p[0], yy - 0.1, p[2]], [p[0], yy + 1.1, p[2]], 0.08); } M.bar(V(u, side * (THICK - 0.3), yy + 0.95), V(u, -side * 0.8, yy + 0.85), 0.07); if (M.zone) { const p = V(u, side * 0.75, 0); M.zone.box(p[0], p[2], 0.1, 1.4, yaw, yy - 0.1, yy + 1); } }
   return { x: c[0], z: c[1], y, g };
 }
 /* the ways up to the walk, against the wall's inner face: [run, how far along it the head is, which way it climbs, 1 with the run] */

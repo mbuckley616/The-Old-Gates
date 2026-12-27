@@ -5,7 +5,7 @@ import { Mesher, SURF, makeKitMaterial } from './kit.js';
 import { heightAt } from './land.js';
 import { lerp } from '../core/util.js';
 
-export const C = { wall: 0xb9ab8f, pale: 0xcbbd9f, quay: 0xaea48f, dark: 0x8f8470, coping: 0xc6b99e, wet: 0x5d594d, tile: 0xa9532f, tile2: 0x8f4629, wood: 0x6e5a44, grey: 0x857a6b, iron: 0x2e2b28, rope: 0x8b7750, black: 0x17150f, door: 0x55655e, white: 0xcfc6b2, red: 0x8a3a2c, blue: 0x496a78, gold: 0xb48a3a };
+export const C = { wall: 0xb9ab8f, pale: 0xcbbd9f, quay: 0xaea48f, dark: 0x8f8470, coping: 0xc6b99e, wet: 0x5d594d, tile: 0xa9532f, tile2: 0x8f4629, wood: 0x6e5a44, grey: 0x857a6b, iron: 0x2e2b28, rope: 0x8b7750, rust: 0x74412a, black: 0x17150f, door: 0x55655e, white: 0xcfc6b2, red: 0x8a3a2c, blue: 0x496a78, gold: 0xb48a3a };
 export const B = SURF.block, S = SURF.slab, WD = SURF.wood;
 export const yawOf = (a, b) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
 export const dirOf = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
@@ -53,6 +53,12 @@ export class Stone extends Mesher {
       const [mx, mz] = P(run / 2, 0); this.zone.floor(mx, mz, run / 2, half, yaw, (lx) => lerp(y0, y1, Math.max(0, Math.min(1, (lx + run / 2) / run))) + (y1 - y0) / n / 2);
       const k = Math.max(1, Math.round(run / 1)); for (let i = 0; i < k; i++) { const [px, pz] = P((i + 0.5) / k * run, 0), top = lerp(y0, y1, i / k); this.zone.box(px, pz, run / k / 2, half, yaw, o.thin ? top - o.thin : (o.from === undefined ? y0 - 1.2 : o.from), top - 0.02); }
     }
+    return this;
+  }
+  /* the footing of a pointed roof as it is drawn: round, or square, `r` across at y0 and nothing at y1 */
+  peak(x, z, r, y0, y1, square = false) {
+    const zone = this.zone, n = 6, h = y1 - y0; if (!zone) return this; const f = zone.floor(x, z, r, r, 0, (a, b) => y0 + h * Math.max(0, 1 - (square ? Math.max(Math.abs(a), Math.abs(b)) : Math.hypot(a, b)) / r)); if (!square) f.in = (a, b) => a * a + b * b <= r * r;
+    for (let k = 0; k < n; k++) { const q = r * (1 - (k + 1) / n) + 0.05, a = y0 + h * k / n - 0.05, b = y0 + h * (k + 1) / n - 0.1; if (square) zone.box(x, z, q, q, 0, a, b); else zone.circle(x, z, q, a, b); }
     return this;
   }
   done(name, two = false) { const m = this.mesh(name); if (two) m.material = twoSided(); return m; }
