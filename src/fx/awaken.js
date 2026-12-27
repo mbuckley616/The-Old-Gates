@@ -42,7 +42,7 @@ void main(){
   float k = ink * live * (0.62 + 1.5 * lead * uRun.w + 1.3 * back) + live * lead * uRun.w * 0.16 + back * 0.1 * step(m, uRun.z); k *= uSlab.w > 0.0 && d.y > 0.25 && flat_ < uSlab.w && abs(dot(d.xz, uSlab.xy)) < uSlab.z ? 0.0 : 1.0; /* not on the stone, which has its own */ k *= uRun.y * smoothstep(uRun.x + 6.0, 4.0, m * 0.55) * smoothstep(0.35, 0.9, m);
   /* and the body */
   vec3 b = w - uMan.xyz; float br = length(b.xz), in_ = smoothstep(0.66, 0.58, br) * smoothstep(0.05, 0.14, b.y) * smoothstep(2.25, 2.1, b.y);
-  if (in_ > 0.0 && uMan.w > 0.0) { float s = 0.085, up = uMan.w * 2.3, by = b.y / s, bx = (atan(b.z, b.x) * 0.34) / s, pb = clamp(fwidth(by), 0.01, 1.0), eb = clamp(pb * 0.7, 0.04, 0.4), g = mix(signAt(vec2(bx, by), eb, floor(by) + 3.0), 0.3, smoothstep(0.4, 0.9, pb)), edge = exp(-abs(up - b.y) * 6.0);
+  if (in_ > 0.0 && uMan.w <= 0.0) k *= 1.0 - in_; else if (in_ > 0.0) { float s = 0.085, up = uMan.w * 2.3, by = b.y / s, bx = (atan(b.z, b.x) * 0.34) / s, pb = clamp(fwidth(by), 0.01, 1.0), eb = clamp(pb * 0.7, 0.04, 0.4), g = mix(signAt(vec2(bx, by), eb, floor(by) + 3.0), 0.3, smoothstep(0.4, 0.9, pb)), edge = exp(-abs(up - b.y) * 6.0);
     float near = min(distance(w, uLimb0), distance(w, uLimb1)), home = smoothstep(uHome.x, uHome.x * 0.55, near); k = mix(k, (g * (0.62 + 0.9 * edge) + 0.22 * edge) * step(b.y, up) * home + uHome.y * home * (0.35 + 0.4 * g), in_); }
   gl_FragColor = vec4(uLight * k, 0.0);
 }`;
@@ -110,17 +110,17 @@ export const Moment = {
   },
   draw(t, dt, gift) {
     const st = this.st, p = G.player, u = runes.uniforms, h = halo.mat.uniforms, B = BEAT[this.kind], size = this.size, flat = this.flat, over = LASTS[this.kind];
-    if (!this.off && t > B + (gift ? 0.15 : 0.4)) { this.off = true; Hush.off(gift ? 0.9 : 1.0); } Hush.at(0, p.pos.x, p.pos.y, p.pos.z, gift ? 1.9 : 1.4); Hush.at(1, st.heart[0], st.floor, st.heart[2], flat ? size * 1.5 : size * 0.62); Hush.update(dt); if (G.post) { const H = G.post.hush; H.tall = flat ? 1.9 : 1.9 + size * 1.3 * ramp(t, 0, 0.5); H.dim = 0.07; H.lift = 1.05; }
+    if (!this.off && t > B + (gift ? 0.15 : 0.4)) { this.off = true; Hush.off(gift ? 0.9 : 1.0); } Hush.at(0, p.pos.x, p.pos.y, p.pos.z, gift ? 1.9 : 1.4); Hush.at(1, st.heart[0], st.floor, st.heart[2], flat ? size * 1.5 : size * 0.62); Hush.update(dt); if (G.post) { const H = G.post.hush; H.tall = flat ? 1.9 : 1.9 + size * 1.3 * ramp(t, 0, 0.5); H.dim = 0.07; H.lift = 1.05; H.flare = flat ? 0 : size * 1.4; }
     /* the land */
     const run = gift ? ramp(t, 0.25, 1.6) * 34 : ramp(t, 0.6, 2.3) * 27, back = gift ? lerp(40, 0.2, ramp(t, 1.55, 2.42) ** 0.8) : 60, let_ = gift ? 1 - ramp(t, 2.35, 2.5) : 1 - ramp(t, B + 0.35, over); u.uRun.value.set(run, let_ * (0.85 - 0.3 * U.uNight.value), back, 1 - ramp(t, 1.4, 2.2)); if (G.post) G.post.over = overlay;
     /* you */
     u.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, gift ? ramp(t, 0.35, 1.6) : 0); if (gift) { this.limbs(); u.uHome.value.set(lerp(2.6, 0.3, ramp(t, 1.65, 2.4)) * (1 - 0.0 * t), 1.3 * ramp(t, 1.9, 2.4) * (1 - ramp(t, 2.5, 3.7))); if (t > 3.7) u.uMan.value.w = 0; }
     /* the circle */
     const whole = gift ? ramp(t, 0.35, 1.5) : ramp(t, 0.9, B), gone = gift ? ramp(t, 1.95, 2.42) : 0, fade = gift ? 1 - ramp(t, 2.4, 2.46) : 1 - ramp(t, B + 0.3, over - 0.2), g = st.drawn && st.drawn.turn; halo.visible = whole > 0.01 && fade > 0.01;
-    h.uK.value.set(whole, (0.75 + 1.1 * gone + (t > B ? 1.4 * Math.exp(-(t - B) * 5) : 0)) * fade * (1.05 - 0.45 * U.uNight.value), 1, 1.9);
+    h.uK.value.set(whole, (0.75 + 1.1 * gone + (t > B ? 1.4 * Math.exp(-(t - B) * 5) : 0)) * (flat ? 1.9 : 1) * fade * (1.05 - 0.45 * U.uNight.value), 1, 1.9);
     halo.children.forEach((q, i) => {
       q.visible = flat || !i; if (!q.visible) return; const s = size * 1.9 * (1 - 0.93 * gone);
-      if (flat) { q.position.set(st.heart[0], st.floor + 0.12 + (0.25 + i * 0.75) * whole * (1 - gone), st.heart[2]); q.quaternion.identity(); q.rotation.x = -PI / 2; q.scale.setScalar(s * (0.9 - i * 0.24)); }
+      if (flat) { q.position.set(st.heart[0], st.floor + 0.12 + (0.35 + i * 0.8) * whole * (1 - gone), st.heart[2]); q.quaternion.identity(); q.rotation.x = -PI / 2; q.scale.setScalar(s * (0.9 - i * 0.24)); }
       else { g.getWorldPosition(q.position); g.getWorldQuaternion(q.quaternion); q.scale.setScalar(s); }
     });
     /* the plane is one unit to a side: its own measure is put right by uR, so that the rings stand where the stone's do */
@@ -159,5 +159,5 @@ export const Moment = {
     if (!this.on) return; const p = G.player, st = this.st; this.on = false; this.st = null; this.last = st; p.rapt = false; if (this.pose && p.pose === this.pose) p.pose = null; this.pose = null; st.glow = st.wide = st.spin = 0; halo.visible = false; if (G.post) { G.post.over = null; G.post.flash = 0; } U.uPull.value.w = 0; if (Hush.want) Hush.off(0.5);
     this.tell(); const f = this.then; this.then = null; if (f) f();
   },
-  rest(dt) { Hush.update(dt); if (Hush.live) return; this.mine = false; if (G.post) Object.assign(G.post.hush, { tall: 1.9, dim: 0.13, lift: 1.3 }); },
+  rest(dt) { Hush.update(dt); if (Hush.live) return; this.mine = false; if (G.post) Object.assign(G.post.hush, { tall: 1.9, dim: 0.13, lift: 1.3, flare: 0 }); },
 };

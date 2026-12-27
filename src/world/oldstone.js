@@ -100,17 +100,17 @@ const LIGHT = /* glsl */`{
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + vV.y * 1.7, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
   float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.1 + 0.95 * sleep + lit * (0.5 + 0.7 * run), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
+  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
   float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 0.7, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
   if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
-  else if (vU.z > 2.5) { float gap = mix(0.12 * lit, 0.75, uSt.x) * (1.0 - 0.6 * uSt.w) + uSt.z * 1.6; outgoingLight += c * gap * night * (0.35 + 0.4 * run); }
+  else if (vU.z > 2.5) { float gap = mix(0.12 * lit, 0.75, uSt.x) * (1.0 - 0.6 * uSt.w) + uSt.z * 1.6; outgoingLight += c * gap * night * (0.35 + 0.4 * run) * uEdge; }
 }`;
 const col = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
 export function stoneOf(K, o) {
-  const u = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) }, uFl: { value: new THREE.Vector4(K.run, K.flow[0], K.flow[1], K.worn) }, uLight: { value: new THREE.Vector3(...K.light) }, uInk0: { value: col(K.ink[0]) }, uInk1: { value: col(K.ink[1]) }, uSize: { value: o.size }, uReach: { value: o.r }, uFoot: { value: o.y }, uDamp: { value: K.damp }, uGrown: { value: o.grown ?? 1 } };
+  const u = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) }, uFl: { value: new THREE.Vector4(K.run, K.flow[0], K.flow[1], K.worn) }, uLight: { value: new THREE.Vector3(...K.light) }, uInk0: { value: col(K.ink[0]) }, uInk1: { value: col(K.ink[1]) }, uSize: { value: o.size }, uReach: { value: o.r }, uFoot: { value: o.y }, uDamp: { value: K.damp }, uEdge: { value: o.form === 'flat' ? 0.22 : 1 }, uGrown: { value: o.grown ?? 1 } };
   const m = lambert({}, { key: 'oldstone', uniforms: u, vpars: 'attribute vec3 aU; attribute vec2 aV; varying vec3 vU; varying vec2 vV; varying vec3 vWN;', vnormal: 'vU = aU; vV = aV; vWN = mat3(modelMatrix) * normal;',
-    fpars: `varying vec3 vU; varying vec2 vV; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uSt; uniform vec4 uFl; uniform vec3 uLight; uniform vec3 uInk0; uniform vec3 uInk1; uniform float uSize; uniform float uReach; uniform float uFoot; uniform float uDamp; uniform float uGrown; uniform float uNight; float cutK; float cutW; float n3L(vec2 q){ return texture2D(noiseTex, q * 0.21).r; }\n${SIGNS}`,
+    fpars: `varying vec3 vU; varying vec2 vV; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uSt; uniform vec4 uFl; uniform vec3 uLight; uniform vec3 uInk0; uniform vec3 uInk1; uniform float uSize; uniform float uReach; uniform float uFoot; uniform float uDamp; uniform float uEdge; uniform float uGrown; uniform float uNight; float cutK; float cutW; float n3L(vec2 q){ return texture2D(noiseTex, q * 0.21).r; }\n${SIGNS}`,
     fcolor: `{${FACE}}`, fnormal: BUMP, flight: LIGHT });
   m.userData.u = u; return m;
 }
@@ -118,7 +118,7 @@ export function stoneOf(K, o) {
 /* ---- one of them, built. `o`: earnStone's own (game/earned.js). Its middle, its socket, is the group's own origin raised by `up` */
 export function buildOldStone(o) {
   const K = kinOf(o.magic), F = FORMS[o.form || 'great'], flat = o.form === 'flat', r = o.size || F.r, up = F.up, g = new THREE.Group(), yaw = o.yaw || 0, y = o.y; g.name = o.id;
-  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const sign = flat ? 0.13 : r > 4 ? 0.23 : 0.155, mat = stoneOf(K, { size: sign, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
+  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const sign = flat ? 0.13 : r > 4 ? 0.23 : 0.155, mat = stoneOf(K, { form: o.form, size: sign, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
   if (flat) turn.rotation.x = -PI / 2;
   K.rings.forEach((q, i) => {
     const C = new Cut(r); C.ring = i + 1; const seed = K.seed * 100 + i * 7, o2 = { worn: K.worn * Math.min(1, r / 4), sign }, d = (flat ? F.thick : q[4] * r / 5.3 * 1.25);
@@ -134,11 +134,16 @@ export function buildOldStone(o) {
   (o.parent || G.scene).add(g); if (!flat && o.zone) solids(o, K, r, up, yaw, y);
   const u = mat.userData.u.uSt.value, st = { k: 0, m: 0 };
   return { g, turn, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
+    /* near one that is not yet yours, dust or drops lift from the ground about it: slowly asleep, and more awake */
+    stir(dt, s) {
+      const F = G.fx, k = s.near * (0.35 + 0.65 * s.k); if (!F || !dt || s.had() || k < 0.03 || G.noDraw) return; const L = K.light, w = flat ? r * 1.4 : r * 0.8, c = Math.cos(yaw), n = Math.sin(yaw);
+      for (let i = Math.random() < dt * 26 * k ? 1 : 0; i--;) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()), X = Math.cos(a) * w * d, Z = Math.sin(a) * w * 0.6 * d; F.glow.emit(o.x + X * c + Z * n, y + 0.05, o.z - X * n + Z * c, K.damp ? 0 : 0.35 * c, 0.25 + Math.random() * 0.4, K.damp ? 0 : -0.35 * n, 2.6, 0.022 + 0.02 * Math.random() * (1 + K.damp), L[0] * 0.7, L[1] * 0.7, L[2] * 0.7, 0.9, K.damp ? -0.05 : -0.12, 0.2); }
+    },
     /* each frame: `s.k` asleep to awake, `s.near`, `s.glow` the moment's light (fx/awaken.js), `s.wide` how far the rings are thrown open by it */
     tick(dt, s) {
-      const had = s.had(), t = G.t, open = ease(clamp(s.k)), wide = s.wide || 0; st.m += ((had ? 1 : 0) - st.m) * Math.min(1, dt * 0.7); u.set(open, s.near, s.glow || 0, s.glow > 0.01 ? st.m * (1 - Math.min(1, s.glow)) : st.m);
+      this.stir(dt, s); const had = s.had(), t = G.t, open = ease(clamp(s.k)), wide = s.wide || 0; st.m += ((had ? 1 : 0) - st.m) * Math.min(1, dt * 0.7); u.set(open, s.near, s.glow || 0, s.glow > 0.01 ? st.m * (1 - Math.min(1, s.glow)) : st.m);
       for (const { m, i, dir, slip } of list) {
-        const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
+        const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * 1.9 * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
         m.rotation.z = flat ? slip * 4 * (1 - open) + (s.spin || 0) * (i % 2 ? -1 : 1) * 3 : a; m.position.set(dir[0] * L, dir[1] * L + (flat ? 0 : 0.02 * r * wide * w), flat ? 0.05 * wide * (i + 1) : 0);
       }
     } };
