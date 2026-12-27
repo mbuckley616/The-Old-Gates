@@ -13,7 +13,7 @@ export function greatGate(F, o) {
   /* the rings */
   o.rings.forEach(([r0, r1, d0, deep, a0, a1, gone], i) => {
     const mid = (r0 + r1) / 2, th = r1 - r0, c = th * 0.15, k0 = P * (o.fade ? o.fade[i] : 1), e = Math.min(0.5, th * 0.09), at = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, cy + Math.sin(a) * r, d); };
-    const prof = [[r0, d0 + deep, 0.5], [r0, d0 + e, 0.62], [r0 + e, d0], [mid - c, d0], [mid - c + 0.12, d0 + 0.45, 0.7], [mid + c - 0.12, d0 + 0.45, 0.72], [mid + c, d0, 0.7], [r1 - e, d0], [r1, d0 + e, 1.04], [r1, d0 + deep, 0.9]];
+    const prof = [[r0, d0 + deep, 0.5], [r0, d0 + e, 0.62], [r0 + e, d0], [mid - c, d0], [mid - c + 0.12, d0 + 0.45, 0.7], [mid + c - 0.12, d0 + 0.45, 0.72], [mid + c, d0, 0.7], [r1 - e, d0], [r1, d0 + e, 1.04], [r1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]];   /* round to its own back: it is stone from every side */
     S.ink(PALE[i % 5]);
     const out = (s) => gone && gone.some(([g0, g1]) => s / mid > g0 && s / mid < g1);
     S.sweep(at, a0 * mid, a1 * mid, 3.6 * z, prof, { jit: 0.34 * z, fine: 2, skip: out, each(k, s0, s1, jr, jd) {
@@ -29,7 +29,7 @@ export function greatGate(F, o) {
   o.slabs.forEach(([u0, u1, d0, deep, y0, y1, side], i) => {
     const w = u1 - u0, H = y1 - y0, lean = 0.1, at = (s, r, d) => { const k = 1 - lean * s / H, top = s > H - 0.01 ? (r - 0.5) * w * 0.55 * (i % 2 ? -1 : 1) : 0; return F(side * (u0 + r * w * k), y0 + s + top, d + (d > d0 + 1 ? 0 : s * 0.018)); };
     const e = 0.09, c = o.wide ? 0.18 : 0.16; S.ink(PALE[i > 1 ? 1 : 0]);
-    S.sweep(at, 0, H, 4.6 * z, [[0, d0 + deep, 0.45], [0, d0 + 0.5, 0.6], [e, d0], [0.5 - c, d0], [0.5 - c + 0.02, d0 + 0.4, 0.7], [0.5 + c - 0.02, d0 + 0.4, 0.72], [0.5 + c, d0, 0.7], [1 - e, d0], [1, d0 + 0.5, 0.95], [1, d0 + deep, 0.85]], { jit: 0.02, fine: 1, each(k, s0, s1, jr, jd) {
+    S.sweep(at, 0, H, 4.6 * z, [[0, d0 + deep, 0.45], [0, d0 + 0.5, 0.6], [e, d0], [0.5 - c, d0], [0.5 - c + 0.02, d0 + 0.4, 0.7], [0.5 + c - 0.02, d0 + 0.4, 0.72], [0.5 + c, d0, 0.7], [1 - e, d0], [1, d0 + 0.5, 0.95], [1, d0 + deep, 0.85], [0, d0 + deep, 0.6]], { jit: 0.02, fine: 1, each(k, s0, s1, jr, jd) {
       const on = (r, h, d) => (s, q) => at(Math.min(s, H - 0.02), r + q * h / w + jr, d + jd), op = { step: 2.4 * z, from: 900 + i * 77 }; W.lane = 50 + i * 9;
       W.strip(on(0.5, (c - 0.03) * w, d0 + 0.37), s0, s1, (c - 0.03) * w, G, P, op);
       for (const r of [e + 0.4 * z / w]) W.strip(on(r, 0.08 * z, d0 - 0.03), s0, s1, 0.08 * z, 0, P, op);
@@ -45,7 +45,7 @@ export function greatGate(F, o) {
   { const g = o.sign, hw = L.hw + 0.9 * z; S.ink(PALE[0]).block(F, -hw, hw, L.y1, g.y + g.r * 1.9, 0.9 * z, 4 * z);
     const f = 0.35 * z, ring = (r, h, size, str) => W.strip((s, w) => { const a = s / r; return F(Math.cos(a) * (r + w * h), g.y + Math.sin(a) * (r + w * h), -f); }, 0, PI * 2 * r, h, size, str, { step: 0.7 * z });
     /* a round boss of stone that stands before both slabs, for it to be cut in */
-    S.ink(PALE[2]); const N = 28, B = (a, r, d) => F(Math.cos(a) * r, g.y + Math.sin(a) * r, d); for (let i = 0; i < N; i++) { const a = i / N * 2 * PI, b = (i + 1) / N * 2 * PI, R = g.r * 1.12; S.tri(B(a, R, -0.28 * z), B(b, R, -0.28 * z), F(0, g.y, -0.28 * z), [Math.cos(a) * R, Math.sin(a) * R], [Math.cos(b) * R, Math.sin(b) * R], [0, 0], 0.95); S.quad(B(a, R, -0.28 * z), B(b, R, -0.28 * z), B(b, R, 1), B(a, R, 1), [a * R, 0], [b * R, 0], [b * R, 1.3], [a * R, 1.3], 0.7); }
+    S.ink(PALE[2]); const N = 28, B = (a, r, d) => F(Math.cos(a) * r, g.y + Math.sin(a) * r, d); for (let i = 0; i < N; i++) { const a = i / N * 2 * PI, b = (i + 1) / N * 2 * PI, R = g.r * 1.12; S.tri(B(a, R, -0.28 * z), B(b, R, -0.28 * z), F(0, g.y, -0.28 * z), [Math.cos(a) * R, Math.sin(a) * R], [Math.cos(b) * R, Math.sin(b) * R], [0, 0], 0.95); S.quad(B(a, R, -0.28 * z), B(b, R, -0.28 * z), B(b, R, 1), B(a, R, 1), [a * R, 0], [b * R, 0], [b * R, 1.3], [a * R, 1.3], 0.7); S.tri(B(a, R, 1), B(b, R, 1), F(0, g.y, 1), [Math.cos(a) * R, Math.sin(a) * R], [Math.cos(b) * R, Math.sin(b) * R], [0, 0], 0.6); }
     ring(g.r * 0.98, 0.13 * z, 0, P * 1.5); ring(g.r * 0.74, g.r * 0.13, G * 0.7, P * 1.3); ring(g.r * 0.5, 0.1 * z, 0, P * 1.5); ring(g.r * 0.2, 0.09 * z, 0, P * 1.6);
     const bar = (u0, y0, u1, y1, h, str = 1.5) => { const l = Math.hypot(u1 - u0, y1 - y0), nx = -(y1 - y0) / l, ny = (u1 - u0) / l; W.strip((s, w) => F(u0 + (u1 - u0) * s / l + nx * w * h, y0 + (y1 - y0) * s / l + ny * w * h, -f), 0, l, h, 0, P * str); };
     for (const [c, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bar(c * g.r * 0.2, g.y + s * g.r * 0.2, c * g.r * 1.12, g.y + s * g.r * 1.12, 0.1 * z);
@@ -54,18 +54,6 @@ export function greatGate(F, o) {
     if (L.shaft) W.lane3((y, w) => F(w * L.hw * 0.45, y, L.deep - 0.1), g.y + g.r * 2, o.slabs[1][5] - 7, L.hw * 0.45, G * 0.8, P * 1.1);
   }
   return { S, W, solid };
-}
-/* a hill of the country's own rock behind the outdoor rings: a grid of heights, steep where it is cut and grassed where it is flat */
-export function hill(S, F, { hu, d0, d1, top, foot, seed = 7, step = 3.2, roof, brow }) {
-  const R = (i, j) => { let v = Math.imul(i + seed * 131, 374761393) ^ Math.imul(j + seed * 17, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
-  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (R(i, j) * (1 - a) + R(i + 1, j) * a) * (1 - b) + (R(i, j + 1) * (1 - a) + R(i + 1, j + 1) * a) * b; };
-  const nu = Math.ceil(hu * 2 / step), nd = Math.ceil((d1 - d0) / step), hs = [];
-  for (let j = 0; j <= nd; j++) for (let i = 0; i <= nu; i++) {
-    const u = -hu + hu * 2 * i / nu + (R(i, j) - 0.5) * step * 0.55, d = d0 + (d1 - d0) * j / nd + (j ? (R(j, i + 90) - 0.5) * step * 0.55 : 0), rr = Math.hypot(u / hu, Math.max(0, d - d0 - 8) / (d1 - d0 - 8));
-    let h = foot + (top - foot) * Math.pow(Math.max(0, 1 - Math.pow(rr, 2.3)), 0.62) * (0.82 + 0.36 * noise(u * 0.05 + 3, d * 0.05)) + (noise(u * 0.16, d * 0.16) - 0.5) * 9 + (noise(u * 0.07 + 9, d * 0.07 + 4) - 0.5) * 12 * (brow ? 1 : 0);
-    const t = 7.5, k = h / t, f = k - Math.floor(k); h = (Math.floor(k) + Math.min(1, Math.pow(f, 3.2) * 1.25)) * t * 0.65 + h * 0.35; if (brow) h = foot + (h - foot) * brow(u, d); if (roof) h = Math.min(h, roof(u, d)); hs.push([F(u, h, d), [u, d], h]);
-  }
-  for (let j = 0; j < nd; j++) for (let i = 0; i < nu; i++) { const a = hs[j * (nu + 1) + i], b = hs[j * (nu + 1) + i + 1], c = hs[(j + 1) * (nu + 1) + i + 1], d = hs[(j + 1) * (nu + 1) + i]; const s = 0.88 + 0.24 * R(i * 3, j * 5); S.tri(a[0], b[0], c[0], a[1], b[1], c[1], s); S.tri(a[0], c[0], d[0], a[1], c[1], d[1], s * 0.96); }
 }
 /* a mesh with some of its faces left out: `keep(x, y, z)` of a face's middle. The first is put by, never changed */
 export function without(mesh, keep, name) {

@@ -22,12 +22,13 @@ import { PITCHES } from './market.js';
 import { roofOver } from './shelter.js';
 import { U } from '../render/shared.js';
 import { Air } from '../fx/burnedair.js';
+import { INK, noise, beam, ednaRoof, ednaRule, ednaRoom, ednaGone, Edna } from './burned-edna.js';
+import { Oratory, Ashes } from './burned-doors.js';
 import { clamp, rng, smooth } from '../core/util.js';
 
 const Z = Zones.vale, PI = Math.PI, BASE = 0.42;
 /* the round of it: the scorch's middle and half sides, the smoke's, and the clear ground in the square, kept free of everything */
 export const BURN = { x: -58, z: 160, rx: 112, rz: 88 }, SQUARE = { x: -41, z: 152, r: 13.7 };
-const INK = { char: 0x17130f, coal: 0x0c0a09, ash: 0x6d6a66, ashD: 0x3c3936, stone: 0x5b574f, iron: 0x241f1c, wood: 0x4a3626, raw: 0x7a5a3a, plaster: 0x8d8472 };
 const MORNING = 7.4;
 export const inVillage = (x, z) => Math.hypot((x + 62) / 100, (z - 160) / 82) < 1;
 
@@ -42,8 +43,6 @@ function drift(M, x, z, r, h, R) {
   /* and what has blown off it, lying about its lee end */
   for (let i = 0; i < 5; i++) { const a = R.range(0, 6.28), d = r * R.range(1.15, 1.7), e = R.range(0.03, 0.09), X = x + Math.cos(a) * d, W = z + Math.sin(a) * d; M.at(X, H(X, W) - 0.01, W, a).drum(0, 0, 0, e, e * 0.4, e * 0.5, 5, true, 0.8); }
 }
-const hash = (i, j) => { let v = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
-function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), p = hash(i, j), q = hash(i + 1, j), r = hash(i, j + 1), s = hash(i + 1, j + 1); return p + (q - p) * a + (r - p) * b + (p - q - r + s) * a * b; }
 const rag = (x, z, s = 0) => (noise(x * 0.9 + s, z * 0.9 + s) - 0.5) * 1.3 + (noise(x * 3.1 + s, z * 3.1) - 0.5) * 0.6;
 
 /* ------- how high each still stands: metres over its plinth's top at a place of its own frame (door to −z), w and d its half sides.
@@ -60,7 +59,7 @@ const STATE = {
   c4: { seed: 61, chim: 9, top: by({ F: (x) => 0.8 + 0.5 * noise(x, 1), B: (x) => 1.9 + 0.4 * smooth(-2, 2, x), L: () => 0.5, R: () => 9 }), rafters: [0.5, 1], fallen: 6, embers: 0.8 },
   c5: { seed: 71, chim: 0.4, door: true, top: (x, z, w, d, dx) => (z < -d + 0.35 && Math.abs(x - dx) < 1.15 ? 2.5 - 1.1 * Math.max(0, Math.abs(x - dx) - 0.75) : 0.12), fallen: 6, embers: 0.6 },
   c6: { seed: 83, stands: true, roof: () => false, mild: 0.35, embers: 0 },
-  edna: { seed: 97, stands: true, home: true, roof: (x, z) => x < -1.6 - noise(z * 0.9, 5) * 1.4 && z < 0.6 + noise(x * 2, 2), embers: 0.3 },
+  edna: { seed: 97, stands: true, room: true, rule: ednaRule, roof: ednaRoof, embers: 0.8 },
 };
 
 /* ------- cutting a house out of the village's mesh */
@@ -83,7 +82,7 @@ function carve(C, src, v0, v1, each, stays = null, whole = false) {   /* `whole`
   const key = (a, b) => { const f = (q) => Math.round(q[0] * 200) + ',' + Math.round(q[1] * 200) + ',' + Math.round(q[2] * 200), x = f(a), y = f(b); return x < y ? x + '|' + y : y + '|' + x; };
   for (let i = v0; i < v1; i += 3) {
     const V = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2], K[k * 3], K[k * 3 + 1], K[k * 3 + 2]], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], s0 = S[i * 2], inner = s0 > 15.5, s = Math.round(inner ? s0 - 16 : s0);
-    bits.length = 0; if (whole && (inner || (s !== SURF.plaster && s !== SURF.stone && s !== SURF.thatch))) bits.push([V(i), V(i + 1), V(i + 2)]); else split(V(i), V(i + 1), V(i + 2), bits, whole ? 0.95 : s === SURF.plaster ? 0.55 : 0.75);
+    bits.length = 0; if (whole && ((inner && whole !== 'in') || (!inner && s !== SURF.plaster && s !== SURF.stone && s !== SURF.thatch))) bits.push([V(i), V(i + 1), V(i + 2)]); else split(V(i), V(i + 1), V(i + 2), bits, whole ? (inner ? 0.36 : whole === 'in' ? 0.36 : 0.95) : s === SURF.plaster ? 0.55 : 0.75);
     /* `stays(q, surf)`: whether a point is under the ragged line: a face it crosses is cut finer, or a break is a row of saw's teeth */
     if (stays && !inner && bits.length) for (let j = bits.length - 1; j >= 0; j--) { const [a, b, c] = bits[j], k = stays(a, s) + stays(b, s) + stays(c, s); if (k > 0 && k < 3) { bits.splice(j, 1); split(a, b, c, bits, 0.17); } }
     for (const [a, b, c] of bits) {
@@ -109,12 +108,13 @@ function house(C, M, E, h, src, R) {
   if (st.stands) {   /* smoke has been at it: black over its doors and windows and under its eaves, its thatch gone at one end */
     const mild = st.mild || 1, sootAt = (q) => { const s = stain(q), up = smooth(0.7, tall + 0.4, s.y), near = Math.max(0, 1 - Math.abs(s.x - dx) / 1.3) * smooth(1.2, 2.3, s.y) * (s.z < 0 ? 1 : 0.3); return mild * clamp(0.14 + up * (0.25 + 0.75 * s.n) + near * 0.7, 0, 0.94); };
     carve(C, src, part[0][0], part[1][0], (m, s, inner, n) => {
-      const [x, z] = F.to(m[0], m[2]); if (s === SURF.cloth && !inner) return null; if (s === SURF.ember && !(inner || st.home)) return null;
+      const [x, z] = F.to(m[0], m[2]); if (s === SURF.cloth && !inner) return null; if (s === SURF.ember && !inner) return null; if (st.rule) { const r = st.rule(x, m[1] - fl, z, s, inner, n, () => stain(m).n); if (r !== undefined) return r; }
       const over = m[1] > eaves - 0.35, gone = (x2, z2) => over && st.roof(x2, z2);
       if (s === SURF.thatch && Math.abs(x) < w + 0.8 && Math.abs(z) < d + 0.9 && over) { if (gone(x, z)) return null; let e = 0; for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7], [1.3, 0], [-1.3, 0]]) if (gone(x + a, z + b)) e += 0.3; return [mild * clamp(0.25 + 0.4 * noise(m[0], m[2]) + e, 0, 0.98), s, inner || (!e && m[1] > eaves + 0.5) ? 0 : 0.16]; }
-      if (s === SURF.window) return st.home ? [0, s] : [0.9, SURF.plain];
+      if (!inner && !st.mild && s !== SURF.thatch && (Math.abs(x) > w + 0.7 || Math.abs(z) > d + 1.2)) return [0.66 + 0.3 * noise(m[0], m[2]), s];   /* its garden, scorched: the rows were green (Session 3790) */
+      if (s === SURF.window) return [0.9, SURF.plain];
       return inner ? [0, s, 0, true] : [sootAt, s];
-    }, (q, s) => { if (s !== SURF.thatch) return 1; const [x, z] = F.to(q[0], q[2]); return q[1] > eaves - 0.35 && st.roof(x, z) ? 0 : 1; }, true);
+    }, (q, s) => { if (s !== SURF.thatch) return 1; const [x, z] = F.to(q[0], q[2]); return q[1] > eaves - 0.35 && st.roof(x, z) ? 0 : 1; }, st.room ? 'in' : true);
     if (h.id !== 'edna') { M.at(h.x, eaves - 0.05, h.z, h.yaw).ink(INK.coal, SURF.wood, 0.2).box(0, 0, 0, w - 0.05, 0.03, d - 0.05); }
     if (h.id !== 'c6') rafters(M, E, h, gy, w, d, eaves, [-1, 1], st, R, (x, z) => st.roof(x, z));
     return;
@@ -157,13 +157,6 @@ function house(C, M, E, h, src, R) {
     const q = F.out(dx - 0.5, -d + 0.02); M.at(q[0], fl, q[1], h.yaw + 1.15).ink(0x4b3420, SURF.wood, 0.1); for (let i = 0; i < 4; i++) M.box(0.13 + i * 0.25, 1.0, 0, 0.12, 0.97, 0.03, 0, 0.35); M.ink(INK.iron).box(0.5, 0.4, -0.04, 0.46, 0.05, 0.012).box(0.5, 1.6, -0.04, 0.46, 0.05, 0.012).box(0.88, 1.02, -0.05, 0.03, 0.03, 0.02);
     const e = F.out(dx - 0.5 + 0.5 * Math.cos(1.15), -d - 0.5 * Math.sin(1.15)); Z.box(e[0], e[1], 0.5, 0.05, h.yaw + 1.15, gy - 1, fl + 2); }
 }
-/* a stick of timber from a to b in the frame the mesher is in */
-function beam(M, a, b, r, ink) {
-  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), t = d.map((v) => v / l), s = Math.abs(t[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], u = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]], ul = Math.hypot(...u), U1 = u.map((v) => v / ul * r), V1 = [t[1] * U1[2] - t[2] * U1[1], t[2] * U1[0] - t[0] * U1[2], t[0] * U1[1] - t[1] * U1[0]];
-  const P = (o, i, j) => [o[0] + U1[0] * i + V1[0] * j, o[1] + U1[1] * i + V1[1] * j, o[2] + U1[2] * i + V1[2] * j], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  M.ink(ink, SURF.wood, 0.25); for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; M.quad(P(b, ...p), P(b, ...q), P(a, ...q), P(a, ...p)); M.quad(P(a, ...p), P(a, ...q), P(b, ...q), P(b, ...p)); }
-  M.quad(P(a, ...c[0]), P(a, ...c[1]), P(a, ...c[2]), P(a, ...c[3])).quad(P(b, ...c[3]), P(b, ...c[2]), P(b, ...c[1]), P(b, ...c[0])); return M;
-}
 /* what is left of a roof's frame, between two shares of its length: pairs of rafters, some short, some gone, and a piece of the ridge */
 function rafters(M, E, h, gy, w, d, eaves, [a, b], st, R, only) {
   const rise = d * 1.1 + 0.25, n = Math.round(h.w * (b - a) / 2 / 0.95), y0 = eaves - gy - 0.08; let from = null, to = null;
@@ -187,7 +180,7 @@ class Embers {
 
 /* ------- the small things. None of them is explained */
 function bucket(M, x, z, tipped, yaw) { const y = H(x, z); M.at(x, y, z, yaw).ink(INK.raw, SURF.wood, 0.1); if (tipped) { M.log(0, 0.16, 0, 0.16, 0.16, 9); M.ink(INK.iron).log(-0.09, 0.16, 0, 0.166, 0.012, 9).log(0.09, 0.16, 0, 0.166, 0.012, 9); M.ink(0x2a2622, SURF.plain).drum(0.42, 0.004, 0, 0.34, 0.3, 0.008, 9); } else { M.drum(0, 0, 0, 0.13, 0.17, 0.32, 9, false); M.ink(0x1b2226).drum(0, 0.2, 0, 0.14, 0.14, 0.01, 9); M.ink(INK.iron).drum(0, 0.06, 0, 0.142, 0.146, 0.025, 9, false).drum(0, 0.24, 0, 0.163, 0.167, 0.025, 9, false).box(0, 0.36, 0, 0.165, 0.008, 0.008); } }
-function doll(M, x, y, z, yaw) { M.at(x, y, z, yaw).ink(0x9a4238, SURF.cloth, 0.05).box(0, 0.045, 0, 0.05, 0.035, 0.075); M.ink(0xc9b48e, SURF.cloth, 0.05).box(0, 0.05, -0.115, 0.036, 0.036, 0.036).box(-0.075, 0.035, -0.045, 0.035, 0.014, 0.014, 0.5).box(0.08, 0.03, -0.02, 0.036, 0.014, 0.014, -0.7).box(-0.025, 0.03, 0.11, 0.015, 0.014, 0.04).box(0.028, 0.03, 0.105, 0.015, 0.014, 0.04, 0.3); M.ink(0x5a3a1e, SURF.thatch).box(0, 0.075, -0.125, 0.04, 0.018, 0.04); }
+function doll(M, x, y, z, yaw) { M.at(x, y, z, yaw).ink(0x5e2a24, SURF.cloth, 0.05).box(0, 0.045, 0, 0.05, 0.035, 0.075); M.ink(0x8d7f66, SURF.cloth, 0.05).box(0, 0.05, -0.115, 0.036, 0.036, 0.036).box(-0.075, 0.035, -0.045, 0.035, 0.014, 0.014, 0.5).box(0.08, 0.03, -0.02, 0.036, 0.014, 0.014, -0.7).box(-0.025, 0.03, 0.11, 0.015, 0.014, 0.04).box(0.028, 0.03, 0.105, 0.015, 0.014, 0.04, 0.3); M.ink(0x5a3a1e, SURF.thatch).box(0, 0.075, -0.125, 0.04, 0.018, 0.04); }
 
 /* the third stall, on its side: its counter's top to the square, two posts along the ground, and its cloth half burned beside it */
 function spilt(M, E, R, p) {
@@ -229,7 +222,7 @@ function about(C, M, E, src, R) {
     if (near(m, stall, 3.6)) return y > (m[0] < stall.x ? 1.7 : 0.95) + 0.3 * noise(m[0] * 4, m[2] * 4) ? null : [0.92, s];
     if (near(m, { x: -47.5, z: 163 }, 1.4) || near(m, { x: -48, z: 172.8 }, 1.9) || near(m, { x: -36.5, z: 162.5 }, 1.2)) return null;   /* a post, a crate and a bench out of the clear ground */
     if (near(m, { x: -41, z: 172.2 }, 3.2)) return s === SURF.thatch ? null : [0.9 - 0.25 * noise(m[0], m[2]), s];   /* the cart */
-    if (near(m, SITES.board, 1.4)) return s === SURF.plain ? null : [0.5 * smooth(1, 2.2, y) + 0.25, s];
+    if (near(m, SITES.board, 1.4)) return s === SURF.plain ? null : [0.3 * smooth(1, 2.2, y) + 0.62, s];
     return y > 1.5 + 2.2 * noise(m[0] * 0.13, m[2] * 0.13) ? null : [0.72, s];
   });
   stalls(M, E, R); gable(M, E, R); benchOver(M);
@@ -243,7 +236,7 @@ function about(C, M, E, src, R) {
   /* a line of buckets from the well to the inn's door, as they were put down */
   const a = [-35.2, 167.4], b = [-55.2, 174.6]; for (let i = 0; i < 9; i++) { const u = i / 8, x = a[0] + (b[0] - a[0]) * u + R.range(-0.25, 0.25), z = a[1] + (b[1] - a[1]) * u - 1.6 * Math.sin(u * PI) + R.range(-0.25, 0.25); if (Math.hypot(x - GABLE.x, z - GABLE.z) < 3.1 || Math.hypot(x + 41, z - 172.2) < 1.8) continue; bucket(M, x, z, i === 3 || i > 5, R.range(0, 6)); }
   /* on the oratory's step */
-  { const F = frameOf(ORATORY), q = F.out(1.15, -ORATORY.d / 2 - 1.05); doll(M, q[0], Z.groundAt(q[0], q[1], H(q[0], q[1]) + 1) + 0.005, q[1], 2.2); }
+  { const F = frameOf(ORATORY), q = F.out(1.15, -ORATORY.d / 2 - 1.05); doll(M, q[0], H(ORATORY.x, ORATORY.z) + 0.205, q[1], 2.2);   /* on the lower of its two steps: it lay on the land, inside the stone, and nobody could see it (Session 3790) */ }
   /* washing still pegged by the house with the shutters to, and grey */
   { const x0 = -133.5, z0 = 168.5, x1 = -129.5, z1 = 171.5, y0 = H(x0, z0), y1 = H(x1, z1); M.at(0, 0, 0); beam(M, [x0, y0, z0], [x0, y0 + 1.9, z0], 0.05, INK.wood); beam(M, [x1, y1, z1], [x1, y1 + 1.9, z1], 0.05, INK.wood); const L = (u, k) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + 1.85 - 0.3 * Math.sin(u * PI) - k, z0 + (z1 - z0) * u]; for (let i = 0; i < 8; i++) beam(M, L(i / 8, 0), L((i + 1) / 8, 0), 0.008, INK.ash);
     for (const [u, v, k, c] of [[0.14, 0.34, 0.8, 0x9a968e], [0.42, 0.52, 0.42, 0x8c7f72], [0.6, 0.84, 0.95, 0x8f8f92]]) M.ink(c, SURF.cloth, 0.05).cloth(L(u, 0.02), L(v, 0.02), L(v, k), L(u, k), 0.8); }
@@ -269,29 +262,31 @@ function oratory(C, M, R) {
 }
 
 /* ------- putting one village by and standing the other in its place */
-let made = null, on = false, settleT = 9, hers = null;
+let made = null, on = false, settleT = 9;
 const kept = { fires: [], folk: [] };
 const STANDS = (id) => id === 'oratory' || (STATE[id] && STATE[id].stands);
 function make() {
   const V = G.builtOf.vale, src = V.group.children.find((m) => m.name === 'village').geometry.attributes, R = rng('ashenmoor:burned'), n0 = Z.n, f0 = Z.floors.length, g = new THREE.Group(), C = new Cut(), M = new Mesher(3687), E = new Embers(); g.name = 'burned';
   for (const h of HOUSES) if (STATE[h.id]) house(C, M, E, h, src, R);
   about(C, M, E, src, R); oratory(C, M, R);
-  /* the doors of the two that stand and are not let into: Edna's is shut, and hers alone */
-  { const h = HOUSES.find((q) => q.id === 'edna'), q = frameOf(h).out(doorX(h), -h.d / 2 + 0.1); hers = Z.box(q[0], q[1], 0.6, 0.12, h.yaw, H(h.x, h.z) - 1, H(h.x, h.z) + 3); }
+  /* the two that are let into: Edna's house, with what came down in it and the door that hangs in it (burned-edna.js), and the oratory's door, barred from within (burned-doors.js; Session 3790) */
+  const eh = HOUSES.find((q) => q.id === 'edna'), ek = { M, E, R: rng('burned:edna'), Z, h: eh, gy: H(eh.x, eh.z), out: frameOf(eh).out, group: g }; ednaRoom(ek); Edna.build(ek);
+  Oratory.build({ M, Z, h: ORATORY, gy: H(ORATORY.x, ORATORY.z), out: frameOf(ORATORY).out, door: V.doors.find((o) => o.id === 'oratory') });
   g.add(C.mesh('burned:houses'), M.mesh('burned:about')); made = { g, floors: Z.floors.slice(f0), solids: [], old: [], oldFloors: [], air: new Air(E) }; g.add(made.air.group); G.scene.add(g);
   for (const s of SMOKES) s.y = H(s.x, s.z) + 1.2;
   /* whose each solid is, by its number: the new ones, and the old ones that are put by */
   const gone = []; for (const id in V.parts) if (!STANDS(id)) gone.push([V.parts[id][0], V.parts[id][1], id]);
-  const seen = new Set(); for (const a of Z.grid.values()) for (const it of a) { if (seen.has(it)) continue; seen.add(it); if (it.id >= n0) made.solids.push(it); else if (gone.some(([p, q]) => it.id >= p[1] && it.id < q[1])) { if (Math.hypot(it.x - SITES.well.x, it.z - SITES.well.z) < 0.2 || (Math.hypot(it.x - SITES.anvil.x, it.z - SITES.anvil.z) < 0.2) || (Math.hypot(it.x + 41, it.z - 172.2) < 0.2) || Math.hypot(it.x - SITES.stall.x, it.z - SITES.stall.z) < 0.2) continue; made.old.push(it); } }
+  const table = ednaGone(eh, ek.out), seen = new Set(); for (const a of Z.grid.values()) for (const it of a) { if (seen.has(it)) continue; seen.add(it); if (it.id >= n0) made.solids.push(it); else if (table(it)) made.old.push(it); else if (gone.some(([p, q]) => it.id >= p[1] && it.id < q[1])) { if (Math.hypot(it.x - SITES.well.x, it.z - SITES.well.z) < 0.2 || (Math.hypot(it.x - SITES.anvil.x, it.z - SITES.anvil.z) < 0.2) || (Math.hypot(it.x + 41, it.z - 172.2) < 0.2) || Math.hypot(it.x - SITES.stall.x, it.z - SITES.stall.z) < 0.2) continue; made.old.push(it); } }
   for (const [p, q] of gone) made.oldFloors.push(...Z.floors.slice(p[2], q[2])); for (const f of made.oldFloors) f.in0 = f.in;
 }
 const never = () => false;
 function set(want) {
   on = want; if (want && !made) make(); const V = G.builtOf.vale;
   for (const m of V.group.children) if (m.name === 'village' || m.name === 'vale-room' || m.name === 'oratory') m.visible = !want;
-  for (const o of V.doors) { const id = o.id.split(':')[0]; if (STATE[id] && !STANDS(id)) o.mesh.visible = !want; o.barred = want && id === 'edna'; }
+  for (const o of V.doors) { const id = o.id.split(':')[0]; if (STATE[id] && (!STANDS(id) || id === 'edna')) o.mesh.visible = !want; o.barred = want && id === 'edna'; }
   for (const h of HOUSES) if (STATE[h.id] && !STANDS(h.id)) { if (want) RAZED.add(h.id); else RAZED.delete(h.id); }
   if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) { if (want) it.was = it.dead; it.dead = want || it.was; } for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
+  Edna.free = false; if (made) { if (want) Edna.stand(); Oratory.set(want); }
   if (want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }
     for (const [k, L] of [['fires', FIRES]]) for (const f of L) { f.zone = 'vale'; if (!G.fx[k].includes(f)) G.fx[k].push(f); }
@@ -314,7 +309,7 @@ export const Burned = {
   k: 0,   /* how near the village the eye is, 0 to 1 */
   get on() { return on; },
   /* Edna's door, for those who may go in to her (world/act-one-people.js; Session 3700) */
-  letIn(k) { if (hers) hers.dead = !!k; for (const o of G.builtOf.vale.doors) if (o.id.startsWith('edna')) o.barred = !k; },
+letIn(k) { Edna.free = !!k; if (made) Edna.stand(); }, Edna,
   /* a spot of the village's that is not there to use: all of them, but the oratory's own */
   off: (s) => inVillage(s.x, s.z) && Math.hypot(s.x - ORATORY.x, s.z - ORATORY.z) > 8,
   update(dt, camera) {
@@ -324,6 +319,7 @@ export const Burned = {
     if (G.sky.hour > MORNING && G.sky.hour < 17) G.sky.hour = MORNING;   /* it is always that morning: black ground has nothing to show under a high sun */
     const c = camera.position, k = smooth(190, 70, Math.hypot((c.x - BURN.x) * 0.85, c.z - BURN.z));
     made.air.update(dt, camera, roofOver('vale', c.x, c.y, c.z) ? 0 : k); this.light(k); this.k = k;
+    Edna.tick(dt); Oratory.tick(dt); Ashes.tick(made.g);
     /* a beam settles, now and again */
     settleT -= dt; if (settleT <= 0 && k > 0.5) { settleT = 11 + 17 * noise(G.t, 4); const f = SMOKES[Math.floor(noise(G.t, 9) * 5) % 5]; say('burned_settle', { x: f.x, y: f.y, z: f.z }, 0.9); }
   },
