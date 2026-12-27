@@ -20,6 +20,10 @@ hand:* Session 3709.
 **Michael** asks, in chat: "are we thinking of the Vault of the Tides as a gate? Or just as a dungeon? What is its function?" *Told him:*
 it is water's great gate by his 1A of 7 Dec 2026, its last carving draws Varek (7A), and it teaches nothing yet; what it should
 give is put to him in chat.
+**Michael,** a few minutes later, in chat: "We need to make the exterior look like an actual great gate. It should have the code-esque
+etchings in it. That also should be more present throughout the vault of the tides. Maybe it's that the gate is actually deeper in the
+vault? Not sure... The design and feel of the vault is cool, but it strays a bit from the whole 'Old Gate' notion a bit, IMO..." *In
+hand:* Session 3712 draws it two ways (the gate as the outside; the gate at the bottom) for him to pick, before anything is rebuilt.
 
 ### Children's faces, and the glide (local, 2026-12-27, 06:38 to 06:44 UTC; the control room)
 **Does the busy square still run smoothly with everyone in the new look?** (Session 3674.)
