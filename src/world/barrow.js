@@ -13,6 +13,8 @@ import { Zones } from './collide.js';
 import { BARROW, barrowAt } from './layout.js';
 import { rng, fbm } from '../core/util.js';
 import { G } from '../game/ctx.js';
+import { GLOWS } from './cavedark.js';
+import { mergeGeos } from '../render/shared.js';
 import { under } from './under.js';   /* what is heard inside (Session 3404), on a line of its own */
 
 const P = BARROW, R0 = P.r, RF = P.face, T0 = P.splay;
@@ -192,6 +194,13 @@ export function buildBarrow(scene) {
     S.ink(shade(0xd6cdb6, k), 0, 0.1).box(-1.0, 0.56, bz, 0.11, 0.1, 0.13, 0.3).box(-0.6, 0.5, bz, 0.2, 0.035, 0.16, 0.1).box(-0.1, 0.49, bz + 0.05, 0.28, 0.025, 0.03, 0.2).box(-0.05, 0.49, bz - 0.1, 0.26, 0.025, 0.03, -0.15).box(0.55, 0.49, bz + 0.07, 0.3, 0.028, 0.03, 0.06).box(0.6, 0.49, bz - 0.08, 0.3, 0.028, 0.03, -0.05);
     for (let i = 0; i < 9; i++) { const lx = R.range(c[0] + 0.5, c[1] - 0.5), lz = R.range(c[2] + 0.4, c[3] - 1.4); S.ink(shade(0xd0c7b0, day(lz) * 1.2), 0, 0.1).box(lx, 0.045, lz, R.range(0.12, 0.3), 0.025, 0.028, R.range(0, 3.1)); }
   }
+  /* three clay lamps, the same as the theatre's audience have: whoever kneels in here has set one at the foot of each jamb and one on
+     the bier. By night a player saw neither the way in nor what stood up inside (Session 3770) */
+  { const flames = []; for (const [lx, y, lz, dark, r, reach] of [[-P.pass.hw - 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [P.pass.hw + 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [1.05, 0.46, VOID.room[3] - 0.7, 1, 0.3, 11]]) {
+    S.ink(0x9a5f3e, SURF.plain, 0.05).drum(lx, y, lz, 0.075, 0.105, 0.06, 9, false, 0.9).drum(lx, y + 0.06, lz, 0.105, 0.04, 0.028, 9, true, 0.9).box(lx, y + 0.062, lz - 0.115, 0.03, 0.02, 0.05, 0, 1);
+    const [x, z] = W(lx, lz - 0.155), g = new THREE.SphereGeometry(0.023, 6, 6); g.scale(1, 2.3, 1); g.translate(x, gy + y + 0.12, z); flames.push(g);
+    GLOWS.push({ zone: 'vale', x, y: gy + y + (dark ? 0.35 : 0.1), z, glow: true, dark, r, reach, color: [1.0, 0.56, 0.22] }); }
+    const m = new THREE.Mesh(mergeGeos(flames), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) })); m.name = 'barrow lamps'; scene.add(m); }
   const stone = S.mesh('barrow'); scene.add(stone);
 
   // ---- what holds a body. Under the turf the mound is rock to the camera and to sight (`cam`), in blocks 2 m square

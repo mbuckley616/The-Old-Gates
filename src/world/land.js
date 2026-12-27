@@ -38,6 +38,7 @@ import { caravanPaint } from './caravan.js';   /* the broken caravan below the w
 import { bouldersPaint } from './boulders.js';   /* the rockfall under the west mountain (Session 3695), on a line of its own */
 import { minePaint } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { crannogPaint } from './crannog.js';   /* the crannog off the south-east shore (Session 3752), on a line of its own */
+import { barnPaint } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
 import { theatrePaint } from './theatre.js';   /* the old theatre south of the pasture (Session 3639), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -470,6 +471,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   bouldersPaint(g, { X, Z, stroke, disc });   /* the rockfall under the west mountain (world/boulders.js; Session 3695): no tree or strewn rock in the field, earth worn round the blocks and along their furrows */
   minePaint(g, { X, Z, stroke, disc });   /* the old mine head in the south wood (world/minehead.js; Session 3713): no tree or strewn rock in its clearing, bare earth round its works, a cart track grown to a trail */
   crannogPaint(g, { X, Z, stroke, disc });   /* the crannog off the south-east shore (world/crannog.js; Session 3752): no tree or strewn rock where its causeway comes ashore, a trail in through the wood */
+  barnPaint(g, { X, Z, stroke, disc });   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): no tree or strewn rock in or round it or its stackyard, bare earth at its doors, a cart track out to the west road */
   theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
@@ -529,6 +531,7 @@ export const VALE = {
   /* the west road's pass (Session 3332): out of the vale's west edge onto the Deepwood road, at its pass */
   origin: [0, 0], ways: [{ id: 'pass', to: 'deepwood', edge: 'w', at: 30, half: 100 }],
   id: 'vale', name: 'Ashenmoor Vale', raw: valeRaw, river: RIVER, roads: ROADS, fields: FIELDS, places: PLACES, forest: valeForest, paint: valePaint, holes: HOLES, high: 0,
+  trod: { x: -20.45, z: 126, hx: 2.3, hz: 4.9 },   /* the floor of the forge's porch: drawn bare, the paint itself left as it is (Session 3770) */
   flora: {
     // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
     roofed: (x, z) => ROOMS.some((h) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 + 5 && Math.abs(dx * s + dz * c) < h.d / 2 + 5; }),

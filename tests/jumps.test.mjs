@@ -1062,6 +1062,7 @@ try {
      a new chest is added in its alphabetical place, so that two sessions edit different lines */
   const KINDS = [
     'aqueduct:gilt',
+    'barn:bound',
     'barrow:bound',
     'boulders:bound',
     'caravan:bound',

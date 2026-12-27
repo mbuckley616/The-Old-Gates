@@ -33,6 +33,7 @@ vec2 rel = mod(aCell.xy - uGCam, uGS) - 0.5 * uGS;
 vec2 wxz = uGCam + rel;
 float gh = texture2D(heightTex, landUV(wxz)).r;
 vec4 mA = texture2D(maskA, maskUV(wxz));
+mA.r = max(mA.r, trodAt(wxz));
 vec4 mB = texture2D(maskB, maskUV(wxz));
 vec2 nq = texture2D(normalTex, landUV(wxz)).rg * 2.0 - 1.0;
 float ny = sqrt(max(1.0 - dot(nq, nq), 0.0));

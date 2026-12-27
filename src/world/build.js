@@ -34,6 +34,7 @@ import { buildCaravan } from './caravan.js';   /* the broken caravan below the w
 import { buildBoulders } from './boulders.js';   /* the rockfall under the west mountain (Session 3695), on a line of its own */
 import { buildMinehead } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { buildCrannog } from './crannog.js';   /* the crannog off the south-east shore (Session 3752), on a line of its own */
+import { buildBarn } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2098,6 +2099,7 @@ export function buildVale(scene) {
   out.boulders = buildBoulders(g); out.chests.push(out.boulders.chest);   /* the rockfall in the meadow under the west mountain (world/boulders.js; Session 3695): its chest on the great block, after the caravan's, for the same reason */
   out.minehead = buildMinehead(g); out.chests.push(out.minehead.chest);   /* the old mine head in the south wood (world/minehead.js; Session 3713): its chest on the deck under the wheel, after the rockfall's, for the same reason */
   out.crannog = buildCrannog(g); out.chests.push(out.crannog.chest);   /* the crannog off the south-east shore (world/crannog.js; Session 3752): its chest in the round house, after the mine head's, for the same reason */
+  out.barn = buildBarn(g); out.chests.push(out.barn.chest);   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): its chest on the loft under the north bay's slates, after the crannog's, for the same reason */
   dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;

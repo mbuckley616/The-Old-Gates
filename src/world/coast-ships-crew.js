@@ -13,7 +13,8 @@ import { World } from './collide.js';
 import { clamp, damp, dampAngle, lerp, rng, sat, smooth, TAU } from '../core/util.js';
 import { dressed, FarFolk, inks, lookOf, newLook, thing } from './ironhaven-folk-body.js';
 import { POSE, CARRY } from './ironhaven-folk-crowd.js';
-import { lookName, SEATED } from './coast-folk-body.js';
+import { lookName } from './coast-folk-body.js';
+import { SEATED } from './ironhaven-folk-crowd.js';
 import { CREWS, NET } from './coast-ships-crew-plan.js';
 import { Climb } from './coast-ships-climb.js';
 

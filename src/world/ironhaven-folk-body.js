@@ -147,7 +147,9 @@ export function dressed(id, name) {
    Each hangs in the body's own frame (its feet at the origin, forward -z), where the hand is asked to be: `hold` in the crowd's file.
    Made once a kind, one mesh each */
 const _things = {}; let _mat = null;
-export const MORE = {};   /* another region's own things: { kind: (B, w, bar, drum) => draws it } (Session 3736) */
+export const MORE = {
+  broom: (B, w, bar, drum) => { bar([0, 0.32, 0], [0, -0.75, 0], 0.013, 0x7a5a36); drum(0, -0.8, -0.7, 0, 0.05, 0.035, 0x6e5430, 8); drum(0, -1.1, -0.8, 0, 0.12, 0.05, 0xb89a58, 8); },
+};   /* another region's own things: { kind: (B, w, bar, drum) => draws it } (Session 3736) */
 export function thing(kind) {
   if (!_things[kind]) {
     const B = new Builder([['a']]), w = ['a', 1], straw = 0x8a6c3e, straw2 = 0x6e5430;

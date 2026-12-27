@@ -7,6 +7,7 @@
    Nothing here is placed by hand. Each is laid where the houses, as they were laid, leave room for it (`D.roofAt` and
    the doors' steps are asked), from rolls keyed by the street and the place along it, never `Math.random`; so a change
    to the plan moves them with it. Drawn into the mesh of whoever calls */
+import { timber, HEAD, TOP } from './ironhaven-trees.js';
 import { SURF } from './kit.js';
 import { cityY } from './ironhaven.js';
 import { PAVED, MARKET, HALL, INN, BOX, wallZ } from './ironhaven-lowtown-plan.js';
@@ -52,6 +53,8 @@ export function layYards(D) {
   return out;
 }
 
+/* a court's tree: where, how big for the room there is, and which of three */
+export const treeOf = (q) => [q.x, q.g, q.z, Math.min(1.25, 0.72 + q.r * 0.13) * (0.94 + q.k * 0.12), Math.floor(q.k * 2.99)];
 const CLOTH = [0xb9b2a0, 0x9fa6ad, 0x8a3a30, 0x46566c, 0xa88a58, 0xc4bfb2];
 export function drawYards(M, fine, zone, lamps, L) {
   const { Q, T } = faces(M), solid = !!zone;
@@ -89,9 +92,8 @@ export function drawYards(M, fine, zone, lamps, L) {
     if (q.what === 'well') { M.ink(C.dress2, SURF.stone, 0.05).drum(x, g - 0.5, z, 1.0, 0.95, 1.35, 10, false); M.ink(C.dress, SURF.plain, 0.03).drum(x, g + 0.85, z, 1.06, 1.06, 0.12, 10, false); M.ink(0x101418, SURF.plain, 0).drum(x, g + 0.86, z, 0.72, 0.72, 0.02, 10, true); for (let k = 0; k < 10; k++) { const a0 = k * 0.6283, a1 = a0 + 0.6283, p = (a, r) => [x + r * Math.cos(a), g + 0.97, z + r * Math.sin(a)]; M.ink(C.dress, SURF.plain, 0.05); Q(p(a0, 0.72), p(a1, 0.72), p(a1, 1.06), p(a0, 1.06), [0, 1, 0]); }
       M.ink(C.oak2, SURF.wood, 0.06); for (const e of [-1, 1]) M.box(x + e * 0.9, g + 1.6, z, 0.08, 0.85, 0.08); M.log(x, g + 1.9, z, 0.1, 0.9, 6); M.ink(C.slate, SURF.slab, 0.08).roof(x, g + 2.4, z, 1.25, 0.95, 0.75, 0, C.oak2); M.ink(C.iron, SURF.plain, 0.02).box(x + 0.1, g + 1.5, z, 0.012, 0.35, 0.012); M.ink(C.tub, SURF.wood, 0.05).drum(x + 0.1, g + 0.95, z, 0.13, 0.17, 0.26, 7, false);
       if (solid) { zone.circle(x, z, 1.03, g - 1, g + 0.92); zone.floor(x, z, 0.95, 0.95, 0, g + 0.97, true); zone.box(x, z, 1.0, 0.1, 0, g + 0.97, g + 2.4); zone.floor(x, z, 1.25, 0.95, 0, (lx, lz) => g + 2.4 + 0.75 * (1 - Math.abs(lz) / 0.95), true); } }
-    else if (q.what === 'tree') { const h = 2.1 + q.k * 1.2, s = Math.min(1.9, 1.1 + q.r * 0.22); M.ink(0x4a3a2a, SURF.wood, 0.1).drum(x, g - 0.3, z, 0.2, 0.13, h + 0.7, 6, false); const lf = [0x2a3a1a, 0x34421d, 0x54451f][Math.floor(q.k * 2.99)];
-      for (const [ox, oy, oz, r] of [[0, 0, 0, 1], [0.75, 0.5, 0.3, 0.72], [-0.6, 0.6, -0.5, 0.75], [0.1, 1.15, 0.1, 0.7]]) { M.ink(lf, SURF.thatch, 0.22).drum(x + ox * s, g + h + oy * s - 0.35 * r * s, z + oz * s, 0.5 * r * s, r * s, 0.55 * r * s, 7, false).drum(x + ox * s, g + h + oy * s + 0.2 * r * s, z + oz * s, r * s, 0.4 * r * s, 0.6 * r * s, 7, true); M.drum(x + ox * s, g + h + oy * s - 0.36 * r * s, z + oz * s, 0.02, 0.5 * r * s, 0.01, 7, false, 0.6); }   /* (the last shuts it from under: it was a crown one stood in; Session 3668) */
-      if (solid) { zone.circle(x, z, 0.24, g - 1, g + h); zone.circle(x, z, s * 0.9, g + h + 0.1, g + h + 0.8 * s); zone.floor(x, z, s * 0.75, s * 0.75, 0, g + h + 0.85 * s, true); } }
+    else if (q.what === 'tree') { const [, , , k, kind] = treeOf(q); timber(M, x, g, z, k, kind);   /* (its leaves: `crowns`, with every other court's) */
+      if (solid) { zone.circle(x, z, 0.24, g - 1, g + HEAD * k); zone.circle(x, z, 1.35 * k, g + HEAD * k + 0.1, g + (TOP - 0.8) * k); zone.floor(x, z, 1.1 * k, 1.1 * k, 0, g + (TOP - 0.75) * k, true); } }
     else { M.ink(C.oak2, SURF.wood, 0.06); for (const e of [-1, 1]) for (const f of [-1, 1]) M.box(x + e * 1.1, g + 0.75, z + f * 0.55, 0.07, 1.05, 0.07); M.ink(C.slate2, SURF.slab, 0.08); Q([x - 1.35, g + 1.6, z + 0.8], [x + 1.35, g + 1.6, z + 0.8], [x + 1.35, g + 2.05, z - 0.8], [x - 1.35, g + 2.05, z - 0.8], [0, 1, 0.3]); M.ink(C.oak2, SURF.wood, 0.05); Q([x - 1.35, g + 1.56, z + 0.8], [x + 1.35, g + 1.56, z + 0.8], [x + 1.35, g + 2.01, z - 0.8], [x - 1.35, g + 2.01, z - 0.8], [0, -1, 0], 0.6, 0.6, 0.6, 0.6);
       for (let j = 0; j < 4; j++) for (let k = 0; k < 6; k++) M.ink(0x5a4630, SURF.wood, 0.2).box(x - 0.85 + 0.34 * k, g + 0.1 + j * 0.3, z, 0.15, 0.14, 0.45, 0, 0.7);
       if (solid) { zone.box(x, z, 1.17, 0.62, 0, g - 1, g + 1.6); zone.floor(x, z, 1.35, 0.8, 0, (lx, lz) => g + 1.83 - 0.45 * lz / 1.6, true); } } }

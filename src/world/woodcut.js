@@ -89,11 +89,11 @@ export function buildWoodcut(scene, P = WOODCUT) {
        lumps of earth over one another, short thick roots out of its rim and its back, torn ends hanging, stones in it */
     { const [px, pz] = along(O.x, O.z, O.yaw, -0.45), py = H(px, pz) + O.plate * 0.62;
       const face = (lx, a, d) => { const [wx, wz] = along(px, pz, O.yaw, lx, Math.cos(a) * d); return [wx, py + Math.sin(a) * d, wz]; };
-      M.ink(EARTH, SURF.plain, 0.14); frame(px, py, pz, O.yaw, -Math.PI / 2).drum(0, -0.5, 0, O.plate * 0.82, O.plate * 0.7, 1.0, 11, true, 0.8);
+      M.ink(EARTH, SURF.plain, 0.14); frame(px, py, pz, O.yaw, -Math.PI / 2).drum(0, -0.5, 0, O.plate * 0.82, O.plate * 0.7, 1.0, 11, true, 0.8, true);
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2 + R.range(-0.3, 0.3); if (Math.sin(a) < -0.7) continue;
         const [x, y, z] = face(R.range(-0.5, 0.05), a, O.plate * R.range(0.45, 0.68)), r = O.plate * R.range(0.3, 0.45);
-        M.ink(R.pick([EARTH, 0x4a3b2c, 0x54432f]), SURF.plain, 0.16); frame(x, y, z, O.yaw, -Math.PI / 2 + R.range(-0.15, 0.15)).drum(0, -R.range(0.4, 0.7), 0, r, r * R.range(0.6, 0.85), R.range(0.8, 1.2), 7, true, 0.8);
+        M.ink(R.pick([EARTH, 0x4a3b2c, 0x54432f]), SURF.plain, 0.16); frame(x, y, z, O.yaw, -Math.PI / 2 + R.range(-0.15, 0.15)).drum(0, -R.range(0.4, 0.7), 0, r, r * R.range(0.6, 0.85), R.range(0.8, 1.2), 7, true, 0.8, true);
       }
       M.ink(0x4f5a2e, SURF.thatch, 0.12); frame(px, py, pz, O.yaw, Math.PI / 2).drum(0, -0.62, 0, O.plate * 0.5, O.plate * 0.4, 0.1, 9, true, 0.9);   /* turf still on what was the top, now its back */
       for (let i = 0; i < 26; i++) {

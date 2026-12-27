@@ -30,11 +30,12 @@ export function net(lines, doors) {
   for (const [a, b] of joins) if (a !== b) tie(a, b, 1.4);
   /* the shortest way between two nodes, as [node, the width of the way that led to it] */
   const find = (a, b) => {
+    const H = (n) => Math.hypot(P[n][0] - P[b][0], P[n][1] - P[b][1]);   /* (looked for toward where one is going: a third of the time; Session 3768) */
     const D = new Float64Array(P.length).fill(Infinity), from = new Int32Array(P.length).fill(-1), W = new Float64Array(P.length), heap = [[0, a]]; D[a] = 0;
     while (heap.length) {
       const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } }
-      const [d, u] = top; if (u === b) break; if (d > D[u]) continue;
-      for (const [v, l, w] of E[u]) { const e = d + l; if (e < D[v]) { D[v] = e; from[v] = u; W[v] = w; heap.push([e, v]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } } }
+      const u = top[1], d = D[u]; if (u === b) break; if (top[0] > d + H(u) + 1e-9) continue;
+      for (const [v, l, w] of E[u]) { const e = d + l; if (e < D[v]) { D[v] = e; from[v] = u; W[v] = w; heap.push([e + H(v), v]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } } }
     }
     if (D[b] === Infinity) return null;
     const out = []; for (let u = b; u >= 0; u = from[u]) out.push({ x: P[u][0], z: P[u][1], w: W[u] }); return out.reverse();
@@ -74,7 +75,13 @@ export function ease(r, zone, y0, r0, steps = 60) {
     along(r, s.m, q); let y = zone.groundAt(q.x, q.z, s.y); p.x = q.x; p.z = q.z; const e = Math.min(s.m - (r.near[0]), r.total - r.near[1] - s.m);
     /* over the corner of somebody's doorstep: round it, on the side that is level */
     if (e > 0 && Math.abs(y - s.y) > 0.36) for (const o of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const x = q.x - q.dz * o, z = q.z + q.dx * o, g = zone.groundAt(x, z, s.y); if (Math.abs(g - s.y) < 0.3) { p.x = q.x = x; p.z = q.z = z; y = g; s.hits++; break; } }
-    s.y = y; if (e > 0) { zone.resolve(p, r0, s.y, 1.6); const d = Math.hypot(p.x - q.x, p.z - q.z); if (d > 0.02 && d < 1.3) s.hits++; else { p.x = q.x; p.z = q.z; } }
+    s.y = y; if (e > 0) { zone.resolve(p, r0, s.y, 1.6); const d = Math.hypot(p.x - q.x, p.z - q.z); if (d > 0.02 && d < 1.3) {
+      s.hits++;
+      /* a thin post met in the middle was passed first on one side and then on the other: whichever side it was begun on is kept to */
+      const side = Math.sign((p.x - q.x) * -q.dz + (p.z - q.z) * q.dx) || 1; if (s.side && s.m - s.sideAt < 1.2 && side !== s.side) for (const o of [0.35, 0.5, 0.7, 0.9]) { const x = q.x - q.dz * o * s.side, z = q.z + q.dx * o * s.side; if (zone.clearAt(x, z, s.y, 0.3, null, r0)) { p.x = x; p.z = z; break; } } else s.side = side; s.sideAt = s.m;
+    } else { p.x = q.x; p.z = q.z;
+      /* deep in something: past it on the nearer side that is clear and level (it was walked through; Session 3768) */
+      if (d >= 1.3) for (const o of [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]) { const x = q.x - q.dz * o, z = q.z + q.dx * o; if (Math.abs(zone.groundAt(x, z, s.y) - s.y) < 0.3 && zone.clearAt(x, z, s.y, 0.3, null, r0)) { p.x = x; p.z = z; s.hits++; break; } } } }
     s.out.push([p.x, p.z]); s.m += 0.35;
   }
   return false;
