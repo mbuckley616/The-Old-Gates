@@ -47,6 +47,8 @@ for (let i = 0; i < 8; i++) {
   NEW['walkw' + i] = W({ tunic: CLOTH[i], hairStyle: ['bun', 'tail', 'long', 'bun'][i % 4], trim: TIE[i], wear: { sash: TIE[i], ...(i % 3 === 1 ? { straw: STRAW } : i % 4 === 2 ? { kerchief: BONE } : {}) }, bulk: 0.9 + (i % 3) * 0.06 });
   NEW['walkm' + i] = (i % 3 === 0 ? Q : M)({ tunic: CLOTH[(i + 3) % 8], trim: TIE[(i + 5) % 8], wear: { sash: TIE[(i + 5) % 8], ...(i % 3 === 1 ? { straw: STRAW2 } : i % 4 === 2 ? { felt: 0x9a7a52 } : i === 3 ? { cap: 0x7a4630 } : {}) }, beard: i % 2 === 1, grey: i === 6, robe: i === 6, bulk: 0.98 + (i % 3) * 0.06 });
 }
+/* bare arms come out of a wide sleeve: linen for most, for the rest the gown's own cloth. Porters, dockers and washers go without */
+{ let i = 0; for (const k in NEW) { const o = NEW[k]; if (o.bare && !o.child && !/^(porter|docker|washer|sailor3|baker)/.test(k)) o.wear = { ...o.wear, puff: i++ % 3 === 1 ? o.tunic : [WHITE, BONE][i % 2] }; } }
 /* as cloth that has been in the sun: a little greyer and darker than the names above */
 const sun = (c) => { const r = c >> 16, g = (c >> 8) & 255, b = c & 255, l = r * 0.3 + g * 0.59 + b * 0.11, f = (v) => Math.round((v + (l - v) * 0.3) * 0.9); return (f(r) << 16) | (f(g) << 8) | f(b); };
 for (const k in NEW) { const o = NEW[k]; if (!k.startsWith('footman')) { o.tunic = sun(o.tunic); for (const w in o.wear) if (w !== 'straw') o.wear[w] = sun(o.wear[w]); } }

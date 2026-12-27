@@ -52,8 +52,16 @@ export class Coastfolk extends Townsfolk {
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
      over other ground, and a stair, a bridge or the palace's road is not to be told from what lies under it by the land's height */
   footing(c, x, z, y) {
-    if (y !== null || c.stay || !c.leg || c.m < 1.2 || c.left < 1.2) return super.footing(c, x, z, y); const r = c.leg.r, A = this.at[c.leg.from]; along(r, 0, _w); let h = this.stand(_w.x, _w.z, A);
-    for (let m = 0.4; m < c.m; m += 0.4) { along(r, m, _w); h = this.lend(_w.x, _w.z, () => this.zone.groundAt(_w.x, _w.z, h)); } return this.zone.groundAt(x, z, h);
+    if (y === null && !c.stay && c.leg && c.m >= 1.2 && c.left >= 1.2) {
+      const r = c.leg.r, A = this.at[c.leg.from]; along(r, 0, _w); y = this.stand(_w.x, _w.z, A);
+      for (let m = 0.4; m < c.m; m += 0.4) { along(r, m, _w); y = this.lend(_w.x, _w.z, () => this.ground(_w.x, _w.z, y)); }
+    }
+    const h = super.footing(c, x, z, y); return y !== null && h < y - 0.5 ? this.ground(x, z, y) : h;
+  }
+  /* two floors laid side by side may leave a hand's breadth between them: nobody goes down it */
+  ground(x, z, y) {
+    const Z = this.zone, h = Z.groundAt(x, z, y); if (h > y - 0.45) return h; let k = h;
+    for (let a = 0; a < 4; a++) k = Math.max(k, Z.groundAt(x + (a === 0 ? 0.3 : a === 1 ? -0.3 : 0), z + (a === 2 ? 0.3 : a === 3 ? -0.3 : 0), y)); return k;
   }
   seat(c) { if (!c.there || !c.spot) return null; return c.spot.kneel ? 0 : c.spot.edge !== undefined ? c.spot.edge : c.spot.seat !== undefined ? c.spot.seat : super.seat(c); }
   rest(c) {
