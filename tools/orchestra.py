@@ -7,6 +7,7 @@ of each note it needs, brings each to one level, and writes a small mono mp3 at 
 
     python3 tools/orchestra.py <folder of the library's wavs> sounds/orchestra
     python3 tools/orchestra.py <folder> sounds/orchestra winds     only the fifteen woodwind notes (Session 3494)
+    python3 tools/orchestra.py <folder> sounds/orchestra coast     the Gilded Coast's seventeen (Session 3733), from VCSL and FreePats
     python3 tools/orchestra.py <folder> sounds/orchestra town      only the fiddle's four and the small drum's two (Session 3523)
 """
 import sys, os, subprocess, numpy as np
@@ -31,28 +32,54 @@ WINDS += [(f'ob{m}', f'Woodwinds_Oboe_Vib_Oboe_Vib_{n}_v1_Main.wav', 'wind') for
 # violin, whose names are the notes' own), and a small drum struck, two takes
 TOWN = [(f'fid{m}', f'Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_{n}_f.wav', 'fiddle') for m, n in [(55, 'G3'), (64, 'E4'), (72, 'C5'), (81, 'A5')]]
 TOWN += [('taba', 'VSCO_1_Percussion_drums_tenor_tenor_lower_tenor_mf_1.wav', 'tabor'), ('tabb', 'VSCO_1_Percussion_drums_tenor_tenor_lower_tenor_mf_2.wav', 'tabor')]
+# the Gilded Coast's players (Session 3733; src/core/coast-scores.js), from two other libraries, both CC0 1.0: a harpsichord
+# and a concert harp (Versilian Community Sample Library, github.com/sgossner/VCSL), and a Hohner button accordion recorded
+# by Jeff Stauffer (FreePats, github.com/freepats/button-accordion-HN). The folder given is one that holds both, laid
+# out as they come. The number is the note as measured; the last field, where there is one, is by how many cents the
+# recording stands off it, put right here
+Q = 'vcsl/Chordophones/Zithers/Harpsichord, French/Sustains/Harpsi2_Normal_'; Z = 'vcsl/Chordophones/Composite Chordophones/Concert Harp/KSHarp_'; A = 'acc/Button Accordion HN '
+COAST = [(f'hc{m}', f'{Q}{n}_rr1_Main.wav', 'quill') for m, n in [(38, 'D1'), (46, 'A#1'), (54, 'F#2'), (62, 'D3'), (70, 'A#3'), (78, 'F#4')]]
+COAST += [(f'sq{m}', f'{A}{n}.flac', 'reed', c) for m, n, c in [(47, 'B3', 18), (55, 'G4', 20), (62, 'D5', 24), (67, 'G5', 17), (72, 'C6', 20), (76, 'E6', 22)]]
+COAST += [(f'hp{m}', f'{Z}{n}_mf1.wav', 'string') for m, n in [(45, 'A2'), (55, 'G3'), (62, 'D4'), (69, 'A4'), (76, 'E5')]]
 #        seconds kept, lead-in, fade out, level (rms of the held part, or the peak for a struck one)
-KIND = {'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'wind': (3.8, 0.03, 0.4, ('rms', 0.1)), 'fiddle': (3.4, 0.012, 0.35, ('rms', 0.1)), 'tabor': (0.9, 0.002, 0.35, ('peak', 0.7)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
+KIND = {'quill': (2.6, 0.002, 0.7, ('peak', 0.7)), 'reed': (9, 0.02, 0.2, ('rms', 0.1)), 'string': (3.6, 0.004, 1.2, ('peak', 0.7)), 'sus': (4.4, 0.02, 0.4, ('rms', 0.1)), 'wind': (3.8, 0.03, 0.4, ('rms', 0.1)), 'fiddle': (3.4, 0.012, 0.35, ('rms', 0.1)), 'tabor': (0.9, 0.002, 0.35, ('peak', 0.7)), 'brass': (3.4, 0.01, 0.35, ('rms', 0.1)), 'short': (1.0, 0.004, 0.25, ('peak', 0.7)),
         'shorter': (0.6, 0.004, 0.15, ('peak', 0.7)), 'drum': (2.4, 0.002, 0.8, ('peak', 0.8)), 'boom': (1.7, 0.002, 0.6, ('peak', 0.8)), 'roll': (4.2, 0, 0.5, ('rms', 0.12))}
 
 def load(p):
     raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).copy()
 
+def turn(y, name):
+    """A reed does not begin and end as a bow does: its note is held by going round a piece of itself. The piece is the one, of
+    half a second or so, whose two ends are most alike; its end is crossed into what comes before its beginning, and it is written out twice, so
+    that going round anywhere past the first join is the same as not going round. Prints the row for `ROUND` (src/core/orchestra.js)"""
+    w = int(0.12 * SR); best = (-1, 0, 0); on = int(np.argmax(np.abs(y) > 0.02 * np.abs(y).max()))
+    for a in range(int(0.45 * SR), len(y) - int(0.5 * SR) - w, int(0.02 * SR)):
+        k = y[a - w:a]; b0 = a + int(0.4 * SR); tail = y[b0 - w:]; m = len(tail) - w
+        if m < 10: break
+        c = np.correlate(tail, k, 'valid'); e = np.convolve(tail ** 2, np.ones(w), 'valid'); r = c / np.sqrt(e * np.sum(k ** 2) + 1e-9); i = int(np.argmax(r))
+        if r[i] > best[0] + 0.002: best = (float(r[i]), a, b0 + i)
+    r, a, b = best; k = np.linspace(0, 1, w); lp = y[a:b].copy(); lp[-w:] = y[b - w:b] * (1 - k) + y[a - w:a] * k
+    lvl = np.sqrt(np.mean(lp ** 2)); print(f'  {name}: round from {(a - on) / SR:.3f} for {(b - a) / SR:.5f} s, its ends alike {r:.3f}')
+    return np.concatenate([y[:a], lp, lp, lp[:int(0.15 * SR)]])
+
 def main(src, out, which=SET):
     total = 0
-    for name, file, kind in which:
+    for name, file, kind, *off in which:
         secs, lead, fade, (how, level) = KIND[kind]
-        x = load(os.path.join(src, file)); pk = np.abs(x).max()
+        x = load(os.path.join(src, file))
+        if off: r = 2 ** (off[0] / 1200); x = np.interp(np.arange(0, len(x) - 1, 1 / r), np.arange(len(x)), x).astype(np.float32)   # sharp by so much: played that much slower
+        pk = np.abs(x).max()
         on = 2 * SR if kind == 'roll' else max(0, int(np.argmax(np.abs(x) > 0.06 * pk) - lead * SR))
         y = x[on:on + int(secs * SR)].copy(); n = len(y)
         if kind == 'roll': y[:int(0.03 * SR)] *= np.linspace(0, 1, int(0.03 * SR))
-        f = int(fade * SR); y[n - f:] *= np.linspace(1, 0, f) ** 2
+        f = 1 if kind == 'reed' else int(fade * SR); y[n - f:] *= np.linspace(1, 0, f) ** 2
         y *= level / (np.sqrt(np.mean(y[int(0.3 * SR):int(0.6 * n)] ** 2)) if how == 'rms' else np.abs(y).max())
         if np.abs(y).max() > 0.95: y *= 0.95 / np.abs(y).max()
+        if kind == 'reed': y = turn(y, name); n = len(y)
         dst = os.path.join(out, name + '.mp3')
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind in ('wind', 'fiddle') else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind in ('wind', 'fiddle', 'reed') else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
         total += os.path.getsize(dst); print(f'{name:8s} {n / SR:4.1f}s peak {np.abs(y).max():.2f} {os.path.getsize(dst):6d}')
     print(len(which), 'files', total, 'bytes')
 
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2], WINDS if sys.argv[3:] == ['winds'] else TOWN if sys.argv[3:] == ['town'] else SET)
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], WINDS if sys.argv[3:] == ['winds'] else TOWN if sys.argv[3:] == ['town'] else COAST if sys.argv[3:] == ['coast'] else SET)

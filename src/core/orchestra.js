@@ -45,6 +45,10 @@ export const SEATS = {
   /* a town's players (Session 3523: Hearthwick's music, core/town-scores.js): one fiddle and a small drum */
   fid:   { pan: -0.22, wet: 0.45, level: 0.95 },
   tab:   { pan: 0.26,  wet: 0.35, level: 0.8 },
+  /* the Gilded Coast's (Session 3733: core/coast-scores.js): a harpsichord, a squeezebox, and a concert harp that is a real one */
+  hc:    { pan: 0.12,  wet: 0.4,  level: 0.7 },
+  sq:    { pan: -0.06, wet: 0.22, level: 0.95 },
+  hp:    { pan: -0.2,  wet: 0.75, level: 0.9 },
 };
 /* the recorded notes each section has, by MIDI number (a file is the section's name and the number; a short cello
    note has two takes, played turn about, so that a repeated note is never the same stroke twice) */
@@ -61,6 +65,11 @@ const isWind = (k) => k in WINDS;
    their own again (`record(ctx, 'town')`), asked for only by a town's music */
 export const TOWN = { fid: [55, 64, 72, 81] };
 const TOWN_ONE = ['taba', 'tabb'];
+/* the Gilded Coast's players (seventeen files, 233 KB; Session 3733): a harpsichord and a harp, plucked, and a button accordion,
+   held. A set of their own (`record(ctx, 'coast')`), asked for only by that region's music. A reed is held by going round a
+   piece of its note (`ROUND`: from how far in, and how long, in seconds, as tools/orchestra.py cut them), never by bowing it again */
+export const COAST = { hc: [38, 46, 54, 62, 70, 78], sq: [47, 55, 62, 67, 72, 76], hp: [45, 55, 62, 69, 76] };
+const ROUND = { 47: [0.81, 0.61034], 55: [1.48, 0.57812], 62: [0.485, 0.55206], 67: [0.665, 0.41553], 72: [0.542, 0.47872], 76: [0.79, 0.43853] };
 export const HALL = { secs: 3.1, gap: 0.022, floor: 170, level: 0.5 };
 
 /* the hall: a few early returns from its walls, then stereo noise under a fall whose top goes first; nothing under
@@ -108,14 +117,15 @@ export function stage(ctx, out, key = 'battle', into = null) {
 
 /* The recorded notes on a context: asked for once, all together. `ready` when every one has come; `failed` if one
    never does, and then the coded instruments play for good */
-const sets = new WeakMap(), windSets = new WeakMap(), townSets = new WeakMap();
-const setFor = (k) => (isWind(k) ? windSets : k in TOWN || k === 'tab' ? townSets : sets);
+const sets = new WeakMap(), windSets = new WeakMap(), townSets = new WeakMap(), coastSets = new WeakMap();
+const setFor = (k) => (k in COAST ? coastSets : isWind(k) ? windSets : k in TOWN || k === 'tab' ? townSets : sets);
 export function record(ctx, which = 'orchestra') {
-  const map = which === 'winds' ? windSets : which === 'town' ? townSets : sets;
+  const map = which === 'winds' ? windSets : which === 'town' ? townSets : which === 'coast' ? coastSets : sets;
   let T = map.get(ctx); if (T) return T;
   map.set(ctx, T = { ready: false, failed: false, bufs: new Map(), bytes: 0 });
   const names = [];
   if (which === 'winds') { for (const [k, list] of Object.entries(WINDS)) for (const m of list) names.push(k + m); }
+  else if (which === 'coast') { for (const [k, list] of Object.entries(COAST)) for (const m of list) names.push(k + m); }
   else if (which === 'town') { for (const [k, list] of Object.entries(TOWN)) for (const m of list) names.push(k + m); names.push(...TOWN_ONE); }
   else { for (const [k, list] of Object.entries(RECORDED.notes)) for (const m of list) for (const t of RECORDED.takes[k] || ['']) names.push(k + m + t);
   names.push(...RECORDED.one); }
@@ -133,7 +143,7 @@ export function record(ctx, which = 'orchestra') {
 export const recorded = (ctx) => !!sets.get(ctx)?.ready;
 function take(S, k, midi) {
   const T = setFor(k).get(S.ctx); if (!T || !T.ready) return null;
-  const list = RECORDED.notes[k] || WINDS[k] || TOWN[k], tuned = RECORDED.tuned[k]; let near = list[0];
+  const list = RECORDED.notes[k] || WINDS[k] || TOWN[k] || COAST[k], tuned = RECORDED.tuned[k]; let near = list[0];
   for (const m of list) if (Math.abs((tuned ? tuned[m] : m) - midi) < Math.abs((tuned ? tuned[near] : near) - midi)) near = m;
   const takes = RECORDED.takes[k], e = T.bufs.get(k + near + (takes ? takes[S.turn++ % takes.length] : ''));
   return e ? { ...e, rate: 2 ** ((midi - (tuned ? tuned[near] : near)) / 12), near } : null;
@@ -321,6 +331,22 @@ function pluckBuf(S, midi) {
 function harp(S, t, midi, dur, vel) {
   const n = note(S, S.seat.harp.in, t, t + 2.7), p = play(S, n.g, pluckBuf(S, midi), t, vel ** 1.3 * 0.42); n.srcs.push(p.src); return n;
 }
+/* ── the Gilded Coast's three ── recorded, or not themselves at all: until their notes have come, or if they never do, the two that
+   are plucked are the harp above, and the squeezebox's line is an oboe's */
+function plucked(S, k, t, midi, dur, vel) {
+  const e = take(S, k, midi); if (!e) return harp(S, t, midi, dur, vel);
+  /* a harpsichord's damper falls as the key comes up; a harp's string is left to ring. A quill plucks as hard however the key is struck, so there `vel` is only how near it is */
+  const quill = k === 'hc', whole = (e.buf.duration - e.skip) / e.rate, len = Math.min(whole, quill ? Math.max(0.12, dur) + 0.16 : 3.6), n = note(S, S.seat[k].in, t, t + len), p = play(S, n.g, e, t, vel ** 1.3 * 0.6);
+  if (len < whole) { p.g.gain.setValueAtTime(vel ** 1.3 * 0.6, t + len - 0.15); p.g.gain.linearRampToValueAtTime(0, t + len); } p.src.stop(t + len + 0.02); n.srcs.push(p.src); return n;
+}
+function reed(S, t, midi, dur, vel, o = {}) {
+  const e = take(S, 'sq', midi); if (!e) return held(S, 'ob', t, Math.max(58, midi), dur, vel, o);
+  const ctx = S.ctx, a = o.a ?? 0.035, r = o.r ?? 0.09, end = t + dur + r, n = note(S, S.seat.sq.in, t, end), R = ROUND[e.near], v = vel ** 1.3, p = play(S, n.g, e, t, 0), g = p.g.gain;
+  p.src.loop = true; p.src.loopStart = e.skip + R[0] + 0.1; p.src.loopEnd = p.src.loopStart + R[1];
+  /* the bellows: a note leans a little as it begins and gives a little before it ends */
+  g.setValueAtTime(0, t); g.linearRampToValueAtTime(v, t + a); g.linearRampToValueAtTime(v * 0.82, t + Math.max(a + 0.01, dur * 0.5)); g.linearRampToValueAtTime(v * (o.swell || 0.9), t + Math.max(a + 0.02, dur)); g.linearRampToValueAtTime(0, end);
+  p.src.stop(end + 0.03); n.srcs.push(p.src); return n;
+}
 /* ── a bell ── the gate's own (audio.js, GATE_BELL): a bar's partials and a bell's, mixed */
 const BELL = [1, 2.76, 0.5, 5.4, 1.19];
 function bell(S, t, midi, dur, vel) {
@@ -340,9 +366,11 @@ export function sound(S, ins, t, midi, dur, vel, o) {
     case 'tp': case 'bd': return drum(S, ins, t, midi, dur, vel);
     case 'roll': return roll(S, t, midi, dur, vel);
     case 'choir': return choir(S, t, midi, dur, vel);
+    case 'hc': case 'hp': return plucked(S, ins, t, midi, dur, vel);
+    case 'sq': return reed(S, t, midi, dur, vel, o);
     case 'harp': return harp(S, t, midi, dur, vel);
     case 'bell': return bell(S, t, midi, dur, vel);
     default: return null;
   }
 }
-export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob', 'fid', 'tab'];
+export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob', 'fid', 'tab', 'hc', 'sq', 'hp'];
