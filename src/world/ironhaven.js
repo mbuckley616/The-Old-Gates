@@ -85,7 +85,10 @@ const SHORELINE = closed(LAKE, 10).map(([x, z], i, P) => {
   return [x + (tz / tl) * n, z - (tx / tl) * n];
 });
 const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-const ringDist = (x, z, pts) => { let b = 1e18; for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; b = Math.min(b, ex * ex + ez * ez); } return Math.sqrt(b); };
+/* (the side that was nearest last time is asked first, and one whose own box is farther off than the best so far is passed over: the same
+   answer, and the lake's field in a fifth of the time; Session 3745) */
+const SIDES = new Map(), sidesOf = (pts) => { let S = SIDES.get(pts); if (!S) { S = { last: 0, box: pts.map((a, i) => { const q = pts[(i + 1) % pts.length]; return [Math.min(a[0], q[0]), Math.max(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[1], q[1])]; }) }; SIDES.set(pts, S); } return S; };
+const ringDist = (x, z, pts) => { const S = sidesOf(pts), n = pts.length, from = S.last; let b = 1e18; for (let k = 0; k < n; k++) { const i = (from + k) % n, B = S.box[i], ox = B[0] - x > 0 ? B[0] - x : x - B[1] > 0 ? x - B[1] : 0, oz = B[2] - z > 0 ? B[2] - z : z - B[3] > 0 ? z - B[3] : 0; if (ox * ox + oz * oz > b * 1.000001 + 1e-9) continue; const a = pts[i], q = pts[(i + 1) % n], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; const e2 = ex * ex + ez * ez; if (e2 < b) { b = e2; S.last = i; } } return Math.sqrt(b); };
 const signed = (x, z, pts) => (inPoly(x, z, pts) ? -1 : 1) * ringDist(x, z, pts);
 const LF = { x0: -880, z0: -340, cell: 4, nx: 0, nz: 0, d: null, far: 280 };
 /* (a row at a time, for the region's `begin`: a quarter of a second in one piece; Session 3587. The grid is `LF.d` when it is whole) */
