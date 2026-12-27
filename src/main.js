@@ -228,7 +228,7 @@ async function boot() {
       }
       /* and one who fights beside you shoulders them, and you, as they do each other */
       const al = G.ally;
-      if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll') apart(al, p); }
+      if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll') al.shoulder(p, dt, apart); /* he is the one who gives way (Session 3769) */ }
     } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);
