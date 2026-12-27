@@ -141,10 +141,12 @@ export function cloakFor(rig, spec) {
   const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
   /* six columns of cloth, from behind the left shoulder round the back to behind the right, each hung just under the yoke's edge */
   for (let i = 0; i < 6; i++) { const a = A0 + (A1 - A0) * i / 5, p = at(a, 0.96); p[1] -= 0.004; pins.push({ p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }); }
+  /* and it is sewn on under the yoke all along that edge, a finger in from it and a little below (cape.js, `lay`; Session 3701) */
+  const seam = (u) => { const p = at(A0 + (A1 - A0) * u, 0.92), l = Math.hypot(p[0], p[2]) || 1; p[0] -= p[0] / l * 0.003; p[2] -= p[2] / l * 0.003; p[1] -= 0.004; return { p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }; };
   const heat = { w: 1 }, kind = spec.cloak;
   const pic = (w) => picture(kind, k, w);
   const paint = (u, v, x, y, last) => { return _white.setRGB(1, 1, 1).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
-  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, map: pic(1), pins, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
+  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, map: pic(1), pins, seam, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
   /* the yoke is the colour the cloth has at its top, there, and the front the same */
   cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false, 1); return c.isColor ? c.clone() : hx(c); });
   cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 4) / 4; if (w !== heat.w) { heat.w = w; cape.mesh.material.map = pic(w); } }; return cape;
