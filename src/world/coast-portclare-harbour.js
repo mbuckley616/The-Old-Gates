@@ -104,15 +104,16 @@ export const theShip = () => ship;
 
 export const LAMPS = [];                      /* the quays' own lamps: [x, y, z], lit ones */
 export const STEPS = [], STEPS_TOP = [];      /* the foot of each flight into the water, and its head: [x, y, z] */
-export function buildHarbour(g, zone) {
+export function* buildHarbour(g, zone) {
   LAMPS.length = STEPS.length = STEPS_TOP.length = 0; const M = new Stone(3724, zone), D = new Stone(37241, zone), T = new Stone(37242, zone), F = new Stone(37243, zone), R = rng('coast:portclare:harbour');
   strip(M, EDGE, off(EDGE, 6), () => QUAY, false);
   /* the edge's own long stones, some of them sunk or gone */
   { const O = off(EDGE, 0.45); for (let i = 1; i < O.length; i++) { const [ux, uz, l] = dirOf(O[i - 1], O[i]), n = Math.floor(l / 2.1), yaw = yawOf(O[i - 1], O[i]); for (let k = 0; k < n; k++) { if (R() < 0.12) continue; const t = (k + 0.5) / n; M.ink(C.coping, S, 0.16).box(O[i - 1][0] + ux * l * t, QUAY + R.range(-0.06, 0.02), O[i - 1][1] + uz * l * t, l / n / 2 - 0.03, 0.09, 0.42, yaw + R.range(-0.012, 0.012)); } } }
   /* the piers */
-  for (const p of PIERS) { const [ux, uz] = dirOf(p.a, p.b), n = [-uz, ux], q = (v, s) => [v[0] + n[0] * s * p.half, v[1] + n[1] * s * p.half], a0 = [p.a[0] - ux * 0.5, p.a[1] - uz * 0.5]; strip(M, [q(a0, -1), q(p.b, -1)], [q(a0, 1), q(p.b, 1)], () => QUAY + 0.02); const V = (v, h) => [v[0], h, v[1]], e = q(p.b, -1), f = q(p.b, 1); M.ink(C.wall, B, 0.06).quad(V(f, DEEP), V(e, DEEP), V(e, QUAY), V(f, QUAY), 0.5, 0.5, 1, 1); M.quad(V(e, DEEP), V(f, DEEP), V(f, QUAY), V(e, QUAY), 0.5, 0.5, 1, 1); }
+  yield; for (const p of PIERS) { const [ux, uz] = dirOf(p.a, p.b), n = [-uz, ux], q = (v, s) => [v[0] + n[0] * s * p.half, v[1] + n[1] * s * p.half], a0 = [p.a[0] - ux * 0.5, p.a[1] - uz * 0.5]; strip(M, [q(a0, -1), q(p.b, -1)], [q(a0, 1), q(p.b, 1)], () => QUAY + 0.02); const V = (v, h) => [v[0], h, v[1]], e = q(p.b, -1), f = q(p.b, 1); M.ink(C.wall, B, 0.06).quad(V(f, DEEP), V(e, DEEP), V(e, QUAY), V(f, QUAY), 0.5, 0.5, 1, 1); M.quad(V(e, DEEP), V(f, DEEP), V(f, QUAY), V(e, QUAY), 0.5, 0.5, 1, 1); }
   /* the arms, their wall on the sea's side with the storms' gaps in it, and a round end under each bend */
   for (const [P, sg] of [[NORTH_ARM, 1], [SOUTH_ARM, -1]]) {
+    yield;
     const [bx, bz] = dirOf(P[0], P[1]), Q = [[P[0][0] - bx * 8, P[0][1] - bz * 8], ...P], inn = off(Q, ARM.half * sg), out = off(Q, -ARM.half * sg); strip(M, inn, out, armY);   /* begun 8 m back, under the quay: or the pool's cut lies open between the two */
     const W = off(P, -(ARM.half - 0.55) * sg); for (let i = 1; i < W.length; i++) { const [ux, uz, l] = dirOf(W[i - 1], W[i]), yaw = yawOf(W[i - 1], W[i]), n = Math.round(l / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = W[i - 1][0] + ux * l * t, z = W[i - 1][1] + uz * l * t; if (i === W.length - 1 && Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 1.6) continue; if (i === 1 && k < 2) continue; const h = R() < 0.13 ? R.range(0.25, 0.6) : R.range(1.35, 1.5); M.ink(C.wall, B, 0.08).block(x, armY(i === 1 ? t * 0.5 : 1) - 0.4, ARM.top + h, z, l / n / 2 + 0.01, 0.5, yaw, { high: true, skip: 2 }); } }
     /* stone tipped along its foot, for the sea to spend itself on */

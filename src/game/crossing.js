@@ -32,7 +32,7 @@ export const GATES = { vale: 1300, coast: 1250 };
 /* metres: from where the mist begins to where it is whole; how far from the line she must be before that mist can take her again.
    Seconds: at the most how fast it thickens, and how long it is in lifting. `thick`: how much of what is a metre further off it hides */
 export const MIST = { deep: 90, clear: 150, up: 2.6, down: 5, thick: 0.0165 };
-const EASE = 8, REST = 1.6;   /* `REST`: seconds between one long piece of the next coast and the next, while she is still far from it */
+const EASE = 8, REST = 0.4, LONG = 20;   /* `REST`: seconds between one piece of the next coast longer than `LONG` ms and the next, while she is still far from it */
 /* the ways of hiding the change that were tried beside the mist (`Crossing.how`, for a check; the devlog has what each came to) */
 const HOW = { mist: { line: 0 }, squall: { line: 0, thick: 0.012, up: 9, down: 9, deep: 200 }, horizon: { line: 900, thick: 0 } };
 
@@ -94,7 +94,12 @@ export const Crossing = {
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
     const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 0) return false;
-    const t0 = performance.now(), most = near > 0 ? 3 : 60; let t = t0; do { const r = w.gen.next(); if (r.done) { w.done = true; break; } const q = r.value, m = performance.now(); if (q && q.isObject3D) G.post.warm(q, G.camera, G.scene); const n = performance.now(); if (n - t > 12) { w.long.push([q.name || q, Math.round(m - t), Math.round(n - m)]); w.rest = REST; } t = n; } while (t - t0 < most); this.long = w.long;
+    const t0 = performance.now(), most = near > 0 ? 3 : 60; let t = t0;
+    do {
+      let q; if (w.warm) { const r = w.warm.next(); q = r.value; if (r.done) w.warm = null; else if (q === 'wait') break; }   /* (the card is making its shaders: another frame) */
+      else { const r = w.gen.next(); if (r.done) { w.done = true; break; } q = r.value; if (q && q.isObject3D) { w.warm = G.post.warm(q, G.camera, G.scene); w.name = q.name; } }
+      const n = performance.now(); if (n - t > LONG) { w.long.push([typeof q === 'string' ? q : '', w.name || '', Math.round(n - t)]); w.rest = REST; } t = n; if (q === 'first' && near > 0) break;   /* (a card may finish a shader only as it is first drawn with: one a frame) */
+    } while (t - t0 < most); this.long = w.long;
     return w.done;
   },
 

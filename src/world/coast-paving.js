@@ -4,7 +4,8 @@
 
    ---- pave(g, zone, def) -> the mesh ----
    Lays paving on the land and names it `coast:<id>:paving`, which is all the footing it needs (coast-parts.js).
-     import { pave, stair } from './coast-paving.js';
+     import { drain } from '../core/util.js';
+import { pave, stair } from './coast-paving.js';
      pave(g, zone, { id: 'oldtown', kind: 'sett', within: [226, 480, -30, 290], steps: 0.3,
        ways: [{ pts: [[250, 34], [310, 62], [320, 130]], wide: 5 }, { pts: [[310, 62], [390, 74]], wide: 5 },
               { box: [340, 392, 96, 150], kind: 'slab', turn: 0.2 }],
@@ -107,7 +108,9 @@ class Ground {
 }
 const wetOf = (w) => (typeof w === 'function' ? w : typeof w === 'number' ? () => w : damp);
 
-export function pave(g, zone, def) {
+export const pave = (g, zone, def) => drain(paveSteps(g, zone, def));
+/* the same in steps, for a region made while another is played in (Session 3802) */
+export function* paveSteps(g, zone, def) {
   const { id, within, up = 0.07 } = def, ways = def.ways || [def], G = new Ground(), cuts = (def.cut || []).map(field), flights = [];
   if (!ways[0]) throw new Error('pave ' + id + ': no ways');
   /* where a street climbs too steeply to walk well, a stair, and no paving under it */
@@ -126,15 +129,15 @@ export function pave(g, zone, def) {
       const O = [], X = []; for (let i = 0; i < 3; i++) { const a = A[i], b = A[(i + 1) % 3]; if (a[2] <= 0) O.push(a); if ((a[2] < 0 && b[2] > 0) || (a[2] > 0 && b[2] < 0)) { const t = a[2] / (a[2] - b[2]), q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), 0]; O.push(q); X.push(q); } } const I = O.map((q) => vert(q[0], q[1])); for (let i = 1; i < I.length - 1; i++) if (I[0] !== I[i] && I[i] !== I[i + 1] && I[0] !== I[i + 1]) G.tri(I[0], I[i], I[i + 1]);
       if (X.length === 2 && F.f((X[0][0] + X[1][0]) / 2, (X[0][1] + X[1][1]) / 2) > -0.05) { const k = O.indexOf(X[0]), m = O.indexOf(X[1]); (k + 1) % O.length === m ? edge(X[0], X[1]) : edge(X[1], X[0]); } };
     /* on the land's own triangles, cut finer: so it lies level with what is under it everywhere */
-    const x0 = Math.floor(B[0] / c), x1 = Math.ceil(B[1] / c), z0 = Math.floor(B[2] / c), z1 = Math.ceil(B[3] / c), nx = x1 - x0 + 1, V = new Float32Array(nx * (z1 - z0 + 1)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) V[(j - z0) * nx + i - x0] = at0(i * c, j * c);
-    for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const v = (a, b) => V[(j + b - z0) * nx + i + a - x0], hi = Math.max(v(0, 0), v(1, 0), v(0, 1), v(1, 1)), lo = Math.min(v(0, 0), v(1, 0), v(0, 1), v(1, 1)); if (lo > c * 1.5) continue;
+    const x0 = Math.floor(B[0] / c), x1 = Math.ceil(B[1] / c), z0 = Math.floor(B[2] / c), z1 = Math.ceil(B[3] / c), nx = x1 - x0 + 1, V = new Float32Array(nx * (z1 - z0 + 1)); for (let j = z0; j <= z1; j++) for (let i = (j & 31 || (yield), x0); i <= x1; i++) V[(j - z0) * nx + i - x0] = at0(i * c, j * c);
+    yield; for (let j = z0; j < z1; j++) for (let i = (j & 15 || (yield), x0); i < x1; i++) { const v = (a, b) => V[(j + b - z0) * nx + i + a - x0], hi = Math.max(v(0, 0), v(1, 0), v(0, 1), v(1, 1)), lo = Math.min(v(0, 0), v(1, 0), v(0, 1), v(1, 1)); if (lo > c * 1.5) continue;
       /* and an edge cut finer again, so that a corner is a corner and a round is round */
       const M = c * 2, W1 = M + 1, fine = FINE; fine.fill(NaN, 0, W1 * W1); const sub = (a, b) => { const k = b * W1 + a; let v = fine[k]; if (v !== v) v = fine[k] = at0(i * c + a * 0.5, j * c + b * 0.5); return v; };   /* (each corner of the finer squares is asked once, though four of them share it; Session 3771) */
       const off = (s, t) => Math.abs(sub(s * M, t * M) - lerp(lerp(v(0, 0), v(1, 0), s), lerp(v(0, 1), v(1, 1), s), t)) > 0.05, n = hi < -c * 0.72 || !(off(0.5, 0.5) || off(0.5, 0) || off(0, 0.5) || off(1, 0.5) || off(0.5, 1)) ? 1 : c * 2, e = c / n; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = (s, t) => { const x = i * c + (a + s) * e, z = j * c + (b + t) * e; return [x, z, n === 1 ? v(s, t) : sub(a + s, b + t)]; }, A = q(0, 0), B2 = q(1, 0), D = q(0, 1), E = q(1, 1); tri([A, D, B2]); tri([B2, D, E]); } }
     over.push(Object.assign(w, {}) && { F, w });
   }
-  const m = G.mesh('coast:' + id + ':paving'); g.add(m); m.stairs = []; m.trouble = [];
-  if (flights.length) { const S = new Ground(); for (const F of flights) m.trouble.push(...flight(S, zone, { pts: F.pts, wide: F.w.wide, kind: F.w.kind || def.kind || 'sett', wet: F.w.wet ?? def.wet, up, within }).trouble); const q = S.mesh('coast:' + id + ':stair'); if (S.i.length) { g.add(q); m.stairs.push(q); } }
+  yield; const m = G.mesh('coast:' + id + ':paving'); g.add(m); m.stairs = []; m.trouble = [];
+  if (flights.length) { const S = new Ground(); yield; for (const F of flights) { m.trouble.push(...flight(S, zone, { pts: F.pts, wide: F.w.wide, kind: F.w.kind || def.kind || 'sett', wet: F.w.wet ?? def.wet, up, within }).trouble); yield; } const q = S.mesh('coast:' + id + ':stair'); if (S.i.length) { g.add(q); m.stairs.push(q); } }
   return m;
 }
 
