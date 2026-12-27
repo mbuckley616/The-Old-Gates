@@ -48,7 +48,7 @@ export const Sands = {
   asleep() {
     if (sleeping || !zone) return; lift(); sleeping = true; const y = heightAt(AT.x, AT.z) - 2.2, c = Math.cos(AT.yaw), s = Math.sin(AT.yaw), at = (x, z) => [AT.x + x * c + z * s, AT.z - x * s + z * c];
     for (let z = 0; z < 23; z += 1.5) { const w = Math.max(half(z), half(z + 1.5)) * 0.99, [x1, z1] = at(0, z + 0.75), top = deckY(z) + y; if (w < 0.2) continue; box(x1, z1, w, 0.78, AT.yaw, y - 2, top - 0.12); floor(x1, z1, w * 0.96, 0.78, AT.yaw, (lx, lz) => y + deckY(z + 0.75 + lz) + 0.05 + lx * 0.07, true); for (const k of [1, -1]) { const [a, b] = at(k * w * 0.96, z + 0.75); box(a, b, 0.12, 0.78, AT.yaw, top - 0.2, top + 0.85); } }
-    const [x2, z2] = at(-0.2, 2.4); box(x2, z2, 3.9, 0.95, AT.yaw, y, y + 4.9); { const [a, b] = at(0, 0.55); box(a, b, 4, 0.9, AT.yaw, y, y + 3.6); } for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
+    const [x2, z2] = at(-0.2, 2.4); box(x2, z2, 3.9, 0.95, AT.yaw, y, y + 4.9); { const [a, b] = at(0, 0.25); box(a, b, 4, 1.25, AT.yaw, y, y + 3.6); } for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
   },
   rise() { lift(); sleeping = false; },
   /* on its side: the planks it lies on, the deck a wall with two doors in it, a gangway up to each and sand inside to go down by */
