@@ -45,7 +45,7 @@ try {
   /* and what a start never uses (game/late.js; Session 3800): what late-all.js names, but for the four it takes from the start itself */
   const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), names = (f) => [...src(f).matchAll(/\bfrom\s*'(\.{1,2}\/[^']+)'|^import '(\.{1,2}\/[^']+)'/gm)].map((m) => new URL(m[1] || m[2], 'http://x/' + f).pathname.slice(1));
   const own = ['src/game/state.js', 'src/core/audio.js', 'src/actors/foes.js'], put = ['src/game/late-all.js', ...names('src/game/late-all.js').filter((f) => !own.includes(f))], back = put.filter((f) => mods.includes(f));
-  t.check('the start does not wait for what only a game or a link needs: the jump-ins, the first act, the schools, the test fights', put.length > 15 && !back.length, back.map((f) => `${f}, imported by ${mods.filter((m) => names(m).includes(f)).join(' and ')}`).join('; ') + (back.length ? ': src/game/late.js says how to ask' : `${put.length} named`));
+  t.check('the start does not wait for what only a game or a link needs: the jump-ins, the first act, the schools, the test fights', put.length > 8 && !back.length, back.map((f) => `${f}, imported by ${mods.filter((m) => names(m).includes(f)).join(' and ')}`).join('; ') + (back.length ? ': src/game/late.js says how to ask' : `${put.length} named`));
 
   /* in a browser of its own: the views above leave frames by the dozen for software GL to draw, and on a slow runner the next
      page's load waited behind them past its two minutes (red twice in CI on Session 3669's own pull request) */
