@@ -30,8 +30,8 @@ const V3 = THREE.Vector3, I = ICE, W = Math.PI / 2, E = -Math.PI / 2, rnd = (a) 
 export const BEAST = 'coast:scarp:ice', FLAG = 'coast:scarp:ice:gone';
 /* seconds of its warning, of its turn and of its wait after the stone is touched; its pace, metres a second; how far from the end of its
    run it begins to pull up; what a blow takes, of the most health you have; how far out of its way is safe */
-export const RUN = { tell: 1.5, turn: 1.7, first: 3.2, again: 0.5, pace: 13, back: 6.5, brake: 3, front: 1.55, rear: 1.2, harm: 0.3, soft: 0.14, clear: 1.3, half: -612, flare: 0.5 };
-const POST = I.room.x - 0.9, FAR = I.meet.x + 0.3, STOP = I.room.x - 1.3;
+export const RUN = { tell: 1.5, turn: 1.7, first: 3.2, again: 0.5, pace: 13, back: 8, brake: 3, front: 1.55, rear: 1.2, harm: 0.3, soft: 0.1, clear: 1.3, half: -612, flare: 0.5 };
+const POST = I.room.x - 0.9, FAR = I.meet.x + 0.3, STOP = I.wall - 2.2;   /* its breast to the ice: there is no end of the chamber it does not reach */
 
 const { def, tone, hiss, filt, j } = KIT;
 def('ice_breath', 2.6, 0.5, (v, t, p) => { hiss(v, t, { buf: 'brown', f: 240 * p, to: 150 * p, q: 0.9, dur: 1.1, a: 0.4, hump: 1, vol: 0.7 }); hiss(v, t + 1.15, { buf: 'pink', f: 420 * p * j(), to: 190 * p, q: 0.8, dur: 1.3, a: 0.12, vol: 0.5 }); tone(v, t + 1.1, { type: 'sawtooth', f: 46 * p, to: 34 * p, dur: 1.1, a: 0.15, hump: 1, vol: 0.12, dest: filt(v, 'lowpass', 180, 1) }); });
@@ -44,6 +44,7 @@ def('ice_wind', 3.4, 0.7, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 300 * p * 
    `far` which end it is at or going to; `on` the stone has been touched */
 const R = { place: null, f: null, st: 'wait', t: 0, dir: -1, x: POST, z: I.z, y: I.y, yaw: W, v: 0, stop: FAR, on: false, onT: -9, tries: 0, met: null, breath: 0, scrape: 0, hush: -9, wash: null, idle: 0, slid: null, slick: null, flared: false, out: null, shards: null, wind: 4, drip: DRIPS.map((_, i) => i * 0.7), seen: false };
 export const IceRun = R;
+const SLIDE = 1.9;   /* how fast a body thrown down the ice comes to rest: it goes as far as the turning place, or nine metres */
 const gone = () => !!S.w.flags[FLAG];
 const to = (st) => { R.st = st; R.t = 0; };
 const waterNow = (p) => { const w = G.schoolsOf && G.schoolsOf.pw; return !!(G.schools && w && w.kind === 'flow' && p.iframe); };
@@ -51,7 +52,7 @@ const dodgeKey = () => (G.Input && G.Input.usedPad ? 'B' : 'Q');
 
 /* THE STONE. What touching it gives is the move itself, for good: `earnStone` of game/earned.js (Session 3809), which is not in yet.
    Until it is, the powers' test page is turned on with this one move chosen */
-let earn = () => { const c = G.schoolsOf; if (!c) return; S.c.schools = G.schools = true; S.c.schoolsBegin = { mix: true }; c.mix.chosen = true; c.mix.set = { sprint: null, jump: null, dodge: 'uisce', air: null }; };
+let earn = () => { const c = G.schoolsOf; if (!c) return; S.c.schools = true; G.schools = c; S.c.schoolsBegin = { mix: true }; c.mix.chosen = true; c.mix.set = { sprint: null, jump: null, dodge: 'uisce', air: null }; };
 export const setEarn = (fn) => { earn = fn; };
 function touch() {
   if (R.on || gone()) return; R.on = true; R.onT = G.t; R.tries = 0; earn(); say('ic_break', G.player.pos, 0.6); say('ice_stone', G.player.pos, 1);
@@ -88,7 +89,7 @@ function drive(f, dt) {
     R.v = 0; R.yaw = turnTo(R.yaw, want, dt, 6); breathe(dt, 0.7); R.scrape -= dt; if (R.scrape <= 0) { R.scrape = 0.48; say('ice_scrape', at(), 0.9); frost(R.x - Math.sin(R.yaw) * 1.2, R.y, R.z, 5, 0.7); }
     if (R.t >= RUN.tell) { to('go'); say('horse_snort', at(), 1); say('ic_creak', at(), 1); R.stop = R.dir > 0 ? STOP : room && R.on ? RUN.half : FAR; R.v = 2; }
   } else if (R.st === 'go') {
-    const left = (R.stop - R.x) * R.dir; R.v = damp(R.v, left < RUN.brake ? Math.max(1.5, RUN.pace * left / RUN.brake) : RUN.pace, left < RUN.brake ? 14 : 3.6, dt);
+    const left = (R.stop - R.x) * R.dir, brake = R.dir > 0 && R.on && R.met !== 'past' ? 0.7 : RUN.brake; R.v = damp(R.v, left < brake ? Math.max(1.5, RUN.pace * left / brake) : RUN.pace, left < brake ? 14 : 3.6, dt);
     /* in the chamber it bends to where you are: there is nowhere in it to stand aside */
     R.z = damp(R.z, R.dir > 0 && room && R.x > I.x1 - 6 ? I.z + clamp(pz - I.z, -1.1, 1.1) : I.z, 9, dt);
     if (R.dir > 0 && R.on && !R.flared && low) { const d = (px - R.x) - RUN.front; if (d > 0 && d < RUN.pace * RUN.flare) { R.flared = true; ICE_U.uGreen.value = 1.1; say('ice_stone', p.pos, 0.8); } }
@@ -120,12 +121,13 @@ function meet(f, p, room, hall) {
   const lesson = R.on && room, frac = lesson ? 0 : RUN.harm, d = { name: 'charge', dmg: frac * p.hpMax / f.power || 1e-6, post: 0, big: true, unblockable: true, parry: false, stop: 0.08, sfx: 'ic_slam' };
   let how = 'none'; const blow = () => (how = strike(f, p, d, { n: ++f.swingN, charge: 1 }, p.centre(new V3()), R.x - R.dir, R.z));
   if (water) { blow(); R.met = 'past'; if (R.dir > 0 && R.on) through(p); return; }
+  if (lesson) p.hp = Math.max(p.hp, 3);   /* a blow takes a point whatever it is, and none of these is the last */
   const got = canTake(p) ? seize(p, f, blow, 'held') : (blow(), null);
   if (lesson && !p.dead && !p.dying) p.hp = Math.max(1, p.hp - Math.min(0.2, RUN.soft * theirs()) * p.hpMax);
   const held = got || (how === 'none' && take(p, f, 'held'));   /* a power that stops the blow does not stop the weight behind it */
-  if (held) { p.pos.y += 0.35; if (room) fling(p, f, 4.5 * R.dir, 3.2, rnd(1)); else fling(p, f, -10, 4.6, 0); if (p.down) { p.down.lieFor = room ? 0.6 : 0.9; R.slid = { t: 0, v: room ? 0 : -7.5 }; } }
+  if (held) { p.pos.y += 0.35; if (room) fling(p, f, 4.5 * R.dir, 3.2, rnd(1)); else fling(p, f, -12, 4.6, 0); if (p.down) { p.down.lieFor = room ? 0.6 : 1.3; R.slid = { t: 0, v: 0, room }; } }
   say('ic_slam', p.pos, 1); frost(p.pos.x, p.pos.y + 0.8, p.pos.z, 22, 2.2); G.cam?.shake(0.6); R.met = 'past';
-  if (R.on && room) { R.tries++; const was = G.t - (G.schoolsOf ? G.schoolsOf.mix.four.flowT : -9); R.say = { t: G.t + 1.6, text: was < 1.8 ? `Too soon. Press ${dodgeKey()} just as it reaches you` : `Press ${dodgeKey()} just as it reaches you` }; R.stop = Math.min(R.stop, Math.max(R.x + 0.4, STOP - 0.8)); }
+  if (R.on && room) { R.tries++; const was = G.t - (G.schoolsOf ? G.schoolsOf.mix.four.flowT : -9); R.say = { t: G.t + 1.6, text: was < 1.8 ? `Too soon. Press ${dodgeKey()} just as it reaches you` : `Press ${dodgeKey()} just as it reaches you` }; R.stop = Math.min(R.stop, R.x + 0.9); }
 }
 /* it goes through you: half a second with no sound in it, green light, and water on both sides of you. Then it cannot stop */
 function through(p) {
@@ -160,7 +162,7 @@ const soft = () => G.fx && G.fx.soft;
 function frost(x, y, z, n, v) { const s = soft(); if (s) for (let i = 0; i < n; i++) s.emit(x + rnd(0.5), y + 0.1 + Math.random() * 0.4, z + rnd(0.5), rnd(v), 0.3 + Math.random() * v * 0.6, rnd(v), 0.9 + Math.random() * 0.7, 0.16, 0.74, 0.84, 0.9, 0.16, 1, 1.2, 0.5); }
 function burst(x, y, z, n, v, push = 0) { const s = soft(); if (!s) return; for (let i = 0; i < n; i++) { s.emit(x + rnd(0.3), y + rnd(1), z + rnd(0.8), push * Math.random() + rnd(v), Math.random() * v, rnd(v), 0.6 + Math.random() * 0.6, 0.03 + Math.random() * 0.04, 0.75, 0.9, 0.96, 0.85, 10, 0.3); if (i % 3 === 0) s.emit(x + rnd(0.4), y + rnd(1), z + rnd(0.9), push * 0.6 * Math.random() + rnd(v * 0.4), rnd(0.5), rnd(v * 0.4), 1.4, 0.4, 0.75, 0.85, 0.9, 0.16, 0.3, 1.4, 0.8); } }
 function splash(x, y, z) { const s = soft(); say('step_water', { x, y, z }, 1.4); say('ic_slam', { x, y, z }, 0.9); if (!s) return; for (let i = 0; i < 200; i++) { const a = Math.random() * TAU, v = Math.random() ** 0.6; s.emit(x + Math.cos(a) * v, y + 0.05, z + Math.sin(a) * v, Math.cos(a) * (0.6 + v * 3.6), 4 + Math.random() * 7 * (1.2 - v), Math.sin(a) * (0.6 + v * 3.6), 1 + Math.random() * 0.8, 0.03 + Math.random() * 0.06, 0.62, 0.78, 0.8, 0.7, 12, 0.3, 0.05); } }
-function breathe(dt, every) { R.breath -= dt; if (R.breath > 0) return; R.breath = every * (0.9 + Math.random() * 0.2); say('ice_breath', at(), every < 1.5 ? 0.75 : 0.95); const s = soft(), fx = -Math.sin(R.yaw), fz = -Math.cos(R.yaw); if (s) for (let i = 0; i < 12; i++) s.emit(R.x + fx * 1.5 + rnd(0.15), R.y + 2.1 + rnd(0.15), R.z + fz * 1.5 + rnd(0.15), fx * (1 + Math.random() * 1.6), -0.35 + rnd(0.2), fz * 1.4 + rnd(0.4), 1.3 + Math.random() * 0.8, 0.14, 0.78, 0.88, 0.93, 0.13, 0, 1.1, 0.7); }
+function breathe(dt, every) { R.breath -= dt; if (R.breath > 0) return; R.breath = every * (0.9 + Math.random() * 0.2); say('ice_breath', at(), every < 1.5 ? 0.75 : 0.95); const s = soft(), fx = -Math.sin(R.yaw), fz = -Math.cos(R.yaw); if (s) for (let i = 0; i < 9; i++) s.emit(R.x + fx * 1.5 + rnd(0.15), R.y + 2.1 + rnd(0.15), R.z + fz * 1.5 + rnd(0.15), fx * (1 + Math.random() * 1.6), -0.35 + rnd(0.2), fz * 1.4 + rnd(0.4), 1.2 + Math.random() * 0.7, 0.09, 0.5, 0.62, 0.68, 0.07, 0, 1.1, 0.5); }
 
 /* its enemy is made with the region's others, and is moved from here for as long as it lasts */
 function mount(f) {
@@ -197,7 +199,7 @@ export function tickIce(dt) {
   if (R.wash) { const w = R.wash, s = soft(); w.t += dt; if (w.t > 0.6) R.wash = null; else if (s && dt > 0) for (let i = 0; i < 16; i++) { const e = i % 2 ? 1 : -1, y = Math.random() * 2.2; s.emit(w.x - 0.4 + Math.random() * 0.8, w.y + y, w.z + e * (0.35 + Math.random() * 0.3), 5 + Math.random() * 6, 0.6 + Math.random() * 2, e * (0.6 + Math.random() * 1.8), 0.5 + Math.random() * 0.5, 0.05 + Math.random() * 0.07, 0.5, 0.95, 0.85, 0.7, 7, 0.5, 0.15); } }
   if (R.shards) flying(dt);
   /* down, and sliding on the ice toward the way in */
-  if (R.slid) { const w = p.down; if (!w || w.by !== R.f || p.dead) R.slid = null; else if (w.phase === 'lying') { R.slid.t += dt; p.vel.x = R.slid.v * Math.exp(-1.8 * R.slid.t); } }
+  if (R.slid) { const w = p.down; if (!w || w.by !== R.f || p.dead) R.slid = null; else if (w.phase === 'lying') { const q = R.slid; if (q.room) { R.slid = null; } else { if (!q.v) q.v = -clamp((p.pos.x + 628.5) * SLIDE, 0, 17); q.t += dt; p.vel.x = q.v * Math.exp(-SLIDE * q.t); if (soft() && Math.random() < dt * 40) frost(p.pos.x, p.pos.y, p.pos.z, 2, 0.6); } } }
   const inn = inside(p.pos.x, p.pos.y, p.pos.z), ice = inn && p.grounded && !p.down && !(p.pos.z > -81.6 && p.pos.x > -621); if (ice) { p.slick = 0.42; R.slick = p; } else if (R.slick) { R.slick.slick = 0; R.slick = null; }
   if (dt <= 0) return; const s = soft();
   /* the drips, over the wet of the way in */

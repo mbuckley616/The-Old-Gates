@@ -106,8 +106,8 @@ export function buildRoom(g, zone) {
     for (const s of [-1, 1]) M.box((xa + xb) / 2, (sp + top) / 2, Q.z + s * (a + (Q.hz + 0.4 - a) / 2), (xa - xb) / 2, (top - sp) / 2, (Q.hz + 0.4 - a) / 2); }
   { const x = FRONT + 0.05, S = 11; M.ink(0xb3a88f, SURF.block, 0.08); for (let k = 0; k < S; k++) { const g2 = 0.03, t = (n) => Math.PI * n / S, pt = (n, rr) => [x, y + Q.spring + Math.sin(t(n)) * rr, Q.z + Math.cos(t(n)) * rr], a = pt(k + g2, Q.arch), b = pt(k + g2, Q.arch + 0.55), c = pt(k + 1 - g2, Q.arch + 0.55), d = pt(k + 1 - g2, Q.arch); M.quad(a, d, c, b); }
     M.ink(0xa49a84, SURF.slab, 0.06).box(FRONT - 0.5, y + Q.wall + Q.rise + 0.3, Q.z, 0.75, 0.16, Q.hz + 0.65); for (const s of [-1, 1]) M.box(FRONT - 0.3, y + 1.2, Q.z + s * (Q.hz + 0.1), 0.6, 1.5, 0.5); }
-  /* what is in it: a stone bench that faces the water, a table worn hollow, a cold hearth, wood stacked dry, jars */
-  M.ink(0x9b917c, SURF.block, 0.08).box(-585.2, y + 0.24, Q.z - 2.9, 0.3, 0.24, 1.3).box(-585.2, y + 0.52, Q.z - 2.9, 0.38, 0.06, 1.45);
+  /* what is in it: a stone bench against the wall, a table worn hollow, a cold hearth, wood stacked dry, jars */
+  M.ink(0x9b917c, SURF.block, 0.08).box(-582.9, y + 0.24, Q.z - 4.1, 1.2, 0.24, 0.3).box(-582.9, y + 0.52, Q.z - 4.1, 1.35, 0.06, 0.38);
   M.box(-583.6, y + 0.36, Q.z + 2.9, 0.7, 0.36, 0.34).box(-583.6, y + 0.77, Q.z + 2.9, 1.05, 0.07, 0.6);
   M.ink(0x4a443c, SURF.block, 0.15); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; M.at(-583.2 + Math.cos(a) * 0.55, y + 0.08, Q.z - 0.4 + Math.sin(a) * 0.55, a); M.box(0, 0, 0, 0.14, 0.13, 0.2); } M.at(0, 0, 0, 0); M.ink(0x2a2622, SURF.plain, 0.1).drum(-583.2, y, Q.z - 0.4, 0.48, 0.4, 0.05, 9);
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) { M.at(-588.2, y + 0.11 + r * 0.19, Q.z + 1.9 + i * 0.22 + r * 0.11, R.range(-0.04, 0.04)); M.ink(0x6a5239, SURF.wood, 0.2).box(0, 0, 0, 0.55, 0.095, 0.1); } M.at(0, 0, 0, 0);
@@ -122,10 +122,10 @@ export function buildRoom(g, zone) {
   for (const [a, b] of [[Q.z - hz - 1.2, D.z - D.hw], [D.z + D.hw, Q.z + hz + 1.2]]) zone.box(Q.x0 - 0.5, (a + b) / 2, 0.5, (b - a) / 2, 0, under0, Q.top + 4); zone.box(Q.x0 - 0.5, D.z, 0.5, D.hw, 0, y + D.h, Q.top + 4); for (const s of [-1, 1]) { zone.box(cx, Q.z + s * (hz + 0.6), hx + 0.6, 0.6, 0, under0, Q.top + 4); zone.box((Q.x1 + FRONT) / 2, Q.z + s * (Q.arch + (hz + 0.4 - Q.arch) / 2), (FRONT - Q.x1) / 2, (hz + 0.4 - Q.arch) / 2, 0, under0, Q.top + 4); }
   zone.box(cx, Q.z, hx + 0.6, hz + 1.2, 0, y + Q.wall + Q.rise, Q.top + 4); for (const s of [-1, 1]) zone.box(cx, Q.z + s * (hz - 0.5), hx, 0.5, 0, y + Q.wall + 0.6, Q.top + 4);
   zone.box((Q.x1 + FRONT) / 2, Q.z, (FRONT - Q.x1) / 2, Q.arch, 0, y + Q.spring + Q.arch * 0.92, Q.top + 4);
-  zone.box(-585.2, Q.z - 2.9, 0.38, 1.45, 0, y, y + 0.58); zone.box(-583.6, Q.z + 2.9, 1.05, 0.6, 0, y, y + 0.84); zone.box(-588.2, Q.z + 2.45, 0.6, 0.7, 0, y, y + 0.75);
+  zone.box(-582.9, Q.z - 4.1, 1.35, 0.38, 0, y, y + 0.58); zone.box(-583.6, Q.z + 2.9, 1.05, 0.6, 0, y, y + 0.84); zone.box(-588.2, Q.z + 2.45, 0.6, 0.7, 0, y, y + 0.75);
   /* its dark, and the green day that comes in through the water */
   const deep = () => 0.62 + 0.38 * U.uNight.value;
-  gloomVolume({ zone, x: (Q.x0 + Q.x1) / 2, z: Q.z, hx: hx + 0.2, hz: hz + 0.2, top: Q.top, dark: deep, mouth: [Q.x1 + 0.6, Q.z], ramp: [0.4, 11] });
-  GLOWS.push({ zone, x: Q.x1 - 1.6, y: y + 1.6, z: Q.z, glow: true, dark: 1, reach: 16, get r() { const t = U.uTime.value; return 0.6 + 0.08 * Math.sin(t * 2.3) * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 5.1); }, get color() { const k = 1 - U.uNight.value; return [0.62 * k, 0.95 * k, 0.9 * k]; } });
+  gloomVolume({ zone: zone.name, x: (Q.x0 + Q.x1) / 2, z: Q.z, hx: hx + 0.2, hz: hz + 0.2, top: Q.top, dark: deep, mouth: [Q.x1 + 0.6, Q.z], ramp: [0.4, 11] });
+  GLOWS.push({ zone: zone.name, x: Q.x1 - 1.6, y: y + 1.6, z: Q.z, glow: true, dark: 1, reach: 16, get r() { const t = U.uTime.value; return 0.6 + 0.08 * Math.sin(t * 2.3) * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 5.1); }, get color() { const k = 1 - U.uNight.value; return [0.62 * k, 0.95 * k, 0.9 * k]; } });
   return { chests: [{ id: 'coast:scarp:falls', zone: 'coast', x: Q.x0 + 1.1, z: Q.z - 0.1, yaw: -Math.PI / 2, up: y - Land.heightAt(Q.x0 + 1.1, Q.z - 0.1), reach: 2 }] };
 }

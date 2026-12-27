@@ -31,7 +31,7 @@ const V4 = () => { const a = []; for (let i = 0; i < MAX; i++) a.push(new THREE.
 /* and a volume may be the cave's own shape (Session 3488; `gloomMap` below): its top at each place of its plan, drawn
    once into a tile of one small texture, where a box or an ellipse over a cave that bends spills onto the outside of
    the rock it lies in. For such a one B.y is 2, D is its base (the tops are kept as heights over it) and its tile */
-const TILE = 64, TILES = 2, MAPD = new Float32Array(TILE * TILES * TILE * TILES);
+const TILE = 64, TILES = 3 /* three a side since the ice behind the falls made the fifth (Session 3811) */, MAPD = new Float32Array(TILE * TILES * TILE * TILES);
 const MAPT = new THREE.DataTexture(MAPD, TILE * TILES, TILE * TILES, THREE.RedFormat, THREE.FloatType); MAPT.magFilter = MAPT.minFilter = THREE.NearestFilter; MAPT.needsUpdate = true;
 let tiles = 0;
 export const GLOOM_U = { uGloomA: { value: V4() }, uGloomB: { value: V4() }, uGloomC: { value: V4() }, uGloomD: { value: V4() }, uGloomE: { value: V4() }, uGloomMap: { value: MAPT } };
@@ -75,8 +75,8 @@ const darkOf = (v) => (typeof v.dark === 'function' ? v.dark() : v.dark);
 const topOf = (v, r) => { const d = v.dome; return d ? v.top + (d[0] - v.top) * Math.pow(Math.min(1, Math.max(0, (d[1] - r) / (d[1] - d[2]))), d[3]) : v.top; };
 export function gloomVolume(v) { VOLS.push(v); return v; }
 /* a dark volume in the cave's own shape: { zone, x, z, hx, hz, dark, mouth, ramp } and `top(x, z)`, the height its dark
-   reaches at a place of the plan, or null where the plan is rock. Read once, here. Two of them may be made (TILES squared
-   is four, but two is what the world has; a third wants its tile's corner worked out below) */
+   reaches at a place of the plan, or null where the plan is rock. Read once, here. TILES squared of them may be made; one
+   past that is a plain box with no top, and its place is not dark: raise TILES */
 export function gloomMap(v, top) {
   if (tiles >= TILES * TILES) return gloomVolume(v);
   const tx = (tiles % TILES) * TILE, tz = Math.floor(tiles / TILES) * TILE, W = TILE * TILES, cell = []; tiles++;

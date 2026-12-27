@@ -44,7 +44,7 @@ export function field(x, z, out = OUT) {
   let d = -9, h = SPRING;
   for (const c of COMPS) {
     const ax = c.a[0], az = c.a[1], dx = c.b[0] - ax, dz = c.b[1] - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), w = c.a[2] + (c.b[2] - c.a[2]) * u, q = w - Math.hypot(x - ax - dx * u, z - az - dz * u);
-    if (q > d) d = q; if (q > -0.2) { const t = clamp(q / w, 0, 1), H = c.a[3] + (c.b[3] - c.a[3]) * u; h = Math.max(h, SPRING + (H - SPRING) * (1 - (1 - t) * (1 - t))); }
+    if (q > d) d = q; if (q > -0.2) { const t = clamp(q / w, 0, 1), H = c.a[3] + (c.b[3] - c.a[3]) * u; h = Math.max(h, SPRING + (H - SPRING) * (1 - Math.pow(1 - t, 2.5))); }
   }
   out.d = d; out.h = h; return out;
 }
@@ -68,10 +68,11 @@ float crack(vec3 p, float w){ float n = in3(p); return 1.0 - smoothstep(0.0, w, 
 /* what is seen down in it: the same rock pushed away from the eye, twice */
 vec3 iceTint(vec3 p, vec3 v, float k){
   float a = in3(p * 0.16), b = in3((p - v * 0.35) * 0.31 + 3.1), c = in3((p - v * 0.9) * 0.23 + 7.7);
-  vec3 deep = mix(vec3(0.03, 0.15, 0.22), vec3(0.09, 0.34, 0.42), smoothstep(0.3, 0.7, c));
-  vec3 col = mix(deep, vec3(0.34, 0.6, 0.68), smoothstep(0.42, 0.74, a) * 0.6);
-  col += vec3(0.42, 0.58, 0.62) * (crack(p * 0.11 + 1.7, 0.02) * 0.55 + crack((p - v * 0.25) * 0.23, 0.022) * 0.35);
-  return mix(col, vec3(0.72, 0.82, 0.86), smoothstep(0.55, 0.85, b) * 0.35 + k); }
+  vec3 deep = mix(vec3(0.022, 0.07, 0.10), vec3(0.08, 0.21, 0.27), smoothstep(0.3, 0.7, c));
+  vec3 col = mix(deep, vec3(0.27, 0.42, 0.48), smoothstep(0.45, 0.8, a) * 0.6);
+  /* fine cracks, a few together and then none, and fainter ones deeper in */
+  col += vec3(0.34, 0.44, 0.48) * (crack(p * 0.21 + 1.7, 0.009) * smoothstep(0.52, 0.66, b) + crack((p - v * 0.3) * 0.37, 0.012) * smoothstep(0.5, 0.7, a) * 0.5);
+  return mix(col, vec3(0.6, 0.68, 0.72), smoothstep(0.6, 0.85, b) * 0.22 + k); }
 `;
 let caveMat = null, plugMat = null;
 const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff }, {
@@ -82,12 +83,12 @@ const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff }, {
       float f = smoothstep(0.0, 1.0, ice_ * 2.2 - (1.0 - n1_) * 1.1);   /* frost first, in the hollows and on what looks up */
       vec3 frost = mix(rock, vec3(0.6, 0.68, 0.72), f * (0.55 + 0.35 * up_) * (0.6 + 0.6 * n2_));
       float solid = smoothstep(0.55, 0.8, ice_ + (n3_ - 0.5) * 0.5);
-      diffuseColor.rgb = mix(frost, iceTint(vWPos, ev_, max(up_, 0.0) * 0.06 + smoothstep(0.62, 0.8, n2_) * 0.12), solid); vIce_ = solid; }`,
+      diffuseColor.rgb = mix(frost, iceTint(vWPos, ev_, max(up_, 0.0) * 0.03 + smoothstep(0.56, 0.8, n2_) * smoothstep(0.45, 0.65, n3_) * 0.4), solid); vIce_ = solid; }`,
   flight: `{ vec3 N = normalize(vIn), V = normalize(cameraPosition - vWPos); if (dot(N, V) < 0.0) N = -N; float fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0), sh = vIk.z;
-      vec3 day = vec3(0.42, 0.86, 0.95) * uDayIn;
+      vec3 day = vec3(0.40, 0.78, 0.88) * uDayIn * 0.7;
       /* the day in the ice: it comes through the wall and runs on down the gallery inside the ice itself */
-      outgoingLight += (diffuseColor.rgb * 1.1 + 0.05 * fr * vIce_) * day * sh * mix(0.35, 1.0, vIce_);
-      outgoingLight += diffuseColor.rgb * vIce_ * vec3(0.022, 0.05, 0.062);   /* and never quite black */
+      outgoingLight += (diffuseColor.rgb * 1.1 + 0.05 * fr * vIce_) * day * sh * mix(0.35, 1.0, vIce_); outgoingLight += diffuseColor.rgb * (1.0 - vIce_) * vec3(0.022, 0.028, 0.03);
+      outgoingLight += diffuseColor.rgb * vIce_ * vec3(0.024, 0.046, 0.056);   /* and never quite black */
       /* wet rock and ice give back a little of whatever light there is */
       outgoingLight += (vIce_ * 0.5 + vIk.y * 0.35) * fr * (outgoingLight * 1.6 + vec3(0.004, 0.009, 0.011));
       float g = uGreen * exp(-distance(vWPos, uGreenAt) * 0.13); outgoingLight += (diffuseColor.rgb + 0.12 * vIce_) * vec3(0.12, 1.0, 0.62) * g; }`,
@@ -116,7 +117,7 @@ class Skin {
   }
 }
 /* how much of the day that comes through the wall of ice reaches a place */
-const dayAt = (x, z) => (isWay(x, z) ? 0 : x > I.wall ? 1 : Math.exp(-(I.wall - x) / 8.5) * 0.9);
+const dayAt = (x, z) => (isWay(x, z) ? Math.exp((x - I.back) / 9) * 0.55 : x > I.wall ? 1 : Math.exp(-(I.wall - x) / 8.5) * 0.9);
 
 const X0 = -637, X1 = I.face + 0.6, Z0 = -91.4, Z1 = -73.6, CELL = 0.3;
 /* the outline and the floor and roof between, by the squares of a grid */
@@ -167,11 +168,11 @@ function rock(S) {
   };
   for (const [a, b] of S.edges) { const A = post(a), B = post(b); for (let r = 0; r < rows; r++) { K.tri(A[r], B[r], B[r + 1], A.n[0], 0, A.n[1]); K.tri(A[r], B[r + 1], A[r + 1], A.n[0], 0, A.n[1]); } }
   /* icicles: along the walls where it is ice, and off the roof of the last of the way in; short in the gallery, whose middle something tall runs down */
-  const cone = (x, y, z, r, h, k) => { const N = 5, tip = K.v(x + R.range(-0.03, 0.03), y - h, z + R.range(-0.03, 0.03), ...k), ring = []; for (let i = 0; i < N; i++) { const a = i / N * 6.283; ring.push(K.v(x + Math.cos(a) * r, y + 0.12, z + Math.sin(a) * r, ...k)); } for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * 6.283; K.tri(ring[i], ring[(i + 1) % N], tip, Math.cos(a), 0.2, Math.sin(a)); } };
+  const cone = (x, y, z, r, h, k) => { const N = 5, tip = K.v(x + R.range(-0.03, 0.03), y - h, z + R.range(-0.03, 0.03), ...k), ring = []; for (let i = 0; i < N; i++) { const a = i / N * 6.283; ring.push(K.v(x + Math.cos(a) * r, y + 0.3, z + Math.sin(a) * r, ...k)); } for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * 6.283; K.tri(ring[i], ring[(i + 1) % N], tip, Math.cos(a), 0.2, Math.sin(a)); } };
   let made = 0;
   for (let i = 0; i < n && made < 420; i++) {
-    const [x, z] = S.pts[i], ic = iceAt(x, z); if (ic < 0.35 || R() > (isWay(x, z) ? 0.35 : 0.2) || x > I.face - 1) continue; field(x, z, q); const mid = q.d > 0.75; if (mid && !(isWay(x, z) || q.h > 3.6)) continue; if (mid && R() < 0.5) continue;
-    const long = R() * R(); cone(x + R.range(-0.1, 0.1), roofAt(x, z), z + R.range(-0.1, 0.1), 0.03 + long * 0.06, (0.18 + long * (mid ? 0.6 : 0.85)) * (q.d < 0.3 ? 1.2 : 1), k3(x, z)); made++;
+    const [x, z] = S.pts[i], ic = iceAt(x, z); if (ic < 0.35 || R() > (isWay(x, z) ? 0.3 : 0.24) || x > I.face - 1) continue; field(x, z, q); if (q.d < 0.22) continue; const mid = q.d > 0.8; if (mid && !(isWay(x, z) || q.h > 3.6)) continue; if (mid && R() < 0.5) continue;
+    const long = R() * R(); cone(x + R.range(-0.1, 0.1), roofAt(x, z), z + R.range(-0.1, 0.1), 0.022 + long * 0.045, 0.14 + long * (mid ? 0.55 : 0.8), k3(x, z)); made++;
   }
   return K.mesh('coast:scarp:ice', cave());
 }
@@ -180,14 +181,14 @@ function wallOf() {
   const K = new Skin(), nu = 16, nv = 11, grid = [[], []], q = { d: 0, h: 0 };
   for (const f of [0, 1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const z = I.z + (i / nu * 2 - 1) * 1.85, h = field(I.wall, z, q).h + 0.12, y = Y0 - 0.06 + j / nv * h, u = i / nu * 2 - 1, v = j / nv, b = (1 - u * u) * 0.28, x = I.wall + (f ? 0.26 : -0.26) - (f ? 0.4 : 1) * b + fbm(z * 1.5 + f * 9, y * 1.5, 3, 61) * 0.3 + Math.sin(z * 9 + fbm(z, y, 2, 2) * 3) * 0.035;
-    grid[f].push(K.v(x, y, z, f ? 0.62 : 0.8, 0.34 * (0.5 + 0.5 * v) * (f ? 0.6 : 1), 1));
+    grid[f].push(K.v(x, y, z, f ? 0.62 : 0.8, 0.8 * (0.45 + 0.55 * v) * (f ? 0.35 : 1), 1));
   }
   for (const f of [0, 1]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, g = grid[f], s = f ? 1 : -1; K.tri(g[a], g[a + 1], g[a + nu + 2], s, 0, 0); K.tri(g[a], g[a + nu + 2], g[a + nu + 1], s, 0, 0); }
   const m = K.mesh('coast:scarp:ice-wall', plug()); m.renderOrder = 1; return m;
 }
 function lip() {
-  const K = new Skin(), N = 18, prof = [[-1.6, 0.98], [0.2, 1.02], [0.55, 1.22], [0.5, 1.55], [-0.4, 1.85], [-2.9, 1.95]], g = [];
-  prof.forEach(([dx, r], k) => { for (let i = 0; i <= N; i++) { const a = Math.PI * (i / N) * 1.12 - 0.06 * Math.PI, w = 1.7, c = Math.cos(a), s = Math.sin(a), n = fbm(i * 0.55 + k * 3.3, k * 1.7, 3, 77), rr = r + (k > 1 ? n * 0.34 : n * 0.05), y = Math.max(-0.3, s * (s > 0 ? 3.35 - 1.2 * (1 - s) : 1)) * (k > 1 ? 1 + (rr - 1) * 0.62 : 1); g.push(K.v(I.face - 0.2 + dx + (k > 1 && k < 5 ? n * 0.4 : 0), Y0 + y, I.z + c * w * rr, 0.42 * smooth(4, 0, k), 0.25, 0)); } });
+  const K = new Skin(), N = 18, prof = [[-1.8, 0.9], [0.2, 0.96], [0.55, 1.2], [0.5, 1.6], [-0.4, 2.05], [-2.9, 2.35]], g = [];
+  prof.forEach(([dx, r], k) => { for (let i = 0; i <= N; i++) { const a = Math.PI * (i / N) * 1.12 - 0.06 * Math.PI, w = 1.7, c = Math.cos(a), s = Math.sin(a), n = fbm(i * 0.55 + k * 3.3, k * 1.7, 3, 77), rr = r + (k > 1 ? n * 0.34 : n * 0.05), y = Math.max(-0.3, s > 0 ? 3.35 * Math.pow(s, 0.72) : s) * (k > 1 ? 1 + (rr - 1) * 0.5 : 1); g.push(K.v(I.face - 0.2 + dx + (k > 1 && k < 5 ? n * 0.4 : 0), Y0 + y, I.z + c * w * rr, 0.42 * smooth(4, 0, k), 0.25, 0)); } });
   for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < N; i++) { const a = k * (N + 1) + i, t = Math.PI * ((i + 0.5) / N), o = k < 1 ? -1 : k > 2 ? 1 : 0, nx = k > 0 && k < 4 ? 1 : 0; K.tri(g[a], g[a + 1], g[a + N + 2], nx, Math.sin(t) * o, Math.cos(t) * o); K.tri(g[a], g[a + N + 2], g[a + N + 1], nx, Math.sin(t) * o, Math.cos(t) * o); }
   return K.mesh('coast:scarp:ice-lip', cave());
 }
@@ -204,7 +205,7 @@ function mark() {
 }
 
 /* the cliff's skin taken away behind the ring of rock */
-export const iceHoles = () => [{ x: -579, z: I.z, hx: 1.6, hz: 2.5, yaw: 0, top: Y0 + 4.2 }];
+export const iceHoles = () => [{ x: -579, z: I.z, hx: 1.6, hz: 2.0, yaw: 0, top: Y0 + 3.5 }];
 
 const near = (g) => { const p = U.uPlayer.value, d = Math.hypot(p.x - g.x, p.z - g.z); return 1 - smooth(g.reach * 0.75, g.reach * 1.15, d); };   /* the game lights the three that are nearest: each is out before another takes its place */
 const lamp = (x, y, z, reach, r, color, dz = 0) => { const g = { zone: 'coast', x, y, z, glow: true, dark: 1, reach, color }; Object.defineProperty(g, 'r', { get: () => r() * near(g), enumerable: true }); GLOWS.push(g); return g; };
@@ -227,14 +228,14 @@ export function buildIceCave(g, zone) {
   for (const s of [-1, 1]) zone.box(I.face + 0.1, I.z + s * 2.5, 0.75, 0.75, 0, Y0 - 2, Y0 + 3.4);
   out.solid = zone.box(I.wall - 0.05, I.z, 0.5, 2, 0, Y0 - 2, Y0 + 6);
   /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
-  const q = { d: 0, h: 0 }, v = gloomMap({ zone, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.975, mouth: [I.back + 1, -77], ramp: [0, 11] }, (x, z) => { if (clip(x, z) < -0.25) return null; field(x, z, q); return q.d < -0.75 ? null : floorY(x) + q.h + 0.25; });
+  const q = { d: 0, h: 0 }, v = gloomMap({ zone: zone.name, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.965, mouth: [I.back + 1, -77], ramp: [-15, 8] }, (x, z) => { if (z > -82 ? clip(x, z) < -0.2 : x > I.face - 1.9) return null; field(x, z, q); return q.d < -1.7 ? null : floorY(x) + q.h + 0.6; });
   out.dark = v;
   /* what lights whoever stands there: the day in the wall, the ice down the gallery, the pale of the turning place */
   const day = () => 1 - U.uNight.value, blue = [0.4, 0.78, 0.95];
   out.lamps = [
-    lamp(I.wall - 1.1, Y0 + 2.1, I.z, 15, () => 0.1 + 0.62 * ICE_U.uDayIn.value, [0.45, 0.88, 0.95]),
-    lamp(-600, Y0 + 2.2, I.z, 11, () => 0.10 + 0.12 * ICE_U.uDayIn.value, blue), lamp(-612, Y0 + 1.9, I.z, 11, () => 0.1, blue), lamp(-623, Y0 + 1.6, I.z, 11, () => 0.1, blue),
-    lamp(I.meet.x, Y0 + 1.6, I.meet.z, 11, () => 0.13, blue), lamp(-619, Y0 + 1.2, -78.2, 10, () => 0.075, [0.5, 0.75, 0.9]), lamp(-604, Y0 + 1.8, -78, 12, () => 0.05 + 0.04 * day(), [0.5, 0.8, 0.8]),
+    lamp(I.wall - 1.1, Y0 + 2.1, I.z, 15, () => 0.06 + 0.5 * ICE_U.uDayIn.value, [0.45, 0.88, 0.95]),
+    lamp(-600, Y0 + 2.2, I.z, 11, () => 0.06 + 0.10 * ICE_U.uDayIn.value, blue), lamp(-612, Y0 + 1.9, I.z, 11, () => 0.08, blue), lamp(-623, Y0 + 1.6, I.z, 11, () => 0.08, blue),
+    lamp(I.meet.x, Y0 + 1.6, I.meet.z, 11, () => 0.11, blue), lamp(-619, Y0 + 1.2, -78.2, 11, () => 0.085, [0.5, 0.75, 0.9]), lamp(-608, Y0 + 1.8, -78, 11, () => 0.05 + 0.04 * day(), [0.55, 0.8, 0.82]), lamp(-597, Y0 + 2.2, -77, 11, () => 0.03 + 0.11 * day(), [0.62, 0.9, 0.82]),
   ];
   Object.assign(out, { wall, skin, marks, body, pour: S });
   return out;
