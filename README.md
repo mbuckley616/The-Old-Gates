@@ -77,6 +77,6 @@ A gamepad is read as well (not yet tried on a real one). Three quality levels si
 
 The `smoke` suite boots the game and walks its spine: new game, a talk, a fight, the door, a save taken up again. `jumps`
 opens every jump-in; `saves` proves an older save loads and that one this build cannot read is explained and kept; `budget`
-counts the draw calls and the first load against the budgets.
+counts the draw calls and the first load against the budgets; `start` holds what a start waits for.
 
 From the browser console, `G.quick()` skips to a new game, `G.go(x, z)` moves you, `G.bot('warden')` fights a foe for you.
