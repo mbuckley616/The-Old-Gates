@@ -5,7 +5,10 @@ import { lambert, U } from '../render/shared.js';
 export const mappedCloth = (map, cutout) => lambert({ vertexColors: true, side: THREE.DoubleSide, map, alphaTest: cutout ? 0.5 : 0 }, { key: cutout ? 'cape-cut' : 'cape-map' });
 const V3 = THREE.Vector3;
 const _pa = new V3(), _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3(), _n = new V3(), _x = new V3(), _y = new V3();
-const W = 6, H = 8;
+const W = 6, H = 8, EASE = [0.76, 0.66, 0.56];   /* how near two rows (at an edge, within) and two columns either side of a third may come, as a share of the cloth between them */
+/* SHED: how much more toward the back than out an arm sheds the cloth; MOVES: how much of that is a move and not a speed;
+   SEWN: rows down over which the top of the sheet comes from its seam back to the points */
+const SIDES = [['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']], SHED = 2, MOVES = 0.9, SEWN = 1.4;
 export class Cape {
   constructor(rig, o = {}) {
     this.rig = rig; this.len = o.length || 0.78; this.wide = o.width || 0.19; this.n = W * H; this.scale = rig.root.scale.x;
@@ -37,7 +40,9 @@ export class Cape {
         const got = o.paint ? o.paint(u, v, (u - 0.5) * 2 * this.wide, v * this.len, b === RH - 1) : (b === RH - 1 ? trim : col); if (typeof got === 'number') c.set(got); else c.copy(got);
         rc[k * 3] = c.r * sh; rc[k * 3 + 1] = c.g * sh; rc[k * 3 + 2] = c.b * sh; } const at = this.mesh && this.mesh.geometry.attributes.color; if (at) at.needsUpdate = true; };
       this.repaint();
-      this.rp = rp; this.map = map; this.rn = n;
+      this.rp = rp; this.map = map; this.rn = n; this.RW = RW; this.RH = RH; this.col = new Float32Array(RW * H * 3); this.nor = new Float32Array(W * H * 3); this.sew = new Float32Array(RW * 3);
+      /* `o.seam(u)`: where each fine column of it is sewn to what it hangs from, a pin like the others (Session 3701) */
+      this.seam = o.seam ? Array.from({ length: RW }, (_, a) => o.seam(a / (RW - 1))) : null;
       g.setAttribute('position', new THREE.BufferAttribute(rp, 3)); g.setAttribute('color', new THREE.BufferAttribute(rc, 3)); g.setAttribute('uv', new THREE.BufferAttribute(ruv, 2)); g.setIndex(ri);
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     } else {
@@ -55,10 +60,11 @@ export class Cape {
     // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
     this.bent = 0;
   }
+  /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
+     yoke's edge, carried by the chest and, toward the arm, by the upper arm as well */
+  on(q, out) { const b = this.rig.bones, r = this.rig.rest; out.set(q.p[0] - r.chest.x, q.p[1] - r.chest.y, q.p[2] - r.chest.z).applyMatrix4(b.chest.matrixWorld); if (q.w > 0) { const a = b[q.arm], ra = r[q.arm]; _pa.set(q.p[0] - ra.x, q.p[1] - ra.y, q.p[2] - ra.z).applyMatrix4(a.matrixWorld); out.lerp(_pa, q.w); } return out; }
   pin(i, out) {
-    /* a cloak that sits on the shoulders (`o.pins`; actors/cloaks.js): each column hangs from its own place under the
-       yoke's edge, carried by the chest and, toward the arm, by the upper arm as well */
-    if (this.pins) { const q = this.pins[i], b = this.rig.bones, r = this.rig.rest; out.set(q.p[0] - r.chest.x, q.p[1] - r.chest.y, q.p[2] - r.chest.z).applyMatrix4(b.chest.matrixWorld); if (q.w > 0) { const a = b[q.arm], ra = r[q.arm]; _pa.set(q.p[0] - ra.x, q.p[1] - ra.y, q.p[2] - ra.z).applyMatrix4(a.matrixWorld); out.lerp(_pa, q.w); } return out; }
+    if (this.pins) return this.on(this.pins[i], out);
     const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { this.pin(i, _p); const k = (j * W + i) * 3; this.p[k] = this.q[k] = _p.x; this.p[k + 1] = this.q[k + 1] = _p.y - j * this.len / (H - 1) * this.scale; this.p[k + 2] = this.q[k + 2] = _p.z; }
@@ -103,9 +109,11 @@ export class Cape {
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
     const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
     const he = b.hips.matrixWorld.elements, hl = Math.hypot(he[8], he[10]) || 1, hbx = he[8] / hl, hbz = he[10] / hl;   /* straight back from the hips, level */
-    /* one that sits on the shoulders is kept off the arms too: the shoulder, the middle of the upper arm, the elbow */
+    /* one that sits on the shoulders is kept off the arms too, all along them: shoulder, elbow, hand, as two lengths with
+       a thickness at each end (it was four balls, and the forearm between two of them came through; Session 3701) */
     const BL = this.pins ? this.blade : null;
-    let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(24)); let n = 18; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['hand' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y - 0.05 * sc; AR[n++] = _w.z; } n = 0; for (const sd of ['L', 'R']) { _w.setFromMatrixPosition(b['arm' + sd].matrixWorld); _pa.setFromMatrixPosition(b['fore' + sd].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = (_w.x + _pa.x) / 2; AR[n++] = (_w.y + _pa.y) / 2; AR[n++] = (_w.z + _pa.z) / 2; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; } }
+    let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(18)); let n = 0; for (const sd of SIDES) { _w.setFromMatrixPosition(b[sd[0]].matrixWorld); _pa.setFromMatrixPosition(b[sd[1]].matrixWorld); _p.setFromMatrixPosition(b[sd[2]].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; AR[n++] = _p.x; AR[n++] = _p.y - 0.05 * sc; AR[n++] = _p.z; } }
+    const up = Math.min(1, Math.max(0, (_y.y - 0.4) / 0.3));   /* how upright the body is, 0 bent right over to 1 */
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
          and the water's and the air's slowing is by the time, not by the step */
@@ -121,9 +129,13 @@ export class Cape {
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
           const k = j * W + i;
           if (j > 0) this.link(k - W, k, rv, j === 1);
-          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (FLARE + sp * 0.42)), false);
+          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (FLARE + sp * 0.42)), false, this.pins ? (1 - sp) : 1);
           /* stiff stuff does not fold: a point is kept nearly two rows from the one two rows up */
           if (this.stiff && j > 1) this.unfold(k - 2 * W, k, rv * 2 * (0.9 + 0.09 * this.stiff), this.stiff);
+          /* and no cloth doubles back on itself between one row, or one column, and the next but one: it may turn a
+             corner and hang in pleats as it likes, and only the last of the turn is refused, most firmly at its two free
+             edges, which had nothing beside them to hold them and came out in teeth (Session 3701) */
+          if (this.pins) { const e = i === 0 || i === W - 1; if (j > 1) this.unfold(k - 2 * W, k, rv * 2 * (e ? EASE[0] : EASE[1]), e ? 0.7 : 0.5); if (i > 1 && j > 0) this.unfold(k - 2, k, rh * (1 + j * FLARE) * 2 * EASE[2], 0.5); }
         }
         if (sp > 0.02 && this.reach > 0.75) for (let s = 0; s < 2; s++) {
           _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const hd = sp * this.held, a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
@@ -143,7 +155,7 @@ export class Cape {
           }
           const cut = (un && un.cut || 0.085) * w * sc;
           if (BL && a >= W * 2) for (let s = 0; s < 12; s += 3) this.push(a, BL[s], BL[s + 1], BL[s + 2], 0.085 * sc);   /* (a sword at the hip: the cloth lies off it, not through it) */
-          if (AR && off > 0.01) for (let s = 0; s < 24; s += 3) this.push(a, AR[s], AR[s + 1], AR[s + 2], (s >= 18 ? 0.13 : s % 9 === 0 ? 0.1 : 0.078) * sc * off);   /* (and the hands, with what they hold: a lowered sword hangs outside the cloth) */
+          if (AR && off > 0.01) for (let s = 0; s < 18; s += 9) { this.shun(a, AR, s, 0.1 * sc * off, 0.078 * sc * off); this.shun(a, AR, s + 3, 0.078 * sc * off, 0.13 * sc * off); }   /* (and the hands, with what they hold: a lowered sword hangs outside the cloth) */
           if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
           if (lie > 0) {
             /* its place lying: as far down the spine from its own pin as its row is, on the ground */
@@ -156,6 +168,8 @@ export class Cape {
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
             if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
           }
+          /* nor does it stand up behind the head of one who stands: a hand's breadth over its own shoulder is as high as it flies (Session 3701) */
+          if (this.pins && up > 0) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.09 * sc; if (over > 0) { const m = over * up * 0.5; p[a + 1] -= m; q[a + 1] -= m * 0.5; } }
           if (this.low > 0.02) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.03 * sc; if (over > 0) p[a + 1] -= over * 0.6 * this.low; }
           if (this.bent > 0.02) {
             /* behind the back, or, past the hips, behind the legs: whichever is the shorter way. Left to its weight it slid
@@ -185,28 +199,56 @@ export class Cape {
     if (this.rp) this.lay();
     const g = this.mesh.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }
-  /* the finer sheet, laid through the points: each of its own points is between four of them */
+  /* the finer sheet, laid through the points: across, a curve through four columns (the cloth goes round a body, and six
+     flat panels showed); down, a curve through four rows (straight between two, each row was a crease across it and a
+     turned edge a tooth; Session 3701). The curves across are worked out once a row for each fine column */
   lay() {
-    const p = this.p, r = this.rp, m = this.map;
-    for (let k = 0; k < this.rn; k++) {
-      const x = m[k * 2], y = m[k * 2 + 1], i = Math.min(W - 2, x | 0), j = Math.min(H - 2, y | 0), fx = x - i, fy = y - j;
-      /* across, a curve through four columns (the cloth goes round a body, and six flat panels showed); down, straight between two rows */
-      const t2 = fx * fx, t3 = t2 * fx, c0 = -0.5 * t3 + t2 - 0.5 * fx, c1 = 1.5 * t3 - 2.5 * t2 + 1, c2 = -1.5 * t3 + 2 * t2 + 0.5 * fx, c3 = 0.5 * t3 - 0.5 * t2, i0 = Math.max(0, i - 1), i3 = Math.min(W - 1, i + 2);
-      for (let e = 0; e < 3; e++) { const A = j * W * 3 + e, B = A + W * 3, top = p[A + i0 * 3] * c0 + p[A + i * 3] * c1 + p[A + (i + 1) * 3] * c2 + p[A + i3 * 3] * c3, low = p[B + i0 * 3] * c0 + p[B + i * 3] * c1 + p[B + (i + 1) * 3] * c2 + p[B + i3 * 3] * c3; r[k * 3 + e] = top + (low - top) * fy; }
+    const p = this.p, r = this.rp, m = this.map, RW = this.RW, C = this.col, N = this.nor, w3 = RW * 3;
+    for (let a = 0; a < RW; a++) {
+      const x = m[a * 2], i = Math.min(W - 2, x | 0), f = x - i, t2 = f * f, t3 = t2 * f, c0 = -0.5 * t3 + t2 - 0.5 * f, c1 = 1.5 * t3 - 2.5 * t2 + 1, c2 = -1.5 * t3 + 2 * t2 + 0.5 * f, c3 = 0.5 * t3 - 0.5 * t2, i0 = Math.max(0, i - 1) * 3, i1 = i * 3, i2 = i1 + 3, i3 = Math.min(W - 1, i + 2) * 3;
+      for (let j = 0; j < H; j++) { const A = j * W * 3, o = (j * RW + a) * 3; for (let e = 0; e < 3; e++) C[o + e] = p[A + i0 + e] * c0 + p[A + i1 + e] * c1 + p[A + i2 + e] * c2 + p[A + i3 + e] * c3; }
+    }
+    /* bunched under a raised arm, two rows of points make a horn that cloth would round off: the drawn line down each
+       column goes part of the way to the middle of its neighbours, all of it at the two free edges, a third in between */
+    for (let a = 0; a < RW; a++) {
+      const u = a / (RW - 1) * 2 - 1, e = 0.35 + 0.65 * u * u * u * u;
+      for (let c = 0; c < 3; c++) { let was = C[a * 3 + c]; for (let j = 1; j < H - 1; j++) { const o = (j * RW + a) * 3 + c, v = C[o]; C[o] += ((was + C[o + w3]) / 2 - v) * 0.6 * e; was = v; } }
+    }
+    /* sewn to the yoke all along its top: the curve through six pins is not the yoke's own edge, and between two of them it
+       stood up to 5 cm off it, and the shirt showed through (Session 3701). Row by row the rest comes back to the points */
+    const S = this.seam, D = this.sew; if (S) for (let a = 0; a < RW; a++) { this.on(S[a], _p); D[a * 3] = _p.x - C[a * 3]; D[a * 3 + 1] = _p.y - C[a * 3 + 1]; D[a * 3 + 2] = _p.z - C[a * 3 + 2]; }
+    /* which way the cloth faces at each of the points, for its folds: one a panel, they broke at every panel's edge */
+    if (this.folds) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const a = (j * W + Math.max(0, i - 1)) * 3, b = (j * W + Math.min(W - 1, i + 1)) * 3, c = (Math.max(0, j - 1) * W + i) * 3, d = (Math.min(H - 1, j + 1) * W + i) * 3, o = (j * W + i) * 3;
+      const ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], dx = p[d] - p[c], dy = p[d + 1] - p[c + 1], dz = p[d + 2] - p[c + 2], nx = ay * dz - az * dy, ny = az * dx - ax * dz, nz = ax * dy - ay * dx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; N[o] = nx / l; N[o + 1] = ny / l; N[o + 2] = nz / l;
+    }
+    for (let k = 0, a = 0; k < this.rn; k++, a = a === RW - 1 ? 0 : a + 1) {
+      const x = m[k * 2], y = m[k * 2 + 1], j = Math.min(H - 2, y | 0), f = y - j, t2 = f * f, t3 = t2 * f, c0 = -0.5 * t3 + t2 - 0.5 * f, c1 = 1.5 * t3 - 2.5 * t2 + 1, c2 = -1.5 * t3 + 2 * t2 + 0.5 * f, c3 = 0.5 * t3 - 0.5 * t2, o = (j * RW + a) * 3, o0 = j ? o - w3 : o, o3 = j < H - 2 ? o + 2 * w3 : o + w3, q = k * 3;
+      for (let e = 0; e < 3; e++) r[q + e] = C[o0 + e] * c0 + C[o + e] * c1 + C[o + w3 + e] * c2 + C[o3 + e] * c3;
+      if (S && y < SEWN) { const g = 1 - y / SEWN, h = g * g; r[q] += D[a * 3] * h; r[q + 1] += D[a * 3 + 1] * h; r[q + 2] += D[a * 3 + 2] * h; }
       /* folds that are there in shape (`o.folds`): the cloth pushed out and in along its own face, more toward the hem */
-      if (this.folds) { const a = (j * W + i) * 3, b = a + 3, c = a + W * 3, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], dx = p[c] - p[a], dy = p[c + 1] - p[a + 1], dz = p[c + 2] - p[a + 2]; let nx = ay * dz - az * dy, ny = az * dx - ax * dz, nz = ax * dy - ay * dx; const l = Math.hypot(nx, ny, nz) || 1, v = y / (H - 1), d = this.foldD * Math.min(1, v * 1.6) * Math.cos(x / (W - 1) * Math.PI * 2 * this.folds + 0.6) / l; r[k * 3] += nx * d; r[k * 3 + 1] += ny * d; r[k * 3 + 2] += nz * d; }
+      if (this.folds) { const i = Math.min(W - 2, x | 0), g = x - i, A = (j * W + i) * 3, B = A + W * 3, d = this.foldD * Math.min(1, y / (H - 1) * 1.6) * Math.cos(x / (W - 1) * Math.PI * 2 * this.folds + 0.6), g0 = (1 - g) * (1 - f) * d, g1 = g * (1 - f) * d, g2 = (1 - g) * f * d, g3 = g * f * d; for (let e = 0; e < 3; e++) r[q + e] += N[A + e] * g0 + N[A + 3 + e] * g1 + N[B + e] * g2 + N[B + 3 + e] * g3; }
     }
   }
   unfold(a, b, least, k) {
-    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.hypot(dx, dy, dz) || 1e-5; if (d >= least) return;
+    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5; if (d >= least) return;
     const m = (least - d) / d * k * (a < W ? 1 : 0.5); p[j] += dx * m; p[j + 1] += dy * m; p[j + 2] += dz * m; if (a >= W) { p[i] -= dx * m; p[i + 1] -= dy * m; p[i + 2] -= dz * m; }
   }
   /* done with: its sheet, and whatever it wore of its own (a collar on the shoulders) */
   dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); if (this.collar) { this.collar.parent?.remove(this.collar); this.collar.geometry.dispose(); } }
-  link(a, b, rest, firm) {
-    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.hypot(dx, dy, dz) || 1e-5, k = (d - rest) / d;
+  /* `slack`: how far two points nearer than the cloth between them are pushed apart, 1 as firmly as they are drawn together */
+  link(a, b, rest, firm, slack = 1) {
+    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = (d - rest) / d * (d < rest ? slack : 1);
     if (a < W || firm) { p[j] -= dx * k; p[j + 1] -= dy * k; p[j + 2] -= dz * k; }
     else { const h = k * 0.5; p[i] += dx * h; p[i + 1] += dy * h; p[i + 2] += dz * h; p[j] -= dx * h; p[j + 1] -= dy * h; p[j + 2] -= dz * h; }
+  }
+  /* off a length of the arm, from A[s] to the point after it, r0 thick at the one end and r1 at the other */
+  shun(a, A, s, r0, r1) {
+    const p = this.p, ex = A[s + 3] - A[s], ey = A[s + 4] - A[s + 1], ez = A[s + 5] - A[s + 2]; let dx = p[a] - A[s], dy = p[a + 1] - A[s + 1], dz = p[a + 2] - A[s + 2];
+    const u = Math.min(1, Math.max(0, (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez + 1e-9))), r = r0 + (r1 - r0) * u; dx -= ex * u; dy -= ey * u; dz -= ez * u; const d2 = dx * dx + dy * dy + dz * dz; if (d2 >= r * r) return;
+    /* it is shed toward the back, not by the nearest way: that was up and over a raised arm as often as not, and there it hung */
+    const g = SHED * (r - Math.sqrt(d2)), nx = dx + _n.x * g, ny = dy + _n.y * g, nz = dz + _n.z * g, k = r / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1e-5), mx = nx * k - dx, my = ny * k - dy, mz = nz * k - dz, q = this.q, e = MOVES;
+    p[a] += mx; p[a + 1] += my; p[a + 2] += mz; q[a] += mx * e; q[a + 1] += my * e; q[a + 2] += mz * e;   /* moved aside, and little of it as speed: a swung arm threw the whole cloak over the head */
   }
   push(a, x, y, z, r) { const p = this.p, dx = p[a] - x, dy = p[a + 1] - y, dz = p[a + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r) { const d = Math.sqrt(d2) || 1e-5, k = r / d; p[a] = x + dx * k; p[a + 1] = y + dy * k; p[a + 2] = z + dz * k; } }
 }
