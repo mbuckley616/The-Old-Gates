@@ -176,7 +176,7 @@ function kneeling(rows) {
   const out = [], K = RATH.stair, F = { x: K.x + 0.25, z: RATH.line[0][1] + 0.5 }; let last = -1;
   /* the four at the burnt farm are the first errand there is, met at level 1 with what the crypt gave: a little less in each than an outlaw has (Session 3799) */
   if (stage(SPINE.bram) < 15) rows = rows.map((o) => (/^farmstead:[0-2]$/.test(o.id) ? { ...o, hp: 42 } : o));
-  for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z), sight: 5, alone: true /* (of 12.5, and deaf to its neighbours: its face is to a wall and it is at its prayers. Go quietly and they are met one or two at a time) */ }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false, sight: 5, alone: true }); } else out.push(o); }
+  for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z), sight: 5, alone: true, knees: true /* (of 12.5, and deaf to its neighbours: its face is to a wall and it is at its prayers. Go quietly and they are met one or two at a time) */ }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false, sight: 5, alone: true, knees: true }); } else out.push(o); }
   return out;
 }
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
