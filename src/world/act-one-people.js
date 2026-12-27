@@ -20,8 +20,8 @@ import { HOUSES, ORATORY } from './layout.js';
 import { buildChest, HINGE } from './chests.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
-import { Edna, BED, EDNA_DOOR } from './burned-edna.js';
-import { Oratory } from './burned-doors.js';   /* her house as the fire left it (Session 3790) */
+import { Edna, BED, EDNA_DOOR } from './burned-edna.js';   /* her house as the fire left it, and the oratory's door (Session 3790) */
+import { Oratory } from './burned-doors.js';
 import { layQuivers } from './quivers.js';   /* arrows before the long fights, for one who shoots (Session 3775) */
 import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
