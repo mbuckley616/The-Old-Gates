@@ -46,7 +46,7 @@ function pillar(P, D) {
 }
 const hull = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(Q), ...half(Q.reverse())]; };
 /* each course a ring of wedges round a core, and each head the floor that is drawn */
-function solids(zone, N, q) {
+function* solids(zone, N, q) {
   const n = 32, { P, C, rad } = q, X = N.x + P.x, Z = N.z + P.z; /* near the sea its foot spreads: there a course is cut into thinner rings */
   for (let c = 0; c + 1 < C.length; c++) { const cut = C[c] < 12 && C[c + 1] > -4 ? 4 : 2; for (let i = 0; i < cut; i++) { const y0 = C[c] + (C[c + 1] - C[c]) * i / cut, h = (C[c + 1] - C[c]) / cut, L = []; for (let j = 0; j < n; j++) { const a = j / n * TAU; let r = 0; for (const f of [0.1, 0.5, 0.9]) r += rad(a, y0 + h * f, c) / 3; L.push([X + Math.cos(a) * r, Z + Math.sin(a) * r]); }
     for (let j = 0; j < n; j++) zone.prism([[X, Z], L[j], L[(j + 1) % n]], y0, y0 + h - 0.02);
@@ -55,16 +55,16 @@ function solids(zone, N, q) {
   /* every course's top is a floor, so that one who comes down on a ledge stands on it as it is drawn: in strips half a metre
      wide, each as long as the stone under it, and only what the course above leaves bare. The outlines are read once */
   const H = 0.25, K = 256, ringOf = (y, c) => Array.from({ length: K }, (_, j) => rad(j / K * TAU, y, c)), most = (L) => Math.max(...L);
-  for (let c = 1; c < C.length; c++) { const y = C[c]; if (y < -4) continue; const A = ringOf(y - 0.05, c - 1), B = c < C.length - 1 ? ringOf(y + 0.05, c) : null, R = Math.ceil(most(A) / 0.5) * 0.5;
+  for (let c = 1; c < C.length; c++) { const y = C[c]; if (y < -4) continue; if (!(c & 3)) yield; const A = ringOf(y - 0.05, c - 1), B = c < C.length - 1 ? ringOf(y + 0.05, c) : null, R = Math.ceil(most(A) / 0.5) * 0.5;
     const is = (x, z) => { const d = Math.hypot(x, z), k = Math.round((Math.atan2(z, x) / TAU + 1) * K) % K; return d < A[k] - 0.15 && (!B || d > B[k] - 0.7); };
     for (let z = -R; z <= R; z += H * 2) { let x0 = null; for (let x = -R; x <= R + 0.2; x += 0.15) { const on = is(x, z - H * 0.8) && is(x, z + H * 0.8); if (on && x0 === null) x0 = x; if (!on && x0 !== null) { if (x - x0 > 0.2) zone.floor(X + (x0 + x - 0.15) / 2, Z + z, (x - 0.15 - x0) / 2 + 0.05, H + 0.01, 0, y); x0 = null; } } } }
 }
 
-export function buildNeedle(g, zone, N, def) {
+export function* buildNeedle(g, zone, N, def) {
   const D = { p: [], i: [] }, Q = PILLARS.map((P) => pillar(P, D)), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); geo.setAttribute('worn', new THREE.Float32BufferAttribute(new Float32Array(D.p.length / 3), 1)); geo.setIndex(D.i); geo.computeVertexNormals(); geo.computeBoundingSphere();
   const m = material(true, def, true); m.defines.SCARP = 1; const rock = new THREE.Mesh(geo, m); rock.position.set(N.x, 0, N.z); rock.name = 'coast:headland:needle'; rock.castShadow = rock.receiveShadow = true; g.add(rock);
-  for (const q of Q) solids(zone, N, q);
+  yield; for (const q of Q) { yield* solids(zone, N, q); yield; }
   /* what lives on it: grass and thrift on the heads and wherever a course stands out; gulls sitting; blocks awash at its foot */
   const M = new Mesher(3714), R = rng('coast:headland:needle:green'), S = SURF.cloth, inside = (q, x, z, k) => { const dx = x - q.P.x, dz = z - q.P.z, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) < q.rad(a, q.P.top - 0.1, q.last) * k; };
   const tuft = (x, y, z, s, pink) => { M.at(N.x + x, y, N.z + z, R() * 3).ink(pink ? 0xcf90a6 : [0x66793f, 0x73844a, 0x5a7038][Math.floor(R() * 3)], S, 0.2); for (let i = 0; i < 5; i++) { const a = i * 1.26 + R(), l = s * R.range(0.6, 1.2), dx = Math.cos(a), dz = Math.sin(a), A = [dx * 0.1 - dz * 0.06, 0, dz * 0.1 + dx * 0.06], B = [dx * 0.1 + dz * 0.06, 0, dz * 0.1 - dx * 0.06], T = [dx * l * 0.5, l, dz * l * 0.5]; M.tri(A, B, T, 0.6, 0.6, 1.1).tri(B, A, T, 0.6, 0.6, 1.1); } };
@@ -75,6 +75,6 @@ export function buildNeedle(g, zone, N, def) {
   });
   for (let k = 0; k < 4; k++) { const p = Q[1].rim(k * 1.7 + 0.4, 0.8); gull(p[0], Q[1].P.top, p[1], k * 2); }
   const GREY = [0x6f6b61, 0x77736a, 0x67645c]; for (let i = 0; i < 8; i++) { const a = i * 0.8 + R.range(-0.2, 0.2), r = R.range(20.5, 25), s = R.range(1.1, 2.4), x = N.x + Math.cos(a) * r, z = N.z + Math.sin(a) * r, yaw = R.range(0, 3), t = R.range(0.2, 1.3), hx = s * R.range(1, 1.4); M.at(x, 0, z, yaw).ink(GREY[i % 3], SURF.block, 0.1).box(0, t - 4, 0, hx, 4, s, 0, 0.5); zone.box(x, z, hx, s, yaw, -8, t - 0.02); zone.floor(x, z, hx, s, yaw, t); }
-  const G = M.mesh('coast:headland:needle:green'); g.add(G);
+  yield; const G = M.mesh('coast:headland:needle:green'); g.add(G);
   return { id: 'coast:headland:needle', x: N.x - 3.2, z: N.z + 3.4, yaw: 1.05, reach: 3 };
 }

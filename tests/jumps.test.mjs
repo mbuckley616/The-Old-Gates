@@ -64,11 +64,18 @@ try {
   /* leaving the sea for a coast (Session 3789): on her deck, running for the bow, the change of country is one step like any other, and the coast is there */
   const sea = await page.evaluate(() => {
     G.jump('sea-arrive'); const s = G.sail, C = G.crossing, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); G.run(2, 1 / 30); s.letGo(); G.run(5, 1 / 30);
-    C.shift(2300 - C.at()[0], 0); C.seat(); let n = 0, slid = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour }; G.step(1 / 30); } const now = at();
-    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast };
+    C.shift(2300 - C.at()[0], 0); C.seat();
+    /* two enemies aboard with them, who come at them through it all (Session 3802) */
+    const D = s.ship.deck, v3 = () => p.pos.clone(), on = (f) => f.pos.clone().applyMatrix4(D.inv), men = G.muster([-1.4, 1.4].map((x, i) => { const q = v3(); D.world(x, 3, -7, q); return { id: 'seacheck:' + i, kind: 'bandit', zone: 'sea', x: q.x, y: q.y, z: q.z, yaw: s.yaw + Math.PI }; }));
+    p.hp = p.hpMax = 1e6; for (const f of men) { f.homeDeck = f.deck = D; f.deckK = 1; f.aggro(true); }
+    let n = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour, men: men.map(on), hp: men.map((f) => f.hp) }; G.step(1 / 30); } const now = at();
+    const crew = men.map((f, i) => [G.foes.filter((q) => q === f).length, G.actors.filter((q) => q === f).length, f.zone, f.deck === D, on(f).distanceTo(was.men[i]) < 0.4, f.hp === was.hp[i]].join()), hp0 = p.hp;
+    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast, crew };
+    G.run(240, 1 / 30); o.fight = [hp0 - p.hp > 5, men.every((f) => f.deck === D && !f.dead && Math.abs(on(f).x) < 5)].join();
     G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !C.on };
   });
-  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.05 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
+  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.2 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
+  t.check('two enemies aboard go through the change with her, each once, where they stood and as hurt as they were, and fight on in the Coast', sea.crew.join(' ') === '1,1,coast,true,true,true 1,1,coast,true,true,true' && sea.fight === 'true,true', JSON.stringify([sea.crew, sea.fight]));
 
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */

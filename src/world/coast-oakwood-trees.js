@@ -107,13 +107,13 @@ export function plantOaks(g, zone, list) {
   STANDS.length = 0;
   S.forEach((s, v) => STANDS.push([new Stand(g, 'coast:oakwood:oak' + v, out[v], [{ geo: s.trunk, mat: made.trunkMat, shadow: true }, { geo: s.leaf, mat: made.leafMats.broad, shadow: true, tint: true }], { geo: s.lo, mat: made.loMat }, 105, 90), 8]));
 }
-export function plantFerns(g, inWood, okay) {
+export function* plantFerns(g, inWood, okay) {
   const list = [], q = new THREE.Quaternion(), r = rng('coast:oakwood:fern');
-  for (let z = 562; z < 1010; z += 1.9) for (let x = -430; x < 46; x += 1.9) {
+  let n = 0; for (let z = 562; z < 1010; z += 1.9) for (let x = (n++ % 40 || (yield), -430); x < 46; x += 1.9) {
     const X = x + r() * 1.7, Z = z + r() * 1.7, f = fbm(X * 0.045, Z * 0.045, 3, 378) + 0.25 * fbm(X * 0.3, Z * 0.3, 2, 379); if (f < 0.12 || !inWood(X, Z) || okay(X, Z) < 0.4) continue;
     const s = (0.75 + 0.5 * r()) * (0.8 + smooth(0.12, 0.35, f) * 0.35), c = FERN[Math.floor(r() * 4)], j = 0.85 + 0.3 * r(); q.setFromAxisAngle(UP, r() * TAU);
     list.push({ x: X, z: Z, m: new THREE.Matrix4().compose(V3(X, Land.heightAt(X, Z) - 0.04, Z), q, V3(s, s * (0.85 + 0.3 * r()), s)), col: [c[0] * j, c[1] * j, c[2] * j] });
   }
-  STANDS.push([new Stand(g, 'coast:oakwood:fern', list, [{ geo: fernGeo(r), mat: leafMaterial(frondTexture()), shadow: false, tint: true }], null, 62, 1500), 6]); return list.length;
+  yield; STANDS.push([new Stand(g, 'coast:oakwood:fern', list, [{ geo: fernGeo(r), mat: leafMaterial(frondTexture()), shadow: false, tint: true }], null, 62, 1500), 6]); return list.length;
 }
 export const treesTick = () => { const c = G.camera.position; if (c.x < -520 || c.x > 140 || c.z < 480) { for (const [s] of STANDS) s.update(-3000, 3000, 1); return; } for (const [s, step] of STANDS) s.update(c.x, c.z, step); };

@@ -30,7 +30,7 @@ import { shelter } from './shelter.js';
 
 /* the lengths it is made in: each a near shape and a far one of its own. [id, the middle of it, how near is near, draw] */
 const PARTS = [
-  ['heart', [0, 50, 0], 150, (B) => { great(B); heart(B); }],
+  ['heart', [0, 50, 0], 150, function* (B) { great(B); yield; heart(B); }],
   ...[-1, 1].flatMap((s) => { const k = s < 0 ? 'n' : 's'; return [
     ['gallery-' + k, [0, 45, s * 54], 130, (B) => { run(B, s, 27.5, 94, 0, 2, [1]); gallery(B, s); buttress(B, s, 60); turrets(B, s, 63.17, 2.2, 54, 69, { only: [-1], corbel: 6, cone: s < 0 ? 9 : 11, rings: [63.4], wins: [[56, 4, 1], [65.6, 2, 0.9]] }); }],
     ['pavilion-' + k, [0, 45, s * 94], 125, (B) => { pier2(B, s); pavilion(B, s); }],
@@ -39,13 +39,13 @@ const PARTS = [
   ]; }),
 ];
 
-function build(g, zone) {
+function* build(g, zone) {
   const lit = [];
   for (const [id, c, dist, draw] of PARTS) {
-    const near = new Pal(true, zone), far = new Pal(false, null); draw(near); draw(far); lit.push(...near.lit);
-    nearFar(g, 'coast:palace:' + id, [OX + c[0], c[1], OZ + c[2]], near.mesh('coast:palace:' + id + ':near'), far.mesh('coast:palace:' + id + ':far'), dist);
+    const near = new Pal(true, zone), far = new Pal(false, null); yield; for (const B of [near, far]) { const w = draw(B); if (w && w.next) yield* w; yield; } lit.push(...near.lit);
+    const fine = near.mesh('coast:palace:' + id + ':near'); yield; nearFar(g, 'coast:palace:' + id, [OX + c[0], c[1], OZ + c[2]], fine, far.mesh('coast:palace:' + id + ':far'), dist);
   }
-  plant(g, 'palace');
+  yield; plant(g, 'palace'); yield;
   /* where the rain does not fall */
   const roof = (id, x0, x1, z0, z1, top, floor, open = true) => shelter({ id: 'coast:palace:' + id, zone: 'coast', kind: 'stone', x: OX + (x0 + x1) / 2, z: OZ + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, top, floor, open });
   for (const s of [-1, 1]) { const k = s < 0 ? 'n' : 's', z = (a, b) => (s < 0 ? [-b, -a] : [a, b]); roof('street-' + k, -17, 17, ...z(17, 163), 53, 34); roof('gate-' + k, -8, 8, ...z(176, 190), 47, 34); }
