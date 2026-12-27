@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 112,
  "build": "",
- "at": "2026-12-27T21:00:00.000Z",
+ "at": "2026-12-27T19:39:08.000Z",
  "src": "docs/story/talk/draft-act-street.json",
  "starts": [
   {
@@ -48,7 +48,7 @@
   "mira": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "There hasn’t been a bird since it started. Listen."
     }
    ],
@@ -66,7 +66,7 @@
   "tom": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "My sheep are stood with their backs to it. All of them. I went round and counted."
     }
    ],
@@ -84,7 +84,7 @@
   "finn": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "[Your name]. Is it meant to do that?"
     }
    ],
@@ -109,7 +109,7 @@
   "sera": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I told them all to go inside. Somebody asked me what from."
     }
    ],
@@ -127,7 +127,7 @@
   "oswin": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I came out to write down the hour. I have the book here. I have not written the hour."
     }
    ],
@@ -145,7 +145,7 @@
   "barnaby": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Somebody tried to buy every candle I have. I said no. I don’t know why I said no."
     }
    ],
@@ -163,7 +163,7 @@
   "nessa": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "There’s stew. It’s free. Will one of you please come in and eat it."
     }
    ],
@@ -181,7 +181,7 @@
   "ronan": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "It hasn’t opened. That’s all I can tell you, and you can tell them that. It hasn’t opened."
     }
    ],
@@ -199,7 +199,7 @@
   "sheep": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "They get as far as the bank and stop. Dog too. So I stopped taking them. Edna’s the first who’s asked."
     }
    ],
