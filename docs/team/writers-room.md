@@ -121,7 +121,31 @@ This is the "clear plan" part. Each step is one to three sessions and ends in so
    quests, the pictures it draws on.
 5. **Lines.** Once a sheet is approved, the dialogue for it is drafted.
 
-**The next session's question, from his answer of 23 Dec 2026** (his words are at the top of *Answered* in
+**The next session's question, from his words of 27 Dec 2026** (at the top of *Answered* in `docs/decisions.md`; it comes before the rest of
+the main cast). *Where do you earn water's three moves and the magic sprint, and how does the mages' guild help you find such places?*
+One card, as ever. For the board:
+- **His words:** "Yeah I think that rule is good - you still have to earn the skills. Maybe the mages' guild can assist with identifying
+  those or something? Also, I feel like the wind gate should be completed before the water one." And, before it: "through various
+  challenges or as part of quests? Like climbing that massive tower, or getting to that giant sky bridge?"
+- **Fixed:** the rule (a gate gives its element: your weapon can use it at once, and that element's stones wake; each move is earned at a
+  place of its own, which suits the move). The Wind gate comes before the Vault of the Tide, water's gate, with the village
+  still standing. The sprint is the first power, the great jump the second (the tall tower's top), the glide the third (the
+  milestone on the old sky road). Water's three are skating over it on ice, a spout that lifts you, and turning to water as a blow
+  lands (test link `schools-mix`; the other schools have two or three each, fourteen in all, `HAS` in `src/game/mixed.js`).
+- **The guild:** the canon has rubbings, sold by the Mages' Guild and given by Aldwyn, that star a place on your map, and rumours for one who
+  asks (*Finding sigils in a world this size*). His word of 18 Oct 2026: the guild "is one path but it should also be an option to unlock
+  them yourself." Ironhaven has a Scholar's Guild with a mages' tower beside it, built as a shell, its doors shut: whether that is the
+  mages' guild is the room's to say.
+- **Told to him as rough ideas, and no more than that:** the skate at a stone in Ironhaven's lake that shows only at low tide, so that you
+  leave it as the water rises; the spout behind a fall, under a ledge that only the spout reaches; the water dodge as a quest for
+  somebody in the city that ends in a fight.
+- **What an option must answer:** what the player does at each of the four places, in order, and why that place teaches that move; a mix
+  of climbs, races or fights, and people; what the guild asks, gives and never does; who speaks for it; and what one meets who finds a
+  stone before its gate. The sprint's place must need neither the jump nor the glide.
+- **A knot to untie or leave:** the great jump is the stone word's (his 8 Dec), and stone's gate is on the Mark, yet it is to answer after
+  the Wind gate (approved, `docs/story/the-wind-gate.md`).
+
+**The question before it, from his answer of 23 Dec 2026** (session 10, answered; his words are at the top of *Answered* in
 `docs/decisions.md`; it comes before the Varek question below, which the room has answered in two drafts). *The gate
 at the head of the vale is now the Wind gate: what does that move?* One card, as ever. For the board:
 - **His words:** "am I right in thinking that the main gate in the starting area should be the Gaoth gate, for Wind?
