@@ -209,9 +209,10 @@ export class Cape {
       for (let j = 0; j < H; j++) { const A = j * W * 3, o = (j * RW + a) * 3; for (let e = 0; e < 3; e++) C[o + e] = p[A + i0 + e] * c0 + p[A + i1 + e] * c1 + p[A + i2 + e] * c2 + p[A + i3 + e] * c3; }
     }
     /* bunched under a raised arm, two rows of points make a horn that cloth would round off: the drawn line down each
-       column goes part of the way to the middle of its neighbours, all of it at the two free edges, a third in between */
+       column goes part of the way to the middle of its neighbours, all of it at the two free edges and hardly any in between, where
+       the cloth lies on the legs */
     for (let a = 0; a < RW; a++) {
-      const u = a / (RW - 1) * 2 - 1, e = 0.35 + 0.65 * u * u * u * u;
+      const u = a / (RW - 1) * 2 - 1, e = 0.1 + 0.9 * u * u * u * u;
       for (let c = 0; c < 3; c++) { let was = C[a * 3 + c]; for (let j = 1; j < H - 1; j++) { const o = (j * RW + a) * 3 + c, v = C[o]; C[o] += ((was + C[o + w3]) / 2 - v) * 0.6 * e; was = v; } }
     }
     /* sewn to the yoke all along its top: the curve through six pins is not the yoke's own edge, and between two of them it
