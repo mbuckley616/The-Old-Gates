@@ -913,8 +913,9 @@ BUILD.death = () => {
 
 BUILD.ending = () => {
   const el = sheet('pn-ending'), ledger = h('div', 'pn-ledger');
-  add(el, h('div', 'pn-h pn-c', 'The Road North'), orn('☙'),
-    add(h('div', 'pn-text pn-c'), h('p', null, 'Here the telling pauses. The road to Ironhaven is not yet built.'), h('p', null, 'Ashenmoor, the vale and the North Door are yours to keep walking.')),
+  const over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799). Its words are a stand-in */
+  add(el, h('div', 'pn-h pn-c', over ? 'The First Act' : 'The Road North'), orn('☙'),
+    add(h('div', 'pn-text pn-c'), h('p', null, over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not built yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.'), h('p', null, over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.')),
     ledger, add(h('div', 'pn-sheetfoot'), btn('pn-btn pn-hot', 'Keep wandering', closePanel)));
   return {
     el,

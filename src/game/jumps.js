@@ -49,6 +49,7 @@ import { RIDE, standings } from '../world/greatwood.js';   /* the ride through t
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
+import { anew } from './act-one.js';
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
@@ -131,6 +132,13 @@ const facing = (x, z, tx, tz) => [x, z, Math.atan2(-(tx - x), -(tz - z))];
 /* the two riding links (Session 3517): where you stand, and the horse a stride to your right, facing the way you do */
 const RIDE_ROAD = facing(476, 396.2, 440, 393.6), RIDE_WOOD = facing(-370, -660, -340, -660);
 for (const [k, a] of [['road', RIDE_ROAD], ['wood', RIDE_WOOD]]) RIDE_AT[k] = [[a[0] + Math.cos(a[2]) * 1.7, a[1] - Math.sin(a[2]) * 1.7, a[2], 'plain']];
+/* the giant hare's two (Session 3808): the south field, looking west over its wall, and she stands across your way six metres on; with a horse behind her on the second */
+const HARE_AT = [-172, 262, Math.PI / 2];
+for (const [k, h] of [['hare', []], ['hare-horse', [[-178.5, 265.4, 0.35, 'plain']]]]) { RIDE_AT[k] = [[-178.5, 260.2, 0.35, 'hare'], ...h]; RIDE_AT[k].zone = 'vale'; }
+/* and her chase at the ring fort (Session 3808; game/harehunt.js): in the pen before the gap; and she cornered behind the round house */
+const CHASE_AT = [-816, -318, Math.PI / 2], CORNERED = [-900.4, -328.4, 2.75];
+RIDE_AT['hare-chase'] = [[-831.5, -319, 1.2, 'hare']]; RIDE_AT['hare-stone'] = [[-902.7, -317.5, 0.2, 'hare']]; RIDE_AT['hare-chase'].zone = RIDE_AT['hare-stone'].zone = 'vale';
+const hunting = (kind) => { blooded(); S.w.day = 1; for (let i = 0; i < 4; i++) S.w.dead['rath:' + i] = true; setFlag('ride', 'hare-' + kind); setFlag('harehunt', kind); };
 /* the two links with a horse of your own (Session 3578): the road by the pass, and the vale's road with the horse left on it */
 const TOWN_RIDE = [0, -106, 0];   /* the foot of Ironhaven's main street (Session 3645) */
 const OWN_ROAD = facing(935, 366.6, 1000, 362), besideMe = (zone, a) => { const x = a[0] + Math.cos(a[2]) * 1.8, z = a[1] - Math.sin(a[2]) * 1.8; return { zone, x, y: 60, z, yaw: a[2] }; };
@@ -530,6 +538,14 @@ export const JUMPS = {
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
+  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound. Her wind is short.', hour: 10,
+    say: 'Climb on and ride west: a wall, a taller wall, a brook, a hill.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare'); } },
+  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, turns shorter and leaps far higher; the horse can gallop for twice as long, and passes her on any long road.', hour: 10,
+    say: 'Ride one, then the other.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare-horse'); } },
+  'hare-chase': { name: 'Catch the giant hare', what: 'A test: the old ring fort under the west cliffs, fenced round with hurdles, and a giant hare, saddled, loose in front of it. You cannot outrun her. Shut the gates behind her as she goes, until the only place left to run is the old stone behind the round house. There is no hurry and no way to lose.', hour: 10,
+    say: 'She outruns you. Shut gates on her, and corner her at the old stone.', at: CHASE_AT, setup() { hunting('chase'); } },
+  'hare-stone': { name: 'The giant hare, cornered', what: 'A test: the end of the chase. The hare is cornered against the old stone behind the round house, with its gate shut. Walk up and touch the stone: it gives you the magic sprint, and she bolts. Hold sprint, run her down over the fields, and climb on.', hour: 10,
+    say: 'Touch the stone. Then hold sprint and run her down.', at: CORNERED, setup() { hunting('stone'); } },
   'wood-den': { name: 'A wolves’ den in the Deepwood', what: 'The close wood in the north-west of the Deepwood on a clear morning, far off the road. Twenty metres ahead a bank of piled rock before a mound, bones on the trodden earth, and under the capstone and a fringe of roots a low way in. The big dark wolf and a grey one are asleep in the first chamber; the third is out. Walk in and they have you; crouch and keep to the left wall and you may pass them to the second chamber and its chest. It is dark in there: a torch is in your pack.', hour: 8.1, zone: 'deepwood',
     at: facing(WOODDEN.x - 1, WOODDEN.z + 13.4, WOODDEN.x, WOODDEN.z - 6.6), setup() { blooded(); give('torch', 1, true); } },   /* (Session 3522) the den has an inside (world/woodden.js): it stood thirty metres off, before a mouth that was not gone into */
   'wood-den-night': { name: 'The wolves’ den by night', what: 'The same den in the dead of night. The big wolf and one grey are away hunting; one sleeps at home. The clever time to rob it: crouch, keep to the left wall of the first chamber, and the chest is behind what they dragged into the second. A torch is in your pack.', hour: 23.5, zone: 'deepwood',
@@ -1234,7 +1250,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
@@ -1350,6 +1366,7 @@ export function runJump(id) {
      From the console or a check it always begins */
   const w = withOf(id), lives = j.lives && (w ? j.lives + '-' + w /* (never with a stop: a row's name is read by its stops, game/save.js) */ : j.lives);   /* `&with=staff` on a link of the act's (game/actwith.js; Session 3775) */
   if (j.lives) {
+    if (j.old && !query.has('fresh') && id === asked) { const was = 'og2.' + j.old + (w ? '-' + w : '') + '.'; try { if (Object.keys(localStorage).some((k) => k.startsWith(was)) && !Object.keys(localStorage).some((k) => k.startsWith('og2.' + lives + '.'))) anew(); } catch (e) { /* no store */ } }   /* a save of the act's old order is left where it lies, and the link says why it begins again (Session 3799) */
     Save.rows('og2.' + lives, true); const fresh = query.has('fresh'), e = !fresh && id === asked && !G.started && Save.newest();
     if (e) { if (!FAR.here && !isNear(e.zone)) { chaseFade(1, 0.2); whenFar(() => runJump(id)); return true; } G.jumped = id; if (continueGame()) { G.hud.quiet = false; G.cinematic = false; return true; } }
     if (fresh) { query.delete('fresh'); history.replaceState(null, '', location.pathname + '?' + query); }

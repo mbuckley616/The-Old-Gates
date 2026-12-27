@@ -9,6 +9,7 @@ import { Zones } from './collide.js';
 
 /* the zone, where, the floor it lies on (none: the ground), how near you come before it is laid, how many bundles and of how many */
 export const QUIVERS = {
+  farm: { zone: 'vale', x: -494, z: 336, near: 60, n: [12, 12] },   /* four men at level 1, and what the crypt left in the quiver (Session 3799) */
   gargoyle: { zone: 'gate2', x: 0, z: -4.4, near: 30, n: [10, 10] },
   giant: { zone: 'iron-embers', x: 90.6, y: -33.82, z: 0, near: 14, n: [15, 15] },
   leviathan: { zone: 'gate', x: 0, y: 0, z: -186, near: 60, n: [20, 20, 20] },

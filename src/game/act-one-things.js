@@ -4,20 +4,22 @@ import { ITEMS, flag } from './state.js';
 
 const PAGES = [
   'OF BINDING STONES',
-  'A commentary on the deep carvings. Academic draft — not for circulation outside the Royal Herald’s office. Aldwyn of Ironhaven, revised.',
+  'A commentary on the deep carvings. Academic draft — not for circulation outside the Royal Herald’s office. Thurstan of Ironhaven, revised.',
   'It is a common error to call the sigils decorative. They are not. Decoration is a later language’s word for something whose purpose has been forgotten. The sigils had a purpose when they were cut.',
   'The purpose was to hold something still. The something is not in the stone. The something is the stone — the world itself, at that point, at that moment.',
   'The three registers are not interchangeable. A sigil carved in the deep tongue binds. The same figure copied in the common tongue is a drawing of a sigil, which is a different object entirely. The academies know this and pretend otherwise.',
   'When you see a sigil that has been overwritten in a later hand, you are looking at an act of war.',
   'I have not yet told Lord Caldric the extent of my findings. I am not yet sure whether that is prudence or cowardice. The two often look the same from inside.',
-  '— A., Royal Herald’s Office, spring.',
+  '— T., Royal Herald’s Office, spring.',
 ];
 Object.assign(ITEMS, {
   /* four pages, as he wrote them; the book's reader turns them by the room there is */
   of_binding_stones: { name: 'Of Binding Stones', type: 'book', value: 0, text: PAGES.join('\n\n') },
-  sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0 },   /* the leave to go in at the North Door: a label and nothing more, till he has written it (Session 3710) */
-  aldwyn_seal: { name: 'Aldwyn’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Aldwyn pressed it into your hand without explanation.' },
-  mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Aldwyn and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },
+  /* what the outlaws took off his wall (Session 3799) */
+  brams_tongs: { name: 'Bram’s Tongs', type: 'quest', value: 0, desc: 'A smith’s tongs, older than Bram. The grips are worn to somebody’s hand.' },
+  sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0, desc: 'For the hand of Captain Ronan, Warden of the North Door. Two seals: Lord Caldric’s, and one that nobody has used in a long time.' },
+  aldwyn_seal: { name: 'Thurstan’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Thurstan pressed it into your hand without explanation.' },
+  mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Thurstan and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },
   /* two steps past Bram's iron and one past the city's steel mace: the best thing he made */
   forge_hammer: { name: 'The Forge-Man’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 21, post: 1.7, value: 0, rare: 3, desc: 'Bram’s last work, recovered from his body in the burned Ashenmoor.' },
 });

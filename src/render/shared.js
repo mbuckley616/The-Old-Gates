@@ -22,6 +22,7 @@ export const U = {
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
+  uStir: { value: new THREE.Vector4(0, 0, 0, 0) }, uStirNear: { value: 0 },   // the great gate stirring (world/act-stir.js; Session 3799): where it is, how far its wave of light has run over the land and how strong it is; and the light that stands before it. 0, and nothing is asked
   uTrod: { value: new THREE.Vector4(0, 0, 0, 0) },   // the loaded region's `trod` (trodAt below; Session 3770)
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
@@ -43,7 +44,14 @@ vec2 liftRing(vec2 xz){
 }
 `;
 export const FOG = /* glsl */`
-uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow; uniform vec4 uSmoke; uniform vec4 uSmokeB;
+uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow; uniform vec4 uSmoke; uniform vec4 uSmokeB; uniform vec4 uStir; uniform float uStirNear;
+/* the great gate's light on whatever it crosses (Session 3799): a front that is sharp before and long behind, thinner the further it has
+   run, and what stands about the gate itself. Most of it is the thing's own colour lit up, so a wood stays a wood */
+vec3 stirLight(vec3 col, vec3 w){
+  float d = length(w.xz - uStir.xy), a = d - uStir.z;
+  float f = uStir.w * (a > 0.0 ? exp(-a * a / 160.0) : exp(a / 85.0)) * (0.35 + 0.65 * exp(-d / 700.0)) + uStirNear * exp(-d / 95.0);
+  return col * (1.0 + 3.4 * f) + vec3(0.86, 0.92, 0.97) * f * (0.05 + 0.1 * dot(col, vec3(0.3, 0.6, 0.1)));
+}
 /* smoke lying low in one round place (Session 3687): thick at its foot, a third of it each uSmokeB.w up, worked out along the line of sight between where that enters the round and where it leaves it */
 vec3 lowSmoke(vec3 col, vec3 w, vec3 V, float dist){
   vec2 o = cameraPosition.xz - uSmoke.xy; float a = dot(V.xz, V.xz), b = dot(o, V.xz), c = dot(o, o) - uSmoke.z * uSmoke.z, q = b * b - a * c;
@@ -73,6 +81,7 @@ vec3 standingAir(vec3 col, vec3 w, vec3 V, float dist, vec3 haze){
 }
 vec3 applyFog(vec3 col, vec3 wpos){
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 V = d / max(dist, 1e-4);
+  if (uStir.w + uStirNear > 0.0) col = stirLight(col, wpos);
   float b = uFogHeight.y;
   float c = uFogDensity * exp(clamp(-(cameraPosition.y - uFogHeight.x) * b, -8.0, 8.0));
   float t = b * d.y;

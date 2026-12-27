@@ -1,6 +1,6 @@
 /* global THREE */
 // Who and what stands in the world for the first act's joined half (Session 3700; game/act-one.js is its rule, and its words are
-// game/act-one-talk.js): Aldwyn in the Herald's Office, Captain Brynn at the Lake Gate, the oldest stone to be looked at, and in the
+// game/act-one-talk.js): Thurstan in the Herald's Office, Captain Brynn at the Lake Gate, the oldest stone to be looked at, and in the
 // burned village Edna let up to, Brother Oswin to be spoken to, Bram where he fell, and the chest of the room you rented. Made the
 // first time the act is on, and never otherwise: an ordinary game has none of it. Imports no piece of Ironhaven (world/far.js): each
 // is stood by numbers read off the rooms, given here with what they were read off.
@@ -96,14 +96,8 @@ function downTo({ x, y, z }) {
   return x > 44 ? { x: 50.4, z: -8 } : { x: 45, z: -0.6 };  /* the chimney, and the halls before it */
 }
 /* the nearest enemy still up in the room you stand in, one on your own floor before one under it */
-const living = (room) => G.foes.some((f) => !f.dead && !f.gone && f.zone === room);
 const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
-/* The twenty may be had in either dungeon. The mark stood at the Vault, most of which the eight before them had emptied (Session 3761):
-   it is at whichever has enemies up, the nearer first, and in one that has none left it is the way out */
-const DUNGEONS = { 'iron-vault': city('iron-vault', -400, 60), 'iron-embers': city('iron-embers', ...DOOR.embers) };
-const hunt = () => { const p = G.player.pos, near = (q) => (G.zone === 'ironhaven' ? Math.hypot(q.x - p.x, q.z - p.z) : 0), up = Object.keys(DUNGEONS).filter(living); return (up.length ? up : Object.keys(DUNGEONS)).map((k) => DUNGEONS[k]).sort((a, b) => near(a) - near(b))[0]; };
-markAt('act_dungeons', { zone: 'ironhaven', get x() { return hunt().x; }, get z() { return hunt().z; } }, () => (DUNGEONS[G.zone] && living(G.zone) ? G.zone : null), alive);
 markAt('act_edna', { x: -80, z: 145.4 });
 markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
 
@@ -112,8 +106,10 @@ POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, y: heightAt(15.6,
 
 let was = null;
 function tick(dt) {
+  /* Corwin took the children east in it */
+  if (G.wagon) { const gone = ruined(); if (G.wagon.solid.dead !== gone) G.wagon.solid.dead = gone; G.wagon.m.visible = !gone; }
   if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; } return; }
-  layQuivers(); spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Aldwyn', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
+  layQuivers(); spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Thurstan', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
   folk.aldwyn.zone = AT.aldwyn.room; folk.brynn.zone = AT.brynn.room; folk.aldwyn.mute = !speaks('act_aldwyn'); folk.brynn.mute = !speaks('act_brynn');
   if (G.zone !== 'vale' || !G.burned) { was = null; if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } for (const id of ['edna', 'oswin']) { const f = named(id); if (f && f.sits) { f.sits = null; f.st.rest = null; } } return; }
   /* the ruin: its two living come to be spoken to when what hunts it is dead */

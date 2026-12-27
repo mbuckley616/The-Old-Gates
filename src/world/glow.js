@@ -31,12 +31,13 @@ export const GLOW = {
 export const GLOW_U = { uGlowGust: { value: new THREE.Vector4(0, 0, 24, 1) } };   /* x of the gust's front, its strength, its width */
 
 const mats = {};
-export function glowMaterial(kind = 'wind') {
-  if (mats[kind]) return mats[kind];
-  const c = GLOW[kind];
-  return (mats[kind] = lambert({ vertexColors: true }, {
+/* `as`: a material of its own under another name, whose colour can be turned up and down without the rest (`userData.col`: world/act-stir.js, Session 3799) */
+export function glowMaterial(kind = 'wind', as = kind) {
+  if (mats[as]) return mats[as];
+  const c = GLOW[kind], col = new THREE.Vector3(c[0], c[1], c[2]);
+  return (mats[as] = lambert({ vertexColors: true, userData: { col } }, {
     key: 'glow:' + kind,
-    uniforms: { ...GLOW_U, uGlowCol: { value: new THREE.Vector3(c[0], c[1], c[2]) } },
+    uniforms: { ...GLOW_U, uGlowCol: { value: col } },
     vpars: 'varying vec3 vWN;',
     vnormal: 'vWN = normal;',
     fpars: 'varying vec3 vWN; uniform sampler2D noiseTex; uniform vec3 uGlowCol; uniform vec4 uGlowGust; vec3 kEm;',

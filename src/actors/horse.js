@@ -68,7 +68,7 @@ function blendW(wa, wb, t) {
   const m = new Map(); for (let i = 0; i < wa.length; i += 2) m.set(wa[i], (m.get(wa[i]) || 0) + wa[i + 1] * (1 - t)); for (let i = 0; i < wb.length; i += 2) m.set(wb[i], (m.get(wb[i]) || 0) + wb[i + 1] * t);
   const out = []; for (const [k, v] of [...m].sort((a, b) => b[1] - a[1]).slice(0, 4)) if (v > 0.01) out.push(k, v); return out;
 }
-function finer(rings, sub) {
+export function finer(rings, sub) {
   if (sub < 2) return rings.map((r) => ({ ...r, rvF: r.rvF === undefined ? r.rv : r.rvF }));
   const out = [], n = rings.length, R = (i) => rings[clamp(i, 0, n - 1)], F = (r) => (r.rvF === undefined ? r.rv : r.rvF);
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < sub; k++) {
@@ -78,7 +78,7 @@ function finer(rings, sub) {
   const e = rings[n - 1]; out.push({ ...e, rvF: F(e), k: e.k || 0 }); return out;
 }
 /* o: u, v (the ring's two axes), seg, sub, col(x, y, z, ring, cos, sin) → hex, w(ring, cos, sin) if the weights turn about it */
-function hull(B, rings0, o) {
+export function hull(B, rings0, o) {
   const u = o.u || [1, 0, 0], v = o.v || [0, 1, 0], seg = o.seg || 10, rings = finer(rings0, o.sub || 1), first = [];
   const a = rings[0].p, b = rings[rings.length - 1].p, cx = u[1] * v[2] - u[2] * v[1], cy = u[2] * v[0] - u[0] * v[2], cz = u[0] * v[1] - u[1] * v[0];
   const flip = cx * (b[0] - a[0]) + cy * (b[1] - a[1]) + cz * (b[2] - a[2]) < 0;
@@ -208,13 +208,13 @@ function painter(c, m) {
 
 /* a triangle wound to face away from `ref`, a point inside what it is the skin of: one face a triangle, so the corners'
    light is the skin's own (wound both ways on the same corners, their light cancels to nothing) */
-function out3(B, a, b, c, ref) {
+export function out3(B, a, b, c, ref) {
   const P = B.pos, ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, vx = P[c * 3] - ax, vy = P[c * 3 + 1] - ay, vz = P[c * 3 + 2] - az;
   if ((uy * vz - uz * vy) * (ax - ref[0]) + (uz * vx - ux * vz) * (ay - ref[1]) + (ux * vy - uy * vx) * (az - ref[2]) >= 0) B.ind.push(a, b, c); else B.ind.push(a, c, b);
 }
 /* a band laid round a tube's rings between two places along it and two angles about it, a little proud of the skin:
    the saddle's cloth and flaps, the girth, the bridle's straps. `at(q)` gives the ring at q (0..1 of the span) */
-function band(B, at, th0, th1, lift, col, u, v, o = {}) {
+export function band(B, at, th0, th1, lift, col, u, v, o = {}) {
   const na = o.na || 8, nq = o.nq || 4, base = B.pos.length / 3;
   for (let j = 0; j <= nq; j++) { const r = at(j / nq); for (let i = 0; i <= na; i++) {
     const th = th0 + (th1 - th0) * i / na, c = Math.cos(th), s = Math.sin(th), rv = (s < 0 ? r.rvF : r.rv) + lift, ru = r.ru + lift;
@@ -223,13 +223,13 @@ function band(B, at, th0, th1, lift, col, u, v, o = {}) {
   const ref = at(0.5).p; for (let j = 0; j < nq; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; out3(B, A, A + 1, C, ref); out3(B, A + 1, C + 1, C, ref); }
 }
 /* the ring of a tube at a place along one of its axes (the trunk by z, the head by t), between the rings it has */
-function ringAt(rings, key, x) {
+export function ringAt(rings, key, x) {
   let i = 0; while (i < rings.length - 2 && (rings[i + 1][key] - x) * (rings[i + 1][key] - rings[0][key]) < 0) i++;
   const a = rings[i], b = rings[i + 1], t = sat((x - a[key]) / (b[key] - a[key] || 1));
   return { p: [0, 1, 2].map((j) => a.p[j] + (b.p[j] - a.p[j]) * t), ru: a.ru + (b.ru - a.ru) * t, rv: a.rv + (b.rv - a.rv) * t, rvF: a.rvF + (b.rvF - a.rvF) * t, w: t < 0.5 ? a.w : b.w };
 }
 /* a strap from a to b: a thin box of four sides */
-function strap(B, a, b, wid, col, wa, wb, n = 1) {
+export function strap(B, a, b, wid, col, wa, wb, n = 1) {
   const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]); let s = [d[1] * 0 - d[2] * 1, d[2] * 0 - d[0] * 0, d[0] * 1 - d[1] * 0]; if (Math.hypot(...s) < 0.1) s = [1, 0, 0]; s = norm(s);
   const t = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]], base = B.pos.length / 3;
   for (let j = 0; j <= n; j++) { const q = j / n, p = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * q), w = typeof wa === 'function' ? wa(q) : q < 0.5 ? wa : wb; for (const [e, f] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) B.vert(p[0] + (s[0] * e + t[0] * f * 0.5) * wid, p[1] + (s[1] * e + t[1] * f * 0.5) * wid, p[2] + (s[2] * e + t[2] * f * 0.5) * wid, col, w); }

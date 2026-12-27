@@ -17,7 +17,10 @@ function make() {
   m.visible = false; m.frustumCulled = false; m.renderOrder = 5; G.scene.add(m);
 }
 /* `s` is the spout as it stands ({ x, z, base, top }), or nothing: it then falls back into itself */
-export function drawSpout(s, dt) {
+/* `who` stands on it: the one column is the player's own and the dry fountain's (world/coast-fountain-play.js; Session 3810), and only whoever raised it lets it fall */
+let owner = 'self';
+export function drawSpout(s, dt, who = 'self') {
+  if (s) owner = who; else if (owner !== who) return;
   if (!s && k < 0.01) { if (m && m.visible) m.visible = false; return; }
   if (!m) make(); if (dt > 0) k = damp(k, s ? 1 : 0, s ? 18 : 7, dt);
   if (s) { at.x = s.x; at.y = s.base; at.z = s.z; at.h = Math.max(0.15, s.top - s.base); } else at.h = Math.max(0.1, at.h - dt * 9);
@@ -28,7 +31,7 @@ export function drawSpout(s, dt) {
     S.emit(at.x + Math.cos(a) * 0.35, y, at.z + Math.sin(a) * 0.35, Math.cos(a) * v * Math.random(), foot ? 1.4 + Math.random() * 1.8 : 0.8 + rnd(0.8), Math.sin(a) * v * Math.random(), 0.45 + Math.random() * 0.4, 0.1 + Math.random() * 0.1, 0.72, 0.83, 0.88, 0.55, 9, 0.6, 0.5);
   }
 }
-export function noSpout() { k = 0; if (m) m.visible = false; }
+export function noSpout() { k = 0; owner = 'self'; if (m) m.visible = false; }
 
 /* fire's burst (game/mixed.js): flame that is gone before the camera, which follows five metres behind, comes through it. The
    flight's own trail filled the whole picture with fire, because a burst is a straight dash away from the eye */

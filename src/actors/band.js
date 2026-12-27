@@ -46,7 +46,7 @@ export const SOLO = new Set(['bear', 'stalker', 'troll', 'duelist', 'gargoyle', 
 export function gangs(rows, region, prey) {
   for (const name in BANDS) if (BANDS[name].gang) delete BANDS[name];
   for (const o of rows) if (o.gang) { delete o.band; delete o.gang; }   /* a row kept between calls (a room's own list) is grouped afresh */
-  const free = rows.filter((o) => !o.band && !SOLO.has(o.kind) && o.zone !== 'crypt' && !prey(o)), seen = new Set();
+  const free = rows.filter((o) => !o.band && !o.alone /* a row may say it answers for nobody (Session 3799) */ && !SOLO.has(o.kind) && o.zone !== 'crypt' && !prey(o)), seen = new Set();
   for (const first of free) {
     if (seen.has(first)) continue;
     const zone = first.zone || region, group = [first], y = (o) => o.y || 0; seen.add(first);

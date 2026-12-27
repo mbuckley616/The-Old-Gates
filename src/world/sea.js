@@ -15,14 +15,17 @@ import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
 import { Mesher } from './kit.js';
 import { BED, HARBOURS, ISLES, SMALL, THINGS, WAYS, landAt } from './seachart.js';
+import { buildLight, rockAt } from './lighthouse.js';   /* the first of the seven that is built (Session 3814) */
+import { Light } from './lighthouse-live.js';
 
 export const SEA = {
-  id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, names: [], foes: [], packs: [], haze: 0.96,
+  id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, get names() { return Light.pinned ? [[0, 0, 62, Light.lit ? 'The Lighthouse' : 'The Dark Lighthouse']] : []; }, foes: [], packs: [], haze: 0.96,
   swell: Swell.at /* how high the water stands (world/swell.js; Session 3805) */,
   raw: () => BED, forest: () => 0, paint() {}, flora: { town: () => 1e9, scree: () => 0, autumn: () => 0, swept: () => true },
 };
-/* the rough islands' ground under a place in the world */
+/* the ground under a place in the world: the lighthouse's own rock, or the rough islands' */
 function rough(wx, wz) {
+  { const x = wx - THINGS.light.x, z = wz - THINGS.light.z; if (x > -49 && x < 49 && z > -49 && z < 49) return rockAt(x, z); }
   for (const s of ISLES) {
     const H = s.H, u = (wx - s.x0) / s.cell, v = (wz - s.z0) / s.cell, i = Math.floor(u), j = Math.floor(v); if (!H || i < 0 || j < 0 || i >= s.nx - 1 || j >= s.nz - 1) continue;
     const a = u - i, b = v - j, k = j * s.nx + i; return lerp(lerp(H[k], H[k + 1], a), lerp(H[k + s.nx], H[k + s.nx + 1], a), b);
@@ -59,11 +62,10 @@ function hull(M, Z, x, y, z, yaw, k = 1, sails = false) {
   for (const [b, h] of [[-5, 17], [3, 21]]) { const [a, d] = at(0, b * k); pillar(M, Z, a, d, 0.3 * k, 0.2 * k, y, y + h * k, DARK); if (sails) for (const [lo, hi, w] of [[0.24, 0.6, 6], [0.62, 0.92, 4.6]]) { M.ink(SAIL).box(a, y + (lo + hi) / 2 * h * k, d, w * k, (hi - lo) / 2 * h * k, 0.12, yaw); } }
 }
 const BUILD = {
-  light(M, Z) { pillar(M, Z, 0, 0, 34, 26, -26, 5); pillar(M, Z, -30, 18, 14, 9, -26, 2); pillar(M, Z, 0, 0, 5.6, 3.8, 5, 39, PALE); pillar(M, Z, 0, 0, 5.4, 5.4, 39, 40.2, DARK); pillar(M, Z, 0, 0, 2.6, 2.6, 40.2, 44, DARK); M.ink(DARK).drum(0, 44, 0, 3.4, 0, 3, 12); block(M, Z, 12, 7.4, 4, 5, 2.4, 3.4, 0.4); return 48; },
+  light: buildLight,
   perch(M, Z) { pillar(M, Z, 0, 0, 30, 20, -26, 12); pillar(M, Z, 0, 0, 20, 12, 12, 34); pillar(M, Z, 0, 0, 12, 15, 34, 40); hull(M, Z, 0, 41.6, 0, 0.7, 1.15); return 36; },
   town(M, Z) { for (const [x, z, w, d, y, a] of [[-40, 22, 7, 5, -0.6, 0.2], [-22, -6, 6, 4.4, 0.4, 0.3], [20, 14, 8, 5, -1.1, 0.1], [38, -20, 6, 5, 0.2, 0.5], [-8, 44, 9, 5, -0.4, 0], [12, -44, 7, 5, -0.8, 0.4], [60, 18, 6, 4, 0.1, 0.2], [-66, -20, 7, 5, -1.3, 0.6]]) { block(M, Z, x, y - 7, z, w, 6, d, a); M.ink(DARK).roof(x, y - 1, z, w + 0.6, d + 0.5, 3.4, a); Z.box(x, z, w * 0.9, d * 0.4, a, y - 1, y + 1.6); } block(M, Z, 0, -4, 0, 4, 22, 4, 0.2, PALE); M.ink(DARK).drum(0, 18, 0, 5.4, 0, 8, 4); block(M, Z, 0, -5, 15, 6, 5.6, 11, 0.2); return 92; },
   rings(M, Z) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 92, z = Math.sin(i * 1.9) * 26, y = 44 - i * 6; pillar(M, Z, x, z, 17, 9, -26, y - 13); const n = 20, R = 11; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; M.ink(PALE); const q = (t, r, w) => [x + w, y + Math.sin(t) * r, z + Math.cos(t) * r]; const A = [q(a, R - 1.3, -1.2), q(a, R + 1.3, -1.2), q(b, R + 1.3, -1.2), q(b, R - 1.3, -1.2)], B = A.map((p) => [p[0] + 2.4, p[1], p[2]]); M.quad(A[0], A[1], A[2], A[3]); M.quad(B[3], B[2], B[1], B[0]); M.quad(A[1], B[1], B[2], A[2]); M.quad(A[3], B[3], B[0], A[0]); const m = (a + b) / 2; Z.box(x, z + Math.cos(m) * R, 1.2, Math.max(1.3 * Math.abs(Math.cos(m)), 1.8 * Math.abs(Math.sin(m))), 0, y + Math.sin(m) * R - 1.5, y + Math.sin(m) * R + 1.5); } } return 215; },
-  fog(M, Z) { for (let i = 0; i < 11; i++) hull(M, Z, (i - 5) * 8.6, 0.4 + (i % 3) * 0.25, Math.sin(i * 2.3) * 4, (i % 2 ? Math.PI : 0) + Math.sin(i) * 0.05, 0.92); return 62; },
   back(M, Z) { const R = 62; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; M.ink(k ? GREY : DARK).drum(0, a * 11 - 6, 0, R * Math.sqrt(1 - a * a) , R * Math.sqrt(Math.max(0.02, 1 - b * b)), 11 / 5, 22); } for (let k = 1; k <= 5; k++) { const r = R * Math.sqrt(Math.max(0.02, 1 - (k / 5) ** 2)); for (let i = 0; i < 4; i++) Z.floor(0, 0, r * 0.92, r * 0.38, i * Math.PI / 4, k * 2.2 - 6); } Z.circle(0, 0, R * 0.95, -40, -3.8); return 66; },
   ice(M, Z) { const I = 0x9fb6c4; block(M, Z, 0, 14, 0, 44, 40, 24, 0.3, I); block(M, Z, 22, 34, 6, 20, 40, 15, 0.9, I); block(M, Z, -26, 18, -8, 17, 40, 22, -0.4, I); pillar(M, Z, 10, -4, 20, 5, 40, 92, I); block(M, Z, 60, -6, 20, 16, 10, 12, 0.2, I); return 84; },
   arch(M, Z) { pillar(M, Z, -17, 0, 13, 7, -26, 24); pillar(M, Z, 17, 4, 11, 6, -26, 26); block(M, Z, 0, 27.4, 2, 23, 4.6, 6, -0.12); return 46; },
@@ -79,7 +81,7 @@ const FARTOWNS = { vale: [[430, 250, 6, 8, 5], [444, 274, 5, 7, 6], [410, 236, 5
 /* ---------------- all of it, where it stands ---------------- */
 const things = [], _v = new THREE.Vector3(); let root = null, isles = [], towns = {};
 /* ships under sail on the ways, seen far off and passed: by the clock, out and back, `off` metres to one side */
-const TRADERS = [{ way: 0, off: 130, at: 1.42 }, { way: 0, off: -260, at: 0.7 }, { way: 1, off: 300, at: 0.6 }, { way: 3, off: 420, at: 0.55 }, { way: 2, off: -300, at: 0.4 }], PACE = 9;
+const TRADERS = [{ way: 0, off: 130, at: 1.42 }, { way: 0, off: -260, at: 0.7 }, { way: 1, off: 130, at: 0.6 } /* (300 took her through the lighthouse: Session 3814) */, { way: 3, off: 420, at: 0.55 }, { way: 2, off: -300, at: 0.4 }], PACE = 9;
 const along = (P, d, off, out) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === P.length - 1) { const t = d / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; out.x = a[0] + (b[0] - a[0]) * t - uz * off; out.z = a[1] + (b[1] - a[1]) * t + ux * off; out.yaw = Math.atan2(-ux, -uz); return out; } d -= l; } return out; };
 function thing(id, x, z, build) {
   const M = new Mesher(3789 + things.length), d = new Deck('sea:' + id, 'sea', { out: () => 1e9, reach: 1, low: -1e6 }); d.reach = build(M, d.body) + 6; const m = M.mesh('sea:' + id); m.castShadow = m.receiveShadow = m.matrixAutoUpdate = true; root.add(m);
@@ -97,7 +99,8 @@ export const Seas = {
     if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.wide = 2e4;
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
-    for (const id in THINGS) thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]);
+    for (const id in THINGS) if (id !== 'fog') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, TRADERS.length);
+    for (let i = 0; i < 11; i++) { const t = thing('fog' + i, THINGS.fog.x + (i - 5) * 8.6, THINGS.fog.z + Math.sin(i * 2.3) * 4, (M, Zn) => { hull(M, Zn, 0, 0.4 + (i % 3) * 0.25, 0, 0, 0.92); return 16; }); t.yaw = (i % 2 ? Math.PI : 0) + Math.sin(i) * 0.05; t.afloat = 0.45; }   /* each a hull of her own, that goes up and down with the sea (Session 3814) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
     TRADERS.forEach((q, i) => { const t = thing('trader' + i, 0, 0, (M, Zn) => { hull(M, Zn, 0, 0.4, 0, 0, 1, true); return 16; }); t.trade = q; });
@@ -117,11 +120,12 @@ export const Seas = {
     for (const q of things) {
       if (q.trade) { const w = WAYS[q.trade.way].pts, L = q.len || (q.len = w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0)), T = L / PACE, u = (q.trade.at + (t / T) * 1 + 2) % 2, f = u > 1; along(w, (f ? 2 - u : u) * L, q.trade.off, _v); q.x = _v.x; q.z = _v.z; q.yaw = _v.yaw + (f ? Math.PI : 0); }
       else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
-      else if (q.id === 'back') q.y = -1.2 + 1.5 * Math.sin(t * 0.13); else continue;
+      else if (q.id === 'back') q.y = -1.2 + 1.5 * Math.sin(t * 0.13); else if (!q.afloat) continue;
       const X = q.x - o[0], Z = q.z - o[1]; let up = 0, nod = 0;
-      if (q.trade && Swell.k > 0) { const sx = Math.sin(q.yaw) * 9, sz = Math.cos(q.yaw) * 9, a = Swell.at(X - sx, Z - sz), b = Swell.at(X + sx, Z + sz); up = (a + b) / 2; nod = clamp((a - b) / 18, -0.07, 0.07); }   /* a ship under sail rides the swell too */
+      if ((q.trade || (q.afloat && Math.hypot(X - eye.x, Z - eye.z) < 900)) && Swell.k > 0) { const sx = Math.sin(q.yaw) * 9, sz = Math.cos(q.yaw) * 9, a = Swell.at(X - sx, Z - sz), b = Swell.at(X + sx, Z + sz); up = (a + b) / 2 * (q.afloat || 1); nod = clamp((a - b) / 18, -0.07, 0.07); }   /* a ship under sail rides the swell too */
       q.d.set(X, q.y + up, Z, q.yaw, nod, 0, true); q.m.position.copy(q.d.pos); q.m.rotation.set(nod, q.yaw, 0, 'YXZ');
     }
+    const L = things.find((q) => q.id === 'light').m.position; Light.draw(this.was === undefined ? 0 : clamp(t - this.was, 0, 0.1), L.x, L.z, things.filter((q) => q.trade).map((q) => [q.m.position.x - L.x, q.m.position.y + 9, q.m.position.z - L.z])); this.was = t;
     for (const q of things) q.m.visible = Math.hypot(q.m.position.x - eye.x, q.m.position.z - eye.z) < 6500;
   },
 };

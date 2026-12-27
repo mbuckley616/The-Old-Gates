@@ -26,6 +26,7 @@ import { SEA, Seas } from '../world/sea.js';
 import { Swell } from '../world/swell.js';
 import { spawnFoes } from '../actors/foes.js';
 import { Drops } from './drops.js';
+import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js';
 import { fadeTo, after, showZone } from './play.js';
 
 const V3 = THREE.Vector3, _a = new V3();
@@ -49,7 +50,7 @@ export const Crossing = {
     if (!this.banks) this.banks = Object.keys(GATES).map((id) => { const [ox, oz] = REGIONS[id].origin, L = GATES[id], at = []; for (let q = -L; q < L; q += 44) for (const [x, z] of [[q, -L], [q, L], [-L, q], [L, q]]) for (const e of [-26, 26]) { const X = ox + x * (1 + e / L), Z = oz + z * (1 + e / L); if (landAt(X, Z, ISLES[0], Object.values(REGIONS).filter((r) => r !== SEA)) < -8 && !Object.keys(GATES).some((k) => k !== id && past(k, X, Z) < 40)) at.push([X, Z]); } const b = new SeaMist(at, id); G.scene.add(b.mesh); return b; });
     G.water.rough(G.post, G.camera, G.scene); this.seat();
   },
-  end() { this.on = false; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
+  end() { this.on = false; Light.pin(false); Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
   get o() { return REGIONS[G.region].origin; },
   at() { return [this.sail.x + this.o[0], this.sail.z + this.o[1]]; },
   /* everything that is drawn by where the loaded numbers begin */
@@ -79,7 +80,7 @@ export const Crossing = {
   update(dt) {
     if (!this.on) return; const s = this.sail, here = G.zone, how = HOW[this.how], cfg = { ...MIST, ...how }, aboard = G.player.deck === s.ship.deck, [x, z] = this.at(); let want = 0;
     if (here === 'sea') {
-      this.sheet();
+      this.pin(x, z); this.sheet();
       if (Math.abs(s.x) > this.far || Math.abs(s.z) > this.far) { const dx = Math.round(s.x / 64) * 64, dz = Math.round(s.z / 64) * 64; this.shift(-dx, -dz); SEA.origin[0] += dx; SEA.origin[1] += dz; this.seat(); }
       let next = null, near = 1e9; for (const id in GATES) { const d = past(id, x, z); if (this.just === id && (d > MIST.clear || d < -45)) this.just = null; if (d < near) { near = d; next = id; } }
       if (this.just !== next) { want = how.thick === 0 ? 1 : smooth(cfg.deep, 8, near); if (near < 6 && aboard && this.ahead(next, 0, dt) && (this.m > 0.985 || !cfg.thick)) { this.swap(next); return; } }
@@ -93,7 +94,17 @@ export const Crossing = {
     if (!cfg.thick) want = 0; this.m = clamp(this.m + clamp(want - this.m, -dt / cfg.down, dt / cfg.up), 0, 1);
     if (this.m > 0.35) this.looked += dt; if (this.m > 0.9) this.white += dt;   /* how long it was all the player could see: for the check */
     if (this.how === 'squall') G.weather.force = this.m > 0.001 ? { rain: smooth(0.1, 0.8, this.m), cloud: smooth(0, 0.5, this.m), mist: 0, wet: this.m } : null;
-    Seas.update(G.t); this.reached(x, z); this.helm();
+    Light.update(dt); Seas.update(G.t); this.reached(x, z); this.helm();
+  },
+  /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814) */
+  pin(x, z) {
+    const q = THINGS.light, o = SEA.origin, p = G.player.pos, on = o[0] === q.x && o[1] === q.z; if (!on && Math.min(Math.hypot(x - q.x, z - q.z), Math.hypot(p.x + o[0] - q.x, p.z + o[1] - q.z)) < 600) { const dx = q.x - o[0], dz = q.z - o[1]; this.shift(-dx, -dz); o[0] = q.x; o[1] = q.z; this.seat(); }
+    Light.pin(o[0] === q.x && o[1] === q.z);
+  },
+  /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
+  home() {
+    if (!this.on) return; const s = this.sail, q = THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, mx = Math.cos(a) * LIGHT.moor[1], mz = Math.sin(a) * LIGHT.moor[1]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(Math.PI * 0.75); }
+    this.pin(...this.at()); this.m = 0; this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {

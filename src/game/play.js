@@ -345,7 +345,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
-  if (/^act-/.test(G.jumped || '') || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  if (/^act-/.test(G.jumped || '') || where === 'sea-light' /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell');
 }
@@ -358,11 +358,14 @@ export function respawn() {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt wakes at its wayshrine, or beside the slab again if they have not rested there yet (docs/story/the-crypt.md; Session 3785) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
+    if (/^sea-/.test(S.w.restAt || '') && !(G.crossing && G.crossing.on)) S.w.restAt = null;   /* a bed at sea with no ship at sea is not to be had again: the crypt's door instead (Session 3814) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? (S.w.restAt === FIRST.id && REST[FIRST.id]) || CRYPT.wake : REST[S.w.restAt] || REST.crypt;
     /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
+    if (bed && bed.zone === 'sea' && G.crossing) G.crossing.home();   /* the ship is with whoever wakes in the lighthouse (Session 3814) */
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
+    if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
     setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
@@ -550,7 +553,7 @@ export const Play = {
     const later = (fn) => Promise.resolve().then(fn);
     G.on('shop', (id) => later(() => { Talk.close(); G.Panels?.open('shop', id); }));
     G.on('rest', (where) => later(() => { Talk.close(); rest(where); }));
-    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
+    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on && !G.act.done) return; /* the road goes on, until the act is over (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     /* (no game begins before what a start does without has come: game/late.js; Session 3800) */

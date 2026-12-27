@@ -579,9 +579,17 @@ export function buildDead(which = {}, o = {}) {
    sword arm and the trunk are the fight's, and nothing here moves a blade. None of it is read by anything. */
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export const WALLPOSE = { arm: [0.34, 0, 0.1], fore: [0.1, 0, 0] };
+/* down on both knees, the shins laid back along the floor and the trunk bowed, `k` of the way from the pose the animator made: for a row that
+   says `knees` (the ring fort's five in the first act; Session 3799). The kind's own rest is a crouch on its feet, and stays so for every other */
+const KNEES = { hips: 0.52, lean: -0.2, thigh: 0.4, spine: -0.16, chest: -0.12, neck: -0.42, head: -0.34 };
+function onKnees(b, k) {
+  const K = KNEES, to = (bone, x, z = 0) => bone.quaternion.slerp(_q.setFromEuler(_e.set(x, 0, z)), k);
+  b.hips.position.y += (K.hips - b.hips.position.y) * k; to(b.hips, K.lean); to(b.spine, K.spine); to(b.chest, K.chest); to(b.neck, K.neck); to(b.head, K.head);
+  for (const [s, d] of [['R', 1], ['L', -1]]) { to(b['thigh' + s], K.thigh, 0.09 * d); to(b['shin' + s], -(Math.PI / 2 + K.lean + K.thigh) - 0.04); to(b['foot' + s], -1.25); }
+}
 export function deadLife(foe, o = {}) {
   const rig = foe.rig, b = rig.bones, jawB = rig.more.jaw, r = rng('deadlife:' + foe.id), ph = r() * 20, side = r() < 0.5 ? 1 : -1, lolls = 0.5 + r() * 0.5, drag = r() < 0.6 ? (r() < 0.5 ? 'R' : 'L') : null;
-  const S = { t: ph, jaw: 0.5, up: 0, woke: 0, far: false };
+  const S = { t: ph, jaw: 0.5, up: 0, woke: 0, far: false, kn: o.knees ? 1 : 0 };
   const add = (bone, x, y, z) => { _q.setFromEuler(_e.set(x, y, z)); bone.quaternion.multiply(_q); };
   const up = foe.anim.update.bind(foe.anim);
   foe.anim.update = (dt, s) => {
@@ -599,6 +607,7 @@ export function deadLife(foe, o = {}) {
     const loll = lolls * (0.2 + 0.1 * Math.sin(t * 0.43) + 0.07 * Math.sin(t * 1.31 + 1)) * (fight ? 0.45 : 1), twitch = Math.pow(Math.max(0, Math.sin(t * 0.83 + ph)), 40) * 0.3;
     add(b.neck, 0.5 * hang + 0.1 * loll, 0, side * (0.14 * loll + 0.1 * jerk));
     add(b.head, 0.42 * hang - 0.16 * jerk + 0.05 * Math.sin(t * 0.7), side * (0.1 * Math.sin(t * 0.37) - twitch), side * (loll * 0.75 - twitch * 0.6));
+    if (o.knees && (down || S.kn > 0.002)) onKnees(b, S.kn += ((down ? 1 : 0) - S.kn) * Math.min(1, dt * (down ? 8 : 5)));
     /* the jaw hangs, swings with the step, and drops when it strikes or cries out */
     const want = down ? 0.08 : fight ? 0.95 : 0.42 + 0.16 * Math.sin(t * 1.7) + 0.2 * jerk + 0.25 * sat(moving / 2.4) * Math.abs(Math.sin(t * 5.2));
     S.jaw += (want - S.jaw) * Math.min(1, dt * (fight ? 14 : 5)); jawB.quaternion.setFromEuler(_e.set(-0.5 * S.jaw, 0, side * 0.06 * S.jaw));
