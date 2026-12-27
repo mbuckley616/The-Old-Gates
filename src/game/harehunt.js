@@ -16,10 +16,9 @@
 // There is no way to lose it, and it may be left and come back to. No word is spoken: what is said on the screen is said already elsewhere
 // in the game, but for the gates' prompts, which are plain. Co-op: she flees one player, `prey`, asked for in one place.
 import { G, say } from './ctx.js';
-import { S, flag, learn } from './state.js';
+import { flag, learn } from './state.js';
 import { addSpot } from './play.js';
-import { Input } from '../core/input.js';
-import { Ride, RIDE } from './ride.js';
+import { Ride } from './ride.js';
 import { HareMount } from './hares.js';
 import { Fort, GATES, LANES, NODES, STONE } from '../world/harefort.js';
 import { heightAt } from '../world/land.js';
@@ -52,7 +51,7 @@ export const Hunt = {
     /* `shut`: a lane she will not take because you are in it, or by it */
     const barred = (pts, L) => { const n = near(pts, p.pos.x, p.pos.z); return n < (L && L.strait ? WITS.gap : WITS.pass); };
     if (this.lane && this.path.length) {
-      const L = this.lane, on = this.path[0].pts.slice(this.path[0].i); if (this.has(L) || !L.gate) { }
+      const L = this.lane, on = this.path[0].pts.slice(this.path[0].i); 
       const fwd = [[q.x, q.z], ...on], done = this.path[0].pts.slice(0, this.path[0].i).reverse(), back = [[q.x, q.z], ...done];
       const len = (a) => a.reduce((n, c, i) => (i ? n + Math.hypot(c[0] - a[i - 1][0], c[1] - a[i - 1][1]) : 0), 0), free = (pts) => { if (!L.gate || Fort.open(L.gate)) return true; const T = GATES[L.gate], gx = (T.a[0] + T.b[0]) / 2, gz = (T.a[1] + T.b[1]) / 2; return near(pts, gx, gz) > 1.2; };
       if (free(fwd) && !barred(fwd.length > 1 ? fwd : [fwd[0], fwd[0]], L)) add(this.path[0].to, len(fwd), null, fwd, L); if (free(back) && !barred(back.length > 1 ? back : [back[0], back[0]], L)) add(this.path[0].of, len(back), null, back, L);
@@ -126,7 +125,7 @@ export const Hunt = {
   touch() {
     const p = G.player; if (this.stage === 'free' || this.stage === 'had' || !this.stage) { G.emit('note', SPENT); return; } if (this.stage !== 'lying') { G.emit('note', COLD); say('deny'); return; }
     learn('swift'); p.mp = p.mpMax; Fort.wake(); say('heal', p.pos); say('body_slam', p.pos, 0.5); G.cam?.shake(0.45); G.emit('note', WARM); G.fx?.burst({ x: STONE.x + 0.6, y: p.pos.y + 1.4, z: STONE.z }, [0.75, 0.9, 1.0], 40, 5, 0.06); G.fx?.footDust(p.pos, 30);
-    Fort.burst(); this.stage = 'free'; this.wind = WITS.blown; this.at = POCKET; this.path = []; const P = this.choose({ ...p, pos: { x: STONE.x, y: p.pos.y, z: STONE.z - 60 } }) || null; const w = LANES.find((L) => L.gate === 'wall'); this.lane = null; this.go(P && P[0] ? P : [{ to: 'g2', of: POCKET, pts: w.pts, L: w, i: 1 }]); this.think = 1.2; G.emit('hareFree', this.m);
+    Fort.burst(); this.stage = 'free'; this.wind = WITS.blown; this.at = POCKET; this.path = []; const w = LANES.find((L) => L.gate === 'wall'); this.lane = null; this.go([{ to: 'g2', of: POCKET, pts: w.pts, L: w, i: 1 }]); this.think = 0.7; G.emit('hareFree', this.m);
   },
 };
 /* a mount left alone is the chase's while there is one */
@@ -137,4 +136,4 @@ const sync = Ride.sync; Ride.sync = function () { sync.call(this); const kind = 
 for (const id in GATES) { const T = GATES[id], x = (T.a[0] + T.b[0]) / 2, z = (T.a[1] + T.b[1]) / 2; let y = null; addSpot({ id: 'hare:gate:' + id, zone: 'vale', x, z, r: 3.1, get label() { return Fort.open(id) ? 'Shut the gate' : 'Open the gate'; }, when: () => Fort.on && !Fort.broken && !Ride.phase,
   act() { const p = G.player, m = Hunt.m; if (Fort.push(id, [{ x: p.pos.x, z: p.pos.z, r: 0.45 }, { x: m.pos.x, z: m.pos.z, r: 1.3 }])) { say('door', { x, y: y ??= heightAt(x, z), z }, 0.6); Hunt.think = 0; } else say('deny'); } }); }
 addSpot({ id: 'hare:stone', zone: 'vale', x: STONE.x + 0.8, z: STONE.z - 0.6, r: 2.8, label: 'Touch the stone', when: () => Fort.on && !Ride.phase, act: () => Hunt.touch() });
-G.hareHunt = Hunt; void S; void Input; void RIDE;
+G.hareHunt = Hunt;

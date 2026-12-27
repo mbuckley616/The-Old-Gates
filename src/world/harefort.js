@@ -108,8 +108,8 @@ function build(F) {
     for (let k = 0; k < n; k++) { const p = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)], q = [lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n)], ya = H(p[0], p[1]), yb = H(q[0], q[1]); panel(m, [p[0] - ox, p[1] - oz], [q[0] - ox, q[1] - oz], ya, yb); list.push(Z.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, L / n / 2 + 0.05, SKIN, yaw, Math.min(ya, yb) - 1, Math.max(ya, yb) + TALL)); } } };
   for (const l of LINES) run(M, l, solid);
   /* the two that will go over: each a mesh of its own, laid down about its foot, outward */
-  const weak = WEAK.map((l) => { const m = new Mesher(38082), s = [], [a, b] = l, y = (H(...a) + H(...b)) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]); const inner = new THREE.Group(), g = new THREE.Group(), mm = new Mesher(38083); run(mm, l, s); const me = mm.mesh('harefort:weak'); me.position.set(-a[0], -y, -a[1]); inner.add(me); g.add(inner); g.position.set(a[0], y, a[1]); root.add(g);
-    let axis = new THREE.Vector3((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); const out = (a[0] + axis.z - C.x) ** 2 + 0; void out; void m; if ((a[1] < C.z) === (axis.x > 0)) axis = axis.negate(); return { m: inner, axis, solid: s, k: 0 }; });
+  const weak = WEAK.map((l) => { const s = [], [a, b] = l, y = (H(...a) + H(...b)) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]); const inner = new THREE.Group(), g = new THREE.Group(), mm = new Mesher(38083); run(mm, l, s); const me = mm.mesh('harefort:weak'); me.position.set(-a[0], -y, -a[1]); inner.add(me); g.add(inner); g.position.set(a[0], y, a[1]); root.add(g);
+    let axis = new THREE.Vector3((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); if ((a[1] < C.z) === (axis.x > 0)) axis = axis.negate(); return { m: inner, axis, solid: s, k: 0 }; });
   /* the gates: stout posts, and a leaf on each */
   for (const id in GATES) {
     const T = GATES[id], dx = T.b[0] - T.a[0], dz = T.b[1] - T.a[1], L = Math.hypot(dx, dz), ya = H(...T.a), yb = H(...T.b), ym = H((T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2), leaves = [], back = [], yaw = Math.atan2(-dz, dx);
