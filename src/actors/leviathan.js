@@ -6,8 +6,11 @@
 // The ground is the railed apron before the keeper's ground (`GROUND`): 32 m by 24 m of level stone with the whole hall
 // open round three sides of it. The keeper's ground itself is 26 m wide under a low roof, and it could not turn there.
 //
-// It swims in slow rounds about the apron, always in bowshot, and comes in. Every coming-in is one line past or through
-// you (`e.pass`), and what it does on that line is the attack:
+// It has the whole of the hall (Session 3709; Michael, 27 Dec 2026, having fought it: "It should move a good bit faster and
+// travel further around the area. Also, if it knocks you off or if you get blown out of the way / off the platform, it
+// should pursue you ... if it's being hit by ranged attacks a good bit, it should prioritize diving at you"). It goes about
+// you wide and fast, and every third time away: down the hall, under the bridges, out of sight, and back (`round`). How it
+// finds its way is leviathan-nav.js. Every coming-in is one line past or through you (`e.pass`), wherever you stand:
 //   DIVE   stops short, folds its sails, rattles from head to tail, and goes straight through where you stand. Step or
 //          roll off the line. Then it is slow, and its sails go by at a sword's height.
 //   TAIL   passes at arm's length, draws its tail away from you with a crackle, and lashes it back at head height: roll,
@@ -15,13 +18,23 @@
 //   GUST   hangs before you, draws its sails back, and blows. A guard held to it, or the spire between you, stops it. One
 //          blown against stone is hurt. It drifts on over you after.
 //   GLIDE  swims by, low and slow, and does nothing, unless it is struck three times: then it shrugs, and throws you off.
+//   BALL   where there is no room to pass, or nothing else will reach: it hangs where it can see you, draws its breath, and
+//          throws a ball of wind. Roll, guard, or get behind something: it bursts on stone, a stride wide.
+//   RUSH   back from a run, low over your head at its full pace. It does nothing.
 //   CALL   (once it has been down) climbs and sings, and for some seconds the wind goes across the apron, and up, for
 //          whoever can glide.
-// Six sails. A sail has its own health; two of them gone and it falls (`FALL`), slides onto the apron and lies there with
+// In the air you are chased: left alone for `air.wait` seconds, then by turns a STOOP, at where you will be if you go on as you
+// are (it hits one who flies straight or hangs still, and one who is turning is not there), and a ball that bursts under you and
+// sends the air up, to be ridden. It never strikes twice running before you have come down or been given that. One who has the
+// glide may be thrown over a rail (`over`) and has their hands back as they go; nobody else can be. The fight is over when you
+// are dead or have left the hall for eleven seconds, and for nothing else.
+// Shot at, it comes: what it has lately taken from afar is counted (`sting`), and past a measure it screams, leaves what it was
+// about and dives at whoever did it, its mouth wide before you for as long as its warning lasts, and laid bare like its ribs.
+// Six sails. A sail has its own health; two of them gone and it falls (`fall`) along the stone nearest you that will take it, and lies there with
 // its skull and the light in its ribs open, which is when it is really hurt. It rises quicker. After the third fall it has
 // no sail left, swims at your own height, and is brought down by whatever strikes it.
 //
-// What keeps it fair: nothing it does can put a body over the rail (`keep`); the wind does not move one who is in the air
+// What keeps it fair: nothing it does can put one who cannot glide over a rail (`keep`); the wind does not move one who is in the air
 // by the edge; round the apron the air rises for as long as it fights, so one who leaps off and can glide comes back up.
 // Rolls are off a stream keyed by its id, a count and the day. All times are the game's own. Every number is a first guess
 // but where the entry says it was measured.
@@ -40,16 +53,16 @@ import './leviathan-sounds.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3();
 export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
-  hp: 1400, sail: 62, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
-  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 16, arc: [0.8, 1.5] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [2, 3], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
-  come: { v: 16, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
-  dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.2, tell: 1.0, swing: 0.34, v: 5.2, reach: 5.2 },
-  gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.7, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 5.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
-  call: { sing: 1.7, secs: 9, push: 2.3, every: 26 }, rise: { tell: 1.15, r: 3.3 }, gone: 11 /* seconds with you out of its hall, and it lets you go */,
+  hp: 1400, sail: 57, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
+  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [2, 3], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
+  come: { v: 18, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
+  dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.8, tell: 1.0, swing: 0.34, v: 4.5, reach: 5.2 },
+  gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.5, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
+  call: { sing: 1.7, secs: 9, push: 2.3, every: 42 }, rise: { tell: 1.15, r: 3.3 }, gone: 11 /* seconds with you out of its hall, and it lets you go */,
   /* one who is in the air: how long it leaves them after they leave the stone, how long between one thing and the next; a stoop's warning, its pace and how near is a hit */
   air: { wait: 2.2, gap: 3.2, v: [13, 27], tell: 1.0, stoop: 21, r: 1.75 }, ball: { tell: 1.0, v: 20, r: 1.15, burst: 2.3, from: 12 }, gout: { r: 9, rise: 17, tall: 38, secs: 5.5 } /* the air it blows up under a glider */,
   over: { fling: 9, up: 8.6, mp: 24 } /* thrown over a rail, for one who has the glide and this much to glide on */,
-  sting: { at: 46, ebb: 3.5, v: 25 } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
+  sting: { at: 16, ebb: 0.8, v: 25 } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
 };
 const DIVE = { name: 'lv_dive', dmg: 1.9, post: 3, big: true, parry: false, stop: 0.12 }, TAIL = { name: 'lv_tail', dmg: 1.35, post: 2.2, big: true, parry: false, stop: 0.09 }, GUST = { name: 'lv_gust', dmg: 0.75, post: 1, unblockable: true, parry: false, stop: 0.04 }, SHRUG = { name: 'lv_shrug', dmg: 1.1, post: 2, big: true, unblockable: true, parry: false, stop: 0.08 }, RISE = { name: 'lv_rise', dmg: 0.8, post: 2, big: true, unblockable: true, parry: false, stop: 0.06 };
 const STOOP = { name: 'lv_stoop', dmg: 1.05, post: 1, unblockable: true, parry: false, stop: 0.1 }, BALL = { name: 'lv_ball', dmg: 1.1, post: 2, big: true, parry: false, stop: 0.08 };
@@ -94,10 +107,10 @@ function way(e, pts) {
 }
 const wayClear = (w, r = 0.7) => { for (let i = 0; i < w.length; i += 5) { const q = w[i]; if (!clear(q.x, q.y, q.z, r)) return false; } return true; };
 const swim = (e, w) => { e.way = w; e.s = 0; };
-/* a way by these points through the whole hall: round whatever stands between one and the next. It sets out the way it is going */
-function fly(e, pts) {
+/* a way by these points through the whole hall: round whatever stands between one and the next. It sets out the way it is going. `strict`: a point that is a long way round is left out */
+function fly(e, pts, strict) {
   const out = [], h = e.head; let p = h.clone(); for (const l of [7, 4]) { const q = new V3(h.x + e.dir.x * l, h.y + e.dir.y * l * 0.6, h.z + e.dir.z * l); if (straight(h, q, 0.9)) { out.push(q); p = q; break; } }
-  for (const t of pts) { const q = room(t); if (!q || q.distanceTo(p) < 1.5) continue; const r = route(p, q); if (!r) continue; out.push(...r); p = q; }
+  for (const t of pts) { const q = room(t); if (!q || q.distanceTo(p) < 1.5) continue; const r = route(p, q); if (!r) continue; if (strict) { let l = 0, a = p; for (const c of r) { l += a.distanceTo(c); a = c; } if (l > 12 + 1.4 * p.distanceTo(q)) continue; } out.push(...r); p = q; }
   if (!out.length) out.push(h.clone().addScaledVector(e.dir, 1)); swim(e, way(e, out.map((q) => [q.x, q.y, q.z])));
 }
 /* as fast as the turn before it can be taken */
@@ -124,7 +137,7 @@ function round(f, tg = G.player) {
   }
   const a0 = Math.atan2(e.head.z - cz, e.head.x - cx), s = -Math.sin(a0) * e.dir.x + Math.cos(a0) * e.dir.z >= 0 ? 1 : -1, arc = R.range(...C.arc) * (e.rest ? 1 : 0.8), h = gy + R.range(...C.y) - (6 - sails(e)) * 0.4, rr = R.range(...C.r);
   for (let u = 0.45; u <= arc + 0.45; u += 0.45) { const a = a0 + s * u; pts.push(new V3(clamp(cx + Math.cos(a) * rr, -46, 46), clamp(h + 2.5 * Math.sin(u * 2 + e.n), -42, 56), clamp(cz + Math.sin(a) * rr, -190, -62))); }
-  fly(e, pts); to(e, 'round');
+  fly(e, pts, true); to(e, 'round');
 }
 /* the height of a coming-in at `D` metres before its mark (less than nothing: past it), over the stone you stand on */
 const drop = (P, D) => P.gy + (D > 0 ? lerp(P.h, P.y0, smooth(1.5, P.from * 0.85, D)) : lerp(P.h, P.y1, smooth(-P.stay, -P.stay - 11, D)));
@@ -139,18 +152,19 @@ function comeIn(f, tg, k, sting = false) {
     const a = i / 24 * TAU, dx = Math.cos(a), dz = Math.sin(a), P = { k, dx, dz, gy, h: M.h || 1.45, y0: k === 'gust' ? 4.6 : k === 'rush' ? 8 : 6.2, y1: k === 'rush' ? 11 : 6.4, stay: k === 'gust' ? 3 : k === 'dive' ? 5 : k === 'rush' ? 3 : 7, from, off: 0, want: off, D: from, u: 0, end: most, sting };
     let ok = true, L = true, Q = true;
     for (let D = from; D > -13 && ok; D -= 1.5) {
-      const x = px - dx * D, z = pz - dz * D, y = drop(P, D), r = D > 0 ? 0.75 : 0.5; if (D > 6 || !off) ok = lowest(x, y, z, gy, r) !== null; else { const low = (s) => { const q = lowest(x - dz * off * s, y, z + dx * off * s, gy, 0.7); return q !== null && (Math.abs(D) > 7 || q <= top); }; if (L && !low(1)) L = false; if (Q && !low(-1)) Q = false; ok = L || Q; }
+      const x = px - dx * D, z = pz - dz * D, y = drop(P, D), r = D > 0 ? 0.75 : 0.5; if (D > 6 || !off) ok = lowest(x, y, z, gy, r) !== null; else { const low = (s) => { const q = lowest(x - dz * off * s, y, z + dx * off * s, gy, 0.7); return q !== null && (Math.abs(D) > 3.5 || q <= top); }; if (L && !low(1)) L = false; if (Q && !low(-1)) Q = false; ok = L || Q; }
       if (!ok && D < must) { ok = true; P.end = D + 1.5; if (off && !L && !Q) L = Q = true; break; }   /* it has gone far enough by, and turns away before what is there */
     }
     if (!ok) continue; P.side = L && Q ? (live(1) === live(-1) ? (R() < 0.5 ? 1 : -1) : live(1) > live(-1) ? 1 : -1) : L ? 1 : -1;
     const sx = px - dx * from, sz = pz - dz * from, vx = sx - e.head.x, vz = sz - e.head.z, l = Math.hypot(vx, vz) || 1, look = Math.abs(angDelta(yaw, Math.atan2(-(sx - tg.pos.x), -(sz - tg.pos.z))));
     const turn = 2 - (vx / l * e.dir.x + vz / l * e.dir.z) - (vx / l * dx + vz / l * dz); list.push([l / 14 + turn * 1.1 + look * (sting ? 1.6 : 0.8) + (l < 5 ? 3 : 0) + (off && sails(e) && !live(P.side) ? 2.5 : 0) + R() * 0.8, P, sx, sz]);
   }
-  list.sort((p, q) => p[0] - q[0]);
+  list.sort((p, q) => p[0] - q[0]); let far = null;
   for (let i = 0; i < Math.min(6, list.length); i++) {
     const [, P, sx, sz] = list[i], y = lowest(sx, gy + P.y0, sz, gy, 0.75); if (y === null) continue; const S0 = new V3(sx, y, sz), pts = []; for (const b of [9, 5]) { const q = new V3(sx - P.dx * b, y + b * 0.16, sz - P.dz * b); if (clear(q.x, q.y, q.z, 1) && straight(q, S0, 0.7)) { pts.push(q); break; } } pts.push(S0);
-    fly(e, pts); if (e.way[e.way.length - 1].distanceTo(S0) > 2.5) continue; e.pass = P; to(e, 'near'); return true;
+    fly(e, pts); if (e.way[e.way.length - 1].distanceTo(S0) > 2.5) continue; if (e.way.length * 0.25 > 16 + 1.4 * S0.distanceTo(e.head)) { if (!far || e.way.length < far[0].length) far = [e.way, P]; continue; } e.pass = P; to(e, 'near'); return true;
   }
+  if (far) { swim(e, far[0]); e.pass = far[1]; to(e, 'near'); return true; }
   return false;
 }
 /* along that line: the mark is followed sideways until it is nearly there, and then is wherever it was */
@@ -169,7 +183,8 @@ const pace = (e, v, dt, a = 12) => { e.v += clamp(v - e.v, -a * dt, a * dt); };
 const canSave = (o) => !!o.canGlide && o.mp > LV.over.mp && o.hp > o.hpMax * 0.22;
 function flung(f, o, kx, kz, T, over) {
   const y = base(o), drops = (dx, dz, d, by) => under(o.pos.x + dx * d, y + 1, o.pos.z + dz * d) < y - by, e = f.lv;
-  if (over && canSave(o) && drops(kx, kz, 6, 7)) { throwDown(o, f, kx, kz, { ...T, ...LV.over }); e.held = null; e.over = o; e.nextAir = G.t + LV.air.wait + 1.2; return; }
+  /* near an edge the blow finds it: the way it throws is turned as far as it must be, within reason, to where there is nothing underfoot */
+  if (over && canSave(o)) for (const r of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) { const a = Math.atan2(kz, kx) + r, x = Math.cos(a), z = Math.sin(a); if (!drops(x, z, 5, 7) || !clear(o.pos.x + x * 2.5, y + 1.9, o.pos.z + z * 2.5, 0.4) || !clear(o.pos.x + x * 5, y + 1.9, o.pos.z + z * 5, 0.4)) continue; throwDown(o, f, x, z, { ...T, ...LV.over }); e.held = null; e.over = o; e.nextAir = G.t + LV.air.wait + 1.2; return; }
   const a0 = Math.atan2(kz, kx); for (const r of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, Math.PI]) { const x = Math.cos(a0 + r), z = Math.sin(a0 + r); if (drops(x, z, 2.5, 1.8) || drops(x, z, 5, 3.4) || !clear(o.pos.x + x * 2, y + 1, o.pos.z + z * 2, 0.4)) continue; kx = x; kz = z; break; }
   throwDown(o, f, kx, kz, T); e.held = o; e.heldAt = { x: o.pos.x, y: o.pos.y, z: o.pos.z };
 }
@@ -249,8 +264,8 @@ function balls(f, dt) {
   }
 }
 /* level enough stone near you to come down on, 21 m of it in a line: a stair will do. null if there is none */
-function strip(f, tg) {
-  const e = f.lv, gy = base(tg); let best = null;
+function strip(f, tg, gy = base(tg)) {
+  const e = f.lv; let best = null;
   for (let i = 0; i < 24; i++) for (const side of [0, 3, -3, 6, -6]) for (const on of [0, 6, -5]) {
     const a = i / 24 * TAU, dx = Math.cos(a), dz = Math.sin(a), mx = tg.pos.x - dz * side + dx * on, mz = tg.pos.z + dx * side + dz * on; let y = under(mx, gy + 1.2, mz), ok = Math.abs(y - gy) < 2.5; const pts = [];
     for (const way of [1, -1]) { let q = y; for (let D = 0; D <= (way > 0 ? 8 : 13) && ok; D += 1) { const x = mx + dx * D * way, z = mz + dz * D * way, g = under(x, q + 1, z); if (Math.abs(g - q) > 0.95 || !clear(x, g + 1.3, z, 0.7)) ok = false; q = g; if (D % 4 === 0) way > 0 ? pts.push([x, g + 0.95, z]) : D && pts.unshift([x, g + 0.95, z]); } }
@@ -259,9 +274,12 @@ function strip(f, tg) {
   }
   return best;
 }
+/* where it comes down for one who stands where nothing that long could lie: the nearest of these */
+const BEDS = [[-41.7, 12, -103], [8, 12, -103], [-37, 26, -153], [-14, -46, -142], [24, -46, -100], [0, 0, -63], [0, 0, -184]];
+const bed = (f, tg) => { const y = base(tg), l = BEDS.map((q) => [Math.hypot(q[0] - tg.pos.x, (q[1] - y) * 1.5, q[2] - tg.pos.z), q]).sort((a, b) => a[0] - b[0]); for (const [, q] of l) { if (q === BEDS[6]) return null; const t = strip(f, { pos: { x: q[0], y: q[1], z: q[2] } }, q[1]); if (t) return t; } return null; };
 /* it can hold itself up no longer. On the apron: round to one end of it, over the rail, and down along it. Anywhere else, down along the stone nearest you that will take it */
 function fall(f, tg = G.player) {
-  const e = f.lv; e.pass = null; e.blow = 0; e.bend = 0; e.u0 = 0; e.balls.length = 0; e.stung = false; e.sting = 0; windUp(f, false); e.windT = Math.min(e.windT, 0.5); let best = null; const t = tg && inHall(tg) && !onGround(tg) && !aloft(tg) ? strip(f, tg) : null;
+  const e = f.lv; e.pass = null; e.blow = 0; e.bend = 0; e.u0 = 0; e.balls.length = 0; e.stung = false; e.sting = 0; windUp(f, false); e.windT = Math.min(e.windT, 0.5); let best = null; const t = tg && inHall(tg) && !onGround(tg) && !aloft(tg) ? strip(f, tg) || bed(f, tg) : null;
   if (t) { const [, pts, dx, dz] = t, s = pts[0]; fly(e, [new V3(s[0] - dx * 7, s[1] + 4.5, s[2] - dz * 7)]); const w = e.way, tail = new THREE.CatmullRomCurve3([w[Math.max(0, w.length - 14)], w[w.length - 1], ...pts.map((q) => new V3(...q))], false, 'centripetal').getSpacedPoints(160), from = tail.findIndex((q) => q.distanceTo(w[w.length - 1]) < 0.4); let last = w[w.length - 1]; for (const q of tail.slice(Math.max(0, from))) while (q.distanceTo(last) >= 0.25) { last = last.clone().lerp(q, 0.25 / q.distanceTo(last)); w.push(last); } e.strip = { x: tg.pos.x, y: s[1] - 0.95, z: tg.pos.z, dx, dz, mid: pts[Math.floor(pts.length / 2)] }; e.fallS = 1; }
   else {
     e.strip = null; const far = Math.hypot(e.head.x, e.head.z + 184) > 30; if (far) fly(e, [new V3(0, 9, -156)]); const w0 = far ? e.way : null, h0 = e.head.clone(), d0 = e.dir.clone();
@@ -279,12 +297,12 @@ function settle(e, dt, k) {
 }
 export function mind(f, dt, tg) {
   const e = f.lv; e.t += dt; if (e.windT > 0) { e.windT -= dt; e.windA += dt * 0.35; if (e.windT <= 0) windUp(f, false); }
-  if (f.ai !== 'fight') { if (e.state !== 'idle') { round(f); e.state = 'idle'; } pace(e, held(e, 9), dt); if (along(e, dt)) { round(f); e.state = 'idle'; } f.act = null; if (tg && onGround(tg) && e.t > 0.9) f.aggro(true); f.hp = Math.min(f.hpMax, f.hp + f.hpMax * 0.2 * dt); return true; }
+  if (f.ai !== 'fight') { if (e.state !== 'idle') { round(f); e.state = 'idle'; } pace(e, held(e, 9), dt); if (along(e, dt)) { round(f); e.state = 'idle'; } f.act = null; if (tg && inHall(tg) && e.t > 0.9) f.aggro(true); f.hp = Math.min(f.hpMax, f.hp + f.hpMax * 0.2 * dt); return true; }
   G.boss = f; wake(f); f.act = null; f.mode = open(f) ? 'stagger' : 'move'; f.mt = 1; keep(f); balls(f, dt);
   /* the fight is over when you are dead or out of its hall, and not before */
   if (tg && !inHall(tg)) { e.away += dt; if (e.away > LV.gone) { f.reset(); return true; } } else e.away = 0;
   const q = quick(f), P = e.pass, air = !!tg && aloft(tg);
-  if (e.state === 'idle') { say('lv_song', e.head, 1); e.rest = 1; round(f, tg); e.state = 'round'; e.callT = G.t; }
+  if (e.state === 'idle') { say('lv_song', e.head, 1); e.rest = 0; e.laps = 2; round(f, tg); e.callT = G.t; }
   if (air && !e.al) { e.al = true; e.offT = G.t; e.airHit = false; e.airK = 'stoop'; e.nextAir = Math.max(e.nextAir, G.t + LV.air.wait); } else if (!air && e.al && (!tg || tg.grounded)) { e.al = false; e.landT = G.t; }
   if (air && inHall(tg) && G.t - e.offT > 0.5 && (['round', 'run', 'near', 'aim', 'call', 'tail', 'gust', 'glide', 'rush'].includes(e.state) || (e.state === 'dive' && (!e.did || e.pass.D < -4)))) { if (e.state === 'near' || e.state === 'aim') say('lv_moan', e.head, 0.6); hunt(f); }
   /* shot at, and shot at: it leaves whatever it was about and comes for them */
@@ -314,7 +332,7 @@ export function mind(f, dt, tg) {
     const T = LV.gust, tl = T.tell / q; if (!e.said) { e.said = true; say('lv_fill', e.head, 1); P.want = 0; }
     if (e.t < tl) pace(e, 0.7, dt, 20); else if (e.t < tl + T.secs) { pace(e, 0.7, dt, 14); if (!e.did) { e.did = true; e.pressed = 0; e.paid = false; say('lv_gust', e.head, 1); } e.blow = smooth(0, 0.25, e.t - tl) * (1 - smooth(T.secs - 0.3, T.secs, e.t - tl));
       const o = tg; if (o && e.felt === 1 && !o.down && o.grounded && e.blow > 0.6) { const vx = (o.pos.x - (e.ox ?? o.pos.x)) / Math.max(dt, 1e-3), vz = (o.pos.z - (e.oz ?? o.pos.z)) / Math.max(dt, 1e-3), h = e.body.head, dx = o.pos.x - h.x, dz = o.pos.z - h.z, l = Math.hypot(dx, dz) || 1; if (e.ox !== undefined && (vx * dx + vz * dz) / l < 1.2) e.pressed += dt; if (e.pressed > T.stone && !e.paid) { e.paid = true; hits(f, o, GUST, o.pos.x, o.pos.y + 1, o.pos.z, h.x, h.z, null); } } if (o) { e.ox = o.pos.x; e.oz = o.pos.z; }
-    } else { e.blow = 0; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 4 ? 8 : P.D > -11 ? LV.glide.v : 12, dt, 14); }
+    } else { e.blow = 0; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 5 ? 11 : P.D > -11 ? LV.glide.v : 14, dt, 18); }
     ride(f, tg, dt); if (P.D < P.end) { e.ox = undefined; e.blow = 0; after(f, tg); }
   } else if (e.state === 'glide') { pace(e, P.D > 4 ? 10 : P.D > -11 ? LV.glide.v * (0.85 + 0.15 * q) : 14, dt, 16); ride(f, tg, dt); if (P.D < P.end) after(f, tg); }
   else if (e.state === 'aim') { const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, Math.min(held(e, LV.come.v), Math.sqrt(9 + 48 * left)), dt, 30); if (along(e, dt)) { if (tg && !air && inHall(tg) && tg.pos.distanceTo(e.head) < 26) { to(e, 'ball'); e.pass = null; } else choose(f, tg); } }
