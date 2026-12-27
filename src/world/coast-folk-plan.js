@@ -175,7 +175,7 @@ go('596,196', 'sailor5', 7, 23.8, [['basin f', 'talk'], ['basin j', 'talk'], ['s
 go('434,711', 'woman4', 7.2, 18.4, [['port c', 'fill'], ['port b', 'talk'], ['port c', 'fill']], { carry: 'jar' });
 go('434,747', 'oldsailor2', 7.6, 19.4, [['port b', 'talk'], ['port a', 'look'], ['port gate', 'look']], { old: true, carry: 'stick' });
 /* after midnight: a watchman with his lantern, and one who has had enough */
-PEOPLE.push(['306,-422', 'watchman', [[1.2, 'f8', 'arms'], [2.6, 't4b', 'arms'], [4, 't1a', 'arms'], [5.8, 'home'], [21.4, 't4b', 'arms'], [23.2, 'f8', 'arms']], { lantern: true }]);
+PEOPLE.push(['306,-422', 'watchman', [[1.6, 't4b', 'arms'], [2.9, 'f8', 'arms'], [4, 't1a', 'arms'], [5.8, 'home'], [21.4, 't4b', 'arms'], [23.2, 'f8', 'arms']], { lantern: true }]);
 PEOPLE.push(['183,-397', 'drunk', [[2.4, 't2a', 'sway'], [3.6, 's7b', 'doze'], [8.2, 'home'], [21.2, 'n15b', 'doze'], [23.4, 't4a', 'sway']], { sway: true, old: true }]);
 
 /* ---------------- those who keep to one spot ----------------

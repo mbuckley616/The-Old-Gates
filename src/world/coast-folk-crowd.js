@@ -44,7 +44,10 @@ export class Coastfolk extends Townsfolk {
   times() {
     for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern || c.o.sway ? -9 : 5.1 + (c.i % 12) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.child ? 0.06 : 0.2); } c.over = was - 24 - L[0].at; }
   }
+  /* one on a raft, on the water's edge or in a seat starts where they are: there is nowhere behind them to hop to */
+  watch(dt, p) { super.watch(dt, p); for (const c of this.stayers) if (c.scared > 0 && (c.stay.raft || c.stay.edge || c.stay.seat)) c.bx = c.bz = 0; }
   place(c, hour) {
+    if (c.rough && c.d < 180) { c.rough = false; c.fresh = true; }
     const s = c.stay; if (!s) { const q = super.place(c, hour); if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
     const want = within(hour, s.at), q = c.slot || (c.slot = { k: 0, raw: 0, dx: 0, dz: 0, m: 99, left: 0, r: REST, there: true }), S = c.place;
     if (c.in === null || this.leap || !(c.d < SEEN)) c.in = want;
@@ -55,9 +58,13 @@ export class Coastfolk extends Townsfolk {
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
      over other ground, and a stair, a bridge or the palace's road is not to be told from what lies under it by the land's height */
   footing(c, x, z, y) {
-    if (y === null && !c.stay && c.leg && c.m >= 1.2 && c.left >= 1.2) {
-      const r = c.leg.r, A = this.at[c.leg.from]; along(r, 0, _w); y = this.stand(_w.x, _w.z, A);
-      for (let m = 0.4; m < c.m; m += 0.4) { along(r, m, _w); y = this.lend(_w.x, _w.z, () => this.ground(_w.x, _w.z, y)); }
+    if (y === null) {
+      /* (only for one near enough to be made out: a hundred and sixty are on their way when the clock is moved. The rest stand on what the land says until you come nearer) */
+      c.rough = c.d > 200 && !c.stay; if (c.rough) return this.stand(x, z, null);
+      if (!c.stay && c.leg && c.m >= 1.2 && c.left >= 1.2) {
+        const r = c.leg.r, back = c.left < c.m, T = r.total, n = Math.floor(Math.min(c.m, c.left) / 0.4); along(r, back ? T : 0, _w); y = this.stand(_w.x, _w.z, this.at[back ? c.leg.to : c.leg.from]);
+        for (let k = 1; k <= n; k++) { along(r, back ? T - k * 0.4 : k * 0.4, _w); y = this.lend(_w.x, _w.z, () => this.ground(_w.x, _w.z, y)); }
+      }
     }
     const h = super.footing(c, x, z, y); return y !== null && h < y - 0.5 ? this.ground(x, z, y) : h;
   }
