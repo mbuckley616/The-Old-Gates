@@ -130,7 +130,7 @@ function circle() {
 }
 const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, new V3(RING.x, RING.y + 0.4, RING.z)); };
 /* its keeper down is what the errand waited for, whenever that was */
-function errand() { if (acting() && stage('strange_markings') === 10 && down(KEEPER)) setStage('strange_markings', 20); }
+const errand = (fell) => { if (acting() && stage('strange_markings') === 10 && (fell === true || down(KEEPER))) setStage('strange_markings', 20); };
 
 // ---- the hall's ring, and the stone on the tall ruin
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
@@ -156,5 +156,5 @@ function tick(dt) {
   tickMan(dt); tickDoor(dt); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
 }
-G.on('death', (a) => { if (a.id === KEEPER) errand(); }); G.on('quest', errand);
+G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
 wireAct({ gate: { tick, keep, turned, light, talk } });
