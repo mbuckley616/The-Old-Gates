@@ -116,7 +116,7 @@ export const travelHours = (m) => Math.max(RESTING.least, m / 1000 * RESTING.per
 // ---- the list
 G.restOptions = G.restOptions || [];
 G.restOptions.push(
-  { id: 'time', label: 'Pass time', order: 10, open: () => page('time') },
+  { id: 'time', label: 'Pass time', order: 10, when: (pl) => POINTS[pl.id].region !== 'crypt' /* there is no hour under the crypt, and the hill's first morning is to be found as it was (Session 3785) */, open: () => page('time') },
   { id: 'travel', label: 'Travel', order: 40, when: (pl) => POINTS[pl.id].travel && (isOpen(G.zone) || !!behind()), open: () => page('travel') },
   { id: 'save', label: 'Save', order: 50, open: () => { if (G.Panels) G.Panels.open('register', 'save'); } },   /* the register of saves (ui/register.js; Session 3598) */
   { id: 'leave', label: 'Leave', order: 90, open: () => Rest.leave() },
@@ -230,7 +230,7 @@ function begin(id, opts = {}) {
   /* the rest itself, which is not a choice: what it has always done, the point found, and what this kind of rest leaves */
   const first = foundRest(id); restNow(id); setRested(q.rested || (q.kind === 'bed' ? 'bed' : 'seat'));
   for (const o of every()) if (o.rest) { try { o.rest(st.place); } catch (e) { console.error('rest option', o.id, e); } }
-  if (first && q.kind === 'shrine') { G.emit('note', 'The wayshrine is lit. It is yours to come back to.'); say('levelup', p.pos, 0.4); }   /* a plain draft of a line */
+  if (first && q.kind === 'shrine') { G.emit('note', q.lit || 'The wayshrine is lit. It is yours to come back to.'); say('levelup', p.pos, 0.4); }   /* a plain draft of a line */
   Save.write(); G.emit('resting', id);
   if (st.phase === 'in') draw();
   return true;

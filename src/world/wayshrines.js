@@ -47,6 +47,10 @@ export const WAYSHRINES = {
     { id: 'shrine:embers', x: 433, z: 653, to: [0.45, -1], name: 'The Wayshrine by the Grey Fields', stone: 0x74736e, cap: 0x5a5a57, lichen: 0.35, lean: [0.02, 0.025], turn: -0.15, ribbon: 0, gift: 'sheaf' },
   ],
 };
+/* the first of them anybody meets, inside the Crypt of First Light (world/cryptways.js; Session 3785). It is not among the land's: no
+   map has it, travel does not go to it, and its ribbons hang, there being no wind under rock (`still`). `y`, the floor it stands on; `lit`, what is said the
+   first time it is rested at, in the place of the land's line (a draft) */
+export const FIRST = { id: 'shrine:first', region: 'crypt', travel: false, x: 0, z: -75.6, y: 3.6, to: [0, 1], name: 'The Wayshrine in the Crypt', stone: 0x7a766d, cap: 0x625f58, lichen: 0, lean: [0, 0], turn: 0, ribbon: 0, gift: 'candles', still: true, lit: 'The wayshrine is lit, and the stone door gives way.' };
 /* each of the Deepwood's, and Ironhaven's one, is a sign on its region's map and a square on the small one (world/mapmarks.js; Session 3492). The vale's sheet is left as it was */
 for (const at of ['deepwood', 'ironhaven']) for (const s of WAYSHRINES[at]) mapMark(at, '', s.x, s.z, 'shrine');
 export const SHRINE = { seat: 1.55, wake: 2.3, r: 0.8, top: 3.4, reach: 2.6, ember: 2.64, tall: 4.7, rest: 'Rest at the wayshrine', dark: 'Light the wayshrine' };
@@ -68,10 +72,10 @@ function light(w, lit) {
 let given = false;
 export function give() {   /* (called by main.js too, for a start that does not make the vale: Session 3669) */
   if (given) return; given = true; giveBeds();
-  for (const w of allShrines()) giveShrine(w);
+  for (const w of allShrines()) giveShrine(w); giveShrine(FIRST);
 }
 /* one shrine made a rest point, with its `region` in its row (the Gilded Coast's pieces give their own: world/coast-parts.js) */
-export const giveShrine = (w) => addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: true, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
+export const giveShrine = (w) => addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: w.travel !== false, lit: w.lit, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
 
 /* what somebody left on the foot, at (gx, gz) on its top (0.6 m up), in the shrine's own frame */
 const GIFTS = {
@@ -346,7 +350,8 @@ export function raiseShrine(g, zone, w, region, n, mine = true, y0) {
   /* a ribbon tied round the shaft, its tail down one side */
   if (w.ribbon) { const h = hw(1.52) + 0.012; M.ink(w.ribbon, SURF.cloth, 0.05).box(0, 1.52, 0, h, 0.03, h, 0, 1); M.cloth([h + 0.01, 1.52, -0.05], [h + 0.01, 1.52, 0.05], [h + 0.04, 1.02, 0.07], [h + 0.04, 1.0, -0.03], 0.5); }
   /* the ribbons, flying down the wind from the ring's lee side, none longer than the shrine is tall: the rose is every shrine's, so it is learned */
-  { const W = U.uWind.value, wn = Math.hypot(W.x, W.y) || 1, c = Math.cos(yaw), s = Math.sin(yaw), wx = (W.x * c - W.y * s) / wn, wz = (W.x * s + W.y * c) / wn;
+  if (w.still) { M.ink(ROSE, SURF.cloth, 0.05); for (const [x, len, wd, c] of [[-0.42, 1.5, 0.075, ROSE], [0.42, 1.15, 0.07, ROSE2], [-0.36, 0.9, 0.055, ROSE2], [0.37, 1.7, 0.06, ROSE]]) { const y1 = 4.24, o = x * 0.32; M.ink(c, SURF.cloth, 0.05).cloth([x, y1, -wd], [x, y1, wd], [x + o, y1 - len, wd * 0.5], [x + o, y1 - len, -wd * 0.5], 0.12); } }
+  else { const W = U.uWind.value, wn = Math.hypot(W.x, W.y) || 1, c = Math.cos(yaw), s = Math.sin(yaw), wx = (W.x * c - W.y * s) / wn, wz = (W.x * s + W.y * c) / wn;
     for (const [dy, len, wide, drop, c1, c2, ph] of [[0.19, 2.7, 0.2, 0.9, ROSE, ROSE2, 0.4], [0.05, 1.9, 0.16, 0.95, ROSE2, ROSE, 2.3], [-0.1, 2.2, 0.15, 1.25, ROSE, ROSE, 4.1], [-0.2, 1.3, 0.13, 0.95, ROSE2, ROSE2, 5.6]]) ribbon(M, [wx * 0.41, 4.27 + dy, wz * 0.41], wx, wz, len * (0.92 + 0.16 * M.rnd()), wide, drop, c1, c2, ph + n); }
   /* what travellers left: a thing on the foot at the shrine's left hand (clear of one who sits against its front), a
      cairn at the kerb, a lantern or a wand of ribbons, and the one thing of its own place */
@@ -373,7 +378,7 @@ export function buildWayshrines(g, zone, region) {
   return raiseShrines(g, zone, WAYSHRINES[region] || [], region, region === 'vale' ? 0 : region === 'ironhaven' ? 40 : 20);
 }
 export function raiseShrines(g, zone, rows, region, n) {
-  const spots = rows.map((w, i) => raiseShrine(g, zone, w, region, i + n));
+  const spots = rows.map((w, i) => raiseShrine(g, zone, w, region, i + n, true, w.y));
   g.add(beacon(region));   /* the light of every one of the region's, the crypt hill's with the vale's */
   return { spots };
 }
