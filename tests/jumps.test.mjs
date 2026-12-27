@@ -1190,6 +1190,7 @@ try {
     'gate-well:plain',
     'hermit:plain',
     'hollow:bound',
+    'huntlodge:bound',
     'jetty:bound',
     'ledge:bound',
     'loft:bound',

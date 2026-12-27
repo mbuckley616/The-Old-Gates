@@ -1,10 +1,10 @@
 {
- "name": "Orla, by the lake",
- "title": "Draft, 27 Dec. The shore of Ironhaven’s lake, facing a drowned spire. One tent, one pot, one chair. She has waited thirty years for the stone on top of it to wake. After you have been to the bottom of the Vault, it will wake for you.",
+ "name": "Orla, out at sea",
+ "title": "Draft, 27 Dec. A flat dry rock far out at sea, beside the one church tower a drowned town has left. You have come in your own ship. One tent, one pot, one chair. She has waited thirty years for the stone on top of it to wake. After you have been to the bottom of the Vault, it will wake for you.",
  "kind": "draft",
  "order": 121,
  "build": "",
- "at": "2026-12-27T22:00:00.000Z",
+ "at": "2026-12-27T23:50:00.000Z",
  "src": "docs/story/talk/draft-sitter-orla.json",
  "starts": [
   {
@@ -32,7 +32,7 @@
    "to": "tar"
   },
   {
-   "when": "You said nothing, and have found the fountain’s stone: once",
+   "when": "You said nothing, and have since found the fountain’s stone: once, if she has not marked the falls already",
    "to": "falls"
   }
  ],
@@ -96,7 +96,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The spire. The top of it’s a stone. The rest is a church, under the lake, and I’m the only one who still turns up."
+     "text": "The tower. The top of it’s a stone. The rest is a church, under the sea, and I’m the only one who still turns up."
     }
    ],
    "does": [],
@@ -687,7 +687,7 @@
    "tell": [
     {
      "when": "",
-     "text": "She laughs until she has to hold on to the tent pole. Then she looks at the spire."
+     "text": "She laughs until she has to hold on to the tent pole. Then she looks at the tower."
     }
    ],
    "say": [
@@ -902,7 +902,7 @@
    "tell": [
     {
      "when": "",
-     "text": "She is asleep in the chair, facing the spire, with the lamp lit. As you come up she opens one eye, and looks at your boots."
+     "text": "She is asleep in the chair, facing the tower, with the lamp lit. As you come up she opens one eye, and looks at your boots."
     }
    ],
    "say": [
@@ -967,12 +967,20 @@
   "mark": {
    "say": [
     {
-     "when": "New",
+     "when": "New · you have not found the fountain’s stone",
      "text": "Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square."
+    },
+    {
+     "when": "New · you have found the fountain’s, and not the one behind the falls",
+     "text": "Give me that map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry."
+    },
+    {
+     "when": "New · you have found them both",
+     "text": "Give me that map. No, you’ve been to all of ours. You want to pick one and stay with it."
     }
    ],
    "does": [
-    "The fountain is marked on your map"
+    "The place she named is marked on your map, if she named one"
    ],
    "opts": [
     {
@@ -1062,7 +1070,7 @@
    "tell": [
     {
      "when": "",
-     "text": "She takes the oars down and does not ask you to come. You watch her lamp go up the spire, and stay there, and a long time after come down."
+     "text": "She takes the oars down and does not ask you to come. You watch her lamp go up the tower, and stay there, and a long time after come down."
     }
    ],
    "say": [
@@ -1155,7 +1163,7 @@
      "act": false
     },
     {
-     "label": "I could walk with you.",
+     "label": "I could take you.",
      "to": "walk",
      "when": "",
      "does": [],
@@ -1182,7 +1190,7 @@
    ],
    "opts": [
     {
-     "label": "I could walk with you.",
+     "label": "I could take you.",
      "to": "walk",
      "when": "",
      "does": [],
@@ -1201,7 +1209,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I know where Ironhaven is. I’ve been looking at it for thirty years."
+     "text": "I have a boat. I’ve kept it ready for thirty years."
     }
    ],
    "does": [],
@@ -1325,7 +1333,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Two herons on the spire this morning. That’s a good sign. I’ve a list of them."
+     "text": "Two gannets on the tower this morning. That’s a good sign. I’ve a list of them."
     }
    ],
    "does": [],
