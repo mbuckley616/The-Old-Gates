@@ -78,11 +78,21 @@ export class Mesher {
   }
   // corners in order round the face, seen from outside; ka..kd shade each corner; wa..wd how much each sways
   quad(a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, wa = 0, wb = 0, wc = 0, wd = 0) {
+    if (this._push === PUSH && !this._own && !this.lit && !this.surfAt) return this._face(a, b, c, d, ka, kb, kc, kd, wa, wb, wc, wd);
     const m = this.m, A = _A.fromArray(a).applyMatrix4(m), B = _B.fromArray(b).applyMatrix4(m), C = _C.fromArray(c).applyMatrix4(m), D = _D.fromArray(d).applyMatrix4(m);   /* (the kit's own four, used again for every face) */
     _n.subVectors(B, A).cross(_b.subVectors(D, A)).normalize();
     const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
     this._push(A, ka, wa); this._push(B, kb, wb); this._push(C, kc, wc); this._push(A, ka, wa); this._push(C, kc, wc); this._push(D, kd, wd);
     return this;
+  }
+  /* `quad`, and `tri` where there is no `d`, as nearly every face is laid: into the run, with no room's light on it and nothing asking what
+     it is made of. The same sums as the vectors do above, in the same order, on the bare numbers (Session 3771) */
+  _face(a, b, c, d, ka, kb, kc, kd, wa, wb, wc, wd) {
+    const e = this.m.elements, T = FACE; for (let i = 0; i < (d ? 4 : 3); i++) { const q = i === 0 ? a : i === 1 ? b : i === 2 ? c : d, x = q[0], y = q[1], z = q[2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); T[i * 3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; T[i * 3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; T[i * 3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; }
+    const l = d ? 9 : 6, ax = T[3] - T[0], ay = T[4] - T[1], az = T[5] - T[2], bx = T[l] - T[0], by = T[l + 1] - T[1], bz = T[l + 2] - T[2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= k; ny *= k; nz *= k;
+    const j = 1 - this.jit * this.rnd(), r = this.col.r * j, g = this.col.g * j, h = this.col.b * j, s = this.surf, n = d ? 6 : 3; let R = this._run, o = this._at; while (o + n * ROW > R.length) R = this._more();
+    for (let i = 0; i < n; i++, o += ROW) { const p = i < 3 ? i : i === 3 ? 0 : i - 2, f = p === 0 ? ka : p === 1 ? kb : p === 2 ? kc : kd; R[o] = T[p * 3]; R[o + 1] = T[p * 3 + 1]; R[o + 2] = T[p * 3 + 2]; R[o + 3] = nx; R[o + 4] = ny; R[o + 5] = nz; R[o + 6] = r * f; R[o + 7] = g * f; R[o + 8] = h * f; R[o + 9] = s; R[o + 10] = p === 0 ? wa : p === 1 ? wb : p === 2 ? wc : wd; }
+    this._at = o; return this;
   }
   /* a face whose corners each have their own colour ([r, g, b] in 0..1), so a colour can run across faces smoothly (the
      turf on the wolves' den: Session 3321) */
@@ -94,6 +104,7 @@ export class Mesher {
     return this;
   }
   tri(a, b, c, ka = 1, kb = 1, kc = 1) {
+    if (this._push === PUSH && !this._own && !this.lit && !this.surfAt) return this._face(a, b, c, null, ka, kb, kc, 0, 0, 0, 0, 0);
     const m = this.m, A = _A.fromArray(a).applyMatrix4(m), B = _B.fromArray(b).applyMatrix4(m), C = _C.fromArray(c).applyMatrix4(m);
     _n.subVectors(B, A).cross(_b.subVectors(C, A)).normalize();
     const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
@@ -172,6 +183,7 @@ export class Mesher {
     return m;
   }
 }
+const PUSH = Mesher.prototype._push, FACE = new Float64Array(12);
 
 let mat = null;
 export function kitMaterial() { return mat || (mat = makeKitMaterial()); }   /* one for everything */

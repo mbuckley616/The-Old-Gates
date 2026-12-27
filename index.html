@@ -14,6 +14,7 @@
 <script>if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);   /* it keeps 250 by itself, and the readout counts what was fetched from it (src/perf.js; Session 3669) */</script>
 <!-- preload: made by tools/preload.mjs, never by hand -->
 <link rel="modulepreload" href="src/actors/actor.js">
+<link rel="modulepreload" href="src/actors/ally-way.js">
 <link rel="modulepreload" href="src/actors/ally.js">
 <link rel="modulepreload" href="src/actors/anim.js">
 <link rel="modulepreload" href="src/actors/arms.js">
@@ -125,6 +126,7 @@
 <link rel="modulepreload" href="src/fx/mixfx.js">
 <link rel="modulepreload" href="src/fx/schoolbits.js">
 <link rel="modulepreload" href="src/fx/schoolfx.js">
+<link rel="modulepreload" href="src/fx/smoke.js">
 <link rel="modulepreload" href="src/fx/spoutfx.js">
 <link rel="modulepreload" href="src/fx/stonefx.js">
 <link rel="modulepreload" href="src/fx/underwater.js">
@@ -183,6 +185,7 @@
 <link rel="modulepreload" href="src/game/woodmusic.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/perf.js">
+<link rel="modulepreload" href="src/render/bounds.js">
 <link rel="modulepreload" href="src/render/feet.js">
 <link rel="modulepreload" href="src/render/flora.js">
 <link rel="modulepreload" href="src/render/fowl.js">
@@ -224,6 +227,7 @@
 <link rel="modulepreload" href="src/world/act-one-people.js">
 <link rel="modulepreload" href="src/world/aldred-at.js">
 <link rel="modulepreload" href="src/world/aqueduct.js">
+<link rel="modulepreload" href="src/world/barn.js">
 <link rel="modulepreload" href="src/world/barrow.js">
 <link rel="modulepreload" href="src/world/beds.js">
 <link rel="modulepreload" href="src/world/boulders.js">
@@ -355,6 +359,7 @@
 <link rel="later" href="src/world/coast-basins.js">
 <link rel="later" href="src/world/coast-church-kit.js">
 <link rel="later" href="src/world/coast-church.js">
+<link rel="later" href="src/world/coast-crane-work.js">
 <link rel="later" href="src/world/coast-danger-camps.js">
 <link rel="later" href="src/world/coast-danger-finds.js">
 <link rel="later" href="src/world/coast-danger-kit.js">
@@ -440,6 +445,7 @@
 <link rel="later" href="src/world/coast-quarry-works.js">
 <link rel="later" href="src/world/coast-quarry.js">
 <link rel="later" href="src/world/coast-river-banks.js">
+<link rel="later" href="src/world/coast-river-cranes.js">
 <link rel="later" href="src/world/coast-river-market.js">
 <link rel="later" href="src/world/coast-river-raft.js">
 <link rel="later" href="src/world/coast-river-stairs.js">
@@ -493,6 +499,9 @@
 <link rel="later" href="src/world/coast-ships.js">
 <link rel="later" href="src/world/coast-skyline.js">
 <link rel="later" href="src/world/coast-sounds.js">
+<link rel="later" href="src/world/coast-southcourt-plan.js">
+<link rel="later" href="src/world/coast-southcourt.js">
+<link rel="later" href="src/world/coast-trees.js">
 <link rel="later" href="src/world/coast-wreck-body.js">
 <link rel="later" href="src/world/coast-wreck-crab.js">
 <link rel="later" href="src/world/coast-wreck-sands.js">
@@ -591,6 +600,7 @@
 <link rel="later" href="src/world/ironhaven-rooms.js">
 <link rel="later" href="src/world/ironhaven-skyline.js">
 <link rel="later" href="src/world/ironhaven-treads.js">
+<link rel="later" href="src/world/ironhaven-trees.js">
 <link rel="later" href="src/world/ironhaven-vault-basin.js">
 <link rel="later" href="src/world/ironhaven-vault-deep.js">
 <link rel="later" href="src/world/ironhaven-vault-flooddoor.js">
@@ -627,9 +637,12 @@ function notArrived() {
 }
 /* (three.js or any file the start names: a script that fails says so to the page as it goes by) */
 addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') notArrived(); }, true);
-/* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them */
-function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { var n = document.createElement('link'); n.rel = 'modulepreload'; n.href = l.getAttribute('href'); l.replaceWith(n); }); }
-if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|ironhaven|coast|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
+/* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them. (Each is told what
+   it is where it stands. Put in anew one by one, near three hundred of them held the page for half a second. A link into
+   one of the two late regions is not among them: its start asks for them itself as it begins, so that the rest of the game is here first
+   and has what needs none of them done while they come; main.js) */
+function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { l.rel = 'modulepreload'; }); }
+if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
 </script>
 </head>
 <body>

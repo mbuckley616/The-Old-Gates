@@ -19,3 +19,11 @@ export function inSpareTime(list) { jobs.length = 0; jobs.push(...list); ask(); 
 /* one more job, after whatever is waiting. It may be dropped by the next `inSpareTime`, as any job may: whoever asked
    must be able to do without (actors/people.js; Session 3610) */
 export function alsoInSpareTime(job) { jobs.push(job); ask(); }
+/* a job done while something is waited for, the screen dark and nobody playing (main.js, as a start waits for its files; Session 3771):
+   a few milliseconds at a time, and a turn of the browser's own between them, until `over()` or it is done. How far it got matters
+   to nobody, as above */
+export function meanwhile(job, over) {
+  const c = new MessageChannel(), go = () => c.port2.postMessage(0);
+  c.port1.onmessage = () => { const end = performance.now() + 8; while (!over() && performance.now() < end) if (job.next().done) { c.port1.close(); return; } if (over()) c.port1.close(); else go(); };
+  go();
+}

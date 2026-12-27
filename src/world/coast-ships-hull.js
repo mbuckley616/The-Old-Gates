@@ -13,7 +13,8 @@
      masts              [{ z, h, top, r, yards: [{ y, w }] }]: `top` the height of the step round it one climbs to
      ink                [top strake, wale, side, tar, tar], `cap`, `trim`
    Everything solid is in her `Deck` (world/deck.js), so nothing here knows whether she moves */
-import { Mesher, SURF, makeKitMaterial } from './kit.js';
+import { Mesher, SURF } from './kit.js';
+import { stuff as shipStuff } from './ship.js';
 import { Deck } from './deck.js';
 import { clamp, lerp, sat, smooth } from '../core/util.js';
 
@@ -160,9 +161,7 @@ export function pennant(m, y, z, len, hex, w = 0.5) { const n = m.fine ? 8 : 3; 
 /* ---- the stuff they are drawn with: the kit's own, its grain laid in the ship's space and not in the world's ---- */
 let stuff = null;
 function material() {
-  if (stuff) return stuff; const mk = (two) => { const mat = makeKitMaterial(), was = mat.onBeforeCompile; if (two) mat.side = THREE.DoubleSide; mat.customProgramCacheKey = () => 'coast-ship' + (two ? 2 : 1);
-    mat.onBeforeCompile = (sh, r) => { was(sh, r); sh.vertexShader = sh.vertexShader.replace('varying vec3 vWN;', 'varying vec3 vWN; varying vec3 vOwn;').replace('vSurf = aSurf;', 'vSurf = aSurf; vOwn = position;'); sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vWN;', 'varying vec3 vWN; varying vec3 vOwn;').replace('vec3 wp = vWPos;', 'vec3 wp = vOwn;'); }; return mat; };
-  return (stuff = [mk(false), mk(true)]);
+  return stuff || (stuff = [shipStuff(false), shipStuff(true, { value: 0 })]);   /* (the player's ship's own two: they were the same shader made twice; Session 3771) */
 }
 /* A ship made: her deck, her root, her two builds. `draw(m, H, b, far)` lays the hard things in `m` and what is solid in `b`;
    `canvas(m, H)` what is cloth. `near` metres is where the plain build takes over */

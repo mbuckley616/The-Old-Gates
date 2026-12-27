@@ -20,6 +20,22 @@ export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
 const all = (k) => PARTS.flatMap((p) => { const v = p[k]; return (typeof v === 'function' ? v() : v) || []; });
 const live = (k) => PARTS.filter((p) => p[k]);
 
+/* ---------------- worked out beside the game ----------------
+   For a start that is made here (main.js; Session 3771) the plan's own height at every corner of the land, its woods at every square of
+   the mask and its two grids are asked of three threads (world/coastworker.js) while the pieces' files are on the way: a second's
+   work, and it needs the plan alone. They are kept by where they were asked, so whoever asks there is told, and anywhere else, or
+   where a thread has not answered, it is worked out as it always was: the same code, and the same number to the bit. Let go when the
+   region is up. `aside` resolves when they are in, or as soon as it is known that they will not be */
+const N = Land.N, WN = Land.MASKB_N, OWN = [null, null], SPLIT = N >> 1; let WOOD = null;
+const own = (x, z) => { const i = (x + Land.HALF) / 2, j = (z + Land.HALF) / 2, A = OWN[j < SPLIT ? 0 : 1]; return A && i >= 0 && j >= 0 && i < N && j < N && Number.isInteger(i) && Number.isInteger(j) ? A[(j < SPLIT ? j : j - SPLIT) * N + i] : P.own(x, z); };
+const wood = (x, z) => { const i = (x + Land.HALF) / 4 - 0.5, j = (z + Land.HALF) / 4 - 0.5; return WOOD && i >= 0 && j >= 0 && i < WN && j < WN && Number.isInteger(i) && Number.isInteger(j) ? WOOD[j * WN + i] : P.forest(x, z); };
+/* (a thread fetches the plan's file for itself, and for ten minutes after a new build that may be another copy than this page's: some hundreds of its numbers are asked again here, and all must agree) */
+const right = (what, a, A) => { for (let k = 0; k < A.length; k += 1999) { const i = k % (what === 'own' ? N : WN), j = a + Math.floor(k / (what === 'own' ? N : WN)); if (A[k] !== (what === 'own' ? P.own(i * 2 - Land.HALF, j * 2 - Land.HALF) : P.forest((i + 0.5) * 4 - Land.HALF, (j + 0.5) * 4 - Land.HALF))) return false; } return true; };
+export const aside = () => Promise.all([['own', 0, SPLIT], ['own', SPLIT, N], ['wood', 0, WN]].map(([what, a, b]) => new Promise((done) => {
+  let w; const over = () => { clearTimeout(late); if (w) w.terminate(); done(); }, late = setTimeout(over, 4000);
+  try { w = new Worker(new URL(`./coastworker.js?${what},${a},${b},${what === 'own' ? N : WN}`, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (!right(what, a, d.A)) console.warn('coast', what, a, 'not taken'); else if (what === 'own') OWN[a ? 1 : 0] = d.A; else { WOOD = d.A; P.take(d.grids); } over(); }; w.onerror = over; } catch (e) { over(); }
+})));
+
 /* ---------------- the height ----------------
    In the strip the two regions share, and 40 m on, it is Ironhaven's own land asked at the same place; by 200 m in it is
    the down. South of Ironhaven's square there is nothing to agree with. A piece's `land` is laid over it last */
@@ -29,18 +45,26 @@ function raw(x, z) {
   if (z <= -690) { const n = smooth(-690, -940, z), off = z < -1040 ? (-1040 - z) * 0.6 - fbm(z * 0.0016, 2.7, 3, 941) * 420 * smooth(-1040, -1500, z) : 0; j = smooth(lerp(-760, -430, n) - off, -964 - off, x); }
   j *= smooth(1000, 860, z);
   if (j >= 1) return IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true);
-  let h = P.own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
-  for (let i = 0; i < LAID.length; i++) { const l = LAID[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
+  let h = own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
+  const near = x > -T1 && x < T1 && z > -T1 && z < T1 ? TILES[(Math.floor(z / TILE) + TN) * 2 * TN + Math.floor(x / TILE) + TN] : LAID;
+  for (let i = 0; i < near.length; i++) { const l = near[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
   return h;
 }
-let LAID = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
+let LAID = [], TILES = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
 /* once, when the pieces have come (coast-parts.js), before the land is baked */
-export function settle() { LAID = all('land'); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
+const TILE = 64, TN = 20, T1 = TILE * TN;   /* the pieces' ground by squares: a place asks only those whose box may hold it, in the same order (Session 3771) */
+export function settle() { LAID = all('land'); TILES = Array.from({ length: 4 * TN * TN }, (_, k) => { const x = (k % (2 * TN) - TN) * TILE, z = (Math.floor(k / (2 * TN)) - TN) * TILE; return LAID.filter(({ box: b }) => b[0] <= x + TILE && b[1] >= x && b[2] <= z + TILE && b[3] >= z); }); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
 
 /* ---------------- what grows ---------------- */
-const inClear = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);
-let CLEAR = null; const clears = () => CLEAR || (CLEAR = all('clear'));
-function forest(x, z) { const f = P.forest(x, z); if (f > 0) for (const c of clears()) if (inClear(x, z, c, 4)) return 0; return f; }
+const clearIn = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly, wide + 0.01) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);
+/* the clearings by squares, as the ground is: those that may lie within 4 m of a place in one (Session 3771) */
+const CLEAR = new Map(); let cleared = false;
+function clears(x, z) {
+  if (!cleared) { cleared = true; for (const c of all('clear')) { const X = c.poly && c.poly.map((p) => p[0]), Z = c.poly && c.poly.map((p) => p[1]), b = c.box || (X ? [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)] : [c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r]); for (let j = Math.floor((b[2] - 4.01) / TILE); j <= Math.floor((b[3] + 4.01) / TILE); j++) for (let i = Math.floor((b[0] - 4.01) / TILE); i <= Math.floor((b[1] + 4.01) / TILE); i++) { const k = (j + 512) * 1024 + i + 512; const L = CLEAR.get(k); if (L) L.push(c); else CLEAR.set(k, [c]); } } }
+  return CLEAR.get((Math.floor(z / TILE) + 512) * 1024 + Math.floor(x / TILE) + 512) || NONE;
+}
+const NONE = [], inClear = (x, z, wide) => { const L = clears(x, z); for (let i = 0; i < L.length; i++) if (clearIn(x, z, L[i], wide)) return true; return false; };
+function forest(x, z) { const f = wood(x, z); return f > 0 && inClear(x, z, 4) ? 0 : f; }
 const townD = (x, z) => Math.min(P.polyD(x, z, P.NORTH), P.polyD(x, z, P.SOUTH), P.polyD(x, z, P.PORT));
 
 /* ---------------- the ground's paint ----------------
@@ -98,8 +122,9 @@ function upper(x, z, y) {
 let finish = null; export const setFinish = (f) => { finish = f; };
 function build(g, zone) {
   const made = {}, out = { made };
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); }
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); }
   if (finish) Object.assign(out, finish(g, zone, made));
+  OWN.fill(null); WOOD = null;
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];
   return out;
 }
@@ -135,7 +160,7 @@ export const COAST = {
   heard: (x, z) => ({ river: Math.max(near(P.riverD(x, z), 40) * 0.5, x < -560 && x > -790 ? near(upD(x, z) - P.upHalf(x), 40) : 0), falls: near(Math.hypot(x + 540, z + 74), 230) ** 2 }),
   paint, rivers, water, build,
   flora: { town: (x, z) => Math.max(0, Math.min(townD(x, z), P.riverD(x, z))), scree: () => 0, autumn: () => 0.12,
-    swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || clears().some((c) => inClear(x, z, c, 3)) },
+    swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || inClear(x, z, 3) },
 };
 
 /* the names on screen and the map's own marks: the canon's where it has one, the rest drafts. A piece adds its own

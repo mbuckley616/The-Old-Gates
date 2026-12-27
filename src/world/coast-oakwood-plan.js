@@ -79,16 +79,19 @@ const AVENUE = [[-262, 664], [-330, 690], [-352, 700], [-391, 709]];
 const roadD = (x, z) => pathD(ROADS.park, x, z);
 /* how near (x, z) is to something that wants no trunk: under 0, none may stand */
 export function free(x, z) {
-  let d = Math.min(roadD(x, z) - 6, Math.hypot(x - TOWER.x, z - TOWER.z) - 27, Math.hypot(x - BURN.x, z - BURN.z) - BURN.r, Math.hypot(x - OLDBURN.x, z - OLDBURN.z) - OLDBURN.r, Math.hypot(x - DEN.x, z - DEN.z) - DEN.r, Math.hypot(x - POOL.x, z - POOL.z) - POOL.r - 3);
-  for (const w of WALLOWS) d = Math.min(d, Math.hypot(x - w.x, z - w.z) - w.r - 3);
-  for (const w of WAYS) d = Math.min(d, pathD(w, x, z) - 3);
-  d = Math.min(d, pathD(AVENUE, x, z) - 15);
+  let d = 1e9; for (const q of ROUND) d = less(d, x - q[0], z - q[1], q[2], q[3]);
+  for (const [w, k] of LINES) d = by(w, k, x, z, d);
   if (d < 4) return d;
-  for (const c of COURSE) d = Math.min(d, Math.hypot(x - c.x, z - c.z) - 4);
+  for (const c of COURSE) d = less(d, x - c.x, z - c.z, 4);
   for (const l of LOGS) d = Math.min(d, seg(x, z, l.a, l.b)[0] - 2.5);
-  for (const p of PACKS) d = Math.min(d, pathD([...p.route, p.route[0]], x, z) - 3.4);
+  for (const w of BEATS) d = by(w, 3.4, x, z, d);
   return d;
 }
+/* (`free` is asked for every fern and every oak that might stand, and is the least of a hundred distances. The least so far, and one more, k short
+   (and `more` after it, so that it rounds as it did) of (dx, dz)'s length: the root is taken only of one that may be less, by its square, a hair wide; Session 3771) */
+function less(d, dx, dz, k, more = 0) { const m = d + k + more; return m <= 0 || dx * dx + dz * dz > m * m * 1.000000001 ? d : Math.min(d, Math.hypot(dx, dz) - k - more); }
+function by(P, k, x, z, d) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dz = b[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); d = less(d, x - a[0] - dx * t, z - a[1] - dz * t, k); } return d; }
+const ROUND = [[TOWER.x, TOWER.z, 27, 0], [BURN.x, BURN.z, BURN.r, 0], [OLDBURN.x, OLDBURN.z, OLDBURN.r, 0], [DEN.x, DEN.z, DEN.r, 0], ...[POOL, ...WALLOWS].map((w) => [w.x, w.z, w.r, 3])], LINES = [[ROADS.park, 6], ...WAYS.map((w) => [w, 3]), [AVENUE, 15]], BEATS = PACKS.map((p) => [...p.route, p.route[0]]);
 /* the oaks: old ones, wide apart, and young ones where the light gets in between */
 export function oaks(inWood, okay) {
   const out = [];

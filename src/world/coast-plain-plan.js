@@ -80,7 +80,7 @@ const PIECES = RD.flatMap((r) => r.pts.slice(1).map((q, i) => { const p = r.pts[
 const SQ = 32, BY = new Map(), pieces = (x, z) => { const i = Math.floor(x / SQ), j = Math.floor(z / SQ), k = i * 4096 + j; let L = BY.get(k); if (!L) BY.set(k, (L = PIECES.filter((p) => p.x0 - WAYS <= (i + 1) * SQ && p.x1 + WAYS >= i * SQ && p.z0 - WAYS <= (j + 1) * SQ && p.z1 + WAYS >= j * SQ))); return L; }, WAYS = 20;
 const onRoad = (x, z, m) => { if (m > WAYS) return roadD(x, z) < m; for (const p of pieces(x, z)) if (x >= p.x0 - m && x <= p.x1 + m && z >= p.z0 - m && z <= p.z1 + m && seg(x, z, p.two) - p.w < m) return true; return false; };
 /* ground kept clear of crop, hedge and tree: a mill's yard, the chapel, a way */
-export const kept = (x, z, m = 0) => KEEP.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + m) || onRoad(x, z, 0.7 + m) || HAMLETS.some(([a, b, n]) => Math.abs(x - a) < n * 6 + 12 + m && z > b - 24 - m && z < b + 34 + m);
+export const kept = (x, z, m = 0) => KEEP.some((k) => { const dx = x - k.x, dz = z - k.z, r = k.r + m; return dx * dx + dz * dz < r * r * 1.000000001 && Math.hypot(dx, dz) < r; }) || onRoad(x, z, 0.7 + m) || HAMLETS.some(([a, b, n]) => Math.abs(x - a) < n * 6 + 12 + m && z > b - 24 - m && z < b + 34 + m);
 
 /* a line walked by its length, `t` from 0 to 1 */
 export function along(P) { const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = L[L.length - 1];
