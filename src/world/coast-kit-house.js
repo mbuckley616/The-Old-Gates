@@ -243,7 +243,7 @@ export function solids(h) {
   if (h.altana) { const t = h.altana, q = t.hw, y = t.y; box(t.x - q, t.x + q, t.z - q, t.z + q, E - 0.2, y - 0.02); top(t.x - q - 0.1, t.x + q + 0.1, t.z - q - 0.1, t.z + q + 0.1, y); for (const s of [-1, 1]) for (const e of [-1, 1]) box(t.x + s * (q - 0.18) - 0.18, t.x + s * (q - 0.18) + 0.18, t.z + e * (q - 0.18) - 0.18, t.z + e * (q - 0.18) + 0.18, y, y + t.tall); box(t.x - q, t.x + q, t.z - q, t.z + q, y + t.tall - 0.25, y + t.tall); top(t.x - q - 0.3, t.x + q + 0.3, t.z - q - 0.3, t.z + q + 0.3, (x, z) => F + y + t.tall + 0.9 * (1 - Math.max(Math.abs(x - t.x), Math.abs(z - t.z)) / (q + 0.3)), 5); }
   { const s = h.stoop; if (!h.A) top(s.x - s.hx, s.x + s.hx, zf + zs[0], zf + s.tread * s.n, (x, z) => F - s.rise * clamp(Math.ceil((z - zf) / s.tread) - 1, 0, s.n - 1) + 0.01, 1); else if (s.n > 1) top(-a, a, zf + 0.18, zf + s.tread * s.n - 0.14, (x, z) => F - s.rise * clamp(Math.ceil((z - zf + 0.14) / s.tread) - 1, 0, s.n - 1), 1); }
   /* under the door's steps, so that a tall flight is not walked into from beside it: each a little lower than its tread, or they would stop one who climbs them (Session 3748) */
-  { const s = h.stoop, low = Math.max(0.04, s.rise * 2 - 0.3); if (!h.A) for (let i = 0; i < s.n; i++) if (s.rise * (s.n - i) - low > 0.35) box(s.x - s.hx, s.x + s.hx, zf + zs[0] + s.tread * i, zf + zs[0] + s.tread * (i + 1), -s.rise * s.n - 0.5, -s.rise * i - low); }
+  { const s = h.stoop, low = Math.max(s.rise + 0.06, s.rise * 2 - 0.3); if (!h.A) for (let i = 0; i < s.n; i++) if (s.rise * (s.n - i) - low > 0.35) box(s.x - s.hx, s.x + s.hx, zf + zs[0] + s.tread * i, zf + zs[0] + s.tread * (i + 1), -s.rise * s.n - 0.5, -s.rise * i - low); }
   if (h.yard) B.yardSolid(h, box, top);
   return { boxes, tops };
 }
