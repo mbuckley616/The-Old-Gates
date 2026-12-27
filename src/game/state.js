@@ -161,7 +161,7 @@ export const ITEMS = {
   stalker_quills: { name: 'Stalker Quills', type: 'misc', value: 50, rare: 2, trophy: true, use: { crafting: 'needle', alchemy: 'sting' }, desc: 'Banded dark and pale, as long as your forearm, and hollow. They stood up when it meant to leap.' },
   strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
-  edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Aldwyn in Ironhaven.' },
+  edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Thurstan in Ironhaven.' },
   crypt_key: { name: 'Iron Key', type: 'quest', rare: 0, value: 0, desc: 'Cold, black, and longer than your hand. Laid among the gifts, for whoever would need it.' },   /* the grille's, in the crypt (world/cryptways.js; Session 3785): used up by it. A draft */
   redmouth_rope: { name: 'Coil of New Rope', type: 'quest', value: 0, desc: 'A great coil of new hemp, whipped and tarred at its ends, as heavy as a child. Enough for one job.' },   /* from the wreck's hold, for Redmouth's lift or its big boat (world/redmouth.js; Session 3486). A plain draft */
   book_stones: { name: 'A Shepherd’s Reckoning', type: 'book', value: 12, desc: 'A thin herd-book with notes in the margins.', text: 'Counted at the spring wash: fourscore and three. Counted at the fall: fourscore and one, and the two were not taken by wolf, for a wolf leaves something.\n\nMy father’s father said the door in the north wall was shut when the first forge was lit here, and that it is not a door men made. I have grazed under it forty years. The sheep will not lie down within a stone’s throw of it. Sheep are not clever. I have decided to be no cleverer than my sheep.' },
@@ -282,6 +282,8 @@ const fresh = (make = {}) => {
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
+      /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
+      moves: [], moveOn: {},
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
@@ -528,7 +530,8 @@ export function recalc(look) {
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
   /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
-  G.schools = c.schools && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools ? G.schools.basics : null;
+  /* (and it is there for one who has earned a move of theirs, for that move alone: game/earned.js; Session 3809) */
+  G.schools = (c.schools || (c.moves && c.moves.length)) && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools && c.schools ? G.schools.basics : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };

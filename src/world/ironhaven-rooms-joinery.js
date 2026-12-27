@@ -110,7 +110,9 @@ export class Joiner extends Kit {
     this.ink(string, SURF.wood, 0.05); for (const x of [x0 + 0.03, x1 - 0.03]) this.beam([x, y0 + 0.04, z0 - d * 0.02], [x, y1 - 0.02, z1], 0.06, 0.34);
     if (under) this.M.ink(under, SURF.plaster, 0); else this.ink(W.board2, SURF.wood, 0); this.sheet([x0, y0 - 0.14, z0], [x1 - x0, 0, 0], [0, y1 - y0, z1 - z0], [0, -1, 0], 1);
     const q = this.w((x0 + x1) / 2, (z0 + z1) / 2), m = (z0 + z1) / 2, o = this.o[1]; this.zone.floor(q[0], q[1], (x1 - x0) / 2, Math.abs(z1 - z0) / 2, this.o[3], (lx, lz) => o + at(m + lz), true);
-    const k = 8; for (let i = 0; i < k; i++) { const a = z0 + (z1 - z0) * i / k, b = z0 + (z1 - z0) * (i + 1) / k; this.solid(x0, x1, at(a) - 0.16, at(a) - 0.05, a, b); } return at;
+    /* its top is under the treads all along each piece: taken from the piece's first end alone, a flight laid from its head down stood 70 cm proud of
+       its own treads, and the flooded cellar had no way out (his note, 27 Dec 2026; Session 3786) */
+    const k = Math.max(8, Math.ceil(Math.abs(y1 - y0) / 0.3)); for (let i = 0; i < k; i++) { const a = z0 + (z1 - z0) * i / k, b = z0 + (z1 - z0) * (i + 1) / k, y = Math.min(at(a), at(b)); this.solid(x0, x1, y - 0.16, y - 0.05, a, b); } return at;
   }
   /* a turned baluster, a newel with its ball, and a rail of them from a to b ([x, y, z], the floor's height at each) */
   baluster(x, y, z, h, ink = W.oak3) { const { M } = this, f = ink === W.oak3 ? SURF.wood : SURF.plain; M.ink(ink, f, 0.04).box(x, y + h * 0.07, z, 0.022, h * 0.07, 0.022).box(x, y + h * 0.94, z, 0.022, h * 0.06, 0.022); M.drum(x, y + h * 0.14, z, 0.014, 0.032, h * 0.14, 6, false).drum(x, y + h * 0.28, z, 0.032, 0.014, h * 0.14, 6, false).drum(x, y + h * 0.42, z, 0.014, 0.026, h * 0.04, 6, false).drum(x, y + h * 0.46, z, 0.026, 0.014, h * 0.42, 6, false); return this; }

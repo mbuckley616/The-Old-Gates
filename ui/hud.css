@@ -106,17 +106,24 @@
 .num{position:absolute;left:0;top:0;font:600 calc(21px*var(--z)) var(--body);color:#f6eed8;text-shadow:0 0 3px #000,0 1px 2px #000;opacity:0;will-change:transform}
 .num.crit{font-size:calc(29px*var(--z));color:#ffd24a}.num.hurt{color:#ff6a50}.num.dull{font-size:calc(18px*var(--z));color:#b6b1a4}.num.crit.dull{font-size:calc(22px*var(--z))}.num.keen{font-size:calc(24px*var(--z));color:#fff1b8}.num.crit.keen{font-size:calc(32px*var(--z));color:#ffd24a}
 
-.talk{position:absolute;left:50%;bottom:5%;width:min(760px,84vw);transform:translateX(-50%) translateY(14px);padding:20px 30px 18px;color:var(--ink);background:radial-gradient(ellipse at 30% 0,var(--paper-hi),var(--paper) 55%,var(--paper-lo));border:1px solid var(--paper-edge);box-shadow:0 0 0 3px rgba(20,12,4,.85),0 0 0 4px var(--bronze),0 14px 44px rgba(0,0,0,.7),inset 0 0 60px rgba(122,78,30,.28);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+/* the page of a talk is as wide and as tall as its words, and never over 46 parts in a hundred of the height: the face is over it (game/talkview.js; Session 3806).
+   Past that the answers scroll within it, and the words too where they alone would fill it. The name and what one is stand on one line */
+.talk{position:absolute;left:50%;bottom:4%;box-sizing:border-box;display:flex;flex-direction:column;width:max-content;min-width:min(500px,calc(88vw/var(--z)));max-width:min(720px,calc(88vw/var(--z)));max-height:calc(46vh/var(--z));transform:translateX(-50%) translateY(14px);padding:13px 26px 12px;color:var(--ink);background:radial-gradient(ellipse at 30% 0,var(--paper-hi),var(--paper) 55%,var(--paper-lo));border:1px solid var(--paper-edge);box-shadow:0 0 0 3px rgba(20,12,4,.85),0 0 0 4px var(--bronze),0 14px 44px rgba(0,0,0,.7),inset 0 0 60px rgba(122,78,30,.28);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .talk.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
-.t-name{font:27px var(--display);letter-spacing:.05em;color:var(--rubric)}
-.t-title{font:italic 15px var(--fell);color:var(--ink-small);margin:-2px 0 8px;min-height:6px}
-.t-text{font:19px/1.42 var(--body);white-space:pre-wrap;min-height:84px;border-top:1px solid rgba(122,78,30,.4);padding-top:10px}
+.t-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-bottom:6px;flex:none}
+.t-name{font:25px var(--display);letter-spacing:.05em;color:var(--rubric)}
+.t-title{font:italic 15px var(--fell);color:var(--ink-small)}
+.t-text{font:19px/1.4 var(--body);white-space:pre-wrap;border-top:1px solid rgba(122,78,30,.4);padding-top:8px;flex:0 1 auto;min-height:36px;overflow-y:auto}
+.t-text::after{content:attr(data-rest);visibility:hidden}   /* what is still to be written keeps its room, so the page is one size from its first letter */
 .t-tell{display:none;font:italic 18px/1.4 var(--fell);color:var(--ink-small);border-top:1px solid rgba(122,78,30,.4);padding:10px 0 2px}.talk.tells .t-tell{display:block}
-.talk.tells .t-text{border-top:0;padding-top:6px;min-height:58px}.talk.mute .t-text{min-height:0;padding-top:0}.talk.held .t-text,.talk.held .t-opts{display:none}.talk.held:not(.tells){opacity:0}
-.t-opts{margin-top:12px;display:flex;flex-direction:column;gap:2px;opacity:.35;transition:opacity .3s}.t-opts.show{opacity:1}
-.t-opt{all:unset;cursor:pointer;padding:4px 10px 5px;font:18px var(--fell);color:var(--ink-soft);border-left:2px solid transparent}
+.talk.tells .t-text{border-top:0;padding-top:6px}.talk.mute .t-text{min-height:0;padding-top:0}.talk.held .t-text,.talk.held .t-opts{display:none!important}.talk.held:not(.tells){opacity:0}
+.t-opts{margin-top:7px;display:flex;flex-direction:column;gap:1px;opacity:.35;transition:opacity .3s;flex:0 1000 auto;min-height:62px;overflow-y:auto;scrollbar-width:thin}.t-opts.show{opacity:1}.t-opts:has(>:only-child){min-height:31px;flex-shrink:0}
+.t-opts.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:1fr 1fr;gap:1px 14px}   /* many short answers stand in two columns, read down the first and then the second */
+.t-opt{all:unset;cursor:pointer;flex:none;padding:3px 10px 4px;font:18px var(--fell);color:var(--ink-soft);border-left:2px solid transparent}
 .t-opt i{display:inline-block;width:22px;font:15px var(--display);color:var(--gilt)}
 .t-opt:hover,.t-opt.is-on{color:var(--rubric);background:rgba(122,31,16,.08);border-left-color:var(--rubric)}
+.talk.long{max-width:min(960px,calc(92vw/var(--z)));max-height:calc(52vh/var(--z))}   /* a long speech, or many long answers: wider before it is taller */
+@media (max-height:820px){.talk{padding:9px 22px 8px}.t-head{margin-bottom:3px}.t-name{font-size:22px}.t-text{font-size:17px;line-height:1.34;padding-top:5px}.t-tell{font-size:16.5px;padding-top:6px}.t-opts{margin-top:4px;gap:0}.t-opt{font-size:17px;padding:1px 10px 3px}}
 
 .intro{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#050403;pointer-events:auto;transition:opacity 1.4s}
 .intro.on{display:flex}.intro.out{opacity:0;pointer-events:none}

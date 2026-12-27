@@ -8,15 +8,17 @@
 // headland seen from the bay is the headland seen from the sea, and stands where it stood.
 import { G } from '../game/ctx.js';
 import { lambert } from '../render/shared.js';
-import { fbm, lerp, smooth } from '../core/util.js';
+import { clamp, fbm, lerp, smooth } from '../core/util.js';
 import { Zone, Zones, landZone } from './collide.js';
 import { Deck } from './deck.js';
 import { REGIONS } from './regions.js';
+import { Swell } from './swell.js';
 import { Mesher } from './kit.js';
 import { BED, HARBOURS, ISLES, SMALL, THINGS, WAYS, landAt } from './seachart.js';
 
 export const SEA = {
   id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, names: [], foes: [], packs: [], haze: 0.96,
+  swell: Swell.at /* how high the water stands (world/swell.js; Session 3805) */,
   raw: () => BED, forest: () => 0, paint() {}, flora: { town: () => 1e9, scree: () => 0, autumn: () => 0, swept: () => true },
 };
 /* the rough islands' ground under a place in the world */
@@ -116,7 +118,9 @@ export const Seas = {
       if (q.trade) { const w = WAYS[q.trade.way].pts, L = q.len || (q.len = w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0)), T = L / PACE, u = (q.trade.at + (t / T) * 1 + 2) % 2, f = u > 1; along(w, (f ? 2 - u : u) * L, q.trade.off, _v); q.x = _v.x; q.z = _v.z; q.yaw = _v.yaw + (f ? Math.PI : 0); }
       else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
       else if (q.id === 'back') q.y = -1.2 + 1.5 * Math.sin(t * 0.13); else continue;
-      q.d.set(q.x - o[0], q.y, q.z - o[1], q.yaw, 0, 0, true); q.m.position.copy(q.d.pos); q.m.rotation.y = q.yaw;
+      const X = q.x - o[0], Z = q.z - o[1]; let up = 0, nod = 0;
+      if (q.trade && Swell.k > 0) { const sx = Math.sin(q.yaw) * 9, sz = Math.cos(q.yaw) * 9, a = Swell.at(X - sx, Z - sz), b = Swell.at(X + sx, Z + sz); up = (a + b) / 2; nod = clamp((a - b) / 18, -0.07, 0.07); }   /* a ship under sail rides the swell too */
+      q.d.set(X, q.y + up, Z, q.yaw, nod, 0, true); q.m.position.copy(q.d.pos); q.m.rotation.set(nod, q.yaw, 0, 'YXZ');
     }
     for (const q of things) q.m.visible = Math.hypot(q.m.position.x - eye.x, q.m.position.z - eye.z) < 6500;
   },
