@@ -6,8 +6,8 @@ and text moves into them only at his word.
 
 - [story-so-far.md](story-so-far.md): what is fixed, what is open and what is gone, on one page.
 - [act-one-order.md](act-one-order.md): the first act in the order his notes of 27 Dec 2026 ask for, on one page with a picture. **Approved (his A, 27 Dec 2026).**
-- [act-one-lines.md](act-one-lines.md): **every line of the first act**, step by step, in that order (Session 3801): his as he wrote them, his with something changed (his own words underneath), and new. The same talk is on
-  his Dialog tab as seven drafts (`talk/draft-act-*.json`), each line marked *Yours*, *Yours, changed* or *New*. **With him** (#3341).
+- [act-one-lines.md](act-one-lines.md): **every line of the first act**, step by step, in that order (Session 3801): his as he wrote them, his with something changed (his own words underneath), and new. **Approved as they
+  stand** (his A on #3341, 27 Dec 2026) and in the game on the act's links (Session 3799), so the seven drafts are gone from `talk/`.
 - [the-opening.md](the-opening.md): how a new game begins, as he chose it (16 Dec 2026).
 - [the-crypt.md](the-crypt.md): where you wake after it, and a five-room tutorial there. His plan of record (approved 16 Dec 2026); being built.
 - [the-ten-beats.md](the-ten-beats.md): the whole story in ten beats, fitted to the eight regions. **Its shape approved

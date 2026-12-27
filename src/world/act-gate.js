@@ -1,10 +1,10 @@
 /* global THREE */
 // The big gate barred, and what follows from it (Session 3710; docs/story/the-wind-gate.md, approved 24 Dec 2026; and his
-// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from Aldwyn, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
+// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
 // game has none of it. In here:
 //   the door        shut leaves and three bars across the slit of the North Door, until there is leave (`barred`, game/act-one.js)
 //   the Warden      Captain Ronan, who already has the title (world/layout.js) and the words (game/quests.js, `T.captain`): he stands
-//                   before the door and not at his fire. Aldwyn's sealed paper shown him, he steps aside; or, struck three times, he fights,
+//                   before the door and not at his fire. Thurstan's sealed paper shown him, he steps aside; or, struck three times, he fights,
 //                   once, with the keeper's own fight (`KINDS.warden`) in a man's body. Beaten, he is not dead: he stands aside
 //   the first ring  in the Deepwood's small gate (world/gate2.js), cut level in the floor of its last room, behind that room's keeper.
 //                   What is done to it is what was done to the hall's (`chooseSigil`): the word, the light, Edna's errand
@@ -17,13 +17,16 @@
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag, learn, count, take } from '../game/state.js';
 import { stage, setStage } from '../game/quests.js';
-import { acting, barred, LEAVE, LIT, PAPER, Steps, markAt, wireAct } from '../game/act-one.js';
+import { acting, barred, LEAVE, LIT, PAPER, SPINE, Steps, markAt, wireAct } from '../game/act-one.js';
 import { addSpot, spotOf, startTalk } from '../game/play.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { LOOKS } from '../actors/folk.js';
 import { SITES, FOLK, TALL } from './layout.js';
 import { heightAt } from './land.js';
 import { GATE2 } from './gate2.js';
+import { RATH } from './rath.js';
+import { FARMSTEAD, farmAt } from './farmstead.js';
+import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
@@ -31,6 +34,8 @@ const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
 const SLIT = { y: 6.2, h: 24, z: -466 };
 const POST = { x: X, z: -460.4, yaw: PI }, ASIDE = { x: X + 5.2, z: -461.4, yaw: PI };
 const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
+/* where Bram's tongs lie in the farm's barn, in the farm's own metres */
+export const IRON_AT = [12.6, -8.6];
 const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0';
 const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
 const STRUCK = { blows: 3, within: 8, reach: 2.6 };   /* so many blows, in so many seconds, are meant */
@@ -86,7 +91,7 @@ function tickMan(dt) {
   const p = G.player, act = p.act; if (G.zone !== 'vale' || !act || act === last || !p.hitting() || p.dead) return;
   const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); if (d > STRUCK.reach || Math.cos(p.yaw - p.yawTo(f)) < 0.4) return;
   last = act; say('parry', f.pos, 0.7); G.fx?.burst(f.centre(_a), [1.0, 0.8, 0.5], 8, 2.4, 0.03); f.yaw = f.yawTo(p);
-  blows = blows.filter((t) => G.t - t < STRUCK.within); blows.push(G.t); if (blows.length >= STRUCK.blows) fight(f);
+  blows = blows.filter((t) => G.t - t < STRUCK.within); blows.push(G.t); utter(blows.length - 1); if (blows.length >= STRUCK.blows) fight(f);
 }
 /* the keeper's fight in a man's body: his health, his blows and how he answers one who only clicks are `KINDS.warden`'s, untouched; his
    size, his voice and his name are his own */
@@ -99,6 +104,8 @@ function fight(f) {
   e.onDie = () => { e.release(); e.beaten = true; e.iframe = true; e.dead = true; e.act = null; if (G.boss === e) G.boss = null; };
   G.foes.push(e); G.actors.push(e); e.aggro(true);
 }
+/* what he says with a blow landing on him is not a talk: a line at the foot of the screen, in his words */
+const utter = (k) => G.emit('note', '“' + SAID[k] + '”');
 function stop() {
   const e = foe, f = folk(); foe = null; if (e) { e.release(); for (const L of [G.foes, G.actors]) { const i = L.indexOf(e); if (i >= 0) L.splice(i, 1); } if (G.player.target === e) G.player.target = null; if (G.boss === e) G.boss = null; e.dispose(); }
   if (f) { f.away = false; f.mute = false; }
@@ -108,7 +115,7 @@ function tickFight(dt, f) {
   if (!G.foes.includes(e)) { stop(); stand(f, POST); return; }   /* everyone was set back at their posts: he is at his */
   if (e.beaten) {
     const { x, y, z } = e.pos, yaw = e.yaw; stop(); f.pos.set(x, y, z); f.yaw = yaw; G.hitstop = 0.4; say('body_land', f.pos, 0.6);
-    G.emit('spill', 'foe:act:warden', { x, y, z, zone: 'vale', gold: 0, loot: [['warden_brand', 1]], wait: 0.25 }); leave(); return;
+    G.emit('spill', 'foe:act:warden', { x, y, z, zone: 'vale', gold: 0, loot: [['warden_brand', 1]], wait: 0.25 }); setFlag('ronan_beaten'); utter(3); leave(); return;
   }
   idle = e.ai === 'fight' ? 0 : idle + dt; if (idle > 4) { stop(); stand(f, POST); }
 }
@@ -116,9 +123,7 @@ function tickFight(dt, f) {
 export function leave() { if (!acting() || flag(LEAVE)) return; setFlag(LEAVE); if (count(PAPER)) take(PAPER); say('door', _a.set(X, 8, SLIT.z)); say('body_slam', _a, 0.6); G.hud.trackDirty = true; G.emit('save'); }
 /* E at the door while it is barred: he has his say, and that is all of it */
 function turned() { if (!barred()) return false; const f = folk(); if (foe) return true; f.yaw = f.yawTo(G.player); startTalk('captain', f); return true; }
-/* his talk (game/act-one-talk.js hands it on). The paper is an answer by its own name, and he gives none back: that line is owed */
-const bye = ['Farewell.', null];
-const talk = { root: () => 'hub', nodes: { hub: [() => (barred() ? 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.' : 'The Crown holds this door.'), [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye]] } };
+wireDoor(leave);
 
 // ---- the first ring, in the small gate
 function circle() {
@@ -132,7 +137,7 @@ function circle() {
 }
 const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, new V3(RING.x, RING.y + 0.4, RING.z)); };
 /* its keeper down is what the errand waited for, whenever that was */
-const errand = (fell) => { if (acting() && stage('strange_markings') === 10 && (fell === true || down(KEEPER))) setStage('strange_markings', 20); };
+const errand = (fell) => { if (acting() && stage(SPINE.ring) === 10 && (fell === true || down(KEEPER))) setStage(SPINE.ring, 20); };
 
 // ---- the hall's ring, and the two stones that are kept here
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
@@ -163,11 +168,29 @@ function spotsOnce() {
 
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
    (the hall's dead go by its own guard's flag: world/gatekeepers.js) */
-const keep = (rows) => (acting() ? rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id)) : rows);
+const keep = (rows) => (acting() ? kneeling(rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id))) : rows);
+/* the ring fort's dead, in the act: all of them on their knees toward the great gate, by the compass and through the rock, and a fifth at
+   the foot of the stair with its face to a bare wall, so that the first thing seen down there is one of the dead praying at nothing (Session 3799) */
+const toGate = (x, z) => Math.atan2(-(X - x), -(SLIT.z - z));
+function kneeling(rows) {
+  const out = [], K = RATH.stair, F = { x: K.x + 0.25, z: RATH.line[0][1] + 0.5 }; let last = -1;
+  /* the four at the burnt farm are the first errand there is, met at level 1 with what the crypt gave: a little less in each than an outlaw has (Session 3799) */
+  if (stage(SPINE.bram) < 15) rows = rows.map((o) => (/^farmstead:[0-2]$/.test(o.id) ? { ...o, hp: 42 } : o));
+  for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z), sight: 5, alone: true, knees: true /* (of 12.5, and deaf to its neighbours: its face is to a wall and it is at its prayers. Go quietly and they are met one or two at a time) */ }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false, sight: 5, alone: true, knees: true }); } else out.push(o); }
+  return out;
+}
+/* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
+   same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
+   3799; the entry has the figures). Of its health, and of its strength */
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.76, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.85, 0.75] };
+function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
+G.on('foes', ease);
 function tick(dt) {
   tickMan(dt); tickDoor(dt); tickStone(); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
+{ const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }
+markAt('act_rath', { x: RATH.stair.x, z: RATH.stair.z }); markAt('act_out', { x: RATH.stair.x, z: RATH.stair.z });
 markAt('act_north', { x: X, z: SLIT.z + 2 }, 'gate', () => spotOf('sigil') || false);   /* and inside, its ring */
-wireAct({ gate: { tick, keep, turned, light, talk } });
+wireAct({ gate: { tick, keep, turned, light, talk: TALKS.captain } });
