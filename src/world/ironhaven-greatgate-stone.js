@@ -73,10 +73,11 @@ const FACE = /* glsl */`
       } else diffuseColor.rgb *= 0.8 + 0.4 * n2;`;
 const MOSS = `float moss = max(smoothstep(0.35, 0.8, nn.y) * smoothstep(0.22, 0.48, n2 + 0.2 * n1), smoothstep(0.62, 0.8, texture2D(noiseTex, wp.xy * 0.03 + wp.z * 0.021).r + 0.12 * n3) * smoothstep(0.35, 0.6, n2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.145, 0.045) * (0.7 + 0.6 * n3), moss * 0.78);`;
 const made = {};
-export function gateStone(where) {
-  if (made[where]) return made[where]; const hall = where === 'hall';
-  return (made[where] = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'greatgate-' + where, uniforms: hall ? VAULT_U : LAKE_U,
+/* `own`: a water height of its own, where it stands in water that is not the hall's (the last pool's) */
+export function gateStone(where, own) {
+  const id = where + (own ? ':own' : ''); if (made[id]) return made[id]; const hall = where === 'hall';
+  return (made[id] = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
+    key: 'greatgate-' + id, uniforms: hall ? { ...VAULT_U, ...(own ? { uTide: own } : {}) } : LAKE_U,
     vpars: 'attribute vec3 aU; varying vec3 vU; varying vec3 vWN;', vnormal: 'vU = aU; vWN = normal;',
     fpars: (hall ? PARS : 'uniform float uTide; varying vec3 vWN; uniform sampler2D noiseTex;') + ' varying vec3 vU;',
     fcolor: `{${FACE.replace('MOSS', hall ? '' : MOSS)}
@@ -102,15 +103,15 @@ export class Script {
     const inner = (lo, hi) => (s, w) => at(s, (lo + hi) / 2 + (hi - lo) / 2 * w), g = o.gap || 0.24, t = o.thread || Math.max(0.02, hw * 0.04), lane = this.lane++;
     this.strip(at, s0, s1, hw, size, str, { ...o, lane }); for (const e of [-1, 1]) { const c = e * (1 + g), h = t / hw; this.strip(inner(c - h, c + h), s0, s1, t, 0, str * 0.8, { ...o, lane: lane + 31 * e + 40 }); } return this;
   }
-  mesh(name, where, k = 1) {
+  mesh(name, where, k = 1, own = null) {
     if (!this.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(this.r, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(this.q, 2)); g.setIndex(this.ix); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, scriptMaterial(where, k)); m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 6; m.castShadow = m.receiveShadow = false; m.userData.tris = this.ix.length / 3; m.userData.metres = Math.round(this.m); return m;
+    const m = new THREE.Mesh(g, scriptMaterial(where, k, own)); m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 6; m.castShadow = m.receiveShadow = false; m.userData.tris = this.ix.length / 3; m.userData.metres = Math.round(this.m); return m;
   }
 }
-export function scriptMaterial(where, power) {
+export function scriptMaterial(where, power, own) {
   const hall = where === 'hall', c = GLOW.water;
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, ...(hall ? VAULT_U : LAKE_U), ...BELL_U, uK: { value: power }, uCol: { value: new THREE.Vector3(c[0], c[1], c[2]) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+    uniforms: { ...U, ...(hall ? VAULT_U : LAKE_U), ...BELL_U, ...(own ? { uTide: own } : {}), uK: { value: power }, uCol: { value: new THREE.Vector3(c[0], c[1], c[2]) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     vertexShader: 'attribute vec4 aR; attribute vec2 aQ; varying vec4 vR; varying vec2 vQ; varying vec3 vW; void main(){ vR = aR; vQ = aQ; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`${HEAD}\n${FOG}

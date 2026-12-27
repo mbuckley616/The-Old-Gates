@@ -25,7 +25,7 @@ import { YARD } from '../actors/ice.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
 const D = T.deep, TAU = Math.PI * 2, RUN = 14, FROM = T.SECS - 1, MEET = 8, LOW = D.y + 0.18, ease = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
-const inside = (x, z, r = D.r) => (x - D.x) ** 2 + (z - D.z) ** 2 < r * r;
+const inside = (x, z, r = D.r) => (x - D.x) ** 2 + (z - D.z) ** 2 < r * r || PLAN.inHeart(x, z);
 export function deepY() {
   const L = level(), t = since(); if (!flag('vault_deep')) return L;
   if (!isIn()) return t < FROM ? L : Math.min(L, lerp(curve(FROM, false), LOW, ease((t - FROM) / RUN)));
@@ -42,9 +42,11 @@ function water(k) {
   /* over the creature the water lets a little more be seen than it does elsewhere */
   const seen = 'if (uSeen.w > 0.01 && up > 0.0) { vec3 A = uSeen.xyz - vW; float s = max(dot(A, -V), 0.0), m = length((A + V * s) * vec3(1.0, 1.25, 1.0)); al = min(al, 1.0 - 0.72 * uSeen.w * exp(-m * m / 9.0) * exp(-s * 0.05)); } ';
   const F = swap(m.fragmentShader, end, seen + end);
-  m.fragmentShader = swap('uniform float uHole; uniform vec4 uSeen;\n' + F, main, main + ` if (uHole > 0.5 && vOwn <= 0.0 && distance(xz, vec2(${D.x.toFixed(1)}, ${D.z.toFixed(1)})) < ${(D.r + 0.02).toFixed(2)}) discard;`); m.uniforms.uHole = U.uHole; m.uniforms.uSeen = SEEN; m.needsUpdate = true;
-  const p = [], own = [], ix = [], rings = 14, seg = 64; p.push(D.x, 0, D.z); own.push(0); for (let j = 1; j <= rings; j++) for (let i = 0; i < seg; i++) { const a = i / seg * TAU, r = (D.r + 0.72) * j / rings; p.push(D.x + r * Math.sin(a), 0, D.z - r * Math.cos(a)); own.push(0); } for (let i = 0; i < seg; i++) { const e = (i + 1) % seg; ix.push(0, 1 + e, 1 + i); for (let j = 0; j < rings - 1; j++) { const a = 1 + j * seg + i, b = 1 + j * seg + e; ix.push(a, b + seg, a + seg, a, b, b + seg); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(own, 1)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(D.x, -6, D.z), 40);
+  m.fragmentShader = swap('uniform float uHole; uniform vec4 uSeen;\n' + F, main, main + ` if (uHole > 0.5 && vOwn <= 0.0 && distance(xz, vec2(${D.x.toFixed(1)}, ${D.z.toFixed(1)})) < ${(D.r + 0.02).toFixed(2)}) discard; if (uHole > 0.5 && vOwn <= 0.0 && xz.x > 40.0 && xz.x < ${T.heart.x1.toFixed(1)} && xz.y > ${T.heart.z0.toFixed(2)} && xz.y < ${T.heart.z1.toFixed(2)}) discard;`); m.uniforms.uHole = U.uHole; m.uniforms.uSeen = SEEN; m.needsUpdate = true;
+  /* its own round, and out over the cut where the gate stands */
+  const Q = T.heart, reach = (a) => { const r = D.r + 0.72; if (a < Q.a0 || a > Q.a1) return r; const x = Math.sin(a), z = -Math.cos(a); return Math.max(r, Math.min((Q.x1 - D.x) / x, z < -1e-6 ? (Q.z0 - D.z) / z : z > 1e-6 ? (Q.z1 - D.z) / z : 1e9)); };
+  const p = [], own = [], ix = [], rings = 14, seg = 64; p.push(D.x, 0, D.z); own.push(0); for (let j = 1; j <= rings; j++) for (let i = 0; i < seg; i++) { const a = i / seg * TAU, r = reach(a) * j / rings; p.push(D.x + r * Math.sin(a), 0, D.z - r * Math.cos(a)); own.push(0); } for (let i = 0; i < seg; i++) { const e = (i + 1) % seg; ix.push(0, 1 + e, 1 + i); for (let j = 0; j < rings - 1; j++) { const a = 1 + j * seg + i, b = 1 + j * seg + e; ix.push(a, b + seg, a + seg, a, b, b + seg); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(own, 1)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(D.x, -6, D.z), 44);
   /* a hand of it over pale stone is seen through */
   const thin = `al *= mix(0.5, 1.0, smoothstep(0.15, 2.2, uTide - (${D.y.toFixed(1)}))); al = max(al, fres * 0.95); col += vec3(0.04, 0.17, 0.23) * shine; al = max(al, shine * 0.5); `;
   /* and with so little of it there is hardly a ripple: it mirrors the wall and its arches, the ice, the creature and the day in the roof */
