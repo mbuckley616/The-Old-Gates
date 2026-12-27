@@ -1,6 +1,6 @@
 // What the first act's quests give (Session 3700; game/act-one.js), each with its shape in actors/things.js. Their names and words are
 // Michael's (the old game's items, and the canon's two lines on Bram's hammer). Nobody is given one but on the act's test links.
-import { ITEMS } from './state.js';
+import { ITEMS, flag } from './state.js';
 
 const PAGES = [
   'OF BINDING STONES',
@@ -20,3 +20,6 @@ Object.assign(ITEMS, {
   /* two steps past Bram's iron and one past the city's steel mace: the best thing he made */
   forge_hammer: { name: 'The Forge-Man’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 21, post: 1.7, value: 0, rare: 3, desc: 'Bram’s last work, recovered from his body in the burned Ashenmoor.' },
 });
+/* Corwin's strongbox, still in the pack of one whose errand the fire ended: a thing like another from then on, to be put in a chest
+   or sold for what a merchant gives for it (the moonwort is a herb, and always was) */
+Object.defineProperty(ITEMS.strongbox, 'type', { enumerable: true, configurable: true, get: () => (flag('act') && flag('burned') ? 'misc' : 'quest') });

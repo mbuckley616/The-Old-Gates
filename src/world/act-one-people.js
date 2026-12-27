@@ -70,7 +70,8 @@ function spotsOnce() {
 }
 
 /* the marks the compass and the maps point at: a room's by its street door (game/act-one.js, `toward`) */
-const nearest = () => { const L = { bram: AT.bram, oswin: ORATORY, edna: HOUSES.find((h) => h.id === 'edna') }; let b = L.edna, bd = 1e9; const p = G.player && G.player.pos; for (const k in L) if (!has(k)) { const d = p && G.zone === 'vale' ? Math.hypot(L[k].x - p.x, L[k].z - p.z) : 0; if (d < bd) { bd = d; b = L[k]; } } return b; };
+/* Edna's window first, whoever is nearer: Bram's words are of what she saw. After her, the nearer of the two; and all three are free */
+const nearest = () => { const L = { bram: AT.bram, oswin: ORATORY, edna: HOUSES.find((h) => h.id === 'edna') }; let b = L.edna, bd = 1e9; if (!has('edna')) return b; const p = G.player && G.player.pos; for (const k in L) if (!has(k)) { const d = p && G.zone === 'vale' ? Math.hypot(L[k].x - p.x, L[k].z - p.z) : 0; if (d < bd) { bd = d; b = L[k]; } } return b; };
 const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
 const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
 markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));

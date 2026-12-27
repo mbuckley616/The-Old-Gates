@@ -40,7 +40,7 @@ export const has = (k) => !!(S.c.quests[SPINE.home] && S.c.quests[SPINE.home].n 
 function on(q, s) { const n = rec(q).n; setStage(q, s); rec(q).n = n; G.emit('save'); }
 
 /* ---- the quests. A stage at 5 is a quest you have been told of and not yet been given */
-const left = () => [['bram', 'See to Bram at the forge'], ['oswin', 'Check on Brother Oswin at the oratory'], ['edna', 'Check on Edna at her cottage']].filter(([k]) => !has(k));
+const left = () => [['edna', 'Check on Edna at her cottage'], ['bram', 'See to Bram at the forge'], ['oswin', 'Check on Brother Oswin at the oratory']].filter(([k]) => !has(k));
 Object.defineProperty(QUESTS.merchant_knows.stages[20], 'mark', { enumerable: true, get: () => (acting() ? 'act_aldwyn' : undefined) });
 QUESTS.merchant_knows.stages[100] = { log: 'The marks aren’t decorative — they’re binding inscriptions. They hold whatever’s inside the dungeons in place, and they’re failing. Aldwyn calculates one season before the containment breaks. He sent me to the Crypt of Embers next to confirm the state of those sigils. Touch nothing, he said.' };
 Object.assign(QUESTS, {
@@ -81,6 +81,12 @@ export function saw(k) {
   const both = has('bram') && has('oswin'); rec(q).n |= BIT[k]; note(LOGS[k] + (k === 'edna' && !both ? LOGS.ednaAsks : ''), q); G.emit('note', 'Journal: ' + QUESTS[q].name, 'quest');
   if (s === 30 && (rec(q).n & THREE) === THREE) on(q, 40); G.hud.trackDirty = true; G.emit('quest', q, stage(q)); G.emit('save');
 }
+
+/* ---- the seam for the big gate (his A of 24 Dec 2026, docs/story/the-wind-gate.md): barred until leave for it is carried back from
+   Ironhaven to the Warden on its door. When in the act that leave is got is his to say (docs/story/act-one-spine.md), so nothing is
+   barred yet and nobody asks: whoever builds it answers here, asks here at the gate's door, and has this id for the errand */
+export const LEAVE = 'wardens_leave';
+export const barred = () => false;
 
 /* ---- what counts */
 /* the eight on the Vault's floor, by their ids (world/ironhaven-vault-*.js); a ninth and a tenth stand on its gallery and are not of it */

@@ -5,6 +5,58 @@ ordinary game's quests, shut road and unburned village do not change). Every wor
 [`quest_writing.md`](../quest_writing.md); *OG* is the old game's own code (`legacy-final`, `js/20-quests.js` and `22-dialogue.js`),
 which QW names as the working version of Aldwyn's speeches and Oswin's burned talk, and which has not been polished since.
 
+## The whole act, from waking, in the shape he has approved
+
+His A of 24 Dec ([`the-wind-gate.md`](the-wind-gate.md)) moved the first gate to the Deepwood and barred the big one. This is the
+act with that done. What is **joined** plays on the links now; **built** stands in the game but not in this order.
+
+| | Step | Where it is |
+|---|---|---|
+| 1 | Wake in the crypt; down to the village | built |
+| 2 | The big gate is barred, the Warden on its door | missing: he is the boss inside, and the door is open (his word: until the road is built) |
+| 3 | *First Blood*: Bram's five dead | written and built, in the big gate |
+| 4 | *Strange Markings*: Edna's ring, broken or locked | written and built, in the big gate |
+| 5 | The Deepwood's small gate, where 3 and 4 go | the dungeon is built (`gate2`); no ring in it, no name |
+| 6 | *The Merchant Knows*: Corwin, then the road | joined |
+| 7 | Aldwyn; the Crypt of Embers | joined |
+| 8 | Captain Brynn; the Vault of the Tide; twenty more | joined |
+| 9 | The village burns; the wolf; Edna, Bram, Oswin | joined |
+| 10 | Aldwyn's desk: the commission | joined |
+| ? | Leave for the big gate, carried back to the Warden, who steps aside or is fought | missing: no words, and its place in the act is the question below |
+| ? | The Wind gate climbed; its powers after it | the hall is built, its guards on test links (`gate-keepers`), the powers built |
+
+**Where his old quests and this shape disagree**
+- **Bram's five "inside the north door", "in the Shadows".** *Either* both early quests go to the small gate, in one trip (**my pick**:
+  one place, and it has dead in it; but a first errand is then a kilometre and more from home). *Or* Bram's five are in the vale, at the barrow, and only
+  Edna's ring is in the small gate.
+- **Edna's ring "at the nave's end", and its keeper.** *Either* the ring is cut in the small gate's last room, behind the fire
+  elemental, and Edna went down there at twenty-two (**my pick**: a change of place, not of story). *Or* her marks stay in the big gate, seen
+  only late, which leaves her quest with nothing to do early.
+- **"The three sites: Shadows, Embers, Tide" (Aldwyn).** *Either* "Shadows" becomes the small gate's name, once it has one (**my pick**: one word in
+  each place). *Or* the line stands, and Shadows is the big gate you have not yet been let into.
+
+**The question for him: when do you get leave to enter the big gate at home?**
+- **A. When Aldwyn sends you home (my pick).** He already gives you a seal then and does not say what it is for. That is your leave. You come home to
+  the fire with it, and go up to the gate when you are ready. No extra trip.
+- **B. At the very end,** with the commission. Simple, but it means going all the way home once more after the story's last talk.
+- **C. After the first dungeon in Ironhaven.** You come home while the village still stands and get your powers early. It means a whole extra trip there and
+  back in the middle.
+
+*In the code:* `barred()` in `game/act-one.js` answers no for now, and `LEAVE` keeps the errand's id free.
+
+## The walks, and where a player would be bored
+Walking is 4.3 m a second and running 6.9 while the breath lasts. Lengths are of the roads; the times, at 5.5, are estimates.
+
+| Walk | Length | Time | After the first time |
+|---|---|---|---|
+| Ashenmoor to Aldwyn | 5.4 km | 16 min | new country all the way, and travel from any rest covers it after |
+| Aldwyn to the Crypt of Embers | about 1.3 km | 4 min | **not covered.** The only rest in Ironhaven's country is the inn in Low Town, so the way back is walked too, and both again for the twenty if they are taken there |
+| the Lake Gate to the Vault | 0.5 km straight | 2 min | short |
+| Home for the fire | 5.4 km | 16 min | covered at once: from the inn in Low Town to any wayshrine found in the vale. One who has found none but Ashenmoor's inn walks it, since that bed is gone |
+| Back to Aldwyn | 5.4 km | 16 min | covered, from a wayshrine to Low Town |
+
+**The dull one is the way back from the Crypt.** One wayshrine by its door would mend it. It is not built here.
+
 ## Stage by stage
 
 | Quest, stage | Where, who | What you do | His words, and when | Gives | Built already (jump) |
@@ -27,7 +79,7 @@ which QW names as the working version of Aldwyn's speeches and Oswin's burned ta
 with everything still in it, for as long as you leave it. *The bed* there can no longer be travelled to or woken at; one
 whose last rest it was wakes at the crypt hill. *Your horse*, if it stood in the village, stands on the road above it. *The
 market* is not held. *Open errands* of the village (Tom's wolf, Corwin's box, Mira's moonwort) leave the list, unpaid and with no
-word said; what was gathered stays in the pack.
+word said; what was gathered stays in the pack, and Corwin's box can then be put in a chest or sold.
 
 **Out of order.** Home before Q6 ends: the ordinary village. The stone looked at, or the eight killed, before being sent: it counts
 the moment you are sent (and there is always a twentieth enemy: the Vault's come back at each rest). A talk left half way
@@ -54,7 +106,7 @@ begins again. The three places may be seen before the Mark is picked up, but not
 | "across the realm" (QW), "across the Gatelands" (OG) | two versions | QW's |
 | "Corwin and the children" (arrival) | fits: Edna says he drove them east | stands |
 | "the kind of things that come out of the Shadows. More than I'd ever seen" (Edna) against the wolf alone | what came is not shown | **stands** |
-| "Edna watched him fall. I saw what she saw" (Bram) | you may not have met her yet | **stands** |
+| "Edna watched him fall. I saw what she saw" (Bram) | you may not have met her yet | **stands**; the map now points at her cottage first, though all three are free |
 | Oswin sits, in the text | he does now, on the floor before the altar | none owed |
 | Edna's "garden wall", "floorboard … next to the hearth" | both can be there | stands |
 | "He went out the south side of the forge" | the forge's yard is on its west | **stands**; he lies in the yard |
