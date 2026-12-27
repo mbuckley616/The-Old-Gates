@@ -11,7 +11,7 @@ const jump = process.argv[2] || 'coast-people', game = await open({ width: 640, 
 const look = async () => {
 const W=await import('./src/world/ironhaven-folk-ways.js');const T=G.coastfolk||G.ironfolk,Z=T.zone,out=[];const samp=new Map();
  const q0={};for(const c of T.people){if(c.lead||c.stay)continue;for(const g of c.legs){const r=T.way(c,g);if(r.eased)continue;let n=0;const y0=T.stand(r.way[0][0],r.way[0][1],T.at[g.from]);while(!r.eased&&n++<4000){W.along(r,r.easing?r.easing.m:0,q0);T.lend(q0.x,q0.z,()=>W.ease(r,Z,n===1?y0:0,0.3,40));}}}
- G.setQuality(2);T.on=true;for(let h=0;h<24;h+=0.25){G.sky.hour=h;G.step(1e-3);for(const c of T.people){if(c.hide)continue;const k=c.i+':'+Math.round(c.pos.x*2)+','+Math.round(c.pos.z*2);let s=samp.get(k);if(!s)samp.set(k,s={c,name:c.name,x:c.pos.x,y:c.pos.y,z:c.pos.z,h:[],seat:T.seat(c)||0,does:c.leg&&c.leg.does,at:c.leg&&(c.m>0.05&&c.left>0.05?'walk':'')+c.leg.from+'>'+c.leg.to});s.h.push(h);}}
+ G.setQuality(2);T.on=true;for(let h=0;h<24;h+=0.25){G.sky.hour=h;G.step(1e-3);for(const c of T.people){if(c.hide)continue;const k=c.i+':'+Math.round(c.pos.x*2)+','+Math.round(c.pos.z*2);let s=samp.get(k);if(!s)samp.set(k,s={c,name:c.name,x:c.pos.x,y:c.pos.y,z:c.pos.z,h:[],seat:T.seat(c)||0,does:c.leg&&c.leg.does,at:c.leg&&(c.m>0.05&&c.left>0.05?'walk':'')+c.leg.from+'>'+c.leg.to});if(!s.seat)s.seat=T.seat(c)||0; /* (seated a moment after they arrive) */ s.h.push(h);}}
  const S=[...samp.values()];for(const s of S){const g=T.lend(s.x,s.z,()=>Z.groundAt(s.x,s.z,s.y+0.25));s.gy=g;if(s.y<-50||!isFinite(s.y))s.y=g;}
  /* solid */
  for(const s of S){const v={x:s.x,z:s.z};Z.resolve(v,0.12,s.y+(s.seat>0.1?s.seat:0),1.5);s.solid=Math.hypot(v.x-s.x,v.z-s.z);}

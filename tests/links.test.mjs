@@ -25,7 +25,7 @@ try {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];
     for (const id of ids) {
       let ok = false, threw; const j = JUMPS[id]; try { ok = G.jump(id); } catch (e) { threw = String(e.stack || e).slice(0, 200); }
-      const y = G.player.pos.y, hp = G.player.hp; G.run(45, 1 / 30); const p = G.player;
+      const y = G.player.pos.y, hp = G.player.hp; G.run(45, 1 / 30); const p = G.player, crowd = { coast: G.coastfolk, ironhaven: G.ironfolk }[G.zone]; if (crowd && !(window.stuckIn ||= {})[G.zone]) window.stuckIn[G.zone] = crowd.stuck();
       out.push({ id, ok, threw, fell: y - p.pos.y > 2 ? +(y - p.pos.y).toFixed(1) : 0, hurt: Math.round(hp - p.hp), started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
         hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ || p.mode === 'dive' /* or under water (dive-deep; Session 3614) */ });
       await new Promise((r) => setTimeout(r, 0));
@@ -37,6 +37,10 @@ try {
   /* a start laid where there is no floor, or on the line between two (Session 3751: 8.5 m from the great church's bells down its stair) */
   const fell = all.filter((r) => r.fell && r.hurt > 0);
   t.check('not one of them drops the player from where it stood them to their hurt', fell.length === 0, JSON.stringify(fell.map((r) => [r.id, r.fell, r.hurt])));
+
+  /* a counter moved, a wall laid, a pile of logs, and somebody of the crowd is standing in it (Session 3797): "completely stuck inside of a white block" */
+  const stuck = await page.evaluate(() => window.stuckIn || {});
+  t.check('nobody of either city’s crowd has a place inside something solid (node tools/inside.mjs looks closer)', Object.keys(stuck).length === 2 && Object.values(stuck).every((l) => l.length === 0), JSON.stringify(stuck));
 
   const left = await page.evaluate(() => ({ c: localStorage.getItem('og2.save.c'), w: localStorage.getItem('og2.save.w'), errs: G.errs }));
   t.check('not one of them touched the player’s own save, and nothing was thrown', left.c === MINE[0] && left.w === MINE[1] && left.errs.length === 0, JSON.stringify(left).slice(0, 400));
