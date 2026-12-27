@@ -8,7 +8,7 @@ import { G } from '../game/ctx.js';
 import { S, give, equip } from '../game/state.js';
 import { spawnFoes } from '../actors/foes.js';
 import { band } from '../actors/band.js';
-import { CART, PICNIC, POACH, DEN, GRAVES, BEACON, CORN, STACK, GUARD, COVE, PACKS, cove, cleft, isDark } from './coast-danger-plan.js';
+import { CART, PICNIC, POACH, DEN, GRAVES, BEACON, CORN, STACK, GUARD, COVE, PACKS, STACK_BOX, stackLand, cove, cleft, isDark } from './coast-danger-plan.js';
 import { buildCamps, CAMP_FOES } from './coast-danger-camps.js';
 import { buildFinds, DEN_FOES, GRAVE_FOES, COVE_DAY, COVE_DARK } from './coast-danger-finds.js';
 
@@ -28,8 +28,8 @@ function dawn() {
 
 export const DANGER = {
   id: 'danger', order: 27,
-  land: [{ box: COVE.box, y: cove }],
-  clear: [{ x: CART.x, z: CART.z, r: 13 }, { x: PICNIC.x, z: PICNIC.z, r: 11 }, { x: POACH.x, z: POACH.z, r: 10 }, { x: DEN.x, z: DEN.z, r: 13 }, { x: GRAVES.x, z: GRAVES.z, r: 15 }, { x: BEACON.x, z: BEACON.z, r: 11 }, { box: [540, 662, 890, 934] }],
+  land: [{ box: COVE.box, y: cove }, { box: STACK_BOX, y: stackLand }],
+  clear: [{ x: CART.x, z: CART.z, r: 13 }, { x: PICNIC.x, z: PICNIC.z, r: 11 }, { x: POACH.x, z: POACH.z, r: 10 }, { x: DEN.x, z: DEN.z, r: 13 }, { x: GRAVES.x, z: GRAVES.z, r: 15 }, { x: BEACON.x, z: BEACON.z, r: 11 }, { x: CORN.x, z: CORN.z, r: 7 }, { box: [540, 662, 890, 934] }],
   paint(T) {
     for (const [p, r, c] of [[CART, 6, '#900000'], [PICNIC, 5, '#500000'], [POACH, 6.5, '#a00000'], [DEN, 7, '#a00000'], [BEACON, 6, '#700000'], [CORN, 2.6, '#900000'], [STACK, 6.5, '#d00000']]) T.disc(p.x, p.z, r, c, 2);
     T.disc(PICNIC.x, PICNIC.z, 2.6, '#ff0000', 0.6); T.disc(644, 912, 15, '#c00000', 3); T.stroke(T.pts([[553, 912], [580, cleft(580)], [605, cleft(605)], [628, 912]]), 2.6, '#b00000', 1);

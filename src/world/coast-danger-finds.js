@@ -6,8 +6,8 @@
      the stack    a rock in the sea off the headland, where somebody else's glide ended: the glide's
      the drowned  a graveyard of sailors, their mast for a cross
    Every number is a first guess */
-import { Site, WOOD, DARK, IRON, CHALK, beam, hex, SURF, GREY } from './coast-danger-kit.js';
-import { DEN, GRAVES, BEACON, CORN, STACK, cleft } from './coast-danger-plan.js';
+import { Site, WOOD, DARK, IRON, CHALK, beam, hex, SURF, PALE, LICHEN } from './coast-danger-kit.js';
+import { DEN, GRAVES, BEACON, CORN, STACK, cleft, stackR } from './coast-danger-plan.js';
 import { heightAt } from './land.js';
 import { lump, stones } from './ironhaven-heath-kit.js';
 import { ring, mass, floorIn } from './ironhaven-outside-kit.js';
@@ -38,9 +38,12 @@ function corn(zone) {
 }
 function den(zone) {
   const S = new Site('den', DEN, zone, 37556), M = S.M, R = S.R; const y = heightAt(DEN.x, DEN.z);
-  for (const [a, d, r, h] of [[0.75, 5.0, 2.3, 2.7], [1.45, 5.0, 2.6, 3.3], [2.2, 5.1, 2.7, 3.5], [2.95, 5.2, 2.7, 3.8], [3.7, 5.1, 2.7, 3.4], [4.45, 5.0, 2.6, 3.2], [5.3, 5.1, 2.3, 2.5], [1.9, 8.2, 2.0, 1.8], [4.2, 8.4, 2.3, 1.6]]) { const q = S.W(Math.sin(a) * d, -Math.cos(a) * d); lump(M, zone, R, q[0], q[1], r, heightAt(q[0], q[1]) - 0.2, h, { ink: GREY, lean: 0.05 }); }
+  /* angle, how far out, how wide, how high, and whether lichen has it: no two of a size */
+  for (const [a, d, r, h, l] of [[0.62, 5.3, 1.7, 1.5, 0], [1.3, 5.0, 2.9, 3.6, 1], [2.05, 5.4, 2.2, 3.1, 0], [2.85, 5.4, 3.3, 4.6, 0], [3.65, 5.2, 2.1, 2.9, 1], [4.35, 5.1, 3.1, 3.4, 0], [5.15, 4.9, 1.9, 2.1, 0], [5.6, 6.6, 1.0, 0.8, 1], [1.8, 8.4, 1.5, 1.0, 0], [3.2, 9.4, 2.4, 1.5, 1], [4.7, 8.6, 1.2, 0.9, 0], [0.9, 7.8, 0.8, 0.6, 1]]) { const q = S.W(Math.sin(a) * d, -Math.cos(a) * d); lump(M, zone, R, q[0], q[1], r, heightAt(q[0], q[1]) - 0.2, h, { ink: l ? LICHEN : PALE, lean: 0.08 }); }
+  /* the dark at the back of it */
+  { const P = S.put(0.1, 2.9); M.ink(0x3b342b, SURF.plaster, 0.1); S.box(P, 0, 1.2, 0, 2.1, 1.7, 0.25); S.solid(P, 0, 0, 2.1, 0.25, -1, 2.9); }
   /* the capstone the rest leaned on when it fell */
-  { const P = S.put(0.2, 2.2, 0.15), c = [[-3.9, -2.0], [3.6, -2.4], [4.1, 2.4], [-3.4, 2.8]], lo = (i) => 2.75 + (i > 1 ? 0.35 : 0); M.ink(GREY[1], SURF.plaster, 0.12); hex(M, [P(c[0][0], lo(0), c[0][1]), P(c[1][0], lo(1), c[1][1]), P(c[1][0] * 0.94, 3.55, c[1][1] * 0.9), P(c[0][0] * 0.94, 3.45, c[0][1] * 0.9), P(c[3][0], lo(3), c[3][1]), P(c[2][0], lo(2), c[2][1]), P(c[2][0] * 0.94, 4.0, c[2][1] * 0.9), P(c[3][0] * 0.94, 3.95, c[3][1] * 0.9)], 0.55); const q = P.F(0, 0.2); zone.box(q[0], q[1], 3.5, 2.2, P.yaw, y + 2.8, y + 3.4); const f = zone.floor(q[0], q[1], 3.5, 2.2, P.yaw, (a, b) => y + 3.75 + b * 0.1); f.high = true; }
+  { const P = S.put(0.2, 2.2, 0.15), c = [[-3.9, -2.0], [3.6, -2.4], [4.1, 2.4], [-3.4, 2.8]], lo = (i) => 2.75 + (i > 1 ? 0.35 : 0); M.ink(PALE[1], SURF.plaster, 0.12); hex(M, [P(c[0][0], lo(0), c[0][1]), P(c[1][0], lo(1), c[1][1]), P(c[1][0] * 0.94, 3.55, c[1][1] * 0.9), P(c[0][0] * 0.94, 3.45, c[0][1] * 0.9), P(c[3][0], lo(3), c[3][1]), P(c[2][0], lo(2), c[2][1]), P(c[2][0] * 0.94, 4.0, c[2][1] * 0.9), P(c[3][0] * 0.94, 3.95, c[3][1] * 0.9)], 0.55); const q = P.F(0, 0.2); zone.box(q[0], q[1], 3.5, 2.2, P.yaw, y + 2.8, y + 3.4); const f = zone.floor(q[0], q[1], 3.5, 2.2, P.yaw, (a, b) => y + 3.75 + b * 0.1); f.high = true; }
   M.ink(0xcfc6ae, SURF.plain, 0.1); for (let i = 0; i < 26; i++) { const a = R.range(-2.6, 2.6), b = R.range(-6.5, 1.4), q = S.put(a, b, R.range(0, 6)); M.log(q.x, q.y + 0.04, q.z, 0.035, R.range(0.1, 0.28), 5, q.yaw); }
   { const P = S.put(-1.5, 0.6, 0.6); M.ink(0x5a4632, SURF.cloth, 0.1); S.box(P, 0, 0.14, 0, 0.24, 0.16, 0.14); M.ink(0x6a2f2a, SURF.cloth, 0.1); S.box(P, 0.6, 0.04, 0.3, 0.5, 0.03, 0.3, 0.4); }   /* a pack, and what is left of a cloak */
   S.chest(0.5, 1.5, 0.1, { reach: 2, under: y }); return S;
@@ -63,6 +66,8 @@ function stack(zone) {
   M.ink(0xb0503c, SURF.cloth, 0.06).cloth(P(-3.0, 0.27, 0.3), P(0, 0.77, 0), P(0.1, 0.12, 2.2), P(-1.7, 0.1, 1.6), 0.4).cloth(P(0, 0.77, 0), P(1.7, 0.22, 0.7), P(1.1, 0.1, 1.8), P(0.1, 0.12, 2.2), 0.4);
   { const Q = S.put(-1.6, 1.8, 0.8); M.ink(0x5a4632, SURF.cloth, 0.1); S.box(Q, 0, 0.16, 0, 0.26, 0.18, 0.16); M.ink(0x2f2520, SURF.plain, 0.05); for (const e of [0, 0.32]) { S.box(Q, 0.7 + e, 0.06, 0.1, 0.055, 0.06, 0.15, e); S.box(Q, 0.7 + e, 0.2, 0.17, 0.05, 0.12, 0.055, e); } }
   for (const [u, w, r, h] of [[4.2, -3.6, 1.1, 0.9], [-4.6, -2.0, 0.9, 0.7]]) { const q = S.W(u, w); lump(M, zone, S.R, q[0], q[1], r, heightAt(q[0], q[1]) - 0.2, h, { ink: CHALK }); }
+  /* what has come off it: a corner that leans away, still standing, and slabs awash at its foot. [angle, beyond its wall, width, height over the sea, lean] */
+  for (const [a, d, r, h, l] of [[2.45, 2.2, 3.4, 17, 0.5], [2.95, 5.5, 2.6, 3.2, 0.3], [2.0, 6.4, 3.1, 2.0, 0.2], [0.2, 4.6, 2.4, 3.8, 0.35], [4.6, 5.0, 2.8, 2.4, 0.2], [5.3, 4.2, 1.7, 1.4, 0.1]]) { const q = stackR(a) + d; lump(M, zone, S.R, STACK.x + Math.cos(a) * q, STACK.z + Math.sin(a) * q, r, -4, h + 4, { ink: [0x7f7a6c, 0x89836f, 0x777266], lean: l, foot: 5 }); }
   S.chest(-1.5, -1.6, 0.3, { reach: 3 }); return S;
 }
 function drowned(zone) {

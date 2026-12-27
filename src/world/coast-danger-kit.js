@@ -9,6 +9,8 @@ import { frame, hearth, GREY } from './ironhaven-heath-kit.js';
 import { beam, hex, face } from './ironhaven-outside-kit.js';
 
 export const WOOD = [0x6b4f33, 0x5f4a34, 0x75593a], DARK = 0x4a3524, IRON = 0x2c2a28, CHALK = [0xc9c2ae, 0xbdb59f, 0xd3ccb9, 0xb1a992], LINEN = [0xb9ab8a, 0x8a7a5c, 0x74705c, 0x9c6a4a];
+/* the headland's stone, and the same with lichen on it */
+export const PALE = [0xada289, 0x9f957e, 0xb5aa91], LICHEN = [0xa3a07c, 0x99977a];
 export class Site {
   constructor(name, at, zone, seed) { Object.assign(this, { name, at, zone, M: new Mesher(seed), R: rng('coast:danger:' + name), W: frame(at.x, at.z, at.yaw || 0), yaw: at.yaw || 0, fires: [], smokes: [], chests: [], lit: [], lamps: [] }); }
   g(u, w) { const q = this.W(u, w); return heightAt(q[0], q[1]); }
@@ -16,7 +18,7 @@ export class Site {
   put(u, w, t = 0, up = 0) { const [x, z] = this.W(u, w), y = heightAt(x, z) + up, F = frame(x, z, this.yaw + t); const P = (a, b, c) => { const q = F(a, c); return [q[0], y + b, q[1]]; }; Object.assign(P, { x, y, z, yaw: this.yaw + t, F }); return P; }
   solid(P, a, c, ha, hc, y0, y1, floor) { const q = P.F(a, c); this.zone.box(q[0], q[1], ha, hc, P.yaw, P.y + y0, P.y + y1); if (floor) this.zone.floor(q[0], q[1], ha, hc, P.yaw, P.y + y1); }
   chest(u, w, t, o) { const [x, z] = this.W(u, w); this.chests.push({ id: 'coast:danger:' + this.name, x, z, yaw: this.yaw + t, ...o }); }
-  fire(u, w, on) { const [x, z] = this.W(u, w), F = hearth(this.M, this.zone, x, z, on); if (on) { this.fires.push(F); this.smokes.push({ x, y: F.y + 0.8, z, k: 0.8, s: 0.8 }); this.lit.push([x, F.y + 0.5, z, 1, 0.5, 0.2, 9]); } }
+  fire(u, w, on) { const [x, z] = this.W(u, w), F = hearth(this.M, this.zone, x, z, on); if (on) { this.fires.push(F); this.smokes.push({ x, y: F.y + 1.5, z, k: 0.4 }); this.lit.push([x, F.y + 0.5, z, 1, 0.5, 0.2, 9]); } }
   box(P, a, b, c, ha, hb, hc, t = 0) { const q = P(a, b, c); this.M.box(q[0], q[1], q[2], ha, hb, hc, P.yaw + t); }
   crate(u, w, s, t = 0, up = 0) { const P = this.put(u, w, t, up), M = this.M; M.ink(this.R.pick(WOOD), SURF.wood, 0.1); this.box(P, 0, s, 0, s, s, s); M.ink(DARK, SURF.wood, 0.1); for (const y of [0.05, s * 2 - 0.05]) this.box(P, 0, y, 0, s + 0.02, 0.05, s + 0.02); this.solid(P, 0, 0, s, s, up ? 0 : -1, s * 2, true); }
   cask(u, w, k = 1, lie) {

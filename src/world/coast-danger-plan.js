@@ -34,6 +34,18 @@ export function cove(x, z, h) {
   return Math.min(h, y);
 }
 
+/* ---------------- the stack ----------------
+   the land's own pillar off the headland (STACKS, world/coast-plan.js) was as round as a drum. The sea has been at this one:
+   two bays bitten out of it, a head that tilts to the land, and a shelf where a corner has gone */
+const lean = (dx, dz) => 30 - 0.09 * dx + 0.05 * dz;
+export const stackR = (a) => 11.4 + 1.9 * Math.sin(2 * a + 0.7) + 1.7 * Math.sin(3 * a + 2.1) + 1.1 * Math.sin(5 * a + 0.4);
+export const STACK_BOX = [772, 828, -988, -932];
+export function stackLand(x, z, h) {
+  const dx = x - STACK.x, dz = z - STACK.z, q = Math.hypot(dx, dz); if (q > 25) return h;
+  const a = Math.atan2(dz, dx), r = stackR(a), shelf = smooth(0.72, 0.8, Math.cos(a - 2.5)) * smooth(6.8, 7.6, q);
+  return q < r ? lean(dx, dz) - 9.5 * shelf - 1.1 * smooth(r - 3, r, q) : lerp(3.5 + 2 * Math.sin(3 * a), -9.2, smooth(r + 0.5, r + 9, q));
+}
+
 /* ---------------- who roams ---------------- */
 export const PACKS = [
   { id: 'cd-westdowns', who: ['alpha', 'wolf', 'wolf'], route: [[-380, -905], [-318, -862], [-400, -845]] },
