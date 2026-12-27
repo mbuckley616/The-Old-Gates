@@ -123,7 +123,10 @@ export function buildGate(g, zone) {
     return M.mesh(fine ? 'near' : 'far');
   };
   nearFar(g, 'coast:scarp:gate', [GATE.x, y0 + 8, GATE.z], draw(true), draw(false), 150);
-  for (const e of [-1, 1]) solid(e * (A + HX) / 2, 0, (HX - A) / 2, HZ, -3, EV); solid(0, 0, A, HZ, SP + A * 0.95, EV); { const q = W(HX + 1.6, -0.6); zone.circle(q[0], q[1], 3.4, y0 - 3, y0 + 16); } solid(-HX + 1.6, HZ + 0.7, 1.35, 0.4, -0.1, 0.6);
+  for (const e of [-1, 1]) solid(e * (A + HX) / 2, 0, (HX - A) / 2, HZ, -3, EV); solid(0, 0, A, HZ, SP + A * 0.95, FL); solid(0, 0, HX + 0.4, HZ + 0.4, FL - 0.05, EV + 0.24);
+  /* its roofs, to stand on or slide off: the hip, and the cone in rings */
+  { const ex = HX + 0.95, ez = HZ + 0.95; zone.floor(GATE.x, GATE.z, ex, ez, GATE.yaw, (lx, lz) => y0 + EV + 0.26 + 5.2 * Math.min(1, (ez - Math.abs(lz)) / ez, (ex - Math.abs(lx)) / (ex - 3.2)));
+    const q = W(HX + 1.6, -0.6); for (let i = 0; i < 6; i++) zone.circle(q[0], q[1], 4.05 * (1 - (i + 0.35) / 6), y0 + 15.9 + i * 1.2, y0 + 15.9 + (i + 1) * 1.2); } { const q = W(HX + 1.6, -0.6); zone.circle(q[0], q[1], 3.4, y0 - 3, y0 + 16); } solid(-HX + 1.6, HZ + 0.7, 1.35, 0.4, -0.1, 0.6);
   { const q = W(0, 0); lamps.push({ x: q[0], y: y0 + SP + A - 1.74, z: q[1] }); lit.push([q[0], y0 + SP + A - 1.74, q[1], 1, 0.62, 0.28, 12]); } for (const f of [-1, 1]) for (const x of [-4.6, 0, 4.6]) { const q = W(x, f * (HZ + 0.6)); lit.push([q[0], y0 + 10.2, q[1], 1, 0.66, 0.34, 7]); }
   return { lamps, lit };
 }
