@@ -42,8 +42,8 @@ first four story quests up to "go north", three side jobs.
    ([the-companions.md](the-companions.md)). Their names and lines are drafts; two things on the page need his leave.
 4. Everyone north of the vale: the Deepwood road, Ironhaven, the capital. The Deepwood road and Hearthwick are
    written: [the-deepwood-road.md](the-deepwood-road.md) (session 5; his A, 21 Dec 2026). Ironhaven is next.
-   *26 Dec 2026:* where light's gate stands is answered ([the-wind-gate.md](the-wind-gate.md)), and a first quest for
-   Ironhaven is with him ([the-lantern-on-the-roofs.md](the-lantern-on-the-roofs.md)).
+   *26 Dec 2026:* where light's gate stands is answered ([the-wind-gate.md](the-wind-gate.md)), and Ironhaven has its
+   first quest ([the-fire-on-the-tower.md](the-fire-on-the-tower.md); his B, 26 Dec).
 5. What a great gate gives you, and the two objects that break and lock them.
 6. How and when you first meet Varek. When and where: on the Mark (the ten beats, beat 7). What is said: the room's
    proposal is [varek-first-meeting.md](varek-first-meeting.md) (session 8; with him).
