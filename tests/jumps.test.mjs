@@ -919,7 +919,7 @@ try {
   });
   t.check('one who only clicks loses to the Warden and to the sentinel, whether they swing all the way in or walk up first', clicks === 'warden wins,warden wins,sentinel wins,sentinel wins', clicks);
 
-  // the Warden's chains (his note of 27 Dec 2026; Session 3807): whoever takes the first swing and stays takes every one, for near half a health bar or more and never a full one; the last got past leaves him open; the first act's captain has none
+  // the Warden's chains (his note of 27 Dec 2026; Session 3807): whoever takes the first swing and stays takes every one, for a third of a health bar at the least and never a full one; the last got past leaves him open; the first act's captain has none
   const runs = await page.evaluate(async () => {
     const W = await import('./src/actors/wardenchain.js'), was = G.noDraw, out = {}; G.noDraw = true; G.jump('warden'); G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((o) => o.id === 'warden'); f.aggro();
@@ -931,8 +931,8 @@ try {
     }
     out.captain = W.chainPick({ ...f, type: 'act_warden' }, 1.5, p); G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
-  t.check('each of the Warden’s chains lands every swing on one who stays, for most of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
-    ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 45 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
+  t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
+    ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
 
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {

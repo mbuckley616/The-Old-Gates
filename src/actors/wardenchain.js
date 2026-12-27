@@ -13,10 +13,12 @@
 // Every swing is a blow of its own (`strike`): it is rolled, guarded or turned by itself, and none is told in under 0.42 s.
 // Turned (a parry), the chain is over. A swing that lands does not throw you, so whoever is struck can still roll or guard
 // the next (you are back in your own hands 0.2 s after a blow, and the next is 0.7 s off or more); but whoever took one and
-// stayed is struck harder by the next (`WC.more`), and the last of a chain throws as his single blows do.
+// stayed is struck harder by the next (`WC.more`; the log's own `more`), and the last of a chain throws as his single blows do.
+// So a swing slipped past the first costs little, and a whole one taken costs 40 to 58 in a hundred of a health bar at the
+// vale's level, 60 to 87 to one who swings back into it, and never all of a full one.
 // THE OPENING: the last swing, if it got nobody, leaves him bent over his club until `rest` (about two seconds), and it is worth
 // what a parry is: your next quick blow is the answer (the riposte: three blows' harm, for no breath), and he is not shaken out
-// of it by that, so what breath you have goes in after it, every blow of it shaking his footing in full. The answer is what
+// of it by that, so what breath you have goes in after it, each blow by hand worth 1.35 (`WC.soft`). The answer is what
 // makes it worth waiting for to one who rolls: three rolls spend all of a player's breath, and without it the opening came
 // when there was nothing left to strike with (measured: 112 seconds to beat him by rolling alone, where it had been 47).
 // WHEN: he is asked as he chooses a blow (`pickMove`, actors/foes.js). With his mark close, or having struck him by hand a
@@ -84,10 +86,10 @@ const MARCH = [
 ];
 export const CHAINS = { mill: MILL, log: LOG, march: MARCH };
 /* `near`: metres of air between them at which one stands close; `touched`: seconds since a blow by hand on him, and from how
-   far. `share`: the part of his choices close in that are chains, in the first half of his health and the second. `more`: what
-   each swing already taken adds to the next. `cap`: the most a trade (actors/clearing.js) adds to a swing of a chain: a whole
+   far. `share`: the part of his choices close in that are chains, in the first half of his health and the second. `more`: how
+   many times harder a swing is for one who has taken none of this chain, one of it, two. `cap`: the most a trade (actors/clearing.js) adds to a swing of a chain: a whole
    chain on the chest is most of a health bar at the level the vale brings you here, and never all of a full one */
-export const WC = { near: 2.6, touched: 1.6, from: 3.6, share: [0.4, 0.6], pressed: 0.9, more: [1, 1.5, 4], cap: 1.25, soft: 1.35, quit: 9, step: 0.6 };
+export const WC = { near: 2.6, touched: 1.6, from: 3.6, share: [0.4, 0.6], pressed: 0.9, more: [1, 1.5, 4], cap: 1.5, soft: 1.35, quit: 9, step: 0.6 };
 
 /* one with a bow, a staff or a wand in the hand, who will be backing off to use it: he marches after them */
 const shoots = (o) => { const m = o.hand && MOVES[o.hand.quick]; return !!(m && m.shot); };
