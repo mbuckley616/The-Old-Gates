@@ -9,7 +9,7 @@
    after it (world/far.js), and nothing in the start may import one.
    The road in is shut on both sides until Ironhaven's story opens it (his A on #3205) */
 import { G } from '../game/ctx.js';
-import { lerp, smooth, spline, fbm, clamp } from '../core/util.js';
+import { rng, lerp, smooth, spline, fbm, clamp } from '../core/util.js';
 import * as Land from './land.js';
 import * as P from './coast-plan.js';
 import { IRONHAVEN } from './ironhaven.js';
@@ -51,7 +51,12 @@ function paint(g, { X, Z, stroke, disc, cut }) {
   const fill = (Q, col, blur = 1.2) => { const xs = Q.map((p) => X(p[0])), zs = Q.map((p) => Z(p[1])); cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), blur * 4 + 4, () => { g.filter = blur ? `blur(${blur}px)` : 'none'; g.fillStyle = col; line(Q); g.fill(); g.filter = 'none'; }); };
   /* a field's edge wanders and its corners are round, as a plough leaves them */
   const soft = (F) => { const Q = [], cx = F.reduce((s, p) => s + p[0], 0) / F.length, cz = F.reduce((s, p) => s + p[1], 0) / F.length; for (let i = 0; i < F.length; i++) { const a = F[i], b = F[(i + 1) % F.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); for (let j = 0; j < n; j++) { const t = j / n, c = Math.min(t, 1 - t) * n * 6, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), l = Math.hypot(cx - x, cz - z), w = 9 * Math.max(0, 1 - c / 22) ** 2 + fbm(x * 0.05, z * 0.05, 3, 71) * 11; Q.push([x + (cx - x) / l * w, z + (cz - z) / l * w]); } } return Q; };
-  for (const F of P.FIELDS) fill(soft(F), '#0000ff'); for (const V of P.VINES) fill(V, '#500000');
+  /* the Coast's own grass, for all of it under the cliff: a crop's gold laid thin over the green, so that a meadow is
+     sunlit and dry and not a wood's; paler where hay stands, and green again in the damp hollows (Session 3724) */
+  fill([[-575, -1016], [1016, -1016], [1016, 1016], [-575, 1016]], '#000040', 0);
+  { const R = rng('coast:meadows'); for (let i = 0; i < 150; i++) { const x = i < 120 ? R.range(-560, 640) : R.range(-520, -300), z = R.range(-880, 860), r = R.range(16, 52), k = R.range(0.45, 0.9), a = R() * 3.14, hay = R() < 0.62, Q = Array.from({ length: 14 }, (_, j) => { const t = j / 14 * 6.2832, q = r * R.range(0.8, 1.15), u = Math.cos(t) * q, v = Math.sin(t) * q * k; return [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]; }); fill(Q, hay ? '#000078' : '#000018', hay ? 3 : 7); } }
+  /* (the plain draws its own fields: Session 3724) */
+  if (!live('paint').some((p) => p.id === 'plain')) for (const F of P.FIELDS) fill(soft(F), '#0000ff'); for (const V of P.VINES) fill(V, '#500000');
   /* the strand between the city and the harbour town */
   { g.save(); g.beginPath(); g.rect(X(420), Z(300), X(920) - X(420), Z(620) - Z(300)); P.PORT.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.clip('evenodd'); g.lineCap = 'butt'; stroke(pts(P.SHORE.filter((p) => p[1] > 285 && p[1] < 635).map(([x, z]) => [x - 20, z])), 100, '#a00000', 0); g.restore(); g.lineCap = 'round'; }
   for (const k in P.ROADS) { const big = k === 'royale' || k === 'plain'; stroke(ROADS[k], big ? 8 : 5, '#700000', 2); stroke(ROADS[k], big ? 5 : 2.6, '#900000', 0.8); }
