@@ -25,6 +25,7 @@ import { GATES, HARBOURS, THINGS, landAt, ISLES, wayBetween } from '../world/sea
 import { SEA, Seas } from '../world/sea.js';
 import { Swell } from '../world/swell.js';
 import { spawnFoes } from '../actors/foes.js';
+import { Drops } from './drops.js';
 import { fadeTo, after, showZone } from './play.js';
 
 const V3 = THREE.Vector3, _a = new V3();
@@ -60,7 +61,9 @@ export const Crossing = {
   /* the sheet of the sea goes along with her out there, or it ends 8 km from the middle (and its ripples jump when the numbers are moved) */
   sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position, c = G.camera.position; G.water.swell(sea); q.x = sea ? c.x : 0; q.z = sea ? c.z : 0; if (sea) G.water.hull(this.sail); },   /* (its middle is under the eye: the nearer the water, the finer it is) */
   /* the waves, before she is set on them (game/sail.js): out on the open sea and nowhere else */
-  swell(dt) { if (G.zone === 'sea') Swell.update(dt, ...this.at(), SEA.origin, REGIONS); else if (Swell.k || !Swell.fresh) Swell.still(); },
+  swell(dt) { if (G.zone === 'sea') { Swell.update(dt, ...this.at(), SEA.origin, REGIONS); this.float(); } else if (Swell.k || !Swell.fresh) Swell.still(); },
+  /* what lies in the water goes up and down with it */
+  float() { for (const e of Drops.live) { const d = e.d; if (e.deck || d.zone !== 'sea') continue; if (e.floats === undefined) e.floats = Zones.sea.groundAt(d.x, d.z, d.y + 1) < -5; if (e.floats) { d.y = Swell.at(d.x, d.z); e.g.position.y = d.y; } } },
   /* the ship and all aboard, and every number near her, moved by (x, z): nothing has gone anywhere */
   shift(x, z) { const s = this.sail; if (!x && !z) return; s.ship.deck.shift(x, z); s.x += x; s.z += z; s.wake.shift(x, z); s.ship.root.matrix.copy(s.ship.deck.m); s.ship.root.matrixWorldNeedsUpdate = true; },
   /* what is round her is changed for another country, in one frame */
