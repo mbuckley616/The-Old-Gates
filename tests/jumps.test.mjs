@@ -932,6 +932,21 @@ try {
   });
   t.check('one who only clicks loses to the Warden and to the sentinel, whether they swing all the way in or walk up first', clicks === 'warden wins,warden wins,sentinel wins,sentinel wins', clicks);
 
+  // the Warden's chains (his note of 27 Dec 2026; Session 3807): whoever takes the first swing and stays takes every one, for a third of a health bar at the least and never a full one; the last got past leaves him open; the first act's captain has none
+  const runs = await page.evaluate(async () => {
+    const W = await import('./src/actors/wardenchain.js'), was = G.noDraw, out = {}; G.noDraw = true; G.jump('warden'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = G.foes.find((o) => o.id === 'warden'); f.aggro();
+    for (const id in W.CHAINS) for (const past of [false, true]) {
+      if (p.down) p.down = null; p.felled = false; p.mode = 'move'; p.act = null; p.hp = p.hpMax; f.act = null; f.mode = 'move'; f.release(); f.vel.set(0, 0, 0); f.yaw = Math.PI; G.go(f.pos.x, f.pos.z + 3.2, 0); G.run(3, 1 / 60);
+      let n = 0, took = 0, last = null, hp = p.hp, open = false; f.begin(W.CHAINS[id][0], p, f.dist(p));
+      while (f.act && n++ < 500) { f.cool = 99; if (past && f.act.def.last && f.act !== last) p.pos.z += 9; if (f.act !== last) { if (last && p.hp < hp) took++; hp = p.hp; last = f.act; } G.run(1, 1 / 60); open = open || W.spent(f); if (p.down) break; }
+      if (p.hp < hp) took++; out[id + (past ? ' past' : '')] = [took === W.CHAINS[id].length, open, Math.round(100 * (1 - p.hp / p.hpMax))];
+    }
+    out.captain = W.chainPick({ ...f, type: 'act_warden' }, 1.5, p); G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
+    ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
+
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
     const { TOWER, towerAt } = await import('/src/world/roundtower.js'), { MOVES } = await import('/src/game/moves.js'), { strike } = await import('/src/game/combat.js'), was = G.noDraw, out = {}, of = (i) => G.foes.find((f) => f.id === 'roundtower:' + i), p = () => G.player; G.noDraw = true;
