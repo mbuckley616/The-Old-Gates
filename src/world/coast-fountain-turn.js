@@ -15,13 +15,13 @@ const PI = Math.PI, LIFT = 0.1, LAT = 0.27, HANG = 0.17;
 const line = (K) => { const n = K.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0])); for (let i = 0; i < n; i++) m.push(i === 0 || i === n - 1 ? 0 : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
   return (t) => { if (t <= K[0][0]) return K[0][1]; if (t >= K[n - 1][0]) return K[n - 1][1]; let i = 0; while (t > K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h, u2 = u * u, u3 = u2 * u; return K[i][1] * (2 * u3 - 3 * u2 + 1) + h * m[i] * (u3 - 2 * u2 + u) + K[i + 1][1] * (3 * u2 - 2 * u3) + h * m[i + 1] * (u3 - u2); }; };
 /* the first heave, and the second. The body's place out from the middle; the stone's angle; the feet: [which, from, to, s, sideways] */
-export const ONE = { secs: 1.15, th: line([[0, 0], [0.22, 0], [0.6, 0.066], [0.74, 0.07], [0.9, 0]]), lost: 0.9 };
+export const ONE = { secs: 1.25, th: line([[0, 0], [0.22, 0], [0.56, 0.1], [0.74, 0.108], [1.02, 0]]), lost: 1.02 };
 export const TWO = { secs: 4.15, lost: 2.62, down: 3.42,
-  s: line([[0, 1.6], [0.5, 1.6], [1.15, 1.47], [1.75, 1.0], [2.3, 0.78], [2.62, 0.72], [2.8, 0.84], [3.35, 1.72], [3.7, 1.74]]),
-  th: (() => { const up = line([[0, 0], [0.4, 0], [0.7, 0.07], [1.15, 0.42], [1.34, 0.46], [1.8, 0.84], [2.3, 1.24], [2.62, 1.5]]); return (t) => t < 2.62 ? up(t) : Math.min(PI, 1.5 + (PI - 1.5) * (0.16 * (t - 2.62) / 0.8 + 0.84 * ((t - 2.62) / 0.8) ** 2)); })(),
-  steps: [[1, 1.12, 1.4, 1.06, 0.2], [0, 1.52, 1.82, 0.58, 0.2], [1, 1.95, 2.2, 1.12, 0.24], [0, 2.64, 2.88, 1.42, 0.22], [1, 2.9, 3.14, 1.86, 0.2], [0, 3.16, 3.42, 1.72, 0.22]],
+  s: line([[0, 1.6], [0.5, 1.6], [1.15, 1.54], [1.5, 1.36], [1.8, 1.08], [2.3, 0.88], [2.62, 0.76], [2.8, 0.88], [3.35, 1.72], [3.7, 1.74]]),
+  th: (() => { const up = line([[0, 0], [0.4, 0], [0.7, 0.07], [1.15, 0.42], [1.32, 0.48], [1.75, 0.92], [2.3, 1.27], [2.62, 1.5]]); return (t) => t < 2.62 ? up(t) : Math.min(PI, 1.5 + (PI - 1.5) * (0.16 * (t - 2.62) / 0.8 + 0.84 * ((t - 2.62) / 0.8) ** 2)); })(),
+  steps: [[1, 1.12, 1.4, 1.14, 0.2], [0, 1.52, 1.82, 0.6, 0.2], [1, 1.95, 2.2, 1.34, 0.24], [0, 2.64, 2.88, 1.42, 0.22], [1, 2.9, 3.14, 1.86, 0.2], [0, 3.16, 3.42, 1.72, 0.22]],
   /* where on the stone each hand is, out from its middle: the edge, then its face, one hand at a time */
-  grips: [[[0, 1.19], [1.2, 0.8], [1.78, 0.36]], [[0, 1.19], [1.42, 0.74], [2.0, 0.3]]] };
+  grips: [[[0, 1.19], [1.2, 0.8], [1.72, 0.26]], [[0, 1.19], [1.42, 0.74], [1.92, 0.16]]] };
 const REGRIP = 0.2, STAND = [[1.43, LAT], [1.5, LAT]];
 const _w = new THREE.Vector3(), _m = [0, 0];
 
@@ -44,7 +44,7 @@ export class Turning {
   y(th = this.th) { const F = this.F; return this.rest + LIFT * (1 - smooth(2.2, PI, th)) + F.thick / 2 * Math.abs(Math.cos(th)) + F.stone * Math.sin(th); }
   world(s, l, y, out) { return out.set(this.F.x + this.ux * s + this.uz * l, y, this.F.z + this.uz * s - this.ux * l); }
   /* where a wrist is that holds the stone `d` out from its middle, on the face that was its underside: [s, y] */
-  hold(d, th, edge) { const h = this.F.thick / 2, c = Math.cos(th), n = Math.sin(th), y = this.y(th); return [d * c + h * n + lerp(0.045 * n, 0.075 * c + 0.03 * n, edge), y + d * n - h * c + lerp(-0.045 * c - 0.05, 0.02 - 0.05 * n, edge)]; }
+  hold(d, th, edge) { const h = this.F.thick / 2, c = Math.cos(th), n = Math.sin(th), y = this.y(th); return [d * c + h * n + lerp(0.045 * n, 0.075 * c + 0.03 * n, edge), y + d * n - h * c + lerp(-0.045 * c - 0.05, 0.1 * c - 0.05 * n, edge)]; }
   hand(i) {
     if (this.phase !== 'two') return this.hold(1.19, this.th, 1);
     const G2 = TWO.grips[i], t = this.t; let k = 0; while (k < G2.length - 1 && t > G2[k + 1][0]) k++;
@@ -70,9 +70,9 @@ export class Turning {
     }
     P.rw = P.lw = w; A.cur.rw = A.cur.lw = w; P.rd.set(0, 0.35, -1); P.epole = 0;
     /* the legs and the back: down with the hands and up with them; the hips come up last of all, and the head is up before either */
-    const low = ph === 'come' ? 0.25 * smooth(0, 0.5, t) : gone ? 0 : take * clamp((1.02 - mean) / 0.86, 0, 1), strain = ph === 'one' ? smooth(0.05, 0.3, t) * (1 - smooth(0.74, 0.84, t)) : two ? smooth(0.3, 0.5, t) * (1 - smooth(1.2, 1.5, t)) + smooth(1.9, 2.2, t) * (1 - smooth(2.6, 2.7, t)) : 0;
-    const shove = two ? smooth(1.4, 1.8, t) * (1 - smooth(2.58, 2.74, t)) : 0, back = two ? smooth(2.64, 2.9, t) * (1 - smooth(3.2, 3.6, t)) : 0, breath = ph === 'wait' ? Math.sin(t * 5.2) : 0;
-    P.crouch = 0.48 * low + 0.1 * shove + 0.12 * back + 0.2 * this.jolt - 0.05 * strain * low + 0.012 * breath; P.lean = 0.98 * low - 0.1 * strain * low + 0.46 * shove - 0.2 * back + 0.14 * this.jolt + 0.02 * breath; P.curl = 0.1 * low * (1 - strain); P.head = 0.5 * low + 0.3 * strain + (ph === 'wait' ? -0.25 : 0); P.twist = Math.sin(t * 47) * 0.012 * strain; P.bend = 0; P.spread = 0.2;
+    const low = ph === 'come' ? 0.25 * smooth(0, 0.5, t) : gone ? 0 : take * clamp((1.04 - mean) / 0.82, 0, 1), strain = ph === 'one' ? smooth(0.05, 0.3, t) * (1 - smooth(0.74, 0.84, t)) : two ? smooth(0.3, 0.5, t) * (1 - smooth(1.2, 1.5, t)) + smooth(1.9, 2.2, t) * (1 - smooth(2.6, 2.7, t)) : 0;
+    const shove = two ? smooth(1.62, 1.95, t) * (1 - smooth(2.58, 2.74, t)) : 0, back = two ? smooth(2.64, 2.9, t) * (1 - smooth(3.2, 3.6, t)) : 0, breath = ph === 'wait' ? Math.sin(t * 5.2) : 0;
+    P.crouch = 0.52 * low + 0.15 * shove + 0.14 * back + 0.2 * this.jolt - 0.02 * strain * low + 0.012 * breath; P.lean = 1.08 * low - 0.1 * strain * low + 0.62 * shove - 0.26 * back - 0.16 * (two ? smooth(0.85, 1.15, t) * (1 - smooth(1.4, 1.65, t)) : 0) + 0.14 * this.jolt + 0.02 * breath; P.curl = 0.1 * low * (1 - strain); P.head = 0.5 * low + 0.3 * strain + (ph === 'wait' ? -0.25 : 0); for (const k of ['crouch', 'lean']) A.cur[k] = damp(A.cur[k], P[k], 40, G.dt || 1 / 60); P.twist = Math.sin(t * 47) * 0.012 * strain; P.bend = 0; P.spread = 0.2;
     if (two && t > TWO.lost) { const o = back; P.aR = P.aL = 0.5 * o; P.ab = 0.06 + 0.5 * o; P.eR = P.eL = 0.5; }
   }
   /* by the step: the clock, what happens on it, and the body brought where it should be by the next frame. After the player has moved */

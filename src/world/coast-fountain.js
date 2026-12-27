@@ -24,7 +24,7 @@ export const FOUNTAIN = {
   names: [[F.x, F.z, 17, 'The Dry Fountain']], views: [{ jump: 'coast-fountain', name: 'The square of the dry fountain' }],
   *build(g, zone) {
     yield* paveSteps(g, zone, { id: 'fountain', kind: 'sett', within: [176, 231, -497, -470], ways: [{ box: [188, 231, -482, -470] }, { box: [176, 231, -495, -487.9], kind: 'gravel' }], cut: [{ x: F.x, z: F.z, r: F.r - 0.3 }] }); yield;
-    const o = yield* buildSquare(g, zone); yield; play = new Fountain(g, zone, buildWater(g), o.line);
+    const o = yield* buildSquare(g, zone); yield; play = G.fountain = new Fountain(g, zone, buildWater(g), o.line);
     return { lit: o.lit, lamps: o.lamps };
   },
   tick(dt, p, hour) { if (play) play.tick(dt, p, hour); },
