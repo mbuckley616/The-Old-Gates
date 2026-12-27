@@ -60,7 +60,7 @@ const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 1
    out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
    tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
    no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
-const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 0.35 /* how far over the water's top a swimmer still climbs out on to */ };
+const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 2 /* how far over the feet a swimmer reaches at a landing: 0.75 m over the water's top */ };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -160,11 +160,11 @@ export class Player extends Actor {
   inCombat() { return G.t - this.combatT < 6; }
   spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }
   /* the ledge ahead that way, if there is one to take (MANTLE): where you would stand on it */
-  ledge(yaw) {
+  ledge(yaw, reach = MANTLE.reach) {
     const z = Zones[this.zone], p = this.pos, dx = -Math.sin(yaw), dz = -Math.cos(yaw), M = MANTLE;
-    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= M.reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
+    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
     const top = topAt(M.probe), rise = top - p.y;
-    if (rise <= M.step * M.probe || rise > M.reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
+    if (rise <= M.step * M.probe || rise > reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
     for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
@@ -371,9 +371,9 @@ export class Player extends Actor {
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
-    /* and out of the water, under the sky: what lies level with the water, or a hand over it, is a step of a metre and a quarter to one who
-       swims, so a paving just awash was a wall (the Vault's landing at half tide; Session 3761). Swum at, it is climbed out on to */
-    if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && Zones[this.zone].open) { const L = this.ledge(wantYaw); if (L && L.y < this.waterY + SWIM.out) this.mantle(L, wantYaw); }
+    /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
+       metre and a quarter to one who swims, so the Vault's landing, just awash, was a wall. Swum at, it is climbed out on to */
+    if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
     if (G.diving) G.diving.ask(this, dt, ctl, afloat);   /* under the water, on its test links alone (game/diving.js; Session 3614) */
     /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */

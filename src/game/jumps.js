@@ -1317,11 +1317,13 @@ export function runJump(id) {
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
-  /* One that `lives` (the first act whole; Session 3761) is played over hours: its rows are its own and are kept, so the link opened
-     again goes on from its last save. `anew` is the row that begins it over. From the console or a check it always begins */
+  /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
+     opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.
+     From the console or a check it always begins */
   if (j.lives) {
-    Save.rows('og2.' + j.lives, true); const e = !j.anew && id === asked && !G.started && Save.newest();
+    Save.rows('og2.' + j.lives, true); const fresh = query.has('fresh'), e = !fresh && id === asked && !G.started && Save.newest();
     if (e) { if (!FAR.here && !isNear(e.zone)) { chaseFade(1, 0.2); whenFar(() => runJump(id)); return true; } G.jumped = id; if (continueGame()) { G.hud.quiet = false; G.cinematic = false; return true; } }
+    if (fresh) { query.delete('fresh'); history.replaceState(null, '', location.pathname + '?' + query); }
     Save.rows('og2.' + j.lives);
   } else Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
