@@ -26,6 +26,7 @@ import { Battle } from './battle.js';   /* the battle music: five written pieces
 import { PIECE_KEYS } from './battle-scores.js';
 import { Wood } from './wood.js';   /* the Deepwood's music: three written pieces, by where you stand in it (Session 3494) */
 import { buildRoof } from './roofrain.js';   /* rain on a roof (Session 3519) */
+import { guardSounds } from './guardsounds.js';   /* the Gilded Coast's guard changing (Session 3737) */
 import { ironSounds, buildIron } from './ironsounds.js';   /* Ironhaven at work (Session 3568) */
 import { deadSounds } from './deadsounds.js';   /* the shield soldier and the one that rises (Session 3643) */
 import { emberSounds, buildEmbers, buildShutwind } from './embersounds.js';   /* the Crypt of Embers (Session 3618) */
@@ -359,6 +360,7 @@ const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn,
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
 def('deer_bleat', 0.35, 0.12, (v, t, p) => { tone(v, t, { type: 'triangle', f: 520 * p, to: 330 * p, dur: 0.26, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 900 * p, q: 2, dur: 0.2, a: 0.03, hump: 1, vol: 0.3 }); });
 lifeSounds(def, { tone, hiss, trem, filt });
+guardSounds(def, { tone, hiss });   /* its drum, and the poles put down (core/guardsounds.js; Session 3737) */
 ironSounds(def, { tone, hiss, trem, filt });   /* its hammer, its bells, its quays (core/ironsounds.js; Session 3568) */
 tableSounds(def, { tone, hiss, filt });   /* cups, plates, pages and dice (core/chatter.js; Session 3621) */
 deadSounds(def, { tone, hiss });   /* a blade turned on old boards; bones falling, stirring, rising (core/deadsounds.js; Session 3643) */
