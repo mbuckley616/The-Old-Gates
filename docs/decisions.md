@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### May a frozen merge job on GitHub be cancelled (local, 2026-12-27, 21:01 UTC; a tap on `decisions/3353`)
+**The question.** GitHub's automatic merge job hung in its first step for an hour and every finished piece waited behind it. A, cancel it (recommended);
+B, leave it.
+**Michael:** A, "Yes, cancel it."
+*What came of it:* the job came free by itself at 20:53 UTC, before his answer was read, so nothing was cancelled. It was asked of that one job: a session that finds
+another hung for more than ten minutes in GitHub's own checkout step puts it on his desk the same way.
+
 ### Who runs over Ironhaven's roofs (writers, 2026-12-26, 19:59 UTC; a tap with a note on `decisions/writers-11`; recorded 27 Dec, session 12)
 **The question.** The rooftop chase by night in Ironhaven: who runs? A, he is bait for a monster (recommended); B, she lights a fire to guide her missing
 husband home, and it draws a monster; C, she is a decoy while her brother steals food for the survivors of the burnt village.
