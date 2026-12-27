@@ -7,7 +7,7 @@ import { SURF } from './kit.js';
 import { laid, glass, backdrop, ships } from './coast-rooms-palace-light.js';
 import { flames, contacts, shafts } from './ironhaven-rooms-hall-light.js';
 
-export const K = { stone: 0xd9cbab, pale: 0xefe3c9, white: 0xf4ecda, dress: 0xe6d7b6, shade: 0xb9aa8a, gilt: 0xbe8638, gilt2: 0x966428, sea: 0x9fc3bd, sea2: 0x7ba9a8, deep: 0x2f6672, crimson: 0x86201f, wine: 0x6d1719, wood: 0x6b4527, wood2: 0x523319, walnut: 0x452a18, iron: 0x2f2d2b, copper: 0x9c5230, brass: 0xb08435, terra: 0xb8704e, night: 0x23395c, linen: 0xe9e0ca, soot: 0x3a332c, brick: 0x9c6446 };
+export const K = { stone: 0xd8bd97, pale: 0xe8cba4, white: 0xf1dcbd, dress: 0xe4cba6, sky: 0x86acd4, shade: 0xb9aa8a, gilt: 0xa8763a, gilt2: 0x80562a, sea: 0x9fc3bd, sea2: 0x7ba9a8, deep: 0x2f6672, crimson: 0x86201f, wine: 0x6d1719, wood: 0x6b4527, wood2: 0x523319, walnut: 0x452a18, iron: 0x2f2d2b, copper: 0x9c5230, brass: 0xb08435, terra: 0xb8704e, night: 0x23395c, linen: 0xe9e0ca, soot: 0x3a332c, brick: 0x9c6446 };
 const PI = Math.PI, P = SURF.plain;
 export const G4 = (n) => Array.from({ length: n }, (_, i) => i);
 
@@ -83,10 +83,11 @@ export class House extends Stage {
   doors(hw, h, o = {}) { for (const s of [-1, 1]) { this.ink(o.hex || K.white, SURF.wood, 0.04).bx(s > 0 ? 0.012 : -hw, s > 0 ? hw : -0.012, 0, h, 0, 0.09); for (const [a, b] of [[0.08, 0.36], [0.4, 0.68], [0.72, 0.95]]) { const x0 = s > 0 ? 0.14 : -hw + 0.12, x1 = s > 0 ? hw - 0.12 : -0.14; this.ink(K.gilt, P, 0.04).bx(x0, x1, a * h, b * h, 0.09, 0.105); this.ink(o.panel || K.sea, P, 0.03).bx(x0 + 0.05, x1 - 0.05, a * h + 0.05, b * h - 0.05, 0.1, 0.115); } this.ink(K.gilt, P, 0.03).d(s * 0.09, h * 0.38, 0.13, 0.035, 0.035, 0.09, 7); } this.solid(0, 0.02, hw, 0.09, 0, h, true); return this; }
   /* everything into the room's group; answers what the room hands back */
   finish(g, id, o = {}) {
-    const m = this.meshes || []; const lay = (M, name, cell) => { const q = laid(M, id + ':' + name, this, cell); g.add(q); return q; }; let shell = null; for (const [name, M, cell] of m) { if (!M.p.length) continue; const q = lay(M, name, cell); if (name === 'shell') shell = q; }
+    const m = this.meshes || []; let shell = null; for (const [name, M, cell, pick] of m) { if (!M.p.length) continue; const q = laid(M, id + ':' + name, pick ? { lamps: this.lamps.filter(pick), panes: this.panes.filter(pick), occ: [] } : this, cell); g.add(q); if (name === 'shell') shell = q; }
     if (this.cards.length) g.add(flames(this.cards)); if (this.glass.length) g.add(glass(this.glass)); if (this.under.length) g.add(contacts(this.under)); if (o.shafts) g.add(shafts(o.shafts)); if (o.sea !== false) g.add(backdrop());
     return { shell, fires: this.fires, sail: o.ways ? ships(g, o.ways, o.up) : null }; }
-  part(name, seed, cell) { (this.meshes || (this.meshes = [])).push([name, this.open(seed), cell]); return this; }
+  /* what is built from here on is one mesh; `pick` says which lights reach it, for one that nothing stands in the way of (a vault) */
+  part(name, seed, cell, pick) { (this.meshes || (this.meshes = [])).push([name, this.open(seed), cell, pick]); return this; }
 }
 export { topOf, SURF, PI };
 
@@ -101,7 +102,7 @@ export function greatStair(S, f, runner, ways) {
   S.side('z', Zf(T.a), f, T.x0, T.x1, 0, T.ceil, [{ c: 13.6, hw: 1.0, y0: 11, hs: 4, rise: 1, n: 8, win: true, pane: 0.5, day: 0.8 }], { hex: K.pale }); S.side('z', Zf(T.b), -f, T.x0, T.x1, 0, T.ceil, ways.end || [], { hex: K.pale, thick: ways.thick || 1.3 });
   /* the leaves of the door one came in by, stood open to a dark porch */
   S.put(T.x0 - 0.85, 0, Zf(13), PI / 2); S.doors(1.24, 4.3, { hex: K.wood, panel: K.wood2 }); S.put(0, 0, 0, 0);
-  S.coffers(T.x0, T.x1, lo, hi, T.ceil, 2.3, K.sea); for (const [ax, at, fc, u, v] of [['x', T.x0, 1, lo, hi], ['x', T.x1, -1, lo, hi], ['z', lo, 1, T.x0, T.x1], ['z', hi, -1, T.x0, T.x1]]) S.cornice(ax, at, fc, u, v, T.ceil - 0.26, 1.3);
+  S.coffers(T.x0, T.x1, lo, hi, T.ceil, 2.3, K.sky); for (const [ax, at, fc, u, v] of [['x', T.x0, 1, lo, hi], ['x', T.x1, -1, lo, hi], ['z', lo, 1, T.x0, T.x1], ['z', hi, -1, T.x0, T.x1]]) S.cornice(ax, at, fc, u, v, T.ceil - 0.26, 1.3);
   /* the string of gilt at the landing's height, and the foot of the wall */
   S.ink(K.shade, P, 0.04); for (const [x, s] of [[T.x0, 1], [T.x1, -1]]) for (const i of G4(9)) { const a = lo + (hi - lo) * i / 9, b = lo + (hi - lo) * (i + 1) / 9; if (s > 0 && a < Zf(13) + 1.7 && b > Zf(13) - 1.7) continue; S.bx(Math.min(x, x + s * 0.06), Math.max(x, x + s * 0.06), 0, 0.5, a, b); }
   S.tiles(T.x0, T.x1, lo, hi, 0, 1.18, K.pale, K.sea, K.deep, 0.45); S.star(12.6, 0.006, Zf(16.4), 2.2, 8, K.terra, K.crimson, K.white);

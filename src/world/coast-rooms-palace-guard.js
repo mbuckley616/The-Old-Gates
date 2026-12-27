@@ -16,7 +16,7 @@ const R = GUARD4, UP = { x: 21.1, z: R.z0 };
 const ROOF = { x: 441.6, y: 64, z: -165 - 176 };   /* where the stair's head opens on the roofs, in the region's own metres */
 
 function build(g, zone) {
-  const S = new House(zone, 3732); S.part('shell', 37320); S.put(0, 0, 0, 0); const st = 0xcdbb98, o = { hex: st, surf: SURF.slab };
+  const S = new House(zone, 3732); S.part('shell', 37320); S.put(0, 0, 0, 0); const st = 0xcdbb98, o = { hex: st, surf: SURF.stone };
   const door = { c: 0, hw: 0.95, y0: 0, hs: 2.1, rise: 0.95, n: 8, deep: 0.9, sill: false, ring: 0.28, trim: K.dress }, yard = [-4.4, 4.4].map((c) => ({ c, hw: 0.55, y0: 1.6, hs: 2.3, rise: 0.5, n: 6, win: true, pane: 0.8, day: 1.0, reach: 14, ring: 0.2, trim: K.dress })), sea = [-0.5, 4.2].map((c) => ({ c, hw: 0.85, y0: 2.4, hs: 4.3, rise: 0.85, n: 8, win: true, pane: 0.9, day: 1.4, reach: 18, trim: K.dress })), head = { c: UP.x, hw: 0.7, y0: R.deck, hs: 1.75, rise: 0.7, n: 8, deep: 1.3, sill: false, ring: 0.22, trim: K.dress };
   S.side('x', R.x0, 1, R.z0, R.z1, 0, R.top, [door, ...yard], o); S.side('x', R.x1, -1, R.z0, R.z1, 0, R.top, sea, o); S.side('z', R.z0, 1, R.x0, R.x1, 0, R.top, [head], { ...o, thick: 1.4 }); S.side('z', R.z1, -1, R.x0, R.x1, 0, R.top, [], o);
   S.put(R.x0 - 0.82, 0, 0, PI / 2).doors(0.94, 3.0, { hex: K.wood, panel: K.wood2 }); S.put(0, 0, 0, 0);
