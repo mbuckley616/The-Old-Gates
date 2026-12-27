@@ -51,11 +51,6 @@
    What rooms are furnished with (windows from inside, tables, casks, lanterns, a hearth’s fire) is `ironhaven-rooms-kit.js`.
    A piece edits neither `ironhaven.js`, `ironhaven-parts.js`, `game/jumps.js` nor another piece */
 import { G } from '../game/ctx.js';
-import { Zones, roomZone } from './collide.js';
-import { mapOf } from './mapmarks.js';
-import { TIERS } from './layout.js';
-import { GLOWS } from './cavedark.js';
-import { smooth, clamp } from '../core/util.js';
 import { BARRACKS } from './ironhaven-rooms-barracks.js';
 import { CHAPELROOM } from './ironhaven-rooms-chapel.js';
 import { EMBERS } from './ironhaven-rooms-embers.js';
@@ -71,7 +66,8 @@ import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 import { VAULTROOM } from './ironhaven-rooms-vault.js';
-import { setTreads, setFires } from './ironhaven-treads.js';
+import { openRooms, doors } from './roomkit.js';
+export { DAY, MOOD } from './roomkit.js';
 
 export const ROWS = [
   BARRACKS,
@@ -91,71 +87,9 @@ export const ROWS = [
   VAULTROOM,
 ];
 
-/* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light
-   as the key if it has `sun`. By lamplight: warm and low, a soft key from overhead that sets the furniture on the floor.
-   `fill` is how much of the light that goes with you there is. First guesses, all of them */
-export const MOOD = {
-  day: { amb: [0.62, 0.64, 0.66], ambI: 1.25, gnd: [0.24, 0.19, 0.14], fog: [0.05, 0.047, 0.043], fogD: 0.006, key: [0.86, 0.9, 1.0], keyI: 0.5, dir: [0.25, 0.9, 0.35], rim: [0.2, 0.2, 0.2], fill: 0.35 },
-  night: { amb: [0.6, 0.46, 0.34], ambI: 0.95, gnd: [0.22, 0.13, 0.07], fog: [0.032, 0.02, 0.012], fogD: 0.009, key: [1.0, 0.68, 0.38], keyI: 0.75, dir: [0.16, 0.96, 0.22], rim: [0.2, 0.14, 0.1], fill: 0.5 },
-};
-/* What it is like out of doors, for whatever in a room shows it (a pane, a shaft of light): `k` how light it is, 0 to 1; `sun`
-   how much sun comes in, 0 to 1; `col` the colour of the sky at a window, as light. Set each frame while you are in a room */
-export const DAY = { k: 1, sun: 1, col: new THREE.Vector3(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) };
-const NIGHT_SKY = [0.016, 0.024, 0.046], NOON = [1.0, 1.06, 1.12], LOW = [1.15, 0.72, 0.42];
-function outside() {
-  const s = G.sky, h = ((s.hour - 6) / 12) * Math.PI, d = DAY.dir.set(Math.cos(h), Math.sin(h) * 1.15, Math.sin(h) * 0.62 + 0.12).normalize();   /* the sun as render/sky.js has it, asked by the hour so that the first frame has it too */
-  const cloud = G.weather ? clamp(G.weather.now.cloud, 0, 1) : 0, up = smooth(-0.1, 0.22, d.y), low = 1 - smooth(0.05, 0.4, d.y);
-  DAY.k = up * (1 - 0.3 * cloud); DAY.sun = smooth(0.0, 0.16, d.y) * (1 - cloud) * (1 - cloud);
-  const c = [0, 1, 2].map((i) => NIGHT_SKY[i] + ((NOON[i] + (LOW[i] - NOON[i]) * low * (1 - cloud)) - NIGHT_SKY[i]) * DAY.k); DAY.col.set(c[0], c[1], c[2]);
-}
-const mix = (a, b, k) => a + (b - a) * k;
-const TREADS_OWN = new Set(['iron-embers', 'iron-vault']);   /* the two dungeons keep the floors they were laid with */
-/* the room as the game holds it (`G.rooms`; game/play.js, `showZone`) */
-class Room {
-  constructor(row) {
-    this.row = row; this.group = new THREE.Group(); this.group.name = row.id; this.group.visible = false;
-    this.name = row.name; this.door = row.door; this.at = { x: row.door.x, z: row.door.z }; this.stand = row.stand; this.air = row.air ?? 0.5; this.step = row.step; this.plan = row.plan; this.wake = row.wake; this.fill = 0.4;
-    this.day = { ...MOOD.day, ...(row.light && row.light.day) }; this.night = { ...MOOD.night, ...(row.light && row.light.night) };
-    this.light = { amb: [0, 0, 0], gnd: [0, 0, 0], fog: [0, 0, 0], key: [0, 0, 0], rim: [0, 0, 0], ambI: 1, fogD: 0, fogY: 0, keyI: 0, dir: new THREE.Vector3(0, 1, 0) };
-    this.out = null; this.set();
-  }
-  /* built the first time anyone goes in: a part of a second, behind the door’s dark */
-  raise() {
-    if (this.out) return; const { row } = this, t0 = performance.now(), out = this.out = row.build(this.group, Zones[row.id]) || {}; G.scene.add(this.group);
-    if (!TREADS_OWN.has(row.id)) { this.treads = setTreads(this.group, Zones[row.id]); setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
-    for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = row.id; G.fx[k].push(f); }
-    for (const l of out.glows || []) GLOWS.push({ zone: row.id, glow: true, dark: 1, reach: 14, r: 0.6, color: [1.0, 0.6, 0.28], ...l });   /* a light with no flame that the game draws: a wheel of candles, a lantern */
-    const own = (l) => (l || []).map((o) => ({ ...o, zone: row.id }));
-    G.emit('built', 'ironhaven', { spots: own(out.spots), chests: own(out.chests) });
-    this.ms = performance.now() - t0;
-  }
-  /* the light as the hour and the cloud have it. The key is one lamp: the sun while enough of it comes in, and the lamps’ own when it has gone, never both */
-  set() {
-    if (G.sky) outside(); const L = this.light, D = this.day, N = this.night, k = DAY.k;
-    for (const c of ['amb', 'gnd', 'fog', 'rim']) for (let i = 0; i < 3; i++) L[c][i] = mix(N[c][i], D[c][i], k);
-    for (const c of ['ambI', 'fogD']) L[c] = mix(N[c], D[c], k); this.fill = mix(N.fill, D.fill, k);
-    const sun = !!this.row.sun && DAY.sun > 0.02;
-    if (sun) { L.dir.copy(DAY.dir); const low = 1 - smooth(0.05, 0.4, DAY.dir.y); L.key[0] = 1; L.key[1] = 0.93 - 0.3 * low; L.key[2] = 0.8 - 0.45 * low; L.keyI = (D.sunI ?? 3.2) * DAY.sun; }
-    else { L.dir.fromArray(k > 0.5 ? D.dir : N.dir).normalize(); for (let i = 0; i < 3; i++) L.key[i] = mix(N.key[i], D.key[i], k); L.keyI = mix(N.keyI, D.keyI, k) * (this.row.sun ? 1 - smooth(0.0, 0.02, DAY.sun) : 1); }
-    if (this.out && this.out.shell) this.out.shell.castShadow = sun;
-  }
-  tick(p, dt) { this.set(); if (this.row.tick) this.row.tick(p, dt, this); }
-}
-/* every room is a zone from the moment the page loads, so a save made in one is known before anything is built */
-for (const r of ROWS) {
-  const Z = roomZone(r.id); Z.region = 'ironhaven'; if (r.roof) Z.roof = r.roof; if (r.zone) r.zone(Z); TIERS[r.id] = TIERS[r.id] || 3;
-  (G.rooms || (G.rooms = {}))[r.id] = new Room(r);
-  const m = mapOf('ironhaven'); (m.rooms || (m.rooms = {}))[r.id] = [r.door.x, r.door.z, r.within || 'Within ' + r.name.replace(/^The /, 'the ')];
-}
-/* the two spots of a room: at its door in the street, and inside */
-function doors(r) {
-  if (r.doors) return r.doors();
-  const d = r.door, o = r.spot || d, s = r.stand, l = r.leave || { x: s[0], z: s[1] };
-  return [
-    { id: r.id + ':in', zone: 'ironhaven', x: o.x, z: o.z, y: d.y, r: o.r || 1.7, label: r.enter || 'Go in: ' + r.name, door: true, act: (q, play) => play.enterZone(r.id, { x: s[0], z: s[1], yaw: s[2], y: s[3] || 0, name: r.name }) },
-    { id: r.id + ':out', zone: r.id, x: l.x, z: l.z, y: s[3] || 0, r: l.r || 1.7, label: r.exit || 'Go out to the street', door: true, act: (q, play) => play.enterZone('ironhaven', { x: d.x, z: d.z, yaw: d.yaw, y: d.y, name: r.street || 'Ironhaven' }) },
-  ];
-}
+/* the light a room has, its door's two spots and the rest of what makes one are `roomkit.js`'s since Session 3697, for the
+   Gilded Coast's rooms to be made by too */
+openRooms(ROWS, 'ironhaven', 'Ironhaven');
 export const ROOMS = {
   id: 'rooms', order: 16,
   get foes() { return ROWS.flatMap((r) => (r.foes ? r.foes() : [])); },   /* who fights you in one of them, each row with its own `zone` (the Crypt of Embers; Session 3618) */

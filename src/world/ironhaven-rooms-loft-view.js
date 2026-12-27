@@ -9,7 +9,7 @@
 import { G } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { U } from '../render/shared.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 
 const FAR = 24, SIZE = [2048, 860], TALL = 37, STALE = { hours: 0.5, cloud: 0.2, secs: 0.35 };
 const _p = new THREE.Vector3(), _f = new THREE.Vector3();
