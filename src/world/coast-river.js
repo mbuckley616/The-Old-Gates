@@ -9,7 +9,6 @@
    EACH RAFT is a floor that goes somewhere (world/deck.js), its id `coast:river:raft-<n>`, `barge-<n>` or `boat-<n>`. People to stand on
    one (piece 22) are given its `deck.world(x, y, z)` each frame; stalls’ counters face the way their awnings are low */
 import { nearFar } from './ironhaven-outside-kit.js';
-import { GLOWS } from './cavedark.js';
 import { shelter } from './shelter.js';
 import { Bank, chord, zAt, ground, paving, quays, bluff, side, gallery, gear, crane, nets, goods, gangway, tarring, painted, chandler, drying, cellar, stage, STAGE } from './coast-river-banks.js';
 import { STAIRS, CELL } from './coast-river-stairs.js';
@@ -32,8 +31,6 @@ function build(g, zone) {
     stage(B); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
   pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
   const m = market(g, zone); lit.push(...m.lit); 
-  /* until the city's lamps are lit for all (piece 26), the three lamps nearest to you throw their own light, as a cave's do */
-  for (const [x, y, z] of lit) if (y < 13 && Math.abs(z + 165) > 90) GLOWS.push({ zone: 'coast', id: 'coast:river:lamp', x, y: y - 0.7, z, r: 0.6, glow: true, color: [1, 0.6, 0.27] });
   
   const W = chord(...STAIRS.rock.x, -1), c = Math.cos(W.yaw), s = Math.sin(W.yaw), u = (CELL.x0 + CELL.x1) / 2, v = CELL.z0 + 0.7, tar = [[213, 19, -1], [312, 21, 1]].map(([x, d, dir]) => { const F = chord(x - 4, x + 4, dir, d), k = Math.cos(F.yaw), n = Math.sin(F.yaw); return { x: F.x + 2.6 * k + 0.4 * n, y: 3.25, z: F.z - 2.6 * n + 0.4 * k, r: 0.3, zone: 'coast' }; });
   const cx = W.x + u * c + v * s, cz = W.z - u * s + v * c;

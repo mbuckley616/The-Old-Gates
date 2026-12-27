@@ -10,7 +10,7 @@ const LEAST = 0.03, MOST = 0.13, STEP = 0.18, LOOK = 0.3;
 /* (out of doors, where the ground is no one floor at 0: `low` false leaves the last out, `floors` are the ones to set, and
    `only` the names of the meshes that are asked: world/coast-parts.js) */
 export function setTreads(group, zone, { low = true, floors = zone.floors, only = null } = {}) {
-  const T = [], bins = new Map(), key = (i, j) => (j + 512) * 1024 + i + 512;
+  const T = [], bins = new Map(), wide = new Set() /* the same squares by eights */, key = (i, j) => (j + 512) * 1024 + i + 512;
   group.updateMatrixWorld(true);
   group.traverse((m) => {
     if (!m.isMesh || m.isInstancedMesh || m.material.transparent || (only && !only.test(m.name))) return;
@@ -20,7 +20,7 @@ export function setTreads(group, zone, { low = true, floors = zone.floors, only 
       const ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], wx = q[6] - q[0], wy = q[7] - q[1], wz = q[8] - q[2], ny = uz * wx - ux * wz;
       if (ny < 0.004 || ny < 0.7 * Math.hypot(ny, uy * wz - uz * wy, ux * wy - uy * wx)) continue;   /* what looks up, and is no crumb: a tread, a board, a flag */
       const a = -(uy * wz - uz * wy) / ny, c = -(ux * wy - uy * wx) / ny, t = T.length / 9 | 0; T.push(q[0], q[2], q[3], q[5], q[6], q[8], a, c, q[1] - a * q[0] - c * q[2]);
-      for (let j = Math.floor(Math.min(q[2], q[5], q[8])); j <= Math.floor(Math.max(q[2], q[5], q[8])); j++) for (let k = Math.floor(Math.min(q[0], q[3], q[6])); k <= Math.floor(Math.max(q[0], q[3], q[6])); k++) { const b = bins.get(key(k, j)); if (b) b.push(t); else bins.set(key(k, j), [t]); }
+      for (let j = Math.floor(Math.min(q[2], q[5], q[8])); j <= Math.floor(Math.max(q[2], q[5], q[8])); j++) for (let k = Math.floor(Math.min(q[0], q[3], q[6])); k <= Math.floor(Math.max(q[0], q[3], q[6])); k++) { const b = bins.get(key(k, j)); if (b) b.push(t); else bins.set(key(k, j), [t]); wide.add(key(k >> 3, j >> 3)); }
     }
   });
   const E = 1e-3, drawn = (x, z, y, over = LOOK) => {
@@ -32,15 +32,19 @@ export function setTreads(group, zone, { low = true, floors = zone.floors, only 
     return top - y;
   };
   drawn.flat = []; for (let t = 0; t < T.length; t += 9) { const h = (k) => T[t + 6] * T[t + k] + T[t + 7] * T[t + k + 1] + T[t + 8], X = [T[t], T[t + 2], T[t + 4]], Z = [T[t + 1], T[t + 3], T[t + 5]], Y = [h(0), h(2), h(4)]; drawn.flat.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Math.min(...Y), Math.max(...Y)]); }
+  /* is anything drawn in the squares a floor lies in? A town has ten thousand floors, and stairs under a few of them (Session 3745) */
+  const near = (f) => { let any = false; for (let j = Math.floor(f.z - f.r - E) >> 3; !any && j <= Math.floor(f.z + f.r + E) >> 3; j++) for (let i = Math.floor(f.x - f.r - E) >> 3; i <= Math.floor(f.x + f.r + E) >> 3; i++) if (wide.has(key(i, j))) { any = true; break; } if (!any || f.r > 12) return any; for (let j = Math.floor(f.z - f.r - E); j <= Math.floor(f.z + f.r + E); j++) for (let i = Math.floor(f.x - f.r - E); i <= Math.floor(f.x + f.r + E); i++) if (bins.has(key(i, j))) return true; return false; };
   const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
   for (const f of [...floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
+    if (!near(f)) continue;
     const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = []; let cap = -1e9;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const lx = f.hx * 0.998 * (2 * i / (nx - 1) - 1), lz = f.hz * 0.998 * (2 * j / (nz - 1) - 1); if (f.in && !f.in(lx, lz)) continue;
       const h = slope ? y(lx, lz) : y, x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c; cap = Math.max(cap, h);
+      const d = drawn(x, z, h); if (!(d > -1)) continue;   /* (what is drawn is asked first: it is a look in a short list, and where nothing is drawn, as over most of a town's floors, the rest need not be asked at all; Session 3745) */
       if (Math.abs(zone.groundAt(x, z, h + 0.02) - h) > 0.004 || !zone.clearAt(x, z, h, 1, null, 0.25)) continue;   /* only where one can stand on it */
-      const d = drawn(x, z, h); if (d > -1) D.push(d);
+      D.push(d);
     }
     if (D.length < 12) continue; D.sort((a, b) => a - b); const mid = D[D.length >> 1]; let d = mid;
     if (slope) { const cut = D.slice(D.length * 0.05 | 0, Math.ceil(D.length * 0.95)); d = cut.reduce((a, b) => a + b, 0) / cut.length; } else if (D.filter((v) => Math.abs(v - mid) < 0.015).length < D.length * 0.65) continue;

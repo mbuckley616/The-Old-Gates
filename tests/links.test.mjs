@@ -1,0 +1,35 @@
+// Every jump-in opens: each one of the list, run after the last, stands the player where its row says, alive, on their feet and at
+// its hour. Every request for Michael's eyes is one of these links. A suite of its own since Session 3744, with nothing else in
+// it, because it grows with every place built: the rest of what is asked of the jump-ins is `jumps`.
+import { open, suite } from './lib/kit.mjs';
+
+const t = suite('links'), game = await open(), page = game.page;
+page.setDefaultNavigationTimeout(120000);
+const MINE = ['{"mark":"character"}', '{"mark":"world"}'];
+try {
+  await game.title();
+  // a save of the player's own, to prove that no jump-in reads or writes it
+  await page.evaluate((m) => { localStorage.setItem('og2.save.c', m[0]); localStorage.setItem('og2.save.w', m[1]); }, MINE);
+  await page.goto(game.url + '?jump=warden');
+  await page.waitForFunction(() => window.G && G.step && G.started, null, { timeout: 120000 });
+  await page.evaluate(() => { G.manual = G.testing = G.noDraw = true; G.run(10, 1 / 30); });
+  /* ten at a time, with a breath after each: all of them in one call left the browser no moment to let go of what the last one had
+     made, and the page climbed to 9.4 GB, near all a runner has (Session 3747) */
+  const all = [], every = await page.evaluate(() => G.jumps);
+  for (let at = 0; at < every.length; at += 10) all.push(...await page.evaluate(async (ids) => {
+    const { JUMPS } = await import('/src/game/jumps.js'), out = [];
+    for (const id of ids) {
+      const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
+      out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
+        hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ || p.mode === 'dive' /* or under water (dive-deep; Session 3614) */ });
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    return out;
+  }, every.slice(at, at + 10)));
+  const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
+  t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && all.length === every.length && bad.length === 0, JSON.stringify(bad));
+
+  const left = await page.evaluate(() => ({ c: localStorage.getItem('og2.save.c'), w: localStorage.getItem('og2.save.w'), errs: G.errs }));
+  t.check('not one of them touched the player’s own save, and nothing was thrown', left.c === MINE[0] && left.w === MINE[1] && left.errs.length === 0, JSON.stringify(left).slice(0, 400));
+} catch (e) { t.fail(e); console.log(e && e.stack); } finally { await game.close(); }
+t.done();
