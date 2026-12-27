@@ -119,11 +119,17 @@ const PALE = [0xb9ae98, 0xb1a690, 0xc0b6a1, 0xa99e8a];
 function church(up, low, Z, R) {
   const A = new Put(up, Z, 0, 0, 0), B = new Put(low, Z, 0, 0, 0); buildSpire(up, low, Z);   /* the tower: world/seaspire.js */
 
-  /* ---- the porch: its roof is a landing now, with steps up to it out of the water, and iron rings in its edge */
+  /* ---- the porch: its roof is a landing now, with steps up to it out of the water */
   B.box(-OUT - 1.6, (FOOT - 1) / 2, 0, 1.6, (1 - FOOT) / 2, 3.9, 0xa89d87, SURF.stone); A.box(-OUT - 1.6, LAND / 2, 0, 1.6, LAND / 2, 3.9, 0xa89d87, SURF.stone, { stand: true }); A.box(-OUT - 1.6, LAND - 0.08, 0, 1.68, 0.09, 3.98, 0xbab09a, SURF.slab, { solid: false });
   [1.15, 0.85, 0.55, 0.25, -0.05, -0.35, -0.65, -0.95].forEach((y, i) => { const b = 3.9 + 0.4 + i * 0.7; if (y > 0) A.box(-OUT - 2.2, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 2.2, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
-  A.box(-OUT - 2.85, LAND + 0.36, -2.6, 0.38, 0.36, 0.42, STONE[2], SURF.block, { stand: true });   /* a stone to step up to a ship's side by */
-  for (const b of [-2.7, 2.7]) { A.box(-OUT - 3.12, 1.2, b, 0.05, 0.12, 0.12, IRON, SURF.plain, { solid: false }); A.draw((M) => { M.ink(IRON); for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; M.box(-OUT - 3.22, 1.0 + Math.cos(t) * 0.2, b + Math.sin(t) * 0.2, 0.035, 0.05, 0.05); } }); }
+  /* no ship can lie here: its fallen stones stand out of the water all along the tower's seaward side, and there is nothing to tie to */
+  { const Q = rng('sea:town:awash'), V = [[-13.5, -8, 2.2, 1.5], [-16.8, -4, 1.4, 0.4], [-14.8, 1.5, 2.4, 2.1], [-12.6, 4.6, 1.2, 0.5], [-19, 5.5, 1.5, 0.5], [-14.2, 11.5, 2, 1.2], [-9.5, -12.5, 2.3, 1.7], [-12.4, -14.6, 1.3, 0.4], [-10, 17, 1.6, 0.7], [-18, 14, 1.8, 1], [2, -13.5, 2, 1.1], [-4, -17, 1.5, 0.4]];
+    for (const [u, v, r, y] of V) {
+      const [x, z] = at(u, v), n = 9, W2 = Array.from({ length: n }, () => Q.range(0.7, 1.25)), a0 = Q.range(0, 6), lx = Q.range(-0.4, 0.4) * r, lz = Q.range(-0.4, 0.4) * r, H = Array.from({ length: n }, () => Q.range(0.35, 1)), P = (k, i) => { k %= n; const [q, h, l] = T[i], a = a0 + k / n * 6.28319, w = q * W2[k] * (i & 1 ? 0.92 : 1.06); return [x + Math.cos(a) * w + lx * l, h > 0.1 ? 0.05 + (h - 0.05) * H[k] : h, z + Math.sin(a) * w + lz * l]; };
+      const T = [[r * 3.6, FOOT - 2.5, 0, low], [r * 2.6, -7, 0.1, low], [r * 1.6, -3.4, 0.4, low], [r * 1.25, -1.2, 0.7, low], [r * 0.95, 0.02, 0.9, low], [r * 0.5, y * 0.8, 1, up]];
+      for (let i = 1; i < T.length; i++) for (let k = 0; k < n; k++) { const M = T[i][3], q = Q(); M.ink(i > 4 ? (q < 0.45 ? 0x57554b : 0x656155) : q < 0.4 ? 0x414a38 : 0x53574a, SURF.plain, 0.15); const e = P(k, i - 1), f = P(k + 1, i - 1), c = P(k + 1, i), d = P(k, i); M.tri(e, d, c, 0.85, 1, 1); M.tri(e, c, f, 0.85, 1, 0.85); }
+      up.ink(0x6d685b, SURF.plain, 0.12); const top = [x + lx, y, z + lz]; for (let k = 0; k < n; k++) up.tri(P(k, 5), top, P(k + 1, 5));
+      Z.circle(x, z, r * 1.7, FOOT - 3, -4); Z.circle(x + lx * 0.7, z + lz * 0.7, r * 1.05, FOOT - 3, -0.6); Z.circle(x + lx, z + lz, r * 0.55, FOOT - 3, y * 0.55); const g = Z.floor(x + lx, z + lz, r * 0.75, r * 0.75, 0, (a, b) => y - Math.hypot(a, b) / r * y * 0.8); g.in = (a, b) => Math.hypot(a, b) < r * 0.75; } }
 
   /* ---- the church's own half that stayed: its walls and a piece of its roof, against the tower */
   const wall = 0xb4a98f, h = 3.3, hb = 5.2; for (const s of [-1, 1]) B.wall('a', s * hb, OUT - 0.2, 11, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone, [[6, 7.2, FOOT + 1, FOOT + 2.7], [8.6, 9.8, FOOT + 1, FOOT + 2.7]]); for (const s of [-1, 1]) B.wall('b', OUT + 0.3, s > 0 ? 1.7 : -hb, s > 0 ? hb : -1.7, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone);
@@ -204,23 +210,28 @@ function rest(M, Z, R) {
 }
 
 /* all of it: `M` draws what stands over the water, `Z` holds what is solid; what is under it is handed back as a mesher of its own (`low`) */
-/* a flat rock within sight of the tower, dry, 9 m across, with a slip to draw a rowing boat up: somebody is to camp on it (docs/story/the-sitters-lines.md, 2). Empty as yet */
-export const CAMP = (() => { const [x, z] = at(-34, -58); return { x, z, y: 1.2, r: 5, slip: -Math.PI * 0.5 }; })();
+/* a flat rock out along the line of the broken bridge, 220 m from the tower: where a ship ties up, and whence one swims. Somebody is to camp on it (docs/story/the-sitters-lines.md, 2):
+   a level top about 11 m across, a slip on the tower's side to draw a rowing boat up, and on its seaward side a ledge squared off for a ship to lie along, with two rings. Empty as yet */
+export const CAMP = (() => { const u = -2, v = 220, [x, z] = at(u, v); return { x, z, u, v, y: 1.9, r: 5.5, ledge: 8.6, half: 4.2, rings: 2.9 }; })();
 function camp(up, low, Z) {
   /* its outline at a height, broken and stepped: `n` corners, each its own way out */
-  const { x, z, y } = CAMP, n = 30, R = rng('sea:town:camp'), out = Array.from({ length: n + 1 }, (_, k) => 1 + 0.16 * Math.sin(k * 0.62 + 1) + R.range(-0.07, 0.07)), P = (k, q, h) => { k = (k % n + n) % n; const a = k / n * 6.28319, w = q * out[k] * (h < 0.9 && h > -20 ? 1 + 0.12 * fbm(k * 0.9, h * 0.55, 2, 61) : 1); return [x + Math.cos(a) * w, h + (h < -0.5 && h > -20 ? fbm(k * 0.7, q, 2, 63) * 0.9 : 0), z + Math.sin(a) * w]; };
-  const T = [[17, -23, low], [13, -15, low], [11.6, -14, low], [9.4, -7.5, low], [8.6, -6.8, low], [7.4, -1.6, low], [6.6, -1.1, low], [6.1, 0.1, low], [5.7, 0.45, up], [5.3, y, up]];
+  const { x, z, y, u: cu, v: cv } = CAMP, n = 30, R = rng('sea:town:camp'), out = Array.from({ length: n + 1 }, (_, k) => 1 + 0.16 * Math.sin(k * 0.62 + 1) + R.range(-0.07, 0.07)), P = (k, q, h) => { k = (k % n + n) % n; const a = k / n * 6.28319, w = q * out[k] * (h < 0.9 && h > -20 ? 1 + 0.12 * fbm(k * 0.9, h * 0.55, 2, 61) : 1); return [x + Math.cos(a) * w, h + (h < -0.5 && h > -20 ? fbm(k * 0.7, q, 2, 63) * 0.9 : 0), z + Math.sin(a) * w]; };
+  for (let k = 0; k <= n; k++) { const d = Math.abs((((k % n) / n * 6.28319 - Math.atan2(-0.8, -0.6)) % 6.28319 + 9.42478) % 6.28319 - 3.14159); if (d < 1) out[k] = 0.86; }
+  const T = [[19, -27, low], [14, -16, low], [12.6, -15, low], [10.4, -7.5, low], [9.6, -6.8, low], [8.5, -1.9, low], [7.7, -1.3, low], [7.2, -0.6, low], [6.9, 0.45, up], [6.3, y, up]];
   for (let i = 1; i < T.length; i++) for (let k = 0; k < n; k++) { const [q0, h0] = T[i - 1], [q1, h1, M] = T[i]; M.ink(h1 < 0.3 ? (R() < 0.4 ? 0x3c4634 : 0x4e5148) : R() < 0.3 ? 0x7f796b : 0x8e8778, SURF.plain, 0.2); const a = P(k, q0, h0), b = P(k + 1, q0, h0), c = P(k + 1, q1, h1), d = P(k, q1, h1); M.tri(a, d, c, 0.85, 1, 1); M.tri(a, c, b, 0.85, 1, 0.85); }
-  for (let k = 0; k < n; k++) { up.ink(0x8f8878, SURF.plaster, 0.02); const a = P(k, 5.3, y), b = P(k + 1, 5.3, y), c = P(k, 2.8, y), d = P(k + 1, 2.8, y); up.tri(a, c, d); up.tri(a, d, b); up.tri(c, [x, y, z], d); }
-  const f = Z.floor(x, z, 6.8, 6.8, 0, y); f.in = (a, b) => { const i = Math.floor(((Math.atan2(b, a) / 6.28319) % 1 + 1) % 1 * n), p = P(i, 5.3, y), q = P(i + 1, 5.3, y); return (q[0] - p[0]) * (z + b - p[2]) - (q[2] - p[2]) * (x + a - p[0]) >= -0.01; };
-  for (let k = 0; k < n; k += 2) { const a = P(k, 4.3, y), b = P(k, 5.6, y); Z.circle(a[0], a[2], 0.9, -22, y); Z.circle(b[0], b[2], 0.9, -22, -0.9); } Z.circle(x, z, 3.9, -22, y);
+  for (let k = 0; k < n; k++) { up.ink(0x8f8878, SURF.plaster, 0.02); const a = P(k, 6.3, y), b = P(k + 1, 6.3, y), c = P(k, 3.2, y), d = P(k + 1, 3.2, y); up.tri(a, c, d); up.tri(a, d, b); up.tri(c, [x, y, z], d); }
+  const f = Z.floor(x, z, 7.8, 7.8, 0, y); f.in = (a, b) => { const i = Math.floor(((Math.atan2(b, a) / 6.28319) % 1 + 1) % 1 * n), p = P(i, 6.3, y), q = P(i + 1, 6.3, y); return (q[0] - p[0]) * (z + b - p[2]) - (q[2] - p[2]) * (x + a - p[0]) >= -0.01; };
+  for (let k = 0; k < n; k += 2) { const a = P(k, 5.2, y), b = P(k, 6.9, y); Z.circle(a[0], a[2], 0.9, -22, y); Z.circle(b[0], b[2], 0.9, -22, -1.1); } Z.circle(x, z, 4.8, -22, y);
   /* the slip: worn flat, from its edge down under the water, toward the tower */
-  const d = Math.hypot(x, z), cx = -x / d, cz = -z / d, yaw = Math.atan2(-cz, cx), hx = 3.6, mid = 7.6, sx = x + cx * mid, sz = z + cz * mid, top = (l) => y - 0.03 - (l + hx) * 0.42; Z.floor(sx, sz, hx, 1.5, yaw, (l) => top(l));
+  const d = Math.hypot(x, z), cx = -x / d, cz = -z / d, yaw = Math.atan2(-cz, cx), hx = 4.4, mid = 9.2, sx = x + cx * mid, sz = z + cz * mid, top = (l) => y - 0.03 - (l + hx) * 0.42; Z.floor(sx, sz, hx, 1.5, yaw, (l) => top(l));
   for (let i = 0; i < 9; i++) { const l = -hx + (i + 0.5) * hx * 2 / 9, q = [sx + cx * l, sz + cz * l], h = top(l), M = h > 0.35 ? up : low; M.ink(h > 0.3 ? 0x7d7667 : 0x4b5143, SURF.plain, 0.08); const e = hx / 9 + 0.005, c8 = [[-e, -1], [e, -1], [e, 1], [-e, 1]].map(([a, b]) => [q[0] + cx * a - cz * b * 1.5, q[1] + cz * a + cx * b * 1.5, top(l + a)]), v = (i2, dn) => [c8[i2][0], c8[i2][2] - dn, c8[i2][1]]; M.quad(v(0, 0), v(3, 0), v(2, 0), v(1, 0)); for (const [a, b] of [[0, 1], [2, 3], [1, 2]]) M.quad(v(a, 0), v(b, 0), v(b, 2.6), v(a, 2.6), 1, 1, 0.7, 0.7); }
+  /* the ledge a ship lies along, and its rings */
+  const L = CAMP, A = new Put(up, Z, 0, 0, 0), B = new Put(low, Z, 0, 0, 0), m = cu - L.ledge / 2 - 1.5, hw = L.ledge / 2 - 1.5, t = y - 0.3; A.box(m, t / 2, cv, hw, t / 2, L.half, 0x8a8374, SURF.plain, { stand: true }); B.box(m, -4, cv, hw - 0.1, 4, L.half - 0.1, 0x4e5148, SURF.plain);
+  for (const o of [-1, 1]) { A.box(cu - L.ledge + 0.9, t + 0.16, cv + o * 3.5, 0.5, 0.18, 0.45, 0x7a7466, SURF.plain, { stand: true }); A.draw((M) => { M.ink(IRON); M.box(cu - L.ledge - 0.03, t - 0.35, cv + o * L.rings, 0.05, 0.12, 0.12); for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283; M.box(cu - L.ledge - 0.13, t - 0.55 + Math.cos(q) * 0.2, cv + o * L.rings + Math.sin(q) * 0.2, 0.035, 0.05, 0.05); } }); }
 }
 export function buildTown(M, Z) {
   const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); rest(low, Z, R); camp(M, low, Z); M.m.identity(); low.m.identity();
-  SPOTS.low = low; return 160;
+  SPOTS.low = low; return Math.hypot(CAMP.x, CAMP.z) + 18;   /* (as far as the flat rock) */
 }
 /* the way up for a check, down the slide and across: [u, v, height, by a jump]: from the steps in the water, by the porch, to the top */
 export const WAY = [[-OUT - 2.2, 4.3, 1.15], [-OUT - 1.8, 3.1, LAND], ...CLIMB];
