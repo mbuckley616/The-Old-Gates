@@ -362,7 +362,7 @@ export function respawn() {
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
-    setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });

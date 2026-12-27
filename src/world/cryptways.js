@@ -84,11 +84,17 @@ export function buildWays(out) {
   out.spots.push({ id: 'crypt-grille', zone: 'crypt', x: 0, z: R.z + 0.5, y: R.y, r: 1.7, label: LABEL.locked,
     when() { this.label = count('crypt_key') ? LABEL.key : LABEL.locked; return !flag('crypt_grille'); },
     act() { const at = { x: 0, y: R.y + 1.3, z: R.z }; if (!count('crypt_key')) { G.emit('note', LABEL.no); say('deny'); return; } take('crypt_key'); setFlag('crypt_grille'); say('crypt_grille', at); G.emit('save'); } });
-  /* the first rest: the door; and for one whose weapon is a bow, a sheaf of arrows on the floor by the bench to the right, because the twenty that were
-     laid on them are partly in the hall's three by now and there is nobody down here to sell more */
-  G.on('resting', (id) => { if (id !== FIRST.id || flag('crypt_shrine')) return; setFlag('crypt_shrine');
-    if ((ITEMS[S.c.equip.weapon] || {}).hand === 'bow') { drop({ k: 'chest:crypt-quiver:0', id: 'arrow', n: 15, x: 3.0, y: CRYPT.shrine.y, z: CRYPT.shrine.z + 2.2, zone: 'crypt', day: S.w.day }); Drops.sync(); }
-    G.emit('save'); });
+  /* one whose weapon is a bow and who is short of arrows finds what is wanting by the wayshrine each time they rest there or wake
+     there, and by the slab if they wake there: nobody sells any down here, and a bow with none is no weapon. It makes the quiver
+     up to a number and never past it, so it is no way to gather them. 48: a quick shot does three to the dead, and one who only
+     clicks spends 38 on the last two. Both numbers are first guesses */
+  out.sheaf = () => {
+    if ((ITEMS[S.c.equip.weapon] || {}).hand !== 'bow') return;
+    const lit = flag('crypt_shrine'), n = (lit ? 48 : 20) - count('arrow'), k = 'chest:crypt-quiver:0'; Drops.forget(k); if (n < 5) return;
+    drop({ k, id: 'arrow', n, x: lit ? 3.0 : 1.7, y: lit ? CRYPT.shrine.y : 0, z: lit ? CRYPT.shrine.z + 2.2 : -1.7, zone: 'crypt', day: S.w.day }); Drops.sync();
+  };
+  /* the first rest: the door */
+  G.on('resting', (id) => { if (id !== FIRST.id) return; const first = !flag('crypt_shrine'); setFlag('crypt_shrine'); out.sheaf(); if (first) G.emit('save'); });
 
   let of = null, a = 0, b = 0, wait = 0, going = false;
   const ease = (k) => k * k * (3 - 2 * k);
