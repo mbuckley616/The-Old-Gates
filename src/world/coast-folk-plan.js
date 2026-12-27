@@ -349,4 +349,4 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   stay('drunk', 'doze', [23.6, 5.2], slab(0, 0.1));
 }
 /* the Great Court's own fruit seller, inside the counter (Session 3797). The last of the table, so that nobody else's number moves */
-stay('stall3', 'sell', [7, 21.4], { x: 410.5, z: -430.85, yaw: S, y: Y }, { sells: 'coast-fruit' });
+stay('stall3', 'sell', [7, 21.4], { x: 410.5, z: -430.85, yaw: S, y: Y }, { sells: 'court-fruit' });

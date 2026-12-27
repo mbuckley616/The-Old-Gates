@@ -947,6 +947,21 @@ try {
   });
   t.check('one who only clicks loses to the Warden and to the sentinel, whether they swing all the way in or walk up first', clicks === 'warden wins,warden wins,sentinel wins,sentinel wins', clicks);
 
+  // the Warden's chains (his note of 27 Dec 2026; Session 3807): whoever takes the first swing and stays takes every one, for a third of a health bar at the least and never a full one; the last got past leaves him open; the first act's captain has none
+  const runs = await page.evaluate(async () => {
+    const W = await import('./src/actors/wardenchain.js'), was = G.noDraw, out = {}; G.noDraw = true; G.jump('warden'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = G.foes.find((o) => o.id === 'warden'); f.aggro();
+    for (const id in W.CHAINS) for (const past of [false, true]) {
+      if (p.down) p.down = null; p.felled = false; p.mode = 'move'; p.act = null; p.hp = p.hpMax; f.act = null; f.mode = 'move'; f.release(); f.vel.set(0, 0, 0); f.yaw = Math.PI; G.go(f.pos.x, f.pos.z + 3.2, 0); G.run(3, 1 / 60);
+      let n = 0, took = 0, last = null, hp = p.hp, open = false; f.begin(W.CHAINS[id][0], p, f.dist(p));
+      while (f.act && n++ < 500) { f.cool = 99; if (past && f.act.def.last && f.act !== last) p.pos.z += 9; if (f.act !== last) { if (last && p.hp < hp) took++; hp = p.hp; last = f.act; } G.run(1, 1 / 60); open = open || W.spent(f); if (p.down) break; }
+      if (p.hp < hp) took++; out[id + (past ? ' past' : '')] = [took === W.CHAINS[id].length, open, Math.round(100 * (1 - p.hp / p.hpMax))];
+    }
+    out.captain = W.chainPick({ ...f, type: 'act_warden' }, 1.5, p); G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
+    ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
+
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
     const { TOWER, towerAt } = await import('/src/world/roundtower.js'), { MOVES } = await import('/src/game/moves.js'), { strike } = await import('/src/game/combat.js'), was = G.noDraw, out = {}, of = (i) => G.foes.find((f) => f.id === 'roundtower:' + i), p = () => G.player; G.noDraw = true;
@@ -1551,6 +1566,16 @@ try {
     const m = A.asked(); G.go(m.x, m.z + 3); G.run(5, 1 / 30); out.gone = S.c.asked === null && marks() === n0; G.noDraw = was; out.bad = bad.join(' '); out.errs = G.errs.length; return out;
   });
   t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate asks first and then lists eight and an end, his face near the middle and over the page, and the view is given back as it was; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.first === 'I’m looking for a place.|Nothing.' && ways.list === 9 && ways.face[0] > 0.4 && ways.face[0] < 0.6 && ways.face[1] < ways.face[2] && ways.back && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
+
+  /* the stone in the ice (world/coast-scarp-ice-run.js; Session 3811): pressed far too soon it throws you and leaves you alive, however little was left; pressed as it
+     comes it goes through you, and then the move is had, the way out is open and the creature is gone for good */
+  const icy = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; G.jump('coast-ice-stone'); G.run(40, 1 / 30); const { IceRun: R } = await import('./src/world/coast-scarp-ice-run.js');
+    for (let i = 0; i < 90 && !R.on; i++) { if (G.prompt) G.tap('interact'); G.run(1, 1 / 30); } out.touched = R.on; out.moves = G.S.c.moves.join();
+    const run = (secs) => { let done = false; for (let i = 0; i < 300 && R.st === 'go'; i++) G.run(1); /* the last one is over */ const n = R.tries; for (let i = 0; i < 1500 && R.tries === n && R.st !== 'out'; i++) { const d = (p.pos.x - R.x - 1.55) / 13; if (!done && R.st === 'go' && R.dir > 0 && d < secs) { done = true; G.tap('dodge'); } else G.run(1); } };
+    p.hp = 5; run(1.1); out.soon = [R.tries, p.hp > 0 && !p.dead]; out.shut = R.place.wall.visible; run(0.25); out.water = R.st; G.run(200, 1 / 30); out.gone = !!G.S.w.flags['coast:scarp:ice:gone'] && R.st === 'gone' && !R.place.wall.visible; p.pos.set(-588, 84.7, -86); G.run(4, 1 / 30); out.ice = p.slick > 0; G.jump('deepwood'); G.run(4, 1 / 30); out.feet = !p.slick; G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the stone in the ice: too soon and it throws you and you live, in time and it goes through you; then turning to water is yours, the wall of ice is down, the creature is gone, and the ice is not under your feet in another country', icy.touched && icy.moves === 'uisce:dodge' && icy.soon.join() === '1,true' && icy.shut && icy.water === 'out' && icy.gone && icy.ice && icy.feet && !icy.errs, JSON.stringify(icy));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the

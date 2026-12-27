@@ -110,7 +110,9 @@ export function begin(o = {}) {
     let seen = null, how = '', cool = 0, left = opt.strikes, idle = 0;
     for (let i = 0; i < secs * 60 && !p.dead && !f.dead; i++) {
       const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); G.cam.yaw = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z));
-      const a = f.act, due = a && a.def.hit ? a.def.hit[0] / (a.rate || 1) - a.t : 9; let fwd = false, side = false, block = false;
+      /* a foe bent over its club after a chain is the moment after its blow, though the move is not over (`spent`,
+         actors/wardenchain.js): the fighter stood and watched it recover (Session 3807) */
+      const a = f.act && f.act.spent ? null : f.act, due = a && a.def.hit ? a.def.hit[0] / (a.rate || 1) - a.t : 9; let fwd = false, side = false, block = false;
       cool -= 1 / 60;
       if (a !== seen) { if (!a) left = opt.strikes; seen = a; const r = rnd(); how = !a ? '' : r < opt.roll ? 'roll' : r < opt.roll + opt.guard * 0.75 ? 'guard' : r < opt.roll + opt.guard ? 'parry' : 'take'; }
       /* a roll goes across the blow, not away from it: only a blow that reaches a rolling body is slipped. The game lets a

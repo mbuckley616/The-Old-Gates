@@ -76,7 +76,7 @@ const hairT = (y, a) => { const h = hairline(a); return HT * sm(h - 0.004, h + 0
 /* the face as relief on the skull, in metres out of it: what is broad and soft (the sockets, the brow's shelf, the
    cheekbones, the mound the mouth stands on, the chin). What is small and sharp is clay laid on after */
 function faceRelief(x, y) {
-  const ax = Math.abs(x), ex = ax - 0.0318; let d = 0;
+  const ax = Math.abs(x), ex = ax - 0.0318; if (ax >= 0.088) return 0; let d = 0;
   d -= 0.0115 * gs(ex, 0.0165) * gs(y - 1.6845, y > 1.6845 ? 0.0105 : 0.0078);
   d += 0.0072 * gs(y - (1.7005 + 0.003 * sm(0, 0.03, ax) - 0.0045 * sm(0.036, 0.066, ax)), 0.006) * sm(0.0, 0.014, ax) * sm(0.068, 0.042, ax);
   d -= 0.0035 * gs(ax - 0.0175, 0.006) * gs(y - 1.689, 0.008);
@@ -98,11 +98,11 @@ function dS(q, X, Y, Z) {
   const ax = Math.abs(x), zc = K3 < 0 ? K3 : 0, dz = z - zc, front = dz < 0, b = front ? zc - K2 : K3 - zc; let d;
   if (b < 1e-4) d = Math.hypot(Math.max(ax - K1, 0), dz);   /* behind the jaw's own back edge there is no head */
   else {
-    const n = K4, w = Math.pow(Math.abs(dz) / b, n), u = Math.pow(ax / K1, n), cs = front ? Math.sqrt(w / (u + w + 1e-12)) : 0, a = K1 * (1 - K5 * Math.pow(cs, 1.3));
-    const g = Math.pow(Math.pow(ax / a, n) + w, 1 / n), r = Math.hypot(ax, dz);
+    const n = K4, w = Math.pow(Math.abs(dz) / b, n), u = Math.pow(ax / K1, n), a = front ? K1 * (1 - K5 * Math.pow(Math.sqrt(w / (u + w + 1e-12)), 1.3)) : K1;
+    const g = Math.pow((front ? Math.pow(ax / a, n) : u) + w, 1 / n), r = Math.hypot(ax, dz);
     d = g < 0.02 ? -Math.min(a, b) : r * (1 - 1 / g);
     if (front && g > 0.5) d -= faceRelief(x / g, yc);
-    if (g > 0.5) d -= hairT(yc, Math.atan2(ax, -dz) * 57.29578);
+    if (g > 0.5 && yc > 1.6 /* (under all of HLINE) */) d -= hairT(yc, Math.atan2(ax, -dz) * 57.29578);
   }
   d *= 0.85;
   if (y > CROWN) { const e = y - CROWN; return d > 0 ? Math.hypot(d, e) : Math.max(d, e); }
@@ -118,18 +118,38 @@ function onHair(y, deg, out = 0) {
   return [x + nx / l * o, y + ny / l * o, z + nz / l * o];
 }
 
-function evalList(L, x, y, z) {
-  /* the cones of one run are one shape (the least of them), and that shape is then blended in: blended one by one
-     they swell where each meets the next */
-  let d = 1e9, gd = 1e9, gid = 0, gk = 0, gs = false;
-  for (let i = 0; i < L.length; i++) {
-    const q = L[i], di = q.t === 2 ? dS(q, x, y, z) : q.t ? dC(q, x, y, z) : dE(q, x, y, z);
-    if (q.g && q.g === gid) { if (di < gd) gd = di; continue; }
-    if (gid) d = gs ? -smin(-d, gd, gk) : smin(d, gd, gk);
-    if (q.g) { gid = q.g; gd = di; gk = q.k; gs = q.sub; } else { gid = 0; d = q.sub ? -smin(-d, di, q.k) : smin(d, di, q.k); }
+/* The blend at a point, of the shapes that reach a block (`Block`, below). The cones of one run are one shape (the least of
+   them), and that shape is then blended in: blended one by one they swell where each meets the next.
+   Most of what is asked is the hair's cones, thirty at a point, and most are too far off to touch it. A shape further off than
+   the blend is wide changes nothing, to the last bit; so a run of them is first held against the ball it lies in here, and then
+   each of its cones against its own, which costs a small part of asking it (Session 3815) */
+const W = 8;   /* a run in a block: 0 to 2 its ball's middle, 3 the ball's radius, 4 the blend, 5 which kind, 6 whether it cuts, 7 where the next begins */
+function evalList({ P, R, M }, x, y, z) {
+  let d = 1e9;
+  for (let o = 0, i = 0; o < R.length; o += W) {
+    const k = R[o + 4], t = R[o + 5], sub = R[o + 6] !== 0, end = R[o + 7]; let near;
+    if (t === 1) {
+      const far = (sub ? -d : d) + k + 1e-9, u = far + R[o + 3], ex = x - R[o], ey = y - R[o + 1], ez = z - R[o + 2];
+      if (u <= 0 || ex * ex + ey * ey + ez * ez >= u * u) { i = end; continue; }
+      near = far;
+      for (; i < end; i++) { const v = near + M[i * 4 + 3], fx = x - M[i * 4], fy = y - M[i * 4 + 1], fz = z - M[i * 4 + 2]; if (v <= 0 || fx * fx + fy * fy + fz * fz >= v * v) continue; const di = dC(P[i], x, y, z); if (di < near) near = di; }
+      if (near === far) continue;
+    } else { near = t === 0 ? dE(P[i], x, y, z) : dS(P[i], x, y, z); i = end; }
+    d = sub ? -smin(-d, near, k) : smin(d, near, k);
   }
-  if (gid) d = gs ? -smin(-d, gd, gk) : smin(d, gd, gk);
   return d;
+}
+/* the shapes of one block: `P` themselves, `M` each one's ball (four numbers), `R` the runs of them */
+function Block(P) {
+  const M = new Float64Array(P.length * 4), R = [];
+  P.forEach((q, i) => { if (q.t === 1) M.set([...q.m, q.R], i * 4); });
+  for (let i = 0, j; i < P.length; i = j) {
+    const q = P[i]; j = i + 1; if (q.g) while (j < P.length && P[j].g === q.g) j++;
+    const c = [0, 1, 2].map((a) => { let l = 1e9, h = -1e9; for (let n = i; n < j; n++) { l = Math.min(l, M[n * 4 + a]); h = Math.max(h, M[n * 4 + a]); } return (l + h) / 2; });
+    let r = 0; for (let n = i; n < j; n++) r = Math.max(r, Math.sqrt((M[n * 4] - c[0]) ** 2 + (M[n * 4 + 1] - c[1]) ** 2 + (M[n * 4 + 2] - c[2]) ** 2) + M[n * 4 + 3]);
+    R.push(...c, r + 1e-9, q.k, q.t, q.sub ? 1 : 0, j);
+  }
+  return { P, M, R: Float64Array.from(R) };
 }
 class Clay {
   constructor() { this.prims = []; this.g = 0; this.m = new THREE.Matrix4(); this.rot = new THREE.Matrix4(); this.stack = []; }
@@ -152,7 +172,7 @@ class Clay {
     const A = this.pt(a), B = this.pt(b), ba = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l2 = ba[0] * ba[0] + ba[1] * ba[1] + ba[2] * ba[2]; if (l2 < 1e-10) return this;
     const l = Math.sqrt(l2); if (Math.abs(ra - rb) > l * 0.95) { if (ra > rb) rb = ra - l * 0.95; else ra = rb - l * 0.95; }
     const rr = ra - rb, rm = Math.max(ra, rb) + k;
-    this.prims.push({ t: 1, a: A, ba, l2, rr, a2: l2 - rr * rr, il2: 1 / l2, ra, rb, k, sub,
+    this.prims.push({ t: 1, a: A, ba, l2, rr, a2: l2 - rr * rr, il2: 1 / l2, ra, rb, k, sub, m: mix(A, B, 0.5), R: l / 2 + Math.max(ra, rb) + 1e-9,
       lo: [0, 1, 2].map((i) => Math.min(A[i], B[i]) - rm), hi: [0, 1, 2].map((i) => Math.max(A[i], B[i]) + rm) });
     return this;
   }
@@ -173,13 +193,15 @@ class Clay {
 /* the clay asked at a point, quickly: the box it lies in is cut into blocks, and a block knows which shapes reach it */
 class Field {
   constructor(prims, bs = 0.07) {
-    this.bs = bs; this.map = new Map();
+    this.bs = bs; this.map = new Map(); this.key = -1; this.last = undefined;
     prims.forEach((q) => { const a = q.lo.map((v) => Math.floor(v / bs)), b = q.hi.map((v) => Math.floor(v / bs));
       for (let z = a[2]; z <= b[2]; z++) for (let y = a[1]; y <= b[1]; y++) for (let x = a[0]; x <= b[0]; x++) { const key = x + 512 + (y + 512) * 1024 + (z + 512) * 1048576; let L = this.map.get(key); if (!L) this.map.set(key, L = []); L.push(q); } });
-    this.none = [];
   }
-  list(x, y, z) { const bs = this.bs; return this.map.get(Math.floor(x / bs) + 512 + (Math.floor(y / bs) + 512) * 1024 + (Math.floor(z / bs) + 512) * 1048576) || this.none; }
-  at(x, y, z) { const L = this.list(x, y, z); return L.length ? evalList(L, x, y, z) : 1; }
+  at(x, y, z) {
+    const bs = this.bs, key = Math.floor(x / bs) + 512 + (Math.floor(y / bs) + 512) * 1024 + (Math.floor(z / bs) + 512) * 1048576;
+    if (key !== this.key) { let L = this.map.get(key); if (Array.isArray(L)) this.map.set(key, L = Block(L)); this.key = key; this.last = L; }   /* (the next point is most often in the same block) */
+    return this.last ? evalList(this.last, x, y, z) : 1;
+  }
 }
 
 const sdBox = (b, x, y, z) => { const qx = Math.max(b.lo[0] - x, x - b.hi[0]), qy = Math.max(b.lo[1] - y, y - b.hi[1]), qz = Math.max(b.lo[2] - z, z - b.hi[2]); return Math.max(qx, qy, qz); };
@@ -514,42 +536,44 @@ export function figureMade({ scale, detail, at, index }) {
   BEGUN[key] = { key, geo: g, work: [] };
 }
 const carving = ({ scale = 3, detail = 1, fine = false } = {}) => { const key = [scale, detail, fine].join(); let k = BEGUN[key]; if (!k) { k = BEGUN[key] = { key, geo: null, work: null }; k.work = carve({ scale, detail, fine }, k); } return k; };
+let CLAY = null;
 function* carve({ scale, detail, fine }, out) {
-  const prims = sculpt(); yield; const F = new Field(prims), boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
+  const F = CLAY || new Field(sculpt()); CLAY = detail ? F : null;   /* the plain one is made last, of the same clay */
+  yield; const boxes = BOXES(), parts = [], bh = BODY.h * (fine ? 1 : CUT.body);
   if (!fine) for (const b of boxes) b.h *= CUT[b.name];
   const f0 = (x, y, z) => Math.max(F.at(x, y, z), 0.004 - y);
   if (!detail) parts.push({ lo: BODY.lo, hi: BODY.hi, h: 0.042, f: f0 });
-  else {
-    boxes.forEach((b, i) => { parts.push({ lo: b.lo, hi: b.hi, h: b.h, under: boxes.slice(0, i), f: (x, y, z) => { let d = Math.max(f0(x, y, z), sdBox(b, x, y, z) + b.h * 1.01); for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + b.h * (b.h < 0.006 ? 0.8 : OVER))); return d; } }); });
-    parts.push({ lo: BODY.lo, hi: BODY.hi, h: bh, under: boxes, f: (x, y, z) => { let d = f0(x, y, z); for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + bh * OVER)); return d; } });
+  else {   /* (further than a cell outside its own cut a part has no corner, whatever the clay is there: it is not asked) */
+    boxes.forEach((b, i) => { parts.push({ lo: b.lo, hi: b.hi, h: b.h, under: boxes.slice(0, i), f: (x, y, z) => { let d = sdBox(b, x, y, z) + b.h * 1.01; for (let j = 0; j < i; j++) d = Math.max(d, -(sdBox(boxes[j], x, y, z) + boxes[j].h * 1.01 + b.h * (b.h < 0.006 ? 0.8 : OVER))); return d > b.h * 1.01 ? d : Math.max(f0(x, y, z), d); } }); });
+    parts.push({ lo: BODY.lo, hi: BODY.hi, h: bh, under: boxes, f: (x, y, z) => { let d = -1e9; for (const b of boxes) d = Math.max(d, -(sdBox(b, x, y, z) + b.h * 1.01 + bh * OVER)); return d > bh * 1.01 ? d : Math.max(f0(x, y, z), d); } });
   }
   const pos = [], nor = [], col = [], idx = [];
   for (const p of parts) {
-    const pad = p.h * 1.5, m = yield* nets(p.f, p.lo.map((v) => v - pad), p.hi.map((v) => v + pad), p.h), base = pos.length / 3, n = m.pos.length / 3, e = Math.min(p.h * 0.6, 0.004), keep = new Uint8Array(n), N = new Float32Array(n * 3);
+    const pad = p.h * 1.5, m = yield* nets(p.f, p.lo.map((v) => v - pad), p.hi.map((v) => v + pad), p.h), n = m.pos.length / 3, e = Math.min(p.h * 0.6, 0.004), keep = new Int32Array(n).fill(-1) /* each corner's number in the figure */, N = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       if (i % 48 === 47) yield;
-      let x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], gx, gy, gz, d0 = F.at(x, y, z);
-      keep[i] = d0 > -p.h * 0.25 && y > 0.006 ? 1 : 0;   /* a corner deep in the stone is the inside of a cut: nobody sees it */
+      let x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2], gx, gy, gz, d0 = F.at(x, y, z), seen = d0 > -p.h * 0.25 && y > 0.006;   /* a corner deep in the stone is the inside of a cut: nobody sees it, and nothing more is asked of it */
+      if (!seen && !(d0 > -p.h * 1.7 && y > 0.006)) continue;
       let gl = 1; const slope = () => { gx = F.at(x + e, y, z) - F.at(x - e, y, z); gy = F.at(x, y + e, z) - F.at(x, y - e, z); gz = F.at(x, y, z + e) - F.at(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; gl = Math.max(1, l / (2 * e)); };
       slope();
       /* where a part was cut off from its neighbour, the cut's first corners lie just inside the stone: each is brought
          out to the surface, so the cut's lip lies on the stone and is lit as it is, and no dark seam shows */
       if (d0 < -p.h * 0.25 && d0 > -p.h * 1.7 && y > 0.006) { const x0 = x, y0 = y, z0 = z; for (let it = 0; it < 3; it++) { const d = F.at(x, y, z) / gl; x -= gx * d; y -= gy * d; z -= gz * d; slope(); }
-        keep[i] = Math.abs(F.at(x, y, z)) / gl < p.h * 0.2 && Math.hypot(x - x0, y - y0, z - z0) < p.h * 2.2 ? 1 : 0; m.pos[i * 3] = x; m.pos[i * 3 + 1] = y; m.pos[i * 3 + 2] = z; }
+        seen = Math.abs(F.at(x, y, z)) / gl < p.h * 0.2 && Math.hypot(x - x0, y - y0, z - z0) < p.h * 2.2; if (!seen) continue; m.pos[i * 3] = x; m.pos[i * 3 + 1] = y; m.pos[i * 3 + 2] = z; }
       N[i * 3] = gx; N[i * 3 + 1] = gy; N[i * 3 + 2] = gz;
       const o1 = sat(F.at(x + gx * 0.012, y + gy * 0.012, z + gz * 0.012) / 0.012), o2 = sat(F.at(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04) / 0.04), o3 = sat(F.at(x + gx * 0.11, y + gy * 0.11 + 0.03, z + gz * 0.11) / 0.11);
       const ao = 0.3 + 0.7 * (0.3 * o1 + 0.4 * o2 + 0.3 * o3);
       /* where this part runs on under a finer one it is sunk a little into the stone, so the finer is the one seen:
          lying level with it, its coarse edge showed through as a row of teeth (across the chin, along the jaw) */
       if (p.under) { let k = 0; for (const b of p.under) k = Math.max(k, sat((-sdBox(b, x, y, z) - b.h * 2.2) / (p.h * 0.5))); if (k > 0) { const dn = k * Math.min(p.h * 0.3, 0.0035); x -= gx * dn; y -= gy * dn; z -= gz * dn; } }
-      pos.push(x * scale, y * scale, z * scale); nor.push(gx, gy, gz); col.push(ao, ao, ao);
+      keep[i] = pos.length / 3; pos.push(x * scale, y * scale, z * scale); nor.push(gx, gy, gz); col.push(ao, ao, ao);
     }
     for (let t = 0; t < m.tri.length; t += 3) {
-      let a = m.tri[t], b = m.tri[t + 1], c = m.tri[t + 2]; if (!keep[a] || !keep[b] || !keep[c]) continue;
+      let a = m.tri[t], b = m.tri[t + 1], c = m.tri[t + 2]; if (keep[a] < 0 || keep[b] < 0 || keep[c] < 0) continue;
       const ax = m.pos[a * 3], ay = m.pos[a * 3 + 1], az = m.pos[a * 3 + 2], ux = m.pos[b * 3] - ax, uy = m.pos[b * 3 + 1] - ay, uz = m.pos[b * 3 + 2] - az, vx = m.pos[c * 3] - ax, vy = m.pos[c * 3 + 1] - ay, vz = m.pos[c * 3 + 2] - az;
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, s = nx * (N[a * 3] + N[b * 3] + N[c * 3]) + ny * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + nz * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
       if (s < 0) { const q = b; b = c; c = q; }
-      idx.push(base + a, base + b, base + c);
+      idx.push(keep[a], keep[b], keep[c]);
     }
   }
   yield; if (detail) marks(F, scale, pos, nor, col, idx);
