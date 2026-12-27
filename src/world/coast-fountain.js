@@ -1,18 +1,15 @@
 /* The fountain that never ran (Session 3810; docs/story/the-sitters.md, row 3 of its table, his A of 27 Dec 2026): the place where water's
    jump is earned. A small square behind the Avenue's back row, under the mages' hill, with the best fountain in the city in
    it, which has always been dry. Its water stands in a cistern over the square and has to be let round by three gates on the roofs.
-   Where things stand is `-plan`, what is built `-build`, the water `-water`, what is done there `-play`, what the stone gives `-gift` */
-import { drain } from '../core/util.js';
+   Where things stand is `-plan`, what is built `-build`, the water `-water`, what is done there `-play`; what the stone gives is `earnStone`'s (game/earned.js) */
 import { paveSteps } from './coast-paving.js';
 import { mapMark } from './mapmarks.js';
-import { heightAt } from './land.js';
 import { smooth } from '../core/util.js';
-import { F, GATES } from './coast-fountain-plan.js';
+import { F } from './coast-fountain-plan.js';
 import { buildSquare } from './coast-fountain-build.js';
 import { buildWater } from './coast-fountain-water.js';
-import { Fountain, Ride } from './coast-fountain-play.js';
+import { Fountain } from './coast-fountain-play.js';
 
-void drain; void heightAt;
 const BOX = [168, 240, -500, -470];
 /* flat to three metres behind the terrace's face, and level on the terrace to the lane */
 function ground(x, z, h) {
@@ -31,7 +28,6 @@ export const FOUNTAIN = {
     return { lit: o.lit, lamps: o.lamps };
   },
   tick(dt, p, hour) { if (play) play.tick(dt, p, hour); },
-  mix(m) { return m; },
   jumps(kit) {
     const at = kit.facing, set = (...k) => { for (const q of k) kit.S.w.flags['coast:fountain:' + q] = true; };
     return {
@@ -41,4 +37,3 @@ export const FOUNTAIN = {
   },
 };
 mapMark('coast', 'The Dry Fountain', F.x, F.z, 'land', { small: true, at: 'at the dry fountain', near: 40 });
-export { Ride, GATES };

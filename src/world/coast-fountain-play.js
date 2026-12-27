@@ -15,12 +15,12 @@ import { HumanAnim } from '../actors/anim.js';
 import { dressed } from './ironhaven-folk-body.js';
 import { POSE, SEATED } from './ironhaven-folk-crowd.js';
 import { lookName } from './coast-folk-body.js';
-import { drawSpout, noSpout } from '../fx/spoutfx.js';
+import { drawSpout } from '../fx/spoutfx.js';
 import { KIT } from '../core/audio.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
 import { Y, F, GATES, DINE, WASH, HOPPER } from './coast-fountain-plan.js';
 import { SEATS, GATE } from './coast-fountain-build.js';
-import { gift } from './coast-fountain-gift.js';
+import { earnStone, hasMove } from '../game/earned.js';
 
 const ID = 'coast:fountain:', on = (k) => !!flag(ID + k), all = () => on('a') && on('b') && on('c'), REST = Y + F.steps[2][1], MID = REST + F.thick / 2;
 export const RIDE = { wait: 1.5, up: 2.1, over: 1.15, high: 48.3, most: 7 }, TURN = 2.8, WIND = 1.5;
@@ -98,7 +98,7 @@ export const Ride = {
   /* a speed for this step, that would bring the body where it should be by the end of it; walls stop it as they stop anybody */
   carry(p, x, y, z, dt) { const k = 1 / Math.max(dt, 1 / 120), c = (v, m) => clamp(v, -m, m); p.vel.x = c((x - p.pos.x) * k, 14); p.vel.z = c((z - p.pos.z) * k, 14); p.vel.y = c((y - p.pos.y) * k, 13) + 24 * dt; p.grounded = false; p.airT = 0; p.coyote = 0; p.softFall = true; p.gliding = false; },
   update(dt, p) {
-    if (!this.on) { if (this.fall !== undefined) { drawSpout(null, dt); if (G.t - this.fall > 4) { noSpout(); this.fall = undefined; } } return; }
+    if (!this.on) { if (this.fall !== undefined) { drawSpout(null, dt, 'fountain'); if (G.t - this.fall > 4) this.fall = undefined; } return; }
     if (p.dead || p.mode !== 'move' || p.seize || G.zone !== 'coast' || (this.t += dt) > RIDE.most) { this.end(p); this.fall = G.t; return; }
     const K = RIDE, u = this.t; this.fall = G.t;
     if (this.phase === 'wait') { /* a moment: brought to the middle of it, on one's own feet */
@@ -109,7 +109,7 @@ export const Ride = {
     if (this.phase === 'up' ? Math.hypot(p.pos.x - F.x, p.pos.z - F.z) > 2.5 : Math.hypot(p.pos.x - lx, p.pos.z - lz) > 14) { this.end(p); return; }
     if (this.phase === 'up') { this.carry(p, F.x, top, F.z, dt); if (G.t - (this.hiss || -9) > 0.2) { this.hiss = G.t; play('step_water', p.pos.x, p.pos.y, p.pos.z, 0.7, 0.6 + Math.random() * 0.2); } if (k >= 1 || (a > 1 && Math.abs(p.pos.y - top) > 2.5)) { this.phase = 'over'; this.t1 = u; this.sx = p.pos.x; this.sy = p.pos.y; this.sz = p.pos.z; } }
     else if (this.phase === 'over') { const q = clamp((u - this.t1) / K.over, 0, 1), s = smooth(0, 1, q); this.carry(p, this.sx + (lx - this.sx) * s, this.sy + 0.9 * Math.sin(Math.PI * q) * (1 - q) - (this.sy - DINE.y - 0.15) * q * q, this.sz + (lz - this.sz) * s, dt); if (q >= 1) { this.done = true; this.end(p); p.vel.set(0, -1, 0); G.emit('fountain'); return; } }
-    this.at = { x: F.x, z: F.z, base: REST + F.thick, top: this.phase === 'up' ? p.pos.y : Math.max(REST + 2.4, K.high - 9 * (u - this.t1)) }; drawSpout(this.at, dt);
+    this.at = { x: F.x, z: F.z, base: REST + F.thick, top: this.phase === 'up' ? p.pos.y : Math.max(REST + 2.4, K.high - 9 * (u - this.t1)) }; drawSpout(this.at, dt, 'fountain');
   },
 };
 
@@ -122,7 +122,10 @@ export class Fountain {
     for (const q of this.gates) addSpot({ id: ID + 'gate:' + q.id, zone: 'coast', x: q.x, z: q.z, y: q.y, r: 1.9, label: q.label, when: () => !on(q.id) && !this.hold, act: () => this.wind(q) });
     addSpot({ id: ID + 'stone', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Look at the round stone', when: () => !on('turned') && !all() && !this.hold, act: () => { G.emit('note', 'It lies face down. Something is cut on the underside.'); say('deny'); } });
     addSpot({ id: ID + 'turn', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.7, label: 'Put your back to the stone', when: () => !on('turned') && all() && this.stone.up > 0.9 && !this.hold, act: () => this.turn() });
-    addSpot({ id: ID + 'touch', zone: 'coast', x: F.x, z: F.z, y: REST, r: 2.5, label: 'Touch the stone', when: () => on('turned') && this.stone.k >= 1 && !this.hold && !Ride.on, act: () => this.touch() });
+    /* what it gives is water's jump (game/earned.js); had already, there is still the ride */
+    const lies = () => on('turned') && this.stone.k >= 1 && !this.hold && !Ride.on, y = REST + F.thick, had = () => hasMove('uisce', 'jump');
+    earnStone({ id: 'stone:fountain', zone: 'coast', x: F.x, z: F.z, y, r: 2.5, move: 'uisce:jump', bare: true, parent: g, off: () => !lies() || had(), when: all, then: () => Ride.begin(G.player) });
+    addSpot({ id: ID + 'again', zone: 'coast', x: F.x, z: F.z, y, r: 2.5, label: 'Touch the stone', when: () => lies() && had(), act: () => { say('heal', G.player.pos); Ride.begin(G.player); } });
     addSpot({ id: ID + 'latch', zone: 'coast', x: GATE.x, z: GATE.z, y: Y, r: 1.9, label: 'Open the gate', when: () => !on('gate') && G.player.pos.x > 223.5, act: () => { if (G.player.pos.x > GATE.x) { G.emit('note', 'It is latched on the other side.'); say('deny'); } else { setFlag(ID + 'gate'); say('door', G.player.pos); } } });
   }
   /* one's hands on a thing for as long as it takes. It lets go by the clock, and at once if anything else has you */
@@ -130,7 +133,6 @@ export class Fountain {
   loose() { const p = G.player; if (this.hold && p.pose === this.hold.pose) p.pose = null; this.hold = null; }
   wind(q) { const p = G.player; setFlag(ID + q.id); G.emit('save'); play('ftn_wheel', q.x, q.y + 1, q.z, 1); const pose = (P) => { const a = (this.hold ? this.hold.t : 0) * 4.4; P.rw = P.lw = 1; P.rh.set(0.16 + Math.cos(a) * 0.12, 1.12, -0.42 + Math.sin(a) * 0.12); P.lh.set(-0.16 - Math.cos(a) * 0.12, 1.12, -0.42 - Math.sin(a) * 0.12); P.rd.set(0, -0.2, -1); P.lean = 0.14; P.twist = Math.sin(a) * 0.1; }; this.grip(WIND, pose, p.pos.x, p.pos.z, q.x, q.z); this.rushT = G.t + 0.9; this.rushAt = q; }
   turn() { const p = G.player; setFlag(ID + 'turned'); play('ftn_stone', F.x, MID, F.z, 1.4); const a = Math.atan2(p.pos.z - F.z, p.pos.x - F.x), r = F.stone + 0.36, x = F.x + Math.cos(a) * r, z = F.z + Math.sin(a) * r; this.stone.axis = _v.set(Math.sin(a), 0, -Math.cos(a)).clone(); const pose = (P) => { const u = this.hold ? this.hold.t : 0, e = smooth(0.1, 0.5, u) * (1 - smooth(2.2, 2.7, u)); P.rw = P.lw = 1; P.rh.set(0.24, 0.98 + 0.2 * Math.sin(u * 0.8), 0.22 * e - 0.1); P.lh.set(-0.24, 0.98 + 0.2 * Math.sin(u * 0.8), 0.22 * e - 0.1); P.rd.set(0, -0.4, 0.8); P.crouch = 0.5 * e; P.lean = -0.18 * e; P.head = -0.1; }; this.grip(TURN, pose, x, z, F.x + Math.cos(a) * 9, F.z + Math.sin(a) * 9); }
-  touch() { const p = G.player; gift({ x: F.x, y: REST + F.thick, z: F.z }); Ride.begin(p); void p; }
   tick(dt, p, hour) {
     const d = Math.hypot(p.pos.x - F.x, p.pos.z - F.z); if (G.zone !== 'coast') { this.loose(); Ride.end(p); return; } if (d > 160 && !this.fresh) { this.loose(); if (Ride.on) Ride.end(p); return; } const first = this.fresh; this.fresh = false;
     /* whoever holds the wheel */
