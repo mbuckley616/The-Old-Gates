@@ -25,13 +25,24 @@ const SLABS = [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 
 const STEPS = [[7.4, GATE.sill], ...[0, 1, 2, 3].map((i) => [8.5 + i * 1.1, 216.16 - i * 0.44]), [15.5, 214.4], ...Array.from({ length: 9 }, (_, i) => [16.6 + i * 0.95, 213.96 - i * 0.44])], C = 2;
 export const COST = {};
 
-/* a seeded number for a thing's looks and nothing else */
-function rings(zone) {
-  RINGS.forEach(([r0, r1, d0, deep, , , gone], i) => {
-    const mid = (r0 + r1) / 2, cy = GATE.cy, out = (a) => gone && gone.some(([g0, g1]) => a > g0 && a < g1), top = (u) => (Math.abs(u) >= r1 ? cy : cy + Math.sqrt(r1 * r1 - u * u)), under = (u) => (Math.abs(u) >= r0 ? -1e9 : cy + Math.sqrt(r0 * r0 - u * u));
-    const n = Math.ceil(r1 * 2 / 1.2), w = r1 * 2 / n, held = (u) => { const y = (top(u) + (Math.abs(u) < r0 ? under(u) : cy)) / 2; return !out(Math.PI - Math.atan2(y - cy, u)); };
-    for (let k = 0; k < n; k++) { const u = -r1 + (k + 0.5) * w; if (!held(u)) continue; const p = F(u, 0, d0 + deep / 2), t = Math.min(top(u - w / 2), top(u + w / 2)); zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, under(u), t - 0.45); }
-    const p = F(0, 0, d0 + deep / 2), f = zone.floor(p[0], p[2], r1, deep / 2, F.yaw, (lx) => top(lx)); f.in = (lx) => held(lx) && Math.abs(lx) < mid + (r1 - r0) * 0.42;
+/* an upright band of a ring, made solid: in columns, each in as many lengths as the stone has there (a break in it is a break),
+   and a floor along whatever of it faces up. `out(a)`: is it broken away at an angle from the right */
+function band(zone, r0, r1, d0, deep, out, floor = true) {
+  const cy = GATE.cy, n = Math.ceil(r1 * 2 / 1.1), w = r1 * 2 / n, low = foot - 1, q = 0.4;
+  const spans = (u) => { const L = []; let a = null; if (Math.abs(u) >= r1) return L; for (let y = low; ; y += q) { const r = Math.hypot(u, y - cy), on = r > r0 && r < r1 && !(out && out(Math.atan2(y - cy, u))); if (on && a === null) a = y; if (!on && a !== null) { L.push([a - q / 2, y - q / 2]); a = null; } if (y > cy + r1) break; } return L; };
+  for (let k = 0; k < n; k++) { const u = -r1 + (k + 0.5) * w, p = F(u, 0, d0 + deep / 2); for (const [a, b] of spans(u)) if (b - a > 0.6) zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, a <= low ? -1e9 : a, b - 0.5); }
+  if (!floor) return;
+  const N = Math.ceil(r1 * 2 / 0.3), T = [new Float32Array(N + 1).fill(-1e9), new Float32Array(N + 1).fill(-1e9)]; for (let i = 0; i <= N; i++) { const u = -r1 + i * 2 * r1 / N, L = spans(u).reverse(); L.slice(0, 2).forEach(([, b], k) => { const y = cy + Math.sqrt(Math.max(0, r1 * r1 - u * u)); T[k][i] = k === 0 && b > y - 0.6 ? y : b; }); }
+  const p = F(0, 0, d0 + deep / 2); for (const t of T) if (t.some((y) => y > low + 2)) { const f = zone.floor(p[0], p[2], r1, deep / 2, F.yaw, (u) => { const g = (u + r1) / (2 * r1) * N, i = Math.max(0, Math.min(N - 1, Math.floor(g))), a = t[i], b = t[i + 1]; return Math.abs(a - b) > 3 ? (g - i < 0.5 ? a : b) : a + (b - a) * (g - i); }); f.in = (u) => t[Math.max(0, Math.min(N, Math.round((u + r1) / (2 * r1) * N)))] > low; }
+}
+function rings(S, zone) {
+  RINGS.forEach(([r0, r1, d0, deep, a0, a1, holes], i) => {
+    /* a break goes from joint to joint, as the ring's own blocks are laid (`sweep`) */
+    const mid = (r0 + r1) / 2, n = Math.round((a1 - a0) * mid / 3.6), at = (k) => a0 + (a1 - a0) * k / n, gone = holes && holes.map(([g0, g1]) => { const K = [...Array(n).keys()].filter((k) => at(k + 0.5) > g0 && at(k + 0.5) < g1); return [at(K[0]), at(K[K.length - 1] + 1)]; });
+    band(zone, r0, r1, d0, deep, gone && ((a) => gone.some(([g0, g1]) => PI - a > g0 && PI - a < g1)));
+    /* the back of a break in it, and what closes the way between it and the next: nobody gets in behind the gate */
+    for (const [g0, g1] of gone || []) { S.ink(0x8a887c); const back = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, d); }; S.sweep(back, g0 * mid - 0.5, g1 * mid + 0.5, 3.6, [[r0, d0 + deep, 0.5], [r0, d0 + deep - 2, 0.6], [r1 - 1, d0 + deep - 2, 0.7], [r1 - 1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]], { jit: 0 }); band(zone, r0, r1 - 1, d0 + deep - 2, 2, (a) => !(PI - a > g0 && PI - a < g1)); }
+    const nx = RINGS[i + 1]; if (nx) band(zone, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false);
   });
 }
 function slabs(zone) {
@@ -46,28 +57,29 @@ function court(S, W, zone) {
   STEPS.forEach(([r, y], i) => {
     const r0 = i ? STEPS[i - 1][0] : 0, below = i + 1 < STEPS.length ? STEPS[i + 1][1] : y - 5;
     for (let k = 0; k < n; k++) { const a = PI * k / n, b = PI * (k + 1) / n; S.quad(D(a, r0, y), D(b, r0, y), D(b, r, y), D(a, r, y), [a * r, r0], [b * r, r0], [b * r, r], [a * r, r], 1); S.quad(D(a, r, y), D(b, r, y), D(b, r, below), D(a, r, below), [a * r, 0], [b * r, 0], [b * r, 0.5], [a * r, 0.5], 0.8); }
+    { const P = []; for (let k = 0; k <= 16; k++) { const q = D(PI * k / 16, r - 0.1, 0); P.push([q[0], q[2]]); } zone.prism(P, -1e9, y - 0.5); }   /* and it is stone right through: nobody swims in under it */
     /* its back, where it meets the rings */
     S.quad(D(0, r, y), D(PI, r, y), D(PI, r, below - 0.01), D(0, r, below - 0.01), [-r, y], [r, y], [r, below], [-r, below], 0.6);
     /* a line of the writing along each edge: which of them are dry is what the hour is */
     if (i && i < 11) W.strip((s, w) => D(PI - s / r, r - 0.34 + w * 0.15, y + 0.03), 0, PI * r, 0.15, 0.3, 1.25, { step: 1.2 });
   });
-  const R = STEPS[STEPS.length - 1][0], c = F(0, 0, C - R / 2), f = zone.floor(c[0], c[2], R, R / 2, F.yaw, (x, z) => { const r = Math.hypot(x, z + R / 2), s = STEPS.find((q) => r <= q[0]); return s ? s[1] : -50; }); void f;
+  const R = STEPS[STEPS.length - 1][0], c = F(0, 0, C - R / 2), f = zone.floor(c[0], c[2], R, R / 2, F.yaw, (x, z) => { const r = Math.hypot(x, z + R / 2), s = STEPS.find((q) => r <= q[0]); return s ? s[1] : -50; }); f.in = (x, z) => Math.hypot(x, z + R / 2) < R;
   const q = F(0, 0, 9); zone.floor(q[0], q[2], 1.75, 7.2, F.yaw, GATE.sill);
   S.block(F, -1.75, 1.75, GATE.sill - 3, GATE.sill, C - 0.1, 14.2, 0.8);
 }
 /* what has come down: a ring that lay round the court, broken, its crest covered at middle water; and lengths of the great rings lying where they fell */
 function fallen(S, W, zone, M) {
-  const cut = (a) => (a > 0.98 && a < 1.32) || (a > 2.2 && a < 2.36), at = (s, r, d) => { const a = PI - s / 27; return F(Math.cos(a) * (27 + r), 215.05 - d, C - Math.sin(a) * (27 + r)); }; S.ink(0xa5a294);
+  const cut = (a) => (a > 0.98 && a < 1.32) || (a > 2.2 && a < 2.36), at = (s, r, d) => { const a = PI - s / 27; return F(Math.cos(a) * (27 + r), 214.4 - d, C - Math.sin(a) * (27 + r)); }; S.ink(0xa5a294);
   S.sweep(at, 0.1 * 27, 3.04 * 27, 3.4, [[-1.6, 7, 0.5], [-1.6, 0.3, 0.7], [-1.3, 0], [1.3, 0], [1.6, 0.3], [1.6, 7, 0.8]], { jit: 0.2, fine: 2, skip: (s) => cut(s / 27), each(i, a, b, jr, jd) {
     W.lane = 80; W.strip((s, w) => at(s, w * 0.72 + jr, jd - 0.04), a, b, 0.72, 0.5, 1.3, { step: 1.5 });
-    for (const m of [a + (b - a) * 0.25, a + (b - a) * 0.75]) { const t = PI - m / 27, p = at(m, jr, 0), y = 215.05 - jd; zone.box(p[0], p[2], (b - a) / 4 + 0.05, 1.6, F.yaw + t - PI / 2, -1e9, y - 0.45); zone.floor(p[0], p[2], (b - a) / 4 + 0.05, 1.6, F.yaw + t - PI / 2, y); }
+    for (const m of [a + (b - a) * 0.25, a + (b - a) * 0.75]) { const t = PI - m / 27, p = at(m, jr, 0), y = 214.4 - jd; zone.box(p[0], p[2], (b - a) / 4 + 0.05, 1.6, F.yaw + PI / 2 - t, -1e9, y - 0.45); zone.floor(p[0], p[2], (b - a) / 4 + 0.05, 1.6, F.yaw + PI / 2 - t, y); }
   } });
   /* [u, d, turn, how much of it is over the water at its head, how long, its size]: a length of a ring, laid down on its back and aslant */
   for (const [u, d, turn, y, slope, len, k] of [[-46, -9, 0.5, 217.6, 0.17, 17, 1], [33, -14, -0.75, 216.2, -0.12, 11, 0.8], [-27, -22, 1.9, 214.9, 0.1, 9, 0.7]]) {
     const c = Math.cos(turn), n = Math.sin(turn), hw = 3.9 * k, P = (s, r, o) => { const q = (s - len / 2), bow = q * q / 90; return F(u + q * c - (r + bow) * n, y + q * slope - o, d + q * n + (r + bow) * c); };
     S.ink(0xb2af9f); S.sweep(P, 0, len, 3.6 * k, [[-hw, 9, 0.5], [-hw, 0.5, 0.7], [-hw + 0.5, 0], [-1.5 * k, 0], [-1.4 * k, 0.4, 0.7], [1.4 * k, 0.4, 0.7], [1.5 * k, 0, 0.7], [hw - 0.5, 0], [hw, 0.5], [hw, 9, 0.8]], { jit: 0.3, fine: 2, each(i, s0, s1, jr, jd) {
       if (i % 3 !== 1) W.strip((s, w) => P(s, w * 1.1 * k, 0.36 + jd), s0, s1, 1.1 * k, 0.6 * k, 0.4, { step: 1.2 });
-      const m = (s0 + s1) / 2, p = P(m, jr, 0), ya = F.yaw - turn - (m - len / 2) / 45, h = p[1] - jd; zone.box(p[0], p[2], (s1 - s0) / 2 + 0.1, hw - 0.1, ya, -1e9, h - 0.75); zone.floor(p[0], p[2], (s1 - s0) / 2 + 0.1, hw - 0.1, ya, (lx) => h + lx * slope);
+      const m = (s0 + s1) / 2, p = P(m, jr, 0), ya = F.yaw + turn + (m - len / 2) / 45, h = p[1] - jd; zone.box(p[0], p[2], (s1 - s0) / 2 + 0.1, hw - 0.1, ya, -1e9, h - 0.75); zone.floor(p[0], p[2], (s1 - s0) / 2 + 0.1, hw - 0.1, ya, (lx) => h + lx * slope);
     } });
   }
   const R = rng('greatgate:lake'); for (const [u, d, r, h] of [[-53, 8, 4, 2.4], [56, 9, 5, 3], [-33, 3, 3, 1.4], [40, 1, 3.4, 1.6], [61, 2, 2.6, 1.1]]) { const p = F(u, 0, d), pts = outline(R, p[0], p[2], r, r * 0.86, 9, 0.12), y = W0 + h; M.ink(0x9c8877, SURF.plaster, 0.2); mass(M, R, pts, foot - 1, y, { bands: 3, wet: 216.4, foot: 0.6, rough: 0.3, cap: 0x7d8050 }); zone.prism(grow(pts, 0.3), -1e9, y - 0.45); floorIn(zone, pts, y); }
@@ -111,7 +123,7 @@ function green(g, zone) {
 export function buildGate(g, zone) {
   const { S, W } = greatGate(F, { cy: GATE.cy, glyph: 0.62, power: 1.15, seed: 37121, fade: [1.25, 0.9, 0.55, 0.03, 0.26], rings: RINGS, slabs: SLABS,
     slit: { hw: 1.7, y0: GATE.sill, y1: W0 + 29, deep: 14, shaft: true }, sign: { y: W0 + 37, r: 4.6 } }), M = new Mesher(3788);
-  rings(zone); slabs(zone); court(S, W, zone); fallen(S, W, zone, M);
+  rings(S, zone); slabs(zone); court(S, W, zone); fallen(S, W, zone, M);
   /* the dark within the innermost ring, behind the slabs, and the end of the slit */
   S.ink(0x3a403f, 2); { const r = 13.6, N = 24, P = (a) => F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, 11.4); for (let i = 0; i < N; i++) { const a = i / N * 2 * PI, b = (i + 1) / N * 2 * PI; S.tri(P(a), P(b), F(0, GATE.cy, 11.4), [Math.cos(a) * r, Math.sin(a) * r], [Math.cos(b) * r, Math.sin(b) * r], [0, 0], 1); } }
   { const p = F(0, 0, 14.6); zone.box(p[0], p[2], 2.2, 0.6, F.yaw, -1e9, W0 + 80); const q = F(0, 0, 2.4); zone.box(q[0], q[2], 2.6, 1.5, F.yaw, W0 + 29, W0 + 45); }
