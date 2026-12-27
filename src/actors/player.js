@@ -143,7 +143,7 @@ export class Player extends Actor {
     if (this.rig) this.dispose();
     this.rig = bodyFor(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
-    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
+    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 2); } };
     G.scene.add(this.rig.root);
     /* a cloak is a thing worn (actors/cloaks.js; Session 3640): with none on, `this.cape` is null */
     if (this.cape) this.cape.dispose();
@@ -217,7 +217,7 @@ export class Player extends Actor {
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (G.diving && G.diving.plunge(this, sp)) return; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (Zones[this.zone].tide && Zones[this.zone].tide.soft(this, sp)) { this.rollAsk = -1; if (sp > 3) say(sp > 11 ? 'vault_plunge' : 'step_water', this.pos, clamp(sp / 16, 0.4, 1)); if (sp > 8) { G.fx?.ripple(this.pos.x, this.pos.z, Math.min(5, sp / 5), 26); G.cam.shake(Math.min(0.5, sp / 60)); } return; }   /* and into a room’s water, where there is enough of it for the fall (world/ironhaven-vault-tide.js; Session 3619) */
-    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
+    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.footDust(this.pos, 5); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }

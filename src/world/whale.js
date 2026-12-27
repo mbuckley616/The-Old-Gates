@@ -30,7 +30,7 @@ export const WHALE = {
   chest: { u: 1.5, v: 1.25 },
   arch: { x: 777.5, z: 855.5, yaw: -1.95, span: 1.45, h: 5.2 },
   path: [[754, 849], [766, 852], [777.5, 855.5], [786, 858], [792, 859]],
-  from: { x: 786.4, z: 846.8 },
+  from: { x: 785.95, z: 851.8 },
 };
 const P0 = WHALE;
 /* a point of the whale's frame in the world */
