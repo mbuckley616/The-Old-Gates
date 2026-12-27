@@ -9,6 +9,8 @@
    What the Hammers' piece (7) needs to meet the trestle: `WORKS.end`, `WORKS.y.end` and `STRAIGHTS[1].d`
    (`ironhaven-outside-works.js`); `WORKS.stop` false takes the bar off its end */
 import { mapMark } from './mapmarks.js';
+import { WAYSHRINES, buildWayshrines } from './wayshrines.js';   /* the one by the Crypt's track (Session 3708) */
+import { foundRest } from '../game/state.js';
 import { buildCrypt, CRYPT } from './ironhaven-outside-crypt.js';
 import { buildVault, VAULT } from './ironhaven-outside-vault.js';
 import { lakeSide } from './ironhaven-greatgate.js';   /* the Vault's rock as it is, unless a test link asks for a draft of its gate (Session 3712) */
@@ -16,13 +18,16 @@ import { buildWorks, WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 
 export const OUTSIDE = {
   id: 'outside', order: 9,
-  build(g, zone) { return { crypt: buildCrypt(g, zone), vault: lakeSide(g, zone, () => buildVault(g, zone)), works: buildWorks(g, zone) }; },
+  build(g, zone) { return { crypt: buildCrypt(g, zone), vault: lakeSide(g, zone, () => buildVault(g, zone)), works: buildWorks(g, zone), spots: buildWayshrines(g, zone, 'ironhaven').spots }; },
   jumps({ facing, leaper, S }) {
     const both = () => { leaper(200); S.c.glide = true; }, e0 = STRAIGHTS[0], top = [e0.a[0] + e0.d[0] * 2, e0.a[1] + e0.d[1] * 2], down = e0.b;   /* (on the trestle's own line and facing down it: held forward from beside it, one walked off its side in the third second; Session 3638) */
     return {
       'ironhaven-crypt': { name: 'The Crypt of Embers’ door', what: 'A clear morning on the heath east of the road, at the edge of a paved court: ahead is a low mound of dark stone with an iron door in its porch, and old standing stones round the court. Thin grey wheat grows in the walled fields either side. The door opens now: go in with a torch, and the first rooms of the dungeon are behind it. Nobody is out here by day. You have the great jump and the glide to look round by.', hour: 8.3, zone: 'ironhaven',
         say: 'The door opens. Come back after dark to see which stones still glow.',
         at: facing(CRYPT.x - 17, CRYPT.z + 1.5, CRYPT.house[0], CRYPT.house[1]), setup: both },
+      'ironhaven-crypt-rest': { name: 'The wayshrine by the Crypt of Embers', what: 'Morning on the heath, just outside the dungeon’s iron door, as if you had come up out of it. A wayshrine stands down the track ahead, where the grey fields end. Light it, and you can rest there and travel from it to the inn in the city, whose bed you have found.', hour: 8.3, zone: 'ironhaven',
+        say: 'Follow the track ahead to the wayshrine and light it. From its rest you can travel to the city.',
+        at: facing(CRYPT.x + 3, CRYPT.z, WAYSHRINES.ironhaven[0].x, WAYSHRINES.ironhaven[0].z), setup() { leaper(200); foundRest('ironhaven'); } },
       'ironhaven-vault-way': {   /* (`ironhaven-vault` until Session 3619, which is now the hall within) */ name: 'The way to the Vault of the Tide', what: 'Early morning on the lake’s north shore, at low water: an old paved way runs out across the lake bed to a rock with a great bronze door in its face. The way is dry now. By mid-morning it is under water and by noon you must swim it; pairs of marker stones show where it runs. The door opens (E), and the way goes down under the lake. You have the great jump and the glide.', hour: 7, zone: 'ironhaven',
         say: 'Low water: the way is dry from four to eight, morning and evening, and swum around noon and midnight. The door is shut.',
         at: facing(VAULT.line[0][0] - 1.2, VAULT.line[0][1] - 9, VAULT.x, VAULT.face), setup: both },
