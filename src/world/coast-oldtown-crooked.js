@@ -37,6 +37,8 @@ export function town(g, zone, def) {
   /* the ground on the roofs, and the boxes over head height, moved the same */
   for (const f of D.handles.floors) { const y = f.y, has = f.in, q = [0, 0, 0], find = (lx, lz) => { let v = y(lx, lz); if (!(v > -Infinity)) return v; const p = askew(f.x + lx, v, f.z + lz), w = y(lx - p[0], lz - p[2]); q[1] = p[1]; if (w > -Infinity) v = w; return v + q[1]; }; let a = NaN, b = NaN, v = 0; f.y = (lx, lz) => { if (lx !== a || lz !== b) { a = lx; b = lz; v = find(lx, lz); } return v; }; f.in = has; }
   for (const b of D.handles.its) if (b.y0 > Land.heightAt(b.x, b.z) + 3) { const p = askew(b.x, (b.y0 + b.y1) / 2, b.z).slice(); b.x += p[0]; b.z += p[2]; b.y0 += p[1]; b.y1 += p[1]; }
+  /* one balcony is so close under the eaves over it that whoever fell onto it could not climb its rail: the rail there stops nobody (Session 3748) */
+  for (const b of D.handles.its) if (Math.hypot(b.x - 296.5, b.z - 92.6) < 1.2 && b.y0 > 48.9 && b.y1 < 50.1) b.dead = true;
   D.topAt = (x, z) => { let y = -Infinity; for (const f of D.handles.floors) { const lx = x - f.x, lz = z - f.z; if (f.in(lx, lz)) y = Math.max(y, f.y(lx, lz)); } return y; };
   return D;
 }
