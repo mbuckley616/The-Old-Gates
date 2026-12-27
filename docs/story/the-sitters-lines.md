@@ -1,7 +1,8 @@
 # The sitters: every line
 
-**Drafts, for Michael to mend** (Session 3812, 27 Dec 2026). The page they are written for is [`the-sitters.md`](the-sitters.md), which he approved that day. Every
-line here is new and none is his until he has read it. The talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`), made from the same words as this page.
+**Approved: Michael's A, 27 Dec 2026,** "Yes, use them" (#3360; written in Session 3812). The page they are written for is [`the-sitters.md`](the-sitters.md). The same
+night he moved Orla's stone from Ironhaven's lake out to the open sea, and Session 3829 changed the lines that were no longer true and no others: each is in
+[its entry](../devlog/3829.md), before and after. Those are drafts until he has read them. He can still change any line on the Dialog tab. The talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`), made from the same words as this page.
 
 **How to read it.** As [`act-one-lines.md`](act-one-lines.md): each line has a key, what you have just done, the line, and your answers. *Seen, in italics* is what somebody
 does; nobody speaks it. An answer in (brackets) is a thing you do. Where two lines could open a talk, the later in its list does.
@@ -18,11 +19,11 @@ does; nobody speaks it. An answer in (brackets) is a thing you do. Where two lin
 | | Where | What you do | Quest |
 |---|---|---|---|
 | 1 | The ring fort, once the village has burned and the Wind gate is climbed | Shut the gates, corner the hare, touch the stone | **The Post Is Late** |
-| 2 | Ironhaven, in any order: Wen, Bartle, Orla | Ask Orla home; carry her blankets and oil | **One More Winter**, **Everyone’s Out** |
-| 3 | The lake, after the bottom of the Vault | Climb the spire; the stone wakes; go back to her camp | One More Winter |
-| 4 | Her camp, then Wen’s table | Whatever you said to her | One More Winter ends at Wen’s |
+| 2 | Ironhaven, in any order: Wen, Bartle | Be asked to bring Orla home; be given her blankets and oil | **One More Winter**, **Everyone’s Out** |
+| 3 | Far out at sea, once you have a ship and have been to the bottom of the Vault | Meet Orla; swim to the tower and climb it; the stone wakes; go back to her camp | One More Winter |
+| 4 | Her camp, then Wen’s house in Ironhaven | Whatever you said to her | One More Winter ends at Wen’s |
 
-Nobody has to be met. A player who only swims out and climbs gets the move, and a stone found without a map wakes the same.
+Nobody has to be met. A player who only sails out, swims and climbs gets the move, and a stone found without a map wakes the same.
 
 ## 1. Hodge and Dorcas, at the ring fort
 
@@ -209,16 +210,16 @@ Which line opens: The first time → `first`; You put him off, or have not caugh
 
 **`mark`** · You asked if there are other stones.
 
-> There’s one in the lake at Ironhaven, on top of a drowned spire. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling.
+> There’s one out at sea, on top of a drowned church. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling.
 
-*Then:* The lake’s stone is marked on your map.
+*Then:* Orla’s stone is marked on your map.
 
 - “Thirty years?” → `post`
 - “I’ll go and look.” → `post`
 
 **`post`** · Whatever you said. He finds something in the bag.
 
-> Give her this. It’s from her daughter. I’ve taken her one every quarter, and I’ve never had one to bring back.
+> Give her this. It’s from her daughter. I put one on the herring boat every quarter, and there’s never been one to bring back.
 
 *Then:* You have the Letter for Orla. The Post Is Late ends.
 
@@ -240,17 +241,17 @@ Which line opens: The first time → `first`; You put him off, or have not caugh
 
 **`fireout`** · You told Orla, and she has gone home.
 
-> I took the oil out to Orla. Nobody there. I left it where the fire was. I didn’t know what else you do with it.
+> The herring boat took Orla’s oil out. Nobody there. They left it where the fire was. They didn’t know what else you do with it.
 
 - “Farewell.” → ends
 
-**`chair`** · You said nothing to Orla. She is still at the lake.
+**`chair`** · You said nothing to Orla. She is still out there.
 
 > Orla’s written for a chair. A second one. On a hare.
 
 - “Farewell.” → ends
 
-## 2. Orla, by the lake
+## 2. Orla, out at sea
 
 **Her questions**, offered together wherever the page says so, with “Farewell.”:
 
@@ -261,9 +262,9 @@ Which line opens: The first time → `first`; You put him off, or have not caugh
 - “How long have you been here?” → `thirty` (only if you have not asked)
 - “I’ll go up.” → `climb`
 
-Which line opens: The first time → `first`; You come back, and the stone has not woken → `back`; You have just touched the stone, too early, and it was cold → `cold`; The stone has woken for you, and you come back to her camp → `asleep`; You said nothing: your next visit → `chair`; You said nothing: later visits → `tar`; You said nothing, and have found the fountain’s stone: once → `falls`.
+Which line opens: The first time → `first`; You come back, and the stone has not woken → `back`; You have just touched the stone, too early, and it was cold → `cold`; The stone has woken for you, and you come back to her camp → `asleep`; You said nothing: your next visit → `chair`; You said nothing: later visits → `tar`; You said nothing, and have since found the fountain’s stone: once, if she has not marked the falls already → `falls`.
 
-**`first`** · You walk in between her and the lake.
+**`first`** · You walk in between her and the tower.
 
 *Seen:* *She has on a blue coat that was once a very good one. The one chair faces the water.*
 
@@ -282,7 +283,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`what`** · You asked what she is looking at.
 
-> The spire. The top of it’s a stone. The rest is a church, under the lake, and I’m the only one who still turns up.
+> The tower. The top of it’s a stone. The rest is a church, under the sea, and I’m the only one who still turns up.
 
 - **her questions**
 - “What are you waiting for?” → `wake`
@@ -384,7 +385,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`hodge`** · You told her which.
 
-*Seen:* *She laughs until she has to hold on to the tent pole. Then she looks at the spire.*
+*Seen:* *She laughs until she has to hold on to the tent pole. Then she looks at the tower.*
 
 > Hodge! He eats his dinner off it.
 >
@@ -436,7 +437,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`asleep`** · The stone has woken. You came back over the top of the water.
 
-*Seen:* *She is asleep in the chair, facing the spire, with the lamp lit. As you come up she opens one eye, and looks at your boots.*
+*Seen:* *She is asleep in the chair, facing the tower, with the lamp lit. As you come up she opens one eye, and looks at your boots.*
 
 *if you have met her*
 
@@ -460,9 +461,19 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`mark`** · You have eaten.
 
+*if you have not found the fountain’s stone*
+
 > Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square.
 
-*Then:* The fountain is marked on your map.
+*if you have found the fountain’s, and not the one behind the falls*
+
+> Give me that map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry.
+
+*if you have found them both*
+
+> Give me that map. No, you’ve been to all of ours. You want to pick one and stay with it.
+
+*Then:* The place she named is marked on your map, if she named one.
 
 - “What happens, when one wakes?” → `knew`
 - “Thank you for the soup.” → `thanks`
@@ -490,7 +501,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`row`** · She goes to see. The screen goes dark, and comes back.
 
-*Seen:* *She takes the oars down and does not ask you to come. You watch her lamp go up the spire, and stay there, and a long time after come down.*
+*Seen:* *She takes the oars down and does not ask you to come. You watch her lamp go up the tower, and stay there, and a long time after come down.*
 
 > It’s cold.
 
@@ -517,7 +528,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 > Wen says the room looks on the lake. She says so in the first one.
 
 - “There’s this one, too.” → `last` (only if you still have the letter)
-- “I could walk with you.” → `walk`
+- “I could take you.” → `walk`
 - (You leave her to read.) → ends
 
 **`last`** · You gave her the letter you had kept.
@@ -526,12 +537,12 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 *Then:* The letter goes into her tin.
 
-- “I could walk with you.” → `walk`
+- “I could take you.” → `walk`
 - (You leave her to read.) → ends
 
-**`walk`** · You offered to walk with her.
+**`walk`** · You offered to take her home.
 
-> I know where Ironhaven is. I’ve been looking at it for thirty years.
+> I have a boat. I’ve kept it ready for thirty years.
 
 - (You leave her to read.) → ends
 
@@ -567,7 +578,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`keep`** · You asked how she is.
 
-> Two herons on the spire this morning. That’s a good sign. I’ve a list of them.
+> Two gannets on the tower this morning. That’s a good sign. I’ve a list of them.
 
 - “Farewell.” → ends
 
@@ -620,14 +631,14 @@ Which line opens: The first time, before you have said it woke or eaten the soup
 > If it’s about the room, it isn’t to let. It’s my mother’s.
 
 - “Where is your mother?” → `mother`
-- “Orla? By the lake?” → `know` (only if you have met Orla)
+- “Orla? Out at sea?” → `know` (only if you have met Orla)
 - “Farewell.” → ends
 
 **`mother`** · You asked where her mother is.
 
-> On the lake shore, minding a stone. She went when I was eight, and said it wouldn’t be long.
+> Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.
 >
-> My youngest thinks his grandmother is a lake. I say Gran, and he points.
+> My youngest thinks his grandmother is a lake. I say she’s over the water, and he points.
 
 - “Have you been to see her?” → `been`
 - “What do you want done?” → `ask`
@@ -641,7 +652,7 @@ Which line opens: The first time, before you have said it woke or eaten the soup
 
 **`been`** · You asked if she goes.
 
-> I went every week. Then I went every month. She gives you soup, and you come home.
+> I went every summer. Then I went every other. She gives you soup, and you come home.
 
 - “What do you want done?” → `ask`
 
@@ -686,7 +697,7 @@ Which line opens: The first time, before you have said it woke or eaten the soup
 
 **`notyet`** · You have not asked.
 
-> No. It’s a long way to walk to be told no.
+> No. It’s a long way to go to be told no.
 
 - “Farewell.” → ends
 
@@ -845,7 +856,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > Wipe your feet. I’ve that floor ready for them.
 
 - “What’s the book?” → `book`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -854,7 +865,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it.
 
 - (You read it.) → `read`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -863,7 +874,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > It’s not a long read, is it?
 
 - “One of them has been scraped out.” → `scraped`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -871,13 +882,13 @@ Which line opens: The first time → `first`; You have his things and have not t
 
 > It was like that when my grandfather had it. He said to leave it. So I dust round it.
 
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
 **`need`** · You asked what he needs.
 
-> There’s Orla, on the lake shore. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—
+> There’s Orla, out at sea. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—
 
 - “I’ll take them.” → `carry` (The errand begins)
 - “Not today.” → ends
@@ -912,7 +923,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > She always did notice a floor.
 
 - “What’s the book?” → `book`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -921,7 +932,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > No. I’ll air it again.
 
 - “What’s the book?” → `book`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -934,7 +945,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 - “What’s the book?” → `book`
 - “Farewell.” → ends
 
-**`more`** · You said nothing to Orla. She is still at the lake.
+**`more`** · You said nothing to Orla. She is still out there.
 
 > She’s sent for more blankets. You don’t send for blankets if you’re coming in.
 
@@ -971,7 +982,7 @@ Which line opens: The first time → `first`; You have his things and have not t
 > Still out. Mind the floor.
 
 - “What’s the book?” → `book`
-- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still at the lake)
+- “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
@@ -1006,27 +1017,35 @@ The first two are “cold” in Irish and in French, by the story bible’s rule
 - **20**, you have the rein. Tracker: “Touch the old stone in the ring fort”
   > She stood against the stone and let me take the rein as if it had been her idea. There are letters in the bag for Ashenmoor.
 - **100**, he has marked your map.
-  > I put my hand on the stone to get my breath, and it was warm, and then I was at the far bank. Hodge tried it after me. He says it is cold. There is another in the lake at Ironhaven, and a woman who has sat with it for thirty years.
+  > I put my hand on the stone to get my breath, and it was warm, and then I was at the far bank. Hodge tried it after me. He says it is cold. There is another out at sea, on top of a drowned church, and a woman who has sat with it for thirty years.
 
 If the stone woke before you caught her, step 20 is passed over.
 
 **One More Winter** (Wen and Orla). It begins with whichever you meet first.
 
-- **10**, Wen has asked you. Tracker: “Ask Orla to come home, at her camp on the lake shore”
+- **10**, Wen has asked you. Tracker: “Ask Orla to come home, at her camp out at sea”
   > Wen has kept the top room for her mother for eleven years. It is dry, and the chimney is swept, though I am not to say so. I am just to ask her.
-- **20**, you have met Orla. Tracker: “Swim to the drowned spire and climb to the stone at its top”
+- **20**, you have met Orla. Tracker: “Swim to the drowned tower and climb to the stone at its top”
 
   *if Wen had asked you*
   > I asked her. One more winter, she says. She says it the way other people say good morning.
 
   *if not*
   > Orla has one tent, one pot, one chair, and a boat she will not lend. She has been here thirty years. She told me I was stood in front of it.
-- **20, and the stone is cold**: before the bottom of the Vault. Tracker: “Find the gate under the lake”
+- **20, and the stone is cold**: before the bottom of the Vault. Tracker: “Find the gate under Ironhaven’s lake”
   > I climbed it and put my hand on it. It was a wet stone. She had the soup ready when I came down.
 - **30**, it has woken. Tracker: “Go back to Orla’s camp”
-  > The dead were all round the foot of the spire, and I went home over the top of them. I could see her lamp the whole way. It is the only one on that shore.
+  > The dead were all round the foot of the tower, and I went back over the top of them. I could see her lamp the whole way. It is the only one out there.
 - **40**, you ate her soup. Tracker: “Go to Wen’s house, in Low Town”
+
+  *if she marked the fountain*
   > She gave me the big bowl and marked my map: a fountain, on the Coast, that has never run. She says one more winter.
+
+  *if she marked the falls*
+  > She gave me the big bowl and marked my map: a place behind the great falls, on the Coast, where one of them used to sit. She says one more winter.
+
+  *if you had found them both*
+  > She gave me the big bowl and looked at my map, and had nothing to add to it. She says one more winter.
 - **40**, you told her. Tracker: “Go to Wen’s house, in Low Town”
   > She rowed out and she rowed back. When I left she was reading her letters. She did not mark my map and I did not ask her to.
 - **100**, the room is let.
@@ -1036,7 +1055,7 @@ If the stone woke before you caught her, step 20 is passed over.
 
 **Everyone’s Out** (Bartle)
 
-- **10**, you have the things. Tracker: “Take the blankets and the lamp oil to Orla, on the lake shore”
+- **10**, you have the things. Tracker: “Take the blankets and the lamp oil to Orla, out at sea”
   > There are forty pegs in the hall of the mages’ tower, and one man, who keeps the floor clean under them. He gave me blankets for one of the forty. He can’t take them himself, in case somebody comes home.
 - **20**, she has them. Tracker: “Return to Bartle at the mages’ tower”
   > She counted the oil first.
@@ -1052,7 +1071,7 @@ If the stone woke before you caught her, step 20 is passed over.
 | A stone, cold; warm; spent | the game’s own three lines, as they stand |
 | Dorcas, cornered: the prompt | “Take the rein” |
 | Orla’s camp, after you told her: the prompt, then the line | “Look at the fire” · “The ashes are cold. The chair has been left facing away from the water.” |
-| Names on the map | “Orla’s Camp”, “The Stone in the Lake”, “The Dry Fountain”, “Behind the Great Falls” |
+| Names on the map | “Orla’s Camp”, “The Stone in the Sea”, “The Dry Fountain”, “Behind the Great Falls” |
 | “Letter for Orla”, in your pack | “Tied with kitchen string. The writing has gone through the paper in two places.” |
 | “Wool Blanket” | “Grey, and heavier than it looks. It has been aired.” |
 | “Lamp Oil” | “A full flask. Somebody has written ORLA on it, and under that, NOT THE GOOD OIL.” |
@@ -1069,16 +1088,50 @@ If the stone woke before you caught her, step 20 is passed over.
 
 Nothing is paid for any of it but soup. Whether soup does anything (a rest, a little health) is a rule of play and is left to whoever builds it.
 
-## For whoever builds it
+## For whoever builds it (Session 3830)
 
-- **The hare can be caught before or after the stone wakes,** and both ways round have their lines: `ahead`, then `caught`, then `woke`. Once `woke` is said its end is the same.
-- **Hodge is not at the fort until the Wind gate is climbed,** so his stone is never found cold with him beside it. “Cold? Join the queue” is Orla’s alone.
-- **`cold` comes before the Vault, `asleep` after.** In `asleep` the choice is an ordinary answer to an ordinary question. Do not mark it, warn of it or ask twice.
-- **Walking off without speaking to her,** or closing the talk before the soup or the truth, decides nothing. `asleep` waits, and Wen goes on saying `back`.
-- **Once the soup is eaten it cannot be taken back.** No later answer tells her.
-- **Wen’s room is let as soon as the soup is eaten.** `gone` is said on your next visit, whenever that is.
-- **`row`** plays behind a fade: no swimming, no fight, no rowing to build. The boat must be drawn up on the shore again after it.
-- **Told, you lose her two marks:** the fountain and the falls are then found by looking. Nobody says so.
-- **After you told her:** the camp has the chair, turned round, and cold ashes; the tent, pot, lamp and tin are gone, and the boat stays. Her blue coat is on a peg in Bartle’s hall and she wears none at Wen’s.
-- **If you said nothing:** a pile of blankets that grows each visit, the second chair from the first, new tar on the boat from the second.
-- **Wen never learns the stone woke** if you did not tell Orla. There is no answer that tells her.
+**True everywhere**
+- **Each talk opens at the last line in its list that fits.** Nobody has to be met, and any of the four can be met first.
+- **Told or not** is one thing to remember: nothing yet, soup eaten, or told. Leaving `asleep` before either decides nothing: it waits, and Wen goes on saying `back`.
+- **In `asleep` the choice is an ordinary answer to an ordinary question.** Do not mark it, warn of it or ask twice. Once the soup is eaten no later answer tells her.
+- **Three things are carried:** the Letter for Orla, two Wool Blankets, the Lamp Oil. Onions are bought. None can be sold or dropped while it is owed.
+
+**Hodge, at the ring fort**
+- *Stands there* once the Wind gate is climbed, so his stone is never found cold with him beside it. Dorcas is loose until you have the rein.
+- *Remember:* you said yes; how often she has outrun you; a gate left open; bread given (once); caught; the stone woken; map marked and letter given (once).
+- *The hare can be caught before or after the stone wakes:* `ahead`, then `caught`, then `woke`; or `caught`, then `woke`.
+- *To see:* one boot on; he eats, and pockets the crust; he puts his face to her neck; he gives her the crust if there was bread; he feels the stone, palm and then back of the hand.
+- *Map:* Orla’s stone, out at sea. He can mark it long before you have a ship. The quest then waits, and its tracker should not nag.
+- `fireout` and `chair` are said once each, after what you did at sea.
+
+**Orla, on her rock**
+- *The rock:* flat, dry, beside the tower, with nothing else out there to stand on. One tent, one pot over a fire, one chair facing the tower, her lamp, her tin, her boat drawn up out of the reach of the sea.
+  Something to catch rain in, and driftwood drying: she has lived there thirty years.
+- ***You’re dry* must be true.** She knows you came back over the water because nobody climbs that tower and comes off it dry. So your ship ties up **at her rock**, and you swim from there. In
+  Session 3818’s branch the ship ties up at the tower’s own porch, and from there one climbs dry: that has to move, or her best line means nothing.
+- *The dead in the water.* Orla warns you of them (“There are drowned men in there”) and the journal has them all round the tower’s foot; he has passed both. The drowned town has no enemies in it yet. They are wanted
+  round the tower’s foot, at the least from the moment the stone wakes.
+- *The stone* is cold until you have been to the bottom of the Vault. Touched cold, the next talk is `cold`; woken, it is `asleep`.
+- *What she marks* goes by what you have found. The fountain; or the falls, if you have the fountain; or nothing. `falls` is for one she sent to the fountain, who comes back.
+- `row` plays behind a fade: no swimming, no fight, no rowing to build. Her lamp is seen going up the tower and coming down. The boat is drawn up again after it.
+- *Told:* when you next come the tent, pot, lamp, tin **and the boat** are gone. She has rowed herself home in it. The chair stays, turned away from the water, by cold ashes: "Look at the fire". She marks nothing.
+- *Said nothing:* a pile of blankets that grows each visit, a second chair from the first, new tar on the boat from the second.
+- *Gannets* on the tower, two or more, for `keep`. A sound and a shape will do.
+
+**Wen, in Low Town, in Ironhaven**
+- *Her house:* a kitchen, a stair, and a room at the top whose window looks over the wall to the lake. A table, a child’s bread. The small boy is seen; two more children need not be.
+- *Remember:* she has asked you; you asked Orla.
+- *The room is let as soon as the soup is eaten,* and `gone` is said on your next visit, whenever that is. From the visit after, a lodger with a candle goes up the stair and shuts the door.
+- *Told:* Orla is at the table, her back to the window, the boy on her knee, with no coat. He points at the window. “That’s a lake. Eat your egg.” is hers, spoken aloud and not to you. **The lake must be seen from
+  where they sit.** He has been told his grandmother was over the water, and it is the only water he knows.
+- *Later visits, told:* she folds a blanket with him.
+- *Wen never learns the stone woke* if you did not tell Orla. No answer tells her.
+
+**Bartle, at the mages’ tower, in Ironhaven**
+- *The door* opens a foot’s width, then to the hall: a clean floor, forty pegs with a name over each and nothing on them, the register on a stand ("Read the register").
+- *Remember:* his errand taken; the things in your pack; the things delivered; the extra blanket taken (one a visit, only if you said nothing).
+- *His errand can be had long before you have a ship.* It waits, as Hodge’s letter does.
+- *If Orla went home before you brought them,* the errand ends of itself and the things are yours.
+- *Told:* her blue coat is on one of the pegs, and stays there.
+
+**Who carries things out to her.** The herring boats from Portclare, in passing. Hodge puts the post and the oil on one there. Nobody need see them; one drawn up at Portclare’s quay would do.
