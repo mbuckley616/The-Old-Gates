@@ -8,7 +8,7 @@ import { C, OX, OZ, G4 } from './coast-palace-draw.js';
 
 export const HX = 24, W = 17, ZM = 27.5, DECK = 36, TOP = 44, FOOT = -8, LEDGE = 1.1;
 /* the road's height along the bridge: level, and over the great arch eight metres higher */
-export const roadY = (z) => { const a = Math.abs(z); return a <= ZM ? TOP : a >= 75.5 ? DECK : TOP - ((a - ZM) / 48) * (TOP - DECK); };
+export const roadY = (z) => { const a = Math.abs(z), u = a - ZM, v = 75.5 - a, E = 7, k = (TOP - DECK) / (48 - E); return u <= 0 ? TOP : v <= 0 ? DECK : u < E ? TOP - (k * u * u) / (2 * E) : v < E ? DECK + (k * v * v) / (2 * E) : TOP - k * (u - E / 2); };   /* eased over 7 m at its head and its foot, so that a gallop has no hop in it */
 /* the side arches from the great one out: middle, width, the height of the crown; and the piers between */
 const SIDE = [[42, 29, 33.5], [77, 27, 32.5], [110, 25, 31.5], [140.75, 22.5, 30.2]];
 export const PIERS = [{ z0: 20, z1: 27.5, hx: HX, tip: 5.8, top: 13 }, { z0: 56.5, z1: 63.5, hx: W, tip: 6, top: 9 }, { z0: 90.5, z1: 97.5, hx: 20, tip: 6.5, top: 10 }, { z0: 122.5, z1: 129.5, hx: W, tip: 6, top: 9 }];

@@ -176,11 +176,11 @@ function use(it) {
     else if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
     else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
     else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
-    else if (s.act === 'enter') enterZone('gate');
+    else if (s.act === 'enter') { if (!(G.act && G.act.turned()) /* barred, on the first act's links alone (world/act-gate.js; Session 3710) */) enterZone('gate'); }
     else if (s.act === 'leave') enterZone('vale');
     else if (s.act === 'out') leaveCrypt();
     else if (typeof s.act === 'function') s.act(s, { enterZone, after, fadeTo });   /* a place's own doing (world/gate2.js; Session 3437) */
-    else if (s.act === 'sigil') { if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
+    else if (s.act === 'sigil') { if (G.act && G.act.light(s)) return; /* (the same) */ if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
   }
 }
 
