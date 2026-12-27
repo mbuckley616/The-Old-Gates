@@ -83,7 +83,7 @@ function gateInLake(group, zone) {
   /* what of it is solid: every slab, and every block of the rings, as an upright box of its own height; the hill in rounds */
   for (const [u, y, d, hu, hy, hd] of solid) { const p = F(u, 0, d); zone.box(p[0], p[2], hu, hd, F.yaw, y - hy, y + hy); }
   for (const [u, d, r, y] of [[0, 52, 24, 270], [-34, 50, 20, 250], [34, 50, 20, 250], [0, 74, 18, 245], [-52, 46, 14, 230], [52, 46, 14, 230], [-84, 46, 18, 250], [84, 46, 18, 250], [-80, 22, 12, 226], [80, 22, 12, 226]]) { const p = F(u, 0, d); zone.circle(p[0], p[2], r, -1e9, y); }
-  { const c = F(0, 0, 2 - 12), f = zone.floor(c[0], c[2], 26, 13, F.yaw, (x, z) => { const r = Math.hypot(x, z - 13 + 0), s = steps.find((q) => r <= q[0]); return s ? s[1] : -50; }); void f; const p = F(0, 0, 9); zone.floor(p[0], p[2], 1.8, 8, F.yaw, LAKE.sill); }
+  { const c = F(0, 0, 2 - 12), f = zone.floor(c[0], c[2], 26, 13, F.yaw, (x, z) => { const r = Math.hypot(x, z + 12), s = steps.find((q) => r <= q[0]); return s ? s[1] : -50; }); void f; const p = F(0, 0, 9); zone.floor(p[0], p[2], 1.8, 8, F.yaw, LAKE.sill); }
 }
 /* B. Its outside mended: the block the door is in is old pale stonework, and some of its stones are another place's: long curved
    blocks with a sunk channel, still faintly lit, built in by whoever found them handy */
@@ -170,7 +170,7 @@ function writeHall(k, w) {
    pit as deep as it is, and the carving is at the gate's foot, where its slit would be */
 function gateBelow(k) {
   const D = T.deep, F = frame(45.6, D.y >= 0 ? 0 : PIT.z, -1, 0), B = D.y, group = k.group, Z = k.zone, was = {}, extra = [];
-  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, lit: 1.9, seed: 37125, wide: true,
+  const o = { cy: B + 6, glyph: 0.42, power: 1.25, z: 0.6, lit: 1.9, side: 1.5, seed: 37125, wide: true,
     rings: [[5.6, 8.4, 1.4, 5, -0.75, PI + 0.75], [9.8, 13.2, 3, 6, -0.6, PI + 0.6], [14.8, 18.6, 5, 7, -0.4, PI + 0.4], [20.6, 25.4, 7.4, 8, -0.3, PI + 0.3, [[2.2, 2.34]]]],
     slabs: [[0.95, 4.6, 0, 9, B - 1, B + 63, 1], [0.95, 4.3, 0, 9, B - 1, B + 55, -1], [4.8, 7.2, 1, 8, B - 1, B + 38, 1], [4.6, 6.9, 1, 8, B - 1, B + 43, -1]],
     slit: { hw: 0.95, y0: B, y1: B + 21, deep: 8, shaft: true }, sign: { y: B + 26, r: 3 } };

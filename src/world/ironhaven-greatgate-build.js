@@ -35,7 +35,7 @@ export function greatGate(F, o) {
       for (const r of [e + 0.4 * z / w]) W.strip(on(r, 0.08 * z, d0 - 0.03), s0, s1, 0.08 * z, 0, P, op);
     } });
     /* and on its outer side, which is what one sees who comes from there */
-    W.lane3((s, q) => at(Math.min(s, H - 1.5), 1 + 0.05 / w + 0.012, d0 + deep * 0.36 + q * 0.7 * z), 2, H - 1.6, 0.7 * z, G, P * 0.7, { step: 5 });
+    W.lane3((s, q) => at(Math.min(s, H - 1.5), 1 + 0.05 / w + 0.012, d0 + deep * 0.36 + q * 0.7 * z), 2, H - 1.6, 0.7 * z, G, P * (o.side || 0.7), { step: 5 });
     const m = (u0 + u1) / 2 * side; solid.push([m, y0 + H / 2, d0 + deep / 2, w / 2, H / 2, deep / 2]);
   });
   /* within the slit: its two sides carry the writing in, and it goes into the dark */
