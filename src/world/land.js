@@ -20,7 +20,7 @@
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
 import { sheet, fill } from './sheet.js';
-import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath, pathNear } from '../core/util.js';
+import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath, pathNear, drain } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
 import { hermitPaint } from './hermitage.js';   /* the hermit's garden (Session 3417), on a line of its own */
@@ -367,8 +367,10 @@ export const heightGrid = () => heights;
 
 // Mask A, painted with a canvas at 1 m a pixel: R the dirt road, G cobbles and trodden pads, B crops.
 // The one canvas is painted over for each region that is loaded (the ground's texture is made from it, render/shared.js).
-function buildMasks() {
-  const c = maskCanvas || document.createElement('canvas'); c.width = c.height = MASK_N;
+const buildMasks = () => drain(maskRows(maskCanvas || (maskCanvas = document.createElement('canvas'))));
+/* on the canvas `c`: a `paint` that is itself in steps is painted in steps, and what a step laid is worked out before the next (Session 3802) */
+function* maskRows(c) {
+  c.width = c.height = MASK_N;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   g.fillStyle = '#000'; g.fillRect(0, 0, MASK_N, MASK_N);
@@ -399,9 +401,8 @@ function buildMasks() {
     });
   };
   const disc = (x, z, r, col, blur) => cut(X(x) - r, Z(z) - r, X(x) + r, Z(z) + r, blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); });
-  R.paint(g, { X, Z, stroke, disc, cut });
+  const w = R.paint(g, { X, Z, stroke, disc, cut }); if (w && w.next) for (const _ of w) { g.getImageData(0, 0, 1, 1); yield; }
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-  maskCanvas = c;
   return g.getImageData(0, 0, MASK_N, MASK_N);
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
@@ -585,6 +586,11 @@ function bake(def) {
 /* What can be worked out before a region is loaded, to be done in spare time (core/idle.js; Session 3587): most of what its land
    takes. A region that is loaded before it is finished finishes it there and then, and is the same land to the bit */
 export function* ahead(def) { const o = kept(def); while (KEPT[def.id] === o && !o.ahead && !o.work.next().done) yield; }
+/* and its painted mask, on a canvas of its own, for a region made while another is played in (world/regions.js, `ahead`; Session 3802) */
+export function* masksAhead(def) {
+  const o = kept(def); if (o.mask) return; for (const _ of o.work); const w = maskRows(document.createElement('canvas'));
+  for (;;) { const was = held(); let r; try { hold(o); r = w.next(); } finally { hold(was); } if (o.mask) return; if (r.done) { o.mask = r.value; return; } yield; }
+}
 /* and what can be of one whose pieces lay no land (`unlaid`), before they have come: its heights and no more (main.js, as a start waits for
    their files; Session 3771) */
 export function* early(def) { const o = def.unlaid && kept(def); while (o && KEPT[def.id] === o && !o.rows && !o.work.next().done) yield; }

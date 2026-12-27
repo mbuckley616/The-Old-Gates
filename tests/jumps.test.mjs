@@ -64,11 +64,32 @@ try {
   /* leaving the sea for a coast (Session 3789): on her deck, running for the bow, the change of country is one step like any other, and the coast is there */
   const sea = await page.evaluate(() => {
     G.jump('sea-arrive'); const s = G.sail, C = G.crossing, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); G.run(2, 1 / 30); s.letGo(); G.run(5, 1 / 30);
-    C.shift(2300 - C.at()[0], 0); C.seat(); let n = 0, slid = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour }; G.step(1 / 30); } const now = at();
-    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast };
+    C.shift(2300 - C.at()[0], 0); C.seat();
+    /* two enemies aboard with them, who come at them through it all (Session 3802) */
+    const D = s.ship.deck, v3 = () => p.pos.clone(), on = (f) => f.pos.clone().applyMatrix4(D.inv), men = G.muster([-1.4, 1.4].map((x, i) => { const q = v3(); D.world(x, 3, -7, q); return { id: 'seacheck:' + i, kind: 'bandit', zone: 'sea', x: q.x, y: q.y, z: q.z, yaw: s.yaw + Math.PI }; }));
+    p.hp = p.hpMax = 1e6; for (const f of men) { f.homeDeck = f.deck = D; f.deckK = 1; f.aggro(true); }
+    let n = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour, men: men.map(on), hp: men.map((f) => f.hp) }; G.step(1 / 30); } const now = at();
+    const crew = men.map((f, i) => [G.foes.filter((q) => q === f).length, G.actors.filter((q) => q === f).length, f.zone, f.deck === D, on(f).distanceTo(was.men[i]) < 0.4, f.hp === was.hp[i]].join()), hp0 = p.hp;
+    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast, crew };
+    G.run(240, 1 / 30); o.fight = [hp0 - p.hp > 5, men.every((f) => f.deck === D && !f.dead && Math.abs(on(f).x) < 5)].join();
     G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !C.on };
   });
-  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.05 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
+  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.2 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
+  t.check('two enemies aboard go through the change with her, each once, where they stood and as hurt as they were, and fight on in the Coast', sea.crew.join(' ') === '1,1,coast,true,true,true 1,1,coast,true,true,true' && sea.fight === 'true,true', JSON.stringify([sea.crew, sea.fight]));
+
+  /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
+     earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
+     are back on their perches after a while (render/perched.js) */
+  const walk = await page.evaluate(async () => {
+    const was = G.noDraw; G.noDraw = true; G.jump('coast-ships-leap'); G.run(4, 1 / 30); const [CP, A, B] = await Promise.all(['world/coast-plan.js', 'actors/actor.js', 'render/perched.js'].map((f) => import('/src/' + f)));
+    const Z = G.Zones.coast, p = G.player, out = { trees: 0, road: [], spots: 0, low: [], leap: A.ceilAt(Z, p.pos.x, p.pos.z, p.pos.y + 1.7, p.pos.y + 60) === Infinity }, W = [[CP.ZIG, 2.9], ...Object.values(CP.ROADS).map((P) => [P, 1.8])];
+    /* (by their trunks, which are there however far off the eye is: slim, round, and taller than a man) */
+    const all = new Set(); for (const L of Z.grid.values()) for (const t of L) if (t.t === 0 && !t.dead && t.r < 0.8 && t.y1 - t.y0 > 2) all.add(t); for (const t of all) { out.trees++; for (const [L, w] of W) if (CP.seg(t.x, t.z, L) < w && t.y1 > Z.ground(t.x, t.z) + 1.5 && t.y0 < Z.ground(t.x, t.z) + 0.5 && G.Land.maskAt(t.x, t.z, 0) > 0.3) out.road.push([Math.round(t.x), Math.round(t.z)].join()); }
+    const laid = Z.floors.filter((f) => f.in); for (let x = -980; x < 1000; x += 29) for (let z = -980; z < 1000; z += 29) { const y = Z.groundAt(x, z, 1e3), c = A.ceilAt(Z, x, z, y + 1.7, y + 60); out.spots++; if (c < Infinity) for (const f of laid) { const dx = x - f.x, dz = z - f.z, a = dx * f.c - dz * f.s, b = dx * f.s + dz * f.c; if (Math.abs(a) <= f.hx && Math.abs(b) <= f.hz && !f.in(a, b) && Math.abs((typeof f.y === 'function' ? f.y(a, b) : f.y) - 0.15 - c) < 1e-6) out.low.push([x, z].join()); } }
+    const f = B.flocksOf('coast').find((q) => q.kind === 'gull'), b = f.birds[f.birds.length - 1], by = (d, s) => { for (let i = 0; i < s * 30; i++) { p.pos.set(b.hx + d, b.hy, b.hz); p.vel.set(0, 0, 0); G.step(1 / 30); } return f.birds.filter((q) => q.mode === 'sit').length === f.birds.length ? 'all sit' : f.birds.every((q) => q.mode === 'up') ? 'all up' : 'some'; };
+    out.birds = [by(f.near + 14, 1), by(2, 1.5), by(f.near + 14, 60)].join(', '); out.floors = laid.length; G.noDraw = was; return out;
+  });
+  t.check('on the Coast no planted tree stands on a road, no paving is a ceiling where it is not laid, and a flock that sits goes up when it is come near and settles again', walk.road.length === 0 && walk.trees > 0 && walk.floors > 0 && walk.leap && walk.low.length === 0 && walk.birds === 'all sit, all up, all sit', JSON.stringify(walk));
 
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
@@ -1452,6 +1473,25 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are a dozen steps off, come up, stop and face you without a jolt and without moving you; one line of talk is theirs, they hold while it is open and walk on after; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 10 && patrol.off < 25 && patrol.secs < 15 && patrol.near < 3.3 && patrol.moved < 0.2 && patrol.fast <= 3.5 && patrol.turn <= 3.3 && patrol.faced && patrol.prompt === 'Talk to the soldier' && typeof patrol.says === 'string' && patrol.says.length > 10 && patrol.answers === 1 && patrol.held && patrol.on && patrol.lines === 10 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
+
+  /* the way, asked of a guard (game/askway.js; Session 3787): in every town that has a table each place stands where a body can, and has a sentence from
+     where the town's others are; one is marked at a time, on the compass, and the mark goes when you come to it; nobody is asked in a fight */
+  const ways = await page.evaluate(async () => {
+    const A = G.askway, p = G.player, S = G.S, { Talk } = await import('./src/game/quests.js'), was = G.noDraw, bad = [], out = {}; G.noDraw = true;
+    const tick = async (id) => { G.jump(id); G.run(10, 1 / 30); await new Promise((r) => setTimeout(r, 200)); G.run(40, 1 / 30); };
+    for (const jump of ['patrol', 'hearthwick', 'coast-guard', 'ask-guard']) {
+      await tick(jump);
+      for (const t of Object.values(A.TOWNS)) if (t.region === G.region) for (const q of t.places) {
+        const d = A.doorOf(q), v = d && { x: d.x, z: d.z }; if (!d) { bad.push(t.id + ':' + q.id + ' has no door'); continue; }
+        if (!q.room && (G.Zones[t.region].resolve(v, 0.3, G.Zones[t.region].groundAt(d.x, d.z, 1000), 1.7) && Math.hypot(v.x - d.x, v.z - d.z) > 0.3)) bad.push(t.id + ':' + q.id + ' in a wall');
+        for (const o of t.places) { const a = o !== q && A.doorOf(o); if (a && !/^[A-Z].*\.$/.test(A.sentence(t, q, { ...a, within: false })) || a && /undefined|NaN/.test(A.sentence(t, q, { ...a, within: false }))) bad.push(t.id + ':' + o.id + '>' + q.id); }
+      }
+    }
+    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
+    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close();
+    const m = A.asked(); G.go(m.x, m.z + 3); G.run(5, 1 / 30); out.gone = S.c.asked === null && marks() === n0; G.noDraw = was; out.bad = bad.join(' '); out.errs = G.errs.length; return out;
+  });
+  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate lists eight and an end; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.list === 9 && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the

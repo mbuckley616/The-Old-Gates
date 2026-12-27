@@ -118,7 +118,12 @@ export class Water {
      The ribbon hangs under the sea's sheet, so it is shown and hidden with it (game/play.js) */
   region(def) {
     if (this.rivers) { this.mesh.remove(this.rivers); this.rivers.geometry.dispose(); this.rivers.material.dispose(); this.rivers = null; }
-    const list = def.rivers ? def.rivers() : null; if (!list || !list.length) return;
+    const m = (this.coming && this.coming.of === def && this.coming.mesh) || this.flow(def); this.coming = null; if (m) this.mesh.add((this.rivers = m));
+  }
+  /* the same for a region made ahead, to be drawn once before it is loaded (world/regions.js, `ahead`; Session 3802) */
+  ahead(def) { this.coming = { of: def, mesh: this.flow(def) }; return this.coming.mesh; }
+  flow(def) {
+    const list = def.rivers ? def.rivers() : null; if (!list || !list.length) return null;
     const pos = [], flow = [], idx = [], sh = [], dp = [];
     for (const r of list) {
       const L = r.line, base = pos.length / 3, cs = new THREE.Color(r.shallow), cd = new THREE.Color(r.deep);   // each river its own colours (Session 3341)
@@ -134,7 +139,6 @@ export class Water {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2));
     g.setAttribute('shallow', new THREE.Float32BufferAttribute(sh, 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(dp, 3)); g.setIndex(idx);
     const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { RIVER: 1 }, transparent: true, depthWrite: false });
-    this.rivers = new THREE.Mesh(g, m); this.rivers.renderOrder = 5; this.rivers.name = def.id + '-rivers';
-    this.mesh.add(this.rivers);
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; mesh.name = def.id + '-rivers'; return mesh;
   }
 }

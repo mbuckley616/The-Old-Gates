@@ -404,6 +404,7 @@ export class Lives {
   graze() { if (this.now) this.now.graze(); }
   /* zone: where the eye is; open: under the sky there, and no glass */
   update(dt, camera, p, zone, open, night, fx) {
+    if (G.perched) G.perched(dt, camera, p, zone, open);   /* the birds that sit about a place (render/perched.js, there once a place that has any has come; Session 3795) */
     for (const id in this.of) { const L = this.of[id]; L.update(dt, camera, p, open && L === this.now && zone === id, night, fx); }
   }
 }

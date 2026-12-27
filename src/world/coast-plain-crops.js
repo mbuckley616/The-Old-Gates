@@ -19,10 +19,10 @@ const X0 = -332, Z0 = -748, W = 564, H = 1510, map = { data: null, tex: null }, 
 export const cropAt = (x, z) => { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return map.data && i >= 0 && j >= 0 && i < W && j < H && map.data[(j * W + i) * 4 + 1] > 127 ? Math.round(map.data[(j * W + i) * 4] / 16) : 0; };
 
 /* the map: red the crop, green whether anything stands there, blue which way its rows run */
-function draw() {
+function* draw() {
   const D = map.data = new Uint8Array(W * H * 4);
-  for (const s of STRIPS) {
-    const Q = outline(s), a = s.at(0.05, 0.5), b = s.at(0.95, 0.5), turn = Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) % 1) * 255);
+  let n = 0; for (const s of STRIPS) {
+    if (!(n++ & 3)) yield; const Q = outline(s), a = s.at(0.05, 0.5), b = s.at(0.95, 0.5), turn = Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) % 1) * 255);
     const z0 = Math.max(0, Math.floor(Math.min(...Q.map((p) => p[1])) - Z0)), z1 = Math.min(H - 1, Math.ceil(Math.max(...Q.map((p) => p[1])) - Z0));
     for (let j = z0; j <= z1; j++) {
       const z = Z0 + j + 0.5, cut = []; for (let i = 0, k = Q.length - 1; i < Q.length; k = i++) { const p = Q[i], q = Q[k]; if ((p[1] > z) !== (q[1] > z)) cut.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } cut.sort((p, q) => p - q);
@@ -126,7 +126,7 @@ if (poppy > 0.5) vGCol = mix(vec3(0.06, 0.12, 0.03), vec3(0.5, 0.03, 0.015), smo
 }
 
 let LAYERS = null;
-export function sow(g) { if (!map.data) draw(); g.add(drape()); LAYERS = [stalks(105000, 40, 0.034, 0, 1), stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m.group)); }
+export function* sow(g) { if (!map.data) yield* draw(); yield; g.add(drape()); yield; const near = stalks(105000, 40, 0.034, 0, 1); yield; LAYERS = [near, stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m.group)); }
 /* only where a field is near the eye */
 export function growing() {
   if (!LAYERS) return; const c = G.camera.position; let near = false; const a = (c.x / CELL) | 0, b = (c.z / CELL) | 0;
