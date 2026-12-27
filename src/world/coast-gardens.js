@@ -41,7 +41,7 @@ function pierced(m, axis, face, thick, a, b, y0, y1, holes) {
   const put = (p, q, lo, hi) => { if (q - p > 0.01 && hi - lo > 0.01) axis === 'x' ? m.block(face - thick, face, lo, hi, p, q, { stand: false }) : m.block(p, q, lo, hi, face - thick, face, { stand: false }); };
   let at = a; for (const h of holes.sort((p, q) => p.a - q.a)) { put(at, h.a, y0, y1); put(h.a, h.b, y0, h.y0); put(h.a, h.b, h.y1, y1); at = h.b; } put(at, b, y0, y1);
   /* a round head in each opening, of stones a little proud of the face */
-  for (const h of holes) if (h.arch) { const c = (h.a + h.b) / 2, r = (h.b - h.a) / 2, D = m.s.ink(C.light, SURF.plain, 0.12); for (let i = 0; i < 9; i++) { const t0 = Math.PI * i / 9, t1 = Math.PI * (i + 1) / 9, P = (t, k, o) => { const u = c - Math.cos(t) * r * k, y = h.y1 - r + Math.sin(t) * r * k; return axis === 'x' ? [face + o, y, u] : [u, y, face + o]; }, n = axis === 'x' ? [1, 0, 0] : [0, 0, 1];
+  for (const h of holes) if (h.arch) { const c = (h.a + h.b) / 2, r = (h.b - h.a) / 2; for (let i = 0; i < 9; i++) { const D = m.s.ink(C.light, SURF.plain, 0.12), t0 = Math.PI * i / 9, t1 = Math.PI * (i + 1) / 9, P = (t, k, o) => { const u = c - Math.cos(t) * r * k, y = h.y1 - r + Math.sin(t) * r * k; return axis === 'x' ? [face + o, y, u] : [u, y, face + o]; }, n = axis === 'x' ? [1, 0, 0] : [0, 0, 1];
       look(D, P(t0, 1, 0.07), P(t1, 1, 0.07), P(t1, 1.28, 0.07), P(t0, 1.28, 0.07), ...n); look(D, P(t0, 1, 0.07), P(t1, 1, 0.07), P(t1, 1, -thick), P(t0, 1, -thick), 0, -1, 0, 0.7, 0.7);
       const u0 = P(t0, 1, 0), u1 = P(t1, 1, 0), top = (p) => { const q = [...p]; q[1] = h.y1 + 0.01; return q; }; look(m.s.ink(C.stone, SURF.slab, 0.04), u0, u1, top(u1), top(u0), ...n); }
     for (const s of SIDES) for (const back of [0, 1]) { const w = r * 0.29, u = c + s * (r - w / 2), y = h.y1 - r * 0.29 / 2 - 0.02; if (!back) axis === 'x' ? m.zone.box(face - thick / 2, u, thick / 2, w / 2, 0, y - 0.3, h.y1) : m.zone.box(u, face - thick / 2, w / 2, thick / 2, 0, y - 0.3, h.y1); } }
@@ -107,7 +107,7 @@ function grotto(m, out) {
   const { s, zone } = m, y = L[3], top = L[2] - 0.4, G0 = GROT, g = GALL;
   const wet = () => s.ink(C.wet, SURF.stone, 0.12); wet();
   m.block(G0.x0 - 0.3, G0.x0, y - 1, L[2] - 0.1, G0.z0 - 0.3, G0.z1 + 0.3, { stand: false }); m.block(G0.x0, G0.x1, y - 1, top, G0.z0 - 0.3, G0.z0, { stand: false }); m.block(G0.x0, g.x0, y - 1, top, G0.z1, G0.z1 + 0.3, { stand: false });
-  s.ink(C.dark, SURF.slab, 0.06); m.block(g.x0 - 0.3, g.x0, y - 1, top, G0.z1 + 0.3, g.z1, { stand: false });
+  s.ink(C.dark, SURF.slab, 0.06); m.block(g.x0 - 0.3, g.x0, y - 1, top, G0.z1 + 0.3, g.z1 - 0.98, { stand: false });
   m.p.ink(C.dark, SURF.slab, 0.06); m.pave(G0.x0, G0.x1 + 1, G0.z0, G0.z1, y + 0.04, C.dark, SURF.slab); m.pave(g.x0, g.x1 + 0.1, G0.z1, g.z1, y + 0.04, C.dark, SURF.slab);
   zone.floor((G0.x0 + 548) / 2, (G0.z0 + G0.z1) / 2, (548 - G0.x0) / 2, (G0.z1 - G0.z0) / 2, 0, y + 0.04, true); zone.floor((g.x0 + g.x1) / 2, (G0.z1 + g.z1) / 2, (g.x1 - g.x0) / 2, (g.z1 - G0.z1) / 2, 0, y + 0.04, true);
   /* a pocket under the land: at the gallery's mouth it leans away, and one coming in is not to be held by it */
@@ -130,9 +130,9 @@ function grotto(m, out) {
   gloomVolume({ zone: 'coast', x: 543.6, z: (G0.z0 + G0.z1) / 2, hx: 3.6, hz: 6.2, top: L[2] - 0.2, dark: 0.7, mouth: [X[3] + 0.6, AX], ramp: [1, 7] });
   gloomVolume({ zone: 'coast', x: (g.x0 + g.x1) / 2, z: (G0.z1 + g.z1) / 2 - 0.4, hx: 1.6, hz: (g.z1 - G0.z1) / 2 - 0.4, top: L[2] - 0.2, dark: 0.72, mouth: [545.5, g.z1], ramp: [1, 9] });
   /* the two under the fifth wall: a seat out of the sun, and water down the back */
-  for (const n of NICHE) { const z = AX + n.o, y5 = L[5], a = z - n.half, b = z + n.half; s.ink(C.wet, SURF.stone, 0.1); m.block(n.x0 - 0.9, n.x0 - 0.6, y5 - 1, L[4] - 0.1, a - 0.3, b + 0.3, { stand: false }); for (const [p, q] of [[a - 0.3, a], [b, b + 0.3]]) m.block(n.x0 - 0.6, X[5] - 1, y5 - 1, L[4] - 0.1, p, q, { stand: false });
-    look(s, [n.x0 - 0.6, y5 + 3.4, a], [X[5], y5 + 3.4, a], [X[5], y5 + 3.4, b], [n.x0 - 0.6, y5 + 3.4, b], 0, -1, 0, 0.6, 0.6); zone.box(n.x0 + 0.4, z, 1.1, n.half, 0, y5 + 3.4, L[4] - 0.1); zone.pit(n.x0 + 0.75, z, 1.35, n.half + 0.1, 0, y5 + 0.04).top = y5 + 3.6; m.pave(n.x0 - 0.6, X[5] + 0.05, a, b, y5 + 0.04, C.dark, SURF.slab);
-    s.ink(C.light, SURF.plain, 0.05); m.block(n.x0 - 0.6, n.x0 + 0.1, y5, y5 + 0.46, a, b); m.water.fall(n.x0 - 0.58, z, 0.5, y5 + 2.7, y5 + 0.47, 0.25, 0.6); }
+  for (const n of NICHE) { const z = AX + n.o, y5 = L[5], a = z - n.half, b = z + n.half; s.ink(C.wet, SURF.stone, 0.1); m.block(n.x0 - 0.3, n.x0, y5 - 1, L[4] - 0.1, a - 0.3, b + 0.3, { stand: false }); for (const [p, q] of [[a - 0.3, a], [b, b + 0.3]]) m.block(n.x0, X[5] - 1, y5 - 1, L[4] - 0.1, p, q, { stand: false });
+    look(s, [n.x0, y5 + 3.4, a], [X[5], y5 + 3.4, a], [X[5], y5 + 3.4, b], [n.x0, y5 + 3.4, b], 0, -1, 0, 0.6, 0.6); zone.box(n.x0 + 0.4, z, 1.1, n.half, 0, y5 + 3.4, L[4] - 0.1); zone.pit(n.x0 + 0.75, z, 1.35, n.half + 0.1, 0, y5 + 0.04).top = y5 + 3.6; m.pave(n.x0, X[5] + 0.05, a, b, y5 + 0.04, C.dark, SURF.slab);
+    s.ink(C.light, SURF.plain, 0.05); m.block(n.x0, n.x0 + 0.7, y5, y5 + 0.46, a, b); m.water.fall(n.x0 + 0.02, z, 0.5, y5 + 2.7, y5 + 0.47, 0.25, 0.6); }
 }
 
 /* ---------------- the water's line ---------------- */
@@ -185,7 +185,7 @@ function terraces(m, near) {
   near.add(blooms(bloom, 'coast:gardens:beds'));
 }
 /* a clipped lawn; and one with a low hedge about it and flowers down its middle */
-const lawn = (m, x0, x1, z0, z1, y) => m.pave(x0, x1, Math.min(z0, z1), Math.max(z0, z1), y + 0.064, 0x50692a, SURF.plain);
+const lawn = (m, x0, x1, z0, z1, y) => m.pave(x0, x1, Math.min(z0, z1), Math.max(z0, z1), y + 0.064, 0x45582a, SURF.plain);
 function bed(m, x0, x1, za, zb, y, bloom, rows) {
   const z0 = Math.min(za, zb), z1 = Math.max(za, zb), h = y + 0.34, w = 0.2, V = (a, b, c) => new THREE.Vector3(a, b, c); lawn(m, x0, x1, z0, z1, y);
   for (const z of [z0, z1]) m.hedge(x0 - w, x1 + w, y, h, z - w, z + w); for (const x of [x0, x1]) m.hedge(x - w, x + w, y, h, z0 + w, z1 - w);
@@ -223,7 +223,7 @@ function landing(m) {
   { const dx = QUAY.x1 - QUAY.x0, dz = QUAY.z1 - QUAY.z0, l = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx), ux = dx / l, uz = dz / l, mx = QUAY.x0 + dx / 2 + uz * 2.7, mz = QUAY.z0 + dz / 2 - ux * 2.7; s.box(mx, (y + UP - 0.006 - 6) / 2, mz, l / 2, (y + UP - 0.006 + 6) / 2, 2.7, yaw, 0.85, 2); zone.box(mx, mz, l / 2, 2.7, yaw, -6, y + UP); zone.floor(mx, mz, l / 2, 2.7, yaw, y + UP); zone.pit(mx, mz, l / 2, 2.7, yaw, y + UP).top = y + 3; s.ink(C.light, SURF.plain, 0.04).box(mx - uz * 2.45, y + UP + 0.06, mz + ux * 2.45, l / 2, 0.08, 0.28, yaw); }
   s.ink(C.light, SURF.plain, 0.04); for (const [a, b] of [[N, AX - 27.2], [AX - 16.8, AX - 2], [AX + 2, AX + 21.9], [AX + 26.1, S0]]) s.box(X[7] - 0.28, y + UP + 0.06, (a + b) / 2, 0.3, 0.08, (b - a) / 2);
   m.gravel(X[6], 640.8, Z.ride0 + 0.1, S0 - 6, y + 0.05, [[629, 641, AX - 1.6, AX + 1.6]]);
-  for (let x = 482; x < X[6]; x += 7) { const b = quayAt(x + 3.5) - 5; if (b > Z.face + 1) m.pave(x, Math.min(x + 7, X[6]), Z.face + 0.3, b, y + 0.05, C.flag, SURF.slab); }
+  for (let x = 482; x < X[6]; x += 7) { const b = quayAt(x) - 4.8; if (b > Z.face + 1) m.pave(x, Math.min(x + 7, X[6]), Z.face + 0.3, b, y + 0.05, C.flag, SURF.slab); }
   /* the water gate: two tall columns, a gilt ball on each, that a ship steers for */
   for (const o of SIDES) { const z = AX + o * 5.2, x = 642.6; s.ink(C.light, SURF.plain, 0.04); m.block(x - 0.9, x + 0.9, y, y + 1.5, z - 0.9, z + 0.9); lathe(s.ink(C.light, SURF.plain, 0.03), x, y + 1.5, z, [[0.75, 0], [0.75, 0.25], [0.55, 0.5], [0.58, 3], [0.46, 9.4], [0.72, 9.8], [0.8, 10.2]], 14); s.box(x, y + 11.8, z, 0.85, 0.14, 0.85); lathe(s.ink(C.gilt, SURF.plain, 0.02), x, y + 11.94, z, [[0.2, 0], [0.15, 0.2], [0.52, 0.55], [0.6, 0.95], [0.45, 1.35], [0, 1.6]], 12); zone.circle(x, z, 0.62, y, y + 11.7); zone.box(x, z, 0.85, 0.85, 0, y + 11.6, y + 11.94); zone.floor(x, z, 0.85, 0.85, 0, y + 11.94); zone.circle(x, z, 0.5, y + 11.9, y + 13.4); }
   /* the water steps, ten metres wide, down into the sea; and the jetty with its boats */
@@ -251,7 +251,7 @@ function build(g, zone) {
   /* fine within 95 m of the garden's edge, plain beyond */
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(480 - p.x, 0, p.x - 664), Math.max(-462 - p.z, 0, p.z + 330), Math.max(0, p.y - 60)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:gardens:temple', x: TEMPLE.x, z: TEMPLE.z, yaw: Math.PI / 2, reach: 3 });
-  out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9]); W = { boats, near, root, zone, m, ms: Math.round(performance.now() - t0) }; return out;
+  out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9]); W = { boats }; root.userData.ms = Math.round(performance.now() - t0); return out;
 }
 function tick(dt, p) {
   if (!W || G.zone !== 'coast' || Math.abs(p.pos.x - 600) > 260 || Math.abs(p.pos.z + 380) > 260) return;
