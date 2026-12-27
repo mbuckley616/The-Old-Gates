@@ -111,7 +111,7 @@ export function market(g, zone) {
   add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft(raftKind(21), 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft(raftKind(22), 22, -1));
   /* barges and boats tied about it: these sink most under a foot */
   for (const [k, x, z, yaw] of [[0, 385.6, -282, 0.08], [1, 472.6, -277, Math.PI - 0.1]]) { const F = { x, z, yaw, hx: 1.9, hz: 6.2, top: 0.5, soft: 0.13 }; add('barge-' + k, F, barge(k)); }
-  for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -263.6, 1.45], [4, 441.5, -263.4, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));
+  for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -265.7, 1.45], [4, 441.5, -265.7, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));
   return { lit, fires };
 }
 /* what of the market does not move: the lamps strung from pier to pier, and a plain shape of the whole for far off */
