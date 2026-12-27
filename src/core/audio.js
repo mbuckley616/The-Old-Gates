@@ -39,6 +39,7 @@ const BUS_KEYS = ['sfx', 'music', 'ambience'];
 const AMB_KEYS = ['wind', 'birds', 'river', 'night', 'cave', 'rock', 'tomb', 'fire', 'falls', 'camp', 'gate', 'rain', 'lift'];
 
 let talk = null;   /* the voices' own way out (core/chatter.js) */
+let yields = null, dipT = 0, dipK = 0;   /* the way out of the music and the air, and until when it is held under, and how far (Sound.dip) */
 let ducked = 0;   /* how far the open air's beds are held under (Sound.duck) */
 let ctx = null, master = null, reverb = null, NOISE = null, whistleWave = null, failed = false, warned = false;
 const bus = {}, cache = {}, voices = [], lastPlay = {};
@@ -1110,6 +1111,9 @@ KIT.bed = (key, { open, ...row }) => {
   if (AMB[key]) return; AMB[key] = { ...row, build: (root) => row.build(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) };
   AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, key); ambWant[key] = 0; if (open) OUTSIDE.push(key); if (ctx) seatBed(key);
 };
+/* a held sound that comes with a creature of its own (Session 3793; actors/leviathan-sounds.js): a row of HELD, its `build` handed the parts as a bed's are */
+KIT.held = (key, row) => { if (HELD[key]) return; HELD[key] = { ...row, build: (root, L) => row.build(root, L, { ctx, biq, gainTo, loopSrc, lfo, NOISE }), want: 0, k: 0, cur: 0, sent: 0, sentK: -1, asked: -9, srcs: null, root: null, in: null }; HELD_KEYS.push(key); if (ctx) seatHeld(key); };
+function seatHeld(k) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
 function seatBed(k) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
 
 function applyAmbience() {
@@ -1529,12 +1533,15 @@ function tickMusic(now) {
 function buildGraph() {
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.22;
-  comp.connect(ctx.destination);
+  /* the last word before the speakers (Session 3793): what is under 0.85 goes out as it is, and what is over it is bent to under 1 and never cut off square */
+  const edge = ctx.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); curve[i] = a <= 0.85 ? x : Math.sign(x) * (0.85 + 0.14 * Math.tanh((a - 0.85) / 0.14)); }
+  edge.curve = curve; edge.connect(ctx.destination); comp.connect(gainTo(0.5, edge));
   master = gainTo(vol.master, comp);
   NOISE = { white: noiseBuf('white', 2), pink: noiseBuf('pink', 4), brown: noiseBuf('brown', 4) };
   reverb = ctx.createConvolver();
   reverb.buffer = impulse(2.2); reverb.connect(gainTo(1, master));        // the hall's return level: one number to tune
-  for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], master), rev: gainTo(vol[k] * TRIM[k], reverb) };
+  yields = gainTo(1, master);   /* what gives way to a great sound (Sound.dip): the music and the open air */
+  for (const k of BUS_KEYS) bus[k] = { in: gainTo(vol[k] * TRIM[k], k === 'sfx' ? master : yields), rev: gainTo(vol[k] * TRIM[k], reverb) };
   whistleWave = ctx.createPeriodicWave(new Float32Array(5), new Float32Array([0, 1, 0.22, 0.08, 0.03]));
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
   Battle.join(ctx, bus.music.in);
@@ -1557,7 +1564,7 @@ function buildGraph() {
   { const g = vol.sfx * TRIM.sfx; talk = { in: gainTo(g, master), room: gainTo(g, answer), rev: gainTo(g, reverb) }; Chatter.join(ctx, { out: talk.in, room: talk.room, hall: talk.rev }); }
   keptG = gainTo(0, bus.ambience.in); keptIn = biq('lowpass', KEPT.tone, KEPT.q, keptG); keptFrom = null;
   for (const k of AMB_KEYS) seatBed(k);
-  for (const k of HELD_KEYS) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
+  for (const k of HELD_KEYS) seatHeld(k);
   place.sent = '';
 }
 
@@ -1593,7 +1600,7 @@ export const Sound = {
   /* whether a sound of this name is made here: a name nothing answers to plays as silence, and nobody hears a silence */
   has(name) { return !!SFX[name]; },
 
-  // opts: { vol = 1, pitch = 1, at: { x, y, z } }. With `at`, the sound thins with distance and pans by where it
+  // opts: { vol = 1, pitch = 1, at: { x, y, z }, carry: [half, end] }. With `at`, the sound thins with distance and pans by where it
   // lies from the listener; without, it plays flat (UI, the player's own sounds).
   play(name, opts) {
     safe(() => {
@@ -1605,8 +1612,9 @@ export const Sound = {
       if (o.at) {
         const dx = num(o.at.x, ear.x) - ear.x, dy = num(o.at.y, ear.y) - ear.y, dz = num(o.at.z, ear.z) - ear.z;
         const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy);
-        if (d > MAX_DIST) return;
-        level *= Math.max(0, 1 / (1 + (d / 12) ** 1.5) - 0.046) / 0.954;   // half at 12 m, nothing at MAX_DIST
+        if (d > (o.carry ? o.carry[1] : MAX_DIST)) return;
+        if (o.carry) { const e = 1 / (1 + (o.carry[1] / o.carry[0]) ** 1.5); level *= Math.max(0, 1 / (1 + (d / o.carry[0]) ** 1.5) - e) / (1 - e); }   /* a voice that carries further: half at the first of these, nothing at the second */
+        else level *= Math.max(0, 1 / (1 + (d / 12) ** 1.5) - 0.046) / 0.954;   // half at 12 m, nothing at MAX_DIST
         pan = clamp((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (flat + 2), -1, 1) * 0.9;
         rev = Math.min(1, rev + d / 150);
       }
@@ -1693,6 +1701,14 @@ export const Sound = {
     if (ctx) safe(() => setMood(cut));
   },
 
+  /* The music and the open air step back for a moment, that a great sound is heard and not piled on top of them (Session 3793):
+     by `k` of what they are, for `hold` seconds, and back over about a second. A lesser one never lifts a deeper one still held */
+  dip(k, hold = 0.5) {
+    safe(() => {
+      if (!live()) return; const now = ctx.currentTime; k = clamp(num(k, 0), 0, 0.9); if (now < dipT && k < dipK) return;
+      dipK = k; dipT = now + hold; yields.gain.cancelScheduledValues(now); yields.gain.setTargetAtTime(1 - k, now, 0.05); yields.gain.setTargetAtTime(1, dipT, 0.35);
+    });
+  },
   /* The world's own sound held under, 0 (as it is) to 1 (none of it): its beds only, never the music or an effect.
      For a moment in which the world falls away (fx/hush.js; Session 3445). Cheap to call every frame */
   duck(k) { const d = clamp(num(k, 0), 0, 1); if (Math.abs(d - ducked) < 0.004 && (d > 0) === (ducked > 0)) return; ducked = d; if (ctx) safe(applyVolume); },
