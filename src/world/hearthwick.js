@@ -19,7 +19,6 @@
 // The Deepwood's definition is told of all of it by one call (`hearthwick`, at the foot of world/deepwood.js).
 import { G } from '../game/ctx.js';
 import { mapMark } from './mapmarks.js';   /* the map's marks (Session 3492), on a line of its own */
-import './hearthwick-ways.js';   /* the places one may ask the way to (Session 3787), on a line of its own */
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';

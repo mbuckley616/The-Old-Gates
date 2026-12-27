@@ -10,6 +10,7 @@ import { Actor } from '../actors/actor.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
+import './hearthwick-ways.js';   /* the places one may ask the way to (Session 3787), on a line of its own */
 import { heightAt } from './land.js';
 import { dampAngle, rng } from '../core/util.js';
 
