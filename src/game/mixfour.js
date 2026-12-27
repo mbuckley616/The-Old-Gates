@@ -7,7 +7,7 @@
 //   Wind's dodge throws you one way and everybody behind you the other. In the air too, once a jump.
 //   Water's dodge moves you nowhere: for half a second you are water. A blow goes through you and whoever struck it is
 //     chilled, and slow; twice, frozen. A fall that ends in it does no harm.
-// A tap of jump is a plain jump with the first two: the power is in holding it, and comes a sixth of a second after. Nothing
+// A tap of jump is a plain jump with the first two: the power is in holding it, and comes a quarter of a second after. Nothing
 // here is carried by anything once it ends: `clear` and `drop` let go of all of it. Every number is a first guess.
 import { G, say } from './ctx.js';
 import { Input } from '../core/input.js';
@@ -18,10 +18,10 @@ import { lightAt } from '../actors/foes.js';
 import { damp, lerp } from '../core/util.js';
 import { Looks } from '../fx/schoolfx.js';
 import { Doubles } from '../fx/doubles.js';
-import { drawWater, noWater, daybreak } from '../fx/mixfx.js';
+import { drawWater, noWater, daybreak, parted, flashing, noFlash } from '../fx/mixfx.js';
 
 const V3 = THREE.Vector3, GRAV = 24;
-export const AFTER = 0.16;   /* jump held this long, and it is the power that is asked for */
+export const AFTER = 0.24;   /* jump held this long, and it is the power that is asked for: just short of a plain jump's top. Stone's gathering begins at 0.16, but a point at a time; here the whole price goes at once, so a press held a moment too long out of habit must not be one */
 export const LEFT = { high: 5, lit: 20, dark: 8, hid: [2, 4], stands: [3, 5], r: 20, near: 1.3, struck: 2.7, takes: 4 };
 export const DAY = { high: 3.5, cost: 20, r: 7, dead: 1.6, out: 7, up: 4.5 };
 export const GALE = { cost: 14, secs: 0.42, speed: 14, up: 7.2, safe: 0.3, wait: 0.35, reach: 7, arc: 1.15, close: 2.2, out: 10, lift: 5, dmg: 0.2 };
@@ -44,16 +44,17 @@ export const Four = {
   /* asked with the other powers, of a body free to act */
   asked(p, wx, wz, has) {
     const I = Input, c = this.S, f = this.from;
-    if (f) { if (!I.down('jump') || p.grounded || p.zone !== f.zone || c.way('jump') !== f.id || p.gliding || p.wet > 0.2) this.from = null; else if (G.t - f.t >= AFTER) { this.from = null; if (f.id === 'scath') this.leave(p, f); else this.day(p); } }
+    if (f) { if (!I.down('jump') || p.grounded || p.zone !== f.zone || c.way('jump') !== f.id || p.gliding || p.wet > 0.2) this.from = null; else if (G.t - f.t >= AFTER) { this.from = null; if (f.id === 'scath') this.leave(p, f); else this.day(p, f); } }
     const d = c.way('dodge'); if (d === 'gaoth' && p.wet <= 1 && G.t - this.galeT > GALE.wait && !(!p.grounded && this.M.aired) && (c.free || p.mp >= GALE.cost) && I.buffered('dodge', 0.2)) { this.gale(p, has ? Math.atan2(-wx, -wz) : p.yaw + Math.PI, has); return true; }
     if (d === 'uisce' && p.wet <= 1 && G.t - this.flowT > FLOW.secs + FLOW.wait && (c.free || p.mp >= FLOW.cost) && I.buffered('dodge', 0.2)) { this.flow(p); return true; }
     return false;
   },
-  rise(p, high) { p.vel.y = Math.max(p.vel.y, Math.sqrt(2 * GRAV * high)); p.grounded = false; p.coyote = 0; this.M.lifted = true; },
+  /* `high` over where a tap would have taken you at 0.16, whatever of the plain jump is done */
+  rise(p, high, from) { p.vel.y = Math.max(p.vel.y, Math.sqrt(2 * GRAV * Math.max(1, high + 0.92 - Math.max(0, p.pos.y - from.y)))); p.grounded = false; p.coyote = 0; this.M.lifted = true; },
 
   /* ---- shadow's jump */
   leave(p, f) {
-    const c = this.S, l = c.dark ? 0 : lightAt(p); if (!c.pay(lerp(LEFT.dark, LEFT.lit, l))) return; this.drop(); this.rise(p, LEFT.high); this.hidT = G.t + lerp(LEFT.hid[1], LEFT.hid[0], l);
+    const c = this.S, l = c.dark ? 0 : lightAt(p); if (!c.pay(lerp(LEFT.dark, LEFT.lit, l))) return; this.drop(); this.rise(p, LEFT.high, f); this.hidT = G.t + lerp(LEFT.hid[1], LEFT.hid[0], l);
     /* what stands there answers for itself as you would to whoever asks where you are, and is struck at in your place (`mark`) */
     const q = this.lure = Object.create(p, { pos: { value: new V3(f.x, f.y, f.z), writable: true }, vel: { value: new V3(), writable: true } }); q.yaw = f.yaw; q.zone = f.zone; q.grounded = true; q.act = null; q.mode = 'move'; q.block = false; q.iframe = false; q.until = G.t + lerp(LEFT.stands[1], LEFT.stands[0], l); q.of = new Set(); q.took = new Set();
     for (const e of G.foes) if (!e.dead && !e.gone && e.zone === p.zone) { if (e.sch) e.sch.know = -9; if (e.ai === 'fight' && e.dist(q) < LEFT.r) q.of.add(e); else e.notice = 0; }
@@ -70,8 +71,8 @@ export const Four = {
   },
 
   /* ---- light's jump */
-  day(p) {
-    const c = this.S; if (!c.pay(DAY.cost)) return; this.rise(p, DAY.high); this.dayT = G.t; const x = p.pos.x, y = p.pos.y, z = p.pos.z, Z = Zones[p.zone], n = ++p.swingN; daybreak(x, y, z, DAY.r); G.sound?.play('spell_hit', { vol: 1, pitch: 1.35, at: p.pos }); G.sound?.play('spell_cast', { vol: 0.8, pitch: 1.5, at: p.pos }); G.cam?.shake(0.25);
+  day(p, f0) {
+    const c = this.S; if (!c.pay(DAY.cost)) return; this.rise(p, DAY.high, f0); this.dayT = G.t; const x = p.pos.x, y = p.pos.y, z = p.pos.z, Z = Zones[p.zone], n = ++p.swingN; daybreak(x, Math.min(y, Math.max(f0.y, Z.groundAt(x, z, y + 0.5))), z, DAY.r); G.sound?.play('spell_hit', { vol: 1, pitch: 1.35, at: p.pos }); G.sound?.play('spell_cast', { vol: 0.8, pitch: 1.5, at: p.pos }); G.cam?.shake(0.25);
     for (const f of [...G.foes]) {
       if (f.dead || f.gone || f.zone !== p.zone || p.dist(f) > DAY.r + f.radius || Math.abs(f.pos.y - y) > 5 || !Z.sight(x, y + 1, z, f.pos.x, f.pos.y + f.height * 0.8, f.pos.z)) continue;
       if (c.undead(f)) { const l = Math.hypot(f.pos.x - x, f.pos.z - z) || 1; if (strike(p, f, { name: 'daybreak', word: true, ours: true, skill: 'arcana', dmg: DAY.dead, post: 2, stop: 0.04, unblockable: true }, { n, charge: 1 }, f.centre(new V3()), x, z) === 'hit' && !f.dead) c.fling(f, (f.pos.x - x) / l, (f.pos.z - z) / l, DAY.out, DAY.up); if (!f.dead && !(f.sch && f.sch.hold)) c.blind(f); }
@@ -83,7 +84,7 @@ export const Four = {
   gale(p, yaw, has) {
     const c = this.S; if (!c.pay(GALE.cost)) return; const dx = -Math.sin(yaw), dz = -Math.cos(yaw), x = p.pos.x, z = p.pos.z, y = p.pos.y; this.M.spout = null; this.M.aired = true; this.galeT = G.t; p.act = null; p.block = false; p.gliding = false; p.leaping = false; p.charge = -1;
     c.pw = { kind: 'gale', t: 0, dx, dz, px: x, pz: z, want: 0 }; p.mode = 'power'; if (has) p.yaw = yaw; p.vel.set(dx * GALE.speed, GALE.up, dz * GALE.speed); p.grounded = false; p.coyote = 0;
-    Looks.gale(x, y + 1, z, new V3(-dx, 0, -dz), new V3(-dz, 0, dx), GALE.arc, GALE.reach, GALE.reach / 24, 1, y); Looks.gust(p.centre(new V3()), 1); G.sound?.play('gust_big', { vol: 1.2, pitch: 1.1, at: p.pos }); say('roll', p.pos); G.cam?.shake(0.18); G.emit('rolled'); const n = ++p.swingN, Z = Zones[p.zone];
+    Looks.gale(x, y + 1, z, new V3(-dx, 0, -dz), new V3(-dz, 0, dx), GALE.arc, GALE.reach, GALE.reach / 24, 1, y); Looks.gust(p.centre(new V3()), 1); parted(x, y, z, dx, dz); G.sound?.play('gust_big', { vol: 1.2, pitch: 1.1, at: p.pos }); say('roll', p.pos); G.cam?.shake(0.18); G.emit('rolled'); const n = ++p.swingN, Z = Zones[p.zone];
     for (const f of [...G.foes]) {
       if (f.dead || f.gone || f.zone !== p.zone || Math.abs(f.pos.y - y) > 3) continue; const rx = f.pos.x - x, rz = f.pos.z - z, l = Math.hypot(rx, rz) || 1, back = (rx * -dx + rz * -dz) / l; if (l - f.radius > GALE.close && (l - f.radius > GALE.reach || Math.acos(Math.max(-1, Math.min(1, back))) > GALE.arc + f.radius / l)) continue;
       if (!Z.sight(x, y + 1.2, z, f.pos.x, f.pos.y + f.height * 0.6, f.pos.z)) continue; if (strike(p, f, { name: 'gale', word: true, ours: true, skill: 'arcana', dmg: GALE.dmg, post: 0.8, stop: 0.02, unblockable: true }, { n, charge: 1 }, f.centre(new V3()), x, z) !== 'hit' || f.dead) continue;
@@ -120,8 +121,8 @@ export const Four = {
     if (this.hid && (p.dead || (p.act && p.act.def.hit && p.act.t >= p.act.def.hit[0]))) this.hidT = -9;   /* you show yourself by striking */
   },
   using(id, a) { const w = this.S.pw; return a === 'jump' ? (id === 'scath' ? this.hid || !!this.lure : id === 'solas' && G.t - this.dayT < 0.5) : !!w && w.kind === (id === 'gaoth' ? 'gale' : 'flow'); },
-  frame(p, dt) { const w = this.S.pw; drawWater(p, w && w.kind === 'flow' ? w : null, dt); },
+  frame(p, dt) { const w = this.S.pw; drawWater(p, w && w.kind === 'flow' ? w : null, dt); flashing(dt); },
   /* the choice has changed */
   let(a) { if (a === 'jump') { this.from = null; this.hidT = -9; this.drop(); } },
-  clear() { this.from = null; this.hidT = this.galeT = this.flowT = -9; this.lure = null; this.dbl = null; this.still = null; this.landed = false; noWater(); },
+  clear() { this.from = null; this.hidT = this.galeT = this.flowT = -9; this.lure = null; this.dbl = null; this.still = null; this.landed = false; noWater(); noFlash(); },
 };
