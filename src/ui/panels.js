@@ -13,7 +13,7 @@ import { REGIONS, regionOf } from '../world/regions.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';
 import { inkOf } from './mapink.js';   /* a region's map, drawn from its definition (Session 3492) */
 import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
-import { JUMPS } from '../game/jumps.js';
+import { LATE } from '../game/late.js';
 import { Save } from '../game/save.js';
 import { makeFigure, makeThing, seenAs } from './figure.js';
 import { Thumbs } from './thumbs.js';   /* the lists' small pictures (Session 3622), on a line of its own */
@@ -828,7 +828,7 @@ BUILD.title = () => {
 
 // index.html?jumps: every jump-in as a link (game/jumps.js). Each opens the game at one moment, on a save of its own.
 BUILD.jumps = () => {
-  const el = h('div', 'pn-view pn-title pn-jumps'), list = h('nav', 'pn-jlist'), miss = h('p', 'pn-tlost'), here = location.pathname;
+  const el = h('div', 'pn-view pn-title pn-jumps'), list = h('nav', 'pn-jlist'), miss = h('p', 'pn-tlost'), here = location.pathname, JUMPS = LATE.all.JUMPS;
   const links = [];
   for (const id in JUMPS) { const a = h('a', 'pn-jump'); links.push(a); a.href = here + '?jump=' + id; add(list, add(a, h('span', 'pn-jname', JUMPS[id].name), h('span', 'pn-jwhat', JUMPS[id].what))); }
   const home = h('a', 'pn-link', 'To the title'); home.href = here;
