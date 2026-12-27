@@ -82,13 +82,13 @@ export class HareAnim {
     for (let i = 0; i < 4; i++) {
       const hind = i % 2 === 0, F = this.feet[i], k = hind ? 0 : 1, D = d[k], ph = (p - OFF[i] + 1) % 1, L = Math.min(v * D / hz, hind ? 1.55 : 1.3) * (back ? -1 : 1), z0 = ZC[k] - L / 2, z1 = ZC[k] + L / 2; let y = hind ? AT.ball[1] : AT.paw[1], z, fp, down = 1;
       if (ph < D) { const u = ph / D; z = lerp(z0, z1, u); fp = hind ? 1.35 * smooth(0.35, 1, u) * lerp(0.7, 1, this.r) : 0.9 * smooth(0.55, 1, u); }
-      else { const u = (ph - D) / (1 - D), e = u * u * (3 - 2 * u); z = lerp(z1, z0, e); down = 0; const h = hind ? lerp(0.16, 0.4, this.r) : lerp(0.16, 0.42, this.r); y += h * Math.sin(Math.PI * Math.pow(u, hind ? 0.75 : 0.9)); fp = hind ? lerp(1.35, 0.05, smooth(0.35, 0.95, u)) + this.r * 0.95 * Math.sin(Math.PI * sat(u * 2)) : lerp(0.9, -0.35, smooth(0.5, 1, u)) + 1.1 * Math.sin(Math.PI * sat(u * 1.5)); }
+      else { const u = (ph - D) / (1 - D), e = u * u * (3 - 2 * u); z = lerp(z1, z0, e) + (hind ? 0.5 : -0.12) * this.r * Math.sin(Math.PI * sat(hind ? u * 2.2 : u * 1.6 - 0.6)); down = 0; const h = hind ? lerp(0.16, 0.4, this.r) : lerp(0.16, 0.42, this.r); y += h * Math.sin(Math.PI * Math.pow(u, hind ? 0.75 : 0.9)); fp = hind ? lerp(1.35, 0.05, smooth(0.3, 0.72, u)) + this.r * 0.9 * Math.sin(Math.PI * sat(u * 2.1)) : lerp(0.9, -0.35, smooth(0.5, 1, u)) + 1.1 * Math.sin(Math.PI * sat(u * 1.5)); }
       if (this.was[i] > ph + 0.5 && moving && !s.air) step[i] = 1; this.was[i] = ph;
       /* standing: where the pose has it */
       const ry = (hind ? AT.ball[1] : AT.paw[1] + c.fy), rz = hind ? c.hz : c.fz, rp = hind ? c.hp : c.fp;
       y = lerp(ry, y, go); z = lerp(rz, z, go); fp = lerp(rp, fp, go); down = lerp(hind || c.fy < 0.05 ? 1 : 0, down, go);
       /* in the air: the hind feet trail as she goes up and come through under her as she comes down, the fore feet tucked and then reaching */
-      if (air > 0.01) { const fl = 0.5 - 0.5 * this.fall, side = i > 1 ? 0.08 : 0; y = lerp(y, hind ? lerp(0.42, 0.3, fl) : lerp(0.72, 0.18, fl), air); z = lerp(z, hind ? lerp(1.32, 0.12, smooth(0.35, 1, fl)) + side : lerp(-0.92, -1.12, fl) - side, air); fp = lerp(fp, hind ? lerp(2.3, 0.5, smooth(0.3, 1, fl)) : lerp(1.5, -0.2, fl), air); down *= 1 - air; }
+      if (air > 0.01) { const fl = 0.5 - 0.5 * this.fall, side = i > 1 ? 0.08 : 0; y = lerp(y, hind ? lerp(0.42, 0.3, fl) : lerp(0.72, 0.18, fl), air); z = lerp(z, hind ? lerp(1.78, 0.12, smooth(0.35, 1, fl)) + side : lerp(-0.92, -1.12, fl) - side, air); fp = lerp(fp, hind ? lerp(2.3, 0.5, smooth(0.3, 1, fl)) : lerp(1.5, -0.2, fl), air); down *= 1 - air; }
       F.y = y; F.z = z; F.p = fp; F.down = down;
     }
     /* one act moves a foot of its own: she draws an ear down through her paws, or gets a hind foot up to her neck */
@@ -97,7 +97,10 @@ export class HareAnim {
     const SIDE = ['l', 'l', 'r', 'r'];
     for (let i = 0; i < 4; i++) {
       const hind = i % 2 === 0, g = LEG[hind ? 'h' : 'f'], n = (hind ? 'h' : 'f') + SIDE[i], th = hind ? thH : thC, o = hind ? H0 : C0, F = this.feet[i], r0 = turn(g.root, th), A = [o[0] + r0[0], o[1] + r0[1]];
-      const foot = turn(g.f, -F.p); let e = [F.y - foot[0] - A[0], F.z - foot[1] - A[1]]; const l0 = len(e), l = clamp(l0, Math.abs(g.la - g.lb) + 0.06, (g.la + g.lb) * 0.992); if (l0 > 1e-4) e = [e[0] * l / l0, e[1] * l / l0];
+      let foot = turn(g.f, -F.p), e = [F.y - foot[0] - A[0], F.z - foot[1] - A[1]];
+      /* a hock is never brought up so near the hip that the stifle would stand over her back: the heel gives first */
+      if (hind && F.down < 0.5) for (let k = 0; k < 24 && len(e) < 0.7 && F.p > -0.4; k++) { F.p -= 0.07; foot = turn(g.f, -F.p); e = [F.y - foot[0] - A[0], F.z - foot[1] - A[1]]; }
+      const l0 = len(e), l = clamp(l0, Math.abs(g.la - g.lb) + 0.06, (g.la + g.lb) * 0.992); if (l0 > 1e-4) e = [e[0] * l / l0, e[1] * l / l0];
       const cosA = clamp((g.la * g.la + l * l - g.lb * g.lb) / (2 * g.la * l), -1, 1), pa = ang(e) + g.side * Math.acos(cosA), kn = [Math.cos(pa) * g.la, Math.sin(pa) * g.la], pb = ang([e[0] - kn[0], e[1] - kn[1]]);
       const t1 = pa - g.pa, t2 = pb - g.pb, sx = i > 1 ? -1 : 1, out = hind ? 0.1 * r + 0.1 * air + (i === 0 ? 0.32 * this.scr : 0) : -0.03 * r;
       if (hind) { b[n + 'U'].rotation.set(t1 - th, 0, sx * out); b[n + 'M'].rotation.x = t2 - t1; b[n + 'L'].rotation.x = -F.p - t2; b[n + 'P'].rotation.x = F.down * clamp(F.p, 0, 1.45) - (1 - F.down) * 0.25; }
