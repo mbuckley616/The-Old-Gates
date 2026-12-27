@@ -17,7 +17,8 @@ let coming = null;
 export function comeFar() {
   if (!coming) {
     FAR.tries++; if (window.fetchLater) window.fetchLater();   /* (all the files side by side: index.html) */
-    coming = Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */]).then((each) => { const all = Object.assign({}, ...each); FAR.all = all; FAR.here = true; G.emit('far', all); }, (e) => { coming = null; throw e; });
+    coming = Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */,
+      import('../game/askway.js').then(() => null) /* and the way to a place, asked of a guard or an innkeeper: nobody asks it in the first second (Session 3787) */]).then((each) => { const all = Object.assign({}, ...each); FAR.all = all; FAR.here = true; G.emit('far', all); }, (e) => { coming = null; throw e; });
   }
   return coming;
 }

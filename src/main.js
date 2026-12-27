@@ -38,7 +38,6 @@ import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands h
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
-import './game/askway.js';   /* the way to a place, asked of a guard or an innkeeper (Session 3787), on a line of its own */
 import { Schools } from './game/schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Save } from './game/save.js';
 import { Picture } from './game/picture.js';   /* the picture a save keeps (Session 3598), on a line of its own */
