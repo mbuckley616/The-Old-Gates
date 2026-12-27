@@ -102,6 +102,21 @@ try {
   });
   t.check('the lighthouse at sea is climbed from its quay to its lamp on foot and by jumps, unhurt; the lamp is lit once by hand and for good; the leap from the top is into deep water; and the ship is brought to whoever wakes there', !light.stuck.length && light.high > 36 && light.hurt <= 0 && light.leap && light.dark && light.ask === 'Light the lamp' && light.lit && light.once && light.ship < 60, JSON.stringify(light));
 
+  /* the drowned town (Session 3818): its tower is climbed out of the sea with no power, unhurt; its bell is answered from below; the ship is cast off by her sail and tied up by hand;
+     and one room under the water holds air: the breath comes back there, its floor is walked, and it is left by diving */
+  const town = await page.evaluate(async () => {
+    const T = await import('/src/world/seatown.js'); G.jump('sea-town-top'); G.run(5, 1 / 30); const p = G.player, S = G.seatown, s = G.sail, o = { stuck: [] }, hp = p.hp;
+    const put = (u, v, y) => { const [x, z] = T.at(u, v); p.mode = 'move'; p.pos.set(x, y, z); p.vel.set(0, 0, 0); G.run(10, 1 / 60); };
+    const go = (u, v, y, leap) => { const [x, z] = T.at(u, v); let up = false, ok = false; G.hold('forward', true); for (let i = 0; i < 660 && !ok; i++) { const dx = x - p.pos.x, dz = z - p.pos.z, h = Math.hypot(dx, dz), dy = y - p.pos.y; if (p.mode === 'dive' ? Math.hypot(h, dy - 0.95) < 0.7 : h < 0.4 && Math.abs(dy) < 0.6 && p.grounded) { ok = true; break; }
+      G.cam.yaw = Math.atan2(-dx, -dz); G.cam.pitch = p.mode === 'dive' ? -Math.atan2(dy - 0.95, Math.max(h, 0.1)) : 0; if (leap && !up && p.grounded && h < 2.2) { G.tap('jump'); up = true; } G.step(1 / 60); } G.hold('forward', false); if (!ok) o.stuck.push([u, v, y].join() + ' at ' + p.pos.toArray().map((q) => q.toFixed(1))); return ok; };
+    o.tied = S.tied; put(-5.3, 8.6, -1.2); for (const w of [[-5.3, 5.4, 0], ...T.WAY]) if (!go(...w)) break; o.high = p.pos.y; o.hurt = hp - p.hp;
+    put(1.6, 0, T.TOPS); G.run(30, 1 / 60); o.ask = G.prompt && G.prompt.label; const n = S.waves.filter((m) => m.visible).length; G.tap('interact'); G.run(660, 1 / 60); o.rings = S.waves.filter((m) => m.visible).length - n;
+    s.set = 1; G.run(60, 1 / 30); o.off = !S.tied; s.set = 0; s.v = 0; put(-5.3, 0, 0.9); [s.x, s.z] = T.at(-11.5, 1); s.v = 0; G.run(20, 1 / 60); o.tie = G.prompt && G.prompt.label; G.tap('interact'); G.run(60, 1 / 30); o.held = S.tied;
+    G.jump('sea-town-square'); G.run(5, 1 / 30); for (const w of [[52, -1, -10.5], [59.2, -4.6, -13], [59.2, -8, -13.2], [61.2, -10.9, -13.4], [61.8, -11.4, -10.2]]) if (!go(...w)) break; const b = G.diving.breath; G.run(60, 1 / 60); o.air = b < 25 && G.diving.breath > b + 3 && p.mode === 'move'; go(61.6, -12.7, -11.8); go(60.4, -12.75, -10.86); go(59.4, -12.6, -10.55); go(59.4, -10.4, -10.55); o.dry = p.grounded && p.pos.y - T.AIR.level;
+    go(59.4, -12.6, -10.55); go(60.5, -12.75, -10.86); go(62.2, -12, -12.1); G.cam.pitch = 1; G.tap('walk'); G.run(20, 1 / 60); o.down = p.mode; for (const f of ['ship', 'sea', 'dive']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the drowned town: its tower is climbed out of the sea with no power, unhurt; its bell is answered; the ship is cast off by her sail and tied by hand; and the dry room under the sea gives breath, a floor and a way back down', !town.stuck.length && town.high > 15 && town.hurt <= 0 && town.tied && town.ask === 'Ring the bell' && town.rings > 0 && town.off && town.tie === 'Tie up the ship' && town.held && town.air && town.dry > 0 && town.down === 'dive', JSON.stringify(town));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */
