@@ -75,7 +75,7 @@ vec3 iceTint(vec3 p, vec3 v, float k){
   return mix(col, vec3(0.6, 0.68, 0.72), smoothstep(0.62, 0.9, b) * 0.10 + k); }
 `;
 let caveMat = null, plugMat = null;
-const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff }, {
+const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff, side: THREE.DoubleSide }, {
   key: 'falls-ice-cave', uniforms: ICE_U, vpars: 'attribute vec3 aIk; varying vec3 vIk; varying vec3 vIn;', vmain: 'vIk = aIk; vIn = normal;', fpars: LOOK,
   fcolor: `float ice_ = vIk.x, up_ = normalize(vIn).y; vec3 ev_ = normalize(vWPos - cameraPosition); float n1_ = in3(vWPos * 0.33), n2_ = in3(vWPos * 0.93 + 0.4), n3_ = in3(vWPos * 0.09 + 0.2), n4_ = in3(vWPos * 2.7 + 0.6), n5_ = in3(vWPos * 7.3);
     { vec3 rock = mix(vec3(0.15, 0.135, 0.115), vec3(0.33, 0.30, 0.25), smoothstep(0.25, 0.75, n1_ * 0.6 + n2_ * 0.4)) * (0.72 + 0.5 * n3_);
@@ -228,7 +228,7 @@ export function buildIceCave(g, zone) {
   for (const s of [-1, 1]) zone.box(I.face + 0.1, I.z + s * 2.5, 0.75, 0.75, 0, Y0 - 2, Y0 + 3.4);
   out.solid = zone.box(I.wall - 0.05, I.z, 0.5, 2, 0, Y0 - 2, Y0 + 6);
   /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
-  const q = { d: 0, h: 0 }, v = gloomMap({ zone: zone.name, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.965, mouth: [I.back + 1, -77], ramp: [-15, 8] }, (x, z) => { if (z > -82 ? clip(x, z) < -0.2 : x > I.face - 1.9) return null; field(x, z, q); return q.d < -1.7 ? null : floorY(x) + q.h + 0.6; });
+  const q = { d: 0, h: 0 }, v = gloomMap({ zone: zone.name, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.965, mouth: [I.back + 1, -77], ramp: [-15, 8] }, (x, z) => { if (z > -82 ? clip(x, z) < -0.95 /* and the thickness of the doorway */ : x > I.face - 1.9) return null; field(x, z, q); return q.d < -1.7 ? null : floorY(x) + q.h + 0.6; });
   out.dark = v;
   /* what lights whoever stands there: the day in the wall, the ice down the gallery, the pale of the turning place */
   const day = () => 1 - U.uNight.value, blue = [0.4, 0.78, 0.95];
