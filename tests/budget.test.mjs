@@ -10,11 +10,15 @@ const t = suite('budget'); let game = await open(), page = game.page;
 page.setDefaultNavigationTimeout(120000);
 try {
   await game.title();
+  /* the views are drawn a sixteenth of the size: what is counted is the same to the triangle (120 frames compared, Session 3716), and a
+     runner with no graphics card spent twelve minutes of this suite's fifteen on filling pictures nobody looks at */
+  const full = page.viewportSize(); await page.setViewportSize({ width: full.width / 4, height: full.height / 4 });
   const r = await page.evaluate(() => {
     G.noDraw = true; G.quick(); G.noDraw = false;
     const res = G.perf.count();
     return { res, text: G.perf.text(res), budget: G.perf.budget, spots: G.perf.spots.length, regions: G.perf.regions, loads: res.loads.length, errs: G.errs };
   });
+  await page.setViewportSize(full);
   /* every region with a view listed is held, not the vale alone (the critic's of 21 Dec; Session 3359) */
   const by = {}; for (const x of r.res.rows) { const b = by[x.region] || (by[x.region] = { draws: 0, tris: 0 }); b.draws = Math.max(b.draws, x.draws); b.tris = Math.max(b.tris, x.tris); }
   const told = Object.keys(by).map((k) => `${k} ${by[k].draws} draws and ${(by[k].tris / 1e6).toFixed(2)} M triangles`).join(', ');
