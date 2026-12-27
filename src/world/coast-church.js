@@ -90,7 +90,7 @@ export function build(g, zone) {
   const mat = stained('coast-church'), gm = metal('church-gilt', 0.9), dark = { ...Lk, panes: Lk.panes }, shell = finish(A.M, 'coast-church:shell', dark, mat), vaults = finish(V.M, 'coast-church:vaults', { ...dark, occ: [] }, mat), body = finish(B.M, 'coast-church:body', dark, mat), bands = finish(D.M, 'coast-church:bands', { ...dark, occ: [] }, mat), gilt = finish(gold.M, 'coast-church:gilt', { ...dark, occ: [] }, gm), gl = coloured(panes, 'coast-church:glass');
   shell.receiveShadow = body.receiveShadow = vaults.receiveShadow = true; bands.castShadow = false; g.add(shell, vaults, body, bands, gilt, gl);
   const tick = () => { for (const m of [mat, gm]) hour(m, { lamp: [0.85, 1.5], col: [1.0, 0.66, 0.36], sky: 1.25 }); sunTick(); gl.userData.tick(); }; tick();
-  return { shell, tick, glows: flames, spots: MORE.filter((q) => q.zone === 'coast-church'), chests: [{ id: 'coast:church:walk', x: -24.6, z: -8.75, y: 0, up: Y.walk, yaw: -PI / 2, reach: 3 }] };
+  return { shell, tick, glows: flames, spots: MORE.filter((q) => q.zone === 'coast-church'), chests: [{ id: 'coast:church:walk', x: -24.6, z: -9.3, y: 0, up: Y.walk, yaw: -PI / 2, reach: 3 }] };
 }
 
 /* pews, the altar, the six chapels, the bare niche, the little door */
