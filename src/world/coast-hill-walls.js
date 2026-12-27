@@ -56,7 +56,7 @@ export function buildWalls(m) {
 /* the lanes, and this side of the Court’s street with the yard at the stair’s foot: the city’s own paving (coast-paving.js) */
 export function buildLanes(g, zone) {
   const way = (L, n = 3) => ({ pts: H.line(L, 0, L.length - 1, n), wide: L.half * 2 });
-  pave(g, zone, { id: 'hill:lanes', kind: 'gravel', within: [112, 668, -676, -470], cut: [{ x: H.M.x, z: H.M.z, r: 44.3 }], ways: [{ ...STREETS.avenue[2], kind: 'slab' }, { box: [407, 453, -488.4, -476], kind: 'slab' }, way(H.RIDE), way(H.CROWN), way(H.SHORE), { ...way(H.DOWN, 2), wide: 2.4 }, { ...way(H.UPPATH, 2), wide: 2.4 }] });
+  return pave(g, zone, { id: 'hill:lanes', kind: 'gravel', steps: 0.3, within: [112, 668, -676, -470], cut: [{ x: H.M.x, z: H.M.z, r: 44.3 }], ways: [{ ...STREETS.avenue[2], kind: 'slab' }, { box: [407, 453, -488.4, -476], kind: 'slab' }, way(H.RIDE), way(H.CROWN), way(H.SHORE), { ...way(H.DOWN, 2), wide: 2.4 }, { ...way(H.UPPATH, 2), wide: 2.4 }] });
 }
 
 /* the great stair: four flights between solid cheeks, and at the second landing two seats that look back at the fountain */
