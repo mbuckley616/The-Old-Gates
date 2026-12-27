@@ -163,7 +163,7 @@ class Stance {
       if (!q.set) { q.x = _a.x; q.z = _a.z; q.set = true; q.t = 1; }
       if (over || fly || q.out < 0.05) {
         /* nothing under them: they beat at the air, or, once it is dead, draw in */
-        if (over) { const w = this.t * (4.2 + j * 0.3) + i * 1.9, c = dead ? smooth(0.6, 3, f.deadT) : 0; _b.set(s * lerp(5.4 + Math.sin(w) * 1.2, 2.3, c), lerp(-3.6 + 1.6 * Math.cos(w), -2.6, c), lerp(R[1] * 0.9 - 1 + Math.sin(w * 0.7) * 1.4, -2.2 + j * 0.8, c)); } else if (fly) _b.set(s * 4.4, -4.2, R[1] * 0.7 - 0.8); else _b.set(s * 1.5, -1.4, 0.4 + j * 0.3);
+        if (over) { const w = this.t * (4.2 + j * 0.3) + i * 1.9, c = dead ? smooth(0.6, 3, f.deadT) : 0; _b.set(s * lerp(5.4 + Math.sin(w) * 1.2, 2.3, c), lerp(-3.6 + 1.6 * Math.cos(w), -2.6, c), lerp(-6.4 + j * 1.35 + Math.sin(w * 0.7) * 1.2, -4.4 + j * 0.9, c)); } else if (fly) _b.set(s * 4.4, -4.2, R[1] * 0.7 - 0.8); else _b.set(s * 1.5, -1.4, 0.4 + j * 0.3);
         _b.applyMatrix4(Bm); const g = heightAt(_b.x, _b.z) + 0.05; if (over && _b.y < g) _b.y = g; q.gx = damp(q.gx ?? _b.x, _b.x, 9, dt); q.gy = damp(q.gy ?? _b.y, _b.y, 9, dt); q.gz = damp(q.gz ?? _b.z, _b.z, 9, dt); q.x = q.gx; q.z = q.gz; q.y = q.gy; q.t = 1; q.sunk = 0;
       } else {
         const g0 = heightAt(q.x, q.z);
@@ -240,7 +240,7 @@ const onDeck = (f, o) => { const F = f.wk.deck; if (!F) return false; const dx =
 function noDeck(f) { const F = f.wk.deck; if (!F) return; const L = Zones[f.zone].floors, i = L.indexOf(F); if (i >= 0) L.splice(i, 1); f.wk.deck = null; }
 
 // ---- its mind
-const fresh = () => ({ awake: false, mv: null, tip: 0, side: 1, half: false, bowAt: null, air: 0, deep: -9, cd: {}, last: null, cool: 0, n: 0, tips: 0, foot: new Array(LEGS).fill(0), footT: 0, need: CRAB.need, sea: null, seaT: -99, mends: 0, lowAt: 1, part: 'shell', partT: -9, hx: 0, hy_: 0, hz: 0, turnV: 0, deckT: 0, ring: null, lit: false });
+const fresh = () => ({ awake: false, mv: null, tip: 0, laid: false, lies: null, side: 1, half: false, bowAt: null, air: 0, deep: -9, cd: {}, last: null, cool: 0, n: 0, tips: 0, foot: new Array(LEGS).fill(0), footT: 0, need: CRAB.need, sea: null, seaT: -99, mends: 0, lowAt: 1, part: 'shell', partT: -9, hx: 0, hy_: 0, hz: 0, turnV: 0, deckT: 0, ring: null, lit: false });
 function go(f, k, o) { const e = f.wk; e.mv = Object.assign({ k, t: 0, n: ++f.swingN, hits: new Set(), did: false }, o); e.last = k; e.cd[k] = G.t + (CRAB.cd[k] || 0) * (e.half ? 0.75 : 1) + (MOVES[k].dur < 50 ? MOVES[k].dur : 0); return e.mv; }
 function done(f) { const e = f.wk, R = rng('gap:' + f.id + ':' + f.swingN + ':' + S.w.day); e.mv = null; e.cool = R.range(CRAB.gap[0], CRAB.gap[1]) * (e.half ? 0.7 : 1); mark(f, null); }
 /* the ground's warnings, for one who has asked for them (`groundMarks`): one ring, where it will come down */
@@ -362,7 +362,7 @@ function shade(f, m, u) { if (G.noDraw || !G.fx) return; const n = 4; for (let i
 function tipped(f, m, t0, t, dt) {
   const e = f.wk, an = f.anim, at = (x) => t0 < x && t >= x, D = MOVES.tip, end = m.open, warn = [end - 3.6, end - 1.5];
   if (t < D.at) { e.tip = sat(t / D.at) ** 2; e.hy = f.yaw + m.y0 * (1 - smooth(0, D.at, t)); for (const o of foes(f)) if (t > 0.35) { const q = inHull(f, o.pos.x, o.pos.z), s = e.side; if (q.x * s > -4 && q.x * s < 5.5 && q.z > -3 && q.z < (e.half ? 15.5 : 22) && o.pos.y < f.pos.y + 5 && !m.hits.has(o)) { m.hits.add(o); const to = q.z < 7 && false ? 0 : 1, c = Math.cos(e.hy), n = Math.sin(e.hy); land(f, o, HEAVE, { fling: 9, up: 4.2, lie: 0.3, rise: 0.7 }, m.n, f.pos.x, f.pos.z, c * s * to, -n * s * to); } } return; }
-  if (at(D.at)) { e.tip = 1; e.hy = f.yaw; const c = Math.cos(e.hy), n = Math.sin(e.hy); for (let z = 0; z < (e.half ? 15 : 22); z += 2.5) Sands.spray(f.pos.x + n * z + c * e.side * 4, f.pos.z + c * z - n * e.side * 4, 12, 1.8); say('wk_slam', f.pos, 1); say('wk_crash', f.pos, 1); G.cam?.shake(0.9); an.update(1e-4); Sands.lay(an.body.at[J.hull], e.side, e.hy, e.half); e.laid = true; for (const o of foes(f)) out(f, o, 0); }
+  if (at(D.at)) { e.tip = 1; e.hy = f.yaw; const c = Math.cos(e.hy), n = Math.sin(e.hy); for (let z = 0; z < (e.half ? 15 : 22); z += 2.5) Sands.spray(f.pos.x + n * z + c * e.side * 4, f.pos.z + c * z - n * e.side * 4, 12, 1.8); say('wk_slam', f.pos, 1); say('wk_crash', f.pos, 1); G.cam?.shake(0.9); an.update(1e-4); Sands.lay(an.body.at[J.hull], e.side, e.hy, e.half); e.laid = true; e.lies = { x: f.pos.x, z: f.pos.z, yaw: e.hy }; for (const o of foes(f)) out(f, o, 0); }
   for (const w of warn) if (t > w && t < w + 0.75) { if (at(w) || t0 < w) { say('wk_heave', f.pos, 1); } m.heave = 1; G.cam?.shake(1.3 * dt); if (!G.noDraw && Math.random() < dt * 30) { _a.copy(an.soft[2]); _a.y += 5; G.fx?.dust(_a, 2); } } if (!(warn.some((w) => t > w && t < w + 0.75))) m.heave = 0;
   if (t >= end) { throwOut(f); Sands.unlay(); e.laid = false; go(f, 'right'); say('wk_groan', f.pos, 1); say('wk_roar', an.face, 1); e.cd = {}; }
 }
@@ -407,7 +407,9 @@ export function attach(f) {
   /* for a look at it already down (the jump-in's flag `coast_wreck_tipped`): over as it is made, and it stays so longer */
   const down = () => { e.awake = true; e.lowAt = f.hp; Sands.rise(); for (const q of f.anim.feet) { q.out = 1; q.set = false; } f.anim.lift = CRAB.stand; f.anim.inn = 0; f.anim.sand = 0.1; f.anim.drag = 0.03; over(f, -1); e.mv.t = MOVES.tip.at - 0.001; e.mv.y0 = 0; e.mv.open = 45; e.tip = 0.99; f.ai = 'fight'; };
   if (o && o.down) down();
-  f.physics = (dt) => { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; f.pos.y = Math.max(heightAt(f.pos.x, f.pos.z), -1); f.grounded = true; if (e.awake && !e.tip && !f.dead) deckFloor(f); else noDeck(f); };
+  /* what is laid as solid does not move: wind, water or a light in its eyes (game/schools.js) turns and drags it only on its legs */
+  const pin = () => { if (e.awake && !e.laid) return; const a = e.awake ? e.lies : AT; if (!a) return; f.pos.x = a.x; f.pos.z = a.z; f.yaw = e.hy = a.yaw; f.vel.set(0, 0, 0); };
+  f.physics = (dt) => { pin(); f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; f.pos.y = Math.max(heightAt(f.pos.x, f.pos.z), -1); f.grounded = true; if (e.awake && !e.tip && !f.dead) deckFloor(f); else noDeck(f); };
   f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   const part = () => (e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell');
   Object.defineProperty(f, 'armor', { get: () => { const k = part(); return k === 'soft' ? 0 : k[0] === 'l' && k !== 'limb' ? 0.55 : k === 'face' ? (e.tip ? 0.35 : 0.72) : 0.8; }, set() {}, configurable: true });
@@ -428,10 +430,10 @@ export function attach(f) {
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
     if (k[0] === 'l' && k !== 'limb') { const i = +k.slice(3), w = def.word || def.shot || def.spell ? 0.7 : def.big || def.heavy ? 1.8 : 1; e.foot[i] += w; e.footT = G.t; f.anim.feet[i].hurt = 0.5; Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); let s = 0; for (let n = i < 4 ? 0 : 4, z = n + 4; n < z; n++) s += e.foot[n]; if (s >= e.need && !e.tip && (!e.mv || !['tip', 'right', 'rend'].includes(e.mv.k))) { e.air = 0; say('wk_snapleg', _a, 1); G.hitstop = Math.max(G.hitstop, 0.12); G.cam?.shake(0.5); over(f, i < 4 ? 1 : -1); } }
   };
-  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; tick(dt, s); };
+  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { if (part() === 'shell' && last > 0) { f.hp = last; return; } mark(f, null); noDeck(f); e.air = 0; e.mv = null; e.sea = null; if (!e.laid) { e.side = e.side || 1; e.tip = Math.max(e.tip, 0.02); } e.dieT = 0; f.vel.set(0, 0, 0); if (G.boss === f) G.boss = null; die(from, kx, kz); G.cam?.shake(0.8); };
   /* its end, upright, is to go over first */
-  const base = f.anim.update; f.anim.update = (dt, s) => { if (f.dead && e.tip < 1) { e.tip = Math.min(1, e.tip + dt / 0.9 * (0.4 + e.tip)); if (e.tip >= 1) { e.hy = f.yaw; base(dt, s); say('wk_crash', f.pos, 1); G.cam?.shake(0.8); Sands.lay(body.at[J.hull], e.side, e.hy, e.half); e.laid = true; for (const q of foes(f)) out(f, q); return; } } base(dt, s); };
+  const base = f.anim.update; f.anim.update = (dt, s) => { if (f.dead && e.tip < 1) { e.tip = Math.min(1, e.tip + dt / 0.9 * (0.4 + e.tip)); if (e.tip >= 1) { e.hy = f.yaw; base(dt, s); say('wk_crash', f.pos, 1); G.cam?.shake(0.8); Sands.lay(body.at[J.hull], e.side, e.hy, e.half); e.laid = true; e.lies = { x: f.pos.x, z: f.pos.z, yaw: e.hy }; for (const q of foes(f)) out(f, q); return; } } base(dt, s); };
   const reset = f.reset.bind(f); f.reset = () => { mark(f, null); noDeck(f); if (G.boss === f) G.boss = null; Sands.restore(); const keep = { body }; reset(); Object.assign(e, fresh(), keep); home(); const a = f.anim; Object.assign(a, { lift: -2.2, inn: 1, bp: 0, br: 0, by: 0, sag: 0, sand: 1, sm: null, drag: undefined }); a.T = copyHold(HOLD.sleep); for (const q of a.feet) { q.set = false; q.out = 0; q.sunk = 0; q.hurt = 0; q.thud = false; } Sands.asleep(); last = f.hp; if (o && o.down) down(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { mark(f, null); noDeck(f); if (G.boss === f) G.boss = null; const dead = f.dead && e.laid; if (dead) Sands.keep(body); else { Sands.restore(); Sands.asleep(); Sands.still(true); } dispose(); f.anim.dispose(); };
 }
