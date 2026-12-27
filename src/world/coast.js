@@ -24,7 +24,10 @@ const live = (k) => PARTS.filter((p) => p[k]);
    In the strip the two regions share, and 40 m on, it is Ironhaven's own land asked at the same place; by 200 m in it is
    the down. South of Ironhaven's square there is nothing to agree with. A piece's `land` is laid over it last */
 function raw(x, z) {
-  const j = smooth(-760, -964, x) * smooth(1000, 860, z);
+  /* (in the far north its mountains come down slowly, and beyond this square their end draws back west in spurs) */
+  let j = z > -690 ? smooth(-760, -964, x) : 0;
+  if (z <= -690) { const n = smooth(-690, -940, z), off = z < -1040 ? (-1040 - z) * 0.6 - fbm(z * 0.0016, 2.7, 3, 941) * 420 * smooth(-1040, -1500, z) : 0; j = smooth(lerp(-760, -430, n) - off, -964 - off, x); }
+  j *= smooth(1000, 860, z);
   if (j >= 1) return IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true);
   let h = P.own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
   for (const l of LAID) if (x >= l.box[0] && x <= l.box[1] && z >= l.box[2] && z <= l.box[3]) h = l.y(x, z, h);

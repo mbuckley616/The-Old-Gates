@@ -48,6 +48,8 @@ const windows = (m, cx, cz, hx, hz, y0, y1, rows, pitch, w) => m.soft(() => {
   const n = Math.max(1, Math.round((hx * 2) / pitch)), h = (y1 - y0) / rows;
   for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const x = cx - hx + ((i + 0.5) * hx * 2) / n; for (const f of [1, -1]) { m.ink(C.light, 1, 0.03).box(x, y0 + h * (r + 0.5), cz + f * (hz + 0.12), w / 2 + 0.45, h * 0.36, 0.12); m.ink(0x4a5560, 5, 0.1).box(x, y0 + h * (r + 0.48), cz + f * (hz + 0.22), w / 2, h * 0.31, 0.1); } }
 });
+/* and on its two ends, over the road that goes through them */
+const endWindows = (m, cx, hx, hz, y0, y1, rows, pitch, w) => m.soft(() => { const n = Math.round((hz * 2) / pitch), h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const z = -hz + ((i + 0.5) * hz * 2) / n; for (const f of [1, -1]) { m.ink(C.light, 1, 0.03).box(cx + f * (hx + 0.12), y0 + h * (r + 0.5), z, 0.12, h * 0.36, w / 2 + 0.45); m.ink(0x4a5560, 5, 0.1).box(cx + f * (hx + 0.22), y0 + h * (r + 0.48), z, 0.1, h * 0.31, w / 2); } } });
 const cornice = (m, cx, y, cz, hx, hz) => m.soft(() => { m.ink(C.light, 1, 0.03).box(cx, y, cz, hx + 0.9, 0.5, hz + 0.9); m.box(cx, y - 0.9, cz, hx + 0.45, 0.4, hz + 0.45); });
 /* a steep four-sided roof, cut off flat, with a gilt rail */
 function mansard(m, cx, y, cz, hx, hz, rise, inset, hex = C.tile) {
@@ -78,11 +80,11 @@ function palace(m) {
     m.soft(() => { for (let i = -5; i <= 5; i++) for (const f of [1, -1]) { m.ink(C.light, 1).box(s * 88 + i * 11, 66.4, f * (D / 2 - 3), 1.5, 2.4, 2); m.ink(C.tile2, 0).roof(s * 88 + i * 11, 68.8, f * (D / 2 - 3), 2.2, 2.2, 2, P / 2); }
       for (let i = -2; i <= 2; i++) m.ink(C.light, 2).box(s * 88 + i * 24, 76, 0, 1.8, 5, 1.1); }); }
   /* the middle: the tower over the great arch, and the road through its foot */
-  through(m, 0, K, 84, 25, 22, W, K + 11, C.light); windows(m, 0, 0, 25, 22, 40, 82, 4, 7, 3); cornice(m, 0, 84, 0, 25, 22); mansard(m, 0, 84.6, 0, 25, 22, 15, 9);
+  through(m, 0, K, 84, 25, 22, W, K + 11, C.light); windows(m, 0, 0, 25, 22, 40, 82, 4, 7, 3); endWindows(m, 0, 25, 22, 72, 83, 1, 7, 3); cornice(m, 0, 84, 0, 25, 22); mansard(m, 0, 84.6, 0, 25, 22, 15, 9);
   for (const a of [-1, 1]) for (const b of [-1, 1]) { m.ink(C.light, 15).drum(a * 25, 36, b * 22, 4.4, 4.2, 54, 10); spire(m, a * 25, 90, b * 22, 5, 17); }
   m.soft(() => { m.ink(C.light, 1).drum(0, 99.6, 0, 9.5, 9, 11, 8); m.ink(C.glass, 5).drum(0, 101.5, 0, 9.7, 9.3, 7, 8); m.ink(C.gilt, 13, 0.03).drum(0, 110.6, 0, 10.4, 3, 9, 8); m.drum(0, 119.6, 0, 1.5, 0, 12.4, 8, false); });
   /* the two ends, on the banks */
-  for (const s of [-1, 1]) { const x = s * 170; through(m, x, 3, 71, 20, 24, W, K + 11, C.stone); m.ink(C.stone, 15, 0.04).box(x, 19, 0, 20, 16.8, W); windows(m, x, 0, 20, 24, 40, 70, 3, 6.4, 2.6); cornice(m, x, 71, 0, 20, 24); mansard(m, x, 71.6, 0, 20, 24, 21, 13); for (const b of [-1, 1]) for (const a of [-1, 1]) { m.ink(C.light, 15).drum(x + a * 20, 2, b * 24, 4, 3.8, 74, 10); spire(m, x + a * 20, 76, b * 24, 4.7, 15); } }
+  for (const s of [-1, 1]) { const x = s * 170; through(m, x, 3, 71, 20, 24, W, K + 11, C.stone); m.ink(C.stone, 15, 0.04).box(x, 19, 0, 20, 16.8, W); windows(m, x, 0, 20, 24, 40, 70, 3, 6.4, 2.6); endWindows(m, x, 20, 24, 49, 70, 2, 6.4, 2.6); cornice(m, x, 71, 0, 20, 24); mansard(m, x, 71.6, 0, 20, 24, 21, 13); for (const b of [-1, 1]) for (const a of [-1, 1]) { m.ink(C.light, 15).drum(x + a * 20, 2, b * 24, 4, 3.8, 74, 10); spire(m, x + a * 20, 76, b * 24, 4.7, 15); } }
   m.soft(() => { for (const x of [-88, 88]) for (const f of [1, -1]) m.ink(C.red, 6).box(x, 50, f * (D / 2 + 0.3), 2.2, 9, 0.12); });
 }
 function church(m) {
@@ -147,7 +149,7 @@ function canals(m) {
   for (const z of [62, 136, 210]) for (const x of [540, 580, 624]) m.ink(C.light, 15).box(x, 2.95, z, 2.4, 0.35, 11).floor(x, 3.3, z, 2.4, 11);
 }
 function market(m) { for (let i = 0; i < 26; i++) { const x = 404 + (i % 4) * 17, z = -326 + Math.floor(i / 4) * 9; if (z > -286) break; m.ink(C.wood, 4).box(x, 0.4, z, 6, 0.4, 3.4).floor(x, 0.8, z, 6, 3.4); m.ink([C.red, C.sail, 0x3d6a5a][i % 3], 6).box(x, 3.6, z, 4.6, 0.15, 2.8); } }
-function gatehouse(m) { const g = L.PLAN.gate, y = ground(g.x, g.z); m.at(g.x, y, g.z, 0.5); m.solid(); arches(m, 0, 0, 1, 14, 8, -2, 7, 12, 7, C.light, 10); m.ink(C.tile, 0).roof(0, 12, 0, 13, 5, 6); m.ink(C.stone, 15).drum(13, -3, 0, 4.4, 4.2, 20, 10); spire(m, 13, 17, 0, 5.2, 9); }
+function gatehouse(m) { const g = L.PLAN.gate, y = ground(g.x, g.z); m.at(g.x, y, g.z, g.yaw); m.solid(); arches(m, 0, 0, 1, 14, 8, -2, 7, 12, 7, C.light, 10); m.ink(C.tile, 0).roof(0, 12, 0, 13, 5, 6); m.ink(C.stone, 15).drum(13, -3, 0, 4.4, 4.2, 20, 10); spire(m, 13, 17, 0, 5.2, 9); }
 function falls(m) { m.ink(0xf2f8f8, 0, 0.12); for (let i = 0; i < 9; i++) { const o = (i - 4) * 2.7; m.box(-566 + Math.abs(o) * 0.3, 126, -76 + o, 1.2, 40 - Math.abs(o), 1.35); m.box(-484 + Math.abs(o) * 0.3, 42, -72 + o, 1.4, 42 - Math.abs(o), 1.5); } }
 function poplars(m) { const R = L.ROADS.plain; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; for (let d = 6; d < l; d += 13) for (const s of [-1, 1]) { const x = a[0] + tx * d - tz * s * 8, z = a[1] + tz * d + tx * s * 8, y = ground(x, z); m.solid().ink(C.wood, 4).drum(x, y, z, 0.3, 0.25, 3, 5); m.solid(false).ink(0x55703a, 0, 0.3).drum(x, y + 2, z, 1.5, 0.2, 13, 6); } } }
 function vines(m) { for (const V of L.VINES) { const xs = V.map((p) => p[0]), zs = V.map((p) => p[1]); for (let z = Math.min(...zs); z < Math.max(...zs); z += 5) for (let x = Math.min(...xs); x < Math.max(...xs); x += 6) if (L.inPoly(x, z, V)) m.ink(C.vine, 0, 0.3).box(x, ground(x, z) + 0.8, z, 2.9, 0.8, 0.55); } }

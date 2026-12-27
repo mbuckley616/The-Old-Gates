@@ -63,8 +63,9 @@ const LIP = Float64Array.from({ length: 1201 }, (_, i) => lipAt(-1200 + i * 2));
 export const lipX = (z) => { const f = Math.max(0, Math.min(1199.999, (z + 1200) / 2)), i = Math.floor(f); return z < -1200 || z > 1200 ? lipAt(z) : LIP[i] + (LIP[i + 1] - LIP[i]) * (f - i); };
 export const FACE = 196;
 
-/* ---- the roads; the zigzag has its heights, [x, z, y] ---- */
-export const ZIG = [[-690, -318, 189], [-634, -340, 186], [-600, -610, 143], [-574, -622, 139], [-548, -350, 97], [-520, -340, 93], [-462, -596, 54], [-420, -610, 48], [-330, -545, 36]];
+/* ---- the roads; the zigzag has its heights, [x, z, y]. It drops away at once under the lip at z -372, or its outer bank
+   hides the country from whoever walks up to the edge ---- */
+export const ZIG = [[-690, -318, 189], [-640, -334, 183], [-622, -384, 170], [-600, -610, 143], [-574, -622, 139], [-548, -350, 97], [-520, -340, 93], [-462, -596, 54], [-420, -610, 48], [-330, -545, 36]];
 export const ROADS = {
   royale: [[-1024, -300], [-900, -296], [-780, -316], [-690, -318]],
   plain: [[-330, -545], [-220, -470], [-80, -424], [60, -410], [112, -410]],
@@ -195,6 +196,6 @@ export const PLAN = {
   /* the palace that is the bridge: along x = 430 from z0 to z1, its deck the road, the river's arches under it */
   palace: { x: 430, z: -165, z0: -355, z1: 25, deck: H.deck, wide: 34, road: 12, spire: H.spire, arch: { span: 40, clear: 13 } },
   church: { ...CHURCH, y: H.church }, mages: { ...MAGES, y: H.mages },
-  gate: { x: -662, z: -334 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
-  quay: H.quay, lip: { x: -631, z: -372 },
+  gate: { x: -665, z: -326, yaw: 1.88 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
+  quay: H.quay, lip: { x: -656, z: -372 } /* where the country opens */,
 };
