@@ -15,6 +15,8 @@ export function shipSounds(def, { tone, hiss, trem, filt }) {
   def('ship_ground', 1.4, 0.12, (v, t, p) => { hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420 * p, to: 150, q: 0.7, dur: 1.2, a: 0.1, hump: 1, vol: 1.3 }); hiss(v, t, { buf: 'pink', f: 900 * j(), to: 420, q: 0.9, dur: 0.9, a: 0.08, hump: 1, vol: 0.3 }); });
   /* and on rock with way on: one deep knock, and everything aboard after it */
   def('ship_rock', 1.5, 0.25, (v, t, p) => { tone(v, t, { f: 82 * p, to: 34, dur: 0.5, vol: 1 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900, to: 160, q: 0.6, dur: 0.35, vol: 1.2 }); for (const [a, f] of [[0.05, 700], [0.16, 430], [0.3, 560], [0.46, 380]]) { hiss(v, t + a, { f: f * j(), q: 3, dur: 0.06, vol: 0.5 }); tone(v, t + a, { type: 'triangle', f: f * 0.45 * j(), to: f * 0.3, dur: 0.09, vol: 0.25 }); } });
+  /* her bow come down into a wave: a deep soft blow, the water thrown up from it, and it falling back over a second */
+  def('ship_slap', 1.7, 0.2, (v, t, p) => { tone(v, t, { f: 70 * p, to: 36, dur: 0.34, a: 0.02, vol: 0.6 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 620 * p, to: 170, q: 0.5, dur: 0.6, a: 0.03, vol: 1.2 }); hiss(v, t + 0.06, { buf: 'pink', ft: 'highpass', f: 900 * j(), to: 2100, q: 0.4, dur: 1.4, a: 0.16, hump: 1, vol: 0.5 }); });
 }
 /* the water along her side, for as long as she has way on: `k`, 0 to 1, how much. The low rush of the hull, and the hiss of foam
    over it that only speed opens */

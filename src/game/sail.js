@@ -15,6 +15,7 @@ import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
+import { Swell } from '../world/swell.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, HELM = [0, SHIP.quarter, SHIP.helm[2] + 0.74];
@@ -26,6 +27,10 @@ export const PACE = { behind: 16, beside: 14, against: 10, half: 0.5, gain: 0.3,
 export const HELMS = { still: 0.075, half: 0.215, full: 0.155, wheel: 1.1, back: 1.4, answer: 1.0 };
 /* the view at the wheel: this much further off than on foot, and this much higher */
 export const VIEW = { far: 23, lift: 6.5, secs: 1.3 };
+/* on the open sea's swell (Session 3805; world/swell.js): she takes the mean of it under her, so a wave shorter than she is hardly moves her, and comes to it
+   slowly. `rise`, `nod`, `lean`: how quickly (radians a second) and how far it is damped; the last two never go past `most` (radians: 4.3 and 4 degrees). `side`: how much of
+   the slope across her she takes. `burst`: how far the sea must stand over her bow's own waterline, in metres, for it to be thrown up */
+export const RIDE = { rise: [2.8, 0.8], nod: [2.6, 0.8, 0.075], lean: [1.5, 0.8, 0.07], side: 0.6, burst: 0.55 };
 /* past this from the middle of the vale the sea is no longer drawn well, and she is turned back as off a shoal */
 const FAR = 4800;
 /* where each link has her: [x, z, yaw], and what she does there */
@@ -33,7 +38,7 @@ export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 480, 0], shor
 const ROUND = { x: 1290, z: 480, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
 
 export const Sail = {
-  zone: 'vale', panel: false, on: false, get cross() { return !!G.crossing && G.crossing.on; }, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null,
+  zone: 'vale', panel: false, on: false, get cross() { return !!G.crossing && G.crossing.on; }, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null, sea: { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, wet: 0, at: -9 },
   sync() {
     const want = G.started && (G.zone === 'vale' || (flag('sea') && (G.zone === 'sea' || G.zone === 'coast'))) && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
     this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
@@ -41,8 +46,8 @@ export const Sail = {
   begin(kind) {
     if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [0, 0, st.yaw]; this.zone = this.ship.deck.zone = G.zone;
-    Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 });
-    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; this.sway(0); this.place(true); this.draw(0); if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
+    Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 }); Swell.fresh = true; Swell.force = st.blow === undefined ? null : st.blow; this.sea.at = -9;
+    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
   },
   end() {
     if (this.cross) G.crossing.end(); if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
@@ -60,6 +65,23 @@ export const Sail = {
     this.t += dt; const t = this.t, w = G.weather && G.weather.now, rough = 1 + 1.4 * (w && w.rain || 0), k = clamp(this.v / 14, 0, 1.2), [wx, wz] = this.wind(), side = (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) * this.ship.sails.full;
     this.heel = damp(this.heel, clamp(-this.spin * this.v * 0.022 - side * 0.03, -0.09, 0.09), 1.1, dt);
     this.roll = this.heel + rough * (0.011 * Math.sin(t * 0.83) + 0.006 * Math.sin(t * 0.51 + 1)); this.pitch = rough * (0.006 + 0.005 * k) * Math.sin(t * 0.97 + 0.6) + 0.006 * k; this.y = rough * 0.07 * Math.sin(t * 0.71);
+    if (Swell.k > 0) this.ride(dt);
+  },
+  /* the swell under her, asked at ten places along her two sides: how high it stands, and how it slopes along her and across. `dt` nothing: she is set on it as it is */
+  ride(dt) {
+    const s = this.sea, c = Math.cos(this.yaw), n = Math.sin(this.yaw); let h = 0, along = 0, across = 0, z2 = 0;
+    for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) for (const x of [-3, 3]) { const z = a * L, q = Swell.at(this.x + x * c + z * n, this.z - x * n + z * c); h += q; along -= q * z; across += q * x; z2 += z * z; }
+    const cap = (v, m) => m * Math.tanh(v / m), to = [h / 10, cap(along / z2, RIDE.nod[2]), cap(RIDE.side * across / 90, RIDE.lean[2])];
+    if (!(G.t - s.at < 0.5)) { s.y = to[0]; s.p = to[1]; s.r = to[2]; s.v = s.pv = s.rv = 0; } s.at = G.t;
+    for (let left = dt; left > 1e-6; left -= 1 / 60) { const d = Math.min(left, 1 / 60), go = (x, v, t, [w, z]) => v + (w * w * (t - x) - 2 * z * w * v) * d; s.v = go(s.y, s.v, to[0], RIDE.rise); s.y += s.v * d; s.pv = go(s.p, s.pv, to[1], RIDE.nod); s.p += s.pv * d; s.rv = go(s.r, s.rv, to[2], RIDE.lean); s.r += s.rv * d; }
+    this.y += s.y; this.pitch += s.p; this.roll += s.r;
+    /* the bow come down into one: it is thrown up on both sides of her, as hard as she met it */
+    const bx = this.x - n * (L - 1), bz = this.z - c * (L - 1), wet = Swell.at(bx, bz) - this.y - Math.sin(this.pitch) * (L - 1), was = s.wet; s.wet = wet;
+    if (dt > 0 && was <= RIDE.burst && wet > RIDE.burst && this.v > 3 && G.t - (s.hit || -9) > 1.6) { s.hit = G.t; this.dash(bx, bz, clamp((wet - was) / dt / 2.4, 0.25, 1) * clamp(this.v / 12, 0.4, 1)); }
+  },
+  dash(x, z, k) {
+    _a.set(x, Swell.at(x, z), z); say('ship_slap', _a, 0.3 + 0.7 * k); if (G.noDraw || !G.fx) return; const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), y = _a.y;
+    for (let i = 0; i < 40 + 90 * k; i++) { const e = i & 1 ? 1 : -1, back = Math.random() * 3.5, out = 1.2 + back * 0.4, w = 1.5 + Math.random() * 4 * k; G.fx.soft.emit(x - this.fx * back + cy * e * out, y + 0.2, z - this.fz * back - sy * e * out, this.fx * this.v * 0.6 + cy * e * w, (2.2 + Math.random() * 4.6) * (0.55 + 0.6 * k), this.fz * this.v * 0.6 - sy * e * w, 0.8 + Math.random() * 0.8, 0.1 + Math.random() * 0.14, 0.92, 0.95, 0.97, 0.5, 8, 0.5, 0.5); }
   },
   place(jump) { this.ship.deck.set(this.x, this.y, this.z, this.yaw, this.pitch, this.roll, jump); this.ship.root.matrix.copy(this.ship.deck.m); this.ship.root.matrixWorldNeedsUpdate = true; },
 
@@ -115,7 +137,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set]; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
+    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -158,13 +180,13 @@ export const Sail = {
     s.wheel.rotation.z = -this.wheel; s.root.updateMatrixWorld(true);
     this.wake.update(dt, this.x, this.z, this.yaw, this.x - this.fx * (L - 1), this.z - this.fz * (L - 1), this.v);
     /* spray off the bow */
-    if (!G.noDraw && G.fx && this.v > 6) { this.spray = (this.spray || 0) + dt * (this.v - 5) * 2.4; while (this.spray >= 1) { this.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, bx = this.x + this.fx * (L - 1.2) + cy * e * 1.3, bz = this.z + this.fz * (L - 1.2) - sy * e * 1.3; G.fx.soft.emit(bx, 0.3, bz, this.fx * this.v * 0.55 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, this.fz * this.v * 0.55 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
+    if (!G.noDraw && G.fx && this.v > 6) { this.spray = (this.spray || 0) + dt * (this.v - 5) * 2.4; while (this.spray >= 1) { this.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, bx = this.x + this.fx * (L - 1.2) + cy * e * 1.3, bz = this.z + this.fz * (L - 1.2) - sy * e * 1.3; G.fx.soft.emit(bx, 0.3 + Swell.at(bx, bz), bz, this.fx * this.v * 0.55 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, this.fz * this.v * 0.55 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
     { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); const d = (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1); n = d > 0 ? smooth(0.35, 0.75, d) : 2 * smooth(-0.05, -0.4, d); } THIN.value = n * smooth(0.3, 1, this.viewK); }
     this.show(this.helm);
   },
   sounds(dt) {
-    if (!G.sound || !G.sound.hold) return; const p = G.player, far = Math.max(0, outside(...this.own(p.pos.x, p.pos.z))), k = clamp(this.v / 15, 0, 1), n = clamp(1 - far / 45, 0, 1); G.sound.hold('hull', n * n * (0.12 + 0.88 * k), k);
-    this.creak -= dt * (0.5 + k + Math.abs(this.spin) * 5); if (this.creak <= 0) { this.creak = 3 + Math.random() * 5; const m = SHIP.masts[Math.random() < 0.5 ? 0 : 1]; this.ship.deck.world(0, 3, m[0], _a); say('ship_creak', _a, 0.35 + 0.3 * k); }
+    if (!G.sound || !G.sound.hold) return; const p = G.player, far = Math.max(0, outside(...this.own(p.pos.x, p.pos.z))), k = clamp(this.v / 15, 0, 1), n = clamp(1 - far / 45, 0, 1); const sea = Swell.k * (0.5 + 0.5 * Swell.blow), work = Math.abs(this.sea.pv) + Math.abs(this.sea.rv); G.sound.hold('hull', n * n * Math.min(1, 0.12 + 0.88 * k + 0.25 * sea), Math.max(k, 0.45 * sea));   /* (the sea is heard at her side though she lies still) */
+    this.creak -= dt * (0.5 + k + Math.abs(this.spin) * 5 + (Swell.k > 0 ? work * 22 : 0)); if (this.creak <= 0) { this.creak = 3 + Math.random() * 5; const m = SHIP.masts[Math.random() < 0.5 ? 0 : 1]; this.ship.deck.world(0, 3, m[0], _a); say('ship_creak', _a, 0.35 + 0.3 * k); }
   },
   /* at the wheel: how much sail she has, and where the wind is */
   show(on) {
