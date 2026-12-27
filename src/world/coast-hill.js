@@ -1,6 +1,56 @@
-/* The Gilded Coast, piece 5: the mages’ hill and their court.
-   Not built yet: laid out empty by Session 3697. What a piece is and what its row may hold: the head of world/coast-parts.js,
-   and docs/regions/gilded-coast-pieces.md.
-   Its ground (x; z): 112 to 668; -676 to -470.
-   The grey stand-ins that are its to replace: hill-houses, mages, hill-trees */
-export const HILL = { id: 'hill', order: 5, replaces: [] };
+/* global THREE */
+/* The Gilded Coast, piece 5: the mages’ hill and their court (Session 3720). What a piece is and what its row may hold: the
+   head of world/coast-parts.js, and docs/regions/gilded-coast-pieces.md. Its ground (x; z): 112 to 668; -676 to -470.
+   THE WAYS UP from the Great Court’s north side: the great stair, straight, over three hanging terraces; or the ride, a lane in
+   three legs with villas on its upper side and the city on its lower. At the top the mages’ court (coast-hill-court.js) and
+   a street of villas out to the sea’s edge. From the street’s east end a lane goes along the hill’s sea side, with a path down
+   to the shore and one up to the ride’s last turn.
+   ITS FILES: -plan.js the lines and the ground; -walls.js the masonry; -court.js; -green.js what grows */
+import * as H from './coast-hill-plan.js';
+import { lay } from './coast-kit.js';
+import { Mason } from './coast-gardens-kit.js';
+import { mapMark } from './mapmarks.js';
+import { buildWalls, buildLanes, buildStair } from './coast-hill-walls.js';
+import { buildCourt, turnRings, GALLERY } from './coast-hill-court.js';
+import { plant } from './coast-hill-green.js';
+import { S as SAVE } from '../game/state.js';
+
+const { RIDE, CROWN, SHORE, DOWN, UPPATH, LEG, spanX, line, near } = H;
+const crossing = (x, z) => near(DOWN, x, z).d < 3 || near(UPPATH, x, z).d < 3;
+const row = (L, i, step, side) => ({ pts: line(L, i[0], i[1], step), wide: L.half * 2 + 0.6, sides: side });
+function houses(g, zone) {
+  return lay(g, zone, { id: 'hill', look: 'hill', bounds: [116, 566, -674, -474], keep: [{ x: H.M.x, z: H.M.z, r: 47 }, [408, 452, -536, -474]],
+    ok: (x, z) => !crossing(x, z), open: (x, z) => x > 556 || (x > 482 && z < -600) || z > -470,
+    streets: [{ pts: [[372, -470], [488, -470]], wide: 12, sides: 'left', look: 'avenue', depth: [10.4, 11.4], shops: 0.4, arcade: false },
+      row(RIDE, spanX('a', 188, 338), 12, 'right'), row(RIDE, spanX('b', 184, 282), 11, 'left'), row(RIDE, spanX('b', 390, 464), 12, 'left'), row(CROWN, [5, CROWN.length - 1], 11, 'both'), row(SHORE, [15, SHORE.length - 1], 12, 'right')] });
+}
+/* the hill is grass but for its lanes, the Court’s north side and what stands about the top */
+function paint(T) {
+  T.grass([[104, -477], [494, -477], [648, -477], [648, -690], [104, -690]]);
+  for (const L of H.LANES) T.stroke(T.pts(L.map((q) => [q.x, q.z])), L.half * 2 + 1, '#700000', 0.8);
+  T.disc(H.M.x, H.M.z, 40, '#00c000', 0.5); T.bare([{ box: [386, 490, -490, -474] }]);
+}
+function build(g, zone) {
+  const t0 = performance.now(), m = new Mason(zone), root = new THREE.Object3D(), fine = new THREE.Group(); root.name = 'coast:hill'; fine.name = 'coast:hill:fine';
+  buildWalls(m); buildLanes(m); buildStair(m); const court = buildCourt(m, root), D = houses(g, zone), trees = plant(root, fine, zone, D);
+  for (let i = 10; i < RIDE.length - 6; i += 16) { const q = RIDE[i], s = i < LEG.a[1] ? -1 : i < LEG.b[1] ? 1 : -1, x = q.x - q.tz * s * 4.7, z = q.z + q.tx * s * 4.7; if (Math.abs(x - H.STAIR.x) > 8) m.lantern(x, q.y, z); }
+  const q = m.meshes('coast:hill'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; fine.add(q.d); root.add(q.f); q.f.castShadow = q.f.visible = false; root.add(fine); g.add(root);
+  /* fine within 95 m of it, plain beyond */
+  root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(150 - p.x, 0, p.x - 600), Math.max(-670 - p.z, 0, p.z + 480), Math.max(0, p.y - 130)), on = d < (is ? 105 : 95); if (on !== is) { is = on; fine.visible = on; q.f.visible = !on; } };
+  root.userData = { ms: Math.round(performance.now() - t0), houses: D.houses.length, trees };
+  return { chests: court.chests, lamps: m.lamps.map((l) => ({ ...l, zone: 'coast', size: 1.1 })), lit: [...court.lit, ...D.lit, ...m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9])] };
+}
+mapMark('coast', 'The Mages’ Court', H.M.x, H.M.z, 'land', { small: true, at: 'at the mages’ court', near: 60 });
+
+const powers = (kit) => () => { kit.leaper(200); SAVE.c.glide = true; };
+export const HILL = {
+  id: 'hill', order: 5, replaces: ['hill-houses', 'mages', 'hill-trees'], land: H.LAND, paint, build, tick: (dt, p, hour) => turnRings(dt, hour),
+  clear: [{ box: [112, 640, -676, -470] }],
+  names: [[H.M.x, H.M.z, 46, 'The Mages’ Court'], [430, -512, 40, 'The Hanging Terraces']],
+  views: [{ jump: 'coast-hill', name: 'The mages’ hill, from the Court' }],
+  jumps: (kit) => ({
+    'coast-hill': { name: 'The Gilded Coast: the mages’ hill', what: 'at the foot of the great stair, late in the afternoon. The stair goes straight up over three hanging terraces; the lane to its left winds up between the villas. At the top is the mages’ round court', hour: 16.2, zone: 'coast', say: 'Climb the stair, then go on to the tower with the gold ring.', at: kit.facing(430, -462, 430, -520), pitch: -0.16, setup: powers(kit) },
+    'coast-mages': { name: 'The Gilded Coast: the mages’ court', what: 'in the mages’ round court as the light goes. A stair winds up the outside of the tower to a gallery over the whole city, and something is left on the very top for whoever can leap to it', hour: 18.1, zone: 'coast', say: 'Climb the outside of the tower.', at: kit.facing(356, -606, 330, -616), pitch: -0.3, setup: powers(kit) },
+    'coast-mages-tower': { name: 'The Gilded Coast: the top of the mages’ tower', what: 'on the gallery of the mages’ tower at dusk, forty metres over their court, with the gold ring lit above you', hour: 18.2, zone: 'coast', say: 'Look over the city, then glide down to it.', at: kit.facing(GALLERY.at[0], GALLERY.at[2], GALLERY.at[0] + 20, GALLERY.at[2] + 60), y: GALLERY.y + 0.1, setup: powers(kit) },
+  }),
+};
