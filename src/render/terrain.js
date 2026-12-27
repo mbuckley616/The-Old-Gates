@@ -333,7 +333,7 @@ ${HOLE}
 #else
   vec2 nq = texture2D(normalTex, landUV(vWPos.xz)).rg * 2.0 - 1.0;
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
-  vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz));
+  vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz)); mA.r = max(mA.r, trodAt(vWPos.xz));
   /* a wall that stands up inside one cell of the 2 m grid (the falls track's bank, the upper tier's foot over the track's
      top) has its normal read between a flat point and a steep one, so across the cell it goes from level to sheer, and each
      band of the ground (grass, bare earth, a path's dirt, rock) drew as a stripe up the whole face: one pale, smooth, smeared

@@ -524,6 +524,7 @@ export const VALE = {
   /* the west road's pass (Session 3332): out of the vale's west edge onto the Deepwood road, at its pass */
   origin: [0, 0], ways: [{ id: 'pass', to: 'deepwood', edge: 'w', at: 30, half: 100 }],
   id: 'vale', name: 'Ashenmoor Vale', raw: valeRaw, river: RIVER, roads: ROADS, fields: FIELDS, places: PLACES, forest: valeForest, paint: valePaint, holes: HOLES, high: 0,
+  trod: { x: -20.45, z: 126, hx: 2.3, hz: 4.9 },   /* the floor of the forge's porch: drawn bare, the paint itself left as it is (Session 3770) */
   flora: {
     // no tree stands within 5 m of a house you can go into: its crown came through the roof into the room (the farmhouse's, Session 3303)
     roofed: (x, z) => ROOMS.some((h) => { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.yaw), s = Math.sin(h.yaw); return Math.abs(dx * c - dz * s) < h.w / 2 + 5 && Math.abs(dx * s + dz * c) < h.d / 2 + 5; }),

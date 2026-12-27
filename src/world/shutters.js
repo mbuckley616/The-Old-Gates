@@ -31,6 +31,8 @@ const MAKE = {
     for (let i = 0; i < 6; i++) M.ink(i % 2 ? BOARD : 0x674a30, SURF.wood, 0.08).box(x - 0.8 + i * 0.32, (y0 + y1) / 2 - 0.01 * (i % 3), z - 0.006 * (i % 2), 0.168, (y1 - y0) / 2, 0.02);
     for (const s of [-1, 1]) M.ink(BOARD, SURF.wood).box(x + s * 0.96, (y0 + y1) / 2, z + 0.31, 0.02, (y1 - y0) / 2, 0.31);
     M.ink(DARK, SURF.wood).box(x, y0 + 0.26, z - 0.035, 0.95, 0.045, 0.018).box(x, y1 - 0.24, z - 0.035, 0.95, 0.045, 0.018); M.ink(0x3a3a3e).box(x, y0 + 0.56, z - 0.045, 0.05, 0.07, 0.02);
+    /* and her window's two shutters to, with the line of the banked fire between them (Session 3770) */
+    { const wx = w * 0.62; for (const s of [-1, 1]) { M.ink(BOARD, SURF.wood, 0.06).box(wx + s * 0.225, BASE + 1.4, -d - 0.115, 0.215, 0.45, 0.018); for (const v of [-0.27, 0.27]) M.ink(DARK, SURF.wood).box(wx + s * 0.225, BASE + 1.4 + v, -d - 0.14, 0.19, 0.035, 0.012); } }
     const f = G.built.fronts.mira, c = Math.cos(h.yaw), s = Math.sin(h.yaw), dx = (f.at[0] - h.x) * c - (f.at[1] - h.z) * s, lx = dx + 0.92, lz = -d - 0.16; M.ink(0x1c1a18, SURF.wood).box(lx, BASE + 1.85, lz, 0.075, 0.095, 0.075);
     return { M, x: h.x, z: h.z, yaw: h.yaw, foot: y0, lamp: lampBy(h.x + lx * c + lz * s, h.z - lx * s + lz * c) };
   },
