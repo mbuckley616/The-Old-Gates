@@ -116,7 +116,8 @@ export const riverT = (x, z) => sampleGrid(riverDT, DFN, DFS, x, z);
 export const riverTOf = (def, x, z) => sampleGrid((def.field || riverField(def)).dt, DFN, DFS, x, z);
 /* where water lies at a place of the loaded region: the sea's level, or a river's that runs at a height (a definition's
    `water`; the Deepwood's An Dearg, Session 3340). For the rules of wading and swimming to ask, as `p.y < 0` asks today */
-export const waterAt = (x, z) => (R.water ? Math.max(WATER, R.water(x, z)) : WATER);
+/* `y`, for one who can be under it: a room in the rock below a river (the Gilded Coast's falls; Session 3702) */
+export const waterAt = (x, z, y) => (R.water ? Math.max(WATER, R.water(x, z, y)) : WATER);
 
 // The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
 export function rawHeight(x, z) { return R.raw(x, z); }

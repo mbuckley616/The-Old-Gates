@@ -49,11 +49,18 @@ export const inland = (x, z) => (within(SG, x, z) ? read(SG, x, z) : x < SG.x0 ?
 /* metres from the river's edge, under 0 in it: the river below the falls, at the sea's level */
 export const riverD = (x, z) => (within(RG, x, z) ? read(RG, x, z) : 999);
 export const ISLE = { x: -22, z: -140, r: 25, y: 5 };       // the lesser gate's
-export const FALLS = { x: -596, z: -78, top: 166, ledge: 84 };
+/* the falls (cut anew by Session 3702: the first drew its lower fall in the air): a lip in the scarp's edge, 81 m sheer to a
+   ledge with a pool in it and a dry shelf behind the water, then the ledge's own lip and 84 m more to a gorge at the
+   sea's level, the river's head. `lip` and `edge` are the two lips' x; the ledge is a bowl of radius `r` about `bowl` */
+export const FALLS = { x: -579, z: -74, top: 166, ledge: 84.4, lip: -579, edge: -529, bowl: { x: -553, r: 20 } };
+/* the way to the ledge: a path along the face from the scarp road's second turn, at whatever height the face has there */
+export const LEDGE = { from: [-552, -444, 118.5], to: [-572, -100, 84.6] };
 /* the upper river, on the down: out of a pool at the head of its own short gorge (Ironhaven's land has no river there) to
    the lip. Its water and the water on the falls' ledge stand at their own levels, `UP` */
-export const UPPER = [[-760, -52], [-690, -66], [-590, -78]];
-export const UP = { river: 165.2, half: 17, from: -782, to: -589, ledge: { x: -536, z: -74, r: 18, y: 82.9 } };
+export const UPPER = [[-760, -52], [-690, -66], [-610, -74], [-560, -74]];
+export const UP = { river: 165.2, half: 17, from: -782, to: -580.5, ledge: { x: -553, z: -74, r: 15.4, y: 82.9 } };
+/* half the upper river's width: it draws in to the lip */
+export const upHalf = (x) => 17 - 9 * smooth(-650, -596, x) + 6 * smooth(-735, -765, x);
 const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = Math.min(b, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); } return b; };
 
 /* the bare shoulder, where the country opens (Sessions 3697 and 3702; `gilded-coast-road.jpg` is the view he said yes to). The
@@ -123,6 +130,38 @@ export const QUARRY = { x: -520, z: 392, r: 92, floor: 46 };
 export const NEEDLE = { x: 846, z: -800, r: 13 }, RUIN = { x: 690, z: -884 }, TOWER = { x: -400, z: 712 }, WRECK = { x: 670, z: 452 }, BROKEN = { x: -140, z0: -146, z1: -8 };
 const STACKS = [[846, -800, 13, 48], [800, -960, 11, 30], [772, -700, 9, 22], [900, -900, 8, 17]];
 
+/* ---- the upper river's gorge, the two drops and the ledge between them, in the ground that is there ---- */
+function fallsY(x, z, h, s) {
+  const F = FALLS, v = Math.abs(z - F.z);
+  if (x <= F.lip) {
+    if (s > 130) return h;
+    const g = seg(x, z, UPPER) - upHalf(x) + 4; if (g < 60) h = Math.min(h, lerp(F.top - 3 * smooth(4, -6, g), h, smooth(0, 44, g)));
+    /* the scarp's edge already leans here: the river's bed and its banks are held up to the lip */
+    if (x > -665 && v < 46) h = Math.max(h, lerp(g < 4 ? F.top - 3 * smooth(4, -6, g) : F.top + (g - 4) * 0.25, h, Math.max(smooth(24, 44, v), smooth(-640, -665, x))));
+    return h;
+  }
+  if (v > 60 || x > -440) return h;
+  if (x < F.edge) {   /* the ledge: a pool, its rim, and the dry shelf under the cliff, with the cliffs standing round it */
+    const l = Math.hypot(x - F.bowl.x, (z - F.z) * 0.92), dry = Math.max(smooth(13, 17, l), smooth(-564, -568.5, x) * smooth(34, 28, v)), bed = lerp(79.4, F.ledge, dry);
+    const rim = x > -546 ? Math.max(h, lerp(F.ledge + 0.2, h, smooth(18, 34, v))) : h, back = x < -562 ? smooth(27, 33, v) : smooth(F.bowl.r, F.bowl.r + 7, l);
+    h = lerp(bed, rim, back);
+    if (x > -553 && v < 7) h = Math.min(h, lerp(81.7, F.ledge, smooth(3, 6.5, v)));   /* where the pool runs out */
+    return h;
+  }
+  return Math.min(h, lerp(-4.5, h, smooth(12, 34, v)));   /* the gorge the lower water stands in */
+}
+/* the path to the ledge: x and height at z, found once where the face stands at the height wanted */
+let WAY = null, finding = false;
+const WZ = 12;
+function ledgeWay() {
+  finding = true; const [x0, z0, y0] = LEDGE.from, [x1, z1, y1] = LEDGE.to, n = Math.round((z1 - z0) / WZ), P = [];
+  for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n, y = lerp(y0, y1, i / n); let a = -652, b = -540; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (own(m, z) > y) a = m; else b = m; } P.push([a, y]); }
+  P[0][0] = x0; P[n][0] = x1;
+  for (let r = 0; r < 3; r++) { const Q = P.map((p) => p[0]); for (let i = 1; i < n; i++) P[i][0] = (Q[i - 1] + 2 * Q[i] + Q[i + 1]) / 4; }
+  finding = false; return P;
+}
+export function ledgeAt(z) { const P = WAY || (WAY = ledgeWay()), [, z0] = LEDGE.from, [, z1] = LEDGE.to, n = P.length - 1, f = sat((z - z0) / (z1 - z0)) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i; return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t)]; }
+
 /* ---------------- the height ----------------
    this region's own land; world/coast.js blends it into Ironhaven's at the west edge */
 export function own(x, z) {
@@ -145,9 +184,6 @@ export function own(x, z) {
   // the quarry: steps cut into the scarp's face
   { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
   { const q = x < -400 && x > -560 && z > 240 && z < 400 ? seg(x, z, [[-420, 260], [-470, 330], [-505, 376]]) : 99; if (q < 16) h = Math.min(h, lerp(QUARRY.floor + 1, h, smooth(5, 16, q))); }   /* the bank road's way in */
-  // the upper river's gorge, and the falls' ledge
-  if (x < -420) { const g = seg(x, z, UPPER) - 13; if (g < 60 && s < 40) h = Math.min(h, lerp(FALLS.top - 3 * smooth(4, -6, g), h, smooth(0, 44, g)));
-    const l = Math.hypot(x + 536, (z + 74) * 0.8); if (l < 46) h = lerp(h, Math.min(h, FALLS.ledge - 4 * smooth(20, 6, l)), smooth(46, 22, l)); }
   // the zigzag, benched into the face
   if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
   // the shore: cliffs in the north and far south, sand between the city and the port
@@ -161,6 +197,8 @@ export function own(x, z) {
   const d = riverD(x, z);
   if (d < 190 && s > 90 && (d < 0 || e > 0)) { const sea = h; h = lerp(d > 0 ? 0.7 + d * 0.05 : -1.2 - 5 * smooth(0, -24, d), h, smooth(8, 190, d) * (s < FACE ? smooth(10, 60, d) : 1)); if (e < 0) h = Math.min(h, sea); }
   { const i = Math.hypot(x - ISLE.x, (z - ISLE.z) * 1.25); if (i < ISLE.r + 16) h = Math.max(h, lerp(ISLE.y, -3, smooth(ISLE.r - 8, ISLE.r + 12, i))); }
+  if (x < -420) h = fallsY(x, z, h, s);   /* after the river's valley, which cuts the scarp off sheer beside the ledge */
+  if (!finding && x > -665 && x < -525 && z > LEDGE.from[1] && z < LEDGE.to[1]) { const [px, py] = ledgeAt(z), d = Math.abs(x - px); if (d < 11) h = lerp(py, h, smooth(2.2, 11, d)); }
   // the city and the port: their own ground inside their lines, the country's again 60 m out
   if (x > 0 && e > -30) {
     if (z < -100) { const w = polyD(x, z, NORTH); if (w < 64 && d > 0) h = lerp(cityN(x, z), h, smooth(4, 64, w)); }
