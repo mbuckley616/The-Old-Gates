@@ -38,14 +38,15 @@ export function setTreads(group, zone, { low = true, floors = zone.floors, only 
   for (const f of [...floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
     if (!near(f)) continue;
-    const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = []; let cap = -1e9;
+    const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = [], Q = []; let cap = -1e9, most = 0;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const lx = f.hx * 0.998 * (2 * i / (nx - 1) - 1), lz = f.hz * 0.998 * (2 * j / (nz - 1) - 1); if (f.in && !f.in(lx, lz)) continue;
       const h = slope ? y(lx, lz) : y, x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c; cap = Math.max(cap, h);
       const d = drawn(x, z, h); if (!(d > -1)) continue;   /* (what is drawn is asked first: it is a look in a short list, and where nothing is drawn, as over most of a town's floors, the rest need not be asked at all; Session 3745) */
-      if (Math.abs(zone.groundAt(x, z, h + 0.02) - h) > 0.004 || !zone.clearAt(x, z, h, 1, null, 0.25)) continue;   /* only where one can stand on it */
-      D.push(d);
+      Q.push(x, z, h, d); most = Math.max(most, Math.abs(d));
     }
+    if (Q.length < 48 || most < LEAST) continue;   /* (a floor that agrees with all that is drawn on it stays as it is, wherever on it one can stand; Session 3759) */
+    for (let i = 0; i < Q.length; i += 4) if (Math.abs(zone.groundAt(Q[i], Q[i + 1], Q[i + 2] + 0.02) - Q[i + 2]) <= 0.004 && zone.clearAt(Q[i], Q[i + 1], Q[i + 2], 1, null, 0.25)) D.push(Q[i + 3]);   /* only where one can stand on it */
     if (D.length < 12) continue; D.sort((a, b) => a - b); const mid = D[D.length >> 1]; let d = mid;
     if (slope) { const cut = D.slice(D.length * 0.05 | 0, Math.ceil(D.length * 0.95)); d = cut.reduce((a, b) => a + b, 0) / cut.length; } else if (D.filter((v) => Math.abs(v - mid) < 0.015).length < D.length * 0.65) continue;
     if (Math.abs(d) < LEAST || Math.abs(d) > (slope ? STEP : MOST)) continue;

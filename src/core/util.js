@@ -46,9 +46,19 @@ export function vnoise(x, y, seed = 0) {
   const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed), c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
 }
+/* The land of a region asks for some fifty million octaves of this, so `vnoise` and `hash2` are written out in its loop, and a
+   cell's four corners share their sums (Session 3759): a step of one along x or y adds its prime. The same numbers to the bit */
+const PX = 374761393, PY = 668265263, PS = 1442695041, SCR = 1274126177;
 export function fbm(x, y, oct = 4, seed = 0) {
   let s = 0, a = 0.5, f = 1, n = 0;
-  for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f, seed + i * 17); n += a; a *= 0.5; f *= 2.03; }
+  for (let i = 0; i < oct; i++) {
+    const px = x * f, py = y * f, x0 = Math.floor(px), y0 = Math.floor(py), xf = px - x0, yf = py - y0, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const S = Math.imul(seed + i * 17, PS), hx = Math.imul(x0, PX), hx1 = (hx + PX) | 0, hy0 = Math.imul(y0, PY), hy = hy0 ^ S, hy1 = (hy0 + PY) ^ S;
+    let p = hx ^ hy, q = hx1 ^ hy, r = hx ^ hy1, w = hx1 ^ hy1;
+    p = Math.imul(p ^ (p >>> 13), SCR); q = Math.imul(q ^ (q >>> 13), SCR); r = Math.imul(r ^ (r >>> 13), SCR); w = Math.imul(w ^ (w >>> 13), SCR);
+    const A = ((p ^ (p >>> 16)) >>> 0) / 4294967296, B = ((q ^ (q >>> 16)) >>> 0) / 4294967296, C = ((r ^ (r >>> 16)) >>> 0) / 4294967296, D = ((w ^ (w >>> 16)) >>> 0) / 4294967296;
+    s += a * ((A + (B - A) * u + (C - A) * v + (A - B - C + D) * u * v) * 2 - 1); n += a; a *= 0.5; f *= 2.03;
+  }
   return s / n;
 }
 export function ridged(x, y, oct = 5, seed = 0) {

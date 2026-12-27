@@ -88,7 +88,7 @@ function rouse(f, room, row, i) {
       if (glow > 0 && Math.random() < dt * 14) G.fx.soft.emit(f.pos.x + rnd(0.6), f.pos.y + 0.1, f.pos.z + rnd(0.5), rnd(0.3), 0.3 + 0.8 * up, rnd(0.3), 1.4, 0.24, 0.4, 0.39, 0.38, 0.3, 0.3, 1, 0.4); }
     f.rig.root.visible = f.rig.root.visible && (u < RISE.lie || u >= RISE.up);
     eyes(u < RISE.lie ? 0.5 * (1 - u / RISE.lie) : up > 0 ? 0.15 + 1.1 * up : 0);
-    if (u >= RISE.stand) { f.dead = false; f.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.sink = 0; f.deadT = 0; f.u = 0; f.act = null; f.ai = 'idle'; f.woke = true; f.vel.set(0, 0, 0); f.notice = 0; f.lost = null; f.off = false; f.calm = RISE.calm; f.cool = RISE.calm; R.at = -1; R.heap.visible = false; f.rig.root.visible = true; if (near < 14 && !p.dead) f.aggro(true); f.calm = f.cool = RISE.calm; G.emit('risen', f); }
+    if (u >= RISE.stand) { if (!warned) { warned = true; G.emit('note', 'They rise again until the fire in this room is lit.'); } f.dead = false; f.mode = 'move'; f.hp = f.hpMax; f.post = 0; f.sink = 0; f.deadT = 0; f.u = 0; f.act = null; f.ai = 'idle'; f.woke = true; f.vel.set(0, 0, 0); f.notice = 0; f.lost = null; f.off = false; f.calm = RISE.calm; f.cool = RISE.calm; R.at = -1; R.heap.visible = false; f.rig.root.visible = true; if (near < 14 && !p.dead) f.aggro(true); f.calm = f.cool = RISE.calm; G.emit('risen', f); }
   };
   R.update = f.update;
   f.pose = (dt, tg) => {
@@ -133,6 +133,7 @@ function darken(room, i) {
   if (!f) { const o = Embers.rows().find((q) => q.id === id), n = new Foe(o); G.foes.push(n); G.actors.push(n); rouse(n, room, { ...room.dead[i], heap: 0 }, i); n.dead = true; n.mode = 'dead'; n.hp = 0; n.ember.wake(RISE.lie); return; }   /* laid on another day, or gone into the floor since */
   f.unique = false; if (!f.dead) f.ember.reeled = false; else if (f.ember.at < 0) f.ember.wake(f.sink > 0.05 ? RISE.lie : 0); else if (f.ember.still) f.ember.wake(RISE.lie);
 }
+let warned = false;   /* (once a visit to the page: the rule, told as it is first seen; Session 3762) */
 const torch = { zone: ID, k: 1, gut: 0, out: false, lx: 0, lz: 0, seen: -9, was: false, low: 1 }, held = () => S.c.equip.shield === 'torch', carries = () => !!count('torch');
 function relight(at) { if (at && at.x !== undefined) { G.player.yaw = Math.atan2(-(at.x - G.player.pos.x), -(at.z - G.player.pos.z)); reach((P, k) => { P.lw = 1; P.lh.x += 0.16 * k; P.lh.y -= 0.12 * k; P.lh.z -= 0.36 * k; P.lean += 0.26 * k; P.twist -= 0.2 * k; }); } if (!held()) equip('torch'); torch.out = false; torch.gut = 0; torch.k = 1; say('torch_light', G.player.pos); }
 /* the torch held to a hearth: for as long as the key is, standing, and a blow that is felt breaks it. Nothing is kept of a try */
