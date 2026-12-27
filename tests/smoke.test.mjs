@@ -961,6 +961,15 @@ try {
   });
   t.check('a save is taken up again where it was left, and a Brand has the blows it had left', cont.button && cont.started && cont.zone === 'gate' && cont.n === 1 && cont.warm === 13, JSON.stringify(cont));
 
+  /* a floor and a slope of its own, raised over nothing, and a body let fall on each (Session 3815: at twenty steps a second one in three went through a bridge) */
+  const falls = await page.evaluate(async () => {
+    const { Zone, Zones } = await import('./src/world/collide.js'), { Actor } = await import('./src/actors/actor.js'), out = [];
+    const z = Zones['test:falls'] = new Zone('test:falls', () => 0); z.floor(0, 0, 3, 3, 0, 20, true); z.floor(20, 0, 3, 3, 0, (lx) => 20 + lx * 0.5, true);
+    for (const x of [0, 20]) for (const hz of [60, 20, 12]) for (const from of [27.1, 31.7, 36.4]) { const a = new Actor({ id: 'test', x, z: 0, y: from, zone: 'test:falls' }); a.grounded = false; for (let n = 0; n < 400 && !a.grounded; n++) a.physics(1 / hz); if (Math.abs(a.pos.y - 20) > 0.5) out.push([x, hz, from, a.pos.y.toFixed(1)].join(' ')); }
+    delete Zones['test:falls']; return out;
+  });
+  t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second', falls.length === 0, falls.join(' | '));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
 } catch (e) {
