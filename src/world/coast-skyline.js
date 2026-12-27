@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Gilded Coast, piece 25: the budget, and the skyline to come (Session 3747). Last, and alone; it may touch every piece, and only what is drawn.
+/* The Gilded Coast, piece 25: the budget, and the skyline to come (Session 3753). Last, and alone; it may touch every piece, and only what is drawn.
    It builds nothing. When the pieces are up it goes over what they made, so that no place one can stand in draws what one cannot see:
      cut      a great mesh is drawn by the patch: what is behind one's back, or further than the sun's shadows are drawn, is left
               out. The same triangles, sorted by where they lie

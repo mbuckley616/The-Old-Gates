@@ -603,7 +603,7 @@ export class Terrain {
     scene.add(this.group);
     this.lastX = 1e9; this.lastZ = 1e9;
   }
-  /* Chunks that lie side by side at one coarse step are drawn as one (Session 3747): four by four where all sixteen are at one of the two
+  /* Chunks that lie side by side at one coarse step are drawn as one (Session 3753): four by four where all sixteen are at one of the two
      coarsest, else two by two at any but the finest. The same triangles in a third of the draws: a high place looked out over a hundred and
      fifty chunks. A block is made the first time it is wanted and kept with the chunks it is of */
   blocks() {

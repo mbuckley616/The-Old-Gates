@@ -1,5 +1,5 @@
 /* global THREE */
-/* What grows round the eye, cut into tiles (Session 3747). Grass and standing corn are blades in a square of `S` metres that wraps
+/* What grows round the eye, cut into tiles (Session 3753). Grass and standing corn are blades in a square of `S` metres that wraps
    round the eye (render/grass.js), and were one lump each: drawn whole in a paved street, and whole behind one's back, the
    grass alone a million triangles in every view of the game. The blades are the same and stand where they stood; they are
    sorted by where in the square they fall, and a tile whose ground bears nothing, or that the eye does not look at, is left out.
