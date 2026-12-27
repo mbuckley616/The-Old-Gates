@@ -74,7 +74,7 @@ export const Crossing = {
       if (Math.abs(s.x) > FAR || Math.abs(s.z) > FAR) { const dx = Math.round(s.x / 64) * 64, dz = Math.round(s.z / 64) * 64; this.shift(-dx, -dz); SEA.origin[0] += dx; SEA.origin[1] += dz; this.seat(); }
       let next = null, near = 1e9; for (const id in GATES) { const d = past(id, x, z); if (this.just === id && (d > MIST.clear || d < -45)) this.just = null; if (d < near) { near = d; next = id; } }
       if (this.just !== next) { want = how.thick === 0 ? 1 : smooth(cfg.deep, 8, near); if (near < 6 && aboard && this.ahead(next, 0, dt) && (this.m > 0.985 || !cfg.thick)) { this.swap(next); return; } }
-      if (near < 2600) this.ahead(next, near, dt);
+      if (near < 2600) this.ahead(next, want > 0 ? 0 : near, dt);
       { const q = THINGS.fog, f = Math.hypot(q.x - x, q.z - z); want = Math.max(want, 0.86 * smooth(330, 210, f)); }
     } else if (GATES[here]) {
       const d = past(here, x, z); if (this.just === here && (d < -MIST.clear || d > 45)) this.just = null;
@@ -88,8 +88,8 @@ export const Crossing = {
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
-    const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 200) return false;
-    const t0 = performance.now(), most = near > 200 ? 3 : 60; let t = t0; do { const r = w.gen.next(); if (r.done) { w.done = true; break; } const q = r.value, m = performance.now(); if (q && q.isObject3D) G.post.warm(q, G.camera, G.scene); const n = performance.now(); if (n - t > 12) { w.long.push([q.name || q, Math.round(m - t), Math.round(n - m)]); w.rest = REST; } t = n; } while (t - t0 < most); this.long = w.long;
+    const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 0) return false;
+    const t0 = performance.now(), most = near > 0 ? 3 : 60; let t = t0; do { const r = w.gen.next(); if (r.done) { w.done = true; break; } const q = r.value, m = performance.now(); if (q && q.isObject3D) G.post.warm(q, G.camera, G.scene); const n = performance.now(); if (n - t > 12) { w.long.push([q.name || q, Math.round(m - t), Math.round(n - m)]); w.rest = REST; } t = n; } while (t - t0 < most); this.long = w.long;
     return w.done;
   },
 

@@ -13,7 +13,7 @@ import { Zone, Zones, landZone } from './collide.js';
 import { Deck } from './deck.js';
 import { REGIONS } from './regions.js';
 import { Mesher } from './kit.js';
-import { BED, HARBOURS, ISLES, THINGS, WAYS, landAt } from './seachart.js';
+import { BED, HARBOURS, ISLES, SMALL, THINGS, WAYS, landAt } from './seachart.js';
 
 export const SEA = {
   id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, names: [], foes: [], packs: [], haze: 0.96,
@@ -64,6 +64,9 @@ const BUILD = {
   fog(M, Z) { for (let i = 0; i < 11; i++) hull(M, Z, (i - 5) * 8.6, 0.4 + (i % 3) * 0.25, Math.sin(i * 2.3) * 4, (i % 2 ? Math.PI : 0) + Math.sin(i) * 0.05, 0.92); return 62; },
   back(M, Z) { const R = 62; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; M.ink(k ? GREY : DARK).drum(0, a * 11 - 6, 0, R * Math.sqrt(1 - a * a) , R * Math.sqrt(Math.max(0.02, 1 - b * b)), 11 / 5, 22); } for (let k = 1; k <= 5; k++) { const r = R * Math.sqrt(Math.max(0.02, 1 - (k / 5) ** 2)); for (let i = 0; i < 4; i++) Z.floor(0, 0, r * 0.92, r * 0.38, i * Math.PI / 4, k * 2.2 - 6); } Z.circle(0, 0, R * 0.95, -40, -3.8); return 66; },
   ice(M, Z) { const I = 0x9fb6c4; block(M, Z, 0, 14, 0, 44, 40, 24, 0.3, I); block(M, Z, 22, 34, 6, 20, 40, 15, 0.9, I); block(M, Z, -26, 18, -8, 17, 40, 22, -0.4, I); pillar(M, Z, 10, -4, 20, 5, 40, 92, I); block(M, Z, 60, -6, 20, 16, 10, 12, 0.2, I); return 84; },
+  arch(M, Z) { pillar(M, Z, -17, 0, 13, 7, -26, 24); pillar(M, Z, 17, 4, 11, 6, -26, 26); block(M, Z, 0, 27.4, 2, 23, 4.6, 6, -0.12); return 46; },
+  stacks(M, Z) { for (const [x, z, r, h] of [[0, 0, 9, 27], [24, 14, 6, 16], [-20, 20, 5, 11], [36, -8, 4, 7]]) pillar(M, Z, x, z, r, r * 0.55, -26, h); return 52; },
+  whale(M, Z) { M.ink(DARK); for (let k = 0; k < 4; k++) { const a = k / 4, b = (k + 1) / 4; M.drum(0, a * 2.2 - 0.6, 0, 4.6 * Math.sqrt(1 - a * a * 0.95), 4.6 * Math.sqrt(1 - b * b * 0.95), 0.55, 12); } Z.circle(0, 0, 3.8, -4, 1.2); return 8; },
   aurenne(M, Z) { port(M, Z, 1); return 170; }, slige(M, Z) { port(M, Z, 2); return 170; }, redmouth: null,
 };
 /* a harbour in grey: a mole with a light at its end, a quay, and a town of blocks behind it */
@@ -74,7 +77,7 @@ const FARTOWNS = { vale: [[430, 250, 6, 8, 5], [444, 274, 5, 7, 6], [410, 236, 5
 /* ---------------- all of it, where it stands ---------------- */
 const things = [], _v = new THREE.Vector3(); let root = null, isles = [], towns = {};
 /* ships under sail on the ways, seen far off and passed: by the clock, out and back, `off` metres to one side */
-const TRADERS = [{ way: 0, off: 330, at: 0.32, dir: 1 }, { way: 0, off: -420, at: 0.78, dir: -1 }, { way: 1, off: 300, at: 0.6, dir: -1 }, { way: 3, off: 420, at: 0.55, dir: 1 }, { way: 2, off: -300, at: 0.4, dir: 1 }], PACE = 9;
+const TRADERS = [{ way: 0, off: 130, at: 1.42 }, { way: 0, off: -260, at: 0.7 }, { way: 1, off: 300, at: 0.6 }, { way: 3, off: 420, at: 0.55 }, { way: 2, off: -300, at: 0.4 }], PACE = 9;
 const along = (P, d, off, out) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === P.length - 1) { const t = d / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; out.x = a[0] + (b[0] - a[0]) * t - uz * off; out.z = a[1] + (b[1] - a[1]) * t + ux * off; out.yaw = Math.atan2(-ux, -uz); return out; } d -= l; } return out; };
 function thing(id, x, z, build) {
   const M = new Mesher(3789 + things.length), d = new Deck('sea:' + id, 'sea', { out: () => 1e9, reach: 1, low: -1e6 }); d.reach = build(M, d.body) + 6; const m = M.mesh('sea:' + id); m.castShadow = m.receiveShadow = m.matrixAutoUpdate = true; root.add(m);
@@ -93,6 +96,7 @@ export const Seas = {
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
     for (const id in THINGS) thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]);
+    thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
     TRADERS.forEach((q, i) => { const t = thing('trader' + i, 0, 0, (M, Zn) => { hull(M, Zn, 0, 0.4, 0, 0, 1, true); return 16; }); t.trade = q; });
   },
@@ -110,6 +114,7 @@ export const Seas = {
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
       if (q.trade) { const w = WAYS[q.trade.way].pts, L = q.len || (q.len = w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0)), T = L / PACE, u = (q.trade.at + (t / T) * 1 + 2) % 2, f = u > 1; along(w, (f ? 2 - u : u) * L, q.trade.off, _v); q.x = _v.x; q.z = _v.z; q.yaw = _v.yaw + (f ? Math.PI : 0); }
+      else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
       else if (q.id === 'back') q.y = -1.2 + 1.5 * Math.sin(t * 0.13); else continue;
       q.d.set(q.x - o[0], q.y, q.z - o[1], q.yaw, 0, 0, true); q.m.position.copy(q.d.pos); q.m.rotation.y = q.yaw;
     }

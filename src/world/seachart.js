@@ -34,6 +34,8 @@ export function wayBetween(a, b) {
   const one = (p, q) => { const w = WAYS.find((o) => (o.from === p && o.to === q) || (o.from === q && o.to === p)); return w ? lengthOf(w.pts) : 0; };
   return one(a, b) || one(a, 'portclare') + one('portclare', b);
 }
+/* small things beside the way to Aurenne, so that there is something to steer by in each minute of it (this session's own, not the chart's) */
+export const SMALL = { arch: { x: 2590, z: -4640 }, whales: { x: 2250, z: -4230 }, stacks: { x: 2220, z: -5120 } };
 /* the seven worth sailing to, grey */
 export const THINGS = {
   light: { x: 620, z: -5250, say: 'the dark lighthouse' }, perch: { x: 2950, z: -3650, say: 'the ship on the rock' }, town: { x: 1080, z: -3980, say: 'the drowned town' }, rings: { x: 620, z: -7250, say: 'the five rings' },

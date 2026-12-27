@@ -8,7 +8,7 @@ import { SEA, Seas } from '../world/sea.js';
 
 /* where each link has her: in the world, `v` metres a second under `set` of her sails */
 Object.assign(START, {
-  leave: [560, 380, -Math.PI / 2 - 0.02], middle: { zone: 'sea', x: 2375, z: -3080, yaw: -0.02, v: 14, set: 2 }, arrive: { zone: 'sea', x: 3390, z: -1560, yaw: Math.PI / 2 - 0.05, v: 14, set: 2 },
+  leave: [560, 380, -Math.PI / 2 - 0.02], middle: { zone: 'sea', x: 2376, z: -3420, yaw: -0.02, v: 14, set: 2 }, arrive: { zone: 'sea', x: 3390, z: -1560, yaw: Math.PI / 2 - 0.05, v: 14, set: 2 },
 });
 export const seaJumps = ({ seasoned }) => {
   const row = (kind, made, o) => { const q = START[kind], sea = !Array.isArray(q), [x, z, yaw] = sea ? [0, 0, q.yaw] : q, b = SHIP.helm[2] + 0.74;
