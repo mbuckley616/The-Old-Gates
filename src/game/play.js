@@ -550,7 +550,7 @@ export const Play = {
     const later = (fn) => Promise.resolve().then(fn);
     G.on('shop', (id) => later(() => { Talk.close(); G.Panels?.open('shop', id); }));
     G.on('rest', (where) => later(() => { Talk.close(); rest(where); }));
-    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
+    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on && !G.act.done) return; /* the road goes on, until the act is over (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     /* (no game begins before what a start does without has come: game/late.js; Session 3800) */

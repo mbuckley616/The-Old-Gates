@@ -118,7 +118,7 @@ export function heard(x, y, z, r = TUNE.noise, bone = null) {
    `from` marks one that is played close by the ear on the side it comes from (a great bell: world/ironhaven-alive.js),
    which is looked for a long way off along that line. Every sound in the game is played by G.sound.play, so that one
    door is listened at, wrapped the first time anyone is about: nobody who plays a sound has to say so */
-export const LOUD = { bell: { r: 34 }, iron_bell: { r: 400, from: 1 }, iron_bell_dusk: { r: 400, from: 1 }, horn: { r: 45 }, door: { r: 9 }, chest: { r: 6 }, ic_break: { r: 16 }, ic_shatter: { r: 22 }, bellow: { r: 20 }, deny: { r: 5 } };
+export const LOUD = { bell: { r: 34 }, iron_bell: { r: 400, from: 1 }, iron_bell_dusk: { r: 400, from: 1 }, horn: { r: 45 }, gate_note: { r: 400, from: 1 } /* (the great gate stirring; Session 3799) */, door: { r: 9 }, chest: { r: 6 }, ic_break: { r: 16 }, ic_shatter: { r: 22 }, bellow: { r: 20 }, deny: { r: 5 } };
 let listening = false, lastLoud = -9;
 function loud(name, o) {
   const L = LOUD[name]; if (!L || !AUTO.length || Math.abs(G.t - lastLoud) < 0.3) return; lastLoud = G.t;

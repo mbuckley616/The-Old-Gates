@@ -25,7 +25,7 @@ export const QUESTS = {
     100: {} } },
   merchant_knows: { name: 'The Merchant Knows', story: true, stages: {
     10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: 'Edna has written it all down at last: four pages and the rubbing. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.' },
-    20: { obj: 'Take the north road to Ironhaven', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Aldwyn, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
+    20: { obj: 'Take the north road to Ironhaven', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Thurstan, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
   grey_wheat: { name: 'Grey Wheat', stages: {
     10: { obj: 'Kill the old wolf of the Greywood', mark: 'den', log: 'Tom has lost four ewes this month to wolves out of the Greywood, east of the river. There is an old one that leads them. He also says the wheat by the crypt is coming up grey, and that nobody wants to hear it.' },
     20: { obj: 'Return to Tom', mark: 'tom', log: 'The old wolf is dead. It was thinner than it should have been. The whole pack was.' },
@@ -81,7 +81,7 @@ export function chooseSigil(how) {
     note('I set my hand to the ring and took what it held. It came up my arm like heat from a forge door, and the marks ran like wax behind it. The light outside will be different now; I knew that before I saw it. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: caor.', 'strange_markings');
     G.emit('banner', 'The ring is opened', 'You have learned Caor (' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')'); say('sigil_tear');
   }
-  if (first) { S.c.bonus.mp += how === 'tear' ? 20 : 0; gain('arcana', 30); setStage('strange_markings', 30); }
+  if (first) { S.c.bonus.mp += how === 'tear' ? 20 : 0; gain('arcana', 30); if (!(G.act && G.act.on)) setStage('strange_markings', 30); /* (the act's own quest for it: game/act-one.js; Session 3799) */ }
   recalc(); G.emit('sigil', how); G.emit('save');
 }
 
@@ -127,9 +127,9 @@ T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
   boxWhat: ['Papers. The dull kind that get people killed. Which is why I’d rather have them than not.', [['Here. Unopened.', 'boxGive'], ['[Lie] On second thought — I never found it.', 'boxLie']]],
   boxGive: ['Unopened. How refreshing.\n\nThere’s your generosity, and a little more: I’ll remember it. I remember everything, but this I’ll remember kindly.', [bye], () => { take('strongbox'); earn(90); setFlag('corwin_trust'); gain('speech', 8); setStage('strongbox', 100); note('I gave Corwin his box, unopened. He paid well and said he would remember it kindly. I believe both halves of that.', 'strongbox'); }],
   boxLie: ['No? Pity.\n\nIt’s a heavy thing to carry about for no reason. I’d know. Good day to you.', [bye], () => { setFlag('corwin_lied'); setStage('strongbox', 100); note('I told Corwin I never found his box. He looked at my pack, and then at me, and wished me good day. I have it still. It can be forced, I think.', 'strongbox'); }],
-  account: [() => 'Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\n' + (flag('torn') ? 'And you’ve been at the ring yourself — no, don’t; I can smell it on you like smoke. That will make you very interesting to one or two people, and I’d take care which of them finds you first.\n\n' : '') + 'There is a man in Ironhaven named Aldwyn who keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred']]],
+  account: [() => 'Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\n' + (flag('torn') ? 'And you’ve been at the ring yourself — no, don’t; I can smell it on you like smoke. That will make you very interesting to one or two people, and I’d take care which of them finds you first.\n\n' : '') + 'There is a man in Ironhaven named Thurstan who keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred']]],
   aldred: ['You’ll want a name before you meet him, so here is one, and it’s the only thing I’ll give you free: Aldred.\n\nDon’t say it loudly. And don’t say it in there.', [['Who is Aldred?', 'who'], ['I’ll go north.', null, null, () => { setStage('merchant_knows', 20); G.emit('ending'); }]]],
-  who: ['A man who went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Aldwyn. He’ll tell you the rest more carefully than I would.', [['I’ll go north.', null, null, () => { setStage('merchant_knows', 20); G.emit('ending'); }]]],
+  who: ['A man who went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Thurstan. He’ll tell you the rest more carefully than I would.', [['I’ll go north.', null, null, () => { setStage('merchant_knows', 20); G.emit('ending'); }]]],
 } };
 T.mira = { root: () => 'hub', nodes: {
   hub: [() => (!S.c.met.mira ? 'You’re the one from the hill. You’re favouring the left knee and you’ve not slept properly — no, don’t answer, it wasn’t a question.\n\nMira. Herbs, draughts, and what they’re for.' : 'What do you need?'), [
@@ -243,7 +243,7 @@ export function wireQuests() {
   G.on('death', (a, by) => {
     if (a.team !== 'foe') return;
     S.c.kills++;
-    if (a.kind === 'dead' && q('first_blood') === 10) { const c = S.c.quests.first_blood; c.n++; G.emit('quest'); if (c.n >= 5) setStage('first_blood', 20); else G.emit('note', `The uncleared: ${c.n} of 5`, 'quest'); }
+    if (a.kind === 'dead' && q('first_blood') === 10 && !(G.act && G.act.on)) { const c = S.c.quests.first_blood; c.n++; G.emit('quest'); if (c.n >= 5) setStage('first_blood', 20); else G.emit('note', `The uncleared: ${c.n} of 5`, 'quest'); }
     if (a.id === 'alpha' && q('grey_wheat') <= 10) { if (!q('grey_wheat')) setStage('grey_wheat', 10); setStage('grey_wheat', 20); }
     if (a.id === 'warden') { setFlag('warden_dead'); if (q('strange_markings') === 10) setStage('strange_markings', 20); }
   });
