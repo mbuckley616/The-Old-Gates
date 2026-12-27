@@ -39,6 +39,6 @@ export const OAKWOOD = { id: 'oakwood', order: 15, replaces: ['tower'], land: LA
   tick(dt, p) { treesTick(); floorTick(); smokeTick(dt); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
   views: [{ jump: 'coast-oakwood', name: 'The oak wood' }],
   jumps: (kit) => ({
-    'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 16, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-232, 640, -224, 726), setup() { kit.leaper(200); } },
+    'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 16, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-236, 630, -232, 726), setup() { kit.leaper(200); } },
     'coast-tower': { name: 'The Gilded Coast: the hollow tower', what: 'before the door of a tall round tower whose stairs have fallen. Go in and look up: each floor has a hole in it, and only the great jump gets you from one to the next', hour: 9, zone: 'coast', say: 'Go in and look up. Hold jump to leap.', at: kit.facing(-374, 704, -400, 712), setup() { kit.leaper(140); } },
   }) };
