@@ -194,6 +194,7 @@ export class Pal {
     const P = F.P, A = F.along, l = a - w / 2, r = a + w / 2, up = h * 0.42;
     this.front(F, l, r, y, y + h, [{ c: a, w: w * 0.56, y0: y + 0.45, y1: y + h - 0.3, rise: 0, dep: 0.3, bare: true }], { hex: C.pale, surf: S.plain });
     this.ink(C.pale); for (const [q, s] of [[l, -1], [r, 1]]) this.qn(P(q, y, 0), P(q, y + h, 0), P(q, y + h, -back), P(q, y, -back), A.map((v) => v * s));
+    if (this.zone) { const p = P(l, y, 0), q = P(r, y, -back); this.hard(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y, y + h + up * 0.6, Math.min(p[2], q[2]), Math.max(p[2], q[2])); }
     this.shape(F, [[l - 0.2, y + h], [r + 0.2, y + h], [a, y + h + up]], 0.05); this.ink(C.tile2, S.plain, 0.05);
     for (const s of [-1, 1]) { const e = a + s * (w / 2 + 0.3); this.qn(P(e, y + h - 0.12, 0.3), P(e, y + h - 0.12, -back), P(a, y + h + up + 0.12, -back), P(a, y + h + up + 0.12, 0.3), [A[0] * s, 1, A[2] * s]); }
     if (this.zone) { const p = P(l, 0, 0), q = P(r, 0, -back), x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), z0 = Math.min(p[2], q[2]), z1 = Math.max(p[2], q[2]); this.hard(x0, x1, y, y + h, z0, z1); this.floor(x0, x1, z0, z1, F.X ? (x, z) => y + h + up * (1 - Math.abs(z - a) / (w / 2)) : (x) => y + h + up * (1 - Math.abs(x - a) / (w / 2))); }

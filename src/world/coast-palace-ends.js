@@ -32,6 +32,8 @@ export function gate(B, s) {
   B.front(R, -X, X, WALK, EV, row([-16, -5, 5, 16], 1.7, 65.2, EV - 2.4, { rise: 0 })); B.cornice(R, -X, X, EV, 1.7, 1.1); B.cornice(F, -X, X, EV, 1.7, 1.1); for (const f of ['w', 'e']) B.cornice(B.face(f, f === 'w' ? -X : X), a, b, EV, 1.7, 1.1);
   if (north) {
     B.front(F, -X, X, WALK, EV, row(cs, 1.8, 66, 71.2, { rise: 0 })); for (const e of [-1, 1]) B.drum(e * 11.6, s * 188.4, 4.4, DECK - 0.5, 80, { rings: [46, 55.2, 63.7, 79.2], cone: 17, eave: 0.7, n: B.fine ? 18 : 9, at: [-Math.PI / 2, -Math.PI / 2 + 0.7 * e, Math.PI / 2 - Math.PI / 2 * (1 - e)].slice(0, 2), wins: [[39, 3, 0.8], [49, 4, 1.1], [58, 4, 1.1], [67, 4, 1.1], [75, 3, 1.1]] });
+    /* the Great Court's paving before the gate is drawn by its own piece, but lies in this one's plot: its footing is here */
+    B.floor(-40, 50, -195, -187.8, 36.18);
     B.dress(); B.out(F, -6.4, 6.4, 55.2, 55.9, 2.2); B.rail([-6.4, 55.9, s * (E + 1.95)], [6.4, 55.9, s * (E + 1.95)], 1.0, { bay: 3 }); B.floor(-6.4, 6.4, ...Z(E, E + 2.2), 55.9); B.hard(-6.4, 6.4, 55.2, 55.85, ...Z(E, E + 2.2)); B.crest(F, 0, 51.4, 1.7); for (const e of [-1, 1]) B.banner(F, e * 6.3, 54.4, 1.9, 9, 0.7);
     B.hip(-X - 0.8, X + 0.8, a - 0.8, b + 0.8, EV, 17, 14, 6.6); for (const x of [-9, 0, 9]) B.point(x, s * 183, EV + 17, 3.4); for (const x of [-15, -6, 6, 15]) B.dormer(R, x, EV + 0.9, 2, 2.6, 4); B.dormer(F, 0, EV + 0.9, 2.8, 3.2, 4); for (const e of [-1, 1]) { B.dormer(F, e * 18.6, EV + 0.9, 2, 2.6, 4); B.chimney(e * 15, s * 180, EV + 9, 10, 'x'); }
   } else {
