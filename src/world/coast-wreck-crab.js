@@ -310,7 +310,7 @@ export function begin(f, k, tg, R) {
   const e = f.wk, m = go(f, k); f.vel.multiplyScalar(0.4); if (k === 'rush') { m.side = inHull(f, tg.pos.x, tg.pos.z).x > 0 ? 1 : -1; m.side = R() < 0.5 ? 1 : -1; say('wk_clack', f.anim.face, 1); } else if (k === 'jet') { m.at = 0; m.dirS = R() < 0.5 ? 1 : -1; say('wk_gulp', f.anim.face, 1); } else if (k === 'slam') { say('wk_lift', f.anim.tipAt[0], 1); } else if (k === 'snap') say('wk_open', f.anim.tipAt[0], 1); else if (k === 'sweep') say('wk_drag', f.anim.tipAt[0], 1); else if (k === 'nip') say('wk_clack', f.anim.tipAt[1], 0.8); else if (k === 'squat' || k === 'leap') say('wk_groan', f.pos, 0.9); void e;
 }
 /* over it goes, on one side */
-export function over(f, side) { const e = f.wk; e.side = side || 1; e.tips++; e.sea = null; e.foot.fill(0); e.need += CRAB.more; f.vel.set(0, 0, 0); noDeck(f); go(f, 'tip', { open: CRAB.open[Math.min(e.tips, CRAB.open.length) - 1], heave: 0, y0: angDelta(f.yaw, e.hy) }); e.lowAt = Math.max(e.lowAt, f.hp); say('wk_fall', f.pos, 1); mark(f, null); }
+export function over(f, side) { const e = f.wk; e.side = side || 1; e.tips++; e.sea = null; e.air = 0; e.foot.fill(0); e.need += CRAB.more; f.vel.set(0, 0, 0); noDeck(f); go(f, 'tip', { open: CRAB.open[Math.min(e.tips, CRAB.open.length) - 1], heave: 0, y0: angDelta(f.yaw, e.hy) }); e.lowAt = Math.max(e.lowAt, f.hp); say('wk_fall', f.pos, 1); mark(f, null); }
 
 function act(f, dt, tg) {
   const e = f.wk, m = e.mv, k = m.k, df = MOVES[k], t0 = m.t; m.t += dt; const t = m.t, at = (x) => t0 < x && t >= x, an = f.anim, want = Math.atan2(f.pos.x - tg.pos.x, f.pos.z - tg.pos.z), still = () => { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); }; e.turnV = 0; let dur = df.dur;
@@ -428,7 +428,7 @@ export function attach(f) {
     const k = part(), vx = f.vel.x, vz = f.vel.z, lost = Math.max(0, last - f.hp); hurt(from, def, kx, kz); f.act = null; f.mode = 'move'; f.vel.x = vx; f.vel.z = vz; f.post = 0; body.u.hit.value.set(e.hx, e.hy_, e.hz); _a.set(e.hx, e.hy_, e.hz);
     if (k === 'shell') { f.hp = Math.max(f.hp, last); f.flash = 0; say(e.awake ? 'wk_knock' : 'wk_plank', _a, 1); Sands.splinter(_a, 3); } else { last = f.hp; if (k === 'soft') { say('wk_soft', _a, 1); G.fx?.burst(_a, [0.5, 0.06, 0.05], 10, 3, 0.09); } else say('wk_crack', _a, 0.8); if (e.mv && e.mv.k === 'mend') { e.mv.hurt += lost; e.mv.hurtN = (e.mv.hurtN || 0) + 1; } }
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
-    if (k[0] === 'l' && k !== 'limb') { const i = +k.slice(3), w = def.word || def.shot || def.spell ? 0.7 : def.big || def.heavy ? 1.8 : 1; e.foot[i] += w; e.footT = G.t; f.anim.feet[i].hurt = 0.5; Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); let s = 0; for (let n = i < 4 ? 0 : 4, z = n + 4; n < z; n++) s += e.foot[n]; if (s >= e.need && !e.tip && (!e.mv || !['tip', 'right', 'rend'].includes(e.mv.k))) { e.air = 0; say('wk_snapleg', _a, 1); G.hitstop = Math.max(G.hitstop, 0.12); G.cam?.shake(0.5); over(f, i < 4 ? 1 : -1); } }
+    if (k[0] === 'l' && k !== 'limb') { const i = +k.slice(3), w = def.word || def.shot || def.spell ? 1 : def.big || def.heavy ? 1.8 : 1; e.foot[i] += w; e.footT = G.t; f.anim.feet[i].hurt = 0.5; Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); let s = 0; for (let n = i < 4 ? 0 : 4, z = n + 4; n < z; n++) s += e.foot[n]; if (s >= e.need && !e.tip && (!e.mv || !['tip', 'right', 'rend'].includes(e.mv.k))) { e.air = 0; say('wk_snapleg', _a, 1); G.hitstop = Math.max(G.hitstop, 0.12); G.cam?.shake(0.5); over(f, i < 4 ? 1 : -1); } }
   };
   const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { if (part() === 'shell' && last > 0) { f.hp = last; return; } mark(f, null); noDeck(f); e.air = 0; e.mv = null; e.sea = null; if (!e.laid) { e.side = e.side || 1; e.tip = Math.max(e.tip, 0.02); } e.dieT = 0; f.vel.set(0, 0, 0); if (G.boss === f) G.boss = null; die(from, kx, kz); G.cam?.shake(0.8); };
@@ -453,8 +453,8 @@ function shove(f, p) {
   const l = Math.hypot(px, pz); if (l > 0) { const k = Math.min(l, 0.34) / l; p.pos.x += px * k; p.pos.z += pz * k; }
 }
 /* what each part cares for a blow: planks and shell nothing, so that it is seen and heard to be nothing (game/combat.js) */
-const cares = () => { const f = (G.foes || []).find((q) => q.type === 'hulk' && !q.gone); if (!f) return 1; const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : 1; };
-if (!TAKES.hulk) TAKES.hulk = Object.defineProperties({}, Object.fromEntries(['edge', 'point', 'weight', 'word'].map((k) => [k, { get: cares, enumerable: true }])));
+const cares = (far) => { const f = (G.foes || []).find((q) => q.type === 'hulk' && !q.gone); if (!f) return 1; const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : k === 'soft' && far ? 1.7 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
+if (!TAKES.hulk) TAKES.hulk = Object.defineProperties({}, Object.fromEntries(['edge', 'point', 'weight', 'word'].map((k) => [k, { get: () => cares(k === 'point' || k === 'word'), enumerable: true }])));
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */
 export function stillBody(dead) {
