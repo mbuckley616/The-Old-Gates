@@ -82,7 +82,10 @@ function words(K) {
     if ((m = /^S\.w\.sigil === '(seal|tear)'$/.exec(a))) return m[1] === 'seal' ? 'after you locked the ring' : 'after you broke the ring';
     if ((m = /^S\.c\.quests\.(\w+)\.n$/.exec(a))) return 'once you have made a start on it';
     if ((m = /^patrol\('(\w+)'\)$/.exec(a)) && PATROL[m[1]]) return PATROL[m[1]];   /* a patrol soldier's line (PATROL_WHEN, src/game/quests.js; Session 3532) */
+    if (/^!G\.selling \|\| G\.selling\(id\)$/.test(a)) return 'at their own counter';   /* not of an evening at the inn (actors/folk-day.js; Session 3588) */
+    if (a === '!paid(\'vale-room\')') return 'while you do not rent a room there';
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
+    if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.split('&&').map((a) => atom(a.trim())).join(', and ');
@@ -120,6 +123,7 @@ function words(K) {
     if (/p\.stam = p\.stamMax/.test(s)) return 'Restores your stamina';
     if (/\.flasks = /.test(s)) return 'Refills your flasks';
     if (/^(const p = G\.player|recalc\(\)|G\.fx\?\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
+    if (/^rentPage\('[\w-]+'\)$/.test(s)) return 'Opens the page for renting the room';
     unknown.add('does: ' + s); return 'Something else changes';
   };
   const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { const w = one(src.slice(at, c)); if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
@@ -182,6 +186,28 @@ for (const id in K.talk) {
   docs['talk/opening'] = { name: 'The voice on the glass', title: 'The opening, before the crypt', kind: 'game', order: -1, build: K.build, at: now, src: 'src/game/opening.js', starts: [{ when: '', to: 'hello' }], nodes };
   for (const n of Object.values(nodes)) { lines += n.say.length; choices += n.opts.length; }
   order++;
+}
+// Telling the way (src/game/askway.js; Session 3787) is worked out where you stand, from a table of places and streets, so
+// the game's own trees hold no list to read here. Its wordings are written out by hand, one of each, with what changes
+// in square brackets: when that file's words change, change these with them.
+{
+  const TOWNS = ['in Ashenmoor and Hearthwick', 'in Thorngate and Ironhaven', 'on the Gilded Coast'], by = (...t) => t.map((text, i) => ({ when: TOWNS[i], text }));
+  const how = [
+    ['close by', 'North a few steps, and you’re at [the inn].', 'North a few steps, and there’s [the inn].', 'Just to the north: that is [the inn].'],
+    ['one street away', 'Follow [the main road] south, and it’s on your right.', 'North along [the King’s Way], and it’s on your left.', 'Go east on [the Avenue], and it’s on your left.'],
+    ['two streets away', 'Follow [the main road] south, then right into [the west road], and it’s on your left.', 'North along [the King’s Way], then left into [Hammer Lane], and it’s on your right.', 'Go east on [the Avenue], then right into [the street], and it’s at the end of it.'],
+    ['with no street to follow', 'West of here, [behind the inn], [a minute’s walk].', 'West from here, [in the Close], [two minutes’ walk].', 'It lies west of here, [down by the water], [a minute’s walk].'],
+  ];
+  const opt = (label, to, when = '') => ({ label, to, when, does: [] }), ask = by('Where are you going?', 'Where do you want?', 'What are you looking for?');
+  const list = (leave) => ({ say: ask, does: [], opts: [{ ...opt('[A place in this town: the inn, the smithy, the market …]', 'told'), does: ['The place is marked on your compass and your map'] }, leave] });
+  const told = (back) => ({ say: how.flatMap(([where, ...t]) => t.map((text, i) => ({ when: `${where}, ${TOWNS[i]}`, text }))), does: [], opts: [opt('Where else?', back), opt('Thank you.', null)] });
+  const put = (id, more) => { const d = docs['talk/' + id]; if (!d) return; for (const n of Object.values(d.nodes)) { lines -= n.say.length; choices -= n.opts.length; } Object.assign(d.nodes, more); for (const n of Object.values(d.nodes)) { lines += n.say.length; choices += n.opts.length; } };
+  put('way', { hub: list(opt('Nothing.', null)), list: list(opt('Nothing.', null)), told: told('list') });
+  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, { ...opt('A room by the week. ([60] gold)', null, 'where the inn has one'), does: ['Opens the page for renting the room'] }, opt('Can you tell me the way?', 'list'), opt('Nothing.', null)];
+  put('innkeeper', { hub: { say: by('Come in out of the road. What do you need?', 'Evening or morning, there’s a bed here. What do you need?', 'Welcome. What can I do for you?'), does: [], opts: inn },
+    poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(2) }, list: list(opt('Something else.', 'hub')), told: told('list') });
+  for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
+  for (const id of ['sera', 'nessa']) put(id, { list: list(opt('Something else.', 'hub')), told: told('list') });
 }
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);

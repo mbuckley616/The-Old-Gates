@@ -92,7 +92,7 @@ function boatMesh(M) {
   for (const z of [-1.6, 0.6, 2.3]) M.ink(0x8a6a42).box(0, 0.5, z, 1.02, 0.04, 0.14); for (const [x, z, c] of [[-0.35, -0.6, 0xc9b48a], [0.4, -0.4, 0xb89d6c], [0, -1.0, 0xa8432c], [0.3, 1.4, 0x6a4a2c], [-0.3, 1.5, 0x6a4a2c]]) M.ink(c, SURF.plain, 0.1).drum(x, 0.14, z, 0.34, 0.26, 0.55, 7);
 }
 let hull = null;
-const seaMat = () => hull || (hull = new THREE.ShaderMaterial({ uniforms: { uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uShade: { value: 1 } }, transparent: true, blending: THREE.NoBlending, fog: false,
+const seaMat = () => hull || (hull = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uShade: { value: 1 } }, transparent: true, forceSinglePass: true, blending: THREE.NoBlending, fog: false,
   vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vW; void main(){ vC = color; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform vec3 uDay, uSun; uniform float uSunIn; varying vec3 vC, vN, vW; ${COMMON} void main(){ vec3 d = vW - cameraPosition; float t = length(d); vec3 n = normalize(vN); float l = 0.42 + 0.14 * n.y + 0.75 * uSunIn * max(dot(n, uSun), 0.0) + 0.12 * (1.0 - uSunIn); gl_FragColor = vec4(mix(vC * uDay * l, hazeOf(d / t), 1.0 - exp(-t / 2300.0)), 1.0); }` }));
 export function ships(g, ways, up) {

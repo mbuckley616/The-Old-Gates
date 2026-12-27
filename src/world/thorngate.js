@@ -513,6 +513,7 @@ export const Garrison = {
       const w = { o, rig, anim, at: null, night: null, yaw: 0, near: false, nodT: -9, st: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0 } };
       w.gesture = stand(w); return w;
     });
+    import('./thorngate-ways.js').then((m) => m.thornMen(() => this.list)).catch((e) => { (G.errs || (G.errs = [])).push(String(e)); });   /* who may be asked the way, and to where: fetched when the post is built, never at a start (game/askway.js; Session 3787) */
     /* and each can fight (actors/crown.js; Session 3515): a fighting body stands in for one of these while there is
        something to fight, from where the hour has him. The one on the wall is the watch, and stays up there */
     const list = this.list.map((w) => ({ id: w.o.id, look: LOOKS[w.o.look], scale: w.o.scale, weapon: w.o.look === 'captain' ? 'longsword' : 'sword', where: () => (w.at ? { x: w.at[0], z: w.at[1], yaw: w.at[2], y: T.level + w.at[3], hold: w.at[3] > 1 } : null), show: (on) => { w.away = !on; } }));

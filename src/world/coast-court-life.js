@@ -36,8 +36,8 @@ export const washing = (h) => (h < 7.7 || h > 17.8 ? 0 : h < 10.2 ? (h - 7.7) / 
 /* ---------------- bodies ---------------- */
 const paint = (g, hex) => { const k = new THREE.Color(hex), C = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < C.length; i += 3) { C[i] = k.r; C[i + 1] = k.g; C[i + 2] = k.b; } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('uv'); return g; };
 const ball = (x, y, z, a, b, c, hex) => paint(new THREE.IcosahedronGeometry(1, 1).scale(a, b, c).translate(x, y, z), hex);
-/* a dove or a pigeon, 30 cm long, its feet at the origin and its head to −z */
-export const dove = (back = 0xcfccc4, tail = 0xa9a7a4, head = 0xb8bcc4, neck = 0x9aa79c) => mergeGeos([ball(0, 0.115, 0, 0.06, 0.06, 0.105, back), ball(0, 0.115, 0.13, 0.035, 0.014, 0.085, tail), ball(0, 0.205, -0.085, 0.031, 0.034, 0.036, head), ball(0, 0.165, -0.07, 0.032, 0.05, 0.036, neck), ball(0, 0.2, -0.125, 0.009, 0.009, 0.02, 0x4a4038), ...[-1, 1].map((s) => ball(s * 0.022, 0.03, 0, 0.007, 0.045, 0.012, 0xb0604a))]);
+/* a pigeon, 30 cm long, its feet at the origin and its head to −z */
+const dove = (back = 0xcfccc4, tail = 0xa9a7a4, head = 0xb8bcc4, neck = 0x9aa79c) => mergeGeos([ball(0, 0.115, 0, 0.06, 0.06, 0.105, back), ball(0, 0.115, 0.13, 0.035, 0.014, 0.085, tail), ball(0, 0.205, -0.085, 0.031, 0.034, 0.036, head), ball(0, 0.165, -0.07, 0.032, 0.05, 0.036, neck), ball(0, 0.2, -0.125, 0.009, 0.009, 0.02, 0x4a4038), ...[-1, 1].map((s) => ball(s * 0.022, 0.03, 0, 0.007, 0.045, 0.012, 0xb0604a))]);
 const matte = (o = {}, key = 'coast:court') => lambert({ vertexColors: true, ...o }, { key, fpars: '#define RIM_K 0.2', flight: RIM });
 
 /* Pigeons: they walk about after crumbs, and the whole flock goes up when somebody runs at it, round once over the square, and down again a way off */

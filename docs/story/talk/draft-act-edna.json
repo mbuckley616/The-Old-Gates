@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 111,
  "build": "",
- "at": "2026-12-27T21:00:00.000Z",
+ "at": "2026-12-27T19:39:08.000Z",
  "src": "docs/story/talk/draft-act-edna.json",
  "starts": [
   {
@@ -46,7 +46,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "So you’re the one from the hill. Sit down. Look at the window. Now at me."
     }
    ],
@@ -64,7 +64,7 @@
   "oil": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "You’re alive. I’ll look again tomorrow and see if you still are.\n\nThere’s oil in your hair. Somebody laid you out, and did it properly. It wasn’t me, and in this village it’s always me.\n\nWhat do you remember?"
     }
    ],
@@ -89,7 +89,7 @@
   "nothing": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Then leave it be. It may come back, and you may wish it hadn’t."
     }
    ],
@@ -121,7 +121,7 @@
   "name": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Did you give it?"
     }
    ],
@@ -146,7 +146,7 @@
   "given": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I see.\n\nDon’t tell Finn that one. He’ll want it to be a ghost, and he’ll want to go up there."
     }
    ],
@@ -178,7 +178,7 @@
   "early": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Bram hasn’t finished with you, and I’ll not have his leavings. Come back when he has."
     }
    ],
@@ -203,7 +203,7 @@
   "heal": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Hold still. It’s moonwort and it stings; that’s how you know it’s working."
     }
    ],
@@ -223,7 +223,7 @@
   "send": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Tom’s sheep won’t graze by the old ring fort. It’s west, in the wood under the scarp. Two stones stand at the gap, and in the middle there’s a stair going down.\n\nSomebody ought to look, and it isn’t going to be these knees."
     }
    ],
@@ -257,7 +257,7 @@
   "what": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "If I tell you, you’ll see it."
     }
    ],
@@ -284,7 +284,7 @@
   "you": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "To me? Nothing. I’m asking for Tom."
     }
    ],
@@ -311,7 +311,7 @@
   "go": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Take a light. And keep your hands off the floor."
     }
    ],
@@ -329,7 +329,7 @@
   "wait": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "In the trees, under the west scarp. You’d have mud to the knee if you’d been."
     }
    ],
@@ -354,7 +354,7 @@
   "back": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I have eyes. I can see the gate. Tell me what was down there."
     }
    ],
@@ -379,7 +379,7 @@
   "knew": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I was afraid of it. That isn’t knowing. What was down there?"
     }
    ],
@@ -403,7 +403,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "And in the floor. Was there anything in the floor?"
     }
    ],
@@ -427,7 +427,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Like this?"
     }
    ],
@@ -452,7 +452,7 @@
   "confess": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the doors in this country, because I was young and nothing had ever hurt me. Nobody stood guard on them then. In the deep of the small one, in the Deepwood, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?"
     }
    ],
@@ -477,7 +477,7 @@
   "told": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Bram would have gone up there with a hammer. I had only just got him well."
     }
    ],
@@ -495,7 +495,7 @@
   "why": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Because the sheep won’t graze, and the dead walk by night, and it is getting worse faster. And because I am too old to go and look.\n\nYou’ve seen one this year. All I have is a drawing. Wait while I write."
     }
    ],
@@ -519,7 +519,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "There. Four pages. The rubbing stays with me.\n\nThis goes to Corwin, at the east edge by the fields. He is not what he sells himself as. He’ll know where it should go — and you’ll tell him exactly what you saw down there, because he will know anyway."
     }
    ],
@@ -539,7 +539,7 @@
   "ring": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "If he sends you to Ironhaven, the small door is beside the road. Go in. Tell me whether the marks are still as I drew them.\n\nThere is a keeper before the ring; there always was. I got past it by being twenty-two. You’ll have to manage some other way."
     }
    ],
@@ -566,7 +566,7 @@
   "arent": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Then I kept quiet too long. Go on, before I think about it."
     }
    ],
@@ -584,7 +584,7 @@
   "after": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest."
     }
    ],
@@ -609,7 +609,7 @@
   "parting": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Tomorrow, I said. Look at the window. Now at me.\n\nStill alive. Go on, then."
     }
    ],

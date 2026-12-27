@@ -43,7 +43,7 @@ you). Then `docs/design_brief.md`, the files your task names, and the last three
 - **A jump-in** with the id your task names (`src/game/jumps.js`): the player at the thing, facing it, on level
   ground, on a clear morning, with whatever is needed to try it already on. Where the jump-in exists, keep its id.
 - **Verified in headless Chromium, never by reading code.** `node tests/run.mjs --parse`, then the suites `jumps`,
-  `smoke`, `budget` and `saves`, one at a time (never two browsers at once), all green without raising a budget,
+  `smoke`, `budget`, `start` and `saves`, one at a time (never two browsers at once), all green without raising a budget,
   skipping or deleting a check. Where you changed a fight, a road, a spawn or what anything pays, `node tools/curve.mjs`
   twice must print what main's prints (or your entry says where the vale now ends, and why). In a script of your own
   set `G.noDraw = true` and stub `G.hud.drawMini` before stepping; draw one frame for a picture.

@@ -41,6 +41,9 @@ export function pot(B, x, y, z, k, hex) { let v = y; B.ink(hex, S.plain, 0.08); 
 export const barrel = (B, x, y, z, solid = true) => { B.ink(WOOD[0], S.wood, 0.1); B.M.drum(x, y, z, 0.3, 0.37, 0.42, 9, false).drum(x, y + 0.42, z, 0.37, 0.3, 0.42, 9, true); B.ink(C.iron); B.M.drum(x, y + 0.12, z, 0.34, 0.35, 0.06, 9, false).drum(x, y + 0.66, z, 0.35, 0.34, 0.06, 9, false); if (solid) { B.post(x, z, 0.36, y, y + 0.84); B.floor(x - 0.26, x + 0.26, z - 0.26, z + 0.26, y + 0.84); } };
 export const basket = (B, x, y, z, fill) => { B.ink(0xb08d55, S.thatch, 0.08); B.M.drum(x, y, z, 0.24, 0.33, 0.34, 9, false, 0.9, true); if (B.fine && fill) for (const i of G4(6)) (B.fy = y + 0.26, fill(x + (roll(i + x) - 0.5) * 0.36, y + 0.24, z + (roll(i * 2 + z) - 0.5) * 0.36, i, x + 0.12, z)); };
 
+/* arrows by the dozen, stood feathers up in a jar (Session 3798) */
+const arrows = (B, x, y, z) => { B.ink(0x8a5a36, S.plain, 0.06); B.M.drum(x, y, z, 0.12, 0.15, 0.3, 8, false, 1, true); if (B.fine) for (const i of G4(12)) { const a = i * 2.4, r = 0.03 + 0.026 * (i % 4), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; B.ink(0xa98452, S.wood, 0.08).bx(X - 0.008, X + 0.008, y + 0.05, y + 0.72, Z - 0.008, Z + 0.008); B.ink(i % 3 ? 0xe9e4d8 : 0xb23a2a, S.plain, 0.05).bx(X - 0.03, X + 0.03, y + 0.55, y + 0.7, Z - 0.004, Z + 0.004).bx(X - 0.004, X + 0.004, y + 0.55, y + 0.7, Z - 0.03, Z + 0.03); } };
+
 /* the wares: what lies on the counter between x0 and x1 at z, and on the planks beside it */
 export const WARES = {
   fish(B, x0, x1, z, y, q) { const n = Math.round((x1 - x0) / 1.05); for (const i of G4(n)) crate(B, x0 + (i + 0.5) * ((x1 - x0) / n), y + 0.9, z, 0.44, 0.42, fish(B), 20, false); barrel(B, x0 - 0.1, y, z + q * 1.35); B.ink(0x6b4a2c, S.wood).bx(x0, x1, y + 2.05, y + 2.1, z - q * 0.7 - 0.03, z - q * 0.7 + 0.03); if (B.fine) for (const i of G4(7)) { const x = x0 + 0.3 + i * ((x1 - x0 - 0.6) / 6); B.ink(0xb0a48e, S.plain, 0.15); B.M.drum(x, y + 1.5, z - q * 0.7, 0.02, 0.09, 0.3, 5, false).drum(x, y + 1.8, z - q * 0.7, 0.09, 0.02, 0.24, 5, false); } },
@@ -49,9 +52,11 @@ export const WARES = {
   fruit(B, x0, x1, z, y, q) { const F = [[0xd9862b], [0x9a2c24, 0xb3432c], [0x7d8f35], [0x5a2f4c]], n = Math.round((x1 - x0) / 1.05); for (const i of G4(n)) crate(B, x0 + (i + 0.5) * ((x1 - x0) / n), y + 0.9, z, 0.44, 0.42, fruit(B, F[i % 4]), 16, false); for (const i of G4(3)) basket(B, x0 + 0.3 + i * 0.8, y, z + q * 1.25, fruit(B, F[(i + 1) % 4])); },
   spice(B, x0, x1, z, y, q) { for (const i of G4(10)) { const x = x0 + 0.35 + (i % 5) * ((x1 - x0 - 0.7) / 4), v = z + (i > 4 ? 0.22 : -0.22); B.ink(0xb08d55, S.thatch, 0.06); B.M.drum(x, y + 0.88, v, 0.17, 0.2, 0.14, 8, false); B.ink([0xc9641e, 0xd8a52a, 0x8f2a1c, 0x6e7a34, 0x5b3a22][i % 5], S.plain, 0.05); B.M.drum(x, y + 1.0, v, 0.19, 0.02, 0.2, 8, false); } for (const s of [0, 1]) { const x = x0 + 0.4 + s * 0.8; B.ink(0xcdbb94, S.cloth, 0.05); B.M.drum(x, y, z + q * 1.25, 0.28, 0.34, 0.4, 8, false).drum(x, y + 0.4, z + q * 1.25, 0.34, 0.2, 0.16, 8, true); B.post(x, z + q * 1.25, 0.32, y, y + 0.5); } },
   cook(B, x0, x1, z, y, q) { const x = (x0 + x1) / 2; B.ink(0x55504a, S.stone, 0.06); B.M.drum(x, y + 0.88, z, 0.5, 0.56, 0.24, 10, true); B.ink(0xffffff, S.ember); B.M.drum(x, y + 1.1, z, 0.42, 0.36, 0.05, 9, true); B.ink(C.iron); for (const s of [-1, 1]) B.bx(x + s * 0.5 - 0.03, x + s * 0.5 + 0.03, y + 1.1, y + 1.65, z - 0.03, z + 0.03); B.bx(x - 0.5, x + 0.5, y + 1.6, y + 1.65, z - 0.03, z + 0.03); B.M.drum(x, y + 1.18, z, 0.2, 0.26, 0.24, 8, true); for (const s of [-1, 1]) for (const i of [0, 1, 2]) { B.ink(0xc7a06a, S.plain, 0.08); B.M.drum(x + s * (0.95 + i * 0.26), y + 0.9, z + (i % 2 ? 0.15 : -0.1), 0.12, 0.17, 0.08, 7, false, 1, true); } B.lit.push([430 + x, y + 1.3, -165 + z, 1.0, 0.42, 0.16, 7]); },
-  rope(B, x0, x1, z, y, q) { for (const i of G4(4)) { const x = x0 + 0.5 + i * ((x1 - x0 - 1) / 3); B.ink([0xb59b6b, 0x8f7850][i % 2], S.thatch, 0.06); for (const k of G4(3)) B.M.drum(x, y + 0.9 + k * 0.11, z, 0.32 - k * 0.03, 0.32 - k * 0.03, 0.1, 10, true); } B.ink(0x7d7a55, S.thatch, 0.1); for (const i of G4(3)) { const x = x0 + 0.6 + i * 1.3; B.M.drum(x, y, z + q * 1.3, 0.3, 0.16, 0.7, 7, true); B.post(x, z + q * 1.3, 0.28, y, y + 0.7); } },
+  rope(B, x0, x1, z, y, q) { for (const s of [-1, 1]) arrows(B, (x0 + x1) / 2 + s * (x1 - x0 - 1) / 3, y + 0.88, z - q * 0.12); for (const i of G4(4)) { const x = x0 + 0.5 + i * ((x1 - x0 - 1) / 3); B.ink([0xb59b6b, 0x8f7850][i % 2], S.thatch, 0.06); for (const k of G4(3)) B.M.drum(x, y + 0.9 + k * 0.11, z, 0.32 - k * 0.03, 0.32 - k * 0.03, 0.1, 10, true); } B.ink(0x7d7a55, S.thatch, 0.1); for (const i of G4(3)) { const x = x0 + 0.6 + i * 1.3; B.M.drum(x, y, z + q * 1.3, 0.3, 0.16, 0.7, 7, true); B.post(x, z + q * 1.3, 0.28, y, y + 0.7); } },
 };
 const KINDS = Object.keys(WARES);
+/* what the raft of a number sells: the one roll that is drawn and sold by (world/coast-sellers.js; Session 3798) */
+export const raftKind = (n) => (n === 21 ? 'pots' : n === 22 ? 'fruit' : KINDS[(n * 3 + Math.floor(n / 7)) % KINDS.length]);
 
 /* a stall raft: planks, a counter with a cloth on it set back to one side, an awning over it, a lamp at its corner */
 function stallRaft(kind, seed, way) {
@@ -100,13 +105,13 @@ export function market(g, zone) {
   /* the first arch, one row; the second, two, with the open raft in the middle of it */
   for (const [r, z, hz] of [[0, -303, 3.5], [1, -281.2, 4.0], [2, -271.4, 4.0]]) for (const i of G4(7)) {
     const seed = r * 7 + i, x = 430 + (i - 3) * 11.1 + J(seed, 0.6), mid = r === 1 && i === 3, way = r === 1 ? 1 : r === 2 ? -1 : i % 2 ? 1 : -1;
-    add('raft-' + n++, { x, z: z + (r ? J(seed + 9, 0.5) : (i % 2 ? 1.2 : -1.2)), yaw: J(seed + 3, 0.09), hx: 4.75 + J(seed + 5, 0.4), hz, top: 0.55 + roll(seed) * 0.16, soft: 0.1 }, mid ? tableRaft(seed) : stallRaft(KINDS[(seed * 3 + r) % KINDS.length], seed, way));
+    add('raft-' + n++, { x, z: z + (r ? J(seed + 9, 0.5) : (i % 2 ? 1.2 : -1.2)), yaw: J(seed + 3, 0.09), hx: 4.75 + J(seed + 5, 0.4), hz, top: 0.55 + roll(seed) * 0.16, soft: 0.1 }, mid ? tableRaft(seed) : stallRaft(raftKind(seed), seed, way));
   }
   /* round the ends of the pier between the arches */
-  add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft('pots', 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft('fruit', 22, -1));
+  add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft(raftKind(21), 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft(raftKind(22), 22, -1));
   /* barges and boats tied about it: these sink most under a foot */
   for (const [k, x, z, yaw] of [[0, 385.6, -282, 0.08], [1, 472.6, -277, Math.PI - 0.1]]) { const F = { x, z, yaw, hx: 1.9, hz: 6.2, top: 0.5, soft: 0.13 }; add('barge-' + k, F, barge(k)); }
-  for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -263.6, 1.45], [4, 441.5, -263.4, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));
+  for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -265.7, 1.45], [4, 441.5, -265.7, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));
   return { lit, fires };
 }
 /* what of the market does not move: the lamps strung from pier to pier, and a plain shape of the whole for far off */

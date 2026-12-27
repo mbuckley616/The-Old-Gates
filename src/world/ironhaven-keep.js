@@ -79,6 +79,9 @@ function sector(M, cx, cz, r0, r1, a0, a1, lo0, lo1, hi0, hi1, skip = 0) {
 
 /* ---------------- solids (none when `Z` is null: the far finish) ---------------- */
 const sb = (Z, x0, x1, z0, z1, y0, y1) => Z && Z.box((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, 0, y0, y1);
+/* an arch's own solid: strips under its drawn curve, so that a head leaping under it meets the stone where the stone is
+   (until Session 3795 one flat box stood across the springing) */
+const vaultOf = (Z, xc, w, z0, z1, spring, rise, top, m) => { if (Z) for (let i = 0; i < m; i++) { const a = -w / 2 + (w * i) / m, b = a + w / m; sb(Z, xc + a, xc + b, z0, z1, spring + rise * (1 - Math.pow(Math.abs(a + b) / w, 1.7)), top); } };
 const fl = (Z, x0, x1, z0, z1, y) => Z && Z.floor((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, 0, y);
 /* what holds a slope's sides and stands under it: boxes in steps, each a hand under its low end's height (one who walks
    the slope is over them; one who comes at its side is stopped) */
@@ -153,7 +156,7 @@ function stair(M, Z, fine) {
         const bx0 = Math.min(s * ax0, s * ax1), bx1 = Math.max(s * ax0, s * ax1);
         wedgeX(M, bx0, bx1, S.c, S.b, head, head, (s > 0 ? hHi : hLo) - 0.1, (s > 0 ? hLo : hHi) - 0.1, 0);
         for (const e of [-1, 1]) sb(Z, xc + e * 2.8, xc + e * 4, S.c, S.b, lo, head);
-        sb(Z, xc - 2.8, xc + 2.8, S.c, S.b, head - 5.4, head); under(Z, s * ax1, s * ax0, S.c, S.b, hLo, hHi, 'x', head - 0.2, 4);
+        vaultOf(Z, xc, 5.6, S.c, S.b, head - 5.4, 4.4, head, 8); under(Z, s * ax1, s * ax0, S.c, S.b, hLo, hHi, 'x', head - 0.2, 4);
       }
       tread(n, (i) => { const u = xb - s * i * run, v = xb - s * (i + 1) * run; bx(M, Math.min(u, v), Math.max(u, v), S.y2 + (i + 1) * rise - 0.5, S.y2 + (i + 1) * rise, S.c + 0.7, S.b - 1, 0.75, 2); });
       Z && Z.floor((xa + xb) / 2, (S.b + S.c) / 2, L / 2, (S.b - S.c) / 2, 0, (lx) => Math.min(TOP, (S.y2 + TOP + rise) / 2 - (TOP - S.y2) * (s * lx / L)));
@@ -176,7 +179,7 @@ function stair(M, Z, fine) {
     const D = S.b - S.c, o = { W: 2 * S.mid, top: TOP - lo, w: 18.4, hs: TOP - lo - 16, rise: 12.5, depth: D, n: fine ? 14 : 6, pointed: true };
     mass(); M.at(0, lo, S.c, 0); arch(M, o); M.at(0, lo, S.b, Math.PI); arch(M, { ...o, bare: true }); M.at(0, 0, 0, 0);
     for (const e of [-1, 1]) sb(Z, e > 0 ? 9.2 : -S.mid, e > 0 ? S.mid : -9.2, S.c, S.b, lo, TOP - 0.5);
-    sb(Z, -9.2, 9.2, S.c, S.b, TOP - 16, TOP - 0.5);
+    vaultOf(Z, 0, 18.4, S.c, S.b, TOP - 16, 12.5, TOP - 0.5, 20);
     mass(); bx(M, -9.2, 9.2, S.y1 - 1.5, S.y1, S.c, S.b, 0.8, 2); fl(Z, -9.2, 9.2, S.c, S.b, S.y1);   /* the landing runs on under the arch to the rock, which comes up through its paving at the back */
     bx(M, -S.mid, S.mid, TOP - 2.2, TOP, S.gate, S.c, 0.8, 0); sb(Z, -S.mid, S.mid, S.gate, S.c, TOP - 2.2, TOP - 0.5);
     for (const e of [-1, 1]) { bx(M, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, TOP - 30, TOP - 2.2, S.gate + 4, S.c, 0.7, 3); sb(Z, e > 0 ? S.mid - 1.6 : -S.mid, e > 0 ? S.mid : -S.mid + 1.6, S.gate + 4, S.c, TOP - 30, TOP - 2.2); }
@@ -363,7 +366,7 @@ function beacon(M, Z, fine) {
   M.ink(DARK, SURF.slab, 0.1).drum(x, B.top + CR.y0, z, B.ring, CR.r, CR.y1 - CR.y0, seg, false, 0.7); M.ink(DARK2, SURF.slab, 0.08).drum(x, B.top + CR.y1, z, CR.r, CR.r, CR.y2 - CR.y1, seg, false, 0.9);
   M.ink(SLATE, SURF.slab, 0.1).drum(x, B.top + CR.y2, z, CR.r + 0.3, 0, CR.y3 - CR.y2, seg, false, 0.85);
   M.ink(0x1b1a1c, SURF.plain, 0.1); for (let i = 0; i < seg; i++) { const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2, y = B.top + CR.y0; for (const [r, yy] of [[B.ring, y], [CR.r + 0.3, B.top + CR.y2]]) M.tri([x + Math.cos(a1) * r, yy, z + Math.sin(a1) * r], [x, yy, z], [x + Math.cos(a0) * r, yy, z + Math.sin(a0) * r], 0.6, 0.5, 0.6); }
-  if (Z) { Z.circle(x, z, CR.r, B.top + CR.y0, B.top + CR.y2); Z.circle(x, z, CR.r * 0.62, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.36); Z.circle(x, z, CR.r * 0.3, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.68);
+  if (Z) { Z.circle(x, z, B.ring, B.top + CR.y0, B.top + CR.y1); Z.circle(x, z, CR.r, B.top + CR.y1 - 0.3, B.top + CR.y2); Z.circle(x, z, CR.r * 0.62, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.36); Z.circle(x, z, CR.r * 0.3, B.top + CR.y2, B.top + CR.y2 + (CR.y3 - CR.y2) * 0.68);
     const f = Z.floor(x, z, CR.r + 0.3, CR.r + 0.3, 0, (lx, lz) => B.top + CR.y2 + (CR.y3 - CR.y2) * Math.max(0, 1 - Math.hypot(lx, lz) / (CR.r + 0.3))); f.in = (lx, lz) => lx * lx + lz * lz <= (CR.r + 0.3) * (CR.r + 0.3); }
   if (!fine) return;
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.3, p = ringAt(x, z, 1.75, a, 0); M.ink(IRON, SURF.plain, 0.04).box(p[0], B.top + 1.1, p[2], 0.06, 1.1, 0.06, 0, 1); }
