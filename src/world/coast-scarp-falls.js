@@ -12,14 +12,14 @@ import { fallsMaterial } from './cascade.js';
 import { under } from './under.js';
 import { gloomVolume } from '../render/gloom.js';
 import { GLOWS } from './cavedark.js';
-import { U } from '../render/shared.js';
+import { U, lambert } from '../render/shared.js';
 
 const F = P.FALLS, UPW = P.UP;
 /* one fall toward +x: from [x0, y0], leaving at `v0` metres a second and dropping free to `y1`, `w` wide at the lip */
 function fall(B, o) {
   const G9 = 9.8, R = rng('coast-falls:' + o.id), land = Math.sqrt(2 * (o.y0 - o.y1) / G9);
-  for (let k = 0; k < 5; k++) {
-    const sheet = k === 0, off = sheet ? 0 : (k - 2.5) / 2.2 + R.range(-0.1, 0.1), ph = R.range(0, 6.28), v1 = o.v0 * (sheet ? 1 : R.range(0.92, 1.1)), u0 = R.range(0, 400);
+  for (let k = 0; k < 7; k++) {
+    const sheet = k === 0, off = sheet ? 0 : (k - 3.5) / 2.6 + R.range(-0.08, 0.08), ph = R.range(0, 6.28), v1 = o.v0 * (sheet ? 1 : R.range(0.92, 1.1)), u0 = R.range(0, 400);
     let run = 0, py = null, px = null, n = 0, tau = -5 / v1;
     while (true) {
       const x = o.x0 + v1 * tau, y = o.y0 - 0.5 * G9 * Math.max(0, tau) ** 2, fell = o.y0 - y, w = o.w + Math.min(fell, 80) * 0.04;
@@ -44,13 +44,31 @@ function fall(B, o) {
   }
   return cx;
 }
+/* the mist that stands at the foot of each, for the eye that is far off: the particles near by are drawn only within a
+   hundred and fifty metres. Sheets that turn to face whoever looks, gone by the time one is close */
+let MIST = null;
+function mist(list) {
+  const pos = [], uv = [], mid = [], seed = [], idx = [], R = rng('coast-falls-mist');
+  for (const [x, y, w, h] of list) for (let i = 0; i < 4; i++) { const c = [x + R.range(-4, 5), y + h * R.range(0.24, 0.42), F.z + R.range(-0.4, 0.4) * w], n = pos.length / 3, W = w * R.range(0.8, 1.15), T = h * R.range(0.7, 1.1), q = R(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(...c); mid.push(a * W, b * T); uv.push(a, b); seed.push(q); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1)); geo.setAttribute('aOff', new THREE.Float32BufferAttribute(mid, 2)); geo.setIndex(idx);
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(-545, 45, F.z), 110);
+  MIST = MIST || lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, {
+    key: 'falls-mist', vpars: 'attribute vec2 aOff; attribute float aSeed; varying float vSeed; varying vec2 vMuv; varying float vFar;',
+    vmain: 'vMuv = uv; vSeed = aSeed; { vec3 e = normalize(vec3(cameraPosition.x - position.x, 0.0, cameraPosition.z - position.z)); transformed += vec3(e.z, 0.0, -e.x) * aOff.x + vec3(0.0, aOff.y, 0.0); vFar = smoothstep(70.0, 220.0, distance(cameraPosition, position)); }',
+    fpars: 'uniform sampler2D noiseTex; varying float vSeed; varying vec2 vMuv; varying float vFar;',
+    fcolor: `{ float n = texture2D(noiseTex, vec2(vMuv.x * 0.21 + vSeed, vMuv.y * 0.17 - uTime * 0.012)).r, r = length(vMuv); diffuseColor.rgb = vec3(0.62, 0.68, 0.72);
+      diffuseColor.a = vFar * smoothstep(1.0, 0.15, r + (n - 0.5) * 1.1) * 0.17; }`,
+  });
+  const m = new THREE.Mesh(geo, MIST); m.name = 'coast:scarp:mist'; m.renderOrder = 3; m.matrixAutoUpdate = false; return m;
+}
 export function buildFalls(g) {
   const B = { pos: [], uv: [], steep: [], kick: [], idx: [] }, smokes = [], pool = UPW.ledge.y;
-  const a = fall(B, { id: 'upper', x0: F.lip - 1, y0: UPW.river + 0.12, y1: pool, v0: 4, w: 13, foam: [9, 12] });
-  const b = fall(B, { id: 'lower', x0: F.edge + 0.6, y0: pool + 0.12, y1: 0, v0: 3.4, w: 8.5, foam: [15, 12] });
+  const a = fall(B, { id: 'upper', x0: F.lip - 1, y0: UPW.river + 0.12, y1: pool, v0: 4, w: 20, foam: [10, 15] });
+  const b = fall(B, { id: 'lower', x0: F.edge + 0.6, y0: pool + 0.12, y1: 0, v0: 3.4, w: 13.5, foam: [16, 14] });
   const geo = new THREE.BufferGeometry(), f = (n, k) => new THREE.Float32BufferAttribute(n, k);
   geo.setAttribute('position', f(B.pos, 3)); geo.setAttribute('uv', f(B.uv, 2)); geo.setAttribute('aSteep', f(B.steep, 1)); geo.setAttribute('aKick', f(B.kick, 1)); geo.setIndex(B.idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
   const m = new THREE.Mesh(geo, fallsMaterial()); m.name = 'coast:scarp:falls'; m.renderOrder = 2; m.matrixAutoUpdate = false; g.add(m);
+  g.add(mist([[a + 3, pool, 20, 21], [b + 3, 0, 25, 30]]));
   for (const [x, y] of [[a, pool], [b, 0]]) for (const q of [[0, 0, 3, 3], [1, -5, 2, 2.4], [1, 5, 2, 2.4], [6, 0, 1.6, 3.4]]) smokes.push({ x: x + q[0], y: y + 0.8, z: F.z + q[1], k: q[2], s: q[3], mist: true });
   return smokes;
 }

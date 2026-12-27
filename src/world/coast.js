@@ -83,7 +83,7 @@ function rivers() {
 function water(x, z, y) {
   if (x > -500 || x < -800 || z < -110 || z > -20) return -1e9;
   if (x < U.to && upD(x, z) < P.upHalf(x) + 1.5) return y < 130 ? -1e9 : U.river;   /* (the room in the rock is under it) */
-  return Math.hypot(x - L.x, (z - L.z) * 0.92) < L.r || (x > L.x && x < P.FALLS.edge && Math.abs(z - L.z) < 5) ? L.y : -1e9;
+  return Math.hypot(x - L.x, (z - L.z) * 0.92) < L.r || (x > L.x && x < P.FALLS.edge && Math.abs(z - L.z) < 8) ? L.y : -1e9;
 }
 
 /* ---------------- what is built ----------------
@@ -120,6 +120,7 @@ export const COAST = {
   raw, begin: P.begin, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },
   /* the road and the farmed plain are the third tier, what lies off them the fourth; nobody fights in the streets */
+  scarp: true,   /* its cliffs are drawn as great ones (render/terrain.js, `cliffFace`) */
   haze: 0.96,   /* a breath of haze where the sea meets the sky, low down and far off (render/shared.js, `applyFog`) */
   tier: (x, z) => (P.seg(x, z, P.ROADS.royale) < 70 || (x > -430 && x < 280 && z > -640 && z < 480) || townD(x, z) < 60 ? 3 : 4),
   names: null, get foes() { return all('foes'); }, packs: [], early: [], life,

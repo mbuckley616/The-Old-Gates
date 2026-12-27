@@ -35,15 +35,26 @@ export function buildRoad(g, zone) {
     }
   }
   const road = pave.mesh('coast:scarp:paving'); g.add(road);
+  /* where the walls of a hairpin's two legs run into each other on the inside: a stout round post, that a horse shies off and
+     does not catch on */
+  const posts = [], all2 = (x, z) => { let m = 1e9; for (let k = FIRST; k < LINE.length; k++) m = Math.min(m, Math.hypot(x - LINE[k].x, z - LINE[k].z)); return m; };
+  const turn = (i) => { const a = LINE[Math.max(FIRST, i - 4)], b = LINE[Math.min(LINE.length - 1, i + 4)]; return Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz); };
+  for (let i = FIRST + 8; i < LINE.length - 16; i++) {
+    const w = turn(i), W = Math.abs(w); if (W < 0.75) continue; let top = true; for (let k = i - 5; k <= i + 5; k++) if (Math.abs(turn(k)) > W || (k < i && Math.abs(turn(k)) === W)) top = false; if (!top) continue;
+    const q = LINE[i], s = Math.sign(w); for (let d = HALF; d < 12; d += 0.1) { const x = q.x - q.tz * s * d, z = q.z + q.tx * s * d; if (all2(x, z) >= HALF + 0.6) { posts.push([x, z]); break; } }
+  }
+  { const M = new Mesher(37022); for (const [x, z] of posts) { const y = H(x, z); M.at(x, y, z); M.ink(C.stone, SURF.stone, 0.06).drum(0, -2.4, 0, 1.0, 0.92, 3.6, 14); M.ink(C.cope, SURF.slab, 0.05).drum(0, 1.2, 0, 1.08, 1.08, 0.16, 14).drum(0, 1.36, 0, 0.98, 0.2, 0.3, 14); zone.circle(x, z, 1.0, y - 2.4, y + 1.4); } if (posts.length) g.add(M.mesh('coast:scarp:posts')); }
   /* the walls, a mesh to a stretch, so that what is out of sight is not drawn, and plain from afar */
   const SPAN = 74;
   for (let from = FIRST; from < LINE.length - 14; from += SPAN) {
     const M = new Mesher(3703 + from), W = new Mesher(3704 + from), to = Math.min(LINE.length - 14, from + SPAN); let sx = 0, sy = 0, sz = 0, n = 0;
     for (let i = from; i < to; i++) {
-      const a = LINE[i], b = LINE[i + 1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, y = H(mx, mz), yb = H(b.x, b.z), ya = H(a.x, a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z), len = Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.06;
+      const a = LINE[i], b = LINE[i + 1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, y = H(mx, mz), yb = H(b.x, b.z), ya = H(a.x, a.z);
       sx += mx; sy += y; sz += mz; n++;
       for (const s of [-1, 1]) {
-        const off = s * (HALF + 0.35), x = mx - a.tz * off, z = mz + a.tx * off; if (clear(x, z, i) < HALF + 0.9) continue;
+        /* measured along the wall's own line, longer than the road's on the outside of a turn */
+        const run = (o) => { const p = [a.x - a.tz * o, a.z + a.tx * o], r = [b.x - b.tz * o, b.z + b.tx * o], dx = r[0] - p[0], dz = r[1] - p[1]; return dx * a.tx + dz * a.tz < 0.05 ? null : { x: (p[0] + r[0]) / 2, z: (p[1] + r[1]) / 2, yaw: Math.atan2(dx, dz), len: Math.hypot(dx, dz) / 2 + 0.05 }; };
+        const at = run(s * (HALF + 0.35)); if (!at) continue; const { x, z, yaw, len } = at; if (clear(x, z, i) < HALF + 0.2 || posts.some((p) => Math.hypot(x - p[0], z - p[1]) < 1.5)) continue;
         if (Math.hypot(x - GATE.x, z - GATE.z) < 9) continue;
         /* the fall beside it, asked over a few strides, so that a wall once begun goes on past a dip */
         let out = 1e9; for (let k = Math.max(FIRST, i - 4); k <= Math.min(LINE.length - 1, i + 4); k += 2) { const q = LINE[k]; for (const d of [6, 10]) out = Math.min(out, H(q.x - q.tz * s * d, q.z + q.tx * s * d) - H(q.x, q.z)); }
@@ -55,7 +66,7 @@ export function buildRoad(g, zone) {
           zone.box(x, z, post ? 0.42 : 0.3, len, yaw, y - 1.4, y + (post ? 1.36 : 0.86));
         } else {   /* the hill's side, where it stands over the road */
           const up = H(mx - a.tz * s * 6.4, mz + a.tx * s * 6.4) - y; if (up < 1.1) continue;
-          const h = Math.min(2.7, 0.5 + up * 0.6), X = mx - a.tz * s * (HALF + 0.85), Z = mz + a.tx * s * (HALF + 0.85), tilt = (yb - ya) / 2;
+          const h = Math.min(2.7, 0.5 + up * 0.6), X = x - a.tz * s * 0.5, Z = z + a.tx * s * 0.5, tilt = (yb - ya) / 2;
           for (const m of [M, W]) { m.at(X, y, Z, yaw); m.ink(C.stone, SURF.stone, 0.1); slope(m, 0.55, -0.6, h, len, tilt); m.ink(C.cope, SURF.slab, 0.06); slope(m, 0.62, h, h + 0.14, len, tilt); }
           if (i % 9 === 0) for (const m of [M, W]) m.ink(C.light, SURF.block, 0.06).box(-s * 0.42, h * 0.42, 0, 0.3, h * 0.46 + 0.4, 0.5);
           zone.box(X, Z, 0.6, len, yaw, y - 0.6, y + h + 0.14);

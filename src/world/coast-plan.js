@@ -60,7 +60,7 @@ export const LEDGE = { from: [-552, -444, 118.5], to: [-572, -100, 84.6] };
 export const UPPER = [[-760, -52], [-690, -66], [-610, -74], [-560, -74]];
 export const UP = { river: 165.2, half: 17, from: -782, to: -580.5, ledge: { x: -553, z: -74, r: 15.4, y: 82.9 } };
 /* half the upper river's width: it draws in to the lip */
-export const upHalf = (x) => 17 - 9 * smooth(-650, -596, x) + 6 * smooth(-735, -765, x);
+export const upHalf = (x) => 17 - 5 * smooth(-650, -596, x) + 6 * smooth(-735, -765, x);
 const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = Math.min(b, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); } return b; };
 
 /* the bare shoulder, where the country opens (Sessions 3697 and 3702; `gilded-coast-road.jpg` is the view he said yes to). The
@@ -133,6 +133,11 @@ const STACKS = [[846, -800, 13, 48], [800, -960, 11, 30], [772, -700, 9, 22], [9
 /* ---- the upper river's gorge, the two drops and the ledge between them, in the ground that is there ---- */
 function fallsY(x, z, h, s) {
   const F = FALLS, v = Math.abs(z - F.z);
+  /* real ledges in the face either side: the slope let down in steps, none the depth of the next, and dying out along it */
+  if (s > 8 && v < 130 && h > 6) {
+    const q = (h + fbm(x * 0.006, z * 0.014, 2, 921) * 26) / 23, i = Math.floor(q), t = q - i, k = 0.75 * smooth(130, 85, v) * smooth(8, 24, s) * smooth(-0.18, 0.12, fbm(z * 0.021, i * 3.7, 2, 923)) * smooth(6, 20, h);
+    h += k * 23 * (smooth(0.52, 0.98, t) - t);
+  }
   if (x <= F.lip) {
     if (s > 130) return h;
     const g = seg(x, z, UPPER) - upHalf(x) + 4; if (g < 60) h = Math.min(h, lerp(F.top - 3 * smooth(4, -6, g), h, smooth(0, 44, g)));
@@ -145,10 +150,13 @@ function fallsY(x, z, h, s) {
     const l = Math.hypot(x - F.bowl.x, (z - F.z) * 0.92), dry = Math.max(smooth(13, 17, l), smooth(-564, -568.5, x) * smooth(34, 28, v)), bed = lerp(79.4, F.ledge, dry);
     const rim = x > -546 ? Math.max(h, lerp(F.ledge + 0.2, h, smooth(18, 34, v))) : h, back = x < -562 ? smooth(27, 33, v) : smooth(F.bowl.r, F.bowl.r + 7, l);
     h = lerp(bed, rim, back);
-    if (x > -553 && v < 7) h = Math.min(h, lerp(81.7, F.ledge, smooth(3, 6.5, v)));   /* where the pool runs out */
+    if (x > -553 && v < 10) h = Math.min(h, lerp(81.7, F.ledge, smooth(5.5, 9.5, v)));   /* where the pool runs out */
     return h;
   }
-  return Math.min(h, lerp(-4.5, h, smooth(12, 34, v)));   /* the gorge the lower water stands in */
+  /* the gorge the lower water stands in. Its back wall leans, over four squares of the land's grid: let down in one, it was
+     drawn from far off as grass */
+  const foot = lerp(-4.5, h, smooth(12, 34, v)), lean = sat((x - F.edge) / 8);
+  return Math.min(h, lerp(Math.min(h, F.ledge), foot, Math.pow(lean, 0.8)));
 }
 /* the path to the ledge: x and height at z, found once where the face stands at the height wanted */
 let WAY = null, finding = false;
