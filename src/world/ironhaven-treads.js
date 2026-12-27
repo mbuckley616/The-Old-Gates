@@ -39,8 +39,9 @@ export function setTreads(group, zone, { low = true, floors = zone.floors, only 
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const lx = f.hx * 0.998 * (2 * i / (nx - 1) - 1), lz = f.hz * 0.998 * (2 * j / (nz - 1) - 1); if (f.in && !f.in(lx, lz)) continue;
       const h = slope ? y(lx, lz) : y, x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c; cap = Math.max(cap, h);
+      const d = drawn(x, z, h); if (!(d > -1)) continue;   /* (what is drawn is asked first: it is a look in a short list, and where nothing is drawn, as over most of a town's floors, the rest need not be asked at all; Session 3745) */
       if (Math.abs(zone.groundAt(x, z, h + 0.02) - h) > 0.004 || !zone.clearAt(x, z, h, 1, null, 0.25)) continue;   /* only where one can stand on it */
-      const d = drawn(x, z, h); if (d > -1) D.push(d);
+      D.push(d);
     }
     if (D.length < 12) continue; D.sort((a, b) => a - b); const mid = D[D.length >> 1]; let d = mid;
     if (slope) { const cut = D.slice(D.length * 0.05 | 0, Math.ceil(D.length * 0.95)); d = cut.reduce((a, b) => a + b, 0) / cut.length; } else if (D.filter((v) => Math.abs(v - mid) < 0.015).length < D.length * 0.65) continue;
