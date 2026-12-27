@@ -25,8 +25,8 @@ function build(g, zone) {
   const out = { chests: [], spots: [], smokes: [], fires: [] };
   const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); plantOaks(g, zone, list); buildFloor(g, list); plantFerns(g, inWood, free);
   buildWorks(g, zone, out); buildTower(g, zone, out); for (const l of leavesOf()) g.add(l);
-  /* a chest on a floor is given how far over the land it stands */
-  for (const c of out.chests) if (c.base !== undefined) { c.up += c.base - Land.heightAt(c.x, c.z); delete c.base; }
+  /* a chest is stood on the topmost floor over its place (game/play.js, `addChest`), which in the tower is the roof: its `up` is from there, down */
+  for (const c of out.chests) if (c.base !== undefined) { c.up += c.base - zone.groundAt(c.x, c.z, 1e9); delete c.base; }
   return out;
 }
 mapMark('coast', 'The oak wood', -170, 760, 'wood', { at: 'in the oak wood', near: 230 }); mapMark('coast', 'The hollow tower', TOWER.x, TOWER.z, 'fort', { small: true, at: 'at the hollow tower', near: 50 });
