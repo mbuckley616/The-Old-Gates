@@ -57,9 +57,11 @@ function walls(m) {
     const clear = (z, w) => !holes.some((h) => z + w > h.a - 0.4 && z - w < h.b + 0.4), wide = k === 2 ? 8 : 3;
     s.ink(C.light, SURF.plain, 0.05).box(x - 0.45, y1 - 0.07, (Z.in0 + Z.face) / 2, 0.72, 0.14, (Z.face - Z.in0) / 2 + 0.2);
     for (let z = Z.in0 + 4; z < Z.face - 2; z += 7.66) if (clear(z, 0.5) && Math.abs(z - AX) > wide) { s.ink(C.light, SURF.plain, 0.05).box(x + 0.06, (y0 + y1) / 2 - 0.2, z, 0.12, (y1 - y0) / 2, 0.45); s.box(x + 0.1, y0 + 0.2, z, 0.16, 0.22, 0.55); }
-    /* the flags along its top, which are also what lies over the ground that leans behind it, and over the grotto */
-    const back = (a, b, x0, high) => { m.pave(x0, x - 1.15, a, b, y1 + UP, C.flag, SURF.slab); zone.floor((x0 + x + 0.27) / 2, (a + b) / 2, (x + 0.27 - x0) / 2, (b - a) / 2, 0, y1 + UP, high); };
-    if (k === 2) { back(Z.in0, GROT.z0 - 0.6, x - 3.2); back(GROT.z0 - 0.6, Z.face, 538, true); } else if (k === 4) { let a = Z.in0; for (const n of NICHE) { const p = AX + n.o - 2.4, q = AX + n.o + 2.4; back(a, p, x - 3.2); back(p, q, x - 4.4, true); a = q; } back(a, Z.face, x - 3.2); } else back(Z.in0, Z.face, x - 3.2);
+    /* the flags along its top, which are also what lies over the ground that leans behind it, and over the grotto. A body on
+       them asks the land how steep it is as soon as it is near under its feet, so the land is told to lie level there
+       (`pit`): without that nobody could walk back from a wall's edge */
+    const back = (a, b, x0, high) => { m.pave(x0, x - 1.15, a, b, y1 + UP, C.flag, SURF.slab); zone.floor((x0 + x + 0.27) / 2, (a + b) / 2, (x + 0.27 - x0) / 2, (b - a) / 2, 0, y1 + UP, high); zone.pit((Math.max(x0, high ? x0 : x - 2.2) + x - 0.35) / 2, (a + b) / 2, (x - 0.35 - (high ? x0 : x - 2.2)) / 2, (b - a) / 2, 0, y1 + UP).top = y1 + 3; };
+    if (k === 2) { back(Z.in0, GROT.z0 - 2.6, x - 3.2); back(GROT.z0 - 2.6, Z.face, 538, true); } else if (k === 4) { let a = Z.in0; for (const n of NICHE) { const p = AX + n.o - 2.4, q = AX + n.o + 2.4; back(a, p, x - 3.2); back(p, q, x - 4.4, true); a = q; } back(a, Z.face, x - 3.2); } else back(Z.in0, Z.face, x - 3.2);
     /* the balustrade, open at the stairs and at the water */
     const gaps = [[AX - (k === 2 ? 7.4 : 2.1), AX + (k === 2 ? 7.4 : 2.1)]]; for (const o of SIDES) { const [f, d] = k < 5 ? STAIRS[k] : W6, a = k < 5 ? [f, f + 3 * d] : W6, p = [AX + o * a[0], AX + o * a[1]].sort((q, r) => q - r); gaps.push([p[0] - 0.1, p[1] + 0.1]); }
     gaps.sort((p, q) => p[0] - q[0]); let at = Z.in0 + 0.3; const on = (i, n) => (i === 0 || i === n ? 'urn' : i % 2 === 0 ? 'ball' : null);
@@ -77,7 +79,7 @@ function walls(m) {
   for (let k = 0; k < 6; k++) {
     const x0 = k ? X[k] : 480, x1 = X[k + 1], y = L[k], holes = k === 3 ? [] : k === 2 ? [{ a: 544.3, b: 546.7, y0: L[3], y1: L[3] + 2.7, arch: true }] : [];
     s.ink(C.stone, SURF.slab, 0.04); pierced(m, 'z', Z.face, 1, x0, x1, 1.5, y - 0.2, holes);
-    s.ink(C.light, SURF.plain, 0.05).box((x0 + x1) / 2, y - 0.07, Z.face - 0.45, (x1 - x0) / 2 + (k ? 0 : 0), 0.14, 0.72); m.pave(x0, x1 - 0.2, Z.face - 5, Z.face - 1.15, y + UP + 0.004, C.flag, SURF.slab); zone.floor((x0 + x1) / 2, Z.face - 2.36, (x1 - x0) / 2, 2.63, 0, y + UP + 0.004, k === 2);
+    s.ink(C.light, SURF.plain, 0.05).box((x0 + x1) / 2, y - 0.07, Z.face - 0.45, (x1 - x0) / 2 + (k ? 0 : 0), 0.14, 0.72); m.pave(x0, x1 - 0.2, Z.face - 5, Z.face - 1.15, y + UP + 0.004, C.flag, SURF.slab); zone.floor((x0 + x1) / 2, Z.face - 2.36, (x1 - x0) / 2, 2.63, 0, y + UP + 0.004, k === 2); zone.pit((x0 + x1) / 2 - 0.2, Z.face - 1.3, (x1 - x0) / 2 - 0.2, 0.95, 0, y + UP).top = y + 3;
     m.rail(x0 + 0.45, Z.face - 0.3, x1 - 0.4, Z.face - 0.3, y + UP, { on: (i, n) => (i === n ? 'urn' : i % 2 ? null : 'ball') });
     for (let q = k + 1; q < 6; q++) s.ink(C.light, SURF.plain, 0.05).box((x0 + x1) / 2, L[q], Z.face + 0.08, (x1 - x0) / 2, 0.2, 0.12);
     const n = Math.round((x1 - x0) / 7.4); for (let i = 0; i <= n; i++) { const x = x0 + 0.5 + (x1 - x0 - 1) * i / n; if (holes.some((h) => x > h.a - 1 && x < h.b + 1)) continue; m.block(x - 0.5, x + 0.5, 1.5, y - 0.3, Z.face, Z.face + 0.34, { stand: false }); }
@@ -107,6 +109,9 @@ function grotto(m, out) {
   m.block(G0.x0 - 0.3, G0.x0, y - 1, L[2] - 0.1, G0.z0 - 0.3, G0.z1 + 0.3, { stand: false }); m.block(G0.x0, G0.x1, y - 1, top, G0.z0 - 0.3, G0.z0, { stand: false }); m.block(G0.x0, g.x0, y - 1, top, G0.z1, G0.z1 + 0.3, { stand: false });
   s.ink(C.dark, SURF.slab, 0.06); m.block(g.x0 - 0.3, g.x0, y - 1, top, G0.z1 + 0.3, g.z1, { stand: false });
   m.p.ink(C.dark, SURF.slab, 0.06); m.pave(G0.x0, G0.x1 + 1, G0.z0, G0.z1, y + 0.04, C.dark, SURF.slab); m.pave(g.x0, g.x1 + 0.1, G0.z1, g.z1, y + 0.04, C.dark, SURF.slab);
+  zone.floor((G0.x0 + 548) / 2, (G0.z0 + G0.z1) / 2, (548 - G0.x0) / 2, (G0.z1 - G0.z0) / 2, 0, y + 0.04, true); zone.floor((g.x0 + g.x1) / 2, (G0.z1 + g.z1) / 2, (g.x1 - g.x0) / 2, (g.z1 - G0.z1) / 2, 0, y + 0.04, true);
+  /* a pocket under the land: at the gallery's mouth it leans away, and one coming in is not to be held by it */
+  zone.pit(544.1, (G0.z0 + G0.z1) / 2, 4.1, (G0.z1 - G0.z0) / 2, 0, y + 0.03).top = y + 3.6; zone.pit((g.x0 + g.x1) / 2, (G0.z1 + g.z1) / 2 + 0.2, (g.x1 - g.x0) / 2, (g.z1 - G0.z1) / 2 + 0.3, 0, y + 0.03).top = y + 3.6;
   /* a round vault over each, on the inside of a square of stone */
   const vault = (x0, x1, z0, z1, along, spring, crown) => { const N = 8; for (let i = 0; i < N; i++) { const a = Math.PI * i / N, b = Math.PI * (i + 1) / N, P = (t, w) => { const c = along ? (x0 + x1) / 2 - Math.cos(t) * (x1 - x0) / 2 : (z0 + z1) / 2 - Math.cos(t) * (z1 - z0) / 2, h = spring + Math.sin(t) * (crown - spring); return along ? [c, h, w] : [w, h, c]; }, e = along ? [z0, z1] : [x0, x1], n = [along ? Math.cos((a + b) / 2) : 0, -Math.sin((a + b) / 2) - 0.2, along ? 0 : Math.cos((a + b) / 2)]; look(s.ink(along ? C.dark : C.wet, SURF.stone, 0.12), P(a, e[0]), P(a, e[1]), P(b, e[1]), P(b, e[0]), ...n, 0.7, 0.7); } };
   vault(G0.x0, G0.x1, G0.z0, G0.z1, false, y + 2.4, top - 0.1); vault(g.x0, g.x1, G0.z1, g.z1 - 1, true, y + 2.2, y + 3.5);
@@ -126,7 +131,7 @@ function grotto(m, out) {
   gloomVolume({ zone: 'coast', x: (g.x0 + g.x1) / 2, z: (G0.z1 + g.z1) / 2 - 0.4, hx: 1.6, hz: (g.z1 - G0.z1) / 2 - 0.4, top: L[2] - 0.2, dark: 0.72, mouth: [545.5, g.z1], ramp: [1, 9] });
   /* the two under the fifth wall: a seat out of the sun, and water down the back */
   for (const n of NICHE) { const z = AX + n.o, y5 = L[5], a = z - n.half, b = z + n.half; s.ink(C.wet, SURF.stone, 0.1); m.block(n.x0 - 0.9, n.x0 - 0.6, y5 - 1, L[4] - 0.1, a - 0.3, b + 0.3, { stand: false }); for (const [p, q] of [[a - 0.3, a], [b, b + 0.3]]) m.block(n.x0 - 0.6, X[5] - 1, y5 - 1, L[4] - 0.1, p, q, { stand: false });
-    look(s, [n.x0 - 0.6, y5 + 3.4, a], [X[5], y5 + 3.4, a], [X[5], y5 + 3.4, b], [n.x0 - 0.6, y5 + 3.4, b], 0, -1, 0, 0.6, 0.6); zone.box(n.x0 + 0.4, z, 1.1, n.half, 0, y5 + 3.4, L[4] - 0.1); m.pave(n.x0 - 0.6, X[5] + 0.05, a, b, y5 + 0.04, C.dark, SURF.slab);
+    look(s, [n.x0 - 0.6, y5 + 3.4, a], [X[5], y5 + 3.4, a], [X[5], y5 + 3.4, b], [n.x0 - 0.6, y5 + 3.4, b], 0, -1, 0, 0.6, 0.6); zone.box(n.x0 + 0.4, z, 1.1, n.half, 0, y5 + 3.4, L[4] - 0.1); zone.pit(n.x0 + 0.75, z, 1.35, n.half + 0.1, 0, y5 + 0.04).top = y5 + 3.6; m.pave(n.x0 - 0.6, X[5] + 0.05, a, b, y5 + 0.04, C.dark, SURF.slab);
     s.ink(C.light, SURF.plain, 0.05); m.block(n.x0 - 0.6, n.x0 + 0.1, y5, y5 + 0.46, a, b); m.water.fall(n.x0 - 0.58, z, 0.5, y5 + 2.7, y5 + 0.47, 0.25, 0.6); }
 }
 
@@ -169,7 +174,7 @@ function terraces(m, near) {
   for (const q of SIDES) { m.s.ink(C.stone, SURF.slab, 0.04); m.block(480.05, 481.65, L[0] - 1, L[0] + 2.6, AX + q * 7.2 - 0.8, AX + q * 7.2 + 0.8); s.ink(C.light, SURF.plain, 0.04).box(480.9, L[0] + 2.7, AX + q * 7.2, 0.98, 0.12, 0.98); m.urn(480.9, L[0] + 2.8, AX + q * 7.2, 1.5); }
   g(1, [...turf, [X[1], 506.5, AX - 3.6, AX + 3.6], [506, X[2], AX - 1.3, AX + 1.3]]);
   { const at = []; for (const o of SIDES) for (const x of [509.5, 514.3, 519]) for (let i = 0; i < 8; i++) at.push([x, AX + o * (8.4 + i * 5.1)]); near.add(...orchard(m, at, L[1])); }
-  g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 0.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 38.6, 0.85, 4.2); }
+  g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 2.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 38.6, 0.85, 4.2); }
   for (const o of SIDES) { bed(m, 529.4, 538.6, AX + o * 40.4, AX + o * 46.4, L[2], bloom, 1); }
   for (const o of SIDES) for (const [a, b] of [[19.6, 32], [34.4, 46]]) bed(m, 627.4, 637, AX + o * a, AX + o * b, L[6], bloom, 2);
   g(3, [[X[3], 555, AX - 8.2, AX + 8.2], [555, X[4], AX - 1.6, AX + 1.6]]); for (const o of SIDES) maze(m, AX, o, L[3], 'coast:gardens:maze:' + o); temple(m);
@@ -214,8 +219,8 @@ function boat(M, x, y, z) {
 function landing(m) {
   const { s, zone } = m, y = L[6], N = Z.edge, S0 = QUAY.z1 + 0.6;
   /* the sea wall and the quay along the river: slabs five metres deep, and the ground let down under them */
-  s.ink(C.stone, SURF.slab, 0.04); m.block(640.8, X[7], -6, y + UP, N, S0, { skip: 2 });
-  { const dx = QUAY.x1 - QUAY.x0, dz = QUAY.z1 - QUAY.z0, l = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx), ux = dx / l, uz = dz / l, mx = QUAY.x0 + dx / 2 + uz * 2.7, mz = QUAY.z0 + dz / 2 - ux * 2.7; s.box(mx, (y + UP - 0.006 - 6) / 2, mz, l / 2, (y + UP - 0.006 + 6) / 2, 2.7, yaw, 0.85, 2); zone.box(mx, mz, l / 2, 2.7, yaw, -6, y + UP); zone.floor(mx, mz, l / 2, 2.7, yaw, y + UP); s.ink(C.light, SURF.plain, 0.04).box(mx - uz * 2.45, y + UP + 0.06, mz + ux * 2.45, l / 2, 0.08, 0.28, yaw); }
+  s.ink(C.stone, SURF.slab, 0.04); m.block(640.8, X[7], -6, y + UP, N, S0, { skip: 2 }); zone.pit((640.8 + X[7]) / 2, (N + S0) / 2, (X[7] - 640.8) / 2, (S0 - N) / 2, 0, y + UP).top = y + 3;
+  { const dx = QUAY.x1 - QUAY.x0, dz = QUAY.z1 - QUAY.z0, l = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx), ux = dx / l, uz = dz / l, mx = QUAY.x0 + dx / 2 + uz * 2.7, mz = QUAY.z0 + dz / 2 - ux * 2.7; s.box(mx, (y + UP - 0.006 - 6) / 2, mz, l / 2, (y + UP - 0.006 + 6) / 2, 2.7, yaw, 0.85, 2); zone.box(mx, mz, l / 2, 2.7, yaw, -6, y + UP); zone.floor(mx, mz, l / 2, 2.7, yaw, y + UP); zone.pit(mx, mz, l / 2, 2.7, yaw, y + UP).top = y + 3; s.ink(C.light, SURF.plain, 0.04).box(mx - uz * 2.45, y + UP + 0.06, mz + ux * 2.45, l / 2, 0.08, 0.28, yaw); }
   s.ink(C.light, SURF.plain, 0.04); for (const [a, b] of [[N, AX - 27.2], [AX - 16.8, AX - 2], [AX + 2, AX + 21.9], [AX + 26.1, S0]]) s.box(X[7] - 0.28, y + UP + 0.06, (a + b) / 2, 0.3, 0.08, (b - a) / 2);
   m.gravel(X[6], 640.8, Z.ride0 + 0.1, S0 - 6, y + 0.05, [[629, 641, AX - 1.6, AX + 1.6]]);
   for (let x = 482; x < X[6]; x += 7) { const b = quayAt(x + 3.5) - 5; if (b > Z.face + 1) m.pave(x, Math.min(x + 7, X[6]), Z.face + 0.3, b, y + 0.05, C.flag, SURF.slab); }
@@ -223,7 +228,7 @@ function landing(m) {
   for (const o of SIDES) { const z = AX + o * 5.2, x = 642.6; s.ink(C.light, SURF.plain, 0.04); m.block(x - 0.9, x + 0.9, y, y + 1.5, z - 0.9, z + 0.9); lathe(s.ink(C.light, SURF.plain, 0.03), x, y + 1.5, z, [[0.75, 0], [0.75, 0.25], [0.55, 0.5], [0.58, 3], [0.46, 9.4], [0.72, 9.8], [0.8, 10.2]], 14); s.box(x, y + 11.8, z, 0.85, 0.14, 0.85); lathe(s.ink(C.gilt, SURF.plain, 0.02), x, y + 11.94, z, [[0.2, 0], [0.15, 0.2], [0.52, 0.55], [0.6, 0.95], [0.45, 1.35], [0, 1.6]], 12); zone.circle(x, z, 0.62, y, y + 11.7); zone.box(x, z, 0.85, 0.85, 0, y + 11.6, y + 11.94); zone.floor(x, z, 0.85, 0.85, 0, y + 11.94); zone.circle(x, z, 0.5, y + 11.9, y + 13.4); }
   /* the water steps, ten metres wide, down into the sea; and the jetty with its boats */
   m.flight(X[7], AX - 22, 1, 0, 9.4, y + UP, -1.3); s.ink(C.dark, SURF.slab, 0.05).box(X[7] + 4.4, -3.6, AX - 22, 4.4, 2.3, 4.9);
-  { const z = AX + 24, x1 = 662, d = 2.1; s.ink(C.stone, SURF.slab, 0.04); m.block(X[7], x1, 1.4, d, z - 2, z + 2); for (let x = X[7] + 2.4; x < x1; x += 4.4) for (const o of SIDES) m.block(x - 0.45, x + 0.45, -6, 1.5, z + o * 1.5 - 0.45, z + o * 1.5 + 0.45, { stand: false }); m.low(X[7], X[7] + 0.8, d, d + 0.45, z - 2, z + 2); m.lantern(x1 - 0.6, d, z - 1.5, 2.4); m.lantern(x1 - 0.6, d, z + 1.5, 2.4); for (const x of [650, 656]) for (const o of SIDES) { s.ink(C.iron, SURF.plain, 0.03).drum(x, d, z + o * 1.7, 0.13, 0.17, 0.5, 7); zone.circle(x, z + o * 1.7, 0.16, d, d + 0.5); } }
+  { const z = AX + 24, x1 = 662, d = 2.1; s.ink(C.stone, SURF.slab, 0.04); m.block(X[7], x1, 1.4, d, z - 2, z + 2); for (let x = X[7] + 2.4; x < x1; x += 4.4) for (const o of SIDES) m.block(x - 0.45, x + 0.45, -6, 1.5, z + o * 1.5 - 0.45, z + o * 1.5 + 0.45, { stand: false }); m.low(X[7], X[7] + 1.3, d, d + 0.32, z - 2, z + 2); m.low(X[7], X[7] + 0.65, d + 0.32, d + 0.64, z - 2, z + 2); m.lantern(x1 - 0.6, d, z - 1.5, 2.4); m.lantern(x1 - 0.6, d, z + 1.5, 2.4); for (const x of [650, 656]) for (const o of SIDES) { s.ink(C.iron, SURF.plain, 0.03).drum(x, d, z + o * 1.7, 0.13, 0.17, 0.5, 7); zone.circle(x, z + o * 1.7, 0.16, d, d + 0.5); } }
   for (const q of [-46, -32, -11, 12, 36, 48]) m.lantern(639.6, y + 0.05, AX + q); for (const q of [-39, 31, 42]) m.bench(638.6, y + 0.05, AX + q, 1, 0); for (let x = 492; x < 632; x += 20) m.lantern(x, y + 0.05, quayAt(x) - 5.8);
   for (const o of SIDES) for (const q of [21, 27, 33, 39]) m.cone(624.4, y, AX + o * q, 0.9, 4);
 }

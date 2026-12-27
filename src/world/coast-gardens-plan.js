@@ -30,7 +30,7 @@ export const NICHE = [-32, 32].map((o) => ({ o, half: 1.7, x0: 592 }));
 const CUTS = [[540, 546, -408, -396, 3], [544, 546, -396, -354, 3], ...NICHE.map((n) => [592, 592, AX + n.o - 2, AX + n.o + 2, 5])];
 
 export const LAND = [{ box: [480, 670, -462, -262], y(x, z, h) {
-  if (x < 481 || z < -461) return h;
+  if (z < -461 || (x < 481 && z > Z.face)) return h;                       /* the first row of points is the Court's edge, held level with it */
   if (x > 643) return Math.min(h, -4.5);                                   /* the sea, up to the wall */
   if (z > quayZ(x) - 3) return Math.min(h, -3.5);                          /* the river; the quay's edge is a slab over it */
   if (z > Z.face - 1 || x >= X[6]) return z <= Z.ride1 ? Math.max(3, rideY(x)) : 3;
