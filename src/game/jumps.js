@@ -218,7 +218,7 @@ const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left o
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
-const UNDER = { wake: 'crypt' };
+const UNDER = { wake: 'crypt' }, WAKING = { zone: 'crypt', at: CRYPT.wake, make: UNDER, open() { wakeInCrypt(); } };
 /* what the jump `loot` lays out, a row for each step from plain to prized (Session 3294): one of every shape a thing
    on the ground has. Nothing a quest wants is among them: holding one would move its quest */
 const LOOT_ROWS = [
@@ -1198,7 +1198,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...actJumps({ before, facing, keeperDown, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
