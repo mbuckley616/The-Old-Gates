@@ -20,7 +20,7 @@ import { buildDead, FAR } from '../actors/dead.js';
 import { Zones } from './collide.js';
 import { H, tideAt, lakeD } from './ironhaven.js';
 
-export const N = 26, HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 16, near: 0.2 }, RUN = { warn: 0.95, ahead: [15, 21], wide: 5.5, every: 0.42, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 1.3 };
+export const N = 26, HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 16, near: 0.2 }, RUN = { warn: 0.95, ahead: [15, 21], wide: 5.5, every: 0.42, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 2.2 };
 const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), R = rng('ironhaven:spire:dead');
 let P = null, W = null, stone = null, group = null, list = [], peak = 0, had = 0, next = 0, cry = 0, side = 0, ran = 0, mode = 'still';
 
