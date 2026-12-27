@@ -32,7 +32,7 @@ export class Site {
   /* a shelter of sailcloth on two poles, open to its front (its own -w) */
   lean(u, w, t, col) {
     const P = this.put(u, w, t, -0.05), M = this.M; M.ink(DARK, SURF.wood, 0.1); for (const e of [-1.7, 1.7]) { beam(M, P(e, -0.4, -0.9), P(e, 2.1, -0.9), 0.1, 0.1, { yaw: P.yaw }); const q = P(e, 0, -0.9); this.zone.circle(q[0], q[2], 0.1, P.y - 1, P.y + 2.1); }
-    beam(M, P(-1.95, 2.05, -0.9), P(1.95, 2.05, -0.9), 0.09, 0.09); M.ink(col, SURF.cloth, 0.08).cloth(P(-1.85, 2.1, -0.95), P(1.85, 2.1, -0.95), P(2.05, -0.1, 1.75), P(-2.05, -0.1, 1.75), 0.3); this.solid(P, 0, 1.35, 1.95, 0.32, -1, 0.95);
+    beam(M, P(-1.95, 2.05, -0.9), P(1.95, 2.05, -0.9), 0.09, 0.09); M.ink(col, SURF.cloth, 0.08).cloth(P(-1.85, 2.1, -0.95), P(1.85, 2.1, -0.95), P(2.05, -0.1, 1.75), P(-2.05, -0.1, 1.75), 0.3); this.solid(P, 0, 1.35, 1.95, 0.32, -1, 0.95); this.solid(P, 0, 0.55, 1.95, 0.5, 0.8, 1.35); this.solid(P, 0, -0.45, 1.95, 0.5, 1.8, 2.05);   /* the cloth, in three steps: a head does not go through it */
     M.ink(0x5d4a33, SURF.thatch, 0.1); this.box(P, 0, 0.1, 0.25, 0.95, 0.09, 0.5); M.ink(this.R.pick(LINEN), SURF.cloth, 0.1); this.box(P, 0.2, 0.22, 0.3, 0.66, 0.05, 0.42, 0.08);
   }
   wheel(P, c, n, r) { const M = this.M, at = (t, k) => (n === 'x' ? [c[0], c[1] + Math.cos(t) * k, c[2] + Math.sin(t) * k] : [c[0] + Math.cos(t) * k, c[1], c[2] + Math.sin(t) * k]); M.ink(DARK, SURF.wood, 0.1); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + 1.02) / 14 * TAU; beam(M, P(...at(a, r)), P(...at(b, r)), 0.09, 0.09); if (i % 2) beam(M, P(...c), P(...at(a, r)), 0.055, 0.055); } this.box(P, c[0], c[1], c[2], 0.1, 0.1, 0.1); }

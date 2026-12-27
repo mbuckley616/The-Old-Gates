@@ -57,7 +57,7 @@ export const DANGER = {
       'coast-corn': { name: 'The Gilded Coast: a wagon in the wheat', what: 'in a field of wheat on a summer morning, where a wagon went off the track and was left. Rooks turn over it', hour: 10.5, zone, say: 'See what they left.', at: facing(CORN.x - 13, CORN.z + 9, CORN.x, CORN.z), setup },
       'coast-den': { name: 'The Gilded Coast: a den on the high grassland', what: 'on the high grassland south of the falls in the afternoon, before a heap of great rocks with three wolves about its mouth', hour: 15, zone, say: 'What is under the rocks?', at: facing(DEN.x + 8, DEN.z - 34, DEN.x, DEN.z), setup },
       'coast-drowned': { name: 'The Gilded Coast: the sailors’ graves', what: 'on the cliff south of the harbour town late in the afternoon: a graveyard of drowned sailors with a ship’s mast for a cross, and four of them up and walking', hour: 17, zone, say: 'Four of them are up.', at: facing(404, 951, GRAVES.x, GRAVES.z), setup },
-      'coast-stack': { name: 'The Gilded Coast: the rock off the headland', what: 'on the cliff north of the old arch in the afternoon. Out in the sea is a flat-topped rock with something red on it. The glide reaches it', hour: 15, zone, say: 'Jump, and hold jump to glide to the rock.', at: facing(733, -940, 800, -960), setup },
+      'coast-stack': { name: 'The Gilded Coast: the rock off the headland', what: 'on the cliff north of the old arch in the afternoon. Out in the sea is a flat-topped rock with something red on it. The glide reaches it', hour: 15, zone, say: 'Run off the edge, then hold jump to glide to the rock.', at: facing(733, -940, 800, -960), setup: () => { setup(); S.c.leap = false; } },
     };
   },
 };
