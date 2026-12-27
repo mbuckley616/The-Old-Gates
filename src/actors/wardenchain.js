@@ -22,11 +22,10 @@
 // makes it worth waiting for to one who rolls: three rolls spend all of a player's breath, and without it the opening came
 // when there was nothing left to strike with (measured: 112 seconds to beat him by rolling alone, where it had been 47).
 // WHEN: he is asked as he chooses a blow (`pickMove`, actors/foes.js). With his mark close, or having struck him by hand a
-// moment ago, it is a chain by a seeded roll (`WC.share`: the first half of the fight, and the second; `WC.pressed`: hurried by three blows nobody earned,
-// actors/clearing.js, it nearly always is); otherwise a single blow
-// as it always was. Never the same chain twice running. One
-// who shoots is given single blows, as before, until they have stood at arm's length and put three shots into him: then it is the
-// march, since they back off to shoot, and their opening has no answer in it. (With chains for any shot loosed close in, a bow beat
+// moment ago, it is a chain by a seeded roll (`WC.share`: the first half of the fight, and the second; `WC.pressed`: hurried by
+// three blows nobody earned, actors/clearing.js, it nearly always is); otherwise a single blow as it always was. Never the same
+// chain twice running. One who shoots is given single blows, as before, until they have stood at arm's length and put three
+// shots into him: then it is the march, since they back off to shoot, and their opening has no answer in it. (With chains for any shot loosed close in, a bow beat
 // him a fifth sooner than it had: he stands still for a chain, and an archer needs no opening.)
 // It is the Warden's alone, by his kind: the captain who has his row of numbers in the first act (world/act-gate.js) fights
 // as he did. Co-op rules: rolls by his id and his count of blows, the mark is the one `targetOf` gave, all on the game's clock.
