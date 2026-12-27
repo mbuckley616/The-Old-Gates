@@ -5,6 +5,7 @@
               out. The same triangles, sorted by where they lie
      flock    the market's rafts and boats are a mesh each, since each rides the water by itself: from far off they are one, at rest
      chests   none drawn past 220 m, where one is four pixels
+     specks   a duck, a ship's wheel, a barge's oar: not drawn from where one is under two pixels
    What it does with the grass, the corn and the land is in their own modules: render/tiles.js, render/terrain.js */
 import { G } from '../game/ctx.js';
 import { FLEET } from './coast-river-raft.js';
@@ -13,7 +14,7 @@ import { region } from './land.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
-const CUT = [['coast:hill:pine', 170], ['coast:hill:olive', 170], ['coast:hill:fine', 170], ['coast:gardens:fine', 90], ['coast:gardens:green', 100],
+const CUT = [['coast:hill:pine', 240], ['coast:hill:olive', 240], ['coast:hill:fine', 240], ['coast:gardens:fine', 90], ['coast:gardens:green', 100],
   ['coast:basins:life', 90], ['coast:basins:stone', 120], ['coast:basins:boats', 90], ['coast:river:gear:near', 120], ['coast:river:banks:near', 160]];
 const like = (m, q) => { q.name = m.name; q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; q.customDepthMaterial = m.customDepthMaterial; q.matrixAutoUpdate = false; m.add(q); return q; };
 /* the first patch stays the mesh's own and the others hang under it, so whoever shows or hides it shows or hides them all */
@@ -34,7 +35,7 @@ function cut(m, side) {
 }
 
 /* the market from far off */
-let rest = null; const FAR = 230, MARKET = [430, -285];
+let rest = null; const FAR = 110, MARKET = [430, -285];
 function flock(g) {
   const M = FLEET.map((f) => f.mesh).filter((m) => m.geometry.attributes.position); if (!M.length || M.some((m) => m.material !== M[0].material)) return;
   let V = 0, I = 0; for (const m of M) { V += m.geometry.attributes.position.count; I += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; }
@@ -52,16 +53,25 @@ function flock(g) {
    every region (render/sky.js, `KEYS`, by the sun's height), with a deeper blue overhead and gold where that one is violet; a thinner air, or the
    city was a grey shape a kilometre off; and clouds heaped round the horizon, as in the key frame (OG-077) */
 const OWN = { '-0.1': { zen: [0.045, 0.075, 0.17], hor: [0.42, 0.235, 0.14], amb: [0.34, 0.31, 0.44], cl: [0.62, 0.34, 0.24], cd: [0.09, 0.075, 0.12] },
-  0.03: { zen: [0.07, 0.19, 0.46], hor: [1.02, 0.6, 0.29], amb: [0.55, 0.48, 0.5], cl: [1.35, 0.82, 0.48], cd: [0.27, 0.19, 0.22] },
-  0.2: { zen: [0.045, 0.21, 0.66], hor: [0.8, 0.68, 0.5] }, 0.55: { zen: [0.055, 0.22, 0.69], hor: [0.41, 0.62, 0.87] }, 1: { zen: [0.05, 0.2, 0.7], hor: [0.4, 0.62, 0.89] } };
+  0.03: { zen: [0.045, 0.22, 0.5], hor: [1.02, 0.58, 0.23], amb: [0.55, 0.48, 0.5], cl: [1.35, 0.82, 0.48], cd: [0.27, 0.19, 0.22] },
+  0.2: { zen: [0.03, 0.24, 0.72], hor: [0.8, 0.64, 0.4] }, 0.55: { zen: [0.055, 0.22, 0.69], hor: [0.41, 0.62, 0.87] }, 1: { zen: [0.05, 0.2, 0.7], hor: [0.4, 0.62, 0.89] } };
 const FAIR = { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.62, bank: 1 };
 
-let done = false;
+let done = false; const specks = [], at = new THREE.Vector3();
 function lean() {
   const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) cut(m, by.get(m.name)); flock(g);
+  /* what is small and by itself, and is shown or hidden by nobody else: each by the size it has across the eye */
+  g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.children.length && /^coast:(plain:duck|ships:barge:part)$/.test(o.name)) { o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); specks.push([o, o.geometry.boundingSphere.radius * 900]); } });
 }
 function tick() {
   if (!done && G.builtOf.coast) { done = true; lean(); }
-  const c = G.camera.position; if (rest) rest(c); for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
+  const c = G.camera.position; if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
 }
-export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build: () => { region().fair = FAIR; }, tick };
+/* the two dearest places one can stand in, found by asking eight ways round at every 24 m of the city and every 32 m of the rest: the most
+   triangles (3.4 M) and the most draws (just under 400). The `budget` suite counts both */
+export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build: () => { region().fair = FAIR; }, tick,
+  jumps: (kit) => ({
+    'coast-north': { name: 'The Gilded Coast: the city from the north fields', what: 'in the long grass of the fields north of the city at ten in the morning, with the mages’ hill standing over you: their school and its turning rings on top, the villas along its side, pines down to the corn', hour: 10, zone: 'coast', say: 'The mages’ hill, from the fields behind it.', at: kit.facing(96, -720, 396, -420), setup() { kit.glider(200); } },
+    'coast-hillside': { name: 'The Gilded Coast: from the mages’ hill', what: 'on the grass between the villas of the mages’ hill at ten in the morning, looking down past the houses to the palace, its terraced garden and the river', hour: 10, zone: 'coast', say: 'Step off and glide down to the city.', at: kit.facing(504, -512, 304, -312), setup() { kit.glider(200); } },
+  }),
+  views: [{ jump: 'coast-north', name: 'The mages’ hill from the north fields' }, { jump: 'coast-hillside', name: 'The capital from the mages’ hill' }] };
