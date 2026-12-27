@@ -1,7 +1,7 @@
 /* The register of saves and the challenge's page (src/ui/register.js, src/ui/challenge.js; Session 3598). On the kit of
    ui/panels.css; every class of the register's begins pn-rg, of the challenge's pn-ch. */
 
-.pn-register{width:min(1180px,95vw);max-height:none;height:min(660px,93vh);padding:1.7em 2.3em 1.3em}
+.pn-register{width:min(calc(1180px*var(--z)),95vw);max-height:none;height:min(calc(660px*var(--z)),93vh);padding:1.7em 2.3em 1.3em}
 .pn-register .pn-head{align-items:center}
 .pn-rgsub{margin-left:1em;font:italic 1em/1.2 var(--fell);color:var(--ink-soft)}
 .pn-rgcols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.5fr) minmax(0,1.06fr)}
@@ -19,8 +19,8 @@
 .pn-rgman.is-sel,.pn-rgrow.is-sel{background:linear-gradient(90deg,rgba(122,31,16,.13),rgba(122,31,16,.03));box-shadow:inset 3px 0 rgba(122,31,16,.45)}
 /* the one the keys are on */
 .pn-rgman.is-lit,.pn-rgrow.is-lit{background:linear-gradient(90deg,rgba(122,31,16,.24),rgba(122,31,16,.07));box-shadow:inset 4px 0 var(--rubric)}
-.pn-rgname{display:flex;align-items:baseline;gap:.6em}
-.pn-rgname b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:1.25em/1.15 var(--display);letter-spacing:.02em}
+.pn-rgname{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6em}
+.pn-rgname b{min-width:0;overflow-wrap:anywhere;font:1.25em/1.15 var(--display);letter-spacing:.02em}
 .pn-rgname em{font:italic .86em/1 var(--fell);color:var(--gilt)}
 .is-sel>.pn-rgname b,.is-sel .pn-rgday{color:var(--rubric)}
 .pn-rgline{font-size:.92em;line-height:1.25;color:var(--ink-soft)}

@@ -113,6 +113,8 @@ try {
     const marks = () => H.flasks.innerHTML.slice(0, 8) + ' ' + H.spell.textContent.split(' ')[0];
     const ctl = () => { G.Panels.open('pause'); G.run(2, 1 / 60); [...document.querySelectorAll('.pn-pause .pn-link')].find((e) => e.textContent === 'Controls').click(); G.run(2, 1 / 60); const d = [...document.querySelectorAll('.pn-controls dt')].map((e) => e.textContent); G.Panels.close(); G.run(6, 1 / 60); return I.pad + ' ' + d.length + ' ' + d[0] + ' ' + d[d.length - 1]; };
     St.S.c.points = 1; tap(UP); out.byPad = ctl(); out.padSays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-6); out.padMarks = marks();
+    /* and so does the book's foot; and the points owed are placed by a pad: A opens the level's leaf from the character's page and places nothing by itself (Session 3776) */
+    tap(SEL); out.foot = document.querySelector('.pn-hint').textContent.includes('B closes'); tap(RIGHT); tap(A); out.owed = G.levelUp.shown + ' ' + G.levelUp.state.left; tap(B); G.run(6, 1 / 60); out.owed += ' ' + G.levelUp.shown + ' ' + G.control;
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyZ' })); G.run(4, 1 / 60);
     out.byKey = ctl(); out.keySays = H.prompt.innerHTML.slice(0, 8) + ' ' + H.lvl.textContent.slice(-3); out.keyMarks = marks(); St.S.c.spell = word;
     tap(UP); const again = I.pad; window.dispatchEvent(new MouseEvent('mousedown')); out.byMouse = again && !I.pad; St.S.c.points = was;
@@ -122,7 +124,7 @@ try {
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.byPad === 'true 17 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 17 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.foot && padp.owed === 'true 1 false true' && padp.byPad === 'true 17 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 17 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {

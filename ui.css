@@ -5,8 +5,9 @@
 @font-face{font-family:'IM Fell English';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IMFellEnglish-normal-400.woff2) format('woff2')}
 @font-face{font-family:'IM Fell English SC';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IMFellEnglishSC-normal-400.woff2) format('woff2')}
 :root{
+  --z:1; /* how much larger than their own size the pages and the HUD are drawn: set by src/ui/panels.js from the window */
   --paper-hi:#ecdcb2; --paper:#e0c994; --paper-lo:#c9ab6e; --paper-edge:#7a4e1e;
-  --ink:#2e1c0c; --ink-soft:#5a4128; --ink-faint:#8a7050; --rubric:#7a1f10; --gilt:#9a7020;
+  --ink:#2e1c0c; --ink-soft:#5a4128; --ink-faint:#8a7050; --ink-small:#71583a; /* the faint ink for small words, dark enough to be read (Session 3776) */ --rubric:#7a1f10; --gilt:#9a7020;
   --iron:#1c1812; --iron-hi:#3a3226; --bronze:#a07a38; --bronze-hi:#d8b46a; --bronze-lo:#5a4018;
   --hp:#a8281c; --hp-hi:#d8503a; --mp:#2c5aa6; --mp-hi:#5a8ad8; --st:#3c7e2e; --st-hi:#6aac48;
   --display:'IM Fell English SC',Georgia,serif; --fell:'IM Fell English',Georgia,serif; --body:'EB Garamond',Georgia,serif;

@@ -211,7 +211,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     if (enter) { if (rows.length) { say('ui_tick'); light('page'); } return true; }
     return false;
   }
-  return { el, key, draw, open() { focus = 'list'; nav = 1; looking = null; drawn = ''; },
+  return { el, key, draw, words() { light(); }, open() { focus = 'list'; nav = 1; looking = null; drawn = ''; },
     /* for a check, a jump-in, and whoever opens the book at a page: a chapter, and a row of it */
     turn(k, id) { if (id) sel[k] = id; turn(k); },
     get state() { return { ch, focus, sel: sel[ch], rows: rows.length, names: names.length }; } };
