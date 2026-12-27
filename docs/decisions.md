@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The mine's owners, and the wolves by the rockfall (systems, 2026-12-27, 18:17 and 18:18 UTC; taps on their cards)
+**Did you notice them coming, and is being caught up there fun?** (`looks/3742-mine`: the old mine's three outlaws.) **Michael:** yes, no note.
+*So:* the mine stands as it is.
+**Is waiting for them to pass fun, and is it clear that the rocks are safe?** (`looks/3743-wolves`.) **Michael:** Not right. "They're all
+walking in a straight line / are phasing into one another. They should spread out a bit more, and move  more organically." *Done:* Session 3792.
+
 ### The first act played (local, 2026-12-27, 18:06 UTC; *Not right*, with eight notes, on `looks/3700-act-one`)
 **Does it hold together well enough to open in the real game?** **Michael:** "Adding notes here from playtest:
 1. Corwin acts like Aldric is some cryptic figure, but in Ironhaven, he's the centerpiece of the city. I think we need to account for that.
