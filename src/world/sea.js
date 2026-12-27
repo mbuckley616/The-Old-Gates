@@ -81,7 +81,7 @@ const FARTOWNS = { vale: [[430, 250, 6, 8, 5], [444, 274, 5, 7, 6], [410, 236, 5
 /* ---------------- all of it, where it stands ---------------- */
 const things = [], _v = new THREE.Vector3(); let root = null, isles = [], towns = {};
 /* ships under sail on the ways, seen far off and passed: by the clock, out and back, `off` metres to one side */
-const TRADERS = [{ way: 0, off: 130, at: 1.42 }, { way: 0, off: -260, at: 0.7 }, { way: 1, off: 300, at: 0.6 }, { way: 3, off: 420, at: 0.55 }, { way: 2, off: -300, at: 0.4 }], PACE = 9;
+const TRADERS = [{ way: 0, off: 130, at: 1.42 }, { way: 0, off: -260, at: 0.7 }, { way: 1, off: 130, at: 0.6 } /* (300 took her through the lighthouse: Session 3814) */, { way: 3, off: 420, at: 0.55 }, { way: 2, off: -300, at: 0.4 }], PACE = 9;
 const along = (P, d, off, out) => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === P.length - 1) { const t = d / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; out.x = a[0] + (b[0] - a[0]) * t - uz * off; out.z = a[1] + (b[1] - a[1]) * t + ux * off; out.yaw = Math.atan2(-ux, -uz); return out; } d -= l; } return out; };
 function thing(id, x, z, build) {
   const M = new Mesher(3789 + things.length), d = new Deck('sea:' + id, 'sea', { out: () => 1e9, reach: 1, low: -1e6 }); d.reach = build(M, d.body) + 6; const m = M.mesh('sea:' + id); m.castShadow = m.receiveShadow = m.matrixAutoUpdate = true; root.add(m);

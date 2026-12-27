@@ -27,12 +27,15 @@ const CELL = 0.8, N = 122, HALF = CELL * N / 2; let H = null;
 const shore = (a) => { const c = Math.exp(-((wrap(a - L.cliff) / 42) ** 2)), e = Math.exp(-((wrap(a - 30) / 45) ** 2)), k = a * D; return 28 + 4.5 * fbm(Math.cos(k) * 1.7 + 4, Math.sin(k) * 1.7, 3, 14) * 2 + 4 * e - 18.2 * c; };
 const PATH = [[45, 34, 2], [40, 28.5, 3.3], [28, 23, 5], [36, 17.5, 7], [52, 12.5, 8.8], [60, 8.6, 9]].map(([a, r, y]) => [...at(a, r), y]);
 const SPIRES = [[-13, -15, 9, 9], [-20, -7, 6, 5], [9, -21, 7, 6], [-3, -23, 6, 8], [21, -10, 6, 3]];   /* x, z, how wide, how much higher */
+/* the rocks off the weather side, that the sea breaks over: x, z, how wide, how high */
+const SKERRIES = [[-33, -22, 7, 4.5], [-23, -36, 6, 2.6], [-39, -8, 5, 1.6], [4, -40, 6, 3], [-30, 24, 5, 1.8]];
 function height(x, z) {
   const r = Math.hypot(x, z), a = Math.atan2(z, x) / D, S = shore(a), flat = Math.min(10.5 + 5 * Math.exp(-((wrap(a - 5) / 32) ** 2)), S - 1.6), n = fbm(x * 0.11, z * 0.11, 4, 9);
   let h; if (r <= flat) h = L.base; else if (r < S) { const t = (r - flat) / (S - flat); h = L.base * (1 - t ** 1.7) + n * 5 * smooth(0, 0.25, t) * smooth(0, 7, S - flat); } else h = -(r - S) * 2.3 + n * 2;
   if (r > flat - 1) for (const [px, pz, w, up] of SPIRES) { const d = Math.hypot(x - px, z - pz) / w; if (d < 1) h += up * (1 - d) ** 0.7 * smooth(flat - 1, flat + 3, r) * (1 + n); }
   if (r > flat && h > -2) { const q = 1.6, s = h / q, f = Math.floor(s); h = lerp(h, (f + smooth(0.45, 0.95, s - f)) * q, 0.75); }   /* it breaks in ledges */
   for (let i = 1; i < PATH.length; i++) { const p = PATH[i - 1], q = PATH[i], dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (d < 3) h = lerp(lerp(p[2], q[2], t), h, smooth(1.3, 3, d)); }
+  for (const [sx, sz, w, up] of SKERRIES) { const d = Math.hypot(x - sx, z - sz) / w * (1 + n * 0.9); if (d < 3) { let k = up * (1 - d ** 2.4 * 1.15) + fbm(x * 0.32, z * 0.32, 3, 31) * 3.2; const q = Math.floor(k / 1.1); k = lerp(k, (q + smooth(0.5, 0.95, k / 1.1 - q)) * 1.1, 0.8); h = Math.max(h, k); } }
   return Math.max(-26, h);
 }
 function rock() { if (H) return H; H = new Float32Array((N + 1) * (N + 1)); for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++, k++) H[k] = height(i * CELL - HALF, j * CELL - HALF); return H; }
@@ -41,13 +44,16 @@ export function rockAt(x, z) {
   const u = (x + HALF) / CELL, v = (z + HALF) / CELL, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N || j >= N) return -26; const q = rock(), k = j * (N + 1) + i, a = u - i, b = v - j, p00 = q[k], p10 = q[k + 1], p01 = q[k + N + 1], p11 = q[k + N + 2];
   return a + b <= 1 ? p00 + (p10 - p00) * a + (p01 - p00) * b : p11 + (p01 - p11) * (1 - a) + (p10 - p11) * (1 - b);
 }
-/* its shore, for the surf: [x, z, and the way out] every few degrees */
-export function shoreline(n = 120) { const o = []; for (let i = 0; i < n; i++) { const a = i / n * 360, c = Math.cos(a * D), s = Math.sin(a * D); let r = 46; while (r > 4 && rockAt(c * r, s * r) < 0) r -= 0.4; o.push([c * r, s * r, c, s]); } return o; }
+/* its shore, for the surf: a ring of [x, z, and the way out] for the rock and one for each skerry */
+export function shoreline() {
+  const ring = (mx, mz, n, from) => { const o = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a); let r = from; while (r < 44 && rockAt(mx + c * r, mz + s * r) > 0) r += 0.3; o.push([mx + c * r, mz + s * r, c, s]); } return o; };
+  return [ring(0, 0, 120, 8), ...SKERRIES.filter((q) => rockAt(q[0], q[1]) > 0.3).map((q) => ring(q[0], q[1], 32, 0))];
+}
 
 const TURF = [0.085, 0.115, 0.04], STONE = [0.2, 0.185, 0.16], WET = [0.05, 0.05, 0.047], WARM = [0.27, 0.215, 0.15];
 function drawRock(M) {
   const q = rock(), V = (i, j) => [i * CELL - HALF, q[j * (N + 1) + i], j * CELL - HALF], R = rng('light:rock');
-  const ink = (p, up) => { const n = fbm(p[0] * 0.09 + 3, p[2] * 0.09 + p[1] * 0.12, 3, 21), g = smooth(0.72, 0.9, up) * smooth(3.6, 5.6, p[1] + n * 3), w = smooth(2.9, 0.7, p[1] + n * 1.5), s = 0.82 + 0.28 * (Math.sin(p[1] * 3.1 + n * 9) * 0.5 + 0.5), o = [0, 0, 0]; for (let c = 0; c < 3; c++) { let v = lerp(STONE[c], WARM[c], smooth(-0.1, 0.35, n)) * s; v = lerp(v, TURF[c] * (0.8 + n), g); o[c] = lerp(v, WET[c], w); } return o; };
+  const ink = (p, up) => {  const n = fbm(p[0] * 0.09 + 3, p[2] * 0.09 + p[1] * 0.12, 3, 21), g = smooth(0.72, 0.9, up) * smooth(3.6, 5.6, p[1] + n * 3), w = smooth(2.9, 0.7, p[1] + n * 1.5), s = 0.82 + 0.28 * (Math.sin(p[1] * 3.1 + n * 9) * 0.5 + 0.5), o = [0, 0, 0]; for (let c = 0; c < 3; c++) { let v = lerp(STONE[c], WARM[c], smooth(-0.1, 0.35, n)) * s; v = lerp(v, TURF[c] * (0.8 + n), g); o[c] = lerp(v, WET[c], w); } return o; };
   const face = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const j = 0.94 + R() * 0.12; for (const p of [a, b, c]) { const o = ink(p, ny); M.corner(p[0], p[1], p[2], nx, ny, nz, o[0] * j, o[1] * j, o[2] * j, SURF.plain, 0); } };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); if (Math.max(a[1], b[1], c[1], d[1]) < -5) continue; face(a, c, b); face(b, c, d); }
 }
@@ -64,21 +70,25 @@ const STONES = [[165, 20.9], [178, 22.2], [191, 23.5], [204, 24.8]], BRACKETS = 
 export const BED = { x: at(318, 3.5)[0], z: at(318, 3.5)[1], top: L.room + 0.58, floor: L.room };
 export const CHEST = { id: 'sea-light', zone: 'sea', x: at(30, outer(L.ledge) + 0.5)[0], z: at(30, outer(L.ledge) + 0.5)[1], y: L.ledge, yaw: Math.atan2(-Math.cos(30 * D), -Math.sin(30 * D)), reach: 2 };
 /* the way up, for a check: bearing, distance from the middle, height; `jump`: it is come to by one */
-export const WAY = [[45, 35, 2], ...[[40, 28.5], [28, 23], [36, 17.5], [52, 12.5], [84, 8.5]].map(([a, r]) => [a, r, 0]), ...Array.from({ length: 20 }, (_, i) => i + 1).filter((i) => !GONE.has(i)).map((i) => [80 + 10 * i, 0, L.base + 0.35 * i, GONE.has(i - 1)]), [280, 5, 16], [330, 4.2, 16], [14, 4.3, 16], [108, 4.95, 19.7], [110, 7.4, 19.7], [146, 7.35, 19.7], ...STONES.map(([a, y]) => [a, 7.2, y, true]), [210, 5.6, 26, true]];
+export const WAY = [[45, 35, 2], ...[[40, 28.5], [28, 23], [36, 17.5], [52, 12.5], [84, 8.5]].map(([a, r]) => [a, r, 0]), ...Array.from({ length: 20 }, (_, i) => i + 1).filter((i) => !GONE.has(i)).map((i) => [80 + 10 * i, 0, L.base + 0.35 * i, GONE.has(i - 1)]), [280, 5, 16], [330, 4.2, 16], [14, 4.3, 16], [108, 4.95, 19.7], [110, 7.4, 19.7], [128, 7.4, 19.7], [146, 7.35, 19.7], ...STONES.map(([a, y]) => [a, 7.2, y, true]), [210, 5.6, 26, true], [150, 3.6, 26], [74, 4.7, 26.36], ...Array.from({ length: 12 }, (_, i) => [88 + 14 * i, 4.6, 26 + 5 * (i + 2) / 14]), [262, 4.9, 31], [262, 6.4, 31], [280, 6.65, 31], [298, 6.65, 31], ...BRACKETS.map(([a, y]) => [a, 6.7, y, true]), [349, 6.8, 36.5, true], [30, 6.6, 36.5], [160, 6.5, 36.5]];
+/* off that way, from the ledge: to the chest */
+export const ASIDE = [[108, 4.95, 19.7], [110, 7.4, 19.7], [96, 7.4, 19.7], [82, 7.4, 19.7], [64, 7.4, 19.7, true], [46, 7.6, 19.7], [36, 8.9, 19.7]];
 
 export function buildLight(M, Z) {
   const R = rng('light'); drawRock(M); M.m.identity();
   const P = (a, r, y) => { const q = at(a, r); return [q[0], y, q[1]]; };
   /* a curved block between two bearings, two distances and two heights: drawn on every side but the bottom's edge, and solid. `stand`: its top is stood on */
   const block = (a0, a1, r0, r1, y0, y1, o = {}) => {
-    const n = Math.max(1, Math.ceil((a1 - a0) / SEG)), s = o.surf === undefined ? SURF.block : o.surf;
+    r0 = Math.max(r0, 0.04); const n = Math.max(1, Math.ceil((a1 - a0) / SEG)), s = o.surf === undefined ? SURF.block : o.surf;
     for (let i = 0; i < n; i++) {
-      const b = lerp(a0, a1, i / n), c = lerp(a0, a1, (i + 1) / n); M.ink(o.ink || R.pick(SLAB), s, 0.1);
+      const b = lerp(a0, a1, i / n), c = lerp(a0, a1, (i + 1) / n); if (o.ghost !== 'draw') { M.ink(o.ink || R.pick(SLAB), s, 0.1);
       M.quad(P(b, r0, y1), P(c, r0, y1), P(c, r1, y1), P(b, r1, y1)); M.quad(P(b, r0, y0), P(b, r1, y0), P(c, r1, y0), P(c, r0, y0), 0.7, 0.7, 0.7, 0.7); M.quad(P(b, r1, y0), P(b, r1, y1), P(c, r1, y1), P(c, r1, y0), 0.75, 1, 1, 0.75); if (r0 > 0.05) M.quad(P(b, r0, y0), P(c, r0, y0), P(c, r0, y1), P(b, r0, y1), 0.75, 0.75, 1, 1);
-      if (!i) M.quad(P(b, r0, y0), P(b, r0, y1), P(b, r1, y1), P(b, r1, y0), 0.8, 1, 1, 0.8); if (i === n - 1) M.quad(P(c, r0, y0), P(c, r1, y0), P(c, r1, y1), P(c, r0, y1), 0.8, 0.8, 1, 1);
-      if (o.ghost) continue; const e = 0.02, ring = [at(b - e, Math.max(0.05, r0)), at(c + e, Math.max(0.05, r0)), at(c + e, r1), at(b - e, r1)]; Z.prism(ring, y0, y1 - (o.stand === false ? 0 : 0.25)); if (o.stand !== false) Z.prism(ring, 0, 0, y1);
+      if (!i) M.quad(P(b, r0, y0), P(b, r0, y1), P(b, r1, y1), P(b, r1, y0), 0.8, 1, 1, 0.8); if (i === n - 1) M.quad(P(c, r0, y0), P(c, r1, y0), P(c, r1, y1), P(c, r0, y1), 0.8, 0.8, 1, 1); }
+      if (o.ghost && o.ghost !== 'draw') continue; const e = 0.02, ring = [at(b - e, Math.max(0.05, r0)), at(c + e, Math.max(0.05, r0)), at(c + e, r1), at(b - e, r1)]; Z.prism(ring, y0, y1 - (o.stand === false ? 0 : 0.25)); if (o.stand !== false) Z.prism(ring, 0, 0, y1);
     }
   };
+  /* boards laid side by side over whatever part of a round floor is `inside` it (what is stood on is a `block` with `ghost: 'draw'`) */
+  const boards = (inside, r, y, th, inks) => { for (let u = -r; u < r; u += 0.44) { let from = null; const cut = (a, b) => { if (b - a > 0.15) M.ink(R.pick(inks), SURF.wood, 0.1).box(u + 0.22, y - th / 2 - R() * 0.012, (a + b) / 2, 0.212, th / 2, (b - a) / 2); }; for (let v = -r; v <= r + 0.13; v += 0.12) { const on = v < r + 0.1 && inside(u + 0.22, v); if (on && from === null) from = v; else if (!on && from !== null) { cut(from, v + R.range(-0.08, 0.08)); from = null; } } } };
   /* ---- the wall, a piece at a time */
   const foot = L.base - 1.4, course = 0.78, spans = (a) => { let o = [[foot, L.top - 0.5]]; for (const [h0, h1, y0, y1] of HOLES) if (a >= h0 && a < h1) o = o.flatMap(([s, e]) => (y1 <= s || y0 >= e ? [[s, e]] : [[s, y0], [y1, e]].filter((q) => q[1] - q[0] > 0.02))); return o; };
   for (let a = 0; a < 360; a += SEG) {
@@ -112,7 +122,8 @@ export function buildLight(M, Z) {
   for (let i = 1; i < 20; i++) { const a = 80 + 10 * i, y = L.base + 0.35 * i, r = outer(y); if (GONE.has(i)) { block(a - 3, a + 2, r - 0.1, r + 0.2, y - 0.3, y - 0.04, { ghost: true }); continue; } block(a - 5, a + 5, r - 0.12, r + 1.5, y - 0.34, y); }
   block(270, 292, outer(L.half) - 0.12, outer(L.half) + 1.6, L.half - 0.4, L.half);
   /* ---- 2: half a floor, and the beam that leans across what is gone of it */
-  for (let a = 190; a < 380; a += 10) { const r0 = a < 200 ? 3.6 : a < 220 ? 2.1 : a >= 370 ? 3.2 : a >= 350 ? 1.6 : 0.4; block(a, a + 10, r0, inner(L.half) + 0.1, L.half - 0.32, L.half, { ink: R.pick([OAK, OAK2, 0x574431]), surf: SURF.wood }); }
+  { const from = (a) => (a < 200 ? 3.6 : a < 220 ? 2.1 : a >= 370 ? 3.2 : a >= 350 ? 1.6 : 0.4), ri = inner(L.half) + 0.1; for (let a = 190; a < 380; a += 10) block(a, a + 10, from(a), ri, L.half - 0.32, L.half, { ghost: 'draw' });
+    boards((x, z) => { const r = Math.hypot(x, z); let a = (Math.atan2(z, x) / D + 360) % 360; if (a < 20) a += 360; return r < ri && a >= 190 && a < 380 && r > from(a); }, ri, L.half, 0.09, [OAK2, 0x65503a, 0x574431]); for (const a of [200, 235, 270, 305, 340, 368]) { const [x, z] = at(a, (from(a) + ri) / 2); M.ink(OAK, SURF.wood).box(x, L.half - 0.21, z, (ri - from(a)) / 2 - 0.1, 0.11, 0.1, -a * D); } }
   block(100, 120, inner(L.ledge) - 1.05, inner(L.ledge) + 0.1, L.ledge - 0.35, L.ledge);
   { const [ax, az] = at(14, 4.5), [bx, bz] = at(108, 4.75), dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), up = L.ledge - L.half, yaw = Math.atan2(-dz, dx), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, yaw, Math.atan2(up, l), 'YXZ')).setPosition((ax + bx) / 2, (L.half + L.ledge) / 2 - 0.2, (az + bz) / 2); M.ink(OAK2, SURF.wood, 0.1); M.m.copy(m); M.box(0, 0, 0, Math.hypot(l, up) / 2 + 0.25, 0.2, 0.32); M.m.identity(); Z.floor((ax + bx) / 2, (az + bz) / 2, l / 2 + 0.1, 0.38, yaw, (x) => L.half + clamp((x + l / 2) / l, 0, 1) * up); }
   for (const [a, r, s] of [[300, 4.6, 0.42], [308, 4.9, 0.36], [345, 4.7, 0.45]]) { const [x, z] = at(a, r); M.ink(OAK2, SURF.wood, 0.1).drum(x, L.half, z, s * 0.86, s * 0.86, s * 2.2, 9); M.ink(IRON).drum(x, L.half + s * 0.5, z, s * 0.9, s * 0.9, 0.07, 9); Z.circle(x, z, s * 0.86, L.half - 0.1, L.half + s * 2.2 - 0.2); Z.floor(x, z, s * 0.6, s * 0.6, 0, L.half + s * 2.2); }
@@ -124,7 +135,7 @@ export function buildLight(M, Z) {
   for (const [a, y] of STONES) block(a - 4.6, a + 4.6, outer(y) - 0.1, outer(y) + 1, y - 0.4, y);
 
   /* ---- 4: the keeper's room */
-  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ink: R.pick([0x6d553a, 0x755c40, 0x654e35]), surf: SURF.wood });
+  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ghost: 'draw' }); boards((x, z) => Math.hypot(x, z) < inner(f) + 0.05, inner(f) + 0.1, f, 0.1, [0x6d553a, 0x755c40, 0x654e35]); for (const u of [-4, -2, 0, 2, 4]) { const w = Math.sqrt(inner(f) ** 2 - u * u); M.ink(OAK, SURF.wood).box(0, f - 0.25, u, w, 0.15, 0.13); }
   room(M, Z, R, f);
   for (let i = 1; i < 14; i++) { const a = 60 + 14 * i, y = f + (L.out - f) * i / 14; block(a - 7, a + 7, inner(y) - 1.15, inner(y) + 0.1, y - 0.28, y); }
   block(247, 274, inner(L.out) - 1.5, inner(L.out) + 0.1, L.out - 0.35, L.out);

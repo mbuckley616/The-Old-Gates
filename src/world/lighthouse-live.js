@@ -29,7 +29,7 @@ export const Light = {
   get lit() { return flag('lit:light'); },
   /* once, as the sea is made. `root`: what is drawn there */
   build(root, traders) {
-    if (this.made) return; this.made = true; this.shore = shoreline(); this.beacon = new Beacon(LIGHT.lamp, traders, this.shore); root.add(this.beacon.group); this.answers = new Array(traders).fill(0);
+    if (this.made) return; this.made = true; const rings = shoreline(); this.shore = rings.flat(); this.beacon = new Beacon(LIGHT.lamp, traders, rings); root.add(this.beacon.group); this.answers = new Array(traders).fill(0);
     const c = Math.cos, side = at(330, 2.1); addPoint('sea-light', { region: 'sea', zone: 'sea', kind: 'bed', name: 'The Keeper’s Bed', travel: false /* no road leads here, and to leave by one would leave the ship behind (docs/devlog/3814.md) */, cost: 0, at: () => ({ x: BED.x, z: BED.z }), bed: () => lying([BED.x, BED.z], [-c(Math.PI / 2 - 318 * Math.PI / 180), Math.sin(Math.PI / 2 - 318 * Math.PI / 180)], BED.top, [side[0], side[1], BED.floor]), wake: [side[0], side[1], 0] });
     const n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ ...CHEST }], spots: [{ id: 'sea:lamp', x: 0, z: 0, y: AT, r: 2.3, label: 'Light the lamp', when: () => this.pinned && !this.lit && this.at < 0, act: () => this.light() }] });
     this.chest = (G.chests || []).find((q) => q.def.id === CHEST.id); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) this.box = it;

@@ -12,7 +12,7 @@ Object.assign(START, {
   leave: [560, 380, -Math.PI / 2 - 0.02], middle: { zone: 'sea', x: 2376, z: -3420, yaw: -0.02, v: 14, set: 2 }, arrive: { zone: 'sea', x: 3390, z: -1560, yaw: Math.PI / 2 - 0.05, v: 14, set: 2 },
   rough: { zone: 'sea', x: 2374, z: -3300, yaw: -0.02, v: 14, set: 2, blow: 1 /* a stiff wind, whatever the day's is (world/swell.js) */ },
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
-  light: { zone: 'sea', x: 985, z: -4740, yaw: 0.6, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
+  light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
 });
 const seaJumps = ({ seasoned }) => {
   const row = (kind, made, o) => { const q = START[kind], sea = !Array.isArray(q), [x, z, yaw] = sea ? [...(q.on || [0, 0]), q.yaw] : q, b = SHIP.helm[2] + 0.74, go = sea ? q.v * 1.5 : 0;
