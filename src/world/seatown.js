@@ -40,19 +40,20 @@ export function bedAt(x, z) {
   const u = (x - C[0] + HALF) / CELL, v = (z - C[1] + HALF) / CELL, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N || j >= N) return null; const q = grid(), k = j * (N + 1) + i, a = u - i, b = v - j, p00 = q[k], p10 = q[k + 1], p01 = q[k + N + 1], p11 = q[k + N + 2];
   return a + b <= 1 ? p00 + (p10 - p00) * a + (p01 - p00) * b : p11 + (p01 - p11) * (1 - a) + (p10 - p11) * (1 - b);
 }
-const SAND = [0.44, 0.39, 0.27], ROCK = [0.21, 0.2, 0.175], GROWTH = [0.13, 0.15, 0.06], PAVE = [0.34, 0.325, 0.29];
+const SAND = [0.34, 0.305, 0.22], ROCK = [0.21, 0.2, 0.175], GROWTH = [0.13, 0.15, 0.06], PAVE = [0.34, 0.325, 0.29];
 function ground(M) {
   const q = grid(), V = (i, j) => [C[0] - HALF + i * CELL, q[j * (N + 1) + i], C[1] - HALF + j * CELL];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); if (Math.hypot(a[0] - C[0], a[2] - C[1]) > HALF - 2) continue;
     const [u, v] = back(a[0] + CELL / 2, a[2] + CELL / 2), way = (u > SQUARE[0] && u < SQUARE[1] && v > SQUARE[2] && v < SQUARE[3]) || STREETS.some((s) => segD(u, v, s) < s[2]);
-    const n = fbm(a[0] * 0.06, a[2] * 0.06, 3, 51), silt = smooth(0.08, 0.3, fbm(a[0] * 0.05 + 7, a[2] * 0.05, 3, 53));
     for (const t of [[a, c, b], [b, c, d]]) {
       const [p, r, s] = t, ux = r[0] - p[0], uy = r[1] - p[1], uz = r[2] - p[2], vx = s[0] - p[0], vy = s[1] - p[1], vz = s[2] - p[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      const paved = way && ny > 0.9 && silt < 0.7, col = [0, 1, 2].map((k) => { let o = lerp(SAND[k], GROWTH[k], smooth(0.02, 0.22, n)); if (paved) o = lerp(PAVE[k], o, silt); return lerp(ROCK[k], o, smooth(0.72, 0.9, ny)); });
-      for (const e of t) M.corner(e[0], e[1], e[2], nx, ny, nz, col[0], col[1], col[2], paved ? SURF.stone : SURF.plain, 0);
+      const paved = way && ny > 0.9, r_ = smooth(0.72, 0.9, ny);
+      for (const e of t) { const g = smooth(0, 0.3, fbm(e[0] * 0.06, e[2] * 0.06, 3, 51)), silt = smooth(0.05, 0.32, fbm(e[0] * 0.05 + 7, e[2] * 0.05, 3, 53)), col = [0, 1, 2].map((k) => { let o = lerp(SAND[k], GROWTH[k], g); if (paved) o = lerp(PAVE[k], o, silt * 0.8); return lerp(ROCK[k], o, r_); }); M.corner(e[0], e[1], e[2], nx, ny, nz, col[0], col[1], col[2], paved ? SURF.stone : SURF.plain, 0); }
     }
   }
+  /* and the sea's own floor a long way out round it, or the eye goes under the edge of what is drawn: water seen aslant is seen through a long way */
+  { const n = 40, p = (k, r) => [C[0] + Math.cos(k / n * 6.28319) * r, -24.05, C[1] + Math.sin(k / n * 6.28319) * r]; M.ink(0x6d6750); for (const [a, b] of [[HALF - 6, 260], [260, 800]]) for (let k = 0; k < n; k++) M.quad(p(k, b), p(k, a), p(k + 1, a), p(k + 1, b)); }
 }
 
 /* ---------------- a thing put down in the town, leaning as its ground went ---------------- */
@@ -152,7 +153,9 @@ function church(up, low, Z, R) {
   const top = (a0, a1, b0, b1) => A.box((a0 + a1) / 2, TOPS - 0.2, (b0 + b1) / 2, (a1 - a0) / 2, 0.2, (b1 - b0) / 2, 0xaaa08b, SURF.slab, { stand: true, jit: 0.04 }); top(-IN, IN, -IN, 0.4); top(-IN, 0.9, 0.4, IN);
   A.box(IN - 0.55, TOPS - 0.05, 0.3, 0.55, 0.05, 0.12, 0x8f8675, SURF.block, { solid: false });
   for (const [a, b, h] of [[-1, -1, 4.6], [-1, 1, 4.6], [1, -1, 3.4], [1, 1, 1.7]]) { A.box(a * (OUT - 0.55), TOPS + h / 2, b * (OUT - 0.55), 0.6, h / 2, 0.6, R.pick(PALE), SURF.stone); A.box(a * (OUT - 0.55), TOPS + h, b * (OUT - 0.55), 0.68, 0.12, 0.68, 0xc0b59e, SURF.block, { solid: false }); }
-  for (const s of [-1, 1]) { A.box(0, TOPS + 0.36, s * (OUT - 0.3), OUT - 1.1, 0.36, 0.26, R.pick(PALE), SURF.stone, { stand: true }); if (s > 0) A.box(s * (OUT - 0.3), TOPS + 0.36, 0, 0.26, 0.36, OUT - 1.1, R.pick(PALE), SURF.stone, { stand: true }); } for (const b of [-2.2, 2.2]) A.box(-OUT + 0.3, TOPS + 0.36, b, 0.26, 0.36, 0.95, R.pick(PALE), SURF.stone, { stand: true });
+  for (const s of [-1, 1]) { A.box(s * (OUT - 0.3), TOPS + 0.09, 0, 0.26, 0.09, OUT - 1.1, 0xaaa08b, SURF.stone, { stand: true }); A.box(0, TOPS + 0.09, s * (OUT - 0.3), OUT - 1.1, 0.09, 0.26, 0xaaa08b, SURF.stone, { stand: true }); }
+  /* what is left of the wall round it: whole on the side ships come to and the next, a stump or two over the town, and open on the fourth, over deep water */
+  for (const [a, b, ha, hb, h] of [[-OUT + 0.3, 0, 0.26, OUT - 1.1, 0.6], [0, -OUT + 0.3, OUT - 1.1, 0.26, 0.6], [OUT - 0.3, -2.45, 0.26, 0.65, 0.5], [OUT - 0.3, -1.4, 0.26, 0.4, 0.24], [OUT - 0.3, 2.7, 0.26, 0.4, 0.36], [2.5, OUT - 0.3, 0.6, 0.26, 0.5], [-2.7, OUT - 0.3, 0.4, 0.26, 0.3]]) A.box(a, TOPS + 0.18 + h / 2, b, ha, h / 2, hb, R.pick(PALE), SURF.stone, { stand: true });
   /* one arch whole, over the side ships come to, and the springing of the next */
   A.draw((M) => { const arch = (fix, along, n0, n1) => { const n = 10; for (let i = n0; i < n1; i++) { const a = i / n * Math.PI, c = (i + 1) / n * Math.PI, p = (t, r) => [-Math.cos(t) * r, TOPS + 3.1 + Math.sin(t) * r * 0.62], f = (q, d) => (along ? [q[0], q[1], fix + d] : [fix + d, q[1], q[0]]); M.ink(R.pick(PALE), SURF.block, 0.08); const o = [p(a, 3), p(c, 3), p(c, 3.75), p(a, 3.75)]; M.quad(...o.map((q) => f(q, -0.3))); M.quad(...o.map((q) => f(q, 0.3)).reverse()); M.quad(f(o[3], -0.3), f(o[2], -0.3), f(o[2], 0.3), f(o[3], 0.3)); M.quad(f(o[0], 0.3), f(o[1], 0.3), f(o[1], -0.3), f(o[0], -0.3)); } }; arch(-OUT + 0.55, false, 0, 10); arch(-OUT + 0.55, true, 0, 4); });
   /* the frame the bell hangs in */

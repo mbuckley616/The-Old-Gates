@@ -26,11 +26,14 @@ const MID = 0.46576, UP = 1 / 0.432;
 
 /* in the lee of the lighthouse's rock it is calmer, so that one can land (Session 3814): metres from its middle where that is whole and where it ends, and how much of the swell is taken off to windward and in the lee */
 export const LEE = { from: 40, to: 130, wind: 0.2, lee: 0.8 };
+/* and over the drowned town none at all (Session 3818; world/seatown.js): flat calm to the first, the whole swell again past the second, metres from the town's middle (`x`, `z` from its tower).
+   To `clear` one sees down through it, to `deep` less and less (render/water.js) */
+export const STILL = { x: 16.8, z: 22.4, from: 118, to: 290, clear: 78, deep: 112 };
 /* the light it carries: where the lamp is and the way its beam lies; and how strong, 0 when it is dark or day (fx/beacon.js; drawn on the water by render/water.js) */
 export const LAMP_U = { uLamp: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampK: { value: 0 } };
-export const SWELL_U = { uLee: { value: new THREE.Vector2(1e6, 1e6) }, uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
-export const SWELL = /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell; uniform vec2 uLee;
-float leeAt(vec2 p){ vec2 d = p - uLee; float l = length(d); if (l > ${LEE.to.toFixed(1)}) return 1.0; return 1.0 - (1.0 - smoothstep(${LEE.from.toFixed(1)}, ${LEE.to.toFixed(1)}, l)) * mix(${LEE.wind}, ${LEE.lee}, smoothstep(-0.2, 0.6, dot(d, vec2(0.8, 0.6)) / max(l, 0.01))); }
+export const SWELL_U = { uLee: { value: new THREE.Vector2(1e6, 1e6) }, uStill: { value: new THREE.Vector2(1e6, 1e6) }, uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
+export const SWELL = /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell; uniform vec2 uLee; uniform vec2 uStill;
+float leeAt(vec2 p){ float s = smoothstep(${STILL.from.toFixed(1)}, ${STILL.to.toFixed(1)}, distance(p, uStill)); if (s < 1.0) return s; vec2 d = p - uLee; float l = length(d); if (l > ${LEE.to.toFixed(1)}) return 1.0; return 1.0 - (1.0 - smoothstep(${LEE.from.toFixed(1)}, ${LEE.to.toFixed(1)}, l)) * mix(${LEE.wind}, ${LEE.lee}, smoothstep(-0.2, 0.6, dot(d, vec2(0.8, 0.6)) / max(l, 0.01))); }
 float swellAt(vec2 p){ if (uSwell.x <= 0.0) return 0.0; float h = 0.0; for (int i = 0; i < ${N}; i++) { vec4 w = uWave[i]; h += w.w * (exp(sin(dot(w.xy, p) - w.z) - 1.0) - ${MID}) * ${UP.toFixed(5)}; } return h * leeAt(p); }`;
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
@@ -44,8 +47,8 @@ export function openAt(x, z, regions) {
   return k;
 }
 
-const lee = { x: 1e6, z: 1e6 };
-const leeAt = (x, z) => { const dx = x - lee.x, dz = z - lee.z, l = Math.hypot(dx, dz); return l > LEE.to ? 1 : 1 - (1 - smooth(LEE.from, LEE.to, l)) * lerp(LEE.wind, LEE.lee, smooth(-0.2, 0.6, (dx * 0.8 + dz * 0.6) / Math.max(l, 0.01))); };
+const lee = { x: 1e6, z: 1e6, sx: 1e6, sz: 1e6 };
+const leeAt = (x, z) => { const s = smooth(STILL.from, STILL.to, Math.hypot(x - lee.sx, z - lee.sz)); if (s < 1) return s; const dx = x - lee.x, dz = z - lee.z, l = Math.hypot(dx, dz); return l > LEE.to ? 1 : 1 - (1 - smooth(LEE.from, LEE.to, l)) * lerp(LEE.wind, LEE.lee, smooth(-0.2, 0.6, (dx * 0.8 + dz * 0.6) / Math.max(l, 0.01))); };
 
 export const Swell = {
   k: 0, blow: 0.3, force: null /* a wind of a link's own */, fresh: true,
@@ -57,7 +60,7 @@ export const Swell = {
   /* flat again: she is in a country's own water, or gone */
   still() { this.k = 0; SWELL_U.uSwell.value.set(0, 0); for (const w of WAVES) w.h = 0; this.fresh = true; },
   seat(o) {
-    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); lee.x = THINGS.light.x - o[0]; lee.z = THINGS.light.z - o[1]; SWELL_U.uLee.value.set(lee.x, lee.z);
+    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); lee.x = THINGS.light.x - o[0]; lee.z = THINGS.light.z - o[1]; SWELL_U.uLee.value.set(lee.x, lee.z); lee.sx = THINGS.town.x + STILL.x - o[0]; lee.sz = THINGS.town.z + STILL.z - o[1]; SWELL_U.uStill.value.set(lee.sx, lee.sz);
     WAVES.forEach((w, i) => { w.h = w.a * (w.chop ? chop : long); let p = (w.w * G.t - w.x * o[0] - w.z * o[1]) % TAU; if (p < 0) p += TAU; w.p = p; SWELL_U.uWave.value[i].set(w.x, w.z, p, w.h); });
   },
   /* the sea's height at a place in the loaded numbers */

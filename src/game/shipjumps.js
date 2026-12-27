@@ -5,6 +5,7 @@ import { S, give, setBeside, setFlag } from './state.js';
 import { Sail, START } from './sail.js';
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
+import { TOWN_START, townRows } from './townjumps.js';
 
 /* The sea in grey (Session 3789; game/crossing.js, world/sea.js): these alone set the world's flag `sea` */
 /* where each link has her: in the world, `v` metres a second under `set` of her sails */
@@ -13,12 +14,13 @@ Object.assign(START, {
   rough: { zone: 'sea', x: 2374, z: -3300, yaw: -0.02, v: 14, set: 2, blow: 1 /* a stiff wind, whatever the day's is (world/swell.js) */ },
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
+  ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
 });
 const seaJumps = ({ seasoned }) => {
   const row = (kind, made, o) => { const q = START[kind], sea = !Array.isArray(q), [x, z, yaw] = sea ? [...(q.on || [0, 0]), q.yaw] : q, b = SHIP.helm[2] + 0.74, go = sea ? q.v * 1.5 : 0;
     return { zone: sea ? 'sea' : 'vale', far: true, at: [x + (b - go) * Math.sin(yaw), z + (b - go) * Math.cos(yaw), yaw] /* (at the wheel of a ship under way: where she will have carried him in a second and a half, when the `links` suite looks) */, y: SHIP.quarter + 0.02, ...o,
-      setup() { seasoned(); S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 60; S.w.day = o.day ? o.day() : 1; setFlag('ship', kind); setFlag('sea'); for (const id of made) setFlag('sailed:' + id); if (o.lit) setFlag('lit:light'); G.Seas.build(); if (sea) { const o = G.Seas.region.origin; o[0] = q.x; o[1] = q.z; } },
-      open() { Sail.sync(); if (o.ashore) { G.cam.yaw = G.player.yaw; G.cam.pitch = o.pitch || 0; if (G.crossing) G.crossing.pin(...G.crossing.at()); return; } Sail.take(); G.cam.yaw = G.player.yaw; G.cam.pitch = 0.2; } }; };
+      setup() { seasoned(); S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 60; S.w.day = o.day ? o.day() : 1; setFlag('ship', kind); setFlag('sea'); for (const id of made) setFlag('sailed:' + id); if (o.lit) setFlag('lit:light'); if (o.dive) setFlag('dive', 'water'); G.Seas.build(); if (sea) { const o = G.Seas.region.origin; o[0] = q.x; o[1] = q.z; } },
+      open() { Sail.sync(); if (o.ashore) { G.cam.yaw = G.player.yaw; G.cam.pitch = o.pitch || 0; if (G.crossing) G.crossing.pin(...G.crossing.at()); if (o.then) o.then(); return; } Sail.take(); G.cam.yaw = G.player.yaw; G.cam.pitch = 0.2; } }; };
   return {
     'sea-leave': row('leave', ['redmouth', 'portclare'], { name: 'The sea: leaving the vale', hour: 14.5, what: 'A test, in plain grey: you are at the wheel of your ship in the first village’s bay. Press forward twice for full sail and hold straight out to sea. In about a minute you sail into a bank of mist, and out of it onto the open sea. Turn left after it and Portclare, a town on the next coast, is three minutes north. You can let go of the wheel and walk about her all the way', say: 'Forward twice for full sail. Straight out, into the mist.' }),
     'sea-middle': row('middle', ['redmouth', 'portclare', 'aurenne'], { name: 'The sea: half way across', hour: 11, what: 'A test, in plain grey: your ship under full sail in the middle of the six-minute crossing from Portclare to the island of Aurenne, and you at her wheel. On the right is a ship standing on a pillar of rock. Everything out here is a grey block for now. T at the wheel skips to a harbour you have made before', say: 'Hold her as she goes for Aurenne. T skips to a harbour.' }),
@@ -28,6 +30,7 @@ const seaJumps = ({ seasoned }) => {
     'sea-light-foot': row('foot', ['redmouth', 'portclare', 'aurenne'], { name: 'The dark lighthouse: the foot of the climb', hour: 15.5, ashore: true, pitch: -0.12, at: [5.6, 11.2, 0.35], y: 9, what: 'You stand at the lighthouse’s door with your ship lying off the quay behind you. The stair inside has fallen, so look for another way up. There is a bed on the way, a chest off it, and the lamp at the top', say: 'The stair inside is gone. Look round the outside.' }),
     'sea-light-top': row('lamp', ['redmouth', 'portclare', 'aurenne'], { name: 'The dark lighthouse: the lamp', hour: 18.7, ashore: true, pitch: 0.05, at: [0, 3.1, 0], y: 36.5, what: 'You are at the top as it gets dark, before the lamp. Light it, and watch the sea for half a minute. The plank on the open side of the gallery is the quick way down: the water is deep under it', say: 'Light the lamp.' }),
     'sea-light-night': row('night', ['redmouth', 'portclare', 'aurenne'], { name: 'The crossing by night, with the lighthouse lit', hour: 22.3, lit: true, what: 'Your ship under full sail at night in the middle of the sea, and the lighthouse burning ahead: its beam goes round over the waves. It can be seen from every way across', say: 'Steer by the light.' }),
+    ...townRows(row),
   };
 };
 

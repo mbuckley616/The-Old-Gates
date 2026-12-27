@@ -1,0 +1,15 @@
+// The jump-ins of the drowned town (Session 3818; world/seatown.js), handed to game/shipjumps.js as rows. Diving is a test on its links, so each of these sets the world's flag `dive`.
+import { G } from './ctx.js';
+import { startUnder } from './diving.js';
+
+const X = 1080, Z = -3980, DX = 0.6, DZ = 0.8, at = (u, v) => [u * DX - v * DZ, u * DZ + v * DX];   /* the tower, in the world; down the slide and across it (world/seatown.js) */
+const put = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DZ, -DX), v: 0, set: 0, ...o }; }, sail = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X + x, z: Z + z, yaw: Math.atan2(DX, DZ), v: 9, set: 1, ...o }; };
+export const TOWN_START = { town: sail(190, 13), townnight: sail(150, 13), towntop: put(-11.3, 0), townsquare: put(-11.3, 0), townair: put(-11.3, 0) };
+const TOP = at(1.6, -2.2), TOPYAW = Math.atan2(-DX, -DZ), SQ = at(33, 9), WELL = at(40.5, 0);
+const made = ['redmouth', 'portclare', 'aurenne'], tied = () => { G.seatown.moor(); G.seatown.tie = 1; };
+export const townRows = (row) => ({
+  'sea-town': row('town', made, { dive: true, name: 'The drowned town: sailing over it', hour: 11.6, what: 'A test: your ship under half sail in flat calm, and a church tower standing out of the sea ahead. Look over the side: a whole town lies under you in clear water. Go gently past the tower, take the sails in with back, and jump over to the steps on its far side. An iron ring there ties the ship up. The way to the top needs no magic. To dive, press C while swimming', say: 'Look down over the side as she goes. Back takes the sails in.' }),
+  'sea-town-top': row('towntop', made, { dive: true, ashore: true, then: tied, name: 'The drowned town: the top of the tower', hour: 13, pitch: 0.42, at: [...TOP, TOPYAW], y: 15.62, what: 'A test: you are at the top of the church tower with the drowned town laid out below you in clear water, and your ship tied up at its foot. Ring the bell, then wait ten seconds and watch the far end of the town. The gap in the wall is over deep water', say: 'Ring the bell. Then watch the far end of the town.' }),
+  'sea-town-square': row('townsquare', made, { dive: true, ashore: true, then() { tied(); const y = G.Zones.sea.ground(...SQ); startUnder({ x: SQ[0], y: y + 3, z: SQ[1], yaw: Math.atan2(-(WELL[0] - SQ[0]), -(WELL[1] - SQ[1])) }); }, name: 'The drowned town: the square under water', hour: 12.5, at: [...SQ, 0], y: -9, what: 'A test: you are under water in the town’s square with a full breath of thirty seconds. Look for the house that bubbles rise from: there is air inside it. A chest lies at the far end of the town, by the quay, too deep to reach by luck. Space swims up, C swims down', say: 'Thirty seconds of breath. Follow the bubbles for more.' }),
+  'sea-town-night': row('townnight', made, { dive: true, name: 'The drowned town by night', hour: 22.4, what: 'A test: your ship under half sail at night, coming over the drowned town to its tower. One house down there has a light in it', say: 'Look down over the side.' }),
+});
