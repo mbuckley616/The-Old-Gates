@@ -86,7 +86,7 @@ function build(g, zone) {
   for (const [y, r] of WH) { zone.circle(0, 0, r, y - 0.13, y + 0.05); zone.floor(0, 0, r * 0.92, r * 0.92, 0, y + 0.13).in = (x, z) => x * x + z * z < r * r; }
   const c1 = P(248 * D, 6.35, 0), c2 = P(337.5 * D, R1 - 0.55, 0);
   return { shell, tick() { for (const m of [mat, gm, dm.material]) hour(m, { lamp: [0.45, 1.6], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); turn(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
-    chests: [{ id: 'coast:mages:ledge', x: c1[0], z: c1[2], up: SHAFT.ledges[1][2] - F, yaw: yawOf(248 * D), reach: 3 }, { id: 'coast:mages:works', x: c2[0], z: c2[2], yaw: yawOf(337.5 * D), reach: 1 }] };
+    chests: [{ id: 'coast:mages:ledge', x: c1[0], z: c1[2], up: SHAFT.ledges[1][2] - F, yaw: Math.atan2(-Math.sin(248 * D), Math.cos(248 * D)), reach: 3 }, { id: 'coast:mages:works', x: c2[0], z: c2[2], yaw: yawOf(337.5 * D) + PI, reach: 1 }] };
 }
 const look = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z)), at = (d, r) => { const p = P(d * D, r, 0); return { x: p[0], z: p[2] }; };
 export const PLACES = [

@@ -98,7 +98,7 @@ function build(g, zone) {
   const cg = clear.M.mesh('coast-mages-hall:lamps'); cg.material = new THREE.MeshPhongMaterial({ color: 0xdfeef0, transparent: true, opacity: 0.22, shininess: 90, specular: 0xffffff, depthWrite: false }); cg.castShadow = false;
   shell.receiveShadow = body.receiveShadow = body.castShadow = gold.castShadow = true; g.add(shell, body, gold, gl, cg, dm);
   return { shell, tick() { for (const m of [mat, mm, gm, dm.material]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
-    chests: [{ id: 'coast:mages:hall', x: 0, z: -(R0 - 0.52), up: 0, yaw: 0, reach: 1 }] };
+    chests: [{ id: 'coast:mages:hall', x: 0, z: -(R0 - 0.52), up: 0, yaw: Math.PI, reach: 1 }] };
 }
 
 /* where people may be put (piece 22): x, z, the floor, the way they look; what each place is for */
