@@ -19,8 +19,9 @@ function quay(M, R, p, q, o = {}) {
     M.ink(C.weed, S.stone, 0.12); F(Math.max(lo, y0), Math.max(-0.12, lo), 0.55, 0.8); M.ink(C.wet, S.stone, 0.1); F(Math.max(-0.12, lo), Math.max(wet, lo), 0.8, 0.9); M.ink(pick(R, [C.stone, 0xcab68e, 0xd8c8a4]), S.stone, 0.05); F(Math.max(wet, lo), TOP - 0.34, 0.92, 1);
   }
   M.ink(C.cope, S.slab, 0.05); const k = Math.max(1, Math.round(l / 2.2)); for (let i = 0; i < k; i++) M.box((l * (i + 0.5)) / k, TOP - 0.19, 0.05 - deep / 2, l / k / 2 - 0.012, 0.19, deep / 2 + 0.05, 0, 0.92, 2);
-  let a = 0; for (const g of [...gaps, [l, l, 0]]) { if (g[0] - a > 0.05) M.sol((a + g[0]) / 2, (TOP + y0) / 2, -deep / 2, (g[0] - a) / 2, (TOP - y0) / 2, deep / 2, 0, false); if (g[1] > g[0]) M.sol((g[0] + g[1]) / 2, (TOP + g[2]) / 2, -deep / 2, (g[1] - g[0]) / 2, (TOP - g[2]) / 2, deep / 2, 0, false); a = g[1]; }
-  M.floor(l / 2, TOP, 0.05 - deep / 2, l / 2 + (o.over || 0), deep / 2 + 0.05);
+  if (deep < N.FLAG) M.ink(C.pave, S.slab, 0).quad([0, TOP, -deep], [l, TOP, -deep], [l, TOP, -N.FLAG], [0, TOP, -N.FLAG]);
+  let a = 0; for (const g of [...gaps, [l, l, 0]]) { if (g[0] - a > 0.05) M.sol((a + g[0]) / 2, (TOP - 0.14 + y0) / 2, -deep / 2, (g[0] - a) / 2, (TOP - 0.14 - y0) / 2, deep / 2, 0, false); if (g[1] > g[0]) M.sol((g[0] + g[1]) / 2, (TOP + g[2]) / 2, -deep / 2, (g[1] - g[0]) / 2, (TOP - g[2]) / 2, deep / 2, 0, false); a = g[1]; }
+  const D = Math.max(deep, N.FLAG); M.floor(l / 2, TOP, 0.05 - D / 2, l / 2 + (o.over || 0), D / 2 + 0.05);
   return l;
 }
 /* stone bollards and iron rings along a quay, `every` metres */
@@ -46,16 +47,18 @@ function waterStair(D, M, p, q, x, s = 1, w = 1.75) {
 /* ---------------- the canals, the pool, the sea walk ---------------- */
 const e = (z) => { for (let i = SHORE.length - 1; i > 0; i--) { const a = SHORE[i - 1], b = SHORE[i]; if (a[0] > 640 && z >= a[1] && z <= b[1]) return lerp(a[0], b[0], (z - a[1]) / (b[1] - a[1])); } return 664; };   /* the sea wall's x at z */
 export const FACES = (() => { const { c1, c2, c3, cross: k, pool: b } = W; return {
-  c1n: [[504, 54], [e(54), 54]], c1s: [[e(70), 70], [520, 70]], c2n: [[520, 128], [e(128), 128]], c2sa: [[b[0], 144], [520, 144]], c2sb: [[e(144), 144], [b[1], 144]], c3n: [[520, 202], [e(202), 202]], c3s: [[e(218), 218], [504, 218]],
+  c1n: [[504, 54], [e(54), 54]], c1s: [[e(70), 70], [520, 70]], c2n: [[520, 128], [e(128), 128]], c2sa: [[b[0], 144], [520, 144]], c2sb: [[e(144), 144], [b[1], 144]], c3n: [[520, 202], [e(202), 202]], c3s: [[525.4, 218], [504, 218]],
+  /* the third canal's south side is houses, standing in it; between them its lanes come down to the edge */
+  s3a: [[543.6, 218], [536.4, 218]], s3b: [[583.4, 218], [576.6, 218]], s3c: [[627.4, 218], [620.6, 218]], s3d: [[e(218), 218], [652, 218]],
   xw: [[504, 218], [504, 54]], xe1: [[520, 70], [520, 128]], xe2: [[520, 144], [520, 202]], pw: [[b[0], 166], [b[0], 144]], pe: [[b[1], 144], [b[1], 166]], ps: [[b[1], 166], [b[0], 166]] }; })();
 /* where a stair goes down: the wall, how far along it, which way; and the rungs */
-const STAIRS = [['c1n', 48, 1], ['c1s', 62, 1], ['c2n', 27, 1], ['c2sa', 6, 1], ['c3n', 20, 1], ['c3s', 26, 1], ['xw', 62, 1], ['xe2', 12, 1], ['c1s', 12, 1], ['c2n', 112, 1], ['c3n', 118, 1]];
-const LADDERS = [['c1n', 20], ['c1n', 92], ['c1n', 128], ['c1s', 40], ['c1s', 100], ['c2n', 66], ['c2n', 90], ['c2sa', 40], ['c2sb', 14], ['c2sb', 36], ['c3n', 92], ['c3n', 45], ['c3s', 60], ['c3s', 100], ['c3s', 142], ['xw', 20], ['xw', 100], ['xw', 142], ['xe1', 34], ['pw', 11], ['pe', 11]];
+const STAIRS = [['c1n', 64, 1], ['c1s', 62, 1], ['c2n', 48, 1], ['c2sa', 22, 1], ['c3n', 28, 1], ['c3s', 4, 1], ['xw', 62, 1], ['xe2', 12, 1], ['c1s', 12, 1], ['c2n', 112, 1], ['c3n', 128, 1]];
+const LADDERS = [['c1n', 20], ['c1n', 92], ['c1n', 128], ['c1s', 40], ['c1s', 100], ['c2n', 66], ['c2n', 90], ['c2sa', 40], ['c2sb', 5], ['c2sb', 36], ['c3n', 92], ['c3n', 50], ['c3s', 17], ['s3a', 0.7], ['s3b', 6.1], ['s3c', 0.7], ['s3d', 6], ['xw', 20], ['xw', 100], ['xw', 142], ['xe1', 34], ['pw', 11], ['pe', 11]];
 export function quays(M, D) {
   const R = rng('coast:basins:quays'), F = FACES;
-  for (const k in F) { const [p, q] = F[k]; quay(M, R, p, q, { bed: -3.7, gaps: k === 'c3n' ? [[V.mx - V.half - 520, V.mx + V.half - 520, V.high]] : [] }); if (k !== 'c3s') moorings(M, R, p, q); }
+  for (const k in F) { const [p, q] = F[k]; quay(M, R, p, q, { bed: -3.7, gaps: k === 'c3n' ? [[V.mx - V.half - 520, V.mx + V.half - 520, V.high]] : [] }); if (k[0] !== 's') moorings(M, R, p, q); }
   /* the corners, where two walls meet and their coping leaves a square */
-  for (const [x, z] of [[502.8, 52.8], [521.2, 71.2], [521.2, 126.8], [521.2, 145.2], [521.2, 200.8], [502.8, 219.2], [584.8, 145.2], [619.2, 145.2], [584.8, 167.2], [619.2, 167.2]]) M.at(x, 0, z).ink(C.cope, S.slab, 0.04).box(0, TOP - 0.19, 0, 1.25, 0.19, 1.25, 0, 0.92, 2).floor(0, TOP, 0, 1.25, 1.25);
+  for (const [x, z] of [[504, 54, -1, -1], [504, 218, -1, 1], [586, 166, -1, 1], [618, 166, 1, 1]].map(([x, z, i, j]) => [x + i * N.FLAG / 2, z + j * N.FLAG / 2])) M.at(x, 0, z).ink(C.cope, S.slab, 0.02).box(0, TOP - 0.19, 0, N.FLAG / 2, 0.19, N.FLAG / 2, 0, 0.92, 2).floor(0, TOP, 0, N.FLAG / 2, N.FLAG / 2);
   /* the sea wall, broken by the canals' mouths; the pier heads each side of a mouth carry a lamp */
   const mouth = (z0, z1) => [[54, 70], [128, 144], [202, 218]].some(([a, b]) => z0 >= a - 0.1 && z1 <= b + 0.1);
   for (let i = SHORE.length - 1; i > 0; i--) { const p = SHORE[i], q = SHORE[i - 1]; if (q[0] > 640 && mouth(q[1], p[1])) continue; quay(M, R, p, q, { deep: N.WALK, over: 0.25 }); moorings(M, R, p, q, 12); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 25) rungs(M, p, q, Math.hypot(p[0] - q[0], p[1] - q[1]) * 0.6); }
@@ -94,17 +97,18 @@ function retaining(M, R, x, z0, z1, y0, y1, o = {}) {
   }
   M.ink(C.cope, S.plain, 0.05).box(l / 2, top - 0.42, 0.12, l / 2, 0.1, 0.14); const k = Math.round(l / 2.6); for (let i = 0; i < k; i++) M.ink(C.cope, S.slab, 0.05).box((l * (i + 0.5)) / k, top - 0.16, 0.14 - o.deep / 2, l / k / 2 - 0.01, 0.16, o.deep / 2 + 0.1, 0, 0.9);
   M.sol(l / 2, (y0 - 0.6 + top) / 2, -o.deep / 2, l / 2, (top - y0 + 0.6) / 2, o.deep / 2, 0, false).floor(l / 2, top, 0.14 - o.deep / 2, l / 2 + 0.05, o.deep / 2 + 0.1);
+  if (o.bed) { for (let i = 0; i < k; i++) M.ink(C.pave, S.stone, 0.05).quad([(l * i) / k, top - 0.02, -o.deep], [(l * (i + 1)) / k, top - 0.02, -o.deep], [(l * (i + 1)) / k, top - 0.02, -o.bed], [(l * i) / k, top - 0.02, -o.bed]); M.floor(l / 2, top - 0.02, -(o.deep + o.bed) / 2, l / 2, (o.bed - o.deep) / 2); }
   /* a low parapet, broken where something is `open` */
   const cut = [0, l]; for (const [a, b] of o.open || []) { const u = [M.W(0, 0)[1] - a, M.W(0, 0)[1] - b].sort((p, q) => p - q); cut.push(Math.max(0, u[0]), Math.min(l, u[1])); } cut.sort((a, b) => a - b);
   for (let i = 0; i < cut.length; i += 2) { const a = cut[i], b = cut[i + 1]; if (b - a < 0.5) continue; M.ink(C.stone, S.plain, 0.05).blk((a + b) / 2, top + 0.34, 0, (b - a) / 2, 0.34, 0.17, 0, false); M.ink(C.cope, S.plain, 0.05).box((a + b) / 2, top + 0.74, 0, (b - a) / 2 + 0.04, 0.07, 0.24).floor((a + b) / 2, top + 0.81, 0, (b - a) / 2, 0.24, 0, true); for (let u = a + 0.3; u <= b; u += Math.max(4, (b - a - 0.6) / Math.max(1, Math.round((b - a) / 7)))) M.ink(C.cope, S.plain).box(u, top + 0.52, 0, 0.27, 0.52, 0.27); }
 }
 /* something green hanging down a wall: leaves in tufts on a face at z 0 of the frame */
-export function vine(M, R, x, y, h, z = 0.05) { for (let i = 0, n = Math.round(h * 5); i < n; i++) { const t = i / n, w = 0.5 * (1 - t * 0.6), u = x + (R() - 0.5) * 2 * w, v = y - t * h, s = 0.16 + R() * 0.16; M.ink(pick(R, [C.leaf, C.leaf2, 0x6d7d3c]), S.cloth, 0.3).quad([u - s, v - s, z + 0.03], [u + s, v - s * 1.2, z + 0.12], [u + s * 0.8, v + s, z + 0.05], [u - s * 0.8, v + s * 0.8, z], 0.7, 0.8, 1, 1); } }
+export function vine(M, R, x, y, h, z = 0.05) { for (let i = 0, n = Math.round(h * 13); i < n; i++) { const t = i / n, w = 0.5 * (1 - t * 0.6), u = x + (R() - 0.5) * 2 * w, v = y - t * h, s = 0.07 + R() * 0.11; M.ink(pick(R, [C.leaf, C.leaf2, 0x6d7d3c]), S.cloth, 0.3).quad([u - s, v - s, z + 0.03], [u + s, v - s * 1.2, z + 0.12], [u + s * 0.8, v + s, z + 0.05], [u - s * 0.8, v + s * 0.8, z], 0.7, 0.8, 1, 1); } }
 export const CLIMB = { a: { x: 494.05, z0: 104, run: 15.2 }, b: { x: 488.05, z0: 123, run: 16.8 } };   /* the two flights: x of the middle, z of the foot, going south */
 export function bluff(M, D) {
   const R = rng('coast:basins:bluff'), { low: a, high: b, top: c } = T, south = T.ramp[0], after = T.ramp[1], A = CLIMB.a, B = CLIMB.b;
-  retaining(M, R, a.x, T.z0, south, N.Q, a.y, { arch: 4.4, tall: 2.5, not: (z) => z > A.z0 - 2 && z < A.z0 + A.run + 3 || z < 3, open: [[A.z0 + A.run - 0.6, A.z0 + A.run + 2.2]] }); retaining(M, R, a.x, after, T.z1, N.Q, a.y, { arch: 4.4, tall: 2.5 });
-  retaining(M, R, b.x, T.bastion, south, a.y, b.y, { open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y);
+  retaining(M, R, a.x, T.z0, south, N.Q, a.y, { bed: 6, arch: 4.4, tall: 2.5, not: (z) => z > A.z0 - 2 && z < A.z0 + A.run + 3 || z < 3, open: [[A.z0 + A.run - 0.6, A.z0 + A.run + 2.2]] }); retaining(M, R, a.x, after, T.z1, N.Q, a.y, { bed: 6, arch: 4.4, tall: 2.5 });
+  retaining(M, R, b.x, T.bastion, south, a.y, b.y, { bed: 5, open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y, { bed: 5 });
   retaining(M, R, c.x, T.bastion, south, b.y, c.y, { deep: 2 }); retaining(M, R, c.x, after, T.z1, b.y, c.y, { deep: 2 });
   /* the bastion, looking up the river's mouth at the palace: its north wall, and the wall at its back */
   quayless(M, R, [482, T.z0], [a.x, T.z0], N.Q, a.y); for (const [z0, z1, y] of [[-10, -2, 14], [-2, 14, 18.4], [14, 21, 20], [21, T.bastion, 26]]) retaining(M, R, c.x, z0, z1, z0 < -2 ? N.Q : a.y, y, { deep: 2 });
@@ -115,8 +119,8 @@ export function bluff(M, D) {
       const x1 = Math.min(523.6, x + seg), hi = Math.max(N.rampY(x), N.Q) + 0.06, lo = Math.max(N.rampY(x1), N.Q) + 0.06, y0 = N.Q - 0.6, u = (x + x1) / 2, hx = (x1 - x) / 2; M.at(u, 0, z, s < 0 ? P : 0);
       const l = s < 0 ? lo : hi, r = s < 0 ? hi : lo; M.ink(pick(R, [C.stone, 0xd8c7a2]), S.stone, 0.05).quad([-hx, y0, 0], [hx, y0, 0], [hx, r, 0], [-hx, l, 0], 0.85, 0.85, 1, 1); M.sol(0, (y0 + lo) / 2, -0.6, hx, (lo - y0) / 2, 0.6, 0, false);
       M.ink(C.cope, S.plain, 0.05); for (const [zz, h, w] of [[-0.2, 0.75, 0.2]]) { const q = (X, y, k) => [X, y, zz + k * w]; M.quad(q(-hx, l, 1), q(hx, r, 1), q(hx, r + h, 1), q(-hx, l + h, 1)).quad(q(hx, r, -1), q(-hx, l, -1), q(-hx, l + h, -1), q(hx, r + h, -1)).quad(q(-hx, l + h, 1), q(hx, r + h, 1), q(hx, r + h, -1), q(-hx, l + h, -1)); }
-      M.sol(0, (lo + hi) / 2 + 0.35, -0.2, hx, 0.4 + (hi - lo) / 2, 0.2, 0, false).floor(0, (lx) => lerp(l, r, (lx + hx) / (2 * hx)) + 0.75, -0.2, hx, 0.2, 0, true); M.floor(0, (lx) => lerp(l, r, (lx + hx) / (2 * hx)), -1.1, hx, 1.1);
-      const top = (k) => [[-hx, l, k], [hx, r, k]]; const [o0, o1] = top(0), [i0, i1] = top(-2.3); M.ink(C.pave, S.stone, 0.04).quad(o0, o1, i1, i0);
+      M.sol(0, (lo + hi) / 2 + 0.35, -0.2, hx, 0.4 + (hi - lo) / 2, 0.2, 0, false).floor(0, (lx) => lerp(l, r, (lx + hx) / (2 * hx)) + 0.75, -0.2, hx, 0.2, 0, true); M.floor(0, (lx) => lerp(l, r, (lx + hx) / (2 * hx)), -2.1, hx, 2.1);
+      const top = (k) => [[-hx, l, k], [hx, r, k]]; const [o0, o1] = top(0), [i0, i1] = top(-4.2); M.ink(C.pave, S.stone, 0.04).quad(o0, o1, i1, i0);
     }
     M.at(523.8, N.Q, z + (s < 0 ? 0.2 : -0.2)).ink(C.stone, S.plain).blk(0, 0.65, 0, 0.36, 0.75, 0.36, 0, false).ink(C.cope).box(0, 1.5, 0, 0.44, 0.1, 0.44).lump(0, 1.86, 0, 0.27, 0.28, 0.27, 8, 5);
   }
@@ -180,7 +184,7 @@ function timber(M, R, kind) {
 export function vault(M) {
   const R = rng('coast:basins:vault'), k = 9, cx = V.mx, r = (V.x1 - V.x0) / 2, rise = V.crown - V.spring, z0 = V.z0, z1 = 199.7, c = (i) => { const t = P - (i / k) * P; return [cx + Math.cos(t) * r, V.spring + Math.sin(t) * rise]; }; M.at(0, 0, 0);
   /* the lid, which is the lane over it */
-  M.ink(C.pave, S.stone, 0.05); for (let x = 574; x < 586; x += 2) for (let z = 188; z < 200; z += 2) M.quad([x, TOP, z], [x, TOP, z + 2], [x + 2, TOP, z + 2], [x + 2, TOP, z]); M.floor(580, TOP, 194.4, 6.1, 6.4).sol(580, 2.84, 194.4, 6.1, 0.2, 6.4, 0, false);
+  M.ink(C.pave, S.stone, 0.05); for (let x = 572; x < 588; x += 2) for (let z = 185; z < 198; z += 2) M.quad([x, TOP, z], [x, TOP, z + 2], [x + 2, TOP, z + 2], [x + 2, TOP, z]); M.floor(580, TOP, 193, 8.1, 8.1).sol(580, 2.84, 194.4, 6.1, 0.2, 6.4, 0, false);
   for (let i = 0; i < k; i++) { const a = c(i), b = c(i + 1); for (let z = z0; z < z1 - 0.01; z += (z1 - z0) / 5) { const q = z + (z1 - z0) / 5; M.ink(C.dark, S.stone, 0.12).quad([a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], q], [a[0], a[1], q], 0.8, 0.8, 0.8, 0.8); } for (const [z, f] of [[z0, 1], [z1, -1]]) { if (f < 0) continue; M.quad([a[0], V.spring, z], [b[0], V.spring, z], [b[0], b[1], z], [a[0], a[1], z], 0.7, 0.7, 0.7, 0.7); } }
   for (const [x, s] of [[V.x0, 1], [V.x1, -1]]) { const f = (ya, yb) => (s > 0 ? M.quad([x, ya, z1], [x, ya, z0], [x, yb, z0], [x, yb, z1]) : M.quad([x, ya, z0], [x, ya, z1], [x, yb, z1], [x, yb, z0])); M.ink(C.wet, S.stone, 0.1); f(-3.6, 0.3); M.ink(C.dark, S.stone, 0.08); f(0.3, V.spring); M.sol(x - s * 1.2, 0, 194.5, 1.2, 3.4, 5.6, 0, false); }
   M.ink(C.dark, S.stone, 0.08).quad([V.x0, -3.6, z0], [V.x1, -3.6, z0], [V.x1, V.spring, z0], [V.x0, V.spring, z0], 0.7, 0.7, 0.7, 0.7).sol(580, 0, z0 - 1, 5, 3, 1, 0, false);

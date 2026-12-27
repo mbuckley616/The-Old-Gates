@@ -70,10 +70,10 @@ const BANDS = [0x9a4a38, 0x5f7f8a, 0xc49a4a, 0x6c8064, 0xd8cdb0, 0x4f6a78];
 const N_ = P / 2, Sx = -P / 2;   /* bow to the west; bow to the east */
 export const MOORED = [
   ['barge', 560, 56.4, N_, 1, 1], ['barge', 603, 67.5, Sx, 1, 0], ['barge', 640, 56.4, N_, 1, 2], ['small', 531, 68.6, N_, -1], ['small', 612, 55.5, Sx, -1], ['small', 653, 68.4, Sx, 1],
-  ['barge', 506.5, 88, 0, -1, 3], ['small', 518.4, 112, P, -1], ['small', 518.5, 184, 0, 1], ['barge', 506.4, 190, 0, -1, 1], ['small', 505.6, 150, P, 1],
+  ['barge', 506.5, 88, 0, -1, 3], ['small', 518.4, 112, P, -1], ['small', 518.5, 184, 0, 1], ['barge', 506.4, 190, 0, -1, 1], ['small', 505.6, 137, P, 1],
   ['barge', 560, 130.4, N_, 1, 2], ['small', 604, 129.6, Sx, -1], ['barge', 645, 141.6, Sx, 1, 1], ['small', 533, 142.5, N_, -1],
   ['lugger', 588.8, 155.4, P, 1], ['small', 616.3, 150, P, -1], ['small', 616.2, 158.8, 0, 1],
-  ['barge', 604, 204.4, N_, 1, 0], ['small', 562, 203.6, Sx, -1], ['small', 548, 216.2, Sx, 1], ['small', 571, 216.3, N_, -1], ['small', 598, 216.3, Sx, 1], ['barge', 641, 204.5, N_, 1, 4], ['small', 612, 216.2, N_, -1], ['small', 635, 216.2, Sx, 1],
+  ['barge', 604, 204.4, N_, 1, 0], ['small', 562, 203.6, Sx, -1], ['small', 548, 216.2, Sx, 1], ['small', 571, 216.3, N_, -1], ['small', 598, 216.3, Sx, 1], ['barge', 635, 204.5, N_, 1, 4], ['small', 612, 216.2, N_, -1], ['small', 635, 216.2, Sx, 1],
   ['small', 650.2, 27.2, -2.62, 1], ['small', 668.2, 180, 0, -1], ['barge', 667.6, 112, 0, -1, 1], ['small', 668.5, 238, P, 1],
 ];
 /* rungs up a boat's side, on the water's: { x, z, nx, nz: out from her, y, deck } */
@@ -83,7 +83,7 @@ export function moored(M) {
   for (const [kind, x, z, yaw, wall, k] of MOORED) {
     const tilt = 0; M.at(x, tilt, z, yaw);
     if (kind === 'small') {
-      const len = 5.2 + R() * 1.6, half = (len * HULL.beam) / 2; small(M, { len, band: pick(R, BANDS), gear: R() < 0.6, oars: R() < 0.5, norig: R() < 0.45 }, R); M.ink(C.rope).rope([wall * 0.2, 0.9, -len / 2], [wall * (half + 0.9), 3.3, -len / 2 - 0.9], 0.02, 0.3); post(M, wall * (half + 0.95), -len / 2 - 0.9);
+      const len = 5.2 + R() * 1.6, half = (len * HULL.beam) / 2; small(M, { len, band: pick(R, BANDS), gear: R() < 0.6, oars: R() < 0.5, norig: R() < 0.45 }, R); M.ink(C.rope).rope([wall * 0.2, 0.9, -len / 2], [wall * (half + 0.9), z > 214 && z < 217 ? 1.7 : 3.3, -len / 2 - 0.9], 0.02, 0.3); if (z < 214 || z > 217) post(M, wall * (half + 0.95), -len / 2 - 0.9);
       for (let i = -2; i <= 2; i++) M.sol(0, -0.2, i * len * 0.18, half * (1 - 0.13 * i * i), 0.34, len * 0.09, 0, false).floor(0, 0.17, i * len * 0.18, half * (1 - 0.13 * i * i), len * 0.09);
       const [a, b] = M.W(-wall * (half + 0.25), 0.3), [c, d] = M.W(-wall, 0), [e, f] = M.W(0, 0); SIDES.push({ x: a, z: b, nx: c - e, nz: d - f, y: 0.17, in: half + 0.2 }); n++; continue;
     }

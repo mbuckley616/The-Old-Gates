@@ -51,6 +51,7 @@ export const BASINS = {
     const F = new Build(3725, zone); moored(F); add(F, 'boats', [585, 3, 136, 420]); sailing(g);
     const L = new Build(3726, zone); OUT = life(L, H.all); lit.push(...OUT.lit); hoard(L, lit); add(L, 'life', [585, 3, 150, 330]);
     dark(); glints(g, OUT.lit);
+    { const w = new THREE.Mesh(new THREE.PlaneGeometry(V.x1 - V.x0, V.z1 - V.lz - 0.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050e12, transparent: true, opacity: 0.86, depthWrite: false })); w.name = 'coast:basins:dark'; w.renderOrder = 5; w.position.set(0, 0, 0); w.geometry.translate(V.mx, 0.07, (V.lz + V.z1 - 0.4) / 2); near(g, w, V.mx, 1, 200, 70); }   /* no day reaches the water in there */
     return { lit, chests: [{ ...CHEST, up: V.ledge - TOP }], fires: [{ x: 581.2, y: 1.66, z: 191.2, glow: true, dark: 1, r: 0.2, reach: 8, color: [1, 0.6, 0.26] }] };
   },
   tick,

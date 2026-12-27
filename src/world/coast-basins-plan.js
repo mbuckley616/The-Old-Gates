@@ -12,7 +12,7 @@ export const WATER = { c1: [504, 720, 54, 70], c2: [504, 720, 128, 144], c3: [50
 export const MID = { c1: 62, c2: 136, c3: 210, cross: 512 };
 /* the quay's edge toward the river and the sea, from the west round to the south */
 export const SHORE = [[482, -11], [510, -9], [540, -3], [570, 4], [600, 11], [630, 18], [643, 22], [651, 36], [656, 54], [659, 70], [662, 92], [663, 128], [663, 144], [664, 202], [664, 218], [665, 250], [665, 286]];
-export const WALK = 6;                                       // the sea walk's stone, inland of that edge
+export const WALK = 7.6;                                      // the sea walk's stone, inland of that edge
 /* the terraces under the old town: the wall's face, the ground it holds, x where its level ends */
 export const TERRACE = { low: { x: 493, y: 12, x0: 488 }, high: { x: 487, y: 22, x0: 482 }, top: { x: 482.1, y: 32.6 }, z0: -2, z1: 286, bastion: 26, ramp: [238, 256] };
 export const RAMP = { z: 246.5, half: 8, x0: 480, x1: 524 };
@@ -28,14 +28,18 @@ export function shoreD(x, z) {
 export const rampY = (x) => cityS(x, RAMP.z);
 export const BOX = [480, 700, -14, 290];
 /* the ground: `h` is what piece 0 left there */
+/* A wall's land leans two metres behind its face, and a body on a floor is held by land that climbs steeply within 0.6 m of
+   its feet (actors/actor.js). So behind every face the land comes up to `DIP` short of the floor first, under the flags, and
+   makes up the rest gently: `FLAG` is how far back the flags must reach */
+export const DIP = 0.62, FLAG = 4.1;
 export function ground(x, z, h) {
   if (x <= 480.01 || z <= -13.9 || z >= 289.9) return h;
   let y = Q; const T = TERRACE, r = Math.abs(z - RAMP.z);
-  if (r <= RAMP.half) y = Math.max(Q, rampY(x));
-  else if (x < 491 && z > T.z0 && z < T.z1 - 1) y = z > T.bastion && x < 485 ? T.high.y : T.low.y;   /* (each step stands two metres behind the face that holds it: the land leans that far) */
+  if (r <= RAMP.half) { const u = rampY(x); y = Math.max(Q, u); if (r > 6 && u > Q + 0.7 && x > 487) y -= DIP; }
+  else if (x < 491 && z > T.z0 && z < T.z1 - 1) { const e = z < T.z0 + 3 || z > T.z1 - 3; y = z > T.bastion && x < 485 ? T.high.y - (x > 483 || z < T.bastion + 3 || e ? DIP : 0) : T.low.y - (x > 489 || e ? DIP : 0); }
   let w = 9; for (const k in WATER) { const d = boxD(x, z, WATER[k]); if (d < w) w = d; }
-  if (w < 2) y = lerp(BED, y, smooth(0, 1.9, w));
-  const s = x > 640 || z < 40 ? shoreD(x, z) : 9; if (s < 3.2) y = Math.min(h, w <= 0 ? BED : -5);
+  if (w < 2) y = lerp(BED, y - DIP, smooth(0, 1.9, w)); else if (w < 3 && y <= Q) y = Q - DIP;
+  const s = x > 634 || z < 40 ? shoreD(x, z) : 9; if (s < 2.9) y = Math.min(h, w <= 0 ? BED : -5); else if (s < 4.6 && y <= Q) y = Math.min(y, Q - DIP);
   /* south of the quarter the wall ends and the strand's own sand comes up to it */
   const k = Math.max(smooth(276, 289, z) * smooth(655, 662, x), x < 496 ? smooth(284, 289, z) : 0);
   return k > 0 ? lerp(y, h, k) : y;

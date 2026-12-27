@@ -22,7 +22,7 @@ export class Build extends Mesher {
   }
   /* a box drawn and solid */
   blk(x, y, z, hx, hy, hz, yaw = 0, top = true, foot = 0.86) { this.box(x, y, z, hx, hy, hz, yaw, foot); return this.sol(x, y, z, hx, hy, hz, yaw, top); }
-  floor(x, y, z, hx, hz, yaw = 0, high = false) { if (this.zone) { const [a, b] = this.W(x, z), f = typeof y === 'function' ? (p, q) => this.oy + y(p, q) : this.oy + y; this.zone.floor(a, b, hx, hz, this.yaw + yaw, f, high); } return this; }
+  floor(x, y, z, hx, hz, yaw = 0, high = false) { if (this.zone) { const [a, b] = this.W(x, z), o = this.oy, f = typeof y === 'function' ? (p, q) => o + y(p, q) : o + y; this.zone.floor(a, b, hx, hz, this.yaw + yaw, f, high); } return this; }
   cyl(x, y, z, r0, r1, h, seg = 9, cap = true, top = true, soft = false) { this.drum(x, y, z, r0, r1, h, seg, cap); return this.post(x, y, z, Math.max(r0, r1), h, top, soft); }
   post(x, y, z, r, h, top = false, soft = false) { if (!this.zone) return this; const [a, b] = this.W(x, z), it = this.zone.circle(a, b, r, this.oy + y, this.oy + y + h - 0.03); if (soft) it.soft = true; if (top) this.zone.floor(a, b, r * 0.72, r * 0.72, this.yaw, this.oy + y + h, top === 'high'); return this; }
   /* a rope or a spar from a to b: a thin square bar; `sag` metres of droop */
