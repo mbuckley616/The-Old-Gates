@@ -35,7 +35,7 @@ const paint = (T) => { T.grass(YARDS); T.bare([...sq.map((q) => (q.poly ? { poly
 mapMark('coast', 'The old town', 372, 214, 'land', { small: true });
 
 export const OLDTOWN = {
-  id: 'oldtown', order: 6, replaces: ['old-houses', 'church'], build, land, paint, get trouble() { return build.trouble; },
+  id: 'oldtown', order: 6, replaces: ['old-houses', 'church'], build, land, paint, views: [{ jump: 'coast-oldtown-church', name: 'Before the great church of the old town' }], get trouble() { return build.trouble; },
   jumps: (kit) => ({
     'coast-oldtown': { name: 'The Gilded Coast: the old town', what: 'at the edge of the capital’s old town in the afternoon, where two lanes part at a well. Go up by any lane and lose yourself; the church’s towers show the way', hour: 15, zone: 'coast', say: 'Pick a lane and go up.', at: kit.facing(294, 57, 312, 66), setup() { kit.leaper(200); kit.S.c.glide = true; } },
     'coast-oldtown-church': { name: 'The Gilded Coast: the great church', what: 'before the doors of the great church, late in the afternoon. The doors are shut, but there is a way up to the bells for whoever finds it', hour: 16.6, zone: 'coast', say: 'Find the way up to the bells.', at: kit.facing(303, 134, 330, 134), pitch: 0.3, setup() { kit.leaper(200); kit.S.c.glide = true; } },
