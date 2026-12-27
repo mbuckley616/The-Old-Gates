@@ -26,14 +26,17 @@ const quarter = (x, z) => (z > 560 ? 'port' : z > -30 ? (x < 480 ? 'old' : 'basi
 /* reach (metres), power, warmth (4 a lamp's amber, over it yellower), and of how many one is put out when it is late. Set by eye */
 const KIND = {
   avenue: { reach: 18, power: 7.6, warm: 4, out: 0 }, palace: { reach: 16, power: 7, warm: 4, out: 0.2 }, river: { reach: 15, power: 6.8, warm: 3.8, out: 0.35 },
-  gardens: { reach: 13, power: 5.5, warm: 4, out: 0.6 }, hill: { reach: 14, power: 6, warm: 4.2, out: 0.5 }, old: { reach: 12, power: 5.5, warm: 5.6, out: 0.5 },
-  basins: { reach: 14, power: 6, warm: 4.6, out: 0.4 }, port: { reach: 13, power: 5, warm: 5.2, out: 0 },
+  gardens: { reach: 13, power: 5.5, warm: 4, out: 0.75 }, hill: { reach: 14, power: 6, warm: 4.2, out: 0.85 }, old: { reach: 12, power: 5.5, warm: 5.6, out: 0.8 },
+  basins: { reach: 14, power: 6, warm: 4.6, out: 0.55 }, port: { reach: 13, power: 5, warm: 5.2, out: 0 },
+  market: { reach: 16, power: 11, warm: 3.4, out: 0.5 },   /* the warmest place in the city */
 };
+/* light on the palace's two fronts over the river, as if from the water: rows with no lamp to them */
+const WASH = { reach: 30, power: 4.2, warm: 3, xs: [396, 464], zs: [-287, -265, -243, -221, -199, -177, -153, -131, -109, -87, -65, -43], y: 54 };
 const WINDOW = { reach: 8.5, power: 2 };
 /* the lamplighters: down the Avenue from the arch, and outward from the court everywhere else */
 const when = (x, z) => 0.1 + 0.74 * clamp(quarter(x, z) === 'avenue' ? (x - 100) / 380 : Math.hypot(x - P.COURT.x, z - P.COURT.z) / 620, 0, 1) + 0.05 * hash2(Math.round(x), Math.round(z), 3735);
 /* of a hundred windows lit at dusk, how many are lit at an hour; and how late it is for the lamps that are put out */
-const share = (h) => (h > 12 ? 1 - 0.55 * smooth(21, 24, h) : h < 4.6 ? 0.45 - 0.33 * smooth(0, 1.6, h) : 0.12 + 0.3 * smooth(4.6, 6.4, h));
+const share = (h) => (h > 12 ? 1 - 0.55 * smooth(21, 24, h) : h < 4.6 ? 0.45 - 0.35 * smooth(0, 1.5, h) : 0.1 + 0.3 * smooth(4.6, 6.4, h));
 const late = (h) => (h > 12 ? 0.55 * smooth(22.4, 24, h) : h < 9 ? 0.55 + 0.45 * smooth(0, 1.4, h) : 0);
 
 function lampRows(made) {
@@ -41,11 +44,12 @@ function lampRows(made) {
   for (const id in made) for (const l of made[id].lit || []) {
     const [x, y, z] = l, r = l[6] || 9, big = r > 30; if (!inBox(x, z)) { far.push({ x, y, z, t: 0.1, big, warm: 4 }); continue; }
     if (rows.some((o) => Math.abs(o.x - x) < 0.9 && Math.abs(o.z - z) < 0.9 && Math.abs(o.y - y) < 1.2)) continue;
-    const K = KIND[quarter(x, z)], h = hash2(Math.round(x * 3), Math.round(z * 3), 26), t = when(x, z), k = r <= 8 ? 0.72 : r > 13 ? 1.12 : 1;
+    const K = KIND[id === 'river' && x > 385 && y < 9 && z < -255 ? 'market' : quarter(x, z)], h = hash2(Math.round(x * 3), Math.round(z * 3), 26), t = when(x, z), k = r <= 8 ? 0.72 : r > 13 ? 1.12 : 1;
     rows.push({ x, y, z, eye: y - 0.4, t: h < K.out && !big ? t + 2 : t, warm: K.warm, big, reach: big ? Math.min(60, r * 1.1) : K.reach * k, power: big ? 5 : K.power * k, open: r > 30, of: id });
   }
+  for (const x of WASH.xs) for (const z of WASH.zs) rows.push({ x, y: WASH.y, z, eye: WASH.y, t: 0.5, warm: WASH.warm, reach: WASH.reach, power: WASH.power, open: true, wash: true, face: x < 430 ? Math.PI / 2 : -Math.PI / 2 });
   /* where they hang close together each lights only what is near it: a square of the table holds eight */
-  for (const l of rows) if (!l.big) { let n = 0; for (const o of rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; if (n > 4) { l.reach *= n > 14 ? 0.62 : n > 8 ? 0.66 : 0.76; l.power *= n > 8 ? 1.5 : 1.15; } }
+  for (const l of rows) if (!l.big && !l.wash) { let n = 0; for (const o of rows) if (!o.wash && Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; if (n > 4) { l.reach *= n > 14 ? 0.62 : n > 8 ? 0.66 : 0.76; l.power *= n > 8 ? 1.5 : 1.15; } }
   return { rows, far };
 }
 /* a row for what of a house's front is lit near the street, at the middle of it. The one that sleeps last is its hour */
@@ -87,8 +91,8 @@ function build(g, zone) {
   G.on('built', (id, out) => {
     if (id !== 'coast' || made || !out || !out.made) return; const t0 = performance.now(), L = lampRows(out.made), W = windowRows(g.parent, L.rows), wet = [], rows = [...L.rows, ...W.rows];
     const table = lampTable(rows, solidIn(zone), false, LAY); made = { ...table, rows, lamps: L.rows.length, windows: W.rows.length, houses: W.houses, lit: W.lit };
-    for (const l of [...L.rows, ...L.far]) { const d = Math.min(P.riverD(l.x, l.z), P.inland(l.x, l.z)); if (l.y < 26 && d < 60 && !wet.some((o) => Math.abs(o.x - l.x) + Math.abs(o.z - l.z) < 7)) { let n = -1; for (const o of L.rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; wet.push({ x: l.x, y: l.y, z: l.z, k: 0.66 / (1 + Math.max(0, n) * 0.4) * (1 - 0.5 * Math.max(0, d) / 60), w: l.big ? 1.4 : 0.8, red: 0, t: l.t >= 2 ? l.t - 2 : l.t }); } }
-    made.water = lake(wet, null, 0, 2.2); made.water.name = 'coast:lamps:water'; made.sparks = sparks([...L.rows, ...L.far]); g.add(made.water, made.sparks); made.wet = wet.length; made.ms = Math.round(performance.now() - t0); LAMPS.made = made;
+    for (const l of [...L.rows, ...L.far]) if (!l.wash) { const d = Math.min(P.riverD(l.x, l.z), P.inland(l.x, l.z)); if (l.y < 26 && d < 60 && !wet.some((o) => Math.abs(o.x - l.x) + Math.abs(o.z - l.z) < 7)) { let n = -1; for (const o of L.rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; wet.push({ x: l.x, y: l.y, z: l.z, k: 0.66 / (1 + Math.max(0, n) * 0.4) * (1 - 0.5 * Math.max(0, d) / 60), w: l.big ? 1.4 : 0.8, red: 0, t: l.t >= 2 ? l.t - 2 : l.t }); } }
+    made.water = lake(wet, null, 0, 2.2); made.water.name = 'coast:lamps:water'; made.sparks = sparks([...L.rows.filter((l) => !l.wash), ...L.far]); g.add(made.water, made.sparks); made.wet = wet.length; made.ms = Math.round(performance.now() - t0); LAMPS.made = made;
   });
   const o = new THREE.Object3D(); o.name = 'coast:lamps:watch'; o.updateMatrixWorld = () => {
     const here = !!made && G.region === 'coast' && G.zone === 'coast', n = here ? U.uNight.value : 0, h = G.sky ? G.sky.hour : 12;
@@ -96,4 +100,12 @@ function build(g, zone) {
   }; g.add(o); return {};
 }
 
-export const LAMPS = { id: 'lamps', order: 26, replaces: [], build };
+export const LAMPS = { id: 'lamps', order: 26, replaces: [], build,
+  jumps(kit) {
+    const setup = () => { kit.leaper(200); kit.S.c.glide = true; };
+    return {
+      'coast-night': { name: 'The Gilded Coast by night: from the cliff', what: 'on the edge of the great cliff as the last light goes, with the capital lit up across the plain below: the main street, the palace on its bridge, the harbour. You have the glide: step off and fly down to it. Pass the time to one in the morning and most of its windows go dark', hour: 19.3, zone: 'coast', say: 'The city by night. Step off and glide down to it.', at: kit.facing(-650.5, -345, 430, -240), pitch: 0.16, setup },
+      'coast-avenue-night': { name: 'The Gilded Coast by night: the Avenue', what: 'on the capital’s main street after dark: its lamps light the paving, the trees, the arches of the houses, and you. The fountain and the palace are at its far end', hour: 20.2, zone: 'coast', say: 'Walk down the Avenue to the palace.', at: kit.facing(236, -404, 420, -404), setup },
+      'coast-midnight': { name: 'The Gilded Coast by night: half past one', what: 'on the gallery round the lantern at the top of the palace, at half past one in the morning. The old town and the canals below you are asleep, but for a window or two and the lamps by the water. Walk round the gallery to see the Avenue, whose lamps burn all night', hour: 1.5, zone: 'coast', say: 'The city asleep. Walk round for the Avenue.', at: kit.facing(444.5, -157.2, 400, 110), y: 110, pitch: 0.2, setup },
+    };
+  } };

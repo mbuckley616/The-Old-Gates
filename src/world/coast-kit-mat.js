@@ -106,7 +106,7 @@ export function farMaterial() {
         fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * awake(vWPos, mod(mod(floor(vWin.z + 0.5), 1021.0) * 37.0 + idx * 89.0, 224.0) / 224.0) * m;
       }
       vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
-      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.13 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * (uLampOn.z > 0.0 ? 0.25 + 0.75 * uLampOn.z : 1.0) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
+      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.13 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * (uLampOn.z > 0.0 ? 0.12 + 0.88 * awake(vWPos, 0.16) : 1.0) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
     }`,
     flight: 'outgoingLight += fEm;',
   });
