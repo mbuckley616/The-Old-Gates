@@ -95,7 +95,8 @@ export function rib(o) {
         /* cut back along the middle of each face, so that a rib reads as three lines of stone and not as one */
         for (const s of [-1, 1]) { const rm0 = ri + o.t * 0.62, rm1 = ro - o.t * 0.62; for (const [x0, x1, d] of [[ri, rm0, 0.1], [rm0, rm1, -0.22], [rm1, ro, 0.1]]) { if (!M.fine && d < 0) { M.plate(p(v0, a0, x0, s), p(v0, a0, x1, s), p(v1, a1, x1, s), p(v1, a1, x0, s), [s, 0, 0], 0, 0, 0.7); continue; } if (d > 0) M.plate(p(v0, a0, x0, s), p(v0, a0, x1, s), p(v1, a1, x1, s), p(v1, a1, x0, s), [s, 0, 0], 0.12, d); else { const f = (q) => [q[0] + s * d, q[1], q[2]], A = p(v0, a0, x0, s), B = p(v0, a0, x1, s), C = p(v1, a1, x1, s), D = p(v1, a1, x0, s); M.plate(f(A), f(B), f(C), f(D), [s, 0, 0], 0.05, 0.02, 0.62); M.plate(A, D, f(D), f(A), up, 0, 0, 0.6); M.plate(B, C, f(C), f(B), up.map((q) => -q), 0, 0, 0.6); } } }
         M.plate(p(v0, a0, ro, -1), p(v0, a0, ro, 1), p(v1, a1, ro, 1), p(v1, a1, ro, -1), up, 0.12, 0.06); M.plate(p(v0, a0, ri, -1), p(v0, a0, ri, 1), p(v1, a1, ri, 1), p(v1, a1, ri, -1), up.map((q) => -q), 0.12, 0.05, 0.75);
-        if (i === list.length - 1) M.plate(p(v1, a1, ri, -1), p(v1, a1, ri, 1), p(v1, a1, ro, 1), p(v1, a1, ro, -1), al, 0.14, 0.12); });
+        /* its two ends: no two stones stand quite in line, and without them the sky showed in the joints */
+        const last = i === list.length - 1; M.plate(p(v1, a1, ri, -1), p(v1, a1, ri, 1), p(v1, a1, ro, 1), p(v1, a1, ro, -1), al, 0.14, last ? 0.12 : 0, last ? 1 : 0.4); if (i) M.plate(p(v0, a0, ri, -1), p(v0, a0, ri, 1), p(v0, a0, ro, 1), p(v0, a0, ro, -1), al.map((q) => -q), 0.14, 0, 0.4); });
     },
     solid(zone, F) {
       const tan = Math.tan(o.end), a0 = Math.cos(o.end) * ri, k = Math.ceil((ro - a0) / 0.7), h = (ro - a0) / k, top = (a) => Math.min(o.c + Math.sqrt(Math.max(0, ro * ro - a * a)), o.c + a * tan) + 0.05;

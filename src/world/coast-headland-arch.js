@@ -103,7 +103,7 @@ function writing() {
       vec2 g = uv * 0.95, gc = floor(g), gf = fract(g); float r = texture2D(noiseTex, gc * 0.137).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g, r3 = texture2D(noiseTex, gc * 0.193 + 0.23).b;
       float glyph = step(0.16, gf.x) * step(gf.x, 0.84) * step(0.12, gf.y) * step(gf.y, 0.88) * step(0.2, r);
       glyph = min(1.0, glyph * (step(0.55, fract(r * 7.0 + gf.y * (1.0 + floor(r2 * 3.0)))) + step(abs(gf.x - 0.5), 0.07) * step(0.4, r2)));
-      float n = texture2D(noiseTex, uv * 0.21).g, few = smoothstep(0.56, 0.62, texture2D(noiseTex, vec2(uv.x * 0.004, uv.y * 0.021) + 0.37).r) * (0.35 + 0.65 * r3);   /* a stretch of the writing together, never a sign here and there: those read as windows with a lamp behind */
+      float n = texture2D(noiseTex, uv * 0.21).g, few = smoothstep(0.56, 0.62, texture2D(noiseTex, vec2(uv.x * 0.004, uv.y * 0.043) + 0.37).r) * (0.35 + 0.65 * r3);   /* a stretch of the writing together, never a sign here and there: those read as windows with a lamp behind */
       diffuseColor.rgb *= (0.78 + 0.3 * n) * mix(1.0, 0.34, glyph); kEm = vec3(1.0, 0.4, 0.07) * glyph * few * uLit * (1.0 + 0.3 * sin(uTime * 0.5 + r * 20.0));
     }`, flight: 'outgoingLight += kEm;' }));
 }
@@ -126,6 +126,8 @@ function growth(M) {
 
 export function buildArch(g, zone) {
   /* the four that stand off are set by the ground each stands on */
+  /* and a fallen one lies in the lowest ground under its corners, so that none hangs off the slope */
+  LOOSE.forEach((b, i) => { if (i < 3 || b[4] > 5) return; const c = Math.cos(b[6]), q = Math.sin(b[6]); let lo = 1e9; for (const e of [-1, 1]) for (const f of [-1, 1]) { const [x, z] = world(F, b[0] + e * b[3] * c + f * b[5] * q, b[2] - e * b[3] * q + f * b[5] * c); lo = Math.min(lo, heightAt(x, z)); } b[1] = lo - F.y + b[4] * 0.62; });
   for (const b of LOOSE) if (b[4] > 5) { const [x, z] = world(F, b[0], b[2]); b[1] = heightAt(x, z) - F.y + b[4] - 1.6; }
   const parts = [...tower(-1), ...tower(1), over(), ...RIBS.map(rib)], near = new Great(3714, true, F), far = new Great(3714, false, F), steps = new Great(3715, true, F), sign = new Great(3716, true, F); sign.surfAt = null;
   for (const M of [near, far]) { for (const p of parts) p.draw(M); head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }

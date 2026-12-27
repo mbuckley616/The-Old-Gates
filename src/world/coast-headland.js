@@ -14,7 +14,7 @@ import { rock } from './updraft.js';
 import { mapMark } from './mapmarks.js';
 import { buildArch, hill, HILL, LIT, litAt } from './coast-headland-arch.js';
 
-const N = { id: 'coast:headland:needle', x: NEEDLE.x, z: NEEDLE.z, top: 48, foot: 12.5, waist: 8.2, head: 14.5, crown: 14, sides: 17, long: 1.08, seed: 3714 }, GREYS = [0x9a958a, 0x9d988c, 0x969186, 0xa09b8f, 0x989388];
+const N = { id: 'coast:headland:needle', x: NEEDLE.x, z: NEEDLE.z, top: 48, foot: 12.5, waist: 8.2, head: 14.5, crown: 14, sides: 12, long: 1.08, seed: 3714 }, GREYS = [0x9a958a, 0x9d988c, 0x969186, 0xa09b8f, 0x989388];
 export const AIR = { id: 'coast-headland', zone: 'coast', region: 'coast', x: 753, z: -852, r: 18, tall: 100, floor: 0 };
 mapMark('coast', 'The old arch', RUIN.x, RUIN.z, 'stones', { side: 'w', small: true, at: 'at the old arch', near: 60 });
 
@@ -23,10 +23,12 @@ const PIT = [806, 886, -840, -760];
 function sunk(x, z, h) { return h > -13 && Math.hypot(x - N.x, z - N.z) < 38 ? -13 : h; }
 
 function needle(g, zone) {
-  const M = new Mesher(3714), R = rng('coast:headland:needle'), c = rock(M, zone, N, -13.5, GREYS, 1.6);
+  const M = new Mesher(3714), R = rng('coast:headland:needle');
+  /* one stone, not a quilt: at this size the tint a rock's faces differ by reads as squares, so they differ by their light alone */
+  M.ink = (hex, surf) => Mesher.prototype.ink.call(M, hex, surf, 0.035); const c = rock(M, zone, N, -13.5, GREYS, 1.6); delete M.ink;
   /* thrift and long grass on its head, and blocks awash at its foot */
   for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = c.r * Math.sqrt(R()) * 0.93, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; M.at(x, c.top, z, R() * 3).ink(i % 3 ? [0x7d8a4a, 0x6c7d40, 0x8a9152][i % 3] : 0xcf90a6, SURF.cloth, 0.2); const h = i % 3 ? R.range(0.25, 0.6) : R.range(0.16, 0.26), w = i % 3 ? 0.1 : 0.16; for (const t of [0, 1.57]) { const dx = Math.cos(t) * w, dz = Math.sin(t) * w; M.tri([-dx, 0, -dz], [dx, 0, dz], [0.08, h, 0], 0.6, 0.6, 1.1).tri([dx, 0, dz], [-dx, 0, -dz], [0.08, h, 0], 0.6, 0.6, 1.1); } }
-  for (let i = 0; i < 8; i++) { const a = i * 0.8 + R.range(-0.2, 0.2), r = N.foot + R.range(1, 6), s = R.range(1.1, 2.4), x = N.x + Math.cos(a) * r, z = N.z + Math.sin(a) * r, yaw = R.range(0, 3), t = R.range(0.2, 1.3), hx = s * R.range(1, 1.4); M.at(x, 0, z, yaw).ink(GREYS[i % 5], SURF.plaster, 0.2).box(0, t - 4, 0, hx, 4, s, 0, 0.5); zone.box(x, z, hx, s, yaw, -8, t - 0.02); zone.floor(x, z, hx, s, yaw, t); }
+  for (let i = 0; i < 8; i++) { const a = i * 0.8 + R.range(-0.2, 0.2), r = N.foot + R.range(5.5, 9), s = R.range(1.1, 2.4), x = N.x + Math.cos(a) * r, z = N.z + Math.sin(a) * r, yaw = R.range(0, 3), t = R.range(0.2, 1.3), hx = s * R.range(1, 1.4); M.at(x, 0, z, yaw).ink(GREYS[i % 5], SURF.plaster, 0.2).box(0, t - 4, 0, hx, 4, s, 0, 0.5); zone.box(x, z, hx, s, yaw, -8, t - 0.02); zone.floor(x, z, hx, s, yaw, t); }
   g.add(M.mesh('coast:headland:needle')); return { id: 'coast:headland:needle', x: c.x + 3.2, z: c.z + 2.4, yaw: 1.05, reach: 3 };
 }
 export const HEADLAND = {
@@ -44,7 +46,7 @@ export const HEADLAND = {
     const setup = () => { glider(200); S.c.glide = true; };
     return {
       'coast-headland': { name: 'The Gilded Coast: the arch on the headland', what: 'on the grass before a broken arch fifty metres tall, on a cliff over the sea, as the sun goes down. There is a way up it, over the hill on its left. A few of its old signs are lit at this hour', hour: 18.2, zone: 'coast', say: 'There is a way up it, on the left.', at: facing(634, -862, 690, -884), pitch: -0.12, setup },
-      'coast-needle': { name: 'The Gilded Coast: the cliff before the needle', what: 'on the cliff’s edge below the arch, by a column of rising air, on a clear afternoon. A rock stands out in the sea with a chest on its head, and only a glide reaches it. The glide is yours', hour: 15.5, zone: 'coast', say: 'Jump, hold jump to glide, and let the air lift you.', at: facing(732, -868, 846, -800), setup },
+      'coast-needle': { name: 'The Gilded Coast: the cliff before the needle', what: 'on the cliff’s edge below the arch, by a column of rising air, on a clear afternoon. A rock stands out in the sea with a chest on its head, and only a glide reaches it. The glide is yours', hour: 15.5, zone: 'coast', say: 'Jump, hold jump to glide, and let the air lift you.', at: facing(732, -868, 846, -822), setup },
     };
   },
 };
