@@ -62,7 +62,7 @@ export const LV = {
   /* one who is in the air: how long it leaves them after they leave the stone, how long between one thing and the next; a stoop's warning, its pace and how near is a hit */
   air: { wait: 2.2, gap: 3.2, v: [13, 27], tell: 1.0, stoop: 21, r: 1.75 }, ball: { tell: 1.0, v: 20, r: 1.15, burst: 2.3, from: 12 }, gout: { r: 9, rise: 17, tall: 38, secs: 5.5 } /* the air it blows up under a glider */,
   over: { fling: 9, up: 8.6, mp: 24 } /* thrown over a rail, for one who has the glide and this much to glide on */,
-  sting: { at: 16, ebb: 0.8, v: 25 } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
+  sting: { at: 20, ebb: 0.8, v: 25, gap: 14 /* seconds, from one such dive to the next */ } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
 };
 const DIVE = { name: 'lv_dive', dmg: 1.9, post: 3, big: true, parry: false, stop: 0.12 }, TAIL = { name: 'lv_tail', dmg: 1.35, post: 2.2, big: true, parry: false, stop: 0.09 }, GUST = { name: 'lv_gust', dmg: 0.75, post: 1, unblockable: true, parry: false, stop: 0.04 }, SHRUG = { name: 'lv_shrug', dmg: 1.1, post: 2, big: true, unblockable: true, parry: false, stop: 0.08 }, RISE = { name: 'lv_rise', dmg: 0.8, post: 2, big: true, unblockable: true, parry: false, stop: 0.06 };
 const STOOP = { name: 'lv_stoop', dmg: 1.05, post: 1, unblockable: true, parry: false, stop: 0.1 }, BALL = { name: 'lv_ball', dmg: 1.1, post: 2, big: true, parry: false, stop: 0.08 };
@@ -219,7 +219,7 @@ function hush(f) { const e = f.lv; for (const l of [...(e.rim || []), ...(e.up ?
 function windUp(f, on) { const e = f.lv; if (on && !e.up) { e.up = { id: 'leviathan:up', zone: 'gate', room: true, air: true, x: 0, z: -180, r: 13, base: -4, tall: 17, rise: 13, core: 0.85, hold: 20 }; LIFTS.push(e.up); } else if (!on && e.up) { const i = LIFTS.indexOf(e.up); if (i >= 0) LIFTS.splice(i, 1); e.up = null; } }
 
 // ---- its mind
-const fresh = () => ({ state: 'idle', t: 0, did: false, said: false, n: 0, laps: 0, v: 5, rest: 0, last: null, falls: 0, lowAt: 0, sail: new Array(SAILS).fill(LV.sail), torn: new Array(SAILS).fill(0), pass: null, way: null, s: 0, blow: 0, pressed: 0, felt: 0, windT: 0, windA: 0, callT: 0, away: 0, inPass: 0, shrugT: 0, bend: 0, u0: 0, part: 'bone', partT: -1, pick: -1, pickT: -9, hx: 0, hy: 0, hz: 0, held: null, over: null, al: false, offT: -9, landT: -9, nextAir: 0, airK: 'stoop', airHit: false, plan: 0, balls: [], gout: null, goutT: 0, sting: 0, stung: false, strip: null, fallS: 1 });
+const fresh = () => ({ state: 'idle', t: 0, did: false, said: false, n: 0, laps: 0, v: 5, rest: 0, last: null, falls: 0, lowAt: 0, sail: new Array(SAILS).fill(LV.sail), torn: new Array(SAILS).fill(0), pass: null, way: null, s: 0, blow: 0, pressed: 0, felt: 0, windT: 0, windA: 0, callT: 0, away: 0, inPass: 0, shrugT: 0, bend: 0, u0: 0, part: 'bone', partT: -1, pick: -1, pickT: -9, hx: 0, hy: 0, hz: 0, held: null, over: null, al: false, offT: -9, landT: -9, nextAir: 0, airK: 'stoop', airHit: false, plan: 0, balls: [], gout: null, goutT: 0, sting: 0, stung: false, stungT: -99, strip: null, fallS: 1 });
 const open = (f) => { const s = f.lv.state; return s === 'down' || (s === 'fall' && f.lv.landed); };
 /* it has come for whoever was shooting at it, and hangs before them with its mouth wide: its skull is laid bare for so long */
 const gaping = (f) => { const e = f.lv, P = e.pass; return e.state === 'dive' && !e.did && !!P && P.sting; };
@@ -306,7 +306,7 @@ export function mind(f, dt, tg) {
   if (air && !e.al) { e.al = true; e.offT = G.t; e.airHit = false; e.airK = 'stoop'; e.nextAir = Math.max(e.nextAir, G.t + LV.air.wait); } else if (!air && e.al && (!tg || tg.grounded)) { e.al = false; e.landT = G.t; }
   if (air && inHall(tg) && G.t - e.offT > 0.5 && (['round', 'run', 'near', 'aim', 'call', 'tail', 'gust', 'glide', 'rush'].includes(e.state) || (e.state === 'dive' && (!e.did || e.pass.D < -4)))) { if (e.state === 'near' || e.state === 'aim') say('lv_moan', e.head, 0.6); hunt(f); }
   /* shot at, and shot at: it leaves whatever it was about and comes for them */
-  e.sting = Math.max(0, e.sting - LV.sting.ebb * dt); if (e.sting > LV.sting.at && !e.stung && !busy(e) && !(e.state === 'dive' && !e.did) && !(P && P.sting)) { e.stung = true; say('lv_wrath', e.head, 1); }
+  e.sting = Math.max(0, e.sting - LV.sting.ebb * dt); if (e.sting > LV.sting.at && G.t - e.stungT > LV.sting.gap && !e.stung && !busy(e) && !(e.state === 'dive' && !e.did) && !(P && P.sting)) { e.stung = true; say('lv_wrath', e.head, 1); }
   if (e.stung && tg && inHall(tg) && !air && (['round', 'run', 'rush', 'aim'].includes(e.state) || (e.state === 'near' && P.k !== 'dive'))) { choose(f, tg); return true; }
   if (e.state === 'round') { pace(e, held(e, LV.lap.v * Math.min(q, 1.25) * (0.75 + 0.25 * sails(e) / SAILS)), dt, 22); if (along(e, dt)) { e.rest = 0; choose(f, tg); } }
   else if (e.state === 'run') { pace(e, held(e, LV.run.v * Math.min(q, 1.2) * (0.8 + 0.2 * sails(e) / SAILS)), dt, 22); if (along(e, dt)) { e.rest = 0; if (!tg || !inHall(tg) || roll(f, 'by')() > LV.run.by || !comeIn(f, tg, 'rush')) choose(f, tg); } }
@@ -316,7 +316,7 @@ export function mind(f, dt, tg) {
   } else if (e.state === 'rush') { /* low over you at its full pace, and gone: it does nothing, but you feel it go by */
     pace(e, LV.rush.v, dt, 20); const D0 = P.D ?? 9; ride(f, tg, dt); if (D0 > 9 && P.D <= 9) say('lv_dive', e.head, 1); if (D0 > 0 && P.D <= 0 && tg && !air) { G.cam?.shake(0.45); if (tg.grounded && !tg.down) { tg.vel.x += P.dx * 3; tg.vel.z += P.dz * 3; } } if (P.D < P.end) after(f, tg);
   } else if (e.state === 'dive') {
-    const T = LV.dive.tell / q; if (!e.said) { e.said = true; say('lv_draw', e.head, 1); if (P.sting) e.sting = 0; }
+    const T = LV.dive.tell / q; if (!e.said) { e.said = true; say('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
     if (e.t < T) pace(e, 0.9, dt, 34); else { if (!e.did) { e.did = true; say('lv_dive', e.head, 1); e.hit = new Set(); } pace(e, P.D > -2.5 ? LV.dive.v * q : P.D > -13 ? LV.dive.slow : 8, dt, P.D > -2.5 ? LV.dive.acc : 60); }
     ride(f, tg, dt); if (e.did && e.v > 9) for (const o of marks(f)) { if (e.hit.has(o)) continue; const h = e.body.nose; const d = Math.min(Math.hypot(o.pos.x - h.x, o.pos.z - h.z), Math.hypot(o.pos.x - e.head.x, o.pos.z - e.head.z)); if (d < LV.dive.r && o.pos.y < e.head.y + 0.9 && o.pos.y + o.height > e.head.y - 0.95) { e.hit.add(o); hits(f, o, DIVE, o.pos.x, o.pos.y + 1.1, o.pos.z, o.pos.x - P.dx * 2 - (o.pos.x - e.head.x) * 0.5, o.pos.z - P.dz * 2 - (o.pos.z - e.head.z) * 0.5, OVER, true); } }
     if (P.D < P.end) after(f, tg);
