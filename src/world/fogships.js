@@ -101,7 +101,7 @@ export const SHIPS = [
       h.cask(-2.4, -2.6, 2.2, 0.8, 0x7a4c30).cask(-2.6, -1.7, 2.2, 0.8, 0x7a4c30).block(0.8, -2.4, 0.9, 1.0, 2.2, 0.4); M.ink(0x3a281c, SURF.wood).box(-0.8, 3.15, 2.58, 0.5, 0.9, 0.05);
       row.lamp = h.lamp(2.4, 6.6, 4.6, 1.7);
     } },
-  { id: 'hulk', n: 8, x: -4.9, z: -33, yaw: 0, heavy: 1.5, nets: [[-1, 0.8], [1, 0.8]],   /* a hull and no more: her deck is gone, and her hold is walked through under her ribs */
+  { id: 'hulk', n: 8, x: -4.9, z: -33, yaw: 0, heavy: 1.5, nets: [[-1, -0.82], [1, 0.8]],   /* a hull and no more: her deck is gone, and her hold is walked through under her ribs */
     s: { L: 26, B: 7.6, fore: [2.8, 0.6], aft: 0.7, decks: [[-1, 1, 3.7]], rail: 0.7, curl: [0.7, 0.5, 4], keel: 1.9, n: 8, weed: 0.9, frame: 0.95, hollow: [-0.7, 0.62, 0.72], breach: [1, -0.21, -0.03, 2.9], ink: { hull: 0x64604e, dark: 0x45412f, wet: 0x2b3322, band: 0x5a5645, deck: 0x5c5644, cap: 0x4a4634, inside: 0x4d4937 } },
     fit(M, D, h, row) {
       const b = D.body; M.ink(0x4a4634, SURF.wood, 0.14); for (const z of [-7.6, -5.4, -3.2, -0.6, 1.6, 7.2]) { const w = h.half(z / 13) - 0.12, half_ = z === -3.2 || z === 1.6; M.ink(0x4a4634, SURF.wood, 0.14); if (half_) { beam(M, [-w, 3.55, z], [-w * 0.25, 3.5, z], 0.13, 0.15); spar(M, [-w * 0.25, 3.5, z], [-w * 0.05, 3.42, z + 0.05], 0.14, 0.02, 5); } else beam(M, [-w, 3.55, z], [w, 3.55, z], 0.13, 0.15); }

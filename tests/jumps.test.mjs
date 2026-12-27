@@ -102,6 +102,20 @@ try {
   });
   t.check('the lighthouse at sea is climbed from its quay to its lamp on foot and by jumps, unhurt; the lamp is lit once by hand and for good; the leap from the top is into deep water; and the ship is brought to whoever wakes there', !light.stuck.length && light.high > 36 && light.hurt <= 0 && light.leap && light.dark && light.ask === 'Light the lamp' && light.lit && light.once && light.ship < 60, JSON.stringify(light));
 
+  /* the fog that stays (Session 3817): its eleven ships walked by somebody with no power, in to the chest and back to their own by the other way, unhurt and dry; the plank behind them gone; and out of the water by a net on each ship that has one */
+  const fog = await page.evaluate(() => {
+    G.jump('sea-fog-first'); G.run(90, 1 / 30); const p = G.player, o = { stuck: [], wet: 0, hurt: 0, nets: [] };
+    const to = (x, z, leap, r = 0.45, secs = 9) => { let up = false; G.hold('forward', true); for (let i = 0; i < secs * 30; i++) { const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.hypot(dx, dz); if (d < r && p.mode === 'move' && p.grounded) break; G.cam.yaw = Math.atan2(-dx, -dz); if (leap && !up && p.grounded && d < leap) { G.tap('jump'); up = true; } G.run(1, 1 / 30); o.wet = Math.max(o.wet, p.wet); } G.hold('forward', false); G.run(6, 1 / 30); return Math.hypot(x - p.pos.x, z - p.pos.z) < r + 0.6; };
+    const go = (l) => { for (const [n, x, z, leap] of l) if (!to(x, z, leap)) { o.stuck.push(n + ':' + p.pos.toArray().map((v) => v.toFixed(1))); return; } };
+    go([['1', 20.6, 17], ['2', 16.4, 16.9], ['net', 13.8, 19], ['3', 10, 19], ['mast', 9.4, 17.1], ['5', -8.4, 17.1], ['plank', -9.8, 13.2], ['6', -18.6, 13.2], ['6b', -19.4, 11], ['6c', -19.6, 5], ['bridge', -21.4, -1.6], ['7', -16.9, -15.2], ['7a', -15.5, -18.8], ['7b', -13, -19.6], ['7c', -15.6, -25.2], ['7d', -16.7, -25.6], ['7e', -16.7, -29.4], ['7f', -13.6, -30.6], ['yard', -13.2, -29.9, 3], ['yard2', -6, -29.9], ['8', -4.6, -31.6], ['gap', -2.8, -34.6], ['9', 4.4, -34.6], ['9b', 5, -30], ['sling', 7.6, -25], ['10', 17.6, -25], ['10b', 18, -14], ['port', 16.9, -4.5], ['11', 12.6, -4.5], ['11b', 7, -6.4], ['11c', 2, -6.4], ['11d', -0.8, -5.2]]);
+    G.run(30, 1 / 30); o.ask = G.prompt && G.prompt.label; o.gone = !!G.S.w.flags['fog:plank'] && !G.fog.plank.d.on;
+    if (!o.stuck.length) go([['11e', 2, -6.4], ['11f', 6.6, -5.6], ['boom0', 8.2, -5.6], ['boom', 8.2, -2.6, 2.4], ['boom2', 8.2, 11.6], ['3b', 8.2, 13.6], ['3c', 8.6, 14.6], ['3d', 9.9, 18], ['2b', 15, 19], ['2c', 16.4, 16.9], ['1b', 21.2, 16.9], ['1c', 25.6, 17.6], ['own', 31.5, 17.6, 5.7]]);
+    o.home = p.deck === G.sail.ship.deck; o.dry = o.wet < 0.3; o.hurt = p.hpMax - p.hp;
+    for (const s of G.fog.ships) { const u = s.row.ups[0]; if (!u) continue; const w = s.d.world(u.x + u.e * 1.3, -1, u.z).clone(), q = s.d.world(u.in, 0, u.z).clone(); p.pos.set(w.x, -1.1, w.z); p.vel.set(0, 0, 0); p.grounded = false; G.run(10, 1 / 30); to(q.x, q.z, 0, 0.9, 7); G.run(30, 1 / 30); const on = G.fog.on(p.pos); if (!on || on.row !== s.row) o.nets.push(s.row.id); }
+    for (const f of ['ship', 'sea', 'fog:plank']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); o.after = !!G.music; return o;
+  });
+  t.check('the eleven ships in the fog are walked in to the chest and back by another way, on foot, dry and unhurt; the plank behind goes; and a net brings a swimmer up onto each', !fog.stuck.length && fog.dry && fog.hurt <= 0 && fog.ask === 'Open the chest' && fog.gone && fog.home && !fog.nets.length && !fog.after, JSON.stringify(fog));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */

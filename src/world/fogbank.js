@@ -150,7 +150,7 @@ export const Fog = {
   /* ---------------- the ways up out of the water ---------------- */
   /* the net at whose foot a body is: in the water, or on what lies alongside and is a good deal lower */
   net(p) {
-    const wet = p.wet > 0.6; let best = null, bd = 1e9; for (const s of this.ships) { if (s.d.far(p.pos.x, p.pos.z)) continue; const l = s.d.local(p.pos, _c); for (const u of s.row.ups) { const out = (l.x - u.x) * u.e, along = Math.abs(l.z - u.z); if (out < -0.5 || out > (wet ? 2 : 2.45) || along > 1.7 || (!wet && l.y > u.top - 1.2)) continue; const d = Math.abs(out) + along; if (d < bd) { bd = d; best = { s, u }; } } } return best;
+    const wet = p.wet > 0.6; let best = null, bd = 1e9; for (const s of this.ships) { if (s.d.far(p.pos.x, p.pos.z)) continue; const l = s.d.local(p.pos, _c); for (const u of s.row.ups) { const out = (l.x - u.x) * u.e, along = Math.abs(l.z - u.z); if (out < -0.5 || out > (wet ? 2 : 3.3) || along > 1.7 || (!wet && l.y > u.top - 1.2)) continue; const d = Math.abs(out) + along; if (d < bd) { bd = d; best = { s, u }; } } } return best;
   },
   prompt() {
     const p = G.player; if (!this.pinned || p.mode !== 'move' || p.down || p.act || p.dead || this.up) return null;
@@ -163,7 +163,7 @@ export const Fog = {
     const p = G.player, mv = this.mv || (this.mv = [0, 0]); if (p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.6 || p.grounded) || G.paused || !G.control || !Input.move(mv)) { this.push = 0; return; } const n = this.net(p); if (!n) { this.push = 0; return; }
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], a = n.s.row.yaw, into = -n.u.e * (wx * Math.cos(a) - wz * Math.sin(a)), l = n.s.d.local(p.pos, _c), W = this.stood || (this.stood = [0, 0]), still = Math.hypot(p.pos.x - W[0], p.pos.z - W[1]) < 1.3 * dt; W[0] = p.pos.x; W[1] = p.pos.z; this.push = into > 0.5 && Math.abs(l.z - n.u.z) < 1.15 && (still || p.wet > 0.6) ? this.push + dt : 0;   /* (brought up against something: his speed says nothing of that) */ if (this.push > (p.wet > 0.6 ? 0.33 : 0.45)) { this.push = 0; this.climb(n); }
   },
-  climb({ s, u }) { const p = G.player; this.up = { s, u, at: 0 }; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = s.row.yaw + u.e * Math.PI / 2; const w = s.d.world(u.x + u.e * 0.42, 0, u.z, _c), y = Math.max(p.pos.y, s.y - 1.1); if (p.wet > 0.4) say('step_water', p.pos, 0.8); this.pull(w.x, p.pos.y + 0.02 < y ? y : p.pos.y + 0.12, w.z, 0.4); },
+  climb({ s, u }) { const p = G.player; this.up = { s, u, at: 0 }; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = s.row.yaw + u.e * Math.PI / 2; const w = s.d.world(u.x + u.e * 0.42, 0, u.z, _c), y = Math.max(p.pos.y, s.y - 1.1); if (p.wet > 0.4) say('step_water', p.pos, 0.8); this.pull(w.x, p.pos.y + 0.02 < y ? y : p.pos.y + 0.12, w.z, 0.3 + 0.11 * Math.hypot(w.x - p.pos.x, w.z - p.pos.z)); },
   pull(x, y, z, secs) { const p = G.player; p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs }; },
   climbing() {
     const c = this.up, p = G.player; if (p.dead || p.down) { this.up = null; return; } if (p.mode === 'mantle') return;
