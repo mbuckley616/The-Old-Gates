@@ -68,8 +68,13 @@ function basinMaterial() {
         float jy = min(f.y, 1.0 - f.y) * sz.y, jx = min(f.x, 1.0 - f.x) * sz.x, w = 0.012 + 0.016 * smoothstep(0.4, 0.8, n2), j = max(1.0 - smoothstep(w, w + fw.y + 0.012, jy), 1.0 - smoothstep(w * 0.8, w * 0.8 + fw.x + 0.01, jx)) * near;
         c *= mix(1.0, 0.82 + 0.34 * tone, 0.35 + 0.65 * near) * (0.9 + 0.2 * n3); c = mix(c, c * vec3(1.05, 0.95, 0.78), smoothstep(0.55, 0.8, alt) * 0.6); c *= 1.0 - 0.38 * j; c *= 1.0 + 0.1 * near * (1.0 - lie) * smoothstep(0.75, 0.95, f.y);
         c = mix(c, c * vec3(0.84, 0.78, 0.66), smoothstep(0.48, 0.8, lie > 0.5 ? n1 : texture2D(noiseTex, vec2(uv.x * 0.32, uv.y * 0.025)).r) * 0.55);
-        /* the tide's mark, and the weed under it */
-        float up = wp.y + (n2 - 0.5) * 0.5; c = mix(c, c * vec3(0.58, 0.56, 0.44), 1.0 - smoothstep(0.35, 0.8, up)); c = mix(c, vec3(0.07, 0.09, 0.035) * (0.6 + 0.8 * n3), (1.0 - smoothstep(-0.05, 0.22, up)) * 0.75);
+        /* the tide's mark, a dark line and the green over it, running down out of the joints; the weed under it; and flags that never dry */
+        float run = texture2D(noiseTex, vec2(uv.x * 0.55, uv.y * 0.04 + 0.4)).r, up = wp.y + (n2 - 0.5) * 0.5, wall = 1.0 - lie, low = 1.0 - smoothstep(4.0, 7.0, wp.y);
+        c = mix(c, c * vec3(0.72, 0.74, 0.6), wall * low * smoothstep(0.42, 0.72, run) * 0.75);
+        c = mix(c, vec3(0.15, 0.2, 0.07) * (0.7 + 0.6 * n3), wall * (1.0 - smoothstep(0.35, 1.0 + run * 1.3, up)) * (0.35 + 0.5 * smoothstep(0.35, 0.65, n2)));
+        c = mix(c, vec3(0.05, 0.055, 0.035), (1.0 - smoothstep(0.03, 0.12, abs(up - 0.42))) * 0.55 * wall);
+        c = mix(c, vec3(0.06, 0.085, 0.03) * (0.6 + 0.8 * n3), (1.0 - smoothstep(0.0, 0.34, up)) * 0.88);
+        c = mix(c, c * vec3(0.6, 0.6, 0.56), lie * (1.0 - smoothstep(3.2, 3.6, wp.y)) * smoothstep(0.44, 0.62, n1 * 0.6 + n2 * 0.4) * 0.8);
       }
       else if (id == 4.0) { float gr = texture2D(noiseTex, lie > 0.5 ? vec2(uv.x * 0.2, uv.y * 2.2) : vec2(uv.x * 2.2, uv.y * 0.16)).g; c *= 0.74 + 0.42 * gr; }
       else if (id == 5.0) { kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * 2.2; c *= 0.5; }

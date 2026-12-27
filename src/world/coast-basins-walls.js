@@ -26,7 +26,7 @@ function quay(M, R, p, q, o = {}) {
 }
 /* stone bollards and iron rings along a quay, `every` metres */
 function moorings(M, R, p, q, every = 9) {
-  const l = along(M, p, q); for (let x = every * (0.4 + R() * 0.3); x < l - 2; x += every * (0.85 + R() * 0.3)) { M.ink(0xb9a884, S.plain, 0.1).cyl(x, TOP, -0.55, 0.2, 0.17, 0.52, 7, true, false).drum(x, TOP + 0.52, -0.55, 0.23, 0.14, 0.13, 7); M.ink(C.iron).box(x + 1.7, 1.7, 0.05, 0.05, 0.05, 0.05).box(x + 1.7, 1.5, 0.08, 0.17, 0.025, 0.02).box(x + 1.55, 1.6, 0.08, 0.02, 0.12, 0.02).box(x + 1.85, 1.6, 0.08, 0.02, 0.12, 0.02); }
+  const l = along(M, p, q); for (let x = every * (0.4 + R() * 0.3); x < l - 2; x += every * (0.85 + R() * 0.3)) { M.ink(0xb9a884, S.plain, 0.1).cyl(x, TOP, -0.55, 0.2, 0.17, 0.52, 7, true, false).drum(x, TOP + 0.52, -0.55, 0.23, 0.14, 0.13, 7); M.ink(0xa88a62, S.plain, 0.12).quad([x + 1.63, 0.55 + R() * 0.3, 0.012], [x + 1.75, 0.5 + R() * 0.3, 0.012], [x + 1.88, 1.52, 0.012], [x + 1.54, 1.52, 0.012], 0.9, 0.9, 1, 1); M.ink(C.iron).box(x + 1.7, 1.7, 0.05, 0.05, 0.05, 0.05).box(x + 1.7, 1.5, 0.08, 0.17, 0.025, 0.02).box(x + 1.55, 1.6, 0.08, 0.02, 0.12, 0.02).box(x + 1.85, 1.6, 0.08, 0.02, 0.12, 0.02); }
 }
 /* rungs up a wall, `x` along it */
 function rungs(M, p, q, x, y = TOP) {

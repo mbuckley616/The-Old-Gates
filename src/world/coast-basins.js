@@ -11,8 +11,10 @@ import { BOX, ground, WATER, shoreD } from './coast-basins-plan.js';
 import { quays, bluff, bridges, vault } from './coast-basins-walls.js';
 import { houses } from './coast-basins-houses.js';
 import { moored, sailing } from './coast-basins-boats.js';
-import { life, hoard, CHEST, WALK } from './coast-basins-life.js';
+import { life, hoard, CHEST, WALK, SHED, STEAM } from './coast-basins-life.js';
 import { tick } from './coast-basins-tick.js';
+import { pave } from './coast-paving.js';
+import { STREETS } from './coast-plan.js';
 import { gloomVolume } from '../render/gloom.js';
 import { under } from './under.js';
 import { shelter } from './shelter.js';
@@ -34,6 +36,21 @@ function glints(g, lit) {
   const rows = lit.filter((l) => !(l[1] < TOP)).map((l) => ({ x: l[0], y: l[1], z: l[2], k: 0.75, w: 0.55, red: 0, t: -1 })), m = lake(rows, () => (G.sky ? G.sky.hour : 12)); m.name = 'coast:basins:glints';
   m.onBeforeRender = () => { m.material.uniforms.uLake.value = 0; }; m.frustumCulled = true; m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 60; g.add(m);
 }
+/* between its walls the water is darker and greener than the sea outside: a sheet laid over it that takes from its colour, and
+   takes nothing by the time it is out of the mouths */
+function murk(g) {
+  const pos = [], col = [], K = [0.5, 0.66, 0.54], put = (x0, x1, z0, z1, a, b) => { for (const [x, z, k] of [[x0, z0, a], [x0, z1, a], [x1, z0, b], [x1, z0, b], [x0, z1, a], [x1, z1, b]]) { pos.push(x, 0.07, z); col.push(...K.map((v) => 1 + (v - 1) * k)); } };
+  for (const c of [WATER.c1, WATER.c2, WATER.c3]) { put(520, 646, c[2] - 0.4, c[3] + 0.4, 1, 1); put(646, 692, c[2] - 0.4, c[3] + 0.4, 1, 0); } const x = WATER.cross, b = WATER.pool; put(x[0] - 0.4, 520, x[2] - 0.4, x[3] + 0.4, 1, 1); for (const [p, q] of [[70.4, 127.6], [144.4, 201.6]]) put(520, 520.4, p, q, 1, 1); put(b[0] - 0.4, b[1] + 0.4, 144.4, b[3] + 0.4, 1, 1);
+  const G0 = new THREE.BufferGeometry(); G0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G0.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(G0, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.MultiplyBlending })); m.name = 'coast:basins:murk'; m.renderOrder = 5.5; g.add(m);
+}
+/* the streets, in setts: the plan's four, then the ways between and round the houses. The quays' own flags are the walls' */
+function streets(g, zone) {
+  pave(g, zone, { id: 'basins', kind: 'sett', within: [480, 700, -30, 290], ways: [{ pts: [[524.2, 246.5], [488, 246.5]], wide: 7.9 }, ...STREETS.basins,
+    { poly: [[493.2, -1.2], [510, -1.2], [540, 4.8], [570, 11.8], [600, 18.8], [628, 25.4], [637, 28.4], [643.6, 39], [648.2, 50], [493.2, 50]] }, { box: [493.2, 500, 50, 222.2] },
+    { poly: [[524, 74], [651.6, 74], [654.6, 92], [655.6, 124], [524, 124]] }, { poly: [[524, 148], [655.6, 148], [656.4, 198], [524, 198]] }, { poly: [[493.2, 222], [656.5, 222], [657.4, 256.6], [493.2, 257.6]] }],
+    cut: [{ box: [582, 622, 146, 170] }, { box: [571.9, 588.1, 184.9, 199] }] });
+}
 let OUT = null;
 /* what other pieces may ask of this one: the shut doors under signs (piece 20) */
 export const doors = () => (OUT ? OUT.doors : []);
@@ -52,9 +69,10 @@ export const BASINS = {
     const H = houses(g, zone), lit = [...H.lit];
     const F = new Build(3725, zone); moored(F); add(F, 'boats', [585, 3, 136, 420]); sailing(g);
     const L = new Build(3726, zone); OUT = life(L, H.all); lit.push(...OUT.lit); hoard(L, lit); add(L, 'life', [585, 3, 150, 330]);
-    dark(); glints(g, OUT.lit);
+    dark(); murk(g); streets(g, zone); glints(g, OUT.lit);
+    shelter({ id: 'coast:basins:shed', zone: 'coast', kind: 'wood', x: SHED.x, z: SHED.z, yaw: 0, hx: SHED.hx + 0.4, hz: SHED.hz + 0.5, top: TOP + SHED.h, rise: 1.7, open: true });
     { const w = new THREE.Mesh(new THREE.PlaneGeometry(V.x1 - V.x0, V.z1 - V.lz - 0.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050e12, transparent: true, opacity: 0.86, depthWrite: false })); w.name = 'coast:basins:dark'; w.renderOrder = 5; w.position.set(0, 0, 0); w.geometry.translate(V.mx, 0.07, (V.lz + V.z1 - 0.4) / 2); near(g, w, V.mx, 1, 200, 70); }   /* no day reaches the water in there */
-    return { lit, chests: [{ ...CHEST, up: V.ledge - TOP }], fires: [{ x: 581.2, y: 1.66, z: 191.2, glow: true, dark: 1, r: 0.2, reach: 8, color: [1, 0.6, 0.26] }] };
+    return { lit, smokes: [{ x: SHED.x + 3.5, y: TOP + 5.9, z: SHED.z - 2.75, k: 0.8 }, { x: STEAM.x - 4.6, y: TOP + 1.3, z: STEAM.z, k: 0.5 }], chests: [{ ...CHEST, up: V.ledge - TOP }], fires: [{ x: 581.2, y: 1.66, z: 191.2, glow: true, dark: 1, r: 0.2, reach: 8, color: [1, 0.6, 0.26] }] };
   },
   tick,
   life: () => ({ flocks: [{ x: 600, z: 120, y: 22, r: 60, n: 9, kind: 1 }, { x: 668, z: 230, y: 9, r: 22, n: 4, kind: 1 }], herons: [{ x: 657, z: 288 }] }),

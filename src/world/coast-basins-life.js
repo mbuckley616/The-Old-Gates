@@ -97,11 +97,11 @@ function ropewalk(M) {
 export const GATES = [[538, 541.4], [618, 624]];
 function yardLitter(M) {
   const R = M.R, ashore = (x, z, yaw, o) => { M.at(x, TOP + 0.95, z, yaw); hull(M, { sheer: 0.35, deck: 0.3, ...o }, R); M.at(x, TOP, z, yaw).ink(C.wood2, S.wood, 0.08); for (const k of [-0.5, 0.5]) M.box(0, 0.12, k * o.len / 2, o.beam * 0.5, 0.12, 0.13); for (const k of [-0.25, 0.3]) for (const w of [-1, 1]) M.bar([w * o.beam * 0.62, 0, k * o.len], [w * o.beam * 0.42, 1.05, k * o.len], 0.06); };
-  ashore(533, 263, 0.35, { len: 6.4, beam: 1.9, band: 0x4f7488 }); ashore(541.5, 266.5, 0.2, { len: 7.4, beam: 2.1, band: 0xa8432f }); ashore(646, 268.5, 1.35, { len: 6.8, beam: 2, band: 0x5e7a4e });
+  ashore(533, 263, 0.35, { len: 6.4, beam: 1.9, band: 0x4f7488 }); ashore(541.5, 266.5, 0.2, { len: 7.4, beam: 2.1, band: 0xa8432f }); ashore(648, 280, 1.35, { len: 6.8, beam: 2, band: 0x5e7a4e });
   /* the saw trestle: a log up on two frames, half cut into boards, dust under it */
   M.at(565.5, TOP, 261.5, 0.25).ink(C.wood2, S.wood, 0.08); for (const u of [-1.7, 1.7]) { for (const w of [-1, 1]) M.bar([u, 0, w * 0.8], [u, 1.75, w * 0.2], 0.08); M.box(u, 1.62, 0, 0.09, 0.09, 0.55); } M.ink(0xa88a5e, S.wood, 0.1).log(0, 1.98, 0, 0.27, 2.9, 9); M.ink(C.iron).box(0.5, 1.7, 0, 0.02, 0.85, 0.09).box(0.5, 2.6, 0, 0.03, 0.03, 0.35); M.sol(0, 1.1, 0, 2.8, 1.12, 0.4); M.ink(0xd2b27c, S.thatch, 0.1).lump(0.4, 0.02, 0, 1.3, 0.16, 0.8, 9, 4, 0.1);
   /* planks standing on edge against a rail, and lying crossed to dry */
-  for (const [x, z, yaw] of [[612, 259.8, 0.06], [571, 281.5, -0.05]]) { M.at(x, TOP, z, yaw); for (let r = 0; r < 6; r++) { M.ink(pick(R, [0xb09266, 0xa08258, 0xbc9e70]), S.wood, 0.1); for (let i = -2; i <= 2; i++) M.box(r % 2 ? 0 : i * 0.95, 0.09 + r * 0.17, r % 2 ? i * 0.42 : 0, r % 2 ? 2.3 : 0.09, 0.07, r % 2 ? 0.19 : 1.05); } M.sol(0, 0.52, 0, 2.3, 0.52, 1.05); }
+  for (const [x, z, yaw] of [[612, 259.8, 0.06], [574, 281.5, -0.05], [549, 260.8, 0.1]]) { M.at(x, TOP, z, yaw); for (let r = 0; r < 6; r++) { M.ink(pick(R, [0xb09266, 0xa08258, 0xbc9e70]), S.wood, 0.1); for (let i = -2; i <= 2; i++) M.box(r % 2 ? 0 : i * 0.95, 0.09 + r * 0.17, r % 2 ? i * 0.42 : 0, r % 2 ? 2.3 : 0.09, 0.07, r % 2 ? 0.19 : 1.05); } M.sol(0, 0.52, 0, 2.3, 0.52, 1.05); }
   /* the pitch pot on its stones */
   M.at(590.5, TOP, 279.8); M.ink(0x7a746a, S.plain, 0.1); for (let i = 0; i < 6; i++) M.lump(Math.cos(i * 1.05) * 0.62, 0.1, Math.sin(i * 1.05) * 0.62, 0.24, 0.2, 0.2, 6, 4); M.ink(C.iron).drum(0, 0.28, 0, 0.36, 0.5, 0.55, 10, false); M.ink(0x15120f).drum(0, 0.6, 0, 0.44, 0.44, 0.06, 10, true); M.post(0, 0, 0, 0.6, 0.85, true); barrel(M, 1.5, 0, 0.3); barrel(M, 1.7, 0, -0.6, 0.9);
   /* the wall */
@@ -120,6 +120,34 @@ function tree(M, x, z) {
 function climbers(M, houses) {
   const R = M.R; let k = 0; for (const h of houses) { if (h.arcade || h.di === undefined || R() > 0.3 || k > 13) continue; k++; const s = h.di * 2 > h.w / h.bw ? -1 : 1, H = 4 + R() * 3; M.at(h.x, h.F, h.z, h.yaw); vine(M, R, s * (h.w / 2 - 0.55), H, H, h.zf + 0.02); vine(M, R, s * (h.w / 2 - 1.1), H * 0.8, H * 0.45, h.zf + 0.02); M.ink(0x5f4d38, S.plain).bar([s * (h.w / 2 - 0.5), 0, h.zf + 0.05], [s * (h.w / 2 - 0.6), H * 0.8, h.zf + 0.04], 0.045, 0.02); }
 }
+/* the shipwrights' shed: open to the south, a bench, a forge for bolts and nails with its soot up the wall, and a dry floor */
+export const SHED = { x: 634, z: 261.4, hx: 5, hz: 3.2, h: 3.3 };
+function shed(M, lit) {
+  const R = M.R, K = SHED, { hx, hz, h } = K; M.at(K.x, TOP, K.z); const board = () => M.ink(pick(R, [0x8f7e62, 0x9c8a6a, 0x84735a, 0xa08c68]), S.wood, 0.1);
+  for (let i = 0, n = 26; i < n; i++) { const u = -hx + (2 * hx * (i + 0.5)) / n; board().box(u, h / 2, -hz, hx / n - 0.012, h / 2, 0.05); } for (const s of [-1, 1]) for (let i = 0; i < 16; i++) { const v = -hz + (2 * hz * (i + 0.5)) / 16; board().box(s * hx, h / 2, v, 0.05, h / 2, hz / 16 - 0.012); }
+  M.sol(0, h / 2, -hz, hx, h / 2, 0.1, 0, false).sol(-hx, h / 2, 0, 0.1, h / 2, hz, 0, false).sol(hx, h / 2, 0, 0.1, h / 2, hz, 0, false);
+  M.ink(C.wood2, S.wood, 0.08); for (const u of [-hx, -hx / 3, hx / 3, hx]) M.blk(u, h / 2, hz, 0.12, h / 2, 0.12, 0, false); M.box(0, h - 0.1, hz, hx + 0.2, 0.13, 0.12); for (const u of [-hx / 3, hx / 3]) M.box(u, h - 0.1, 0, 0.1, 0.12, hz);
+  M.ink(0xb0603c, S.wood, 0.16).roof(0, h, 0, hx + 0.5, hz + 0.6, 1.7, 0, C.wood, 0.14); for (const s of [-1, 1]) M.floor(0, (lx, lz) => h + 1.7 * (1 - clamp((s * lz + (hz + 0.6) / 2) / (hz + 0.6), 0, 1)), s * (hz + 0.6) / 2, hx + 0.5, (hz + 0.6) / 2);
+  M.sol(0, h + 0.3, 0, hx + 0.3, 0.32, hz + 0.1, 0, false).sol(0, h + 0.9, 0, hx * 0.8, 0.35, hz * 0.55, 0, false);
+  /* the bench, its vice and what lies on it */
+  M.ink(0xa58a60, S.wood, 0.08).blk(-2.7, 0.88, -2.5, 1.9, 0.07, 0.42).ink(C.wood2, S.wood); for (const u of [-4.3, -1.1]) M.box(u, 0.42, -2.5, 0.08, 0.42, 0.36); M.ink(C.iron).box(-3.9, 1.06, -2.2, 0.1, 0.12, 0.1).box(-2.6, 0.98, -2.45, 0.35, 0.02, 0.05, 0.4).box(-1.8, 1.0, -2.6, 0.06, 0.05, 0.14, 0.3); M.ink(C.wood, S.wood).box(-1.8, 1.0, -2.4, 0.02, 0.02, 0.2, 0.3);
+  /* the forge: a hearth of stone, a hood, coals, an anvil on its block */
+  M.ink(0x8d8474, S.stone, 0.06).blk(3.5, 0.42, -2.35, 1.0, 0.42, 0.7).box(3.5, 1.9, -2.9, 0.8, 1.1, 0.18).box(3.5, h + 0.9, -2.75, 0.42, 1.6, 0.34); M.ink(0x1d1a17, S.plain, 0.2).lump(3.5, 0.86, -2.3, 0.62, 0.12, 0.42, 9, 4, 0.15); M.ink(0xff8a3a, S.window).box(3.5, 0.95, -2.3, 0.2, 0.04, 0.14);
+  M.ink(0x2a2521, S.plain, 0.12).quad([2.35, 0.9, -3.135], [4.65, 0.9, -3.135], [4.2, 3.1, -3.135], [2.8, 3.1, -3.135]); M.ink(C.wood2, S.wood).cyl(2.0, 0, -1.3, 0.3, 0.28, 0.55, 9, true); M.ink(C.iron).box(2.0, 0.66, -1.3, 0.13, 0.1, 0.12).box(2.0, 0.8, -1.3, 0.3, 0.06, 0.12);
+  coil(M, -4.2, 0, 1.6, 0.4); sacks(M, -3.2, 0, 1.9, 3); crate(M, 4.2, 0, 1.6, 0.42, 0.2); M.ink(0xd8bd88, S.thatch, 0.1).lump(-2.4, 0, -1.4, 1.2, 0.1, 0.6, 9, 4, 0.12);
+  lit.push([K.x + 3.5, TOP + 1.2, K.z - 2, 1, 0.5, 0.2, 7]);
+}
+/* the steaming box, where a plank is made soft enough to bend: a long chest on trestles, fed from an iron boiler */
+export const STEAM = { x: 621, z: 281 };
+function steamer(M) {
+  M.at(STEAM.x, TOP, STEAM.z); M.ink(C.wood2, S.wood, 0.08); for (const u of [-2.6, 0, 2.6]) M.box(u, 0.4, 0, 0.1, 0.4, 0.4); M.ink(0x8a7658, S.wood, 0.1).box(0, 1.1, 0, 3.6, 0.3, 0.34); M.ink(C.iron); for (const u of [-3, -1, 1, 3]) M.box(u, 1.1, 0, 0.04, 0.32, 0.36); M.sol(0, 0.7, 0, 3.6, 0.7, 0.36);
+  M.ink(0x7a746a, S.plain, 0.1).box(-4.6, 0.25, 0, 0.62, 0.25, 0.55).ink(C.iron).drum(-4.6, 0.5, 0, 0.42, 0.5, 0.7, 10, true).bar([-4.4, 1.15, 0], [-3.5, 1.15, 0], 0.07); M.post(-4.6, 0, 0, 0.66, 1.2, true); M.ink(0xb09266, S.wood, 0.1).box(3.9, 1.05, 0.05, 1.1, 0.05, 0.14);
+}
+/* patches where the plaster has come off the houses and the wall shows, and the damp that climbs from the paving */
+function wear(M, houses) {
+  const R = M.R; for (const h of houses) { if (h.di === undefined) continue; for (const s of [-1, 1]) { if (R() < 0.45 || h.arcade) continue; M.at(h.x, h.F, h.z, h.yaw); const X = s * (h.w / 2 - 0.42), y = 0.9 + R() * 4.6, a = 0.22 + R() * 0.16, b = 0.35 + R() * 0.7, z = h.zf + 0.035, n = 9, P0 = []; for (let i = 0; i < n; i++) { const t = (i / n) * P * 2, k = 0.7 + R() * 0.4; P0.push([X + Math.cos(t) * a * k, y + Math.sin(t) * b * k, z]); }
+    M.ink(pick(R, [0xa9835c, 0x9f7a58, 0xb59a72]), S.stone, 0.06); for (let i = 0; i < n; i += 2) M.quad([X, y, z], P0[i], P0[(i + 1) % n], P0[(i + 2) % n]); } }
+}
 /* ---------------- everywhere ---------------- */
 export function life(M, houses) {
   const R = rng('coast:basins:life'), lit = []; M.R = R;
@@ -128,9 +156,9 @@ export function life(M, houses) {
   const spill = [[566, 51.6, 0], [608, 51.5, 0.1], [549, 72.6, P], [614, 72.8, P], [560, 126.2, 0], [634, 125.9, 0.1], [548, 146, P], [628, 146.2, P], [596, 200.6, 0], [634, 200.3, 0], [501.6, 109, P / 2], [502, 176, P / 2], [522.8, 181, -P / 2], [660, 84, P / 2], [661.4, 160, P / 2], [662, 188, P / 2], [662.6, 226, P / 2], [644, 32, 0.6], [608, 18, 0.3]];
   spill.forEach(([x, z, yaw], i) => { M.at(x, TOP, z, yaw); const k = i % 5; if (k === 0) { barrel(M, 0, 0, 0); barrel(M, 0.85, 0, 0.1); barrel(M, 0.4, 0, -0.75); barrel(M, 0.42, 0.95, -0.2, 0.9); crate(M, -1.1, 0, -0.2, 0.42, 0.2); } else if (k === 1) { crate(M, 0, 0, 0, 0.55, 0.1); crate(M, 1.25, 0, -0.1, 0.5, -0.2); crate(M, 0.1, 1.1, 0, 0.4, 0.5); sacks(M, -1.5, 0, 0, 3, 0.2); } else if (k === 2) { sacks(M, 0, 0, 0, 3, 0.1); sacks(M, 1.6, 0, -0.2, 3, -0.3); coil(M, -1.2, 0, 0.2); } else if (k === 3) { crate(M, 0, 0, 0, 0.62, 0); barrel(M, 1.2, 0, 0); barrel(M, 1.4, 0, -0.85); coil(M, -1.1, 0, 0); } else { baskets(M, x, z, yaw, i % 2); M.at(x, TOP, z, yaw); barrel(M, -1.2, 0, 0); } });
   nets(M, 584, 201, P, 3.2); nets(M, 663, 206 - 12, P / 2, 5); nets(M, 502.2, 142, P / 2, 5); nets(M, 636, 24, 0.4, 5); nets(M, 640, 256, 0, 6); nets(M, 664 - 1.6, 246, P / 2, 5);
-  baskets(M, 660.6, 200.5, 0.4, true); baskets(M, 503.4, 146.6, 1, true); handcart(M, 572, 98, 1.4); handcart(M, 610, 174, -1.7); handcart(M, 634, 262, 2.6); handcart(M, 508, 24, 1.1); anchor(M, 505, 44, 0.5); anchor(M, 655, 262, 1.9); anchor(M, 562, 24.6, 1.3);
+  baskets(M, 660.6, 200.5, 0.4, true); baskets(M, 503.4, 146.6, 1, true); handcart(M, 572, 98, 1.4); handcart(M, 610, 174, -1.7); handcart(M, 625, 262, 2.6); handcart(M, 508, 24, 1.1); anchor(M, 505, 44, 0.5); anchor(M, 655, 262, 1.9); anchor(M, 562, 24.6, 1.3);
   sheet(M, 510, 268, 0.12, 4.4, C.sail); sheet(M, 521, 274, 0.12, 4.4, 0xb8674a); sheet(M, 509, 279.5, 0.12, 4.4, 0xe0cfa4);
-  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); yardLitter(M); for (const [x, z] of TREES) tree(M, x, z); climbers(M, houses); M.at(0, 0, 0);
+  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); yardLitter(M); for (const [x, z] of TREES) tree(M, x, z); climbers(M, houses); wear(M, houses); shed(M, lit); steamer(M); for (const [x, z, a] of [[556, 268.5, 0.1], [578, 274, 0.25], [628, 276.2, 0.04], [528, 271, 1.4]]) timbers(M, x, z, a, 3); for (const [x, z, a] of [[566, 263, 1.5], [597, 262.4, 1.1], [619, 262, 1.3], [588, 283, 1]]) { for (let i = 0; i < 46; i++) { const t = R() * 7, d = Math.sqrt(R()) * a, u = R() * 6; M.at(x + Math.cos(t) * d, TOP, z + Math.sin(t) * d * 0.7, u).ink(pick(R, [0xd8bd88, 0xc8aa74, 0xe0c898]), S.plain, 0.1).box(0, 0.015, 0, 0.05 + R() * 0.09, 0.015, 0.02); } }; { const Rr = R; for (const [x, z] of [[570, 48.6], [618, 74.6], [543, 123], [610, 149.4], [574, 196], [638, 197], [499, 96], [500, 154], [526, 178], [654, 90], [655, 210]]) { M.at(x, TOP, z, Rr() * 6); sacks(M, 0, 0, 0, 2 + (Rr() * 2 | 0)); } } M.at(0, 0, 0);
   /* washing over the terraces' arches and between the poles of the high one */
   for (const [z0, z1, x, y] of [[46, 56, 490.4, 15.2], [66, 77, 490.4, 15.2], [146, 158, 490.2, 15.2], [176, 187, 484.6, 25.2], [70, 82, 484.6, 25.2], [204, 214, 490.4, 15.2]]) { for (const z of [z0, z1]) M.at(x, y - 3.2, z).ink(C.grey, S.wood).cyl(0, 0, 0, 0.07, 0.05, 3.3, 6, true, false); washing(M, [x, y, z0], [x, y, z1], 0.45); }
   /* pots of green and benches on the terraces; a trellis with a vine over a table on the bastion */
