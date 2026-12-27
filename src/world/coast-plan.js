@@ -69,7 +69,7 @@ export const ZIG = [[-690, -318, 189], [-640, -334, 183], [-622, -384, 170], [-6
 export const ROADS = {
   royale: [[-1024, -300], [-900, -296], [-780, -316], [-690, -318]],
   plain: [[-330, -545], [-220, -470], [-80, -424], [60, -410], [112, -410]],
-  south: [[398, 262], [390, 330], [350, 430], [336, 520], [350, 598]],
+  south: [[398, 262], [390, 330], [350, 430], [336, 520], [341, 598]],
   bank: [[262, 110], [150, 40], [20, -10], [-140, 20], [-250, 60], [-330, 150], [-420, 260], [-470, 330]],
   farms: [[336, 520], [200, 500], [40, 440], [-120, 330], [-140, 20]],
   park: [[40, 440], [-60, 560], [-190, 640], [-330, 690]],
@@ -87,6 +87,8 @@ export const polyD = (x, z, P) => { let R = RING.get(P); if (!R) { const xs = P.
 export const COURT = { x: 430, z: -402, hx: 50, hz: 50 }, PALACE = { x: 430, z: -165, half: 150 };
 export const CHURCH = { x: 366, z: 134 }, MAGES = { x: 330, z: -616 }, ARCH = { x: 112, z: -410 };
 export const CANALS = [[[700, 62], [512, 62]], [[700, 136], [512, 136]], [[700, 210], [512, 210]], [[512, 56], [512, 216]]];
+/* the canals' bridges, by x: a lane runs down to each between the houses */
+export const BRIDGES = [540, 580, 624];
 const STEP = 7;                                              // the garden terraces, sea side of the north half
 const steps = (t, n, soft) => { const k = sat(t) * n, i = Math.min(n - 1, Math.floor(k)); return (i + smooth(1 - soft, 1, k - i)) / n; };
 export function cityN(x, z) {
@@ -97,9 +99,11 @@ export function cityN(x, z) {
   return y;
 }
 export function cityS(x, z) {
-  const d = riverD(x, z), hill = smooth(496, 474, x);
+  const d = riverD(x, z), ramp = x > 440 && x < 530 ? smooth(15, 7, Math.abs(z - 246.5)) : 0;
+  let hill = smooth(496, 474, x); if (ramp) hill = lerp(hill, sat((524 - x) / 76), ramp);   /* the way down from the old town to the basins: its street at z 246 carried down as a ramp, 76 m of it */
   let y = H.quay + (H.high - H.quay) * smooth(30, 46, d) * hill;
   y += (H.church - H.high) * smooth(112, 44, Math.hypot(x - CHURCH.x, (z - CHURCH.z) * 0.9)) * hill;
+  { const q = Math.max(Math.abs(x - 430) - 38, Math.abs(z - 38) - 26); if (q < 22) y = lerp(H.high, y, smooth(0, 22, q)); }   /* the court at the bridge's south end, level with its deck */
   if (x > 490) for (const C of CANALS) { const c = seg(x, z, C); if (c < 12) y = lerp(-3.4, y, smooth(8, 9.5, c)); }
   return y;
 }
@@ -128,6 +132,7 @@ export function own(x, z) {
   }
   // the quarry: steps cut into the scarp's face
   { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
+  { const q = x < -400 && x > -560 && z > 240 && z < 400 ? seg(x, z, [[-420, 260], [-470, 330], [-505, 376]]) : 99; if (q < 16) h = Math.min(h, lerp(QUARRY.floor + 1, h, smooth(5, 16, q))); }   /* the bank road's way in */
   // the upper river's gorge, and the falls' ledge
   if (x < -420) { const g = seg(x, z, UPPER) - 13; if (g < 60 && s < 40) h = Math.min(h, lerp(FALLS.top - 3 * smooth(4, -6, g), h, smooth(0, 44, g)));
     const l = Math.hypot(x + 536, (z + 74) * 0.8); if (l < 46) h = lerp(h, Math.min(h, FALLS.ledge - 4 * smooth(20, 6, l)), smooth(46, 22, l)); }
@@ -181,7 +186,7 @@ export { seg };
 const bow = (z, x0, x1, k) => Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [lerp(x0, x1, t), z + k * Math.sin(t * Math.PI) - 6 * Math.sin(t * Math.PI * 2.3)]; });
 export const STREETS = {
   avenue: [{ pts: [[112, -410], [380, -410]], wide: 27 }, { pts: [[132, -378], [376, -378]], wide: 8 }, { pts: [[370, -470], [486, -470]], wide: 12 }, { pts: [[122, -338], [230, -334], [300, -346], [376, -352]], wide: 9 }, { pts: [[126, -438], [370, -438]], wide: 7 }],
-  hill: [[-494, 146, 640, -14], [-548, 170, 648, -26], [-604, 380, 650, -18], [-644, 300, 640, -8]].map(([z, a, b, k]) => ({ pts: bow(z, a, b, k), wide: 11 })),
+  hill: [[-494, 146, 640, -14], [-548, 170, 648, -26], [-604, 380, 650, -18], [-644, 300, 640, -8]].map(([z, a, b, k]) => ({ pts: bow(z, a, b, k), wide: 11 })).concat({ pts: [[428, -464], [428, -560], [404, -600]], wide: 9 }) /* the last, the way up from the Great Court */,
   old: [{ pts: [[250, 34], [310, 62], [320, 130], [300, 190], [290, 206]], wide: 5 }, { pts: [[310, 62], [390, 74], [424, 120], [420, 190], [372, 220], [300, 190]], wide: 5 }, { pts: [[424, 120], [466, 130], [470, 250]], wide: 6 }, { pts: [[372, 220], [398, 262]], wide: 6 }, { pts: [[390, 74], [470, 72]], wide: 6 }, { pts: [[240, 70], [296, 92], [286, 160]], wide: 5 }, { pts: [[340, 244], [470, 246]], wide: 6 }],
   basins: [25, 99, 173, 247].map((z) => ({ pts: [[524, z], [650, z]], wide: 7 })),
   port: [{ pts: [[340, 610], [352, 690], [350, 830]], wide: 7 }, { pts: [[300, 690], [430, 686]], wide: 7 }, { pts: [[300, 740], [426, 740]], wide: 7 }, { pts: [[300, 794], [450, 800]], wide: 7 }, { pts: [[396, 610], [398, 830]], wide: 6 }, { pts: [[352, 640], [470, 636]], wide: 7 }],
@@ -196,6 +201,6 @@ export const PLAN = {
   /* the palace that is the bridge: along x = 430 from z0 to z1, its deck the road, the river's arches under it */
   palace: { x: 430, z: -165, z0: -355, z1: 25, deck: H.deck, wide: 34, road: 12, spire: H.spire, arch: { span: 40, clear: 13 } },
   church: { ...CHURCH, y: H.church }, mages: { ...MAGES, y: H.mages },
-  gate: { x: -665, z: -326, yaw: 1.88 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
+  gate: { x: -665, z: -326, yaw: 1.88 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, gate: 341 /* the x of its north gate, in the wall at z 603 */, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
   quay: H.quay, lip: { x: -656, z: -372 } /* where the country opens */,
 };

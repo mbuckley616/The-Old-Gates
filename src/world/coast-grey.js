@@ -131,11 +131,11 @@ function port(m) {
   const W = L.PORT, N = W.length; m.solid();
   const wall = (a, b, t) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, y = Math.min(ground(a[0], a[1]), ground(b[0], b[1])); m.ink(C.grey, 15).box(x, y + t / 2 - 1.5, z, l / 2, t / 2 + 1.5, 2.4, -Math.atan2(b[1] - a[1], b[0] - a[0])); };
   const tower = (x, z, r, h, y = ground(x, z)) => { m.ink(C.grey, 15).drum(x, y - 6, z, r * 1.15, r, h + 6, 12); m.ink(0x86837b, 15).drum(x, y + h, z, r + 0.8, r + 0.8, 2, 12); };
-  for (const i of [10, 11, 0, 1, 2, 9, 8]) { const a = W[i], b = W[(i + 1) % N]; if (i === 1) { const g = [350, lerp(a[1], b[1], (350 - a[0]) / (b[0] - a[0]))]; wall(a, [g[0] - 6, g[1]], 11); wall([g[0] + 6, g[1]], b, 11); } else wall(a, b, 11); }   /* the south road's gate left open */
+  for (const i of [10, 11, 0, 1, 2, 9, 8]) { const a = W[i], b = W[(i + 1) % N]; if (i === 1) { const gx = L.PLAN.port.gate, g = [gx, lerp(a[1], b[1], (gx - a[0]) / (b[0] - a[0]))]; wall(a, [g[0] - 6, g[1]], 11); wall([g[0] + 6, g[1]], b, 11); } else wall(a, b, 11); }   /* the south road's gate left open */
   for (const i of [0, 1, 2, 3, 9, 10, 11]) tower(W[i][0], W[i][1], 6.5, 17);
   for (const mole of [[[548, 640], [592, 664], [602, 694]], [[490, 806], [560, 800], [596, 772], [602, 746]]]) for (let i = 1; i < mole.length; i++) { const a = mole[i - 1], b = mole[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = -Math.atan2(b[1] - a[1], b[0] - a[0]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; m.ink(C.grey, 15).box(x, -1.5, z, l / 2 + 2, 5, 5, t); m.floor(x, 3.5, z, l / 2 + 2, 5, t); }
   tower(602, 692, 9, 22, 2); tower(602, 748, 9, 22, 2); m.soft(() => { m.ink(0x3c3a36, 0); for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14; m.box(602, 6 - 5 * Math.sin(t * P), lerp(701, 739, t), 0.5, 0.5, 1.2); } });
-  m.ink(C.pave, 15).box(442, 0.6, 730, 9, 2.4, 48).floor(442, 3, 730, 9, 48); m.box(494, 0.6, 654, 44, 2.4, 5, 0.24).floor(494, 3, 654, 44, 5, 0.24); m.ink(C.grey, 15).box(306, 14, 650, 12, 12, 15); tower(306, 650, 7, 34);
+  m.ink(C.pave, 15).box(442, 0.5, 730, 9, 2.4, 48).floor(442, 2.9, 730, 9, 48); m.box(494, 0.5, 654, 44, 2.4, 5, 0.24).floor(494, 2.9, 654, 44, 5, 0.24); m.ink(C.grey, 15).box(306, 14, 650, 12, 12, 15); tower(306, 650, 7, 34);
 }
 /* the quays and the bluff's face along the river, sought on the land itself */
 function banks(m) {
@@ -146,7 +146,7 @@ function banks(m) {
 }
 function canals(m) {
   m.solid(); for (const cz of L.CANALS.slice(0, 3)) for (const s of [-1, 1]) m.ink(C.dark, 15).box(592, -0.6, cz[0][1] + s * 9.2, 72, 3.9, 0.7);
-  for (const z of [62, 136, 210]) for (const x of [540, 580, 624]) m.ink(C.light, 15).box(x, 2.95, z, 2.4, 0.35, 11).floor(x, 3.3, z, 2.4, 11);
+  for (const z of [62, 136, 210]) for (const x of L.BRIDGES) m.ink(C.light, 15).box(x, 2.95, z, 2.4, 0.35, 11).floor(x, 3.3, z, 2.4, 11);
 }
 function market(m) { for (let i = 0; i < 26; i++) { const x = 404 + (i % 4) * 17, z = -326 + Math.floor(i / 4) * 9; if (z > -286) break; m.ink(C.wood, 4).box(x, 0.4, z, 6, 0.4, 3.4).floor(x, 0.8, z, 6, 3.4); m.ink([C.red, C.sail, 0x3d6a5a][i % 3], 6).box(x, 3.6, z, 4.6, 0.15, 2.8); } }
 function gatehouse(m) { const g = L.PLAN.gate, y = ground(g.x, g.z); m.at(g.x, y, g.z, g.yaw); m.solid(); arches(m, 0, 0, 1, 14, 8, -2, 7, 12, 7, C.light, 10); m.ink(C.tile, 0).roof(0, 12, 0, 13, 5, 6); m.ink(C.stone, 15).drum(13, -3, 0, 4.4, 4.2, 20, 10); spire(m, 13, 17, 0, 5.2, 9); }
@@ -165,10 +165,10 @@ function isle(m) { const { x, z, y } = L.ISLE; m.solid(); for (let i = 0; i < 7;
 const inN = (x, z) => L.inPoly(x, z, L.NORTH) && L.riverD(x, z) > 46, inS = (x, z) => L.inPoly(x, z, L.SOUTH) && L.riverD(x, z) > 44, big = { storeys: [4, 5], width: [8.5, 13], depth: [11, 14], gap: 0.02 };
 const keepN = [[L.COURT.x - 50, L.COURT.x + 50, L.COURT.z - 52, L.COURT.z + 56], { x: L.MAGES.x, z: L.MAGES.z, r: 44 }, [398, 462, -372, -300]], S = L.STREETS, how = (list, each) => list.map((s, i) => ({ ...s, ...(typeof each === 'function' ? each(i) : each) }));
 const HOUSES = {
-  avenue: () => ({ ok: (x, z) => L.inPoly(x, z, L.NORTH) && L.riverD(x, z) > 40 && L.cityN(x, z) > 35.5, keep: keepN, streets: how(S.avenue, (i) => [{ ...big, shops: 0.5 }, { sides: 'right', storeys: [3, 4] }, { ...big, sides: 'left' }, { storeys: [3, 5], width: [8, 12] }, { sides: 'left', storeys: [3, 4] }][i]) }),
-  hill: () => ({ ok: (x, z) => inN(x, z) && L.inland(x, z) > 14 && z < -462, keep: keepN, streets: how(S.hill, { storeys: [3, 4], gap: 0.5, width: [11, 17], depth: [10, 13], roofs: { side: 0.35, front: 0.05, hip: 0.4, mansard: 0.2 } }) }),
+  avenue: () => ({ ok: (x, z) => L.inPoly(x, z, L.NORTH) && L.riverD(x, z) > 40 && L.cityN(x, z) > 35.5, keep: [...keepN, [421, 435, -505, -462]], streets: how(S.avenue, (i) => [{ ...big, shops: 0.5 }, { sides: 'right', storeys: [3, 4] }, { ...big, sides: 'left' }, { storeys: [3, 5], width: [8, 12] }, { sides: 'left', storeys: [3, 4] }][i]) }),
+  hill: () => ({ ok: (x, z) => inN(x, z) && L.inland(x, z) > 14 && z < -462, keep: keepN, streets: how(S.hill, (i) => ({ sides: i === 4 ? 'left' : 'both', storeys: [3, 4], gap: 0.5, width: [11, 17], depth: [10, 13], roofs: { side: 0.35, front: 0.05, hip: 0.4, mansard: 0.2 } })) }),
   old: () => ({ ok: (x, z) => inS(x, z) && x < 480, keep: [{ x: L.CHURCH.x, z: L.CHURCH.z, r: 40 }, [394, 466, 4, 62]], streets: how(S.old, { storeys: [2, 4], width: [5, 7.5], depth: [7, 9.5], gap: 0.05, roofs: { side: 0.45, front: 0.4, hip: 0.15, mansard: 0 } }) }),
-  basins: () => ({ ok: (x, z) => x > 486 && x < 652 && z > 8 && z < 286, keep: L.CANALS.map((c) => [Math.min(c[0][0], c[1][0]) - 10, Math.max(c[0][0], c[1][0]) + 10, Math.min(c[0][1], c[1][1]) - 10, Math.max(c[0][1], c[1][1]) + 10]), streets: how(S.basins, (i) => ({ sides: i ? 'both' : 'right', storeys: [3, 4], width: [7, 10], depth: [9, 12], roofs: { side: 0.2, front: 0.7, hip: 0.1, mansard: 0 } })) }),
+  basins: () => ({ ok: (x, z) => x > 486 && x < 652 && z > 8 && z < 286, keep: L.CANALS.map((c) => [Math.min(c[0][0], c[1][0]) - 10, Math.max(c[0][0], c[1][0]) + 10, Math.min(c[0][1], c[1][1]) - 10, Math.max(c[0][1], c[1][1]) + 10]).concat(L.BRIDGES.map((x) => [x - 3.5, x + 3.5, 8, 286])), streets: how(S.basins, (i) => ({ sides: i ? 'both' : 'right', storeys: [3, 4], width: [7, 10], depth: [9, 12], roofs: { side: 0.2, front: 0.7, hip: 0.1, mansard: 0 } })) }),
   port: () => ({ ok: (x, z) => L.polyD(x, z, L.PORT) < -7 && L.inland(x, z) > 18, keep: [[288, 326, 630, 670]], streets: how(S.port, { storeys: [2, 3] }) }),
   hamlets: () => ({ streets: L.HAMLETS.map(([x, z, n]) => ({ pts: [[x - n * 6, z], [x + n * 6, z + 14]], wide: 9, storeys: [1, 2], width: [9, 13], depth: [7, 9], gap: 0.8, roofs: { side: 0.9, front: 0.1, hip: 0, mansard: 0 } })) }),
 };
