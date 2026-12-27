@@ -119,7 +119,7 @@ export function wearing(M, s, Q, K, body) {
        shut across its top. Without it the far half of a skirt thrown forward by a running leg was not there at all,
        and the hills showed through where its inside should be */
     if (o.shut && !far) {
-      const ly = ys.filter((y) => y < 0.64).reverse();
+      const ly = ys.filter((y) => y < (o.shut === true ? 0.64 : o.shut)).reverse();
       M.loft(ly, ns, (y, c, sn, j, i) => { const a = (i / ns) * Math.PI * 2, p = at(y, a, -0.014); if (!j && nf && o.ragged) p[1] += o.ragged * Math.sin(a * nf * 0.5 + 1); return { p, c: mul(o.col(Math.max(y, 0.18), 0, p), lerp(0.34, 0.16, j / (ly.length - 1))), w: o.w(p[0], y, p[2]) }; }, { capB: true, flip: true });
     } else
     if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y, p[2]) }; }, o.shut ? { capB: true, flip: true } /* (turned inward: it is what is seen INTO when the hem lifts, the far wall in shade) */ : {});
@@ -161,7 +161,7 @@ export function wearing(M, s, Q, K, body) {
          `skirtK` is a skirt that much fuller at the hem (boiled leather stands off the leg) */
       const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || 1, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
       skirt = hang({
-        K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
+        K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, shut: s.child ? 0.86 : undefined /* (a smock to the knee is seen into as he walks: lined like a gown; Session 3707) */, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
         col: (y, fold, p) => (y < hemTop ? (rag ? mul(worn(coat, p, 0.1), 0.66 + 0.1 * fold) : mul(edge, 0.9 + 0.1 * fold)) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
       });
     }

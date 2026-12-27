@@ -97,7 +97,7 @@ export function wideBack(K, q, hug) {
 }
 
 /* the trunk, as a factor on its breadth and what is added before it, at a height: a straight waist, a narrow chest, a little belly */
-export const kidTrunk = (y) => [1 + 0.1 * gs(y - 1.1, 0.06) - 0.075 * gs(y - 1.4, 0.08), 0.011 * gs(y - 1.14, 0.075)];
+export const kidTrunk = (y) => [1 + 0.1 * gs(y - 1.1, 0.06) - 0.03 * gs(y - 1.42, 0.08), 0.011 * gs(y - 1.14, 0.075)];
 /* small hands: every point of one is drawn in toward the wrist by this */
 export const HAND = 0.88;
 export const kidSkirt = (y) => 1 + 0.085 * gs(y - 1.08, 0.07);

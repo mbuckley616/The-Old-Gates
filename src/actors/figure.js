@@ -522,7 +522,7 @@ function ears(M, s, Q, skin, hid) {
       const u0 = (Math.cos(a) * 0.014 * r - 0.003 * Math.sin(a) * r) * big, v0 = Math.sin(a) * 0.026 * r * top * big, u = u0 + 0.17 * v0, v = v0 * 0.985;
       const n = h * 0.0042 * (hid ? 0.5 : 1) * lerp(0.3, 1, sm(-0.75, 0.1, Math.cos(a))) * (Math.sin(a) < -0.6 ? 0.55 : 1);
       const lx = n * cy + u * sy, lz = u * cy - n * sy;
-      return { p: [cen[0] + sx * lx, cen[1] + v, cen[2] + lz], c: k === 2 ? mul(mixc(skin, red, 0.5), 0.8) : k === 1 ? mixc(skin, red, 0.35) : mul(skin, 0.94), w: { head: 1 } };
+      return { p: [cen[0] + sx * lx, cen[1] + v, cen[2] + lz], c: k === 2 ? mul(mixc(skin, red, 0.5), 0.8) : k === 1 ? mixc(skin, red, FV.kid ? 0.9 : 0.35) : mul(skin, 0.94), w: { head: 1 } };
     }, { wrap: true, inside: [cen[0] - sx * 0.004, cen[1], cen[2]] });
   }
 }
@@ -714,7 +714,7 @@ function hand(M, s, Q, sx, ax) {
    to this (actors/figure-wear.js), so it follows the skull whatever shape that is given. The head's measures are
    `HEAD`'s, and there is one pair of them */
 export function skullAt(y, phi, t = 0, hk = 1) {
-  const yy = Math.min(1.8, Math.max(1.5635, y)), p = HEAD.at(yy, phi, true), n = outOf(p); let q = [p[0] + n[0] * t, p[1] + n[1] * t + (y - yy), p[2] + n[2] * t]; if (FV.kid) q = bend(FV.kid, q);
+  const yy = Math.min(1.8, Math.max(1.5635, y)), p = HEAD.at(yy, phi, true), n = outOf(p); if (FV.kid) t += 0.005 * sm(1.72, 1.76, y); let q = [p[0] + n[0] * t, p[1] + n[1] * t + (y - yy), p[2] + n[2] * t]; if (FV.kid) q = bend(FV.kid, q);
   return q.map((x, a) => HEAD.HQ[a] + (x - HEAD.HP[a]) * HEAD.HS * hk);
 }
 /* how far forward the nose stands at height y, on the face last made (which is the one being dressed) */
