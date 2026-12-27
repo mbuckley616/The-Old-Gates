@@ -66,7 +66,7 @@ class Cut {
 }
 const mixc = (a, b, k) => [0, 1, 2].map((i) => lerp(a[i], b[i], k)), mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 /* the ship's wood, long dry: grey over brown; its paint, faded; weed and salt low down. And the crab's own colours */
-const OAK = [0.155, 0.118, 0.082], OAK2 = [0.115, 0.086, 0.06], GREY = [0.235, 0.2, 0.16], TAR = [0.04, 0.033, 0.028], OCHRE = [0.36, 0.215, 0.07], RED = [0.19, 0.045, 0.03], WEED = [0.05, 0.068, 0.035], GILT = [0.42, 0.29, 0.1], RAG = [0.4, 0.35, 0.27], CORD = [0.25, 0.195, 0.12];
+const OAK = [0.155, 0.118, 0.082], OAK2 = [0.115, 0.086, 0.06], GREY = [0.235, 0.2, 0.16], TAR = [0.04, 0.033, 0.028], OCHRE = [0.245, 0.175, 0.092], RED = [0.15, 0.058, 0.042], WEED = [0.05, 0.068, 0.035], GILT = [0.27, 0.2, 0.09], RAG = [0.4, 0.35, 0.27], CORD = [0.25, 0.195, 0.12];
 const RUST = [0.27, 0.075, 0.03], DEEP = [0.12, 0.03, 0.022], CREAM = [0.5, 0.33, 0.19], TIP = [0.045, 0.03, 0.032], CHALK = [0.5, 0.47, 0.4], PINK = [0.52, 0.235, 0.17], SANDY = [0.42, 0.33, 0.215];
 
 function hull(C, R) {
@@ -74,12 +74,12 @@ function hull(C, R) {
   /* strakes: each a plank's width up the side, lapped a little over the one below it, broken off where the ship was torn */
   const pt = (q, z, s, out = 0) => { sec(q, o); const k = keel(Math.max(z, 0)), w = half(Math.max(z, 0)) * o[0] + out; return [s * w, k + (deckY(Math.max(z, 0)) - k) * o[1], z]; };
   for (const s of [1, -1]) for (let i = 0; i < N; i++) {
-    const q0 = i / N, q1 = (i + 1) / N, rail = i >= N - 2, base = i === N - 1 ? OAK2 : i === N - 2 ? OCHRE : i === 11 || i === 13 ? OCHRE : i === 12 ? RED : i < 6 ? mixc(TAR, OAK2, 0.35) : i % 2 ? OAK : GREY;
+    const q0 = i / N, q1 = (i + 1) / N, rail = i >= N - 2, base = i === N - 1 ? OAK2 : i === N - 2 ? OCHRE : i === 11 || i === 13 ? OCHRE : i === 12 ? RED : i < 6 ? mixc(TAR, OAK, 0.75) : i % 2 ? OAK : GREY;
     let z = (s > 0 ? tear : tearL)[i]; const seams = []; while (z < 23.9) { seams.push(z); z = z < HULL.len && z + 4.6 > HULL.len ? HULL.len : Math.min(23.9, z + 2.6 + R() * 2.4); if (z > 23) z = 23.9; } seams.push(23.9);
     for (let j = 0; j < seams.length - 1; j++) {
       const a = seams[j], b = seams[j + 1], B = a >= HULL.len - 0.01 ? J.bow : J.hull, tone = 0.78 + R() * 0.44, lift = (R() - 0.3) * 0.035, gone = !rail && i > 7 && i !== 12 && a > 2 && b < 22 && R() < 0.05; if (gone) continue;
-      const n = Math.max(1, Math.round((b - a) / 1.2)), low = (q) => sat(1 - q * 3.1), col = (q) => mixc(mul(base, tone), WEED, 0.75 * low(q));
-      const rows = []; for (let m = 0; m <= n; m++) { const zz = lerp(a, b, m / n), e = j === 0 && m === 0 ? (R() - 0.5) * 0.5 : 0; rows.push([pt(q0, zz + e, s, 0.05 + lift), pt(q1, zz - e, s, lift)]); }
+      const n = Math.max(1, Math.round((b - a) / 1.2)), low = (q) => sat(1 - q * 3.1), col = (q) => mixc(mul(base, tone), WEED, 0.5 * low(q));
+      const rows = []; for (let m = 0; m <= n; m++) { const zz = lerp(a, b, m / n), e = j === 0 && m === 0 ? (R() - 0.5) * 0.5 : 0; rows.push([pt(Math.max(0.004, q0 - 0.4 / N), zz + e, s, 0.075 + lift), pt(q1, zz - e, s, lift)]); }
       for (let m = 0; m < n; m++) { const f = [rows[m][0], rows[m + 1][0], rows[m + 1][1], rows[m][1]], c = [mul(col(q0), 0.72), mul(col(q0), 0.72), col(q1), col(q1)]; if (s > 0) C.face(f.reverse(), c.reverse(), B, WOOD); else C.face(f, c, B, WOOD); }
     }
   }
@@ -93,9 +93,9 @@ function hull(C, R) {
   /* wales, the keel, the stem and what was carved on it */
   for (const s of [1, -1]) for (const q of [0.62, 0.86, 1]) for (const [a, b, B] of [[0.2, HULL.len, J.hull], [HULL.len, 23.6, J.bow]]) { const P = []; for (let i = 0; i <= 12; i++) P.push(new V3(...pt(q, lerp(a, b, i / 12), s, 0.07))); C.rod(P, P.map(() => (q === 1 ? 0.17 : 0.12)), 6, q === 1 ? mul(GREY, 0.95) : OAK2, B, WOOD); }
   for (const [a, b, B] of [[-1.6, HULL.len, J.hull], [HULL.len, 24, J.bow]]) { const P = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10); P.push(new V3(0, keel(Math.max(0, z)) - 0.16, z)); } C.rod(P, P.map(() => 0.27), 6, mixc(TAR, WEED, 0.4), B, WOOD); }
-  { const B = J.bow, P = [[0, 4.3, 23.8], [0, 5.6, 24.2], [0, 7.2, 24.7], [0, 8.4, 25.6], [0, 8.9, 26.3]].map((q) => new V3(...q)); C.rod(P, [0.3, 0.32, 0.28, 0.22, 0.12], 7, OAK2, B, WOOD); C.rod([[0, 8.7, 22.5], [0, 9.9, 25.4], [0, 10.8, 27.4]].map((q) => new V3(...q)), [0.27, 0.23, 0.19], 8, GREY, B, WOOD);
+  { const B = J.bow, P = [[0, 4.3, 23.8], [0, 5.6, 24.2], [0, 7.2, 24.7], [0, 8.0, 25.1], [0, 8.6, 25.6]].map((q) => new V3(...q)); C.rod(P, [0.3, 0.32, 0.28, 0.22, 0.12], 7, OAK2, B, WOOD); C.rod([[0, 7.7, 20.6], [0, 8.75, 23.6], [0, 9.9, 27.2]].map((q) => new V3(...q)), [0.27, 0.23, 0.19], 8, GREY, B, WOOD);
     /* a sea-woman with no arms, gilt once */
-    C.rod([[0, 7.0, 25.1], [0, 7.7, 25.45], [0, 8.35, 25.75], [0, 8.8, 26.0]].map((q) => new V3(...q)), [0.16, 0.34, 0.3, 0.12], 9, GILT, B, WOOD); C.grid(8, 10, (u, v) => { const a = v * TAU, q = u * Math.PI; return { x: Math.sin(q) * Math.cos(a) * 0.2, y: 9.05 + Math.cos(q) * 0.25, z: 26.12 + Math.sin(q) * Math.sin(a) * 0.21, c: GILT }; }, B, WOOD, true); }
+    C.rod([[0, 6.7, 24.9], [0, 7.1, 25.1], [0, 7.55, 25.3], [0, 7.95, 25.5], [0, 8.3, 25.66], [0, 8.55, 25.8]].map((q) => new V3(...q)), [0.12, 0.19, 0.17, 0.24, 0.2, 0.08], 9, GILT, B, WOOD); C.grid(8, 10, (u, v) => { const a = v * TAU, q = u * Math.PI; return { x: Math.sin(q) * Math.cos(a) * 0.2, y: 8.72 + Math.cos(q) * 0.25, z: 25.92 + Math.sin(q) * Math.sin(a) * 0.21, c: GILT }; }, B, WOOD, true); }
   /* the frames inside it, the beams that carry the deck, and a wall of planks across where the bow begins */
   for (let z = 0.4; z < 22; z += 1.22) for (const s of [1, -1]) { const B = z > HULL.len - 0.2 ? J.bow : J.hull, P = [], top = z < 1 ? 0.7 + R() * 0.35 : 1; for (let i = 0; i <= 9; i++) P.push(new V3(...pt(i / 9 * 0.9 * top, z, s, -0.13))); C.rod(P, P.map(() => 0.14), 5, OAK2, B, WOOD); }
   const inHatch = (z) => HULL.hatch.find((h) => z > h.z0 - 0.05 && z < h.z1 + 0.05);
@@ -148,10 +148,10 @@ function crab(C, R) {
   /* the eyes, on stalks of their own */
   for (const [B1, s] of [[J.eyeR, 1], [J.eyeL, -1]]) { part(C, R, 1.25, [[0, 0.21, 0.21], [0.5, 0.15, 0.15], [0.9, 0.24, 0.24], [1, 0.2, 0.2]], B1, { seg: 9, n: 7 }); ball(C, 0, 0, -1.35, 0.33, [0.006, 0.006, 0.01], B1, EYE); void s; }
   /* the legs: a short hip, a long thigh, and a shin that comes to a point */
-  for (let i = 0; i < LEGS; i++) { const L = LEG[i % 4]; part(C, R, L[0], [[0, 0.62, 0.62], [0.6, 0.66, 0.66], [1, 0.5, 0.5]], J.leg(i, 0), { n: 6 }); part(C, R, L[1], [[0, 0.42, 0.5], [0.3, 0.46, 0.68], [0.8, 0.36, 0.5], [1, 0.38, 0.42]], J.leg(i, 1), { thorn: 9, crust: 5, bend: 0.22 }); part(C, R, L[2], [[0, 0.36, 0.42], [0.2, 0.34, 0.44], [0.6, 0.24, 0.3], [0.9, 0.11, 0.13], [1, 0.015, 0.015]], J.leg(i, 2), { thorn: 11, n: 18, tip: 0.35, bend: 0.3 }); }
+  for (let i = 0; i < LEGS; i++) { const L = LEG[i % 4]; part(C, R, L[0], [[0, 0.62, 0.62], [0.6, 0.66, 0.66], [1, 0.5, 0.5]], J.leg(i, 0), { n: 6 }); part(C, R, L[1], [[0, 0.42, 0.5], [0.3, 0.46, 0.68], [0.8, 0.36, 0.5], [1, 0.38, 0.42]], J.leg(i, 1), { thorn: 9, crust: 5, bend: 0.22 }); part(C, R, L[2], [[0, 0.36, 0.42], [0.2, 0.34, 0.44], [0.6, 0.24, 0.3], [0.9, 0.11, 0.13], [1, 0.015, 0.015]], J.leg(i, 2), { thorn: 11, n: 18, tip: 0.35, bend: 0.3 }); ball(C, 0, 0, -L[0], 0.5, CREAM, J.leg(i, 0), SHELL); ball(C, 0, 0, -L[1] + 0.02, 0.41, mixc(CREAM, RUST, 0.6), J.leg(i, 1), SHELL); }
   /* the claws */
   for (const [i, m] of [[0, 1], [1, 0.62]]) {
-    const L = CLAW[i], big = i === 0; part(C, R, L[0], [[0, 0.62 * m, 0.62 * m], [0.5, 0.66 * m, 0.78 * m], [1, 0.6 * m, 0.6 * m]], J.claw(i, 0), { thorn: 7, crust: 6 }); part(C, R, L[1], [[0, 0.6 * m, 0.62 * m], [0.45, 0.85 * m, 0.95 * m], [0.85, 0.75 * m, 0.8 * m], [1, 0.62 * m, 0.62 * m]], J.claw(i, 1), { thorn: 9, crust: 9, n: 16 });
+    const L = CLAW[i], big = i === 0; part(C, R, L[0], [[0, 0.62 * m, 0.62 * m], [0.5, 0.66 * m, 0.78 * m], [1, 0.6 * m, 0.6 * m]], J.claw(i, 0), { thorn: 7, crust: 6 }); part(C, R, L[1], [[0, 0.6 * m, 0.62 * m], [0.45, 0.85 * m, 0.95 * m], [0.85, 0.75 * m, 0.8 * m], [1, 0.62 * m, 0.62 * m]], J.claw(i, 1), { thorn: 9, crust: 9, n: 16 }); ball(C, 0, 0, -L[0], 0.6 * m, CREAM, J.claw(i, 0), SHELL); ball(C, 0, 0, -L[1], 0.62 * m, CREAM, J.claw(i, 1), SHELL);
     /* the hand: deep and heavy, flat at the sides, its lower finger part of it; the upper finger is a joint of its own, hinged at the top */
     const H = L[2] * 0.56, sc = big ? 1.42 : 0.66; part(C, R, H, [[0, 0.5 * sc, 0.55 * sc], [0.2, 0.74 * sc, 1.0 * sc], [0.6, 0.82 * sc, 1.28 * sc], [0.9, 0.66 * sc, 1.12 * sc], [1, 0.4 * sc, 0.7 * sc]], J.claw(i, 2), { seg: 20, n: 22, thorn: big ? 16 : 8, crust: big ? 34 : 6 });
     const finger = (B1, up) => { const N = 13, F = L[2] - H, P = [], W = []; for (let k = 0; k <= N; k++) { const u = k / N; P.push(new V3(0, up ? (0.1 + 0.62 * Math.sin(u * 2.5)) * sc : (-0.62 + 0.1 * Math.sin(u * 3) + 0.62 * u * u) * sc, up ? -u * (F + 0.35) : -H * 0.8 - u * (F + H * 0.2))); W.push((0.62 * (1 - u) ** 0.65 + 0.03) * sc); } C.rod(P, W, 12, (t) => mixc(mixc(RUST, DEEP, 0.3), TIP, smooth(0.35, 0.8, t)), B1, SHELL, 0.75); for (let k = 2; k < N - 1; k++) { const p = P[k], w = W[k] * 0.72, r = (0.11 + 0.1 * (k % 3 === 0)) * sc; C.rod([new V3(0, p.y + (up ? -w : w) * 0.8, p.z), new V3(0, p.y + (up ? -w : w) * 0.8 + (up ? -r : r) * 1.3, p.z)], [r, r * 0.35], 7, mul(CHALK, 0.8), B1, STONE); } };
@@ -170,19 +170,19 @@ function tail(C, R) {
 function material() {
   const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, sandY: { value: 0 } };
   const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uWet: u.wet, uSandY: u.sandY }, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
-    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uWet, uSandY; uniform vec3 uTint, uGlow, uHit;',
+    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY }, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
+    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY; uniform vec3 uTint, uGlow, uHit;',
     fcolor: /* glsl */`float hk = floor(vInfo.x + 0.5); float upN = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vWN2).y; float hn1, hn2;
       { /* what of it is this near the eye is let through, grain by grain: inside the ship or under a claw it would be the whole picture */
       float nearK = smoothstep(0.7, 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       hn1 = texture2D(noiseTex, vRest.zy * 0.13 + vRest.x * 0.11).r; hn2 = texture2D(noiseTex, vRest.zx * 0.9 + vRest.y * 0.7).b;
       vec3 c = diffuseColor.rgb * uTint;
       if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5); }
-      else if (hk < 1.5) { float gr = texture2D(noiseTex, vec2(vRest.z * 0.22, (vRest.y + vRest.x) * 3.1)).g, fine = texture2D(noiseTex, vec2(vRest.z * 0.9, (vRest.y - vRest.x) * 7.0)).r; c *= (0.6 + 0.65 * gr) * (0.72 + 0.56 * fine) * (0.8 + 0.4 * hn1); c = mix(c, vec3(dot(c, vec3(0.4))) * vec3(1.05, 1.0, 0.92), 0.3 * hn2); if (!gl_FrontFacing) c *= 0.72; }
+      else if (hk < 1.5) { float acr = abs(vRN.y) > 0.7 ? vRest.x : vRest.y, alo = vRest.z; if (vRest.y > 7.9 && vRest.z < 15.0) { alo = vRest.y; acr = vRest.x + vRest.z; } float gr = texture2D(noiseTex, vec2(alo * 0.12, acr * 1.9)).g, fine = texture2D(noiseTex, vec2(alo * 0.5, acr * 4.6)).r; c *= (0.6 + 0.65 * gr) * (0.72 + 0.56 * fine) * (0.8 + 0.4 * hn1); c = mix(c, vec3(dot(c, vec3(0.4))) * vec3(1.05, 1.0, 0.92), 0.3 * hn2); if (!gl_FrontFacing) c *= 0.72; }
       else if (hk < 2.5) { float ve = 1.0 - smoothstep(0.0, 0.05, abs(texture2D(noiseTex, vec2(vRest.z * 0.16, atan(vRest.x, vRest.y) * 0.22)).r - 0.5)); c = mix(c, vec3(0.34, 0.035, 0.05), ve * 0.55); c *= 0.8 + 0.35 * hn2; c = mix(c, vec3(0.62, 0.12, 0.09), 0.4 * uBeat); }
       else if (hk > 6.5) c *= 0.85 + 0.3 * hn2;
       /* sand lies on whatever of it looks up, and to a hand over the beach it is wet and dark */
-      float lie = uSand * smoothstep(0.1, 0.75, upN + 0.5 * (hn2 - 0.5)) ; if (hk < 6.5 && hk != 3.0) c = mix(c, vec3(0.4, 0.315, 0.205) * (0.8 + 0.4 * hn1), lie);
+      float drift = smoothstep(2.3, 0.6, vWPos.y - uSandY + 1.6 * (hn1 - 0.5)); float lie = uSand * max(smoothstep(0.1, 0.75, upN + 0.5 * (hn2 - 0.5)) * 0.8, hk < 0.5 ? 0.86 : drift * 0.7); if (hk < 6.5 && hk != 3.0) c = mix(c, vec3(0.4, 0.315, 0.205) * (0.8 + 0.4 * hn1), lie);
       float damp_ = smoothstep(1.5, 0.0, vWPos.y - uSandY); if (hk < 1.5 || hk > 5.5) c *= 1.0 - 0.4 * damp_; diffuseColor.rgb = c; }`,
     flight: /* glsl */`{ vec3 Vd = normalize(vViewPosition), Nn = normalize(normal); float fr = pow(max(1.0 - abs(dot(Nn, Vd)), 0.0), 3.0);
       float gl = hk < 0.5 ? 0.5 : hk < 1.5 ? 0.05 : hk < 2.5 ? 0.8 : hk < 3.5 ? 2.2 : 0.0; vec3 hv = normalize((viewMatrix * vec4(normalize(vec3(0.35, 0.8, 0.3)), 0.0)).xyz + Vd);

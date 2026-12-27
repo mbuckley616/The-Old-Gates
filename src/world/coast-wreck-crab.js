@@ -76,7 +76,7 @@ const AXIS = HULL.axis, FOOT = [[6.2, -6.4], [7.9, -2.9], [8.3, 1.2], [7.2, 5.0]
 /* how a claw is held: [x, y over the sand, z] of its tip before it, [turned in, tipped up] the way it points, how far open */
 const HOLD = {
   rest: { R: [-1.0, 2.9, -9.3], Rd: [0.55, -0.3], Rg: 0.12, L: [-2.4, 2.4, -7.4], Ld: [-0.5, -0.35], Lg: 0.15 },
-  sleep: { R: [-3.3, 1.35, -1.25], Rd: [1.57, 0.04], Rg: 0.02, L: [-1.5, 1.0, 2.0], Ld: [-0.9, 0], Lg: 0.05 },
+  sleep: { R: [-2.9, 0.75, 2.5], Rd: [1.57, -0.04], Rg: 0.02, L: [-1.5, 1.0, 5.0], Ld: [-0.9, 0], Lg: 0.05 },
   sweepW: { R: [10.6, 1.6, -4.6], Rd: [-1.15, -0.12], Rg: 0.35, L: [-3.0, 3.4, -6.4], Ld: [-0.6, 0.1], Lg: 0.3 },
   slamW: { R: [1.4, 13.4, -4.6], Rd: [0.1, 1.15], Rg: 0.3, L: [-3.4, 3.6, -6.2], Ld: [-0.5, 0.2], Lg: 0.4 },
   snapW: { R: [1.9, 4.4, -6.7], Rd: [0.0, -0.1], Rg: 0.95, L: [-3.2, 2.4, -6.0], Ld: [-0.7, -0.2], Lg: 0.2 },
@@ -140,7 +140,7 @@ class Stance {
     this.drag = damp(this.drag ?? drag, drag, 8, dt); const hy = e.hy;
     _m.makeRotationFromEuler(_e.set((this.drag + (e.air ? -0.12 : 0)) * tail, hy, roll + (awake ? 0 : 0.07) + this.br * 0.6 + jit(4) * 0.3, 'YXZ')).setPosition(H); A[J.hull].copy(_m).multiply(_n.makeTranslation(0, -AXIS, 0)); this.bow(dt, e, A);
     /* the crab in the tear of it, which leans with it, and turns further */
-    _m.makeRotationFromEuler(_e.set(this.bp + F[0] + (tail - 1) * 0, f.yaw + this.by, roll + this.br + F[1], 'YXZ')).setPosition(H); const Bm = A[J.body].copy(_m).multiply(_n.makeTranslation(e.side * 1.7 * tip * tip, -0.3, this.inn * 5.6)); this.face.set(0, 0.35, -4.6).applyMatrix4(Bm); this.hip.set(0, -0.3, -1).applyMatrix4(Bm);
+    _m.makeRotationFromEuler(_e.set(this.bp + F[0] + (tail - 1) * 0, f.yaw + this.by, roll + this.br + F[1], 'YXZ')).setPosition(H); const Bm = A[J.body].copy(_m).multiply(_n.makeTranslation(e.side * 1.7 * tip * tip, -0.3, this.inn * 8.6)); this.face.set(0, 0.35, -4.6).applyMatrix4(Bm); this.hip.set(0, -0.3, -1).applyMatrix4(Bm);
     this.eyes(dt, Bm, A, awake && !dead); this.legs(dt, Bm, A, awake, dead); this.claws(Bm, A, pin); this.tail(dt, A, tip, dead); this.hatches(A, tip);
     this.body.set(); this.body.root.visible = f.rig.root.visible;
   }
@@ -302,7 +302,7 @@ function seaward(f, dt, tg) {
   turnTo(f, want, 1.3, dt); const slow = Math.abs(angDelta(f.yaw, want)) > 0.9 ? 0.45 : 1, v = Q.pace * slow * (e.half ? 1.15 : 1); steer(f, nx * v, nz * v, dt, 2.5, true); return true;
 }
 
-function begin(f, k, tg, R) {
+export function begin(f, k, tg, R) {
   const e = f.wk, m = go(f, k); f.vel.multiplyScalar(0.4); if (k === 'rush') { m.side = inHull(f, tg.pos.x, tg.pos.z).x > 0 ? 1 : -1; m.side = R() < 0.5 ? 1 : -1; say('wk_clack', f.anim.face, 1); } else if (k === 'jet') { m.at = 0; m.dirS = R() < 0.5 ? 1 : -1; say('wk_gulp', f.anim.face, 1); } else if (k === 'slam') { say('wk_lift', f.anim.tipAt[0], 1); } else if (k === 'snap') say('wk_open', f.anim.tipAt[0], 1); else if (k === 'sweep') say('wk_drag', f.anim.tipAt[0], 1); else if (k === 'nip') say('wk_clack', f.anim.tipAt[1], 0.8); else if (k === 'squat' || k === 'leap') say('wk_groan', f.pos, 0.9); void e;
 }
 /* over it goes, on one side */
@@ -393,7 +393,8 @@ function spot(f, tg) {
   let b = 8, k = -1; for (let i = 0; i < LEGS; i++) if (an.feet[i].sunk > 0.45) { const q = Math.hypot(an.ankle[i].x - tg.pos.x, an.ankle[i].z - tg.pos.z) - (i === f.wk.pick ? 0.7 : 0); if (q < b) { b = q; k = i; } } f.wk.pick = k; if (k >= 0) { _a.lerpVectors(an.ankle[k], an.knee[k], 0.3); m.lerp(_a, 0.4); } else m.lerp(an.face, 0.4);
 }
 
-export function attach(f, T, o) {
+export function attach(f) {
+  const o = f.row;
   const body = new Body(), e = f.wk = Object.assign(fresh(), { body, hy: AT.yaw }); f.rig = { root: body.root, mesh: body.mesh }; f.anim = new Stance(f); f.heavies = false; f.noPush = true; f.unique = true; f.aimAt = null; f.type = 'hulk'; f.name = HULK.name;
   body.u.tint.value.setRGB(1, 1, 1); if (!WAR.dread.includes('hulk')) WAR.dread.push('hulk');
   f.dist0 = (q) => Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z); f.yawTo0 = (q) => yawTo(f.pos.x, f.pos.z, q.pos.x, q.pos.z);

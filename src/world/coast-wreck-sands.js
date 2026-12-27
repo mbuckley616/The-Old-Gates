@@ -8,7 +8,7 @@ import { heightAt } from './land.js';
 import { inland } from './coast-plan.js';
 import { lambert } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
-import { HULL, J, half, deckY, secX } from './coast-wreck-body.js';
+import { HULL, J, half, deckY, secX, keel } from './coast-wreck-body.js';
 import { gangway } from './coast-wreck-crab.js';
 import { clamp, lerp, sat, smooth, rng, TAU } from '../core/util.js';
 
@@ -38,7 +38,7 @@ export const Sands = {
   asleep() {
     if (sleeping || !zone) return; lift(); sleeping = true; const y = heightAt(AT.x, AT.z) - 2.2, c = Math.cos(AT.yaw), s = Math.sin(AT.yaw), at = (x, z) => [AT.x + x * c + z * s, AT.z - x * s + z * c];
     for (let z = 0; z < 23; z += 1.5) { const w = Math.max(half(z), half(z + 1.5)) * 0.99, [x1, z1] = at(0, z + 0.75), top = deckY(z) + y; if (w < 0.2) continue; box(x1, z1, w, 0.78, AT.yaw, y - 2, top - 0.12); floor(x1, z1, w * 0.96, 0.78, AT.yaw, (lx, lz) => y + deckY(z + 0.75 + lz) + 0.05 + lx * 0.07, true); for (const k of [1, -1]) { const [a, b] = at(k * w * 0.96, z + 0.75); box(a, b, 0.12, 0.78, AT.yaw, top - 0.2, top + 0.85); } }
-    const [x2, z2] = at(-0.3, -1.1); box(x2, z2, 3.6, 0.95, AT.yaw, y, y + 4.9); for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
+    const [x2, z2] = at(-0.2, 2.4); box(x2, z2, 3.6, 0.95, AT.yaw, y, y + 4.9); for (const m of HULL.mast) { const [a, b] = at(0, m.z), q = zone.circle(a, b, m.r + 0.05, y, y + deckY(m.z) + m.h); items.push(q); }
   },
   rise() { lift(); sleeping = false; },
   /* on its side: the planks it lies on, the deck a wall with two doors in it, a gangway up to each and sand inside to go down by */
@@ -91,11 +91,13 @@ function wetMesh() {
   { const o = p.length / 3, nz = 100, nx = 9; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const z = 385 + j * 1.8, u = i / nx; let x = 860; for (let q = 0; q < 14; q++) x += clamp(inland(x, z) - lerp(TIDE + 7, -6, u), -30, 30) * 0.8; add(x, z, 0.95 * smooth(0, 0.45, u) * smooth(0, 0.08, j / nz) * smooth(1, 0.92, j / nz), WET); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const A = o + j * (nx + 1) + i, B = A + nx + 1; idx.push(A, B, B + 1, A, B + 1, A + 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aWet', new THREE.Float32BufferAttribute(w, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, wetMat()); m.name = 'coast:wreck:wet'; m.receiveShadow = true; m.renderOrder = 1; return m;
 }
-const WOOD = 0x6a5844, DARKW = 0x43362a, PALEW = 0x8b7c66, WEEDY = 0x3b4130, CHALK = 0xb9b1a0, SHELLY = 0x9a4a30;
+const WOOD = 0x6a5844, DARKW = 0x43362a, PALEW = 0x8b7c66, WEEDY = 0x3b4130, CHALK = 0xb9b1a0, SHELLY = 0x8a5a44;
 /* one mast: its foot, that stays, is drawn with the beach; this is what stands on it and comes down */
 function mastMesh(m, i) {
-  const M = new Mesher(3715 + i); M.at(0, 0, 0); M.ink([0x7c6c57, 0x6f604d, 0x77664f][i], SURF.wood, 0.05); M.drum(0, 0, 0, m.r, m.r * 0.8, m.h, 12); for (const y of [1.6, 3.4, 5.2]) M.ink(0x57483a, SURF.wood).drum(0, y, 0, m.r * 1.14, m.r * 1.12, 0.28, 12); M.ink(DARKW, SURF.wood).box(0, m.h - 1.5, 0, 0.2, 0.16, 2.2, 0.4); M.box(0.1, m.h - 0.6, 0, m.r * 0.5, 0.9, m.r * 0.4, 0.3);
-  M.ink(0x8d7c60, SURF.cloth); const y0 = m.h - 1.6; for (const [z0, z1, l] of [[-2.0, -1.2, 1.7], [0.7, 1.9, 2.6]]) M.cloth([0.1, y0, z0], [0.1, y0, z1], [0.25, y0 - l * 0.8, z1], [0.2, y0 - l, z0], 0.5); return M.mesh('coast:wreck:mast' + i);
+  const M = new Mesher(3715 + i); M.at(0, 0, 0); M.ink([0x7c6c57, 0x6f604d, 0x77664f][i], SURF.wood, 0.05); M.drum(0, 0, 0, m.r, m.r * 0.8, m.h, 12); for (const y of [1.6, 3.4, 5.2]) M.ink(0x57483a, SURF.wood).drum(0, y, 0, m.r * 1.14, m.r * 1.12, 0.28, 12); M.ink(DARKW, SURF.wood); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU, q = m.r * 0.52; M.box(Math.cos(a) * q, m.h + 0.1 + 0.35 * ((k * 5 + i) % 7) / 7, Math.sin(a) * q, 0.13, 0.55, 0.09, -a); }
+  /* what still hangs on it: a spar dropped to one end, or a rope and its block */
+  if (i === 0) { limb(M, 0.55, m.h - 1.2, -0.9, 0.62, m.h - 6.6, 1.9, 0.15, WOOD, 0.1); M.cloth([0.62, m.h - 3.2, 0.12], [0.62, m.h - 5.9, 1.5], [0.7, m.h - 6.9, 0.7], [0.72, m.h - 5.4, -0.1], 0.5); }
+  for (const [a, l] of i === 1 ? [[0.4, 5.2], [3.4, 3.1]] : [[1.9, 4.1]]) { limb(M, Math.cos(a) * m.r, m.h - 0.7, Math.sin(a) * m.r, Math.cos(a) * (m.r + 0.12), m.h - 0.7 - l, Math.sin(a) * (m.r + 0.12), 0.035, 0x6b5a3e); M.ink(DARKW, SURF.wood).box(Math.cos(a) * (m.r + 0.12), m.h - 0.75 - l, Math.sin(a) * (m.r + 0.12), 0.09, 0.14, 0.12); } return M.mesh('coast:wreck:mast' + i);
 }
 export function buildSands(g, z) {
   zone = z; const M = new Mesher(3715), R = rng('wreck:sands'), Y = (x, zz) => heightAt(x, zz); g.add(wetMesh());
@@ -113,13 +115,21 @@ export function buildSands(g, z) {
   };
   keelAt(716, 478, 0.5, 9.5, 3.1, 3.4, 0.16); keelAt(741, 512, 1.9, 7.5, 2.5, 2.6, 0.3); keelAt(728, 408, 2.6, 6, 2.2, 2.0, 0.45);
   for (const [x, zz, yaw, l, r, up] of [[735, 470, 0.8, 3.4, 0.24, 0.1], [722, 440, 2.1, 4.2, 0.28, 0.06], [752, 503, 0.2, 2.8, 0.2, 0.2], [745, 398, 1.2, 3.6, 0.26, 0.05], [707, 455, 1.5, 2.4, 0.2, 0.3], [800, 512, 2.5, 3.0, 0.25, 0.08], [757, 531, 0.4, 3.4, 0.22, 0.12], [786, 402, 0.9, 3.2, 0.24, 0.1], [712, 508, 2.8, 2.6, 0.18, 0.25]]) { const c = Math.cos(yaw), s = Math.sin(yaw); M.at(0, 0, 0); const a = [x - s * l, Y(x - s * l, zz - c * l) + 0.05, zz - c * l], b = [x + s * l, Y(x + s * l, zz + c * l) + l * up * 2, zz + c * l]; limb(M, a[0], a[1], a[2], b[0], b[1], b[2], r, R() < 0.5 ? WOOD : PALEW, r * 0.8); z.box(x, zz, r, l, yaw, -3, Y(x, zz) + r); }
-  /* a row of a ship's side, still planked, leaning out of the sand */
-  { const x = 720, zz = 420, yaw = 0.35; M.at(x, Y(x, zz), zz, yaw); for (let i = 0; i < 7; i++) { const y = 0.1 + i * 0.34, a = -3.6 + R() * 0.7 + i * 0.12, b = 3.4 - R() * 1.6 - i * 0.2; M.ink(i < 2 ? WEEDY : i === 4 ? 0x7a5a34 : WOOD, SURF.wood, 0.1).box(0.06 * i * i * 0.5, y, (a + b) / 2, 0.07, 0.16, (b - a) / 2); } for (let i = -3; i <= 3; i++) M.ink(DARKW, SURF.wood).box(-0.1 + 0.3, 1.0, i * 1.05, 0.09, 1.3 - Math.abs(i) * 0.12, 0.1); z.box(x + 0.35 * Math.cos(yaw), zz - 0.35 * Math.sin(yaw), 0.55, 3.4, yaw, -3, Y(x, zz) + 2.1); }
+  /* and two that are still ships to look at, as the great one is: heeled over in the sand, green with weed to the rail */
+  husk(M, z, R, 727, 432, 2.35, 0.78, 0.42, 1.5); husk(M, z, R, 741, 503, 0.75, 0.62, -0.5, 1.1);
   /* the small signs. A furrow as wide as a ship, coming up from the sea and round to where it lies, and beside it on both
      sides holes in a row; and by the tear of it, shells picked clean */
   signs(M, R, Y); const m = M.mesh('coast:wreck:sands'); m.castShadow = m.receiveShadow = true; g.add(m); g.add(furrow());
 }
 function limb(M, ax, ay, az, bx, by, bz, r, hex, r2 = r * 0.9) { const d = _a.set(bx - ax, by - ay, bz - az), l = d.length() || 1; d.divideScalar(l); const u = Math.abs(d.y) > 0.9 ? _b.set(1, 0, 0) : _b.set(0, 1, 0), v = _c.crossVectors(d, u).normalize(); u.crossVectors(v, d).normalize(); const P = (x, y, z, q, k) => { const a = k / 6 * TAU, c = Math.cos(a) * q, s = Math.sin(a) * q; return [x + u.x * c + v.x * s, y + u.y * c + v.y * s, z + u.z * c + v.z * s]; }; M.ink(hex, SURF.wood, 0.05); for (let k = 0; k < 6; k++) M.quad(P(ax, ay, az, r, k + 1), P(ax, ay, az, r, k), P(bx, by, bz, r2, k), P(bx, by, bz, r2, k + 1)); for (let k = 0; k < 6; k++) M.tri(P(bx, by, bz, r2, k), [bx, by, bz], P(bx, by, bz, r2, k + 1), 0.8, 0.9, 0.8); }
+/* a hull with its deck gone: planks on ribs, open along the top where the sea has had them; `k` its size, `lean` its heel, `sunk` how deep */
+function husk(M, z, R, x, zz, yaw, k, lean, sunk) {
+  const y = heightAt(x, zz) - sunk, cy = Math.cos(yaw), sy = Math.sin(yaw), cl = Math.cos(lean), sl = Math.sin(lean), W = (a, b, c) => { const p = (a * cl - b * sl) * k, q = (a * sl + b * cl) * k, r = (c - 11) * k; return [x + p * cy + r * sy, y + q, zz - p * sy + r * cy]; }, N = 11, up = (q, c) => { const lo = keel(c); return lo + (deckY(c) - lo) * q; }; M.at(0, 0, 0);
+  for (const s of [1, -1]) { for (let i = 0; i < N; i++) { const q0 = i / N * 1.02, q1 = (i + 1) / N * 1.02; let c = 0.4 + R() * 2; while (c < 22.6) { const e = Math.min(22.9, c + 2 + R() * 3); if (R() > 0.03 + 0.045 * Math.max(0, i - 3)) { const m = (c + e) / 2, P = (q, v, o) => { const h = up(Math.max(q, 0.02), v); return W(s * (secX(Math.min(h, deckY(v)), v) + o), h, v); }; M.ink(i < 4 ? WEEDY : i === 7 ? 0x59564c : R() < 0.5 ? 0x4f4c38 : WOOD, SURF.wood, 0.12); const A = P(q0, c, 0.05), B = P(q0, m, 0.05), C = P(q0, e, 0.05), D = P(q1, c, 0), E = P(q1, m, 0), F = P(q1, e, 0); if (s > 0) { M.quad(B, A, D, E); M.quad(C, B, E, F); M.ink(DARKW, SURF.wood); M.quad(A, B, E, D, 0.6, 0.6, 0.6, 0.6); M.quad(B, C, F, E, 0.6, 0.6, 0.6, 0.6); } else { M.quad(A, B, E, D); M.quad(B, C, F, E); M.ink(DARKW, SURF.wood); M.quad(B, A, D, E, 0.6, 0.6, 0.6, 0.6); M.quad(C, B, E, F, 0.6, 0.6, 0.6, 0.6); } } c = e; } }
+    for (let c = 0.8; c < 22; c += 1.5) { const top = 0.75 + R() * 0.45; let a = null; for (let j = 0; j <= 6; j++) { const h = up(Math.max(0.02, j / 6 * top), c), b = W(s * Math.max(0.02, secX(Math.min(h, deckY(c)), c) - 0.14), h, c); if (a) limb(M, ...a, ...b, 0.13 * k, j > 4 ? PALEW : DARKW); a = b; } } }
+  for (const [a, b] of [[0, 8], [8, 15], [15, 19], [19, 23]]) limb(M, ...W(0, keel(a), a), ...W(0, keel(b), b), 0.3 * k, WEEDY); limb(M, ...W(0, 3.9, 23), ...W(0, 8.2, 24.4), 0.26 * k, DARKW);
+  for (let c = 1; c < 21; c += 4) { const [a, , b] = W(0, 3, c + 2); let w0 = 1e9, w1 = -1e9; const w = half(c + 2) * k * 0.92; w0 = -w; w1 = w; z.box(a, b, (w1 - w0) / 2, 2 * k, yaw, y - 2, y + deckY(c + 2) * k * cl * 0.82); }
+}
 /* the way it last came: from the sea in a long bend to its bow */
 const WAY = [[812, 520], [795, 512], [776, 503], [758, 494], [746, 482], [745, 470]];
 const wayAt = (u) => { const k = clamp(u, 0, 0.9999) * (WAY.length - 1), i = Math.floor(k), t = k - i, p = WAY[Math.max(0, i - 1)], a = WAY[i], b = WAY[i + 1], q = WAY[Math.min(WAY.length - 1, i + 2)]; return [0, 1].map((j) => 0.5 * (2 * a[j] + (b[j] - p[j]) * t + (2 * p[j] - 5 * a[j] + 4 * b[j] - q[j]) * t * t + (3 * a[j] - p[j] - 3 * b[j] + q[j]) * t * t * t)); };
@@ -131,5 +141,5 @@ function furrow() {
 function signs(M, R, Y) {
   M.at(0, 0, 0); for (let i = 1; i < 15; i++) for (const s of [1, -1]) { const u = i / 15 + (s > 0 ? 0.02 : 0), [x, z] = wayAt(u), [x1, z1] = wayAt(u + 0.01), l = Math.hypot(x1 - x, z1 - z) || 1, nx = -(z1 - z) / l * s, nz = (x1 - x) / l * s, d = 5.6 + R() * 1.2, a = x + nx * d, b = z + nz * d; M.ink(0x2e261c, SURF.plain, 0.1); for (let k = 0; k < 7; k++) { const t = k / 7 * TAU, t1 = (k + 1) / 7 * TAU, r = 0.34; M.tri([a, Y(a, b) + 0.05, b], [a + Math.cos(t1) * r, Y(a, b) + 0.05, b + Math.sin(t1) * r], [a + Math.cos(t) * r, Y(a, b) + 0.05, b + Math.sin(t) * r], 0.35, 0.9, 0.9); } }
   /* broken shells: half cups of a crab's back and joints of its legs, thickest by the claw */
-  for (let i = 0; i < 46; i++) { const a = AT.yaw + (R() - 0.5) * 2.4, d = 5 + R() * R() * 24, x = AT.x - Math.sin(a) * d, z = AT.z - Math.cos(a) * d, y = Y(x, z), r = 0.1 + R() * 0.2, t0 = R() * TAU; M.ink(R() < 0.3 ? CHALK : SHELLY, SURF.plain, 0.2); if (R() < 0.6) for (let k = 0; k < 6; k++) { const t = t0 + k / 6 * TAU, t1 = t0 + (k + 1) / 6 * TAU, P = (tt, q, h) => [x + Math.cos(tt) * r * q * 1.3, y + h * r, z + Math.sin(tt) * r * q]; M.quad(P(t1, 1, 0), P(t, 1, 0), P(t, 0.6, 0.6), P(t1, 0.6, 0.6)); M.tri(P(t1, 0.6, 0.6), P(t, 0.6, 0.6), [x, y + r * 0.75, z]); } else limb(M, x, y + 0.04, z, x + Math.cos(t0) * r * 3, y + 0.06, z + Math.sin(t0) * r * 3, r * 0.3, SHELLY, r * 0.12); }
+  for (let i = 0; i < 26; i++) { const a = AT.yaw + (R() - 0.5) * 2.4, d = 5 + R() * R() * 24, x = AT.x - Math.sin(a) * d, z = AT.z - Math.cos(a) * d, y = Y(x, z), r = 0.07 + R() * 0.13, t0 = R() * TAU; M.ink(R() < 0.3 ? CHALK : SHELLY, SURF.plain, 0.2); if (R() < 0.6) for (let k = 0; k < 6; k++) { const t = t0 + k / 6 * TAU, t1 = t0 + (k + 1) / 6 * TAU, P = (tt, q, h) => [x + Math.cos(tt) * r * q * 1.3, y + h * r, z + Math.sin(tt) * r * q]; M.quad(P(t1, 1, 0), P(t, 1, 0), P(t, 0.6, 0.6), P(t1, 0.6, 0.6)); M.tri(P(t1, 0.6, 0.6), P(t, 0.6, 0.6), [x, y + r * 0.75, z]); } else limb(M, x, y + 0.04, z, x + Math.cos(t0) * r * 3, y + 0.06, z + Math.sin(t0) * r * 3, r * 0.3, SHELLY, r * 0.12); }
 }

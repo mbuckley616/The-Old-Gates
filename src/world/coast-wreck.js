@@ -22,13 +22,15 @@ export const WRECK = {
   id: 'wreck', order: 17, replaces: ['wreck'],
   clear: [{ x: 764, z: 455, r: 78 }],
   build(g, zone) { Sands.set(zone); buildSands(g, zone); const b = stillBody(!!S.w.dead[ID]); g.add(b.root); Sands.bodyIs(b); Sands.asleep(); return {}; },
+  /* bare sand from the last of the grass to the sea, its edge let wander */
+  paint(T) { const Q = []; for (let i = 0; i <= 46; i++) { const z = 372 + i * 4; Q.push([722 - 9 * Math.sin(i * 0.31) - 5 * Math.sin(i * 0.83 + 1) - 14 * Math.sin(i / 46 * Math.PI), z]); } Q.push([800, 556], [800, 372]); T.fill(Q, '#a00000', 2); },
   foes: () => (S.w.flags && S.w.flags.coast_wreck ? [{ id: ID, kind: 'hulk', own: HULK, x: AT.x, z: AT.z, yaw: AT.yaw, zone: 'coast', band: ID, down: !!S.w.flags.coast_wreck_tipped }] : []),
-  life: () => ({ flocks: [{ x: 772, z: 470, y: 16, r: 30, n: 9, kind: 'gull' }] }),
+  life: () => ({ flocks: [{ x: 772, z: 470, y: 16, r: 30, n: 9, kind: 1 }] }),
   tick(dt, p) { if (Math.hypot(p.pos.x - AT.x, p.pos.z - AT.z) < 160) Sands.tick(dt); },
   views: [{ jump: 'coast-wreck', name: 'The Gilded Coast: the wreck on the sands' }],
   jumps: (kit) => ({
     'coast-wreck': { name: 'The wreck on the sands', what: 'on the beach between the capital and the harbour town, in the afternoon, with a steel sword and shield, a bow and sixty arrows. Old ships lie about in the sand. One of them is not only a ship: walk down to it. Nothing you have hurts it while it stands. Watch where its legs go in the wet sand, and what its great claw does with a mast; and when it is over, go in after it', hour: 15.4, zone: 'coast', say: 'Walk down to the biggest wreck.', at: kit.facing(716, 446, 758, 462), setup() { able(kit); } },
-    'coast-wreck-tipped': { name: 'The wreck, on its side', what: 'the same beach with the thing already thrown over: its hatches open, their gratings let down as ways in. It lies so for a minute, for looking inside; then it gets up, and the fight goes on from there', hour: 15.4, zone: 'coast', say: 'Go up a grating and in by the hatch.', at: kit.facing(764, 477, 768, 463), setup() { able(kit); setFlag('coast_wreck_tipped'); } },
+    'coast-wreck-tipped': { name: 'The wreck, on its side', what: 'the same beach with the thing already thrown over: its hatches open, their gratings let down as ways in. It lies so for a minute, for looking inside; then it gets up, and the fight goes on from there', hour: 15.4, zone: 'coast', say: 'Go up a grating and in by the hatch.', at: kit.facing(745, 446.5, 758, 459), setup() { able(kit); setFlag('coast_wreck_tipped'); } },
   }),
 };
 void G;
