@@ -42,6 +42,7 @@ Object.assign(MORE, {
   tray: (B, w, bar) => { B.box([0, 0, 0], [0.3, 0.012, 0.18], 0x6e5436, w); for (const s of [-1, 1]) { B.box([0.3 * s, 0.03, 0], [0.012, 0.035, 0.18], 0x5a4228, w); B.box([0, 0.03, 0.17 * s], [0.3, 0.035, 0.012], 0x5a4228, w); bar([0.28 * s, 0.05, 0.12], [0.12 * s, 0.46, 0.19], 0.009, 0x3a2a1a, 4); } for (let i = 0; i < 8; i++) B.ellipsoid([-0.21 + (i % 4) * 0.14, 0.05, -0.07 + Math.floor(i / 4) * 0.14], [0.058, 0.04, 0.052], [0xa87a42, 0xb98a4e, 0x9a6a38][i % 3], w, { ws: 6, hs: 4 }); },
   pole: (B, w, bar) => { bar([0, -0.5, 0], [0, 1.55, 0], 0.014, 0x5c4630); bar([0, 1.55, 0], [0, 1.68, 0], 0.02, 0x26241f); B.ellipsoid([0, 1.71, 0], [0.02, 0.035, 0.02], 0xffb050, w, { ws: 5, hs: 4 }); },
   staff: (B, w, bar) => { bar([0, -0.62, 0], [0, 1.15, 0], 0.016, 0x7a5f3e); },
+  pail: (B, w, bar, drum) => { drum(0, -0.14, 0.13, 0, 0.105, 0.135, 0x75593a, 9, 'start'); drum(0, -0.06, -0.03, 0, 0.122, 0.125, 0x3a3834, 9, false); for (const s of [-1, 1]) bar([0.13 * s, 0.11, 0], [0, 0.3, 0], 0.009, 0x8a7a5a, 4); },
   loaf: (B, w) => { B.ellipsoid([0, 0, 0], [0.075, 0.04, 0.045], 0xa87a42, w, { ws: 7, hs: 5 }); },
 });
 Object.assign(CARRY, {
@@ -51,6 +52,7 @@ Object.assign(CARRY, {
   papers: { at: [-0.13, 1.16, -0.23], rot: [-0.35, 0.25, 0], hand(P) { P.lw = 1; P.lh.set(-0.17, 1.07, -0.22); P.rd.set(0, 0, -1); } },
   tray: { at: [0, 1.02, -0.36], hand(P) { P.rw = P.lw = 1; P.rh.set(0.29, 1.01, -0.32); P.lh.set(-0.29, 1.01, -0.32); P.rd.set(0, 0, -1); } },
   pole: { at: [0.27, 1.02, -0.18], rot: [-0.22, 0, -0.08], hand(P) { P.rw = 1; P.rh.set(0.28, 1.05, -0.2); P.rd.set(0, 0.1, -1); } },
+  pail: { at: [0.34, 0.5, -0.05], set: [0.55, 0.14, -0.1], hand(P) { P.rw = 1; P.rh.set(0.34, 0.79, -0.05); P.rd.set(0, 0, -1); P.lean += 0.03; } },
   staff: { at: [0.17, 1.3, 0.02], rot: [0.62, 0, 0], hand(P) { P.rw = 1; P.rh.set(0.17, 1.13, -0.22); P.rd.set(0, 0.4, -1); } },
 });
 const once = (t, per, a, b, d, e) => { const u = (t / per) % 1, s = (x, y) => { const k = Math.max(0, Math.min(1, (u - x) / (y - x))); return k * k * (3 - 2 * k); }; return s(a, b) * (1 - s(d, e)); };
@@ -63,12 +65,14 @@ Object.assign(POSE, {
   light(P, t) { P.rw = P.lw = 1; const k = Math.sin(t * 1.1) * 0.03; P.rh.set(0.1, 1.5 + k, -0.34); P.lh.set(-0.02, 1.12 + k, -0.26); P.rd.set(0, 1, -0.3); P.head = 0.3; P.lean = -0.04; },
   /* wares held out, one hand over them */
   cry(P, t, c) { const k = once(t + c.i, 4.5, 0.2, 0.35, 0.6, 0.8); P.twist = Math.sin(t * 0.5 + c.i) * 0.2; P.head = 0.06 * k; },
+  /* a rope drawn up out of a well, one hand over the other */
+  draw(P, t, c) { const u = t * 2.1 + c.i, a = Math.sin(u), b = -a; P.rw = P.lw = 1; P.rh.set(0.05, 1.22 + 0.17 * a, -0.42 - 0.05 * Math.cos(u)); P.lh.set(-0.05, 1.22 + 0.17 * b, -0.42 + 0.05 * Math.cos(u)); P.rd.set(0, 0.6, -0.8); P.lean = 0.14 - 0.05 * Math.abs(a); P.head = -0.22; },
   /* in the rain: the cloth drawn close at the throat, the head down */
   wet(P) { P.lw = 1; P.lh.set(0.02, 1.36, -0.17); P.lean += 0.1; P.head = -0.2; },
   /* and under a roof, looking up at it */
   shelter(P, t, c) { POSE.arms(P); P.head = 0.16 * once(t + c.i * 3, 9, 0.1, 0.2, 0.5, 0.6); },
 });
-for (const k of ['eat', 'rest', 'romp']) BUSY.add(k); PROPS.eat = 'loaf';
+for (const k of ['eat', 'rest', 'romp', 'draw']) BUSY.add(k); PROPS.eat = 'loaf';
 
 /* ---------------- where they go ---------------- */
 const S = Math.PI, FOLK = 125;   /* metres walked in an hour of the day */
@@ -195,5 +199,13 @@ export function fill(T) {
   for (let i = 0; i < 16; i++) { const h = pick(LOW), l = pick(i % 2 ? ['docker', 'docker2', 'docker3', 'docker4', 'porter', 'carter', 'man', 'smith3'] : PLAIN); person(h, l, cut(round(h, span(16.2, 18), span(18.8, 20.6), [['low'], ['low', 'water']], look, [0.08, 0.3])), { ...basket(l), wet: R() < 0.6 ? 'in' : null }); }
   /* seen only in the rain: those it caught, under what cover there is */
   for (let i = 0; i < 26; i++) { const t = span(7.4, 17), w = span(1.6, 4), id = some(['dry'], t, t + w); if (!id) continue; take(id, t, t + w); const h = pick(WAY); person(h, pick([...PLAIN, 'lady', 'gent3', 'porter', 'clerk']), cut([[+t.toFixed(2), id, 'shelter'], [+(t + w + far(at(id), D[h])).toFixed(2), 'home']]), { wet: 'out' }); }
+  /* Low Town's wells, in the courts behind its houses (Session 3815): a place at the rim of each that can be walked to straight from a street, and those who
+     live nearest it come with a pail, first thing and toward evening */
+  const B = G.builtOf && G.builtOf.ironhaven && G.builtOf.ironhaven.lowtown, wells = B ? B.props.yards.courts.filter((q) => q.what === 'well') : [], theirs = homes((x, z, k) => k === 'l'), used = new Set();
+  for (const [i, q] of wells.entries()) {
+    let id = null; for (let k = 0; k < 24 && !id; k++) { const a = k * 0.2618; id = put('well' + i, q.x + Math.sin(a) * 1.46, q.z + Math.cos(a) * 1.46, { to: [q.x, q.z] }, 1.2); } if (!id) continue; add('well', id);
+    const near = theirs.filter((h) => !used.has(h)).sort((a, b) => Math.hypot(D[a].x - q.x, D[a].z - q.z) - Math.hypot(D[b].x - q.x, D[b].z - q.z)).slice(0, 2);
+    near.forEach((h, n) => { used.add(h); const day = [], go = far(at(id), D[h]); for (const t0 of [6.5, 8.1, 10.4, 16.6, 18.2]) { const t = t0 + n * 0.8 + R() * 0.25, w = 0.22 + R() * 0.1; take(id, t, t + w); day.push([+t.toFixed(2), id, 'draw'], [+(t + w + go).toFixed(2), 'home']); } person(h, pick(['maid', 'lass3', 'goodwife2', 'woman3', 'goodwife3', 'prentice2']), day, { carry: 'pail', wet: 'in', side: 0.08 /* (the middle of an alley) */ }); });
+  }
   return { places: P, people: people.filter((p) => p[2].length || p[3].with), kinds: A, G };
 }

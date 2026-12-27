@@ -2,7 +2,7 @@
 /* ASKING THE WAY (Session 3787). Michael, 27 Dec 2026: "I expected the front desk worker of the inn to be interactable so i
    could ask about the rooms / maybe ask for directions" and "Guards in all cities should be able to provide directions."
 
-   A soldier or a guard in a town, standing or walking, is spoken to as anybody is, and opens on a list of the places people
+   A soldier or a guard in a town, standing or walking, in the street or in a room, is spoken to as anybody is, and opens on a list of the places people
    ask for there, the nearest first. The one chosen is told in a sentence worked out from where the two stand (`tell`), an
    arm or the head turns to it, and it is marked: on the compass, the small map and its region's map in the book, one at a
    time, until you come to it or ask for another. The keeper of an inn sells what the inn already sells (a bed by the night,
@@ -209,14 +209,18 @@ export function talkers(p) {
     for (const k in Patrol.pairs) for (const m of Patrol.pairs[k]) if (m.near && m.rig.root.visible) men.push(m);
     for (const m of men) if (shown(m)) add(dress(m, t.who, t.title, 'way', m.o && m.o.scale), ASK.guard, t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier');
   }
+  /* and a soldier or a guard in a room, where he stands or sits, awake and on his way nowhere (Session 3815) */
+  else if (G.roomfolk && G.roomfolk.in === G.zone) for (const c of G.roomfolk.people) if ((c.o.guard || c.o.soldier) && here(c)) add(dress(c, t.who, t.title, 'way', c.sc), ASK.guard, t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier');
   for (const i of t.inns) { const m = keeper(i); if (m) add(dress(m, 'The innkeeper', placeIn(t.id, i.place).label, 'innkeeper', m.sc), ASK.desk, 'Talk to the innkeeper'); }
   return _t;
 }
 /* the one at the desk, on their feet and not on their way anywhere */
 function keeper(i) {
   if (i.folk) { const m = i.folk(); return m && m.rig.root.visible ? m : null; }
-  const F = G.roomfolk; if (G.zone !== i.room || !F || F.in !== i.room) return null; const c = F.people[0]; return c && !c.gone && !c.path && c.at && c.rig ? c : null;
+  const F = G.roomfolk; if (G.zone !== i.room || !F || F.in !== i.room) return null; const c = F.people[0]; return c && here(c) ? c : null;
 }
+/* one of a room's people, at a place of theirs, awake, and not in the middle of a drill */
+const here = (c) => !c.gone && !c.path && !!c.at && !!c.rig && c.at.does !== 'drill' && !G.roomfolk.asleep(c);
 /* which talk is opened with one who is spoken to (game/play.js) */
 export function talkOf(npc) {
   if (!npc.askId) return npc.talkId; const t = townHere(); saw = null; N = null;

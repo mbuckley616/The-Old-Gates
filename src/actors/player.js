@@ -636,6 +636,7 @@ export class Player extends Actor {
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
     this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; 
+    { const over = this.mode === 'roll'; this.cape.tuck = damp(this.cape.tuck, over ? 1 : 0, over ? 40 : 7, dt); }
     this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt); this.cape.air = damp(this.cape.air, this.gliding ? (this.gone || 0) / GLIDE.speed : 0, 5, dt);   /* a glider's cloak flaps in the wind of the way (cape.js) */
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }

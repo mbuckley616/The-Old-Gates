@@ -103,7 +103,9 @@ export class Zone {
     return out;
   }
 
-  groundAt(x, z, feet = 1e9) {
+  /* `drop`: how far one in the air will fall in the step being taken. An upper storey takes hold of feet that far over it as
+     well, or a fast fall in a long frame was over its 0.6 m in one step and under it in the next, and never on it (Session 3815) */
+  groundAt(x, z, feet = 1e9, drop = 0) {
     let g = this.ground(x, z);
     for (const p of this.pitsBy(x, z)) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
     for (let k = 0; k < 2; k++) for (const f of this.floorsBy(x, z, k)) {
@@ -112,11 +114,11 @@ export class Zone {
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
-      if (f.high && (feet < y - 0.1 || feet > y + 0.6)) continue;
+      if (f.high && (feet < y - 0.1 || feet > y + 0.6 + drop)) continue;
       if (y > g && y <= feet + 0.65) g = y;
     }
     if (this.rock) g = this.rock.ground(x, z, feet, g);   /* a rock that is a field, on the diving test's links alone (world/searock.js; Session 3614) */
-    if (this.decks) for (const d of this.decks) g = d.ground(x, z, feet, g);   /* a floor that goes somewhere: a ship's (world/deck.js; Session 3698) */
+    if (this.decks) for (const d of this.decks) g = d.ground(x, z, feet, g, drop);   /* a floor that goes somewhere: a ship's (world/deck.js; Session 3698) */
     return g;
   }
   // push a standing body of radius r out of whatever it overlaps; returns true if it touched anything
