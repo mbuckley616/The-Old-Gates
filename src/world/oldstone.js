@@ -131,9 +131,9 @@ export function buildOldStone(o) {
   { const C = new Cut(r), k = flat ? K.rings[0][0] * r * 0.9 : 0.42 * Math.min(1, 0.45 + r / 9), d = flat ? o.thick || F.thick : 0.68 * r / 5.3 * 1.25 + 0.16; C.ring = 0; C.arc(k * 0.46, k, 0, TAU, d, 1, { jag: 0, worn: 0.03, sign: sign * 0.8 }); C.arc(0.001, k * 0.36, 0, TAU, d * 0.92, 1, { jag: 0, worn: 0.02 }); const m = C.mesh(o.id + ':socket', mat); turn.add(m);
     if (!flat) { const B = new Cut(r), s = Math.min(1, r / 4); K.spine.forEach(([x0, x1, y0, y1, th, lean], i) => { const C = new Cut(r); C.ring = 7 + i; C.arc(x0 * r, x1 * r, y0 * r, y1 * r, th * r / 5.3 * 1.25, 40 + i, { straight: true, worn: K.worn, sign, jag: 0.8 * r / 5.3 }); const m = C.mesh(o.id + ':spine' + i, mat); m.rotation.z = lean; turn.add(m); });
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, w = (0.95 + 0.6 * hash(i, 3, K.seed)) * s; B.block(Math.cos(a) * w * 1.4, 0.02 * s, Math.sin(a) * w * 0.9, (0.2 + 0.2 * hash(i, 1, 4)) * s, (0.13 + 0.14 * hash(i, 2, 4)) * s, (0.18 + 0.12 * hash(i, 5, 4)) * s, a * 1.7, (hash(i, 6, 4) - 0.5) * 0.7, i + 20); } const f = B.mesh(o.id + ':foot', mat); g.add(f); } }
-  (o.parent || G.scene).add(g); if (!flat && o.zone) solids(o, K, r, up, yaw, y);
+  (o.parent || G.scene).add(g); const solid = !flat && o.zone ? solids(o, K, r, up, yaw, y) : [];
   const u = mat.userData.u.uSt.value, st = { k: 0, m: 0 };
-  return { g, turn, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
+  return { g, turn, solid, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
     /* near one that is not yet yours, dust or drops lift from the ground about it: slowly asleep, and more awake */
     stir(dt, s) {
       const F = G.fx, k = s.near * (0.35 + 0.65 * s.k); if (!F || !dt || s.had() || k < 0.03 || G.noDraw) return; const L = K.light, w = flat ? r * 1.4 : r * 0.8, c = Math.cos(yaw), n = Math.sin(yaw);
@@ -150,6 +150,7 @@ export function buildOldStone(o) {
 }
 /* what stops a body: the foot, and each ring where it comes down to where one walks, in uprights */
 function solids(o, K, r, up, yaw, y) {
-  const Z = Zones[o.zone], put = (lx, y0, y1, w, d) => Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1); for (const w of K.spine) put((w[0] + w[1]) / 2 * r, Math.max(y - 1, y + up + w[2] * r), y + up + w[3] * r, (w[1] - w[0]) / 2 * r, w[4] * r / 5.3 * 0.62);
+  const Z = Zones[o.zone], out = [], put = (lx, y0, y1, w, d) => out.push(Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1)); for (const w of K.spine) put((w[0] + w[1]) / 2 * r, Math.max(y - 1, y + up + w[2] * r), y + up + w[3] * r, (w[1] - w[0]) / 2 * r, w[4] * r / 5.3 * 0.62);
   for (const q of [...K.rings, ...K.far]) { const w = 0.28, d = q[4] * r / 5.3 * 0.62; for (let x = -r; x <= r; x += w * 2) { let lo = 1e9, hi = -1e9; for (let a = q[2]; a <= q[3]; a += 2) for (const k of [q[0], q[1]]) { const X = Math.cos(a * D) * k * r, Y = Math.sin(a * D) * k * r + up; if (Math.abs(X - x) < w) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); } } if (hi > 0.1 && lo < hi) put(x, y + Math.max(lo, -1), y + hi + 0.1, w, d); } }
+  return out;
 }

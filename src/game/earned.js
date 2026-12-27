@@ -21,6 +21,7 @@
 //   parent  the group a region's `build` was handed, so that it is hidden with the region. Left out, it is shown by the zone
 //   bare    true where the place draws the stone itself: then there is the touch alone, and `lit(on)` is told when it lights
 //   off     () => true while it cannot be touched at all (laid face down, behind a door)
+//   there   () => false while there is no such stone at all: not drawn, not solid, not touched
 //   scene   false: no moment of its own (fx/awaken.js), the move given at once as it was before. True for a `bare` one that wants it. Else as it is drawn
 //   reveal  false: the place calls `st.reveal()` itself, when it is ready. Else it plays as `when()` turns true with the player within 45 m
 //   into    where the light goes: 'feet', 'hands' or 'body'. Left out, by the action: a run or a leap the feet, a dodge the body, the air the hands
@@ -87,14 +88,17 @@ export function earnStone(o) {
     p.mp = p.mpMax; const told = () => { G.emit('note', WARM); tellMove(m); }, then = () => { if (o.then) o.then(); };
     earnMove(m, true); if (scene) Moment.begin('gift', st, then, told); else { say('heal', p.pos); G.fx?.burst(_a.set(...heart), [1.0, 0.72, 0.3], 26, 2.4, 0.07); told(); then(); } return true;
   };
-  addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', when: () => !Moment.on && (!o.off || !o.off()), act: st.touch });
+  addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', ruin: o.ruin, when: () => !Moment.on && (!o.off || !o.off()) && (!o.there || o.there()), act: st.touch });
   stones.push(st); return st;
 }
+/* one for a place built before this file has come (the vale: world/oldstones.js): put up at the first moment `ready` says so */
+const later = [];
+export const stoneWhen = (ready, make) => { later.push([ready, make]); };
 /* each frame (game/schools.js, `update`): which are awake, how near you are, and which are in sight */
 export function tickStones(dt = 0) {
-  const p = G.player; Moment.update(dt);
+  const p = G.player; Moment.update(dt); for (let i = later.length; i--;) if (later[i][0]()) later.splice(i, 1)[0][1]();
   for (const s of stones) {
-    const o = s.o, here = G.zone === o.zone; if (s.drawn && !o.parent) s.drawn.g.visible = here; if (!here) { s.was = null; continue; }
+    const o = s.o, there = !o.there || o.there(), here = G.zone === o.zone && there; if (s.drawn && s.there !== there) { s.there = there; for (const q of s.drawn.solid) q.dead = !there; } if (s.drawn && !o.parent) s.drawn.g.visible = here; if (!here) { s.was = null; continue; }
     const on = s.awake(), first = s.was === null || s.who !== S.c, d = Math.hypot(p.pos.x - s.heart[0], p.pos.y + 1 - s.heart[1], p.pos.z - s.heart[2]);
     if (on !== s.was || first) { if (on && !first && !s.had() && o.reveal !== false && d < 45 && !p.dead) s.reveal(); s.was = on; s.who = S.c; if (o.lit) o.lit(on); if (first) s.k = on ? 1 : 0; }
     if (d < 16 && !s.had()) { Moment.ready(); if (G.sound && G.sound.hold && !p.dead) G.sound.hold('stone_hum', (0.25 + 0.75 * s.k) * Math.max(0, 1 - d / 16) * (Moment.on ? 0.3 : 1), s.near * s.k); }

@@ -7,6 +7,7 @@ import { JUMPS, isFar, runJump } from './jumps.js';
 import '../world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
+import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */

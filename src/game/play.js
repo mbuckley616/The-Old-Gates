@@ -33,7 +33,6 @@ import { underAt } from '../world/under.js';   /* places under rock, for the ear
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
-import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { Lodgings } from '../world/lodgings.js';   /* the lids and the door of the rooms let by the week (Session 3603), on a line of its own */
@@ -175,8 +174,7 @@ function use(it) {
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give(it.h.kind); G.emit('picked', it.h.kind); /* (Alchemy's practice: game/brew.js) */ }
   else {
     const s = it.s;
-    if (s.act === 'milestone') touchMilestone(s);   /* the glide's stone on the old road (world/oldroad.js) */
-    else if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
+    if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
     else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
     else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
     else if (s.act === 'enter') { if (!(G.act && G.act.turned()) /* barred, on the first act's links alone (world/act-gate.js; Session 3710) */) enterZone('gate'); }

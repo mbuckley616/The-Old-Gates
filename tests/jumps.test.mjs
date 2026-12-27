@@ -2163,7 +2163,7 @@ try {
     out.top = (G.jump('old-road-top'), G.run(45, 1 / 30), [p.grounded && !p.steep, Math.round(p.pos.y), !G.S.c.glide].join());
     out.plain = cross(false); out.wind = cross(true); out.fell = B.run.piers.filter((q) => B.run.topAt(q.i, G.t + 6) < 1).length;
     /* the milestone, cold and then warm */
-    G.S.c.leap = false; O.touch(B.stone); const cold = !G.S.c.glide; G.S.c.leap = true; O.touch(B.stone); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
+    const ms = (await import('./src/game/play.js')).spotOf('milestone'); G.S.c.leap = false; ms.act(ms); const cold = !G.S.c.glide; G.S.c.leap = true; ms.act(ms); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
     for (let i = 0; i < 40 && B.run.cycle; i++) G.run(60, dt); out.back = B.run.piers.every((q) => B.run.topAt(q.i, G.t) === A.top) && !B.run.cycle;
     /* its goats (Session 3452; actors/goat.js): four on the pasture; a blow made from a crouch lands, and one killed leaves
        its meat on the turf; run at for ten seconds they bolt, and none leaves the turf or the deck's height */
