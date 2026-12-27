@@ -28,6 +28,17 @@ const CUT = [
   ['four pages and the rubbing. It goes', 'four pages. It goes'],
   ['Four pages, and the rubbing inside. This', 'Four pages. This'],
   ['Four close-written pages and the rubbing folded inside, for', 'Four close-written pages, for'],
+  /* and the two first errands, which go to the Deepwood's small gate and not in at the barred north door (Session 3710) */
+  ['The door in the north wall. The Crown calls it the Dungeon of Shadows and keeps a camp at its foot, and things walk out of it by night all the same. The uncleared, we call them. I’ve asked the council thirty years to take that door seriously.\n\nSo. Go in. Put', 'Things walk by night. The uncleared, we call them.\n\nSo. Put'],
+  ['\n\nNorth over the bridge, then under the cliff. You can’t miss it. Nobody ever has.', ''],
+  ['Put down five of the uncleared inside the north door', 'Put down five of the uncleared'],
+  [' inside the north door — the Dungeon of Shadows, by the Crown’s name for it', ''],
+  [' The door is north over the bridge, under the cliff.', ''],
+  ['In the deep of the north one, at the end of the nave, there', 'In the deep of one there'],
+  ['The end of the nave. ', ''],
+  ['Reach the ring of marks at the end of the nave', 'Reach the ring of marks'],
+  [' at the nave’s end', ''],
+  [', and you came out of the north door yesterday', ''],
 ];
 export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b] of CUT) if (text.includes(a)) text = text.replace(a, b); return text; }
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
@@ -82,11 +93,13 @@ export function saw(k) {
   if (s === 30 && (rec(q).n & THREE) === THREE) on(q, 40); G.hud.trackDirty = true; G.emit('quest', q, stage(q)); G.emit('save');
 }
 
-/* ---- the seam for the big gate (his A of 24 Dec 2026, docs/story/the-wind-gate.md): barred until leave for it is carried back from
-   Ironhaven to the Warden on its door. When in the act that leave is got is his to say (docs/story/act-one-spine.md), so nothing is
-   barred yet and nobody asks: whoever builds it answers here, asks here at the gate's door, and has this id for the errand */
+/* ---- the big gate (Session 3710; world/act-gate.js is the door, the man on it and what is behind): barred until the Warden gives way,
+   to Aldwyn's seal ("when Aldwyn sends you home": his A on #3233, 27 Dec 2026) or to a blow. This flag of the world's is his leave */
 export const LEAVE = 'wardens_leave';
-export const barred = () => false;
+export const barred = () => acting() && !flag(LEAVE);
+/* the act begun: its own flag, and the two that put the Wind gate's guard and the Sky Leviathan in the hall (world/gatekeepers.js,
+   actors/leviathan.js). A new game's first act or a link's: the ordinary game calls it never */
+export function begin() { setFlag('act'); setFlag('wind_keepers', 'all'); setFlag('leviathan'); }
 
 /* ---- what counts */
 /* the eight on the Vault's floor, by their ids (world/ironhaven-vault-*.js); a ninth and a tenth stand on its gallery and are not of it */
@@ -142,16 +155,18 @@ function gateTo(region, to) {   /* the way out of a region toward another, in it
   const w = REGIONS[region].ways.find((q) => q.to === ORDER[i + Math.sign(j - i)]), H = 1010; return w && (w.edge === 'w' ? { x: -H, z: w.at } : w.edge === 'e' ? { x: H, z: w.at } : w.edge === 'n' ? { x: w.at, z: -H } : { x: w.at, z: H });
 }
 /* { x, z } in the zone you stand in, null for what the compass would have said without this, false for nowhere */
+const SMALL = { x: 458, z: 170, ring: { x: -30, z: 14 } };   /* the small gate's door in the Deepwood (world/gate2ruin.js, `RUIN`), and the ring in its last room */
 export function toward(key, m) {
   if (!acting()) return null;
+  if (key === 'gate' || key === 'sigil') return G.zone === 'gate2' ? (key === 'sigil' ? SMALL.ring : false) : G.zone === 'deepwood' ? SMALL : REGIONS[G.zone] ? gateTo(G.zone, 'deepwood') : false;
   const s = spots[key], to = regionOf((m && m.zone) || 'vale'); if (s && s.room && G.zone === s.room) return s.at ? s.at() : false;
   if (REGIONS[G.zone]) return G.zone === to ? null : gateTo(G.zone, to);
   return null;
 }
 
-let talkFor = null, tick_ = null;
+let talkFor = null, tick_ = null, gate = null;
 /* the talk and the people are handed in by their own files, so that nothing imports in a circle */
-export const wireAct = (o) => { if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; };
+export const wireAct = (o) => { if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
 let hurry = 0;
 G.act = {
   get on() { return acting(); }, told, toward,
@@ -159,9 +174,11 @@ G.act = {
   road: () => acting() && stage(SPINE.merchant) >= 20,
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
-  talk: (id, npc) => (acting() && talkFor ? talkFor(id, npc) : null),
+  talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
+  /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
+  turned: () => !!gate && gate.turned(), light: (s) => !!gate && gate.light(s), keep: (rows) => (gate ? gate.keep(rows) : rows),
   tick(dt) {
-    if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
+    if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;
     if (s === 10 && Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 136) {

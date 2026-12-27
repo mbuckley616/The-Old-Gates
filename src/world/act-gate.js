@@ -1,0 +1,160 @@
+/* global THREE */
+// The big gate barred, and what follows from it (Session 3710; Michael's A on #3233, 27 Dec 2026: it opens "when Aldwyn sends you
+// home"; docs/story/the-wind-gate.md, approved 24 Dec). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
+// game has none of it. In here:
+//   the door        shut leaves and three bars across the slit of the North Door, until there is leave (`barred`, game/act-one.js)
+//   the Warden      Captain Ronan, who already has the title (world/layout.js) and the words (game/quests.js, `T.captain`): he stands
+//                   before the door and not at his fire. Aldwyn's seal shown him, he steps aside; or, struck three times, he fights,
+//                   once, with the keeper's own fight (`KINDS.warden`) in a man's body. Beaten, he is not dead: he stands aside
+//   the first ring  in the Deepwood's small gate (world/gate2.js), cut level in the floor of its last room, behind that room's keeper.
+//                   What is done to it is what was done to the hall's (`chooseSigil`): the word, the light, Edna's errand
+//   the hall        its own guard and the Sky Leviathan (two flags of theirs, set by `begin`), no dead and no Warden (`keep`). Its ring,
+//                   once the Leviathan is down, gives the light the stones answer to, and the wind's run with it: the run's own
+//                   stone has no place yet (docs/story/the-glide-and-the-great-jump.md, "Still open")
+//   the two stones  the great jump's on the tall ruin's roof, a stand-in that stood there already, and the glide's milestone, which was built
+// It says nothing that was not already said somewhere in the game: a word of this is Michael's to write.
+import { G, say } from '../game/ctx.js';
+import { S, flag, setFlag, learn, count } from '../game/state.js';
+import { stage, setStage } from '../game/quests.js';
+import { acting, barred, LEAVE, wireAct } from '../game/act-one.js';
+import { addSpot, startTalk } from '../game/play.js';
+import { Foe, KINDS } from '../actors/foes.js';
+import { LOOKS } from '../actors/folk.js';
+import { SITES, FOLK, TALL } from './layout.js';
+import { heightAt } from './land.js';
+import { GATE2 } from './gate2.js';
+import { Mesher, SURF } from './kit.js';
+
+const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
+/* the slit: its foot, its height, the wall's face (world/build.js, `gate`) */
+const SLIT = { y: 6.2, h: 24, z: -466 };
+const POST = { x: X, z: -460.4, yaw: PI }, ASIDE = { x: X + 5.2, z: -461.4, yaw: PI };
+const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
+const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0', LIT = 'act_lit';
+const STRUCK = { blows: 3, within: 8, reach: 2.6 };   /* so many blows, in so many seconds, are meant */
+
+let door = null, ring = null, man = null, foe = null, open = 0, spots = false, blows = [], last = null, idle = 0;
+const down = (id) => !!S.w.dead[id];
+
+// ---- the door
+function leaves() {
+  const g = new THREE.Group(); g.name = 'act:door'; const side = [];
+  for (const sx of [-1, 1]) {
+    const M = new Mesher(3710 + sx), y = SLIT.y, H = SLIT.h;
+    for (let i = 0; i < 4; i++) M.ink([0x3a3026, 0x42362a][i % 2], SURF.wood, 0.1).box(sx * (0.27 + i * 0.52), y + H / 2, 0, 0.25, H / 2, 0.14, 0, 0.7);
+    for (let k = 0; k < 9; k++) { const v = y + 1.1 + k * 2.75; M.ink(0x2c2d30, SURF.slab, 0.08).box(sx * 1.04, v, 0.16, 1.03, 0.14, 0.05, 0, 0.8); for (let i = 0; i < 4; i++) M.ink(0x4a4c50, SURF.plain, 0.06).box(sx * (0.27 + i * 0.52), v, 0.22, 0.05, 0.05, 0.02); }
+    const m = M.mesh('act:leaf'); m.castShadow = false; g.add(m); side.push([m, sx]);
+  }
+  const B = new Mesher(3713);
+  for (const v of [1.5, 3.4, 5.6]) B.ink(0x4a3c2c, SURF.wood, 0.1).box(0, SLIT.y + v, 0.42, 2.3, 0.17, 0.13, 0, 0.8);
+  const bars = B.mesh('act:bars'); g.add(bars);
+  g.position.set(X, 0, SLIT.z - 0.5); G.scene.add(g);
+  return { g, side, bars };
+}
+function tickDoor(dt) {
+  const here = acting() && G.zone === 'vale'; if (!here) { if (door) door.g.visible = false; return; }
+  if (Math.abs(G.player.pos.z - SLIT.z) > 700 && !door) return;
+  door = door || leaves(); const want = barred() ? 0 : 1;
+  if (open !== want) open = dt <= 0 || Math.hypot(G.player.pos.x - X, G.player.pos.z - SLIT.z) > 120 ? want : Math.min(want, open + dt / 3.4);
+  if (want === 0) open = 0;
+  /* the bars go up out of the way first, and then the leaves back into the wall */
+  const a = Math.min(1, open / 0.35), b = Math.max(0, (open - 0.35) / 0.65), e = b * b * (3 - 2 * b);
+  door.bars.position.y = a * 2.2; door.bars.visible = a < 1; for (const [m, sx] of door.side) { m.position.x = sx * 2.15 * e; m.visible = e < 0.999; } door.g.visible = open < 1;
+}
+
+// ---- the Warden
+const folk = () => man || (man = G.folk.find((f) => f.id === 'captain'));
+function stand(f, at, walk) {
+  f.home.x = at.x; f.home.z = at.z; f.home.yaw = at.yaw;
+  if (walk) { f.wander = 1; f.goal = f.home; f.goalT = 30; f.steps = true; return; }
+  f.pos.set(at.x, heightOf(at), at.z); f.vel.set(0, 0, 0); f.yaw = at.yaw; f.wander = 0; f.goal = null; f.steps = false;
+}
+const heightOf = (at) => (at.z < -440 ? SLIT.y + 0.05 : heightAt(at.x, at.z));
+function tickMan(dt) {
+  const f = folk(); if (!f) return;
+  const at = !acting() ? 'fire' : barred() ? 'post' : 'aside';
+  if (f.gateAt !== at) {
+    const walk = f.gateAt === 'post' && at === 'aside' && G.zone === 'vale' && f.dist(G.player) < 60; if (f.gateAt || at !== 'fire') stand(f, at === 'fire' ? FOLK.captain : at === 'post' ? POST : ASIDE, walk); f.gateAt = at;
+    if (at === 'fire' && foe) stop();
+  }
+  if (f.steps && !f.goal) { f.steps = false; f.wander = 0; }
+  if (at !== 'post') return;
+  if (foe) return tickFight(dt, f);
+  /* struck: a blow of yours that is swung at him, close and facing him. He is one of the Crown's people and cannot be hurt so */
+  const p = G.player, act = p.act; if (G.zone !== 'vale' || !act || act === last || !p.hitting() || p.dead) return;
+  const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); if (d > STRUCK.reach || Math.cos(p.yaw - p.yawTo(f)) < 0.4) return;
+  last = act; say('parry', f.pos, 0.7); G.fx?.burst(f.centre(_a), [1.0, 0.8, 0.5], 8, 2.4, 0.03); f.yaw = f.yawTo(p);
+  blows = blows.filter((t) => G.t - t < STRUCK.within); blows.push(G.t); if (blows.length >= STRUCK.blows) fight(f);
+}
+/* the keeper's fight in a man's body: his health, his blows and how he answers one who only clicks are `KINDS.warden`'s, untouched; his
+   size, his voice and his name are his own */
+const kind = () => { const k = KINDS.warden; return { ...k, scale: 1.12, height: 2.05, radius: 0.5, mass: 3, bloodless: false, voice: null, idle: 'stand', name: 'Captain Ronan', loot: [], gold: [0, 0], unique: false }; };
+function fight(f) {
+  KINDS.act_warden = KINDS.act_warden || kind(); blows = [];
+  const e = foe = new Foe({ id: 'act:warden', kind: 'act_warden', zone: 'vale', x: f.pos.x, z: f.pos.z, y: f.pos.y, yaw: f.yaw, look: { ...LOOKS.captain, bulk: 1.16 }, weapon: 'greatclub', stay: true });
+  f.away = true; f.mute = true; f.rig.root.visible = false; idle = 0;
+  /* he is beaten and not killed: at the end of his health he is done, and the way is yours */
+  e.onDie = () => { e.release(); e.beaten = true; e.iframe = true; e.dead = true; e.act = null; if (G.boss === e) G.boss = null; };
+  G.foes.push(e); G.actors.push(e); e.aggro(true);
+}
+function stop() {
+  const e = foe, f = folk(); foe = null; if (e) { e.release(); for (const L of [G.foes, G.actors]) { const i = L.indexOf(e); if (i >= 0) L.splice(i, 1); } if (G.player.target === e) G.player.target = null; if (G.boss === e) G.boss = null; e.dispose(); }
+  if (f) { f.away = false; f.mute = false; }
+}
+function tickFight(dt, f) {
+  const e = foe;
+  if (!G.foes.includes(e)) { stop(); stand(f, POST); return; }   /* everyone was set back at their posts: he is at his */
+  if (e.beaten) {
+    const { x, y, z } = e.pos, yaw = e.yaw; stop(); f.pos.set(x, y, z); f.yaw = yaw; G.hitstop = 0.4; say('body_land', f.pos, 0.6);
+    G.emit('spill', 'foe:act:warden', { x, y, z, zone: 'vale', gold: 0, loot: [['warden_brand', 1]], wait: 0.25 }); leave(); return;
+  }
+  idle = e.ai === 'fight' ? 0 : idle + dt; if (idle > 4) { stop(); stand(f, POST); }
+}
+/* the way is open, by the seal or by the blow */
+export function leave() { if (!acting() || flag(LEAVE)) return; setFlag(LEAVE); say('door', _a.set(X, 8, SLIT.z)); say('body_slam', _a, 0.6); G.hud.trackDirty = true; G.emit('save'); }
+/* E at the door while it is barred: he has his say, and that is all of it */
+function turned() { if (!barred()) return false; const f = folk(); if (foe) return true; f.yaw = f.yawTo(G.player); startTalk('captain', f); return true; }
+/* his talk (game/act-one-talk.js hands it on). The seal is an answer by its own name, and he gives none back: that line is owed */
+const bye = ['Farewell.', null];
+const talk = { root: () => 'hub', nodes: { hub: [() => (barred() ? 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.' : 'The Crown holds this door.'), [['Aldwyn’s Seal', null, () => barred() && count('aldwyn_seal') > 0, leave], bye]] } };
+
+// ---- the first ring, in the small gate
+function circle() {
+  const M = new Mesher(3711), { x, y, z } = RING;
+  /* cut in the floor and not raised on it, so the room's fight is on the floor it always had */
+  M.ink(0x2c2622, SURF.slab, 0.06).drum(x, y, z, 3.9, 3.9, 0.016, 40, true);
+  M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.016, z, 3.3, 3.3, 0.006, 40, true, 1);
+  M.ink(0x35302c, SURF.slab, 0.06).drum(x, y + 0.022, z, 2.5, 2.5, 0.006, 40, true);
+  M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.028, z, 0.8, 0.8, 0.006, 16, true, 1);
+  const m = M.mesh('act:ring'); m.castShadow = false; G.scene.add(m); return m;
+}
+const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, new V3(RING.x, RING.y + 0.4, RING.z)); };
+/* its keeper down is what the errand waited for, whenever that was */
+function errand() { if (acting() && stage('strange_markings') === 10 && down(KEEPER)) setStage('strange_markings', 20); }
+
+// ---- the hall's ring, and the stone on the tall ruin
+const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
+function given(k, x, y, z) { learn(k); const p = G.player; p.mp = p.mpMax; say('heal', p.pos); G.fx?.burst(_a.set(x, y, z), [1.0, 0.72, 0.3], 26, 2.4, 0.07); G.emit('note', WARM); G.emit('save'); }
+/* E at the hall's ring: true where this has answered for it (game/play.js) */
+function light(s) {
+  if (!acting()) return false;
+  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.cam.shake(0.5); given('swift', s.x, 1.2, s.z); }
+  return true;
+}
+function touch(s) { if (S.c.leap) G.emit('note', SPENT); else if (!flag(LIT) || !S.c.swift) { G.emit('note', COLD); say('deny'); } else given('leap', s.x, G.player.pos.y + 1.4, s.z); }
+
+function spotsOnce() {
+  if (spots) return; spots = true;
+  addSpot({ id: 'act:ring', zone: 'gate2', x: RING.x, z: RING.z, y: RING.y, r: 3.6, label: 'Examine the ring of marks', when: acting, act: first });
+  addSpot({ id: 'act:leap', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.4, ruin: true, label: 'Touch the stone', when: acting, act: touch });
+}
+
+/* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
+   (the hall's dead go by its own guard's flag: world/gatekeepers.js) */
+const keep = (rows) => (acting() ? rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id)) : rows);
+function tick(dt) {
+  tickMan(dt); tickDoor(dt); if (acting()) spotsOnce();
+  const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
+}
+G.on('death', (a) => { if (a.id === KEEPER) errand(); }); G.on('quest', errand);
+wireAct({ gate: { tick, keep, turned, light, talk } });
