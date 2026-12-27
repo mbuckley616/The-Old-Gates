@@ -75,7 +75,7 @@ vec3 iceTint(vec3 p, vec3 v, float k){
   return mix(col, vec3(0.6, 0.68, 0.72), smoothstep(0.62, 0.9, b) * 0.10 + k); }
 `;
 let caveMat = null, plugMat = null;
-const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff, side: THREE.DoubleSide }, {
+const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff, side: THREE.FrontSide /* closed all round, and the eye is often in the rock: the rule for both sides (render/shared.js) opened gaps in it */ }, {
   key: 'falls-ice-cave', uniforms: ICE_U, vpars: 'attribute vec3 aIk; varying vec3 vIk; varying vec3 vIn;', vmain: 'vIk = aIk; vIn = normal;', fpars: LOOK,
   fcolor: `float ice_ = vIk.x, up_ = normalize(vIn).y; vec3 ev_ = normalize(vWPos - cameraPosition); float n1_ = in3(vWPos * 0.33), n2_ = in3(vWPos * 0.93 + 0.4), n3_ = in3(vWPos * 0.09 + 0.2), n4_ = in3(vWPos * 2.7 + 0.6), n5_ = in3(vWPos * 7.3);
     { vec3 rock = mix(vec3(0.15, 0.135, 0.115), vec3(0.33, 0.30, 0.25), smoothstep(0.25, 0.75, n1_ * 0.6 + n2_ * 0.4)) * (0.72 + 0.5 * n3_);
@@ -112,7 +112,7 @@ class Skin {
     if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) this.i.push(a, c, b); else this.i.push(a, b, c);
   }
   mesh(name, mat) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aIk', new THREE.Float32BufferAttribute(this.k, 3)); g.setIndex(this.i); g.computeVertexNormals(); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aIk', new THREE.Float32BufferAttribute(this.k, 3)); g.setIndex(this.i); g.computeVertexNormals(); if (this.back) g.setIndex([...this.i, ...this.back]); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = false; m.castShadow = false; return m;
   }
 }
@@ -166,7 +166,16 @@ function rock(S) {
     for (let r = 0; r < rows; r++) { const v = r / rows, y = y0 - 0.05 + (y1 - y0 + 0.05) * v, s = x * oz - z * ox + (x + z) * 0.6, fold = Math.sin(s * 5 + fbm(s, y, 2, 3) * 4) * 0.07 * ic, b = Math.sin(v * Math.PI) * 0.16 + (fbm(s * 1.1, y * 1.1, 3, 31) * 0.24 * (1 - ic * 0.6) + fold) * Math.min(1, v * 4) - 0.02; c.push(K.v(x + ox * b, y, z + oz * b, ...k)); }
     c.push(top[i]); c.n = [-ox, -oz]; col.set(i, c); return c;
   };
-  for (const [a, b] of S.edges) { const A = post(a), B = post(b); for (let r = 0; r < rows; r++) { K.tri(A[r], B[r], B[r + 1], A.n[0], 0, A.n[1]); K.tri(A[r], B[r + 1], A[r + 1], A.n[0], 0, A.n[1]); } }
+  /* which way each faces is read from the outline, whose edges all run the same way round the open: the slope of the field turns too
+     fast at a sharp corner, and a face wound by it was not drawn there and let the day in. One side only: the eye is often in the rock */
+  let turn = 0; for (const [a, b] of S.edges) { const n = post(a).n; turn += (S.pts[a][1] - S.pts[b][1]) * n[0] + (S.pts[b][0] - S.pts[a][0]) * n[1]; }
+  const P3 = K.p, face = (a, b, c, nx, nz) => {
+    const o = turn < 0 ? [a, c, b] : [a, b, c], [i, j, k] = o.map((q) => q * 3); K.i.push(...o);
+    const ux = P3[j] - P3[i], uy = P3[j + 1] - P3[i + 1], uz = P3[j + 2] - P3[i + 2], vx = P3[k] - P3[i], vy = P3[k + 1] - P3[i + 1], vz = P3[k + 2] - P3[i + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    if (x * nx + z * nz < 0.25 * Math.hypot(x, y, z)) { fold.push(o[0], o[2], o[1]); }   /* a face turned right over at a sharp corner is drawn from behind too, or the day shows through it */
+  }, fold = [];
+  for (const [a, b] of S.edges) { const A = post(a), B = post(b), k = Math.sign(turn), ex = S.pts[a][1] - S.pts[b][1], ez = S.pts[b][0] - S.pts[a][0], l = Math.hypot(ex, ez) || 1, nx = ex * k / l, nz = ez * k / l; for (let r = 0; r < rows; r++) { face(A[r], B[r], B[r + 1], nx, nz); face(A[r], B[r + 1], A[r + 1], nx, nz); } }
+  K.back = fold;   /* laid after the normals are worked out, which they would spoil */
   /* icicles: along the walls where it is ice, and off the roof of the last of the way in; short in the gallery, whose middle something tall runs down */
   const cone = (x, y, z, r, h, k) => { const N = 5, tip = K.v(x + R.range(-0.03, 0.03), y - h, z + R.range(-0.03, 0.03), ...k), ring = []; for (let i = 0; i < N; i++) { const a = i / N * 6.283; ring.push(K.v(x + Math.cos(a) * r, y + 0.3, z + Math.sin(a) * r, ...k)); } for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * 6.283; K.tri(ring[i], ring[(i + 1) % N], tip, Math.cos(a), 0.2, Math.sin(a)); } };
   let made = 0;
