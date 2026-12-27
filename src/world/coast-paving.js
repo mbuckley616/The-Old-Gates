@@ -59,11 +59,16 @@ const damp = (x, z) => clamp((4.5 - Land.heightAt(x, z)) / 1.5, 0, 0.8);
 /* ---------------- a line, with its bends taken round ---------------- */
 function path(pts, wide) {
   const P = [pts[0]], n = pts.length; for (let i = 1; i < n - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], la = hyp(b[0] - a[0], b[1] - a[1]), lc = hyp(c[0] - b[0], c[1] - b[1]), t = Math.min(wide * 0.7 + 0.8, la * 0.48, lc * 0.48), p = [0, 1, 2].map((k) => lerp(b[k], a[k], t / la)), q = [0, 1, 2].map((k) => lerp(b[k], c[k], t / lc)); for (let j = 0; j <= 8; j++) { const s = j / 8; P.push([0, 1, 2].map((k) => (1 - s) * (1 - s) * p[k] + 2 * s * (1 - s) * b[k] + s * s * q[k])); } } P.push(pts[n - 1]);
-  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, S, len: S[S.length - 1] };
+  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  /* its lengths in one run of numbers for `along`, which is asked for every corner of the paving and every foot on a stair: where each begins, how it goes, that squared, and which it is (Session 3771) */
+  const L = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; if (l2 >= 1e-9) L.push(a[0], a[1], dx, dz, l2, i); }
+  return { P, S, len: S[S.length - 1], L: new Float64Array(L) };
 }
 /* how far along a path a place is, and how far to its right: past an end the line runs on straight */
-function along({ P, S }, x, z) {
-  let best = 1e18, u = 0, v = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; if (l2 < 1e-9) continue; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; if (i > 0) t = Math.max(0, t); if (i < P.length - 2) t = Math.min(1, t); const ex = x - a[0] - t * dx, ez = z - a[1] - t * dz, d = ex * ex + ez * ez; if (d < best) { best = d; const l = Math.sqrt(l2); u = S[i] + t * l; v = Math.sign(dx * ez - dz * ex) * Math.sqrt(d); } } return [u, v];
+function along({ P, S, L }, x, z) {
+  const end = P.length - 2; let best = 1e18, k = -1, at = 0;
+  for (let o = 0; o < L.length; o += 6) { const px = x - L[o], pz = z - L[o + 1], dx = L[o + 2], dz = L[o + 3], i = L[o + 5]; let t = (px * dx + pz * dz) / L[o + 4]; if (i > 0 && t < 0) t = 0; if (i < end && t > 1) t = 1; const ex = px - t * dx, ez = pz - t * dz, d = ex * ex + ez * ez; if (d < best) { best = d; k = o; at = t; } }
+  if (k < 0) return [0, 0]; const dx = L[k + 2], dz = L[k + 3], ex = x - L[k] - at * dx, ez = z - L[k + 1] - at * dz; return [S[L[k + 5]] + at * Math.sqrt(L[k + 4]), Math.sign(dx * ez - dz * ex) * Math.sqrt(best)];
 }
 function at({ P, S }, s) { let i = 0; while (i < P.length - 2 && s > S[i + 1]) i++; const a = P[i], b = P[i + 1], l = S[i + 1] - S[i] || 1, t = (s - S[i]) / l; return { x: lerp(a[0], b[0], t), z: lerp(a[1], b[1], t), y: a.length > 2 && b.length > 2 ? lerp(a[2], b[2], t) : NaN, tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l }; }
 /* the direction taken over the bend, not the chord: so two treads never cross */
@@ -75,15 +80,17 @@ const reach = (H, d) => { const E = H.slice(); for (let i = 1; i < E.length; i++
 /* ---------------- a way as a field: under 0 inside, in metres from its edge ---------------- */
 const inside = (x, z, Q) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return hyp(x - a[0] - t * dx, z - a[1] - t * dz); };
-const FAR = 4 * C;
+const FAR = 4 * C, FINE = new Float64Array((2 * C + 1) ** 2);
 function field(w) {
   if (w.pts) { /* butt ends: a street stops square where its line stops */
     const Q = w.pts, h = w.wide / 2, n = Q.length, e = (a, b) => { const l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, A = e(Q[0], Q[1]), B = e(Q[n - 1], Q[n - 2]);
     const xs = Q.map((p) => p[0]), zs = Q.map((p) => p[1]);
     /* (each length's box, let out by half the way's width and FAR more: a place outside it is not measured from that length, so a
        distance is right to the bit up to FAR from the edge, and past that it is only known to be more; nothing here asks more; Session 3745) */
-    const N = Q.slice(1).map((b, i) => { const a = Q[i], m = h + FAR; return [Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m]; });
-    return { box: [Math.min(...xs) - h, Math.max(...xs) + h, Math.min(...zs) - h, Math.max(...zs) + h], f: (x, z) => { let d = 1e9; for (let i = 0; i < n - 1; i++) { const B = N[i]; if (x >= B[0] && x <= B[1] && z >= B[2] && z <= B[3]) d = Math.min(d, seg(x, z, Q[i], Q[i + 1])); } let cap = -1e9; if (hyp(x - A[0], z - A[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - A[0]) * A[2] + (z - A[1]) * A[3])); if (hyp(x - B[0], z - B[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - B[0]) * B[2] + (z - B[1]) * B[3])); return Math.max(d - h, cap); } };
+    const N = new Float64Array(9 * (n - 1)), m = h + FAR, near = (h * 1.5 + 2) * (h * 1.5 + 2); for (let i = 0; i < n - 1; i++) { const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dz = b[1] - a[1]; N.set([Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m, a[0], a[1], dx, dz, dx * dx + dz * dz || 1], i * 9); }
+    /* (and the root is taken only of one that may be the least: the squares are compared first, a hair wide; Session 3771) */
+    return { box: [Math.min(...xs) - h, Math.max(...xs) + h, Math.min(...zs) - h, Math.max(...zs) + h], f: (x, z) => { let d = 1e9, dd = 1e18; for (let o = 0; o < N.length; o += 9) { if (x < N[o] || x > N[o + 1] || z < N[o + 2] || z > N[o + 3]) continue; const px = x - N[o + 4], pz = z - N[o + 5], dx = N[o + 6], dz = N[o + 7]; let t = (px * dx + pz * dz) / N[o + 8]; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = px - t * dx, ez = pz - t * dz; if (ex * ex + ez * ez > dd) continue; const e = hyp(ex, ez); if (e < d) { d = e; dd = e * e * 1.000000001; } }
+      let cap = -1e9; const ax = x - A[0], az = z - A[1], bx = x - B[0], bz = z - B[1]; if (ax * ax + az * az < near) cap = Math.max(cap, -(ax * A[2] + az * A[3])); if (bx * bx + bz * bz < near) cap = Math.max(cap, -(bx * B[2] + bz * B[3])); return Math.max(d - h, cap); } };
   }
   if (w.r) return { box: [w.x - w.r, w.x + w.r, w.z - w.r, w.z + w.r], f: (x, z) => hyp(x - w.x, z - w.z) - w.r };
   if (w.box) { const [a, b, c, d] = w.box; return { box: w.box, f: (x, z) => Math.max(a - x, x - b, c - z, z - d) }; }
@@ -122,7 +129,8 @@ export function pave(g, zone, def) {
     const x0 = Math.floor(B[0] / c), x1 = Math.ceil(B[1] / c), z0 = Math.floor(B[2] / c), z1 = Math.ceil(B[3] / c), nx = x1 - x0 + 1, V = new Float32Array(nx * (z1 - z0 + 1)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) V[(j - z0) * nx + i - x0] = at0(i * c, j * c);
     for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const v = (a, b) => V[(j + b - z0) * nx + i + a - x0], hi = Math.max(v(0, 0), v(1, 0), v(0, 1), v(1, 1)), lo = Math.min(v(0, 0), v(1, 0), v(0, 1), v(1, 1)); if (lo > c * 1.5) continue;
       /* and an edge cut finer again, so that a corner is a corner and a round is round */
-      const off = (s, t) => Math.abs(at0((i + s) * c, (j + t) * c) - lerp(lerp(v(0, 0), v(1, 0), s), lerp(v(0, 1), v(1, 1), s), t)) > 0.05, n = hi < -c * 0.72 || !(off(0.5, 0.5) || off(0.5, 0) || off(0, 0.5) || off(1, 0.5) || off(0.5, 1)) ? 1 : c * 2, e = c / n; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = (s, t) => { const x = i * c + (a + s) * e, z = j * c + (b + t) * e; return [x, z, n === 1 ? v(s, t) : at0(x, z)]; }, A = q(0, 0), B2 = q(1, 0), D = q(0, 1), E = q(1, 1); tri([A, D, B2]); tri([B2, D, E]); } }
+      const M = c * 2, W1 = M + 1, fine = FINE; fine.fill(NaN, 0, W1 * W1); const sub = (a, b) => { const k = b * W1 + a; let v = fine[k]; if (v !== v) v = fine[k] = at0(i * c + a * 0.5, j * c + b * 0.5); return v; };   /* (each corner of the finer squares is asked once, though four of them share it; Session 3771) */
+      const off = (s, t) => Math.abs(sub(s * M, t * M) - lerp(lerp(v(0, 0), v(1, 0), s), lerp(v(0, 1), v(1, 1), s), t)) > 0.05, n = hi < -c * 0.72 || !(off(0.5, 0.5) || off(0.5, 0) || off(0, 0.5) || off(1, 0.5) || off(0.5, 1)) ? 1 : c * 2, e = c / n; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = (s, t) => { const x = i * c + (a + s) * e, z = j * c + (b + t) * e; return [x, z, n === 1 ? v(s, t) : sub(a + s, b + t)]; }, A = q(0, 0), B2 = q(1, 0), D = q(0, 1), E = q(1, 1); tri([A, D, B2]); tri([B2, D, E]); } }
     over.push(Object.assign(w, {}) && { F, w });
   }
   const m = G.mesh('coast:' + id + ':paving'); g.add(m); m.stairs = []; m.trouble = [];

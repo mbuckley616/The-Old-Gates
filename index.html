@@ -125,6 +125,7 @@
 <link rel="modulepreload" href="src/fx/mixfx.js">
 <link rel="modulepreload" href="src/fx/schoolbits.js">
 <link rel="modulepreload" href="src/fx/schoolfx.js">
+<link rel="modulepreload" href="src/fx/smoke.js">
 <link rel="modulepreload" href="src/fx/spoutfx.js">
 <link rel="modulepreload" href="src/fx/stonefx.js">
 <link rel="modulepreload" href="src/fx/underwater.js">
@@ -183,6 +184,7 @@
 <link rel="modulepreload" href="src/game/woodmusic.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/perf.js">
+<link rel="modulepreload" href="src/render/bounds.js">
 <link rel="modulepreload" href="src/render/feet.js">
 <link rel="modulepreload" href="src/render/flora.js">
 <link rel="modulepreload" href="src/render/fowl.js">
@@ -493,6 +495,9 @@
 <link rel="later" href="src/world/coast-ships.js">
 <link rel="later" href="src/world/coast-skyline.js">
 <link rel="later" href="src/world/coast-sounds.js">
+<link rel="later" href="src/world/coast-southcourt-plan.js">
+<link rel="later" href="src/world/coast-southcourt.js">
+<link rel="later" href="src/world/coast-trees.js">
 <link rel="later" href="src/world/coast-wreck-body.js">
 <link rel="later" href="src/world/coast-wreck-crab.js">
 <link rel="later" href="src/world/coast-wreck-sands.js">
@@ -627,8 +632,9 @@ function notArrived() {
 }
 /* (three.js or any file the start names: a script that fails says so to the page as it goes by) */
 addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') notArrived(); }, true);
-/* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them */
-function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { var n = document.createElement('link'); n.rel = 'modulepreload'; n.href = l.getAttribute('href'); l.replaceWith(n); }); }
+/* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them. (Each is told what
+   it is where it stands. Put in anew one by one, near three hundred of them held the page for half a second; Session 3771) */
+function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { l.rel = 'modulepreload'; }); }
 if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|ironhaven|coast|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
 </script>
 </head>

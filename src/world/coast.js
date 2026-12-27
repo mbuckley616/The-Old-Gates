@@ -30,12 +30,14 @@ function raw(x, z) {
   j *= smooth(1000, 860, z);
   if (j >= 1) return IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true);
   let h = P.own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
-  for (let i = 0; i < LAID.length; i++) { const l = LAID[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
+  const near = x > -T1 && x < T1 && z > -T1 && z < T1 ? TILES[(Math.floor(z / TILE) + TN) * 2 * TN + Math.floor(x / TILE) + TN] : LAID;
+  for (let i = 0; i < near.length; i++) { const l = near[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
   return h;
 }
-let LAID = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
+let LAID = [], TILES = [], WET = [];   /* and the pieces that have water of their own (Session 3727) */
 /* once, when the pieces have come (coast-parts.js), before the land is baked */
-export function settle() { LAID = all('land'); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
+const TILE = 64, TN = 20, T1 = TILE * TN;   /* the pieces' ground by squares: a place asks only those whose box may hold it, in the same order (Session 3771) */
+export function settle() { LAID = all('land'); TILES = Array.from({ length: 4 * TN * TN }, (_, k) => { const x = (k % (2 * TN) - TN) * TILE, z = (Math.floor(k / (2 * TN)) - TN) * TILE; return LAID.filter(({ box: b }) => b[0] <= x + TILE && b[1] >= x && b[2] <= z + TILE && b[3] >= z); }); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
 
 /* ---------------- what grows ---------------- */
 const inClear = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);

@@ -23,7 +23,10 @@ export const SHORE = Array.from({ length: 321 }, (_, i) => { const z = -1280 + i
 function inlandAt(x, z) {
   const e = 14, k = (coastX(z + e) - coastX(z - e)) / (2 * e), w = coastX(z) + wander(z) - x, d = w / Math.sqrt(1 + k * k); if (Math.abs(d) > 320 || Math.abs(k) < 0.25 && Math.abs(d) < 24) return d;
   /* where the shore turns, the way straight east is not the short one: the nearest point of the shore itself */
-  let b = 1e9; const i0 = Math.max(1, Math.floor((z + 1280 - 330) / 8)), i1 = Math.min(320, Math.ceil((z + 1280 + 330) / 8)); for (let i = i0; i <= i1; i++) { const p = SHORE[i - 1], q = SHORE[i], dx = q[0] - p[0], dz = q[1] - p[1], t = sat(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)), h = (x - p[0] - t * dx) ** 2 + (z - p[1] - t * dz) ** 2; if (h < b) b = h; }
+  let b = 1e9; const i0 = Math.max(1, Math.floor((z + 1280 - 330) / 8)), i1 = Math.min(320, Math.ceil((z + 1280 + 330) / 8)), mid = Math.max(i0, Math.min(i1, Math.ceil((z + 1280) / 8)));
+  const one = (i) => { const p = SHORE[i - 1], q = SHORE[i], dx = q[0] - p[0], dz = q[1] - p[1], t = sat(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)), h = (x - p[0] - t * dx) ** 2 + (z - p[1] - t * dz) ** 2; if (h < b) b = h; };
+  /* (outward from abreast of it, until the shore is farther off in z alone than the best so far; Session 3771) */
+  for (let i = mid; i <= i1; i++) { const g = SHORE[i - 1][1] - z; if (g > 0 && g * g > b * 1.000001) break; one(i); } for (let i = mid - 1; i >= i0; i--) { const g = z - SHORE[i][1]; if (g > 0 && g * g > b * 1.000001) break; one(i); }
   return Math.sign(w) * Math.sqrt(b);
 }
 
@@ -34,7 +37,7 @@ const RP = spline(RIVER.map((p) => [p[0], p[1]]), 12).map((p) => ({ x: p.x, z: p
    one that cannot come nearer than the best so far is passed over, and the piece that was nearest last time is asked first; Session 3745) */
 const RB = RP.slice(1).map((q, i) => { const a = RP[i], m = Math.max(a.half, q.half) + 1e-6; return [Math.min(a.x, q.x) - m, Math.max(a.x, q.x) + m, Math.min(a.z, q.z) - m, Math.max(a.z, q.z) + m]; }); let last = 1;
 function riverAt(x, z) {
-  let b = 1e9; const n = RP.length - 1, from = last; for (let k = 0; k < n; k++) { const i = (from - 1 + k) % n + 1, B = RB[i - 1]; if (B[0] - x >= b || x - B[1] >= b || B[2] - z >= b || z - B[3] >= b) continue; const a = RP[i - 1], q = RP[i], dx = q.x - a.x, dz = q.z - a.z, t = sat(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a.x - t * dx, z - a.z - t * dz) - lerp(a.half, q.half, t); if (d < b) { b = d; last = i; } }
+  let b = 1e9; const n = RP.length - 1, from = last; for (let k = 0; k < n; k++) { const i = (from - 1 + k) % n + 1, B = RB[i - 1]; if (B[0] - x >= b || x - B[1] >= b || B[2] - z >= b || z - B[3] >= b) continue; const a = RP[i - 1], q = RP[i], dx = q.x - a.x, dz = q.z - a.z, t = sat(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), half = lerp(a.half, q.half, t), ex = x - a.x - t * dx, ez = z - a.z - t * dz, most = b + half; if (most <= 0 || ex * ex + ez * ez > most * most * 1.000000001) continue; const d = Math.hypot(ex, ez) - half; if (d < b) { b = d; last = i; } }
   return b;
 }
 /* Both are sums over a long line, asked a million times as the land is made: each is kept on a grid of 4 m where it matters
@@ -72,7 +75,8 @@ export const UPPER = [[-760, -52], [-690, -66], [-610, -74], [-560, -74]];
 export const UP = { river: 165.2, half: 17, from: -782, to: -580.5, ledge: { x: -553, z: -74, r: 15.4, y: 82.9 } };
 /* half the upper river's width: it draws in to the lip */
 export const upHalf = (x) => 17 - 5 * smooth(-650, -596, x) + 6 * smooth(-735, -765, x);
-const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = Math.min(b, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); } return b; };
+/* (the root is taken only of a piece that may be the nearest: the squares are compared first, a hair wide; Session 3771) */
+const seg = (x, z, P) => { let b = 1e9, bb = 1e18; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; if (ex * ex + ez * ez > bb) continue; const d = Math.hypot(ex, ez); if (d < b) { b = d; bb = d * d * 1.000000001; } } return b; };
 
 /* the bare shoulder, where the country opens (Sessions 3697 and 3702; `gilded-coast-road.jpg` is the view he said yes to). The
    road bends north behind it; whoever goes straight on walks up ground that rises to a level step of worn turf at the edge, with nothing
@@ -80,7 +84,7 @@ const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { con
    for two reasons: the late sun is low behind whoever stands there, and grass that fell toward the edge lay in its own
    shade; and a rising edge hides the country until the last dozen metres. Keep the edge and the drop as they are */
 export const SHOULDER = { z: -345, half: 48, out: 14, face: 116, foot: 189.3, rise: 4.6, from: -46, level: -7 };
-const shoulder = (z) => smooth(SHOULDER.half + 42, SHOULDER.half, Math.abs(z - SHOULDER.z));
+const shoulderAt = (z) => smooth(SHOULDER.half + 42, SHOULDER.half, Math.abs(z - SHOULDER.z)); let sz = NaN, sk = 0; const shoulder = (z) => { if (z !== sz) { sz = z; sk = shoulderAt(z); } return sk; };   /* (the land is asked a row at a time) */
 const shoulderY = (s) => SHOULDER.foot + SHOULDER.rise * smooth(SHOULDER.from - 8, SHOULDER.level, s) + 0.55 * smooth(-9, 0, s);   /* and tips up to the sun in its last strides */
 
 /* ---- the great scarp: the lip's x at z; its face is FACE wide, lip to foot ---- */
@@ -111,7 +115,7 @@ export const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length
 /* metres from a line's inside, under 0 within it. More than 140 m off its box it says only how far the box is */
 const RING = new Map();
 /* (`most`: one who asks only whether it is nearer than that is told how far the box is from there on; Session 3759) */
-export const polyD = (x, z, P, most = 140) => { let R = RING.get(P); if (!R) { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]); RING.set(P, (R = { ring: [...P, P[0]], b: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] })); } const b = R.b, far = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); return far > most ? far : (inPoly(x, z, P) ? -1 : 1) * seg(x, z, R.ring); };
+export const polyD = (x, z, P, most = 140) => { let R = RING.get(P); if (!R) { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]); RING.set(P, (R = { ring: [...P, P[0]], b: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] })); } const b = R.b, far = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); return far > most ? far : (far <= 0 && inPoly(x, z, P) ? -1 : 1) * seg(x, z, R.ring); };
 export const COURT = { x: 430, z: -402, hx: 50, hz: 50 }, PALACE = { x: 430, z: -165, half: 150 };
 export const CHURCH = { x: 366, z: 134 }, MAGES = { x: 330, z: -616 }, ARCH = { x: 112, z: -410 };
 export const CANALS = [[[700, 62], [512, 62]], [[700, 136], [512, 136]], [[700, 210], [512, 210]], [[512, 56], [512, 216]]];
@@ -184,14 +188,19 @@ export function ledgeAt(z) { const P = WAY || (WAY = ledgeWay()), [, z0] = LEDGE
 
 /* ---------------- the height ----------------
    this region's own land; world/coast.js blends it into Ironhaven's at the west edge */
+let oz = NaN, oLip = 0, oCliff = 0;
 export function own(x, z) {
-  const e = inland(x, z), lip = lipX(z), s = x - lip, cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
+  if (z !== oz) { oz = z; oLip = lipX(z); oCliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9); }   /* (what goes by z alone is worked out once a row; Session 3771) */
+  const e = inland(x, z), lip = oLip, s = x - lip, cliff = oCliff;
+  /* inside the city's line, and the port's, the ground is their own and nothing of the country's is left in it: none is worked out there (Session 3771) */
+  const d = riverD(x, z), by = x > 0 && e > -30 ? (z < -100 ? 1 : z < 380 ? 2 : 3) : 0, w0 = !by ? 99 : by === 1 ? polyD(x, z, NORTH, 64.01) : by === 2 ? polyD(x, z, SOUTH, 64.01) : polyD(x, z, PORT, 40.01);
+  if (by && x <= 740 && (by === 3 ? w0 <= 2 : w0 <= 4 && d > 0)) { const y = by === 1 ? cityN(x, z) : by === 2 ? cityS(x, z) : Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1); return e < 2 && z > -700 && z < 300 ? Math.min(y, lerp(-5, H.quay, smooth(-1, 2, e))) : y; }
   const sea = e <= 0 && cliff === 0 && s >= FACE + 60;   /* its bed is how far out it is, and no more: no noise is asked for it (Session 3759) */
   // the plain: 42 m at the scarp's foot, 16 by the sea, rolling
   let h = s < -8 || sea ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
-  h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
-  h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
-  h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
+  if (z < -560) h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
+  if (z > 480) h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
+  if (z > 840) h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
   const h0 = h;
   // the great scarp
   if (s < -8) { h = H.down + fbm(x * 0.0026, z * 0.0026, 4, 905) * 8 + fbm(x * 0.012, z * 0.012, 2, 907) * 1.4 - 9 * smooth(-60, -400, s) * 0.5; }
@@ -203,10 +212,10 @@ export function own(x, z) {
   }
   { const w = shoulder(z) * smooth(-62, SHOULDER.from, s); if (w > 0 && s < 0) h = lerp(h, shoulderY(s), w); }
   // the quarry: steps cut into the scarp's face
-  { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
+  if (Math.abs(x - QUARRY.x) < QUARRY.r + 31 && Math.abs(z - QUARRY.z) < QUARRY.r + 31) { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
   { const q = x < -400 && x > -560 && z > 240 && z < 400 ? seg(x, z, [[-420, 260], [-470, 330], [-505, 376]]) : 99; if (q < 16) h = Math.min(h, lerp(QUARRY.floor + 1, h, smooth(5, 16, q))); }   /* the bank road's way in */
   // the zigzag, benched into the face
-  if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
+  if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), ex = x - a[0] - t * dx, ez = z - a[1] - t * dz; if (ex * ex + ez * ez > 485) continue; /* (22 m and more is nothing to it) */ const d = Math.hypot(ex, ez); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
   // the shore: cliffs in the north and far south, sand between the city and the port
   if (e < 260) {
     const beach = e > 0 ? Math.min(h, 0.35 + e * 0.012 + Math.max(0, e - 60) * 0.07) : e * 0.045;
@@ -214,16 +223,15 @@ export function own(x, z) {
     else h = beach;
   }
   // the river's valley
-  const d = riverD(x, z);
   if (d < 190 && s > 90 && (d < 0 || e > 0)) { const sea = h; h = lerp(d > 0 ? 0.7 + d * 0.05 : -1.2 - 5 * smooth(0, -24, d), h, smooth(8, 190, d) * (s < FACE ? smooth(10, 60, d) : 1)); if (e < 0) h = Math.min(h, sea); }
-  { const i = Math.hypot(x - ISLE.x, (z - ISLE.z) * 1.25); if (i < ISLE.r + 16) h = Math.max(h, lerp(ISLE.y, -3, smooth(ISLE.r - 8, ISLE.r + 12, i))); }
+  if (Math.abs(x - ISLE.x) < ISLE.r + 17 && Math.abs(z - ISLE.z) < ISLE.r + 17) { const i = Math.hypot(x - ISLE.x, (z - ISLE.z) * 1.25); if (i < ISLE.r + 16) h = Math.max(h, lerp(ISLE.y, -3, smooth(ISLE.r - 8, ISLE.r + 12, i))); }
   if (x < -420) h = fallsY(x, z, h, s);   /* after the river's valley, which cuts the scarp off sheer beside the ledge */
   if (!finding && x > -665 && x < -525 && z > LEDGE.from[1] && z < LEDGE.to[1]) { const [px, py] = ledgeAt(z), d = Math.abs(x - px); if (d < 11) h = lerp(py, h, smooth(2.2, 11, d)); }
   // the city and the port: their own ground inside their lines, the country's again 60 m out
-  if (x > 0 && e > -30) {
-    if (z < -100) { const w = polyD(x, z, NORTH, 64.01); if (w < 64 && d > 0) h = lerp(cityN(x, z), h, smooth(4, 64, w)); }
-    else if (z < 380) { const w = polyD(x, z, SOUTH, 64.01); if (w < 64 && d > 0) h = lerp(cityS(x, z), h, smooth(4, 64, w)); }
-    else { const w = polyD(x, z, PORT, 40.01); if (w < 40) h = lerp(Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1), h, smooth(2, 40, w)); }
+  if (by) {
+    const w = w0; if (by === 1) { if (w < 64 && d > 0) h = lerp(cityN(x, z), h, smooth(4, 64, w)); }
+    else if (by === 2) { if (w < 64 && d > 0) h = lerp(cityS(x, z), h, smooth(4, 64, w)); }
+    else { if (w < 40) h = lerp(Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1), h, smooth(2, 40, w)); }
     if (e < 2 && z > -700 && z < 300) h = Math.min(h, lerp(-5, H.quay, smooth(-1, 2, e)));
   }
   if (x > 740 && z < -670) for (const [sx, sz, r, y] of STACKS) { const q = Math.hypot(x - sx, z - sz); if (q < r + 14) h = Math.max(h, q < r + 3 ? y - 2.5 * smooth(r - 5, r + 2, q) + fbm(x * 0.2, z * 0.2, 2, 917) : lerp(6, -9, smooth(r + 3, r + 12, q))); }
@@ -234,6 +242,7 @@ export const FIELDS = [[[-300, -450], [-160, -420], [-170, -330], [-310, -350]],
 export const VINES = [[[-420, -470], [-340, -480], [-330, -330], [-410, -320]], [[-420, 60], [-340, 100], [-380, 190], [-440, 170]], [[-420, -250], [-320, -260], [-310, -170], [-410, -160]], [[-300, 270], [-180, 250], [-170, 360], [-300, 390]]];
 export const HAMLETS = [[-190, -505, 6], [-10, -580, 5], [110, 420, 7], [-170, 290, 6], [180, 730, 5]], MILLS = [[-60, -650], [40, -690], [140, -730], [170, 470], [-230, 430]];
 const SOWN = [...FIELDS, ...VINES], LINES = [...Object.values(ROADS).map((P) => [P, 7, 16]), [ZIG, 8, 18]].map(([P, a, b]) => { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), m = b + 0.01; return [P, a, b, [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]]; });
+const HELD = [...HAMLETS, ...MILLS];
 /* where woods grow, 0 to 1 */
 export function forest(x, z) {
   /* (a wood's noise is asked only where the rest of its line leaves something of it) */
@@ -246,7 +255,7 @@ export function forest(x, z) {
   /* (a road is measured only from inside its box and a little over; Session 3759) */
   for (let i = 0; i < LINES.length && f > 0; i++) { const [P, a, b, B] = LINES[i]; if (x > B[0] && x < B[1] && z > B[2] && z < B[3]) f *= smooth(a, b, seg(x, z, P)); }
   if (f > 0) for (let i = 0; i < SOWN.length; i++) if (polyD(x, z, SOWN[i], 8.01) < 8) return 0;
-  for (const [a, b] of [...HAMLETS, ...MILLS]) f *= smooth(30, 55, Math.hypot(x - a, z - b));
+  for (let i = 0; i < HELD.length; i++) { const dx = x - HELD[i][0], dz = z - HELD[i][1]; if (dx * dx + dz * dz < 3026) f *= smooth(30, 55, Math.hypot(dx, dz)); }
   return sat(f);
 }
 export const cityY = (x, z) => (z < -100 ? cityN(x, z) : z < 380 ? cityS(x, z) : portY(x, z));

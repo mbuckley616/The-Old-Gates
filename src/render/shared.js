@@ -1,6 +1,7 @@
 /* global THREE */
 // What every world material shares: the uniforms, the fog, the patch that adds them to three's materials.
 import * as Land from '../world/land.js';
+import './bounds.js';   /* a mesh's box, ball and normals, worked out on the bare numbers (Session 3771) */
 import { GLOOM_U, GLOOM_HEAD, gloomLights } from './gloom.js';   /* under rock the day does not reach (Session 3443) */
 import { LAMP_U, LAMP_HEAD, LAMP_ADD } from './lamplight.js';   /* a city's lamps, by night (Session 3567) */
 
