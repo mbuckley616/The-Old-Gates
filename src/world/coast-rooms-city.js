@@ -10,15 +10,19 @@ import { INN, INN_BEDS } from './coast-rooms-inn.js';
 import { CASK } from './coast-rooms-cask.js';
 import { FISH } from './coast-rooms-fish.js';
 import { ROPE } from './coast-rooms-rope.js';
-import { check } from './coast-rooms-houses.js';
+import { HOTEL, HOTEL_BEDS } from './coast-rooms-hotel.js';
+import { DRAPER } from './coast-rooms-draper.js';
+import { BAKER } from './coast-rooms-baker.js';
+import { check, checkAvenue } from './coast-rooms-houses.js';
+import { DOORS } from './coast-avenue.js';
 import { doors as basins } from './coast-basins.js';
 
 const wrong = (s) => { console.error(s); (G.errs || (G.errs = [])).push(s); };
 export const ROOMS_CITY = {
   id: 'rooms-city', order: 20, replaces: [],
-  rooms: [INN, CASK, FISH, ROPE],
-  beds: INN_BEDS,
-  build() { check(basins(), wrong); return null; },
+  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER],
+  beds: [...INN_BEDS, ...HOTEL_BEDS],
+  build() { check(basins(), wrong); checkAvenue(DOORS, wrong); return null; },
   jumps(kit) {
     const at = (r) => r.stand.slice(0, 3), setup = () => {};
     return {
@@ -27,6 +31,9 @@ export const ROOMS_CITY = {
       'coast-cask': { name: 'The Gilded Coast: the wine warehouse', what: 'inside a warehouse on a canal, one tall well up to its rafters. The ladders are drawn up. Climb its crates, bales and hanging loads, floor by floor, to whatever is under the roof', hour: 10.5, zone: 'coast-cask', say: 'The ladders are up. Climb the cargo.', at: at(CASK), y: 0, setup },
       'coast-fish': { name: 'The Gilded Coast: the fish store', what: 'inside the fish store on a canal in the morning. Under its floor the canal comes in: go down by the trap, or drop through the hatch, and swim out under the quay', hour: 10.5, zone: 'coast-fish', say: 'Something is moored under the floor.', at: at(FISH), y: 0, setup },
       'coast-rope': { name: 'The Gilded Coast: the rope store', what: 'inside the rope store on a canal, in the morning. Rope is twisted below, everything a ship needs is on the floor above, and the sails are sewn at the top, in stripes of sun', hour: 9, zone: 'coast-rope', say: 'The sails are at the top.', at: at(ROPE), y: 0, setup },
+      'coast-draper': { name: 'The Gilded Coast: the draper’s', what: 'inside the draper’s on the Avenue in the morning, under lengths of dyed cloth let down through two floors. At the top is the drying floor, hung so close with cloth that you cannot see across it. Push through to what is behind', hour: 10, zone: 'coast-draper', say: 'The drying floor is at the top.', at: at(DRAPER), y: 0, setup },
+      'coast-baker': { name: 'The Gilded Coast: the baker’s', what: 'inside the baker’s on the Avenue in the morning, the oven alight. The flour is kept over the oven and its door is barred. Go up by the sacks and the oven’s back', hour: 9, zone: 'coast-baker', say: 'The flour loft is barred. Climb the oven.', at: at(BAKER), y: 0, setup },
+      'coast-hotel': { name: 'The Gilded Coast: the inn on the Avenue', what: 'inside the great inn on the Avenue in the morning: its hall, its gallery, its long balcony over the trees. There is a loft over the desk with no stair to it. Jump to it from the gallery, by the chandelier', hour: 9.5, zone: 'coast-hotel', say: 'The loft over the desk has lost its stair.', at: at(HOTEL), y: 0, setup },
     };
   },
 };
