@@ -3,7 +3,8 @@
 // the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
 // strike, and stand open a moment after.
 import { G, say } from '../game/ctx.js';
-import { Actor } from './actor.js';
+import { Actor, LANDING, landing } from './actor.js';
+import { waterAt } from '../world/land.js';   /* a drop into deep water (Session 3693) */
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
@@ -55,7 +56,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { stageFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
+import { stageFoes, caravanFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
 import { shrineFoes } from '../world/shrine.js';
@@ -287,6 +288,15 @@ const HEAVY = 0.25, held = new Map();
    shot down in the back). It is not drawn again while its mark stands within `left` metres of where it stood, nor
    before it is whole; a blow by hand brings it round at once. First guesses, every one */
 const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade: 1.64, mend: 1 };
+/* Falls (his A on #3163, 26 Dec 2026: "Yes, the same as for you ... Knocking someone off a ledge can win a fight"; Session
+   3693). What a fall costs is `landing` (actor.js), the player's own rule. So none of them may be led over an edge: a
+   step of its own, a blow's too, is not taken over a drop of more than `drop` metres, looked for `ahead` metres on
+   (`brink`), and one held at such an edge is one that cannot come at its mark (BALK). What sends them over is a blow, or
+   whatever else throws them. Deep water breaks a fall for them as for you, so a drop into it holds nobody. One walking
+   home to a place that far under it is not held, or it might never be there, and nobody is hurt by a fall on the way home. Not touched: a gargoyle and a spider, which come down of
+   themselves and land in a way of their own, and whoever is on your side. `mine`: a fall this soon after a blow is that
+   blow's doing */
+const BRINK = { drop: LANDING.free ** 2 / 48, ahead: 0.35, crack: 0.2, deep: 2, mine: 8, under: 12 };
 /* One shot at from far off hurries (Session 3258; the plan's 1.8). A foe whose kind has a `hurry` pace, and whose mark
    has had a shot on the string more than `far` metres from it, closes at that pace for `secs` seconds after the last
    such draw, all the way into the reach of its blows: one who backs away shooting has it at that reach in six seconds
@@ -572,6 +582,40 @@ export class Foe extends Actor {
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss && !this.mind) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); } else if (this.boss) G.hitstop = 0.5;
   }
+  onLand(sp) {
+    if (this.dead || this.team !== 'foe') return;
+    const Z = Zones[this.zone];
+    if (this.pos.y < this.waterY - 1 && (Z.open || Z.water) && Z.ground(this.pos.x, this.pos.z) < this.waterY - BRINK.deep) { if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
+    if (Z.tide && Z.tide.soft(this, sp)) return;   /* and a flooded room's, where there is enough of it for the fall */
+    if (sp > 9) { say('body_land', this.pos, clamp(sp / 20, 0.4, 1)); G.fx?.dust(this.pos, 8); }
+    const n = this.ai === 'return' ? 0 : Math.round(landing(sp)); if (n < 1) return;
+    this.hp -= n; this.fellFor = n; this.hpShown = G.t; G.fx?.number(this.centre(_a), n, 'hit'); G.emit('fell', this, n);
+    if (this.hp <= 0) this.onDie(this.hate && G.t - this.hateT < BRINK.mine ? this.hate : this, 0, 0);
+  }
+  /* asked before it is moved: a step of its own over a drop that would hurt it is turned along the edge, or not taken; nor,
+     coming down off a low step, does it carry on over the next edge (`firm`: where it last stood, for as long as it is in
+     the air of its own doing). A crack narrower than `crack` is walked across, as it always was */
+  brink(dt) {
+    this.atEdge = false; const p = this.pos, v = this.vel, B = BRINK;
+    if (this.mode !== 'move' || (this.ai === 'return' && this.homeUnder()) || this.team !== 'foe' || v.y > 0 || (!this.grounded && !this.firm)) { this.firm = null; return; }
+    if (this.grounded && Zones[this.zone].groundAt(p.x, p.z, p.y) > p.y - 0.6) { const o = this.firm || (this.firm = { x: 0, y: 0, z: 0 }); o.x = p.x; o.y = p.y; o.z = p.z; }
+    if (!this.firm) return;
+    const y = this.firm.y, on = (vx, vz) => {
+      const s = Math.hypot(vx, vz); if (s < 1e-4) return true; const at = (k) => this.deep(p.x + vx / s * k, p.z + vz / s * k, y), step = s * dt;
+      return !(at(step) && (s < 1 || at(step + B.crack))) && !(at(B.ahead) && at(B.ahead + B.crack));
+    };
+    if (on(v.x, v.z)) return; this.atEdge = true; this.edgeAt = G.t;
+    if (on(v.x, 0)) v.z = 0; else if (on(0, v.z)) v.x = 0; else v.x = v.z = 0;
+  }
+  /* and once it has been: one that is over the drop all the same, and not by a blow or a leap (the edge's own stone put it
+     out, or another's shoulder), is set back where it stood */
+  regain() {
+    const o = this.firm, p = this.pos, v = this.vel; if (!o || this.grounded || !this.deep(p.x, p.z, o.y)) return;
+    const l = Math.hypot(v.x, v.z); if (Math.hypot(o.x - p.x, o.z - p.z) > 1.5 || (l >= 1 && !this.deep(p.x + v.x / l * BRINK.crack, p.z + v.z / l * BRINK.crack, o.y))) return;
+    p.set(o.x, o.y, o.z); v.set(0, 0, 0); this.grounded = true; this.airT = 0; this.atEdge = true;
+  }
+  homeUnder() { return Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1) < this.pos.y - BRINK.drop; }
+  deep(x, z, y) { const Z = Zones[this.zone], g = Z.groundAt(x, z, y); return g <= y - BRINK.drop && !(Z.open && waterAt(x, z) > g + BRINK.deep); }
   quake(def) {
     const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
     const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
@@ -739,6 +783,9 @@ export class Foe extends Actor {
         const sd = !via && wait && d < ring + 3 ? this.strafe * 0.75 : 0, fx = -Math.sin(want), fz = -Math.cos(want);
         /* the clock of a way shut: it runs while it tries to come nearer, something solid stands half a metre on toward
            its mark, and it has not made a metre from where the clock began. A comrade in the way does not count */
+        /* and an edge has a clock of its own (BRINK), which pacing along it does not start again: it runs for one lately held
+           at a drop, or whose mark is that far under it and near, until it has found a way a metre down */
+        if (!via && (G.t - this.edgeAt < 1 || (d < BRINK.under && tg.grounded && tg.pos.y < this.pos.y - BRINK.drop)) && !(this.edgeY - this.pos.y > 1)) { if (!this.edgeT) this.edgeY = this.pos.y; this.edgeT += dt; if (this.edgeT >= BALK.clock) this.balked = true; } else { this.edgeT = 0; this.edgeY = this.pos.y; }
         if (f > 0) {
           const o = this.pin;
           if (!o || Math.hypot(this.pos.x - o.x, this.pos.z - o.z) > BALK.room) { this.pin = { x: this.pos.x, z: this.pos.z }; this.balk = 0; }
@@ -756,8 +803,9 @@ export class Foe extends Actor {
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
     if (k.beast) k.beast.tick(this, dt, tg, d);
+    this.brink(dt);
     if (this.corner) footing(this, dt);   /* one who keeps a post does not step off it (actors/cornered.js; Session 3666) */
-    this.physics(dt); this.tickBody(dt);
+    this.physics(dt); this.regain(); this.tickBody(dt);
     this.pose(dt, tg);
     const act = this.act; if (act && act.def.hit && G.fx) { const s = toHit(act, this.rate); if (s <= TELL && s > -0.04) this.tell(act, dt); }
     /* an ember is seen to kindle in the hand through the whole of the throw's wind-up: that, and its sound, are its tell */
@@ -830,7 +878,7 @@ export class Foe extends Actor {
     this.notice = Math.max(0, this.notice - dt / SNEAK.lose);
     if (this.notice <= 0) { this.heardAt = null; if (this.ai === 'idle' && this.distHome() > 1.2) this.ai = 'return'; else if (this.ai === 'idle') this.woke = false; }
   }
-  unbalk() { this.balk = 0; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; }
+  unbalk() { this.balk = 0; this.edgeT = 0; this.edgeY = this.pos.y; this.edgeAt = -9; this.whiffs = 0; this.pin = null; this.stood = null; this.balked = false; }
   /* something solid stands between it and its mark: a body of its width cannot go straight there */
   shut(tg) {
     const Z = Zones[this.zone], dx = tg.pos.x - this.pos.x, dz = tg.pos.z - this.pos.z, d = Math.hypot(dx, dz), to = d - tg.radius;
@@ -992,6 +1040,8 @@ function table() {
   T.push(...engineFoes(), ...columnFoes());
   /* and after them the round tower's outlaws (world/towerstage.js; Session 3653) */
   T.push(...stageFoes());
+  /* and after them the three who wait behind the broken caravan's wagons (the same file; Session 3694) */
+  T.push(...caravanFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by

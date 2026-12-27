@@ -9,6 +9,11 @@
 //     Gone round by the wing and crouched, each can be come up on from the side it does not look to.
 //     By day the seats are empty (Michael, 26 Dec 2026: "more of a nighttime thing honestly"; Session 3666): there are
 //     the marks of knees in the dust at five of them, each with a little clay lamp, and one of the lamps has been left burning.
+//   the broken caravan (Session 3694; owed since Session 3692): an ambush. Three outlaws have left it lying where it was
+//     robbed, for whoever comes to see, and wait behind the wagons on the side away from the road: from the road, and from
+//     the way down, there is nobody there. They hear and see little past the wagons. Come round one, or climb up into
+//     view, and all three are on you at once. The one with a bow keeps
+//     his place beyond the wool wain, with the fire and the top of the wool before him. Gone round by the south, crouched, they have their backs to you.
 // The rows are the vale's, called in actors/foes.js (`table`): the tower's (`stageFoes`) the same at every hour, the
 // theatre's (`theatreFoes`) read off the hour, so nothing of it is saved. Every place and number is a first guess.
 import { G } from '../game/ctx.js';
@@ -22,6 +27,7 @@ import { Zones } from './collide.js';
 import { band } from '../actors/band.js';
 import { TOWER, towerAt, towerTreads, towerBase } from './roundtower.js';
 import { THEATRE, theatreAt, theatreBase, rowTop, rowsIn } from './theatre.js';
+import { CARAVAN, caravanAt } from './caravan.js';
 import { place } from './valefour.js';
 
 
@@ -48,6 +54,13 @@ export function stageFoes() {
   { const [x, z] = towerAt(TOWER.a0 + A.bow[0], A.bow[1]); T.push({ id: 'roundtower:0', kind: 'archer', x, z, y: Zones.vale.groundAt(x, z, top + 0.6), yaw: Math.atan2(-Math.cos(TOWER.a0), -Math.sin(TOWER.a0)), sight: A.sight[0], hp: A.hp, stay: true, post: true, band: 'roundtower' }); }
   A.foot.forEach(([a, r, weapon], i) => { const [x, z] = towerAt(TOWER.a0 + a, r); T.push({ id: 'roundtower:' + (i + 1), kind: 'bandit', x, z, yaw: Math.atan2(-(x - TOWER.x), -(z - TOWER.z)), shield: !i, weapon, sight: A.sight[1], lead: !i, stay: true, band: 'roundtower' }); });
   return T;
+}
+/* the caravan's three, each a place from the dead fire and the point it faces. `sight`: how far they look;
+   `gap`: how soon one comes after another, which is what makes it an ambush */
+export const AMBUSH = { at: [[0.5, -1.5, 'sword', [0.5, -8]], [8.4, 5.4, 'bow', [4.4, -4]], [-1.4, -1.5, 'axe', [-6, -6]]], sight: 9, gap: 0.3 };
+band('caravan', { zone: 'vale', at: [CARAVAN.x, CARAVAN.z], far: 50, horn: null, gap: AMBUSH.gap });
+export function caravanFoes() {
+  return AMBUSH.at.map(([dx, dz, weapon, [tx, tz]], i) => { const [x, z] = caravanAt(dx, dz), bow = weapon === 'bow'; return { id: 'caravan:' + i, kind: bow ? 'archer' : 'bandit', x, z, yaw: Math.atan2(-(tx - dx), -(tz - dz)), shield: !i, weapon: bow ? undefined : weapon, sight: AMBUSH.sight, lead: !i, stay: true, post: bow, band: 'caravan' }; });
 }
 export const theatreNight = (hour) => hour >= HOUSE.night[0] || hour < HOUSE.night[1];
 export function theatreFoes(hour) {
