@@ -91,7 +91,7 @@ const twenty = [['Twenty targets. I’ll handle it.', 'q6a', null, Steps.toTwent
 const smoke = [['Smoke. From Ashenmoor.', 'q6ra'], ['What’s the seal for?', 'q6rb'], ['And the person behind all this?', 'q6rc'], ['I’ll head home.', 'q6rd']];
 const rest = [['I’ll rest, then.', 'resta'], ['Where’s Edna now?', 'restb']];
 export const TALKS = {
-  aldwyn: { root: () => (at('home') >= 100 ? 'rest' : at('home') === 50 ? (count('faolchu_mark') ? 'bag' : 'rub') : at('home') >= 10 ? 'q6ra' : at('stone') === 20 ? 'q6r' : at('stone') >= 5 ? 'q6' : at('order') >= 5 ? 'q4ra' : at('crypt') === 20 ? 'q4r' : at('crypt') >= 5 ? 'q4' : 'hello'), nodes: {
+  aldwyn: { root: () => (at('home') >= 100 ? 'rest' : at('home') === 50 ? (count('faolchu_mark') ? 'bag' : 'rub') : at('home') >= 10 ? 'q6ra' : at('stone') === 20 ? 'q6r' : at('stone') >= 5 ? 'q6' : at('order') >= 5 || at('crypt') >= 100 ? 'q4ra' : at('crypt') === 20 ? 'q4r' : at('crypt') >= 5 ? 'q4' : 'hello'), nodes: {
     hello: [W.aldwyn, [['Tell him about Edna’s sigils.', 'q3a', () => at('merchant') === 20], bye]],
     /* told of here, and his work given in the same breath */
     q3a: [W.q3a, [['What do you mean, ‘failing’?', 'q3b', null, Steps.marksTold], ['You’ve been sitting on this for two years?', 'q3c', null, Steps.marksTold], ['I’ll come back when I’m ready.', null]]],

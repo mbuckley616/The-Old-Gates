@@ -320,9 +320,11 @@ try {
     let n = 0; const cut = (at) => { const o = new V(); if (!f.swept(p, at.clone().add(new V(0, 0.4, 0)), at.clone().add(new V(0, -0.4, 0)), at, at, o)) return; const a = { n: ++n, charge: 1 }; strike(p, f, { dmg: 1, post: 1 }, a, o); };
     for (let k = 0; k < 2; k++) for (let i = 0; i < 24 && e.sail[k] > 0; i++) { e.inPass = 0; cut(e.body.sailMid[k]); G.step(1 / 60); } out.sails = e.sail.filter((h) => h > 0).length;
     out.down = till(() => e.state === 'down', 900); G.run(10, 1 / 60); const q = e.body.head; out.lies = q.y < 2 && Math.abs(q.x) < 15 && q.z > -196 && q.z < -172; const h0 = f.hp; cut(q); out.open = f.armor; out.hurt = Math.round(h0 - f.hp);
-    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
+    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1;
+    /* off its platform it is the same fight: it comes down after you, whatever it has lost still lost (Session 3709) */
+    p.pos.set(-14, -46, -142); p.vel.set(0, 0, 0); const h1 = f.hp; let near = 1e9; till(() => { near = Math.min(near, e.head.distanceTo(p.pos)); return G.t - out.t0 > 25; }, (out.t0 = G.t, 1500)); out.after = Math.round(near); out.same = f.ai === 'fight' && f.hp <= h1 && e.sail.filter((h) => h > 0).length === 4; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
   });
-  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, and nothing of its wind is left behind', lev.none && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
+  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, it comes after one who is off its platform, and nothing of its wind is left behind', lev.none && lev.after < 16 && lev.same && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
 
   /* an enemy's blow drawn on the ground before it lands (his note, 26 Dec 2026; Session 3633; `groundMarks`, game/ctx.js):
      off for one who has never touched the settings, seen when it is turned on, and the blow falls either way */
@@ -708,6 +710,8 @@ try {
     hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
     const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
     hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
+    /* the sprint held goes faster that way too, for the magicka the flight's costs (his note of 27 Dec 2026; Session 3711) */
+    out.fast = ['back', 'left'].map((k) => { p.pos.y += 40; hold(k); G.hold('sprint', true); G.run(100, H); const m = p.mp; G.run(30, H); const v = vel(); G.hold('sprint', false); return [Math.abs(k === 'back' ? v[1] + 7.7 : v[0] + 8.8) < 0.3, Math.abs(m - p.mp - 5.625) < 0.3].join(); }).join();
     hold(); G.run(90, H); const hangs = () => { const it = p.anim.item; return it.parent === p.rig.bones.hips ? new THREE.Vector3(0, 0, -1).applyQuaternion(it.quaternion).z : NaN; }, z0 = hangs();
     hold('forward'); G.run(150, H); out.sword = z0 > 0.3 && hangs() < z0 - 0.15;   /* the blade at the hip hangs, and in flight lies back along the leg (Session 3686) */
     hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
@@ -716,7 +720,7 @@ try {
     out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
     G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
-  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; with the sprint held it goes faster, for more magicka; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.fast === 'true,true,true,true' && drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
     && drift.brake && drift.sword && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A
@@ -1086,6 +1090,7 @@ try {
     'loft:bound',
     'mast:bound',
     'mill:bound',
+    'minehead:bound',
     'nave:bound',
     'netshed:plain',
     'oldoak:bound',

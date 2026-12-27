@@ -73,6 +73,7 @@ import { TOWER, towerAt, towerTreads, towerBase } from '../world/roundtower.js';
 import { THEATRE, theatreAt } from '../world/theatre.js';   /* the old theatre (Session 3639), on a line of its own */
 import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3692), on a line of its own */
 import { BOULDERS, bouldersAt } from '../world/boulders.js';   /* the rockfall (Session 3695), on a line of its own */
+import { MINEHEAD, mineAt } from '../world/minehead.js';   /* the old mine head (Session 3713), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -213,11 +214,11 @@ function schooled(school, weapon = 'iron_sword', foes = true) {
 const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
 const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
 const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
-const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to go faster whichever way you are going, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
-const UNDER = { wake: 'crypt' };
+const UNDER = { wake: 'crypt' }, WAKING = { zone: 'crypt', at: CRYPT.wake, make: UNDER, open() { wakeInCrypt(); } };
 /* what the jump `loot` lays out, a row for each step from plain to prized (Session 3294): one of every shape a thing
    on the ground has. Nothing a quest wants is among them: holding one would move its quest */
 const LOOT_ROWS = [
@@ -777,6 +778,11 @@ export const JUMPS = {
     at: facing(...bouldersAt(...BOULDERS.from), ...bouldersAt(0, -8)), setup() { seasoned(); } },
   'boulders-top': { name: 'The rockfall, on the great block', what: 'On top of the great block, about seven metres over the meadow, the chest in front of you and the crushed hut below on your right. Glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...bouldersAt(BOULDERS.chest[0], BOULDERS.chest[1] - 1.6), ...bouldersAt(...BOULDERS.chest)), setup() { seasoned(); S.c.glide = true; } },
+  /* the old mine head (Session 3713; world/minehead.js): in the clearing at the foot of the spoil heap; and on the deck under the wheel by the chest */
+  minehead: { name: 'The old mine head', what: 'A new place in the south wood: a clearing where somebody once dug for iron and gave it up. A tall timber frame stands over the boarded shaft with a great wheel at its head; a horse gin that wound the rope sits grey in its ring; a trestle that carried the ore out to a bin on stilts is half fallen, and the spoil is heaped against the bin. The way up: walk up the spoil heap, hop onto the bin’s roof, go up the trestle and jump where its planks are gone, then up the treads nailed to the frame’s north side to the deck under the wheel, where the chest is.', hour: 10,
+    at: facing(...mineAt(...MINEHEAD.from), ...mineAt(16, 6)), setup() { seasoned(); } },
+  'minehead-top': { name: 'The old mine head, under the wheel', what: 'On the deck at the top of the frame, eleven metres up, the great wheel beside you and the chest in front of you; the stair of treads you came up is behind you. Glide down: you have the glide here (hold jump in the air).', hour: 10,
+    at: facing(...mineAt(-2.3, -1.3), ...mineAt(...MINEHEAD.chest)), setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -827,6 +833,8 @@ export const JUMPS = {
      everyone (Session 3674). The player at level B; everyone else B within thirty metres and the light body beyond */
   'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue. Everyone here is in the new body: the townsfolk in their hats, hoods, dresses and aprons, and the watch.', hour: 11, zone: 'ironhaven',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, 0], setup() { blooded(); setFlag('people-all'); } },
+  'people-children': { name: 'The children of Ironhaven', what: 'Late morning in the King’s Square in Ironhaven, before two children who stand looking at the statue: a girl of nine and a boy of ten. A small boy of seven is across the square with his father. Children have heads, faces and bodies of their own.', hour: 10.8, zone: 'ironhaven',
+    at: facing(-10.6, -353.8, -11.9, -350.9), setup() { blooded(); setFlag('people-all'); } },   /* (Session 3707) */
   'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square. Everyone is in the new body: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it).', hour: 15,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); setFlag('people-all'); } },
   'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,
@@ -1006,10 +1014,13 @@ export const JUMPS = {
   'wisps-dead': { name: 'The light wisp and two undead', what: 'The same shore at nightfall, with a sword and a shield. Two undead stand ahead, and a small bright wisp hangs behind them. Put one of the undead down and the wisp goes to hang over it, and in about two seconds it gets up again. Any blow at the wisp stops it. Its flash turns your view white unless you look away or have your guard up.', hour: 20.6,
     say: 'Walk ahead. What you put down gets up again while the light is there.',
     at: FIELD_AT, setup() { seasoned(); }, open() { const w = S.w; import('../actors/gate-wisps.js').then((m) => S.w === w && m.dead(FIELD_AT)).catch(lost); } },
-  /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these two links alone: on the apron before the keeper's ground, the hall's dead put down */
+  /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these three links alone: on the apron before the keeper's ground, the hall's dead put down */
   leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
     say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
-    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 60, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 120, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
+  'leviathan-hunted': { name: 'The Sky Leviathan, hunting you', what: 'The bottom of the Old Gate’s great hall, forty-six metres under its platform, as if you had been knocked off and had come down alive. It is already after you. You have the bow, the sword and the three powers, and the rising air beside you goes up to the bridges: fight it on the floor, on any stair or bridge, in the air, or go back up to its platform.', zone: 'gate',
+    say: 'It is coming down after you. Ride the rising air up, or stand and fight it here.',
+    at: [14, -132, Math.PI], y: -46, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 120, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
   'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
     say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
@@ -1187,7 +1198,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
-  ...actJumps({ before, facing, keeperDown, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */

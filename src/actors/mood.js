@@ -67,6 +67,7 @@ export function makeMood(rig, r) {
 function aim(M, name) {
   const row = MOODS[name] || MOODS.calm, g = TUNE.gain; M.name = MOODS[name] ? name : 'calm';
   for (const k of KEYS) M.to[k] = (row[k] || 0) * (k === 'asym' ? 1 : g) + (M.rest[k] || 0);
+  if (M.rig.spec && M.rig.spec.child) { const T = M.to; if (row.cu > 0) { T.cu *= 1.2; T.co *= 1.25; T.asym = 0; } T.un *= 0.45; T.hr *= 0.6; }   /* a child's smile is open: wide, even, and the eyes not narrowed by it (Session 3707) */
   M.rate = 3.2 / (row.ease || 0.3); M.live = true;
 }
 export function setMood(rig, name, secs) { const g = rig && rig.gz, M = g && g.mood; if (!M) return; if (secs > 0) { if (M.name !== name) aim(M, name); M.until = M.t + secs; } else M.hold = MOODS[name] ? name : null; }
