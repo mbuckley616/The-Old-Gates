@@ -57,7 +57,7 @@ function blobs(list) {
   const cen = V3(); let y0 = 1e9, y1 = -1e9; for (const p of list) { cen.add(p.c); y0 = Math.min(y0, p.c.y - p.r.y); y1 = Math.max(y1, p.c.y + p.r.y); } cen.divideScalar(list.length);
   return list.map((p) => {
     const g = new THREE.IcosahedronGeometry(1, 1); g.deleteAttribute('uv'); const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) { const v = V3(P.getX(i), P.getY(i), P.getZ(i)), j = 1.06 + 0.2 * fbm(v.x * 2 + p.c.x, v.y * 2 + v.z * 2.3 + p.c.z, 2, 5); v.multiplyScalar(j).multiply(p.r).add(p.c); P.setXYZ(i, v.x, v.y, v.z); const s = v.clone().sub(cen); s.y *= 1.5; s.normalize(); N.setXYZ(i, s.x, s.y, s.z); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (0.4 + 0.6 * sat((v.y - y0) / (y1 - y0))) * 0.7; }
+    for (let i = 0; i < P.count; i++) { const v = V3(P.getX(i), P.getY(i), P.getZ(i)), n = fbm(v.x * 2.6 + p.c.x, v.y * 2.4 + v.z * 2.9 + p.c.z, 2, 5), j = 1.02 + 0.62 * n; v.multiplyScalar(j).multiply(p.r).add(p.c); P.setXYZ(i, v.x, v.y, v.z); const s = v.clone().sub(cen); s.y *= 1.5; s.normalize(); N.setXYZ(i, s.x, s.y, s.z); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (0.36 + 0.62 * sat((v.y - y0) / (y1 - y0))) * (0.92 + 0.85 * n) * 0.8; }
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
   });
 }
@@ -95,13 +95,13 @@ class Stand {
 }
 /* leaf colours, linear: an old wood in late summer, the light through it gold */
 const GREENS = [[0.135, 0.19, 0.05], [0.115, 0.175, 0.048], [0.155, 0.2, 0.05], [0.125, 0.18, 0.055], [0.175, 0.2, 0.05], [0.36, 0.215, 0.045], [0.3, 0.13, 0.04]], FERN = [[0.13, 0.17, 0.045], [0.2, 0.17, 0.05], [0.27, 0.16, 0.05], [0.12, 0.16, 0.045]];
-/* and from far off only two greens, in drifts, and the few that have turned */
-const FAR = [[0.105, 0.155, 0.042], [0.145, 0.175, 0.045], [0.25, 0.175, 0.045]], STANDS = [];
+/* and from far off two greens, in drifts, and the few that have turned */
+const FAR = [[0.12, 0.178, 0.048], [0.16, 0.2, 0.052], [0.35, 0.215, 0.047], [0.29, 0.13, 0.04]], STANDS = [];
 export function plantOaks(g, zone, list) {
   const made = G.flora.made, r = rng('coast:oakwood:shapes'), S = [makeOak(r), makeOak(r), makeOak(r)], q = new THREE.Quaternion(), out = [[], [], []];
   for (const t of list) {
     const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[t.tint < 0.78 ? Math.floor(t.tint * 6.4) : t.tint < 0.93 ? 5 : 6], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
-    q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j], off: FAR[t.tint >= 0.78 ? 2 : fbm(t.x * 0.02, t.z * 0.02, 2, 381) > 0 ? 1 : 0] });
+    q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j], off: FAR[t.tint >= 0.93 ? 3 : t.tint >= 0.78 ? 2 : fbm(t.x * 0.02, t.z * 0.02, 2, 381) > 0 ? 1 : 0] });
     zone.circle(t.x, t.z, S[t.v].rad * t.s, y - 2, y + 3.4 * t.s * sy);
   }
   STANDS.length = 0;

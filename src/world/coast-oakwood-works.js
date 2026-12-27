@@ -2,6 +2,7 @@
 /* What is in the oak wood besides its trees (Session 3728): the stream and its pool, the fallen trunks, the charcoal
    burners' two clearings (one at work, one cold), the pigs' wallows, and the bear's bed under the roots of the greatest
    trunk. Nobody is in the clearing: whoever burns there is away. Every number is a first guess */
+import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { WaterWork } from './coast-gardens-water.js';
@@ -33,13 +34,20 @@ function logs(g, zone) {
   }
   const m = new THREE.Mesh(mergeGeos(parts), rockMaterial()); m.name = 'coast:oakwood:logs'; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m);
 }
+/* the mounds' smoke: thin and grey, going up as high as the crowns and all of it blown one way. Drawn only, a few puffs a second */
+const VENTS = [];
+export function smokeTick(dt) {
+  const S = !G.noDraw && G.fx && G.fx.soft, c = G.camera.position; if (!S || (c.x - BURN.x) ** 2 + (c.z - BURN.z) ** 2 > 260 * 260) return; const w = () => Math.random() - 0.5;
+  for (const [x, y, z, k] of VENTS) if (Math.random() < dt * (k === 1 ? 5 : 1.6)) { const g = 0.3 + 0.08 * Math.random(); S.emit(x + w() * 0.5 * k, y, z + w() * 0.5 * k, 0.55 + w() * 0.25, 1.15 + 0.4 * Math.random(), 0.3 + w() * 0.2, (7 + 3 * Math.random()) * (0.45 + 0.55 * k), 0.32 * (0.6 + 0.4 * k), g, g, g * 1.04, 0.15 * (0.55 + 0.45 * k), -0.01, 0.02, 0.3); }
+}
 function burners(M, R, zone, out) {
+  VENTS.length = 0;
   const wood = (x, z, y, yaw, n, hx, hex) => { const c = Math.cos(yaw), s = Math.sin(yaw); for (let r = 0; r < 6; r++) for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 0.24 + (r % 2) * 0.12, w = 0.1 + R() * 0.025; M.at(x + u * s, y + 0.12 + r * 0.205, z + u * c, yaw); M.ink(R.pick(hex), SURF.wood, 0.2).log(0, 0, 0, w, hx + R.range(-0.08, 0.08), 6); } for (const e of [-1, 1]) for (const f of [-1, 1]) { const u = e * (n * 0.12 + 0.12); M.at(x + u * s + f * hx * 0.7 * c, y + 0.8, z + u * c - f * hx * 0.7 * s, 0).ink(0x5d4a33, SURF.wood).box(0, 0, 0, 0.05, 0.8, 0.05); } zone.box(x, z, hx, n * 0.12 + 0.15, yaw, y - 1, y + 1.3); };
   const LOGC = [0x8a7050, 0x7c6446, 0x94795a, 0x6f5a40], CHAR = [0x1f1c19, 0x2a2622, 0x191715];
   /* a stack of wood under turf and ash, burning slowly within: a low dome in eight turns of sods */
   const clamp = (x, z, y, r, h, on) => { for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, f = (t) => r * Math.sqrt(Math.max(0, 1 - t * t * 0.97)), S = 16; M.at(x, y, z, 0); for (let i = 0; i < S; i++) { const a = i / S * TAU, b = (i + 1) / S * TAU, j = (an, t) => { const w = f(t) * (1 + 0.07 * fbm(Math.cos(an) * 2 + x, t * 3 + Math.sin(an) * 2, 2, 4)); return [Math.cos(an) * w, h * t - 0.1, Math.sin(an) * w]; }; M.ink(R() < 0.3 ? 0x3f3a2c : R() < 0.5 ? 0x332d26 : 0x4a4436, SURF.thatch, 0.3).quad(j(b, t0), j(a, t0), j(a, t1), j(b, t1), 0.8, 0.8, 1, 1); } }
     M.at(x, y + h - 0.12, z, 0).ink(0x1a1715, SURF.plain).drum(0, -0.04, 0, r * 0.2, r * 0.14, 0.08, 10); zone.circle(x, z, r * 0.93, y - 1, y + h * 0.3); zone.circle(x, z, r * 0.7, y - 1, y + h * 0.6); zone.floor(x, z, r, r, 0, (u, v) => { const q = (u * u + v * v) / (r * r); return q > 0.95 ? -1e9 : y - 0.1 + h * Math.sqrt((1 - q) / 0.97); });
-    if (on) { out.smokes.push({ x, y: y + h, z, k: 1.6, s: 1.9 }); for (let i = 0; i < 4; i++) { const a = i * 1.7; out.smokes.push({ x: x + Math.cos(a) * r * 0.75, y: y + h * 0.6, z: z + Math.sin(a) * r * 0.75, k: 0.5, s: 0.8 }); } for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2; M.at(x + Math.cos(a) * r * 0.93, y + 0.34, z + Math.sin(a) * r * 0.93, 0).ink(0xff8a30, SURF.ember).box(0, 0, 0, 0.07, 0.07, 0.07); } } };
+    if (on) { VENTS.push([x, y + h, z, 1]); for (let i = 0; i < 4; i++) { const a = i * 1.7; VENTS.push([x + Math.cos(a) * r * 0.75, y + h * 0.6, z + Math.sin(a) * r * 0.75, 0.35]); } for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2; M.at(x + Math.cos(a) * r * 0.93, y + 0.34, z + Math.sin(a) * r * 0.93, 0).ink(0xff8a30, SURF.ember).box(0, 0, 0, 0.07, 0.07, 0.07); } } };
   { const B = BURN, y = B.y; clamp(B.x - 5, B.z - 3, y, 3.3, 2.5, true); clamp(B.x + 5.5, B.z - 7, y, 2.7, 2.1, true);
     /* one half built: its billets stood on end round a pole */
     { const x = B.x + 3, z = B.z + 6; for (let k = 0; k < 3; k++) for (let i = 0; i < 12 + k * 7; i++) { const a = i / (12 + k * 7) * TAU, r = 0.5 + k * 0.5; if (k === 2 && a > 2.2 && a < 4.3) continue; const lean = 0.18; M.ink(R.pick(LOGC), SURF.wood, 0.2); const p = [x + Math.cos(a) * (r + lean), y, z + Math.sin(a) * (r + lean)], w = 0.1; M.at(p[0], y, p[2], -a); M.quad([-lean, 1.15, -w], [w - lean, 1.15, w], [w * 1.4, 0, w], [w * 1.4, 0, -w]).quad([w - lean, 1.15, -w], [w * 1.4, 0, -w], [w * 1.4, 0, w], [w - lean, 1.15, w]).box(-lean * 0.5, 0.57, 0, w * 0.9, 0.57, w * 0.8); } M.at(x, y + 1, z, 0).ink(0x5d4a33, SURF.wood).box(0, 0, 0, 0.05, 1.2, 0.05); zone.circle(x, z, 1.75, y - 1, y + 1.1); }

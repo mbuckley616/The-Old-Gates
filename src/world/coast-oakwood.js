@@ -11,7 +11,7 @@ import { TOWER, LAND, WOOD, WAYS, WALLOWS, BURN, OLDBURN, POOL, DEN, COURSE, PAC
 import { plantOaks, plantFerns, treesTick } from './coast-oakwood-trees.js';
 import { wear, buildFloor, floorTick } from './coast-oakwood-floor.js';
 import { buildTower, towerTick, leavesOf } from './coast-oakwood-tower.js';
-import { buildWorks } from './coast-oakwood-works.js';
+import { buildWorks, smokeTick } from './coast-oakwood-works.js';
 
 const inWood = (x, z) => polyD(x, z, WOOD) < -2;
 function paint(T) {
@@ -36,7 +36,7 @@ export const OAKWOOD = { id: 'oakwood', order: 15, replaces: ['tower'], land: LA
   /* the stream where it runs, and the sea a long way under the south edge, heard before it is seen: the falls' broad rush held low, rising and drawing back as waves do (there is no bed of the sea's own yet) */
   mix(m) { const p = G.player.pos; if (p.x < -460 || p.x > 90 || p.z < 480) return m; let d = 1e9; for (let i = 0; i < COURSE.length; i += 2) d = Math.min(d, Math.hypot(COURSE[i].x - p.x, COURSE[i].z - p.z)); m.river = Math.max(m.river || 0, 0.8 * smooth(34, 3, d));
     const k = smooth(850, 1000, p.z); if (k > 0) m.falls = Math.max(m.falls || 0, k * (0.2 + 0.13 * Math.sin(G.t * 0.62) + 0.05 * Math.sin(G.t * 1.7))); return m; },
-  tick(dt, p) { treesTick(); floorTick(); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
+  tick(dt, p) { treesTick(); floorTick(); smokeTick(dt); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
   views: [{ jump: 'coast-oakwood', name: 'The oak wood' }],
   jumps: (kit) => ({
     'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 16, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-232, 640, -224, 726), setup() { kit.leaper(200); } },
