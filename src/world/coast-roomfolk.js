@@ -1,8 +1,8 @@
 /* global THREE */
 /* Who is in the Gilded Coast's rooms, by the hour (Session 3749). They are kept as Ironhaven's are, by the same controller
    (`G.roomfolk`, ironhaven-roomfolk.js: its head says what it does and what it does not), and a room is written the same way
-   (the head of ironhaven-roomfolk-cast.js). The rooms are in three files: `coast-roomfolk-port.js`, Portclare; `-city.js`, the houses on
-   the canals; `-hill.js`, the palace, the mages' and the great church. This one adds them to the list, and to a row what the Coast has
+   (the head of ironhaven-roomfolk-cast.js). The rooms are in four files: `coast-roomfolk-port.js`, Portclare; `-city.js`, the houses on
+   the canals; `-hill.js`, the palace, the mages' and the great church; `-avenue.js`, the five on the Avenue. This one adds them to the list, and to a row what the Coast has
    of its own:
      looks   a person's look is a name of coast-folk-body.js, or of `OWN` here; `~` before it, and their hat is off
      door    is found, where a row has none: the wall behind the place one stands on coming in
@@ -27,6 +27,7 @@ import { guardLook, body, partisan, stave } from './coast-guards-kit.js';
 import { PORT } from './coast-roomfolk-port.js';
 import { CITY } from './coast-roomfolk-city.js';
 import { HILL } from './coast-roomfolk-hill.js';
+import { AVENUE } from './coast-roomfolk-avenue.js';
 
 /* ---------------- what the street has nobody in ---------------- */
 const SKINS = [0xc08a62, 0xa97850, 0x8a5d3c, 0xc99a74, 0x9a6a46], LINEN = 0xc9bfa6, base = { skins: SKINS, boots: 0x7a5634, hose: [0x8a7c62, 0x6f6450] };
@@ -90,7 +91,7 @@ function doorOf(id, w = 1.3, h = 2.2) {
 }
 
 /* ---------------- the list ---------------- */
-export const COAST = { ...PORT, ...CITY, ...HILL };
+export const COAST = { ...PORT, ...CITY, ...HILL, ...AVENUE };
 for (const id in COAST) {
   const row = COAST[id]; row.people = row.people.map(([look, day, o]) => [o && o.guard ? look : named(look), day, o]);
   if (row.talk) Voices.PLACE[id] = row.talk; CAST[id] = row;
@@ -107,8 +108,11 @@ F.make = function (c) {
 };
 /* two floors laid side by side may leave a hair between them (the fish store's, over the water): a foot that finds nothing asks a hand's breadth to each side */
 F.under = function (c, x, z) {
-  const y = c.fy ?? c.pos.y, g = P0.under.call(this, c, x, z); if (g > y - 0.3 || !COAST[this.in]) return g; let best = g; for (const [a, b] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { const k = this.floor.groundAt(x + a, z + b, y + 0.22); if (k <= y + 0.36) best = Math.max(best, k); }
-  return best > y - 0.3 || this.floor.groundAt(x, z, y + 0.22) > y - 0.8 ? best : y;   /* and a doorstep with no floor laid under it is walked over */
+  const y = c.fy ?? c.pos.y, g = P0.under.call(this, c, x, z), next = c.path && c.path[c.seg + 1];
+  /* one jostled off the line comes onto a stair from its side: whoever is on their way up takes the tread that is there */
+  if (next && next[1] > y + 0.5 && COAST[this.in]) { const k = this.floor.groundAt(x, z, y + 0.95); if (k > g + 0.2) return k; }
+  if (g > y - 0.3 || !COAST[this.in]) return g; let best = g; for (const [a, b] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { const k = this.floor.groundAt(x + a, z + b, y + 0.22); if (k <= y + 0.36) best = Math.max(best, k); }
+  return best > y - 0.3 || this.floor.groundAt(x, z, y + 0.22) > y - 0.6 ? best : y;   /* and a doorstep with no floor laid under it is walked over */
 };
 F.drop = function (c) { P0.drop.call(this, c); c.mine = null; };
 F.draw = function (c, dt, p) { P0.draw.call(this, c, dt, p); if (COAST[this.in]) holds(c); };
