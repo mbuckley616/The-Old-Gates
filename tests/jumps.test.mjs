@@ -1509,13 +1509,13 @@ try {
 
   /* the stone in the ice (world/coast-scarp-ice-run.js; Session 3811): pressed far too soon it throws you and leaves you alive, however little was left; pressed as it
      comes it goes through you, and then the move is had, the way out is open and the creature is gone for good */
-  const ice = await page.evaluate(async () => {
+  const icy = await page.evaluate(async () => {
     const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; G.jump('coast-ice-stone'); G.run(40, 1 / 30); const { IceRun: R } = await import('./src/world/coast-scarp-ice-run.js');
     for (let i = 0; i < 90 && !R.on; i++) { if (G.prompt) G.tap('interact'); G.run(1, 1 / 30); } out.touched = R.on; out.moves = G.S.c.moves.join();
     const run = (secs) => { let done = false; const n = R.tries; for (let i = 0; i < 1500 && R.tries === n && R.st !== 'out'; i++) { const d = (p.pos.x - R.x - 1.55) / 13; if (!done && R.st === 'go' && R.dir > 0 && d < secs) { done = true; G.tap('dodge'); } else G.run(1); } };
     p.hp = 5; run(1.1); out.soon = [R.tries, p.hp > 0 && !p.dead]; out.shut = R.place.wall.visible; run(0.25); out.water = R.st; G.run(200, 1 / 30); out.gone = !!G.S.w.flags['coast:scarp:ice:gone'] && R.st === 'gone' && !R.place.wall.visible; G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('the stone in the ice: too soon and it throws you and you live, in time and it goes through you; then turning to water is yours, the wall of ice is down and the creature is gone', ice.touched && ice.moves === 'uisce:dodge' && ice.soon.join() === '1,true' && ice.shut && ice.water === 'out' && ice.gone && !ice.errs, JSON.stringify(ice));
+  t.check('the stone in the ice: too soon and it throws you and you live, in time and it goes through you; then turning to water is yours, the wall of ice is down and the creature is gone', icy.touched && icy.moves === 'uisce:dodge' && icy.soon.join() === '1,true' && icy.shut && icy.water === 'out' && icy.gone && !icy.errs, JSON.stringify(icy));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the
