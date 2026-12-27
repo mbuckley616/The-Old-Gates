@@ -125,7 +125,7 @@ void main(){
   fres *= 0.8; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.6) * vec3(0.8, 0.85, 0.84);
 #endif
   vec3 col = mix(body, sky, fres);
-  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6;
+  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 * (uMurk.w > 0.0 ? smoothstep(0.8, 1.05, length((cameraPosition - vec3(uMurk.x, 0.0, uMurk.y)) / vec3(uMurk.z, uMurkB.x, uMurk.z))) : 1.0);   /* (no sun on it to an eye in the fog that stays: Session 3817) */
 #ifdef RIVER
   float fn = mix(texture2D(noiseTex, (xz - o0) * 0.31).a, texture2D(noiseTex, (xz - o1 + 17.0) * 0.31).a, wb);
 #else
