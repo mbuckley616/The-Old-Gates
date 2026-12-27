@@ -50,6 +50,9 @@ const SG = grid(inlandAt, 128, 1064, -1120, 1120), RG = grid(riverAt, -672, 1064
 const empty = (G) => (G.d = new Float32Array(G.nx * G.nz).fill(NaN));
 function* rows(G) { if (G.whole) return; const D = G.d || empty(G); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = G.fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.whole = true; }
 export function* begin() { yield* rows(SG); yield* rows(RG); }
+/* the two grids whole, handed over by the thread that made them (world/coastworker.js; Session 3771) */
+export const grids = () => { for (const _ of begin()); return [SG.d, RG.d]; };
+export const take = (D) => { [SG, RG].forEach((G, i) => { G.d = D[i]; G.whole = true; }); };
 const corner = (G, D, k) => { if (D[k] !== D[k]) { const j = Math.floor(k / G.nx); D[k] = G.fn(G.x0 + (k - j * G.nx) * G.cell, G.z0 + j * G.cell); } };
 const read = (G, x, z) => {
   const D = G.d || empty(G), fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, l = k + G.nx;

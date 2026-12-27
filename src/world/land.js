@@ -559,7 +559,7 @@ function* grids(o) {
   yield* fields(o.def); o.field = o.def.field;
   const H = new Float32Array(N * N), raw = o.def.raw, B = new Uint8Array(MASKB_N * MASKB_N * 4);
   for (let j = 0; j < N; j++) { heightRow(H, raw, j); yield; }
-  o.heights = H; o.maskB = B;
+  if (!o.rows) { o.rows = true; yield; } o.heights = H; o.maskB = B;
   for (let j = 0; j < MASKB_N; j++) { const was = held(); try { hold(o); maskBRow(j); } finally { hold(was); } yield; }
   o.ahead = true;
 }
@@ -572,6 +572,9 @@ function bake(def) {
 /* What can be worked out before a region is loaded, to be done in spare time (core/idle.js; Session 3587): most of what its land
    takes. A region that is loaded before it is finished finishes it there and then, and is the same land to the bit */
 export function* ahead(def) { const o = kept(def); while (KEPT[def.id] === o && !o.ahead && !o.work.next().done) yield; }
+/* and what can be of one whose pieces lay no land (`unlaid`), before they have come: its heights and no more (main.js, as a start waits for
+   their files; Session 3771) */
+export function* early(def) { const o = def.unlaid && kept(def); while (o && KEPT[def.id] === o && !o.rows && !o.work.next().done) yield; }
 let shown = null;   /* the one whose masks lie on the canvas */
 const lay = (o) => { if (shown === o) return; maskCanvas.getContext('2d').putImageData(o.mask, 0, 0); shown = o; };
 /* Load a region: its land is baked into the grids, or put back in place if it has been before, and this module answers for

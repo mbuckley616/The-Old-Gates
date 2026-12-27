@@ -16,6 +16,8 @@ import { Lives } from './render/life.js';
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
 import { Zones, isOpen } from './world/collide.js';
+import { meanwhile } from './core/idle.js';
+import { aside as coastAside } from './world/coast.js';
 import { REGIONS, root, regionOf, isNear, landAhead } from './world/regions.js';
 import { give as giveRests } from './world/wayshrines.js';
 import { FAR, comeFar, farAhead } from './world/far.js';   /* Ironhaven's files, after the start (Session 3669) */
@@ -102,12 +104,17 @@ async function boot() {
   /* Ironhaven's files are waited for where the start may need them: a link of its own or one not known, the list of links, the
      readout, a save that wakes there. And in a browser a script drives, whose checks ask for anything at once; `&far=late`
      in the address leaves it to be tried there as it is played */
+  let begun = null;
   if (asked === '' || (asked && isFar(asked)) || Perf.wanted === 'run' || (asked === null && Save.register().some((q) => q.saves.some((e) => !isNear(e.zone)))) || (navigator.webdriver && !/[?&]far=late/.test(location.search))) {
-    try { await comeFar().catch(() => comeFar()); } catch (e) { console.error('far', e); window.notArrived(); return; }
+    /* and what needs none of them is begun while they are on the way, for the region the link's name says: its shaders, then its land (Session 3771) */
+    const come = comeFar().catch(() => comeFar()), to = asked && !FAR.here ? asked.split('-')[0] : null;
+    if (to === 'coast' || to === 'ironhaven') { G.sky = new Sky(scene); G.post = new Post(renderer); begun = { id: to, ground: prime(G, REGIONS[to], true) }; begun.aside = to === 'coast' ? coastAside() : null; meanwhile(Land.early(REGIONS[to]), () => FAR.here); }
+    try { await come; if (begun) await begun.aside; } catch (e) { console.error('far', e); window.notArrived(); return; }
   }
   const link = asked && JUMPS[asked] ? asked : Perf.wanted === 'run' ? Perf.spots[0].jump : null, first = link ? regionOf(JUMPS[link].zone || 'vale') : 'vale';
   const aside = first === 'ironhaven' ? FAR.all.statueAside() : null;   /* its statue is carved on a thread of its own meanwhile (world/aldredstatue.js) */
-  G.sky = new Sky(scene); G.post = new Post(renderer); const primeGround = prime(G, REGIONS[first], !!link);   /* the card works on the shaders while the land is made here */
+  if (!begun) { G.sky = new Sky(scene); G.post = new Post(renderer); }
+  const primeGround = begun && begun.id === first ? begun.ground : prime(G, REGIONS[first], !!link);   /* the card works on the shaders while the land is made here */
   G.landMs = Land.use(REGIONS[first]); primeGround();
   buildSharedTextures();
   G.terrain = new Terrain(scene);

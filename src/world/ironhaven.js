@@ -305,7 +305,7 @@ export const IRONHAVEN = {
   id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
   /* what a piece can have made before the city is built: generators, a millisecond to a step (world/regions.js, `landAhead`; Session 3587) */
   begin: lakeRows,   /* what its `raw` works out the first time it is asked (world/land.js, `fields`) */
-  get early() { return PARTS.flatMap((p) => p.early || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
+  get early() { return PARTS.flatMap((p) => p.early || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, unlaid: true, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
   forest, holes: [], high: H.lake,   /* the lake is this country's floor: grass to about 355 m, bare flank above, snow on the far peaks */
   lawn: { x: 0, z: -304, hx: 262, hz: 232 },   /* where its grass is a town's and has no heather in it: inside the wall */
   rust: 1, heath: 1,   /* its rock is red-brown, iron in it, and its grass is broken by heather (render/shared.js, `landTextures`) */

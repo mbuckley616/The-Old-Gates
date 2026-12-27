@@ -20,6 +20,20 @@ export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
 const all = (k) => PARTS.flatMap((p) => { const v = p[k]; return (typeof v === 'function' ? v() : v) || []; });
 const live = (k) => PARTS.filter((p) => p[k]);
 
+/* ---------------- worked out beside the game ----------------
+   For a start that is made here (main.js; Session 3771) the plan's own height at every corner of the land, its woods at every square of
+   the mask and its two grids are asked of three threads (world/coastworker.js) while the pieces' files are on the way: a second's
+   work, and it needs the plan alone. They are kept by where they were asked, so whoever asks there is told, and anywhere else, or
+   where a thread has not answered, it is worked out as it always was: the same code, and the same number to the bit. Let go when the
+   region is up. `aside` resolves when they are in, or as soon as it is known that they will not be */
+const N = Land.N, WN = Land.MASKB_N, OWN = [null, null], SPLIT = N >> 1; let WOOD = null;
+const own = (x, z) => { const i = (x + Land.HALF) / 2, j = (z + Land.HALF) / 2, A = OWN[j < SPLIT ? 0 : 1]; return A && i >= 0 && j >= 0 && i < N && j < N && Number.isInteger(i) && Number.isInteger(j) ? A[(j < SPLIT ? j : j - SPLIT) * N + i] : P.own(x, z); };
+const wood = (x, z) => { const i = (x + Land.HALF) / 4 - 0.5, j = (z + Land.HALF) / 4 - 0.5; return WOOD && i >= 0 && j >= 0 && i < WN && j < WN && Number.isInteger(i) && Number.isInteger(j) ? WOOD[j * WN + i] : P.forest(x, z); };
+export const aside = () => Promise.all([['own', 0, SPLIT], ['own', SPLIT, N], ['wood', 0, WN]].map(([what, a, b]) => new Promise((done) => {
+  let w; const over = () => { clearTimeout(late); if (w) w.terminate(); done(); }, late = setTimeout(over, 4000);
+  try { w = new Worker(new URL(`./coastworker.js?${what},${a},${b},${what === 'own' ? N : WN}`, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (what === 'own') OWN[a ? 1 : 0] = d.A; else { WOOD = d.A; P.take(d.grids); } over(); }; w.onerror = over; } catch (e) { over(); }
+})));
+
 /* ---------------- the height ----------------
    In the strip the two regions share, and 40 m on, it is Ironhaven's own land asked at the same place; by 200 m in it is
    the down. South of Ironhaven's square there is nothing to agree with. A piece's `land` is laid over it last */
@@ -29,7 +43,7 @@ function raw(x, z) {
   if (z <= -690) { const n = smooth(-690, -940, z), off = z < -1040 ? (-1040 - z) * 0.6 - fbm(z * 0.0016, 2.7, 3, 941) * 420 * smooth(-1040, -1500, z) : 0; j = smooth(lerp(-760, -430, n) - off, -964 - off, x); }
   j *= smooth(1000, 860, z);
   if (j >= 1) return IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true);
-  let h = P.own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
+  let h = own(x, z); if (j > 0) h = lerp(h, IRONHAVEN.raw(x + P.IRON[0], z + P.IRON[1], true), j);
   const near = x > -T1 && x < T1 && z > -T1 && z < T1 ? TILES[(Math.floor(z / TILE) + TN) * 2 * TN + Math.floor(x / TILE) + TN] : LAID;
   for (let i = 0; i < near.length; i++) { const l = near[i], b = l.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) h = l.y(x, z, h); }
   return h;
@@ -48,7 +62,7 @@ function clears(x, z) {
   return CLEAR.get((Math.floor(z / TILE) + 512) * 1024 + Math.floor(x / TILE) + 512) || NONE;
 }
 const NONE = [], inClear = (x, z, wide) => { const L = clears(x, z); for (let i = 0; i < L.length; i++) if (clearIn(x, z, L[i], wide)) return true; return false; };
-function forest(x, z) { const f = P.forest(x, z); return f > 0 && inClear(x, z, 4) ? 0 : f; }
+function forest(x, z) { const f = wood(x, z); return f > 0 && inClear(x, z, 4) ? 0 : f; }
 const townD = (x, z) => Math.min(P.polyD(x, z, P.NORTH), P.polyD(x, z, P.SOUTH), P.polyD(x, z, P.PORT));
 
 /* ---------------- the ground's paint ----------------
@@ -108,6 +122,7 @@ function build(g, zone) {
   const made = {}, out = { made };
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); }
   if (finish) Object.assign(out, finish(g, zone, made));
+  OWN.fill(null); WOOD = null;
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];
   return out;
 }
