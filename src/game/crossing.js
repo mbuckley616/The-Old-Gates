@@ -11,7 +11,7 @@
 //   The light is eased. Each country has its own sky, so the light it had is held and let go over `EASE` seconds (`light`).
 //   There is no waiting, because the next coast is made on the way to it, a piece at a time (`ahead`; `raiseAhead`, world/regions.js). If she
 // comes to the mist before it is ready, the mist lasts until it is.
-//   And at sea the numbers are kept small: when she is `FAR` from the middle of them, the middle is moved to her.
+//   And at sea the numbers are kept small: when she is `far` from the middle of them, the middle is moved to her.
 import { G, say } from './ctx.js';
 import { flag, setFlag } from './state.js';
 import { Input } from '../core/input.js';
@@ -32,7 +32,7 @@ export const GATES = { vale: 1300, coast: 1250 };
 /* metres: from where the mist begins to where it is whole; how far from the line she must be before that mist can take her again.
    Seconds: at the most how fast it thickens, and how long it is in lifting. `thick`: how much of what is a metre further off it hides */
 export const MIST = { deep: 90, clear: 150, up: 2.6, down: 5, thick: 0.0165 };
-const EASE = 8, FAR = 700, REST = 1.6;   /* `REST`: seconds between one long piece of the next coast and the next, while she is still far from it */
+const EASE = 8, REST = 1.6;   /* `REST`: seconds between one long piece of the next coast and the next, while she is still far from it */
 /* the ways of hiding the change that were tried beside the mist (`Crossing.how`, for a check; the devlog has what each came to) */
 const HOW = { mist: { line: 0 }, squall: { line: 0, thick: 0.012, up: 9, down: 9, deep: 200 }, horizon: { line: 900, thick: 0 } };
 
@@ -40,6 +40,7 @@ const HOW = { mist: { line: 0 }, squall: { line: 0, thick: 0.012, up: 9, down: 9
 const past = (id, x, z) => { const o = REGIONS[id].origin; return Math.max(Math.abs(x - o[0]), Math.abs(z - o[1])) - GATES[id] - HOW[Crossing.how].line; };
 
 export const Crossing = {
+  far: 700,   /* metres from the middle of the numbers that she may be at sea before they are brought to her */
   on: false, how: 'mist', m: 0, just: null, work: null, held: null, ease: 0, log: [], white: 0, looked: 0, banks: null, bed: null,
   /* the ship is put to sea by a link (`Sail.begin`): what only a crossing needs is made */
   begin(sail) {
@@ -48,14 +49,17 @@ export const Crossing = {
     if (!this.banks) this.banks = Object.keys(GATES).map((id) => { const [ox, oz] = REGIONS[id].origin, L = GATES[id], at = []; for (let q = -L; q < L; q += 44) for (const [x, z] of [[q, -L], [q, L], [-L, q], [L, q]]) for (const e of [-26, 26]) { const X = ox + x * (1 + e / L), Z = oz + z * (1 + e / L); if (landAt(X, Z, ISLES[0], Object.values(REGIONS).filter((r) => r !== SEA)) < -8 && !Object.keys(GATES).some((k) => k !== id && past(k, X, Z) < 40)) at.push([X, Z]); } const b = new SeaMist(at, id); G.scene.add(b.mesh); return b; });
     this.seat();
   },
-  end() { this.on = false; this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
+  end() { this.on = false; this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
   get o() { return REGIONS[G.region].origin; },
   at() { return [this.sail.x + this.o[0], this.sail.z + this.o[1]]; },
   /* everything that is drawn by where the loaded numbers begin */
   seat() {
     const o = this.o, sea = G.zone === 'sea'; Seas.show(G.zone); for (const b of this.banks) { b.mesh.position.set(-o[0], 0, -o[1]); b.mesh.visible = this.how === 'mist'; } G.water.u.uSea.value.set(o[0], o[1]);
+    this.sheet();
     G.terrain.far.visible = false;   /* its own backdrop knows no sea beyond it: the rough islands stand there instead */ if (sea) G.terrain.group.visible = false; if (G.hud.miniBox) G.hud.miniBox.style.visibility = sea ? 'hidden' : '';
   },
+  /* the sheet of the sea goes along with her out there, or it ends 8 km from the middle (and its ripples jump when the numbers are moved) */
+  sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position; q.x = sea ? Math.round(this.sail.x / 64) * 64 : 0; q.z = sea ? Math.round(this.sail.z / 64) * 64 : 0; },
   /* the ship and all aboard, and every number near her, moved by (x, z): nothing has gone anywhere */
   shift(x, z) { const s = this.sail; if (!x && !z) return; s.ship.deck.shift(x, z); s.x += x; s.z += z; s.wake.shift(x, z); s.ship.root.matrix.copy(s.ship.deck.m); s.ship.root.matrixWorldNeedsUpdate = true; },
   /* what is round her is changed for another country, in one frame */
@@ -71,7 +75,8 @@ export const Crossing = {
   update(dt) {
     if (!this.on) return; const s = this.sail, here = G.zone, how = HOW[this.how], cfg = { ...MIST, ...how }, aboard = G.player.deck === s.ship.deck, [x, z] = this.at(); let want = 0;
     if (here === 'sea') {
-      if (Math.abs(s.x) > FAR || Math.abs(s.z) > FAR) { const dx = Math.round(s.x / 64) * 64, dz = Math.round(s.z / 64) * 64; this.shift(-dx, -dz); SEA.origin[0] += dx; SEA.origin[1] += dz; this.seat(); }
+      this.sheet();
+      if (Math.abs(s.x) > this.far || Math.abs(s.z) > this.far) { const dx = Math.round(s.x / 64) * 64, dz = Math.round(s.z / 64) * 64; this.shift(-dx, -dz); SEA.origin[0] += dx; SEA.origin[1] += dz; this.seat(); }
       let next = null, near = 1e9; for (const id in GATES) { const d = past(id, x, z); if (this.just === id && (d > MIST.clear || d < -45)) this.just = null; if (d < near) { near = d; next = id; } }
       if (this.just !== next) { want = how.thick === 0 ? 1 : smooth(cfg.deep, 8, near); if (near < 6 && aboard && this.ahead(next, 0, dt) && (this.m > 0.985 || !cfg.thick)) { this.swap(next); return; } }
       if (near < 2600) this.ahead(next, want > 0 ? 0 : near, dt);
@@ -132,7 +137,7 @@ export const Crossing = {
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */
   ask() {
-    if (this.leaf || !G.control) return; const r = document.createElement('div'), list = this.made(); r.className = 'sea-skip'; r.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;min-width:20em;padding:1.1em 1.5em;border-radius:3px;background:#e6d5ab;color:#2e1c0c;border:1px solid #5a4128;font:17px/1.4 var(--body);pointer-events:auto;box-shadow:0 8px 40px rgba(0,0,0,.5)';
+    if (this.leaf || !G.control) return; const r = document.createElement('div'), list = this.made(); r.className = 'sea-skip'; r.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;min-width:20em;padding:1.1em 1.5em;border-radius:3px;background:#e6d5ab;color:#2e1c0c;border:1px solid #5a4128;font:17px/1.4 var(--body);pointer-events:auto;text-shadow:none;box-shadow:0 8px 40px rgba(0,0,0,.5)';
     r.innerHTML = '<div style="font:24px/1.1 var(--display);color:#7a1f10;margin-bottom:.4em">Skip the crossing</div><div style="margin-bottom:.6em">You have made these harbours before. The hours pass, and you wake there.</div>';
     const rows = [...list.map((id) => { const h = Math.max(1, Math.round(this.hours(id))); return [HARBOURS[id].say + ', ' + (h === 1 ? 'an hour' : h + ' hours'), () => this.skip(id)]; }), ['Stay at the wheel', () => this.shut()]];
     rows.forEach(([t, go], i) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'all:unset;display:block;cursor:pointer;padding:.35em .7em;margin:.15em 0;border:1px solid rgba(90,65,40,.4);border-radius:3px;font:18px/1.3 var(--body)'; b.textContent = (i + 1) + '.  ' + t; b.onclick = go; r.appendChild(b); });
