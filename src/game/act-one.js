@@ -182,6 +182,7 @@ let talkFor = null, tick_ = null, gate = null;
 export const wireAct = (o) => { if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
 let hurry = 0;
 G.act = {
+  sky() {},
   get on() { return acting(); }, told, toward,
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,

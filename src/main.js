@@ -240,6 +240,7 @@ async function boot() {
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
     Shelter.update(camera);
     Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
+    if (G.act) G.act.sky();   /* the great gate stirring dims the day (world/act-stir.js; Session 3799) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
