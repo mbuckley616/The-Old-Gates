@@ -58,7 +58,7 @@ const PAD_CONTROLS = [
 ];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
 const LABELS = [
-  ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-e'],
+  ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-s'],
   ['Crypt of First Light', 4, 566, 'lb-s'], ['An Dearg', 40, -110, 'lb-water', 55], ['Tom’s Farm', 110, 250, 'lb-s lb-small'], ['An Bealach Mór', 130, -250, 'lb-road', 72],
 ];
 const NEAR = [['in Ashenmoor', -40, 150, 125], ['before the North Door', 60, -420, 80], ['in the Greywood', 240, -230, 170], ['by the Old Watchtower', 540, -130, 75],
@@ -428,7 +428,7 @@ function showOnMap(at) { aim = at; openPanel('map'); }
 function mapSpread() {
   const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
   const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
-  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
+  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-list pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
   const sheets = {};
   const turnKey = h('span', 'pn-regkey');
   let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
