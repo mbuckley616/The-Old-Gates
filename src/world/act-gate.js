@@ -32,7 +32,7 @@ const SLIT = { y: 6.2, h: 24, z: -466 };
 const POST = { x: X, z: -460.4, yaw: PI }, ASIDE = { x: X + 5.2, z: -461.4, yaw: PI };
 const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
 const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0';
-const RUN = { x: X - 9.6, z: -453.4, y: 6.25 };   /* the run's stone: on the paving before the door, off the way and out from under the lamps */
+const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
 const STRUCK = { blows: 3, within: 8, reach: 2.6 };   /* so many blows, in so many seconds, are meant */
 
 let door = null, ring = null, man = null, foe = null, open = 0, spots = false, blows = [], last = null, idle = 0;
