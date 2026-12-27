@@ -11,7 +11,19 @@ try {
   await game.title();
   /* the jump-in's save made the game's own, so that a death here is the game's dying and not the jump begun again */
   await page.goto(game.url + '?jump=act-wake'); await page.waitForFunction(() => window.G && G.step && G.started && G.jumped === 'act-wake', null, { timeout: 120000 });
-  await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(60, 1 / 30); (await import('./src/game/save.js')).Save.write(); for (const k of ['c', 'w']) localStorage.setItem('og2.save.' + k, localStorage.getItem('og2.jump.' + k)); });
+  /* the link is played over hours (Session 3761): a death on it wakes you at your last rest and keeps what you have, the link opened again goes
+     on, `&fresh=1` begins it over once, and the player's own rows are the same to the byte throughout */
+  const LINK = async (more = '') => { await page.goto(game.url + '?jump=act-wake' + more); await page.waitForFunction(() => window.G && G.step && G.started && G.jumped === 'act-wake', null, { timeout: 120000 }); await page.evaluate(() => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(40, 1 / 30); }); };
+  const HAVE = () => ({ gold: G.S.c.gold, quests: JSON.stringify(G.S.c.quests), journal: G.S.c.journal && G.S.c.journal.length, zone: G.zone, act: !!G.S.w.flags.act, mine: localStorage.getItem('og2.save.c') + localStorage.getItem('og2.save.w'), at: location.search });
+  const kept = await at('link: a death', async () => {
+    G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(40, 1 / 30);   /* (before anything is stepped: a drawn step is a frame on software GL) */
+    const V = (await import('./src/game/save.js')).Save, P = await import('./src/game/play.js'), st = await import('./src/game/state.js'); V.write(); for (const k of ['c', 'w']) localStorage.setItem('og2.save.' + k, localStorage.getItem('og2.act.wake.' + k));
+    const g = G.S.c.gold, mine = localStorage.getItem('og2.save.c') + localStorage.getItem('og2.save.w'); P.enterZone('vale'); G.run(120, 1 / 30); (await import('./src/game/quests.js')).setStage('grey_wheat', 10); st.earn(7, true); P.restNow('inn'); const q = JSON.stringify(G.S.c.quests), n = G.S.c.journal && G.S.c.journal.length;
+    G.player.onDie(null, 0, 1); G.run(105, 1 / 30); document.querySelector('.pn-death .pn-link').click(); G.run(90, 1 / 30); const o = { dead: G.player.dead, zone: G.zone, by: Math.round(Math.hypot(G.player.pos.x + 50.4, G.player.pos.z - 178.6)), whole: q === JSON.stringify(G.S.c.quests) && n === (G.S.c.journal && G.S.c.journal.length), gold: G.S.c.gold - g, g, mine, q: JSON.stringify(G.S.c.quests) }; V.write(); return o; });
+  await LINK(); const on = await at('link: again', HAVE); await LINK('&fresh=1'); const anew = await at('link: fresh', HAVE);
+  t.check('the act’s own link is played on: a death wakes you at your last rest with the journal whole, and the link opened again goes on from its save', !kept.dead && kept.zone === 'vale' && kept.by < 12 && kept.whole && kept.gold === 7 && on.gold === kept.g + 7 && on.zone === 'vale' && on.act && on.quests === kept.q, JSON.stringify([kept, on]).slice(0, 900));
+  t.check('`&fresh=1` begins it over and leaves the address, and the player’s own rows are the same to the byte', anew.gold === kept.g && anew.zone === 'crypt' && anew.quests !== kept.q && anew.at === '?jump=act-wake' && on.mine === kept.mine && anew.mine === kept.mine, JSON.stringify(anew).slice(0, 300));
+  await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; G.run(60, 1 / 30); (await import('./src/game/save.js')).Save.write(); for (const k of ['c', 'w']) localStorage.setItem('og2.save.' + k, localStorage.getItem('og2.act.wake.' + k)); });
   await page.goto(game.url); await game.title();
   await page.evaluate(async (full) => {
     G.manual = G.testing = G.noDraw = true; G.hud.drawMini = () => {}; [...document.querySelectorAll('.pn-title .pn-link')].find((b) => b.textContent === 'Continue').click();

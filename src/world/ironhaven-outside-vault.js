@@ -74,6 +74,8 @@ export function buildVault(g, zone) {
   zone.floor(470, zf + n * dd / 2, a0, n * dd / 2 + 0.3, 0, sill);
   /* the way: a bank on the lake's bed with old paving on it, level at `way` */
   const W = V.line, Rw = rng('ironhaven:vault:way');
+  /* a swimmer may climb out here, at any water (actors/player.js; Session 3761): on to the apron, and on to the way for its whole length */
+  zone.landings = [{ x: 470, z: 88, r: 32 }, { x: 465, z: 40, r: 18 }, { x: 460, z: 24, r: 18 }, { x: 454, z: 0, r: 18 }];
   for (let s = 0; s < W.length - 1; s++) {
     const a = W[s], b = W[s + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
     zone.floor(mx, mz, L / 2 + 0.4, V.half, yaw, V.way); zone.box(mx, mz, L / 2 + 0.4, V.half, yaw, -1e9, V.way - 0.45);
