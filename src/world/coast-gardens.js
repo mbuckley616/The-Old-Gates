@@ -71,7 +71,7 @@ function walls(m) {
     else for (const o of SIDES) m.flight(x, AX + o * (W6[0] + W6[1]) / 2, 1, 0, 5.3, y1 + UP, y0 + 0.05);
     /* a bench or two with the view, back from the rail, and lanterns */
     if (k !== 3) for (const o of SIDES) for (const q of k === 5 ? [24, 38] : [30, 41]) m.bench(x - 2.2, y1 + UP, AX + o * q, 1, 0);
-    for (const o of SIDES) { const f = k < 5 ? STAIRS[k][0] + 3.6 * STAIRS[k][1] * (STAIRS[k][1] < 0 ? -0.15 : 1) : W6[1] + 1.2; m.lantern(x - 1.2, y1 + UP, AX + o * (f + 0.6)); if (k !== 2) m.lantern(x - 1.2, y1 + UP, AX + o * 3.6); m.lantern(x - 1.2, y1 + UP, AX + o * 46); }
+    for (const o of SIDES) { const f = k < 5 ? STAIRS[k][0] + 3.6 * STAIRS[k][1] * (STAIRS[k][1] < 0 ? -0.15 : 1) : W6[1] + 1.2; m.lantern(x - 1.2, y1 + UP, AX + o * (f + 0.6)); if (k !== 2 && k) m.lantern(x - 1.2, y1 + UP, AX + o * 3.6); m.lantern(x - 1.2, y1 + UP, AX + o * 46); }
   }
   /* the river front: the terraces' south side, thirty-three metres high at the Court and none at the quay */
   for (let k = 0; k < 6; k++) {
@@ -158,20 +158,33 @@ function waters(m) {
   /* 7, and over the wall */ { const y = L[6]; rim(m, X[6], AX, 7, y, true); w.round(X[6], AX, 7, y + 0.24, 0.8, true, 0.4, 20); channel(m, 629.45, X[7], 1.6, y, 1.6); w.fall(X[7], AX, 1.6, y + 0.2, -0.1, 0.9, 0.3); FALLS.push([X[7] + 1, 0, AX, 0.4]); }
 }
 
+/* flat stones over the channels: one at the head of the first fall, to stand and look down the whole of the water from */
+function crossings(m) { for (const [x0, x1, k, w] of [[497.6, 500.9, 0, 2.1], [514.6, 516.8, 1, 2], [566.4, 568.4, 3, 2.3], [609, 611.2, 5, 1.9], [634, 636.4, 6, 2.3]]) m.low(x0, x1, L[k] + 0.25, L[k] + 0.38, AX - w, AX + w, C.flag, SURF.slab); }
+
 /* ---------------- the seven, each its own idea ---------------- */
-function terraces(m, near, far) {
+function terraces(m, near) {
   const { s, zone } = m, bloom = [], g = (k, holes) => m.gravel(k ? X[k] + 0 : 480.05, X[k + 1] - 3.2, Z.in0 + (k ? 0 : -0.2), Z.face - 5, L[k] + 0.05, holes), turf = TURF.map((t) => [...t]);
-  g(0, [[486, 494, AX - 4, AX + 4], [494, X[1], AX - 1.3, AX + 1.3]]); for (const o of SIDES) for (const [a, b] of [[8.5, 25.5], [29.5, 44.5]]) { const p = [AX + o * a, AX + o * b].sort((q, r) => q - r); parterre(m, 484, 496.6, p[0], p[1], L[0] + 0.05, bloom); }
+  g(0, [[494.4, X[1], AX - 1.3, AX + 1.3]]); for (const o of SIDES) for (const [a, b] of [[8.5, 25.5], [29.5, 44.5]]) { const p = [AX + o * a, AX + o * b].sort((q, r) => q - r); parterre(m, 484, 496.6, p[0], p[1], L[0] + 0.05, bloom); }
+  for (const o of SIDES) for (const [a, b] of [[8.5, 25.5], [29.5, 44.5]]) lawn(m, 484.2, 496.4, AX + o * a, AX + o * b, L[0]);
   for (const q of SIDES) { m.s.ink(C.stone, SURF.slab, 0.04); m.block(480.05, 481.65, L[0] - 1, L[0] + 2.6, AX + q * 7.2 - 0.8, AX + q * 7.2 + 0.8); s.ink(C.light, SURF.plain, 0.04).box(480.9, L[0] + 2.7, AX + q * 7.2, 0.98, 0.12, 0.98); m.urn(480.9, L[0] + 2.8, AX + q * 7.2, 1.5); }
   g(1, [...turf, [X[1], 506.5, AX - 3.6, AX + 3.6], [506, X[2], AX - 1.3, AX + 1.3]]);
   { const at = []; for (const o of SIDES) for (const x of [509.5, 514.3, 519]) for (let i = 0; i < 8; i++) at.push([x, AX + o * (8.4 + i * 5.1)]); near.add(...orchard(m, at, L[1])); }
-  g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 0.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 39.4, 0.85, 4.2); }
+  g(2, [[X[2], 530, AX - 3.6, AX + 3.6], [527.4, 540.6, POOL.z0 - 2.6, POOL.z1 + 2.6], [538, X[3], GROT.z0 - 0.6, Z.face]]); for (const o of SIDES) for (const x of [528.6, 539.4]) { m.urn(x, L[2] + 0.06, AX + o * 35.3, 1.5); m.cone(x, L[2], AX + o * 38.6, 0.85, 4.2); }
+  for (const o of SIDES) { bed(m, 529.4, 538.6, AX + o * 40.4, AX + o * 46.4, L[2], bloom, 1); }
+  for (const o of SIDES) for (const [a, b] of [[19.6, 32], [34.4, 46]]) bed(m, 627.4, 637, AX + o * a, AX + o * b, L[6], bloom, 2);
   g(3, [[X[3], 555, AX - 8.2, AX + 8.2], [555, X[4], AX - 1.6, AX + 1.6]]); for (const o of SIDES) maze(m, AX, o, L[3], 'coast:gardens:maze:' + o); temple(m);
   { const [x, z] = heart(AX, -1), y = L[3]; m.block(x - 0.5, x + 0.5, y, y + 1.0, z - 0.5, z + 0.5); lathe(s.ink(C.light, SURF.plain, 0.04), x, y + 1, z, [[0.3, 0], [0.16, 0.2], [0.14, 0.7], [0.5, 1.05], [0.95, 1.2], [0.98, 1.3], [0.2, 1.22]], 14); zone.circle(x, z, 0.8, y + 1.9, y + 2.3); m.water.round(x, z, 0.9, y + 2.27, 0.05, false, 0, 14); for (const o of SIDES) m.bench(x, y + 0.05, z + o * 2.7, 0, -o); }
   g(4, [...turf, [X[4], 578.5, AX - 3.4, AX + 3.4], [578, X[5], AX - 1.4, AX + 1.4]]); near.add(pergola(m));
-  g(5, [...turf, [X[5], 599.5, AX - 5, AX + 5], [599, X[6], AX - 1.2, AX + 1.2]]);
+  g(5, [...turf, [599, X[6], AX - 1.2, AX + 1.2]]);
   near.add(cedars(m, [[606, AX - 27, 1.05], [612.5, AX - 42, 0.9], [604, AX + 26, 0.92], [613.5, AX + 21, 0.8], [608.5, AX + 42, 1.1]], L[5]));
   near.add(blooms(bloom, 'coast:gardens:beds'));
+}
+/* a clipped lawn; and one with a low hedge about it and flowers down its middle */
+const lawn = (m, x0, x1, z0, z1, y) => m.pave(x0, x1, Math.min(z0, z1), Math.max(z0, z1), y + 0.064, 0x50692a, SURF.plain);
+function bed(m, x0, x1, za, zb, y, bloom, rows) {
+  const z0 = Math.min(za, zb), z1 = Math.max(za, zb), h = y + 0.34, w = 0.2, V = (a, b, c) => new THREE.Vector3(a, b, c); lawn(m, x0, x1, z0, z1, y);
+  for (const z of [z0, z1]) m.hedge(x0 - w, x1 + w, y, h, z - w, z + w); for (const x of [x0, x1]) m.hedge(x - w, x + w, y, h, z0 + w, z1 - w);
+  for (let i = 0; i < rows; i++) { const c = x0 + (x1 - x0) * (i + 1) / (rows + 1); for (let z = z0 + 1.6; z < z1 - 1.2; z += 1.5) { bloom.push({ c: V(c, y + 0.22, z), r: V(0.62, 0.26, 0.8), dense: 60 }); lathe(m.v.ink([0x7a3a3c, 0xa8696a, 0xb09a80, 0x47602c][Math.abs(Math.round(z + c)) % 4], 0, 0.15), c, y + 0.05, z, [[0.7, 0], [0.55, 0.16], [0, 0.26]], 7, 0.6); } m.pave(c - 0.7, c + 0.7, z0 + 0.8, z1 - 0.8, y + 0.075, 0x4a3a28); }
 }
 /* the little temple at the heart of the south maze: open all round, and a chest on the flat of its roof */
 function temple(m) {
@@ -186,7 +199,7 @@ function pergola(m) {
   for (const z of zs) for (const x of [x0, x1]) { S.ink(C.light, SURF.plain, 0.05).box(x, y + 0.3, z, 0.3, 0.3, 0.3, 0, 0.8, 2); lathe(S, x, y + 0.6, z, [[0.24, 0], [0.18, 0.12], [0.17, 2.1], [0.26, 2.35], [0.26, 2.5]], 8); zone.circle(x, z, 0.27, y - 0.5, y + h); posts.push([x, z]); }
   S.ink(C.wood, SURF.wood, 0.08); for (const x of [x0, x1]) S.box(x, y + h + 0.1, (a + b) / 2, 0.13, 0.12, (b - a) / 2); for (let z = a + 0.3; z < b; z += 1.33) S.box((x0 + x1) / 2, y + h + 0.3, z, (x1 - x0) / 2 + 0.7, 0.09, 0.07);
   zone.box((x0 + x1) / 2, (a + b) / 2, (x1 - x0) / 2 + 0.6, (b - a) / 2, 0, y + h, y + h + 0.38); zone.floor((x0 + x1) / 2, (a + b) / 2, (x1 - x0) / 2 + 0.6, (b - a) / 2, 0, y + h + 0.4, true);
-  m.f.ink(0x5b6f3a, 0, 0.35); for (let z = a + 1; z < b; z += 2) for (const x of [x0 + 0.4, (x0 + x1) / 2, x1 - 0.4]) lathe(m.f.ink([0x4d6a33, 0x8f5a50, 0x587a3a][Math.round(z + x) % 3], 0, 0.2), x, y + h + 0.3, z, [[0, -0.2], [1.2, 0.1], [0.6, 0.5], [0, 0.55]], 5, 0.7);
+  for (let z = a + 1; z < b; z += 2) for (const x of [x0 + 0.4, (x0 + x1) / 2, x1 - 0.4]) lathe(m.v.ink([0x35502a, 0x6d4540, 0x3d5a2c][Math.round(z + x) % 3], 0, 0.2), x, y + h + 0.32, z, [[0, -0.05], [0.95, 0.08], [0.5, 0.3], [0, 0.34]], 6, 0.7);
   /* the walk goes over the channel on a flat bridge, and seats stand between the columns */
   m.low(x0 - 0.6, x1 + 0.6, y + 0.24, y + 0.36, AX - 2.3, AX + 2.3, C.flag, SURF.slab); for (const o of SIDES) { for (const q of [14, 30]) m.bench(x0 + 0.1, y + 0.05, AX + o * q, 1, 0); for (const q of [10, 26, 42]) m.lamps.push({ x: (x0 + x1) / 2, y: y + 2.6, z: AX + o * q }) && m.d.ink(C.iron, SURF.plain, 0.02).drum((x0 + x1) / 2, y + 2.55, AX + o * q, 0.02, 0.02, 0.6, 4, false) && m.d.drum((x0 + x1) / 2, y + 2.52, AX + o * q, 0.2, 0.03, 0.16, 6, false) && m.d.ink(0xffd9a0, SURF.window, 0.02).drum((x0 + x1) / 2, y + 2.2, AX + o * q, 0.1, 0.16, 0.34, 6, true, 1, true); }
   return roses(posts, x0, x1, a, b, y, h + 0.3);
@@ -204,10 +217,10 @@ function landing(m) {
   s.ink(C.stone, SURF.slab, 0.04); m.block(640.8, X[7], -6, y + UP, N, S0, { skip: 2 });
   { const dx = QUAY.x1 - QUAY.x0, dz = QUAY.z1 - QUAY.z0, l = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx), ux = dx / l, uz = dz / l, mx = QUAY.x0 + dx / 2 + uz * 2.7, mz = QUAY.z0 + dz / 2 - ux * 2.7; s.box(mx, (y + UP - 0.006 - 6) / 2, mz, l / 2, (y + UP - 0.006 + 6) / 2, 2.7, yaw, 0.85, 2); zone.box(mx, mz, l / 2, 2.7, yaw, -6, y + UP); zone.floor(mx, mz, l / 2, 2.7, yaw, y + UP); s.ink(C.light, SURF.plain, 0.04).box(mx - uz * 2.45, y + UP + 0.06, mz + ux * 2.45, l / 2, 0.08, 0.28, yaw); }
   s.ink(C.light, SURF.plain, 0.04); for (const [a, b] of [[N, AX - 27.2], [AX - 16.8, AX - 2], [AX + 2, AX + 21.9], [AX + 26.1, S0]]) s.box(X[7] - 0.28, y + UP + 0.06, (a + b) / 2, 0.3, 0.08, (b - a) / 2);
-  m.gravel(X[6], 640.8, Z.ride0 + 0.1, S0 - 6, y + 0.05, [[X[6], 629.5, AX - 7, AX + 7], [629, 641, AX - 1.6, AX + 1.6]]);
+  m.gravel(X[6], 640.8, Z.ride0 + 0.1, S0 - 6, y + 0.05, [[629, 641, AX - 1.6, AX + 1.6]]);
   for (let x = 482; x < X[6]; x += 7) { const b = quayAt(x + 3.5) - 5; if (b > Z.face + 1) m.pave(x, Math.min(x + 7, X[6]), Z.face + 0.3, b, y + 0.05, C.flag, SURF.slab); }
   /* the water gate: two tall columns, a gilt ball on each, that a ship steers for */
-  for (const o of SIDES) { const z = AX + o * 5.2, x = 642.6; m.block(x - 0.9, x + 0.9, y, y + 1.5, z - 0.9, z + 0.9); lathe(s.ink(C.light, SURF.plain, 0.03), x, y + 1.5, z, [[0.75, 0], [0.75, 0.25], [0.55, 0.5], [0.58, 3], [0.46, 9.4], [0.72, 9.8], [0.8, 10.2]], 14); s.box(x, y + 11.8, z, 0.85, 0.14, 0.85); lathe(s.ink(C.gilt, SURF.plain, 0.02), x, y + 11.94, z, [[0.2, 0], [0.15, 0.2], [0.52, 0.55], [0.6, 0.95], [0.45, 1.35], [0, 1.6]], 12); zone.circle(x, z, 0.62, y, y + 11.7); zone.box(x, z, 0.85, 0.85, 0, y + 11.6, y + 11.94); zone.floor(x, z, 0.85, 0.85, 0, y + 11.94); zone.circle(x, z, 0.5, y + 11.9, y + 13.4); }
+  for (const o of SIDES) { const z = AX + o * 5.2, x = 642.6; s.ink(C.light, SURF.plain, 0.04); m.block(x - 0.9, x + 0.9, y, y + 1.5, z - 0.9, z + 0.9); lathe(s.ink(C.light, SURF.plain, 0.03), x, y + 1.5, z, [[0.75, 0], [0.75, 0.25], [0.55, 0.5], [0.58, 3], [0.46, 9.4], [0.72, 9.8], [0.8, 10.2]], 14); s.box(x, y + 11.8, z, 0.85, 0.14, 0.85); lathe(s.ink(C.gilt, SURF.plain, 0.02), x, y + 11.94, z, [[0.2, 0], [0.15, 0.2], [0.52, 0.55], [0.6, 0.95], [0.45, 1.35], [0, 1.6]], 12); zone.circle(x, z, 0.62, y, y + 11.7); zone.box(x, z, 0.85, 0.85, 0, y + 11.6, y + 11.94); zone.floor(x, z, 0.85, 0.85, 0, y + 11.94); zone.circle(x, z, 0.5, y + 11.9, y + 13.4); }
   /* the water steps, ten metres wide, down into the sea; and the jetty with its boats */
   m.flight(X[7], AX - 22, 1, 0, 9.4, y + UP, -1.3); s.ink(C.dark, SURF.slab, 0.05).box(X[7] + 4.4, -3.6, AX - 22, 4.4, 2.3, 4.9);
   { const z = AX + 24, x1 = 662, d = 2.1; s.ink(C.stone, SURF.slab, 0.04); m.block(X[7], x1, 1.4, d, z - 2, z + 2); for (let x = X[7] + 2.4; x < x1; x += 4.4) for (const o of SIDES) m.block(x - 0.45, x + 0.45, -6, 1.5, z + o * 1.5 - 0.45, z + o * 1.5 + 0.45, { stand: false }); m.low(X[7], X[7] + 0.8, d, d + 0.45, z - 2, z + 2); m.lantern(x1 - 0.6, d, z - 1.5, 2.4); m.lantern(x1 - 0.6, d, z + 1.5, 2.4); for (const x of [650, 656]) for (const o of SIDES) { s.ink(C.iron, SURF.plain, 0.03).drum(x, d, z + o * 1.7, 0.13, 0.17, 0.5, 7); zone.circle(x, z + o * 1.7, 0.16, d, d + 0.5); } }
@@ -219,21 +232,21 @@ const quayAt = (x) => QUAY.z0 + (QUAY.z1 - QUAY.z0) * (x - QUAY.x0) / (QUAY.x1 -
 /* ---------------- the piece ---------------- */
 function build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), out = { fires: [], chests: [], lamps: [] }; m.water = new WaterWork(); FALLS.length = 0;
-  const near = new THREE.Group(), far = new THREE.Group(), root = new THREE.Object3D(); root.name = 'coast:gardens'; near.name = 'coast:gardens:near'; far.name = 'coast:gardens:afar';
+  const near = new THREE.Group(), root = new THREE.Object3D(); root.name = 'coast:gardens'; near.name = 'coast:gardens:near';
   /* the ride's gravel lies on the land's own slope, so it is laid in short lengths */
-  for (let x = 482; x < X[6]; x += 2) { const a = rideY(x) + 0.05, b = rideY(x + 2) + 0.05; m.p.ink(C.gravel, SURF.plain, 0.02).quad([x, a, Z.ride0], [x, a, Z.ride1], [x + 2, b, Z.ride1], [x + 2, b, Z.ride0]); }
-  walls(m); grotto(m, out); waters(m); terraces(m, near, far); landing(m);
+  for (let x = 482; x < 636; x += 2) { const a = rideY(x) + 0.05, b = rideY(x + 2) + 0.05; m.p.ink(C.gravel, SURF.plain, 0.02).quad([x, a, Z.ride0], [x, a, Z.ride1], [x + 2, b, Z.ride1], [x + 2, b, Z.ride0]); }
+  walls(m); grotto(m, out); waters(m); crossings(m); terraces(m, near); landing(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.1 }); const f = zone.groundAt(l.x, l.z, l.y - 1); m.water.glow(l.x, f + 0.13, l.z, 5.2); }
-  const q = m.meshes('coast:gardens'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); far.add(q.f); q.f.castShadow = false;
+  const q = m.meshes('coast:gardens'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
   const water = m.water.mesh('coast:gardens:water'); root.add(water);
   const at = [[650.6, AX + 20.6], [656.4, AX + 27.4]];
   /* the two boats ride the swell, each by itself */
   const boats = at.map(([x, z], i) => { const M = new Mesher(37063 + i); M.at(0, 0, 0); boat(M, 0, 0, 0); const b = M.mesh('coast:gardens:boat'); b.matrixAutoUpdate = true; b.position.set(x, 0, z); b.rotation.y = Math.PI / 2; near.add(b); return { b, i, box: zone.box(x, z, 2.3, 0.66, 0, -0.6, 0.35), floor: zone.floor(x, z, 2.3, 0.6, 0, 0.0) }; });
-  root.add(near, far); g.add(root);
+  root.add(near); g.add(root);
   /* fine within 95 m of the garden's edge, plain beyond */
-  root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(480 - p.x, 0, p.x - 664), Math.max(-462 - p.z, 0, p.z + 330), Math.max(0, p.y - 60)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; far.visible = !on; } }; far.visible = false;
+  root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(480 - p.x, 0, p.x - 664), Math.max(-462 - p.z, 0, p.z + 330), Math.max(0, p.y - 60)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:gardens:temple', x: TEMPLE.x, z: TEMPLE.z, yaw: Math.PI / 2, reach: 3 });
-  out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9]); W = { boats, near, far, root, zone, m, ms: Math.round(performance.now() - t0) }; return out;
+  out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9]); W = { boats, near, root, zone, m, ms: Math.round(performance.now() - t0) }; return out;
 }
 function tick(dt, p) {
   if (!W || G.zone !== 'coast' || Math.abs(p.pos.x - 600) > 260 || Math.abs(p.pos.z + 380) > 260) return;
@@ -249,5 +262,5 @@ mapMark('coast', 'The garden terraces', 566, -402, 'land', { small: true, at: 'i
 export const GARDENS = {
   id: 'gardens', order: 4, replaces: ['gardens'], land: LAND, clear: [{ box: [480, 670, -462, -262] }], paint, build, tick, mix,
   names: [[565, -402, 62, 'The Garden Terraces']], views: [{ jump: 'coast-gardens', name: 'The garden terraces' }],
-  jumps: (kit) => ({ 'coast-gardens': { name: 'The Gilded Coast: the garden terraces', what: 'at the head of the capital’s gardens as the lamps are lit: seven terraces going down to the sea with a stair of water between them. A hedge garden, orange trees, a long pool, a maze, roses, old cedars, a landing with boats. Stairs on both sides of the water, a long slope down the left side for a horse, and you have the great leap and the glide', hour: 17.55, zone: 'coast', say: 'Follow the water down to the sea. One of the falls can be walked behind.', at: kit.facing(483.5, -402, 560, -402), pitch: 0.16, setup() { kit.leaper(200); SAVE.c.glide = true; } } }),
+  jumps: (kit) => ({ 'coast-gardens': { name: 'The Gilded Coast: the garden terraces', what: 'at the head of the capital’s gardens as the lamps are lit: seven terraces going down to the sea with a stair of water between them. A hedge garden, orange trees, a long pool, a maze, roses, old cedars, a landing with boats. Stairs on both sides of the water, a long slope down the left side for a horse, and you have the great leap and the glide', hour: 17.55, zone: 'coast', say: 'Follow the water down to the sea. One of the falls can be walked behind.', at: kit.facing(500.1, -402, 560, -402), pitch: 0.24, setup() { kit.leaper(200); SAVE.c.glide = true; } } }),
 };

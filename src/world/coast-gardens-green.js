@@ -32,12 +32,12 @@ export const blooms = (puffs, name, size = 0.3) => leaves(puffs, name, PINKS, si
 /* ---------------- the second: orange trees in tubs ---------------- */
 export function orchard(m, at, y) {
   const M = new Mesher(37061); M.at(0, 0, 0); M.ink(0x4f6a58, SURF.wood, 0.06).box(0, 0.42, 0, 0.5, 0.34, 0.5, 0, 0.8); M.ink(C.light, SURF.plain, 0.04); for (const a of [-1, 1]) for (const b of [-1, 1]) { M.box(a * 0.5, 0.45, b * 0.5, 0.07, 0.45, 0.07); M.box(a * 0.5, 0.95, b * 0.5, 0.09, 0.07, 0.09); }
-  M.ink(0x3a2c1e, SURF.plain, 0.1).box(0, 0.77, 0, 0.44, 0.02, 0.44); M.ink(0x6d5a44, SURF.wood, 0.05); lathe(M, 0, 0.76, 0, [[0.1, 0], [0.065, 0.3], [0.06, 1.25]], 6);
-  const R = rng('coast:gardens:oranges'); M.ink(0xe8851c, SURF.plain, 0.2); for (let i = 0; i < 16; i++) { const a = R() * 6.28, e = R() * 1.9 - 0.75, c = Math.sqrt(Math.max(0, 1 - e * e)); lathe(M, Math.cos(a) * c * 1.02, 2.72 + e * 0.95, Math.sin(a) * c * 1.02, [[0, 0], [0.085, 0.07], [0, 0.15]], 5); }
+  M.ink(0x3a2c1e, SURF.plain, 0.1).box(0, 0.77, 0, 0.44, 0.02, 0.44); M.ink(0x6d5a44, SURF.wood, 0.05); lathe(M, 0, 0.76, 0, [[0.1, 0], [0.065, 0.3], [0.06, 1.75]], 6);
+  const R = rng('coast:gardens:oranges'); M.ink(0xe8851c, SURF.plain, 0.2); for (let i = 0; i < 16; i++) { const a = R() * 6.28, e = R() * 1.45 - 0.5, c = Math.sqrt(Math.max(0, 1 - e * e)); lathe(M, Math.cos(a) * c * 0.87, 2.7 + e * 0.8, Math.sin(a) * c * 0.87, [[0, 0], [0.07, 0.06], [0, 0.13]], 5); }
   const base = M.mesh('b'), crown = leaves([{ c: V(0, 2.75, 0), r: V(0.92, 0.9, 0.92), dense: 78 }], 'coast:gardens:orange', [[0.055, 0.125, 0.032], [0.07, 0.15, 0.035], [0.045, 0.105, 0.03], [0.09, 0.17, 0.04]], 0.36), out = [];
   for (const q of [base, crown]) { const I = new THREE.InstancedMesh(q.geometry, q.material, at.length), X = new THREE.Matrix4(); at.forEach(([x, z], i) => { X.makeRotationY(Math.floor(i * 2.7) * Math.PI / 2).setPosition(x, y, z); I.setMatrixAt(i, X); }); I.name = 'coast:gardens:orchard'; I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); out.push(I); }
   for (const [x, z] of at) { m.zone.box(x, z, 0.56, 0.56, 0, y - 0.5, y + 1.0); m.zone.floor(x, z, 0.5, 0.5, 0, y + 0.8, true); m.zone.circle(x, z, 0.1, y + 0.7, y + 2.2); m.zone.circle(x, z, 0.8, y + 2.0, y + 3.5);
-    m.f.ink(0x4f6a58, SURF.plain, 0.05).box(x, y + 0.45, z, 0.5, 0.45, 0.5, 0, 0.8, 2); lathe(m.f.ink(C.bright, 0, 0.15), x, y + 1.7, z, [[0.1, -0.9], [0.9, 0.5], [1.0, 1.1], [0, 2]], 6, 0.5); }
+    lathe(m.v.ink(C.yew, 0, 0.12), x, y + 2.75, z, [[0, -0.42], [0.62, -0.3], [0.68, 0.2], [0.4, 0.55], [0, 0.66]], 7, 0.5); }
   return out;
 }
 
@@ -81,6 +81,6 @@ export function cedars(m, at, y) {
     let a = R() * 6.28; for (let i = 0; i < 9; i++) { const t = i / 8, from = mid.clone().lerp(top, Math.max(0, t * 1.05 - 0.08)), len = (4.6 - 3.3 * t) * k * (0.8 + R() * 0.4), to = from.clone().add(V(Math.cos(a) * len, (0.7 + R() * 0.5) * k, Math.sin(a) * len)); limb(from, to, 0.17 * k, 0.07 * k); P.push({ c: to.clone().add(V(0, 0.35, 0)), r: V((2.5 - 0.9 * t) * k, 0.62 * k, (2.3 - 0.8 * t) * k), dense: 15 }); a += 2.4; }
     P.push({ c: top.clone().add(V(0, 0.2, 0)), r: V(1.7 * k, 0.6 * k, 1.7 * k), dense: 16 });
   }
-  for (const p of P) lathe(m.f.ink(0x2c4a2a, 0, 0.12), p.c.x, p.c.y, p.c.z, [[0, -p.r.y], [p.r.x, 0], [p.r.x * 0.6, p.r.y], [0, p.r.y * 1.1]], 7, 0.55);
+  for (const p of P) lathe(m.v.ink(0x20381f, 0, 0.12), p.c.x, p.c.y, p.c.z, [[0, -p.r.y * 0.3], [p.r.x * 0.75, 0], [p.r.x * 0.5, p.r.y * 0.6], [0, p.r.y * 0.72]], 7, 0.55);
   return leaves(P, 'coast:gardens:cedars', [[0.04, 0.095, 0.045], [0.05, 0.115, 0.05], [0.035, 0.08, 0.042], [0.065, 0.13, 0.05]], 0.36, 'needle');
 }
