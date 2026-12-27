@@ -26,7 +26,7 @@ export class Port extends Joiner {
   pools(list, base = 0.42) { return this.lit(list.map(([x, y, z, r]) => { const q = this.pt(x, z); return { x: q[0], y, z: q[1], r }; }), base); }
   glow(x, y, z, r = 0.4, reach = 7, o = {}) { const q = this.pt(x, z); this.glows.push({ x: q[0], y, z: q[1], r, reach, ...o }); return this; }
   lamp(x, y, z, drop = 0.5, reach = 7) { this.on(0, 0, 0).lantern(x, y, z, drop, 1.05); return this.glow(x, y + 0.1, z, 0.42, reach); }
-  chest(id, x, z, y, yaw, o = {}) { const q = this.pt(x, z); return { id: 'coast:rooms-port:' + id, x: q[0], z: q[1], y, up: y - this.zone.groundAt(q[0], q[1], 1e9), yaw: yaw + this.turn, ...o }; }
+  chest(id, x, z, y, yaw, o = {}) { const q = this.pt(x, z); return { id: 'coast:rooms-port:' + id, x: q[0], z: q[1], y, yaw: yaw + this.turn, ...o }; }
   spot(id, x, z, y, o) { const q = this.pt(x, z); return { id: 'coast:rooms-port:' + id, x: q[0], z: q[1], y, r: 1.5, ...o }; }
   /* a floor in the room's metres that comes and goes: `y()` its height, or null while it is not there */
   loose(x, z, hx, hz, y) { const q = this.pt(x, z); return this.zone.floor(q[0], q[1], hx, hz, this.turn, () => { const v = y(); return v === null ? -999 : v; }); }
@@ -44,7 +44,7 @@ export class Port extends Joiner {
       const at = s === 'n' ? z0 : s === 's' ? z1 : s === 'w' ? x0 : x1, [a, b] = s === 'n' || s === 's' ? [x0, x1] : [z0, z1], f = s === 'n' || s === 'e' ? 1 : -1, W2 = (win[s] || []).map((h) => [Math.min(f * h[0], f * h[1]), Math.max(f * h[0], f * h[1]), h[2], h[3], h[4] || 'open']);
       const A = Math.min(f * a, f * b), B = Math.max(f * a, f * b); this.side(s, at); this.M.ink(ink, surf, 0); this.wall(A, B, y0, y1, 0, 1, W2.map((h) => h.slice(0, 4)), th, 1.2);
       for (const h of W2) this.shutter(h, th); if (damp) this.damp(A, B, y0, damp, W2);
-      this.solid(A - th, B + th, y0 - 0.5, y1, -th - 0.3, 0);
+      this.solid(A - th, B + th, y0 - 0.5, y1 + 2.5, -th - 0.3, 0);   /* (on up past the eaves, or the view goes out over the wall of a room under a roof) */
     }
     return this.on(0, 0, 0);
   }

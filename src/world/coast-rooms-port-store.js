@@ -34,7 +34,7 @@ function build(K, g, zone) {
   K.on(-0.2, 0, 1.6, 0.05).table(0, 0, 0.75, 0.42, 0.85); K.M.ink(W.brass, SURF.plain, 0.05).drum(0, 0.85, 0, 0.1, 0.02, 0.5, 8).box(0, 1.35, 0, 0.32, 0.012, 0.012); for (const e of [-1, 1]) { K.strand([e * 0.3, 1.34, 0], [e * 0.3, 1.0, 0], 0.006); K.M.ink(W.brass, SURF.plain, 0.05).drum(e * 0.3, 0.98, 0, 0.05, 0.11, 0.03, 9); } K.open(0.5, 0.85, 0.15, -0.3); K.candle(-0.55, 0.85, 0.15, 0.13);
   K.crate(-2.4, 3.9, 0, 0.42, 0.75, 0.1); K.crate(-2.45, 3.0, 0, 0.38, 0.65, -0.15); K.on(0, 0, 0).sack(-1.5, 4.4, 0.26, 0.5); K.on(0.6, F, -2.6).crate(0, 0, 0, 0.42, 0.75, 0.3); K.crate(0.5, 0.75, 0, 0.35, 0.6, -0.2); K.on(1.9, F, -4.2).barrel(0, 0, 0.33, 0.9); K.on(0, 0, 0); K.ink(P.grey2, SURF.wood, 0.06); K.b(-0.1, 0.1, TOP - 0.5, TOP - 0.3, -0.5, Z); K.strand([0, TOP - 0.5, 1.0], [0, 2.6, 1.0], 0.02); K.M.ink(W.iron2, SURF.plain, 0.03).drum(0, 2.45, 1.0, 0.05, 0.08, 0.16, 8);
   K.lamp(0.9, 2.1, -1.6, 0.4, 7); K.lamp(-1.0, 3.5, 2.6, TOP - 4.1, 8); K.lamp(-0.9, -1.3, -4.2, 0.65, 9); K.lamp(1.3, -1.3, 5.6, 0.65, 9);
-  return { chests: [K.chest('cellar', 2.3, -4.0, LEDGE.y, Math.PI, { reach: 1 })] };
+  return { chests: [K.chest('cellar', 2.2, -4.55, LEDGE.y, Math.PI, { reach: 1 })] };
 }
 function tick() { const y = now(); if (st.water) { st.water.position.y = y; st.water.visible = y > CY + 0.03; } if (st.boat) { st.hull.y0 = boards() - 0.2; st.hull.y1 = boards() - 0.03; st.boat.position.y = boards(); st.boat.rotation.z = y > CY + 0.35 ? 0.018 * Math.sin(G.t * 0.9) : 0.12; st.boat.rotation.x = y > CY + 0.35 ? 0.012 * Math.sin(G.t * 0.7 + 1) : 0; } }
 export const STORE = room(Math.PI / 2, {
