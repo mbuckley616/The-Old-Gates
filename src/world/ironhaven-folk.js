@@ -10,7 +10,7 @@ export const FOLK = {
   id: 'folk', order: 13,
   build(g, zone) {
     const made = { crowd: null, ready: null };
-    made.ready = Promise.resolve().then(() => import('./ironhaven-folk-crowd.js')).then((m) => { made.crowd = G.ironfolk = new m.Townsfolk(G.builtOf.ironhaven, zone); G.actors.push(made.crowd); }).catch((e) => { console.error('ironhaven folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
+    made.ready = Promise.resolve().then(() => import('./ironhaven-folk-city.js')).then((m) => { made.crowd = G.ironfolk = new m.Ironfolk(G.builtOf.ironhaven, zone); G.actors.push(made.crowd); }).catch((e) => { console.error('ironhaven folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return made;
   },
   jumps({ facing, leaper, S }) {

@@ -3,7 +3,7 @@
    sea: undyed and dyed linen, straw, arms and shins bare, a sash at the waist, sandals. Colour is the owner's purse: the working
    people wear ochre, olive and faded blue, the Avenue white and clear colours */
 import { LOOKS, MORE } from './ironhaven-folk-body.js';
-import { POSE, CARRY, BUSY, PAIRED } from './ironhaven-folk-crowd.js';
+import { POSE, CARRY, BUSY, PAIRED, PROPS } from './ironhaven-folk-crowd.js';
 import { G } from '../game/ctx.js';
 import { smooth } from '../core/util.js';
 
@@ -69,7 +69,6 @@ MORE.crook = (B, w, bar) => { bar([0, 0, 0], [0, 1.45, 0], 0.016, 0x6b4f32); con
 MORE.rod = (B, w, bar) => { bar([0, -0.35, 0.28], [0, 0.6, -1.3], 0.014, 0x8a6a3c); bar([0, 0.6, -1.3], [0, 1.15, -2.6], 0.007, 0x7a5a30, 5); bar([0, 1.15, -2.6], [0, -3.35, -2.75], 0.0035, 0xd8d2c0, 3); B.ellipsoid([0, -3.3, -2.75], [0.03, 0.04, 0.03], 0xa83a2c, w, { ws: 6, hs: 4 }); };
 /* its length is along y, its head down; hung between the two hands */
 MORE.scythe = (B, w, bar) => { bar([0, 0.42, 0], [0, -0.92, 0], 0.017, 0x7a5a36); const P = []; for (let i = 0; i <= 6; i++) { const a = i / 6; P.push([-0.78 * a, -0.92 - 0.02 * a, -0.2 * Math.sin(a * 2.2)]); } for (let i = 0; i < 6; i++) bar(P[i], P[i + 1], 0.02 - i * 0.0025, 0xa9adab, 4); };
-MORE.broom = (B, w, bar, drum) => { bar([0, 0.32, 0], [0, -0.75, 0], 0.013, 0x7a5a36); drum(0, -0.8, -0.7, 0, 0.05, 0.035, 0x6e5430, 8); drum(0, -1.1, -0.8, 0, 0.12, 0.05, 0xb89a58, 8); };
 
 const hold = (at, set, hand, rot) => ({ at, set, hand, rot });
 for (const k of ['parasol', 'parasol2', 'parasol3']) CARRY[k] = hold([0.17, 1.16, -0.2], null, (P) => { P.rw = 1; P.rh.set(0.17, 1.12, -0.2); P.rd.set(0, 1, 0); }, [0.06, 0, -0.1]);
@@ -89,11 +88,9 @@ Object.assign(POSE, {
   rail(P, t) { P.rw = P.lw = 1; P.rh.set(0.17, 1.13, -0.36); P.lh.set(-0.17, 1.13, -0.36); P.rd.set(-1, 0, -0.2); P.lean = 0.24; P.head = -0.1 + Math.sin(t * 0.27) * 0.07; P.twist = Math.sin(t * 0.19) * 0.08; },
   bench(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.14, 1.165, -0.3); P.lh.set(-0.14, 1.165, -0.29); P.rd.set(-1, 0, -0.1); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.05; },
   doze(P, t) { P.rw = P.lw = 1; P.rh.set(0.07, 1.16, -0.22); P.lh.set(-0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); P.head = -0.45 + Math.sin(t * 0.9) * 0.025; },
-  read(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.12, 1.24, -0.33); P.lh.set(-0.12, 1.24, -0.33); P.rd.set(-1, 0.3, 0); P.head = -0.34 + Math.sin(t * 0.23 + c.i) * 0.04; P.lean = 0.06; },
   meal(P, t, c) { const k = once(t + c.i * 1.7, 5.2, 0.3, 0.45, 0.6, 0.78); P.rw = P.lw = 1; P.rh.set(0.13 - 0.05 * k, 1.29 + 0.2 * k, -0.4 + 0.16 * k); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = 0.14; P.head = -0.16 + 0.1 * k; },
   fish(P, t) { const k = once(t, 9, 0.5, 0.56, 0.6, 0.7); P.rw = P.lw = 1; P.rh.set(0.13, 1.2 + 0.05 * k, -0.34); P.lh.set(-0.05, 1.27 + 0.05 * k, -0.46); P.rd.set(0, 0.35, -0.9); P.head = -0.22; P.lean = 0.06; },
   wash(P, t) { const k = Math.sin(t * 4.2), k2 = Math.sin(t * 4.2 + 1.7); P.rw = P.lw = 1; P.rh.set(0.12, 0.78, -0.52 + k * 0.07); P.lh.set(-0.12, 0.78, -0.52 + k2 * 0.07); P.rd.set(0, -0.3, -1); P.lean = 0.34; P.head = -0.35; },
-  sweep(P, t) { const k = Math.sin(t * 2.2); P.rw = P.lw = 1; P.rh.set(0.12 + 0.07 * k, 1.24, -0.22); P.lh.set(-0.09 + 0.2 * k, 0.95, -0.4); P.rd.set(-0.6, -0.5, -0.6); P.lean = 0.17; P.twist = 0.16 * k; P.head = -0.3; },
   /* a long slow swing from the right to the left and back, every reaper's at the same moment */
   reap(P) { const u = (G.t / 3.4) % 1, k = u < 0.45 ? 1 - 2 * smooth(0, 0.45, u) : -1 + 2 * smooth(0.5, 1, u); P.rw = P.lw = 1; P.rh.set(0.12 + 0.24 * k, 0.98, -0.34 + 0.05 * Math.abs(k)); P.lh.set(-0.2 + 0.2 * k, 1.16, -0.22); P.rd.set(-0.7, -0.4, -0.5); P.lean = 0.24; P.twist = -0.42 * k; P.head = -0.24; },
   /* crumbs out of the left hand's hollow, thrown low */
@@ -104,13 +101,7 @@ Object.assign(POSE, {
   play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
   sway(P, t) { P.lean = 0.1 + 0.1 * Math.sin(t * 0.7); P.twist = 0.18 * Math.sin(t * 0.9); P.head = -0.2 + 0.12 * Math.sin(t * 0.6); P.rw = 1; P.rh.set(0.32, 1.0 + 0.1 * Math.sin(t), -0.2); P.rd.set(0, 0, -1); },
 });
-for (const k of ['bench', 'doze', 'read', 'meal', 'fish', 'sweep', 'fill', 'rail', 'wash', 'reap', 'feed']) BUSY.add(k);
+for (const k of ['bench', 'doze', 'meal', 'fish', 'fill', 'rail', 'wash', 'reap', 'feed']) BUSY.add(k);
 PAIRED.add('sell'); PAIRED.add('chat');
 /* what is in their hands only while they are at it: drawn from where the hands have come to */
-export const PROPS = { fish: 'rod', sweep: 'broom', fill: 'jar', read: 'book', reap: 'scythe' };
-/* how a body sits on a seat of its own height, and on an edge with nothing under the feet */
-export const SEATED = {
-  chair(P, A, e, h, hy) { A.f0.set(0.11, 0.085, -0.4); A.f1.set(-0.12, 0.085, -0.36); P.lean = 0.05 * e; P.crouch = 0; return hy + (h + 0.115 - hy) * e; },
-  kneel(P, A, e, h, hy) { A.f0.set(0.1, 0.1, 0.36); A.f1.set(-0.1, 0.1, 0.36); P.lean = 0.2 * e; P.crouch = 0; return hy + (0.52 - hy) * e; },
-  edge(P, A, e, h, hy) { A.f0.set(0.1, h - 0.31, -0.34); A.f1.set(-0.11, h - 0.35, -0.31); P.lean = 0.06 * e; P.crouch = 0; return hy + (h + 0.06 - hy) * e; },
-};
+Object.assign(PROPS, { fish: 'rod', fill: 'jar', reap: 'scythe' });   /* (the broom and the book are everybody's: ironhaven-folk-crowd.js; Session 3768) */

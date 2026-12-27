@@ -21,7 +21,7 @@ import { peopleOn } from '../actors/people.js';
 
 export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
-const _v = new THREE.Vector3(), _o = {}, _q = { x: 0, z: 0 }, _w = {};
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _o = {}, _q = { x: 0, z: 0 }, _w = {};
 const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 
 /* ---------------- what the hands do ----------------
@@ -37,6 +37,8 @@ export const POSE = {
     P.rh.set(0.25, y, z); P.lh.set(-0.25, y, z); P.rd.set(0, 0, -1); P.crouch = 0.75 * down; P.lean = 0.12 + 0.42 * down; P.twist = tw; P.head = -0.3 * down;
     if (c.box) { const a = tw * 0.8; c.box.position.set(-Math.sin(a) * 0.42, y - 0.02, -Math.cos(a) * 0.46 - 0.06 * down); c.box.rotation.y = a; }
   },
+  sweep(P, t) { const k = Math.sin(t * 2.2); P.rw = P.lw = 1; P.rh.set(0.12 + 0.07 * k, 1.24, -0.22); P.lh.set(-0.09 + 0.2 * k, 0.95, -0.4); P.rd.set(-0.6, -0.5, -0.6); P.lean = 0.17; P.twist = 0.16 * k; P.head = -0.3; },
+  read(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.12, 1.24, -0.33); P.lh.set(-0.12, 1.24, -0.33); P.rd.set(-1, 0.3, 0); P.head = -0.34 + Math.sin(t * 0.23 + c.i) * 0.04; P.lean = 0.06; },
   start(P) { P.rw = P.lw = 1; P.rh.set(0.2, 1.3, -0.34); P.lh.set(-0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); P.lean = -0.12; P.crouch = 0.12; },
 };
 /* and what they carry, laid over it: the hand that holds, and where the thing hangs */
@@ -48,16 +50,27 @@ export const CARRY = {
   stick: { at: [0.31, 0, -0.26], hand(P) { P.rw = 1; P.rh.set(0.31, 0.9, -0.24); P.rd.set(0, 0, -1); P.lean += 0.07; } },
   lantern: { at: [-0.31, 1.0, -0.3], hand(P) { P.lw = 1; P.lh.set(-0.31, 1.03, -0.27); } },
 };
-export const BUSY = new Set(['scrub', 'hoe', 'hammer', 'hang', 'lift', 'sit', 'pray']), PAIRED = new Set(['talk']);   /* PAIRED: what takes two; one left alone at it folds their arms */
+export const BUSY = new Set(['scrub', 'hoe', 'hammer', 'hang', 'lift', 'sit', 'pray', 'sweep', 'read']), PAIRED = new Set(['talk']);   /* PAIRED: what takes two; one left alone at it folds their arms */
+
+/* what is in the hands only while they are at it, drawn from where the hands have come to */
+export const PROPS = { sweep: 'broom', read: 'book' };
+/* how a body sits on a seat of its own height, on its knees, and on an edge with nothing under the feet (the Coast's, and everybody's since Session 3768) */
+export const SEATED = {
+  /* on the top step of a flight, the feet on the next one down */
+  step(P, A, e, h, hy) { A.f0.set(0.12, h - 0.095, -0.5); A.f1.set(-0.11, h - 0.095, -0.47); P.lean = 0.12 * e; P.crouch = 0; return hy + (h + 0.115 - hy) * e; },
+  chair(P, A, e, h, hy) { A.f0.set(0.11, 0.085, -0.4); A.f1.set(-0.12, 0.085, -0.36); P.lean = 0.05 * e; P.crouch = 0; return hy + (h + 0.115 - hy) * e; },
+  kneel(P, A, e, h, hy) { A.f0.set(0.1, 0.1, 0.36); A.f1.set(-0.1, 0.1, 0.36); P.lean = 0.2 * e; P.crouch = 0; return hy + (0.52 - hy) * e; },
+  edge(P, A, e, h, hy) { A.f0.set(0.1, h - 0.31, -0.34); A.f1.set(-0.11, h - 0.35, -0.31); P.lean = 0.06 * e; P.crouch = 0; return hy + (h + 0.06 - hy) * e; },
+};
 
 /* Whose crowd it is (Session 3736): Ironhaven's, unless another region's piece hands over a plan of its own with the same fields
    (world/coast-folk-crowd.js). `pre` begins every id and seeds every roll; `rounds`, the walking guards they give way to */
-const IRON = { pre: 'iron', where: 'ironhaven', name: 'ironhaven:folk', WAYS, PLACES, PEOPLE, DECKS, rounds: 'iron-way', guards: true, doors: (T, B) => T.findDoors({ l: B.lowtown.district, k: B.kingsway.district, h: B.hammers.district, g: B.garrison.districts[0], c: B.garrison.districts[1] }) };
+export const IRON = { pre: 'iron', where: 'ironhaven', name: 'ironhaven:folk', WAYS, PLACES, PEOPLE, DECKS, rounds: 'iron-way', guards: true, doors: (T, B) => T.findDoors({ l: B.lowtown.district, k: B.kingsway.district, h: B.hammers.district, g: B.garrison.districts[0], c: B.garrison.districts[1] }) };
 
 class Citizen {
   constructor(i, [home, look, day, more = {}], pre) {
     this.i = i; this.id = pre + ':' + i; this.home = home; this.name = look; this.o = more; this.day = day; this.R = rng(pre + ':walk:' + i);
-    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1) * (more.quick || 1); this.side = 0.35 + this.R() * 0.5;
+    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1) * (more.quick || 1); this.side = 0.35 + this.R() * 0.5; if (more.dwell !== undefined) this.side = more.side ?? 0.12 + (this.side - 0.35) * 1.7;   /* (the added ones use the whole of a street's width) */
     this.pos = new THREE.Vector3(); this.yaw = 0; this.late = 0; this.ox = 0; this.oz = 0; this.gone = 0; this.phase = this.R() * TAU; this.stride = 0; this.fresh = true; this.near = false; this.there = false; this.hide = true; this.scared = 0; this.calm = 0; this.nod = 0; this.pair = 0; this.turn = i % 2 ? 1 : -1; this.vx = 0; this.vz = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, gesture: null, look: null, rest: null, fall: 0 };
   }
@@ -65,10 +78,10 @@ class Citizen {
 
 export class Townsfolk {
   constructor(B, zone, plan = IRON) {
-    const { WAYS, PLACES, PEOPLE } = (this.plan = plan); this.zone = zone; this.id = plan.pre + ':folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
+    this.plan = plan; this.zone = zone; this.id = plan.pre + ':folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
     this.pos = new THREE.Vector3(0, -999, 0); this.on = true; this.hour = -1; this.t = 0; this.frame = 0; this.shown = 0; this.bodies = 0;
-    this.doors = plan.doors(this, B);
-    this.people = PEOPLE.map((row, i) => new Citizen(i, row, plan.pre)); for (const c of this.people) if (c.o.with) c.lead = this.people.find((q) => q !== c && q.home === c.o.with);
+    this.doors = plan.doors(this, B); const { WAYS, PLACES, PEOPLE } = plan;   /* (a plan may add to itself once it has seen the doors) */
+    this.people = PEOPLE.map((row, i) => new Citizen(i, row, plan.pre)); for (const c of this.people) if (c.o.with) c.lead = this.people.find((q) => q !== c && (q.o.tag || q.home) === c.o.with);
     this.at = {}; const outer = {};
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
@@ -82,7 +95,7 @@ export class Townsfolk {
   /* a day's hours are when they are looked for at each place, so they leave as long before it as the walk takes; and nobody leaves
      a place before they have been at it a while */
   times() {
-    for (const c of this.people) { const L = c.legs; let was = -9; for (const g of L) { const t = this.way(c, g).total / c.pace / HOUR; g.at = Math.max(g.due - t, was); was = g.at + t + 0.35; } if (L.length) c.over = was - 0.35 - 24 - L[0].at; }
+    for (const c of this.people) { const L = c.legs; let was = -9; for (const g of L) { const t = this.way(c, g).total / c.pace / HOUR; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.dwell ?? 0.35); } if (L.length) c.over = was - (c.o.dwell ?? 0.35) - 24 - L[0].at; }
   }
   /* two whose hours put them on one spot at once: the later of them stands a step to the side of it */
   spread() {
@@ -272,14 +285,25 @@ export class Townsfolk {
     c.things = []; for (const kind of [c.o.carry, c.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); rig.root.add(m); c.things.push({ kind, m, k }); }
     for (const [w, kind] of [['lift', 'box'], ['hang', 'cloth']]) if (c.day.some((d) => d[2] === w)) { const m = thing(kind); m.visible = false; rig.root.add(m); if (w === 'lift') c.box = m; else c.cloth = m; }
     c.hands = (P, t) => { const g = c.hand; if (g) { g(P, t, c); if (c.dy) { P.rh.y += c.dy; P.lh.y += c.dy; } } for (const q of c.things) if (q.held) q.k.hand(P); };
+    c.props = []; const does = new Set(c.stay ? [c.stay.does] : c.day.map((d) => d[2])); for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; rig.root.add(m); c.props.push({ k, m }); }
     rig.root.visible = false; this.root.add(rig.root); return c;
   }
   stow(c) { c.near = false; if (c.rig && c.rig.root.visible) c.rig.root.visible = false; }
   carryLamp(c) { if (!this.lamp) { this.lamp = { x: 0, y: -999, z: 0, zone: this.plan.where, r: 6 }; G.fx.lamps.push(this.lamp); } if (this.lit && c.d > this.lit) return; this.lit = c.d; this.lamp.x = c.pos.x - Math.cos(c.yaw) * 0.31 - Math.sin(c.yaw) * 0.3; this.lamp.z = c.pos.z + Math.sin(c.yaw) * 0.31 - Math.cos(c.yaw) * 0.3; this.lamp.y = c.pos.y + 0.8; }
 
   /* how high the seat is that one is sitting on, or null for one on their feet; and how the body rests there */
-  seat(c) { return c.there && c.does === 'sit' ? 0 : null; }
-  rest(c) { return c.sat || (c.sat = { kind: 'sit', k: 1, h: 0 }); }
+  seat(c) { const S = c.spot; if (!c.there) return null; return S && S.kneel ? 0 : S && S.edge !== undefined ? S.edge : S && S.seat !== undefined ? S.seat : c.does === 'sit' ? 0 : null; }
+  rest(c) {
+    const S = c.spot; if (S.seat === undefined && S.edge === undefined && !S.kneel) return c.sat || (c.sat = { kind: 'sit', k: 1, h: 0 }); const r = c.sat2 || (c.sat2 = { kind: 'sit', k: 1, h: 0, pose: null }), how = SEATED[S.how] || (S.kneel ? SEATED.kneel : S.edge !== undefined ? SEATED.edge : SEATED.chair);
+    r.h = S.kneel ? 0 : S.edge !== undefined ? S.edge : S.seat; if (r.how !== how) { r.how = how; r.pose = (P, A, e, h, hy) => { const y = how(P, A, e, h, hy); c.dy = y - 0.98; return y; }; } return r;
+  }
+  /* What each may wear (`rig.detail`, actors/people.js; the Coast's rule, everybody's since Session 3768). A body whole costs forty thousand
+     triangles with its shadow, and the middle one eighteen: the nearest few are whole, a few more the middle one, and the rest plain. One
+     keeps what they have until another is clearly nearer */
+  finery() {
+    const [whole, mid] = [[1, 3], [2, 4], [2, 5]][G.quality ?? 2], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
+    for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; }
+  }
 
   body(c, dt, p, night) {
     const s = c.st, root = c.rig.root, first = !root.visible; root.visible = true; c.near = true;
@@ -296,5 +320,13 @@ export class Townsfolk {
     const vx = first ? 0 : c.vx + c.sx, vz = first ? 0 : c.vz + c.sz, v = Math.hypot(vx, vz), k = v > 2.4 ? 2.4 / v : 1;
     s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = vx * k; s.vz = vz * k; s.armed = tool; s.gesture = g; s.look = look; s.rest = sit ? this.rest(c) : null; if (!sit) c.dy = 0;
     c.anim.update(dt, s);
+    if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
+    for (const { k, m } of c.props) {
+      m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
+      if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
+      else { m.position.copy(r).add(l).multiplyScalar(0.5); if (k === 'read') m.rotation.set(-0.9, 0, 0); else { m.position.y += 0.02; m.rotation.set(-0.35, 0, 0); } }
+      /* a jar being filled is the one that is carried: it is not on the shoulder as well */
+      if (k === 'fill') for (const q of c.things) if (q.kind === 'jar') q.m.visible = false;
+    }
   }
 }
