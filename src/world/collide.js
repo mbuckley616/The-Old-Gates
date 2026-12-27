@@ -20,7 +20,7 @@ export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js
    tells its list itself when its `x`, `z` or `r` is set, so nobody who moves one has to know of this. Both `groundAt`
    and `ceilAt` (actors/actor.js) are the same tests as they were, in a shorter list */
 const WIDE = 120, NONE = [], at = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
-const SEAM = 0.001;   /* a floor reaches a millimetre past its edge: of two laid edge to edge, one who stood on the very line was on neither, by the sums' last digit (Session 3751) */
+export const SEAM = 0.001;   /* a floor reaches a millimetre past its edge: of two laid edge to edge, one who stood on the very line was on neither, by the sums' last digit (Session 3751) */
 class Floor {
   constructor(x, z, hx, hz, c, s, y, high) { this._x = x; this._z = z; this.hx = hx; this.hz = hz; this.c = c; this.s = s; this.y = y; this._r = Math.hypot(hx, hz); this.high = high; this.in = undefined; this.home = null; this.roams = false; }
   get x() { return this._x; } set x(v) { if (v !== this._x) { this._x = v; this.moved(); } }
