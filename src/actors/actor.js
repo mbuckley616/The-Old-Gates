@@ -58,6 +58,11 @@ export function ceilAt(z, x, zz, lo, hi) {
   if (z.rock) c = Math.min(c, z.rock.ceil(x, zz, lo, hi));   /* (world/searock.js; Session 3614) */
   return c <= hi ? c : Infinity;
 }
+/* What a landing costs, one rule for you and for what fights you (his A on #3163, 26 Dec 2026: "Yes, the same as for you";
+   Session 3693): nothing up to `free` metres a second, which is a drop of six metres, and `hurt` of health for each one
+   over it. Twenty metres cost 86. No armour lessens it, and nor does the challenge: it is not a blow */
+export const LANDING = { free: 17, hurt: 6 };
+export const landing = (sp) => Math.max(0, sp - LANDING.free) * LANDING.hurt;
 const FALL = { x: 0, z: 0 };
 export function steepAt(z, x, zz, feet) {
   const h = SLIDE.pace, c = z.ground(x, zz);

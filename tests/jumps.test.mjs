@@ -836,6 +836,21 @@ try {
   t.check('the round tower has its three outlaws, the archer up in the breach, and the old theatre its five dead in the tiers, who see one who stands on the stage and not one crouched in the wing; they are not there by day; and the archer, come up on, shoots once and draws a knife',
     keep4.day === 0 && keep4.under === 'idle' && keep4.answer === 'true,blade' && keep4.tower === '3,3' && keep4.up > 15 && keep4.house === '5,5' && keep4.crept === 'true,5' && keep4.seen && !keep4.errs, JSON.stringify(keep4));
 
+  // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
+  const fell = await page.evaluate(async () => {
+    const { TOWER, towerAt } = await import('/src/world/roundtower.js'), { MOVES } = await import('/src/game/moves.js'), { strike } = await import('/src/game/combat.js'), was = G.noDraw, out = {}, of = (i) => G.foes.find((f) => f.id === 'roundtower:' + i), p = () => G.player; G.noDraw = true;
+    const drop = (b, h) => { b.hp = b.hpMax = 500; b.pos.y += h; b.grounded = false; b.airT = 0; b.vel.set(0, 0, 0); let low = 500; for (let i = 0; i < 100; i++) { G.step(1 / 60); low = Math.min(low, b.hp); } return Math.round(500 - low); };
+    G.jump('roundtower'); G.noDraw = true; G.run(5, 1 / 60); out.short = drop(of(1), 5.8); out.long = drop(of(2), 12); G.foes.forEach((f) => { f.gone = true; }); out.yours = drop(p(), 12);
+    /* the archer in his breach, struck out through it by a heavy blow that hardly cuts him */
+    G.jump('roundtower'); G.noDraw = true; G.run(30, 1 / 30); let a = of(0); const [ix, iz] = towerAt(TOWER.a0 + 0.12, 0.5); strike(p(), a, { ...Object.values(MOVES).find((m) => m.big && m.hit), dmg: 0.05 }, { n: 1, charge: 1 }, a.pos.clone(), ix, iz); G.run(150, 1 / 60); out.archer = a.dead;
+    /* and an outlaw set where he stood, roused at one in the meadow below: he keeps to the edge, and gives it up */
+    G.jump('roundtower'); G.noDraw = true; G.run(5, 1 / 60); a = of(0); const f = of(1), y = a.pos.y; f.pos.copy(a.pos); f.home.x = a.pos.x; f.home.z = a.pos.z; f.homeY = y + 0.5; f.grounded = true; G.foes = G.foes.filter((q) => q === f); G.go(...towerAt(TOWER.a0 + 0.12, 8), 0); f.aggro(true);
+    let low = 0; for (let i = 0; i < 480; i++) { p().hp = p().hpMax; G.step(1 / 60); low = Math.max(low, y - f.pos.y); } out.kept = low < 0.5; out.ai = f.ai; out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('a fall costs an enemy what it costs you, nothing under six metres; the archer struck out of the round tower dies of it; and an outlaw up there does not step off after one below him, but gives the fight up',
+    fell.short === 0 && fell.long > 30 && Math.abs(fell.long - fell.yours) <= 2 && fell.archer && fell.kept && fell.ai === 'return' && !fell.errs, JSON.stringify(fell));
+
   // one who fights beside you (Session 3346; actors/ally.js): he is there in his jump and nowhere else, what fights you
   // goes for him, blows pass between them, and he is set beside you again when you have gone a long way off
   const mate = await page.evaluate(() => {

@@ -3,7 +3,8 @@
 // the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
 // strike, and stand open a moment after.
 import { G, say } from '../game/ctx.js';
-import { Actor } from './actor.js';
+import { Actor, LANDING, landing } from './actor.js';
+import { waterAt } from '../world/land.js';   /* a drop into deep water (Session 3693) */
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
@@ -287,6 +288,15 @@ const HEAVY = 0.25, held = new Map();
    shot down in the back). It is not drawn again while its mark stands within `left` metres of where it stood, nor
    before it is whole; a blow by hand brings it round at once. First guesses, every one */
 const BALK = { clock: 6, soon: 2, blows: 3, room: 1, stood: 1.5, left: 3, blade: 1.64, mend: 1 };
+/* Falls (his A on #3163, 26 Dec 2026: "Yes, the same as for you ... Knocking someone off a ledge can win a fight"; Session
+   3693). What a fall costs is `landing` (actor.js), the player's own rule. So none of them may be led over an edge: a
+   step of its own, a blow's too, is not taken over a drop of more than `drop` metres, looked for `ahead` metres on
+   (`brink`), and one held at such an edge is one that cannot come at its mark (BALK). What sends them over is a blow, or
+   whatever else throws them. Deep water breaks a fall for them as for you, so a drop into it holds nobody. One walking
+   home is not held and not hurt, or it might never be there. Not touched: a gargoyle and a spider, which come down of
+   themselves and land in a way of their own, and whoever is on your side. `mine`: a fall this soon after a blow is that
+   blow's doing */
+const BRINK = { drop: LANDING.free ** 2 / 48, ahead: 0.35, deep: 2, mine: 8 };
 /* One shot at from far off hurries (Session 3258; the plan's 1.8). A foe whose kind has a `hurry` pace, and whose mark
    has had a shot on the string more than `far` metres from it, closes at that pace for `secs` seconds after the last
    such draw, all the way into the reach of its blows: one who backs away shooting has it at that reach in six seconds
@@ -572,6 +582,29 @@ export class Foe extends Actor {
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss && !this.mind) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); } else if (this.boss) G.hitstop = 0.5;
   }
+  onLand(sp) {
+    if (this.dead || this.team !== 'foe') return;
+    const Z = Zones[this.zone];
+    if (this.pos.y < this.waterY - 1 && (Z.open || Z.water) && Z.ground(this.pos.x, this.pos.z) < this.waterY - BRINK.deep) { if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
+    if (Z.tide && Z.tide.soft(this, sp)) return;   /* and a flooded room's, where there is enough of it for the fall */
+    if (sp > 9) { say('body_land', this.pos, clamp(sp / 20, 0.4, 1)); G.fx?.dust(this.pos, 8); }
+    const n = this.ai === 'return' ? 0 : Math.round(landing(sp)); if (n < 1) return;
+    this.hp -= n; this.fellFor = n; this.hpShown = G.t; G.fx?.number(this.centre(_a), n, 'hit'); G.emit('fell', this, n);
+    if (this.hp <= 0) this.onDie(this.hate && G.t - this.hateT < BRINK.mine ? this.hate : this, 0, 0);
+  }
+  /* asked before it is moved: a step of its own over a drop that would hurt it is turned along the edge, or not taken */
+  brink(dt) {
+    this.atEdge = false;
+    if (!this.grounded || this.mode !== 'move' || this.ai === 'return' || this.team !== 'foe') return;
+    const v = this.vel, l = Math.hypot(v.x, v.z); if (l < 0.05) return;
+    const Z = Zones[this.zone], p = this.pos, on = (vx, vz) => {
+      const s = Math.hypot(vx, vz); if (s < 1e-4) return true;
+      const k = BRINK.ahead / s + dt, x = p.x + vx * k, z = p.z + vz * k, g = Z.groundAt(x, z, p.y + 0.5);
+      return g > p.y - BRINK.drop || (Z.open && waterAt(x, z) > g + BRINK.deep);
+    };
+    if (on(v.x, v.z)) return; this.atEdge = true;
+    if (on(v.x, 0)) v.z = 0; else if (on(0, v.z)) v.x = 0; else v.x = v.z = 0;
+  }
   quake(def) {
     const a = this.anim, hit = a.blade && a.blade(_a, _a) ? _a : _a.set(this.pos.x + this.fx * 3, this.pos.y, this.pos.z + this.fz * 3);
     const y = Zones[this.zone].groundAt(hit.x, hit.z, this.pos.y + 1);
@@ -742,7 +775,7 @@ export class Foe extends Actor {
         if (f > 0) {
           const o = this.pin;
           if (!o || Math.hypot(this.pos.x - o.x, this.pos.z - o.z) > BALK.room) { this.pin = { x: this.pos.x, z: this.pos.z }; this.balk = 0; }
-          else if (Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
+          else if (this.atEdge /* at an edge (BRINK) */ || Zones[this.zone].resolve(_a.set(this.pos.x + fx * 0.5, this.pos.y, this.pos.z + fz * 0.5), this.radius * 0.9, this.pos.y, this.height)) { this.balk += dt; if (this.balk >= BALK.clock) this.balked = true; }
         }
         let vx = (fx * f + fz * -sd) * sp, vz = (fz * f + fx * sd) * sp;
         if (this.posted && rg && !(this.homeY !== undefined && this.pos.y < this.homeY - 2) /* one knocked down off it has no post to keep (Session 3653) */) vx = vz = 0;   /* it neither closes for a line nor gives ground: under its post, or behind the post's own stone, is out of its bow */
@@ -756,6 +789,7 @@ export class Foe extends Actor {
       if (this.boss && !this.mind && this.rate === 1 && this.hp < this.hpMax * 0.5) { this.rate = 1.16; this.rig.mesh.material.userData.glow.value.setRGB(0.05, 0.017, 0.003); say('boss_roar', this.pos); G.cam.shake(0.5); G.emit('banner', '', 'The script along its arms begins to burn'); }
     }
     if (k.beast) k.beast.tick(this, dt, tg, d);
+    this.brink(dt);
     if (this.corner) footing(this, dt);   /* one who keeps a post does not step off it (actors/cornered.js; Session 3666) */
     this.physics(dt); this.tickBody(dt);
     this.pose(dt, tg);

@@ -3,7 +3,7 @@
 // guard; and the camera that follows.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { Actor, yawTo, HEAD } from './actor.js';
+import { Actor, yawTo, HEAD, LANDING } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
@@ -42,7 +42,7 @@ const SHY = { gap: 0.4, rate: 14 };
    a fall: pressed too soon it is spent, so hammering the button from the top saves nothing. It is a roll like any
    other: it costs the roll's stamina, and with none to give there is no roll and no saving. The window is twice the
    150 ms the co-op rules ask for, and it is measured on the game's clock, not in frames. First guesses, all four */
-const FALL_FREE = 17, FALL_HURT = 6, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
+const FALL_FREE = LANDING.free, FALL_HURT = LANDING.hurt, ROLL_SAVE = 0.3, ROLL_TAKES = 8;
 /* a blow's step stops short of a drop taller than `drop` metres, asked `ahead` metres before the body's middle (Session 3507) */
 export const BRINK = { drop: 1.5, ahead: 0.3 };
 /* Mantling (Session 3249; the plan's 2.7, "mantling onto ledges"). In the air and pressed toward a ledge, you take its
