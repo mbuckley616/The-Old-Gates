@@ -73,6 +73,7 @@ import { TOWER, towerAt, towerTreads, towerBase } from '../world/roundtower.js';
 import { THEATRE, theatreAt } from '../world/theatre.js';   /* the old theatre (Session 3639), on a line of its own */
 import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3692), on a line of its own */
 import { BOULDERS, bouldersAt } from '../world/boulders.js';   /* the rockfall (Session 3695), on a line of its own */
+import { MINEHEAD, mineAt } from '../world/minehead.js';   /* the old mine head (Session 3713), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -777,6 +778,11 @@ export const JUMPS = {
     at: facing(...bouldersAt(...BOULDERS.from), ...bouldersAt(0, -8)), setup() { seasoned(); } },
   'boulders-top': { name: 'The rockfall, on the great block', what: 'On top of the great block, about seven metres over the meadow, the chest in front of you and the crushed hut below on your right. Glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...bouldersAt(BOULDERS.chest[0], BOULDERS.chest[1] - 1.6), ...bouldersAt(...BOULDERS.chest)), setup() { seasoned(); S.c.glide = true; } },
+  /* the old mine head (Session 3713; world/minehead.js): in the clearing at the foot of the spoil heap; and on the deck under the wheel by the chest */
+  minehead: { name: 'The old mine head', what: 'A new place in the south wood: a clearing where somebody once dug for iron and gave it up. A tall timber frame stands over the boarded shaft with a great wheel at its head; a horse gin that wound the rope sits grey in its ring; a trestle that carried the ore out to a bin on stilts is half fallen, and the spoil is heaped against the bin. The way up: walk up the spoil heap, hop onto the bin’s roof, go up the trestle and jump where its planks are gone, then up the treads nailed to the frame’s north side to the deck under the wheel, where the chest is.', hour: 10,
+    at: facing(...mineAt(...MINEHEAD.from), ...mineAt(16, 6)), setup() { seasoned(); } },
+  'minehead-top': { name: 'The old mine head, under the wheel', what: 'On the deck at the top of the frame, eleven metres up, the great wheel beside you and the chest in front of you; the stair of treads you came up is behind you. Glide down: you have the glide here (hold jump in the air).', hour: 10,
+    at: facing(...mineAt(-2.3, -1.3), ...mineAt(...MINEHEAD.chest)), setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,

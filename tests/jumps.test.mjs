@@ -1090,6 +1090,7 @@ try {
     'loft:bound',
     'mast:bound',
     'mill:bound',
+    'minehead:bound',
     'nave:bound',
     'netshed:plain',
     'oldoak:bound',
