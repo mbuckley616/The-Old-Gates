@@ -125,8 +125,8 @@ export const PEOPLE = [
   ['l9', 'townsman2', [[8.6, 'mid-c', 'talk'], [11.0, 'home'], [17.2, 'inn-i', 'talk'], [19.8, 'inn'], [22.3, 'home']], {}],
   ['l10', 'man2', [[8.7, 'mid-d', 'talk'], [11.2, 'home'], [17.3, 'inn-j', 'talk'], [20.0, 'inn'], [22.6, 'home']], { carry: 'sack' }],
   ['l11', 'woman2', [[8.4, 'buy8b', 'look'], [9.5, 'buy9a', 'look'], [10.5, 'buy20b', 'look'], [11.5, 'home']], { carry: 'basket' }],
-  /* children: one with its mother, two who run about the cross */
-  ['l46', 'girl', [], { with: 'l46', child: true }], ['l101', 'boy', [[9.0, 'sq-a', 'look'], [10.6, 'sq-b', 'look'], [12.2, 'home'], [15.0, 'cross-c', 'arms'], [15.9, 'cross-a', 'talk'], [17.0, 'home']], { child: true }], ['l98', 'girl2', [[15.1, 'cross-d', 'arms'], [15.9, 'cross-b', 'talk'], [17.0, 'home']], { child: true }],
+  /* children: one with its mother, two who stand before the statue in the King's Square of a morning and at the market cross later (and a small boy with his father, last in the list) */
+  ['l46', 'girl', [], { with: 'l46', child: true }], ['l101', 'boy', [[9.0, 'sq-a', 'look'], [10.6, 'sq-b', 'look'], [13.2, 'home'], [15.0, 'cross-c', 'arms'], [15.9, 'cross-a', 'talk'], [17.0, 'home']], { child: true }], ['l98', 'girl2', [[9.2, 'sq-b', 'talk'], [10.6, 'sq-a', 'talk'], [13.3, 'home'], [15.1, 'cross-d', 'arms'], [15.9, 'cross-b', 'talk'], [17.0, 'home']], { child: true }],
   /* dockers on the quays */
   ['l161', 'docker', [[6.2, 'q-crane', 'lift'], [9.2, 'q-casks', 'lift'], [12.0, 'q-edge2', 'arms'], [13.0, 'q-crane', 'lift'], [16.6, 'home'], [17.7, 'inn'], [22.8, 'home']], { carry: 'sack' }],
   ['l163', 'docker2', [[6.4, 'q-mole', 'lift'], [9.6, 'q-mole2', 'lift'], [12.2, 'q-edge', 'arms'], [13.2, 'q-mole', 'lift'], [17.3, 'inn-f', 'arms'], [19.8, 'inn'], [23.0, 'home']], { carry: 'sack' }],
@@ -197,4 +197,6 @@ export const PEOPLE = [
   ['g69', 'porter', [[6.6, 'store-a', 'lift'], [17.0, 'home']], { carry: 'sack' }],
   /* the last abroad: two with a lamp, late */
   ['l110', 'watcher', [[17.2, 'kw-b', 'arms'], [18.2, 'inn-h', 'arms'], [21.4, 'cross-c', 'arms'], [23.2, 'home']], { lantern: true }],
+  /* (added at the foot: whoever is put in higher up changes the look of everybody after them) */
+  ['k13', 'boy2', [], { with: 'k13', child: true }],
 ];
