@@ -123,7 +123,7 @@ function rick(M, zone) {
   const SKIN = [[3.4, -0.3], [3.62, 1.1], [3.8, 2.2], [3.92, 2.8], [3.7, 3.25], [3.0, 4.05], [1.9, 4.85], [0.75, 5.35], [0.02, 5.5]], N = 24, at = (i, [r, h]) => { const a = i / N * 6.28319, rag = 1 + 0.018 * Math.sin(i % N * 2.6 + h * 3); return [Math.cos(a) * r * rag, h, Math.sin(a) * r * rag]; };
   for (let k = 0; k < SKIN.length - 1; k++) { M.ink(k < 3 ? [STRAW2, STRAW, 0xc29c46][k] : STRAW, SURF.thatch, 0.06); for (let i = 0; i < N; i++) if (k > 1 || (i !== 5 && i !== 6)) M.quad(at(i + 1, SKIN[k]), at(i, SKIN[k]), at(i, SKIN[k + 1]), at(i + 1, SKIN[k + 1]), k === 0 ? 0.62 : 0.94, k === 0 ? 0.62 : 0.94, k === 2 ? 0.86 : 1, k === 2 ? 0.86 : 1); }
   M.ink(0x5a4320, SURF.thatch, 0.05).drum(0, 2.9, 0, 3.4, 3.4, 0.02, 14, false, 0.6, true); M.ink(OAK, SURF.wood).box(0, 5.7, 0, 0.05, 0.5, 0.05);
-  cone(zone, x, z, y + 3, 3.65, 0.2, 2.5); shelter({ id: 'coast:plain:rick', zone: 'coast', kind: 'thatch', x, z, yaw, hx: 2.4, hz: 2.4, top: y + 2.9 });
+  cone(zone, x, z, y + 2.95, 3.95, 3.05, 1.1); cone(zone, x, z, y + 4.05, 3.05, 0.3, 1.4); shelter({ id: 'coast:plain:rick', zone: 'coast', kind: 'thatch', x, z, yaw, hx: 2.4, hz: 2.4, top: y + 2.9 });
   M.ink(STRAW2, SURF.thatch, 0.12).drum(0.9, 0, -1.2, 1.0, 0.3, 0.3, 8, true); 
 }
 function scarecrow(M, zone) { const { x, z, yaw } = AT.crow, y = H(x, z); M.at(x, y, z, yaw).ink(OLD, SURF.wood, 0.08).box(0, 1.1, 0, 0.05, 1.3, 0.05).box(0, 1.62, 0, 0.92, 0.04, 0.04).ink(0x7a3a2c, SURF.cloth, 0.08).drum(0, 0.75, 0, 0.36, 0.2, 0.95, 8, false, 0.7).box(-0.55, 1.58, 0, 0.36, 0.13, 0.09).box(0.55, 1.58, 0, 0.36, 0.13, 0.09).ink(STRAW, SURF.thatch, 0.1).box(-0.98, 1.58, 0, 0.1, 0.07, 0.06).box(0.98, 1.58, 0, 0.1, 0.07, 0.06).ink(0xcfc09a, SURF.cloth, 0.04).drum(0, 1.75, 0, 0.13, 0.18, 0.2, 8, false).drum(0, 1.95, 0, 0.18, 0.1, 0.16, 8, true).ink(0x4a3a26, SURF.cloth, 0.06).drum(0, 2.06, 0, 0.4, 0.36, 0.03, 10, true, 0.8, true).drum(0, 2.08, 0, 0.19, 0.12, 0.24, 9, true).ink(0x1a1410, SURF.plain, 0).box(-0.06, 1.93, 0.165, 0.02, 0.03, 0.01).box(0.06, 1.93, 0.165, 0.02, 0.03, 0.01); zone.circle(x, z, 0.24, y - 1, y + 2.2); }
@@ -147,7 +147,7 @@ export function steads(g, zone) {
   threshing(M, P, zone); pond(M, zone, g); press(M, zone); dovecote(M, zone); well(M, zone); chapel(M, zone); rick(M, zone); scarecrow(M, zone); put(M, zone, YARDS); harvest(F, zone);
   g.add(M.mesh('coast:plain:things')); g.add(P.mesh('coast:plain:paving')); const f = F.mesh('coast:plain:hay'); f.castShadow = false; g.add(f);
   { const { x, z, yaw } = AT.chapel, c = Math.cos(yaw), s = Math.sin(yaw), w = -4.9; out.chests.push({ id: 'coast:plain:chapel', x: x + w * s, z: z + w * c, yaw, reach: 2 }); }
-  { const { x, z, yaw } = AT.rick; out.chests.push({ id: 'coast:plain:rick', x: x - Math.sin(yaw) * 1.4, z: z - Math.cos(yaw) * 1.4, yaw, reach: 1 }); }
+  { const { x, z, yaw } = AT.rick, cx = x - Math.sin(yaw) * 1.4, cz = z - Math.cos(yaw) * 1.4; out.chests.push({ id: 'coast:plain:rick', x: cx, z: cz, yaw, reach: 1, up: H(cx, cz) - zone.groundAt(cx, cz, 1e9) /* on the floor, and not on the roof over it */ }); }
   { const { x, z, yaw } = AT.crow; out.chests.push({ id: 'coast:plain:crow', x: x + Math.sin(yaw) * 0.75, z: z + Math.cos(yaw) * 0.75, yaw, reach: 0, small: true }); }
   out.spots.push({ id: 'coast:plain:well', x: AT.well.x, z: AT.well.z, r: 2.7, label: 'Wind up the bucket', act: wellAct }); ducks(g); return out;
 }
