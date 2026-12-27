@@ -275,7 +275,7 @@ export class Player extends Actor {
   brink(dt) {
     const sp = Math.hypot(this.vel.x, this.vel.z); if (sp < 0.05) return false;
     const z = Zones[this.zone], p = this.pos, k = dt + BRINK.ahead / sp, x = p.x + this.vel.x * k, zz = p.z + this.vel.z * k;
-    let g = z.groundAt(x, zz, p.y + 0.6); if (z.open || z.water) { const w = z.open ? waterAt(x, zz) : z.water(x, zz); if (g < w - 1.25) g = w - 1.25; }
+    let g = z.groundAt(x, zz, p.y + 0.6); if (z.open || z.water) { const w = z.open ? waterAt(x, zz, p.y) : z.water(x, zz); if (g < w - 1.25) g = w - 1.25; }
     return p.y - g > BRINK.drop;
   }
   /* the blows made in the air (AIR, game/moves.js): whether one may be begun, and the one that is. Off a jump taken at a
@@ -327,7 +327,7 @@ export class Player extends Actor {
     const I = Input, ctl = G.control && !this.dead && !G.paused, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
-    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > 34)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
+    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
@@ -730,7 +730,7 @@ export class Cam {
     let raised = 0; if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
     const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
     if (G.diving && Zones[p.zone].open) G.diving.eye(this, p, dt);
-    else if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
+    else if (Zones[p.zone].open) { const wy = waterAt(this.pos.x, this.pos.z, p.pos.y) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
     else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) { if (this.pitch < -0.3 && Zones[p.zone].lookUp?.(p.pos) < -1) raised = wy - this.pos.y; this.pos.y = wy; } }   /* (Session 3619; and in the well, whose light is overhead, a view the water holds up still looks as steeply as it was asked to: Session 3630) */
     /* kept off what stands beside it. The arm is one line, and a face that runs along that line is never met by it: with
        a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
