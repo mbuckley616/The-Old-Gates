@@ -15,6 +15,7 @@ const PAGES = [
 Object.assign(ITEMS, {
   /* four pages, as he wrote them; the book's reader turns them by the room there is */
   of_binding_stones: { name: 'Of Binding Stones', type: 'book', value: 0, text: PAGES.join('\n\n') },
+  sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0 },   /* the leave to go in at the North Door: a label and nothing more, till he has written it (Session 3710) */
   aldwyn_seal: { name: 'Aldwyn’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Aldwyn pressed it into your hand without explanation.' },
   mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Aldwyn and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },
   /* two steps past Bram's iron and one past the city's steel mace: the best thing he made */

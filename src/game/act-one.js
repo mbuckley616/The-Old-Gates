@@ -19,7 +19,8 @@ import { POINTS } from './rest.js';
 import './act-one-things.js';
 
 export const acting = () => !!(S.w && flag('act'));
-const SPINE = { merchant: 'merchant_knows', crypt: 'crypt_of_embers', order: 'caldric_order', stone: 'binding_stone', home: 'the_rubbing' };
+const early = () => stage(SPINE.order) < 5;
+const SPINE = { merchant: 'merchant_knows', crypt: 'crypt_of_embers', order: 'caldric_order', stone: 'binding_stone', home: 'the_rubbing', wind: 'wind_gate' };
 export { SPINE };
 
 /* ---- his words, cut where they no longer stand. The rubbing stays with Edna, who gives it into your hand at the end: so it is not
@@ -39,8 +40,14 @@ const CUT = [
   ['Reach the ring of marks at the end of the nave', 'Reach the ring of marks'],
   [' at the nave’s end', ''],
   [', and you came out of the north door yesterday', ''],
+  /* and where Aldwyn sends you to Captain Brynn, who has nothing for you until the Wind gate is climbed (his word of 27 Dec 2026: it comes
+     "before the water one"). Once she has, he says it whole */
+  [' Speak with Captain Brynn at the gatehouse. She’ll have orders for you by morning.', '', () => early()],
+  [' Go to Captain Brynn at the gatehouse.', '', () => early()],
+  [' Captain Brynn at the gatehouse will have orders for me by morning.', '', () => early()],
+  ['Aldwyn’s report reached Lord Caldric an hour after you did. Here’s', 'Aldwyn’s report reached Lord Caldric. Here’s'],
 ];
-export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b] of CUT) if (text.includes(a)) text = text.replace(a, b); return text; }
+export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b, when] of CUT) if (text.includes(a) && (!when || when())) text = text.replace(a, b); return text; }
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
 
 /* ---- the three who are to be seen to, and the Mark: bits of the last quest's `n` */
@@ -60,6 +67,8 @@ Object.assign(QUESTS, {
     10: { obj: 'Find the sigils in the Crypt of Embers', mark: 'act_embers' },
     20: { obj: 'Return to Aldwyn', mark: 'act_aldwyn', log: 'The sigils at the Crypt are damaged. Not weathered — chipped, cracked, OVERWRITTEN. New strokes cut on top of the original work, fresh enough the dust hasn’t filled them. Aldwyn needs to see what I saw. Walking back to Ironhaven.' },
     100: { log: 'Months, not centuries. Aldwyn says someone is down there working — making the bindings fail faster. He’s bringing it to Lord Caldric tonight. Captain Brynn at the gatehouse will have orders for me by morning.' } } },
+  /* the climb (Session 3710). It has no words of his yet: its name is the approved page's, its one line the name of the place, and it writes nothing down */
+  wind_gate: { name: 'The Wind Gate', story: true, stages: { 10: { obj: 'The North Door', mark: 'act_north' }, 100: {} } },
   caldric_order: { name: 'Lord Caldric’s Commission', story: true, stages: {
     5: { obj: 'Speak with Captain Brynn at the gatehouse', mark: 'act_brynn' },
     10: { obj: 'Clear the lower floor of the Vault of the Tide', mark: 'act_vault', get count() { return EIGHT; } },
@@ -94,8 +103,9 @@ export function saw(k) {
 }
 
 /* ---- the big gate (Session 3710; world/act-gate.js is the door, the man on it and what is behind): barred until the Warden gives way,
-   to Aldwyn's seal ("when Aldwyn sends you home": his A on #3233, 27 Dec 2026) or to a blow. This flag of the world's is his leave */
-export const LEAVE = 'wardens_leave';
+   to the paper Aldwyn gives after the Crypt of Embers, or to a blow. This flag of the world's is his leave. (Michael, 27 Dec 2026, over his A
+   on #3233 of an hour before, "when Aldwyn sends you home": "I feel like the wind gate should be completed before the water one.") */
+export const LEAVE = 'wardens_leave', PAPER = 'sealed_paper', LIT = 'act_lit';   /* LIT: the hall's ring has been touched: its light is yours, and the stones in the world are awake */
 export const barred = () => acting() && !flag(LEAVE);
 /* the act begun: its own flag, and the two that put the Wind gate's guard and the Sky Leviathan in the hall (world/gatekeepers.js,
    actors/leviathan.js). A new game's first act or a link's: the ordinary game calls it never */
@@ -122,7 +132,9 @@ export function looked() { const q = SPINE.crypt, s = stage(q); if (s >= 20) ret
 export const Steps = {
   marksTold() { if (stage(SPINE.merchant) !== 20) return; take('edna_account'); setStage(SPINE.merchant, 100); earn(60); give('of_binding_stones'); on(SPINE.crypt, 5); },
   toCrypt() { const q = SPINE.crypt, was = rec(q).n; if (stage(q) >= 10) return; setStage(q, 10); if (was) setStage(q, 20); },
-  cryptTold() { if (stage(SPINE.crypt) !== 20) return; setStage(SPINE.crypt, 100); earn(100); on(SPINE.order, 5); },
+  /* the Wind gate next, and Captain Brynn's order after it; one who has climbed it already, by beating its Warden, has the order at once */
+  cryptTold() { if (stage(SPINE.crypt) !== 20) return; const lit = flag(LIT); if (lit) on(SPINE.order, 5); setStage(SPINE.crypt, 100); earn(100); if (lit) return; if (barred()) give(PAPER); setStage(SPINE.wind, 10); },
+  windDone() { if (!flag(LIT) || stage(SPINE.crypt) < 100 || stage(SPINE.order) >= 5) return; setStage(SPINE.wind, 100); on(SPINE.order, 5); },
   toVault() { const q = SPINE.order, was = bits(rec(q).n); if (stage(q) >= 10) return; setStage(q, 10); rec(q).n = was; if (was >= EIGHT) setStage(q, 20); },
   vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); setStage(SPINE.stone, 5); },
   toTwenty() { if (stage(SPINE.stone) < 10) setStage(SPINE.stone, 10); },
@@ -172,6 +184,8 @@ G.act = {
   get on() { return acting(); }, told, toward,
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,
+  /* the Vault of the Tide's door does not open until its order can be had: what was fought in there before would be fought for nothing */
+  shut: (room) => acting() && room === 'iron-vault' && early(),
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
