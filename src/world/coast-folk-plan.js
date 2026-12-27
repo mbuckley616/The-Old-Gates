@@ -39,7 +39,7 @@ export const WAYS = [
   ['to the basins', [[467.2, 126], [471, 126], [487, 124], [488.5, 121.6], [492.5, 119.4], [494, 112], [494.6, 103], [500.5, 102.4], [505, 99.5], [524, 99.5]], 0.8],
   /* the basins: four streets, three lanes over the canals, the sea walk */
   ['basin street 1', [[526, 25.2], [644, 25.2]], 2.4], ['basin street 2', [[524, 99.5], [644, 99.5]], 2.4], ['basin street 3', [[526, 173.2], [600, 173.2]], 1.6], ['basin street 3, east', [[600, 173.2], [607, 172.2], [614, 172.2], [618, 173.2], [644, 173.2]], 0.5], ['basin street 4', [[530, 239], [541, 226], [544, 229], [557, 229.6], [566.5, 233], [576, 233.5], [583, 228.8], [600.5, 230], [607, 232.4], [617, 233], [621.5, 239], [646, 240]], 0.8],
-  ['lane a', [[540.2, 25.2], [540.2, 173.2]], 0.7], ['lane b', [[577, 25.2], [577.4, 48], [580, 52], [580, 73], [577.4, 78], [577.4, 120], [580, 125], [580, 173.2], [580.8, 220], [582, 228], [582, 240]], 0.7], ['lane c', [[624, 99.5], [624, 173.2], [622.6, 204], [623.5, 209], [623.2, 233], [622, 240]], 0.7],
+  ['lane a', [[540.2, 25.2], [540.2, 173.2]], 0.7], ['lane b', [[577, 25.2], [577.4, 48], [580, 52], [580, 73], [577.4, 78], [577.4, 120], [580, 125], [580, 173.2], [580, 221], [582, 228], [582, 240]], 0.7], ['lane c', [[624, 99.5], [624, 173.2], [622.6, 204], [623.5, 209], [623.2, 233], [622, 240]], 0.7],
   /* Portclare: its one straight street and the quay it comes to */
   ['port street', [[341, 603], [446, 708.6]], 3], ['port quay', [[443.6, 704], [443.6, 768]], 1.6], ['port square', [[372, 740], [371.4, 721], [368.4, 717], [368, 702.6], [352, 686], [350.4, 633], [343.4, 624.6], [343.4, 610.5], [341, 603]], 1.2],
 ];
@@ -51,7 +51,8 @@ const Y = 36.07, SEAT = 0.49;
 /* the old town (Session 3721) walks its own lanes, and comes down to the palace's road by the foot of the grand stair */
 /* (three of them run through the middle of the well or of the fig tree: round it) */
 const BEND = { '306,62': [303.2, 65.8], '446,200': [442.6, 203.6] };
-WAYS.push(...LANES.map((L) => ['old ' + L.id, L.pts.flatMap((q) => (q.join() === '306,62' && L.id === 'west' ? [[298, 59.4], BEND[q]] : [BEND[q] || q])), L.wide * 0.22]), ['old well', [[303.2, 65.8], [309, 66.6], [344, 66]], 0.6], ['old parvis', [[312, 112], [314.6, 119], [314.6, 151], [312, 156]], 1.2], ['old foot', [[430, 28], [408, 55], [405.5, 61.5]], 0.8]);
+/* (the lane `blind` is nobody's way through: two flights of steps meet across the middle of it) */
+WAYS.push(...LANES.filter((L) => L.id !== 'blind').map((L) => ['old ' + L.id, L.pts.flatMap((q) => (q.join() === '306,62' && L.id === 'west' ? [[298, 59.4], BEND[q]] : q.join() === '306,62' ? [BEND[q], [309, 66.2], [314, 63.6]] : [BEND[q] || q])), L.wide * 0.22]), ['old parvis', [[312, 112], [314.6, 119], [314.6, 151], [312, 156]], 1.2], ['old foot', [[430, 28], [408, 55], [405.5, 61.5]], 0.8]);
 /* the seats under the limes, two to a bench, looking out on the Avenue; and where one stops to talk between the trees */
 for (const s of [-1, 1]) for (let i = 1; i < 26; i += 2) { const x = 128.5 + i * 9, z = -410 + s * 7.3, k = s < 0 ? 'n' : 's'; if ((s < 0 && i === 5) || (s > 0 && i === 25)) continue; for (const [e, q] of [['a', -0.42], ['b', 0.42]]) put(k + i + e, x + q, z, s < 0 ? S : N, { y: Y, seat: SEAT, via: [[x + q, z - s * 0.9], [x + q, z - s * 1.8]] }); }
 for (const [i, x] of [146.5, 191, 218, 254, 300, 327, 362].entries()) { put('t' + i + 'a', x, -412.4 + (i % 3) * 2.4, E, {}); put('t' + i + 'b', x + 1.25, -412.2 + (i % 3) * 2.4, W, {}); }
