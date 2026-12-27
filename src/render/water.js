@@ -18,7 +18,7 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
 const FRAG = /* glsl */`
 ${HEAD}
 ${FOG}
-uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uAway; uniform float uBank; uniform float uNight;
+uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uAway; uniform float uBank; uniform float uNight; uniform vec2 uSea;
 varying vec3 vW;
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
@@ -31,6 +31,7 @@ vec2 ripple(vec2 xz){
 }
 void main(){
   vec2 xz = vW.xz, huv = landUV(xz);
+  vec2 at = xz + uSea;   /* where it is in the world: a ship at sea is kept near the middle of the numbers, and the ripples stay where they were (game/crossing.js; Session 3789) */
   float inb = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);
   float ground = mix(-24.0, texture2D(heightTex, huv).r, inb) - vW.y;   // under the surface drawn, the sea's or a river's
   if (ground > 0.06) discard;
@@ -41,7 +42,7 @@ void main(){
   vec2 o0 = vFlow * ph0 * 4.0, o1 = vFlow * ph1 * 4.0;
   vec2 dn = mix(ripple(xz - o0), ripple(xz - o1 + 17.0), wb) * 0.6;
 #else
-  vec2 dn = ripple(xz) * 0.7;   // a little calmer: the full turn swung the sky's white across the bay in blotches (Session 3531)
+  vec2 dn = ripple(at) * 0.7;   // a little calmer: the full turn swung the sky's white across the bay in blotches (Session 3531)
 #endif
   float dist = length(vW - cameraPosition);
   // rain (render/weather.js): rings spreading where drops land, near the eye only
@@ -88,9 +89,9 @@ void main(){
 #ifdef RIVER
   float fn = mix(texture2D(noiseTex, (xz - o0) * 0.31).a, texture2D(noiseTex, (xz - o1 + 17.0) * 0.31).a, wb);
 #else
-  float fn = texture2D(noiseTex, xz * 0.31 + uTime * vec2(0.02, -0.014)).a;
+  float fn = texture2D(noiseTex, at * 0.31 + uTime * vec2(0.02, -0.014)).a;
 #endif
-  float foam = smoothstep(0.42, 0.0, depth + fn * 0.42 - 0.2 + 0.06 * sin(uTime * 1.4 + xz.x * 0.5 + xz.y * 0.3));
+  float foam = smoothstep(0.42, 0.0, depth + fn * 0.42 - 0.2 + 0.06 * sin(uTime * 1.4 + at.x * 0.5 + at.y * 0.3));
 #ifdef RIVER
   foam *= smoothstep(0.35, 0.75, fn) * 0.6;   // a broken scum at the edge, not a line
 #endif
@@ -102,7 +103,7 @@ void main(){
 
 export class Water {
   constructor(scene, sky) {
-    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank };
+    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() } };
     for (const k in U) u[k] = U[k];
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     const g = new THREE.PlaneGeometry(16000, 16000, 1, 1); g.rotateX(-Math.PI / 2);

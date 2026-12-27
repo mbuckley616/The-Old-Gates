@@ -61,6 +61,14 @@ try {
     G.S.w.flags.ship = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !s.ship.root.parent && !p.deck };
   });
   t.check('the test ship under way and turning carries the player on the plank they stand on, and leaves nothing behind when she goes', deck.on && deck.slid < 0.05 && deck.v > 8 && deck.turned > 0.8 && deck.gone, JSON.stringify(deck));
+  /* leaving the sea for a coast (Session 3789): on her deck, running for the bow, the change of country is one step like any other, and the coast is there */
+  const sea = await page.evaluate(() => {
+    G.jump('sea-arrive'); const s = G.sail, C = G.crossing, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); G.run(2, 1 / 30); s.letGo(); G.run(5, 1 / 30);
+    C.shift(2300 - C.at()[0], 0); C.seat(); let n = 0, slid = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour }; G.step(1 / 30); } const now = at();
+    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast };
+    G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !C.on };
+  });
+  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.05 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
 
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
@@ -854,12 +862,27 @@ try {
     const { MINEHEAD: M, mineAt, mineY } = await import('/src/world/minehead.js'), { BOULDERS: B, bouldersAt, topOf } = await import('/src/world/boulders.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), near = () => of('mine').filter((f) => Math.hypot(f.pos.x - M.x, f.pos.z - M.z) < 30).length; G.noDraw = true;
     G.jump('minehead'); G.noDraw = true; G.run(600, 1 / 30); out.out = [of('mine').length, near()].join();
     G.jump('minehead-home'); G.noDraw = true; G.run(10, 1 / 30); { /* on up to the deck, where they do not see one */ const [mx, mz] = mineAt(-2.4, 0.6); p().pos.set(mx, mineY() + 11.05, mz); } G.run(1350, 1 / 30); out.home = [near(), of('mine').filter((f) => f.ai === 'idle').length, p().hp === p().hpMax].join();
-    G.jump('boulders'); G.noDraw = true; G.run(30, 1 / 30); let least = 99; const [x, z] = bouldersAt(...B.way[0].at); for (let i = 0; i < 120; i++) { G.run(30, 1 / 30); least = Math.min(least, ...of('boulders').map((f) => Math.hypot(f.pos.x - x, f.pos.z - z))); } out.by = least < 9;
+    G.jump('boulders'); G.noDraw = true; G.run(30, 1 / 30); let least = 99, close = 99; const [x, z] = bouldersAt(...B.way[0].at); for (let i = 0; i < 480; i++) { G.run(8, 1 / 30); const w = of('boulders'); least = Math.min(least, ...w.map((f) => Math.hypot(f.pos.x - x, f.pos.z - z))); w.forEach((f, n) => w.slice(n + 1).forEach((o) => { close = Math.min(close, f.dist(o)); })); } out.by = least < 9; out.apart = close > 1.7 || close; /* a wolf is that long: none walks through another (his note, 27 Dec 2026; Session 3792) */
     const b = B.way[2], [bx, bz] = bouldersAt(...b.at); { const w = of('boulders')[0]; p().pos.set(w.pos.x + 9, G.Land.heightAt(w.pos.x + 9, w.pos.z) + 0.05, w.pos.z); w.aggro(); } G.run(20, 1 / 30); out.up = of('boulders').some((f) => f.ai === 'fight'); p().pos.set(bx, topOf(b) + 0.05, bz); G.run(420, 1 / 30); out.left = of('boulders').map((f) => f.ai).join(); out.errs = G.errs.length;
     G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
-  t.check('the old mine’s three outlaws are out until somebody is up on its works, then walk home without having seen them; the rockfall’s four wolves pass the way up, and let go of one who is up on a block',
-    field.out === '3,0' && field.home === '3,3,true' && field.by && field.up && field.left === 'idle,idle,idle,idle' && !field.errs, JSON.stringify(field));
+  t.check('the old mine’s three outlaws are out until somebody is up on its works, then walk home without having seen them; the rockfall’s four wolves pass the way up, none through another, and let go of one who is up on a block',
+    field.out === '3,0' && field.home === '3,3,true' && field.by && field.apart === true && field.up && field.left === 'idle,idle,idle,idle' && !field.errs, JSON.stringify(field));
+
+  // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
+  const clicks = await page.evaluate(() => {
+    const was = G.noDraw, out = []; G.noDraw = true;
+    for (const id of ['warden', 'sentinel']) for (const up of [false, true]) {
+      G.jump(id); G.noDraw = true; G.run(100, 1 / 30); const p = G.player, f = G.foes.find((o) => o.type === id && !o.dead); let t = 0, next = 0;
+      for (; t < 90 && !p.dead && !f.dead; t += 1 / 60) {
+        const dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z, near = Math.hypot(dx, dz) - f.radius - p.radius < 1.2; G.cam.yaw = Math.atan2(-dx, -dz); G.hold('forward', !up || !near);
+        if ((near || !up) && t >= next) { next = t + 0.2; G.tap('attack'); } else G.step(1 / 60);
+      }
+      G.hold('forward', false); out.push(id + (p.dead && !f.dead ? ' wins' : ' at ' + Math.round(f.hp)));
+    }
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out.join();
+  });
+  t.check('one who only clicks loses to the Warden and to the sentinel, whether they swing all the way in or walk up first', clicks === 'warden wins,warden wins,sentinel wins,sentinel wins', clicks);
 
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
@@ -1022,21 +1045,21 @@ try {
     && feast.over === 'after,gone,yes,true,true,true,sits sky q count leave goes,true,' && feast.shown === 'sky want list watch then leave goes' && feast.struck === 'watch,true,true,false,true,true,true' && feast.first === '7. Got breakfast. Came back anyway.' && feast.woke === 'wake,true,true,true,false,8. Got breakfast. Came back anyway.' && feast.again === '9. Got breakfast. Came back anyway.'
     && feast.back === 'after,true,9' && feast.watched === 'true,near,true,true,true' && feast.late && feast.away === 'false,false,1,false,false' && feast.gone === 'false,false,0,,false,false,0', JSON.stringify(feast));
 
-  /* the crypt (Session 3275; docs/story/the-crypt.md): its five rooms can be walked from the stair's foot to the door with
-     one jump at the gap and one at the ledge; nobody stands in its rock; and the door is pushed open onto the hill */
+  /* the crypt (Session 3275; docs/story/the-crypt.md): its rooms can be walked from the stair's foot to the door with
+     one jump at the gap and one at the ledge, once what is shut is open (Session 3785: the check after the fight's is of that); nobody stands in its rock; and the door is pushed open onto the hill */
   const cr = await page.evaluate(async () => {
     /* you rise through your own eyes (Session 3293): the view is your head's and your body is not drawn until you stand, and then it is given back */
     G.jump('crypt-slab'); G.run(150, 1 / 30); const p = G.player, rising = [G.control, !!p.hidden, !!G.cam.cut, G.camera.position.y < 1.2].join(); G.run(190, 1 / 30); const out = { woke: [G.zone, G.control, !G.cinematic, p.grounded].join() + ' ' + rising + ' ' + [!!p.hidden, !!G.cam.cut].join() };
-    /* the walk is of the rooms: the three dead are down for it (their fight is the check after the next) */
+    /* the walk is of the rooms: the dead are down for it, and what is shut stands open */
     const { spawnFoes } = await import('/src/actors/foes.js');
-    G.jump('crypt-stair'); for (let i = 0; i < 3; i++) G.S.w.dead['crypt:' + i] = true; spawnFoes(); G.run(60, 1 / 30); G.cam.yaw = 0; p.yaw = 0; G.hold('forward', true); let rock = 0;
-    for (let i = 0; i < 1500 && p.pos.z > -75.6; i++) {
-      G.cam.yaw = p.pos.z < -50 && p.pos.z > -53.5 ? Math.atan2(p.pos.x - 3.4, 2) : Math.atan2(p.pos.x, 3);   /* down the middle, and round the low wall by its east end */
+    G.jump('crypt-stair'); for (let i = 0; i < 7; i++) G.S.w.dead['crypt:' + i] = true; G.S.w.flags.crypt_grille = G.S.w.flags.crypt_shrine = true; spawnFoes(); G.run(60, 1 / 30); G.cam.yaw = 0; p.yaw = 0; G.hold('forward', true); let rock = 0;
+    for (let i = 0; i < 2200 && p.pos.z > -127.6; i++) {
+      G.cam.yaw = p.pos.z < -50 && p.pos.z > -53.5 ? Math.atan2(p.pos.x - 3.4, 2) : p.pos.z < -71 && p.pos.z > -77 ? Math.atan2(p.pos.x - 1.7, 2) : Math.atan2(p.pos.x, 3);   /* down the middle, round the low wall by its east end and round the wayshrine */
       if (p.grounded && ((p.pos.z < -13.0 && p.pos.z > -13.4) || (p.pos.z < -18.2 && p.pos.z > -18.7 && p.pos.y < 1.5))) G.tap('jump');
       G.run(1, 1 / 30); if (G.Zones.crypt.groundAt(p.pos.x, p.pos.z, 1e9) > 30) rock++;
     }
     G.hold('forward', false); G.run(70, 1 / 30);
-    out.door = [Math.round(p.pos.y), p.pos.z < -75, G.prompt && G.prompt.label, rock, p.hp === p.hpMax].join();
+    out.door = [Math.round(p.pos.y), p.pos.z < -127, G.prompt && G.prompt.label, rock, p.hp === p.hpMax].join();
     G.tap('interact'); G.run(220, 1 / 30);
     out.hill = [G.zone, Math.round(p.pos.x), Math.round(p.pos.z), G.control, !!G.S.w.flags.crypt_left, G.sky.dome.visible, G.crypt.group.visible].join();
     /* what is in it (Session 3276): the chest's gifts, the box's torch and the box nothing points at; and the one line at
@@ -1072,6 +1095,7 @@ try {
     'crannog:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
+    'crypt-ledge:bound',
     'crypt-niche:plain',
     'crypt:plain',
     'den:bound',
@@ -1120,14 +1144,14 @@ try {
   ].join(',');
   t.check('the crypt: a line at the foot of the screen names the key for what is wanted and goes when it is done; what the chest, the box and the hidden box hold is thrown out, lies on the floor as the world’s, and is yours when you walk to it; and each chest in the game is the kind its best thing makes it',
     cr.lines.join('|') === 'MouseLook around|W A S DWalk' && cr.things.join('|') === ' 0|Open the chest|leather_cap1,bread2 12|IOpen your pack and put the cap on|-|Open the box|Open the box|leather_cap1,bread2,torch1,yarrow2 24'
-    && cr.fell === 'leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 6 | 6 true'
+    && cr.fell === 'crypt_key1,leather_cap1,bread2,gold5,gold5,gold1,gold1 |  0 | W A S DWalk to what fell out to pick it up | 7 | 7 true'
     && cr.kinds === KINDS, JSON.stringify([cr.lines, cr.things, cr.fell, cr.kinds]));
 
   /* the fight (Session 3278): the first of the dead is beyond the low wall and walks round it; when it is down, and
      down for good, the other two are let in and come looking */
   const fi = await page.evaluate(() => {
     G.jump('crypt-hall'); G.run(30, 1 / 30); const p = G.player, f = G.foes.find((x) => x.id === 'crypt:0'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), out = {};
-    out.first = [G.foes.filter((x) => x.zone === 'crypt').length, f.hpMax, f.power, f.pos.z < -52].join();
+    out.first = [G.foes.filter((x) => x.zone === 'crypt' && x.pos.z > -70).length, f.hpMax, f.power, f.pos.z < -52].join();
     p.pos.set(0, 3.6, -46.5); G.cam.yaw = 0; let balked = false, i = 0;
     for (; i < 900 && f.dist(p) > 2.6; i++) { G.run(1, 1 / 30); balked = balked || f.balked || f.ai === 'return'; }
     out.round = [i < 900, balked, f.pos.z > -52, T(), p.hp === p.hpMax].join();
@@ -1137,6 +1161,28 @@ try {
   });
   t.check('the crypt’s fight: one of the dead, at half health and half harm, walks round the low wall to you; when it is down the other two come',
     fi.first === '1,31,5.5,true' && fi.round === 'true,false,true,TabLock on,true' && fi.next === 'true,true,2', JSON.stringify(fi));
+
+  /* the crypt cannot be left without a chest opened and a rest taken (Session 3785; his word, 27 Dec 2026). The grille and the
+     stone door each hold a body that runs at them; the key is in the chest, opens the one and is gone; the rest opens the other
+     and is where you wake if you fall beyond it; and the way out gives back the hill's wayshrine */
+  const shut = await page.evaluate(async () => {
+    const p = G.player, was = G.noDraw, out = {}, wait = () => new Promise((r) => setTimeout(r, 0)), has = () => G.S.c.inv.some((q) => q[0] === 'crypt_key'); G.noDraw = true;
+    const T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), run = (x, z, n = 90) => { G.cam.yaw = p.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); G.hold('forward', true); for (let i = 0; i < n; i++) { G.cam.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); if (i % 15 === 5) G.tap('jump'); G.run(1, 1 / 30); } G.hold('forward', false); G.run(8, 1 / 30); };
+    G.jump('crypt-chest'); G.run(40, 1 / 30); out.told = T(); run(0, -45); const at = p.pos.z; out.grille = [at > -37.3, G.prompt && G.prompt.label].join(); G.tap('interact'); G.run(6, 1 / 30); out.locked = !!G.S.w.flags.crypt_grille;
+    p.pos.set(2.3, 3, -33); G.run(10, 1 / 30); G.tap('interact'); G.run(70, 1 / 30); G.Drops.gather(); G.run(4, 1 / 30); out.key = [has(), T()].join();
+    p.pos.set(0, 3, -36); G.run(10, 1 / 30); out.offer = G.prompt && G.prompt.label; G.tap('interact'); G.run(90, 1 / 30); out.open = [!!G.S.w.flags.crypt_grille, has()].join(); run(0, -45, 60); out.through = p.pos.z < -39;
+    G.jump('crypt-rest'); G.run(40, 1 / 30); const hurt = [Math.round(p.hp), p.flasks].join(); p.pos.set(0, 3.6, -78.4); G.run(4, 1 / 30); out.rest = T(); run(0, -86); out.slab = p.pos.z > -80.4;
+    p.pos.set(0, 3.6, -73.2); G.run(10, 1 / 30); out.light = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, 1 / 30); await wait(); G.run(150, 1 / 30); out.rested = [hurt, p.hp === p.hpMax, p.flasks === p.flaskMax, G.rest.on, G.S.w.restAt, !!G.S.w.flags.crypt_shrine, G.rest.options().some((o) => o.id === 'time' || o.id === 'travel')].join(); G.rest.leave(); G.run(30, 1 / 30);
+    p.pos.set(0, 3.6, -78.4); run(0, -86, 40); out.past = p.pos.z < -80.6; p.sneak = false;
+    p.pos.set(0, 3.6, -105); p.hp = 0; p.onDie(null); /* (asked for before the death's page opens at 2.8 s: left open, it hides every later check's prompts) */ for (let i = 0; i < 300 && (p.dead || !G.control); i++) { G.run(1, 1 / 30); if (i === 60) G.emit('respawn'); await wait(); } out.woke = [G.zone, p.dead, Math.round(p.pos.x), Math.round(p.pos.z), p.hp === p.hpMax, !!G.S.w.dead['crypt:0'], !!G.panelOpen].join();
+    /* the two at prayer: crouched behind each nobody stirs, and upright they rise */
+    G.jump('crypt-quiet'); G.run(20, 1 / 30); const up = () => G.foes.filter((f) => /^crypt:[34]$/.test(f.id) && f.ai === 'fight').length; p.sneak = true;
+    for (const [x, z] of [[2.2, -86], [2.2, -93.5], [0, -95], [-2.2, -96.2], [-2.2, -99.5]]) { let n = 0; while (Math.hypot(p.pos.x - x, p.pos.z - z) > 0.4 && n++ < 400) { G.cam.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); G.hold('forward', true); G.run(1, 1 / 30); } } G.hold('forward', false); out.quiet = [p.sneak, up(), Math.round(p.pos.z)].join(); p.sneak = false; p.pos.set(0, 3.6, -90); G.run(40, 1 / 30); out.loud = up();
+    G.jump('crypt-door'); G.run(20, 1 / 30); p.pos.set(0, 6, -127.4); G.run(10, 1 / 30); G.tap('interact'); G.run(220, 1 / 30); out.hill = [G.zone, G.S.w.restAt].join(); out.errs = G.errs.length; G.noDraw = was; return out;
+  });
+  t.check('the crypt is not left without a chest and a rest: the grille holds you and says it is locked, its key is in the chest and is used up; the stone door holds you until you have rested, healed and with a full flask; one who falls past it wakes at the shrine; two at prayer are crept past or roused; and the way out gives back the hill’s wayshrine',
+    shut.told === 'The way on is locked. Look in the chest' && shut.grille === 'true,Try the grille' && !shut.locked && /^true/.test(shut.key) && !/locked/.test(shut.key) && shut.offer === 'Unlock the grille' && shut.open === 'true,false' && shut.through
+    && /^ERest here/.test(shut.rest) && shut.slab && shut.light === 'Light the wayshrine' && shut.rested === '42,1,true,true,true,shrine:first,true,false' && shut.past && shut.woke === 'crypt,false,0,-73,true,true,false' && shut.quiet === 'true,0,-99' && shut.loud > 0 && shut.hill === 'vale,crypt' && shut.errs === 0, JSON.stringify(shut));
 
   /* the packs that roam (backlog 1.14; Session 3347): where the hour has them, in sight of one who comes near and moved on
      when nobody is; and the one that leads gives up all its kind can */
@@ -1899,7 +1945,7 @@ try {
   });
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
-    && fills.hand === '12 bread2,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+    && fills.hand === '12 bread2,crypt_key1,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */

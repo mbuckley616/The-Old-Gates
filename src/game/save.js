@@ -104,6 +104,17 @@ const STEPS = {
       let n = 0; if (plain(w.stores)) for (const id in w.stores) if (Array.isArray(w.stores[id])) w.stores[id] = w.stores[id].filter((q) => !(Array.isArray(q) && q[0] === 'draught' && (n += Math.max(0, +q[1] || 0), true)));
       if (n) w.owed = (+w.owed || 0) + 18 * n; return w;
     },
+    /* 3 to 4 (Session 3785): three rooms were built into the crypt between its long hall and its last stair, which stands 52 m
+       further north for them. One saved in the crypt before that has its grille open (its chest may be open already, with no key
+       in it); and one who was past the hall is on the same step of the stair, with the rooms between behind them: the stone door
+       down and what waits there put down. The four rooms before are where they were. (Numbers written out, not read) */
+    (w) => {
+      if (w.zone !== 'crypt') return w;
+      if (!plain(w.flags)) w.flags = {}; w.flags.crypt_grille = true;
+      if (Array.isArray(w.drops)) for (const d of w.drops) if (d && d.zone === 'crypt' && d.z <= -66) d.z -= 52;
+      if (Number.isFinite(w.z) && w.z <= -66) { w.z -= 52; w.flags.crypt_shrine = true; if (!plain(w.dead)) w.dead = {}; for (const i of [3, 4, 5, 6]) w.dead['crypt:' + i] = true; }
+      return w;
+    },
   ],
 };
 const WHY = {
