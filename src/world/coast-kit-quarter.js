@@ -4,6 +4,7 @@
    After Ironhaven's (world/ironhaven-kit.js), with these differences: a side or a back that looks onto a street is a front;
    a villa's plot holds its garden; and what is near is drawn a block at a time as the player comes to it, and let go again
    behind them, so 600 houses cost the start of the region nothing but their far shapes */
+import { drain } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { Pen, wallMaterial, farMaterial } from './coast-kit-mat.js';
@@ -38,7 +39,8 @@ function overlap(A, B, slack = 0.06) {
 const rollRoof = (W, r) => { const w = { ...W, flat: (W.flat || 0) + (W.mansard || 0) }; let t = 0; for (const k of ROOFS) t += w[k] || 0; let v = r * t; for (const k of ROOFS) { v -= w[k] || 0; if (v <= 0) return k; } return 'side'; };
 
 /* ---------------- the rule that lays a quarter out ---------------- */
-export function layQuarter(def) {
+export const layQuarter = (def) => drain(quarterSteps(def));
+export function* quarterSteps(def) {
   const ground = def.ground || ((x, z) => Land.heightAt(x, z)), base = hashStr('coast:' + def.id), plots = [], grid = new Map(), CELL = 24, keeps = def.keep || [];
   const streets = (def.streets || []).map((s) => { const look = REGISTERS[s.look || def.look] ? s.look || def.look : 'avenue'; return { sides: 'both', ...REGISTERS[look], ...s, look, reg: REGISTERS[look] }; });
   const inside = (x, z) => {
@@ -56,10 +58,10 @@ export function layQuarter(def) {
   };
   const put = (p) => { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(p); plots.push(p); };
 
-  streets.forEach((s, si) => {
+  for (const [si, s] of streets.entries()) {
     for (const side of s.sides === 'both' ? [-1, 1] : [s.sides === 'left' ? -1 : 1]) for (let seg = 0; seg < s.pts.length - 1; seg++) {
       const A = s.pts[seg], B = s.pts[seg + 1], len = Math.hypot(B[0] - A[0], B[1] - A[1]), tx = (B[0] - A[0]) / len, tz = (B[1] - A[1]) / len, nx = side * -tz, nz = side * tx, yaw = Math.atan2(-nx, -nz), cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const r = stream(mix32(base, si * 131 + seg * 7 + (side > 0 ? 1 : 0))), arc = s.arcade === 'wide' ? s.wide >= 20 : s.arcade; let at = 0, idx = 0, prev = null, run = lerp(s.storeys[0], s.storeys[1], r()), roll = null;
+      yield; const r = stream(mix32(base, si * 131 + seg * 7 + (side > 0 ? 1 : 0))), arc = s.arcade === 'wide' ? s.wide >= 20 : s.arcade; let at = 0, idx = 0, prev = null, run = lerp(s.storeys[0], s.storeys[1], r()), roll = null;
       /* a plot is the house and, for a villa, its garden: `gl` and `gr` at its sides (as it looks out), `front` before it */
       const lot = (w, R) => {
         const y = s.yard, gl = y ? 1.0 + R.gl * 1.5 : 0, gr = y ? 1.0 + R.gr * 1.5 : 0, front = y ? lerp(y[0], y[1], R.f) : 0, hw = w - gl - gr, set = arc ? 0 : R.set, d = R.d, u = side < 0 ? at + gl + hw / 2 : at + gr + hw / 2, off = s.wide / 2 + set + front + d / 2;
@@ -75,27 +77,28 @@ export function layQuarter(def) {
         p.prev = prev; if (prev) prev.next = p; put(p); prev = p; idx++; at += p.lot; if (roll.gap < s.gap && !p.arcade) { at += 1.4 + roll.alley * 1.4; prev = null; } roll = null;
       }
     }
-  });
+  }
   /* each plot's floor, then its sheet, then who stands against whom */
-  const houses = plots.map((p) => {
+  const houses = []; for (const p of plots) { if (!(houses.length & 15)) yield; houses.push(((p) => {
     const L = p.side < 0 ? p.prev : p.next, R = p.side < 0 ? p.next : p.prev, floor = Math.max(...p.f.map((q) => ground(q[0], q[1]))) + (p.arcade ? 0.16 : UP[p.look]), w = p.look === 'hill' || p.gl > 0, a = p.w / 2, b = p.d / 2, out = (q, v) => onStreet(p.x + p.cs * q + p.sn * v, p.z - p.sn * q + p.cs * v);
     const dress = { L: !L && out(-a - p.gl - 2.5, b - 2), R: !R && out(a + p.gr + 2.5, b - 2), B: out(0, -b - 2.5) };
     const h = plan({ w: p.w, d: p.d, storeys: p.storeys, roof: p.roof, look: p.look, shop: p.shop, stair: p.stair, arcade: p.arcade, dress, party: w ? {} : { left: L ? true : null, right: R ? true : null }, yard: p.front ? { front: p.front, left: p.gl, right: p.gr, wallL: true, wallR: !R, high: 1.9 } : null, seed: p.seed }, { x: p.x, z: p.z, yaw: p.yaw, floor, low: p.low, ground });
     h.plot = p; p.h = h; h.id = def.id + ':' + p.street + ':' + p.seg + (p.side < 0 ? 'l' : 'r') + ':' + p.i; return h;
-  });
+  })(p)); }
   for (const h of houses) { const p = h.plot, L = p.side < 0 ? p.prev : p.next, R = p.side < 0 ? p.next : p.prev; if (h.pl) h.pl = { h: L.h, off: L.set - p.set }; if (h.pr) h.pr = { h: R.h, off: R.set - p.set }; }
   /* washing across a narrow street, from a house's window to one over the way, above anybody's head */
   for (const h of houses) { const p = h.plot; if (!p.wash || h.n < 2) continue; const s = streets[p.street], k = 1 + (h.seed & 1) % (h.n - 1), y = h.sy[k] + 1.6, x = ((h.seed >>> 4) % 100 / 100 - 0.5) * (h.w - 1.6), z = h.zf + h.zs[k]; if (y < 3.6 || s.wide > 8) continue;
     for (const o of houses) { if (o === h || Math.abs(o.x - h.x) + Math.abs(o.z - h.z) > 40) continue; const wx = h.x + x * h.cs + (h.zf + s.wide + 0.6) * h.sn, wz = h.z - x * h.sn + (h.zf + s.wide + 0.6) * h.cs, dx = wx - o.x, dz = wz - o.z, lx = dx * o.cs - dz * o.sn, lz = dx * o.sn + dz * o.cs; if (Math.abs(lx) > o.w / 2 - 0.4 || lz < 0 || lz > o.zf + 1 || o.cs * h.cs + o.sn * h.sn > -0.7) continue;
       let j = -1; for (let q = 1; q < o.n; q++) if (h.F + y > o.F + o.sy[q] + 0.5 && h.F + y < o.F + o.sy[q + 1] - 0.2) j = q; if (j < 0) continue; const oz = o.zf + o.zs[j], ex = o.x + lx * o.cs + oz * o.sn - h.x, ez = o.z - lx * o.sn + oz * o.cs - h.z; h.line = { x0: x, z0: z, y0: y, x1: ex * h.cs - ez * h.sn, z1: ex * h.sn + ez * h.cs, y1: y }; break; } }
-  return standing(houses, def.id, def.block);
+  yield; return yield* standingSteps(houses, def.id, def.block);
 }
 
 /* ---------------- a quarter of sheets: its shapes, what is solid of it, its switch ---------------- */
-export function standing(houses, id, block = 56) {
+export const standing = (houses, id, block) => drain(standingSteps(houses, id, block));
+function* standingSteps(houses, id, block = 56) {
   const by = new Map(), blocks = [], Fb = new Pen(true, 1 << 13); for (const h of houses) { const k = Math.floor(h.x / block) + ',' + Math.floor(h.z / block); if (!by.has(k)) by.set(k, []); by.get(k).push(h); }
-  for (const list of by.values()) { const b = { f0: Fb.mark(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, near: false, houses: list.length, list, mesh: null, pen: null, done: 0 }; for (const h of list) { far(Fb, h); const r = Math.hypot(h.w, h.d) / 2; b.x0 = Math.min(b.x0, h.x - r); b.x1 = Math.max(b.x1, h.x + r); b.z0 = Math.min(b.z0, h.z - r); b.z1 = Math.max(b.z1, h.z + r); } b.f1 = Fb.mark(); blocks.push(b); }
-  const D = { id, houses, blocks, tris: { near: 0, far: Fb.ni / 3 }, mode: 'auto', group: null, handles: null, lit: [] };
+  for (const list of by.values()) { const b = { f0: Fb.mark(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, near: false, houses: list.length, list, mesh: null, pen: null, done: 0 }; yield; for (const h of list) { far(Fb, h); const r = Math.hypot(h.w, h.d) / 2; b.x0 = Math.min(b.x0, h.x - r); b.x1 = Math.max(b.x1, h.x + r); b.z0 = Math.min(b.z0, h.z - r); b.z1 = Math.max(b.z1, h.z + r); } b.f1 = Fb.mark(); blocks.push(b); }
+  yield; const D = { id, houses, blocks, tris: { near: 0, far: Fb.ni / 3 }, mode: 'auto', group: null, handles: null, lit: [] };
   D.near = new THREE.Group(); D.near.name = 'coast:kit:' + id + ':near'; D.near.matrixAutoUpdate = false; D.far = new THREE.Mesh(Fb.geometry(), [farMaterial()]); D.far.name = 'coast:kit:' + id + ':far'; D.far.matrixAutoUpdate = false; D.far.receiveShadow = true; D.bytes = bytesOf(D.far.geometry);
   D.box = blocks.reduce((a, b) => [Math.min(a[0], b.x0), Math.max(a[1], b.x1), Math.min(a[2], b.z0), Math.max(a[3], b.z1)], [1e9, -1e9, 1e9, -1e9]);
   for (const h of houses) if (h.lampAt) { const [x, y, z] = h.lampAt, lz = h.zf + z - 0.1; D.lit.push([h.x + x * h.cs + lz * h.sn, h.F + y - 0.35, h.z - x * h.sn + lz * h.cs, 1, 0.62, 0.28, h.great ? 11 : 8]); }
@@ -121,7 +124,7 @@ export function standing(houses, id, block = 56) {
   /* what is solid: boxes in the zone's own grid, and a floor over the whole quarter for each layer of what one can stand on
      (`solids`, coast-kit-house.js), since a floor answers with one height at a place */
   const TC = 8, layers = [];
-  for (const h of houses) { const S = (h.solid = solids(h)); for (const t of S.tops) { t.h = h; const M = layers[t.k] || (layers[t.k] = new Map()), wx = h.x + t.lx * h.cs + t.lz * h.sn, wz = h.z - t.lx * h.sn + t.lz * h.cs, r = Math.hypot(t.hx, t.hz); for (let j = Math.floor((wz - r) / TC); j <= Math.floor((wz + r) / TC); j++) for (let i = Math.floor((wx - r) / TC); i <= Math.floor((wx + r) / TC); i++) { const k = i * 4096 + j; let a = M.get(k); if (!a) M.set(k, (a = [])); a.push(t); } } }
+  yield; let done = 0; for (const h of houses) { if (!(++done & 31)) yield; const S = (h.solid = solids(h)); for (const t of S.tops) { t.h = h; const M = layers[t.k] || (layers[t.k] = new Map()), wx = h.x + t.lx * h.cs + t.lz * h.sn, wz = h.z - t.lx * h.sn + t.lz * h.cs, r = Math.hypot(t.hx, t.hz); for (let j = Math.floor((wz - r) / TC); j <= Math.floor((wz + r) / TC); j++) for (let i = Math.floor((wx - r) / TC); i <= Math.floor((wx + r) / TC); i++) { const k = i * 4096 + j; let a = M.get(k); if (!a) M.set(k, (a = [])); a.push(t); } } }
   const topAt = (M, x, z) => { const a = M.get(Math.floor(x / TC) * 4096 + Math.floor(z / TC)); if (!a) return -Infinity; let y = -Infinity; for (const t of a) { const h = t.h, dx = x - h.x, dz = z - h.z, lx = dx * h.cs - dz * h.sn, lz = dx * h.sn + dz * h.cs; if (Math.abs(lx - t.lx) > t.hx || Math.abs(lz - t.lz) > t.hz) continue; const v = t.y(lx, lz); if (v > y) y = v; } return y; };
   D.roofAt = (x, z) => (layers[0] ? topAt(layers[0], x, z) : -Infinity);
   D.solid = (zone) => {

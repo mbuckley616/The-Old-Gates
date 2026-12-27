@@ -145,7 +145,7 @@ export class Pal {
     for (const h of hs) {
       const l = h.c - h.w / 2, r = h.c + h.w / 2, rise = h.rise === undefined ? h.w / 2 : h.rise; H(a, l, y0, top); a = r;
       const b0 = val(h.y0, l), b1 = val(h.y0, r); if (Math.abs(b0 - b1) < 0.01) H(l, r, y0, b0); else for (let i = 0; i < 4; i++) H(l + (h.w * i) / 4, l + (h.w * (i + 1)) / 4, y0, Math.min(b0, b1) + Math.abs(b1 - b0) * (b1 > b0 ? i : 3 - i) / 4);
-      if (!rise) H(l, r, h.y1, top); else { const p = this.curve(h, 10); for (let i = 0; i < 10; i++) H(p[i][0], p[i + 1][0], (p[i][1] + p[i + 1][1]) / 2, top); }
+      if (!rise) H(l, r, h.y1, top); else { const m = Math.min(30, Math.max(10, 2 * Math.ceil(h.w / 2))), p = this.curve(h, m); for (let i = 0; i < m; i++) H(p[i][0], p[i + 1][0], (p[i][1] + p[i + 1][1]) / 2, top); }
     }
     H(a, a1 + (o.wide || 0), y0, top); return this;
   }

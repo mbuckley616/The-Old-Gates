@@ -1,5 +1,5 @@
 /* The Vault of the Tide: the tide takes you home (Session 3656). The last carving read, the water comes in and lifts whoever stands
-   there from the lowest floor to the quay, past everything they did: slowly round the hall by the east, behind the giant's back and up
+   there from the lowest floor to the quay, past everything they did: slowly round the hall by the east, before the great gate's face and behind the giant's back and up
    beside its shoulder, and it sets them down on the stair by the quay. It is a current and no more (`pull`, asked by the zone's own
    `flow`): one who swims has it only half as strong, and one who climbs out is let go. The view comes round with it until a hand is
    laid on it. A light goes along under you. Nothing of it is saved: load in the middle, and the water still brings you up. */
@@ -16,7 +16,7 @@ export const home = { on: false, view: false, k: 0, t: 0 };
    the giant's arms and the rim */
 const A0 = Math.atan2(D.x, -D.z), R0 = Math.hypot(D.x, D.z), LAND = (() => { let s = 0; while (rimY(s) > 57.2) s += 0.25; return s; })(), A1 = RIM0 + LAND / RIMR;
 export function way(L) {
-  const u = clamp((L - 6) / 49, 0, 1), e = u * u * (3 - 2 * u), a = lerp(A0, A1, e), last = clamp((L - 50) / 7, 0, 1); return at(a, lerp(lerp(R0, 47, Math.min(1, u * 2.2)), 60.6, last * last));
+  const u = clamp((L - 6) / 49, 0, 1), e = u * u * (3 - 2 * u), a = lerp(A0, A1, e), last = clamp((L - 50) / 7, 0, 1); return at(a, lerp(lerp(R0, 40, Math.min(1, u * 2.2)), 60.6, last * last));
 }
 export function setOff() { home.on = true; home.view = true; home.k = 0; home.t = 0; }
 export function pull(p) {

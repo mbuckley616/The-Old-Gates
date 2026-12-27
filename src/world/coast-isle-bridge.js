@@ -103,10 +103,10 @@ const there = (c, l, z) => { const r = rowAt(c, l); if (!r) return false; for (c
 /* is any of a stretch bare on a side of it */
 const bare = (c, l, p, q) => { for (let i = 0; i < 5; i++) if (!there(c, l, p + (q - p) * (i + 0.5) / 5)) return true; return false; };
 
-function wall(M) {
-  M.at(X0, 0, 0, 0); let k = 0;
+function* wall(M) {
+  M.at(X0, 0, 0, 0); let k = 0, n = 0;
   for (const row of cells()) {
-    const { c, l } = row, x0 = LX[l], x1 = LX[l + 1];
+    if (!(++n % 24)) yield; const { c, l } = row, x0 = LX[l], x1 = LX[l + 1];
     row.forEach(([p, q, y0, y1], i) => {
       M.tone(k = (k * 7 + 3 + i) % 991); const a = row[i - 1], b = row[i + 1], d = 0.05 + 0.1 * N(l + i, c * 1.3, 3), deep = 0.09, top = y1 >= D - 0.01 && Math.abs(y1 - D) < 0.01 ? 0.05 : 0.09;
       if (y1 < FOOT + 1.6) return;                           // under the river's bed
@@ -216,11 +216,11 @@ function growth(M, zone) {
   for (const [x, y, z, s, w, l] of [[-3, D, -146, 1, 4, 5], [3.4, Y[cT + 1], -64, -1, 3, 4], [2, Y[cD - 4], -32.5, -1, 5, 6], [-4, Y[cT + 6], -54, 1, 4, 8]]) ivy(X0 + x, y, z, s, false, w, l);
 }
 
-const paint = (M) => { wall(M); arches(M); beaks(M); LOOSE.forEach((b, i) => { M.tone(i * 7 + 2); M.block(...b); }); return M; };
-export function buildBridge(g, zone) {
-  const near = paint(new Old(3706, true)), far = paint(new Old(3706, false)); growth(near, zone);
+const paint = function* (M) { yield* wall(M); yield; arches(M); yield; beaks(M); yield; LOOSE.forEach((b, i) => { M.tone(i * 7 + 2); M.block(...b); }); return M; };
+export function* buildBridge(g, zone) {
+  const near = yield* paint(new Old(3706, true)), far = yield* paint(new Old(3706, false)); yield; growth(near, zone); yield;
   nearFar(g, 'coast:isle:bridge', [X0, D / 2, -70], near.mesh('coast:isle:bridge:near'), far.mesh('coast:isle:bridge:far'), SPAN.far);
-  wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
+  yield; wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
 }
 
 /* ---- the ground at its north end: a green ramp up to the deck, as wide as the road and a little, its sides to be walked;

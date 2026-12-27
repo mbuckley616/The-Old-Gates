@@ -24,6 +24,7 @@ import { WHITE } from './coast-quarry-pit.js';
 import { beam } from './coast-quarry-works.js';
 import { STILLS } from '../actors/player.js';
 import { DOOR, MOUTH, F } from './coast-quarry-plan.js';
+import { pair, ring } from './coast-quarry-door.js';
 
 export const ID = 'coast-tunnel', OPEN = 'coast:tunnel:open';
 export const RUN = [[-18, -82], [-94, -158], [-170, -234]], SLIP = 8, LONG = 64, FLOOR = -4.4, FULL = -0.7, CROWN = -0.55, HW = 2.5, LW = 6, HIGH = 6.4;
@@ -54,7 +55,7 @@ const arches = [];
 function eyeRay(...a) { for (const q of arches) q.dead = true; const d = Zone.prototype.ray.apply(this, a); for (const q of arches) q.dead = false; return d; }
 
 /* ---- drawn ---- */
-const wheels = []; let water = [], foam = 0, taken = false;
+let bar = null; const wheels = []; let water = [], foam = 0, taken = false;
 function build(g, zone) {
   const M = new Mesher(37280), A = new Mesher(37281), R = rng('coast:tunnel'), tone = () => WHITE[Math.floor(R() * 6)], out = { spots: [], glows: [], chests: [] }, WET = 0x908d7e;
   const two = (a, b, c, d, k0 = 1, k1 = 1) => M.quad(a, b, c, d, k0, k0, k1, k1);
@@ -107,7 +108,8 @@ function build(g, zone) {
     const up = (z) => (Math.abs(z - z0) < Math.abs(z1 - z0) ? y1 * Math.abs(z - z0) / Math.abs(z1 - z0) : y1) + 4.4; for (const [p, q] of [[z0, z1], [z1, e]]) { M.ink(tone(), SURF.stone, 0.05); const A = [-w, up(p), p], B = [w, up(p), p], C = [w, up(q), q], D = [-w, up(q), q]; q < p ? M.quad(B, A, D, C, 0.7, 0.7, 0.7, 0.7) : M.quad(A, B, C, D, 0.7, 0.7, 0.7, 0.7); }
     /* the wall the stairs go through, and the shut door at their head */
     const s = Math.sign(z1 - z0), P = (a, b, c, d) => (s > 0 ? M.quad(b, a, d, c) : M.quad(a, b, c, d)); M.ink(tone(), SURF.stone, 0.05); for (const v of [-1, 1]) { const x0 = Math.min(v * w, v * LW), x1 = Math.max(v * w, v * LW); P([x0, 0, z0], [x1, 0, z0], [x1, HIGH, z0], [x0, HIGH, z0]); zone.box((x0 + x1) / 2, z0 + s * 0.5, (x1 - x0) / 2, 0.5, 0, -1, 9); } P([-w, 4.4, z0], [w, 4.4, z0], [w, HIGH + 0.3, z0], [-w, HIGH + 0.3, z0]);
-    M.ink(tone(), SURF.stone, 0.05); P([-w, y1, e], [w, y1, e], [w, y1 + 4.4, e], [-w, y1 + 4.4, e]); for (let i = 0; i < 9; i++) M.ink(0x4c3e2e, SURF.wood, 0.14).box(-1.4 + i * 0.35, y1 + 1.55, e - s * 0.08, 0.165, 1.55, 0.07); for (const h of [0.5, 2.5]) M.ink(0x3a3733, SURF.plain).box(0, y1 + h, e - s * 0.18, 1.6, 0.08, 0.04); zone.box(0, e + s * 0.4, w, 0.45, 0, -1, y1 + 5); };
+    M.ink(tone(), SURF.stone, 0.05); P([-w, y1, e], [w, y1, e], [w, y1 + 4.4, e], [-w, y1 + 4.4, e]); const o = { x: 0, y: y1, z: e - s * 0.14, s: -s, w: 1.75, sp: 2.2 }; pair(M, null, o, [0, 0]); ring(M, { ...o, s, z: e - s * 0.02, hex: tone });
+    if (z1 < 0) { const N = new Mesher(37282); N.at(0, y1 + 1.55, e - s * 0.36).ink(0x5a4630, SURF.wood, 0.1).box(0, 0, 0, 1.95, 0.11, 0.09); for (const u of [-1.2, 1.2]) N.ink(0x45413b, SURF.plain, 0.05).box(u, -0.06, -s * 0.02, 0.07, 0.17, 0.13); bar = N.mesh('coast:tunnel:bar'); g.add(bar); }   /* the bar across the river's door, until it is lifted */ zone.box(0, e + s * 0.4, w, 0.45, 0, -1, y1 + 5); };
   steps(-4, 8, 8); steps(-250, -260, 5);
   /* the wheels */
   RUN.forEach(([a, b], i) => { for (const dir of [1, -1]) { const x = 3.7 * (dir > 0 ? 1 : -1), z = dir > 0 ? a + 0.6 : b - 0.6, W = new Mesher(37290 + i * 2 + dir), r = 0.85; M.at(x, 0, z).ink(tone(), SURF.stone, 0.05).box(0, 0.5, 0, 0.42, 0.5, 0.34); beam(M, [x, 0, z], [x, 1.5, z], 0.12, 0x4c3e2e); M.at(0, 0, 0);
@@ -135,7 +137,7 @@ const heard = (name, at, vol = 1) => { if (G.sound) G.sound.play(name, at ? { at
 
 /* ---- each frame ---- */
 function tick(p, dt) {
-  if (!p || G.zone !== ID) return; const was = clock; clock += dt;
+  if (!p || G.zone !== ID) return; const was = clock; clock += dt; if (bar) bar.visible = !flag(OPEN);
   runs.forEach((r, i) => { const t = clock - r.at, t0 = was - r.at, mid = { x: 0, y: -3, z: RUN[i][0] - (r.dir > 0 ? 4 : LONG - 4) }; if (t0 <= 0.25 && t > 0.25 && t < 1) heard('qt_drain', mid); if (t0 < T.back - 0.5 && t >= T.back - 0.5 && t < T.back) { heard('qt_flood', mid); if (lenOf(p.pos.z) === i) G.cam.shake(0.25); } });
   /* the water as it stands */
   if (!G.noDraw) { runs.forEach((r, i) => { const moving = clock - r.at < 13; if (!moving && water[i].done) return; water[i].done = !moving; const P = water[i].geometry.attributes.position, C = water[i].geometry.attributes.color, t = clock - r.at, f = (t - T.back) * T.pace; for (let k = 0; k < P.count; k++) { const s = alongOf(i, P.getZ(k)), y = level(i, s), u = r.dir > 0 ? s : LONG - s; P.setY(k, y); const w = t > T.back ? clamp(1 - Math.abs(f - u - 1.5) / 4, 0, 1) : 0; C.setXYZ(k, 1 + w * 9, 1 + w * 9.5, 1 + w * 9.5); } P.needsUpdate = C.needsUpdate = true;

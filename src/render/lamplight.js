@@ -1,4 +1,5 @@
 /* global THREE */
+import { drain } from '../core/util.js';
 // A town's lamps, fires and lit windows as light that falls on things (Session 3567). Michael passed Ironhaven's first
 // pass with "Lamps glow at night but do not light the ground yet".
 /* The game has three real lights, given to the fires nearest the player, and one more costs every material. A city has
@@ -113,10 +114,12 @@ function cast(it, x, z, dx, dz) {   /* how far along a ray from (x, z) it meets 
 }
 /* `own`: the table is made and handed back, and not put in the city's place: a room under the ground that has lights of its own (world/embers-light.js) */
 /* `lay`: a table of another shape than Ironhaven's (`lampLay`) */
-export function lampTable(rows, solid, own, lay = HOME) {
+export const lampTable = (rows, solid, own, lay) => drain(lampSteps(rows, solid, own, lay));
+export function* lampSteps(rows, solid, own, lay = HOME) {
   const S = lay.w, D = new Float32Array(S * lay.h * 4), cells = new Map(), PER = lay.per, WALLS = lay.walls, W7 = lay.wide; if (WALLS + 9 + Math.ceil(lay.maxLights / W7) > lay.h) throw new Error('lamps: the table is too small'); rows = rows.slice(0, lay.maxLights); let great = 0;
   const fan = (N) => { const w = new Float64Array(N * 2); for (let k = 0; k < N; k++) { const a = ((k + 0.5) / N - 0.5) * Math.PI * 2; w[k * 2] = Math.cos(a); w[k * 2 + 1] = Math.sin(a); } return w; }, FAN = [fan(LM.dirs), fan(LM.great)];
-  rows.forEach((l, i) => {
+  for (let i = 0; i < rows.length; i++) {
+    const l = rows[i]; if (!(i & 31)) yield;
     const o = (Math.floor(i / PER) * S + lay.col + (i % PER) * 2) * 4, big = l.reach > 30, N = big ? LM.great : LM.dirs, wall = new Float32Array(N), ways = FAN[+big]; let g = 0;
     if (!l.open && (!big || great < 9)) {
       const list = solid(l.x, l.z, l.reach).filter((q) => q.y0 < l.eye && q.y1 > l.eye && !(q.t === 0 && q.r < 0.45) && !(cast(q, l.x, l.z, 1, 0) <= 0 && cast(q, l.x, l.z, -1, 0) <= 0));
@@ -143,7 +146,8 @@ export function lampTable(rows, solid, own, lay = HOME) {
       if (!seen(x0, z0, d2)) continue;
       const w = 1 - d2 / (R * R), k = j * lay.nx + m; let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push([l.power * w * w / (1 + d2 * 16 / (R * R)), i + 1]);
     }
-  });
+  }
+  yield;
   let over = 0, most = 0, lost = 0, sum = 0;
   for (const [k, a] of cells) { a.sort((p, q) => q[0] - p[0]); most = Math.max(most, a.length); sum += Math.min(a.length, LM.most); if (a.length > LM.most) { over++; lost = Math.max(lost, a[LM.most][0]); } const o = (Math.floor(k / lay.nx) * S + (k % lay.nx)) * 4; for (let n = 0; n < 4; n++) D[o + n] = (a[n * 2] ? a[n * 2][1] : 0) + 4096 * (a[n * 2 + 1] ? a[n * 2 + 1][1] : 0); }
   const t = new THREE.DataTexture(D, S, lay.h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; t.userData.lay = lay; if (own) return { map: t, power: (i) => (Math.floor(i / PER) * S + lay.col + (i % PER) * 2) * 4 + 4 };

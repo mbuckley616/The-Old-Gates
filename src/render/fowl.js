@@ -168,26 +168,27 @@ export function owlGeo() {
   return g;
 }
 
+/* (`K`: other colours and another wing make a gull, a rook or a dove of it: render/perched.js) */
 /* a woodpigeon: plump and grey, a small head, a white patch on the neck with green behind it, a pink breast, a white
    bar across the wing and a dark band at the end of the tail */
-export function pigeonGeo() {
+export function pigeonGeo(K = {}) {
   LIFT = 0.15;
-  const grey = 0x858f99, blue = 0x74819a, pink = 0xa98890, white = 0xf0f0ec, dark = 0x2b2f35, green = 0x3f7a5a, HD = { head: 1 };
+  const { grey = 0x858f99, blue = 0x74819a, pink = 0xa98890, white = 0xf0f0ec, dark = 0x2b2f35, green = 0x3f7a5a, band = dark, bill = 0xd9892c, long = 1, eye = 0xe8d46a, foot = 0xb9504a, span = 0.4, chord = 0.18, tip = dark, bar = white, back = grey } = K, HD = { head: 1 };
   const P = [
     piece(ball(0.078, 0.074, 0.14, 9, 6), grey, mat4(0, 0.15, 0.01, 0.45), mat4(0, 0, 0.01)),
     piece(ball(0.07, 0.064, 0.09, 7, 5), pink, mat4(0, 0.165, -0.055, 0.45), mat4(0, -0.012, -0.06)),
     piece(ball(0.038, 0.05, 0.04, 6, 4), blue, mat4(0, 0.245, -0.085, -0.2), mat4(0, 0.02, -0.13, -H + 0.3)),      // the neck
     piece(ball(0.036, 0.036, 0.044, 7, 5), blue, mat4(0, 0.295, -0.105), mat4(0, 0.032, -0.175), HD),
-    piece(new THREE.ConeGeometry(0.01, 0.04, 4), 0xd9892c, mat4(0, 0.288, -0.162, -H), mat4(0, 0.025, -0.232, -H), HD),
+    piece(new THREE.ConeGeometry(0.01 * Math.sqrt(long), 0.04 * long, 4), bill, mat4(0, 0.288, -0.142 - 0.02 * long, -H), mat4(0, 0.025, -0.212 - 0.02 * long, -H), HD),
     piece(ball(0.05, 0.011, 0.07, 6, 3), grey, mat4(0, 0.095, 0.13, 0.3), mat4(0, 0, 0.17)),                       // the tail, and the dark band at its end
-    piece(ball(0.05, 0.011, 0.035, 6, 3), dark, mat4(0, 0.07, 0.19, 0.3), mat4(0, 0, 0.235)),
+    piece(ball(0.05, 0.011, 0.035, 6, 3), band, mat4(0, 0.07, 0.19, 0.3), mat4(0, 0, 0.235)),
   ];
   for (const sd of [1, -1]) {
-    P.push(piece(ball(0.004, 0.006, 0.006, 4, 3), 0xe8d46a, mat4(sd * 0.03, 0.303, -0.128), mat4(sd * 0.03, 0.04, -0.198), HD));
+    P.push(piece(ball(0.004, 0.006, 0.006, 4, 3), eye, mat4(sd * 0.03, 0.303, -0.128), mat4(sd * 0.03, 0.04, -0.198), HD));
     P.push(piece(ball(0.008, 0.022, 0.028, 5, 3), white, mat4(sd * 0.031, 0.245, -0.09), mat4(sd * 0.034, 0.022, -0.132)));
     P.push(piece(ball(0.008, 0.018, 0.024, 5, 3), green, mat4(sd * 0.029, 0.262, -0.07), mat4(sd * 0.03, 0.035, -0.115)));
-    P.push(piece(rod(0.006, 0.006, 1, 4), 0xb9504a, along([sd * 0.03, 0, 0.02], [sd * 0.03, 0.075, 0.02]), along([sd * 0.02, -0.05, 0.11], [sd * 0.02, -0.05, 0.05]), { leg: { side: sd, hip: 0.075 } }));
-    P.push(...wing(sd, { root: 0.05, span: 0.4, chord: 0.18, y: 0.02, bow: 0.02, cut: 0.5, lead: [0.3, 2], trail: [0.42, 1.6], strips: [[0.42, grey, grey], [0.56, white, grey], [0.8, grey, dark], [1, dark, dark]],
+    P.push(piece(rod(0.006, 0.006, 1, 4), foot, along([sd * 0.03, 0, 0.02], [sd * 0.03, 0.075, 0.02]), along([sd * 0.02, -0.05, 0.11], [sd * 0.02, -0.05, 0.05]), { leg: { side: sd, hip: 0.075 } }));
+    P.push(...wing(sd, { root: 0.05, span, chord, y: 0.02, bow: 0.02, cut: 0.5, lead: [0.3, 2], trail: [0.42, 1.6], strips: [[0.42, back, back], [0.56, bar, back], [0.8, back, tip === dark ? dark : back], [1, tip, tip]],
       rest: { at: [0.072, 0.205, -0.07], along: [0, -0.43, 0.9], chord: [0, -0.9, -0.43], fold: 0.6, deep: 0.52 } }));
   }
   const g = mergeGeos(P); g.userData.pivot = [0, 0, -0.1];

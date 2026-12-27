@@ -11,12 +11,12 @@ export const WHITE = [0xe6dfcd, 0xdfd7c4, 0xeae4d4, 0xdad1bd, 0xe2dac8, 0xddd6c5
 export const arms = (k) => { const d = k * WIDE; return [
   { ax: 'z', at: F.x0 - d, a: F.z0 - d, b: F.z1 + d, s: -1 }, { ax: 'x', at: F.z0 - d, a: F.x0 - d, b: endX(k), s: -1 }, { ax: 'x', at: F.z1 + d, a: F.x0 - d, b: endX(k), s: 1 }]; };
 
-export function buildPit(g, zone) {
+export function* buildPit(g, zone) {
   const R = rng('coast:quarry:pit'), M = new Mesher(3727), L = new Mesher(3728), Q = new Mesher(3729);   /* near, far, and what only near shows */
   for (const m of [M, L, Q]) m.at(0, 0, 0);
   const both = (hex, surf, jit, f) => { M.ink(hex, surf, jit); L.ink(hex, surf, jit); f(M); f(L); };
   for (let k = 0; k < N; k++) {
-    const y1 = top(k), y0 = y1 - STEP;
+    yield; const y1 = top(k), y0 = y1 - STEP;
     arms(k).forEach((w, i) => {
       const put = (u, y, v, hu, hy, hv, m, foot = 0.95) => (w.ax === 'z' ? m.box(w.at + w.s * v, y, u, hv, hy, hu, 0, foot) : m.box(u, y, w.at + w.s * v, hu, hy, hv, 0, foot)), len = w.b - w.a;
       /* the face: great plain bays the whole bench high, one standing a hand before the next. Its drill grooves, picks' marks, beds
