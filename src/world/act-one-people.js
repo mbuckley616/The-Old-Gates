@@ -81,7 +81,7 @@ markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => d
 /* The oldest stone lies thirty-four metres under the ash hall, and a mark on it from up there turned you round at the chimney and sent you
    back the way you came (Session 3761). So the mark is the next place on the one way down, until you stand on the stone's own floor */
 function downTo({ x, y, z }) {
-  if (y < -32) return x > 90.8 || z < -30 ? (z < -34 ? { x: 97.2, z: -34 } : { x: 92.4, z: -0.9 }) /* the long dark, and its door */ : AT.stone;
+  if (y < -32) return x > 90.8 || z < -30 ? (z < -26 ? { x: 97.2, z: -20 } : { x: 89.4, z: -0.9 }) /* the long dark, and its door */ : AT.stone;
   if (x > 66 && z < -30) return { x: 97.2, z: -46 };        /* the stair to the lower floor */
   if (y < -15.5) return { x: 67.5, z: -51 };                /* the dripping room */
   if (z < -6 || y < -2) return { x: 50.4, z: -42 };         /* the long stair */
