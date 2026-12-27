@@ -244,7 +244,10 @@ export function talkFor(id) {
   if (!acting()) return null;
   if (id === 'act_aldwyn') return TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn;
   if (flag('burned')) return TALKS[id] || null;
-  return stirs() && OUT[id] && !S.c.met['stirs:' + id] ? OUT[id] : VILLAGE[id] || null;
+  if (stirs() && OUT[id] && !S.c.met['stirs:' + id]) return OUT[id];
+  return VILLAGE[id] || (id === 'oswin' ? early() : null);
 }
+/* Brother Oswin before the fire: his own talk, ended a line sooner. “It is being edited” is what he has to say after it, and is said once (Session 3799) */
+function early() { const T = TALK.oswin, r = T.nodes.record, end = 'I have it by heart.', n = r[0].indexOf(end); return n < 0 ? T : { ...T, nodes: { ...T.nodes, record: [r[0].slice(0, n + end.length), ...r.slice(1)] } }; }
 /* whether one of the two of the city has anything to say (world/act-one-people.js: one who has not is not offered) */
 export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : !S.c.met.act_brynn || at('order') >= 5);

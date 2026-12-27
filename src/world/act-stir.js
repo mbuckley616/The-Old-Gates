@@ -13,13 +13,13 @@
 import { G, say } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { glowMaterial, glowMesher, glowMesh, GLOW } from './glow.js';
-import { SITES, FOLK } from './layout.js';
+import { SITES, FOLK, HOUSES } from './layout.js';
 import { heightAt } from './land.js';
 import { smooth } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
 import { RATH } from './rath.js';
 import { farmAt } from './farmstead.js';
-import { count } from '../game/state.js';
+import { count, flag } from '../game/state.js';
 import { stage } from '../game/quests.js';
 import { acting, TONGS, SPINE, Steps } from '../game/act-one.js';
 import { addSpot } from '../game/play.js';
@@ -99,7 +99,7 @@ export const Stir = {
   /* break out now */
   burst(k = 1) { st.t = 0; st.k = k; st.heard = false; },
   tick(dt, k0) {
-    errands(); const now = k0, here = now > 0 && G.zone === 'vale'; street(now === 2 && G.zone === 'vale' && !G.burned);
+    errands(dt); const now = k0, here = now > 0 && G.zone === 'vale'; street(now === 2 && G.zone === 'vale' && !G.burned);
     if (!here) { if (col) col.visible = false; U.uStir.value.w = 0; U.uStirNear.value = 0; if (stone && stone.material !== was) own(false); st.dim = 0; st.stage = now; return; }
     col = col || rings(); col.visible = true; if (!stone || stone.material === was) own(true);
     if (now === 2) {
@@ -126,7 +126,7 @@ export const Stir = {
 
 // ---- what the first errands find (Session 3799): Bram's iron in the farm's barn, and the marks in the floor of the ring fort's cellar.
 // Here and not with the farm or the fort, because an ordinary game has neither
-let iron = null, marks = null, spots = false;
+let iron = null, marks = null, spots = false, hung = null;
 /* a smith's tongs, lying open on the barn's floor: two long reins that cross at the rivet, and the short jaws past it */
 function lay() {
   const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z) + 0.045, W = 1.15, K = 1.45 /* (a forge's long pair, and big enough to be seen from the door) */;
@@ -151,11 +151,28 @@ function cuts() {
   const m = glowMesh(M, 'act:marks'), c = GLOW.wind; m.material = glowMaterial('wind', 'marks'); m.material.userData.col.set(c[0] * 0.05, c[1] * 0.05, c[2] * 0.05); m.castShadow = false;
   const g = new THREE.Group(); g.add(m, D.mesh('act:dust')); g.children[1].castShadow = false; G.scene.add(g); return g;
 }
+/* the same pair on its nail again, on the forge's front wall, where Bram hangs it as he pays you: it swings until it has done (`swung`, seconds) */
+const NAIL = { u: -1.55, v: -0.22, y: 1.95, for: 7 };
+function hang() {
+  const h = HOUSES.find((o) => o.kind === 'forge'), M = new Mesher(3801), c = Math.cos(h.yaw), s = Math.sin(h.yaw), v = -h.d / 2 + NAIL.v;
+  M.ink(0x5b5d63, SURF.plain, 0).box(0, 0, 0.05, 0.012, 0.012, 0.09);
+  for (const k of [-1, 1]) {   /* jaws up over the nail, the two long reins hanging and a little apart */
+    M.ink(k > 0 ? 0x8d9098 : 0x9a968e, SURF.plain, 0.1); for (let i = 0; i < 6; i++) M.box(k * (0.014 + i * 0.011), -0.16 - i * 0.085, k * 0.012, 0.013, 0.045, 0.012);
+    M.ink(0xc6c2b8, SURF.plain, 0.06).box(k * 0.082, -0.67, k * 0.012, 0.014, 0.05, 0.014);
+    M.ink(0x7f828a, SURF.plain, 0.1).box(k * 0.03, -0.06, k * 0.012, 0.017, 0.045, 0.015).box(k * 0.022, 0.01, k * 0.012, 0.016, 0.035, 0.015); }
+  M.ink(0xd0ccc0, SURF.plain, 0).box(0, -0.115, 0, 0.02, 0.02, 0.03);
+  const m = M.mesh('act:tongs-hung'), x = h.x + NAIL.u * c + v * s, z = h.z - NAIL.u * s + v * c; m.position.set(x, heightAt(h.x, h.z) + NAIL.y, z); m.rotation.order = 'YXZ'; m.rotation.y = h.yaw; m.matrixAutoUpdate = true; G.scene.add(m); return { m, was: null, t: 1e9 };
+}
+function swing(on, dt) {
+  if (on && !hung) hung = hang(); if (!hung) return;
+  const up = !!on && stage(SPINE.bram) >= 100 && !flag('burned'); if (up && hung.was === false && G.started) { hung.t = 0; say('anvil', hung.m.position, 0.25); } hung.was = !!on ? up : null;
+  hung.m.visible = up; hung.t += dt; hung.m.rotation.z = hung.t < NAIL.for ? 0.42 * Math.exp(-hung.t / 2) * Math.cos(hung.t * 5.2) : 0;
+}
 const lies = () => acting() && !count(TONGS) && (stage(SPINE.bram) === 10 || stage(SPINE.bram) === 15);
-export function errands() {
+export function errands(dt = 0) {
   const on = acting() && G.zone === 'vale' && G.built; if (on && !iron) { iron = lay(); marks = cuts(); }
   if (iron) { iron.m.visible = !!on && (lies() || stage(SPINE.bram) < 10); marks.visible = !!on; }
-  if (!on || spots) return; spots = true;
+  swing(on, dt); if (!on || spots) return; spots = true;
   addSpot({ id: 'act:tongs', zone: 'vale', x: iron.x, z: iron.z, r: 1.9, label: 'Take the tongs', when: lies, act: () => { say('pickup', G.player.pos); Steps.tongs(); } });
   addSpot({ id: 'act:marks', zone: 'vale', x: RATH.chamber.x - 0.55, z: RATH.chamber.z, y: RATH.F - RATH.deep, r: 2.0, label: 'Look at the marks', when: () => acting() && stage(SPINE.marks) === 10, act: () => { say('ui_page'); G.emit('note', 'Marks, cut in the floor. They are not letters. The edges are still white.'); Steps.marksSeen(); } });
 }

@@ -256,7 +256,7 @@ G.act = {
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
   turned: () => !!gate && gate.turned(), light: (s) => !!gate && gate.light(s), keep: (rows) => (gate ? gate.keep(rows) : rows),
   /* how much of the great gate's writing is out: 2 while it is new, until Edna has written her account, and 1 from then to the end of the act */
-  stirring: () => (!acting() || !flag(STIRS) || stage(SPINE.home) >= 100 ? 0 : stage(SPINE.marks) < 100 ? 2 : 1),
+  stirring: () => (!acting() || !flag(STIRS) || stage(SPINE.home) >= 10 /* dark and cold over the burned village */ ? 0 : stage(SPINE.marks) < 100 ? 2 : 1),
   sky() { if (stir) stir.sky(); }, get done() { return acting() && stage(SPINE.home) >= 100; },
   tick(dt) {
     const k = this.stirring(); if (stir) stir.tick(dt, k); else if (acting() && !asked) { asked = true; import('../world/act-stir.js').then((m) => { stir = m.Stir; }).catch((e) => { console.error('act', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); }); }
