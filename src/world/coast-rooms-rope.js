@@ -10,7 +10,7 @@ import { shelter } from './shelter.js';
 const H = HOUSES.rope, [, F1, F2] = H.sy, E = H.E, hx = 3.22, hz = 4.13, SX = 2.22, RISE = H.top - E;
 /* its roof falls to the front and the back, and to its left end */
 const under = (x, z) => E + RISE * Math.max(0, Math.min(1 - Math.abs(z) / (H.d / 2), (x + H.w / 2) / 3.4)) - 0.22;
-export const PLACES = [{ id: 'keeper', x: 0.9, z: 2.2, y: 0, yaw: 0.4 }, { id: 'twist', x: -1.35, z: -2.6, y: 0, yaw: 0 }, { id: 'store', x: 0.5, z: 0.2, y: F1, yaw: 0 }, { id: 'loft', x: 0.4, z: 2.1, y: F2, yaw: Math.PI, sit: 0.3 }, { id: 'loft2', x: -1.5, z: 0.6, y: F2, yaw: 1.2, sit: 0.1 }];
+export const PLACES = [{ id: 'keeper', x: 1.0, z: 1.5, y: 0, yaw: -Math.PI / 2 }, { id: 'twist', x: -1.35, z: -2.6, y: 0, yaw: 0 }, { id: 'store', x: 0.5, z: 0.2, y: F1, yaw: 0 }, { id: 'loft', x: 0.4, z: 2.1, y: F2, yaw: Math.PI, sit: 0.3 }, { id: 'loft2', x: -1.5, z: 0.6, y: F2, yaw: 1.2, sit: 0.1 }];
 const FLAGS = [0x96402f, C.tile, C.sea2, 0xb8963c, 0x4d6a50, C.tile, 0x96402f, C.sea2];
 
 function ropes(K) {
@@ -23,15 +23,15 @@ function ropes(K) {
   K.ink(W.oak, SURF.wood, 0.06); K.b(x - 0.4, x + 0.4, 0, 0.16, zb - 0.55, zb + 0.35); K.b(x - 0.06, x + 0.06, 0.1, 1.2, zb - 0.1, zb + 0.02); K.solid(x - 0.4, x + 0.4, 0, 0.5, zb - 0.55, zb + 0.35); M.ink(C.stone, SURF.stone, 0.06); K.b(x - 0.3, x + 0.3, 0.16, 0.42, zb - 0.5, zb - 0.15); K.solid(x - 0.1, x + 0.1, 0.4, 1.15, za - 6.0, za - 0.1);
   /* cable, coil on coil: some new and pale, some tarred; stood on */
   const pile = (px, pz, r, n, ink, th) => { K.fake(px, 0, pz, r, n, ink, th); K.fake(px, 0, pz, r - th * 1.1, n, ink, th); K.M.ink(W.dark, SURF.plain, 0).drum(px, 0, pz, r - th * 1.5, r - th * 1.5, th * n * 0.45, 12); K.round(px, pz, r, 0, th * n * 0.86, true); K.dark(px - r * 0.7, px + r * 0.7, 0, th * n * 0.8, pz - r * 0.7, pz + r * 0.7); };
-  pile(0.55, -3.2, 0.72, 9, C.rope, 0.11); pile(-0.55, -1.9, 0.55, 5, 0x55452f, 0.1); pile(1.25, -1.75, 0.56, 7, 0xb89f70, 0.09); pile(0.35, 0.05, 0.5, 4, C.rope, 0.09); pile(1.35, 0.6, 0.36, 6, 0x4a3b28, 0.07); K.fake(0.4, 0.36, 0.05, 0.34, 3, 0xb89f70, 0.06);
-  /* the measuring board by the door, a balance on it, hanks on the wall over it */
-  K.table(1.25, 3.4, 0.72, 0.34, 0.86, { trestle: false }); K.M.ink(W.brass, SURF.plain, 0.04).box(1.05, 1.12, 3.4, 0.012, 0.26, 0.012).box(1.05, 1.36, 3.4, 0.24, 0.01, 0.01); for (const s of [-1, 1]) { K.M.box(1.05 + s * 0.23, 1.23, 3.4, 0.003, 0.12, 0.003).drum(1.05 + s * 0.23, 1.08, 3.4, 0.05, 0.1, 0.03, 10); } K.coil(1.6, 0.86, 3.35, 0.14); K.open(0.72, 0.865, 3.36, 3.1); K.candle(1.85, 0.86, 3.55, 0.12); K.lamp(1.8, 1.2, 3.5, 0.7, 4.5);
+  pile(0.55, -3.2, 0.72, 9, C.rope, 0.11); pile(-0.55, -1.9, 0.55, 5, 0x55452f, 0.1); pile(1.25, -1.75, 0.56, 7, 0xb89f70, 0.09); pile(0.35, 0.05, 0.5, 4, C.rope, 0.09); pile(-0.78, -3.4, 0.36, 6, 0x4a3b28, 0.07); K.fake(0.4, 0.36, 0.05, 0.34, 3, 0xb89f70, 0.06);
+  /* the measuring board by the stair, a balance on it, hanks on the wall over it */
+  K.sub(1.78, 0, 1.45, -Math.PI / 2, () => { K.table(0, 0, 0.72, 0.34, 0.86, { trestle: false }); K.M.ink(W.brass, SURF.plain, 0.04).box(-0.2, 1.12, 0, 0.012, 0.26, 0.012).box(-0.2, 1.36, 0, 0.24, 0.01, 0.01); for (const s of [-1, 1]) { K.M.box(-0.2 + s * 0.23, 1.23, 0, 0.003, 0.12, 0.003).drum(-0.2 + s * 0.23, 1.08, 0, 0.05, 0.1, 0.03, 10); } K.coil(0.35, 0.86, -0.05, 0.14); K.open(-0.53, 0.865, -0.04, 3.1); K.candle(0.6, 0.86, 0.15, 0.12); K.lamp(0.55, 1.2, 0.1, 0.7, 4.5); });
   K.sub(0, 0, -hz, 0, () => { for (let i = 0; i < 5; i++) K.coil(-0.5 + i * 0.55, 2.35 + (i % 2) * 0.2, 0.03, 0.2, true, [C.rope, 0x55452f, 0xb89f70][i % 3]); K.ink(W.oak, SURF.wood, 0.05); K.b(-0.9, 2.1, 2.72, 2.8, 0, 0.05); });
   for (let i = 0; i < 6; i++) K.block(-0.3 + i * 0.42, F1 - 0.75 - (i % 3) * 0.16, 1.9 - (i % 2) * 0.35, 1.2 + (i % 3) * 0.5); K.lantern(0.3, F1 - 1.35, 1.2, 0.85, 1.1); K.lamp(0.3, F1 - 1.3, 1.2, 1.3, 7); K.lantern(-0.6, F1 - 1.35, -2.4, 0.85, 1.1); K.lamp(-0.6, F1 - 1.3, -2.4, 1.1, 7);
   K.oar([-3.12, 0, -3.95], [-3.1, 3.1, -4.05]); K.oar([-2.9, 0, -3.95], [-2.85, 3.2, -4.05]); K.oar([-2.65, 0, -3.98], [-2.62, 2.9, -4.06], false);
 }
 function stores(K) {
-  const { M } = K; K.storey(F1, [[-hx, SX, -hz, hz], [SX, hx, 1.15, hz], [SX, hx, -hz, -1.4]], { along: 'z', joist: 'x', paint: C.lime }); K.tread(SX, hx, 2.9, -1.4, 0, F1, 20, { tiled: false, riser: W.oak3 }); K.rail([SX - 0.02, 0, 2.85], [SX - 0.02, F1 - 0.6, -0.75], { ends: 1 }); K.rail([SX, F1, 1.15], [SX, F1, -1.35], { ends: 3 }); K.rail([hx - 0.05, F1, 1.15], [SX, F1, 1.15], { ends: 0 });
+  const { M } = K; K.storey(F1, [[-hx, SX, -hz, hz], [SX, hx, 1.4, hz], [SX, hx, -hz, -1.4]], { along: 'z', joist: 'x', paint: C.lime }); K.tread(SX, hx, 2.9, -1.4, 0, F1, 20, { tiled: false, riser: W.oak3 }); K.rail([SX - 0.02, 0, 2.85], [SX - 0.02, F1 - 0.6, -0.75], { ends: 1 }); K.rail([SX, F1, 1.4], [SX, F1, -1.35], { ends: 3 }); K.rail([hx - 0.05, F1, 1.4], [SX, F1, 1.4], { ends: 0 });
   K.sub(0, F1, 0, 0, () => {
     /* shelves of everything: blocks, lamps, floats, paint, twine */
     const goods = (x, y, z, i) => { const k = (i * 5 + Math.round(y * 7)) % 7; if (k < 2) K.block(x, y + 0.12, z, 1.1); else if (k === 2) K.float(x, y + 0.1, z, 0.085, [C.glass, 0x6f8f4a, 0x3f7086][i % 3]); else if (k === 3) M.ink([0x96402f, C.sea, C.sage, C.lemon][i % 4], SURF.plain, 0.05).drum(x, y, z, 0.07, 0.075, 0.13, 9).drum(x, y + 0.1, z, 0.08, 0.08, 0.03, 9); else if (k === 4) K.coil(x, y, z, 0.1); else if (k === 5) { M.ink(C.rope, SURF.thatch, 0.1).drum(x, y, z, 0.06, 0.07, 0.12, 8); } else K.bottle(x, y, z); };
@@ -46,7 +46,7 @@ function sailcloth(K, x0, x1, z, y1, y0, belly, seams = 5) {   /* a sail hung fr
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { M.ink(C.sail, SURF.cloth, 0); M.col.multiplyScalar(i % 2 ? 0.94 : 1); for (const d of [1, -1]) K.Q(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [0, 0, d]); } K.ink(W.oak3, SURF.wood, 0.05); K.beam([x0 - 0.15, y1 + 0.04, z], [x1 + 0.15, y1 + 0.04, z], 0.08, 0.08); M.ink(C.rope, SURF.thatch, 0.05); for (let i = 0; i < seams; i++) { const a = P(i * 2 + 1, 0); K.b(a[0] - 0.02, a[0] + 0.02, y1 - 0.01, y1 + 0.1, z - 0.05, z + 0.05, 1); }
 }
 function loft(K) {
-  const { M } = K; K.storey(F2, [[-hx, SX, -hz, hz], [SX, hx, 1.95, hz], [SX, hx, -hz, -0.5]], { along: 'z', joist: 'x', paint: C.lime2, inks: [0xb79c72, 0xa88d64, 0xc2a87e] }); K.tread(SX, hx, 3.2, -0.5, F1, F2, 16, { tiled: false, riser: W.oak3 }); K.rail([SX, F2, 1.95], [SX, F2, -0.45], { ends: 3 }); K.rail([hx - 0.05, F2, 1.95], [SX, F2, 1.95], { ends: 0 });
+  const { M } = K; K.storey(F2, [[-hx, SX, -hz, hz], [SX, hx, 2.65, hz], [SX, hx, -hz, -0.5]], { along: 'z', joist: 'x', paint: C.lime2, inks: [0xb79c72, 0xa88d64, 0xc2a87e] }); K.tread(SX, hx, 3.2, -0.5, F1, F2, 16, { tiled: false, riser: W.oak3 }); K.rail([SX, F2, 2.65], [SX, F2, -0.45], { ends: 3 }); K.rail([hx - 0.05, F2, 2.65], [SX, F2, 2.65], { ends: 0 });
   /* the roof: its two falls and its hipped end, boarded pale, rafters under; the gable at the right end */
   K.shellOf(() => { K.M.ink(0xc9b690, SURF.wood, 0); const n = 9, m = 12, X = (i) => -hx + 2 * hx * i / n, Z = (j) => -hz + 2 * hz * j / m; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = X(i), b = X(i + 1), c = Z(j), d = Z(j + 1), p = [a, under(a, c), c], q = [b, under(b, c), c], r = [b, under(b, d), d], s = [a, under(a, d), d]; if ((j < m / 2)) { K.T(p, q, r, [0, -1, 0]); K.T(p, r, s, [0, -1, 0]); } else { K.T(p, q, s, [0, -1, 0]); K.T(q, r, s, [0, -1, 0]); } } });
   K.face('R', hx, hz, () => K.shellOf(() => { K.M.ink(C.lime, SURF.plaster, 0); for (let i = 0; i < 10; i++) { const a = -hz + 2 * hz * i / 10, b = -hz + 2 * hz * (i + 1) / 10; for (const [z, d] of [[0, 1], [-0.3, -1]]) K.Q([a, E, z], [b, E, z], [b, under(hx, b) + 0.1, z], [a, under(hx, a) + 0.1, z], [0, 0, d]); } }));
@@ -71,8 +71,8 @@ export const ROPE = rowOf(H, {
   build(g, zone) {
     const K = new Port(zone, H, 37343, 'sun'); K.paint = 0x9a5a3e; K.shell({ hx, hz, ink: (side, k) => [k === 2 ? 0xe2d6bc : k ? C.lime : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 13, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => (o.k === 2 ? ['shut', 'half', 'shut', 'low'][i % 4] : ['half', 'low', 'half', 'shut'][(i + o.k) % 4]) });
     ropes(K); stores(K); loft(K); shelter({ id: 'coast-rope', zone: 'coast-rope', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: RISE, floor: F1 });
-    const out = K.close(g, 'coast-rope', { sea: { side: 'F_', k: 0.4, reach: 3.2 }, sky: 2.2 }); tick = out.tick;
-    return { ...out, chests: [{ id: 'coast-rope:loft', x: CHEST[0], z: CHEST[1], yaw: H.yaw - Math.PI / 2, up: F2, reach: 1 }] };
+    const out = K.close(g, 'coast-rope', { sea: { side: 'F_', k: 0.84, reach: 3.2 }, sky: 2.2 }); tick = out.tick;
+    return { ...out, chests: [{ id: 'coast-rope:loft', x: CHEST[0], z: CHEST[1], yaw: H.yaw - Math.PI / 2, y: F2, reach: 1 }] };
   },
   tick: (p, dt) => tick && tick(p, dt),
 });

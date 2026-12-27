@@ -34,7 +34,7 @@ vec3 seaLight(vec3 at, vec3 n){
   float face = max(-n.y, 0.0) + 0.22 * (1.0 - abs(n.y)); if (uSeaK < 0.002 || face < 0.05) return vec3(0.0);
   float far = dot(at.xz - uSeaA.xy, uSeaA.zw); vec2 p = at.xz * 1.9 + vec2(0.0, at.y * 0.8), i = p; float c = 0.0, t = uSeaT * 0.55 + 20.0;
   for (int k = 1; k < 5; k++) { float q = t * (1.0 - 2.6 / float(k + 1)); i = p + vec2(cos(q - i.x) + sin(q + i.y), sin(q - i.y) + cos(q + i.x)); c += 1.0 / max(length(vec2(p.x / max(abs(sin(i.x + q)), 0.02), p.y / max(abs(cos(i.y + q)), 0.02)) * 0.16), 0.05); }
-  c = pow(clamp(c * 0.11, 0.0, 1.6), 1.7);
+  c = pow(clamp(c * 0.115, 0.0, 1.7), 1.6);
   return vec3(1.0, 0.95, 0.8) * c * face * uSeaK * exp(-max(far, 0.0) / uSeaR);
 }`, more);
   const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was(sh, r); sh.fragmentShader = sh.fragmentShader.replace('uSkyIn * vLamp.y);', 'uSkyIn * vLamp.y + seaLight(vWPos, normalize(vWN)));').replace('else if (id < 4.5) { float gr = ', 'else if (id < 4.5) { float gr = id > 4.1 ? (abs(nn.y) > 0.6 ? texture2D(noiseTex, vec2(uv.y * 0.2, uv.x * 2.2)).g : texture2D(noiseTex, vec2(uv.y * 2.2, uv.x * 0.16)).g) : '); };
@@ -61,8 +61,9 @@ export function outlook(panes, name) {
       else {
         vec3 wall = mix(mix(vec3(0.62, 0.5, 0.33), vec3(0.6, 0.36, 0.22), step(0.4, a)), vec3(0.55, 0.47, 0.37), step(0.75, a)); float lit = 0.42 + 0.75 * uSun * max(-dot(vN, uDir), 0.0);
         vec2 b = vec2(x * 4.0, (q.y - vW.y) / 3.1), f = abs(fract(b) - 0.5); float in_ = step(f.x, 0.14) * step(f.y, 0.24), leaf = step(f.x, 0.3) * step(f.y, 0.24) - in_, night = step(0.72, h1(dot(floor(b), vec2(7.0, 31.0)) + cell));
-        wall *= 0.92 + 0.08 * step(0.04, x); wall = mix(wall, vec3(0.12, 0.11, 0.1), in_); wall = mix(wall, mix(vec3(0.2, 0.34, 0.42), vec3(0.3, 0.4, 0.3), a), leaf); if (q.y > top - 0.35) wall = vec3(0.5, 0.26, 0.16);
-        c = wall * uSky * lit + vec3(1.0, 0.55, 0.2) * in_ * night * 0.7 * (1.0 - uK);
+        float n1 = h1(floor(u * 1.7) + 57.0 * floor(q.y * 1.3)), stain = 0.5 + 0.5 * sin(u * 0.9 + sin(q.y * 1.4) * 1.3 + cell * 5.0); wall *= (0.9 + 0.1 * step(0.03, x)) * (0.93 + 0.05 * n1 + 0.06 * stain) * (0.8 + 0.2 * smoothstep(0.0, 2.2, q.y - vW.y));   /* the house's edge, its plaster, its foot */
+        { vec2 k = fract(b) - 0.5; float sill = step(abs(k.x), 0.2) * step(-0.29, k.y) * step(k.y, -0.24), cast = step(abs(k.x - 0.03), 0.31) * step(-0.36, k.y) * step(k.y, 0.24); wall *= mix(1.0, 0.72, cast * (1.0 - sill)); wall = mix(wall, vec3(0.66, 0.6, 0.48), sill); wall *= 1.0 - 0.45 * smoothstep(top - 1.5, top - 0.35, q.y); } wall = mix(wall, mix(vec3(0.05, 0.05, 0.055), vec3(0.16, 0.18, 0.2), step(0.02, abs(fract(b.x) - 0.5)) * step(0.0, 0.1 - fract(b.y) + 0.5)), in_); wall = mix(wall, mix(vec3(0.2, 0.34, 0.42), vec3(0.3, 0.4, 0.3), a) * (0.72 + 0.28 * step(0.45, fract(b.y * 22.0))), leaf); if (q.y > top - 0.35) wall = vec3(0.5, 0.26, 0.16);
+        c = mix(wall * lit, vec3(0.6, 0.66, 0.7), 1.0 - exp(-t * 0.006)) * uSky + vec3(1.0, 0.55, 0.2) * in_ * night * 0.7 * (1.0 - uK);
         if (q.y < vW.y) { float s = (vW.y - vP.y) / min(r.y, -0.001); vec3 g = vP + r * s; vec2 w = g.xz; float rip = sin(w.x * 3.1 + uTime * 1.1) * sin(w.y * 2.3 - uTime * 0.8 + w.x) + 0.6 * sin(w.x * 7.0 - w.y * 5.0 + uTime * 1.9);
           c = mix(vec3(0.62, 0.54, 0.42) * uSky * (0.5 + 0.5 * uSun), uSky * (vec3(0.08, 0.26, 0.27) + 0.22 * smoothstep(0.35, 1.3, rip) * (0.3 + uSun)), vW.z); }
       }

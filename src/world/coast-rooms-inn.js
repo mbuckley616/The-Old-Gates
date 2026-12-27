@@ -74,8 +74,8 @@ function taproom(K) {
 function upstairs(K) {
   const { M } = K;
   /* first floor: a corridor with a window at its end, a room of hammocks behind, one good bed before */
-  K.storey(F1, [[SX, hx, -hz, hz], [-hx, SX, 0.4, hz], [-hx, SX, -hz, -2.8]]); party(K, F1, F2 - 0.13, [DOORS.night, DOORS.cots]); between(K, F1, F2 - 0.13);
-  K.rail([SX, F1, 0.4], [SX, F1, -2.72], { ends: 3 }); K.rail([-hx + 0.05, F1, 0.4], [SX, F1, 0.4], { ends: 0 });
+  K.storey(F1, [[SX, hx, -hz, hz], [-hx, SX, 0.6, hz], [-hx, SX, -hz, -2.8]]); party(K, F1, F2 - 0.13, [DOORS.night, DOORS.cots]); between(K, F1, F2 - 0.13);
+  K.rail([SX, F1, 0.6], [SX, F1, -2.72], { ends: 3 }); K.rail([-hx + 0.05, F1, 0.6], [SX, F1, 0.6], { ends: 0 });
   K.tread(-hx, SX, 1.0, -2.8, 0, F1, 15); K.rail([SX + 0.03, 0, 0.95], [SX + 0.03, F1 - 0.35, -2.35], { ends: 1 });
   K.sub(0, F1, 0, 0, () => {
     bed(K, NIGHT.x, NIGHT.z + 0.22, { ink: C.sea2 }); K.rug(0.6, 2.2, 0.5, 0.95, 0x8c4d3c, C.lemon); washstand(K, -1.0, 0, 1.0, Math.PI / 2); K.kist(0.75, 3.75, 0.42, 0.24, 0.44, K.paint); K.chair(2.95, 3.3, -2.4); K.candle(0.62, 0.44, 3.72, 0.12); K.lamp(0.62, 0.7, 3.72, 0.8, 5); K.sub(-1.38, 0, 1.75, Math.PI / 2, () => K.picture(0, 1.5, 0, 0.2, 0.28, [C.sea2, 0x7fa0a8, 0xd8c79c]));
@@ -85,8 +85,8 @@ function upstairs(K) {
     K.lantern(1.5, 1.95, -2.65, 0.3, 0.8); K.lamp(1.5, 1.95, -2.65, 0.8, 5); K.float(-0.42, 1.95, -3.35, 0.08); K.coil(-0.42, 1.2, -1.88, 0.14, true); K.lantern(-1.95, 1.95, 1.2, 0.35, 0.8); K.lamp(-1.95, 1.95, 1.2, 0.7, 5); K.amphora(-1.75, 0, 3.75, 0.75, C.sea);
   });
   /* second floor: the chamber to rent before, the linen behind, the way up to the roof */
-  K.storey(F2, [[SX, hx, -hz, hz], [-hx, SX, 2.55, hz], [-hx, SX, -hz, -0.6]]); party(K, F2, E - 0.13, [DOORS.let, DOORS.linen]); between(K, F2, E - 0.13);
-  K.tread(-hx, SX, 3.2, -0.6, F1, F2, 14, { tiled: false, riser: W.oak3 }); K.rail([SX, F2, 2.55], [SX, F2, -0.55], { ends: 3 }); K.rail([-hx + 0.05, F2, 2.55], [SX, F2, 2.55], { ends: 0 });
+  K.storey(F2, [[SX, hx, -hz, hz], [-hx, SX, 3.0, hz], [-hx, SX, -hz, -0.6]]); party(K, F2, E - 0.13, [DOORS.let, DOORS.linen]); between(K, F2, E - 0.13);
+  K.tread(-hx, SX, 3.2, -0.6, F1, F2, 14, { tiled: false, riser: W.oak3 }); K.rail([SX, F2, 3.0], [SX, F2, -0.55], { ends: 3 }); K.rail([-hx + 0.05, F2, 3.0], [SX, F2, 3.0], { ends: 0 });
   K.sub(0, F2, 0, 0, () => {
     bed(K, LETBED.x, LETBED.z + 0.24, { hw: 0.8, hl: 1.05, ink: 0x8c4d3c, top: 0.6, fine: true }); K.rug(0.5, 2.35, 0.6, 1.0, C.sea2, C.tile); washstand(K, 2.95, 0, 3.75, Math.PI); K.table(0.9, 3.72, 0.5, 0.26, 0.76, { trestle: false }); K.open(0.85, 0.765, 3.72, 3.0); K.candle(1.25, 0.76, 3.7, 0.14); K.lamp(1.2, 1.1, 3.6, 0.7, 5); K.chair(0.85, 3.2, Math.PI); K.lemon(0.55, 0.76, 3.68); K.lemon(0.62, 0.76, 3.6);
     K.lantern(0.9, 1.65, 1.9, 0.5, 0.9); K.lamp(0.9, 1.7, 1.9, 1, 5.5); K.sub(hx, 0, 2.3, -Math.PI / 2, () => K.chart(-0.9, 1.55, 0.02, 0.3, 0.2));
@@ -96,10 +96,10 @@ function upstairs(K) {
     K.lantern(-1.95, 1.8, 1.6, 0.4, 0.8); K.lamp(-1.95, 1.8, 1.6, 0.7, 5);
   });
   /* the roof's underside, but for the stair's hut; and the hut */
-  const C0 = -1.85, C1 = -3.72, CX = -2.42; K.storey(E, [[-1.5, hx, -hz, hz], [-hx, -1.5, HUT.z1, hz], [CX, HUT.x1, HUT.z0, HUT.z1], [-hx, CX, HUT.z0, C1]], { floor: false }); K.boards(CX, HUT.x1, HUT.z0, HUT.z1, E, 0.2, 'z'); K.boards(-hx, CX, HUT.z0, C1, E, 0.2, 'z'); K.deck(CX, HUT.x1, HUT.z0, HUT.z1, E, 0.3); K.deck(HUT.x0, CX, HUT.z0, C1, E, 0.3); for (const r of [[-1.5, hx, -hz, hz], [-hx, -1.5, HUT.z1, hz]]) { K.solid(r[0], r[1], E - 0.3, E - 0.02, r[2], r[3]); K.dark(r[0], r[1], E - 0.1, E, r[2], r[3]); }
-  K.tread(HUT.x0, CX, C0, C1, F2, E, 13, { tiled: false, riser: W.oak3 }); K.beam([CX + 0.02, F2 + 0.95, C0 - 0.1], [CX + 0.02, E + 0.75, C1 + 0.1], 0.05, 0.05); K.rail([CX, E, HUT.z1 - 0.06], [CX, E, C1 + 0.1], { h: 0.85, ends: 0 });
+  const C0 = -1.95, C1 = -3.46, CX = -2.42; K.storey(E, [[-1.5, hx, -hz, hz], [-hx, -1.5, HUT.z1, hz], [CX, HUT.x1, HUT.z0, HUT.z1], [-hx, CX, HUT.z0, C1]], { floor: false }); K.boards(CX, HUT.x1, HUT.z0, HUT.z1, E, 0.2, 'z'); K.boards(-hx, CX, HUT.z0, C1, E, 0.2, 'z'); K.deck(CX, HUT.x1, HUT.z0, HUT.z1, E, 0.3); K.deck(HUT.x0, CX, HUT.z0, C1 - 0.34, E, 0.3); { const q = K.w((HUT.x0 + CX) / 2, C1 - 0.17); K.zone.floor(q[0], q[1], (CX - HUT.x0) / 2, 0.17, K.o[3], E); } for (const r of [[-1.5, hx, -hz, hz], [-hx, -1.5, HUT.z1, hz]]) { K.solid(r[0], r[1], E - (r[1] < 0 ? 0.04 : 0.3), E - 0.02, r[2], r[3]); K.dark(r[0], r[1], E - 0.1, E, r[2], r[3]); }
+  K.tread(HUT.x0, CX, C0, C1, F2, E, 13, { tiled: false, riser: W.oak3, ladder: true }); K.solid(HUT.x0, CX, F2, F2 + 0.8, C1, C0 - 0.75); K.beam([CX + 0.02, F2 + 0.95, C0 - 0.1], [CX + 0.02, E + 0.75, C1 + 0.1], 0.05, 0.05); K.rail([CX, E, HUT.z1 - 0.06], [CX, E, C1 + 0.16], { h: 0.85, ends: 0 });
   const { x0, x1, z0, z1, top } = HUT; K.shellOf(() => { K.M.ink(C.lime2, SURF.plaster, 0); K.sheet([x0, E, z0], [x1 - x0, 0, 0], [0, top - E, 0], [0, 0, 1], 0.8); K.sheet([x0, E - 0.3, z1], [x1 - x0, 0, 0], [0, top - E + 0.3, 0], [0, 0, -1], 0.8); K.sheet([x0, E - 0.3, z0], [0, 0, z1 - z0], [0, top - E + 0.3, 0], [1, 0, 0], 0.8); K.sheet([x1, E, z0], [0, 0, z1 - z0], [0, top - E, 0], [-1, 0, 0], 0.8); K.sheet([x0, top, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, -1, 0], 0.8); });
-  K.solid(x0 - 0.3, x1 + 0.3, E - 0.2, top + 0.3, z0 - 0.4, z0); K.solid(x0 - 0.3, x1 + 0.3, E - 0.2, top + 0.3, z1, z1 + 0.3); K.solid(x0 - 0.3, x0, E - 0.2, top + 0.3, z0, z1); K.solid(x1, x1 + 0.3, E - 0.2, top + 0.3, z0, z1); K.solid(x0, x1, top, top + 0.3, z0, z1);
+  K.solid(x0 - 0.3, x1 + 0.3, E, top + 0.3, z0 - 0.4, z0); K.solid(x0 - 0.3, x1 + 0.3, E, top + 0.3, z1, z1 + 0.3); K.solid(x0 - 0.3, x0, E, top + 0.3, z0, z1); K.solid(x1, x1 + 0.3, E, top + 0.3, z0, z1); K.solid(x0, x1, top, top + 0.3, z0, z1);
   K.sub(-1.96, E, z1, Math.PI, () => { K.door(0, 0, 0, 0.38, 1.86, { ink: K.paint, frame: W.oak }); }); K.lantern(-1.75, E + 1.55, -3.5, 0.3, 0.7); K.lamp(-1.75, E + 1.5, -3.4, 0.7, 4); K.oar([-1.58, E, -3.95], [-1.62, E + 1.95, -3.7]); K.oar([-1.72, E, -4.0], [-1.7, E + 1.9, -3.95]);
 }
 function letRoom(K, g, zone) {   /* the chest that keeps things, the pegs, the paper and the door that is locked */
@@ -119,8 +119,8 @@ export const INN = rowOf(H, {
       mode: (side, o, i) => (o.k === 0 ? (side === 'F_' ? ['half', 'low', 'half', 'open'][i % 4] : ['half', 'shut', 'half', 'low'][i % 4]) : ['half', 'shut', 'half', 'open', 'shut'][(i + o.k) % 5]) });
     taproom(K); upstairs(K); const spots = letRoom(K, g, zone);
     shelter({ id: 'coast-inn', zone: 'coast-inn', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 0, floor: F2 });
-    const [bx, bz] = spot(H, -3.05, -3.62), out = K.close(g, 'coast-inn', { sea: { side: 'F_', k: 0.18, reach: 2.2 }, sky: 2.0 }); tick = out.tick;
-    return { ...out, spots, chests: [{ id: 'coast-inn:stair', x: bx, z: bz, yaw: H.yaw - Math.PI / 2, small: true, reach: 1 }] };
+    const [bx, bz] = spot(H, -3.05, -3.62), out = K.close(g, 'coast-inn', { sea: { side: 'F_', k: 0.38, reach: 2.2 }, sky: 2.0 }); tick = out.tick;
+    return { ...out, spots, chests: [{ id: 'coast-inn:stair', x: bx, z: bz, yaw: H.yaw - Math.PI / 2, y: 0, small: true, reach: 1 }] };
   },
   tick: (p, dt) => tick && tick(p, dt),
 });

@@ -177,6 +177,9 @@ export class Port extends Joiner {
   wash(a, b, inks, h = 0.7) { this.M.ink(C.rope, SURF.plain, 0); this.beam(a, b, 0.012, 0.012); const n = inks.length, P = (t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t); inks.forEach((c, i) => { if (c === null) return; this.hung(P((i + 0.08) / n), P((i + 0.92) / n), h * (0.75 + 0.4 * roll(i, 3, this.seed)), c, 3); }); return this; }
 
   /* a flight's hole in the floor over it is the caller's; the stair itself is painted on its risers with tiles */
+  /* a stair is a floor like any other here, not a `high` one: those hold a foot only from a hand under them, and up a steep
+     stair at a run the foot is further behind than that. So `groundAt(x, z, 1e9)` answers with the stair for what is under it */
+  flight(x0, x1, z0, z1, y0, y1, n, o) { const Z = this.zone, own = Object.hasOwn(Z, 'floor') && Z.floor, lay = Z.floor; Z.floor = (...a) => lay.call(Z, ...a.slice(0, 6)); if (o && o.ladder) this.solid = () => this; /* a ship's ladder: so steep that the solid under its treads would stop the knees */ try { return super.flight(x0, x1, z0, z1, y0, y1, n, o); } finally { delete this.solid; if (own) Z.floor = own; else delete Z.floor; } }
   tread(x0, x1, z0, z1, y0, y1, n, o = {}) { const at = this.flight(x0, x1, z0, z1, y0, y1, n, { ink: W.board3, riser: C.tile, ...o }), go = (z1 - z0) / n, d = Math.sign(go), ri = (y1 - y0) / n; if (o.tiled !== false) { const m = Math.round((x1 - x0) / 0.2); for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const a = x0 + 0.06 + (x1 - x0 - 0.12) * (k + 0.5) / m, y = y0 + ri * (i + 0.42), z = z0 + go * i - d * 0.004, r = 0.055; this.M.ink(C.tileblue, SURF.plain, 0.12); this.Q([a - r, y, z], [a, y - r, z], [a + r, y, z], [a, y + r, z], [0, 0, -d]); } } return at; }
 
   /* ---- everything into the group. `sea`: { side, k, reach } the wall a canal lies beyond, how strong its light on the ceilings is.
