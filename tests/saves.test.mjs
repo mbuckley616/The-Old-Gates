@@ -193,6 +193,19 @@ try {
   t.check('a save keeps its height: one saved upstairs at the inn is taken up on the chamber’s floor, standing; the same save with no height in it, as every save before this was, is taken up as it always was, on the floor below; and one who dies wakes beside the bed last rested in, at its height',
     Math.abs(again.up.kept - again.up.side) < 0.05 && Math.abs(again.up.at - again.up.side) < 0.05 && again.up.grounded && again.old < again.up.side - 2 && Math.abs(again.back - again.up.side) < 0.05
     && woke.alive && woke.beside && Math.abs(woke.y - woke.side) < 0.05 && Math.abs(woke.kept - woke.side) < 0.05 && !woke.errs, JSON.stringify({ up: again.up, old: again.old, back: again.back, woke }));
+  /* the one beside you, told to wait (Session 3769; actors/ally.js): kept in the world's row, he is taken up from the save where he was left, stays there while you are a long way off, comes when he is told, and a rest brings one left waiting */
+  const waits = await page.evaluate(async () => {
+    const P = await import('/src/game/play.js'), St = await import('/src/game/state.js'), p = G.player, row = JSON.stringify([G.S.c.beside, G.S.w.waits]), s = G.Land.PLACES.spawn, out = { none: row === '[null,null]' && !G.ally };
+    const ask = () => { const a = G.ally; G.go(a.pos.x + 1.4, a.pos.z + 0.6, 0); G.run(4, 1 / 30); p.yaw = p.yawTo(a); G.run(2, 1 / 30); return G.prompt && G.prompt.label; };
+    G.go(s.x + 5, s.z - 16, 0); G.beside('soldier'); G.run(30, 1 / 30); out.first = ask(); G.tap('interact'); G.run(4, 1 / 30); const w = G.S.w.waits; out.told = !!w && w.who === 'soldier' && w.zone === 'vale';
+    G.go(s.x + 65, s.z + 30, 0); G.run(20, 1 / 30); G.Save.write(); St.setWait(null); St.setBeside(null); G.run(2, 1 / 30); out.gone = !G.ally;
+    P.continueGame(); G.run(60, 1 / 30); const a = G.ally, off = () => +Math.hypot(a.pos.x - w.x, a.pos.z - w.z).toFixed(1); out.still = !!a && !!a.waiting && off() < 1 && a.dist(p) > 40;
+    out.then = ask(); G.tap('interact'); G.run(4, 1 / 30); G.hold('forward', true); G.run(150, 1 / 30); G.hold('forward', false); G.run(30, 1 / 30); out.came = G.S.w.waits === null && off() > 4 && a.dist(p) < 6;
+    a.bid(p); G.go(s.x + 65, s.z + 30, 0); G.run(10, 1 / 30); out.left = a.dist(p) > 20; P.restNow('crypt'); G.run(60, 1 / 30); out.rest = G.S.w.waits === null && G.ally.zone === G.zone && G.ally.dist(p) < 12;
+    St.setBeside(null); G.run(2, 1 / 30); out.errs = G.errs.length; return out;
+  });
+  t.check('one who walks beside you is told to wait and waits: he is where he was left when the save is taken up again, a long way off or not, comes when he is told to, and is with you again after a rest',
+    waits.none && waits.first === 'Wait here' && waits.told && waits.gone && waits.still && waits.then === 'Come with me' && waits.came && waits.left && waits.rest && !waits.errs, JSON.stringify(waits));
   t.check('a wayshrine of the vale’s is dark until rested at, and the one found is found and lit after a reload, the others still dark',
     made.way.dark && made.way.seated && made.way.lit && again.way.found && again.way.lit && again.way.dark, JSON.stringify({ made: made.way, again: again.way }));
   t.check('a wayshrine rested at is found and lit, and travel goes only to what is found: to the inn’s bed, for its price, later by the road’s length; what was found, the better rest and where you wake come back from the save, and one saved abed is taken up on their feet where they would have stood',
