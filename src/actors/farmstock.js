@@ -4,8 +4,7 @@
 // lives: how they stand and step is farmposes.js, how they live is render/livestock.js, and where is world/livestock.js.
 // A corner carries, beside its colour, `mark`: how far the animal's own colour tints it (a hen's feathers and a cow's hair,
 // never a comb, a hoof or a horn), and how fibrous it is (render/livestock.js draws the grain of wool and hair from it).
-import { Builder } from './builder.js';
-import { tuft, lay, shade, mix, norm } from './tufts.js';
+import { Builder, tuft, lay, shade, mix, norm } from './builder.js';
 import { hash2, rng, sat, smooth, TAU } from '../core/util.js';
 
 class Stock extends Builder {

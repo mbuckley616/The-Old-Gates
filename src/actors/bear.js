@@ -10,7 +10,7 @@ import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
 import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { tuft, lay, shade, mix, norm } from './tufts.js'; export { tuft, lay, shade, mix, norm };
+import { tuft, lay, shade, mix, norm } from './builder.js'; export { tuft, lay, shade, mix, norm };
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';

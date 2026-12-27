@@ -7,10 +7,9 @@
 
    `ask(q, spec, level, d)`: ask, or ask again (each frame that it is still wanted, with how far off its person is): the nearest
    are sent first, and one not asked for again for a while is not sent at all. `own` is what the person
-   wears that is theirs alone (figure-over.js), laid in there too. `q` is the asker's own record of it, begun as {};
+   wears that is theirs alone (`withOver`, figure-shape.js), laid in there too. `q` is the asker's own record of it, begun as {};
    when the shape is there it is `q.geo` */
-import { figureGeometry } from './figure-shape.js';
-import { withOver } from './figure-over.js';
+import { figureGeometry, withOver } from './figure-shape.js';
 
 const SENT = 6, STALE = 40;   /* how many are with the thread at once; frames before one nobody asks for is dropped */
 let worker = null, dead = false, frame = 0, ids = 0; const waiting = new Set(), sent = new Map();

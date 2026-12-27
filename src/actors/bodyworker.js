@@ -3,7 +3,7 @@
 self.window = self;   /* (three.js, a classic script, hangs itself on the window) */
 const early = []; self.onmessage = (e) => early.push(e.data);   /* (what is asked while this is still being read) */
 await import('../../vendor/three.r170.min.js');
-const { figureGeometry } = await import('./figure-shape.js'), { withOver } = await import('./figure-over.js');
+const { figureGeometry, withOver } = await import('./figure-shape.js');
 async function cut({ id, spec, level, own, stock, far }) {
   try {
     const beast = stock && (await import('./farmstock.js')).buildStock(stock, far), g = beast ? beast.geo : withOver(figureGeometry(spec, level), own), at = {}, send = [g.index.array.buffer]; for (const k in g.attributes) { const a = g.attributes[k]; at[k] = [a.array, a.itemSize, a.normalized]; send.push(a.array.buffer); }
