@@ -239,10 +239,10 @@ async function boot() {
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
-    Shelter.update(camera);
+    Shelter.update(camera); if (Sail.cross) G.crossing.light(dt);   /* the mist off a coast, and one country's light giving way to another's (game/crossing.js; Session 3789: its test links alone) */
     Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
-    if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    if (isOpen(G.zone) && G.zone !== 'sea') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(Sail.on ? 0 /* at anchor, out of the ship's way */ : G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */

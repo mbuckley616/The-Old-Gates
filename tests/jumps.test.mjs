@@ -61,6 +61,14 @@ try {
     G.S.w.flags.ship = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !s.ship.root.parent && !p.deck };
   });
   t.check('the test ship under way and turning carries the player on the plank they stand on, and leaves nothing behind when she goes', deck.on && deck.slid < 0.05 && deck.v > 8 && deck.turned > 0.8 && deck.gone, JSON.stringify(deck));
+  /* leaving the sea for a coast (Session 3789): on her deck, running for the bow, the change of country is one step like any other, and the coast is there */
+  const sea = await page.evaluate(() => {
+    G.jump('sea-arrive'); const s = G.sail, C = G.crossing, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); G.run(2, 1 / 30); s.letGo(); G.run(5, 1 / 30);
+    C.shift(2300 - C.at()[0], 0); C.seat(); let n = 0, slid = 0, was = null; while (G.zone === 'sea' && n++ < 1500) { was = { at: at(), w: C.at(), yaw: s.yaw, v: s.v, hour: G.sky.hour }; G.step(1 / 30); } const now = at();
+    const o = { n, zone: G.zone, slid: now.distanceTo(was.at), ship: Math.hypot(C.at()[0] - was.w[0], C.at()[1] - was.w[1]) - was.v / 30, turn: s.yaw - was.yaw, v: s.v - was.v, hour: G.sky.hour - was.hour, m: C.m, deck: p.deck === s.ship.deck, built: !!G.builtOf.coast };
+    G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !C.on };
+  });
+  t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.05 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
 
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */

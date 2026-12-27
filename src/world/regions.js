@@ -111,12 +111,40 @@ export function farHeight(x, z) {
    hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
 export function raise(id) {
+  if (RAISING[id]) { for (const _ of RAISING[id]); return; }   /* begun ahead, and finished here */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
-  const out = def.build(g, Zones[id]) || {}; out.group = g; G.scene.add(g);
+  stood(id, g, def.build(g, Zones[id]) || {});
+}
+function stood(id, g, out) {
+  out.group = g; G.scene.add(g);
   for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = id; G.fx[k].push(f); }
   G.builtOf[id] = out; G.emit('built', id, out);
+}
+/* A region made whole while another is played in (Session 3789; game/crossing.js): its land, its trees and what is built there, a step at
+   a time, each step done as if that region were the one loaded, so that loading it is then a matter of putting it in place. A step
+   hands back what it made, where there is something to draw. Asked for
+   by a ship on her way to it and by nobody else. A definition with `steps` is built a piece to a step; one without, all in one */
+const RAISING = {};
+export function raiseAhead(id) { return RAISING[id] || (RAISING[id] = ahead(id)); }
+function* ahead(id) {
+  const def = REGIONS[id], as = (fn) => Land.look(def, () => { const was = G.region; G.region = id; try { return fn(); } finally { G.region = was; } });
+  if (!G.builtOf[id] || !Zones[id].rooted) {
+    for (const _ of Land.ahead(def)) yield 'land';
+    for (const _ of G.terrain.ahead(def)) yield 'land';
+    as(() => 0); yield 'masks'; { const g = new THREE.Group(); g.add(G.terrain.taste(def)); g.name = 'ground'; yield g; }
+    as(() => { G.flora.grow(); root(id); }); G.flora.grow(); yield 'trees';
+    if (!G.builtOf[id] && def.build) {
+      if (!def.steps) { const g = new THREE.Group(); g.name = id + '-built'; as(() => stood(id, g, def.build(g, Zones[id]) || {})); g.visible = false; yield 'built'; }
+      else {
+        const g = new THREE.Group(), work = def.steps(g, Zones[id]); g.name = id + '-built'; g.visible = false; let r;
+        while (!(r = as(() => work.next())).done) yield r.value;
+        as(() => stood(id, g, r.value || {})); yield 'built';
+      }
+    }
+  }
+  delete RAISING[id];
 }
 /* Load a region in place of the one that is loaded: seconds the first time it is and a part of one after (its land and what
    grew on it are kept: world/land.js, `use`), with nothing drawn, so behind a fade
