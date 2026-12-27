@@ -42,7 +42,7 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new M4(),
    takes to be steady again. `open`: how long it lies on its side, the first time, the second, and after. `sea`: how much
    it must have lost since it last mended to go for the water; how far into it it goes; what it mends there, of the whole,
    each time it gets there; how near and how squarely one must stand to stop it */
-export const CRAB = { hp: 1250, half: 0.5, need: 5, more: 0.5, ease: 16, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
+export const CRAB = { hp: 1050, half: 0.5, need: 5, more: 0.5, ease: 16, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
   sea: { lost: 0.2, deep: -13, mend: [0.12, 0.08, 0.05], rate: 0.022, pace: 3.7, near: 10, wide: 0.8, wait: 24 },
   gap: [0.55, 1.05], cd: { sweep: 5, slam: 4.2, snap: 6, nip: 2.6, rush: 9, jet: 10, squat: 4.5, leap: 8 } };
 /* its row, as KINDS holds them (actors/foes.js), carried by the foe itself (`own`), since it is in no table there */
@@ -444,7 +444,7 @@ export function attach(f) {
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
     if (k[0] === 'l' && k !== 'limb') { const i = +k.slice(3), w = def.word || def.shot || def.spell ? 1 : def.big || def.heavy ? 1.8 : 1; e.foot[i] += w; e.footT = G.t; f.anim.feet[i].hurt = 0.5; Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); let s = 0; for (let n = i < 4 ? 0 : 4, z = n + 4; n < z; n++) s += e.foot[n]; if (s >= e.need && !e.tip && (!e.mv || !['tip', 'right', 'rend'].includes(e.mv.k))) { e.air = 0; say('wk_snapleg', _a, 1); G.hitstop = Math.max(G.hitstop, 0.12); G.cam?.shake(0.5); over(f, i < 4 ? 1 : -1); } }
   };
-  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; if (e.shade && (!e.mv || (e.mv.k === 'slam' ? e.mv.t >= MOVES.slam.at : e.mv.k !== 'leap' || !e.air))) shadow(f, null); if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
+  const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; body.u.within.value = open(f) && G.cam && touch(f, _d.copy(G.cam.pos), 0.5) === 'soft' ? 1 : 0; if (e.shade && (!e.mv || (e.mv.k === 'slam' ? e.mv.t >= MOVES.slam.at : e.mv.k !== 'leap' || !e.air))) shadow(f, null); if (f.sch && f.sch.burn && !open(f)) f.sch.burn = 0; /* wet planks and shell do not burn */ pin(); tick(dt, s); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { if (part() === 'shell' && last > 0) { f.hp = last; return; } mark(f, null); noDeck(f); e.air = 0; e.mv = null; e.sea = null; if (!e.laid) { e.side = e.side || 1; e.tip = Math.max(e.tip, 0.02); } e.dieT = 0; f.vel.set(0, 0, 0); if (G.boss === f) G.boss = null; die(from, kx, kz); G.cam?.shake(0.8); };
   /* its end, upright, is to go over first */
   const base = f.anim.update; f.anim.update = (dt, s) => { if (f.dead && e.tip < 1) { e.tip = Math.min(1, e.tip + dt / 0.9 * (0.4 + e.tip)); if (e.tip >= 1) { e.hy = f.yaw; base(dt, s); say('wk_crash', f.pos, 1); G.cam?.shake(0.8); Sands.lay(body.at[J.hull], e.side, e.hy, e.half); e.laid = true; e.lies = { x: f.pos.x, z: f.pos.z, yaw: e.hy }; for (const q of foes(f)) out(f, q); return; } } base(dt, s); };
@@ -467,7 +467,7 @@ function shove(f, p) {
   const l = Math.hypot(px, pz); if (l > 0) { const k = Math.min(l, 0.34) / l; p.pos.x += px * k; p.pos.z += pz * k; }
 }
 /* what each part cares for a blow: planks and shell nothing, so that it is seen and heard to be nothing (game/combat.js) */
-const cares = (far) => { const f = (G.foes || []).find((q) => q.type === 'hulk' && !q.gone); if (!f) return 1; const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : k === 'soft' && far ? 1.7 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
+const cares = (far) => { const f = (G.foes || []).find((q) => q.type === 'hulk' && !q.gone); if (!f) return 1; const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : k === 'soft' && far ? 2.4 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
 if (!TAKES.hulk) TAKES.hulk = Object.defineProperties({}, Object.fromEntries(['edge', 'point', 'weight', 'word'].map((k) => [k, { get: () => cares(k === 'point' || k === 'word'), enumerable: true }])));
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */

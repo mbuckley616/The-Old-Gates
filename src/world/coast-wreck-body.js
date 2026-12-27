@@ -168,13 +168,13 @@ function tail(C, R) {
 
 // ---- what it is drawn with. `sand`: how much of the beach still lies on it; `beat`: the soft part flushing; `wet`: come out of the sea
 function material() {
-  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, sandY: { value: 0 } };
+  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, within: { value: 0 }, sandY: { value: 0 } };
   const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY }, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
-    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY; uniform vec3 uTint, uGlow, uHit;',
+    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY, uWithin: u.within }, vpars: 'attribute vec2 aInfo; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
+    fpars: 'uniform sampler2D noiseTex; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY, uWithin; uniform vec3 uTint, uGlow, uHit;',
     fcolor: /* glsl */`float hk = floor(vInfo.x + 0.5); float upN = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vWN2).y; float hn1, hn2;
       { /* what of it is this near the eye is let through, grain by grain: inside the ship or under a claw it would be the whole picture */
-      bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && !gl_FrontFacing) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
+      bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && uWithin > 0.5 && distance(vWPos, cameraPosition) < 8.0) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       hn1 = texture2D(noiseTex, vRest.zy * 0.13 + vRest.x * 0.11).r; hn2 = texture2D(noiseTex, vRest.zx * 0.9 + vRest.y * 0.7).b;
       vec3 c = diffuseColor.rgb * uTint;
       if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5); }
