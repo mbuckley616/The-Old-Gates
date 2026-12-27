@@ -25,6 +25,8 @@ export const WAYS = [
   /* the Great Court, round its fountain, and on to the palace and the gardens */
   ['court', Array.from({ length: 13 }, (_, i) => [430 + Math.cos(i / 6 * PI) * 15.6, -410 + Math.sin(i / 6 * PI) * 15.6]), 2.6], /* (two ways, either side of where the guard stands and changes: x 424 to 436, z -391 to -353 is theirs, world/coast-guards.js) */
   ['to the palace', [[437.5, -398], [437.2, -391], [437, -356], [434, -353], [430.6, -342.5], [430, -340]], 0.3], ['to the palace, west', [[422.5, -398], [422.6, -391], [423, -356], [426, -353], [429.4, -342.5], [430, -340]], 0.3], ['to the gardens', [[445.6, -410], [462, -411], [476.5, -421.5], [485, -429], [500, -429.5]], 2.4],
+  /* and wide round it (Session 3797), a loop left open where the guard changes, with two ways in from the ring */
+  ['court, wide', [[442.5, -372], [452, -370], [460, -384], [464, -400], [463, -424], [453, -440], [430, -445], [407, -440], [398, -424], [397, -400], [401, -384], [408, -370], [417.5, -372]], 2.6], ['court, north-east', [[441, -421], [453, -440]], 1.4], ['court, north-west', [[419, -421], [407, -440]], 1.4], ['court, south-east', [[441, -399], [460, -384]], 1.4], ['court, south-west', [[419, -399], [401, -384]], 1.4],
   ['to the ride', [[446, -411], [490, -453], [520, -456], [606, -454.5], [632, -452.5], [634, -440], [639, -430]], 2.4],
   /* the palace's road, from one end to the other, and its four balconies over the river */
   ['palace', [[430, -340], [430, 18]], 9], ...[[-259, 1], [-259, -1], [-71, 1], [-71, -1]].map(([z, s]) => ['balcony' + z + s, [[430, z], [430 + s * 20, z]], 3]),
@@ -65,6 +67,14 @@ for (const [k, x, s] of [['flowers', 173.5, -1], ['ices', 236.5, 1], ['pies', 29
 /* shop doors along the walks; the fountain; the palace's gate */
 for (const [i, x] of [139, 183, 231, 263, 319, 365].entries()) { put('wn' + i, x, -422.7, N, {}); put('ws' + i, x + 4, -397.3, S, {}); }
 for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI + 0.26, r = 10.9; put('f' + i, 430 + Math.cos(a) * r, -410 + Math.sin(a) * r, 0, { to: [430, -410] }); }
+/* the Great Court (Session 3797; he found it empty beside the Avenue): the fountain's rim to sit on, the feet on its step; the eight benches; ten spots
+   where two stop to talk, wide of the water; and three dozen from which one looks at it, spread from the ring outward. Nothing of it is on the guard's ground */
+export const COURT_N = { rim: 12, pairs: 10, views: 36 }; const REST = [...Array.from({ length: 8 }, (_, i) => 'cb' + i + 'a'), ...Array.from({ length: 12 }, (_, i) => 'rim' + i)];
+for (let i = 0; i < COURT_N.rim; i++) { const a = i / 12 * 2 * PI, c = Math.cos(a), s = Math.sin(a); put('rim' + i, 430 + c * 9.0, -410 + s * 9.0, Math.atan2(-c, -s), { y: 36.27, seat: 0.51, via: [[430 + c * 10.4, -410 + s * 10.4]] }); }
+{ let n = 0; for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [x, z, dx, dz] of [[430 + sx * 13, -410 + sz * 15, 0, sz], [430 + sx * 19.6, -410 + sz * 9.5, sx, 0]]) { for (const [e, q] of [['a', -0.42], ['b', 0.42]]) { const X = x + (dz ? q : 0), Z = z + (dx ? q : 0); put('cb' + n + e, X, Z, Math.atan2(-dx, -dz), { y: Y, seat: SEAT, via: [[X + dx * 0.9, Z + dz * 0.9], [X + dx * 1.8, Z + dz * 1.8]] }); } n++; } }
+for (const [i, [x, z]] of [[405, -432], [456, -431], [421, -441], [441, -442], [404, -392], [457, -391], [461, -416], [400, -414], [411, -376], [450, -376]].entries()) { put('k' + i + 'a', x, z, E, {}); put('k' + i + 'b', x + 1.3, z, W, {}); }
+{ let n = 0; for (let i = 0; n < COURT_N.views; i++) { const a = i * 2.4, r = 14 + i * 0.6, x = 430 + Math.cos(a) * r, z = -410 + Math.sin(a) * r; if (z > -395 && Math.abs(x - 430) < 9 || z > -368) continue; put('view' + n++, x, z, 0, { to: [430, -410] }); } }
+put('sweets a', 412.35, -431.4, W, {}); put('sweets b', 411.4, -429.3, 0.45, {}); put('sweets c', 409.2, -429.2, -0.5, {});
 put('gate a', 421.6, -357, S, {}); put('gate b', 438.4, -358, S, {}); put('gate c', 418.4, -372, E, {}); put('gate d', 419.7, -372, W, {});
 /* the palace's road: its balconies' rails, and where people stop */
 for (const [k, z] of [['e', -259], ['g', -71]]) for (const s of [-1, 1]) for (const [q, o] of [['a', -1.3], ['b', 1.3], ['c', 3.2]]) put('rail ' + k + (s > 0 ? 'e' : 'w') + q, 430 + s * 22.1, z + o, s > 0 ? E : W, { via: [[430 + s * 20, z + o * 0.8]] });
@@ -90,7 +100,7 @@ export const REAP = { yaw: -1.47, at: (u, v) => [-87.4 + 0.1 * u + 0.995 * v, 20
 /* ---------------- who ---------------- */
 export const PEOPLE = [];
 /* who has which place from when to when, so that a stranger is not sat down on one who is there: a bench is one party's, a pair's halt the two who meet at it */
-const HELD = new Map(), spotOf = (p) => (/^[ns]\d+[ab]$/.test(p) ? p.slice(0, -1) : p), hold = (p, a, b) => { const k = spotOf(p); if (!HELD.has(k)) HELD.set(k, []); HELD.get(k).push([a, b]); }, isFree = (p, a, b) => !(HELD.get(spotOf(p)) || []).some(([c, d]) => a < d + 0.15 && b > c - 0.15);
+const HELD = new Map(), spotOf = (p) => (/^([ns]|cb)\d+[ab]$/.test(p) ? p.slice(0, -1) : p), hold = (p, a, b) => { const k = spotOf(p); if (!HELD.has(k)) HELD.set(k, []); HELD.get(k).push([a, b]); }, isFree = (p, a, b) => !(HELD.get(spotOf(p)) || []).some(([c, d]) => a < d + 0.15 && b > c - 0.15);
 /* a day of stops, each as long after the last as the hours allow: [place, what they do there], from one hour to another, and home */
 const go = (home, look, from, to, stops, more) => { const n = stops.length; stops.forEach(([p], i) => hold(p, from + (to - from) * i / n, from + (to - from) * (i + 1) / n)); PEOPLE.push([home, look, [...stops.map(([p, d], i) => [from + (to - from) * i / n, p, d || null]), [to, 'home']], more || {}]); };
 const son = (home, look, lead, more) => PEOPLE.push([home, look, [], { with: lead, ...(more || {}) }]);
@@ -98,12 +108,12 @@ const son = (home, look, lead, more) => PEOPLE.push([home, look, [], { with: lea
 /* the Avenue and the Court: the well-to-do taking the air, and those who work for them */
 go('158,-422', 'lady1', 8.6, 21, [['f2', 'look'], ['n9a', 'bench'], ['t2a', 'chat'], ['terrace a', 'look'], ['s7a', 'bench']], { carry: 'parasol' });
 go('198,-422', 'gent1', 8.6, 21, [['t0a', 'chat'], ['n9b', 'bench'], ['t2b', 'chat'], ['gate a', 'look'], ['s7b', 'bench']]);
-go('239,-422', 'lady2', 9.2, 20.4, [['wn2', 'look'], ['f5', 'look'], ['t4a', 'chat'], ['s15a', 'bench'], ['ws1', 'look']], { carry: 'parasol2' });
-go('283,-422', 'gent2', 9.4, 22.6, [['t4b', 'chat'], ['papers', 'talk'], ['n21a', 'read'], ['t5a', 'chat'], ['f8', 'look']]);
-go('326,-422', 'lady3', 7.9, 20.8, [['flowers', 'talk'], ['n15a', 'bench'], ['f1', 'look'], ['sea b', 'look'], ['t5b', 'chat']], { carry: 'parasol3' });
-go('367,-422', 'nurse1', 8.4, 18.5, [['f3', 'look'], ['s23a', 'bench'], ['ices', 'talk'], ['f6', 'look'], ['n19a', 'bench'], ['f10', 'look']]);
+go('239,-422', 'lady2', 9.2, 20.4, [['wn2', 'look'], ['cb0a', 'bench'], ['t4a', 'chat'], ['s15a', 'bench'], ['ws1', 'look']], { carry: 'parasol2' });
+go('283,-422', 'gent2', 9.4, 22.6, [['t4b', 'chat'], ['papers', 'talk'], ['n21a', 'read'], ['t5a', 'chat'], ['cb7a', 'read']]);
+go('326,-422', 'lady3', 7.9, 20.8, [['flowers', 'talk'], ['n15a', 'bench'], ['rim1', 'bench'], ['sea b', 'look'], ['t5b', 'chat']], { carry: 'parasol3' });
+go('367,-422', 'nurse1', 8.4, 18.5, [['rim3', 'bench'], ['s23a', 'bench'], ['ices', 'talk'], ['cb3a', 'bench'], ['n19a', 'bench'], ['f10', 'look']]);
 son('367,-422', 'girl1', '367,-422');
-go('141,-397', 'mother1', 8.2, 19.2, [['pies', 'talk'], ['f9', 'look'], ['s11a', 'bench'], ['t1a', 'chat'], ['flowers', 'talk']], { carry: 'basket' });
+go('141,-397', 'mother1', 8.2, 19.2, [['pies', 'talk'], ['rim9', 'bench'], ['s11a', 'bench'], ['t1a', 'chat'], ['flowers', 'talk']], { carry: 'basket' });
 son('141,-397', 'boy1', '141,-397');
 go('185,-397', 'gent3', 7.6, 23.2, [['n3a', 'read'], ['t1b', 'chat'], ['gate c', 'chat'], ['rail ewa', 'rail'], ['t3a', 'chat']]);
 go('228,-397', 'maid1', 6.3, 19.5, [['flowers', 'talk'], ['ws2', 'sweep'], ['pies', 'talk'], ['wn3', 'look'], ['t6a', 'talk'], ['ws2', 'sweep']], { carry: 'basket', broom: true });
@@ -114,35 +124,35 @@ go('148,-375', 'porter1', 5.9, 18.4, [['ws0', 'lift'], ['quay e', 'lift'], ['ws3
 go('199,-375', 'porter2', 6.1, 18.8, [['wn5', 'lift'], ['ws1', 'lift'], ['quay f', 'lift'], ['wn2', 'lift']], { carry: 'sack' });
 go('243,-375', 'watergirl', 5.8, 18.1, [['f0', 'fill'], ['wn1', 'talk'], ['f4', 'fill'], ['ws2', 'talk'], ['f7', 'fill'], ['wn3', 'talk'], ['f2', 'fill']], { carry: 'jar' });
 go('284,-375', 'watergirl2', 6.4, 18.6, [['f7', 'fill'], ['ws4', 'talk'], ['f5', 'fill'], ['wn4', 'talk'], ['f9', 'fill'], ['ws3', 'talk']], { carry: 'jar' });
-go('330,-375', 'old1', 8.8, 18.2, [['n23a', 'bench'], ['f6', 'look'], ['n23b', 'bench'], ['s21b', 'doze']], { old: true, carry: 'stick' });
-go('365,-375', 'old2', 9, 18, [['n23b', 'bench'], ['s21a', 'bench'], ['f8', 'look'], ['n21b', 'bench']], { old: true, carry: 'stick' });
-go('408,-475', 'gent4', 8, 22.4, [['f4', 'look'], ['rail eea', 'rail'], ['n17a', 'read'], ['t3b', 'chat'], ['terrace c', 'look']]);
+go('330,-375', 'old1', 8.8, 18.2, [['n23a', 'bench'], ['cb5a', 'bench'], ['n23b', 'bench'], ['s21b', 'doze']], { old: true, carry: 'stick' });
+go('365,-375', 'old2', 9, 18, [['n23b', 'bench'], ['s21a', 'bench'], ['cb2a', 'doze'], ['n21b', 'bench']], { old: true, carry: 'stick' });
+go('408,-475', 'gent4', 8, 22.4, [['cb6a', 'read'], ['rail eea', 'rail'], ['n17a', 'read'], ['t3b', 'chat'], ['terrace c', 'look']]);
 go('474,-475', 'lady5', 9.1, 20.6, [['long pool b', 'look'], ['heart sa', 'chat'], ['f3', 'look'], ['n17b', 'bench'], ['t6a', 'chat']], { carry: 'parasol' });
-go('153,-440', 'suitor', 9.1, 21.6, [['terrace c', 'look'], ['heart sb', 'chat'], ['s13a', 'bench'], ['t6b', 'chat'], ['f10', 'look']]);
+go('153,-440', 'suitor', 9.1, 21.6, [['terrace c', 'look'], ['heart sb', 'chat'], ['s13a', 'bench'], ['t6b', 'chat'], ['rim10', 'bench']]);
 go('197,-440', 'baker1', 5.4, 17, [['pies', 'talk'], ['ws5', 'talk'], ['wn0', 'talk'], ['flowers', 'talk'], ['ws1', 'talk'], ['s9b', 'bench']], { carry: 'basket' });
 go('243,-440', 'sweeper', 5.2, 17.4, [['t0b', 'sweep'], ['t1a', 'sweep'], ['t2b', 'sweep'], ['t4a', 'sweep'], ['t5b', 'sweep'], ['f1', 'sweep'], ['gate a', 'sweep']], { broom: true });
 go('281,-440', 'gardener1', 6, 18, [['terrace a', 'hoe'], ['long pool a', 'hoe'], ['terrace b', 'hoe'], ['long pool b', 'hoe'], ['n5a', 'bench']].filter(([p]) => PLACES[p]), { tool: 'hoe' });
-go('328,-440', 'student1', 7.8, 23, [['church i', 'chat'], ['s5a', 'read'], ['t0a', 'chat'], ['f5', 'look']], { carry: 'book' });
+go('328,-440', 'student1', 7.8, 23, [['church i', 'chat'], ['s5a', 'read'], ['t0a', 'chat'], ['rim5', 'read']], { carry: 'book' });
 go('149,-341', 'woman1', 6.6, 19, [['quay d', 'look'], ['wn3', 'talk'], ['t2a', 'talk'], ['ices', 'talk'], ['s3a', 'bench']], { carry: 'basket' });
 go('188,-339', 'woman2', 7, 19.4, [['quay g', 'talk'], ['flowers', 'talk'], ['n13a', 'bench'], ['ws0', 'talk'], ['t4b', 'talk']], { carry: 'basket' });
 go('226,-338', 'man1', 6.7, 21.8, [['t3a', 'talk'], ['quay h', 'talk'], ['pies', 'talk'], ['n11a', 'bench'], ['wn5', 'talk']]);
-go('268,-344', 'man2', 7.1, 22.2, [['wn2', 'talk'], ['f9', 'look'], ['t1b', 'talk'], ['quay c', 'look'], ['s17a', 'bench']]);
-go('137,-334', 'mother2', 8.5, 18.8, [['f0', 'look'], ['ices', 'talk'], ['n7a', 'bench'], ['f11', 'look'], ['pies', 'talk']]); son('137,-334', 'girl2', '137,-334');
+go('268,-344', 'man2', 7.1, 22.2, [['wn2', 'talk'], ['rim8', 'bench'], ['t1b', 'talk'], ['quay c', 'look'], ['s17a', 'bench']]);
+go('137,-334', 'mother2', 8.5, 18.8, [['rim0', 'bench'], ['ices', 'talk'], ['n7a', 'bench'], ['f11', 'look'], ['pies', 'talk']]); son('137,-334', 'girl2', '137,-334');
 go('171,-333', 'priest', 7.4, 20, [['t2b', 'talk'], ['gate d', 'talk'], ['s25b', 'bench'], ['lane d', 'look'], ['wn4', 'talk']].filter(([p]) => PLACES[p]));
 /* and the rest of the Avenue's day: two by two, and one by one. Who stops where is rolled once, from a stream of its own */
 {
   const R = rng('coast:folk:avenue'), H = [[118, -422], [128, -422], [148, -422], [168, -422], [188, -422], [208, -422], [218, -422], [228, -422], [250, -422], [262, -422], [295, -422], [306, -422], [316, -422], [336, -422], [346, -422], [356, -422], [131, -397], [151, -397], [161, -397], [175, -397], [195, -397], [207, -397], [218, -397], [238, -397], [250, -397], [261, -397], [283, -397], [293, -397], [304, -397], [325, -397], [335, -397], [345, -397], [364, -397], [160, -375], [210, -375], [255, -375], [296, -375], [346, -375]];
-  const seats = Object.keys(PLACES).filter((k) => /^[ns]\d+a$/.test(k)), halts = [0, 1, 2, 3, 4, 5, 6].map((i) => 't' + i), doors = [0, 1, 2, 3, 4, 5].flatMap((i) => ['wn' + i, 'ws' + i]), pick = (a) => a[Math.floor(R() * a.length)];
+  const seats = Object.keys(PLACES).filter((k) => /^[ns]\d+a$/.test(k)), halts = [0, 1, 2, 3, 4, 5, 6].map((i) => 't' + i).concat(Array.from({ length: COURT_N.pairs }, (_, i) => 'k' + i)), rest = REST, doors = [0, 1, 2, 3, 4, 5].flatMap((i) => ['wn' + i, 'ws' + i]), pick = (a) => a[Math.floor(R() * a.length)];
   H.forEach(([x, z], i) => {
     const home = x + ',' + z, two = i % 5 < 3, she = R() < 0.55, from = 7.8 + R() * 1.6, to = 18.4 + R() * 4, stops = []; let was = '';
     for (let k = 0; k < 6; k++) {
       const a = from + (to - from) * k / 6, b = from + (to - from) * (k + 1) / 6; let p, d;
       for (let tries = 0; tries < 24; tries++) {
-        if (i % 3 && k % 2 === i % 2) { p = ((k + (i >> 1)) % 4 < 2 ? 'west' : 'east') + (i + tries) % ENDS; d = 'look'; }
-        else { const q = R(); if (q < 0.3) { p = pick(seats); d = 'bench'; } else if (q < 0.62) { p = pick(halts) + (two ? 'a' : pick(['a', 'b'])); d = two ? 'chat' : 'look'; } else if (q < 0.8) { p = pick(doors); d = 'look'; } else if (q < 0.9) { p = pick(['flowers', 'ices', 'pies', 'papers']); d = 'sell'; } else { p = 'f' + Math.floor(R() * 12); d = 'look'; } }
-        if (p !== was && isFree(p, a, b) && !(two && /^t/.test(p) && !isFree(p.slice(0, -1) + 'b', a, b))) break;
+        if (i % 3 && k % 2 === i % 2) { p = (k + (i >> 1)) % 4 < 1 ? 'west' + (i + tries) % ENDS : 'view' + (i + tries * 5) % COURT_N.views; d = 'look'; }
+        else { const q = R(); if (q < 0.34) { p = pick(R() < 0.55 ? rest : seats); d = 'bench'; } else if (q < 0.62) { p = pick(halts) + (two ? 'a' : pick(['a', 'b'])); d = two ? 'chat' : 'look'; } else if (q < 0.8) { p = pick(doors); d = 'look'; } else if (q < 0.9) { p = pick(['flowers', 'ices', 'pies', 'papers', 'sweets a', 'sweets b', 'sweets c']); d = 'sell'; } else { p = 'f' + Math.floor(R() * 12); d = 'look'; } }
+        if (p !== was && isFree(p, a, b) && !(two && /^[tk]/.test(p) && !isFree(p.slice(0, -1) + 'b', a, b))) break;
       }
-      was = p; stops.push([p, d]); if (two && /^t/.test(p)) hold(p.slice(0, -1) + 'b', a, b);
+      was = p; stops.push([p, d]); if (two && /^[tk]/.test(p)) hold(p.slice(0, -1) + 'b', a, b);
     }
     go(home, (she ? 'walkw' : 'walkm') + (i % 8), from, to, stops, she && i % 3 === 0 ? { carry: pick(['parasol', 'parasol2', 'parasol3']) } : !she && i % 7 === 2 ? { carry: 'stick' } : {});
     if (two) son(home, (R() < 0.5 ? 'walkw' : 'walkm') + ((i * 3 + 5) % 8), home, i % 10 === 1 ? { carry: 'basket' } : {});
@@ -154,7 +164,7 @@ for (const [i, look] of ['boy2', 'girl3', 'boy3', 'girl4'].entries()) go(['243,-
 go('377,-475', 'clerk1', 7.2, 18.6, [['gate c', 'talk'], ['road a', 'talk'], ['south a', 'talk'], ['rail gwa', 'rail']], { carry: 'book' });
 go('377,-475', 'clerk2', 7.4, 18.9, [['gate d', 'talk'], ['road b', 'talk'], ['south b', 'talk'], ['rail gwb', 'rail']], { carry: 'book' });
 go('474,-475', 'envoy', 8.4, 20.5, [['road d', 'chat'], ['rail eeb', 'rail'], ['gate b', 'arms'], ['rail gea', 'rail']]);
-go('408,-475', 'lady6', 8.6, 20.3, [['road c', 'chat'], ['rail eec', 'rail'], ['f4', 'look'], ['rail geb', 'rail']], { carry: 'parasol3' });
+go('408,-475', 'lady6', 8.6, 20.3, [['road c', 'chat'], ['rail eec', 'rail'], ['rim4', 'bench'], ['rail geb', 'rail']], { carry: 'parasol3' });
 go('377,-475', 'footman2', 6.6, 21.3, [['road b', 'talk'], ['south b', 'arms'], ['gate a', 'arms'], ['road d', 'talk']]);
 go('340,-488', 'gent5', 8.2, 21.7, [['rail ewb', 'rail'], ['road c', 'chat'], ['t5a', 'chat'], ['rail ewc', 'rail']]);
 go('340,-488', 'lady7', 8.3, 21.4, [['rail ewa', 'rail'], ['road d', 'chat'], ['t5b', 'chat'], ['rail eea', 'rail']], { carry: 'parasol2' });
@@ -208,14 +218,18 @@ const far = (d) => d.some(([, p]) => /^(terrace [abc]|long pool|heart|sea)/.test
 /* the evening walk: at seven everybody is out, from one end of the Avenue to the other and back. Those of the Avenue who are about already, and
    four dozen more who come out for nothing else */
 {
-  const R = rng('coast:folk:evening'), end = (w) => (w ? 'west' : 'east') + Math.floor(R() * ENDS), rich = /^(walk|lady|gent|suitor|mother|nurse|student|maid|man|woman)/;
-  const walk = (d, w) => { const t = 17.5 + R() * 1.3; d.push([t, end(w), 'look'], [t + 2, end(!w), 'look'], [t + 2.4 + R() * 0.6, 'home']); };
-  for (const q of PEOPLE) { const [x, z] = q[0].split(',').map(Number); if (!q[2].length || !rich.test(q[1]) || !(z < -330 && x < 372) || far(q[2])) continue; const d = q[2].filter(([t, p]) => p !== 'home' && t < 16.2 && (t < 14 || PLACES[p].x < 420)); walk(d, R() < 0.5); q[2] = d; }
+  const R = rng('coast:folk:evening'), end = (w) => (w && R() < 0.66 ? 'west' + Math.floor(R() * ENDS) : 'view' + Math.floor(R() * COURT_N.views)), rich = /^(walk|lady|gent|suitor|mother|nurse|student|maid|man|woman)/;
+  /* (every other one who comes to the Court sits down there, on the rim or a bench, where there is room) */
+  const stop = (w, a, b) => { if (!w && R() < 0.6) for (let k = 0; k < 12; k++) { const p = REST[Math.floor(R() * REST.length)]; if (isFree(p, a, b)) { hold(p, a, b); return [p, 'bench']; } } return [end(w), 'look']; };
+  const walk = (d, w) => { const t = 17.5 + R() * 1.3; d.push([t, ...stop(w, t, t + 2)], [t + 2, ...stop(!w, t + 2, t + 3)], [t + 2.4 + R() * 0.6, 'home']); };
+  const out = []; for (const q of PEOPLE) { const [x, z] = q[0].split(',').map(Number); if (!q[2].length || !rich.test(q[1]) || !(z < -330 && x < 372) || far(q[2])) continue; const d = q[2].filter(([t, p]) => p !== 'home' && t < 16.2 && (t < 14 || PLACES[p].x < 470)); q[2] = d; out.push(d); }
+  for (const p of REST) HELD.set(spotOf(p), []); for (const [, , d] of PEOPLE) d.forEach(([t, p], i) => { if (REST.includes(p)) hold(p, t, d[i + 1] ? d[i + 1][0] : 17.4); });   /* (whose the Court's seats still are) */
+  for (const d of out) walk(d, R() < 0.5);
   for (let i = 0; i < 28; i++) { const home = [128, 168, 208, 250, 306, 346, 188, 228, 262, 295, 316, 336, 148, 218][i % 14] + (i < 14 ? ',-423' : ',-396'), d = []; walk(d, i % 2 === 0); PEOPLE.push([home, 'walkw' + (i % 8), d, i % 3 === 0 ? { carry: 'basket' } : {}]); son(home, 'walkm' + ((i * 3 + 1) % 8), home); }
 }
 /* and a dozen couples who take the air there before noon and come out again after the siesta, up and down */
 {
-  const R = rng('coast:folk:promenade'), end = (w) => (w ? 'west' : 'east') + Math.floor(R() * ENDS);
+  const R = rng('coast:folk:promenade'), end = (w) => (w && R() < 0.66 ? 'west' + Math.floor(R() * ENDS) : 'view' + Math.floor(R() * COURT_N.views));
   for (let i = 0; i < 13; i++) { const home = [139, 178, 221, 257, 289, 321, 352][i % 7] + (i % 2 ? ',-423' : ',-396'), w = i % 2 === 0, t = 9.6 + (i % 6) * 0.33; PEOPLE.push([home, 'walkw' + ((i * 5 + 2) % 8), [[t, end(w), 'look'], [t + 2, end(!w), 'look'], [17.2 + (i % 4) * 0.3, end(w), 'look'], [19.4 + (i % 5) * 0.25, 'home']], i % 2 ? { carry: 'parasol' + ['', 2, 3][i % 3] } : {}]); son(home, 'walkm' + ((i * 3 + 6) % 8), home); }
 }
 /* the siesta, from one to three: whoever is about on this side of the river or in the old town goes in at the nearest door and comes out of it
@@ -229,7 +243,7 @@ export const DOORS = [...new Set(PEOPLE.map((q) => q[0]))];
     const at = d.filter(([t]) => t <= NAP[0] - 0.4).pop(), gone = d.filter(([t]) => t > NAP[0] - 0.4 && t < NAP[1] + 0.2), next = gone[gone.length - 1] || at; if (!at || at[1] === 'home' || next[1] === 'home') continue;
     const a = PLACES[at[1]]; let b = P2[0], bd = 1e9; for (const o of P2) { const l = Math.hypot(o[1] - a.x, o[2] - a.z); if (l < bd) { bd = l; b = o; } } const c = PLACES[next[1]]; if (bd > 130 || Math.hypot(c.x - b[1], c.z - b[2]) > 310) continue;
     /* a seat may be somebody else's by the time they are out again: they stand about instead */
-    const seat = PLACES[next[1]].seat !== undefined, back = [NAP[1] + 0.1 + R() * 0.7, seat ? 'west' + Math.floor(R() * ENDS) : next[1], seat ? 'look' : next[2]];
+    const seat = PLACES[next[1]].seat !== undefined, back = [NAP[1] + 0.1 + R() * 0.7, seat ? (c.x > 395 ? 'view' + Math.floor(R() * COURT_N.views) : 'west' + Math.floor(R() * ENDS)) : next[1], seat ? 'look' : next[2]];
     q[2] = [...d.filter((o) => !gone.includes(o)), [NAP[0] + R() * 0.15, 'in:' + b[0], null], back].sort((o, u) => o[0] - u[0]);
   }
 }
@@ -253,8 +267,9 @@ for (let n = 0; n < 23; n++) {
 }
 /* the Avenue: threes who have stopped to talk, in the shade of the arcades and by the fountain; and at the siesta, those who sleep where they sat down */
 const three = (x, z, at, looks, turn) => looks.forEach((l, i) => { const a = turn + i * 2.094; stay(l, 'talk', at, { nap: true, x: x + Math.cos(a) * 0.72, z: z + Math.sin(a) * 0.72, yaw: Math.atan2(Math.cos(a), Math.sin(a)) }, i === 0 && /^(lady|walkw)/.test(l) ? { carry: ['parasol', 'parasol2', 'parasol3'][Math.abs(Math.round(x)) % 3] } : {}); });
-[[153, -400.2, 9.2, 19.4, 'lady2 gent5 walkw3'], [204, -400.2, 8.8, 20.2, 'walkm1 walkw6 gent2'], [248.4, -400.5, 9.5, 20.6, 'lady6 lady4 suitor'], [309, -400.2, 8.6, 19.8, 'gent1 walkm4 walkw2'], [356.6, -400.5, 9.1, 20.4, 'walkw5 lady8 gent4'], [181, -419.8, 9, 18.8, 'walkw1 walkm6 walkm3'], [263, -419.8, 9.4, 20, 'lady3 walkw7 gent6'], [327, -419.8, 8.9, 19.6, 'maid1 woman2 man1'],
-  [139, -419.8, 9.3, 20.2, 'walkm7 gent3 walkw5'], [224, -419.8, 8.7, 19.7, 'lady7 walkw0 walkm2'], [285, -400.2, 9.4, 20.5, 'walkw3 nurse1 walkw1'], [302, -419.6, 9.1, 20.1, 'suitor lady5 gent5'], [345, -419.8, 9.7, 19.9, 'walkm0 walkm4 lady2'], [371, -400.6, 8.9, 20.6, 'gent6 walkw4 walkm6'],
+/* (five of the threes stood in the Avenue until Session 3797, and stand about the Great Court) */
+[[153, -400.2, 9.2, 19.4, 'lady2 gent5 walkw3'], [434, -434, 8.8, 20.2, 'walkm1 walkw6 gent2'], [248.4, -400.5, 9.5, 20.6, 'lady6 lady4 suitor'], [309, -400.2, 8.6, 19.8, 'gent1 walkm4 walkw2'], [405.5, -423, 9.1, 20.4, 'walkw5 lady8 gent4'], [181, -419.8, 9, 18.8, 'walkw1 walkm6 walkm3'], [263, -419.8, 9.4, 20, 'lady3 walkw7 gent6'], [327, -419.8, 8.9, 19.6, 'maid1 woman2 man1'],
+  [455, -406, 9.3, 20.2, 'walkm7 gent3 walkw5'], [224, -419.8, 8.7, 19.7, 'lady7 walkw0 walkm2'], [445, -380, 9.4, 20.5, 'walkw3 nurse1 walkw1'], [302, -419.6, 9.1, 20.1, 'suitor lady5 gent5'], [345, -419.8, 9.7, 19.9, 'walkm0 walkm4 lady2'], [414, -384, 8.9, 20.6, 'gent6 walkw4 walkm6'],
   [414.5, -398, 9.3, 20.8, 'lady7 gent3 walkw4'], [446.5, -422.5, 9, 20.4, 'lady1 lady5 gent1'], [447, -398.5, 9.6, 19.8, 'walkm2 student1 student3'], [413.5, -422.5, 8.7, 20.2, 'gent2 merchant1 walkm5']].forEach(([x, z, a, b, l], i) => three(x, z, [a, b], l.split(' '), i * 0.7));
 for (const [i, [x, s]] of [[166, 1], [199, 1], [213, -1], [257, 1], [290, 1], [301, -1], [332, 1], [371, 1]].entries()) stay(['porter1', 'man2', 'gardener1', 'old3', 'porter2', 'hand3', 'baker1', 'sweeper'][i], 'doze', NAP, { x, z: WALL[s > 0 ? 1 : 0], yaw: s > 0 ? N : S, seat: 0.1 });
 /* the open raft's tables, and three in boats */
@@ -305,3 +320,5 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   /* at the trough */
   stay('hand1', 'arms', [6.4, 18.8], { x: TROUGH.x + 2.1, z: TROUGH.z - 1.9, yaw: W }); stay('watergirl2', 'fill', [7, 11.6], { x: TROUGH.x - 1.7, z: TROUGH.z + 1.05, yaw: N }, { carry: 'jar' }); stay('woman1', 'talk', [7.2, 11.4], { x: TROUGH.x - 0.7, z: TROUGH.z + 1.25, yaw: W });
 }
+/* the Great Court's own fruit seller, inside the counter (Session 3797). The last of the table, so that nobody else's number moves */
+stay('stall3', 'sell', [7, 21.4], { x: 410.5, z: -430.85, yaw: S, y: Y });

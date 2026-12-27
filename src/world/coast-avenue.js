@@ -100,6 +100,7 @@ function furnish(m, out, near) {
   /* between the trees by turns: a lamp, a seat to each side; every so often a kiosk */
   const K = new Map([[5, [-1, 0]], [12, [1, 1]], [18, [-1, 2]], [25, [1, 3]]]);
   for (let i = 0; i < 27; i++) for (const s of SIDES) { const x = 128.5 + i * 9, z = Z + s * TREE, k = K.get(i); if (k && k[0] === s) { kiosk(m, x, Y + UP, z, s, k[1]); continue; } if (i % 2 === 0) m.lantern(x, Y + UP, z, 4.1); else { m.bench(x, Y + UP, z - s * 1.3, 0, s); m.bench(x, Y + UP, z + s * 1.3, 0, -s); } }
+  kiosk(m, 410.5, Y + UP, Z - 21, -1, 1);   /* (and one in the Court, with fruit; Session 3797) */
   /* the Court: lamps in a wide ring, seats that look at the water, masts that lead the eye to the palace's gate */
   for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2; m.lantern(FOUNT.x + Math.cos(a) * 21, Y + UP, Z + Math.sin(a) * 21, 4.1); } for (const sx of SIDES) for (const sz of SIDES) { m.bench(FOUNT.x + sx * 13, Y + UP, Z + sz * 15, 0, -sz); m.bench(FOUNT.x + sx * 19.6, Y + UP, Z + sz * 9.5, -sx, 0); }
   for (const s of SIDES) for (const z of [-386, -375, -364]) banner(m, FOUNT.x + s * 9.5, Y + UP, z, 11);
