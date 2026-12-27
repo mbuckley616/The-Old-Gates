@@ -266,7 +266,7 @@ export const THINGS = {
   'coast-mill-s': { jump: 'coast', go: 1, x: 170, z: 470, r: 16 },
   'coast-mill-w': { jump: 'coast', go: 1, x: -230, z: 430, r: 16 },
   'coast-farm-n': { jump: 'coast', go: 1, x: -210, z: -590, r: 20 },
-  'coast-chapel': { jump: 'coast', go: 1, x: -88, z: 240, r: 20 },
+  'coast-chapel': { jump: 'coast', go: 1, x: -62, z: 266, r: 14 },
   'coast-plain-well': { jump: 'coast', go: 1, x: 104, z: 445, r: 16 },
   'coast-milestone-gate': { jump: 'coast', go: 1, x: -133, z: -490, r: 14 },
   'coast-falls-ledge': { jump: 'coast', go: 1, x: -563, z: -75, r: 24 },
