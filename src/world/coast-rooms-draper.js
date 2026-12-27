@@ -44,7 +44,7 @@ function gallery(K) {
   K.sub(0, F1, 0, 0, () => {
     /* the sewing tables before the great windows, what is being made on them, stools drawn up */
     for (const [x, ink] of [[-2.2, 0x3f7f86], [0.7, A.madder]]) { K.table(x, 5.55, 1.05, 0.42, 0.76, { trestle: false }); K.M.ink(ink, SURF.cloth, 0.02); K.heap(x, 0.76, 5.55, 0.62, 0.3, 0.1, ink, x * 7); K.sheet([x - 0.4, 0.8, 5.13], [0.8, 0, 0], [0, -0.55, -0.12], [0, 0.2, -1], 0.6); seat(K, x, 4.75, 0, A.dove); for (let i = 0; i < 4; i++) K.M.ink(DYES[(i * 3 + 1) % 10], SURF.cloth, 0.04).drum(x + 0.74 + (i % 2) * 0.12, 0.76, 5.45 + (i >> 1) * 0.13, 0.03, 0.03, 0.09, 8); sheers(K, x - 0.75, 0.765, 5.5, 0.7, 0.4); K.candle(x + 0.95, 0.76, 5.75, 0.12); }
-    form(K, 2.7, 5.0, C.tile, 0.2); form(K, 3.6, 5.3, A.saffron, -0.3); K.face('R', hx, hz, () => bolts(K, 0.9, 5.4, 0.5, 5, 6, 0.36)); K.face('B', hx, hz, () => { cornice(K, -hx, hx, F2 - F1 - 0.13, C.tile, null); }); K.sub(1.5, 0, -hz, 0, () => {}); round(K, -0.2, -5.1, 0.5, 0.75, null); K.open(-0.2, 0.755, -5.1, 0.4); seat(K, -1.05, -5.1, Math.PI / 2, A.wine); K.rug(3.4, -5.0, 0.7, 0.9, A.indigo, A.gilt); form(K, 3.4, -5.6, 0x8a2f3c, 0);
+    form(K, 2.7, 5.0, C.tile, 0.2); form(K, 3.6, 5.3, A.saffron, -0.3); K.face('R', hx, hz, () => bolts(K, 0.9, 5.4, 0.5, 5, 6, 0.36)); K.face('B', hx, hz, () => { cornice(K, -hx, hx, F2 - F1 - 0.13, C.tile, null); }); round(K, -0.2, -5.1, 0.5, 0.75, null); K.open(-0.2, 0.755, -5.1, 0.4); seat(K, -1.05, -5.1, Math.PI / 2, A.wine); K.rug(3.4, -5.0, 0.7, 0.9, A.indigo, A.gilt); form(K, 3.4, -5.6, 0x8a2f3c, 0);
     for (const [x, z] of [[-0.6, 4.2], [3.5, 0.2], [-3.6, 0.2], [0.6, -5.0]]) { K.lantern(x, 2.55, z, 0.9, 1); K.lamp(x, 2.5, z, 1.0, 6.5); }
   });
 }

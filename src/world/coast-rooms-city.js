@@ -13,6 +13,8 @@ import { ROPE } from './coast-rooms-rope.js';
 import { HOTEL, HOTEL_BEDS } from './coast-rooms-hotel.js';
 import { DRAPER } from './coast-rooms-draper.js';
 import { BAKER } from './coast-rooms-baker.js';
+import { PHYSIC } from './coast-rooms-physic.js';
+import { HERALD } from './coast-rooms-herald.js';
 import { check, checkAvenue } from './coast-rooms-houses.js';
 import { DOORS } from './coast-avenue.js';
 import { doors as basins } from './coast-basins.js';
@@ -20,7 +22,7 @@ import { doors as basins } from './coast-basins.js';
 const wrong = (s) => { console.error(s); (G.errs || (G.errs = [])).push(s); };
 export const ROOMS_CITY = {
   id: 'rooms-city', order: 20, replaces: [],
-  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER],
+  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER, PHYSIC, HERALD],
   beds: [...INN_BEDS, ...HOTEL_BEDS],
   build() { check(basins(), wrong); checkAvenue(DOORS, wrong); return null; },
   jumps(kit) {
@@ -33,6 +35,8 @@ export const ROOMS_CITY = {
       'coast-rope': { name: 'The Gilded Coast: the rope store', what: 'inside the rope store on a canal, in the morning. Rope is twisted below, everything a ship needs is on the floor above, and the sails are sewn at the top, in stripes of sun', hour: 9, zone: 'coast-rope', say: 'The sails are at the top.', at: at(ROPE), y: 0, setup },
       'coast-draper': { name: 'The Gilded Coast: the draper’s', what: 'inside the draper’s on the Avenue in the morning, under lengths of dyed cloth let down through two floors. At the top is the drying floor, hung so close with cloth that you cannot see across it. Push through to what is behind', hour: 10, zone: 'coast-draper', say: 'The drying floor is at the top.', at: at(DRAPER), y: 0, setup },
       'coast-baker': { name: 'The Gilded Coast: the baker’s', what: 'inside the baker’s on the Avenue in the morning, the oven alight. The flour is kept over the oven and its door is barred. Go up by the sacks and the oven’s back', hour: 9, zone: 'coast-baker', say: 'The flour loft is barred. Climb the oven.', at: at(BAKER), y: 0, setup },
+      'coast-physic': { name: 'The Gilded Coast: the apothecary’s', what: 'inside the apothecary’s on the Avenue in the morning: drawers and jars, then the stills, then the bones that hang over the study, then the herbs, and out onto the roof they are grown on', hour: 10, zone: 'coast-physic', say: 'Go up to the garden on the roof.', at: at(PHYSIC), y: 0, setup },
+      'coast-herald': { name: 'The Gilded Coast: the Herald’s house', what: 'inside the Herald’s house on the corner of the Court in the morning. On the floor of charts one of the two red hangings has a way behind it, and from the rolls under the roof a ladder goes up to the lookout', hour: 10, zone: 'coast-herald', say: 'One of the red hangings hides a way through.', at: at(HERALD), y: 0, setup },
       'coast-hotel': { name: 'The Gilded Coast: the inn on the Avenue', what: 'inside the great inn on the Avenue in the morning: its hall, its gallery, its long balcony over the trees. There is a loft over the desk with no stair to it. Jump to it from the gallery, by the chandelier', hour: 9.5, zone: 'coast-hotel', say: 'The loft over the desk has lost its stair.', at: at(HOTEL), y: 0, setup },
     };
   },

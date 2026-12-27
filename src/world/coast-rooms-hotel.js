@@ -5,7 +5,7 @@
 import { Mesher, SURF } from './kit.js';
 import { HOUSES, spot } from './coast-rooms-houses.js';
 import { Port, C, W, rowOf, planOf, LIGHT, roll } from './coast-rooms-kit.js';
-import { A, partX, partZ, dado, cornice, chequer, parquet, goodBed, glass, orange, chandelier, round, seat } from './coast-rooms-suite.js';
+import { A, partX, partZ, dado, cornice, chequer, parquet, goodBed, glass, orange, chandelier, round, seat, carpet } from './coast-rooms-suite.js';
 import { shelter } from './shelter.js';
 import { lodge } from './lodgings.js';
 import { lying } from './beds.js';
@@ -44,8 +44,6 @@ function hall(K) {
   chandelier(K, LUSTRE.x, LUSTRE.y, LUSTRE.z, LUSTRE.r, F2 - 0.16); K.lamp(LUSTRE.x, LUSTRE.y + 0.3, LUSTRE.z, 2.2, 9); K.round(LUSTRE.x, LUSTRE.z, LUSTRE.r + 0.06, LUSTRE.y - 0.1, LUSTRE.y + 0.05, true);
 }
 function column(K, x, y, z, r, h, ink = A.marble) { const { M } = K; M.ink(ink, SURF.slab, 0.02).drum(x, y + 0.2, z, r, r * 0.86, h - 0.42, 16, false); M.ink(C.tile, SURF.plain, 0.02); K.b(x - r * 1.4, x + r * 1.4, y, y + 0.1, z - r * 1.4, z + r * 1.4, 1); M.drum(x, y + 0.1, z, r * 1.3, r * 1.05, 0.1, 16); K.ink(A.gilt, SURF.plain, 0.03); M.drum(x, y + h - 0.24, z, r * 0.9, r * 1.3, 0.14, 16); M.ink(C.tile, SURF.plain, 0.02); K.b(x - r * 1.4, x + r * 1.4, y + h - 0.1, y + h, z - r * 1.4, z + r * 1.4, 1); K.round(x, z, r * 1.2, y, y + h); }
-/* a runner up a flight, a rod at the back of every tread */
-function carpet(K, x0, x1, z0, z1, y0, y1, n, ink) { const go = (z1 - z0) / n, ri = (y1 - y0) / n, d = Math.sign(go); for (let i = 0; i < n; i++) { const y = y0 + ri * (i + 1) + 0.006, a = z0 + go * i - d * 0.012, b = z0 + go * (i + 1); K.M.ink(ink, SURF.cloth, 0.02); K.Q([x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b], [0, 1, 0]); K.Q([x0, y - ri, a], [x1, y - ri, a], [x1, y, a], [x0, y, a], [0, 0, -d]); K.M.ink(W.brass, SURF.plain, 0.02); K.b(x0 - 0.05, x1 + 0.05, y, y + 0.014, b - 0.014, b - d * 0.004, 1); } }
 
 function salon(K) {
   const { M } = K, deck = [[-hx, SX, WELL.z1, hz], [WELL.x1, SX, -hz, WELL.z1], [SX, hx, 1.0, hz], [SX, hx, -hz, -2.6], [-hx, LOFT.x1, -hz, LOFT.z1]]; K.storey(F1, deck, { along: 'z', paint: C.tile, beams: A.cream }); for (const [a, b, c, d] of deck.slice(0, 4)) parquet(K, a, b, c, d, F1 + 0.001);
@@ -57,7 +55,7 @@ function salon(K) {
     /* tables under white cloths, laid; one that has just been left */
     const T = [[-3.35, 3.55], [-0.55 - 0.75, 3.55], [-3.35, 1.0], [-0.95, 1.05]]; T.forEach(([x, z], i) => { round(K, x, z, 0.5, 0.75); for (const s of [-1, 1]) seat(K, x + s * (0.78 + (i === 1 && s > 0 ? 0.25 : 0)), z + (i === 1 && s > 0 ? 0.2 : 0), -s * Math.PI / 2 + (i === 1 && s > 0 ? 0.6 : 0)); for (const s of [-1, 1]) { K.plate(x + s * 0.27, 0.755, z, i === 1 ? 1 : 0); K.M.ink(C.glass, SURF.plain, 0.05).drum(x + s * 0.22, 0.755, z + 0.2, 0.025, 0.006, 0.02, 8).drum(x + s * 0.22, 0.77, z + 0.2, 0.006, 0.006, 0.05, 6).drum(x + s * 0.22, 0.82, z + 0.2, 0.018, 0.034, 0.07, 8, false); } K.candle(x, 0.755, z, 0.16); if (i % 2) K.lamp(x, 1.05, z, 0.5, 3.5); });
     /* the sideboard, and what is on it */
-    K.sub(1.95, 0, 4.7, Math.PI, () => {}); K.sub(2.9, 0, 3.4, -Math.PI / 2, () => { K.ink(A.walnut, SURF.wood, 0.04); K.b(-0.85, 0.85, 0.12, 0.95, -0.52, -0.05); K.sub(0, 0.1, -0.05, 0, () => dado(K, -0.85, 0.85, 0.85, A.walnut, A.gilt)); M.ink(A.marble, SURF.slab, 0.02); K.b(-0.9, 0.9, 0.95, 1.0, -0.56, 0.0); K.solid(-0.87, 0.87, 0, 1.0, -0.56, 0); K.lemons(-0.5, 1.0, -0.28, 0.17, 10); K.jug(0.0, 1.0, -0.3, A.celadon); K.bottle(0.25, 1.0, -0.3); K.bottle(0.37, 1.0, -0.36); K.bottle(0.42, 1.0, -0.22); K.plate(0.68, 1.0, -0.28, 1); });
+    K.sub(2.9, 0, 3.4, -Math.PI / 2, () => { K.ink(A.walnut, SURF.wood, 0.04); K.b(-0.85, 0.85, 0.12, 0.95, -0.52, -0.05); K.sub(0, 0.1, -0.05, 0, () => dado(K, -0.85, 0.85, 0.85, A.walnut, A.gilt)); M.ink(A.marble, SURF.slab, 0.02); K.b(-0.9, 0.9, 0.95, 1.0, -0.56, 0.0); K.solid(-0.87, 0.87, 0, 1.0, -0.56, 0); K.lemons(-0.5, 1.0, -0.28, 0.17, 10); K.jug(0.0, 1.0, -0.3, A.celadon); K.bottle(0.25, 1.0, -0.3); K.bottle(0.37, 1.0, -0.36); K.bottle(0.42, 1.0, -0.22); K.plate(0.68, 1.0, -0.28, 1); });
     orange(K, -4.6, 4.7, 1.6); orange(K, 0.35, 4.7, 1.6); for (const x of [-2.2, 1.7]) { K.lantern(x, 2.55, 2.2, 0.9, 1.1); K.lamp(x, 2.5, 2.2, 1.2, 7); }
     /* the gallery: a long table of stone, two likenesses of ships */
     K.sub(1.9, 0, -hz, 0, () => { dado(K, -1.5, 1.6, 0.9); K.picture(-0.55, 1.85, 0.02, 0.42, 0.3, [C.sea2, 0x5f8a92, 0xc9b98e]); K.picture(0.75, 1.85, 0.02, 0.3, 0.36, [0x5a6a4a, 0x8aa0a0, 0xd8c79c]); }); K.settle(2.0, -4.7, 0, 0.8, 1.0); K.lantern(2.2, 2.6, -3.0, 0.9, 1); K.lamp(2.2, 2.5, -3.0, 1.0, 6);
@@ -70,7 +68,7 @@ function salon(K) {
 function viol(K, x, z) { K.sub(x, 0, z, 1.9, () => { const { M } = K, n = 20, R = (i) => { const a = i / n * 6.2832; return [Math.sin(a) * (0.2 + 0.05 * Math.cos(a) * -1 - 0.075 * Math.pow(Math.max(0, Math.abs(Math.sin(a)) - 0.8) / 0.2, 2)), 0.5 - Math.cos(a) * 0.36]; }; for (let i = 0; i < n; i++) { const [a, b] = R(i), [c, d] = R(i + 1); for (const [k, s] of [[0.09, 1], [-0.05, -1]]) { M.ink(0x8a4a20, SURF.wood, 0.03); K.T([0, 0.5, k], [a, b, k], [c, d, k], [0, 0, s]); } M.ink(0x5a2c12, SURF.wood, 0.03); K.Q([a, b, -0.05], [c, d, -0.05], [c, d, 0.09], [a, b, 0.09], [a, b - 0.5, 0]); } K.ink(W.dark, SURF.plain, 0); K.b(-0.022, 0.022, 0.55, 1.4, 0.09, 0.12, 1); K.b(-0.05, 0.05, 0.36, 0.38, 0.09, 0.15, 1); K.solid(-0.2, 0.2, 0, 1.2, -0.1, 0.12); }); }
 
 function chambers(K) {
-  const { M } = K, top = F3 - 0.13; const deck = [[-hx, SX, -hz, hz], [SX, hx, 1.0, hz], [SX, hx, -hz, -2.3]]; K.storey(F2, deck, { along: 'x', paint: C.tile, beams: A.cream }); K.ceiling(-hx, hx, -hz, hz, top, { paint: C.lime, beams: A.cream }); K.shellOf(() => {}); K.solid(-hx, hx, top, top + 0.4, -hz, hz);
+  const { M } = K, top = F3 - 0.13; const deck = [[-hx, SX, -hz, hz], [SX, hx, 1.0, hz], [SX, hx, -hz, -2.3]]; K.storey(F2, deck, { along: 'x', paint: C.tile, beams: A.cream }); K.ceiling(-hx, hx, -hz, hz, top, { paint: C.lime, beams: A.cream }); K.solid(-hx, hx, top, top + 0.4, -hz, hz);
   K.rail([SX, F2, 1.0], [SX, F2, -2.25], { ink: W.iron2, cap: A.walnut, ends: 3 }); K.rail([hx - 0.05, F2, 1.0], [SX, F2, 1.0], { ink: W.iron2, cap: A.walnut, ends: 0 });
   partX(K, PX, F2, top, -hz, hz, [[...DOOR.night, 2.2], [...DOOR.let, 2.2]], { ink: A.cream, back: A.rose }); partZ(K, MID, F2, top, -hx, PX, [], { ink: A.rose, back: A.celadon }); K.rug(2.75, 0.2, 0.45, 4.2, A.wine, A.gilt, F2 + 0.014);
   K.sub(0, F2, 0, 0, () => {
