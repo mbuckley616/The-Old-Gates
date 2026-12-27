@@ -48,7 +48,7 @@ export function setLeaves(mat, leaves) {
 
 /* `panes`: [{ x, y, w, h, o, ax, nm (into the room), out: how far off the houses over the way are, low: the height of what lies between, wet }] */
 export function outlook(panes, name) {
-  const P = [], N = [], W = []; for (const w of panes) { const at = (u, y) => [w.o[0] + w.ax[0] * u, y, w.o[1] + w.ax[1] * u], l = w.x - w.w / 2, r = w.x + w.w / 2, v = [at(l, w.y), at(r, w.y), at(r, w.y + w.h), at(l, w.y + w.h)]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...v[i]); N.push(-w.nm[0], 0, -w.nm[1]); W.push(w.out ?? 14, w.low ?? 0, w.wet ? 1 : 0); } }
+  const P = [], N = [], W = []; for (const w of panes) { const at = (u, y) => [w.o[0] + w.ax[0] * u, y, w.o[1] + w.ax[1] * u], l = w.x - w.w / 2, r = w.x + w.w / 2, v = [at(l, w.y), at(r, w.y), at(r, w.y + w.h), at(l, w.y + w.h)]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...v[i]); N.push(-w.nm[0], 0, -w.nm[1]); W.push(w.out ?? 14, w.low ?? 0, w.roofs ? 2 : w.wet ? 1 : 0); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aWay', new THREE.Float32BufferAttribute(W, 3));
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSky: { value: DAY.col }, uDir: { value: DAY.dir }, uK: { value: 1 }, uSun: { value: 1 }, uTime: U.uTime },
     vertexShader: 'attribute vec3 aWay; varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normal; vW = aWay; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
@@ -57,7 +57,10 @@ export function outlook(panes, name) {
     void main(){
       vec3 r = normalize(vP - cameraPosition); float go = max(dot(r, vN), 0.02), t = vW.x / go; vec3 q = vP + r * t, c; float u = dot(q.xz, vec2(-vN.z, vN.x));
       vec3 sky = uSky * mix(vec3(0.95, 0.97, 0.98), vec3(0.42, 0.62, 0.9), clamp(r.y * 1.8, 0.0, 1.0)); float cell = floor(u / 8.3), a = h1(cell + 3.0), top = 8.5 + 6.0 * h1(cell + 17.0), x = fract(u / 8.3);
-      if (q.y > top) c = sky;
+      if (vW.z > 1.5) {   /* over the roofs: four rows of them, one behind another, tiles under the sky; "low" is the height one looks from */
+        c = sky; for (int i = 0; i < 4; i++) { float e = float(i), d = i == 0 ? 46.0 : i == 1 ? 21.0 : i == 2 ? 9.5 : 2.4, s = d / go, wide = i == 3 ? 40.0 : 6.4; vec3 p = vP + r * s; float v = dot(p.xz, vec2(-vN.z, vN.x)) / wide + e * 3.7 + 0.31, k = floor(v), f = abs(fract(v) - 0.5), up = (i == 0 ? 1.4 : i == 1 ? 0.5 : i == 2 ? 0.1 : -0.3) + 1.6 * step(e, 2.5) * (h1(k + e * 13.0) - 0.3), side = step(0.5, h1(k + e * 29.0)), peak = vW.y + up - (i == 3 ? 0.0 : side * f * 2.6 + (1.0 - side) * max(f - 0.36, 0.0) * 7.0), wall = i == 3 ? 0.0 : step(p.y, peak - 1.9 + side * f * 2.0);
+          if (p.y < peak) { float row = fract(p.y * (i == 3 ? 9.0 : 3.4)), col = fract(v * wide * 4.5); vec3 tile = mix(vec3(0.6, 0.27, 0.15), vec3(0.5, 0.24, 0.15), h1(k + e * 7.0)) * (0.8 + 0.2 * smoothstep(0.0, 0.5, row)) * (0.88 + 0.12 * smoothstep(0.0, 0.35, abs(col - 0.5))) * (0.93 + 0.12 * h1(floor(p.y * (i == 3 ? 9.0 : 3.4)) + 31.0 * floor(v * wide * 4.5))); c = mix(mix(tile, vec3(0.42, 0.34, 0.25), wall) * (0.4 + 0.5 * uSun), vec3(0.6, 0.66, 0.7), 1.0 - exp(-s * 0.009)) * uSky; } } }
+      else if (q.y > top) c = sky;
       else {
         vec3 wall = mix(mix(vec3(0.62, 0.5, 0.33), vec3(0.6, 0.36, 0.22), step(0.4, a)), vec3(0.55, 0.47, 0.37), step(0.75, a)); float lit = 0.42 + 0.75 * uSun * max(-dot(vN, uDir), 0.0);
         vec2 b = vec2(x * 4.0, (q.y - vW.y) / 3.1), f = abs(fract(b) - 0.5); float in_ = step(f.x, 0.14) * step(f.y, 0.24), leaf = step(f.x, 0.3) * step(f.y, 0.24) - in_, night = step(0.72, h1(dot(floor(b), vec2(7.0, 31.0)) + cell));

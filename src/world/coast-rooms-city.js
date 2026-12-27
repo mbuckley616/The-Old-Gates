@@ -1,7 +1,8 @@
 /* The Gilded Coast, piece 20 (Session 3734): the capital's shops, inns and houses inside, a zone each, built when first gone
    into. What a piece is and what its row may hold: the head of world/coast-parts.js, and docs/regions/gilded-coast-pieces.md.
 
-   The low quarter on the canals (piece 7) has four: its inn and three warehouses. Each room is a file, `coast-rooms-<what>.js`,
+   The low quarter on the canals (piece 7) has four: its inn and three warehouses; the Avenue (piece 2) five; the old town (piece 6)
+   four, each with a second way out. Each room is a file, `coast-rooms-<what>.js`,
    made with `Port` (coast-rooms-kit.js) to the measures of the house it is in (coast-rooms-houses.js), and exports PLACES: where
    its keeper stands and its guests may sit, for whoever is put there. They sell nothing yet, and nobody is in them */
 import { G } from '../game/ctx.js';
@@ -15,16 +16,20 @@ import { DRAPER } from './coast-rooms-draper.js';
 import { BAKER } from './coast-rooms-baker.js';
 import { PHYSIC } from './coast-rooms-physic.js';
 import { HERALD } from './coast-rooms-herald.js';
-import { check, checkAvenue } from './coast-rooms-houses.js';
+import { SHELLS, SHELLS_BEDS } from './coast-rooms-shells.js';
+import { BIRDS } from './coast-rooms-birds.js';
+import { CLOCKS } from './coast-rooms-clocks.js';
+import { POOR } from './coast-rooms-poor.js';
+import { check, checkAvenue, checkOldtown } from './coast-rooms-houses.js';
 import { DOORS } from './coast-avenue.js';
 import { doors as basins } from './coast-basins.js';
 
 const wrong = (s) => { console.error(s); (G.errs || (G.errs = [])).push(s); };
 export const ROOMS_CITY = {
   id: 'rooms-city', order: 20, replaces: [],
-  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER, PHYSIC, HERALD],
-  beds: [...INN_BEDS, ...HOTEL_BEDS],
-  build() { check(basins(), wrong); checkAvenue(DOORS, wrong); return null; },
+  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER, PHYSIC, HERALD, SHELLS, BIRDS, CLOCKS, POOR],
+  beds: [...INN_BEDS, ...HOTEL_BEDS, ...SHELLS_BEDS],
+  build(g, zone) { check(basins(), wrong); checkAvenue(DOORS, wrong); checkOldtown(zone, wrong); return null; },
   jumps(kit) {
     const at = (r) => r.stand.slice(0, 3), setup = () => {};
     return {
@@ -38,6 +43,10 @@ export const ROOMS_CITY = {
       'coast-physic': { name: 'The Gilded Coast: the apothecary’s', what: 'inside the apothecary’s on the Avenue in the morning: drawers and jars, then the stills, then the bones that hang over the study, then the herbs, and out onto the roof they are grown on', hour: 10, zone: 'coast-physic', say: 'Go up to the garden on the roof.', at: at(PHYSIC), y: 0, setup },
       'coast-herald': { name: 'The Gilded Coast: the Herald’s house', what: 'inside the Herald’s house on the corner of the Court in the morning. On the floor of charts one of the two red hangings has a way behind it, and from the rolls under the roof a ladder goes up to the lookout', hour: 10, zone: 'coast-herald', say: 'One of the red hangings hides a way through.', at: at(HERALD), y: 0, setup },
       'coast-hotel': { name: 'The Gilded Coast: the inn on the Avenue', what: 'inside the great inn on the Avenue in the morning: its hall, its gallery, its long balcony over the trees. There is a loft over the desk with no stair to it. Jump to it from the gallery, by the chandelier', hour: 9.5, zone: 'coast-hotel', say: 'The loft over the desk has lost its stair.', at: at(HOTEL), y: 0, setup },
+      'coast-shells': { name: 'The Gilded Coast: the inn before the church', what: 'inside the small inn before the great church in the afternoon: a fire, a cat, and a shell hung up for everyone who ever slept there. Go up to the room under the roof; its back window opens onto the tiles, and planks go up from there to the church’s bridge', hour: 15, zone: 'coast-shells', say: 'The window upstairs lets you out onto the roofs.', at: at(SHELLS), y: 0, setup },
+      'coast-birds': { name: 'The Gilded Coast: the bird seller’s', what: 'inside the bird seller’s at the head of the quay steps in the morning. The shop is cages; the two floors over it are one, with a dead tree in it and the birds loose. Climb the tree to where they nest', hour: 10, zone: 'coast-birds', say: 'Go up, and climb the tree.', at: at(BIRDS), y: 0, setup },
+      'coast-clocks': { name: 'The Gilded Coast: the clock mender’s', what: 'inside the clock mender’s behind the great church in the late morning. No two clocks agree. The great one’s pendulum hangs down through all three floors, and its case is deep enough to step into', hour: 11, zone: 'coast-clocks', say: 'Look behind the great pendulum.', at: at(CLOCKS), y: 0, setup },
+      'coast-poor': { name: 'The Gilded Coast: the house in the blind alley', what: 'inside the poor house at the end of the old town’s blind alley in the late afternoon. Eight people sleep in the one room upstairs. The alley has a way out after all: through this kitchen, by the side door, down to the fig tree', hour: 16, zone: 'coast-poor', say: 'Look upstairs, then go out by the side door.', at: at(POOR), y: 0, setup },
     };
   },
 };
