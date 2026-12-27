@@ -310,10 +310,10 @@ learnt there is reused by every later region.
 
 ### Stage 6 — The capital
 Michael's P1 A. It comes before the sea because the ship is got at its harbour. Act II opens here, so that is written first.
-- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *Drawn, Session 3683: `docs/regions/gilded-coast.md` (map, city, approach, pieces, cost). A on all four, 27 Dec 2026 (the palace is the bridge; open to the sea; arrived at on foot; the crab in the wreck). The land and its list of pieces is Session 3697's, alone; the pieces follow it.*
+- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *Drawn, Session 3683: `docs/regions/gilded-coast.md` (map, city, approach, pieces, cost). A on all four, 27 Dec 2026 (the palace is the bridge; open to the sea; arrived at on foot; the crab in the wreck). The land and its list of pieces: Session 3697 (`docs/regions/gilded-coast-pieces.md`). All twenty-five pieces are in, 27 Dec 2026; Session 3756 lists them. The way in from Ironhaven stays shut until he opens it.*
 - **6.2 Coeur de Vie built,** to the bar: the Crown's seat, about twenty-five named people and fifty townsfolk, in the
-  French register the canon gives it. The first place that tests a crowd against the budgets. [places] [bodies] [quests]
-- **6.3 Portclare built:** the fortified harbour, with the ship that will be yours lying at the quay. [places] [bodies]
+  French register the canon gives it. The first place that tests a crowd against the budgets. [places] [bodies] [quests] *Built, Session 3756: seven quarters, 463 people by the hour, twenty places to go into, the guard, music, night, danger in the country round it (jumps `coast-lip`, `coast-avenue`, `coast-people-evening`). His looks are asked for. Owed: its named people and any talk (his, or the writers' room's), goods in its shops.*
+- **6.3 Portclare built:** the fortified harbour, with the ship that will be yours lying at the quay. [places] [bodies] *Built, Sessions 3723 and 3730 (jumps `coast-portclare`, `coast-shells`); a trading ship and her crew at the quay (3726, 3750), and none of them yours yet (7.2).*
 - **6.4 The Crown at home.** [systems] [quests] The Crown's law in its own city, and what the commission opens there.
 
 ### Stage 7 — The sea and your ship
@@ -325,7 +325,7 @@ until he has answered its three questions.
 - **7.2 A ship of your own.** [systems] [bodies] Won or bought at Portclare. The helm in your hands; a cabin with your bed
   and your chests, so it is home and it moves; your companion aboard. Old pages: `the-ship-in-hand.md`,
   `making-a-ship-yours.md`. *A first ship to steer on the vale's bay, on a link: Session 3698 (his A, 27 Dec 2026).*
-- **7.3 Other ships.** [bodies] [systems] A few, each with a purpose you can read from its sail: a trader, a patrol, a raider.
+- **7.3 Other ships.** [bodies] [systems] A few, each with a purpose you can read from its sail: a trader, a patrol, a raider. *A trader, a patrol that keeps moving, a barge and fishermen, with crews, on the Coast: Sessions 3726 and 3750.*
 - **7.4 Fights at sea, made anew.** [systems] Closing, grappling and boarding put the fight on a deck, where the game's own
   fighting takes over. Whether ships carry guns is call C10. The design is put to Michael first. Old page: `naval-combat.md`.
 - **7.5 Goods between harbours.** [systems] A hold, three ports, things worth carrying. No simulated prices.
