@@ -126,9 +126,9 @@ export class Mount extends Actor {
   }
   get root() { return this.rig.root; }
   /* a hoof comes down: what it is heard on */
-  hoof(gait) { const f = G.surfaceAt; say(this.wet > 0.06 ? 'hoof_water' : HOOF[f ? f(this.pos.x, this.pos.z) : 'step_grass'] || 'hoof_grass', this.pos, LOUD[gait] || 0.5); }
+  hoof(gait) { const f = G.surfaceAt; say(this.wet > 0.06 ? 'hoof_water' : HOOF[f ? f(this.pos.x, this.pos.z) : 'step_grass'] || 'hoof_grass', this.pos, LOUD[gait] || 0.5); if (gait === 'canter' || gait === 'gallop') G.fx?.footDust(this.pos, 3); }
   snort() { if (this.snortT <= 0) { say('horse_snort', this.pos, 0.7); this.snortT = 2.5; } }
-  onLand(sp) { if (sp > 2) { say(this.wet > 0.06 ? 'hoof_water' : 'hoof_dirt', this.pos, 0.9); G.fx?.dust(this.pos, 6); if (Ride.phase === 'on') G.cam?.shake(clamp(sp / 40, 0.08, 0.22)); } }
+  onLand(sp) { if (sp > 2) { say(this.wet > 0.06 ? 'hoof_water' : 'hoof_dirt', this.pos, 0.9); G.fx?.footDust(this.pos, 12); if (Ride.phase === 'on') G.cam?.shake(clamp(sp / 40, 0.08, 0.22)); } }
   pose(dt, look = null, alert = false) {
     const s = this.s; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.v = this.v; s.turn = this.turn; s.look = look; s.alert = alert; s.rest = this.rest;
     s.air = !this.grounded && this.airT > 0.05; s.vy = this.vel.y; this.anim.update(dt, s);

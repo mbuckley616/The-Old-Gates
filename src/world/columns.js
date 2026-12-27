@@ -75,9 +75,10 @@ export const columnsBase = (P = P0) => Land.heightAt(P.x, P.z);
 
 /* What the stand does to the vale's paint (world/land.js, `valePaint`, which hands in its brushes): no tree or strewn rock
    in its clearing and no grass through its pavement. It changes no height */
-export function columnsPaint(g, { X, Z, disc }, P = P0) {
+export function columnsPaint(g, { X, Z, disc, cut }, P = P0) {
   disc(P.x, P.z, P.edge + 7, '#300000', 4);
-  g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.beginPath(); g.arc(X(P.x), Z(P.z), Math.abs(X(P.x + P.rim + 1) - X(P.x)), 0, Math.PI * 2); g.fill(); g.filter = 'none';
+  const r = Math.abs(X(P.x + P.rim + 1) - X(P.x));
+  cut(X(P.x) - r, Z(P.z) - r, X(P.x) + r, Z(P.z) + r, 8, () => { g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.beginPath(); g.arc(X(P.x), Z(P.z), r, 0, Math.PI * 2); g.fill(); });
 }
 
 const BASALT = [0x77726b, 0x7f7972, 0x6f6a64, 0x857e76, 0x7a746d, 0x7d7064, 0x6c6c6a], SEAM = 0x2e2b28, TOPS = [0x8a8378, 0x928a7e, 0x817a70], LICHEN = [0x8a8a5e, 0x9a9468, 0x7d8456], MOSS = [0x4f5e2c, 0x56662f, 0x485627];

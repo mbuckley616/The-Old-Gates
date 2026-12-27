@@ -66,10 +66,11 @@ export function wallTop(v, P = P0, R = null) {
 
 /* What the theatre does to the vale's paint (world/land.js, `valePaint`): no tree or strewn rock in it or round it, no
    grass through its stone, and a path worn up the meadow to the heap under its middle door. It changes no height */
-export function theatrePaint(g, { X, Z, stroke, disc }, P = P0) {
+export function theatrePaint(g, { X, Z, stroke, disc, cut }, P = P0) {
   disc(P.x + 2, P.z, 34, '#300000', 4);
-  g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.beginPath(); g.arc(X(P.x), Z(P.z), Math.abs(X(P.x + P.r0 + 0.5) - X(P.x)), 0, Math.PI * 2); g.fill();
-  g.fillRect(X(P.x + P.stage.u0), Z(P.z - P.stage.hv), X(P.x + P.stage.u1) - X(P.x + P.stage.u0), Z(P.z + P.stage.hv) - Z(P.z - P.stage.hv)); g.filter = 'none';
+  const r = Math.abs(X(P.x + P.r0 + 0.5) - X(P.x)), x0 = X(P.x + P.stage.u0), x1 = X(P.x + P.stage.u1), z0 = Z(P.z - P.stage.hv), z1 = Z(P.z + P.stage.hv);
+  cut(X(P.x) - r, Z(P.z) - r, X(P.x) + r, Z(P.z) + r, 8, () => { g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.beginPath(); g.arc(X(P.x), Z(P.z), r, 0, Math.PI * 2); g.fill(); });
+  cut(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), 8, () => { g.filter = 'blur(1px)'; g.fillStyle = '#00ff00'; g.fillRect(x0, z0, x1 - x0, z1 - z0); });
   const pts = []; for (const [u, v] of [[-80, -34], [-55, -22], [-34, -9], [-20, -2], [-11, 0]]) { const [x, z] = theatreAt(u, v, P); pts.push({ x, z }); }
   stroke(pts, 1.5, '#340000', 1.1);
 }

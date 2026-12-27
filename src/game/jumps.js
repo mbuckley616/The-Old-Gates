@@ -9,7 +9,7 @@ import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 34
 import { setFoot, ownHorse, standHorse } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), and a horse of your own (Session 3578), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt, LOCKS } from './play.js';
+import { startJump, wakeInCrypt, LOCKS, continueGame } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE, GATE_FOES, GATE_MATES } from '../world/oldgate.js';
@@ -204,7 +204,7 @@ function glider(mp) { blooded(); S.c.glide = true; S.c.bonus.mp = mp - 40; }
 // the great jump, a prototype (Session 3325): had only from a jump-in, as the glide is (LEAP, actors/player.js); the
 // foot of the falls, with the ledge 58 m overhead and the pool beside
 function leaper(mp) { blooded(); S.c.leap = true; S.c.bonus.mp = mp - 40; }
-const LEAP_AT = [-80, -392, 0];
+const LEAP_AT = [-74, -394, 0.2];
 // the wind's run, a prototype (Session 3352): had only from a jump-in, as the other two are (SWIFT, actors/player.js)
 function runner(mp) { blooded(); S.c.swift = true; S.c.bonus.mp = mp - 40; }
 /* the six schools' powers, prototypes (Session 3601): had only from these links. Every weapon in the pack, the three ways of
@@ -447,7 +447,7 @@ export const JUMPS = {
   'barrow-night': { name: 'The barrow, by night', what: 'The same place an hour before midnight. Two Wraiths hang over the grass outside the mound, the nearer about fifteen metres ahead and to the right. They are gone at dawn and back the next night; the two inside are there at any hour.', hour: 23,
     at: facing(...barrowAt(-4, -BARROW.r - 22), ...barrowAt(0, -BARROW.face)), setup() { seasoned(); } },
   greywood: { quest: true, name: 'The Greywood', what: 'The old wolf and its pack at the den. Tom’s job, Grey Wheat.', hour: 15,
-    at: facing(SITES.den.x - 14, SITES.den.z + 30, SITES.den.x, SITES.den.z), setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
+    at: [240.72, -212.73, -0.44], setup() { blooded(); met('tom'); upTo('grey_wheat', 10); } },
   /* one who fights beside you (actors/ally.js; backlog 4.8; his yes of 21 Dec 2026): the Greywood's pack as the jump
      above has it, five to fight at once, with a stand-in soldier at your shoulder. A test of how it feels */
   companion: { name: 'A soldier beside you', what: 'The same wolves at the den, five of them, with a soldier at your side. He follows you, fights what fights you and draws it onto himself; a blow of yours turns one back on you for a few seconds. If he falls he kneels until the fight is over. He has no name and nothing to say yet: a test of how fighting beside someone feels.', hour: 15,
@@ -572,7 +572,7 @@ export const JUMPS = {
      the way up wants neither */
   lookout: { name: 'The hunters’ lookout', what: 'Deep in the close wood in the north of the Deepwood, well off the road: four trees three times the height of the wood, and in them what hunters built. A ladder with rungs gone, plank stages round the trunks, three rope bridges, and a roofed hide eighteen metres up the far tree with a chest in it. An archer keeps the first stage and an outlaw the cold fire below. The way up wants only a jump and a pull onto a ledge; you have the great jump and the glide as well.', hour: 8.1, zone: 'deepwood',
     say: 'Jump at the ladder ahead and pull yourself up. Three bridges on, the hide is at the top.',
-    at: facing(LOOKOUT.x + LOOKOUT.foot[0] + 1.5, LOOKOUT.z + LOOKOUT.foot[1] + 25, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
+    at: facing(LOOKOUT.x - 2.5, LOOKOUT.z + LOOKOUT.foot[1] + 25.2, LOOKOUT.x + LOOKOUT.foot[0], LOOKOUT.z + LOOKOUT.foot[1]), setup() { leaper(200); S.c.glide = true; } },
   /* the great trees (Session 3426; world/greatwood.js): at the near end of the ride through the deepest of the close
      wood, looking down it, on the first morning, which is clear; armed as the wolves' jump arms you */
   'wood-giants': { name: 'The great trees of the Deepwood', what: 'Deep in the close wood in the north of the Deepwood, far from the road, on a clear morning. The wood has great trees now: thirty to forty-five metres tall, trunks two or three metres through with flared, mossy feet, their crowns closed overhead, and the wood you knew growing under them. You stand at the end of a grass ride between the trunks. Walk down it, then off it into the trees: is it a dense old forest, and is it too dark to fight in?', hour: 8.1, zone: 'deepwood',
@@ -687,7 +687,7 @@ export const JUMPS = {
     at: facing(...millRound(MILL.from.a, MILL.from.d), MILL.x, MILL.z), setup() { seasoned(); } },
   /* and on its stone floor, inside the gallery door, the chest ahead */
   'mill-floor': { name: 'The windmill’s stone floor', what: 'Inside the old windmill, four metres up on the stone floor where the millstones stand, just in from the gallery door. The miller’s chest is against the back wall. Out of the door and off the gallery is a drop to the grass, and on the gallery, a few steps round to the left of the door, stands the outlaws’ archer.', hour: 10,
-    at: facing(...millRound(0, 1.9), ...millRound(180, 2)), setup() { seasoned(); } },
+    at: [-127.88, 307.61, -2.29], setup() { seasoned(); } },
   /* the woodcutters' clearing (Session 3505; world/woodcut.js): on the track below the landing, the two stacks of logs ahead and the clearing up the slope behind them */
   woodcut: { name: 'The woodcutters’ clearing', what: 'A new place on the slope south of the farm, where the wood begins: a woodcutters’ clearing left for the winter. Two stacks of logs wait at the landing ahead; the tall one is stepped at its near end, and on the planks over its top is the woodcutters’ chest. Up the track in the clearing: a great oak a storm threw, its roots standing up out of the ground, half its crown sawn into rounds; a lean-to of poles and bark with a cold hearth, a chopping block with the axe in it, a grindstone, a sawing trestle and a burnt-out charcoal mound. Three wolves have taken the camp: one behind the mound, which comes first, one at the hearth and one under the oak’s roots.', hour: 9.5,
     say: 'The clearing is up the track. The chest is on top of the tall stack of logs ahead.',
@@ -762,7 +762,7 @@ export const JUMPS = {
   /* (Session 3666): on the landing a turn below him, so that nobody need climb from the ground to meet him */
   'roundtower-archer': { name: 'The round tower, one turn below the archer', what: 'Inside the round tower, on the landing one turn below the top, the archer alive over your head and not yet aware of you. Hop the last six steps of the stair up to him. He starts, looses one hurried shot, throws down his bow and pulls a knife; and he will put both hands in your chest and shove you off if you let him. Block or roll the shove; a held blow sends him over instead, and the fall kills him. His chest is beside him, by the wall, and his bow is yours when he falls.', hour: 10,
     say: 'Hop up the last six steps to him. Block or roll his shove. A held blow sends him over the edge.',
-    at: facing(...towerAt(TOWER.a0, 1.5), ...towerAt(TOWER.a0 + 1.05, 1.7)), setup() { seasoned(); for (const i of [1, 2]) S.w.dead['roundtower:' + i] = true; }, open() { const p = G.player; p.pos.y = towerBase() + towerTreads().filter((t) => t.land).at(-2).y; p.vel.set(0, 0, 0); p.grounded = true; } },
+    at: (() => { const [x, z, w] = facing(...towerAt(TOWER.a0, 1.5), ...towerAt(TOWER.a0 + 1.05, 1.7)); return [x, z, w + 1.6]; })(), setup() { seasoned(); for (const i of [1, 2]) S.w.dead['roundtower:' + i] = true; }, open() { const p = G.player; p.pos.y = towerBase() + towerTreads().filter((t) => t.land).at(-2).y; p.vel.set(0, 0, 0); p.grounded = true; } },
   /* the old theatre (Session 3639; world/theatre.js): in the meadow before its stage wall; and on the wall's tallest pier by the chest */
   theatre: { name: 'The old theatre by night', what: 'Night, at the edge of the wood south of the pasture: an open-air theatre of an older age, its stone tiers climbing the slope behind a tall stage wall with three arched doors. Climb the fallen stones to the middle door and step through onto the stage. The way up: walk up the north tiers, cross the passage over the north entrance onto the wall’s broken top, and follow it south, jumping the fallen stretch, to the chest on the tallest piece, nine metres over the stage. Five of the dead kneel in the tiers, watching the stage: they are here from dusk until just before dawn. Walk out on it and they come down to you; or crouch, go in at the north end, and come up on them from the side.', hour: 21.5,
     at: facing(...theatreAt(THEATRE.from.u, THEATRE.from.v), ...theatreAt(THEATRE.wall.uw, 0)), setup() { seasoned(); } },
@@ -925,7 +925,7 @@ export const JUMPS = {
      facing the chest. `y` is the beach: the land there is the cliff, fifty metres overhead */
   'falls-swim': { name: 'The cave behind the falls', what: 'The bank of the pool under the falls, on a clear morning, facing the water coming down. Behind the falling water, at the pool’s level, is an opening in the cliff. Swim straight through the waterfall and on along a flooded passage in the rock, about twenty metres; it bends right and comes up onto a small beach in a cave, lit through a crack in the roof, where a chest stands.', hour: 9.5,
     say: 'Swim through the waterfall. There is a way in behind it.',
-    at: facing(-121.5, -398.5, -140, -425), setup() { arrived(); } },
+    at: [-116.9, -404.15, 0.81], setup() { arrived(); } },
   'falls-beach': { name: 'The beach in the cave behind the falls', what: 'Inside the cave behind the falls, at the water’s edge on its beach, facing the chest. Behind you the flooded passage leads back out through the waterfall.', hour: 9.5,
     say: 'The chest. The way out is the water behind you.',
     at: [vcaveStand().x, vcaveStand().z, vcaveStand().yaw], y: vcaveStand().y, setup() { arrived(); } },
@@ -952,18 +952,18 @@ export const JUMPS = {
   'edna-room': { name: 'Edna’s cottage', what: 'Inside the healer’s house, the first room in the vale you can walk into: her hearth, her bed, her shelves of jars and the herbs drying overhead. Walk out of the door and back to see it swing.', hour: 11,
     at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   'farm-room': { name: 'Inside Tom’s farmhouse', what: 'The farm kitchen at supper: the long table laid, the box bed in the corner behind its curtain, the dresser of plates, the churn by the fire and the tools by the door. Walk out of the door and back to see it swing.', hour: 19,
-    at: inside('farm', 1.5, -2.1, -2.6, 1.2), setup() { arrived(); } },
+    at: [99.95, 243.45, -2.46], setup() { arrived(); } },
   'home-room': { name: 'Inside a village home', what: 'A family’s cottage at the top of the village: the parents’ bed and the children’s bunks either side of the window, a table for four, a spinning wheel, a cradle, a toy horse on the rug. Walk out of the door and back to see it swing.', hour: 8.5,
-    at: inside('c4', 1.0, -2.0, -3.0, 1.4), setup() { arrived(); } },
+    at: [-27.7, 223.52, -2.44], setup() { arrived(); } },
   'forge-room': { name: 'Inside Bram’s forge', what: 'The smith’s room behind the forge: his arms on the rack and shields over it, the bench and its tools, an anvil, armour on stands, his cot by the hearth. Walk out of the door and back to see it swing.', hour: 11,
-    at: inside('forge', 1.7, 0.5, -3.6, 0.5), setup() { arrived(); met('bram'); } },
+    at: [-14.85, 126.02, -3.14], setup() { arrived(); met('bram'); } },
   'inn-room': { name: 'Inside the Hammer and Sheaf', what: 'Nessa’s inn at dusk: the bar and its casks, the long table under its lantern, the fire, and the stair up to a landing where the rooms are. Walk out of the door and back to see it swing.', hour: 19,
     at: inside('inn', -0.9, -1.5, 5.9, 0.6), setup() { arrived(); } },
   'inn-chamber': { name: 'The room upstairs at the Hammer and Sheaf', what: 'At the foot of Nessa’s stair at night. Up the stair, on the left: the room you rent, with its bed and the chest at its foot. Its door swings in as you come to it.', hour: 21.5,
     at: inside('inn', -1.4, 3.55, 2.7, 3.55), setup() { arrived(); } },
   'inn-rent': { name: 'A room to rent in Ashenmoor', what: 'On the upper landing of the Hammer and Sheaf in the morning, before the paper by the first door. You have 90 gold and a full pack. Rent the room for a week (25 gold), go in by the door on the left, and put things in the chest at the foot of the bed: they stay there, and the bed costs nothing while the week is paid.', hour: 9.5,
     say: 'Read the paper on the wall, then go in and open the chest.',
-    get at() { const b = G.built.lodging.stand; return [b.x, b.z, b.yaw]; }, get y() { return G.built.lodging.stand.y; }, setup() { arrived(); lodger(78); } },
+    get at() { const b = G.built.lodging.stand; return [b.x - 0.5, b.z, b.yaw + 0.8]; }, get y() { return G.built.lodging.stand.y; }, setup() { arrived(); lodger(78); } },
   'inn-cellar': { name: 'The cellar under the Hammer and Sheaf', what: 'At the head of the cellar stair inside Nessa’s door, at dusk. Down the stair: her casks along the back wall, the rack of bottles, the cheeses and hams, the barrels and sacks.', hour: 19,
     at: inside('inn', -2.0, -3.5, -6.0, -3.5), setup() { arrived(); } },
   'oratory-room': { name: 'Inside the oratory', what: 'Brother Oswin’s oratory by day: the pews either side of the aisle, the six old shrines in their niches down the walls and the Guest’s empty one by the altar, the coloured glass over the altar. Walk out of the door and back to see it swing.', hour: 10.5,
@@ -989,7 +989,7 @@ export const JUMPS = {
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
-    at: inside('inn', -0.9, -1.5, 3.0, 2.0), setup() { arrived(); } },
+    at: [-60.56, 176.92, 2.41], setup() { arrived(); } },
   'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
     say: 'The shops are shutting. Follow whoever leaves to the inn, and talk to them there.',
     at: [-33, 158, 1.5], setup() { arrived(); } },
@@ -1049,8 +1049,8 @@ export const JUMPS = {
     at: facing(0, -30, -1.5, -45.5), setup() { seasoned(); setFlag('been_inside'); } },
   'gate-three': { name: 'The Old Gate: a three', what: 'On the floor of the great hall, the way down already cleared. Two of the dead stand ten metres ahead and a Wraith hangs behind them at the foot of the climb. Touch one and all three come: the two close, taking turns, while the Wraith keeps its distance and throws fire over them.', zone: 'gate',
     at: facing(-9, -162, 5, -157), y: -46, setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 3; i++) S.w.dead['hall:' + i] = true; } },
-  'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead and have your scent. They come as one, and take turns at you.', hour: 9,
-    at: facing(160, -45, 171.5, -29.5), setup() { blooded(); } },
+  'vale-pair': { name: 'A pair on the road', what: 'On the road east of Ashenmoor, a clear morning. Two wolves stand together fifteen metres ahead and have your scent. They come as one, and take turns at you.', hour: 10.5,
+    at: facing(160, -45, 171.5, -29.5) /* not at nine: the patrol is on this very ground then */, setup() { blooded(); } },
   'wood-three': { name: 'A three in the Deepwood', what: 'By the outlaws’ camp at the broad water, a clear morning. Two outlaws stand at the fire eighteen metres ahead and an archer behind them. Strike one and all three turn on you: the two blades take turns while the archer keeps back and shoots.', hour: 9, zone: 'deepwood',
     at: facing(MERE.camp.x - 2, MERE.camp.z + 19, MERE.camp.x, MERE.camp.z), setup() { seasoned(); } },
   'gate-wind': { name: 'The Old Gate: the wind', what: 'The east of the hall’s floor, with the glide and your magicka full. The hall has a wind now: listen. Ahead, dust goes up and round over a great grating in the floor: rising air. Run into it, jump and hold jump, and hold a turn to stay in it. It carries a glider to over the great viaduct, 58 metres up; let it, then glide onto the viaduct. Without the glide it lifts nobody, and the stairs are still the way.', zone: 'gate',
@@ -1323,7 +1323,15 @@ export function runJump(id) {
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
-  Save.rows('og2.jump');
+  /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
+     opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.
+     From the console or a check it always begins */
+  if (j.lives) {
+    Save.rows('og2.' + j.lives, true); const fresh = query.has('fresh'), e = !fresh && id === asked && !G.started && Save.newest();
+    if (e) { if (!FAR.here && !isNear(e.zone)) { chaseFade(1, 0.2); whenFar(() => runJump(id)); return true; } G.jumped = id; if (continueGame()) { G.hud.quiet = false; G.cinematic = false; return true; } }
+    if (fresh) { query.delete('fresh'); history.replaceState(null, '', location.pathname + '?' + query); }
+    Save.rows('og2.' + j.lives);
+  } else Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */

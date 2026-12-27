@@ -84,18 +84,23 @@ function raw(x, z, far) {
   if (join >= 1) return VALE.raw(x + ORIGIN[0], z + ORIGIN[1]);
   // the farmland, low and rolling
   const low = LEVEL.low + fbm(x * 0.0021, z * 0.0021, 4, 211) * 13 + fbm(x * 0.0075, z * 0.0075, 3, 213) * 5 + fbm(x * 0.03, z * 0.03, 2, 215) * 0.9;
+  let h = low;
+  const n0 = along(SCARP, x);
+  /* (what is nothing whatever its noise says is not asked for it: world/land.js, `valeRaw`; Session 3759) */
+  if (n0 + 28 - z + 10 > LEVEL.face[0]) {
   // the upland: from the scarp's lip it rises north through the wood, with An Dearg's valley across it
-  const n = along(SCARP, x) + fbm(x * 0.006, z * 0.002, 2, 217) * 28 - z;   // metres north of the scarp's foot
-  let up = LEVEL.lip + smooth(0, 1150, n) * (LEVEL.north - LEVEL.lip) + fbm(x * 0.0024, z * 0.0024, 4, 219) * 16 + fbm(x * 0.009, z * 0.009, 3, 221) * 5 + fbm(x * 0.04, z * 0.04, 2, 223) * 0.8;
+  const n = n0 + fbm(x * 0.006, z * 0.002, 2, 217) * 28 - z;   // metres north of the scarp's foot
+  const up = LEVEL.lip + smooth(0, 1150, n) * (LEVEL.north - LEVEL.lip) + fbm(x * 0.0024, z * 0.0024, 4, 219) * 16 + fbm(x * 0.009, z * 0.009, 3, 221) * 5 + fbm(x * 0.04, z * 0.04, 2, 223) * 0.8;
   // the scarp between them: about ninety metres in a hundred and fifty, steep to walk and nowhere a wall
-  let h = lerp(low, up, smooth(LEVEL.face[0], LEVEL.face[1], n + fbm(x * 0.02, z * 0.02, 2, 225) * 10));
+  h = lerp(low, up, smooth(LEVEL.face[0], LEVEL.face[1], n + fbm(x * 0.02, z * 0.02, 2, 225) * 10));
+  }
   // west, the mountains: a wall, and higher beyond the square
-  const west = smooth(-830, -1020, x + fbm(z * 0.004, 5.5, 2, 227) * 50);
+  const west = x - 50 >= -830 ? 0 : smooth(-830, -1020, x + fbm(z * 0.004, 5.5, 2, 227) * 50);
   if (west > 0) h += west * (70 + ridged(x * 0.003 + 3, z * 0.003, 5, 229) * 260) + smooth(-1024, -2600, x) * 220;
   // south, low hills; north, past the square, the wood goes on rising
-  const south = smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
+  const south = z + 50 <= 840 ? 0 : smooth(840, 1100, z + fbm(x * 0.004, 1.9, 2, 235) * 50);
   if (south > 0) h += south * (14 + ridged(x * 0.003, z * 0.003 + 4, 4, 237) * 70);
-  h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
+  if (z < -1000) h += smooth(-1000, -2200, z) * (40 + ridged(x * 0.0026, z * 0.0026, 4, 239) * 160);
   h = lairLand(h, x, z);   /* level ground under the troll's lair and before its mouth (world/lair.js; Session 3436) */
   // An Dearg's channel and its valley, cut down to the river's own level (below; Session 3340)
   if (!far) { h = carve(h, x, z); if (Math.abs(x - MERE.rock.x) < 12 && Math.abs(z - MERE.rock.z) < 12) h = Math.max(h, stackAt(x, z, rockLevel())); /* the stack in the broad water (world/mere.js; Session 3386) */ h = brookCarve(h, x, z); }
@@ -292,11 +297,15 @@ function forest(x, z) {
   const h = heightAt(x, z), join = joinAt(x, z);
   if (join >= 1) return VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h);   // in the strip that is the vale's too, the vale's woods
   if (h - LEVEL.high > 235) return 0;
-  const n = along(SCARP, x) - z, deep = along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z;   // metres north of the scarp's foot, and of the wood's edge
-  let f = smooth(0.5, 0.7, fbm(x * 0.0058, z * 0.0058, 3, 241) * 0.5 + 0.5) * 0.75;
-  f = Math.max(f * smooth(60, -40, n), smooth(-70, 10, n) * (0.5 + fbm(x * 0.012, z * 0.012, 2, 245) * 0.25));
-  f = Math.max(f, smooth(-50, 0, n) * smooth(130, 40, n) * 0.85);     // the face
-  f = Math.max(f, smooth(-30, 90, deep) * 1.15);                      // the Deepwood proper
+  const n = along(SCARP, x) - z, edge = along(WOOD, x);   // metres north of the scarp's foot, and the wood's edge
+  let f = 1.15;                                                       // the Deepwood proper, which is more than anything below it comes to
+  if (edge - 40 - z < 90) {   /* (Session 3759: the noise of the rest is asked only where it is to be seen) */
+    f = n >= 60 ? 0 : smooth(0.5, 0.7, fbm(x * 0.0058, z * 0.0058, 3, 241) * 0.5 + 0.5) * 0.75 * smooth(60, -40, n);
+    if (n > -70) f = Math.max(f, smooth(-70, 10, n) * (0.5 + fbm(x * 0.012, z * 0.012, 2, 245) * 0.25));
+    f = Math.max(f, smooth(-50, 0, n) * smooth(130, 40, n) * 0.85);     // the face
+    if (edge + 40 - z > -30) f = Math.max(f, smooth(-30, 90, edge + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z) * 1.15);   // and its edge
+  }
+  if (f > 0) {   /* (nothing below adds to it) */
   f *= 1 - smooth(190, 110, Math.hypot(x - PLACES.hearthwick.x, z - PLACES.hearthwick.z));   // where Hearthwick will stand
   f *= 1 - smooth(110, 70, Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z));           // the Greenmeadow
   f *= 1 - smooth(60, 30, Math.hypot(x - PLACES.droichead.x, z - PLACES.droichead.z));
@@ -309,6 +318,7 @@ function forest(x, z) {
   f *= woodClear(x, z);                                                              // nor through the spur and the crag, or in the first column's ring (world/updraft.js; Session 3395)
   f *= 1 - lookoutBare(x, z);                                                        // nor under the hunters' lookout, whose own trees are built (world/lookout.js; Session 3403)
   f *= 1 - rideBare(x, z);                                                           // nor on the ride through the great trees (world/greatwood.js; Session 3426)
+  }
   f = Math.min(1, Math.max(0, f));
   return join > 0 ? lerp(f, VALE.forest(x + ORIGIN[0], z + ORIGIN[1], h), join) : f;
 }

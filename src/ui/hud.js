@@ -206,7 +206,7 @@ export const HUD = {
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
-    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().slice(-3).reverse(); this.track.innerHTML = a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
+    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().slice(-3).reverse(); const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }
@@ -242,16 +242,19 @@ export const HUD = {
   },
   // where the compass and the map should point: each active quest's mark, the newest first
   marks() {
-    const out = [], a = active();
+    /* the gold one is the newest quest's or nobody's: with that quest's place here and unmarked, an older one is not raised to it (Session 3761) */
+    const out = [], a = active(); let hushed = false; const lead = () => out.length === 0 && !hushed;
     for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
       const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
-      const to = G.act && G.act.toward(st.mark, m); if (to === false) continue; if (to) { out.push({ x: to.x, z: to.z, main: out.length === 0 }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
+      const to = G.act && G.act.toward(st.mark, m); if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */
-      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && Land.region().places.pass;
-      out.push(here ? { x: m.x, z: m.z, main: out.length === 0 } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: out.length === 0 } : way ? { x: way.x, z: way.z, main: out.length === 0 } : { x: 0, z: 0, main: out.length === 0 });
+      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && !!G.Zones[G.zone].open /* (in a closed place without a door of its own, the Deepwood's small gate, the way out is its origin: the pass is a place of the region's, not of the room's; Session 3761) */ && Land.region().places.pass;
+      out.push(here ? { x: m.x, z: m.z, main: lead() } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: lead() } : way ? { x: way.x, z: way.z, main: lead() } : { x: 0, z: 0, main: lead() });
     }
+    /* and whom the act would have you see before there is a quest (`row`, game/act-one.js; Session 3762) */
+    const row = G.act && G.act.row(), m = row && MARKS[row.mark]; if (m && G.zone === 'vale') { for (const q of out) q.main = false; out.unshift({ x: m.x, z: m.z, main: true }); }
     return out;
   },
   drawMini(marks) {

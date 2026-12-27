@@ -3,7 +3,8 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { warmScript } from '../actors/rig.js';
-import { World } from '../world/collide.js';
+import { Smoke } from './smoke.js';
+import { World, isOpen } from '../world/collide.js';
 
 const N = 2600, V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _v = new V3();
@@ -49,7 +50,7 @@ class Cloud {
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 export class FX {
   constructor(scene, ui) {
-    this.glow = new Cloud(true); this.soft = new Cloud(false); scene.add(this.soft.mesh, this.glow.mesh);
+    this.glow = new Cloud(true); this.soft = new Cloud(false); scene.add(this.soft.mesh, this.glow.mesh); this.smoke = new Smoke(scene);
     this.scene = scene; this.smokes = []; this.fires = []; this.lamps = []; this.t = 0; this.acc = 0; this.rings = []; this.bolts = [];
     // the blade's trail: a ribbon of where it has just been
     const TN = 14; this.TN = TN; this.tp = new Float32Array(TN * 2 * 3); this.ta = new Float32Array(TN * 2); this.tn = 0; this.tlive = 0;
@@ -70,6 +71,12 @@ export class FX {
     if (kind === 'parry' || kind === 'block') { const c = kind === 'parry' ? [3.2, 2.6, 1.4] : [2.2, 1.7, 0.9]; for (let i = 0; i < n; i++) G_.emit(p.x, p.y, p.z, rnd(5), rnd(4) + 2, rnd(5), 0.25 + Math.random() * 0.3, 0.07, c[0], c[1], c[2], 1, 12, 1.5); G_.emit(p.x, p.y, p.z, 0, 0, 0, 0.12, kind === 'parry' ? 1.6 : 0.9, c[0], c[1], c[2], 0.8); }
     else if (kind === 'dust') { for (let i = 0; i < n; i++) S.emit(p.x, p.y, p.z, kx * 2 + rnd(1.6), rnd(1.4) + 0.8, kz * 2 + rnd(1.6), 0.5 + Math.random() * 0.5, 0.14, 0.62, 0.6, 0.55, 0.7, 2, 2, 0.7); for (let i = 0; i < 4; i++) G_.emit(p.x, p.y, p.z, rnd(3), rnd(3) + 1, rnd(3), 0.3, 0.05, 2, 1.2, 0.5, 1, 9, 1); }
     else { for (let i = 0; i < n; i++) S.emit(p.x, p.y, p.z, kx * 3 + rnd(2), rnd(1.5) + 1.3, kz * 3 + rnd(2), 0.35 + Math.random() * 0.35, 0.07, 0.42, 0.03, 0.03, 0.95, 11, 1); for (let i = 0; i < 3; i++) G_.emit(p.x, p.y, p.z, rnd(2), rnd(2), rnd(2), 0.14, 0.3, 2.2, 1.6, 1.0, 0.7); }
+  }
+  /* the dust of one's own feet (Session 3767): a low scuff in the colour of the earth, that spreads and settles; on bare dry earth only, never
+     off grass, stone or boards, nor ground the rain has wet. `n`: how much of it */
+  footDust(p, n) {
+    if (!isOpen(G.zone) || (G.weather && G.weather.now.wet > 0.3) || !G.surfaceAt || G.surfaceAt(p.x, p.z) !== 'step_dirt') return;
+    for (let i = 0; i < n * 2; i++) { const a = Math.random() * 6.283, c = Math.cos(a), s = Math.sin(a), v = 0.2 + Math.random() * 0.75, o = Math.random() * 0.16, k = 0.9 + Math.random() * 0.2; this.soft.emit(p.x + c * o, p.y + 0.04, p.z + s * o, c * v, 0.1 + Math.random() * 0.3, s * v, 0.45 + Math.random() * 0.55, 0.07 + Math.random() * 0.06, 0.44 * k, 0.33 * k, 0.19 * k, 0.24, 0.35, 2, 0.5 + Math.random() * 0.3); }
   }
   dust(p, n = 4) { for (let i = 0; i < n; i++) this.soft.emit(p.x + rnd(0.2), p.y + 0.06, p.z + rnd(0.2), rnd(0.8), 0.3 + Math.random() * 0.5, rnd(0.8), 0.6 + Math.random() * 0.5, 0.16, 0.6, 0.55, 0.45, 0.4, 0.2, 1.5, 0.9); }
   heal(a) { for (let i = 0; i < 26; i++) { const an = Math.random() * 6.283, r = 0.3 + Math.random() * 0.4; this.glow.emit(a.pos.x + Math.cos(an) * r, a.pos.y + Math.random() * 0.6, a.pos.z + Math.sin(an) * r, 0, 0.9 + Math.random() * 1.2, 0, 0.8 + Math.random() * 0.6, 0.07, 0.9, 2.2, 0.9, 1, 0, 0.6); } }
@@ -181,7 +188,7 @@ export class FX {
       /* the wind off a region's edge, seen (Session 3335): pale motes carried past the player on it, more as it rises */
       const bl = G.player && G.player.blow, bs = bl ? Math.hypot(bl.x, bl.z) : 0;
       if (bs > 0.6 && vale) { const pp = G.player.pos, ux = bl.x / bs, uz = bl.z / bs; for (let i = Math.min(12, Math.ceil(bs)); i > 0; i--) { const al = -4 - Math.random() * 16, sd = rnd(11); S.emit(pp.x + ux * al - uz * sd, pp.y + 0.1 + Math.random() * 3.6, pp.z + uz * al + ux * sd, bl.x * 0.8 + ux * 9, rnd(0.4), bl.z * 0.8 + uz * 9, 0.7 + Math.random() * 0.6, 0.07 + Math.random() * 0.06, 0.86, 0.88, 0.82, 0.32, 0, 0.1, 0); } }
-      for (const s of this.smokes) { if (s.zone !== G.zone || (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 > 150 * 150 || Math.random() > 0.3 * s.k) continue; if (s.mist) { const m = s.s || 1; S.emit(s.x + rnd(2.2 * m), s.y + Math.random() * 1.5 * m, s.z + rnd(1.2 * m), rnd(0.5 * m), 0.35 + Math.random() * 0.5 * m, 0.5 + rnd(0.4 * m), 2.6 + Math.random() * 1.6, 0.7 * m, 0.62, 0.66, 0.7, 0.07, -0.01, 0.3, 0.8 * m); continue; } S.emit(s.x + rnd(0.1), s.y, s.z + rnd(0.1), wind.x * 0.5 + rnd(0.1), 0.7 + Math.random() * 0.4, wind.y * 0.5 + rnd(0.1), 4 + Math.random() * 2.5, 0.5, 0.5, 0.5, 0.5, 0.26 * s.k, -0.02, 0.2, 0.55); }
+      for (const s of this.smokes) { if (!s.mist /* (smoke is a ribbon: fx/smoke.js) */ || s.zone !== G.zone || (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 > 150 * 150 || Math.random() > 0.3 * s.k) continue; { const m = s.s || 1; S.emit(s.x + rnd(2.2 * m), s.y + Math.random() * 1.5 * m, s.z + rnd(1.2 * m), rnd(0.5 * m), 0.35 + Math.random() * 0.5 * m, 0.5 + rnd(0.4 * m), 2.6 + Math.random() * 1.6, 0.7 * m, 0.62, 0.66, 0.7, 0.07, -0.01, 0.3, 0.8 * m); } }
       for (const f of this.fires) {
         if (f.ring || f.zone !== G.zone || (f.x - cp.x) ** 2 + (f.z - cp.z) ** 2 > 90 * 90) continue;
         const c = f.amber ? [2.6, 1.2, 0.3] : f.cold ? [0.7, 1.3, 2.6] : [2.8, 1.1, 0.25];
@@ -201,7 +208,7 @@ export class FX {
     }
     // lamps breathe a halo once it is dark
     if (night > 0.05 && vale) for (const l of this.lamps) { if (l.zone !== G.zone || (l.x - cp.x) ** 2 + (l.z - cp.z) ** 2 > 130 * 130) continue; if (Math.random() < 0.5) G_.emit(l.x, l.y, l.z, 0, 0, 0, 0.09, l.size || (l.big ? 2.6 : 1.5), 1.5, 0.8, 0.3, 0.5 * night * (l.lit ?? 1)); }
-    G_.update(dt); S.update(dt);
+    this.smoke.update(dt, cam, this.smokes, this.fires); G_.update(dt); S.update(dt);
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; const k = r.t / r.dur; r.m.scale.setScalar(Math.max(0.01, r.r * (1 - (1 - k) ** 2))); r.m.material.opacity = 1 - k; if (k >= 1) { this.scene.remove(r.m); r.m.material.dispose(); this.rings.splice(i, 1); } }
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const b = this.bolts[i], step = b.sp * dt; b.t += dt; let done = b.t > 2.2, hit = null;

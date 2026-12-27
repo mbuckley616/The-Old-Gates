@@ -426,7 +426,7 @@ export class Flora {
       const sl = Land.slopeAt(x, z), rd = Land.riverDist(x, z);
       let p = 0.012 + sat((sl - 0.3) * 2) * 0.35 + (rd < 16 ? 0.14 : 0) + sat((h - high - 100) / 200) * 0.12;
       p += rule.scree(x, z);
-      if (rule.swept(x, z)) p = 0;
+      if (sl > 0.95 || rule.swept(x, z)) p = 0;   /* and none on a face: a rock is set by the ground at its middle, so on one the rest of it hangs in the air (3530 for Ironhaven's; every region since Session 3765) */
       if (hash2(ix, iz, 23) > p) continue;
       if (this.greats.length && this.greatNear(x, z, 0.6)) continue;   // no strewn rock in a great tree's foot
       const big = hash2(ix, iz, 24), s = big > 0.93 ? 1.6 + hash2(ix, iz, 25) * 2.6 : 0.3 + hash2(ix, iz, 25) * 0.8;

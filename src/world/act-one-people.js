@@ -77,9 +77,25 @@ const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
 const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
 markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));
 markAt('act_brynn', city('iron-lakegate', -400, 40), 'iron-lakegate', () => AT.brynn);
-markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => AT.stone);
-const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === 'iron-vault') { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
+markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => downTo(G.player.pos));
+/* The oldest stone lies thirty-four metres under the ash hall, and a mark on it from up there turned you round at the chimney and sent you
+   back the way you came (Session 3761). So the mark is the next place on the one way down, until you stand on the stone's own floor */
+function downTo({ x, y, z }) {
+  if (y < -32) return x > 90.8 || z < -30 ? (z < -26 ? { x: 97.2, z: -20 } : { x: 89.4, z: -0.9 }) /* the long dark, and its door */ : AT.stone;
+  if (x > 66 && z < -30) return { x: 97.2, z: -46 };        /* the stair to the lower floor */
+  if (y < -15.5) return { x: 67.5, z: -51 };                /* the dripping room */
+  if (z < -6 || y < -2) return { x: 50.4, z: -42 };         /* the long stair */
+  return x > 44 ? { x: 50.4, z: -8 } : { x: 45, z: -0.6 };  /* the chimney, and the halls before it */
+}
+/* the nearest enemy still up in the room you stand in, one on your own floor before one under it */
+const living = (room) => G.foes.some((f) => !f.dead && !f.gone && f.zone === room);
+const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
+/* The twenty may be had in either dungeon. The mark stood at the Vault, most of which the eight before them had emptied (Session 3761):
+   it is at whichever has enemies up, the nearer first, and in one that has none left it is the way out */
+const DUNGEONS = { 'iron-vault': city('iron-vault', -400, 60), 'iron-embers': city('iron-embers', ...DOOR.embers) };
+const hunt = () => { const p = G.player.pos, near = (q) => (G.zone === 'ironhaven' ? Math.hypot(q.x - p.x, q.z - p.z) : 0), up = Object.keys(DUNGEONS).filter(living); return (up.length ? up : Object.keys(DUNGEONS)).map((k) => DUNGEONS[k]).sort((a, b) => near(a) - near(b))[0]; };
+markAt('act_dungeons', { zone: 'ironhaven', get x() { return hunt().x; }, get z() { return hunt().z; } }, () => (DUNGEONS[G.zone] && living(G.zone) ? G.zone : null), alive);
 markAt('act_edna', { x: -80, z: 145.4 });
 markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
 

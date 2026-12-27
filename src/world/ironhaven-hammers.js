@@ -242,7 +242,7 @@ function build(g, zone) {
   const tris = {}, mesh = (M, name, shadow = true) => { tris[name] = M.p.length / 9; const m = M.mesh('ironhaven:hammers:' + name); m.castShadow = shadow; return m; };
   const m = { great: mesh(great, 'works'), way: mesh(way, 'trestle'), sheds: mesh(sheds, 'sheds'), ground: mesh(ground, 'yard'), farGreat: mesh(farGreat, 'works-far', false), farRest: mesh(farRest, 'sheds-far', false) };
   const sm = smoke(out.smokes), cb = coalbed(out.coals), gl = glow(out.glows, (x, z) => (Math.abs(x - FURNACE.x) < 23.5 && z > -291 && z < PLAT.z1 ? PLAT.y : Math.abs(x - ARMORY.x) < 13 && z < -307.6 && z > -316 ? ARMORY.y + 0.45 : streetY(z) + 0.07));
-  if (G.fx) for (const k of ['smokes', 'fires', 'lamps']) if (G.fx[k]) for (const l of out[k]) { l.zone = 'ironhaven'; G.fx[k].push(l); }
+  if (G.fx) for (const k of ['fires', 'lamps'] /* (its smoke is ribbons of its own, `sm`: Session 3767) */) if (G.fx[k]) for (const l of out[k]) { l.zone = 'ironhaven'; G.fx[k].push(l); }
   /* one thing the renderer asks every frame (it is an LOD to it): which finish of each half is drawn */
   const root = new THREE.Object3D(); root.name = 'ironhaven:hammers:root'; root.isLOD = true; root.autoUpdate = true; root.add(...Object.values(m), sm, cb, gl); g.add(root);
   const near = { great: true, sheds: true }; let hold = false; const B = PLAN.districts.hammers.box;

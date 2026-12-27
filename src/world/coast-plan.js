@@ -40,11 +40,20 @@ function riverAt(x, z) {
 /* Both are sums over a long line, asked a million times as the land is made: each is kept on a grid of 4 m where it matters
    (`begin`, a row at a time; world/land.js, `fields`) and asked for itself anywhere else. West of the shore's grid
    nothing asks for more than "a long way" */
-const grid = (x0, x1, z0, z1, cell = 4) => ({ x0, z0, x1, z1, cell, nx: Math.round((x1 - x0) / cell) + 1, nz: Math.round((z1 - z0) / cell) + 1, d: null });
-const SG = grid(128, 1064, -1120, 1120), RG = grid(-672, 1064, -580, 280);
-function* rows(G, fn) { if (G.d) return; const D = new Float32Array(G.nx * G.nz); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.d = D; }
-export function* begin() { yield* rows(SG, inlandAt); yield* rows(RG, riverAt); }
-const read = (G, x, z) => { if (!G.d) for (const _ of begin()); const fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, D = G.d; return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + G.nx] * (1 - u) + D[k + G.nx + 1] * u) * v; };
+const grid = (fn, x0, x1, z0, z1, cell = 4) => ({ x0, z0, x1, z1, cell, nx: Math.round((x1 - x0) / cell) + 1, nz: Math.round((z1 - z0) / cell) + 1, d: null, fn, whole: false });
+const SG = grid(inlandAt, 128, 1064, -1120, 1120), RG = grid(riverAt, -672, 1064, -580, 280);
+/* (a corner nobody has asked for yet is NaN, and is worked out as it is asked: Ironhaven's backdrop asks for a few hundred of them,
+   and made the whole of both, a quarter of a second; Session 3759) */
+const empty = (G) => (G.d = new Float32Array(G.nx * G.nz).fill(NaN));
+function* rows(G) { if (G.whole) return; const D = G.d || empty(G); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = G.fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.whole = true; }
+export function* begin() { yield* rows(SG); yield* rows(RG); }
+const corner = (G, D, k) => { if (D[k] !== D[k]) { const j = Math.floor(k / G.nx); D[k] = G.fn(G.x0 + (k - j * G.nx) * G.cell, G.z0 + j * G.cell); } };
+const read = (G, x, z) => {
+  const D = G.d || empty(G), fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, l = k + G.nx;
+  const h = (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[l] * (1 - u) + D[l + 1] * u) * v; if (h === h) return h;
+  corner(G, D, k); corner(G, D, k + 1); corner(G, D, l); corner(G, D, l + 1);
+  return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[l] * (1 - u) + D[l + 1] * u) * v;
+};
 const within = (G, x, z) => x >= G.x0 && x <= G.x1 && z >= G.z0 && z <= G.z1;
 /* metres inland of the shore, under 0 in the sea */
 export const inland = (x, z) => (within(SG, x, z) ? read(SG, x, z) : x < SG.x0 ? 320 + SG.x0 - x : inlandAt(x, z));
@@ -101,7 +110,8 @@ export const PORT = [[276, 640], [318, 604], [420, 600], [520, 616], [548, 640],
 export const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /* metres from a line's inside, under 0 within it. More than 140 m off its box it says only how far the box is */
 const RING = new Map();
-export const polyD = (x, z, P) => { let R = RING.get(P); if (!R) { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]); RING.set(P, (R = { ring: [...P, P[0]], b: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] })); } const b = R.b, far = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); return far > 140 ? far : (inPoly(x, z, P) ? -1 : 1) * seg(x, z, R.ring); };
+/* (`most`: one who asks only whether it is nearer than that is told how far the box is from there on; Session 3759) */
+export const polyD = (x, z, P, most = 140) => { let R = RING.get(P); if (!R) { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]); RING.set(P, (R = { ring: [...P, P[0]], b: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] })); } const b = R.b, far = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); return far > most ? far : (inPoly(x, z, P) ? -1 : 1) * seg(x, z, R.ring); };
 export const COURT = { x: 430, z: -402, hx: 50, hz: 50 }, PALACE = { x: 430, z: -165, half: 150 };
 export const CHURCH = { x: 366, z: 134 }, MAGES = { x: 330, z: -616 }, ARCH = { x: 112, z: -410 };
 export const CANALS = [[[700, 62], [512, 62]], [[700, 136], [512, 136]], [[700, 210], [512, 210]], [[512, 56], [512, 216]]];
@@ -175,9 +185,10 @@ export function ledgeAt(z) { const P = WAY || (WAY = ledgeWay()), [, z0] = LEDGE
 /* ---------------- the height ----------------
    this region's own land; world/coast.js blends it into Ironhaven's at the west edge */
 export function own(x, z) {
-  const e = inland(x, z), lip = lipX(z), s = x - lip;
+  const e = inland(x, z), lip = lipX(z), s = x - lip, cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
+  const sea = e <= 0 && cliff === 0 && s >= FACE + 60;   /* its bed is how far out it is, and no more: no noise is asked for it (Session 3759) */
   // the plain: 42 m at the scarp's foot, 16 by the sea, rolling
-  let h = s < -8 ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
+  let h = s < -8 || sea ? 0 /* (the down's own height is set below) */ : lerp(42, 17, smooth(-440, 420, x)) + fbm(x * 0.0042, z * 0.0042, 4, 901) * 11 + fbm(x * 0.017, z * 0.017, 2, 903) * 1.6;
   h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
   h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
   h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
@@ -197,11 +208,10 @@ export function own(x, z) {
   // the zigzag, benched into the face
   if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
   // the shore: cliffs in the north and far south, sand between the city and the port
-  const cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
   if (e < 260) {
     const beach = e > 0 ? Math.min(h, 0.35 + e * 0.012 + Math.max(0, e - 60) * 0.07) : e * 0.045;
-    const edge = e + fbm(x * 0.03, z * 0.03, 3, 915) * 9, bluff = lerp(-7 - 6 * smooth(0, -120, e), h, smooth(-3, 9, edge));
-    h = lerp(beach, bluff, cliff);
+    if (cliff > 0) { const edge = e + fbm(x * 0.03, z * 0.03, 3, 915) * 9, bluff = lerp(-7 - 6 * smooth(0, -120, e), h, smooth(-3, 9, edge)); h = lerp(beach, bluff, cliff); }
+    else h = beach;
   }
   // the river's valley
   const d = riverD(x, z);
@@ -211,18 +221,19 @@ export function own(x, z) {
   if (!finding && x > -665 && x < -525 && z > LEDGE.from[1] && z < LEDGE.to[1]) { const [px, py] = ledgeAt(z), d = Math.abs(x - px); if (d < 11) h = lerp(py, h, smooth(2.2, 11, d)); }
   // the city and the port: their own ground inside their lines, the country's again 60 m out
   if (x > 0 && e > -30) {
-    if (z < -100) { const w = polyD(x, z, NORTH); if (w < 64 && d > 0) h = lerp(cityN(x, z), h, smooth(4, 64, w)); }
-    else if (z < 380) { const w = polyD(x, z, SOUTH); if (w < 64 && d > 0) h = lerp(cityS(x, z), h, smooth(4, 64, w)); }
-    else { const w = polyD(x, z, PORT); if (w < 40) h = lerp(Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1), h, smooth(2, 40, w)); }
+    if (z < -100) { const w = polyD(x, z, NORTH, 64.01); if (w < 64 && d > 0) h = lerp(cityN(x, z), h, smooth(4, 64, w)); }
+    else if (z < 380) { const w = polyD(x, z, SOUTH, 64.01); if (w < 64 && d > 0) h = lerp(cityS(x, z), h, smooth(4, 64, w)); }
+    else { const w = polyD(x, z, PORT, 40.01); if (w < 40) h = lerp(Math.min(portY(x, z), e > 0 ? 99 : -2 + e * 0.1), h, smooth(2, 40, w)); }
     if (e < 2 && z > -700 && z < 300) h = Math.min(h, lerp(-5, H.quay, smooth(-1, 2, e)));
   }
-  for (const [sx, sz, r, y] of STACKS) { const q = Math.hypot(x - sx, z - sz); if (q < r + 14) h = Math.max(h, q < r + 3 ? y - 2.5 * smooth(r - 5, r + 2, q) + fbm(x * 0.2, z * 0.2, 2, 917) : lerp(6, -9, smooth(r + 3, r + 12, q))); }
+  if (x > 740 && z < -670) for (const [sx, sz, r, y] of STACKS) { const q = Math.hypot(x - sx, z - sz); if (q < r + 14) h = Math.max(h, q < r + 3 ? y - 2.5 * smooth(r - 5, r + 2, q) + fbm(x * 0.2, z * 0.2, 2, 917) : lerp(6, -9, smooth(r + 3, r + 12, q))); }
   return h;
 }
 /* fields: wheat (gold in the game's paint) and vines */
 export const FIELDS = [[[-300, -450], [-160, -420], [-170, -330], [-310, -350]], [[-60, -390], [60, -380], [50, -300], [-70, -310]], [[-40, -540], [40, -500], [20, -450], [-90, -470]], [[60, 90], [180, 110], [170, 210], [50, 190]], [[-80, 60], [30, 50], [30, 160], [-90, 170]], [[70, 250], [210, 260], [200, 360], [60, 340]], [[-90, 210], [30, 220], [20, 320], [-60, 300]], [[180, 540], [250, 550], [240, 660], [160, 640]], [[90, 560], [150, 570], [130, 680], [60, 660]], [[-300, 120], [-190, 90], [-180, 190], [-290, 220]]];
 export const VINES = [[[-420, -470], [-340, -480], [-330, -330], [-410, -320]], [[-420, 60], [-340, 100], [-380, 190], [-440, 170]], [[-420, -250], [-320, -260], [-310, -170], [-410, -160]], [[-300, 270], [-180, 250], [-170, 360], [-300, 390]]];
 export const HAMLETS = [[-190, -505, 6], [-10, -580, 5], [110, 420, 7], [-170, 290, 6], [180, 730, 5]], MILLS = [[-60, -650], [40, -690], [140, -730], [170, 470], [-230, 430]];
+const SOWN = [...FIELDS, ...VINES], LINES = [...Object.values(ROADS).map((P) => [P, 7, 16]), [ZIG, 8, 18]].map(([P, a, b]) => { const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), m = b + 0.01; return [P, a, b, [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]]; });
 /* where woods grow, 0 to 1 */
 export function forest(x, z) {
   /* (a wood's noise is asked only where the rest of its line leaves something of it) */
@@ -231,9 +242,10 @@ export function forest(x, z) {
   const s = x - lipX(z); if (s > 20 && s < FACE + 60) f = Math.max(f, 0.35 * smooth(0.0, 0.3, fbm(x * 0.01, z * 0.01, 3, 937)) * smooth(20, 60, s) * smooth(FACE + 60, FACE, s));
   if (s < 0) f = s >= -60 ? 0 : Math.max(f * 0, 0.4 * smooth(0.3, 0.5, fbm(x * 0.006, z * 0.006, 3, 939)) * smooth(-60, -140, s));
   if (f <= 0) return 0;
-  f *= smooth(6, 30, riverD(x, z)) * smooth(20, 80, inland(x, z)) * smooth(20, 70, polyD(x, z, NORTH)) * smooth(20, 70, polyD(x, z, SOUTH)) * smooth(20, 60, polyD(x, z, PORT)) * smooth(95, 130, Math.hypot(x - QUARRY.x, z - QUARRY.z)) * smooth(24, 40, Math.hypot(x - TOWER.x, z - TOWER.z));
-  for (const k in ROADS) if (f > 0) f *= smooth(7, 16, seg(x, z, ROADS[k])); if (f > 0) f *= smooth(8, 18, seg(x, z, ZIG));
-  if (f > 0) for (const P of [...FIELDS, ...VINES]) if (polyD(x, z, P) < 8) return 0;
+  f *= smooth(6, 30, riverD(x, z)) * smooth(20, 80, inland(x, z)) * smooth(20, 70, polyD(x, z, NORTH, 70.01)) * smooth(20, 70, polyD(x, z, SOUTH, 70.01)) * smooth(20, 60, polyD(x, z, PORT, 60.01)) * smooth(95, 130, Math.hypot(x - QUARRY.x, z - QUARRY.z)) * smooth(24, 40, Math.hypot(x - TOWER.x, z - TOWER.z));
+  /* (a road is measured only from inside its box and a little over; Session 3759) */
+  for (let i = 0; i < LINES.length && f > 0; i++) { const [P, a, b, B] = LINES[i]; if (x > B[0] && x < B[1] && z > B[2] && z < B[3]) f *= smooth(a, b, seg(x, z, P)); }
+  if (f > 0) for (let i = 0; i < SOWN.length; i++) if (polyD(x, z, SOWN[i], 8.01) < 8) return 0;
   for (const [a, b] of [...HAMLETS, ...MILLS]) f *= smooth(30, 55, Math.hypot(x - a, z - b));
   return sat(f);
 }

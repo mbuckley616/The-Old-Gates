@@ -60,7 +60,7 @@ const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 1
    out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
    tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
    no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
-const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15 };
+const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 2 /* how far over the feet a swimmer reaches at a landing: 0.75 m over the water's top */ };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -143,7 +143,7 @@ export class Player extends Actor {
     if (this.rig) this.dispose();
     this.rig = bodyFor(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
-    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.dust(p, 2); } };
+    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 3); } };
     G.scene.add(this.rig.root);
     /* a cloak is a thing worn (actors/cloaks.js; Session 3640): with none on, `this.cape` is null */
     if (this.cape) this.cape.dispose();
@@ -160,11 +160,11 @@ export class Player extends Actor {
   inCombat() { return G.t - this.combatT < 6; }
   spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }
   /* the ledge ahead that way, if there is one to take (MANTLE): where you would stand on it */
-  ledge(yaw) {
+  ledge(yaw, reach = MANTLE.reach) {
     const z = Zones[this.zone], p = this.pos, dx = -Math.sin(yaw), dz = -Math.cos(yaw), M = MANTLE;
-    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= M.reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
+    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
     const top = topAt(M.probe), rise = top - p.y;
-    if (rise <= M.step * M.probe || rise > M.reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
+    if (rise <= M.step * M.probe || rise > reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
     for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
@@ -217,7 +217,7 @@ export class Player extends Actor {
     /* into deep water (SWIM.soft): a splash, and nothing else */
     if (this.pos.y < this.waterY - 1 && Zones[this.zone].open && Zones[this.zone].ground(this.pos.x, this.pos.z) < this.waterY - SWIM.soft) { this.rollAsk = -1; if (G.diving && G.diving.plunge(this, sp)) return; if (sp > 3) say('step_water', this.pos, clamp(sp / 12, 0.4, 1)); return; }
     if (Zones[this.zone].tide && Zones[this.zone].tide.soft(this, sp)) { this.rollAsk = -1; if (sp > 3) say(sp > 11 ? 'vault_plunge' : 'step_water', this.pos, clamp(sp / 16, 0.4, 1)); if (sp > 8) { G.fx?.ripple(this.pos.x, this.pos.z, Math.min(5, sp / 5), 26); G.cam.shake(Math.min(0.5, sp / 60)); } return; }   /* and into a room’s water, where there is enough of it for the fall (world/ironhaven-vault-tide.js; Session 3619) */
-    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.dust(this.pos, 5); }
+    if (sp > 6) { say('land', this.pos, clamp(sp / 14, 0.3, 1)); G.fx?.footDust(this.pos, 9); }
     /* the roll asked for on the way down (ROLL_SAVE): it is begun here, the way you are moving, or the way you face if you fell straight */
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
@@ -371,6 +371,9 @@ export class Player extends Actor {
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
+       metre and a quarter to one who swims, so the Vault's landing, just awash, was a wall. Swum at, it is climbed out on to */
+    if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
     if (G.diving) G.diving.ask(this, dt, ctl, afloat);   /* under the water, on its test links alone (game/diving.js; Session 3614) */
     /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */
