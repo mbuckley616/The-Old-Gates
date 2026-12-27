@@ -41,7 +41,7 @@
    to a hearth, side by side on the plan, each with a `reach` that keeps its light inside its own. A hearth is remembered by the world's flag `hearth:embers:<room>`, one of the dead by its
    id `embers:<room>:<n>`: neither is ever renamed. Every number is a first guess */
 import { SURF, kitMaterial } from './kit.js';
-import { U } from '../render/shared.js';
+import { U, bothSides } from '../render/shared.js';
 import { G } from '../game/ctx.js';
 void U;
 
@@ -111,7 +111,7 @@ export const lightOver = (r, x, z) => (r.front < 0 ? 0 : Math.min(1, Math.max(0,
    cut; as the front comes over it the colour comes back, the writing burns, and the front itself is seen as a warm band */
 export function stone(room) {
   if (room.mat) return room.mat;
-  const base = kitMaterial(), m = room.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); m.customProgramCacheKey = () => 'ogembers'; m.userData.u = room.u;
+  const base = kitMaterial(), m = room.mat = bothSides(new THREE.MeshLambertMaterial({ vertexColors: true })); m.customProgramCacheKey = () => 'ogembers'; m.userData.u = room.u;
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); Object.assign(sh.uniforms, room.u, { uLampOn: { value: new THREE.Vector4(0, 0, 0, 0) } });   /* its light is baked: it does not ask the table the bodies do (embers-light.js) */
    

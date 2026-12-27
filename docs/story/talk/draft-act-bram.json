@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 110,
  "build": "",
- "at": "2026-12-27T21:00:00.000Z",
+ "at": "2026-12-27T19:39:08.000Z",
  "src": "docs/story/talk/draft-act-bram.json",
  "starts": [
   {
@@ -50,7 +50,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You came down off the crypt hill. Nobody comes down off the crypt hill. They get carried up it. I’ve had the feet end of—\n\nAre you cold?"
     }
    ],
@@ -88,7 +88,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Warm. Right.\n\nI don’t know your face. I’ve been stood here trying to."
     }
    ],
@@ -113,7 +113,7 @@
   "where": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Ashenmoor. Last hearth before An Bealach Mór and the north door. My grandfather lit the first forge here and the village grew round it like moss round a stone."
     }
    ],
@@ -144,7 +144,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Then you know less than I do, and I know little enough. Edna will want a look at you. That’s her side of it. I only do the carrying."
     }
    ],
@@ -169,19 +169,19 @@
   "ask": {
    "say": [
     {
-     "when": "you woke with the sword",
+     "when": "New · you woke with the sword",
      "text": "That sword was laid on you, was it. Can you use it?"
     },
     {
-     "when": "you woke with the bow",
+     "when": "New · you woke with the bow",
      "text": "They left you a bow. Do you know what to do with it?"
     },
     {
-     "when": "you woke with the staff",
+     "when": "New · you woke with the staff",
      "text": "Is that for walking on, or for the other thing?"
     },
     {
-     "when": "you woke with the wand",
+     "when": "New · you woke with the wand",
      "text": "That stick. Is it the kind that does something?"
     }
    ],
@@ -206,7 +206,7 @@
   "errand": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had my grandfather’s tongs off that wall, and I stood here and let them.\n\nI’m not asking. I’m telling you where they are."
     }
    ],
@@ -240,7 +240,7 @@
   "crown": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "There’s Sera, and there’s one of her. And there’s the Crown’s man up at the north door, with all his spears, minding a wall. I walked up and told him. He wrote it down."
     }
    ],
@@ -267,7 +267,7 @@
   "go": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "One of them has a bow.\n\nAnd come back on your own feet. I’m tired of that hill."
     }
    ],
@@ -285,7 +285,7 @@
   "offer": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "They’re still at the burnt farm. So are the tongs."
     }
    ],
@@ -319,7 +319,7 @@
   "wait": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Four. I’ll know if it’s three. You’re at [how many], by the look of your sleeves."
     }
    ],
@@ -352,7 +352,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "You didn’t see a pair of tongs."
     }
    ],
@@ -377,7 +377,7 @@
   "only": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "They are."
     }
    ],
@@ -401,19 +401,19 @@
    ],
    "say": [
     {
-     "when": "you fight with the sword",
+     "when": "Yours, changed · you fight with the sword",
      "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back."
     },
     {
-     "when": "you fight with the bow",
+     "when": "Yours, changed · you fight with the bow",
      "text": "Four. Hm. You don’t look it.\n\nHere. I don’t make bows. This was my father’s, for deer. The heads on the arrows are mine, and it was owed the moment you walked back."
     },
     {
-     "when": "you fight with the staff",
+     "when": "Yours, changed · you fight with the staff",
      "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. I don’t understand a staff, so I did the parts I do: a foot on it, and four bars round the head. The marks I left alone. I didn’t like to touch them."
     },
     {
-     "when": "you fight with the wand",
+     "when": "Yours, changed · you fight with the wand",
      "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. There’s iron on both ends of it now. What the middle does is between you and the middle."
     }
    ],
@@ -440,7 +440,7 @@
   "hammer": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Take this as well. It’s a forge hammer and it’s never been anything else. But things walk by night. The uncleared, we call them. They’re old mail with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNow go and see Edna. She won’t take my word for it that you’re alive."
     }
    ],
@@ -460,7 +460,7 @@
   "street": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "I’ve asked the council thirty years to take that door seriously.\n\nI’ve left the fire in. I never leave the fire in."
     }
    ],
@@ -485,7 +485,7 @@
   "edna": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Go and see Edna. She has waited thirty years to tell somebody something, and I think it’s you."
     }
    ],
@@ -509,7 +509,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Ironhaven. That’s a long road.\n\nOn your own feet, mind."
     }
    ],
@@ -536,7 +536,7 @@
   "after": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Forge is hot. Say what you need."
     }
    ],
@@ -577,7 +577,7 @@
   "aldred": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "My father spoke of Aldred. Said he healed three children in this village without asking a coin. Said he had a way of looking at things like he could see through them. I used to think that was just an old man’s exaggeration."
     }
    ],
@@ -602,7 +602,7 @@
   "now": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Now you’ve walked in here."
     }
    ],
@@ -620,7 +620,7 @@
   "road": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "The great road. West through the wood, and north to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered."
     }
    ],

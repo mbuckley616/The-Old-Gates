@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 114,
  "build": "",
- "at": "2026-12-27T21:00:00.000Z",
+ "at": "2026-12-27T19:39:08.000Z",
  "src": "docs/story/talk/draft-act-herald.json",
  "starts": [
   {
@@ -40,7 +40,7 @@
   "hello": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Welcome to Ironhaven, [your name]. Thurstan — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There’s tea, of a sort."
     }
    ],
@@ -78,7 +78,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Everyone asks me about the statue. I can give you its height, and what it cost.\n\nNobody asks me that. Ask me again when I can shut that door."
     }
    ],
@@ -109,7 +109,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Sigil markings, in the deep floors. Yes. I know them. I’ve been trying to get someone to corroborate what I found for two years — and Edna saw them too? That changes things. Those marks aren’t decorative, traveler. They’re binding inscriptions — holding whatever is inside those dungeons in place. And they’re failing."
     }
    ],
@@ -143,7 +143,7 @@
   "burned": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Burning. Which line went first? No. No, you wouldn’t have—\n\nHow many people live under it?"
     }
    ],
@@ -168,7 +168,7 @@
   "failing": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Degrading. Weakening. The oldest examples are in the Crypt of Embers. If what’s down there matches what I’ve been calculating, Ironhaven has one season before the containment breaks entirely."
     }
    ],
@@ -193,7 +193,7 @@
   "sitting": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Sitting on unverifiable speculation, yes. Now it’s not speculation."
     }
    ],
@@ -218,7 +218,7 @@
   "believe": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I believe you. That’s worth less than you’d hope. I keep the rolls. Lord Caldric keeps the soldiers, and he has had a letter from me every month for two years. He wants proof.\n\nI can’t go down there for it myself. I’d like to say that was my duties."
     }
    ],
@@ -249,7 +249,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Yes. Some of them came back.\n\nI can give you the names of the others. Nobody has ever asked me for them."
     }
    ],
@@ -274,7 +274,7 @@
   "brief": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "The sigils at the Crypt of Embers are the oldest binding stones in the region. If that site is degrading at the rate I calculate, it fails first — and whatever the original builders locked inside gets out. Find the sigils. Memorise what you see. Touch nothing."
     }
    ],
@@ -312,7 +312,7 @@
   "q4a": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Good. Travel well — and if something down there moves that shouldn’t, don’t fight it. Retreat and come back."
     }
    ],
@@ -330,7 +330,7 @@
   "q4b": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Patterns. Unbroken inscriptions form a closed ring — each sigil flows into the next. If any are cracked, chipped, overwritten, or simply absent, that’s what I need to know. Missing ones worst of all."
     }
    ],
@@ -348,7 +348,7 @@
   "q4c": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Then we have a much larger problem than broken stone. Don’t confirm what isn’t yours to confirm. Look at the marks. Come back."
     }
    ],
@@ -366,7 +366,7 @@
   "wait": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "East, over the heath. An iron door. I’m told one can’t mistake it.\n\nLook, and touch nothing."
     }
    ],
@@ -405,7 +405,7 @@
   "mended": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Mended it. With what?\n\nNo. I’ve read everything there is on this, and nothing I’ve read has that in it. Drink your tea."
     }
    ],
@@ -423,7 +423,7 @@
   "took": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I see. Thank you for telling me.\n\nI’m not your judge. But I’d ask you not to do it again, and I’d ask you not to tell Lord Caldric it can be done."
     }
    ],
@@ -441,7 +441,7 @@
   "back": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "You saw them. Broken — I expected that. But the overwrites you describe are recent. Months, not centuries. Someone is down there working."
     }
    ],
@@ -473,7 +473,7 @@
   "q4ra": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "On making the bindings fail faster. Which is — to be direct — a catastrophic piece of information. I need to bring this to Lord Caldric tonight. Wait here."
     }
    ],
@@ -491,7 +491,7 @@
   "q4rb": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "That is the question. I do not have a good answer yet — and I will not guess at one aloud. Wait here. Lord Caldric is going to be told tonight."
     }
    ],
@@ -509,7 +509,7 @@
   "one": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "They aren’t separate systems. They’re fragments of one binding inscription, split between the anchor places and reinforcing each other. Weaken one, you weaken them all. Someone has been doing exactly that, deliberately, for a long time.\n\nWait here. Lord Caldric is going to be told tonight."
     }
    ],
@@ -533,7 +533,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Lord Caldric will send men. He wouldn’t say how many, and he wouldn’t say when. I have learned to be glad of the first part.\n\nAnd this. It is leave to go in at your great gate, for Captain Ronan, who will want to read it twice. There are two seals on it. The second is the Royal Mage corps. Don’t ask how I have it."
     }
    ],
@@ -560,7 +560,7 @@
   "inside": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Get to the end of it, if it has one. See whether the marks there have been cut again. I’d tell you what else to expect, but I’ve never met anyone who could say."
     }
    ],
@@ -578,7 +578,7 @@
   "rider": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "One other thing, and I want you to hear it plainly. A rider came in from the South Road an hour ago. He says there’s smoke on the horizon — Ashenmoor direction, more than a hearth fire. Probably nothing. Probably a stubble burn run late. But go home first. Before anything else. Check on your people. Then come find me."
     }
    ],
@@ -619,7 +619,7 @@
   "q6ra": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Could be a dozen things. Rider wasn’t sure. I wouldn’t send you if I thought you could do more good here tonight. Go see. If it’s nothing, you’ve lost an evening. If it’s something — I’d rather it be you than me who walks into it first."
     }
    ],
@@ -637,7 +637,7 @@
   "q6rb": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "For later. A name goes with it — I’ll give you the name when you come back and the smoke is explained. Until then, show the paper to Ronan and keep your mouth shut about it to everyone else. That’s the whole instruction."
     }
    ],
@@ -655,7 +655,7 @@
   "q6rc": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "I have a working theory and a name I’ve been sitting on. I’ll share it with you next time we speak. Not tonight — there’s only so much weight a night holds. Go see to your village."
     }
    ],
@@ -673,7 +673,7 @@
   "q6rd": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Good. Don’t ride hard — you’re tired and the road isn’t kind to tired riders. Go carefully. I’ll be here."
     }
    ],
@@ -691,7 +691,7 @@
   "home": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Go home. I say it kindly. Go home first."
     }
    ],
@@ -709,7 +709,7 @@
   "notyet": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "You haven’t been up yet. I can see you haven’t.\n\nThe gate first. I’ll be here. I have had a good deal of practice at being here."
     }
    ],
@@ -733,7 +733,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I told you it was a stubble burn. I have thought of very little else."
     }
    ],
@@ -758,7 +758,7 @@
   "bag": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Wait. What’s that in your bag? — Set it on the desk before the rubbing. Carefully. The bone is fresher than it looks."
     }
    ],
@@ -776,7 +776,7 @@
   "mark": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Yes. The strokes are right. The order is wrong. This is the deep tongue — or it’s trying to be. The script the binding’s makers carved in. Not a hand at work here, traveler. The binding itself, misfiring.\n\nI have been waiting for one of these. Longer than I should admit.\n\nI will not translate this for you tonight. I want to be careful with it. What I can tell you is what it confirms — what is happening underground is not a strain that can be reinforced. It is a structure being unwritten, and the world is producing... transcription errors. Like this one. You killed the first I have heard of by name.\n\nNow. The rubbing."
     }
    ],
@@ -794,7 +794,7 @@
   "rub": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "She kept this. Thirty years. And a match on her own wall — the same mark, inverted. Look at the strokes here, and here. That’s not weathering, traveler. That’s the inversion operator I’ve only ever seen in one hand. He was in Ashenmoor. In her house. While she slept. He is faster than I estimated."
     }
    ],
@@ -826,7 +826,7 @@
   "ruba": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "On him? No. He has been careful for two hundred years and we have a drawing. But it’s enough to change how we look. And it’s enough to change what I can give you."
     }
    ],
@@ -844,7 +844,7 @@
   "who": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "You walked under him to get here. It’s a good likeness.\n\nAldred. That’s the name he buried. The man who carries it now is called Varek — on the few occasions anyone sees him carry anything. Do not say the two together to a stranger. I mean that plainly. Now — the desk."
     }
    ],
@@ -862,7 +862,7 @@
   "rubb": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "That’s the name he buried. The man who carries it now is called Varek — on the few occasions anyone sees him carry anything. Do not say the two together to a stranger. I mean that plainly. Now — the desk."
     }
    ],
@@ -880,7 +880,7 @@
   "desk": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Royal Mage corps commission. Full ink, full seal. It says you act under Lord Caldric’s authority in matters of anomalous magic across the realm. Dagna will show you her back-room stock when she sees it. The carriage-masters will take you on routes that don’t exist on any public schedule. And — this matters — the academies must let you in. Whether they like it or not."
     }
    ],
@@ -900,7 +900,7 @@
   "rest": {
    "say": [
     {
-     "when": "",
+     "when": "Yours, changed",
      "text": "Keep the commission on you. Always. It doesn’t guarantee safety — the opposite, sometimes — but it guarantees doors open. I’ve told Captain Brynn you’ll be returning. There is a gate under the lake, and she keeps the way to it. Not today. Rest."
     }
    ],
@@ -939,7 +939,7 @@
   "resta": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Do. And eat. You look like you haven’t. There’s a kitchen two doors down that feeds the Herald’s office — tell them you’re on my ledger."
     }
    ],
@@ -957,7 +957,7 @@
   "restb": {
    "say": [
     {
-     "when": "",
+     "when": "Yours",
      "text": "Still at her cottage. She wouldn’t leave. I’ve sent a cart; if she wants to come to Ironhaven she can. I don’t expect her to. Some people root."
     }
    ],
@@ -982,7 +982,7 @@
   "climbed": {
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "I know. Every glass on that shelf rang. Nobody else in the building remarked on it."
     }
    ],
@@ -1013,7 +1013,7 @@
    ],
    "say": [
     {
-     "when": "",
+     "when": "New",
      "text": "Sit down, then. It takes a little while."
     }
    ],
