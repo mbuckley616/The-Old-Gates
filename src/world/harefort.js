@@ -1,15 +1,21 @@
 /* global THREE */
-// The ring fort made a fold for the giant hare (Session 3808; docs/story/the-sitters.md, answer A: "Chase her on foot: shut gates,
-// cut corners, corner her against the stone"). On its test links alone, as game/harehunt.js is, which is the chase itself: the
-// fort (world/rath.js), its bank, its ditch and the land are as they were, and all of this is put by when the link is left.
-//   the hurdles   woven, as tall as a man and higher than a loose hare leaps: round the crest of the bank, round the lip outside the
-//                 ditch, and round a piece of open ground before the gap, the pen. So the ditch is a lane right round the fort with a
-//                 mouth on each side of the causeway, and the only ways between pen, ditch and green are over the causeway.
-//   the gates     five, each two leaves, open as you come: `pen`, over the causeway's outer end; `north` and `south`, across the ditch
-//                 beside it; `green`, between the two standing stones; and `wall`, in the hurdles that run crookedly from the round
-//                 house to the bank behind it. You open and shut them. Nothing shuts by itself.
-//   the stone     old and upright at the bank's foot behind the round house: a lane four metres wide with a gate at one end.
-//   the runs      where the hare goes: a net of places and the lanes between them (`NODES`, `LANES`), each clear of whatever stands there.
+// The ring fort made a maze for the giant hare (Session 3808; docs/story/the-sitters.md, answer A: "Chase her on foot: shut gates, cut corners,
+// corner her against the stone"; and Session 3827, Michael, 27 Dec 2026: "Mechanically, the challenge works well. If anything, it could be a more elaborate maze").
+// On its test links alone, as game/harehunt.js is, which is the chase itself: the fort (world/rath.js), its bank, its ditch and the land are as they were,
+// and all of this is put by when the link is left. Two hands made it.
+//   the farmers'   woven hurdles, as tall as a man: round the bank, round the lip outside the ditch, and round open ground before the gap, the pen. Their gates are
+//                  two leaves each, opened and shut by hand (`GATES`): `pen` over the causeway's outer end; `north` and `south` across the ditch's two mouths; `green`
+//                  between the standing stones; `wall` and `foot` either side of the ground behind the round house; `outer` across one mouth of the outer lane;
+//                  `horn` at the neck of the horn.
+//   the old        what whoever set the stone set round it: a lane outside the fort, right round it from the pen to the pen again, and off it the horn, a neck and
+//                  a ring of stones that go nowhere. Its walls are low and thick, of the gates' own stone, with uprights in them. You can climb one and stand on it;
+//                  she could, and with the post on her back she will not. Half walls stand out into the lane from either side, which she must go round and you need not.
+//                  Their signs are lit as she goes by (fx/harelight.js).
+//   the turning    two pairs of standing slabs, `A` and `B` (`TURNS`): as one of a pair goes down into the ground the other comes up out of it. `A` shuts the outer lane
+//   stones         and opens a way out of it into the ditch; `B` shuts the ditch and opens a way out of it, over the bank, to the ground behind the round house.
+//   to see from    the bank's top north and south of the gap, inside the hurdles; and any of the old walls.
+//   the stone      at the bank's foot behind the round house. Three ways in: `wall`, `foot`, and over the bank by `B`.
+//   the runs       where the hare goes: a net of places and the lanes between them (`NODES`, `LANES`), each clear of whatever stands there.
 // Level ground for a tent, a fire and a pot, when somebody is to camp here: `TENT`, just outside the pen on the east.
 // Every size and place is a first guess.
 import { G } from '../game/ctx.js';
@@ -18,14 +24,15 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { RATH } from './rath.js';
 import { glowMesh, glowMesher } from './glow.js';
+import { answering, AWAKE } from '../fx/harelight.js';
 import { damp, lerp, rng } from '../core/util.js';
 
 const C = RATH, TAU = Math.PI * 2, TALL = 1.95, STEP = 2.3, SKIN = 0.1;
 const pol = (r, a) => [C.x + r * Math.cos(a), C.z + r * Math.sin(a)];
 const arc = (r, a0, a1) => { const n = Math.max(2, Math.round(Math.abs(a1 - a0) * r / STEP)); return Array.from({ length: n + 1 }, (_, i) => pol(r, lerp(a0, a1, i / n))); };
-const IN = 18.5, OUT = 29.5, MOUTH = 0.42;
+const IN = 18.5, LOW = 20.2, OUT = 29.5, FAR = 36.4, MOUTH = 0.42, WAY = 0.72, HORN = 3.449;
 export const TENT = { x: -805, z: -311, r: 5 };
-export const STONE = { x: -904.9, z: -319.0, yaw: 0.62, h: 2.3 };
+export const STONE = { x: -905.4, z: -317.6, yaw: 0.35, h: 2.3 };
 /* each gate: its two posts; its leaves are hung on them and open to the side `open` points to (+1 or −1 of the line's normal) */
 export const GATES = {
   pen: { a: [-860.9, -322.2], b: [-860.9, -317.8], open: 1 },
@@ -33,66 +40,102 @@ export const GATES = {
   south: { a: pol(22.8, MOUTH), b: pol(27.2, MOUTH), open: 1 },
   green: { a: [-874.4, -322.2], b: [-874.4, -317.8], open: 1 },
   wall: { a: [-900.9, -315.2], b: [-903.5, -311.7], open: -1 },
+  foot: { a: [-900.3, -326.3], b: [-904.4, -327.2], open: 1 },
+  outer: { a: pol(31.0, -WAY), b: pol(35.2, -WAY), open: -1 },
+  horn: { a: pol(FAR, HORN - 0.058), b: pol(FAR, HORN + 0.058), open: -1 },
 };
-const PEN = { n: [pol(OUT, -0.62), [-857.6, -340.2]], ng: [[-857.6, -340.2], [-850, -342.4]], n2: [[-850, -342.4], [-832, -343.5], [-815, -335], [-811, -319], [-815, -302.5], [-833, -298], [-850, -299]], sg: [[-850, -299], [-858.4, -301.1]], s: [[-858.4, -301.1], pol(OUT, 0.62)] };
+/* the pairs of turning stones: the first of each stands down as you come and the second up. Each: its two ends, and whether it is up */
+export const TURNS = {
+  A1: { pair: 'A', a: pol(30.0, 2.05), b: pol(35.9, 2.05), up: false }, A2: { pair: 'A', a: pol(OUT, 2.68), b: pol(OUT, 2.83), up: true },
+  B1: { pair: 'B', a: pol(22.4, 3.46), b: pol(27.6, 3.46), up: false }, B2: { pair: 'B', a: pol(IN, 3.1), b: pol(IN, 3.33), up: true },
+};
+const PEN = { n: [pol(FAR, -WAY), [-857.5, -345]], ng: [[-857.5, -345], [-850, -344.3]], n2: [[-850, -344.3], [-832, -343.5], [-815, -335], [-811, -319], [-815, -302.5], [-833, -298], [-850, -297]], sg: [[-850, -297], [-857.5, -296]], s: [[-857.5, -296], pol(FAR, WAY)] };
 const LINES = [
-  arc(IN, 0.21, 2.2), arc(IN, 2.2, TAU - 0.21), arc(OUT, 0.15, TAU - 0.15),
+  arc(IN, 0.21, 0.32), [pol(IN, 0.32), pol(LOW, 0.32)], arc(LOW, 0.32, 1.85), [pol(LOW, 1.85), pol(IN, 1.85)], arc(IN, 1.85, 3.1), arc(IN, 3.33, 4.5), [pol(IN, 4.5), pol(LOW, 4.5)], arc(LOW, 4.5, TAU - 0.32), [pol(LOW, -0.32), pol(IN, -0.32)], arc(IN, -0.32, -0.21),
+  arc(OUT, 0.15, 2.68), arc(OUT, 2.83, TAU - 0.15),
   [pol(IN, 0.21), [-874.4, -316.4]], [pol(IN, -0.21), [-874.4, -323.6]], [[-874.4, -317.1], GATES.green.b], [[-874.4, -322.9], GATES.green.a],
   [pol(OUT, 0.15), GATES.pen.b], [pol(OUT, -0.15), GATES.pen.a],
-  [pol(IN, MOUTH), GATES.south.a], [GATES.south.b, pol(OUT, MOUTH)], [pol(IN, -MOUTH), GATES.north.a], [GATES.north.b, pol(OUT, -MOUTH)],
-  [[-899.3, -319.2], GATES.wall.a], [GATES.wall.b, pol(IN, 2.2)],
+  [pol(LOW, MOUTH), GATES.south.a], [GATES.south.b, pol(OUT, MOUTH)], [pol(LOW, -MOUTH), GATES.north.a], [GATES.north.b, pol(OUT, -MOUTH)],
+  [[-899.3, -319.2], GATES.wall.a], [GATES.wall.b, pol(IN, 2.2)], [[-899.1, -326.0], GATES.foot.a], [GATES.foot.b, pol(IN, 3.56)],
+  [pol(OUT, -WAY), GATES.outer.a], [GATES.outer.b, pol(FAR, -WAY)],
   PEN.n, PEN.n2, PEN.s,
 ];
 /* two stretches of the pen that stand until the wind is woken, and lie flat after */
 const WEAK = [PEN.ng, PEN.sg];
+/* the old walls, each a line of low thick blocks; and the uprights, [x, z, how tall]. The half walls stand out from one side of the lane and stop short of the other */
+const HRN = { x: -949, z: -331, r: 6.6, w: 3.1 };
+const ring = (a) => [HRN.x + HRN.r * Math.cos(a), HRN.z + HRN.r * Math.sin(a)], neck = Math.asin(HRN.w / HRN.r), jut = (r0, r1, a) => [pol(r0, a), pol(r1, a)];
+const HALF = [[30.1, 33.0, 1.05], [36.0, 32.9, 1.48], [30.1, 33.1, 2.42], [36.0, 32.9, 4.02], [30.1, 33.1, 4.42], [36.0, 32.9, 4.86], [30.1, 33.0, 5.26]];
+const OLD = [arc(FAR, WAY, HORN - 0.075), arc(FAR, HORN + 0.075, TAU - WAY), [pol(FAR, HORN + 0.085), [HRN.x + HRN.r * Math.cos(neck), HRN.z - HRN.w]], [pol(FAR, HORN - 0.085), [HRN.x + HRN.r * Math.cos(neck), HRN.z + HRN.w]],
+  ...[[neck, 2.7], [TAU - 2.7, TAU - neck]].map(([a, b]) => Array.from({ length: 6 }, (_, i) => ring(lerp(a, b, i / 5)))), ...HALF.map((q) => jut(...q))];
+const UPRIGHTS = [...HALF.map(([, r, a]) => [...pol(r, a), 2.7]), ...[0.76, 1.27, 1.8, 2.24, 2.9, 3.33, 3.57, 3.95, 4.5, 5.0, 5.5].map((a, i) => [...pol(FAR, a), 2.5 + (i % 3) * 0.45]), ...[0.62, 1.25, 1.95, 2.62, 3.66, 4.33, 5.03, 5.66].map((a, i) => [...ring(a), 3.0 + (i % 2) * 0.5])];
+const WALL = 1.1, THICK = 0.46;
 
-/* ---- the hare's runs. A lane: its two ends, what it goes by between them, the gate it goes through, and whether there is no
-   room in it to go by somebody (`strait`). `far`: not until the pen is broken */
-const d = 24.9;
+/* ---- the hare's runs. A lane: its two ends, what it goes by between them, the gate or the turning stones it goes through, and whether there is no
+   room in it to go by somebody (`strait`). `far`: not until the wind is woken */
+const d = 24.9, o = 33;
 export const NODES = {
-  p0: [-854, -320], p1: [-846, -331], p2: [-830.5, -333], p3: [-818.5, -319], p4: [-828, -305], p5: [-848, -306.5], px: [-831.5, -319],
+  p0: [-854, -320], p1: [-847, -333], p2: [-830.5, -333], p3: [-818.5, -319], p4: [-828, -305], p5: [-848, -306.5], px: [-831.5, -319],
   c0: [-866.4, -320],
-  n1: pol(d, -0.62), n2: pol(d, -1.2), n3: pol(d, -1.9), n4: pol(d, -2.55), w: pol(d, Math.PI), s4: pol(d, 2.55), s3: pol(d, 1.9), s2: pol(d, 1.2), s1: pol(d, 0.62),
-  g0: [-878.3, -318.2], g1: [-884, -311.5], g2: [-895.5, -311], g3: [-894.6, -330.4], g4: [-885, -324.3], b0: [-902.7, -317.5], b1: [-900.9, -327.8],
-  x1: [-855.5, -347], x2: pol(35, -0.95), x3: pol(35, -1.6), x4: pol(35, -2.3), m1: [-942, -339], m2: [-968, -336], m3: [-985, -318], m4: [-968, -303.5], m5: [-944, -306.5], m6: [-929.6, -309.6], y4: pol(35, 2.3), y3: pol(35, 1.6), y2: pol(34.6, 0.95), y1: [-854.5, -294.5],
+  n1: pol(d, -0.62), n2: pol(d, -1.2), n3: pol(d, -1.9), n4: pol(d, -2.5), w: pol(d, 3.16), s4: pol(d, 2.755), s3: pol(d, 1.95), s2: pol(d, 1.2), s1: pol(d, 0.62),
+  g0: [-878.3, -318.2], g1: [-884, -311.5], g2: [-895.5, -311], g3: [-894.6, -330.4], g4: [-885, -324.3], b0: [-902.7, -319.4], b1: [-901.8, -329.6],
+  o1: pol(o, 0.8), o2: pol(o, 1.25), o3: pol(o, 1.78), o4: pol(o, 2.24), o5: pol(o, 2.755), o6: pol(o, 3.12), o7: pol(o, HORN), o8: pol(o, 3.8), o9: pol(o, 4.22), oa: pol(o, 4.64), ob: pol(o, 5.06), oc: pol(o, 5.45),
+  h1: [-932, -331], h2: [-949, -331],
+  m1: [-961, -332], m2: [-973, -326], m3: [-982, -315], m4: [-970, -305], m5: [-959, -308],
 };
 export const LANES = [
   ['p0', 'p1'], ['p1', 'p2'], ['p2', 'p3'], ['p3', 'p4'], ['p4', 'p5'], ['p5', 'p0'], ['p2', 'px'], ['px', 'p4'],
   ['p0', 'c0', { gate: 'pen', strait: true }], ['c0', 'n1', { gate: 'north', strait: true, by: [pol(d, -0.3)] }], ['c0', 's1', { gate: 'south', strait: true, by: [pol(d, 0.3)] }], ['c0', 'g0', { gate: 'green', strait: true, by: [[-874.4, -320]] }],
-  ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'w'], ['w', 's4'], ['s4', 's3'], ['s3', 's2'], ['s2', 's1'],
-  ['g0', 'g1'], ['g1', 'g2'], ['g0', 'g4', { by: [[-878.6, -322.8], [-880.8, -324.6]] }], ['g4', 'g3', { by: [[-890.3, -326.6]] }], ['g3', 'b1', { strait: true }], ['b1', 'b0', { strait: true, by: [[-902.4, -323]] }], ['b0', 'g2', { gate: 'wall', strait: true, by: [[-902.2, -313.4], [-900.2, -310.6]] }],
-  ['p1', 'x1', { far: true, by: [[-853.4, -340.5]] }], ['x1', 'x2', { far: true }], ['x2', 'x3', { far: true }], ['x3', 'x4', { far: true }], ['x4', 'm1', { far: true }], ['m1', 'm2', { far: true }], ['m2', 'm3', { far: true }], ['m3', 'm4', { far: true }], ['m4', 'm5', { far: true }], ['m5', 'm6', { far: true }], ['m5', 'm1', { far: true, by: [[-942, -322]] }], ['m6', 'y4', { far: true }], ['y4', 'y3', { far: true }], ['y3', 'y2', { far: true }], ['y2', 'y1', { far: true }], ['y1', 'p5', { far: true, by: [[-853.6, -300.5]] }],
-].map(([a, b, o]) => ({ a, b, gate: null, strait: false, far: false, by: [], ...o }));
+  ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'w', { gate: 'B1', by: [pol(d, 3.46)] }], ['w', 's4'], ['s4', 's3', { by: [pol(d, 2.35)] }], ['s3', 's2', { by: [pol(d, 1.57)] }], ['s2', 's1'],
+  ['g0', 'g1'], ['g1', 'g2'], ['g0', 'g4', { by: [[-878.6, -322.8], [-880.8, -324.6]] }], ['g4', 'g3', { by: [[-890.3, -326.6]] }], ['g3', 'b1'], ['b1', 'b0', { gate: 'foot', strait: true, by: [[-902.3, -326.8], [-903, -323]] }], ['b0', 'g2', { gate: 'wall', strait: true, by: [[-902.2, -313.4], [-900.2, -310.6]] }],
+  ['w', 'b0', { gate: 'B2', strait: true, by: [pol(20.5, 3.2), pol(16.5, 3.22), [-904.6, -321.8]] }],
+  ['p5', 'o1', { by: [[-858.5, -302.5]] }], ['p1', 'oc', { gate: 'outer', strait: true, by: [[-859.5, -338.5], pol(33.1, -WAY)] }],
+  ['o1', 'o2', { strait: true, by: [pol(34.7, 1.05)] }], ['o2', 'o3', { strait: true, by: [pol(31.2, 1.48)] }], ['o3', 'o4', { gate: 'A1', by: [pol(o, 2.05)] }], ['o4', 'o5', { strait: true, by: [pol(34.8, 2.42)] }], ['o5', 'o6'], ['o6', 'o7'], ['o7', 'o8'],
+  ['o8', 'o9', { strait: true, by: [pol(31.2, 4.02)] }], ['o9', 'oa', { strait: true, by: [pol(34.8, 4.42)] }], ['oa', 'ob', { strait: true, by: [pol(31.2, 4.86)] }], ['ob', 'oc', { strait: true, by: [pol(34.7, 5.26)] }],
+  ['o5', 's4', { gate: 'A2', strait: true, by: [pol(OUT, 2.755)] }],
+  ['o7', 'h1', { gate: 'horn', strait: true, by: [pol(FAR, HORN)] }], ['h1', 'h2', { strait: true }],
+  ['h2', 'm1', { far: true, strait: true }], ['m1', 'm2', { far: true }], ['m2', 'm3', { far: true }], ['m3', 'm4', { far: true }], ['m4', 'm5', { far: true }], ['m5', 'm1', { far: true, by: [[-961.5, -319]] }],
+].map(([a, b, q]) => ({ a, b, gate: null, strait: false, far: false, by: [], ...q }));
+/* the middle of whatever a lane goes through */
+export const middle = (id) => { const T = GATES[id] || TURNS[id]; return [(T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2]; };
 
 let made = null;
 export const Fort = {
   gates: {}, broken: false, get on() { return !!made && made.on; },
-  open(id) { return this.gates[id].open; },
+  open(id) { return TURNS[id] ? !this.turns[id].up : this.gates[id].open; }, turns: {},
+  /* a pair turned: what stood goes down and what lay comes up. Not under somebody */
+  turn(pair, who = []) {
+    const L = Object.keys(TURNS).filter((k) => TURNS[k].pair === pair); for (const k of L) if (!this.turns[k].up && who.some((q) => this.over(TURNS[k], q))) return false;
+    for (const k of L) this.lay(k, !this.turns[k].up); return true;
+  },
+  over(T, q, m = 0.5) { const dx = T.b[0] - T.a[0], dz = T.b[1] - T.a[1], L = Math.hypot(dx, dz), s = ((q.x - T.a[0]) * dx + (q.z - T.a[1]) * dz) / L, w = Math.abs((q.x - T.a[0]) * dz - (q.z - T.a[1]) * dx) / L; return s > -m && s < L + m && w < q.r; },
+  lay(k, up, now) { const t = this.turns[k]; t.up = up; for (const b of t.solid) b.dead = !up; if (now) { t.k = up ? 1 : 0; this.stand(t); } },
+  stand(t) { t.g.position.y = -(1 - t.k) * t.deep; t.g.visible = t.k > 0.01; },
   /* a gate pushed to, or back. Not onto somebody: `who` is a list of places that must be clear of its line */
   push(id, who = []) {
-    const g = this.gates[id], T = GATES[id], dx = T.b[0] - T.a[0], dz = T.b[1] - T.a[1], L = Math.hypot(dx, dz);
-    if (g.open) for (const q of who) { const s = ((q.x - T.a[0]) * dx + (q.z - T.a[1]) * dz) / L, o = Math.abs((q.x - T.a[0]) * dz - (q.z - T.a[1]) * dx) / L; if (s > -0.5 && s < L + 0.5 && o < q.r) return false; }
+    const g = this.gates[id]; if (g.open && who.some((q) => this.over(GATES[id], q))) return false;
     g.open = !g.open; this.bar(g); return true;
   },
   set(id, open) { const g = this.gates[id]; g.open = open; this.bar(g); g.k = open ? 1 : 0; this.pose(g); },
   /* what of a gate is in the way: its line when it is shut, its two leaves folded back when it is open */
   bar(g) { g.solid.dead = g.open; for (const b of g.back) b.dead = !g.open; },
   pose(g) { for (const [m, yaw, swing] of g.leaves) m.rotation.y = yaw + swing * g.k; },
-  tick(dt) { for (const id in this.gates) { const g = this.gates[id], to = g.open ? 1 : 0; if (g.k === to) continue; g.k = damp(g.k, to, this.broken ? 16 : 8, dt); if (Math.abs(g.k - to) < 0.004) g.k = to; this.pose(g); } if (made) for (const w of made.weak) if (this.broken && w.k < 1) { w.k = Math.min(1, w.k + dt * 2.2); w.m.quaternion.setFromAxisAngle(w.axis, w.k * w.k * 1.5); } },
+  tick(dt) { for (const id in this.gates) { const g = this.gates[id], to = g.open ? 1 : 0; if (g.k === to) continue; g.k = damp(g.k, to, this.broken ? 16 : 8, dt); if (Math.abs(g.k - to) < 0.004) g.k = to; this.pose(g); } for (const k in this.turns) { const t = this.turns[k], to = t.up ? 1 : 0; if (t.k !== to) { t.k = Math.abs(t.k - to) < 0.004 ? to : damp(t.k, to, 5, dt); this.stand(t); } } if (made) for (const w of made.weak) if (this.broken && w.k < 1) { w.k = Math.min(1, w.k + dt * 2.2); w.m.quaternion.setFromAxisAngle(w.axis, w.k * w.k * 1.5); } if (made && this.broken) for (const q of made.sunk) q.g.position.y = damp(q.g.position.y, -1.7, 3, dt); },
   /* the wind is woken: every gate stands open and two stretches of the pen are down */
-  burst() { this.broken = true; for (const id in this.gates) { const g = this.gates[id]; g.open = true; this.bar(g); } for (const w of made.weak) for (const s of w.solid) s.dead = true; },
+  burst() { this.broken = true; for (const id in this.gates) { const g = this.gates[id]; g.open = true; this.bar(g); } for (const k in this.turns) this.lay(k, false); for (const s of made.sunk) s.solid.forEach((b) => { b.dead = true; }); for (const w of made.weak) for (const s of w.solid) s.dead = true; },
   /* there as the link has it, or put by */
-  show(on, shut = []) {
+  show(on, shut = [], turned = []) {
     if (!on && !made) return; if (on && !made) { if (G.region !== 'vale') return; made = build(this); }
     if (made.on === on && !on) return; made.on = on; made.g.visible = on; this.broken = false; for (const s of made.solid) s.dead = !on;
     for (const w of made.weak) { w.k = 0; w.m.quaternion.identity(); for (const s of w.solid) s.dead = !on; }
+    for (const k in TURNS) { this.lay(k, turned.includes(TURNS[k].pair) ? !TURNS[k].up : TURNS[k].up, true); if (!on) for (const b of this.turns[k].solid) b.dead = true; } for (const s of made.sunk) { s.g.position.y = 0; for (const b of s.solid) b.dead = !on; }
     for (const id in GATES) { this.set(id, !shut.includes(id)); if (!on) for (const b of [this.gates[id].solid, ...this.gates[id].back]) b.dead = true; }
   },
-  wake(on) { if (made) made.lit.visible = on; },
+  wake(on) { if (made) made.lit.visible = on; AWAKE.value = on ? 1 : 0; },
 };
 
 function build(F) {
-  const root = new THREE.Group(), Z = Zones.vale, M = new Mesher(38081), R = rng('harefort'), solid = [], H = heightAt; root.name = 'harefort';
+  const root = new THREE.Group(), Z = Zones.vale, M = new Mesher(38081), R = rng('harefort'), solid = [], H = heightAt, E = new Mesher(38271); root.name = 'harefort';
   const ROD = [0x6e5a40, 0x7d6849, 0x5c4a35, 0x876f4c], POST = 0x4b3b2b;
   /* a rod from one place to another, square, `r` its half thickness */
   const rod = (m, a, b, r, dx = 0, dz = 0) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / L * r, nz = (b[0] - a[0]) / L * r, A = (p, s, v) => [p[0] + dx + nx * s, p[1] + v * r, p[2] + dz + nz * s];
@@ -109,6 +152,23 @@ function build(F) {
   /* the two that will go over: each a mesh of its own, laid down about its foot, outward */
   const weak = WEAK.map((l) => { const s = [], [a, b] = l, y = (H(...a) + H(...b)) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]); const inner = new THREE.Group(), g = new THREE.Group(), mm = new Mesher(38083); run(mm, l, s); const me = mm.mesh('harefort:weak'); me.position.set(-a[0], -y, -a[1]); inner.add(me); g.add(inner); g.position.set(a[0], y, a[1]); root.add(g);
     let axis = new THREE.Vector3((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); if ((a[1] < C.z) === (axis.x > 0)) axis = axis.negate(); return { m: inner, axis, solid: s, k: 0 }; });
+  /* the old walls: long blocks in a course and a half, thick enough to stand on, worn at the edges; and the signs along them */
+  const GREY = [0x8d8a80, 0x7f7d75, 0x99958a, 0x76756e], MOSS = 0x56633a;
+  const block = (m, x, z, y, L, h, th, yaw, t = 0.9) => m.at(x, y, z, yaw).ink(R.pick(GREY), SURF.block, 0.1).box(0, h / 2, 0, L / 2, h / 2, th, 0, t);
+  const marks = (m, x, z, y, L, th, yaw, v0, v1) => { m.at(x, y, z, yaw).ink(0xffffff, SURF.plain, 0); for (const s of [-1, 1]) m.quad([-L / 2 * s, v0, th * s], [L / 2 * s, v0, th * s], [L / 2 * s, v1, th * s], [-L / 2 * s, v1, th * s]); };
+  for (const l of OLD) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.4)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    for (let k = 0; k < n; k++) { const x = lerp(a[0], b[0], (k + 0.5) / n), z = lerp(a[1], b[1], (k + 0.5) / n), w = L / n, dx = Math.cos(yaw) * w / 2, dz = -Math.sin(yaw) * w / 2, ya = H(x - dx, z - dz), yb = H(x + dx, z + dz), y = Math.min(ya, yb, H(x, z)), top = Math.max(ya, yb, H(x, z)) + WALL, h = top - y + 0.4;
+      block(M, x, z, y - 0.4, w + 0.06, h, THICK, yaw + R.range(-0.015, 0.015), 0.97); if (R() < 0.3) M.at(x, top - 0.02, z, yaw).ink(MOSS, SURF.thatch, 0.12).box(R.range(-0.4, 0.4), 0.02, 0, w * 0.3, 0.035, THICK * 0.85, 0, 0.8);
+      marks(E, x, z, 0, w - 0.12, THICK + 0.018, yaw, top - 0.62, top - 0.3); solid.push(Z.box(x, z, w / 2 + 0.05, THICK, yaw, y - 1, top)); } }
+  for (const [x, z, h] of UPRIGHTS) { const y = H(x, z), yaw = Math.atan2(-(z - C.z), x - C.x) + R.range(-0.12, 0.12); block(M, x, z, y - 0.5, 0.86, h + 0.5, 0.6, yaw, 0.74); marks(E, x, z, y, 0.42, 0.625, yaw, 0.5, h * 0.55); solid.push(Z.box(x, z, 0.44, 0.61, yaw, y - 1, y + h)); }
+  /* the turning stones: slabs shoulder to shoulder, that go down until their heads are in the grass. A flat stone lies at each end to say where they are */
+  for (const k in TURNS) { const T = TURNS[k], L = Math.hypot(T.b[0] - T.a[0], T.b[1] - T.a[1]), n = Math.max(3, Math.round(L / 1.05)), yaw = Math.atan2(-(T.b[1] - T.a[1]), T.b[0] - T.a[0]), g = new THREE.Group(), m = new Mesher(38272), e = new Mesher(38273), sol = [];
+    for (let i = 0; i < n; i++) { const x = lerp(T.a[0], T.b[0], (i + 0.5) / n), z = lerp(T.a[1], T.b[1], (i + 0.5) / n), y = H(x, z), h = 2.05 + (i % 2) * 0.22 + R.range(0, 0.12), w = L / n; block(m, x, z, y - 0.3, w - 0.03, h + 0.3, 0.27, yaw, 0.93); marks(e, x, z, y, w * 0.6, 0.285, yaw, 0.6, h * 0.8); sol.push(Z.box(x, z, w / 2 + 0.02, 0.27, yaw, y - 1, y + h));
+      M.at(x, y - 0.05, z, yaw).ink(0x6d6b64, SURF.slab, 0.08).box(0, 0.04, 0, w / 2 - 0.02, 0.06, 0.42, 0, 0.96); }
+    for (const p of [T.a, T.b]) { const x = p[0], z = p[1], y = H(x, z); block(M, x, z, y - 0.4, 0.6, 1.55, 0.42, yaw, 0.8); marks(E, x, z, y, 0.34, 0.435, yaw, 0.35, 0.95); solid.push(Z.box(x, z, 0.3, 0.42, yaw, y - 1, y + 1.15)); }
+    const E1 = e.mesh('harefort:turn:lit'); E1.material = answering(); E1.castShadow = false; g.add(m.mesh('harefort:turn:' + k), E1); root.add(g); F.turns[k] = { up: T.up, k: T.up ? 1 : 0, deep: 2.75, g, solid: sol }; }
+  /* the three low blocks at the horn's back, which go down when the wind is woken */
+  const sunk = []; { const g = new THREE.Group(), m = new Mesher(38274), sol = []; for (let i = 0; i < 3; i++) { const a = 2.7 + (TAU - 5.4) * (i + 0.5) / 3, [x, z] = ring(a), y = H(x, z), w = HRN.r * (TAU - 5.4) / 3, yaw = Math.PI / 2 - a; block(m, x, z, y - 0.4, w + 0.1, WALL + 0.4, THICK, yaw, 0.97); sol.push(Z.box(x, z, w / 2 + 0.05, THICK, yaw, y - 1, y + WALL)); } g.add(m.mesh('harefort:sunk')); root.add(g); sunk.push({ g, solid: sol }); }
   /* the gates: stout posts, and a leaf on each */
   for (const id in GATES) {
     const T = GATES[id], dx = T.b[0] - T.a[0], dz = T.b[1] - T.a[1], L = Math.hypot(dx, dz), ya = H(...T.a), yb = H(...T.b), ym = H((T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2), leaves = [], back = [], yaw = Math.atan2(-dz, dx);
@@ -125,6 +185,7 @@ function build(F) {
   const signs = [curl(0.13, 1.72, 0.24, 3, 1, 0), curl(-0.2, 1.3, 0.2, 2.5, -1, 1), curl(0.16, 0.98, 0.17, 2, 1, 2), ...[0.62, 0.52].map((v) => Array.from({ length: 15 }, (_, i) => [-0.4 + i * 0.057, v + Math.sin(i * 0.9) * 0.035]))];
   fr(M).ink(0x2e2b26, SURF.plain, 0); fr(lit).glow(1.5); for (const g of signs) { cut(M, g, 0.02, 0.022); cut(lit, g, 0.017, 0.03); }
   solid.push(Z.box(STONE.x, STONE.z, 0.32, 0.66, STONE.yaw, y - 1, y + STONE.h));
+  const A = E.mesh('harefort:signs'); A.material = answering(); A.castShadow = A.receiveShadow = false; root.add(A);
   const L = glowMesh(lit, 'harefort:lit'); root.add(M.mesh('harefort:hurdles'), L); G.scene.add(root);
-  return { g: root, solid, weak, lit: L };
+  return { g: root, solid, weak, sunk, lit: L };
 }
