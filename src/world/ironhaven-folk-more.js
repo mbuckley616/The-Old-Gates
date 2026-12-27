@@ -101,6 +101,8 @@ export function fill(T) {
   /* inside the gate, where one stops and looks up the street, and before the inn */
   for (const [x, z] of [[-13, -100], [13.5, -99.4], [-20, -102], [20.5, -102.2]]) add('gate', put('ca' + x, x, z, { to: [0, -140] }, 1.6));
   for (const [x, z, a] of [[58, -94.8, 0.3], [70, -95, 1.9], [48.6, -95.4, 1], [76.6, -96.6, 0.2]]) add('talk-inn', pair('ci' + x, x, z, a));
+  /* the market: before the stalls' counters, and two and two in the open of it */
+  A.buy = Object.keys(old).filter((k) => /^buy\d/.test(k)); for (let x = -106, i = 0; x < -43; x += 6.3, i++) for (const z of [-111.6, -118.9, -127.6, -137.4]) add('talk-mk', pair(`ck${i}${-z}`, x + (z % 3), z, 0.4 + i));
   /* the quays: along the water, and two and two by the wall */
   for (let x = -150; x < 156; x += 7) { if (x < 104 && Math.abs(x - 87) > 5) add('water', put('cq' + x, x, -59.4, { yaw: S }, 2)); /* (the mole and its landing lie beyond, and the timber at 87) */ if (Math.abs(x) > 14 && !(x % 2)) add('talk-quay', pair('cr' + x, x + 3, -73.5, 0.6)); }
   /* every other street of the city: a talk at one side and the other, and somebody who has stopped */
@@ -123,6 +125,7 @@ export function fill(T) {
 
   /* ---------------- who holds which place, and when ---------------- */
   const taken = {}, isFree = (id, a, b) => !(taken[id] || []).some((q) => a < q[1] && b > q[0]), take = (id, a, b) => (taken[id] || (taken[id] = [])).push([a - 0.15, b + 0.3]);
+  for (const [, , day] of T.plan.PEOPLE) day.forEach((r, i) => { if (old[r[1]] && /^buy/.test(r[1])) take(r[1], r[0], (day[i + 1] || [24])[0]); });   /* (the plan's own buyers have their hours at the stalls) */
   const pick = (L) => L[Math.floor(R() * L.length)], at = (id) => P[id] || old[id], far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) * 1.12 / FOLK;
   const some = (ks, a, b, from, min = 0, with_ = false) => { const L = ks.flatMap((k) => A[k] || []); for (let n = 0; n < 40 && L.length; n++) { const id = pick(L), q = at(id); if (!isFree(id, a, b) || (from && Math.hypot(q.x - from.x, q.z - from.z) < min)) continue; if (with_ && !beside(q)) continue; return id; } return null; };
   /* room at somebody's side for the one they walk with */
@@ -184,6 +187,12 @@ export function fill(T) {
   { const id = (A['talk-low'] || []).find((k) => isFree(k + 'a', 19, 21.4)); if (id) { take(id + 'a', 19, 21.4); take(id + 'b', 19, 21.4); person(pick(LOW), 'watcher', [[14, 'gate-in', 'arms'], [19.6, id + 'a', 'talk'], [21.4, 'home']], { carry: 'stick', late: true }); person(pick(LOW), 'watcher', [[1.2, 'sq-f', 'look'], [3, 'gate-in', 'arms'], [5, 'sq-f', 'arms'], [6.4, 'home'], [20.2, id + 'b', 'talk'], [22.6, 'sq-f', 'arms'], [23.7, 'gate-in', 'arms']], { lantern: true, late: true }); } }
   /* and after eleven whoever has a reason: a carter late with his barrow, a midwife, a baker's man up before the rest, one who cannot sleep */
   person('k13', 'carter', [[19.4, 'q-t', 'arms'], [21.6, 'in:k14'], [22.4, 'q-t', 'arms'], [0.4, 'home']], { carry: 'barrow', late: true }); person('l53', 'nurse', [[22.9, 'in:k50'], [1.6, 'home']], { lantern: true, carry: 'bundle', late: true, quick: 1.2 }); person('l47', 'baker', [[4.6, 'gate-in', 'arms'], [5.4, 'in:k25'], [7, 'home']], { carry: 'sack', late: true, lantern: true }); person('k9', 'gent5', [[23.2, 'cg-9', 'look'], [0.9, 'home']], { lantern: true, late: true });
+  /* the market as long as it stands: buyers from stall to stall, and those who have met there; the last when the keepers are packing up */
+  for (const [n, a0, a1, b0, b1] of [[8, 8, 10, 11, 12.4], [17, 11, 12.7, 13.8, 14.6], [6, 15, 16, 17, 18.4]]) for (let i = 0; i < n; i++) { const h = pick(LOW), l = pick(PLAIN); person(h, l, cut(round(h, span(a0, a1), span(b0, b1), a0 < 14 ? [['buy'], ['buy'], ['low', 'buy']] : [['low'], ['low', 'water']], look, [0.15, 0.4])), { ...(WOMEN.test(l) ? { carry: 'basket' } : i % 3 ? {} : { carry: 'sack' }), wet: R() < 0.7 ? 'in' : null }); }
+  for (const t of [10.6, 11.6, 12.3, 12.8, 13.2, 14.2]) meet(['talk-mk'], t, span(0.8, 1.4), LOW, PLAIN, PLAIN);
+  /* Low Town when the day's work is done: home from the quays and the forges, and out again to the lanes */
+  for (const t of [17.2, 17.8, 18.8, 19.6, 20.4]) meet(['low-talk'], t, span(0.8, 1.5), LOW, PLAIN, ['docker', 'docker3', 'man', 'man2', 'smith3', 'young2']);
+  for (let i = 0; i < 16; i++) { const h = pick(LOW), l = pick(i % 2 ? ['docker', 'docker2', 'docker3', 'docker4', 'porter', 'carter', 'man', 'smith3'] : PLAIN); person(h, l, cut(round(h, span(16.2, 18), span(18.8, 20.6), [['low'], ['low', 'water']], look, [0.08, 0.3])), { ...basket(l), wet: R() < 0.6 ? 'in' : null }); }
   /* seen only in the rain: those it caught, under what cover there is */
   for (let i = 0; i < 26; i++) { const t = span(7.4, 17), w = span(1.6, 4), id = some(['dry'], t, t + w); if (!id) continue; take(id, t, t + w); const h = pick(WAY); person(h, pick([...PLAIN, 'lady', 'gent3', 'porter', 'clerk']), cut([[+t.toFixed(2), id, 'shelter'], [+(t + w + far(at(id), D[h])).toFixed(2), 'home']]), { wet: 'out' }); }
   return { places: P, people: people.filter((p) => p[2].length || p[3].with), kinds: A, G };
