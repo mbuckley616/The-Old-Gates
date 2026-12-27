@@ -22,10 +22,8 @@ import { PITCHES } from './market.js';
 import { roofOver } from './shelter.js';
 import { U } from '../render/shared.js';
 import { Air } from '../fx/burnedair.js';
-import { INK, noise, beam } from './burned-bits.js';
-import { ednaRoof, ednaRule, ednaRoom, ednaGone, Edna } from './burned-edna.js';
-import { Oratory } from './burned-doors.js';
-import { Ashes } from './burned-ash.js';
+import { INK, noise, beam, ednaRoof, ednaRule, ednaRoom, ednaGone, Edna } from './burned-edna.js';
+import { Oratory, Ashes } from './burned-doors.js';
 import { clamp, rng, smooth } from '../core/util.js';
 
 const Z = Zones.vale, PI = Math.PI, BASE = 0.42;
