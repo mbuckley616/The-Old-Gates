@@ -101,7 +101,7 @@ export const TALKS = {
     q6: [W.q6, twenty], q6a: leaf(W.q6a), q6b: leaf(W.q6b), q6c: leaf(W.q6c),
     /* the seal, and the smoke. He says it whole before anything is given; whichever is asked first, the village has burned */
     q6r: [W.q6r, smoke.map(([l, n]) => [l, n, null, Steps.sentHome])], q6ra: [W.q6ra, smoke.slice(1)], q6rb: [W.q6rb, [smoke[0], smoke[2], smoke[3]]], q6rc: [W.q6rc, [smoke[0], smoke[1], smoke[3]]], q6rd: leaf(W.q6rd),
-    bag: [W.bag, [['I took it off the seam.', 'mark']]], mark: [W.mark, [['Edna’s rubbing. Here.', 'rub']]],
+    bag: [W.bag, [['I took it out of the ash.', 'mark']]], mark: [W.mark, [['Edna’s rubbing. Here.', 'rub']]],
     rub: [W.rub, [['Is this enough to move on him?', 'ruba'], ['Aldred, then. That’s the name.', 'rubb']]], ruba: [W.ruba, [['The desk.', 'desk']]], rubb: [W.rubb, [['The desk.', 'desk']]],
     desk: leaf(W.desk, Steps.commission),
     rest: [W.rest, [...rest, bye]], resta: [W.resta, [rest[1], bye]], restb: [W.restb, [rest[0], bye]],

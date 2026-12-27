@@ -130,12 +130,13 @@ function wheelMesh() {
 /* the kit's own stuff, with its grain laid in her own space and not in the world's, or the planks' grain would run under the feet
    as she sails. Her canvas is asked one thing more: from the wheel, what of it stands between the eye and the horizon (`THIN`, 0 to 1,
    set by game/sail.js) is drawn as an open weave, as a body close to the lens is, so that he sees where she is going */
+/* (and over 1, up to 2, all of it but a trace: looking back over the stern the eye is before the sails, and they were all it saw; Session 3789) */
 export const THIN = { value: 0 };
 /* (`thin`: whose number that is. The Coast's ships have one that is never set, and are the same shader; Session 3771) */
 export function stuff(two, thin = THIN) {
   const mat = makeKitMaterial(), was = mat.onBeforeCompile, key = 'og-ship' + (two ? 2 : 1); if (two) mat.side = THREE.DoubleSide; mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (sh, r) => { was(sh, r); sh.vertexShader = sh.vertexShader.replace('varying vec3 vWN;', 'varying vec3 vWN; varying vec3 vOwn;').replace('vSurf = aSurf;', 'vSurf = aSurf; vOwn = position;'); sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vWN;', 'varying vec3 vWN; varying vec3 vOwn;').replace('vec3 wp = vWPos;', 'vec3 wp = vOwn;');
-    if (two) { sh.uniforms.uThin = thin; sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vWN;', 'uniform float uThin; varying vec3 vWN;').replace('vec3 wp = vOwn;', `vec3 wp = vOwn; if (uThin > 0.0 && abs(vSurf.x - ${SURF.cloth.toFixed(1)}) < 0.4) { float e_ = normalize(vWPos - cameraPosition).y, k_ = uThin * smoothstep(-0.42, -0.24, e_) * (1.0 - smoothstep(0.03, 0.1, e_)); if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < k_ * 0.8) discard; }`); } };
+    if (two) { sh.uniforms.uThin = thin; sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vWN;', 'uniform float uThin; varying vec3 vWN;').replace('vec3 wp = vOwn;', `vec3 wp = vOwn; if (uThin > 0.0 && abs(vSurf.x - ${SURF.cloth.toFixed(1)}) < 0.4) { float e_ = normalize(vWPos - cameraPosition).y, k_ = mix(min(uThin, 1.0) * smoothstep(-0.42, -0.24, e_) * (1.0 - smoothstep(0.03, 0.1, e_)), 1.3, clamp(uThin - 1.0, 0.0, 1.0)); if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < k_ * 0.8) discard; }`); } };
   return mat;
 }
 
