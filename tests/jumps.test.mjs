@@ -320,9 +320,11 @@ try {
     let n = 0; const cut = (at) => { const o = new V(); if (!f.swept(p, at.clone().add(new V(0, 0.4, 0)), at.clone().add(new V(0, -0.4, 0)), at, at, o)) return; const a = { n: ++n, charge: 1 }; strike(p, f, { dmg: 1, post: 1 }, a, o); };
     for (let k = 0; k < 2; k++) for (let i = 0; i < 24 && e.sail[k] > 0; i++) { e.inPass = 0; cut(e.body.sailMid[k]); G.step(1 / 60); } out.sails = e.sail.filter((h) => h > 0).length;
     out.down = till(() => e.state === 'down', 900); G.run(10, 1 / 60); const q = e.body.head; out.lies = q.y < 2 && Math.abs(q.x) < 15 && q.z > -196 && q.z < -172; const h0 = f.hp; cut(q); out.open = f.armor; out.hurt = Math.round(h0 - f.hp);
-    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
+    out.up = till(() => e.state === 'round', 900); out.fell = p.pos.y < -1;
+    /* off its platform it is the same fight: it comes down after you, whatever it has lost still lost (Session 3709) */
+    p.pos.set(-14, -46, -142); p.vel.set(0, 0, 0); const h1 = f.hp; let near = 1e9; till(() => { near = Math.min(near, e.head.distanceTo(p.pos)); return G.t - out.t0 > 25; }, (out.t0 = G.t, 1500)); out.after = Math.round(near); out.same = f.ai === 'fight' && f.hp <= h1 && e.sail.filter((h) => h > 0).length === 4; G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = mine(); out.air = !!G.Zones.gate.air; out.errs = G.errs.length - e0; return out;
   });
-  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, and nothing of its wind is left behind', lev.none && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
+  t.check('the Sky Leviathan: on its jump-ins alone; its sails are lost one by one, two of them bring it down onto the apron laid open, it gets up, it comes after one who is off its platform, and nothing of its wind is left behind', lev.none && lev.after < 16 && lev.same && lev.woke && lev.lifts > 0 && lev.sails === 4 && lev.down && lev.lies && lev.open === 0 && lev.hurt > 15 && lev.up && !lev.fell && !lev.left && !lev.air && !lev.errs, JSON.stringify(lev));
 
   /* an enemy's blow drawn on the ground before it lands (his note, 26 Dec 2026; Session 3633; `groundMarks`, game/ctx.js):
      off for one who has never touched the settings, seen when it is turned on, and the blow falls either way */

@@ -27,3 +27,5 @@ def('lv_crash', 2.3, 0.4, (v, t, p) => { tone(v, t, { f: 66 * p, to: 27, dur: 0.
 def('lv_heart', 0.6, 0.05, (v, t, p) => { for (const [f, k] of [[587, 1], [880, 0.55], [1319, 0.3]]) tone(v, t, { f: f * p * j(), to: f * p * 0.9, dur: 0.42, a: 0.002, vol: 0.22 * k }); hiss(v, t, { f: 900, q: 1, dur: 0.07, a: 0.001, vol: 0.4 }); });
 def('lv_rise', 1.2, 0.3, (v, t, p) => { rattle(v, t, 26, 0.9, 400, 2100, 0.34); song(v, t, p, [70, 120, 260], 1.05, 0.38); });
 def('lv_end', 4.2, 1, (v, t, p) => { song(v, t, p, [260, 190, 220, 120, 74, 48], 3.6, 0.46); rattle(v, t + 1.7, 40, 2.1, 1300, 260, 0.32); });
+/* it has been shot at once too often: a scream, falling (Session 3709) */
+def('lv_wrath', 1.5, 0.5, (v, t, p) => { song(v, t, p, [420, 610, 480, 210], 1.15, 0.42); rattle(v, t + 0.15, 22, 0.8, 1900, 700, 0.3); hiss(v, t, { f: 2100 * p, to: 900 * p, q: 2.2, dur: 0.9, a: 0.05, hump: 1, vol: 0.4 }); });
