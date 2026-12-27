@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The first act's new lines (local, 2026-12-27, 21:11 UTC; a tap on `decisions/3341`)
+**The question.** Every line of the first act is drafted in the new order (Session 3801; `docs/story/act-one-lines.md`, his old words beside every changed line). A, use them
+(recommended); B, wait for my changes; C, not the right voice.
+**Michael:** A, "Yes, use them."
+*Made from it:* Session 3799 builds them in. Edna's answer, that somebody laid you out before you woke and that it was not her, was named on the card and stands with the rest. Any line
+can still be changed on the Dialog tab.
+
 ### May a frozen merge job on GitHub be cancelled (local, 2026-12-27, 21:01 UTC; a tap on `decisions/3353`)
 **The question.** GitHub's automatic merge job hung in its first step for an hour and every finished piece waited behind it. A, cancel it (recommended);
 B, leave it.

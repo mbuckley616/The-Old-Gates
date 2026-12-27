@@ -348,7 +348,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   through `MOODS`, never one by one. **A start builds only the region its link
   opens in** (Session 3669): the vale is raised when somebody first goes there (`raiseVale`; `G.built` is null until then), and
   Ironhaven's files come after the first frame (`world/far.js`, whose head is the rule): nothing outside Ironhaven may
-  `import … from` one of its pieces, rooms or dungeons, or `budget` goes red and names the file. `tools/start.mjs` measures a start;
+  `import … from` one of its pieces, rooms or dungeons, or `start` goes red and names the file. `tools/start.mjs` measures a start;
   `&far=late` tries it in a script as a player gets it. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
 - **The rest of 26 Dec 2026** (Sessions 3673 to 3690, the same helpers; each entry lists its jump-ins). **The view is the hand's**
   (Session 3684; his note: "somewhat annoying"): nothing but a lock-on, a glider's turn, the saddle or a creature that has hold of you may
