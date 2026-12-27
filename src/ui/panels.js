@@ -504,7 +504,7 @@ function mapSpread() {
     if (!page || !pages().includes(page)) show(here());
     if (!sheets[page].tried && !queued) { queued = true; setTimeout(paint, 40); }
     clear(marks); clear(errands); named = []; at = -1; errands.scrollTop = 0;
-    const seen = {}, act = active();
+    const seen = {}, act = active().filter((q) => objective(q));
     if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
     for (const q of act) {
       const st = QUESTS[q].stages[stage(q)], m = st && st.mark ? MARKS[st.mark] : null;

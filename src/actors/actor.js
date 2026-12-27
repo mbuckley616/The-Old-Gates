@@ -17,7 +17,7 @@ export const OPEN = 0.8;
    that, about the feet (`pace`) and over a longer `reach`, is slid down: `SLIDE.acc` m/s² to `SLIDE.max` m/s, on top of whatever the legs do. A first
    guess, both. Only where the land is one unbroken surface (the vale): in the crypt a wall is a step in the ground. */
 export const WALK = 1.35, SLIDE = { acc: 14, max: 7, pace: 0.5, reach: 1.25 };
-function landAt(z, x, zz, feet) {
+export function landAt(z, x, zz, feet) {
   let g = z.ground(x, zz);
   if (g <= feet + 0.6) return g;
   for (const p of z.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
