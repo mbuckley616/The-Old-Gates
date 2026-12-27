@@ -12,7 +12,8 @@ import { fillChest } from '../game/loot.js';
 import { Drops } from '../game/drops.js';
 import { lay } from './coast-kit.js';
 import { shelter } from './shelter.js';
-import { AT, STRIPS, CROP, kept } from './coast-plain-plan.js';
+import { cone } from './coast-plain-mills.js';
+import { AT, STRIPS, CROP, kept, roadD } from './coast-plain-plan.js';
 
 const STONE = [0xbfb296, 0xaea286, 0xc9bda3, 0xb5a98c], OAK = 0x6b4e33, OLD = 0x54402c, STRAW = 0xccb070, STRAW2 = 0xb79a58, HAY = 0xb2a56c, TILE = [0xb4502f, 0xa8462a, 0xc0603a], WHITE = 0xe9e0cc, H = (x, z) => Land.heightAt(x, z);
 
@@ -20,12 +21,12 @@ const STONE = [0xbfb296, 0xaea286, 0xc9bda3, 0xb5a98c], OAK = 0x6b4e33, OLD = 0x
 const STREETS = [
   { pts: [[-228, -513], [-196, -506], [-160, -500]], wide: 11, storeys: [1, 2], width: [9, 13], depth: [7, 9], gap: 0.9, set: [0, 0.4] }, { pts: [[-205, -521], [-211, -541]], wide: 8, storeys: [1, 1], width: [8, 11], depth: [7, 8], gap: 0.6 },
   { pts: [[-32, -590], [-6, -581], [20, -566]], wide: 12, storeys: [1, 2], width: [9, 12], depth: [7, 9], gap: 0.9, set: [0, 0.45] }, 
-  { pts: [[76, 416], [104, 420], [150, 429]], wide: 9, sides: 'left', storeys: [1, 2], width: [9, 12], depth: [7, 9], gap: 0.8 }, { pts: [[72, 449], [98, 453], [126, 457], [146, 462]], wide: 9, sides: 'right', storeys: [1, 2], width: [9, 13], depth: [7, 9], gap: 0.8 },
+  { pts: [[76, 416], [104, 420], [150, 429]], wide: 9, sides: 'left', storeys: [1, 2], width: [9, 12], depth: [7, 9], gap: 0.8 }, { pts: [[104, 449], [152, 467]], wide: 4, sides: 'right', storeys: [1, 2], width: [9, 13], depth: [6.5, 7.6], gap: 0.8 },
   { pts: [[-210, 291], [-172, 298], [-140, 298]], wide: 9, storeys: [1, 2], width: [9, 13], depth: [7, 9], gap: 0.9, set: [0, 0.4] },
   { pts: [[154, 726], [180, 733], [206, 740]], wide: 12, storeys: [1, 2], width: [8, 12], depth: [7, 9], gap: 1, set: [0, 0.45] },
 ];
 const KEEP = [{ x: AT.thresh.x, z: AT.thresh.z, r: 10 }, { x: AT.pond.x, z: AT.pond.z, r: 13 }, { x: AT.press.x, z: AT.press.z, r: 11 }, { x: AT.dove.x, z: AT.dove.z, r: 6 }, { x: AT.well.x, z: AT.well.z, r: 9 }];
-export const houses = (g, zone) => lay(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS });
+export const houses = (g, zone) => lay(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS, ok: (x, z) => roadD(x, z) > 0.9 });
 /* the pond's hollow */
 export const HOLLOW = { box: [AT.pond.x - 13, AT.pond.x + 13, AT.pond.z - 13, AT.pond.z + 13], y: (x, z, h) => h - 1.05 * smooth(AT.pond.r + 1.6, AT.pond.r - 4.5, Math.hypot(x - AT.pond.x, z - AT.pond.z)) };
 export const POND_Y = -0.42;
@@ -81,13 +82,13 @@ function press(M, zone) {
 function dovecote(M, zone) {
   const { x, z } = AT.dove, y = H(x, z); M.at(x, y, z).ink(STONE[0], SURF.stone, 0.06).drum(0, -1, 0, 2.7, 2.65, 1.7, 14, true, 0.7).ink(WHITE, SURF.plaster, 0.05).drum(0, 0.7, 0, 2.5, 2.4, 5.3, 14, false).ink(STONE[2], SURF.block, 0.05).drum(0, 3.6, 0, 2.6, 2.62, 0.16, 14, true).drum(0, 5.9, 0, 2.55, 2.65, 0.18, 14, true);
   for (let j = 0; j < 4; j++) for (let i = 0; i < 14; i++) { const a = (i + (j % 2) * 0.5) / 14 * 6.2832, r = 2.36, u = Math.cos(a) * r, w = Math.sin(a) * r; M.ink(0x241e18, SURF.plain, 0).box(u, 4.05 + j * 0.44, w, 0.12, 0.13, 0.1, Math.PI / 2 - a).ink(STONE[1], SURF.block, 0.05).box(u * 1.06, 3.9 + j * 0.44, w * 1.06, 0.2, 0.025, 0.14, Math.PI / 2 - a); }
-  M.ink(TILE[1], SURF.plain, 0.08).drum(0, 6.05, 0, 3.0, 0.75, 1.7, 14, true, 0.85).ink(WHITE, SURF.plaster, 0.04).drum(0, 7.7, 0, 0.6, 0.6, 0.7, 8, false).ink(TILE[0], SURF.plain, 0.08).drum(0, 8.35, 0, 0.95, 0, 0.9, 8, false).ink(OAK, SURF.wood, 0.05).box(0, 1.6, 2.42, 0.48, 0.92, 0.1); zone.circle(x, z, 2.62, y - 1, y + 6.05); zone.circle(x, z, 1.7, y + 6, y + 7.5);
+  M.ink(TILE[1], SURF.plain, 0.08).drum(0, 6.05, 0, 3.0, 0.75, 1.7, 14, true, 0.85).ink(WHITE, SURF.plaster, 0.04).drum(0, 7.7, 0, 0.6, 0.6, 0.7, 8, false).ink(TILE[0], SURF.plain, 0.08).drum(0, 8.35, 0, 0.95, 0, 0.9, 8, false).ink(OAK, SURF.wood, 0.05).box(0, 1.6, 2.42, 0.48, 0.92, 0.1); zone.circle(x, z, 2.62, y - 1, y + 6.05); cone(zone, x, z, y + 6.05, 3.0, 0.75, 1.7); zone.circle(x, z, 0.62, y + 7, y + 8.4);
 }
 /* the well on the green, under a little tiled roof: wide, stone-lipped, its bucket on a drum. What is in the bucket is spilt once */
 function well(M, zone) {
   const { x, z, yaw } = AT.well, y = H(x, z), n = 14; M.at(x, y, z, yaw);
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.2832; M.ink(STONE[i % 4], SURF.stone, 0.1).box(Math.sin(a) * 1.35, 0.3, Math.cos(a) * 1.35, 0.33, 0.62, 0.2, a).ink(STONE[(i + 2) % 4], SURF.block, 0.08).box(Math.sin(a) * 1.35, 0.96, Math.cos(a) * 1.35, 0.35, 0.07, 0.27, a); }
-  M.ink(0x0c1412, SURF.plain, 0).drum(0, 0.4, 0, 1.2, 1.2, 0.01, 14, true); zone.circle(x, z, 1.6, y - 1, y + 1.02);
+  M.ink(0x0c1412, SURF.plain, 0).drum(0, 0.4, 0, 1.2, 1.2, 0.01, 14, true); zone.circle(x, z, 1.6, y - 1, y + 1.02); for (const u of [-1.5, 1.5]) box(zone, x, z, yaw, u, 0, 0.1, 0.1, 0, 3.05); box(zone, x, z, yaw, 0, 0, 1.95, 1.2, 2.96, 3.5); box(zone, x, z, yaw, 0, 0, 1.95, 0.5, 3.4, 3.85);
   M.ink(OAK, SURF.wood, 0.1).box(-1.5, 1.6, 0, 0.09, 1.5, 0.09).box(1.5, 1.6, 0, 0.09, 1.5, 0.09).log(0, 1.95, 0, 0.13, 1.42, 9).box(1.72, 1.95, 0.14, 0.03, 0.03, 0.2).ink(TILE[1], SURF.plain, 0.1).roof(0, 3.05, 0, 1.95, 1.2, 0.8, 0, OAK, 0.08).ink(0xb59a68, SURF.cloth, 0.05).box(0, 1.55, 0.1, 0.018, 0.35, 0.018).ink(OAK, SURF.wood, 0.1).drum(0, 0.95, 0.1, 0.17, 0.22, 0.3, 9, false, 0.8, true);
 }
 const wellAct = () => { const { x, z } = AT.well; if (flag('coast:plain:well')) { G.emit('note', 'The bucket comes up with water in it.'); return; } setFlag('coast:plain:well'); const f = fillChest({ id: 'coast:plain:well', tier: 3, reach: 1 }, false), yaw = AT.well.yaw; Drops.spill('coast:plain:well', x + Math.sin(yaw) * 1.7, H(x, z), z + Math.cos(yaw) * 1.7, 'coast', { loot: f.loot, gold: f.gold, yaw, up: 1, wait: 0.3 }); G.emit('note', 'The bucket comes up heavy.'); G.emit('save'); };
@@ -119,7 +120,7 @@ function rick(M, zone) {
   const { x, z, yaw } = AT.rick, y = H(x, z), n = 12; M.at(x, y, z, yaw);
   for (let i = 0; i < n; i++) { const a = i / n * 6.2832, gap = i === 0, cx = Math.sin(a) * 2.75, cz = Math.cos(a) * 2.75, w = 2.75 * Math.tan(Math.PI / n) + 0.16; M.ink([STRAW2, STRAW, 0xc29c46][i % 3], SURF.thatch, 0.08); if (gap) M.box(cx, 2.55, cz, w, 0.45, 0.62, a); else { M.box(cx, 1.3, cz, w, 1.7, 0.62, a, 0.7); const c = Math.cos(yaw), s = Math.sin(yaw); zone.box(x + cx * c + cz * s, z - cx * s + cz * c, w - 0.05, 0.62, yaw + a, y - 1, y + 3); } }
   M.ink(STRAW, SURF.thatch, 0.06).drum(0, 2.9, 0, 3.75, 3.5, 0.35, 14, false, 0.75).drum(0, 3.25, 0, 3.5, 2.2, 1.2, 14, false, 0.95).drum(0, 4.45, 0, 2.2, 0.2, 1.1, 14, true).ink(0x5a4320, SURF.thatch, 0.05).drum(0, 2.88, 0, 3.6, 3.6, 0.02, 14, false, 0.6, true); M.ink(OAK, SURF.wood).box(0, 5.6, 0, 0.05, 0.5, 0.05);
-  zone.floor(x, z, 2.6, 2.6, yaw, y + 4.2); zone.circle(x, z, 2.2, y + 3, y + 5); shelter({ id: 'coast:plain:rick', zone: 'coast', kind: 'thatch', x, z, yaw, hx: 2.4, hz: 2.4, top: y + 2.9 });
+  cone(zone, x, z, y + 3, 3.65, 0.2, 2.5); shelter({ id: 'coast:plain:rick', zone: 'coast', kind: 'thatch', x, z, yaw, hx: 2.4, hz: 2.4, top: y + 2.9 });
   M.ink(STRAW2, SURF.thatch, 0.12).drum(0.9, 0, -1.2, 1.0, 0.3, 0.3, 8, true); 
 }
 function scarecrow(M, zone) { const { x, z, yaw } = AT.crow, y = H(x, z); M.at(x, y, z, yaw).ink(OLD, SURF.wood, 0.08).box(0, 1.1, 0, 0.05, 1.3, 0.05).box(0, 1.62, 0, 0.92, 0.04, 0.04).ink(0x7a3a2c, SURF.cloth, 0.08).drum(0, 0.75, 0, 0.36, 0.2, 0.95, 8, false, 0.7).box(-0.55, 1.58, 0, 0.36, 0.13, 0.09).box(0.55, 1.58, 0, 0.36, 0.13, 0.09).ink(STRAW, SURF.thatch, 0.1).box(-0.98, 1.58, 0, 0.1, 0.07, 0.06).box(0.98, 1.58, 0, 0.1, 0.07, 0.06).ink(0xcfc09a, SURF.cloth, 0.04).drum(0, 1.75, 0, 0.13, 0.18, 0.2, 8, false).drum(0, 1.95, 0, 0.18, 0.1, 0.16, 8, true).ink(0x4a3a26, SURF.cloth, 0.06).drum(0, 2.06, 0, 0.4, 0.36, 0.03, 10, true, 0.8, true).drum(0, 2.08, 0, 0.19, 0.12, 0.24, 9, true).ink(0x1a1410, SURF.plain, 0).box(-0.06, 1.93, 0.165, 0.02, 0.03, 0.01).box(0.06, 1.93, 0.165, 0.02, 0.03, 0.01); zone.circle(x, z, 0.24, y - 1, y + 2.2); }

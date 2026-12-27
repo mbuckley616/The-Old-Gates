@@ -44,6 +44,8 @@ function sails(m) {
   M.m.identity(); M.ink(IRON, SURF.plain, 0.04).box(0, 0, 0.12, 0.3, 0.3, 0.2, 0, 1);
   const s = M.mesh('coast:plain:sails'); s.matrixAutoUpdate = true; s.rotation.order = 'YXZ'; return s;
 }
+/* a cone of tiles as a body meets it: tiers, each with a top to stand on */
+export function cone(zone, x, z, y, r0, r1, h, n = Math.round(h / 0.55)) { for (let k = 0; k < n; k++) { const r = r0 + (r1 - r0) * (k + 0.5) / n, top = y + h * (k + 0.5) / n + 0.06, P = Array.from({ length: 10 }, (_, i) => [x + Math.sin(i * 0.62832) * r, z + Math.cos(i * 0.62832) * r]); zone.prism(P, y - 0.1, top); zone.prism(P, y - 0.1, top, top); } }
 const SAILS = [];
 
 export function buildMills(g, zone) {
@@ -51,7 +53,8 @@ export function buildMills(g, zone) {
   MILLS.forEach((m, i) => {
     const y0 = Land.heightAt(m.x, m.z), M = tower(new Mesher(3730 + i), m, y0, true), P = (a, r) => round(m, a, r), H = (a, r) => Land.heightAt(...P(a, r)) - y0;
     /* what stops a body */
-    for (const [a, b, r] of [[-2, 3.4, 4.3], [3.4, 6.6, 4.0], [6.6, 9.6, 3.72], [9.6, 12.4, 3.4], [12.4, 13.6, 3.3], [13.6, 14.6, 2.2], [14.6, 16, 1.1]]) zone.circle(m.x, m.z, r, y0 + a, y0 + b);
+    for (const [a, b, r] of [[-2, 3.4, 4.3], [3.4, 6.6, 4.0], [6.6, 9.6, 3.72], [9.6, 12.4, 3.4]]) zone.circle(m.x, m.z, r, y0 + a, y0 + b);
+    cone(zone, m.x, m.z, y0 + 12.45, 3.72, 0.2, 3.35);
     const tang = (a, r, y, hx, hy, hz) => M.box(Math.sin(a) * r, y, Math.cos(a) * r, hx, hy, hz, a, 0.8), solid = (a, r, hx, hz, lo, hi) => zone.box(...P(a, r), hx, hz, m.yaw + a, y0 + lo, y0 + hi);
     /* the stair: stone below, corbelled out of the wall above, its treads on the slope a body walks */
     const da = (A1 - A0) / RISE, up = (a) => (a - A0) / (A1 - A0) * TOP, mid = (IN + OUT) / 2 + 0.25; T.at(m.x, y0, m.z, m.yaw);
@@ -59,7 +62,7 @@ export function buildMills(g, zone) {
       const a = A0 + (k + 0.5) * da, y = (k + 1) / RISE * TOP - 0.02, inn = wide(y) - 0.25, r = (inn + OUT) / 2, low = y < 2.7, foot = low ? Math.min(-0.5, H(a, OUT) - 0.4) : y - 0.62;
       T.ink(R.pick(STONE), low ? SURF.stone : SURF.block, 0.08).box(Math.sin(a) * r, (y + foot) / 2, Math.cos(a) * r, OUT * Math.tan(da / 2) + 0.01, (y - foot) / 2, (OUT - inn) / 2, a, 0.75);
     }
-    for (let k = 0; k < RISE / 2; k++) { const a = A0 + (k * 2 + 1) * da, y = up(a), hx = OUT * Math.tan(da) + 0.04, s = TOP / (A1 - A0) / mid; zone.floor(...P(a, 4.5), hx, OUT - 4.5, m.yaw + a, (lx) => y0 + y + s * Math.max(-hx, Math.min(hx, lx))); if (y < 2.9) solid(a, 4.5, hx - 0.06, OUT - 4.52, -1.5, y - 0.42); }
+    for (let k = 0; k < RISE / 2; k++) { const a = A0 + (k * 2 + 1) * da, y = up(a), hx = OUT * Math.tan(da) + 0.04, s = TOP / (A1 - A0) / mid; zone.floor(...P(a, 4.5), hx, OUT - 4.5, m.yaw + a, (lx) => y0 + y + s * Math.max(-hx, Math.min(hx, lx))); solid(a, 4.5, hx - 0.06, OUT - 4.52, y < 2.9 ? -1.5 : y - 0.72, y - 0.42); }
     /* the gallery: planks on struts, a rail, the gap behind with its plank run out */
     const len = Math.PI * 2 - WELL, n = 26, dg = len / n;
     for (let k = 0; k < n; k++) {
@@ -77,7 +80,7 @@ export function buildMills(g, zone) {
     const S = sails(m), [hx, hz] = P(0, PLANE); S.position.set(hx, y0 + HUB, hz); S.rotation.y = m.yaw; S.rotation.z = m.turn; g.add(S); SAILS.push({ S, m });
   });
   const st = T.mesh('coast:plain:stair'); g.add(st);
-  { const m = MILLS[2], a = 1.2, [x, z] = round(m, a, 4.35); chests.push({ id: 'coast:plain:mill', x, z, yaw: m.yaw + a + Math.PI / 2, reach: 1 }); }
+  { const m = MILLS[2], a = 3.72, [x, z] = round(m, a, 4.35); chests.push({ id: 'coast:plain:mill', x, z, yaw: m.yaw + a - Math.PI / 2, reach: 1 }); }
   return { chests };
 }
 export function turning() { const t = G.t || 0; for (const { S, m } of SAILS) S.rotation.z = m.turn - t * m.rate; }
