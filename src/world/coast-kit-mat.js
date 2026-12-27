@@ -51,13 +51,13 @@ export function wallMaterial() {
         float deep = id - 7.0; vec2 sz = id == 9.0 ? vec2(1.25, 0.52) : vec2(0.95, 0.42), q = uv / sz; q.x += floor(q.y) * 0.5; vec2 f = fract(q), cell = floor(q), fw = fwidth(uv) + 0.001;
         float tone = texture2D(noiseTex, cell * 0.0731 + 0.37).a, jy = min(f.y, 1.0 - f.y) * sz.y, jx = min(f.x, 1.0 - f.x) * sz.x, w = id == 9.0 ? 0.035 : 0.012;
         float j = max(1.0 - smoothstep(w, w + fw.y + 0.008, jy), (1.0 - smoothstep(w * 0.6, w * 0.6 + fw.x + 0.006, jx)) * (id == 9.0 ? 0.6 : 0.8)) * (1.0 - smoothstep(0.1, 0.35, max(fw.x, fw.y)));
-        c *= (0.9 + 0.17 * tone) * (0.94 + 0.12 * n3) * (1.0 - j * (id == 9.0 ? 0.42 : 0.24)); c = mix(c, c * vec3(0.93, 0.88, 0.78), smoothstep(0.5, 0.85, n1) * 0.6);
+        c *= (0.9 + 0.17 * tone) * (0.94 + 0.12 * n3) * (1.0 - j * (id == 9.0 ? 0.3 : 0.13)); c = mix(c, c * vec3(0.93, 0.88, 0.78), smoothstep(0.5, 0.85, n1) * 0.6);
       }
       else if (id == 3.0) {
         /* old plaster: stained, and off in places, the rubble showing warm behind it */
         c *= 0.8 + 0.24 * n1 + 0.1 * n3; c = mix(c, c * vec3(0.8, 0.74, 0.64), smoothstep(0.5, 0.85, texture2D(noiseTex, vec2(uv.x * 0.5, uv.y * 0.05)).r) * 0.55);
         float off = smoothstep(0.66, 0.7, n1 * 0.62 + n2 * 0.5 - 0.02); vec2 q = uv / vec2(0.42, 0.2); q.x += floor(q.y) * 0.5; vec2 f = fract(q); float tone = texture2D(noiseTex, floor(q) * 0.0731 + 0.37).a, m = smoothstep(0.0, 0.12, f.x) * smoothstep(1.0, 0.88, f.x) * smoothstep(0.0, 0.2, f.y) * smoothstep(1.0, 0.8, f.y);
-        c = mix(c, vec3(0.42, 0.29, 0.18) * (0.7 + 0.6 * tone) * mix(0.6, 1.0, m), off * 0.85);
+        c = mix(c, vec3(0.42, 0.29, 0.18) * (0.7 + 0.6 * tone) * mix(0.6, 1.0, m), off * 0.7);
       }
       else if (id == 4.0) { float gr = texture2D(noiseTex, flat_ > 0.5 ? vec2(uv.x * 0.2, uv.y * 2.2) : vec2(uv.x * 2.2, uv.y * 0.16)).g; c *= 0.74 + 0.42 * gr; }
       else if (id == 5.0) { kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * 2.2; c *= 0.5; }
@@ -84,7 +84,7 @@ export function wallMaterial() {
    corner carries where it stands in the wall's own grid (bays across, five at most, and storeys up, of which the fourth and
    those over it share a row) and two numbers: a bit for each window that is lit, and a bit for each that is there with the
    colour of the house's shutters over them (`SHADE`, 0 none) */
-export const SHADE = [[0, 0, 0], [0.24, 0.35, 0.38], [0.3, 0.38, 0.27], [0.4, 0.24, 0.16], [0.36, 0.41, 0.43], [0.5, 0.4, 0.24], [0.17, 0.27, 0.33], [0.42, 0.32, 0.27]];
+export const SHADE = [[0, 0, 0], [0.29, 0.37, 0.39], [0.3, 0.38, 0.27], [0.4, 0.24, 0.16], [0.36, 0.41, 0.43], [0.5, 0.4, 0.24], [0.23, 0.31, 0.35], [0.42, 0.32, 0.27]];
 let afar = null;
 export function farMaterial() {
   if (afar) return afar;
@@ -104,7 +104,7 @@ export function farMaterial() {
         fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * m;
       }
       vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
-      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.5 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
+      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.13 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
     }`,
     flight: 'outgoingLight += fEm;',
   });

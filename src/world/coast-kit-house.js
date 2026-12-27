@@ -19,7 +19,7 @@ const F_ = 1, K_ = 2, L_ = 4, R_ = 8, T_ = 16, U_ = 32, SIDES = 15;
 /* ---------------- the registers ----------------
    Colours are sRGB. `paint` is what shutters, doors and iron-work are painted: few, and faded by salt and sun; each keeps its
    place in `SHADE` (coast-kit-mat.js), which is the same colour from afar */
-const PAINT = [0, 0x7f9ca2, 0x8d9d86, 0xa2806a, 0x9aa5a8, 0xb5a27c, 0x6c8d98, 0xa68e80], TILE = [0xb5603c, 0xa95738, 0xbe6e48, 0xa04f33, 0xb9694a], TRIM = 0xf1e8d5, IRON = 0x25282b;
+const PAINT = [0, 0x93a5a7, 0x93a08b, 0xa2806a, 0x9aa5a8, 0xb5a27c, 0x82969c, 0xa68e80], TILE = [0xb5603c, 0xa95738, 0xbe6e48, 0xa04f33, 0xb9694a], TRIM = 0xf1e8d5, IRON = 0x25282b;
 export const LOOKS = {
   /* the Avenue: great fronts of dressed stone. A tall ground floor cut in deep courses, the first floor taller still with
      its balconies, one or two plain ones, an attic of small windows over the cornice */
@@ -29,13 +29,13 @@ export const LOOKS = {
   hill: { wall: [0xf0e3c8, 0xeacfb0, 0xecdabd, 0xe6c9a8, 0xf2e8d6, 0xe3d6b8], ground: null, base: 0xc0ae8c, paint: [1, 2, 4, 5, 6], surf: M.plaster, gsurf: M.plaster, bay: 2.9,
     st0: [3.5, 3.8], up: [3.1, 3.4], noble: 0.2, attic: 0, pitch: [20, 25], eave: 0.7, shut: 0.85, roofs: { side: 0.2, hip: 0.55, front: 0, flat: 0.25 } },
   /* the old town: narrow, stacked, worn; each floor a little further out than the one below; stairs outside, washing, vines */
-  old: { wall: [0xe2c596, 0xdba985, 0xe9dab8, 0xd8bb90, 0xe0b496, 0xd2c5a4, 0xe6cda6, 0xcf9f7c], ground: null, base: 0xa08e70, paint: [1, 2, 3, 4, 5, 6, 7], surf: M.worn, gsurf: M.worn, bay: 2.0,
+  old: { wall: [0xe5cda4, 0xdfb99a, 0xecdfc2, 0xdcc49e, 0xe4c4a9, 0xd8ccae, 0xe9d4b2, 0xd6b08f], ground: null, base: 0xa08e70, paint: [1, 2, 3, 4, 5, 6, 7], surf: M.worn, gsurf: M.worn, bay: 2.0,
     st0: [2.75, 3.1], up: [2.6, 2.85], noble: 0, attic: 0, pitch: [21, 31], eave: 0.42, shut: 0.9, roofs: { side: 0.5, hip: 0.05, front: 0.2, flat: 0.25 } },
   /* the basins: warehouses with their ends to the water, a door over a door and a beam to haul by */
   store: { wall: [0xd9c7a2, 0xcdb58c, 0xdfd1b2, 0xc9a883], ground: [0xc2b08d, 0xb7a584], base: 0x958467, paint: [3, 5, 6, 7], surf: M.ashlar, gsurf: M.rustic, bay: 2.6,
     st0: [3.7, 4.1], up: [2.9, 3.2], noble: 0, attic: 0, pitch: [24, 31], eave: 0.4, shut: 0.5, roofs: { side: 0.12, hip: 0, front: 0.88, flat: 0 } },
   /* and the sailors' houses beside them, and all of Portclare's: small, painted, each its own colour */
-  sailor: { wall: [0xa9bdbd, 0xe2c79c, 0xd9a487, 0xe9dfca, 0xc3cbae, 0xd7c0a4, 0xb7c4c6, 0xe0b48e], ground: null, base: 0x9c8d72, paint: [1, 3, 4, 5, 6, 7], surf: M.plaster, gsurf: M.plaster, bay: 2.1,
+  sailor: { wall: [0xbdc6c0, 0xe5cfaa, 0xddb59c, 0xece3d0, 0xced3bb, 0xdcc9b0, 0xc9cec8, 0xe4c1a0], ground: null, base: 0x9c8d72, paint: [1, 3, 4, 5, 6, 7], surf: M.plaster, gsurf: M.plaster, bay: 2.1,
     st0: [2.8, 3.1], up: [2.6, 2.8], noble: 0, attic: 0, pitch: [27, 36], eave: 0.38, shut: 0.9, roofs: { side: 0.6, hip: 0.08, front: 0.24, flat: 0.08 } },
 };
 LOOKS.farm = { ...LOOKS.old, wall: [0xe9dab8, 0xe2c596, 0xdfcfac], roofs: { side: 0.9, hip: 0.1, front: 0, flat: 0 }, bay: 2.8, jut: 0 };
@@ -47,8 +47,9 @@ export function plan(spec, place) {
   const h = { spec, look, L, seed: spec.seed >>> 0, x: place.x, z: place.z, yaw: place.yaw, cs: Math.cos(place.yaw), sn: Math.sin(place.yaw), F: place.floor, lo: Math.min(place.low ?? place.floor, place.floor) - place.floor - 0.6, w, d, n, dress: { L: false, R: false, B: false, ...(spec.dress || {}) } };
   const great = look === 'avenue', old = look === 'old', store = look === 'store', villa = look === 'hill', party = spec.party || {}; h.great = great; h.store = store;
   const against = (o) => (!o ? null : o === true ? { h: null, off: 0 } : o.h ? o : { h: o, off: 0 }); h.pl = against(party.left); h.pr = against(party.right);                          /* a neighbour's own sheet, with what `put` it there (`off`: how far its front stands behind this one's) */
+  { const g = (lx) => (place.ground ? place.ground(h.x + lx * h.cs + (d / 2 + 0.7) * h.sn, h.z - lx * h.sn + (d / 2 + 0.7) * h.cs) : place.floor) - h.F; h.steep = Math.min(g(-a), g(a)) < -1; }   /* a street that climbs along the front: no shop window over a tall foot, no stair to hang in the air */
   /* the storeys */
-  h.shop = !!spec.shop && !store; h.A = spec.arcade ? (spec.arcade === true ? 2.7 : spec.arcade) : 0;
+  h.shop = !!spec.shop && !store && !h.steep; h.A = spec.arcade ? (spec.arcade === true ? 2.7 : spec.arcade) : 0;
   const up = lerp(L.up[0], L.up[1], r()), st = [lerp(L.st0[0], L.st0[1], r()) + (h.A && !great ? 0.5 : 0)]; for (let k = 1; k < n; k++) st.push(great && k === n - 1 && n >= 4 ? L.attic : k === 1 ? up + L.noble : up);
   if (h.A) st[0] = spec.arcadeTall || (great ? 4.45 : 3.7);                      /* an arcade runs level from house to house */
   const sy = [0]; for (const s of st) sy.push(sy[sy.length - 1] + s); h.st = st; h.sy = sy; h.E = sy[n]; h.atticK = great && n >= 4 ? n - 1 : -1;
@@ -64,13 +65,14 @@ export function plan(spec, place) {
   let roof = ROOFS.includes(spec.roof) ? spec.roof : 'side'; const hipL = !h.pl && (roof === 'hip' || (roof === 'side' && (h.dress.L || r() < 0.12))), hipR = !h.pr && (roof === 'hip' || (roof === 'side' && (h.dress.R || r() < 0.12)));
   if (roof === 'hip') roof = 'side'; h.roof = roof; h.hipL = roof === 'side' && hipL; h.hipR = roof === 'side' && hipR; h.zc = (h.zt + h.zb) / 2; h.dz = (h.zt - h.zb) / 2;
   h.hs = roof === 'front' ? a : Math.min(h.dz, h.hipL && h.hipR ? a - 0.15 : h.hipL || h.hipR ? w * 0.8 : 99); h.rise = roof === 'flat' ? 0 : Math.min(4.6, h.hs * Math.tan(lerp(L.pitch[0], L.pitch[1], r()) * Math.PI / 180)); h.ov = L.eave;
-  h.rail = roof === 'flat' ? (great || (villa && r() < 0.6) ? 'balusters' : 'wall') : great && r() < 0.5 && !h.hipL && !h.hipR ? 'balusters' : null; h.top = h.E + (roof === 'flat' ? 1 : h.rise);
+  h.rail = roof === 'flat' ? (great || (villa && r() < 0.6) ? 'balusters' : 'wall') : great && r() < 0.5 && !h.hipL && !h.hipR ? 'balusters' : null; h.top = h.E + (roof === 'flat' ? 1 : h.rise); h.lip = roof === 'flat' || h.rail ? 0 : -0.16 - 0.3 * h.rise / h.hs;   /* a cornice keeps under the eaves that come down over it */
+  h.corn = h.atticK > 0 ? sy[h.atticK] : h.E + (h.lip ? -0.16 - 0.74 * h.rise / h.hs - 0.1 : 0);                        /* the great cornice's height */
   /* the windows: a bit each, by bay and storey (`bay + 5 * storey`, the fourth storey's row the last): lit, and how its shutters stand: 0 none, 1 open, 2 half to, 3 shut, 4 open by day and shut by night */
   const bit = (i, k) => 1 << (i + 5 * Math.min(k, 3)); h.bit = bit; h.hasShut = r() < L.shut; h.face = {};
   for (const f of ['F', 'B', 'L', 'R']) {
     const side = f === 'L' || f === 'R', nb = side ? clamp(Math.round(d / (L.bay * 1.15)), 1, 5) : h.nb, full = f === 'F' || h.dress[f], o = { nb, lit: 0, exist: 0, sh: [], full }; h.face[f] = o;
     for (let k = 0; k < n; k++) for (let i = 0; i < nb; i++) {
-      const q = r(), l = r(), s = r(), here = f === 'F' ? !(k === 0 && i === h.di) : full ? true : q < (side ? 0.42 : 0.66) * (k ? 1 : 0.7), lit = here && l < 0.5; if (here) o.exist |= bit(i, k); if (lit) o.lit |= bit(i, k);
+      const q = r(), l = r(), s = r(), here = f === 'F' ? !(k === 0 && i === h.di) : full ? true : q < (side ? 0.55 : 0.7) * (k ? 1 : 0.7), lit = here && l < 0.5; if (here) o.exist |= bit(i, k); if (lit) o.lit |= bit(i, k);
       o.sh.push(!h.hasShut || k === h.atticK || (k === 0 && great) || (store && k === 0) ? 0 : lit ? (s < 0.75 ? 1 : 2) : s < 0.16 ? 3 : s < 0.3 ? 2 : s < 0.62 ? 4 : 1);
     }
   }
@@ -80,7 +82,7 @@ export function plan(spec, place) {
   else if (villa && n > 1 && r() < 0.55) bal(1, 0, h.bw * (h.nb % 2 ? 0.5 : 1), 1.15, r() < 0.5);
   else if ((old || look === 'sailor') && n > 1) for (let k = 1; k < n; k++) if (r() < 0.3) { const i = Math.floor(r() * h.nb); bal(k, -a + (i + 0.5) * h.bw, Math.min(0.95, h.bw / 2 - 0.05), 0.95, true); }
   /* the ways up outside: a stair along the front to the first floor's own door, where the front stands back for it */
-  h.stair = spec.stair && n > 1 && !h.A && w > 5.4 ? { s: r() < 0.5 ? -1 : 1, wide: 1.05 } : null;
+  h.stair = spec.stair && !h.steep && n > 1 && !h.A && w > 5.4 ? { s: r() < 0.5 ? -1 : 1, wide: 1.05 } : null;
   if (h.stair) { const S = h.stair, y = sy[1], z0 = h.zs[1]; S.y = y; S.n = Math.ceil(y / 0.2); S.run = Math.min(S.n * 0.3, w - 0.3 - Math.max(1.42, h.bw / 2 + 0.62)); S.z0 = 0; S.zd = z0; S.x1 = S.s * (a - 0.12); S.x0 = S.s * (a - Math.max(1.42, h.bw / 2 + 0.62)); S.foot = S.x0 - S.s * S.run; h.di = h.nb > 1 ? (S.s > 0 ? h.nb - 1 : 0) : 0; h.shop = false; const i = S.s > 0 ? h.nb - 1 : 0; S.i = i; h.balc = h.balc.filter((b) => b.k > 1); h.face.F.exist = h.face.F.exist & ~31 | bit(i, 1); }
   /* the door's own steps, from the floor down to the ground before it. An arcade's step runs the whole front */
   { const cx = -a + (Math.max(0, h.di) + 0.5) * h.bw, zz = h.zf + 0.7, at = (lx) => (place.ground ? place.ground(h.x + lx * h.cs + zz * h.sn, h.z - lx * h.sn + zz * h.cs) : place.floor) - h.F, gd = h.A ? Math.min(at(-a + 0.4), at(0), at(a - 0.4)) : at(cx), ns = clamp(Math.ceil((-gd - 0.02) / 0.19), 1, 7);
@@ -165,19 +167,19 @@ function wall(P, h, f, W, nb, walls, trim, zAt, r, only = -1) {
 }
 /* the lines that run along a face: a string at each floor, the great cornice, the corner stones */
 function bands(P, h, W, trim, zs, endL, endR) {
-  const a = W / 2, { sy, n, great, look } = h, le = endL ? L_ : 0, re = endR ? R_ : 0, z = (k) => (zs ? zs(k) : 0), top = h.atticK > 0 ? sy[h.atticK] : h.E, zt = z(n - 1); trim();
+  const a = W / 2, { sy, n, great, look } = h, le = endL ? L_ : 0, re = endR ? R_ : 0, z = (k) => (zs ? zs(k) : 0), top = h.corn, attic = h.atticK > 0, zt = z(n - 1); trim();
   if (great) {
     P.box(-a, a, sy[1] - 0.2, sy[1] + 0.12, z(1), z(1) + 0.16, F_ | T_ | U_ | le | re, 0.9);
-    for (let k = 2; k < n; k++) if (sy[k] !== top) P.box(-a, a, sy[k] - 0.08, sy[k] + 0.08, z(k), z(k) + 0.07, F_ | T_ | U_ | le | re, 0.92);
+    for (let k = 2; k < n; k++) if (k !== h.atticK) P.box(-a, a, sy[k] - 0.08, sy[k] + 0.08, z(k), z(k) + 0.07, F_ | T_ | U_ | le | re, 0.92);
     /* the great cornice: a frieze, a row of blocks, a shelf over them that throws a shadow a storey long */
     P.box(-a, a, top - 0.62, top - 0.4, zt, zt + 0.1, F_ | U_ | le | re, 0.92); P.box(-a, a, top - 0.2, top - 0.05, zt, zt + 0.62, F_ | U_ | le | re, 0.85).box(-a, a, top - 0.05, top + 0.1, zt, zt + 0.74, F_ | U_ | T_ | le | re, 0.95);
     const m = Math.max(4, Math.round(W / 0.75)); for (let i = 0; i < m; i++) { const x = -a + (i + 0.5) * W / m; P.box(x - 0.11, x + 0.11, top - 0.4, top - 0.2, zt, zt + 0.5, F_ | U_ | L_ | R_, 0.8); }
-    if (top !== h.E) P.box(-a, a, h.E - 0.24, h.E + 0.02, zt, zt + 0.3, F_ | U_ | T_ | le | re, 0.9);
+    if (attic) P.box(-a, a, h.E - 0.24 + h.lip, h.E + 0.02 + h.lip, zt, zt + 0.3, F_ | U_ | T_ | le | re, 0.9);
     if (h.giant && n > 2) { const nb = Math.max(1, Math.round(W / h.bw)); for (let i = 0; i <= nb; i++) { const x = clamp(-a + i * W / nb, -a + 0.24, a - 0.24); P.box(x - 0.2, x + 0.2, sy[1] + 0.12, top - 0.62, z(1), z(1) + 0.1, F_ | L_ | R_, 0.92).box(x - 0.27, x + 0.27, top - 0.95, top - 0.62, z(1), z(1) + 0.17, F_ | L_ | R_ | U_, 0.9); } }
-  } else if (look === 'store') { P.box(-a, a, sy[1] - 0.1, sy[1] + 0.1, z(1), z(1) + 0.08, F_ | T_ | U_ | le | re, 0.9); if (h.roof !== 'front') P.box(-a, a, h.E - 0.3, h.E, zt, zt + 0.2, F_ | U_ | le | re, 0.9); }
+  } else if (look === 'store') { P.box(-a, a, sy[1] - 0.1, sy[1] + 0.1, z(1), z(1) + 0.08, F_ | T_ | U_ | le | re, 0.9); if (h.roof !== 'front') P.box(-a, a, h.E - 0.3 + h.lip, h.E + h.lip, zt, zt + 0.2, F_ | U_ | le | re, 0.9); }
   else { /* small houses: a coved plaster band under the eaves, in two steps; a string at the first floor on some */
     if (look === 'hill') P.box(-a, a, sy[1] - 0.08, sy[1] + 0.08, z(1), z(1) + 0.07, F_ | T_ | U_ | le | re, 0.92);
-    if (h.roof !== 'front') P.box(-a, a, h.E - 0.34, h.E - 0.18, zt, zt + 0.12, F_ | U_ | le | re, 0.88).box(-a, a, h.E - 0.18, h.E - 0.02, zt, zt + 0.26, F_ | U_ | (h.roof === 'flat' ? T_ : 0) | le | re, 0.9); }
+    if (h.roof !== 'front') P.box(-a, a, h.E - 0.34 + h.lip, h.E - 0.18 + h.lip, zt, zt + 0.12, F_ | U_ | le | re, 0.88).box(-a, a, h.E - 0.18 + h.lip, h.E - 0.02 + h.lip, zt, zt + 0.26, F_ | U_ | (h.roof === 'flat' ? T_ : 0) | le | re, 0.9); }
 }
 /* all that is on the front besides its openings */
 function dressing(P, h, walls, trim, r) {
@@ -209,7 +211,7 @@ export function far(P, h) {
   for (const s of [-1, 1]) { const o = s < 0 ? h.pl : h.pr, side = (z0, z1, y0, y1) => (s > 0 ? P.R(z0, z1, y0, y1, a, 0.84, 1) : P.L(z0, z1, y0, y1, -a, 0.84, 1));
     if (!o) { none(); side(zb, zt, h.lo, 0); pat(s < 0 ? 'L' : 'R', 0, E); side(zb, zt, 0, E); } else if (o.h) { none(); const t = clamp(o.h.F + o.h.E - h.F, h.lo, E); if (E - t > 0.3) side(zb, zt, t, E); const z1 = zf - o.off; if (zt - z1 > 0.4 && t > h.lo) side(z1, zt, h.lo, t); } else { none(); side(zb, zt, h.lo, E); } }
   none(); if (h.roof === 'flat') { P.box(-a, a, E, top, zb, zt, SIDES, 0.95); P.F(-a, a, E, top, zb + 0.2, 0.8, 0.8).K(-a, a, E, top, zt - 0.2, 0.8, 0.8).R(zb, zt, E, top, -a + 0.2, 0.8, 0.8).L(zb, zt, E, top, a - 0.2, 0.8, 0.8); }
-  if (h.great) { P.ink(h.cTrim, 0, 0.02); const c = h.atticK > 0 ? h.sy[h.atticK] : E; P.box(-a, a, c - 0.35, c + 0.1, zt, zt + 0.7, F_ | U_ | T_, 0.75); }
+  if (h.great) { P.ink(h.cTrim, 0, 0.02); const c = h.corn; P.box(-a, a, c - 0.35, c + 0.1, zt, zt + 0.7, F_ | U_ | T_, 0.75); }
   B.roof(P, h, false); for (const x of h.dorm) B.dormer(P, h, x, false); P.ink(mix, 0, 0.03); for (const s of h.stacks) P.box(s.x - s.hx, s.x + s.hx, s.y0 + 0.3, s.y1 + 0.3, s.z - s.hz, s.z + s.hz, SIDES | T_, 0.8);
   if (h.altana) B.altana(P, h, false); if (h.hut) { const t = h.hut; P.box(t.x - t.hx, t.x + t.hx, E, E + t.tall, t.z - t.hz, t.z + t.hz, SIDES, 0.9); P.ink(h.cRoof, 0, 0.05).T(t.x - t.hx - 0.1, t.x + t.hx + 0.1, t.z - t.hz - 0.1, t.z + t.hz + 0.1, E + t.tall, 0.8); } if (h.yard) B.yard(P, h, false);
 }
@@ -228,7 +230,7 @@ export function solids(h) {
   else { const N = clamp(Math.ceil(h.hs / 0.6), 4, 9); for (let i = 1; i <= N; i++) { const t = h.hs * 0.97 * i / N, u = roof === 'front' ? [t, t, 0] : [h.hipL ? t : 0, h.hipR ? t : 0, t]; box(-a + u[0], a - u[1], zc - dz + u[2], zc + dz - u[2], E - 0.2, E + h.rise * t / h.hs - 0.08); }
     const o = h.ov * 0.8; tops.push({ lx: ((h.pr ? 0 : 0.2) - (h.pl ? 0 : 0.2)) / 2, lz: zc, hx: a + ((h.pr ? 0 : 0.2) + (h.pl ? 0 : 0.2)) / 2, hz: dz + (roof === 'front' ? 0.15 : o), y: (x, z) => F + roofY(h, x, z), k: 0 });
     if (h.rail) { const z1 = zf + zs[n - 1]; box(-a, a, z1, z1 + 0.24, E, E + 0.95); top(-a, a, z1 - 0.02, z1 + 0.26, E + 0.95); } }
-  if (h.great) { const c = h.atticK > 0 ? sy[h.atticK] : E, z1 = zf + zs[n - 1]; top(-a, a, z1, z1 + 0.72, c + 0.1, h.atticK > 0 ? Math.min(5, h.atticK + 1) : 0); box(-a, a, z1, z1 + 0.6, c - 0.3, c + 0.08); }
+  if (h.great) { const c = h.corn, z1 = zf + zs[n - 1]; top(-a, a, z1, z1 + 0.72, c + 0.1, h.atticK > 0 ? Math.min(5, h.atticK + 1) : 0); box(-a, a, z1, z1 + 0.6, c - 0.3, c + 0.08); }
   for (const b of h.balc) { const y = sy[b.k], z = zf + zs[b.k], t = 0.09; top(b.x - b.hw, b.x + b.hw, z, z + b.out, y, b.k + 1); box(b.x - b.hw, b.x + b.hw, z, z + b.out, y - 0.2, y - 0.02); box(b.x - b.hw, b.x + b.hw, z + b.out - t, z + b.out, y, y + 0.92); box(b.x - b.hw, b.x - b.hw + t, z, z + b.out, y, y + 0.92); box(b.x + b.hw - t, b.x + b.hw, z, z + b.out, y, y + 0.92); }
   if (h.stair) { const S = h.stair, z0 = zf, z1 = zf + S.wide, lo = Math.min(S.foot, S.x0), hi = Math.max(S.foot, S.x0), Y = (x) => S.y * clamp((x - S.foot) / (S.x0 - S.foot), 0, 1), l0 = Math.min(S.x0, S.x1), l1 = Math.max(S.x0, S.x1);
     top(lo, hi, z0, z1, (x) => F + Y(x), 2); top(l0, l1, z0, z1, S.y, 2); box(l0, l1, z0, z1, S.y - 0.22, S.y - 0.03); const m = 7; for (let i = 0; i < m; i++) { const p = S.foot + (S.x0 - S.foot) * i / m, q = S.foot + (S.x0 - S.foot) * (i + 1) / m, y = Y(p) - 0.04; box(Math.min(p, q), Math.max(p, q), z0, z1, h.lo, y); }
