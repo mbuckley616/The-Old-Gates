@@ -65,7 +65,7 @@ function pond(M, zone, g) {
   const a0 = -0.9, px = x + Math.cos(a0) * (r - 1.2), pz = z + Math.sin(a0) * (r - 1.2), yaw = Math.PI / 2 - a0, py = y + 0.32; M.at(px, py, pz, yaw).ink(OAK, SURF.wood, 0.12); for (let i = 0; i < 9; i++) M.box(0, 0, -2 + i * 0.5, 0.62, 0.045, 0.235); M.ink(OLD, SURF.wood); for (const [u, v] of [[-0.5, -1.8], [0.5, -1.8], [-0.5, 0.2], [0.5, 0.2]]) M.box(u, -0.5, v, 0.06, 0.7, 0.06); zone.floor(px, pz, 0.62, 2.25, yaw, py + 0.045);
   const R = rng('coast:plain:reeds'); for (let i = 0; i < 46; i++) { const a = 0.6 + R() * 3.1, d = r + R.range(-1.3, 0.7), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; M.at(X, H(X, Z) - 0.1, Z, R() * 6).ink(R() < 0.3 ? 0x8a8a44 : 0x5f7a38, SURF.plain, 0.2).drum(0, 0, 0, 0.05, 0, R.range(0.8, 1.5), 3, false, 0.6).drum(0.09, 0, 0.06, 0.05, 0, R.range(0.6, 1.2), 3, false, 0.6); }
 }
-let WET = null; const wet = () => WET || (WET = new THREE.MeshLambertMaterial({ color: 0x35594f, emissive: 0x0a1416, transparent: true, opacity: 0.86 }));
+let WET = null; const wet = () => WET || (WET = new THREE.MeshLambertMaterial({ color: 0x35594f, emissive: 0x0a1416, transparent: true, opacity: 0.86, side: THREE.DoubleSide, forceSinglePass: true }));
 /* the press house: an open-sided barn with the great screw press in it, vats and casks */
 function press(M, zone) {
   const { x, z, yaw } = AT.press, y = Math.max(...[[-5, -3.4], [5, -3.4], [5, 3.4], [-5, 3.4]].map(([a, b]) => H(x + a, z + b))), S = (u, w, hx, hz, lo, hi) => { const c = Math.cos(yaw), s = Math.sin(yaw); zone.box(x + u * c + w * s, z - u * s + w * c, hx, hz, yaw, y + lo, y + hi); };

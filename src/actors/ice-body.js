@@ -14,7 +14,7 @@
 // three metres tall who still has the horse's legs, hooves and tail, no face, a lance where one forearm should be and
 // a slab where the other should.
 import { G } from '../game/ctx.js';
-import { patch } from '../render/shared.js';
+import { patch, bothSides } from '../render/shared.js';
 import { makeSkeleton } from './rig.js';
 import { clamp, damp, angDelta, smooth, sat, lerp, rng, TAU } from '../core/util.js';
 
@@ -69,7 +69,7 @@ const CORE = /* glsl */`
 /* one set of uniforms a body, shared by its two skins: how struck, how it glows, how cracked each piece is */
 export function iceUniforms() { return { uFlash: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: [0, 0, 0] }, uWhite: { value: 0 } }; }
 export function iceMaterial(U_, kind, body = 0) {
-  const m = patch(new THREE.MeshLambertMaterial(kind === 'shell' ? { vertexColors: true, transparent: true } : { vertexColors: true }),
+  const m = patch(kind === 'shell' ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true }) : bothSides(new THREE.MeshLambertMaterial({ vertexColors: true })),
     { key: 'ice-' + kind, uniforms: { ...U_, uBody: { value: body } }, vpars: V_PARS, vmain: V_MAIN, fpars: F_PARS, flight: kind === 'shell' ? SHELL : CORE });
   m.userData = { flash: U_.uFlash, glow: U_.uGlow };
   return m;

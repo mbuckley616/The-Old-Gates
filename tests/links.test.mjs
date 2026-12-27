@@ -21,7 +21,8 @@ try {
   const all = [], known = await page.evaluate(async () => { const { JUMPS } = await import('/src/game/jumps.js'), { regionOf } = await import('/src/world/regions.js'), away = (id) => regionOf(JUMPS[id].zone || 'vale') !== 'vale'; return { raised: !!G.built, all: G.jumps.length, away: G.jumps.filter(away), vale: G.jumps.filter((id) => !away(id)) }; });
   t.check(`a link into another region starts by itself, with the vale not yet raised (${known.away.length} of ${known.all} are elsewhere, and come first)`, !known.raised && known.away.length > 100 && known.away.length + known.vale.length === known.all, JSON.stringify([known.raised, known.away.length, known.vale.length]));
   const every = [...known.away, ...known.vale];
-  for (let at = 0; at < every.length; at += 10) all.push(...await page.evaluate(async (ids) => {
+  const thin = new Set();
+  for (let at = 0; at < every.length; at += 10) { all.push(...await page.evaluate(async (ids) => {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];
     for (const id of ids) {
       let ok = false, threw; const j = JUMPS[id]; try { ok = G.jump(id); } catch (e) { threw = String(e.stack || e).slice(0, 200); }
@@ -32,11 +33,16 @@ try {
     }
     return out;
   }, every.slice(at, at + 10)));
+  for (const n of await page.evaluate(async () => (await import('/tools/backs-page.js')).oneSided(G.scene))) thin.add(n); }
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && all.length === every.length && bad.length === 0, JSON.stringify(bad));
   /* a start laid where there is no floor, or on the line between two (Session 3751: 8.5 m from the great church's bells down its stair) */
   const fell = all.filter((r) => r.fell && r.hurt > 0);
   t.check('not one of them drops the player from where it stood them to their hurt', fell.length === 0, JSON.stringify(fell.map((r) => [r.id, r.fell, r.hurt])));
+
+  /* His note, 27 Dec 2026: "a LOT of instances of meshes being invisible from one side" (Session 3784). What `lambert` makes is drawn from
+     both sides; a material of another make is, unless its mesh is closed all round or it is in the short list with a reason (MEANT, tools/backs-page.js) */
+  t.check('nothing built is a sheet that is seen through from behind', thin.size === 0, [...thin].slice(0, 12).join(' | ') + (thin.size ? ': give its material `side: THREE.DoubleSide`, or make it with `lambert` (render/shared.js)' : ''));
 
   const left = await page.evaluate(() => ({ c: localStorage.getItem('og2.save.c'), w: localStorage.getItem('og2.save.w'), errs: G.errs }));
   t.check('not one of them touched the player’s own save, and nothing was thrown', left.c === MINE[0] && left.w === MINE[1] && left.errs.length === 0, JSON.stringify(left).slice(0, 400));
