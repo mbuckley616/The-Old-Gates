@@ -61,16 +61,16 @@ function drawFloor(M, R, k) {
 
 /* what is left of the limewash: one skin a finger proud of the stone, its edge wandering, gone at the foot of each storey, and
    stained down from every window where the rain has come in */
-function limewash(M) {
+function* limewash(M) {
   const n = 96, dy = 0.45, m = Math.ceil((P.top - 0.4) / dy), da = TAU / n;
   const f = (a, y) => {
     const c = Math.cos(a), s = Math.sin(a), k = P.F.findIndex((v, i) => y >= v && y < (P.F[i + 1] || 99)), up = y - P.F[Math.max(0, k)];
     let v = 0.17 + fbm(c * 1.5 + 7, y * 0.17 + s * 1.5, 3, 373) + 0.3 * fbm(c * 6 + 3, y * 0.9 + s * 6, 3, 374) - 0.3 * sat(1 - up / 1.6);
     for (const o of OPEN) { const e = Math.max(Math.abs(angDelta(a, midOf(o))) - o.w * dA / 2, 0) * 6, h = Math.max(o.y0 - y, y - o.y1, 0), d = Math.hypot(e, h); if (d < 0.9) v -= (0.9 - d) * 1.1; } v += 0.8 * sat(1.6 - Math.hypot((angDelta(a, midOf(OPEN[3])) - 0.71) * 6, y - P.F[2] - 1.7)); return v; };
   const stain = (a, y) => { let k = 1; for (const o of OPEN) { const e = Math.abs(angDelta(a, midOf(o))) - o.w * dA / 2, d = o.y0 - y; if (e < 0.05 && d > 0 && d < 7) k = Math.min(k, 1 - 0.72 * (1 - d / 7) * sat(0.35 + 1.4 * fbm(a * 22, y * 0.12, 2, 375))); } return k * (0.9 + 0.12 * fbm(Math.cos(a) * 3, y * 0.4 + Math.sin(a) * 3, 2, 376)); };
-  const V = []; for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) V.push(f(i * da, 0.25 + j * dy)); const at = (i, j) => V[j * n + (i % n)];
+  const V = []; for (let j = 0; j <= m; j++) for (let i = (j % 12 || (yield), 0); i < n; i++) V.push(f(i * da, 0.25 + j * dy)); const at = (i, j) => V[j * n + (i % n)];
   M.at(0, 0, 0, 0).ink(LIME[0], SURF.plaster, 0);
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < m; j++) for (let i = (j % 12 || (yield), 0); i < n; i++) {
     const C = [[i + 1, j], [i + 1, j + 1], [i, j + 1], [i, j]], v = C.map(([a, b]) => at(a, b)), poly = [];
     for (let q = 0; q < 4; q++) { const w = (q + 1) % 4, A = C[q], B = C[w]; if (v[q] > 0) poly.push(A); if (v[q] > 0 !== v[w] > 0) { const t = v[q] / (v[q] - v[w]); poly.push([lerp(A[0], B[0], t), lerp(A[1], B[1], t)]); } }
     if (poly.length < 3) continue; const p = poly.map(([a, b]) => { const y = 0.25 + b * dy; return [W(a * da, inner(y) * Math.cos(Math.PI / N) - 0.012, y), stain(a * da, y)]; });
@@ -78,7 +78,7 @@ function limewash(M) {
   }
 }
 
-export function buildTower(g, zone, out) {
+export function* buildTower(g, zone, out) {
   const M = new Mesher(3728), R = rng('coast:oakwood:tower'), I = () => M.at(0, 0, 0, 0);
   const wallSpans = Array.from({ length: N }, (_, j) => spans(-2, P.top, cutsAt(j)));
   /* ---- the wall: courses, each its own shade, outside and in; ledges round it at two floors */

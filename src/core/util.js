@@ -1,5 +1,7 @@
 // Small maths: easing, damping, hashes, seeded streams, value noise.
 export const TAU = Math.PI * 2;
+/* work written as steps (a generator), done all at once: what it returns (Session 3802) */
+export const drain = (it) => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const lerp = (a, b, t) => a + (b - a) * t;

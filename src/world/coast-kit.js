@@ -4,7 +4,8 @@
    whoever runs the round. What follows is the contract; it is all a piece needs to read.
 
    ---- what a quarter's piece does ----
-     import { lay } from './coast-kit.js';
+     import { drain } from '../core/util.js';
+import { lay } from './coast-kit.js';
      build(g, zone) { const D = lay(g, zone, { id: 'old', look: 'old', ok: (x, z) => ..., keep: [...], streets: [...] }); }
    That is all. It is drawn near where the player is and far everywhere else, by itself, and solid as it is drawn: roofs,
    balconies, stairs, arcades and terraces hold a body up. Its cost: one draw for all its far shapes, and one for each
@@ -94,13 +95,14 @@
      so that one steps up onto a flight from beside it (Session 3748). Lit windows,
      and the shutters that close at dusk, are drawn by the hour and cost nothing. Nothing outside this region may import this
      file (world/far.js) */
-import { layQuarter, standing, watchQuarters } from './coast-kit-quarter.js';
+import { quarterSteps, standing, watchQuarters } from './coast-kit-quarter.js';
 import { plan } from './coast-kit-house.js';
 
 /* (piece 0's stand-ins say no `look`: theirs is read off their names) */
 const GREY = { avenue: 'avenue', hill: 'hill', old: 'old', basins: 'basins', port: 'port', hamlets: 'farm' };
 
-export function lay(g, zone, def) { const D = layQuarter({ ...def, look: def.look || GREY[def.id.replace(/^grey-/, '')] || 'avenue', id: 'coast-' + def.id }); D.add(g, zone); watchQuarters(g, [D]); return D; }
+export const lay = (g, zone, def) => drain(laySteps(g, zone, def));
+export function* laySteps(g, zone, def) { const D = yield* quarterSteps({ ...def, look: def.look || GREY[def.id.replace(/^grey-/, '')] || 'avenue', id: 'coast-' + def.id }); yield; D.add(g, zone); watchQuarters(g, [D]); return D; }
 export const house = (spec, place) => plan(spec, place);
 export function raise(g, zone, sheets, id) { const D = standing(sheets, 'coast-' + id); D.add(g, zone); watchQuarters(g, [D]); return D; }
 
