@@ -131,5 +131,10 @@ die() { p().onDie(null, 0, 1); run(3.5); const leaf = G.Panels.current; const b 
     /* the climb first, and Aldwyn after it: there is no paper to give and nothing to send you back for */
     G.S.w.dead['leviathan:0'] = true; W.use('sigil'); o.lit = G.S.w.flags.act_lit; o.none = W.st('caldric_order'); const A = await import('./src/game/act-one.js'), Q = await import('./src/game/quests.js'); Q.setStage('merchant_knows', 20); A.Steps.marksTold(); A.Steps.toCrypt(); A.looked(); A.Steps.cryptTold(); o.then = [W.st('caldric_order'), W.st('wind_gate'), G.S.c.inv.some((r) => r[0] === 'sealed_paper')]; o.errs = G.errs.slice(0, 3); return o; });
   t.check('struck twice he only looks, and the third time he fights: a death puts him back at his door, and beaten he stands aside with nothing else of the act moved; one who climbs so early has Captain Brynn’s order as soon as Aldwyn is told', blow.lit && blow.none === 0 && blow.then.join() === '5,0,false' && !blow.two && blow.three && blow.hp >= 480 && blow.hid && blow.back === 0 && !blow.leave0 && blow.leave === true && blow.gone && blow.x >= 4 && blow.quest.first_blood === 10 && blow.in === 'gate' && !blow.errs.length, JSON.stringify(blow));
+
+  /* one who took the bow (Session 3775): arrows lie on the way down to the wolf-thing, once, and only for one who has a bow */
+  const bow = await at('bow', async () => { const st = await import('./src/game/state.js'), Q = (await import('./src/world/quivers.js')).QUIVERS.faolchu, n = () => G.S.w.drops.filter((d) => d.k.startsWith('quiver:')).length, o = {};
+    G.jump('act-home'); G.manual = G.testing = G.noDraw = true; W.put(Q.x - 14, Q.z); W.run(1); o.none = n(); st.give('hunting_bow', 1, true); W.run(0.2); o.lie = n(); const a = st.count('arrow'); G.Drops.gather(60); o.got = st.count('arrow') - a; W.run(1); o.after = n(); return o; });
+  t.check('one with a bow finds arrows before the wolf-thing, once, and one without is shown none', bow.none === 0 && bow.lie === 2 && bow.got === 40 && bow.after === 0, JSON.stringify(bow));
 } catch (e) { t.fail(e); console.log(e && e.stack); } finally { await game.close(); }
 t.done();

@@ -22,6 +22,7 @@ import { Zones } from './collide.js';
 import { heightAt } from './land.js';
 import { Edna, BED, EDNA_DOOR } from './burned-edna.js';
 import { Oratory } from './burned-doors.js';   /* her house as the fire left it (Session 3790) */
+import { layQuivers } from './quivers.js';   /* arrows before the long fights, for one who shoots (Session 3775) */
 import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
 const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();
@@ -112,7 +113,7 @@ POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, y: heightAt(15.6,
 let was = null;
 function tick(dt) {
   if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; } return; }
-  spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Aldwyn', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
+  layQuivers(); spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Aldwyn', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
   folk.aldwyn.zone = AT.aldwyn.room; folk.brynn.zone = AT.brynn.room; folk.aldwyn.mute = !speaks('act_aldwyn'); folk.brynn.mute = !speaks('act_brynn');
   if (G.zone !== 'vale' || !G.burned) { was = null; if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } for (const id of ['edna', 'oswin']) { const f = named(id); if (f && f.sits) { f.sits = null; f.st.rest = null; } } return; }
   /* the ruin: its two living come to be spoken to when what hunts it is dead */
