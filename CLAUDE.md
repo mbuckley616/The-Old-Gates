@@ -74,9 +74,10 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   is in them: two suites since Session 3744, because the slowest one is what every pull request waits for). A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
-- `index.html?perf` measures this machine: a view for each row of `SPOTS` (`src/perf.js`; ten or so since the night of
-  22 Dec 2026, in the vale and the Deepwood) at each quality, a few minutes, then a report to copy. `?perf=live`
-  shows the same numbers as you play. `G.perf.count()` is the count without a clock that the `budget` suite checks against
+- `index.html?perf=short` measures this machine in about a minute: eight views at High (`SHORT`, `src/perf.js`; Session 3777), then a
+  report to copy. `?perf` is every view there is (`SPOTS`, and the Coast's pieces') at each quality, over ten minutes. `?perf=live`
+  shows the same numbers as you play. `node tools/hitch.mjs <jump-in>` finds stutter: it runs on from a
+  jump-in and says every step of the game's own work that took too long, and in what (Session 3777). `G.perf.count()` is the count without a clock that the `budget` suite checks against
   section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
   `G.jump('<id>')` opens a jump-in (`G.jumps` is their ids),

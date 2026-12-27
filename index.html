@@ -642,7 +642,7 @@ addEventListener('error', function (e) { if (e.target && e.target.tagName === 'S
    one of the two late regions is not among them: its start asks for them itself as it begins, so that the rest of the game is here first
    and has what needs none of them done while they come; main.js) */
 function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { l.rel = 'modulepreload'; }); }
-if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
+if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
 </script>
 </head>
 <body>
