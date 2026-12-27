@@ -56,7 +56,7 @@ const SKY = /* glsl */`
 /* the sky, the sea, the headland and the river's banks: a shell about the eye that only a window lets one see */
 export function backdrop() {
   const g = new THREE.SphereGeometry(300, 24, 12), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uUp: SEA.uUp, uNightOut: LIT.uNightOut }, side: THREE.BackSide, fog: false, depthWrite: false,
+    uniforms: { uTime: U.uTime, noiseTex: U.noiseTex, uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uUp: SEA.uUp, uNightOut: LIT.uNightOut }, side: THREE.BackSide, transparent: true, blending: THREE.NoBlending, fog: false, depthWrite: false,   /* `transparent`, and nothing shows through it: what fits a room's floors (ironhaven-treads.js) passes over such, and would else ask about six hundred metres of sea */
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww * vec4(1.0, 1.0, 0.99999, 1.0); }',
     fragmentShader: `uniform float uTime, uSunIn, uUp, uNightOut; uniform vec3 uDay, uSun; uniform sampler2D noiseTex; varying vec3 vD; ${COMMON} ${SKY}
       void main(){ vec3 d = normalize(vD), o = cameraPosition, c; float az = atan(d.x, -d.z);
@@ -74,7 +74,7 @@ export function backdrop() {
             if (bank < 5.0) land = uDay * vec3(0.55, 0.5, 0.4); c = mix(land, hazeOf(d), 1.0 - exp(-t / 2400.0)); } } }
         gl_FragColor = vec4(c, 1.0); }`,
   }));
-  m.name = 'coast-palace:outside'; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.renderOrder = 2; return m;
+  m.name = 'coast-palace:outside'; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.renderOrder = -2; return m;
 }
 
 /* the ships: drawn once each, and moved along their way by the clock. A way: { from, to, secs, at, big, sail }, in the room's metres */
@@ -92,11 +92,11 @@ function boatMesh(M) {
   for (const z of [-1.6, 0.6, 2.3]) M.ink(0x8a6a42).box(0, 0.5, z, 1.02, 0.04, 0.14); for (const [x, z, c] of [[-0.35, -0.6, 0xc9b48a], [0.4, -0.4, 0xb89d6c], [0, -1.0, 0xa8432c], [0.3, 1.4, 0x6a4a2c], [-0.3, 1.5, 0x6a4a2c]]) M.ink(c, SURF.plain, 0.1).drum(x, 0.14, z, 0.34, 0.26, 0.55, 7);
 }
 let hull = null;
-const seaMat = () => hull || (hull = new THREE.ShaderMaterial({ uniforms: { uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uShade: { value: 1 } }, fog: false,
+const seaMat = () => hull || (hull = new THREE.ShaderMaterial({ uniforms: { uDay: { value: DAY.col }, uSun: { value: DAY.dir }, uSunIn: LIT.uSunIn, uShade: { value: 1 } }, transparent: true, blending: THREE.NoBlending, fog: false,
   vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vW; void main(){ vC = color; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform vec3 uDay, uSun; uniform float uSunIn; varying vec3 vC, vN, vW; ${COMMON} void main(){ vec3 d = vW - cameraPosition; float t = length(d); vec3 n = normalize(vN); float l = 0.42 + 0.14 * n.y + 0.75 * uSunIn * max(dot(n, uSun), 0.0) + 0.12 * (1.0 - uSunIn); gl_FragColor = vec4(mix(vC * uDay * l, hazeOf(d / t), 1.0 - exp(-t / 2300.0)), 1.0); }` }));
 export function ships(g, ways, up) {
-  const list = ways.map((w, i) => { const M = new Mesher(37290 + i); M.at(0, 0, 0, 0); if (w.boat) boatMesh(M); else shipMesh(M, w.sail); const m = M.mesh('coast-palace:ship'); m.material = seaMat(); m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = true; m.frustumCulled = false; m.scale.setScalar(w.big || 1); g.add(m); return { w, m }; });
+  const list = ways.map((w, i) => { const M = new Mesher(37290 + i); M.at(0, 0, 0, 0); if (w.boat) boatMesh(M); else shipMesh(M, w.sail); const m = M.mesh('coast-palace:ship'); m.material = seaMat(); m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = true; m.frustumCulled = false; m.renderOrder = -1; m.scale.setScalar(w.big || 1); g.add(m); return { w, m }; });
   const sail = (t) => { for (const { w, m } of list) { const u = ((t / w.secs + (w.at || 0)) % 1 + 1) % 1, a = w.from, b = w.to || a; m.position.set(a[0] + (b[0] - a[0]) * u, -up + 0.18 * Math.sin(t * 0.9 + a[1]), a[1] + (b[1] - a[1]) * u); m.rotation.set(0.02 * Math.sin(t * 0.7 + a[0]), w.to ? Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])) : w.yaw || 0, 0.025 * Math.sin(t * 0.8 + a[1])); } };
   sail(0); return sail;
 }

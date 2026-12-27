@@ -97,7 +97,7 @@ function build(g, zone) {
   for (const z of [36, 45, 54, 63, 73.6]) S.put(0, F + 8.2, z, 0).crown(z > 70 ? 1.5 : 2.1, H.spring + H.rise - F - 8.4, z > 70 ? 11 : 15, 22, 24);
   /* the plate: behind the high table's end, a chest with a cloth half off it */
   S.put(0, 0, 0, 0); const out = S.finish(g, ID, { up: 44, ways: WAYS }); sail = out.sail;
-  return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:hall', x: -2.7, z: 82.0, y: D.y, yaw: PI - 0.7, tier: 3, reach: 2 }] };
+  return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:hall', x: -2.85, z: 82.3, y: D.y, yaw: 0, tier: 3, reach: 2 }] };
 }
 let sail = null;
 const WAYS = [{ from: [10, 0], to: [560, 330], secs: 180, at: 0.4, sail: 0x9a1f22 }, { from: [420, -900], to: [330, 700], secs: 420, at: 0.62, sail: 0xc98b2b }, { from: [820, 700], to: [640, -900], secs: 560, at: 0.45, sail: 0x2c4f8c }, { from: [-20, 90], to: [-900, 20], secs: 500, at: 0.18, big: 0.55, sail: 0xc98b2b }, { from: [-700, -40], to: [-20, -60], secs: 420, at: 0.7, big: 0.5 }];
