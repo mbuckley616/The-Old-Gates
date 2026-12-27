@@ -138,7 +138,7 @@ until backlog 7.2. **How she becomes yours is not written** and nothing here ass
 - **Plants:** poplars on the road, wheat, vines, clipped limes and cypress in the city, oaks in the south, thrift on the cliffs.
 - **Animals:** gulls, herons and an otter on the river, sheep on the downs, cattle, cats on the basins; a whale far out, rarely.
 - **Sound:** gulls and rigging by the water, bells from the south bank, fountains on the Avenue, wind and larks on the down.
-- **Music:** strings and a harpsichord for the capital, too polished; one tired squeezebox at Portclare; almost nothing at the lip.
+- **Music:** big and bold (his note, 27 Dec 2026; Session 3794): the whole orchestra for the capital, the same tune dark by night; one tired squeezebox at Portclare; at the lip almost nothing, until you reach the edge and it opens.
 
 **Danger.** Tier 3 on the road and the plain, tier 4 everywhere off it. In the city none but what you start: the Crown's
 soldiers there are the best armed in the game. *Road:* outlaws, the Duelist. *North downs:* wolves. *Oak wood:* boars, a bear.

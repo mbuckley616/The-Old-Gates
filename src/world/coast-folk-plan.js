@@ -333,7 +333,7 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   for (const [i, [u, v]] of [[-0.6, 2.1], [0.6, 2.2], [-0.4, -2.0]].entries()) { const [x, z] = strip(u, v); spot('bowls ' + i, x, z, F(x, z, ...strip(u + 0.8, 0))); }
   for (const [i, a] of [0.5, 2.5].entries()) { const x = BRAZIER.x + Math.cos(a) * 0.85, z = BRAZIER.z - Math.sin(a) * 0.85; spot('fire ' + i, x, z, F(x, z, BRAZIER.x, BRAZIER.z)); }
   const H = ['300,60', '312,80', '340,72', '352,92', '372,86', '330,100', '296,96', '380,104'], h = (i) => H[i % H.length];
-  day(h(0), 'baker1', [[8.2, 'cook', 'ladle'], [20.8, 'home']]); day(h(1), 'sweeper', [[5.7, 'sweep', 'sweep'], [7.6, 'home']]); day(h(2), 'old1', [[6.8, 'crumbs', 'feed'], [12.9, 'home']], { old: true });
+  day(h(0), 'baker1', [[8.2, 'cook', 'ladle'], [20.8, 'home']], { sells: 'south-pan' }); day(h(1), 'sweeper', [[5.7, 'sweep', 'sweep'], [7.6, 'home']]); day(h(2), 'old1', [[6.8, 'crumbs', 'feed'], [12.9, 'home']], { old: true });
   day(h(3), 'washer2', [[7.6, 'line', 'hang'], [10.3, 'home'], [16.8, 'line', 'hang'], [17.9, 'home']]); day(h(4), 'porter1', [[7, 'unload', 'lift'], [12.8, 'home'], [15.3, 'unload', 'lift'], [17.8, 'home']]);
   day(h(5), 'woman1', [[8.8, 'flowers 0', 'sell'], [9.5, 'flowers 1', 'sell'], [10.2, 'flowers 2', 'sell'], [10.9, 'flowers 3', 'look'], [11.6, 'flowers 4', 'sell'], [12.3, 'flowers 5', 'look'], [13, 'home'], [15.6, 'flowers 1', 'sell'], [16.3, 'flowers 5', 'look'], [17, 'flowers 3', 'look'], [17.7, 'flowers 0', 'sell'], [18.6, 'flowers 2', 'sell'], [19.6, 'home']], { carry: 'basket' });
   /* the quarrel, those who buy and eat, and what they do with their evening */

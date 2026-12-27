@@ -4,7 +4,8 @@
 
    MUSIC, by place: the capital's inside either half of the city and on the palace's bridge, by day and after dark; the old port's in Portclare; the
    lip's on the shoulder and along the cliff's edge. Everywhere else is the open air's own. Each is taken up some metres inside its place and given back
-   some metres out, so that one who stands on the line does not hear two turn over.
+   some metres out, so that one who stands on the line does not hear two turn over. The edge's is hardly there until you come up to the edge itself; then it
+   opens, once a visit (`edge`), and settles again.
    HEARD, by place and by hour: `heardAt`. Nothing in a room, nothing in another region, and less than half of it in a fight.
    PEOPLE. A market's murmur is its people's: whoever puts them there (piece 22) sets `AIR.people = (x, y, z, hour) => 0 to 1`, how much of a crowd is heard from
    there. Until then there is none. Those near enough to be told apart talk for themselves (game/voices.js) */
@@ -12,6 +13,8 @@ import { G } from '../game/ctx.js';
 import { KIT } from '../core/audio.js';
 import { clamp, smooth } from '../core/util.js';
 import { COASTS } from '../core/coast-scores.js';
+import { GRAND, PICK } from '../core/coast-grand.js';   /* the capital's and the edge's, written again (Session 3794); the port's is as it was */
+import { Wood } from '../core/wood.js';
 import { join, tuneCoast, coastLevels, SILENT } from '../core/coastsounds.js';
 import * as P from './coast-plan.js';
 import { craneWork, SHIFT } from './coast-crane-work.js';
@@ -31,7 +34,13 @@ const IN = 6, OUT = 18; let at = null;
 export function placeOf(x, z) { if (at && PLACES[at](x, z) > OUT) at = null; if (!at) for (const k in PLACES) if (PLACES[k](x, z) < -IN) { at = k; break; } return at; }
 /* (where somebody plays in the street, the street's music is his: the city's own waits; Session 3786) */
 let his = false; const played = (x, z) => { const q = G.coastfolk && G.coastfolk.court; his = !!q && q.playing && Math.hypot(x - q.at[0], z - q.at[1]) < (his ? 42 : 32); return his; };
-export function music(x, z, hour) { if (played(x, z)) return 'none'; const h = ((hour % 24) + 24) % 24, k = placeOf(x, z); return k === 'capital' ? (h >= HOURS.dawn && h < HOURS.dusk ? 'coast-day' : 'coast-night') : k ? 'coast-' + k : null; }
+export function music(x, z, hour) { if (played(x, z)) return 'none'; const h = ((hour % 24) + 24) % 24, k = placeOf(x, z); return k === 'capital' ? (h >= HOURS.dawn && h < HOURS.dusk ? PICK.day : PICK.night) : k === 'lip' ? PICK.lip : k ? 'coast-' + k : null; }
+/* how near the edge it opens, in metres, and at what part of it: far enough back that at a run the tune arrives as the view does. A visit is over when the region is left */
+export const EDGE = { from: -34, to: 12 }; let opened = false; G.on('region', (id) => { if (id !== 'coast') opened = false; else Wood.fetch('big'); });
+function edge(p) {
+  if (opened || !p || at !== 'lip' || p.pos.y < 150) return; const s = p.pos.x - P.lipX(p.pos.z); if (s < EDGE.from || s > EDGE.to || fighting()) return;
+  opened = true; Wood.cue(PICK.lip);
+}
 
 /* ---------------- where things stand ---------------- */
 /* [x, y, z, how big]: the great fountain in the Court, and the hill's small one */
@@ -80,7 +89,7 @@ function bells(dt, h, c) {
 }
 function tick(dt, p, h) {
   if (G.zone !== 'coast' || !G.camera) { was = null; toll = []; return; }
-  if (!(dt > 0)) return; const c = G.camera.position; bells(dt, h, c); if (G.under) return;
+  if (!(dt > 0)) return; const c = G.camera.position; bells(dt, h, c); if (G.under) return; edge(p);
   const o = AIR.last, wet = rain(), out = (lo, hi) => { const a = Math.random() * 6.283, r = lo + Math.random() * (hi - lo); return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]; };
   if (o.sea + o.lap * 0.7 > 0.12 && between(h, HOURS.gulls) && due('gull', dt, 6 + 9 * wet, 19 + 20 * wet)) { const [x, z] = out(25, 65); play('gull', x, Math.max(14, c.y + 6) + Math.random() * 12, z, 1.1, 0.92 + Math.random() * 0.16); }
   if (o.down > 0.3 && wet < 0.4 && between(h, HOURS.larks) && due('lark', dt, 7, 19)) { const [x, z] = out(18, 60); play('lark', x, c.y + 22 + Math.random() * 14, z, 1.8, 0.94 + Math.random() * 0.12); }
@@ -96,17 +105,17 @@ function tick(dt, p, h) {
     if (w.turning && !next[k + 'g']) play('timber_groan', x, y + 2, z, 0.6, 0.9); next[k + 'g'] = w.turning;
   }
 }
-AIR.music = music; AIR.heardAt = heardAt; AIR.levels = coastLevels; AIR.bellAt = bellAt; G.CoastAir = AIR;   /* for a check, and for whoever has people to put there */
+AIR.music = music; Object.defineProperty(AIR, 'opened', { get: () => opened, set: (v) => { opened = v; } }); AIR.heardAt = heardAt; AIR.levels = coastLevels; AIR.bellAt = bellAt; G.CoastAir = AIR;   /* for a check, and for whoever has people to put there */
 
 export const SOUNDS = {
-  id: 'sounds', order: 24, replaces: [], scores: COASTS, music, mix, tick,
+  id: 'sounds', order: 24, replaces: [], scores: { 'coast-port': COASTS['coast-port'], ...GRAND }, music, mix, tick,
   jumps({ facing }) {
     const setup = () => {}, row = (name, what, hour, say, at) => ({ name: 'The Gilded Coast, heard: ' + name, what, hour, zone: 'coast', say, at, setup });
     return {
-      'coast-hear-bell': row('the great bell', 'in the old town above the river, a few seconds before ten in the morning. The bell of the great church strikes the hour. The city’s day music is a harpsichord and strings', 9.985, 'The hour is about to strike. Listen to the bell, then to the music.', facing(400, 196, 366, 140)),
-      'coast-hear-court': row('the fountain after dark', 'in the Great Court, late in the evening, beside its fountain. The city’s night music is the day’s tune, slower and lower', 21.2, 'Walk round the fountain, then away from it.', facing(430, -376, 430, -400)),
+      'coast-hear-bell': row('the great bell', 'in the old town above the river, a few seconds before ten in the morning. The bell of the great church strikes the hour. The city’s day music is trumpets, horns and marching drums', 9.985, 'The hour is about to strike. Listen to the bell, then to the music.', facing(400, 196, 366, 140)),
+      'coast-hear-court': row('the fountain after dark', 'in the Great Court, late in the evening, beside its fountain. The city’s night music is the day’s tune over a dark pulse', 21.2, 'Walk round the fountain, then away from it.', facing(430, -376, 430, -400)),
       'coast-hear-port': row('the old port', 'on the quay of the old port at mid-morning, by the ships: ropes, rigging, small water and gulls. The music is one tired squeezebox', 10.4, 'One squeezebox, which keeps losing its place.', facing(436, 716, 460, 716)),
-      'coast-hear-hill': row('where the country opens', 'at the top of the great cliff on a clear morning: wind in the grass and larks. The music is one held note and a few plucked ones', 9, 'Stand still a while. The music is almost nothing, on purpose.', facing(-668, -345, -600, -345)),
+      'coast-hear-hill': row('where the country opens', 'at the top of the great cliff on a clear morning, sixty metres back from the edge. The music is almost nothing until you walk to the edge, and then it opens', 9, 'Walk to the edge. The music opens as you get there, once a visit.', facing(-684, -345, -600, -345)),
       'coast-hear-falls': row('the great falls, from a way off', 'on the plain below the cliff, with the great falls ahead: a low sound that grows as you walk to it', 11, 'Walk towards the falls. They should grow the whole way.', facing(-300, -190, -540, -74)),
     };
   },
