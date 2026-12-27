@@ -553,7 +553,7 @@ export const Schools = {
   ice(p, z, dt) {
     if (p.mode === 'down' || p.mode === 'rest' || p.mode === 'ride' || p.zone !== 'vale' && !z.open) { this.icy(false); return; }
     const on = p.grounded && p.pos.y <= waterTop(z, p.pos.x, p.pos.z) + 0.08, sp = Math.hypot(p.vel.x, p.vel.z), K = UISCE.skate; this.stride(p, sp, dt, on);
-    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = Math.max(0, p.mp - (on ? K.water : K.land) * dt); p.mpT = G.t; Looks.plates(p, on, sp); if (p.mp <= 0) { this.icy(false); G.emit('nomp'); } }
+    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = Math.max(0, p.mp - (on ? K.water : K.land) * dt); p.mpT = G.t; if (on || !(p.iceDown > 0.35)) Looks.plates(p, on, sp); /* (a sheet lies level: down a steep one it stood up before the eye; Session 3809) */ if (p.mp <= 0) { this.icy(false); G.emit('nomp'); } }
   },
   /* the wave has gone out, or another is begun: whoever it carries is let go of. (Cast again while the first still ran, the first was
      forgotten and never told to stop, and carried its soldiers over the bay for as long as they lived: his note of 25 Dec) */

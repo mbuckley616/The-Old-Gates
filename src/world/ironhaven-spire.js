@@ -20,10 +20,11 @@ import { rng, clamp, smooth } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { H, tideAt } from './ironhaven.js';
+import { U } from '../render/shared.js';
 import { hex, nearFar } from './ironhaven-outside-kit.js';
 import { Spire } from './ironhaven-spire-dead.js';
 
-const X = -262, Z = 112, CAMP = [-424, 322], LEAN = 0.105, IN = 4.3, OUT = 5.5, TOP = 26, CORNICE = 1.15;
+const X = -240, Z = 106, CAMP = [-424, 322], LEAN = 0.105, IN = 4.3, OUT = 5.5, TOP = 26, CORNICE = 1.15;
 /* it leans, and the bridge goes, 45 degrees to the west of the way to the camp: seen from there it is seen aslant, and not end on */
 const YAW = Math.atan2(-(CAMP[1] - Z), CAMP[0] - X) - Math.PI / 4, C = Math.cos(YAW), D = Math.sin(YAW), CL = Math.cos(LEAN), SL = Math.sin(LEAN);
 export const W = (u, v, w) => { const a = u * CL + v * SL, y = v * CL - u * SL; return [X + a * C + w * D, H.lake + y, Z - a * D + w * C]; };
@@ -31,7 +32,7 @@ export const W = (u, v, w) => { const a = u * CL + v * SL, y = v * CL - u * SL; 
 const BRIDGE = { u0: 5.2, u1: 30, v0: TOP, v1: 13.6, w: 1.5, half: 1.75 };
 const STONE = [2.7, TOP, -2.4];
 export const SPIRE = { x: X, z: Z, r: 9, yaw: YAW, camp: { x: CAMP[0], z: CAMP[1], r: 9 }, top: W(0, TOP, 0), stone: W(...STONE), end: W(BRIDGE.u1, BRIDGE.v1, BRIDGE.w), rope: W(3.6, 13, 3.4), first: H.lake + 3.4 };
-const INK = { dry: 0x807b72, dry2: 0x716d67, pale: 0x948d80, wet: 0x4b4d49, weed: 0x37452c, deep: 0x26302b, wood: 0x4e4031, iron: 0x2c2b2a, inside: 0x5f5b55 };
+const INK = { dry: 0x807b72, dry2: 0x716d67, pale: 0x948d80, wet: 0x4b4d49, weed: 0x2f3827, deep: 0x26302b, wood: 0x4e4031, iron: 0x2c2b2a, inside: 0x5f5b55 };
 
 /* a block in the tower's frame: from, to, on each of its own three axes */
 function blk(M, u0, u1, v0, v1, w0, w1, o = {}) {
@@ -61,13 +62,14 @@ const GAPS = [
   ['S', 0.6, 0.8, 5.6, 8.0, 9.6], ['N', 0, 0.8, 4.8, 7, 8.6], ['E', 2.6, 0.8, 14.4, 16.6, 18.2], ['N', 1.2, 0.8, 13.6, 16, 17.6], ['S', 2.4, 0.8, 21.0, 23, 24.4], ['E', -1.6, 0.8, 21.6, 23.2, 24.6], ['W', 1.4, 0.8, 21.4, 23.3, 24.6],
 ];
 const WALLTOP = TOP - 0.4;
-const isThere = (side, s, v) => { if (v > WALLTOP) return false; for (const [d, c, h, v0, sp, top] of GAPS) if (d === side && arch(s, v, c, h, v0, sp, top)) return false;
+const isThere = (side, s, v) => { if (v > WALLTOP) return false; for (const [d, c, h, v0, sp, top] of GAPS) if (d === side && arch(s, v + 0.3, c, h, v0, sp, top)) return false;   /* (the course a sill lies in is cut down to it) */
+ 
   if (side === 'N' && v > 19.4 + Math.abs(s + 2.2) * 0.9 && s < 1.9 && s > -4.2) return false;   /* the north wall's head has fallen in */
   return true; };
 const put = (side, s0, s1, d0, d1) => (side === 'E' ? [d0, d1, s0, s1] : side === 'W' ? [-d1, -d0, s0, s1] : side === 'S' ? [s0, s1, d0, d1] : [s0, s1, -d1, -d0]);
 function stoneAt(M, R, y, inner) {
   const high = H.lake + 1.2, k = R();
-  if (y < high - 3) M.ink(INK.deep, SURF.block, 0.12); else if (y < high - 0.2) M.ink(k < 0.35 ? 0x40503a : INK.weed, SURF.block, 0.16); else if (y < high + 0.9) M.ink(INK.wet, SURF.ruin, 0.12); else M.ink(inner ? INK.inside : k < 0.3 ? INK.dry2 : k < 0.42 ? INK.pale : INK.dry, SURF.ruin, 0.1);
+  if (y < high - 3) M.ink(INK.deep, SURF.block, 0.12); else if (y < high - 0.2) M.ink(k < 0.35 ? 0x3a4433 : INK.weed, SURF.block, 0.16); else if (y < high + 0.9) M.ink(INK.wet, SURF.ruin, 0.12); else M.ink(inner ? INK.inside : k < 0.3 ? INK.dry2 : k < 0.42 ? INK.pale : INK.dry, SURF.ruin, 0.1);
 }
 function walls(M, zone, R, fine) {
   const step = fine ? CH : CH * 3, foot = -7.5;
@@ -135,21 +137,22 @@ function climb(M, zone, R) {
   stair(M, zone, R, 2.65, -0.7, L, IN, 1.8, 3.9); shelf(M, zone, R, -4.3, -2.65, 0.9, IN, 4.4);
   /* out at the west window, and up along the face */
   const F0 = -OUT - CORNICE, F1 = -OUT; shelf(M, zone, R, F1 - 0.05, -4.25, 1.85, 3.65, 4.9);
-  shelf(M, zone, R, F0, F1, 1.5, 4.4, 4.9); shelf(M, zone, R, F0, F1, -1.0, 0.0, 6.6); shelf(M, zone, R, F0, F1, -4.0, -1.0, 8.35); corbels(M, R, 'W', 1.5, 4.4, 4.9); corbels(M, R, 'W', -1, 0, 6.6); corbels(M, R, 'W', -4, -1, 8.35);
+  shelf(M, zone, R, F0, F1, 1.5, 4.4, 4.9); shelf(M, zone, R, F0, F1, -1.5, 0.1, 6.6); shelf(M, zone, R, F0, F1, -4.0, -1.5, 8.35); corbels(M, R, 'W', 1.5, 4.4, 4.9); corbels(M, R, 'W', -1.5, 0.1, 6.6); corbels(M, R, 'W', -4, -1.5, 8.35);
   shelf(M, zone, R, F1 - 0.05, -4.25, -3.65, -1.85, 8.6); shelf(M, zone, R, -4.3, -2.65, -4.3, -1.2, 8.5);
   /* north, up, a gap; the east side; a pull up to the ringers' floor */
   stair(M, zone, R, -2.65, 0.6, -4.3, -L, 8.5, 10.6); shelf(M, zone, R, L, IN, -4.3, 0.55, 11);
   shelf(M, zone, R, -4.3, 4.3, 0.6, 4.3, 13); for (const u of [-2.6, 0, 2.6]) { M.ink(INK.wood, SURF.wood, 0.1); blk(M, u - 0.14, u + 0.14, 12.2, 12.6, 0.6, 4.3); }
   /* out at the south window, round the corner over the open lake, and up the west face again, higher */
   const G0 = OUT, G1 = OUT + CORNICE; shelf(M, zone, R, -3.9, -2.1, 4.25, G0 + 0.05, 13.3); shelf(M, zone, R, -OUT - CORNICE, -1.4, G0, G1, 13.3); corbels(M, R, 'S', -OUT, -1.4, 13.3);
-  shelf(M, zone, R, F0, F1, 2.4, G0, 13.3); corbels(M, R, 'W', 2.4, 5.4, 13.3); shelf(M, zone, R, F0, F1, -0.9, 0.3, 15.1); corbels(M, R, 'W', -0.9, 0.3, 15.1); shelf(M, zone, R, F0, F1, -4.0, -0.9, 17.1); corbels(M, R, 'W', -4, -0.9, 17.1);
+  shelf(M, zone, R, F0, F1, 1.9, G0, 13.3); corbels(M, R, 'W', 1.9, 5.4, 13.3); shelf(M, zone, R, F0, F1, -1.4, 0.4, 15.1); corbels(M, R, 'W', -1.4, 0.4, 15.1); shelf(M, zone, R, F0, F1, -4.0, -1.4, 17.1); corbels(M, R, 'W', -4, -1.4, 17.1);
   shelf(M, zone, R, F1 - 0.05, -4.25, -3.65, -1.85, 17.5); shelf(M, zone, R, -4.3, -2.65, -4.3, -1.2, 17.4);
   /* north, up, whole; the east side, broken in the middle; the south side by pulls; and the last stair to the belfry */
-  stair(M, zone, R, -2.65, 2.65, -4.3, -L, 17.4, 20.2); shelf(M, zone, R, L, IN, -4.3, -0.6, 20.2); shelf(M, zone, R, L, IN, 2.1, IN, 20.2);
+  stair(M, zone, R, -2.65, 2.65, -4.3, -L, 17.4, 20.2); shelf(M, zone, R, L, IN, -4.3, -0.6, 20.2); shelf(M, zone, R, L, IN, 1.5, IN, 20.2);
+  shelf(M, zone, R, -2.4, 1.9, 2.95, IN, 19.7);   /* under the pulls: what a slip there comes down on */
   shelf(M, zone, R, 0.3, 1.9, L, IN, 22.1); shelf(M, zone, R, -2.4, -0.7, L, IN, 23.9); shelf(M, zone, R, -4.3, -2.65, 0.7, IN, 24.2);
   stair(M, zone, R, -4.3, -2.65, 0.7, -2.7, 24.2, TOP, 'w');
   /* the belfry's floor, open over the hatch */
-  shelf(M, zone, R, -OUT, OUT, -OUT, -2.7, TOP, { th: 0.5 }); shelf(M, zone, R, -2.6, OUT, -2.7, 2.55, TOP, { th: 0.5 }); shelf(M, zone, R, 0.7, OUT, 2.55, OUT, TOP, { th: 0.5 }); shelf(M, zone, R, -OUT, -4.35, -2.7, OUT, TOP, { th: 0.5 }); shelf(M, zone, R, -4.35, 0.7, 4.35, OUT, TOP, { th: 0.5 });
+  shelf(M, zone, R, -OUT, OUT, -OUT, -2.7, TOP, { th: 0.5 }); shelf(M, zone, R, -2.6, OUT, -2.7, 2.55, TOP, { th: 0.5 }); shelf(M, zone, R, 2.1, OUT, 2.55, OUT, TOP, { th: 0.5 }); shelf(M, zone, R, -OUT, -4.35, -2.7, OUT, TOP, { th: 0.5 }); shelf(M, zone, R, -4.35, 2.1, 4.35, OUT, TOP, { th: 0.5 });
 }
 
 /* ---- the belfry: four piers, two of its arches, the stump of the spire's own cap over the north-west, and a bell that has not fallen */
@@ -194,13 +197,39 @@ function bridge(M, zone, R, fine) {
   for (let v = -8; v < at(25.8) - 0.8; v += fine ? 1 : 6) { const g = smooth(6, -6, v) * 0.7, h = fine ? 1 : 6, j = fine ? R.range(-0.05, 0.05) : 0, t = Math.min(at(25.8) - 0.75, v + h); stoneAt(M, R, W(25.8, v, 0)[1]); blk(M, 24 - g - j, 27.6 + g + j, v, t, a + 0.1 - g, b - 0.1 + g); if (zone) solid(zone, 24 - g, 27.6 + g, v, t, a + 0.1 - g, b - 0.1 + g); }
 }
 
-/* ---- the town: roofs and walls round the foot, all under the lowest water, and two ruins that break it. Drawn only: nobody goes down there */
+/* ---- the town: roofs and walls round the foot, all under the lowest water, drawn only, for nobody goes down there; and three ruins that break it */
 const ROOFS = [[-17, 9, 0.3, 5, 3.4, 4.6], [-13, -14, 1.3, 5.5, 3.2, 4.2], [8, 17, -0.2, 4.6, 3.1, 4.4], [2, -21, 0.1, 6, 3.6, 4.8], [22, -14, 0.9, 5, 3.2, 4.4], [19, 24, 1.8, 4.4, 3, 4], [-30, -3, 1.6, 5.2, 3.3, 4.6], [38, 9, 0.5, 5, 3, 3.8], [-8, 31, 1.1, 5.4, 3.4, 4.2], [36, -26, 0.2, 4.8, 3.2, 4]];
 /* u, w, yaw, and its walls: [from x, from z, to x, to z, how high at the one end over the middle water, at the other] */
 const STUMPS = [[-24, 20, 0.5, [[-3.4, -2.6, 3.4, -2.6, 3.6, 2.2], [-3.4, -2.6, -3.4, 2.8, 3.6, 1.7]]], [13, -33, 1.2, [[-2.6, -2.6, 2.6, -2.6, 6.4, 7.6], [2.6, -2.6, 2.6, 2.6, 7.6, 3.4], [-2.6, -2.6, -2.6, 0.4, 6.4, 4.4]]], [-31, -18, 0.2, [[-3, 0, 3.6, 0, 1.6, 2.6]]]];
-function town(M, zone, R, fine) {
-  const flat = (u, w) => { const p = W(u, 0, w); return [X + (u * C + w * D), Z + (-u * D + w * C)]; };
-  for (const [u, w, yaw, hx, hz, h] of ROOFS) { const [x, z] = flat(u, w), y0 = Math.min(heightAt(x, z), H.lake - 7.5), y = Math.min(y0 + h, H.lake - 4.6); M.ink(0x434b48, SURF.block, 0.15).box(x, (y0 + y) / 2 - 0.6, z, hx, (y - y0) / 2 + 0.6, hz, YAW + yaw, 0.6); M.ink(R() < 0.5 ? 0x4b3a33 : 0x3f3f42, SURF.thatch, 0.12).roof(x, y, z, hx + 0.5, hz + 0.4, Math.min(2.6, H.lake - 1.9 - y), YAW + yaw, 0x434b48); }
+const flat = (u, w) => [X + (u * C + w * D), Z + (-u * D + w * C)];
+function drowned(g) {
+  const M = new Mesher(38095), R = rng('ironhaven:spire:town');
+  for (const [u, w, yaw, hx, hz, h] of ROOFS) {
+    const [x, z] = flat(u, w), y0 = heightAt(x, z), y = Math.min(y0 + h, H.lake - 4.4), a = YAW + yaw, c = Math.cos(a), n = Math.sin(a), at = (p, q) => [x + p * c + q * n, z - p * n + q * c], rise = Math.min(2.6, H.lake - 1.7 - y);
+    M.ink(0x8f938c, 0, 0.2).box(x, (y0 + y) / 2, z, hx, (y - y0) / 2, hz, a, 0.5, 2);
+    /* the roof, by courses, with holes in it: the dark of the house shows through */
+    M.ink(0x23282a, 0, 0).box(x, y + 0.02, z, hx, 0.02, hz, a, 1, 2);
+    const nu = 7, nv = 4; for (const sd of [-1, 1]) for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { if (R() < 0.2) continue; const p = (I, J) => { const q = at(-hx - 0.4 + (2 * hx + 0.8) * I / nu, sd * (hz + 0.4) * (1 - J / nv)); return [q[0], y - 0.1 + rise * J / nv, q[1]]; }; M.ink(R() < 0.5 ? 0x8a6a55 : 0x6a5f4f, 0, 0.25); const Q = [p(i + 0.03, j), p(i + 0.97, j), p(i + 0.97, j + 0.94), p(i + 0.03, j + 0.94)]; if (sd > 0) M.quad(...Q); else M.quad(Q[1], Q[0], Q[3], Q[2]); }
+  }
+  /* a street between them, and a square before the tower's door with a well in it */
+  for (let i = 0; i < 26; i++) { const u = -34 + i * 2.9, w = 3 + Math.sin(i * 0.35) * 3.5; if (Math.abs(u) < 8) continue; const [x, z] = flat(u, w); M.ink(R() < 0.5 ? 0x9a978a : 0x83827a, 0, 0.2).box(x, heightAt(x, z) + 0.1, z, 1.35, 0.1, 2.1, YAW + R.range(-0.1, 0.1), 1, 2); }
+  { const [x, z] = flat(12, 9); M.ink(0xb0ada0, 0, 0.1).drum(x, heightAt(x, z), z, 1.5, 1.5, 1.1, 10); }
+  const mesh = M.mesh('ironhaven:spire:town'), geo = mesh.geometry;
+  /* The lake's sheet is opaque over deep water (render/water.js reads its depth off the land, and nothing else), so what lies in it is laid
+     over the sheet: dim, the water's own colour, seen by whoever looks steeply down and not at all from the shore. Its depth is laid first, so
+     that a wall behind a wall is not seen through it */
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uSunDir: U.uSunDir, uSunColor: U.uSunColor, uSkyColor: U.uSkyColor, uTop: { value: H.lake } },
+    vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vP; uniform float uTime; void main(){ vC = color; vN = normal; vP = position; vec3 p = position; p.x += sin(uTime * 0.9 + position.z * 0.7 + position.y) * 0.06; p.z += cos(uTime * 0.8 + position.x * 0.6) * 0.06; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'varying vec3 vC, vN, vP; uniform vec3 uSunDir, uSunColor, uSkyColor; uniform float uTop, uTime; void main(){ vec3 V = cameraPosition - vP; float d = length(V); V /= d; float under = clamp((uTop - vP.y) / 9.5, 0.0, 1.0); vec3 lit = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.5 * (0.45 + 0.55 * max(dot(normalize(vN), uSunDir), 0.0)); float ca = 0.9 + 0.1 * sin(vP.x * 1.7 + uTime) * sin(vP.z * 1.9 - uTime * 0.8); vec3 col = vC * vec3(0.3, 0.62, 0.66) * lit * ca * mix(1.0, 0.45, under); float a = 0.5 * smoothstep(0.16, 0.62, V.y) * (1.0 - 0.55 * under) * (1.0 - smoothstep(60.0, 95.0, d)); if (a < 0.004) discard; gl_FragColor = vec4(col, a); }' });
+  const first = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.FrontSide }));
+  for (const [m, o] of [[first, 5.4], [mesh, 5.5]]) { m.renderOrder = o; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; }
+  mesh.material = mat; first.name = 'ironhaven:spire:town:depth'; mat.depthFunc = THREE.LessEqualDepth;
+  const both = new THREE.Group(); both.name = 'ironhaven:spire:town'; both.add(first, mesh);
+  /* drawn only near: an LOD with nothing beyond */
+  const lod = new THREE.LOD(); lod.position.set(X, H.lake, Z); both.position.set(-X, -H.lake, -Z); lod.addLevel(both, 0); lod.addLevel(new THREE.Object3D(), 100); g.add(lod); lod.updateMatrixWorld(true); return both;
+}
+/* the walls that still break the water */
+function stumps(M, zone, R, fine) {
   for (const [u, w, yaw, W4] of STUMPS) {
     const [x, z] = flat(u, w), a = YAW + yaw, c = Math.cos(a), n = Math.sin(a), at = (p, q) => [x + p * c + q * n, z - p * n + q * c], y0 = heightAt(x, z) - 1;
     for (const [px, pz, qx, qz, h0, h1] of W4) { const L = Math.hypot(qx - px, qz - pz), k = fine ? Math.round(L / 0.95) : 2, wy = a + Math.atan2(-(qz - pz), qx - px);
@@ -212,12 +241,12 @@ function town(M, zone, R, fine) {
 export const SPIRE_PART = {
   id: 'spire', order: 18,
   build(g, zone) {
-    const make = (fine) => { const M = new Mesher(fine ? 38091 : 38092), R = rng('ironhaven:spire'), z = fine ? zone : null; M.surfAt = (p, s) => (s === SURF.ruin || s === SURF.block ? s + 0.45 * smooth(H.lake + 6, H.lake + 0.5, p.y) : s); walls(M, z, R, fine); dress(M, z, R, fine); if (fine) climb(M, zone, R); belfry(M, z, R, fine); bridge(M, z, R, fine); town(M, z, R, fine); return M.mesh('ironhaven:spire:' + (fine ? 'near' : 'far')); };
+    const make = (fine) => { const M = new Mesher(fine ? 38091 : 38092), R = rng('ironhaven:spire'), z = fine ? zone : null; M.surfAt = (p, s) => (s === SURF.ruin || s === SURF.block ? s + 0.45 * smooth(H.lake + 6, H.lake + 0.5, p.y) : s); walls(M, z, R, fine); dress(M, z, R, fine); if (fine) climb(M, zone, R); belfry(M, z, R, fine); bridge(M, z, R, fine); stumps(M, z, R, fine); return M.mesh('ironhaven:spire:' + (fine ? 'near' : 'far')); };
     const lod = nearFar(g, 'ironhaven:spire', [X, H.lake + 14, Z], make(true), make(false), 170);
     /* one who swims at the rubble is let out onto it at any water */
     zone.landings = [...(zone.landings || []), { x: W(9, 0, -2.7)[0], z: W(9, 0, -2.7)[2], r: 9 }];
     const [sx, sy, sz] = SPIRE.stone, Q = earnStone({ id: 'stone:spire', zone: 'ironhaven', x: sx, z: sz, y: sy, yaw: YAW + Math.PI / 2, move: 'uisce:sprint', parent: g, when: () => Spire.gathered(), then: () => Spire.woke() });
-    rope(g, zone);
+    rope(g, zone); drowned(g);
     Spire.lay(g, SPIRE, W, Q); return { lod, stone: Q };
   },
   jumps({ facing, leaper }) {

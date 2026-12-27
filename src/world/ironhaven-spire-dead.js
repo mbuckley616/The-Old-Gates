@@ -5,8 +5,8 @@
    of the water, looking up. They cannot climb. All `N` of them are there when you stand at the stone, and that is what it waited for.
    THE WATER. Go into it among them and they come, a little faster than an easy stroke and slower than a hard one, and take hold
    (`HANDS`). Under the tower's walls they never take the last fifth of you: a fall costs you the climb, not the game. Out in the open they can.
-   THE RUN, from the stone until you are ashore. Two sorts, and every body is used again and again: those BEHIND, which break the water
-   where you have just been, nearer the slower you go; and those AHEAD, each a ring on the water for `RUN.warn` seconds before it is
+   THE RUN, from the stone until you are ashore. Two sorts, every body is used again and again: those BESIDE AND BEHIND, which
+   break the water just out of reach on either hand and where you have just been; and those AHEAD, each a ring on the water for `RUN.warn` seconds before it is
    there, never in a wall: there is always a way between. One that has you takes a little and most of your pace. They leave you a tenth.
    The stone's gift feeds the ice until you are ashore, and a fall onto it does no harm.
    ASHORE they sink, and the world remembers it (`spire:quiet`): they do not come again. Every number is a first guess.
@@ -20,9 +20,9 @@ import { buildDead, FAR } from '../actors/dead.js';
 import { Zones } from './collide.js';
 import { H, tideAt, lakeD } from './ironhaven.js';
 
-export const N = 26, HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 16, near: 0.2 }, RUN = { warn: 0.95, ahead: [15, 21], wide: 5.5, every: 0.42, harm: 0.07, slow: 0.4, leaves: 0.1, chase: 15, grace: 1.3 };
+export const N = 26, HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 16, near: 0.2 }, RUN = { warn: 0.95, ahead: [15, 21], wide: 5.5, every: 0.42, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 1.3 };
 const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), R = rng('ironhaven:spire:dead');
-let P = null, W = null, stone = null, group = null, list = [], peak = 0, had = 0, next = 0, cry = 0, ran = 0, mode = 'still', seen = 0;
+let P = null, W = null, stone = null, group = null, list = [], peak = 0, had = 0, next = 0, cry = 0, side = 0, ran = 0, mode = 'still';
 
 const water = () => tideAt(G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9);
 /* a ring on the water, and what is thrown up */
@@ -36,8 +36,8 @@ function homeOf(i) {
 }
 function make(i) {
   const rig = buildDead({ fam: i % 3 === 2 ? 'grave' : 'gate', n: (i * 3 + (i >> 2)) % 4 }), h = homeOf(i); rig.mesh.castShadow = rig.farMesh.castShadow = false; rig.root.visible = false; group.add(rig.root);
-  rig.mesh.material.userData.tint.value.setRGB(0.62, 0.78, 0.74);   /* long in the lake */
-  return { i, rig, x: h[0], z: h[1], home: h, y: 0, up: 0, want: 0, pace: 1, wait: 0, yaw: R() * TAU, ph: R() * 20, k: 0.7 + R() * 0.6, low: R() * 0.32, ahead: false, laid: 0, far: null };
+  rig.mesh.material.userData.tint.value.setRGB(0.78, 0.98, 0.93);   /* long in the lake */
+  return { i, rig, x: h[0], z: h[1], home: h, y: 0, up: 0, want: 0, pace: 1, wait: 0, yaw: R() * TAU, ph: R() * 20, k: 0.7 + R() * 0.6, low: R() * 0.32, ahead: false, flank: false, stay: 0, laid: 0, far: null };
 }
 const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));
 /* the look of one: treading water, its head thrown back at whoever is over it, its arms up out of it */
@@ -52,8 +52,9 @@ function pose(b, dt, p, mad) {
   for (const s of ['R', 'L']) { turn(B['thigh' + s], 0.2 + 0.3 * (s === 'R' ? a : -a), 0, 0); turn(B['shin' + s], -0.5, 0, 0); }
 }
 function place(b, y, dt) {
-  const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; b.y = lerp(y - 3.3, y - 1.18 - b.low + 0.06 * Math.sin(b.ph * 1.1), smooth(0, 1, b.up)); r.position.set(b.x, b.y, b.z); r.rotation.y = b.yaw;
-  G.cam.c.getWorldPosition(_w); const far = _w.distanceTo(r.position) > FAR + (b.far ? -1.5 : 1.5); if (far !== b.far) { b.far = far; b.rig.farMesh.visible = far; b.rig.mesh.visible = !far; }
+  const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; b.y = lerp(y - 3.3, y - 1.18 - b.low + (mode === 'run' ? 0.42 : 0) + 0.06 * Math.sin(b.ph * 1.1), smooth(0, 1, b.up)); r.position.set(b.x, b.y, b.z); r.rotation.y = b.yaw;
+  G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off < 30 && Math.random() < dt * 7) ring(b.x, b.z, 0.32, 5);   /* the water broken round it */
+  const far = off > FAR + (b.far ? -1.5 : 1.5); if (far !== b.far) { b.far = far; b.rig.farMesh.visible = far; b.rig.mesh.visible = !far; }
 }
 /* a hand on you: a little of your health, and never more than it may */
 function grip(p, share, leaves, b) {
@@ -65,7 +66,7 @@ const surface = (b, x, z, wait, pace, ahead) => { b.x = x; b.z = z; b.up = 0; b.
 export const Spire = {
   get list() { return list; }, get mode() { return mode; }, get peak() { return peak; }, get up() { let n = 0; for (const b of list) if (b.up > 0.6) n++; return n; },
   lay(g, spire, frame, st) { P = spire; W = frame; stone = st; group = new THREE.Group(); group.name = 'ironhaven:spire:dead'; g.add(group); G.Spire = this; G.on('started', () => this.still()); },
-  still() { for (const b of list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.ahead = false; b.wait = 0; } peak = 0; mode = 'still'; ran = 0; seen = 0; this.rope?.(); },
+  still() { for (const b of list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.ahead = false; b.wait = 0; } peak = 0; mode = 'still'; ran = 0; this.rope?.(); },
   gathered() { return flag('spire:quiet') || (peak >= 1 && this.up >= N * 0.7); },
   woke() { mode = 'woken'; ran = 0; for (const b of list) { b.k *= 1.2; } say('undead_groan', G.player.pos, 1); },
   update(dt) {
@@ -99,18 +100,20 @@ export const Spire = {
     if (p.icy) p.mp = p.mpMax; if (!p.grounded && d > 6) p.softFall = true;
     const shore = lakeD(p.pos.x, p.pos.z); if (shore > -9 || (p.grounded && !p.icy && p.pos.y > y - 0.6 && d > 45)) { setFlag('spire:quiet'); setFlag('spire:up', false); mode = 'ashore'; for (const b of list) { b.want = 0; b.ahead = false; b.wait = R() * 1.6; } say('undead_groan', _v.set(p.pos.x - fx * 14, y, p.pos.z - fz * 14), 0.7); G.emit('save'); return; }
     if (list.length < N) list.push(make(list.length));
-    const swims = p.wet > 0.7 && !p.icy; next -= dt;
+    const swims = p.wet > 0.7 && !p.icy; next -= dt; side -= dt;
     for (const b of list) {
       const ox = b.x - p.pos.x, oz = b.z - p.pos.z, along = ox * fx + oz * fz, off = Math.hypot(ox, oz);
-      if (low && b.up < 0.05 && b.wait <= 0 || (low && (off > 26 || (b.ahead && along < -5)) && b.wait <= 0)) {   /* used again: ahead of you, or in your wake */
-        if (b.i % 5 < 2 && sp > 5 && next <= 0 && shore < -24) { next = RUN.every; const f = lerp(...RUN.ahead, R()), s = (R() < 0.4 ? R.range(-1.4, 1.4) : R.range(-RUN.wide, RUN.wide)), x = p.pos.x + fx * f - fz * s, z = p.pos.z + fz * f + fx * s; if (lakeD(x, z) < -16) { surface(b, x, z, RUN.warn, 4.5, true); continue; } }
-        else if (b.i % 5 >= 2) { const back = lerp(1.6, 3.6, clamp(sp / 12, 0, 1)) + R() * 5, s = R.range(-1, 1) * (1.2 + back * 0.6); surface(b, p.pos.x - fx * back - fz * s, p.pos.z - fz * back + fx * s, R() * 0.35, 5.5, false); b.stay = 0.7 + R() * 0.8; continue; }
+      if (low && b.up < 0.05 && b.wait <= 0 || (low && (off > 30 || ((b.ahead || b.flank) && along < -7)) && b.wait <= 0)) {   /* used again: ahead of you, or in your wake */
+        const sort = b.i % 5, put = (f, s) => [p.pos.x + fx * f - fz * s, p.pos.z + fz * f + fx * s];
+        if (sort < 2) { if (sp > 5 && next <= 0 && shore < -24) { const f = lerp(...RUN.ahead, R()), s = R() < 0.4 ? R.range(-1.4, 1.4) : R.range(-RUN.wide, RUN.wide), [x, z] = put(f, s); if (lakeD(x, z) < -16) { next = RUN.every; surface(b, x, z, RUN.warn, 4.5, true); continue; } } }
+        else if (sort < 4) { if (sp > 5 && side <= 0 && shore < -16) { side = 0.16; const f = 7 + sp * 0.55 + R() * 8, s = (R() < 0.5 ? -1 : 1) * (2.7 + R() * R() * 6), [x, z] = put(f, s); if (lakeD(x, z) < -9) { surface(b, x, z, 0.12 + R() * 0.3, 5, false); b.stay = 9; b.flank = true; continue; } } }
+        else { const back = lerp(1.6, 3.6, clamp(sp / 12, 0, 1)) + R() * 4, [x, z] = put(-back, R.range(-1, 1) * (1.2 + back * 0.5)); surface(b, x, z, R() * 0.3, 5.5, false); b.stay = 0.8 + R() * 0.8; b.flank = false; continue; }
       }
-      if (b.wait > 0) { const w = b.wait; b.wait -= dt; if (b.ahead && Math.floor(w * 4) !== Math.floor(b.wait * 4)) ring(b.x, b.z, 0.55 + (RUN.warn - b.wait) * 0.5, 9); if (b.wait > 0) { b.up = 0; place(b, y, dt); continue; } spray(b.x, b.z, b.ahead ? 14 : 9, 4); say('step_water', _v.set(b.x, y, b.z), b.ahead ? 0.9 : 0.6); }
+      if (b.wait > 0) { const w = b.wait; b.wait -= dt; if (b.ahead && Math.floor(w * 4) !== Math.floor(b.wait * 4)) ring(b.x, b.z, 0.55 + (RUN.warn - b.wait) * 0.5, 9); if (b.wait > 0) { b.up = 0; place(b, y, dt); continue; } spray(b.x, b.z, b.ahead ? 26 : 18, 4.6); say('step_water', _v.set(b.x, y, b.z), b.ahead ? 0.9 : 0.6); }
       if (b.want === 1 && !b.ahead && b.up >= 1 && !swims) { b.stay = (b.stay || 0.8) - dt; if (b.stay <= 0) b.want = 0; }
       b.up = clamp(b.up + dt * (b.want ? b.pace : -2.4), 0, 1);
       if ((swims || sp < 4) && low) { const m = Math.min(off, 3.4 * dt); if (off > 0.8) { b.x -= ox / off * m; b.z -= oz / off * m; } }
-      else if (!b.ahead && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
+      else if (!b.ahead && !b.flank && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
       if (b.up > 0.55 && low && off < (b.ahead ? 1.15 : HANDS.reach) && G.t - had > RUN.grace && ran > 1) { grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
       pose(b, dt, p.pos, true); place(b, y, dt);
     }
