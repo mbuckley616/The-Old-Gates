@@ -71,7 +71,7 @@ export const Spire = {
   woke() { mode = 'woken'; ran = 0; for (const b of list) { b.k *= 1.2; } say('undead_groan', G.player.pos, 1); },
   update(dt) {
     const p = G.player; if (!(dt > 0) || !p || !P || G.zone !== 'ironhaven') return; const dx = p.pos.x - P.x, dz = p.pos.z - P.z, d = Math.hypot(dx, dz);
-    if (d > 330) { if (mode !== 'still') this.still(); return; }
+    if (d > (mode === 'run' || mode === 'ashore' ? 900 : 330)) {   /* (the long way down the lake is a run of 400 m) */ if (mode !== 'still') this.still(); return; }
     const y = water(), quiet = !!flag('spire:quiet'), owned = hasMove('uisce', 'sprint'), swims = p.wet > 0.7 && !p.icy;
     if (quiet) { this.sinkAll(dt, y, p); return; }
     /* how many there should be: by the highest you have been, for as long as you are about the place */

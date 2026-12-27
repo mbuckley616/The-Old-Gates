@@ -10,7 +10,7 @@
    THE WAY UP, no power needed (a jump, a pull): the fallen wall's rubble out of the water and in at the breach; round the inside, S then W;
    out of a window and up along the west face; in, over the north side; the ringers' floor, half way, where a rope is let down
    (a fall after that costs the rope's climb and no more); out again and round the corner over the open lake; in; and up through the belfry's hatch.
-   A fall is never more than a floor's height, or it is into the lake.
+   A fall is onto the floor below, and costs a third of a new character at the most, or it is into the lake.
    What gathers in the water is `ironhaven-spire-dead.js`. THE SHORE OPPOSITE, `SPIRE.camp`, is left empty for the sitters */
 import { G, say } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
@@ -173,6 +173,7 @@ function belfry(M, zone, R, fine) {
     const wedge = (P, Q, P2, Q2) => { const k = 0.8, m = (p) => [p[0] * k, p[1] * k]; M.ink(R() < 0.25 ? INK.dry2 : i % 5 === 4 ? INK.pale : INK.dry, SURF.block, 0.1); hex(M, [W(P[0], va, P[1]), W(Q[0], va, Q[1]), W(Q2[0], vb, Q2[1]), W(P2[0], vb, P2[1]), W(m(P)[0], va, m(P)[1]), W(m(Q)[0], va, m(Q)[1]), W(m(Q2)[0], vb, m(Q2)[1]), W(m(P2)[0], vb, m(P2)[1])], 0.95); };
     const e = Math.min(1, torn + R.range(-0.08, 0.08)) * 2 - 1;   /* how far along each side it still stands */
     wedge([ra * e, -ra], [-ra, -ra], [rb * e, -rb], [-rb, -rb]); wedge([-ra, -ra], [-ra, ra * e], [-rb, -rb], [-rb, rb * e]);
+    if (zone && i % 3 === 0) { const vt = Math.min(hi, va + (hi - 34.4) * 3 / cap), r = ra * 0.93, x = Math.max(-ra + 0.5, r * Math.min(1, torn) * 2 - r); solid(zone, -ra, x, va, vt, -ra, -ra * 0.8); solid(zone, -ra, -ra * 0.8, va, vt, -ra, x); }
     if (t0 > 0.62) { wedge([ra, ra * (e - 1.4)], [ra, -ra], [rb, rb * (e - 1.4)], [rb, -rb]); wedge([-ra, ra], [ra * (e - 1.6), ra], [-rb, rb], [rb * (e - 1.6), rb]); } }
   if (!fine) return;
   /* the bell's beam, and the bell */
