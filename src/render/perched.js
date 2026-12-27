@@ -55,7 +55,9 @@ function fly(f, b, dt, tx, ty, tz, v, t) {
   b.beat = (b.beat || 0) + dt * f.beat * 6.283 * (b.t < 1.6 ? 1.5 : 1); o.tuck = b.spread; o.step = o.stride = o.turn = 0; o.roll = b.roll;
   f.fowl.set(b.i, b.x, b.y, b.z, b.yaw, clamp(b.vy * 0.06, -0.35, 0.7), f.size, Math.sin(b.beat) * b.work + 0.12, b.spread, o);
 }
-export function tickPerched(dt, camera, p, zone, open) {
+/* asked each frame by the region's life (render/life.js), which does not import this: only the Coast has such birds so far, and a start does not wait for its files */
+G.perched = tickPerched;
+function tickPerched(dt, camera, p, zone, open) {
   if (!FLOCKS.length || !(dt > 0)) return; const e = camera.position, t = G.t || 0;
   for (const f of FLOCKS) {
     const on = open && zone === f.region && (!f.when || f.when()), far = on ? Math.hypot(f.c[0] - e.x, f.c[1] - e.y, f.c[2] - e.z) - f.reach : 1e9;
