@@ -190,7 +190,7 @@ export const Sail = {
     const z = z1 > 1.6 && z1 < 6 ? 1.6 : z1 > -10.5 && z1 < -7 ? -7 : z1, t = z / L, x = s * Math.max(0.5, half(t) - 1.35), y = d.body.groundAt(x, z, 8); if (y < 1 || y > 6) return;
     const run = Math.hypot(l.x - x, l.z - z), over = end ? 1 - Math.abs(L - Math.abs(z)) / Math.max(1.5, Math.abs(l.z - z)) : 1 - Math.abs(half(t) - Math.abs(x)) / Math.max(1.5, Math.abs(l.x - x)); let T = 0.7, vy = 0;
     for (; T < 1.5; T += 0.05) { vy = (y - l.y + 12 * T * T) / T; const at = T * Math.min(over + 0.06, 1), to = T * Math.max(over - 0.08, 0); if (Math.min(l.y + vy * at - 12 * at * at, l.y + vy * to - 12 * to * to) > railY(t) + 0.3) break; }
-    if (run / T > 15) return; if (G.schools) G.schools.icy(false); this.leap = { x, y, z, t: 0, end: G.t + T }; p.vel.y = vy; p.grounded = false; p.airT = 0; p.leaping = true; p.leapK = 0.35; p.stilled = false; p.softFall = true; p.yaw = Math.atan2(-p.vel.x, -p.vel.z); say('jump', p.pos, 1); this.dash(p.pos.x, p.pos.z, 0.25);
+    if (run / T > 15) return; if (G.schools) G.schools.icy(false); this.leap = { x, y, z, t: 0, end: G.t + T }; p.vel.y = vy; p.grounded = false; p.airT = 0; p.softFall = true; p.yaw = Math.atan2(-p.vel.x, -p.vel.z); say('jump', p.pos, 1); this.dash(p.pos.x, p.pos.z, 0.25);
   },
   climbed() { const p = G.player; if (p.boarding && p.mode !== 'mantle') { p.boarding = null; p.deck = this.ship.deck; p.deckK = 1; } },
 
