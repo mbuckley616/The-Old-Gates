@@ -947,6 +947,21 @@ try {
   t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
     ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
 
+  // the Clearing Light's flare (Session 3821): one it burned is burned again, harder each time, three times at the most; got out of, it is spent; and in the first act, whose road goes through a room of one, it burns once as it did
+  const fed = await page.evaluate(async () => {
+    const { MOVES } = await import('./src/actors/sentinel.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    for (const how of ['stays', 'leaves', 'act']) {
+      G.jump('sentinel'); G.noDraw = true; G.run(30, 1 / 30); const p = G.player, f = G.foes.find((o) => o.type === 'sentinel'), s = f.sn; p.hp = p.hpMax = 900; if (how === 'act') (G.S.w.flags = G.S.w.flags || {}).act = true;
+      f.aggro(); f.act = null; G.go(f.pos.x, f.pos.z + 2, 0); G.run(2, 1 / 60); f.act = null; s.blinkT = s.beamT = s.brandT = 1e9; s.novaT = -9; f.cool = 0; f.aiT = 1; s.pressed = 0;
+      let n = 0, hp = p.hp, last = null; const lost = [], names = [];
+      while (n++ < 420 && names.length < 6) { p.pos.x = f.pos.x; p.pos.z = f.pos.z + (how === 'leaves' && names.length ? 7 : 2); G.step(1 / 60); if (f.act !== last) { last = f.act; if (last) names.push(last.def.name); else if (names.length) break; } if (p.hp < hp - 1) { lost.push(Math.round(hp - p.hp)); } hp = p.hp; }
+      out[how] = [names.join(), lost]; delete G.S.w.flags.act;
+    }
+    out.at = MOVES.echo.at; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the Clearing Light’s flare burns again, and harder, whoever it burned and who stayed, three times and no more; one who got out is not followed by it; and in the first act it burns once',
+    fed.stays[0] === 'sn_nova,sn_echo,sn_echo' && fed.stays[1].length === 3 && fed.stays[1][2] > fed.stays[1][0] * 1.5 && fed.leaves[1].length === 0 && fed.leaves[0] === 'sn_nova' && fed.act[0] === 'sn_nova' && fed.at >= 0.8, JSON.stringify(fed));
+
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
     const { TOWER, towerAt } = await import('/src/world/roundtower.js'), { MOVES } = await import('/src/game/moves.js'), { strike } = await import('/src/game/combat.js'), was = G.noDraw, out = {}, of = (i) => G.foes.find((f) => f.id === 'roundtower:' + i), p = () => G.player; G.noDraw = true;

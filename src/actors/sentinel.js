@@ -25,7 +25,10 @@
 //   - BLINKS when you close: it crosses its arms and bows, the rings fold in on the light for half a second, a thread of light runs to where it
 //     will stand, and it is there, spent for a second with its rings slack. Run it down.
 //   - answers one who has closed while the blink is spent with a FLARE: its arms go out and rise, the rings stack level and spin up, a ring
-//     fills on the floor round it, and it burns. Step out and come back: it is slack for longer after.
+//     fills on the floor round it, and it burns. Step out and come back: it is slack for longer after. But whoever it burned has
+//     FED it (Session 3821): it is not spent, its arms do not come down, and it burns again from where it hangs, sooner and
+//     harder; and a third time, if they are still there. Arms down is over; arms up is not. (One who only clicked stood in the
+//     flare, took the one light burn and had the opening after it all the same, and won four fights in ten.)
 //   - answers one who stands still with a BEAM: both arms thrust out, the rings draw out along them into a barrel, a thread shows where the sweep
 //     begins, and it comes across you. Guard it, roll through it, or be elsewhere. It is the longest opening after.
 // The mark is seen only by one who has asked for warnings on the ground (`groundMarks`, game/ctx.js; Session 3633): without
@@ -40,7 +43,7 @@ import { Zones } from '../world/collide.js';
 import { steepAt } from './actor.js';
 import { waterAt } from '../world/land.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
-import { S } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, E3 = THREE.Euler;
 const _a = new V3(), _b = new V3(), _c = new V3(), _q = new Q4(), _q2 = new Q4(), _e = new E3(0, 0, 0, 'YXZ');
@@ -55,11 +58,11 @@ export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, h
    `arena`: how far from its post it will go by any means. `close`: a mark this near is blinked away from; `press`:
    or one that has struck it this many times by hand since it last blinked, an arrow or a dart counting `pressFar` of a blow. `still`: a mark that has kept within
    `stillR` metres of one place this long is swept (`stillK` of it under half health). The four clocks are how long
-   each thing is spent after it is used; `held` is how many blows by hand stop it before it has its footing; `slack` is how long it hangs open after each */
+   each thing is spent after it is used; `fed` is what the flare burns at, and each that follows from one that burned somebody; `held` is how many blows by hand stop it before it has its footing; `slack` is how long it hangs open after each */
 export const SEN = {
   ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 3, stillK: 0.8, held: 2,
   blinkCd: 4.8, novaCd: 4.5, beamCd: 8, brandCd: 4.2,
-  slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
+  slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, fed: [1, 1.3, 2], hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
 };
 /* Michael, 23 Dec 2026, having fought it: "I think it's straight-line attack and magical orb shots should be a bit
    faster, they're pretty easy to avoid." So (Session 3453): the bolt flies at 20 where it flew at 14 and is aimed
@@ -84,6 +87,7 @@ export const MOVES = {
   brand: { name: 'sn_brand', pose: 'brand', dur: 1.15, at: 0.55, noHit: true, fuse: 1.15, r: 3.2, half: 1.3, past: 7, lineFuse: 0.85, lineLead: 0.7 },
   blink: { name: 'sn_blink', pose: 'blink', dur: 0.62, at: 0.55, noHit: true, armor: true },
   nova: { name: 'sn_nova', pose: 'nova', dur: 1.75, at: 1.1, noHit: true, armor: true, r: 4.8 },
+  echo: { name: 'sn_echo', pose: 'echo', dur: 1.65, at: 1.0, noHit: true, armor: true, r: 4.8 },   /* the flare again, off what it burned */
   beam: { name: 'sn_beam', pose: 'beam', dur: 2.85, at: 1.0, end: 2.5, noHit: true, armor: true, arc: 0.9, len: 26 },
 };
 
@@ -295,6 +299,11 @@ export class SentinelAnim {
       const d = A.def, w = smooth(0, 0.4, A.t), out = smooth(d.at + 0.1, d.dur, A.t), up = sat(A.t / d.at), burnt = smooth(d.at - 0.05, d.at + 0.1, A.t);
       key = 'nova'; u = w * (1 - out); rate = 1 + 9 * up * (1 - out); hover = 0.42 * u; bright = 1 + 1.7 * up ** 2 * (1 - smooth(d.at, d.at + 0.25, A.t));
       R = L = mixA(_R, mixA(_R, ARMS.out, ARMS.high, smooth(0.25, 1, up)), ARMS.drop, burnt); hx = 0.55 * w * (1 - burnt) - 0.3 * burnt; look = 0; pitch = 0.2 * w * (1 - burnt) - 0.2 * burnt; open = 1 + 0.16 * up * (1 - burnt); quick = 12;
+    } else if (pose === 'echo') {
+      /* fed: its arms are still up, and shake; the rings never slowed; it draws itself higher, and burns. Only then do they come down */
+      const d = A.def, out = smooth(d.at + 0.1, d.dur, A.t), up = sat(A.t / d.at), burnt = smooth(d.at - 0.05, d.at + 0.1, A.t);
+      key = 'nova'; u = 1 - out; rate = 8 + 8 * up * (1 - out); hover = (0.42 + 0.3 * up) * u; bright = 1.5 + 1.6 * up ** 2 * (1 - smooth(d.at, d.at + 0.25, A.t));
+      R = L = mixA(_R, ARMS.high, ARMS.drop, burnt); hx = 0.6 * (1 - burnt) - 0.3 * burnt; look = 0; pitch = 0.24 * (1 - burnt) - 0.2 * burnt; open = 1.1 + 0.16 * up * (1 - burnt); quick = 14; if (!burnt) this.fl.w = Math.max(this.fl.w, 0.35 * up);
     } else if (pose === 'beam') {
       /* both arms thrust out at where the sweep will begin, and the rings draw out along them into a barrel */
       const d = A.def, w = smooth(0, 0.5, A.t), out = smooth(d.end, d.dur, A.t);
@@ -422,7 +431,7 @@ function tickMarks(f, dt) {
         m.done = true; m.t = 0; m.g.visible = f.zone === G.zone; if (m.line) { m.fill.scale.set(m.half * 2, 1, m.len); m.fill.position.z = -m.len / 2; } else m.fill.scale.setScalar(m.r);
         say('sn_flare', m.g.position, m.nova ? 1 : 0.85); const near = G.player ? Math.hypot(G.player.pos.x - m.x, G.player.pos.z - m.z) : 99; if (near < 14) G.cam?.shake(0.3 * (1 - near / 14));
         /* the flare of one whose footing went while it gathered comes to nothing */
-        if (!f.dead && !(m.nova && f.mode === 'stagger')) for (const o of targets(f)) { if (o.dead || o.zone !== f.zone || !inMark(m, o)) continue; strike(f, o, m.nova ? SEAR : BURN, { n: m.n, charge: 1 }, _a.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), m.line ? o.pos.x + Math.sin(m.yaw) : m.x, m.line ? o.pos.z + Math.cos(m.yaw) : m.z); }
+        if (!f.dead && !(m.nova && f.mode === 'stagger')) for (const o of targets(f)) { if (o.dead || o.zone !== f.zone || !inMark(m, o)) continue; const how = strike(f, o, m.nova ? SEAR : BURN, { n: m.n, charge: m.k || 1 }, _a.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), m.line ? o.pos.x + Math.sin(m.yaw) : m.x, m.line ? o.pos.z + Math.cos(m.yaw) : m.z); if (m.nova && how === 'hit') f.sn.fed = m.n; }
         /* and it is seen to burn: light going up off the whole of it */
         if (G.fx) { const gl = G.fx.glow, n = m.line ? 70 : 90; for (let k = 0; k < n; k++) { let x, z; if (m.line) { const al = Math.random() * m.len, ac = (Math.random() * 2 - 1) * m.half; x = m.x - Math.sin(m.yaw) * al - Math.cos(m.yaw) * ac; z = m.z - Math.cos(m.yaw) * al + Math.sin(m.yaw) * ac; } else { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * m.r; x = m.x + Math.cos(a) * r; z = m.z + Math.sin(a) * r; } gl.emit(x, m.y + 0.05, z, 0, 2.5 + Math.random() * 6, 0, 0.3 + Math.random() * 0.35, 0.1 + Math.random() * 0.08, PALE[0], PALE[1], PALE[2], 1, 0, 1.2); } }
       }
@@ -452,6 +461,8 @@ function hopTo(f, tg, R) {
   }
   return ok.length ? ok[Math.floor(R() * ok.length) % ok.length] : null;
 }
+/* the flare gathering round it: answers the mark's number, which `fed` is set to if it burns somebody */
+function flare(f, mv, k) { const m = layMark(f, { x: f.pos.x, z: f.pos.z, r: mv.r, fuse: mv.at, nova: true, k }); say('sn_gather', f.pos, 1); return m.n; }
 function begin(f, mv) {
   const a = f.startMove(mv); a.rate = 1; a.did = false; f.vel.x *= 0.3; f.vel.z *= 0.3; return a;
 }
@@ -492,7 +503,7 @@ export function mind(f, dt, tg, d) {
       if (mv === 'bolt') { s.bolts++; say('sn_gather', f.pos, 0.8); }
       else if (mv === 'brand') { s.bolts = 0; s.brandT = G.t + SEN.brandCd * k; a.line = R.chance(0.45); }
       else if (mv === 'blink') say('sn_blink', f.pos, 0.9);
-      else if (mv === 'nova') { s.novaT = G.t + SEN.novaCd; layMark(f, { x: f.pos.x, z: f.pos.z, r: MOVES.nova.r, fuse: MOVES.nova.at, nova: true }); say('sn_gather', f.pos, 1); }
+      else if (mv === 'nova') { s.novaT = G.t + SEN.novaCd; a.lit = flare(f, MOVES.nova, SEN.fed[0]); }
       else if (mv === 'beam') { s.beamT = G.t + SEN.beamCd; a.side = R.chance(0.5) ? 1 : -1; a.base = want; a.from = f.yaw; say('sn_gather', f.pos, 1); }
       return true;
     }
@@ -545,6 +556,10 @@ function act(f, dt, tg, d) {
     for (let i = 0; i < 3; i++) { const u = Math.random(); gl.emit(f.pos.x + (to[0] - f.pos.x) * u, y + 0.08, f.pos.z + (to[1] - f.pos.z) * u, 0, 0.3, 0, 0.25, 0.06, LIGHT[0], LIGHT[1], LIGHT[2], 1); }
     for (let i = 0; i < 2; i++) { const an = Math.random() * TAU, r = 0.7; gl.emit(to[0] + Math.cos(an) * r, y + Math.random() * 2.4, to[1] + Math.sin(an) * r, -Math.cos(an) * 2, 0.6, -Math.sin(an) * 2, 0.35, 0.07, PALE[0], PALE[1], PALE[2], 1); }
   }
+  /* the flare burned somebody: again, and harder, where it hangs. What it burned has its hands back well before */
+  if ((pose === 'nova' || pose === 'echo') && a.lit && s.fed === a.lit && a.t >= df.at + 0.06 && (a.nth || 0) + 1 < SEN.fed.length && !flag('act')) {   /* (the first act's road goes through a room of one, in the lesser gate: there it fights as it did) */
+    const nth = (a.nth || 0) + 1, b = begin(f, MOVES.echo); b.nth = nth; b.lit = flare(f, MOVES.echo, SEN.fed[nth]); return;
+  }
   const alive = f.runMove(dt);
   if (!a.did && a.t >= df.at) {
     a.did = true;
@@ -572,7 +587,7 @@ function act(f, dt, tg, d) {
     if (pose === 'blink') {
       /* under half it goes twice, the second on the heels of the first; and then it is spent, and hangs open */
       if (s.phase2 && !s.chain) { s.chain = 1; f.cool = SEN.again; } else { s.chain = 0; s.blinkT = G.t + SEN.blinkCd; s.slackT = G.t + SEN.slack.blink; f.cool = SEN.slack.blink; }
-    } else if (pose === 'nova') { s.slackT = G.t + SEN.slack.nova; f.cool = SEN.slack.nova; }
+    } else if (pose === 'nova' || pose === 'echo') { s.slackT = G.t + SEN.slack.nova; f.cool = SEN.slack.nova; }
     else if (pose === 'beam') { s.slackT = G.t + SEN.slack.beam; f.cool = SEN.slack.beam; s.stood = null; s.stillT = 0; }
   }
 }
