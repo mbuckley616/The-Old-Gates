@@ -52,6 +52,8 @@ export const WARES = {
   rope(B, x0, x1, z, y, q) { for (const i of G4(4)) { const x = x0 + 0.5 + i * ((x1 - x0 - 1) / 3); B.ink([0xb59b6b, 0x8f7850][i % 2], S.thatch, 0.06); for (const k of G4(3)) B.M.drum(x, y + 0.9 + k * 0.11, z, 0.32 - k * 0.03, 0.32 - k * 0.03, 0.1, 10, true); } B.ink(0x7d7a55, S.thatch, 0.1); for (const i of G4(3)) { const x = x0 + 0.6 + i * 1.3; B.M.drum(x, y, z + q * 1.3, 0.3, 0.16, 0.7, 7, true); B.post(x, z + q * 1.3, 0.28, y, y + 0.7); } },
 };
 const KINDS = Object.keys(WARES);
+/* what the raft of a number sells: the one roll that is drawn and sold by (world/coast-sellers.js; Session 3798) */
+export const raftKind = (n) => (n === 21 ? 'pots' : n === 22 ? 'fruit' : KINDS[(n * 3 + Math.floor(n / 7)) % KINDS.length]);
 
 /* a stall raft: planks, a counter with a cloth on it set back to one side, an awning over it, a lamp at its corner */
 function stallRaft(kind, seed, way) {
@@ -100,10 +102,10 @@ export function market(g, zone) {
   /* the first arch, one row; the second, two, with the open raft in the middle of it */
   for (const [r, z, hz] of [[0, -303, 3.5], [1, -281.2, 4.0], [2, -271.4, 4.0]]) for (const i of G4(7)) {
     const seed = r * 7 + i, x = 430 + (i - 3) * 11.1 + J(seed, 0.6), mid = r === 1 && i === 3, way = r === 1 ? 1 : r === 2 ? -1 : i % 2 ? 1 : -1;
-    add('raft-' + n++, { x, z: z + (r ? J(seed + 9, 0.5) : (i % 2 ? 1.2 : -1.2)), yaw: J(seed + 3, 0.09), hx: 4.75 + J(seed + 5, 0.4), hz, top: 0.55 + roll(seed) * 0.16, soft: 0.1 }, mid ? tableRaft(seed) : stallRaft(KINDS[(seed * 3 + r) % KINDS.length], seed, way));
+    add('raft-' + n++, { x, z: z + (r ? J(seed + 9, 0.5) : (i % 2 ? 1.2 : -1.2)), yaw: J(seed + 3, 0.09), hx: 4.75 + J(seed + 5, 0.4), hz, top: 0.55 + roll(seed) * 0.16, soft: 0.1 }, mid ? tableRaft(seed) : stallRaft(raftKind(seed), seed, way));
   }
   /* round the ends of the pier between the arches */
-  add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft('pots', 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft('fruit', 22, -1));
+  add('raft-' + n++, { x: 399.4, z: -292, hx: 3.6, hz: 5.4, top: 0.6, yaw: 0.05 }, stallRaft(raftKind(21), 21, -1)); add('raft-' + n++, { x: 460.4, z: -292, hx: 3.6, hz: 5.4, top: 0.62, yaw: -0.05 }, stallRaft(raftKind(22), 22, -1));
   /* barges and boats tied about it: these sink most under a foot */
   for (const [k, x, z, yaw] of [[0, 385.6, -282, 0.08], [1, 472.6, -277, Math.PI - 0.1]]) { const F = { x, z, yaw, hx: 1.9, hz: 6.2, top: 0.5, soft: 0.13 }; add('barge-' + k, F, barge(k)); }
   for (const [k, x, z, yaw] of [[0, 388.5, -298.5, 1.2], [1, 383.5, -270, 0.5], [2, 471.5, -291, 0.25], [3, 419.5, -263.6, 1.45], [4, 441.5, -263.4, 1.7], [5, 407.6, -297.1, 1.62], [6, 477, -302, 0.6]]) add('boat-' + k, { x, z, yaw, hx: 0.95, hz: 2.7, top: 0.3, soft: 0.2, deep: 0.5 }, boat([0x2f5f78, 0x9a2c24, 0xc98b2b, 0x3d6a5a, 0xe2d5b4, 0x7a3a5c, 0x2f5f78][k], LOADS[k % 4]));

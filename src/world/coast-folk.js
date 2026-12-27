@@ -8,6 +8,7 @@ import { G } from '../game/ctx.js';
 import { lambert, mergeGeos, RIM } from '../render/shared.js';
 import { heightAt } from './land.js';
 import { REAP } from './coast-folk-plan.js';
+import './coast-sellers.js';   /* what the stalls and shops sell (Session 3798) */
 
 /* the old men's bench at Portclare, where there was nothing to sit on */
 function bench(g, zone) {
@@ -34,6 +35,8 @@ export const FOLK = {
     const setup = () => { leaper(200); S.c.glide = true; }, zone = 'coast';
     return {
       'coast-people': { name: 'The Gilded Coast: the Avenue, with its people', what: 'noon on the Avenue, the capital’s great street, with the people who live there: ladies under parasols, porters, maids at the kiosks, old men on the benches under the limes, children running round the fountain at the far end. They nod as you pass, let you by, and get out of a horse’s way. None of them speaks or can be hurt', hour: 12, zone, say: 'Walk up the Avenue to the fountain.', at: facing(236, -410, 300, -411), setup },
+      /* begins before whoever keeps the fruit stall, wherever they stand: only the first guess at the place is written here (Session 3798) */
+      'coast-fruit': { name: 'The Gilded Coast: buy an orange', what: 'the fruit seller’s stall on the Avenue, the capital’s great street, at ten in the morning with 200 gold in your purse. Press the button at the stall and its shop opens. Whoever stands behind goods in any town sells what is in front of them', hour: 10, zone, say: 'Press E at the fruit stall.', at: facing(236.5, -405.6, 236.5, -401.5), setup() { setup(); S.c.gold = 200; } },
       'coast-market-people': { name: 'The Gilded Coast: the market, with its people', what: 'mid-morning on the floating market under the palace. There is somebody behind every stall and people haggling before them, some eating at the table beside you, and men fishing off the quay under the first arch', hour: 10, zone, say: 'Step across the rafts.', at: facing(427, -278.5, 415, -283), y: 0.6, setup },
       'coast-people-evening': { name: 'The Gilded Coast: the evening walk', what: 'seven in the evening on the Avenue, when the whole city is out, walking up it and back again under the lamps', hour: 19, zone, say: 'Walk with them.', at: facing(236, -408.5, 300, -409), setup },
       'coast-people-night': { name: 'The Gilded Coast: the Avenue after midnight', what: 'one in the morning on the Avenue. Everybody has gone home but the watchman with his lantern and one man who has had enough to drink', hour: 1.1, zone, say: 'Find the watchman.', at: facing(280, -410, 300, -411), setup },
