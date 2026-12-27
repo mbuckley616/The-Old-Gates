@@ -28,11 +28,11 @@ const SPINE = { bram: 'first_blood', marks: 'strange_markings', ring: 'lesser_ga
 export { SPINE };
 
 /* ---- what the journal says of the new order: docs/story/act-one-lines.md, by the step each is written at (Session 3801: drafts for him to
-   mend). The two marked OWED are plain stand-ins until its steps 5 to 9 are written */
+   mend) */
 const FOUR = 4, hand = (o) => () => o[S.c.laid] || o.sword;
 const LOG = {
-  farm: 'Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. He says he is not asking.',
-  farmDone: 'Four of them, and a lean-to full of other people’s things. Back to Bram.',
+  farm: 'Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. They have his grandfather’s tongs. He says he is not asking.',
+  farmDone: 'Four of them, and a lean-to full of other people’s things. I have the tongs. Back to Bram.',
   bramPaid: hand({
     sword: 'Bram counted nothing and believed me anyway. He put an iron sword in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
     bow: 'Bram counted nothing and believed me anyway. He put his father’s bow in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
@@ -44,23 +44,23 @@ const LOG = {
   told: 'Edna went into the old gates when she was young and found a ring of marks cut in a floor: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. I have seen it now. It is the same writing.',
   account: 'Edna has written it all down at last: four pages. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.',
   road: 'There is a man in marble in Ironhaven, Corwin says, and anyone will tell me what he did. Nobody will tell me where he went after. He gave me a man to ask: Thurstan, who keeps the Royal Herald’s rolls. The road is long.',
-  /* OWED */
-  lesser: 'The ring Edna drew at twenty-two is at the bottom of the small gate in the Deepwood, beside the road to Ironhaven. If I go in, she would like to know whether the marks are still as she drew them.',
-  leave: 'Months, not centuries. Thurstan says someone is down there working — making the bindings fail faster. Lord Caldric has his proof, and Ashenmoor will have its help. I have a sealed paper that is my leave to go in at the great gate.',
+  lesser: 'If the road takes me to Ironhaven it goes by the small gate, in the Deepwood. Edna’s ring is at the bottom of it. She wants to know if the marks are still as she drew them. There is a keeper before them. There always was.',
+  lesserDown: 'The keeper is down. The ring is here, and it is not as Edna drew it. Strokes have been lengthened. A circle has been closed that was open. It is warm under the hand, and it knows the hand is there.',
+  believed: 'The marks aren’t decorative — they’re binding inscriptions. They hold whatever’s inside the dungeons in place, and they’re failing. Thurstan calculates one season before the containment breaks. He believes me. He says that is worth less than I’d hope.',
+  proof: 'Lord Caldric wants proof before he will spend a soldier. Thurstan sent me to the Crypt of Embers to confirm the state of the sigils there. Touch nothing, he said.',
+  leave: 'Months, not centuries. Thurstan says someone is down there working — making the bindings fail faster. He took it up to Lord Caldric, and came down with a promise of men and a paper for me: leave to go in at the great gate at home.\n\nAnd — a rider came in from the South Road an hour ago. Smoke on the horizon. Ashenmoor direction. More than a hearth fire. Thurstan says probably a stubble burn run late. He told me to go home first. Before anything else.',
+  climb: 'The gate burned, and then the village did. I have leave to go in, with two seals on it, and Edna has told me to use it. Captain Ronan has the door. He has had it all along.',
+  climbed: 'Nobody up there. Wind, and the thing that lived in it, and a ring of marks at the end of everything with no one to read it. I put my hand to it and it gave me what it had. It did not feel like a gift. It felt like being let past.\n\nComing out, I saw how much of Ashenmoor you can see from that door.',
+  rubbing: 'Edna’s rubbing is in my bag. Thirty years old; the crease of long storage still in the paper. She made it when she was younger and she never knew what it said. Someone who CAN read it has been writing back to her cottage in the dark.\n\nShe wants this in Thurstan’s hands. Says he’s been sitting on a name and will share it when he sees this. Says not to press him on the road — that’s a scholar’s conversation, not a market one.\n\nThe gate first. Then Ironhaven. Thurstan’s office. The door shut.',
 };
 /* ---- his words, cut where they no longer stand. The rubbing stays with Edna, who gives it into your hand at the end: so it is not
    inside her account */
 const CUT = [
   ['Four close-written pages and the rubbing folded inside, for', 'Four close-written pages, for'],
-  /* the ring is one Edna told you of, for the rubbing never leaves her house until the end */
-  ['Edna’s rubbing matches it — almost.', 'It is as Edna told it — almost.'],
+  ['Edna’s rubbing matches it — almost.', 'You know it from Edna’s rubbing — almost.'],
   [', and you came out of the north door yesterday', ''],
-  /* Captain Brynn has nothing for you in this act: her order opens the second */
-  [' Speak with Captain Brynn at the gatehouse. She’ll have orders for you by morning.', '', () => early()],
-  [' Go to Captain Brynn at the gatehouse. Lord Caldric will be briefed before morning.', ' Lord Caldric will be briefed before morning.', () => early()],
-  [' Captain Brynn at the gatehouse will have orders for me by morning.', '', () => early()],
 ];
-export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b, when] of CUT) if (text.includes(a) && (!when || when())) text = text.replace(a, b); return text; }
+export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b] of CUT) if (text.includes(a)) text = text.replace(a, b); return text; }
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
 
 /* ---- the three who are to be seen to, and the Mark: bits of the last quest's `n` */
@@ -78,7 +78,7 @@ const left = () => [['edna', 'Check on Edna at her cottage'], ['bram', 'See to B
 const OURS = {
   first_blood: {
     10: { obj: 'Clear the outlaws from the burnt farm, south-west of the village', mark: 'act_farm', count: FOUR, log: LOG.farm },
-    15: { obj: 'Find Bram’s iron, in what is left of the barn' /* (OWED) */, mark: 'act_iron' },
+    15: { obj: 'Find the tongs at the burnt farm', mark: 'act_iron' },
     20: { obj: 'Return to Bram', mark: 'bram', log: LOG.farmDone },
     100: { log: LOG.bramPaid } },
   strange_markings: {
@@ -90,42 +90,44 @@ const OURS = {
   merchant_knows: {
     10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: LOG.account },
     20: { obj: 'Take the road to Ironhaven: west into the Deepwood, then north', mark: 'act_aldwyn', log: LOG.road },
-    100: { log: 'The marks aren’t decorative — they’re binding inscriptions. They hold whatever’s inside the dungeons in place, and they’re failing. Thurstan calculates one season before the containment breaks. He sent me to the Crypt of Embers next to confirm the state of those sigils. Touch nothing, he said.' } },
+    100: { log: LOG.believed } },
 };
 for (const q in OURS) { const was = QUESTS[q].stages; Object.defineProperty(QUESTS[q], 'stages', { enumerable: true, get: () => (acting() ? OURS[q] : was) }); }
 Object.assign(QUESTS, {
   /* the small gate beside the Deepwood road: Edna's ring of thirty years ago. No part of the road waits for it, and it can be gone to at any time.
      Who goes has a word of the old tongue, and a trophy; who takes from the ring has twenty more magicka, and a sky that shows it; who passes it by has none of them */
   lesser_gate: { name: 'As She Drew It', stages: {
-    10: { obj: 'If you will: look at the ring Edna drew, at the bottom of the Lesser Gate, beside the Deepwood road', mark: 'sigil', log: LOG.lesser },
-    20: { obj: 'Decide what to do with Edna’s ring', mark: 'sigil' },
-    30: { obj: 'Tell Edna of her ring, when you are next in Ashenmoor', get mark() { return flag('burned') ? (S.w.dead['faolchu:0'] ? 'act_edna' : undefined) : 'edna'; } },
+    10: { obj: 'Find the ring of marks at the bottom of the small gate, beside the Deepwood road', mark: 'sigil', log: LOG.lesser },
+    20: { obj: 'Decide what to do with the ring of marks', mark: 'sigil', log: LOG.lesserDown },
     100: {} } },
   crypt_of_embers: { name: 'The Crypt of Embers', story: true, stages: {
     5: { obj: 'Speak with Thurstan in Ironhaven', mark: 'act_aldwyn' },
-    10: { obj: 'Find the sigils in the Crypt of Embers', mark: 'act_embers' },
+    10: { obj: 'Find the sigils in the Crypt of Embers', mark: 'act_embers', log: LOG.proof },
     20: { obj: 'Return to Thurstan', mark: 'act_aldwyn', log: 'The sigils at the Crypt are damaged. Not weathered — chipped, cracked, OVERWRITTEN. New strokes cut on top of the original work, fresh enough the dust hasn’t filled them. Thurstan needs to see what I saw. Walking back to Ironhaven.' },
     100: { log: LOG.leave } } },
-  /* the climb (Session 3710). It has no words of his yet: its name is the approved page's, its one line the name of the place, and it writes nothing down */
-  wind_gate: { name: 'The Wind Gate', story: true, stages: { 10: { get obj() { return barred() ? 'Show the sealed paper to Captain Ronan at the North Door, above Ashenmoor. It is your leave to go in' : 'Climb the Wind Gate to the ring of marks at its end'; }, mark: 'act_north' }, 100: {} } },
+  wind_gate: { name: 'The Wind Gate', story: true, stages: {
+    10: { get obj() { return barred() ? 'Show the sealed paper to Captain Ronan at the great gate, above Ashenmoor' : 'Climb to the ring of marks at the end of the Wind Gate'; }, mark: 'act_north',
+      get log() { return barred() ? LOG.climb : LOG.climb.replace(' I have leave to go in, with two seals on it, and Edna has told me to use it.', ' Edna has told me to go in.'); } },   /* (one who beat him to it was given no paper) */
+    100: { log: LOG.climbed } } },
   caldric_order: { name: 'Lord Caldric’s Commission', story: true, stages: {
     5: { obj: 'Speak with Captain Brynn at the gatehouse', mark: 'act_brynn' },
     10: { obj: 'Clear the lower floor of the Vault of the Tide', mark: 'act_vault', get count() { return EIGHT; } },
     20: { obj: 'Return to Captain Brynn', mark: 'act_brynn', log: 'Eight clear on the lower floor of the Tide. Brynn said clear, don’t chase. The water down there isn’t moving the way water does. Walking up.' },
     100: { log: 'Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric’s sworn men, who no longer needs it. Survey team deploys tomorrow. Thurstan wants to see me — Royal Herald’s office, same as always. He has something bigger than this. Don’t keep him waiting, she said.' } } },
   the_rubbing: { name: 'The Rubbing', story: true, stages: {
-    10: { obj: 'Return to Ashenmoor', mark: 'village', log: 'Thurstan heard smoke on the south road — Ashenmoor direction, more than a hearth fire. Probably nothing, he said. But he wouldn’t have sent me if he believed that.\n\nI need to get home. Fast.' },
+    10: { obj: 'Return to Ashenmoor', mark: 'village', log: 'Probably nothing, he said. But he wouldn’t have sent me if he believed that.\n\nI need to get home. Fast.' },
     20: { obj: 'Drive off the wolf-shape stalking the ruins', mark: 'village', log: 'Ashenmoor has been burned to the ground.\n\nBram. Edna. Corwin and the children. Brother Oswin. I don’t know who’s alive and I don’t know who isn’t. Someone came through here while I was in Ironhaven.\n\nAnd something is moving in the ruins. I can hear it from here.' },
-    30: { get obj() { return [...(ashen() ? ['Look at what is lying in the ash'] : []), ...left().map((q) => q[1])].join('. ') || 'Return to Edna for the rubbing'; }, mark: 'act_three', log: 'The thing in the square is dead. Wolf-shaped, near enough, but the proportions were wrong from the shoulders down — too much chest, the back arched like a horse rather than slung low like a wolf, and from the spine seam two arms grew where no arms should be. Almost human, knuckled and clawed. The seams along its back glowed red until I closed them.\n\nIt went to ash. Something is still in it — bone, half-buried where the binding tried to close. I should look at that before I do anything else. Some of the buildings in the village are still standing. I should check for any survivors.' },
-    40: { obj: 'Return to Edna for the rubbing', mark: 'act_edna' },
-    /* (45: the rubbing is in the pack, and the great gate comes first: nothing of this quest is on the tracker, so that there is one road and not two) */
-    50: { obj: 'Bring the rubbing to Thurstan in Ironhaven', mark: 'act_aldwyn', log: 'Edna’s rubbing is in my bag. Thirty years old; the crease of long storage still in the paper. She made it when she was younger and she never knew what it said. Someone who CAN read it has been writing back to her cottage in the dark.\n\nShe wants this in Thurstan’s hands. Says he’s been sitting on a name and will share it when he sees this. Says not to press him on the road — that’s a scholar’s conversation, not a market one.\n\nIronhaven, then. Thurstan’s office. The door shut.' },
-    100: { log: 'Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Thurstan was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Thurstan has told Captain Brynn to expect me back when I’m ready.\n\nNot tonight. Rest tonight. Act Two begins at the gatehouse.' } } },
+    30: { get obj() { return [...(ashen() ? ['Look at what is lying in the ash'] : []), ...left().map((q) => q[1])].join('. ') || 'Return to Edna'; }, mark: 'act_three', log: 'The thing in the square is dead. Wolf-shaped, near enough, but the proportions were wrong from the shoulders down — too much chest, the back arched like a horse rather than slung low like a wolf, and from the spine seam two arms grew where no arms should be. Almost human, knuckled and clawed. The seams along its back glowed red until I closed them.\n\nIt went to ash. Something is still in it — bone, half-buried where the binding tried to close. I should look at that before I do anything else. Some of the buildings in the village are still standing. I should check for any survivors.' },
+    40: { obj: 'Return to Edna', mark: 'act_edna' },
+    /* the rubbing is in the pack, and the great gate comes first: nothing of this quest is on the tracker, so that there is one road and not two */
+    45: { log: LOG.rubbing },
+    50: { obj: 'Bring the rubbing to Thurstan in Ironhaven', mark: 'act_aldwyn' },
+    100: { log: 'Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Thurstan was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Thurstan has told Captain Brynn to expect me back when I’m ready.\n\nThere is another gate here, under the lake. Not tonight. Rest tonight.' } } },
 });
 const LOGS = {
   mark: 'I took it out of the ash. A disc of blackened bone, strung on a sinew cord. There’s a carving on the face — the strokes look like writing, but the order is wrong, as if the hand that made it didn’t know what shape it was making.\n\nThurstan will likely want to see this.',
-  bram: 'Bram went out the way he always said he would. Hammer in one hand, axe still stuck in the other. Edna watched him fall. I saw what she saw.\n\nHe was a good man. He made the first weapon I ever owned. The forge behind him is ash now and I can hear him in it.',
-  oswin: 'Brother Oswin is alive.\n\nHe stayed inside when it started. The oratory door is stone and heavy. He heard the Glenn child through it and did not open. He knows it was the right tactical choice. He is not treating it that way.\n\nHe said something I need to carry to Thurstan: “It wasn’t a binding being strained. It was a binding being edited.” I don’t know what it means. He said Thurstan will.',
+  bram: 'Bram went out the way he always said he would. Hammer in one hand, axe still stuck in the other. Edna watched him fall.\n\nHe was a good man. He put the first good weapon I ever owned in my hand. The forge behind him is ash now and I can hear him in it.\n\nHe is at the foot of the crypt hill. Somebody will have to do the carrying.',
+  oswin: 'Brother Oswin is alive.\n\nHe stayed inside when it started. The oratory door is stone and heavy. He heard the Glenn child through it and did not open. He knows it was the right tactical choice. He is not treating it that way.\n\nHe opened it for me.\n\nHe said something I need to carry to Thurstan: “It wasn’t a binding being strained. It was a binding being edited.” I don’t know what it means. He said Thurstan will.',
   edna: 'Edna is alive. Her hip is broken and she would not leave. She watched most of it through her window.',
   /* (not said by one who has been to the others already: she has nothing to send them to) */
   ednaAsks: '\n\nShe is holding something she made thirty years ago. She won’t tell me what yet. She wants me to check on the others first, and then she says she will tell me the whole of it.',
@@ -151,9 +153,9 @@ export function begin() { setFlag('act'); setFlag('wind_keepers', 'all'); setFla
 /* the eight on the Vault's floor, by their ids (world/ironhaven-vault-*.js); a ninth and a tenth stand on its gallery and are not of it */
 const FLOOR = ['a:0', 'a:1', 'a:2', 'b:0', 'b:1', 'b:2', 'c:0', 'c:1'].map((k) => 'vault:' + k), EIGHT = FLOOR.length;
 const bits = (n) => { let k = 0; for (; n; n &= n - 1) k++; return k; };
-/* the farm's four counted, and his iron found or still to find */
-function farm() { const q = SPINE.bram, r = rec(q); r.n = bits(r.b || 0); G.emit('quest'); if (r.n < 4) { G.emit('note', `The burnt farm: ${r.n} of 4`, 'quest'); return; } setStage(q, count(IRON) ? 20 : 15); }
-export const IRON = 'brams_iron';
+/* the farm's four counted, and his tongs found or still to find */
+function farm() { const q = SPINE.bram, r = rec(q); r.n = bits(r.b || 0); G.emit('quest'); if (r.n < 4) { G.emit('note', `The burnt farm: ${r.n} of 4`, 'quest'); return; } setStage(q, count(TONGS) ? 20 : 15); }
+export const TONGS = 'brams_tongs';
 function fell(a) {
   if (!acting() || a.team !== 'foe') return;
   const o = FLOOR.indexOf(a.id), q = SPINE.order;
@@ -167,7 +169,7 @@ function fell(a) {
 export function looked() { const q = SPINE.crypt, s = stage(q); if (s >= 20) return; if (s === 10) setStage(q, 20); else { rec(q).n = 1; G.emit('save'); } }
 
 /* ---- the named steps the talk takes */
-const keeperDown = () => { if (S.w.sigil) setStage(SPINE.ring, 30); else if (S.w.dead[KEEPER]) setStage(SPINE.ring, 20); };
+const keeperDown = () => { if (S.w.sigil) setStage(SPINE.ring, 100); else if (S.w.dead[KEEPER]) setStage(SPINE.ring, 20); };
 const KEEPER = 'gate2:ember';
 const ironStep = () => { const it = ITEMS[S.c.equip.weapon], h = it ? it.hand : S.c.laid; return (STEPS[h] && STEPS[h].iron_sword) || 'iron_sword'; };
 export const Steps = {
@@ -176,9 +178,9 @@ export const Steps = {
   toCrypt() { const q = SPINE.crypt, was = rec(q).n; if (stage(q) >= 10) return; setStage(q, 10); if (was) setStage(q, 20); },
   farmGiven() { if (stage(SPINE.bram) >= 10) return; const b = rec(SPINE.bram).b || 0; setStage(SPINE.bram, 10); if (b) farm(); },
   /* it lies in the barn for one he has sent, and may be had with every outlaw still up */
-  iron() { if (count(IRON) || stage(SPINE.bram) !== 10 && stage(SPINE.bram) !== 15) return; give(IRON); if (stage(SPINE.bram) === 15) setStage(SPINE.bram, 20); G.emit('save'); },
+  tongs() { if (count(TONGS) || stage(SPINE.bram) !== 10 && stage(SPINE.bram) !== 15) return; give(TONGS); if (stage(SPINE.bram) === 15) setStage(SPINE.bram, 20); G.emit('save'); },
   /* what he owes you, in the shape of whatever you fight with (game/actwith.js); and the forge hammer, for what does not bleed */
-  bramPaid() { if (stage(SPINE.bram) !== 20) return; take(IRON); const w = ironStep(); give(w); if (w === 'hunting_bow') give('arrow', 40); earn(50); setStage(SPINE.bram, 100); setStage(SPINE.marks, 5); },
+  bramPaid() { if (stage(SPINE.bram) !== 20) return; take(TONGS); const w = ironStep(); give(w); if (w === 'hunting_bow') give('arrow', 40); earn(50); setStage(SPINE.bram, 100); setStage(SPINE.marks, 5); },
   hammerLent() { if (S.c.met.bram_hammer) return; S.c.met.bram_hammer = true; if (!count('smith_hammer')) give('smith_hammer'); },
   rathGiven() { if (stage(SPINE.marks) >= 10) return; setStage(SPINE.marks, 10); if (!count('torch')) give('torch'); },
   marksSeen() { if (stage(SPINE.marks) === 10) setStage(SPINE.marks, 15); },
@@ -186,16 +188,18 @@ export const Steps = {
   /* the small gate spoken of, after the account, so that it is never first on the compass. A ring already seen to is one she is told of */
   ringAsked() { if (stage(SPINE.ring)) return; setStage(SPINE.ring, 10); keeperDown(); const L = S.c.quests, r = L[SPINE.ring]; delete L[SPINE.ring]; const m = L[SPINE.merchant]; delete L[SPINE.merchant]; L[SPINE.ring] = r; L[SPINE.merchant] = m; G.hud.trackDirty = true; G.emit('save'); },
   roadGiven() { if (stage(SPINE.merchant) < 20) setStage(SPINE.merchant, 20); },
-  ringTold() { if (stage(SPINE.ring) !== 30) return; earn(80); give('yarrow', 2); if (S.w.sigil === 'seal') give('ash_charm'); setStage(SPINE.ring, 100); },
-  /* he has his proof: the seal, the leave for the great gate, and in the same breath the smoke. The village burns behind his words */
-  cryptTold() { if (stage(SPINE.crypt) !== 20) return; if (barred()) give(PAPER); give('aldwyn_seal'); setStage(SPINE.crypt, 100); earn(150); burn(); setStage(SPINE.home, 10); },
+  /* told her before the fire, when she has something to give for it. After it she has not (`ring_told` is all that is kept) */
+  ringTold() { if (S.c.met.ring_told || !S.w.sigil) return; S.c.met.ring_told = true; earn(80); give('yarrow', 2); if (S.w.sigil === 'seal') give('ash_charm'); G.emit('save'); },
+  /* he has his proof: the paper with its two seals, unless the door is open already; and then, in the same talk, the smoke. The village burns behind his words */
+  helped() { if (stage(SPINE.crypt) === 20 && barred() && !count(PAPER)) give(PAPER); },
+  cryptTold() { if (stage(SPINE.crypt) !== 20) return; Steps.helped(); setStage(SPINE.crypt, 100); earn(100); burn(); setStage(SPINE.home, 10); },
   /* the hall's ring touched. One who has the rubbing is sent on with it; one who climbed before that has it to come */
   windDone() { if (!flag(LIT)) return; G.emit('note', 'The gate’s light is yours. Three stones out in the world have woken.'); if (stage(SPINE.wind) === 10) { setStage(SPINE.wind, 100); earn(100); } if (stage(SPINE.home) === 45) on(SPINE.home, 50); },
   toVault() { const q = SPINE.order, was = bits(rec(q).n); if (stage(q) >= 10) return; setStage(q, 10); rec(q).n = was; if (was >= EIGHT) setStage(q, 20); },
   vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); },
   /* the rubbing in your hand, and the great gate first: it is over their heads, and the paper for it is in your pack */
-  rubbing() { if (stage(SPINE.home) >= 45 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); if (flag(LIT)) on(SPINE.home, 50); else { on(SPINE.home, 45); setStage(SPINE.wind, 10); } },
-  commission(quiet) { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); if (quiet !== true) G.emit('ending'); },
+  rubbing() { if (stage(SPINE.home) >= 45 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); if (flag(LIT)) { note(LOG.rubbing.replace('The gate first. Then Ironhaven.', 'Ironhaven, then.'), SPINE.home); on(SPINE.home, 50); } else { on(SPINE.home, 45); setStage(SPINE.wind, 10); } },
+  commission(quiet) { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); if (quiet === true) S.c.met.act_end = true; }   /* (the last page is opened when his talk is over: `tick`) */,
   hammer() { if (flag('act_bram')) return; setFlag('act_bram'); give('forge_hammer'); },
 };
 
@@ -243,10 +247,10 @@ G.act = {
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,
   /* the Vault of the Tide's door does not open until its order can be had: what was fought in there before would be fought for nothing */
-  shut: (room) => acting() && room === 'iron-vault' && early(),
+  shut(room) { if (!acting() || room !== 'iron-vault' || !early()) return false; G.emit('note', 'It does not move.'); return true; },
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   /* what the tracker says when no quest does: whom to see first in the village, and that the act is over (Session 3762). Not a quest: nothing is kept or paid */
-  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && early() ? { name: 'The First Act', obj: 'It ends here. The second begins with Captain Brynn, and is not built yet. The land is still yours to walk' } : null),
+  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && early() ? { name: 'The First Act', obj: 'Ashenmoor is ash, and you have a name. The land is still yours to walk' } : null),
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
@@ -260,6 +264,7 @@ G.act = {
     /* up out of the cellar, with what is cut in its floor seen */
     if (acting() && !flag(STIRS) && stage(SPINE.marks) === 15 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); setStage(SPINE.marks, 20); G.emit('banner', '', 'The great gate is burning.'); G.hud.trackDirty = true; G.emit('save'); }
     if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
+    if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); }
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;
     if (s === 10 && Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 136) {
@@ -270,6 +275,6 @@ G.act = {
     if (S.w.dead['faolchu:0']) { if (stage(q) < 20) setStage(q, 20); setStage(q, 30); if (count('faolchu_mark')) saw('mark'); }
   },
 };
-G.on('death', fell); G.on('sigil', () => { if (acting() && stage(SPINE.ring)) setStage(SPINE.ring, 30); });
+G.on('death', fell); G.on('sigil', () => { if (acting() && stage(SPINE.ring)) setStage(SPINE.ring, 100); });
 G.on('inv', () => { if (acting() && stage(SPINE.home) >= 30 && count('faolchu_mark')) saw('mark'); });
 export { kept };

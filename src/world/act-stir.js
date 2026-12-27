@@ -21,7 +21,7 @@ import { RATH } from './rath.js';
 import { farmAt } from './farmstead.js';
 import { count } from '../game/state.js';
 import { stage } from '../game/quests.js';
-import { acting, IRON, SPINE, Steps } from '../game/act-one.js';
+import { acting, TONGS, SPINE, Steps } from '../game/act-one.js';
 import { addSpot } from '../game/play.js';
 import { IRON_AT } from './act-gate.js';
 import { Zones } from './collide.js';
@@ -127,12 +127,14 @@ export const Stir = {
 // ---- what the first errands find (Session 3799): Bram's iron in the farm's barn, and the marks in the floor of the ring fort's cellar.
 // Here and not with the farm or the fort, because an ordinary game has neither
 let iron = null, marks = null, spots = false;
-/* six bars, tied in two places with wire, on the barn's floor */
-function bars() {
-  const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z), W = 1.15, c = Math.cos(W), s = Math.sin(W);
-  for (let i = 0; i < 6; i++) { const r = i < 3 ? 0 : i < 5 ? 1 : 2, o = (i < 3 ? i - 1 : i < 5 ? i - 3.5 : 0) * 0.075, l = (i * 0.37 % 1 - 0.5) * 0.08; M.ink([0x54565c, 0x4a4b50, 0x5e5a56][i % 3], SURF.plain, 0.12).box(x + c * l + s * o, y + 0.04 + r * 0.066, z - s * l + c * o, 0.48, 0.032, 0.032, W, 0.9); }
-  M.ink(0x2a2622, SURF.plain, 0.05); for (const l of [-0.28, 0.3]) M.box(x + c * l, y + 0.1, z - s * l, 0.012, 0.105, 0.13, W, 0.9);
-  const m = M.mesh('act:iron'); G.scene.add(m); return { m, x, z };
+/* a smith's tongs, lying open on the barn's floor: two long reins that cross at the rivet, and the short jaws past it */
+function lay() {
+  const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z) + 0.035, W = 1.15;
+  const rod = (u, v, a, l, w, h, up = 0) => { const c = Math.cos(W), s = Math.sin(W); M.box(x + c * u + s * v, y + up, z - s * u + c * v, l, h, w, W + a, 0.95); };
+  for (const s of [-1, 1]) { const h = s * 0.012; M.ink(s > 0 ? 0x4d4f55 : 0x5a5752, SURF.plain, 0.1); rod(-0.2, s * 0.045, s * 0.17, 0.25, 0.013, 0.012, h); M.ink(0x7d7a74, SURF.plain, 0.06); rod(-0.41, s * 0.085, s * 0.12, 0.055, 0.014, 0.013, h);   /* the grips, worn bright */
+    M.ink(0x46484e, SURF.plain, 0.1); rod(0.1, -s * 0.03, s * -0.3, 0.06, 0.018, 0.015, h); rod(0.2, -s * 0.03, s * 0.12, 0.06, 0.02, 0.016, h); }
+  M.ink(0x8a867c, SURF.plain, 0).drum(x, y + 0.02, z, 0.022, 0.018, 0.02, 8, true);
+  const m = M.mesh('act:tongs'); G.scene.add(m); return { m, x, z };
 }
 /* the marks: a ring of signs, each an upright stroke with two or three across it, cut through the dirt and the flags alike to white stone, a line round
    them on either side, and the dust of the cutting swept to one side and left */
@@ -149,11 +151,11 @@ function cuts() {
   const m = glowMesh(M, 'act:marks'), c = GLOW.wind; m.material = glowMaterial('wind', 'marks'); m.material.userData.col.set(c[0] * 0.05, c[1] * 0.05, c[2] * 0.05); m.castShadow = false;
   const g = new THREE.Group(); g.add(m, D.mesh('act:dust')); g.children[1].castShadow = false; G.scene.add(g); return g;
 }
-const lies = () => acting() && !count(IRON) && (stage(SPINE.bram) === 10 || stage(SPINE.bram) === 15);
+const lies = () => acting() && !count(TONGS) && (stage(SPINE.bram) === 10 || stage(SPINE.bram) === 15);
 export function errands() {
-  const on = acting() && G.zone === 'vale' && G.built; if (on && !iron) { iron = bars(); marks = cuts(); }
+  const on = acting() && G.zone === 'vale' && G.built; if (on && !iron) { iron = lay(); marks = cuts(); }
   if (iron) { iron.m.visible = !!on && (lies() || stage(SPINE.bram) < 10); marks.visible = !!on; }
   if (!on || spots) return; spots = true;
-  addSpot({ id: 'act:iron', zone: 'vale', x: iron.x, z: iron.z, r: 1.9, label: 'Take Bram’s iron', when: lies, act: () => { say('pickup', G.player.pos); Steps.iron(); } });
+  addSpot({ id: 'act:tongs', zone: 'vale', x: iron.x, z: iron.z, r: 1.9, label: 'Take the tongs', when: lies, act: () => { say('pickup', G.player.pos); Steps.tongs(); } });
   addSpot({ id: 'act:marks', zone: 'vale', x: RATH.chamber.x - 0.55, z: RATH.chamber.z, y: RATH.F - RATH.deep, r: 2.0, label: 'Look at the marks', when: () => acting() && stage(SPINE.marks) === 10, act: () => { say('ui_page'); G.emit('note', 'Marks, cut in the floor. They are not letters. The edges are still white.'); Steps.marksSeen(); } });
 }

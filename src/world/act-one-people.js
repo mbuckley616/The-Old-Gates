@@ -106,6 +106,8 @@ POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, y: heightAt(15.6,
 
 let was = null;
 function tick(dt) {
+  /* Corwin took the children east in it */
+  if (G.wagon) { const gone = ruined(); if (G.wagon.solid.dead !== gone) G.wagon.solid.dead = gone; G.wagon.m.visible = !gone; }
   if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; } return; }
   layQuivers(); spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Thurstan', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
   folk.aldwyn.zone = AT.aldwyn.room; folk.brynn.zone = AT.brynn.room; folk.aldwyn.mute = !speaks('act_aldwyn'); folk.brynn.mute = !speaks('act_brynn');

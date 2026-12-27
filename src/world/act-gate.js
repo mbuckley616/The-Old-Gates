@@ -26,7 +26,7 @@ import { heightAt } from './land.js';
 import { GATE2 } from './gate2.js';
 import { RATH } from './rath.js';
 import { FARMSTEAD, farmAt } from './farmstead.js';
-import { ronanStirs, STREET } from '../game/act-one-talk.js';
+import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
@@ -34,7 +34,7 @@ const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
 const SLIT = { y: 6.2, h: 24, z: -466 };
 const POST = { x: X, z: -460.4, yaw: PI }, ASIDE = { x: X + 5.2, z: -461.4, yaw: PI };
 const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
-/* where Bram's iron lies in the farm's barn, in the farm's own metres */
+/* where Bram's tongs lie in the farm's barn, in the farm's own metres */
 export const IRON_AT = [12.6, -8.6];
 const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0';
 const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
@@ -91,7 +91,7 @@ function tickMan(dt) {
   const p = G.player, act = p.act; if (G.zone !== 'vale' || !act || act === last || !p.hitting() || p.dead) return;
   const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); if (d > STRUCK.reach || Math.cos(p.yaw - p.yawTo(f)) < 0.4) return;
   last = act; say('parry', f.pos, 0.7); G.fx?.burst(f.centre(_a), [1.0, 0.8, 0.5], 8, 2.4, 0.03); f.yaw = f.yawTo(p);
-  blows = blows.filter((t) => G.t - t < STRUCK.within); blows.push(G.t); if (blows.length >= STRUCK.blows) fight(f);
+  blows = blows.filter((t) => G.t - t < STRUCK.within); blows.push(G.t); utter(blows.length - 1); if (blows.length >= STRUCK.blows) fight(f);
 }
 /* the keeper's fight in a man's body: his health, his blows and how he answers one who only clicks are `KINDS.warden`'s, untouched; his
    size, his voice and his name are his own */
@@ -104,6 +104,8 @@ function fight(f) {
   e.onDie = () => { e.release(); e.beaten = true; e.iframe = true; e.dead = true; e.act = null; if (G.boss === e) G.boss = null; };
   G.foes.push(e); G.actors.push(e); e.aggro(true);
 }
+/* what he says with a blow landing on him is not a talk: a line at the foot of the screen, in his words */
+const utter = (k) => G.emit('note', '“' + SAID[k] + '”');
 function stop() {
   const e = foe, f = folk(); foe = null; if (e) { e.release(); for (const L of [G.foes, G.actors]) { const i = L.indexOf(e); if (i >= 0) L.splice(i, 1); } if (G.player.target === e) G.player.target = null; if (G.boss === e) G.boss = null; e.dispose(); }
   if (f) { f.away = false; f.mute = false; }
@@ -113,7 +115,7 @@ function tickFight(dt, f) {
   if (!G.foes.includes(e)) { stop(); stand(f, POST); return; }   /* everyone was set back at their posts: he is at his */
   if (e.beaten) {
     const { x, y, z } = e.pos, yaw = e.yaw; stop(); f.pos.set(x, y, z); f.yaw = yaw; G.hitstop = 0.4; say('body_land', f.pos, 0.6);
-    G.emit('spill', 'foe:act:warden', { x, y, z, zone: 'vale', gold: 0, loot: [['warden_brand', 1]], wait: 0.25 }); leave(); return;
+    G.emit('spill', 'foe:act:warden', { x, y, z, zone: 'vale', gold: 0, loot: [['warden_brand', 1]], wait: 0.25 }); setFlag('ronan_beaten'); utter(3); leave(); return;
   }
   idle = e.ai === 'fight' ? 0 : idle + dt; if (idle > 4) { stop(); stand(f, POST); }
 }
@@ -121,10 +123,7 @@ function tickFight(dt, f) {
 export function leave() { if (!acting() || flag(LEAVE)) return; setFlag(LEAVE); if (count(PAPER)) take(PAPER); say('door', _a.set(X, 8, SLIT.z)); say('body_slam', _a, 0.6); G.hud.trackDirty = true; G.emit('save'); }
 /* E at the door while it is barred: he has his say, and that is all of it */
 function turned() { if (!barred()) return false; const f = folk(); if (foe) return true; f.yaw = f.yawTo(G.player); startTalk('captain', f); return true; }
-/* his talk (game/act-one-talk.js hands it on). The paper is an answer by its own name, and he gives none back: that line is owed */
-const bye = ['Farewell.', null];
-const RONAN = STREET.ronan[0];
-const talk = { root: () => (ronanStirs() ? 'stirs' : 'hub'), nodes: { stirs: [() => RONAN, [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye], () => { S.c.met['stirs:ronan'] = true; }], hub: [() => (barred() ? 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.' : 'The Crown holds this door.'), [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye]] } };
+wireDoor(leave);
 
 // ---- the first ring, in the small gate
 function circle() {
@@ -186,4 +185,4 @@ G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the wo
 { const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }
 markAt('act_rath', { x: RATH.stair.x, z: RATH.stair.z }); markAt('act_out', { x: RATH.stair.x, z: RATH.stair.z });
 markAt('act_north', { x: X, z: SLIT.z + 2 }, 'gate', () => spotOf('sigil') || false);   /* and inside, its ring */
-wireAct({ gate: { tick, keep, turned, light, talk } });
+wireAct({ gate: { tick, keep, turned, light, talk: TALKS.captain } });

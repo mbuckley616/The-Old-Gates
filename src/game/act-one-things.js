@@ -15,9 +15,9 @@ const PAGES = [
 Object.assign(ITEMS, {
   /* four pages, as he wrote them; the book's reader turns them by the room there is */
   of_binding_stones: { name: 'Of Binding Stones', type: 'book', value: 0, text: PAGES.join('\n\n') },
-  /* what the outlaws took off his step (Session 3799): a stand-in's words */
-  brams_iron: { name: 'Bram’s Iron', type: 'quest', value: 0, desc: 'Six bars of good iron, tied with his own wire.' },
-  sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0, desc: 'Lord Caldric’s leave to go in at the great gate above Ashenmoor, for Captain Ronan’s eyes.' },   /* the leave to go in at the North Door: its words are a stand-in (Session 3799) */
+  /* what the outlaws took off his wall (Session 3799) */
+  brams_tongs: { name: 'Bram’s Tongs', type: 'quest', value: 0, desc: 'A smith’s tongs, older than Bram. The grips are worn to somebody’s hand.' },
+  sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0, desc: 'For the hand of Captain Ronan, Warden of the North Door. Two seals: Lord Caldric’s, and one that nobody has used in a long time.' },
   aldwyn_seal: { name: 'Thurstan’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Thurstan pressed it into your hand without explanation.' },
   mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Thurstan and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },
   /* two steps past Bram's iron and one past the city's steel mace: the best thing he made */
