@@ -45,6 +45,7 @@ import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stone
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
+import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
@@ -212,7 +213,7 @@ function schooled(school, weapon = 'iron_sword', foes = true) {
 const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
 const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
 const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
-const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to go faster whichever way you are going, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
@@ -1186,6 +1187,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
+  ...actJumps({ before, facing, keeperDown, carry, hand, met, grise: GRISE_AT.road }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */

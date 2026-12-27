@@ -8,7 +8,7 @@ const _pa = new V3(), _p = new V3(), _c = new V3(), _h = new V3(), _w = new V3()
 const W = 6, H = 8, EASE = [0.76, 0.66, 0.56];   /* how near two rows (at an edge, within) and two columns either side of a third may come, as a share of the cloth between them */
 /* SHED: how much more toward the back than out an arm sheds the cloth; MOVES: how much of that is a move and not a speed;
    SEWN: rows down over which the top of the sheet comes from its seam back to the points */
-const SIDES = [['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']], SHED = 2, MOVES = 0.9, SEWN = 1.4;
+const SIDES = [['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']], SHED = 2, MOVES = 0.9, SEWN = 1.4, FLAP = 34 /* metres a second a second at the hem, at the pace of flight */;
 export class Cape {
   constructor(rig, o = {}) {
     this.rig = rig; this.len = o.length || 0.78; this.wide = o.width || 0.19; this.n = W * H; this.scale = rig.root.scale.x;
@@ -27,7 +27,7 @@ export class Cape {
        how little it folds. Without them it is the sheet of points itself, as every cloak was */
     this.folds = o.folds || 0; this.foldD = o.foldD || 0.014;
     this.pins = o.pins || null; this.flare = o.flare || 0; if (this.pins) { let d = 0; for (let i = 1; i < W; i++) d += Math.hypot(this.pins[i].p[0] - this.pins[i - 1].p[0], this.pins[i].p[1] - this.pins[i - 1].p[1], this.pins[i].p[2] - this.pins[i - 1].p[2]); this.across = d / (W - 1); }
-    const cl = o.cloth || {}; this.fall = cl.fall === undefined ? 1 : cl.fall; this.keepK = cl.keep || 0; this.blow = cl.blow === undefined ? 1 : cl.blow; this.stiff = cl.stiff || 0; this.reach = Math.min(1, this.len / 0.7);
+    const cl = o.cloth || {}; this.fall = cl.fall === undefined ? 1 : cl.fall; this.keepK = cl.keep || 0; this.fallK = 1 / (this.fall || 1) * (1 - 0.35 * (cl.stiff || 0)); this.blow = cl.blow === undefined ? 1 : cl.blow; this.stiff = cl.stiff || 0;
     if (o.paint || o.cut) {
       const RW = o.fine ? o.fine[0] : 19, RH = o.fine ? o.fine[1] : 29, n = RW * RH, rp = new Float32Array(n * 3), rc = new Float32Array(n * 3), ruv = new Float32Array(n * 2), ri = [], map = new Float32Array(n * 2), c = new THREE.Color();
       for (let b = 0; b < RH; b++) for (let a = 0; a < RW; a++) {
@@ -53,8 +53,10 @@ export class Cape {
     this.mesh = new THREE.Mesh(g, o.map ? mappedCloth(o.map, o.cutout) : lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cape' }));
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.acc = 0;
-    // 0 hung, 1 spread: a glider holds the hem out in both hands, and the cloak is the wing (actors/player.js)
-    this.spread = 0; this.held = 1; this.low = 0;   /* `held`: how firmly, 0 to 1: a glider who floats sculls with the hands and lets the hem go. `low`: how far, 0 to 1, no point of it may stand over its own shoulder pin: a glider's swings threw it up over the head (Session 3677) */
+    // on the wind of a glide (actors/player.js), let go of and only hung from the shoulders, as it is afoot (his note of 27 Dec
+    // 2026: "It just needs to flap around semi realistically"): `air` is how fast one goes, 1 at the pace of flight, and
+    // `low`, 0 to 1, that one glides at all, when no point of it may stand far over its own shoulder pin (Session 3677)
+    this.air = 0; this.low = 0; this.beat = 0;
     // what is slung over it, if anything: { at, dir } on the chest's axes (a two-hander across the back, actors/anim.js)
     this.under = null; this.blade = null;
     // 0 upright, 1 bent over from the hips (a bow; actors/duelist.js): the cloth lies on the back and falls behind the legs
@@ -65,13 +67,13 @@ export class Cape {
   on(q, out) { const b = this.rig.bones, r = this.rig.rest; out.set(q.p[0] - r.chest.x, q.p[1] - r.chest.y, q.p[2] - r.chest.z).applyMatrix4(b.chest.matrixWorld); if (q.w > 0) { const a = b[q.arm], ra = r[q.arm]; _pa.set(q.p[0] - ra.x, q.p[1] - ra.y, q.p[2] - ra.z).applyMatrix4(a.matrixWorld); out.lerp(_pa, q.w); } return out; }
   pin(i, out) {
     if (this.pins) return this.on(this.pins[i], out);
-    const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide * (1 + this.spread * 0.9), 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
+    const u = (i / (W - 1)) * 2 - 1; return out.set(u * this.wide, 0.2 - 0.035 * u * u, 0.128 - 0.07 * u * u).applyMatrix4(this.rig.bones.chest.matrixWorld); }
   reset() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { this.pin(i, _p); const k = (j * W + i) * 3; this.p[k] = this.q[k] = _p.x; this.p[k + 1] = this.q[k + 1] = _p.y - j * this.len / (H - 1) * this.scale; this.p[k + 2] = this.q[k + 2] = _p.z; }
     this.ready = true; this.pinned = false;
   }
   update(dt, t) {
-    const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, sp = this.spread;
+    const p = this.p, q = this.q, sc = this.scale, b = this.rig.bones, air = this.air;
     /* a swimmer's cloak (rig.swim, 0 to 1, from actors/anim.js) floats: it is borne up to the top of the water (y 0), the
        water slows it, and it is kept behind the back as a glider's is. It had hung down through the lying body and come
        out in front of it (his note of 16 Dec: "cape almost always seems to drape in front of the player"). It was borne up
@@ -80,7 +82,7 @@ export class Cape {
        ... around the cape while swimming in freestyle"): now the lift eases off as a point nears the top, as a float's does; and
        the rows by the shoulders are borne up less, or with the shoulders under water they were lifted past their own pins
        and stood up behind the head in a fold */
-    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(sp, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp - this.keepK, FALL = this.fall, BLOW0 = this.blow;
+    const dp = this.rig.deep || 0 /* under the water it neither hangs nor floats up: it trails (Session 3614) */, sw = (this.rig.swim || 0) * (1 - dp), back = Math.max(this.low, sw, dp), keep = 0.975 - 0.045 * sw - 0.05 * dp - this.keepK, FALL = this.fall, BLOW0 = this.blow;
     this.pin(0, _p);
     if (!this.ready || Math.abs(p[0] - _p.x) + Math.abs(p[2] - _p.z) + Math.abs(p[1] - _p.y) > 3) this.reset();
     /* the cloth steps evenly through each frame: as many steps as 90 a second asks for, each an equal share of it, the
@@ -94,10 +96,10 @@ export class Cape {
     if (!this.pinned) { pp.set(pc); this.pinned = true; }
     const rv = this.len / (H - 1) * sc, rh = (this.pins ? this.across : this.wide * 2 / (W - 1) * 1.06) * sc, FLARE = this.pins ? this.flare : 0.035;
     _c.setFromMatrixPosition(b.chest.matrixWorld); _h.setFromMatrixPosition(b.hips.matrixWorld);
-    const wind = U.uWind.value, LIFT = this.reach > 0.75 ? 0.35 + 0.85 * this.held : 0.35;   /* only a cloak whose hem is held out in the hands is borne up as a wing is */
-    // a glider's cloak lies over the back. Spread, nothing of it over the trunk may come before the plane of the back:
-    // the body pushes cloth out of itself by the nearest way, and for a hem stretched from hand to hand under a lying
-    // body that way was the front, so the cloak hung under the chest (his note of 9 Dec, Session 3176)
+    const wind = U.uWind.value;
+    // a glider's cloak lies over the back, and nothing of it over the trunk may come before the plane of the back: the body
+    // pushes cloth out of itself by the nearest way, and under a lying body that was the front (his note of 9 Dec, Session
+    // 3176), or, going backwards, the wind carries it there
     const e = b.chest.matrixWorld.elements; _n.set(e[8], e[9], e[10]).normalize(); _x.set(e[0], e[1], e[2]).normalize(); _y.set(e[4], e[5], e[6]).normalize();
     /* a blade slung across the back lies on the cloak and holds it down: the cloth for a hand's breadth either side of
        the blade's line is kept under the blade, and eases free beyond that. (His note of 10 Dec on the two-hander: laid
@@ -107,39 +109,41 @@ export class Cape {
        what the body lies on: 0 until the back is two thirds of the way down, 1 flat. Left to hang, it was drawn under
        the shoulders as they went down, pushed out by the chest the nearest way, which was past the head, and lay up
        over the pillow and out through the bed's head. The body's own push is let go by as much: the cloth is under it */
-    const lie = sp > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
+    const lie = this.low > 0.02 || sw > 0.02 ? 0 : Math.min(1, Math.max(0, (-_n.y - 0.62) / 0.3)), off = 1 - lie;
     const he = b.hips.matrixWorld.elements, hl = Math.hypot(he[8], he[10]) || 1, hbx = he[8] / hl, hbz = he[10] / hl;   /* straight back from the hips, level */
     /* one that sits on the shoulders is kept off the arms too, all along them: shoulder, elbow, hand, as two lengths with
        a thickness at each end (it was four balls, and the forearm between two of them came through; Session 3701) */
     const BL = this.pins ? this.blade : null;
     let AR = null; if (this.pins) { AR = this.ar || (this.ar = new Float32Array(18)); let n = 0; for (const sd of SIDES) { _w.setFromMatrixPosition(b[sd[0]].matrixWorld); _pa.setFromMatrixPosition(b[sd[1]].matrixWorld); _p.setFromMatrixPosition(b[sd[2]].matrixWorld); AR[n++] = _w.x; AR[n++] = _w.y; AR[n++] = _w.z; AR[n++] = _pa.x; AR[n++] = _pa.y; AR[n++] = _pa.z; AR[n++] = _p.x; AR[n++] = _p.y - 0.05 * sc; AR[n++] = _p.z; } }
+    const flat = Math.min(1, Math.max(0, (_n.y - 0.35) / 0.4));   /* laid out in flight, where it may lift off the back and not reach the head */
+    const side0 = 0.2 + 0.22 * (1 - flat) * this.low;   /* how far out from the spine the back holds it: farther for one upright on the air */
     const up = Math.min(1, Math.max(0, (_y.y - 0.4) / 0.3));   /* how upright the body is, 0 bent right over to 1 */
     for (let st = 0; st < steps; st++) {
       /* a step's length may differ from the last frame's: what the cloth carries on from its last step is scaled to it,
          and the water's and the air's slowing is by the time, not by the step */
       const h = span / steps, f = (st + 1) / steps, rk = h / (this.hPrev || h), kp = Math.pow(keep, h * 90) * rk; this.hPrev = h; const gust = (0.5 + 0.5 * Math.sin(t * 2.3 + p[0] * 0.7)) * wind.z;
+      /* the slap of it at speed: a wave running down it from the shoulders, quicker and harder the faster one goes, one side
+         a little before the other, now stronger, now weaker. Out from the back mostly, and a little across */
+      const bt = this.beat += h * (4 + 8.5 * air), F = air > 0.02 ? FLAP * Math.pow(Math.min(air, 1.7), 1.6) * this.fallK * (0.72 + 0.28 * Math.sin(bt * 0.23) + 0.2 * Math.sin(bt * 0.61 + 1)) * h * h : 0;
       for (let k = W; k < this.n; k++) {
         const a = k * 3, vx = (p[a] - q[a]) * kp, vy = (p[a + 1] - q[a + 1]) * kp, vz = (p[a + 2] - q[a + 2]) * kp;
         q[a] = p[a]; q[a + 1] = p[a + 1]; q[a + 2] = p[a + 2];
         const fl = Math.sin(t * 5 + k * 1.3) * 0.5; const BLOW = this.pins ? BLOW0 * Math.pow((k / W | 0) / (H - 1), 2) : BLOW0;   /* (a cloak on the shoulders lifts at its hem; it does not go sideways from the neck) */
-        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sp * LIFT) * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
+        p[a] += vx + (wind.x * gust * 3.2 + fl * wind.y * gust) * BLOW * h * h; p[a + 1] += vy + (-13 * FALL * (1 - sw) * (1 - 0.93 * dp) + sw * Math.min(16 * Math.min(1, k / (W * H * 0.45)), Math.max(-9, (0.02 - p[a + 1]) * 320))) * h * h; p[a + 2] += vz + (wind.y * gust * 3.2 - fl * wind.x * gust) * BLOW * h * h;
+        if (F) { const j = k / W | 0, i = k % W, v = j / (H - 1), g = F * v * (0.4 + 0.6 * v), o = g * Math.sin(bt - j * 0.95 + i * 0.55), x = g * 0.35 * Math.sin(bt * 0.7 - j * 0.6 + 2); p[a] += _n.x * o + _x.x * x; p[a + 1] += _n.y * o + _x.y * x; p[a + 2] += _n.z * o + _x.z * x; }
       }
       for (let it = 0; it < 3; it++) {
         for (let i = 0; i < W * 3; i++) p[i] = pp[i] + (pc[i] - pp[i]) * f;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
           const k = j * W + i;
           if (j > 0) this.link(k - W, k, rv, j === 1);
-          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * (FLARE + sp * 0.42)), false, this.pins ? (1 - sp) : 1);
+          if (i > 0 && j > 0) this.link(k - 1, k, rh * (1 + j * FLARE), false);
           /* stiff stuff does not fold: a point is kept nearly two rows from the one two rows up */
           if (this.stiff && j > 1) this.unfold(k - 2 * W, k, rv * 2 * (0.9 + 0.09 * this.stiff), this.stiff);
           /* and no cloth doubles back on itself between one row, or one column, and the next but one: it may turn a
              corner and hang in pleats as it likes, and only the last of the turn is refused, most firmly at its two free
              edges, which had nothing beside them to hold them and came out in teeth (Session 3701) */
           if (this.pins) { const e = i === 0 || i === W - 1; if (j > 1) this.unfold(k - 2 * W, k, rv * 2 * (e ? EASE[0] : EASE[1]), e ? 0.7 : 0.5); if (i > 1 && j > 0) this.unfold(k - 2, k, rh * (1 + j * FLARE) * 2 * EASE[2], 0.5); }
-        }
-        if (sp > 0.02 && this.reach > 0.75) for (let s = 0; s < 2; s++) {
-          _w.setFromMatrixPosition((s ? b.handR : b.handL).matrixWorld); const hd = sp * this.held, a = ((H - 1) * W + (s ? W - 1 : 0)) * 3;
-          p[a] += (_w.x - p[a]) * hd; p[a + 1] += (_w.y - p[a + 1]) * hd; p[a + 2] += (_w.z - p[a + 2]) * hd;
         }
         // off the body: the chest, the hips, the thighs
         for (let k = W; k < this.n; k++) {
@@ -164,13 +168,15 @@ export class Cape {
             const mx = (tx - p[a]) * m, my = (ty - p[a + 1]) * m, mz = (tz - p[a + 2]) * m; p[a] += mx; p[a + 1] += my; p[a + 2] += mz; q[a] += mx; q[a + 1] += my; q[a + 2] += mz;
           }
           if (back > 0.02) {
-            const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - 0.2) / 0.14));
+            const dx = p[a] - _c.x, dy = p[a + 1] - _c.y, dz = p[a + 2] - _c.z, u = Math.min(1, Math.max(0, (Math.abs(dx * _x.x + dy * _x.y + dz * _x.z) / sc - side0) / 0.14));
             const need = (0.12 * sc - (dx * _n.x + dy * _n.y + dz * _n.z)) * back * (1 - u * u * (3 - 2 * u));
-            if (need > 0) { p[a] += _n.x * need; p[a + 1] += _n.y * need; p[a + 2] += _n.z * need; }
+            /* a glider's is brought back a little at a time and with no speed of its own: all at once, a hem that the wind of a
+               drift backwards had carried round the side was behind again in one frame */
+            if (need > 0) { const m = this.low > 0.02 ? Math.min(need, 0.03 + need * 0.3) : need, e = this.low > 0.02 ? 0.8 : 0; p[a] += _n.x * m; p[a + 1] += _n.y * m; p[a + 2] += _n.z * m; if (e) { q[a] += _n.x * m * e; q[a + 1] += _n.y * m * e; q[a + 2] += _n.z * m * e; } }
           }
           /* nor does it stand up behind the head of one who stands: a hand's breadth over its own shoulder is as high as it flies (Session 3701) */
           if (this.pins && up > 0) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.09 * sc; if (over > 0) { const m = over * up * 0.5; p[a + 1] -= m; q[a + 1] -= m * 0.5; } }
-          if (this.low > 0.02) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - 0.03 * sc; if (over > 0) p[a + 1] -= over * 0.6 * this.low; }
+          if (this.low > 0.02) { const over = p[a + 1] - pc[(k % W) * 3 + 1] - (0.03 + 0.3 * flat * (k / W | 0) / (H - 1)) * sc; if (over > 0) p[a + 1] -= over * 0.6 * this.low; }
           if (this.bent > 0.02) {
             /* behind the back, or, past the hips, behind the legs: whichever is the shorter way. Left to its weight it slid
                over the shoulders as they went down and hung before the breast when they came up again (Session 3650) */
@@ -190,7 +196,7 @@ export class Cape {
        3420). A body carried and thrown by an enemy (actors/taken.js) moves metres in a step, and a blow's held frame
        then makes the next step twenty times the last, so what the links had not yet taken up was carried on as speed:
        the cloak went out behind a thrown body in a band tens of metres long. A point brought in keeps none of that speed */
-    const most = this.len * sc * (1.25 + 0.5 * sp);
+    const most = this.len * sc * 1.25;
     for (let k = W; k < this.n; k++) {
       const a = k * 3, c = (k % W) * 3, dx = p[a] - pc[c], dy = p[a + 1] - pc[c + 1], dz = p[a + 2] - pc[c + 2], d = Math.hypot(dx, dy, dz), lim = most * Math.floor(k / W) / (H - 1) + 0.05;
       if (!(d <= lim)) { const m = d > 0 ? lim / d : 0; p[a] = q[a] = pc[c] + (d > 0 ? dx * m : 0); p[a + 1] = q[a + 1] = pc[c + 1] + (d > 0 ? dy * m : -lim); p[a + 2] = q[a + 2] = pc[c + 2] + (d > 0 ? dz * m : 0); }
@@ -237,9 +243,8 @@ export class Cape {
   }
   /* done with: its sheet, and whatever it wore of its own (a collar on the shoulders) */
   dispose() { this.mesh.parent?.remove(this.mesh); this.mesh.geometry.dispose(); if (this.collar) { this.collar.parent?.remove(this.collar); this.collar.geometry.dispose(); } }
-  /* `slack`: how far two points nearer than the cloth between them are pushed apart, 1 as firmly as they are drawn together */
-  link(a, b, rest, firm, slack = 1) {
-    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = (d - rest) / d * (d < rest ? slack : 1);
+  link(a, b, rest, firm) {
+    const p = this.p, i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = (d - rest) / d;
     if (a < W || firm) { p[j] -= dx * k; p[j + 1] -= dy * k; p[j + 2] -= dz * k; }
     else { const h = k * 0.5; p[i] += dx * h; p[i + 1] += dy * h; p[i + 2] += dz * h; p[j] -= dx * h; p[j + 1] -= dy * h; p[j + 2] -= dz * h; }
   }

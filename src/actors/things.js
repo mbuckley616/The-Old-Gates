@@ -668,6 +668,18 @@ export const THINGS = {
     M.ink(0xe9dcb8, { jit: 0.12 }); const s = (P, r) => M.stroke(P.map(([x, y]) => [x, y, z(x, y) + 0.004]), r), circ = (r, a0 = 0, a1 = TAU, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, a1, i / n); return [Math.sin(a) * r, Math.cos(a) * r]; });
     s(circ(0.315), 0.0115); s(circ(0.165), 0.0095); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, p = (r, d) => [Math.sin(a + d) * r, Math.cos(a + d) * r], k = i % 4; s([p(0.195, 0), p(0.285, 0)], 0.0125); if (k === 0) s([p(0.24, -0.2), p(0.24, 0.2)], 0.0115); if (k === 1) { s([p(0.285, 0), p(0.255, 0.24)], 0.0115); s([p(0.2, 0), p(0.22, -0.24)], 0.0115); } if (k === 2) s([p(0.285, -0.22), p(0.24, -0.03), p(0.2, -0.27)], 0.0115); if (k === 3) { s([p(0.24, 0), p(0.285, 0.21)], 0.0115); s([p(0.24, 0), p(0.2, 0.24)], 0.0115); } } s(Array.from({ length: 34 }, (_, i) => { const a = i / 33 * TAU * 1.7 + 0.9, q = 0.02 + i / 33 * 0.095; return [Math.sin(a) * q, Math.cos(a) * q]; }), 0.0105); /* (a ring with an upright in it was a power switch to the eye) */
   } },
+  /* Aldwyn's three (Session 3700; game/act-one-things.js). A round of crimson wax on a slip of vellum, a tower's ring pressed into it */
+  aldwyn_seal: { size: 0.09, up: 0.2, sway: 0.7, draw(M) {
+    M.ink(0xe4d6b0, { jit: 0.03 }); for (const s of [-1, 1]) M.put([s * 0.13, -0.3, -0.03], [0, 0, s * 0.16], 1, () => M.sheet((u, v) => [(u - 0.5) * 0.17, 0.2 - v * (0.5 + 0.05 * (u > 0.5 ? s : -s)), 0.02 * Math.sin(v * 5)], 4, 12));
+    M.ink(0xa31a1f, { gloss: 0.7, jit: 0.02 }).put([0, 0.06, 0], [PI / 2, 0, 0], 1, () => M.lathe([[0.001, 0.045], [0.24, 0.045], [0.25, 0.07], [0.3, 0.07], [0.345, 0.01], [0.33, -0.05], [0.001, -0.06]], 40, (a, y, r) => (r > 0.29 ? r * (1 + 0.09 * noise(a * 2.2, 3, 1)) : r)));
+    M.ink(0xc33a34, { gloss: 0.7, jit: 0.02 }); const Z = 0.052, P = (L) => M.stroke(L.map(([x, y]) => [x, y + 0.06, Z]), 0.013); P(Array.from({ length: 31 }, (_, i) => [Math.sin(i / 30 * TAU) * 0.19, Math.cos(i / 30 * TAU) * 0.19])); P([[-0.07, -0.11], [-0.07, 0.07], [0.07, 0.07], [0.07, -0.11]]); P([[-0.07, 0.07], [0, 0.14], [0.07, 0.07]]); P([[0, -0.11], [0, 0.0]]);
+  } },
+  /* a sheet folded in three and tied with a crimson cord, two seals hung from its foot, one red and one blue */
+  mage_commission: { size: 0.3, up: 0.08, sway: 0.7, draw(M) {
+    const z = (y) => 0.035 * Math.cos(y * 9.5); M.ink(0xefe4c6, { jit: 0.02, tint: (c, x, y) => blend(c, 0xb39a68, 0.6 * ease(0.8, 1, Math.max(Math.abs(x) / 0.36, Math.abs(y) / 0.45)) + 0.4 * bump(Math.abs(y) - 0.165, 0.008)) }).sheet((u, v) => { const y = (v - 0.5) * 0.9; return [(u - 0.5) * 0.72, y, z(y)]; }, 8, 40).ink(0xd9caa2).sheet((u, v) => { const y = (v - 0.5) * 0.9; return [(0.5 - u) * 0.72, y, z(y) - 0.008]; }, 8, 40);
+    M.ink(0x8f1d20, { jit: 0.05 }); M.stroke([[-0.24, 0.36, z(0.36) + 0.006], [0.24, 0.36, z(0.36) + 0.006]], 0.014); writing(M, -0.28, 0.28, 0.27, 0.058, 7, (x, y) => z(y) + 0.004, 0x33261c); M.ink(0x8a6a2a, { metal: 1, gloss: 0.5 }).stroke([[-0.33, 0.42, z(0.42) + 0.004], [0.33, 0.42, z(0.42) + 0.004], [0.33, -0.42, z(0.42) + 0.004], [-0.33, -0.42, z(0.42) + 0.004], [-0.33, 0.42, z(0.42) + 0.004]], 0.006);
+    for (const [x, hex, hi] of [[-0.14, 0xa31a1f, 0xc9423a], [0.14, 0x24407a, 0x4a6cb0]]) { M.ink(hex, { jit: 0.06 }).tube([[x, -0.25, z(-0.25) + 0.01], [x * 1.1, -0.42, 0.04], [x * 1.15, -0.52, 0.03]], 0.02, { flat: 0.3 }); M.ink(hex, { gloss: 0.65, jit: 0.02 }).put([x * 1.15, -0.56, 0.04], [PI / 2, 0, 0], 1, () => M.lathe([[0.001, 0.02], [0.065, 0.02], [0.07, 0.032], [0.09, 0.03], [0.105, 0.0], [0.095, -0.025], [0.001, -0.03]], 28, (a, y, r) => (r > 0.085 ? r * (1 + 0.08 * noise(a * 2, x * 9, 1)) : r))); M.ink(hi, { gloss: 0.65 }).stroke(Array.from({ length: 17 }, (_, i) => [x * 1.15 + Math.sin(i / 16 * TAU) * 0.045, -0.56 + Math.cos(i / 16 * TAU) * 0.045, 0.063]), 0.006); }
+  } },
   /* four close-written pages folded together, tied with a ribbon and sealed, and a black corner of the rubbing between them */
   edna_account: { size: 0.24, up: 0.1, sway: 0.8, draw(M) {
     const z = (x, y) => 0.05 + 0.03 * Math.cos(x * 3.2) + 0.012 * Math.sin(y * 5); for (let i = 0; i < 4; i++) { const d = i * 0.02, r = (i - 1.5) * 0.03; M.ink([0xefe3c4, 0xe4d5b0, 0xeadcb9, 0xddcba2][i], { jit: 0.02, tint: (c, x, y) => blend(c, 0xb09664, 0.55 * ease(0.8, 1, Math.max(Math.abs(x) / 0.36, Math.abs(y) / 0.46) + 0.05 * noise(x * 12, y * 12, i)) + 0.25 * bump(y - 0.15, 0.006) + 0.25 * bump(y + 0.15, 0.006)) }).put([i * 0.012, i * -0.008, -d], [0, 0, r * 0.7], 1, () => { M.sheet((u, v) => { const x = (u - 0.5) * 0.7, y = (v - 0.5) * 0.92; return [x, y, z(x, y)]; }, 14, 14).sheet((u, v) => { const x = (u - 0.5) * 0.7, y = (v - 0.5) * 0.92; return [x, y, z(x, y) - 0.008]; }, 14, 14); }); }
@@ -686,6 +698,13 @@ export const THINGS = {
   } },
 
   // ---- books
+  /* Aldwyn's draft on the deep carvings (Session 3700): a tall thin book in oxblood, a ring of three broken arcs on it, loose leaves in it */
+  of_binding_stones: { size: 0.28, up: 0.14, yaw: 0.45, draw(M) {
+    const d = 0.13, w = 0.62, h = 0.92, Z = d / 2 + 0.013; book(M, w, h, d, 0x5a1c1e, { worn: 0x8a4a44, bands: 3, gloss: 0.25 });
+    M.ink(0xc9b98e, { jit: 0.05 }); for (const [y, r] of [[0.3, 0.06], [0.1, -0.05], [-0.22, 0.04]]) M.put([w / 2 + 0.01, y, 0], [0, 0, r], 1, () => M.box(0.1, 0.13, 0.008, [0, 0, 0], 0.002));
+    M.metal(GILT); for (let k = 0; k < 3; k++) M.stroke(Array.from({ length: 12 }, (_, i) => { const a = k * TAU / 3 + 0.2 + i / 11 * 1.65; return [Math.sin(a) * 0.17, 0.08 + Math.cos(a) * 0.17, Z + 0.002]; }), 0.01); for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + 1.02; M.stroke([[Math.sin(a) * 0.05, 0.08 + Math.cos(a) * 0.05, Z + 0.002], [Math.sin(a) * 0.17, 0.08 + Math.cos(a) * 0.17, Z + 0.002]], 0.007); }
+    M.stroke([[-0.16, -0.24, Z + 0.002], [0.16, -0.24, Z + 0.002]], 0.006);
+  } },
   /* a thin herd-book in undyed hide, sewn down its back, a sheep scratched on its cover and a tag of wool for a mark */
   book_stones: { size: 0.22, up: 0.12, yaw: 0.4, draw(M) {
     book(M, 0.68, 0.9, 0.09, 0xa9834f, { worn: 0xd8bd8a, gloss: 0.05 }); M.ink(0x3a2413, { jit: 0.1 }); for (let i = 0; i < 9; i++) { const y = -0.38 + i * 0.095; M.tube([[-0.29, y, 0.06], [-0.345, y + 0.01, 0.05], [-0.366, y + 0.02, 0]], 0.0085, { seg: 5 }); } M.tube([[-0.285, -0.42, 0.06], [-0.285, 0.42, 0.06]], 0.0055, { seg: 4 });
