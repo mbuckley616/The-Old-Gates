@@ -743,6 +743,13 @@ def('boss_slam', 1.4, 0.5, (v, t, p) => {
   hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 150, q: 0.5, dur: 1.2, a: 0.05, vol: 1.2 });
   for (let i = 0; i < 6; i++) hiss(v, t + rnd(0.08, 0.8), { f: rnd(1100, 3600), q: 2.5, dur: rnd(0.03, 0.07), vol: rnd(0.2, 0.5) });
 });
+/* the Warden before a chain of swings, and before nothing else (actors/wardenchain.js; Session 3807): a hollow breath drawn in
+   through the teeth, rising, and the club's iron dragged half a metre over stone under it */
+def('boss_breath', 1.1, 0.5, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 380 * p, to: 1500 * p, q: 2.2, dur: 0.62, a: 0.3, hump: 1, vol: 1.5 });
+  tone(v, t, { type: 'sawtooth', f: 58 * p, to: 88 * p, dur: 0.6, a: 0.25, hump: 1, vol: 0.4, dest: trem(v, t, 0.7, 13 * j(), 0.6, filt(v, 'lowpass', 420, 1.5)) });
+  for (let i = 0; i < 7; i++) hiss(v, t + 0.04 + i * 0.07 * j(), { f: rnd(1700, 3400), q: 4, dur: 0.07, a: 0.01, vol: rnd(0.35, 0.6) });
+});
 def('boss_step', 0.5, 0.35, (v, t, p) => {
   tone(v, t, { f: 82 * p, to: 36, dur: 0.32, vol: 0.65 });
   hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 650 * j(), to: 150, q: 0.6, dur: 0.22, vol: 1.2 });

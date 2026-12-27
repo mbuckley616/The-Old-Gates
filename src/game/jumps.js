@@ -1040,7 +1040,7 @@ export const JUMPS = {
   troll: { name: 'A cave troll', what: 'A cave troll on bare high ground in the far west of the vale, twenty-five metres ahead: four metres tall, slow, and every blow told from a long way off. Jump its low sweep or roll under it; step out from under the fists it brings down, and strike while one is stuck in the ground; jump the ring its stamp sends out; turn aside from the boulder it throws; do not stand inside its arms: caught, you are driven into the ground and thrown. Below half its health it tears a slab of stone out of the ground. Another keeps a lair under the Deepwood’s western mountains. Its name is a plain draft.', hour: 9,
     at: facing(SITES.troll.x + 25, SITES.troll.z, SITES.troll.x, SITES.troll.z), setup() { blooded(); setFlag('troll'); } },
   warden: { quest: true, name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
-    say: 'The keeper is ahead, before the ring. Roll its wide blows, and strike after them.',
+    say: 'The keeper is ahead, before the ring. A hoarse breath begins two or three swings in a row: strike after the last.',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },

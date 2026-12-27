@@ -17,7 +17,7 @@ export const OPEN = 0.8;
    that, about the feet (`pace`) and over a longer `reach`, is slid down: `SLIDE.acc` m/s² to `SLIDE.max` m/s, on top of whatever the legs do. A first
    guess, both. Only where the land is one unbroken surface (the vale): in the crypt a wall is a step in the ground. */
 export const WALK = 1.35, SLIDE = { acc: 14, max: 7, pace: 0.5, reach: 1.25 };
-function landAt(z, x, zz, feet) {
+export function landAt(z, x, zz, feet) {
   let g = z.ground(x, zz);
   if (g <= feet + 0.6) return g;
   for (const p of z.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = zz - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
@@ -134,7 +134,7 @@ export class Actor {
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
     const w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
-    let g = z.groundAt(p.x, p.z, p.y); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
+    let g = z.groundAt(p.x, p.z, p.y, this.grounded ? 0 : Math.max(0, (24 * dt - this.vel.y) * dt)); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
       this.vel.y = 0;

@@ -20,6 +20,7 @@ import { layLand } from './world/aside.js';
 import { REGIONS, root, regionOf, isNear, landAhead } from './world/regions.js';
 import { give as giveRests } from './world/wayshrines.js';
 import { FAR, comeFar, farAhead } from './world/far.js';   /* Ironhaven's files, after the start (Session 3669) */
+import { landAt } from './actors/actor.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
@@ -70,7 +71,17 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
   'return mix( 1.0, shadow, shadowIntensity );',
   'vec2 e_ = abs( shadowCoord.xy * 2.0 - 1.0 ); float fd_ = smoothstep( 0.78, 1.0, max( e_.x, e_.y ) ); return mix( 1.0, mix( shadow, 1.0, fd_ ), shadowIntensity );');
 
+/* nobody is pushed into ground that stands over their knees: the step after would stand them on top of it. The Sky Leviathan's dive put
+   one 18 cm into the foot of the last landing in the Wind gate, and they were on it, forty-six metres up (Session 3799) */
+function kept(b, x, z) {
+  const Z = Zones[b.zone], p = b.pos, lim = p.y + 0.6; if (!Z || !Z.land || landAt(Z, p.x, p.z, p.y) <= lim || landAt(Z, x, z, p.y) > lim) return;
+  if (landAt(Z, p.x, z, p.y) <= lim) p.z = z; else if (landAt(Z, x, p.z, p.y) <= lim) p.x = x; else { p.x = x; p.z = z; }
+}
 function apart(a, b) {
+  const ax = a.pos.x, az = a.pos.z, bx = b.pos.x, bz = b.pos.z; push(a, b);
+  if (a.pos.x !== ax || a.pos.z !== az) kept(a, ax, az); if (b.pos.x !== bx || b.pos.z !== bz) kept(b, bx, bz);
+}
+function push(a, b) {
   if (a.shove) { a.shove(b); return; }   /* one many times a body's size keeps others out of itself, part by part (actors/colossus.js; Session 3593) */
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = (a.radius + b.radius) * 0.92, d2 = dx * dx + dz * dz;
   if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1.6) return;
