@@ -24,6 +24,7 @@
 //
 // What is not drawn here, and keeps its wearer on the old body: `hollow`, `gaunt`, `skull`, `claws`, `reach`, `float`
 // and `tatters`, which are no longer a person's (`wearable`, below).
+import { kidSize, kidSkirt } from './figure-child.js';
 const RAD = Math.PI / 180;
 
 /* can the new figure wear this look? No, for what is not a person */
@@ -41,7 +42,7 @@ export function wearing(M, s, Q, K, body) {
   const tunic = C(s.tunic), armour = s.armour !== undefined && s.armour !== null ? C(s.armour) : null, coat = C(s.surcoat || s.armour || s.tunic), trim = C(s.trim), leather = C(s.leather);
   const mail = !!s.metal, hide = armour && !mail, cloth = !armour || !!s.surcoat;
   const long = s.skirt === 'long' && !s.float, dark = [0.012, 0.01, 0.008];
-  const hk = (s.headScale || 1.14) / 1.14, skull = (y, phi, t = 0) => skullAt(y, phi, t, hk);
+  const hk = s.child ? kidSize(s.child) : (s.headScale || 1.14) / 1.14, skull = (y, phi, t = 0) => skullAt(y, phi, t, hk);
 
   // ---- what lies on the shoulders lies on the body as it is: the trunk's and the arms' own sections at a height,
   // and the line a cloth drawn taut round them takes (their hull). `drape(a, y, off, tight)` is the cloth's point at
@@ -106,7 +107,7 @@ export function wearing(M, s, Q, K, body) {
   const hang = (o) => {
     const SK = curve(o.K), ns = Q.skirt, nf = Q.folds ? o.nf || 7 : 0, hem = o.K[o.K.length - 1][0], sub = Q.folds ? (o.sub === undefined ? 2 : o.sub) : far ? 0 : 1;
     const wave = (a) => (nf ? Math.sin(a * nf + 0.6 * Math.sin(a * 2)) : 0);
-    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)), /* (a woman's gown is taken in at the side where her hand hangs, or the hand at rest is inside the cloth: her arm hangs nearer than a man's; Session 3623) */ q = sect(Math.cos(th), Math.sin(th), t[1] * k * f * (o.shut ? 1 - wo * 0.14 * gs(y - 0.82, 0.08) : 1), t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
+    const at = (y, a, grow = 0) => { const t = SK(Math.max(y, hem)), th = a - Math.PI / 2, f = (1 + o.amp(Math.max(y, hem)) * wave(a) + grow) * (1 + wo * 0.07 * gs(y - 0.93, 0.1)) * (s.child ? kidSkirt(y) : 1), /* (a woman's gown is taken in at the side where her hand hangs, or the hand at rest is inside the cloth: her arm hangs nearer than a man's; Session 3623) */ q = sect(Math.cos(th), Math.sin(th), t[1] * k * f * (o.shut ? 1 - wo * 0.14 * gs(y - 0.82, 0.08) : 1), t[2] * k * f, t[3] * k * f, 2.3); return [q[0], y, 0.004 + q[1]]; };
     let ys = SK.span(sub); if (o.band) ys = ys.concat([hem + o.band]).sort((a, b) => b - a);
     M.loft(ys, ns, (y, c, sn, j, i) => {
       const a = (i / ns) * Math.PI * 2, drop = j === ys.length - 1 && nf && o.ragged ? o.ragged * Math.sin(a * nf * 0.5 + 1) : 0, p = at(y, a); p[1] += drop;
@@ -149,7 +150,7 @@ export function wearing(M, s, Q, K, body) {
         col: (y, fold, p) => (y < 0.172 ? mul(trim, 0.9 + 0.1 * fold) : mul(worn(dc, p, 0.09), 0.86 + 0.24 * fold - 0.05 * sm(0.5, 0.2, y))),
       });
     } else if (s.skirt === 'tunic') {
-      const Kc = s.coat ? TUNIC.slice(0, 4).concat([[0.72, 0.211, 0.153, 0.16], [0.63, 0.218, 0.158, 0.167], [0.6, 0.22, 0.16, 0.169], [0.568, 0.221, 0.161, 0.17]]) : TUNIC, edge = s.coat ? C(s.coat) : trim, hemTop = s.coat ? 0.6 : 0.75;
+      const Kc = s.coat ? TUNIC.slice(0, 4).concat([[0.72, 0.211, 0.153, 0.16], [0.63, 0.218, 0.158, 0.167], [0.6, 0.22, 0.16, 0.169], [0.568, 0.221, 0.161, 0.17]]) : s.child ? TUNIC.slice(0, 4).concat([[0.72, 0.21, 0.152, 0.159], [0.635, 0.217, 0.157, 0.165], [0.62, 0.218, 0.158, 0.166]]) /* (a child's smock comes to the knee) */ : TUNIC, edge = s.coat ? C(s.coat) : trim, hemTop = s.coat ? 0.6 : s.child ? 0.64 : 0.75;
       /* under a surcoat the armour's own hem, a hand longer, cut in points if it is mail */
       if (s.surcoat && armour && !far) {
         const U = curve([[0.78, 0.196, 0.14, 0.147], [0.7, 0.2, 0.144, 0.151], [0.655, 0.201, 0.145, 0.152]]), ns = Q.skirt;

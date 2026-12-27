@@ -26,7 +26,7 @@ export const LOOKS = {
   nessa: { fair: 0.75, woman: true, skin: 0xcc9e7c, hair: 0x2a1a10, hairStyle: 'bun', tunic: 0x7c3a32, dress: 0x7c3a32, sleeve: 0xd8ceb8, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x5a2a24, apron: 0xcfc6ae, skirt: 'long', bulk: 1.02, shoulders: 0.94 },
   corwin: { fair: 0.7, skin: 0xb48a68, hair: 0x18140f, hairStyle: 'long', beard: 0x18140f, tunic: 0x3c2a5c, sleeve: 0x2a2030, trousers: 0x201c22, boots: 0x1c1410, leather: 0x1c1410, trim: 0xc49a3a, bracer: 0x1c1410, glove: 0x1c1410, bulk: 0.96, skirt: 'tunic' },
   tom: { fair: 0.45, skin: 0xb98660, hair: 0x8a6a3a, hairStyle: 'short', beard: 0x8a6a3a, tunic: 0x6c6c44, sleeve: 0xb0a484, trousers: 0x4a3c2a, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x55552f, bulk: 1.06, skirt: 'tunic' },
-  finn: { fair: 0.6, skin: 0xd2a684, hair: 0xa8642a, hairStyle: 'short', tunic: 0x5a7a8a, sleeve: 0xc8bea4, trousers: 0x4a3c2a, boots: 0x3a2818, leather: 0x3a2a1a, trim: 0x44606c, headScale: 1.34, bulk: 0.9, skirt: 'tunic' },
+  finn: { fair: 0.6, skin: 0xd2a684, hair: 0xa8642a, hairStyle: 'short', tunic: 0x5a7a8a, sleeve: 0xc8bea4, trousers: 0x4a3c2a, boots: 0x3a2818, leather: 0x3a2a1a, trim: 0x44606c, headScale: 1.34, child: 9, kid: 0, bulk: 0.9, skirt: 'tunic' },
   captain: { ...CROWN, hood: undefined, helm: undefined, hair: 0x3a3a38, hairStyle: 'short', beard: 0x3a3a38, bulk: 1.08, shoulders: 1.06 },
   guard: CROWN,
 };
