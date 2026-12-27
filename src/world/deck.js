@@ -105,7 +105,7 @@ export class Deck {
     this.at3(a.pos, k); a.yaw += w;
     { const x = a.vel.x, z = a.vel.z; a.vel.x = x * c + z * s; a.vel.z = -x * s + z * c; }
     if (a.rollYaw !== undefined) a.rollYaw += w;
-    if (a.man) { const m = a.man; _q.set(m.x0, m.y0, m.z0); this.at3(_q, k); m.x0 = _q.x; m.y0 = _q.y; m.z0 = _q.z; this.at3(m, k); }
+    if (a.man) { const m = a.man; _q.set(m.x0, m.y0, m.z0); this.at3(_q, k); m.x0 = _q.x; m.y0 = _q.y; m.z0 = _q.z; this.at2(m, k); }
     for (const n of ['goal', 'lost', 'heardAt', 'firm', 'clearAt', 'faceTo', 'lookAt']) { const o = a[n]; if (o && typeof o === 'object' && !o.pos && !o.isActor) this.at2(o, k); }
     if (act) { if (act.aimYaw === +act.aimYaw) act.aimYaw += w; if (act.pb) this.at3(act.pb, k); if (act.pt) this.at3(act.pt, k); }
     if (a.airPin && a.airPin.pin) this.at2(a.airPin.pin, k);
@@ -125,7 +125,7 @@ export class Deck {
   things() {
     for (const e of Drops.live) {
       const d = e.d; if (d.zone !== this.zone || !(e.deck === this || this.over(d.x, d.y, d.z, 0.5))) continue;
-      e.deck = this; this.at3(d, 1); this.at3(e, 1); if (e.from) this.at2(e.from, 1); e.g.position.set(d.x, d.y, d.z);
+      e.deck = this; this.at2(d, 1); this.at2(e, 1); if (e.from) this.at2(e.from, 1); e.g.position.set(d.x, d.y, d.z);
     }
     for (const s of Shots.flying) if (s.zone === this.zone && this.over(s.p.x, s.p.y, s.p.z, HOLD.far)) { _l.copy(s.p).applyMatrix4(this.was); const k = 1 - smooth(HOLD.near, HOLD.far, this.out(_l.x, _l.z)); this.at3(s.p, k); const c = Math.cos(this.turn * k), n = Math.sin(this.turn * k), x = s.v.x, z = s.v.z; s.v.x = x * c + z * n; s.v.z = -x * n + z * c; _q.set(s.x, s.p.y, s.z); this.at3(_q, k); s.x = _q.x; s.z = _q.z; }
     for (const s of Shots.stuck) if (s.zone === this.zone && (s.deck === this || this.over(s.p.x, s.p.y, s.p.z, 0.6))) { s.deck = this; this.at3(s.p, 1); s.m.quaternion.premultiply(this.dq); }

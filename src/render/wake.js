@@ -1,7 +1,7 @@
 /* global THREE */
 // What a ship leaves on the water (Session 3698; game/sail.js): foam along her sides, highest at the bow, and behind her a broad
-// streak that dies away between two arms that spread. It is laid flat over the sea and drawn after it. Two meshes, and nothing
-// at all while she lies still.
+// streak that dies away between two arms that spread. It is laid flat over the sea and drawn after it. Two meshes; while
+// she lies still there is only the thin line the sea makes along her planks.
 import { lambert, U } from './shared.js';
 import { clamp, lerp } from '../core/util.js';
 
@@ -9,7 +9,7 @@ import { clamp, lerp } from '../core/util.js';
    fast the arms part. First guesses */
 export const WAKE = { every: 2.6, most: 84, life: 15, wide: 2.6, spread: 1.25 };
 const CR = [-1, -0.84, -0.5, 0, 0.5, 0.84, 1];
-const foam = (key, body) => { const m = lambert({ color: 0xe8f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key, vpars: 'attribute vec4 aFoam; varying vec4 vFoam;', vmain: 'vFoam = aFoam;', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex;', fcolor: body }); return m; };
+const foam = (key, body) => { const m = lambert({ color: 0xe8f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key, vpars: 'attribute vec4 aFoam; varying vec4 vFoam;', vmain: 'vFoam = aFoam;', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex;', fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: body }); return m; };
 
 export class Wake {
   constructor(half, len) {
@@ -27,13 +27,13 @@ export class Wake {
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); h.setAttribute('aFoam', new THREE.Float32BufferAttribute(F, 4)); h.setIndex(I);
     this.u = { uWay: { value: 0 }, uRun: { value: 0 } };
     const m = lambert({ color: 0xeef4f5, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'ship:side', uniforms: this.u, vpars: 'attribute vec4 aFoam; varying vec4 vFoam; uniform float uWay;', vmain: 'vFoam = aFoam; transformed.y = 0.07 + (transformed.y - 0.07) * uWay;', fpars: 'varying vec4 vFoam; uniform sampler2D noiseTex; uniform float uWay; uniform float uRun;',
-      fcolor: /* glsl */`{ vec2 q_ = vec2(vFoam.x * 0.9, vFoam.y * 14.0 - uRun); float n_ = texture2D(noiseTex, q_ * vec2(0.35, 0.085)).r * 0.6 + texture2D(noiseTex, q_ * vec2(0.9, 0.31)).g * 0.4; float bow_ = exp(-pow((vFoam.y + 0.9) / 0.22, 2.0)), k_ = (1.0 - vFoam.x) * (0.62 + 0.6 * bow_) * uWay; diffuseColor.a = clamp(smoothstep(0.8 - 0.7 * k_, 1.02 - 0.5 * k_, n_ + 0.2) * min(1.0, k_ * 2.0), 0.0, 1.0) * 0.9; if (diffuseColor.a < 0.01) discard; }` });
+      fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: /* glsl */`{ vec2 q_ = vec2(vFoam.x * 0.9, vFoam.y * 14.0 - uRun); float n_ = texture2D(noiseTex, q_ * vec2(0.35, 0.085)).r * 0.6 + texture2D(noiseTex, q_ * vec2(0.9, 0.31)).g * 0.4; float bow_ = exp(-pow((vFoam.y + 0.9) / 0.22, 2.0)), k_ = (1.0 - vFoam.x) * (0.62 + 0.6 * bow_) * uWay; diffuseColor.a = clamp(smoothstep(0.8 - 0.7 * k_, 1.02 - 0.5 * k_, n_ + 0.2) * min(1.0, k_ * 2.0), 0.0, 1.0) * 0.9; if (diffuseColor.a < 0.01) discard; }` });
     this.side = new THREE.Mesh(h, m); this.side.renderOrder = 6; this.side.name = 'ship:side'; this.group.add(this.back, this.side);
   }
   clear() { this.trail.length = 0; this.g.setDrawRange(0, 0); }
   /* x, z, yaw: where she is; `sx`, `sz` her stern; `v` her speed */
   update(dt, x, z, yaw, sx, sz, v) {
-    const T = this.trail, way = clamp(v / 13, 0, 1); this.u.uWay.value = way; this.u.uRun.value = (this.u.uRun.value + v * dt) % 1400; this.side.visible = way > 0.04; this.side.position.set(x, 0, z); this.side.rotation.y = yaw;
+    const T = this.trail, way = clamp(v / 13, 0, 1); this.u.uWay.value = Math.max(way, 0.13); this.u.uRun.value = (this.u.uRun.value + v * dt) % 1400; this.side.position.set(x, 0, z); this.side.rotation.y = yaw;
     for (const q of T) q.t += dt; while (T.length && T[T.length - 1].t > WAKE.life) T.pop();
     const cx = Math.cos(yaw), cz = -Math.sin(yaw);
     /* the nearest mark is always her stern as it is now; one is left behind every few metres */

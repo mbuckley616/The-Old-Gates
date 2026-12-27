@@ -29,18 +29,18 @@ export const VIEW = { far: 23, lift: 6.5, secs: 1.3 };
 /* past this from the middle of the vale the sea is no longer drawn well, and she is turned back as off a shoal */
 const FAR = 4800;
 /* where each link has her: [x, z, yaw], and what she does there */
-export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 300, 0], shore: [386, 372, 0.12] };
-const ROUND = { x: 1290, z: 300, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
+export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 480, 0], shore: [386, 372, 0.12] };
+const ROUND = { x: 1290, z: 480, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
 
 export const Sail = {
-  on: false, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, on_: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: false,
+  on: false, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, lash: null,
   sync() {
     const want = G.started && G.zone === 'vale' && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
     this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
   },
   begin(kind) {
     if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
-    const [x, z, yaw] = START[kind]; Object.assign(this, { on: true, x, z, yaw, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, auto: kind === 'deck', autoT: 0 });
+    const [x, z, yaw] = START[kind]; Object.assign(this, { on: true, x, z, yaw, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 });
     G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; this.sway(0); this.place(true); this.draw(0);
   },
   end() {
@@ -107,6 +107,7 @@ export const Sail = {
       this.autoT += dt; if (this.autoT > 2.2 && this.set < 2 && !this.away) this.trim(2);
       const dx = this.x - ROUND.x, dz = this.z - ROUND.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) + clamp((r - ROUND.r) / 60, -1, 1) * 0.6 + 24 / ROUND.r; want = clamp(-angDelta(this.yaw, Math.atan2(Math.sin(a), -Math.cos(a))) * 2.6, -1, 1);   /* sunwise round it: where she should be heading is square to the line out */
     }
+    if (this.lash !== null) want = this.lash;   /* the wheel made fast, for a check */
     /* with nobody aboard she takes her sails in and waits */
     this.away = p.deck === d ? 0 : this.away + dt; const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
@@ -165,7 +166,7 @@ export const Sail = {
   /* the deck's link: two enemies come up out of the bow after ten seconds */
   guests() {
     if (this.kind !== 'deck' || this.w.shipGuests || this.t < 10 || !G.muster) return; const p = G.player; if (p.deck !== this.ship.deck) return; this.w.shipGuests = true; const d = this.ship.deck;
-    const l = G.muster([[-1.35, -7.2], [1.35, -7.0]].map(([x, z], i) => { d.world(x, SHIP.waist + 0.05, z, _a); return { id: 'ship:guest:' + i, kind: 'outlaw', zone: 'vale', x: _a.x, y: _a.y, z: _a.z, yaw: this.yaw + Math.PI }; }));
+    const l = G.muster([[-1.35, -7.2], [1.35, -7.0]].map(([x, z], i) => { d.world(x, SHIP.waist + 0.05, z, _a); return { id: 'ship:guest:' + i, kind: 'bandit', zone: 'vale', x: _a.x, y: _a.y, z: _a.z, yaw: this.yaw + Math.PI }; }));
     for (const f of l) { f.homeDeck = d; f.deck = d; f.deckK = 1; f.aggro(true); }
   },
 };

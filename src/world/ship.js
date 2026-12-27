@@ -10,7 +10,7 @@ import { Deck } from './deck.js';
 import { line } from './hamlet.js';
 import { clamp, damp, lerp, sat, smooth } from '../core/util.js';
 
-const C = { oak: 0x6e4c2f, oak2: 0x5c3f28, dark: 0x33261b, tar: 0x231c16, deck: 0xa08257, sail: 0xe2d6ba, rope: 0x4a3c28, gilt: 0xc9912f, band: 0x7a2c20, red: 0x8c2a1c, white: 0xe4dbc6 };
+const C = { oak: 0x6e4c2f, oak2: 0x5c3f28, dark: 0x33261b, tar: 0x231c16, deck: 0xa08257, sail: 0xe2d6ba, rope: 0x4a3c28, gilt: 0xa57c2e, band: 0x7a2c20, red: 0x8c2a1c, white: 0xe4dbc6 };
 /* metres. `masts`: [z, the top of the pole over the water]; `helm`: the wheel; `step`: where the stairs up to the wheel begin; `ladder`:
    where the rungs are, on both her sides */
 export const SHIP = { len: 28, beam: 7.6, waist: 2.1, quarter: 4.3, fore: 3.1, tq: 0.38, tf: -0.64, masts: [[-7.2, 20.2], [1.2, 24.2]], helm: [0, 4.3, 8.4], ladder: 3.4, rail: 0.8, draught: 1.9 };
@@ -66,15 +66,15 @@ const TOPS = SHIP.masts.map(([, h]) => h * 0.62 + 1.2), CASKS = [[2.75, -4.9, W,
 
 function drawn() {
   const m = new Mesher(3698), n = 30; m.at(0, 0, 0);
-  const V = [[1, 1], [0.99, 0.8], [1.0, 0.62], [0.93, 0.36], [0.68, 0.13], [0.05, 0]], ink = [C.band, C.oak, C.oak2, C.oak, C.tar];
+  const V = [[1, 1], [0.99, 0.8], [1.0, 0.62], [0.95, 0.47], [0.68, 0.13], [0.05, 0]], ink = [C.band, C.oak, C.oak2, C.tar, C.tar];
   const pt = (t, j, s, inn = 0) => { const b = Math.max(0, half(t) - inn), r = railY(t), q = keel(t), y = lerp(q, r, V[j][1]), rake = t < -0.85 ? -1.1 * ((-t - 0.85) / 0.15) * V[j][1] : 0; return [s * b * V[j][0], y, t * L + rake]; };
   for (let i = 0; i < n; i++) {
     const a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n;
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 5; j++) { m.ink(ink[j], SURF.wood, 0.09); const A = pt(a, j, s), B = pt(b, j, s), D = pt(b, j + 1, s), E = pt(a, j + 1, s); if (s > 0) m.quad(B, A, E, D); else m.quad(A, B, D, E); }
+      for (let j = 0; j < 5; j++) { m.ink(ink[j], SURF.wood, 0.09); const A = pt(a, j, s), B = pt(b, j, s), D = pt(b, j + 1, s), E = pt(a, j + 1, s); if (s > 0) m.quad(A, B, D, E); else m.quad(B, A, E, D); }
       /* the inside of her side, from the rail to the planks, and the rail's cap */
       const y = (t) => (t > SHIP.tq ? Q : t < SHIP.tf ? F : W) - 0.05, A = pt(a, 0, s, 0.1), B = pt(b, 0, s, 0.1), mid = (a + b) / 2, D = [B[0], y(mid), B[2]], E = [A[0], y(mid), A[2]];
-      m.ink(C.oak2, SURF.wood, 0.08); if (s > 0) m.quad(A, B, D, E, 1, 1, 0.75, 0.75); else m.quad(B, A, E, D, 1, 1, 0.75, 0.75);
+      m.ink(C.oak2, SURF.wood, 0.08); if (s > 0) m.quad(B, A, E, D, 1, 1, 0.75, 0.75); else m.quad(A, B, D, E, 1, 1, 0.75, 0.75);
       const p = pt(a, 0, s), q = pt(b, 0, s), up = 0.05, u = (v, dx) => [v[0] + s * dx, v[1] + up, v[2]]; m.ink(C.dark, SURF.wood, 0.05);
       if (s > 0) m.quad(u(p, 0.07), u(p, -0.17), u(q, -0.17), u(q, 0.07)); else m.quad(u(p, -0.17), u(p, 0.07), u(q, 0.07), u(q, -0.17));
       const o = (v, h) => [v[0] + s * 0.07, v[1] + h, v[2]], ii = (v, h) => [v[0] - s * 0.17, v[1] + h, v[2]];
