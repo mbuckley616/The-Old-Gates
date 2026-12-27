@@ -286,7 +286,11 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
-  if (uHeath > 0.0) stone = mix(vec3(0.075, 0.074, 0.072), stone * 0.86, heathAt(P.xz));   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
+  if (uHeath > 0.0) {   /* and where it is seen, under the Long Stair's arches and in the yards, it is old setts trodden into earth, no flat grey: the same dark as before on the whole (Session 3770) */
+    vec2 q = P.xz / vec2(0.62, 0.4); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 cell = floor(q), e = abs(fract(q) - 0.5); float nigh = smoothstep(60.0, 22.0, length(P - cameraPosition)), one = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
+    float joint = smoothstep(0.40, 0.47, max(e.x, e.y)), gone = smoothstep(0.42, 0.62, n2 * 0.55 + n3 * 0.45);
+    vec3 sett = vec3(0.079, 0.078, 0.077) * (1.0 + nigh * ((one - 0.5) * 0.42 - joint * 0.5 * (1.0 - gone))) * (0.72 + 0.56 * cob), soil = vec3(0.088, 0.072, 0.052) * (0.75 + 0.5 * n4);
+    stone = mix(mix(sett, soil, gone * 0.75), stone * 0.86, heathAt(P.xz)); }   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
   c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
   if (uBurnK > 0.0) {   /* soot on the paving, and ash blown over it; stone where water was carried and feet went; and three long scorches that lead back to one place in the square (Session 3687) */
     float bp = burnAt(P.xz, n1, n2) * worn * smoothstep(0.12, 0.4, mA.r + mA.g);
