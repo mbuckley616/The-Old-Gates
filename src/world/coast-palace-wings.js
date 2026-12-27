@@ -23,20 +23,20 @@ function street(B, a0, a1, n, crown, rise) {
     for (const i of bays) { const l = C0(i) - 3.55, r = C0(i) + 3.55, x = e * (W - 0.45); B.rail([x, roadY(l), l], [x, roadY(r), r], 1.1, { bay: 3.2 }); }
   }
   /* within: pillars, the arches between them, the vault over the way and the flat bays over its sides */
-  B.k = 0.9; const at = crown - 0.9;
+  B.k = 1.06; const at = crown - 0.9;
   for (const e of [-1, 1]) {
     const lo = e < 0 ? -NAVE - 1.5 : NAVE, hi = lo + 1.5; B.screen('x', lo, hi, a0, a1, spring - 2.6, crown + 0.4, bays.map((i) => ({ c: C0(i), w: p - 1.9, y0: spring - 2.6, y1: spring + 0.1, rise: 2.5, nosill: true, nojamb: true, ring: 0.3 })), { hex: C.pale, smooth: true });
     for (let i = 0; i <= n; i++) { const z = a0 + i * p, half = i === 0 || i === n, z0 = i === 0 ? z : z - 0.95, z1 = i === n ? z : z + 0.95, y0 = Math.min(roadY(z0), roadY(z1)); B.dress(C.pale).bx(lo, hi, y0, spring - 2.6, z0, z1, 'tb'); B.hard(lo, hi, y0, spring - 2.2, z0, z1); if (B.fine) { B.dress(); B.bx(lo - 0.22, hi + 0.22, spring - 3.3, spring - 2.6, z0 - (half && i === 0 ? 0 : 0.22), z1 + (i === n ? 0 : 0.22)); B.bx(lo - 0.18, hi + 0.18, y0, Math.max(roadY(z0), roadY(z1)) + 0.8, z0 - (i === 0 ? 0 : 0.18), z1 + (i === n ? 0 : 0.18), 'b'); } }
     /* the side ways' ceiling, and a beam of stone at each bay */
     const c0 = e < 0 ? -IN : NAVE + 1.5, c1 = e < 0 ? -NAVE - 1.5 : IN; B.ink(C.vault, SURF.plaster, 0.02).bx(c0, c1, at, at + 0.4, a0, a1, 'wenst'); B.hard(c0, c1, at, crown + 0.4, a0, a1); if (B.fine) { B.dress(); for (let i = 0; i <= n; i++) { const z = Math.min(a1 - 0.45, Math.max(a0 + 0.45, a0 + i * p)); B.bx(c0, c1, at - 0.55, at, z - 0.45, z + 0.45, 't'); } }
   }
-  B.k = 0.9; B.vault('z', 0, NAVE * 2, spring, rise, a0, a1, crown + 0.6, { sky: true, ribs: G4(n + 1).map((i) => Math.min(a1 - 0.5, Math.max(a0 + 0.5, a0 + i * p))) }); B.k = 1;
+  B.k = 1.1; B.vault('z', 0, NAVE * 2, spring, rise, a0, a1, crown + 0.6, { sky: true, ribs: G4(n + 1).map((i) => Math.min(a1 - 0.5, Math.max(a0 + 0.5, a0 + i * p))) }); B.k = 1;
   for (const i of bays) B.lamp(0, roadY(C0(i)) + 4.6, C0(i), spring + rise - roadY(C0(i)) - 4.7, 1.5);
 }
 /* the paving, and the floor under it: a broad pale way with a dark edge, and the side ways' flags */
 export function paving(B, a0, a1, x0 = -W, x1 = W) {
-  const cuts = [a0, ...[-75.5, -ZM, ZM, 75.5].filter((z) => z > a0 && z < a1), a1]; B.k = 1;
-  for (let i = 0; i + 1 < cuts.length; i++) { const p = cuts[i], q = cuts[i + 1], strip = (u, v, hex, surf) => { B.ink(hex, surf === undefined ? SURF.slab : surf, 0.03); B.qn([u, roadY(p), p], [v, roadY(p), p], [v, roadY(q), q], [u, roadY(q), q], [0, 1, 0]); }; const e = Math.min(5.4, x1 - 0.1); strip(-e, e, C.pave); if (x1 > 6.2) { strip(-6.2, -e, C.pave2, 0); strip(e, 6.2, C.pave2, 0); strip(x0, -6.2, C.pale); strip(6.2, x1, C.pale); } B.floor(x0, x1, p, q, (x, z) => roadY(z)); }
+  const bend = B.fine ? [0, 1.4, 2.8, 4.2, 5.6, 7] : [0, 3.5, 7], cuts = [a0, ...[-1, 1].flatMap((s) => [...bend.map((q) => s * (ZM + q)), ...bend.map((q) => s * (75.5 - q))]).filter((z) => z > a0 + 0.01 && z < a1 - 0.01).sort((p, q) => p - q), a1]; B.k = 1; B.floor(x0, x1, a0, a1, (x, z) => roadY(z));
+  for (let i = 0; i + 1 < cuts.length; i++) { const p = cuts[i], q = cuts[i + 1], strip = (u, v, hex, surf) => { B.ink(hex, surf === undefined ? SURF.slab : surf, 0.03); B.qn([u, roadY(p), p], [v, roadY(p), p], [v, roadY(q), q], [u, roadY(q), q], [0, 1, 0]); }; const e = Math.min(5.4, x1 - 0.1); strip(-e, e, C.pave); if (x1 > 6.2) { strip(-6.2, -e, C.pave2, 0); strip(e, 6.2, C.pave2, 0); strip(x0, -6.2, C.pale); strip(6.2, x1, C.pale); } }
 }
 /* what stands in the street, all of it empty: boards on trestles with an awning, a guard's post, benches */
 function stall(B, x, z, hue) {
@@ -96,16 +96,23 @@ function loggiaSolid(B, a0, a1) {
 }
 export function tub(B, x, y, z, bare = false) { if (!bare) { B.dress(C.pale).bx(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6, 'b'); B.hard(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6); B.floor(x - 0.6, x + 0.6, z - 0.6, z + 0.6, y + 0.8); y += 0.8; } B.ink(C.wood, SURF.wood); B.M.drum(x, y, z, 0.13, 0.1, 1.5, 5, false); B.post(x, z, 0.16, y, y + 1.4); B.ink(C.green, 0, 0.22); const n = B.fine ? 8 : 5; B.M.drum(x, y + 1.2, z, 0.5, 1.05, 0.7, n, false, 0.7, true).drum(x, y + 1.9, z, 1.05, 0.95, 0.6, n, false).drum(x, y + 2.5, z, 0.95, 0.3, 0.6, n, true); B.post(x, z, 0.9, y + 1.4, y + 3); }
 
+/* a tall stone vase, for a niche; and a bench against a wall, along x */
+function vase(B, x, y, z, k) { B.dress(); B.bx(x - 0.36, x + 0.36, y, y + 0.5 * k, z - 0.36, z + 0.36, 'b'); let v = y + 0.5 * k; B.ink(C.vault, SURF.plain, 0.02); for (const [r0, r1, h] of [[0.24, 0.13, 0.18], [0.13, 0.4, 0.5], [0.4, 0.42, 0.35], [0.42, 0.2, 0.4], [0.2, 0.2, 0.12], [0.2, 0.32, 0.12]]) { B.M.drum(x, v, z, r0 * k * 0.85, r1 * k * 0.85, h * k, 10, true, 1, true); v += h * k; } }
+function seat(B, x, z) { B.wall(C.dress).bx(x - 1.1, x + 1.1, DECK + 0.36, DECK + 0.5, z - 0.3, z + 0.3, '', true); for (const s of [-1, 1]) B.bx(x + s * 0.8 - 0.15, x + s * 0.8 + 0.15, DECK, DECK + 0.36, z - 0.24, z + 0.24, 'tb'); }
+
 /* ---- the pavilion: the road crosses under it, and a way out on each hand to a balcony ---- */
 export function pavilion(B, s) {
   const c = s * 94, a0 = c - 13, a1 = c + 13, X = 20, E = 77, crown = 50, way = 7, cross = 5.6; paving(B, a0, a1, -X, X);
   /* four masses round the crossing, each a corner of it */
-  for (const e of [-1, 1]) for (const f of [-1, 1]) { const x0 = e < 0 ? -X : way, x1 = e < 0 ? -way : X, z0 = f < 0 ? a0 : c + cross, z1 = f < 0 ? c - cross : a1; B.hard(x0, x1, DECK - 4, crown, z0, z1); B.k = 0.92; const door = s < 0 ? (e > 0 && f > 0 ? 1 : e < 0 && f < 0 ? 1 : 0) : e > 0 && f < 0 ? 1 : 0;
-    B.front(B.face(e < 0 ? 'e' : 'w', e * way), z0, z1, DECK, crown, [{ c: (z0 + z1) / 2, w: door ? 3 : 2.4, y0: door ? DECK : DECK + 1, y1: door ? DECK + 5.4 : DECK + 5, kind: door ? 'door' : 'blind', dep: 0.7, ring: 0.4, hood: door ? 2 : 0 }], { hex: C.pale, smooth: true }); B.front(B.face(f < 0 ? 's' : 'n', c + f * cross), x0, x1, DECK, crown, [{ c: (x0 + x1) / 2, w: 3.2, y0: DECK + 1, y1: DECK + 6, kind: 'blind', dep: 0.6, ring: 0.35 }], { hex: C.pale, smooth: true }); B.k = 1; }
+  for (const e of [-1, 1]) for (const f of [-1, 1]) { const x0 = e < 0 ? -X : way, x1 = e < 0 ? -way : X, z0 = f < 0 ? a0 : c + cross, z1 = f < 0 ? c - cross : a1; B.hard(x0, x1, DECK - 4, crown, z0, z1); B.k = 1; const door = s < 0 ? (e > 0 && f > 0 ? 1 : e < 0 && f < 0 ? 1 : 0) : e > 0 && f < 0 ? 1 : 0;
+    const V = B.face(e < 0 ? 'e' : 'w', e * way), H = B.face(f < 0 ? 's' : 'n', c + f * cross), course = DECK + 7.4, zm = (z0 + z1) / 2, xm = (x0 + x1) / 2;
+    B.front(V, z0, z1, DECK, course, [{ c: zm, w: door ? 3 : 2.4, y0: door ? DECK : DECK + 1, y1: door ? DECK + 5.4 : DECK + 5, kind: door ? 'door' : 'blind', dep: 0.9, ring: 0.4, hood: door ? 2 : 0 }], { hex: C.pale }); B.front(H, x0, x1, DECK, course, [{ c: xm, w: 3.2, y0: DECK + 1, y1: DECK + 6, kind: 'blind', dep: 0.9, ring: 0.35 }], { hex: C.pale });
+    for (const [F, p, q] of [[V, z0, z1], [H, x0, x1]]) { B.front(F, p, q, course, crown, [], { hex: C.pale, smooth: true }); B.band(F, p, q, course - 0.2, 0.55, 0.22); }
+    if (B.fine) { if (!door) { const g = V.P(zm, 0, -0.42); vase(B, g[0], DECK + 1, g[2], 1.15); } const h = H.P(xm, 0, -0.42); vase(B, h[0], DECK + 1, h[2], 1.5); for (const t of [-4, 4]) { const b = H.P(xm + t, 0, 0.45); if (Math.abs(b[0]) > way + 1.6) seat(B, b[0], b[2]); } } B.k = 1; }
   /* the crossing dressed: a flat pillar at every corner, a cornice under the ceiling, and the Crown's banners over the road */
   if (B.fine) { B.k = 0.94; for (const e of [-1, 1]) for (const f of [-1, 1]) { const V = B.face(e < 0 ? 'e' : 'w', e * way), H = B.face(f < 0 ? 's' : 'n', c + f * cross), zi = c + f * (cross + 0.75), zo = c + f * 12.25; for (const z of [zi, zo]) B.pil(V, z, DECK, crown - 1, 1.2, 0.3); B.pil(H, e * (way + 0.75), DECK, crown - 1, 1.2, 0.3); B.pil(H, e * (X - 2.5), DECK, crown - 1, 1.2, 0.3); B.cornice(V, Math.min(zi, zo) - 0.6, Math.max(zi, zo) + 0.6, crown - 0.1, 1.3, 0.8, 0); B.cornice(H, Math.min(e * way, e * X), Math.max(e * way, e * X), crown - 0.1, 1.3, 0.8, 0); B.banner(H, e * 13.4, crown - 1.6, 2.2, 5.4, 0.35); B.crest(V, (zi + zo) / 2, DECK + 9.6, 1.1, 0.25); } B.k = 1; }
   /* its ceiling, in panels, and the arch at each of its four ways */
-  B.k = 0.9; B.ink(C.sky, SURF.plain, 0.02).bx(-X, X, crown, crown + 0.4, c - cross, c + cross, 'wenst').bx(-way, way, crown, crown + 0.4, a0, a1, 'wenst'); B.hard(-X, X, crown, WALK - 0.05, a0, a1); if (B.fine) { B.dress(); for (const z of [c - cross, c, c + cross]) B.bx(-way, way, crown - 0.5, crown, z - 0.4, z + 0.4, 't'); for (const x of [-way, -way / 3, way / 3, way]) B.bx(x - 0.35, x + 0.35, crown - 0.4, crown, c - cross, c + cross, 't'); B.ink(C.gilt); B.M.drum(0, crown - 0.9, c, 0.2, 0.9, 0.9, 8, false, 1, true); }
+  B.k = 1.25; B.ink(C.sky, SURF.plain, 0.02).bx(-X, X, crown, crown + 0.4, c - cross, c + cross, 'wenst').bx(-way, way, crown, crown + 0.4, a0, a1, 'wenst'); B.hard(-X, X, crown, WALK - 0.05, a0, a1); if (B.fine) { B.dress(); for (const z of [c - cross, c, c + cross]) B.bx(-way, way, crown - 0.5, crown, z - 0.4, z + 0.4, 't'); for (const x of [-way, -way / 3, way / 3, way]) B.bx(x - 0.35, x + 0.35, crown - 0.4, crown, c - cross, c + cross, 't'); B.ink(C.gilt); B.M.drum(0, crown - 0.9, c, 0.2, 0.9, 0.9, 8, false, 1, true); }
   B.k = 1; for (const e of [-1, 1]) { B.screen('x', e < 0 ? -X : X - 1.6, e < 0 ? -X + 1.6 : X, c - cross, c + cross, DECK, crown, [{ c, w: 8.4, y0: DECK, y1: crown - 1.4, ring: 0.7, nosill: true }], { seg: B.fine ? 14 : 7 });
     /* the balcony beyond it */
     const F = B.face(e < 0 ? 'w' : 'e', e * X); B.dress(); B.out(F, c - 6, c + 6, DECK - 0.5, DECK, 3.2); B.floor(e < 0 ? -X - 3.2 : X, e < 0 ? -X : X + 3.2, c - 6, c + 6, DECK); B.hard(e < 0 ? -X - 3.2 : X, e < 0 ? -X : X + 3.2, DECK - 0.5, DECK - 0.05, c - 6, c + 6); const x = e * (X + 2.95); B.rail([x, DECK, c - 5.8], [x, DECK, c + 5.8]); for (const f of [-1, 1]) B.rail([e * (X + 0.2), DECK, c + f * 5.8], [x, DECK, c + f * 5.8], 1.05, { bay: 3 });
