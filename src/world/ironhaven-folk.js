@@ -24,7 +24,7 @@ export const FOLK = {
         hour: 17.7, zone: 'ironhaven', say: 'Stand and watch the street.', at: facing(46.5, -94.2, 62, -98), setup },
       'ironhaven-noon': { name: 'Ironhaven’s great street, at midday', what: 'Just before one in the King’s Way, the great street that climbs from the city’s gate to the statue. Porters push barrows, clerks hurry by with papers, women carry baskets and trays, apprentices run errands, and people stand talking at the doors. Up at the top, on the steps round the square, they sit and eat.',
         hour: 12.6, zone: 'ironhaven', say: 'Walk up the street to the statue.', at: [0, -112, 0], setup },
-      'ironhaven-night': { name: 'Ironhaven’s great street, at nine in the evening', what: 'Nine in the evening in the King’s Way, with the lamps lit. Couples walk under them, a tavern is letting out, somebody is late with a barrow. By midnight only a few are left, each with a reason.',
+      'ironhaven-nine': { name: 'Ironhaven’s great street, at nine in the evening', what: 'Nine in the evening in the King’s Way, with the lamps lit. Couples walk under them, a tavern is letting out, somebody is late with a barrow. By midnight only a few are left, each with a reason.',
         hour: 20.8, zone: 'ironhaven', say: 'Walk up the street under the lamps.', at: [0, -112, 0], setup },
       'ironhaven-wet': { name: 'Ironhaven’s great street, in the rain', what: 'Ten in the morning in the King’s Way, and raining. Far fewer are out than on a dry day; those who are walk fast with their cloaks held to, and some wait under cover for it to stop.',
         hour: 10, zone: 'ironhaven', say: 'Walk up the street in the rain.', at: [0, -112, 0], setup() { setup(); S.w.day = findDay('rain', 10); } },
