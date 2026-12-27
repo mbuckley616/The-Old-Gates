@@ -272,6 +272,7 @@ const fresh = (make = {}) => {
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
     w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */,
+      waits: null /* where the one who walks with you was told to wait, or null while they walk: { who, zone, x, y, z, yaw } (`setWait`; Session 3769) */,
       challenge: Number.isInteger(make.challenge) && make.challenge >= 0 && make.challenge < 5 ? make.challenge : 2 /* how hard blows land, 0 to 4 (game/challenge.js, `setChallenge`; Session 3598) */, wrote: 0 /* when this row was last written, by the player's own clock: which save is the newest (game/save.js) */ },
   };
 };
@@ -280,7 +281,12 @@ export const S = fresh();
 export function newGame(make) { const f = fresh(make); S.c = f.c; S.w = f.w; }
 export const flag = (k) => S.w.flags[k];
 /* who walks beside you is changed by name too: an id of actors/ally.js, or nothing for alone */
-export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; G.emit('beside', next); return true; }
+export function setBeside(id) { const next = id || null; if (S.c.beside === next) return false; S.c.beside = next; if (S.w.waits && S.w.waits.who !== next) S.w.waits = null; G.emit('beside', next); return true; }
+/* and told to wait at a place, { zone, x, y, z, yaw }, or with nothing to come (Session 3769). Who it is is yours; where they stand is the world's */
+export function setWait(at) {
+  const f = (v) => Math.round(v * 100) / 100, next = at && S.c.beside ? { who: S.c.beside, zone: at.zone, x: f(at.x), y: f(at.y), z: f(at.z), yaw: f(at.yaw || 0) } : null;
+  if (!next && !S.w.waits) return false; S.w.waits = next; G.emit('waits', next); return true;
+}
 /* a horse bought: paid for and yours for good, one to a character (Session 3578). False with too little gold, or with one already */
 export function ownHorse(key, cost = 0) { if (S.c.horse || !key || !pay(cost)) return false; S.c.horse = key; G.emit('horse', key); return true; }
 /* and where it stands, which is the world's: a place in a region's outdoors, at the height of its feet */
