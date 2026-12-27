@@ -4,7 +4,7 @@
 // The words are drafts, and his to change. A line is `when` it may be shown, the `key` and `pad` it names, what it
 // `say`s, and what makes it `done`; the first line in the list that may be shown and is not done is the one shown.
 import { G } from './ctx.js';
-import { S, ITEMS, count } from './state.js';
+import { S, ITEMS, count, flag } from './state.js';
 import { Input } from '../core/input.js';
 
 const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, yaw: 0, x: 0, z: 0 }, done = new Set();
@@ -16,11 +16,15 @@ const strike = (i) => (STRIKE[hand()] || STRIKE.steel)[i];
 const lying = () => (S.w.drops || []).some((d) => d.zone === 'crypt');
 const LINES = [
   /* the fight's, first: they outrank where you stand. The flask is shown the first time your health has dropped */
+  /* the rest, over the flask: one who stands hurt before the first wayshrine is told of it and not of the drink (Session 3785) */
+  { id: 'rest', key: 'E', pad: 'X', say: 'Rest here: it heals you, fills your flask and saves, and you wake here if you die', when: (p) => p.pos.z < -70 && p.pos.z > -80 && !coming().length, done: () => !!flag('crypt_shrine') },
   { id: 'flask', key: 'R', pad: 'Y', say: 'Drink from your flask', when: (p) => p.hp < p.hpMax * 0.7 && p.flasks > 0, done: (p) => p.flasks < p.flaskMax },
   { id: 'lock', key: 'Tab', pad: 'R3', say: 'Lock on', when: () => coming().length > 0, done: (p) => !!p.target },
   { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: () => coming().length > 0, done: () => seen.hits > 0 },
   { id: 'guard', key: 'Right click', pad: 'LB', say: 'Guard', when: (p) => coming().some((f) => f.dist(p) < 5), done: () => seen.guarded > 0.25 },
   { id: 'roll', key: 'Q', pad: 'B', say: 'Roll clear', when: () => coming().length > 1, done: () => seen.rolled > 0 },
+  /* quietly past two at prayer (Session 3785): from the moment the stone door is down until they are behind you */
+  { id: 'crouch', key: 'Ctrl', pad: 'Up', say: 'Crouch, and those at prayer will not hear you', when: (p) => !!flag('crypt_shrine') && p.pos.z < -70 && p.pos.z > -95 && !coming().length, done: (p) => (p.sneak && p.pos.z < -83) || p.pos.z < -99 || (!!S.w.dead['crypt:3'] && !!S.w.dead['crypt:4']) },
   { id: 'look', key: 'Mouse', pad: 'RS', say: 'Look around', when: (p) => p.pos.z > -5, done: () => seen.turned > 1.2 },
   { id: 'walk', key: 'W A S D', pad: 'LS', say: 'Walk', when: (p) => p.pos.z > -5, done: () => seen.walked > 3 },
   { id: 'run', key: 'Shift', pad: 'L3', say: 'Hold to run', when: (p) => p.pos.z < -5.5 && p.pos.z > -11.6, done: () => seen.ran > 0.6 },
@@ -28,6 +32,8 @@ const LINES = [
   { id: 'climb', key: 'Space', pad: 'A', say: 'Jump at the ledge to climb it', when: (p) => p.pos.z < -16.1 && p.pos.z > -19.1 && p.pos.y > 1.1, done: (p) => p.pos.z < -19 && p.pos.y > 2.1 && p.grounded },
   /* what a chest held lies where it fell until you go to it (game/drops.js; Session 3294). A draft, as all of these are */
   { id: 'gather', key: 'W A S D', pad: 'LS', say: 'Walk to what fell out to pick it up', when: () => lying(), done: () => { if (lying()) seen.fell = 1; return !!seen.fell && !lying(); } },
+  /* the grille (Session 3785): shown to one who has come to it without what opens it, and gone with the lid of the chest */
+  { id: 'grille', key: '', pad: '', say: 'The way on is locked. Look in the chest', when: (p) => p.pos.z < -34.2 && p.pos.z > -37.3, done: () => !!flag('crypt_grille') || !!S.w.taken['chest:crypt-gifts'] },
   { id: 'cap', key: 'I', pad: 'View', say: 'Open your pack and put the cap on', when: () => count('leather_cap') > 0 && !S.c.equip.head, done: () => !!S.c.equip.head },
   { id: 'torch', key: 'I', pad: 'View', say: 'It is dark ahead. A torch goes in your other hand', when: (p) => count('torch') > 0 && S.c.equip.shield !== 'torch' && p.pos.z < -35.5 && p.pos.z > -42, done: (p) => S.c.equip.shield === 'torch' || p.pos.z < -43 },
 ];
@@ -48,6 +54,7 @@ export const Tutor = {
     for (const l of LINES) { if (done.has(l.id)) continue; if (l.done(p)) { done.add(l.id); continue; } if (!show && l.when(p)) show = l; }
     this.line = show ? show.id : null;
     const v = (x) => (typeof x === 'function' ? x() : x);
-    G.hud.teach(show ? '<b>' + v(Input.pad ? show.pad : show.key) + '</b>' + v(show.say) : '');
+    const key = show ? v(Input.pad ? show.pad : show.key) : '';
+    G.hud.teach(show ? (key ? '<b>' + key + '</b>' : '') + v(show.say) : '');
   },
 };
