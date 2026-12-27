@@ -77,6 +77,20 @@ try {
   t.check('a ship sails out of the sea and into the Coast with the player on her deck where they stood, her way and her heading unbroken', sea.zone === 'coast' && sea.deck && sea.slid < 0.2 && Math.abs(sea.ship) < 0.05 && sea.turn === 0 && Math.abs(sea.v) < 0.05 && Math.abs(sea.hour) < 0.01 && sea.m > 0.9 && sea.built && sea.gone, JSON.stringify(sea));
   t.check('two enemies aboard go through the change with her, each once, where they stood and as hurt as they were, and fight on in the Coast', sea.crew.join(' ') === '1,1,coast,true,true,true 1,1,coast,true,true,true' && sea.fight === 'true,true', JSON.stringify([sea.crew, sea.fight]));
 
+  /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
+     earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
+     are back on their perches after a while (render/perched.js) */
+  const walk = await page.evaluate(async () => {
+    const was = G.noDraw; G.noDraw = true; G.jump('coast-ships-leap'); G.run(4, 1 / 30); const [CP, A, B] = await Promise.all(['world/coast-plan.js', 'actors/actor.js', 'render/perched.js'].map((f) => import('/src/' + f)));
+    const Z = G.Zones.coast, p = G.player, out = { trees: 0, road: [], spots: 0, low: [], leap: A.ceilAt(Z, p.pos.x, p.pos.z, p.pos.y + 1.7, p.pos.y + 60) === Infinity }, W = [[CP.ZIG, 2.9], ...Object.values(CP.ROADS).map((P) => [P, 1.8])];
+    /* (by their trunks, which are there however far off the eye is: slim, round, and taller than a man) */
+    const all = new Set(); for (const L of Z.grid.values()) for (const t of L) if (t.t === 0 && !t.dead && t.r < 0.8 && t.y1 - t.y0 > 2) all.add(t); for (const t of all) { out.trees++; for (const [L, w] of W) if (CP.seg(t.x, t.z, L) < w && t.y1 > Z.ground(t.x, t.z) + 1.5 && t.y0 < Z.ground(t.x, t.z) + 0.5 && G.Land.maskAt(t.x, t.z, 0) > 0.3) out.road.push([Math.round(t.x), Math.round(t.z)].join()); }
+    const laid = Z.floors.filter((f) => f.in); for (let x = -980; x < 1000; x += 29) for (let z = -980; z < 1000; z += 29) { const y = Z.groundAt(x, z, 1e3), c = A.ceilAt(Z, x, z, y + 1.7, y + 60); out.spots++; if (c < Infinity) for (const f of laid) { const dx = x - f.x, dz = z - f.z, a = dx * f.c - dz * f.s, b = dx * f.s + dz * f.c; if (Math.abs(a) <= f.hx && Math.abs(b) <= f.hz && !f.in(a, b) && Math.abs((typeof f.y === 'function' ? f.y(a, b) : f.y) - 0.15 - c) < 1e-6) out.low.push([x, z].join()); } }
+    const f = B.flocksOf('coast').find((q) => q.kind === 'gull'), b = f.birds[f.birds.length - 1], by = (d, s) => { for (let i = 0; i < s * 30; i++) { p.pos.set(b.hx + d, b.hy, b.hz); p.vel.set(0, 0, 0); G.step(1 / 30); } return f.birds.filter((q) => q.mode === 'sit').length === f.birds.length ? 'all sit' : f.birds.every((q) => q.mode === 'up') ? 'all up' : 'some'; };
+    out.birds = [by(f.near + 14, 1), by(2, 1.5), by(f.near + 14, 60)].join(', '); out.floors = laid.length; G.noDraw = was; return out;
+  });
+  t.check('on the Coast no planted tree stands on a road, no paving is a ceiling where it is not laid, and a flock that sits goes up when it is come near and settles again', walk.road.length === 0 && walk.trees > 0 && walk.floors > 0 && walk.leap && walk.low.length === 0 && walk.birds === 'all sit, all up, all sit', JSON.stringify(walk));
+
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
   const brink = await page.evaluate(() => {
