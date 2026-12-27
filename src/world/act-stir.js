@@ -12,7 +12,7 @@
 // breaking out again; 1 from then to the end of the act: low rings, the writing on the stone a little brighter than it was; 0, nothing.
 import { G, say } from '../game/ctx.js';
 import { U } from '../render/shared.js';
-import { glowMaterial, GLOW } from './glow.js';
+import { glowMaterial, glowMesher, glowMesh, GLOW } from './glow.js';
 import { SITES, FOLK } from './layout.js';
 import { heightAt } from './land.js';
 import { smooth } from '../core/util.js';
@@ -126,7 +126,6 @@ export const Stir = {
 
 // ---- what the first errands find (Session 3799): Bram's iron in the farm's barn, and the marks in the floor of the ring fort's cellar.
 // Here and not with the farm or the fort, because an ordinary game has neither
-const PALE = 0xd9d4c6;
 let iron = null, marks = null, spots = false;
 /* six bars, tied in two places with wire, on the barn's floor */
 function bars() {
@@ -135,18 +134,20 @@ function bars() {
   M.ink(0x2a2622, SURF.plain, 0.05); for (const l of [-0.28, 0.3]) M.box(x + c * l, y + 0.1, z - s * l, 0.012, 0.105, 0.13, W, 0.9);
   const m = M.mesh('act:iron'); G.scene.add(m); return { m, x, z };
 }
-/* the marks: a ring of signs, each an upright stroke with two or three across it, cut down through the dirt to white stone, a line round
+/* the marks: a ring of signs, each an upright stroke with two or three across it, cut through the dirt and the flags alike to white stone, a line round
    them on either side, and the dust of the cutting swept to one side and left */
 function cuts() {
-  const C = RATH.chamber, F = RATH.F - RATH.deep, M = new Mesher(3800), cx = C.x - 0.55, cz = C.z, R = 1.28, n = 17, rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-  M.ink(PALE, SURF.plain, 0.1); const bar = (u, v, a, len, w = 0.013) => { const ca = Math.cos(a), sa = Math.sin(a); return [cx + sa * (R + v) + ca * u, cz + ca * (R + v) - sa * u, len, w]; };
+  const C = RATH.chamber, F = RATH.F - RATH.deep, M = glowMesher(3800), cx = C.x - 0.55, cz = C.z, R = 1.28, n = 17, rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  M.glow(1, false, 1); const bar = (u, v, a, len, w = 0.013) => { const ca = Math.cos(a), sa = Math.sin(a); return [cx + sa * (R + v) + ca * u, cz + ca * (R + v) - sa * u, len, w]; };
   for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2; { const [x, z, l, w] = bar((rnd(i, 1) - 0.5) * 0.07, 0, a, 0.17); M.box(x, F + 0.004, z, w, 0.006, l, a, 1.1); }
-    const k = 2 + (rnd(i, 2) > 0.5); for (let j = 0; j < k; j++) { const [x, z, l, w] = bar((rnd(i, j + 3) - 0.5) * 0.08, -0.11 + 0.24 * rnd(i, j + 6), a, 0.05 + 0.06 * rnd(i, j + 9)); M.box(x, F + 0.004, z, l, 0.006, w, a + (rnd(i, j + 12) - 0.5) * 0.9, 1.1); }
+    const a = i / n * Math.PI * 2; { const [x, z, l, w] = bar((rnd(i, 1) - 0.5) * 0.07, 0, a, 0.17); M.box(x, F + 0.021, z, w, 0.019, l, a, 1.1); }
+    const k = 2 + (rnd(i, 2) > 0.5); for (let j = 0; j < k; j++) { const [x, z, l, w] = bar((rnd(i, j + 3) - 0.5) * 0.08, -0.11 + 0.24 * rnd(i, j + 6), a, 0.05 + 0.06 * rnd(i, j + 9)); M.box(x, F + 0.021, z, l, 0.019, w, a + (rnd(i, j + 12) - 0.5) * 0.9, 1.1); }
   }
-  for (const r of [R - 0.25, R + 0.25]) for (let i = 0; i < 40; i++) { if (rnd(i, r * 9) < 0.05) continue; const a = (i + 0.5) / 40 * Math.PI * 2; M.box(cx + Math.sin(a) * r, F + 0.004, cz + Math.cos(a) * r, r * Math.PI / 40, 0.005, 0.009, a, 1.05); }
-  M.ink(0xb9b3a4, SURF.plain, 0.2); for (let i = 0; i < 26; i++) { const a = 2.6 + 1.1 * rnd(i, 20), r = 0.25 + 0.65 * rnd(i, 21), q = 0.03 + 0.07 * rnd(i, 22); M.box(cx + Math.sin(a) * r, F + 0.002, cz + Math.cos(a) * r, q, 0.003 + 0.006 * rnd(i, 24), q * 0.7, rnd(i, 23) * 6, 1); }
-  const m = M.mesh('act:marks'); m.castShadow = false; G.scene.add(m); return m;
+  for (const r of [R - 0.25, R + 0.25]) for (let i = 0; i < 40; i++) { if (rnd(i, r * 9) < 0.05) continue; const a = (i + 0.5) / 40 * Math.PI * 2; M.box(cx + Math.sin(a) * r, F + 0.021, cz + Math.cos(a) * r, r * Math.PI / 40, 0.019, 0.009, a, 1.05); }
+  const D = new Mesher(3801); D.ink(0xb9b3a4, SURF.plain, 0.2); for (let i = 0; i < 26; i++) { const a = 2.6 + 1.1 * rnd(i, 20), r = 0.25 + 0.65 * rnd(i, 21), q = 0.03 + 0.07 * rnd(i, 22); D.box(cx + Math.sin(a) * r, F + 0.036, cz + Math.cos(a) * r, q, 0.003 + 0.006 * rnd(i, 24), q * 0.7, rnd(i, 23) * 6, 1); }
+  /* a little light of their own, the gate's: enough to be made out by one whose hands are both on a bow, and no more */
+  const m = glowMesh(M, 'act:marks'), c = GLOW.wind; m.material = glowMaterial('wind', 'marks'); m.material.userData.col.set(c[0] * 0.05, c[1] * 0.05, c[2] * 0.05); m.castShadow = false;
+  const g = new THREE.Group(); g.add(m, D.mesh('act:dust')); g.children[1].castShadow = false; G.scene.add(g); return g;
 }
 const lies = () => acting() && !count(IRON) && (stage(SPINE.bram) === 10 || stage(SPINE.bram) === 15);
 export function errands() {

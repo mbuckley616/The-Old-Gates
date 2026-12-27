@@ -195,7 +195,7 @@ export const Steps = {
   vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); },
   /* the rubbing in your hand, and the great gate first: it is over their heads, and the paper for it is in your pack */
   rubbing() { if (stage(SPINE.home) >= 45 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); if (flag(LIT)) on(SPINE.home, 50); else { on(SPINE.home, 45); setStage(SPINE.wind, 10); } },
-  commission() { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); G.emit('ending'); },
+  commission(quiet) { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); if (quiet !== true) G.emit('ending'); },
   hammer() { if (flag('act_bram')) return; setFlag('act_bram'); give('forge_hammer'); },
 };
 
@@ -246,7 +246,7 @@ G.act = {
   shut: (room) => acting() && room === 'iron-vault' && early(),
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   /* what the tracker says when no quest does: whom to see first in the village, and that the act is over (Session 3762). Not a quest: nothing is kept or paid */
-  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 ? { name: 'The First Act', obj: 'It ends here. The second begins with Captain Brynn, and is not built yet. The land is still yours to walk' } : null),
+  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && early() ? { name: 'The First Act', obj: 'It ends here. The second begins with Captain Brynn, and is not built yet. The land is still yours to walk' } : null),
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */

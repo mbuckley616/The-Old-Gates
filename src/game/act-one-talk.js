@@ -7,7 +7,7 @@
 import { G, say } from './ctx.js';
 import { S, ITEMS, count, flag, give } from './state.js';
 import { stage, TALK } from './quests.js';
-import { SPINE, Steps, acting, has, saw } from './act-one.js';
+import { SPINE, Steps, acting, barred, has, saw } from './act-one.js';
 
 const W = {
   q3a: 'Sigil markings on the deep walls. Yes. I know them. I’ve been trying to get someone to corroborate what I found for two years — and Edna saw them too? That changes things. Those marks aren’t decorative, traveler. They’re binding inscriptions — holding whatever is inside those dungeons in place. And they’re failing.',
@@ -191,7 +191,7 @@ export const TALKS = {
     q4: [W.q4, crypt], q4a: leaf(W.q4a), q4b: leaf(W.q4b), q4c: leaf(W.q4c),
     q4r: [W.q4r, [['Working on what?', 'q4ra'], ['Who would be down there working?', 'q4rb']]], q4ra: [W.q4ra, [['And Ashenmoor?', 'proof']]], q4rb: [W.q4rb, [['And Ashenmoor?', 'proof']]],
     /* OWED: he has his proof, the village has its help, and the paper is your leave for the great gate */
-    proof: ['You have done what I could not get done in two years. Lord Caldric will have it tonight, and Ashenmoor will have its help: he owes it that much, and now he can be told so.\n\nThis is his leave for you to go in at the great gate, sealed. Captain Ronan will know the seal.', [['Then I’ll go back with it.', 'q6r']]],
+    proof: [() => 'You have done what I could not get done in two years. Lord Caldric will have it tonight, and Ashenmoor will have its help: he owes it that much, and now he can be told so.' + (barred() ? '\n\nThis is his leave for you to go in at the great gate, sealed. Captain Ronan will know the seal.' : ''), [['Then I’ll go home with that.', 'q6r']]],
     /* the seal, and the smoke. He says it whole before anything is given; whichever is asked first, the village has burned */
     q6r: [W.q6r, smoke.map(([l, n]) => [l, n, null, Steps.cryptTold])], q6ra: [W.q6ra, smoke.slice(1)], q6rb: [W.q6rb, [smoke[0], smoke[2], smoke[3]]], q6rc: [W.q6rc, [smoke[0], smoke[1], smoke[3]]], q6rd: leaf(W.q6rd),
     /* OWED: come back with the rubbing before the great gate has been climbed */
@@ -209,7 +209,7 @@ export const TALKS = {
 };
 
 /* the two in the burned village: his topics that depend on whom you have been to, then the ones anybody may ask */
-const open = () => stage(SPINE.home) < 50, turns = { edna: 0, oswin: 0 }, one = (who, ...L) => () => L[turns[who]++ % L.length];
+const open = () => stage(SPINE.home) < 45, turns = { edna: 0, oswin: 0 }, one = (who, ...L) => () => L[turns[who]++ % L.length];
 const E = [
   ['I saw to them both.', 'eh', () => open() && has('bram') && has('oswin')],
   ['I found Bram at the forge.', 'eb', () => open() && has('bram') && !has('oswin')],

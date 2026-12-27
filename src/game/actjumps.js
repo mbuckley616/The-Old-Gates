@@ -15,19 +15,19 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
   const sent = () => { begin(); arrived(); met('bram'); Steps.farmGiven(); };
   /* the four put down, his iron brought back and paid for in kind, and Edna's look at you had */
   const paid = () => { sent(); for (let i = 0; i < 4; i++) S.w.dead['farmstead:' + i] = true; S.c.quests[SPINE.bram] = { s: 20, n: 0, b: 15 }; give(IRON, 1, true); Steps.bramPaid(); Steps.hammerLent(); carry('iron_sword', 'leather_cap'); hand(20, 14, 14, 12, 3, 25, 10); };
-  const down = () => { paid(); met('edna'); Steps.rathGiven(); };
+  const down = () => { paid(); met('edna'); Steps.rathGiven(); carry('torch'); };
   const stirred = () => { down(); for (let i = 0; i < 5; i++) S.w.dead['rath:' + i] = true; Steps.marksSeen(); hand(23, 16, 16, 14, 4, 40, 10); };
   const back = () => { stirred(); setFlag(STIRS); setStage(SPINE.marks, 20); };
   const account = () => { back(); Steps.account(); Steps.ringAsked(); met('corwin', 'mira', 'barnaby', 'nessa', 'oswin'); }, road = () => { account(); S.c.met.bram_street = true; Steps.roadGiven(); };
   /* the small gate gone through to its ring, on the way */
   const small = () => { road(); seasoned(); carry('iron_sword'); for (const k of ['gargoyle', 'guardian', 'boss']) S.w.dead[GATE2.ids[k]] = true; setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); setStage(SPINE.ring, 20); };
-  const north = () => { small(); chooseSigil('seal'); carry('iron_gauntlets', 'leather_greaves'); hand(34, 22, 20, 20, 6, 40, 20); };
+  const north = () => { small(); chooseSigil('seal'); setStage(SPINE.ring, 30); carry('iron_gauntlets', 'leather_greaves'); hand(34, 22, 20, 20, 6, 40, 20); };
   const told = () => { north(); Steps.marksTold(); met('act_aldwyn'); Steps.toCrypt(); }, seen = () => { told(); looked(); hand(38, 26, 24, 24, 7, 40, 20); }, smoke = () => { seen(); Steps.cryptTold(); };
   const wolf = () => { smoke(); setStage(SPINE.home, 20); S.w.dead['faolchu:0'] = true; give('faolchu_mark', 1, true); setStage(SPINE.home, 30); saw('mark'); };
   /* the rubbing had, the paper shown and the hall climbed, the Leviathan down; then its ring touched, and the stones awake */
-  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); Steps.rubbing(); hand(42, 28, 28, 26, 8, 60, 25); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
+  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); Steps.ringTold(); Steps.rubbing(); hand(42, 28, 28, 26, 8, 60, 25); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
   /* the second act's first order, which nothing in the first gives */
-  const orders = () => { over(); Steps.commission(); Steps.on(SPINE.order, 5); };
+  const orders = () => { over(); Steps.commission(true); Steps.on(SPINE.order, 5); };
   const desk = { zone: 'iron-herald', far: true, y: 6.86, at: [-7.6, -10.6, N], quest: true, hour: 10.5 };
   const FRESH = ' Open this link again and you go on from your last save. With &fresh=1 after it, it begins over.';
   return {
