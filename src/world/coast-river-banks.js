@@ -48,7 +48,7 @@ export function paving(B, g, zone) {   /* along the edge, over ground that falls
 }
 export function quays(B) {
   for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 404]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;
-    B.wall(C.dark); B.fq(W, -h, h, -5, 0.5, 0, 0.55, 0.7); B.fq(W, -h, h, 0.5, 2.7, 0, 0.75, 1); B.dress(); B.out(W, -h - 0.1, h + 0.1, 2.7, 3.24, 0.16, -1.1, false); B.hard(-h, h, -6, 3.2, -1.1, 0); B.floor(-h, h, -9.5, -1, Q); B.floor(-h - 0.1, h + 0.1, -1.1, 0.16, 3.24);
+    B.wall(C.dark); B.fq(W, -h, h, -5, 0.5, 0, 0.55, 0.7); B.fq(W, -h, h, 0.5, 2.7, 0, 0.75, 1); B.dress(); B.out(W, -h - 0.1, h + 0.1, 2.7, 3.24, 0.16, -1.1, false); B.hard(-h, h, -6, 3.2, -1.1, 0); B.floor(-h - 0.8, h + 0.8, -9.5, -1, Q); B.floor(-h - 0.1, h + 0.1, -1.1, 0.16, 3.24);   /* run on past their ends: where the bank bends away the lengths part at the back, by 0.74 m at most (Session 3735) */
     if (!B.fine) continue; for (const t of [-0.5, 0.5]) { B.ink(C.iron).M.drum(t * h * 1.5, 3.2, -0.6, 0.16, 0.13, 0.5, 8, false).drum(t * h * 1.5, 3.7, -0.6, 0.13, 0.24, 0.16, 8, true); B.post(t * h * 1.5, -0.6, 0.22, 3.2, 3.9); }   /* bollards */
     for (const t of [-0.8, -0.27, 0.27, 0.8]) ringAt(B, t * h, 1.7, 0.02); B.ink(0x57402a, S.wood, 0.1); for (const t of [-0.65, 0, 0.65]) B.bx(t * h - 0.14, t * h + 0.14, -1, 2.9, 0, 0.22, 'nb'); } }
   /* steps down into the water, alongside: whoever fell in walks out */
