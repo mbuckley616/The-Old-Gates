@@ -24,7 +24,7 @@ export const STREETS = {
     { id: 'cross', pts: [[80, -300], [239, -300]], wide: 9, sides: 'right', storeys: [3, 3] },
     { id: 'foot', pts: [[93, -300], [93, -376]], wide: 13, rows: false },
     { id: 'back', pts: [[101, -388], [223, -388]], wide: 8, sides: 'left', storeys: [2, 3] },
-    { id: 'yard', pts: [[108, -413], [192, -413]], wide: 16, rows: false, lamps: 0 },
+    { id: 'yard', pts: [[105.2, -413], [192, -413]], wide: 16, rows: false, lamps: 0 },
     { id: 'east', pts: [[222.5, -304], [222.5, -384]], wide: 6, rows: false },
     { id: 'north', pts: [[104, -441], [187, -441]], wide: 7, storeys: [2, 3] },
     { id: 'stables', pts: [[102.5, -384], [102.5, -441]], wide: 6, rows: false },

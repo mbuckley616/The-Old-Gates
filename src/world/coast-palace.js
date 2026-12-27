@@ -22,6 +22,7 @@
 import { Pal, OX, OZ } from './coast-palace-draw.js';
 import { great, run, turrets, buttress, pier2 } from './coast-palace-bridge.js';
 import { gallery, outer, pavilion } from './coast-palace-wings.js';
+import { plant } from './coast-trees.js';
 import { heart, LANTERN } from './coast-palace-heart.js';
 import { gate } from './coast-palace-ends.js';
 import { nearFar } from './ironhaven-outside-kit.js';
@@ -44,6 +45,7 @@ function build(g, zone) {
     const near = new Pal(true, zone), far = new Pal(false, null); draw(near); draw(far); lit.push(...near.lit);
     nearFar(g, 'coast:palace:' + id, [OX + c[0], c[1], OZ + c[2]], near.mesh('coast:palace:' + id + ':near'), far.mesh('coast:palace:' + id + ':far'), dist);
   }
+  plant(g, 'palace');
   /* where the rain does not fall */
   const roof = (id, x0, x1, z0, z1, top, floor, open = true) => shelter({ id: 'coast:palace:' + id, zone: 'coast', kind: 'stone', x: OX + (x0 + x1) / 2, z: OZ + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, top, floor, open });
   for (const s of [-1, 1]) { const k = s < 0 ? 'n' : 's', z = (a, b) => (s < 0 ? [-b, -a] : [a, b]); roof('street-' + k, -17, 17, ...z(17, 163), 53, 34); roof('gate-' + k, -8, 8, ...z(176, 190), 47, 34); }

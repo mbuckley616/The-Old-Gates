@@ -378,7 +378,7 @@ export const HALL = {
     const lamp = light(G.t); if (twin && room.out && room.out.shell) twin.castShadow = room.out.shell.castShadow; for (const w of wheels) w.x = lamp > 0.05 ? 0 : 1e6;
   },
   jumps: () => ({
-    'ironhaven-hall': { name: 'Ironhaven: the Keep’s great hall', what: 'just inside the Keep’s doors, by day, the whole hall ahead of you', hour: 11.2, zone: ID, say: 'The great hall of the Keep. A stair in the far right corner goes up to the gallery; there are doors on both sides.', at: [0, 14.3, 0], y: 0, setup() {} },
-    'ironhaven-hall-night': { name: 'Ironhaven: the Keep’s great hall by night', what: 'the same place by night, lit by its fires and candles', hour: 21.6, zone: ID, say: 'The same hall by night.', at: [0, 14.3, 0], y: 0, setup() {} },
+    'ironhaven-hall': { name: 'Ironhaven: the Keep’s great hall', what: 'just inside the Keep’s doors, by day, the whole hall ahead of you', hour: 11.2, zone: ID, say: 'The great hall of the Keep. A stair in the far right corner goes up to the gallery; there are doors on both sides.', at: [0, 11.6, 0], y: 0, setup() {} },
+    'ironhaven-hall-night': { name: 'Ironhaven: the Keep’s great hall by night', what: 'the same place by night, lit by its fires and candles', hour: 21.6, zone: ID, say: 'The same hall by night.', at: [0, 11.6, 0], y: 0, setup() {} },
   }),
 };
