@@ -360,6 +360,29 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`actors/gate-wisps.js`; a foe's row may carry `own`, a kind in no table), the Faolchú (`actors/faolchu*.js`, the flag `faolchu`) and Ashenmoor
   burned (`world/burned.js`, the flag `burned`: the village's own meshes cut down, put by and brought back whole). On paper: `docs/regions/gilded-coast.md`
   and `docs/regions/the-sea.md`, whose questions are his to answer before any of either is built.
+- **The Gilded Coast, and the twelfth round** (Sessions 3697 to 3758, 27 Dec 2026, helper sessions; Session 3756's entry tells it and lists
+  the jump-ins). The fourth region, `'coast'`, its capital Coeur de Vie: `world/coast.js` (the land), `coast-plan.js` (`cityY`, `STREETS`:
+  every measured number), `coast-grey.js` (the grey stand-ins a piece replaces). It is made of **pieces**, one row each, as Ironhaven is:
+  `world/coast-<piece>.js`, listed in `coast-parts.js`, **whose head is the contract** (every field a row may have; `land`, `water`, `paint`, `tick`,
+  `rooms`, `views`); a piece edits its own files and nothing else, its jump-ins begin `coast-`, and nothing outside may import one
+  (`world/far.js`). Its rooms are `coast-rooms-*.js`, its people `coast-folk*.js` and `coast-roomfolk*.js`, the guard `coast-guards*.js`. The map of who has which ground, and what each must measure, is `docs/regions/gilded-coast-pieces.md`. The kits are
+  frozen: houses by `lay` (`coast-kit.js`), paving by `pave` (Session 3718: one paving for the whole city, stood on as it is drawn).
+  `CoastAir` (`G.CoastAir`, `coast-sounds.js`) is what is heard and played there, `core/coast-scores.js` its four pieces. Its own light and clouds are `fair`
+  on the region (`coast-skyline.js`, read by `render/sky.js`; Session 3758): a region without one has the sky it always had. A tree's crown made by `crownGeo` sways by its
+  height over its mesh's own origin: a crown on a terrace is a mesh of its own at that terrace's height, or it walks out of its bed (3732).
+  A chest's row may give `y`, the floor it stands on, where there is a dome or a bridge over it (`addChest`, `game/play.js`), and it needs
+  1.5 m of clear floor before it (`jumps`). A ship one can stand on is `world/deck.js` (Session 3698): the deck carries a body by its own frame,
+  and a jump-in on one names where she will have carried you when the check looks (3726).
+- **The first act is one road** (Sessions 3700 and 3710): `game/act-one.js` from waking in the crypt to Aldwyn, and the `act` suite walks it with
+  a death in each dungeon. The road into Ironhaven stays shut until he has played it. `actors/figure-child.js` is a child's own head and
+  build. The Sky Leviathan finds its way through the whole hall (`leviathan-nav.js`). **The rule of the gates** (his yes, 27 Dec 2026): a great
+  gate gives the use of its element, and each move of it is earned at a place of its own; the wind's is done before the water's.
+- **Rules the Coast taught.** A room's id has its town in it where a region has two (`coast-port-inn`, Session 3746): two pieces each called a room `coast-inn`,
+  each green alone, and main was red. `links` opens every jump-in and fails one that drops the player to their hurt; `jumps` tries what is in them. Two floors laid edge to edge
+  hold a body on the line between them (`SEAM`, `world/collide.js`; Session 3751). A crowd's people wear a middle body beyond a few metres
+  (`rig.detail`, `actors/people.js`; Session 3736). What grows round the eye is drawn in tiles, only where something grows and somebody looks
+  (`render/tiles.js`; Session 3753), in every region. The kit's door steps are solid from the side (Session 3748), and the crowd's ways are bent
+  round them as they are worked out (Session 3757): lay houses and nobody need be told. What is dangerous there is `coast-danger*.js` (Session 3755).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
