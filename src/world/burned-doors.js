@@ -17,8 +17,10 @@ export const Oratory = {
   quiet: () => !(flag('faolchu') && !S.w.dead['faolchu:0']),
   build({ M, Z, h, gy, out, door }) {
     this.h = h; this.door = door; this.at = out(0, -h.d / 2 + 0.23); this.solid = Z.box(this.at[0], this.at[1], DW + 0.05, 0.16, h.yaw, gy - 1, gy + 3);
+    { const q = out(0, -h.d / 2 - 0.92); Z.floor(q[0], q[1], 1.34, 0.36, h.yaw, gy + 0.2); }   /* its lower step, which held nobody up */
     /* within: two iron hooks in the jambs, and the bar that was in them against the wall */
     M.at(h.x, gy, h.z, h.yaw).ink(INK.iron, SURF.plain, 0.05); for (const s of [-1, 1]) M.box(s * (DW + 0.16), F + 1.12, -IZ + 0.05, 0.05, 0.07, 0.05).box(s * (DW + 0.16), F + 1.2, -IZ + 0.12, 0.05, 0.1, 0.02);
+    M.ink(0x3a3732, SURF.stone, 0.05); for (const s of [-1, 1]) M.box(s * (DW - 0.015), F + 1.25, -IZ - 0.125, 0.035, 1.25, 0.03);   /* the stops it shuts against: the lit room showed down its hinge side */
     beam(M, [DW + 0.62, F + 0.02, -IZ + 0.42], [DW + 0.4, F + 1.92, -IZ + 0.08], 0.055, 0x4a3828);
     /* on the leaf's outer face: claws have been at the stone and have only marked it, and lower down there are two hands in soot, a child's */
     const K = new Mesher(381); K.at(0, 0, 0); const z = -0.034;

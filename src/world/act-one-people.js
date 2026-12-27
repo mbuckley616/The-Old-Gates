@@ -7,7 +7,7 @@
 import { G, say } from '../game/ctx.js';
 import { S, flag } from '../game/state.js';
 import { stage } from '../game/quests.js';
-import { acting, has, saw, looked, markAt, wireAct, kept, Steps, SPINE } from '../game/act-one.js';
+import { acting, ashen, has, saw, looked, markAt, wireAct, kept, Steps, SPINE } from '../game/act-one.js';
 import { talkFor, speaks } from '../game/act-one-talk.js';
 import { POINTS } from '../game/rest.js';
 import { addSpot } from '../game/play.js';
@@ -20,7 +20,8 @@ import { HOUSES, ORATORY } from './layout.js';
 import { buildChest, HINGE } from './chests.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
-import { Edna, BED, EDNA_DOOR } from './burned-edna.js';   /* her house as the fire left it (Session 3790) */
+import { Edna, BED, EDNA_DOOR } from './burned-edna.js';
+import { Oratory } from './burned-doors.js';   /* her house as the fire left it (Session 3790) */
 import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
 const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();
@@ -78,7 +79,7 @@ function spotsOnce() {
 
 /* the marks the compass and the maps point at: a room's by its street door (game/act-one.js, `toward`) */
 /* Edna's window first, whoever is nearer: Bram's words are of what she saw. After her, the nearer of the two; and all three are free */
-const nearest = () => { const L = { bram: AT.bram, oswin: ORATORY, edna: HOUSES.find((h) => h.id === 'edna') }; let b = L.edna, bd = 1e9; if (!has('edna')) return b; const p = G.player && G.player.pos; for (const k in L) if (!has(k)) { const d = p && G.zone === 'vale' ? Math.hypot(L[k].x - p.x, L[k].z - p.z) : 0; if (d < bd) { bd = d; b = L[k]; } } return b; };
+const nearest = () => { const lies = ashen(); if (lies) return lies; const L = { bram: AT.bram, oswin: ORATORY, edna: HOUSES.find((h) => h.id === 'edna') }; let b = L.edna, bd = 1e9; if (!has('edna')) return b; const p = G.player && G.player.pos; for (const k in L) if (!has(k)) { const d = p && G.zone === 'vale' ? Math.hypot(L[k].x - p.x, L[k].z - p.z) : 0; if (d < bd) { bd = d; b = L[k]; } } return b; };
 const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
 const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
 markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));
@@ -120,6 +121,8 @@ function tick(dt) {
     if (o) { const q = house('oratory', 1.5, 2.6); o.mute = !free; seat(o, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(ORATORY.x, ORATORY.z) + 1), ORATORY.yaw, 0); }
     if (e) { const q = house('edna', BED.x, BED.z); e.day = null; e.zone = free ? 'vale' : ''; e.mute = !free; if (free) seat(e, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(-80, 141) + 0.6), q.yaw, 0.1, hurt); e.mood = free ? 'pain' : null; }
   }
+  /* neither is spoken to through a wall: not till her door is down and his has been opened (Session 3790) */
+  if (free) { const e = named('edna'), o = named('oswin'); if (e) e.mute = !Edna.open; if (o) o.mute = Oratory.shut; }
   const p = G.player.pos;
   if (!body && Math.hypot(p.x - AT.bram.x, p.z - AT.bram.z) < 150) body = fallen();
   if (body) {
