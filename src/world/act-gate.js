@@ -174,6 +174,8 @@ const keep = (rows) => (acting() ? kneeling(rows.filter((o) => o.id !== 'warden'
 const toGate = (x, z) => Math.atan2(-(X - x), -(SLIT.z - z));
 function kneeling(rows) {
   const out = [], K = RATH.stair, F = { x: K.x + 0.25, z: RATH.line[0][1] + 0.5 }; let last = -1;
+  /* the four at the burnt farm are the first errand there is, met at level 1 with what the crypt gave: a little less in each than an outlaw has (Session 3799) */
+  if (stage(SPINE.bram) < 15) rows = rows.map((o) => (/^farmstead:[0-2]$/.test(o.id) ? { ...o, hp: 42 } : o));
   for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z) }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false }); } else out.push(o); }
   return out;
 }

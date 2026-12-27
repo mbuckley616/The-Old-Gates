@@ -12,9 +12,9 @@ import { SITES, TALL, tallAt } from '../world/layout.js';
 const N = 0, W = Math.PI / 2, beside = ([x, z, yaw], d = 1.1) => [x + Math.cos(yaw) * d, z - Math.sin(yaw) * d, yaw];
 export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand, met, grise, smallGate }) => {
   /* Bram's errand in hand and nothing done of it: the village walked down to (nobody has a hammer of his yet: he gives it at the errand's end) */
-  const sent = () => { begin(); arrived(); met('bram'); Steps.farmGiven(); };
+  const sent = () => { begin(); arrived(); carry('leather_cap', 'hide_gauntlets'); met('bram'); Steps.farmGiven(); };
   /* the four put down, his iron brought back and paid for in kind, and Edna's look at you had */
-  const paid = () => { sent(); for (let i = 0; i < 4; i++) S.w.dead['farmstead:' + i] = true; S.c.quests[SPINE.bram] = { s: 20, n: 0, b: 15 }; give(TONGS, 1, true); Steps.bramPaid(); Steps.hammerLent(); carry('iron_sword', 'leather_cap'); hand(20, 14, 14, 12, 3, 25, 10); };
+  const paid = () => { sent(); for (let i = 0; i < 4; i++) S.w.dead['farmstead:' + i] = true; S.c.quests[SPINE.bram] = { s: 20, n: 0, b: 15 }; give(TONGS, 1, true); Steps.bramPaid(); Steps.hammerLent(); carry('iron_sword'); hand(20, 14, 14, 12, 3, 25, 10); };
   const down = () => { paid(); met('edna'); Steps.rathGiven(); carry('torch'); };
   const stirred = () => { down(); for (let i = 0; i < 5; i++) S.w.dead['rath:' + i] = true; Steps.marksSeen(); hand(23, 16, 16, 14, 4, 40, 10); };
   const back = () => { stirred(); setFlag(STIRS); setStage(SPINE.marks, 20); };
