@@ -19,6 +19,7 @@ import { strike } from '../game/combat.js';
 import { theirs } from '../game/challenge.js';
 import { seize, take, fling, canTake } from '../actors/taken.js';
 import { addSpot } from '../game/play.js';
+import { earnStone, hasMove, setMove } from '../game/earned.js';
 import { angDelta, clamp, damp, smooth } from '../core/util.js';
 import { Zones } from './collide.js';
 import { U } from '../render/shared.js';
@@ -50,15 +51,14 @@ const to = (st) => { R.st = st; R.t = 0; };
 const waterNow = (p) => { const w = G.schoolsOf && G.schoolsOf.pw; return !!(G.schools && w && w.kind === 'flow' && p.iframe); };
 const dodgeKey = () => (G.Input && G.Input.usedPad ? 'B' : 'Q');
 
-/* THE STONE. What touching it gives is the move itself, for good: `earnStone` of game/earned.js (Session 3809), which is not in yet.
-   Until it is, the powers' test page is turned on with this one move chosen */
-let earn = () => { const c = G.schoolsOf; if (!c) return; S.c.schools = true; G.schools = c; S.c.schoolsBegin = { mix: true }; c.mix.chosen = true; c.mix.set = { sprint: null, jump: null, dodge: 'uisce', air: null }; };
-export const setEarn = (fn) => { earn = fn; };
+/* THE STONE. What it gives is the move itself, for good (`earnStone`, game/earned.js; Session 3809); this place draws the stone. One who
+   has the move already, from a try they walked away from or a save made half way, touches it again to call the creature on */
+const had = () => hasMove('uisce', 'dodge'), clearOf = () => R.x < I.x1 - 3;
 function touch() {
-  if (R.on || gone()) return; R.on = true; R.onT = G.t; R.tries = 0; earn(); say('ic_break', G.player.pos, 0.6); say('ice_stone', G.player.pos, 1);
-  const p = R.place; p.skin.visible = false; burst(I.stone.x, I.y + 1, I.stone.z, 26, 1.4); ICE_U.uGreen.value = 1.2; if (R.st === 'guard') R.t = 0; line();
+  if (R.on || gone()) return; R.on = true; R.onT = G.t; R.tries = 0; if (had()) setMove('dodge', 'uisce'); say('ic_break', G.player.pos, 0.6); say('ice_stone', G.player.pos, 1);
+  const p = R.place; p.skin.visible = false; burst(I.stone.x, I.y + 1, I.stone.z, 26, 1.4); ICE_U.uGreen.value = 1.2; if (R.st === 'guard') R.t = 0; R.say = { t: G.t + 1.4, text: line() };
 }
-const line = () => G.emit('note', `When it reaches you, press ${dodgeKey()}: you turn to water, and it goes through you`);
+const line = () => `When it reaches you, press ${dodgeKey()}: you turn to water, and it goes through you`;
 
 /* ---- it, moved by hand */
 const ST = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, mode: 'move', action: null, alert: true, look: null, u: 0 }, CHARGE = { pose: 'charge', lunge: [RUN.tell, 99], dur: 200 }, BLOWN = { pose: 'charge', lunge: [-1, 0], dur: 2.2 }, WHEEL = { pose: 'wheel' };
@@ -68,7 +68,7 @@ function show(f, dt) {
   s.action = R.st === 'tell' ? (act.def = CHARGE, act.t = R.t, act) : R.st === 'go' || R.st === 'out' ? (act.def = CHARGE, act.t = RUN.tell + 0.2 + R.t, act) : R.st === 'turn' ? (R.t < 0.7 ? (act.def = BLOWN, act.t = R.t, act) : (act.def = WHEEL, act.t = 1, act)) : null;
   f.pos.set(R.x, R.y, R.z); f.yaw = R.yaw; f.vel.set(s.vx, 0, s.vz); f.grounded = true; f.anim.update(dt, s);
 }
-function restart(side) { R.dir = side ? 1 : -1; R.x = side ? FAR : POST; R.yaw = side ? E : W; R.z = I.z; R.y = floorY(R.x); R.v = 0; R.on = false; R.met = null; R.idle = 0; R.tries = 0; R.out = null; to(side ? 'guard' : 'wait'); if (R.place && !gone()) R.place.skin.visible = true; }
+function restart(side) { R.dir = side ? 1 : -1; R.x = side ? FAR : POST; R.yaw = side ? E : W; R.z = I.z; R.y = floorY(R.x); R.v = 0; R.on = false; R.met = null; R.idle = 0; R.tries = 0; R.out = null; to(side ? 'guard' : 'wait'); if (R.place && !gone()) R.place.skin.visible = !had(); }
 /* run for the other end, or for the middle of the gallery when it has been at the stone's own chamber */
 function ready() { R.dir = R.x < (POST + FAR) / 2 && Math.abs(R.x - POST) > 3 ? 1 : -1; to('tell'); R.scrape = 0; R.met = null; R.flared = false; say('ic_gather', at(), 0.8); if (R.dir > 0 && R.on) G.player.mp = Math.max(G.player.mp, Math.min(G.player.mpMax, 12)); /* the stone's gift is never out of reach for want of magicka */ }
 const _at = new V3(), at = () => _at.set(R.x, R.y + 1.5, R.z);
@@ -181,7 +181,9 @@ export function buildIce(g, zone) {
   /* what is left of the wall once it is down: teeth of it round the edge */
   const T = [], q = { d: 0, h: 0 }; for (let i = 0; i <= 22; i++) { const u = i / 22 * 2 - 1, z = I.z + u * 1.72, h = field(I.wall, z, q).h, l = 0.25 + 0.5 * Math.abs(Math.sin(i * 7.3)); T.push([z, I.y + h + 0.05, -l]); if (Math.abs(u) > 0.35) T.push([z, I.y - 0.05, l * 0.9]); }
   const tg = geo.clone(); p.teeth = new THREE.InstancedMesh(tg, p.wall.material, T.length); T.forEach(([z, y, l], i) => p.teeth.setMatrixAt(i, _m.compose(_v.set(I.wall + rnd(0.12), y + l * 0.3, z), _q.setFromEuler(_e.set(Math.sin(i * 3.1) * 0.25, i * 1.3, 0)), _s.set(0.26, Math.abs(l), 0.26)))); p.teeth.visible = false; p.teeth.name = 'coast:scarp:ice-teeth'; p.teeth.frustumCulled = false; g.add(p.teeth);
-  addSpot({ id: 'coast:scarp:ice-stone', zone: 'coast', x: I.stone.x, z: I.stone.z + 0.7, y: I.y, r: 1.7, label: 'Touch the stone', when: () => !R.on && !gone() && R.x < I.x1 - 3, act: touch });
+  const o = { zone: 'coast', x: I.stone.x, z: I.stone.z + 0.7, y: I.y, r: 1.7, label: 'Touch the stone' };
+  earnStone({ ...o, id: 'coast:scarp:ice-stone', move: 'uisce:dodge', bare: true, parent: g, off: () => had() || !gone() && !clearOf(), then: touch });
+  addSpot({ ...o, id: 'coast:scarp:ice-stone-again', when: () => had() && !R.on && !gone() && clearOf(), act: touch });
   if (gone()) open(false);
 }
 
@@ -193,7 +195,7 @@ export function tickIce(dt) {
   const d = Math.hypot(p.pos.x + 600, p.pos.z + 82); if (d > 90) { if (R.slick) { R.slick.slick = 0; R.slick = null; } return; }
   const u = ICE_U, day = 1 - U.uNight.value; u.uDayIn.value = (L.open ? 0.8 : 1) * (0.05 + 0.95 * day) * (1 - 0.35 * U.uCloud.value) * (1 + 0.06 * Math.sin(G.t * 2.1) * Math.sin(G.t * 0.83));
   const rest = R.on && !gone() ? 0.34 + 0.1 * Math.sin(G.t * 2.4) : gone() ? 0.12 : 0.05; u.uGreen.value = damp(u.uGreen.value, rest, u.uGreen.value > rest ? (R.st === 'out' ? 1.6 : 2.6) : 6, dt);
-  const m = 0.25 + u.uGreen.value * 1.6; L.marks.material.color.setRGB(0.05 * m, 0.7 * m * u.uGreen.value * 2, 0.42 * m * u.uGreen.value * 2);
+  const m = 0.25 + u.uGreen.value * 1.6; L.marks.material.color.setRGB(0.045 + 0.05 * m, 0.045 + 0.7 * m * u.uGreen.value * 2, 0.045 + 0.42 * m * u.uGreen.value * 2);
   if (R.hush > 0) { const t = G.t - R.hush; if (t >= 0.5) { R.hush = -9; G.sound?.duck && G.sound.duck(0); } }
   if (R.say && G.t > R.say.t) { if (R.on && !gone()) G.emit('note', R.say.text); R.say = null; }
   if (R.wash) { const w = R.wash, s = soft(); w.t += dt; if (w.t > 0.6) R.wash = null; else if (s && dt > 0) for (let i = 0; i < 16; i++) { const e = i % 2 ? 1 : -1, y = Math.random() * 2.2; s.emit(w.x - 0.4 + Math.random() * 0.8, w.y + y, w.z + e * (0.35 + Math.random() * 0.3), 5 + Math.random() * 6, 0.6 + Math.random() * 2, e * (0.6 + Math.random() * 1.8), 0.5 + Math.random() * 0.5, 0.05 + Math.random() * 0.07, 0.5, 0.95, 0.85, 0.7, 7, 0.5, 0.15); } }
@@ -212,5 +214,5 @@ export function tickIce(dt) {
 export const iceFoes = [{ id: BEAST, kind: 'ice', x: POST, z: I.z, y: I.y, yaw: W, sight: 0, unique: true }];
 export const iceJumps = (kit) => ({
   'coast-ice': { name: 'The Gilded Coast: the ice behind the falls', what: 'in the room behind the great falls, facing a low door in its back wall. Behind it a passage goes into the rock, wet and then frozen, to a long gallery that something large holds. Stand in the niches while it runs by', hour: 11, zone: 'coast', say: 'Go in by the low door. Wait in the niches while it runs past.', at: kit.facing(-583.4, -76.7, -590, -77), y: I.y, setup() { kit.glider(200); } },
-  'coast-ice-stone': { name: 'The Gilded Coast: the stone in the ice', what: 'in the small round chamber at the end of the ice gallery, an old stone beside you and the creature turning at the gallery’s far end. Touch the stone, stand still, and turn to water as it reaches you', hour: 11, zone: 'coast', say: 'Touch the stone. Then stand, and press Q as it reaches you.', at: kit.facing(-586.0, -87.2, -590.5, -88.3), y: I.y, setup() { kit.glider(200); } },
+  'coast-ice-stone': { name: 'The Gilded Coast: the stone in the ice', what: 'in the small round chamber at the end of the ice gallery, an old stone beside you and the creature turning at the gallery’s far end. Touch the stone, stand still, and turn to water as it reaches you', hour: 11, zone: 'coast', say: 'Touch the stone. Then stand, and press Q as it reaches you.', at: kit.facing(-586.6, -87.7, -590.5, -88.6), y: I.y, setup() { kit.glider(200); } },
 });

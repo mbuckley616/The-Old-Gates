@@ -68,26 +68,26 @@ float crack(vec3 p, float w){ float n = in3(p); return 1.0 - smoothstep(0.0, w, 
 /* what is seen down in it: the same rock pushed away from the eye, twice */
 vec3 iceTint(vec3 p, vec3 v, float k){
   float a = in3(p * 0.16), b = in3((p - v * 0.35) * 0.31 + 3.1), c = in3((p - v * 0.9) * 0.23 + 7.7);
-  vec3 deep = mix(vec3(0.022, 0.07, 0.10), vec3(0.08, 0.21, 0.27), smoothstep(0.3, 0.7, c));
-  vec3 col = mix(deep, vec3(0.27, 0.42, 0.48), smoothstep(0.45, 0.8, a) * 0.6);
+  vec3 deep = mix(vec3(0.014, 0.05, 0.09), vec3(0.065, 0.17, 0.26), smoothstep(0.3, 0.7, c));
+  vec3 col = mix(deep, vec3(0.20, 0.35, 0.46), smoothstep(0.45, 0.85, a) * 0.5);
   /* fine cracks, a few together and then none, and fainter ones deeper in */
   col += vec3(0.34, 0.44, 0.48) * (crack(p * 0.21 + 1.7, 0.009) * smoothstep(0.52, 0.66, b) + crack((p - v * 0.3) * 0.37, 0.012) * smoothstep(0.5, 0.7, a) * 0.5);
-  return mix(col, vec3(0.6, 0.68, 0.72), smoothstep(0.6, 0.85, b) * 0.22 + k); }
+  return mix(col, vec3(0.6, 0.68, 0.72), smoothstep(0.62, 0.9, b) * 0.10 + k); }
 `;
 let caveMat = null, plugMat = null;
 const cave = () => caveMat || (caveMat = lambert({ color: 0xffffff }, {
   key: 'falls-ice-cave', uniforms: ICE_U, vpars: 'attribute vec3 aIk; varying vec3 vIk; varying vec3 vIn;', vmain: 'vIk = aIk; vIn = normal;', fpars: LOOK,
-  fcolor: `float ice_ = vIk.x, up_ = normalize(vIn).y; vec3 ev_ = normalize(vWPos - cameraPosition); float n1_ = in3(vWPos * 0.33), n2_ = in3(vWPos * 0.93 + 0.4), n3_ = in3(vWPos * 0.09 + 0.2);
+  fcolor: `float ice_ = vIk.x, up_ = normalize(vIn).y; vec3 ev_ = normalize(vWPos - cameraPosition); float n1_ = in3(vWPos * 0.33), n2_ = in3(vWPos * 0.93 + 0.4), n3_ = in3(vWPos * 0.09 + 0.2), n4_ = in3(vWPos * 2.7 + 0.6), n5_ = in3(vWPos * 7.3);
     { vec3 rock = mix(vec3(0.15, 0.135, 0.115), vec3(0.33, 0.30, 0.25), smoothstep(0.25, 0.75, n1_ * 0.6 + n2_ * 0.4)) * (0.72 + 0.5 * n3_);
       rock *= mix(1.0, 0.56, vIk.y); rock = mix(rock, rock * vec3(0.72, 0.95, 0.66), vIk.y * smoothstep(0.5, 0.75, n3_) * 0.7);
       float f = smoothstep(0.0, 1.0, ice_ * 2.2 - (1.0 - n1_) * 1.1);   /* frost first, in the hollows and on what looks up */
       vec3 frost = mix(rock, vec3(0.6, 0.68, 0.72), f * (0.55 + 0.35 * up_) * (0.6 + 0.6 * n2_));
       float solid = smoothstep(0.55, 0.8, ice_ + (n3_ - 0.5) * 0.5);
-      diffuseColor.rgb = mix(frost, iceTint(vWPos, ev_, max(up_, 0.0) * 0.03 + smoothstep(0.56, 0.8, n2_) * smoothstep(0.45, 0.65, n3_) * 0.4), solid); vIce_ = solid; }`,
+      diffuseColor.rgb = mix(frost, iceTint(vWPos, ev_, max(up_, 0.0) * 0.03 + smoothstep(0.50, 0.66, n1_ * 0.35 + n4_ * 0.40 + n5_ * 0.25) * smoothstep(0.40, 0.7, n2_) * 0.34), solid); vIce_ = solid; }`,
   flight: `{ vec3 N = normalize(vIn), V = normalize(cameraPosition - vWPos); if (dot(N, V) < 0.0) N = -N; float fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0), sh = vIk.z;
-      vec3 day = vec3(0.40, 0.78, 0.88) * uDayIn * 0.7;
+      vec3 day = vec3(0.36, 0.66, 0.86) * uDayIn * 0.7;
       /* the day in the ice: it comes through the wall and runs on down the gallery inside the ice itself */
-      outgoingLight += (diffuseColor.rgb * 1.1 + 0.05 * fr * vIce_) * day * sh * mix(0.35, 1.0, vIce_); outgoingLight += diffuseColor.rgb * (1.0 - vIce_) * vec3(0.022, 0.028, 0.03);
+      outgoingLight += (diffuseColor.rgb * 1.1 + 0.05 * fr * vIce_) * day * sh * mix(0.35, 1.0, vIce_); outgoingLight += diffuseColor.rgb * (1.0 - vIce_) * vec3(0.034, 0.042, 0.045);
       outgoingLight += diffuseColor.rgb * vIce_ * vec3(0.024, 0.046, 0.056);   /* and never quite black */
       /* wet rock and ice give back a little of whatever light there is */
       outgoingLight += (vIce_ * 0.5 + vIk.y * 0.35) * fr * (outgoingLight * 1.6 + vec3(0.004, 0.009, 0.011));
