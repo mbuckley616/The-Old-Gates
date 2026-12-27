@@ -179,6 +179,12 @@ function kneeling(rows) {
   for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z) }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false }); } else out.push(o); }
   return out;
 }
+/* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
+   same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
+   3799; the entry has the figures). Of its health, and of its strength */
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.76, 0.7], 'embers:giant': [0.8, 0.7] };
+function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
+G.on('foes', ease);
 function tick(dt) {
   tickMan(dt); tickDoor(dt); tickStone(); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
