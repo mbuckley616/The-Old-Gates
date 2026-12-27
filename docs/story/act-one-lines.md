@@ -1,7 +1,7 @@
 # The first act: every line, in its new order
 
-**Drafts, for Michael to mend** (Session 3801, 27 Dec 2026; his A on #3264, "we draft all 30, you fix them"). The order is [`act-one-order.md`](act-one-order.md), which he approved.
-Nothing here is his until he has read it; the same words are on his Dialog tab to be reworded. Session 3799 puts them into the game.
+**Approved by Michael as they stand** (27 Dec 2026, his A on #3341, "Yes, use them"), written by Session 3801 and put into the game, on the act's links, by Session 3799. The order is [`act-one-order.md`](act-one-order.md), which he approved.
+Any line can still be changed: the game's copy is `src/game/act-one-talk.js`.
 
 **How to read it.** Each line has a key, who says it and what you have just done. Then one of three marks:
 *his* (kept word for word: from `quest_writing.md`, the old game, or the game he plays now), *his, mended* (his with something changed; his words underneath),
