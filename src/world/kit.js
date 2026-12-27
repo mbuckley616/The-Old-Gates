@@ -4,6 +4,8 @@
 import { lambert, U } from '../render/shared.js';
 
 export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13, ruin: 14, block: 15 };
+/* what a corner sways by, where it is of a thing closed on every side: under nought, it does not sway, and its face is never drawn from the back (Session 3784) */
+export const SHUT = -1;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _D = new THREE.Vector3(), POOL = 512;
 
@@ -114,11 +116,11 @@ export class Mesher {
   box(cx, cy, cz, hx, hy, hz, yaw = 0, foot = 0.86, skip = 0) {
     const c = Math.cos(yaw), s = Math.sin(yaw), P = (x, y, z) => [cx + x * c + z * s, cy + y, cz - x * s + z * c];
     const v = [P(-hx, -hy, -hz), P(hx, -hy, -hz), P(hx, hy, -hz), P(-hx, hy, -hz), P(-hx, -hy, hz), P(hx, -hy, hz), P(hx, hy, hz), P(-hx, hy, hz)];
-    const f = foot;
-    this.quad(v[1], v[0], v[3], v[2], f, f, 1, 1); this.quad(v[4], v[5], v[6], v[7], f, f, 1, 1);
-    this.quad(v[0], v[4], v[7], v[3], f, f, 1, 1); this.quad(v[5], v[1], v[2], v[6], f, f, 1, 1);
-    if (!(skip & 1)) this.quad(v[3], v[7], v[6], v[2]);
-    if (!(skip & 2)) this.quad(v[0], v[1], v[5], v[4], f, f, f, f);
+    const f = foot, w = skip ? 0 : SHUT;
+    this.quad(v[1], v[0], v[3], v[2], f, f, 1, 1, w, w, w, w); this.quad(v[4], v[5], v[6], v[7], f, f, 1, 1, w, w, w, w);
+    this.quad(v[0], v[4], v[7], v[3], f, f, 1, 1, w, w, w, w); this.quad(v[5], v[1], v[2], v[6], f, f, 1, 1, w, w, w, w);
+    if (!(skip & 1)) this.quad(v[3], v[7], v[6], v[2], 1, 1, 1, 1, w, w, w, w);
+    if (!(skip & 2)) this.quad(v[0], v[1], v[5], v[4], f, f, f, f, w, w, w, w);
     return this;
   }
   // a ridged roof over a rectangle: ridge along x, eaves at y0, ridge at y0+rise; ends coloured endHex if given
@@ -194,9 +196,10 @@ export function makeKitMaterial() {
     vnormal: 'vSurf = aSurf; vWN = normal;',
     vmain: `if (aSurf.y > 0.0) { float ph = uTime * 2.6 + position.x * 0.9 + position.z * 0.7 + position.y * 1.3; float g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r;
       transformed.xz += uWind.xy * (sin(ph) * 0.12 + (g - 0.3) * 0.5) * aSurf.y * uWind.z; transformed.y += cos(ph * 1.3) * 0.03 * aSurf.y; }`,
+    vlast: 'if (aSurf.y < 0.0 && dot(transformedNormal, mvPosition.xyz) > 0.02) gl_Position.z = gl_Position.w * 2.0;',
     fpars: `varying vec2 vSurf; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; float kGlow; vec3 kEm;`,
     fcolor: /* glsl */`{
-      vec3 nn = normalize(vWN); float id = vSurf.x; vec3 wp = vWPos; float inner = step(15.5, id); id -= inner * 16.0;
+      vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0); float id = vSurf.x; vec3 wp = vWPos; float inner = step(15.5, id); id -= inner * 16.0;
       vec2 uv = abs(nn.y) > 0.6 ? wp.xz : (abs(nn.x) > abs(nn.z) ? wp.zy : wp.xy);
       float n1 = texture2D(noiseTex, uv * 0.045).r, n2 = texture2D(noiseTex, uv * 0.23).g, n3 = texture2D(noiseTex, uv * 1.1).b;
       kGlow = 0.0; kEm = vec3(0.0);

@@ -136,14 +136,14 @@ const switched = (o) => { const keep = { y0: o.y0, y1: o.y1, r: o.r }, floor = o
 // ---- the five
 /* a hat on the head's bone: a sou'wester, its brim long behind */
 function souwester(col) {
-  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: col });
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
   const crown = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m); crown.scale.set(1, 0.85, 1.08); crown.position.set(0, 0.2, 0.0);
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.235, 0.022, 12), m); brim.scale.set(1, 1, 1.28); brim.position.set(0, 0.2, 0.045); brim.rotation.x = 0.16;
   g.add(crown, brim); return g;
 }
 /* a crook, stood upright in the body's own frame beside the right hand: a staff taller than she is, hooked at its head */
 function crook() {
-  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x8a6a42 });
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x8a6a42, side: THREE.DoubleSide });
   const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.022, 1.78, 6), m); staff.position.y = 0.89; g.add(staff);
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 5, 10, Math.PI * 1.15), m); hook.position.set(0, 1.78, -0.085); hook.rotation.y = Math.PI / 2; g.add(hook);
   for (const o of g.children) o.castShadow = true;
@@ -526,7 +526,7 @@ export function buildRedmouth(g, out) {
   const LN = 28, lineGeo = new THREE.BufferGeometry(), linePos = new Float32Array((LN + 1) * 3 * 3), lineNor = new Float32Array((LN + 1) * 3 * 3);
   { const idx = []; for (let i = 0; i < LN; i++) for (let k = 0; k < 3; k++) { const a = i * 3 + k, b = i * 3 + (k + 1) % 3; idx.push(a, b, a + 3, b, b + 3, a + 3); }
     lineGeo.setIndex(idx); lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3)); lineGeo.setAttribute('normal', new THREE.BufferAttribute(lineNor, 3)); }
-  const line = new THREE.Mesh(lineGeo, new THREE.MeshLambertMaterial({ color: NEW })); line.frustumCulled = false; line.visible = false; line.name = 'redmouth:line'; g.add(line);
+  const line = new THREE.Mesh(lineGeo, new THREE.MeshLambertMaterial({ color: NEW, side: THREE.DoubleSide })); line.frustumCulled = false; line.visible = false; line.name = 'redmouth:line'; g.add(line);
   const lineTo = (hx, hy, hz) => {
     const a = L.topRope, dx = hx - a[0], dy = hy - a[1], dz = hz - a[2], len = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz) || 1e-3, sag = Math.min(0.09 * flat, 26), rr = 0.035;
     const sx = -dz / flat, sz = dx / flat;   /* level, across the line */

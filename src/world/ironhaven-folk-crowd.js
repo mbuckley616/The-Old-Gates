@@ -120,7 +120,7 @@ export class Townsfolk {
       return { x: a[0], z: a[1], y: h.F, hide: true, via: [b, c], yaw: h.yaw, leaf: { x: m[0], z: m[1], y: h.F, yaw: h.yaw, w: h.dw, h: h.dh - (h.pale ? 0.5 : 0), paint: h.cPaint } };
   }
   makeAjar() {
-    const g = new THREE.Group(), dark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x040302, fog: false })), leaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, side: THREE.DoubleSide }));
+    const g = new THREE.Group(), dark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x040302, side: THREE.DoubleSide, fog: false })), leaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x4a3a2a, side: THREE.DoubleSide }));
     leaf.position.z = 0.012; g.add(dark, leaf); g.visible = false; this.root.add(g); return { g, dark, leaf, d: null, k: 0, want: 0 };
   }
   /* a door that somebody near is going in or out of, standing open. The leaf is seen turning away from the street */
