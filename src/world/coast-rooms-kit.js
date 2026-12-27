@@ -49,7 +49,7 @@ export class Port extends Joiner {
   lamp(x, y, z, p = 1, reach = 7, glow = true) { const q = this.w(x, z), l = { x: q[0], y: this.o[1] + y, z: q[1], p, reach }; this.L.lamps.push(l); if (glow) this.glows.push({ x: l.x, y: l.y, z: l.z, reach: 7, color: [1.0, 0.62, 0.3] }); return this; }
 
   /* ---- walls. In a wall's own frame `fn(K, side)` has u to the right along it from its middle, y up, and the room at +z */
-  face(side, hx, hz, fn) { return side === 'F_' ? this.sub(0, 0, hz, Math.PI, fn) : side === 'B' ? this.sub(0, 0, -hz, 0, fn) : side === 'R' ? this.sub(hx, 0, 0, -Math.PI / 2, fn) : this.sub(-hx, 0, 0, Math.PI / 2, fn); }
+  face(side, hx, hz, fn) { this.side = side; return side === 'F_' ? this.sub(0, 0, hz, Math.PI, fn) : side === 'B' ? this.sub(0, 0, -hz, 0, fn) : side === 'R' ? this.sub(hx, 0, 0, -Math.PI / 2, fn) : this.sub(-hx, 0, 0, Math.PI / 2, fn); }
   /* `ink(side, k)` a storey's wall: [colour, surface]; `mode(side, o, i)`: how that window's shutters stand ('half', 'shut', 'open', 'low', 'bars', 'none');
      `out(side, o)`: { out, low, wet, roofs } what lies outside it (coast-rooms-light.js, `outlook`); `skip(side, o)`: walled up inside */
   shell({ hx, hz, th = 0.3, top = this.h.E, y0 = 0, ink, mode = () => 'half', out = () => ({}), skip = () => false, sills = true, front0 = null }) {
