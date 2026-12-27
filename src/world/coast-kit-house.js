@@ -76,6 +76,8 @@ export function plan(spec, place) {
       o.sh.push(!h.hasShut || k === h.atticK || (k === 0 && great) || (store && k === 0) ? 0 : lit ? (s < 0.75 ? 1 : 2) : s < 0.16 ? 3 : s < 0.3 ? 2 : s < 0.62 ? 4 : 1);
     }
   }
+  /* no window where the ground climbs past its sill: at the side and the back of a house on a slope (Session 3763) */
+  if (place.ground) for (const f of ['B', 'L', 'R']) { const o = h.face[f], side = f !== 'B', W = side ? d : w; for (let i = 0; i < o.nb; i++) { const u = -W / 2 + (i + 0.5) * W / o.nb, lx = f === 'B' ? -u : f === 'R' ? a + 0.4 : -a - 0.4, lz = f === 'B' ? -d / 2 - 0.4 : f === 'R' ? -u : u, y = place.ground(h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs) - h.F; for (let k = 0; k < Math.min(n, 4); k++) if (y > sy[k] + (k ? 0.65 : 0.95)) { o.exist &= ~bit(i, k); o.lit &= ~bit(i, k); if (o.sh.length > k * o.nb + i) o.sh[k * o.nb + i] = 0; o.full = false; } } }
   /* what stands out over the street: balconies, by storey and bay (`w` half its width) */
   h.balc = []; const bal = (k, x, hw, out, iron) => h.balc.push({ k, x, hw, out, iron });
   if (great && n > 1) { const q = r(); if (q < 0.42) bal(1, 0, a - 0.45, 1.15, false); else if (q < 0.8) bal(1, 0, h.bw * (h.nb % 2 ? 0.5 : 1) + 0.12, 1.15, r() < 0.4); if (n > 3 && r() < 0.35) bal(2, 0, h.bw * (h.nb % 2 ? 0.5 : 1) - 0.1, 1.0, true); }

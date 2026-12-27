@@ -186,7 +186,6 @@ function raise(g, zone) {
   const T = new Mesher(5), TK = plot(T, zone, false, null); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = 718 + j * 10.5 + 1.5 * roll(12, i, j) + i, z = -355 + i * 12 + j * 1.6 + 1.5 * roll(13, i, j); TK.on(x, z, 0.4 + 0.3 * roll(14, i, j)); THINGS.stook(TK, i * 7 + j); } g.add(finish(T, 'farms:stooks'));
   g.add(windowLights(out.lights));
   g.add(Object.assign(smoke(out.smokes.map((s) => ({ x: s.x, y: s.y, z: s.z, tall: 20 + 12 * s.k, wide: 2.6 + 1.5 * s.k, dark: 0.16, hot: 0 }))), { name: 'farms:smoke' }));
-  if (G.fx) for (const s of out.smokes) G.fx.smokes.push({ x: s.x, y: s.y, z: s.z, k: s.k * 0.35, zone: 'ironhaven' });
   for (const h of [Horses.add({ id: 'farms:east:0', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x - 6, z: P.z + 3, yaw: 2.1, coat: 'bay', habit: 'graze' }), Horses.add({ id: 'farms:east:1', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x + 8, z: P.z - 4, yaw: 0.6, coat: 'chestnut', habit: 'curious' }), Horses.add({ id: 'farms:south:0', zone: 'ironhaven', keep: { box: [-52.3, 359.2, 0.9, 1.5, 0.65 + Math.PI] }, x: -52.3, z: 359.2, yaw: 0.65 + Math.PI, coat: 'black', habit: 'stall' })]) g.add(h.root);
   /* the three small things' chests */
   const w = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; }, b = w(BOAT, 0.25, 0.5), c = w(CELL, 0, -0.95), n = w(GRAN, 0.85, GRAN.hz + 0.45);

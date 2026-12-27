@@ -5,7 +5,8 @@
    north, toward the Court, the outer gallery carries a garden on its roof; south it has a ridge of red tile, and the south
    pavilion a belfry. Roof walks at y 64, one down each side, run the whole length through whatever stands across them */
 import { SURF } from './kit.js';
-import { C, G4 } from './coast-palace-draw.js';
+import { C, G4, AT } from './coast-palace-draw.js';
+import { grow } from './coast-trees.js';
 import { W, DECK, roadY, ZM } from './coast-palace-bridge.js';
 
 export const WALK = 64, WX = [11.4, 15.9];            // the roof walks' height, and where they run across
@@ -94,7 +95,7 @@ export function outer(B, s) {
 function loggiaSolid(B, a0, a1) {
   const D = 4.2, y = 47.4; B.hard(-W, W - D, 46.2, WALK - 0.05, a0, a1); B.hard(W - D, W, 46.2, y - 0.02, a0, a1); B.hard(W - D, W, 54.4, WALK - 0.05, a0, a1); B.floor(W - D, W, a0, a1, y); const m = 15, q = (a1 - a0) / m; for (let i = 0; i <= m; i++) { const z = a0 + i * q; B.hard(W - 0.7, W, y, 54.4, Math.max(a0, z - 0.35), Math.min(a1, z + 0.35)); }
 }
-export function tub(B, x, y, z, bare = false) { if (!bare) { B.dress(C.pale).bx(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6, 'b'); B.hard(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6); B.floor(x - 0.6, x + 0.6, z - 0.6, z + 0.6, y + 0.8); y += 0.8; } B.ink(C.wood, SURF.wood); B.M.drum(x, y, z, 0.13, 0.1, 1.5, 5, false); B.post(x, z, 0.16, y, y + 1.4); B.ink(C.green, 0, 0.22); const n = B.fine ? 8 : 5; B.M.drum(x, y + 1.2, z, 0.5, 1.05, 0.7, n, false, 0.7, true).drum(x, y + 1.9, z, 1.05, 0.95, 0.6, n, false).drum(x, y + 2.5, z, 0.95, 0.3, 0.6, n, true); B.post(x, z, 0.9, y + 1.4, y + 3); }
+export function tub(B, x, y, z, bare = false) { if (!bare) { B.dress(C.pale).bx(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6, 'b'); B.hard(x - 0.6, x + 0.6, y, y + 0.8, z - 0.6, z + 0.6); B.floor(x - 0.6, x + 0.6, z - 0.6, z + 0.6, y + 0.8); y += 0.8; } B.post(x, z, 0.16, y, y + 1.4); if (B.zone) grow('ball', AT.x + x, y, AT.z + z); B.post(x, z, 0.9, y + 1.4, y + 3); }
 
 /* a tall stone vase, for a niche; and a bench against a wall, along x */
 function vase(B, x, y, z, k) { B.dress(); B.bx(x - 0.36, x + 0.36, y, y + 0.5 * k, z - 0.36, z + 0.36, 'b'); let v = y + 0.5 * k; B.ink(C.vault, SURF.plain, 0.02); for (const [r0, r1, h] of [[0.24, 0.13, 0.18], [0.13, 0.4, 0.5], [0.4, 0.42, 0.35], [0.42, 0.2, 0.4], [0.2, 0.2, 0.12], [0.2, 0.32, 0.12]]) { B.M.drum(x, v, z, r0 * k * 0.85, r1 * k * 0.85, h * k, 10, true, 1, true); v += h * k; } }

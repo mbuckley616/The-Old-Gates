@@ -310,6 +310,6 @@ export const HERALD_ROOM = {
   tick(p, dt, room) { const y = p.pos.y; light.set(DAY, y < -0.9 ? 0 : y < 5.6 ? 1 : 2, room); },
   jumps: () => ({
     'ironhaven-herald': { name: 'Ironhaven: inside the Herald’s Office', what: 'Early on a clear morning, just inside the door of the Royal Herald’s Office on the King’s Square: the public hall, its long counter, and the letters behind it. A stair on the left goes up to the reading room and its arched windows. The room’s name is a draft.', hour: 7.1, zone: ID, say: 'The Royal Herald’s Office. Upstairs is by the stair on your left.', at: [-8.4, 0, Math.PI / 2], y: 0, setup() {} },
-    'ironhaven-vaultstair': { name: 'Ironhaven: a stair in the Herald’s Office', what: 'Behind the counter of the Royal Herald’s Office, through a plain door: the head of a stair going down.', hour: 8, zone: ID, say: 'A stair goes down.', at: [-19.7, D.zc, -Math.PI / 2], y: 0, setup() {} },
+    'ironhaven-vaultstair': { name: 'Ironhaven: a stair in the Herald’s Office', what: 'Behind the counter of the Royal Herald’s Office, through a plain door: the head of a stair going down.', hour: 8, zone: ID, say: 'A stair goes down.', at: [-17.4, D.zc, -Math.PI / 2], y: -0.7, setup() {} },
   }),
 };

@@ -23,7 +23,7 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { lodge } from './lodgings.js';   /* the snug, let by the week (Session 3603), on a line of its own */
-import { U, HEAD, FOG } from '../render/shared.js';
+import { U } from '../render/shared.js';
 import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet, block } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
@@ -186,7 +186,7 @@ function house(M, zone, h, out) {
     const cx = cs * (W + 0.44), ctop = top + rise + 1.35;
     M.ink(C.stone, SURF.stone, 0.12).box(cx, (top + 0.5 - under) / 2, 0, 0.44, (top + 0.5 + under) / 2, 0.85, 0, 0.82).box(cx - cs * 0.06, (ctop + top + 0.5) / 2, 0, 0.36, (ctop - top - 0.5) / 2, 0.45, 0, 1);
     M.ink(C.stoneD, SURF.stone).box(cx - cs * 0.06, ctop + 0.06, 0, 0.44, 0.07, 0.53); M.ink(C.pot, SURF.plain, 0.1).drum(cx - cs * 0.06, ctop + 0.13, -0.2, 0.12, 0.1, 0.34, 7, false).drum(cx - cs * 0.06, ctop + 0.13, 0.2, 0.12, 0.1, 0.34, 7, false);
-    const q = P(cx - cs * 0.06, 0); if (!h.cold) { out.smokes.push({ x: q[0], y: F + ctop + 0.6, z: q[1], k: h.smoke || 1 }); out.plumes.push({ x: q[0], y: F + ctop + 0.4, z: q[1], s: h.smoke || 1 }); }
+    const q = P(cx - cs * 0.06, 0); if (!h.cold) out.smokes.push({ x: q[0], y: F + ctop + 0.4, z: q[1], k: h.smoke || 1 });
     const b = P(cx, 0); zone.box(b[0], b[1], 0.44, 0.85, h.yaw, lo - 2, F + ctop + 0.2); zone.floor(b[0], b[1], 0.44, 0.85, h.yaw, F + ctop + 0.22, true);   /* and a top, for one who comes down on it (Session 3509) */
   }
   /* windows: either side of the door, on the back, and in the gable that has no stack */
@@ -334,7 +334,7 @@ function inn(M, zone, out) {
   M.ink(C.stoneD, SURF.stone).box(HX, st1 + 0.07, d + 0.52, 0.72, 0.08, 0.55); for (const o of [-0.32, 0, 0.32]) M.ink(C.pot, SURF.plain, 0.1).drum(HX + o, st1 + 0.15, d + 0.52, 0.12, 0.1, 0.36, 7, false);
   M.ink(C.stone, SURF.stone, 0.12).box(W + 0.46, (top + 0.5 - under) / 2, 0, 0.46, (top + 0.5 + under) / 2, 0.95, 0, 0.82).box(W + 0.4, (st2 + top + 0.5) / 2, 0, 0.38, (st2 - top - 0.5) / 2, 0.5, 0, 1);
   M.ink(C.stoneD, SURF.stone).box(W + 0.4, st2 + 0.07, 0, 0.46, 0.08, 0.58); for (const o of [-0.22, 0.22]) M.ink(C.pot, SURF.plain, 0.1).drum(W + 0.4, st2 + 0.15, o, 0.12, 0.1, 0.36, 7, false);
-  for (const [lx, lz, y, s] of [[HX, d + 0.52, st1, 1.6], [W + 0.4, 0, st2, 1]]) { const q = wp(lx, y + 0.6, lz); out.smokes.push({ ...q, k: s }); out.plumes.push({ x: q.x, y: q.y - 0.2, z: q.z, s }); }
+  for (const [lx, lz, y, s] of [[HX, d + 0.52, st1, 1.6], [W + 0.4, 0, st2, 1]]) { const q = wp(lx, y + 0.6, lz); out.smokes.push({ ...q, y: q.y - 0.2, k: s }); }
   B(HX, d + 0.5, 1.5, 0.5, -under - 1, st1 + 0.2); B(W + 0.46, 0, 0.46, 0.95, -under - 1, st2 + 0.2);
   // windows: the ground floor's are tall and leaded; the upper floor's in a row
   const GW = [[-7.2, -1], [-4.9, -1], [1.5, -1], [6.1, -1], [-7.0, 1], [0.6, 1], [6.1, 1]];
@@ -631,7 +631,7 @@ function smithy(M, zone, out) {
   const ctop = B.top + B.rise + 0.9;
   M.ink(C.stoneD, SURF.stone, 0.1).box(fx, 0.5 - 0.4, -d - 1.15, 1.05, 0.5 + 0.4, 0.8).box(fx, 2.25, -d - 0.5, 0.9, 0.55, 0.5).box(fx, (ctop + 2.8) / 2, -d - 0.42, 0.5, (ctop - 2.8) / 2, 0.42, 0, 1); M.ink(C.stone, SURF.stone).box(fx, ctop + 0.06, -d - 0.42, 0.58, 0.07, 0.5);
   M.ink(0x1a1512, 0, 0.05).box(fx, 1.02, -d - 1.15, 0.85, 0.03, 0.62, 0, 1); M.ink(0xff7020, SURF.ember, 0).box(fx, 1.06, -d - 1.1, 0.5, 0.04, 0.36, 0, 1);
-  { const q = P(fx, -d - 1.15); zone.box(q[0], q[1], 1.05, 0.8, h.yaw, F - 2, F + 1.05); out.fires.push({ x: q[0], y: F + 1.25, z: q[1], r: 0.7, forge: true }); const s = P(fx, -d - 0.42); out.smokes.push({ x: s[0], y: F + ctop + 0.5, z: s[1], k: 2 }); out.plumes.push({ x: s[0], y: F + ctop + 0.3, z: s[1], s: 1.5, dark: 1 }); zone.box(s[0], s[1], 0.9, 0.5, h.yaw, F + 1.7, F + ctop); zone.floor(s[0], s[1], 0.9, 0.5, h.yaw, F + ctop + 0.02, true); }
+  { const q = P(fx, -d - 1.15); zone.box(q[0], q[1], 1.05, 0.8, h.yaw, F - 2, F + 1.05); out.fires.push({ x: q[0], y: F + 1.25, z: q[1], r: 0.7, forge: true }); const s = P(fx, -d - 0.42); out.smokes.push({ x: s[0], y: F + ctop + 0.3, z: s[1], k: 1.6, dark: 0.7 }); zone.box(s[0], s[1], 0.9, 0.5, h.yaw, F + 1.7, F + ctop); zone.floor(s[0], s[1], 0.9, 0.5, h.yaw, F + ctop + 0.02, true); }
   /* the bellows beside it, the anvil on its stump, the quench trough, tongs and hammers on a rail, a heap of charcoal */
   M.ink(0x5a3a26, SURF.cloth, 0.08).box(fx - 1.55, 0.95, -d - 0.9, 0.45, 0.14, 0.3); M.ink(C.woodD, SURF.wood).box(fx - 1.55, 0.5, -d - 0.9, 0.06, 0.5, 0.06);
   M.ink(0x4a3a2a, SURF.wood, 0.08).drum(0.2, -0.3, -d - 2.3, 0.33, 0.3, 0.86, 9); M.ink(0x3a3a3e, 0, 0.05).box(0.2, 0.6, -d - 2.3, 0.28, 0.03, 0.16).box(0.2, 0.7, -d - 2.3, 0.2, 0.08, 0.1).box(0.24, 0.82, -d - 2.3, 0.29, 0.05, 0.14).box(-0.16, 0.835, -d - 2.3, 0.1, 0.035, 0.075);
@@ -769,64 +769,11 @@ function fields(M, zone) {
   }
 }
 
-/* ---- smoke that is seen from a long way off: one ribbon to a chimney, turned to the eye, leant on the wind. The
-   particles of fx/fx.js are the smoke close to (they are made only within 150 m); this is what shows from the pass */
-const SMOKE_V = /* glsl */`
-${HEAD}
-attribute vec4 aBase; attribute vec3 aSize;
-varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark;
-vec3 centre(float s){
-  float h = s * aSize.x;
-  vec2 w = uWind.xy * (0.3 + 0.7 * uWind.z);
-  float drift = pow(s, 1.7) * aSize.x * 0.5;
-  vec3 P = aBase.xyz + vec3(w.x * drift, h, w.y * drift);
-  float ph = uTime * 0.3 + aBase.w * 6.283;
-  P.x += sin(h * 0.19 - ph) * 1.1 * s; P.z += cos(h * 0.15 - ph * 0.8) * 1.1 * s;
-  return P;
-}
-void main(){
-  float s = position.y; vec3 P = centre(s), Q = centre(s + 0.04);
-  vec3 T = normalize(Q - P), V = cameraPosition - P;
-  vec3 side = normalize(cross(T, V));
-  P += side * position.x * aSize.y * (0.16 + 0.84 * pow(s, 0.75));
-  vUV = vec2(position.x, s); vSeed = aBase.w; vW = P; vDark = aSize.z;
-  gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
-}`;
-const SMOKE_F = /* glsl */`
-${HEAD}
-${FOG}
-uniform sampler2D noiseTex; uniform float uNight;
-varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark;
-void main(){
-  float n = texture2D(noiseTex, vec2(vUV.x * 0.22 + vSeed, vUV.y * 0.8 - uTime * 0.03)).r;
-  float n2 = texture2D(noiseTex, vec2(vUV.x * 0.5 + vSeed * 3.1, vUV.y * 2.1 - uTime * 0.07)).g;
-  float edge = 1.0 - smoothstep(0.25, 1.0, abs(vUV.x) + (n2 - 0.5) * 0.7);
-  float a = edge * smoothstep(0.0, 0.04, vUV.y) * pow(max(1.0 - vUV.y, 0.0), 2.0) * (0.4 + 0.6 * n);
-  a *= mix(0.26, 0.36, vDark) * mix(1.0, 0.45, uNight) * smoothstep(3.0, 14.0, distance(cameraPosition, vW));
-  if (a < 0.004) discard;
-  vec3 lit = min(0.25 * uSunColor + 1.2 * uSkyColor + 0.03, vec3(1.25));
-  vec3 c = mix(vec3(0.7, 0.69, 0.68), vec3(0.3, 0.29, 0.28), vDark * 0.7) * (0.8 + 0.3 * n2) * lit;
-  gl_FragColor = vec4(applyFog(c, vW), a);
-}`;
-function plumes(list) {
-  const pos = [], base = [], size = [], idx = [], SEG = 14;
-  list.forEach((p, k) => {
-    const v0 = pos.length / 3, tall = 24 * (0.8 + 0.4 * ((k * 0.618) % 1)) * Math.sqrt(p.s || 1), wide = 1.7 * Math.sqrt(p.s || 1);
-    for (let i = 0; i <= SEG; i++) for (const s of [-1, 1]) { pos.push(s, i / SEG, 0); base.push(p.x, p.y, p.z, (k * 0.37) % 1); size.push(tall, wide, p.dark || 0); }
-    for (let i = 0; i < SEG; i++) { const a = v0 + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(base, 4)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 3)); g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({ vertexShader: SMOKE_V, fragmentShader: SMOKE_F, uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.matrixAutoUpdate = false; mesh.name = 'hearthwick:smoke';
-  return mesh;
-}
-
 let ROAD = [], LANDRAW = null;
 /* how each pad is walled, where it is not as the rest */
 const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, noRail: true }, millyard: { inset: 0.8 } };
 function build(g, zone, water) {
-  const M = new Mesher(34800); M.group = g;   /* (what the inn hangs a door and a chest on: world/lodgings.js) */ const out = { smokes: [], fires: [], lamps: [], plumes: [], spots: [], chests: [] };
+  const M = new Mesher(34800); M.group = g;   /* (what the inn hangs a door and a chest on: world/lodgings.js) */ const out = { smokes: [], fires: [], lamps: [], spots: [], chests: [] };
   STALLS.length = 0; BEDS.length = 0;
   raise(M, zone, plan(LANDRAW, WALLS));
   /* each quay is one level deck: a kerb course along the water, open at the footbridge, and a threshold course where it meets the road */
@@ -847,7 +794,7 @@ function build(g, zone, water) {
     for (let i = 0; i < 6; i++) M.ink([0xb09050, 0x9a4a30, 0x6a7a44, 0xc8b48a, 0x8a5a3a, 0xa8a060][i], 0, 0.15).box(-1.25 + i * 0.5, 1.0, -0.85, 0.13, 0.08, 0.14, i);
     zone.box(sx, sz, 1.65, 1.0, 0.12, sy - 1, sy + 1.0); barrel(M, zone, 345.2, 396.4); crate(M, zone, 340.0, 396.2, 0.4, 0.5); }
   cart(M, zone, 327.4, 397.0, 0.25, 'sacks'); bench(M, zone, 353.6, 396.6, -0.5); bench(M, zone, 347.0, 397.6, 0.4);
-  g.add(M.mesh('deepwood:hearthwick')); g.add(plumes(out.plumes));
+  g.add(M.mesh('deepwood:hearthwick'));
   /* its people, made once the town stands (actors are not this file's to load first: world/hearthwick-folk.js) */
   import('./hearthwick-folk.js').then((m) => m.spawnWickfolk(AT, zone, ROAD)).catch((e) => { (G.errs || (G.errs = [])).push(String(e)); });
   return out;

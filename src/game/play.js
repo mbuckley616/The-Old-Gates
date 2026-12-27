@@ -315,6 +315,7 @@ export function enterZone(name, to) {
   darkFar(0.6, () => {
     const p = G.player; showZone(name);
     if (to) place(p, to.x, to.z, to.yaw, to.y); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
+    if (to && G.rooms && G.rooms[name] && G.rooms[name].comeIn) G.rooms[name].comeIn(p);   /* a room's door has no room for a view behind it (world/roomkit.js; Session 3763) */
     G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
     /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
     if (name === 'gate' || (to && to.gate)) rekindle();
@@ -341,6 +342,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
+  if (/^act-/.test(G.jumped || '')) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   spawnFoes(); syncProps(); say('bell');
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
@@ -471,7 +473,8 @@ export function startScene(at, hour, open) {
 }
 export function startJump(j, setup) {
   Tutor.reset();
-  again = () => startJump(j, setup);
+  /* (one that `lives` is a long road and not a moment: a death on it is the game's own dying, and wakes you where you last rested; Session 3761) */
+  again = j.lives ? null : () => startJump(j, setup);
   /* nothing owed by the telling before this one: its timers and its waiting banners go */
   /* (nor its opening line, if that still stood: left up, its end woke you in the crypt a second time, part way through
      the jump that had just woken you there; Session 3293) */

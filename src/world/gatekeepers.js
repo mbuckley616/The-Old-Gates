@@ -108,7 +108,8 @@ function build() {
 /* its stone stands and its wind blows while its guard does (called when the foes are made) */
 function sync() {
   const k = keepers(), Z = Zones.gate; if (!Z) return; Z.air = k ? (p, dt) => { sleepers(dt); return air(p, dt); } : null;
-  const on = k === 'all'; if (on && !group) { build(); G.scene.getObjectByName('oldgate').parent.add(group); }
+  /* (no hall yet: a link that opens in another region raises the vale only when somebody goes there, and the foes made then call this again; Session 3766) */
+  const on = k === 'all', hall = G.scene.getObjectByName('oldgate'); if (on && !group && hall) { build(); hall.parent.add(group); }
   if (group) { group.visible = on; for (const s of solids) if (s.t === undefined) s.y = on ? s.top : -999; else s.dead = !on; }   /* (a floor has no `dead`: put away, it lies under everything) */
 }
 G.on('foes', sync);

@@ -230,7 +230,8 @@ export const Save = {
   why: '', trouble: '',
   /* A jump-in keeps rows of its own (game/jumps.js), as the measuring fighter does: after this nothing reads or writes the
      player's. What an earlier one left under that name is cleared; the player's own is never cleared this way */
-  rows(prefix) { P = prefix; live = seen = null; gone = told = false; if (P === OWN) return; for (const [who, slot] of pairs()) for (const r of ['c', 'w']) put(key(who, slot, r), null); Picture.wipe(P); },
+  /* (`keep`: what is there is left, for a link that is gone on with from one day to the next: game/jumps.js, `lives`; Session 3761) */
+  rows(prefix, keep) { P = prefix; live = seen = null; gone = told = false; if (P === OWN || keep) return; for (const [who, slot] of pairs()) for (const r of ['c', 'w']) put(key(who, slot, r), null); Picture.wipe(P); },
   // who is being played, or null
   get live() { return live; },
   /* the characters, the one last played first, each with its saves, newest first */
