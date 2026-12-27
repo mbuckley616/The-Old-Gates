@@ -77,7 +77,7 @@ export function doors(r) {
   if (r.doors) return r.doors();
   const d = r.door, o = r.spot || d, s = r.stand, l = r.leave || { x: s[0], z: s[1] };
   return [
-    { id: r.id + ':in', zone: r.region, x: o.x, z: o.z, y: d.y, r: o.r || 1.7, label: r.enter || 'Go in: ' + r.name, door: true, act: (q, play) => play.enterZone(r.id, { x: s[0], z: s[1], yaw: s[2], y: s[3] || 0, name: r.name }) },
+    { id: r.id + ':in', zone: r.region, x: o.x, z: o.z, y: d.y, r: o.r || 1.7, label: r.enter || 'Go in: ' + r.name, door: true, act: (q, play) => (G.act && G.act.shut(r.id)) /* the first act joined (game/act-one.js; Session 3710) */ ? G.sound && G.sound.play('deny') : play.enterZone(r.id, { x: s[0], z: s[1], yaw: s[2], y: s[3] || 0, name: r.name }) },
     { id: r.id + ':out', zone: r.id, x: l.x, z: l.z, y: s[3] || 0, r: l.r || 1.7, label: r.exit || 'Go out to the street', door: true, act: (q, play) => play.enterZone(r.region, { x: d.x, z: d.z, yaw: d.yaw, y: d.y, name: r.street }) },
   ];
 }
