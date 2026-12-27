@@ -124,19 +124,23 @@ export function finish(M, name, L, mat) { const a = light(M, L), m = M.mesh(name
 /* the two lights by the hour: how strong lamplight is by day and by night, and how strong the sky is */
 export function hour(mat, { lamp = [1.1, 2.6], col = [1.0, 0.6, 0.3], sky = 3 } = {}) { const u = mat.userData.u, k = lamp[1] + (lamp[0] - lamp[1]) * DAY.k; u.uLampCol.value.set(col[0] * k, col[1] * k, col[2] * k); u.uSkyIn.value.copy(DAY.col).multiplyScalar(sky); }
 
-const GV = /* glsl */`attribute vec3 tint; varying vec2 vUv; varying vec3 vTint; varying vec3 vN; varying float vY; void main(){ vUv = uv; vTint = tint; vN = normal; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+/* a pane is seen from both its sides, but for an eye that has slipped out through that very window while its body is in the room: that one looks in
+   (Session 3784). `mid` is the window's middle and how far it reaches */
+export const PANE = /* glsl */`{ vec3 to_ = mat3(modelMatrix) * normal, mid_ = (modelMatrix * vec4(mid.xyz, 1.0)).xyz, me_ = uPlayer + vec3(0.0, 1.2, 0.0); float a_ = dot(cameraPosition - mid_, to_), b_ = dot(me_ - mid_, to_);
+  if (a_ * b_ < 0.0 && distance(mix(cameraPosition, me_, a_ / (a_ - b_)), mid_) < mid.w) gl_Position.z = gl_Position.w * 2.0; }`;
+const GV = /* glsl */`uniform vec3 uPlayer; attribute vec4 mid; attribute vec3 tint; varying vec2 vUv; varying vec3 vTint; varying vec3 vN; varying float vY; void main(){ vUv = uv; vTint = tint; vN = normal; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${PANE} }`;
 export const LEAD = /* glsl */`
 float lead(vec2 uv, float s){ vec2 q = vec2(uv.x + uv.y * 0.62, uv.x - uv.y * 0.62) / s, f = abs(fract(q) - 0.5), w = fwidth(q); vec2 l = smoothstep(vec2(0.46) - w, vec2(0.46) + w, f); return max(l.x, l.y) * clamp(1.3 - max(w.x, w.y) * 1.6, 0.35, 1.0); }
 float cellTone(vec2 uv, float s){ vec2 c = floor(vec2(uv.x + uv.y * 0.62, uv.x - uv.y * 0.62) / s + 0.0001); return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
 /* `paint`, if given, is GLSL that may change `vec3 c`, the glass's own colour, at `vUv` (metres across and up its window) */
 export function glass(panes, name, paint = '', more = {}) {
-  const p = [], n = [], t = [], c = [], col = new THREE.Color();
+  const p = [], n = [], t = [], c = [], md = [], col = new THREE.Color();
   for (const w of panes) {
-    const at = (u, y) => [w.o[0] + w.ax[0] * u - w.nm[0] * w.d, y, w.o[1] + w.ax[1] * u - w.nm[1] * w.d], m = w.flat ? 1 : w.w > 3 ? 18 : 10, us = []; for (let i = 0; i <= m; i++) us.push(w.flat ? w.x + (i ? 1 : -1) * w.w / 2 : w.x + w.w / 2 * Math.sin((i / m - 0.5) * Math.PI)); col.set(w.tint || 0xffffff);
-    for (let i = 0; i < m; i++) { const a = us[i], b = us[i + 1], v = [[a, w.y], [b, w.y], [b, headAt(w, b)], [a, headAt(w, a)]]; for (const k of [0, 1, 2, 0, 2, 3]) { p.push(...at(v[k][0], v[k][1])); n.push(w.nm[0], 0, w.nm[1]); t.push(v[k][0] - w.x, v[k][1] - w.y); c.push(col.r, col.g, col.b); } }
+    const at = (u, y) => [w.o[0] + w.ax[0] * u - w.nm[0] * w.d, y, w.o[1] + w.ax[1] * u - w.nm[1] * w.d], m = w.flat ? 1 : w.w > 3 ? 18 : 10, us = []; for (let i = 0; i <= m; i++) us.push(w.flat ? w.x + (i ? 1 : -1) * w.w / 2 : w.x + w.w / 2 * Math.sin((i / m - 0.5) * Math.PI)); col.set(w.tint || 0xffffff); const top = Math.max(...us.map((u) => headAt(w, u))), mid = [...at(w.x, (w.y + top) / 2), Math.hypot(w.w, top - w.y) / 2 + 0.6];
+    for (let i = 0; i < m; i++) { const a = us[i], b = us[i + 1], v = [[a, w.y], [b, w.y], [b, headAt(w, b)], [a, headAt(w, a)]]; for (const k of [0, 1, 2, 0, 2, 3]) { p.push(...at(v[k][0], v[k][1])); n.push(w.nm[0], 0, w.nm[1]); t.push(v[k][0] - w.x, v[k][1] - w.y); c.push(col.r, col.g, col.b); md.push(...mid); } }
   }
-  const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', t, 2], ['tint', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
-  const mat = new THREE.ShaderMaterial({ /* one side, the room's: a camera pressed into a window's recess looks in through it, not at its back */ vertexShader: GV, uniforms: { uDay: { value: DAY.col }, uDir: { value: DAY.dir }, uSun: { value: 0 }, ...more }, fragmentShader: `uniform vec3 uDay; uniform vec3 uDir; uniform float uSun; varying vec2 vUv; varying vec3 vTint; varying vec3 vN; varying float vY; ${LEAD}
+  const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', t, 2], ['tint', c, 3], ['mid', md, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: GV, uniforms: { uPlayer: U.uPlayer, uDay: { value: DAY.col }, uDir: { value: DAY.dir }, uSun: { value: 0 }, ...more }, fragmentShader: `uniform vec3 uDay; uniform vec3 uDir; uniform float uSun; varying vec2 vUv; varying vec3 vTint; varying vec3 vN; varying float vY; ${LEAD}
     void main(){ float s = 0.3, e = cellTone(vUv, s); vec3 c = vTint * (0.8 + 0.35 * e); float l = lead(vUv, s); ${paint}
       float in_ = max(0.0, -dot(vN, uDir)); vec3 g = uDay * (0.75 + 0.02 * vY) * mix(0.4, 1.0, smoothstep(0.06, 0.4, uDay.g)) + vec3(1.0, 0.86, 0.6) * uSun * in_ * 1.5; gl_FragColor = vec4(c * g * (1.0 - 0.9 * l) + vec3(0.004), 1.0); }` });
   const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; m.userData.tick = () => { mat.uniforms.uSun.value = DAY.sun; }; return m;

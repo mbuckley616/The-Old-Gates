@@ -12,7 +12,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { frame } from './ironhaven-garrison-kit.js';
-import { RoomMesher, wall, glass, surface, SURF, DAY } from './ironhaven-rooms-light.js';
+import { RoomMesher, wall, glass, PANE, surface, SURF, DAY } from './ironhaven-rooms-light.js';
 
 export const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
 export const HUE = { white: 0xe6dfcf, light: 0xd9d0bd, stone: 0xbfb49d, dark: 0x8b8474, blue: 0x2f4a63, night: 0x1c2f4c, sea: 0x3c6f78, gilt: 0xb58d4c, brass: 0x8d744c, wood: 0x7a5a3c, wood2: 0x5e432c, iron: 0x2b2d31, cloth: 0x3f6470 };
@@ -76,7 +76,7 @@ export const domeProf = (r, rise, y, k0 = 0, k1 = Math.PI / 2, n = 12) => Array.
 /* ---------------- the coast behind clear glass ----------------
    Colour by direction alone: the sky with its haze and clouds, the sea from the north round to the south-east with the sun
    on it, and inland the terraces and the long cliff, far and pale. First guesses at all their colours */
-const FV = `varying vec3 vP; varying vec2 vUv; varying vec3 vN; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; vUv = uv; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`;
+const FV = `uniform vec3 uPlayer; attribute vec4 mid; varying vec3 vP; varying vec2 vUv; varying vec3 vN; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; vUv = uv; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); ${PANE} }`;
 export const SEEN = /* glsl */`
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
@@ -97,7 +97,7 @@ const VIEW = { uDay: { value: null }, uDir: { value: null }, uSun: { value: 0 } 
 /* `bar`: how far apart its glazing bars stand, across and up */
 export function seaGlass(panes, name, { bar = [0.42, 0.62], gain = 0.8 } = {}) {
   const m = glass(panes, name); VIEW.uDay.value = DAY.col; VIEW.uDir.value = DAY.dir;
-  m.material = new THREE.ShaderMaterial({ vertexShader: FV, uniforms: { ...VIEW, uTime: U.uTime, uBar: { value: new THREE.Vector2(...bar) }, uGain: { value: gain } }, fragmentShader: `uniform vec3 uDay; uniform vec3 uDir; uniform float uSun; uniform float uTime; uniform vec2 uBar; uniform float uGain; varying vec3 vP; varying vec2 vUv; varying vec3 vN; ${SEEN}
+  m.material = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: FV, uniforms: { uPlayer: U.uPlayer, ...VIEW, uTime: U.uTime, uBar: { value: new THREE.Vector2(...bar) }, uGain: { value: gain } }, fragmentShader: `uniform vec3 uDay; uniform vec3 uDir; uniform float uSun; uniform float uTime; uniform vec2 uBar; uniform float uGain; varying vec3 vP; varying vec2 vUv; varying vec3 vN; ${SEEN}
     void main(){ vec3 d = normalize(vP - cameraPosition + 0.006 * vec3(n2(vUv * 9.0), n2(vUv * 9.0 + 5.0), 0.0)); if (vP.y < -0.5) d.y = -d.y; /* the window that lies in the water */ vec3 c = coastSeen(d, uDay, uDir, uSun, uTime) * uGain; c *= vec3(0.95, 1.0, 0.99);
       vec2 q = vec2(abs(fract(vUv.x / uBar.x) - 0.5), abs(fract(vUv.y / uBar.y) - 0.5)) * uBar, w = fwidth(vUv), e = smoothstep(uBar * 0.5 - 0.022 - w, uBar * 0.5 - 0.022 + w, q); float b = max(e.x, e.y) * clamp(1.2 - max(w.x, w.y) * 5.0, 0.25, 1.0);
       gl_FragColor = vec4(mix(c, uDay * 0.16 + 0.004, b), 1.0); }` });
