@@ -18,7 +18,17 @@ export const HOUSES = {
   physic: { x: 260.575, z: -429, yaw: 0, F: 36.16, w: 10.85, d: 11, A: 2.7, sy: [0, 4.45, 8.388, 11.676], E: 14.126, n: 4, di: 0, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, shop: [-2.663, 5.075], bal: [[2, 2.61]], hut: { x: -4.075, z: -4.1, hx: 0.95, hz: 1.15, tall: 2.25 }, at: [256.5, -424.7], sign: 'physic' },
   baker:  { x: 291.425, z: -389.7, yaw: Math.PI, F: 36.16, w: 11.35, d: 13.6, A: 2.7, sy: [0, 4.45, 8.494, 11.888], E: 14.338, top: 17.296, n: 4, di: 2, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, bal: [[1, 5.225]], arch0: true, at: [290.0, -395.3], sign: 'baker' },
   herald: { x: 375.575, z: -429.15, yaw: 0, F: 36.16, w: 8.75, d: 11.3, A: 2.7, sy: [0, 4.45, 8.565, 12.031], E: 14.481, top: 17.364, n: 3, di: 0, dw: 1.7, dh: 3, B: 102532, L: 0, R: 507375, shop: [-1.408, 4.025], bal: [[1, 3.925], [2, 1.358]], alt: { x: 2.625, z: 3.85, hw: 1.45, y: 15.581 }, at: [372.65, -424.8], sign: 'herald' },
+  /* the old town's (coast-oldtown.js), which stand at every angle: `turn` is how the house stands in the street and `yaw` the
+     nearest square to it, which its room is laid out by, so that the sun and the walls keep to the axes in there; nobody can
+     tell the one from the other from inside. `shop` as above; `ridge` which way its roof runs, `mid` how high it is over its middle */
+  shells: { x: 328.546, z: 101.824, yaw: 0, turn: 0.229, F: 52.94, w: 6.85, d: 6.8, sy: [0, 2.859], E: 5.544, top: 7.205, ridge: 'x', n: 3, di: 0, dw: 1.1, dh: 2.12, F_: 230, B: 226, L: 227, R: 0, at: [327.2, 106.9], mid: 7.19 },
+  birds:  { x: 348.26, z: 58.797, yaw: 0, turn: 0.211, F: 48.14, w: 6.85, d: 7.4, sy: [0, 2.915, 5.756], E: 8.596, top: 10.007, ridge: 'z', n: 3, di: 2, dw: 1.1, dh: 2.12, shop: [-3.075, 1.092], F_: 7395, B: 7366, L: 7399, R: 0, at: [351.55, 63.3], mid: 9.9 },
+  clocks: { x: 342.51, z: 175.357, yaw: Math.PI, turn: 2.743, F: 52.939, w: 6.7, d: 6.9, sy: [0, 2.905, 5.694], E: 8.483, top: 10.033, ridge: 'x', n: 3, di: 0, dw: 1.1, dh: 2.12, shop: [-1.067, 3], F_: 7398, B: 5313, L: 7399, R: 6178, at: [346.45, 171.75], mid: 9.9 },
+  /* (three storeys; what is over the second is let to others, and its hatch is shut) */
+  poor:   { x: 433.14, z: 195.879, yaw: 0, turn: 0.137, F: 40.327, w: 5, d: 6.8, sy: [0, 2.921], E: 5.723, n: 3, di: 1, dw: 1.1, dh: 2.12, F_: 229, B: 166, L: 194, R: 231, at: [433.86, 201.03], mid: 9.9 },
 };
+/* the same house as it stands in the street: for whatever is out of doors */
+export const street = (h) => (h.turn === undefined ? h : { ...h, yaw: h.turn });
 /* a place in a house's own metres, in its room's (the same axes as the city: x east, z south, the house's middle at 0) */
 export const spot = (h, x, z) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [x * c + z * s, -x * s + z * c]; };
 /* The windows of one side of a house by the kit's own rule (coast-kit-house.js, `wall`), as they lie on that wall seen from
@@ -26,7 +36,9 @@ export const spot = (h, x, z) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw
 export function openings(h, side) {
   if (h.A) return grand(h, side);
   const long = side === 'F_' || side === 'B', W = long ? h.w : h.d, n = long ? h.n : Math.max(1, Math.round(h.d / (h.w / h.n))), bw = W / n, out = [];
+  if (side === 'F_' && h.shop) out.push({ u: -(h.shop[0] + h.shop[1]) / 2, w: h.shop[1] - h.shop[0], sill: 0.72, head: Math.min(h.sy[1] - 0.5, 3.1), k: 0, shop: true });
   for (let k = 0; k < h.sy.length; k++) for (let i = 0; i < n; i++) {
+    if (side === 'F_' && h.shop && !k && i !== h.di) continue;
     if (!(h[side] >> (i + 5 * Math.min(k, 3)) & 1) && !(side === 'F_' && k === 0 && i === h.di)) continue;
     const u = -(-W / 2 + (i + 0.5) * bw), y0 = h.sy[k], y1 = h.sy[k + 1] ?? h.E;
     if (side === 'F_' && k === 0 && i === h.di) { out.push({ u, w: h.dw, sill: 0, head: h.dh, k, door: true }); continue; }
@@ -51,6 +63,8 @@ function grand(h, side) {
 }
 /* the Avenue's five, against the doors that piece holds: { id, x } */
 export function checkAvenue(doors, wrong) { for (const d of doors) { const h = Object.values(HOUSES).find((q) => q.sign === d.id); if (h && Math.abs(h.x - d.x) > 0.03) wrong(`rooms-city: the ${d.id} house of the Avenue is not where its room was measured (x ${h.x} is ${d.x}): src/world/coast-rooms-houses.js`); } }
+/* the old town's four, by the height of the roof over each one's middle: that piece hands out no houses */
+export function checkOldtown(zone, wrong) { for (const id of ['shells', 'birds', 'clocks', 'poor']) { const h = HOUSES[id], y = zone.groundAt(h.x, h.z, 1e9) - h.F; if (Math.abs(y - h.mid) > 0.6) wrong(`rooms-city: the ${id} house of the old town is not where its room was measured (its roof ${h.mid} up is ${y.toFixed(2)}): src/world/coast-rooms-houses.js`); } }
 /* what the street has, against what is written above */
 export function check(doors, wrong) {
   for (const d of doors) {
