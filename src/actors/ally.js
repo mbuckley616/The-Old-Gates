@@ -9,7 +9,7 @@
 import { G, say } from '../game/ctx.js';
 import { Foe } from './foes.js';
 import { targetOf } from './foes.js';
-import { Trail, bodies, find, unseen, walk } from './ally-way.js';   /* how he finds the way, and where he may be set down (Session 3769) */
+import { Trail, bodies, find, round, unseen, walk } from './ally-way.js';   /* how he finds the way, and where he may be set down (Session 3769) */
 import { Zones } from '../world/collide.js';
 import { S, setWait } from '../game/state.js';
 import { clamp, damp, dampAngle } from '../core/util.js';
@@ -36,7 +36,7 @@ const WHO = {
 export class Ally extends Foe {
   constructor(o) {
     super({ ...o, team: 'ally' });
-    this.who = o.who; this.going = false; this.sideOf = 1; this.fresh = true; this.air = 0; this.stall = 0; this.stallT = 0; this.from = { x: o.x, z: o.z }; this.quiet = 0; this.foe = null;
+    this.who = o.who; this.going = false; this.sideOf = 1; this.fresh = true; this.air = 0; this.stall = 0; this.from = { x: o.x, z: o.z }; this.quiet = 0; this.foe = null;
     this.trail = new Trail(); this.tryT = 0; this.wayT = 0; this.to = null; this.left = false; this.low = false; this.hidden = false; this.waiting = null; this.set = false; this.lookT = 0; this.lookY = 0; this.press = 0; this.pass = 0; this.giveT = 0; this.give = null; this.shun = null; this.shunT = 0; this.crowd = [];
     if (o.who !== 'crown') { const an = this.anim, tick = an.update; an.update = (dt, s) => { const wet = this.wet > 1.2 && s.mode === 'move' && !this.act && !this.block; s.sneak = this.low && this.ai === 'idle' && !wet; s.tread = wet && Math.hypot(this.vel.x, this.vel.z) < 0.6; if (wet) s.mode = 'swim'; tick.call(an, dt, s); }; }   /* he crouches when you do, and swims as you swim */
     /* his blows come quicker than the watchtower men's, whose pace is set to be read and answered by you: what he
@@ -81,7 +81,7 @@ export class Ally extends Foe {
   place(q, yaw) {
     this.zone = G.zone; this.pos.set(q.x, q.y, q.z); this.vel.set(0, 0, 0); this.yaw = yaw; this.grounded = true; this.clearAt = null; this.firm = null; this.anim.started = false;
     this.release(); this.unbalk(); this.act = null; this.block = false; if (!this.dead) this.mode = 'move'; this.ai = 'idle'; this.cool = 0; this.off = false; this.lost = null; this.foe = null;
-    this.fresh = false; this.left = false; this.hidden = false; this.going = false; this.air = 0; this.stall = 0; this.stallT = 0; this.to = null; this.wayT = 0; this.give = null; this.from.x = q.x; this.from.z = q.z;
+    this.fresh = false; this.left = false; this.hidden = false; this.going = false; this.air = 0; this.stall = 0; this.to = null; this.wayT = 0; this.give = null; this.from.x = q.x; this.from.z = q.z;
   }
   /* beside you, if there is a place for it; in the dark there always is */
   beside(p, dark) {
@@ -98,9 +98,9 @@ export class Ally extends Foe {
       if (this.zone === G.zone && !this.hidden && d < 10 && dy < ALLY.storey && this.trail.at.length) { this.fresh = false; return true; }
       this.hidden = true; if (this.tryT <= 0) { this.tryT = 0.3; return this.beside(p, false); } return false;
     }
-    /* stalled: a second in which he was coming to you from well off and made under a metre of ground */
-    this.stallT += dt; const apart = d > 7 || dy > ALLY.storey;
-    if (this.stallT >= 0.5) { const made = Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z); this.stall = this.ai === 'idle' && apart && feet && made < 0.4 ? this.stall + 0.5 : 0; this.stallT = 0; this.from.x = this.pos.x; this.from.z = this.pos.z; }
+    /* stalled: he is coming to you from well off, and has not been two metres from one spot for so long */
+    const apart = d > 7 || dy > ALLY.storey;
+    if (this.ai !== 'idle' || !apart || !feet || Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z) > 2) { this.stall = 0; this.from.x = this.pos.x; this.from.z = this.pos.z; } else this.stall += dt;
     if (!this.left && feet && (d > ALLY.lost || (was > ALLY.air && (d > ALLY.land || dy > 2.5)) || (this.stall >= ALLY.stall && (this.stall >= ALLY.watched || d > 25 || unseen(Zones[this.zone], this.pos.x, this.pos.y, this.pos.z))))) this.left = true;
     if (this.left && d < 7 && dy < ALLY.storey) this.left = false;
     if (this.left && feet && pace < ALLY.quick && this.tryT <= 0) { this.tryT = 0.3; this.beside(p, dark); }
@@ -110,7 +110,9 @@ export class Ally extends Foe {
   go(p, x, z, y, sp, dt) {
     const Z = Zones[this.zone];
     this.wayT -= dt; if (this.wayT <= 0) {
-      this.wayT = 0.2; const me = this.pos; this.to = walk(Z, me, x, y, z) ? null : p && walk(Z, me, p.pos.x, p.pos.y, p.pos.z) ? { x: p.pos.x, z: p.pos.z } : (p && this.trail.next(Z, me)) || (Z.via && Z.via(me, { x, y, z }, this)) || null; if (this.to) this.to = { x: this.to.x, z: this.to.z };
+      this.wayT = 0.2; const me = this.pos, plain = walk(Z, me, x, y, z); let turn = 0, to = plain ? null : p && walk(Z, me, p.pos.x, p.pos.y, p.pos.z) ? p.pos : (p && this.trail.next(Z, me)) || (Z.via && Z.via(me, { x, y, z }, this)) || null;
+      if (!plain && !to) { to = round(Z, me, x, y, z, p && this.trail); turn = to ? Math.min(1, Math.hypot(to.x - me.x, to.z - me.z) / Math.max(1, sp)) : 0; }   /* (a way round is kept to until he is there) */
+      this.to = to ? { x: to.x, z: to.z } : null; this.wayT += turn;
       this.crowd.length = 0; bodies(this.zone, me.x, me.z, me.y, 2.5, (q) => { this.crowd.push(q); }, this);
     }
     const t = this.to; this.steer(t ? t.x : x, t ? t.z : z, sp, dt);
@@ -163,7 +165,7 @@ export class Ally extends Foe {
     const l = this.distHome();
     if (l > (this.going ? 0.3 : 0.9)) {
       this.going = true; this.go(null, this.home.x, this.home.z, this.spotY, l > 5 ? 4 : Math.max(0.7, Math.min(2, l * 1.6)), dt);
-      this.stallT += dt; if (this.stallT > 1) { const made = Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z); this.stall = made < 0.4 && this.dist(p) > 2.5 ? this.stall + 1 : 0; this.stallT = 0; this.from.x = this.pos.x; this.from.z = this.pos.z; }
+      if (this.dist(p) < 2.5 || Math.hypot(this.pos.x - this.from.x, this.pos.z - this.from.z) > 1.5) { this.stall = 0; this.from.x = this.pos.x; this.from.z = this.pos.z; } else this.stall += dt;
       const Z = Zones[this.zone]; if (this.stall > 4 && unseen(Z, this.pos.x, this.pos.y, this.pos.z) && unseen(Z, this.home.x, this.spotY, this.home.z)) this.place({ x: this.home.x, y: this.spotY, z: this.home.z }, this.home.yaw);
       return;
     }

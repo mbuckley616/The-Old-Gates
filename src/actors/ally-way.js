@@ -30,18 +30,38 @@ export function walk(Z, a, bx, by, bz, r = 0.3) {
   return Math.abs(y - by) < 1.1;
 }
 
+/* round what stands between, by one point off to a side from which the place, or a crumb of your way, can be walked to: the
+   nearest such, the least turn first; or null */
+export function round(Z, a, x, y, z, trail) {
+  const A = trail ? trail.at : [], goals = [{ x, y, z }]; for (let i = A.length - 1; i >= 0 && goals.length < 4; i -= 2) goals.push(A[i]);
+  const yaw = Math.atan2(x - a.x, z - a.z);
+  for (const d of [1.3, 2.6, 4]) for (const t of [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6]) {
+    const mx = a.x + Math.sin(yaw + t) * d, mz = a.z + Math.cos(yaw + t) * d, my = Z.groundAt(mx, mz, a.y + 0.5); if (Math.abs(my - a.y) > 1.5 || !walk(Z, a, mx, my, mz)) continue;
+    const m = { x: mx, y: my, z: mz }; for (const q of goals) if (walk(Z, m, q.x, q.y, q.z)) return m;
+  }
+  return null;
+}
+
 export class Trail {
-  constructor() { this.at = []; this.zone = null; }
+  constructor() { this.at = []; this.zone = null; this.deck = null; this.inv = new THREE.Matrix4(); }
   clear() { this.at.length = 0; }
   note(p, feet) {
-    if (this.zone !== p.zone) { this.clear(); this.zone = p.zone; }
-    if (!feet || p.wet > 1.2 || p.deck) { if (p.deck) this.clear(); return; }   /* (a deck goes from under its own crumbs) */
+    const deck = p.deck || null; if (this.zone !== p.zone || (this.deck || null) !== deck) { this.clear(); this.zone = p.zone; this.deck = deck; }
+    /* on a ship the crumbs go with her, as everything on her planks does (world/deck.js) */
+    if (deck) { for (const q of this.at) { _v.set(q.x, q.y, q.z).applyMatrix4(this.inv).applyMatrix4(deck.m); q.x = _v.x; q.y = _v.y; q.z = _v.z; } this.inv.copy(deck.inv); }
+    if (!feet || p.wet > 1.2) return;
     const A = this.at, q = A[A.length - 1], d = q ? Math.hypot(p.pos.x - q.x, p.pos.z - q.z, p.pos.y - q.y) : 9; if (d < WAYS.gap) return;
     if (q && d > 12) this.clear();
     A.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z }); if (A.length > WAYS.keep) A.shift();
   }
-  /* the latest crumb that can be walked to from here, or null */
-  next(Z, a) { for (let i = this.at.length - 1; i >= 0; i--) { const q = this.at[i], d = Math.hypot(q.x - a.x, q.z - a.z); if (d < WAYS.far && d > 0.5 && walk(Z, a, q.x, q.y, q.z)) return q; } return null; }
+  /* the latest crumb that can be walked to from here, or, stood on one, the one after it: you went from the one to the other,
+     if not in a straight line. Or null */
+  next(Z, a) {
+    const A = this.at; for (let i = A.length - 1; i >= 0; i--) {
+      const q = A[i], d = Math.hypot(q.x - a.x, q.z - a.z); if (d < WAYS.far && d > 0.5 && walk(Z, a, q.x, q.y, q.z)) return q;
+      if (d <= 0.7 && Math.abs(q.y - a.y) < 1) return A[i + 1] || null;
+    } return null;
+  }
 }
 
 /* is a body stood there out of the view: outside the picture's edges, or behind something */
