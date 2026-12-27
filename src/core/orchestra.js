@@ -49,6 +49,15 @@ export const SEATS = {
   hc:    { pan: 0.12,  wet: 0.4,  level: 0.7 },
   sq:    { pan: -0.06, wet: 0.22, level: 0.95 },
   hp:    { pan: -0.2,  wet: 0.75, level: 0.9 },
+  /* the rest of a full orchestra (Session 3794): trumpets, a tuba, basses, violas, the cellos plucked, a snare, a great drum, cymbals */
+  tr:    { pan: 0.12,  wet: 0.7,  level: 0.85, div: 0.16 },
+  tu:    { pan: 0.26,  wet: 0.5,  level: 0.8 },
+  cb:    { pan: 0.42,  wet: 0.36, level: 0.9 },
+  va:    { pan: 0.12,  wet: 0.45, level: 0.85, div: 0.18 },
+  cp:    { pan: 0.32,  wet: 0.4,  level: 0.85 },
+  sn:    { pan: -0.2,  wet: 0.55, level: 0.5 },
+  gd:    { pan: 0,     wet: 0.6,  level: 0.95 },
+  cy:    { pan: -0.26, wet: 0.6,  level: 0.5 },
 };
 /* the recorded notes each section has, by MIDI number (a file is the section's name and the number; a short cello
    note has two takes, played turn about, so that a repeated note is never the same stroke twice) */
@@ -70,6 +79,11 @@ const TOWN_ONE = ['taba', 'tabb'];
    piece of its note (`ROUND`: from how far in, and how long, in seconds, as tools/orchestra.py cut them), never by bowing it again */
 export const COAST = { hc: [38, 46, 54, 62, 70, 78], sq: [47, 55, 62, 67, 72, 76], hp: [45, 55, 62, 69, 76] };
 const ROUND = { 47: [0.81, 0.61034], 55: [1.48, 0.57812], 62: [0.485, 0.55206], 67: [0.665, 0.41553], 72: [0.542, 0.47872], 76: [0.79, 0.43853] };
+/* a full orchestra's others (thirty-two files; Session 3794): a set of their own (`record(ctx, 'big')`), asked for only by music that says `big`.
+   `hh` is the horn's top note: a horn asked for more than its first set reaches is played from it */
+export const BIG = { tr: [60, 67, 70, 74, 77, 81], tu: [34, 39, 46], hh: [74], cb: [30, 34, 40, 45], va: [48, 55, 62, 69], cp: [36, 43, 50, 57, 64] };
+const BIG_ONE = ['sna', 'snb', 'snc', 'snd', 'gda', 'gdb', 'gdc', 'crash', 'swell'], HIGH = 68, CREST = 4;
+const BRASS = ['hn', 'tb', 'tr', 'tu'], isBrass = (k) => BRASS.includes(k);
 export const HALL = { secs: 3.1, gap: 0.022, floor: 170, level: 0.5 };
 
 /* the hall: a few early returns from its walls, then stereo noise under a fall whose top goes first; nothing under
@@ -117,15 +131,16 @@ export function stage(ctx, out, key = 'battle', into = null) {
 
 /* The recorded notes on a context: asked for once, all together. `ready` when every one has come; `failed` if one
    never does, and then the coded instruments play for good */
-const sets = new WeakMap(), windSets = new WeakMap(), townSets = new WeakMap(), coastSets = new WeakMap();
-const setFor = (k) => (k in COAST ? coastSets : isWind(k) ? windSets : k in TOWN || k === 'tab' ? townSets : sets);
+const sets = new WeakMap(), windSets = new WeakMap(), townSets = new WeakMap(), coastSets = new WeakMap(), bigSets = new WeakMap();
+const setFor = (k) => (k in BIG ? bigSets : k in COAST ? coastSets : isWind(k) ? windSets : k in TOWN || k === 'tab' ? townSets : sets);
 export function record(ctx, which = 'orchestra') {
-  const map = which === 'winds' ? windSets : which === 'town' ? townSets : which === 'coast' ? coastSets : sets;
+  const map = which === 'winds' ? windSets : which === 'town' ? townSets : which === 'coast' ? coastSets : which === 'big' ? bigSets : sets;
   let T = map.get(ctx); if (T) return T;
   map.set(ctx, T = { ready: false, failed: false, bufs: new Map(), bytes: 0 });
   const names = [];
   if (which === 'winds') { for (const [k, list] of Object.entries(WINDS)) for (const m of list) names.push(k + m); }
   else if (which === 'coast') { for (const [k, list] of Object.entries(COAST)) for (const m of list) names.push(k + m); }
+  else if (which === 'big') { for (const [k, list] of Object.entries(BIG)) for (const m of list) names.push(k + m); names.push(...BIG_ONE); }
   else if (which === 'town') { for (const [k, list] of Object.entries(TOWN)) for (const m of list) names.push(k + m); names.push(...TOWN_ONE); }
   else { for (const [k, list] of Object.entries(RECORDED.notes)) for (const m of list) for (const t of RECORDED.takes[k] || ['']) names.push(k + m + t);
   names.push(...RECORDED.one); }
@@ -141,15 +156,17 @@ export function record(ctx, which = 'orchestra') {
   return T;
 }
 export const recorded = (ctx) => !!sets.get(ctx)?.ready;
+const listOf = (k) => RECORDED.notes[k] || WINDS[k] || TOWN[k] || COAST[k] || BIG[k];
 function take(S, k, midi) {
+  if (k === 'hn' && midi >= HIGH && bigSets.get(S.ctx)?.ready) k = 'hh';
   const T = setFor(k).get(S.ctx); if (!T || !T.ready) return null;
-  const list = RECORDED.notes[k] || WINDS[k] || TOWN[k] || COAST[k], tuned = RECORDED.tuned[k]; let near = list[0];
+  const list = listOf(k), tuned = RECORDED.tuned[k]; let near = list[0];
   for (const m of list) if (Math.abs((tuned ? tuned[m] : m) - midi) < Math.abs((tuned ? tuned[near] : near) - midi)) near = m;
   const takes = RECORDED.takes[k], e = T.bufs.get(k + near + (takes ? takes[S.turn++ % takes.length] : ''));
   return e ? { ...e, rate: 2 ** ((midi - (tuned ? tuned[near] : near)) / 12), near } : null;
 }
 function other(S, k, midi, not) {
-  const T = sets.get(S.ctx), list = RECORDED.notes[k]; let near = null;
+  const T = setFor(k).get(S.ctx), list = listOf(k); let near = null;
   for (const m of list) if (m !== not && Math.abs(m - midi) <= 7 && (near === null || Math.abs(m - midi) < Math.abs(near - midi))) near = m;
   const e = near === null ? null : T.bufs.get(k + near); return e ? { ...e, rate: 2 ** ((midi - near) / 12) } : null;
 }
@@ -182,10 +199,10 @@ function play(S, into, e, t, gain, offset = 0, rateMul = 1) {
    and `r` are the seconds it takes to speak and to stop */
 const BOW = 0.4;
 function held(S, k, t, midi, dur, vel, o = {}) {
-  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'hn' || k === 'tb' ? 0.07 : k === 'fid' ? 0.045 : isWind(k) ? 0.09 : 0.11), r = o.r ?? (k === 'fid' ? 0.16 : 0.28), end = t + dur + r;
+  const ctx = S.ctx, seat = S.seat[k], a = o.a ?? (k === 'tr' ? 0.045 : isBrass(k) ? 0.07 : k === 'fid' ? 0.045 : isWind(k) ? 0.09 : 0.11), r = o.r ?? (k === 'fid' ? 0.16 : 0.28), end = t + dur + r;
   const n = note(S, seat.in, t, end), e = take(S, k, midi);
   if (!e) { codedHeld(S, k, n, t, midi, dur, vel, a, r); return n; }
-  const tone = ctx.createBiquadFilter(), env = ctx.createGain(), brass = k === 'hn' || k === 'tb';
+  const tone = ctx.createBiquadFilter(), env = ctx.createGain(), brass = isBrass(k);
   tone.type = 'lowpass'; tone.Q.value = 0.4; tone.frequency.value = clamp((brass ? 1100 : 2200) * 2 ** (vel * (brass ? 3.3 : 3)), 500, 16000);
   /* brass opens as it is blown: the filter comes up with the note */
   if (brass) { tone.frequency.setValueAtTime(tone.frequency.value * 0.45, t); tone.frequency.linearRampToValueAtTime(tone.frequency.value, t + a * 2.2); }
@@ -220,7 +237,7 @@ function held(S, k, t, midi, dur, vel, o = {}) {
    unevenness a section has; brass is three, and its filter opens with the note */
 function codedHeld(S, k, n, t, midi, dur, vel, a, r) {
   if (isWind(k)) return codedWind(S, k, n, t, midi, dur, vel, a, r);
-  const ctx = S.ctx, brass = k === 'hn' || k === 'tb', f = mtof(midi), lp = ctx.createBiquadFilter(), env = ctx.createGain(), end = t + dur + r;
+  const ctx = S.ctx, brass = isBrass(k), f = mtof(midi), lp = ctx.createBiquadFilter(), env = ctx.createGain(), end = t + dur + r;
   lp.type = 'lowpass'; lp.Q.value = brass ? 1.2 : 0.6; const cut = clamp(f * (brass ? 3.5 : 5) * (0.5 + vel), 300, 6000);
   lp.frequency.setValueAtTime(brass ? cut * 0.4 : cut, t); if (brass) lp.frequency.linearRampToValueAtTime(cut, t + 0.14);
   const lvl = vel ** 1.3 * (brass ? 0.16 : 0.1); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(lvl, t + a * 1.3); env.gain.setValueAtTime(lvl, t + dur); env.gain.linearRampToValueAtTime(0, end);
@@ -299,6 +316,27 @@ function roll(S, t, midi, dur, vel) {
   return n;
 }
 
+/* ── the snare, the great drum and the cymbals (Session 3794) ── recorded; until they have come, a made thump and a made hiss. A soft stroke of the
+   snare is a soft one's recording. The cymbals' `swell` is laid so that it is at its loudest as its beats run out */
+function struck(S, k, t, dur, vel) {
+  const ctx = S.ctx, T = bigSets.get(ctx), soft = vel < 0.45, name = k === 'sn' ? (soft ? 'sncd' : 'snab') : 'gdab', id = k === 'cy' ? 'crash' : k === 'gd' && soft ? 'gdc' : k + name[2 + (S.turn++ % 2)], lv = vel ** 1.4, n = note(S, S.seat[k].in, t, t + (k === 'cy' ? 3.6 : k === 'gd' ? 1.4 : 0.5));
+  if (T && T.ready) {
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = 0.4; tone.frequency.value = clamp(1400 * 2 ** (vel * 3.6), 900, 16000); tone.connect(n.g);
+    const p = play(S, tone, { ...T.bufs.get(id), rate: 1 }, t, lv); n.srcs.push(p.src); return n;
+  }
+  if (k === 'gd') n.srcs.push(thud(S, n.g, t, 80, 46, 0.8, lv * 0.8)); else n.srcs.push(hiss(S, n.g, t, k === 'cy' ? 2.2 : 0.16, 'bandpass', k === 'cy' ? 6500 : 2400, 0.5, lv * (k === 'cy' ? 0.2 : 0.4)));
+  return n;
+}
+function swell(S, t, dur, vel) {
+  const T = bigSets.get(S.ctx), n = note(S, S.seat.cy.in, t, t + dur + 1.5); if (!T || !T.ready) return n;
+  const e = T.bufs.get('swell'), from = Math.max(0, CREST - dur), late = Math.max(0, dur - CREST), p = play(S, n.g, { ...e, skip: 0, rate: 1 }, t + late, 0, from), lv = vel ** 1.3;
+  p.g.gain.setValueAtTime(0, t + late); p.g.gain.linearRampToValueAtTime(lv, t + late + Math.min(0.5, dur * 0.3)); n.srcs.push(p.src); return n;
+}
+/* the cellos plucked: let ring for as long as the string does */
+function pizz(S, t, midi, vel) {
+  const e = take(S, 'cp', midi); if (!e) return harp(S, t, midi, 1, vel); const n = note(S, S.seat.cp.in, t, t + 1.5), p = play(S, n.g, e, t, vel ** 1.3 * 0.8); n.srcs.push(p.src); return n;
+}
+
 /* ── voices ── a choir, made: for each note three saws and one an octave up, bent a little by a slow unevenness, sung
    through the three resonances of a mouth held open ("ah", and darker low down). It speaks slowly and stops slowly */
 const MOUTH = [[620, 5, 1], [1080, 7, 0.5], [2550, 9, 0.16]];
@@ -360,17 +398,20 @@ function bell(S, t, midi, dur, vel) {
    The instruments: vn vc hn tb (held), vns vcs (short), tp bd (struck), roll, choir, harp, bell */
 export function sound(S, ins, t, midi, dur, vel, o) {
   switch (ins) {
-    case 'vn': case 'vc': case 'hn': case 'tb': case 'fl': case 'cl': case 'bn': case 'ob': case 'fid': return held(S, ins, t, midi, dur, vel, o);
+    case 'vn': case 'vc': case 'hn': case 'tb': case 'fl': case 'cl': case 'bn': case 'ob': case 'fid': case 'tr': case 'tu': case 'cb': case 'va': return held(S, ins, t, midi, dur, vel, o);
     case 'tab': return tabor(S, t, vel);
     case 'vns': case 'vcs': return short(S, ins, t, midi, dur, vel);
     case 'tp': case 'bd': return drum(S, ins, t, midi, dur, vel);
     case 'roll': return roll(S, t, midi, dur, vel);
     case 'choir': return choir(S, t, midi, dur, vel);
     case 'hc': case 'hp': return plucked(S, ins, t, midi, dur, vel);
+    case 'cp': return pizz(S, t, midi, vel);
+    case 'sn': case 'gd': case 'cy': return struck(S, ins, t, dur, vel);
+    case 'cw': return swell(S, t, dur, vel);
     case 'sq': return reed(S, t, midi, dur, vel, o);
     case 'harp': return harp(S, t, midi, dur, vel);
     case 'bell': return bell(S, t, midi, dur, vel);
     default: return null;
   }
 }
-export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob', 'fid', 'tab', 'hc', 'sq', 'hp'];
+export const INSTRUMENTS = ['vn', 'vc', 'hn', 'tb', 'vns', 'vcs', 'tp', 'bd', 'roll', 'choir', 'harp', 'bell', 'fl', 'cl', 'bn', 'ob', 'fid', 'tab', 'hc', 'sq', 'hp', 'tr', 'tu', 'cb', 'va', 'cp', 'sn', 'gd', 'cy', 'cw'];
