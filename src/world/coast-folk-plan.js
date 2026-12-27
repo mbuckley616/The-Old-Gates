@@ -263,6 +263,13 @@ for (const [i, [x, s]] of [[173.5, -1], [236.5, 1], [290.5, -1], [353.5, 1]].ent
 /* the stalls before the church, and three on the seat round the fig tree */
 for (const [i, [x, z, a]] of [[304.6, 122, 1.45], [304.4, 128.4, 1.6], [305.6, 147, 1.62], [308, 153.6, 2.1]].entries()) { const nx = Math.sin(a), nz = Math.cos(a); stay(KEEPERS[(i * 3 + 2) % 6], i % 2 ? 'arms' : 'sell', [6.8 + i * 0.2, 18.2], { x: x - nx * 1.05, z: z - nz * 1.05, yaw: a + PI }); if (i !== 1) stay(BUYERS[(i * 3 + 2) % 10], 'sell', [8, 17 - i * 0.4], { x: x + nx * 1.15, z: z + nz * 1.15, yaw: a }, { carry: 'basket' }); }
 for (const [i, a] of [2.2, 2.75, 4.4].entries()) stay(['old3', 'old2', 'woman4'][i], ['bench', 'doze', 'bench'][i], [7.8 + i * 0.4, 20 - i * 0.5], { x: 446 + Math.cos(a) * 1.8, z: 200 + Math.sin(a) * 1.8, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), y: 38.47, seat: 0.44 }, i < 2 ? { old: true } : {});
+/* the mages' hill (Session 3720): students sitting on the great stair, more in the round court, two scholars on the top street, a sweeper, and
+   an old mage who feeds the doves (`DOVES`: where the crumbs fall; coast-folk-crowd.js has the birds) */
+export const DOVES = { x: 352.6, z: -603.2 };
+stay('mage1', 'feed', [6.6, 19.2], { x: 351, z: -601.6, yaw: Math.atan2(-1.6, 1.6) }, { old: true });
+for (const [l, does, x, z, a, b] of [['student1', 'read', 426.9, -482.2, 8, 20], ['student2', 'chat', 427.8, -482.2, 8, 20], ['student3', 'read', 433.6, -496, 9, 21], ['walkm3', 'bench', 432.7, -510.4, 9.4, 20.6], ['student2', 'read', 433.6, -510.4, 9.4, 20.6]]) stay(l, does, [a, b], { x, z, yaw: S, edge: 0.03 });
+three(355.5, -613.5, [8.6, 20.4], ['student3', 'student2', 'scholar1'], 0.4); stay('sweeper', 'sweep', [6, 12.6], { x: 341, z: -593.5, yaw: 0.8 }, { broom: true });
+stay('scholar1', 'talk', [9, 19], { x: 440, z: -634.4, yaw: E }); stay('envoy', 'talk', [9, 19], { x: 441.3, z: -634.4, yaw: W });
 /* rods over the quay's edge */
 stay('angler1', 'fish', [5.6, 11.8], { x: 330, z: -303.75, yaw: S, y: 3.24, edge: 0.02 }); stay('angler2', 'fish', [6.4, 19.2], { x: 336.6, z: -304.45, yaw: S, y: 3.24, edge: 0.02 }); stay('boyfish', 'fish', [8, 18], { x: 337.7, z: -304.5, yaw: S, y: 3.24, edge: 0.02 }, { child: true });
 stay('angler1', 'fish', [5.4, 19], { x: 646.0, z: -416, yaw: E, y: 3.07, edge: 0.02 });

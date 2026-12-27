@@ -1,5 +1,5 @@
 /* The Gilded Coast, piece 22: its people and their day (Session 3736). What a piece is and what its row may hold: the head of
-   world/coast-parts.js. Four hundred and fifty or so, unnamed: they nod, let you by, start if you draw a sword beside them,
+   world/coast-parts.js. Four hundred and sixty or so, unnamed: they nod, let you by, start if you draw a sword beside them,
    and say nothing. Who they are and where they go is `coast-folk-plan.js`; what they wear, hold and do, `-body.js`; what steps
    them, `-crowd.js`, which is Ironhaven's crowd with this plan. That one is loaded after the region is built, because a person is an
    actor and the land's modules are read before the actors'. Nobody here can be hurt and nothing of them is saved: where

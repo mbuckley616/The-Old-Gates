@@ -20,7 +20,7 @@ const NEW = {
   gent5: Q({ tunic: 0xd6ccb4, wear: { felt: 0x8a5a3a, sash: 0x3f6a74 }, bulk: 1.08 }), gent6: Q({ tunic: 0x2c6652, wear: { straw: STRAW, sash: WHITE } }), suitor: Q({ tunic: 0xe0d7c0, wear: { sash: 0xb4553e }, trim: 0xb4553e }), envoy: Q({ robe: true, tunic: 0xb98a3e, wear: { sash: 0x7a2f26 }, beard: true, bulk: 1.1, trim: 0x7a2f26 }),
   merchant1: Q({ robe: true, tunic: 0x6f8f96, wear: { cap: 0xb4553e, sash: 0xd8c48a }, beard: true, bulk: 1.16 }), footman1: Q({ tunic: 0x9e2b26, wear: { sash: 0xd0a040 }, trim: 0xd0a040 }), footman2: Q({ tunic: 0x9e2b26, wear: { sash: 0xd0a040 }, trim: 0xd0a040, beard: true }),
   clerk1: Q({ robe: true, tunic: 0xb8ab8c, wear: { cap: 0x6a4a34, satchel: 0x5c4028 } }), clerk2: Q({ robe: true, tunic: 0xa8a08a, wear: { straw: STRAW2, satchel: 0x4a3222 }, grey: true }), priest: Q({ robe: true, tunic: 0xd8cfba, wear: { sash: 0xb98636 }, bald: true, full: true, beard: true, grey: true }),
-  scholar1: Q({ robe: true, tunic: 0x4c6680, wear: { cap: 0x34485c }, grey: true, beard: true, full: true }), student1: Q({ robe: true, tunic: 0x5f7a92, wear: { sash: 0xd9cfb8 } }), student2: W({ tunic: 0x5f7a92, wear: { sash: 0xd9cfb8 }, hairStyle: 'tail' }), student3: Q({ robe: true, tunic: 0x546e88, wear: { sash: 0xd9cfb8 }, beard: true }),
+  mage1: Q({ robe: true, tunic: 0x2f4f7a, wear: { cap: 0x2a4468, sash: 0xc9a040 }, grey: true, old: true, beard: true, full: true, trim: 0xc9a040 }), scholar1: Q({ robe: true, tunic: 0x4c6680, wear: { cap: 0x34485c }, grey: true, beard: true, full: true }), student1: Q({ robe: true, tunic: 0x5f7a92, wear: { sash: 0xd9cfb8 } }), student2: W({ tunic: 0x5f7a92, wear: { sash: 0xd9cfb8 }, hairStyle: 'tail' }), student3: Q({ robe: true, tunic: 0x546e88, wear: { sash: 0xd9cfb8 }, beard: true }),
   nurse1: W({ tunic: 0x9aa79a, wear: { kerchief: WHITE, bib: WHITE } }), mother1: W({ tunic: 0xc08a4a, wear: { straw: STRAW, bib: BONE } }), mother2: W({ tunic: 0xa9685a, wear: { kerchief: 0xe0d4b8, sash: 0xd3b46c } }), mother3: W({ tunic: 0x8a9160, wear: { kerchief: 0xc9a35a, bib: BONE } }),
   maid1: W({ tunic: 0x7f95a0, wear: { kerchief: WHITE, bib: WHITE } }), maid2: W({ tunic: 0xb9a888, wear: { straw: STRAW, bib: 0xa8b0a0 } }), woman1: W({ tunic: 0xb87450, wear: { straw: STRAW, bib: BONE } }), woman2: W({ tunic: 0x6f93a0, wear: { kerchief: 0xcf9a3a, sash: BONE } }), woman3: W({ tunic: 0xcdb98c, wear: { kerchief: 0xa84f3a, sash: 0x6f7f4a } }), woman4: W({ tunic: 0x8c8472, wear: { kerchief: 0x6f8088 }, grey: true }),
   watergirl: W({ tunic: 0xd2c6a6, wear: { kerchief: 0x5f8f9c, sash: 0x5f8f9c } }), watergirl2: W({ tunic: 0xb98a6a, wear: { sash: 0xe0d4b8 }, hairStyle: 'tail' }), fishwife1: W({ tunic: 0x7a8a8c, wear: { kerchief: 0xb4553e, bib: 0xb8b09a }, bulk: 1.06 }),
@@ -96,13 +96,15 @@ Object.assign(POSE, {
   sweep(P, t) { const k = Math.sin(t * 2.2); P.rw = P.lw = 1; P.rh.set(0.12 + 0.07 * k, 1.24, -0.22); P.lh.set(-0.09 + 0.2 * k, 0.95, -0.4); P.rd.set(-0.6, -0.5, -0.6); P.lean = 0.17; P.twist = 0.16 * k; P.head = -0.3; },
   /* a long slow swing from the right to the left and back, every reaper's at the same moment */
   reap(P) { const u = (G.t / 3.4) % 1, k = u < 0.45 ? 1 - 2 * smooth(0, 0.45, u) : -1 + 2 * smooth(0.5, 1, u); P.rw = P.lw = 1; P.rh.set(0.12 + 0.24 * k, 0.98, -0.34 + 0.05 * Math.abs(k)); P.lh.set(-0.2 + 0.2 * k, 1.16, -0.22); P.rd.set(-0.7, -0.4, -0.5); P.lean = 0.24; P.twist = -0.42 * k; P.head = -0.24; },
+  /* crumbs out of the left hand's hollow, thrown low */
+  feed(P, t) { const k = once(t, 3.8, 0.3, 0.42, 0.5, 0.75); P.lw = P.rw = 1; P.lh.set(-0.12, 1.08, -0.26); P.rh.set(-0.02 + 0.3 * k, 1.12 - 0.06 * k, -0.27 - 0.26 * k); P.rd.set(0.2 * k, -0.3, -1); P.lean = 0.12 + 0.06 * k; P.head = -0.28; },
   /* a jar dipped into the basin and lifted out */
   fill(P, t) { const k = 0.5 - 0.5 * Math.cos(t * 0.8); P.rw = P.lw = 1; P.rh.set(0.12, 1.1 - 0.22 * k, -0.42 - 0.08 * k); P.lh.set(-0.12, 1.1 - 0.22 * k, -0.42 - 0.08 * k); P.rd.set(0, 0, -1); P.lean = 0.18 + 0.26 * k; P.head = -0.25; },
   splash(P, t) { const k = Math.abs(Math.sin(t * 5)); P.rw = P.lw = 1; P.rh.set(0.18, 0.95 + 0.3 * k, -0.4); P.lh.set(-0.18, 0.95 + 0.3 * (1 - k), -0.4); P.rd.set(0, 0.2, -1); P.lean = 0.2; },
   play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
   sway(P, t) { P.lean = 0.1 + 0.1 * Math.sin(t * 0.7); P.twist = 0.18 * Math.sin(t * 0.9); P.head = -0.2 + 0.12 * Math.sin(t * 0.6); P.rw = 1; P.rh.set(0.32, 1.0 + 0.1 * Math.sin(t), -0.2); P.rd.set(0, 0, -1); },
 });
-for (const k of ['bench', 'doze', 'read', 'meal', 'fish', 'sweep', 'fill', 'rail', 'wash', 'reap']) BUSY.add(k);
+for (const k of ['bench', 'doze', 'read', 'meal', 'fish', 'sweep', 'fill', 'rail', 'wash', 'reap', 'feed']) BUSY.add(k);
 PAIRED.add('sell'); PAIRED.add('chat');
 /* what is in their hands only while they are at it: drawn from where the hands have come to */
 export const PROPS = { fish: 'rod', sweep: 'broom', fill: 'jar', read: 'book', reap: 'scythe' };

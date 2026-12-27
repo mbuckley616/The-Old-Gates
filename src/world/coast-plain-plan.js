@@ -74,8 +74,13 @@ export const RD = [...['plain', 'north', 'bridge', 'bank', 'farms', 'park']
 const bounds = RD.map((r) => [Math.min(...r.pts.map((p) => p[0])), Math.max(...r.pts.map((p) => p[0])), Math.min(...r.pts.map((p) => p[1])), Math.max(...r.pts.map((p) => p[1]))]);
 /* metres from the nearest road's or track's edge */
 export const roadD = (x, z) => { let d = 99; for (let i = 0; i < RD.length; i++) { const b = bounds[i]; if (x < b[0] - 30 || x > b[1] + 30 || z < b[2] - 30 || z > b[3] + 30) continue; d = Math.min(d, seg(x, z, RD[i].pts) - RD[i].w / 2); } return d; };
+/* is it under `m`? The same answer without the distance: a piece of road is measured only where its own box, let out by as
+   much, holds the place. Asked for each of half a million squares of corn, this was half a second of the Coast's load (Session 3745) */
+const PIECES = RD.flatMap((r) => r.pts.slice(1).map((q, i) => { const p = r.pts[i]; return { two: [p, q], w: r.w / 2, x0: Math.min(p[0], q[0]) - r.w / 2 - 0.01, x1: Math.max(p[0], q[0]) + r.w / 2 + 0.01, z0: Math.min(p[1], q[1]) - r.w / 2 - 0.01, z1: Math.max(p[1], q[1]) + r.w / 2 + 0.01 }; }));
+const SQ = 32, BY = new Map(), pieces = (x, z) => { const i = Math.floor(x / SQ), j = Math.floor(z / SQ), k = i * 4096 + j; let L = BY.get(k); if (!L) BY.set(k, (L = PIECES.filter((p) => p.x0 - WAYS <= (i + 1) * SQ && p.x1 + WAYS >= i * SQ && p.z0 - WAYS <= (j + 1) * SQ && p.z1 + WAYS >= j * SQ))); return L; }, WAYS = 20;
+const onRoad = (x, z, m) => { if (m > WAYS) return roadD(x, z) < m; for (const p of pieces(x, z)) if (x >= p.x0 - m && x <= p.x1 + m && z >= p.z0 - m && z <= p.z1 + m && seg(x, z, p.two) - p.w < m) return true; return false; };
 /* ground kept clear of crop, hedge and tree: a mill's yard, the chapel, a way */
-export const kept = (x, z, m = 0) => KEEP.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + m) || roadD(x, z) < 0.7 + m || HAMLETS.some(([a, b, n]) => Math.abs(x - a) < n * 6 + 12 + m && z > b - 24 - m && z < b + 34 + m);
+export const kept = (x, z, m = 0) => KEEP.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + m) || onRoad(x, z, 0.7 + m) || HAMLETS.some(([a, b, n]) => Math.abs(x - a) < n * 6 + 12 + m && z > b - 24 - m && z < b + 34 + m);
 
 /* a line walked by its length, `t` from 0 to 1 */
 export function along(P) { const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = L[L.length - 1];
