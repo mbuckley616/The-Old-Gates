@@ -12,8 +12,8 @@ import { FLEET } from './coast-river-raft.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
-const CUT = [['coast:hill:pine', 240], ['coast:hill:olive', 240], ['coast:hill:fine', 240], ['coast:gardens:fine', 90], ['coast:gardens:green', 100],
-  ['coast:basins:life', 90], ['coast:basins:stone', 120], ['coast:basins:boats', 90], ['coast:river:gear:near', 120], ['coast:river:banks:near', 160]];
+const CUT = [['coast:hill:pine', 170], ['coast:hill:olive', 240], ['coast:hill:fine', 240], ['coast:gardens:fine', 90], ['coast:gardens:green', 100],
+  ['coast:basins:life', 90], ['coast:basins:stone', 120], ['coast:basins:boats', 90], ['coast:avenue:paving', 260], ['coast:river:gear:near', 120], ['coast:river:banks:near', 160]];
 const like = (m, q) => { q.name = m.name; q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; q.customDepthMaterial = m.customDepthMaterial; q.matrixAutoUpdate = false; m.add(q); return q; };
 /* the first patch stays the mesh's own and the others hang under it, so whoever shows or hides it shows or hides them all */
 function cut(m, side) {

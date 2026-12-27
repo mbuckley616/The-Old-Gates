@@ -209,9 +209,9 @@ export class Body {
   constructor() {
     shape = shape || build(); this.at = Array.from({ length: JOINTS }, () => new M4()); const list = this.at.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), inv = list.map((_, i) => (i >= J.soft(0) ? new M4().makeTranslation(0, 0, -(i - J.soft(0)) * TAIL.step) : new M4()));
     const g = new THREE.BufferGeometry(); for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k]); g.setIndex(shape.index);
-    this.bones = list; this.skeleton = new THREE.Skeleton(list, inv); this.mesh = new THREE.SkinnedMesh(g, material()); this.mesh.bind(this.skeleton, new M4()); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'coast:wreck:body'; this.root = new THREE.Group(); this.root.add(this.mesh); this.u = this.mesh.material.userData;
+    this.bones = list; this.skeleton = new THREE.Skeleton(list, inv); this.mesh = new THREE.SkinnedMesh(g, material()); this.mesh.bind(this.skeleton, new M4()); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 45); /* a round that goes where the body goes (`set`) and that no leg leaves: without one it was drawn, and its shadow, from everywhere in the region (Session 3747) */ this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'coast:wreck:body'; this.root = new THREE.Group(); this.root.add(this.mesh); this.u = this.mesh.material.userData;
   }
-  set() { for (let i = 0; i < this.at.length; i++) this.bones[i].matrixWorld.copy(this.at[i]); }
+  set() { for (let i = 0; i < this.at.length; i++) this.bones[i].matrixWorld.copy(this.at[i]); this.mesh.worldToLocal(this.mesh.boundingSphere.center.setFromMatrixPosition(this.at[0])); }
   dispose() { this.skeleton.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }
 export const tris = () => (shape ? shape.index.count / 3 : 0);
