@@ -23,6 +23,34 @@ function doorOf(h) {
   const f = (lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs], s = h.stoop, z = h.zf + (h.zs ? h.zs[0] : 0), a = f(s.x, z - 0.95), b = f(s.x, z), c = f(s.x, z + s.tread * s.n + 0.6), m = f(s.x, z - 0.17);
   return { x: a[0], z: a[1], y: h.F, hide: true, via: [b, c], yaw: h.yaw, leaf: { x: m[0], z: m[1], y: h.F, yaw: h.yaw, w: h.dw, h: h.dh, paint: h.cDoor || h.cPaint } };
 }
+/* Round the door steps (Session 3757). In the old town's narrow lanes a flight of steps stands out two metres from its door, and the lanes'
+   lines take no notice of them. Every way is bent round every flight it would cross, by where the kit laid it: out in front by a body's width,
+   and back in the metre and a half after. An arcade's floor and a single step are walked over as they were, and one's own door's steps are
+   the way in */
+const STEEP = 0.45, CLEAR = 0.36;
+function flights() {
+  const by = new Map(); for (const h of houses()) {
+    const s = h.stoop, z0 = h.zf + (h.zs ? h.zs[0] : 0), z1 = h.zf + s.tread * s.n; if (h.A || s.rise * s.n < STEEP) continue;
+    const f = { h, sx: s.x, hx: s.hx, z0, z1, x: h.x + s.x * h.cs + z1 * h.sn, z: h.z - s.x * h.sn + z1 * h.cs };
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (Math.floor(f.x / 8) + a) + ',' + (Math.floor(f.z / 8) + b); if (!by.has(k)) by.set(k, []); by.get(k).push(f); }
+  }
+  return by;
+}
+function round(r, by, A, B) {
+  const own = (P, f) => P.hide && P.via && Math.hypot(P.via[1][0] - f.x, P.via[1][1] - f.z) < 1, n = Math.ceil(r.total / 0.3), out = []; let hits = 0;
+  for (let i = 0; i <= n; i++) {
+    const m = r.total * i / n; along(r, m, _w); let { x, z } = _w, was = false;
+    if (m > 0.6 && r.total - m > 0.6) for (const f of by.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []) {
+      const h = f.h, dx = x - h.x, dz = z - h.z, lx = dx * h.cs - dz * h.sn, home = (own(A, f) && m < 5) || (own(B, f) && r.total - m < 5); if (home && Math.abs(lx - f.sx) < f.hx - 0.1) continue;
+      const lz = dx * h.sn + dz * h.cs, by1 = Math.max(0, Math.abs(lx - f.sx) - f.hx - CLEAR), want = f.z1 + CLEAR - by1 * 1.3;
+      if (lz < f.z0 - 0.4 || lz >= want) continue; x += h.sn * (want - lz); z += h.cs * (want - lz); was = true; hits++;
+    }
+    if (was || !i || i === n) out.push([x, z]); else out.push([_w.x, _w.z]);
+  }
+  if (!hits) return;
+  const K = [out[0]]; for (let i = 1; i < n; i++) { const a = K[K.length - 1], b = out[i], c = out[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1]; if (Math.abs(ux * vz - uz * vx) > 0.004 * Math.hypot(ux, uz) || ux * vx + uz * vz < 0) K.push(b); } K.push(out[n]);
+  r.way = K; r.len = [0]; for (let i = 1; i < K.length; i++) r.len.push(r.len[i - 1] + Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1])); r.total = r.len[r.len.length - 1];
+}
 /* a home is the house whose door is nearest to where the plan says it is */
 function doors() {
   const H = houses().map((h) => ({ h, x: h.x + h.stoop.x * h.cs + h.zf * h.sn, z: h.z - h.stoop.x * h.sn + h.zf * h.cs })), out = { '-': { x: 430, z: -410, y: 36, hide: true } };
@@ -67,6 +95,7 @@ export class Coastfolk extends Townsfolk {
     }
     this.doves = new Doves(this.root, zone);
   }
+  way(c, g) { if (g.r) return g.r; const r = super.way(c, g); if (!r.lost) round(r, this.flights || (this.flights = flights()), this.at[g.from], this.at[g.to]); return r; }
   /* as Ironhaven's, but nobody but the watchman and his like sets out before it is light, however far they have to go */
   times() {
     for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern || c.o.sway ? -9 : 5.1 + (c.i % 12) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was, g.from.startsWith('in:') ? 14.9 + (c.i % 9) * 0.05 : -9); was = g.at + t + (c.o.child ? 0.06 : 0.2); } c.over = was - 24 - L[0].at; }
