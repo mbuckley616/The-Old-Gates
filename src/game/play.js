@@ -315,6 +315,7 @@ export function enterZone(name, to) {
   darkFar(0.6, () => {
     const p = G.player; showZone(name);
     if (to) place(p, to.x, to.z, to.yaw, to.y); else if (name === 'gate') place(p, 0, -7, 0); else place(p, SITES.gate.x, -461.5, Math.PI);
+    if (to && G.rooms && G.rooms[name] && G.rooms[name].comeIn) G.rooms[name].comeIn(p);   /* a room's door has no room for a view behind it (world/roomkit.js; Session 3763) */
     G.hud.lastPlace = ''; G.hud.placeName(to ? to.name : name === 'gate' ? 'The Nave' : 'The North Door');
     /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
     if (name === 'gate' || (to && to.gate)) rekindle();
