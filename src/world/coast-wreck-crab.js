@@ -83,7 +83,7 @@ const HOLD = {
   rest: { R: [-1.0, 2.9, -9.3], Rd: [0.55, -0.3], Rg: 0.12, L: [-2.4, 2.4, -7.4], Ld: [-0.5, -0.35], Lg: 0.15 },
   sleep: { R: [-2.0, 0.75, 5.2], Rd: [1.57, -0.04], Rg: 0.02, L: [-1.5, 1.0, 7.6], Ld: [-0.9, 0], Lg: 0.05 },
   sweepW: { R: [10.6, 1.6, -4.6], Rd: [-1.15, -0.12], Rg: 0.35, L: [-3.0, 3.4, -6.4], Ld: [-0.6, 0.1], Lg: 0.3 },
-  slamW: { R: [1.4, 13.4, -4.6], Rd: [0.1, 1.15], Rg: 0.3, L: [-3.4, 3.6, -6.2], Ld: [-0.5, 0.2], Lg: 0.4 },
+  slamW: { R: [1.4, 10.9, -5.9], Rd: [0.1, 0.85], Rg: 0.3, L: [-3.4, 3.6, -6.2], Ld: [-0.5, 0.2], Lg: 0.4 },
   snapW: { R: [1.9, 4.4, -6.7], Rd: [0.0, -0.1], Rg: 0.95, L: [-3.2, 2.4, -6.0], Ld: [-0.7, -0.2], Lg: 0.2 },
   nipW: { R: [2.6, 3.4, -8.2], Rd: [0.1, -0.2], Rg: 0.1, L: [-3.3, 4.0, -4.9], Ld: [-0.1, -0.35], Lg: 0.9 },
   tuck: { R: [-1.6, 2.3, -7.0], Rd: [1.0, -0.15], Rg: 0.02, L: [-1.4, 1.9, -5.8], Ld: [-0.9, -0.2], Lg: 0.02 },
@@ -205,8 +205,8 @@ class Stance {
   /* the soft of it: down the middle of the hold, curling; and when the ship is on its side it slides down to lie on the planks */
   tail(dt, A, tip, dead) {
     const e = this.f.wk, s = e.side; this.sag = damp(this.sag, tip > 0.6 ? 1 : 0, 3, dt); const g = this.sag, M = A[J.hull], w = this.t;
-    for (let i = 0; i < SOFT; i++) { const u = i / (SOFT - 1), live = dead ? 0.15 : 1, sw = Math.sin(w * 2.2 - i * 0.8) * 0.16 * live * (0.4 + u) * (1 + g), r = TAIL.r[i], z = -0.2 + this.inn * 2.2 + i * TAIL.step * 0.93 - 1.3 * u * u, x0 = 0.9 * Math.sin(u * 3.2) + sw, y0 = AXIS - 0.4 - 0.9 * u, lie = s * (secX(AXIS, z) - r * 0.86 - 0.12); this.soft[i].set(lerp(x0, lie, g * (0.55 + 0.45 * smooth(0, 0.35, u))), lerp(y0, AXIS + 0.1 + 1.15 * Math.sin(u * 4.4) + sw, g), z).applyMatrix4(M); }
-    _u.setFromMatrixColumn(M, 1); for (let i = 0; i < SOFT; i++) { const a = this.soft[Math.max(0, i - 1)], b = this.soft[Math.min(SOFT - 1, i + 1)], q = 1 + 0.045 * Math.sin(w * 4.6 - i * 0.9) * (dead ? 0 : 1); _z.subVectors(b, a).normalize(); _x.crossVectors(_u, _z).normalize(); _y.crossVectors(_z, _x); A[J.soft(i)].makeBasis(_x, _y, _z).scale(_w.set(q, q, 1)).setPosition(this.soft[i]); }
+    for (let i = 0; i < SOFT; i++) { const u = i / (SOFT - 1), live = dead ? 0.15 : 1, sw = Math.sin(w * 2.2 - i * 0.8) * 0.16 * live * (0.4 + u) * (1 + g), r = TAIL.r[i], tuck = (1 - g) * (1 - smooth(1, 3.5, i)), z = -0.2 + this.inn * 2.2 + 1.5 * tuck + i * TAIL.step * 0.93 - 1.3 * u * u, x0 = 0.9 * Math.sin(u * 3.2) + sw, y0 = AXIS - 0.4 - 0.9 * u + 0.5 * tuck, lie = s * (secX(AXIS, z) - r * 0.86 - 0.12); this.soft[i].set(lerp(x0, lie, g * (0.55 + 0.45 * smooth(0, 0.35, u))), lerp(y0, AXIS + 0.1 + 1.15 * Math.sin(u * 4.4) + sw, g), z).applyMatrix4(M); }
+    _u.setFromMatrixColumn(M, 1); for (let i = 0; i < SOFT; i++) { const a = this.soft[Math.max(0, i - 1)], b = this.soft[Math.min(SOFT - 1, i + 1)], q = (1 + 0.045 * Math.sin(w * 4.6 - i * 0.9) * (dead ? 0 : 1)) * (1 - 0.42 * (1 - g) * (1 - smooth(1, 3.5, i)));   /* on its legs it holds the soft of it up inside the ship: it hung out under it, pink, and whoever struck it there was told it was shell (Session 3796) */ _z.subVectors(b, a).normalize(); _x.crossVectors(_u, _z).normalize(); _y.crossVectors(_z, _x); A[J.soft(i)].makeBasis(_x, _y, _z).scale(_w.set(q, q, 1)).setPosition(this.soft[i]); }
   }
   /* the gratings: over the hatches, until it is over; then hung out as ways up, with the sand run in behind them */
   hatches(A, tip) {
@@ -461,7 +461,7 @@ export function attach(f) {
   f.shove = (p) => shove(f, p);
   f.eye = (cam, p, dt) => {
     const in_ = open(f) && inside(f, p), m = f.aimAt || f.pos; _a.copy(f.pos).lerp(m, in_ ? 1 : open(f) ? 0.7 : 0.55); const dx = _a.x - p.pos.x, dz = _a.z - p.pos.z, r = Math.hypot(dx, dz); if (r > 1) cam.yaw = dampAngle(cam.yaw, Math.atan2(-dx, -dz), 4 * sat((r - 1) / 3), dt);
-    const want = in_ ? 0.12 : clamp(0.17 - Math.atan2(7.2, r + 7) * 0.42, -0.14, 0.12); cam.pitch = damp(cam.pitch, want, 2.6, dt); cam.eyeFar = damp(cam.eyeFar || 0, in_ ? 0 : open(f) ? 2.2 : 4.2, 2.5, dt);
+    const high = e.mv && e.mv.k === 'slam' && e.mv.t < MOVES.slam.at ? 1 : 0; /* the claw over its head is kept in the view */ const want = in_ ? 0.12 : clamp(0.17 - Math.atan2(7.2, r + 7) * 0.42, -0.14, 0.12) - 0.05 * high; cam.pitch = damp(cam.pitch, want, 2.6, dt); cam.eyeFar = damp(cam.eyeFar || 0, in_ ? 0 : open(f) ? 2.2 : 4.2 + 1.4 * high, 2.5, dt);
   };
   /* struck. Planks and shell give nothing: what was taken is given back. A leg in the sand gives, a little at a time */
   const hurt = f.onHurt.bind(f); let last = f.hp; f.onHurt = (from, def, kx, kz) => {
