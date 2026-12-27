@@ -10,18 +10,19 @@
    THE DOORS are shut until piece 20 opens them: `DOORS` holds where each is, and its sign hangs over it */
 import { lerp, smooth, rng } from '../core/util.js';
 import * as Land from './land.js';
-import { SURF } from './kit.js';
+import { SURF, kitMaterial } from './kit.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { H, NORTH, STREETS, MAGES, COURT, cityN, inPoly, riverD } from './coast-plan.js';
 import { lay } from './coast-kit.js';
+import { pave } from './coast-paving.js';
 import { C, lathe } from './coast-gardens-kit.js';
 import { WaterWork } from './coast-gardens-water.js';
 import { Builder } from './coast-avenue-kit.js';
 import { arch, A } from './coast-avenue-arch.js';
 import { limes, banner, sign, kiosk } from './coast-avenue-street.js';
 
-const Y = H.high, Z = -410, UP = 0.05, SIDES = [-1, 1], TREE = 8.6;
+const Y = H.high, Z = -410, UP = 0.07, SIDES = [-1, 1], TREE = 8.6;
 export const FOUNT = { x: 430, z: Z, r: 8.5 };
 /* the bluff's edge, west to east: the walk above the river has a rail along it */
 const RIM = [[254, -331.4], [278, -338.9], [290, -342.3], [302, -344.7], [320, -346.6], [332, -346.9], [344, -348.7], [356, -350.7], [378, -353.4]];
@@ -47,23 +48,23 @@ function walls(m) {
 }
 
 /* ---------------- what is underfoot ----------------
-   (until world/coast-paving.js is there to lay it: Session 3718) */
-/* the road's last thirty metres before the arch are paved, and widen toward it (the plain's road meets them at x 72) */
-const WAY = 72, half = (x) => (x > 98 ? 14 : 2 * Math.round(lerp(3, 5.6, (x - WAY) / 26)));
-const PALE = 0xd8caa6, WARM = 0xc4a878, DARK = 0x9b8a6c;
-function paving(m) {
-  const P = (x0, x1, z0, z1, hex, surf = SURF.slab, y = Y + UP) => m.pave(x0, x1, z0, z1, y, hex, surf), W = 13.5;
-  P(104, 112, Z - W, Z + W, PALE); for (let x = WAY; x < 104; x += 2) for (let z = Z - 14; z < Z + 14; z += 2) { if (z < Z - half(x + 1) || z + 2 > Z + half(x + 1)) continue; const h = (a, b) => [a, Land.heightAt(a, b) + UP, b]; m.p.ink(Math.abs(z + 1 - Z) > half(x + 1) - 2 ? DARK : PALE, x < 100 ? SURF.stone : SURF.slab, 0.03).quad(h(x, z), h(x, z + 2), h(x + 2, z + 2), h(x + 2, z)); } P(112, 380, Z - 6, Z + 6, PALE);
-  for (const s of SIDES) { const b = (a, c, hex, surf) => P(112, 380, Math.min(Z + s * a, Z + s * c), Math.max(Z + s * a, Z + s * c), hex, surf); b(6, 6.6, DARK, SURF.stone); b(6.6, 10.6, WARM, SURF.stone); b(10.6, 11, DARK, SURF.stone); b(11, W, PALE, SURF.slab); }
-  /* the Court: a border, a field, and two ways across it that meet at the fountain */
-  const { x, z, hx, hz } = COURT, x0 = x - hx, x1 = x + hx, z0 = z - hz - 10, z1 = z + hz - 1.4, B = 2, y = Y + UP;
-  P(x0, x1, z0, z0 + B, DARK, SURF.stone); P(x0, x1, z1 - B, z1, DARK, SURF.stone); P(x0, x0 + B, z0 + B, Z - 6, DARK, SURF.stone); P(x0, x0 + B, Z + 6, z1 - B, DARK, SURF.stone); P(x1 - B, x1, z0 + B, z1 - B, DARK, SURF.stone);
-  P(x0, x0 + B, Z - 6, Z + 6, PALE); const F = 17, lane = 6;
-  for (const [a, b, c, d] of [[x0 + B, x - lane, z0 + B, Z - lane], [x + lane, x1 - B, z0 + B, Z - lane], [x0 + B, x - lane, Z + lane, z1 - B], [x + lane, x1 - B, Z + lane, z1 - B]]) { const n = Math.round((b - a) / 6), k = Math.round((d - c) / 6); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n, r = c + (d - c) * j / k, s = c + (d - c) * (j + 1) / k; P(p, q, r, s, (i + j) % 2 ? 0xc9b68e : PALE, SURF.stone); } }
-  P(x - lane, x + lane, z0 + B, z1 - B, PALE); P(x0 + B, x - lane, Z - lane, Z + lane, PALE); P(x + lane, x1 - B, Z - lane, Z + lane, PALE);
-  for (const s of SIDES) { P(x + s * lane - 0.3, x + s * lane + 0.3, z0 + B, z1 - B, DARK, SURF.stone, y + 0.012); P(x0 + B, x1 - B, Z + s * lane - 0.3, Z + s * lane + 0.3, DARK, SURF.stone, y + 0.012); }
-  const ring = (r0, r1, hex, dy) => { const N = 48, M = m.p.ink(hex, SURF.stone, 0.03); for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, q = (r, t) => [x + Math.cos(t) * r, y + dy, Z + Math.sin(t) * r]; M.quad(q(r0, a), q(r0, b), q(r1, b), q(r1, a)); } };
-  ring(8, F, PALE, 0.02); ring(F, F + 0.7, DARK, 0.024); ring(11.5, 12, DARK, 0.026);
+   the coast's own paving (world/coast-paving.js), one mesh; and over it, a finger thick, what is let into it: the lines along the
+   Avenue's trees, the Court's border and its two ways, and the ring of coloured stones round the fountain */
+const PALE = 0xd8caa6, DARK = 0x9b8a6c, WAY = 72, half = (x) => (x > 98 ? 13.5 : lerp(6, 11, (x - WAY) / 26));   /* WAY: where the plain's road meets the paved way up to the arch */
+function ground(g, zone) {
+  const S = STREETS.avenue, strip = (s) => ({ box: [112, 380, Math.min(Z + s * 6.6, Z + s * 10.6), Math.max(Z + s * 6.6, Z + s * 10.6)], kind: 'sett' });
+  return pave(g, zone, { id: 'avenue', kind: 'slab', within: [WAY, 480, -470, -320], cut: [{ x: FOUNT.x, z: FOUNT.z, r: FOUNT.r + 0.2 }], ways: [
+    strip(-1), strip(1), { box: [100, 113, Z - 13.5, Z + 13.5] }, S[0], { poly: [[WAY, Z - 6], [100, Z - 11.4], [100, Z + 11.4], [WAY, Z + 6]] }, { box: [380, 480, -464, -353.4] },
+    { ...S[1], kind: 'sett' }, { ...S[2] }, { poly: [...RIM.map(([x, z]) => [x, z]), [378, -362.5], [230, -362.5], [230, -327]], kind: 'sett' }, { ...S[4], kind: 'sett' }] });
+}
+function inlay(m) {
+  const P = (x0, x1, z0, z1, hex, surf = SURF.plain, y = Y + UP + 0.02) => m.pave(x0, x1, z0, z1, y, hex, surf);
+  for (const s of SIDES) for (const [a, c] of [[6.1, 6.6], [10.6, 11.1]]) P(112, 380, Math.min(Z + s * a, Z + s * c), Math.max(Z + s * a, Z + s * c), DARK);
+  const { x, z, hx, hz } = COURT, x0 = x - hx, x1 = x + hx, z0 = z - hz - 10, z1 = z + hz - 1.4, B = 1.2, y = Y + UP, lane = 6;
+  P(x0, x1, z0, z0 + B, DARK); P(x0, x1, z1 - B, z1, DARK); for (const [a, b] of [[z0 + B, Z - lane], [Z + lane, z1 - B]]) { P(x0, x0 + B, a, b, DARK); P(x1 - B, x1, a, b, DARK); }
+  const F = 17, q0 = Math.sqrt(F * F - lane * lane); for (const s of SIDES) { for (const [a, b] of [[z0 + B, Z - q0], [Z + q0, z1 - B]]) P(x + s * lane - 0.3, x + s * lane + 0.3, a, b, DARK); for (const [a, b] of [[x0, x - q0], [x + q0, x1 - B]]) P(a, b, Z + s * lane - 0.3, Z + s * lane + 0.3, DARK); }
+  const ring = (r0, r1, hex, dy) => { const N = 48, M = m.p.ink(hex, SURF.plain, 0.03); for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, q = (r, t) => [x + Math.cos(t) * r, y + dy, Z + Math.sin(t) * r]; M.quad(q(r0, a), q(r0, b), q(r1, b), q(r1, a)); } };
+  ring(F, F + 0.7, DARK, 0.024); ring(11.5, 12, DARK, 0.026);
   /* a ring of diamonds in coloured stone, red and yellow by turns: each cut from sixteen pieces, no two of a colour, and worn
      nearly as pale as the rest where the two ways cross it */
   const R = rng('coast:avenue:stones'), col = new THREE.Color(), pale = new THREE.Color(PALE), RED = [0x8a5a48, 0x7c5244, 0x966755, 0x84604f], GOLD = [0xa8926a, 0xb09a70, 0x9c875f, 0xb5a27c], n = 4;
@@ -104,7 +105,7 @@ function furnish(m, out, near) {
   for (const s of SIDES) for (const z of [-386, -375, -364]) banner(m, FOUNT.x + s * 9.5, Y + UP, z, 11);
   /* two columns at the Avenue's mouth */
   for (const s of SIDES) { const x = 383.5, z = Z + s * 11.4; m.s.ink(C.stone, SURF.slab, 0.04); m.block(x - 1.3, x + 1.3, Y - 0.5, Y + 1.7, z - 1.3, z + 1.3, { foot: 0.8 }); m.band(x - 1.3, x + 1.3, z - 1.3, z + 1.3, Y + 1.6, 0.22, 0.15); m.column(x, Y + 1.8, z, 0.75, 12); lathe(m.s.ink(C.gilt, SURF.plain, 0.04), x, Y + 13.8, z, [[0.5, 0], [0.3, 0.3], [0.8, 0.9], [0.9, 1.4], [0.6, 2.0], [0.15, 2.4], [0, 3.2]], 12); m.zone.circle(x, z, 0.75, Y + 13.7, Y + 16.2); }
-  for (let x = WAY + 1; x < 100; x += 3.4) for (const s of SIDES) { const z = Z + s * (half(x) + 0.35), y = Land.heightAt(x, z); lathe(m.s.ink(C.light, SURF.plain, 0.05), x, y - 0.2, z, [[0.26, 0], [0.24, 0.3], [0.19, 0.4], [0.17, 1.0], [0.23, 1.06], [0.2, 1.2], [0, 1.32]], 9); m.zone.circle(x, z, 0.22, y - 0.4, y + 1.05); }
+  for (let x = WAY + 1; x < 100; x += 3.4) for (const s of SIDES) { const z = Z + s * (half(x) + 0.3), y = Land.heightAt(x, z); lathe(m.s.ink(C.light, SURF.plain, 0.05), x, y - 0.2, z, [[0.26, 0], [0.24, 0.3], [0.19, 0.4], [0.17, 1.0], [0.23, 1.06], [0.2, 1.2], [0, 1.32]], 9); m.zone.circle(x, z, 0.22, y - 0.4, y + 1.05); }
   for (const x of [266, 296, 326, 350, 370]) { const i = RIM.findIndex((p) => p[0] > x), [a, b] = [RIM[i - 1], RIM[i]], z = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); m.lantern(x, Y, z - 1.2, 3.2); }
 }
 
@@ -131,12 +132,16 @@ function dry(D) {
   for (const s of SIDES) { const row = D.houses.filter((h) => h.A && Math.abs(h.z - (Z + s * 19)) < 3).sort((a, b) => a.x - b.x); let a = null; const put = (e) => shelter({ id: 'coast:avenue:arcade:' + (s < 0 ? 'n' : 's') + Math.round(a.x0), zone: 'coast', kind: 'stone', x: (a.x0 + e) / 2, z: Z + s * (13.5 + 1.35), yaw: 0, hx: (e - a.x0) / 2, hz: 1.35, top: Y + 4, open: true }); let end = 0; for (const h of row) { const x0 = h.x - h.w / 2, x1 = h.x + h.w / 2; if (!a) a = { x0 }; else if (x0 > end + 1) { put(end); a = { x0 }; } end = x1; } if (a) put(end); }
 }
 
+/* the kit's stone, drawn over the paving it is let into: the paving pulls itself a hair toward the eye, and so must this, by more */
+let over = null;
+function laidOver() { if (over) return over; const k = kitMaterial(); over = k.clone(); over.onBeforeCompile = k.onBeforeCompile; over.customProgramCacheKey = k.customProgramCacheKey; over.polygonOffset = true; over.polygonOffsetFactor = -2; over.polygonOffsetUnits = -5; return over; }
+
 /* ---------------- the piece ---------------- */
 function build(g, zone) {
   const t0 = performance.now(), m = new Builder(zone), out = { chests: [], lamps: [] }; m.water = new WaterWork(); const root = new THREE.Object3D(), near = new THREE.Group(); root.name = 'coast:avenue'; near.name = 'coast:avenue:near';
-  const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); hang(m, D); dry(D); paving(m);
+  const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); hang(m, D); dry(D); ground(g, zone); inlay(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); m.water.glow(l.x, zone.groundAt(l.x, l.z, l.y - 2) + (l.low ? 0.04 : 0.13), l.z, l.low ? 2.4 : 6); }
-  const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
+  const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; q.p.name = 'coast:avenue:inlay'; q.p.material = laidOver(); near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(100 - p.x, 0, p.x - 480), Math.max(-470 - p.z, 0, p.z + 326), Math.max(0, p.y - 70)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:avenue:arch', x: A.x1 - 1.6, y: Y + A.top, z: Z + 7, yaw: Math.PI / 2, reach: 3 });
   out.lit = m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 10]).concat(D.lit); root.userData.ms = Math.round(performance.now() - t0); return out;
