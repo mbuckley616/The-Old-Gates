@@ -144,6 +144,7 @@ export class RoomFolk {
   }
 
   step(c, dt, hour) {
+    if (c.spoken && !c.path && !c.gone) return;   /* one who is spoken to stays where they are (game/askway.js; Session 3787) */
     const id = c.due(hour);
     if (!c.path && !c.way) {
       const at = c.gone ? null : c.at.id; if (id === at) { if (!c.gone) { c.here += dt; c.k = Math.min(1, c.k + dt / 0.9) * (c.at.on ? 1 : 0); c.settled = c.at.on ? c.k : Math.min(1, c.settled + dt * 3); this.lift(c); } return; }
@@ -229,17 +230,18 @@ export class RoomFolk {
     const src = S && S.on ? S : c.path && c.k > 0 ? (c.seg === 0 && c.at && c.at.on ? c.at : c.to) : null;
     /* the seat, in this body's own measure: it is drawn `sc` times its size */
     let rest = null; if (src && c.k > 0) { rest = c.rest; rest.kind = src.on === 'lie' ? 'lie' : 'sit'; rest.k = c.k; rest.h = src.h; rest.feet = src.on === 'lie' ? 0.72 : 0; rest.pose = src.on === 'lie' ? null : (P, A, e, h, hy) => { const y = REST[src.on](P, A, e, h, hy); c.dy = y - 0.98; if (e > 0.35 && c.doing && !c.wear) (POSES[c.doing] || POSES.none)(P, A.t, c); return y; }; }
-    if (!rest || rest.kind === 'lie') c.dy = 0; if (S) { c.T = (S.T || 0.77) / c.sc; c.reach = S.reach ? S.reach / c.sc : 0; if (!c.path) { const yaw = c.scared > 0 && !S.on ? faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z) : S.yaw; c.yaw = c.fresh ? yaw : dampAngle(c.yaw, yaw, 5, dt); } }
+    if (!rest || rest.kind === 'lie') c.dy = 0; if (S) { c.T = (S.T || 0.77) / c.sc; c.reach = S.reach ? S.reach / c.sc : 0; if (!c.path) { const yaw = (c.scared > 0 || c.spoken) && !S.on ? faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z) : S.yaw; c.yaw = c.fresh ? yaw : dampAngle(c.yaw, yaw, 5, dt); } }
     if (c.blade) c.blade.visible = does === 'drill' || (!!c.path && (c.to.does === 'drill' || (!!c.at && c.at.does === 'drill')));   /* no sword at the table */
     const post = !!c.o.guard, asleep = this.asleep(c); c.carry = c.path && c.o.carry && c.at !== this.way ? c.o.carry : null; c.mug = c.tip = 0; if (does === 'serve' || c.carry) c.settled = Math.max(c.settled, 0.01);
     /* a nod: they look round at you, and the head goes down and up once */
     const f = Math.abs(angDelta(c.yaw, faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z))); if (does === 'talk' && c.with || does === 'chat' && c.with) look = _v.set(c.with.pos.x, c.with.pos.y + (c.with.at && c.with.at.on ? 1.2 : 1.55), c.with.pos.z);
     if (d < 4.2 && level && !p.dead && f < 1.7 && !asleep) { if (c.nod === 0) c.nod = 0.001; c.nod += dt; if (c.nod < 3.2 || post) { look = p.headPos(_v); if (post) { if (c.nodT < 0 && c.nod > 0.4) c.nodT = G.t; } else { const k = c.nod > 0.45 && c.nod < 1.1 ? Math.sin(sat((c.nod - 0.45) / 0.65) * Math.PI) : 0; look.y -= k * d * 0.32; } } } else if (d > 8) { c.nod = 0; c.nodT = -99; }
     if (c.scared > 0) { look = p.headPos(_v); does = asleep ? does : 'start'; }
+    if (c.spoken && S && !S.on) { look = p.headPos(_v); does = c.scared > 0 ? does : 'stand'; }   /* and faces you (Session 3787) */
     c.doing = does || (c.load ? 'box' : c.carry === 'tray' ? 'tray' : null);
     const tool = does === 'hammer', drill = does === 'drill', walk = !!c.path, vx = c.fresh ? 0 : (walk ? c.vx : 0) + (c.sx || 0), vz = c.fresh ? 0 : (walk ? c.vz : 0) + (c.sz || 0), v = Math.hypot(vx, vz), k = v > 2 ? 2 / v : 1, live = rest && c.k > 0.35;
     s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = live ? 0 : vx * k; s.vz = live ? 0 : vz * k; s.armed = post || tool || drill; s.look = look; s.rest = rest;
-    s.gesture = post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
+    s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
     /* the first frame of one set down in their place: settled at once, not seen easing into it */
     if (c.fresh) { c.fresh = false; if (s.armed) c.anim.draw = 1; for (let i = 0; i < 5; i++) c.anim.update(0.12, s); }
     c.anim.update(dt, s); hold(c);

@@ -1451,6 +1451,25 @@ try {
   });
   t.check('the Crown’s patrols: both rounds fit their days; on the vale’s road two soldiers are a dozen steps off, come up, stop and face you without a jolt and without moving you; one line of talk is theirs, they hold while it is open and walk on after; on Droichead’s bridge you stand on the deck with them', patrol.over === 0 && patrol.zone === 'vale' && patrol.seen === 'true,true' && patrol.off > 10 && patrol.off < 25 && patrol.secs < 15 && patrol.near < 3.3 && patrol.moved < 0.2 && patrol.fast <= 3.5 && patrol.turn <= 3.3 && patrol.faced && patrol.prompt === 'Talk to the soldier' && typeof patrol.says === 'string' && patrol.says.length > 10 && patrol.answers === 1 && patrol.held && patrol.on && patrol.lines === 10 && patrol.wood === 'deepwood,true,true,true,true' && !patrol.errs, JSON.stringify(patrol));
 
+  /* the way, asked of a guard (game/askway.js; Session 3787): in every town that has a table each place stands where a body can, and has a sentence from
+     where the town's others are; one is marked at a time, on the compass, and the mark goes when you come to it; nobody is asked in a fight */
+  const ways = await page.evaluate(async () => {
+    const A = G.askway, p = G.player, S = G.S, { Talk } = await import('./src/game/quests.js'), was = G.noDraw, bad = [], out = {}; G.noDraw = true;
+    const tick = async (id) => { G.jump(id); G.run(10, 1 / 30); await new Promise((r) => setTimeout(r, 200)); G.run(40, 1 / 30); };
+    for (const jump of ['patrol', 'hearthwick', 'coast-guard', 'ask-guard']) {
+      await tick(jump);
+      for (const t of Object.values(A.TOWNS)) if (t.region === G.region) for (const q of t.places) {
+        const d = A.doorOf(q), v = d && { x: d.x, z: d.z }; if (!d) { bad.push(t.id + ':' + q.id + ' has no door'); continue; }
+        if (!q.room && (G.Zones[t.region].resolve(v, 0.3, G.Zones[t.region].groundAt(d.x, d.z, 1000), 1.7) && Math.hypot(v.x - d.x, v.z - d.z) > 0.3)) bad.push(t.id + ':' + q.id + ' in a wall');
+        for (const o of t.places) { const a = o !== q && A.doorOf(o); if (a && !/^[A-Z].*\.$/.test(A.sentence(t, q, { ...a, within: false })) || a && /undefined|NaN/.test(A.sentence(t, q, { ...a, within: false }))) bad.push(t.id + ':' + o.id + '>' + q.id); }
+      }
+    }
+    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
+    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close();
+    const m = A.asked(); G.go(m.x, m.z + 3); G.run(5, 1 / 30); out.gone = S.c.asked === null && marks() === n0; G.noDraw = was; out.bad = bad.join(' '); out.errs = G.errs.length; return out;
+  });
+  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate lists eight and an end; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.list === 9 && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
+
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the
      next link that is not one of its four leaves nobody in it */
